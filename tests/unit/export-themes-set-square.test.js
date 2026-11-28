@@ -113,10 +113,12 @@ const ask = async (uid, body) => {
   return res
 }
 
-test('a Free account is refused, and the rows Set Square lacks are unknown', async () => {
+test('a Free account gets the credited seven-page edition, and the rows Set Square lacks are unknown', async () => {
   const base = { theme: '34-set-square', design, projectName: 'Kerbside' }
   const free = await ask('free-1', { ...base, row: 'slides', format: 'pdf' })
-  assert.equal(free.code, 403); assert.equal(free.body.code, 'pro_required')
+  assert.equal(free.code, 200)
+  const pages = (markup(free.body.html).match(/class="uil4b-credit"/g) || []).length
+  assert.ok(pages >= 1 && pages <= 7, `Free gets at most seven credited pages, got ${pages}`)
   for (const [row, format] of [['book', 'pdf'], ['ui-kit', 'zip']]) {
     const res = await ask('pro-1', { ...base, row, format })
     assert.equal(res.code, 400, row); assert.equal(res.body.code, 'unknown_row', row)
