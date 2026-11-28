@@ -133,7 +133,7 @@ function social(ctx) {
   let out = at(40, 56, 400, 56, `<h1 class="h1">Social</h1>`) + at(40, 120, 640, 48, `<div class="b">${E(copy(ctx, 'page.social.text', 'One season in four posts: what is in, where from, the last call, gone.'))}</div>`);
   posts.forEach((p, i) => {
     const x = 40 + i * 248, y = 200, tp = tones(ctx, p.ground), line = slot ? gl(ctx, 'Your line, 2 to 4 words.') : E(copy(ctx, `page.social.${i}`, fb[i]));
-    let inner = '';
+    let inner;
     if (p.photo && !slot) {
       inner = at(0, 0, 232, 290, photo(ctx, p.photo[0], { w: 232, h: 290, ...p.photo[1] })) + fill(0, 190, 232, 100, p.band)
         + at(16, 198, 200, 84, `<div class="d" style="font-size:30px;line-height:32px;white-space:normal;color:${tones(ctx, p.band).ink};display:flex;align-items:flex-end;height:100%">${line}</div>`);

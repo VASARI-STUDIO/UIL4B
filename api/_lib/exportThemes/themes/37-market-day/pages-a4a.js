@@ -246,7 +246,7 @@ function misuse(ctx) {
   for (let i = 0; i < 6; i++) {
     const x = L + (i % 2) * 364, y = 696 + Math.floor(i / 2) * 128;
     const real = (hex) => (slot ? ghostFill(ctx, G.paper) : hex);
-    let inner = '', bg = G.paper;
+    let inner, bg = G.paper;
     const put = (l, extra = 0) => at((pw - l.w) / 2 + extra, (pw - l.h) / 2, l.w * (extra ? 1.8 : 1), l.h, l.html);
     if (i === 0) inner = put(lock(ctx, M, 112 * f, 'h', { berry: slot ? real() : G.wattle, stem: slot ? real() : G.price, ink: slot ? lockInk(ctx, G.paper, G, { size: 16 }).ink : G.wattle }));
     else if (i === 1) inner = put(lock(ctx, M, 112 * f, 'h', { ...lockInk(ctx, G.paper, G, { size: 16 }), upper: true }));

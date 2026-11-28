@@ -150,7 +150,7 @@ export const guidelines = {
       const x = X0 + (i % 3) * (W + 15), y = Y[Math.floor(i / 3)], pw = Math.min(W, 150);
       const ink = tones(ctx, G.paper).ink;
       const real = (hex) => (slot ? ghostFill(ctx, G.paper) : hex);
-      let inner = '', bg = G.paper;
+      let inner, bg = G.paper;
       if (i === 0) { const l = lock(ctx, M, 112, 'h', { berry: slot ? real() : G.wattle, stem: slot ? real() : G.price, ink: slot ? lockInk(ctx, G.paper, G, { size: 16 }).ink : G.wattle }); inner = at((pw - l.w) / 2, (pw - l.h) / 2, l.w, l.h, l.html); }
       else if (i === 1) { const li = lockInk(ctx, G.paper, G, { size: 16 }); const l = lock(ctx, M, 112, 'h', { ...li, upper: true }); inner = at((pw - l.w) / 2, (pw - l.h) / 2, l.w, l.h, l.html); }
       else if (i === 2) { const li = lockInk(ctx, G.paper, G, { size: 16 }); const l = lock(ctx, M, 60, 'm', { ...li, noStem: true }); inner = at((pw - l.w) / 2, (pw - l.h) / 2, l.w, l.h, l.html); }

@@ -42,7 +42,7 @@ test('each theme names its sample brand, and no sample brand is a real company',
   assert.deepEqual(EXPORT_THEMES.map((t) => t.brand), [
     'Kerbside', 'Encore', 'Saltbush', 'Two Shores', 'Margin',
     'Offcut', 'Northern Current', 'Long Room', 'Plumbline', 'Shallow End', 'Kerbside', 'Encore', 'Saltbush', 'Two Shores',
-    'Offcut', 'Long Room', 'Plumbline', 'Northern Current', 'Plumbline', 'Kerbside', 'Margin', 'Northern Current', 'Margin', 'Plumbline', 'Kerbside', 'Encore',
+    'Offcut', 'Long Room', 'Plumbline', 'Northern Current', 'Plumbline', 'Kerbside', 'Margin', 'Northern Current', 'Margin', 'Plumbline', 'Kerbside', 'Encore', 'Bluebush',
   ])
   for (const file of ['src/config/exportFormats.js', 'src/config/planFacts.js']) {
     assert.ok(!/\b(Tally|Paddle)\b/.test(read(file)), `${file} names a retired sample brand`)

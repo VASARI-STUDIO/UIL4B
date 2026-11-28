@@ -317,7 +317,7 @@ test('theme counts follow the board: numerals in labels, words in sentences', ()
   // Running sentences: words.
   assert.match(plansLead(true), /Pro is the full studio: all twenty-seven export themes, the UI kit and brand book,/)
   assert.match(PRO_ROWS[1].sub, /^Twenty-four more than Free: Presentation, Ticket, Broadsheet, Standards, Catalogue, Studio, Specification, Riso, Blueprint, In use, Keynote, Stub, Front Page, Standards Plate, Notebook, Print Shop, Drawing Sheet, Fluted, Contact, Dieline, Set Square, Dispatch, Doorlist and Market Day./)
-  assert.match(PRO_ROWS[1].phoneSub, /^Twenty-three more than Free, each with all \w+ exports\.$/)
+  assert.match(PRO_ROWS[1].phoneSub, /^Twenty-four more than Free, each with all \w+ exports\.$/)
   assert.equal(THEME_FACTS.freeNote, 'Brand guidelines are free in three of the twenty-seven themes, Label, Swiss Field and Flyleaf, and the UI kit in Standards')
   assert.equal(THEME_FACTS.countWord, 'twenty-seven')
 })
