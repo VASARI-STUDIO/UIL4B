@@ -17,6 +17,7 @@ const SNAPSHOT = {
   '34-set-square': ['slides', 'guide'],
   '35-dispatch': ['slides', 'guide'],
   '36-doorlist': ['slides', 'guide'],
+  '37-market-day': ['slides', 'guide'],
   '25-label': ['slides', 'guide'],
   '27-swissfield': ['slides', 'guide'],
   '33-flyleaf': ['slides', 'guide'],
