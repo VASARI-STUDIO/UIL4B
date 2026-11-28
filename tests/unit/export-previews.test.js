@@ -310,8 +310,8 @@ test('no clean preview is committed: git tracks no picture under api/, and the s
   const { execFileSync } = await import('node:child_process')
   const tracked = execFileSync('git', ['ls-files', '--', 'api'], { cwd: ROOT, encoding: 'utf8' })
     .split('\n').filter((f) => /\.(webp|png|jpe?g|avif|gif)$/i.test(f))
-    // The launch themes' own photographs (Flyleaf, Set Square, Dispatch, Doorlist) are theme assets read at export time (function-include-files.test.js carries them), not previews.
-    .filter((f) => !/^api\/_lib\/exportThemes\/fonts\/3[3-6]-[a-z-]+\//.test(f))
+    // The launch themes' own photographs (Flyleaf, Set Square, Dispatch, Doorlist, Market Day) are theme assets read at export time (function-include-files.test.js carries them), not previews.
+    .filter((f) => !/^api\/_lib\/exportThemes\/fonts\/3[3-7]-[a-z-]+\//.test(f))
   assert.deepEqual(tracked, [], 'a picture is committed under api/')
   const ignored = execFileSync('git', ['check-ignore', '--no-index', 'api/_lib/pro/export-previews/01-presentation/slides/1.webp'], { cwd: ROOT, encoding: 'utf8' })
   assert.match(ignored, /export-previews/)
