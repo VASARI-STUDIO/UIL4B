@@ -40,6 +40,7 @@ import { AI_LIMITS, FREE_SAVE_LIMITS } from '../../src/config/plans.js'
 import { COLOUR_SYSTEMS } from '../../src/config/colourSystems.js'
 import { BRAND_PALETTES } from '../../api/_lib/library/brandPalettes.js'
 import { TOOL_COUNT, numberWord } from '../../src/components/spectrum/spectrumFacts.js'
+import { numberWord as planWord } from '../../src/config/planFacts.js'
 import { PROMPT_LIBRARY_OPEN } from '../../src/data/toolTree.js'
 
 // /plans is the plan ledger (src/pages/Pricing.jsx): one table whose columns are
@@ -230,7 +231,9 @@ test.describe('/plans advertises only what the product has', () => {
     // The Pro card: the row title has a numeral, its sub-line (a sentence) a word.
     const proCard = await page.locator('.hpl-pro').evaluate((el) => el.textContent)
     expect(proCard).toContain(`All ${EXPORT_THEMES.length} export themes`)
-    expect(proCard).toContain(`${numberWord(EXPORT_THEMES.length - freeThemes().length, { capital: true })} more than Free`)
+    // the page spells the count with planFacts' own words, so the expectation does too
+    const more = planWord(EXPORT_THEMES.length - freeThemes().length)
+    expect(proCard).toContain(`${more.charAt(0).toUpperCase()}${more.slice(1)} more than Free`)
     expect(proCard).not.toMatch(/\b(?:ten|eight|two) (?:export )?themes\b/i)
   })
 
@@ -331,7 +334,7 @@ test.describe('/plans says what it claims', () => {
 
     await expect(page.locator('.pa-lead')).toHaveText(
       `Pro lifts AI from ${AI_LIMITS.free.daily} to ${AI_LIMITS.pro.daily} generations a day, opens all ${numberWord(COLOUR_SYSTEMS.length)} colour systems, `
-      + 'gives you unlimited projects, and removes the “Made with UI L4B” line from your exports.',
+      + 'gives you unlimited projects, and removes the “Made with UIL4B” line from your exports.',
     )
     await expect(page.locator('.pl-same td')).toContainText(`All ${numberWord(TOOL_COUNT)} tools.`)
   })
