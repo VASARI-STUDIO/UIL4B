@@ -76,7 +76,7 @@ test.describe('the gallery lists the premium ten first', () => {
       if (f.id === 'guidelines') expect(read.names.slice(10, 13), 'Set Square, Dispatch and Doorlist, the eleventh to thirteenth, are Pro for the guidelines only').toEqual(['Set Square', 'Dispatch', 'Doorlist'])
       expect(read.names, 'every template once').toHaveLength(f.total)
       expect(new Set(read.names).size, 'no template twice').toBe(f.total)
-      if (f.id === 'guidelines') expect(read.names.slice(12, 15), 'Label, Swiss Field and Flyleaf follow, they are free').toEqual(['Label', 'Swiss Field', 'Flyleaf'])
+      if (f.id === 'guidelines') expect(read.names.slice(13, 16), 'Label, Swiss Field and Flyleaf follow, they are free').toEqual(['Label', 'Swiss Field', 'Flyleaf'])
       else expect(read.names[10], 'Standards follows, the kit is free in it').toBe('Standards')
       expect(read.names.indexOf('Presentation'), 'the classics come after').toBeGreaterThan(10)
     })
