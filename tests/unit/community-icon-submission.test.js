@@ -356,7 +356,7 @@ test('the icon gate is its own surface, so signing in reopens the right form', (
   assert.match(HUB, /setSubmitIntent\(surface\)/)
   // And it is a free-account gate that opens on the CREATE-ACCOUNT form, like
   // the other three — everyone who reaches it has no account.
-  assert.match(HUB, /icon: 'submit an icon to the community'/)
+  assert.match(HUB, /icon: 'send an icon for review'/)
   assert.match(HUB, /requireLogin\(GATE_WORDS\[what\] \|\| GATE_WORDS\.project, \{\s*free: true,\s*signup: true,/)
 })
 

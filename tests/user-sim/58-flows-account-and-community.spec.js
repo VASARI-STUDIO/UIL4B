@@ -81,7 +81,7 @@ test.describe('flow 6 — submitting a design to the community', () => {
       .not.toContainText(/about to share your work/i)
     await pick.getByRole('radio', { name: /A link/ }).check()
     await pick.getByRole('button', { name: 'Next' }).click()
-    const dialog = page.getByRole('dialog', { name: /Submit a design/i })
+    const dialog = page.getByRole('dialog', { name: /Send a design for review/i })
     await expect(dialog, 'the link form opens').toBeVisible()
 
     // The form must also be honest about what happens next: nothing appears
