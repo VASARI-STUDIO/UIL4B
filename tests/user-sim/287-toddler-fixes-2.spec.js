@@ -172,10 +172,10 @@ test.describe('right-click feedback menu', () => {
 
 test.describe('community submit dialogs on a phone', () => {
   // V3: /community has no Submit buttons of its own. "Share your work" asks what is being shared; "A link" then
-  // Next opens the Submit a design form and "An icon" then Next opens the Submit an icon form.
+  // Next opens the Send a design for review form and "An icon" then Next opens the Send an icon for review form.
   const DIALOGS = [
-    { pick: /A link/, name: /Submit a design/i, action: 'Submit design' },
-    { pick: /An icon/, name: /Submit an icon/i, action: 'Submit icon' },
+    { pick: /A link/, name: /Send a design for review/i, action: 'Send for review', what: 'Design' },
+    { pick: /An icon/, name: /Send an icon for review/i, action: 'Send for review', what: 'Icon' },
   ]
 
   async function openDialog(page, d) {
@@ -194,7 +194,7 @@ test.describe('community submit dialogs on a phone', () => {
   }
 
   for (const d of DIALOGS) {
-    test(`${d.action}: text is 13px or more and the close control is a 44px target at 390`, async ({ browser }) => {
+    test(`${d.what}: text is 13px or more and the close control is a 44px target at 390`, async ({ browser }) => {
       const { ctx, page } = await phone(browser, { width: 390, height: 844 })
       watch(page, 'a member on a phone opening a community form')
       await signIn(page, { plan: 'free' })
@@ -218,11 +218,11 @@ test.describe('community submit dialogs on a phone', () => {
       const box = await dialog.getByRole('button', { name: 'Close' }).evaluate((el) => ({ width: el.offsetWidth, height: el.offsetHeight }))
       expect(box.width, 'the close control is a 44px target').toBeGreaterThanOrEqual(44)
       expect(box.height).toBeGreaterThanOrEqual(44)
-      await shot(page, `${d.action.replace(/\s/g, '-').toLowerCase()}-390`)
+      await shot(page, `${d.what.toLowerCase()}-390`)
       await ctx.close()
     })
 
-    test(`${d.action}: the actions stay in view in landscape (844x390)`, async ({ browser }) => {
+    test(`${d.what}: the actions stay in view in landscape (844x390)`, async ({ browser }) => {
       const { ctx, page } = await phone(browser, { width: 844, height: 390 })
       watch(page, 'a member on a landscape phone opening a community form')
       await signIn(page, { plan: 'free' })
@@ -236,7 +236,7 @@ test.describe('community submit dialogs on a phone', () => {
         expect(box.y, 'the action starts above the top edge').toBeGreaterThanOrEqual(0)
         expect(box.y + box.height, 'the action sits below the fold').toBeLessThanOrEqual(390)
       }
-      await shot(page, `${d.action.replace(/\s/g, '-').toLowerCase()}-844x390`)
+      await shot(page, `${d.what.toLowerCase()}-844x390`)
       await ctx.close()
     })
   }

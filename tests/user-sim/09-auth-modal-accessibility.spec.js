@@ -78,7 +78,7 @@ test('community submission entry points explain sign-in before showing a form', 
   await expect(dialog).toContainText('credited to you')
   await expect(dialog).toContainText('reviewed before it appears')
   await expect(dialog).toContainText('withdraw anything')
-  await expect(page.getByRole('dialog', { name: /Share your work|Submit a design|Share a project/ }), 'a share step opened before sign-in').toHaveCount(0)
+  await expect(page.getByRole('dialog', { name: /Share your work|Send a design for review|Share a project/ }), 'a share step opened before sign-in').toHaveCount(0)
 
   await page.keyboard.press('Escape')
   await expect(dialog).toBeHidden()

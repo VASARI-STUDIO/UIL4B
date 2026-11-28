@@ -15,7 +15,7 @@ import { appendIconSubmission, buildIconPayload, readIconSubmissions, removeIcon
 
 const SAVES_KEY = 'vs-community-saves'
 const SURFACES = { design: 'community', icon: 'community-icon' }
-const GATE_WORDS = { upload: 'upload inspiration to the community', design: 'submit a design to the community', icon: 'submit an icon to the community', project: 'share your work with the community' }
+const GATE_WORDS = { upload: 'upload inspiration to the community', design: 'send a design for review', icon: 'send an icon for review', project: 'share your work with the community' }
 
 function loadSaves() {
   try { return new Set(JSON.parse(localStorage.getItem(SAVES_KEY) || '[]')) } catch { return new Set() }

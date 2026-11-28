@@ -212,12 +212,12 @@ test.describe('Prompt Library: Submit prompt', () => {
 
 /* ── /community ──────────────────────────────────────────────────────────── */
 
-test.describe('/community: Submit design', () => {
-  const designDialog = (page) => page.getByRole('dialog', { name: 'Submit a design' })
+test.describe('/community: send a design for review', () => {
+  const designDialog = (page) => page.getByRole('dialog', { name: 'Send a design for review' })
   const sentDialog = (page) => page.getByRole('dialog', { name: 'Sent for review' })
   // V3: the Community page has no "Submit design" button of its own. A design
   // is shared through "Share your work": pick "A link", press Next, and the
-  // "Submit a design" form opens.
+  // "Send a design for review" form opens.
   async function openDesignForm(page) {
     await page.locator('.cm-head').getByRole('button', { name: 'Share your work' }).click()
     const pick = page.getByRole('dialog', { name: 'Share your work' })
@@ -239,7 +239,7 @@ test.describe('/community: Submit design', () => {
         expect(box.x, 'the form starts on screen').toBeGreaterThanOrEqual(0)
         expect(box.x + box.width, 'the form fits the screen').toBeLessThanOrEqual(screen.width)
         await dialog.getByLabel('Name', { exact: true }).fill('Harbour landing')
-        await dialog.getByRole('button', { name: 'Submit design' }).click()
+        await dialog.getByRole('button', { name: 'Send for review' }).click()
         await expect(designDialog(page)).toHaveCount(0)
         await expect(sentDialog(page)).toBeVisible()
         const docs = await docsIn(page, 'community-submissions')
@@ -262,7 +262,7 @@ test.describe('/community: Submit design', () => {
     expect(await page.evaluate(() => localStorage.getItem('vs-community-handle'))).toBeNull()
     await openDesignForm(page)
     await designDialog(page).getByLabel('Name', { exact: true }).fill('Harbour landing')
-    await designDialog(page).getByRole('button', { name: 'Submit design' }).click()
+    await designDialog(page).getByRole('button', { name: 'Send for review' }).click()
     await expect(sentDialog(page)).toBeVisible()
     const docs = await docsIn(page, 'community-submissions')
     expect(docs).toHaveLength(1)
@@ -278,7 +278,7 @@ test.describe('/community: Submit design', () => {
     await go(page, '/community')
     await openDesignForm(page)
     await designDialog(page).getByLabel('Name', { exact: true }).fill('Harbour landing')
-    await designDialog(page).getByRole('button', { name: 'Submit design' }).click()
+    await designDialog(page).getByRole('button', { name: 'Send for review' }).click()
     await expect(sentDialog(page)).toBeVisible()
     const docs = await docsIn(page, 'community-submissions')
     expect(docs).toHaveLength(1)
@@ -292,7 +292,7 @@ test.describe('/community: Submit design', () => {
     await go(page, '/community')
     await openDesignForm(page)
     await designDialog(page).getByLabel('Name', { exact: true }).fill('Harbour landing')
-    await designDialog(page).getByRole('button', { name: 'Submit design' }).click()
+    await designDialog(page).getByRole('button', { name: 'Send for review' }).click()
     await expect(toastText(page)).toContainText(/could not reach the review queue/i)
     await expect(toastText(page)).not.toContainText(/sent for review/i)
     await expect(sentDialog(page), 'a refused write must not open the "Sent for review" dialog').toHaveCount(0)

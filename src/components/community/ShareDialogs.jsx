@@ -9,6 +9,7 @@ import { ICON_ACCEPT_ATTR, ICON_ACCEPT_LABEL, ICON_MAX_LABEL, normaliseIconSvg }
 
 const CATEGORIES = COMMUNITY_CATEGORIES.filter((c) => c !== 'All')
 const NOTE = 'Submissions are saved to your account and queued for review, so they follow you across devices.'
+const ITEM_NOTE = 'Saved to your account and queued for review. The Community page does not show designs or icons yet, so yours stays on your profile.'
 const IMAGE_ACCEPT = 'image/jpeg,image/png,image/webp'
 const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp']
 const IMAGE_MAX = 5 * 1024 * 1024
@@ -194,9 +195,9 @@ function LinkStep({ hub, onSent }) {
           <input id={`${uid}-a`} className="cm-input" value={form.author} maxLength={40} onChange={set('author')} />
         </Field>
       </div>
-      <p className="cm-note">{NOTE}</p>
+      <p className="cm-note">{ITEM_NOTE}</p>
       <Footer back="Back" onBack={() => hub.setOpen('pick')}>
-        <button type="button" className="cm-btn cm-btn-ink" disabled={busy} onClick={send}>{busy ? 'Sending…' : 'Submit design'}</button>
+        <button type="button" className="cm-btn cm-btn-ink" disabled={busy} onClick={send}>{busy ? 'Sending…' : 'Send for review'}</button>
       </Footer>
     </>
   )
@@ -261,9 +262,9 @@ function IconStep({ hub, onSent }) {
           aria-describedby={errors.svg || (checked && checked.error) ? `${uid}-s-e` : `${uid}-s-h`} onChange={(e) => { setMarkup(e.target.value); setErrors((x) => ({ ...x, svg: '' })) }} />
       </Field>
       {preview && <div className="cm-icon-pv"><IconSubmissionPreview svg={preview} name={name || 'Your icon'} size={64} /></div>}
-      <p className="cm-note">{NOTE}</p>
+      <p className="cm-note">{ITEM_NOTE}</p>
       <Footer back="Back" onBack={() => hub.setOpen('pick')}>
-        <button type="button" className="cm-btn cm-btn-ink" disabled={busy} onClick={send}>{busy ? 'Sending…' : 'Submit icon'}</button>
+        <button type="button" className="cm-btn cm-btn-ink" disabled={busy} onClick={send}>{busy ? 'Sending…' : 'Send for review'}</button>
       </Footer>
     </>
   )
@@ -404,7 +405,7 @@ function SentStep({ hub, kind }) {
 }
 
 const TITLES = {
-  pick: 'Share your work', project: 'Share a project', link: 'Submit a design', icon: 'Submit an icon',
+  pick: 'Share your work', project: 'Share a project', link: 'Send a design for review', icon: 'Send an icon for review',
   upload: 'Upload inspiration',
 }
 
