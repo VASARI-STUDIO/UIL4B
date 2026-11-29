@@ -38,18 +38,19 @@ import { FREE_SAVE_LIMITS } from '../config/plans'
 import { collectionToNames, createCollectionLoader, createLimiter } from '../utils/iconifyCollectionCache'
 import { matchesRegular } from '../data/iconRegularRules'
 import { candidatePacks, resolveStyles, styleCandidates } from '../utils/iconStyles'
-import { COLORED_PACKS, STROKE_PACKS, cdnPackIsStroke, isGalleryEditable } from '../utils/iconEditable'
+import { COLORED_PACKS } from '../utils/iconEditable'
+import { EDITABLE_PACKS, galleryEditable, iconCapabilities, lineSiblingStyle, readArtwork } from '../utils/iconCapabilities'
 import { loadPackHead } from '../data/iconHeads'
 import { isMulticolourSvg, isNearBlackMono, monochromeSvg } from '../utils/iconPaint'
-import { colourRowState, colourChoice, normaliseGround, groundContrastNote, groundHex, groundVars, checkerUri } from '../utils/iconColourRow'
+import { colourChoice, normaliseGround, groundContrastNote, groundHex, groundVars, checkerUri } from '../utils/iconColourRow'
 import { concatenatePackLists, orderIconsByPack } from '../utils/iconPackOrder'
 import { consumeIconDraft, readIconDraft, validateIconDraft } from '../utils/iconHandoff'
 import { clearPreviewDraft, readPreviewDraft, stampPreviewDraft, writePreviewDraft } from '../utils/iconPreviewDraft'
 import { BACK_TO_FREE_NOTE, proPreview } from '../utils/iconProPreview'
 import { lineTryKey, tryCopy } from '../utils/iconProTry'
 import {
-  STROKE_PX, STROKE_REFERENCE_SIZE, STROKE_UNIT_REF, customIconStroke, draftStrokePx,
-  markupHasStroke, parseViewBoxRect, stickyStrokePx, stickyStrokeToken, strokeAttrForPx, strokeScaleCaption,
+  STROKE_PX, STROKE_UNIT_REF, customIconStroke, draftStrokePx,
+  parseViewBoxRect, strokeAttrForPx, strokeScaleCaption,
   transformScale, viewBoxOf, zoomedStroke,
 } from '../utils/iconStroke'
 import { MITER_LIMIT, applyBake, measureBake, namesAStroke, viewBoxText } from '../utils/iconBake'
@@ -152,7 +153,7 @@ const ICON_GROUPS = {
   // The animated sets (all Pro) and the stroke packs whose line style the customiser edits. Each is a category of its
   // own; the group key is how the browse paths scope to it.
   animated: { label: 'Animated', packs: [...ANIMATED_PACKS] },
-  editable: { label: 'Editable', packs: [...STROKE_PACKS] },
+  editable: { label: 'Editable', packs: [...EDITABLE_PACKS] },
 }
 // The category control's labels, and the packs each narrower category can hold (All holds every pack).
 const CATEGORY_LABELS = { all: 'All', coloured: 'Coloured', animated: 'Animated', editable: 'Editable' }
@@ -256,27 +257,11 @@ function bumpCopyCount() {
   } catch { /* quota */ }
 }
 
-// Sticky stroke width — the last width the user set persists so the next icon
-// they open starts at the same weight, making it easy to build a consistent set.
-// A re-opened custom icon still wins with its own saved stroke.
-//
-// The value is now PIXELS, so it lives under a NEW key: `vs-icon-stroke` held a
-// viewBox user-unit number and reusing that key would have silently redefined
-// what every returning user's stored digit meant. The old key is read exactly
-// once, converted at the size the editor has always opened at (see
-// `stickyStrokePx`), and then left alone — the first slider move writes the
-// pixel key, which wins from then on. It is written in viewBox units ("2u") because
-// a bare pixel number from before the editor opened at 24 means half that weight here.
-const STROKE_KEY = 'vs-icon-stroke-px'
-const LEGACY_STROKE_KEY = 'vs-icon-stroke'
-function readStickyStroke() {
-  try {
-    return stickyStrokePx(localStorage.getItem(STROKE_KEY), localStorage.getItem(LEGACY_STROKE_KEY))
-  } catch { return STROKE_PX.default }
-}
-function writeStickyStroke(v, size) {
-  try { localStorage.setItem(STROKE_KEY, stickyStrokeToken(v, size)) } catch { /* private mode / quota — non-fatal */ }
-}
+// The stroke width the person last set, kept for this page session only. The next icon they
+// open starts at the same weight, so a set stays consistent while they work. It is not stored:
+// an icon opens at its own pack's width (`nativeStroke`) until the slider is moved here.
+let sessionStroke = null
+const rememberStroke = (v) => { sessionStroke = v }
 
 // The preview ground is a viewing choice, not part of the icon: it is remembered
 // per browser like the stroke, never exported and never saved with a custom.
@@ -721,6 +706,8 @@ const glyphCache = new Map() // 'pack:name' or 'logodev:ref:theme' → artwork m
 // Linear luminance below which a chosen icon colour counts as near-black (a saved
 // icon's colour; sampleGlyph reads pixels and uses INK_DARK_NEUTRAL_MAX instead).
 const INK_DARK_MAX = 0.05
+// A file that animated before the sanitiser dropped its animation elements.
+const ANIMATED_MARKUP = /<(?:animate|animateTransform|animateMotion|set)[\s/>]/i
 // Per-pixel ceiling for the dark-neutral share in sampleGlyph. Dark greys through
 // #5a5a5a (linear 0.10) sit under it; a mid-grey such as #666 (0.13) already has
 // enough contrast on a dark page and gets no edge.
@@ -1186,7 +1173,7 @@ const IconCell = memo(function IconCell({ icon, src, gone = false, showPack, pac
       className={['ic', picked && 'is-picked', drawnPack && 'has-pack'].filter(Boolean).join(' ')}
       data-ic={ghost ? undefined : iconCellKey(icon)}
       // The pencil on hover is drawn by CSS from this flag (see `.ic[data-editable]::after`): decorative, never named.
-      data-editable={!ghost && isGalleryEditable(icon) ? '' : undefined}
+      data-editable={!ghost && galleryEditable(icon, matchesRegular) ? '' : undefined}
       style={ghost ? { height: ghost } : undefined}
       role="button"
       tabIndex={0}
@@ -1311,12 +1298,6 @@ function embeddedSvgMarkup(icon) {
   return icon.filled
     ? `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="${icon.d}"/></svg>`
     : `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${icon.d}"/></svg>`
-}
-
-// Heuristic: does this markup describe a stroke-based icon (so we show the
-// stroke control)? fill:none + a real stroke colour.
-function detectPastedStroke(svg) {
-  return markupHasStroke(svg)
 }
 
 // Re-neutralise a saved custom's baked root colour back to currentColor so the
@@ -1561,12 +1542,8 @@ const LineArt = ({ markup }) => <SizeArt markup={markup} className="ied-line-art
 // and an always-visible number field. Pointer drags are pulled to the snaps (snapToTarget);
 // keys step exactly (stepFromKey), so a keyboard user can leave a snap. Double-click resets.
 // The thumb centre sits at 10px + (100% - 20px) * p, which is how the fill and ticks are placed.
-const FILLED_NOTE = 'This icon is filled, so it has no stroke to change.'
-
-function IedStroke({ id, value, onChange: change, locked = false, describedBy }) {
+function IedStroke({ id, value, onChange, reset = STROKE_PX.default }) {
   const { min, max, step, snaps, inputMin, inputMax } = STROKE_PX
-  const onChange = (v) => { if (!locked) change(v) }
-  const lock = locked ? { 'aria-disabled': true, 'aria-describedby': describedBy } : {}
   const pointerRef = useRef(false)
   const [draft, setDraft] = useState(null)
   const fmt = (v) => String(Number((+v).toFixed(2)))
@@ -1593,10 +1570,8 @@ function IedStroke({ id, value, onChange: change, locked = false, describedBy })
             autoComplete="off"
             spellCheck={false}
             aria-label="Stroke width in pixels"
-            {...lock}
-            readOnly={locked}
             value={draft ?? fmt(value)}
-            onChange={(e) => { if (!locked) setDraft(e.target.value.replace(/[^0-9.]/g, '').slice(0, 6)) }}
+            onChange={(e) => { setDraft(e.target.value.replace(/[^0-9.]/g, '').slice(0, 6)) }}
             onFocus={(e) => e.currentTarget.select()}
             onBlur={() => { if (draft !== null) commitDraft() }}
             onKeyDown={(e) => {
@@ -1623,7 +1598,6 @@ function IedStroke({ id, value, onChange: change, locked = false, describedBy })
           value={trackValue}
           aria-label="Stroke width"
           aria-valuetext={`${fmt(value)} pixels`}
-          {...lock}
           onPointerDown={() => { pointerRef.current = true }}
           onPointerUp={endPointer}
           onPointerCancel={endPointer}
@@ -1638,9 +1612,8 @@ function IedStroke({ id, value, onChange: change, locked = false, describedBy })
             pointerRef.current = false
             if (next !== trackValue) onChange(next)
           }}
-          onDoubleClick={() => onChange(STROKE_PX.default)}
-          tabIndex={locked ? -1 : undefined}
-          title={`Double-click to reset to ${fmt(STROKE_PX.default)}px`}
+          onDoubleClick={() => onChange(reset)}
+          title={`Double-click to reset to ${fmt(reset)}px`}
         />
       </div>
     </>
@@ -1708,7 +1681,8 @@ function IconCustomizer({ icon, addMode, isPro, saveLimit = Infinity, openerRef,
   const sizeInputRef = useRef(null)
   const sizeRowRef = useRef(null)
   const [color, setColor] = useState(() => (icon?.custom && icon.color) || kept?.color || CUSTOMISER_DEFAULTS.color)
-  // A saved custom keeps its own stroke; anything else opens at the sticky width.
+  // A saved custom keeps its own stroke; anything else opens at the width set earlier in this
+  // session, else at the icon's own (seeded below once its artwork is read), else the default.
   // Both arrive in whatever unit their era used, so both go through the pixel
   // conversion: a pre-fix record stored viewBox units next to its own size, and
   // the homepage draft is a user-unit number for a 24-grid glyph. Converting at
@@ -1717,8 +1691,15 @@ function IconCustomizer({ icon, addMode, isPro, saveLimit = Infinity, openerRef,
     (icon?.custom ? customIconStroke(icon)?.px : null)
     ?? kept?.stroke
     ?? draftStrokePx(icon?.draftStroke)
-    ?? readStickyStroke()
+    ?? sessionStroke
+    ?? CUSTOMISER_DEFAULTS.stroke
   ))
+  // True once the width is someone's choice (saved, kept, drafted, set this session or moved here);
+  // until then it follows the open icon's own width.
+  const strokeTouched = useRef(
+    (icon?.custom && customIconStroke(icon) != null) || kept?.stroke != null
+      || draftStrokePx(icon?.draftStroke) != null || sessionStroke != null,
+  )
   const [absStroke, setAbsStroke] = useState(() => !!(icon?.custom && icon.absStroke) || !!kept?.absStroke)
   const [cap, setCap] = useState(() => (icon?.custom && icon.cap) || kept?.cap || CUSTOMISER_DEFAULTS.cap)
   const [join, setJoin] = useState(() => (icon?.custom && icon.join) || kept?.join || CUSTOMISER_DEFAULTS.join)
@@ -1804,8 +1785,6 @@ function IconCustomizer({ icon, addMode, isPro, saveLimit = Infinity, openerRef,
     return counts
   }, [savePickerOpen])
 
-  const inColoredPack = !!(activeIcon?.cdn && COLORED_PACKS.has(activeIcon.pack))
-
   // Synchronous base markup for non-CDN sources (memoised — no setState churn).
   const localBase = useMemo(() => {
     if (!activeIcon) return null
@@ -1818,7 +1797,7 @@ function IconCustomizer({ icon, addMode, isPro, saveLimit = Infinity, openerRef,
 
   // CDN base fetched once per icon, keyed by identity so a stale response from a
   // previous icon can never paint. All setState here is async (never in-render).
-  const [fetched, setFetched] = useState({ id: null, svg: null, err: false })
+  const [fetched, setFetched] = useState({ id: null, svg: null, err: false, animated: false })
   // Bumped by "Try again" on the stage, so the fetch (and the image probe below) run again.
   const [loadTry, setLoadTry] = useState(0)
   useEffect(() => {
@@ -1832,9 +1811,9 @@ function IconCustomizer({ icon, addMode, isPro, saveLimit = Infinity, openerRef,
         // Markup the sanitiser rejects must not stay in the session cache, or
         // opening the icon again (or Try again) would be handed the same text.
         if (!clean) evictSvgText(activeIcon.pack, activeIcon.name)
-        setFetched(clean ? { id, svg: clean, err: false } : { id, svg: null, err: true })
+        setFetched(clean ? { id, svg: clean, err: false, animated: ANIMATED_MARKUP.test(txt) } : { id, svg: null, err: true, animated: false })
       })
-      .catch(() => { if (!cancelled) setFetched({ id, svg: null, err: true }) })
+      .catch(() => { if (!cancelled) setFetched({ id, svg: null, err: true, animated: false }) })
     return () => { cancelled = true }
   }, [activeIcon, loadTry])
 
@@ -1907,36 +1886,34 @@ function IconCustomizer({ icon, addMode, isPro, saveLimit = Infinity, openerRef,
     return raw ? sanitizeSvgMarkup(raw) : null
   }, [activeIcon])
   const rawBaseSvgText = localBase || fetchedBase || cachedCdnBase
-  // Whether the artwork itself draws with a stroke, decided once per loaded SVG.
-  const strokeFromMarkup = useMemo(() => (rawBaseSvgText ? markupHasStroke(rawBaseSvgText) : null), [rawBaseSvgText])
-  const isStroke = useMemo(() => {
-    if (!activeIcon) return false
-    if (activeIcon.custom) return !!activeIcon.isStroke
-    if (activeIcon.svg) return detectPastedStroke(activeIcon.svg)
-    if (activeIcon.cdn) {
-      // Coloured packs keep their own colours. For the rest the artwork decides, once per
-      // loaded SVG; until it arrives the pack list is the first guess.
-      if (COLORED_PACKS.has(activeIcon.pack)) return false
-      if (strokeFromMarkup !== null) return strokeFromMarkup
-      return cdnPackIsStroke(activeIcon.pack, activeIcon.name)
-    }
-    return !activeIcon.filled
-  }, [activeIcon, strokeFromMarkup])
-  const rendersInline = !!activeIcon && (!!activeIcon.svg || (activeIcon.cdn ? isStroke : true))
-  // A saved icon carries its own markup and nothing fetches it, so it never waits.
+  // What the editor can do with this icon, read from its artwork once it has arrived.
+  // Every show/hide below follows `caps`; nothing else decides it.
+  const animatedFile = fetched.id === currentId && fetched.animated
+  const caps = useMemo(() => iconCapabilities(
+    activeIcon,
+    rawBaseSvgText ? { svg: rawBaseSvgText, animated: animatedFile } : null,
+    { colourChosen: !!color, failed: loadErr || !!activeIcon?.custom, inkDarkMax: INK_DARK_MAX },
+  ), [activeIcon, rawBaseSvgText, animatedFile, color, loadErr])
+  // Whether the line controls apply (stroke or mixed art).
+  const isStroke = caps.stroke.show
+  const rendersInline = caps.previewKind === 'inline'
+  // The icon's own line width (24 grid) is where an untouched slider sits and what Reset returns to.
+  const strokeBase = caps.nativeStroke ?? CUSTOMISER_DEFAULTS.stroke
+  useLayoutEffect(() => {
+    if (!strokeTouched.current && caps.nativeStroke != null) setStroke(caps.nativeStroke)
+  }, [currentId, caps.nativeStroke])
+  // The icon's line style, when it has one the Styles tiles can open.
+  const lineSibling = !isStroke && activeIcon?.cdn ? lineSiblingStyle(activeIcon.pack, styleTiles) : null
   // A one-colour brand logo is drawn in its own colour until a colour is chosen; choosing one
   // recolours it as it would a mono icon, and "Original" (no colour) puts the art's paint back.
-  const { coloured: isColoredPack, row: colourRow, paint: brandPaint } = colourRowState({
-    inColouredPack: inColoredPack, svg: rawBaseSvgText, failed: loadErr || !!activeIcon?.custom,
-    inkDarkMax: INK_DARK_MAX, colourChosen: !!color,
-  })
+  const { coloured: isColoredPack, colour: colourRow, brandPaint } = caps
   // Whether the icon's own art is in colour, whatever is chosen now. `isColoredPack` drops to
   // false once a colour is chosen on a brand logo; the header line and the Similar tiles describe
   // the icon, not the choice, so they follow this and stay put across Original / colour.
   const ownColours = isColoredPack || colourRow === 'brand'
-  const baseSvgText = useMemo(() => inColoredPack && !isColoredPack && rawBaseSvgText
-    ? monochromeSvg(rawBaseSvgText) : rawBaseSvgText,
-  [inColoredPack, isColoredPack, rawBaseSvgText])
+  // Pack art that is not in its own colours takes the page's ink like a mono icon.
+  const recolour = !!(activeIcon?.cdn && !activeIcon.custom && !activeIcon.svg && !isColoredPack && rawBaseSvgText)
+  const baseSvgText = useMemo(() => (recolour ? monochromeSvg(rawBaseSvgText) : rawBaseSvgText), [recolour, rawBaseSvgText])
 
   // Inject the neutral base inline on the Stage; CSS vars drive its appearance.
   // A layout effect, so the art lands in the same frame the waiting glyph leaves.
@@ -2223,13 +2200,12 @@ function IconCustomizer({ icon, addMode, isPro, saveLimit = Infinity, openerRef,
   const retryLoad = () => {
     if (activeIcon?.cdn && !activeIcon.custom) evictSvgText(activeIcon.pack, activeIcon.name)
     clearIconifyCooldown()
-    setFetched({ id: null, svg: null, err: false })
+    setFetched({ id: null, svg: null, err: false, animated: false })
     setFrame(f => (f.id === currentId ? { ...f, failed: false } : f))
     setLoadTry(n => n + 1)
   }
-  // Duotone artwork (Phosphor, Solar `-bold-duotone`, and any other `-duotone`
-  // name) keeps its own two-tone treatment when no colour is picked.
-  const isDuotone = /-duotone$/.test((activeIcon?.custom ? activeIcon.base : activeIcon?.name) || '')
+  // Duotone artwork (fills with an opacity layer) keeps its own two-tone treatment when no colour is picked.
+  const isDuotone = caps.kind === 'duotone'
   // Brand/colored artwork keeps its own colours and sits on the page ground, like
   // an un-tinted mono icon. Near-page-ink artwork gets the same faint halo as its
   // grid cell; the tone comes from the shared cache, refined by the stage image's
@@ -2287,7 +2263,7 @@ function IconCustomizer({ icon, addMode, isPro, saveLimit = Infinity, openerRef,
     const clean = sanitizeSvgMarkup(pasteText)
     if (!clean) { setPasteErr(true); return }
     setPasteErr(false)
-    setPasted({ svg: clean, isStroke: detectPastedStroke(clean) })
+    setPasted({ svg: clean, isStroke: readArtwork(clean).strokeN > 0 })
   }
 
   // Free-tier daily cap: gate BEFORE the clipboard write, so a capped copy is a
@@ -2457,8 +2433,9 @@ function IconCustomizer({ icon, addMode, isPro, saveLimit = Infinity, openerRef,
     setSizeText(String(d.size))
     setClampedTo(null)
     setColor(d.color)
-    setStroke(d.stroke)
-    writeStickyStroke(d.stroke, STROKE_REFERENCE_SIZE)
+    strokeTouched.current = false
+    rememberStroke(null)
+    setStroke(strokeBase)
     setAbsStroke(d.absStroke)
     setCap(d.cap)
     setJoin(d.join)
@@ -2615,7 +2592,7 @@ function IconCustomizer({ icon, addMode, isPro, saveLimit = Infinity, openerRef,
   }, [customShown, revealSizeField])
   // True while any control differs from what handleReset sets.
   const edited = size !== CUSTOMISER_DEFAULTS.size || color !== CUSTOMISER_DEFAULTS.color
-    || stroke !== CUSTOMISER_DEFAULTS.stroke || absStroke !== CUSTOMISER_DEFAULTS.absStroke
+    || stroke !== strokeBase || absStroke !== CUSTOMISER_DEFAULTS.absStroke
     || cap !== CUSTOMISER_DEFAULTS.cap || join !== CUSTOMISER_DEFAULTS.join
     || rotate !== CUSTOMISER_DEFAULTS.rotate || flipH !== CUSTOMISER_DEFAULTS.flipH
     || flipV !== CUSTOMISER_DEFAULTS.flipV
@@ -2654,7 +2631,7 @@ function IconCustomizer({ icon, addMode, isPro, saveLimit = Infinity, openerRef,
   const packName = activeIcon
     ? (activeIcon.custom ? 'Custom icon' : activeIcon.pasted ? 'Pasted SVG' : (WEIGHT_PACK_NAMES[activeIcon.pack] || PACK_LABELS[activeIcon.pack] || GRID_ONLY_PACK_LABELS[activeIcon.pack] || activeIcon.pack || ''))
     : ''
-  const headSub = !activeIcon ? '' : [packName, ownColours ? '' : (isStroke ? 'outline' : 'solid')].filter(Boolean).join(', ')
+  const headSub = !activeIcon ? '' : [packName, ownColours || caps.waiting ? '' : (isStroke ? 'outline' : 'solid')].filter(Boolean).join(', ')
   const codeBytes = useMemo(() => (serializedOutput ? new TextEncoder().encode(serializedOutput).length : 0), [serializedOutput])
 
   // The inspector scrolls on its own. The head draws its bottom hairline once it has scrolled, and the
@@ -3049,48 +3026,53 @@ function IconCustomizer({ icon, addMode, isPro, saveLimit = Infinity, openerRef,
                 )}
               </div>
 
-              {/* A filled icon shows these locked, but only once its artwork has arrived: until
-                  then the pack list is a guess, and a wrong "filled" reason is worse than none. */}
-              {(isStroke || (activeIcon && baseSvgText)) && (
-                <div id="ied-sec-stroke" className={isStroke ? undefined : 'ied-locked'}>
-                  {/* A filled icon has no stroke: no slider and no scaling choice, only the reason,
-                      said once here (the locked Line style tiles below point at it). */}
-                  {isStroke ? (
-                    <>
-                      {/* The `px` unit is half the fix: the control reports the width the exported
-                          file actually measures, at any size. */}
-                      <IedStroke
-                        id="ied-stroke"
-                        value={stroke}
-                        describedBy="ied-stroke-note"
-                        onChange={(v) => { setStroke(v); writeStickyStroke(v, STROKE_REFERENCE_SIZE); markDirty() }}
-                      />
-                      {/* Relative: the stroke is a share of the icon and follows the Size and the PNG
-                          scale. Fixed: it keeps its pixels at every Size and PNG scale. */}
-                      <div className="ied-seg" role="radiogroup" aria-label="Stroke scaling" aria-describedby="ied-stroke-note" onKeyDown={steerRadios}>
-                        {[['Relative', false], ['Fixed', true]].map(([name, abs]) => (
-                          <button
-                            key={name}
-                            type="button"
-                            role="radio"
-                            aria-checked={absStroke === abs}
-                            tabIndex={absStroke === abs ? 0 : -1}
-                            onClick={() => { setAbsStroke(abs); markDirty() }}
-                          >{name}</button>
-                        ))}
-                      </div>
-                      <p id="ied-stroke-note" className="ied-note">
-                        {strokeCaption.prefix}<b>{strokeCaption.effect}</b>{strokeCaption.suffix}
-                      </p>
-                    </>
-                  ) : (
-                    <p id="ied-stroke-note" className="ied-note">{FILLED_NOTE}</p>
+              {/* The line controls are in the panel only when this icon has lines. Art without lines
+                  gets one sentence instead, and a way to the pack's line style where there is one. */}
+              {isStroke && (
+                <div id="ied-sec-stroke">
+                  {/* The `px` unit is half the fix: the control reports the width the exported
+                      file actually measures, at any size. */}
+                  <IedStroke
+                    id="ied-stroke"
+                    value={stroke}
+                    reset={strokeBase}
+                    onChange={(v) => { strokeTouched.current = true; setStroke(v); rememberStroke(v); markDirty() }}
+                  />
+                  {/* Relative: the stroke is a share of the icon and follows the Size and the PNG
+                      scale. Fixed: it keeps its pixels at every Size and PNG scale. */}
+                  <div className="ied-seg" role="radiogroup" aria-label="Stroke scaling" aria-describedby="ied-stroke-note" onKeyDown={steerRadios}>
+                    {[['Relative', false], ['Fixed', true]].map(([name, abs]) => (
+                      <button
+                        key={name}
+                        type="button"
+                        role="radio"
+                        aria-checked={absStroke === abs}
+                        tabIndex={absStroke === abs ? 0 : -1}
+                        onClick={() => { setAbsStroke(abs); markDirty() }}
+                      >{name}</button>
+                    ))}
+                  </div>
+                  <p id="ied-stroke-note" className="ied-note">
+                    {strokeCaption.prefix}<b>{strokeCaption.effect}</b>{strokeCaption.suffix}
+                  </p>
+                  {caps.note && <p className="ied-note">{caps.note}</p>}
+                </div>
+              )}
+              {!isStroke && caps.note && (
+                <div id="ied-sec-stroke">
+                  <p id="ied-stroke-note" className="ied-note">{caps.note}</p>
+                  {lineSibling && (
+                    <button
+                      type="button"
+                      className="ied-sty-all"
+                      onClick={() => onPick?.({ id: `${lineSibling.pack}:${lineSibling.name}`, pack: lineSibling.pack, name: lineSibling.name, cdn: true })}
+                    >Open the {lineSibling.label} style</button>
                   )}
                 </div>
               )}
 
-              {(isStroke || (activeIcon && baseSvgText)) && (
-                <div id="ied-sec-line" className={isStroke ? undefined : 'ied-locked'}>
+              {isStroke && (
+                <div id="ied-sec-line">
                   <div className="ied-lblrow">
                     <span className="ied-lbl" id="ied-line-label">Line style</span>
                   </div>
@@ -3107,12 +3089,11 @@ function IconCustomizer({ icon, addMode, isPro, saveLimit = Infinity, openerRef,
                           role="radio"
                           aria-checked={on}
                           aria-label={s.pro && !isPro ? `${s.name}, Pro` : s.name}
-                          aria-describedby={isStroke ? `ied-line-note-${s.id}` : 'ied-stroke-note'}
-                          aria-disabled={isStroke ? undefined : true}
+                          aria-describedby={`ied-line-note-${s.id}`}
                           tabIndex={on || (!lineStyle && i === 0) ? 0 : -1}
                           className="ied-tile"
                           data-style={s.id}
-                          onClick={(e) => { if (isStroke) pickLineStyle(s, e.currentTarget) }}
+                          onClick={(e) => pickLineStyle(s, e.currentTarget)}
                         >
                           <LineArt markup={lineArt[s.id] || ''} />
                           <span className="nm">
@@ -3131,14 +3112,12 @@ function IconCustomizer({ icon, addMode, isPro, saveLimit = Infinity, openerRef,
                     className="ied-disc"
                     aria-expanded={splitShown}
                     aria-controls="ied-line-split"
-                    aria-disabled={lineStyle && isStroke ? undefined : true}
-                    aria-describedby={isStroke ? undefined : 'ied-stroke-note'}
-                    onClick={() => { if (lineStyle && isStroke) setSplitOpen(o => !o) }}
+                    onClick={() => setSplitOpen(o => !o)}
                   >
                     <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5" /></svg>
                     Set ends and corners separately
                   </button>
-                  <div className="ied-split" id="ied-line-split" hidden={!splitShown || !isStroke}>
+                  <div className="ied-split" id="ied-line-split" hidden={!splitShown}>
                     <div>
                       <p className="ied-split-lbl" id="ied-ends-label">Ends</p>
                       <div className="ied-seg" role="radiogroup" aria-labelledby="ied-ends-label" onKeyDown={steerRadios}>

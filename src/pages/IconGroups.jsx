@@ -389,7 +389,7 @@ function GroupView({ group, tier, pro, onCopy, extras, onExtras }) {
   // The per-project cap is read from the stored list inside saveGroupIcons, not from this page.
   const saveIntoProject = (projectId) => {
     const entries = icons.map((ref) => ({ ref, svg: groupIconSvg(glyphFor(ref), { color, stroke }) }))
-    return saveGroupIcons(entries, { projectId, isPro, limit: customLimit, color, stroke, strokable })
+    return saveGroupIcons(entries, { projectId, isPro, limit: customLimit, color, stroke })
   }
   const addExtra = (ref) => onExtras((list) => (list.includes(ref) ? list : [...list, ref]))
   const removeExtra = (ref) => onExtras((list) => list.filter((r) => r !== ref))
