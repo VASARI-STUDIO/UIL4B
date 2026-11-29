@@ -50,7 +50,10 @@ function savedProject() {
 async function settled(page) {
   const panel = exportPanel(page)
   await expect(panel).toBeVisible()
-  await panel.evaluate((el) => Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished)))
+  // Poll the animation layer until nothing in the panel is still moving. Awaiting each
+  // animation's `finished` rejects with an AbortError when a re-render cancels it.
+  await expect.poll(() => panel.evaluate((el) => el.getAnimations({ subtree: true })
+    .filter((a) => a.playState === 'running' || a.pending).length), { message: 'the popup stops moving', timeout: 5_000 }).toBe(0)
   return panel
 }
 

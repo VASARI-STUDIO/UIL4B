@@ -161,7 +161,8 @@ export const STORAGE_INVENTORY = Object.freeze({
   'vs-onboarded': { scope: 'account-mirror', why: 'Mirror of profile.onboarding.completedAt' },
   'vs-previous-design': { scope: 'account-mirror', why: 'Unsaved work put aside on this browser; cleared at sign-out and switch so the next person never sees it' },
   'vs-previous-designs': { scope: 'account-mirror', why: 'Older unsaved work waiting behind the one put aside; cleared at sign-out and switch with it' },
-  'vs-accounts': { scope: 'device', why: 'Accounts remembered on THIS device for the switcher' },
+  'vs-accounts': { scope: 'device', why: 'Accounts remembered on THIS device for the switcher; forgotten at sign-out unless vs-remember-device is on' },
+  'vs-remember-device': { scope: 'device', why: 'Opt-in: keep the accounts list after sign-out. Off by default, so a shared machine forgets the last person' },
   'vs-google-returning': { scope: 'device', why: 'Has this browser used Google sign-in (One Tap hint)' },
   'vs-session': { scope: 'device', why: 'Synchronous "was signed in" hint for first paint' },
   'vs-settings-section': { scope: 'device', why: 'Which Settings tab this browser last showed' },
@@ -572,9 +573,13 @@ export function applyToStorage(storage, meta, apply) {
  * change the account has not received (the put-aside work still goes, see below). After sign-out it can no longer be sent (the rules
  * need the owner's token), so deleting it would lose it; kept, it goes up the
  * next time that same account signs in here.
+ *
+ * `discard` is the person's own answer to that refusal ("sign out and discard
+ * my unsent changes", asked for in utils/signOutClear.js): the copy is removed
+ * even though the account never received it.
  */
-export function releaseCache(storage, meta) {
-  if (pendingKeys(meta).length) {
+export function releaseCache(storage, meta, { discard = false } = {}) {
+  if (!discard && pendingKeys(meta).length) {
     // Work put aside on this browser is never synced, so it is owed to no account;
     // it goes even when the rest has to stay, so the next person never sees it.
     for (const key of ACCOUNT_MIRROR_KEYS) {
