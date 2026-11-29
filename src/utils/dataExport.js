@@ -83,7 +83,7 @@ export const KEY_PURPOSES = Object.freeze({
   // so it is disclosed, exported for the account it belongs to, removed by
   // "Clear local data", and forgotten at sign-out unless the person turned on
   // "Remember accounts on this device".
-  'vs-accounts': { purpose: 'Email, name and photo for accounts used on this device (up to five). Forgotten at sign-out unless you turn on remembering', pii: 'yes' },
+  'vs-accounts': { purpose: 'Email, name and photo of up to five accounts used here. Cleared at sign-out unless remembered', pii: 'yes' },
   'vs-remember-device': { purpose: 'Whether to keep the accounts used on this device after you sign out', pii: 'no' },
   'vs-google-returning': { purpose: 'Whether you have signed in with Google before', pii: 'no' },
   'vs-onboarded': { purpose: 'Whether you completed onboarding', pii: 'no' },
