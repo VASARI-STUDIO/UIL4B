@@ -1,25 +1,18 @@
-// A FREE CUSTOM SIZE CAN BE PREVIEWED, BUT NOT TAKEN AWAY.
+// A FREE VIEWER CAN PRESS CUSTOM SIZE, AND NOTHING CHANGES.
 //
-// Typing in the Custom field and picking Custom are never blocked, for anyone. But the file at a
-// size outside the five presets is Pro. A free or signed-out viewer who commits 40 sees the icon
-// at 40 and the reason in the preview line (#ied-preview-line, a live region). The primary
-// button is still the same node but reads "Upgrade to Pro"; the code's Copy, Download SVG (both
-// parts) and Save to project are aria-disabled: still in the tab order, never `disabled`, and a
-// click does nothing. Picking a preset again turns them back on, and the clipboard has been
-// written by nothing in between. (The swap's own behaviour is in 181-icon-pro-preview-swap.spec.js.)
+// Custom is marked Pro (lock and tag). A Free or signed-out viewer who presses it gets the shared Pro
+// popup headed "Custom export sizes are Pro" and the size stays at 24: no field opens, Copy SVG,
+// Download, Save and the code Copy stay live, and there is no preview line. (This replaces the old
+// rule where Free could preview a custom size and only the export was locked; the popup itself is
+// covered in 464-icon-pro-control-cta.spec.js.) A Pro viewer gets the field with no popup.
 //
-// HOW TO SEE EACH FAIL (src/utils/iconSize.js, src/utils/iconProPreview.js, src/pages/IconLibrary.jsx):
-//   isProSetting always returns false                     -> every test here: nothing is dimmed
-//   drop `aria-disabled={previewing || undefined}` from Save / the code box -> "a committed 40 ..."
-//   drop `blocked` from SplitDownload's onClick guard      -> "a click that lands anyway ..."
-//   the preview line stops being #ied-preview-line       -> "a committed 40 ... says why"
-//   src restored byte for byte                             -> all of them pass again.
+// HOW TO SEE EACH FAIL (src/pages/IconLibrary.jsx):
+//   pickCustom drops its `!isPro` guard  -> "pressing Custom changes nothing" (a field opens)
+//   Custom loses its Pro tag             -> "sees Custom marked Pro"
 import { test, expect } from './base.js'
 import { go, signIn, watch } from './helpers.js'
 
 const PERSONA = 'someone without Pro trying a custom icon size'
-const REASON = 'Custom sizes are Pro. Preview them here; saving and export need Pro.'
-const FREE_AGAIN = 'Back to free settings. Copy, download and save are on.'
 
 /** Open the customiser as a signed-in free viewer or a signed-out one. */
 async function openAs(browser, plan) {
@@ -59,7 +52,7 @@ const sizeInput = (page) => page.getByRole('textbox', { name: 'Custom size' })
 
 for (const [who, plan] of [['a signed-in free viewer', 'free'], ['a signed-out viewer', null]]) {
   test.describe(who, () => {
-    test('can pick Custom and type a size, and nothing about that is blocked', async ({ browser }) => {
+    test('sees Custom marked Pro, and pressing it opens the custom-size popup', async ({ browser }) => {
       const { ctx, page } = await openAs(browser, plan)
       await expect(page.getByText('Custom size is Pro', { exact: true }), 'the text hint is gone').toHaveCount(0)
       await expect(customRadio(page), 'the Custom cell says Pro to a screen reader').toHaveAccessibleName('Custom, Pro')
@@ -68,90 +61,38 @@ for (const [who, plan] of [['a signed-in free viewer', 'free'], ['a signed-out v
       await expect(mark.locator('svg'), 'the Custom cell has a lock').toBeVisible()
       await expect(page.locator('.ied-sizes-rail .ied-tag'), 'only the Custom cell is marked').toHaveCount(1)
       await customRadio(page).click()
-      await expect(sizeInput(page)).toBeFocused()
-      await sizeInput(page).fill('40')
-      await expect(sizeInput(page)).toHaveValue('40')
+      const dialog = page.getByRole('dialog', { name: 'Custom export sizes are Pro', exact: true })
+      await expect(dialog).toBeVisible()
+      await expect(dialog.getByRole('link', { name: 'See all plans' }).first()).toHaveAttribute('href', '/plans')
       await ctx.close()
     })
 
-    test('a committed 40 swaps Copy SVG for Upgrade to Pro, dims Download, Save and the code Copy, and says why', async ({ browser }) => {
+    test('pressing Custom changes nothing: no field, still 24, Copy SVG and the rest stay live, no reason line', async ({ browser }) => {
       const { ctx, page } = await openAs(browser, plan)
-      await expect(primary(page), 'Copy SVG before any custom size').toHaveAccessibleName('Copy SVG', { timeout: 20_000 })
-      for (const [label, button] of Object.entries(dimmable(page))) await expect(button, `${label} is live before any custom size`).toBeEnabled({ timeout: 20_000 })
-      await expect(reason(page), 'no reason before there is something to explain').toHaveText('')
-
       await customRadio(page).click()
-      await sizeInput(page).fill('40')
-      await sizeInput(page).press('Enter')
-
-      await expect(customRadio(page)).toHaveAccessibleName('Custom, 40 pixels, Pro')
-      await expect(primary(page)).toHaveAccessibleName('Upgrade to Pro')
-      await expect(primary(page), 'the Upgrade button is live, not dimmed').toBeEnabled()
-      await expect(primary(page)).toHaveAttribute('aria-haspopup', 'dialog')
+      await expect(page.getByRole('dialog', { name: 'Custom export sizes are Pro', exact: true })).toBeVisible()
+      await expect(sizeInput(page), 'a custom field opened').toHaveCount(0)
+      await expect(page.getByRole('radiogroup', { name: 'Export size' }).getByRole('radio', { name: '24 pixels' })).toHaveAttribute('aria-checked', 'true')
+      await expect(primary(page), 'the primary button is still Copy SVG').toHaveAccessibleName('Copy SVG')
       for (const [label, button] of Object.entries(dimmable(page))) {
-        await expect(button, `${label} is dimmed`).toHaveAttribute('aria-disabled', 'true')
-        await expect(button, `${label} stays focusable (aria-disabled, not disabled)`).not.toHaveAttribute('disabled', /.*/)
-        await expect(button, `${label} says why`).toHaveAttribute('aria-describedby', 'ied-preview-line')
+        await expect(button, `${label} is live`).toBeEnabled()
+        await expect(button, `${label} is not aria-disabled`).not.toHaveAttribute('aria-disabled', 'true')
       }
-      await expect(reason(page), 'the reason is the preview line').toHaveText(REASON)
-      await expect(reason(page)).toHaveAttribute('role', 'status')
-      // The live region never names the size (an arrow key would have it read again); the stage does.
-      await expect(reason(page).locator('.ied-num'), 'the live region names a value').toHaveCount(0)
-      await expect(page.locator('.ied-cap .ied-num'), 'the stage names the size').toHaveText('40px')
+      await expect(reason(page), 'no preview reason: nothing is previewed any more').toHaveText('')
       await ctx.close()
     })
 
-    test('a click that lands anyway writes nothing to the clipboard, downloads nothing and opens nothing', async ({ browser }) => {
-      const { ctx, page } = await openAs(browser, plan)
-      let downloads = 0
-      page.on('download', () => { downloads += 1 })
-      await customRadio(page).click()
-      await sizeInput(page).fill('40')
-      await sizeInput(page).press('Enter')
-      for (const [label, button] of Object.entries(dimmable(page))) await expect(button, label).toHaveAttribute('aria-disabled', 'true')
-      const dialogs = await page.locator('[role="dialog"]').count()
-      // force skips the actionability wait (aria-disabled would hold a plain click forever).
-      for (const [, button] of Object.entries(dimmable(page))) await button.click({ force: true, timeout: 2_000 }).catch(() => {})
-      expect(await page.evaluate(() => window.__clipboardWrites), 'something was copied at a Pro size').toEqual([])
-      expect(downloads, 'a file was downloaded at a Pro size').toBe(0)
-      await expect(page.getByRole('button', { name: /Copied!/ }), 'it claimed to copy').toHaveCount(0)
-      await expect(page.locator('[role="dialog"]'), 'a click on a dimmed button opened something').toHaveCount(dialogs)
-      await ctx.close()
-    })
-
-    test('picking a preset again turns everything back on and the preview line says so', async ({ browser }) => {
+    test('after the popup closes, a preset still works and Copy SVG writes that file', async ({ browser }) => {
       const { ctx, page } = await openAs(browser, plan)
       await customRadio(page).click()
-      await sizeInput(page).fill('40')
-      await sizeInput(page).press('Enter')
-      await expect(reason(page)).toHaveText(REASON)
-
+      await expect(page.getByRole('dialog', { name: 'Custom export sizes are Pro', exact: true })).toBeVisible()
+      await page.keyboard.press('Escape')
+      await expect(page.getByRole('dialog', { name: 'Custom export sizes are Pro', exact: true })).toHaveCount(0)
       await page.getByRole('radiogroup', { name: 'Export size' }).getByRole('radio', { name: '32 pixels' }).click()
-      for (const [label, button] of Object.entries(dimmable(page))) await expect(button, `${label} stays dimmed after returning to a preset`).toBeEnabled()
-      await expect(primary(page)).toHaveAccessibleName('Copy SVG')
-      await expect(primary(page)).not.toHaveAttribute('aria-haspopup', /.*/)
-      await expect(reason(page), 'the reason is gone and the live region says the settings are free again').toHaveText(FREE_AGAIN)
-
-      // And the file is the preset's, not the custom one's.
       await primary(page).click()
       await expect.poll(() => page.evaluate(() => window.__clipboardWrites.length), { timeout: 10_000 }).toBeGreaterThan(0)
       const written = await page.evaluate(() => window.__clipboardWrites.at(-1))
       expect(written).toMatch(/<svg[^>]* width="32" height="32"/)
-      await ctx.close()
-    })
-
-    test('typing a preset size into Custom turns everything back on too', async ({ browser }) => {
-      const { ctx, page } = await openAs(browser, plan)
-      await customRadio(page).click()
-      await sizeInput(page).fill('40')
-      await sizeInput(page).press('Enter')
-      await expect(primary(page)).toHaveAccessibleName('Upgrade to Pro')
-      await sizeInput(page).fill('48')
-      await sizeInput(page).press('Enter')
-      await expect(page.locator('.ied-cus')).toHaveCount(0)
-      for (const [label, button] of Object.entries(dimmable(page))) await expect(button, `${label} stays dimmed at the 48 preset`).toBeEnabled()
-      await expect(primary(page)).toHaveAccessibleName('Copy SVG')
-      await expect(reason(page)).not.toContainText('Custom sizes are Pro')
       await ctx.close()
     })
   })
