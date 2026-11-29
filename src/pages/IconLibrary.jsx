@@ -36,6 +36,7 @@ import { openInNewTab } from '../utils/newTab'
 import { FREE_SAVE_LIMITS } from '../config/plans'
 import { collectionToNames, createCollectionLoader, createLimiter } from '../utils/iconifyCollectionCache'
 import { matchesRegular } from '../data/iconRegularRules'
+import { candidatePacks, resolveStyles, styleCandidates } from '../utils/iconStyles'
 import { COLORED_PACKS, STROKE_PACKS, cdnPackIsStroke, isGalleryEditable } from '../utils/iconEditable'
 import { loadPackHead } from '../data/iconHeads'
 import { isMulticolourSvg, isNearBlackMono, monochromeSvg } from '../utils/iconPaint'
@@ -1496,6 +1497,42 @@ function SimilarSection({ list, srcFor, onPick }) {
   )
 }
 
+// The "Styles" block: this icon in the other styles its pack draws. A tile opens that style in the
+// editor (the same swap a Similar tile makes). "Real size" redraws every tile at the 16 and 24px an
+// icon is usually shown at, so the styles that hold up small are easy to tell apart.
+function StylesSection({ tiles, packLabel, srcFor, onPick }) {
+  const [real, setReal] = useState(false)
+  return (
+    <div className="ied-sty" id="ied-sec-styles">
+      <div className="ied-lblrow">
+        <span className="ied-lbl" id="ied-sty-label">Styles</span>
+        <button type="button" role="switch" aria-checked={real} className="ied-tn ied-sty-real" onClick={() => setReal(r => !r)}>Real size</button>
+      </div>
+      <p className="ied-note">This icon in {packLabel}’s other styles. Pick one to edit and export it.</p>
+      <div className="ied-sty-grid" role="group" aria-labelledby="ied-sty-label">
+        {tiles.map(t => (
+          <button
+            key={t.id}
+            type="button"
+            className="ied-sty-tile"
+            data-style={t.id}
+            aria-pressed={t.current}
+            aria-label={t.current ? `${t.label}, current style` : `Open in ${t.label}`}
+            onClick={() => { if (!t.current) onPick?.({ id: `${t.pack}:${t.name}`, pack: t.pack, name: t.name, cdn: true }) }}
+          >
+            <span className="ied-sty-art" data-real={real ? 'true' : undefined}>
+              {(real ? [16, 24] : [32]).map(px => (
+                <img key={px} src={srcFor(t, px)} width={px} height={px} alt="" />
+              ))}
+            </span>
+            <span className="nm">{t.label}</span>
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+}
+
 // What the stage says while its art is missing: Loading… for a screen reader only, or
 // that it could not load, with a way to ask again.
 function StageMsg({ failed, onRetry }) {
@@ -1826,8 +1863,31 @@ function IconCustomizer({ icon, addMode, isPro, saveLimit = Infinity, openerRef,
     return () => { cancelled = true }
   }, [activeIcon, isPro])
 
+  // The same icon in the other styles its pack draws (Regular, Fine, Bold, Fill, Duo ...). Only a
+  // plain CDN icon has any; the list is keyed by icon identity like the Similar one.
+  const [styles, setStyles] = useState({ id: null, list: [] })
+  useEffect(() => {
+    if (!activeIcon?.cdn || activeIcon.custom || activeIcon.pasted) return
+    if (isAnimatedPack(activeIcon.pack)) return
+    const { pack, name } = activeIcon
+    if (!pack || !name) return
+    const candidates = styleCandidates(pack, name, matchesWeight)
+    if (candidates.length < 2) return
+    const id = activeIcon.id || `${pack}:${name}`
+    const tier = isPro ? 'paid' : 'free'
+    let cancelled = false
+    Promise.all(candidatePacks(candidates).map(p => getCollectionNames(p).then(({ names }) => [p, new Set(names)])))
+      .then(entries => {
+        if (cancelled) return
+        setStyles({ id, list: resolveStyles(candidates, Object.fromEntries(entries), (p, n) => canSeeIcon(p, n, tier)) })
+      })
+      .catch(() => { /* non-fatal: no Styles block */ })
+    return () => { cancelled = true }
+  }, [activeIcon, isPro])
+
   const currentId = activeIcon ? (activeIcon.id || `${activeIcon.pack}:${activeIcon.name}`) : null
   const similarList = similar.id === currentId ? similar.list : []
+  const styleTiles = styles.id === currentId ? styles.list : []
   const fetchedBase = fetched.id === currentId ? fetched.svg : null
   const loadErr = fetched.id === currentId ? fetched.err : false
   // Synchronous seed from the module caches — an icon whose markup was already
@@ -2853,6 +2913,15 @@ function IconCustomizer({ icon, addMode, isPro, saveLimit = Infinity, openerRef,
                     </button>
                   ))}
                 </div>
+              )}
+              {styleTiles.length > 1 && (
+                <StylesSection
+                  key={currentId}
+                  tiles={styleTiles}
+                  packLabel={/^icon-park-/.test(activeIcon.pack) ? 'IconPark' : packName}
+                  srcFor={(t, px) => buildSvgUrl(API_HOSTS[0], t.pack, t.name, { size: px, color: ownColours ? undefined : themeInk })}
+                  onPick={onPick}
+                />
               )}
               <div>
                 <div className="ied-lblrow">

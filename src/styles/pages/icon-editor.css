@@ -224,6 +224,17 @@
 .ied-code .ied-tn{height:32px}
 .ied-code.is-locked pre{-webkit-user-select:none;user-select:none}
 .ied-similar:not([data-ready]){height:0;margin-top:calc(-1 * var(--ied-sg));overflow:hidden}
+/* Styles: this icon in the other styles its pack draws. Tiles keep one height with Real size on or off. */
+.ied-sty .ied-lblrow + .ied-note{margin-top:4px}
+.ied-sty-real{height:32px;padding:0 12px}
+.ied-sty-real[aria-checked="true"]{background:var(--ied-sel);box-shadow:inset 0 0 0 1px var(--ied-ink)}
+.ied-sty-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+.ied-sty-tile{min-width:0;height:84px;padding:8px 4px;border:0;border-radius:12px;background:var(--ied-tonal);color:var(--ied-ink);display:flex;flex-direction:column;align-items:center;justify-content:space-between;font-family:inherit}
+.ied-sty-tile[aria-pressed="true"]{background:var(--ied-sel);box-shadow:inset 0 0 0 1px var(--ied-ink)}
+.ied-sty-art{height:32px;display:flex;align-items:center;justify-content:center;gap:8px}
+.ied-sty-art img{display:block;flex:none}
+.ied-sty-tile .nm{max-width:100%;font-size:13px;line-height:16px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:899px),(pointer:coarse){.ied-sty-real{height:44px;padding:0 16px;font-size:14px}.ied-sty-tile{height:96px}}
 .ied-similar-label{margin:0 0 8px;font-size:13px;line-height:16px;font-weight:500;color:var(--ied-m1)}
 .ied-similar-row{display:flex;gap:8px}
 .ied-sim{width:52px;height:52px;padding:0;border:0;border-radius:8px;background:var(--ied-tonal);display:grid;place-items:center}
@@ -301,7 +312,7 @@
   .ied-pri:hover .ied-gochip{background:var(--ied-pill-chip-h)}
   .ied-pri:hover .ied-gochip>.a,.ied-pri:focus-visible .ied-gochip>.a{transform:translate(var(--ied-x),var(--ied-y));transition:transform 200ms var(--ied-in)}
   .ied-pri:hover .ied-gochip>.b,.ied-pri:focus-visible .ied-gochip>.b{transform:none;transition:transform 240ms var(--ied-out) 60ms}
-  .ied-x:hover,.ied-tn:hover,.ied-chip:not([aria-checked="true"]):hover,.ied-tile:not([aria-checked="true"]):hover,.ied-ib:not([aria-pressed="true"]):hover,.ied-sim:hover,.ied-ghost:hover{background:var(--ied-tonal-h)}
+  .ied-x:hover,.ied-tn:hover,.ied-chip:not([aria-checked="true"]):hover,.ied-tile:not([aria-checked="true"]):hover,.ied-ib:not([aria-pressed="true"]):hover,.ied-sim:hover,.ied-sty-tile:not([aria-pressed="true"]):hover,.ied-ghost:hover{background:var(--ied-tonal-h)}
   .ied-ft .dl-main:hover:not(:disabled):not([aria-disabled="true"]),.ied-ft .dl-more:hover:not(:disabled):not([aria-disabled="true"]){background:var(--ied-tonal-h)}
   .ied-seg button:not([aria-checked="true"]):hover,.ied-cell-s:not([aria-checked="true"]):hover,.ied-pj:not([aria-disabled="true"]):hover,.ied-bgb:hover{background:var(--ied-hov)}
   .ied-sv.saved:hover .nm,.ied-sv.saved:focus-visible .nm{display:none}
