@@ -211,7 +211,7 @@ test.describe('/create/emoji · the masthead claims no connection it does not ha
   //
   // MUTATION: drop the `(!online || tab === 'icon')` guard in
   // IconEmojiLibrary.jsx — the first test fails on the pill being present.
-  test('there is no live-library pill on the emoji tab, and there is on the icon tab', async ({ page }) => {
+  test('neither tab shows a status pill while the library is healthy', async ({ page }) => {
     watch(page, 'visitor reading what the library says about itself')
 
     await go(page, '/create/emoji')
@@ -220,7 +220,9 @@ test.describe('/create/emoji · the masthead claims no connection it does not ha
     await expect(page.getByText('Live library connected')).toHaveCount(0)
 
     await go(page, '/create/icons')
-    await expect(page.locator('.lib-net')).toHaveText(/Live library connected/, { timeout: 20000 })
+    await expect(page.locator('.ig .ic').first()).toBeVisible({ timeout: 20000 })
+    await expect(page.locator('.lib-net')).toHaveCount(0)
+    await expect(page.getByText('Live library connected')).toHaveCount(0)
   })
 
   // The OFFLINE reading is shared and is true of both libraries, because both
