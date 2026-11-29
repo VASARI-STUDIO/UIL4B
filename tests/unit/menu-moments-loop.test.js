@@ -1,4 +1,4 @@
-// Every mega menu hover moment plays on its row (once and hold, or a cycle for the Icons row), on a fine
+// Every mega menu hover moment plays on its row (once and hold, or a cycle for the Palette and Icons rows), on a fine
 // pointer only, and none of them moves under reduced motion.
 //
 // The moments are CSS: the rest states in global.css, the loops and their guards in
@@ -63,8 +63,9 @@ test('the menu has moments to check', () => {
   assert.ok(rules.length > 100, 'the stylesheet parsed into rules')
 })
 
-// Icon Library steps through its glyphs for as long as the row is live; every other CSS moment plays once and holds.
-const CYCLES = new Set(['icons'])
+// Palette sweeps its rainbow and Icon Library steps through its glyphs for as long as the row is live; every other
+// CSS moment plays once and holds.
+const CYCLES = new Set(['palette', 'icons'])
 for (const id of CSS_IDS) {
   test(`${id}: plays while the row is live, on a fine pointer only${CYCLES.has(id) ? ' (a cycle)' : ' (once, then holds)'}`, () => {
     const plays = rules.filter((r) => has(r.selector, id) && r.selector.includes('[data-live]') && (/\btransition\s*:/.test(r.body) || !/^(none)?$/.test(animationOf(r.body).trim())))
