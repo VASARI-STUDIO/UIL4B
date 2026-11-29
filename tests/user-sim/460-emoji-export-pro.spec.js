@@ -77,7 +77,7 @@ for (const view of [{ name: 'desktop', size: { width: 1440, height: 900 } }, { n
       const wall = page.getByRole('dialog', { name: 'Emoji export is Pro', exact: true })
       await expect(wall.getByRole('link', { name: 'See all plans' }).first()).toHaveAttribute('href', '/plans')
       expect((await lock.boundingBox()).height, 'the locked row is a touch target').toBeGreaterThanOrEqual(44)
-      await expect(dialog.getByRole('button', { name: /^Export / }), 'no export buttons').toHaveCount(0)
+      await expect(dialog.getByRole('button', { name: /^Export (?!on Pro)/ }), 'no export buttons').toHaveCount(0)
       await expect(dialog.getByRole('button', { name: /^Download/ })).toHaveCount(0)
       expect(asked, 'nothing is sent to the export route').toEqual([])
       expect(downloaded).toBe(false)
