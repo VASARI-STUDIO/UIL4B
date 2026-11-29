@@ -24,6 +24,7 @@ import { useAppearance } from '../contexts/AppearanceContext'
 import { frameInfo } from '../utils/animatedFrame'
 import { subscribeLoopClock } from '../utils/loopClock'
 import SplitDownload from '../components/library/SplitDownload'
+import { requestGlyphExport } from '../utils/glyphExport'
 import FooterGlyph from '../components/library/FooterGlyph'
 import {
   ANIMATED_DOWNLOAD, animatedDownloadBlob, animatedDownloadFileName, downloadFileName, effectiveFormat,
@@ -1718,6 +1719,10 @@ function IconCustomizer({ icon, addMode, isPro, saveLimit = Infinity, openerRef,
         title: 'You’ve hit today’s free copy limit',
         subtitle: `The free plan includes ${FREE_COPIES_PER_DAY} icon copies per day. The counter resets tomorrow. Go Pro for unlimited copies.`,
       },
+      png: {
+        title: 'PNG export is a Pro feature',
+        subtitle: 'SVG downloads stay free. Go Pro to export PNGs at 1x, 2x and 4x.',
+      },
       projects: {
         title: 'You’re at the free project limit',
         projects: projects.map((p) => ({ name: p.name })),
@@ -2242,6 +2247,7 @@ function IconCustomizer({ icon, addMode, isPro, saveLimit = Infinity, openerRef,
   // utils/iconDownload.js; the result tells the button what to show.
   const handleDownload = async (format) => {
     if (!serializedOutput || previewing) return { status: 'none' }
+    if (format.kind === 'png' && !isPro) { showProGate('png'); return { status: 'none' } }
     if (!(await requireExportAccount('download this icon'))) return { status: 'cancelled' }
     const file = downloadFileName(activeIcon?.name, format)
     try {
@@ -2256,7 +2262,13 @@ function IconCustomizer({ icon, addMode, isPro, saveLimit = Infinity, openerRef,
           size: format.px, color: isColoredPack ? undefined : (color || themeInk),
           stroke, isStroke, absStroke, cap, join, rotate, flipH, flipV,
         })
-        saveBlobAs(await svgToPngBlob(svg), file)
+        // The server reduces the markup to the allow-listed subset and sets its size; the
+        // browser draws only what it answers with.
+        const made = await requestGlyphExport({ kind: 'icon-png', svg, px: format.px })
+        if (made.status === 'pro-required') { showProGate('png'); return { status: 'none' } }
+        if (made.status === 'signed-out') { await requireExportAccount('download this icon'); return { status: 'none' } }
+        if (made.status !== 'ok') return { status: 'failed' }
+        saveBlobAs(await svgToPngBlob(made.svg), file)
       }
       return { status: 'done', file }
     } catch { return { status: 'failed' } }
@@ -3210,6 +3222,7 @@ function IconCustomizer({ icon, addMode, isPro, saveLimit = Infinity, openerRef,
                   blocked={previewing}
                   describedBy="ied-preview-line"
                   loading={!baseSvgText && !loadErr}
+                  isPro={isPro}
                   folded={footFolded}
                   onPick={pickDownloadFormat}
                   onDownload={handleDownload}

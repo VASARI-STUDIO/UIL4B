@@ -104,6 +104,7 @@ const GATE_META = {
   'gradient-guided': { lock: 'Guided gradients are Pro', reason: 'build a guided gradient' },
   'icon-copies': { lock: 'More copies are Pro', reason: 'copy another icon' },
   'icon-projects': { lock: 'More saved icon projects are Pro', reason: 'save another icon project' },
+  'icon-png': { lock: 'PNG export is Pro', reason: 'export an icon as a PNG' },
   'icon-line-style': { lock: 'Sharp is a Pro line style', reason: 'export in Sharp or Crisp' },
   'icon-export-size': { lock: 'Custom export sizes are Pro', reason: 'export at a custom size' },
   'icon-pro-preview': { lock: 'These export settings are Pro', reason: 'export your Pro settings' },
