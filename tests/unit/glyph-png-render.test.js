@@ -43,7 +43,8 @@ test('the browser has no PNG path of its own: it saves server bytes and nothing 
   const files = ['../../src/pages/IconLibrary.jsx', '../../src/components/library/EmojiDetailDialog.jsx', '../../src/utils/iconDownload.js']
   for (const f of files) {
     const code = stripJs(fs.readFileSync(new URL(f, import.meta.url), 'utf8'))
-    assert.ok(!/toBlob\(|svgToPngBlob|createElement\('canvas'\)/.test(code), `${f} draws a PNG in the browser`)
+    // sampleGlyph still reads pixels from a canvas to measure tint; it must never encode one.
+    assert.ok(!/toBlob\(|toDataURL\(|convertToBlob\(|svgToPngBlob/.test(code), `${f} draws a PNG in the browser`)
   }
 })
 

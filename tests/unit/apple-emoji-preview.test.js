@@ -67,5 +67,5 @@ test('only the Styles row imports the Apple module: no export, copy or server fi
   }
   walk(path.join(root, 'src'))
   walk(path.join(root, 'api'))
-  assert.deepEqual(importers.sort(), ['src/components/library/EmojiStyles.jsx', 'src/data/appleEmojiPreview.js'])
+  assert.deepEqual(importers.sort(), ['src/components/library/EmojiStyles.jsx'])
 })
