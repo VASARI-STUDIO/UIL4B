@@ -169,7 +169,7 @@ function typeSweep(page) {
 
 test.describe('type: mono is only for literal values', () => {
   test('nothing is uppercase mono, and no label, caption, pill or count is set in mono (closed, code open, custom row open)', async ({ browser }) => {
-    const { ctx, page } = await openCustomiser(browser)
+    const { ctx, page } = await openCustomiser(browser, { plan: 'pro' })
     const closed = await typeSweep(page)
     // The sweep must be able to see mono at all, or an empty pass proves nothing.
     expect(closed.seen, 'the sweep found no mono element: its mono test is broken').toBeGreaterThan(0)
@@ -187,8 +187,8 @@ test.describe('type: mono is only for literal values', () => {
 
     await rotRight(page).click()
     await tileFor(page, 'Sharp').click()
-    await expect(page.locator('#ied-preview-line')).not.toBeEmpty()
-    expect((await typeSweep(page)).bad, 'Reset showing and a Pro preview line showing').toEqual([])
+    await expect(tileFor(page, 'Sharp')).toHaveAttribute('aria-checked', 'true')
+    expect((await typeSweep(page)).bad, 'Reset showing and Sharp chosen').toEqual([])
     await ctx.close()
   })
 
@@ -639,16 +639,14 @@ test.describe('SVG code disclosure', () => {
     await ctx.close()
   })
 
-  test('while a Pro setting is only previewed the code stays but cannot be selected, and its Copy is dimmed', async ({ browser }) => {
+  test('a Free press on Sharp opens the Pro popup and leaves the code selectable with its Copy live', async ({ browser }) => {
     const { ctx, page } = await openCustomiser(browser)
     await summary(page).click()
     await tileFor(page, 'Sharp').click()
-    await expect(codeCopy(page)).toHaveAttribute('aria-disabled', 'true')
-    await expect(codeBox(page)).toHaveClass(/is-locked/)
-    await expect(codeBox(page).locator('code')).toContainText('<svg')
-    expect(await codeEl(page).evaluate((el) => getComputedStyle(el).userSelect)).toBe('none')
-    await tileFor(page, 'Round').click()
+    await expect(page.getByRole('dialog', { name: 'The Sharp line style is Pro', exact: true })).toBeVisible()
     await expect(codeCopy(page)).not.toHaveAttribute('aria-disabled', /.*/)
+    await expect(codeBox(page)).not.toHaveClass(/is-locked/)
+    await expect(codeBox(page).locator('code')).toContainText('<svg')
     expect(await codeEl(page).evaluate((el) => getComputedStyle(el).userSelect)).not.toBe('none')
     await ctx.close()
   })

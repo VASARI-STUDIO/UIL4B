@@ -413,7 +413,7 @@ test.describe('the foot at 320x568', () => {
     let downloaded = false
     page.on('download', () => { downloaded = true })
     await row.click()
-    await expect(page.locator('.pg-dialog[data-gate="icon-png"]')).toBeVisible()
+    await expect(page.locator('.pg-dialog[data-gate="icon-try-export-png"]')).toBeVisible()
     expect(downloaded, 'a Free press on a PNG row must not download').toBe(false)
   })
 

@@ -72,11 +72,14 @@ for (const view of VIEWS) {
         await expect(row.locator('.emd-lock')).toHaveCount(0)
         const asked = new Set(seen.map(s => s.prefix))
         for (const prefix of ['noto', 'twemoji', 'fluent-emoji', 'openmoji']) expect(asked.has(prefix), `${prefix} is requested for a free viewer`).toBe(true)
-        // Looking is free; the file is not. The Export section is still the one locked link to /plans.
+        // Looking is free; the file is not. The Export section is still the one locked control, and pressing it opens the Pro popup.
         await expect(dialog.getByRole('button', { name: /^Download/ }), 'no tile offers a download').toHaveCount(0)
         const lock = dialog.locator('.emd-export--lock .emd-lock')
         await expect(lock).toHaveCount(1)
-        await expect(lock).toHaveAttribute('href', '/plans')
+        await expect(lock, 'the lock is a button that opens the popup, not a link').toHaveAttribute('aria-haspopup', 'dialog')
+        await lock.click()
+        await expect(page.getByRole('dialog', { name: 'Emoji export is Pro', exact: true })).toBeVisible()
+        await page.keyboard.press('Escape')
         const tops = await dialog.locator('.emd-style').evaluateAll(els => els.map(e => Math.round(e.getBoundingClientRect().top)))
         expect(new Set(tops).size, 'the row never wraps').toBe(1)
         await settled(page)
