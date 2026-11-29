@@ -11,7 +11,7 @@ test('the four radius tokens exist with the agreed values', () => {
   const css = read('src/styles/v3-shell.css')
   const expected = { '--radius-menu': '16px', '--radius-panel': '12px', '--radius-sheet': '16px', '--radius-control': '999px' }
   for (const [name, value] of Object.entries(expected)) {
-    assert.match(css, new RegExp(`${name}\s*:\s*${value}\b`), `${name} is ${value}`)
+    assert.match(css, new RegExp(`${name}\\s*:\\s*${value}\\b`), `${name} is ${value}`)
   }
 })
 
