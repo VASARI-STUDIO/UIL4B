@@ -6,12 +6,15 @@
    live, and goes back in 150ms ease-in when it stops. Only transform, opacity and
    stroke-dashoffset move (and the Font Pair face, which swaps). A glyph is ink, never a category
    colour: the live row answers in the V3 neutral tile and ink, nothing else.
-   Two moments are cycles by their nature and keep going while the row is live: Icon Library steps
-   through its glyphs and Font Gallery (PillNav) steps through its faces, one every 600ms. */
-.pnav-menu{--mm-out:150ms cubic-bezier(.4,0,1,1);--mm-ease:cubic-bezier(.2,.8,.2,1)}
+   Three moments are cycles and keep going while the row is live: Palette sweeps its rainbow through the name,
+   Icon Library steps through its glyphs and Font Gallery (PillNav) steps through its faces, one every 600ms. */
+.pnav-menu{--mm-out:150ms cubic-bezier(.4,0,1,1);--mm-ease:cubic-bezier(.2,.8,.2,1);--mm-rainbow:var(--v3-h-imagery),var(--v3-h-colour),var(--v3-h-icons),var(--v3-h-type),var(--v3-h-ai)}
+/* On the current page's row the ground is a deeper wash (16%, 20% hovered), so each hue leans a quarter of the way to
+   the ink there to keep 4.5:1. */
+.pnav-menu .pnav-tool[aria-current="page"]{--mm-rainbow:color-mix(in oklab,var(--v3-h-imagery) 75%,var(--v3-ink)),color-mix(in oklab,var(--v3-h-colour) 75%,var(--v3-ink)),color-mix(in oklab,var(--v3-h-icons) 75%,var(--v3-ink)),color-mix(in oklab,var(--v3-h-type) 75%,var(--v3-ink)),color-mix(in oklab,var(--v3-h-ai) 75%,var(--v3-ink))}
 .mm-gl :is(.half,.face,.needle){transform-origin:12px 12px}
 .mm-gl :is(.t1,.t2,.t3){transform-box:fill-box;transform-origin:50% 100%}
-.mm-gl :is(.in,.sw,.a1,.a2){transform-box:fill-box;transform-origin:50% 50%}
+.mm-gl :is(.in,.a1,.a2){transform-box:fill-box;transform-origin:50% 50%}
 @media (hover:hover) and (pointer:fine){
   /* Exit: every moving part goes back in 150ms ease-in. */
   .pnav-tool-label{transition:color var(--mm-out)}
@@ -25,12 +28,16 @@
   .pnav-tool[data-moment][data-live] .dr2{transition-delay:60ms}
   .pnav-tool[data-moment][data-live] .dr3{transition-delay:120ms}
   .pnav-tool[data-moment][data-live] .dr4{transition-delay:180ms}
-  /* 1 Palette: the four swatches fan out from the centre of the grid, the top left leading. */
-  .pnav-tool[data-moment="palette"][data-live] .sw{transition:transform 280ms var(--mm-ease)}
-  .pnav-tool[data-moment="palette"][data-live] .sw1{transform:translate(-1.6px,-1.6px)}
-  .pnav-tool[data-moment="palette"][data-live] .sw2{transform:translate(1.6px,-1.6px);transition-delay:35ms}
-  .pnav-tool[data-moment="palette"][data-live] .sw3{transform:translate(-1.6px,1.6px);transition-delay:70ms}
-  .pnav-tool[data-moment="palette"][data-live] .sw4{transform:translate(1.6px,1.6px);transition-delay:105ms}
+  /* 1 Palette: the name takes a rainbow of the five V3 category hues (each 4.5:1 or more on the hover ground in both
+     themes), swept in from the left, held, swept out and
+     back again while the row stays live. The sweep is a window sliding over one fixed gradient in oklab, so no
+     frame holds a colour outside it; it settles on the row's own ink. Its timing (480ms in, a 2540ms cycle)
+     is the original's, longer than the 300ms the one-shot moments keep to. Guarded: without `in oklab` the
+     transparent text would have nothing to paint. */
+  @supports (background-image:linear-gradient(90deg in oklab,red,blue)){
+    .pnav-tool[data-moment="palette"] .pnav-tool-nm{background-image:linear-gradient(90deg in oklab,var(--mm-rainbow) 33.3%,var(--v3-ink) 40%,var(--v3-ink));background-size:300% 100%;background-position:100% 0;-webkit-background-clip:text;background-clip:text;color:transparent;transition:background-position var(--mm-out)}
+    .pnav-tool[data-moment="palette"][data-live] .pnav-tool-nm{background-position:0 0;transition:background-position 480ms cubic-bezier(.23,1,.32,1);animation:mm-palette 2540ms linear infinite}
+  }
   /* 2 Gradient: banding lines draw in either side of the diagonal (the shared rule above). */
   /* 3 Contrast Checker: the hatching on the shaded half swings across to the other half. */
   .pnav-tool[data-moment="contrast"][data-live] .half{transform:rotate(180deg);transition:transform 300ms var(--mm-ease)}
@@ -86,6 +93,7 @@
    then 6% of cross-fade into the next glyph, dark until the last 6% fades it back in. */
 @keyframes mm-settle{0%{opacity:0;transform:translateY(5px)}100%{opacity:1;transform:none}}
 @keyframes mm-hop{0%{transform:translateY(0)}45%{transform:translateY(-2.4px)}100%{transform:translateY(0)}}
+@keyframes mm-palette{0%{background-position:100% 0;animation-timing-function:cubic-bezier(.23,1,.32,1)}18.9%{background-position:0 0;animation-timing-function:cubic-bezier(.4,0,.2,1)}50.39%{background-position:0 0;animation-timing-function:cubic-bezier(.4,0,.2,1)}64.57%{background-position:100% 0}100%{background-position:100% 0}}
 @keyframes mm-icons{0%,14%{opacity:1}20%,94%{opacity:0}100%{opacity:1}}
 /* Reduced motion: the Icons row holds its resting glyph (the star); every other moment shows its end state at once
    (the global reduced-motion rule cuts every transition and animation to nothing) and nothing moves on its way.
@@ -105,4 +113,8 @@ html[data-reduced-motion="true"] .pnav-menu .pnav-tool:is([data-moment="palette"
   .pnav-tool:is([data-live],:not([data-moment]):is(:hover,:focus-visible)) .pnav-tool-label{transition:color 200ms var(--mm-ease)}
   .pnav-tool[data-hue]:not([data-soon]):is([data-live],:not([data-moment]):is(:hover,:focus-visible)) .pnav-tool-label{color:var(--mm-s)}
   .pnav-menu .pnav-tool[data-hue]:not([data-soon])[data-live] .pnav-tool-ico{color:var(--mm-s);transition:color 200ms var(--mm-ease)}
+}
+/* Forced colours: the rainbow clip off. */
+@media (forced-colors:active){
+  .pnav-tool[data-moment="palette"] .pnav-tool-nm{background:none;color:CanvasText}
 }
