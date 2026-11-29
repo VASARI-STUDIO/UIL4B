@@ -189,41 +189,20 @@ export default function IconEmojiLibrary({ onCopy, onCredits }) {
               ))}
             </div>
             <div className="lib-head-status">
-              {/* Three readings, one truth each. "Built-in icons" is the grid's own
-                  status line for this state (IconLibrary's `mode`), reused rather
-                  than a new sentence; the notice above the grid says why.
-
-                  AND IT IS NOT SHOWN ON THE EMOJI TAB WHILE ONLINE, because
-                  there is no library to be connected to. #435 fixed the icon
-                  half of this reading — the pill said "Live library connected"
-                  in green above the notice saying the icon service could not be
-                  reached — and left the emoji half standing, with the reason
-                  recorded: no existing sentence fits an emoji set that is
-                  compiled into the bundle, and none was invented. Measured
-                  again 2026-09-11 at 1280: `.lib-net is-online "Live library
-                  connected"` on /create/emoji, whose 1,655 emoji are a local
-                  module and which asks the network for nothing.
-
-                  Omitting the claim needs no sentence, and that is the whole
-                  reason it is the fix: a status that cannot be stated truthfully
-                  from the words this product already owns should not be stated.
-                  The OFFLINE reading stays on both tabs and is true on both —
-                  the emoji set is exactly the "built-in assets" it promises
-                  remain available. A truthful online reading for the emoji tab
-                  is a sentence for the owner to write. */}
-              {/* On a phone the pill is a dot and one short word, sitting on the
-                  title row (icon-emoji-library.css). The short word is a separate
+              {/* A status shows only when something is wrong: offline (both tabs; the
+                  built-in assets do remain available), or the icon tab running on its
+                  built-in set. A healthy connection says nothing. On a phone the pill is
+                  a dot and one short word (icon-emoji-library.css); the short word is an
                   aria-hidden sibling so the pill's own text stays the full reading. */}
-              {(!online || tab === 'icon') && (
+              {(!online || (tab === 'icon' && iconFallback)) && (
                 <span className="lib-net-wrap">
-                  <span className={!online ? 'lib-net is-offline' : iconFallback ? 'lib-net is-fallback' : 'lib-net is-online'}>
+                  <span className={!online ? 'lib-net is-offline' : 'lib-net is-fallback'}>
                     <i aria-hidden="true" />
-                    {!online ? 'Offline · built-in assets remain available' : iconFallback ? 'Built-in icons' : 'Live library connected'}
+                    {!online ? 'Offline · built-in assets remain available' : 'Built-in icons'}
                   </span>
-                  <span className="lib-net-short" aria-hidden="true">{!online ? 'Offline' : iconFallback ? 'Built-in' : 'Live'}</span>
+                  <span className="lib-net-short" aria-hidden="true">{!online ? 'Offline' : 'Built-in'}</span>
                 </span>
               )}
-              <span className="lib-keyhint">Use ← → to switch</span>
               {/* These routes are chromeless, so the floating Feedback button is not
                   drawn here and a touch screen has no right-click. This opens the
                   same dialog the Create tools' More menu does. */}

@@ -80,6 +80,8 @@
 .iel-page .emoji-cell:focus-visible{outline:2px solid var(--focus-ink);outline-offset:var(--focus-offset)}
 .iel-page .emoji-tone-btn{border-color:var(--bh);background:transparent;min-height:44px;height:auto}
 .iel-page .emoji-tone-label{font-family:var(--font);font-size:14px;font-weight:560;line-height:1.2;color:inherit;white-space:nowrap}
+/* On a phone the toolbar has no room for the word: the hand and chevron stay, and the button keeps its spoken name. */
+@media(max-width:599px){.iel-page .emoji-tone-label{display:none}}
 .iel-page .emoji-tone-btn.open{border-color:var(--bh);background:color-mix(in srgb,var(--t0) 9%,transparent);color:var(--t0)}
 .iel-page .emoji-tone-pop{border:0;border-radius:var(--radius-menu);background:var(--menu-bg);box-shadow:var(--menu-ring),var(--menu-shadow)}
 .iel-page .emoji-skin-btn.active{border-color:var(--sel-edge);background:var(--sel-wash);box-shadow:0 0 0 2px var(--menu-bg),0 0 0 4px var(--sel-edge)}
