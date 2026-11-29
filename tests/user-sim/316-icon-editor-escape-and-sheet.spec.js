@@ -360,7 +360,7 @@ for (const [label, ctx, trigger] of [
       await openEditor(page)
       await page.getByRole('button', trigger).click()
       await expect(formatsMenu(page)).toBeVisible()
-      await expect(formatsMenu(page).getByRole('menuitemradio')).toHaveCount(4)
+      await expect(formatsMenu(page).getByRole('menuitemradio'), 'SVG and the one PNG that follows the size row').toHaveCount(2)
       await settle(page)
       const b = await formatsMenu(page).evaluate((el) => {
         const r = el.getBoundingClientRect()
@@ -377,7 +377,7 @@ for (const [label, ctx, trigger] of [
 test.describe('the foot at 320x568', () => {
   test.use(PHONE_320)
 
-  test('Download is one button that opens the formats menu: SVG and PNG 24, 48 and 96, no chevron', async ({ page }) => {
+  test('Download is one button that opens the formats menu: SVG and the PNG at the chosen size, no chevron', async ({ page }) => {
     watch(page, PERSONA)
     await openEditor(page)
     const download = page.getByRole('button', { name: 'Download, choose a format', exact: true })
@@ -390,7 +390,7 @@ test.describe('the foot at 320x568', () => {
     await download.click()
     await expect(download).toHaveAttribute('aria-expanded', 'true')
     await expect(formatsMenu(page)).toBeVisible()
-    await expect(formatsMenu(page).getByRole('menuitemradio')).toHaveText([/^SVG/, /^PNG 24px/, /^PNG 48px/, /^PNG 96px/])
+    await expect(formatsMenu(page).getByRole('menuitemradio')).toHaveText([/^SVG/, /^PNG 24px/])
 
     await page.keyboard.press('Escape')
     await expect(formatsMenu(page), 'Escape closes the menu').toHaveCount(0)
