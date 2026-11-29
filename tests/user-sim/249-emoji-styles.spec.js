@@ -1,17 +1,18 @@
-// THE EMOJI DIALOG'S STYLES ROW: THIS DEVICE FOR EVERYONE, FOUR ART SETS ON PRO.
+// THE EMOJI DIALOG'S STYLES ROW: EVERY PREVIEW IS FREE, THE EXPORT IS PRO.
 //
-// Free and signed-out viewers see "Your device" and one locked tile that names the four sets and links to
-// /plans; no set is requested for them. A Pro viewer sees a tile per set (Noto Emoji, Twemoji, Fluent Emoji,
-// OpenMoji) drawn from the Iconify fixture, previews only (pressing one picks the style the Export
-// section acts on and never downloads; the export itself is 460-emoji-export-pro.spec.js), a set with no icon for this emoji gets no tile, and choosing a
-// skin tone swaps every tile's image. The row never wraps and every tile keeps its box.
+// Every viewer, signed out or Free or Pro, sees "Your device", the Apple preview tile (461-emoji-apple-preview.spec.js)
+// and a tile per art set (Noto Emoji, Twemoji, Fluent Emoji, OpenMoji) drawn from the Iconify fixture. There is no
+// "More styles on Pro" tile. The tiles are previews only (pressing one picks the style the Export section acts on
+// and never downloads; the export itself, and its Free lock, are 460-emoji-export-pro.spec.js), a set with no icon
+// for this emoji gets no tile, and choosing a skin tone swaps every tile's image. The row never wraps and every tile
+// keeps its box; at 1440 every tile fits, at 390 the row is a sideways scroller that still reaches the last tile.
 //
 // Each icon is given its own drawing by answerIconifyBatches, so the tone test compares real images,
 // and a "missing" set answers not_found exactly as the live API does. Run at 1440 and 390, light and dark.
 //
 // HOW TO SEE EACH FAIL (src/ unless named):
-//   EmojiStyles.jsx the canSeePack gate removed (visible = all sets)  -> "free: ... no set is requested"
-//   EmojiStyles.jsx the locked tile's to="/plans" -> "/pricing"        -> "free: the locked tile links to /plans"
+//   EmojiStyles.jsx visible = EMOJI_STYLE_SETS filtered by plan again -> "free: every preview tile is drawn ..."
+//   EmojiStyles.jsx a "More styles on Pro" link tile returns            -> "free: every preview tile is drawn ..."
 //   EmojiStyles.jsx a tile's onClick saves a file again               -> "a set tile only previews"
 //   EmojiStyles.jsx a missing set still renders its <li>              -> "a set with no icon hides its tile"
 //   EmojiStyles.jsx key drops toneId                                  -> "the tone changes the tile images"
@@ -57,29 +58,27 @@ for (const view of VIEWS) {
     test.describe(`${view.name} ${view.width} · ${scheme}`, () => {
       test.use({ colorScheme: scheme, ...view.ctx })
 
-      test('free: the locked tile links to /plans, names the sets, and no set is requested', async ({ page }) => {
+      test('free: every preview tile is drawn, there is no locked tile, and the export stays locked', async ({ page }) => {
         watch(page, 'a free visitor looking at emoji styles')
         const seen = await answerIconifyBatches(page, drawing)
         await go(page, ROUTE)
         const dialog = await openWave(page)
         const row = dialog.locator('.emd-styles-row')
         await expect(row.getByText('Your device')).toBeVisible()
-        const lock = dialog.getByRole('link', { name: /More styles on Pro/ })
-        await expect(lock, 'free viewers get the locked tile').toBeVisible()
+        await expect(dialog.locator('.emd-style-img'), 'a free viewer sees all four art sets').toHaveCount(4)
+        for (const label of SETS) await expect(dialog.locator('.emd-style-label', { hasText: label })).toBeVisible()
+        await expect(dialog.locator('.emd-style--apple'), 'and the Apple preview').toHaveCount(1)
+        await expect(dialog.getByRole('link', { name: /More styles on Pro/ }), 'no locked tile is left in the row').toHaveCount(0)
+        await expect(row.locator('.emd-lock')).toHaveCount(0)
+        const asked = new Set(seen.map(s => s.prefix))
+        for (const prefix of ['noto', 'twemoji', 'fluent-emoji', 'openmoji']) expect(asked.has(prefix), `${prefix} is requested for a free viewer`).toBe(true)
+        // Looking is free; the file is not. The Export section is still the one locked link to /plans.
+        await expect(dialog.getByRole('button', { name: /^Download/ }), 'no tile offers a download').toHaveCount(0)
+        const lock = dialog.locator('.emd-export--lock .emd-lock')
+        await expect(lock).toHaveCount(1)
         await expect(lock).toHaveAttribute('href', '/plans')
-        for (const label of SETS) await expect(lock).toContainText(label)
-        expect(await dialog.locator('.emd-style-img').count(), 'no art is drawn for a free viewer').toBe(0)
-        expect(seen.filter(s => ['noto', 'twemoji', 'fluent-emoji', 'openmoji'].includes(s.prefix)), 'a locked set is never requested').toEqual([])
-        const box = await lock.boundingBox()
-        expect(box.height, 'the locked tile is a touch target').toBeGreaterThanOrEqual(44)
-        // Free viewers have nothing to scroll to: the lock must sit wholly inside the row, with its list of sets readable.
-        const fit = await row.evaluate((r) => {
-          const l = r.querySelector('.emd-lock').getBoundingClientRect()
-          const rr = r.getBoundingClientRect()
-          return { over: l.right - rr.right, scrollable: r.scrollWidth - r.clientWidth }
-        })
-        expect(fit.over, 'the locked tile is not cut off by the edge of the row').toBeLessThanOrEqual(0.5)
-        expect(fit.scrollable, 'a free row has nothing to scroll sideways to').toBeLessThanOrEqual(1)
+        const tops = await dialog.locator('.emd-style').evaluateAll(els => els.map(e => Math.round(e.getBoundingClientRect().top)))
+        expect(new Set(tops).size, 'the row never wraps').toBe(1)
         await settled(page)
         await page.screenshot({ path: `${SHOTS}/free-${view.width}-${scheme}.png` })
       })
@@ -100,11 +99,12 @@ for (const view of VIEWS) {
         expect(new Set(tops).size, 'the row never wraps').toBe(1)
         const sizes = await dialog.locator('.emd-style-art').evaluateAll(els => els.map(e => e.getBoundingClientRect().width))
         for (const w of sizes) expect(w).toBeGreaterThanOrEqual(44)
-        // Every tile is in view without a sideways scroll, so the credit line
-        // never names a style the reader cannot see.
+        // Six tiles (Your device, Apple, four sets). At 1440 every one is in view without a sideways
+        // scroll; at 390 the row is the scroller, and the last tile can be brought into view.
         const fit = await dialog.locator('.emd-styles-row').evaluate((row) => {
           const box = row.getBoundingClientRect()
           return {
+            tiles: row.children.length,
             scrolls: row.scrollWidth > row.clientWidth + 1,
             outside: [...row.children].filter((tile) => {
               const r = tile.getBoundingClientRect()
@@ -112,7 +112,18 @@ for (const view of VIEWS) {
             }).length,
           }
         })
-        expect(fit, 'all five tiles fit the row').toEqual({ scrolls: false, outside: 0 })
+        expect(fit.tiles, 'Your device, Apple and four sets').toBe(6)
+        if (view.width >= 1000) expect(fit, 'all six tiles fit the row').toEqual({ tiles: 6, scrolls: false, outside: 0 })
+        else {
+          expect(fit.scrolls, 'the phone row scrolls sideways instead of wrapping').toBe(true)
+          await dialog.locator('.emd-style').last().scrollIntoViewIfNeeded()
+          const lastIn = await dialog.locator('.emd-styles-row').evaluate((row) => {
+            const r = row.lastElementChild.getBoundingClientRect()
+            const box = row.getBoundingClientRect()
+            return r.left >= box.left - 1 && r.right <= box.right + 1
+          })
+          expect(lastIn, 'the last tile can be scrolled fully into view').toBe(true)
+        }
         await settled(page)
         await page.screenshot({ path: `${SHOTS}/pro-${view.width}-${scheme}.png` })
       })
@@ -138,7 +149,7 @@ for (const view of VIEWS) {
         expect(downloaded, 'pressing a tile must not download').toBe(false)
       })
 
-      test('the Google and Microsoft sets say so, and no other platform is named', async ({ page }) => {
+      test('the Google and Microsoft sets say so, and the only other platform named is the Apple preview', async ({ page }) => {
         watch(page, 'a Pro member reading the style captions')
         await answerIconifyBatches(page, drawing)
         await signIn(page, { plan: 'pro' })
@@ -146,7 +157,8 @@ for (const view of VIEWS) {
         const dialog = await openWave(page)
         await expect(dialog.locator('.emd-style-img')).toHaveCount(4)
         await expect(dialog.locator('.emd-style-by')).toHaveText(['Google', 'Microsoft'])
-        await expect(dialog.locator('.emd-styles-row')).not.toContainText(/apple|samsung/i)
+        await expect(dialog.locator('.emd-styles-row')).not.toContainText(/samsung/i)
+        await expect(dialog.locator('.emd-style--apple .emd-apple-note')).toHaveText('Preview only')
       })
 
       test('Pro: a set with no icon for this emoji hides its tile', async ({ page }) => {
