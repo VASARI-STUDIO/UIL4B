@@ -2,7 +2,8 @@
 //
 // Free and signed-out viewers see "Your device" and one locked tile that names the four sets and links to
 // /plans; no set is requested for them. A Pro viewer sees a tile per set (Noto Emoji, Twemoji, Fluent Emoji,
-// OpenMoji) drawn from the Iconify fixture, a set with no icon for this emoji gets no tile, and choosing a
+// OpenMoji) drawn from the Iconify fixture, previews only (pressing one picks the style the Export
+// section acts on and never downloads; the export itself is 460-emoji-export-pro.spec.js), a set with no icon for this emoji gets no tile, and choosing a
 // skin tone swaps every tile's image. The row never wraps and every tile keeps its box.
 //
 // Each icon is given its own drawing by answerIconifyBatches, so the tone test compares real images,
@@ -11,6 +12,7 @@
 // HOW TO SEE EACH FAIL (src/ unless named):
 //   EmojiStyles.jsx the canSeePack gate removed (visible = all sets)  -> "free: ... no set is requested"
 //   EmojiStyles.jsx the locked tile's to="/plans" -> "/pricing"        -> "free: the locked tile links to /plans"
+//   EmojiStyles.jsx a tile's onClick saves a file again               -> "a set tile only previews"
 //   EmojiStyles.jsx a missing set still renders its <li>              -> "a set with no icon hides its tile"
 //   EmojiStyles.jsx key drops toneId                                  -> "the tone changes the tile images"
 //   utils/emojiStyleNames.js Fluent toneSuffix '' -> '-skin-tone'     -> "Fluent's toned name" (not_found, no tile)
@@ -115,25 +117,36 @@ for (const view of VIEWS) {
         await page.screenshot({ path: `${SHOTS}/pro-${view.width}-${scheme}.png` })
       })
 
-      test('Pro: a set tile downloads its SVG, named for the emoji and set, with the credit inside', async ({ page }) => {
-        watch(page, 'a Pro member downloading an emoji style')
+      test('Pro: a set tile only previews: pressing it never downloads, and it picks the style to export', async ({ page }) => {
+        watch(page, 'a Pro member pressing an emoji style tile')
         await answerIconifyBatches(page, drawing)
         await signIn(page, { plan: 'pro' })
         await go(page, ROUTE)
         const dialog = await openWave(page)
         await expect(dialog.locator('.emd-style-img')).toHaveCount(4)
-        for (const label of SETS) await expect(dialog.getByRole('button', { name: `Download ${label} SVG` })).toBeVisible()
-        await expect(dialog.getByRole('button', { name: /Download Your device/ }), 'the system glyph is never offered as a file').toHaveCount(0)
-        const save = dialog.getByRole('button', { name: 'Download Twemoji SVG' })
-        const box = await save.boundingBox()
-        expect(box.width, 'the download tile is a touch target').toBeGreaterThanOrEqual(44)
-        const [download] = await Promise.all([page.waitForEvent('download'), save.click()])
-        expect(download.suggestedFilename()).toBe('waving-hand-twemoji.svg')
-        const fs = await import('node:fs')
-        const text = fs.readFileSync(await download.path(), 'utf8')
-        expect(text.startsWith('<svg'), 'the file opens with <svg').toBe(true)
-        expect(text, 'the file carries the set credit').toMatch(/<!-- Twemoji[^>]*Licence: [^>]*-->/)
-        expect(text, 'the drawing is the twemoji icon').toContain('twemoji/')
+        await expect(dialog.getByRole('button', { name: /^Download/ }), 'no tile offers a download').toHaveCount(0)
+        await expect(dialog.getByRole('button', { name: /Your device/ }), 'the system glyph is never selectable').toHaveCount(0)
+        let downloaded = false
+        page.on('download', () => { downloaded = true })
+        const twemoji = dialog.getByRole('button', { name: 'Twemoji', exact: true })
+        const box = await twemoji.boundingBox()
+        expect(box.width, 'the tile is a touch target').toBeGreaterThanOrEqual(44)
+        await twemoji.click()
+        await expect(twemoji).toHaveAttribute('aria-pressed', 'true')
+        await expect(dialog.getByRole('button', { name: 'Noto Emoji by Google' })).toHaveAttribute('aria-pressed', 'false')
+        await expect(dialog.locator('.emd-export-for')).toHaveText('Twemoji')
+        expect(downloaded, 'pressing a tile must not download').toBe(false)
+      })
+
+      test('the Google and Microsoft sets say so, and no other platform is named', async ({ page }) => {
+        watch(page, 'a Pro member reading the style captions')
+        await answerIconifyBatches(page, drawing)
+        await signIn(page, { plan: 'pro' })
+        await go(page, ROUTE)
+        const dialog = await openWave(page)
+        await expect(dialog.locator('.emd-style-img')).toHaveCount(4)
+        await expect(dialog.locator('.emd-style-by')).toHaveText(['Google', 'Microsoft'])
+        await expect(dialog.locator('.emd-styles-row')).not.toContainText(/apple|samsung/i)
       })
 
       test('Pro: a set with no icon for this emoji hides its tile', async ({ page }) => {

@@ -3,10 +3,9 @@ import { Link } from 'react-router-dom'
 import { useAuth } from '../../contexts/AuthContext'
 import { useSubscription } from '../../contexts/SubscriptionContext'
 import { canSeePack, viewerTier } from '../../data/iconPackTiers'
-import { creditRows, packCredit } from '../../data/iconPackCredits'
+import { creditRows } from '../../data/iconPackCredits'
 import { EMOJI_STYLE_SETS, styleIconName } from '../../utils/emojiStyleNames'
-import { attributedSvg, loadStyleImage, styleFileName } from '../../utils/emojiStyleImage'
-import { saveBlobAs } from '../../utils/iconDownload'
+import { loadStyleImage } from '../../utils/emojiStyleImage'
 
 // The detail dialog's "Styles" row: the same emoji drawn by other emoji art
 // sets, next to how this device draws it.
@@ -18,10 +17,13 @@ import { saveBlobAs } from '../../utils/iconDownload'
 // for). A Pro viewer gets a tile per set, and a set that has no artwork for
 // this emoji gets no tile at all: only an answered image is ever drawn.
 //
-// A drawn tile is also its download: pressing it saves that set's SVG, with
-// the set's credit and licence written into the file as a comment. Only the art
-// sets are offered as files. "Your device" is the visitor's system font, which
-// is not ours to hand out, so it stays copy-only.
+// A tile is a preview and nothing else: pressing it picks that set as the style
+// the dialog's Export section acts on (`selected`, `onSelect`) and never starts a
+// download. The files come from the server (EmojiDetailDialog's Export section,
+// Pro only), which writes each set's credit and licence into the file. "Your
+// device" is the visitor's system font, which is not ours to hand out, so it is
+// shown but never selectable or exportable. The sets are the open-licence ones
+// only; each tile names the platform that ships its look where there is one.
 //
 // The row is one line that scrolls sideways when it is wider than the dialog,
 // and every tile keeps its size while loading, so nothing around it moves.
@@ -33,8 +35,11 @@ const LOADING = 'loading'
  * @param {string|undefined} name   its CLDR name; undefined until the index arrives
  * @param {boolean} nameSettled   the index has answered (or failed), so an absent name is final
  * @param {string} toneId   one of SKIN_TONES[n].id, or '' for none
+ * @param {string} selected   the prefix of the tile marked as the style to export
+ * @param {(prefix: string) => void} [onSelect]   a tile was pressed
+ * @param {(prefixes: string) => void} [onDrawn]   the sets that answered with art, comma separated
  */
-export default function EmojiStyles({ glyph, name, nameSettled, toneId }) {
+export default function EmojiStyles({ glyph, name, nameSettled, toneId, selected = '', onSelect, onDrawn }) {
   const { user, loading: authLoading } = useAuth()
   const { isPro, planKnown } = useSubscription()
   const tier = viewerTier({ user, isPro, resolving: authLoading })
@@ -73,10 +78,9 @@ export default function EmojiStyles({ glyph, name, nameSettled, toneId }) {
   const failed = tiles.some(t => t.status === 'error')
   const credits = creditRows(drawn.map(t => t.set.prefix))
 
-  const download = (t) => {
-    const file = attributedSvg(t.svg, packCredit(t.set.prefix))
-    saveBlobAs(new Blob([file], { type: 'image/svg+xml' }), styleFileName(toneId ? `${name} ${toneId}` : name, t.set.prefix))
-  }
+  // The dialog needs to know which sets can be exported, so it can offer only those.
+  const drawnKey = drawn.map(t => t.set.prefix).join(',')
+  useEffect(() => { onDrawn?.(drawnKey) }, [drawnKey, onDrawn])
 
   return (
     <section className="emd-styles" aria-labelledby="emd-styles-h">
@@ -100,31 +104,25 @@ export default function EmojiStyles({ glyph, name, nameSettled, toneId }) {
               <li className="emd-style" key={t.set.prefix} aria-hidden="true">
                 <span className="emd-style-art is-loading" />
                 <span className="emd-style-label">{t.set.label}</span>
+                {t.set.platform && <span className="emd-style-by">{t.set.platform}</span>}
               </li>
             )
           }
           if (t.status !== 'ok') return null
           return (
             <li className="emd-style" key={t.set.prefix}>
-              {t.svg ? (
-                <button
-                  type="button"
-                  className="emd-style-art emd-style-save"
-                  onClick={() => download(t)}
-                  aria-label={`Download ${t.set.label} SVG`}
-                  title={`Download ${t.set.label} SVG`}
-                >
-                  <img className="emd-style-img" src={t.src} alt="" width="48" height="48" />
-                  <span className="emd-style-badge" aria-hidden="true">
-                    <svg viewBox="0 0 24 24" width="12" height="12" fill="none">
-                      <path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 20h14" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
-                    </svg>
-                  </span>
-                </button>
-              ) : (
-                <span className="emd-style-art"><img className="emd-style-img" src={t.src} alt="" width="48" height="48" /></span>
-              )}
+              <button
+                type="button"
+                className={`emd-style-art emd-style-pick${selected === t.set.prefix ? ' is-selected' : ''}`}
+                onClick={() => onSelect?.(t.set.prefix)}
+                aria-pressed={selected === t.set.prefix}
+                aria-label={`${t.set.label}${t.set.platform ? ` by ${t.set.platform}` : ''}`}
+                title={`${t.set.label}${t.set.platform ? ` (${t.set.platform})` : ''}: choose to export`}
+              >
+                <img className="emd-style-img" src={t.src} alt="" width="48" height="48" />
+              </button>
               <span className="emd-style-label">{t.set.label}</span>
+              {t.set.platform && <span className="emd-style-by">{t.set.platform}</span>}
             </li>
           )
         })}
