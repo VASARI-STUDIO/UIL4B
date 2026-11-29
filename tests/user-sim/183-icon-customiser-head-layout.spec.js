@@ -501,7 +501,8 @@ test.describe('rotate and flip', () => {
     await expect.poll(() => stageTransform(page), { message: 'vertical only' }).toBe('matrix(1, 0, 0, -1, 0, 0)')
     await flipV(page).click()
     await expect(flipV(page)).toHaveAttribute('aria-pressed', 'false')
-    expect(await stageTransform(page)).toBe('none')
+    // the stage animates its transform, so it settles a moment after the button does
+    await expect.poll(() => stageTransform(page), { message: 'no flip left' }).toBe('none')
     await ctx.close()
   })
 
