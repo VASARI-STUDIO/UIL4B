@@ -1700,6 +1700,8 @@ function IconCustomizer({ icon, addMode, isPro, saveLimit = Infinity, openerRef,
     requestAnimationFrame(() => groundGroupRef.current?.querySelector(`.ied-bgb[data-g="${g}"]`)?.focus())
   }
   const [copied, setCopied] = useState('')
+  // Free copies used today, read once on open and refreshed after each counted copy.
+  const [copiesUsed, setCopiesUsed] = useState(readCopyCount)
   // The file format the Download button hands over; it follows the account.
   const [dlFormat, setDlFormat] = useState(() => readDownloadFormat())
   const [savedState, setSavedState] = useState(() => (icon?.custom ? 'saved' : 'idle'))
@@ -2225,7 +2227,7 @@ function IconCustomizer({ icon, addMode, isPro, saveLimit = Infinity, openerRef,
     if (ok) onCopy?.(serializedOutput, { written: true })
     else if (onCopy) ok = (await onCopy(serializedOutput)) === true
     if (!ok) return
-    if (!isPro) bumpCopyCount()
+    if (!isPro) { bumpCopyCount(); setCopiesUsed(readCopyCount()) }
     trackIconCopy(activeIcon?.pack || null, activeIcon?.name || 'icon')
     setCopied('svg')
     setTimeout(() => setCopied(''), 2000)
@@ -2237,7 +2239,7 @@ function IconCustomizer({ icon, addMode, isPro, saveLimit = Infinity, openerRef,
     if (!isPro && readCopyCount() >= FREE_COPIES_PER_DAY) { showProGate('copies'); return }
     const ok = await writeClipboard(serializedOutput)
     if (!ok) return
-    if (!isPro) bumpCopyCount()
+    if (!isPro) { bumpCopyCount(); setCopiesUsed(readCopyCount()) }
     trackIconCopy(activeIcon?.pack || null, activeIcon?.name || 'icon')
     setCopied('code')
     setTimeout(() => setCopied(''), 2000)
@@ -3271,6 +3273,11 @@ function IconCustomizer({ icon, addMode, isPro, saveLimit = Infinity, openerRef,
                     </span>
                   )}
                 </button>
+                {!isPro && (
+                  <p className="ied-note ied-copies" role="status">
+                    {Math.max(0, FREE_COPIES_PER_DAY - copiesUsed)} of {FREE_COPIES_PER_DAY} free copies left today
+                  </p>
+                )}
               </div>
             </>
           )}
