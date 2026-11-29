@@ -342,7 +342,7 @@ export default function ProUpgradeModal({ opts = {}, onClose }) {
     >
       <div
         ref={dialogRef}
-        className={'pg-dialog' + (withPane ? '' : ' pg-nr') + (priceUnavailable ? ' is-out' : '')}
+        className={'pg-dialog' + (withPane ? '' : ' pg-nr') + (withPane && opts.visualRight ? ' pg-vr' : '') + (priceUnavailable ? ' is-out' : '')}
         role="dialog"
         aria-modal="true"
         aria-labelledby={`${uid}-title`}
@@ -353,7 +353,7 @@ export default function ProUpgradeModal({ opts = {}, onClose }) {
         <button type="button" className="pg-x" onClick={requestClose} aria-label="Close">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>
         </button>
-        {withPane && PaneView && <PaneView opts={opts} meta={meta} />}
+        {withPane && PaneView && !opts.visualRight && <PaneView opts={opts} meta={meta} />}
         <div className="pg-main">
           <div className="pg-bd">
             <h2 className="pg-title" id={`${uid}-title`}>{title}</h2>
@@ -449,6 +449,8 @@ export default function ProUpgradeModal({ opts = {}, onClose }) {
             {note('pg-note-ft')}
           </div>
         </div>
+        {/* A wall that names one feature keeps its words first and the picture of that feature after them. */}
+        {withPane && PaneView && opts.visualRight && <PaneView opts={opts} meta={meta} />}
       </div>
     </div>
   )

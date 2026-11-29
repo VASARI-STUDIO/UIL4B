@@ -404,9 +404,14 @@
 .pg-link:hover { color: var(--t0); }
 .pg-link:focus-visible { outline: 2px solid var(--pg-ink); outline-offset: 2px; }
 
+/* Words first, the picture of the feature after them. */
+.pg-dialog.pg-vr { grid-template-columns: minmax(0, 1fr) 340px; }
+.pg-dialog.pg-vr > .pg-pane { padding: 40px 24px; }
+
 /* ── Narrow desktop ─────────────────────────────────────────────────────── */
 @media (min-width: 768px) and (max-width: 959px) {
   .pg-dialog { grid-template-columns: 300px minmax(0, 1fr); }
+  .pg-dialog.pg-vr { grid-template-columns: minmax(0, 1fr) 260px; }
   .pg-pane { padding: 40px 24px; }
   .pg-bd { padding: 56px 24px 24px; }
   .pg-ft { padding: 0 24px 24px; }
@@ -426,6 +431,8 @@
     border-radius: 16px 16px 0 0;
     animation: pg-up 240ms var(--pg-ease) both;
   }
+  /* The picture of the feature does not fit under the actions on a phone. */
+  .pg-dialog.pg-vr > .pg-pane { display: none; }
   .pg-layer.is-closing .pg-dialog { animation: pg-dn 150ms cubic-bezier(.4, 0, 1, 1) both; }
   .pg-x { top: 8px; right: 8px; width: 44px; height: 44px; background: color-mix(in srgb, var(--pg-l2) 78%, transparent); }
 
