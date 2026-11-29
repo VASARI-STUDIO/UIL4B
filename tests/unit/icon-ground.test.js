@@ -56,7 +56,8 @@ test('no stage ground or ground swatch paints a gradient', () => {
 
 test('the colour row is one radiogroup of four chips, with no pill track', () => {
   const jsx = stripJs(read('src/pages/IconLibrary.jsx'))
-  assert.match(jsx, /role="radiogroup" aria-labelledby="ied-colour-label"/)
+  // A settled row is the radiogroup; the waiting ghost of it carries neither the role nor a label (see icon-colour-row.test.js).
+  assert.match(jsx, /\{\.\.\.\(colourRow === 'wait' \? \{ 'aria-hidden': true, inert: true \} : \{ role: 'radiogroup', 'aria-labelledby': 'ied-colour-label'/)
   // Default, Black and White are written out; Custom is the colour picker's trigger as a radio.
   // A duotone or brand-coloured icon's first chip reads Original instead of Default.
   assert.match(jsx, /isDuotone \|\| brandPaint \? 'Original' : 'Default'/)
