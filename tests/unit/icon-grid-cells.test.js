@@ -50,7 +50,7 @@ test('the grid hands each cell only stable props (no inline callbacks)', () => {
 
 test('a windowed cell is the same element, still focusable, still named', () => {
   // Every grid cell goes through renderCell → IconCell; no separate ghost element.
-  assert.match(src, /list\.map\(\(icon, idx\) => renderCell\(icon, idx, showPack, /)
+  assert.match(src, /\.map\(\(icon, i\) => renderCell\(icon, i \+ far, showPack, ghostAt\(i \+ far\)\)\)/)
   assert.doesNotMatch(src, /className="ig-ghost"/)
   const body = block('const IconCell = memo(function IconCell(', '\n})')
   assert.match(body, /tabIndex=\{0\}/)
@@ -75,8 +75,12 @@ test('cells above the focused one are still windowed', () => {
 
 test('pack labels stay stable across pages of the full result', () => {
   const labels = src.slice(src.indexOf('const packOf ='), src.indexOf('const warmSoon ='))
+  // The far-above fold returns a JSX spacer; with no ghosts it is never reached,
+  // so the spacer line is swapped for plain JS before the block is evaluated.
   const grid = block('const mainShowPack =', 'const firstPageSize =').replace(/const firstPageSize =$/, '')
-  const render = new Function('icons', 'visibleRecents', 'useMemo', 'renderCell', `
+    .replace(/return \[<div key="ig-gap"[^\n]*\n/, 'return cells\n')
+  assert.doesNotMatch(grid, /<[A-Za-z]/, 'the grid block evaluates as plain JS')
+  const render = new Function('icons', 'visibleRecents', 'useMemo', 'renderCell', 'farOf', 'farHeight', `
     ${labels}
     ${grid}
     return { page: list => renderGrid(list), recents: () => renderGrid(visibleRecents, recentsShowPack) }
@@ -85,12 +89,12 @@ test('pack labels stay stable across pages of the full result', () => {
   const icons = [...firstPack, { pack: 'flag', name: 'ad' }]
   let computations = 0
   const memo = fn => { computations++; return fn() }
-  const cells = render(icons, firstPack.slice(0, 2), memo, (icon, idx, showPack) => showPack)
+  const cells = render(icons, firstPack.slice(0, 2), memo, (icon, idx, showPack) => showPack, () => 0, () => 0)
   assert.ok(cells.page(icons.slice(0, 120)).every(Boolean))
   assert.ok(cells.page(icons).every(Boolean))
   assert.ok(cells.recents().every(showPack => !showPack))
   assert.equal(computations, 2, 'scrolling does not recompute the main or recent pack set')
-  const single = render(firstPack, [], memo, (icon, idx, showPack) => showPack)
+  const single = render(firstPack, [], memo, (icon, idx, showPack) => showPack, () => 0, () => 0)
   assert.ok(single.page(firstPack.slice(0, 120)).every(showPack => !showPack))
   assert.match(src, /useMemo\(\(\) => gridShowsPack\(icons\), \[icons\]\)/)
 })
