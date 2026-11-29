@@ -30,6 +30,7 @@ import path from 'node:path'
 import { test, expect } from './base.js'
 import { chooseMenuOption, go, signIn, watch } from './helpers.js'
 import { FIXTURE_DIR, ICONIFY_HOSTS, ICONIFY_STUB_HEADER, isLiveIconify } from './iconify-stub.js'
+import { serveGlyphExport } from '../../api/_lib/library/glyphExport.js'
 
 test.skip(isLiveIconify(), 'the artwork is served from the fixture so the strokes are known')
 
@@ -49,6 +50,34 @@ async function serveSample(page, name, { hold = null } = {}) {
   })
 }
 
+/**
+ * A PNG is made from the markup the server sends back (POST /api/ai?export=glyph), so a PNG download
+ * needs an answer. This runs the real handler (sanitise, size the root) as a verified Pro account, so
+ * the PNG widths measured below are the ones the server's sizing gives.
+ */
+async function serveGlyphExportAsPro(page) {
+  await page.route((u) => u.pathname === '/api/ai' && u.searchParams.get('export') === 'glyph', async (route) => {
+    const req = route.request()
+    let status = 500
+    let payload = null
+    const res = {
+      setHeader() {},
+      status(code) { status = code; return res },
+      json(body) { payload = body; return res },
+    }
+    await serveGlyphExport(
+      { method: req.method(), headers: { authorization: 'Bearer test' }, body: req.postDataJSON() },
+      res,
+      {
+        verifyIdToken: async () => ({ uid: 'pro-1', email: 'pro@example.com', email_verified: true }),
+        readUser: async () => ({ lifetimeEntitlement: { active: true } }),
+        fetchImpl: async () => { throw new Error('icon PNGs never fetch') },
+      },
+    )
+    await route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(payload) })
+  })
+}
+
 async function choosePack(page, pack) {
   await chooseMenuOption(page, page.locator('.ig-toolbar').getByRole('button', { name: 'Icon pack' }), pack)
   await expect(page.locator('.ig .ic:not(.ig-skel)').first()).toBeVisible({ timeout: 20_000 })
@@ -63,6 +92,7 @@ async function openEditor(page, { sampleName, pack = 'lucide', plan = 'pro', sch
   if (scheme) await page.emulateMedia({ colorScheme: scheme })
   await page.setViewportSize({ width: 1440, height: 900 })
   await serveSample(page, sampleName)
+  await serveGlyphExportAsPro(page)
   if (plan) await signIn(page, { plan })
   await go(page, '/create/icons')
   await choosePack(page, pack)
