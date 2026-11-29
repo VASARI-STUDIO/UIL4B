@@ -218,19 +218,19 @@ test.describe('the Stroke control follows the artwork', () => {
     await expect(page.locator('#ied-sec-stroke')).toBeVisible()
   })
 
-  test('a filled glyph has its Stroke control and Line style locked, with the reason', async ({ page }) => {
+  test('a filled glyph has no Stroke control, its Line style is locked, and the reason is said once', async ({ page }) => {
     await openEditor(page, { sampleName: 'fill-disc-256', pack: 'ph' })
     await expect(code(page)).toContainText('M128 40')
     const reason = 'This icon is filled, so it has no stroke to change.'
-    const width = page.getByRole('textbox', { name: 'Stroke width in pixels' })
-    await expect(width).toHaveAttribute('aria-disabled', 'true')
-    await expect(width).toHaveAttribute('aria-describedby', 'ied-stroke-note')
     await expect(page.locator('#ied-stroke-note')).toHaveText(reason)
-    await expect(page.locator('#ied-line-reason')).toHaveText(reason)
-    await expect(page.getByRole('radiogroup', { name: 'Line style' }).getByRole('radio').first()).toHaveAttribute('aria-disabled', 'true')
-    // Pressing a locked control changes nothing.
-    await page.getByRole('radiogroup', { name: 'Stroke scaling' }).getByRole('radio', { name: 'Fixed' }).click({ force: true }) // aria-disabled: Playwright will not click it unforced
-    await expect(page.getByRole('radiogroup', { name: 'Stroke scaling' }).getByRole('radio', { name: 'Relative' })).toHaveAttribute('aria-checked', 'true')
+    await expect(page.getByText(reason), 'the reason is said once').toHaveCount(1)
+    // No stroke to change, so no slider, no width field and no scaling choice.
+    await expect(page.getByRole('textbox', { name: 'Stroke width in pixels' })).toHaveCount(0)
+    await expect(page.getByRole('slider')).toHaveCount(0)
+    await expect(page.getByRole('radiogroup', { name: 'Stroke scaling' })).toHaveCount(0)
+    const first = page.getByRole('radiogroup', { name: 'Line style' }).getByRole('radio').first()
+    await expect(first).toHaveAttribute('aria-disabled', 'true')
+    await expect(first).toHaveAttribute('aria-describedby', 'ied-stroke-note')
   })
 
   test('a Phosphor icon never shows the Stroke control, even while its artwork is on the way', async ({ page }) => {
@@ -263,7 +263,8 @@ test.describe('the Stroke control follows the artwork', () => {
       await expect(page.locator('.ied-stage-host'), 'the stage drew inline before it knew the artwork').toHaveCount(0)
       release()
       await expect(page.locator('.ied-ground img')).toBeVisible()
-      await expect(page.locator('#ied-sec-stroke .ied-in'), 'Stroke stays locked once the artwork arrived').toHaveAttribute('aria-disabled', 'true')
+      await expect(page.locator('#ied-stroke-note'), 'once the artwork arrived, the filled reason is shown').toHaveText('This icon is filled, so it has no stroke to change.')
+      await expect(page.locator('#ied-sec-stroke .ied-in'), 'and no stroke width control').toHaveCount(0)
     } finally { release() }
   })
 })

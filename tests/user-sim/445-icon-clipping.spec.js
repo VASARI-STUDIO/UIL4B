@@ -13,7 +13,7 @@
 //   5. A filled shape in a mixed glyph never gets a stroke.
 //   6. A contact sheet of the extremes (thin and heavy, each end and corner, turned 0/45/90, flipped) is drawn
 //      from the exported SVGs and every one fits. See .claude/01_scratch/18_icon_notes/q219-contact-sheet.png.
-//   7. A filled icon keeps Stroke and Line style on screen, locked, with the reason.
+//   7. A filled icon has no Stroke control; Line style stays locked; the reason is said once.
 //
 // HOW TO SEE EACH FAIL (src/):
 //   iconBake.js strokeReach returns w / 2 (no cap or join factor)      -> 1, 4 (square and mitre reach out of the box)
@@ -223,14 +223,13 @@ test.describe('stroke edits stay inside the file', () => {
   })
 })
 
-test('a filled icon keeps Stroke and Line style on screen, locked, with the reason', async ({ page }) => {
+test('a filled icon has no Stroke control, its Line style is locked, and the reason is said once', async ({ page }) => {
   await open(page, { sampleName: 'fill-disc-256', pack: 'ph' })
   const reason = 'This icon is filled, so it has no stroke to change.'
-  const width = heaviest(page)
-  await expect(width).toHaveAttribute('aria-disabled', 'true')
-  await expect(width).toHaveAttribute('aria-describedby', 'ied-stroke-note')
   await expect(page.locator('#ied-stroke-note')).toHaveText(reason)
-  await expect(page.locator('#ied-line-reason')).toHaveText(reason)
+  await expect(page.getByText(reason), 'the reason is said once').toHaveCount(1)
+  await expect(heaviest(page), 'no stroke width control on a filled icon').toHaveCount(0)
+  await expect(page.getByRole('radiogroup', { name: 'Stroke scaling' })).toHaveCount(0)
   const tile = page.getByRole('radiogroup', { name: 'Line style' }).getByRole('radio').nth(1)
   await expect(tile).toHaveAttribute('aria-disabled', 'true')
   await tile.click({ force: true }) // aria-disabled: Playwright will not click it unforced

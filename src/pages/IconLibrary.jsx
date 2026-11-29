@@ -3053,36 +3053,39 @@ function IconCustomizer({ icon, addMode, isPro, saveLimit = Infinity, openerRef,
                   then the pack list is a guess, and a wrong "filled" reason is worse than none. */}
               {(isStroke || (activeIcon && baseSvgText)) && (
                 <div id="ied-sec-stroke" className={isStroke ? undefined : 'ied-locked'}>
-                  {/* The `px` unit is half the fix: the control reports the width the exported
-                      file actually measures, at any size. A filled icon has no stroke: the
-                      controls stay in view, locked, with the reason beside them. */}
-                  <IedStroke
-                    id="ied-stroke"
-                    value={stroke}
-                    locked={!isStroke}
-                    describedBy="ied-stroke-note"
-                    onChange={(v) => { setStroke(v); writeStickyStroke(v, STROKE_REFERENCE_SIZE); markDirty() }}
-                  />
-                  {/* Relative: the stroke is a share of the icon and follows the Size and the PNG
-                      scale. Fixed: it keeps its pixels at every Size and PNG scale. */}
-                  <div className="ied-seg" role="radiogroup" aria-label="Stroke scaling" aria-describedby="ied-stroke-note" onKeyDown={steerRadios}>
-                    {[['Relative', false], ['Fixed', true]].map(([name, abs]) => (
-                      <button
-                        key={name}
-                        type="button"
-                        role="radio"
-                        aria-checked={absStroke === abs}
-                        aria-disabled={isStroke ? undefined : true}
-                        tabIndex={absStroke === abs ? 0 : -1}
-                        onClick={() => { if (isStroke) { setAbsStroke(abs); markDirty() } }}
-                      >{name}</button>
-                    ))}
-                  </div>
-                  <p id="ied-stroke-note" className="ied-note">
-                    {isStroke
-                      ? <>{strokeCaption.prefix}<b>{strokeCaption.effect}</b>{strokeCaption.suffix}</>
-                      : FILLED_NOTE}
-                  </p>
+                  {/* A filled icon has no stroke: no slider and no scaling choice, only the reason,
+                      said once here (the locked Line style tiles below point at it). */}
+                  {isStroke ? (
+                    <>
+                      {/* The `px` unit is half the fix: the control reports the width the exported
+                          file actually measures, at any size. */}
+                      <IedStroke
+                        id="ied-stroke"
+                        value={stroke}
+                        describedBy="ied-stroke-note"
+                        onChange={(v) => { setStroke(v); writeStickyStroke(v, STROKE_REFERENCE_SIZE); markDirty() }}
+                      />
+                      {/* Relative: the stroke is a share of the icon and follows the Size and the PNG
+                          scale. Fixed: it keeps its pixels at every Size and PNG scale. */}
+                      <div className="ied-seg" role="radiogroup" aria-label="Stroke scaling" aria-describedby="ied-stroke-note" onKeyDown={steerRadios}>
+                        {[['Relative', false], ['Fixed', true]].map(([name, abs]) => (
+                          <button
+                            key={name}
+                            type="button"
+                            role="radio"
+                            aria-checked={absStroke === abs}
+                            tabIndex={absStroke === abs ? 0 : -1}
+                            onClick={() => { setAbsStroke(abs); markDirty() }}
+                          >{name}</button>
+                        ))}
+                      </div>
+                      <p id="ied-stroke-note" className="ied-note">
+                        {strokeCaption.prefix}<b>{strokeCaption.effect}</b>{strokeCaption.suffix}
+                      </p>
+                    </>
+                  ) : (
+                    <p id="ied-stroke-note" className="ied-note">{FILLED_NOTE}</p>
+                  )}
                 </div>
               )}
 
@@ -3104,7 +3107,7 @@ function IconCustomizer({ icon, addMode, isPro, saveLimit = Infinity, openerRef,
                           role="radio"
                           aria-checked={on}
                           aria-label={s.pro && !isPro ? `${s.name}, Pro` : s.name}
-                          aria-describedby={isStroke ? `ied-line-note-${s.id}` : 'ied-line-reason'}
+                          aria-describedby={isStroke ? `ied-line-note-${s.id}` : 'ied-stroke-note'}
                           aria-disabled={isStroke ? undefined : true}
                           tabIndex={on || (!lineStyle && i === 0) ? 0 : -1}
                           className="ied-tile"
@@ -3129,13 +3132,12 @@ function IconCustomizer({ icon, addMode, isPro, saveLimit = Infinity, openerRef,
                     aria-expanded={splitShown}
                     aria-controls="ied-line-split"
                     aria-disabled={lineStyle && isStroke ? undefined : true}
-                    aria-describedby={isStroke ? undefined : 'ied-line-reason'}
+                    aria-describedby={isStroke ? undefined : 'ied-stroke-note'}
                     onClick={() => { if (lineStyle && isStroke) setSplitOpen(o => !o) }}
                   >
                     <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5" /></svg>
                     Set ends and corners separately
                   </button>
-                  {!isStroke && <p id="ied-line-reason" className="ied-note">{FILLED_NOTE}</p>}
                   <div className="ied-split" id="ied-line-split" hidden={!splitShown || !isStroke}>
                     <div>
                       <p className="ied-split-lbl" id="ied-ends-label">Ends</p>
