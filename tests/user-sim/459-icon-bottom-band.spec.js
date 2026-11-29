@@ -145,12 +145,14 @@ test('1440: with the toolbar stuck, no glyph is drawn in the strip between the n
         const el = document.elementFromPoint(x, y)
         if (!el) continue
         if (el.closest('.pnav, .ig-band')) continue
+        // The page's own empty margin is not a glyph; only gallery art showing through counts.
+        if (!el.closest('.ig, .ic, .ig-end-cell, .ig-end-tease, img, svg')) continue
         hits.push(`${Math.round(x)},${y}:${el.tagName.toLowerCase()}.${String(el.className.baseVal ?? el.className).slice(0, 30)}`)
       }
     }
     return hits
   })
-  expect(stray, 'elements hit-tested in the nav and toolbar strip that belong to neither').toEqual([])
+  expect(stray, 'gallery art hit-tested in the nav and toolbar strip').toEqual([])
   const covered = await page.evaluate(() => {
     const stuck = document.querySelector('.ig-band').getBoundingClientRect()
     const nav = document.querySelector('.pnav').getBoundingClientRect()

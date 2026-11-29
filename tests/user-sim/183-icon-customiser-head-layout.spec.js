@@ -212,13 +212,17 @@ test.describe('layout', () => {
 
     const m = await page.evaluate(() => {
       const m = (sel) => { const el = document.querySelector(sel); return { sh: el.scrollHeight, ch: el.clientHeight } }
-      return { stage: m('.ied-stagecol'), controls: m('#ied-scroll'), panel: m('.ied') }
+      // A free account's foot carries the "N of N free copies left today" line (its box and margin), which the
+      // board's Pro-sized foot does not; the controls column is that much shorter, so the pin allows for it.
+      const line = document.querySelector('.ied-copies')
+      const copies = line ? line.offsetHeight + parseFloat(getComputedStyle(line).marginTop) : 0
+      return { stage: m('.ied-stagecol'), controls: m('#ied-scroll'), panel: m('.ied'), copies }
     })
     expect(m.stage.sh, `the stage column scrolls (${m.stage.sh} in ${m.stage.ch})`).toBeLessThanOrEqual(m.stage.ch + 1)
     expect(m.panel.sh, `the dialog scrolls (${m.panel.sh} in ${m.panel.ch})`).toBeLessThanOrEqual(m.panel.ch + 1)
     // The board's controls column holds 638px of controls in 570: it scrolls by 68px, and the app matches.
-    expect(m.controls.sh - m.controls.ch, `the controls overflow by ${m.controls.sh - m.controls.ch}px (${m.controls.sh} in ${m.controls.ch})`).toBeGreaterThanOrEqual(66)
-    expect(m.controls.sh - m.controls.ch, `the controls overflow by ${m.controls.sh - m.controls.ch}px (${m.controls.sh} in ${m.controls.ch})`).toBeLessThanOrEqual(70)
+    expect(m.controls.sh - m.controls.ch - m.copies, `the controls overflow by ${m.controls.sh - m.controls.ch}px less the ${m.copies}px copies line (${m.controls.sh} in ${m.controls.ch})`).toBeGreaterThanOrEqual(66)
+    expect(m.controls.sh - m.controls.ch - m.copies, `the controls overflow by ${m.controls.sh - m.controls.ch}px less the ${m.copies}px copies line (${m.controls.sh} in ${m.controls.ch})`).toBeLessThanOrEqual(70)
     expect(await page.locator('#ied-scroll').evaluate((el) => getComputedStyle(el).overflowY), 'the controls scroll on their own').toBe('auto')
     await expect(page.locator('.ied-ft'), 'the foot hairline shows at rest while the controls can scroll').toHaveAttribute('data-on', /.*/)
     await ctx.close()

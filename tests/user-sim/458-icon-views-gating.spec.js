@@ -159,17 +159,19 @@ const NEW_PACKS = [
   { prefix: 'mynaui', label: 'Myna UI Icons', sample: 'home' },
 ]
 
-/** Open the pack menu and choose a pack, through the Filters panel when the toolbar folds it away. */
+/**
+ * Open the pack menu and choose a pack. The pack button sits on the toolbar row at 768; only where the toolbar
+ * folds it into the Filters sheet (a phone) does the panel need opening first.
+ */
 async function pickPack(page, pack) {
-  const filters = page.getByRole('button', { name: /^Filters(?: \d+)?$/ })
-  const sheet = page.getByRole('dialog', { name: 'Filters' })
-  const folded = await filters.isVisible()
-  if (folded) {
-    await filters.click()
-    await expect(sheet).toBeVisible()
+  const trigger = page.getByRole('button', { name: /^Icon pack/ })
+  if (!await trigger.isVisible()) {
+    await page.getByRole('button', { name: /^Filters(?: \d+)?$/ }).click()
+    await expect(trigger).toBeVisible()
   }
-  await chooseMenuOption(page, page.getByRole('button', { name: 'Icon pack' }), pack)
-  if (folded && await sheet.isVisible()) await sheet.getByRole('button', { name: 'Done', exact: true }).click()
+  await chooseMenuOption(page, trigger, pack)
+  const done = page.getByRole('dialog', { name: 'Filters' }).getByRole('button', { name: 'Done', exact: true })
+  if (await done.isVisible()) await done.click()
 }
 
 test('768: a free account opens each of the eight newest packs and every cell draws', async ({ page }) => {

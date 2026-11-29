@@ -17,12 +17,15 @@
 import { test, expect } from './base.js'
 import { go, signIn, watch } from './helpers.js'
 import { isMulticolourSvg } from '../../src/utils/iconPaint.js'
+import { answerIconifyBatches } from './iconify-stub.js'
 
 const REAL_CELL = '.ig .ic:not(.ig-skel)'
 const CATEGORIES = [
   { name: 'All', query: '', bar: 'Icon weight' },
   { name: 'Coloured', query: '?category=coloured', bar: 'Coloured icon type' },
-  { name: 'Animated', query: '?category=animated', bar: 'Animated icon set' },
+  // The Iconify fixture holds no animated pack, so this category shows its "couldn't reach" state instead of cells.
+  // The bar's height is what is measured, and it does not depend on the grid under it.
+  { name: 'Animated', query: '?category=animated', bar: 'Animated icon set', cells: false },
   { name: 'Editable', query: '?category=editable', bar: 'Editable icon pack' },
   { name: 'Brands', query: '?category=coloured&style=brands', bar: 'Coloured icon type' },
 ]
@@ -42,19 +45,26 @@ async function showBar(page, label) {
   return bar
 }
 
-async function open(page, width, query) {
+async function open(page, width, query, { cells = true } = {}) {
   await page.setViewportSize({ width, height: 900 })
   await signIn(page, { plan: 'pro' })
   await go(page, `/create/icons${query}`)
-  await expect(page.locator(REAL_CELL).first()).toBeVisible({ timeout: 20000 })
+  if (cells) await expect(page.locator(REAL_CELL).first()).toBeVisible({ timeout: 20000 })
 }
+
+// One drawing per brand: colour art (two fills) for most names, single near-black art for every third name by
+// character sum, so Brands has both kinds on screen (the fixture's one shared line drawing has neither).
+const sum = (name) => [...name].reduce((n, ch) => n + ch.charCodeAt(0), 0)
+const COLOUR_ART = '<path fill="#e11d48" d="M2 2h10v20H2z"/><path fill="#2563eb" d="M12 2h10v20H12z"/>'
+const NEAR_BLACK_ART = '<path fill="#111111" d="M3 3h18v18H3z"/>'
+const brandArt = (_prefix, name) => (sum(name) % 3 === 0 ? NEAR_BLACK_ART : COLOUR_ART)
 
 for (const width of [1440, 768, 390]) {
   test(`${width}: the style bar is one height in every category`, async ({ page }) => {
     watch(page, `someone moving between icon categories at ${width}px`)
     const heights = {}
-    for (const { name, query, bar } of CATEGORIES) {
-      await open(page, width, query)
+    for (const { name, query, bar, cells } of CATEGORIES) {
+      await open(page, width, query, { cells })
       const box = await (await showBar(page, bar)).boundingBox()
       heights[name] = Math.round(box.height * 2) / 2
     }
@@ -65,6 +75,7 @@ for (const width of [1440, 768, 390]) {
 
 test('Brands: colour logos are never inverted and no mono glyph is drawn', async ({ page }) => {
   watch(page, 'someone browsing brand logos')
+  await answerIconifyBatches(page, brandArt)
   await open(page, 1440, '?category=coloured&style=brands')
   await expect.poll(() => page.locator('.ig .ic:not(.ig-skel) img').count(), { timeout: 20000 }).toBeGreaterThan(8)
   await page.waitForTimeout(1500)
@@ -78,7 +89,8 @@ test('Brands: colour logos are never inverted and no mono glyph is drawn', async
   const plain = await page.locator('.ig .ic img:not(.ig-inv)').evaluateAll((imgs) => Promise.all(
     imgs.map((img) => fetch(img.currentSrc || img.src).then((r) => r.text()).catch(() => '')),
   ))
-  // Positive control: Brands do show colour logos, and those are not inverted.
+  // Positive controls: Brands show colour logos, drawn as they are, and the near-black marks do take the tint.
+  expect(inverted.length, 'near-black marks drawn in page ink').toBeGreaterThan(0)
   expect(plain.filter((s) => isMulticolourSvg(s)).length, 'colour logos drawn untinted').toBeGreaterThan(0)
   // MUTATION: make BrandGlyph always set solidInk -> a multi-colour logo is inverted.
   for (const svg of inverted) expect(isMulticolourSvg(svg), 'multi-colour art is never inverted').toBe(false)
