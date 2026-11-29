@@ -1,7 +1,7 @@
 import { useState, useEffect, useId, useRef, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { getCategory, localiseTools, localiseCategories } from '../data/tools'
-import { categoryPillFor, offerableCategories, queryCommandIndex } from '../data/toolIndex'
+import { categoryPillFor, offerableCategories, queryCommandIndex, searchHints } from '../data/toolIndex'
 import { useWorkspace } from '../contexts/WorkspaceContext'
 import { useI18n } from '../contexts/I18nContext'
 import { useIsAdmin } from '../hooks/useIsAdmin'
@@ -11,6 +11,7 @@ import { useCloseOnBack, useInertBehind } from '../hooks/useCloseOnBack'
 // render-blocking global sheet (see src/styles/deferred/). They ride this
 // route's own lazy chunk, so they arrive with it and never with the homepage.
 import '../styles/deferred/overlay.css'
+import '../styles/deferred/v3-palette.css'
 
 // The command bar. V2 gives it a front door in the nav, which makes its
 // keyboard contract load-bearing rather than a power-user extra.
@@ -73,7 +74,7 @@ export default function CommandPalette({ open, onClose }) {
     if (!q) {
       const out = []
       if (recentTools.length) out.push({ label: t('cmd.recent'), items: recentTools.map(tl => ({ kind: 'tool', ...tl })) })
-      out.push({ label: t('cmd.allTools'), items: lTools.map(tl => ({ kind: 'tool', ...tl })) })
+      out.push({ label: t('cmd.allTools'), fallback: true, items: lTools.map(tl => ({ kind: 'tool', ...tl })) })
       const cats = offerableCategories(lCats).map(c => ({ kind: 'category', id: c.id, label: c.label, path: c.path, description: c.description }))
       if (cats.length) out.push({ label: t('cmd.categories'), items: cats })
       out.push({ label: t('cmd.actions'), items: quickActions.map(a => ({ kind: 'action', ...a })) })
@@ -83,18 +84,31 @@ export default function CommandPalette({ open, onClose }) {
     // One shared query implementation — see queryCommandIndex in data/tools.
     // The homepage command bar calls the same function over the same index.
     const hit = queryCommandIndex(q, { tools: lTools, categories: lCats, actions: quickActions })
-    const tools = hit.tools.map(tl => ({ kind: 'tool', ...tl }))
+    const tools = hit.tools.filter(tl => !tl.guide).map(tl => ({ kind: 'tool', ...tl }))
+    const guides = hit.tools.filter(tl => tl.guide).map(tl => ({ kind: 'tool', ...tl }))
     const cats = hit.categories.map(c => ({ kind: 'category', id: c.id, label: c.label, path: c.path, description: c.description }))
     const actions = hit.actions.map(a => ({ kind: 'action', ...a }))
 
     const out = []
     if (tools.length) out.push({ label: t('common.tools'), items: tools })
+    if (guides.length) out.push({ label: 'Guides', items: guides })
     if (cats.length) out.push({ label: t('cmd.categories'), items: cats })
     if (actions.length) out.push({ label: t('cmd.actions'), items: actions })
+    // A search that finds nothing still shows where to go next: every tool.
+    if (!out.length) out.push({ label: t('cmd.allTools'), fallback: true, items: lTools.map(tl => ({ kind: 'tool', ...tl })) })
     return out
   }, [query, recentTools, lTools, lCats, quickActions, t])
 
   const flat = useMemo(() => sections.flatMap(s => s.items), [sections])
+  // The same terms the nav search used to type into its field, from the one
+  // registry list, shown as the Try row while the query is empty.
+  const hints = useMemo(() => searchHints(lTools).slice(0, 4), [lTools])
+  const noMatch = query.trim() !== '' && sections.some(s => s.fallback)
+  // After a search that finds nothing the list below is only a fallback, so no
+  // row is armed until the person arrows or hovers: Enter must not jump to
+  // whichever tool happens to be first.
+  const [moved, setMoved] = useState(false)
+  const armed = !noMatch || moved
 
   // Reset the query per opening. Focus and the body-scroll lock are
   // useModalDialog's job now, so this no longer competes with it for either.
@@ -102,11 +116,19 @@ export default function CommandPalette({ open, onClose }) {
     if (open) {
       setQuery('')
       setHighlight(0)
+      setMoved(false)
     }
   }, [open])
 
   const safeHighlight = Math.min(highlight, Math.max(flat.length - 1, 0))
-  const activeId = flat.length ? `${uid}-opt-${safeHighlight}` : undefined
+  const activeId = flat.length && armed ? `${uid}-opt-${safeHighlight}` : undefined
+
+  const setTerm = (value) => {
+    setQuery(value)
+    setHighlight(0)
+    setMoved(false)
+    inputRef.current?.focus()
+  }
 
   if (!open) return null
 
@@ -120,11 +142,11 @@ export default function CommandPalette({ open, onClose }) {
   // also restores focus to whatever opened the palette. Handling it here too
   // would close it twice and skip the restore.
   const onKey = (e) => {
-    if (e.key === 'ArrowDown') { e.preventDefault(); setHighlight(Math.min(safeHighlight + 1, flat.length - 1)) }
-    else if (e.key === 'ArrowUp') { e.preventDefault(); setHighlight(Math.max(safeHighlight - 1, 0)) }
-    else if (e.key === 'Home') { e.preventDefault(); setHighlight(0) }
-    else if (e.key === 'End') { e.preventDefault(); setHighlight(Math.max(flat.length - 1, 0)) }
-    else if (e.key === 'Enter') { e.preventDefault(); select(flat[safeHighlight]) }
+    if (e.key === 'ArrowDown') { e.preventDefault(); setHighlight(armed ? Math.min(safeHighlight + 1, flat.length - 1) : 0); setMoved(true) }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); setHighlight(armed ? Math.max(safeHighlight - 1, 0) : 0); setMoved(true) }
+    else if (e.key === 'Home') { e.preventDefault(); setHighlight(0); setMoved(true) }
+    else if (e.key === 'End') { e.preventDefault(); setHighlight(Math.max(flat.length - 1, 0)); setMoved(true) }
+    else if (e.key === 'Enter') { e.preventDefault(); if (armed) select(flat[safeHighlight]) }
   }
 
   let runningIdx = 0
@@ -158,15 +180,34 @@ export default function CommandPalette({ open, onClose }) {
             aria-label={t('cmd.placeholder') || 'Search UIL4B'}
             placeholder={t('cmd.placeholder')}
             value={query}
-            onChange={e => { setQuery(e.target.value); setHighlight(0) }}
+            onChange={e => { setQuery(e.target.value); setHighlight(0); setMoved(false) }}
             onKeyDown={onKey}
           />
-          <span className="cp-kbd" aria-hidden="true">esc</span>
+          {/* A real button, not a key hint: a phone has no Esc key. The "esc"
+              text shows on a pointer-and-keyboard screen, an X on touch; the
+              name is the same either way. */}
+          <button type="button" className="cp-kbd" aria-label={t('common.close')} onClick={onClose}>
+            <span className="cp-kbd-key" aria-hidden="true">esc</span>
+            <svg className="cp-kbd-x" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+              <line x1="6" y1="6" x2="18" y2="18" /><line x1="18" y1="6" x2="6" y2="18" />
+            </svg>
+          </button>
         </div>
 
         <div className="cp-results" ref={listRef} id={`${uid}-list`} role="listbox" aria-label={t('common.tools') || 'Results'}>
-          {flat.length === 0 && (
-            <div className="cp-empty" role="status">{t('cmd.noResults', { query })}</div>
+          {query.trim() === '' && hints.length > 0 && (
+            <div className="cp-try" role="group" aria-label="Try">
+              <span className="cp-try-label" aria-hidden="true">Try</span>
+              {hints.map(h => (
+                <button key={h} type="button" className="cp-try-btn" tabIndex={-1} onClick={() => setTerm(h)}>{h}</button>
+              ))}
+            </div>
+          )}
+          {noMatch && (
+            <div className="cp-empty" role="status">
+              <p>{t('cmd.noResults', { query })}</p>
+              <button type="button" className="cp-clear" tabIndex={-1} onClick={() => setTerm('')}>Clear search</button>
+            </div>
           )}
           {sections.map(section => (
             <div key={section.label} role="group" aria-label={section.label}>
@@ -176,7 +217,7 @@ export default function CommandPalette({ open, onClose }) {
                 const cat = item.kind === 'tool' ? getCategory(item.category) : null
                 // Same rule as the homepage bar - see categoryPillFor.
                 const catLabel = item.kind === 'tool' ? categoryPillFor(item, cat, t) : null
-                const icon = item.kind === 'category' ? getCategory(item.id)?.icon : (cat?.icon || (
+                const icon = item.kind === 'category' ? getCategory(item.id)?.icon : ((item.guide && item.icon) || cat?.icon || (
                   <><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" /></>
                 ))
                 return (
@@ -189,10 +230,13 @@ export default function CommandPalette({ open, onClose }) {
                     // move over it. It stays a real <button> so a mouse user
                     // gets a real click target, not a div with a handler.
                     role="option"
-                    aria-selected={idx === safeHighlight}
+                    aria-selected={armed && idx === safeHighlight}
                     tabIndex={-1}
-                    className={`cp-item${idx === safeHighlight ? ' active' : ''}`}
-                    onMouseEnter={() => setHighlight(idx)}
+                    className={`cp-item${armed && idx === safeHighlight ? ' active' : ''}`}
+                    // Arms on real pointer movement, not on mouseenter: a list that
+                    // re-renders under a resting cursor fires mouseenter without any
+                    // movement. Sets state only when it would change.
+                    onMouseMove={() => { if (!moved || highlight !== idx) { setHighlight(idx); setMoved(true) } }}
                     onClick={() => select(item)}
                   >
                     <div className="cp-item-icon" aria-hidden="true">

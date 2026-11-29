@@ -31,18 +31,23 @@ import {
   freeFormats,
   proOnlyFormats,
   unbuiltFormats,
+  EXPORT_THEMES,
+  EXPORT_THEMES_LIVE,
+  freeThemes,
+  themeExports,
 } from '../../src/config/exportFormats.js'
 import { AI_LIMITS, FREE_SAVE_LIMITS } from '../../src/config/plans.js'
 import { COLOUR_SYSTEMS } from '../../src/config/colourSystems.js'
 import { BRAND_PALETTES } from '../../api/_lib/library/brandPalettes.js'
 import { TOOL_COUNT, numberWord } from '../../src/components/spectrum/spectrumFacts.js'
+import { numberWord as planWord } from '../../src/config/planFacts.js'
+import { PROMPT_LIBRARY_OPEN } from '../../src/data/toolTree.js'
 
 // /plans is the plan ledger (src/pages/Pricing.jsx): one table whose columns are
 // Free and Pro. The selectors below are its own:
-//   the ledger             .pr-table
-//   a plan's head cell     .pr-head--free, .pr-head--pro
-//   a comparison row       .pr-row (th label, td.pr-c--free, td.pr-c--pro)
-//   what both plans share  .pr-row--same
+//   the table              table (rowheader label, then Free and Pro cells)
+//   what both plans share  .pl-same
+//   a plan's card          .hpl-free, .hpl-pro
 
 const PERSONA = 'someone deciding whether this is worth paying for'
 
@@ -50,7 +55,7 @@ const PERSONA = 'someone deciding whether this is worth paying for'
 // labels a cell on a narrow screen is chrome, not part of the answer.
 const cellText = (cell) => cell.evaluate((td) => {
   const copy = td.cloneNode(true)
-  copy.querySelectorAll('.pr-tag').forEach((n) => n.remove())
+  copy.querySelectorAll('.nothing').forEach((n) => n.remove())
   return copy.textContent.trim()
 })
 // The suite's preview has no serverless functions. Without an answer from
@@ -62,8 +67,14 @@ const stubPrices = (page) => page.route('**/api/get-prices', (route) => route.fu
   contentType: 'application/json',
   body: JSON.stringify(withAvailability({ source: { monthly: 'live', yearly: 'live' }, monthly: { usd: 7 }, yearly: { usd: 48 } })),
 }))
+// With the themes live, a Pro format whose theme export is free in some theme is
+// sold on the Export themes row instead of a row of its own.
+const THEME_OF_GROUP = { guidelines: 'brand-guidelines', book: 'brand-book', kit: 'ui-kit' }
+const freeInSomeTheme = (f) => Boolean(THEME_OF_GROUP[f.group])
+  && EXPORT_THEMES.some((t) => themeExports(t.id).some((e) => e.id === THEME_OF_GROUP[f.group] && !e.pro))
+const proRowFormats = () => proOnlyFormats().filter((f) => !(EXPORT_THEMES_LIVE && freeInSomeTheme(f)))
 const ledgerRow = (page, label) =>
-  page.locator('.pr-row', { has: page.locator('th', { hasText: new RegExp(`^${label}$`) }) })
+  page.locator('tbody tr', { has: page.getByRole('rowheader', { name: label, exact: true }) })
 
 test.describe('/plans advertises only what the product has', () => {
   test('no unbuilt export format is offered as a plan benefit', async ({ page }) => {
@@ -75,7 +86,7 @@ test.describe('/plans advertises only what the product has', () => {
     await go(page, '/plans')
     await expectRendered(page)
 
-    const benefitText = await page.evaluate(() => document.querySelector('.pr-table')?.innerText ?? '')
+    const benefitText = await page.evaluate(() => document.querySelector('table')?.innerText ?? '')
 
     expect(benefitText.length, 'the ledger rendered empty — this test would pass vacuously')
       .toBeGreaterThan(80)
@@ -89,7 +100,7 @@ test.describe('/plans advertises only what the product has', () => {
 
     // …and the gated one that IS built must be offered, or Pro's export
     // benefit is an empty promise. Asserted in both directions on purpose.
-    for (const format of proOnlyFormats()) {
+    for (const format of proRowFormats()) {
       expect(
         benefitText.includes(format.name),
         `Pro no longer names "${format.name}", the only export it actually gates`,
@@ -97,7 +108,7 @@ test.describe('/plans advertises only what the product has', () => {
     }
   })
 
-  test('the export-formats answer names only what a plan delivers', async ({ page }) => {
+  test('the questions and the Pro card name only exports a plan delivers', async ({ page }) => {
     // The FAQ answer is read as a list of what you get, so it follows the same
     // rule as the plan cards: every Pro-gated format is named, and no unbuilt
     // one is. It sits in a narrow column at tablet widths, so it stays short.
@@ -105,16 +116,18 @@ test.describe('/plans advertises only what the product has', () => {
     await go(page, '/plans')
     await expectRendered(page)
 
-    const answer = page.locator('.pr-faq-row', { has: page.locator('h3', { hasText: 'Which export formats can I actually get?' }) })
-    await expect(answer).toBeVisible()
-    const text = await answer.innerText()
-    for (const format of proOnlyFormats()) {
-      expect(text, `the answer no longer names "${format.name}", the export Pro adds`).toContain(format.name)
-    }
+    // Open every question: a closed answer is hidden and has no text to read.
+    const faq = page.locator('section[aria-labelledby="pl-faq-h"]')
+    for (const q of await faq.getByRole('button').all()) await q.click()
+    const text = await faq.innerText()
+    expect(text.length, 'no answers were read — this test would pass vacuously').toBeGreaterThan(500)
     for (const format of unbuiltFormats()) {
-      expect(text, `the answer names "${format.name}", which no plan delivers`).not.toContain(format.name)
+      expect(text, `an answer names "${format.name}", which no plan delivers`).not.toContain(format.name)
     }
-    expect(text, 'the answer lists formats between dashes again').not.toContain('—')
+    expect(text, 'an answer lists formats between dashes').not.toContain(' — ')
+    // …and the Pro card names the exports Pro adds.
+    const proCard = await page.locator('.hpl-pro').innerText()
+    for (const format of proRowFormats()) expect(proCard + (await page.locator('table').innerText()), `Pro no longer names "${format.name}"`).toContain(format.name)
   })
 
   test('every quoted limit matches the configuration the product enforces', async ({ page }) => {
@@ -144,11 +157,11 @@ test.describe('/plans advertises only what the product has', () => {
     // row), so the Free cell of that row must BE the cap — a digit that merely
     // appears somewhere on the page is not enough.
     const saved = ledgerRow(page, 'Saved projects')
-    expect(await cellText(saved.locator('td.pr-c--free')), 'the page states the wrong free project cap')
+    expect(await cellText(saved.locator('td').nth(0)), 'the page states the wrong free project cap')
       .toBe(String(FREE_SAVE_LIMITS.projects))
-    expect(await cellText(saved.locator('td.pr-c--pro'))).toBe('Unlimited')
-    const icons = ledgerRow(page, 'Custom icons')
-    expect(await cellText(icons.locator('td.pr-c--free')), 'the page states the wrong free custom-icon cap')
+    expect(await cellText(saved.locator('td').nth(1))).toBe('Unlimited')
+    const icons = ledgerRow(page, 'Icons per project')
+    expect(await cellText(icons.locator('td').nth(0)), 'the page states the wrong free icons-per-project cap')
       .toBe(String(FREE_SAVE_LIMITS.customIcons))
   })
 
@@ -160,13 +173,14 @@ test.describe('/plans advertises only what the product has', () => {
     // Everything the page says about what a free account gets: the Free cell of
     // each row, and the line for what both plans share. A Pro-only export has a
     // row of its own whose Free cell is a dash, so it never reaches this text.
-    const freeCells = await page.locator('.pr-row td.pr-c--free').evaluateAll((cells) => cells.map((td) => {
+    const freeCells = await page.locator('tbody:not(.pl-same) tr td:first-of-type').evaluateAll((cells) => cells.map((td) => {
       const copy = td.cloneNode(true)
-      copy.querySelectorAll('.pr-tag').forEach((n) => n.remove())
+      copy.querySelectorAll('.nothing').forEach((n) => n.remove())
       return copy.textContent
     }))
-    const shared = await page.locator('.pr-row--same .pr-c--same').innerText()
-    const freeSide = [...freeCells, shared].join('\n')
+    const shared = await page.locator('.pl-same td').innerText()
+    const freeCard = await page.locator('.hpl-free').innerText()
+    const freeSide = [...freeCells, shared, freeCard].join('\n')
     expect(freeSide.length, 'nothing was read from the Free side — this test would pass vacuously')
       .toBeGreaterThan(80)
 
@@ -188,24 +202,82 @@ test.describe('/plans advertises only what the product has', () => {
     }
   })
 
+  test('the ledger shows the export themes, and the UI kit as it differs by plan', async ({ page }) => {
+    // Free previews every theme and exports the UI kit in its free themes; Pro has
+    // every theme. The UI kit is therefore NOT "the same on both plans", and the
+    // row titles and labels carry numerals, running sentences words, as the board draws them.
+    watch(page, PERSONA)
+    await go(page, '/plans')
+    await expectRendered(page)
+
+    const row = ledgerRow(page, 'Export themes')
+    await expect(row, 'the ledger has no export-themes row').toHaveCount(1)
+    const free = await cellText(row.locator('td').nth(0))
+    const pro = await cellText(row.locator('td').nth(1))
+    expect(free).toContain(`Preview all ${EXPORT_THEMES.length}`)
+    expect(free).toContain(`Brand guidelines in ${freeThemes().length}`)
+    expect(free).toContain('The UI kit in Standards')
+    for (const t of freeThemes()) expect(free, `${t.name} is a free theme`).toContain(t.name)
+    expect(pro).toMatch(new RegExp(`^All ${EXPORT_THEMES.length}\\b`))
+
+    const shared = await page.locator('.pl-same td').innerText()
+    expect(shared, 'the UI kit is listed as the same on both plans').not.toMatch(/\bUI kit\b/)
+
+    // The older formats stay while the export dialog still offers them.
+    for (const format of proRowFormats()) {
+      await expect(ledgerRow(page, format.name), `the dialog still offers "${format.name}"`).toHaveCount(1)
+    }
+
+    // The Pro card: the row title has a numeral, its sub-line (a sentence) a word.
+    const proCard = await page.locator('.hpl-pro').evaluate((el) => el.textContent)
+    expect(proCard).toContain(`All ${EXPORT_THEMES.length} export themes`)
+    // the page spells the count with planFacts' own words, so the expectation does too
+    const more = planWord(EXPORT_THEMES.length - freeThemes().length)
+    expect(proCard).toContain(`${more.charAt(0).toUpperCase()}${more.slice(1)} more than Free`)
+    expect(proCard).not.toMatch(/\b(?:ten|eight|two) (?:export )?themes\b/i)
+  })
+
+  test('Tab order follows the picture: Free then Pro from 1200 up, Pro then Free below', async ({ page }) => {
+    watch(page, PERSONA)
+    await stubPrices(page)
+    const freeFirst = () => page.evaluate(() => {
+      const free = document.querySelector('.pa-pair > .hpl-free')
+      const pro = document.querySelector('.pa-pair > .hpl-pro')
+      return !!(free.compareDocumentPosition(pro) & Node.DOCUMENT_POSITION_FOLLOWING)
+    })
+    for (const [width, expected] of [[1440, true], [1200, true], [1199, false], [768, false], [390, false]]) {
+      await page.setViewportSize({ width, height: 900 })
+      await go(page, '/plans')
+      await expectRendered(page)
+      expect(await freeFirst(), `at ${width}px Free ${expected ? 'should' : 'should not'} come first in the markup`).toBe(expected)
+    }
+    // Resizing across 1200 swaps the order without a reload.
+    // The order follows a media query listener, so it is read until it has caught up with the resize.
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await expect.poll(freeFirst).toBe(true)
+    await page.setViewportSize({ width: 1000, height: 900 })
+    await expect.poll(freeFirst).toBe(false)
+  })
+
   test('the calls to action are actually painted, not merely present', async ({ page }) => {
     // THE REGRESSION GUARD for the invisible CTA. Asserted on computed opacity
     // because that is precisely what was wrong on the legacy page and what
     // every other check missed: toBeVisible() passed, .innerText() returned the
     // copy, and .click() worked — on a block no human could see.
     //
-    // The page has no closing call to action; its ways in are the two plan
-    // buttons and the footer's "Open the toolkit". Each one, and
-    // every ancestor it paints through, must be opaque after a scroll to it.
+    // The page's ways in are the two plan buttons and the closing call's two
+    // buttons. Each one, and every ancestor it paints through, must be opaque
+    // after a scroll to it.
     watch(page, PERSONA)
     await stubPrices(page)
     await go(page, '/plans')
     await expectRendered(page)
 
     const ctas = [
-      page.locator('.pr-head--free .pr-cta'),
-      page.locator('.pr-head--pro .pr-cta'),
-      page.getByRole('contentinfo').getByRole('link', { name: /Open the toolkit/ }),
+      page.locator('.hpl-free').getByRole('link', { name: 'Open the toolkit' }),
+      page.locator('.hpl-pro .pa-cta').locator('a, button').first(),
+      page.locator('.hm-close').getByRole('link', { name: 'Open the toolkit' }),
+      page.locator('.hm-close').getByRole('link', { name: 'Choose Pro' }),
     ]
     for (const cta of ctas) {
       await expect(cta).toBeVisible()
@@ -258,14 +330,13 @@ test.describe('/plans says what it claims', () => {
     await expectRendered(page)
 
     await expect(page.getByRole('heading', { level: 1 }))
-      .toHaveText(/^Improve your design systems for less than 1 cup of coffee\s+per month\.$/)
+      .toHaveText('Improve your design systems for less than 1 coffee per month.')
 
-    await expect(page.locator('.pr-hero .pr-sub')).toHaveText(
-      `Pro opens all ${numberWord(COLOUR_SYSTEMS.length)} colour systems and every icon pack and library, `
-      + `lifts AI from ${AI_LIMITS.free.daily} to ${AI_LIMITS.pro.daily} generations a day, and takes the UIL4B line off your exports.`,
+    await expect(page.locator('.pa-lead')).toHaveText(
+      `Pro lifts AI from ${AI_LIMITS.free.daily} to ${AI_LIMITS.pro.daily} generations a day, opens all ${numberWord(COLOUR_SYSTEMS.length)} colour systems, `
+      + 'gives you unlimited projects, and removes the “Made with UIL4B” line from your exports.',
     )
-    // The line for what both plans share counts the real tools.
-    await expect(page.locator('.pr-row--same .pr-c--same')).toContainText(`All ${numberWord(TOOL_COUNT)} tools.`)
+    await expect(page.locator('.pl-same td')).toContainText(`All ${numberWord(TOOL_COUNT)} tools.`)
   })
 
   test('the retired lines are nowhere on the page; cancelling is stated once', async ({ page }) => {
@@ -283,13 +354,27 @@ test.describe('/plans says what it claims', () => {
     }
     // The unit is a "project", never a "kit" ("toolkit", the
     // product's name for itself, is not the unit and is allowed).
-    // "UI kit" names the exported file, the one thing the word may mean here.
+    // "UI kit" and "brand kit" name exported files, the one thing the word may mean here.
     const main = await page.locator('.pricing main').innerText()
-    expect(main.replace(/\bUI kit\b/g, ''), 'the pricing page calls a saved project a "kit"').not.toMatch(/\bkits?\b/i)
+    expect(main.replace(/\b(UI|brand) kit\b/gi, ''), 'the pricing page calls a saved project a "kit"').not.toMatch(/\bkits?\b/i)
     expect(main, 'the pricing page no longer names the unit at all').toMatch(/\bprojects\b/)
     // Positive control: the assurances are present, and cancelling is said in
     // one place (the Pro note), not repeated down the page.
     expect(text.split('cancel pro any time').length - 1, 'cancelling is not stated exactly once').toBe(1)
-    await expect(page.locator('.pr-row--same .pr-c--same')).toContainText('Files stay in your browser')
+    await expect(page.locator('.pl-same td')).toContainText('Files stay in your browser')
+  })
+
+  test('no prompt claim while the Prompt Library is admin-only', async ({ page }) => {
+    test.skip(PROMPT_LIBRARY_OPEN, 'the Prompt Library is open to everyone')
+    // A signed-out visitor cannot open /discover/prompts, so nothing the plans
+    // page sells may name prompts. Opening the expanders shows every row.
+    watch(page, PERSONA)
+    await stubPrices(page)
+    await go(page, '/plans')
+    await expectRendered(page)
+    const main = page.locator('.pricing main')
+    await expect(main).toContainText(/palettes?/i)
+    // The AI Image Prompt Generator is a live tool, so only a library claim counts.
+    expect(await main.textContent(), '/plans names prompts while the library is admin-only').not.toMatch(/prompt librar|\bprompts\b/i)
   })
 })

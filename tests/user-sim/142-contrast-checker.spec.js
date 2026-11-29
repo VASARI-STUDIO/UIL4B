@@ -132,13 +132,17 @@ test.describe('Contrast Checker · the displayed number agrees with the verdict'
 })
 
 test.describe('Contrast Checker · the first screen of a phone', () => {
-  // The fields, then the ratio, then at least the top 300px of the preview all
-  // sit above the tab bar at 390x844, in that order. The colour fields used to
-  // sit about 1,200px down the page. (Also held, with more cases, in 171.)
+  // The fields, then the ratio, then the top of the preview all sit above the
+  // tab bar at 390x844, in that order. The colour fields used to sit about
+  // 1,200px down the page. (Also held, with more cases, in 171.)
+  //
+  // The phone header and the tab bar are each 64px, 8px taller apiece than the
+  // 56px pair the old 300px slice was measured under, so the slice between the
+  // preview's top edge and the tab bar's top edge is now 284px or more.
   //
   // MUTATION: in contrast.css give .cc .cc-pairbar `order: 2` (the fields drop
   // below the preview); the order assertion goes red.
-  test('the fields, the ratio and the top 300px of the preview are in view at 390x844, in that order', async ({ browser }) => {
+  test('the fields, the ratio and the top 284px of the preview are in view at 390x844, in that order', async ({ browser }) => {
     const { ctx, page } = await phone(browser, 390)
     watch(page, 'someone checking a pair on their phone')
     await go(page, '/create/contrast')
@@ -152,6 +156,7 @@ test.describe('Contrast Checker · the first screen of a phone', () => {
         fg: box('#cc-fg'), bg: box('#cc-bg'), pv: box('.cc-pv'), ratio: box('.cc-ratio-num'),
         pairbar: box('.cc-pairbar'),
         floor: Math.round(tabs ? tabs.getBoundingClientRect().top : window.innerHeight),
+        tabHeight: tabs ? Math.round(tabs.getBoundingClientRect().height) : 0,
         vh: window.innerHeight,
       }
     })
@@ -162,7 +167,8 @@ test.describe('Contrast Checker · the first screen of a phone', () => {
       expect(read[name].top, `${name} starts on screen`).toBeGreaterThanOrEqual(0)
       expect(read[name].bottom, `${name} ends above the tab bar (${read.floor}px)`).toBeLessThanOrEqual(read.floor)
     }
-    expect(read.floor - read.pv.top, 'the top 300px of the preview are above the tab bar').toBeGreaterThanOrEqual(300)
+    expect(read.tabHeight, 'the phone tab bar is the 64px bar the budget below assumes').toBe(64)
+    expect(read.floor - read.pv.top, 'at least 284px of the preview are above the tab bar').toBeGreaterThanOrEqual(284)
     await ctx.close()
   })
 })
@@ -375,9 +381,9 @@ test.describe('Contrast Checker · a hex that is not finished or not right', () 
     watch(page, 'someone mistyping a hex')
     await go(page, '/create/contrast')
     await fgInput(page).fill('#6B72Z')
-    await expect(hint(page, 'fg')).toHaveText('Use a hex code like #1F2937. Still checking #6B7280.')
+    await expect(hint(page, 'fg')).toHaveText('Use a hex like #1A2B3C. Still checking #6B7280.')
     await expect(fgInput(page)).toHaveAttribute('aria-invalid', 'true')
-    await expect(fgInput(page)).toHaveAccessibleDescription(/Use a hex code like #1F2937/)
+    await expect(fgInput(page)).toHaveAccessibleDescription(/Use a hex like #1A2B3C/)
     // Only the field that is wrong speaks, and it speaks politely, not as an alert.
     await expect(hint(page, 'bg')).toHaveText('')
     await expect(bgInput(page)).toHaveAttribute('aria-invalid', 'false')
@@ -387,16 +393,16 @@ test.describe('Contrast Checker · a hex that is not finished or not right', () 
     await expect(page.locator('.cc-ratio-num')).toHaveText('4.83:1')
 
     await bgInput(page).fill('GGGGGG')
-    await expect(hint(page, 'bg')).toHaveText('Use a hex code like #1F2937. Still checking #FFFFFF.')
+    await expect(hint(page, 'bg')).toHaveText('Use a hex like #1A2B3C. Still checking #FFFFFF.')
   })
 
   // Leaving the field puts the last valid colour back, so the field is valid
-  // again and the hint goes with it. The state to rule out is the other one: a
-  // field left holding a wrong value with its hint gone.
+  // again, and the hint STAYS: a value that was refused is never put right
+  // without a word. It goes on the next value that reads.
   //
   // MUTATION: in ContrastChecker.jsx make the field's onBlur do nothing; the
   // field keeps "#6B72Z" while the hint stays, and the revert expectation goes red.
-  test('on blur the field returns to the last valid colour, so it is never invalid and silent', async ({ page }) => {
+  test('on blur the field returns to the last valid colour and the hint stays until a value reads', async ({ page }) => {
     watch(page, 'someone tabbing away from a typo')
     await go(page, '/create/contrast')
     await fgInput(page).fill('#6B72Z')
@@ -404,10 +410,11 @@ test.describe('Contrast Checker · a hex that is not finished or not right', () 
     await bgInput(page).focus()
     await expect(fgInput(page)).toHaveValue('#6B7280')
     await expect(fgInput(page)).toHaveAttribute('aria-invalid', 'false')
-    await expect(hint(page, 'fg')).toHaveText('')
+    await expect(hint(page, 'fg')).toHaveText('Use a hex like #1A2B3C. Still checking #6B7280.')
 
-    // A valid edit survives a blur untouched.
+    // A valid edit survives a blur untouched, and clears the hint.
     await fgInput(page).fill('#1F2937')
+    await expect(hint(page, 'fg')).toHaveText('')
     await bgInput(page).focus()
     await expect(fgInput(page)).toHaveValue('#1F2937')
 
@@ -416,7 +423,7 @@ test.describe('Contrast Checker · a hex that is not finished or not right', () 
     await expect(hint(page, 'fg')).not.toHaveText('')
     await fgInput(page).press('Enter')
     await expect(fgInput(page)).toHaveValue('#1F2937')
-    await expect(hint(page, 'fg')).toHaveText('')
+    await expect(hint(page, 'fg')).toHaveText('Use a hex like #1A2B3C. Still checking #1F2937.')
   })
 })
 

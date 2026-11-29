@@ -48,14 +48,14 @@ test.describe('checkout states a price it cannot confirm', () => {
       await signIn(page, {})
       await go(page, `/checkout?plan=${plan}`)
 
-      const amount = page.locator('.checkout-plan-amount')
-      const note = page.locator('.checkout-plan-note')
+      const amount = page.locator('.ck-out .ck-fig')
+      const note = page.locator('.ck-out .ck-sen').first()
       await expect(amount).toHaveText('Unavailable')
       await expect(note).toHaveText('Stripe didn’t answer, so no checkout can start.')
 
       // The exact string the defect produced, asserted as absent by name so a
       // regression is unmistakable rather than merely "not Unavailable".
-      const summary = await page.locator('.checkout-summary-card').innerText()
+      const summary = await page.locator('.ck-sum').innerText()
       expect(summary, 'the summary must not interpolate a null into a price')
         .not.toContain('null')
       expect((await amount.innerText()).trim().length,
@@ -68,8 +68,8 @@ test.describe('checkout states a price it cannot confirm', () => {
     await signIn(page, {})
     await go(page, '/checkout?plan=lifetime')
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Invalid checkout selection')
-    await expect(page.locator('.checkout-plan-amount')).toHaveCount(0)
-    await expect(page.locator('.checkout-page')).not.toContainText(/one-off|Buy Pro once/i)
+    await expect(page.locator('.ck-fig')).toHaveCount(0)
+    await expect(page.locator('.ck')).not.toContainText(/one-off|Buy Pro once/i)
   })
 
   test('a priced-out summary offers a way back to a live price', async ({ page }) => {
@@ -78,7 +78,7 @@ test.describe('checkout states a price it cannot confirm', () => {
     await go(page, '/checkout?plan=yearly')
     // usePrices caches the failure for the life of the module, so without a
     // retry the summary stays on "Unavailable" until a full page reload.
-    const retry = page.locator('.checkout-price-retry')
+    const retry = page.locator('.ck-bill .ck-act').getByRole('button')
     await expect(retry).toBeVisible()
     await expect(retry).toHaveText('Retry live pricing')
   })
@@ -86,7 +86,7 @@ test.describe('checkout states a price it cannot confirm', () => {
 
 test.describe('every account surface starts at heading 1', () => {
   const SURFACES = [
-    ['/checkout/return', {}, 'We couldn’t confirm your checkout'],
+    ['/checkout/return', {}, 'This link has no payment attached'],
     ['/checkout', {}, 'Invalid checkout selection'],
   ]
   for (const [url, opts, heading] of SURFACES) {
@@ -122,16 +122,16 @@ test.describe('every account surface starts at heading 1', () => {
     await go(page, '/checkout/return?session_id=cs_test_paid')
     const h1 = page.locator('main h1')
     await expect(h1).toHaveCount(1)
-    await expect(h1).toContainText('You’re on UIL4B Pro')
-    // It is styled as the confirmation panel's heading — `.checkout-page
-    // .checkout-return-card h1`, the Spectrum pass's clamp(24px,3vw,30px) —
-    // and NOT by whatever an unscoped h1 rule would give a bare <h1> (the
-    // .sec-h display size is 32-52px). This pinned '22px' until the Spectrum
-    // pass restyled the panel on purpose; the property it was guarding is that
-    // the h2 -> h1 swap did not hand the heading a page-title size.
+    await expect(h1).toHaveText('You’re on UI L4B Pro')
+    // It is styled by the page's own `.ck-rh` (32px on a phone, 40px from
+    // 600px up) and NOT by whatever an unscoped h1 rule would give a bare <h1>
+    // (the .sec-h display size is 32-52px). The property being guarded is that
+    // the h2 -> h1 swap did not hand the heading a page-title size: at this wide
+    // viewport .ck-rh resolves to 40px, which .sec-h's 52px would exceed.
+    await expect(h1).toHaveClass(/ck-rh/)
     const px = parseFloat(await h1.evaluate((el) => getComputedStyle(el).fontSize))
-    expect(px, 'the confirmation heading is not set at a page-title size').toBeGreaterThanOrEqual(24)
-    expect(px, 'the confirmation heading is not set at a page-title size').toBeLessThanOrEqual(30)
+    expect(px, 'the confirmation heading is not set at a page-title size').toBeGreaterThanOrEqual(30)
+    expect(px, 'the confirmation heading is not set at a page-title size').toBeLessThanOrEqual(44)
   })
 
   test('a payment whose entitlement has not landed says so, from an h1', async ({ page }) => {
@@ -148,8 +148,8 @@ test.describe('every account surface starts at heading 1', () => {
     await go(page, '/checkout/return?session_id=cs_test_pending')
     await expect(page.locator('main h1')).toHaveText('Payment received')
     // The honesty half, which is the reason this state exists at all.
-    await expect(page.locator('.checkout-return-card p').first())
-      .toContainText('Pro access is still being attached to this account')
+    await expect(page.locator('.ck-ret .ck-rp[role="status"]'))
+      .toContainText('Pro access is still being attached to')
   })
 })
 
@@ -157,7 +157,7 @@ test.describe('projects states only quotas the product enforces', () => {
   // #452 DELETED THE FOLDER SENTENCE AND KEPT THE FOLDERS. These two tests
   // pinned that halfway state: no invented allowance, but five chips of a fixed
   // taxonomy still on screen, and a Pro account seeing the same five "which is
-  // the point". The founder's call on 2026-09-13 finished it — folders are not
+  // the point". The decision since finished it — folders are not
   // an entitlement and the mechanism is gone — so the pin is inverted rather
   // than deleted, which is how 69-flow-audit's seeded-project assertion was
   // handled when that decision landed. What both tests were really protecting,
@@ -173,13 +173,13 @@ test.describe('projects states only quotas the product enforces', () => {
       watch(page, `a ${plan} user looking for the folders that used to be here`)
       await signIn(page, { plan, projects: 2 })
       await go(page, '/projects')
-      await expect(page.locator('.proj-card')).toHaveCount(2)
+      await expect(page.getByRole('link', { name: /^Open project/ }), 'the latest project is its sheet').toHaveCount(1)
+      await expect(page.locator('a.db-mini'), 'the other one is a mini').toHaveCount(1)
 
       await expect(page.locator('.proj-folders'), 'the chip row is gone').toHaveCount(0)
       await expect(page.locator('.proj-folder-chip'), 'no chip survives').toHaveCount(0)
-      await expect(page.locator('.uh-card-folder'), 'no per-card filer').toHaveCount(0)
       // The word itself, anywhere a reader could see it on this surface.
-      await expect(page.locator('.uh'), 'the surface still says "folder"')
+      await expect(page.locator('.db'), 'the surface still says "folder"')
         .not.toContainText(/folder/i)
     })
   }
@@ -210,13 +210,13 @@ test.describe('projects states only quotas the product enforces', () => {
 
 test.describe('the admin overview states nothing it read from this browser', () => {
   // ── THE BADGE THIS DESCRIBE USED TO MEASURE IS GONE, AND SO IS ITS SUBJECT ─
-  // Until 2026-09-16 this measured the contrast of a "This device only" badge
+  // This used to measure the contrast of a "This device only" badge
   // over four headline figures — Page Views, Sessions, Bounce Rate, Avg
   // Duration — that were this browser's localStorage. The badge was correct
-  // and the figures were the defect: the largest numbers on the founder's
-  // dashboard described his own browsing, and a caption does not change what
-  // a four-figure "Page views" reads as. His instruction was to take "data
-  // from my specific browser window" off the dashboard, so the band went,
+  // and the figures were the defect: the largest numbers on the admin
+  // dashboard described one browser's own browsing, and a caption does not change what
+  // a four-figure "Page views" reads as. Data from a single browser window does
+  // not belong on the dashboard, so the band went,
   // with the Pages and Design tabs that read the same two blobs.
   //
   // What replaces the contrast check is the stronger claim it was standing

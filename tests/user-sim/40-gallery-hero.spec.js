@@ -1,20 +1,12 @@
 // DiscoverGalleryHero — the shared masthead on all six browse surfaces.
 //
-// TWO THINGS, AND THE FIRST ONE IS A NON-DEFECT ON PURPOSE.
+// TWO THINGS.
 //
-// 1. .dgh-hero reports scrollWidth - clientWidth of 36px at 390 and 61px at
-//    641, identically on every surface that uses it. It has been reported as an
-//    overflow more than once, and it is not one: `.dgh-hero::before` carries
-//    `inset:auto -10% -65% 42%`, which puts the decorative glow 10% past the
-//    right edge deliberately, where `overflow:hidden` on the same element clips
-//    it. The figure scales with the viewport (36 / 45 / 61 / 79 / 124) because
-//    it is a percentage, not because content is spilling.
-//
-//    So this asserts the SHAPE of that number rather than its absence:
-//    suppress ::before and the overflow must be exactly 0. That keeps the
-//    known-good decoration from being re-reported every time someone runs a
-//    geometry sweep, AND still fails the moment something real starts
-//    overflowing — because a real overflow would survive ::before being gone.
+// 1. Nothing spills past .dgh-hero's edge. Its light (`::before`, the footer's
+//    horizon) sits at `inset:0`, inside the slab's own box, so the slab's
+//    scrollWidth - clientWidth must be exactly 0 at every width. An earlier
+//    glow sat 10% past the right edge and was clipped; that is gone, so any
+//    overflow now is real.
 //
 // 2. The defect the same measurement exposed, and the rule that finally
 //    removed it. The <=720px block used to hide .dgh-mark, the 92px serif
@@ -31,7 +23,7 @@
 //    sentence still there, and 189px past the padding once that sentence came
 //    out - 217px from the top border to the h1 in a 280px box at 320.
 //
-//    FOUNDER DECISION, 2026-09-13: no floor. .dgh-hero is its content plus its
+//    THE RULE NOW: no floor. .dgh-hero is its content plus its
 //    padding at every width, `align-items` is `start`, and .dgh-aside takes
 //    `align-self:end` so a control column still sits on the slab's baseline.
 //    The tests below assert the new rule rather than the old floor.
@@ -41,10 +33,16 @@ import { go } from './helpers.js'
 // Every surface that renders the shared masthead. Two are Create routes, which
 // is exactly why the component is shared and why a fix here has to be checked
 // on more than the Discover pair.
+// The V3 library boards (LibraryR2A) give the Palette and Gradient masthead a 180px
+// floor from 641px up. That floor is the board's own design, so it is the one allowance
+// below; at 640px and under the phone board has no floor and none is allowed.
+const V3_FLOOR = 180
+const V3_ROUTES = ['/discover/palettes', '/discover/gradients']
+const floorAllowance = (route, width, m) => (V3_ROUTES.includes(route) && width >= 641
+  ? Math.max(0, V3_FLOOR - (m.contentH + m.padY)) : 0)
 const SURFACES = [
   '/discover/palettes',
   '/discover/gradients',
-  '/discover/prompts',
   '/create/icons',
   '/create/emoji',
 ]
@@ -80,7 +78,7 @@ const MEASURE = `(() => {
     contentH: Math.round(bottom - top),
     padY: Math.round(padTop + padBottom),
     dead: Math.round(hb.height - (bottom - top) - padTop - padBottom),
-    // The founder's own framing: painted black between the top border and the
+    // The framing: painted black between the top border and the
     // headline, past the padding that is supposed to be there.
     emptyAboveH1: h1 ? Math.round(h1.getBoundingClientRect().top - hb.top - padTop) : null,
     docOverflowX: document.documentElement.scrollWidth - document.documentElement.clientWidth,
@@ -88,10 +86,9 @@ const MEASURE = `(() => {
 })()`
 
 test.describe('the shared Discover gallery masthead', () => {
-  // The non-defect, pinned. If this ever fails, something OTHER than the glow
-  // is overflowing and it is worth looking at.
+  // Nothing past the slab's edge, the light included.
   for (const width of [390, 641, 1280]) {
-    test(`at ${width}px the only thing past .dgh-hero's edge is the decorative glow`, async ({ browser }) => {
+    test(`at ${width}px nothing spills past .dgh-hero's edge`, async ({ browser }) => {
       const ctx = await browser.newContext({
         viewport: { width, height: 900 }, isMobile: width <= 834, hasTouch: width <= 834,
       })
@@ -101,17 +98,8 @@ test.describe('the shared Discover gallery masthead', () => {
       await page.waitForTimeout(150)
 
       const shipped = await page.evaluate(MEASURE)
-      // The page itself must never scroll sideways, glow or no glow.
       expect(shipped.docOverflowX, `${width}px: the document scrolls horizontally`).toBeLessThanOrEqual(0)
-
-      // Now take the glow away. Whatever is left is real.
-      await page.addStyleTag({ content: '.dgh-hero::before{content:none!important}' })
-      await page.waitForTimeout(100)
-      const withoutGlow = await page.evaluate(MEASURE)
-      expect(withoutGlow.overflowX,
-        `${width}px: .dgh-hero still overflows by ${withoutGlow.overflowX}px with the glow `
-        + 'suppressed, so this is NOT the known decoration — something real is spilling')
-        .toBe(0)
+      expect(shipped.overflowX, `${width}px: .dgh-hero overflows by ${shipped.overflowX}px`).toBe(0)
       await ctx.close()
     })
   }
@@ -141,12 +129,13 @@ test.describe('the shared Discover gallery masthead', () => {
         // WAS 72px, WHICH WAS THE FLOOR'S ALLOWANCE, NOT A JUDGEMENT. With the
         // min-height gone there is nothing left to hold the box open, so the
         // only slack is sub-pixel rounding on the padding clamp. 4px.
-        if (m.dead > 4) bad.push(`  ${route} @${width}: ${m.dead}px of empty `
+        const allowed = floorAllowance(route, width, m)
+        if (m.dead - allowed > 4) bad.push(`  ${route} @${width}: ${m.dead - allowed}px of empty `
           + `masthead (hero ${m.heroH}, content ${m.contentH}, padding ${m.padY})`)
-        // Stated the way the founder states it, because `dead` alone cannot see
+        // Stated that way, because `dead` alone cannot see
         // the --controls case: a row whose aside is the taller column has no
         // spare height at all and still paints black above the headline.
-        if (m.emptyAboveH1 > 4) bad.push(`  ${route} @${width}: ${m.emptyAboveH1}px of `
+        if (m.emptyAboveH1 - allowed > 4) bad.push(`  ${route} @${width}: ${m.emptyAboveH1 - allowed}px of `
           + 'black between the top padding and the top of the h1')
       }
       await ctx.close()
@@ -160,7 +149,7 @@ test.describe('the shared Discover gallery masthead', () => {
 
   // THIS TEST USED TO ASSERT A 280px FLOOR AT 641 AND IT IS NOW THE OPPOSITE
   // ASSERTION, deliberately. The old one guarded against "the masthead
-  // collapses onto its copy"; after the founder's 2026-09-13 decision that is
+  // collapses onto its copy"; that is now
   // exactly what it is meant to do, and /discover/palettes - which now carries
   // a one-line h1 and nothing else - measures 133px at 641 where it used to be
   // held at 280. Keeping the old number would have failed the shipped design.
@@ -180,10 +169,12 @@ test.describe('the shared Discover gallery masthead', () => {
       [...document.querySelectorAll('.dgh-hero')].filter((e) => e.offsetParent !== null)[0]).minHeight)
     // No floor of any kind, at any width. This is the declaration that caused
     // every version of the hole, so it is asserted by name.
-    expect(declared, '.dgh-hero has a min-height again').toMatch(/^(0px|auto)$/)
-    // The box is exactly what is in it. Sub-pixel rounding only.
-    expect(Math.abs(m.heroH - m.contentH - m.padY),
-      `hero ${m.heroH} != content ${m.contentH} + padding ${m.padY}`).toBeLessThanOrEqual(4)
+    // /discover/palettes is a V3 board at 641 (LibraryR2A): its masthead declares the board's
+    // one 180px floor and nothing else. Any other value is a floor nobody designed.
+    expect(declared, '.dgh-hero floor is the board\'s 180px and no other').toBe(`${V3_FLOOR}px`)
+    // The box is its content plus its padding, or the board's 180px where that is less.
+    expect(Math.abs(m.heroH - Math.max(m.contentH + m.padY, V3_FLOOR)),
+      `hero ${m.heroH} != max(content ${m.contentH} + padding ${m.padY}, ${V3_FLOOR})`).toBeLessThanOrEqual(4)
     // And the padding is still doing the slab's work rather than being trimmed
     // away to chase the same number from the other side. The floor is the
     // SMALLER masthead: 20px top and bottom at its narrowest.
@@ -202,7 +193,7 @@ test.describe('the shared Discover gallery masthead', () => {
 // nor a figure strip has come back.
 const TOOLBAR_HEADED = [
   { route: '/create/font-gallery', title: 'Font Gallery', action: 'Build a font pair', to: '/create/font-pair' },
-  { route: '/create/font-pair', title: 'Font Pair', action: 'Browse the Font Gallery', to: '/create/font-gallery' },
+  { route: '/create/font-pair', title: 'Font Pair', action: /^Font Gallery, heading /, to: '/create/font-gallery', nameHidden: true },
 ]
 
 test.describe('the typography tools open on their toolbar, with no furniture', () => {
@@ -210,16 +201,22 @@ test.describe('the typography tools open on their toolbar, with no furniture', (
     test(`${surface.route} states its name and its next action on the toolbar`, async ({ page }) => {
       await page.setViewportSize({ width: 1440, height: 900 })
       await go(page, surface.route)
-      const bar = page.locator('[data-tool-toolbar]')
+      const bar = page.locator('[data-tool-toolbar]').first()
       await expect(bar).toBeVisible()
 
       const h1 = bar.getByRole('heading', { level: 1, name: surface.title })
-      await expect(h1).toBeVisible()
-      // The tool's name is a 15px label, not a display headline.
-      const fs = await h1.evaluate((el) => parseFloat(getComputedStyle(el).fontSize))
-      expect(fs, 'the tool name has grown back into a display headline').toBeLessThanOrEqual(16)
+      await expect(h1).toBeAttached()
+      // The tool's name is a 15px label, not a display headline. Font Pair's name is
+      // read aloud only: its switcher is the visible name, so the h1 must be a 1px box.
+      const { fs, w, h } = await h1.evaluate((el) => {
+        const r = el.getBoundingClientRect()
+        return { fs: parseFloat(getComputedStyle(el).fontSize), w: r.width, h: r.height }
+      })
+      if (surface.nameHidden) expect(Math.max(w, h), 'the hidden tool name takes up room').toBeLessThanOrEqual(1)
+      else expect(fs, 'the tool name has grown back into a display headline').toBeLessThanOrEqual(16)
 
-      const action = bar.getByRole('link', { name: surface.action })
+      // The onward action sits on whichever toolbar row the tool puts it on.
+      const action = page.locator('[data-tool-toolbar]').getByRole('link', { name: surface.action })
       await expect(action).toBeVisible()
       await expect(action).toHaveAttribute('href', surface.to)
       const box = await action.boundingBox()
@@ -237,7 +234,7 @@ test.describe('the Font Gallery search field', () => {
   // search rather than decorating the masthead (Readymag's "Search 1638 fonts").
   test('the family count moved into the search field instead of a stat strip', async ({ page }) => {
     await go(page, '/create/font-gallery')
-    await expect(page.locator('[data-tool-toolbar]')).toBeVisible()
+    await expect(page.locator('[data-tool-toolbar]').first()).toBeVisible()
     const placeholder = await page.evaluate(() => {
       const input = [...document.querySelectorAll('input[aria-label="Search font families"]')].filter((e) => e.offsetParent !== null)[0]
       return input ? input.placeholder : null

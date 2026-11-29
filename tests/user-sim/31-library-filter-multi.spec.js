@@ -1,8 +1,7 @@
 // Multi-select in the Library filter tray, measured in a browser.
 //
-// Founder request (2026-08-08): "shift-click multi-select (selecting all three
-// types resets to All types) … Keyboard equivalents are required for the
-// shift-click behaviour."
+// Shift-click multi-select (selecting every type resets to All types),
+// with keyboard equivalents required for the shift-click behaviour.
 //
 // The collapse rules themselves are asserted without a DOM in
 // tests/unit/library-filters.test.js. Three things only a browser can settle
@@ -29,7 +28,7 @@ async function pressed(page) {
   )
 }
 
-const cardCount = (page) => page.locator('.lbry-grid .lbry-card').count()
+const cardCount = (page) => page.locator('.vpt-grid .vpt:not(.geg-fade *)').count()
 
 test.describe('library filter multi-select', () => {
   test.beforeEach(async ({ page }) => {
@@ -41,6 +40,9 @@ test.describe('library filter multi-select', () => {
     await signIn(page, { plan: 'pro' })
     await go(page, ROUTE)
     await expect(page.locator(TRAY)).toBeVisible()
+    // The grid first renders at the Free cap of ten and widens once the Pro plan has
+    // loaded, so every count below waits for the whole collection.
+    await expect.poll(() => cardCount(page), { timeout: 10000 }).toBeGreaterThan(10)
   })
 
   test('a plain click still replaces the selection', async ({ page }) => {
@@ -61,17 +63,20 @@ test.describe('library filter multi-select', () => {
     expect(await cardCount(page)).toBeGreaterThan(linearOnly)
   })
 
-  test('selecting all three types resets to All types', async ({ page }) => {
+  test('selecting all four types resets to All types', async ({ page }) => {
     const all = await cardCount(page)
     await pill(page, 'Linear').click()
     await pill(page, 'Radial').click({ modifiers: ['Shift'] })
     await pill(page, 'Conic').click({ modifiers: ['Shift'] })
+    // Three of the four is still a narrowing, not the whole collection.
+    expect(await pressed(page)).toEqual(['Linear', 'Radial', 'Conic'])
+    await pill(page, 'Mesh').click({ modifiers: ['Shift'] })
 
     expect(await pressed(page)).toEqual(['All types'])
     expect(await cardCount(page)).toBe(all)
   })
 
-  // The requirement the founder called out by name.
+  // The requirement called out by name.
   test('Shift+Enter from the keyboard is the same gesture as shift-click', async ({ page }) => {
     await pill(page, 'Linear').click()
     await pill(page, 'Radial').focus()

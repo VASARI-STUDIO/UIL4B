@@ -5,6 +5,7 @@ import { useSubscription } from '../contexts/SubscriptionContext'
 import { useLoginPrompt } from '../contexts/LoginPromptContext'
 import { reportUpgradeGate, useProModal } from '../contexts/ProModalContext'
 import { projectQuota } from '../utils/projectQuota'
+import { isCountUnknownError } from '../utils/projectCount'
 
 // The connected half of components/SaveTypeSystem.jsx: the store, the
 // entitlement and every refusal, with no markup. That file's header explains
@@ -50,10 +51,13 @@ export function useSaveTypeSystem({ gate, label, summary, toast }) {
     openProModal({
       gate,
       eyebrow: 'Pro projects',
+      projects: projects.map((p) => ({ name: p.name })),
+      limit: quota.limit,
+      caption: 'Palette, fonts and type scale are saved together.',
       title: 'Keep every type system you build',
       subtitle: `The free plan holds ${quota.limit} saved projects — palette, fonts and type scale together. Pro removes the cap, so every pairing and scale you build keeps its own project.`,
     })
-  }, [gate, openProModal, quota.limit])
+  }, [gate, openProModal, projects, quota.limit])
 
   // Saving is free and only needs an account, exactly as in PaletteBuilder and
   // IconLibrary. `free: true` keeps the login popup's copy off the Pro pitch --
@@ -89,9 +93,12 @@ export function useSaveTypeSystem({ gate, label, summary, toast }) {
       saveProject(trimmed)
       setName('')
       setOpen(false)
-      toast?.(`${trimmed} saved — fonts and type scale included`)
-    } catch {
-      // saveProject throws only on the cap. Name the paid edge rather than
+      toast?.(`${trimmed} saved, with fonts and type scale`)
+    } catch (err) {
+      // Not the cap: the account's list is still loading or did not load. Nothing was
+      // created and the menu stays open so the name can be sent again.
+      if (isCountUnknownError(err)) { toast?.(err.message, 'error'); return }
+      // Otherwise saveProject threw on the cap. Name the paid edge rather than
       // surfacing its raw message as a failure (P-003: a gate must never read
       // as the product breaking).
       setOpen(false)

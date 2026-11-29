@@ -20,9 +20,11 @@ const EXTENSION = /^[a-z0-9]+$/
 // Artefacts joined to the project with a dot instead of a hyphen.
 const DOTTED = new Set(['tokens'])
 
-/** A project name as the part of a file name: lowercase letters, digits and single hyphens. */
+/** A project name as the part of a file name: lowercase letters, digits and single hyphens. An accented letter keeps its base letter (Café is cafe). */
 export function projectSlug(project) {
   const slug = String(project ?? '')
+    .normalize('NFD')
+    .replace(/\p{M}+/gu, '')
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .slice(0, PROJECT_SLUG_MAX)
@@ -56,6 +58,9 @@ const FORMAT_FILES = Object.freeze({
   png: Object.freeze(['style-guide', 'png']),
   jpeg: Object.freeze(['style-guide', 'jpg']),
   md: Object.freeze(['style-guide', 'md']),
+  'style-guide': Object.freeze(['style-guide', 'pdf']),
+  'style-guide-html': Object.freeze(['style-guide', 'zip']),
+  'style-guide-md': Object.freeze(['style-guide', 'md']),
   kit: Object.freeze(['ui-kit', 'html']),
   css: Object.freeze(['tokens', 'css']),
   json: Object.freeze(['tokens', 'json']),

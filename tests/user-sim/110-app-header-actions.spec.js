@@ -129,12 +129,14 @@ test.describe('app header actions', () => {
       const geometry = await tip.evaluate((el) => {
         const r = el.getBoundingClientRect()
         const button = el.parentElement.getBoundingClientRect()
-        return { right: r.right, centre: r.top + r.height / 2,
+        const learn = [...document.querySelectorAll('.pnav-trigger')].find((b) => b.textContent.trim() === 'Learn')
+        return { right: r.right, centre: r.top + r.height / 2, width: el.offsetWidth,
+          learnRight: learn ? learn.getBoundingClientRect().right : null,
           buttonLeft: button.left, buttonCentre: button.top + button.height / 2,
           below: el.classList.contains('pnav-tip--below') }
       })
       if (width === 1440 || !geometry.below) {
-        expect(geometry.right).toBeLessThanOrEqual(geometry.buttonLeft - 7)
+        expect(geometry.right, `hint geometry ${JSON.stringify(geometry)}`).toBeLessThanOrEqual(geometry.buttonLeft - 7)
         expect(Math.abs(geometry.centre - geometry.buttonCentre)).toBeLessThan(1)
       }
     })
@@ -156,8 +158,10 @@ test.describe('app header actions', () => {
     await exportBtn.click()
     await expect(exportPanel(page)).toBeVisible()
     await expect(exportPanel(page).getByRole('heading', { level: 2 }), 'the popup is named for the saved project').toHaveText('Export Seeded Project 2')
+    // The working design now names the project it was opened from; the rest is
+    // the saved design, unchanged.
     await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('vs-current-design'))))
-      .toEqual(savedDesign)
+      .toEqual({ ...savedDesign, source: { projectId: 'seed-2' } })
   })
 
   test('on the dashboard Dashboard is the current page and the logo goes to the home page', async ({ page }) => {
@@ -230,10 +234,15 @@ test.describe('app header actions', () => {
 
   for (const signed of [true, false]) {
     test(`the header never wraps from 320 to 1920 (${signed ? 'signed in' : 'signed out'})`, async ({ page }) => {
+      // Twelve full page loads do not fit the 30s test timeout once the machine is busy, so load the tool once
+      // and resize the window through the widths; the header lays itself out from CSS and live media queries.
+      test.setTimeout(60_000)
       if (signed) await signIn(page, { plan: 'free', projects: 1 })
+      await page.setViewportSize({ width: 320, height: 900 })
+      await go(page, '/create/palette')
       for (const width of [320, 390, 768, 899, 900, 940, 961, 999, 1099, 1100, 1440, 1920]) {
         await page.setViewportSize({ width, height: 900 })
-        await go(page, '/create/palette')
+        await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))))
         const overflow = await page.locator('.pnav-inner').evaluate((el) => el.scrollWidth - el.clientWidth)
         expect(overflow, `header overflows by ${overflow}px at ${width}`).toBeLessThanOrEqual(0)
       }
@@ -262,23 +271,28 @@ test.describe('app header touch actions', () => {
   })
 
   test('two logo taps 150ms apart from a tool stay on the dashboard', async ({ page }) => {
-    // Warm the destination chunk before measuring the interval between taps.
+    // The 150ms is set on the page's clock, not timed by the runner: a loaded machine took more than the old
+    // 300ms tap timeout just to check the logo was stable, so the gap between the real taps was a coin toss.
+    const start = new Date('2026-10-09T00:00:00Z')
+    await page.clock.setFixedTime(start)
     await go(page, '/projects')
     await go(page, '/create/palette')
-    await page.waitForTimeout(650)
     const logo = page.locator('.pnav-logo')
+    await page.clock.setFixedTime(new Date(+start + 1000))
     await logo.tap()
-    await page.waitForTimeout(150)
-    await expect(logo).toHaveAttribute('href', '/home', { timeout: 300 })
-    await logo.tap({ timeout: 300 })
     await expect(page).toHaveURL(/\/projects$/)
-    await page.waitForTimeout(650)
+    await expect(logo).toHaveAttribute('href', '/home')
+    await page.clock.setFixedTime(new Date(+start + 1150))
+    await logo.tap()
+    await page.waitForTimeout(300)
+    await expect(page, 'the second tap, 150ms after the first, stayed on the dashboard').toHaveURL(/\/projects$/)
+    await page.clock.setFixedTime(new Date(+start + 1800))
     await logo.tap()
     await expect(page).toHaveURL(/\/home$/)
   })
 
   for (const width of [320, 360, 390]) {
-    test(`at ${width} touch targets reach 44px and circles stay 36px without wrapping`, async ({ page }) => {
+    test(`at ${width} every header circle is drawn 44px and the row does not wrap`, async ({ page }) => {
       await page.setViewportSize({ width, height: 844 })
       await signIn(page, { plan: 'free', projects: 1 })
       await go(page, '/create/palette')
@@ -301,8 +315,9 @@ test.describe('app header touch actions', () => {
       })
       for (const target of targets) {
         if (target.selector !== '.pnav-logo') {
-          expect(target.width, target.selector).toBe(36)
-          expect(target.height, target.selector).toBe(36)
+          // Phone header: search, Export, avatar and menu are all 44px circles.
+          expect(target.width, target.selector).toBe(44)
+          expect(target.height, target.selector).toBe(44)
         }
         expect(target.content, target.selector).toBe('""')
         expect(target.hitWidth, target.selector).toBeGreaterThanOrEqual(44)

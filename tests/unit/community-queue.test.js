@@ -27,11 +27,23 @@ import { fileTextThrough } from '../../scripts/gated-patches.mjs'
 // and a pattern that happens to span a newline must not pass on one machine
 // and fail on another.
 const read = (p) => fs.readFileSync(path.join(process.cwd(), p), 'utf8').replace(/\r\n/g, '\n')
+// The community page's submission logic lives in the hub; the dialogs and the
+// profile's Your submissions list are the other community files.
+const HUB = 'src/components/community/useCommunityHub.js'
+const COMMUNITY_FILES = [
+  'src/pages/Community.jsx',
+  'src/pages/CommunityPiece.jsx',
+  'src/pages/CommunityProfile.jsx',
+  HUB,
+  'src/components/community/ShareDialogs.jsx',
+  'src/components/community/pieceUi.jsx',
+  'src/components/community/pieceActions.js',
+]
 const user = { uid: 'u1', displayName: 'Dylan', email: 'd@example.com' }
 
 // ── The rules, as the moderator role leaves them ────────────────────────────
 //
-// firestore.rules is founder-gated, so `isReviewer()` is not in the file on
+// firestore.rules is approval-gated, so `isReviewer()` is not in the file on
 // disk until `npm run apply:gated` has been run. Asserting it against the file
 // would be red every day until then and green afterwards; asserting the
 // unpatched shape would be the reverse. Both are a test that measures the
@@ -79,11 +91,11 @@ test('only a reviewer may approve, and the owner may only withdraw', () => {
 //
 // Against the PLANNED rules, not the file — see the note at the top. These are
 // the properties the role must not cost, asserted where they can be asserted
-// today rather than on the day the founder runs the command.
+// today rather than on the day the owner runs the command.
 
 test('a reviewer is the founder OR a moderator, and nothing else', () => {
   // The predicate the whole role rests on. Both arms are asserted, because
-  // dropping either one is silent: without the admin arm the founder loses his
+  // dropping either one is silent: without the admin arm the admin loses their
   // own queue, and without the moderator arm the role is decoration.
   const fn = /function isReviewer\(\) \{[\s\S]*?\n {4}\}/.exec(reviewerRules)?.[0] || ''
   assert.ok(fn, 'isReviewer() is gone')
@@ -255,8 +267,10 @@ test('a palette submission reaches the account, not just this browser', () => {
 })
 
 test('a design submission reaches the account, not just this browser', () => {
-  const src = read('src/pages/Community.jsx')
-  assert.match(src, /buildQueueRecord\(\{\n\s*kind: 'design',/)
+  // The community hub (useCommunityHub.js) holds the submission logic.
+  const src = read(HUB)
+  assert.match(src, /publish\('design', item, designPayload\(item\)\)/)
+  assert.match(src, /buildQueueRecord\(\{ kind, name: item\.name/)
   assert.match(src, /await publishToQueue\(\{ \.\.\.queued, localId: item\.id \}\)/)
 })
 
@@ -264,13 +278,16 @@ test('the local copy is still written FIRST, in both flows', () => {
   // Local-first is the whole reason submitting works offline and the list
   // updates without waiting on a round trip. Publishing before the local write
   // would make a dropped connection lose the submission outright.
-  for (const [file, local] of [
-    ['src/pages/PaletteBuilder.jsx', 'appendCommunitySubmission('],
-    ['src/pages/Community.jsx', 'setSubmissions(prev => [item, ...prev])'],
+  // The community hub sends from a helper its submit handler calls, so its
+  // order is read inside that handler.
+  for (const [file, from, local, publish] of [
+    ['src/pages/PaletteBuilder.jsx', '', 'appendCommunitySubmission(', 'await publishToQueue('],
+    [HUB, 'const submitDesign', 'setDesignLocal((prev) => [item, ...prev])', 'return sendDesign(item)'],
   ]) {
-    const src = read(file)
+    const whole = read(file)
+    const src = from ? whole.slice(whole.indexOf(from)) : whole
     const localAt = src.indexOf(local)
-    const publishAt = src.indexOf('await publishToQueue(')
+    const publishAt = src.indexOf(publish)
     assert.ok(localAt > -1, `${file} must still keep a local copy`)
     assert.ok(publishAt > -1, `${file} must publish to the queue`)
     assert.ok(localAt < publishAt, `${file} must write locally before publishing`)
@@ -278,7 +295,7 @@ test('the local copy is still written FIRST, in both flows', () => {
 })
 
 test('neither palette nor design flow claims a review it did not queue', () => {
-  for (const file of ['src/pages/PaletteBuilder.jsx', 'src/pages/Community.jsx']) {
+  for (const file of ['src/pages/PaletteBuilder.jsx', HUB]) {
     const src = read(file)
     assert.match(src, /Sign in to submit it for review/, `${file}: a signed-out save says what it is`)
     assert.match(src, /could not reach the review queue/, `${file}: a failed publish says so`)
@@ -286,26 +303,28 @@ test('neither palette nor design flow claims a review it did not queue', () => {
 })
 
 test('the community hub reads the account, not just this browser', () => {
-  const src = read('src/pages/Community.jsx')
+  const src = read(HUB)
   assert.match(src, /listMySubmissions\(uid, 'design'\)/)
-  assert.match(src, /mergeSubmissions\(serverSubmissions, submissions\)/)
+  assert.match(src, /listMySubmissions\(uid, 'palette'\)/)
+  assert.match(src, /mergeSubmissions\(\[\.\.\.designServer, \.\.\.paletteServer\], designLocal\)/)
 })
 
 test('the hub no longer tells submitters their work stays in this browser', () => {
   // The note read "Submissions are saved to this browser for now. Shared
   // community publishing is coming soon." That was true while nothing was
   // published. It became a lie the moment the queue existed.
-  const src = read('src/pages/Community.jsx')
+  const src = COMMUNITY_FILES.map(read).join('\n')
   assert.ok(!/Submissions are saved to this browser/.test(src),
     'the note must not still promise browser-only storage')
-  assert.match(src, /saved to your account and queued for review/)
+  assert.match(read('src/components/community/ShareDialogs.jsx'), /saved to your account and queued for review/)
+  assert.match(read('src/pages/CommunityProfile.jsx'), /saved to your account and queued for review/)
 })
 
 test('a submission from the wire is sanitised like one from this browser', () => {
   // The cards render `item.url`. A document coming back from Firestore gets the
   // same safeHttpUrl treatment the local store has always applied, so the wire
   // is not a way around it.
-  const src = read('src/pages/Community.jsx')
+  const src = read(HUB)
   assert.match(src, /sanitizeCommunitySubmission\(\{/)
 })
 

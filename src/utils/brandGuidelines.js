@@ -1,10 +1,10 @@
 // THE BRAND GUIDELINES — the second Pro document.
 //
 // ─────────────────────────────────────────────────────────────────────────────
-// THE FOUNDER'S ASK, 2026-09-05
+// WHAT IT IS FOR
 // ─────────────────────────────────────────────────────────────────────────────
-// “for our enhanced exporting system … i want multiple export variations for
-// premium users”, with reference material at UI Examples/Brand kit examples.
+// Premium users get multiple export variations, modelled on reference material
+// for brand guidelines.
 //
 // The references are not token files and they are not a longer style guide. They
 // are PRESENTATION-QUALITY BRAND GUIDELINES: landscape spreads with a cover, a
@@ -18,7 +18,7 @@
 // utils/designSystemBook.js already ships and is very good at its job: a 12-page
 // A4 PORTRAIT specification manual — bands, a contrast matrix, a token listing,
 // a colophon. It is the thing an engineer implements from. What it is not is the
-// thing you present, and the founder's references are unambiguously the latter.
+// thing you present, and the reference material is unambiguously the latter.
 //
 // So “multiple export variations” is answered with a genuinely different
 // document rather than the same pages at another paper size, and Pro now offers
@@ -106,7 +106,7 @@
 import { contrast, grade, inkFor, readDesign, typeLadder } from './styleGuideExport.js'
 import { roleLabel, slotLandsBook, slotPlaced } from './paletteRoles.js'
 import { colorName } from './paletteNames.js'
-import { clearSpace, readLogo, LOGO_DEPENDENT_PAGES } from './brandLogo.js'
+import { clearSpace, readLogo } from './brandLogo.js'
 import { esc, orderSections, paletteLayout, specimenScale, fmtRatio, systemSentence, glyphStrip, MAX_SLOTS } from './exportTemplates/shared.js'
 import { deriveRoles, isNeutral, softInk } from './exportTemplates/roles.js'
 import { GUIDELINES_TEMPLATES } from './exportTemplates/guidelines/index.js'
@@ -559,9 +559,8 @@ function scopeFacts(ctx) {
   const cut = d.palette.length > MAX_SLOTS ? ` (the first ${MAX_SLOTS} of ${d.palette.length} colours)` : ''
   const covers = ctx.sections.map(s => `${s.title}: ${s.leaves.join(', ').toLowerCase()}${s.id === 'colour' ? cut : ''}`)
   const absent = []
-  if (!d.logo) {
-    absent.push(`A logo section: ${LOGO_DEPENDENT_PAGES.join(', ')}. Add your logo in the export panel to include it.`)
-  } else if (!d.logo.aspect) {
+  // No logo is not listed as left out: the themed document shows a placeholder mark on those pages until one is added.
+  if (d.logo && !d.logo.aspect) {
     absent.push('The clear-space rule. The logo file states no dimensions.')
   }
   absent.push('Reversed and single-colour versions of the mark. The mark is shown unaltered on each ground.')

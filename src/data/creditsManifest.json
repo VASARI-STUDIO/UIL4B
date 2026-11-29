@@ -136,6 +136,10 @@
       "licence": "MIT"
     },
     {
+      "name": "opentype.js",
+      "licence": "MIT"
+    },
+    {
       "name": "react",
       "licence": "MIT"
     },
@@ -219,6 +223,10 @@
     },
     {
       "name": "@firebase/component",
+      "licence": "Apache-2.0"
+    },
+    {
+      "name": "@firebase/crashlytics",
       "licence": "Apache-2.0"
     },
     {

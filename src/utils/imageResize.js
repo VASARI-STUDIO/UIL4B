@@ -58,8 +58,8 @@ export function exceedsCanvasLimit(w, h) {
 
 // ── The sizes offered, and why they are named rather than numbered ──────────
 //
-// Founder, 2026-09-15: "max dimensions should be resolution scales, such as 4k,
-// 2k, 1k, 720p." The list read 3840 / 1920 / 1200 / 800 — four bare numbers,
+// Max dimensions are resolution scales, such as 4K, 2K, 1K and 720p. The list
+// used to read 3840 / 1920 / 1200 / 800 — four bare numbers,
 // two of which (1200, 800) correspond to nothing anyone names.
 //
 // Each entry carries BOTH the name and the pixel count, because the two
@@ -70,12 +70,12 @@ export function exceedsCanvasLimit(w, h) {
 // ladder even where the names do not.
 export const SIZE_PRESETS = [
   { id: 0, label: 'Keep original size' },
-  { id: 3840, label: '4K — 3840 px' },
-  { id: 2560, label: '2K — 2560 px' },
-  { id: 1920, label: 'Full HD — 1920 px' },
-  { id: 1280, label: '720p — 1280 px' },
-  { id: 1024, label: '1K — 1024 px' },
-  { id: 640, label: 'Small — 640 px' },
+  { id: 3840, label: '4K (3840 px)' },
+  { id: 2560, label: '2K (2560 px)' },
+  { id: 1920, label: 'Full HD (1920 px)' },
+  { id: 1280, label: '720p (1280 px)' },
+  { id: 1024, label: '1K (1024 px)' },
+  { id: 640, label: 'Small (640 px)' },
 ]
 
 // Render scales. Everything below @1x is new: the control offered @1x and @2x

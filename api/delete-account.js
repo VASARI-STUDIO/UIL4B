@@ -46,9 +46,13 @@ import { adminAuth, adminDb, adminStorageBucket } from './_lib/firebase-admin.js
 import { getStripeServer } from './_lib/stripe.js'
 import { failRequest } from './_lib/http.js'
 import { allowedOrigins } from './_lib/origins.js'
+import { limitRequest } from './_lib/rateLimit.js'
 import {
-  isReauthFresh, customerOwnershipVerdict, mayProceedWithDeletion, liveSubscriptions,
+  isReauthFresh, customerOwnershipVerdict, mayProceedWithDeletion, liveSubscriptions, feedbackEmailFor,
 } from './_lib/accountDeletion.js'
+
+// An account is deleted once; a retry after a failure is the only repeat.
+const DELETE_LIMIT = { bucket: 'delete-account', limit: 5, windowMs: 60 * 1000 }
 
 // Firestore rejects a batch over 500 writes.
 const BATCH_LIMIT = 400
@@ -131,15 +135,15 @@ export default async function handler(req, res) {
     return res.status(401).json({ error: 'Missing auth token' })
   }
 
+  if (await limitRequest(req, res, adminDb, DELETE_LIMIT)) return
+
   let uid, email, authTimeMs
   try {
     // checkRevoked: a user who signed out everywhere must not be able to delete
     // with a token minted before that.
     const decoded = await adminAuth().verifyIdToken(authHeader.slice(7), true)
     uid = decoded.uid
-    // Only a verified address names feedback rows: anyone can sign up unverified
-    // with someone else's address, and must not be able to delete theirs.
-    email = decoded.email_verified === true ? (decoded.email || null) : null
+    email = feedbackEmailFor(decoded)
     authTimeMs = (decoded.auth_time || 0) * 1000
   } catch {
     return res.status(401).json({ error: 'Invalid auth token' })
@@ -224,7 +228,8 @@ export default async function handler(req, res) {
 
     // Feedback carries the address they typed. api/support.js stores no uid, so
     // the email is the only handle — which is also why this is skipped for an
-    // account without one rather than deleting by a null match.
+    // account without one, or whose email is not verified, rather than deleting
+    // by a null match or by an address the account may not own.
     deleted.feedback = email
       ? await deleteQueryInBatches(db, db.collection('feedback').where('email', '==', email))
       : 0

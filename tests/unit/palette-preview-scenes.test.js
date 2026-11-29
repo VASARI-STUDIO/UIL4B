@@ -12,8 +12,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
-import { PREVIEW_GROUPS, PREVIEW_SCENES, DEFAULT_SCENE, sceneById } from '../../src/data/palettePreviewScenes.js'
-import { CATS, LIMITS, money, tallyVars } from '../../src/components/palette/examples/Tally.data.js'
+import { PREVIEW_GROUPS, PREVIEW_SCENES, DEFAULT_SCENE, sceneById, scenesToPreload } from '../../src/data/palettePreviewScenes.js'
+import { CATS, LIMITS, money, tennerVars } from '../../src/components/palette/examples/Tenner.data.js'
 import { derivePaletteRoles, pairRoles } from '../../src/utils/palettePreviewRoles.js'
 import { stripJs } from '../helpers/strip-comments.js'
 
@@ -27,16 +27,33 @@ const loaderIds = () => {
   return [...table[1].matchAll(/^\s*(\w+):\s*\(\)\s*=>\s*import\(/gm)].map((m) => m[1])
 }
 
-test('the list has six previews today and no duplicate ids', () => {
-  // Poster and Social (the graphic group) raise this to eight when they are built.
-  assert.equal(PREVIEW_SCENES.length, 6)
+test('the list has twelve previews and no duplicate ids', () => {
+  assert.equal(PREVIEW_SCENES.length, 12)
   assert.equal(new Set(PREVIEW_SCENES.map((s) => s.id)).size, PREVIEW_SCENES.length)
 })
 
-test('previews are grouped product and marketing, three each, and no group is empty', () => {
-  assert.deepEqual(PREVIEW_GROUPS.map((g) => g.id), ['product', 'marketing'])
+test('previews are in the rail order, with these names', () => {
+  assert.deepEqual(PREVIEW_SCENES.map((s) => `${s.id}:${s.name}`), [
+    'energy:Energy dashboard',
+    'trail:Trail run app',
+    'card:Spending card',
+    'booking:Booking page',
+    'report:Sales report',
+    'editorial:Editorial hero',
+    'product:Product page',
+    'studio:Architect portfolio',
+    'email:Order email',
+    'coffee:Coffee bag',
+    'shopfront:Shopfront',
+    'stationery:Stationery',
+  ])
+})
+
+test('previews are grouped product (5), marketing (4) and brand (3), and no group is empty', () => {
+  assert.deepEqual(PREVIEW_GROUPS.map((g) => g.id), ['product', 'marketing', 'brand'])
+  const sizes = { product: 5, marketing: 4, brand: 3 }
   for (const g of PREVIEW_GROUPS) {
-    assert.equal(PREVIEW_SCENES.filter((s) => s.group === g.id).length, 3, `${g.id} should hold three previews`)
+    assert.equal(PREVIEW_SCENES.filter((s) => s.group === g.id).length, sizes[g.id], `${g.id} holds the wrong number of previews`)
   }
   for (const s of PREVIEW_SCENES) {
     assert.ok(PREVIEW_GROUPS.some((g) => g.id === s.group), `${s.id} is in "${s.group}", which is not a listed group`)
@@ -54,9 +71,9 @@ test('the list is in group order, because the arrow keys walk it', () => {
   assert.deepEqual(groups, [...groups].sort((a, b) => a - b))
 })
 
-test('the free previews are exactly energy, trail, editorial and product', () => {
-  assert.deepEqual(PREVIEW_SCENES.filter((s) => s.free).map((s) => s.id).sort(), ['editorial', 'energy', 'product', 'trail'])
-  assert.deepEqual(PREVIEW_SCENES.filter((s) => !s.free).map((s) => s.id).sort(), ['card', 'studio'])
+test('the free previews are exactly energy, trail, booking, editorial, product and email', () => {
+  assert.deepEqual(PREVIEW_SCENES.filter((s) => s.free).map((s) => s.id).sort(), ['booking', 'editorial', 'email', 'energy', 'product', 'trail'])
+  assert.deepEqual(PREVIEW_SCENES.filter((s) => !s.free).map((s) => s.id).sort(), ['card', 'coffee', 'report', 'shopfront', 'stationery', 'studio'])
 })
 
 test('the default preview is free, so a free account never opens onto a blurred scene', () => {
@@ -76,17 +93,49 @@ test('the viewer wraps each example only, with no scene table left for the retir
   assert.doesNotMatch(viewer, /\bSCENES\b/)
 })
 
-test("Tally's error quotes the Eating out spend, and the limit really is under it", () => {
+test("Tenner's error quotes the Eating out spend, and the limit really is under it", () => {
   const eating = CATS.find((c) => c.name === 'Eating out')
   assert.ok(LIMITS.eating.error.includes(money(eating.amount)), 'the error message no longer prints the Eating out amount')
   assert.ok(LIMITS.eating.limit < eating.amount, 'the limit is no longer under the spend, so the error is not true')
 })
 
-test("Tally's Limits form is left out of a two-colour pair and its focus ring is always a real colour", () => {
-  assert.match(read('src/components/palette/examples/Tally.jsx'), /\{!pair && <Limits \/>\}/)
-  assert.equal(tallyVars(pairRoles('#222222', '#fafafa')).pair, true)
+test("Tenner's Limits form is left out of a two-colour pair and its focus ring is always a real colour", () => {
+  assert.match(read('src/components/palette/examples/Tenner.jsx'), /\{!pair && <Limits \/>\}/)
+  assert.equal(tennerVars(pairRoles('#222222', '#fafafa')).pair, true)
   const roles = derivePaletteRoles(['#f2c14e', '#1c2541', '#ffd43b', '#e8f0fe', '#0b132b'], { mode: 'light' })
-  const { vars, pair } = tallyVars(roles)
+  const { vars, pair } = tennerVars(roles)
   assert.equal(pair, false)
   assert.match(vars['--ty-ring'], /^#[0-9a-f]{6}$/i)
+})
+
+// A Pro scene's chunk holds its markup, copy and layout, so the idle preload of the
+// open scene's neighbours must skip any scene this viewer cannot open.
+// To make it fail: drop `!isLocked(s)` from scenesToPreload (src/data/palettePreviewScenes.js).
+test('a free viewer is never sent a neighbouring Pro scene', () => {
+  const free = (s) => !s.free
+  assert.deepEqual(scenesToPreload('trail', free).map((s) => s.id), ['energy'])
+  assert.deepEqual(scenesToPreload('editorial', free).map((s) => s.id), ['product'])
+  assert.deepEqual(scenesToPreload('product', free).map((s) => s.id), ['editorial'])
+  for (const open of PREVIEW_SCENES) {
+    for (const s of scenesToPreload(open.id, free)) assert.equal(s.free, true, `${open.id} would preload Pro scene ${s.id}`)
+  }
+})
+
+test('a viewer whose plan is still loading is sent no Pro scene either', () => {
+  const pending = (s) => !s.free
+  for (const open of PREVIEW_SCENES) {
+    assert.ok(scenesToPreload(open.id, pending).every((s) => s.free), open.id)
+  }
+})
+
+test('a Pro viewer still gets both neighbours', () => {
+  const pro = () => false
+  assert.deepEqual(scenesToPreload('trail', pro).map((s) => s.id), ['energy', 'card'])
+  assert.deepEqual(scenesToPreload('energy', pro).map((s) => s.id), ['trail'])
+})
+
+test('the dialog preloads through scenesToPreload with its own isLocked', () => {
+  const src = read('src/components/palette/PalettePreviewDialog.jsx')
+  assert.match(src, /scenesToPreload\(scene\.id, isLocked\)/)
+  assert.doesNotMatch(src, /PREVIEW_SCENES\[i - 1\]/, 'an unfiltered neighbour preload is back')
 })

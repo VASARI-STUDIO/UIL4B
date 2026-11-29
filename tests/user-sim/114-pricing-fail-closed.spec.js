@@ -48,14 +48,19 @@ test.describe('/checkout before the prices settle', () => {
     await signIn(page, { plan: 'free' })
     await go(page, '/checkout?plan=yearly')
 
-    const note = page.locator('.checkout-plan-note')
-    await expect(note).toHaveText('Checking the live price…')
-    expect(await note.innerText(), 'a rate was printed before any price had landed').not.toMatch(/\/mo|[$€£]\s?\d/)
+    // The bill is on the page, but every figure is a dash and its closing line
+    // says the price is being checked.
+    const bill = page.locator('.ck-bill .ck-stops:not(.gh)')
+    await expect(bill.locator('.ck-other')).toHaveText('Checking the live price…')
+    await expect(bill.locator('.ck-fig').first()).toHaveText('—')
+    expect(await bill.innerText(), 'a figure or rate was printed before any price had landed').not.toMatch(/[$€£]\s?\d|a\s+month|per month|\/mo/)
 
     release()
-    // POSITIVE CONTROL: once the live price lands the same line names the rate.
-    await expect(note).toContainText('/mo')
-    await expect(note).toContainText('billed yearly')
+    // POSITIVE CONTROL: once the live price lands the same bill carries the
+    // figure and names the other period's monthly rate.
+    await expect(bill.locator('.ck-fig').nth(1)).toHaveText(/^\$\d+/)
+    await expect(bill).toContainText(/Monthly is \$\d+(\.\d+)?\s+a\s+month/)
+    await expect(bill.locator('.ck-other')).not.toContainText('Checking the live price')
   })
 })
 
@@ -66,17 +71,20 @@ test.describe('a 200 answer made only of fallback prices is an outage', () => {
     await signIn(page, { plan: 'free' })
     await go(page, '/checkout?plan=yearly')
 
-    const note = page.locator('.checkout-plan-note')
-    await expect(note).toContainText('Stripe didn’t answer')
-    await expect(note).not.toContainText('null')
-    await expect(page.locator('.checkout-plan-amount')).not.toHaveText(/\d/)
+    // The outage block takes the bill's place: the word, the reason, the one action.
+    const out = page.locator('.ck-bill .ck-out')
+    await expect(out).toContainText('Stripe didn’t answer')
+    await expect(out).not.toContainText('null')
+    await expect(out.locator('.ck-fig')).toHaveText('Unavailable')
+    await expect(page.locator('.ck-bill .ck-stops'), 'a bill was drawn with no live price').toHaveCount(0)
     const retry = page.getByRole('button', { name: 'Retry live pricing' })
     await expect(retry).toBeVisible()
 
     await page.unroute('**/api/get-prices*')
     await stub(page, LIVE)
     await retry.click()
-    await expect(note).toContainText('/mo')
+    await expect(page.locator('.ck-bill .ck-stops:not(.gh)').locator('.ck-fig').nth(1)).toHaveText(/^\$\d+/)
+    await expect(page.locator('.ck-bill .ck-out')).toHaveCount(0)
     await expect(retry).toHaveCount(0)
   })
 
@@ -102,6 +110,8 @@ test.describe('a 200 answer made only of fallback prices is an outage', () => {
 })
 
 test.describe('the upgrade modal offers only live cadences', () => {
+  // One layer per cadence that has a live price; the loading and error layers are not prices.
+  const PRICE_LAYERS = '.pg-ly:not([data-layer="ld"]):not([data-layer="er"])'
   // The modal is raised from the palette's colour-system wall.
   async function raiseWall(page) {
     const system = page.getByRole('button', { name: 'Colour system' }).first()
@@ -119,9 +129,10 @@ test.describe('the upgrade modal offers only live cadences', () => {
     await go(page, '/create/palette')
     const modal = await raiseWall(page)
 
-    await expect(modal.locator('.ui-pro-plans-err')).toContainText(/couldn.t load current prices/i)
-    await expect(modal.locator('.ui-pro-plan'), 'a fallback cadence was listed').toHaveCount(0)
-    expect(await modal.locator('.ui-pro-body').innerText(), 'a default amount was printed as a price').not.toMatch(/[$€£]\s?\d/)
+    await expect(modal.locator('.pg-out')).toContainText(/couldn.t load current prices/i)
+    await expect(modal.locator(PRICE_LAYERS), 'a fallback cadence was listed').toHaveCount(0)
+    await expect(modal.getByRole('radiogroup', { name: 'Billing' }), 'the switch offered cadences with no live price').toHaveAttribute('aria-disabled', 'true')
+    expect(await modal.locator('.pg-main').innerText(), 'a default amount was printed as a price').not.toMatch(/[$€£]\s?\d/)
     await expect(modal.getByRole('button', { name: 'Upgrade to Pro' })).toHaveCount(0)
   })
 
@@ -132,57 +143,76 @@ test.describe('the upgrade modal offers only live cadences', () => {
     await go(page, '/create/palette')
     const modal = await raiseWall(page)
 
-    const rows = modal.locator('.ui-pro-plan')
+    const rows = modal.locator(PRICE_LAYERS)
     await expect(rows).toHaveCount(1)
     await expect(rows.first()).toContainText('Monthly')
     await expect(rows.first()).toContainText('$7')
-    await expect(modal.locator('.ui-pro-plans-err')).toHaveCount(0)
+    await expect(modal.getByRole('radiogroup', { name: 'Billing' }), 'one live cadence needs no switch').toHaveCount(0)
+    await expect(modal.locator('.pg-out')).toHaveText('')
     await expect(modal.getByText('Yearly'), 'the fallback Yearly row was listed').toHaveCount(0)
   })
 })
 
+// The Pro action's slot is `.pa-cta`; the unavailable words sit in `.pa-slot` (#pricing-noprice) and `.pa-foot`.
 test.describe('/plans shows the unavailable state in the buyable state\'s slots', () => {
-  const proCta = (page) => page.locator('.pr-head--pro').locator('.pr-cta--pro, .pr-cta--free').first()
-  const topOf = async (page) => Math.round((await proCta(page).boundingBox()).y + await page.evaluate(() => window.scrollY))
+  const pro = (page) => page.locator('.hpl-pro')
+  const slotAction = (page) => pro(page).locator('.pa-cta').locator('a, button').first()
+  const topOf = async (page) => Math.round((await slotAction(page).boundingBox()).y + await page.evaluate(() => window.scrollY))
 
-  for (const width of [390, 1440]) {
+  for (const width of [1440, 390]) {
     test(`at ${width}px the Pro button stays put and becomes the switch to the live cadence`, async ({ page }) => {
       watch(page, 'a visitor choosing a cadence the service cannot price')
       await page.setViewportSize({ width, height: width === 390 ? 844 : 900 })
       await stub(page, MONTHLY_ONLY)
       await go(page, '/plans')
-      const pro = page.locator('.pr-head--pro')
-      await expect(pro.locator('.pr-amt')).toBeVisible()
+      await expect(pro(page).locator('.pa-amt')).toBeVisible()
 
       // Monthly is the cadence that is live; Yearly is the one that is not.
       const group = page.getByRole('radiogroup', { name: 'Billing' })
-      const choose = (name) => group.locator('label', { hasText: new RegExp(`^${name}`) }).click()
+      const choose = (name) => group.getByRole('radio', { name: new RegExp(`^${name}`) }).click()
       await choose('Monthly')
-      await expect(pro.locator('.pr-amt')).toHaveText('$7')
-      await expect(pro.locator('button'), 'a live price carries no button in the Pro cell').toHaveCount(0)
+      await expect(pro(page).locator('.pa-amt')).toHaveText('US$7')
+      await expect(pro(page).locator('.pa-cta button'), 'a live price carries no button in the Pro slot').toHaveCount(0)
+      await expect(pro(page).locator('.pa-cta').getByRole('link')).toHaveAttribute('href', '/checkout?plan=monthly')
       await expect(page.locator('#pricing-noprice')).toHaveCount(0)
       const live = await topOf(page)
 
       await choose('Yearly')
-      await expect(pro.locator('.pr-amt')).toHaveText('Unavailable')
-      const note = pro.locator('#pricing-noprice')
-      await expect(note.locator('span')).toHaveText(['No USD price for Yearly yet.', 'Monthly can be bought in USD.'])
-      await expect(pro.locator('.pr-stack button'), 'the recovery action sits in the Pro button slot, not the note stack').toHaveCount(0)
-      const lines = await note.locator('span').evaluateAll((nodes) => nodes.map((n) => Math.round(n.getBoundingClientRect().height)))
+      await expect(pro(page).locator('.pa-amt')).toHaveText('Unavailable')
+      const note = pro(page).locator('#pricing-noprice')
+      await expect(note.locator('p')).toHaveText(['No USD price for Yearly yet.', 'Monthly can be bought in USD.'])
+      const lines = await note.locator('p').evaluateAll((nodes) => nodes.map((n) => Math.round(n.getBoundingClientRect().height)))
       expect(Math.max(...lines), 'an unavailable line wrapped').toBeLessThan(Math.min(...lines) * 1.5)
-      const sw = pro.getByRole('button', { name: 'Switch to Monthly' })
-      await expect(sw).toBeVisible()
-      await expect(pro.locator('.pr-under:not(.is-ghost)').filter({ hasText: 'Everything on Free keeps working.' })).toBeVisible()
+      const sw = pro(page).locator('.pa-cta').getByRole('button', { name: 'Switch to Monthly' })
+      await expect(sw, 'the recovery action is not in the Pro button slot').toBeVisible()
+      await expect(pro(page).locator('.pa-cta').getByRole('link'), 'a link to checkout is offered with no price').toHaveCount(0)
+      await expect(pro(page).locator('.pa-foot')).toContainText('Everything on Free keeps working.')
       expect(await topOf(page), 'the Pro button moved when the cadence landed unavailable').toBe(live)
 
       // The switch buys the live cadence, and focus stays on the Pro button.
       await sw.click()
-      await expect(pro.locator('.pr-amt')).toHaveText('$7')
+      await expect(pro(page).locator('.pa-amt')).toHaveText('US$7')
       await expect(group.getByRole('radio', { name: /^Monthly/ })).toBeChecked()
-      await expect(pro.getByRole('link', { name: /free trial|Upgrade to Pro/ })).toBeFocused()
+      await expect(pro(page).locator('.pa-cta').getByRole('link', { name: /free trial|Upgrade to Pro/ })).toBeFocused()
       expect(await topOf(page), 'the Pro button did not return').toBe(live)
     })
   }
+
+  test('while the price is checked, the Pro button and the closing Choose Pro are not links to checkout', async ({ page }) => {
+    watch(page, 'a visitor on a slow connection')
+    let release
+    const held = new Promise((resolve) => { release = resolve })
+    await page.route('**/api/get-prices*', async (route) => { await held; await answer(withAvailability(LIVE))(route) })
+    await go(page, '/plans')
+    await expect(pro(page).locator('.pa-amt')).toHaveText('—')
+    await expect(pro(page).locator('.pa-cta').getByRole('link'), 'a checkout link while the price is unknown').toHaveCount(0)
+    await expect(pro(page).locator('.pa-cta button')).toHaveAttribute('aria-disabled', 'true')
+    await expect(page.locator('.hm-close').getByRole('link', { name: 'Choose Pro' }), 'closing Choose Pro links to checkout before a price').toHaveCount(0)
+    release()
+    await expect(pro(page).locator('.pa-amt')).toHaveText('US$4')
+    await expect(pro(page).locator('.pa-cta').getByRole('link')).toHaveAttribute('href', '/checkout?plan=yearly')
+    await expect(page.locator('.hm-close').getByRole('link', { name: 'Choose Pro' })).toHaveAttribute('href', '/checkout?plan=yearly')
+  })
 
   test('with prices already cached, Retry live pricing fetches again and lands on the buy link', async ({ page }) => {
     watch(page, 'a visitor who reached /plans after another page cached an all-fallback answer')
@@ -193,7 +223,7 @@ test.describe('/plans shows the unavailable state in the buyable state\'s slots'
     })
     await signIn(page, { plan: 'free' })
     await go(page, '/checkout?plan=yearly')
-    await expect(page.locator('.checkout-plan-note')).toContainText('Stripe didn’t answer')
+    await expect(page.locator('.ck-bill .ck-out')).toContainText('Stripe didn’t answer')
     expect(calls).toBe(1)
 
     // A client-side move to /plans: the page mounts with the cache already filled.
@@ -201,17 +231,16 @@ test.describe('/plans shows the unavailable state in the buyable state\'s slots'
       window.history.pushState({}, '', '/plans')
       window.dispatchEvent(new PopStateEvent('popstate'))
     })
-    const pro = page.locator('.pr-head--pro')
-    await expect(pro.locator('.pr-amt')).toHaveText('Unavailable')
-    await expect(pro.locator('#pricing-noprice')).toContainText('Stripe didn’t answer')
+    await expect(pro(page).locator('.pa-amt')).toHaveText('Unavailable')
+    await expect(pro(page).locator('#pricing-noprice')).toContainText('Stripe didn’t answer')
     expect(calls, 'opening /plans refetched cached prices').toBe(1)
-    const retry = pro.getByRole('button', { name: 'Retry live pricing' })
-    await expect(retry).toHaveClass(/pr-cta--pro/)
+    const retry = pro(page).locator('.pa-cta').getByRole('button', { name: 'Retry live pricing' })
+    await expect(retry, 'Retry is not in the Pro button slot').toBeVisible()
     await retry.click()
 
-    await expect(pro.locator('.pr-amt')).toHaveText('$4')
+    await expect(pro(page).locator('.pa-amt')).toHaveText('US$4')
     expect(calls, 'Retry made no request').toBe(2)
     await expect(retry).toHaveCount(0)
-    await expect(pro.getByRole('link', { name: /free trial|Upgrade to Pro/ })).toBeFocused()
+    await expect(pro(page).locator('.pa-cta').getByRole('link', { name: /free trial|Upgrade to Pro/ })).toBeFocused()
   })
 })

@@ -36,7 +36,8 @@
 //   src restored byte for byte            -> all of them pass again.
 import { test, expect } from './base.js'
 import { chooseMenuOption, go, signIn, watch } from './helpers.js'
-import { ICONIFY_HOSTS, ICONIFY_STUB_HEADER, headPackNames, headPackOfUrl, isLiveIconify } from './iconify-stub.js'
+import { iconCell } from './icon-grid-rows.js'
+import { ICONIFY_HOSTS, ICONIFY_STUB_HEADER, SNAPSHOT_PATH_RE, headPackNames, headPackOfUrl, isLiveIconify } from './iconify-stub.js'
 
 const PERSONA = 'a designer scrolling the icon library and copying an icon out of it'
 const LIVE = 'the live API decides which icons exist; this spec controls the answers'
@@ -48,7 +49,8 @@ const STROKE = '<path fill="none" stroke="currentColor" stroke-width="2" stroke-
 // What Copy SVG and Download SVG gave for the fixture's icon (fixtures/iconify/icon.svg) before the
 // sprite existed, at the customiser's old default 48px (it opens at 24 now, so the width and height below are 24): recorded from a build of origin/main (88d65517),
 // whose grid drew <img>. Its path is the fixture's own, character for character.
-const EXPECTED_EXPORT = '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + STROKE + '</svg>'
+// The stroke settings sit on the stroked shape, where the customiser writes them.
+const EXPECTED_EXPORT = '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">' + STROKE + '</svg>'
 // A body with an id and a reference to it, the same in every icon on purpose: unless the sprite
 // renames them per icon, every symbol holds a clip path called "a".
 const CLIPPED = `<defs><clipPath id="a"><rect width="24" height="24"/></clipPath></defs><g clip-path="url(#a)">${STROKE}</g>`
@@ -66,8 +68,12 @@ const TOTAL = 800
 async function servePack(page, prefix, bodyOf, nameOf = NAME) {
   const names = Array.from({ length: TOTAL }, (_, i) => nameOf(i))
   const headers = { 'access-control-allow-origin': '*', [ICONIFY_STUB_HEADER]: '1' }
-  await page.route((u) => ICONIFY_HOSTS.includes(u.hostname) && u.pathname === '/collection' && u.searchParams.get('prefix') === prefix,
-    (route) => route.fulfill({ status: 200, contentType: 'application/json', headers, body: JSON.stringify({ prefix, total: TOTAL, title: prefix, uncategorized: names }) }))
+  const list = (route) => route.fulfill({ status: 200, contentType: 'application/json', headers, body: JSON.stringify({ prefix, total: TOTAL, title: prefix, uncategorized: names }) })
+  // The page reads a pack's list from its own site first (/iconify/collections/<pack>.json) and
+  // asks Iconify only when that fails, so the invented list has to answer BOTH or the committed
+  // snapshot's real names win and none of ours ever appear.
+  await page.route((u) => ICONIFY_HOSTS.includes(u.hostname) && u.pathname === '/collection' && u.searchParams.get('prefix') === prefix, list)
+  await page.route((u) => u.pathname.match(SNAPSHOT_PATH_RE)?.[1] === prefix, list)
   await page.route((u) => ICONIFY_HOSTS.includes(u.hostname) && u.pathname === `/${prefix}.json` && u.search.includes('icons='),
     (route) => {
       const asked = (new URL(route.request().url()).searchParams.get('icons') || '').split(',').filter(Boolean)
@@ -178,7 +184,7 @@ test.describe('the icon grid draws monochrome icons from one inline sprite', () 
     await signIn(page, { plan: 'pro' })
     await go(page, '/create/icons')
     await choosePack(page, 'lucide')
-    await expect(page.locator(`.ig .ic[aria-label="Customise ${NAME(0)}"] svg.ig-sym`)).toBeVisible({ timeout: 20_000 })
+    await expect(page.locator(`${iconCell(NAME(0))} svg.ig-sym`)).toBeVisible({ timeout: 20_000 })
 
     // Six pages of 120, each revealed as the sentinel comes into view.
     await revealCells(page, 6 * 120)
@@ -215,7 +221,7 @@ test.describe('the icon grid draws monochrome icons from one inline sprite', () 
     await signIn(page, { plan: 'pro' })
     await go(page, '/create/icons')
     await choosePack(page, 'lucide')
-    await expect(page.locator(`.ig .ic[aria-label="Customise ${NAME(0)}"] svg.ig-sym`)).toBeVisible({ timeout: 20_000 })
+    await expect(page.locator(`${iconCell(NAME(0))} svg.ig-sym`)).toBeVisible({ timeout: 20_000 })
     await revealCells(page, 240)
 
     const m = await page.evaluate(() => {
@@ -243,14 +249,14 @@ test.describe('the icon grid draws monochrome icons from one inline sprite', () 
     await signIn(page, { plan: 'pro' })
     await go(page, '/create/icons')
     await choosePack(page, 'lucide')
-    await expect(page.locator(`.ig .ic[aria-label="Customise ${NAME(0)}"] svg.ig-sym`)).toBeVisible({ timeout: 20_000 })
+    await expect(page.locator(`${iconCell(NAME(0))} svg.ig-sym`)).toBeVisible({ timeout: 20_000 })
     for (const n of Object.keys(HOSTILE)) {
-      const cell = page.locator(`.ig .ic[aria-label="Customise ${NAME(Number(n))}"]`)
+      const cell = page.locator(iconCell(NAME(Number(n))))
       await expect(cell.locator('img'), `${NAME(Number(n))} was inlined`).toHaveCount(1, { timeout: 20_000 })
       await expect(cell.locator('svg.ig-sym')).toHaveCount(0)
     }
     // Its neighbours are still sprite cells: only the changed ones fall back.
-    await expect(page.locator(`.ig .ic[aria-label="Customise ${NAME(4)}"] svg.ig-sym`)).toHaveCount(1)
+    await expect(page.locator(`${iconCell(NAME(4))} svg.ig-sym`)).toHaveCount(1)
     const m = await page.evaluate(() => ({
       unsafe: document.querySelectorAll('#ig-sprite :is(script, style, animate, set, foreignObject, image, filter), #ig-sprite [onload]').length,
       ran: window.__ranFromIcon === true,
@@ -297,7 +303,7 @@ test.describe('the icon grid draws monochrome icons from one inline sprite', () 
       await cell.focus()
       await expect(cell).toBeFocused()
       await page.keyboard.press(key)
-      await expect(page.locator('.icust-stage'), 'the customiser did not open').toBeVisible({ timeout: 20_000 })
+      await expect(page.locator('.ied-ground'), 'the customiser did not open').toBeVisible({ timeout: 20_000 })
       await expect(page.getByText(name, { exact: true }).first()).toBeVisible()
     })
   }
@@ -398,7 +404,7 @@ test.describe('the icon grid draws monochrome icons from one inline sprite', () 
     await signIn(page, { plan: 'pro' })
     await go(page, '/create/icons')
     await choosePack(page, 'lucide')
-    await expect(page.locator(`.ig .ic[aria-label="Customise ${NAME(0)}"] svg.ig-sym`)).toBeVisible({ timeout: 20_000 })
+    await expect(page.locator(`${iconCell(NAME(0))} svg.ig-sym`)).toBeVisible({ timeout: 20_000 })
 
     // The grid reveals pages by itself until the sentinel is more than 600px away; let that settle.
     const cells = () => page.locator('.ig .ic').count()
@@ -413,7 +419,7 @@ test.describe('the icon grid draws monochrome icons from one inline sprite', () 
     expect(await cells(), 'positive control: the reveal is part-way, not done').toBeLessThan(base + 120)
 
     await choosePack(page, 'tabler')
-    await expect(page.locator('.ig .ic[aria-label="Customise tab-000"]')).toBeVisible({ timeout: 20_000 })
+    await expect(page.locator(iconCell('tab-000'))).toBeVisible({ timeout: 20_000 })
     await page.evaluate(() => { window.__rafDelay = 0 })
 
     // No scrolling from here: the person is already at the foot of the page.
@@ -421,8 +427,8 @@ test.describe('the icon grid draws monochrome icons from one inline sprite', () 
       timeout: 15_000,
       message: 'the new listing never revealed its next page (the observer did not restart)',
     }).toBeGreaterThanOrEqual(240)
-    await expect(page.locator('.ig .ic[aria-label="Customise tab-000"]')).toBeVisible()
-    await expect(page.locator(`.ig .ic[aria-label="Customise ${NAME(0)}"]`), 'the old listing is still in the grid').toHaveCount(0)
+    await expect(page.locator(iconCell('tab-000'))).toBeVisible()
+    await expect(page.locator(iconCell(NAME(0))), 'the old listing is still in the grid').toHaveCount(0)
   })
 
   test('an answer that leaves the listing the same length mid-reveal does not strand the page', async ({ page }) => {
@@ -522,7 +528,7 @@ test.describe('the icon grid draws monochrome icons from one inline sprite', () 
     const cell = page.locator('.ig .ic', { has: page.locator('svg.ig-sym') }).first()
     await expect(cell).toBeVisible({ timeout: 20_000 })
     await cell.click()
-    await expect(page.locator('.icust-stage')).toBeVisible({ timeout: 20_000 })
+    await expect(page.locator('.ied-ground')).toBeVisible({ timeout: 20_000 })
 
     const copy = page.getByRole('button', { name: 'Copy SVG', exact: true })
     await expect(copy).toBeEnabled({ timeout: 20_000 })

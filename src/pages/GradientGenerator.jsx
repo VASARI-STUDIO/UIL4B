@@ -9,37 +9,55 @@ import AngleWheel from '../components/tool/AngleWheel'
 import StopTintMenu from '../components/tool/StopTintMenu'
 import { prefersReducedMotion } from '../components/spectrum/reducedMotion'
 import {
-  ToolLayout, ToolButton, ToolGrid, ToolMain, ToolPanel, ToolSection, ToolPills, ToolSlider, ToolIcon,
+  ToolLayout, ToolButton, ToolGrid, ToolMain, ToolPanel, ToolSection, ToolPills, ToolSlider, ToolIcon, SlidePills,
 } from '../components/tool/ToolLayout'
-import { sampleStopsOklch } from '../components/tool/oklch'
+import { gradientCssIn, gradientCssText, gradientSvg } from '../utils/gradientExport'
 import SaveShareMenu, { SaveShareItem } from '../components/tool/SaveShareMenu'
-import { GRAD_TYPE_WEIGHTS, rollGradient, parseMoodFilters, moodFor, moodWords, poolMatching } from '../utils/gradientRandom'
+import { GRAD_TYPES, rollGradient, parseMoodFilters, moodFor, moodWords, poolMatching } from '../utils/gradientRandom'
 import { pushRecent } from '../utils/gradientScore'
 import useShiftSelect from '../hooks/useShiftSelect'
 import { rangeOf, toggleIn, shiftGroup, removable } from '../utils/stopSelection'
-import { pushLook, popLook, canGoBack } from '../utils/gradientHistory'
+import { emptyHistory, recordLook, undoLook, redoLook, canUndo, canRedo, startsBurst, isTextEntry, historyShortcut } from '../utils/gradientHistory'
 import useMediaQuery from '../hooks/useMediaQuery'
-import { hexToRgb, hexToOklch } from '../utils/colors'
-import { pickInk, INK_DARK, INK_LIGHT } from '../utils/gradientInk'
+import { hexToOklch } from '../utils/colors'
+import { INK_DARK, INK_LIGHT } from '../utils/gradientInk'
+import { boxWithin, inkFor, badgeText } from '../utils/gradientText'
+import { normaliseHex, newStopColour, presetMatches } from '../utils/gradientEdit'
 import { labelFor, paletteChips, activeShades } from '../utils/paletteRoles'
 import { allColoursLocked, nextPaintTarget } from '../utils/gradientPaint'
 import { NO_GEOMETRY_LOCKS, normaliseStop, normaliseStops, clearStopLocks, hasStopLock, setStopLock, parseGeometryLocks, lockedRollOptions } from '../utils/gradientLocks'
 import MenuSelect from '../components/tool/MenuSelect'
-import { gradientCss, gradientToolUrl, decodeGradientParams } from '../data/gradientGallery'
+import { gradientCss, gradientToolUrl, decodeGradientParams, meshLayoutFromParams } from '../data/gradientGallery'
 import { LIBRARY_GRADIENT_ROWS } from '../data/gradientLibrary'
 import { galleryTier } from '../utils/lockedPreview'
 import { openGradientRows } from '../utils/gradientMoods'
 import { consumeGradientDraft, readGradientDraft } from '../utils/colorHandoff'
+import { isOnLink } from '../utils/elementSignature'
 import { useAuth } from '../contexts/AuthContext'
 import { useLoginPrompt } from '../contexts/LoginPromptContext'
 import useExportGate from '../hooks/useExportGate'
 import useGradientSubmissionMigration from '../hooks/useGradientSubmissionMigration'
+import GradientFx from '../components/tool/GradientFx'
+import GradientText from '../components/tool/GradientText'
+import useMeasured from '../components/tool/useMeasured'
+import PreviewSwitch from '../components/tool/PreviewSwitch'
+import { FILL_STYLES, FIXED_SHAPE_STYLES, PREVIEW_PLACES, isPreviewStyle, isTextStyle, meshLayoutPoints, meshGround, cleanMeshLayout, previewId, specName, splitPreview } from '../utils/gradientPreviewStyles'
+import GradientArtworkEditor from '../components/tool/GradientArtworkEditor'
+import FillStylePicker from '../components/tool/FillStylePicker'
 import LegacyGradientsPrompt from '../components/LegacyGradientsPrompt'
+import CommunitySubmitDialog from '../components/tool/CommunitySubmitDialog'
+import useCommunitySubmitGate from '../hooks/useCommunitySubmitGate'
+import { buildGradientPayload } from '../utils/gradientSubmissions'
+import { buildQueueRecord } from '../utils/communityQueue'
+import { publishToQueueOnce } from '../utils/communityQueueApi'
+import { isPostLimit } from '../utils/communityLimits'
+import { getOwnerHandle } from '../utils/constants'
 import { stashPendingSave, clearPendingSave, takePendingSave } from '../utils/pendingSave'
 // This page's own sheet. Every rule is scoped under `.grd`, the page root, so
 // nothing depends on import order.
 // tool-shell.css is the shared tool shell the other tool pages load too.
 import '../styles/deferred/tool-shell.css'
+import '../styles/pages/gradient-fill.css'
 import '../styles/pages/gradient.css'
 
 // ── Gradient ──
@@ -52,7 +70,11 @@ import '../styles/pages/gradient.css'
 // the shared design.gradient (ProjectContext) so a gradient authored here survives
 // a jump to any other colour tool. (Class prefix `grd-`.)
 
-const GRAD_TYPES = GRAD_TYPE_WEIGHTS.map(([type]) => type)
+// How long a community submission waits for the queue before it says so. Offline,
+// Firestore holds the write and never rejects.
+const SUBMIT_TIMEOUT_MS = 8000
+// A free-form document id for one submission (crypto.randomUUID where it exists).
+const newSubmissionId = () => (globalThis.crypto?.randomUUID?.() ?? `g${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`)
 
 // ── Random settings ──
 // What Random and Shuffle from palette may make. A group holds the values that
@@ -145,13 +167,14 @@ function FilterGroup({ label, options, value, onChange, coarse, onAnnounce, lock
     <div className="grd-shuf-row" data-locked={lockedNote ? '' : undefined}>
       <span className="grd-shuf-k" id={`grd-shuf-${label}`}>{label}</span>
       {lockedNote && <p className="grd-shuf-lock" id={`grd-shuf-lock-${label}`}>{lockedNote}</p>}
-      <div
+      <SlidePills
         className="tl-pills"
         role="group"
         aria-labelledby={`grd-shuf-${label}`}
         aria-disabled={lockedNote ? 'true' : undefined}
         aria-describedby={lockedNote ? `grd-shuf-lock-${label}` : undefined}
         onKeyDown={onKeyDown}
+        value={options.filter(isOn).join('|')}
       >
         {options.map((o, i) => (
           <button
@@ -164,7 +187,7 @@ function FilterGroup({ label, options, value, onChange, coarse, onAnnounce, lock
             onClick={(e) => { if (lockedNote) return; select(o, e); onAnnounce?.(label) }}
           >{String(o)}</button>
         ))}
-      </div>
+      </SlidePills>
     </div>
   )
 }
@@ -208,13 +231,6 @@ const slugify = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-
 // rule can't drift between call sites.
 const isValidHex = (c) => /^#[0-9a-f]{6}$/i.test(c || '')
 
-// Interpolated colour between two hex values at a 0–1 ratio — used when
-// inserting a stop so the new swatch blends its neighbours.
-function mixHex(a, b, t = 0.5) {
-  const c1 = hexToRgb(a), c2 = hexToRgb(b)
-  return '#' + [0, 1, 2].map(i => Math.round(c1[i] + (c2[i] - c1[i]) * t).toString(16).padStart(2, '0')).join('').toUpperCase()
-}
-
 // The starting look is the first preset: its stops, and this one angle. A first
 // visit and Reset both read it (Reset applies PRESETS[0]), so they cannot drift.
 const DEFAULT_ANGLE = PRESETS[0].angle
@@ -250,32 +266,6 @@ function CopyFace({ icon, className, children }) {
   )
 }
 
-// Build a standalone, paste-ready SVG for a linear or radial gradient. The CSS
-// angle (0deg = up, 90deg = right, clockwise) is converted to the gradient
-// vector SVG wants. Conic isn't representable as an SVG gradient, so callers
-// only offer SVG for linear/radial.
-function gradientSvg(type, angle, stops, space = 'srgb') {
-  // SVG gradients only interpolate in sRGB, so an OKLCH gradient is exported
-  // as sRGB stops sampled every 5% along the OKLCH path — the SVG then paints
-  // the same ramp the CSS does rather than silently a different one.
-  const source = space === 'oklch' ? sampleStopsOklch(stops, 5) : stops
-  const stopEls = [...source]
-    .sort((a, b) => a.position - b.position)
-    .map(s => `      <stop offset="${Math.round(s.position)}%" stop-color="${s.color.toUpperCase()}" />`)
-    .join('\n')
-  let def
-  if (type === 'Radial') {
-    def = `    <radialGradient id="grad" cx="50%" cy="50%" r="75%">\n${stopEls}\n    </radialGradient>`
-  } else {
-    const rad = ((angle % 360) + 360) % 360 * Math.PI / 180
-    const dx = Math.sin(rad), dy = -Math.cos(rad)
-    const x1 = (50 - dx * 50).toFixed(1), y1 = (50 - dy * 50).toFixed(1)
-    const x2 = (50 + dx * 50).toFixed(1), y2 = (50 + dy * 50).toFixed(1)
-    def = `    <linearGradient id="grad" x1="${x1}%" y1="${y1}%" x2="${x2}%" y2="${y2}%">\n${stopEls}\n    </linearGradient>`
-  }
-  return `<svg width="600" height="400" viewBox="0 0 600 400" xmlns="http://www.w3.org/2000/svg">\n  <defs>\n${def}\n  </defs>\n  <rect width="600" height="400" fill="url(#grad)" />\n</svg>`
-}
-
 // Turn a CSS gradient value into a Tailwind arbitrary value. Tailwind reads
 // underscores as spaces inside arbitrary values, so every space becomes `_`.
 const tailwindValue = (css) => `bg-[${css.replace(/ /g, '_')}]`
@@ -294,16 +284,8 @@ const tailwindValue = (css) => `bg-[${css.replace(/ /g, '_')}]`
 // it is "Standard", not "Linear".
 const SPACES = [
   { value: 'oklch', label: 'Perceived', real: 'OKLCH', hint: 'OKLCH: blends the way the eye sees colour, so steps look even' },
-  { value: 'srgb', label: 'Standard', real: 'sRGB', hint: 'sRGB — the CSS default, blends the raw red, green and blue values' },
+  { value: 'srgb', label: 'Standard', real: 'sRGB', hint: 'sRGB: the CSS default, blends the raw red, green and blue values' },
 ].map((o) => ({ ...o, ariaLabel: `${o.label} (${o.real})`, title: o.hint }))
-function gradientCssIn(type, angle, stops, space) {
-  const css = gradientCss(type, angle, stops)
-  if (space !== 'oklch') return css
-  const open = css.indexOf('(') + 1
-  if (type === 'Radial') return `${css.slice(0, open)}in oklch, ${css.slice(open)}`
-  const comma = css.indexOf(', ', open)
-  return `${css.slice(0, comma)} in oklch${css.slice(comma)}`
-}
 
 // A browser without `in oklch` (Chrome < 111, Safari < 16.2) drops the whole
 // declaration, and the canvas would paint nothing. It paints the sRGB twin
@@ -411,14 +393,22 @@ function ColourChip({ hex, label, on, unavailable = false, onPick }) {
 // the line goes back to saying what the next press will do.
 const paintKey = (idxs, list) => `${idxs.join(',')}|${list.map((st) => st.color).join('')}|${list.map((st) => (st.lockColour ? 1 : 0)).join('')}`
 
+// Whether a patch would leave the stop as it is (colours compare without regard to case).
+const samePatch = (stop, patch) => !stop || Object.keys(patch).every((k) => String(stop[k]).toLowerCase() === String(patch[k]).toLowerCase())
+
 // Hex text field with a local draft, so partially-typed values aren't wiped by
-// the controlled stop colour on every keystroke. Commits when the text is a
-// valid #rrggbb; reverts to the stop's colour on blur if left invalid.
+// the controlled stop colour on every keystroke. It commits while typing once
+// there are six digits (with or without #) and on a paste; Enter and blur also
+// take a 3-digit hex. Text that is not a hex leaves the stop's last colour in
+// place, and blur or Escape put that colour back in the field.
 function StopHexInput({ color, label, onCommit }) {
   const [draft, setDraft] = useState(color.toUpperCase())
+  // Enter and Escape blur the field themselves; the blur that follows has nothing left to do.
+  const handled = useRef(false)
   useEffect(() => { setDraft(color.toUpperCase()) }, [color])
-  const valid = isValidHex(draft)
+  const valid = normaliseHex(draft) !== null
   const revert = () => setDraft(color.toUpperCase())
+  const commit = (hex) => { setDraft(hex); onCommit(hex) }
   return (
     <span className="grd-hex-field">
       <input
@@ -428,25 +418,35 @@ function StopHexInput({ color, label, onCommit }) {
         onChange={(e) => {
           const v = e.target.value
           setDraft(v)
-          if (isValidHex(v)) onCommit(v.toUpperCase())
+          const hex = normaliseHex(v)
+          const pasted = e.nativeEvent.inputType === 'insertFromPaste'
+          if (hex && (pasted || v.trim().replace('#', '').length === 6)) commit(hex)
         }}
         onKeyDown={(e) => {
           if (e.key === 'Enter') {
-            if (valid) onCommit(draft.toUpperCase())
+            const hex = normaliseHex(draft)
+            if (hex) commit(hex)
             else revert()
+            handled.current = true
             e.currentTarget.blur()
           } else if (e.key === 'Escape') {
             revert()
+            handled.current = true
             e.currentTarget.blur()
           }
         }}
-        onBlur={revert}
+        onBlur={() => {
+          if (handled.current) { handled.current = false; return }
+          const hex = normaliseHex(draft)
+          if (hex) commit(hex)
+          else revert()
+        }}
         aria-label={label}
         aria-invalid={!valid}
         spellCheck="false"
         autoComplete="off"
       />
-      {!valid && <span className="grd-field-error" role="status">Use a 6-digit hex</span>}
+      {!valid && <span className="grd-field-error" role="status">Use a hex like #2F6BFF</span>}
     </span>
   )
 }
@@ -648,47 +648,19 @@ function GenSection({ filters, setFilters, isPro, onPro, moreOpen, onMore, coars
 }
 
 
+// Where the gradient is previewed (the place) and, on Fill, how the fill is drawn (the
+// fill style), each kept for the session. The place keeps the old key, so a stored flat
+// id from before the split ('grain', 'poster', …) is read by splitPreview.
 const PREVIEW_KEY = 'vs-gradient-preview'
-const PREVIEW_CONTEXTS = [
-  { id: 'fill', label: 'Fill', as: '' },
-  { id: 'hero', label: 'Hero', as: ', shown as a hero' },
-  { id: 'card', label: 'Card', as: ', shown as a card' },
-  { id: 'button', label: 'Button', as: ', shown as a button' },
-]
+const FILL_KEY = 'vs-gradient-fill'
+// The switch's choices: the canvas and the three UI contexts, then the object scenes as a
+// second group. The fill styles are not here: they are in the Fill style picker.
+const PREVIEW_OPTIONS = PREVIEW_PLACES.map((c) => ({ id: c.id, label: c.label, lead: c.id === 'poster' }))
+const readSession = (key) => { try { return sessionStorage.getItem(key) } catch { return null } }
+const writeSession = (key, value) => { try { sessionStorage.setItem(key, value) } catch { /* private mode */ } }
 
-// Where text sits on the area it is drawn over, as fractions of that area, read from the
-// laid-out page so the ink follows the real layout at any width. `measure(root)` returns
-// the boxes (a plain object or array, compared by value); it must be a stable function.
-// Every element marked data-box is watched too, so a font arriving late re-measures.
-function useMeasured(measure) {
-  const ref = useRef(null)
-  const [value, setValue] = useState(null)
-  useLayoutEffect(() => {
-    const root = ref.current
-    if (!root) return undefined
-    const read = () => {
-      const next = measure(root)
-      setValue((prev) => (JSON.stringify(prev) === JSON.stringify(next) ? prev : next))
-    }
-    read()
-    if (typeof ResizeObserver === 'undefined') return undefined
-    const watcher = new ResizeObserver(read)
-    watcher.observe(root)
-    root.querySelectorAll('[data-box]').forEach((el) => watcher.observe(el))
-    return () => watcher.disconnect()
-  }, [measure])
-  return [ref, value]
-}
-
-const round3 = (n) => Math.round(n * 1000) / 1000
-// `inner` as fractions of `outer`'s rectangle, with the outer's shape (width over height).
-function boxWithin(outer, inner) {
-  if (!outer.width || !outer.height) return null
-  return {
-    aspect: round3(outer.width / outer.height),
-    box: { x: round3((inner.left - outer.left) / outer.width), y: round3((inner.top - outer.top) / outer.height), w: round3(inner.width / outer.width), h: round3(inner.height / outer.height) },
-  }
-}
+// Where text sits on the area it is drawn over is read by useMeasured and boxWithin; the
+// ink and the badge come from utils/gradientText.js, shared with the Poster's text layer.
 // The hero's text block against the whole canvas.
 const measureHero = (view) => boxWithin(view.getBoundingClientRect(), view.querySelector('.grd-ctx-sample').getBoundingClientRect())
 // Each button's words against that button, which paints its own copy of the gradient.
@@ -698,35 +670,35 @@ const measureButtons = (view) => [...view.querySelectorAll('.grd-ctx-btn')].map(
   return boxWithin(btn.getBoundingClientRect(), words.getBoundingClientRect())
 })
 
-// The ink for a measured box, or for the whole gradient until the box is known.
-const inkFor = (stops, type, angle, spot) => pickInk(stops, spot ? { type, angle, ...spot } : undefined)
-const badge = (ink) => `Text ${ink.ratio.toFixed(1)}:1${ink.low ? ' · low' : ''}`
-
-function PreviewHero({ stops, type, angle }) {
+function PreviewHero({ stops, type, angle, mesh }) {
   const [ref, spot] = useMeasured(measureHero)
-  const ink = useMemo(() => inkFor(stops, type, angle, spot), [stops, type, angle, spot])
+  const ink = useMemo(() => inkFor(stops, type, angle, spot, mesh), [stops, type, angle, spot, mesh])
   const flip = ink.css === INK_DARK.css ? INK_LIGHT.css : INK_DARK.css
   return (
     <div className="grd-ctx-view grd-ctx-hero" ref={ref}>
+      <div className="grd-hero-photo"><img src="/previews/ferry/ferry-morning-640.webp" alt="" /></div>
       <div className="grd-ctx-sample" data-box aria-hidden="true" style={{ color: ink.css }}>
-        <p className="grd-ctx-h">Launch week starts Monday</p>
-        <p className="grd-ctx-p">Everything your team needs, in one place.</p>
-        <span className="grd-ctx-cta" style={{ background: ink.css, color: flip }}>Get started</span>
+        <span className="grd-hero-name">Channel Ferry Co.</span>
+        <p className="grd-ctx-h">The harbour<br /><em>by water.</em></p>
+        <p className="grd-ctx-p">Crossings from Brooke Street Pier.</p>
+        <span className="grd-ctx-cta" style={{ background: ink.css, color: flip }}>Find a sailing ↗</span>
       </div>
-      <span className={`grd-ctx-ratio${ink.low ? ' is-low' : ''}`} role="status">{badge(ink)}</span>
+      <span className={`grd-ctx-ratio${ink.low ? ' is-low' : ''}`} role="status">{badgeText(ink)}</span>
     </div>
   )
 }
 
-function PreviewButtons({ paint, stops, type, angle }) {
+function PreviewButtons({ paint, stops, type, angle, mesh }) {
   const [ref, spots] = useMeasured(measureButtons)
-  const sizes = [32, 40, 48]
+  const ink = inkFor(stops, type, angle, spots?.[0], mesh)
   return (
     <div className="grd-ctx-view grd-ctx-ground grd-ctx-btns" aria-hidden="true" ref={ref}>
-      {sizes.map((h, i) => {
-        const ink = inkFor(stops, type, angle, spots?.[i])
-        return <span key={h} data-box className="grd-ctx-btn" title={badge(ink)} style={{ background: paint, color: ink.css, height: h }}>Get started</span>
-      })}
+      <div className="grd-booking">
+        <header><span>Channel Ferry Co.</span><span>Booking</span></header>
+        <div className="grd-booking-trip"><small>One way · Passenger</small><strong>Brooke St <i>→</i> Bellerive</strong></div>
+        <div className="grd-booking-total"><span>1 adult · 08:40 sailing</span><b>$6.80</b></div>
+        <span data-box className="grd-ctx-btn" title={badgeText(ink)} style={{ background: paint, color: ink.css }}>Book crossing <i>↗</i></span>
+      </div>
     </div>
   )
 }
@@ -734,16 +706,37 @@ function PreviewButtons({ paint, stops, type, angle }) {
 // The sample UI drawn over the canvas. The ink comes from the part of the gradient the
 // text sits over (pickInk), so the text reads whatever colours Random makes; the badge
 // says by how much. The Card's gradient header carries no text, so it needs no ink.
-function PreviewSample({ id, paint, stops, type, angle }) {
-  if (id === 'hero') return <PreviewHero stops={stops} type={type} angle={angle} />
-  if (id === 'button') return <PreviewButtons paint={paint} stops={stops} type={type} angle={angle} />
+function PreviewSample({ id, paint, stops, type, angle, mesh }) {
+  if (id === 'web') return (
+    <div className="grd-ctx-view grd-web" aria-hidden="true">
+      <div className="grd-web-page">
+        <div className="grd-web-mast"><b>Frequency FM</b><span>Programme</span><span>Archive</span></div>
+        <div className="grd-web-feature">
+          <div className="grd-web-story">
+            <small>Friday transmission</small>
+            <strong>Listening<br /><em>Room.</em></strong>
+            <span>Independent radio from Melbourne.</span>
+            <b className="grd-web-listen">▶ Listen live</b>
+          </div>
+          <div className="grd-web-cover" style={{ background: paint }}>
+            <i className="grd-web-record" /><span>FM—08</span>
+          </div>
+        </div>
+        <div className="grd-web-schedule"><b>Up next</b><time>20:00</time><span>After Hours</span></div>
+      </div>
+    </div>
+  )
+  if (id === 'hero') return <PreviewHero mesh={mesh} stops={stops} type={type} angle={angle} />
+  if (id === 'button') return <PreviewButtons mesh={mesh} paint={paint} stops={stops} type={type} angle={angle} />
   if (id !== 'card') return null
   return (
     <div className="grd-ctx-view grd-ctx-ground" aria-hidden="true">
-      <div className="grd-ctx-card">
-        <div className="grd-ctx-card-head" style={{ background: paint }} />
-        <p className="grd-ctx-card-t">Quarterly report</p>
-        <p className="grd-ctx-card-p">Revenue is up on last quarter. Open the report to see what changed.</p>
+      <div className="grd-pass" style={{ '--pass-paint': paint }}>
+        <div className="grd-pass-face">
+          <div className="grd-pass-print" />
+          <div className="grd-pass-type"><small>Channel Ferry Co.</small><strong>Harbour<br /><em>Pass</em></strong></div>
+        </div>
+        <div className="grd-pass-stub"><span>Passenger / 01</span><i /><b>CF—0840</b></div>
       </div>
     </div>
   )
@@ -754,7 +747,7 @@ function PreviewSample({ id, paint, stops, type, angle }) {
 // correctly if it is ever mounted outside CreateTool; the activation naming
 // lives in src/config/activationExports.js, never here.
 export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) {
-  const { design, setGradient, projects, saveProject, overwriteProject, canSaveProjects } = useProject()
+  const { design, setGradient, projects, saveProject, overwriteProject, canSaveProjects, projectCountPending } = useProject()
   const { user, loading: authLoading } = useAuth()
   const { requireLogin } = useLoginPrompt()
   // Gradients an earlier visit queued in this browser: a signed-in person is
@@ -798,7 +791,10 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
   // first-time visitor lands on a finished look. Once any stop has a colour, the
   // saved stops are used and a stop still null falls back to the matching colour
   // of the live palette.
-  const [type, setType] = useState(() => design?.gradient?.type || PRESETS[0].type)
+  const [type, setType] = useState(() => {
+    if (!carriedPalette && design?.gradient?.artwork?.active === 'mesh') return 'Mesh'
+    return design?.gradient?.type || PRESETS[0].type
+  })
   // The design's untouched default carries a placeholder 135deg with no colours,
   // so it does not count as a saved angle. A gradient with real stops keeps its
   // saved angle, and so does a palette carried over from the Palette Builder
@@ -827,6 +823,9 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
   const anchorRef = useRef(0)
   const stopListRef = useRef(null) // the stop list's scrolling window (see syncStopScroll)
   const coarse =useMediaQuery('(pointer: coarse)')
+  // On a phone the toolbar row keeps the name, Random and More; Back, Reset and
+  // the stop count are off the row (Back and Reset are in More).
+  const phoneBar = useMediaQuery('(max-width: 767px)')
   const multi = picked.length >= 2
   // The stops a colour, lock or delete acts on: the selection, or the active stop.
   const targets = useMemo(() => (multi ? picked : [activeStop]), [multi, picked, activeStop])
@@ -882,7 +881,7 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
     return () => { mountedRef.current = false }
   }, [])
   useEffect(() => { saveOpenRef.current = saveOpen }, [saveOpen])
-  const [fmt, setFmt] = useState('css') // export format: css | tailwind | svg
+  const [fmt, setFmt] = useState('css')
   // The code well's Copy button swaps to "Copied" for a beat after a press.
   const [copied, setCopied] = useState(false)
   const copiedTimer = useRef(0)
@@ -933,36 +932,72 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
   const focusStopRef = useRef(null)
   const focusRemovedRowRef = useRef(false)
 
-  const css = gradientCssIn(type, angle, stops, space)
-  // What the canvas paints: the chosen space where the browser can, else sRGB.
-  const paintCss = supportsOklchGradients ? css : gradientCss(type, angle, stops)
-  // Where the gradient is previewed (Fill, Hero, Card, Button), kept for the session.
-  const [previewAs, setPreviewAs] = useState(() => {
-    try { const v = sessionStorage.getItem(PREVIEW_KEY); return PREVIEW_CONTEXTS.some((c) => c.id === v) ? v : 'fill' } catch { return 'fill' }
+  // The name of the project this gradient was saved as, for the Spec card.
+  const savedName = (projects || []).find((p) => p.id === design?.source?.projectId)?.name
+  // Where the gradient is previewed and, on Fill, how the fill is drawn.
+  const savedArt = !carriedPalette && design?.gradient?.artwork
+  const [layouts, setLayouts] = useState(() => ({
+    mesh: cleanMeshLayout(savedArt?.mesh),
+  }))
+  const isMesh = type === 'Mesh'
+  const svgAvailable = type !== 'Conic' && !isMesh
+  const fxOklch = supportsOklchGradients && space === 'oklch'
+  const mesh = useMemo(() => isMesh ? {
+    points: meshLayoutPoints(stops, fxOklch, layouts.mesh), ground: meshGround(stops),
+  } : null, [isMesh, stops, fxOklch, layouts.mesh])
+  const css = gradientCssIn(type, angle, stops, space, layouts.mesh)
+  const paintCss = supportsOklchGradients ? css : gradientCss(type, angle, stops, layouts.mesh)
+  const cssCode = gradientCssText(type, angle, stops, space, layouts.mesh)
+  const [{ place: previewPlace, fill: fillStyle }, setPreview] = useState(() =>
+    splitPreview(readSession(PREVIEW_KEY), readSession(FILL_KEY)))
+  const [strength, setStrength] = useState(() => {
+    const saved = readSession('vs-gradient-finish-strength')
+    const value = Number(saved)
+    return saved && Number.isInteger(value) && value >= 0 && value <= 100 ? value : 100
   })
-  const choosePreview = (id) => {
-    setPreviewAs(id)
-    try { sessionStorage.setItem(PREVIEW_KEY, id) } catch { /* private mode */ }
+  function changeStrength(value) {
+    setStrength(value)
+    writeSession('vs-gradient-finish-strength', String(value))
   }
+  const choosePlace = (place) => {
+    setPreview((p) => ({ ...p, place }))
+    writeSession(PREVIEW_KEY, place)
+  }
+  const chooseFill = (fill) => {
+    setPreview((p) => ({ ...p, fill }))
+    writeSession(FILL_KEY, fill)
+  }
+  const stageRef = useRef(null)
+  const [drawingFill, setDrawingFill] = useState(false)
+  // The one scene the stage draws: the place, or on Fill the fill style.
+  const previewAs = previewId(previewPlace, fillStyle)
+  const styledFill = previewPlace === 'fill' && fillStyle !== 'plain'
+  const previewAsLabel = (previewPlace === 'fill' ? FILL_STYLES : PREVIEW_PLACES).find((c) => c.id === (previewPlace === 'fill' ? fillStyle : previewPlace))
+  // A fill style that draws its own shape ignores Type and Angle; Shape says so.
+  const shapeMoot = previewPlace === 'fill' && FIXED_SHAPE_STYLES.includes(fillStyle) ? previewAsLabel?.label : null
 
   // Export code for the copy panel. SVG only applies to linear/radial, so a
   // conic gradient falls back to CSS even if SVG was the last-picked format.
-  const effFmt = fmt === 'svg' && type === 'Conic' ? 'css' : fmt
+  const effFmt = fmt === 'svg' && !svgAvailable ? 'css' : fmt
   const exportCode = useMemo(() => {
     if (effFmt === 'tailwind') return tailwindValue(css)
     if (effFmt === 'svg') return gradientSvg(type, angle, stops, space)
-    return `background: ${css};`
-  }, [effFmt, css, type, angle, stops, space])
+    return cssCode
+  }, [effFmt, cssCode, css, type, angle, stops, space])
 
   // Persist to the shared design so the gradient follows the user across tools.
   // `source` travels with it so the Pro gate on gallery gradients survives a
   // remount/refresh and stays consistent with ColorStudio's gradient editor.
-  useEffect(() => {
+  useLayoutEffect(() => {
     // The stop locks travel with the design so they survive a trip to another tool;
     // the export and share paths drop them again (documentDesign, the gallery sanitiser).
-    setGradient({ stops: stops.map(s => ({ color: s.color, position: s.position, lockColour: !!s.lockColour, lockPosition: !!s.lockPosition })), angle, type, space, source: fromLibrary ? 'gallery' : 'own' })
+    const artwork = layouts.mesh.length ? { mesh: layouts.mesh } : null
+    setGradient({
+      stops: stops.map(s => ({ color: s.color, position: s.position, lockColour: !!s.lockColour, lockPosition: !!s.lockPosition })),
+      angle, type, space, artwork, source: fromLibrary ? 'gallery' : 'own',
+    })
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [stops, angle, type, space, fromLibrary])
+  }, [stops, angle, type, space, fromLibrary, layouts])
 
   // Commit the Palette Builder hand-off. Effects only run for a committed tree,
   // so this empties the slot exactly once — a remount, a Back/Forward navigation
@@ -972,6 +1007,96 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
     consumeGradientDraft()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+
+  // A gallery gradient is free to view + copy; reshaping it — adding/moving/
+  // recolouring stops, switching type or angle, flipping — is Pro. `editLocked`
+  // drives the visual cues; `guardEdit` intercepts every edit action, raises the
+  // Pro modal and returns false so the caller bails. Returns true (edit allowed)
+  // for Pro users and for any gradient not sourced from the gallery.
+  const editLocked = fromLibrary && !isPro
+  const guardEdit = useCallback(() => {
+    if (!fromLibrary || isPro) return true
+    openProModal({
+      gate: 'gradient-gallery-edit',
+      eyebrow: 'Pro gradient tools',
+      title: 'Editing gallery gradients is Pro',
+      subtitle: 'Every gradient in the gallery is free to preview and copy. Reshaping one is a Pro tool: adding stops, recolouring, changing the type or angle. Prefer to stay free? Press Reset, Random or Shuffle from palette to start an editable gradient of your own.',
+      features: [
+        'Add, move & recolour stops on any gallery gradient',
+        'Switch gradient type and fine-tune the angle',
+        'Flip and randomise straight from your own palette',
+        'Unlimited saved projects across every colour tool',
+      ],
+    })
+    return false
+  }, [fromLibrary, isPro, openProModal])
+
+  // Back and Redo: the looks a roll, a preset, Reset or an edit replaced (utils/gradientHistory).
+  // `lookRef` holds the look on screen, so the push needs no stale closure.
+  const lookRef = useRef(null)
+  useLayoutEffect(() => { lookRef.current = { stops, type, angle, space, layouts } })
+  const historyRef = useRef(emptyHistory())
+  const [canBack, setCanBack] = useState(false)
+  const [canForward, setCanForward] = useState(false)
+  const syncHistory = useCallback(() => {
+    setCanBack(canUndo(historyRef.current))
+    setCanForward(canRedo(historyRef.current))
+  }, [])
+  const pushHistory = useCallback(() => {
+    historyRef.current = recordLook(historyRef.current, lookRef.current)
+    syncHistory()
+  }, [syncHistory])
+
+  // One step per edit gesture. A discrete edit (a hex commit, add, remove, flip, type,
+  // interpolation, a chip) passes `false` and always takes a step. A run of edits under
+  // one key (a stop drag, the angle, a held arrow key, a colour picker drag) takes one
+  // step: it continues while the pointer is down or the edits follow each other quickly,
+  // and a new pointer press starts a new one.
+  const burstRef = useRef({ key: null, at: 0, held: false })
+  useEffect(() => {
+    const down = () => { burstRef.current.held = true; burstRef.current.key = null }
+    const up = () => { burstRef.current.held = false }
+    window.addEventListener('pointerdown', down, true)
+    window.addEventListener('pointerup', up, true)
+    window.addEventListener('pointercancel', up, true)
+    return () => {
+      window.removeEventListener('pointerdown', down, true)
+      window.removeEventListener('pointerup', up, true)
+      window.removeEventListener('pointercancel', up, true)
+    }
+  }, [])
+  const beginEdit = useCallback((key) => {
+    const burst = burstRef.current
+    const now = Date.now()
+    if (key === false || startsBurst(burst, key, now)) pushHistory()
+    burst.key = key === false ? null : key
+    burst.at = now
+  }, [pushHistory])
+
+  function editArtwork(index, patch, gesture) {
+    if (!isMesh || !guardEdit()) return
+    beginEdit(`mesh-${index}-${gesture}`)
+    setLayouts(previous => {
+      const points = [...previous.mesh]
+      const defaults = meshLayoutPoints(stops, fxOklch, points)
+      const { x, y, size } = defaults[index]
+      while (points.length <= index) points.push(null)
+      points[index] = { x, y, size, ...patch }
+      return { ...previous, mesh: points }
+    })
+  }
+
+  const applyPreset = useCallback((p) => {
+    // A preset replaces the stops, so stop locks clear; the geometry locks are the
+    // person's settings and stay on (a locked angle keeps the one the preset set).
+    pushHistory()
+    setStops(clearStopLocks(normaliseStops(p.stops)))
+    setType(p.type)
+    setAngle(p.angle)
+    if (p.space) setSpace(p.space)
+    selectOnly(0)
+    setFromLibrary(false)
+  }, [selectOnly, pushHistory])
 
   // ── Hand-offs: gallery (?gs=…&gt=…&ga=…) and Discover (?preset=&tab=) ──
   useEffect(() => {
@@ -990,6 +1115,14 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
       // A link copied from the tool is someone's own gradient; only a library
       // hand-off (no src marker) opens locked.
       setFromLibrary(!incoming.link)
+      const legacyStyle = searchParams.get('st')
+      const fresh = { mesh: incoming.type === 'Mesh' ? meshLayoutFromParams(searchParams) : [] }
+      if (incoming.type === 'Mesh' || legacyStyle === 'orb') {
+        setPreview({ place: 'fill', fill: 'plain' })
+        writeSession(PREVIEW_KEY, 'fill')
+        writeSession(FILL_KEY, 'plain')
+      }
+      setLayouts(fresh)
       toast?.(`Loaded ${incoming.name || 'gradient'}`)
     } else {
       const preset = presetSlug ? PRESETS.find(p => slugify(p.n) === presetSlug) : null
@@ -997,87 +1130,85 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
       toast?.(preset ? `Loaded ${preset.n}` : 'Opened in Gradient Generator')
     }
     const next = new URLSearchParams(searchParams)
-    ;['preset', 'tab', 'gs', 'gt', 'ga', 'gn', 'gi', 'src'].forEach(k => next.delete(k))
+    ;['preset', 'tab', 'gs', 'gt', 'ga', 'gn', 'gi', 'src', 'st', 'sp'].forEach(k => next.delete(k))
     setSearchParams(next, { replace: true })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  // A gallery gradient is free to view + copy; reshaping it — adding/moving/
-  // recolouring stops, switching type or angle, flipping — is Pro. `editLocked`
-  // drives the visual cues; `guardEdit` intercepts every edit action, raises the
-  // Pro modal and returns false so the caller bails. Returns true (edit allowed)
-  // for Pro users and for any gradient not sourced from the gallery.
-  const editLocked = fromLibrary && !isPro
-  const guardEdit = useCallback(() => {
-    if (!fromLibrary || isPro) return true
-    openProModal({
-      gate: 'gradient-gallery-edit',
-      eyebrow: 'Pro gradient tools',
-      title: 'Editing gallery gradients is Pro',
-      subtitle: 'Every gradient in the gallery is free to preview and copy. Reshaping one — adding stops, recolouring, changing the type or angle — is a Pro tool. Prefer to stay free? Press Reset, Random or Shuffle from palette to start an editable gradient of your own.',
-      features: [
-        'Add, move & recolour stops on any gallery gradient',
-        'Switch gradient type and fine-tune the angle',
-        'Flip and randomise straight from your own palette',
-        'Unlimited saved projects across every colour tool',
-      ],
-    })
-    return false
-  }, [fromLibrary, isPro, openProModal])
-
-  // Back: the last ten looks a roll, a preset or Reset replaced (utils/gradientHistory).
-  // `lookRef` holds the look on screen, so the push needs no stale closure.
-  const lookRef = useRef(null)
-  lookRef.current = { stops, type, angle, space }
-  const historyRef = useRef([])
-  const [backCount, setBackCount] = useState(0)
-  const pushHistory = useCallback(() => {
-    historyRef.current = pushLook(historyRef.current, lookRef.current)
-    setBackCount(historyRef.current.length)
-  }, [])
-
-  const applyPreset = useCallback((p) => {
-    // A preset replaces the stops, so stop locks clear; the geometry locks are the
-    // person's settings and stay on (a locked angle keeps the one the preset set).
-    pushHistory()
-    setStops(clearStopLocks(normaliseStops(p.stops)))
-    setType(p.type)
-    setAngle(p.angle)
-    if (p.space) setSpace(p.space)
-    selectOnly(0)
-    setFromLibrary(false)
-  }, [selectOnly, pushHistory])
-
-  const goBack = useCallback(() => {
-    const { look, history } = popLook(historyRef.current)
-    if (!look) return
-    historyRef.current = history
-    setBackCount(history.length)
+  const showLook = useCallback((look) => {
     setStops(look.stops.map((s) => ({ ...s })))
     setType(look.type)
     setAngle(look.angle)
     setSpace(look.space)
+    setLayouts(look.layouts || { mesh: [] })
     selectOnly(0)
     setFromLibrary(false)
-    toast?.('Back to the previous gradient')
-  }, [selectOnly, toast])
+    burstRef.current.key = null
+  }, [selectOnly])
 
-  const updateStop = useCallback((idx, patch) => {
+  const goBack = useCallback(() => {
+    const { look, history } = undoLook(historyRef.current, lookRef.current)
+    historyRef.current = history
+    syncHistory()
+    if (!look) return
+    showLook(look)
+    toast?.('Back to the previous gradient')
+  }, [showLook, syncHistory, toast])
+
+  const goForward = useCallback(() => {
+    const { look, history } = redoLook(historyRef.current, lookRef.current)
+    historyRef.current = history
+    syncHistory()
+    if (!look) return
+    showLook(look)
+    toast?.('Change redone')
+  }, [showLook, syncHistory, toast])
+
+  // Ctrl or Cmd+Z goes back, Shift+Ctrl or Cmd+Z and Ctrl+Y redo. A text field keeps its
+  // own undo, and anything open in front of the page (a dialog or menu) is left alone.
+  const stepRef = useRef({ goBack, goForward })
+  useLayoutEffect(() => { stepRef.current = { goBack, goForward } })
+  useEffect(() => {
+    const onKey = (e) => {
+      const step = historyShortcut(e)
+      if (!step || e.defaultPrevented || isTextEntry(e.target)) return
+      if (e.target?.closest?.('[role="dialog"], [role="menu"]')) return
+      e.preventDefault()
+      if (step === 'undo') stepRef.current.goBack()
+      else stepRef.current.goForward()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
+
+  // The edits below record the look they replace first (beginEdit). An edit that
+  // would change nothing records nothing.
+  // `key` is the burst key (default: what is edited and which stop), or false for an
+  // edit that always takes its own step.
+  const updateStop = useCallback((idx, patch, key) => {
     if (!guardEdit()) return
+    if (samePatch(lookRef.current?.stops[idx], patch)) return
+    beginEdit(key === undefined ? `${Object.keys(patch).join('+')}:${idx}` : key)
     setStops(prev => prev.map((s, i) => i === idx ? { ...s, ...patch } : s))
-  }, [guardEdit])
+  }, [guardEdit, beginEdit])
 
   // The same patch on several stops at once (the selection).
-  const updateStops = useCallback((idxs, patch) => {
+  const updateStops = useCallback((idxs, patch, key) => {
     if (!guardEdit()) return
+    if (idxs.every((i) => samePatch(lookRef.current?.stops[i], patch))) return
+    beginEdit(key === undefined ? `${Object.keys(patch).join('+')}:${idxs.join(',')}` : key)
     setStops(prev => prev.map((s, i) => idxs.includes(i) ? { ...s, ...patch } : s))
-  }, [guardEdit])
+  }, [guardEdit, beginEdit])
 
   // Move the selection together; it stops as a group at 0 and 100.
   const moveStops = useCallback((idxs, delta) => {
     if (!guardEdit()) return
+    const cur = lookRef.current?.stops || []
+    const moved = shiftGroup(cur, idxs, delta)
+    if (moved.every((s, i) => s.position === cur[i]?.position)) return
+    beginEdit(`position:${idxs.join(',')}`)
     setStops(prev => shiftGroup(prev, idxs, delta))
-  }, [guardEdit])
+  }, [guardEdit, beginEdit])
 
   // Toggling a stop's randomise-lock isn't reshaping the gradient — it's a
   // shuffle control, exactly like the ungated type / angle locks — so it
@@ -1105,21 +1236,15 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
       return null
     }
     const idx = stops.length // appended below, so this is the new stop's index
-    setStops(prev => {
-      const sorted = [...prev].sort((a, b) => a.position - b.position)
-      let lo = sorted[0], hi = sorted[sorted.length - 1]
-      for (let i = 0; i < sorted.length - 1; i++) {
-        if (pct >= sorted[i].position && pct <= sorted[i + 1].position) { lo = sorted[i]; hi = sorted[i + 1]; break }
-      }
-      const span = hi.position - lo.position
-      const t = span > 0 ? (pct - lo.position) / span : 0.5
-      const next = [...prev, { color: mixHex(lo.color, hi.color, t), position: Math.round(pct) }]
-      return next
-    })
+    // The rail draws in the space the canvas really uses, so the new stop is
+    // sampled in that one and the gradient looks the same after the add.
+    const railSpace = supportsOklchGradients ? space : 'srgb'
+    beginEdit(false)
+    setStops(prev => [...prev, { color: newStopColour(prev, pct, railSpace), position: Math.round(pct) }])
     selectOnly(idx)
     focusStopRef.current = idx
     return idx
-  }, [stops.length, guardEdit, toast, selectOnly])
+  }, [stops.length, space, guardEdit, toast, selectOnly, beginEdit])
 
   const addStop = useCallback(() => {
     const sorted = [...stops].sort((a, b) => a.position - b.position)
@@ -1129,7 +1254,8 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
       const gap = sorted[i + 1].position - sorted[i].position
       if (gap > widest) { widest = gap; gapMid = (sorted[i].position + sorted[i + 1].position) / 2 }
     }
-    addStopAt(gapMid)
+    if (addStopAt(gapMid) == null) return null
+    return sorted.filter(s => s.position <= Math.round(gapMid)).length
   }, [stops, addStopAt])
 
   // The selection follows the rows: removing a row above the active one moves
@@ -1148,6 +1274,7 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
       return
     }
     if (keepFocus) focusRemovedRowRef.current = true
+    beginEdit(false)
     setStops(prev => prev.length - remove.length >= MIN_STOPS ? prev.filter((_, i) => !remove.includes(i)) : prev)
     const shift = remove.filter((r) => r < activeStop).length
     const next = remove.includes(activeStop) ? Math.min(activeStop - shift, stops.length - remove.length - 1) : activeStop - shift
@@ -1159,12 +1286,13 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
     setSelMode(false)
     if (blocked) say('A gradient needs at least two stops.')
     else if (remove.length > 1) say(`${remove.length} stops removed`)
-  }, [guardEdit, stops.length, activeStop, toast, say])
+  }, [guardEdit, stops.length, activeStop, toast, say, beginEdit])
 
   const flip = useCallback(() => {
     if (!guardEdit()) return
+    beginEdit(false)
     setStops(prev => prev.map(s => ({ ...s, position: 100 - s.position })))
-  }, [guardEdit])
+  }, [guardEdit, beginEdit])
 
   // The tints menu for a stop: opened by right-click on a stop (its row or its
   // handle), the menu key, or the Tints button. Applying a tint is a Pro tool; a
@@ -1191,7 +1319,7 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
   }, [selectOnly])
   const applyTint = useCallback((hex, label) => {
     if (!tintMenu) return
-    updateStop(tintMenu.idx, { color: hex })
+    updateStop(tintMenu.idx, { color: hex }, false)
     toast?.(`Tint ${label} applied to stop ${tintMenu.idx + 1}`)
   }, [tintMenu, updateStop, toast])
   const gateTints = useCallback(() => {
@@ -1317,7 +1445,7 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
     const upper = hex.toUpperCase()
     const same = targets.every((i) => stops[i]?.color?.toUpperCase() === upper)
     const painted = same ? stops : stops.map((st, i) => (targets.includes(i) ? { ...st, color: hex } : st))
-    if (!same) setStops(painted)
+    if (!same) { beginEdit(false); setStops(painted) }
     const next = multi ? activeStop : nextPaintTarget(painted, activeStop)
     if (next !== activeStop) { setActiveStop(next); anchorRef.current = next }
     let text
@@ -1325,11 +1453,11 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
     else if (same) text = `Stop ${activeStop + 1} is already ${name}.`
     else text = `Stop ${activeStop + 1} set to ${name}.${next !== activeStop ? ` Next: stop ${next + 1}.` : ''}`
     setPaintNote({ text, key: paintKey(multi ? targets : [next], painted), n: ++paintCount.current })
-  }, [guardEdit, targets, stops, multi, activeStop])
+  }, [guardEdit, targets, stops, multi, activeStop, beginEdit])
 
 
   // Reset clears every lock: the stops are replaced and the geometry locks go too.
-  const reset = useCallback(() => { applyPreset(PRESETS[0]); setLocks(NO_GEOMETRY_LOCKS) }, [applyPreset])
+  const reset = useCallback(() => { applyPreset(PRESETS[0]); setLayouts({ mesh: [] }); setLocks(NO_GEOMETRY_LOCKS) }, [applyPreset])
 
   // ── Import colours: the live Palette Builder palette + saved projects ──
   // A source needs 2+ real hex colours to make a gradient; capped at 5 stops so
@@ -1450,7 +1578,7 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
     // No name yet (it comes with the generated name), so `gn` is left off. A
     // gradient of the person's own carries src=link so it opens editable; one still
     // sourced from the library stays a library hand-off and opens locked.
-    const url = `${window.location.origin}${gradientToolUrl({ type, angle, stops, gi: space, src: fromLibrary ? undefined : 'link' })}`
+    const url = `${window.location.origin}${gradientToolUrl({ type, angle, stops, gi: space, sp: isMesh && layouts.mesh.length ? JSON.stringify(layouts.mesh) : undefined, src: fromLibrary ? undefined : 'link' })}`
     try {
       await navigator.clipboard.writeText(url)
       toast?.('Link copied')
@@ -1461,7 +1589,7 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
 
   // A file, so it needs a free account (useExportGate). Conic has no SVG form.
   const downloadSvg = async () => {
-    if (type === 'Conic') return
+    if (!svgAvailable) return
     if (!(await requireExportAccount('download this gradient as an SVG'))) return
     closeSave('item')
     const blob = new Blob([gradientSvg(type, angle, stops, space)], { type: 'image/svg+xml' })
@@ -1471,6 +1599,32 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
     a.download = fileName(design?.name, 'gradient', 'svg')
     a.click()
     setTimeout(() => URL.revokeObjectURL(url), 4000)
+  }
+
+  const downloadFill = async () => {
+    if (drawingFill || previewPlace !== 'fill') return
+    if (!isPro) {
+      openProModal({
+        gate: 'gradient-fill-image',
+        title: 'Export your fill as an image',
+        subtitle: 'Download the selected finish as a PNG for layouts, slides or print.',
+      })
+      return
+    }
+    const artwork = stageRef.current?.querySelector('.grd-fx') ||
+      stageRef.current?.querySelector('.grd-canvas')
+    if (!artwork) return
+    setDrawingFill(true)
+    try {
+      const { saveFillPng } = await import('../utils/gradientFillImage')
+      const exportStyle = isMesh && fillStyle === 'plain' ? 'mesh' : fillStyle
+      await saveFillPng(artwork, exportStyle, fileName(savedName || design?.name, `gradient-${exportStyle}`, 'png'))
+      closeSave('item')
+    } catch {
+      toast?.('Couldn’t create the fill image. Try the download again.', 'error')
+    } finally {
+      setDrawingFill(false)
+    }
   }
 
   // The account is asked for BEFORE the name, as on the palette: a signed-out
@@ -1500,7 +1654,7 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
     setPendingSave(name)
   }
   useEffect(() => {
-    if (pendingSave == null || !canSaveProjects) return
+    if (pendingSave == null || !canSaveProjects || projectCountPending) return
     setPendingSave(null)
     // The save is being attempted, so a remount has nothing left to reopen.
     clearPendingSave()
@@ -1512,7 +1666,7 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
       // The free cap's refusal stays under the field, with the way forward as a link.
       setSaveError(err?.message || 'Couldn’t save')
     }
-  }, [pendingSave, canSaveProjects, saveProject, closeSave, toast])
+  }, [pendingSave, canSaveProjects, projectCountPending, saveProject, closeSave, toast])
   const overwriteWith = (project) => {
     try {
       overwriteProject(project.id)
@@ -1520,6 +1674,93 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
       toast?.('Updated: ' + project.name)
     } catch (err) {
       toast?.(err?.message || 'Couldn’t save', 'error')
+    }
+  }
+
+  // ── Submit to the community ──
+  // The one write is the account's review queue (communityQueueApi.publishToQueue,
+  // a pending document under the signer's uid). Nothing is kept in this browser:
+  // a submission that lives in one browser can never reach a reviewer. The form
+  // stays as it was when the write fails, and "submitted" is only ever shown once
+  // the queue has accepted it.
+  const [submitOpen, setSubmitOpen] = useState(false)
+  const [submitName, setSubmitName] = useState('')
+  const [submitErr, setSubmitErr] = useState('')
+  const [submitBusy, setSubmitBusy] = useState(false)
+  const [submitDone, setSubmitDone] = useState(false)
+  const submitOpenRef = useRef(false)
+  // The document id for the submission in flight; kept until it is accepted.
+  const submitAttemptRef = useRef(null)
+  useEffect(() => { submitOpenRef.current = submitOpen }, [submitOpen])
+  // Stable, because useModalDialog re-focuses the dialog whenever onClose changes.
+  const closeSubmit = useCallback(() => setSubmitOpen(false), [])
+  const openSubmitForm = useCallback(() => {
+    if (saveOpenRef.current) closeSave('item')
+    setSubmitErr('')
+    setSubmitDone(false)
+    setSubmitName(n => n.trim() || defaultSaveName)
+    setSubmitOpen(true)
+  }, [closeSave, defaultSaveName])
+  const submitGate = useCommunitySubmitGate({ surface: 'gradient', what: 'gradient', onOpen: openSubmitForm })
+
+  const submitToCommunity = async (author) => {
+    if (submitBusy) return
+    const name = submitName.trim()
+    if (!name) { setSubmitErr('Give the gradient a name first.'); return }
+    // Defence in depth: the form is only mounted for a signed-in person, but a
+    // sign-out mid-flow must not slip a submission through.
+    if (!user?.uid) { setSubmitOpen(false); return }
+    const payload = buildGradientPayload({ type, angle, stops, author, mesh: layouts.mesh, space })
+    const queued = payload && buildQueueRecord({ kind: 'gradient', name, user, authorName: author, payload })
+    if (!queued) { setSubmitErr('This gradient can’t be submitted. Check that every stop has a colour.'); return }
+    setSubmitErr('')
+    setSubmitBusy(true)
+    // Offline, Firestore queues the write and never rejects, so the wait is
+    // bounded. One document id per form, so a retry after a timeout cannot post
+    // a second copy if the first write lands late.
+    if (!submitAttemptRef.current) submitAttemptRef.current = newSubmissionId()
+    const id = submitAttemptRef.current
+    const write = publishToQueueOnce(queued, { id })
+    const succeeded = () => {
+      // An earlier write for this form already finished it.
+      if (submitAttemptRef.current !== id) return
+      submitAttemptRef.current = null
+      if (!mountedRef.current) return
+      // A fresh form reopens with the default name, not one already sent.
+      setSubmitName('')
+      setSubmitErr('')
+      if (submitOpenRef.current) setSubmitDone(true)
+      else toast?.('Gradient submitted for review')
+    }
+    try {
+      let timer
+      const outcome = await Promise.race([
+        write.then(() => 'sent'),
+        new Promise((resolve) => { timer = setTimeout(() => resolve('timeout'), SUBMIT_TIMEOUT_MS) }),
+      ])
+      clearTimeout(timer)
+      if (outcome === 'timeout') {
+        // The form stays as it was. If the write lands later it replaces this
+        // message with the confirmation instead of leaving a false failure.
+        write.then(succeeded, () => {})
+        if (!mountedRef.current) return
+        const offline = 'This is taking too long, so you may be offline. Your gradient is still here. Check your connection and try again.'
+        if (submitOpenRef.current) setSubmitErr(offline)
+        else toast?.(offline, 'error')
+        return
+      }
+      succeeded()
+    } catch (err) {
+      if (!mountedRef.current) return
+      const message = isPostLimit(err)
+        ? err.message
+        : err?.code === 'permission-denied'
+          ? 'The community wouldn’t accept that from this account. Sign in again and retry.'
+          : 'Couldn’t reach the review queue. Check your connection and try again.'
+      if (submitOpenRef.current) setSubmitErr(message)
+      else toast?.(message, 'error')
+    } finally {
+      if (mountedRef.current) setSubmitBusy(false)
     }
   }
 
@@ -1656,12 +1897,14 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
     const pct = Math.max(0, Math.min(100, ((e.clientX - rect.left) / rect.width) * 100))
     const idx = addStopAt(pct)
     if (idx == null) return
+    // The add took the step; the drag that places the new stop belongs to it.
+    burstRef.current.key = `position:${idx}`
     beginStopDrag(idx)
   }, [addStopAt, beginStopDrag])
 
   // The angle applies to linear and conic; a radial gradient has none, and the
   // design hides the row for it (gradAngleDisplay, D:1831).
-  const angleActive = type !== 'Radial'
+  const angleActive = type !== 'Radial' && !isMesh
 
   // Focus a freshly added handle once it exists in the DOM. Keyed on the stop
   // count so it fires exactly on the render that added one.
@@ -1774,6 +2017,23 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
       'Button gradients that keep text readable',
     ],
   })
+  const [geometryOpen, setGeometryOpen] = useState(false)
+  const [tuneOpen, setTuneOpen] = useState(() => readSession('vs-gradient-tune-open') === '1')
+  function toggleTune() {
+    writeSession('vs-gradient-tune-open', tuneOpen ? '0' : '1')
+    setTuneOpen(!tuneOpen)
+  }
+  const tuneRef = useRef(null)
+  const tuneTrigger = useRef(null)
+  useEffect(() => {
+    if (tuneOpen) tuneRef.current?.focus()
+  }, [tuneOpen])
+  const closeTune = () => {
+    writeSession('vs-gradient-tune-open', '0')
+    setTuneOpen(false)
+    const trigger = tuneTrigger.current || document.querySelector('.grd [data-tl-more] button')
+    trigger?.focus()
+  }
   const [moreOpen, setMoreOpen] = useState(() => { try { return sessionStorage.getItem('vs-gradient-gen-more') === '1' } catch { return false } })
   const toggleMore = () => setMoreOpen((o) => { try { sessionStorage.setItem('vs-gradient-gen-more', o ? '0' : '1') } catch { /* private mode */ } return !o })
   // The rail reads the stops left to right, so it is always a 90deg ramp in the
@@ -1781,10 +2041,7 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
   // itself there, which for a radial or conic would put no stop where its
   // handle sits.
   const railCss = gradientCssIn('Linear', 90, stops, supportsOklchGradients ? space : 'srgb')
-  const presetOn = (p) => p.type === type
-    && p.stops.length === stops.length
-    && [...p.stops].sort((a, b) => a.position - b.position)
-      .every((s, i) => s.color.toUpperCase() === sortedForBar[i].color.toUpperCase() && Math.round(s.position) === Math.round(sortedForBar[i].position))
+  const presetOn = (p) => presetMatches(p, { type, angle, space, stops })
   // One tile. The user's own palettes and the twelve starters share it but sit in
   // separate grids, so the starter grid always holds exactly its twelve.
   const renderPreset = (p, key) => {
@@ -1868,27 +2125,53 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
           menu: { label: 'Random', icon: 'shuffle', onSelect: pressRandom, title: randomTitle },
         },
         {
-          id: 'back', priority: 2,
+          id: 'tune', priority: 3,
+          render: () => <ToolButton ref={tuneTrigger} icon="sliders-horizontal" collapse aria-label="Random settings" aria-expanded={tuneOpen}
+            aria-controls={tuneOpen ? 'grd-random-settings' : undefined} onClick={toggleTune}>Random settings</ToolButton>,
+          menu: { label: 'Random settings', icon: 'sliders-horizontal', pressed: tuneOpen, onSelect: toggleTune },
+        },
+        {
+          id: 'reverse', priority: 2,
+          render: () => <ToolButton icon="arrows-left-right" collapse onClick={flip} aria-label="Flip the stops">Reverse</ToolButton>,
+          menu: { label: 'Flip the stops', icon: 'arrows-left-right', onSelect: flip },
+        },
+        {
+          id: 'back', priority: 2, inline: !phoneBar,
           render: () => (
             <ToolButton
               variant="square"
               icon="arrow-u-up-left"
               className="grd-back"
-              onClick={canGoBack(historyRef.current) ? goBack : undefined}
-              aria-disabled={backCount === 0 || undefined}
+              onClick={canBack ? goBack : undefined}
+              aria-disabled={!canBack || undefined}
               aria-label="Back to the previous gradient"
-              title={backCount === 0 ? 'Nothing to go back to yet' : 'Back to the previous gradient'}
+              title={canBack ? 'Back to the previous gradient' : 'Nothing to go back to yet'}
             />
           ),
-          menu: { label: 'Back', icon: 'arrow-u-up-left', ariaDisabled: backCount === 0, title: backCount === 0 ? 'Nothing to go back to yet' : 'Back to the previous gradient', onSelect: goBack },
+          menu: { label: 'Back', icon: 'arrow-u-up-left', ariaDisabled: !canBack, title: canBack ? 'Back to the previous gradient' : 'Nothing to go back to yet', onSelect: goBack },
         },
         {
-          id: 'reset', priority: 1,
+          id: 'redo', priority: 1, inline: !phoneBar,
+          render: () => (
+            <ToolButton
+              variant="square"
+              icon="arrow-u-up-right"
+              className="grd-redo"
+              onClick={canForward ? goForward : undefined}
+              aria-disabled={!canForward || undefined}
+              aria-label="Redo"
+              title={canForward ? 'Redo the change' : 'Nothing to redo yet'}
+            />
+          ),
+          menu: { label: 'Redo', icon: 'arrow-u-up-right', ariaDisabled: !canForward, title: canForward ? 'Redo the change' : 'Nothing to redo yet', onSelect: goForward },
+        },
+        {
+          id: 'reset', priority: 1, inline: !phoneBar,
           render: () => <ToolButton icon="arrow-counter-clockwise" onClick={reset} title="Reset to the starting gradient">Reset</ToolButton>,
           menu: { label: 'Reset', icon: 'arrow-counter-clockwise', onSelect: reset },
         },
         {
-          id: 'count', priority: 2, align: 'end', menu: false,
+          id: 'count', priority: 2, align: 'end', menu: false, inline: !phoneBar,
           render: () => <span className="tl-meta grd-count">{stops.length} {stops.length === 1 ? 'stop' : 'stops'}</span>,
         },
       ]}
@@ -1930,41 +2213,162 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
           )}
           exports={(
             <>
-              {/* Seams, no rows yet: "Copy CSS with finishes" (a finish is on),
-                  Curtains and Beams (their own CSS and the SVG refusal), and
-                  "Download image" (Pro). */}
-              <SaveShareItem onClick={() => copyExport(`background: ${css};`)}>Copy CSS</SaveShareItem>
-              <SaveShareItem onClick={() => copyExport(tailwindValue(css))}>Copy Tailwind class</SaveShareItem>
+              {previewPlace === 'fill' && (
+                <SaveShareItem icon="download" onClick={downloadFill} disabled={drawingFill} busy={drawingFill} hint={isPro ? '2048 px' : 'Pro'}>
+                  {drawingFill ? 'Rendering fill…' : `Download ${isMesh && fillStyle === 'plain' ? 'Mesh' : previewAsLabel.label} PNG`}
+                </SaveShareItem>
+              )}
+              <SaveShareItem onClick={() => copyExport(cssCode)}>{styledFill ? 'Copy base gradient CSS' : 'Copy CSS'}</SaveShareItem>
+              <SaveShareItem onClick={() => copyExport(tailwindValue(css))}>{styledFill ? 'Copy base Tailwind class' : 'Copy Tailwind class'}</SaveShareItem>
               <SaveShareItem
                 icon="download"
                 onClick={downloadSvg}
-                disabled={type === 'Conic'}
-                reason="SVG can't draw a conic gradient"
+                disabled={!svgAvailable}
+                reason={isMesh ? 'Use PNG or CSS for this mesh' : "SVG can't draw a conic gradient"}
                 hint={user ? undefined : 'Needs a free account'}
               >
-                Download SVG
+                {styledFill ? 'Download base gradient SVG' : 'Download SVG'}
+              </SaveShareItem>
+            </>
+          )}
+          after={(
+            <>
+              <div className="plb-menu-sub">Community</div>
+              <SaveShareItem
+                icon="users"
+                onClick={submitGate.request}
+                disabled={authLoading}
+                busy={authLoading}
+                title={authLoading ? 'Checking your account…' : undefined}
+              >
+                Submit to the community…
               </SaveShareItem>
             </>
           )}
         />
+      )}
+      {submitOpen && user?.uid && (
+        <CommunitySubmitDialog
+          noun="gradient"
+          ownerHandle={getOwnerHandle(user.email)}
+          name={submitName}
+          onNameChange={(v) => { setSubmitName(v); setSubmitErr('') }}
+          onSubmit={submitToCommunity}
+          onClose={closeSubmit}
+          error={submitErr}
+          busy={submitBusy}
+          done={submitDone ? {
+            message: 'Thanks. A reviewer checks it before it appears. Until then it is listed as pending under Your submissions in the Gradient Library, where you can also withdraw it.',
+            to: '/discover/gradients',
+            toLabel: 'See your submissions',
+          } : null}
+        >
+          <span className="plb-submit-sw" style={{ background: paintCss }} />
+        </CommunitySubmitDialog>
+      )}
+      <div className={`grd-geometry-bar${geometryOpen ? ' is-expanded' : ''}`}>
+          <ToolSection label="Shape" className="grd-geo" aside={LOCK_CAPTION}>
+            {/* Always drawn so a screen reader hears the line when it appears. */}
+            <div className="grd-geo-live" aria-live="polite">
+              {shapeMoot && <p className="grd-geo-why" id="grd-geo-why">{shapeMoot} sets its own shape, so Type and Angle don&rsquo;t change this preview. The CSS export uses the underlying gradient.</p>}
+            </div>
+            <div className={`grd-row${shapeMoot ? ' is-moot' : ''}`}>
+              <ToolPills
+                label="Gradient type"
+                describedBy={shapeMoot ? 'grd-geo-why' : undefined}
+                options={GRAD_TYPES}
+                value={type}
+                onChange={(t) => { if (t !== type && guardEdit()) { beginEdit(false); setType(t) } }}
+              />
+              <LockBtn on={locks.type} onClick={() => toggleGeometryLock('type')} className="grd-geo-lock" label={keepLabel(locks.type, 'the type')} />
+            </div>
+            <button type="button" className="grd-geom-more" aria-expanded={geometryOpen}
+              aria-label="Angle and interpolation" onClick={() => setGeometryOpen(open => !open)}>
+              <ToolIcon name="sliders-horizontal" size={16} />
+            </button>
+            {/* The row is always drawn, at the wheel's height; a radial gradient
+                says it has no angle in the same space instead of removing it. */}
+            <div className={`grd-row grd-row--angle${shapeMoot ? ' is-moot' : ''}`} role={shapeMoot ? 'group' : undefined} aria-label={shapeMoot ? 'Angle' : undefined} aria-describedby={shapeMoot ? 'grd-geo-why' : undefined}>
+              {angleActive ? (
+                <AngleWheel
+                  label="Angle"
+                  ariaLabel="Gradient angle"
+                  numberLabel="Gradient angle in degrees"
+                  value={angle}
+                  onChange={(v) => { if (v !== angle && guardEdit()) { beginEdit('angle'); setAngle(v) } }}
+                  locked={editLocked}
+                  onLockedPress={guardEdit}
+                />
+              ) : (
+                <p className="grd-angle-none" id="grd-angle-none">{type} gradients have no angle</p>
+              )}
+              <LockBtn on={locks.angle} onClick={() => toggleGeometryLock('angle')} className="grd-geo-lock grd-angle-lock" label={keepLabel(locks.angle, `the angle (${Math.round(angle)}°)`)} />
+            </div>
+            <div className="grd-interp">
+              <span className="grd-interp-k" id="grd-interp-label">Interpolation</span>
+              <div className="grd-interp-ctl">
+                <ToolPills labelledBy="grd-interp-label" describedBy="grd-interp-hint" options={SPACES} value={space} onChange={(v) => { if (v !== space) { beginEdit(false); setSpace(v) } }} />
+                {RANDOM_DRAWS_SPACE && <LockBtn on={locks.interp} onClick={() => toggleGeometryLock('interp')} className="grd-geo-lock" label={keepLabel(locks.interp, 'the interpolation')} />}
+              </div>
+              {/* Both hints sit in one grid cell, the idle one hidden, so the
+                  cell is as tall as the longer hint whichever is showing. */}
+              <div className="grd-interp-hints">
+                {SPACES.map((o) => (
+                  o.value === space
+                    ? <p key={o.value} className="grd-interp-hint" id="grd-interp-hint">{o.hint}</p>
+                    : <p key={o.value} className="grd-interp-hint is-idle" aria-hidden="true">{o.hint}</p>
+                ))}
+              </div>
+            </div>
+          </ToolSection>
+      </div>
+      {tuneOpen && (
+        <section className="grd-tune-tray" id="grd-random-settings" aria-label="Random settings"
+          ref={tuneRef} tabIndex={-1} onKeyDown={event => {
+            if (event.key === 'Escape' && !event.defaultPrevented && !event.target.closest('[role="dialog"]')) closeTune()
+          }}>
+          <GenSection
+            filters={filters}
+            setFilters={setFilters}
+            isPro={isPro}
+            onPro={gateGuided}
+            moreOpen={moreOpen}
+            onMore={toggleMore}
+            coarse={coarse}
+            chips={chips}
+            poolColours={poolColours}
+            toast={toast}
+            summary={randomSummary}
+            lockedType={lockedType}
+            lockedStops={lockedStops}
+          />
+          <button type="button" className="grd-tune-close" onClick={closeTune}>Done</button>
+        </section>
       )}
       <ToolGrid>
         <ToolMain>
           {editLocked && (
             <p className="grd-note">
               <ToolIcon name="lock-simple" size={13} />
-              <span>Gallery gradient — free to preview &amp; copy. Editing it is a Pro tool; Reset or Random to start a free, editable one.</span>
+              <span>Gallery gradient: free to preview and copy. Editing it is Pro. Press Reset or Random to start one of your own.</span>
             </p>
           )}
+          <div className="grd-preview-bar">
+            <PreviewSwitch
+              options={PREVIEW_OPTIONS}
+              value={previewPlace}
+              onChange={choosePlace}
+              label="Preview as"
+              moreLabel="More previews"
+              after={previewPlace === 'fill' ? <FillStylePicker strength={strength} onStrength={changeStrength} styles={FILL_STYLES} value={fillStyle} onChange={chooseFill} stops={stops} paint={paintCss} oklch={fxOklch} /> : null}
+            />
+          </div>
           {/* The stage is the canvas's fixed slot. */}
-          <div className="grd-stage" data-ctx={previewAs}>
-            <div className="grd-canvas" style={{ background: paintCss }} role="img" aria-label={`${type} gradient preview${PREVIEW_CONTEXTS.find((c) => c.id === previewAs)?.as || ''}`} />
-            <PreviewSample id={previewAs} paint={paintCss} stops={stops} type={type} angle={angle} />
-            <div className="grd-ctx" role="group" aria-label="Preview as">
-              {PREVIEW_CONTEXTS.map((c) => (
-                <button key={c.id} type="button" className={`grd-ctx-opt${previewAs === c.id ? ' is-on' : ''}`} aria-pressed={previewAs === c.id} onClick={() => choosePreview(c.id)}>{c.label}</button>
-              ))}
-            </div>
+          <div ref={stageRef} className="grd-stage" data-ctx={previewAs}>
+            <div className="grd-canvas" style={{ background: paintCss }} role="img" aria-label={`${type} gradient preview${previewAsLabel?.as || ''}`} />
+            <PreviewSample mesh={mesh} id={previewAs} paint={paintCss} stops={stops} type={type} angle={angle} />
+            {isPreviewStyle(previewAs) && <GradientFx strength={styledFill ? strength : 100} id={previewAs} stops={stops} paint={paintCss} oklch={fxOklch} name={specName(savedName, type)} />}
+            {isTextStyle(previewAs) && <GradientText mesh={mesh} id={previewAs} stops={stops} paint={paintCss} type={type} angle={angle} oklch={fxOklch} name={specName(savedName, type)} />}
           </div>
 
           {/* The stop rail. Press empty rail to drop a stop where you press and
@@ -2032,13 +2436,13 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
           <div className="grd-code" onKeyDown={onCodeKeyDown}>
             <div className="grd-fmt">
               <div className="grd-fmt-tabs" role="tablist" aria-label="Export format">
-                {EXPORT_FORMATS.filter(f => f.id !== 'svg' || type !== 'Conic').map(f => (
+                {EXPORT_FORMATS.filter(f => f.id !== 'svg' || svgAvailable).map(f => (
                   <button
                     key={f.id}
                     type="button"
                     role="tab"
                     aria-selected={effFmt === f.id}
-                    className={`tl-pill tl-pill--mono grd-fmt-btn${effFmt === f.id ? ' is-on' : ''}`}
+                    className={`tl-pill grd-fmt-btn${effFmt === f.id ? ' is-on' : ''}`}
                     onClick={() => { setFmt(f.id); clearTimeout(copiedTimer.current); setCopied(false) }}
                   >{f.label}</button>
                 ))}
@@ -2067,24 +2471,12 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
         </ToolMain>
 
         <ToolPanel label="Gradient controls" className="grd-panel" onKeyDown={onPanelKey}>
-          {/* Two columns at tablet width (Random and Stops, then Stop N and Shape);
+          {/* Two columns at tablet width;
               everywhere else the wrappers dissolve and the sections stack. */}
           <div className="grd-col">
-          <GenSection
-            filters={filters}
-            setFilters={setFilters}
-            isPro={isPro}
-            onPro={gateGuided}
-            moreOpen={moreOpen}
-            onMore={toggleMore}
-            coarse={coarse}
-            chips={chips}
-            poolColours={poolColours}
-            toast={toast}
-            summary={randomSummary}
-            lockedType={lockedType}
-            lockedStops={lockedStops}
-          />
+
+
+
 
           <ToolSection
             label="Stops"
@@ -2105,9 +2497,6 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
                     {coarse && <button type="button" className="grd-sel-clear" onClick={startSelecting} aria-label="Select stops">Select</button>}
                   </>
                 )}
-                <button type="button" className="grd-iconbtn" onClick={flip} aria-label="Flip the stops" title="Flip the stops">
-                  <ToolIcon name="arrows-left-right" size={13} />
-                </button>
                 <button
                   type="button"
                   className="grd-iconbtn grd-add"
@@ -2141,6 +2530,7 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
                 key={i}
                 className={`grd-stop${inSel ? ' is-on' : ''}${multi && inSel ? ' is-multi' : ''}`}
                 onContextMenu={(e) => {
+                  if (isOnLink(e.target)) return
                   // A finger's long press selects; the Tints button opens the menu there.
                   if (coarse) { e.preventDefault(); return }
                   openTintMenu(e, i, e.currentTarget.querySelector('.grd-stop-select'))
@@ -2252,13 +2642,13 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
           </div>
 
           <div className="grd-col">
-          <ToolSection label={multi ? `${targets.length} stops` : `Stop ${activeStop + 1}`} aside={LOCK_CAPTION}>
+          <ToolSection className="grd-selected-stop" label={multi ? `${targets.length} stops` : `Stop ${activeStop + 1}`} aside={<span className="grd-selected-chip" style={{ background: selected?.color }} aria-hidden="true" />}>
             {selected && (
               <div className="grd-pick">
                 <StopHexInput
                   color={selected.color}
                   label={multi ? `Hex for the ${picked.length} selected stops` : `Stop ${activeStop + 1} hex`}
-                  onCommit={(v) => updateStops(targets, { color: v })}
+                  onCommit={(v) => updateStops(targets, { color: v }, false)}
                 />
                 <button
                   type="button"
@@ -2304,51 +2694,8 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
             </div>
           </ToolSection>
 
-          <ToolSection label="Shape" className="grd-geo" aside={LOCK_CAPTION}>
-            <div className="grd-row">
-              <ToolPills
-                label="Gradient type"
-                options={GRAD_TYPES}
-                value={type}
-                onChange={(t) => { if (guardEdit()) setType(t) }}
-              />
-              <LockBtn on={locks.type} onClick={() => toggleGeometryLock('type')} className="grd-geo-lock" label={keepLabel(locks.type, 'the type')} />
-            </div>
-            {/* The row is always drawn, at the wheel's height; a radial gradient
-                says it has no angle in the same space instead of removing it. */}
-            <div className="grd-row grd-row--angle">
-              {angleActive ? (
-                <AngleWheel
-                  label="Angle"
-                  ariaLabel="Gradient angle"
-                  numberLabel="Gradient angle in degrees"
-                  value={angle}
-                  onChange={(v) => { if (guardEdit()) setAngle(v) }}
-                  locked={editLocked}
-                  onLockedPress={guardEdit}
-                />
-              ) : (
-                <p className="grd-angle-none" id="grd-angle-none">Radial gradients have no angle</p>
-              )}
-              <LockBtn on={locks.angle} onClick={() => toggleGeometryLock('angle')} className="grd-geo-lock grd-angle-lock" label={keepLabel(locks.angle, `the angle (${Math.round(angle)}°)`)} />
-            </div>
-            <div className="grd-interp">
-              <span className="grd-interp-k" id="grd-interp-label">Interpolation</span>
-              <div className="grd-interp-ctl">
-                <ToolPills labelledBy="grd-interp-label" describedBy="grd-interp-hint" options={SPACES} value={space} onChange={setSpace} />
-                {RANDOM_DRAWS_SPACE && <LockBtn on={locks.interp} onClick={() => toggleGeometryLock('interp')} className="grd-geo-lock" label={keepLabel(locks.interp, 'the interpolation')} />}
-              </div>
-              {/* Both hints sit in one grid cell, the idle one hidden, so the
-                  cell is as tall as the longer hint whichever is showing. */}
-              <div className="grd-interp-hints">
-                {SPACES.map((o) => (
-                  o.value === space
-                    ? <p key={o.value} className="grd-interp-hint" id="grd-interp-hint">{o.hint}</p>
-                    : <p key={o.value} className="grd-interp-hint is-idle" aria-hidden="true">{o.hint}</p>
-                ))}
-              </div>
-            </div>
-          </ToolSection>
+          {isMesh && <GradientArtworkEditor paint={paintCss} layout={layouts.mesh}
+            stops={stops} oklch={fxOklch} onEdit={editArtwork} onAddPoint={addStop} onColour={updateStop} locked={editLocked} />}
           </div>
         </ToolPanel>
       </ToolGrid>

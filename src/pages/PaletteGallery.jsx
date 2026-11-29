@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import PaletteGalleryGrid from '../components/discover/PaletteGalleryGrid'
 import DiscoverGalleryHero from '../components/discover/DiscoverGalleryHero'
@@ -6,20 +6,26 @@ import DiscoverResultHead from '../components/discover/DiscoverResultHead'
 import LibraryToolbar from '../components/library/LibraryToolbar'
 import LibraryFilterGroup from '../components/library/LibraryFilterGroup'
 import LibraryEmpty from '../components/library/LibraryEmpty'
-import LibraryGrid from '../components/library/LibraryGrid'
-import { LockedPaletteCard, LockedTeaseCta } from '../components/library/LockedTease'
+import LibraryGate from '../components/library/LibraryGate'
+import { reportUpgradeGate } from '../contexts/ProModalContext'
 import { useSubscription } from '../contexts/SubscriptionContext'
 import { useAuth } from '../contexts/AuthContext'
 import { useLoginPrompt } from '../contexts/LoginPromptContext'
 import GalleryCloseCta from '../components/discover/GalleryCloseCta'
-import { splitLockedLibrary, accountTierGain, galleryLimit, galleryTier, tierSentence } from '../utils/lockedPreview'
+import { splitLockedLibrary, freeOpens, galleryLimit, galleryTier, tierSentence } from '../utils/lockedPreview'
 import { classifyPalette, MOOD_IDS, MOOD_LABELS } from '../utils/paletteMood'
 import { paletteHaystack } from '../utils/paletteSearch'
 import ProLibraryStatus from '../components/library/ProLibraryStatus'
 import { useProLibrary } from '../hooks/useProLibrary'
+import useApprovedSubmissions from '../hooks/useApprovedSubmissions'
+import { communityPaletteRows, newCommunityRows, withCommunityOpen } from '../utils/approvedSubmissions'
 import { LIBRARY_PALETTE_ROWS } from '../data/paletteLibrary'
 import { LIBRARY_TOTALS } from '../data/libraryTotals'
 import { LIBRARY_RULES } from '../utils/libraryRules'
+import { countGallery, gateFor, palettePublicMatch } from '../utils/galleryCounts'
+import { filterNoun } from '../utils/galleryFilterNoun'
+import useResultsScroll from '../hooks/useResultsScroll'
+import { communityBy, paletteMeta } from '../utils/galleryMeta'
 // The stylesheet families this surface needs, split out of the one
 // render-blocking global sheet (see src/styles/deferred/). They ride this
 // route's own lazy chunk, so they arrive with it and never with the homepage.
@@ -28,6 +34,8 @@ import '../styles/deferred/library.css'
 import '../styles/deferred/tool-shell.css'
 // This page's own sheet — every selector rooted at the page root's two classes.
 import '../styles/pages/palette-gallery.css'
+// The V3 roles for the three Discover libraries, last so they win ties.
+import '../styles/pages/library-v3.css'
 
 // ── TWO QUESTIONS, TWO TRAYS ────────────────────────────────────────
 //
@@ -132,6 +140,13 @@ const SECTIONS = [
     blurb: 'Published identity colours from interfaces you already know.',
     match: (palette) => palette.kind === 'brand',
   },
+  // Only present when there are approved community palettes to show.
+  {
+    id: 'community',
+    label: 'Community',
+    blurb: 'Made by people here, approved by a reviewer.',
+    match: (palette) => palette.kind === 'community',
+  },
 ]
 
 // Moods are a pure function of the hexes, classified once per set of rows the
@@ -147,14 +162,16 @@ const SECTIONS = [
 // NOTHING IS HAND-TAGGED. The key is the palette id; the ANSWER comes from the
 // hexes alone. No `mood:` field exists on a palette and none should — a tag is
 // written once and keeps its answer after an edit changes the colours under it.
-// The card's meta line, as the design writes it: "Warm, 5 colours" — the
-// palette's first mood in MOOD_IDS order, then its size. Every mood comes from
-// the classifier, so the word is measured, not tagged.
+// The tile's meta line: the palette's first mood in MOOD_IDS order, then its
+// size ("Warm · 5 colours"); a brand system says so instead of a mood, and a
+// community palette names its maker ("By Freya Free · 4 colours"). Every mood
+// comes from the classifier, so the word is measured, not tagged.
 const cardMetaFor = (moodsById) => (palette) => {
+  if (palette.kind === 'brand') return paletteMeta(palette.colors.length, 'Brand system')
+  if (palette.kind === 'community') return paletteMeta(palette.colors.length, communityBy(palette))
   const moods = moodsById.get(palette.id) || {}
   const first = MOOD_IDS.find((id) => moods[id])
-  const size = `${palette.colors.length} ${palette.colors.length === 1 ? 'colour' : 'colours'}`
-  return first ? `${MOOD_LABELS[first]}, ${size}` : size
+  return paletteMeta(palette.colors.length, first ? MOOD_LABELS[first] : null)
 }
 
 export default function PaletteGallery({ toast }) {
@@ -172,6 +189,18 @@ export default function PaletteGallery({ toast }) {
   const pro = useProLibrary('palettes')
   const ready = pro.status === 'ready'
   const rows = pro.items ?? LIBRARY_PALETTE_ROWS
+  // Palettes the community made and a reviewer approved: read signed in or out
+  // (a refused read is an empty list), added after the library's own
+  // rows and always open. A palette the library already holds is not added twice.
+  const approved = useApprovedSubmissions('palette')
+  const communityRows = useMemo(() => newCommunityRows(rows, communityPaletteRows(approved)), [rows, approved])
+  const groupOptions = useMemo(
+    () => (communityRows.length ? [...GROUP_FILTERS, { id: 'community', label: 'Community' }] : GROUP_FILTERS),
+    [communityRows.length],
+  )
+  // The Community option leaves the menu when its rows go (a sign-out, a refresh);
+  // a filter left on it would show an empty page, so it falls back to All.
+  if (group === 'community' && !communityRows.length) setGroup('all')
   // Three rungs: anonymous → free account → Pro (utils/lockedPreview.js). Both
   // inputs must be an exact `true` to climb, so an entitlement or an auth state
   // that is still resolving shows the tier BELOW rather than the one above.
@@ -191,14 +220,17 @@ export default function PaletteGallery({ toast }) {
   // stubs standing in for the withheld ones, or the server's full list). The cap
   // counts down THAT list, never the filtered one — the distinction is the whole of
   // the prompt-library defect this module was written after.
-  const { open: browsable, locked: lockedPreviews, remaining: lockedCount, eligible } = useMemo(() => (
-    splitLockedLibrary(rows, {
+  const split = useMemo(() => (
+    // The community rows join what the viewer may open AFTER the cap: it counts
+    // the library, and approved community work is never withheld by it.
+    withCommunityOpen(splitLockedLibrary(rows, {
       unlocked: ready,
       isOpen: LIBRARY_RULES.palettes.isOpen,
       preview: LIBRARY_RULES.palettes.preview,
       limit: galleryLimit(tier),
-    })
-  ), [rows, ready, tier])
+    }), communityRows)
+  ), [rows, ready, tier, communityRows])
+  const { open: browsable, remaining: lockedCount, eligible } = split
 
   // Over the rows this viewer was handed, so a free viewer classifies ten and a
   // Pro viewer the lot. Every row in `browsable` is a full record (open rows are
@@ -212,23 +244,26 @@ export default function PaletteGallery({ toast }) {
   }, [browsable])
   const cardMeta = useMemo(() => cardMetaFor(moodsById), [moodsById])
 
-  // How many more a free account opens. Zero above the anonymous rung.
-  const accountAdds = accountTierGain({ tier, eligible, shown: browsable.length })
+  const q = query.trim().toLowerCase()
 
-  const visible = useMemo(() => {
-    const q = query.trim().toLowerCase()
-    return browsable.filter((palette) => {
-      if (group === 'brand' && palette.kind !== 'brand') return false
-      if (group === 'curated' && palette.kind !== 'curated') return false
+  // COUNTED OVER THE WHOLE LIBRARY (utils/galleryCounts.js), not over `browsable`
+  // alone. A collection or mood whose matches all sit behind the tier used to
+  // read "0 palettes" with its own gated state; now S is what this viewer has, T
+  // every match in the library, and the gate speaks for the difference. A row the
+  // viewer cannot open is matched on public facets only (never its colours, never
+  // a typed query against its hexes), so no count here is an oracle.
+  const counts = useMemo(() => countGallery(rows, split, {
+    matchOpen: (palette) => {
+      if (group !== 'all' && palette.kind !== group) return false
       // One line for all eight moods, because there is no per-mood branching
       // left to get wrong: the classifier answers, the id indexes the answer.
-      // The previous shape spelled out one comparison per mood inline, which is
-      // how a threshold ends up living in a page instead of a module.
       if (mood !== 'all' && !moodsById.get(palette.id)[mood]) return false
       if (q && !haystacks.get(palette.id).includes(q)) return false
       return true
-    })
-  }, [browsable, moodsById, haystacks, group, mood, query])
+    },
+    matchPublic: palettePublicMatch({ group, mood, query: q }),
+  }), [rows, split, group, mood, q, moodsById, haystacks])
+  const visible = counts.open
 
   const brandCount = useMemo(() => visible.filter((p) => p.kind === 'brand').length, [visible])
 
@@ -244,10 +279,14 @@ export default function PaletteGallery({ toast }) {
       : []
   ), [browsing, visible])
 
+  // Resetting leaves focus in the search field, so the next keystroke starts a
+  // new search instead of landing on a button that has just left the page.
+  const root = useRef(null)
   const clear = () => {
     setQuery('')
     setGroup('all')
     setMood('all')
+    root.current?.querySelector('.lbry-search input')?.focus()
   }
 
   // The results row names a CATEGORY only when the view actually IS that
@@ -274,118 +313,64 @@ export default function PaletteGallery({ toast }) {
   // Only the collection filter names the heading; moods span collections.
   const heading = group === 'brand' ? 'Brand palettes'
     : group === 'curated' ? 'Curated collection'
-      : 'Colours worth building with'
+      : group === 'community' ? 'Community palettes'
+        : 'Colours worth building with'
 
-  // The teased tail of the library: on the Pro rung's near side, three
-  // placeholders and one wall. Three is the gallery's desktop column count, so
-  // the tease reads as the next ROW of the collection rather than as a stub —
-  // see LOCKED_TEASE.
-  //
-  // Shown only while the view is unnarrowed. Under a search or a mood filter
-  // the user has asked a narrower question, and answering it with a paywall
-  // would be an interruption rather than an offer.
-  //
-  // ── WHY A SIGNED-OUT VISITOR GETS THE WALL AND NO PLACEHOLDERS ────────────
-  //
-  // LockedPaletteCard stamps every placeholder "Pro". For a signed-in free
-  // viewer that is true — the next rows really are the paid ones. For a
-  // signed-out visitor it is NOT: the next seven arrive with a free account
-  // that costs nothing, so three cards reading "Pro" would price them wrong on
-  // the one screen where the offer is being made. The pill is inside
-  // components/library/LockedTease.jsx and is not this stream's file, so rather
-  // than mislabel the rows, the anonymous rung ships the wall alone and states
-  // the two numbers. If that card ever takes a tier-aware label, the
-  // placeholders belong here too — see the report note.
+  // The gate (components/library/LibraryGate) shows whenever the viewer is withheld
+  // a match, under a collection, a mood or a search too: a narrower question that
+  // the cap answers with "none" is exactly when the way on is wanted. Never while
+  // a Pro library is on its way.
   const anonymous = tier === 'anonymous'
   const proPending = pro.active && !ready
+  const proFailed = pro.status === 'error' || pro.status === 'refused'
+  const gate = gateFor({ tier, counts, pending: proPending })
+  // Where the viewer stands on the ladder, in words, for the close.
+  const ladderLine = tierSentence({ tier, shown: browsable.length - communityRows.length, total: rows.length, eligible, noun: 'palettes' })
+  // What a free account opens in all; the gate names it, not the count on screen.
+  const opens = freeOpens({ eligible })
+  // What a filter leaves, as a noun, for the count line and the gate.
+  const nounFilters = {
+    collection: group !== 'all' ? group : null,
+    mood: mood !== 'all' ? MOOD_LABELS[mood] : null,
+    query,
+  }
+  const nounFor = (count) => filterNoun('palettes', nounFilters, count)
 
-  // A collection this viewer has no open row of at all, while palettes are
-  // still withheld: the tier cap fell before it. No mood or search can fill it,
-  // so "no palettes match" would be false; the state says it is gated instead.
-  // Keyed off the rows rather than the chip, so it ends by itself the day a
-  // free row of that kind exists.
-  const gatedKind = group !== 'all' && !proPending && lockedCount > 0
-    && !browsable.some((palette) => palette.kind === group)
-  const gatedNoun = group === 'brand' ? 'Brand' : 'Curated'
-  const gatedEmpty = gatedKind && visible.length === 0
-  // Brand systems are flagged Pro outright (see LIBRARY_RULES), so no account
-  // opens them; a curated collection hidden by the cap does open with one.
-  const brandNeedsPro = group === 'brand'
-  // Where the viewer stands on the ladder, in words, for the wall and the close.
-  const ladderLine = tierSentence({ tier, shown: browsable.length, total: rows.length, eligible, noun: 'palettes' })
-  const lockedBlock = proPending ? null : lockedCount > 0 ? (
-    anonymous ? (
-      // Same shape and the same stylesheet as LockedTeaseCta, with the one
-      // difference that makes it a different rung: the action opens the app's
-      // own sign-in gate (LoginPromptContext, `free: true` — a free account, not
-      // a purchase) instead of the Pro modal. Nothing here is a second gate;
-      // the data was already withheld above.
-      <div className="lockt-cta">
-        <div className="lockt-cta-copy">
-          <p className="lockt-cta-head">{`Another ${accountAdds} ${accountAdds === 1 ? 'palette' : 'palettes'} with a free account`}</p>
-          <p className="lockt-cta-body">{ladderLine}</p>
-        </div>
-        <button
-          type="button"
-          className="btn btn-accent lockt-cta-btn"
-          onClick={() => requireLogin('browse more of the palette library', { free: true, signup: true })}
-        >
-          Create your free account
-        </button>
-      </div>
-    ) : (
-      <>
-        {/* NOT aria-hidden as a group. The placeholder SHAPES are hidden inside
-            the card, but a palette's name is a real fact and the whole tease, so
-            a screen-reader user hears "Figma · Pro" exactly as a sighted one
-            reads it. Nothing announced here is invented, because the card holds
-            no values to invent. */}
-        {/* The locked grid names itself too. A screen-reader user meets three
-            more cards after the free ones and needs to know why they differ;
-            without a name this is an unexplained second grid. */}
-        <h4 className="sr-only" id="pgl-locked-more">Palettes included with Pro</h4>
-        <LibraryGrid className="pgal-grid" labelledBy="pgl-locked-more">
-          {lockedPreviews.map((preview) => <LockedPaletteCard key={preview.id} preview={preview} gate="palette-library-locked-card" />)}
-        </LibraryGrid>
-        <LockedTeaseCta
-          gate="palette-library-brand-lock"
-          heading={`Another ${lockedCount} ${lockedCount === 1 ? 'palette' : 'palettes'} with Pro`}
-          body={`Free covers ${browsable.length} of the ${rows.length}. Pro opens the remaining ${lockedCount}, including every brand system.`}
-          action="See what Pro includes"
-        />
-      </>
-    )
-  ) : null
+  // After a filter or a search the results change length. When the heading has
+  // ended up under the sticky toolbar, put it back below it.
+  const results = useRef(null)
+  useResultsScroll(results, [group, mood, q])
 
   return (
-    <div className="sec lib-surface pgl-page">
-      {/* The design's blurb, with the one fact in it made true: the file says
-          "Seventy-one", the library holds 101 today (64 curated, 37 brand
-          systems, 30 of them Pro), so the number is derived rather than typed.
-          The masthead does not open a hole when the copy is short — see the
-          height note above .dgh-hero in global.css. */}
+    <div ref={root} className="sec lib-surface lib-v3 pgl-page">
+      {/* The blurb names the library's size only for a Pro viewer whose full
+          library has arrived or is arriving: when it failed to load, the number
+          would promise what is not on screen. The number is derived rather than
+          typed. */}
       <DiscoverGalleryHero
         title="Palette Library"
-        description={`${isPro === true ? `${LIBRARY_TOTALS.palettes} palettes` : 'Palettes'}, named for the job they do. Open one and it lands in the builder with every stop editable.`}
+        description={`${isPro === true && !proFailed ? `${LIBRARY_TOTALS.palettes} palettes` : 'Palettes'}, named for the job they do. Open one and it lands in the builder with every stop editable.`}
       />
 
       <LibraryToolbar
         className="pgl-toolbar"
+        sheetTitle="Mood"
+        sheetClassName="lib-v3"
         quick={0}
         activeFilters={(group !== 'all' ? 1 : 0) + (mood !== 'all' ? 1 : 0)}
         search={{
           value: query,
           onChange: setQuery,
-          // Says what the field now matches. The Gradient Library's reads
-          // "by name, hex or mood"; this one also has the hue names.
-          placeholder: 'Search by name, hex, colour or mood…',
+          // Short enough to show whole in the field at 390px; the field still
+          // matches name, hex, colour and mood.
+          placeholder: 'Search palettes',
           label: 'Search palettes',
         }}
         action={(
-          <Link className="pgl-build-link" to="/create/palette">
+          <Link className="pgl-build-link ui-pill ui-pill-out" to="/create/palette">
             <span className="pgl-build-label">Create a palette</span>
             <span className="pgl-build-icon" aria-hidden="true">
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M7 17 17 7M8 7h9v9" /></svg>
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M7 17 17 7M8 7h9v9" /></svg>
             </span>
           </Link>
         )}
@@ -395,7 +380,7 @@ export default function PaletteGallery({ toast }) {
           triggerLabel="Collection"
           value={group}
           onChange={setGroup}
-          options={GROUP_FILTERS}
+          options={groupOptions}
         />
         {/* A MENU, at every width, and that is measured rather than assumed —
             see the `alwaysCollapsed` note in LibraryFilterGroup. Nine options
@@ -439,33 +424,31 @@ export default function PaletteGallery({ toast }) {
           effect was that the one heading answering "what am I looking at"
           sat in no landmark at all. Nothing here is new copy — the same
           head, the same empty state, one element moved. */}
-      <section aria-labelledby="pgl-grid-heading">
-        {gatedEmpty || proPending ? (
-          // The shared head's count is a live region of its own; here "0
-          // palettes" would be read out on the same tap as the gated message
-          // below, so the head stands down to its heading and the status node
-          // is the one announcer. The same while a Pro library is on its way:
-          // the count of the free rows would be the wrong number to print.
-          <div className="drh-head">
-            <div>
-              <h2 id="pgl-grid-heading">{heading}</h2>
-            </div>
-          </div>
-        ) : (
-          <DiscoverResultHead
-            title={heading}
-            count={visible.length}
-            // The whole library's size beside the part this viewer has, so the
-            // count never contradicts the wall below it. Unnarrowed views only:
-            // under a filter the number is how many of the open rows match.
-            total={lockedCount > 0 && browsing ? rows.length : undefined}
-            noun="palette"
-            id="pgl-grid-heading"
-          />
-        )}
+      <section ref={results} className="lib-results" aria-labelledby="pgl-grid-heading">
+        <DiscoverResultHead
+          title={heading}
+          // No count while a Pro library is on its way: the number of free rows
+          // would be the wrong one. Otherwise S is what this viewer has and T the
+          // whole library's matches, under every filter. Where the locked rows
+          // cannot say whether they match (their stubs lack the facet) T is only
+          // a floor, so it is left off, and with nothing shown the line goes.
+          count={proPending || (counts.lockedUnknown && counts.S === 0) ? undefined : counts.S}
+          total={counts.lockedUnknown ? undefined : counts.T}
+          noun={nounFor(1)}
+          nounPlural={nounFor(2)}
+          id="pgl-grid-heading"
+        />
+
+        {/* A Pro viewer's library is loading or failed: the line sits directly
+            under the heading it qualifies, with Retry beside it. */}
+        {proPending && <ProLibraryStatus library={pro} noun="palette library" row />}
 
         {visible.length ? (
           <>
+            {/* Every card is about a dozen tab stops, so a keyboard user gets a
+                way past the lot. It reuses the site's skip link: out of view
+                until focused, then shown at the top of the screen. */}
+            <a className="skip-link" href="#pgl-after-grid">Skip past the palettes</a>
             {browsing ? (
               <>
                 {grouped.map((section) => (
@@ -475,7 +458,7 @@ export default function PaletteGallery({ toast }) {
                         sectioning a list this long rather than filtering it. */}
                     <div className="pgl-section-head">
                       <h3 id={`pgl-section-${section.id}`}>{section.label}</h3>
-                      <span className="pgl-section-count">{section.palettes.length}</span>
+                      <span className="pgl-section-count">{section.palettes.length} {section.palettes.length === 1 ? 'palette' : 'palettes'}</span>
                       <p className="pgl-section-blurb">{section.blurb}</p>
                     </div>
                     <PaletteGalleryGrid
@@ -487,14 +470,7 @@ export default function PaletteGallery({ toast }) {
                     />
                   </div>
                 ))}
-                {/* AFTER the sections, not inside the last one. It used to hang
-                    off the Brand systems group, because the only locked rows
-                    were brands and that group was always rendered. Under the
-                    tier cap neither is true: the withheld tail starts in
-                    whichever group the cap fell in, and a group with nothing
-                    open is not rendered at all — so a wall nested in it would
-                    vanish exactly when it is the only thing left to say. */}
-                {lockedBlock}
+                <div id="pgl-after-grid" className="pgl-after" tabIndex={-1} />
               </>
             ) : (
               <>
@@ -505,73 +481,36 @@ export default function PaletteGallery({ toast }) {
                   </p>
                 )}
                 <PaletteGalleryGrid toast={toast} palettes={visible} metaOf={cardMeta} hexChips />
-                {/* `mood === 'all'` is now written out. It used to be implied — one
-                    tray meant picking Dark cleared Brand — and with two trays
-                    the rule two comments above ("under a search or a mood filter
-                    the user has asked a narrower question") has to be stated or
-                    it silently stops being true. */}
-                {mood === 'all' && !query.trim() && lockedBlock}
+                <div id="pgl-after-grid" className="pgl-after" tabIndex={-1} />
               </>
             )}
           </>
-        ) : (gatedKind || proPending) ? null : (
-          <>
-            <LibraryEmpty
-              className="pgl-empty"
-              title="No palettes match that combination."
-              detail="Try a broader search, or reset the mood and collection filters."
-              onClear={clear}
-            />
-            {/* The generic empty arm: reached for group `all`, while Pro is still
-                loading, and when nothing is withheld (a collection emptied by
-                the tier cap is handled by the status node below). The wall is
-                the unnarrowed view's offer and nothing more. */}
-            {mood === 'all' && !query.trim() && lockedBlock}
-          </>
+        ) : proPending || counts.T > 0 || counts.lockedUnknown ? null : (
+          // Shown only when the whole library holds no match: a match behind the
+          // tier is the gate's to answer, never an empty state.
+          <LibraryEmpty
+            className="pgl-empty"
+            title="No palettes match that combination."
+            detail="Try a broader search, or reset the mood and collection filters."
+            onClear={clear}
+          />
         )}
-        {/* A collection emptied by the tier cap says why and where to go, in
-            place of the "no match" state and the placeholder wall: one offer,
-            and the bottom close below stands down. The polite live region is
-            mounted empty and filled on the tap, because a region that arrives
-            already holding its text is not reliably announced. It is the only
-            live region in this state (the head's count steps aside above) and
-            adds no box of its own to the block flow. */}
-        <div role="status">
-          {gatedEmpty && (
-            anonymous && !brandNeedsPro ? (
-              // A curated collection emptied by the anonymous cap really does
-              // open with a free account, so that is the offer here.
-              <div className="lockt-cta">
-                <div className="lockt-cta-copy">
-                  <p className="lockt-cta-head">{`${gatedNoun} palettes need an account`}</p>
-                  <p className="lockt-cta-body">Create a free account to see more of the library. Pro opens all of it.</p>
-                </div>
-                <button
-                  type="button"
-                  className="btn btn-accent lockt-cta-btn"
-                  onClick={() => requireLogin('browse more of the palette library', { free: true, signup: true })}
-                >
-                  Create your free account
-                </button>
-              </div>
-            ) : (
-              <LockedTeaseCta
-                gate="palette-library-brand-chip"
-                heading={`${gatedNoun} palettes are part of Pro`}
-                body={anonymous
-                  ? `${gatedNoun} palettes need Pro. ${accountAdds > 0 ? `A free account opens ${accountAdds} more curated palettes; ` : ''}Pro opens all ${rows.length}.`
-                  : `Another ${lockedCount} ${lockedCount === 1 ? 'palette opens' : 'palettes open'} with Pro${group === 'brand' ? ', including every brand system' : ''}.`}
-                action="See what Pro includes"
-              />
-            )
-          )}
-        </div>
       </section>
 
-      {/* A Pro viewer's stand-in for the upsell, whatever the filters: the rest
-          of the library is loading or failed, and a narrowed result should say
-          why it may be short. */}
-      {proPending && <ProLibraryStatus library={pro} noun="palette library" />}
+      {/* The tier gate, after the results and before the closing line, in every
+          view: what you have, a glimpse of more, then how to get it. It stands
+          after the section so it is there too when a filter leaves nothing open. */}
+      <LibraryGate
+        kind="palettes"
+        id="pgl-gate-h"
+        gate={gate}
+        counts={counts}
+        opens={opens}
+        nounFor={nounFor}
+        onSignup={() => requireLogin('browse more of the palette library', { free: true, signup: true })}
+        onLogin={() => requireLogin('browse more of the palette library', { free: true })}
+        onPlans={() => reportUpgradeGate('palette-library-tier-lock')}
+      />
 
       {/* AFTER the grid, the locked tease and the empty state alike — last child
           of the page, which is what "at the very bottom" has to mean if it is to
@@ -597,11 +536,11 @@ export default function PaletteGallery({ toast }) {
       {proPending ? null : isPro === true ? (
         <GalleryCloseCta
           className="pgl-cta"
-          detail="Build one in the Palette Builder — then submit it to the community from there."
+          detail="Build one in the Palette Builder, then submit it to the community from there."
           action="Create and submit your own"
           to="/create/palette"
         />
-      ) : !(mood === 'all' && !query.trim()) && lockedCount > 0 && !gatedKind ? (
+      ) : !gate && lockedCount > 0 ? (
         // A signed-out visitor's next step is the free account, with the same
         // numbers the wall states; a free account's next step is Pro.
         anonymous ? (

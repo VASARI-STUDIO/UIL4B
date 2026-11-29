@@ -142,7 +142,7 @@ test('storage that throws does not crash the router', () => {
 })
 
 test('the signed-in home is the User Home, not the sales page', () => {
-  // Founder direction, 2026-09-05, approved explicitly: a signed-in visitor
+  // A signed-in visitor
   // who navigates to the site lands on the dashboard, not on the page selling
   // it to them. Onboarding’s exit shares that destination, so it is pinned
   // here rather than left as a literal in five assertions above.
@@ -247,13 +247,13 @@ test('both completion paths go through one function', () => {
   // Two call sites that each had to remember to write the profile is how the
   // skip path lost it in the first place.
   const src = stripComments(read('src/pages/Onboarding.jsx'))
-  assert.ok(/const markOnboardingComplete = /.test(src))
+  assert.ok(/function completeOnboarding\(/.test(src))
   // persist() used to be pinned by its exact signature, `() =>
   // markOnboardingComplete(answers)`. There are no survey answers now, and it
   // carries the first-win choice instead. The invariant that actually mattered
   // is what is asserted: persist() DELEGATES rather than writing the profile
   // itself, so there stays exactly one writer.
-  assert.ok(/const persist = \([^)]*\) => markOnboardingComplete\(/.test(src),
+  assert.ok(/const persist = \([^)]*\) => completeOnboarding\(/.test(src),
     'finishing must reuse the same writer')
   assert.equal((src.match(/updateProfile\?\.\(/g) || []).length, 1,
     'exactly one place may write onboarding completion to the profile')
@@ -279,4 +279,17 @@ test('the one answer still collected has a reader', () => {
   const admin = stripComments(read('src/pages/Admin.jsx'))
   assert.ok(/onboarding\?\.firstWin/.test(admin),
     'onboarding.firstWin must be read somewhere, or it must not be written')
+})
+
+test('signing out drops the new-account onboarding flag', () => {
+  // The flag routes the next signed-in render to /onboarding as a brand-new
+  // account. A new account that signs out before it gets there must not leave
+  // it raised for whichever account signs in next in this tab.
+  const src = stripComments(read('src/contexts/AuthContext.jsx'))
+  const handler = /const onAuthUser = \(fbUser\) => \{[\s\S]*?\r?\n {4}\}\r?\n/.exec(src)?.[0] || ''
+  assert.ok(handler, 'the auth state handler must still exist')
+  const signedOut = handler.slice(handler.lastIndexOf('} else {'))
+  assert.ok(/setFirebaseUser\(null\)/.test(signedOut), 'the signed-out branch must be the last else')
+  assert.ok(/setPendingOnboarding\(false\)/.test(signedOut),
+    'the signed-out branch must clear the new-account onboarding flag')
 })

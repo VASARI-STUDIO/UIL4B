@@ -15,8 +15,14 @@ import { I18nProvider } from './contexts/I18nContext'
 import RouteErrorBoundary from './components/RouteErrorBoundary'
 import { installGlobalErrorCapture } from './utils/errorReport'
 import { handlePreloadError } from './utils/lazyRoute'
+import { prepareReload } from './components/spectrum/usePageAnchors'
 import { exampleLoading } from './components/palette/examples/loading'
 import './styles/global.css'
+import './styles/v3-shell.css'
+import './styles/v3-menus.css'
+import './styles/v3-overlays.css'
+import './styles/v3-marketing.css'
+import './styles/v3-edge.css'
 import { installDownloadObserver } from './utils/downloadObserver'
 
 // Recent exports: every tool download is recorded where
@@ -33,13 +39,16 @@ window.addEventListener('vite:preloadError', (event) => {
   // A palette preview example that fails to download is answered by its own
   // "This example didn't load" state, and a reload would close the dialog.
   if (exampleLoading()) return
-  let storage = null
+  let storage
   try { storage = window.sessionStorage } catch { storage = null }
   handlePreloadError(event, {
     online: true,
     storage,
     now: Date.now(),
-    reload: () => window.location.reload(),
+    reload: () => {
+      prepareReload()
+      window.location.reload()
+    },
   })
 })
 

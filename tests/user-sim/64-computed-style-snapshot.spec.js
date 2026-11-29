@@ -114,6 +114,14 @@ const ONLY_ROUTES = (process.env.UPDATE_STYLE_ROUTES || '').split(',').map((r) =
 // Elements a redesigned route gained. They join the measure only while
 // regenerating; once they are in the fixture they are compared like any other.
 const ADDED_SELECTORS = {
+  // The front door's classes, re-derived from the rendered page after the redesign: the nav bar,
+  // the hero with its command bar and search, and the footer. Only what is mounted on arrival;
+  // the sections below load as the visitor nears them, so they are not frozen here.
+  '/': ['.sr-only', '.sp-footer-col', '.sp-footer-col-h', '.brand-logo', '.brand-logo--lockup', '.spnav', '.spnav-bar',
+    '.spnav-mark', '.spnav-word', '.brand-logo-wide', '.spnav-end', '.hh-hero', '.hh-glow', '.hh-copy', '.hh-h1', '.hh-h1-mark',
+    '.hh-sub', '.hh-cta', '.hh-go', '.hh-go-disc', '.hh-ghost', '.ui-pill-out', '.hh-search', '.sp-search', '.hcmd', '.hcmd-bar',
+    '.hcmd-prompt', '.hcmd-input', '.hcmd-kbd', '.sp-search-ghost', '.sp-search-rot', '.hh-fig', '.hh-slot', '.hh-loop',
+    '.lp-root', '.sp-footer', '.sp-footer--home', '.sp-footer-sky', '.sp-footer-horizon', '.sp-footer-core'],
   // The guide shell's contents (rail from 1080, disclosure below), the content
   // column and the end-of-guide rows. Each is painted at only one of the two
   // widths, so the other width simply carries fewer rows.
@@ -123,21 +131,97 @@ const ADDED_SELECTORS = {
   // Below 768px a Create tool's primary is in the dock fixed to the foot of the screen, not
   // the toolbar (`.tl-primary` is not rendered at 390 any more). The dock takes its place
   // in the measure at 390; it is not mounted at 1440.
+  // The dashboard's own classes replace the old page's `.uh-*` hooks. Those the signed-out example
+  // kit does not mount are skipped by the measure.
+  '/projects': ['.db', '.db-wrap', '.db-main', '.db-head', '.db-title', '.db-today', '.db-greetw', '.db-col', '.db-sheet',
+    '.db-kit', '.db-plate', '.db-part', '.db-lbl', '.db-meta', '.db-stop', '.db-dstops', '.db-hexes', '.db-hex',
+    '.db-ts', '.db-ratio', '.db-files', '.db-code', '.db-fm', '.db-fname', '.db-fsample', '.db-icons', '.db-go', '.db-ghost',
+    '.db-link', '.db-open', '.db-opent', '.db-textbtn', '.db-tl', '.db-ring', '.db-bt', '.db-shelf', '.db-plan', '.db-perks',
+    '.db-bar', '.db-end', '.db-status', '.db-sr', '.db-sch', '.db-circle', '.db-img', '.db-mono', '.db-group', '.db-minis',
+    '.db-mini', '.db-gt', '.db-more', '.db-find', '.db-input', '.db-tick', '.db-also', '.db-anchor'],
+  // The V3 community page replaced the old `.cmh-*` hub: head, toolbar, filters and the grid of
+  // tiles. Classes for dialogs and empty states are not mounted on arrival and are skipped.
+  '/community': ['.cm-page', '.cm-head', '.cm-head-copy', '.cm-h1', '.cm-lead', '.cm-head-actions', '.cm-btn',
+    '.cm-btn-ink', '.cm-btn-line', '.cm-btn-tonal', '.cm-toolbar', '.cm-search', '.cm-search-ic', '.cm-input', '.cm-count',
+    '.cm-selects', '.cm-select', '.cm-seg', '.cm-grid', '.cm-tile', '.cm-frame', '.cm-frame-link', '.cm-tile-meta',
+    '.cm-tile-title', '.cm-discs', '.cm-disc', '.cm-heart', '.cm-more', '.cm-maker-link', '.cm-sample'],
   '/create/palette': ['.tl-dock'],
   '/create/semantic-color': ['.tl-dock'],
   '/create/gradient': ['.tl-dock'],
   '/create/tint': ['.tl-dock'],
   '/create/contrast': ['.tl-dock'],
-  '/create/alt-text': ['.tl-dock'],
-  '/create/font-gallery': ['.fg-card-reveal', '.fg-card-pangram', '.fg-card-weights', '.fg-card-step', '.fg-card-meta',
-    '.fg-card-skeleton', '.fg-results', '.fg-count', '.fg-bar2', '.fg-search', '.fg-pair-link'],
+  '/create/alt-text': ['.tl-dock', '.alt-dropzone', '.ai-image-consent', '.alt-brief', '.alt-guide'],
+  // Font Gallery: the phone's single filter bar (`.fg-bar2`) and the desktop's second row of
+  // category pills, preview field and selects (`.fg-row2`), plus the grid and the title.
+  // `.fg-pair-link` is painted from the desktop width only.
+  '/create/font-gallery': ['.fg-card-meta',
+    '.fg-card-skeleton', '.fg-results', '.fg-count', '.fg-bar2', '.fg-search', '.fg-pair-link',
+    '.fg-row2', '.fg-cats', '.fg-preview-field', '.fg-preview-k', '.fg-view', '.fg-view-btn', '.tl-select', '.tl-select-k',
+    '.tl-select-v', '.tl-pills', '.tl-pill', '.tl-title', '.fg-grid', '.fg-more-btn'],
+  // Font Pair. On a phone the families and suggestions live in sheets that are not mounted until
+  // opened, so the phone carries the family rows (`.fpr-frow*`), the dock pills and the output
+  // column instead of the panel and the cards. On the desktop width the panel, family cards and
+  // suggestion rows are mounted. The stage head (title, presets), the Street specimen and the delivery block
+  // are painted at both widths.
+  '/create/font-pair': ['.fpr-fampair', '.fpr-frow', '.fpr-frow-t', '.fpr-frow-n', '.fpr-frow-w', '.fpr-frow-chev',
+    '.fpr-pill', '.fpr-pill-l', '.fpr-pill-n', '.fpr-presets', '.fpr-input--stage', '.fpr-street', '.fpr-street-photo',
+    '.fpr-plate', '.fpr-plate--cap', '.fpr-plate--tag', '.fpr-street-page', '.fpr-street-lead', '.fpr-street-h',
+    '.fpr-street-voice', '.fpr-street-p', '.fpr-specimen--street', '.fpr-chev', '.tl-code', '.tl-pills', '.tl-pill',
+    '.tl-body', '.tl-grid', '.tl-main', '.tl-toolbar',
+    '.fpr-sug-group', '.fpr-reason', '.fpr-card-cta', '.svt-trigger-label'],
+  // Type Scale. The phone carries the docked ratio chip, the sheet trigger and the Kerbside
+  // screen (`.tsk*`); the desktop carries the ladder, the Kerbside page and the half switch.
+  '/create/type-scale': ['.tl-dock', '.tsc-dock-ratio', '.tsc-dock-ratio-v', '.tsc-dock-save', '.svt-wrap', '.svt-trigger',
+    '.tsc-copy-primary', '.tsc-width-btn', '.tsc-view', '.tsc-kerb', '.tsk-hdr', '.tsk-ln', '.tsk-pt', '.tsk-tag', '.tsk-track',
+    '.tsk-route', '.tsk-rider', '.tsk-foot'],
   // /sitemap now wears the /tools shell and none of its old class names exist, so the
   // frozen list would keep only the few shell classes. These are the page's own hooks.
-  '/sitemap': ['.spm-intro', '.spm-h1', '.spm-lede', '.spt-section', '.spt-h2', '.spt-sub', '.spt-group', '.spt-rail',
-    '.spt-gtile', '.spt-gmeta', '.spt-gdesc', '.spt-rows', '.spt-row', '.spt-row--text', '.spt-thumb', '.spt-row-text',
-    '.spt-lbl', '.spt-note', '.spt-route', '.spt-route-seg', '.spt-row-go', '.spt-cols', '.spt-col', '.sp-footer',
-    '.spm-hero', '.spm-hero-copy', '.spm-spacer', '.sp-grain', '.spectrum', '.spt-section--last', '.spt-art', '.sp-footer-inner',
+  '/sitemap': ['.mk-intro', '.mk-intro-copy', '.mk-h1', '.mk-lead', '.mk-sec', '.mk-h2', '.mk-sub', '.mk-group', '.mk-rail',
+    '.mk-gtile', '.mk-gmeta', '.mk-gdesc', '.mk-rows', '.mk-row', '.mk-row--text', '.mk-thumb', '.mk-row-text',
+    '.mk-lbl', '.mk-note', '.mk-route', '.mk-route-seg', '.mk-row-go', '.mk-cols', '.mk-col', '.sp-footer',
+    '.mk-spacer', '.mk-wrap', '.spectrum', '.mk-sec--last', '.mk-soon', '.sp-footer-inner',
     '.sp-footer-grid', '.sp-footer-brand', '.sp-footer-say', '.sp-footer-cta', '.sp-footer-col', '.sp-footer-col-h'],
+  // The V3 surface index (/discover and /learn): doors, today's picks and the section heads replaced
+  // the old card grid. Taken from SurfaceIndex.jsx; a class the page does not mount at a width is
+  // skipped by the measure, so listing one is safe. Without these, regenerating can only shrink the
+  // two routes to whatever the old list still matches.
+  '/discover': ['.srf', '.srf-wrap', '.srf-head', '.srf-h1', '.srf-hint', '.srf-sec', '.srf-h2', '.srf-after', '.srf-row1',
+    '.srf-row2', '.srf-door', '.srf-plate', '.srf-door-t', '.srf-door-c', '.srf-door-d', '.srf-meta', '.srf-go', '.srf-also',
+    '.srf-today', '.srf-tt', '.srf-tl', '.srf-td', '.srf-td-n', '.srf-td-l', '.srf-pal', '.srf-stop', '.srf-tile', '.srf-fonts',
+    '.srf-icons', '.srf-names', '.srf-nm'],
+  '/learn': ['.srf', '.srf-wrap', '.srf-head', '.srf-h1', '.srf-hint', '.srf-sec', '.srf-h2', '.srf-after'],
+  // /learn/help is a job list beside one answer. The old section and answer
+  // classes are gone; these are the router's own hooks. The stage is painted
+  // from 960px only, so the phone width carries fewer rows.
+  '/learn/help': ['.hlp-hero', '.hlp-h1', '.hlp-lede', '.hlp-hint', '.hlr-q', '.hlr-grid', '.hlr-jobs', '.hlr-job', '.hlr-tick',
+    '.hlr-stage', '.hlr-ans', '.hlr-h2', '.hlr-lede', '.hlr-demo', '.hlr-seed', '.hlr-seed-pick', '.hlr-seed-hex', '.hlr-strip',
+    '.hlr-stop', '.hlr-stop-sw', '.hlr-stop-n', '.hlr-read', '.hlr-leaves', '.hlr-btn', '.hlr-btn--ink', '.hlr-seg', '.hlr-ladder',
+    '.hlr-note', '.hlr-search', '.hlr-icons', '.hlr-drop', '.hlr-store', '.hlr-more', '.hlr-allow', '.hlr-bar'],
+  // /plans is the pair of plan cards, the comparison and the closing call. These are the classes painted at
+  // either width, so the stacked comparison (under 1200) and the table (from 1200) each carry their own.
+  '/plans': [
+    '.sp-grain', '.pa-wrap', '.pa-head', '.pa-h1', '.pa-lead', '.pa-hpl', '.pa-pair', '.hpl-card', '.hpl-pro',
+    '.pa-pro', '.hpl-edge', '.pa-pro-grid', '.pa-pro-top', '.pa-proline', '.pa-planrow', '.hpl-plan', '.pl-switch',
+    '.pl-seg', '.pl-on', '.hpl-tagline', '.pa-price', '.pa-amt', '.pa-per', '.pa-slot', '.pa-fig', '.pa-covers',
+    '.pa-cover', '.pa-cover--book', '.pa-cover--deck', '.pa-cap', '.pa-act', '.pa-cta', '.hpl-btn', '.hpl-go',
+    '.pa-go', '.hpl-go-icon', '.pa-foot', '.hpl-prolist', '.hpl-row-t', '.hpl-row-s', '.hpl-more', '.hpl-free',
+    '.hpl-amount', '.hpl-note', '.pa-freenote', '.hpl-freelist', '.hpl-minus', '.hpl-freefoot', '.hpl-ghost',
+    '.ui-pill-out', '.pl-panel', '.pl-stack', '.pl-sh', '.pl-srow', '.pl-val', '.pl-val--free', '.pl-vl', '.pl-vv',
+    '.pl-n', '.pl-val--pro', '.pl-v', '.pl-ssame', '.pa-faq', '.pa-faq-grid', '.pa-h2', '.pl-item', '.pl-q', '.pl-pm',
+    '.pl-pmv', '.pl-endq', '.pa-more', '.pa-more-h', '.pa-more-p', '.hpl-link', '.pa-help', '.hm-close',
+    '.hm-close-in', '.hm-close-btns', '.hm-close-ghost', '.hm-close-cta', '.hm-close-icon', '.pl-bar', '.pl-bar-text',
+    '.pl-bar-top', '.pl-bar-pro', '.pl-bar-sub', '.pl-bar-go', '.sp-footer', '.sp-footer--home',
+    '.sp-footer--no-page', '.sp-footer-sky', '.sp-footer-horizon', '.sp-footer-core', '.sp-footer-inner',
+    '.sp-footer-grid', '.sp-footer-brand', '.sp-footer-say', '.sp-footer-links', '.sp-footer-col', '.sp-footer-col-h',
+    '.sp-footer-col--legal', '.sp-footer-legal', '.sp-footer-copy', '.sp-footer-place', '.sp-footer-attrib',
+    '.sp-footer-attrib-icon', '.sp-footer-mark', '.pl-t', '.pl-ink', '.pl-headpro', '.pl-headlabel', '.pl-pill',
+    '.pl-gh', '.pl-ghin', '.pl-r', '.pl-l', '.pl-f', '.pl-p', '.pl-same',
+  ],
+  // Privacy on the single-column plain page: its own head, sections, table and aside.
+  '/privacy': [
+    '.pv3', '.lgl', '.lgl-doc', '.lgl-head', '.pv-h1', '.lgl-h', '.lgl-sec', '.lgl-p', '.lgl-list', '.lgl-a',
+    '.lgl-aside', '.lgl-updated', '.lgl-table-wrap', '.lgl-table', '.storage-table',
+  ],
 }
 
 const baseline = JSON.parse(fs.readFileSync(BASELINE_FILE, 'utf8'))
@@ -245,8 +329,14 @@ const measureOnce = (page, selectors) => page.evaluate(({ selectors, props }) =>
    * the same run — 65,358 of 65,373 values agreed — which is what makes a single
    * differing value in them worth reading as a regression. */
   const LAYOUT_RESOLVED = new Set(['margin-left', 'margin-right', 'grid-template-columns'])
+  /* Chromium 158 (Playwright 1.65) serialises the computed `flex-start` and
+   * `flex-end` of align-items and justify-content as `flow-start` and
+   * `flow-end`. Same keyword, new spelling, and the baseline was frozen with the
+   * old one, so the new spelling is folded back rather than the baseline
+   * regenerated (which would fail on every older Chromium instead). */
+  const KEYWORD_ALIAS = { 'flow-start': 'flex-start', 'flow-end': 'flex-end' }
   const normalise = (prop, value) => (
-    LAYOUT_RESOLVED.has(prop) ? value.replace(/-?\d*\.?\d+px/g, '<len>') : value
+    LAYOUT_RESOLVED.has(prop) ? value.replace(/-?\d*\.?\d+px/g, '<len>') : (KEYWORD_ALIAS[value] || value)
   )
   const out = {}
   for (const s of selectors) {
@@ -270,10 +360,12 @@ const measureOnce = (page, selectors) => page.evaluate(({ selectors, props }) =>
     // Inline custom properties that carry a time, an index or a digit count and feed no colour
     // (the home hero's stagger origin, the bench rail's tab index, the proof figures' width).
     // Counting them as tints would drop every colour value under the home hero from the comparison.
+    // The sliding pill (useSlideIndicator) writes --si-x/-y/-w/-h/-r, a measured box, on every pill group:
+    // geometry, not a colour, so the --si- family is not a tint either.
     const NOT_A_TINT = new Set(['--sp-arrive-at', '--sp-i', '--sp-digits'])
     let tinted = false
     for (let n = el; n && n !== document.documentElement; n = n.parentElement) {
-      for (const p of n.style) if (p.startsWith('--') && !NOT_A_TINT.has(p)) { tinted = true; break }
+      for (const p of n.style) if (p.startsWith('--') && !p.startsWith('--si-') && !NOT_A_TINT.has(p)) { tinted = true; break }
       if (tinted) break
     }
     // `font-family` joins the colour list, and for exactly the reason the list
@@ -323,6 +415,33 @@ const STUBBED_PRICES = {
   '/plans': { source: { monthly: 'live', yearly: 'live' }, monthly: { usd: 7 }, yearly: { usd: 48 } },
 }
 
+/* THE HOME HERO'S FIGURE IS opacity 0 UNTIL ITS LOOP HAS DRAWN.
+ *
+ * `.hh-fig:not([data-ready])` is clear; HomeHero stamps `data-ready` once the loop has drawn
+ * (or its stand-in has stood in), and only then does the entrance run: 300ms of hh-panel-in, or
+ * 200ms of hh-panel-fade under reduced motion, both after an 80ms delay and both `fill: both`, so
+ * the figure still reads 0 through the delay. Three equal reads of that 0 would settle the measure
+ * before the figure has entered. Waiting for the stamp and for "every animation finished" is not
+ * enough on its own: `[].every()` is true, so a slow runner that has not listed the animation yet
+ * (or has not started its clock) passed straight through and the snapshot caught `opacity: 0`.
+ * So the wait is on the thing the snapshot measures: the figure's computed opacity has to be 1,
+ * which neither the delay nor a half-run entrance can fake. Both entrances end at 1, so the wait
+ * returns with or without reduced motion. Routes without the figure return at once. */
+async function heroEntranceDone(page) {
+  if (!(await page.locator('.hh-fig').count())) return
+  await expect(page.locator('.hh-fig[data-ready]'), 'the home hero figure never became ready').toBeAttached({ timeout: 30_000 })
+  await page.waitForFunction(
+    () => {
+      const fig = document.querySelector('.hh-fig')
+      return fig.hasAttribute('data-ready')
+        && getComputedStyle(fig).opacity === '1'
+        && fig.getAnimations().every((a) => a.playState === 'finished')
+    },
+    undefined,
+    { timeout: 20_000 },
+  )
+}
+
 async function openSettled(browser, route, width, selectors) {
   // A fresh context per width. Resizing an open page re-runs the media queries
   // but keeps whatever state the first width left behind, and this suite has
@@ -340,6 +459,13 @@ async function openSettled(browser, route, width, selectors) {
     // full page (421 characters of chrome) and would be snapshotted as one.
     await go(page, route)
     await page.evaluate(() => document.fonts && document.fonts.ready).catch(() => {})
+    // `fonts.ready` resolves before the Type Scale and Font Pair pages have asked for their
+    // catalogue faces (it reads "loaded" ~270ms in, the request goes out ~240ms and lands ~800ms),
+    // so a snapshot taken on three equal reads can settle on the fallback face (15px/500) or on
+    // the loaded one (31.1px/800) depending only on how long the measure itself took. Waiting for
+    // the network to go quiet pins the loaded state.
+    await page.waitForLoadState('networkidle').catch(() => {})
+    await heroEntranceDone(page)
     return await settledSnapshot(page, selectors)
   } finally {
     await context.close()
@@ -362,8 +488,17 @@ async function openSettled(browser, route, width, selectors) {
  * it to the top and leaves the name and contrast badge anchored at the bottom.
  * The computed value (270.312px here) is the height the column's text left
  * over, not a number anyone wrote. Its `position`, `display`, `gap` and the
- * swatch's own padding are still compared. */
-const AUTO_VERTICAL_MARGIN = { '.fpr-card-foot': ['margin-top'], '.plb-col-tools': ['margin-bottom'] }
+ * swatch's own padding are still compared.
+ *
+ * `.hpl-freefoot` on /plans is the same case again: the Free card's bottom row
+ * is `margin-top: auto` in the card's flex column, and the card is as tall as
+ * the Pro card beside it, so the computed value is the height the two cards'
+ * text left over (204.125px in the baseline, 204.875px on an unchanged
+ * stylesheet since). Below 768px the row's margin is an authored 24px, so
+ * AUTO_FROM keeps that width compared. */
+const AUTO_VERTICAL_MARGIN = { '.fpr-card-foot': ['margin-top'], '.plb-col-tools': ['margin-bottom'], '.hpl-freefoot': ['margin-top'] }
+/** The narrowest width at which a margin above is `auto`; narrower widths are still compared. */
+const AUTO_FROM = { '.hpl-freefoot': 768 }
 
 const updated = {}
 
@@ -388,7 +523,7 @@ for (const route of routeNames) {
       const moved = []
       for (const s of selectors) {
         for (const p of Object.keys(expected[s])) {
-          if (AUTO_VERTICAL_MARGIN[s]?.includes(p)) continue
+          if (AUTO_VERTICAL_MARGIN[s]?.includes(p) && width >= (AUTO_FROM[s] ?? 0)) continue
           if (actual[s][p] !== expected[s][p]) moved.push(`${s} { ${p}: ${expected[s][p]} -> ${actual[s][p]} }`)
         }
       }

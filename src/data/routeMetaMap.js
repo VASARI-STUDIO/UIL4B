@@ -24,7 +24,7 @@ const NAMED_3D_INPUTS = ['step', 'iges', 'fbx', 'obj', 'stl'].map((id) => INPUT_
 
 // A title without the site name, whichever end it sits at: tool pages lead with
 // the search phrase ("Type Scale Generator for CSS | UI L4B"), the rest with the
-// brand ("UI L4B | Learn").
+// brand ("UI L4B | Checkout").
 export function pageName(title) {
   if (!title) return null
   return title.replace(/^UI L4B \| /, '').replace(/ \| UI L4B$/, '').trim() || null
@@ -33,14 +33,27 @@ export function pageName(title) {
 // /login in its sign-up form (`?signup=1`). Set at runtime only: the served
 // shell is the log-in page.
 export const LOGIN_SIGNUP_TITLE = 'UI L4B | Create your free account'
+// The sales page's own title; `/` and `/home` share it.
+export const HOME_TITLE = 'UIL4B: your UI and brand kit, from one app'
+
+// The sales page's share image: a 1200x630 JPEG rendered from the built page
+// by scripts/render-home-og.mjs. `path` is site-relative; both the prerendered
+// `/` shell and routeMeta.js prefix it with SITE_ORIGIN, because og:image must
+// be absolute.
+export const HOME_SHARE_IMAGE = Object.freeze({
+  path: '/og/home.jpg',
+  width: 1200,
+  height: 630,
+  alt: 'The UI L4B homepage: the headline "Your UI and brand kit, from one app." above the Export panel, showing a style guide ready to export.',
+})
 
 // Titles/descriptions for real destinations only. Legacy redirect-only paths
 // (/dashboard, /resources, /docs-*) are intentionally absent — they render a
 // <Navigate> and inherit their target's metadata, so an entry here would only
 // describe a page that no longer exists (AUDIT-B2).
 export const PAGE_TITLES = {
-  '/': 'UI L4B | Design Toolkit',
-  '/home': 'UI L4B | Design Toolkit',
+  '/': HOME_TITLE,
+  '/home': HOME_TITLE,
   '/create/color': 'Color System Generator for UI Design | UI L4B',
   '/create/palette': 'Color Palette Generator with Live UI Preview | UI L4B',
   '/create/semantic-color': 'Semantic Color Generator for Design Tokens | UI L4B',
@@ -55,15 +68,16 @@ export const PAGE_TITLES = {
   '/create/icons/groups': 'Matching SVG Icon Sets for UI Design | UI L4B',
   '/create/imagery': 'UI L4B | Imagery',
   '/create/icons-emoji': 'SVG Icons and Emoji Library | UI L4B',
-  '/discover': 'UI L4B | Discover',
+  '/discover': 'Discover | UI L4B',
   '/discover/gradients': 'CSS Gradient Library and Ideas | UI L4B',
   '/discover/palettes': 'Color Palette Ideas for UI Design | UI L4B',
-  '/learn': 'UI L4B | Learn',
-  '/create/alt-text': 'UI L4B | Alt Text Generator',
+  '/learn': 'Learn | UI L4B',
+  '/create/alt-text': 'AI Alt Text Generator for Images | UI L4B',
   '/create/ai-prompt': 'UI L4B | AI Image Prompt Generator',
   '/create/ai-tools': 'UI L4B | AI Tools',
   '/create/landing-prompts': 'AI Landing Page Prompts | UI L4B',
   '/discover/prompts': 'AI Website Design Prompts Library | UI L4B',
+  '/discover/buttons': 'CSS Button Library: Copy-Ready HTML and CSS | UI L4B',
   '/create/emoji': 'Emoji Library: Copy and Paste Emoji | UI L4B',
   '/create/aspect-ratio': 'Aspect Ratio and Resolution Calculator | UI L4B',
   '/create/box-shadow': 'CSS Box Shadow Generator | UI L4B',
@@ -72,9 +86,10 @@ export const PAGE_TITLES = {
   '/projects': 'UI L4B | Projects',
   '/settings': 'UI L4B | Settings',
   '/login': 'UI L4B | Log in',
+  '/reset-password': 'UI L4B | Link expired',
   '/plans': 'UI L4B | Pricing & Plans',
   '/mobile': 'UI L4B | On mobile',
-  '/tools': 'UI L4B | Tools',
+  '/tools': 'Tools | UI L4B',
   '/checkout': 'UI L4B | Checkout',
   '/community': 'UI L4B | Community',
   '/feedback': 'UI L4B | Feedback',
@@ -88,7 +103,7 @@ export const PAGE_TITLES = {
   '/sitemap': 'UI L4B | Sitemap',
   '/admin': 'UI L4B | Admin',
   '/create/auto-builder': 'UI L4B | Brand Starter',
-  '/create/file-converter': 'UI L4B | File Converter',
+  '/create/file-converter': 'Image and Video File Converter | UI L4B',
   '/create/3d-converter': '3D Model Converter for STEP, FBX, OBJ and STL | UI L4B',
   ...LEARN_PAGE_TITLES,
 }
@@ -102,15 +117,17 @@ export const PAGE_TITLES = {
 // consistent across meta, og, twitter AND the JSON-LD on every route.
 //
 // Deleted rather than rewritten because a replacement is a new claim and
-// those are the founder's to write. What is left is only what ships. The
+// those are the owner's to write. What is left is only what ships. The
 // tools DO have per-tool Copy CSS buttons, and index.html already words that
 // honestly — "Copy colour values and CSS from the individual tools that
-// support them" — so if he wants CSS mentioned here, that sentence is the
-// shape, and it is his call.
+// support them" — so if CSS should be mentioned here, that sentence is the
+// shape, and it is the owner's call.
 export const DEFAULT_DESCRIPTION = 'Free browser-based design toolkit. Colour palettes, type scales, font pairing, icon library, image conversion and video frames.'
+// The sales page's own description; `/` and `/home` share it.
+export const HOME_DESCRIPTION = 'Colours, type, icons and imagery in one app, exported as one file. Free to use, no account needed.'
 export const PAGE_DESCRIPTIONS = {
-  '/': DEFAULT_DESCRIPTION,
-  '/home': DEFAULT_DESCRIPTION,
+  '/': HOME_DESCRIPTION,
+  '/home': HOME_DESCRIPTION,
   // THE SAME DELETED CLAUSE AS DEFAULT_DESCRIPTION, LEFT BEHIND ON THE ONE
   // ROUTE THAT RENDERS A CREATE HOME. This ended "Export CSS, Tailwind, PNG and
   // SVG." Against src/config/exportFormats.js on 2026-09-15: `css` carries no
@@ -125,9 +142,9 @@ export const PAGE_DESCRIPTIONS = {
   // The same deleted clause as DEFAULT_DESCRIPTION above: the CSS export is
   // not live, so the promise of one came out. The rest is what the page does.
   '/create/palette': 'Generate a professional colour palette from one seed colour. Harmony systems, tonal ramps and accessibility checks.',
-  '/create/semantic-color': 'Generate semantic UI colours — success, warning, error, and info — that stay legible and consistent with your palette in light and dark mode.',
-  '/create/tint': 'Turn any colour into a production-ready 50–950 tint scale. Tune the curve, hue drift, and end stops, then copy swatches or CSS variables.',
-  '/create/gradient': 'Design CSS gradients across your palette. Linear, radial, and conic, with editable stops and angle — copy production-ready CSS in one click.',
+  '/create/semantic-color': 'Generate semantic UI colours for success, warning, error and info that stay legible and consistent with your palette in light and dark mode.',
+  '/create/tint': 'Turn any colour into a production-ready 50 to 950 tint scale. Tune the curve, hue drift, and end stops, then copy swatches or CSS variables.',
+  '/create/gradient': 'Design CSS gradients across your palette. Linear, radial, and conic, with editable stops and angle. Copy production-ready CSS in one click.',
   '/create/contrast': 'Free WCAG colour contrast checker. Test text and background pairs against AA and AAA, preview the pair live, and get one-click fixes that pass.',
   '/create/typography': 'Typography tools for designers and developers. Pair fonts, build type scales, and browse the Google Fonts catalogue.',
   '/create/type-scale': 'Free modular type scale generator. Set a base size and a ratio, preview the whole scale in a real layout, and copy CSS custom properties, Tailwind or SCSS.',
@@ -135,32 +152,34 @@ export const PAGE_DESCRIPTIONS = {
   '/create/font-gallery': 'Browse the Google Fonts catalogue with full specimens, category filters and side-by-side comparison, then carry a family into a pairing or a type scale.',
   '/create/icons': 'Search icons from popular packs. Preview, customize colours, and copy SVG or JSX code instantly.',
   '/create/icons/groups': 'Sets of icons from multiple packs that follow a similar style and fit a theme or task. Recolour a whole set and export it in one go.',
-  '/create/imagery': 'Image tools for the web — convert and compress images, extract video frames, and calculate aspect ratios.',
+  '/create/imagery': 'Image tools for the web. Convert and compress images, extract video frames, and calculate aspect ratios.',
   '/create/icons-emoji': 'Search icons and browse every emoji by category. Copy SVG or emoji to your clipboard instantly.',
-  '/discover': 'The UI L4B palette, gradient, font, icon and prompt libraries, and community inspiration. Collections is marked Soon.',
+  '/discover': 'The UI L4B library of curated colour palettes, CSS gradients and copy-ready buttons, plus community inspiration.',
   '/discover/gradients': 'Browse curated gradients, copy the CSS, or open a complete gradient directly in the UI L4B Gradient Generator.',
   '/discover/palettes': 'Browse curated colour palettes, copy any swatch, or open a complete palette directly in the UI L4B Palette Builder.',
-  '/learn': 'Reference guides on colour, typography and accessibility for people who build interfaces — the thresholds, the formulas and the standards they come from.',
+  '/learn': 'Reference guides on colour, typography, accessibility and psychology for people who build interfaces, with the thresholds, formulas and standards behind them.',
   '/create/alt-text': 'Generate accessible alt text for images using AI. Improve SEO and screen-reader support in seconds.',
   '/create/ai-prompt': 'Generate detailed AI image prompts with style, lighting, and composition controls. Copy-ready for Midjourney, DALL-E, and Stable Diffusion.',
-  '/create/ai-tools': 'AI-powered design tools — image prompt generation, alt text, and landing page copy. Powered by OpenRouter and Gemini.',
+  '/create/ai-tools': 'AI design tools for image prompts, alt text, and landing page copy. Powered by OpenRouter and Gemini.',
   '/create/landing-prompts': 'Generate AI-powered landing page copy, headlines, and CTAs. Tailored to your product and audience.',
   '/discover/prompts': 'A curated library of high-quality, ready-to-use prompts for UI, web design and marketing. A free selection for everyone; the full library with Pro.',
+  '/discover/buttons': 'Ten button designs with hover, pressed, focus and disabled states. Copy the HTML and CSS free; edit size, corners and colour, and get an AI prompt, with Pro.',
   '/create/emoji': 'Browse, search, and copy emojis by category. Preview skin tones and find the perfect emoji for any context.',
-  '/create/aspect-ratio': 'Free aspect ratio and resolution calculator. Pick a device, screen, social format or ratio — get exact dimensions, PPI, and diagonal with a live shape preview.',
+  '/create/aspect-ratio': 'Free aspect ratio and resolution calculator. Pick a device, screen, social format or ratio for exact dimensions, PPI, and diagonal with a live shape preview.',
   '/create/box-shadow': 'Design layered box shadows with real-time preview. Fine-tune blur, spread, offset, and colour for each layer.',
-  '/create/components': 'Design UI components with live preview and production-ready CSS out — buttons, cards, inputs and the shadows under them.',
+  '/create/components': 'Design UI components with live preview and production-ready CSS for buttons, cards, inputs and the shadows under them.',
   '/create/component-designer': 'Build complete UI design systems with guided steps. Pick colours, fonts, type scales, and export production-ready CSS.',
-  '/create/auto-builder': 'Describe what you are making and get a palette, a font pairing and a type scale to start from — each opens in the tool that owns it.',
+  '/create/auto-builder': 'Describe what you are making and get a palette, a font pairing and a type scale to start from. Each one opens in its own tool.',
   '/projects': 'Manage and organise your saved design projects. Access colour palettes, font selections, and exported assets.',
   '/settings': 'Customise your UI L4B experience. Manage theme, appearance, subscription, and account preferences.',
   '/login': 'Log in to UI L4B to keep your palettes, type scales and icon sets as projects.',
+  '/reset-password': 'This link has expired. Ask for a new one to carry on.',
   // 192 chars was ~35 over what Google renders, so the sentence that names what
   // Pro actually buys was the part being cut. Front-loaded and trimmed to 154.
   // The Spectrum design's own sentence for its "On mobile" screen, verbatim —
   // see src/pages/SpectrumMobile.jsx for what was checked against the product.
   '/mobile': 'Every tool runs the same on a phone. Pick colours on the train, check contrast in a meeting, then copy the tokens when you get back to your desk.',
-  '/plans': 'Honest pricing for UI L4B. The toolkit is free forever — palettes, type scales and exports. Pro adds AI capacity and watermark-free export.',
+  '/plans': 'Honest pricing for UI L4B. The toolkit is free forever: palettes, type scales and exports. Pro adds AI capacity and watermark-free export.',
   '/tools': 'Every UI L4B tool in one place: palettes, contrast, fonts, type scales, icons, file conversion and more. Try them live, no account needed.',
   '/checkout': 'Upgrade to UI L4B Pro for higher AI capacity, advanced colour controls, unlimited saved projects and watermark-free export.',
   // A CLAUSE DELETED, NOT A SENTENCE REWRITTEN. This ended "and connect with
@@ -174,11 +193,11 @@ export const PAGE_DESCRIPTIONS = {
   // designs" is real: the Submit a design dialog publishes to the shared review
   // queue in utils/communityQueue.js. "Discover inspiration" is the twelve
   // seeded entries the page renders and openly labels as seeded.
-  '/community': 'Join the UI L4B community. Share designs and discover inspiration.',
+  '/community': 'Share your designs with the UI L4B community and browse community inspiration for colour, type and interface work.',
   '/feedback': 'Share your feedback, report bugs, or request features for UI L4B. We read every submission.',
   '/learn/help': 'Start with any UI L4B tool without an account or setup. What each tool opens with, what the free plan covers, and where your work is stored.',
   '/learn/principles': 'The rules UI L4B holds to when building an interface system, each one shown beside the tool that enforces it and the measurement that proves it.',
-  '/info': 'The UI L4B Information Centre — a single, searchable guide to every tool, keyboard shortcuts, privacy, and a live screen-size inspector.',
+  '/info': 'The UI L4B Information Centre: one searchable guide to every tool, keyboard shortcuts, privacy, and a live screen-size inspector.',
   '/seo': 'Free SEO Meta & SERP Inspector. Preview your Google search snippet and social card live, and get an instant, actionable SEO score as you type.',
   '/privacy': 'UI L4B privacy policy. Learn how we handle your data, cookies, and third-party services.',
   '/terms': 'UI L4B terms of service. Usage rules, intellectual property, and account policies.',
@@ -186,8 +205,8 @@ export const PAGE_DESCRIPTIONS = {
   // promise: the icon sets come from iconPackTiers.js, the typefaces from
   // public/fonts/, the packages from package.json. It names the licences a
   // reader is most likely to be looking for rather than describing the page.
-  '/credits': 'Every icon set, typeface and package UI L4B is built on, with its licence — CC BY, MIT, Apache 2.0 and the SIL Open Font License — and a link to each project.',
-  '/sitemap': 'The complete UI L4B sitemap — every page across Create, Discover and Learn, plus your workspace, help and legal, laid out end to end.',
+  '/credits': 'Every icon set, typeface and package UI L4B is built on, with its licence (CC BY, MIT, Apache 2.0 or the SIL Open Font License) and a link to each project.',
+  '/sitemap': 'The complete UI L4B sitemap: every page across Create, Discover and Learn, plus your workspace, help and legal, laid out end to end.',
   '/admin': DEFAULT_DESCRIPTION,
   '/create/file-converter': 'Convert files between formats directly in your browser. Fast, private, client-side processing.',
   // Functional, not marketing: what it opens, what it writes, where the work

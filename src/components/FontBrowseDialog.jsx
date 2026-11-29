@@ -12,15 +12,17 @@ import { bodyWeight, fontStack, headingWeight, loadFont } from '../utils/googleF
 // The dialog brings its own styles: Font Pair opens it without the picker.
 import '../styles/pages/font-picker.css'
 
+// How long a tile waits for its face before showing the fallback instead.
+const FACE_TIMEOUT_MS = 3000
+
 // Browse the catalogue and pick a family by LOOKING at it.
 //
 // What this replaces: a native <select> fed by a search box. The select was a
 // defensible choice for keyboard and mobile support, but it has one fault it
 // cannot be argued out of — a <select> renders every option in the UI font, so
 // choosing a typeface meant recognising a NAME in a list. You could not see
-// what you were choosing. That is the whole of the founder's report that
-// selection "expects you to remember and type font names": it is not a
-// discoverability problem, it is structural.
+// what you were choosing. Picking a family meant remembering and typing font
+// names: it is not a discoverability problem, it is structural.
 //
 // So the specimen is the control. Each card renders its own family, at a size
 // you can judge, and clicking the card is the selection. Search and the
@@ -94,16 +96,24 @@ function FontTile({ font, selected, onPick, onInspect }) {
     // Deliberately never synchronous: revealing on the same tick as the effect
     // would show the tile before the face can possibly have registered, which
     // is the fallback-pretending-to-be-the-family fault this guard exists for.
+    let timer = null
     const start = () => {
-      loadFont(font.family, [headingWeight(font), bodyWeight(font)])
-      Promise.resolve(document.fonts?.ready)
-        .then(() => { if (!cancelled) setReady(true) })
-        .catch(() => { if (!cancelled) setReady(true) })
+      const reveal = () => { clearTimeout(timer); if (!cancelled) setReady(true) }
+      const weight = headingWeight(font)
+      // Reveal once the face the tile paints in has actually loaded, not when
+      // the font set is merely idle (it is idle before the stylesheet has
+      // even arrived). A family that never loads shows in its fallback face
+      // after FACE_TIMEOUT_MS rather than staying a skeleton.
+      timer = setTimeout(reveal, FACE_TIMEOUT_MS)
+      Promise.resolve(loadFont(font.family, [weight, bodyWeight(font)]))
+        .then(() => document.fonts?.load?.(`${weight} 16px "${font.family}"`))
+        .catch(() => {})
+        .then(reveal)
     }
 
     if (!el || typeof IntersectionObserver === 'undefined') {
       start()
-      return () => { cancelled = true }
+      return () => { cancelled = true; clearTimeout(timer) }
     }
 
     const obs = new IntersectionObserver(([entry]) => {
@@ -112,7 +122,7 @@ function FontTile({ font, selected, onPick, onInspect }) {
       start()
     }, { rootMargin: '260px' })
     obs.observe(el)
-    return () => { cancelled = true; obs.disconnect() }
+    return () => { cancelled = true; clearTimeout(timer); obs.disconnect() }
   }, [font])
 
   return (
@@ -126,7 +136,7 @@ function FontTile({ font, selected, onPick, onInspect }) {
           ref={ref}
           aria-pressed={selected}
           onClick={() => onPick(font)}
-          aria-label={`Use ${font.family} — ${categoryLabel(font.category)}, ${weightCount(font.variants.length)}`}
+          aria-label={`Use ${font.family}: ${categoryLabel(font.category)}, ${weightCount(font.variants.length)}`}
         >
           <span
             className={ready ? 'fbd-sample' : 'fbd-sample fbd-sample--pending'}
@@ -164,7 +174,7 @@ function FontTile({ font, selected, onPick, onInspect }) {
           type="button"
           className="fbd-info"
           onClick={() => onInspect(font)}
-          aria-label={`About ${font.family} — weights, designer and examples`}
+          aria-label={`About ${font.family}: weights, designer and examples`}
         >
           <InfoIcon />
         </button>

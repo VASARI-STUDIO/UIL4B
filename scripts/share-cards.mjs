@@ -54,7 +54,7 @@
 // a new guide inherits the card and, because cards.json records the guide
 // list, fails tests/unit/share-cards.test.js until the card is redrawn with it.
 //
-// ── Nine routes deliberately keep the homepage card ────────────────────────
+// ── Routes deliberately keeping the homepage card ────────────────────────
 //
 // /home IS the homepage, so the homepage card is the correct picture, not a
 // fallback. The support and legal pages (/help, /info, /feedback, /privacy,
@@ -64,8 +64,12 @@
 // forced into a category it does not belong to.
 import { CREATE_GROUPS } from '../src/data/toolTree.js'
 import { LEARN_ARTICLES, LEARN_ARTICLE_ROUTES, TOPICS } from '../src/data/learnIndex.js'
+import { HOME_SHARE_IMAGE } from '../src/data/routeMetaMap.js'
 
 export const CARD_DIR = '/previews'
+
+// Learn pages that are reference pages rather than guides (not in LEARN_ARTICLES).
+const LEARN_PAGE_ROUTES = ['help', 'principles'].map((slug) => `/learn/${slug}`)
 
 /**
  * The card every route falls back to — and the RIGHT card for the homepage.
@@ -130,7 +134,7 @@ export const SECTIONS = Object.freeze([
     blurb: '200,000 icons and every emoji, copy-ready',
     hue: 'icons',
     group: 'icons',
-    routes: Object.freeze(['/create/icons', '/create/emoji']),
+    routes: Object.freeze(['/create/icons', '/create/icons/groups', '/create/emoji']),
   }),
   Object.freeze({
     id: 'media',
@@ -151,11 +155,11 @@ export const SECTIONS = Object.freeze([
   Object.freeze({
     id: 'discover',
     label: 'Discover',
-    blurb: 'Curated palettes, gradients and prompts',
+    blurb: 'Curated palettes and gradients',
     hue: 'component',
     group: null,
-    tools: Object.freeze(['Palette Library', 'Gradient Library', 'Prompt Library']),
-    routes: Object.freeze(['/discover', '/discover/palettes', '/discover/gradients', '/discover/prompts']),
+    tools: Object.freeze(['Palette Library', 'Gradient Library']),
+    routes: Object.freeze(['/discover', '/discover/palettes', '/discover/gradients', '/discover/buttons']),
   }),
   Object.freeze({
     id: 'plans',
@@ -177,7 +181,9 @@ export const SECTIONS = Object.freeze([
     hue: 'ai',
     group: null,
     tools: Object.freeze(LEARN_ARTICLES.map((a) => a.navLabel)),
-    routes: Object.freeze(['/learn', ...LEARN_ARTICLE_ROUTES]),
+    // The Help and Principles pages are not guides, so they are not in the
+    // registry; they sit under /learn and unfurl as the section they are in.
+    routes: Object.freeze(['/learn', ...LEARN_ARTICLE_ROUTES, ...LEARN_PAGE_ROUTES]),
   }),
 ])
 
@@ -218,11 +224,26 @@ export function cardFor(pathname) {
   }
 }
 
+/**
+ * The sales page's card, for `/` only. It is not one of the section cards: it is
+ * a JPEG rendered from the page itself (scripts/render-home-og.mjs), it lives
+ * outside CARD_DIR, and it is deliberately absent from cardFor() and
+ * allCardFiles(), which describe the generated PNG set. `path` is what moves it
+ * out of CARD_DIR. It is also what X shows, so it has no `twitterFile`.
+ */
+export const HOME_CARD = Object.freeze({
+  id: 'home',
+  path: HOME_SHARE_IMAGE.path,
+  alt: HOME_SHARE_IMAGE.alt,
+})
+
 /** Absolute URL for a card, which is what og:image requires. */
-export const cardUrl = (origin, card) => `${origin}${CARD_DIR}/${card.file}`
+export const cardUrl = (origin, card) => `${origin}${card.path ?? `${CARD_DIR}/${card.file}`}`
 
 /** The twitter:image for a card: its X-specific file if it has one. */
-export const twitterCardUrl = (origin, card) => `${origin}${CARD_DIR}/${card.twitterFile || card.file}`
+export const twitterCardUrl = (origin, card) => (card.twitterFile
+  ? `${origin}${CARD_DIR}/${card.twitterFile}`
+  : cardUrl(origin, card))
 
 /** Every card file the site references, for the "does it exist" test. */
 export function allCardFiles() {

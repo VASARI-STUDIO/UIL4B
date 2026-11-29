@@ -94,12 +94,11 @@ test.describe('public UI quality release', () => {
 
   /* ONE FOOTER LANDMARK, COUNTED AS A LANDMARK.
    *
-   * This asserted `.app-footer` on every route until `/` became Spectrum, which
-   * renders its own `<footer>` (`.sp-footer`) instead of AppFooter — deliberately,
-   * because mounting both would give the front door TWO contentinfo landmarks
-   * and two copyright lines. Counting the class would now fail on a correct page
-   * and, worse, would pass on the actual defect it exists to catch: two footers
-   * stacked, one of each kind.
+   * This asserted `.app-footer` on every route until `/` became Spectrum, and the
+   * retired AppFooter is gone now: SpectrumFooter (`.sp-footer`) is the only
+   * footer. Mounting two would give a page TWO contentinfo landmarks and two
+   * copyright lines. Counting a class would pass on the actual defect it exists
+   * to catch: two footers stacked, one of each kind.
    *
    * So it counts the `contentinfo` LANDMARK, which is the thing the rule is
    * actually about and what a screen reader's landmark list shows.
@@ -114,32 +113,30 @@ test.describe('public UI quality release', () => {
    *
    * '/create/color' left the loop with the colour landing's deletion — it is a
    * redirect now, so it was asserting the footer of '/create/palette' twice. */
-  // The site footer is on /, /plans, /mobile
-  // and the reading and legal pages, and on no app page. Where it renders there
-  // is exactly one landmark; where it does not, /plans is still one click away
-  // from the header's Upgrade pill.
-  test('reading pages have exactly one footer landmark, app pages none, and /plans stays reachable', async ({ page }) => {
+  // The site footer closes every page and the Icon and Emoji libraries, with exactly
+  // one landmark. The other tools fill the screen and draw none; /plans is still one
+  // click away from the header's Upgrade pill.
+  test('pages have exactly one footer landmark, other tools none, and /plans stays reachable', async ({ page }) => {
     watch(page, 'visitor comparing the product before committing')
-    for (const route of ['/', '/learn', '/privacy', '/learn/help', '/create/icons']) {
+    for (const route of ['/create/palette', '/create/aspect-ratio']) {
+      await go(page, route)
+      await expect(page.getByRole('contentinfo'), `${route} is a tool page and draws no site footer`).toHaveCount(0)
+      await expect(page.locator('.pnav a[href="/plans"]').first()).toBeVisible()
+    }
+    for (const route of ['/', '/learn', '/discover', '/privacy', '/learn/help', '/create/icons', '/discover/palettes', '/projects']) {
       await go(page, route)
       await expect(page.getByRole('contentinfo'), `${route} should render exactly one footer landmark`).toHaveCount(1)
-      await expect(page.getByRole('link', { name: 'Pricing', exact: true }).last()).toBeVisible()
-    }
-    for (const route of ['/discover', '/create/palette', '/create/aspect-ratio']) {
-      await go(page, route)
-      await expect(page.getByRole('contentinfo'), `${route} is an app page and draws no site footer`).toHaveCount(0)
-      await expect(page.locator('.pnav a[href="/plans"]').first()).toBeVisible()
+      // The homepage footer names the link Plans and the reading pages' footer Pricing; both go to /plans.
+      await expect(page.getByRole('contentinfo').getByRole('link', { name: /^(Pricing|Plans)$/ }).and(page.locator('a[href="/plans"]')).last()).toBeVisible()
     }
   })
 
-  /* The footer credits the founder, and does it on EVERY route.
+  /* The footer credits its builder, and does it on EVERY route.
    *
-   * This is the shape of the bug it closes: the attribution was asked for in the
-   * founder batch of 2026-08-20 (item A3) and was the only item of that batch
-   * that never shipped, because it LOOKS like homepage work. It is not — the
-   * footer renders on every page, so it belonged to none of the four parked
-   * homepage PRs and fell between them. So the route loop is the point of this
-   * test, not decoration: it fails the same way the omission did.
+   * This is the shape of the bug it closes: the attribution LOOKS like homepage
+   * work, but it is not: the footer renders on every page, so a homepage-only
+   * change misses it. So the route loop is the point of this test, not
+   * decoration: it fails the same way the omission did.
    *
    * The resting underline is a real requirement, not styling trivia. Every other
    * link in this footer is an internal NavLink; this is the only one that leaves
@@ -148,28 +145,25 @@ test.describe('public UI quality release', () => {
     watch(page, 'visitor wondering who made this')
     for (const route of ['/', '/learn', '/privacy']) {
       await go(page, route)
-      // BOTH footers, because '/' is Spectrum and mounts `.sp-footer` while the
-      // app routes mount `.app-footer`. The credit is the founder's own ask and
-      // it is owed on every route, so the selector covers whichever one the
-      // route renders rather than quietly skipping the front door.
+      // The credit is owed on every route, and SpectrumFooter is the one footer.
       // The landmark, not the tag: /create/palette also has a `<footer>` inside
       // <main> for its ADJUST toolbar, which is not a contentinfo landmark.
       const footer = page.getByRole('contentinfo')
-      const attrib = footer.locator('.app-footer-attrib, .sp-footer-attrib')
+      const attrib = footer.locator('.sp-footer-attrib')
       await attrib.waitFor()
 
       await expect(footer, `${route} should credit the founder`).toContainText('Built in Brisbane by Dylan Coleman')
       await expect(footer, `${route} should have dropped the old tagline`)
         .not.toContainText('for people who ship interfaces')
 
-      // The settled URL — CHANGELOG.md, founder decisions 2026-08-20, decision 3.
+      // The settled URL for the portfolio link.
       await expect(attrib).toHaveAttribute('href', 'https://dylan-coleman.com/')
       await expect(attrib).toHaveAttribute('target', '_blank')
       const rel = await attrib.getAttribute('rel')
       expect(rel, `${route} external credit needs the app's new-tab guard`).toContain('noopener')
       expect(rel).toContain('noreferrer')
 
-      // Discoverable WITHOUT hover — founder direction 2026-09-02. Asserted in
+      // Discoverable WITHOUT hover. Asserted in
       // BOTH themes and by CONTRAST, not just by presence: the first version of
       // this rule pinned the underline to --bh, which is a real underline that
       // happens to sit at 1.7:1 on the dark footer. "Has an underline" would
@@ -201,9 +195,7 @@ test.describe('public UI quality release', () => {
           // The underline is semi-transparent, so composite it over the footer
           // ground before measuring — the painted colour is what a user sees.
           const deco = toRgba(style.textDecorationColor)
-          // `.app-footer` until '/' became Spectrum, where this returned null
-          // and getComputedStyle threw. The ground is whichever footer the link
-          // is actually painted on.
+          // The ground is the footer the link is actually painted on.
           const bg = toRgba(getComputedStyle(el.closest('footer')).backgroundColor)
           const over = [0, 1, 2].map((i) => deco[i] * deco[3] + bg[i] * (1 - deco[3]))
           const [a, b2] = [lum(over) + 0.05, lum(bg) + 0.05]
@@ -356,7 +348,7 @@ test.describe('public UI quality release', () => {
     await expect(page.getByRole('button', { name: 'Unlock Primary' })).toBeVisible()
 
     await (await openPaletteTools(page)).getByRole('button', { name: 'Reset palette' }).click()
-    // Founder request 2026-09-03: Reset restores the default SETTINGS but draws
+    // Reset restores the default SETTINGS but draws
     // a NEW random colour, so the post-reset seed is captured rather than pinned
     // to the old fixed #4338E0. What this test is actually about — the two-step
     // Undo chain — is unchanged, and the lock still has to be cleared.

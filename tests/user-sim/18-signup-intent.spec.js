@@ -11,7 +11,7 @@
 // So these tests assert the opening state, and that "Log in" — which shares the
 // same popup — still opens on sign-in.
 import { test, expect } from './base.js'
-import { go, watch } from './helpers.js'
+import { go, watch, continueWithEmail } from './helpers.js'
 
 const PERSONA = 'a first-time visitor clicking the primary call to action'
 
@@ -41,10 +41,13 @@ test.describe('signup intent', () => {
     await go(page, '/learn/help')
 
     await page.getByRole('button', { name: 'Menu', exact: true }).click()
-    await page.getByRole('button', { name: 'Create a free account' }).click()
+    // Scoped to the primary nav: the V3 page body carries its own "Create a free account" button too.
+    await page.getByRole('navigation', { name: 'Primary' }).getByRole('button', { name: 'Create a free account' }).click()
     await expect(dialogHeading(page)).toBeVisible()
-    await expect(signupOnly(page), 'a signup form is open').toBeVisible()
     await expect(dialogHeading(page)).toHaveText(/create your free account/i)
+    // The password hint (and the field) only come with the second step.
+    await continueWithEmail(page)
+    await expect(signupOnly(page), 'a signup form is open').toBeVisible()
     // Two fields, not three: the form no longer asks for a name, and the
     // password hint is tied to its input.
     await expect(nameField(page), 'the signup form still asks for a name').toHaveCount(0)
@@ -56,7 +59,7 @@ test.describe('signup intent', () => {
     await go(page, '/learn/help')           // an app-header page, as above
 
     await page.getByRole('button', { name: 'Log in' }).first().click()
-    await expect(dialogHeading(page)).toHaveText(/log in to uil4b/i)
+    await expect(dialogHeading(page)).toHaveText(/log in to ui l4b/i)
     await expect(signupOnly(page), 'a sign-in form is not a signup form').toHaveCount(0)
   })
 
@@ -79,28 +82,31 @@ test.describe('signup intent', () => {
     // "Open the toolkit" is a free CTA and does its job WITHOUT an account: it
     // goes straight into the app at /projects, and no sign-up form stands in
     // the way. Sign-up is asked for only when saving or exporting.
-    const hero = page.locator('.sp-hero-cta .sp-pill').first()
+    const hero = page.locator('#top .hh-go').first()
     await expect(hero).toBeVisible()
     await expect(hero).toHaveAttribute('href', '/projects')
     await hero.click()
     await expect(page).toHaveURL(/\/projects$/)
     await expect(signupOnly(page), 'opening the toolkit put a sign-up form in the way').toHaveCount(0)
 
-    // The closing band's CTA is free too: the workspace, no sign-up form.
+    // The final call's link is free too: the workspace, no sign-up form.
     await go(page, '/')
-    const close = page.locator('.sp-close-cta').getByRole('link', { name: 'Use for free' })
+    const close = page.locator('#start').getByRole('link', { name: 'Open the toolkit' })
     await expect(close).toHaveAttribute('href', '/projects')
-    await expect(page.locator('.sp-close-cta').getByRole('button'), 'the closing band opens a sign-up form again').toHaveCount(0)
+    await expect(page.locator('#start').getByRole('button'), 'the final call opens a sign-up form again').toHaveCount(0)
 
     await go(page, '/login?signup=1')
-    await expect(signupOnly(page), 'a signup form is open').toBeVisible()
     await expect(dialogHeading(page)).toHaveText(/create your free account/i)
+    await continueWithEmail(page)
+    await expect(signupOnly(page), 'a signup form is open').toBeVisible()
   })
 
   test('a bare /login visit is still a sign-in, so bookmarks are unchanged', async ({ page }) => {
     watch(page, 'a returning visitor opening a bookmark')
     await go(page, '/login')
-    await expect(dialogHeading(page)).toHaveText(/log in to uil4b/i)
+    await expect(dialogHeading(page)).toHaveText(/log in to ui l4b/i)
+    await continueWithEmail(page)
+    await expect(page.locator('#ui-login-password')).toBeVisible()
     await expect(signupOnly(page), 'a sign-in form is not a signup form').toHaveCount(0)
   })
 
@@ -112,7 +118,7 @@ test.describe('signup intent', () => {
     watch(page, PERSONA)
     await go(page, '/plans')
 
-    const free = page.locator('.pr-head--free').getByRole('link', { name: 'Open the toolkit' })
+    const free = page.locator('.hpl-free').getByRole('link', { name: 'Open the toolkit' })
     await expect(free).toHaveAttribute('href', '/projects')
     await free.click()
     await expect(page).toHaveURL(/\/projects$/)

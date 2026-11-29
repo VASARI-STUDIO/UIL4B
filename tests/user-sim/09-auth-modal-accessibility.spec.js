@@ -1,5 +1,5 @@
 import { test, expect } from './base.js'
-import { go, watch, openChosenDialog } from './helpers.js'
+import { go, watch, openChosenDialog, continueWithEmail } from './helpers.js'
 
 const PERSONA = 'keyboard account access'
 
@@ -7,22 +7,25 @@ test('login dialog focuses, traps keyboard navigation, labels fields and restore
   watch(page, PERSONA)
   await openChosenDialog(page, 'Log in')
 
-  const dialog = page.getByRole('dialog', { name: /log in to uil4b/i })
+  const dialog = page.getByRole('dialog', { name: /log in to ui l4b/i })
   await expect(dialog).toBeVisible()
   const google = dialog.getByRole('button', { name: /continue with google/i })
   await expect(google).toBeFocused()
   await expect(dialog.getByLabel('Email')).toBeVisible()
+  // Step 1 is Google and the email; the password field comes with Continue.
+  await expect(dialog.getByLabel('Password')).toHaveCount(0)
+  await continueWithEmail(page, dialog)
   await expect(dialog.getByLabel('Password')).toBeVisible()
   await expect.poll(() => page.evaluate(() => document.documentElement.style.overflow)).toBe('hidden')
 
   const close = dialog.getByRole('button', { name: 'Close' })
   await close.focus()
   // Shift+Tab off the first control wraps to the LAST one, which is now the
-  // "Not now" way out below the form; "Forgot password?" is the one before it.
+  // "Not now" way out below the form; the "Create one" link is the one before it.
   await page.keyboard.press('Shift+Tab')
   await expect(dialog.getByRole('button', { name: 'Not now' })).toBeFocused()
   await page.keyboard.press('Shift+Tab')
-  await expect(dialog.getByRole('button', { name: /forgot password/i })).toBeFocused()
+  await expect(dialog.getByRole('button', { name: /create one/i })).toBeFocused()
   await page.keyboard.press('Tab')
   await expect(dialog.getByRole('button', { name: 'Not now' })).toBeFocused()
   await page.keyboard.press('Tab')
@@ -59,7 +62,9 @@ test('community submission entry points explain sign-in before showing a form', 
   watch(page, 'signed-out creator trying to contribute')
   await go(page, '/community')
 
-  const submit = page.getByRole('button', { name: 'Submit design' })
+  // The V3 hub has no "Submit design" button: "Share your work" is the way in (it opens the
+  // pick step once signed in, so the gate has to come first, before any step exists).
+  const submit = page.locator('.cm-head-actions').getByRole('button', { name: 'Share your work' })
   await submit.click()
 
   // CREATE AN ACCOUNT, NOT "LOG IN TO CONTINUE". This gate only runs when
@@ -73,7 +78,7 @@ test('community submission entry points explain sign-in before showing a form', 
   await expect(dialog).toContainText('credited to you')
   await expect(dialog).toContainText('reviewed before it appears')
   await expect(dialog).toContainText('withdraw anything')
-  await expect(page.getByRole('dialog', { name: 'Submit a design' })).toHaveCount(0)
+  await expect(page.getByRole('dialog', { name: /Share your work|Send a design for review|Share a project/ }), 'a share step opened before sign-in').toHaveCount(0)
 
   await page.keyboard.press('Escape')
   await expect(dialog).toBeHidden()
@@ -100,7 +105,7 @@ test('closing the dialog restores focus even when its opener was in a menu that 
   const menuLogin = page.locator('.pnav-pop-item').filter({ hasText: /^Log in$/ })
   await menuLogin.click()
 
-  const dialog = page.getByRole('dialog', { name: /log in to uil4b/i })
+  const dialog = page.getByRole('dialog', { name: /log in to ui l4b/i })
   await expect(dialog).toBeVisible()
   await expect(menuLogin, 'the opener really is gone — otherwise this proves nothing').toHaveCount(0)
 
@@ -182,7 +187,7 @@ test.describe('on a phone', () => {
     watch(page, PERSONA)
     await openChosenDialog(page, 'Log in')
 
-    const dialog = page.getByRole('dialog', { name: /log in to uil4b/i })
+    const dialog = page.getByRole('dialog', { name: /log in to ui l4b/i })
     await expect(dialog).toBeVisible()
 
     const caps = await page.evaluate(() => ({
@@ -192,8 +197,8 @@ test.describe('on a phone', () => {
     expect(caps, 'device emulation lost — this test is meaningless without hover:none').toEqual({ hover: false, coarse: true })
 
     // A bare glyph on a transparent ground whose only affordance is
-    // :hover{background} is invisible as a control on touch. Founder direction,
-    // 2026-09-02: anything only discoverable on hover needs a persistent form.
+    // :hover{background} is invisible as a control on touch.
+    // Anything only discoverable on hover needs a persistent form.
     const close = dialog.getByRole('button', { name: 'Close' })
     const paint = await close.evaluate((el) => {
       const cs = getComputedStyle(el)
@@ -233,7 +238,7 @@ test.describe('the sign-in form titles itself for the context it appears in', ()
 
     expect(seen.titleTag, 'the form title on /login is not an h1').toBe('H1')
     expect(seen.titleInMain, 'the h1 is not inside main').toBe(true)
-    expect(seen.h1s, 'exactly one h1, and it is the form title').toEqual(['Log in to UIL4B'])
+    expect(seen.h1s, 'exactly one h1, and it is the form title').toEqual(['Log in to UI L4B'])
     expect(seen.dialogs, 'the page is not a dialog').toBe(0)
   })
 

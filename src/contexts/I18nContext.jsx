@@ -1,12 +1,11 @@
 import { createContext, useContext, useState, useCallback, useEffect } from 'react'
 import en from '../locales/en.json'
 import { onAccountApplied } from '../utils/accountEvents'
-import enUS from '../locales/en-US.json'
 
 const I18nContext = createContext()
 const STORAGE_KEY = 'vs-lang'
 
-const LANGUAGES = [
+const ALL_LANGUAGES = [
   { code: 'en', label: 'English (AU)', native: 'English (AU)', flag: '🇦🇺', region: 'AU' },
   { code: 'en-US', label: 'English (US)', native: 'English (US)', flag: '🇺🇸', region: 'US' },
   { code: 'es', label: 'Spanish', native: 'Español', flag: '🇪🇸', region: 'ES' },
@@ -19,6 +18,17 @@ const LANGUAGES = [
   { code: 'ko', label: 'Korean', native: '한국어', flag: '🇰🇷', region: 'KR' },
 ]
 
+// Launch offers English only. The other locale files and the loader stay, so
+// offering a language again is adding its code here.
+const OFFERED_CODES = ['en', 'en-US']
+const LANGUAGES = ALL_LANGUAGES.filter(l => OFFERED_CODES.includes(l.code))
+
+// A saved choice (or one synced from an account) for a language no longer on offer is ignored.
+function storedLang() {
+  const saved = localStorage.getItem(STORAGE_KEY)
+  return LANGUAGES.some(l => l.code === saved) ? saved : null
+}
+
 function detectBrowserLang() {
   try {
     const nav = navigator.language || navigator.languages?.[0] || ''
@@ -30,11 +40,30 @@ function detectBrowserLang() {
   return 'en'
 }
 
-// Seed both English locales into the cache so first paint is synchronous for the
-// dominant en / en-US segment — t() never returns a raw key on the first frame,
-// and en-US users don't see the Colour→Color flash. Other locales (es, …) still
-// load async and swap in via the effect below.
-let localeCache = { en, 'en-US': enUS }
+// Only `en` ships with the entry, so first paint is synchronous and t() never
+// returns a raw key on the first frame. en-US is a real locale (a US or GB
+// browser lands on it, and it is in the language picker) but differs from `en` in
+// 24 of 471 strings, so it loads like every other locale: it is NOT in the first
+// wave, and a visitor who lands on it sees the `en` copy until its chunk arrives,
+// which is started here at module evaluation rather than after the first render.
+// Other locales (es, …) load async and swap in via the effect below.
+let localeCache = { en }
+
+const localeLoads = {}
+function loadLocale(code) {
+  localeLoads[code] ||= import(`../locales/${code}.json`).then((mod) => {
+    const data = mod.default || mod
+    localeCache[code] = data
+    return data
+  }).catch((err) => {
+    delete localeLoads[code]   // a failed fetch is tried again, not remembered
+    throw err
+  })
+  return localeLoads[code]
+}
+try {
+  if ((storedLang() || detectBrowserLang()) === 'en-US') loadLocale('en-US').catch(() => {})
+} catch { /* no storage, or no window: the effect below loads it */ }
 
 function resolve(obj, path) {
   return path.split('.').reduce((o, k) => o?.[k], obj)
@@ -42,7 +71,7 @@ function resolve(obj, path) {
 
 export function I18nProvider({ children }) {
   const [lang, setLangState] = useState(() => {
-    try { return localStorage.getItem(STORAGE_KEY) || detectBrowserLang() } catch { return 'en' }
+    try { return storedLang() || detectBrowserLang() } catch { return 'en' }
   })
   // Seed synchronously from the statically-imported English locales so the very
   // first paint renders the correct copy — no raw keys, and no Colour→Color flash
@@ -69,7 +98,7 @@ export function I18nProvider({ children }) {
 
   // The language follows the account.
   useEffect(() => onAccountApplied([STORAGE_KEY], () => {
-    try { setLangState(localStorage.getItem(STORAGE_KEY) || detectBrowserLang()) } catch { /* keep the current one */ }
+    try { setLangState(storedLang() || detectBrowserLang()) } catch { /* keep the current one */ }
   }), [])
 
   useEffect(() => {
@@ -80,10 +109,7 @@ export function I18nProvider({ children }) {
         return
       }
       try {
-        const fileKey = lang === 'en-US' ? 'en-US' : lang
-        const mod = await import(`../locales/${fileKey}.json`)
-        const data = mod.default || mod
-        localeCache[lang] = data
+        const data = await loadLocale(lang)
         if (!cancelled) setMessages(data)
       } catch {
         if (lang !== 'en') {

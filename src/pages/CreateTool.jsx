@@ -1,15 +1,15 @@
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { Link, Navigate, useLocation } from 'react-router-dom'
 import PillNav from '../components/PillNav'
-import AppFooter from '../components/AppFooter'
 import SpectrumFooter from '../components/spectrum/SpectrumFooter'
 import IconCredits from '../components/library/IconCredits'
-import { toolWearsSpectrumFooter } from '../components/nav/footerRoutes'
+import { toolCarriesCredits } from '../components/nav/footerRoutes'
 import { findCreateGroup, resolveTool, soonRedirect } from '../data/toolTree'
 import { useIsAdmin } from '../hooks/useIsAdmin'
 import { readSessionHint } from '../utils/sessionHint'
 import { loadAuthSdk } from '../utils/firebaseAccess'
 import { useSubscription } from '../contexts/SubscriptionContext'
+import { useProject } from '../contexts/ProjectContext'
 import { useClipboard } from '../hooks/useClipboard'
 import { ACTIVATION_EXPORTS } from '../config/activationExports'
 import { trackActivation, trackToolAction, trackToolOpen } from '../utils/analytics'
@@ -129,7 +129,7 @@ function SoonState({ title, isPro }) {
       <div className="coming-eyebrow">Shhh&hellip;</div>
       <h1 className="coming-title">{title} is still in the workshop.</h1>
       <p className="coming-sub">
-        This one isn&rsquo;t quite ready for the world yet &mdash; we&rsquo;re switching UIL4B
+        This one isn&rsquo;t quite ready for the world yet &mdash; we&rsquo;re switching UI L4B
         on one system at a time, and it&rsquo;ll light up right here the moment it&rsquo;s done.
         Thanks for being curious.
       </p>
@@ -147,9 +147,13 @@ function SoonState({ title, isPro }) {
 export default function CreateTool({ toast }) {
   const location = useLocation()
   const { isPro } = useSubscription()
+  // Bringing parked work back changes the working design under the tool on
+  // screen; the tool reads it as it opens, so it opens again.
+  const { restoredCount } = useProject()
   // Live tools that copy values (ColorStudio) call onCopy(value) to WRITE the
-  // clipboard + toast; the icon/emoji libraries write the clipboard themselves
-  // and use onCopy purely as a notification (harmless idempotent re-write here).
+  // clipboard + toast. A library that has written the clipboard itself passes
+  // { written: true } (the icon library's Copy SVG), so onCopy only toasts and one press
+  // writes once.
   const copy = useClipboard(toast)
 
   // P-001 ACTIVATION, export half, for the three workbenches that finish a
@@ -186,10 +190,11 @@ export default function CreateTool({ toast }) {
     try { trackToolAction(toolSlug) } catch { /* never break a tool */ }
   }, [toolSlug])
 
-  // The Icon and Emoji libraries end with the sales pages' footer, carrying the
-  // licence notice for the sets on screen. The library reports those rows (and
-  // whether they are for the whole page or one group) up to here.
-  const wearsSpectrumFooter = toolWearsSpectrumFooter(location.pathname)
+  // Tools fill the screen and end without a footer. The Icon and Emoji libraries are the
+  // exception: they end with SpectrumFooter, which carries the licence notice for the sets on
+  // screen. The library reports those rows (and whether they are for the whole page or one
+  // group) up to here.
+  const carriesCredits = toolCarriesCredits(location.pathname)
   const [credits, setCredits] = useState({ rows: [], scope: 'page' })
   const reportCredits = useCallback((rows, scope = 'page') => {
     setCredits((c) => (c.rows === rows && c.scope === scope ? c : { rows, scope }))
@@ -212,6 +217,16 @@ export default function CreateTool({ toast }) {
   useEffect(() => {
     if (waitForAuth) loadAuthSdk().catch(() => {})
   }, [waitForAuth])
+
+  // The redirect itself is silent, so say where the visitor was headed and why
+  // they landed elsewhere. The toast host sits above the routes and outlives
+  // this redirect.
+  const soonNote = soonTarget && !waitForAuth
+    ? `${name} is coming soon. Here’s the ${resolveTool(soonTarget).name} tool meanwhile.`
+    : ''
+  useEffect(() => {
+    if (soonNote) toast?.(soonNote, 'info')
+  }, [soonNote, toast])
 
   // A tool's `views` (toolTree.js) mount the tool's own component.
   const LiveTool = !group || group.soon ? null : (LIVE_TOOLS[normPath(location.pathname)] || (tool && LIVE_TOOLS[normPath(tool.route)]) || null)
@@ -264,7 +279,7 @@ export default function CreateTool({ toast }) {
         >
           {LiveTool ? (
             <Suspense fallback={<RouteLoading />}>
-              <LiveTool onCopy={copy} onExport={exportCopy} toast={toast} onCredits={wearsSpectrumFooter ? reportCredits : undefined} />
+              <LiveTool key={restoredCount} onCopy={copy} onExport={exportCopy} toast={toast} onCredits={carriesCredits ? reportCredits : undefined} />
             </Suspense>
           ) : (
             <SoonState title={isHome ? group.label : name} isPro={isPro} />
@@ -272,9 +287,7 @@ export default function CreateTool({ toast }) {
         </main>
       </div>
 
-      {wearsSpectrumFooter
-        ? <SpectrumFooter notice={<IconCredits rows={credits.rows} scope={credits.scope} />} />
-        : <AppFooter compact />}
+      {carriesCredits && <SpectrumFooter inApp notice={<IconCredits rows={credits.rows} scope={credits.scope} />} />}
     </>
   )
 }

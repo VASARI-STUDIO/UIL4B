@@ -1,3 +1,4 @@
+import { openRandomSettings } from './gradient-controls.js'
 // /create/gradient: the palette row (`.grd-paint`) inside Stops.
 //
 // A chip press paints the highlighted stop (the "target"), then the target moves to
@@ -82,6 +83,7 @@ const sourceMenu = (page) => page.getByRole('button', { name: 'Colour source' })
 
 async function open(page) {
   await go(page, ROUTE)
+  await openRandomSettings(page)
   await expect(page.getByRole('heading', { level: 1, name: 'Gradient' })).toBeVisible()
   await expect(page.getByRole('complementary', { name: 'Gradient controls' })).toBeVisible()
 }
@@ -298,7 +300,7 @@ test.describe('Palette row · pressing a chip', () => {
     await open(page)
     // POSITIVE CONTROL: the page is the locked one.
     await expect(hexOf(page, 1)).toHaveText(SEED_STOPS[0])
-    await expect(page.getByText('Gallery gradient — free to preview & copy')).toBeVisible()
+    await expect(page.getByText('Gallery gradient: free to preview and copy')).toBeVisible()
     await chip(page, 'Secondary 500').click()
     await expect(page.getByText('Editing gallery gradients is Pro')).toBeVisible()
     await expect(hexOf(page, 1), 'the free account did not get the edit').toHaveText(SEED_STOPS[0])

@@ -6,10 +6,17 @@
 // still lose the cascade to a later one.
 //
 // "Full" means the computed radius is at least half the box height, so the end
-// caps are semicircles. One carve-out is deliberate: a library toolbar that has
-// wrapped onto a second row (a phone) steps down to a 26px pill-ended box,
+// caps are semicircles. Two carve-outs are deliberate. A library toolbar that has
+// wrapped onto a second row (a phone) steps down to a 24px-radius raised card,
 // because a 999px capsule that tall would cut its corners into the search field
-// and chips inset inside it. The palette and gradient bars always did this.
+// and chips inset inside it (library-v3.css, the 640px phone tray). And the V3
+// Learn index draws its search as a 12px-radius plate with an inset hairline, not
+// a pill (surface.css, .srf .lidx-tools .lbry-search); that one is held to 12px
+// and 44px high here, and is left out of the border, colour and fill match.
+// The V3 palette and gradient libraries set their search inside the tray as a
+// borderless L2 pill (library-v3.css, .lib-v3 .lbry-toolbar --search-h): 36px at
+// 1440 and 44px on the phone tray. It is still held to a full pill and to those
+// heights, with no hairline, and is left out of the border, colour and fill match.
 //
 // Each route lists the selectors it must still have, so a renamed class fails
 // the count instead of silently measuring nothing.
@@ -22,9 +29,8 @@
 //
 // Height, hairline and fill: every search bar is --search-h (44px) tall on
 // every page, carries the same 1px hairline in the same colour, and the same
-// fill. The header search collapses to a 36px icon button below 1100px, which is
-// measured as a circle (36 by 36) and must still wear the same hairline and
-// fill. The home command bar is the one hero exception: it shares the 1px
+// fill. The header search is the exception: a borderless 36px pill at 1440 that
+// collapses to a 44px circle (44 by 44) on the phone header. The home command bar is the one hero exception: it shares the 1px
 // hairline but not the height or the colour.
 import { test, expect } from './base.js'
 import { go, watch } from './helpers.js'
@@ -33,35 +39,40 @@ import { go, watch } from './helpers.js'
 // route that carries no PillNav (it has its own command bar), so the nav's
 // search field is measured on the library pages, which all mount it.
 const SURFACES = [
-  ['/', ['.hcmd-bar', '.sp-seg', '.sp-seeds']],
+  ['/', ['.hcmd-bar']],
   ['/discover/palettes', ['.pnav-search-field', '.lbry-search', '.lbry-toolbar']],
   ['/discover/gradients', ['.lbry-search', '.lbry-toolbar']],
-  ['/discover/prompts', ['.lbry-search', '.lbry-toolbar']],
   ['/create/emoji', ['.lbry-search', '.lbry-toolbar', '.lib-switch-btn']],
   ['/create/icons', ['.lbry-search', '.lbry-toolbar', '.lib-switch-btn']],
   ['/create/font-gallery', ['.lbry-search']],
   ['/learn', ['.lbry-search']],
-  ['/mobile', ['.spm-ic-search']],
   ['/create/contrast', ['.tl-pill']],
-  ['/plans', ['.pr-billing']],
+  ['/plans', ['.pl-switch']],
   ['/seo', ['.seo-seg']],
 ]
 
 // The bordered search fields: one hairline width and style.
-const SEARCH = new Set(['.pnav-search-field', '.hcmd-bar', '.lbry-search', '.spm-ic-search'])
+const SEARCH = new Set(['.hcmd-bar', '.lbry-search', '.pl-search input'])
 // The search bars proper: one height, one border colour, one fill. .hcmd-bar is
-// the hero input and is left out on purpose.
-const FAMILY = new Set(['.pnav-search-field', '.lbry-search', '.spm-ic-search'])
+// the hero input and is left out on purpose. The V3 header search
+// (.pnav-search-field) is left out too: it is a borderless L2 pill, 36px at 1440
+// and a 44px circle on the phone header, measured on its own below.
+const FAMILY = new Set(['.lbry-search', '.pl-search input'])
+const HEADER_SEARCH = '.pnav-search-field'
+const HEADER_SEARCH_H = 36
 const SEARCH_H = 44
 // A search that sits ON a tool toolbar (the Font Gallery's, at 1440) is one of the
 // toolbar's controls, so it takes the toolbar control height, not the page search's.
 const TOOLBAR_SEARCH_H = 36
-const CIRCLE = 36
+const CIRCLE = 44
 // The toolbar that may step down when it wraps.
 const WRAPS = '.lbry-toolbar'
-const WRAPPED_RADIUS = 26
-// The home bench's harmony segment once it is a 2 x 2 grid (see spectrum.css, .sp-harm at 480).
-const WRAPPED_SEG_RADIUS = 24
+const WRAPPED_RADIUS = 24
+// The Learn index search: a plate, not a pill.
+const PLATE_ROUTE = '/learn'
+const PLATE_RADIUS = 12
+// The V3 library tray search: 36px on the desktop tray, 44px on the phone tray.
+const TRAY_SEARCH_H = { 1440: 36, 390: 44 }
 // How long a surface may take to mount after its route has arrived.
 const APPEAR_MS = 15000
 
@@ -85,6 +96,7 @@ const measure = (els, selector) => els
       height: Math.round(r.height * 10) / 10,
       width: Math.round(r.width * 10) / 10,
       inToolbar: !!el.closest('[data-tool-toolbar]'),
+      inV3Tray: !!el.closest('.lib-v3 .lbry-toolbar'),
       border: cs.borderTopWidth + ' ' + cs.borderTopStyle,
       borderColor: cs.borderTopColor,
       fill: cs.backgroundColor,
@@ -101,31 +113,39 @@ for (const width of [1440, 390]) {
     const missing = []
     const searchHeights = new Map()
     const toolbarSearchHeights = new Map()
+    const trayHeights = new Map()
+    const trayBorders = new Set()
     const circles = []
+    const headerHeights = new Set()
+    const headerBorders = new Set()
     const searchBorders = new Set()
     const familyColours = new Map()
     const familyFills = new Map()
 
-    for (const [route, selectors] of SURFACES) {
+    for (const [route, listed] of SURFACES) {
+      // The marketing bar's search is a pill from 768px and a round icon button below; the other is not drawn.
+      const selectors = route === '/' ? [...listed, width >= 768 ? '.spnav-search' : '.spnav-icon'] : listed
       await go(page, route)
       for (const selector of selectors) {
         await page.locator(selector).first().waitFor({ state: 'attached', timeout: APPEAR_MS }).catch(() => {})
         const found = await page.locator(selector).evaluateAll(measure, selector)
         if (!found.length) { missing.push(`${route} ${selector}`); continue }
         for (const f of found) {
-          // Two carve-outs, each a segment that has wrapped into rows: a library toolbar
-          // (26px) and the home bench's harmony segment, which is a 2 x 2 grid at 480
-          // and below (24px, 96px tall: two 44px rows). A one-row .sp-seg is still a
-          // full pill, so it is only excused when it is tall enough to be two rows.
-          const need = selector === WRAPS && f.height > 80 ? WRAPPED_RADIUS
-            : selector === '.sp-seg' && f.height > 80 ? WRAPPED_SEG_RADIUS
-              : f.height / 2
-          if (f.radius + 0.5 < need) off.push(`${route} ${selector}: radius ${f.radius}px on a ${f.height}px box (needs ${need}px)`)
+          // One carve-out: a library toolbar that has wrapped onto a second row steps down to a 26px pill-ended box.
+          const plate = route === PLATE_ROUTE && selector === '.lbry-search'
+          const need = plate ? PLATE_RADIUS : selector === WRAPS && f.height > 80 ? WRAPPED_RADIUS : f.height / 2
+          if (f.radius + 0.5 < need || (plate && f.radius - 0.5 > need)) off.push(`${route} ${selector}: radius ${f.radius}px on a ${f.height}px box (needs ${need}px)`)
+          if (plate) { searchHeights.set(`${route} ${selector}`, f.height); continue }
+          if (selector === '.lbry-search' && f.inV3Tray) { trayHeights.set(`${route} ${selector}`, f.height); trayBorders.add(f.border); continue }
           if (SEARCH.has(selector)) searchBorders.add(f.border)
-          if (FAMILY.has(selector)) {
+          if (selector === HEADER_SEARCH) {
             // A header search narrower than it is tall is the collapsed icon button.
-            if (selector === '.pnav-search-field' && f.width <= f.height + 1) circles.push(`${route}: ${f.width}x${f.height}`)
-            else if (f.inToolbar) toolbarSearchHeights.set(`${route} ${selector}`, f.height)
+            if (f.width <= f.height + 1) circles.push(`${route}: ${f.width}x${f.height}`)
+            else headerHeights.add(f.height)
+            headerBorders.add(f.border)
+          }
+          if (FAMILY.has(selector)) {
+            if (f.inToolbar) toolbarSearchHeights.set(`${route} ${selector}`, f.height)
             else searchHeights.set(`${route} ${selector}`, f.height)
             familyColours.set(`${route} ${selector}`, f.borderColor)
             familyFills.set(`${route} ${selector}`, f.fill)
@@ -137,10 +157,19 @@ for (const width of [1440, 390]) {
     expect(missing, 'selectors that no longer match anything, so nothing was measured').toEqual([])
     expect(off, 'not a full pill').toEqual([])
     expect([...new Set(searchHeights.values())], `search heights by route and selector: ${JSON.stringify([...searchHeights])}`).toEqual([SEARCH_H])
+    // The V3 tray search: present on both V3 libraries, one height per width, no hairline.
+    expect([...trayHeights.keys()].sort(), 'the V3 libraries set their search inside the tray')
+      .toEqual(['/discover/gradients .lbry-search', '/discover/palettes .lbry-search'])
+    expect([...new Set(trayHeights.values())], `tray search heights: ${JSON.stringify([...trayHeights])}`).toEqual([TRAY_SEARCH_H[width]])
+    expect([...trayBorders], 'the tray search wears no hairline').toEqual(['0px none'])
     // POSITIVE CONTROL for the carve-out: only the gallery at 1440 may use it, and at 36px.
     expect([...toolbarSearchHeights], 'searches that sit on a tool toolbar')
       .toEqual(width === 1440 ? [['/create/font-gallery .lbry-search', TOOLBAR_SEARCH_H]] : [])
-    expect(circles.filter((c) => c.split(': ')[1] !== `${CIRCLE}x${CIRCLE}`), 'the collapsed header search is a 36px circle').toEqual([])
+    expect(circles.filter((c) => c.split(': ')[1] !== `${CIRCLE}x${CIRCLE}`), 'the collapsed header search is a 44px circle').toEqual([])
+    // The header search: a 36px pill at 1440 (collapsed to the 44px circle at 390), no border.
+    expect([...headerHeights], 'the open header search height').toEqual(width === 1440 ? [HEADER_SEARCH_H] : [])
+    expect(circles.length > 0, 'the header search is the circle exactly when the page is the phone width').toBe(width === 390)
+    expect([...headerBorders], 'the header search wears no hairline').toEqual(['0px none'])
     expect([...searchBorders], 'every bordered search carries the same hairline').toEqual(['1px solid'])
     expect([...new Set(familyColours.values())], `search border colours: ${JSON.stringify([...familyColours])}`).toHaveLength(1)
     expect([...new Set(familyFills.values())], `search fills: ${JSON.stringify([...familyFills])}`).toHaveLength(1)

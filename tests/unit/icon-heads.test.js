@@ -44,6 +44,25 @@ test('heads are long enough for the grids built from them', () => {
   assert.ok(read('lucide').names.length >= 120, 'lucide leads the grid and fills its first page')
 })
 
+test('Fluent lists its 24px Regular glyph once per concept, not every size or its fill', () => {
+  for (const keep of ['home-24-regular', 'accessibility-checkmark-24-regular']) assert.equal(matchesRegular('fluent', keep), true, keep)
+  for (const drop of ['home-24-filled', 'home-16-regular', 'home-20-filled', 'home-28-regular', 'home-48-regular', 'home-12-filled', 'add-32-light', 'home']) {
+    assert.equal(matchesRegular('fluent', drop), false, drop)
+  }
+  const { names } = read('fluent')
+  assert.ok(names.length === 250 && names.every((n) => /-24-regular$/.test(n)), 'the committed head holds 24px Regular names only')
+})
+
+test('Bootstrap Icons and Pixelarticons keep their fills and alternates out of Regular', () => {
+  assert.equal(matchesRegular('bi', 'house'), true)
+  assert.equal(matchesRegular('bi', 'house-fill'), false)
+  assert.equal(matchesRegular('pixelarticons', 'home'), true)
+  for (const drop of ['home-sharp', 'heart-solid']) assert.equal(matchesRegular('pixelarticons', drop), false, drop)
+  assert.ok(read('bi').names.every((n) => !/-fill$/.test(n)), 'the committed bi head has no -fill names')
+  assert.ok(read('pixelarticons').names.every((n) => !/-(?:sharp|solid)$/.test(n)), 'the committed pixelarticons head has no -sharp or -solid names')
+  assert.equal(matchesRegular('radix-icons', 'home'), true, 'Radix draws one style, so every name is Regular')
+})
+
 test('the default listing never asks /collection for a Regular-weight pack', () => {
   const page = strip(fs.readFileSync(path.join(ROOT, 'src', 'pages', 'IconLibrary.jsx'), 'utf8'))
   const browseAll = page.slice(page.indexOf('const browseAll = useCallback'), page.indexOf('const refuseScope = useCallback'))
@@ -52,4 +71,22 @@ test('the default listing never asks /collection for a Regular-weight pack', () 
   const regular = page.slice(page.indexOf('function defaultPackNames'), page.indexOf("if (!WEIGHT_RULES[weight]"))
   assert.match(regular, /loadPackHead\(pack\)/)
   assert.doesNotMatch(regular, /getCollectionNames\(/)
+})
+
+test('IconaMoon, Stash, Glyphs, Lets Icons and Myna UI keep their weight suffixes out of Regular', () => {
+  const keep = { iconamoon: 'home', stash: 'home', glyphs: 'home', 'lets-icons': 'home', mynaui: 'home' }
+  for (const [pack, name] of Object.entries(keep)) assert.equal(matchesRegular(pack, name), true, `${pack} ${name}`)
+  const drop = {
+    iconamoon: ['home-bold', 'home-fill', 'home-duotone', 'home-light', 'home-thin'],
+    stash: ['home-light', 'home-solid', 'home-duotone'],
+    glyphs: ['home-bold', 'home-duo', 'home-outline'],
+    'lets-icons': ['home-light', 'home-fill', 'home-duotone', 'home-duotone-line', 'home-duotone-fill', 'home-fill-duotone'],
+    mynaui: ['home-solid'],
+  }
+  for (const [pack, names] of Object.entries(drop)) for (const n of names) assert.equal(matchesRegular(pack, n), false, `${pack} ${n}`)
+  for (const pack of Object.keys(drop)) {
+    const re = { iconamoon: /-(?:thin|light|bold|fill|duotone)$/, stash: /-(?:light|solid|duotone)$/, glyphs: /-(?:bold|duo|outline)$/, 'lets-icons': /-(?:light|fill|duotone(?:-line|-fill)?|fill-duotone)$/, mynaui: /-solid$/ }[pack]
+    assert.ok(read(pack).names.every((n) => !re.test(n)), `the committed ${pack} head holds Regular names only`)
+  }
+  for (const pack of ['icon-park-outline', 'icon-park-solid', 'icon-park-twotone']) assert.equal(matchesRegular(pack, 'home'), true, `${pack} is one style per prefix`)
 })

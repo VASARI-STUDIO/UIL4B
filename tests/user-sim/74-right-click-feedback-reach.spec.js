@@ -89,9 +89,9 @@ test.describe('right-click feedback reaches the whole product', () => {
 
       const menu = page.locator('.fbx-menu')
       await expect(menu, `the feedback menu must reach ${route}`).toBeVisible()
-      await expect(page.getByRole('button', { name: 'Report a problem here' })).toBeVisible()
+      await expect(page.getByRole('menuitem', { name: 'Report a problem here' })).toBeVisible()
       // It names what the report will be about BEFORE anything is committed to.
-      await expect(menu.locator('.pop-head')).not.toBeEmpty()
+      await expect(menu.locator('.v3m-t')).not.toBeEmpty()
     })
   }
 
@@ -235,10 +235,10 @@ test.describe('a phone keeps its long-press', () => {
     expect(pointers.coarse, 'a phone reports a coarse pointer').toBe(true)
     expect(pointers.anyFine, 'and no fine pointer at all').toBe(false)
 
-    // The workspace's first screen on a phone is almost all links (the
-    // "Start something" tiles), so the probe is taken over the Pro panel, whose
+    // The dashboard's first screen on a phone is almost all links (the sheet's plates, the minis), so
+    // the probe is taken over the plan line at the foot of the page, whose
     // copy and perk rows are plain text.
-    await page.locator('.uh-pro').evaluate((el) => window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY))
+    await page.locator('.db-plan').evaluate((el) => window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY))
     const at = await plainPoint(page)
     expect(at).not.toBeNull()
     // The same event a long-press synthesises, dispatched on the element under
@@ -316,7 +316,7 @@ test.describe('the menu itself holds up', () => {
 
         // Both actions are reachable and hittable at this width.
         for (const name of ['Report a problem here', 'Share feedback on this']) {
-          const b = page.getByRole('button', { name })
+          const b = page.getByRole('menuitem', { name })
           await expect(b).toBeVisible()
           const bb = await b.boundingBox()
           expect(bb.height, `${name} must be a real target`).toBeGreaterThanOrEqual(24)

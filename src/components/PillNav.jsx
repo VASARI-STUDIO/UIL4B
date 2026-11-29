@@ -1,4 +1,4 @@
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Link, matchPath, useLocation, useNavigate } from 'react-router-dom'
 import { NAV_SECTIONS } from '../data/toolTree'
 import { SEARCH_KEY } from '../config/shortcuts'
@@ -13,7 +13,10 @@ import usePopover from '../hooks/usePopover'
 import useMediaQuery from '../hooks/useMediaQuery'
 import useExportDesign from '../hooks/useExportDesign'
 import { useCloseOnBack, useInertBehind } from '../hooks/useCloseOnBack'
-import { guideEntry, isGuideActive, startGuide } from '../utils/brandKitGuide'
+import { BRAND_KIT_STEPS, guideEntry, isGuideActive, startGuide } from '../utils/brandKitGuide'
+import { chooserDecision, workingStatus } from '../utils/brandKitChooser'
+import { SESSION_DONE, SESSION_ON, markSession, readEditedAt, readSession } from '../utils/kitSession'
+import { hasPendingSave } from '../utils/pendingSave'
 import { getRecentIcons } from '../utils/recentIcons'
 import { useProject } from '../contexts/ProjectContext'
 import { useAuth } from '../contexts/AuthContext'
@@ -31,7 +34,7 @@ import FoldersGlyph from './nav/FoldersGlyph'
 import SpectrumNav from './SpectrumNav'
 import { AccountSwitcher, OfflineNote, SignOutRows } from './nav/AccountSwitcher'
 import useOfflineGate from './nav/useOfflineGate'
-import { menuFootNote, menuGuides, menuPromo, menuStacks, menuViewAll } from './nav/menuModel'
+import { menuFootNote, menuPromo, menuStacks, menuViewAll } from './nav/menuModel'
 // `lazy` in this file is lazyRoute, not React's: if the file for an overlay
 // failed to download, it waits for the recovery reload instead of crashing.
 import { lazyRoute as lazy } from '../utils/lazyRoute'
@@ -42,11 +45,14 @@ import { initialsOf } from '../utils/initials.js'
 import { readSessionHint } from '../utils/sessionHint'
 
 // Overlays are code-split: they load the first time a visitor opens them. The
-// Discover pane's counts too — they render only inside the open Discover menu,
-// and the prompt count comes from a data module nothing else here imports.
+// Discover pane's counts and suggested gallery too — they render only inside
+// the open Discover menu, and the prompt count comes from a data module nothing
+// else here imports.
 const CommandPalette = lazy(() => import('./CommandPalette'))
 const ExportDialog = lazy(() => import('./export/ExportDialog'))
 const DiscoverCounts = lazy(() => import('./nav/DiscoverCounts'))
+const DiscoverRecommended = lazy(() => import('./nav/DiscoverRecommended'))
+const LearnRecommended = lazy(() => import('./nav/LearnRecommended'))
 
 // THE APP HEADER — `UIL4B App.dc.html` lines 100-216, rebuilt to the file.
 //
@@ -332,8 +338,28 @@ function AppHeader() {
   })
   const launchBrandKit = () => {
     closeAll()
+    // Coming back to a kit after a gap asks first (the chooser on step one), even
+    // when the walkthrough is already running and would resume.
+    const chooser = chooserDecision({
+      status: workingStatus(design, projects),
+      arrival: 'brand-kit',
+      flagActive: isGuideActive(),
+      editedAt: readEditedAt(),
+      session: readSession(),
+      pendingSave: hasPendingSave(),
+    })
+    // A kit that is not asked about this time is the answer for this tab.
+    if (chooser.eligible && !chooser.show && readSession() !== SESSION_DONE) markSession(SESSION_ON)
     startGuide()
-    navigate(brandKitEntry.path, { state: brandKitEntry.resume ? null : { openBrandKitCard: true } })
+    const toFirstStep = chooser.show || !brandKitEntry.resume
+    const target = chooser.show ? BRAND_KIT_STEPS[0].path : brandKitEntry.path
+    // Only the first step reads the arrival marker.
+    const arrives = target === BRAND_KIT_STEPS[0].path
+    navigate(target, {
+      state: toFirstStep || arrives
+        ? { ...(arrives ? { brandKitArrival: true } : null), ...(toFirstStep ? { openBrandKitCard: true } : null) }
+        : null,
+    })
   }
   const path = (location.pathname || '/').replace(/\/+$/, '') || '/'
   const isSalesPage = SALES_PATHS.has(path)
@@ -380,6 +406,10 @@ function AppHeader() {
   const hoverLock = useRef(false)
   // How the open menu was opened: a click on a hover-opened trigger pins it.
   const openedBy = useRef(null)
+  // Mirror of `open` that is current before the next render, so a hover-open and a
+  // click in the same frame decide against what was just requested.
+  const openRef = useRef(null)
+  const requestOpen = (next) => { openRef.current = next; setOpen(next) }
   // Escape returns focus to the trigger that owns the layer it closed.
   const triggerRefs = useRef({})
   // The signed-out menu and the phone sheet each point their sign-in rows at
@@ -389,35 +419,88 @@ function AppHeader() {
   const closeAccountMenu = useCallback(() => setMenu(null), [])
   const { triggerRef: accountBtnRef, popRef: accountPopRef } = usePopover(menu === 'account', closeAccountMenu, { arrowNav: true })
   const stateRef = useRef({ open: null, menu: null, sheet: false })
+  // The menu's moments (hover loops and their guards) are a separate sheet, fetched after
+  // first paint and only where a fine pointer can hover. Until it lands, the rows rest.
   useEffect(() => {
+    if (finePointer()) import('../styles/deferred/menu-moments.css')
+  }, [])
+  useEffect(() => {
+    openRef.current = open
     stateRef.current.open = open
     stateRef.current.menu = menu
     stateRef.current.sheet = sheet
   }, [open, menu, sheet])
 
+  // From 980px wide all three menus share one frame: centred in the viewport (its width
+  // is CSS, about 90% of the viewport), wherever the trigger is, and opening from the same
+  // point (CSS transform-origin). Below 980px the panel's left edge sits under the open trigger,
+  // held 10px clear, and grows from the trigger. Placed after render and again on resize.
+  useLayoutEffect(() => {
+    if (!open) return undefined
+    const place = () => {
+      const panel = menuRef.current
+      if (!panel) return
+      const vw = window.innerWidth
+      if (vw >= 980) {
+        panel.style.left = `${Math.max(24, (vw - panel.offsetWidth) / 2)}px`
+        panel.style.transformOrigin = ''
+        return
+      }
+      const trig = triggerRefs.current[open]
+      if (!trig) return
+      const tl = trig.getBoundingClientRect().left
+      const left = Math.max(10, Math.min(tl, vw - 10 - panel.offsetWidth))
+      panel.style.left = `${left}px`
+      panel.style.transformOrigin = `${Math.max(0, tl - left)}px 0`
+    }
+    place()
+    window.addEventListener('resize', place)
+    return () => window.removeEventListener('resize', place)
+  }, [open])
+
   useEffect(() => {
     lastRouteChange = Date.now()
   }, [location.key])
+
+  // A navigation closes the mega panel, including Back and Forward, which no link click covers.
+  const [panelKey, setPanelKey] = useState(location.key)
+  if (panelKey !== location.key) {
+    setPanelKey(location.key)
+    setOpen(null)
+  }
 
   // The Export hint is dismissible without moving focus, and its hover delay
   // never outlives the header.
   useEffect(() => {
     if (!hintOpen) return undefined
+    let live = true
+    // Beside Export it needs its own width, the 8px gap to the button and 2px
+    // clear of Learn's box (whose own padding keeps the labels further apart).
+    // Placed again whenever the header or the hint changes size, which covers a
+    // webfont that lands after the hint opened.
     const placeHint = () => {
       const tip = hintRef.current
-      if (!tip) return
+      if (!live || !tip || !navRef.current) return
       const button = tip.parentElement.getBoundingClientRect()
       const learn = triggerRefs.current.learn?.getBoundingClientRect()
       const leftEdge = learn?.right ?? navRef.current.getBoundingClientRect().left
-      tip.classList.toggle('pnav-tip--below', button.left - leftEdge < tip.offsetWidth + 16)
+      tip.classList.toggle('pnav-tip--below', button.left - leftEdge < tip.offsetWidth + 10)
     }
     placeHint()
     window.addEventListener('resize', placeHint)
+    const sizes = typeof ResizeObserver === 'function' ? new ResizeObserver(placeHint) : null
+    if (sizes) {
+      if (navRef.current) sizes.observe(navRef.current)
+      if (hintRef.current) sizes.observe(hintRef.current)
+    }
+    document.fonts?.ready?.then(placeHint)
     const onKey = (e) => { if (e.key === 'Escape') setHintOpen(false) }
     document.addEventListener('keydown', onKey)
     return () => {
+      live = false
       document.removeEventListener('keydown', onKey)
       window.removeEventListener('resize', placeHint)
+      sizes?.disconnect()
     }
   }, [hintOpen])
   useEffect(() => () => clearTimeout(hintTimer.current), [])
@@ -487,6 +570,8 @@ function AppHeader() {
       } else {
         openedBy.current = 'click'
         hoverLock.current = true
+        // A hover-leave close may still be pending from a pointer that just left the header.
+        if (closeTimer.current) { clearTimeout(closeTimer.current); closeTimer.current = null }
         setSheet(false)
         setOpen(id)
       }
@@ -521,7 +606,7 @@ function AppHeader() {
       // Focus in another layer (a dialog opened from the sheet) is not ours.
       if (at < 0) return
       const last = ring.length - 1
-      let next = null
+      let next
       if (event.shiftKey) next = at === 0 ? last : (ring[0] === closeBtn && at === 1 ? 0 : null)
       else next = at === last ? 0 : (ring[0] === closeBtn && at === 0 ? 1 : null)
       if (next === null || ring.length < 2) return
@@ -539,24 +624,31 @@ function AppHeader() {
   const clearClose = () => { if (closeTimer.current) { clearTimeout(closeTimer.current); closeTimer.current = null } }
   const hoverOpen = (id) => {
     clearClose()
+    // Re-entering the trigger of a click-opened panel leaves it click-opened, so the next click closes it.
+    if (open === id && openedBy.current === 'click') return
     if (hoverLock.current) return
     if (open === null) hoverLock.current = true
     openedBy.current = 'hover'
     setMenu(null)
-    setOpen(id)
+    requestOpen(id)
   }
-  const hoverLeave = () => { clearClose(); closeTimer.current = setTimeout(() => setOpen(null), 120) }
+  // A click-opened panel stays until Escape, an outside press, its trigger or a navigation.
+  const hoverLeave = () => {
+    clearClose()
+    if (openedBy.current === 'click') return
+    closeTimer.current = setTimeout(() => setOpen(null), 120)
+  }
   const toggle = (id) => {
     hoverLock.current = true
     setMenu(null)
-    setOpen((cur) => {
-      if (cur === id && openedBy.current === 'hover') {
-        openedBy.current = 'click'
-        return cur
-      }
+    // Updaters must be pure, so the decision and the openedBy write happen here.
+    const cur = openRef.current
+    if (cur === id && openedBy.current === 'hover') {
       openedBy.current = 'click'
-      return cur === id ? null : id
-    })
+      return
+    }
+    openedBy.current = 'click'
+    requestOpen(cur === id ? null : id)
   }
   const toggleMenu = (which) => { setOpen(null); setMenu((cur) => (cur === which ? null : which)) }
   const closeAll = () => { setOpen(null); setSheet(false); setMenu(null) }
@@ -958,6 +1050,7 @@ function AppHeader() {
         <MegaMenu
           ref={menuRef}
           section={activeSection}
+          path={path}
           showSoon={isAdmin}
           onMouseEnter={clearClose}
           onMouseLeave={hoverLeave}
@@ -1014,6 +1107,16 @@ function AppHeader() {
                     </div>
                   )
                 })}
+                {section.id === 'discover' && (
+                  <Suspense fallback={<div className="pnav-reco pnav-reco--wait" />}>
+                    <DiscoverRecommended path={path} onPick={closeAll} />
+                  </Suspense>
+                )}
+                {section.id === 'learn' && (
+                  <Suspense fallback={<div className="pnav-reco pnav-reco--wait" />}>
+                    <LearnRecommended path={path} onPick={closeAll} />
+                  </Suspense>
+                )}
                 {section.id === 'create' ? (
                   <button type="button" className="pnav-acc-cta" onClick={launchBrandKit}>
                     {brandKitEntry.resume ? `Resume: ${brandKitEntry.step.label}` : promo.cta}
@@ -1101,6 +1204,7 @@ function AppHeader() {
       <PhoneTabBar
         signedIn={!!user}
         loading={accountPending}
+        sheetSection={sheet ? sheetSection : null}
         createOpen={sheet && sheetSection === 'create'}
         onCreate={() => openSheetAt('create')}
         accountOpen={sheet && sheetSection === 'account'}
@@ -1134,13 +1238,13 @@ function AppHeader() {
 //
 // It is a function component with a forwarded ref only in name: React 19
 // passes `ref` as a prop.
-function MegaMenu({ ref, section, showSoon, onMouseEnter, onMouseLeave, onKeyDown, onPick, onBrandKit, brandKitLabel }) {
+function MegaMenu({ ref, section, path, showSoon, onMouseEnter, onMouseLeave, onKeyDown, onPick, onBrandKit, brandKitLabel }) {
   const stacks = menuStacks(section, { showSoon })
   const promo = menuPromo(section)
-  // The file opens every menu with its first row lit (feat = flatNav[0] when
-  // nothing is hovered, App line 1414); CSS lights it only while no other row
-  // is hovered or focused.
-  const featId = stacks[0]?.[0]?.tools?.[0]?.id
+  // A row is marked only when it is the page the visitor is on: aria-current,
+  // which the CSS draws. Hover and keyboard focus light a row separately, and an
+  // open menu lights nothing by itself.
+  const isHere = (t) => !!t.route && (path === t.route || path.startsWith(t.route + '/') || !!t.views?.includes(path))
 
   // THE READOUT. One row is "active" while the pointer is on it or keyboard focus
   // is in it; the foot's line then says what that row is for, and goes back to
@@ -1262,8 +1366,8 @@ function MegaMenu({ ref, section, showSoon, onMouseEnter, onMouseLeave, onKeyDow
                             data-moment={moment}
                             data-live={moment && t.id === liveId ? '' : undefined}
                             aria-describedby={readoutText && t.id === activeId ? 'pnav-readout' : undefined}
-                            data-feat={t.id === featId ? 'true' : undefined}
-                            aria-label={t.soon ? `${t.label} — coming soon` : t.beta ? `${t.label} — beta` : undefined}
+                            aria-current={isHere(t) ? 'page' : undefined}
+                            aria-label={t.soon ? `${t.label} (coming soon)` : t.beta ? `${t.label} (beta)` : undefined}
                             onClick={onPick}
                             data-pnav-menuitem
                           >
@@ -1282,8 +1386,14 @@ function MegaMenu({ ref, section, showSoon, onMouseEnter, onMouseLeave, onKeyDow
                                   >{t.label}</span>
                                 )}
                             </span>
+                            {t.mins && <span className="pnav-tool-mins">{t.mins}</span>}
                             {t.soon && <span className="soon-badge">Soon</span>}
                             {!t.soon && t.beta && <span className="beta-badge">Beta</span>}
+                            {isHere(t) && (
+                              <span className="pnav-tool-here" aria-hidden="true">
+                                <svg viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7" /></svg>
+                              </span>
+                            )}
                           </Link>
                         </li>
                         )
@@ -1302,19 +1412,21 @@ function MegaMenu({ ref, section, showSoon, onMouseEnter, onMouseLeave, onKeyDow
             </div>
             {section.id === 'create' && <ExportPreview />}
             {section.id === 'discover' && (
-              <Suspense fallback={<div className="pnav-dcounts pnav-dcounts--wait" />}>
-                <DiscoverCounts />
-              </Suspense>
+              <div className="pnav-dside">
+                <Suspense fallback={<div className="pnav-dcounts pnav-dcounts--wait" />}>
+                  <DiscoverCounts />
+                </Suspense>
+                <Suspense fallback={<div className="pnav-reco pnav-reco--wait" />}>
+                  <DiscoverRecommended path={path} onPick={onPick} />
+                </Suspense>
+              </div>
             )}
             {section.id === 'learn' && (
-              <ul className="pnav-guides">
-                {menuGuides().map((g) => (
-                  <li className="pnav-guide" key={g.to}>
-                    <span className="pnav-guide-label">{g.label}</span>
-                    <span className="pnav-guide-mins">{g.mins}</span>
-                  </li>
-                ))}
-              </ul>
+              <div className="pnav-dside">
+                <Suspense fallback={<div className="pnav-reco pnav-reco--wait" />}>
+                  <LearnRecommended path={path} onPick={onPick} />
+                </Suspense>
+              </div>
             )}
             {section.id === 'create' ? (
               <button type="button" className="pnav-editorial-cta" onClick={onBrandKit} data-pnav-menuitem>

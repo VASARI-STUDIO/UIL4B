@@ -35,19 +35,21 @@ test('every onboarding exit lands somewhere that acknowledges the account', () =
   // finish-free, the checkout fallback, and skip. Two of those were the pricing
   // step, which is gone, and the survey skip, which went with the survey.
   //
-  // The exits now are: DECLINE, through the constant; and the three first-win
-  // cards, which leave to the tool the user picked. So a count of the constant
-  // no longer describes the flow, and asserting one would just be pinning an
-  // arithmetic fact. What B4 actually cared about is asserted instead, and more
-  // strictly than before: EVERY navigate() in this file must be accounted for —
-  // the constant, a resume target the user themselves chose, a first-win
-  // route, or a stashed checkout in place of that route (someone who signed up
-  // from a Pro button). Anything else is a new exit that has not been thought about.
+  // The exits now are: Skip, through the constant (or a stashed target the user came for); the
+  // kit builder's Save, which lands in the Palette Builder; and the links to the other starts,
+  // which leave to the tool the user picked. So a count of the constant no longer describes the
+  // flow, and asserting one would just be pinning an arithmetic fact. What B4 actually cared about
+  // is asserted instead, and more strictly than before: EVERY navigate() in this file must be
+  // accounted for — the constant, a resume target the user themselves chose, the Palette Builder,
+  // a first-win route, or a stashed checkout in place of either (someone who signed up from a Pro
+  // button). The kit builder's Save goes back first to the tool the sign-up began in, when one was
+  // stashed, and only then to the Palette Builder. Anything else is a new exit that has not been
+  // thought about.
   // One level of nesting, so `navigate(takeResumeTarget() || X)` is captured
   // whole rather than truncated at the inner bracket.
   const navigations = src.match(/navigate\((?:[^()]|\([^()]*\))*\)/g) || []
   assert.ok(navigations.length > 0, 'onboarding must still leave somewhere')
-  const allowed = /^navigate\((?:takeResumeTarget\(\) \|\| )?FIRST_RUN_DESTINATION\)$|^navigate\(win\.route\)$|^navigate\(resume\)$|^navigate\(win\.route, win\.id === 'palette' \? \{ state: FIRST_PALETTE_STATE \} : undefined\)$/
+  const allowed = /^navigate\((?:takeResumeTarget\(\) \|\| )?(?:FIRST_RUN_DESTINATION|'\/create\/palette')\)$|^navigate\(isCheckoutTarget\(resume\) \? resume : (?:win\.route|'\/create\/palette')\)$/
   for (const nav of navigations) {
     assert.match(nav, allowed,
       `${nav} is an onboarding exit that does not go to the first-run destination or a chosen first win`)
@@ -57,10 +59,11 @@ test('every onboarding exit lands somewhere that acknowledges the account', () =
   // owns that guarantee and tests/unit/first-win.test.js checks it against
   // liveToolRoutes(); this asserts the page still takes them from there rather
   // than spelling a path of its own.
-  assert.match(src, /navigate\(win\.route[,)]/)
-  // A bare navigate(resume) is only ever the stashed checkout, never any other stashed page.
-  assert.match(src, /if \(isCheckoutTarget\(resume\)\) \{ navigate\(resume\); return \}/)
-  assert.match(src, /FIRST_WINS\.map/)
+  assert.match(src, /navigate\(isCheckoutTarget\(resume\) \? resume : win\.route\)/)
+  // Save goes back to the page the sign-up began on when one was stashed (a tool or a checkout),
+  // and otherwise lands in the Palette Builder.
+  assert.match(src, /navigate\(takeResumeTarget\(\) \|\| '\/create\/palette'\)/)
+  assert.match(src, /FIRST_WINS\.filter\(/)
 
   assert.ok(!/navigate\('\/home'\)/.test(src),
     'an onboarding exit still sends a brand-new account to the anonymous sales page')
@@ -97,7 +100,7 @@ test('a new customer is sent to build, not to a redirect back to the sales page'
   const src = stripComments(read('src/pages/CheckoutReturn.jsx'))
   assert.ok(!/to="\/dashboard"/.test(src),
     '/dashboard is only a redirect to /home — the page trying to acquire them')
-  assert.match(src, /to="\/projects"/)
+  assert.match(src, /to: '\/projects'/)
 })
 
 test('/dashboard reaches the dashboard, not the page selling it', () => {
@@ -131,14 +134,14 @@ test('the projects empty state still teaches, since it is now the first thing se
   // and offers "Start a project"; the tool it names is one tap away in the
   // "Start something" grid on the same page, the Palette Builder leading it.
   const src = read('src/pages/Projects.jsx')
-  assert.match(src, /StarterCard/)
-  // The starter runs startNew() (wrapped so the click event is not passed as its argument).
-  assert.match(src, /onStart=\{(\(\) => startNew\(\)|startNew)\}/)
-  assert.match(src, /<StartSomething \/>/, 'the workspace no longer mounts the tool grid')
-  const start = read('src/components/userhome/StartSomething.jsx')
-  // The tools are /tools rows built from one list of tool ids (the old lead tile, a <Link to={toolRoute('palette')}>,
-  // was retired with the /tools restyle). The Palette Builder must still be the first entry, on its route.
-  assert.match(start, /const TILE_IDS = \['palette',/,
+  // The empty account gets the example kit titled "Start your first brand kit", whose pill runs startNew()
+  // (a function that takes no argument, so a click event is never passed in as one).
+  assert.match(src, /exampleKit\('empty'\)/)
+  assert.match(src, /onPill=\{startNew\}/, 'the empty sheet\'s pill no longer starts a project')
+  assert.match(src, /<Shelf /, 'the workspace no longer mounts the tools shelf')
+  const kit = read('src/components/dashboard/kit.js')
+  assert.match(kit, /title: 'Start your first brand kit'/)
+  // Each of the four parts links to the tool that makes it, the Palette Builder first.
+  assert.match(kit, /id: 'palette'[^\n]*tool: tool\.palette[^\n]*linkLabel: 'Open in Palette Builder'/,
     'the empty workspace should still lead with the tool that produces a project')
-  assert.match(start, /to: toolRoute\(id\)/, 'the rows no longer link to the tool tree routes')
 })

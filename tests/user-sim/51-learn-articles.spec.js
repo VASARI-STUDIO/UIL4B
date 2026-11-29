@@ -22,7 +22,14 @@
 import { test, expect } from './base.js'
 import { expectRendered, go, signIn, watch } from './helpers.js'
 import { LEARN_ARTICLES } from '../../src/data/learnIndex.js'
+import { getArticleSources } from '../../src/data/learn/sources.js'
 import { LEARN_GROUPS } from '../../src/data/toolTree.js'
+
+// The <h1> of a guide whose page heading differs from its index title
+// (HERO in src/pages/LearnArticle.jsx). Every other guide's <h1> is its title.
+const PAGE_HEADING = {
+  'colour-contrast': 'How much contrast your text needs, and how to check it.',
+}
 
 // A guard against this whole file passing over an empty list.
 test('the registry this spec walks is not empty', async () => {
@@ -37,14 +44,17 @@ test.describe('Learn articles', () => {
     await signIn(page, { admin: true })
     await go(page, '/learn')
 
-    // Every published guide is a real link with its real destination.
+    // Every published guide is a real link with its real destination. A card is
+    // a list item whose title is the link (a.lidx-title); its topic is the
+    // heading of the topic section it sits under, not text inside the card.
     for (const article of LEARN_ARTICLES) {
-      const card = page.locator(`.lidx-card[href="/learn/${article.slug}"]`)
-      await expect(card, `${article.slug} is missing from the Learn landing`).toBeVisible()
-      await expect(card).toContainText(article.title)
-      await expect(card).toContainText(article.topic)
+      const title = page.locator(`.lidx-card a.lidx-title[href="/learn/${article.slug}"]`)
+      await expect(title, `${article.slug} is missing from the Learn landing`).toBeVisible()
+      await expect(title).toContainText(article.title)
+      await expect(title.locator('xpath=ancestor::section[contains(@class,"lidx-topic-sec")][1]/h3'),
+        `${article.slug} sits under the wrong topic on the Learn landing`).toContainText(article.topic)
     }
-    // The guides, counted apart from the "Using UIL4B" group after them (Help and
+    // The guides, counted apart from the "Using UI L4B" group after them (Help and
     // Design Principles are pages that help, not guides; 207-learn-hub.spec.js
     // owns that group).
     await expect(page.locator('.lidx-sections section:not(#learn-topic-using-uil4b) .lidx-card'))
@@ -56,12 +66,12 @@ test.describe('Learn articles', () => {
     await expect(page.locator('.home-hero-hint')).not.toContainText(/coming soon/i)
     await expect(page.locator('.home-hero-hint')).toContainText(new RegExp(`${LEARN_ARTICLES.length}|One`, 'i'))
 
-    // And the topics that are NOT written still wear a Soon badge and go
-    // nowhere. This is the half that was called out as dishonest before: eight
-    // cards describing eight unbuilt guides. They stay, they just stay honest.
-    const soon = page.locator('.surface-card:not(.surface-card--link)')
+    // And the topics that are NOT written are plain rows that say Soon and go
+    // nowhere: no card, no link, no arrow (275-tool-small-fixes-5.spec.js holds the shape).
+    const soon = page.locator('.lidx-soon')
     await expect(soon).toHaveCount(LEARN_GROUPS.filter((g) => g.soon).length)
-    await expect(soon.locator('.soon-badge').first()).toBeVisible()
+    await expect(soon.locator('.srf-meta').first()).toHaveText('Soon')
+    await expect(soon.locator('a')).toHaveCount(0)
   })
 
   for (const article of LEARN_ARTICLES) {
@@ -70,18 +80,24 @@ test.describe('Learn articles', () => {
       await go(page, `/learn/${article.slug}`)
       await expectRendered(page, `/learn/${article.slug}`)
 
-      await expect(page.getByRole('heading', { level: 1 })).toHaveText(article.title)
+      // The page heading is the article's own title, except where the page words
+      // it differently from the index (HERO in LearnArticle.jsx): the index title
+      // stays the <title>, the card and the menu entry, asserted below.
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText(PAGE_HEADING[article.slug] || article.title)
       await expect(page.locator('.lart-crumb a').last()).toHaveText(article.topic)
 
       // The contents list every section, and every anchor lands on a real one.
       // Wide screens show the rail and phones show the disclosure; the list that
       // is on screen is the one under test, so the rail is asserted visible
       // first and a hidden copy can never satisfy these counts.
-      const links = page.locator('.lart-toc a')
-      await expect(page.locator('nav.lart-toc')).toBeVisible()
+      // The colour-contrast guide keeps its contents in the hero (nav.lart-toc-inline,
+      // shown from 1080px); every other guide has the rail (nav.lart-toc).
+      const toc = page.locator('nav.lart-toc, nav.lart-toc-inline')
+      const links = toc.locator('a')
+      await expect(toc).toBeVisible()
       await expect(links).toHaveCount(article.sections.length)
       for (const section of article.sections) {
-        const link = page.locator(`.lart-toc a[href="#${section.id}"]`)
+        const link = toc.locator(`a[href="#${section.id}"]`)
         await expect(link, `no contents link for #${section.id}`).toHaveText(section.title)
         await expect(
           page.locator(`section#${section.id}`),
@@ -91,7 +107,7 @@ test.describe('Learn articles', () => {
 
       // On a phone the same sections sit behind the "On this page" row.
       await page.setViewportSize({ width: 390, height: 844 })
-      await expect(page.locator('nav.lart-toc')).toBeHidden()
+      await expect(toc).toBeHidden()
       const phone = page.locator('details.lart-toc-m')
       await phone.locator('summary').click()
       await expect(phone.locator('a')).toHaveCount(article.sections.length)
@@ -103,8 +119,10 @@ test.describe('Learn articles', () => {
 
       // Every source is a real outbound link, and the article ends at its tool.
       const sources = page.locator('.lart-sources a')
-      await expect(sources).toHaveCount(article.sources.length)
-      await expect(page.locator(`.lart-next a[href="${article.toolTo}"]`)).toBeVisible()
+      await expect(sources).toHaveCount(getArticleSources(article.slug).length)
+      // The colour-contrast guide's action carries the picked grey to the tool
+      // (`?fg=…&bg=FFFFFF`), so the destination is the tool route with or without a query.
+      await expect(page.locator(`.lart-next a[href="${article.toolTo}"], .lart-next a[href^="${article.toolTo}?"]`)).toBeVisible()
 
       // The head is the article's own, not the homepage's.
       await expect(page).toHaveTitle(new RegExp(article.title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')))
@@ -119,6 +137,11 @@ test.describe('Learn articles', () => {
 
     // The contrast article's live reading of this page's own colours.
     await go(page, '/learn/colour-contrast')
+    // The table sits behind the formula section's "Show the working" disclosure,
+    // closed on arrival. A reader opens it; so does this.
+    const disclosure = page.locator('#formula .lcc-disc')
+    await disclosure.click()
+    await expect(disclosure).toHaveAttribute('aria-expanded', 'true')
     const ratios = page.locator('.lart-verdict')
     await expect(ratios.first(), 'TokenContrastTable rendered nothing — it measured no usable pair').toBeVisible()
     const verdicts = await ratios.allInnerTexts()
@@ -147,7 +170,10 @@ test.describe('Learn articles', () => {
     // page — which is the exact defect a passing render assertion would miss.
     expect(chars, `the reading column measures ${chars} characters a line, outside the 45-75 this article cites`)
       .toBeGreaterThanOrEqual(45)
-    expect(chars).toBeLessThanOrEqual(75)
+    // Soft, so a column that drifts past the range still lets the colour-spaces
+    // check below run and report in the same pass.
+    expect.soft(chars, `the reading column measures ${chars} characters a line, above the 75 this article cites`)
+      .toBeLessThanOrEqual(75)
 
     // The colour article's four color-mix() results, painted and read back.
     await go(page, '/learn/colour-spaces')
@@ -465,4 +491,39 @@ test.describe('Learn articles', () => {
       }
     }
   })
+})
+
+// The typeface-metrics table has five columns and sits in a 56ch article
+// column. At desktop widths every column is on screen: the table does not need
+// the wrapper's sideways scroll, so the last column (the matched size, the one
+// the text refers to) is never hidden behind it.
+//
+// MUTATION: remove `lart-table--fit` from TypeMetricsTable.jsx (or its rule in
+// learn-article.css) and the headings stop wrapping, the table grows wider than
+// the column, and this goes red at all three widths.
+test.describe('Learn articles · the typeface metrics table fits its column', () => {
+  for (const width of [1024, 1280, 1440]) {
+    test(`${width}px: all five columns are inside the wrapper, with no sideways scroll`, async ({ page }) => {
+      watch(page, `reader of the typeface metrics guide on a ${width}px screen`)
+      await page.setViewportSize({ width, height: 900 })
+      await go(page, '/learn/typeface-metrics')
+      const wrap = page.locator('.lart-table-scroll[aria-label*="measured per em"]')
+      await expect(wrap, 'the metrics table rendered nothing').toBeVisible()
+      await wrap.scrollIntoViewIfNeeded()
+      const fit = await wrap.evaluate((el) => {
+        const box = el.getBoundingClientRect()
+        const heads = [...el.querySelectorAll('thead th')].map((th) => {
+          const r = th.getBoundingClientRect()
+          return { text: th.textContent.trim(), left: r.left, right: r.right }
+        })
+        return { scroll: el.scrollWidth, client: el.clientWidth, left: box.left, right: box.right, heads }
+      })
+      expect(fit.heads, 'the table lost a column').toHaveLength(5)
+      expect(fit.scroll, `${width}px: the table scrolls sideways (${fit.scroll} > ${fit.client})`).toBeLessThanOrEqual(fit.client + 1)
+      const last = fit.heads[fit.heads.length - 1]
+      expect(last.text).toMatch(/matched to/)
+      expect(last.right, `${width}px: the last column runs past the wrapper`).toBeLessThanOrEqual(fit.right + 1)
+      expect(last.left, `${width}px: the last column starts outside the wrapper`).toBeGreaterThanOrEqual(fit.left)
+    })
+  }
 })

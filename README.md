@@ -36,7 +36,8 @@ npm run preview    # serve the production build
 `npm run build` runs `vite build` followed by `scripts/prerender.mjs`, and
 prints `prerender: wrote N route shells + a noindex 404 shell` when it
 finishes. Several unit tests read the prerendered shells, so use it rather than
-a bare `vite build`.
+a bare `vite build`. The last step, `scripts/check-no-test-session.mjs`, fails
+the build if `dist/` contains the signed-in test session's doubles.
 
 ## Test
 
@@ -70,6 +71,7 @@ Key files: `src/App.jsx`, `src/main.jsx`, `src/styles/global.css`,
 
 Proprietary, source-available. The code is published to be read; it is not open
 source. See [LICENSE](LICENSE) for what is and is not permitted.
+The UIL4B name, logo and the look of uil4b.com are not licensed (see LICENSE).
 
 Third-party components keep their own licences and are not covered by that
 notice, including the icon packs in `public/icons-data.js`, the fonts in

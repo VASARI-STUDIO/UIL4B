@@ -1,9 +1,10 @@
 // Outline-only buttons draw a rotating colour-band outline on hover (where a
-// pointer can hover) and on keyboard focus. Filled buttons never do. Reduced
+// pointer can hover) and while pressed. Filled buttons never do. Reduced
 // motion keeps the ring still; a tap on a touch screen never leaves it on.
+// Keyboard focus draws the one ink focus ring instead, not the colour band.
 //
-// Read off the ring itself: the ::before's opacity and animation name, in the
-// real app, on the Palette Builder's toolbar (a quiet ToolButton beside the
+// Read off the ring itself: the ::before opacity and animation name, in the
+// real app, on the Palette Builder toolbar (a quiet ToolButton beside the
 // accent Save) and on Settings (a default .btn).
 import { test, expect } from './base.js'
 import { go, watch, expectRendered, signIn } from './helpers.js'
@@ -11,7 +12,7 @@ import { go, watch, expectRendered, signIn } from './helpers.js'
 const ring = (loc) => loc.evaluate((el) => {
   const cs = getComputedStyle(el, '::before')
   const box = el.getBoundingClientRect()
-  return { opacity: Number(cs.opacity), animation: cs.animationName, content: cs.content, w: box.width, h: box.height, x: box.x, y: box.y }
+  return { opacity: Number(cs.opacity), animation: cs.animationName, padding: cs.paddingTop, angle: cs.getPropertyValue('--chroma-angle').trim(), content: cs.content, w: box.width, h: box.height, x: box.x, y: box.y }
 })
 
 async function openPalette(page) {
@@ -34,9 +35,13 @@ test.describe('the chromatic outline', () => {
     const rest = await ring(quiet)
     expect(rest.opacity, 'the ring shows at rest').toBe(0)
     await quiet.hover()
-    await expect.poll(async () => (await ring(quiet)).opacity).toBe(1)
+    await expect.poll(async () => (await ring(quiet)).opacity).toBeCloseTo(0.92, 2)
     const on = await ring(quiet)
-    expect(on.animation).toBe('chroma-spin')
+    // It turns once and holds: no animation, 1.5px thick (from .5px at rest), at 140deg.
+    expect(rest.padding, 'the ring starts at .5px').toBe('0.5px')
+    await expect.poll(async () => (await ring(quiet)).padding).toBe('1.5px')
+    expect(on.animation).toBe('none')
+    await expect.poll(async () => (await ring(quiet)).angle).toBe('140deg')
     expect([on.w, on.h, on.x, on.y], 'hovering moved or resized the button').toEqual([rest.w, rest.h, rest.x, rest.y])
 
     await accent.hover()
@@ -45,7 +50,7 @@ test.describe('the chromatic outline', () => {
     expect(filled.content === 'none' || filled.opacity === 0, 'a filled button drew the ring').toBe(true)
   })
 
-  test('keyboard focus shows the ring', async ({ page }) => {
+  test('keyboard focus draws the ink ring and leaves the colour band off', async ({ page }) => {
     watch(page, 'a keyboard user tabbing through Settings')
     await signIn(page, { plan: 'free' })
     await go(page, '/settings')
@@ -55,7 +60,19 @@ test.describe('the chromatic outline', () => {
     await btn.focus()
     await page.keyboard.press('Shift+Tab')
     await page.keyboard.press('Tab')
-    await expect.poll(async () => (await ring(btn)).opacity).toBe(1)
+    await expect(btn).toBeFocused()
+    const focus = await btn.evaluate((el) => {
+      const probe = document.createElement('span')
+      probe.style.color = 'var(--focus-ink)'
+      el.parentElement.append(probe)
+      const ink = getComputedStyle(probe).color
+      probe.remove()
+      const cs = getComputedStyle(el)
+      return { ink, color: cs.outlineColor, width: cs.outlineWidth, style: cs.outlineStyle, visible: el.matches(':focus-visible') }
+    })
+    expect(focus.visible, 'focus-visible').toBe(true)
+    expect([focus.style, focus.width, focus.color]).toEqual(['solid', '2px', focus.ink])
+    expect((await ring(btn)).opacity, 'focus alone does not draw the colour band').toBe(0)
   })
 
   test('reduced motion keeps the ring still', async ({ browser }) => {
@@ -65,8 +82,9 @@ test.describe('the chromatic outline', () => {
     const bar = await openPalette(page)
     const quiet = bar.locator('.tl-btn--quiet:visible').first()
     await quiet.hover()
-    await expect.poll(async () => (await ring(quiet)).opacity).toBe(1)
+    await expect.poll(async () => (await ring(quiet)).opacity).toBeCloseTo(0.92, 2)
     expect((await ring(quiet)).animation).toBe('none')
+    expect((await ring(quiet)).padding, 'the still ring is 1.5px').toBe('1.5px')
     await context.close()
   })
 
@@ -80,8 +98,9 @@ test.describe('the chromatic outline', () => {
     // A tap leaves the touch point over the button; on a touch screen that
     // must not count as hover.
     await btn.tap()
-    await page.waitForTimeout(300)
-    expect((await ring(btn)).opacity, 'the hover ring showed on a touch screen').toBe(0)
+    // The :active ring fades out over 280ms once the finger lifts; wait for it to settle at 0,
+    // which a hover ring stuck on by the touch point never would.
+    await expect.poll(async () => (await ring(btn)).opacity, { message: 'the hover ring showed on a touch screen' }).toBe(0)
     await context.close()
   })
 })

@@ -7,11 +7,13 @@ import { Link } from 'react-router-dom'
 // there is a follow-up for whoever owns that file next; it is shared with
 // /learn/:slug, /404 and /sitemap, and three other lanes are writing to this
 // tree.
-import '../styles/pages/content.css'
+// This page's own sheet carries its tokens and layout; the shared reading sheet
+// (content.css) is not loaded here, so its .cpg rail and tokens no longer reach it.
 import '../styles/pages/info.css'
 // The front door's own glyph set. Inline SVG in the NavIcon idiom, already in
 // the entry chunk because Spectrum is a static import in App.jsx.
 import SpectrumIcon from '../components/spectrum/SpectrumIcon'
+import MenuSelect from '../components/tool/MenuSelect'
 // The keys the app actually binds. Printed from here so this page cannot
 // document a chord the handlers ignore — which is exactly what it did.
 import { SEARCH_KEY, DOCUMENTED_SHORTCUTS } from '../config/shortcuts'
@@ -22,6 +24,7 @@ import { infoToolGroup } from '../data/infoTools'
 // Where an image goes in an AI tool, and where the Terms say what the
 // providers may do with it. One copy of each, shared with the tool itself.
 import { AI_IMAGE_SENT, AI_TERMS_PATH } from '../config/aiImageConsent'
+import { crossRouteHashClick } from '../components/spectrum/salesLinks'
 
 // Information Centre — a single, fully indexable knowledge hub. Everything lives
 // on one page (good for search + AI citation), with a sticky table of contents,
@@ -36,10 +39,8 @@ const INTRO_KEY = 'vs-info-intro'
 // -stats heading, one in the page's own eyebrow, and five here.
 //
 // They are not replaced with icons. An emoji beside a heading is the cheapest
-// available signal that a page was generated rather than designed, and the
-// founder has been deleting that family of tell by name since 2026-09-14
-// ("remove this text its such a common AI trait, scan the whole site and
-// remove alot of them where applied"). Beyond the taste argument they are
+// available signal that a page was generated rather than designed, and that
+// family of tell is being removed across the site. Beyond the taste argument they are
 // measurably worse than nothing here: an emoji cannot be themed, cannot be
 // measured for contrast, renders as a different picture on every platform,
 // and five of these fourteen were the same phone glyph standing for five
@@ -105,7 +106,7 @@ const SECTIONS = [
             the most personal input is the one sentence on this page that
             must not be approximately true. The rest of the paragraph is
             what the product is. */}
-        <p>UIL4B is a free, browser-based design toolkit.</p>
+        <p>UI L4B is a free, browser-based design toolkit.</p>
         <ul>
           {/* "only" is deleted from the second sentence. Since e2309608
               taking a FILE away — the export panel, the icon SVG, the
@@ -167,7 +168,7 @@ const SECTIONS = [
     body: (
       <>
         <p>Convert and compress images, pull frames out of video, and work out aspect ratios.</p>
-        <p>Everything is processed in your browser — no uploads, no waiting.</p>
+        <p>Everything is processed in your browser, with no uploads and no waiting.</p>
         <ToolLinks group={GROUP.imagery} />
       </>
     ),
@@ -191,7 +192,7 @@ const SECTIONS = [
         <ToolLinks group={GROUP.ai} />
         {/* The one group that sends an image to a server, so the page that
             explains the tools says where it goes. */}
-        <p>{AI_IMAGE_SENT} <Link to={AI_TERMS_PATH}>How providers may use them</Link></p>
+        <p>{AI_IMAGE_SENT} <Link className="ic-hit" to={AI_TERMS_PATH} onClick={crossRouteHashClick(AI_TERMS_PATH)}>How providers may use them</Link></p>
       </>
     ),
   },
@@ -236,7 +237,7 @@ const SECTIONS = [
     title: 'Saving and syncing your work',
     body: (
       <>
-        <p>Your active palette, fonts and type scale are kept in your browser automatically — close the tab and they&rsquo;ll be waiting. Sign in to save named projects and have them follow you to any device.</p>
+        <p>Your active palette, fonts and type scale are kept in your browser automatically. Close the tab and they&rsquo;ll be there when you return. Sign in to save named projects and have them follow you to any device.</p>
         <p>Find everything you&rsquo;ve saved under <Link to="/projects">Projects</Link> (also in the profile menu).</p>
       </>
     ),
@@ -255,15 +256,12 @@ const SECTIONS = [
             "Settings → Support" is corrected to "Settings → Plan and billing",
             which is the label Settings.jsx gives that tab (`{ id: 'support',
             label: 'Plan and billing' }`) — a visitor looking for "Support" would
-            not find it. And "or cancel" is deleted from the second sentence
-            on the same evidence /plans used to delete "cancel any time": the
-            Stripe portal has no cancellation flow enabled until the
-            [stripe-retention-config] owner action is done (pipeline.js,
-            status 'blocked'), so the Cancel plan button opens a portal with
-            nothing to cancel in it. The guard test reads that row's status,
-            so finishing the dashboard work retires the check. */}
-        <p>Everything you reach for day-to-day is free — building palettes, type scales, browsing icons, and saving projects. Pro unlocks higher AI limits and premium exports.</p>
-        <p>Compare Free and Pro on the <Link to="/plans">Plans</Link> page. Once you&rsquo;re on Pro, manage billing in <Link to="/settings" state={{ section: 'support' }}>Settings</Link>.</p>
+            not find it. The second sentence says the visitor can cancel
+            there: the Stripe portal the Cancel plan button opens has
+            cancellation on, at the end of the paid period, so Pro stays
+            until then. */}
+        <p>Everything you reach for day-to-day is free: building palettes, type scales, browsing icons, and saving projects. Pro unlocks higher AI limits and premium exports.</p>
+        <p>Compare Free and Pro on the <Link to="/plans">Plans</Link> page. Once you&rsquo;re on Pro, manage billing or cancel in <Link to="/settings" state={{ section: 'support' }}>Settings</Link>. Pro stays on until the end of the period you&rsquo;ve paid for.</p>
       </>
     ),
   },
@@ -271,12 +269,16 @@ const SECTIONS = [
     id: 'troubleshooting',
     title: 'Troubleshooting',
     body: (
+      <>
       <ul>
         <li><strong>An AI tool isn&rsquo;t responding?</strong> AI features need you to be signed in. If it keeps failing, the service may be briefly busy. Give it a moment and try again.</li>
         <li><strong>Something looks off?</strong> A hard refresh (<kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>Shift</kbd> + <kbd>R</kbd>) clears most glitches.</li>
         <li><strong>Working offline?</strong> Core tools run entirely in your browser and keep going; sign-in, sync and AI need a connection.</li>
         <li><strong>Lost something?</strong> Saved projects live in <Link to="/projects">Projects</Link>, and you can export a full backup any time from <Link to="/settings">Settings → Your data</Link>.</li>
       </ul>
+      {/* Ends the list with the way to a person, set to a help request. */}
+      <p className="ic-still-stuck">Still stuck? <Link to="/feedback?type=help">Contact support</Link></p>
+      </>
     ),
   },
   {
@@ -308,7 +310,7 @@ const SECTIONS = [
     title: 'Privacy and your data',
     body: (
       <>
-        <p>UIL4B stores preferences and projects in your browser&rsquo;s localStorage. When you sign in, data syncs securely through Firebase. You can export or delete everything from <Link to="/settings">Settings → Your data</Link>.</p>
+        <p>UI L4B stores preferences and projects in your browser&rsquo;s localStorage. When you sign in, data syncs through Firebase. You can export or delete everything from <Link to="/settings">Settings → Your data</Link>.</p>
       </>
     ),
   },
@@ -338,7 +340,7 @@ function ScreenStats() {
     <section id="screen-stats" className="ic-stats">
       <div className="ic-stats-head">
         <h2 className="ic-stats-h">Screen stats &amp; resize tool</h2>
-        <p>Resize your browser window and watch these update live — a quick way to see which breakpoint your design lands on.</p>
+        <p>Resize your browser window and watch these update live. It is a quick way to see which breakpoint your design lands on.</p>
       </div>
       <div className="ic-stats-grid">
         <div className="ic-stat"><div className="ic-stat-num">{stats.w}<span>px</span></div><div className="ic-stat-lbl">Viewport width</div></div>
@@ -363,6 +365,12 @@ function ScreenStats() {
 }
 
 const SECTION_IDS = SECTIONS.map((s) => s.id)
+
+// Every target the index reaches: the accordion sections, then the stats panel.
+const JUMP_OPTIONS = [
+  ...SECTIONS.map((s) => ({ value: s.id, label: s.title })),
+  { value: 'screen-stats', label: 'Screen stats' },
+]
 
 // The section a URL fragment names, or null.
 const hashSection = () => {
@@ -434,22 +442,36 @@ export default function InfoCentre() {
     return () => handlers.forEach((off) => off())
   }, [])
 
+  // The narrow-width index: open the section, move the address to it so the
+  // jump is linkable and Back returns, scroll it under the fixed chrome
+  // (`scroll-margin-top` on every id), then put focus on its heading button so
+  // the next Tab continues from there rather than from the closed list.
+  const jumpTo = (id) => {
+    flushSync(() => openSection(id))
+    // Assigning the fragment (as a link would) keeps the router's history in step.
+    if (window.location.hash !== `#${id}`) window.location.hash = id
+    const target = document.getElementById(id)
+    if (!target) return
+    target.scrollIntoView({ block: 'start' })
+    document.getElementById(`ic-head-${id}`)?.focus({ preventScroll: true })
+  }
+
   const dismissIntro = () => {
     setIntroDismissed(true)
     try { localStorage.setItem(INTRO_KEY, '1') } catch { /* quota */ }
   }
 
   return (
-    <div className="sec cpg ic-wrap">
+    <div className="sec ic-wrap">
       <header className="ic-head">
         {/* NO TAXONOMY EYEBROW. It read "Information Centre" behind an open-book
             glyph — a 10px mono-caps label, in --accent-strong, restating the
             page's own name directly above an h1 that names it, on a route the
-            nav already has lit. The founder has marked this exact element "AI"
-            and had it deleted from the Font Gallery, Font Pair, the Type Scale,
-            the Tint tool (#382, #386) and /privacy. Hierarchy is a control, not
+            nav already has lit. This exact element reads as AI-generated and
+            has been deleted from the Font Gallery, Font Pair, the Type Scale,
+            the Tint tool and /privacy. Hierarchy is a control, not
             a label. */}
-        <h1 className="ic-head-title">Everything you need to know about UIL4B</h1>
+        <h1 className="ic-head-title">Everything you need to know about UI L4B</h1>
         <p className="ic-head-sub">What each tool does, the keyboard shortcuts, and how your screen measures up, all on one page.</p>
       </header>
 
@@ -478,9 +500,22 @@ export default function InfoCentre() {
             https://mobbin.com/sites/sections/29328957-8bef-4ee5-ac7a-e6cef73db235  Dub
           and it is the same rail the front door already runs beside its bench,
           so this is the product's own pattern rather than a new one. */}
-      <div className="cpg-split">
-        <div className="cpg-rail-col">
-          <nav className="cpg-rail ic-toc" aria-label="On this page">
+      <div className="ic-split">
+        <div className="ic-rail-col">
+          {/* Below 1000px the 14 links would wrap to several rows and push the
+              content down the screen, so the rail gives way to one button that
+              opens the same list as a sheet (a popover from 768). The sticky
+              rail below returns at 1000px and up. */}
+          <MenuSelect
+            className="ic-jump"
+            label="Jump to section"
+            placeholder="Jump to section"
+            value=""
+            options={JUMP_OPTIONS}
+            onChange={jumpTo}
+          />
+          <nav className="ic-rail ic-toc" aria-label="On this page">
+            <p className="ic-rail-h" aria-hidden="true">On this page</p>
             <ol>
               {SECTIONS.map(s => (
                 <li key={s.id}>
@@ -490,17 +525,17 @@ export default function InfoCentre() {
                       the question the rail is actually asked here — which of
                       these is showing. */}
                   <a
-                    className={`cpg-rail-row${open[s.id] ? ' is-on' : ''}`}
+                    className={`ic-rail-row${open[s.id] ? ' is-on' : ''}`}
                     href={`#${s.id}`}
                     onClick={() => openSection(s.id)}
                   >
-                    <span className="cpg-rail-label">{s.title}</span>
+                    <span className="ic-rail-label">{s.title}</span>
                   </a>
                 </li>
               ))}
               <li>
-                <a className="cpg-rail-row" href="#screen-stats">
-                  <span className="cpg-rail-label">Screen stats</span>
+                <a className="ic-rail-row" href="#screen-stats">
+                  <span className="ic-rail-label">Screen stats</span>
                 </a>
               </li>
             </ol>

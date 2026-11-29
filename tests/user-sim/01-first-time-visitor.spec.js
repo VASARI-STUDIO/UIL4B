@@ -70,8 +70,8 @@ test.describe('first-time visitor', () => {
     }
     // /plans is the design's Pricing screen:
     // the design's h1, and a Free card that prices at $0.
-    await expect(page.getByRole('heading', { level: 1, name: /less than 1 cup of coffee\s+per month/ })).toBeVisible()
-    await expect(page.locator('.pr-head--free')).toContainText('$0')
+    await expect(page.getByRole('heading', { level: 1, name: /less than 1 coffee per month/ })).toBeVisible()
+    await expect(page.locator('.hpl-free')).toContainText('$0')
   })
 
   test('wandering the main surfaces never hits a blank or broken page', async ({ page }) => {
@@ -107,7 +107,7 @@ test.describe('first-time visitor', () => {
 
     // "Not a dead end" is still the requirement — it is just met by offering
     // real destinations rather than by hiding the failure.
-    const suggestions = page.locator('.nf-card')
+    const suggestions = page.getByRole('navigation', { name: 'Suggested pages' }).getByRole('link')
     expect(await suggestions.count(), 'the 404 offers somewhere to go').toBeGreaterThan(2)
     await expect(page.getByRole('link', { name: /Back to the homepage/i })).toBeVisible()
 

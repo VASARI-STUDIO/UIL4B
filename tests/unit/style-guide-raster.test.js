@@ -199,9 +199,11 @@ test('the export panel offers the raster formats and loads them on demand', () =
   assert.ok(/await import\('\.\.\/utils\/styleGuideRaster'\)/.test(runner),
     'the raster path must be code-split so an HTML export does not pay for it')
   assert.ok(!/^import .*styleGuideRaster/m.test(runner), 'styleGuideRaster is imported statically')
-  const guide = EXPORT_TYPES.flatMap((t) => t.categories).find((c) => c.id === 'guide')
+  // The two rasters are the Image rail's free style-guide sub-category.
+  const guide = EXPORT_TYPES.find((t) => t.id === 'image')?.categories.find((c) => c.id === 'guide-image')
   assert.ok(guide?.files.includes('png') && guide.files.includes('jpeg'),
     'the dialog must offer both raster formats, or the assertions above describe an array nobody uses')
+  assert.equal(guide.pro, false, 'the raster style guides are free in the dialog too')
 })
 
 test('a failed export keeps the dialog open and explains itself', () => {
@@ -216,7 +218,9 @@ test('a failed export keeps the dialog open and explains itself', () => {
   const onPrimary = /const onPrimary = async[\s\S]*?\n {2}\}/.exec(dialog)?.[0] || ''
   assert.ok(onPrimary, 'the dialog must still have its Export handler')
   assert.match(onPrimary, /if \(result\?\.status === 'upgrade'\) onCloseRef\.current\(\)/)
-  assert.equal(onPrimary.split('onCloseRef.current()').length - 1, 1, 'the Export handler closes the dialog on something other than an upgrade')
+  // "Done" closes it too, but only once a file has been saved: a failure leaves runner.done false.
+  assert.match(onPrimary, /if \(runner\.done\) \{ onCloseRef\.current\(\); return \}/)
+  assert.equal(onPrimary.split('onCloseRef.current()').length - 1, 2, 'the Export handler closes the dialog on something other than an upgrade or Done')
   assert.ok(/role="alert"/.test(read('src/components/export/ExportSteps.jsx')), 'that message must be announced')
   assert.ok(/\{error && <p className="xd-error" role="alert">\{error\}<\/p>\}/.test(read('src/components/export/ExportSteps.jsx')), 'the dock must show the runner error')
 })

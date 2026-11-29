@@ -1,8 +1,12 @@
 import { useEffect, useRef } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import useActiveSection from '../hooks/useActiveSection'
+import useShortCode from '../hooks/useShortCode'
 import NotFound from './NotFound'
+import ReadingEnd from '../components/ReadingEnd'
+import { ContrastSpecimen, TryColourAction } from '../components/ContrastFigures'
+import { resetContrastPick } from '../hooks/useContrastPick'
 import { LEARN_ARTICLES, findArticle, nextInTopic, readingMinutes, topicAnchorId } from '../data/learnIndex'
+import { getArticleSources } from '../data/learn/sources'
 import ColourContrast from '../data/learn/colourContrast'
 import BrandColour from '../data/learn/brandColour'
 import ColourSpaces from '../data/learn/colourSpaces'
@@ -10,6 +14,7 @@ import FontLoading from '../data/learn/fontLoading'
 import ThemeSystems from '../data/learn/themeSystems'
 import TypefaceMetrics from '../data/learn/typefaceMetrics'
 import TypeScales from '../data/learn/typeScales'
+import ValueProposition from '../data/learn/valueProposition'
 // The `learn-article` page stylesheet. Imported here rather than from global.css so
 // Vite emits it as this lazy route's own chunk stylesheet — only a visitor who
 // opens this page downloads it, and it arrives with the chunk, before paint.
@@ -40,10 +45,11 @@ import '../styles/pages/learn-article.css'
 // runtime and so cannot be checked by anything. The whole set is still a small
 // chunk; a filename the build cannot see is a permanent hazard.
 //
-// Each body exports ONLY its component, which is why the source list lives on
-// the article record in learnIndex.js rather than beside the prose that cites
-// it: an array export alongside a component defeats fast refresh for the whole
-// module, and the sources are a property of the article either way.
+// Each body exports ONLY its component, which is why the source lists live in
+// src/data/learn/sources.js rather than beside the prose that cites them: an
+// array export alongside a component defeats fast refresh for the whole module.
+// They are not on the learnIndex.js records either, because that file is in the
+// entry chunk and this page is not.
 //
 // ── Why the contents are generated from metadata ───────────────────────────
 //
@@ -61,19 +67,35 @@ const BODIES = {
   'colour-spaces': ColourSpaces,
   'theme-systems': ThemeSystems,
   'brand-colour': BrandColour,
+  'improving-value-proposition': ValueProposition,
 }
 
 // One sentence saying what the tool does with what the reader has just read.
 // Held here rather than in learnIndex.js because it is this page's copy, and
 // learnIndex.js has to stay parseable by the Node build scripts.
 const TOOL_LEDE = {
-  'colour-contrast': 'The Contrast Checker runs the formula above on any pair, gives the verdict against all four thresholds at once, and offers the nearest passing colour when a pair falls short.',
-  'type-scales': 'The Type Scale Generator builds the ladder from a base and a ratio at each end of the range, previews it at three viewport widths in real families, and exports the clamp() for every step.',
-  'typeface-metrics': 'The Font Gallery draws the full catalogue as specimens rather than as names, filters it by category, and puts two families side by side at the same size — which is the only way to see the difference this article measures.',
+  'colour-contrast': 'The Contrast Checker runs the formula above on any pair, gives the verdict against all five WCAG tests at once (four for text, one for UI components and graphics), and offers the nearest passing colour when a pair falls short.',
+  'type-scales': 'The Type Scale Generator builds the ladder from a base and a ratio at each end of the range, previews it at three viewport widths in real families, and exports the clamp() for every step (with Fluid on, the default).',
+  'typeface-metrics': 'The Font Gallery draws the full catalogue as specimens rather than as names, filters it by category, and puts two or three families side by side at the same size — which is the only way to see the difference this article measures.',
   'font-loading': 'The Font Pairing tool ends at the import and the CSS for the two families it suggests, which is the declaration this article is about: it is what decides how many files are fetched and what the reader looks at while they arrive.',
-  'colour-spaces': 'The Tint Scale Generator builds a 50–950 ramp from one colour, and its lightness curve is exactly the choice this article is about: Perceived spaces the stops by HCT tone, Linear by HSL lightness. The two are visibly different on the same seed.',
-  'theme-systems': 'The Semantic Colour Generator builds the role layer this article describes: it derives error, success, warning and info from hue arcs that keep each one legible as itself, then picks every shade by measured contrast — 4.5:1 for text, 3:1 for a boundary — separately for a light scene and a dark one.',
+  'colour-spaces': 'The Tint Scale Generator builds a 9, 11 or 13 step ramp from one colour, and its Spacing control is exactly the choice this article is about: Perceived spaces the steps by OKLCH lightness, Linear by actual light. The two are visibly different on the same seed.',
+  'theme-systems': 'The Semantic Colour Generator builds the role layer this article describes: it derives error, success, warning and info from hue arcs that keep each one legible as itself, then, in its Light and Dark preview, picks the step that clears 4.5:1 for text and 3:1 for a boundary against that scene’s background.',
   'brand-colour': 'The Palette Generator starts from one seed, builds the harmony and the tonal ramp from it, and rates each colour it produces against black and white ink — so the value that clears a threshold and the value that does not are on screen together rather than checked one at a time afterwards.',
+  'improving-value-proposition': 'The Contrast Checker tests any colour pair against the WCAG thresholds, which is the check to run on an accent colour used to make one action stand out.',
+}
+
+// The try-it heading. One guide has its own line; the rest name the tool.
+const TRY_HEAD = {
+  'colour-contrast': 'Check your own colours.',
+}
+
+// The page heading and lead where a guide's page words differ from its index
+// title and dek. The index title stays the <title>, the card and the menu entry.
+const HERO = {
+  'colour-contrast': {
+    title: 'How much contrast your text needs, and how to check it.',
+    lead: 'Most text needs a contrast ratio of at least 4.5:1 against its background. Large text, and the outline of a field or a checkbox you need to see, need 3:1. The stricter AAA level asks for 7:1. Pick a grey and see which it clears.',
+  },
 }
 
 export default function LearnArticle() {
@@ -90,13 +112,17 @@ export default function LearnArticle() {
 
 function Article({ article }) {
   const Body = BODIES[article.slug]
-  const sources = article.sources || []
-  const active = useActiveSection(article.sections)
+  const sources = getArticleSources(article.slug)
   const contentsRef = useRef(null)
+  const proseRef = useRef(null)
+  useShortCode(proseRef)
   useFocusableHeadings(article.sections)
+  useEffect(() => resetContrastPick, [])
+  const specimen = article.slug === 'colour-contrast'
   const next = nextInTopic(article.slug)
   const nextInSameTopic = Boolean(next) && next.topic === article.topic
   const minutes = readingMinutes(article.words)
+  const hero = { title: article.title, lead: article.dek, ...HERO[article.slug] }
 
   // Choosing a section from the phone contents folds it away, then puts focus on
   // that section's heading. The anchor's own jump runs after this handler, so
@@ -111,45 +137,22 @@ function Article({ article }) {
 
   return (
     <div className="sec lart">
-      <div className="lart-layout">
-        {/* The wide-screen rail and the phone disclosure below are the same list
-            from article.sections. CSS shows one of them, so only one landmark
-            is ever exposed. */}
-        <nav className="lart-toc" aria-labelledby="lart-toc-h">
-          <h2 className="lart-toc-h" id="lart-toc-h">On this page</h2>
-          <ol>
-            {article.sections.map((s) => (
-              <li key={s.id}>
-                <a href={`#${s.id}`} data-active={active === s.id ? 'true' : undefined}>{s.title}</a>
-              </li>
-            ))}
-          </ol>
-        </nav>
-
-        <div className="lart-main">
+      <header className={`lart-hero${specimen ? ' lart-hero--spec' : ''}`}>
+        <div className="lart-head">
           <nav className="lart-crumb" aria-label="Breadcrumb">
             <Link to="/learn">Learn</Link>
             <span aria-hidden="true">/</span>
             <Link to={`/learn#${topicAnchorId(article.topic)}`}>{article.topic}</Link>
           </nav>
-
-          <header className="lart-head">
-            <h1>{article.title}</h1>
-            <p className="lart-dek">{article.dek}</p>
-            <p className="lart-meta">
-              <span>{minutes} min read</span>
-              <span>Reviewed <time dateTime={article.updated}>{formatDate(article.updated)}</time></span>
-              <span><Link to={article.toolTo}>Use it in the {article.toolLabel}</Link></span>
-            </p>
-          </header>
-
-          <nav className="lart-toc-nav" aria-labelledby="lart-toc-m-h">
-            <details className="lart-toc-m" ref={contentsRef}>
-              <summary>
-                <span className="lart-toc-m-name" id="lart-toc-m-h">On this page</span>
-                <span className="lart-toc-m-count">{article.sections.length} sections</span>
-                <Chevron />
-              </summary>
+          <h1>{hero.title}</h1>
+          <p className="lart-dek">{hero.lead}</p>
+          <p className="lart-meta">
+            <span>{minutes} min read</span>
+            <span>Reviewed <time dateTime={article.updated}>{formatDate(article.updated)}</time></span>
+          </p>
+          {specimen && (
+            <nav className="lart-toc-inline" aria-labelledby="lart-toc-i-h">
+              <h2 className="lart-toc-h" id="lart-toc-i-h">In this guide</h2>
               <ol>
                 {article.sections.map((s) => (
                   <li key={s.id}>
@@ -157,72 +160,122 @@ function Article({ article }) {
                   </li>
                 ))}
               </ol>
-            </details>
-          </nav>
-
-          <article className="lart-prose">
-            <Body />
-          </article>
-
-          {/* The end of the guide has one action: the tool that does the thing
-              the article describes. Not a panel, not a pitch — the reader has
-              just been told how a number is calculated, and the tool calculates
-              it. Further reading and the citations follow it, folded. */}
-          <aside className="lart-next" aria-label="Put this into practice">
-            <p className="lart-next-lede">{TOOL_LEDE[article.slug]}</p>
-            <Link className="lart-next-go" to={article.toolTo}>
-              Open the {article.toolLabel}
-              <span className="lart-next-arrow" aria-hidden="true">&rarr;</span>
-            </Link>
-          </aside>
-
-          <nav className="lart-onward" aria-labelledby="lart-onward-h">
-            <h2 className="lart-onward-label" id="lart-onward-h">Keep reading</h2>
-            <ul>
-              {next && next.slug !== article.slug && BODIES[next.slug] && (
-                <li>
-                  <Link className="lart-onward-row" to={`/learn/${next.slug}`}>
-                    <span className="lart-onward-text">
-                      <span className="lart-onward-kicker">
-                        {nextInSameTopic ? `Next in ${article.topic}` : 'Read next'}
-                        <span className="sr-only">: </span>
-                      </span>
-                      <span className="lart-onward-title">{next.title}</span>
-                      <span className="lart-onward-dek">{next.dek}</span>
-                    </span>
-                    <span className="lart-onward-go" aria-hidden="true">&rarr;</span>
-                  </Link>
-                </li>
-              )}
-              <li>
-                <Link className="lart-onward-row" to="/learn">
-                  <span className="lart-onward-text">
-                    <span className="lart-onward-title">All {LEARN_ARTICLES.length} guides</span>
-                  </span>
-                  <span className="lart-onward-go" aria-hidden="true">&rarr;</span>
-                </Link>
-              </li>
-            </ul>
-          </nav>
-
-          {sources.length > 0 && (
-            <details className="lart-sources">
-              <summary>
-                <span>Sources ({sources.length})</span>
-                <Chevron />
-              </summary>
-              <ul>
-                {sources.map((s) => (
-                  <li key={s.href}>
-                    <a href={s.href} target="_blank" rel="noreferrer noopener">{s.label}</a>
-                  </li>
-                ))}
-              </ul>
-            </details>
+            </nav>
           )}
         </div>
-      </div>
+
+        {specimen && <ContrastSpecimen />}
+
+        {/* The wide-screen list and the phone disclosure are the same list
+            from article.sections. CSS shows one of them, so only one landmark
+            is ever exposed. */}
+        {!specimen && (
+          <nav className="lart-toc" aria-labelledby="lart-toc-h">
+            <h2 className="lart-toc-h" id="lart-toc-h">In this guide</h2>
+            <ol>
+              {article.sections.map((s) => (
+                <li key={s.id}>
+                  <a href={`#${s.id}`} onClick={() => chooseSection(s.id)}>{s.title}</a>
+                </li>
+              ))}
+            </ol>
+          </nav>
+        )}
+
+        <nav className="lart-toc-nav" aria-labelledby="lart-toc-m-h">
+          <details className="lart-toc-m" ref={contentsRef}>
+            <summary>
+              <span className="lart-toc-m-name" id="lart-toc-m-h">In this guide</span>
+              <span className="lart-toc-m-count">{article.sections.length} sections</span>
+              <Chevron />
+            </summary>
+            <ol>
+              {article.sections.map((s) => (
+                <li key={s.id}>
+                  <a href={`#${s.id}`} onClick={() => chooseSection(s.id)}>{s.title}</a>
+                </li>
+              ))}
+            </ol>
+          </details>
+        </nav>
+      </header>
+
+      <article className={`lart-prose${specimen ? ' lart-prose--wide' : ''}`} ref={proseRef}>
+        <Body />
+      </article>
+
+      {/* The end of the guide has one filled action: the tool that does the
+          thing the article describes. Further reading and the citations
+          follow it. */}
+      <aside className="lart-next" aria-labelledby="lart-next-h">
+        <div className="lart-next-copy">
+          <h2 id="lart-next-h">{TRY_HEAD[article.slug] || `Try it in the ${article.toolLabel}.`}</h2>
+          <p className="lart-next-lede">{TOOL_LEDE[article.slug]}</p>
+        </div>
+        {specimen ? (
+          <TryColourAction to={article.toolTo} label={article.toolLabel} />
+        ) : (
+          <Link className="lart-next-go" to={article.toolTo}>
+            Open in {article.toolLabel}
+          </Link>
+        )}
+      </aside>
+
+      <nav className="lart-onward" aria-labelledby="lart-onward-h">
+        <h2 className="lart-onward-label" id="lart-onward-h">Keep reading</h2>
+        <ul>
+          {next && next.slug !== article.slug && BODIES[next.slug] && (
+            <li>
+              <Link className="lart-onward-row lart-onward-lead" to={`/learn/${next.slug}`}>
+                <span className="lart-onward-text">
+                  <span className="lart-onward-kicker">
+                    {nextInSameTopic ? `Next in ${article.topic}` : 'Read next'}
+                    <span className="sr-only">: </span>
+                  </span>
+                  <span className="lart-onward-title">{next.title}</span>
+                  <span className="lart-onward-dek">{next.dek}</span>
+                </span>
+                <span className="lart-onward-go" aria-hidden="true">{specimen ? <ArrowIcon /> : '\u2192'}</span>
+              </Link>
+            </li>
+          )}
+          <li>
+            <Link className="lart-onward-row" to="/learn">
+              <span className="lart-onward-text">
+                <span className="lart-onward-title">All {LEARN_ARTICLES.length} guides</span>
+              </span>
+              <span className="lart-onward-go" aria-hidden="true">{specimen ? <ArrowIcon /> : '\u2192'}</span>
+            </Link>
+          </li>
+        </ul>
+      </nav>
+
+      <ReadingEnd />
+
+      {sources.length > 0 && (
+        <details className="lart-sources">
+          <summary>
+            <span>Sources ({sources.length})</span>
+            <Chevron />
+          </summary>
+          <ul>
+            {sources.map((s) => (
+              <li key={s.href}>
+                <a href={s.href} target="_blank" rel="noreferrer noopener">{s.label}</a>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
     </div>
+  )
+}
+
+function ArrowIcon({ size = 18 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+      <path d="M5 12h14M13 6l6 6-6 6" />
+    </svg>
   )
 }
 

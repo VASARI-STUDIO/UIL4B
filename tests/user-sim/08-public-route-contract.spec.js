@@ -74,8 +74,8 @@ const RETIRED_OR_THIN_ROUTES = [
   // Hidden tools retain live routes but are excluded from EXPECTED_CRAWLER_ROUTES.
   '/create/ai-prompt',
   '/create/landing-prompts',
-  // '/create/alt-text' was here while the tool was staged. It is live again (founder
-  // batch 4), mounted in CreateTool's LIVE_TOOLS and listed in the crawler
+  // '/create/alt-text' was here while the tool was staged. It is live again,
+  // mounted in CreateTool's LIVE_TOOLS and listed in the crawler
   // sitemap, so EXPECTED_CRAWLER_ROUTES now derives it from the tool tree above.
   '/create/typography',
   '/create/imagery',
@@ -97,6 +97,9 @@ function crawlerPaths(xml) {
     .map((match) => match[1] || '/')
 }
 
+// An open panel tile: not a locked one, and not the faded stand-ins behind a gate.
+const OPEN_TILE = '.vpt:not(.vpt--locked):not([data-gate-fade] *)'
+
 test.describe('public route contract', () => {
   test('Discover exposes the live palette, gradient and font libraries', async ({ page }) => {
     watch(page, 'designer browsing the live Discover catalogue')
@@ -108,8 +111,9 @@ test.describe('public route contract', () => {
 
     await go(page, '/discover/palettes')
     await expect(page.getByRole('heading', { level: 1, name: 'Palette Library' })).toBeVisible()
-    // The browsable count, not the library size: withheld palettes are absent
-    // rather than rendered and styled as locked, so they produce no card.
+    // The browsable count, not the library size: the open tiles only. Withheld
+    // palettes show as locked stand-in tiles inside the gate's fade, which are
+    // neither open tiles nor reachable, so they are left out of the count.
     //
     // THE CAP, NOT THE ELIGIBLE SET. This asserted every non-Pro palette (71)
     // until the galleries gained the 3 / 10 / full ladder; a signed-out visitor
@@ -117,11 +121,11 @@ test.describe('public route contract', () => {
     // page caps with, never typed — 44-locked-library-tease.spec.js proves the
     // ladder itself at all three rungs, and this file only needs the route to
     // serve the library at all.
-    await expect(page.locator('.pgal-card')).toHaveCount(GALLERY_TIER_LIMITS.anonymous)
+    await expect(page.locator(OPEN_TILE)).toHaveCount(GALLERY_TIER_LIMITS.anonymous)
     // Midnight Teal is the first eligible palette, so it is inside the
     // anonymous cap and the search still has something to narrow to.
-    await page.getByPlaceholder('Search by name, hex, colour or mood…').fill('Midnight Teal')
-    await expect(page.locator('.pgal-card')).toHaveCount(1)
+    await page.getByPlaceholder('Search palettes').fill('Midnight Teal')
+    await expect(page.locator(OPEN_TILE)).toHaveCount(1)
   })
 
   test('crawler sitemap contains every live canonical route and no staged or redirect destination', async ({ request }) => {
@@ -169,7 +173,7 @@ test.describe('public route contract', () => {
     // Every row on the map is a link to its own route, and no row carries a Soon badge.
     const rowTargets = await page.locator('li[data-route]').evaluateAll((items) => items.map((li) => ({
       route: li.getAttribute('data-route'),
-      hrefs: Array.from(li.querySelectorAll('a.spt-row')).map((a) => a.getAttribute('href')),
+      hrefs: Array.from(li.querySelectorAll('a.mk-row')).map((a) => a.getAttribute('href')),
       soon: li.hasAttribute('data-soon'),
     })))
     expect(rowTargets.length, 'the map should list its rows').toBeGreaterThan(30)
@@ -177,7 +181,7 @@ test.describe('public route contract', () => {
       expect(soon, `${route} is flagged Soon for a visitor`).toBe(false)
       expect(hrefs, `${route} must be one link to itself`).toEqual([route])
     }
-    await expect(page.locator('.spt-soon')).toHaveCount(0)
+    await expect(page.locator('.mk-soon')).toHaveCount(0)
 
     // Learn is now BOTH: published guides that are real links, and a topic
     // roadmap whose rows are still non-actionable. The column asserted zero
@@ -194,7 +198,7 @@ test.describe('public route contract', () => {
       const row = learn.locator(`li[data-route="/learn/${article.slug}"]`)
       await expect(row, `${article.slug} must be on the map exactly once`).toHaveCount(1)
       await expect(row).not.toHaveAttribute('data-soon', 'true')
-      await expect(row.locator('a.spt-row')).toHaveAttribute('href', `/learn/${article.slug}`)
+      await expect(row.locator('a.mk-row')).toHaveAttribute('href', `/learn/${article.slug}`)
     }
 
     // A Create tool still in the workshop is not on the map for a visitor…
@@ -205,7 +209,7 @@ test.describe('public route contract', () => {
       const live = page.locator(`li[data-route="${route}"]`).first()
       await expect(live, `${route} must be on the map`).toHaveCount(1)
       await expect(live).not.toHaveAttribute('data-soon', 'true')
-      await expect(live.locator('a.spt-row')).toHaveAttribute('href', route)
+      await expect(live.locator('a.mk-row')).toHaveAttribute('href', route)
     }
   })
 

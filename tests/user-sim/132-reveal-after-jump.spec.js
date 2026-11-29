@@ -1,6 +1,6 @@
 // A BLOCK THAT IS ON SCREEN MUST BE VISIBLE, WHETHER OR NOT THE VISITOR SCROLLED.
 //
-// Founder report, 2026-10-21 (card 259702de0b), measured on the live site: after
+// Measured on the live site: after
 // a hash link jump or a reload that restores scroll, the reveal block just
 // inside the fold stayed at opacity 0 and appeared only after 1-40px of
 // scrolling. Seen on /learn/principles (1440, mid-page reload, the 2nd
@@ -39,11 +39,13 @@ const WIDTHS = [
   [1440, 900],
 ]
 
+// /learn/help and the /learn index are not listed: the help router and the
+// redesigned index (a quiet list of topics) have no reveal blocks, so the
+// non-vacuous check below would have nothing to measure. The last two tests in
+// this file fail if reveal blocks ever come back to either, so they get listed then
+// (the index with its #learn-topic-typography and #learn-topic-colour hashes).
 const URLS = [
   '/learn/principles',
-  '/learn#learn-topic-typography',
-  '/learn/help#faq',
-  '/learn#learn-topic-colour',
 ]
 
 // Reveal blocks that intersect the viewport, and which of them are not opaque.
@@ -132,4 +134,22 @@ test.describe('reveal blocks on screen are visible after a jump', () => {
       })
     }
   }
+})
+
+test('the help router has no reveal blocks, so it needs no entry in URLS', async ({ page }) => {
+  watch(page, PERSONA)
+  await go(page, '/learn/help#faq')
+  await expect(page.locator('#faq')).toBeAttached()
+  expect(await page.locator('[data-reveal], [data-reveal-group]').count(),
+    '/learn/help gained reveal blocks: add /learn/help#faq to URLS')
+    .toBe(0)
+})
+
+test('the Learn index has no reveal blocks, so its topic hashes need no entry in URLS', async ({ page }) => {
+  watch(page, PERSONA)
+  await go(page, '/learn#learn-topic-typography')
+  await expect(page.locator('#learn-topic-typography')).toBeAttached()
+  expect(await page.locator('[data-reveal], [data-reveal-group]').count(),
+    '/learn gained reveal blocks: add /learn#learn-topic-typography and /learn#learn-topic-colour to URLS')
+    .toBe(0)
 })

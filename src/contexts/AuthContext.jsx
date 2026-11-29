@@ -9,8 +9,11 @@ import { createContext, useContext, useState, useCallback, useEffect, useRef } f
 // had painted (#402 measured it at 25% of that wave).
 //
 //   whenAuthSdk()  PATIENT. Used by the bootstrap listener ONLY. Waits for the
-//                  deferral gate — LCP, idle, first touch, or a signed-in hint,
-//                  whichever comes first. See src/utils/firebaseAccess.lazy.js.
+//                  deferral gate, which opens at once for a browser whose
+//                  session hint is set and for any URGENT caller, and for
+//                  nobody else. See src/utils/firebaseAccess.lazy.js.
+//   canSkipAuthWait()  True when no hint is set and nothing has opened the gate:
+//                  `loading` clears as signed out without fetching the SDK.
 //   loadAuthSdk()  URGENT. Used by every action a person actually initiates:
 //   loadFirestore() sign in, sign up, sign out, reset, switch, profile writes,
 //                  delete. These open the gate rather than wait on it, so no
@@ -27,11 +30,12 @@ import { createContext, useContext, useState, useCallback, useEffect, useRef } f
 // deleteUser/deleteDoc are deliberately gone: deletion is now a single
 // server-side transaction (api/delete-account.js) that cancels billing and
 // reaches the subcollections a client never could.
-import { whenAuthSdk, loadAuthSdk, loadFirestore, authNow } from '../utils/firebaseAccess'
+import { whenAuthSdk, loadAuthSdk, loadFirestore, authNow, canSkipAuthWait } from '../utils/firebaseAccess'
 import { accountProviderIds, accountSelectionOutcome, authSwitchOutcome, isCurrentAuthSession } from '../utils/authSwitch'
 import { openOnboardingRecord, planProfileRead } from '../utils/onboardingState'
-import { needsEmailVerification, reloadVerified, sendVerificationLink } from '../utils/emailVerification'
+import { CONTINUE_URI_ERRORS, needsEmailVerification, reloadVerified, sendVerificationLink } from '../utils/emailVerification'
 import { createAccountRetry } from '../utils/accountRetry'
+import { runSignOutHooks } from '../utils/signOutHooks'
 
 const AuthContext = createContext()
 const PROFILE_CACHE_KEY = 'vs-profile-cache'
@@ -155,9 +159,9 @@ async function saveProfileToFirestore(uid, data) {
 
 function profileSaveMessage(code) {
   if (code === 'permission-denied') {
-    return 'We couldn’t save that to your account — the change is only on this device. Sign out and back in, then try again.'
+    return 'We couldn’t save that to your account. The change is only on this device. Sign out and back in, then try again.'
   }
-  return 'We couldn’t save that to your account — the change is only on this device. Please try again.'
+  return 'We couldn’t save that to your account. The change is only on this device. Try again.'
 }
 
 export function AuthProvider({ children }) {
@@ -276,15 +280,31 @@ export function AuthProvider({ children }) {
         accountRetry = createAccountRetry({ load: hydrate })
         accountRetry.start()
       } else {
+        // Whatever else the signed-in account left in memory (the export preview cache) goes now, not on the next request.
+        runSignOutHooks()
         setFirebaseUser(null)
         setEmailVerified(false)
         setSignupVerification(null)
+        // A new account that signs out before reaching onboarding takes the
+        // flag with it, so the next account to sign in here is not routed into
+        // onboarding as if it were the brand-new one.
+        setPendingOnboarding(false)
         setProfile(null)
         profileRef.current = null
         setProfileSyncError(null)
         setLoading(false)
       }
     }
+    // A browser with no session hint, on a page that has asked for nothing, is
+    // signed out as far as anything can tell, and downloading the SDK to confirm
+    // it is what the deferral exists to avoid. Settle now; the listener below
+    // still attaches the moment anything opens the gate, and a session the hint
+    // missed is restored then through the same `onAuthUser`. A page that needs
+    // the real answer (RequireAuth, the sign-in form) opens the gate in its own
+    // effect, so it keeps its loader.
+    // Checked after this commit's effects have all run, so the gate is read
+    // after every child that needs the answer has had its say.
+    Promise.resolve().then(() => { if (!cancelled && canSkipAuthWait()) setLoading(false) })
     whenAuthSdk().then((A) => {
       if (cancelled) return
       unsub = A.onAuthStateChanged(A.auth, onAuthUser)
@@ -365,11 +385,22 @@ export function AuthProvider({ children }) {
   const logout = useCallback(async () => {
     const A = await loadAuthSdk()
     await A.signOut(A.auth)
+    // Stops Google remembering the account for automatic sign-in on this browser.
+    try { window.google?.accounts?.id?.disableAutoSelect() } catch { /* GIS not loaded */ }
   }, [])
 
+  // The link ends on the log-in page, where the new password is used. A return
+  // address Firebase refuses falls back to the plain send, which ends on the
+  // auth server's own page.
   const resetPassword = useCallback(async (email) => {
     const A = await loadAuthSdk()
-    await A.sendPasswordResetEmail(A.auth, email)
+    const settings = { url: `${window.location.origin}/login` }
+    try {
+      await A.sendPasswordResetEmail(A.auth, email, settings)
+    } catch (error) {
+      if (!CONTINUE_URI_ERRORS.includes(error?.code)) throw error
+      await A.sendPasswordResetEmail(A.auth, email)
+    }
   }, [])
 
   const loginWithGoogle = useCallback(async () => {
@@ -414,7 +445,7 @@ export function AuthProvider({ children }) {
     }
     try {
       const provider = new A.GoogleAuthProvider()
-      if (target.email) provider.setCustomParameters({ login_hint: target.email })
+      if (target.email) provider.setCustomParameters({ login_hint: target.email, prompt: 'select_account' })
       const credential = await A.signInWithPopup(A.auth, provider)
       try { localStorage.setItem(GOOGLE_RETURNING_KEY, '1') } catch { /* ignore */ }
       return accountSelectionOutcome(credential, target.uid)
@@ -445,11 +476,14 @@ export function AuthProvider({ children }) {
     saveProfileToFirestore(firebaseUser.uid, fields).then((result) => {
       setProfileSyncError(result.ok ? null : profileSaveMessage(result.code))
     })
-    if (fields.displayName || fields.photoURL) {
-      const fbFields = {}
-      if (fields.displayName) fbFields.displayName = fields.displayName
-      if (fields.photoURL) fbFields.photoURL = fields.photoURL
-      loadAuthSdk().then((A) => A.updateProfile(firebaseUser, fbFields)).catch(() => {})
+    // A cleared name is sent as '' so the Auth record is cleared too.
+    const fbFields = {}
+    if (typeof fields.displayName === 'string') fbFields.displayName = fields.displayName
+    if (fields.photoURL) fbFields.photoURL = fields.photoURL
+    if (Object.keys(fbFields).length) {
+      loadAuthSdk()
+        .then((A) => A.updateProfile(firebaseUser, fbFields))
+        .catch((err) => setProfileSyncError(profileSaveMessage(err?.code)))
     }
   }, [firebaseUser])
 
@@ -472,7 +506,13 @@ export function AuthProvider({ children }) {
     if (!firebaseUser) throw { code: 'auth/requires-recent-login' }
     await reauthenticate(password)
     const A = await loadAuthSdk()
-    await A.verifyBeforeUpdateEmail(firebaseUser, newEmail)
+    const settings = { url: `${window.location.origin}/settings` }
+    try {
+      await A.verifyBeforeUpdateEmail(firebaseUser, newEmail, settings)
+    } catch (error) {
+      if (!CONTINUE_URI_ERRORS.includes(error?.code)) throw error
+      await A.verifyBeforeUpdateEmail(firebaseUser, newEmail)
+    }
   }, [firebaseUser])
 
   const sendVerificationEmail = useCallback(async () => {
@@ -540,7 +580,9 @@ export function AuthProvider({ children }) {
 
     const A = await loadAuthSdk()
     if (isGoogleOnlyAccount()) {
-      await A.reauthenticateWithPopup(firebaseUser, new A.GoogleAuthProvider())
+      const provider = new A.GoogleAuthProvider()
+      if (firebaseUser.email) provider.setCustomParameters({ login_hint: firebaseUser.email })
+      await A.reauthenticateWithPopup(firebaseUser, provider)
     } else {
       await reauthenticate(password)
     }

@@ -15,3 +15,8 @@ export function wholeRowCount(cols) {
 export function gridColumns(page) {
   return page.locator('.ig').evaluate((grid) => getComputedStyle(grid).gridTemplateColumns.split(' ').filter(Boolean).length)
 }
+
+/** The grid cell for an icon name (a single-pack grid: the accessible name is "Customise <name>"). */
+export function iconCell(name) {
+  return `.ig .ic[aria-label="Customise ${name}"]`
+}

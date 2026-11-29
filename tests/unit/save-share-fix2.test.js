@@ -36,7 +36,7 @@ test('the generator marks only the person’s own gradient as a link, and opens 
   const src = read('src/pages/GradientGenerator.jsx')
   assert.match(src, /src: fromLibrary \? undefined : 'link'/)
   assert.match(src, /setFromLibrary\(!incoming\.link\)/)
-  assert.match(src, /'gi', 'src'\]\.forEach/, 'the marker leaves the address bar with the other hand-off keys')
+  assert.match(src, /'gi', 'src'[^\]]*\]\.forEach/, 'the marker leaves the address bar with the other hand-off keys')
 })
 
 /* ── the migration reads the key after the listing ───────────────────────── */
@@ -124,7 +124,7 @@ test('the sign-in resolving no longer clears the stash; a save, a cancel or a cl
   // The save that runs once the account is known clears it before it saves (browser: spec 169, "the sign-up stash").
   for (const file of ['src/pages/GradientGenerator.jsx', 'src/pages/PaletteBuilder.jsx']) {
     const src = read(file)
-    const effect = src.slice(src.indexOf('if (pendingSave == null || !canSaveProjects) return'))
+    const effect = src.slice(src.indexOf('if (pendingSave == null || !canSaveProjects'))
     assert.match(effect.slice(0, effect.indexOf('saveProject(pendingSave)')), /clearPendingSave\(\)/, `${file}: the waiting save clears the stash as it runs`)
   }
   const palette = read('src/pages/PaletteBuilder.jsx')

@@ -3,7 +3,7 @@
 // REGRESSION GUARD: each board column was titled with a hard-coded positional
 // role (`ROLES[i]` → PRIMARY / SECONDARY / ACCENT / SUBTLE / DEEP). That names
 // a SLOT, not a colour, so switching the colour system left "SUBTLE" sitting
-// over a colour that was nothing of the kind — the founder's report. The title
+// over a colour that was nothing of the kind. The title
 // is now derived from the colour itself.
 //
 // Two properties have to hold together, and they pull in opposite directions:
@@ -14,7 +14,7 @@
 // and fails (1). These tests assert both.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { generateHarmony } from '../../src/utils/colors.js'
+import { generateHarmony, hexToHct } from '../../src/utils/colors.js'
 import {
   NAME_MOVEMENTS, NAME_THEMES, colorName, colorTheme, paletteColorNames, paletteTheme, themeForHue,
   randomPaletteName,
@@ -34,8 +34,8 @@ function assertFromTheme(name, themeId, why) {
   )
 }
 
-// A monochromatic grey ramp — the founder's own example ("when I set it to
-// mono, the subtle swatch isn't what it's showing").
+// A monochromatic grey ramp — the case where the subtle swatch's title did not
+// match what it was showing.
 const GREYS = ['#F2F1EF', '#C9C6C1', '#8E8B86', '#59565222', '#2B2A28'].map(c => c.slice(0, 7))
 const GREENS = ['#03945A', '#0B6E45', '#23FBA4', '#095D3B', '#013E26']
 const BLUES = ['#1E788F', '#267CC9', '#5881DA', '#1B4F8A', '#0E3358']
@@ -121,7 +121,7 @@ test('an unreadable colour degrades to a mono title instead of throwing', () => 
 })
 
 test('a real system switch re-titles every column whose colour moved', () => {
-  // The founder's exact gesture, on the real engine: an analogous board
+  // The exact gesture, on the real engine: an analogous board
   // switched to Monochromatic. Slot 0 is the seed and does not move, so it
   // must keep its title; every other slot must be re-titled.
   const seed = '#4338E0'
@@ -168,7 +168,7 @@ test('the community-submit dice name stays deliberately random', () => {
 
 // ── The hue families are cut on HCT, not on sRGB ───────────────────────────
 //
-// REGRESSION GUARD, founder report 2026-09-13: "Bauhaus Mulberry" was sitting
+// REGRESSION GUARD: "Bauhaus Mulberry" was sitting
 // on #97ADCD, a pale blue. Mulberry is in the `cosmic` (purple) bank. The cause
 // was that `themeForHue`'s boundaries were spaced for an sRGB hue wheel while
 // every caller feeds it an HCT hue, and the two are rotated by up to 45° in the
@@ -218,4 +218,55 @@ test('the HCT hue wheel is walked without a family being skipped', () => {
   }
   // And the grey gate still wins over any hue.
   assert.equal(themeForHue(200, 4, false), 'mono')
+})
+
+// ── Dark earth words are not drawn by light colours ────────────────────────
+//
+// REGRESSION GUARD: the noun was filtered by hue only, so #FFD9A0 (pale peach)
+// was titled "Rust" and a pink was titled "Kiln". The sunset bank holds the
+// dark earth and fired-clay words, and nothing stopped a light colour drawing
+// them.
+const DARK_EARTH = ['Rust', 'Sienna', 'Corten', 'Kiln', 'Adobe', 'Terracotta', 'Firebrick', 'Oxblood']
+const nounOf = (hex) => colorName(hex).split(' ').pop()
+
+test('a pale peach is not titled with a dark earth word', () => {
+  assert.ok(!DARK_EARTH.includes(nounOf('#FFD9A0')), colorName('#FFD9A0'))
+})
+
+test('a pink is not titled Kiln or another fired-clay word', () => {
+  assert.ok(!DARK_EARTH.includes(nounOf('#E0788C')), colorName('#E0788C'))
+})
+
+test('no light, low-chroma colour draws a dark earth word', () => {
+  let checked = 0
+  for (let r = 200; r < 256; r += 6) {
+    for (let g = 150; g < 256; g += 6) {
+      for (let b = 120; b < 256; b += 6) {
+        const hex = '#' + [r, g, b].map(v => v.toString(16).padStart(2, '0')).join('').toUpperCase()
+        const [, c, t] = hexToHct(hex)
+        if (t < 70 || c > 45) continue
+        checked++
+        assert.ok(!DARK_EARTH.includes(nounOf(hex)), `${hex} (tone ${t.toFixed(0)}, chroma ${c.toFixed(0)}) is titled "${colorName(hex)}"`)
+      }
+    }
+  }
+  assert.ok(checked > 500, `only ${checked} light colours were checked`)
+})
+
+test('a real rust colour can still draw the dark earth words', () => {
+  const drawn = new Set()
+  for (let r = 150; r <= 205; r += 5) {
+    for (let g = 50; g <= 90; g += 4) {
+      for (let b = 5; b <= 40; b += 5) {
+        const hex = '#' + [r, g, b].map(v => v.toString(16).padStart(2, '0')).join('').toUpperCase()
+        const [h, , t] = hexToHct(hex)
+        if (t > 50 || h < 25 || h > 50) continue
+        drawn.add(nounOf(hex))
+      }
+    }
+  }
+  for (const word of ['Rust', 'Sienna', 'Corten']) {
+    assert.ok(drawn.has(word), `no dark rust-hued colour is ever titled "${word}"`)
+  }
+  assert.ok(DARK_EARTH.includes(nounOf('#B7410E')), colorName('#B7410E'))
 })

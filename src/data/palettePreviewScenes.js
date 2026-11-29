@@ -10,10 +10,11 @@
 // it live in src/components/palette/PalettePreview.jsx.
 
 // A group with no scene in it is left out, so the list never shows an empty
-// heading. The graphic group joins when its first scene does.
+// heading.
 export const PREVIEW_GROUPS = [
   { id: 'product', label: 'Product' },
   { id: 'marketing', label: 'Marketing' },
+  { id: 'brand', label: 'Brand' },
 ]
 
 // `free` is the whole Pro gate: a preview without it is blurred behind
@@ -23,9 +24,15 @@ export const PREVIEW_SCENES = [
   { id: 'energy', name: 'Energy dashboard', group: 'product', free: true, example: true },
   { id: 'trail', name: 'Trail run app', group: 'product', free: true, example: true },
   { id: 'card', name: 'Spending card', group: 'product', free: false, example: true },
+  { id: 'booking', name: 'Booking page', group: 'product', free: true, example: true },
+  { id: 'report', name: 'Sales report', group: 'product', free: false, example: true },
   { id: 'editorial', name: 'Editorial hero', group: 'marketing', free: true, example: true },
   { id: 'product', name: 'Product page', group: 'marketing', free: true, example: true },
   { id: 'studio', name: 'Architect portfolio', group: 'marketing', free: false, example: true },
+  { id: 'email', name: 'Order email', group: 'marketing', free: true, example: true },
+  { id: 'coffee', name: 'Coffee bag', group: 'brand', free: false, example: true },
+  { id: 'shopfront', name: 'Shopfront', group: 'brand', free: false, example: true },
+  { id: 'stationery', name: 'Stationery', group: 'brand', free: false, example: true },
 ]
 
 export const DEFAULT_SCENE = 'editorial'
@@ -39,4 +46,14 @@ export const sceneById = (id) => PREVIEW_SCENES.find(sceneIs(id)) || PREVIEW_SCE
 export const openingScene = (lastId, canSeePro) => {
   const last = PREVIEW_SCENES.find(sceneIs(lastId))
   return last && (last.free || canSeePro) ? last.id : DEFAULT_SCENE
+}
+
+// The scenes worth fetching ahead of time for the open one: its neighbours in
+// the list that have a chunk and are not locked for this viewer. A locked
+// scene's chunk holds its markup, copy and layout, so a viewer who cannot open
+// it is never sent it. `isLocked` is the dialog's own test, so the preload and
+// the gate cannot disagree.
+export const scenesToPreload = (id, isLocked) => {
+  const i = PREVIEW_SCENES.findIndex(sceneIs(id))
+  return [PREVIEW_SCENES[i - 1], PREVIEW_SCENES[i + 1]].filter((s) => s && s.example && !isLocked(s))
 }

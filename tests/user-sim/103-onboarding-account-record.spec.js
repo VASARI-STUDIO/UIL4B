@@ -60,7 +60,8 @@ test.describe('onboarding is decided by the account record', () => {
         plan: 'free', onboarded: false, returning, uid: UID, email: EMAIL,
         docs: accountDoc({ completedAt: Date.now() - 30 * 86_400_000 }),
       })
-      await go(page, '/')
+      // No hint means no Firebase on `/`: a device that has not seen this person finds the account at the sign-in page.
+      await go(page, returning ? '/' : '/login')
       await settleOn(page, SIGNED_IN_HOME)
       await expect.poll(() => flag(page), 'the account completion was never mirrored locally').toBe('1')
       expect(await routes(page), 'onboarding was painted for a finished account').not.toContain('/onboarding')
@@ -95,7 +96,9 @@ test.describe('onboarding is decided by the account record', () => {
       await settleOn(page, expected)
       expect(await routes(page), 'onboarding was painted while the account had not answered').not.toContain('/onboarding')
       // Now let the read land and confirm the answer does not undo the above.
-      await expect.poll(() => flag(page), 'the account completion was never mirrored locally', { timeout: SLOW_MS * 3 }).toBe('1')
+      // expect.poll takes ONE options object: a message string in second place dropped the timeout and left
+      // the 5 s default, which a slow read under load overran.
+      await expect.poll(() => flag(page), { message: 'the account completion was never mirrored locally', timeout: SLOW_MS * 3 }).toBe('1')
       await page.waitForTimeout(300)
       expect(await routes(page), 'onboarding was painted after the account answered').not.toContain('/onboarding')
       await expect(page).toHaveURL(new RegExp(`${expected}/?$`))
@@ -126,9 +129,12 @@ test.describe('onboarding is decided by the account record', () => {
       plan: 'free', onboarded: false, returning: false, uid: UID, email: EMAIL,
       docs: accountDoc(null),
     })
-    await go(page, '/')
+    // A browser with no session hint asks Firebase nothing on `/` and shows the
+    // sales page; the account is found once something opens auth. On a device that
+    // has never seen this person, that is the sign-in page.
+    await go(page, '/login') // no session hint: the sign-in page starts auth and sends the account to its workspace
     await settleOn(page, SIGNED_IN_HOME)
-    // The home is on screen; give the profile read and the resume check the
+    // The workspace is on screen; give the profile read and the resume check the
     // chance to act, then confirm neither moved the visitor.
     await page.waitForFunction(() => document.querySelector('main')?.innerText.length > 0)
     await page.waitForTimeout(500)

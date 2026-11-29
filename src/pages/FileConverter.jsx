@@ -1,15 +1,18 @@
 import MenuSelect from '../components/tool/MenuSelect'
-import { useState, useCallback, useRef, useEffect } from 'react'
+import { useState, useCallback, useMemo, useRef, useEffect } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import useMediaQuery from '../hooks/useMediaQuery'
 import JSZip from 'jszip'
 import { ToolLayout, ToolButton } from '../components/tool/ToolLayout'
 import SnapSlider from '../components/SnapSlider'
 import ColorPickerPop from '../components/ColorPickerPop'
 import DropZone from '../components/converter/DropZone'
 import AnimationBuilder from '../components/converter/AnimationBuilder'
+import EditBar from '../components/converter/EditBar'
+import useEditHistory from '../components/converter/useEditHistory'
 import JobStatus from '../components/converter/JobStatus'
 import {
-  loadImage, revealResult, scrollDocTo, stickyTopOffset, useGatedDownload,
+  loadImage, revealResult, scrollDocTo, stickyTopOffset, useActionBarLift, useGatedDownload,
 } from '../components/converter/shared'
 import {
   DRAFT_FORMATS,
@@ -23,14 +26,25 @@ import {
   EXPORT_SCALES,
   SIZE_PRESETS,
   exceedsCanvasLimit,
-  outputDimensions,
 } from '../utils/imageResize'
-import Segmented from '../components/converter/Segmented'
 import {
-  ANIMATION_FORMATS, CROP_SHAPES, DIRECTIONS, DITHERS, FPS_MAX, FPS_MIN, GIF_COLOURS_MAX, GIF_COLOURS_MIN,
-  MAX_ANIMATION_SIDE, PLAY_OPTIONS, PROBE_MAX_BYTES, QUALITY_LEVELS, SPEEDS, TURNS,
-  animatedImageSeconds, clampFps, commitNumber, cropRect, findFormat, formatBytes, formatTime, outputFrames, outputSize,
-  reverseFits, videoToAnimationArgs,
+  RADIUS_MAX, STILL_DEFAULTS, STILL_FITS, STILL_SPEC, STILL_TURNS,
+  cleanSide, clampRadius, cropRect, drawStill, orientedSize, planStill, reorientBox, scalePlan,
+} from '../utils/stillEdit'
+import { COLOURS_MAX, COLOURS_MIN, encodeIndexedPng, quantise } from '../utils/pngQuantise'
+import { KB_MAX, KB_MIN, fitSummary, fitUnderBytes, targetBytes } from '../utils/fitUnderBytes'
+import Segmented from '../components/converter/Segmented'
+import ToolRail from '../components/converter/ToolRail'
+import { SIZE_DEFAULTS, activeOf, groupMarks, presentGroups, railPanelId } from '../components/converter/railGroups'
+import CropBox from '../components/converter/CropBox'
+import ResultPreview from '../components/converter/ResultPreview'
+import {
+  ADJUST_DEFAULTS, ADJUST_FIELDS, ANIMATION_FORMATS, AUDIO_FORMATS, CENSOR_DEFAULTS, CENSOR_MODES, CENSOR_STRENGTH, CORNER_DEFAULT, CORNER_MAX, CORNER_MIN, CROP_SHAPES, CUTOUTS, DIRECTIONS, DITHERS, FIT_MODES,
+  FPS_MAX, FPS_MIN, FRAME_EXPORTS, GIF_COLOURS_MAX, GIF_COLOURS_MIN,
+  MAX_ANIMATION_SIDE, MAX_FRAMES as ENGINE_MAX_FRAMES, PLAY_OPTIONS, PROBE_MAX_BYTES, QUALITY_LEVELS, SPEEDS, TRANSPARENT, TURNS,
+  adjustChanged, adjustCss, animatedImageSeconds, clampAdjust, clampBox, clampFps, commitNumber, cropPlan, findVideoFormat, formatBytes, formatTime,
+  KEY_DEFAULTS, KEY_TOLERANCE, fileHasSound, isHexColour, outputFrames, outputSize, resolveFill, reverseFits, soundState, spriteFits, spriteLayout, splitPngStream,
+  VIDEO_FILE_FORMATS, videoToAnimationArgs,
 } from '../utils/mediaEncode'
 import { engineLoaded, getFfmpeg, resetFfmpeg, runJob } from '../utils/ffmpegEngine'
 import {
@@ -191,6 +205,9 @@ function revealQueue(node) {
 
 // ── Component ────────────────────────────────────────────────────────────────
 export default function FileConverter({ toast }) {
+  // On a phone the intro sits behind a "How it works" row so the drop zone is on
+  // the first screen; from 768px it is the plain paragraph under the tabs.
+  const phone = useMediaQuery('(max-width: 767px)')
   // Pick up anything handed over in memory — the dashboard's quick-upload tile
   // (files only) or the homepage Image panel (files plus an output draft).
   //
@@ -202,8 +219,12 @@ export default function FileConverter({ toast }) {
   // choose/drop state — no picker is ever opened on mount.
   const [handoff] = useState(readImageHandoff)
   useEffect(() => { consumeImageHandoff() }, [])
-  // Image is the default tab; handed-over images therefore land on it.
-  const [mode, setMode] = useState('image')
+  // Image is the default tab; handed-over images therefore land on it. A known
+  // ?mode= in the URL picks another tab once, on mount; anything else is ignored.
+  const [mode, setMode] = useState(() => {
+    const asked = new URLSearchParams(window.location.search).get('mode')
+    return !handoff?.files?.length && MODES.some((m) => m.id === asked) ? asked : 'image'
+  })
   const tabRefs = useRef({})
 
   // THE ARIA TABS PATTERN, including the keyboard half. These were four
@@ -223,6 +244,8 @@ export default function FileConverter({ toast }) {
   }
 
   const navigate = useNavigate()
+  const panelRef = useRef(null)
+  useActionBarLift(panelRef)
 
   return (
     <ToolLayout
@@ -264,19 +287,31 @@ export default function FileConverter({ toast }) {
             </button>
           ))}
         </div>
-        <p className="fc-about">
-          Convert images between PNG, JPEG, WebP and favicon ICO (and to AVIF
-          where your browser can make it), build
-          animations from frames, edit videos and GIFs (crop, turn, speed,
-          reverse) and save them as GIF, WebP, APNG, MP4 or WebM, or pull frames
-          out of a video. It all runs in your browser and your files are never
-          uploaded. Image conversion works offline. The video tools download a
-          converter engine, about 9 MB, from a public code CDN the first time
-          you use one, then keep it cached.
-        </p>
+        {(() => {
+          const about = (
+            <p className="fc-about">
+              Convert images between PNG, JPEG, WebP and favicon ICO (and to AVIF
+              where your browser can make it), build
+              animations from frames, edit videos and GIFs (crop, turn, speed,
+              reverse) and save them as GIF, WebP, APNG, MP4 or WebM, or pull frames
+              out of a video. It all runs in your browser and your files are never
+              uploaded. Image conversion works offline. The video tools download a
+              converter engine, about 9 MB, from a public code CDN the first time
+              you use one, then keep it cached.
+            </p>
+          )
+          return phone
+            ? (
+              <details className="fc-howto">
+                <summary>How it works</summary>
+                {about}
+              </details>
+            )
+            : about
+        })()}
       </div>
 
-      <div className="fc-panel" role="tabpanel" id={`fc-panel-${mode}`} aria-labelledby={`fc-tab-${mode}`}>
+      <div className="fc-panel" ref={panelRef} role="tabpanel" id={`fc-panel-${mode}`} aria-labelledby={`fc-tab-${mode}`}>
         {mode === 'image' && <ImageConvert toast={toast} initialFiles={handoff?.files} initialDraft={handoff?.draft} />}
         {mode === 'animation' && <AnimationBuilder toast={toast} />}
         {mode === 'video' && <VideoConvert toast={toast} />}
@@ -297,6 +332,22 @@ function Delta({ orig, out }) {
   return d ? <span className={`fc-delta fc-delta--${d.dir}`}> · {d.label}</span> : null
 }
 
+const FIT_KB_DEFAULT = 100
+const STAGE_MAX_SIDE = 960 // longest side of the crop preview, in canvas pixels
+
+// canvas.toBlob yields null — or quietly a PNG — when the browser can't encode
+// the requested format, and a callback that never fires would wedge a batch.
+function canvasBlob(canvas, format, quality, label) {
+  return new Promise((resolve, reject) => {
+    const to = setTimeout(() => reject(new Error(`${label} export timed out`)), ENCODE_TIMEOUT_MS)
+    canvas.toBlob(b => {
+      clearTimeout(to)
+      if (blobMatches(b, format)) resolve(b)
+      else reject(new Error(`${label} export not supported by this browser`))
+    }, format, quality)
+  })
+}
+
 // ── Mode 1: Image format conversion ──────────────────────────────────────────
 function ImageConvert({ toast, initialFiles, initialDraft }) {
   const gatedDownload = useGatedDownload()
@@ -309,7 +360,7 @@ function ImageConvert({ toast, initialFiles, initialDraft }) {
   // says yes, and quietly becomes WebP if it says no.
   const avifOk = useAvifEncode()
   const [chosenFormat, setFormat] = useState(() => seeded?.format ?? 'image/webp')
-  const format = usableFormat(chosenFormat, avifOk, 'image/webp')
+  const pickedFormat = usableFormat(chosenFormat, avifOk, 'image/webp')
   const outputFormats = withAvifIf(OUTPUT_FORMATS, avifOk)
   const [quality, setQuality] = useState(() => seeded?.quality ?? QUALITY_DEFAULT)
   const [maxDim, setMaxDim] = useState(() => seeded?.maxDim ?? 0) // 0 = keep original size
@@ -317,6 +368,17 @@ function ImageConvert({ toast, initialFiles, initialDraft }) {
   const [jpegBg, setJpegBg] = useState('#ffffff') // fill behind transparency (JPEG has no alpha)
   const [busy, setBusy] = useState(false)
   const [zipping, setZipping] = useState(false)
+  // The still editor's edits as one value, which Undo and Redo watch. The other
+  // output settings stay plain state.
+  const [edit, setEdit] = useState(STILL_DEFAULTS)
+  const patch = useCallback((p) => setEdit(e => ({ ...e, ...p })), [])
+  const [pngColours, setPngColours] = useState(0) // 0 = full colour
+  const [fitOn, setFitOn] = useState(false)
+  const [fitKb, setFitKb] = useState(FIT_KB_DEFAULT)
+  // Rounded corners need transparency, which JPEG lacks, so they save as PNG.
+  const roundedForcesPng = edit.radius > 0 && pickedFormat === 'image/jpeg'
+  const format = roundedForcesPng ? 'image/png' : pickedFormat
+  const history = useEditHistory(edit, setEdit, items.length > 0 && !busy, STILL_SPEC)
   // The region holding the uploaded items + their output settings — the thing a
   // hand-off visitor actually came to look at.
   const queueRef = useRef(null)
@@ -341,7 +403,7 @@ function ImageConvert({ toast, initialFiles, initialDraft }) {
     const imgs = arr.filter(f => f.type.startsWith('image/') || /\.(png|jpe?g|webp|gif|svg|bmp|avif|ico)$/i.test(f.name))
     if (!imgs.length) { toast('Please choose PNG, JPEG, WebP, GIF, SVG, BMP, AVIF or ICO images', 'error'); return 0 }
     const big = imgs.find(f => f.size > LARGE_FILE_BYTES)
-    if (big) toast(`Heads up: ${big.name} is over 50 MB — it may be slow`, 'info')
+    if (big) toast(`Heads up: ${big.name} is over 50 MB. It may be slow`, 'info')
     const next = imgs.map(f => ({
       id: `${f.name}-${f.size}-${Math.random().toString(36).slice(2, 7)}`,
       name: f.name,
@@ -423,6 +485,65 @@ function ImageConvert({ toast, initialFiles, initialDraft }) {
     setItems([])
   }, [items])
 
+  // The crop box lives in the first image's picture (turned and flipped), and
+  // every image in the batch is cut the same relative way (utils/stillEdit.js).
+  const first = items[0]
+  const firstId = first?.id
+  const firstUrl = first?.srcUrl
+  const firstW = first?.srcW || 0
+  const firstH = first?.srcH || 0
+  const ref = firstW > 0 && firstH > 0 ? orientedSize(firstW, firstH, edit.turn) : null
+  const refW = ref ? ref.w : 0
+  const refH = ref ? ref.h : 0
+  const cropOn = !!edit.box
+  const stageRef = useRef(null)
+  const lastFirst = useRef(null)
+  const exactSize = edit.outW > 0 || edit.outH > 0
+  const bothSides = edit.outW > 0 && edit.outH > 0
+
+  // A different first image (or none) means the box no longer describes it.
+  useEffect(() => {
+    if (lastFirst.current !== firstId && edit.box) patch({ box: null })
+    lastFirst.current = firstId
+  }, [firstId, edit.box, patch])
+
+  // Turning or flipping carries the box with the picture.
+  const setLook = (next) => {
+    setEdit(e => {
+      const to = { ...e, ...next }
+      if (!e.box || !firstW) return to
+      return { ...to, box: reorientBox(e.box, firstW, firstH, e, to) }
+    })
+  }
+  const setBoxField = (key, raw) => {
+    if (!ref || !edit.box) return
+    const room = { x: ref.w - edit.box.w, y: ref.h - edit.box.h, w: ref.w - edit.box.x, h: ref.h - edit.box.y }[key]
+    const next = commitNumber(raw, { min: key === 'x' || key === 'y' ? 0 : 2, max: Math.max(0, room), fallback: edit.box[key] })
+    patch({ box: clampBox({ ...edit.box, [key]: next }, ref.w, ref.h) })
+  }
+  const defaultBox = ref
+    ? clampBox({ x: ref.w * 0.1, y: ref.h * 0.1, w: ref.w * 0.8, h: ref.h * 0.8 }, ref.w, ref.h)
+    : null
+  const setOutSide = (key, raw) => patch({ [key]: String(raw).trim() === '' ? 0 : cleanSide(raw) })
+
+  // The crop stage: the first image, turned and flipped as set, drawn small.
+  useEffect(() => {
+    const canvas = stageRef.current
+    if (!cropOn || !canvas || !firstUrl || !refW || !refH) return undefined
+    let live = true
+    loadImage(firstUrl).then((img) => {
+      if (!live) return
+      const k = Math.min(1, STAGE_MAX_SIDE / Math.max(refW, refH))
+      const w = Math.max(1, Math.round(refW * k))
+      const h = Math.max(1, Math.round(refH * k))
+      canvas.width = w
+      canvas.height = h
+      const plan = { w, h, src: { x: 0, y: 0, w: refW, h: refH }, dest: { x: 0, y: 0, w, h } }
+      drawStill(canvas.getContext('2d'), img, firstW, firstH, plan, { turn: edit.turn, flipH: edit.flipH, flipV: edit.flipV })
+    }).catch(() => {})
+    return () => { live = false }
+  }, [cropOn, firstUrl, firstW, firstH, refW, refH, edit.turn, edit.flipH, edit.flipV])
+
   const convertOne = useCallback(async (item) => {
     const img = await loadImage(item.srcUrl)
     // SVGs without an intrinsic size can report 0×0 — rasterise those at 1024.
@@ -432,33 +553,81 @@ function ImageConvert({ toast, initialFiles, initialDraft }) {
       const blob = await encodeIco(img, iw, ih)
       return { blob, url: URL.createObjectURL(blob), bytes: blob.size, w: 48, h: 48, note: `favicon • ${ICO_SIZES.join(' + ')} px`, noPreview: true }
     }
-    const { w, h } = outputDimensions(iw, ih, { maxDim, renderScale })
-    if (exceedsCanvasLimit(w, h)) {
-      throw new Error(`Too large to export at @${renderScale}x — pick a smaller size`)
+    const turned = orientedSize(iw, ih, edit.turn)
+    const plan = planStill({
+      srcW: iw,
+      srcH: ih,
+      turn: edit.turn,
+      crop: cropRect(edit.box, refW, refH, turned.w, turned.h),
+      outW: edit.outW,
+      outH: edit.outH,
+      fit: edit.fit,
+      maxDim,
+      renderScale,
+    })
+    if (exceedsCanvasLimit(plan.w, plan.h)) {
+      throw new Error(plan.exact ? 'Too large to export. Pick a smaller size' : `Too large to export at @${renderScale}x. Pick a smaller size`)
     }
-    const canvas = document.createElement('canvas')
-    canvas.width = w
-    canvas.height = h
-    const ctx = canvas.getContext('2d')
-    if (format === 'image/jpeg') { ctx.fillStyle = jpegBg; ctx.fillRect(0, 0, w, h) }
-    ctx.drawImage(img, 0, 0, w, h)
-    const q = format === 'image/png' ? undefined : quality / 100
     // canvas.toBlob yields null — or quietly a PNG — when the browser can't
     // encode the requested format (notably AVIF in some browsers), and a
     // callback that never fires would wedge the whole batch in its busy state.
-    // Guard all three so each item records a clear error and the batch keeps
-    // going, and nothing is saved under a name that isn't its real format.
+    // canvasBlob guards all three so each item records a clear error and the
+    // batch keeps going, and nothing is saved under a name that isn't its real format.
     const label = OUTPUT_FORMATS.find(f => f.id === format)?.label || format
-    const blob = await new Promise((resolve, reject) => {
-      const to = setTimeout(() => reject(new Error(`${label} export timed out`)), ENCODE_TIMEOUT_MS)
-      canvas.toBlob(b => {
-        clearTimeout(to)
-        if (blobMatches(b, format)) resolve(b)
-        else reject(new Error(`${label} export not supported by this browser`))
-      }, format, q)
-    })
-    return { blob, url: URL.createObjectURL(blob), bytes: blob.size, w, h }
-  }, [format, quality, maxDim, renderScale, jpegBg])
+    const paint = (p, factor = 1) => {
+      const canvas = document.createElement('canvas')
+      canvas.width = p.w
+      canvas.height = p.h
+      drawStill(canvas.getContext('2d', { willReadFrequently: true }), img, iw, ih, p, {
+        turn: edit.turn,
+        flipH: edit.flipH,
+        flipV: edit.flipV,
+        radius: edit.radius * factor,
+        background: format === 'image/jpeg' ? jpegBg : null,
+      })
+      return canvas
+    }
+    const lossy = async (q) => {
+      const blob = await canvasBlob(paint(plan), format, q / 100, label)
+      return { blob, bytes: blob.size, w: plan.w, h: plan.h }
+    }
+    // colours 0 is full colour (the browser's own PNG); anything else is the
+    // median-cut palette written as an indexed PNG.
+    const png = async (colours, scale = 100) => {
+      const p = scalePlan(plan, scale / 100)
+      const canvas = paint(p, scale / 100)
+      let blob
+      if (colours) {
+        const { data } = canvas.getContext('2d').getImageData(0, 0, p.w, p.h)
+        const q = quantise(data, colours)
+        blob = new Blob([await encodeIndexedPng(p.w, p.h, q.indices, q.palette)], { type: 'image/png' })
+      } else {
+        blob = await canvasBlob(canvas, format, undefined, label)
+      }
+      return { blob, bytes: blob.size, w: p.w, h: p.h }
+    }
+    const isPng = format === 'image/png'
+    const target = fitOn ? targetBytes(fitKb) : 0
+    let made
+    let detail = ''
+    let missed = false
+    if (target) {
+      const found = await fitUnderBytes({
+        target,
+        kind: isPng ? 'png' : 'lossy',
+        encode: isPng ? ({ colours, scale }) => png(colours, scale) : ({ quality: q }) => lossy(q),
+      })
+      made = found.result
+      missed = !found.ok
+      detail = fitSummary({ ok: found.ok, bytes: made.bytes, params: found.params }, target)
+    } else if (isPng) {
+      made = await png(pngColours)
+      if (pngColours) detail = `Reduced to ${pngColours} colours`
+    } else {
+      made = await lossy(quality)
+    }
+    return { blob: made.blob, url: URL.createObjectURL(made.blob), bytes: made.bytes, w: made.w, h: made.h, detail, missed }
+  }, [format, quality, maxDim, renderScale, jpegBg, edit, refW, refH, pngColours, fitOn, fitKb])
 
   const [convertProgress, setConvertProgress] = useState({ done: 0, total: 0 })
 
@@ -467,12 +636,14 @@ function ImageConvert({ toast, initialFiles, initialDraft }) {
     setBusy(true)
     setConvertProgress({ done: 0, total: items.length })
     let ok = 0
+    let missed = 0
     for (let i = 0; i < items.length; i++) {
       const item = items[i]
       try {
         if (item.out?.url) URL.revokeObjectURL(item.out.url)
         const out = await convertOne(item)
         ok++
+        if (out.missed) missed++
         setItems(prev => prev.map(it => it.id === item.id ? { ...it, out, error: null } : it))
       } catch (err) {
         setItems(prev => prev.map(it => it.id === item.id ? { ...it, out: null, error: err.message } : it))
@@ -480,11 +651,12 @@ function ImageConvert({ toast, initialFiles, initialDraft }) {
       setConvertProgress({ done: i + 1, total: items.length })
     }
     setBusy(false)
-    toast(ok ? `Converted ${ok} image${ok > 1 ? 's' : ''}` : 'Conversion failed', ok ? 'success' : 'error')
+    const note = missed ? `. ${missed} couldn’t get under ${formatBytes(targetBytes(fitKb))}` : ''
+    toast(ok ? `Converted ${ok} image${ok > 1 ? 's' : ''}${note}` : 'Conversion failed', ok ? (missed ? 'info' : 'success') : 'error')
     // The converted files are the cards above the settings; on a one-column
     // bench the press happened below them.
     requestAnimationFrame(() => revealResult(gridRef.current))
-  }, [items, busy, convertOne, toast])
+  }, [items, busy, convertOne, toast, fitKb])
 
   const fmt = OUTPUT_FORMATS.find(f => f.id === format)
 
@@ -494,7 +666,22 @@ function ImageConvert({ toast, initialFiles, initialDraft }) {
   // is a second answer waiting to disagree with the encoder.
   const sized = items
     .filter(it => it.srcW > 0 && it.srcH > 0)
-    .map(it => ({ ...it, out: outputDimensions(it.srcW, it.srcH, { maxDim, renderScale }) }))
+    .map(it => {
+      const turned = orientedSize(it.srcW, it.srcH, edit.turn)
+      const out = planStill({
+        srcW: it.srcW,
+        srcH: it.srcH,
+        turn: edit.turn,
+        crop: cropRect(edit.box, refW, refH, turned.w, turned.h),
+        outW: edit.outW,
+        outH: edit.outH,
+        fit: edit.fit,
+        maxDim,
+        renderScale,
+      })
+      return { ...it, out }
+    })
+  const roundedHeld = sized.length && edit.radius > 0 ? clampRadius(edit.radius, sized[0].out.w, sized[0].out.h) : 0
   const widestOut = sized.length ? Math.max(...sized.map(it => Math.max(it.out.w, it.out.h))) : 0
   const anyCapped = sized.some(it => it.out.capped)
 
@@ -561,7 +748,7 @@ function ImageConvert({ toast, initialFiles, initialDraft }) {
       onFiles={addFiles}
       compact={items.length > 0}
       hint={items.length ? 'Add more images' : 'Drop images here or click to browse'}
-      sub="PNG, JPEG, WebP, GIF, SVG, BMP, AVIF, ICO — batch supported"
+      sub="PNG, JPEG, WebP, GIF, SVG, BMP, AVIF, ICO. Batch supported"
     />
   )
 
@@ -598,6 +785,14 @@ function ImageConvert({ toast, initialFiles, initialDraft }) {
               under 900px. The empty-state drop zone gives way to a slim "Add
               more" strip once the visitor's own files are on screen. */}
           <div className="fc-bench-main">
+            {cropOn && ref && !fmt.ico && (
+              <div className="fc-crop-stage">
+                <div className="fc-vstage" style={{ '--src-w': ref.w, '--src-h': ref.h }}>
+                  <canvas ref={stageRef} role="img" aria-label={`Crop preview of ${first.name}`} />
+                  <CropBox box={edit.box} size={ref} onChange={box => patch({ box })} disabled={busy} />
+                </div>
+              </div>
+            )}
             <ul className="fc-grid" aria-label="Queued images" ref={gridRef}>
               {items.map(it => (
                 <li key={it.id} className="fc-card">
@@ -617,6 +812,7 @@ function ImageConvert({ toast, initialFiles, initialDraft }) {
                         {formatBytes(it.file.size)} → {formatBytes(it.out.bytes)}
                         <Delta orig={it.file.size} out={it.out.bytes} />
                       </div>
+                      {it.out.detail && <div className={`fc-meta${it.out.missed ? ' fc-meta--warn' : ''}`}>{it.out.detail}</div>}
                       <button type="button" className="fc-btn fc-btn--primary fc-dl" onClick={() => downloadOne(it)}>
                         Download {fmt.label}
                       </button>
@@ -636,10 +832,12 @@ function ImageConvert({ toast, initialFiles, initialDraft }) {
           <aside className="fc-inspector" aria-label="Output settings">
             <div className="fc-insp-sec">
               <label className="fc-eyebrow" htmlFor="fc-img-format">Output format</label>
-              <MenuSelect label="Output format" id="fc-img-format" className="fc-field" value={format} onChange={nextValue => setFormat(nextValue)} disabled={busy}>
+              <MenuSelect label="Output format" id="fc-img-format" className="fc-field" value={pickedFormat} onChange={nextValue => setFormat(nextValue)} disabled={busy}>
                 {outputFormats.map(f => <option key={f.id} value={f.id}>{f.label}</option>)}
               </MenuSelect>
               {fmt.ico && <p className="fc-note">Multi-size favicon: {ICO_SIZES.join(', ')} px in one file</p>}
+              {fmt.ico && history.edits.length > 0 && <p className="fc-note">Crop, turn, size and corners don’t apply to a favicon.</p>}
+              {roundedForcesPng && <p className="fc-note fc-note--warn">Rounded corners need transparency, so this saves as PNG.</p>}
               {format === 'image/jpeg' && (
                 <div className="fc-row">
                   {/* The shared picker. Note that this control exists PRECISELY
@@ -652,7 +850,7 @@ function ImageConvert({ toast, initialFiles, initialDraft }) {
                     ariaLabel="JPEG background colour"
                     triggerClassName="fc-bg-pick"
                   />
-                  <p className="fc-note">Background — fills transparency, JPEG has no alpha</p>
+                  <p className="fc-note">Background: fills transparency, JPEG has no alpha</p>
                 </div>
               )}
             </div>
@@ -663,24 +861,25 @@ function ImageConvert({ toast, initialFiles, initialDraft }) {
                 min={1} max={100} value={quality} defaultValue={QUALITY_DEFAULT}
                 snaps={QUALITY_SNAPS} unit="%"
                 onChange={setQuality}
-                disabled={busy || !fmt.lossy}
+                disabled={busy || !fmt.lossy || fitOn}
                 ariaLabel="Output quality"
               />
-              {!fmt.lossy && <p className="fc-note">{fmt.label} is lossless — quality doesn&apos;t apply</p>}
+              {!fmt.lossy && <p className="fc-note">{fmt.label} is lossless, so quality doesn&apos;t apply</p>}
+              {fmt.lossy && fitOn && <p className="fc-note">Fit under a size picks the quality.</p>}
             </div>
 
             {!fmt.ico && (
               <div className="fc-insp-sec">
-                <div className="fc-pair">
+                <div className="fc-pair fc-pair--size">
                   <div>
                     <label className="fc-eyebrow" htmlFor="fc-img-size">Size limit</label>
-                    <MenuSelect label="Output size limit" id="fc-img-size" className="fc-field" value={maxDim} onChange={nextValue => setMaxDim(+nextValue)} disabled={busy} aria-label="Output size limit">
+                    <MenuSelect label="Output size limit" id="fc-img-size" className="fc-field" value={maxDim} onChange={nextValue => setMaxDim(+nextValue)} disabled={busy || exactSize} aria-label="Output size limit">
                       {SIZE_PRESETS.map(s => <option key={s.id} value={s.id}>{s.label}</option>)}
                     </MenuSelect>
                   </div>
                   <div>
                     <label className="fc-eyebrow" htmlFor="fc-img-scale">Export scale</label>
-                    <MenuSelect label="Export render scale" id="fc-img-scale" className="fc-field" value={renderScale} onChange={nextValue => setRenderScale(+nextValue)} disabled={busy} aria-label="Export render scale">
+                    <MenuSelect label="Export render scale" id="fc-img-scale" className="fc-field" value={renderScale} onChange={nextValue => setRenderScale(+nextValue)} disabled={busy || exactSize} aria-label="Export render scale">
                       {EXPORT_SCALES.map(s => <option key={s.id} value={s.id}>{s.label}</option>)}
                     </MenuSelect>
                   </div>
@@ -693,22 +892,159 @@ function ImageConvert({ toast, initialFiles, initialDraft }) {
                     reasoning about two multipliers. */}
                 {sized.length > 0 && (
                   <div className="fc-outsize" aria-live="polite">
-                    <span className="fc-outsize-k">Output</span>
-                    {sized.length === 1 ? (
-                      <span className="fc-outsize-v">
-                        {sized[0].srcW}×{sized[0].srcH}
-                        <span className="fc-outsize-arrow" aria-hidden="true"> → </span>
-                        <strong>{sized[0].out.w}×{sized[0].out.h}</strong> px
-                      </span>
-                    ) : (
-                      <span className="fc-outsize-v">
-                        {sized.length} images, longest side <strong>{widestOut}</strong> px
-                      </span>
-                    )}
-                    {anyCapped && <span className="fc-note">held to the size limit</span>}
+                    <div className="fc-outsize-line">
+                      <span className="fc-outsize-k">Output</span>
+                      {sized.length === 1 ? (
+                        <span className="fc-outsize-v">
+                          {sized[0].srcW}×{sized[0].srcH}
+                          {/* Drawn as an arrow, spoken as "to": the arrow alone
+                              left a screen reader with two sizes and no link. */}
+                          <span className="fc-outsize-arrow" aria-hidden="true"> → </span>
+                          <span className="sr-only"> to </span>
+                          <strong>{sized[0].out.w}×{sized[0].out.h}</strong> px
+                        </span>
+                      ) : (
+                        <span className="fc-outsize-v">
+                          {sized.length} images, longest side <strong>{widestOut}</strong> px
+                        </span>
+                      )}
+                    </div>
+                    {/* Always one line tall, so the note arriving does not push
+                        the Convert button down. */}
+                    <span className="fc-note fc-outsize-cap">{exactSize ? 'set by the exact size below' : anyCapped ? 'held to the size limit' : ''}</span>
                   </div>
                 )}
               </div>
+            )}
+
+            {!fmt.ico && (
+              <>
+                <div className="fc-insp-sec">
+                  <EditBar history={history} disabled={busy} />
+                  <span className="fc-eyebrow">Crop</span>
+                  <button
+                    type="button" id="fc-img-crop" className="fc-btn fc-toggle" aria-pressed={cropOn}
+                    disabled={busy || !ref} onClick={() => patch({ box: cropOn ? null : defaultBox })}
+                  >
+                    Crop the picture
+                  </button>
+                  {!ref && <p className="fc-note">Crop is ready once the first image has been read.</p>}
+                  {cropOn && ref && (
+                    <>
+                      <div className="fc-box-grid">
+                        {[['x', 'Left'], ['y', 'Top'], ['w', 'Width'], ['h', 'Height']].map(([key, label]) => (
+                          <div key={key}>
+                            <label className="fc-eyebrow" htmlFor={`fc-img-box-${key}`}>{label} (px)</label>
+                            <DraftNumber
+                              id={`fc-img-box-${key}`} className="fc-field fc-field--num" disabled={busy}
+                              shown={edit.box[key]} onCommit={raw => setBoxField(key, raw)}
+                            />
+                          </div>
+                        ))}
+                      </div>
+                      <p className="fc-note">Drag the box on the preview, or type its numbers. They are pixels of {first.name}, {ref.w} × {ref.h}. Every image is cut the same way.</p>
+                      <button type="button" className="fc-btn fc-btn--quiet" onClick={() => patch({ box: defaultBox })} disabled={busy}>Reset box</button>
+                    </>
+                  )}
+                </div>
+
+                <div className="fc-insp-sec">
+                  <Segmented id="fc-img-turn" label="Turn" options={STILL_TURNS} value={edit.turn} onChange={turn => setLook({ turn })} disabled={busy} />
+                  <div className="fc-flip-pair">
+                    <button
+                      type="button" id="fc-img-flip-h" className="fc-btn fc-toggle" aria-pressed={edit.flipH}
+                      disabled={busy} onClick={() => setLook({ flipH: !edit.flipH })}
+                    >
+                      Flip horizontal
+                    </button>
+                    <button
+                      type="button" id="fc-img-flip-v" className="fc-btn fc-toggle" aria-pressed={edit.flipV}
+                      disabled={busy} onClick={() => setLook({ flipV: !edit.flipV })}
+                    >
+                      Flip vertical
+                    </button>
+                  </div>
+                </div>
+
+                <div className="fc-insp-sec">
+                  <span className="fc-eyebrow" id="fc-img-exact">Exact size</span>
+                  <div className="fc-box-grid" role="group" aria-labelledby="fc-img-exact">
+                    <div>
+                      <label className="fc-eyebrow" htmlFor="fc-img-out-w">Width (px)</label>
+                      <DraftNumber
+                        id="fc-img-out-w" className="fc-field fc-field--num" disabled={busy}
+                        shown={edit.outW || ''} onCommit={raw => setOutSide('outW', raw)}
+                      />
+                    </div>
+                    <div>
+                      <label className="fc-eyebrow" htmlFor="fc-img-out-h">Height (px)</label>
+                      <DraftNumber
+                        id="fc-img-out-h" className="fc-field fc-field--num" disabled={busy}
+                        shown={edit.outH || ''} onCommit={raw => setOutSide('outH', raw)}
+                      />
+                    </div>
+                  </div>
+                  <p className="fc-note">Leave a side blank to keep the proportions. A size here replaces the size limit and scale.</p>
+                  <Segmented id="fc-img-fit" label="Fit to size" options={STILL_FITS} value={edit.fit} onChange={fit => patch({ fit })} disabled={busy || !bothSides} />
+                  <p className="fc-note">
+                    {!bothSides
+                      ? 'Fit, Fill and Stretch apply once both sides are set.'
+                      : edit.fit === 'fit'
+                        ? 'Fit keeps the whole picture and leaves empty space to reach the size.'
+                        : edit.fit === 'fill'
+                          ? 'Fill covers the whole size and trims what overflows.'
+                          : 'Stretch reaches the size by squashing the picture.'}
+                  </p>
+                </div>
+
+                <div className="fc-insp-sec">
+                  <label className="fc-eyebrow" htmlFor="fc-img-radius">Corner radius (px)</label>
+                  <DraftNumber
+                    id="fc-img-radius" className="fc-field fc-field--num" disabled={busy}
+                    shown={edit.radius} onCommit={raw => patch({ radius: commitNumber(raw, { min: 0, max: RADIUS_MAX, fallback: edit.radius }) })}
+                  />
+                  <p className="fc-note">
+                    {edit.radius > 0
+                      ? `The corners come out transparent.${roundedHeld && roundedHeld < edit.radius ? ` Held to ${roundedHeld} px, half the shorter side.` : ''}`
+                      : '0 keeps square corners.'}
+                  </p>
+                </div>
+
+                <div className="fc-insp-sec">
+                  {format === 'image/png' && (
+                    <>
+                      <label className="fc-eyebrow" htmlFor="fc-img-colours">PNG colours ({COLOURS_MIN} to {COLOURS_MAX})</label>
+                      <DraftNumber
+                        id="fc-img-colours" className="fc-field fc-field--num" disabled={busy || fitOn}
+                        shown={pngColours || ''}
+                        onCommit={raw => setPngColours(String(raw).trim() === '' ? 0 : commitNumber(raw, { min: COLOURS_MIN, max: COLOURS_MAX, fallback: pngColours || COLOURS_MAX }))}
+                      />
+                      <p className="fc-note">{fitOn ? 'Fit under a size picks the colours.' : 'Blank keeps every colour. Fewer colours make a smaller file.'}</p>
+                    </>
+                  )}
+                  <span className="fc-eyebrow">File size</span>
+                  <button
+                    type="button" id="fc-img-fit-on" className="fc-btn fc-toggle" aria-pressed={fitOn}
+                    disabled={busy} onClick={() => setFitOn(on => !on)}
+                  >
+                    Fit under a size
+                  </button>
+                  {fitOn && (
+                    <>
+                      <label className="fc-eyebrow" htmlFor="fc-img-fit-kb">Largest size (KB)</label>
+                      <DraftNumber
+                        id="fc-img-fit-kb" className="fc-field fc-field--num" disabled={busy}
+                        shown={fitKb} onCommit={raw => setFitKb(commitNumber(raw, { min: KB_MIN, max: KB_MAX, fallback: fitKb }))}
+                      />
+                      <p className="fc-note">
+                        {format === 'image/png'
+                          ? 'Tries full colour, then fewer colours, then a smaller picture, and keeps the largest result under the limit.'
+                          : 'Finds the highest quality that stays under the limit.'}
+                      </p>
+                    </>
+                  )}
+                </div>
+              </>
             )}
 
           </aside>
@@ -752,15 +1088,17 @@ function ImageConvert({ toast, initialFiles, initialDraft }) {
  * ratio, so the crop overlay's percentages land on the picture and not on
  * letterbox bars. Without it (Extract frames) it is the plain player.
  */
-function VideoSource({ srcUrl, videoRef, onLoadedMetadata, onError, facts, onReplace, busy, editor }) {
+function VideoSource({ srcUrl, videoRef, imgRef, onLoadedMetadata, onError, facts, onReplace, busy, editor, toggle, after, edits }) {
   const size = editor?.size
   const crop = editor?.crop
   return (
     <div className="fc-source">
+      {toggle}
       {editor ? (
-        <div className="fc-vstage" style={size ? { '--src-w': size.w, '--src-h': size.h } : undefined}>
+        <div className="fc-vstage" hidden={editor.hidden} style={size ? { '--src-w': size.w, '--src-h': size.h } : undefined}>
           {editor.isImage ? (
             <img
+              ref={imgRef}
               src={srcUrl}
               alt="Animation preview"
               onLoad={e => editor.onImageLoad(e.currentTarget.naturalWidth, e.currentTarget.naturalHeight)}
@@ -769,7 +1107,15 @@ function VideoSource({ srcUrl, videoRef, onLoadedMetadata, onError, facts, onRep
           ) : (
             <video ref={videoRef} src={srcUrl} controls muted playsInline aria-label="Video preview" onLoadedMetadata={onLoadedMetadata} onError={onError} />
           )}
-          {crop && size && (
+          {editor.censor && size && (
+            <CropBox
+              box={editor.censor.box} size={size} onChange={editor.censor.onBox} disabled={editor.disabled}
+              ariaLabel="Censor box. Arrow keys move it, Alt with the arrow keys resizes it." tone="censor"
+            />
+          )}
+          {!editor.censor && editor.box && size ? (
+            <CropBox box={editor.box} size={size} onChange={editor.onBox} disabled={editor.disabled} />
+          ) : crop && size && (
             <div
               className="fc-crop-keep"
               aria-hidden="true"
@@ -785,6 +1131,8 @@ function VideoSource({ srcUrl, videoRef, onLoadedMetadata, onError, facts, onRep
       ) : (
         <video ref={videoRef} src={srcUrl} controls muted className="fc-video" aria-label="Video preview" onLoadedMetadata={onLoadedMetadata} />
       )}
+      {after}
+      {edits}
       <div className="fc-source-card">
         <dl className="fc-facts">
           {facts.map(([k, v]) => (
@@ -844,7 +1192,25 @@ function ShapeGlyph({ w, h, dashed }) {
   )
 }
 
-const SHAPE_GLYPH_SIZE = { '1:1': [12, 12], '4:5': [11, 14], '16:9': [16, 9], '9:16': [9, 16] }
+const SHAPE_GLYPH_SIZE = { '1:1': [12, 12], '4:5': [11, 14], '16:9': [16, 9], '9:16': [9, 16], custom: [12, 9] }
+// The cut-outs, drawn as the outline they leave.
+const CUT_GLYPH = {
+  none: <rect x="2" y="3" width="12" height="10" rx="0" />,
+  circle: <circle cx="8" cy="8" r="5.5" />,
+  oval: <ellipse cx="8" cy="8" rx="6.5" ry="4.5" />,
+  rounded: <rect x="2" y="3" width="12" height="10" rx="4" />,
+}
+const cutGlyph = (id) => (
+  <svg className="fc-seg-glyph" viewBox="0 0 16 16" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" strokeWidth="1.5">
+    {CUT_GLYPH[id]}
+  </svg>
+)
+const FILL_MODES = [{ id: 'clear', label: 'Transparent' }, { id: 'colour', label: 'Colour' }]
+const VIEW_MODES = [{ id: 'before', label: 'Before' }, { id: 'after', label: 'After' }]
+const FRAME_NOUN = { frames: 'frames ZIP', sprite: 'sprite sheet' }
+const FRAMES_NOTE = 'Every frame the edits make, as numbered PNG files in one ZIP.'
+const SPRITE_UNKNOWN_NOTE = 'A sprite sheet needs to know how long the clip is, and this file doesn’t say, so it’s off.'
+const SPRITE_BIG_NOTE = 'That is too many frames for one sheet. Shorten the clip, lower the frame rate or make it narrower.'
 const ANCHOR_LABELS = {
   x: [{ id: 'start', label: 'Left' }, { id: 'centre', label: 'Centre' }, { id: 'end', label: 'Right' }],
   y: [{ id: 'start', label: 'Top' }, { id: 'centre', label: 'Centre' }, { id: 'end', label: 'Bottom' }],
@@ -861,11 +1227,11 @@ const READ_TIMEOUT_MS = 5000
 // ── Mode 3: Video → an animated file ─────────────────────────────────────────
 // This was "Video → GIF". The engine it already loaded writes four more
 // formats for the cost of a different argument list (utils/mediaEncode.js), so
-// the same panel now offers GIF, animated WebP, APNG, MP4 and WebM. GIF stays
-// the default and its command is unchanged for the default settings, which
-// tests/unit/media-encode.test.js pins. Sound is dropped in every format:
-// these are loops for a page, and saying so is better than a silent track
-// that sometimes survives.
+// the same panel now offers GIF, animated WebP, APNG, MP4, WebM, MOV and MKV,
+// plus the sound alone as MP3. GIF stays the default and its command is
+// unchanged for the default settings, which tests/unit/media-encode.test.js
+// pins. Sound is kept in the video files when "Keep sound" is on (AAC in MP4,
+// MOV and MKV, Opus in WebM); GIF, WebP and APNG cannot hold it, and say so.
 //
 // It is also a small editor: crop to a shape, turn and flip, change speed, play
 // forward, backward or as a boomerang, and (for GIF) choose colours and
@@ -880,31 +1246,79 @@ function VideoConvert({ toast }) {
   const [srcFailed, setSrcFailed] = useState(false) // the browser errored, or said nothing for READ_TIMEOUT_MS
   const [imageLen, setImageLen] = useState(null) // seconds read from a GIF/WebP's own header; null = still reading, 0 = can't tell
   const [format, setFormat] = useState('gif')
-  const [fps, setFps] = useState(10)
-  const [width, setWidth] = useState(480)
-  const [quality, setQuality] = useState('medium')
-  const [plays, setPlays] = useState(0)
+  const [fps, setFps] = useState(SIZE_DEFAULTS.fps)
+  const [width, setWidth] = useState(SIZE_DEFAULTS.width)
+  const [quality, setQuality] = useState(SIZE_DEFAULTS.quality)
+  const [plays, setPlays] = useState(SIZE_DEFAULTS.plays)
   const [duration, setDuration] = useState(0)
   const [trimStart, setTrimStart] = useState(0)
   const [trimEnd, setTrimEnd] = useState(null) // null = to the end
   const [shape, setShape] = useState('original')
   const [anchor, setAnchor] = useState('centre')
+  const [box, setBox] = useState(null) // the custom crop box, in source pixels
+  const [fit, setFit] = useState('crop') // 'crop' cuts to the shape, 'fit' adds bars
+  const [cut, setCut] = useState('none')
+  const [radius, setRadius] = useState(CORNER_DEFAULT)
+  const [fill, setFill] = useState(TRANSPARENT) // the colour outside bars and cut-outs
+  const [fillColour, setFillColour] = useState('#000000')
+  const [view, setView] = useState('before')
+  const imgRef = useRef(null)
   const [turn, setTurn] = useState(0)
   const [flipH, setFlipH] = useState(false)
   const [flipV, setFlipV] = useState(false)
   const [speed, setSpeed] = useState(1)
   const [direction, setDirection] = useState('forward')
-  const [colours, setColours] = useState(GIF_COLOURS_MAX)
-  const [dither, setDither] = useState('pattern')
+  const [adjust, setAdjust] = useState(ADJUST_DEFAULTS) // the Look group: colour, hue, blur, fades
+  const [censor, setCensor] = useState(CENSOR_DEFAULTS) // the Add group: one region pixelated or blurred
+  const [colourKey, setColourKey] = useState(KEY_DEFAULTS) // the Add group: one colour made clear
+  const [sound, setSound] = useState(true) // keep the clip's sound where the format can hold it
+  const [soundProbe, setSoundProbe] = useState({ file: null, has: null }) // what the file's header says about sound
+  const [colours, setColours] = useState(SIZE_DEFAULTS.colours)
+  const [dither, setDither] = useState(SIZE_DEFAULTS.dither)
+  // The tool rail: which group of controls is open, and where the rail sits.
+  // Wide: a column left of the stage. Tablet: a row above the settings. Phone:
+  // a pinned row of five slots. The DOM follows the screen, so the tab order
+  // is the order on screen at every width.
+  const [group, setGroup] = useState('crop') // always present, so the open group never jumps when Clip appears
+  const railWide = useMediaQuery('(min-width: 961px)')
+  const railPhone = useMediaQuery('(max-width: 767px)')
+  const railLayout = railWide ? 'side' : railPhone ? 'bar' : 'row'
   const [job, setJob] = useState(null)
   const [engineFailed, setEngineFailed] = useState(false)
   const [result, setResult] = useState(null) // { url, blob, bytes, format, sig }
+  // The edits as one value, for Undo and Redo. The controls above stay plain
+  // state; stepping back writes an earlier recipe into them all at once.
+  const recipe = useMemo(
+    () => ({ trimStart, trimEnd, shape, anchor, box, fit, cut, radius, fill, fillColour, turn, flipH, flipV, speed, direction, adjust, censor, colourKey }),
+    [trimStart, trimEnd, shape, anchor, box, fit, cut, radius, fill, fillColour, turn, flipH, flipV, speed, direction, adjust, censor, colourKey],
+  )
+  const history = useEditHistory(recipe, (r) => {
+    setTrimStart(r.trimStart)
+    setTrimEnd(r.trimEnd)
+    setShape(r.shape)
+    setAnchor(r.anchor)
+    setBox(r.box)
+    setFit(r.fit)
+    setCut(r.cut)
+    setRadius(r.radius)
+    setFill(r.fill)
+    setFillColour(r.fillColour)
+    setTurn(r.turn)
+    setFlipH(r.flipH)
+    setFlipV(r.flipV)
+    setSpeed(r.speed)
+    setDirection(r.direction)
+    setAdjust(r.adjust)
+    setCensor(r.censor)
+    setColourKey(r.colourKey)
+  }, !!srcUrl && !job)
+  const resetEdits = history.reset
   const videoRef = useRef(null)
   // One token per run. Cancel (and unmount) bumps it, and so does every new run,
   // so a run can only ever act while it is the latest one. A shared boolean,
   // which the next run reset to false, let a cancelled run wake up and encode.
   const runRef = useRef(0)
-  const fmt = findFormat(format)
+  const fmt = findVideoFormat(format)
   const working = !!job
   const resultRef = useRef(null)
   const revealNext = useRef(false)
@@ -955,13 +1369,22 @@ function VideoConvert({ toast }) {
     return () => { live = false }
   }, [file, isImage])
 
+  // Whether the file has a sound track: read from the container's header, as a
+  // browser will not say. null (could not tell) leaves the toggle on.
+  useEffect(() => {
+    if (!file || isImage) return undefined
+    let live = true
+    fileHasSound(file).catch(() => null).then(has => { if (live) setSoundProbe({ file, has }) })
+    return () => { live = false }
+  }, [file, isImage])
+
   const onFiles = useCallback((files) => {
     const f = Array.from(files)[0]
     if (!f) return
     const animImage = /^image\/(gif|webp)$/.test(f.type) || /\.(gif|webp)$/i.test(f.name)
     const okType = f.type.startsWith('video/') || /\.(mp4|webm|mov|avi|gif|webp)$/i.test(f.name)
     if (!okType) { toast('Please choose a video, animated GIF or animated WebP', 'error'); return }
-    if (f.size > LARGE_FILE_BYTES) toast('Heads up: file is over 50 MB — conversion may be slow or run out of memory', 'info')
+    if (f.size > LARGE_FILE_BYTES) toast('Heads up: file is over 50 MB. Conversion may be slow or run out of memory', 'info')
     if (srcUrl) URL.revokeObjectURL(srcUrl)
     if (result?.url) URL.revokeObjectURL(result.url)
     setFile(f)
@@ -976,7 +1399,23 @@ function VideoConvert({ toast }) {
     setTrimEnd(null)
     setShape('original')
     setAnchor('centre')
-  }, [srcUrl, result, toast])
+    setBox(null)
+    setFit('crop')
+    setView('before')
+    // The edits above are the new file's starting point, not steps to undo.
+    // The censor box is in this file's pixels, so it does not carry over.
+    setCensor(CENSOR_DEFAULTS)
+    resetEdits({ trimStart: 0, trimEnd: null, shape: 'original', anchor: 'centre', box: null, fit: 'crop', censor: CENSOR_DEFAULTS })
+  }, [srcUrl, result, toast, resetEdits])
+
+  // Picking Custom starts a box a tenth in from every edge, so there is
+  // something to drag; the typed fields and the drag edit the same box.
+  const pickShape = (id) => {
+    setShape(id)
+    if (id === 'custom' && !box && srcSize) {
+      setBox(clampBox({ x: srcSize.w * 0.1, y: srcSize.h * 0.1, w: srcSize.w * 0.8, h: srcSize.h * 0.8 }, srcSize.w, srcSize.h))
+    }
+  }
 
   // ── What the settings come to ──────────────────────────────────────────────
   const start = Math.max(0, Math.min(trimStart || 0, duration || Infinity))
@@ -985,8 +1424,27 @@ function VideoConvert({ toast }) {
   const trimmed = clipLen > 0 && (start > 0 || end < duration)
   const trimInvalid = duration > 0 && end <= start
 
-  const crop = srcSize ? cropRect(srcSize.w, srcSize.h, shape, anchor) : null
-  const outSize = srcSize ? outputSize(srcSize.w, srcSize.h, { crop, turn, width }) : null
+  const plan = srcSize
+    ? cropPlan(srcSize.w, srcSize.h, { shape, anchor, box, fit })
+    : { crop: null, pad: null, frame: null }
+  const crop = plan.crop
+  const pad = plan.pad
+  const outSize = srcSize ? outputSize(srcSize.w, srcSize.h, { crop: plan.frame, turn, width }) : null
+  // Transparent only where the format can hold it; MP4 gets the colour.
+  const outside = resolveFill(fmt, fill === TRANSPARENT && fmt.alpha ? TRANSPARENT : fillColour)
+  // Censor and colour key apply to the picture, so a sound-only output has neither. The censor
+  // box is held to the picture here, so a stale box can never reach the encoder.
+  const censorOn = censor.on
+  const censorMode = censor.mode
+  const censorStrength = censor.strength
+  const censorBox = censor.box
+  const soundOnlyOut = fmt.kind === 'audio'
+  const cen = useMemo(() => {
+    const held = !soundOnlyOut && censorOn && censorBox && srcSize ? clampBox(censorBox, srcSize.w, srcSize.h) : null
+    return held ? { on: true, mode: censorMode, strength: censorStrength, box: held } : null
+  }, [soundOnlyOut, censorOn, censorMode, censorStrength, censorBox, srcSize])
+  const keyOn = !soundOnlyOut && colourKey.on && isHexColour(colourKey.colour) ? colourKey : null
+  const outsideShown = !!pad || cut !== 'none' || !!keyOn
   const unreadable = srcFailed && !srcSize
   // The length Reverse is measured against: the clip for a video, the header's
   // sum of frame delays for a GIF or WebP. 0 means it is not known.
@@ -1001,17 +1459,44 @@ function VideoConvert({ toast }) {
       : secs <= 0 || !outSize ? 'unknown'
         : reverseFits(forwardFrames, outSize.w, outSize.h) ? null : 'long'
   const reverseOk = reverseWhy === null
-  const dir = reverseOk ? direction : 'forward'
+  const isAudio = fmt.kind === 'audio'
+  const dir = reverseOk && !isAudio ? direction : 'forward'
   // A direction that no longer fits falls back to Forward (adjusted during
   // render, the supported way to derive state from a change in other state).
   if (!reverseOk && direction !== 'forward') setDirection('forward')
   const frames = secs > 0 ? outputFrames(secs, speed, fps, dir) : 0
   const outSeconds = frames / clampFps(fps)
   const isGif = fmt.id === 'gif'
+  const isFramesOut = fmt.id === 'frames'
+  const isSprite = fmt.id === 'sprite'
+  const isFrameExport = isFramesOut || isSprite
+  // Sound: true or false when the file's header said, null when it did not. A GIF
+  // or WebP has none to keep.
+  const hasSound = isImage ? false : soundProbe.file === file ? soundProbe.has : null
+  const snd = soundState(fmt, { hasSound, direction: dir })
+  const soundOn = isAudio || (sound && snd.ok)
+  // The Look group's values, or null while they are all untouched (then no filter is built).
+  const adj = !isAudio && adjustChanged(adjust) ? clampAdjust(adjust) : null
+  const setAdj = (id, value) => setAdjust(a => ({ ...a, [id]: value }))
+  // Turning Censor on gives it a box to drag, a third of the picture in the middle.
+  const toggleCensor = () => setCensor(c => {
+    if (c.on) return { ...c, on: false }
+    const s = srcSize
+    const box = c.box || (s ? clampBox({ x: s.w / 3, y: s.h / 3, w: s.w / 3, h: s.h / 3 }, s.w, s.h) : null)
+    return { ...c, on: true, box }
+  })
+  // The sheet's grid, from how many frames the edits make (the engine writes at
+  // most ENGINE_MAX_FRAMES). Not known while the clip's length is not.
+  const sheet = isSprite && frames > 0 && outSize ? spriteLayout(Math.min(frames, ENGINE_MAX_FRAMES), outSize.w, outSize.h) : null
+  const sheetWhy = !isSprite || trimInvalid ? null : !sheet ? (lengthPending ? null : 'unknown') : spriteFits(sheet) ? null : 'big'
 
   // Everything a result depends on. A result made from a different signature is
   // labelled out of date rather than presented as the current one.
-  const sig = JSON.stringify([format, fps, width, isGif ? 0 : quality, plays, trimStart, trimEnd, shape, anchor, turn, flipH, flipV, speed, dir, isGif ? colours : 0, isGif ? dither : 0])
+  const sig = JSON.stringify([
+    format, fps, width, isGif || isFrameExport ? 0 : quality, plays, trimStart, trimEnd, shape, anchor, turn, flipH, flipV, speed, dir,
+    isGif ? colours : 0, isGif ? dither : 0, shape === 'custom' ? box : 0, shape === 'original' ? 0 : fit, cut, cut === 'rounded' ? radius : 0, outsideShown ? outside : 0,
+    soundOn, adj, cen, keyOn,
+  ])
 
   const convert = useCallback(async () => {
     if (!file || working) return
@@ -1020,7 +1505,7 @@ function VideoConvert({ toast }) {
       return
     }
     if (!engineLoaded() && !navigator.onLine) {
-      toast('You appear to be offline — the converter engine needs a connection to load', 'error')
+      toast('You appear to be offline. The converter engine needs a connection to load', 'error')
       return
     }
     const run = ++runRef.current
@@ -1062,15 +1547,31 @@ function VideoConvert({ toast }) {
         args: videoToAnimationArgs({
           format: target.id, input: inName, fps, width, plays, quality,
           start, length: trimmed ? clipLen : 0,
-          crop, turn, flipH, flipV, speed, direction: dir, colours, dither,
+          crop, pad, turn, flipH, flipV, speed, direction: dir, colours, dither, sound: soundOn, adjust: adj, seconds: outSeconds, censor: cen, key: keyOn,
+          fill: outside.transparent ? TRANSPARENT : outside.colour, cut, radius, sheet, maxFrames: ENGINE_MAX_FRAMES,
         }),
-        output: `output.${target.ext}`,
+        output: `output.${target.engineExt || target.ext}`,
         onTime: (t) => { if (!stale()) setJob({ stage: 'encode', done: t, total, unit: 'time' }) },
       })
       if (stale()) return
-      const blob = new Blob([bytes], { type: target.mime })
+      let blob
+      let count = 0
+      if (target.id === 'frames') {
+        // The engine wrote the frames as one PNG stream; each goes in the ZIP
+        // as its own numbered file. PNGs are already compressed, so they are stored.
+        const pngs = splitPngStream(bytes)
+        if (!pngs.length) throw new Error('the encoder produced no frames')
+        const zip = new JSZip()
+        const stem = (file.name || 'video').replace(/.[^.]+$/, '')
+        pngs.forEach((png, i) => zip.file(`${stem}-${String(i + 1).padStart(4, '0')}.png`, png))
+        blob = await zip.generateAsync({ type: 'blob', compression: 'STORE' })
+        count = pngs.length
+        if (stale()) return
+      } else {
+        blob = new Blob([bytes], { type: target.mime })
+      }
       revealNext.current = true
-      setResult({ url: URL.createObjectURL(blob), blob, bytes: blob.size, format: target.id, sig })
+      setResult({ url: URL.createObjectURL(blob), blob, bytes: blob.size, format: target.id, sig, count, sound: soundOn && !isAudio, sheet: target.id === 'sprite' ? sheet : null, size: outSize })
       setJob(null)
       toast(`${target.label} ready`)
     } catch (err) {
@@ -1082,7 +1583,7 @@ function VideoConvert({ toast }) {
           ? UNREADABLE_VIDEO_NOTE
           : 'Conversion failed: ' + (err?.message || 'unknown error'), 'error')
     }
-  }, [file, working, fmt, width, fps, plays, quality, trimInvalid, trimmed, clipLen, start, crop, turn, flipH, flipV, speed, dir, colours, dither, frames, sig, toast])
+  }, [file, working, fmt, width, fps, plays, quality, trimInvalid, trimmed, clipLen, start, crop, pad, turn, flipH, flipV, speed, dir, colours, dither, outside, cut, radius, sheet, outSize, frames, sig, soundOn, isAudio, adj, outSeconds, cen, keyOn, toast])
 
   const cancel = () => {
     runRef.current++
@@ -1098,8 +1599,9 @@ function VideoConvert({ toast }) {
     if (srcUrl) URL.revokeObjectURL(srcUrl)
     setSrcUrl(null)
     setResult(prev => { if (prev?.url) URL.revokeObjectURL(prev.url); return null })
+    resetEdits({})
   }
-  const resultFmt = result ? findFormat(result.format) : null
+  const resultFmt = result ? findVideoFormat(result.format) : null
   const base = (file?.name || 'video').replace(/\.[^.]+$/, '')
 
   // ── The controls' options ──────────────────────────────────────────────────
@@ -1114,7 +1616,22 @@ function VideoConvert({ toast }) {
     }
     return { id: s.id, label: s.label, glyph }
   })
-  const anchorOptions = ANCHOR_LABELS[crop?.axis || 'x']
+  const anchorOptions = ANCHOR_LABELS[(crop || pad)?.axis || 'x']
+  const cutOptions = CUTOUTS.map(c => ({ id: c.id, label: c.label, glyph: cutGlyph(c.id) }))
+  const setBoxField = (key, raw) => {
+    if (!srcSize || !box) return
+    const room = { x: srcSize.w - box.w, y: srcSize.h - box.h, w: srcSize.w - box.x, h: srcSize.h - box.y }[key]
+    const next = commitNumber(raw, { min: key === 'x' || key === 'y' ? 0 : 2, max: Math.max(0, room), fallback: box[key] })
+    setBox(clampBox({ ...box, [key]: next }, srcSize.w, srcSize.h))
+  }
+  const defaultBox = srcSize
+    ? clampBox({ x: srcSize.w * 0.1, y: srcSize.h * 0.1, w: srcSize.w * 0.8, h: srcSize.h * 0.8 }, srcSize.w, srcSize.h)
+    : null
+  const switchView = (v) => {
+    setView(v)
+    if (v === 'after') videoRef.current?.pause()
+  }
+  const previewReady = view === 'after' && !!srcSize && !!outSize && !unreadable && !isAudio
   const speedOptions = SPEEDS.map(s => ({ id: s.id, label: s.label, name: s.name }))
   const flipBtn = (axis, on, set) => (
     <button
@@ -1131,7 +1648,65 @@ function VideoConvert({ toast }) {
 
   const consequence = !srcSize
     ? (unreadable ? NO_PREVIEW_NOTE : 'Reading the file…')
-    :`${outSize.w} × ${outSize.h} px` + (frames > 0 ? ` · ${outSeconds.toFixed(1)} s · ${frames} frame${frames === 1 ? '' : 's'}` : '')
+    : isAudio
+      ? (hasSound === false ? 'This file has no sound to save' : `MP3 · sound only${frames > 0 ? ` · ${outSeconds.toFixed(1)} s` : ''}`)
+      : isSprite && sheet
+      ? `${sheet.cols} × ${sheet.rows} sheet · ${sheet.w} × ${sheet.h} px`
+      : isFramesOut && frames > 0
+        ? `${Math.min(frames, ENGINE_MAX_FRAMES)} PNG${frames === 1 ? '' : 's'} · ${outSize.w} × ${outSize.h} px each`
+        : `${outSize.w} × ${outSize.h} px` + (frames > 0 ? ` · ${outSeconds.toFixed(1)} s · ${frames} frame${frames === 1 ? '' : 's'}` : '') + (soundOn ? ' · with sound' : '')
+  const actionLabel = isFrameExport ? `Make ${FRAME_NOUN[fmt.id]}` : isAudio ? 'Save sound as MP3' : `Convert to ${fmt.label}`
+  const resultName = result?.format === 'frames' ? `${base}-frames.zip` : result?.format === 'sprite' ? `${base}-sprite.png` : `${base}.${resultFmt?.ext}`
+  const resultNoun = FRAME_NOUN[result?.format] || resultFmt?.label
+
+  // The rail. Every group's controls stay mounted (a hidden panel keeps its
+  // fields and their state), so nothing is lost by closing a group; the open
+  // one is the only one shown. A group with no controls is left out: the Clip
+  // group only exists once the length is known.
+  const groups = presentGroups({ hasDuration: duration > 0, audioOnly: isAudio })
+  const openGroup = activeOf(groups, group)?.id
+  const marks = groupMarks({
+    trimStart, trimEnd, shape, cut, turn, flipH, flipV, speed, direction, adjust, censor, colourKey,
+    fps, width, quality, plays, colours, dither,
+  })
+  const panel = (id, body) => (
+    <div
+      key={id} role="tabpanel" id={railPanelId('fc-vid', id)} aria-label={groups.find(g => g.id === id)?.label}
+      className="fc-panel" data-group={id} hidden={openGroup !== id}
+    >
+      {body}
+    </div>
+  )
+  // On a phone the rail is pinned to the bottom and the panels sit higher up
+  // the page; on a tablet the panels sit under the rail and the Convert bar
+  // is pinned below them. Either way a picked group is brought into view
+  // clear of what is pinned (each panel's scroll-margin-bottom says how much).
+  const selectGroup = (id) => {
+    setGroup(id)
+    if (railLayout === 'side') return
+    // A pick from the More sheet lands while the sheet still holds the page
+    // still, so the scroll waits a few frames for that hold to let go.
+    let frames = 0
+    const bringIntoView = () => {
+      if (document.documentElement.style.overflow === 'hidden' && frames++ < 30) {
+        requestAnimationFrame(bringIntoView)
+        return
+      }
+      const el = document.getElementById(railPanelId('fc-vid', id))
+      if (!el || el.hidden) return
+      // The panel's scroll-margin-bottom is the height of the pinned stack.
+      const r = el.getBoundingClientRect()
+      const bottomLimit = window.innerHeight - (parseFloat(getComputedStyle(el).scrollMarginBottom) || 0)
+      const topLimit = stickyTopOffset() + 12
+      let delta = r.bottom > bottomLimit ? r.bottom - bottomLimit : 0
+      if (r.top - delta < topLimit) delta = r.top - topLimit
+      if (Math.abs(delta) > 1) scrollDocTo(window.scrollY + delta)
+    }
+    requestAnimationFrame(bringIntoView)
+  }
+  const rail = (
+    <ToolRail groups={groups} active={openGroup} onSelect={selectGroup} marks={marks} layout={railLayout} base="fc-vid" />
+  )
 
   return (
     <>
@@ -1140,14 +1715,28 @@ function VideoConvert({ toast }) {
           accept={ACCEPT_VIDEO}
           onFiles={onFiles}
           hint="Drop a video or GIF to edit and convert"
-          sub="MP4, WebM, MOV, AVI, GIF or animated WebP. Crop, turn, change the speed or reverse it, then save as GIF, WebP, APNG, MP4 or WebM."
+          sub="MP4, WebM, MOV, AVI, GIF or animated WebP. Crop, turn, change the speed or reverse it, then save as GIF, WebP, APNG, MP4, WebM, MOV or MKV, or keep just the sound as MP3."
         />
       ) : (
-        <div className="fc-bench">
+        <div className="fc-bench fc-bench--rail">
+          {railLayout === 'side' && rail}
           <div className="fc-bench-main">
             <VideoSource
               srcUrl={srcUrl}
               videoRef={videoRef}
+              imgRef={imgRef}
+              toggle={srcSize && !unreadable && !isAudio ? (
+                <Segmented id="fc-vid-view" label="Preview" options={VIEW_MODES} value={view} onChange={switchView} className="fc-seg--view" />
+              ) : null}
+              after={previewReady ? (
+                <ResultPreview
+                  mediaRef={isImage ? imgRef : videoRef} isImage={isImage} srcSize={srcSize} plan={plan}
+                  turn={turn} flipH={flipH} flipV={flipV} cut={cut} radius={radius} outside={outside}
+                  outSize={outSize} dir={dir} speed={speed} fps={fps} start={start} len={secs} facts={consequence}
+                  filter={adj && outSize ? adjustCss(adj, { scale: Math.min(1, 560 / outSize.w) }) : ''}
+                />
+              ) : null}
+              edits={<EditBar history={history} disabled={working} />}
               // A recorded WebM often reports Infinity until it is played
               // through; treat that as unknown rather than as a length.
               onError={() => setSrcFailed(true)}
@@ -1161,6 +1750,14 @@ function VideoConvert({ toast }) {
                 isImage,
                 size: srcSize,
                 crop,
+                box: shape === 'custom' && !isAudio ? box : null,
+                onBox: setBox,
+                // The censor box is drawn only while the Add group is open, in place of the crop box.
+                censor: openGroup === 'add' && !isAudio && !isImage && censor.on && censor.box
+                  ? { box: censor.box, onBox: b => setCensor(c => ({ ...c, box: b })) }
+                  : null,
+                disabled: working,
+                hidden: previewReady,
                 onImageLoad: (w, h) => { if (w > 0 && h > 0) setSrcSize({ w, h }) },
               }}
               facts={[
@@ -1176,34 +1773,82 @@ function VideoConvert({ toast }) {
               <section className="fc-result" aria-label="Result" ref={resultRef}>
                 <h2 className="fc-eyebrow">Result</h2>
                 {resultFmt.kind === 'video' ? (
-                  <video className="fc-result-media" src={result.url} controls loop muted playsInline aria-label={`${resultFmt.label} result`} />
-                ) : (
+                  <video className="fc-result-media" src={result.url} controls loop muted={!result.sound} playsInline aria-label={`${resultFmt.label} result`} />
+                ) : resultFmt.kind === 'audio' ? (
+                  <audio className="fc-result-media" src={result.url} controls aria-label={`${resultFmt.label} result`} />
+                ) : resultFmt.kind === 'frames' ? null : (
                   <img className="fc-result-media" src={result.url} alt={`${resultFmt.label} result`} />
                 )}
                 <p className="fc-meta">
                   {resultFmt.label} · {file?.size ? <>{formatBytes(file.size)} → {formatBytes(result.bytes)}</> : formatBytes(result.bytes)}
                   {file?.size ? <Delta orig={file.size} out={result.bytes} /> : null}
                 </p>
+                {(result.format === 'mov' || result.format === 'mkv') && (
+                  <p className="fc-note">Some browsers can’t play {resultFmt.label.slice(0, 3)} here. The file is fine; open it in a video player.</p>
+                )}
+                {result.format === 'frames' && result.size && (
+                  <p className="fc-note">{result.count} numbered PNG file{result.count === 1 ? '' : 's'}, {result.size.w} × {result.size.h} px each.</p>
+                )}
+                {result.format === 'sprite' && result.sheet && result.size && (
+                  <p className="fc-note">{result.sheet.cols} across, {result.sheet.rows} down. Each frame is {result.size.w} × {result.size.h} px.</p>
+                )}
                 {result.sig !== sig && (
                   <p className="fc-note fc-note--warn">Settings changed since this was made. Convert again to update it.</p>
                 )}
-                <button type="button" className="fc-btn fc-btn--primary" onClick={() => gatedDownload(result.blob, `${base}.${resultFmt.ext}`, `download the ${resultFmt.label}`)}>
-                  Download {resultFmt.label}
+                <button type="button" className="fc-btn fc-btn--primary" onClick={() => gatedDownload(result.blob, resultName, `download the ${resultNoun}`)}>
+                  Download {resultNoun}
                 </button>
               </section>
             )}
           </div>
 
           <div className="fc-side">
+          {railLayout === 'row' && rail}
           <aside className="fc-inspector" aria-label="Conversion settings">
-            <div className="fc-insp-sec">
+            {/* The format stays on screen whichever group is open: it decides
+                what the other groups can do, and the Convert button names it. */}
+            <div className="fc-insp-sec fc-insp-format">
               <label className="fc-eyebrow" htmlFor="fc-vid-format">Output format</label>
               <MenuSelect label="Output format" id="fc-vid-format" className="fc-field" value={format} onChange={nextValue => setFormat(nextValue)} disabled={working}>
-                {ANIMATION_FORMATS.map(f => <option key={f.id} value={f.id}>{f.label}</option>)}
+                <optgroup label="Animation">
+                  {ANIMATION_FORMATS.map(f => <option key={f.id} value={f.id}>{f.label}</option>)}
+                </optgroup>
+                <optgroup label="Video file">
+                  {VIDEO_FILE_FORMATS.map(f => <option key={f.id} value={f.id}>{f.label}</option>)}
+                </optgroup>
+                <optgroup label="Sound">
+                  {AUDIO_FORMATS.map(f => <option key={f.id} value={f.id}>{f.label}</option>)}
+                </optgroup>
+                <optgroup label="Frames">
+                  {FRAME_EXPORTS.map(f => <option key={f.id} value={f.id}>{f.label}</option>)}
+                </optgroup>
               </MenuSelect>
-              <p className="fc-note">Sound is removed</p>
+              {isFramesOut && <p className="fc-note">{FRAMES_NOTE}{frames > ENGINE_MAX_FRAMES ? ` The first ${ENGINE_MAX_FRAMES} of ${frames} are saved.` : ''}</p>}
+              {isSprite && (
+                <p className="fc-note">
+                  {sheetWhy === 'unknown' ? SPRITE_UNKNOWN_NOTE
+                    : sheetWhy === 'big' ? SPRITE_BIG_NOTE
+                      : sheet ? `One PNG: ${sheet.cols} across, ${sheet.rows} down, each frame ${outSize.w} × ${outSize.h} px.`
+                        : 'Every frame the edits make, tiled in one PNG.'}
+                </p>
+              )}
+              {isAudio ? (
+                <p className="fc-note">{hasSound === false ? 'This file has no sound, so there is nothing to save as MP3.' : 'Saves the sound only, with no picture.'}</p>
+              ) : !isFrameExport && (
+                <>
+                  <button
+                    type="button" id="fc-vid-sound" className="fc-btn fc-toggle" aria-pressed={soundOn}
+                    disabled={working || !snd.ok} onClick={() => setSound(!sound)}
+                  >
+                    Keep sound
+                  </button>
+                  <p className="fc-note">
+                    {!snd.ok ? `${snd.why}.` : sound ? `Sound is kept as ${fmt.sound}.` : 'Sound is removed.'}
+                  </p>
+                </>
+              )}
             </div>
-            {duration > 0 && (
+            {duration > 0 && panel('clip', (
               <div className="fc-insp-sec">
                 <span className="fc-eyebrow">Trim (seconds)</span>
                 <div className="fc-range">
@@ -1229,23 +1874,81 @@ function VideoConvert({ toast }) {
                   </p>
                 )}
               </div>
-            )}
+            ))}
+            {panel('crop', (<>
             <div className="fc-insp-sec">
               <Segmented
-                id="fc-vid-shape" label="Shape" options={shapeOptions} value={shape} onChange={setShape}
+                id="fc-vid-shape" label="Shape" options={shapeOptions} value={shape} onChange={pickShape}
                 disabled={working || !srcSize} className="fc-seg--shape"
               />
               {!srcSize && <p className="fc-note">{unreadable ? NO_PREVIEW_NOTE : 'Reading the file…'}</p>}
-              {shape !== 'original' && (
+              {shape === 'custom' && box && srcSize && (
                 <>
+                  <div className="fc-box-grid">
+                    {[['x', 'Left'], ['y', 'Top'], ['w', 'Width'], ['h', 'Height']].map(([key, label]) => (
+                      <div key={key}>
+                        <label className="fc-eyebrow" htmlFor={`fc-vid-box-${key}`}>{label} (px)</label>
+                        <DraftNumber
+                          id={`fc-vid-box-${key}`} className="fc-field fc-field--num" disabled={working}
+                          shown={box[key]} onCommit={raw => setBoxField(key, raw)}
+                        />
+                      </div>
+                    ))}
+                  </div>
+                  <p className="fc-note">Drag the box on the preview, or type its numbers. They are pixels of the original, {srcSize.w} × {srcSize.h}.</p>
+                  <button type="button" className="fc-btn fc-btn--quiet" onClick={() => setBox(defaultBox)} disabled={working}>Reset box</button>
+                  {!crop && <p className="fc-note">The box covers the whole picture, so nothing is cut.</p>}
+                </>
+              )}
+              {shape !== 'original' && shape !== 'custom' && (
+                <>
+                  <Segmented id="fc-vid-fit" label="Crop or fit" options={FIT_MODES} value={fit} onChange={setFit} disabled={working} />
+                  <p className="fc-note">{fit === 'fit' ? 'Fit keeps the whole picture and adds bars to reach the shape. Check them in After.' : 'Crop cuts off what does not fit the shape.'}</p>
                   <Segmented
                     id="fc-vid-anchor" label="Position" options={anchorOptions} value={anchor} onChange={setAnchor}
-                    disabled={working || !crop}
+                    disabled={working || !(crop || pad)}
                   />
-                  {!crop && <p className="fc-note">Nothing to cut at this shape</p>}
+                  {!(crop || pad) && <p className="fc-note">{fit === 'fit' ? 'Already this shape, so no bars are added' : 'Nothing to cut at this shape'}</p>}
                 </>
               )}
             </div>
+            <div className="fc-insp-sec">
+              <Segmented id="fc-vid-cut" label="Cut-out" options={cutOptions} value={cut} onChange={setCut} disabled={working} className="fc-seg--shape" />
+              {cut === 'rounded' && (
+                <div className="fc-pair">
+                  <div>
+                    <label className="fc-eyebrow" htmlFor="fc-vid-radius">Corner radius (%)</label>
+                    <DraftNumber
+                      id="fc-vid-radius" className="fc-field fc-field--num" disabled={working}
+                      shown={radius} onCommit={raw => setRadius(commitNumber(raw, { min: CORNER_MIN, max: CORNER_MAX, fallback: radius }))}
+                    />
+                  </div>
+                </div>
+              )}
+              {cut !== 'none' && <p className="fc-note">Everything outside the {cut === 'rounded' ? 'rounded corners' : cut} is cleared or filled.</p>}
+              {outsideShown && (
+                <>
+                  <Segmented
+                    id="fc-vid-outside" label="Outside" options={FILL_MODES} value={outside.transparent ? 'clear' : 'colour'}
+                    onChange={id => setFill(id === 'clear' ? TRANSPARENT : 'colour')} disabled={working}
+                    isOptionDisabled={o => o.id === 'clear' && !fmt.alpha}
+                  />
+                  {!outside.transparent && (
+                    <div className="fc-row">
+                      <ColorPickerPop
+                        value={fillColour} onChange={setFillColour} disabled={working}
+                        ariaLabel="Outside colour" triggerClassName="fc-bg-pick"
+                      />
+                      <p className="fc-note">{pad ? 'Colour of the bars' : cut !== 'none' ? 'Colour outside the cut-out' : 'Colour shown where the removed colour was'}</p>
+                    </div>
+                  )}
+                  {!fmt.alpha && <p className="fc-note">{fmt.label} has no transparency, so the outside is filled with a colour.</p>}
+                  {fmt.id === 'gif' && outside.transparent && <p className="fc-note">GIF transparency is on or off, so the edge of a cut-out is not smooth.</p>}
+                </>
+              )}
+            </div>
+            </>))}
+            {panel('turn', (
             <div className="fc-insp-sec">
               <Segmented id="fc-vid-turn" label="Turn" options={TURNS} value={turn} onChange={setTurn} disabled={working} />
               <div className="fc-flip-pair">
@@ -1254,20 +1957,117 @@ function VideoConvert({ toast }) {
               </div>
               {(turn !== 0 || flipH || flipV) && <p className="fc-note">Turn and flip show in the result, not the preview.</p>}
             </div>
+            ))}
+            {panel('look', (
+            <div className="fc-insp-sec">
+              {ADJUST_FIELDS.map(f => {
+                const v = clampAdjust(adjust)[f.id]
+                return (
+                  <div className="fc-adj" key={f.id}>
+                    <div className="fc-adj-head">
+                      <label className="fc-eyebrow" htmlFor={`fc-vid-adj-${f.id}`}>{f.label}</label>
+                      <output className="fc-adj-val" htmlFor={`fc-vid-adj-${f.id}`}>{f.signed && v > 0 ? '+' : ''}{v}{f.unit}</output>
+                    </div>
+                    <input
+                      id={`fc-vid-adj-${f.id}`} type="range" className="fc-scrub fc-adj-range"
+                      min={f.min} max={f.max} step={f.step} value={v} disabled={working}
+                      onChange={e => setAdj(f.id, Number(e.target.value))}
+                    />
+                  </div>
+                )
+              })}
+              <button type="button" className="fc-btn fc-btn--quiet" onClick={() => setAdjust(ADJUST_DEFAULTS)} disabled={working || !adjustChanged(adjust)}>
+                Reset adjustments
+              </button>
+              <p className="fc-note">
+                {adjustChanged(adjust) ? 'Colour, hue and blur show in the After preview (blur is approximate). ' : ''}
+                Fades show in the saved file only.
+                {clampAdjust(adjust).fadeOut > 0 && !(outSeconds > 0) ? ' Fade out needs this file’s length, which it does not give, so it is left out.' : ''}
+              </p>
+            </div>
+            ))}
+            {panel('add', (
+            <>
+            <div className="fc-insp-sec">
+              <button
+                type="button" id="fc-vid-censor" className="fc-btn fc-toggle" aria-pressed={censor.on}
+                disabled={working || !srcSize || isImage} onClick={toggleCensor}
+              >
+                Censor a region
+              </button>
+              {censor.on && (
+                <>
+                  <Segmented id="fc-vid-censor-mode" label="Style" options={CENSOR_MODES} value={censor.mode} onChange={id => setCensor(c => ({ ...c, mode: id }))} disabled={working} />
+                  <label className="fc-eyebrow" htmlFor="fc-vid-censor-strength">Strength</label>
+                  <input
+                    id="fc-vid-censor-strength" type="range" className="fc-scrub fc-adj-range"
+                    min={CENSOR_STRENGTH.min} max={CENSOR_STRENGTH.max} step={1} value={censor.strength} disabled={working}
+                    onChange={e => setCensor(c => ({ ...c, strength: Number(e.target.value) }))}
+                  />
+                </>
+              )}
+              <p className="fc-note">
+                {isImage ? 'Censor works on video files, not on an animated image.'
+                  : censor.on ? 'Drag the box on the preview, or move it with the arrow keys. It shows in the saved file, not the preview.'
+                    : 'Pixelate or blur one rectangle of every frame, such as a face or a plate.'}
+              </p>
+            </div>
+            <div className="fc-insp-sec">
+              <button
+                type="button" id="fc-vid-key" className="fc-btn fc-toggle" aria-pressed={colourKey.on}
+                disabled={working || isAudio} onClick={() => setColourKey(k => ({ ...k, on: !k.on }))}
+              >
+                Remove a colour
+              </button>
+              {colourKey.on && (
+                <>
+                  <div className="fc-row">
+                    <ColorPickerPop
+                      value={colourKey.colour} onChange={c => setColourKey(k => ({ ...k, colour: c }))} disabled={working}
+                      ariaLabel="Colour to remove" triggerClassName="fc-bg-pick"
+                    />
+                    <p className="fc-note">The colour made clear, such as a green screen</p>
+                  </div>
+                  <div className="fc-adj-head">
+                    <label className="fc-eyebrow" htmlFor="fc-vid-key-tol">Tolerance</label>
+                    <output className="fc-adj-val" htmlFor="fc-vid-key-tol">{colourKey.tolerance}%</output>
+                  </div>
+                  <input
+                    id="fc-vid-key-tol" type="range" className="fc-scrub fc-adj-range"
+                    min={KEY_TOLERANCE.min} max={KEY_TOLERANCE.max} step={1} value={colourKey.tolerance} disabled={working}
+                    onChange={e => setColourKey(k => ({ ...k, tolerance: Number(e.target.value) }))}
+                  />
+                </>
+              )}
+              <p className="fc-note">
+                {colourKey.on
+                  ? (outside.transparent ? 'The colour becomes clear in the saved file.' : `${fmt.label} has no transparency, so the colour is replaced by the Outside colour (set it in Crop).`)
+                  : 'Make one colour see-through, or replace it with the Outside colour where the format cannot be clear.'}
+              </p>
+            </div>
+            </>
+            ))}
+            {panel('time', (
             <div className="fc-insp-sec">
               <Segmented id="fc-vid-speed" label="Speed" options={speedOptions} value={speed} onChange={setSpeed} disabled={working} className="fc-seg--speed" />
               <p className="fc-note">{isImage ? 'Speed shows in the result.' : 'The preview plays at this speed.'}</p>
+              {!isAudio && (
               <Segmented
                 id="fc-vid-direction" label="Direction" options={DIRECTIONS} value={dir} onChange={setDirection} disabled={working}
                 isOptionDisabled={o => o.id !== 'forward' && !reverseOk}
               />
-              {reverseWhy === 'long' ? (
+              )}
+              {isAudio ? null : reverseWhy === 'long' ? (
                 <p className="fc-note">{REVERSE_OFF_NOTE}</p>
               ) : reverseWhy === 'unknown' ? (
                 <p className="fc-note">{REVERSE_UNKNOWN_NOTE}</p>
               ) : dir !== 'forward' ? (
-                <p className="fc-note">Shows in the result, not the preview.</p>
+                <p className="fc-note">Shows in the result, not the preview. The sound is removed.</p>
               ) : null}
+            </div>
+            ))}
+            {panel('size', (<>
+            <div className="fc-insp-sec">
               <div className="fc-pair">
                 <div>
                   <label className="fc-eyebrow" htmlFor="fc-vid-fps">Frame rate (fps)</label>
@@ -1284,7 +2084,7 @@ function VideoConvert({ toast }) {
                   </MenuSelect>
                 </div>
               </div>
-              {!fmt.loops && <p className="fc-note">Video files store no loop count — the player decides</p>}
+              {!fmt.loops && !isFrameExport && <p className="fc-note">Video files store no loop count. The player decides</p>}
             </div>
             <div className="fc-insp-sec">
               <div className="fc-pair">
@@ -1314,6 +2114,8 @@ function VideoConvert({ toast }) {
                   <Segmented id="fc-vid-dither" label="Dither" options={DITHERS} value={dither} onChange={setDither} disabled={working} />
                   <p className="fc-note">Pattern is Bayer, Diffusion is Floyd-Steinberg.</p>
                 </>
+              ) : isFrameExport ? (
+                <p className="fc-note">PNG frames are lossless, so colours and quality do not apply.</p>
               ) : (
                 <>
                   <div className="fc-pair">
@@ -1324,15 +2126,17 @@ function VideoConvert({ toast }) {
                       </MenuSelect>
                     </div>
                   </div>
-                  {fmt.id === 'apng' && <p className="fc-note">APNG is lossless — quality doesn&apos;t apply</p>}
+                  {fmt.id === 'apng' && <p className="fc-note">APNG is lossless, so quality doesn&apos;t apply</p>}
                 </>
               )}
             </div>
+            </>))}
           </aside>
+          {railLayout === 'bar' && rail}
           <div className="fc-actionbar fc-actions">
             <p className="fc-note fc-consequence" aria-live="polite">{consequence}</p>
-            <button type="button" className="fc-btn fc-btn--primary fc-btn--wide" onClick={convert} disabled={working || trimInvalid}>
-              {working ? (job.stage === 'engine' ? 'Loading engine…' : 'Converting…') : `Convert to ${fmt.label}`}
+            <button type="button" className="fc-btn fc-btn--primary fc-btn--wide" onClick={convert} disabled={working || trimInvalid || (isSprite && (!sheet || !!sheetWhy)) || (isAudio && hasSound === false)}>
+              {working ? (job.stage === 'engine' ? 'Loading engine…' : 'Converting…') : actionLabel}
             </button>
             <JobStatus job={job} engineFailed={engineFailed} onCancel={working ? cancel : null} />
           </div>
@@ -1448,7 +2252,7 @@ function VideoFrames({ toast }) {
       toast('Please choose a video file (MP4, WebM, MOV, AVI)', 'error')
       return
     }
-    if (f.size > LARGE_FILE_BYTES) toast('Heads up: file is over 50 MB — extraction may be slow', 'info')
+    if (f.size > LARGE_FILE_BYTES) toast('Heads up: file is over 50 MB. Extraction may be slow', 'info')
     // A run in flight belongs to the old file: stop it before its source URL goes.
     if (disposeRun()) {
       abortRef.current = null
@@ -1567,7 +2371,7 @@ function VideoFrames({ toast }) {
       // frames (stopped: …)" and then this line toasted "Extracted N frames" in
       // the same tick — the second replaced the first before it painted, so a
       // run that stopped early reported itself as a clean success.
-      if (signal.aborted) toast(out.length ? `Extraction cancelled — kept ${out.length} ${out.length === 1 ? 'frame' : 'frames'}` : 'Extraction cancelled', 'info')
+      if (signal.aborted) toast(out.length ? `Extraction cancelled. Kept ${out.length} ${out.length === 1 ? 'frame' : 'frames'}` : 'Extraction cancelled', 'info')
       else if (!out.length) toast(unsupported ? stopped : `Extraction failed: ${stopped || 'no frames in that range'}`, 'error')
       else if (stopped) toast(`Extracted ${out.length} frames (stopped: ${stopped})`, 'info')
       else if (wanted > MAX_FRAMES && idx >= MAX_FRAMES) toast(`Extracted ${out.length} frames, the most one run makes`, 'info')
@@ -1603,7 +2407,7 @@ function VideoFrames({ toast }) {
     <>
       {!srcUrl ? (
         <DropZone accept="video/*,.mp4,.webm,.mov,.avi" onFiles={onFiles}
-          hint="Drop a video here or click to browse" sub="MP4, WebM, MOV, AVI — output is a ZIP of image frames" />
+          hint="Drop a video here or click to browse" sub="MP4, WebM, MOV, AVI. Output is a ZIP of image frames" />
       ) : (
         <div className="fc-bench">
           <div className="fc-bench-main">
@@ -1655,7 +2459,7 @@ function VideoFrames({ toast }) {
                   disabled={extracting || !fmt.lossy}
                   ariaLabel="Frame quality"
                 />
-                {!fmt.lossy && <p className="fc-note">{fmt.label} is lossless — quality doesn&apos;t apply</p>}
+                {!fmt.lossy && <p className="fc-note">{fmt.label} is lossless, so quality doesn&apos;t apply</p>}
               </div>
               <div className="fc-insp-sec">
                 <span className="fc-eyebrow">Range (seconds)</span>

@@ -14,7 +14,7 @@
 //     per-ROUTE half of the canonical and left the HOST half unchecked: on
 //     2026-09-13 all 40 shells still named a `www` host that does not
 //     serve. See SITE_ORIGIN in src/utils/routeMeta.js for the measurement
-//     and the founder's decision;
+//     and the decision;
 //   • the <noscript> block was homepage copy on every one of them, so a non-JS
 //     crawler also saw ~26 byte-identical pages.
 //
@@ -37,11 +37,13 @@ import { fileURLToPath } from 'node:url'
 import { DEFAULT_DESCRIPTION, PAGE_DESCRIPTIONS, PAGE_TITLES } from '../src/data/routeMetaGated.js'
 import { SITE_ORIGIN, canonicalUrl, robotsFor } from '../src/utils/routeMeta.js'
 import { prerenderRoutes } from './route-matrix.mjs'
-import { DEFAULT_CARD, cardFor, cardUrl, twitterCardUrl } from './share-cards.mjs'
-import { breadcrumbJsonLd, breadcrumbRoutes } from './route-schema.mjs'
-import { JSONLD_MARKER, PRICING_MARKER, ladderOffers } from './site-pricing.mjs'
+import { DEFAULT_CARD, HOME_CARD, cardFor, cardUrl, twitterCardUrl } from './share-cards.mjs'
+import { articleJsonLd, breadcrumbJsonLd, breadcrumbRoutes } from './route-schema.mjs'
+import { JSONLD_MARKER, PRICING_MARKER, homeGraphJsonLd, ladderOffers } from './site-pricing.mjs'
 import { buildLlmsTxt } from './llms-txt.mjs'
 import { HOME_SHELL_ROUTES, applyHomeShell, assertHomeShellApplied } from './home-shell.mjs'
+import { applyPageShell, assertPageShellApplied, guideFor, shellContentFor, wantsPageShell } from './page-shell.mjs'
+import { renderGuideBodies } from './guide-html.mjs'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 /* WHICH BUILD TO PRERENDER. Defaults to `dist`, so `npm run build` and every
@@ -90,7 +92,7 @@ const text = (s) => String(s)
  * no-op here would ship the homepage's metadata again while the build stayed
  * green, which is precisely the failure this script exists to end.
  */
-export function rewriteHead(html, { title, description, robots, canonical, card, schema = '' }) {
+export function rewriteHead(html, { title, shareTitle = title, description, robots, canonical, card, schema = '', keepNoscript = false }) {
   const misses = []
   const sub = (label, re, next) => {
     if (!re.test(html)) { misses.push(label); return }
@@ -126,13 +128,20 @@ export function rewriteHead(html, { title, description, robots, canonical, card,
       `<link rel="canonical" href="${attr(canonical)}" />`)
   }
   sub('og:title', /<meta\s+property="og:title"\s+content="[^"]*"\s*\/?>/,
-    `<meta property="og:title" content="${attr(title)}" />`)
+    `<meta property="og:title" content="${attr(shareTitle)}" />`)
   sub('og:description', /<meta\s+property="og:description"\s+content="[^"]*"\s*\/?>/,
     `<meta property="og:description" content="${attr(description)}" />`)
   sub('og:url', /<meta\s+property="og:url"\s+content="[^"]*"\s*\/?>/,
     `<meta property="og:url" content="${attr(canonical)}" />`)
+  // The site is written in Australian English and index.html says lang="en-AU",
+  // but the shell names no og:locale, so unfurlers assume en_US. Inserted after
+  // og:site_name, and skipped if the shell ever starts carrying one itself.
+  if (!/property="og:locale"/.test(html)) {
+    sub('og:locale', /(<meta\s+property="og:site_name"\s+content="[^"]*"\s*\/?>)/,
+      '$1\n<meta property="og:locale" content="en_AU" />')
+  }
   sub('twitter:title', /<meta\s+name="twitter:title"\s+content="[^"]*"\s*\/?>/,
-    `<meta name="twitter:title" content="${attr(title)}" />`)
+    `<meta name="twitter:title" content="${attr(shareTitle)}" />`)
   sub('twitter:description', /<meta\s+name="twitter:description"\s+content="[^"]*"\s*\/?>/,
     `<meta name="twitter:description" content="${attr(description)}" />`)
 
@@ -169,12 +178,20 @@ export function rewriteHead(html, { title, description, robots, canonical, card,
   }
 
   // The <noscript> fallback was the homepage's own sales copy, repeated on
-  // every URL. Replaced with something true for the page it is actually on.
-  html = html.replace(
-    /<noscript>[\s\S]*?<\/noscript>/,
-    `<noscript><h1>${text(title)}</h1><p>${text(description)}</p>`
-    + `<p>UIL4B needs JavaScript enabled. <a href="${attr(ORIGIN)}/">Return to the homepage</a>.</p></noscript>`,
-  )
+  // every URL. Replaced with something true for the page it is actually on;
+  // `keepNoscript` is for the one page that carries the pricing block: it keeps
+  // that block and takes its heading and intro from the same title and
+  // description as the head, so the two cannot describe different products.
+  if (keepNoscript) {
+    sub('noscript heading', /(<noscript>\s*<div[^>]*>\s*)<h1>[^<]*<\/h1>/,
+      (_, open) => `${open}<p><strong>${text(title)}</strong></p><p>${text(description)}</p>`)
+  } else {
+    html = html.replace(
+      /<noscript>[\s\S]*?<\/noscript>/,
+      `<noscript><h1>${text(title)}</h1><p>${text(description)}</p>`
+      + `<p>UI L4B needs JavaScript enabled. <a href="${attr(ORIGIN)}/">Return to the homepage</a>.</p></noscript>`,
+    )
+  }
 
   return { html, misses }
 }
@@ -225,6 +242,10 @@ async function main() {
   const allMisses = new Set()
   const untitled = []
 
+  // The Learn guides, rendered once. Skipped when the matrix holds no guide, so
+  // a run over a trimmed route list never starts the renderer for nothing.
+  const guideBodies = routes.some((r) => guideFor(r)) ? await renderGuideBodies() : {}
+
   for (const route of routes) {
     const title = PAGE_TITLES[route]
     const description = PAGE_DESCRIPTIONS[route] || DEFAULT_DESCRIPTION
@@ -243,8 +264,8 @@ async function main() {
       description,
       robots: robotsFor(route),
       canonical: canonicalUrl(route),
-      card: cardFor(route),
-      schema: breadcrumbJsonLd(route, ORIGIN),
+      card: route === '/home' ? HOME_CARD : cardFor(route),
+      schema: breadcrumbJsonLd(route, ORIGIN) + articleJsonLd(route, ORIGIN),
     })
     misses.forEach(m => allMisses.add(m))
 
@@ -254,28 +275,49 @@ async function main() {
     // the top of this file means by "This does NOT render React". That is still
     // true: nothing here runs a component. What `/` additionally gets is its
     // HEADLINE — one <h1>, in the markup the hydrated page uses, out of the
-    // founder's sentence in src/data/positioning.js.
+    // positioning sentence in src/data/positioning.js.
     //
     // It is scoped to the two sales-page URLs and the 404 shell never sees it.
     // See scripts/home-shell.mjs for the measurement that motivated it and for
     // why the markup is the hydrated markup element for element.
-    const body = HOME_SHELL_ROUTES.has(route) ? applyHomeShell(html) : html
+    //
+    // EVERY OTHER ROUTE gets a heading and an intro, and a Learn guide its
+    // text, in place of the skeleton's empty title boxes — see
+    // scripts/page-shell.mjs for where each piece comes from and why.
+    let body = html
+    if (HOME_SHELL_ROUTES.has(route)) {
+      body = applyHomeShell(html)
+      assertHomeShellApplied(body, `${route}/index.html`)
+    } else if (wantsPageShell(route)) {
+      const content = shellContentFor(route, guideBodies)
+      body = applyPageShell(html, content)
+      assertPageShellApplied(body, content, `${route}/index.html`)
+    }
 
     const dir = path.join(dist, route.replace(/^\//, ''))
-    if (body !== html) assertHomeShellApplied(body, `${route}/index.html`)
     await mkdir(dir, { recursive: true })
     await writeFile(path.join(dir, 'index.html'), body, 'utf8')
   }
 
-  // ── `/`, the one shell this script has never written ──────────────────────
+  // ── `/`, the one shell that is not a matrix route ─────────────────────────
   //
   // The route matrix carries `/home`, not `/` — routeMeta.js canonicalises the
-  // first onto the second — so the front door is served straight out of
-  // dist/index.html exactly as vite emitted it. Its HEAD needs nothing: it is
-  // already the homepage's, which is why it was left alone. Its BODY is the
-  // whole point of this change, so it is rewritten here, in place, from the
-  // same function the `/home` shell used.
-  const homeShell = applyHomeShell(shell)
+  // first onto the second — so the front door is written here, in place, over
+  // dist/index.html. That file's own head is the site-wide default, not the
+  // homepage's, so the head is rewritten from the same title and description
+  // tables as every other shell, plus the homepage's own share image, and the
+  // body from the same function the `/home` shell uses. Its <noscript> keeps
+  // the sales copy and prices index.html carries.
+  const homeHead = rewriteHead(shell, {
+    title: PAGE_TITLES['/'],
+    description: PAGE_DESCRIPTIONS['/'] || DEFAULT_DESCRIPTION,
+    canonical: canonicalUrl('/'),
+    card: HOME_CARD,
+    schema: homeGraphJsonLd(),
+    keepNoscript: true,
+  })
+  homeHead.misses.forEach(m => allMisses.add(m))
+  const homeShell = applyHomeShell(homeHead.html)
   assertHomeShellApplied(homeShell, 'dist/index.html')
   await writeFile(path.join(dist, 'index.html'), homeShell, 'utf8')
 
@@ -293,11 +335,20 @@ async function main() {
   // place in a hierarchy, and drawing it a card would be dressing up a dead
   // end. It keeps the site card, which is the honest picture for "you are on
   // uil4b.com, but not on a page".
+  //
+  // The same file is the shell for the private client-only routes (/projects,
+  // /settings, /login, /onboarding, /checkout), so a link to one of those
+  // unfurls from this head. The <title> stays "Page not found" for a real 404
+  // (App.jsx sets the same string), but the share title is the bare brand,
+  // which is true for both, and og:url is the site root, not a /404 path that
+  // does not exist. A noindex shell writes no canonical, so `canonical` here
+  // only feeds og:url.
   const notFound = rewriteHead(shell, {
     title: 'UI L4B | Page not found',
+    shareTitle: 'UI L4B',
     description: 'That page does not exist. Browse the tools, or head back to the homepage.',
     robots: 'noindex,follow',
-    canonical: `${ORIGIN}/404`,
+    canonical: `${ORIGIN}/`,
     card: DEFAULT_CARD,
   })
   notFound.misses.forEach(m => allMisses.add(m))

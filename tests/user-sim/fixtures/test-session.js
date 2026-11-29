@@ -20,8 +20,8 @@
  * ═══════════════════════════════════════════════════════════════════════════
  * THE SEAM, AND WHY IT IS THIS ONE
  * ═══════════════════════════════════════════════════════════════════════════
- * `src/contexts/AuthContext.jsx` is founder-gated by
- * docs/reference/human-validation-zones.md and is NOT TOUCHED by any of this.
+ * `src/contexts/AuthContext.jsx` is approval-gated and is NOT TOUCHED by any
+ * of this.
  * It does not need to be. Every piece of session state in the app descends from
  * one line inside it:
  *
@@ -217,6 +217,24 @@ function createFakeAuth(d) {
     auth.notify()
     return auth.currentUser
   }
+  // A brand-new account, made by the sign-up form of a `lateSignIn` page: a different
+  // uid from the declared one, no name yet (the form passes none), made just now, and
+  // with no document of its own. The app writes that document itself, with the open
+  // onboarding record, so a spec reads what the app wrote rather than what was seeded.
+  auth.signUpNow = (email) => {
+    auth.currentUser = buildUser({
+      ...d,
+      uid: 'test-uid-new',
+      email: String(email || '').toLowerCase(),
+      displayName: '',
+      photoURL: '',
+      provider: 'password',
+      emailVerified: false,
+      creationTime: new Date().toUTCString(),
+    })
+    auth.notify()
+    return auth.currentUser
+  }
   // The same account signing out, or a different one signing in, under a page
   // that stays mounted (`over` replaces uid, email or name). Exposed so a spec
   // can change the account without a reload.
@@ -402,6 +420,28 @@ function releaseHeldWatches() {
   queued.forEach((fire) => fire())
 }
 
+/* A WRITE THAT NEVER SETTLES, LIKE ONE MADE OFFLINE.
+ * `signIn(page, { holdWrites: ['community-submissions'] })` makes every setDoc
+ * whose path contains one of those strings stay pending - neither resolved nor
+ * rejected, which is what Firestore does with a write it cannot send - until the
+ * page calls `window.__UIL4B_TEST_HOLD__.releaseWrites()`. Released, each held
+ * write lands in the store and resolves, as a queued write does on reconnect.
+ * `writeLog` records the path of every setDoc attempt, in order. */
+const HELD_WRITES = (DECLARED?.holdWrites || []).filter(Boolean)
+const heldWrites = []
+let writesReleased = false
+export const writeLog = []
+export function holdWrite(path, land) {
+  writeLog.push(String(path))
+  if (writesReleased || !HELD_WRITES.some((p) => String(path).includes(p))) return null
+  return new Promise((resolve) => { heldWrites.push(() => { land(); resolve() }) })
+}
+function releaseHeldWrites() {
+  writesReleased = true
+  const queued = heldWrites.splice(0)
+  queued.forEach((land) => land())
+}
+
 /* AN AUTH CALL THAT CAN BE TOLD TO REFUSE, for the same reason as `deny`.
  * `signIn(page, { authFail: { updateEmail: 'auth/operation-not-allowed' } })`
  * makes that one call reject with that Firebase code, so a spec can render what
@@ -448,6 +488,6 @@ export const fakeDb = DECLARED ? { [IS_FAKE_DB]: true, store, type: 'firestore' 
  */
 if (DECLARED) {
   try { window.__UIL4B_TEST_STORE__ = store } catch { /* no window: nothing to expose */ }
-  try { window.__UIL4B_TEST_HOLD__ = { release: releaseHeldWatches } } catch { /* no window */ }
+  try { window.__UIL4B_TEST_HOLD__ = { release: releaseHeldWatches, releaseWrites: releaseHeldWrites }; window.__UIL4B_TEST_WRITES__ = writeLog } catch { /* no window */ }
   try { window.__UIL4B_TEST_AUTH__ = { account: fakeAuth.account, mail: fakeAuth.mail, calls: fakeAuth.calls, delays: fakeAuth.delays, verifySends: fakeAuth.verifySends, get reloads() { return fakeAuth.reloads }, get answered() { return fakeAuth.answered }, get signedIn() { return !!fakeAuth.currentUser }, signInNow: fakeAuth.signInNow, signOutNow: fakeAuth.signOutNow, switchTo: fakeAuth.switchTo } } catch { /* no window */ }
 }

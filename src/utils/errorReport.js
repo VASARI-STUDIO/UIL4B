@@ -1,10 +1,11 @@
 // Crash reports: what a runtime error becomes on its way to the admin
 // feedback queue.
 //
-// THE SAME PLACE AS EVERY OTHER REPORT. A crash is posted to /api/support as a
-// `bug` with `source: 'inline'`, exactly the payload shape the feedback modal
-// sends, so it lands in Admin → Submissions next to what people wrote. There
-// is no new serverless function (all 12 slots are used) and no new store.
+// THE SAME STORE AS EVERY OTHER REPORT. A crash is posted to /api/support as a
+// `bug` with `source: 'auto'`, the payload shape the feedback modal sends, so
+// it lands in the same `feedback` collection. Admin → Generated lists it apart
+// from Admin → Submissions, which is what people wrote. There is no new
+// serverless function (all 12 slots are used) and no new store.
 //
 // NO PII. The report carries the error's message, the route WITHOUT its query
 // string or hash, and the top of the stack reduced to file names. Nothing from
@@ -28,6 +29,11 @@
 // reload or not. A chunk failure that outlives the reload is reported once as
 // "Chunk load failed on <route>", so it is never mistaken for a code crash in
 // the queue.
+//
+// SOMEONE ELSE'S SCRIPT IS NOT OUR CRASH. An error whose stack runs only through
+// other origins (Google's sign-in client, a browser extension) is theirs, so it
+// is not reported. One frame of our own is enough to report it: then our code
+// was on the path.
 
 import { canWriteSharedAnalytics } from './environment.js'
 import { chunkReloadPending, isChunkLoadError } from './lazyRoute.js'
@@ -94,6 +100,47 @@ export function isNoise(message) {
   return m === 'Script error.' || m === 'Script error' || /ResizeObserver loop/.test(m)
 }
 
+// A frame's URL: http(s) or a browser-extension scheme. A blob: URL is read by
+// its inner http(s) URL, which carries the origin that made it.
+const FRAME_URL_RE = /(?:https?|chrome-extension|moz-extension|safari-extension|safari-web-extension):\/\/[^\s)]+/
+
+function originOf(url) {
+  try {
+    const o = new URL(url).origin
+    return o && o !== 'null' ? o : url.split('/').slice(0, 3).join('/')
+  } catch {
+    return null
+  }
+}
+
+/**
+ * True when every stack frame that names a file names one from another origin.
+ * A stack with no URL frames, or no known origin to compare against, is not
+ * judged third-party: when unsure, the error is reported.
+ */
+export function isThirdParty(stack, origin) {
+  if (!origin) return false
+  const urls = String(stack || '')
+    .split('\n')
+    .map((l) => l.trim())
+    .filter((l) => /:\d+:\d+\)?$/.test(l))
+    .map((l) => (l.match(FRAME_URL_RE) || [])[0])
+    .filter(Boolean)
+  if (!urls.length) return false
+  return urls.every((u) => originOf(u) !== origin)
+}
+
+/** True when a window error event names a script file from another origin. */
+export function isForeignFile(filename, origin) {
+  if (!filename || !origin) return false
+  const m = String(filename).match(FRAME_URL_RE)
+  return Boolean(m) && originOf(m[0]) !== origin
+}
+
+function pageOrigin() {
+  try { return globalThis.location?.origin || null } catch { return null }
+}
+
 function readLog(storage) {
   try {
     const parsed = JSON.parse(storage?.getItem(STORE_KEY) || '[]')
@@ -109,11 +156,12 @@ function readLog(storage) {
  * under `node --test` with no browser. `reloadPending` says a reload to
  * recover a failed chunk is in flight, which holds back chunk-load errors only.
  */
-export function createErrorReporter({ send, storage, now = () => Date.now(), reloadPending = () => false }) {
+export function createErrorReporter({ send, storage, now = () => Date.now(), reloadPending = () => false, origin = pageOrigin }) {
   return function report(error, context) {
     if (isChunkLoadError(error) && reloadPending()) return false
     const { subject, message } = describeError(error, context)
     if (isNoise(messageOf(error))) return false
+    if (isThirdParty(error && error.stack, origin())) return false
     const key = subject
     const log = readLog(storage)
     if (log.length >= SESSION_LIMIT) return false
@@ -127,7 +175,7 @@ export function createErrorReporter({ send, storage, now = () => Date.now(), rel
       // every error, so the safe answer is not to send.
       return false
     }
-    send({ type: 'bug', subject, message, email: '', source: 'inline' })
+    send({ type: 'bug', subject, message, email: '', source: 'auto' })
     return true
   }
 }
@@ -149,7 +197,7 @@ let reporter = null
 
 function getReporter() {
   if (!reporter) {
-    let storage = null
+    let storage
     try { storage = window.sessionStorage } catch { storage = null }
     reporter = createErrorReporter({
       send: canWriteSharedAnalytics() ? postToSupport : consoleOnly,
@@ -175,6 +223,8 @@ export function installGlobalErrorCapture(target = window) {
     // A failed <img>/<script> load also fires `error` on window during
     // capture, with no `error` object — that is a missing asset, not a crash.
     if (!event || (!event.error && !event.message)) return
+    // Thrown inside another origin's script file: not our crash.
+    if (isForeignFile(event.filename, pageOrigin())) return
     reportError(event.error || event.message, 'error')
   })
   target.addEventListener('unhandledrejection', (event) => {
@@ -183,25 +233,11 @@ export function installGlobalErrorCapture(target = window) {
 }
 
 /**
- * Open the feedback dialog prefilled with this crash. FeedbackButton listens
- * for the event and cancels it; if nothing cancelled it (the crash took the
- * listener down with it) the caller falls back to the /feedback page.
+ * The event that asks for the feedback dialog. FeedbackButton listens for it
+ * and cancels it; a caller whose event is still uncancelled falls back to the
+ * /feedback page.
  */
 export const REPORT_PROBLEM_EVENT = 'uil4b:report-problem'
-
-export function openProblemReport(error, pathname) {
-  const { subject, message } = describeError(error, { pathname, kind: 'render' })
-  const event = new CustomEvent(REPORT_PROBLEM_EVENT, {
-    cancelable: true,
-    detail: {
-      typeId: 'bug',
-      subject,
-      message: `${message}\n\nWhat were you doing when this happened?\n`,
-    },
-  })
-  const unhandled = window.dispatchEvent(event)
-  if (unhandled) window.location.assign('/feedback')
-}
 
 /**
  * Ask for the feedback dialog on the current page; FeedbackButton fills in the

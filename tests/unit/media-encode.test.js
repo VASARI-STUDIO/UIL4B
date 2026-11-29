@@ -16,6 +16,11 @@ import {
   animationSize, fitContain, describeTiming, frameName, FRAME_PATTERN, findFormat,
   cropRect, turnFilters, directionFilter, outputSize, outputFrames, reverseFits, commitNumber,
   REVERSE_MAX_PIXELS, animatedImageSeconds,
+  scaleFilter, clampBox, freeCrop, padRect, cropPlan, resolveFill, padFilters, cutoutFilter,
+  loopSeconds, previewSourceTime, spriteLayout, splitPngStream, findVideoFormat, TRANSPARENT,
+  dragBox, spriteFits, VIDEO_FORMATS, atempoFilter, soundState, soundInHeader,
+  ADJUST_DEFAULTS, ADJUST_FIELDS, adjustFilters, adjustCss, adjustChanged, clampAdjust,
+  CENSOR_DEFAULTS, KEY_DEFAULTS, censorFilters, colourKeyFilters,
 } from '../../src/utils/mediaEncode.js'
 
 const after = (args, flag) => args[args.indexOf(flag) + 1]
@@ -97,29 +102,29 @@ test('video → animation keeps the GIF it always made, and trims when asked', (
   // Height is -2 now (even, which MP4 needs); nothing else moved.
   const gif = videoToAnimationArgs({ format: 'gif', input: 'input.mp4', fps: 10, width: 480 })
   assert.deepEqual(gif, ['-i', 'input.mp4', '-vf',
-    'fps=10,scale=trunc(min(480\\,iw*1920/ih)/2)*2:-2:flags=lanczos,split[s0][s1];[s0]palettegen[p];[s1][p]paletteuse=dither=bayer:bayer_scale=2',
+    `fps=10,${scaleFilter(480)},split[s0][s1];[s0]palettegen[p];[s1][p]paletteuse=dither=bayer:bayer_scale=2`,
     '-loop', '0', 'output.gif'])
 
   const trimmed = videoToAnimationArgs({ format: 'mp4', input: 'in.mov', fps: 30, width: 720, start: 1.5, length: 3 })
   // Both trim flags are input options: -t after -i would cap the OUTPUT length,
   // which cuts a slowed-down clip short.
   assert.deepEqual(trimmed.slice(0, 6), ['-ss', '1.5', '-t', '3', '-i', 'in.mov'])
-  assert.equal(after(trimmed, '-vf'), 'fps=30,scale=trunc(min(720\\,iw*1920/ih)/2)*2:-2:flags=lanczos')
+  assert.equal(after(trimmed, '-vf'), `fps=30,${scaleFilter(720)}`)
   assert.ok(trimmed.includes('-an'), 'the video outputs are silent, and say so in the UI')
 
   const clamped = videoToAnimationArgs({ format: 'webp', input: 'a', fps: 999, width: 99999 })
-  assert.equal(after(clamped, '-vf'), `fps=${FPS_MAX},scale=trunc(min(${MAX_ANIMATION_SIDE}\\,iw*1920/ih)/2)*2:-2:flags=lanczos`)
+  assert.equal(after(clamped, '-vf'), `fps=${FPS_MAX},${scaleFilter(MAX_ANIMATION_SIDE)}`)
 })
 
 test('video → animation: both sides stay within the cap for any source, portrait included', () => {
-  // Evaluate the generated scale filter the way ffmpeg does, for a source size.
+  // Evaluate the generated scale filter the way ffmpeg does, for a source size
+  // with square pixels.
   const run = (iw, ih, width) => {
     const vf = after(videoToAnimationArgs({ format: 'mp4', input: 'in.mp4', fps: 10, width }), '-vf')
-    assert.ok(vf.includes('\\,'), `the comma inside min() must be escaped: ${vf}`)
-    const m = /scale=trunc\(min\((\d+)\\,iw\*(\d+)\/ih\)\/2\)\*2:-2:/.exec(vf)
+    const m = /scale=w='max\(2,2\*floor\(min\((\d+),iw\*sar\*(\d+)\/ih\)\/2\)\)':h='min\((\d+),max\(2,2\*round\(ow\*ih\/\(iw\*sar\)\/2\)\)\)'/.exec(vf)
     assert.ok(m, `unexpected scale filter: ${vf}`)
-    const w = Math.trunc(Math.min(Number(m[1]), (iw * Number(m[2])) / ih) / 2) * 2
-    const h = Math.round((w * ih) / iw / 2) * 2
+    const w = Math.max(2, 2 * Math.floor(Math.min(Number(m[1]), (iw * Number(m[2])) / ih) / 2))
+    const h = Math.min(Number(m[3]), Math.max(2, 2 * Math.round((w * ih) / iw / 2)))
     return { w, h }
   }
   for (const [iw, ih] of [[1080, 1920], [1920, 1080], [720, 2560], [4000, 3000]]) {
@@ -143,15 +148,15 @@ test('video encode width is capped at 1920 on every format, matching the other c
   for (const width of [1921, 2000, 5000, 99999]) {
     for (const f of ANIMATION_FORMATS) {
       const args = videoToAnimationArgs({ format: f.id, input: 'in.mp4', fps: 10, width })
-      assert.match(after(args, '-vf'), /scale=trunc\(min\(1920\\,iw\*1920\/ih\)\/2\)\*2:-2:flags=lanczos/, `${f.id} width ${width}`)
+      assert.ok(after(args, '-vf').includes(scaleFilter(1920)), `${f.id} width ${width}`)
       assert.ok(!args.join(' ').includes('scale=2000'), `${f.id} width ${width} let 2000 through`)
     }
   }
   // At and under the cap the width passes through untouched.
   const at = videoToAnimationArgs({ format: 'mp4', input: 'in.mp4', fps: 10, width: 1920 })
-  assert.match(after(at, '-vf'), /scale=trunc\(min\(1920\\,iw\*1920\/ih\)\/2\)\*2:-2:/)
+  assert.ok(after(at, '-vf').includes(scaleFilter(1920)))
   const under = videoToAnimationArgs({ format: 'mp4', input: 'in.mp4', fps: 10, width: 1900 })
-  assert.match(after(under, '-vf'), /scale=trunc\(min\(1900\\,iw\*1920\/ih\)\/2\)\*2:-2:/)
+  assert.ok(after(under, '-vf').includes(scaleFilter(1900)))
 })
 
 test('fps is clamped to what GIF can actually store', () => {
@@ -254,13 +259,13 @@ test('video → animation with every edit on, in the pinned filter order', () =>
     direction: 'boomerang', colours: 64, dither: 'diffusion',
   })
   assert.deepEqual(args, ['-ss', '2', '-t', '3', '-i', 'input.mp4', '-vf',
-    'setpts=PTS/2,fps=12,crop=1080:1080:420:0,transpose=1,hflip,scale=trunc(min(480\\,iw*1920/ih)/2)*2:-2:flags=lanczos,split[fw][bw];[bw]reverse,trim=start_frame=1,setpts=PTS-STARTPTS[rv];[fw][rv]concat=n=2:v=1:a=0,split[s0][s1];[s0]palettegen=max_colors=64[p];[s1][p]paletteuse=dither=floyd_steinberg',
+    `setpts=PTS/2,fps=12,crop=1080:1080:420:0,transpose=1,hflip,${scaleFilter(480)},split[fw][bw];[bw]reverse,trim=start_frame=1,setpts=PTS-STARTPTS[rv];[fw][rv]concat=n=2:v=1:a=0,split[s0][s1];[s0]palettegen=max_colors=64[p];[s1][p]paletteuse=dither=floyd_steinberg`,
     '-loop', '0', 'output.gif'])
 })
 
 test('reverse to MP4 puts speed first and reverse last', () => {
   const args = videoToAnimationArgs({ format: 'mp4', input: 'a.mp4', fps: 30, width: 720, speed: 0.5, direction: 'reverse' })
-  assert.equal(after(args, '-vf'), 'setpts=PTS/0.5,fps=30,scale=trunc(min(720\\,iw*1920/ih)/2)*2:-2:flags=lanczos,reverse')
+  assert.equal(after(args, '-vf'), `setpts=PTS/0.5,fps=30,${scaleFilter(720)},reverse`)
 })
 
 test('GIF Colours and Dither replace Quality for video; defaults match the Quality medium output', () => {
@@ -349,4 +354,431 @@ test('animatedImageSeconds says 0 (cannot tell) for anything else', () => {
 
 test('commitNumber reads a comma as a decimal point', () => {
   assert.equal(commitNumber('1,5', { min: 0, max: 10, fallback: 0, decimals: 1 }), 1.5)
+})
+
+// ── Crop box, fit bars, cut-outs, sheets, frames ─────────────────────────────
+test('scale: a 4 x 4000 source and an anamorphic one both end inside the cap', () => {
+  assert.deepEqual(outputSize(4, 4000, { width: 480 }), { w: 2, h: 1920 })
+  assert.deepEqual(outputSize(4000, 4, { width: 480 }), { w: 480, h: 2 })
+  assert.deepEqual(outputSize(768, 576, { width: 480 }), { w: 480, h: 360 }) // 720x576 at SAR 16:15, as displayed
+  assert.match(scaleFilter(480), /iw\*sar/)
+  assert.match(scaleFilter(480), /setsar=1$/)
+})
+
+// The prediction against the filter it mirrors. ffmpeg evaluates the scale
+// expressions with `iw`/`ih` as the stored frame and `sar` as the file's sample
+// aspect ratio; the browser's videoWidth is the stored width times that ratio,
+// which is what outputSize is given. The expressions are read out of scaleFilter
+// and evaluated here, so a change to either side that makes them disagree fails.
+const ffmpegScale = (storedW, storedH, sar, width) => {
+  const [, wExpr] = scaleFilter(width).match(/scale=w='([^']+)'/)
+  const [, hExpr] = scaleFilter(width).match(/:h='([^']+)'/)
+  const run = (expr, ow) => new Function('min', 'max', 'floor', 'round', 'iw', 'ih', 'sar', 'ow', `return ${expr}`)(
+    Math.min, Math.max, Math.floor, Math.round, storedW, storedH, sar, ow,
+  )
+  const w = run(wExpr)
+  return { w, h: run(hExpr, w) }
+}
+
+test('scale: the predicted size is the size the filter makes, for anamorphic and extreme sources', () => {
+  // [stored width, stored height, sample aspect ratio]; each displays at a whole width.
+  const sources = [
+    [720, 576, 16 / 15], [720, 576, 64 / 45], [1440, 1080, 4 / 3], [720, 480, 8 / 9], [100, 100, 2],
+    [1920, 1080, 1], [1080, 1920, 1], [640, 480, 1],
+    [4, 4000, 1], [4000, 4, 1], [3, 5000, 1], [2, 1920, 1], [8000, 100, 1],
+  ]
+  for (const [sw, sh, sar] of sources) {
+    const displayW = Math.round(sw * sar)
+    for (const width of [16, 480, 720, 1920]) {
+      const made = ffmpegScale(sw, sh, sar, width)
+      const said = outputSize(displayW, sh, { width })
+      // A height that lands exactly between two even sizes (an odd whole number
+      // before halving) rounds either way on a float's last digit, in ffmpeg as
+      // here, so that one case is left out rather than asserted by luck.
+      const half = ((made.w * sh) / displayW) % 2
+      if (Math.abs(half - 1) < 1e-6 && made.h < MAX_ANIMATION_SIDE) continue
+      const label = `${sw}x${sh} sar ${sar.toFixed(3)} at width ${width}`
+      assert.deepEqual(said, made, label)
+      assert.ok(made.w <= MAX_ANIMATION_SIDE && made.h <= MAX_ANIMATION_SIDE, `${label} passes the cap: ${made.w}x${made.h}`)
+      assert.ok(made.w >= 2 && made.h >= 2 && made.w % 2 === 0, `${label} is a usable even size: ${made.w}x${made.h}`)
+    }
+  }
+  // The two sources the card names, in plain numbers.
+  assert.deepEqual(ffmpegScale(720, 576, 16 / 15, 480), { w: 480, h: 360 })
+  assert.deepEqual(ffmpegScale(4, 4000, 1, 480), { w: 2, h: 1920 })
+})
+
+test('crop box: clamped to even whole pixels inside the picture; the full picture is no crop', () => {
+  assert.deepEqual(clampBox({ x: -5, y: 3, w: 9999, h: 61 }, 320, 200), { x: 0, y: 2, w: 320, h: 60 })
+  assert.deepEqual(clampBox({ x: 300, y: 0, w: 101, h: 50 }, 320, 200), { x: 220, y: 0, w: 100, h: 50 })
+  assert.equal(freeCrop(320, 200, { x: 0, y: 0, w: 320, h: 200 }), null)
+  assert.deepEqual(freeCrop(320, 200, { x: 10, y: 0, w: 100, h: 200 }), { x: 10, y: 0, w: 100, h: 200, axis: 'x' })
+  assert.deepEqual(cropPlan(320, 200, { shape: 'custom', box: { x: 10, y: 0, w: 100, h: 200 } }).frame, { w: 100, h: 200 })
+})
+
+test('fit: a wide clip gets bars above and below to reach 1:1, none when the ratio already matches', () => {
+  assert.deepEqual(padRect(320, 200, '1:1'), { w: 320, h: 320, x: 0, y: 60, axis: 'y' })
+  assert.deepEqual(padRect(320, 200, '1:1', 'start').y, 0)
+  assert.deepEqual(padRect(200, 320, '1:1'), { w: 320, h: 320, x: 60, y: 0, axis: 'x' })
+  assert.equal(padRect(200, 200, '1:1'), null)
+  const fit = cropPlan(320, 200, { shape: '1:1', fit: 'fit' })
+  assert.equal(fit.crop, null)
+  assert.deepEqual(fit.frame, { w: 320, h: 320 })
+  assert.deepEqual(padFilters(fit.pad, resolveFill(findVideoFormat('gif'), '#ff0000')), ['pad=320:320:0:60:color=0xff0000'])
+  assert.deepEqual(padFilters(fit.pad, resolveFill(findVideoFormat('webp'), TRANSPARENT)), ['format=rgba', 'pad=320:320:0:60:color=black@0'])
+  // MP4 cannot hold alpha, so Transparent becomes black rather than a silent hole.
+  assert.deepEqual(resolveFill(findVideoFormat('mp4'), TRANSPARENT), { transparent: false, colour: '#000000' })
+  const gif = videoToAnimationArgs({ format: 'gif', input: 'i.mp4', fps: 10, width: 320, pad: fit.pad })
+  assert.match(after(gif, '-vf'), /palettegen=reserve_transparent=1/)
+  const red = videoToAnimationArgs({ format: 'gif', input: 'i.mp4', fps: 10, width: 320, pad: fit.pad, fill: '#ff0000' })
+  assert.doesNotMatch(after(red, '-vf'), /reserve_transparent/)
+})
+
+test('cut-out: circle, oval and rounded are one geq each, transparent or blended to a colour', () => {
+  assert.equal(cutoutFilter('none'), '')
+  for (const cut of ['circle', 'oval', 'rounded']) {
+    assert.match(cutoutFilter(cut), /^format=gbrap,geq=r='r\(X,Y\)':g='g\(X,Y\)':b='b\(X,Y\)':a='.*alpha\(X,Y\)\*clip/, cut)
+    assert.match(cutoutFilter(cut, { transparent: false, colour: '#ff0000' }), /r='.*r\(X,Y\)\*ld\(0\)\+255\*\(1-ld\(0\)\)'.*:a=255$/, cut)
+  }
+  assert.match(cutoutFilter('rounded', { radius: 30 }), /st\(1,30\/100\*min\(W,H\)\)/)
+  assert.match(cutoutFilter('rounded', { radius: 999 }), /st\(1,50\//, 'radius is capped at 50 percent')
+  const args = videoToAnimationArgs({ format: 'webp', input: 'i.mp4', fps: 10, width: 320, cut: 'circle' })
+  const vf = after(args, '-vf')
+  assert.ok(vf.indexOf(scaleFilter(320)) < vf.indexOf('geq='), 'the cut-out is drawn on the final-size picture')
+  assert.match(after(videoToAnimationArgs({ format: 'gif', input: 'i.mp4', fps: 10, width: 320, cut: 'oval' }), '-vf'), /palettegen=reserve_transparent=1/)
+})
+
+test('preview time: reverse runs back, a boomerang goes there and back', () => {
+  assert.equal(previewSourceTime(0.25, 4, 'forward'), 1)
+  assert.equal(previewSourceTime(0.25, 4, 'reverse'), 3)
+  assert.equal(previewSourceTime(0.25, 4, 'boomerang'), 2)
+  assert.equal(previewSourceTime(0.75, 4, 'boomerang'), 2)
+  assert.equal(loopSeconds(4, 2, 'boomerang'), 4)
+  assert.equal(loopSeconds(4, 0.5, 'forward'), 8)
+})
+
+test('sprite sheet grid: 24 frames make 6 x 4; a prime count gets a near-square grid', () => {
+  assert.deepEqual(spriteLayout(24, 100, 100), { cols: 6, rows: 4, w: 600, h: 400 })
+  assert.deepEqual(spriteLayout(23, 100, 100), { cols: 5, rows: 5, w: 500, h: 500 })
+  assert.deepEqual(spriteLayout(24, 100, 100, 8), { cols: 8, rows: 3, w: 800, h: 300 })
+  const args = videoToAnimationArgs({ format: 'sprite', input: 'i.mp4', fps: 10, width: 100, sheet: { cols: 6, rows: 4 } })
+  assert.match(after(args, '-vf'), /format=rgba,tile=6x4:padding=0:margin=0:color=black@0$/)
+  assert.deepEqual(args.slice(-5), ['-frames:v', '1', '-c:v', 'png', 'output.png'])
+})
+
+test('frames export is a PNG stream; splitPngStream cuts it into the files it holds', () => {
+  const chunk = (type, data) => [0, 0, 0, data.length, ...type.split('').map((c) => c.charCodeAt(0)), ...data, 0, 0, 0, 0]
+  const png = (extra = []) => [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, ...chunk('IHDR', new Array(13).fill(1)), ...chunk('IDAT', [0x49, 0x45, 0x4e, 0x44, ...extra]), ...chunk('IEND', [])]
+  const stream = new Uint8Array([...png(), ...png([9, 9]), ...png()])
+  const files = splitPngStream(stream)
+  assert.equal(files.length, 3)
+  assert.equal(files[1].length, png([9, 9]).length)
+  assert.equal(splitPngStream(new Uint8Array([...png(), 1, 2, 3])).length, 1)
+  assert.equal(splitPngStream(new Uint8Array(0)).length, 0)
+  const args = videoToAnimationArgs({ format: 'frames', input: 'i.mp4', fps: 10, width: 100 })
+  assert.deepEqual(args.slice(-7), ['-frames:v', '300', '-c:v', 'png', '-f', 'image2pipe', 'output.pngs'])
+  assert.equal(args[args.length - 1], 'output.pngs')
+  assert.ok(args.includes('image2pipe'))
+})
+
+test('dragBox: moving keeps the size and stops at the edges; pulling an edge stops 2 px short of the other', () => {
+  const box = { x: 100, y: 50, w: 200, h: 100 }
+  assert.deepEqual(dragBox(box, 'move', 20, -10, 640, 360), { x: 120, y: 40, w: 200, h: 100 })
+  assert.deepEqual(dragBox(box, 'move', 9999, 9999, 640, 360), { x: 440, y: 260, w: 200, h: 100 })
+  assert.deepEqual(dragBox(box, 'move', -9999, -9999, 640, 360), { x: 0, y: 0, w: 200, h: 100 })
+  assert.deepEqual(dragBox(box, 'e', 50, 0, 640, 360), { x: 100, y: 50, w: 250, h: 100 })
+  assert.deepEqual(dragBox(box, 'w', 50, 0, 640, 360), { x: 150, y: 50, w: 150, h: 100 })
+  assert.deepEqual(dragBox(box, 'se', 9999, 9999, 640, 360), { x: 100, y: 50, w: 540, h: 310 })
+  assert.deepEqual(dragBox(box, 'e', -9999, 0, 640, 360), { x: 100, y: 50, w: 2, h: 100 })
+  assert.deepEqual(dragBox(box, 'nw', 9999, 9999, 640, 360), { x: 298, y: 148, w: 2, h: 2 })
+  // A drag lands on the same box as typing the same four numbers.
+  assert.deepEqual(dragBox(box, 'move', 20, -10, 640, 360), clampBox({ x: 120, y: 40, w: 200, h: 100 }, 640, 360))
+  assert.equal(dragBox(box, 'move', 1, 1, 1, 1), null)
+})
+
+test('sprite sheets over the size limit are refused before the engine is asked for them', () => {
+  assert.equal(spriteFits(spriteLayout(24, 480, 270)), true)
+  assert.equal(spriteFits(spriteLayout(300, 1920, 1080)), false)
+  assert.equal(spriteFits({ cols: 1, rows: 40, w: 100, h: 20000 }), false)
+})
+
+// ── Q046: sound, MOV, MKV and MP3 ────────────────────────────────────────────
+const clip = (format, more = {}) => videoToAnimationArgs({ format, input: 'in.mp4', fps: 10, width: 480, ...more })
+
+test('sound: off by default, so every existing video list still ends in -an', () => {
+  for (const id of ['mp4', 'webm', 'mov', 'mkv']) {
+    const a = clip(id)
+    assert.ok(a.includes('-an'), `${id} lost -an`)
+    assert.ok(!a.includes('-c:a'), `${id} carried an audio codec without being asked`)
+  }
+})
+
+test('sound: MP4, MOV and MKV keep it as AAC; WebM as Opus', () => {
+  for (const id of ['mp4', 'mov', 'mkv']) {
+    const a = clip(id, { sound: true })
+    assert.equal(after(a, '-c:a'), 'aac', id)
+    assert.equal(after(a, '-b:a'), '128k', id)
+    assert.ok(!a.includes('-an'), `${id} still said -an`)
+    assert.equal(a.at(-1), `output.${id}`)
+  }
+  const w = clip('webm', { sound: true })
+  assert.equal(after(w, '-c:a'), 'libopus')
+  assert.equal(after(w, '-b:a'), '96k')
+  assert.ok(!w.includes('-an'))
+})
+
+test('sound: the bit rate follows Quality', () => {
+  assert.equal(after(clip('mp4', { sound: true, quality: 'low' }), '-b:a'), '96k')
+  assert.equal(after(clip('mp4', { sound: true, quality: 'high' }), '-b:a'), '192k')
+  assert.equal(after(clip('webm', { sound: true, quality: 'low' }), '-b:a'), '64k')
+})
+
+test('MOV keeps +faststart, MKV has no such flag, and both are H.264 in yuv420p', () => {
+  const mov = clip('mov')
+  assert.equal(after(mov, '-c:v'), 'libx264')
+  assert.equal(after(mov, '-pix_fmt'), 'yuv420p')
+  assert.equal(after(mov, '-movflags'), '+faststart')
+  const mkv = clip('mkv')
+  assert.equal(after(mkv, '-c:v'), 'libx264')
+  assert.ok(!mkv.includes('-movflags'))
+})
+
+test('MOV and MKV cannot carry transparency, so the Outside colour is a solid', () => {
+  for (const id of ['mov', 'mkv']) {
+    assert.equal(resolveFill(findVideoFormat(id), TRANSPARENT).transparent, false, id)
+  }
+})
+
+test('sound: a speed change retimes it with atempo, in steps atempo can take', () => {
+  assert.equal(atempoFilter(1), '')
+  assert.equal(atempoFilter(2), 'atempo=2')
+  assert.equal(atempoFilter(1.5), 'atempo=1.5')
+  assert.equal(atempoFilter(0.5), 'atempo=0.5')
+  assert.equal(atempoFilter(0.25), 'atempo=0.5,atempo=0.5')
+  assert.equal(atempoFilter(4), 'atempo=2,atempo=2')
+  assert.equal(after(clip('mp4', { sound: true, speed: 2 }), '-af'), 'atempo=2')
+  assert.equal(after(clip('webm', { sound: true, speed: 0.25 }), '-af'), 'atempo=0.5,atempo=0.5')
+  assert.ok(!clip('mp4', { sound: true }).includes('-af'), 'normal speed needs no tempo filter')
+})
+
+test('sound: -af sits before the audio codec, and the video filters are untouched by it', () => {
+  const a = clip('mp4', { sound: true, speed: 2 })
+  assert.ok(a.indexOf('-af') < a.indexOf('-c:a'))
+  assert.equal(after(a, '-vf'), after(clip('mp4', { speed: 2 }), '-vf'))
+})
+
+test('sound: formats that cannot hold it never get an audio flag, even when asked', () => {
+  for (const id of ['gif', 'webp', 'apng', 'frames', 'sprite']) {
+    const a = clip(id, { sound: true })
+    assert.deepEqual(a, clip(id), id)
+    assert.ok(!a.includes('-c:a') && !a.includes('-af'), id)
+  }
+})
+
+test('sound: reverse and boomerang drop it', () => {
+  for (const direction of ['reverse', 'boomerang']) {
+    const a = clip('mp4', { sound: true, direction })
+    assert.ok(a.includes('-an'), direction)
+    assert.ok(!a.includes('-c:a'), direction)
+  }
+})
+
+test('MP3: sound only, no video filter, the trim before the input', () => {
+  const a = clip('mp3', { start: 1.5, length: 4, turn: 90 })
+  assert.deepEqual(a, ['-ss', '1.5', '-t', '4', '-i', 'in.mp4', '-vn', '-c:a', 'libmp3lame', '-q:a', '4', 'output.mp3'])
+  assert.equal(after(clip('mp3', { quality: 'high' }), '-q:a'), '2')
+  assert.equal(after(clip('mp3', { speed: 2 }), '-af'), 'atempo=2')
+  assert.ok(!clip('mp3').some((x) => x === '-vf' || x === '-filter_complex'))
+})
+
+test('the new formats are listed for the Video tab only', () => {
+  const ids = VIDEO_FORMATS.map((f) => f.id)
+  for (const id of ['mov', 'mkv', 'mp3']) {
+    assert.ok(ids.includes(id), id)
+    assert.ok(!ANIMATION_FORMATS.some((f) => f.id === id), `${id} leaked into the animation builder`)
+  }
+  assert.equal(findVideoFormat('mp3').kind, 'audio')
+  assert.equal(findVideoFormat('mkv').mime, 'video/x-matroska')
+})
+
+test('soundState: says why a format or a file cannot keep sound', () => {
+  assert.deepEqual(soundState(findVideoFormat('mp4'), { hasSound: true }), { ok: true, why: '' })
+  assert.deepEqual(soundState(findVideoFormat('mp4'), { hasSound: null }), { ok: true, why: '' })
+  assert.equal(soundState(findVideoFormat('mp4'), { hasSound: false }).why, 'This file has no sound')
+  assert.match(soundState(findVideoFormat('gif'), { hasSound: true }).why, /can’t hold sound/)
+  assert.match(soundState(findVideoFormat('webp'), {}).why, /can’t hold sound/)
+  assert.equal(soundState(findVideoFormat('mkv'), { direction: 'boomerang' }).ok, false)
+  assert.equal(soundState(findVideoFormat('mp3'), { direction: 'reverse' }).ok, true)
+})
+
+test('soundInHeader: reads the track list of an MP4, a WebM and an AVI', () => {
+  const bytes = (s) => Uint8Array.from(s, (c) => c.charCodeAt(0))
+  const mp4 = (kind) => bytes(`\0\0\0\x18ftypisom\0\0\0\0isomiso2moov....hdlr\0\0\0\0\0\0\0\0${kind}`)
+  assert.equal(soundInHeader(mp4('soun')), true)
+  assert.equal(soundInHeader(mp4('vide'), new Uint8Array(0), true), false)
+  // a clip whose moov box was not in the part that was read says nothing
+  assert.equal(soundInHeader(bytes('\0\0\0\x18ftypisom\0\0\0\0isomiso2free'), new Uint8Array(0), false), null)
+  // the moov box at the far end of a big file counts
+  assert.equal(soundInHeader(bytes('\0\0\0\x18ftypisom\0\0\0\0isomiso2free'), mp4('soun')), true)
+  assert.equal(soundInHeader(bytes('\x1a\x45\xdf\xa3....V_VP8....A_OPUS')), true)
+  assert.equal(soundInHeader(bytes('\x1a\x45\xdf\xa3....V_VP8')), false)
+  assert.equal(soundInHeader(bytes('RIFF\0\0\0\0AVI LIST....strh\0\0\0\0auds')), true)
+  assert.equal(soundInHeader(bytes('RIFF\0\0\0\0AVI LIST....strh\0\0\0\0vids')), false)
+  assert.equal(soundInHeader(bytes('GIF89a')), null)
+})
+
+// ── Q047: the Adjust group ───────────────────────────────────────────────────
+const adj = (o) => ({ ...ADJUST_DEFAULTS, ...o })
+
+test('adjust: untouched sliders build no filter and no CSS, however they are spelled', () => {
+  assert.deepEqual(adjustFilters(ADJUST_DEFAULTS, { seconds: 4 }), [])
+  assert.deepEqual(adjustFilters(null), [])
+  assert.deepEqual(adjustFilters(undefined, { seconds: 4 }), [])
+  assert.deepEqual(adjustFilters({}), [])
+  assert.equal(adjustCss(ADJUST_DEFAULTS), '')
+  assert.equal(adjustCss(null), '')
+  assert.equal(adjustChanged(ADJUST_DEFAULTS), false)
+  assert.equal(adjustChanged(null), false)
+})
+
+test('adjust: a clip with untouched sliders is argument for argument the clip it was before', () => {
+  const plain = { format: 'mp4', input: 'in.mp4', fps: 12, width: 480, quality: 'medium', speed: 2, sound: true }
+  assert.deepEqual(videoToAnimationArgs({ ...plain, adjust: ADJUST_DEFAULTS, seconds: 4 }), videoToAnimationArgs(plain))
+  assert.deepEqual(videoToAnimationArgs({ ...plain, adjust: null }), videoToAnimationArgs(plain))
+  assert.ok(!videoToAnimationArgs({ ...plain, adjust: ADJUST_DEFAULTS }).join(' ').match(/eq=|hue=|gblur|fade=/))
+})
+
+test('adjust: brightness, contrast and saturation are one eq with only the changed terms', () => {
+  assert.deepEqual(adjustFilters(adj({ brightness: 20 })), ['eq=brightness=0.1'])
+  assert.deepEqual(adjustFilters(adj({ contrast: 50 })), ['eq=contrast=1.5'])
+  assert.deepEqual(adjustFilters(adj({ saturation: -100 })), ['eq=saturation=0'])
+  assert.deepEqual(adjustFilters(adj({ brightness: -40, contrast: 25, saturation: 10 })), ['eq=brightness=-0.2:contrast=1.25:saturation=1.1'])
+})
+
+test('adjust: hue, blur and the two fades each build their own filter', () => {
+  assert.deepEqual(adjustFilters(adj({ hue: -30 })), ['hue=h=-30'])
+  assert.deepEqual(adjustFilters(adj({ blur: 4 })), ['gblur=sigma=4'])
+  assert.deepEqual(adjustFilters(adj({ fadeIn: 1.5 }), { seconds: 6 }), ['fade=t=in:st=0:d=1.5'])
+  assert.deepEqual(adjustFilters(adj({ fadeOut: 2 }), { seconds: 6 }), ['fade=t=out:st=4:d=2'])
+  // the colour filters come first, then the fades, in the order they were applied
+  assert.deepEqual(
+    adjustFilters(adj({ brightness: 10, hue: 5, blur: 2, fadeIn: 1, fadeOut: 1 }), { seconds: 5 }),
+    ['eq=brightness=0.05', 'hue=h=5', 'gblur=sigma=2', 'fade=t=in:st=0:d=1', 'fade=t=out:st=4:d=1'],
+  )
+})
+
+test('adjust: a fade is held to the clip, and a fade out needs the length', () => {
+  assert.deepEqual(adjustFilters(adj({ fadeOut: 10 }), { seconds: 3 }), ['fade=t=out:st=0:d=3'])
+  assert.deepEqual(adjustFilters(adj({ fadeIn: 10 }), { seconds: 3 }), ['fade=t=in:st=0:d=3'])
+  assert.deepEqual(adjustFilters(adj({ fadeOut: 2 }), { seconds: 0 }), [])
+  assert.deepEqual(adjustFilters(adj({ fadeIn: 2 }), { seconds: 0 }), ['fade=t=in:st=0:d=2'])
+})
+
+test('adjust: values are held to their range, and junk is the default', () => {
+  assert.equal(clampAdjust({ brightness: 900 }).brightness, 100)
+  assert.equal(clampAdjust({ hue: -999 }).hue, -180)
+  assert.equal(clampAdjust({ blur: -3 }).blur, 0)
+  assert.equal(clampAdjust({ fadeIn: 'soon' }).fadeIn, 0)
+  assert.equal(clampAdjust({ contrast: NaN }).contrast, 0)
+  assert.deepEqual(Object.keys(clampAdjust(null)), ADJUST_FIELDS.map(f => f.id))
+  assert.deepEqual(adjustFilters({ brightness: 900 }), ['eq=brightness=0.5'])
+})
+
+test('adjust: in a clip the colour comes after the scale, and the fades after a reverse', () => {
+  const base = { format: 'gif', input: 'in.mp4', fps: 10, width: 320, quality: 'medium' }
+  const vf = (args) => args[args.indexOf('-vf') + 1]
+  const flat = vf(videoToAnimationArgs({ ...base, adjust: adj({ hue: 10, fadeIn: 1, fadeOut: 1 }), seconds: 5 }))
+  assert.ok(flat.indexOf('scale=') < flat.indexOf('hue=h=10'))
+  assert.ok(flat.indexOf('hue=h=10') < flat.indexOf('fade=t=in'))
+  const rev = vf(videoToAnimationArgs({ ...base, direction: 'reverse', adjust: adj({ hue: 10, fadeIn: 1 }), seconds: 5 }))
+  assert.ok(rev.indexOf('hue=h=10') < rev.indexOf('reverse'))
+  assert.ok(rev.indexOf('reverse') < rev.indexOf('fade=t=in'), 'the fade must run on the clip as it plays, after the reverse')
+})
+
+test('adjust: a sprite sheet gets the colour but no fade; MP3 gets neither', () => {
+  const sheet = { cols: 2, rows: 2 }
+  const sprite = videoToAnimationArgs({ format: 'sprite', input: 'in.mp4', fps: 8, width: 200, sheet, adjust: adj({ hue: 10, fadeIn: 1 }), seconds: 2 }).join(' ')
+  assert.match(sprite, /hue=h=10/)
+  assert.doesNotMatch(sprite, /fade=/)
+  const mp3 = videoToAnimationArgs({ format: 'mp3', input: 'in.mp4', fps: 8, width: 200, adjust: adj({ hue: 10, fadeIn: 1 }), seconds: 2 })
+  assert.doesNotMatch(mp3.join(' '), /hue=|fade=|-vf/)
+})
+
+test('adjust: the preview CSS carries colour, hue and blur but never the fades', () => {
+  assert.equal(adjustCss(adj({ brightness: 20 })), 'brightness(1.1)')
+  assert.equal(adjustCss(adj({ contrast: -50, saturation: 50 })), 'contrast(0.5) saturate(1.5)')
+  assert.equal(adjustCss(adj({ hue: 90 })), 'hue-rotate(90deg)')
+  assert.equal(adjustCss(adj({ blur: 10 }), { scale: 0.5 }), 'blur(5px)')
+  assert.equal(adjustCss(adj({ fadeIn: 2, fadeOut: 2 })), '')
+})
+
+// ── Censor and colour key (the Add group) ────────────────────────────────────
+const cen = (o) => ({ ...CENSOR_DEFAULTS, on: true, box: { x: 20, y: 10, w: 80, h: 60 }, ...o })
+const key = (o) => ({ ...KEY_DEFAULTS, on: true, ...o })
+const argsWith = (o) => videoToAnimationArgs({ format: 'gif', input: 'in.mp4', fps: 10, width: 200, ...o })
+const vf = (a) => a[a.indexOf('-vf') + 1]
+
+test('censor: off, boxless or null builds nothing, and the args stay byte-identical', () => {
+  assert.deepEqual(censorFilters(null), [])
+  assert.deepEqual(censorFilters(CENSOR_DEFAULTS), [])
+  assert.deepEqual(censorFilters({ ...CENSOR_DEFAULTS, on: true }), [])
+  assert.deepEqual(argsWith({ censor: CENSOR_DEFAULTS, key: KEY_DEFAULTS }), argsWith({}))
+})
+
+test('censor: pixelate crops the box, shrinks it by the strength and scales it back with square blocks', () => {
+  const [g] = censorFilters(cen({ strength: 5 }))
+  assert.equal(g, 'split[ca][cb];[ca]crop=80:60:20:10,scale=4:3:flags=neighbor,scale=80:60:flags=neighbor[cc];[cb][cc]overlay=20:10')
+  // A stronger setting makes bigger blocks, so fewer of them, and never fewer than one.
+  assert.match(censorFilters(cen({ strength: 10 }))[0], /scale=2:1:flags=neighbor/)
+  assert.match(censorFilters(cen({ box: { x: 0, y: 0, w: 4, h: 4 }, strength: 10 }))[0], /scale=1:1:flags=neighbor/)
+})
+
+test('censor: blur gives the box a gaussian blur, and a wild strength is held to 1 to 10', () => {
+  assert.match(censorFilters(cen({ mode: 'blur', strength: 4 }))[0], /\[ca\]crop=80:60:20:10,gblur=sigma=12\[cc\]/)
+  assert.match(censorFilters(cen({ mode: 'blur', strength: 99 }))[0], /gblur=sigma=30/)
+  assert.match(censorFilters(cen({ mode: 'blur', strength: -5 }))[0], /gblur=sigma=3\[/)
+})
+
+test('censor: it runs after fps and before the crop, in source pixels', () => {
+  const f = vf(argsWith({ censor: cen(), crop: { x: 5, y: 5, w: 100, h: 90 } })).split(',')
+  const at = (s) => f.findIndex(p => p.startsWith(s))
+  assert.ok(at('fps=') < at('split[ca][cb]'))
+  assert.ok(at('split[ca][cb]') < f.findIndex(p => p.startsWith('crop=100:90')))
+})
+
+test('censor: the graph keeps its own labels, clear of the GIF palette ones', () => {
+  const v = vf(argsWith({ censor: cen() }))
+  assert.match(v, /split\[s0\]\[s1\];\[s0\]palettegen/)
+  assert.doesNotMatch(censorFilters(cen())[0], /s0|s1|\[p\]/)
+})
+
+test('colour key: tolerance 0 to 100 maps to a similarity of 0.01 to 0.5', () => {
+  assert.deepEqual(colourKeyFilters(null), [])
+  assert.deepEqual(colourKeyFilters(KEY_DEFAULTS), [])
+  assert.deepEqual(colourKeyFilters(key({ colour: 'green' })), [])
+  assert.deepEqual(colourKeyFilters(key({ colour: '#00FF00', tolerance: 20 })), ['format=rgba,colorkey=0x00ff00:0.1:0.1'])
+  assert.deepEqual(colourKeyFilters(key({ tolerance: 0 })), ['format=rgba,colorkey=0x00ff00:0.01:0.1'])
+  assert.deepEqual(colourKeyFilters(key({ tolerance: 500 })), ['format=rgba,colorkey=0x00ff00:0.5:0.1'])
+})
+
+test('colour key: where the format has no alpha the Outside colour is laid under the keyed picture', () => {
+  const [g] = colourKeyFilters(key(), { transparent: false, colour: '#ff0000' })
+  assert.match(g, /^format=rgba,colorkey=0x00ff00:0\.1:0\.1,split\[ka\]\[kb\];\[kb\]drawbox=x=0:y=0:w=iw:h=ih:c=0xff0000:t=fill\[kc\];\[kc\]\[ka\]overlay$/)
+  const mp4 = vf(videoToAnimationArgs({ format: 'mp4', input: 'in.mp4', fps: 10, width: 200, key: key(), fill: '#ff0000' }))
+  assert.match(mp4, /drawbox=.*c=0xff0000/)
+  const webm = vf(videoToAnimationArgs({ format: 'webm', input: 'in.mp4', fps: 10, width: 200, key: key() }))
+  assert.match(webm, /colorkey=/)
+  assert.doesNotMatch(webm, /drawbox/)
+})
+
+test('colour key: it runs after the colour adjustments and before the cut-out, and a keyed GIF reserves a transparent slot', () => {
+  const a = argsWith({ key: key(), adjust: { ...ADJUST_DEFAULTS, hue: 30 }, cut: 'circle' })
+  const v = vf(a)
+  assert.ok(v.indexOf('hue=h=30') < v.indexOf('colorkey='))
+  assert.ok(v.indexOf('colorkey=') < v.indexOf('geq='))
+  const gifKeyed = argsWith({ key: key() }).join(' ')
+  const gifPlain = argsWith({}).join(' ')
+  assert.notEqual(gifKeyed, gifPlain)
+  assert.match(gifKeyed, /reserve_transparent=1|transparency_index|alpha_threshold/)
+  assert.doesNotMatch(gifPlain, /reserve_transparent=1|alpha_threshold/)
 })

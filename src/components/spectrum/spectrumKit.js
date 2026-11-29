@@ -63,7 +63,7 @@ export const BASES = [
   { label: 'Cyan', h: 196, c: 0.092 },
   { label: 'Moss', h: 150, c: 0.088 },
   { label: 'Amber', h: 80, c: 0.128 },
-  { label: 'Signal', h: 28, c: 0.152 },
+  { label: 'Signal', h: 37.7, c: 0.2108 },
   { label: 'Fuchsia', h: 348, c: 0.142 },
 ].map((b) => ({ ...b, color: oklchToHex(0.62, b.c, b.h) }))
 
@@ -209,6 +209,8 @@ export const RATIO_PRESETS = [['16:9', 1920, 1080], ['4:5', 1080, 1350], ['1:1',
 export const FRAME_COUNTS = [8, 12, 24]
 /** The design's photograph, re-encoded to WebP for the panel. */
 export const CONVERTER_SOURCE = '/spectrum/tasmanian-sunset.webp'
+/** The same photograph at 480, 960 and 1600 px wide, for a slot that is not the full panel (the /projects shelf, 168 x 160). */
+export const CONVERTER_SRCSET = '/spectrum/tasmanian-sunset-480.webp 480w, /spectrum/tasmanian-sunset-960.webp 960w, /spectrum/tasmanian-sunset.webp 1600w'
 
 export function formatBytes(n) {
   if (n == null) return '…'
@@ -220,7 +222,7 @@ export function formatBytes(n) {
 export const EX_PIECES = ['Palette', 'Type scale', 'Compressed files', 'Icons']
 // The design's four sample files and its measured before/after sizes (KB).
 export const EX_FILES = [
-  ['image', 'hero-plateau.png', 4944, 263],
+  ['image', 'hero-cover.png', 4944, 263],
   ['image', 'card-ridge.png', 1820, 108],
   ['file-image', 'logo-mark.png', 74, 11],
   ['film-strip', 'loop-cover.png', 2410, 171],

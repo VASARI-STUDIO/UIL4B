@@ -16,8 +16,8 @@
  * ── The structure is unchanged, deliberately ────────────────────────────────
  *
  * Proof above claim, rows alternating side, the first row given the full width.
- * That arrangement is the founder's own direction ("large visual, main point,
- * simple not overly verbose points underneath", 2026-08-20) and it is what
+ * That arrangement (large visual, main point, simple points underneath) is
+ * deliberate, and it is what
  * stops the page becoming the five-equal-cards construction every principles
  * page in the Mobbin corpus ships. It is not what made the page look old.
  *   https://mobbin.com/sites/sections/ce305258-5218-49f8-8cf0-cc49059d10e4
@@ -44,7 +44,8 @@
  * rather than styling, and tests/user-sim/57-help-and-principles.spec.js reads
  * every one of them back out of the computed style:
  *
- *   .prn-cx-sample   background / color / border-color   (the two blues)
+ *   .prn-cx-sample   color / border-color                (the two blues)
+ *   .prn-cx          background and --cpg-* inks         (the fixed light ground)
  *   .prn-th-panel    background                          (a fixed theme ground)
  *   .prn-th-*        color                               (that theme's ink)
  *   .prn-ty-spec     font-size                           (stepPx(), 5 rows)
@@ -54,9 +55,39 @@
  * below, and none should be added.
  */
 
+/* ── The V3 retoken (2026-11-15) ───────────────────────────────────────────────
+ * content.css resolves the shared --cpg-* aliases to the old --bg, --t and --card
+ * ladder. On this page they resolve to the V3 roles instead (the tool-layout.css
+ * pattern), so every rule below, and the shared rd-end/rd-next blocks, read V3.
+ * .cpg.prn is two classes, so it wins whichever sheet loads last. --cpg-sec is
+ * spacing, not a colour, and is left alone. Nothing here touches the five inline
+ * measurements listed above. */
+.cpg.prn {
+  --cpg-page: var(--v3-ground);
+  --cpg-card: var(--v3-raised);
+  --cpg-ink: var(--v3-ink);
+  --cpg-dim: var(--v3-sec);
+  --cpg-faint: var(--v3-t56);
+  --cpg-quiet: var(--v3-t56);
+  --cpg-line: var(--v3-hair);
+  --cpg-line-strong: var(--v3-hl20);
+  --cpg-hair: var(--v3-hair);
+  --cpg-wash: var(--v3-wash);
+  --cpg-wash-2: var(--v3-wash);
+}
+
+/* The sign-up block sits one flex gap below its sibling, so its own margin is
+ * the board's gap less that. */
+.prn > .rd-end { margin-top: calc(var(--rd-gap) - var(--cpg-sec)); }
+
 /* ── The hero ── */
 
-.prn-hero { display: flex; flex-direction: column; align-items: flex-start; gap: var(--s-4); width: 100%; min-width: 0; }
+.prn { --prn-y: 104px; }
+@media (min-width: 1200px) { .prn { --prn-y: 120px; } }
+@media (max-width: 767px) { .prn { --prn-y: clamp(72px, 8.4vw, 120px); } }
+.prn > .rd-next { margin-top: calc(var(--prn-y) - var(--cpg-sec)); }
+
+.prn-hero { display: flex; flex-direction: column; align-items: flex-start; gap: var(--s-5); padding-top: var(--s-7); padding-bottom: calc(var(--prn-y) - var(--cpg-sec)); width: 100%; min-width: 0; }
 /* NO max-width ON THE HERO ITSELF, still. It carried `max-width:22ch` once and
  * `ch` on a flex container resolves against the CONTAINER's font size — the
  * inherited body face, not the display face of the h1 inside it. Measured at
@@ -64,56 +95,20 @@
  * measure, where `ch` resolves against the type it is actually setting. */
 .prn-h1 {
   margin: 0;
-  max-width: 17ch;
+  max-width: 15ch;
   font-family: var(--display);
   font-weight: 600;
-  font-size: clamp(34px, 5.4vw, 64px);
-  line-height: .99;
-  letter-spacing: -.02em;
+  font-size: clamp(40px, 4.45vw, 64px);
+  line-height: 1;
+  letter-spacing: -.04em;
   color: var(--cpg-ink);
   text-wrap: balance;
 }
 
-/* THE HIGHLIGHTER IS NOW AN ACCENT RUN, and this is the one visual decision on
- * the page that is worth arguing for rather than just recording.
- *
- * `.home-mark` paints `--hi` (#E9FF64) as a BACKGROUND behind the phrase, with
- * `padding-block:.06em` and `box-decoration-break:clone`. Two things follow
- * from that and both are now wrong here:
- *
- *   1. It needs loose leading. A painted box on an inline run collides with
- *      the line above it at anything under ~1.15 line-height, which is why the
- *      rule it replaces set `.prn-h1{line-height:1.16}` and added padding to
- *      compensate. Spectrum's display setting is .96–1.02. The highlighter and
- *      the new type scale cannot both be had.
- *   2. Spectrum has no highlighter. The front door marks its headline run with
- *      `.sp-w--mark{color:var(--accent-mid)}` — a colour, not a box. Two
- *      different mark treatments on adjacent pages is exactly the disjointedness
- *      the 2026-09-16 audit measured and this redesign exists to end.
- *
- * The class name STAYS. 57-help-and-principles.spec.js asserts exactly one
- * `.home-mark` inside `.prn-hero`, and that assertion is about the page having
- * one emphasised phrase, which is still true. Only its appearance moves, and
- * only on this page — global.css is untouched, so the homepage device and
- * scripts/og-cards.mjs are unaffected.
- *
- * FLAGGED FOR THE FOUNDER: the acid highlighter is his and this is an agent
- * changing it. Reverting is one rule.
- * Contrast: --accent-mid on --bg-0 is 5.18:1 light / 9.17:1 dark, measured at
- * a size whose floor is 3:1. */
-.prn .home-mark {
-  background: none;
-  color: var(--accent-mid);
-  padding: 0;
-  margin: 0;
-  border-radius: 0;
-  line-height: inherit;
-}
-
 .prn-lede {
   margin: 0;
-  max-width: 54ch;
-  font-size: clamp(15.5px, 1.3vw, 17px);
+  max-width: 52ch;
+  font-size: 18px;
   line-height: 1.6;
   color: var(--cpg-dim);
   text-wrap: pretty;
@@ -128,12 +123,7 @@
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: clamp(48px, 6vw, 88px);
-  /* The list is `<ol>`, so the numeral beside each rule is a counter rather
-     than a typed digit: a principle deleted from src/data/designPrinciples.js
-     cannot leave a gap in the sequence, and a principle added cannot arrive
-     unnumbered. */
-  counter-reset: prn;
+  gap: var(--prn-y);
 }
 .prn-item {
   display: grid;
@@ -141,7 +131,6 @@
   gap: var(--s-5) clamp(28px, 4vw, 64px);
   align-items: center;
   min-width: 0;
-  counter-increment: prn;
 }
 .prn-item[data-side="left"] .prn-proof { grid-column: 1; grid-row: 1; }
 .prn-item[data-side="left"] .prn-say { grid-column: 2; grid-row: 1; }
@@ -150,8 +139,8 @@
 
 /* The lead row: one column, proof first at full width, the rule beneath it. */
 .prn-item[data-lead="true"] { grid-template-columns: minmax(0, 1fr); gap: var(--s-6); }
-.prn-item[data-lead="true"] .prn-rule { font-size: clamp(30px, 4vw, 52px); max-width: 17ch; }
-.prn-item[data-lead="true"] .prn-say { max-width: 64ch; }
+.prn-item[data-lead="true"] .prn-rule { max-width: 24ch; }
+.prn-item[data-lead="true"] .prn-say { max-width: none; }
 /* The lead proof is the page's largest object, but "large" is not the same as
  * "stretched": across the full 1370px column its two rows read as thin bands
  * with the measurement stranded from the sample it measures. */
@@ -159,39 +148,19 @@
 
 .prn-say { display: flex; flex-direction: column; align-items: flex-start; gap: var(--s-3); min-width: 0; }
 
-/* The numeral. `::before` on the heading rather than an extra element, so the
- * count of elements inside `.prn-item` is unchanged — 57-help-and-principles
- * asserts exactly one `.prn-rule`, `.prn-body`, `.prn-go`, `figure` and
- * `figcaption` per row, and a sixth child is a change nobody asked for.
- * `aria-hidden` is not available on a pseudo-element, but a CSS-generated
- * counter is decorative content that assistive tech is free to ignore and the
- * heading's own text is complete without it. */
+/* No numeral: the five rules are separate, not steps in a sequence. */
 .prn-rule {
   margin: 0;
   max-width: 20ch;
   font-family: var(--display);
-  font-weight: 560;
-  font-size: clamp(24px, 2.8vw, 36px);
-  line-height: 1.06;
-  letter-spacing: -.03em;
+  font-weight: 600;
+  font-size: clamp(32px, 3.33vw, 48px);
+  line-height: 1.02;
+  letter-spacing: -.04em;
   color: var(--cpg-ink);
   text-wrap: balance;
 }
-.prn-rule::before {
-  content: counter(prn, decimal-leading-zero);
-  display: block;
-  margin-bottom: var(--s-3);
-  font-family: var(--mono);
-  font-size: 10.5px;
-  font-weight: 500;
-  letter-spacing: .16em;
-  /* --cpg-faint, not --cpg-quiet. This sits on the page ground where --t3 is
-     4.59:1 — passing with nothing in hand — and the numeral is 10.5px, which
-     has no large-text relief. --t2 is 5.62:1 on the same ground. */
-  color: var(--cpg-faint);
-}
-
-.prn-body { margin: 0; max-width: 56ch; font-size: 15px; line-height: 1.7; color: var(--cpg-dim); }
+.prn-body { margin: 0; max-width: 56ch; font-size: 17px; line-height: 1.65; color: var(--cpg-dim); }
 
 /* min-height AND min-width, and neither is optional. WCAG 2.2 AA 2.5.8:
  * measured 23.1px tall at 390px on 2026-09-11 — an inline-flex link sized only
@@ -214,10 +183,13 @@
   margin-top: var(--s-1);
   font-size: 14px;
   font-weight: 540;
-  color: var(--accent-text);
-  text-decoration: none;
+  color: var(--cpg-ink);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: .2em;
 }
-.prn-go:hover { color: var(--accent-mid); text-decoration: underline; text-underline-offset: 3px; }
+@media (pointer: coarse) { .prn-go { min-height: 44px; } }
+.prn-go:hover { text-decoration-thickness: 2px; }
 .prn-go span { transition: transform var(--dur-2) var(--cpg-ease); }
 .prn-go:hover span, .prn-go:focus-visible span { transform: translateX(3px); }
 
@@ -227,18 +199,17 @@
  * bordered, rounded box around each `.prn-cx-row` and each `.prn-sn-fig`,
  * which put two and three equally weighted rounded rectangles inside a figure
  * that had no frame at all. Spectrum's own figures are the opposite shape: one
- * `--radius-3xl` panel on `--card` with `--shadow-l`, divided by rules.
- * `--radius-2xl` (18px) rather than 3xl here, because these panels are half the
- * width of the front door's. */
+ * panel on the raised ground, divided by rules. V3: radius 16, a hairline and no
+ * elevation shadow (the shadow was the last thing on the page that read as a card
+ * lifted off it). */
 .prn-proof { min-width: 0; }
 .prn-proof > figure {
   margin: 0;
   min-width: 0;
   padding: clamp(18px, 2.2vw, 26px);
   border: 1px solid var(--cpg-line);
-  border-radius: var(--radius-2xl);
+  border-radius: 16px;
   background: var(--cpg-card);
-  box-shadow: var(--shadow-m);
 }
 
 /* The caption under every computed proof — small, quiet, and the place the
@@ -254,84 +225,127 @@
   /* --cpg-faint on --cpg-card: 6.52:1 light, 8.9:1 dark. */
   color: var(--cpg-faint);
 }
-.prn-cap code { font-family: var(--mono); font-size: .92em; color: var(--cpg-dim); }
+.prn-cap code { font-family: var(--mono); font-size: max(12px, .92em); color: var(--cpg-dim); }
+/* A superscript is 83% of its parent, which in a 12px caption is 10px. */
+.prn-cap sup { font-size: max(12px, .83em); }
+/* Inline code that has to stay one token in a narrow column (useShortCode). */
+.prn code[data-short] { white-space: nowrap; }
 
-/* Proof 1 — the two blues, each doing the job its ratio permits.
- * NO background or border on the row any more: the panel is the box. */
-.prn-cx-rows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
-.prn-cx-row {
-  display: grid;
-  grid-template-columns: minmax(112px, auto) minmax(0, 1fr);
-  gap: var(--s-2) var(--s-4);
-  align-items: center;
-  padding: var(--s-4) 0;
-  border-top: 1px solid var(--cpg-line);
-  min-width: 0;
+/* The three proofs that are drawn as surfaces, not as a framed panel: two ink
+ * strengths, a theme pair and the ladder carry their own fills, so the shared
+ * figure frame is taken off them (a card in a card otherwise). Their caption
+ * sits straight under the surface with no rule. */
+.prn-proof > figure.prn-cx,
+.prn-proof > figure.prn-th,
+.prn-proof > figure.prn-ty {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
 }
-.prn-cx-row:first-child { border-top: 0; padding-top: 0; }
-/* Background, colour and border-colour are INLINE here — they are the sample.
- * This rule sets geometry and type only. */
-.prn-cx-sample {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: 56px;
-  padding: 0 var(--s-4);
-  border: 2px solid transparent;
-  border-radius: var(--radius);
+.prn-cx .prn-cap,
+.prn-th .prn-cap,
+.prn-ty .prn-cap {
+  margin-top: var(--s-4);
+  padding-top: 0;
+  border-top: 0;
   font-size: 15px;
-  font-weight: 600;
-  white-space: nowrap;
-}
-.prn-cx-sample[data-boundary="true"] { font-weight: 500; }
-.prn-cx-read { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.prn-cx-ratio { font-family: var(--mono); font-size: 17px; font-weight: 500; color: var(--cpg-ink); line-height: 1.2; font-variant-numeric: tabular-nums; }
-.prn-cx-verdict { font-size: 12.5px; line-height: 1.5; color: var(--cpg-faint); }
-.prn-cx-role {
-  grid-column: 1 / -1;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: var(--s-2);
-  padding-top: var(--s-3);
-  font-size: 12.5px;
+  line-height: 1.5;
   color: var(--cpg-faint);
+  max-width: 68ch;
 }
-.prn-cx-role b { font-family: var(--mono); font-weight: 500; color: var(--cpg-dim); }
 
-/* Proof 2 — one token name, one value per ground. Both tiles paint their own
- * theme's colours regardless of the theme the reader is in; that is the point,
- * and it is why these two are the only fixed grounds on the page. Their inks
- * are inline and are not touched here.
- * NO OPACITY on either label, and that is a fix rather than a preference:
- * measured 2026-09-15 with the alpha composited, `.prn-th-theme` was 3.61:1
- * light and `.prn-th-hex` 3.93:1, both under the 4.5 floor, on the one page
- * arguing for measured contrast. */
-.prn-th-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-3); }
+/* Proof 1 — the product's own ink at two strengths, on the ground of the theme
+ * the reader is in. Both samples are text, painted in the colour measured. */
+.prn-cx-cells { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-5); }
+.prn-cx-cell {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--s-6);
+  min-width: 0;
+  min-height: 240px;
+  padding: var(--s-6);
+  border-radius: var(--radius-xl);
+  background: var(--cpg-page);
+}
+.prn-cx-sample {
+  font-size: clamp(36px, 7vw, 64px);
+  line-height: 1;
+  font-weight: 600;
+  letter-spacing: -.04em;
+  white-space: nowrap;
+  cursor: default;
+}
+.prn-cx-read { display: flex; flex-direction: column; gap: var(--s-1); min-width: 0; font-size: 15px; line-height: 1.4; color: var(--cpg-dim); }
+.prn-cx-ratio { font-size: 32px; line-height: 1.1; font-weight: 600; letter-spacing: -.04em; color: var(--cpg-ink); font-variant-numeric: tabular-nums; }
+.prn-cx-hex { font-family: var(--mono); font-size: 12px; color: var(--cpg-dim); }
+
+/* Phone-only parts of the two tile pairs; the desktop figures do not show them. */
+.prn-cx-name, .prn-cx-verdict, .prn-cx-small,
+.prn-th-sample, .prn-th-verdict { display: none; }
+
+/* Proof 2 — one role, one value per ground. Each tile paints its own theme's
+ * colours regardless of the theme the reader is in; that is the point, and it
+ * is why these two are the only fixed grounds on the page. Their inks are
+ * inline and are not touched here.
+ * NO OPACITY on any label: a label at reduced alpha measured under the 4.5
+ * floor on the one page arguing for measured contrast. */
+.prn-th-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0; }
 .prn-th-panel {
   display: flex;
   flex-direction: column;
-  gap: var(--s-1);
-  padding: var(--s-5);
-  border: 1px solid var(--cpg-line);
-  border-radius: var(--radius-xl);
+  justify-content: space-between;
+  gap: var(--s-5);
   min-width: 0;
+  min-height: 320px;
+  padding: var(--s-6);
 }
-.prn-th-theme { font-family: var(--mono); font-size: 10.5px; letter-spacing: .14em; text-transform: uppercase; }
-.prn-th-token { font-family: var(--mono); font-size: 13.5px; font-weight: 500; overflow-wrap: anywhere; }
-.prn-th-hex { font-family: var(--mono); font-size: 12.5px; }
-.prn-th-ratio { font-family: var(--display); font-size: 24px; font-weight: 600; line-height: 1.2; margin-top: var(--s-2); font-variant-numeric: tabular-nums; }
+.prn-th-panel:first-child { border-radius: var(--radius-xl) 0 0 var(--radius-xl); }
+.prn-th-panel:last-child { border-radius: 0 var(--radius-xl) var(--radius-xl) 0; }
+.prn-th-theme { font-size: 13px; line-height: 1.4; font-weight: 600; }
+.prn-th-aa { font-size: 48px; line-height: 1.05; font-weight: 600; letter-spacing: -.04em; }
+.prn-th-read { display: flex; flex-direction: column; gap: var(--s-1); min-width: 0; }
+.prn-th-ratio { font-size: 32px; line-height: 1.1; font-weight: 600; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+.prn-th-hex { font-family: var(--mono); font-size: 12px; line-height: 1.4; overflow-wrap: anywhere; }
 
 /* Proof 3 — the ladder, at the sizes the arithmetic produces.
  * `.prn-ty-spec` HAS NO font-size HERE. It is `stepPx(base, ratio, exponent)`
  * written inline by SystemProofs, and 57-help-and-principles reads all five
- * back and compares them to the same function. */
-.prn-ty-rows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
-.prn-ty-row { display: flex; align-items: baseline; gap: var(--s-4); padding: var(--s-2) 0; border-top: 1px solid var(--cpg-line); min-width: 0; }
-.prn-ty-row:first-child { border-top: 0; }
-.prn-ty-spec { flex: 0 0 auto; min-width: 2.6em; font-family: var(--display); font-weight: 600; color: var(--cpg-ink); line-height: 1.05; letter-spacing: -.03em; }
-.prn-ty-name { font-family: var(--mono); font-size: 12.5px; color: var(--cpg-dim); }
-.prn-ty-px { margin-left: auto; font-family: var(--mono); font-size: 12.5px; color: var(--cpg-faint); font-variant-numeric: tabular-nums; }
+ * back and compares them to the same function.
+ * It plays once on scroll: rows rise 12px and fade in, base first and outward
+ * (--dl is set per row), the "×ratio" labels fade with them. */
+.prn-ty-rows {
+  --ty-ease: cubic-bezier(.23, 1, .32, 1);
+  list-style: none;
+  margin: 0;
+  padding: var(--s-5) var(--s-6);
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--radius-xl);
+  background: var(--cpg-card);
+}
+.prn-ty-row {
+  display: grid;
+  grid-template-columns: minmax(72px, 1fr) 72px minmax(0, 1.6fr);
+  align-items: baseline;
+  column-gap: var(--s-5);
+  padding: var(--s-3) 0;
+  min-width: 0;
+  opacity: 1;
+  transform: none;
+  transition: opacity 300ms var(--ty-ease), transform 300ms var(--ty-ease);
+  transition-delay: var(--dl, 0ms);
+}
+.prn-ty-row + .prn-ty-row { border-top: 1px solid var(--cpg-hair); }
+.prn-ty-spec { font-family: var(--display); font-weight: 600; color: var(--cpg-ink); line-height: 1.1; letter-spacing: -.04em; }
+.prn-ty-name { font-size: 15px; color: var(--cpg-dim); }
+.prn-ty-step { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s-2); min-width: 0; }
+.prn-ty-px { font-family: var(--mono); font-size: 13px; color: var(--cpg-ink); font-variant-numeric: tabular-nums; }
+.prn-ty-x { font-family: var(--mono); font-size: 13px; color: var(--cpg-dim); transition: opacity 300ms var(--ty-ease); transition-delay: var(--dl, 0ms); }
+.prn-ty-rows[data-play="armed"] .prn-ty-row { opacity: 0; transform: translateY(12px); }
+.prn-ty-rows[data-play="armed"] .prn-ty-x { opacity: 0; }
 
 /* Proof 4 — the export offer, split by the flag that decides whether each
  * button does anything. `.prn-ex-h` is a <p> with an id, and the <ul> beside
@@ -344,34 +358,34 @@
 .prn-ex-col ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 7px; font-size: 12.5px; line-height: 1.45; color: var(--cpg-dim); }
 .prn-ex-col li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .prn-ex-col[data-unbuilt="true"] ul { color: var(--cpg-faint); }
+.prn-ex-m { display: none; }
 .prn-ex-h {
   margin: 0 0 var(--s-3);
-  padding-bottom: var(--s-2);
-  border-bottom: 1px solid var(--cpg-line);
-  font-family: var(--mono);
-  font-size: 10.5px;
-  font-weight: 500;
-  letter-spacing: .14em;
-  text-transform: uppercase;
-  color: var(--cpg-faint);
+  font-family: var(--font);
+  font-size: var(--fs-caption);
+  line-height: 1.4;
+  font-weight: 600;
+  letter-spacing: normal;
+  text-transform: none;
+  color: var(--cpg-ink);
 }
 
 /* Proof 5 — the two counts, off the registry, beside the badge itself.
  * The figures are the object here, so they are set at the display scale and
  * the tiles lose their boxes to the panel, like every other proof. */
 .prn-sn-figures { display: flex; flex-wrap: wrap; gap: var(--s-5); }
-.prn-sn-fig { display: flex; flex-direction: column; gap: var(--s-2); flex: 1 1 180px; min-width: 0; }
+.prn-sn-fig { display: flex; align-items: baseline; gap: var(--s-5); flex: 1 1 180px; min-width: 0; }
 .prn-sn-fig b {
   font-family: var(--display);
-  font-size: clamp(44px, 6vw, 72px);
+  font-size: 120px;
   font-weight: 600;
-  line-height: .92;
-  letter-spacing: -.02em;
+  line-height: 1;
+  letter-spacing: -.04em;
   color: var(--cpg-ink);
   font-variant-numeric: tabular-nums;
 }
 .prn-sn-fig[data-soon="true"] b { color: var(--cpg-faint); }
-.prn-sn-fig > span { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 12.5px; color: var(--cpg-faint); line-height: 1.4; }
+.prn-sn-fig > span { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 24px; color: var(--cpg-dim); line-height: 1.2; }
 
 /* ── Narrow ── */
 @media (max-width: 960px) {
@@ -382,14 +396,114 @@
   .prn-item[data-side="right"] .prn-proof { grid-column: 1; grid-row: 1; }
   .prn-item[data-side="left"] .prn-say,
   .prn-item[data-side="right"] .prn-say { grid-column: 1; grid-row: 2; }
-  .prn-item[data-lead="true"] .prn-rule { font-size: clamp(26px, 4vw, 40px); }
   .prn-ex-cols { grid-template-columns: minmax(0, 1fr); gap: var(--s-4); }
 }
+@media (max-width: 767px) {
+  /* A standalone link on its own line, not an inline one: 44px target. */
+  .prn-go { min-height: 44px; min-width: 44px; }
+}
 @media (max-width: 560px) {
+  .prn-sn-fig { flex-direction: column; align-items: flex-start; gap: var(--s-1); }
+  .prn-sn-fig b { letter-spacing: -.05em; }
+  .prn-sn-fig > span { font-size: 13px; line-height: 1.5; }
   .prn-h1, .prn-lede, .prn-rule, .prn-body { max-width: none; }
-  .prn-cx-row { grid-template-columns: minmax(0, 1fr); }
-  .prn-th-grid { grid-template-columns: minmax(0, 1fr); }
-  .prn-proof > figure { border-radius: var(--radius-xl); }
+  .prn-item[data-lead="true"] .prn-rule { max-width: none; }
+  .prn { --prn-sy: 88px; --prn-join: 72px; }
+  .prn-hero { padding-bottom: calc(var(--prn-sy) - var(--cpg-sec)); }
+  .prn-list { gap: var(--prn-sy); }
+  .prn > .rd-next { margin-top: calc(var(--prn-join) - var(--cpg-sec)); }
+  .prn-say { gap: var(--s-4); }
+  .prn-item { gap: var(--s-6); }
+
+  /* The three drawn proofs sit in one framed card each, as ReadingR2APhone's
+   * .pf: 16px radius, 16px padding, a hairline, no shadow. */
+  .prn-proof > figure,
+  .prn-proof > figure.prn-cx,
+  .prn-proof > figure.prn-th,
+  .prn-proof > figure.prn-ty {
+    padding: var(--s-4);
+    border: 1px solid var(--cpg-line);
+    border-radius: 16px;
+    background: none;
+    box-shadow: none;
+  }
+  .prn-cx .prn-cap,
+  .prn-th .prn-cap,
+  .prn-ty .prn-cap { margin-top: var(--s-4); font-size: 13px; }
+
+  /* The two tile pairs: side by side, name, ratio, hex, sample, verdict. */
+  .prn-cx-cells, .prn-th-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-3); }
+  .prn-cx-cell,
+  .prn-th-panel {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    gap: 0;
+    min-height: 148px;
+    padding: var(--s-3);
+    border-radius: var(--s-3);
+    box-shadow: inset 0 0 0 1px var(--cpg-line);
+  }
+  .prn-cx-cell { background: var(--cpg-page); }
+  .prn-th-panel:first-child,
+  .prn-th-panel:last-child { border-radius: var(--s-3); }
+  .prn-cx-name, .prn-cx-verdict, .prn-cx-small,
+  .prn-th-sample, .prn-th-verdict { display: block; }
+  .prn-cx-big, .prn-th-aa { display: none; }
+  .prn-cx-name { order: 1; font-size: 13px; line-height: 1.4; font-weight: 600; color: var(--cpg-ink); }
+  .prn-cx-read { order: 2; display: contents; }
+  .prn-cx-ratio { order: 2; margin-top: var(--s-2); font-size: 24px; line-height: 1.2; color: var(--cx-ink); }
+  .prn-cx-hex { order: 3; margin-top: var(--s-1); color: var(--cpg-ink); }
+  .prn-cx-sample { order: 4; margin-top: var(--s-2); font-size: 17px; line-height: 1.3; font-weight: 400; letter-spacing: 0; white-space: normal; }
+  .prn-cx-verdict { order: 5; margin-top: 2px; font-size: 13px; line-height: 18px; font-weight: 600; color: var(--cpg-ink); }
+
+  .prn-th-theme { order: 1; }
+  .prn-th-read { order: 2; display: contents; }
+  .prn-th-ratio { order: 2; margin-top: var(--s-2); font-size: 24px; line-height: 1.2; color: var(--th-ink); }
+  .prn-th-hex { order: 3; margin-top: var(--s-1); }
+  .prn-th-on { display: none; }
+  .prn-th-sample { order: 4; margin-top: var(--s-2); font-size: 17px; line-height: 1.3; }
+  .prn-th-verdict { order: 5; margin-top: 2px; font-size: 13px; line-height: 18px; font-weight: 600; }
+
+  /* The ladder: one row per step, name left, Ag in the middle, px right; the
+   * ratio is its own line between two rows. */
+  .prn-ty-rows { padding: 0; background: none; border-radius: 0; }
+  .prn-ty-row {
+    grid-template-columns: 32px auto minmax(0, 1fr);
+    grid-template-areas: "x x x" "name spec px";
+    column-gap: var(--s-3);
+    padding: 0;
+  }
+  .prn-ty-row + .prn-ty-row { border-top: 0; }
+  .prn-ty-step { display: contents; }
+  .prn-ty-name { grid-area: name; padding: 10px 0; font-size: 12px; }
+  .prn-ty-spec { grid-area: spec; padding: 10px 0; letter-spacing: -.03em; line-height: 1; }
+  .prn-ty-px { grid-area: px; justify-self: end; padding: 10px 0; font-size: 12px; color: var(--cpg-dim); }
+  .prn-ty-x { grid-area: x; padding: 2px 0 2px calc(32px + var(--s-3)); font-size: 12px; color: var(--cpg-dim); }
+
+  /* The export lists, as the board's .fmt: a quiet label, plain rows, no rule. */
+  .prn-ex-cols { gap: 20px; }
+  .prn-ex-d { display: none; }
+  .prn-ex-m { display: inline; }
+  .prn-ex-h { margin: 0 0 var(--s-1); padding-bottom: 0; border-bottom: 0; font-size: 13px; line-height: 18px; font-weight: 600; color: var(--cpg-dim); }
+  .prn-ex-col ul,
+  .prn-ex-col[data-unbuilt="true"] ul { gap: 0; font-size: 15px; line-height: 1.4; color: var(--cpg-ink); }
+  .prn-ex-col li { padding: var(--s-1) 0; gap: var(--s-2); }
+  .prn-ex-col .soon-badge { padding: 0; border: 0; background: none; font-size: 12px; font-weight: 400; line-height: 1.4; color: var(--cpg-dim); }
+
+  /* "Open ..." links: the same ink underline as the desktop rule (colour and thickness come
+   from it), the phone only sets the size and a wider offset, and drops the arrow. */
+  .prn-go {
+    margin-top: calc(var(--s-2) - var(--s-4));
+    font-size: 15px;
+    font-weight: 500;
+    text-underline-offset: 4px;
+  }
+  .prn-go > span { display: none; }
+}
+
+@media (max-width: 374px) {
+  .prn { --prn-sy: 72px; --prn-join: 64px; }
 }
 
 /* ── REDUCED MOTION ───────────────────────────────────────────────────────────
@@ -427,5 +541,25 @@
   :where(html:not([data-reduced-motion="false"])) .prn .prn-go:hover span,
   :where(html:not([data-reduced-motion="false"])) .prn .prn-go:focus-visible span {
     transform: none !important;
+  }
+}
+
+/* The ladder under reduced motion: the fade stays, the rise goes. The global
+   clamp zeroes every duration with !important, so the fade is restored here at
+   a higher specificity and the stagger is dropped. */
+:where(html[data-reduced-motion="true"]) .prn .prn-ty-rows[data-play="armed"] .prn-ty-row { transform: none; }
+html[data-reduced-motion="true"] .prn .prn-ty-row,
+html[data-reduced-motion="true"] .prn .prn-ty-x {
+  transition-property: opacity !important;
+  transition-duration: 300ms !important;
+  transition-delay: 0s !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  :where(html:not([data-reduced-motion="false"])) .prn .prn-ty-rows[data-play="armed"] .prn-ty-row { transform: none; }
+  html:not([data-reduced-motion="false"]) .prn .prn-ty-row,
+  html:not([data-reduced-motion="false"]) .prn .prn-ty-x {
+    transition-property: opacity !important;
+    transition-duration: 300ms !important;
+    transition-delay: 0s !important;
   }
 }

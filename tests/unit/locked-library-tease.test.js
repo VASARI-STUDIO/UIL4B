@@ -26,6 +26,8 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
 import { splitLockedLibrary, LOCKED_TEASE, GALLERY_TIER_LIMITS } from '../../src/utils/lockedPreview.js'
+import { GALLERY_GATE_COPY, libraryGateCopy } from '../../src/data/galleryGateCopy.js'
+import { LIBRARY_TOTALS } from '../../src/data/libraryTotals.js'
 import { BRAND_PALETTES } from '../../api/_lib/library/brandPalettes.js'
 import { COMMUNITY_PROMPTS } from '../../api/_lib/library/communityPrompts.js'
 import { stripJs as stripComments } from '../helpers/strip-comments.js'
@@ -181,8 +183,15 @@ test('the gallery filters and searches the split output, closing the hex oracle'
   // The search haystack indexes each palette's hex values. Filtering the FULL
   // library would let a signed-out visitor confirm a locked brand's colours by
   // typing them — a disclosure oracle dressed as a search box.
-  assert.ok(src.includes('return browsable.filter('), 'the search must run over the browsable set, not LIBRARY_PALETTES')
+  // The count runs over the whole library, so the guard lives in countGallery:
+  // the full filter (haystack included) is matchOpen, which only sees the open
+  // rows, and every locked row goes through the public matcher.
+  assert.ok(/countGallery\(rows, split, \{/.test(src), 'the search must be counted by countGallery over the split')
+  assert.ok(/matchOpen:[\s\S]*?haystacks\.get\(/.test(src), 'the haystack must live in matchOpen, which only sees open rows')
+  assert.ok(/matchPublic:\s*palettePublicMatch\(/.test(src), 'locked rows must be matched on public facets only')
   assert.ok(!/LIBRARY_PALETTES\.filter\(/.test(src), 'the full library must not be the filter source')
+  const counts = stripComments(read('src/utils/galleryCounts.js'))
+  assert.ok(/split\.open\.filter\(matchOpen\)/.test(counts), 'matchOpen must run over the open rows only')
 })
 
 // ── 4. The wall is measured, and it does not invent anything ────────────────
@@ -193,11 +202,38 @@ test('every wall registers a real gate id rather than falling back to a title', 
   // silently splits its history in two — upgrade-activation-events names that
   // as outstanding work.
   const ids = []
-  for (const file of ['src/pages/PaletteGallery.jsx', 'src/pages/PaletteBuilder.jsx', 'src/pages/PromptLibrary.jsx']) {
+  // The prompt library names its gates two ways since the overview: a `gate`
+  // prop, and `reportUpgradeGate('<id>')` on the Pro links (the overview's
+  // closing section, the list's offer, and PromptLockedCard's default gate).
+  for (const file of ['src/pages/PaletteGallery.jsx', 'src/pages/PaletteBuilder.jsx', 'src/pages/GradientGallery.jsx',
+    'src/pages/IconGroups.jsx', 'src/components/prompt/PromptGate.jsx', 'src/components/prompt/PromptLockedCard.jsx']) {
     const src = stripComments(read(file))
     for (const m of src.matchAll(/gate="([a-z0-9-]+)"/g)) ids.push(m[1])
+    for (const m of src.matchAll(/reportUpgradeGate\('([a-z0-9-]+)'\)/g)) ids.push(m[1])
+    for (const m of src.matchAll(/gate = '([a-z0-9-]+)'/g)) ids.push(m[1])
   }
-  assert.ok(ids.includes('palette-library-brand-lock'), 'the Palette Library wall must name its gate')
+  // Every Pro control of the shared end gate reports a gate: no bare link to
+  // /plans. A Pro `primary` is `{ label, to: '/plans', onClick }`, and the
+  // onClick must register this gallery's gate id.
+  const GATE_USERS = {
+    'src/pages/IconGroups.jsx': 2, 'src/components/prompt/PromptGate.jsx': 1,
+  }
+  for (const [file, expected] of Object.entries(GATE_USERS)) {
+    const src = stripComments(read(file))
+    const primaries = [...src.matchAll(/primary=\{\{[^}]*\}\}/g)].map((m) => m[0]).filter((l) => l.includes("to: '/plans'"))
+    assert.equal(primaries.length, expected, `${file}: the number of Pro gate links changed - this assertion would be vacuous`)
+    for (const link of primaries) assert.ok(/reportUpgradeGate\('[a-z0-9-]+'\)/.test(link), `${file} has a Pro link that registers no gate: ${link}`)
+  }
+  // The palette and gradient gate is the shared LibraryGate: its one Pro link
+  // reports through the page's onPlans, and each page names its own gate id.
+  const libraryGate = stripComments(read('src/components/library/LibraryGate.jsx'))
+  assert.ok(/to: '\/plans', onClick: onPlans/.test(libraryGate), 'LibraryGate has a Pro link that registers no gate')
+  for (const [file, id] of [['src/pages/PaletteGallery.jsx', 'palette-library-tier-lock'], ['src/pages/GradientGallery.jsx', 'gradient-library-tier-lock']]) {
+    assert.ok(stripComments(read(file)).includes(`onPlans={() => reportUpgradeGate('${id}')}`), `${file} must report ${id} from its gate's plans link`)
+  }
+  assert.ok(stripComments(read('src/components/prompt/PromptGate.jsx')).includes("reportUpgradeGate('prompt-library-community-lock')"))
+  assert.ok(ids.includes('palette-library-tier-lock'), 'the Palette Library wall must name its gate')
+  assert.ok(ids.includes('gradient-library-tier-lock'), 'the Gradient Library wall must name its gate')
   assert.ok(ids.includes('palette-builder-brand-lock'), 'the Palette Builder wall must name its gate')
   assert.ok(ids.includes('prompt-library-community-lock'), 'the Prompt Library wall must name its gate')
   for (const id of ids) {
@@ -216,7 +252,8 @@ test('the wall copy invents no scarcity, urgency, testimonial or metric', () => 
     read('src/components/library/LockedTease.jsx')
     + read('src/pages/PaletteGallery.jsx')
     + read('src/pages/PaletteBuilder.jsx')
-    + read('src/pages/PromptLibrary.jsx'),
+    + read('src/pages/PromptLibrary.jsx')
+    + read('src/data/galleryGateCopy.js'),
   )
   // Positive control: if stripping ever removed the copy as well, every
   // assertion below would pass for the wrong reason.
@@ -236,10 +273,44 @@ test('the CTA number is derived from the data, never written as a literal', () =
   // A hard-coded "another 30 brand systems" goes stale the moment a row is
   // added to brandPalettes.js, and a wall that lies about its own size is the
   // cheapest possible way to lose trust.
-  for (const file of ['src/pages/PaletteGallery.jsx', 'src/pages/PaletteBuilder.jsx', 'src/pages/PromptLibrary.jsx']) {
-    const src = stripComments(read(file))
-    assert.ok(/Another \$\{locked/.test(src), `${file} must interpolate the remaining count into its heading`)
+  const builder = stripComments(read('src/pages/PaletteBuilder.jsx'))
+  assert.ok(/Another \$\{locked/.test(builder), 'src/pages/PaletteBuilder.jsx must interpolate the remaining count into its heading')
+  // The galleries' gates take their words from data/galleryGateCopy.js, whose
+  // builders print only the number they are handed (behaviour, checked here
+  // with a count no library holds). The pages must hand them live counts.
+  for (const name of ['iconGroups', 'prompts']) {
+    const heading = GALLERY_GATE_COPY[name].pro.heading(7311)
+    assert.ok(heading.includes('7,311'), `${name}: the Pro heading does not print the count it is given: ${heading}`)
   }
+  // The palette and gradient gate takes every number from the counts it is given.
+  const nounFor = (c) => (c === 1 ? 'thing' : 'things')
+  const given = { anonymous: true, S: 7311, A: 8419, T: 9127, P: 708, opens: 8419, nounFor }
+  for (const kind of ['palettes', 'gradients']) {
+    for (const variant of ['unknown', 'account', 'more', 'pro-only']) {
+      const { heading, body } = libraryGateCopy(kind, { ...given, variant })
+      // Thousands groups only, so a comma that ends a clause ("708, and") is not read as part of the number.
+      const numbers = (heading + ' ' + body).match(/\d+(?:,\d{3})*/g) || []
+      assert.ok(numbers.length > 0, `${kind}/${variant}: the gate prints no count`)
+      for (const num of numbers) {
+        assert.ok(['7,311', '8,419', '9,127', '708'].includes(num) || num === LIBRARY_TOTALS[kind].toLocaleString('en-AU'),
+          `${kind}/${variant}: the gate prints a number it was not given: ${num}`)
+      }
+    }
+  }
+  const PAGE_CALLS = {
+    'src/pages/PaletteGallery.jsx': [/countGallery\(rows, split,/, /opens=\{opens\}/],
+    'src/pages/GradientGallery.jsx': [/countGallery\(rows, split,/, /opens=\{opens\}/],
+    'src/components/prompt/PromptGate.jsx': [/copy\.pro\.heading\(more\)/, /copy\.anon\.heading\(accountOpens\)/],
+  }
+  for (const [file, patterns] of Object.entries(PAGE_CALLS)) {
+    const src = stripComments(read(file))
+    for (const pattern of patterns) assert.ok(pattern.test(src), `${file} must hand its live count to the gate copy: ${pattern}`)
+  }
+  const list = stripComments(read('src/pages/PromptLibrary.jsx'))
+  assert.ok(/total=\{communityRows\.length\}/.test(list), 'the list gate must count the library it holds')
+  assert.ok(/accountOpens=\{freeIds\.size\}/.test(list), 'the list gate must count what a free account opens')
+  const overview = stripComments(read('src/components/prompt/PromptOverview.jsx'))
+  assert.ok(/total=\{total\}/.test(overview) && /accountOpens=\{freeSet\.size\}/.test(overview), 'the overview gate must count from the data it holds')
 })
 
 test('a locked placeholder never animates, so it cannot read as a failed load', () => {
@@ -279,7 +350,7 @@ const LOCKED_PROMPTS = COMMUNITY_PROMPTS.filter((p) => p.free !== true)
 // the coupling the fix removed.
 //
 // Changing this list widens or narrows the free tier, which is a PRICING
-// decision and founder-owned. The test is here so that change has to be made
+// decision and the owner's call. The test is here so that change has to be made
 // on purpose rather than as a side effect of editing a number in a data file.
 const PINNED_FREE = ['c-1', 'c-2', 'c-3', 'c-9', 'c-13', 'c-14', 'c-15', 'c-16', 'c-17', 'c-18']
 
@@ -356,8 +427,14 @@ test('the prompt library gates on identity and never on a position', () => {
   // Search and grid must both read the split output. Filtering the full list
   // is the leak: the predicate reads p.text, so it answers "does a Pro prompt
   // contain this phrase" for anyone who types one.
-  assert.ok(src.includes('isCommunity ? browsableCommunity : prompts'),
+  // The list's open rows are the category's rows filtered through the split's
+  // open set BEFORE the search runs, and the search filters those open rows.
+  assert.ok(/let open = base\.filter\(\(p\) => openIds\.has\(p\.id\)\)/.test(src),
     'the grid source must be the split output, not the full community list')
+  assert.ok(/if \(q\) \{\s*open = open\.filter\(/.test(src),
+    'the search must run over the open rows, never over the full list')
+  assert.ok(/if \(isCommunity\) return listItems\.open/.test(src),
+    'the grid must be fed the open rows')
   assert.ok(!/isCommunity \? sortedCommunity : prompts/.test(src),
     'the full community list must not be the grid source')
 })

@@ -34,8 +34,8 @@
 //     fails on the label count;
 //   - drop role="status" from .ig-notice → the refusal tests fail on getByRole.
 import { test, expect } from './base.js'
-import { chooseMenuOption, go, signIn, watch } from './helpers.js'
-import { answerIconify, headPackOfUrl, iconifyRequests, isLiveIconify, ICONIFY_STUB_HEADER, REFUSED_VALUE } from './iconify-stub.js'
+import { chooseMenuOption, go, signIn, watch, wheelToRest } from './helpers.js'
+import { answerIconify, headPackOfUrl, iconifyRequests, isLiveIconify, withholdSnapshots, ICONIFY_STUB_HEADER, REFUSED_VALUE, SNAPSHOT_PATH_RE } from './iconify-stub.js'
 
 const LIVE = 'UIL4B_LIVE_ICONIFY is set: the live catalogue is not the fixture, so nothing here is measurable'
 
@@ -54,6 +54,10 @@ async function refuseIconify(page) {
     (route) => route.fulfill({ status: 429, contentType: 'text/plain', headers, body: 'Too Many Requests' }))
   await page.route((u) => u.hostname === 'api.simplesvg.com' || u.hostname === 'api.unisvg.com',
     (route) => route.fulfill({ status: 403, contentType: 'text/plain', headers, body: 'Forbidden' }))
+  // The site's own copy of each pack list is part of the catalogue too. Left
+  // answering, the page would draw a healthy grid over a refused service.
+  await page.route((u) => SNAPSHOT_PATH_RE.test(u.pathname),
+    (route) => route.fulfill({ status: 404, contentType: 'text/plain', headers, body: 'Not found' }))
 }
 
 /** Relative luminance of a computed colour: `rgb(r, g, b)` or `color(srgb r g b)`. */
@@ -89,7 +93,7 @@ test('the default grid is fetched through the fixture, one answer per pack', asy
   watch(page, 'designer opening the icon library')
   // SIGNED IN AS PRO, BECAUSE THE SUBJECT IS THE FIXTURE AND NOT THE PAYWALL.
   // /create/icons is tiered (src/data/iconPackTiers.js): a
-  // signed-out visitor browses five packs, not twenty-seven, so "one /collection
+  // signed-out visitor browses five packs, not thirty-nine, so "one /collection
   // per pack the page browses on first paint" would be measuring the gate here
   // rather than the stub. Pro is the tier that browses everything, which is the
   // state this test has always been written against. The tiers are measured in
@@ -175,7 +179,7 @@ test('when every Iconify host refuses, the page says so, shows the built-in set,
   // exists at all.
   const notice = page.getByRole('status').filter({ hasText: /Couldn.t reach the icon service/ })
   await expect(notice).toBeVisible({ timeout: 15000 })
-  await expect(notice).toContainText('showing built-in icons')
+  await expect(notice).toContainText(/showing built-in icons/i)
   expect(await page.locator('.ic').count(), 'the built-in set is on screen, not an empty grid').toBeGreaterThan(20)
   // The fallback's count is in the toolbar now (the "Built-in icons" label has no text of its own: the notice above says it).
   await expect(page.locator('#ig-result-count')).toHaveText(/^[\d,]+ icons$/)
@@ -202,6 +206,33 @@ test('when every Iconify host refuses, the page says so, shows the built-in set,
   await expect.poll(() => page.locator('.ig .ic :is(img, svg.ig-sym)').count(), { timeout: 20000 }).toBeGreaterThan(20)
   expect(iconifyRequests(ctx).collection, 'Try again lists from the heads, not /collection').toBe(0)
   expect(iconifyRequests(ctx).batch, 'Try again fetched the glyphs again').toBeGreaterThan(0)
+  await ctx.close()
+})
+
+// The fallback keeps to the category in view. Animated holds no built-in pack, so it is empty under the notice and
+// the notice does not promise built-in icons; Editable holds four, so it draws them.
+test('during an outage the fallback keeps to the chosen category', async ({ browser }) => {
+  test.skip(isLiveIconify(), LIVE)
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } })
+  const page = await ctx.newPage()
+  watch(page, REFUSED)
+  await signIn(page, { plan: 'pro' })
+  await refuseIconify(page)
+  const notice = page.getByRole('status').filter({ hasText: /Couldn.t reach the icon service/ })
+
+  await go(page, '/create/icons?category=animated')
+  await expect(notice).toBeVisible({ timeout: 15000 })
+  await expect(notice).toContainText(/no built-in icons in this category/i)
+  // One message and one retry: the notice says it, the grid does not repeat it.
+  await expect(page.getByText('No built-in icons in this category right now.')).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Try again' })).toHaveCount(1)
+  await expect(notice.getByRole('button', { name: 'Try again' })).toBeVisible()
+  expect(await page.locator('.ig .ic:not(.ig-skel)').count(), 'no static icon stands in for an animated one').toBe(0)
+
+  await go(page, '/create/icons?category=editable')
+  await expect(notice).toBeVisible({ timeout: 15000 })
+  await expect(notice).toContainText(/showing built-in icons/i)
+  await expect.poll(() => page.locator('.ig .ic:not(.ig-skel)').count(), { timeout: 15000 }).toBeGreaterThan(20)
   await ctx.close()
 })
 
@@ -375,14 +406,19 @@ for (const theme of ['light', 'dark']) {
    packs that MUST have been fetched at that tier. */
 
 const OUTLINED = ['lucide', 'tabler', 'iconoir', 'heroicons', 'ph']
-const NEEDS_ACCOUNT = ['mdi', 'material-symbols', 'solar', 'fa6-solid', 'bxs', 'mingcute', 'carbon']
+const NEEDS_ACCOUNT = ['mdi', 'material-symbols', 'solar', 'fa6-solid', 'bxs', 'mingcute', 'carbon', 'fluent', 'pixelarticons', 'radix-icons', 'bi', 'iconamoon', 'icon-park-outline', 'icon-park-solid', 'icon-park-twotone', 'stash', 'glyphs', 'lets-icons', 'mynaui']
 const NEEDS_PRO = ['simple-icons', 'logos', 'devicon', 'skill-icons', 'twemoji', 'noto',
   'openmoji', 'fluent-emoji', 'circle-flags', 'flag', 'flagpack', 'cif', 'flat-color-icons',
   'vscode-icons', 'token-branded']
 
-/** The pack a request to api.iconify.design is about, or null for /search. */
+/** The pack a request to api.iconify.design (or the site's own copy of a pack list) is about, or null for /search. */
 function packInUrl(raw) {
   const url = new URL(raw)
+  // The pack list is read from this site now, so the gate is measured on that
+  // read as well as on the Iconify requests: a gated pack's list must not be
+  // fetched from anywhere.
+  const snapshot = url.pathname.match(SNAPSHOT_PATH_RE)
+  if (snapshot) return decodeURIComponent(snapshot[1])
   if (url.pathname === '/collection') return url.searchParams.get('prefix')
   const batch = url.pathname.match(/^\/([^/]+)\.json$/)
   if (batch) return batch[1]
@@ -397,11 +433,11 @@ function headPacksAsked(page) {
   return packs
 }
 
-/** Collect every Iconify and Logo.dev URL this page asks for. */
+/** Collect every Iconify and Logo.dev URL this page asks for, and every read of the site's own pack lists. */
 function iconifyUrlLog(page) {
   const urls = []
   page.on('request', (r) => {
-    if (/api\.iconify\.design|img\.logo\.dev/.test(r.url())) urls.push(r.url())
+    if (/api\.iconify\.design|img\.logo\.dev/.test(r.url()) || SNAPSHOT_PATH_RE.test(new URL(r.url()).pathname)) urls.push(r.url())
   })
   return urls
 }
@@ -438,14 +474,13 @@ test('signed out: the grid is capped, and only the outlined packs are ever reque
   const cells = await page.locator('.ig .ic').count()
   expect(cells, 'the signed-out grid is capped').toBeLessThanOrEqual(72)
   expect(cells, 'and it is a real sample, not a stub').toBeGreaterThanOrEqual(24)
-  await page.mouse.wheel(0, 20000)
-  await page.waitForTimeout(1500)
+  await wheelToRest(page, 20000, 'the signed-out grid after a wheel to the bottom')
   expect(await page.locator('.ig .ic').count(), 'scrolling must not reveal more than the cap').toBe(cells)
 
   // The cap is SAID, not only done — a count with no explanation is what makes
   // a limit feel punitive rather than deliberate.
-  await expect(page.locator('.ig-end[data-gate="anon"]')).toBeVisible()
-  await expect(page.locator('.ig-end[data-gate="anon"]')).toContainText(String(cells))
+  await expect(page.locator('.geg[data-gate="anon"]')).toBeVisible()
+  await expect(page.locator('.geg[data-gate="anon"]')).toContainText(String(cells))
   // And it is not the outage state: nothing refused anything here.
   await expect(page.locator('.ig-notice')).toHaveCount(0)
   await ctx.close()
@@ -481,7 +516,7 @@ test('signed in free: the account packs open, the brand, flag and emoji packs ar
   // group tray are the whole of it until the results run out; browsing every
   // pack never runs out, so neither the wall nor the end band is on screen.
   await expect(page.locator('.ig-gate')).toHaveCount(0)
-  await expect(page.locator('.ig-end')).toHaveCount(0)
+  await expect(page.locator('.geg')).toHaveCount(0)
   await ctx.close()
 })
 
@@ -497,7 +532,7 @@ test('choosing a Pro pack costs nothing, and says so in its own words', async ({
 
   // Counted from the moment of the click, so the default browse is not in the way.
   const after = iconifyUrlLog(page)
-  await chooseMenuOption(page, page.locator('.lbry-select'), 'simple-icons')
+  await chooseMenuOption(page, page.locator('.lbry-select:not(.lbry-sort)'), 'simple-icons')
   await page.waitForTimeout(2500)
 
   expect(after, `picking a Pro pack made ${after.length} request(s): ${after.slice(0, 3).join(' ')}`).toEqual([])
@@ -554,7 +589,7 @@ test('My Icons is never gated, and the Logo.dev pack is', async ({ browser }) =>
   await expect(page.locator('button.ig-mine')).toHaveAttribute('aria-pressed', 'true')
   await page.waitForTimeout(1500)
   await expect(page.locator('.ig-gate'), 'My Icons carries no wall at any tier').toHaveCount(0)
-  await expect(page.locator('.ig-end'), 'My Icons carries no end band at any tier').toHaveCount(0)
+  await expect(page.locator('.geg'), 'My Icons carries no end band at any tier').toHaveCount(0)
   await expect(page.getByRole('heading', { name: 'Saved' })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Recently copied' })).toBeVisible()
 
@@ -564,7 +599,7 @@ test('My Icons is never gated, and the Logo.dev pack is', async ({ browser }) =>
   // one left open.
   const logos = []
   page.on('request', (r) => { if (r.url().includes('img.logo.dev')) logos.push(r.url()) })
-  await chooseMenuOption(page, page.locator('.lbry-select'), 'logodev')
+  await chooseMenuOption(page, page.locator('.lbry-select:not(.lbry-sort)'), 'logodev')
   await page.waitForTimeout(2500)
   expect(logos, 'a gated Logo.dev must not resolve a single brand image').toEqual([])
   await expect(page.locator('.ig-gate')).toBeVisible()
@@ -581,20 +616,20 @@ test('My Icons is never gated, and the Logo.dev pack is', async ({ browser }) =>
 // is a badge at all: the tray is the SAME WIDTH for a gated viewer as for a
 // Pro one, so the gate never reshapes the toolbar for the people it gates.
 //
-// MUTATION: drop `lock` from groupOptions in IconLibrary.jsx — the signed-out
+// MUTATION: drop `lock` from categoryOptions in IconLibrary.jsx — the signed-out
 // rung fails on "at least one chip carries the lock". Render the lock inline
 // (position:static) in library.css — the width comparison fails.
-// The group chips are read in whichever form the toolbar gives them. The
+// The category chips are read in whichever form the toolbar gives them. The
 // toolbar row never wraps and the icon
-// row also carries the weight segment, so at 1440 the group is its one-line
+// row also carries the style bar, so at 1440 the category is its one-line
 // trigger and the chips are read from the menu it opens. `form` says which.
 async function groupChips(page) {
   await expect(page.locator('.ig-toolbar')).toBeVisible({ timeout: 20000 })
   await page.evaluate(() => document.fonts.ready)
-  const trigger = page.locator('.ig-toolbar .lbry-filtertrig', { hasText: 'Group' })
+  const trigger = page.locator('.ig-toolbar .lbry-filtertrig', { hasText: 'Category' })
   const form = (await trigger.count()) ? 'menu' : 'tray'
   if (form === 'menu') await trigger.click()
-  const tray = page.getByRole('group', { name: 'Filter by icon group' }).first()
+  const tray = page.getByRole('group', { name: 'Icon category' }).first()
   await expect(tray).toBeVisible({ timeout: 20000 })
   return tray.evaluate((el, f) => ({
     form: f,
@@ -606,7 +641,7 @@ async function groupChips(page) {
   }), form)
 }
 
-test('the group chips mark a locked group before it is clicked, at no cost in width', async ({ browser }) => {
+test('the category chips mark a locked category before it is clicked, at no cost in width', async ({ browser }) => {
   test.skip(isLiveIconify(), LIVE)
   const read = async (plan) => {
     const ctx = await browser.newContext({ viewport: { width: 1440, height: 950 } })
@@ -624,17 +659,23 @@ test('the group chips mark a locked group before it is clicked, at no cost in wi
 
   const locked = (r) => r.chips.filter((c) => c.badge)
   // PRESENCE first, so a tray that rendered no chips cannot pass the rest.
-  expect(anon.chips.length, 'the group tray rendered').toBe(4)
+  expect(anon.chips.length, 'the category tray rendered: All, Coloured, Animated and Editable').toBe(4)
+  expect(anon.chips.map((c) => c.name.replace(/ · .*$/, '')), 'the four categories in order').toEqual(['All', 'Coloured', 'Animated', 'Editable'])
   expect(locked(anon).length, 'signed out, at least one chip carries the lock').toBeGreaterThan(0)
   for (const c of anon.chips) {
     expect(c.badge, `${c.name}: the padlock and the tier word travel together`)
       .toBe(/ · (Pro|Log in)$/.test(c.name))
   }
-  expect(anon.chips.map((c) => c.name).filter((n) => /^My icons/i.test(n)), 'My icons is a toggle, not a group chip').toEqual([])
-  expect(locked(anon).map((c) => c.name), 'signed out, every group is locked and asks for Pro').toEqual(
-    ['Coloured · Pro', 'Brand logos · Pro', 'Flags · Pro', 'Emoji · Pro'],
+  expect(anon.chips.map((c) => c.name).filter((n) => /^My icons/i.test(n)), 'My icons is a toggle, not a category chip').toEqual([])
+  expect(locked(anon).map((c) => c.name.replace(/ · .*$/, '')), 'signed out, Coloured and Animated are locked; All and Editable are not').toEqual(
+    ['Coloured', 'Animated'],
   )
-  expect(locked(free).map((c) => c.name), 'a free account opens no group, so the same four stay locked').toEqual(locked(anon).map((c) => c.name))
+  expect(locked(anon).map((c) => c.name), 'signed out, each locked category names the tier it needs').toEqual(
+    [expect.stringMatching(/^Coloured · (Pro|Log in)$/), expect.stringMatching(/^Animated · (Pro|Log in)$/)],
+  )
+  expect(locked(free).map((c) => c.name), 'a free account opens neither, so Coloured and Animated stay locked and ask for Pro').toEqual(
+    ['Coloured · Pro', 'Animated · Pro'],
+  )
   expect(free.chips.filter((c) => / · Log in$/.test(c.name)), 'a signed-in viewer is never told to log in').toEqual([])
   expect(locked(pro), 'Pro sees no locks at all').toEqual([])
   // The width half only means something for the TRAY: it is what the toolbar's
@@ -652,9 +693,14 @@ test('reloading retains all five packs, and listing them never asks /collection'
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } })
   try {
     const page = await ctx.newPage()
-    watch(page, 'visitor reloading cached icon collections')
+    // These three tests are about the live /collection path (its stored answers
+    // and its back-off), which a page that can read the site's own pack lists
+    // never takes. Withholding the lists puts the page on that path; the 404s
+    // are deliberate, so the persona is the one whose refusals are not reported.
+    watch(page, REFUSED)
+    await withholdSnapshots(page)
     await go(page, '/create/icons')
-    await expect(page.locator('.ig-end[data-gate="anon"] .ig-end-p')).toContainText('from 5 sets', { timeout: 20000 })
+    await expect(page.locator('.geg[data-gate="anon"] .geg-p')).toContainText('from 5 sets', { timeout: 20000 })
     await expect(page.locator('.ig .ic :is(img, svg.ig-sym)').first()).toBeVisible()
     // The default listing names its packs from the committed heads, so there is nothing to ask /collection.
     expect(iconifyRequests(ctx).collection).toBe(0)
@@ -662,7 +708,7 @@ test('reloading retains all five packs, and listing them never asks /collection'
     expect(new Set(packs).size).toBe(5)
 
     await page.reload()
-    await expect(page.locator('.ig-end[data-gate="anon"] .ig-end-p')).toContainText('from 5 sets', { timeout: 20000 })
+    await expect(page.locator('.geg[data-gate="anon"] .geg-p')).toContainText('from 5 sets', { timeout: 20000 })
     await expect(page.locator('.ig .ic :is(img, svg.ig-sym)').first()).toBeVisible()
     expect(await page.locator('.ic .ic-pack').allTextContents()).toEqual(packs)
     expect(iconifyRequests(ctx).collection).toBe(0)
@@ -684,8 +730,9 @@ test('a pack listed once is not listed again after a reload', async ({ browser }
     await expect(page.locator('.ig .ic').first()).toBeVisible({ timeout: 20000 })
     await expect(page.locator('.ig-skel')).toHaveCount(0, { timeout: 20000 })
     await expect(page.getByRole('button', { name: 'Icon pack' })).toContainText('Lucide', { timeout: 20000 })
-    // One pack's full listing is the one thing that still needs /collection.
-    expect(iconifyRequests(ctx).collection, 'opening a pack asks for its listing once').toBe(1)
+    // One pack's full listing is read from the site's own copy, once, and never asked of Iconify.
+    expect(iconifyRequests(ctx).snapshot, 'opening a pack reads its listing once').toBe(1)
+    expect(iconifyRequests(ctx).collection, 'a pack the site holds a list for is not asked of Iconify').toBe(0)
 
     await page.reload()
     await expect(page.locator('.ig .ic :is(img, svg.ig-sym)').first()).toBeVisible({ timeout: 20000 })
@@ -693,7 +740,8 @@ test('a pack listed once is not listed again after a reload', async ({ browser }
     await expect(page.locator('.ig .ic').first()).toBeVisible({ timeout: 20000 })
     await expect(page.locator('.ig-skel')).toHaveCount(0, { timeout: 20000 })
     await expect(page.getByRole('button', { name: 'Icon pack' })).toContainText('Lucide', { timeout: 20000 })
-    expect(iconifyRequests(ctx).collection, 'the saved listing answers after a reload').toBe(1)
+    expect(iconifyRequests(ctx).snapshot, 'the saved listing answers after a reload').toBe(1)
+    expect(iconifyRequests(ctx).collection, 'a reload still asks Iconify for no list').toBe(0)
     expect(iconifyRequests(ctx).escaped).toEqual([])
   } finally { await ctx.close() }
 })
@@ -711,6 +759,7 @@ test('an expired collection keeps its pack available when collection requests fa
       localStorage.setItem('uil4b:iconify:collection:lucide', JSON.stringify({ v: 1, at, data: { names, title, credit: null } }))
     }, { names, title: collection.title, at })
     let requests = 0
+    await withholdSnapshots(page)
     await page.route(url => url.hostname === 'api.iconify.design' && url.pathname === '/collection', route => {
       requests++
       return route.fulfill({ status: 429, contentType: 'text/plain', headers: { [ICONIFY_STUB_HEADER]: REFUSED_VALUE }, body: 'Too Many Requests' })
@@ -722,7 +771,7 @@ test('an expired collection keeps its pack available when collection requests fa
     await chooseMenuOption(page, page.getByRole('button', { name: 'Icon pack' }), 'lucide')
     // The pack's full listing is requested, refused, and the copy saved on this device stands in for it.
     await expect.poll(() => requests).toBeGreaterThan(0)
-    const quiet = page.getByRole('status').filter({ hasText: /showing the copy saved on this device/ })
+    const quiet = page.getByRole('status').filter({ hasText: /showing the copy saved on this device/i })
     await expect(quiet).toBeVisible({ timeout: 20000 })
     await expect(quiet.getByRole('button', { name: 'Try again' })).toBeVisible()
     await expect(page.locator('.ig .ic :is(img, svg.ig-sym)').first()).toBeVisible({ timeout: 20000 })
@@ -743,6 +792,7 @@ test('Try again sends at most one collection request per pack on each click', as
     watch(page, 'visitor whose icon catalogue is refused')
     const requests = []
     let refusing = true
+    await withholdSnapshots(page)
     await page.route(url => url.hostname === 'api.iconify.design' && url.pathname === '/collection', route => {
       requests.push(new URL(route.request().url()).searchParams.get('prefix'))
       if (!refusing) return route.fallback()
@@ -754,7 +804,7 @@ test('Try again sends at most one collection request per pack on each click', as
 
     // One pack's full listing is refused: its first icons stand in, with a quiet line.
     await chooseMenuOption(page, page.getByRole('button', { name: 'Icon pack' }), 'tabler')
-    const notice = page.getByRole('status').filter({ hasText: /showing its first icons/ })
+    const notice = page.getByRole('status').filter({ hasText: /showing its first icons/i })
     await expect(notice).toBeVisible({ timeout: 20000 })
     expect(requests).toEqual(['tabler'])
     await notice.getByRole('button', { name: 'Try again' }).click()

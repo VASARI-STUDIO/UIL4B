@@ -118,6 +118,8 @@ function sellingRegions(src) {
   for (const m of code.matchAll(/const PRO_[A-Z_]+ = \[([\s\S]*?)\]/g)) regions.push(m[1])
   // The frozen lists in config/planFacts.js.
   for (const m of code.matchAll(/const (?:PRO|FREE)_[A-Z_]+ = Object\.freeze\(\[([\s\S]*?)\]\)/g)) regions.push(m[1])
+  // The comparison table's rows, which proValue(live) builds for either themes switch.
+  for (const m of code.matchAll(/const proValue = \([^)]*\) => Object\.freeze\(\[([\s\S]*?)\]\)\r?\nexport const PRO_VALUE/g)) regions.push(m[1])
   // A surface that takes its lines from planFacts sells what planFacts says, so
   // its regions are planFacts' regions — read, not assumed.
   if (src !== PLAN_FACTS && /from '\.\.\/config\/planFacts'/.test(src)) regions.push(...sellingRegions(PLAN_FACTS))
@@ -147,7 +149,7 @@ test('the selling regions this test scopes to actually exist', () => {
   // arbitrary list. At least one region has to name a real format.
   const known = EXPORT_FORMATS.map((f) => f.name)
   const plansRegions = sellingRegions(PLANS).join('')
-  assert.ok(known.some((n) => plansRegions.includes(n)) || /listNames|PRO_EXPORTS|FREE_EXPORTS|PRO_EXPORT_NAMES|FREE_EXPORT_NAMES/.test(plansRegions),
+  assert.ok(known.some((n) => plansRegions.includes(n)) || /listNames|PRO_EXPORTS|FREE_EXPORTS|PRO_EXPORT_NAMES|FREE_EXPORT_NAMES|proDocumentsLine|STYLE_GUIDE_EXPORT_NAMES/.test(plansRegions),
     'no export claim is visible inside the parsed benefit lists — the format guard is reading the wrong region')
 })
 
@@ -239,7 +241,8 @@ test('the export dialog and the pricing page read ONE table', () => {
   const code = stripComments(RUNNER)
   assert.match(code, /const fmt = EXPORT_FORMATS\.find\(\(f\) => f\.id === format\)/,
     'the export entitlement gate no longer reads the shared table')
-  assert.match(code, /fmt\.pro && !isPro/, 'the export entitlement gate no longer reads the shared table')
+  assert.match(code, /Boolean\(fmt\.pro\)/, 'the export entitlement gate no longer reads the shared table')
+  assert.match(code, /needsPro && !isPro/, 'the export entitlement gate no longer reads the shared table')
 
   // The dialog's rows (src/config/dialogExport.js) only group ids; every one must be a
   // format of the shared table, or the dialog offers a file the table has never heard of.
@@ -254,7 +257,7 @@ test('Pro is only sold on export benefits that exist', () => {
   // back it. If proOnlyFormats() ever empties, the Pro card must lose the line
   // rather than keep an empty promise — so the assertion is on the pairing, not
   // on the sentence.
-  const claimsExportBenefit = /no “Made with UIL4B” line|watermark-free|credit line/i.test(stripComments(PLANS))
+  const claimsExportBenefit = /no “Made with UI ?L4B” line|watermark-free|credit line/i.test(stripComments(PLANS))
   if (claimsExportBenefit) {
     assert.ok(freeFormats().length > 0,
       'Pro claims a cleaner version of an export that no free user can produce')
@@ -319,13 +322,13 @@ test('/plans derives the numbers inside the sub-line', () => {
   // "six times" is true of the daily ceiling and false of the monthly one
   // (300 against 40).
   const code = stripComments(PLANS)
-  const sub = /const HERO_SUB = `([^`]*)`/.exec(code)
+  const sub = /const HERO_LEAD =\s*`([^`]*)`/.exec(code)
   assert.ok(sub, 'the sub-line constant was not found')
   assert.match(sub[1], /AI from \$\{AI\.free\.daily\} to \$\{AI\.pro\.daily\} generations a day/,
     'the AI ends of the sub-line are typed rather than read from AI_LIMITS')
-  assert.match(sub[1], /\$\{numberWord\(SYSTEMS_TOTAL\)\} colour systems/, 'the colour-system count in the sub-line is typed')
+  assert.match(sub[1], /\$\{numberWord\(COLOUR_SYSTEMS\.length\)\} colour systems/, 'the colour-system count in the sub-line is typed')
   assert.ok(!/\btimes\b/.test(sub[1]), 'the sub-line claims a multiple, which the monthly ceiling does not bear out')
-  assert.ok(!/\d/.test(sub[1].replace(/\$\{[^}]*\}/g, '').replace(/UIL4B/g, '')), 'the sub-line types a digit the config owns')
+  assert.ok(!/\d/.test(sub[1].replace(/\$\{[^}]*\}/g, '').replace(/UI ?L4B/g, '')), 'the sub-line types a digit the config owns')
   assert.ok(!/\bsix times\b|\beight colour systems\b/.test(code), 'the page types a number the config owns')
   assert.match(code, /const AI = AI_LIMITS\b/, 'the sub-line no longer reads AI_LIMITS')
   // The numbers the line prints are the numbers the AI gate enforces, and they
@@ -358,7 +361,10 @@ test('Tailwind and the contrast pairs files are built and free, so they are not 
     assert.ok(freeFormats().some((x) => x.id === id), `${id} is in the free list /plans derives`)
     assert.ok(!unbuiltFormats().some((x) => x.id === id), `${id} is not named as on the way`)
   }
-  assert.deepEqual(unbuiltFormats().map((f) => f.id), ['assets'], 'only the asset bundle is still unbuilt')
+  assert.deepEqual(unbuiltFormats().map((f) => f.id), ['assets'], 'only the asset bundle is still unbuilt: the export dialog has no asset-bundle option')
+  // The formats the export dialog ships (Pro: design system book, brand guidelines, app-ready bundle; the rest Free).
+  assert.deepEqual(proOnlyFormats().map((f) => f.id), ['book', 'guidelines', 'app-bundle'], 'the Pro format list no longer matches what the dialog ships')
+  assert.deepEqual(freeFormats().map((f) => f.id), ['kit', 'html', 'md', 'png', 'jpeg', 'css', 'json', 'tailwind', 'contrast', 'contrast-json'], 'the Free format list no longer matches what the dialog ships')
 })
 
 
@@ -375,6 +381,7 @@ import { buildCodeFile, CODE_FILES } from '../../src/utils/codeFiles.js'
 import { COMMUNITY_PROMPT_ROWS } from '../../src/data/communityPrompts.js'
 import { LIBRARY_PALETTE_ROWS } from '../../src/data/paletteLibrary.js'
 import { LIBRARY_GRADIENT_ROWS } from '../../src/data/gradientLibrary.js'
+import { PROMPT_LIBRARY_OPEN } from '../../src/data/toolTree.js'
 
 const valueRow = (label) => PRO_VALUE.flatMap((g) => g.rows).find((r) => r.label === label)
 
@@ -388,9 +395,11 @@ test('PRO_VALUE rows quote the limits the product enforces', () => {
   assert.equal(valueRow('Icon export size').pro, `Any size from ${CUSTOM_SIZE_MIN} to ${CUSTOM_SIZE_MAX}px`)
   assert.equal(valueRow('Saved projects').free, String(FREE_SAVE_LIMITS.projects))
   assert.equal(valueRow('Icon line styles').pro, `Plus ${LINE_STYLES.filter((s) => s.pro).map((s) => s.name).join(' and ')}`)
-  const libs = valueRow('Palette, gradient and prompt libraries')
+  const libs = valueRow(PROMPT_LIBRARY_OPEN ? 'Palette, gradient and prompt libraries' : 'Palette and gradient libraries')
   assert.match(libs.free, new RegExp(`First ${GALLERY_TIER_LIMITS.free} of each, ${GALLERY_TIER_LIMITS.anonymous} when signed out`))
-  assert.match(libs.pro, new RegExp(`${LIBRARY_TOTALS.palettes} palettes, ${LIBRARY_TOTALS.gradients} gradients and ${LIBRARY_TOTALS.prompts} prompts`))
+  assert.match(libs.pro, PROMPT_LIBRARY_OPEN
+    ? new RegExp(`${LIBRARY_TOTALS.palettes} palettes, ${LIBRARY_TOTALS.gradients} gradients and ${LIBRARY_TOTALS.prompts} prompts`)
+    : new RegExp(`${LIBRARY_TOTALS.palettes} palettes and ${LIBRARY_TOTALS.gradients} gradients$`))
 })
 
 test('"first N of each" is true: every library has at least N rows a Free account may open', () => {
@@ -406,7 +415,7 @@ test('every paid icon pack has a group the plan lines name', () => {
   const paid = Object.entries(ICON_PACK_TIERS).filter(([, t]) => t.tier === 'paid')
   assert.ok(paid.length > 0)
   for (const [prefix, t] of paid) assert.ok(PAID_PACK_GROUPS.includes(t.group), `${prefix} has no paid-pack group`)
-  const line = PRO_POINTS.find((l) => /icons, at any size/.test(l))
+  const line = PRO_POINTS.find((l) => /icons, in any size and line style/.test(l))
   assert.ok(line, 'the icon tick is gone')
   for (const g of PAID_PACK_GROUPS) assert.ok(paid.some(([, t]) => t.group === g), `no paid pack in the "${g}" group`)
 })
@@ -418,4 +427,93 @@ test('the "Made with UIL4B" line is claimed only for the free files that carry o
     const text = await buildCodeFile(id, design, { projectName: 'Lumen', watermark: true })
     assert.equal(text.includes('Made with UIL4B'), f.credit !== false, `${id}: exportFormats.js says ${f.credit !== false ? 'credited' : 'no credit'}, the file disagrees`)
   }
+})
+
+// ── Export themes: no plan line sells them until they export ─────────────────
+import { EXPORT_THEMES_LIVE, EXPORT_THEME_EXPORTS, EXPORT_THEMES, freeThemes, themeExports } from '../../src/config/exportFormats.js'
+import { FREE_POINTS, FREE_LINES, PRO_ROWS, PLANS_LEAD, THEME_FACTS } from '../../src/config/planFacts.js'
+
+test('while the themes are off, no plan line mentions them; the Pro export lines are the panel\'s own', () => {
+  const lines = [...FREE_POINTS, ...PRO_POINTS, ...FREE_LINES, ...PRO_ROWS.flatMap((r) => [r.title, r.sub, r.phoneSub]), PLANS_LEAD].join(' | ')
+  if (EXPORT_THEMES_LIVE) {
+    assert.match(lines, /export themes/, 'the themes are on but no plan line names them')
+    return
+  }
+  for (const word of [/export themes?/i, /Presentation, Ticket/, /brand book/i, /Standards and Specification/]) {
+    assert.ok(!word.test(lines), `a plan line sells the export themes before they export: ${word}`)
+  }
+  for (const f of proOnlyFormats().filter((x) => x.group === 'book' || x.group === 'guidelines')) {
+    assert.ok(PRO_POINTS.at(-1).includes(f.name), `Pro no longer names ${f.name}`)
+  }
+})
+
+test('what the theme lines promise is what the theme data gates', () => {
+  // The guidelines are free in the Free pair, the UI kit in the themes that give it away (Standards, for now); the rest is Pro.
+  assert.equal(freeThemes().length, THEME_FACTS.freeCount)
+  for (const t of EXPORT_THEMES) {
+    for (const e of themeExports(t.id)) {
+      const free = (t.tier === 'free' && e.id === 'brand-guidelines') || Boolean(t.freeExports?.includes(e.id))
+      assert.equal(e.pro, !free, `${t.id}/${e.id}: the gate disagrees with the tier and the theme's free exports`)
+    }
+  }
+  assert.deepEqual(EXPORT_THEME_EXPORTS.filter((e) => !e.proOnly).map((e) => e.id), ['brand-guidelines', 'ui-kit'], 'only the guidelines and the UI kit can be free')
+})
+
+test('the themes are not sold as formats: no theme export is a Pro format in the table', () => {
+  const formatNames = new Set(EXPORT_FORMATS.map((f) => f.name))
+  for (const e of EXPORT_THEME_EXPORTS.filter((x) => x.proOnly)) assert.ok(!formatNames.has(e.name), `${e.name} is in the format table without being built`)
+})
+
+
+// ── The comparison table tells the truth about the UI kit and the themes ─────
+import { proValue, sameExportNames } from '../../src/config/planFacts.js'
+import { documentFormats } from '../../src/config/exportFormats.js'
+
+const exportsGroup = (live) => proValue(live).find((g) => g.group === 'Exports').rows
+
+test('with the themes live, the Exports group has a themes row: Free previews all and exports the UI kit in its free themes, Pro gets every theme', () => {
+  const row = exportsGroup(true).find((r) => r.label === 'Export themes')
+  assert.ok(row, 'the comparison table has no export-themes row')
+  assert.ok(row.free.startsWith(`Preview all ${EXPORT_THEMES.length}`), row.free)
+  assert.ok(row.free.includes(`Brand guidelines in ${freeThemes().length}`), row.free)
+  assert.ok(row.free.endsWith('The UI kit in Standards'), row.free)
+  for (const t of freeThemes()) assert.ok(row.free.includes(t.name), `${t.name} is a free theme the row leaves out`)
+  assert.ok(row.pro.startsWith(`All ${EXPORT_THEMES.length}`), row.pro)
+  // The row prints numerals, never number words.
+  // That covers the export count in the Pro cell as well as the theme counts.
+  assert.ok(!/\b(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\b/i.test(`${row.free} ${row.pro}`), 'a count in the row is spelled as a word')
+})
+
+test('with the themes off, the table has no themes row and still lists every Pro format the dialog offers', () => {
+  const rows = exportsGroup(false)
+  assert.ok(!rows.some((r) => /theme/i.test(r.label)), 'a themes row shows before the themes export')
+  // With the themes live a format whose theme export is free in some theme is told by the themes row, not as Pro-only.
+  const THEME_OF_GROUP = { guidelines: 'brand-guidelines', book: 'brand-book', kit: 'ui-kit' }
+  const freeInSomeTheme = (f) => Boolean(THEME_OF_GROUP[f.group]) && EXPORT_THEMES.some((t) => themeExports(t.id).some((e) => e.id === THEME_OF_GROUP[f.group] && !e.pro))
+  for (const live of [true, false]) {
+    for (const f of documentFormats().filter((x) => x.live && x.pro && !(live && freeInSomeTheme(x)))) {
+      assert.ok(exportsGroup(live).some((r) => r.label === f.name && r.free === null && r.pro === 'Included'), `${f.name} is a Pro format the dialog still offers, missing with live=${live}`)
+    }
+  }
+})
+
+test('"Same on both plans" does not name the UI kit while it differs by plan', () => {
+  assert.ok(!/\bUI kit\b/.test(sameExportNames(true)), 'the UI kit is listed as the same on both plans')
+  assert.ok(/\bUI kit\b/.test(sameExportNames(false)), 'with the themes off the UI kit is the same on both plans')
+  assert.match(PLANS, /sameExportNames\(\)/, 'Pricing.jsx no longer reads the same-on-both names from planFacts')
+})
+// ── The homepage plans section sells only what the plan lists say ────────────
+test('the homepage plans section reads its lines from planFacts and its amounts from plansPrices', () => {
+  const lists = stripComments(read('src/components/home/PlanLists.jsx'))
+  const section = stripComments(read('src/components/home/HomePlans.jsx'))
+  assert.match(lists, /from '\.\.\/\.\.\/config\/planFacts'/)
+  assert.match(lists, /\bfreeLines\b/)
+  assert.match(lists, /\bproRows\b/)
+  assert.match(lists, /\bFREE_EXCLUSION_FULL\b/)
+  assert.doesNotMatch(section, /\bplansLead\b/, 'the homepage plans section shows the /plans lead under its heading again')
+  assert.match(section, /\bplanPriceFacts\b/)
+  assert.match(section, /usePrices\(\{ enabled: near \}\)/, 'the prices are not held back until the section is near')
+  // The figure of two Pro pages is true only once the themes export.
+  assert.match(section, /\{live && <PlanFigure \/>\}/, 'the figure shows without the themes switch')
+  assert.match(section, /themeById/, 'the figure\'s alt text is not read from the theme data')
 })

@@ -1,41 +1,37 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { useProject } from '../../contexts/ProjectContext'
 import { useSubscription } from '../../contexts/SubscriptionContext'
+import { useAuth } from '../../contexts/AuthContext'
 import useExportDesign from '../../hooks/useExportDesign'
-import { usePrices, useProPrice, formatPrice } from '../../hooks/usePrices'
-import { resolveOffers } from '../../config/planFacts'
-import { PLAN_LADDER } from '../../config/planLadder'
-import { defaultTemplate, liveTemplates, readExportTemplates } from '../../config/exportTemplates'
-import { templateThumb } from '../../utils/exportTemplateThumb'
+import { liveTemplates } from '../../config/exportTemplates'
 import { readLogo } from '../../utils/brandLogo'
 import { readIdentity } from '../../utils/kitIdentity'
 import { formatFileName } from '../../utils/exportFileName'
-import { trialLabel } from '../../utils/kitGalleryPick'
-import ExportFormatSwitch from '../ExportFormatSwitch'
-import ExportTemplatePicker from '../ExportTemplatePicker'
-import ExportProPreview from '../ExportProPreview'
-import ExportProTag from '../ExportProTag'
 import KitIdentityFields from '../KitIdentityFields'
 import BrandLogoField from '../BrandLogoField'
-import ExportFreePreview from './ExportFreePreview'
+import ExportSignIn from './ExportSignIn'
+import { UI_KIT_PAGES, freeGuidelinesThemeNames, freeThemeNames, pickerTheme, themedFile, themedZipName } from '../../config/exportThemePicker'
 
-// The main column of the Export dialog (Preview, File, Layout, Details) and the
-// dock under it. Everything here follows the category and file the rail and the
-// File step have chosen; the building is done by useExportRunner, one level up.
+// The file details of the Export dialog (what the files are called, the layout note, the name and logo) and the dock under it.
+// Everything here follows the category and file the rail and the tabs have chosen; the building is done by useExportRunner, one
+// level up. The picture, the file switch and the gallery are ExportPreview's.
 
 // What each file is called, what it is, and what the button says. Keyed by
 // format id, so the book's PDF and the slides' PDF each keep their own sentence.
 const FILE_COPY = {
-  book: { label: 'PDF', blurb: 'A4 pages, ready to save as PDF. Text stays sharp at any size.', action: 'Export PDF' },
+  book: { label: 'PDF', blurb: 'The brand book as a print document, in light and dark. It opens in a print window: choose Save as PDF there.', action: 'Export PDF' },
   'book-png': { label: 'PNG pages', blurb: '2K page images, 1448 by 2048 px, in one zip.', action: 'Export PNG pages' },
-  'book-html': { label: 'HTML', blurb: 'Opens offline in any browser.', action: 'Export HTML' },
-  guidelines: { label: 'PDF', blurb: 'A 16:9 deck, ready to present or print.', action: 'Export PDF' },
-  'guidelines-html': { label: 'HTML', blurb: 'Opens offline in any browser.', action: 'Export HTML' },
+  'book-html': { label: 'HTML', blurb: 'The brand book as a site, in light and dark, in one zip. It opens offline.', action: 'Export HTML' },
+  guidelines: { label: 'PDF', blurb: (n) => `The ${n}-page brand guidelines as a print document. It opens in a print window: choose Save as PDF there.`, action: 'Export PDF' },
+  'guidelines-html': { label: 'HTML', blurb: (n) => `The ${n} guidelines pages as HTML, in one zip. They open offline.`, action: 'Export HTML' },
   html: { label: 'HTML', blurb: 'An A4 booklet. Prints to PDF from your browser.', action: 'Export style guide' },
   png: { label: 'PNG', blurb: 'One A4 sheet at 2x, for decks and tickets.', action: 'Export style guide' },
   jpeg: { label: 'JPEG', blurb: 'The same sheet, smaller file.', action: 'Export style guide' },
   md: { label: 'Markdown', blurb: 'For Notion or Google Docs.', action: 'Export style guide' },
-  kit: { label: 'HTML', blurb: 'One HTML file. Opens offline and carries its CSS, JSON and fonts.', action: 'Export UI kit' },
+  'style-guide': { label: 'Themed PDF', blurb: 'The style guide in the chosen theme as a print document. It opens in a print window: choose Save as PDF there.', action: 'Export PDF' },
+  'style-guide-html': { label: 'Themed HTML', blurb: 'The style guide in the chosen theme as HTML, in one zip. It opens offline.', action: 'Export HTML' },
+  'style-guide-md': { label: 'Themed Markdown', blurb: 'The themed style guide as Markdown, for Notion or Google Docs.', action: 'Export Markdown' },
+  kit: { label: 'ZIP', blurb: `One zip: ${UI_KIT_PAGES} pages and code`, action: 'Export UI kit' },
   css: { label: 'CSS stylesheet', blurb: 'Custom properties for your palette, tints, semantic colours and type. Drop it into any site.', action: 'Export CSS' },
   json: { label: 'JSON', blurb: 'The same tokens in the W3C Design Tokens format, for token pipelines.', action: 'Export JSON' },
   tailwind: { label: 'Tailwind theme', blurb: 'A Tailwind v4 @theme file. Import it after Tailwind and your colours, fonts and type sizes become utilities.', action: 'Export Tailwind theme' },
@@ -47,13 +43,17 @@ const FILE_COPY = {
 // Where the free credit sits in each code file, for the dock line. The contrast
 // files carry none.
 const CREDIT_LINE = {
-  css: 'The file ends with a small ‘Made with UIL4B’ credit comment.',
-  tailwind: 'The file ends with a small ‘Made with UIL4B’ credit comment.',
-  json: 'The file’s description carries a small ‘Made with UIL4B’ credit.',
+  css: 'The file ends with a small ‘Made with UI L4B’ credit comment.',
+  tailwind: 'The file ends with a small ‘Made with UI L4B’ credit comment.',
+  json: 'The file’s description carries a small ‘Made with UI L4B’ credit.',
   contrast: 'This file carries no credit line.',
   'contrast-json': 'This file carries no credit line.',
 }
 const copyOf = (id) => FILE_COPY[id] || { label: String(id).toUpperCase(), blurb: '', action: 'Export' }
+
+/** The file types a category makes, as the switch lists them: { id, label }. */
+// eslint-disable-next-line react-refresh/only-export-components
+export const fileOptions = (cat) => cat.files.map((id) => ({ id, label: copyOf(id).label }))
 
 // What the dock tells someone whose PDF has opened in a print window.
 const PRINT_LINE = 'In the print dialog choose Save as PDF, Margins None, and turn Headers and footers off.'
@@ -115,34 +115,6 @@ function NameLine({ lead, name, project, onRenameState }) {
   )
 }
 
-// The picture at the top of the column. The two Pro documents are drawn by
-// ExportProPreview, blurred in the pixels for a free account (and while the plan
-// is read, never sharp on a guess); the free ones by the free preview. Both sit
-// in a box whose height is reserved before any picture lands.
-function Preview({ cat, file, name, fileProject, isPro, checking, design, chosen }) {
-  const kind = cat.preview
-  if (kind === 'book' || kind === 'guidelines') {
-    // The book as page images has its own single layout, so it shows the default one.
-    const template = file === 'book-png' ? defaultTemplate('book') : chosen[cat.layouts]
-    return (
-      <div className={`xd-frame xd-frame--${kind}`}>
-        <ExportProPreview kind={kind} template={template} design={design} projectName={name} blurred={!isPro} showLock={false} fit />
-        {!isPro && !checking && (
-          <div className="xd-lock">
-            <ExportProTag className="xd-pro" />
-            <span>Pro export</span>
-          </div>
-        )}
-      </div>
-    )
-  }
-  return (
-    <div className="xd-prev">
-      <ExportFreePreview kind={kind} file={file} watermark={!isPro} project={fileProject} />
-    </div>
-  )
-}
-
 // The files a category makes, one row each: the name as it will download, then what
 // is in it. The row for the chosen file is marked. On the phone sheet a category with
 // several files folds to one line ("4 files") that opens in place.
@@ -163,7 +135,7 @@ function Manifest({ rows, file, folded }) {
       <ul className="xd-man-rows" id={rowsId} hidden={!shown}>
         {rows.map((r) => (
           <li key={r.id} className="xd-man-row" aria-current={r.id === file ? 'true' : undefined}>
-            <span className="xd-man-n">{r.saved}</span>
+            <span className={`xd-man-n${r.plain ? ' is-plain' : ''}`}>{r.saved}</span>
             <span className="xd-man-d">{r.blurb}</span>
           </li>
         ))}
@@ -172,18 +144,27 @@ function Manifest({ rows, file, folded }) {
   )
 }
 
-export default function ExportSteps({ cat, file, onFile, onLayout, name, fileProject = '', project, strip, coming, onRenameState }) {
+export default function ExportSteps({ cat, file, name, fileProject = '', project, strip, onRenameState, theme }) {
   const uid = useId()
-  const { isPro, planKnown } = useSubscription()
-  const { design: working, updateDesign } = useProject()
+  const { isPro } = useSubscription()
+  const { design: working } = useProject()
   const design = useExportDesign()
-  const checking = planKnown === false
-  const chosen = readExportTemplates(working)
-  const files = cat.files.map((id) => ({ id, ...copyOf(id) }))
+  // The guidelines blurbs count the chosen theme's pages: a guidelines-only theme draws twelve, the others thirty-three.
+  const guidePages = pickerTheme(theme).guidePages
+  const files = cat.files.map((id) => {
+    const copy = copyOf(id)
+    return { id, ...copy, blurb: typeof copy.blurb === 'function' ? copy.blurb(guidePages) : copy.blurb }
+  })
   // A Pro kit is filed under its identity name when it has one (uiKitExport.js).
   const identityName = isPro ? readIdentity(design).name : ''
-  const rows = files.map((f) => ({ ...f, saved: formatFileName(f.id === 'kit' && identityName ? identityName : fileProject, f.id) }))
-  const showLayout = Boolean(cat.layouts) && liveTemplates(cat.layouts).length > 1
+  // A themed zip is named for its theme; a themed PDF is not saved at all, it opens as a print document, so it carries no file name.
+  const rows = files.map((f) => {
+    if (!themedFile(f.id)) return { ...f, saved: formatFileName(f.id === 'kit' && identityName ? identityName : fileProject, f.id) }
+    const zip = themedZipName(f.id === 'kit' && identityName ? identityName : fileProject, f.id, theme)
+    return zip ? { ...f, saved: zip } : { ...f, saved: 'Print document', plain: true }
+  })
+  const themed = Boolean(themedFile(file))
+  const showLayout = !themed && Boolean(cat.layouts) && liveTemplates(cat.layouts).length > 1
   const lead = NAME_LEAD[cat.preview]
   const hasLogo = Boolean(readLogo(working))
 
@@ -195,7 +176,7 @@ export default function ExportSteps({ cat, file, onFile, onLayout, name, filePro
       <>
         <NameLine lead={lead} name={name} project={project} onRenameState={onRenameState} />
         <BrandLogoField />
-        {!hasLogo && <p className="xd-note">Add a logo and the slides gain a logo section.</p>}
+        {!hasLogo && <p className="xd-note">Until you add a logo, the logo slides show a placeholder.</p>}
       </>
     )
   } else if (cat.preview === 'guide') {
@@ -206,41 +187,22 @@ export default function ExportSteps({ cat, file, onFile, onLayout, name, filePro
       : (
         <>
           <NameLine lead={lead} name={name} project={project} onRenameState={onRenameState} />
-          <p className="xd-note">Pro adds your description and logo, and removes the UIL4B mark.</p>
+          <p className="xd-note">Pro adds your description and logo, and removes the UI L4B mark.</p>
         </>
       )
   }
 
   return (
     <>
-      <Preview cat={cat} file={file} name={name} fileProject={fileProject} isPro={isPro} checking={checking} design={design} chosen={chosen} />
-
       <section className="xd-step" aria-labelledby={`${uid}-file`}>
         <h3 className="xd-step-l" id={`${uid}-file`}>File</h3>
-        {files.length > 1 && (
-          <ExportFormatSwitch
-            label={`${cat.name} file type`}
-            options={files.map((f) => ({ id: f.id, label: f.label }))}
-            value={file}
-            onChange={onFile}
-          />
-        )}
         <Manifest rows={rows} file={file} folded={strip && rows.length > 1} />
       </section>
 
       {showLayout && (
         <section className="xd-step" aria-labelledby={`${uid}-layout`}>
           <h3 className="xd-step-l" id={`${uid}-layout`}>Layout</h3>
-          {file === 'book-png'
-            ? <p className="xd-note">PNG pages use one layout.</p>
-            : (
-              <ExportTemplatePicker
-                format={cat.layouts}
-                value={chosen[cat.layouts]}
-                onChange={(id) => { updateDesign({ exportTemplates: { [cat.layouts]: id } }); onLayout?.() }}
-                thumbs={templateThumb}
-              />
-            )}
+          <p className="xd-note">PNG pages use one layout.</p>
         </section>
       )}
 
@@ -250,57 +212,54 @@ export default function ExportSteps({ cat, file, onFile, onLayout, name, filePro
           {details}
         </section>
       )}
-
-      {strip && coming && <p className="xd-coming">{coming}</p>}
     </>
   )
 }
 
-// The dock: what the click will make and what it costs, then the buttons. The
-// status line is one live region, mounted empty; an error is its own alert.
-// `upgrade` is 'checkout' (a saved project: the trial) or 'plans' for a free
-// account on a Pro file; `onPrimary` decides what the click does.
-export function ExportDock({ cat, file, busy, stage, error, notice, done, upgrade, onPrimary, onCopy, primaryRef }) {
+// The dock: what the click will make, then the buttons. The status line is one live
+// region, mounted empty; an error is its own alert. A Pro file says the same thing
+// whether the click goes to checkout or to /plans (one offer, one wording; the page
+// it lands on carries the price). The work in progress is said on the button only.
+// `onPrimary` decides what the click does: after an export it is "Done" and closes the
+// dialog, and `onAnother` is the other way on, back to the file step. After a 429 the
+// button counts `retryIn` seconds down (aria-disabled, and still readable), then is live again.
+export function ExportDock({ cat, file, busy, stage, error, notice, done, retryIn = 0, onPrimary, onAnother, onCopy, primaryRef, locked: lockedBy, signingIn = false, onSignIn, templates = null, wayOut = null, onWayOut }) {
   const { isPro, planKnown } = useSubscription()
-  const proPrice = useProPrice()
-  const { prices } = usePrices()
+  const { user } = useAuth()
   const checking = planKnown === false
-  const locked = cat.pro && !isPro
-  const trialDays = PLAN_LADDER.find((e) => e.id === 'yearly')?.trialDays || 0
-  // Read once when the dock mounts, so the cancel-by date holds still while it is open.
-  const [mountedAt] = useState(() => Date.now())
-  const trialEnd = new Date(mountedAt + trialDays * 86400000).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })
-  const yearly = resolveOffers({ prices, currency: proPrice.currency, loaded: proPrice.loaded }).offers.find((o) => o.checkoutPlan === 'yearly')
-  const price = yearly?.available ? formatPrice(yearly.total, proPrice.currency) : null
+  const locked = lockedBy ?? (cat.pro && !isPro)
+  const waiting = retryIn > 0
   const doneInfo = done && typeof done === 'object' ? done : null
   const savedFile = doneInfo?.file || doneInfo?.filename || ''
 
-  let line = null
-  if (error) line = null
-  else if (busy) line = BUSY_LABEL[stage] || 'Exporting…'
+  let line
+  if (error || busy) line = null
   else if (notice) line = <><strong>{notice.lead}</strong> {notice.detail}</>
   else if (done) {
     line = doneInfo?.opened
       ? <><strong>Opened</strong> in a new tab. {PRINT_LINE}</>
       : <><strong>Downloaded</strong>{savedFile ? ` ${savedFile}.` : '.'}</>
   } else if (checking) line = 'Checking your plan…'
-  else if (locked && upgrade === 'checkout') {
-    if (trialDays > 0) {
-      const then = price ? `, then ${price} a year until you cancel.` : proPrice.loaded ? ', then billed yearly until you cancel.' : '.'
-      line = <><strong>{trialDays} {trialDays === 1 ? 'day' : 'days'} free</strong>{then} Cancel before {trialEnd} and you pay nothing.{proPrice.loaded && !price ? ' Checkout shows the price before you pay.' : ''}</>
-    } else line = 'Checkout shows the price before you pay.'
-  } else if (locked) {
+  else if (locked) {
     // The bundle has no free, marked version, so "no watermark" would promise a difference that isn't there.
-    line = cat.preview === 'bundle' ? <><strong>Pro</strong> unlocks the app-ready bundle.</> : <><strong>Pro</strong> unlocks this file with no watermark.</>
+    line = cat.preview === 'bundle' ? <><strong>Pro</strong> unlocks the app-ready bundle.</>
+      : cat.preview === 'kit' ? <><strong>Pro theme.</strong> The UI kit is free in {freeThemeNames('kit')}. The guidelines are free in {freeGuidelinesThemeNames()}.</>
+        : cat.preview === 'guidelines' ? <><strong>Pro theme.</strong> The guidelines are free in {freeGuidelinesThemeNames()}.</>
+        : <><strong>Pro</strong> unlocks this file.</>
   } else if (isPro) line = cat.preview === 'bundle' ? <strong>Included in Pro.</strong> : <><strong>Included in Pro.</strong> No watermark.</>
+  else if (!user) line = <><strong>Free with an account.</strong> Log in to export. The file carries a small ‘Made with UI L4B’ mark.</>
   else if (cat.preview === 'code') line = <><strong>Free.</strong> {CREDIT_LINE[file] || CREDIT_LINE.css}</>
-  else line = <><strong>Free.</strong> The file carries a small ‘Made with UIL4B’ mark.</>
+  else line = <><strong>Free.</strong> The file carries a small ‘Made with UI L4B’ mark.</>
 
   let label = copyOf(file).action
   if (busy) label = BUSY_LABEL[stage] || 'Exporting…'
   else if (checking) label = 'Checking your plan…'
-  else if (locked) label = upgrade === 'checkout' ? (trialDays > 0 ? trialLabel(trialDays) : 'Continue to checkout') : 'Unlock with Pro'
-  else if (done) label = 'Export again'
+  else if (waiting) label = `Try again in ${retryIn >= 60 ? `${Math.floor(retryIn / 60)}:${String(retryIn % 60).padStart(2, '0')}` : `${retryIn}s`}`
+  else if (locked) label = 'Upgrade to Pro'
+  else if (done) label = 'Done'
+
+  // The sign-in step takes the dock over: the same form as the account dialog, in place.
+  if (signingIn) return <div className="xd-dock xd-dock--signin"><ExportSignIn onDone={onSignIn} /></div>
 
   return (
     <div className="xd-dock">
@@ -309,12 +268,27 @@ export function ExportDock({ cat, file, busy, stage, error, notice, done, upgrad
         {error && <p className="xd-error" role="alert">{error}</p>}
       </div>
       <div className="xd-dock-acts">
+        {templates && (
+          <button type="button" className="btn xd-act xd-templates" onClick={templates.onClick} aria-pressed={templates.open} disabled={busy}>
+            {templates.open ? 'Back to preview' : 'View templates'}
+          </button>
+        )}
+        {locked && wayOut && !done && (
+          <button type="button" className="xd-link xd-wayout" onClick={onWayOut} disabled={busy}>
+            {wayOut.label}
+          </button>
+        )}
         {cat.preview === 'code' && (
           <button type="button" className="btn xd-act" onClick={onCopy} disabled={busy}>
             Copy file
           </button>
         )}
-        <button type="button" className="btn btn-accent xd-act xd-primary" ref={primaryRef} onClick={onPrimary} disabled={busy || checking}>
+        {done && !busy && (
+          <button type="button" className="btn btn-ghost xd-act xd-act--quiet" onClick={onAnother}>
+            Export another file
+          </button>
+        )}
+        <button type="button" className="btn btn-accent xd-act xd-primary" ref={primaryRef} onClick={onPrimary} disabled={busy || checking} aria-disabled={waiting || undefined}>
           {label}
         </button>
       </div>

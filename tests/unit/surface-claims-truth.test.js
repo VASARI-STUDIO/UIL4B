@@ -155,7 +155,7 @@ test('/info reads its guide list from the registry rather than typing it', () =>
 
 test('/info links to no retired URL and to nothing without a title', () => {
   const retired = new Set(LEGACY_REDIRECTS.map(([from]) => from))
-  const links = [...INFO.matchAll(/to="(\/[^"]*)"/g)].map((m) => m[1].split('#')[0])
+  const links = [...INFO.matchAll(/to="(\/[^"]*)"/g)].map((m) => m[1].split('#')[0].split('?')[0])
   // POSITIVE CONTROL: the page links out to Settings and Projects at least.
   assert.ok(links.length >= 3, `only ${links.length} literal links found on /info — the extractor is broken`)
   for (const route of links) {
@@ -281,7 +281,7 @@ test('/info stops calling sign-in optional while taking a file away needs an acc
 
 test('/sitemap does not promise a Soon group in its Create lede or type a Discover blurb', () => {
   const map = stripComments(read('src/pages/SiteMap.jsx'))
-  const lede = map.match(/<h2 className="spt-h2" id="smap-create">Create<\/h2>\s*(?:\{\}\s*)?<p className="spt-sub">([^<]+)<\/p>/)
+  const lede = map.match(/<h2 className="mk-h2" id="smap-create">Create<\/h2>\s*(?:\{\}\s*)?<p className="mk-body mk-sub">([^<]+)<\/p>/)
   assert.ok(lede && /colour/.test(lede[1]), 'the Create lede on /sitemap is gone or has changed shape')
   if (CREATE_GROUPS.some((g) => g.id === 'component' && g.soon)) {
     assert.ok(!/\bcomponents\b/i.test(lede[1]),
@@ -301,7 +301,7 @@ test('/sitemap does not promise a Soon group in its Create lede or type a Discov
   const discover = map.slice(start, end)
   assert.ok(discover.includes('note={g.desc}'), "the Discover column no longer renders each group's desc from the registry")
   if (DISCOVER_GROUPS.some((g) => g.soon)) {
-    const typed = discover.match(/<p className="spt-gdesc">[^{<][^<]*/)
+    const typed = discover.match(/<p className="mk-body mk-gdesc">[^{<][^<]*/)
     assert.equal(typed, null,
       `/sitemap types a Discover description again (${typed?.[0]}) while a Discover group is still Soon; `
       + "the rows beneath already carry each group's own desc from toolTree.js")
@@ -313,13 +313,24 @@ test('/sitemap does not promise a Soon group in its Create lede or type a Discov
 test('/community does not promise a submission will appear while nothing shows the queue', () => {
   // A public feed would call listQueue() outside the admin. Read the callers:
   // the day one exists, the sentence is true and this check retires itself.
-  const files = ['src/pages/Community.jsx', 'src/pages/SurfaceIndex.jsx', 'src/components/discover/CommunityCard.jsx']
+  // The community page is split: submitting lives in useCommunityHub.js, and
+  // the sentences a person reads are in the page, its dialogs and the profile.
+  const communityFiles = [
+    'src/pages/Community.jsx',
+    'src/pages/CommunityPiece.jsx',
+    'src/pages/CommunityProfile.jsx',
+    'src/components/community/useCommunityHub.js',
+    'src/components/community/ShareDialogs.jsx',
+    'src/components/community/pieceUi.jsx',
+    'src/components/community/pieceActions.js',
+  ]
+  const files = [...communityFiles, 'src/pages/SurfaceIndex.jsx', 'src/components/discover/CommunityCard.jsx']
   const publicFeed = files.some((f) => stripComments(read(f)).includes('listQueue('))
   if (publicFeed) return
-  const community = stripComments(read('src/pages/Community.jsx'))
+  const community = communityFiles.map((f) => stripComments(read(f))).join('\n')
   assert.ok(community.includes('publishToQueue('),
-    'Community.jsx no longer submits to the queue; this check is reading the wrong page')
-  for (const phrase of ['before it appears', 'appears publicly']) {
+    'the community files no longer submit to the queue; this check is reading the wrong page')
+  for (const phrase of ['before it appears', 'appears publicly', 'will appear here']) {
     assert.ok(!community.includes(phrase),
       `/community says a submission is reviewed "${phrase}" again, and no file outside `
       + 'src/components/admin calls listQueue() — an approved design is shown to nobody but its '

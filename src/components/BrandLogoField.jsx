@@ -117,7 +117,7 @@ async function shrinkRaster(dataUrl) {
     if (logoBytes(out) <= MAX_LOGO_BYTES) return { src: out, width: tw, height: th }
   }
   throw new Error(
-    `That image is too detailed to store under ${MAX_LOGO_LABEL}. Upload an SVG — vector artwork always fits, and it stays sharp at any size.`,
+    `That image is too detailed to store under ${MAX_LOGO_LABEL}. Upload an SVG. Vector artwork always fits, and it stays sharp at any size.`,
   )
 }
 
@@ -126,7 +126,7 @@ async function shrinkRaster(dataUrl) {
 const USE_COPY = {
   guidelines: {
     set: 'Used on the cover, the mark page, every brand ground and the clear-space rule.',
-    empty: 'Optional. It adds the mark, the mark on every brand ground, and the clear-space rule. Without one, those pages are left out, and the last page says so.',
+    empty: 'Optional. It adds the mark, the mark on every brand ground, and the clear-space rule. Without one, those pages show a placeholder mark.',
     grounds: true,
   },
   kit: {

@@ -56,21 +56,21 @@ test.describe('/sitemap keeps every route inside its row', () => {
         const misaligned = []
         let checked = 0
         for (const li of document.querySelectorAll('li[data-route]')) {
-          const row = li.querySelector('.spt-row')
-          const text = row && row.querySelector('.spt-row-text')
-          const route = text && text.querySelector('.spt-route')
+          const row = li.querySelector('.mk-row')
+          const text = row && row.querySelector('.mk-row-text')
+          const route = text && text.querySelector('.mk-route')
           if (!route) continue
           checked++
           const rowBox = row.getBoundingClientRect()
           const textBox = text.getBoundingClientRect()
           // Every segment must sit inside the row's text column, which is itself inside the row.
-          for (const seg of route.querySelectorAll('.spt-route-seg')) {
+          for (const seg of route.querySelectorAll('.mk-route-seg')) {
             const b = seg.getBoundingClientRect()
             const over = Math.max(b.right - textBox.right, textBox.left - b.left, b.right - rowBox.right)
             if (over > 0.5) escaped.push(`${li.getAttribute('data-route')} ${seg.textContent} overflows by ${over.toFixed(1)}px`)
           }
           // The title, note and route share one left edge.
-          const lefts = [text.querySelector('.spt-lbl'), text.querySelector('.spt-note'), route]
+          const lefts = [text.querySelector('.mk-lbl'), text.querySelector('.mk-note'), route]
             .filter(Boolean).map((el) => el.getBoundingClientRect().left)
           if (Math.max(...lefts) - Math.min(...lefts) > 0.5) misaligned.push(`${li.getAttribute('data-route')} lines start at ${lefts.map((n) => n.toFixed(1)).join(' / ')}`)
         }
@@ -123,8 +123,8 @@ test.describe('/sitemap keeps every route inside its row', () => {
       await go(page, '/sitemap')
       await settle(page)
       const rows = await page.evaluate(() => Array.from(document.querySelectorAll('li[data-route]')).map((li) => {
-        const route = li.querySelector('.spt-route')
-        const els = route ? [route, ...route.querySelectorAll('.spt-route-seg')] : []
+        const route = li.querySelector('.mk-route')
+        const els = route ? [route, ...route.querySelectorAll('.mk-route-seg')] : []
         return {
           declared: li.getAttribute('data-route'),
           shown: route ? route.textContent.trim() : null,
@@ -188,7 +188,9 @@ test.describe('/principles has a clean heading outline', () => {
       const list = col.querySelector('ul')
       const labelledBy = list ? list.getAttribute('aria-labelledby') : null
       return {
-        label: label ? label.textContent.trim() : null,
+        // innerText, not textContent: the label carries a desktop span and a phone span, and
+        // textContent reads both. At 1280 only the desktop one ("Built free") is painted.
+        label: label ? label.innerText.trim() : null,
         tag: label ? label.tagName : null,
         bound: !!(labelledBy && label && labelledBy === label.id),
         items: list ? list.querySelectorAll('li').length : 0,
@@ -196,7 +198,7 @@ test.describe('/principles has a clean heading outline', () => {
     }))
 
     expect(cols).toHaveLength(3)
-    expect(cols.map((c) => c.label)).toEqual(['Built, free', 'Built, Pro', 'Not built'])
+    expect(cols.map((c) => c.label)).toEqual(['Built free', 'Built Pro', 'Not built'])
     for (const col of cols) {
       expect(col.tag, 'a column label must not claim a heading level').not.toMatch(/^H[1-6]$/)
       expect(col.bound, `"${col.label}" must name its own list`).toBe(true)
@@ -211,7 +213,7 @@ test.describe('/principles has a clean heading outline', () => {
 //
 // It does not qualify for the Inline exception. 58-target-size-24.spec.js
 // documents the one control on these surfaces that does (.app-footer-attrib,
-// "Dylan Coleman" inside the sentence "Built in Brisbane by …"); .prn-go is a
+// the credit name inside the sentence "Built in Brisbane by …"); .prn-go is a
 // standalone call to action on its own line. /principles is simply not one of
 // the four routes 58 measures, which is how a fifth control stayed under the
 // bar after that sweep fixed the other four.

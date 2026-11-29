@@ -45,11 +45,11 @@ import { LIBRARY_TOTALS } from '../../data/libraryTotals.js'
 //   Offered billing cadences             Monthly and Yearly, derived from
 //                                         planLadder.js. Quarterly is absent
 //                                         from the offered ladder.
-//   "Cancel Pro any time" · "Cancel? From  The Stripe Customer Portal has no
-//   the dashboard, in two clicks"          cancellation flow enabled
-//                                         ([stripe-retention-config]); /plans
-//                                         deleted this claim by name and
-//                                         surface-claims-truth.test.js bans it.
+//   "Cancel Pro any time" · "Cancel? From  Cancelling works from the Stripe
+//   the dashboard, in two clicks"          portal, at the end of the paid
+//                                         period. "In two clicks" is not a
+//                                         path anyone has counted, so it stays
+//                                         out (spectrum-truth.test.js).
 //   "138 kits exported · 27 designers ·   Fabricated. Removed entirely; nothing
 //   4 studios · 9,176 palettes"            replaces it. See PROOF below.
 //   "Copy as CSS, JSON, Tailwind or        CSS, JSON and Tailwind are `Soon` in
@@ -197,7 +197,7 @@ export const FREE_POINTS = [
   `All ${numberWord(TOOL_COUNT)} tools, without an account`,
   `${AI_LIMITS.free.daily} AI generations a day, ${AI_LIMITS.free.monthly} a month`,
   `Style guide exports in ${EXPORTS.freeNames}`,
-  `${FREE_SAVE_LIMITS.projects} saved projects and ${FREE_SAVE_LIMITS.customIcons} custom icons`,
+  `${FREE_SAVE_LIMITS.projects} saved projects, with ${FREE_SAVE_LIMITS.customIcons} icons in each`,
   `${SYSTEMS_FREE.length} colour systems (${SYSTEMS_FREE.map((s) => s.label).join(' and ')})`,
 ]
 
@@ -207,7 +207,7 @@ export const FREE_POINTS = [
  *  https://mobbin.com/sites/sections/23755ec5-0281-446a-b5b5-9433d63397c4
  *  On a page whose failure mode has twice been an overstated free tier, the
  *  exclusion is the more useful half. */
-export const FREE_EXCLUSION = 'A small “Made with UIL4B” line on exported files'
+export { FREE_EXCLUSION } from '../../config/planFacts.js'
 
 export const PRO_POINTS = [
   `${AI_LIMITS.pro.daily} AI generations a day, ${AI_LIMITS.pro.monthly} a month`,
@@ -223,15 +223,15 @@ export const COMPARE = [
   { group: 'AI AND CONTROLS', label: 'AI generations', free: `${AI_LIMITS.free.daily} a day, ${AI_LIMITS.free.monthly} a month`, pro: `${AI_LIMITS.pro.daily} a day, ${AI_LIMITS.pro.monthly} a month` },
   { label: 'Colour systems', free: `${SYSTEMS_FREE.length} of ${SYSTEMS_TOTAL}`, pro: `All ${SYSTEMS_TOTAL}, plus HCT editing` },
   { group: 'YOUR WORK', label: 'Saved projects', free: String(FREE_SAVE_LIMITS.projects), pro: 'Unlimited' },
-  { label: 'Custom icons', free: String(FREE_SAVE_LIMITS.customIcons), pro: 'Unlimited' },
+  { label: 'Icons per project', free: String(FREE_SAVE_LIMITS.customIcons), pro: 'Unlimited' },
   { label: 'Style guide exports', free: EXPORTS.freeNames, pro: `${EXPORTS.freeNames}, plus ${EXPORTS.proNames}` },
   { label: 'Export mark', free: '“Made with UIL4B” line', pro: 'Removed' },
 ]
 
 /* ── The reassurance row ──────────────────────────────────────────────────── */
 
-// The design's three assurances, minus the two that may not ship: a
-// cancellation claim (the Stripe portal has no cancellation flow) and a
+// The design's three assurances, minus two: the cancellation chip (bringing it
+// back is a homepage design call, not a fact fix) and a
 // payment-reassurance tagline (tests/user-sim/62-retired-taglines.spec.js
 // sweeps every prerendered route for it). The remaining two are true.
 export const ASSURANCES = [
@@ -262,8 +262,8 @@ export const ASSURANCES = [
  * A REAL testimonial band belongs here the day there is a real testimonial.
  *
  * ON THE LANDING the band is rebuilt as drawn — heading, four count-up
- * figures, the rules above and below — with FOUR REAL FIGURES, each counted
- * off the array that decides it (PROOF_STATS below). Still no usage stats: the
+ * figures, the rules above and below — with three library counts and the tool
+ * count, each read off the array that decides it (PROOF_STATS below). Still no usage stats: the
  * product measures none, so every figure is about the toolkit itself. PROOF is
  * kept for any surface that still wants the three checkable rows.
  */
@@ -274,8 +274,10 @@ export const PROOF_STATS = [
   { value: LIBRARY_TOTALS.palettes, label: 'palettes in the Discover library' },
   // the true size of the library /discover/gradients renders
   { value: LIBRARY_TOTALS.gradients, label: 'gradients in the Discover library' },
-  // one row per pack in iconPackTiers.js, the Icon Library's own table
-  { value: Object.keys(ICON_PACK_TIERS).length, label: 'icon sets to search in the Icon Library' },
+  // one row per pack in iconPackTiers.js, the Icon Library's own table. The
+  // label says how many of them the free plan opens, so the total does not
+  // read as a promise to a free visitor.
+  { value: Object.keys(ICON_PACK_TIERS).length, label: `icon sets in the Icon Library, ${Object.values(ICON_PACK_TIERS).filter((p) => p.tier !== 'paid').length} on the free plan` },
 ]
 
 export const PROOF = [
@@ -302,8 +304,8 @@ export const PROOF = [
 /* ── FAQ ──────────────────────────────────────────────────────────────────────
  *
  * The design ships four. Three are kept — the answers hold — and the fourth ("Can I cancel? From the dashboard, in two
- * clicks, no email required.") is replaced, because it is false twice over: the
- * portal has no cancellation flow, and there is no two-click path to one.
+ * clicks, no email required.") is replaced, because nobody has counted a
+ * two-click path to cancel; the portal cancels at the end of the paid period.
  *
  * Where an answer states a figure, the figure is interpolated rather than typed,
  * and where /plans already answers the same question its answer is used rather
@@ -313,7 +315,7 @@ export const PROOF = [
 export const FAQS = [
   {
     q: 'What counts as one generation?',
-    a: 'One image described by the Alt Text generator, or one prompt produced by an AI tool. Browsing, editing palettes, building type scales, exporting a style guide and everything else in the toolkit are unmetered — they run in your browser and cost us nothing.',
+    a: 'One image described by the Alt Text generator, or one prompt produced by an AI tool. Browsing, editing palettes, building type scales, exporting a style guide and everything else in the toolkit are unmetered, because they run in your browser.',
   },
   {
     q: 'Is the Pro model different?',

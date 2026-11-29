@@ -31,7 +31,7 @@
 // archive test; dropping `onDelete` fails the delete test. The component keeps
 // rendering a full menu through all three, which is the point.
 import { test, expect } from './base.js'
-import { go, watch, signIn } from './helpers.js'
+import { go, watch, signIn, openProjectFromDashboard, dashboardProjectLinks } from './helpers.js'
 import { FREE_SAVE_LIMITS } from '../../src/config/plans.js'
 
 const CAP = FREE_SAVE_LIMITS.projects
@@ -46,11 +46,11 @@ function stored(page, email) {
 
 /** Open a named project from the workspace, then its ⋯ menu. */
 async function openActions(page, projectName) {
-  await page.locator(`.uh-card-name[data-project="${projectName}"]`).click()
+  await openProjectFromDashboard(page, projectName)
   await expect(page.getByRole('heading', { level: 1, name: projectName })).toBeVisible()
   await page.getByRole('button', { name: `Actions for ${projectName}` }).click()
   // The menu is a real popover; wait for it rather than for a timeout.
-  await expect(page.getByRole('group', { name: `Actions for ${projectName}` })).toBeVisible()
+  await expect(page.getByRole('menu', { name: `Actions for ${projectName}` })).toBeVisible()
 }
 
 test.describe('a returning free account managing its projects', () => {
@@ -60,9 +60,9 @@ test.describe('a returning free account managing its projects', () => {
     await go(page, '/projects')
 
     await openActions(page, 'Seeded Project 1')
-    const menu = page.getByRole('group', { name: 'Actions for Seeded Project 1' })
+    const menu = page.getByRole('menu', { name: 'Actions for Seeded Project 1' })
     for (const item of ['Duplicate', 'Rename', 'Archive', 'Delete…']) {
-      await expect(menu.getByRole('button', { name: item, exact: true }),
+      await expect(menu.getByRole('menuitem', { name: item, exact: true }),
         `the ⋯ menu must offer ${item}`).toBeVisible()
     }
   })
@@ -73,7 +73,7 @@ test.describe('a returning free account managing its projects', () => {
     await go(page, '/projects')
 
     await openActions(page, 'Seeded Project 1')
-    await page.getByRole('button', { name: 'Duplicate', exact: true }).click()
+    await page.getByRole('menuitem', { name: 'Duplicate', exact: true }).click()
 
     // The store, not the menu. A duplicate that only toasts is not a duplicate.
     await expect.poll(() => stored(page, account.email).then((p) => p.length),
@@ -91,7 +91,7 @@ test.describe('a returning free account managing its projects', () => {
     await go(page, '/projects')
 
     await openActions(page, 'Seeded Project 1')
-    await page.getByRole('button', { name: 'Duplicate', exact: true }).click()
+    await page.getByRole('menuitem', { name: 'Duplicate', exact: true }).click()
 
     const toast = page.locator('.toast')
     await expect(toast, 'the refusal must be said out loud').toBeVisible()
@@ -109,9 +109,9 @@ test.describe('a returning free account managing its projects', () => {
     await go(page, '/projects')
 
     await openActions(page, 'Seeded Project 1')
-    await page.getByRole('button', { name: 'Rename', exact: true }).click()
+    await page.getByRole('menuitem', { name: 'Rename', exact: true }).click()
 
-    const field = page.getByRole('textbox', { name: /Rename Seeded Project 1/i })
+    const field = page.getByRole('textbox', { name: 'Project name' })
     await expect(field, 'Rename must open an editable field on the card').toBeVisible()
     await field.fill('Autumn Rebrand')
     await page.getByRole('button', { name: 'Save', exact: true }).click()
@@ -128,19 +128,19 @@ test.describe('a returning free account managing its projects', () => {
     await go(page, '/projects')
 
     await openActions(page, 'Seeded Project 1')
-    await page.getByRole('button', { name: 'Archive', exact: true }).click()
+    await page.getByRole('menuitem', { name: 'Archive', exact: true }).click()
 
-    await expect(page.locator('.pjd-status'), 'the page says so').toContainText('Archived')
+    await expect(page.locator('.pjv-status'), 'the page says so').toContainText('Archived')
     const all = await stored(page, account.email)
     expect(all.length, 'archiving must not delete anything').toBe(2)
     expect(all.find((p) => p.name === 'Seeded Project 1')?.archived,
       'it is archived, not removed').toBe(true)
 
     await page.getByRole('link', { name: 'All projects' }).click()
-    await expect(page.locator('.proj-card', { hasText: 'Seeded Project 1' }).locator('.uh-card-line'),
-      'and the workspace tells the account it still has it, marked archived').toHaveText(/^Archived · /)
+    await expect(dashboardProjectLinks(page, 'Seeded Project 1').mini.locator('.nx'),
+      'and the dashboard tells the account it still has it, marked archived').toHaveText('Archived')
 
-    await page.locator('.uh-card-name[data-project="Seeded Project 1"]').click()
+    await openProjectFromDashboard(page, 'Seeded Project 1')
     await page.getByRole('button', { name: 'Restore', exact: true }).click()
     await expect.poll(() => stored(page, account.email).then((p) => p.find((x) => x.name === 'Seeded Project 1')?.archived),
       { message: 'Restore must un-archive it in the store' }).toBe(false)
@@ -157,7 +157,7 @@ test.describe('a returning free account managing its projects', () => {
     await go(page, '/projects')
 
     await openActions(page, 'Seeded Project 1')
-    await page.getByRole('button', { name: 'Delete…', exact: true }).click()
+    await page.getByRole('menuitem', { name: 'Delete…', exact: true }).click()
 
     const confirm = page.getByRole('button', { name: 'Permanently delete' })
     await expect(confirm, 'the destructive button must start out refused').toBeDisabled()

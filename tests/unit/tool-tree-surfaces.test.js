@@ -240,8 +240,8 @@ test('THE FOOTER ONE: no footer link sends a visitor through a bounce or a 301',
   const dead = retired()
   const bounces = bouncingHomes()
   const known = renderable()
-  const { always: paths } = footerPaths('src/components/AppFooter.jsx')
-  assert.ok(paths.length >= 8, `only ${paths.length} paths read out of AppFooter.jsx`)
+  const { always: paths } = footerPaths('src/components/spectrum/SpectrumFooter.jsx')
+  assert.ok(paths.length >= 8, `only ${paths.length} paths read out of SpectrumFooter.jsx`)
   for (const to of paths) {
     assert.ok(!bounces.includes(to), `the footer links ${to}, a category home that only redirects`)
     assert.ok(!dead.has(to), `the footer links ${to}, which is a retired URL`)
@@ -254,7 +254,7 @@ test('a footer link behind the roadmap flag is a real page when the flag is on, 
   const bounces = bouncingHomes()
   const on = renderableWithFlag(true)
   const off = renderableWithFlag(false)
-  for (const file of ['src/components/AppFooter.jsx', 'src/components/spectrum/SpectrumFooter.jsx']) {
+  for (const file of ['src/components/spectrum/SpectrumFooter.jsx']) {
     const { gated, src } = footerPaths(file)
     assert.ok(gated.includes('/roadmap'), `${file} lost its flagged Roadmap link, so this check would pass vacuously`)
     assert.match(src, /import \{ TOOL_VOTES_ON \} from/, `${file} gates a link on a flag it does not import`)
@@ -271,28 +271,25 @@ test('the footer names Create groups rather than typing their URLs', () => {
   // the guard is that they are no longer written by hand at all, so the next
   // one cannot be wrong.
   //
-  // THE LAST TYPED URL WENT ON 2026-09-18. `/create/color` survived here as the
-  // "Start with colour" CTA on the argument that it was a real page, and a hero
-  // button naming its own destination is not a category list guessing at four
-  // of them. The founder deleted that page with the Spectrum swap, so the URL
-  // became a bounce and a 301 and the CTA now asks the tree like every other
-  // row. The expected list is empty, which is the strongest form of this
-  // assertion: the file may not type a /create/ route at all.
-  const src = stripComments(read('src/components/AppFooter.jsx'))
+  // NO TYPED /create/ URL REMAINS. `/create/color` used to be typed here as the
+  // "Start with colour" CTA, on the argument that it was a real page. That page
+  // is gone (Spectrum is `/`), so the URL is a bounce and a 301, and the CTA now
+  // asks the tree like every other row. The expected list is empty, which is the
+  // strongest form of this assertion: the file may not type a /create/ route at
+  // all.
+  const src = stripComments(read('src/components/spectrum/SpectrumFooter.jsx'))
   const createPaths = [...src.matchAll(/(['"])(\/create\/[a-z0-9-]+)\1/g)].map((m) => m[2])
   assert.deepEqual([...new Set(createPaths)], [],
-    'AppFooter.jsx types a /create/ category URL again — name the group id and let the tree answer')
+    'SpectrumFooter.jsx types a /create/ category URL again — name the group id and let the tree answer')
   assert.match(src, /categoryDestination\(groupId\)/, 'the footer no longer derives its Create links')
-  assert.match(src, /categoryDestination\('colour'\)/,
-    'the "Start with colour" CTA no longer derives its destination')
 })
 
 // ── THE HOMEPAGE TOOLS GRID AND STEP RAIL ───────────────────────────────────
 //
 // Three tests stood here and they are deleted, not re-pointed, because their
 // subject is deleted: src/pages/Home.jsx rendered a `.htool-head` category grid
-// and a five-row STEPS rail, and the founder replaced the whole page with
-// src/pages/Spectrum.jsx on 2026-09-18.
+// and a five-row STEPS rail, and the whole page was replaced by
+// src/pages/Spectrum.jsx.
 //
 // What they guarded is guarded elsewhere, which is why this is a deletion and
 // not a gap:

@@ -1,6 +1,6 @@
 // THE FLOW AUDIT, 2026-09-09 — six journeys a real person takes, rendered.
 //
-// The founder's standing ask is that every flow "feels intentional" and that
+// The standing aim is that every flow "feels intentional" and that
 // the value is visible before anything is asked for. 57-signed-in-session and
 // the 58-flows files reach each surface; this file walks the SEAMS between
 // them — the moment a refusal, a gate, a modal or a confirmation answers the
@@ -44,6 +44,7 @@
 //   M6  Settings.jsx   disabled={busy||needsPassword} → disabled={busy}   flow 5 red
 //   M7  CheckoutReturn subscriptionActive !== true  → false               flow 2 red
 //   M8  CheckoutReturn to="/plans" Back to Plans    → to="/checkout"      flow 2 red
+//   (M7/M8 apply to the `.ck-ret` page; the flow 2 tests below guard them.)
 //   M9  global.css     areas "head" "body" "rail"   → "head" "rail" "body" flow 2 red, all 6 phone cases
 //   M10 global.css     the ≤480 trim                → removed             flow 2 red, the 320×568 pair only
 //
@@ -51,15 +52,19 @@
 //
 // Everything numeric is imported from the config that enforces it; nothing
 // here types a price, a cap or a route.
-import { chooseFormat, exportPanel, primaryButton, actionLabel, categoryRadio } from './export-rows.js'
+import { chooseFormat, chooseTemplate, expectTemplate, exportPanel, primaryButton, actionLabel, categoryRadio } from './export-rows.js'
 import { test, expect } from './base.js'
 import { chooseMenuOption, go, watch, signIn } from './helpers.js'
 import { withAvailability } from './price-payload.js'
 import { openPaletteTools } from './palette-helpers.js'
 import { FREE_SAVE_LIMITS } from '../../src/config/plans.js'
-import { resolvePlanLadder, cheapestPerMonth } from '../../src/config/planLadder.js'
-import { EXPORT_FORMATS } from '../../src/config/exportFormats.js'
+import { resolvePlanLadder, formatMoney } from '../../src/config/planLadder.js'
+import { freeFormats } from '../../src/config/exportFormats.js'
+import { mockThemeApi } from './export-theme-mock.js'
 import { FIRST_WINS } from '../../src/utils/firstWin.js'
+
+// The palette is what "Save to my projects" opens, so the other starts on /onboarding are the rest.
+const OTHER_STARTS = FIRST_WINS.filter((w) => w.id !== 'palette')
 // Export is dimmed until there is a design to export, so these load a palette the way a
 // shared link does (?c=) rather than the untouched starting board.
 const WORKED_BOARD = '/create/palette?c=1F4B8E,2E7BB8,3FA9A0'
@@ -149,8 +154,8 @@ test.describe('flow 1 — keeping it: the first project, by keyboard', () => {
 
       // A new account starts empty, with no seeded "Default Project";
       // 73-hero-headline-new-account holds the whole of it.
-      await expect(page.locator('.proj-card', { hasText: 'Default Project' })).toHaveCount(0)
-      await expect(page.getByRole('link', { name: 'Make your first palette' })).toHaveCount(1)
+      await expect(page.getByText('Default Project')).toHaveCount(0)
+      await expect(page.getByRole('region', { name: 'Start your first brand kit' })).toHaveCount(1)
 
       // New project goes straight into the Palette Builder on a new, unsaved
       // project, named when it is saved.
@@ -165,7 +170,7 @@ test.describe('flow 1 — keeping it: the first project, by keyboard', () => {
       await expect(page.locator('.toast.show')).toContainText('Project saved')
 
       await go(page, '/projects')
-      await expect(page.locator('.proj-card', { hasText: 'Brand v1' })).toHaveCount(1)
+      await expect(page.getByRole('region', { name: 'Brand v1, latest project' })).toHaveCount(1)
       await context.close()
     })
   }
@@ -185,7 +190,7 @@ test.describe('flow 2 — the cap refuses in place, not in a vanishing toast', (
       watch(page, `a free account at the cap (${size[0]}px)`)
       const account = await signIn(page, { plan: 'free', projects: CAP })
       await go(page, '/projects')
-      await page.getByRole('button', { name: 'New project' }).click()
+      await page.locator('.db-newwrap').getByRole('button', { name: 'New project' }).click()
 
       const refusal = page.getByTestId('project-create-refusal')
       await expect(refusal).toBeVisible()
@@ -212,7 +217,8 @@ test.describe('flow 2 — the cap refuses in place, not in a vanishing toast', (
     watch(page, 'a free account with a slot to spare')
     await signIn(page, { plan: 'free', projects: CAP - 1 })
     await go(page, '/projects')
-    await page.getByRole('button', { name: 'New project' }).click()
+    // The title row's button: the other projects' list has a New project tile of its own while there is room.
+    await page.locator('.db-newwrap').getByRole('button', { name: 'New project' }).click()
     await expect(page).toHaveURL(/\/create\/palette$/)
     await expect(page.getByTestId('project-create-refusal')).toHaveCount(0)
     await context.close()
@@ -224,7 +230,7 @@ test.describe('flow 2 — the Pro modal tells the truth about money', () => {
   // nav at 1280. (At 390 the nav's Export button is display:none and the
   // panel has no other entry — recorded in the PR, not asserted here.)
   // The modal is raised from the palette's colour-system wall. The export
-  // panel's "Unlock with Pro" goes straight to /plans and raises no modal at all — see the
+  // panel's "Upgrade to Pro" goes straight to /plans and raises no modal at all — see the
   // export test in flow 4. Keyboard activation for the reason the phone test
   // above gives.
   async function raiseWall(page) {
@@ -247,14 +253,13 @@ test.describe('flow 2 — the Pro modal tells the truth about money', () => {
       await go(page, '/create/palette')
       const modal = await raiseWall(page)
 
-      await expect(modal.locator('.ui-pro-plans-err')).toContainText(/couldn.t load current prices/i)
-      // No "from $X/month" — rendered, hidden, or otherwise. The element was
-      // deleted outright on 2026-09-15 (it repeated the cheapest plan row a few
-      // centimetres below it), so this now guards against its REINTRODUCTION:
-      // a headline rate outside the `priceUnavailable` branch is exactly how a
-      // fallback price painted on top of this error block twice before.
-      await expect(modal.locator('.ui-pro-from')).toHaveCount(0)
-      expect(await modal.locator('.ui-pro-body').innerText(), 'no currency amount may appear beside the error')
+      await expect(modal.locator('.pg-out')).toContainText(/couldn.t load current prices/i)
+      // No "from $X/month" — rendered, hidden, or otherwise. A price block
+      // exists only for a cadence with a live price, so none may be in the DOM
+      // while the error shows: a headline rate outside the unavailable state is
+      // exactly how a fallback price painted on top of this error twice before.
+      await expect(modal.locator('.pg-price')).toHaveCount(0)
+      expect(await modal.locator('.pg-main').innerText(), 'no currency amount may appear beside the error')
         .not.toMatch(/[$€£]\s?\d/)
       // No CTA that makes an offer we cannot price; the way out is still there.
       await expect(modal.getByRole('button', { name: 'Upgrade to Pro' })).toHaveCount(0)
@@ -284,22 +289,28 @@ test.describe('flow 2 — the Pro modal tells the truth about money', () => {
       await expect(tools).toHaveCount(0)
       const modal = page.getByRole('dialog', { name: /Unlock every colour system/i })
       await expect(modal).toBeVisible()
-      const err = modal.locator('.ui-pro-plans-err')
+      const err = modal.locator('.pg-out')
       await expect(err).toBeVisible()
-      // The sheet is its own scroll box, so "on the first screen" means inside
-      // the sheet's visible box at scrollTop 0 — not merely inside the
-      // viewport, which the sheet's fade edge and bottom border sit inside.
-      const sheet = await modal.evaluate((el) => { const r = el.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, scrollTop: el.scrollTop } })
-      expect(sheet.scrollTop, 'measured before anyone scrolled').toBe(0)
-      const box = await err.evaluate((el) => { const r = el.getBoundingClientRect(); return { top: r.top, bottom: r.bottom } })
-      expect(box.top, 'the error block must start inside the sheet').toBeGreaterThanOrEqual(sheet.top)
-      expect(box.bottom, `the error block must end inside the sheet on a ${h}px screen, without scrolling`).toBeLessThanOrEqual(sheet.bottom)
+      // Measured once the sheet has finished sliding up: mid-slide, everything
+      // is lower and the numbers mean nothing.
+      await modal.evaluate((el) => Promise.all(el.getAnimations({ subtree: true }).filter((a) => a.effect?.getTiming().iterations !== Infinity).map((a) => a.finished)))
+      // The body is the sheet's scroll box and the footer sits under it, so "on
+      // the first screen" means inside the body's visible box at scrollTop 0 for
+      // what scrolls, and inside the sheet for the footer's button.
+      const rect = (loc) => loc.evaluate((el) => { const r = el.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, scrollTop: el.scrollTop } })
+      const sheet = await rect(modal)
+      const body = await rect(modal.locator('.pg-bd'))
+      expect(body.scrollTop, 'measured before anyone scrolled').toBe(0)
+      expect(sheet.bottom, 'the sheet sits on the bottom of the screen').toBeLessThanOrEqual(h + 0.5)
+      const box = await rect(err)
+      expect(box.top, 'the error block must start inside the body').toBeGreaterThanOrEqual(body.top)
+      expect(box.bottom, `the error block must end inside the body on a ${h}px screen, without scrolling`).toBeLessThanOrEqual(body.bottom)
       // Both ways out are on that first screen too, whole.
-      for (const name of ['Try again', 'See all plans']) {
-        const b = modal.getByRole('button', { name })
+      for (const [role, name, within] of [['button', 'Try again', sheet], ['link', 'See all plans', body]]) {
+        const b = modal.getByRole(role, { name })
         await expect(b).toBeVisible()
         const bb = await b.boundingBox()
-        expect(bb.y + bb.height, `${name} must be whole without scrolling`).toBeLessThanOrEqual(sheet.bottom)
+        expect(bb.y + bb.height, `${name} must be whole without scrolling`).toBeLessThanOrEqual(within.bottom)
       }
       await context.close()
     })
@@ -315,46 +326,43 @@ test.describe('flow 2 — the Pro modal tells the truth about money', () => {
     const modal = await raiseWall(page)
 
     const ladder = resolvePlanLadder({ prices, currency: 'usd' })
-    const headline = cheapestPerMonth(ladder)
     const yearly = ladder.find((p) => p.id === 'yearly')
     const monthly = ladder.find((p) => p.id === 'monthly')
 
-    // Each purchasable row: per-month, total and cadence from the same module.
+    // Each purchasable cadence has a layer: per-month and total from the same module.
     for (const plan of [monthly, yearly]) {
-      const tile = modal.locator('.ui-pro-plan', { hasText: plan.label })
-      await expect(tile).toContainText(plan.perMonthLabel)
-      await expect(tile).toContainText(`${plan.totalLabel} ${plan.cadence}`)
+      const layer = modal.locator(`[data-layer="${plan.id}"]`)
+      await expect(layer.locator('.pg-amt')).toHaveText(formatMoney(plan.perMonth, plan.currency, { qualify: true }))
+      await expect(layer.locator('.pg-stops')).toContainText(formatMoney(plan.total, plan.currency, { qualify: true }))
     }
 
     // THE TRIAL IS ON EVERY CADENCE THAT CARRIES ONE — counted off the ladder,
-    // not assumed to be one. It is stated in the row's terms line, after the
-    // total, so it is read off the same line as the money.
+    // not assumed to be one. It is stated in the cadence's dated steps, beside
+    // the money.
     const trialPlans = ladder.filter((pl) => pl.purchasable && pl.trialDays > 0)
     expect(trialPlans.length, 'the ladder has no cadence with a trial — this check would pass vacuously').toBeGreaterThan(0)
-    await expect(modal.locator('.ui-pro-plan-total', { hasText: 'free trial' }), 'one row names a trial per cadence that carries one')
+    await expect(modal.locator('.pg-stops', { hasText: 'free trial' }), 'one set of steps names a trial per cadence that carries one')
       .toHaveCount(trialPlans.length)
     for (const plan of trialPlans) {
-      const row = modal.locator('.ui-pro-plan', { hasText: plan.label })
-      await expect(row.locator('.ui-pro-plan-total')).toContainText(`${plan.totalLabel} ${plan.cadence} · ${plan.trialDays}-day free trial`)
+      await expect(modal.locator(`[data-layer="${plan.id}"] .pg-stops`)).toContainText(`your ${plan.trialDays}-day free trial starts`)
     }
     // ...and a cadence that bills today says nothing about a trial.
     for (const plan of ladder.filter((pl) => pl.purchasable && !pl.trialDays)) {
-      const row = modal.locator('.ui-pro-plan', { hasText: plan.label })
-      await expect(row.locator('.ui-pro-plan-total')).not.toContainText('free trial')
+      await expect(modal.locator(`[data-layer="${plan.id}"] .pg-stops`)).not.toContainText('free trial')
     }
 
     // The steps say the day money moves, with the real total, for whichever
-    // plan is selected — which is the cheapest per month, i.e. the headline.
-    const chosen = ladder.find((pl) => pl.id === headline.id)
-    if (chosen.trialDays > 0) {
-      await expect(modal.locator('.ui-pro-steps')).toContainText(`Day ${chosen.trialDays}`)
-    }
-    await expect(modal.locator('.ui-pro-steps')).toContainText(chosen.totalLabel)
+    // plan is selected — which opens on the first cadence that carries a trial.
+    const chosen = trialPlans[0]
+    const shownSteps = modal.locator('.pg-ly:not(.is-off) .pg-stops')
+    await expect(shownSteps).toHaveCount(1)
+    await expect(shownSteps).toContainText(`your ${chosen.trialDays}-day free trial starts`)
+    await expect(shownSteps).toContainText(formatMoney(chosen.total, chosen.currency, { qualify: true }))
 
-    // THE CTA NAMES THE TRIAL. The founder asked for it to be more obvious than
+    // THE CTA NAMES THE TRIAL. It must be more obvious than
     // a line of small print, and the button is the last thing read before the
     // decision. A cadence with no trial must NOT say it.
-    const cta = modal.locator('.ui-pro-cta .btn').first()
+    const cta = modal.locator('.pg-go')
     await expect(cta).toHaveText(
       chosen.trialDays > 0 ? `Start your ${chosen.trialDays}-day free trial` : 'Upgrade to Pro',
     )
@@ -374,23 +382,27 @@ test.describe('flow 2 — the checkout return page', () => {
   const stub = (page, body) => page.route('**/api/checkout-status*', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) }))
 
   for (const size of WIDTHS) {
-    test(`${size[0]}px: an active subscription is confirmed, with the next step and the reference`, async ({ browser }) => {
+    test(`${size[0]}px: an active subscription is confirmed, with the next step and a short reference`, async ({ browser }) => {
       const { context, page } = await open(browser, size)
       watch(page, `a new subscriber back from Stripe (${size[0]}px)`)
       await signIn(page, { plan: 'pro' })
-      await stub(page, { status: 'complete', mode: 'subscription', subscriptionActive: true, customerEmail: 'pro.user@uil4b.test' })
+      await stub(page, { status: 'complete', mode: 'subscription', interval: 'monthly', subscriptionActive: true, customerEmail: 'pro.user@uil4b.test' })
       await go(page, '/checkout/return?session_id=cs_test_flow_audit')
 
-      const card = page.locator('.checkout-return-card')
-      await expect(card.getByRole('heading')).toContainText(/on UIL4B Pro/i)
+      // The return page is one centred column (`.ck-ret`).
+      const view = page.locator('.ck-ret')
+      await expect(view.getByRole('heading', { level: 1 })).toContainText(/on UI L4B Pro/i)
       // No "a confirmation has been sent to …": whether Stripe emails a
       // receipt is a dashboard setting nobody here can see, so the page no
-      // longer claims one was sent (or names the address it went to).
-      await expect(card).not.toContainText(/confirmation has been sent/i)
-      await expect(card).not.toContainText('pro.user@uil4b.test')
-      await expect(card).toContainText('cs_test_flow_audit')
-      await expect(card.getByRole('link', { name: 'Start building' })).toHaveAttribute('href', '/projects')
-      await expect(card.getByRole('link', { name: 'Manage subscription' })).toHaveAttribute('href', '/settings')
+      // longer claims one was sent.
+      await expect(view).not.toContainText(/confirmation has been sent/i)
+      // The line under the heading is the status region and says the plan is live.
+      await expect(view.locator('.ck-rp[role="status"]')).toContainText('Your Pro subscription is active across the toolkit.')
+      // The payment reference is quiet: the last 8 characters, never the whole session id.
+      await expect(view.locator('.ck-ref code')).toHaveText('…ow_audit')
+      await expect(view, 'the full Stripe session id must not be printed on the page').not.toContainText('cs_test_flow_audit')
+      await expect(view.getByRole('link', { name: 'Start building' })).toHaveAttribute('href', '/projects')
+      await expect(view.getByRole('link', { name: 'Manage subscription' })).toHaveAttribute('href', '/settings')
       await context.close()
     })
   }
@@ -402,10 +414,14 @@ test.describe('flow 2 — the checkout return page', () => {
     await stub(page, { status: 'complete', mode: 'subscription', subscriptionActive: false, customerEmail: 'free.user@uil4b.test' })
     await go(page, '/checkout/return?session_id=cs_test_pending')
 
-    const card = page.locator('.checkout-return-card')
-    await expect(card.getByRole('heading')).toContainText('Payment received')
-    await expect(card).toContainText(/still being attached/i)
-    await expect(card, 'must not claim an active subscription it cannot see').not.toContainText(/subscription is active/i)
+    const view = page.locator('.ck-ret')
+    await expect(view.getByRole('heading', { level: 1 })).toHaveText('Payment received')
+    await expect(view.locator('.ck-rp[role="status"]')).toContainText(/still being attached/i)
+    await expect(view, 'must not claim an active subscription it cannot see').not.toContainText(/subscription is active|on UI L4B Pro/i)
+    // The page keeps the reference so the buyer can quote it, and goes on asking
+    // the server by itself. It still offers the way on, but claims nothing.
+    await expect(view.locator('.ck-ref code')).toHaveText('…_pending')
+    await expect(view.getByRole('link', { name: 'Start building' })).toHaveAttribute('href', '/projects')
     await context.close()
   })
 
@@ -414,9 +430,10 @@ test.describe('flow 2 — the checkout return page', () => {
     watch(page, 'someone who landed on /checkout/return by hand')
     await signIn(page, { plan: 'free' })
     await go(page, '/checkout/return')
-    const card = page.locator('.checkout-return-card')
-    await expect(card.getByRole('heading')).toContainText(/couldn.t confirm/i)
-    await expect(card.locator('.checkout-spinner')).toHaveCount(0)
+    const card = page.locator('.ck-ret')
+    await expect(card.getByRole('heading', { level: 1 })).toContainText(/no payment attached/i)
+    await expect(card.locator('[aria-busy="true"]')).toHaveCount(0)
+    await expect(card).not.toContainText('Confirming your checkout')
     // The way forward goes where a plan is chosen. It used to be "Try again"
     // → /checkout, and /checkout without ?plan says "Invalid checkout
     // selection — choose Monthly or Yearly from Plans": a retry that landed
@@ -424,6 +441,25 @@ test.describe('flow 2 — the checkout return page', () => {
     await expect(card.getByRole('link', { name: 'Back to Plans' })).toHaveAttribute('href', '/plans')
     await expect(card.getByRole('link', { name: 'Try again' })).toHaveCount(0)
     await expect(card.getByRole('link', { name: 'Back to settings' })).toHaveAttribute('href', '/settings')
+    await context.close()
+  })
+
+  test('a session the server cannot confirm says so, offers Settings, Plans and a report link, and keeps the full id off the page', async ({ browser }) => {
+    const { context, page } = await open(browser, WIDTHS[0])
+    watch(page, 'someone whose payment could not be confirmed')
+    await signIn(page, { plan: 'free' })
+    await page.route('**/api/checkout-status*', (r) => r.fulfill({ status: 500, contentType: 'application/json', body: '{"error":"boom"}' }))
+    await go(page, '/checkout/return?session_id=cs_test_unconfirmed')
+    const view = page.locator('.ck-ret')
+    await expect(view.getByRole('heading', { level: 1 })).toContainText(/couldn.t confirm/i)
+    await expect(view.getByRole('link', { name: 'Back to Plans' })).toHaveAttribute('href', '/plans')
+    await expect(view.getByRole('link', { name: 'Back to settings' })).toHaveAttribute('href', '/settings')
+    // Someone who may have paid is told to look before paying again, and can report it.
+    await expect(view).toContainText('so you don’t pay twice')
+    await expect(view.getByRole('button', { name: 'Report a problem' })).toBeVisible()
+    // The page only prints the tail of the reference.
+    await expect(view.locator('.ck-ref code')).toHaveText('…onfirmed')
+    await expect(view).not.toContainText('cs_test_unconfirmed')
     await context.close()
   })
 })
@@ -488,10 +524,10 @@ test.describe('flow 3 — a generated starter touches nothing until asked, on th
 // FLOW 4 — export: every live free format hands over a correctly named file
 // ─────────────────────────────────────────────────────────────────────────────
 test.describe('flow 4 — each live free format downloads under its own name', () => {
-  const FREE_LIVE = EXPORT_FORMATS.filter((f) => f.live && !f.pro)
+  const FREE_LIVE = freeFormats()
   // Each free format and the file name it must download under.
   const FILE = {
-    kit: /ui-kit\.html$/,
+    kit: /-ui-kit-04-standards\.zip$/,
     html: /-style-guide\.html$/,
     md: /-style-guide\.md$/,
     png: /-style-guide\.png$/,
@@ -506,6 +542,8 @@ test.describe('flow 4 — each live free format downloads under its own name', (
   test('every free format produces a file named for the format', async ({ browser }) => {
     const { context, page } = await open(browser, WIDTHS[1])
     watch(page, 'a free account exporting every format it is entitled to')
+    // The kit is built by the export route (a zip in the open theme); a stand-in answers it.
+    await mockThemeApi(page)
     await signIn(page, { plan: 'free', projects: 1 })
     await go(page, WORKED_BOARD)
     expect(FREE_LIVE.map((f) => f.id).sort()).toEqual(Object.keys(FILE).sort())
@@ -522,11 +560,11 @@ test.describe('flow 4 — each live free format downloads under its own name', (
       const [download] = await Promise.all([page.waitForEvent('download'), cta.click()])
       expect(download.suggestedFilename(), `${fmt.name} must download as its own format`)
         .toMatch(FILE[fmt.id])
-      // The popup stays open after a finished export and says so in its status line
-      // (the kit's line can instead carry a font it could not embed: the font hosts
-      // are live network here), so a second file is one more click.
-      await expect(cta, `${fmt.name}: the button offers another go`).toHaveText('Export again')
-      await expect(panel.locator('.xd-status'), `${fmt.name}: the dock says it downloaded`).toContainText(/downloaded/i)
+      // A finished export says so in its status line, the button reads Done (it closes the
+      // dialog), and a second file is one click on Export another file.
+      await expect(cta, `${fmt.name}: the button finishes with Done`).toHaveText('Done')
+      await expect(panel.getByRole('button', { name: 'Export another file' }), `${fmt.name}: and offers another go`).toBeVisible()
+      await expect(panel.locator('.xd-dock .xd-status'), `${fmt.name}: the dock says it downloaded`).toContainText(/downloaded/i)
       await page.keyboard.press('Escape')
       await expect(panel).toHaveCount(0)
     }
@@ -541,12 +579,17 @@ test.describe('flow 4 — each live free format downloads under its own name', (
     await page.getByRole('button', { name: 'Export', exact: true }).first().click()
     await expect(exportPanel(page)).toBeVisible()
     await chooseFormat(page, 'guidelines')
-    await expect(page.locator('.xd-lock'), 'the preview is locked').toHaveText(/Pro export/)
-    await expect(categoryRadio(page, 'Slides'), 'and the rail names the document it locks').toHaveAccessibleName('Slides, 16:9, Pro')
-    await expect(primaryButton(page)).toHaveText('Unlock with Pro')
+    // The guidelines open on Label, a Free theme; a Pro theme is what locks the document.
+    await expectTemplate(page, 'Label')
+    await chooseTemplate(page, 'Studio')
+    await expectTemplate(page, 'Studio')
+    await expect(page.locator('.xd-stage-pro'), 'the preview is locked').toHaveText(/Pro template/)
+    // Guidelines is not tagged Pro in its tab: the template decides, and the lock is on the preview and the button.
+    await expect(categoryRadio(page, 'Guidelines'), 'the tab does not call the free document Pro').toHaveAccessibleName('Guidelines, Brand guidelines')
+    await expect(primaryButton(page)).toHaveText('Upgrade to Pro')
     // The wall goes to /plans, and asks
     // for nothing on the way.
-    await page.getByRole('button', { name: /Unlock with Pro/i }).click()
+    await page.getByRole('button', { name: /Upgrade to Pro/i }).click()
     await expect(page).toHaveURL(/\/plans(\?|$)/)
     await expect(page.getByRole('dialog')).toHaveCount(0)
     await context.close()
@@ -634,16 +677,21 @@ test.describe('flow 5 — settings: name, theme and the delete confirmation', ()
 // FLOW 6 — onboarding: by keyboard, and the resume it promises
 // ─────────────────────────────────────────────────────────────────────────────
 test.describe('flow 6 — onboarding, by keyboard, and the stashed destination', () => {
-  test('Tab reaches the first start, Enter opens that tool, and the account is marked done', async ({ browser }) => {
+  test('Tab reaches the other starts, Enter opens that tool, and the account is marked done', async ({ browser }) => {
     const { context, page } = await open(browser, WIDTHS[0])
     watch(page, 'a brand-new account on a phone, keyboard only')
     await signIn(page, { plan: 'free', projects: 0, onboarded: false })
     await go(page, '/onboarding')
-    await expect(page.getByRole('heading', { level: 1 })).toContainText('What do you want to make first?')
-    await page.keyboard.press('Tab')
-    expect(await focused(page)).toMatch(new RegExp(FIRST_WINS[0].label))
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('Start with your brand colour')
+    // The start links come after the colour field, the swatches and the pill: a bounded run of Tabs.
+    let landed = ''
+    for (let i = 0; i < 40 && !new RegExp(OTHER_STARTS[0].label).test(landed); i++) {
+      await page.keyboard.press('Tab')
+      landed = await focused(page)
+    }
+    expect(landed, 'Tab never reached the first start').toMatch(new RegExp(OTHER_STARTS[0].label))
     await page.keyboard.press('Enter')
-    await expect(page).toHaveURL(new RegExp(`${FIRST_WINS[0].route}$`))
+    await expect(page).toHaveURL(new RegExp(`${OTHER_STARTS[0].route}$`))
     expect(await page.evaluate(() => localStorage.getItem('vs-onboarded'))).toBe('1')
     await context.close()
   })
@@ -657,7 +705,7 @@ test.describe('flow 6 — onboarding, by keyboard, and the stashed destination',
     await signIn(page, { plan: 'free', projects: 0, onboarded: false })
     await page.addInitScript(() => { try { sessionStorage.setItem('vs-resume-after-onboarding', '/plans') } catch { /* ignore */ } })
     await go(page, '/onboarding')
-    await page.getByRole('button', { name: /Not now/ }).click()
+    await page.getByRole('link', { name: /Not now/ }).click()
     await expect(page).toHaveURL(/\/plans$/)
     expect(await page.evaluate(() => sessionStorage.getItem('vs-resume-after-onboarding')), 'the stash is consumed, not left to fire again').toBeNull()
     await context.close()

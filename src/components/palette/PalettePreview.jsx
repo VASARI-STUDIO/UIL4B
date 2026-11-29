@@ -4,7 +4,7 @@
 //
 // This component only wraps the example and marks its roles. An example reads
 // nothing but what it is given. Most are pictures; one that is softly
-// interactive (Tally) keeps its own local state and is handed `onState`, so the
+// interactive (Tenner) keeps its own local state and is handed `onState`, so the
 // dialog's State menu can follow what the user does in it. The colours arrive as --pv-* custom properties on the scene root
 // (palettePreviewRoles.js `pvVars`), the layout is a container query on that
 // root, and nothing is scaled: text is its true pixel size at every width.
@@ -90,14 +90,15 @@ export default function PreviewScene({ roles, labels, sceneId, highlight = null,
       stop.push(() => ro.disconnect())
     }
     // A live scene changes its own elements (a tab, a panel, the form), so the marks are redone
-    // after each change, once per frame. The marks are attributes, which this observer does not watch.
+    // after each change, once per frame. A selected slot can trade roles with
+    // another without adding a node. Ignore the hit/fail attributes mark writes.
     if (live && typeof MutationObserver !== 'undefined') {
       let frame = 0
       const mo = new MutationObserver(() => {
         cancelAnimationFrame(frame)
         frame = requestAnimationFrame(mark)
       })
-      mo.observe(root, { childList: true, subtree: true })
+      mo.observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-role', 'data-adjusted'] })
       stop.push(() => { mo.disconnect(); cancelAnimationFrame(frame) })
     }
     return stop.length ? () => stop.forEach((fn) => fn()) : undefined

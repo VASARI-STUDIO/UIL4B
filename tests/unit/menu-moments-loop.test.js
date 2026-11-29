@@ -1,7 +1,8 @@
-// Every mega menu hover moment loops while its row is live, and none of them loops
-// under reduced motion.
+// Every mega menu hover moment plays on its row (once and hold, or a cycle for the Icons row), on a fine
+// pointer only, and none of them moves under reduced motion.
 //
-// The moments are CSS (global.css, "HOVER MOMENTS"). A row that is live carries
+// The moments are CSS: the rest states in global.css, the loops and their guards in
+// styles/deferred/menu-moments.css, which PillNav loads on a fine pointer. A row that is live carries
 // [data-live]; the loop is an `animation` with `infinite` on a rule under that
 // attribute, inside the hover-capable media query so touch gets nothing. The
 // end-state rules beside it are the reduced-motion look, so each moment also needs
@@ -24,7 +25,8 @@ const CSS_IDS = IDS.filter((id) => !JS_LOOPED.has(id))
 
 // Comments out first (the section is full of prose that mentions these words), then a
 // flat list of rules with the at-rule prelude each one sits inside.
-const CSS = GLOBAL_CSS.replace(/\/\*[\s\S]*?\*\//g, '')
+const MOMENTS_CSS = fs.readFileSync(path.join(process.cwd(), 'src/styles/deferred/menu-moments.css'), 'utf8')
+const CSS = (GLOBAL_CSS + MOMENTS_CSS).replace(/\/\*[\s\S]*?\*\//g, '')
 function parse(src) {
   const rules = []
   const keyframes = new Map()
@@ -61,16 +63,20 @@ test('the menu has moments to check', () => {
   assert.ok(rules.length > 100, 'the stylesheet parsed into rules')
 })
 
+// Icon Library steps through its glyphs for as long as the row is live; every other CSS moment plays once and holds.
+const CYCLES = new Set(['icons'])
 for (const id of CSS_IDS) {
-  test(`${id}: loops forever while the row is live, on a fine pointer only`, () => {
-    const loops = rules.filter((r) => has(r.selector, id) && r.selector.includes('[data-live]') && /\binfinite\b/.test(animationOf(r.body)))
-    assert.ok(loops.length, `no rule under [data-live] gives ${id} an infinite animation`)
-    for (const r of loops) {
+  test(`${id}: plays while the row is live, on a fine pointer only${CYCLES.has(id) ? ' (a cycle)' : ' (once, then holds)'}`, () => {
+    const plays = rules.filter((r) => has(r.selector, id) && r.selector.includes('[data-live]') && (/\btransition\s*:/.test(r.body) || !/^(none)?$/.test(animationOf(r.body).trim())))
+    assert.ok(plays.length, `no rule under [data-live] gives ${id} a transition or an animation`)
+    for (const r of plays) {
       assert.ok(r.atRules.some((a) => a.includes('hover:hover') && a.includes('pointer:fine')), `${r.selector} is outside the hover media query`)
-      for (const name of animationOf(r.body).split(',').map((a) => a.trim().split(/\s+/)[0])) {
+      for (const name of animationOf(r.body).split(',').map((a) => a.trim().split(/\s+/)[0]).filter(Boolean)) {
         assert.ok(keyframes.has(name), `${r.selector} names @keyframes ${name}, which does not exist`)
       }
+      if (!CYCLES.has(id)) assert.doesNotMatch(animationOf(r.body), /\binfinite\b/, `${r.selector} loops`)
     }
+    if (CYCLES.has(id)) assert.ok(plays.some((r) => /\binfinite\b/.test(animationOf(r.body))), `${id} should cycle`)
   })
 
   test(`${id}: switched off under reduced motion, both the site setting and the OS`, () => {
@@ -108,7 +114,7 @@ test('keyframes only move what cannot cause layout (plus the Font Pair face)', (
 
 test('the glyph stays a line icon: no fill, box or background is painted into or behind it', () => {
   const start = CSS.indexOf('.pnav-tool-nm{display:inline-block')
-  const end = CSS.indexOf('.pnav-editorial{flex:0 0')
+  const end = CSS.indexOf('.pnav-editorial{display:flex')
   assert.ok(start > 0 && end > start)
   const section = CSS.slice(start, end)
   assert.doesNotMatch(section, /pnav-fx/, 'the .pnav-fx overlay squares are gone')
@@ -130,7 +136,14 @@ test('the glyph stays a line icon: no fill, box or background is painted into or
 
 test('the moments never use transition: all', () => {
   const start = CSS.indexOf('.pnav-tool-nm{display:inline-block')
-  const end = CSS.indexOf('.pnav-editorial{flex:0 0')
+  const end = CSS.indexOf('.pnav-editorial{display:flex')
   assert.ok(start > 0 && end > start)
   assert.doesNotMatch(CSS.slice(start, end), /transition\s*:\s*all/)
+  assert.doesNotMatch(MOMENTS_CSS, /transition\s*:\s*all/)
+})
+
+test('PillNav loads the moments sheet after first paint, on a fine pointer only', () => {
+  const nav = fs.readFileSync(path.join(process.cwd(), 'src/components/PillNav.jsx'), 'utf8')
+  assert.match(nav, /if \(finePointer\(\)\) import\('\.\.\/styles\/deferred\/menu-moments\.css'\)/)
+  assert.doesNotMatch(nav, /^\s*import\s+['"][^'"]*menu-moments\.css['"]/m, 'a static import would put the sheet back in the first paint')
 })

@@ -1,5 +1,6 @@
 // POST /api/ai?export=document { format, projectName, design, template } — the Pro
-// documents (the design system book and the brand guidelines), built here.
+// documents (the design system book and the brand guidelines), and the two Pro files that
+// used to be made in the page (the app bundle and the book's page layout), built here.
 //
 // WHY THE SERVER BUILDS THEM. The Pro check used to sit in the browser, beside
 // generators that shipped in the page's own JavaScript. Anyone who read the bundle
@@ -20,6 +21,12 @@
 // a new Pro format cannot be badged in the panel and left unbuilt (or built in the
 // browser) here.
 //
+// THE TWO FILE FORMATS. `app-bundle` answers with the finished zip (base64), `book-png`
+// with the page layout as draw operations, because the pictures themselves need a browser
+// canvas and its fonts: the layout is the Pro part, the painter (src/utils/bookPainter.js)
+// only draws what it is told. Their extra body fields are read by FILE_FORMATS below, after
+// the plan check, and a bad one is 400.
+//
 // Contract (POST, JSON body { format, projectName, design, template }):
 //   no/invalid token                     401  { code: 'auth_required' }
 //   token check failed for a server      500 (credential) or 503 (anything else)
@@ -32,7 +39,14 @@
 //   over 200 colours (palette colours    400  { code: 'too_many_colours' }
 //   or gradient stops)
 //   Pro format, Pro or admin             200  { ok: true, format, template, html }
+//   app-bundle, Pro or admin             200  { ok: true, format, zip }  (zip: the file, base64)
+//   book-png, Pro or admin               200  { ok: true, format, pages, fonts, paper, contents, page, scale }
+//   book-png metrics, missingFonts,      400  { code: 'bad_metrics' } or { code: 'bad_options' }
+//     date or name malformed
 //   always                               Cache-Control: private, no-store
+//
+// A body that names a `theme` or a `row` is a themed export and is handed to
+// api/_lib/exportThemeRoute.js after the session check, with the plan already read.
 //
 // Auth is checked before the format, so a stranger cannot use the 400 to learn
 // which formats exist, and the plan is checked before the template is looked at
@@ -43,6 +57,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { planForUser } from './plans.js'
+import { assertThemeAccess } from './themeAccess.js'
 import { EXPORT_FORMATS } from '../../src/config/exportFormats.js'
 import { defaultTemplate, isTemplate } from '../../src/config/exportTemplates.js'
 import { safeFamily, safeWeight } from '../../src/utils/styleGuideExport.js'
@@ -55,7 +70,7 @@ const fontCache = new Map()
 export function chromeFont(file) {
   if (typeof file !== 'string' || !FONT_FILE.test(file)) return null
   if (!fontCache.has(file)) {
-    let data = null
+    let data
     try { data = readFileSync(join(process.cwd(), 'public', 'fonts', file)).toString('base64') } catch { data = null }
     fontCache.set(file, data)
   }
@@ -68,6 +83,8 @@ export function chromeFont(file) {
 export const BUILDERS = Object.freeze({
   book: async () => (await import('../../src/utils/designSystemBook.js')).buildDesignSystemBook,
   guidelines: async () => (await import('../../src/utils/brandGuidelines.js')).buildBrandGuidelines,
+  'app-bundle': async () => (await import('../../src/utils/appBundle.js')).buildAppBundle,
+  'book-png': async () => (await import('./bookPages.js')).bookPagesResponse,
 })
 
 // The most design JSON the function will read. A real design with a logo
@@ -106,7 +123,7 @@ const TOKEN_REFUSALS = new Set([
 // sending the caller to /plans).
 const KEY_FETCH_FAILURE = /fetching public keys|Error while making request|timeout of \d+ms|ETIMEDOUT|ENOTFOUND|ECONNRESET|ECONNREFUSED|EAI_AGAIN/i
 
-function isTokenRefusal(err) {
+export function isTokenRefusal(err) {
   if (!TOKEN_REFUSALS.has(err?.code)) return false
   if (err.code === 'auth/argument-error' && KEY_FETCH_FAILURE.test(String(err.message || ''))) return false
   return true
@@ -127,7 +144,7 @@ function pickFont(f) {
 // untrusted already; this keeps the request from carrying (and the function from
 // walking) anything they never look at. Fonts and weights are cleaned here too,
 // because the panel opens the finished HTML as a same-origin blob.
-function pickDesign(design) {
+function pickDesign(design, { extras = false } = {}) {
   const d = design && typeof design === 'object' ? design : {}
   const fonts = d.fonts && typeof d.fonts === 'object' ? d.fonts : {}
   const ts = d.typeScale && typeof d.typeScale === 'object' ? d.typeScale : undefined
@@ -142,8 +159,77 @@ function pickDesign(design) {
     typeScale: ts && { ...ts, headingWeight: safeWeight(ts.headingWeight) ?? undefined },
     logo: d.logo,
     identity: description ? { description } : undefined,
+    // The app bundle also writes the tint ramps and the four state colours.
+    ...(extras ? { tints: pickTints(d.tints), states: pickStates(d.states) } : {}),
   }
 }
+
+const SMALL = 1e6
+const smallNumber = (n) => (typeof n === 'number' && Number.isFinite(n) && Math.abs(n) <= SMALL ? n : undefined)
+
+// design.tints reduced to its three settings, each checked; the generator fills in the defaults.
+function pickTints(t) {
+  const o = t && typeof t === 'object' ? t : {}
+  return { lumBias: smallNumber(o.lumBias), satDecay: smallNumber(o.satDecay), oled: typeof o.oled === 'boolean' ? o.oled : undefined }
+}
+
+// design.states reduced to the four roles (a preset number, or { custom } with a finite number) and the information hue.
+function pickStates(st) {
+  const o = st && typeof st === 'object' ? st : {}
+  const out = { infoHue: o.infoHue === 'purple' ? 'purple' : 'blue' }
+  for (const role of ['success', 'warning', 'error', 'info']) {
+    const v = o[role]
+    if (Number.isInteger(v) && v >= 0 && v < 100) out[role] = v
+    else if (v && typeof v === 'object' && smallNumber(v.custom) !== undefined) out[role] = { custom: v.custom }
+  }
+  return out
+}
+
+// The file formats: what each reads from the body besides the design, and what it answers.
+// `read` runs only after the plan check and returns { ok: true, opts } or { ok: false, code };
+// `answer` turns what the builder returned into the response body. They hold no layout or
+// bundle code of their own: that stays in the builders, loaded lazily through BUILDERS.
+const DAY = /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/
+const readDay = (v) => (typeof v === 'string' && DAY.test(v) && !Number.isNaN(Date.parse(`${v}T00:00:00Z`)) ? v : null)
+const BAD_OPTIONS = { ok: false, code: 'bad_options' }
+
+const FILE_FORMATS = Object.freeze({
+  'app-bundle': {
+    async read(body) {
+      if (body.date !== undefined && readDay(body.date) === null) return BAD_OPTIONS
+      if (body.name !== undefined && typeof body.name !== 'string') return BAD_OPTIONS
+      return { ok: true, opts: { date: body.date, name: (body.name || '').slice(0, MAX_NAME_CHARS), type: 'base64' } }
+    },
+    answer: (zip) => {
+      if (typeof zip !== 'string' || !zip) throw new Error('empty bundle')
+      return { zip }
+    },
+  },
+  'book-png': {
+    async read(body) {
+      const { readBookMetrics } = await import('./bookPages.js')
+      const metrics = readBookMetrics(body.metrics)
+      if (!metrics.ok) return { ok: false, code: 'bad_metrics' }
+      const fonts = body.missingFonts
+      if (fonts !== undefined && (!Array.isArray(fonts) || fonts.length > 16 || fonts.some((n) => typeof n !== 'string' || n.length > 80))) return BAD_OPTIONS
+      if (body.date !== undefined && readDay(body.date) === null) return BAD_OPTIONS
+      return {
+        ok: true,
+        opts: {
+          metrics: metrics.metrics,
+          missingFonts: fonts,
+          date: body.date === undefined ? undefined : new Date(`${body.date}T12:00:00Z`),
+          // The server only builds this for Pro, so the page carries no watermark unless the caller asks.
+          watermark: body.watermark === true,
+        },
+      }
+    },
+    answer: (book) => {
+      if (!book || !Array.isArray(book.pages) || !book.pages.length) throw new Error('empty book')
+      return book
+    },
+  },
+})
 
 /**
  * @param req   needs headers.authorization and body { format, projectName, design }
@@ -152,7 +238,17 @@ function pickDesign(design) {
  *                credentialProblem?() -> a string while the service credential is broken,
  *                builders? -> a BUILDERS-shaped table (tests) }
  */
-export async function serveExportDocument(req, res, { verifyIdToken, readUser, credentialProblem, builders = BUILDERS }) {
+// The caller's plan, from their user document. Only a Firebase-verified email may claim an admin entitlement.
+export async function planOf(decoded, readUser) {
+  const user = (await readUser(decoded.uid)) || {}
+  return planForUser({
+    subscription: user.subscription || null,
+    lifetimeEntitlement: user.lifetimeEntitlement || null,
+    email: decoded.email_verified ? decoded.email : null,
+  })
+}
+
+export async function serveExportDocument(req, res, { verifyIdToken, readUser, credentialProblem, builders = BUILDERS, consume, engine }) {
   res.setHeader('Cache-Control', 'private, no-store')
   res.setHeader('Vary', 'Authorization')
 
@@ -174,13 +270,28 @@ export async function serveExportDocument(req, res, { verifyIdToken, readUser, c
     if (isTokenRefusal(err)) {
       return res.status(401).json({ error: 'Invalid or expired session', code: 'auth_required' })
     }
-    let credential = null
+    let credential
     try { credential = credentialProblem?.() } catch { credential = 'unreadable' }
     if (credential) return res.status(500).json({ error: 'Could not check your session', code: 'auth_unavailable' })
     return res.status(503).json({ error: 'Could not check your session', code: 'auth_unavailable' })
   }
 
   const body = req.body && typeof req.body === 'object' ? req.body : {}
+
+  // A request that names a theme or a row is a themed export: api/_lib/exportThemeRoute.js owns its allowlist, gate and
+  // limits. The session is already verified. A theme, row or format outside its table is refused before the plan is read, so it
+  // costs no account read; the plan gate itself runs after the plan read, as below.
+  if (body.theme !== undefined || body.row !== undefined) {
+    const { serveThemeExport, themeRequestProblem } = await import('./exportThemeRoute.js')
+    const problem = themeRequestProblem(body)
+    if (problem) return res.status(400).json(problem)
+    let themePlan
+    try { themePlan = await planOf(decoded, readUser) } catch {
+      return res.status(500).json({ error: 'Could not check your plan' })
+    }
+    return serveThemeExport(req, res, { body, decoded, plan: themePlan, consume, engine })
+  }
+
   const id = body.format
   const format = typeof id === 'string' ? EXPORT_FORMATS.find((f) => f.id === id) : null
   // Only a built Pro document is served from here. Everything else (a free
@@ -192,31 +303,28 @@ export async function serveExportDocument(req, res, { verifyIdToken, readUser, c
 
   let plan
   try {
-    const user = (await readUser(decoded.uid)) || {}
-    plan = planForUser({
-      subscription: user.subscription || null,
-      lifetimeEntitlement: user.lifetimeEntitlement || null,
-      // Only a Firebase-verified email may claim an admin entitlement.
-      email: decoded.email_verified ? decoded.email : null,
-    })
+    plan = await planOf(decoded, readUser)
   } catch {
     return res.status(500).json({ error: 'Could not check your plan' })
   }
-  if (plan.id !== 'pro') {
-    return res.status(403).json({ error: 'Pro plan required', code: 'pro_required', format: format.id })
+  const access = assertThemeAccess(plan, { format: format.id })
+  if (!access.ok) {
+    return res.status(access.status).json({ error: 'Pro plan required', code: 'pro_required', format: format.id })
   }
 
   // The plan has passed; only now is the request body read for its content,
   // starting with the template. Absent, null or '' is the format's default; any
   // other value must be a live template of this format. The value is a lookup key
   // only: the layout comes from the generator's own template table.
+  // The file formats have no templates.
+  const file = Object.hasOwn(FILE_FORMATS, format.id) ? FILE_FORMATS[format.id] : null
   const wanted = body.template
-  const template = wanted === undefined || wanted === null || wanted === '' ? defaultTemplate(format.id) : wanted
-  if (!isTemplate(format.id, template)) {
+  const template = file ? null : wanted === undefined || wanted === null || wanted === '' ? defaultTemplate(format.id) : wanted
+  if (!file && !isTemplate(format.id, template)) {
     return res.status(400).json({ error: 'Unknown export template', code: 'unknown_template' })
   }
-  const design = pickDesign(body.design)
-  let size = 0
+  const design = pickDesign(body.design, { extras: format.id === 'app-bundle' })
+  let size
   try { size = JSON.stringify(design).length } catch { size = Infinity }
   if (size > MAX_DESIGN_CHARS) {
     return res.status(413).json({ error: 'That design is too large to export', code: 'design_too_large' })
@@ -235,8 +343,20 @@ export async function serveExportDocument(req, res, { verifyIdToken, readUser, c
     ? body.projectName.trim().slice(0, MAX_NAME_CHARS)
     : 'Design System'
 
+  let fileOpts = null
+  if (file) {
+    let read
+    try { read = await file.read(body) } catch { return res.status(500).json({ error: 'The file could not be created', code: 'build_failed' }) }
+    if (!read.ok) return res.status(400).json({ error: 'That request could not be read', code: read.code })
+    fileOpts = read.opts
+  }
+
   try {
     const build = await builders[format.id]()
+    if (file) {
+      const made = await build(design, { projectName, ...fileOpts })
+      return res.status(200).json({ ok: true, format: format.id, ...file.answer(made) })
+    }
     const html = build(design, { projectName, template, fontData: chromeFont })
     if (typeof html !== 'string' || !html) throw new Error('empty document')
     return res.status(200).json({ ok: true, format: format.id, template, html })

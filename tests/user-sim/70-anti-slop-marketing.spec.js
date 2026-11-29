@@ -34,7 +34,7 @@ import { expectRendered, go, watch } from './helpers.js'
 import { SURFACE_LINE, line } from '../../src/data/positioning.js'
 import { AI_LIMITS } from '../../src/config/plans.js'
 import { COLOUR_SYSTEMS } from '../../src/config/colourSystems.js'
-import { CREATE_GROUPS, DISCOVER_GROUPS, createTools } from '../../src/data/toolTree.js'
+import { CREATE_GROUPS, DISCOVER_LIBRARIES, createTools } from '../../src/data/toolTree.js'
 import { SECTIONS } from '../../scripts/share-cards.mjs'
 import { sectionEyebrow } from '../../scripts/og-cards.mjs'
 
@@ -60,10 +60,10 @@ test.describe('the homepage below the hero', () => {
    *     Soon badge left to guard on this page.
    *
    * ALSO REMOVED: "ends on the price panel — the closing CTA banner is gone".
-   * Spectrum DOES end on a closing CTA section (.sp-close, "Start your first
-   * kit today") after the pricing and FAQ. That is the design as drawn, so
-   * asserting the banner's absence would fail a page behaving as drawn; a
-   * test does not overrule the design to satisfy an old rule. */
+   * The homepage DOES end on a final call (#start, "Start your first project
+   * today.") after the plans section, so asserting a closing banner's absence
+   * would fail a page behaving as drawn. The last test of this block holds the
+   * final call to its own copy and to a single free way in instead. */
 
   test('the plans page describes Pro from the config that enforces it', async ({ page }) => {
     // Was: "Free covers the complete core toolkit with no trial clock. Pro
@@ -100,6 +100,32 @@ test.describe('the homepage below the hero', () => {
     await expect(page.locator('.sp-plan'), 'a plan card is back on the landing').toHaveCount(0)
   })
 
+  test('ends on the final call: its own headline, one free way in, none of the old band', async ({ page }) => {
+    watch(page, PERSONA)
+    await go(page, '/')
+    await expectRendered(page, '/')
+
+    // The final call is the last thing in <main>; the footer follows it.
+    const close = page.locator('#main > section#start')
+    await expect(close, 'the final call is not the last section of the page').toHaveCount(1)
+    expect(await page.locator('#main > section').last().getAttribute('id')).toBe('start')
+    await expect(close.getByRole('heading', { level: 2 })).toHaveText('Start your first project today.')
+    // The heading stands alone on the homepage: no line under it.
+    await expect(close.locator('p'), 'a line is back under the final call heading').toHaveCount(0)
+
+    // One way in, and it is free: the toolkit, no sign-up form in the way.
+    await expect(close.getByRole('link'), 'the final call offers more than one way in').toHaveCount(1)
+    await expect(close.getByRole('link', { name: 'Open the toolkit' })).toHaveAttribute('href', '/projects')
+    await expect(close.getByRole('button'), 'the final call opens a sign-up form').toHaveCount(0)
+
+    // The old closing band's classes, headline and buttons are gone.
+    await expect(page.locator('.sp-close, .sp-close-cta'), 'the old closing band is back').toHaveCount(0)
+    for (const old of ['Start your first kit today', 'Use for free']) {
+      await expect(close.getByText(old), `"${old}" is back in the final call`).toHaveCount(0)
+    }
+    await expect(close.getByRole('link', { name: 'See the plans' }), '"See the plans" is back in the final call').toHaveCount(0)
+  })
+
 })
 
 test.describe('the Discover landing', () => {
@@ -117,7 +143,7 @@ test.describe('the Discover landing', () => {
     await expect(hero.locator('.home-eyebrow'), 'the taxonomy eyebrow is back above the h1').toHaveCount(0)
     await expect(hero.locator('.home-hero-sub'), 'a lede is back under the h1').toHaveCount(0)
     // The derived status line and the way in survive.
-    const live = DISCOVER_GROUPS.filter((g) => !g.soon).length
+    const live = DISCOVER_LIBRARIES.length
     await expect(hero.locator('.home-hero-hint')).toContainText(`${live} libraries open`)
     // THE WAY IN MOVED OUT OF THE HERO, and that is the change rather than a
     // loss. The hero carried a "Browse palettes" CTA above an index whose first
@@ -131,7 +157,7 @@ test.describe('the Discover landing', () => {
 })
 
 test.describe('the Help centre', () => {
-  test('opens on the founder’s sentence and nothing after it', async ({ page }) => {
+  test('opens on the positioning line and nothing after it', async ({ page }) => {
     // Was: the positioning line followed by "No account, no setup, no blank
     // canvas. Sign in later if you want the same work on another device." —
     // a three-part reassurance in a class of line since retired, and a sentence the
@@ -146,67 +172,50 @@ test.describe('the Help centre', () => {
   })
 })
 
-// /plans has no closing SystemCTA band: it is the design's Pricing screen, which ends on the colour band and
-// the footer's handoff. What this block guarded — no payment reassurance in a
-// micro-line slot, and the numbers derived — is guarded where the design puts
-// the same kind of line: the Free card's note.
+// /plans: the Free card's note is the one reassurance line on the page, no
+// retired payment wording sits anywhere in the copy, and the lead's numbers are derived.
 test.describe('the Plans page reassurance lines', () => {
-  test('the Free card note is the design\'s sentence without the retired payment reassurances', async ({ page }) => {
-    // The page once read "Free because the tools cost us nothing to run. No trial
-    // clock, no card." Both trailing clauses are the retired "no card" class
-    // the product no longer makes; the sentence before them
-    // stays, and the slot keeps the design's two-line height.
+  test('the Free card note carries no retired payment reassurance', async ({ page }) => {
     watch(page, PERSONA)
     await go(page, '/plans')
     await expectRendered(page, '/plans')
 
-    const note = page.locator('.pr-head--free .pr-note')
-    await expect(note).toHaveText('Free because most tools run in your browser.')
+    const note = page.locator('.hpl-free .pa-freenote')
+    await expect(note).toHaveText('You don’t need a card, and there’s no time limit.')
     const text = (await page.locator('.pricing main').innerText()).toLowerCase()
     for (const phrase of ['no trial clock', 'no card', 'ready today', 'upgrade when your workflow']) {
       expect(text, `/plans says "${phrase}" again`).not.toContain(phrase)
     }
     // The sub-line's colour-system count is derived, not typed.
-    await expect(page.locator('.pr-sub')).toContainText(`colour systems`)
+    await expect(page.locator('.pa-lead')).toContainText(`colour systems`)
     expect(COLOUR_SYSTEMS.length).toBeGreaterThan(2)
   })
 })
 
-/* THE APP FOOTER'S OWN RULES, ON THE ROUTES THAT MOUNT IT.
+/* THE ONE SITE FOOTER'S RULES, ON A READING PAGE.
  *
- * '/' left this loop when it became Spectrum. The front door renders
- * `<SpectrumFooter />` instead of `<AppFooter />` — deliberately, so the page
- * has one contentinfo landmark rather than two — and that footer is a different
- * object with different rules: no wordmark block, and it DOES carry one
- * sentence ("Save time, and save your mind."), which SpectrumFooter.jsx argues
+ * Every page wears `<SpectrumFooter />` (the old AppFooter is retired), so the page has one
+ * contentinfo landmark. Off the front door it carries no wordmark block, and it
+ * DOES carry one sentence ("Save time, and save your mind."), which SpectrumFooter.jsx argues
  * is a handoff above a button rather than the tagline-under-a-wordmark pattern
- * that was retired. Asserting the AppFooter rules there would fail a page that
- * is behaving as designed.
- *
- * What still holds on every route, '/' included, is the attribution line —
- * and 07-public-shell-library-palette asserts it across both footers. The
- * Spectrum footer's link parity with AppFooter is pinned by
- * tests/unit/spectrum-footer-parity.test.js. */
+ * that was retired. The attribution line is asserted on every route by
+ * 07-public-shell-library-palette. */
 test.describe('the footer', () => {
-  // /plans renders the marketing footer and app pages draw no site footer, so
-  // the reading pages are where the site footer is checked.
   for (const route of ['/learn/help']) {
-    test(`${route} carries the wordmark and no tagline`, async ({ page }) => {
+    test(`${route} carries the handoff line and the toolkit button, no wordmark block and no tagline`, async ({ page }) => {
       // Was: "The operating workspace for building, validating and exporting
-      // interface foundations." under the wordmark on every page — a tagline,
+      // interface foundations." under the wordmark on every page, a tagline,
       // the kind of line since retired as AI slop, and a value claim typed outside positioning.js.
       watch(page, PERSONA)
       await go(page, route)
       await expectRendered(page, route)
 
-      const footer = page.locator('.app-footer')
+      const footer = page.locator('footer.sp-footer')
       await expect(footer).toHaveCount(1)
-      await expect(footer.locator('.app-footer-mark svg')).toHaveAttribute('aria-label', 'UI L4B')
+      await expect(footer.locator('.sp-footer-mark'), 'the wordmark block is for the front door only').toHaveCount(0)
       await expect(footer.locator('.app-footer-tagline'), 'the footer tagline is back').toHaveCount(0)
-      // '/create/color' until the colour landing was deleted. The link is built
-      // from categoryDestination('colour'), which now answers with the group's
-      // first tool because the category home only bounces.
-      await expect(footer.getByRole('link', { name: /Start with colour/ })).toHaveAttribute('href', '/create/palette')
+      await expect(footer.locator('.sp-footer-say')).toHaveText('Save time, and save your mind.')
+      await expect(footer.getByRole('link', { name: /Open the toolkit/ })).toHaveAttribute('href', '/projects')
     })
   }
 })
@@ -223,24 +232,26 @@ test.describe('the 404', () => {
 
     const tools = createTools()
     const groupLabel = Object.fromEntries(CREATE_GROUPS.map((g) => [g.id, g.label]))
-    const expected = ['palette', 'type-scale', 'icons'].map((id) => {
+    const expected = ['palette', 'font-pair', 'type-scale', 'icons'].map((id) => {
       const t = tools.find((x) => x.id === id)
       return { label: t.label, desc: groupLabel[t.group], href: t.route }
     })
     expected.push({
       label: 'Discover',
-      desc: `${DISCOVER_GROUPS.filter((g) => !g.soon).length} libraries open`,
+      desc: `${DISCOVER_LIBRARIES.length} libraries open`,
       href: '/discover',
     })
 
-    const cards = page.locator('.nf-card')
+    const cards = page.locator('.ed-blk .ed-row')
     await expect(cards).toHaveCount(expected.length)
     for (let i = 0; i < expected.length; i += 1) {
-      await expect(cards.nth(i).locator('.nf-card-label')).toHaveText(expected[i].label)
-      await expect(cards.nth(i).locator('.nf-card-desc')).toHaveText(expected[i].desc)
+      await expect(cards.nth(i).locator('.nm')).toHaveText(expected[i].label)
+      await expect(cards.nth(i).locator('.ds')).toHaveText(expected[i].desc)
       await expect(cards.nth(i)).toHaveAttribute('href', expected[i].href)
     }
-    const text = (await page.locator('.nf-grid').textContent()).toLowerCase()
+    // Font Pair is one of the suggestions, and it opens the real tool.
+    await expect(page.locator('.ed-row[href="/create/font-pair"] .nm')).toHaveText('Font Pair')
+    const text = (await page.locator('.ed-blk').textContent()).toLowerCase()
     expect(text).not.toContain('palette generator')
     expect(text).not.toContain('community palettes')
   })

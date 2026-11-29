@@ -1,4 +1,4 @@
-import { useMemo, useState, useEffect } from 'react'
+import { useMemo, useState, useEffect, useRef } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import GradientGalleryGrid from '../components/discover/GradientGalleryGrid'
 import DiscoverGalleryHero from '../components/discover/DiscoverGalleryHero'
@@ -6,20 +6,25 @@ import DiscoverResultHead from '../components/discover/DiscoverResultHead'
 import LibraryToolbar from '../components/library/LibraryToolbar'
 import LibraryFilterGroup from '../components/library/LibraryFilterGroup'
 import LibraryEmpty from '../components/library/LibraryEmpty'
-import LibraryGrid from '../components/library/LibraryGrid'
-import { LockedPaletteCard, LockedTeaseCta } from '../components/library/LockedTease'
+import LibraryGate from '../components/library/LibraryGate'
+import { reportUpgradeGate } from '../contexts/ProModalContext'
 import GalleryCloseCta from '../components/discover/GalleryCloseCta'
 import ProLibraryStatus from '../components/library/ProLibraryStatus'
 import { useProLibrary } from '../hooks/useProLibrary'
-import { GRADIENT_TAGS, gradientCss, gradientToolUrl } from '../data/gradientGallery'
+import { GRADIENT_TAGS, gradientItemCss, gradientToolUrl } from '../data/gradientGallery'
 import { LIBRARY_GRADIENT_ROWS } from '../data/gradientLibrary'
 import { LIBRARY_RULES } from '../utils/libraryRules'
-import { openGradientRows, matchesGradientFacets } from '../utils/gradientMoods'
+import { matchesGradientFacets } from '../utils/gradientMoods'
+import { countGallery, gateFor, gradientPublicMatch } from '../utils/galleryCounts'
+import { filterNoun } from '../utils/galleryFilterNoun'
+import useResultsScroll from '../hooks/useResultsScroll'
 import { countLegacyGradientSubmissions, sanitizeGradientSubmission, removeLegacyGradientSubmission } from '../utils/gradientSubmissions'
 import { listMySubmissions, deleteSubmission } from '../utils/communityQueueApi'
 import useGradientSubmissionMigration from '../hooks/useGradientSubmissionMigration'
+import useApprovedSubmissions from '../hooks/useApprovedSubmissions'
+import { communityGradientRows, newCommunityRows, withCommunityOpen } from '../utils/approvedSubmissions'
 import LegacyGradientsPrompt from '../components/LegacyGradientsPrompt'
-import { splitLockedLibrary, accountTierGain, galleryLimit, galleryTier, tierSentence } from '../utils/lockedPreview'
+import { splitLockedLibrary, freeOpens, galleryLimit, galleryTier, tierSentence } from '../utils/lockedPreview'
 import { useAuth } from '../contexts/AuthContext'
 import { useSubscription } from '../contexts/SubscriptionContext'
 import { useLoginPrompt } from '../contexts/LoginPromptContext'
@@ -31,6 +36,8 @@ import '../styles/deferred/library.css'
 import '../styles/deferred/tool-shell.css'
 // This page's own sheet — every selector rooted at the page root's two classes.
 import '../styles/pages/gradient-gallery.css'
+// The V3 roles for the three Discover libraries, last so they win ties.
+import '../styles/pages/library-v3.css'
 
 // /discover/gradients — the Gradient Library. A designgradients-style browse
 // surface over the local static set (src/data/gradientGallery.js): search by
@@ -43,7 +50,7 @@ import '../styles/pages/gradient-gallery.css'
 // components, so this page and the Palette Library stay in lockstep by
 // construction rather than by copy-paste.
 
-const TYPES = ['Linear', 'Radial', 'Conic']
+const TYPES = ['Linear', 'Radial', 'Conic', 'Mesh']
 
 // What the queue's status says on a submission row. 'approved' and 'rejected'
 // are a reviewer's words; anything unknown reads as pending.
@@ -81,6 +88,11 @@ export default function GradientGallery({ toast }) {
   const ready = pro.status === 'ready'
   const proPending = pro.active && !ready
   const rows = pro.items ?? LIBRARY_GRADIENT_ROWS
+  // Gradients the community made and a reviewer approved: read signed in or out
+  // (a refused read is an empty list), added after the library's own
+  // rows and always open. A gradient the library already holds is not added twice.
+  const approved = useApprovedSubmissions('gradient')
+  const communityRows = useMemo(() => newCommunityRows(rows, communityGradientRows(approved)), [rows, approved])
   // Anonymous → free account → Pro, exactly as on the Palette Library. Both
   // inputs must be an exact `true` to climb a rung: an entitlement or an auth
   // state still resolving shows the tier below, never the one above.
@@ -97,8 +109,8 @@ export default function GradientGallery({ toast }) {
   // follows it. Keyed on the URL's mood only: picking a mood in the tray does
   // not touch the URL and so is not undone here.
   useEffect(() => { setTag(moodFromUrl) }, [moodFromUrl])
-  // An ARRAY, because the type tray is multi-select (founder request,
-  // 2026-08-08). `['all']` is the unfiltered state; picking every type collapses
+  // An ARRAY, because the type tray is multi-select.
+  // `['all']` is the unfiltered state; picking every type collapses
   // straight back to it, which LibraryFilterGroup handles.
   const [types, setTypes] = useState(['all'])
   // "Your submissions" belongs to the ACCOUNT, not to this browser: it is read
@@ -126,7 +138,9 @@ export default function GradientGallery({ toast }) {
       .then((server) => {
         if (cancelled) return
         const items = server
-          .filter(s => s.status !== 'withdrawn')
+          // An approved gradient has joined the library above, so it leaves this
+          // waiting list; pending and rejected ones stay, with Withdraw / Remove.
+          .filter(s => s.status !== 'withdrawn' && s.status !== 'approved')
           .map((s) => {
             // The server's copy gets the same clean-up a local entry did: a
             // document that doesn't describe a gradient is skipped, not drawn.
@@ -136,7 +150,7 @@ export default function GradientGallery({ toast }) {
               author: s.authorName,
               type: s.payload?.type,
               angle: s.payload?.angle,
-              stops: s.payload?.stops,
+              url: s.payload?.url, stops: s.payload?.stops,
             })
             return g && { ...g, docId: s.id, localId: s.localId, status: s.status, createdAt: s.createdAt }
           })
@@ -180,32 +194,45 @@ export default function GradientGallery({ toast }) {
   // the grid: the haystack below indexes every stop's HEX, so filtering the
   // full collection would let a signed-out visitor confirm a withheld
   // gradient's colours by typing them, and read its name back from the result.
-  const { open: browsable, locked: lockedPreviews, remaining: lockedCount, eligible } = useMemo(() => (
+  const split = useMemo(() => (
     // A gradient's NAME is the tease and its stops are the product — the same
     // split as a brand palette, and the opposite of a community prompt, whose
     // title IS the thing being sold. `slots` is the stop count: how many values
     // the row holds, never the values (src/utils/libraryRules.js).
-    splitLockedLibrary(rows, {
+    // The community rows join what the viewer may open AFTER the cap: it counts
+    // the library, and approved community work is never withheld by it.
+    withCommunityOpen(splitLockedLibrary(rows, {
       unlocked: ready,
       isOpen: LIBRARY_RULES.gradients.isOpen,
       preview: LIBRARY_RULES.gradients.preview,
       limit: galleryLimit(tier),
-    })
-  ), [rows, ready, tier])
+    }), communityRows)
+  ), [rows, ready, tier, communityRows])
+  const { open: browsable, remaining: lockedCount, eligible } = split
 
-  const accountAdds = accountTierGain({ tier, eligible, shown: browsable.length })
-
-  const visible = useMemo(() => browsable.filter(g => {
-    if (!matchesGradientFacets(g, tag, types)) return false
-    if (query) {
+  // COUNTED OVER THE WHOLE LIBRARY (utils/galleryCounts.js), not over `browsable`
+  // alone. A filter whose matches all sit behind the tier used to read "0
+  // gradients" with an empty state and no gate. Now S is what this viewer has,
+  // T every match in the library, and the gate speaks for the difference. A row
+  // the viewer cannot open is matched on public facets only (never its colours,
+  // never a typed query against its stops), so no count here is an oracle.
+  const counts = useMemo(() => countGallery(rows, split, {
+    matchOpen: (g) => {
+      if (!matchesGradientFacets(g, tag, types)) return false
+      if (!query) return true
       const hay = `${g.name} ${g.type} ${g.tags.join(' ')} ${g.stops.map(s => s.color).join(' ')}`.toLowerCase()
-      if (!hay.includes(query)) return false
-    }
-    return true
-  }), [browsable, query, tag, types])
+      return hay.includes(query)
+    },
+    matchPublic: gradientPublicMatch({ tag, types, query }),
+  }), [rows, split, tag, types, query])
+  const visible = counts.open
 
+  // Resetting leaves focus in the search field, so the next keystroke starts a
+  // new search instead of landing on a button that has just left the page.
+  const root = useRef(null)
   const clearAll = () => {
     setRawQuery(''); setTag('all'); setTypes(['all'])
+    root.current?.querySelector('.lbry-search input')?.focus()
     // A mood in the URL would otherwise survive the reset and come back on reload.
     if (searchParams.has('mood')) {
       const next = new URLSearchParams(searchParams)
@@ -214,73 +241,31 @@ export default function GradientGallery({ toast }) {
     }
   }
 
-  // When a signed-out visitor's mood or type filter comes up empty, say so if
-  // the cap is the reason: a free account opens more rows, and some of them fit.
-  // Counted over the free tier's open rows by mood and type ONLY. A typed search
-  // is deliberately left out — it indexes hex values, so reporting whether
-  // withheld rows match it would be the oracle the gate above exists to close.
-  // Mood and type are public facets, so the count discloses nothing new.
-  //
-  // While auth is still resolving the tier reads anonymous even for a signed-in
-  // account, so nothing is claimed (and no sign-in action offered) until it has.
-  const accountMatches = useMemo(() => {
-    if (authLoading || tier !== 'anonymous' || query) return 0
-    if (tag === 'all' && types.includes('all')) return 0
-    return openGradientRows(rows, 'free').filter(g => matchesGradientFacets(g, tag, types)).length
-  }, [authLoading, tier, query, tag, types, rows])
-
-  // The teased tail. Shown only while the view is unnarrowed: under a search or
-  // a filter the visitor has asked a narrower question, and answering it with a
-  // paywall is an interruption rather than an offer (same rule as the Palette
-  // and Prompt libraries).
-  //
-  // The anonymous rung gets the wall WITHOUT placeholders, because
-  // LockedPaletteCard stamps every placeholder "Pro" and the next rows are not
-  // Pro's — they come with a free account. See the longer note in
-  // PaletteGallery.jsx.
+  // The gate shows whenever the viewer is withheld a match, under a filter too: a
+  // narrower question that the cap answers with "none" is exactly when the way
+  // on is wanted. Never while a Pro library is on its way.
   const anonymous = tier === 'anonymous'
-  const teaseVisible = !proPending && lockedCount > 0 && !query && tag === 'all' && types.includes('all')
+  const gate = gateFor({ tier, counts, pending: proPending })
   // Where the viewer stands on the ladder, in words, for the wall and the close.
-  const ladderLine = tierSentence({ tier, shown: browsable.length, total: rows.length, eligible, noun: 'gradients' })
-  const lockedBlock = teaseVisible ? (
-    anonymous ? (
-      <div className="lockt-cta">
-        <div className="lockt-cta-copy">
-          <p className="lockt-cta-head">{`Another ${accountAdds} ${accountAdds === 1 ? 'gradient' : 'gradients'} with a free account`}</p>
-          <p className="lockt-cta-body">{ladderLine}</p>
-        </div>
-        <button
-          type="button"
-          className="btn btn-accent lockt-cta-btn"
-          onClick={() => requireLogin('browse more of the gradient library', { free: true, signup: true })}
-        >
-          Create your free account
-        </button>
-      </div>
-    ) : (
-      <>
-        {/* The locked grid names itself. A screen-reader user meets three more
-            cards after the open ones and needs to know why they differ; without
-            a name this is an unexplained second grid. The placeholder SHAPES are
-            hidden inside the card, and the name it does carry is the gradient's
-            own — a fact, not an invention. */}
-        <h2 className="sr-only" id="grg-locked-more">Gradients included with Pro</h2>
-        <LibraryGrid className="grg-grid" min={280} labelledBy="grg-locked-more">
-          {lockedPreviews.map((preview) => <LockedPaletteCard key={preview.id} preview={preview} gate="gradient-library-locked-card" />)}
-        </LibraryGrid>
-        <LockedTeaseCta
-          gate="gradient-library-tier-lock"
-          heading={`Another ${lockedCount} ${lockedCount === 1 ? 'gradient' : 'gradients'} with Pro`}
-          body={`Free covers ${browsable.length} of the ${rows.length}. Pro opens the remaining ${lockedCount}, each one editable in the Gradient Generator.`}
-          action="See what Pro includes"
-        />
-      </>
-    )
-  ) : null
+  const ladderLine = tierSentence({ tier, shown: browsable.length - communityRows.length, total: rows.length, eligible, noun: 'gradients' })
+  // What a free account opens in all; the gate names it, not the count on screen.
+  const opens = freeOpens({ eligible })
+  // What a filter leaves, as a noun, for the count line and the gate.
+  const nounFilters = {
+    type: !types.includes('all') && types.length === 1 ? types[0] : null,
+    many: !types.includes('all') && types.length > 1,
+    mood: tag !== 'all' ? MOOD_OPTIONS.find(o => o.id === tag)?.label : null,
+    query: rawQuery,
+  }
+  const nounFor = (count) => filterNoun('gradients', nounFilters, count)
 
+  // After a filter, a chip or a search changes the results, bring the heading
+  // back below the sticky toolbar if the shorter page left it hidden.
+  const results = useRef(null)
+  useResultsScroll(results, [tag, types, query])
   return (
-    <div className="sec lib-surface grg-wrap">
-      {/* NO `description` (founder decision, 2026-09-13): the sentence here ran
+    <div ref={root} className="sec lib-surface lib-v3 grg-wrap">
+      {/* NO `description`: the sentence here ran
           the same template as the Palette Library’s — "…with a point of view …
           make it yours." — which is what held both pages at 7 on
           purpose-and-content. Deleted, not rewritten. The masthead is sized by
@@ -322,7 +307,7 @@ export default function GradientGallery({ toast }) {
           <ul className="grg-queue-list">
             {submissions.map(s => (
               <li key={s.docId} className="grg-queue-item">
-                <span className="grg-queue-swatch" style={{ background: gradientCss(s.type, s.angle, s.stops) }} aria-hidden="true" />
+                <span className="grg-queue-swatch" style={{ background: gradientItemCss(s) }} aria-hidden="true" />
                 <span className="grg-queue-id">
                   <strong>{s.name}</strong>
                   <span className="meta">{s.type} · {s.stops.length} stops · by {s.author}</span>
@@ -375,12 +360,14 @@ export default function GradientGallery({ toast }) {
           in two visually unrelated ways. */}
       <LibraryToolbar
         className="grg-toolbar"
+        sheetTitle="Mood"
+        sheetClassName="lib-v3"
         quick={1}
         activeFilters={(tag !== 'all' ? 1 : 0) + (types.includes('all') ? 0 : 1)}
         search={{
           value: rawQuery,
           onChange: setRawQuery,
-          placeholder: 'Search gradients by name, hex or mood…',
+          placeholder: 'Search gradients',
           label: 'Search gradients',
         }}
       >
@@ -436,43 +423,39 @@ export default function GradientGallery({ toast }) {
           effect was that the one heading answering "what am I looking at"
           sat in no landmark at all. Nothing here is new copy — the same
           head, the same empty state, one element moved. */}
-      <section aria-labelledby="grg-grid-heading">
+      <section ref={results} className="lib-results" aria-labelledby="grg-grid-heading">
         <DiscoverResultHead
           eyebrow="Curated collection"
           title="Gradients worth building with"
-          // No count while a Pro library is on its way: the number of free
-          // rows would be the wrong one. Otherwise the whole library's size sits
-          // beside the part this viewer has, on the unnarrowed view only.
-          count={proPending ? undefined : visible.length}
-          total={teaseVisible ? rows.length : undefined}
-          noun="gradient"
+          // No count while a Pro library is on its way: the number of free rows
+          // would be the wrong one. Otherwise S is what this viewer has and T the
+          // whole library's matches, under every filter. Where the locked rows
+          // cannot say whether they match (their stubs lack the facet) T is only
+          // a floor, so it is left off, and with nothing shown the line goes.
+          count={proPending || (counts.lockedUnknown && counts.S === 0) ? undefined : counts.S}
+          total={counts.lockedUnknown ? undefined : counts.T}
+          noun={nounFor(1)}
+          nounPlural={nounFor(2)}
           id="grg-grid-heading"
         />
 
+        {/* A Pro viewer's library is loading or failed: the line sits directly
+            under the heading it qualifies, with Retry beside it. */}
+        {proPending && <ProLibraryStatus library={pro} noun="gradient library" row />}
+
         {visible.length > 0 ? (
           <GradientGalleryGrid toast={toast} gradients={visible} />
-        ) : proPending ? null : (
+        ) : proPending || counts.T > 0 || counts.lockedUnknown ? null : (
           // The reset is unconditional now. It used to render only when the page
           // could prove a filter was set, which hid it in precisely the case
-          // where working out what to undo by hand was hardest.
+          // where working out what to undo by hand was hardest. Shown only when
+          // the whole library holds no match: a match behind the tier is the
+          // gate's to answer, never an empty state.
           <LibraryEmpty
             className="grg-empty"
-            title={accountMatches > 0
-              ? 'Nothing open to you matches those filters.'
-              : `No gradients match ${query ? `“${rawQuery.trim()}”` : 'those filters'}.`}
-            detail={accountMatches > 0
-              ? `Signed out, you can browse ${browsable.length} of the ${rows.length} gradients. A free account opens ${accountMatches} that ${accountMatches === 1 ? 'fits' : 'fit'} these filters.`
-              : 'Try a broader search, or reset the mood and type filters to see all of them again.'}
+            title={query ? `No gradients match “${rawQuery.trim()}”.` : 'Nothing in the library matches those filters.'}
+            detail="Try a broader search, or reset the mood and type filters to see all of them again."
             onClear={clearAll}
-            action={accountMatches > 0 ? (
-              <button
-                type="button"
-                className="btn btn-accent"
-                onClick={() => requireLogin('browse more of the gradient library', { free: true, signup: true })}
-              >
-                {`Open ${accountMatches === 1 ? 'it' : accountMatches} with a free account`}
-              </button>
-            ) : null}
           />
         )}
       </section>
@@ -480,8 +463,17 @@ export default function GradientGallery({ toast }) {
       {/* The tier wall, after the grid and before the closing line — the reading
           order Savee's paywall uses and the one the Palette and Prompt libraries
           already run: what you have, then a glimpse of more, then how to get it. */}
-      {lockedBlock}
-      {proPending && <ProLibraryStatus library={pro} noun="gradient library" />}
+      <LibraryGate
+        kind="gradients"
+        id="grg-gate-h"
+        gate={gate}
+        counts={counts}
+        opens={opens}
+        nounFor={nounFor}
+        onSignup={() => requireLogin('browse more of the gradient library', { free: true, signup: true })}
+        onLogin={() => requireLogin('browse more of the gradient library', { free: true })}
+        onPlans={() => reportUpgradeGate('gradient-library-tier-lock')}
+      />
 
       {/* The closing line, last child of the page. Same reasoning as the Palette
           Library: the Gradient Generator is where a gradient gets made, so the
@@ -496,7 +488,7 @@ export default function GradientGallery({ toast }) {
           action="Make your own"
           to="/create/gradient"
         />
-      ) : !teaseVisible && !proPending && lockedCount > 0 ? (
+      ) : !gate && !proPending && lockedCount > 0 ? (
         // A signed-out visitor's next step is the free account, with the same
         // numbers the wall states; a free account's next step is Pro.
         anonymous ? (

@@ -2,7 +2,7 @@
 //
 //   npm run test:rules
 //
-// board card a36c027015. The other files in this folder prove the headline
+// The other files in this folder prove the headline
 // guarantees; this one fills in the path-and-operation pairs they never tried
 // (list queries, delete, create-on-an-absent-document, field caps, the
 // reviewer's real update shape, collection-group queries) and gives every
@@ -12,7 +12,7 @@
 // with docs/design/community-icon-rules.patch applied.
 //
 // It runs against firestore.rules as it stands, read and never written (the
-// file is founder-gated). Where the audit found current behaviour to be a bug,
+// file is approval-gated). Where the audit found current behaviour to be a bug,
 // the case is left out and a comment names the finding, so no test here
 // pins a bug as correct.
 //
@@ -88,6 +88,7 @@ async function iconRulesText() {
       throw new Error(
         'docs/design/community-icon-rules.patch no longer applies to firestore.rules, '
         + `so the icon cases cannot be run. Regenerate the patch. ${error.message}`,
+        { cause: error },
       )
     }
     return await readFile(path.join(scratch, 'firestore.rules'), 'utf8')
@@ -150,7 +151,7 @@ async function refused(label, promise) {
   try {
     await assertFails(promise)
   } catch (error) {
-    throw new Error(`${label} should have been refused: ${error.message}`)
+    throw new Error(`${label} should have been refused: ${error.message}`, { cause: error })
   }
 }
 
@@ -590,6 +591,7 @@ const SERVER_ONLY = [
   'daily-usage',
   'provider-health',
   'moderators',
+  'admin-settings',
 ]
 
 const ACTORS = [

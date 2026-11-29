@@ -5,6 +5,8 @@ import { ToolbarModeContext } from './toolbarMode'
 import useMediaQuery from '../../hooks/useMediaQuery'
 import useModalDialog from '../../hooks/useModalDialog'
 import usePopover from '../../hooks/usePopover'
+import useToolbarPeek from './useToolbarPeek'
+import './LibraryToolbar.css'
 
 // The control block that sits between a Library masthead and its grid: search,
 // then any number of filter groups, then an optional action.
@@ -40,6 +42,11 @@ import usePopover from '../../hooks/usePopover'
 //      as chips in a popover (desktop) or a bottom sheet (phone);
 //   3  the action leaves the row too and sits at the foot of that panel.
 //
+// `sort` (the Icon and Emoji libraries' sort menu) rides with the groups: it
+// sits on the row after the action while the row is at stage 0 or 1, and goes
+// into the panel's foot, above the action, from stage 2. A phone starts at
+// stage 2, so there it is never on the row and costs the row no width.
+//
 // Each stage's NEED is measured once it has rendered — the widths of
 // everything on the row except the search field, plus the search field's
 // FLOOR, plus the gaps — and cached. The search field is the one flexible
@@ -53,6 +60,9 @@ import usePopover from '../../hooks/usePopover'
 // under the search: one scrollable chip row plus a filter sheet. Every other
 // group lives in the sheet. A chip row that scrolls sideways is a row that
 // never grows, which is the property wanted; a row of chips that wraps is not.
+//
+// A phone does not stick the bar; scrolling back up brings it back for a while
+// instead (useToolbarPeek.js).
 
 const PHONE_QUERY = '(max-width:640px)'
 // The wide floor is not the search field's comfortable width; it is how narrow
@@ -75,6 +85,8 @@ function LibraryToolbar({
   search,
   count,
   action,
+  // A node drawn on the row after the action at stages 0 and 1, and in the Filters panel from stage 2 (see above).
+  sort,
   // A node that stays at the row's right end at every stage and is never moved
   // into the Filters panel (the Icon Library's My icons toggle). Giving one also
   // sends a phone's `action` straight to the sheet, so the row holds search,
@@ -91,13 +103,22 @@ function LibraryToolbar({
   // Filters control once the groups have moved behind it, so hidden state is
   // still stated (the same reason a collapsed trigger names its selection).
   activeFilters = 0,
+  // A short word for what the folded filters hold, drawn after "Filters" on a wide screen where the label shows
+  // (the active category, say). Decorative: the accessible name stays "Filters". Optional; a surface that omits it is unchanged.
+  filtersHint,
   className = '',
+  // The phone sheet's heading, and a class for the layer it is portalled into
+  // (the sheet sits outside the page root, so a page scopes its styling here).
+  sheetTitle = 'Filters',
+  sheetClassName = '',
 }) {
   const phone = useMediaQuery(PHONE_QUERY)
   const groups = Children.toArray(children).filter(Boolean)
-  const quickIndex = phone && Number.isInteger(quick) && groups[quick] ? quick : -1
-  const quickGroup = quickIndex >= 0 ? groups[quickIndex] : null
-  const panelGroups = quickIndex >= 0 ? groups.filter((_, i) => i !== quickIndex) : groups
+  // `quick` is one child's index, or an array of indexes drawn in that order (the Icon library draws
+  // its category control and style bar both). The integer form is unchanged for every other toolbar.
+  const quickIndexes = phone ? (Array.isArray(quick) ? quick : [quick]).filter((i) => Number.isInteger(i) && groups[i]) : []
+  const quickGroup = quickIndexes.length ? quickIndexes.map((i) => groups[i]) : null
+  const panelGroups = quickIndexes.length ? groups.filter((_, i) => !quickIndexes.includes(i)) : groups
 
   const minStage = phone ? (pinned && action ? 3 : 2) : 0
   const [stage, setStage] = useState(minStage)
@@ -125,7 +146,7 @@ function LibraryToolbar({
 
   const [open, setOpen] = useState(false)
   const close = useCallback(() => setOpen(false), [])
-  const hasPanel = panelGroups.length > 0 || (effective >= 3 && !!action)
+  const hasPanel = panelGroups.length > 0 || (effective >= 3 && !!action) || (effective >= 2 && !!sort)
 
   // Measure the stage on screen, then move one step if it does not fit or if a
   // lower stage is already known to. Driven by a ResizeObserver on the row AND
@@ -169,18 +190,22 @@ function LibraryToolbar({
     obs.observe(row)
     for (const el of row.children) obs.observe(el)
     return () => obs.disconnect()
-  }, [decide, effective, phone, groups.length, count, action, pinned])
+  }, [decide, effective, phone, groups.length, count, action, sort, pinned])
 
   // A font swap changes every option's width, so every cached need is stale.
   // Cleared ONCE, when the fonts settle: clearing on every stage change would
   // empty the cache on each step, and a row that had stepped up could never
-  // find a lower stage to step back down to.
+  // find a lower stage to step back down to. The row then starts again from
+  // its floor: a stage reached while the fallback font was wider has no
+  // measured lower stage left to step back down to, so it would stay there.
   useEffect(() => {
     let cancelled = false
     document.fonts?.ready?.then(() => {
       if (cancelled) return
       needs.current = {}
-      decide()
+      const { effective, minStage } = live.current
+      if (effective !== minStage) setStage(minStage)
+      else decide()
     }).catch(() => {})
     return () => { cancelled = true }
   }, [decide])
@@ -196,8 +221,36 @@ function LibraryToolbar({
   const rowMode = effective >= 1 ? 'collapse' : 'auto'
   const showFiltersButton = effective >= 2 && hasPanel
 
+  const barRef = useRef(null)
+  const { peek, slot } = useToolbarPeek(barRef, { frozen: open })
+
+  // The bar's own height, published on the page root as --lib-toolbar-h so a
+  // scroll target (the results heading) can keep clear of the sticky bar: its
+  // scroll-margin-top adds this (styles/pages/library-v3.css). The stage and the
+  // number of rows change the height, so it is read again on every resize. The
+  // stylesheet's fallback is the V3 single-row height (52).
+  useLayoutEffect(() => {
+    const bar = barRef.current
+    const host = bar?.closest('.lib-surface')
+    if (!bar || !host) return undefined
+    const write = () => host.style.setProperty('--lib-toolbar-h', `${Math.round(bar.getBoundingClientRect().height)}px`)
+    write()
+    if (typeof ResizeObserver === 'undefined') return () => host.style.removeProperty('--lib-toolbar-h')
+    const watcher = new ResizeObserver(write)
+    watcher.observe(bar)
+    return () => { watcher.disconnect(); host.style.removeProperty('--lib-toolbar-h') }
+  }, [])
+
   return (
-    <div className={`lbry-toolbar${className ? ` ${className}` : ''}`} data-stage={effective}>
+    <>
+    {peek && slot && <div className="lbry-toolbar-spacer" style={{ height: slot.height }} aria-hidden="true" />}
+    <div
+      ref={barRef}
+      className={`lbry-toolbar${className ? ` ${className}` : ''}`}
+      data-stage={effective}
+      data-peek={peek && slot ? peek : undefined}
+      style={peek && slot ? { '--peek-left': `${slot.left}px`, '--peek-w': `${slot.width}px` } : undefined}
+    >
       <div className="lbry-toolbar-row" ref={rowRef}>
         {search && (
           <LibrarySearch
@@ -221,20 +274,26 @@ function LibraryToolbar({
             setOpen={setOpen}
             close={close}
             activeFilters={activeFilters}
+            hint={filtersHint}
+            sheetTitle={sheetTitle}
+            sheetClassName={sheetClassName}
             groups={panelGroups}
             action={effective >= 3 ? action : null}
+            sort={sort}
           />
         )}
         {action && effective < 3 && <div className="lbry-toolbar-action">{action}</div>}
+        {sort && effective < 2 && <div className="lbry-toolbar-sort">{sort}</div>}
         {pinned && <div className="lbry-toolbar-pinned">{pinned}</div>}
       </div>
       {quickGroup && (
         <ToolbarModeContext.Provider value="expand">
-          <div className="lbry-toolbar-quick">{quickGroup}</div>
+          <div className="lbry-toolbar-quick rail-overflow">{quickGroup}</div>
         </ToolbarModeContext.Provider>
       )}
       {extra && <div className="lbry-toolbar-row lbry-toolbar-row--extra">{extra}</div>}
     </div>
+    </>
   )
 }
 
@@ -244,7 +303,7 @@ function LibraryToolbar({
 export default memo(LibraryToolbar)
 
 // The one control the groups collapse into, and the panel it opens.
-function FiltersControl({ phone, open, setOpen, close, activeFilters, groups, action }) {
+function FiltersControl({ phone, open, setOpen, close, activeFilters, hint, groups, action, sort, sheetTitle, sheetClassName }) {
   const [keyboardOpen, setKeyboardOpen] = useState(false)
   const firstControl = ':is(button,a[href],input,select,textarea,[tabindex]):not([disabled]):not([aria-disabled="true"]):not([tabindex="-1"])'
   // Desktop: the app's non-modal disclosure (usePopover — dismissal, focus-in,
@@ -264,7 +323,7 @@ function FiltersControl({ phone, open, setOpen, close, activeFilters, groups, ac
   const panelBody = (
     <ToolbarModeContext.Provider value="expand">
       <div className="lbry-panel-groups">{groups}</div>
-      {action && <div className="lbry-panel-action">{action}</div>}
+      {(sort || action) && <div className="lbry-panel-action">{sort}{action}</div>}
     </ToolbarModeContext.Provider>
   )
 
@@ -286,6 +345,7 @@ function FiltersControl({ phone, open, setOpen, close, activeFilters, groups, ac
       >
         <FiltersGlyph />
         <span className="lbry-filtersbtn-label">Filters</span>
+        {hint ? <span className="lbry-filtersbtn-hint" aria-hidden="true">{` · ${hint}`}</span> : null}
         {activeFilters > 0 && <span className="lbry-filtersbtn-count">{activeFilters}</span>}
       </button>
       {open && !phone && (
@@ -294,7 +354,7 @@ function FiltersControl({ phone, open, setOpen, close, activeFilters, groups, ac
         </div>
       )}
       {open && phone && host && createPortal(
-        <div className="lib-surface lbry-sheet-layer">
+        <div className={`lib-surface lbry-sheet-layer${sheetClassName ? ` ${sheetClassName}` : ''}`}>
           <div className="lbry-sheet-scrim" onClick={close} aria-hidden="true" />
           <div
             ref={sheetRef}
@@ -306,7 +366,7 @@ function FiltersControl({ phone, open, setOpen, close, activeFilters, groups, ac
             tabIndex={-1}
           >
             <div className="lbry-sheet-head">
-              <h2 className="lbry-sheet-title" id={`${panelId}-title`}>Filters</h2>
+              <h2 className="lbry-sheet-title" id={`${panelId}-title`}>{sheetTitle}</h2>
               <button type="button" className="lbry-sheet-done" onClick={close}>Done</button>
             </div>
             <div className="lbry-sheet-body">{panelBody}</div>

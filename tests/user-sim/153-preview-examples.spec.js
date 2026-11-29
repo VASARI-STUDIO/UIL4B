@@ -1,6 +1,6 @@
 // The six preview examples in the Palette Builder's "Preview on a UI" dialog:
 // Slack Water (Editorial hero), Sundial (Energy dashboard), Orra Workroom (Product page),
-// Ridgeline (Trail run app), Hale & Okoro (Architect portfolio, Pro) and Tally (Spending
+// Ridgeline (Trail run app), Hale & Okoro (Architect portfolio, Pro) and Tenner (Spending
 // card, Pro), each its own lazy chunk behind src/components/palette/examples/registry.js.
 //
 // WHAT IS HELD HERE, AND WHY IN A BROWSER
@@ -58,6 +58,7 @@
 import { test, expect } from './base.js'
 import { go, signIn, watch } from './helpers.js'
 import { clickPaletteAction, pickPreviewState, cardInkRatios } from './palette-helpers.js'
+import { PREVIEW_SCENES } from '../../src/data/palettePreviewScenes.js'
 
 // name: the option in the dialog's list. text: a string only that example prints.
 // roles: the roles each example tags, by hand, from its ROLES in <File>.data.js.
@@ -138,15 +139,25 @@ async function openDialog(page, { plan = 'pro' } = {}) {
   return dialog
 }
 
-/** Pick a scene in whichever layout the width gives: rail, the 768 menu, or the phone strip. */
-async function pickScene(dialog, name) {
+/**
+ * Pick a scene in whichever layout the width gives: rail, the 768 menu, or the phone's dock and Previews sheet.
+ * `locked` is a Pro scene on a free account: its scene is never mounted, so the stage holds the stand-in instead.
+ */
+async function pickScene(dialog, name, { locked = false } = {}) {
   let option = dialog.getByRole('option', { name: rx(name) })
   if (!(await option.count())) {
-    await dialog.locator('.pvd-menu-btn').click()
+    // The phone opens the Previews sheet from the dock; 768 opens the scene menu.
+    const dock = dialog.locator('.pvd-scenes-btn')
+    if (await dock.count()) await dock.click()
+    else await dialog.locator('.pvd-menu-btn').click()
     option = dialog.getByRole('option', { name: rx(name) })
   }
   await option.click()
-  await expect(dialog.locator(`.pvs[data-preview-scene="${name}"]`)).toBeVisible()
+  // A scene pick leaves the phone's Previews sheet open over the stage in the current build; shut it so the scene can be read.
+  const sheet = dialog.getByRole('dialog', { name: 'Previews' })
+  if (await sheet.count()) await sheet.getByRole('button', { name: 'Close previews' }).click()
+  if (locked) await expect(dialog.locator('.pvd-scene.is-locked .pvd-scene-stub')).toBeVisible()
+  else await expect(dialog.locator(`.pvs[data-preview-scene="${name}"]`)).toBeVisible()
 }
 
 async function setTheme(dialog, theme) {
@@ -182,6 +193,67 @@ const settle = (page) => page.evaluate(() => { for (const a of document.getAnima
 const hits = (page) => page.locator('.pvd-stage [data-hit="on"]')
 
 // ── 1. each example renders ──────────────────────────────────────────────────
+
+test('a booking time uses the generated primary and follows the held and fully booked states', async ({ page }) => {
+  await seed(page, PALETTES.mid)
+  const dialog = await openDialog(page)
+  await pickScene(dialog, 'Booking page')
+  const scene = dialog.locator('.bk')
+  const slot = scene.getByRole('button', { name: '8:00 am', exact: true })
+  const primary = await chipFor(dialog, 'primary')
+  await primary.click()
+  await expect(scene.getByRole('button', { name: '9:30 am', exact: true })).toHaveAttribute('data-hit', 'on')
+  await slot.click()
+  await expect(slot).toHaveAttribute('data-hit', 'on')
+  await expect(scene.getByRole('button', { name: '9:30 am', exact: true })).toHaveAttribute('data-hit', 'off')
+  await primary.click()
+  await expect(slot).toHaveCSS('background-color', 'rgb(32, 131, 141)')
+  await scene.getByRole('button', { name: 'Book 8:00 am' }).click()
+  await expect(scene).toHaveAttribute('data-state', 'held')
+  await scene.getByRole('button', { name: 'Release time' }).click()
+  await expect(slot).toHaveAttribute('aria-pressed', 'true')
+  await pickPreviewState(dialog, 'Fully booked day')
+  await scene.getByRole('button', { name: 'See Thursday 19 November' }).click()
+  await expect(scene.locator('.bk-s')).toHaveCount(2)
+  await expect(scene.locator('.bk-dt')).toHaveText('Thursday 19 November')
+})
+
+for (const width of [320, 768, 1440]) {
+  test(`the three brand examples keep their printed copy inside each object at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 })
+    await seed(page, PALETTES.mid)
+    const dialog = await openDialog(page)
+    for (const [name, objects] of [
+      ['Coffee bag', ['.cf-label']],
+      ['Shopfront', ['.sf-fascia', '.sf-door']],
+      ['Stationery', ['.st-lg', '.st-card', '.st-lh']],
+    ]) {
+      await pickScene(dialog, name)
+      const stage = await dialog.locator('.pvd-stage').boundingBox()
+      const specimen = await dialog.locator('.pvs > :first-child').boundingBox()
+      expect(specimen.height, name + ' fills the preview stage').toBeGreaterThanOrEqual(stage.height - 1)
+      for (const selector of objects) {
+        const object = dialog.locator(selector)
+        await expect(object).toBeVisible()
+        const clipped = await object.evaluate((el) => {
+          const frame = el.getBoundingClientRect()
+          const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT)
+          const outside = []
+          while (walker.nextNode()) {
+            if (!walker.currentNode.textContent.trim()) continue
+            const range = document.createRange()
+            range.selectNodeContents(walker.currentNode)
+            if ([...range.getClientRects()].some(r => r.left < frame.left - 1 || r.right > frame.right + 1 || r.top < frame.top - 1 || r.bottom > frame.bottom + 1)) {
+              outside.push(walker.currentNode.textContent)
+            }
+          }
+          return outside
+        })
+        expect(clipped, name + ' ' + selector).toEqual([])
+      }
+    }
+  })
+}
 
 test.describe('the six preview examples', () => {
   test('the preview opens on the editorial example and each example renders as the scene that was picked', async ({ page }) => {
@@ -355,6 +427,7 @@ test.describe('a slow network', () => {
     // The option shows it is loading while the old scene stays.
     await expect(dialog.getByRole('option', { name: /^Energy dashboard/ })).toContainText('Loading')
     await expect(dialog.locator('.pvs[data-preview-scene="Energy dashboard"]')).toBeVisible({ timeout: 15000 })
+    await expect.poll(() => page.evaluate(() => window.__stage.at(-1).name), { message: 'the sampler has not yet seen the new scene' }).toBe('Energy dashboard')
     const frames = await page.evaluate(() => { cancelAnimationFrame(window.__raf); return window.__stage })
 
     const empty = frames.filter((f) => f.count < 1 || f.words < 30 || f.height < 300)
@@ -662,7 +735,7 @@ test.describe('the Energy dashboard chart labels', () => {
 // data. So no SVG part may carry an outline while a colour is traced.
 
 test.describe('the legend highlight on a drawing', () => {
-  // Tally and Orra are built from boxes and pictures, with no drawn part that carries a role (Orra's only
+  // Tenner and Orra are built from boxes and pictures, with no drawn part that carries a role (Orra's only
   // SVGs are icons with no data-role), so there is no SVG to check there.
   for (const ex of EXAMPLES.filter((e) => e.id !== 'card' && e.id !== 'product')) {
     test(`${ex.name}: tracing a colour puts no outline on any drawn part`, async ({ page }) => {
@@ -787,7 +860,7 @@ test.describe('the Orra product stage', () => {
 })
 
 // ── 7f. the legend is one row, and its note is attached to the chips ─────────
-// The legend is a single 48px row: the heading, the chips that fit, then "+N more".
+// The legend is a single 64px row (the A board's): the heading, the chips that fit, then "+N more".
 // The chips that do not fit, and the "darker as text, so it reads" caption, sit in
 // the popover that button opens. Every chip that names a colour read as text points
 // at the caption with aria-describedby, whether it is on the row or in the popover.
@@ -815,7 +888,7 @@ test.describe('the legend', () => {
       })
       expect(onRow, 'the legend was found').toBeTruthy()
       expect(onRow.rows, 'the chips on the row sit on more than one line').toBe(1)
-      expect(onRow.height, 'the legend is taller than one row').toBeLessThanOrEqual(56)
+      expect(onRow.height, 'the legend is taller than the board\'s 64px row').toBeLessThanOrEqual(64)
       expect(onRow.more, 'the "+N more" button is missing').toMatch(/^\+\d+ more$/)
       const hidden = Number(/\d+/.exec(onRow.more)[0])
       expect(onRow.shown + hidden, 'the chips on the row plus those under "+N more" are the ten colours').toBe(10)
@@ -1007,7 +1080,8 @@ test.describe('the preview dialog fails to download', () => {
 
 // ── 10. the free/Pro gate, and walking the list ──────────────────────────────
 
-const SCENE_ORDER = ['Energy dashboard', 'Trail run app', 'Spending card', 'Editorial hero', 'Product page', 'Architect portfolio']
+// The rail's order is the registry's: grouped Product, Marketing, Brand, as the board lists them.
+const SCENE_ORDER = PREVIEW_SCENES.map((s) => s.name)
 
 test.describe('the free and Pro examples', () => {
   test('a free account has Trail run app open and sees Architect portfolio and Spending card blurred and out of reach', async ({ page }) => {
@@ -1015,19 +1089,22 @@ test.describe('the free and Pro examples', () => {
     await seed(page, PALETTES.mid)
     const dialog = await openDialog(page, { plan: null })
     const rail = dialog.getByRole('listbox', { name: 'Previews' })
-    await expect(rail.getByRole('option'), 'six previews in the list').toHaveCount(SCENE_ORDER.length)
+    await expect(rail.locator('[data-scene-id]'), 'one preview per scene in the registry').toHaveCount(SCENE_ORDER.length)
 
     for (const ex of EXAMPLES) {
-      await pickScene(dialog, ex.name)
+      await pickScene(dialog, ex.name, { locked: ex.pro })
       const option = rail.getByRole('option', { name: rx(ex.name) })
       const unlock = dialog.getByRole('button', { name: 'Unlock preview' })
-      // The real scene is behind the gate either way: a free account can see what it is missing.
-      await expect(dialog.locator('.pvs'), `${ex.name}: its real scene is on the stage`).toContainText(ex.text)
+      // A Pro scene is never mounted for a free account: the stage holds a stand-in drawn from their own colours, so there is no scene to un-blur.
+      if (!ex.pro) await expect(dialog.locator('.pvs'), `${ex.name}: its real scene is on the stage`).toContainText(ex.text)
       if (ex.pro) {
         await expect(option, `${ex.name} is marked Pro in the list`).toContainText(/Pro$/)
         await expect(dialog.getByText(`${ex.name} is a Pro preview`)).toBeVisible()
         await expect(unlock, `${ex.name}: one Unlock preview button`).toHaveCount(1)
         await expect(dialog.locator('.pvd-scene-in')).toHaveCSS('filter', 'blur(6px)')
+        await expect(dialog.locator('.pvd-scene-stub'), `${ex.name}: a stand-in on the stage`).toHaveCount(1)
+        await expect(dialog.locator('.pvs'), `${ex.name}: the real scene is not in the page`).toHaveCount(0)
+        expect(await dialog.locator('.pvd-scene').innerText(), `${ex.name}: none of its copy is in the page`).not.toContain(ex.text)
         await expect(dialog.locator('.pvd-scene-in'), `${ex.name}: out of reach of the keyboard and pointer`).toHaveAttribute('inert', '')
       } else {
         await expect(option, `${ex.name} is not marked Pro`).not.toContainText(/Pro$/)
@@ -1051,7 +1128,7 @@ test.describe('the free and Pro examples', () => {
     }
   })
 
-  test('the arrow keys walk the rail through all six previews in order, and Home and End reach the ends', async ({ page }) => {
+  test('the arrow keys walk the rail through every preview in order, and Home and End reach the ends', async ({ page }) => {
     watch(page, 'keyboard designer walking the preview list')
     await seed(page, PALETTES.mid)
     const dialog = await openDialog(page)

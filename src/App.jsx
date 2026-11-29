@@ -2,7 +2,8 @@ import { useEffect, useLayoutEffect, useRef, Suspense } from 'react'
 import { Routes, Route, Navigate, useLocation, useNavigate, useNavigationType } from 'react-router-dom'
 import PillNav from './components/PillNav'
 import Toast from './components/Toast'
-import AppFooter from './components/AppFooter'
+import SpectrumFooter from './components/spectrum/SpectrumFooter'
+import { footerClosesSale, footerTheme } from './components/nav/footerRoutes'
 import FeedbackButton from './components/FeedbackButton'
 import GoogleOneTap from './components/oneTapMount'
 import BillingBanner from './components/BillingBanner'
@@ -13,6 +14,7 @@ import { useClipboard } from './hooks/useClipboard'
 import useSmoothScroll, { getLenis } from './hooks/useSmoothScroll'
 import { landOnHash } from './utils/hashLanding'
 import { initAnalytics, trackPageView, trackSessionPage } from './utils/analytics'
+import { isProSignup } from './utils/proSignupFlow'
 import { purgeStaleUsage } from './utils/usageTracker'
 import { onboardingDestination, knownProfile, resumeOnboardingTarget, resumeDecisionOwed } from './utils/onboardingState'
 import { readSessionHint, rootDestination } from './utils/sessionHint'
@@ -20,21 +22,27 @@ import { openFirebaseGate } from './utils/firebaseAccess'
 import { updateRouteMeta, isUnknownRoute } from './utils/routeMeta'
 import { useAuth } from './contexts/AuthContext'
 import { isAdminEmail } from './utils/constants'
+import { wantsFullView } from './utils/libraryView'
 import { LOGIN_SIGNUP_TITLE } from './data/routeMetaMap'
 import { DEFAULT_DESCRIPTION, PAGE_DESCRIPTIONS, PAGE_TITLES } from './data/routeMetaGated'
 import { LoginPromptProvider } from './contexts/LoginPromptContext'
 import { TOOL_VOTES_ON } from './data/toolVotes'
 import { ProModalProvider } from './contexts/ProModalContext'
+import { ProLayerProvider } from './contexts/ProLayerContext'
 import { useFirestoreSync } from './hooks/useFirestoreSync'
 import { useSessionHint } from './hooks/useSessionHint'
-import { chromelessRoutes } from './data/toolTree'
+import useOnboardingHold from './hooks/useOnboardingHold'
+import { chromelessRoutes, PROMPT_LIBRARY_OPEN } from './data/toolTree'
 import { CLIENT_REDIRECT_ROUTES, mergeRedirectQuery } from './data/legacyRoutes'
 import RouteErrorBoundary from './components/RouteErrorBoundary'
+import { maintenanceOn } from './config/maintenance'
+import { BrandLockup } from './components/BrandLogo'
 import RouteLoading from './components/RouteLoading'
 import { EVENTS, sendEvent } from './utils/productEvents'
 // `lazy` in this file is lazyRoute, not React's: a page file that failed to
 // download waits for the recovery reload instead of crashing the route.
 import { lazyRoute as lazy } from './utils/lazyRoute'
+import { resolveRouteTitle } from './utils/pageTitle'
 
 // Static imports — small or always-visited pages (instant load)
 //
@@ -45,7 +53,8 @@ import { lazyRoute as lazy } from './utils/lazyRoute'
 // the ~22 KB of `.home-*` rules that were deleted from global.css alongside it
 // are what pays for that on the render-blocking budget.
 import Spectrum from './pages/Spectrum'
-import Onboarding from './pages/Onboarding'
+// Onboarding is seen once per account, so it loads on demand like /login.
+const Onboarding = lazy(() => import('./pages/Onboarding'))
 const LoginPage = lazy(() => import('./pages/LoginPage'))
 import CreateTool from './pages/CreateTool'
 
@@ -55,6 +64,8 @@ import CreateTool from './pages/CreateTool'
 // are gone until Phase 2 wires each tool's real logic back in.
 const Settings = lazy(() => import('./pages/Settings'))
 const Community = lazy(() => import('./pages/Community'))
+const CommunityPiece = lazy(() => import('./pages/CommunityPiece'))
+const CommunityProfile = lazy(() => import('./pages/CommunityProfile'))
 const Feedback = lazy(() => import('./pages/Feedback'))
 const Privacy = lazy(() => import('./pages/Privacy'))
 const Terms = lazy(() => import('./pages/Terms'))
@@ -93,11 +104,23 @@ const PaletteGallery = lazy(() => import('./pages/PaletteGallery'))
 // Moved from Create to Discover: it is a browse-and-take surface, not a tool
 // you operate, so it belongs beside the palette and gradient libraries.
 const PromptLibrary = lazy(() => import('./pages/PromptLibrary'))
+const ButtonLibrary = lazy(() => import('./pages/ButtonLibrary'))
 // One Learn article, rendered inside the PillNav app-shell. /learn itself is
 // chromeless (SurfaceIndex mounts its own nav); its articles are not, the same
 // way /discover is chromeless and /discover/palettes is not.
 const LearnArticle = lazy(() => import('./pages/LearnArticle'))
 const NotFound = lazy(() => import('./pages/NotFound'))
+const LinkExpired = lazy(() => import('./pages/LinkExpired'))
+const Maintenance = lazy(() => import('./pages/Maintenance'))
+
+// The dev-only component sheet. The condition is written out here, in the
+// expressions Vite replaces with literals in a production build, so the
+// bundler drops both the `import()` below and the <Route> further down: the
+// page, its sheet and its fixtures never reach a deployed bundle.
+// tests/unit/dev-component-sheet-not-in-production.test.js builds both ways
+// and proves it. It is in no sitemap, nav, route-meta table or llms.txt.
+const DEV_SHEET = import.meta.env.DEV || import.meta.env.MODE === 'test'
+const DevComponents = DEV_SHEET ? lazy(() => import('./pages/DevComponents')) : null
 // /discover and /learn — the two surface INDEXES, in one component.
 //
 // STATIC UNTIL 2026-09-18, and it was static for a reason that expired: it
@@ -149,7 +172,7 @@ function RequireAuth({ children }) {
   // Carry the query with the path. RequireAuth wraps Checkout, so it redirects
   // before Checkout's own `state.from` (which does include ?plan=) can run —
   // pathname alone dropped the chosen plan on every gated checkout link.
-  if (!user) return <Navigate to="/login" state={{ from: location.pathname + location.search }} replace />
+  if (!user) return <Navigate to="/login" state={{ from: location.pathname + location.search + location.hash }} replace />
   return children
 }
 
@@ -160,10 +183,13 @@ function RequireAuth({ children }) {
 // lie about why they can't be here, and the route's existence is not something
 // they need told.
 //
+// `notFound` swaps that redirect for the not-found page at the same address, for
+// a route whose existence should not be hinted at or silently redirected away from.
+//
 // Presentation only — see isAdminEmail in utils/constants.js. Routes holding
 // real data verify server-side (/api/verify-admin), which the Admin dashboard
 // already does and which this does not replace.
-function RequireAdmin({ children }) {
+function RequireAdmin({ children, notFound = false }) {
   const { user, loading } = useAuth()
   useEffect(() => { openFirebaseGate() }, [])
   if (loading) {
@@ -173,7 +199,7 @@ function RequireAdmin({ children }) {
       </div>
     )
   }
-  if (!isAdminEmail(user?.email)) return <Navigate to="/" replace />
+  if (!isAdminEmail(user?.email)) return notFound ? <NotFound /> : <Navigate to="/" replace />
   return children
 }
 
@@ -206,6 +232,20 @@ function AppInner({ toast }) {
   // 35910539677). A layout effect, so the stamp moves in the same commit as
   // the page, on every branch — the shell, /create, /, and the surface pages.
   useLayoutEffect(() => { document.documentElement.dataset.route = location.pathname }, [location.pathname])
+  // The full-screen view of a library (`?view=full`, utils/libraryView.js): the
+  // page in the shell's <main> with no PillNav and no footer, so it can fill
+  // a window of its own. Only for the people the route admits: a visitor it
+  // turns away gets the not-found page WITH the nav, not a dead end without
+  // one. While auth resolves the route shows a loader, so that waits as full.
+  // `data-view` lets the stylesheet drop the nav's height from the offsets that
+  // clear it (global.css, beside .app-shell).
+  const fullScreen = wantsFullView(location.pathname, location.search) && (authLoading || isAdminEmail(authUser?.email))
+  useLayoutEffect(() => {
+    const root = document.documentElement
+    if (fullScreen) root.dataset.view = 'full'
+    else delete root.dataset.view
+    return () => { delete root.dataset.view }
+  }, [fullScreen])
   const navigate = useNavigate()
 
   useEffect(() => {
@@ -219,21 +259,34 @@ function AppInner({ toast }) {
 
   // Brand-new sign-ups must reach onboarding no matter where they signed up from
   // (the /home logo, a tool's AuthGate, or an in-context save prompt). Auth
-  // resolves without a route change, so we route here once, keyed off the
+  // resolves without a route change, so we route here, keyed off the
   // account-creation flag — returning users never carry it, so they are never
-  // bounced (AUDIT-A1). Idempotent under StrictMode's dev double-invoke:
-  // clearPendingOnboarding() flips the flag off before the second run's guard,
-  // and a replace-navigation to the path we're already on is a no-op.
+  // bounced (AUDIT-A1).
+  //
+  // The flag stays raised until the route is /onboarding. The login page holds
+  // its own redirect while the flag is up, and clearing it before the route
+  // change lands let that redirect win and skip onboarding.
+  // An export started signed out finishes its download first (exportHold.js).
+  const onboardingHeldForExport = useOnboardingHold()
   useEffect(() => {
-    if (authLoading || !authUser || !pendingOnboarding) return
+    if (authLoading || !authUser || !pendingOnboarding || onboardingHeldForExport) return
+    // An account made in the Pro sign-up layer carries straight on to checkout.
+    if (isProSignup() && location.pathname !== '/onboarding') {
+      sendEvent(EVENTS.signUp)
+      clearPendingOnboarding()
+      return
+    }
+    if (location.pathname !== '/onboarding') {
+      // `fresh` tells Onboarding this is a brand-new account: it must render the
+      // flow even if this browser holds another account's completion flag.
+      navigate('/onboarding', { replace: true, state: { fresh: true } })
+      return
+    }
     // pendingOnboarding is raised only for a brand-new account, email or
     // Google, and cleared on the next line, so this counts each sign-up once.
     sendEvent(EVENTS.signUp)
     clearPendingOnboarding()
-    // `fresh` tells Onboarding this is a brand-new account: it must render the
-    // flow even if this browser holds another account's completion flag.
-    if (location.pathname !== '/onboarding') navigate('/onboarding', { replace: true, state: { fresh: true } })
-  }, [authLoading, authUser, pendingOnboarding, clearPendingOnboarding, location.pathname, navigate])
+  }, [authLoading, authUser, pendingOnboarding, onboardingHeldForExport, clearPendingOnboarding, location.pathname, navigate])
 
   // A returning account that opened onboarding and never finished it resumes
   // it from the signed-in home. Decided once per account per page load, the
@@ -289,7 +342,10 @@ function AppInner({ toast }) {
     // routeMeta.js cannot know /roadmap (it is bundled into api/ and must not read
     // the flag), so the page that exists only while the flag is on is cleared here.
     const roadmapPage = TOOL_VOTES_ON && location.pathname.toLowerCase().replace(/\/+$/, '') === '/roadmap'
-    const missing = !roadmapPage && isUnknownRoute(location.pathname)
+    // The dev sheet has no metadata entry on purpose (routeMetaMap is shipped),
+    // so it is cleared here the same way, and only where the route exists.
+    const devSheetPage = DEV_SHEET && location.pathname.replace(/\/+$/, '') === '/dev/components'
+    const missing = !roadmapPage && !devSheetPage && isUnknownRoute(location.pathname)
     // THE LOOKUP KEY IS NORMALISED, and it has to be, because the other two
     // readers of this same pathname already are: canonicalUrl() strips a
     // trailing slash (routeMeta.js) and so does isUnknownRoute() one line
@@ -307,11 +363,12 @@ function AppInner({ toast }) {
       && (location.state?.signup === true || new URLSearchParams(location.search).get('signup') === '1')
     const title = missing
       ? 'UI L4B | Page not found'
-      : signupLogin ? LOGIN_SIGNUP_TITLE : PAGE_TITLES[metaPath] || 'UI L4B | Design Toolkit'
+      : devSheetPage ? 'UI L4B | Component sheet (dev)'
+        : signupLogin ? LOGIN_SIGNUP_TITLE : PAGE_TITLES[metaPath] || 'UI L4B | Design Toolkit'
     const description = missing
       ? 'That page does not exist. Browse the tools, or head back to the homepage.'
       : PAGE_DESCRIPTIONS[metaPath] || DEFAULT_DESCRIPTION
-    document.title = title
+    document.title = resolveRouteTitle(title)
     const metaDesc = document.querySelector('meta[name="description"]')
     if (metaDesc) {
       metaDesc.setAttribute('content', description)
@@ -325,19 +382,17 @@ function AppInner({ toast }) {
 
   // ── THE FRONT DOOR ────────────────────────────────────────────────────
   //
-  // `/` decides; `/home` never does. That split is the whole routing change, and
-  // it is the founder's own wording, approved explicitly on 2026-09-05:
-  //
-  //     “i want the sales page to mostly be for new users if a user is already
-  //      logged in and navigates to the website it takes them to the dashboard
-  //      page unless they click they home button or navigate to specifly /home”
+  // `/` decides; `/home` never does. That split is the whole routing change.
+  // The sales page is mostly for new users: a signed-in visitor who opens the
+  // site is taken to their dashboard, unless they click the home button or go to
+  // /home on purpose.
   //
   // So there are two URLs for one page and they answer different questions:
   //
   //   /home  is the sales page, unconditionally, for everybody. It is what the
   //          nav logo links to (PillNav), it is prerendered, and the branch below
   //          reads no auth state at all — there is no code path on which a signed-in
-  //          visitor at /home is sent anywhere. That is the founder's exception,
+  //          visitor at /home is sent anywhere. That is deliberate,
   //          and tests/unit/user-home.test.js asserts it structurally.
   //
   //   /      is the decision. Signed out it renders the same sales page (so the
@@ -346,11 +401,11 @@ function AppInner({ toast }) {
   //
   // THE SALES PAGE IS SPECTRUM, AND IT RENDERS ITS OWN FOOTER.
   //
-  // No <AppFooter /> beside it, deliberately: <SpectrumFooter /> is part of the
-  // page. Mounting both would give the front door two `contentinfo` landmarks
+  // No second footer beside it, deliberately: <SpectrumFooter /> is part of the
+  // page. Mounting two would give the front door two `contentinfo` landmarks
   // and two copyright lines, which is a defect a landmark list shows
-  // immediately and a screenshot does not. The one thing AppFooter carried that
-  // had to survive is <FounderNote />, and SpectrumFooter mounts it.
+  // immediately and a screenshot does not. SpectrumFooter is the only footer
+  // on the site (the app shell below mounts it too) and it mounts <FounderNote />.
   //
   // The '/spectrum' preview route is GONE. It existed only so the page could be
   // built and reviewed while Home still owned '/'; keeping it would leave a
@@ -414,7 +469,7 @@ function AppInner({ toast }) {
     )
   }
   // /plans IS THE PRICING SCREEN: a marketing page with the Spectrum nav and footer, like `/`, so it returns
-  // before the app shell rather than rendering inside PillNav + AppFooter. Its
+  // before the app shell rather than rendering inside PillNav + the app shell footer. Its
   // own Suspense boundary for the same reason /discover has one: the shell's
   // <Suspense> is below this line. Matched on the normalised path so
   // `/plans/` cannot leak into the shell and render a second, different page.
@@ -430,10 +485,10 @@ function AppInner({ toast }) {
     )
   }
   if (location.pathname === '/onboarding') {
-    return <Onboarding />
+    return <Suspense fallback={<RouteLoading />}><Onboarding /></Suspense>
   }
   // /login is a full-screen page of its own: no PillNav, no app-shell, no
-  // AppFooter. It is not added to chromelessRoutes(), which feeds the CreateTool
+  // footer. It is not added to chromelessRoutes(), which feeds the CreateTool
   // branch and the feedback button. One Tap mounts here as it did in the shell.
   if (location.pathname.toLowerCase().replace(/\/+$/, '') === '/login') {
     return (
@@ -501,8 +556,8 @@ function AppInner({ toast }) {
     // live Create tool shell.
     //
     // /create/color IS NO LONGER INTERCEPTED. It was the one Create category home
-    // that rendered a page — ColorLanding, the colour sales page — and the founder
-    // deleted it with the other two landings. It now falls through to <CreateTool />
+    // that rendered a page — ColorLanding, the colour sales page — and it was
+    // deleted with the other two landings. It now falls through to <CreateTool />
     // and bounces to /create/palette exactly like /create/typography,
     // /create/imagery, /create/ai-tools and /create/icons-emoji already do.
     // CREATE_HOMES_THAT_RENDER in toolTree.js is the fact that says so, and it is
@@ -516,7 +571,7 @@ function AppInner({ toast }) {
           ? (
             <Suspense fallback={<RouteLoading />}>
               <SurfaceIndex key={surface} surface={surface} />
-              <AppFooter />
+              <SpectrumFooter />
             </Suspense>
           )
           : <CreateTool toast={toast} />}
@@ -527,9 +582,9 @@ function AppInner({ toast }) {
 
   return (
     <div className="app-shell">
-      <PillNav />
+      {!fullScreen && <PillNav />}
 
-      <main className="app-page" id="main" tabIndex={-1} key={location.pathname}>
+      <main className={fullScreen ? 'app-page app-page--full' : 'app-page'} id="main" tabIndex={-1} key={location.pathname}>
         <RouteErrorBoundary resetKey={location.pathname}>
           <Suspense fallback={<RouteLoading />}>
             <Routes location={location}>
@@ -559,7 +614,12 @@ function AppInner({ toast }) {
                   threw `onCopy is not a function`, silently: no text, no toast,
                   no visible error, on the page whose whole product is the text
                   you came to copy. Same helper /seo is given below. */}
-              <Route path="/discover/prompts" element={<PromptLibrary onCopy={copy} toast={toast} />} />
+              {/* Parked: admins only until the library is opened up. Everyone
+                  else sees the not-found page, at this same address. */}
+              <Route path="/discover/prompts" element={PROMPT_LIBRARY_OPEN ? <PromptLibrary onCopy={copy} toast={toast} /> : <RequireAdmin notFound><PromptLibrary onCopy={copy} toast={toast} /></RequireAdmin>} />
+              {/* Copy-ready button designs. `onCopy` is required: every copy
+                  button on the page calls it. */}
+              <Route path="/discover/buttons" element={<ButtonLibrary onCopy={copy} />} />
 
               {/* Learn articles. An unknown slug renders NotFound from inside
                   LearnArticle rather than matching here, so /learn/nonsense is a
@@ -601,7 +661,10 @@ function AppInner({ toast }) {
               <Route path="/checkout/return" element={<RequireAuth><CheckoutReturn /></RequireAuth>} />
               <Route path="/settings" element={<Settings toast={toast} />} />
               <Route path="/community" element={<Community toast={toast} />} />
+              <Route path="/community/:id" element={<CommunityPiece toast={toast} />} />
+              <Route path="/u/:handle" element={<CommunityProfile toast={toast} />} />
               <Route path="/feedback" element={<Feedback toast={toast} />} />
+              <Route path="/reset-password" element={<LinkExpired />} />
               <Route path="/privacy" element={<Privacy />} />
               <Route path="/terms" element={<Terms />} />
               <Route path="/credits" element={<Credits />} />
@@ -611,6 +674,9 @@ function AppInner({ toast }) {
               <Route path="/seo" element={<SeoInspector onCopy={copy} toast={toast} />} />
               <Route path="/admin" element={<RequireAuth><Admin toast={toast} /></RequireAuth>} />
               <Route path="/style-guide" element={<RequireAdmin><StyleGuide toast={toast} /></RequireAdmin>} />
+              {/* Dev and test builds only. DEV_SHEET is false in production, so
+                  this is `false` there and the route does not exist. */}
+              {DEV_SHEET && <Route path="/dev/components" element={<DevComponents toast={toast} />} />}
               {/* A real 404, not a redirect. The redirect made every typo and
                   dead backlink a 200-status indexable copy of the homepage, and
                   silently teleported the user so a broken link looked like it
@@ -621,8 +687,26 @@ function AppInner({ toast }) {
         </RouteErrorBoundary>
       </main>
 
-      <AppFooter />
+      {!fullScreen && <SpectrumFooter inApp={!footerClosesSale(location.pathname)} theme={footerTheme(location.pathname)} />}
       <GoogleOneTap />
+    </div>
+  )
+}
+
+// While the maintenance switch is on (config/maintenance.js) every route shows
+// the maintenance page alone: the logo, the message and Check again. No nav or
+// footer, because none of their links would work.
+function MaintenanceShell() {
+  return (
+    <div className="app-shell">
+      <header className="maint-head">
+        <span className="maint-logo"><BrandLockup label="UI L4B" /></span>
+      </header>
+      <main className="app-page" id="main" tabIndex={-1}>
+        <Suspense fallback={<RouteLoading />}>
+          <Maintenance />
+        </Suspense>
+      </main>
     </div>
   )
 }
@@ -640,6 +724,7 @@ export default function App() {
   const { message, visible, type, action: toastAction, toast, dismiss, hold: holdToast, release: releaseToast } = useToast()
   return (
     <LoginPromptProvider>
+      <ProLayerProvider>
       <ProModalProvider>
         {/* Skip-to-content: first focusable element on every route, so a keyboard
             user's first Tab bypasses the repeated PillNav and jumps to #main
@@ -657,7 +742,7 @@ export default function App() {
             a crash is a recovery screen rather than a blank page. The shell
             keeps its own boundary inside <main> so the nav survives there. */}
         <RouteErrorBoundary resetKey={pathname} outer>
-          <AppInner toast={toast} />
+          {maintenanceOn() ? <MaintenanceShell /> : <AppInner toast={toast} />}
         </RouteErrorBoundary>
         <Toast message={message} visible={visible} type={type} onDismiss={dismiss} action={toastAction} onHold={holdToast} onRelease={releaseToast} />
         {/* Mounted out here rather than inside AppInner's shell: every Create
@@ -680,7 +765,7 @@ export default function App() {
 
             Both now render as rows inside <NoticeStack>, which reserves the
             height they occupy instead of floating them over the toolbar of
-            whatever tool is open — founder decision, 2026-09-14. */}
+            whatever tool is open. */}
         {/* And the feedback entry points, for the same reason a fourth time —
             except that this one is about the RIGHT-CLICK menu rather than a
             banner. Mounted inside AppInner's shell it was absent from every
@@ -698,6 +783,7 @@ export default function App() {
             See tests/user-sim/74-right-click-feedback-reach.spec.js. */}
         <FeedbackButton />
       </ProModalProvider>
+      </ProLayerProvider>
     </LoginPromptProvider>
   )
 }

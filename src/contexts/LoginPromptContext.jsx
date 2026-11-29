@@ -1,7 +1,12 @@
-import { createContext, useContext, useEffect, useRef, useState, useCallback } from 'react'
+import { createContext, useContext, useEffect, useRef, useState, useCallback, Suspense } from 'react'
+import { lazyRoute } from '../utils/lazyRoute'
 import { useAuth } from './AuthContext'
-import LoginPopup from '../components/LoginPopup'
 import { isLocalPath } from '../utils/localPath'
+
+// The popup, its stylesheet and its artwork load on demand, not with the first
+// paint, and are fetched once the page is idle so the first open does not wait.
+const loadPopup = () => import('../components/LoginPopup')
+const LoginPopup = lazyRoute(loadPopup)
 
 // Single-click sign-in, app-wide. Any feature can call
 //   const { requireLogin } = useLoginPrompt()
@@ -20,17 +25,18 @@ const LoginPromptContext = createContext(null)
 // from.
 const RESUME_KEY = 'vs-resume-after-onboarding'
 // Paths that are not destinations: /home is already the post-onboarding default,
-// /login is where this starts, /onboarding is the flow itself, / redirects.
-const NON_RESUMABLE = new Set(['/', '/home', '/login', '/onboarding'])
+// /login is where this starts, /onboarding is the flow itself, / redirects,
+// /reset-password carries a one-time code and is a dead end once it is used.
+const NON_RESUMABLE = new Set(['/', '/home', '/login', '/onboarding', '/reset-password'])
 
 export function stashResumeTarget(explicitFrom) {
   let target = explicitFrom
   if (!target && typeof window !== 'undefined') {
-    target = window.location.pathname + window.location.search
+    target = window.location.pathname + window.location.search + window.location.hash
   }
   // Anything that is not a local path is dropped, and clears the old stash too.
   if (!isLocalPath(target)) target = ''
-  const path = String(target || '').split('?')[0].replace(/\/+$/, '') || '/'
+  const path = String(target || '').split(/[?#]/)[0].replace(/\/+$/, '') || '/'
   try {
     // Clearing on a non-resumable open matters as much as setting: a dismissed
     // prompt from an earlier page must not resurface as a later sign-up's
@@ -56,6 +62,15 @@ export function LoginPromptProvider({ children }) {
   const promptIdRef = useRef(0)
   const userRef = useRef(user)
   useEffect(() => { userRef.current = user }, [user])
+  useEffect(() => {
+    const warm = () => { loadPopup().catch(() => {}) }
+    if (typeof window.requestIdleCallback === 'function') {
+      const id = window.requestIdleCallback(warm, { timeout: 4000 })
+      return () => window.cancelIdleCallback?.(id)
+    }
+    const t = setTimeout(warm, 2000)
+    return () => clearTimeout(t)
+  }, [])
 
   const finish = useCallback((result) => {
     const resolve = resolverRef.current
@@ -96,7 +111,7 @@ export function LoginPromptProvider({ children }) {
       if (restore.tabIndex < 0 && !restore.hasAttribute('tabindex')) {
         restore.setAttribute('tabindex', '-1')
       }
-      restore.focus()
+      restore.focus({ preventScroll: true })
     })
   }, [])
 
@@ -134,6 +149,11 @@ export function LoginPromptProvider({ children }) {
         // underneath — on the four highest-traffic paths into the product.
         // Callers that pass nothing still get sign-in, so nothing else moves.
         signup: !!opts.signup,
+        // Which picture the popup shows beside the form (export, save, switch);
+        // anything else falls back to the popup's own default.
+        gate: typeof opts.gate === 'string' ? opts.gate : undefined,
+        // Opens on the password-reset form instead.
+        reset: !!opts.reset,
       })
     })
     pendingPromiseRef.current = promise
@@ -148,6 +168,7 @@ export function LoginPromptProvider({ children }) {
     <LoginPromptContext.Provider value={{ requireLogin, openLogin }}>
       {children}
       {prompt && (
+        <Suspense fallback={null}>
         <LoginPopup
           key={prompt.id}
           reason={prompt.reason}
@@ -158,9 +179,12 @@ export function LoginPromptProvider({ children }) {
           lockEmail={prompt.lockEmail}
           passwordOnly={prompt.passwordOnly}
           signup={prompt.signup}
+          gate={prompt.gate}
+          reset={prompt.reset}
           onSuccess={(u) => finish(u || userRef.current || null)}
           onDismiss={() => finish(null)}
         />
+        </Suspense>
       )}
     </LoginPromptContext.Provider>
   )

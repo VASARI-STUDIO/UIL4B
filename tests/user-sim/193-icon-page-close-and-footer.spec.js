@@ -16,12 +16,13 @@
 //   - Tab runs from the end block's last action into the footer.
 //
 // HOW TO SEE EACH FAIL (src/ unless named):
-//   CreateTool.jsx renders <AppFooter compact /> on the icon routes     -> "one contentinfo" and "licence row"
+//   CreateTool.jsx renders a second footer on the icon routes          -> "one contentinfo" and "licence row"
 //   IconEmojiLibrary.jsx renders a .ig-close block or a SpectrumRamp     -> "no close, no strip" and "nothing scrolls sideways"
 //   IconLibrary.jsx goes back to the bare sentinel (no .ig-more)         -> "Show 120 more icons"
 //   IconCredits.jsx drops the links, or IconGroups stops reporting        -> "licence row" and "group"
 import { test, expect } from './base.js'
 import { chooseMenuOption, go, signIn, watch } from './helpers.js'
+import { iconCell } from './icon-grid-rows.js'
 import { ICONIFY_HOSTS, ICONIFY_STUB_HEADER, isLiveIconify } from './iconify-stub.js'
 
 const SIGNED_OUT = 'a designer who has not signed up yet, reaching the end of the icon pages'
@@ -82,17 +83,18 @@ for (const [width, ctx] of [
       await expect(page.locator('.ig-credit'), 'the strip under the grid is gone').toHaveCount(0)
       await expectNoClose(page, '/create/icons')
       // The one thing between the grid and the footer is the gate, which is the page's single call to action.
-      await expect(page.getByRole('main').locator('.ig-end'), 'the gate is page content, inside main').toHaveCount(1)
-      await expect(footer(page).locator('.ig-end'), 'the gate is not inside the footer').toHaveCount(0)
-      await expect(footer(page).getByRole('link', { name: 'Open the toolkit' })).toBeVisible()
+      await expect(page.getByRole('main').locator('.geg'), 'the gate is page content, inside main').toHaveCount(1)
+      await expect(footer(page).locator('.geg'), 'the gate is not inside the footer').toHaveCount(0)
+      // Inside the app the footer is links and small print: no Open the toolkit call to action.
+      await expect(footer(page).getByRole('link', { name: 'Open the toolkit' })).toHaveCount(0)
     })
 
     test('/create/icons signed out: the gate is the only Log in before the footer', async ({ page }) => {
       watch(page, SIGNED_OUT)
       await open(page, '/create/icons')
       await expect(page.getByRole('main').getByRole('button', { name: 'Log in', exact: true }), 'one Log in button in main, and it is the gate’s').toHaveCount(1)
-      await expect(page.locator('.ig-end .ig-end-pill')).toHaveText('Log in')
-      await expect(page.locator('.ig-end'), 'the gate says the new heading').toContainText('Log in to open all 12 sets.')
+      await expect(page.locator('.geg .geg-pill')).toHaveText('Log in')
+      await expect(page.locator('.geg'), 'the gate says the new heading').toContainText('Log in to access')
     })
 
     test('/create/icons signed out: the licence row names each set with its licence and a link', async ({ page }) => {
@@ -143,7 +145,7 @@ for (const [width, ctx] of [
       const notice = noticeOf(page)
       await expect(notice.locator('.sp-footer-notice-h')).toHaveText('Icon sets in this group')
       const text = (await notice.locator('.sp-footer-notice-list').textContent()).replace(/\s+/g, ' ').trim()
-      expect(text, 'the Wayfinding group draws from Lucide and Tabler').toBe('Lucide (ISC), Tabler Icons (MIT). Every licence in full')
+      expect(text, 'the Wayfinding group draws from Lucide alone').toBe('Lucide (ISC). Every licence in full')
       await expect(notice.getByRole('link', { name: 'Lucide', exact: true })).toHaveAttribute('href', 'https://github.com/lucide-icons/lucide')
       await expect(page.getByRole('contentinfo')).toHaveCount(1)
     })
@@ -168,7 +170,7 @@ for (const [width, ctx] of [
           const el = document.documentElement
           const view = el.clientWidth
           // Everything in the gate (when there is one) and the footer stays inside the window.
-          const wide = [...document.querySelectorAll('.ig-end, .ig-end *, footer, footer *')]
+          const wide = [...document.querySelectorAll('.geg, .geg *, footer, footer *')]
             .filter((n) => n.getClientRects().length)
             .map((n) => ({ n, r: n.getBoundingClientRect() }))
             .filter(({ r }) => r.right > view + 1 || r.left < -1)
@@ -190,11 +192,11 @@ test.describe('at 320', () => {
       watch(page, SIGNED_OUT)
       await go(page, route)
       await expect(footer(page)).toHaveCount(1)
-      if (route === '/create/icons') await expect(page.locator('.ig-end-h')).toBeVisible({ timeout: 20_000 })
+      if (route === '/create/icons') await expect(page.locator('.geg-h')).toBeVisible({ timeout: 20_000 })
       await page.locator('.sp-footer').scrollIntoViewIfNeeded()
       const m = await page.evaluate(() => {
         const el = document.documentElement
-        const h = document.querySelector('.ig-end-h')
+        const h = document.querySelector('.geg-h')
         const line = h ? parseFloat(getComputedStyle(h).lineHeight) : 0
         return { scrollWidth: el.scrollWidth, view: el.clientWidth, lines: h ? Math.round(h.getBoundingClientRect().height / line) : 0 }
       })
@@ -211,7 +213,7 @@ test.describe('keyboard', () => {
   test('Tab runs the gate’s Log in, then See the plans, then on into the footer', async ({ page }) => {
     watch(page, SIGNED_OUT)
     await open(page, '/create/icons')
-    await page.locator('.ig-end .ig-end-pill').focus()
+    await page.locator('.geg .geg-pill').focus()
     await page.keyboard.press('Tab')
     await expect(page.locator(':focus')).toHaveText('See the plans')
     // Anything focusable between the gate and the footer is page content that is not a call to action, so
@@ -234,6 +236,10 @@ const BODY = '<path fill="none" stroke="currentColor" stroke-width="2" d="M3 12h
 async function serveLucide(page) {
   const names = Array.from({ length: TOTAL }, (_, i) => NAME(i))
   const headers = { 'access-control-allow-origin': '*', [ICONIFY_STUB_HEADER]: '1' }
+  // The page reads a pack's list from the site's own copy first, so the synthetic list is served there.
+  // The /collection route below stays for the request a pack with no copy falls back to.
+  await page.route((u) => u.pathname === '/iconify/collections/lucide.json',
+    (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ prefix: 'lucide', total: TOTAL, title: 'lucide', uncategorized: names }) }))
   await page.route((u) => ICONIFY_HOSTS.includes(u.hostname) && u.pathname === '/collection' && u.searchParams.get('prefix') === 'lucide',
     (route) => route.fulfill({ status: 200, contentType: 'application/json', headers, body: JSON.stringify({ prefix: 'lucide', total: TOTAL, title: 'lucide', uncategorized: names }) }))
   await page.route((u) => ICONIFY_HOSTS.includes(u.hostname) && u.pathname === '/lucide.json' && u.search.includes('icons='),
@@ -275,7 +281,7 @@ test.describe('Show N more icons', () => {
     await signIn(page, { plan: 'pro' })
     await go(page, '/create/icons')
     await choosePack(page, 'lucide')
-    await expect(page.locator(`.ig .ic[aria-label="Customise ${NAME(0)}"]`)).toBeVisible({ timeout: 20_000 })
+    await expect(page.locator(iconCell(NAME(0)))).toBeVisible({ timeout: 20_000 })
 
     const cells = () => page.locator('.ig .ic').count()
     const more = page.locator('.ig-more').getByRole('button')
@@ -344,7 +350,7 @@ test.describe('Show N more icons', () => {
     await signIn(page, { plan: 'pro' })
     await go(page, '/create/icons')
     await choosePack(page, 'lucide')
-    await expect(page.locator(`.ig .ic[aria-label="Customise ${NAME(0)}"]`)).toBeVisible({ timeout: 20_000 })
+    await expect(page.locator(iconCell(NAME(0)))).toBeVisible({ timeout: 20_000 })
     await expect.poll(async () => {
       await page.evaluate(() => document.querySelector('.ig-sentinel, .ig-more')?.scrollIntoView({ block: 'end' }))
       return page.locator('.ig .ic').count()

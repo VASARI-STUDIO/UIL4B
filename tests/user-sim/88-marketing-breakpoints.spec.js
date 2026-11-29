@@ -5,7 +5,7 @@
 // Every assertion in here is the shipped form of something that was measured
 // wrong first. The four it was written for:
 //
-// 1. THE GALLERY MASTHEAD'S DEAD SPACE (founder decision, 2026-09-13).
+// 1. THE GALLERY MASTHEAD'S DEAD SPACE.
 //    .dgh-hero carried `min-height` (300px, 280 below 720px) together with
 //    `align-items:end`. Those two declarations together mean the box cannot be
 //    right at two content lengths at once: the floor holds it open, the end
@@ -49,10 +49,16 @@ const KEY_WIDTHS = [320, 390, 768, 1440]
 const MASTHEAD_ROUTES = [
   '/discover/palettes',
   '/discover/gradients',
-  '/discover/prompts',
   '/create/icons',
   '/create/emoji',
 ]
+
+// The V3 library boards (LibraryR2A) give the Palette and Gradient masthead one 180px
+// floor from 641px up; it is the board's design, so it is the only floor allowed and
+// only there. At 640px and under (the phone board) there is no floor.
+const V3_FLOOR = 180
+const V3_ROUTES = ['/discover/palettes', '/discover/gradients']
+const isV3Floor = (route, width) => V3_ROUTES.includes(route) && width >= 641
 
 // The marketing and wayfinding set this lane owns.
 const MARKETING_ROUTES = [
@@ -62,7 +68,7 @@ const MARKETING_ROUTES = [
 const LEARN_GUIDES = [
   '/learn/colour-contrast', '/learn/type-scales', '/learn/typeface-metrics',
   '/learn/font-loading', '/learn/colour-spaces', '/learn/theme-systems',
-  '/learn/brand-colour',
+  '/learn/brand-colour', '/learn/improving-value-proposition',
 ]
 
 // ── The masthead probe ──────────────────────────────────────────────────────
@@ -119,20 +125,22 @@ test.describe('the Discover masthead is sized by its content at every width', ()
         // asserted by name so a future pass cannot reintroduce it with a
         // "better" value and pass the pixel checks at the widths it happened to
         // pick.
-        if (!/^(0px|auto)$/.test(m.minHeight)) {
+        const v3Floor = isV3Floor(route, width)
+        if (v3Floor ? m.minHeight !== `${V3_FLOOR}px` : !/^(0px|auto)$/.test(m.minHeight)) {
           bad.push(`  ${route} @${width}: .dgh-hero declares min-height:${m.minHeight}`)
         }
+        const allowed = v3Floor ? Math.max(0, V3_FLOOR - (m.contentH + m.padY)) : 0
         // The box equals what is in it. 4px of slack is sub-pixel rounding on
         // the padding clamp, nothing more.
-        if (m.dead > 4) {
-          bad.push(`  ${route} @${width}: ${m.dead}px of empty masthead `
+        if (m.dead - allowed > 4) {
+          bad.push(`  ${route} @${width}: ${m.dead - allowed}px of empty masthead `
             + `(hero ${m.heroH}, content ${m.contentH}, padding ${m.padY})`)
         }
-        // The founder's own framing, and the only one that catches the
+        // The framing, and the only one that catches the
         // two-column case, where the box has no spare height and still paints
         // black above the headline.
-        if (m.emptyAboveH1 > 4) {
-          bad.push(`  ${route} @${width}: ${m.emptyAboveH1}px of black between the `
+        if (m.emptyAboveH1 - allowed > 4) {
+          bad.push(`  ${route} @${width}: ${m.emptyAboveH1 - allowed}px of black between the `
             + 'masthead top padding and the top of its h1')
         }
         // The slab is still a slab: the padding was not trimmed away to chase
@@ -157,8 +165,8 @@ test.describe('the Discover masthead is sized by its content at every width', ()
   }
 
   // The deleted sentences, pinned by absence. Both mastheads ran the same
-  // template line and the founder deleted both; the replacement, if there ever
-  // is one, is his to write, so this asserts the template cannot come back
+  // template line and both were deleted; the replacement, if there ever
+  // is one, is for the owner to write, so this asserts the template cannot come back
   // rather than asserting any particular wording.
   test('neither library masthead runs the shared template sentence', async ({ page }) => {
     let checked = 0
@@ -382,8 +390,7 @@ test.describe('the marketing set exposes a usable landmark list', () => {
 // ── The two legal pages ─────────────────────────────────────────────────────
 // ── THE HOMEPAGE HEADLINE IS SIZED BY HEIGHT AS WELL AS WIDTH ───────────────
 //
-// Founder, 2026-09-15, with a screenshot of his own window: "on smaller
-// desktop pages the scale seems too large."
+// On smaller desktop pages the scale seemed too large, as seen in a screenshot.
 //
 // `.home-hero-h1` was `clamp(46px, 6.6vw, 96px)` — viewport WIDTH only. A
 // laptop is wide and short, so the width said "big screen" while the height
@@ -428,14 +435,14 @@ test.describe('the homepage headline keeps its proportion on a short desktop', (
       //
       // The above-the-fold marker is now the hero's CTA, which is the lowest
       // element of the hero block the way `.home-hero-hint` was on the old one.
-      const h1 = page.locator('.sp-hero-h1')
+      const h1 = page.locator('h1.hh-h1')
       await expect(h1).toBeVisible()
       await page.waitForTimeout(160)
 
       const m = await page.evaluate(() => {
-        const el = document.querySelector('.sp-hero-h1')
+        const el = document.querySelector('h1.hh-h1')
         const r = el.getBoundingClientRect()
-        const hint = document.querySelector('.sp-hero .sp-pill')?.getBoundingClientRect()
+        const hint = document.querySelector('#top .hh-go')?.getBoundingClientRect()
         return {
           fs: Math.round(parseFloat(getComputedStyle(el).fontSize) * 10) / 10,
           height: Math.round(r.height),
@@ -493,7 +500,7 @@ test('the height rule is on the homepage headline and nowhere else', async ({ br
 })
 
 test('/terms and /privacy set a section heading the same way', async ({ page }) => {
-  // Founder decision, 2026-09-13. /terms ran .legal-h--sm (16px, body font,
+  // /terms ran .legal-h--sm (16px, body font,
   // weight 700) where /privacy ran .legal-h (22px, display, 500) — the same
   // content type, the same <h2>, two answers. This compares the COMPUTED type,
   // so it fails whether the divergence comes back as a class, an inline style
@@ -527,7 +534,7 @@ test('/discover does not describe its own libraries as external', async ({ page 
   // The sentence Google prints under the result and every share card shows.
   // It called eight groups "the best external design resources"; seven of them
   // are UI L4B's own libraries and two are badged Soon. Asserted against the
-  // claims rather than the wording, so the founder can rewrite the sentence
+  // claims rather than the wording, so the sentence can be rewritten
   // without rewriting the test.
   await go(page, '/discover')
   const description = await page.evaluate(() =>

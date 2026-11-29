@@ -34,7 +34,7 @@ import { DEFAULT_DESIGN } from '../../src/data/designDefaults.js'
 //
 // It used to read `ADMIN_EMAILS` out of api/_lib/plans.js, and the argument for
 // doing so was real: the fixture and the live gate could not drift apart
-// without this suite noticing. That coupling went when the founder's personal
+// without this suite noticing. That coupling went when the owner's personal
 // address came out of tracked source — it is set in Vercel now, and a public
 // repo has nothing to read.
 //
@@ -46,11 +46,13 @@ import { DEFAULT_DESIGN } from '../../src/data/designDefaults.js'
 import { adminEmails } from '../../api/_lib/adminEmails.js'
 import { serveLibrary } from '../../api/_lib/library/serve.js'
 import { servePalettePreview } from '../../api/_lib/library/preview.js'
+import { serveProAsset } from '../../api/_lib/library/proAssets.js'
+import { PRO_PREVIEW_IDS } from '../../src/data/proPreviewIds.js'
 import { LIBRARY_PALETTES } from '../../api/_lib/library/paletteLibrary.js'
 import { resolveReportDir } from './report-dir.js'
 
-// A RESERVED TEST DOMAIN, never the founder's real address. The whole point
-// of moving the allowlist out of source was that his personal address stopped
+// A RESERVED TEST DOMAIN, never the owner's real address. The whole point
+// of moving the allowlist out of source was that a personal address stopped
 // being published; reinstating it here would put it straight back into a
 // public repo through the test suite.
 //
@@ -141,9 +143,10 @@ export function watch(page, persona) {
     // failure state. Chromium logs each refused response (75 of them: 25 packs
     // by 3 hosts), and none is a finding about the app. Same shape as the
     // motion persona above: keyed on the persona AND the host, so a refusal
-    // anywhere else still surfaces.
+    // anywhere else still surfaces. The refusal also takes the site's own copy
+    // of each pack list (a 404 on /iconify/collections/<pack>.json).
     const deliberateIconifyRefusal = persona === 'visitor whose icon catalogue is refused'
-      && /api\.(?:iconify\.design|simplesvg\.com|unisvg\.com)/.test(url)
+      && /api\.(?:iconify\.design|simplesvg\.com|unisvg\.com)|\/iconify\/collections\/[^/]+\.json/.test(url)
     if (deliberateIconifyRefusal) return
     // 153-preview-examples.spec.js aborts one preview example's chunk ON PURPOSE,
     // to see the dialog's "This example didn't load" stand in for it. Chromium
@@ -211,7 +214,7 @@ export function watch(page, persona) {
  * counts against it, `useSubscription().isPro` follows the plan, the export
  * gate opens or does not, and `auth.currentUser` carries it for the hooks that
  * read roles off a token. Nothing in src/ is aware any of this is happening,
- * and src/contexts/AuthContext.jsx — which is founder-gated — is untouched.
+ * and src/contexts/AuthContext.jsx — which is approval-gated — is untouched.
  *
  * IT CANNOT EXIST IN A PRODUCTION BUILD. The doubles are wired in by a Vite
  * plugin that is only constructed under `--mode test`; a production build does
@@ -256,6 +259,19 @@ export async function routePalettePreview(page) {
       body: isPng ? reply.body : JSON.stringify(reply.body),
     })
   })
+}
+
+/** The Pro preview data as the build writes it ({ id: base64 | html }), read from public/previews/prompts. */
+const PREVIEW_DIR = new URL('../../public/previews/prompts/', import.meta.url)
+const PRO_PREVIEW_FILES = { poster: (id) => `poster/${id}.webp`, anim: (id) => `anim/${id}.webp`, page: (id) => `${id}.html` }
+function proPreviewData(kind) {
+  const out = {}
+  for (const id of PRO_PREVIEW_IDS) {
+    const file = new URL(PRO_PREVIEW_FILES[kind](id), PREVIEW_DIR)
+    if (!fs.existsSync(file)) continue
+    out[id] = kind === 'page' ? fs.readFileSync(file, 'utf8') : fs.readFileSync(file).toString('base64')
+  }
+  return out
 }
 
 /** Every host the Firebase SDK would talk to. Exported so a spec can assert on it. */
@@ -309,7 +325,7 @@ function seedProject(i, design) {
  *              SubscriptionContext reads over a snapshot — NOT by setting a
  *              flag. So `planForSubscription()` is the code being exercised,
  *              and a change to it changes what these tests see.
- *   admin      true to use the founder's address from api/_lib/plans.js.
+ *   admin      true to use the admin address from api/_lib/plans.js.
  *              Separate from `plan` on purpose: admin implies Pro through a
  *              DIFFERENT branch (the email allowlist), and conflating the two
  *              would make an admin-only failure look like a Pro failure.
@@ -360,6 +376,13 @@ function seedProject(i, design) {
  *              silent until window.__UIL4B_TEST_HOLD__.release() is called,
  *              for as long as a spec needs to look at the plan-still-loading
  *              state.
+ *   holdWrites path substrings whose setDoc never settles (the offline state: the
+ *              SDK queues the write and neither resolves nor rejects) until the
+ *              page calls window.__UIL4B_TEST_HOLD__.releaseWrites(), which lets
+ *              every held write land and resolve. Every setDoc attempt, held or
+ *              not, is logged in window.__UIL4B_TEST_WRITES__ (paths, in order),
+ *              so a spec can tell a retry that reuses a document id from one
+ *              that makes a second.
  *   slowWrites [{ path, ms }] — every setDoc whose path contains `path` lands in
  *              the store at once but answers `ms` late, so a spec can change the
  *              account (window.__UIL4B_TEST_AUTH__.switchTo) while a save waits.
@@ -395,6 +418,7 @@ export async function signIn(page, opts = {}) {
     claims = {},
     deny = [],
     slowReads = [],
+    holdWrites = [],
     slowWrites = [],
     authFail = null,
     provider = 'password',
@@ -439,6 +463,7 @@ export async function signIn(page, opts = {}) {
     claims,
     deny,
     slowReads,
+    holdWrites,
     slowWrites,
     authFail,
     docs: {
@@ -485,6 +510,38 @@ export async function signIn(page, opts = {}) {
       },
     )
     await route.fulfill({ status: reply.status, headers: reply.headers, contentType: 'application/json', body: JSON.stringify(reply.body) })
+  })
+
+  /* A LOCKED PROMPT'S PREVIEW IS ANSWERED BY THE REAL ENDPOINT CODE TOO.
+   *
+   * GET /api/ai?proAsset=<kind>&id=<id> runs api/_lib/library/proAssets.js with
+   * the session's user document, so a Pro session gets the bytes and a Free one
+   * the 403. The preview data is read from the files a build would package. */
+  await page.route(/\/api\/ai\?proAsset=/, async (route) => {
+    const url = new URL(route.request().url())
+    const reply = { status: 200, headers: {}, body: null }
+    const res = {
+      setHeader: (name, value) => { reply.headers[name] = value },
+      status: (code) => { reply.status = code; return res },
+      json: (body) => { reply.body = body; return res },
+      end: (body) => { reply.body = body; return res },
+    }
+    await serveProAsset(
+      { headers: route.request().headers(), query: { proAsset: url.searchParams.get('proAsset'), id: url.searchParams.get('id') } },
+      res,
+      {
+        verifyIdToken: async () => ({ uid: session.uid, email: session.email, email_verified: session.emailVerified }),
+        readUser: async () => session.docs[`users/${session.uid}`],
+        loadPreviews: async (kind) => proPreviewData(kind),
+      },
+    )
+    const bytes = Buffer.isBuffer(reply.body)
+    await route.fulfill({
+      status: reply.status,
+      headers: reply.headers,
+      contentType: bytes ? reply.headers['Content-Type'] : 'application/json',
+      body: bytes ? reply.body : JSON.stringify(reply.body),
+    })
   })
 
   await routePalettePreview(page)
@@ -581,6 +638,35 @@ export async function go(page, url) {
   const res = await goRaw(page, url)
   await ready(page, url)
   return res
+}
+
+/** The homepage sections that load after the first screen, by id. */
+export const HOME_LAZY_SECTIONS = ['bookmarks', 'try', 'exports', 'examples', 'plans']
+
+/**
+ * Wait until every homepage section below the first screen has arrived.
+ *
+ * Each of those sections mounts when its stand-in is within 600px of the
+ * viewport, or all of them together on a hash, a click, or the first scroll,
+ * wheel, touchstart, keydown or pointerdown. Until a section arrives its id sits
+ * on an empty stand-in of about its final height, and a test that measures or
+ * scrolls before then reads the stand-in. A wheel nudge opens every section at
+ * once instead of waiting for the viewport to come near them. The page attaches
+ * that listener after the route commits, so the wheel is sent on every poll until
+ * no stand-in is left; then each section is waited for by its own heading, which
+ * only the real section renders.
+ */
+export async function homeSectionsLoaded(page) {
+  await expect.poll(async () => {
+    // A key is intent to the page (useBelowFoldReady) but scrolls nothing. A wheel would
+    // also start the smooth scroll, which keeps writing its own position for a second and
+    // undoes any scroll a spec aims next (spec 148).
+    await page.keyboard.press('Shift')
+    return page.locator('[data-deferred-hold]').count()
+  }, { message: 'the below-fold sections never mounted', timeout: 20000, intervals: [500] }).toBe(0)
+  for (const id of HOME_LAZY_SECTIONS) {
+    await expect(page.locator(`#${id} h2`), `the ${id} section never loaded`).toBeAttached({ timeout: 20000 })
+  }
 }
 
 /**
@@ -806,7 +892,7 @@ export async function renderStateThroughReload(page) {
 const ASSET_TROUBLE = Symbol.for('uil4b.buildAssetTrouble')
 
 function buildAssetHint(page) {
-  let bad = []
+  let bad
   try { bad = page.context()[ASSET_TROUBLE] || [] } catch { return '' }
   if (!bad.length) return ''
   const uniq = [...new Set(bad)]
@@ -942,6 +1028,27 @@ export async function overlaysSettled(page, what = 'the overlay') {
     () => page.evaluate(() => (window.history.state?.__overlays || []).length),
     { message: `${what} has given back its history entry`, timeout: 10000 },
   ).toBe(0)
+}
+
+/**
+ * Wait until a Pro viewer's library has arrived.
+ *
+ * Until the account answers, the Pro galleries (palettes, gradients, prompts)
+ * show the free rows with a "Loading the … library" status block in place of
+ * the upsell (ProLibraryStatus, `.lockt-status`). The first card is on screen
+ * at that point, so "the first card is visible" says nothing about the full
+ * set, its sections or its closing call to action. The status block is the
+ * page's own signal that the full library has landed: it renders for every
+ * waiting state and for a failed fetch, so a library that never arrives fails
+ * here by name instead of being measured half-loaded.
+ *
+ * Call it after the first card is visible and before reading the list.
+ */
+export async function proLibraryArrived(page, what = 'the Pro library') {
+  await expect(
+    page.locator('.lockt-status'),
+    `${what} never finished loading (the status block is still on screen)`,
+  ).toHaveCount(0, { timeout: 15000 })
 }
 
 export async function ready(page, what) {
@@ -1221,9 +1328,10 @@ export async function keyToRest(page, key, what = 'the page') {
 // (1024 and up) or the Filters sheet (below 1024), so open whichever the page offers,
 // type, check the value took, and close it again.
 export async function fillGalleryPreviewText(page, text) {
-  const bar = page.locator('[data-tool-toolbar]')
-  await expect(bar, 'the toolbar is still measuring').not.toHaveClass(/is-measuring/)
-  const onRow = bar.getByRole('textbox', { name: 'Preview text' })
+  // Font Gallery has two toolbars (name and filters); the field may sit on either.
+  const bars = page.locator('[data-tool-toolbar]')
+  await expect(bars.first(), 'the toolbar is still measuring').not.toHaveClass(/is-measuring/)
+  const onRow = bars.getByRole('textbox', { name: 'Preview text' }).first()
   if (await onRow.isVisible()) {
     await onRow.fill(text)
     await expect(onRow).toHaveValue(text)
@@ -1256,6 +1364,25 @@ export async function chooseMenuOption(page, trigger, choice) {
 }
 
 /**
+ * The sign-in form is two steps: step 1 is Google plus the email field and a
+ * "Continue with email" button, and the password field only exists after it.
+ * Call this once the email is typed. It does nothing when the form is already
+ * on the password step (or is the reset or switch form, which has no step 1),
+ * so a flow that fills the password can call it without knowing which step it
+ * is on. `scope` narrows it to one container (a dialog or a panel).
+ */
+export async function continueWithEmail(page, scope = page) {
+  const next = scope.locator('.auth-continue')
+  if (await next.isVisible()) {
+    // Continue asks for an address first; a flow that never typed one gets a stand-in.
+    const email = scope.locator('#ui-login-email')
+    if (!(await email.inputValue())) await email.fill('someone@example.test')
+    await next.click()
+    await expect(scope.locator('#ui-login-password')).toBeVisible()
+  }
+}
+
+/**
  * Open the sign-in dialog the way a visitor does now that /login is a page of
  * its own: from the header, over an app-header page. Neither entry passes a
  * reason, so both open the "chosen" variant of the dialog.
@@ -1274,4 +1401,33 @@ export async function openChosenDialog(page, entry = 'Log in') {
     await page.getByRole('button', { name: 'Open menu' }).click()
     await page.locator('.pnav-sheet').getByRole('button', { name: entry, exact: true }).click()
   }
+}
+
+/**
+ * Open a saved project's own page from /projects, the way a person does: the latest project is the kit
+ * sheet's "Open project" link, every other one is a mini sheet under it (behind "Show all" past the first
+ * four). Matches the project's exact name, so "Seeded Project 1" never opens "Seeded Project 10".
+ */
+export async function openProjectFromDashboard(page, name) {
+  const { lead, mini } = dashboardProjectLinks(page, name)
+  const showAll = page.getByTestId('other-projects').locator('..').getByRole('button', { name: /^Show all \d+$/ })
+  await expect(lead.or(mini).or(showAll).first(), `neither the latest sheet nor a mini names "${name}"`).toBeVisible()
+  if (await lead.count()) return lead.click()
+  if (!(await mini.count())) await showAll.click()
+  return mini.click()
+}
+
+/** The two places a saved project's name can be a link on /projects: { lead, mini }. */
+export function dashboardProjectLinks(page, name) {
+  const exact = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  return {
+    lead: page.getByRole('link', { name: `Open project, ${name}`, exact: true }),
+    mini: page.getByTestId('other-projects').locator('a.db-mini').filter({ has: page.locator('.nm').filter({ hasText: new RegExp(`^${exact}$`) }) }),
+  }
+}
+
+/** One locator for a project's link on /projects, wherever it sits (the latest sheet or a mini). */
+export function projectLink(page, name) {
+  const { lead, mini } = dashboardProjectLinks(page, name)
+  return lead.or(mini)
 }

@@ -16,7 +16,7 @@ export default defineConfig([
   // gitignored, so CI never sees them — but a local run linted all ten and
   // reported 3,760 errors in minified vendor chunks, which buried the six real
   // ones and let a lint failure reach CI that a local run should have caught.
-  globalIgnores(['dist', 'dist-*', 'public', '.claude/worktrees/**', '.agents/**']),
+  globalIgnores(['dist', 'dist-*', 'public', '.claude/worktrees/**', '.agents/**', 'api/_lib/pro/**']),
   {
     files: ['**/*.{js,jsx}'],
     extends: [
@@ -66,5 +66,13 @@ export default defineConfig([
         ...globals.node,
       },
     },
+  },
+  {
+    // The export themes are page-markup builders ported whole. Every builder takes
+    // the same (ctx) argument and many helpers keep values a variant of the page
+    // uses, so unused names are left in place rather than reshaped; all other
+    // rules still apply here.
+    files: ['api/_lib/exportThemes/themes/**/*.js'],
+    rules: { 'no-unused-vars': 'off' },
   },
 ])

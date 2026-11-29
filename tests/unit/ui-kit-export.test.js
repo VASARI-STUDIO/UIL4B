@@ -229,21 +229,21 @@ test('the export panel offers the kit as a free format, and the plan lines say s
   assert.equal(EXPORT_FORMATS[0].id, 'kit', 'the kit is the first format in the shared table')
   assert.ok(freeFormats().includes(kit))
   assert.ok(!styleGuideFormats().includes(kit))
-  assert.ok(FREE_POINTS.some((l) => l.startsWith('The UI kit')))
-  assert.ok(PRO_POINTS.some((l) => /with no UIL4B line on anything/.test(l)), 'Pro no longer says the UIL4B line comes off')
-  // The dialog gives the kit its own rail row, a free one with one file.
-  const row = EXPORT_TYPES.find((t) => t.id === 'kit')
-  assert.deepEqual(row?.categories.map((c) => [c.id, c.pro, c.files]), [['kit', false, ['kit']]], 'the kit is not a free row of its own')
+  assert.ok(FREE_POINTS.some((l) => l.includes('UI kit')), 'the Free card no longer names the UI kit')
+  assert.ok(PRO_POINTS.some((l) => /no “Made with UIL4B” line on anything/.test(l)), 'Pro no longer says the “Made with UIL4B” line comes off')
+  // The dialog gives the kit its own free sub-category under the UI rail, with one file.
+  const ui = EXPORT_TYPES.find((t) => t.id === 'ui')
+  assert.deepEqual(ui?.categories.filter((c) => c.id === 'kit').map((c) => [c.id, c.pro, c.files]), [['kit', false, ['kit']]], 'the kit is not a free sub-category of its own')
   const panel = read('src/hooks/useExportRunner.js')
   assert.match(panel, /let proNow = isPro\b/, 'the export starts from the live entitlement')
   assert.match(panel, /proNow = live\.current\.isPro/, 'an account that signed in at the gate is re-read before building')
-  assert.match(panel, /tier: proNow \? 'pro' : 'free'/, 'the kit tier comes from the live entitlement')
-  // The kit is titled with the project's name, the one the dialog shows on its name line;
-  // a Pro identity name still takes its place inside the renderer.
-  const call = panel.slice(panel.indexOf('buildUiKit(design'), panel.indexOf('savedFile = download(blob, filename)'))
-  assert.ok(call.length > 0, 'the kit call is no longer found — this assertion has gone blind')
-  assert.match(call, /projectName/, 'the kit is not handed the project name the dialog shows')
-  assert.match(panel, /projects\.find\(\(p\) => String\(p\.id\) === String\(projectId\)\)\?\.name/, 'the name comes from the open project, not from a design that holds none')
+  // A Pro account's typed identity name is the themed request's project name and the zip's name; any other account keeps the open project's name.
+  assert.match(panel, /const kitName = themed\.row === 'ui-kit' && proNow \? readIdentity\(design\)\.name : ''/, 'the identity name is read only for the kit row, on the live entitlement')
+  assert.match(panel, /requestThemeExport\(\{[^}]*projectName: kitName \|\| projectName \}/, 'the themed request is not handed the identity name, then the project name')
+  assert.match(panel, /themedZipName\(kitName \|\| fileProject, format, theme\)/, 'the zip is not named from the identity name')
+  // The name is read from the project record (never from a design that holds none), through the one shared helper, which is tested
+  // by behaviour in tests/unit/export-project-name.test.js and end to end in tests/user-sim/441-export-project-name.spec.js.
+  assert.match(panel, /exportProjectName\(\{ projects, projectId, design, working \}\)/, 'the runner does not read the name through exportProjectName')
 })
 
 test('the font requests name each selected family once, with the weights the kit sets', () => {

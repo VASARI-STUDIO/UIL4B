@@ -1,0 +1,108 @@
+/* The mega menu's moments: what each tool row does while it is live (pointer settled on it, or
+   keyboard focus). PillNav loads this on a fine pointer only, after first paint. The rest states
+   (every glyph part at its resting value) stay in global.css, so a menu opened before this sheet
+   arrives sits still, never broken.
+   Each moment plays once, in 180 to 300ms on one easing, holds its end state while the row stays
+   live, and goes back in 150ms ease-in when it stops. Only transform, opacity and
+   stroke-dashoffset move (and the Font Pair face, which swaps). A glyph is ink, never a category
+   colour: the live row answers in the V3 neutral tile and ink, nothing else.
+   Two moments are cycles by their nature and keep going while the row is live: Icon Library steps
+   through its glyphs and Font Gallery (PillNav) steps through its faces, one every 600ms. */
+.pnav-menu{--mm-out:150ms cubic-bezier(.4,0,1,1);--mm-ease:cubic-bezier(.2,.8,.2,1)}
+.mm-gl :is(.half,.face,.needle){transform-origin:12px 12px}
+.mm-gl :is(.t1,.t2,.t3){transform-box:fill-box;transform-origin:50% 100%}
+.mm-gl :is(.in,.sw,.a1,.a2){transform-box:fill-box;transform-origin:50% 50%}
+@media (hover:hover) and (pointer:fine){
+  /* Exit: every moving part goes back in 150ms ease-in. */
+  .pnav-tool-label{transition:color var(--mm-out)}
+  .pnav-tool-ico svg{transition:transform var(--mm-out),color var(--mm-out)}
+  /* A row with no moment of its own: the glyph lifts 2px. */
+  .pnav-tool:not([data-moment]):is(:hover,:focus-visible) .pnav-tool-ico svg{transform:translateY(-2px);transition:transform 240ms var(--mm-ease)}
+  .mm-gl [class]{transition:opacity var(--mm-out),transform var(--mm-out),stroke-dashoffset var(--mm-out)}
+  /* Lines that draw in (Gradient, Semantic, 3D Model, Palette Library, Gradient Library): each draws in 240ms, a later
+     line 60ms behind the one before. */
+  .pnav-tool:is([data-moment="gradient"],[data-moment="semantic"],[data-moment="model-3d"],[data-moment="palette-library"],[data-moment="gradient-library"])[data-live] .dr{stroke-dashoffset:0;transition:stroke-dashoffset 240ms var(--mm-ease)}
+  .pnav-tool[data-moment][data-live] .dr2{transition-delay:60ms}
+  .pnav-tool[data-moment][data-live] .dr3{transition-delay:120ms}
+  .pnav-tool[data-moment][data-live] .dr4{transition-delay:180ms}
+  /* 1 Palette: the four swatches fan out from the centre of the grid, the top left leading. */
+  .pnav-tool[data-moment="palette"][data-live] .sw{transition:transform 280ms var(--mm-ease)}
+  .pnav-tool[data-moment="palette"][data-live] .sw1{transform:translate(-1.6px,-1.6px)}
+  .pnav-tool[data-moment="palette"][data-live] .sw2{transform:translate(1.6px,-1.6px);transition-delay:35ms}
+  .pnav-tool[data-moment="palette"][data-live] .sw3{transform:translate(-1.6px,1.6px);transition-delay:70ms}
+  .pnav-tool[data-moment="palette"][data-live] .sw4{transform:translate(1.6px,1.6px);transition-delay:105ms}
+  /* 2 Gradient: banding lines draw in either side of the diagonal (the shared rule above). */
+  /* 3 Contrast Checker: the hatching on the shaded half swings across to the other half. */
+  .pnav-tool[data-moment="contrast"][data-live] .half{transform:rotate(180deg);transition:transform 300ms var(--mm-ease)}
+  /* 4 Tint: the ramp rises inside the drop. */
+  .pnav-tool[data-moment="tint"][data-live] .rise{transform:none;transition:transform 300ms var(--mm-ease)}
+  /* 5 Semantic Colour: a level line draws along the inside of each bar (the shared rule above). */
+  /* 6 Font Gallery: PillNav steps the name through the shuffled ready faces (style + data-face). */
+  /* 7 Font Pair: "Font" settles in Literata 600, then "Pair" in Geist Mono 500, 70ms later, each rising into place.
+     A face is used only once it is ready (data-faces on the menu root); until then "Font" takes Switzer 700. */
+  .pnav-tool[data-moment="font-pair"][data-live] :is(.w1,.w2){display:inline-block}
+  .pnav-tool[data-moment="font-pair"][data-live] .w1{font-weight:700;animation:mm-settle 260ms var(--mm-ease) both}
+  .pnav-menu[data-faces~="literata"] .pnav-tool[data-moment="font-pair"][data-live] .w1{font-family:Literata,serif;font-weight:600;font-size-adjust:.5}
+  .pnav-menu[data-faces~="mono"] .pnav-tool[data-moment="font-pair"][data-live] .w2{font-family:var(--mono);font-weight:500;font-size-adjust:.5}
+  .pnav-tool[data-moment="font-pair"][data-live] .w2{animation:mm-settle 260ms var(--mm-ease) 70ms both}
+  /* 8 Type Scale: the T's grow toward one another, the smallest first and by the most. */
+  .pnav-tool[data-moment="type-scale"][data-live] .t1{transform:scaleY(2.4);transition:transform 300ms var(--mm-ease)}
+  .pnav-tool[data-moment="type-scale"][data-live] .t2{transform:scaleY(1.45);transition:transform 300ms var(--mm-ease) 50ms}
+  .pnav-tool[data-moment="type-scale"][data-live] .t3{transform:scaleY(1.12);transition:transform 300ms var(--mm-ease) 100ms}
+  /* 9 Icon Library: star, heart, bolt, bookmark, sun, round and round while the row is live: a cycle by nature.
+     One keyframe serves all five glyphs, each a step behind the one before (negative delays), so every step
+     is 600ms, the Font Gallery's GALLERY_STEP_MS. Going quiet drops the animation and the glyph fades back to the star. */
+  .pnav-tool[data-moment="icons"][data-live] :is(.i1,.i2,.i3,.i4,.i5){animation:mm-icons 3000ms linear infinite}
+  .pnav-tool[data-moment="icons"][data-live] .i2{animation-delay:-2400ms}
+  .pnav-tool[data-moment="icons"][data-live] .i3{animation-delay:-1800ms}
+  .pnav-tool[data-moment="icons"][data-live] .i4{animation-delay:-1200ms}
+  .pnav-tool[data-moment="icons"][data-live] .i5{animation-delay:-600ms}
+  /* 10 Emoji Library: the face tilts 20deg and the right eye closes (dot out, lid in). */
+  .pnav-tool[data-moment="emoji"][data-live] .face{transform:rotate(-20deg);transition:transform 300ms var(--mm-ease)}
+  .pnav-tool[data-moment="emoji"][data-live] .er{opacity:0;transition:opacity 120ms ease-out 140ms}
+  .pnav-tool[data-moment="emoji"][data-live] .ew{opacity:1;transition:opacity 120ms ease-out 140ms}
+  /* 11 File Converter: the arrows pass each other, the return one 50ms later and softer. */
+  .pnav-tool[data-moment="file-converter"][data-live] .a1{transform:translateX(3px);transition:transform 280ms var(--mm-ease)}
+  .pnav-tool[data-moment="file-converter"][data-live] .a2{transform:translateX(-3px);opacity:.5;transition:transform 280ms var(--mm-ease) 50ms,opacity 280ms var(--mm-ease) 50ms}
+  /* 12 Aspect: the inner frame turns a quarter, from landscape to portrait. */
+  .pnav-tool[data-moment="ratio"][data-live] .in{transform:rotate(90deg);transition:transform 300ms var(--mm-ease)}
+  /* 13 3D Model Converter: a glint line draws across each of the cube's three faces (the shared rule above). */
+  /* 14 Alt Text: the picture steps back to 30% and the T cross-fades to a heavier twin (opacity only). */
+  .pnav-tool[data-moment="alt-text"][data-live] .pic{opacity:.3;transition:opacity 240ms var(--mm-ease)}
+  .pnav-tool[data-moment="alt-text"][data-live] .tx{opacity:0;transition:opacity 240ms var(--mm-ease)}
+  .pnav-tool[data-moment="alt-text"][data-live] .tx2{opacity:1;transition:opacity 240ms var(--mm-ease)}
+  /* 15 Palette Library: a glint line draws across each swatch, in reading order (the shared rule above). */
+  /* 16 Gradient Library: banding lines draw into the front square while the sheet behind slides out. */
+  .pnav-tool[data-moment="gradient-library"][data-live] .sh{transform:translate(1.6px,-1.6px);transition:transform 260ms var(--mm-ease)}
+  /* 17 Inspiration: the compass needle swings a quarter turn to a new heading. */
+  .pnav-tool[data-moment="inspiration"][data-live] .needle{transform:rotate(90deg);transition:transform 300ms var(--mm-ease)}
+  /* 18 Prompt Library: the line becomes three dots that each hop once. */
+  .pnav-tool[data-moment="prompt-library"][data-live] .ln{opacity:0;transition:opacity 120ms ease-out}
+  .pnav-tool[data-moment="prompt-library"][data-live] .d{opacity:1;transition:opacity 120ms ease-out 60ms;animation:mm-hop 300ms var(--mm-ease) 120ms both}
+  .pnav-tool[data-moment="prompt-library"][data-live] .d2{animation-delay:180ms}
+  .pnav-tool[data-moment="prompt-library"][data-live] .d3{animation-delay:240ms}
+}
+/* Keyframes: Font Pair's words rise into place; the dots hop once; the Icons slot is shown for 14% of the loop,
+   then 6% of cross-fade into the next glyph, dark until the last 6% fades it back in. */
+@keyframes mm-settle{0%{opacity:0;transform:translateY(5px)}100%{opacity:1;transform:none}}
+@keyframes mm-hop{0%{transform:translateY(0)}45%{transform:translateY(-2.4px)}100%{transform:translateY(0)}}
+@keyframes mm-icons{0%,14%{opacity:1}20%,94%{opacity:0}100%{opacity:1}}
+/* Reduced motion: the Icons row holds its resting glyph (the star); every other moment shows its end state at once
+   (the global reduced-motion rule cuts every transition and animation to nothing) and nothing moves on its way.
+   The pair is the house guard: the site setting first, then the OS query unless the site setting says motion is on. */
+html[data-reduced-motion="true"] .pnav-tool[data-moment="icons"] :is(.i1,.i2,.i3,.i4,.i5){animation:none}
+html[data-reduced-motion="true"] .pnav-menu .pnav-tool:is([data-moment="palette"],[data-moment="gradient"],[data-moment="contrast"],[data-moment="tint"],[data-moment="semantic"],[data-moment="font-pair"],[data-moment="type-scale"],[data-moment="emoji"],[data-moment="file-converter"],[data-moment="ratio"],[data-moment="model-3d"],[data-moment="alt-text"],[data-moment="palette-library"],[data-moment="gradient-library"],[data-moment="inspiration"],[data-moment="prompt-library"])[data-live] :is(.pnav-tool-nm,.w1,.w2,.mm-gl *){animation:none}
+@media (prefers-reduced-motion:reduce){
+  html:not([data-reduced-motion="false"]) .pnav-tool[data-moment="icons"] :is(.i1,.i2,.i3,.i4,.i5){animation:none}
+  html:not([data-reduced-motion="false"]) .pnav-menu .pnav-tool:is([data-moment="palette"],[data-moment="gradient"],[data-moment="contrast"],[data-moment="tint"],[data-moment="semantic"],[data-moment="font-pair"],[data-moment="type-scale"],[data-moment="emoji"],[data-moment="file-converter"],[data-moment="ratio"],[data-moment="model-3d"],[data-moment="alt-text"],[data-moment="palette-library"],[data-moment="gradient-library"],[data-moment="inspiration"],[data-moment="prompt-library"])[data-live] :is(.pnav-tool-nm,.w1,.w2,.mm-gl *){animation:none}
+}
+
+/* V3 roles for the moments: the live row's name and glyph answer in the brand green (the V3 green role),
+   whatever the tool's category (the rest state stays the V3 grey glyph and ink name from v3-shell.css).
+   The extra .pnav-menu outranks v3-shell's hover ink on the glyph. */
+.pnav-menu .pnav-tool[data-hue]{--mm-s:var(--v3-h-icons)}
+@media (hover:hover) and (pointer:fine){
+  .pnav-tool:is([data-live],:not([data-moment]):is(:hover,:focus-visible)) .pnav-tool-label{transition:color 200ms var(--mm-ease)}
+  .pnav-tool[data-hue]:not([data-soon]):is([data-live],:not([data-moment]):is(:hover,:focus-visible)) .pnav-tool-label{color:var(--mm-s)}
+  .pnav-menu .pnav-tool[data-hue]:not([data-soon])[data-live] .pnav-tool-ico{color:var(--mm-s);transition:color 200ms var(--mm-ease)}
+}

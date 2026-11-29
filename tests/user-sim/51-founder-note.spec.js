@@ -1,8 +1,7 @@
 // "About this project" — the opt-in note in the footer.
 //
-// The backlog item `founder-intro-popup` asks for a welcome popup. The founder
-// was offered one and chose the opposite: "maybe we make it visable when a user
-// clicks a certian section or button". Everything below tests THAT surface, and
+// The note is opt-in: it is visible only when a user clicks a section or button,
+// not a welcome popup. Everything below tests THAT surface, and
 // the first test is the one that matters most — the panel is not on screen until
 // somebody asks for it.
 //
@@ -12,7 +11,7 @@
 // clamp cannot reach, and a wheel over the panel scrolling the panel rather than
 // the page Lenis is driving underneath it.
 import { test, expect } from './base.js'
-import { go, watch } from './helpers.js'
+import { go, watch, wheelToRest } from './helpers.js'
 
 /**
  * Wait until the entrance animation has actually finished.
@@ -81,8 +80,7 @@ test.describe('the note waits to be asked for', () => {
     // that none of them exists.
     await page.waitForLoadState('load').catch(() => {})
     await page.waitForTimeout(1500)
-    await page.mouse.wheel(0, 4000)
-    await atRest(page)
+    await wheelToRest(page, 4000, 'the page after a long wheel on arrival')
 
     let s = await probe(page)
     expect(s.open, 'the panel must never open by itself').toBe(false)
@@ -188,6 +186,22 @@ test.describe('reduced motion, both directions', () => {
     return { overlay: pick('.fnote-overlay'), panel: pick('.fnote') }
   })
 
+  // Reduced motion leaves the scrim still and lets the panel fade in by opacity
+  // alone (ov-fade, 120ms). What it must never do is move or scale the panel, so
+  // the panel's keyframes may name `opacity` and nothing else, and once the fade
+  // is done it rests fully opaque and untransformed.
+  const expectOpacityOnly = async (page, why) => {
+    const m = await motionOf(page)
+    expect(m.overlay.animationName, `the scrim ${why}`).toBe('none')
+    expect(['none', 'ov-fade'], `the panel plays ${m.panel.animationName}, which ${why}`).toContain(m.panel.animationName)
+    expect(m.panel.transform, `the panel is offset or scaled: it ${why}`).toBe('none')
+    const props = await page.evaluate(() => [...new Set(document.querySelector('.fnote').getAnimations()
+      .flatMap((a) => a.effect.getKeyframes().flatMap((k) => Object.keys(k)))
+      .filter((k) => !['offset', 'computedOffset', 'easing', 'composite'].includes(k)))])
+    expect(props.filter((p) => p !== 'opacity'), `the panel animates more than opacity: it ${why}`).toEqual([])
+    await expect.poll(async () => (await motionOf(page)).panel.opacity, { message: 'the panel never reaches full opacity' }).toBe('1')
+  }
+
   test('the in-app toggle set to REDUCE flattens opacity and transform', async ({ browser }) => {
     // The half the global clamp cannot do. It forces durations and delays to
     // near-zero but never touches `opacity` or `transform`, and opacity and
@@ -205,12 +219,7 @@ test.describe('reduced motion, both directions', () => {
 
     await page.locator('.app-footer-note').click()
     await expect(page.locator('.fnote')).toBeVisible()
-    const m = await motionOf(page)
-    for (const [what, v] of Object.entries(m)) {
-      expect(v.animationName, `${what} still animates under reduced motion`).toBe('none')
-      expect(v.opacity, `${what} must not be part-way through a fade`).toBe('1')
-      expect(v.transform, `${what} must not be offset`).toBe('none')
-    }
+    await expectOpacityOnly(page, 'still moves under reduced motion')
     await ctx.close()
   })
 
@@ -226,12 +235,7 @@ test.describe('reduced motion, both directions', () => {
 
     await page.locator('.app-footer-note').click()
     await expect(page.locator('.fnote')).toBeVisible()
-    const m = await motionOf(page)
-    for (const [what, v] of Object.entries(m)) {
-      expect(v.animationName, `${what} ignores the OS preference`).toBe('none')
-      expect(v.opacity).toBe('1')
-      expect(v.transform).toBe('none')
-    }
+    await expectOpacityOnly(page, 'ignores the OS preference')
     await ctx.close()
   })
 
@@ -252,8 +256,8 @@ test.describe('reduced motion, both directions', () => {
     await page.locator('.app-footer-note').click()
     await expect(page.locator('.fnote')).toBeVisible()
     const m = await motionOf(page)
-    expect(m.overlay.animationName, 'the overlay is expected to fade in when motion is allowed').toBe('cp-fade')
-    expect(m.panel.animationName, 'the panel is expected to rise when motion is allowed').toBe('cp-rise')
+    expect(m.overlay.animationName, 'the overlay is expected to fade in when motion is allowed').toBe('ov-fade')
+    expect(m.panel.animationName, 'the panel is expected to scale in when motion is allowed').toBe('ov-in')
     await ctx.close()
   })
 })
@@ -271,11 +275,17 @@ test('a wheel over the note scrolls the note, not the page behind it', async ({ 
   // measures), and that half is asserted first, before anything is injected.
   watch(page, 'a reader wheeling through a long note')
   await go(page, '/')
+  // The page is measured below as the fixed point the wheel must not move. The
+  // footer is brought into view and the smooth scroll left to settle before the
+  // click, so the scroll lock does not freeze the page partway through an ease.
+  await page.locator('.app-footer-note').scrollIntoViewIfNeeded()
+  await atRest(page)
   await page.locator('.app-footer-note').click()
   await expect(page.locator('.fnote')).toBeVisible()
   // The wheel is aimed at a bounding box, and a rising panel's box is 8px low
   // and 2% narrow while the entrance is still playing.
   await settle(page)
+  await atRest(page)
 
   const marked = await page.evaluate(() => {
     const body = document.querySelector('.fnote-body')
@@ -299,14 +309,15 @@ test('a wheel over the note scrolls the note, not the page behind it', async ({ 
 
   const box = await page.locator('.fnote-body').boundingBox()
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
-  await page.mouse.wheel(0, 400)
-  await page.waitForTimeout(500)
-
-  const after = await page.evaluate(() => ({
-    panel: document.querySelector('.fnote-body').scrollTop,
-    page: window.scrollY,
-  }))
-  expect(after.panel, 'the wheel must scroll the note').toBeGreaterThan(before.panel)
+  // The page is the thing that must NOT move, so its resting position is the
+  // reading to wait for. The note itself scrolls natively (Lenis is told to
+  // leave it alone) and may ease for a few frames, so it is polled, not slept on.
+  const pageAfter = await wheelToRest(page, 400, 'the page behind the note after a wheel over it')
+  await expect.poll(
+    () => page.evaluate(() => document.querySelector('.fnote-body').scrollTop),
+    { message: 'the wheel must scroll the note' },
+  ).toBeGreaterThan(before.panel)
+  const after = { page: pageAfter }
   expect(Math.abs(after.page - before.page), 'and must not move the page behind it').toBeLessThan(4)
 })
 

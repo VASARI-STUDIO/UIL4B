@@ -13,6 +13,7 @@ import {
   resolveOffers, subscriptionCadence, CADENCE_LABEL,
 } from '../../src/config/planFacts.js'
 import { PLAN_LADDER, formatMoney } from '../../src/config/planLadder.js'
+import { PROMPT_LIBRARY_OPEN } from '../../src/data/toolTree.js'
 import { AI_LIMITS, FREE_SAVE_LIMITS } from '../../src/config/plans.js'
 import { TOOL_COUNT as LANDING_TOOL_COUNT } from '../../src/components/spectrum/spectrumFacts.js'
 
@@ -60,17 +61,18 @@ test('the lines are derived from what the product enforces', () => {
   assert.ok(FREE_POINTS.some((l) => l.includes(`${FREE_SAVE_LIMITS.projects} saved projects`)))
   assert.ok(PRO_POINTS.some((l) => l.includes(`${AI_LIMITS.pro.daily} AI generations a day, ${AI_LIMITS.pro.monthly} a month`)))
   assert.equal(TOOL_COUNT, LANDING_TOOL_COUNT, 'Settings and the landing count the tools differently')
-  assert.equal(FREE_EXCLUSION, 'Small mark on exported files')
+  assert.equal(FREE_EXCLUSION, 'A small “Made with UIL4B” line on exported files')
 })
 
 test('Pro has six ticks, in the order the card prints them, and the checkout reads the same array', () => {
   assert.equal(PRO_POINTS.length, 6)
   assert.match(PRO_POINTS[0], new RegExp(`^${AI_LIMITS.pro.daily} AI generations a day, ${AI_LIMITS.pro.monthly} a month$`))
   assert.match(PRO_POINTS[1], /^All \d+ colour systems, plus HCT editing$/)
-  assert.equal(PRO_POINTS[2], 'Every palette, gradient, prompt and brand palette')
-  assert.match(PRO_POINTS[3], /icons, at any size$/)
+  // Prompts are only promised while the Prompt Library is open to everyone.
+  assert.equal(PRO_POINTS[2], PROMPT_LIBRARY_OPEN ? 'Every palette, gradient, prompt and brand palette' : 'Every palette, gradient and brand palette')
+  assert.match(PRO_POINTS[3], /icons, in any size and line style$/)
   assert.equal(PRO_POINTS[4], 'Unlimited saved projects and custom icons')
-  assert.match(PRO_POINTS[5], /, with no UIL4B line on anything$/)
+  assert.match(PRO_POINTS[5], /, and no “Made with UIL4B” line on anything$/)
   // Checkout builds its feature list straight from PRO_POINTS, so the card, the
   // modal, Settings and the checkout summary cannot differ.
   assert.match(code(SURFACES.checkout), /const FEATURES = PRO_POINTS\b/)
@@ -90,11 +92,11 @@ test('prices, savings, trials and the billed line come out as /plans prints them
   const { offers, priceServiceDown } = resolveOffers({ prices, currency: 'usd', loaded: true })
   assert.equal(priceServiceDown, false)
   const by = Object.fromEntries(offers.map((o) => [o.id, o]))
-  assert.equal(by.monthly.amountLabel, '$7')
+  assert.equal(by.monthly.amountLabel, 'US$7')
   assert.equal(by.monthly.billedNote, 'Billed monthly, cancel any time. Keep every export you made.')
-  assert.equal(by.yearly.amountLabel, '$4')
+  assert.equal(by.yearly.amountLabel, 'US$4')
   assert.equal(by.yearly.savingLabel, 'Save 43%')
-  assert.equal(by.yearly.billedNote, 'Billed $48 yearly, 7-day free trial, cancel any time. Keep every export you made.')
+  assert.equal(by.yearly.billedNote, 'Billed US$48 yearly, 7-day free trial, cancel any time. Keep every export you made.')
   assert.deepEqual(offers.map((o) => o.id), ['monthly', 'yearly'], 'the sellable offers are monthly and yearly, nothing else')
   assert.equal(by.quarterly, undefined, 'quarterly is no longer an offer')
   for (const o of offers) {
@@ -146,4 +148,176 @@ test('"no card needed" stays out of the surfaces that sell Pro, and cancelling i
   for (const l of lines) {
     assert.match(l, /\buser \?/, `the upgrade modal offers cancelling to a visitor with no account: ${l.trim()}`)
   }
+})
+
+// ── The long-form lists and the export themes switch ─────────────────────────
+import {
+  FREE_LINES, PRO_ROWS, PRO_ROWS_PHONE, PRO_PHONE_COLLAPSED_ROWS, PLANS_LEAD, THEME_FACTS,
+  STYLE_GUIDE_EXPORT_NAMES, PRO_EXPORT_NAMES, freeLines, proRows, proValue, plansLead, freeThemedLine, proDocumentsLine, numberWord,
+} from '../../src/config/planFacts.js'
+import {
+  EXPORT_GROUPS, EXPORT_THEMES, EXPORT_THEMES_LIVE, EXPORT_THEME_EXPORTS, freeThemes, proThemes,
+} from '../../src/config/exportFormats.js'
+import { LIBRARY_TOTALS } from '../../src/data/libraryTotals.js'
+import { COLOUR_SYSTEMS } from '../../src/config/colourSystems.js'
+
+test('FREE_POINTS and PRO_POINTS keep their text while the themes are off, and name the themes when on', () => {
+  const tail = `, and style guide exports in ${STYLE_GUIDE_EXPORT_NAMES}`
+  assert.equal(FREE_POINTS[2], `${freeThemedLine(EXPORT_THEMES_LIVE)}${tail}`)
+  assert.equal(PRO_POINTS[5], `${proDocumentsLine(EXPORT_THEMES_LIVE)}, and no “Made with UIL4B” line on anything`)
+  assert.equal(FREE_POINTS.length, 4)
+  assert.equal(PRO_POINTS.length, 6)
+  // Off: the exact lines /plans, Settings, the modal and checkout printed before the themes existed.
+  assert.equal(freeThemedLine(false) + tail, `The UI kit${tail}`)
+  assert.equal(proDocumentsLine(false), PRO_EXPORT_NAMES)
+  assert.ok(!/export themes/.test(`${freeThemedLine(false)} ${proDocumentsLine(false)}`))
+})
+
+test('the switch turns the Free UI kit line and the Pro export rows, both ways', () => {
+  const free = freeThemes()
+  const names = free.map((t) => t.name)
+  const freeNames = names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names.join('')
+  assert.equal(freeLines(false)[2], 'The UI kit')
+  // The Free themes' guidelines, then (interim) the UI kit that Standards still gives a free account.
+  assert.equal(freeLines(true)[2], `Brand guidelines in ${free.length} export themes: ${freeNames}, plus the UI kit in Standards`)
+  assert.equal(freeLines(true).length, 8)
+  assert.equal(freeLines(false).length, 8)
+
+  // Off: the panel's own two Pro documents, named from the export rows.
+  const book = EXPORT_GROUPS.find((g) => g.id === 'book')
+  const guidelines = EXPORT_GROUPS.find((g) => g.id === 'guidelines')
+  const off = proRows(false)
+  assert.equal(off[1].title, book.name)
+  assert.equal(off[2].title, guidelines.name)
+  assert.ok(off.every((r) => !/export themes/i.test(`${r.title} ${r.sub} ${r.phoneSub}`)))
+
+  // On: counts and names come from the theme list.
+  const on = proRows(true)
+  const proNames = proThemes().map((t) => t.name)
+  assert.equal(on[1].title, `All ${EXPORT_THEMES.length} export themes`)
+  assert.equal(on[1].sub, `${numberWord(proThemes().length).replace(/^./, (c) => c.toUpperCase())} more than Free: ${proNames.slice(0, -1).join(', ')} and ${proNames.at(-1)}. Each has all ${numberWord(EXPORT_THEME_EXPORTS.filter((e) => !e.inside).length)} exports.`)
+  assert.equal(on[1].phoneSub, `${numberWord(proThemes().length).replace(/^./, (c) => c.toUpperCase())} more than Free, each with all ${numberWord(EXPORT_THEME_EXPORTS.filter((e) => !e.inside).length)} exports.`)
+  assert.ok(on[1].phoneSub.length < on[1].sub.length)
+  // The guidelines are free in the Free pair, so the documents row describes the UI kit and the book.
+  assert.ok(on[2].sub.startsWith('A UI kit with a code package and an example app'))
+  // The documents row names every export that is Pro in all themes.
+  for (const e of EXPORT_THEME_EXPORTS.filter((x) => x.proOnly && !x.inside)) assert.ok(on[2].title.toLowerCase().includes(e.short), `the documents row leaves out ${e.id}`)
+  // The brand kit has no panel row of its own; the documents row says it comes inside the brand book.
+  assert.match(on[2].sub, /brand book[^.]*with the brand kit[^.]*inside/, 'the documents row no longer says where the brand kit is')
+  // The UI kit is Pro in every theme but Standards (interim), so the Pro row names it.
+  assert.equal(on[2].title, 'UI kit and brand book')
+
+  assert.match(plansLead(true), new RegExp(`all ${numberWord(EXPORT_THEMES.length)} export themes, the UI kit and brand book`))
+  assert.match(plansLead(false), /client-ready books and decks/)
+  assert.ok(!/export themes/.test(plansLead(false)))
+})
+
+test('the long lists have the rows the plan section prints, in order', () => {
+  assert.equal(FREE_LINES.length, 8)
+  assert.equal(FREE_LINES[0], FREE_POINTS[0])
+  assert.equal(FREE_LINES[1], FREE_POINTS[1])
+  assert.equal(FREE_LINES[4], `${FREE_SAVE_LIMITS.projects} saved projects, with ${FREE_SAVE_LIMITS.customIcons} icons in each`)
+  assert.equal(FREE_LINES[5], 'Auto and monochromatic colour systems')
+  assert.equal(FREE_LINES[6], `The first ${GALLERY_CAP} of each library`)
+  assert.match(FREE_LINES[7], /^Outline and solid icon packs, at five set sizes$/)
+  const rowIds = [
+    'white-label', 'export-themes', 'export-documents', 'icon-packs', 'icon-tools',
+    'ai', 'colour-systems', 'library', 'prompts', 'saves',
+  ].filter((id) => PROMPT_LIBRARY_OPEN || id !== 'prompts')
+  assert.deepEqual(PRO_ROWS.map((r) => r.id), rowIds)
+  const by = Object.fromEntries(PRO_ROWS.map((r) => [r.id, r]))
+  assert.equal(by.ai.title, `${numberWord(AI_LIMITS.pro.daily / AI_LIMITS.free.daily).replace(/^./, (c) => c.toUpperCase())} times the AI`)
+  assert.equal(by.ai.sub, `${AI_LIMITS.pro.daily} generations a day and ${AI_LIMITS.pro.monthly} a month, up from ${AI_LIMITS.free.daily} and ${AI_LIMITS.free.monthly}.`)
+  assert.equal(by.library.sub, `All ${LIBRARY_TOTALS.palettes} palettes, ${LIBRARY_TOTALS.gradients} gradients and ${LIBRARY_TOTALS.brandPalettes} brand palettes.`)
+  if (PROMPT_LIBRARY_OPEN) assert.equal(by.prompts.sub, `All ${LIBRARY_TOTALS.prompts} starting directions in the Prompt Library, up from ${GALLERY_CAP}.`)
+  else assert.equal(by.prompts, undefined, 'the prompts row shows while the Prompt Library is admin-only')
+  assert.ok(by['colour-systems'].sub.startsWith(`All ${COLOUR_SYSTEMS.length}, adding `))
+  for (const s of COLOUR_SYSTEMS.filter((x) => !x.free)) assert.ok(by['colour-systems'].sub.includes(s.label.toLowerCase()), `${s.id} is not named as a Pro colour system`)
+  assert.equal(new Set(PRO_ROWS.map((r) => r.icon)).size, PRO_ROWS.length, 'two rows share an icon key')
+  assert.ok(PRO_ROWS.every((r) => r.title && r.sub && r.phoneSub))
+})
+
+test('the phone order is the same rows, with the AI row among the rows shown first', () => {
+  assert.deepEqual([...PRO_ROWS_PHONE.map((r) => r.id)].sort(), [...PRO_ROWS.map((r) => r.id)].sort())
+  assert.equal(PRO_PHONE_COLLAPSED_ROWS, 4)
+  assert.ok(PRO_ROWS_PHONE.slice(0, PRO_PHONE_COLLAPSED_ROWS).some((r) => r.id === 'ai'))
+  assert.ok(PRO_ROWS_PHONE.slice(0, PRO_PHONE_COLLAPSED_ROWS).some((r) => r.id === 'export-themes'))
+  assert.equal(proRows(false, { phone: true }).length, PRO_ROWS.length)
+})
+
+test('THEME_FACTS is worked out from the theme list', () => {
+  assert.equal(THEME_FACTS.live, EXPORT_THEMES_LIVE)
+  assert.equal(THEME_FACTS.count, EXPORT_THEMES.length)
+  assert.equal(THEME_FACTS.freeCount, freeThemes().length)
+  assert.equal(THEME_FACTS.proCount + THEME_FACTS.freeCount, THEME_FACTS.count)
+  assert.equal(THEME_FACTS.freeTag, `Free in ${freeThemes().length} themes`)
+  assert.equal(THEME_FACTS.freeNote, `Brand guidelines are free in ${numberWord(freeThemes().length)} of the ${numberWord(EXPORT_THEMES.length)} themes, ${THEME_FACTS.freeNames}, and the UI kit in Standards`)
+  assert.equal(THEME_FACTS.exportsPerThemeWord, numberWord(EXPORT_THEME_EXPORTS.filter((e) => !e.inside).length))
+  assert.equal(PLANS_LEAD, plansLead(EXPORT_THEMES_LIVE))
+})
+
+test('planFacts types no count word or price into the lists', () => {
+  const src = code('src/config/planFacts.js')
+  assert.ok(!/\b(Eight|Ten|Two|Four|Six|Thirteen)\b/.test(src), 'a count word is typed in planFacts')
+  assert.ok(!/All \d+|\b\d+ (export )?themes\b|-page/.test(src.replace(/\$\{[^}]*\}-page/g, '')), 'a count is typed in planFacts')
+  const text = [...FREE_LINES, ...PRO_ROWS.flatMap((r) => [r.title, r.sub, r.phoneSub]), PLANS_LEAD].join(' ')
+  assert.ok(!/(US|A|C)?\$\d/.test(text), 'a price is typed into a plan list')
+})
+
+import { GALLERY_TIER_LIMITS } from '../../src/utils/lockedPreview.js'
+const GALLERY_CAP = GALLERY_TIER_LIMITS.free
+
+test('the homepage components type no plan line, count word or price', () => {
+  for (const file of ['PlanLists.jsx', 'HomePlans.jsx', 'plansPrices.js', 'planListArt.js']) {
+    const src = code(`src/components/home/${file}`)
+    for (const line of [...FREE_LINES, ...PRO_ROWS.flatMap((r) => [r.title, r.sub, r.phoneSub]), PLANS_LEAD]) {
+      assert.ok(!src.includes(line), `${file} types the plan line "${line}"`)
+    }
+    assert.ok(!/\b(Eight|Ten|Two|Four|Six|Thirteen)\b/.test(src), `${file} types a count word`)
+    assert.ok(!/(US|A|C)?\$\d/.test(src), `${file} types a price`)
+  }
+  const section = code('src/components/home/HomePlans.jsx')
+  assert.match(section, /proRows\(live\)\.length/, 'the "Show all" count is not derived')
+})
+
+// ── One name for the line Pro removes ───────────────────────────────────────
+import { MADE_WITH_LINE, FREE_EXCLUSION_FULL } from '../../src/config/planFacts.js'
+
+test('/plans, the homepage and Settings all name the export line “Made with UIL4B”', () => {
+  assert.equal(MADE_WITH_LINE, '“Made with UIL4B” line')
+  // Free's minus line is one string on every surface that prints it.
+  assert.equal(FREE_EXCLUSION_FULL, FREE_EXCLUSION)
+  assert.ok(FREE_EXCLUSION.includes(MADE_WITH_LINE))
+  // Pro's removal names the same quoted line on the lists /plans, Settings, the modal and checkout share.
+  assert.ok(PRO_POINTS.at(-1).includes(`no ${MADE_WITH_LINE}`), PRO_POINTS.at(-1))
+  assert.ok(PRO_ROWS.find((r) => r.id === 'white-label').sub.includes(MADE_WITH_LINE))
+  assert.ok(proValue(true).find((g) => g.group === 'Exports').rows.some((r) => r.label.startsWith('“Made with UIL4B” line')))
+  // Settings prints Free's line and Pro's points from planFacts, with no wording of its own.
+  const settings = code(SURFACES.settings)
+  assert.match(settings, /\{FREE_EXCLUSION\}/)
+  assert.match(settings, /PRO_POINTS\.map/)
+  assert.ok(!/Small mark|UI L4B line/.test(settings), 'Settings words the export line itself')
+  // The /plans page and the homepage plan lists read the same constants.
+  assert.match(code('src/pages/Pricing.jsx'), /\$\{MADE_WITH_LINE\}/)
+  assert.match(code('src/components/home/PlanLists.jsx'), /\bFREE_EXCLUSION_FULL\b/)
+  // No surface file types a different name for it.
+  for (const file of ['src/pages/Pricing.jsx', 'src/pages/Settings.jsx', 'src/components/home/PlanLists.jsx', 'src/components/home/HomePlans.jsx']) {
+    assert.ok(!/UI L4B line|UIL4B line|Small mark|small mark/.test(code(file)), `${file} names the export line its own way`)
+  }
+})
+
+// ── The board's rule for theme counts ───────────────────────────────────────
+// Short labels and row titles use numerals; running sentences use words
+// (PlansPageR3A, HomePlans, HomeExports boards).
+test('theme counts follow the board: numerals in labels, words in sentences', () => {
+  // Labels and row titles: numerals.
+  assert.equal(PRO_ROWS[1].title, 'All 26 export themes')
+  assert.equal(THEME_FACTS.freeTag, 'Free in 3 themes')
+  assert.equal(freeLines(true)[2], 'Brand guidelines in 3 export themes: Label, Swiss Field and Flyleaf, plus the UI kit in Standards')
+  // Running sentences: words.
+  assert.match(plansLead(true), /Pro is the full studio: all twenty-six export themes, the UI kit and brand book,/)
+  assert.match(PRO_ROWS[1].sub, /^Twenty-three more than Free: Presentation, Ticket, Broadsheet, Standards, Catalogue, Studio, Specification, Riso, Blueprint, In use, Keynote, Stub, Front Page, Standards Plate, Notebook, Print Shop, Drawing Sheet, Fluted, Contact, Dieline, Set Square, Dispatch and Doorlist./)
+  assert.match(PRO_ROWS[1].phoneSub, /^Twenty-three more than Free, each with all \w+ exports\.$/)
+  assert.equal(THEME_FACTS.freeNote, 'Brand guidelines are free in three of the twenty-six themes, Label, Swiss Field and Flyleaf, and the UI kit in Standards')
+  assert.equal(THEME_FACTS.countWord, 'twenty-six')
 })

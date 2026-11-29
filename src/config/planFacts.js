@@ -19,14 +19,18 @@
 
 import { AI_LIMITS, FREE_SAVE_LIMITS } from './plans.js'
 import { COLOUR_SYSTEMS } from './colourSystems.js'
-import { creditedFormats, freeFormats, proOnlyFormats, styleGuideFormats } from './exportFormats.js'
+import {
+  EXPORT_GROUPS, EXPORT_THEMES, EXPORT_THEMES_LIVE, EXPORT_THEME_EXPORTS,
+  SHOWCASE_THEMES, creditedFormats, freeFormats, freeThemes, isThemeExportPro, proOnlyFormats, proThemes,
+  styleGuideFormats,
+} from './exportFormats.js'
 import { LIBRARY_TOTALS } from '../data/libraryTotals.js'
 import { GALLERY_TIER_LIMITS } from '../utils/lockedPreview.js'
 import { ICON_PACK_TIERS } from '../data/iconPackTiers.js'
 import { CUSTOM_SIZE_MAX, CUSTOM_SIZE_MIN, ICON_SIZE_PRESETS } from '../utils/iconSize.js'
 import { LINE_STYLES } from '../utils/iconLineStyle.js'
 import { PLAN_LADDER, formatMoney, livePriceOf } from './planLadder.js'
-import { createTools } from '../data/toolTree.js'
+import { createTools, PROMPT_LIBRARY_OPEN } from '../data/toolTree.js'
 import { BILLED_EVERY } from '../utils/billingCadence.js'
 
 const AI = AI_LIMITS
@@ -37,7 +41,8 @@ export const TOOL_COUNT = createTools().filter((t) => !t.soon && !t.beta).length
 const NUMBER_WORDS = [
   'zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine',
   'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen',
-  'seventeen', 'eighteen', 'nineteen', 'twenty',
+  'seventeen', 'eighteen', 'nineteen', 'twenty', 'twenty-one', 'twenty-two', 'twenty-three', 'twenty-four', 'twenty-five',
+  'twenty-six', 'twenty-seven', 'twenty-eight', 'twenty-nine', 'thirty',
 ]
 export function numberWord(n) {
   return NUMBER_WORDS[n] || String(n)
@@ -59,18 +64,72 @@ export const FREE_EXPORT_NAMES = listNames(freeFormats())
 export const STYLE_GUIDE_EXPORT_NAMES = listNames(styleGuideFormats())
 export const PRO_EXPORT_NAMES = joinAnd(proOnlyFormats().map((f) => f.name))
 
+const capitalise = (text) => `${text.charAt(0).toUpperCase()}${text.slice(1)}`
+
+// ships with the export themes
+const THEME_COUNT = EXPORT_THEMES.length
+// ships with the export themes
+const joinNames = (themes) => joinAnd(themes.map((t) => t.name))
+// ships with the export themes
+const FREE_THEME_NAMES = joinNames(freeThemes())
+// ships with the export themes
+const PRO_THEME_NAMES = joinNames(proThemes())
+// ships with the export themes
+// The exports a person picks; the brand kit rides inside the brand book.
+const EXPORTS_PER_THEME = EXPORT_THEME_EXPORTS.filter((e) => !e.inside).length
+// ships with the export themes
+// The exports a person picks that some Free theme gives free (the guidelines, in the Free pair).
+const FREE_THEME_EXPORTS = EXPORT_THEME_EXPORTS
+  .filter((e) => !e.inside && freeThemes().some((t) => !isThemeExportPro(t.id, e.id)))
+// ships with the export themes
+// "Brand guidelines": what the Free themes give, as the start of a line.
+const FREE_THEME_EXPORTS_TITLE = capitalise(joinAnd(FREE_THEME_EXPORTS.map((e) => e.name.toLowerCase())))
+// ships with the export themes
+// The exports a Pro theme still gives a free account, each with the themes that give it: "the UI kit in Standards" (interim,
+// until the Free pair has UI kits).
+const PRO_THEME_GIFTS = EXPORT_THEME_EXPORTS
+  .map((e) => ({ e, themes: proThemes().filter((t) => !isThemeExportPro(t.id, e.id)) }))
+  .filter((g) => !g.e.inside && g.themes.length)
+// ships with the export themes
+const PRO_THEME_GIFTS_LINE = joinAnd(PRO_THEME_GIFTS.map((g) => `the ${g.e.short} in ${joinNames(g.themes)}`))
+// ships with the export themes
+// The Free line about the themed exports. Without the themes it is the UI kit alone.
+// `live` is the themes switch; the tests pass it both ways.
+export const freeThemedLine = (live = EXPORT_THEMES_LIVE) => (live
+  ? `${FREE_THEME_EXPORTS_TITLE} in ${freeThemes().length} export themes: ${FREE_THEME_NAMES}${PRO_THEME_GIFTS_LINE ? `, plus ${PRO_THEME_GIFTS_LINE}` : ''}`
+  : 'The UI kit')
+// ships with the export themes
+// The Pro-only exports of a theme, in the order the plan row names them.
+const PRO_THEME_DOCS = ['ui-kit', 'brand-book']
+  .map((id) => EXPORT_THEME_EXPORTS.find((e) => e.id === id))
+// ships with the export themes
+// The panel group each theme export is drawn from, so the plan rows follow the themes' gating.
+const THEME_EXPORT_GROUP = Object.freeze({ 'brand-guidelines': 'guidelines', 'brand-book': 'book', 'ui-kit': 'kit' })
+// The theme exports free in some theme: the Free pair's, and any a Pro theme gives away.
+const FREE_ANY_THEME_IDS = [...FREE_THEME_EXPORTS.map((e) => e.id), ...PRO_THEME_GIFTS.map((g) => g.e.id)]
+const FREE_THEME_GROUPS = FREE_ANY_THEME_IDS.map((id) => THEME_EXPORT_GROUP[id])
+// Panel formats free without the themes but Pro in every theme once they are live (none while Standards gives its UI kit).
+const themedProFormats = () => freeFormats().filter((f) => Object.entries(THEME_EXPORT_GROUP)
+  .some(([id, group]) => group === f.group && !FREE_ANY_THEME_IDS.includes(id)))
+// ships with the export themes
+const PRO_THEME_DOCS_TITLE = capitalise(joinAnd(PRO_THEME_DOCS.map((e) => e.short)))
+
 /** What Free includes — /plans' Free card, in order. */
 export const FREE_POINTS = Object.freeze([
   `All ${numberWord(TOOL_COUNT)} tools`,
   `${AI.free.daily} AI generations a day, ${AI.free.monthly} a month`,
-  `The UI kit, and style guide exports in ${STYLE_GUIDE_EXPORT_NAMES}`,
-  `${FREE_SAVE_LIMITS.projects} saved projects and ${FREE_SAVE_LIMITS.customIcons} custom icons`,
+  `${freeThemedLine()}, and style guide exports in ${STYLE_GUIDE_EXPORT_NAMES}`,
+  `${FREE_SAVE_LIMITS.projects} saved projects, with ${FREE_SAVE_LIMITS.customIcons} icons in each`,
 ])
 
-/** /plans' one minus line on the Free card. */
-export const FREE_EXCLUSION = 'Small mark on exported files'
+/**
+ * The line Free carries and Pro removes. /plans, the homepage and Settings all
+ * print this wording, so the line has one name wherever it appears.
+ */
+export const MADE_WITH_LINE = '“Made with UIL4B” line'
 
-const capitalise = (text) => `${text.charAt(0).toUpperCase()}${text.slice(1)}`
+/** The one minus line on the Free card. */
+export const FREE_EXCLUSION = `A small ${MADE_WITH_LINE} on exported files`
 
 // The kinds of paid icon pack, in the order the plan lines name them. Every
 // `tier: 'paid'` entry in data/iconPackTiers.js carries one as its `group`.
@@ -105,7 +164,7 @@ export const CREDITED_EXPORT_NAMES = CREDIT_FREE_NAMES
  *   saved work          config/plans.js FREE_SAVE_LIMITS
  *   exports             config/exportFormats.js
  */
-export const PRO_VALUE = Object.freeze([
+export const proValue = (live = EXPORT_THEMES_LIVE) => Object.freeze([
   { group: 'AI', rows: [
     { label: 'AI generations', free: `${AI.free.daily} a day, ${AI.free.monthly} a month`, pro: `${AI.pro.daily} a day, ${AI.pro.monthly} a month` },
   ] },
@@ -115,9 +174,11 @@ export const PRO_VALUE = Object.freeze([
   { group: 'Libraries', rows: [
     { label: 'Brand palettes', free: `${LIBRARY_TOTALS.freeBrandPalettes} of ${LIBRARY_TOTALS.brandPalettes}`, pro: `All ${LIBRARY_TOTALS.brandPalettes}` },
     {
-      label: 'Palette, gradient and prompt libraries',
+      label: PROMPT_LIBRARY_OPEN ? 'Palette, gradient and prompt libraries' : 'Palette and gradient libraries',
       free: `First ${LIBRARY_CAP} of each, ${LIBRARY_CAP_SIGNED_OUT} when signed out`,
-      pro: `All ${LIBRARY_TOTALS.palettes} palettes, ${LIBRARY_TOTALS.gradients} gradients and ${LIBRARY_TOTALS.prompts} prompts`,
+      pro: PROMPT_LIBRARY_OPEN
+        ? `All ${LIBRARY_TOTALS.palettes} palettes, ${LIBRARY_TOTALS.gradients} gradients and ${LIBRARY_TOTALS.prompts} prompts`
+        : `All ${LIBRARY_TOTALS.palettes} palettes and ${LIBRARY_TOTALS.gradients} gradients`,
     },
   ] },
   { group: 'Icons', rows: [
@@ -127,10 +188,19 @@ export const PRO_VALUE = Object.freeze([
   ] },
   { group: 'Your work', rows: [
     { label: 'Saved projects', free: String(FREE_SAVE_LIMITS.projects), pro: 'Unlimited' },
-    { label: 'Custom icons', free: String(FREE_SAVE_LIMITS.customIcons), pro: 'Unlimited' },
+    { label: 'Icons per project', free: String(FREE_SAVE_LIMITS.customIcons), pro: 'Unlimited' },
   ] },
   { group: 'Exports', rows: [
-    ...proOnlyFormats().map((f) => ({ label: f.name, free: null, pro: 'Included' })),
+    // Once the themes are live the guidelines are free in the Free pair and the UI kit in Standards (this row says so).
+    ...(live ? [{
+      label: 'Export themes',
+      free: `Preview all ${THEME_COUNT}. ${FREE_THEME_EXPORTS_TITLE} in ${freeThemes().length}: ${FREE_THEME_NAMES}${PRO_THEME_GIFTS_LINE ? `. ${capitalise(PRO_THEME_GIFTS_LINE)}` : ''}`,
+      pro: `All ${THEME_COUNT}, each with all ${EXPORTS_PER_THEME} exports`,
+    }] : []),
+    ...(live
+      ? [...themedProFormats(), ...proOnlyFormats().filter((f) => !FREE_THEME_GROUPS.includes(f.group))]
+      : proOnlyFormats()
+    ).map((f) => ({ label: f.name, free: null, pro: 'Included' })),
     {
       label: '“Made with UIL4B” line on exports',
       free: CREDIT_NONE_NAMES ? `Small line, except on ${CREDIT_NONE_NAMES}` : 'Small line',
@@ -138,16 +208,163 @@ export const PRO_VALUE = Object.freeze([
     },
   ] },
 ])
+export const PRO_VALUE = proValue()
+
+/**
+ * The exports named under "Same on both plans". With the themes live the UI kit
+ * is Pro and the guidelines are free in two themes, so neither is the same on
+ * both plans and only the style guide and token files are listed here.
+ */
+export const sameExportNames = (live = EXPORT_THEMES_LIVE) => (live ? STYLE_GUIDE_EXPORT_NAMES : FREE_EXPORT_NAMES)
+
+// ships with the export themes
+// The export clause of the Pro line: every theme with its Pro documents, or the panel's own Pro documents.
+export const proDocumentsLine = (live = EXPORT_THEMES_LIVE) => (live
+  ? `All ${numberWord(THEME_COUNT)} export themes, with the ${joinAnd(PRO_THEME_DOCS.map((e) => e.short))}`
+  : PRO_EXPORT_NAMES)
 
 /** What Pro adds — /plans' Pro card, Checkout, Settings and the upgrade modal, in order. */
 export const PRO_POINTS = Object.freeze([
   `${AI.pro.daily} AI generations a day, ${AI.pro.monthly} a month`,
   `All ${SYSTEMS_TOTAL} colour systems, plus HCT editing`,
-  'Every palette, gradient, prompt and brand palette',
-  `${capitalise(joinAnd(PAID_PACK_WORDS))} icons, at any size`,
+  PROMPT_LIBRARY_OPEN ? 'Every palette, gradient, prompt and brand palette' : 'Every palette, gradient and brand palette',
+  `${capitalise(joinAnd(PAID_PACK_WORDS))} icons, in any size and line style`,
   'Unlimited saved projects and custom icons',
-  `${PRO_EXPORT_NAMES}, with no UIL4B line on anything`,
+  `${proDocumentsLine()}, and no ${MADE_WITH_LINE} on anything`,
 ])
+
+// ── The long-form lists ──────────────────────────────────────────────────────
+//
+// The same facts as FREE_POINTS and PRO_POINTS, at the length a full-width plan
+// section prints them: eight Free lines, ten Pro rows each with a sub-line and
+// an icon key. FREE_POINTS and PRO_POINTS stay the short lists the other
+// surfaces print; both are written from the constants above and below.
+
+/** The Free card's minus line in the full-width plan section: the same line as FREE_EXCLUSION. */
+export const FREE_EXCLUSION_FULL = FREE_EXCLUSION
+
+const FREE_SYSTEM_LABELS = COLOUR_SYSTEMS.filter((s) => s.free).map((s) => s.label.toLowerCase())
+const PRO_SYSTEM_ADDS = COLOUR_SYSTEMS.filter((s) => !s.free).map((s) => s.label.toLowerCase())
+const AI_MULTIPLE = AI.pro.daily / AI.free.daily
+const FREE_SYSTEMS_LINE = `${capitalise(joinAnd(FREE_SYSTEM_LABELS))} colour systems`
+const FREE_ICON_SIZES_LINE = `Outline and solid icon packs, at ${numberWord(ICON_SIZE_PRESETS.length)} set sizes`
+
+/** What Free includes, one line each, in the order a full-width Free card prints them. */
+export const freeLines = (live = EXPORT_THEMES_LIVE) => Object.freeze([
+  FREE_POINTS[0],
+  FREE_POINTS[1],
+  freeThemedLine(live),
+  `Style guide exports in ${STYLE_GUIDE_EXPORT_NAMES}`,
+  `${FREE_SAVE_LIMITS.projects} saved projects, with ${FREE_SAVE_LIMITS.customIcons} icons in each`,
+  FREE_SYSTEMS_LINE,
+  `The first ${LIBRARY_CAP} of each library`,
+  FREE_ICON_SIZES_LINE,
+])
+export const FREE_LINES = freeLines()
+
+// ships with the export themes
+const THEMES_ROW_SUB = `${capitalise(numberWord(proThemes().length))} more than Free: ${PRO_THEME_NAMES}. Each has all ${numberWord(EXPORTS_PER_THEME)} exports.`
+// ships with the export themes
+const THEMES_ROW_SUB_PHONE = `${capitalise(numberWord(proThemes().length))} more than Free, each with all ${numberWord(EXPORTS_PER_THEME)} exports.`
+// ships with the export themes
+const DOCUMENTS_ROW_SUB = 'A UI kit with a code package and an example app, and an HTML brand book that works offline, with the brand kit of colour, type and icon files inside.'
+
+// Without the themes the two export rows describe the panel's own Pro documents.
+const BOOK_GROUP = EXPORT_GROUPS.find((g) => g.id === 'book')
+const GUIDELINES_GROUP = EXPORT_GROUPS.find((g) => g.id === 'guidelines')
+
+// A row's id names its slot, not its words: 'export-themes' and 'export-documents'
+// hold the theme rows when the themes are live and the panel's two Pro documents when not.
+const proRow = (id, icon, title, sub, phoneSub = sub) => Object.freeze({ id, icon, title, sub, phoneSub })
+
+const proRowsById = (live) => Object.freeze(Object.fromEntries([
+  proRow('white-label', 'shield-check', 'White-label exports', `No ${MADE_WITH_LINE} on any file you hand over.`),
+  live
+    ? proRow('export-themes', 'layers', `All ${THEME_COUNT} export themes`, THEMES_ROW_SUB, THEMES_ROW_SUB_PHONE)
+    : proRow('export-themes', 'layers', BOOK_GROUP.name, BOOK_GROUP.desc),
+  live
+    ? proRow('export-documents', 'book', PRO_THEME_DOCS_TITLE, DOCUMENTS_ROW_SUB)
+    : proRow('export-documents', 'book', GUIDELINES_GROUP.name, GUIDELINES_GROUP.desc),
+  proRow('icon-packs', 'star', 'Premium icon packs', `${capitalise(joinAnd(PAID_PACK_WORDS))} packs, beside the free outline and solid sets.`),
+  proRow('icon-tools', 'pencil', 'Icon editing tools', `Any export size from ${CUSTOM_SIZE_MIN} to ${CUSTOM_SIZE_MAX}px, ${joinAnd(PRO_LINE_STYLE_NAMES)} line styles, and no daily copy limit.`),
+  proRow(
+    'ai', 'sparkles',
+    Number.isInteger(AI_MULTIPLE) ? `${capitalise(numberWord(AI_MULTIPLE))} times the AI` : 'More AI',
+    `${AI.pro.daily} generations a day and ${AI.pro.monthly} a month, up from ${AI.free.daily} and ${AI.free.monthly}.`,
+  ),
+  proRow('colour-systems', 'colour-wheel', 'Every colour system', `All ${SYSTEMS_TOTAL}, adding ${joinAnd(PRO_SYSTEM_ADDS)}, plus HCT editing.`),
+  proRow('library', 'grid', 'The full library', `All ${LIBRARY_TOTALS.palettes} palettes, ${LIBRARY_TOTALS.gradients} gradients and ${LIBRARY_TOTALS.brandPalettes} brand palettes.`),
+  proRow('prompts', 'compass', 'Every prompt', `All ${LIBRARY_TOTALS.prompts} starting directions in the Prompt Library, up from ${LIBRARY_CAP}.`),
+  proRow('saves', 'infinity', 'Unlimited saves', 'Projects and custom icons, kept in your account with no cap.'),
+].map((row) => [row.id, row])))
+
+const PRO_ROW_ORDER = Object.freeze([
+  'white-label', 'export-themes', 'export-documents', 'icon-packs', 'icon-tools',
+  'ai', 'colour-systems', 'library', 'prompts', 'saves',
+])
+// The AI row is lifted into the rows shown before the phone's "Show all".
+const PRO_ROW_ORDER_PHONE = Object.freeze([
+  'white-label', 'export-themes', 'export-documents', 'ai', 'icon-tools',
+  'icon-packs', 'colour-systems', 'library', 'prompts', 'saves',
+])
+
+/**
+ * What Pro adds, one row each ({ id, icon, title, sub, phoneSub }). `icon` is a
+ * key, not a drawing. `phoneSub` is the shorter sub-line for a phone and equals
+ * `sub` where there is no shorter one. `live` is the themes switch.
+ */
+export const proRows = (live = EXPORT_THEMES_LIVE, { phone = false } = {}) => {
+  const byId = proRowsById(live)
+  // The prompts row only shows while the Prompt Library is open to everyone.
+  const order = (phone ? PRO_ROW_ORDER_PHONE : PRO_ROW_ORDER).filter((id) => PROMPT_LIBRARY_OPEN || id !== 'prompts')
+  return Object.freeze(order.map((id) => byId[id]))
+}
+
+/** The rows in the order a full-width Pro card prints them. */
+export const PRO_ROWS = proRows()
+
+/** The rows in the phone's order. */
+export const PRO_ROWS_PHONE = proRows(EXPORT_THEMES_LIVE, { phone: true })
+
+/** How many PRO_ROWS_PHONE rows show before "Show all". */
+export const PRO_PHONE_COLLAPSED_ROWS = 4
+
+/** The line under the plans heading. */
+export const plansLead = (live = EXPORT_THEMES_LIVE) => `${
+  live ? 'Every tool and the style guides stay free' : 'Every tool, the UI kit and the style guides stay free'
+}, with no time limit. Pro is the full studio: ${
+  live ? `all ${numberWord(THEME_COUNT)} export themes, the ${joinAnd(PRO_THEME_DOCS.map((e) => e.short))}` : 'client-ready books and decks'
+}, white-label exports, ${Number.isInteger(AI_MULTIPLE) ? `${numberWord(AI_MULTIPLE)} times the` : 'more'} AI and ${PROMPT_LIBRARY_OPEN ? 'the whole library' : 'every palette and gradient'}.`
+export const PLANS_LEAD = plansLead()
+
+// ships with the export themes
+/**
+ * The export themes in words, for any section that talks about them. `live` is
+ * the switch; every other field is derived from the theme list.
+ */
+export const THEME_FACTS = Object.freeze({
+  live: EXPORT_THEMES_LIVE,
+  count: THEME_COUNT,
+  countWord: numberWord(THEME_COUNT),
+  freeCount: freeThemes().length,
+  freeCountWord: numberWord(freeThemes().length),
+  proCount: proThemes().length,
+  freeNames: FREE_THEME_NAMES,
+  proNames: PRO_THEME_NAMES,
+  exportsPerTheme: EXPORTS_PER_THEME,
+  exportsPerThemeWord: numberWord(EXPORTS_PER_THEME),
+  // The themes the homepage showcase pictures: all but the Free pair, which draw the guidelines only.
+  showcaseCount: SHOWCASE_THEMES.length,
+  showcaseCountWord: numberWord(SHOWCASE_THEMES.length),
+  // What the Free themes give, inside a running sentence: "brand guidelines".
+  freeExports: FREE_THEME_EXPORTS_TITLE.toLowerCase(),
+  freeTag: `Free in ${freeThemes().length} themes`,
+  // Running sentences spell their counts; labels (freeTag, the plan rows) print numerals, as the board does.
+  // The Free themes in one line, for a card with a fixed height (its rows tag what is free in which theme): "Label and Swiss
+  // Field are the Free themes".
+  freeThemesLine: `${FREE_THEME_NAMES} ${freeThemes().length > 1 ? 'are the Free themes' : 'is the Free theme'}`,
+  freeNote: `${FREE_THEME_EXPORTS_TITLE} ${FREE_THEME_EXPORTS.length > 1 || /s$/.test(FREE_THEME_EXPORTS_TITLE) ? 'are' : 'is'} free in ${numberWord(freeThemes().length)} of the ${numberWord(THEME_COUNT)} themes, ${FREE_THEME_NAMES}${PRO_THEME_GIFTS_LINE ? `, and ${PRO_THEME_GIFTS_LINE}` : ''}`,
+})
 
 // ── Cadences ─────────────────────────────────────────────────────────────────
 
@@ -156,6 +373,9 @@ export const BILLING_OPTIONS = Object.freeze(PLAN_LADDER.filter((p) => p.checkou
 export const DEFAULT_BILLING = (BILLING_OPTIONS.find((p) => p.best) || BILLING_OPTIONS[0]).id
 // The cadence wording lives in utils/billingCadence.js, the one source.
 export { BILLED_EVERY }
+
+// USD prints as "US$" in every offer label, as on /plans, so a bare "$" never reads as the visitor's own dollar.
+const QUALIFIED = Object.freeze({ qualify: true })
 
 /** Rounded once, the way planLadder rounds it: $48/12 is $4, never $3.99. */
 export const perMonth = (total, months) => Math.round((total / months) * 100) / 100
@@ -190,7 +410,7 @@ export function resolveOffers({ prices, currency = 'usd', loaded = true } = {}) 
     }
     const trial = o.trialDays ? `, ${o.trialDays}-day free trial` : ''
     const billedNote = !has ? null : o.months > 1
-      ? `Billed ${formatMoney(total, currency)} ${BILLED_EVERY[o.id]}${trial}, cancel any time. Keep every export you made.`
+      ? `Billed ${formatMoney(total, currency, QUALIFIED)} ${BILLED_EVERY[o.id]}${trial}, cancel any time. Keep every export you made.`
       : `Billed ${BILLED_EVERY[o.id]}${trial}, cancel any time. Keep every export you made.`
     return {
       id: o.id,
@@ -200,8 +420,8 @@ export function resolveOffers({ prices, currency = 'usd', loaded = true } = {}) 
       trialDays: o.trialDays || 0,
       available: has,
       total: has ? total : null,
-      amountLabel: has ? formatMoney(perMonth(total, o.months), currency) : null,
-      totalLabel: has ? formatMoney(total, currency) : null,
+      amountLabel: has ? formatMoney(perMonth(total, o.months), currency, QUALIFIED) : null,
+      totalLabel: has ? formatMoney(total, currency, QUALIFIED) : null,
       saving,
       savingLabel: saving > 0 ? `Save ${saving}%` : '',
       unavailableNote: loaded && !has ? `No ${currency.toUpperCase()} price for this billing period right now` : null,

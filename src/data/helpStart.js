@@ -69,10 +69,10 @@ export const HELP_STARTS = Object.freeze([
     id: 'icons',
     label: 'Icons',
     to: '/create/icons',
-    opensWith: 'the whole library',
+    opensWith: 'a sample from five packs',
     // What is free and what is capped is stated the same way /plans states it,
     // from the same constant, so the two surfaces cannot disagree.
-    body: `Search the whole library and copy the SVG signed out. Saving your own custom icons is the part that wants an account — ${FREE_SAVE_LIMITS.customIcons} of them on the free plan.`,
+    body: `Search a sample of the library and copy its SVGs, up to a daily limit, signed out. A free account opens more packs. Saving your own custom icons needs an account. The free plan allows ${FREE_SAVE_LIMITS.customIcons} icons per project.`,
   }),
   Object.freeze({
     id: 'files',
@@ -97,25 +97,26 @@ export const HELP_ANSWERS = Object.freeze([
   Object.freeze({
     id: 'account',
     q: 'Do I need an account?',
-    // Using a tool is never metered; what the free plan caps is how much you
-    // can SAVE. /plans makes the same distinction from the same constants.
-    a: `No. Every tool opens and runs signed out, and using one is never metered. An account is what lets you save — ${FREE_SAVE_LIMITS.projects} projects and ${FREE_SAVE_LIMITS.customIcons} custom icons on the free plan — and carry settings to another device.`,
+    // Every tool opens signed out. AI generation needs an account, and the
+    // free plan caps how much you can SAVE. /plans states the same caps from
+    // the same constants.
+    a: `No. Every tool opens signed out. An account lets you save and carry settings to another device, and AI generation needs one. The free plan allows ${FREE_SAVE_LIMITS.projects} projects and ${FREE_SAVE_LIMITS.customIcons} icons per project.`,
   }),
   Object.freeze({
     id: 'cost',
     q: 'What costs money?',
-    a: `Nothing you have read about so far. Pro raises the AI allowance and adds ${proOnlyFormats().length} export documents; the plans page has the current price.`,
+    a: `Pro. It raises the AI allowance and the save limits, opens every colour system, icon pack and library entry, and adds ${proOnlyFormats().length} export documents. The plans page has the current price.`,
     to: '/plans',
     linkLabel: 'See the plans',
   }),
   Object.freeze({
     id: 'ai',
     q: 'Why are the AI allowances small?',
-    // The arithmetic and its reason are both in api/_lib/plans.js: generation
-    // runs on free provider tiers metered per PROJECT, so every visitor draws
-    // from one shared bucket. Both plans resolve to the same model (MODELS.free
-    // and MODELS.pro are the same string), so Pro buys capacity, not output.
-    a: `They are shared, not per person: generation runs on a free provider tier metered across the whole site. Free gets ${AI_LIMITS.free.daily} a day, Pro gets ${AI_LIMITS.pro.daily}, and both run the same model.`,
+    // The caps are AI_LIMITS (mirrored from api/_lib/plans.js). They exist so
+    // one account cannot use up the site's shared AI capacity. Both plans
+    // resolve to the same model (MODELS.free and MODELS.pro are the same
+    // string), so Pro buys capacity, not output.
+    a: `They cap how many AI actions each account can run, so one person can't use up the shared capacity. Free gets ${AI_LIMITS.free.daily} a day, Pro gets ${AI_LIMITS.pro.daily}, with monthly caps of ${AI_LIMITS.free.monthly} and ${AI_LIMITS.pro.monthly}. Both plans run the same model.`,
   }),
   Object.freeze({
     id: 'data',
@@ -137,6 +138,101 @@ export const HELP_ANSWERS = Object.freeze([
   }),
 ])
 
+const startOf = (id) => HELP_STARTS.find((s) => s.id === id)
+const answerOf = (id) => HELP_ANSWERS.find((a) => a.id === id)
+
+/**
+ * The jobs the Help page routes by: one row per thing a visitor came to do,
+ * each opening its own answer. Built from HELP_STARTS and HELP_ANSWERS, so a
+ * route, a limit or a count is still owned by the module that decides it.
+ *
+ *   start    the HELP_STARTS row this job opens with (route, "opens with")
+ *   more     HELP_ANSWERS ids carried under the answer as a question and reply
+ *   to/cta   the one destination the job ends on
+ *
+ * Every figure in `heading` and `lede` is read from FREE_SAVE_LIMITS,
+ * proOnlyFormats() or the tool lists. The money job does not claim that
+ * nothing costs money: Pro opens paid colour systems, icon packs and library
+ * entries and adds export documents, so the claim that holds is that every
+ * tool is free to open.
+ */
+export const HELP_JOBS = Object.freeze([
+  Object.freeze({
+    id: 'colour',
+    label: 'Pick colours for a project',
+    start: startOf('colour'),
+    heading: 'The palette tool opens with a palette already drawn.',
+    lede: 'Change the base and the tints, the gradient and the contrast readings all move with it.',
+    to: startOf('colour').to,
+    cta: 'Open in Palette',
+  }),
+  Object.freeze({
+    id: 'type',
+    label: 'Set a type scale',
+    start: startOf('type'),
+    heading: 'Two numbers set every size: a base and a ratio.',
+    lede: 'The Type Scale tool opens on the ladder, not a form, and exports the clamp() that carries it between two viewports.',
+    to: startOf('type').to,
+    cta: 'Open in Type Scale',
+  }),
+  Object.freeze({
+    id: 'icons',
+    label: 'Find an icon',
+    start: startOf('icons'),
+    heading: 'Search a sample of the library and copy the SVG, signed out.',
+    lede: `Saving your own custom icons needs an account. The free plan allows ${FREE_SAVE_LIMITS.customIcons} icons per project.`,
+    to: startOf('icons').to,
+    cta: 'Open in Icon Library',
+  }),
+  Object.freeze({
+    id: 'files',
+    label: 'Convert an image or video',
+    start: startOf('files'),
+    heading: 'Drop a file. It converts in your browser.',
+    lede: 'Images change format; videos give up their frames. Conversion and frame extraction run in your browser.',
+    to: startOf('files').to,
+    cta: 'Open in File Converter',
+  }),
+  Object.freeze({
+    id: 'save',
+    label: 'Save my work',
+    heading: 'Your work stays in this browser until you sign in.',
+    lede: answerOf('data').a,
+    more: Object.freeze(['account']),
+    to: answerOf('data').to,
+    cta: answerOf('data').linkLabel,
+  }),
+  Object.freeze({
+    id: 'cost',
+    label: 'Know what costs money',
+    heading: 'Every tool is free to open. Pro adds more.',
+    lede: `Pro raises the AI allowance and adds ${proOnlyFormats().length} export documents. The plans page has the current price.`,
+    more: Object.freeze(['ai']),
+    to: answerOf('cost').to,
+    cta: answerOf('cost').linkLabel,
+  }),
+  Object.freeze({
+    id: 'soon',
+    label: 'See what isn\'t built yet',
+    adminOnly: true,
+    heading: answerOf('soon').q,
+    lede: answerOf('soon').a,
+    to: answerOf('soon').to,
+    cta: answerOf('soon').linkLabel,
+  }),
+  Object.freeze({
+    id: 'report',
+    label: 'Report something broken',
+    heading: 'Tell us what broke.',
+    lede: 'Send it from here or from the tool that broke. Both reach the same place.',
+    to: '/feedback',
+    cta: 'Report it',
+  }),
+])
+
+/** URL hashes that open a job, for links that predate the router. */
+export const HELP_JOB_HASHES = Object.freeze({ contact: 'report' })
+
 /** How many of the first moves put something on screen before you type. */
 export const STARTS_WITH_CONTENT = HELP_STARTS.filter((s) => !s.empty).length
 
@@ -144,4 +240,5 @@ export const STARTS_WITH_CONTENT = HELP_STARTS.filter((s) => !s.empty).length
 export const HELP_ROUTES = Object.freeze([
   ...HELP_STARTS.map((s) => s.to),
   ...HELP_ANSWERS.filter((a) => a.to).map((a) => a.to),
+  ...HELP_JOBS.map((j) => j.to),
 ])

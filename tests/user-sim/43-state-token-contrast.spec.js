@@ -228,18 +228,21 @@ test.describe('state-colour text clears its AA floor', () => {
 
   // The tint is the ground for most of these badges, so prove the harness can
   // actually see one. If color-mix ever computes to a form `parse` misses, this
-  // fails loudly instead of quietly making every badge look safe.
+  // fails loudly instead of quietly making every badge look safe. The probe is
+  // the translucent key chip on /privacy: it computes to the same
+  // `color(srgb ... / a)` form as the state tints, and the alt-text page no
+  // longer paints a tinted badge of its own.
   test('a tinted state badge reports a tinted ground, not the bare card', async ({ page }) => {
-    await go(page, '/create/alt-text')
+    await go(page, '/privacy')
     await settle(page)
     const seen = await page.evaluate(`(() => {
       ${HELPERS}
-      const el = document.querySelector('.alt-example-tag')
+      const el = document.querySelector('.storage-key')
       if (!el) return null
       const own = getComputedStyle(el).backgroundColor
       return { own, parsed: parse(own), ground: hex(groundOf(el)) }
     })()`)
-    expect(seen, '.alt-example-tag is not on this page any more').not.toBeNull()
+    expect(seen, '.storage-key is not on /privacy any more').not.toBeNull()
     expect(seen.parsed, `computed background ${seen.own} did not parse`).not.toBeNull()
     expect(seen.parsed.a, 'the badge tint should be translucent').toBeLessThan(1)
     expect(seen.ground.toLowerCase(), 'the ground should be the tint, not #ffffff')
@@ -247,12 +250,12 @@ test.describe('state-colour text clears its AA floor', () => {
   })
 
   // /sitemap paints no state hue: its group meta ("5 live", "more coming") and its
-  // admin-only Soon pills are dim text, so the state walk above cannot catch them.
+  // admin-only Soon words are dim text, so the state walk above cannot catch them.
   // They are read here by element instead, against the same floor and ground maths.
   for (const theme of ['light', 'dark']) {
     for (const admin of [false, true]) {
       const who = admin ? 'admin' : 'visitor'
-      test(`/sitemap group meta${admin ? ' and Soon pills' : ''} clear AA for a ${who}, ${theme} theme`, async ({ browser }) => {
+      test(`/sitemap group meta${admin ? ' and Soon words' : ''} clear AA for a ${who}, ${theme} theme`, async ({ browser }) => {
         const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, colorScheme: theme })
         await ctx.addInitScript((t) => {
           try { localStorage.setItem('vs-t', t) } catch { /* private mode */ }
@@ -263,20 +266,20 @@ test.describe('state-colour text clears its AA floor', () => {
         await settle(page)
         const res = await page.evaluate(`(() => {
           ${HELPERS}
-          const targets = [...document.querySelectorAll('.spt-gmeta, .spt-soon')]
-          const rows = walk().filter((n) => /spt-gmeta|spt-soon/.test(n.cls))
+          const targets = [...document.querySelectorAll('.mk-gmeta, .mk-soon')]
+          const rows = walk().filter((n) => /mk-gmeta|mk-soon/.test(n.cls))
           return {
             targets: targets.length,
-            soonPills: document.querySelectorAll('.spt-soon').length,
+            soonPills: document.querySelectorAll('.mk-soon').length,
             measured: rows.length,
             bad: rows.filter((n) => n.value < n.floor).map((n) => n.text + ' ' + n.value + ':1 needs ' + n.floor),
           }
         })()`)
         await ctx.close()
-        expect(res.targets, 'no group meta or Soon pill on /sitemap to measure').toBeGreaterThan(0)
+        expect(res.targets, 'no group meta or Soon word on /sitemap to measure').toBeGreaterThan(0)
         expect(res.measured, 'the contrast walk skipped some of them (its ground may be an image)').toBeGreaterThanOrEqual(res.targets)
-        if (admin) expect(res.soonPills, 'an admin should see Soon pills').toBeGreaterThan(0)
-        else expect(res.soonPills, 'a visitor should see no Soon pill').toBe(0)
+        if (admin) expect(res.soonPills, 'an admin should see Soon words').toBeGreaterThan(0)
+        else expect(res.soonPills, 'a visitor should see no Soon word').toBe(0)
         expect(res.bad, `/sitemap meta text under AA in ${theme}`).toEqual([])
       })
     }

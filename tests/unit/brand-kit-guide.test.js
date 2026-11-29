@@ -13,6 +13,8 @@ import assert from 'node:assert/strict'
 
 import {
   BRAND_KIT_STEPS,
+  GUIDE_AT_KEY,
+  GUIDE_IDLE_MS,
   GUIDE_START_EVENT,
   acceptStep,
   acceptedSteps,
@@ -26,20 +28,24 @@ import {
   isGuideActive,
   markIntroSeen,
   nextStep,
+  restoreAcceptedSteps,
   startGuide,
   stepArtefacts,
   stepById,
+  touchGuide,
 } from '../../src/utils/brandKitGuide.js'
 import { liveToolRoutes, CREATE_HOMES_THAT_RENDER } from '../../src/data/toolTree.js'
 import { DEFAULT_DESIGN } from '../../src/data/designDefaults.js'
 import { SYSTEM_PARTS } from '../../src/utils/userHome.js'
+import { SEMANTIC_ROLES, semanticShades } from '../../src/data/semanticPresets.js'
 
 /** A design with real work in the named parts, built off the defaults. */
-function designWith({ palette, fonts, scale } = {}) {
+function designWith({ palette, fonts, scale, semantic } = {}) {
   const d = JSON.parse(JSON.stringify(DEFAULT_DESIGN))
   if (palette) d.palette.colors = ['#112233', '#445566', '#778899']
   if (fonts) d.fonts.heading = { family: 'Fraunces', weight: 700, category: 'serif' }
   if (scale) d.typeScale.base = 18
+  if (semantic) d.states.warning = 1
   return d
 }
 
@@ -75,7 +81,7 @@ test('every step points at a Create tool that renders', () => {
 })
 
 test('the guard above sees a real population, so it cannot pass by finding nothing', () => {
-  assert.equal(BRAND_KIT_STEPS.length, 4)
+  assert.equal(BRAND_KIT_STEPS.length, 5)
   assert.ok(liveToolRoutes().length > 4)
 })
 
@@ -93,7 +99,7 @@ test('each step names a part the User Home already measures, or nothing', () => 
 test('an untouched design has nothing built', () => {
   const { done, total, complete } = guideProgress(DEFAULT_DESIGN)
   assert.equal(done, 0)
-  assert.equal(total, 4)
+  assert.equal(total, 5)
   assert.equal(complete, false)
 })
 
@@ -101,11 +107,25 @@ test('progress is derived from the saved design, not counted', () => {
   const steps = guideSteps(designWith({ palette: true, scale: true }))
   assert.deepEqual(
     steps.map((s) => [s.id, s.done]),
-    [['color', true], ['fonts', false], ['typescale', true], ['icons', false]],
+    [['color', true], ['semantic', false], ['fonts', false], ['typescale', true], ['icons', false]],
   )
-  // Nothing was "advanced" — the type scale is done and fonts, which sits
-  // BEFORE it, is not. A cursor could not represent that; a reading can.
-  assert.equal(firstIncompleteStep(designWith({ palette: true, scale: true })).id, 'fonts')
+  // Nothing was "advanced" — the type scale is done and the semantic colours and
+  // fonts, which sit BEFORE it, are not. A cursor could not represent that; a
+  // reading can.
+  assert.equal(firstIncompleteStep(designWith({ palette: true, scale: true })).id, 'semantic')
+})
+
+test('the steps run colours, semantic colours, fonts, type scale, icons, and tints are not one', () => {
+  assert.deepEqual(BRAND_KIT_STEPS.map((s) => s.id), ['color', 'semantic', 'fonts', 'typescale', 'icons'])
+  assert.equal(BRAND_KIT_STEPS.at(-1).id, 'icons', 'icons stays the last step')
+  assert.equal(BRAND_KIT_STEPS.some((s) => s.id === 'tints' || s.part === 'tints'), false)
+  assert.equal(stepById('semantic').label, 'Semantic colours')
+  assert.equal(stepById('semantic').path, '/create/semantic-color')
+})
+
+test('a changed semantic selection marks the semantic step built', () => {
+  const steps = guideSteps(designWith({ semantic: true }))
+  assert.deepEqual(steps.filter((s) => s.done).map((s) => s.id), ['semantic'])
 })
 
 test('icons are injected, because the design has no field for them', () => {
@@ -116,19 +136,29 @@ test('icons are injected, because the design has no field for them', () => {
 })
 
 test('a finished system reports complete and has no next gap', () => {
-  const design = designWith({ palette: true, fonts: true, scale: true })
+  const design = designWith({ palette: true, fonts: true, scale: true, semantic: true })
   const { done, complete } = guideProgress(design, { iconsTouched: true })
-  assert.equal(done, 4)
+  assert.equal(done, 5)
   assert.equal(complete, true)
   assert.equal(firstIncompleteStep(design, { iconsTouched: true }), null)
 })
 
-test('the rail carries what each step produced, so step four can see step one', () => {
+test('the rail carries what each step produced, so a later step can see an earlier one', () => {
   const design = designWith({ palette: true, fonts: true, scale: true })
   const art = stepArtefacts(design)
   assert.deepEqual(art.color.colors, ['#112233', '#445566', '#778899'])
   assert.equal(art.fonts.text, 'Fraunces / Inter')
   assert.equal(art.typescale.text, '18px · 1.25')
+})
+
+test('the semantic step carries the 500 shade of success, warning, error and info', () => {
+  const shades = semanticShades(DEFAULT_DESIGN.states)
+  const art = stepArtefacts(DEFAULT_DESIGN)
+  assert.deepEqual(art.semantic.colors, SEMANTIC_ROLES.map((role) => shades[role][5]))
+  assert.equal(art.semantic.colors.length, 4)
+  for (const hex of art.semantic.colors) assert.match(hex, /^#[0-9a-f]{6}$/i)
+  const warm = stepArtefacts(designWith({ semantic: true })).semantic.colors
+  assert.notEqual(warm[1], art.semantic.colors[1], 'changing the selection changes the swatch')
 })
 
 test('one family for both roles reads as one name, not "Inter / Inter"', () => {
@@ -142,8 +172,8 @@ test('swatches are capped, because the rail renders them in a chip', () => {
 })
 
 test('a fresh start opens step one even when the design already has colours', () => {
-  // The founder's instruction is literal: "build a brand kit should go straight
-  // into step 1". Starting the kit is a decision to go through the whole thing.
+  // The rule is literal: building a brand kit goes straight into step 1.
+  // Starting the kit is a decision to go through the whole thing.
   const entry = guideEntry(designWith({ palette: true, fonts: true }), { active: false })
   assert.equal(entry.resume, false)
   assert.equal(entry.step.id, 'color')
@@ -153,12 +183,12 @@ test('a fresh start opens step one even when the design already has colours', ()
 test('pressing it again mid-flow resumes at the first gap', () => {
   const entry = guideEntry(designWith({ palette: true }), { active: true })
   assert.equal(entry.resume, true)
-  assert.equal(entry.step.id, 'fonts')
-  assert.equal(entry.path, '/create/font-pair')
+  assert.equal(entry.step.id, 'semantic')
+  assert.equal(entry.path, '/create/semantic-color')
 })
 
 test('resuming a finished system falls back to step one rather than nowhere', () => {
-  const design = designWith({ palette: true, fonts: true, scale: true })
+  const design = designWith({ palette: true, fonts: true, scale: true, semantic: true })
   const entry = guideEntry(design, { active: true, iconsTouched: true })
   assert.equal(entry.step.id, 'color')
 })
@@ -166,7 +196,9 @@ test('resuming a finished system falls back to step one rather than nowhere', ()
 test('step lookup and ordering', () => {
   assert.equal(stepById('typescale').label, 'Type scale')
   assert.equal(stepById('nope'), null)
-  assert.equal(nextStep('color').id, 'fonts')
+  assert.equal(nextStep('color').id, 'semantic')
+  assert.equal(nextStep('semantic').id, 'fonts')
+  assert.equal(nextStep('typescale').id, 'icons')
   assert.equal(nextStep('icons'), null)
   assert.equal(nextStep('nope'), null)
 })
@@ -179,6 +211,42 @@ test('the flow flag survives a tab, because a brand system is not one sitting', 
   assert.equal(storage.getItem('vs-uikit-guide'), '1')
   endGuide(storage)
   assert.equal(isGuideActive(storage), false)
+})
+
+test('a flow left behind stops showing, and a visit to one of its tools keeps it alive', () => {
+  const storage = fakeStorage()
+  startGuide(storage)
+  acceptStep('color', storage)
+  assert.ok(Number(storage.getItem(GUIDE_AT_KEY)) > 0, 'starting stamps the flow')
+  const at = Number(storage.getItem(GUIDE_AT_KEY))
+
+  assert.equal(isGuideActive(storage, at + GUIDE_IDLE_MS - 1000), true, 'inside the window')
+  assert.equal(isGuideActive(storage, at + GUIDE_IDLE_MS + 1000), false, 'past the window')
+  assert.deepEqual(acceptedSteps(storage), ['color'], 'the steps are still read while it is current')
+
+  // A visit restarts the clock; a start after it went stale begins from step one.
+  storage.setItem(GUIDE_AT_KEY, String(Date.now() - GUIDE_IDLE_MS - 1000))
+  assert.equal(isGuideActive(storage), false)
+  assert.deepEqual(acceptedSteps(storage), [], 'a stale flow forgets the steps moved past')
+  touchGuide(storage)
+  assert.equal(isGuideActive(storage), false, 'a stale flow is not revived by a visit')
+  startGuide(storage)
+  assert.equal(isGuideActive(storage), true)
+  assert.deepEqual(acceptedSteps(storage), [])
+
+  storage.setItem(GUIDE_AT_KEY, String(Date.now() - GUIDE_IDLE_MS + 60 * 1000))
+  touchGuide(storage)
+  assert.ok(Date.now() - Number(storage.getItem(GUIDE_AT_KEY)) < 5000, 'a visit restarts the clock')
+
+  endGuide(storage)
+  assert.equal(storage.getItem(GUIDE_AT_KEY), null, 'ending the flow drops the stamp')
+  touchGuide(storage)
+  assert.equal(storage.getItem(GUIDE_AT_KEY), null, 'a visit outside a flow writes nothing')
+})
+
+test('a flag with no stamp, from before the stamp existed, still reads as running', () => {
+  assert.equal(isGuideActive(fakeStorage({ 'vs-uikit-guide': '1' })), true)
+  assert.equal(isGuideActive(fakeStorage({ 'vs-uikit-guide': '1:color', [GUIDE_AT_KEY]: 'garbled' })), true)
 })
 
 test('a fresh start announces itself, so a guide already on screen can take it up', () => {
@@ -232,8 +300,8 @@ test('a storage that throws is survivable, and reads as a first-time visitor', (
 })
 
 test('pressing Next on a step counts it as built, defaults and all', () => {
-  // Keeping the defaults is a choice. Someone who walks all four steps without
-  // changing a thing has still been through the flow, and must not read 0 of 4.
+  // Keeping the defaults is a choice. Someone who walks all five steps without
+  // changing a thing has still been through the flow, and must not read 0 of 5.
   const storage = fakeStorage()
   startGuide(storage)
   const untouched = JSON.parse(JSON.stringify(DEFAULT_DESIGN))
@@ -246,7 +314,7 @@ test('pressing Next on a step counts it as built, defaults and all', () => {
 
   for (const s of BRAND_KIT_STEPS) acceptStep(s.id, storage)
   const all = guideProgress(untouched, { accepted: acceptedSteps(storage) })
-  assert.equal(all.done, 4)
+  assert.equal(all.done, 5)
   assert.equal(all.complete, true)
 })
 
@@ -262,7 +330,7 @@ test('the moved-past steps live in the flow flag, survive a resume and end with 
   startGuide(storage)
   assert.deepEqual(acceptedSteps(storage), ['color', 'fonts'])
   // And the resume lands on the first step not yet moved past.
-  assert.equal(guideEntry(DEFAULT_DESIGN, { active: true, storage }).step.id, 'typescale')
+  assert.equal(guideEntry(DEFAULT_DESIGN, { active: true, storage }).step.id, 'semantic')
 
   clearAcceptedSteps(storage)
   assert.deepEqual(acceptedSteps(storage), [])
@@ -292,4 +360,14 @@ test('a missing or malformed design is read as nothing built, never as a crash',
     assert.doesNotThrow(() => guideProgress(bad))
     assert.equal(guideProgress(bad).done, 0)
   }
+})
+
+test('steps put back after starting over come back in flow order, and only while the flow runs', () => {
+  const storage = fakeStorage()
+  assert.deepEqual(restoreAcceptedSteps(['color'], storage), [], 'no flow, nothing written')
+  startGuide(storage)
+  assert.deepEqual(restoreAcceptedSteps(['typescale', 'nope', 'color'], storage), ['color', 'typescale'])
+  assert.equal(storage.getItem('vs-uikit-guide'), '1:color,typescale')
+  assert.deepEqual(restoreAcceptedSteps(null, storage), [], 'nothing to restore clears them')
+  assert.equal(isGuideActive(storage), true)
 })
