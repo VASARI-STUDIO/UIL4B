@@ -897,7 +897,8 @@ for (const scheme of ['light', 'dark']) {
           const glyph = page.locator('.igp-grid img').first()
           await expect(glyph).toHaveCSS('opacity', '1')
           await expect(glyph).toHaveCSS('transition-property', 'opacity')
-          await expect(glyph).toHaveCSS('transition-duration', '0.16s')
+          // The glyph fade reads the shared motion step (--dur-1, 120ms), the same one every control uses.
+          await expect(glyph).toHaveCSS('transition-duration', '0.12s')
           const atLoad = await page.evaluate(() => window.__groupLoadOpacity)
           expect(atLoad.length).toBeGreaterThan(0)
           expect(atLoad.every(opacity => opacity === '0')).toBe(true)
