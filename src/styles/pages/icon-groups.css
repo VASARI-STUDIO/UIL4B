@@ -111,6 +111,8 @@ html[data-reduced-motion="true"] .iel-page .igp-page img{transition:none}
   display:flex;gap:2px;padding:3px;
   border-radius:var(--btn-radius);background:var(--v3-l2);
 }
+.iel-page .igp-page .igp-stroke{align-items:center}
+.iel-page .igp-page .igp-stroke-lab{padding:0 8px 0 10px;font-family:var(--font);font-size:12px;font-weight:500;color:var(--igp-dim)}
 .iel-page .igp-page .igp-stroke-btn{
   min-width:36px;min-height:30px;padding:0 8px;
   border:0;border-radius:var(--btn-radius);background:transparent;color:var(--igp-dim);

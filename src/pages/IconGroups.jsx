@@ -464,6 +464,7 @@ function GroupView({ group, tier, pro, onCopy, extras, onExtras }) {
         />
         {strokable && (
           <div className="igp-stroke" role="group" aria-label="Stroke weight">
+            <span className="igp-label igp-stroke-lab" aria-hidden="true">Stroke, px</span>
             {GROUP_STROKES.map((w) => (
               <button
                 key={w}
