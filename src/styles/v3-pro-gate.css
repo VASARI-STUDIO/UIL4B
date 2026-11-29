@@ -45,6 +45,8 @@
   inset: 0;
   z-index: var(--ov-z-dialog, 9999);
   display: grid;
+  /* One column no wider than the layer, so the dialog's max-width:100% can bite. */
+  grid-template-columns: minmax(0, 1fr);
   place-items: center;
   padding: 24px;
   background: var(--scrim);

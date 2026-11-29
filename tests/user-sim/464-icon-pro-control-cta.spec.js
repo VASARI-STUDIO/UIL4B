@@ -61,6 +61,20 @@ test.describe('free viewer', () => {
     await ctx.close()
   })
 
+  for (const width of [768, 1024]) {
+    test(`at ${width} the popup and its picture fit inside the window`, async ({ browser }) => {
+      const { ctx, page } = await openAs(browser, 'free', { width, height: 900 })
+      await tile(page, 'Sharp').click()
+      const dialog = popup(page, 'The Sharp line style is Pro')
+      await expect(dialog).toBeVisible()
+      const box = await dialog.boundingBox()
+      expect(box.x, 'the popup starts off screen').toBeGreaterThanOrEqual(0)
+      expect(box.x + box.width, 'the popup runs past the right edge').toBeLessThanOrEqual(width)
+      await expect(dialog.getByRole('button', { name: /close/i }).first()).toBeInViewport({ ratio: 1 })
+      await ctx.close()
+    })
+  }
+
   test('Crisp has its own heading', async ({ browser }) => {
     const { ctx, page } = await openAs(browser, 'free')
     await tile(page, 'Crisp').click()
