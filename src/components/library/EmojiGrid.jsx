@@ -1,6 +1,7 @@
 import { useState, useMemo, useCallback, useEffect, useLayoutEffect, useRef, useSyncExternalStore, memo } from 'react'
 import { atlas, atlasPending, atlasSubscribe, atlasVersion, atlasConfigure, atlasMounted, atlasWant, atlasWarm, atlasTrim, nearestFirst } from './emojiAtlas'
 import { composeSkinTone } from '../../utils/emojiSkinTone'
+import useEmojiTileMenu from './useEmojiTileMenu'
 
 // The Emoji Library's windowed grid, kept in its own component so the scroll
 // state (which row range is mounted, which bitmaps are drawn) re-renders THIS
@@ -34,10 +35,13 @@ const FIRST_OVERSCAN_PX = 60
 // a failed or unsupported atlas) the cell shows the real text. The label is the
 // glyph in every case: the text is hidden in two of the three, and a hidden
 // element gives the button no name of its own.
-const EmojiCell = memo(function EmojiCell({ emoji, shown, sprite, pending, onOpen }) {
+const EmojiCell = memo(function EmojiCell({ emoji, shown, tone, sprite, pending, onOpen, onMenu }) {
   return (
     <button
       className={`emoji-cell${sprite ? ' has-bitmap' : ''}${pending ? ' pending' : ''}`}
+      // The right-click menu: a pointer right-click, the Menu key and Shift+F10.
+      onContextMenu={(e) => onMenu(e, { emoji, shown, tone })}
+      onKeyDown={(e) => onMenu(e, { emoji, shown, tone })}
       onClick={(e) => {
         // Safari and Firefox on macOS do not focus a button on click. Focus it
         // here so the dialog's close hands focus back to this cell.
@@ -65,7 +69,8 @@ function windowOf(rows, minY, maxY) {
 
 const NO_WINDOW = { layout: null, start: 0, end: 0 }
 
-export default function EmojiGrid({ groups, catalogue, skinTone, onOpen, stale = false }) {
+export default function EmojiGrid({ groups, catalogue, skinTone, onOpen, onCopy, stale = false }) {
+  const tileMenu = useEmojiTileMenu({ onCopy, onOpen, skinTone })
   const [gridW, setGridW] = useState(0)
   // Which rows are mounted, tagged with the layout they were measured against.
   const [win, setWin] = useState(NO_WINDOW)
@@ -263,15 +268,18 @@ export default function EmojiGrid({ groups, catalogue, skinTone, onOpen, stale =
                   key={i}
                   emoji={item.char}
                   shown={shown}
+                  tone={Boolean(item.tone)}
                   sprite={sprite}
                   pending={!sprite && atlasPending(shown)}
                   onOpen={onOpen}
+                  onMenu={tileMenu.openFor}
                 />
               )
             })}
           </div>
         )
       )}
+      {tileMenu.menu}
     </div>
   )
 }
