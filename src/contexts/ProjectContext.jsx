@@ -163,8 +163,8 @@ export function ProjectProvider({ children }) {
   const suppressPushRef = useRef(false)
   const pushTimerRef = useRef(null)
   // Edits the account has not received yet (see utils/unsentTracker).
-  const unsentRef = useRef(null)
-  if (!unsentRef.current) unsentRef.current = createUnsentTracker()
+  const [unsentTracker] = useState(createUnsentTracker)
+  const unsentRef = useRef(unsentTracker)
   // What each per-project document on the account holds, as of the last pull
   // or push. See writeRemoteProjects(): it limits a push to what changed here.
   const storedRef = useRef(new Map())

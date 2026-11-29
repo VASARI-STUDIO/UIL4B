@@ -107,12 +107,14 @@ async function openDesktop(browser, persona) {
 }
 
 async function renameProject(page, from, to) {
-  await page.locator(`.uh-card-name[data-project="${from}"]`).click()
+  await page.getByRole('link', { name: from }).first().click()
   await expect(page.getByRole('heading', { level: 1, name: from })).toBeVisible()
-  await page.getByRole('button', { name: `Actions for ${from}` }).click()
-  await page.getByRole('button', { name: 'Rename', exact: true }).click()
-  await page.getByRole('textbox', { name: new RegExp(`Rename ${from}`, 'i') }).fill(to)
-  await page.getByRole('button', { name: 'Save', exact: true }).click()
+  await page.getByRole('button', { name: `Actions for ${from}` }).first().click()
+  await page.getByRole('menuitem', { name: 'Rename' }).click()
+  const field = page.getByRole('textbox', { name: 'Project name' })
+  await field.fill(to)
+  await field.press('Enter')
+  await expect(page.getByRole('heading', { level: 1, name: to })).toBeVisible()
 }
 
 async function editWorkingDesign(page) {
@@ -268,10 +270,10 @@ test.describe('an edit that has not been sent is not thrown away at sign-out', (
       }
     })
     // Still on the project's page after the first rename: rename it again from here.
-    await page.getByRole('button', { name: `Actions for ${EDITED_NAME}` }).click()
-    await page.getByRole('button', { name: 'Rename', exact: true }).click()
-    await page.getByRole('textbox', { name: new RegExp(`Rename ${EDITED_NAME}`, 'i') }).fill(SECOND_NAME)
-    await page.getByRole('button', { name: 'Save', exact: true }).click()
+    await page.getByRole('button', { name: `Actions for ${EDITED_NAME}` }).first().click()
+    await page.getByRole('menuitem', { name: 'Rename' }).click()
+    await page.getByRole('textbox', { name: 'Project name' }).fill(SECOND_NAME)
+    await page.getByRole('textbox', { name: 'Project name' }).press('Enter')
     await expect(page.getByRole('heading', { level: 1, name: SECOND_NAME })).toBeVisible()
 
     await menuSignOut(page)

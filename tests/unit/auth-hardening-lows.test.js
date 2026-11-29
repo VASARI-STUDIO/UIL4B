@@ -9,7 +9,9 @@ const read = (p) => fs.readFileSync(p, 'utf8')
 
 test('account deletion removes feedback by a VERIFIED address only', () => {
   const src = read('api/delete-account.js')
-  assert.match(src, /email = decoded\.email_verified === true \? \(decoded\.email \|\| null\) : null/)
+  assert.match(src, /email = feedbackEmailFor\(decoded\)/)
+  const lib = read('api/_lib/accountDeletion.js')
+  assert.match(lib, /export function feedbackEmailFor\(decoded\) \{\s+if \(decoded\?\.email_verified !== true\) return null/)
 })
 
 test('the onboarding resume target is re-checked on read', () => {

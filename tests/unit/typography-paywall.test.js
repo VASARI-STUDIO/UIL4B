@@ -281,6 +281,8 @@ function loadProjectContext({ user = ALICE, plan = FREE, saved = [], read = true
       reportSyncOk: () => { reports.ok += 1 },
       reportSyncNotice: (channel, message) => reports.notices.push({ channel, message }),
       onAccountApplied: () => () => {},
+      registerAccountFlush: () => () => {},
+      registerUnsentCheck: () => () => {},
       editKey: (design) => JSON.stringify(design),
       stampEdited() {}, markSession() {},
       SESSION_AUTH: 'auth',
