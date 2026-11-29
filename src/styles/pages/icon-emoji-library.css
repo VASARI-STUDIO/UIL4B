@@ -82,6 +82,8 @@
 .iel-page .emoji-tone-btn.open{border-color:var(--bh);background:color-mix(in srgb,var(--t0) 9%,transparent);color:var(--t0)}
 .iel-page .emoji-tone-pop{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow-m)}
 .iel-page .emoji-skin-btn.active{border-color:var(--accent-border);background:var(--accent-wash);box-shadow:0 0 0 1px var(--accent)}
+/* The skin-tone toolbar menu: 44px targets on touch (six fit a 390px phone: 6 x 44 + gaps + padding). */
+@media(pointer:coarse){.iel-page .emoji-skin-btn{width:44px;height:44px}}
 /* A cell paints its glyph from a bitmap EmojiGrid drew once, because painting
    the colour emoji text again on every commit and every scroll tile is what
    made this page slow. The real character stays in the cell (the label, the
