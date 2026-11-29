@@ -78,7 +78,7 @@ test('Try again on the stage evicts what is held and asks once more', () => {
   const retry = between('const retryLoad = () => {', 'setLoadTry(n => n + 1)')
   assert.match(retry, /evictSvgText\(activeIcon\.pack, activeIcon\.name\)/)
   assert.match(retry, /clearIconifyCooldown\(\)/)
-  assert.match(retry, /setFetched\(\{ id: null, svg: null, err: false \}\)/)
+  assert.match(retry, /setFetched\(\{ id: null, svg: null, err: false, animated: false \}\)/)
   // Markup the sanitiser refuses is forgotten, so reopening the icon fetches it again.
   const fetchEffect = between('fetchSvgText(activeIcon.pack, activeIcon.name, {})', '}, [activeIcon, loadTry])')
   assert.match(fetchEffect, /if \(!clean\) evictSvgText\(activeIcon\.pack, activeIcon\.name\)/)

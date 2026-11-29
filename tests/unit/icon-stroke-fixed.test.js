@@ -26,9 +26,9 @@ test('Relative and Fixed are a two-way radio choice described by the live captio
   assert.match(src, /aria-checked=\{absStroke === abs\}/)
   assert.match(src, /strokeScaleCaption\(\{ size, stroke, absolute: absStroke \}\)/)
   assert.match(src, /<p id="ied-stroke-note" className="ied-note">\s*\{strokeCaption\.prefix\}<b>\{strokeCaption\.effect\}<\/b>\{strokeCaption\.suffix\}\s*<\/p>/)
-  // A filled icon gets the reason in the same place, said once, and no stroke controls.
-  assert.match(src, /<p id="ied-stroke-note" className="ied-note">\{FILLED_NOTE\}<\/p>/)
-  assert.equal(src.match(/\{FILLED_NOTE\}/g)?.length, 1, 'the filled reason is drawn once')
+  // A fill-drawn icon gets the reason in the same place, said once, and no stroke controls.
+  assert.match(src, /<p id="ied-stroke-note" className="ied-note">\{caps\.note\}<\/p>/)
+  assert.doesNotMatch(src, /FILLED_NOTE/, 'the note comes from iconCapabilities, not a local constant')
 })
 
 test('the PNG is serialised at its own pixel size with the slider value, not a scaled copy of it', () => {
