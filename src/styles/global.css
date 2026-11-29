@@ -487,7 +487,7 @@ a{color:var(--accent-strong);text-decoration:none}a:hover{text-decoration:underl
 .btn{display:inline-flex;line-height:normal;align-items:center;gap:6px;padding:10px 18px;border-radius:var(--btn-radius);font-size:13px;font-weight:500;font-family:var(--font);cursor:pointer;border:1px solid var(--border);background:var(--card);color:var(--t0);transition:background var(--dur-2) var(--ease-standard),border-color var(--dur-2) var(--ease-standard),color var(--dur-2) var(--ease-standard),opacity var(--dur-2) var(--ease-standard);text-decoration:none!important;letter-spacing:-.005em}
 .btn:hover{border-color:var(--bh);background:var(--bg-2);color:var(--t0)}
 .btn:active{background:var(--bg-3);color:var(--t0);transition-duration:var(--dur-1)}
-.btn-s{padding:6px 12px;font-size:11.5px;border-radius:var(--btn-radius)}
+.btn-s{padding:6px 12px;font-size:12px;border-radius:var(--btn-radius)}
 /* Primary fills with --accent-mid and labels with --accent-ink — the pair the
    migrated pages use (.sp-cta--accent, .tt-copy-primary). MEASURED, not
    reasoned (the family's names read backwards in light theme, see above):
@@ -1038,7 +1038,7 @@ img,svg,video{max-width:100%;height:auto}
 
 @media(max-width:640px){
   .btn{padding:10px 16px;font-size:12px;min-height:44px}
-  .btn-s{padding:7px 12px;font-size:11px;min-height:38px}}
+  .btn-s{padding:7px 12px;font-size:12px;min-height:38px}}
 
 
 @media(max-width:640px){
