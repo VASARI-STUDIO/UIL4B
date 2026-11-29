@@ -1,8 +1,5 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { useAuth } from '../../contexts/AuthContext'
-import { useSubscription } from '../../contexts/SubscriptionContext'
-import { canSeePack, viewerTier } from '../../data/iconPackTiers'
 import { creditRows } from '../../data/iconPackCredits'
 import { EMOJI_STYLE_SETS, styleIconName } from '../../utils/emojiStyleNames'
 import { loadStyleImage } from '../../utils/emojiStyleImage'
@@ -11,12 +8,10 @@ import { APPLE_EMOJI_PREVIEWS_ON, appleEmojiImageUrl } from '../../data/appleEmo
 // The detail dialog's "Styles" row: the same emoji drawn by other emoji art
 // sets, next to how this device draws it.
 //
-// "Your device" is the system font and is free for everyone. The four art sets
-// are Iconify packs, which iconPackTiers.js puts on Pro. A viewer who may not
-// see them gets one locked tile that names them and links to /plans, and
-// nothing is requested for them (a pack the viewer cannot see is never asked
-// for). A Pro viewer gets a tile per set, and a set that has no artwork for
-// this emoji gets no tile at all: only an answered image is ever drawn.
+// Every preview is free to look at, for every visitor: "Your device" (the system
+// font), Apple, and a tile per open art set. A set that has no artwork for this
+// emoji gets no tile at all: only an answered image is ever drawn. Exporting a
+// set's file is the Pro part (the dialog's Export section).
 //
 // A tile is a preview and nothing else: pressing it picks that set as the style
 // the dialog's Export section acts on (`selected`, `onSelect`) and never starts a
@@ -73,13 +68,8 @@ function AppleTile({ glyph, name }) {
  * @param {(prefixes: string) => void} [onDrawn]   the sets that answered with art, comma separated
  */
 export default function EmojiStyles({ glyph, name, nameSettled, toneId, selected = '', onSelect, onDrawn }) {
-  const { user, loading: authLoading } = useAuth()
-  const { isPro, planKnown } = useSubscription()
-  const tier = viewerTier({ user, isPro, resolving: authLoading })
-  const planPending = authLoading || planKnown === false
-
-  const visible = useMemo(() => EMOJI_STYLE_SETS.filter(s => canSeePack(s.prefix, tier)), [tier])
-  const locked = useMemo(() => EMOJI_STYLE_SETS.filter(s => !canSeePack(s.prefix, tier)), [tier])
+  // Previews are for everyone, so every open set is asked for whatever the plan.
+  const visible = EMOJI_STYLE_SETS
 
   // One request per visible set, for this emoji in this tone. `answers` holds
   // the key it was fetched for, so an answer for the previous tone is never
@@ -87,7 +77,7 @@ export default function EmojiStyles({ glyph, name, nameSettled, toneId, selected
   const key = name ? `${name}|${toneId}` : ''
   const [answers, setAnswers] = useState({ key: '', byPrefix: {} })
   useEffect(() => {
-    if (!key || planPending) return undefined
+    if (!key) return undefined
     let live = true
     const want = visible.map(set => ({ set, icon: styleIconName(set, name, toneId) })).filter(w => w.icon)
     Promise.all(want.map(w => loadStyleImage(w.set.prefix, w.icon))).then((results) => {
@@ -97,7 +87,7 @@ export default function EmojiStyles({ glyph, name, nameSettled, toneId, selected
       setAnswers({ key, byPrefix })
     })
     return () => { live = false }
-  }, [key, name, toneId, planPending, visible])
+  }, [key, name, toneId, visible])
 
   // What each visible set is doing: still asking, drawn, or nothing to show.
   const stateOf = (set) => {
@@ -118,7 +108,7 @@ export default function EmojiStyles({ glyph, name, nameSettled, toneId, selected
   return (
     <section className="emd-styles" aria-labelledby="emd-styles-h">
       <h3 className="emd-styles-h" id="emd-styles-h">Styles</h3>
-      <ul className="emd-styles-row" tabIndex={0} aria-labelledby="emd-styles-h" aria-busy={planPending || tiles.some(t => t.status === LOADING)}>
+      <ul className="emd-styles-row" tabIndex={0} aria-labelledby="emd-styles-h" aria-busy={tiles.some(t => t.status === LOADING)}>
         <li className="emd-style">
           <span className="emd-style-art"><span className="emd-style-glyph" aria-hidden="true">{glyph}</span></span>
           <span className="emd-style-label">Your device</span>
@@ -126,14 +116,7 @@ export default function EmojiStyles({ glyph, name, nameSettled, toneId, selected
 
         <AppleTile glyph={glyph} name={name} />
 
-        {planPending && (
-          <li className="emd-style" aria-hidden="true">
-            <span className="emd-style-art is-loading" />
-            <span className="emd-style-label">&nbsp;</span>
-          </li>
-        )}
-
-        {!planPending && tiles.map(t => {
+        {tiles.map(t => {
           if (t.status === LOADING) {
             return (
               <li className="emd-style" key={t.set.prefix} aria-hidden="true">
@@ -162,20 +145,6 @@ export default function EmojiStyles({ glyph, name, nameSettled, toneId, selected
           )
         })}
 
-        {!planPending && locked.length > 0 && (
-          <li className="emd-style emd-style--lock">
-            <Link className="emd-lock" to="/plans" target="_blank" rel="noopener">
-              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" aria-hidden="true">
-                <rect x="5" y="11" width="14" height="9" rx="2" stroke="currentColor" strokeWidth="1.8" />
-                <path d="M8 11V8a4 4 0 0 1 8 0v3" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-              </svg>
-              <span className="emd-lock-text">
-                <span className="emd-lock-head">More styles on Pro</span>
-                <span className="emd-lock-sub">{locked.map(s => s.label).join(', ')}</span>
-              </span>
-            </Link>
-          </li>
-        )}
       </ul>
 
       {failed && (
