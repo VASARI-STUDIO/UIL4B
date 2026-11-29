@@ -3,7 +3,7 @@
 // bookmark-bold, bookmark-fill), or as sibling prefixes sharing one name (IconPark). The
 // weight rules stay in the page and arrive as `matchesWeight`, so the grid's Weight control
 // and this section can never disagree about which name is which style.
-import { matchesRegular } from '../data/iconRegularRules'
+import { matchesRegular } from '../data/iconRegularRules.js'
 
 // Longest first, so `-bold-duotone` is never read as `-duotone`.
 const WEIGHT_SUFFIXES = ['-24-regular', '-24-filled', '-duotone', '-thin', '-light', '-bold', '-filled', '-fill', '-solid', '-duo']

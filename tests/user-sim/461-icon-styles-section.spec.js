@@ -12,8 +12,8 @@
 //   5. The section fits the panel (no sideways scroll), tiles are 44px or taller, the labels are 12px or more.
 //
 // HOW TO SEE EACH FAIL (src/ unless named):
-//   render the block whatever the tile count (`styleTiles.length > 1` -> `>= 0`) and let
-//     resolveStyles return a single tile (`tiles.length > 1 ? tiles : []` -> `tiles`)   -> item 3 fails
+//   render the block whatever the tile count (`styleTiles.length > 1` -> `>= 0`)                                          -> item 3 fails
+//   (resolveStyles' own rule, fewer than two tiles means none, is pinned by tests/unit/icon-styles.test.js)
 //   drop the weight rules from styleCandidates (styleOf returns null for bold/fill)     -> items 1 and 2 fail
 //   make a tile's onClick a no-op in StylesSection                                      -> item 2 fails
 //   render [32] for both states of `real` in StylesSection                              -> item 4 fails
