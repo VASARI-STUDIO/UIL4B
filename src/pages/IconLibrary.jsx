@@ -39,7 +39,7 @@ import { collectionToNames, createCollectionLoader, createLimiter } from '../uti
 import { matchesRegular } from '../data/iconRegularRules'
 import { candidatePacks, resolveStyles, styleCandidates } from '../utils/iconStyles'
 import { COLORED_PACKS } from '../utils/iconEditable'
-import { EDITABLE_PACKS, galleryEditable, iconCapabilities, lineSiblingStyle, readArtwork } from '../utils/iconCapabilities'
+import { EDITABLE_PACKS, NOTE_FILL, galleryEditable, iconCapabilities, likelyKind, lineSiblingStyle, readArtwork } from '../utils/iconCapabilities'
 import { loadPackHead } from '../data/iconHeads'
 import { isMulticolourSvg, isNearBlackMono, monochromeSvg } from '../utils/iconPaint'
 import { colourChoice, normaliseGround, groundContrastNote, groundHex, groundVars, checkerUri } from '../utils/iconColourRow'
@@ -1896,6 +1896,13 @@ function IconCustomizer({ icon, addMode, isPro, saveLimit = Infinity, openerRef,
   ), [activeIcon, rawBaseSvgText, animatedFile, color, loadErr])
   // Whether the line controls apply (stroke or mixed art).
   const isStroke = caps.stroke.show
+  // While the artwork is on its way the sections hold the room of the likeliest outcome, as inert
+  // unpainted copies of the real ones, so nothing below moves when it lands (a wrong guess may).
+  const guess = caps.waiting ? likelyKind(activeIcon) : null
+  const ghostLines = guess === 'stroke'
+  const ghostNote = guess === 'fill' || guess === 'multicolour'
+  const ghostColour = !!guess && guess !== 'multicolour'
+  const ghostProps = { className: 'ied-ghost', 'aria-hidden': true, inert: true }
   const rendersInline = caps.previewKind === 'inline'
   // The icon's own line width (24 grid) is where an untouched slider sits and what Reset returns to.
   const strokeBase = caps.nativeStroke ?? CUSTOMISER_DEFAULTS.stroke
@@ -2965,12 +2972,15 @@ function IconCustomizer({ icon, addMode, isPro, saveLimit = Infinity, openerRef,
                     <span className="ied-val ied-hex">{choice !== 'text' ? color.toUpperCase() : brandPaint ? String(brandPaint).toUpperCase() : '\u00a0'}</span>
                   )}
                 </div>
-                {colourRow !== 'original' && colourRow !== 'wait' && (
+                {colourRow !== 'original' && (colourRow !== 'wait' || ghostColour) && (
                   <>
                     {/* Four choices, exactly one selected. Default is the file's currentColor (no
                         colour written); the rest write a hex. A brand logo's first choice is Original:
                         no colour written, the art's own paint kept. */}
-                    <div className="ied-chips" role="radiogroup" aria-labelledby="ied-colour-label" onKeyDown={steerRadios}>
+                    <div
+                      className={colourRow === 'wait' ? `ied-chips ${ghostProps.className}` : 'ied-chips'}
+                      {...(colourRow === 'wait' ? { 'aria-hidden': true, inert: true } : { role: 'radiogroup', 'aria-labelledby': 'ied-colour-label', onKeyDown: steerRadios })}
+                    >
                       <button
                         type="button"
                         role="radio"
@@ -3015,7 +3025,7 @@ function IconCustomizer({ icon, addMode, isPro, saveLimit = Infinity, openerRef,
                         )}
                       />
                     </div>
-                    <p className="ied-note ied-colnote">
+                    <p className={colourRow === 'wait' ? 'ied-note ied-colnote ied-ghost' : 'ied-note ied-colnote'} {...(colourRow === 'wait' ? { 'aria-hidden': true } : {})}>
                       {choice === 'text' && brandPaint
                         ? 'The file keeps the logo\'s own colour. Pick another to recolour it.'
                         : choice === 'text'
@@ -3028,8 +3038,8 @@ function IconCustomizer({ icon, addMode, isPro, saveLimit = Infinity, openerRef,
 
               {/* The line controls are in the panel only when this icon has lines. Art without lines
                   gets one sentence instead, and a way to the pack's line style where there is one. */}
-              {isStroke && (
-                <div id="ied-sec-stroke">
+              {(isStroke || ghostLines) && (
+                <div id="ied-sec-stroke" {...(isStroke ? {} : ghostProps)}>
                   {/* The `px` unit is half the fix: the control reports the width the exported
                       file actually measures, at any size. */}
                   <IedStroke
@@ -3058,9 +3068,9 @@ function IconCustomizer({ icon, addMode, isPro, saveLimit = Infinity, openerRef,
                   {caps.note && <p className="ied-note">{caps.note}</p>}
                 </div>
               )}
-              {!isStroke && caps.note && (
-                <div id="ied-sec-stroke">
-                  <p id="ied-stroke-note" className="ied-note">{caps.note}</p>
+              {!isStroke && (caps.note || ghostNote) && (
+                <div id="ied-sec-stroke" {...(caps.note ? {} : ghostProps)}>
+                  <p id="ied-stroke-note" className="ied-note">{caps.note || NOTE_FILL}</p>
                   {lineSibling && (
                     <button
                       type="button"
@@ -3071,8 +3081,8 @@ function IconCustomizer({ icon, addMode, isPro, saveLimit = Infinity, openerRef,
                 </div>
               )}
 
-              {isStroke && (
-                <div id="ied-sec-line">
+              {(isStroke || ghostLines) && (
+                <div id="ied-sec-line" {...(isStroke ? {} : ghostProps)}>
                   <div className="ied-lblrow">
                     <span className="ied-lbl" id="ied-line-label">Line style</span>
                   </div>

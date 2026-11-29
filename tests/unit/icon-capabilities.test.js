@@ -1,7 +1,7 @@
 // What the customiser can do with an icon, read from its artwork (src/utils/iconCapabilities.js).
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { iconCapabilities, lineSiblingStyle, galleryEditable, readArtwork, NOTE_FILL, NOTE_MIXED } from '../../src/utils/iconCapabilities.js'
+import { iconCapabilities, likelyKind, lineSiblingStyle, galleryEditable, readArtwork, NOTE_FILL, NOTE_MIXED } from '../../src/utils/iconCapabilities.js'
 
 const PACK = { cdn: true, pack: 'lucide', name: 'x' }
 const STROKE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 4h16"/><circle cx="12" cy="12" r="3"/></svg>'
@@ -150,4 +150,41 @@ test('the gallery hint reads markup when it has some, else the pack and its Regu
   assert.equal(galleryEditable({ cdn: true, pack: 'tabler', name: 'a-filled' }, regular), false)
   assert.equal(galleryEditable({ cdn: true, pack: 'ph', name: 'a' }, regular), false)
   assert.equal(galleryEditable({ logo: true }, regular), false)
+})
+
+const WHITE = '<svg viewBox="0 0 24 24"><path fill="#ffffff" d="M4 4h16v16H4z"/></svg>'
+const BLACK = '<svg viewBox="0 0 24 24"><path fill="#111111" d="M4 4h16v16H4z"/></svg>'
+const INK = { inkDarkMax: 0.05 }
+
+test('a saved icon keeps its own colours when the artwork has several', () => {
+  const c = iconCapabilities({ custom: true, cdn: true, pack: 'circle-flags', svg: FLAG }, FLAG, INK)
+  assert.equal(c.colour, 'original')
+  assert.equal(c.coloured, true)
+  assert.equal(iconCapabilities({ custom: true, svg: MULTI }, MULTI, INK).colour, 'original')
+})
+
+test('a saved one-colour logo that is not near-black offers Original, until a colour is chosen', () => {
+  const logo = { custom: true, cdn: true, pack: 'logos', svg: WHITE }
+  const c = iconCapabilities(logo, WHITE, INK)
+  assert.equal(c.colour, 'brand')
+  assert.equal(c.coloured, true)
+  assert.ok(c.brandPaint)
+  const chosen = iconCapabilities(logo, WHITE, { ...INK, colourChosen: true })
+  assert.equal(chosen.colour, 'brand')
+  assert.equal(chosen.coloured, false)
+})
+
+test('a saved near-black logo, a pasted icon and a saved mono-pack icon choose their colour', () => {
+  assert.equal(iconCapabilities({ custom: true, cdn: true, pack: 'logos', svg: BLACK }, BLACK, INK).colour, 'choose')
+  assert.equal(iconCapabilities({ pasted: true, svg: WHITE }, WHITE, INK).colour, 'choose')
+  assert.equal(iconCapabilities({ pasted: true, svg: MULTI }, MULTI, INK).colour, 'choose')
+  assert.equal(iconCapabilities({ custom: true, cdn: true, pack: 'lucide', svg: WHITE }, WHITE, INK).colour, 'choose')
+})
+
+test('likelyKind guesses from the pack alone', () => {
+  assert.equal(likelyKind({ cdn: true, pack: 'tabler', name: 'star' }), 'stroke')
+  assert.equal(likelyKind({ cdn: true, pack: 'tabler', name: 'star-filled' }, (_p, n) => !n.endsWith('-filled')), 'fill')
+  assert.equal(likelyKind({ cdn: true, pack: 'circle-flags', name: 'de' }), 'multicolour')
+  assert.equal(likelyKind({ cdn: true, pack: 'ph', name: 'star' }), 'fill')
+  assert.equal(likelyKind({ custom: true, cdn: true, pack: 'lucide' }), 'fill')
 })

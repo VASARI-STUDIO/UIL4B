@@ -360,6 +360,9 @@ html[data-reduced-motion="true"] .ied-gochip>.b{visibility:hidden}
 /* ── spacing and states the markup needs beyond the sections above ── */
 .ied-cell-s .ied-tag{font-size:12px;line-height:16px}
 .ied-colnote{min-height:40px}
+/* Holds the room of a section whose artwork has not arrived: the real markup, inert and unpainted, so the height is exact. Static, so reduced motion needs nothing. */
+.ied-ghost{background:var(--ied-cell);border-radius:8px;color:transparent;pointer-events:none;user-select:none}
+.ied-ghost *{visibility:hidden}
 .ied-note code{line-height:1}
 .ied-ft .dl-more[aria-expanded="true"] .dl-caret{transform:none}
 @media (max-width:899px){.ied-ft .dl-caret{transform:rotate(180deg)}}

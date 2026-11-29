@@ -21,6 +21,7 @@ import { colourRowState } from './iconColourRow.js'
 import { viewBoxOf, renderScale, transformScale, clampStrokePx, roundAttr, STROKE_REFERENCE_SIZE } from './iconStroke.js'
 import { ICON_SIZE_PRESETS } from './iconSize.js'
 import { isAnimatedPack } from '../data/iconPackTiers.js'
+import { COLORED_PACKS } from './iconEditable.js'
 
 export const NOTE_FILL = 'This icon is drawn with fills, so it has no line to change.'
 export const NOTE_COLOURS = 'This icon is drawn in its own colours, so it has no line to change.'
@@ -101,6 +102,19 @@ function nativeStrokePx(read, svg) {
   return clampStrokePx(roundAttr(best[0] * renderScale(STROKE_REFERENCE_SIZE, viewBoxOf(svg))))
 }
 
+/**
+ * The kind to hold room for while the artwork has not arrived, from the pack alone: the
+ * gallery's Editable packs are line drawings, the coloured packs are multicolour, the rest
+ * are fills. `matchesRegular(pack, name)` is the grid's Regular test (optional). Never used
+ * once the artwork is in hand.
+ */
+export function likelyKind(icon, matchesRegular) {
+  if (!icon) return 'fill'
+  if (icon.cdn && !icon.custom && COLORED_PACKS.has(icon.pack)) return 'multicolour'
+  if (icon.cdn && !icon.custom && EDITABLE_PACKS.includes(icon.pack) && (!matchesRegular || matchesRegular(icon.pack, icon.name))) return 'stroke'
+  return 'fill'
+}
+
 const HIDDEN = { show: false, enabled: false, note: '' }
 
 // Which kind the artwork is. `animated` is true when the file animated before it was cleaned.
@@ -171,11 +185,14 @@ export function iconCapabilities(icon, artwork, opts = {}) {
     : kind === 'multicolour' ? NOTE_COLOURS
     : lines ? '' : NOTE_FILL
 
-  // Saved and pasted art is the person's own: its colour is always theirs to change. Pack art
-  // says its own colours (several paints, or one that is not near-black).
-  const row = own
+  // Pasted art is the person's own: its colour is always theirs to change. Pack art and saved
+  // art say their own colours (several paints, or one that is not near-black). A saved icon from
+  // a mono pack is the exception for one paint: that is a colour the person chose, not a brand's.
+  const savedOfMonoPack = !!icon.custom && !(icon.cdn && COLORED_PACKS.has(icon.pack))
+  let row = own || icon.custom
     ? colourRowState({ inColouredPack: true, svg, inkDarkMax: opts.inkDarkMax, colourChosen: !!opts.colourChosen })
     : { coloured: false, row: 'choose' }
+  if (savedOfMonoPack && row.row === 'brand') row = { coloured: false, row: 'choose' }
 
   return {
     ...base,
