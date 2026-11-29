@@ -46,6 +46,12 @@ test('the four sets are Noto, Twemoji, Fluent Emoji and OpenMoji, labelled by se
   for (const s of EMOJI_STYLE_SETS) assert.doesNotMatch(s.label, /apple|google|microsoft|windows/i)
 })
 
+test('Noto and Fluent carry the platform that ships them, as a caption apart from the label', () => {
+  assert.deepEqual(EMOJI_STYLE_SETS.map(s => s.platform || ''), ['Google', '', 'Microsoft', ''])
+  // Apple and Samsung art has no open licence here: no set may name them.
+  for (const s of EMOJI_STYLE_SETS) assert.doesNotMatch(`${s.label} ${s.platform || ''}`, /apple|samsung/i)
+})
+
 test('all four sets are Pro, credited, and credited under the label the tile shows', () => {
   for (const s of EMOJI_STYLE_SETS) {
     assert.equal(ICON_PACK_TIERS[s.prefix]?.tier, 'paid', `${s.prefix} is not on the paid tier`)

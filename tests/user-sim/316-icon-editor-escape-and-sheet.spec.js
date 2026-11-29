@@ -399,14 +399,22 @@ test.describe('the foot at 320x568', () => {
     await expect(download).toHaveAttribute('aria-expanded', 'false')
   })
 
-  test('PNG is reachable: PNG 24px downloads a file named *-24px.png', async ({ page }) => {
+  // PNG is a Pro export: a Free viewer sees the row marked Pro, and a press opens the
+  // upgrade wall instead of a file.
+  // MUTATION: in IconLibrary.jsx handleDownload drop the `!isPro` PNG check -> a download starts (or the
+  // request goes out) instead of the wall.
+  test('PNG is a Pro row: PNG 24px is marked Pro and opens the upgrade wall, not a download', async ({ page }) => {
     watch(page, PERSONA)
     await openEditor(page)
     await page.getByRole('button', { name: 'Download, choose a format', exact: true }).click()
     const row = formatsMenu(page).getByRole('menuitemradio').filter({ hasText: /^PNG 24px/ })
     await expect(row).toBeVisible()
-    const [download] = await Promise.all([page.waitForEvent('download'), row.click()])
-    expect(download.suggestedFilename()).toMatch(/^[a-z0-9-]+-24px\.png$/)
+    await expect(row).toContainText('Pro')
+    let downloaded = false
+    page.on('download', () => { downloaded = true })
+    await row.click()
+    await expect(page.locator('.pg-dialog[data-gate="icon-png"]')).toBeVisible()
+    expect(downloaded, 'a Free press on a PNG row must not download').toBe(false)
   })
 
   test('Save reads "Save", keeps its full accessible name, and nothing in the foot overflows', async ({ page }) => {

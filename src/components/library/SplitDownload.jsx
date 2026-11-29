@@ -12,6 +12,7 @@ import FooterGlyph from './FooterGlyph'
 // This component owns the look and the keyboard; the caller owns the file.
 //   format        the remembered format id (utils/iconDownload.js)
 //   size          the customiser's Size, in px: PNG rows are scales of it
+//   isPro         PNG is Pro: without it the PNG rows read "Pro" and the main part shows SVG
 //   disabled      the icon's markup is not there yet (or failed to load)
 //   blocked       a Pro preview is on screen: both parts are dimmed with aria-disabled (still
 //                 reachable by Tab) and do nothing. `describedBy` is the id of the line saying why.
@@ -32,7 +33,7 @@ import FooterGlyph from './FooterGlyph'
 const SIZER_WIDE = ['SVG', 'PNG 2048px', 'Retry']
 const SIZER_PHONE = ['SVG', 'PNG', 'Retry']
 
-export default function SplitDownload({ format, size, disabled = false, blocked = false, describedBy, loading = false, folded = false, onPick, onDownload }) {
+export default function SplitDownload({ format, size, isPro = false, disabled = false, blocked = false, describedBy, loading = false, folded = false, onPick, onDownload }) {
   const uid = useId()
   const menuId = `dl-menu-${uid}`
   const moreId = `dl-more-${uid}`
@@ -49,8 +50,14 @@ export default function SplitDownload({ format, size, disabled = false, blocked 
   const [spin, setSpin] = useState(false)
   const [note, setNote] = useState('')
 
-  const rows = useMemo(() => DOWNLOAD_FORMATS.map(f => describeFormat(f.id, size)), [size])
-  const current = effectiveFormat(format, size)
+  // PNG is a Pro export. A viewer without Pro still sees the rows, marked "Pro", and a press on
+  // one opens the upgrade wall (the caller's onDownload); the main part always reads SVG for
+  // them, whatever format was remembered. The server refuses a Free PNG request regardless.
+  const rows = useMemo(() => DOWNLOAD_FORMATS.map(f => {
+    const row = describeFormat(f.id, size)
+    return !isPro && row.kind === 'png' ? { ...row, over: false, mark: 'Pro' } : row
+  }), [size, isPro])
+  const current = isPro ? effectiveFormat(format, size) : describeFormat('svg', size)
   const building = phase === 'building'
 
   const { triggerRef, popRef } = usePopover(open, () => setOpen(false), { autoFocus: false, portalled: true })
@@ -96,7 +103,8 @@ export default function SplitDownload({ format, size, disabled = false, blocked 
 
   const choose = (row) => {
     if (row.over) return
-    onPick?.(row.id)
+    // A Free viewer's press on a PNG row opens the wall: it is not remembered as the format.
+    if (isPro || row.kind !== 'png') onPick?.(row.id)
     setOpen(false)
     mainRef.current?.focus({ preventScroll: true })
     run(row)

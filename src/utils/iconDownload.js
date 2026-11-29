@@ -1,5 +1,6 @@
-// The formats the icon customiser can hand over as a file, and the browser-side
-// work to make a PNG. Pure of React so the rules are testable on their own.
+// The formats the icon customiser can hand over as a file. A PNG is drawn by the
+// server (api/_lib/library/glyphPng.js), never in the browser. Pure of React so the
+// rules are testable on their own.
 //
 // The stored value is one of the ids below. An unknown stored value (a format
 // that a later build removed, or a hand-edited cache) falls back to SVG.
@@ -9,7 +10,7 @@ import { isAnimatedPack } from '../data/iconPackTiers.js'
 /** localStorage key; follows the account (see utils/accountSync.js). */
 export const DOWNLOAD_FORMAT_KEY = 'vs-icon-download-format'
 
-/** Longest side a PNG is drawn at. iOS Safari caps a canvas near 16.7M pixels. */
+/** Longest side a PNG is drawn at: caps the bitmap the server renders. */
 export const PNG_MAX_PX = 2048
 
 export const DEFAULT_DOWNLOAD_FORMAT = 'svg'
@@ -103,33 +104,6 @@ export function animatedDownloadFileName(iconName) {
 /** The animated file as a Blob, or null when the markup is not there. */
 export function animatedDownloadBlob(svgText) {
   return typeof svgText === 'string' && svgText.trim() ? new Blob([svgText], { type: ANIMATED_DOWNLOAD.mime }) : null
-}
-
-/**
- * Draw SVG markup (with width and height already set) into a transparent PNG.
- * Rejects when the browser cannot decode it or cannot encode the canvas.
- */
-export async function svgToPngBlob(svgText) {
-  const svgUrl = URL.createObjectURL(new Blob([svgText], { type: 'image/svg+xml' }))
-  try {
-    const img = new Image()
-    img.src = svgUrl
-    await img.decode()
-    const w = img.naturalWidth || 0
-    const h = img.naturalHeight || 0
-    if (!w || !h) throw new Error('svg has no size')
-    const canvas = document.createElement('canvas')
-    canvas.width = w
-    canvas.height = h
-    const ctx = canvas.getContext('2d')
-    if (!ctx) throw new Error('no canvas context')
-    ctx.drawImage(img, 0, 0, w, h)
-    return await new Promise((resolve, reject) => {
-      canvas.toBlob(b => (b ? resolve(b) : reject(new Error('png encode failed'))), 'image/png')
-    })
-  } finally {
-    URL.revokeObjectURL(svgUrl)
-  }
 }
 
 /** Hand a blob to the browser as a file download. */

@@ -26,14 +26,17 @@
 /**
  * The four sets, in the order their tiles appear. `label` is the set's own
  * name (never a vendor's), matching src/data/iconPackCredits.js.
+ * `platform`, where the set is the one a platform ships (Noto is Google's, Fluent is
+ * Microsoft's), is shown beside the label so a viewer can tell which look they are
+ * comparing. It is a plain caption, never a label: credits and file names use `label`.
  * `toneSuffix` is what follows the tone word in a toned icon's name.
  * `toneBeforeHair` puts the tone straight after the person word for a person
  * with hair or a beard. `respell` rewrites a word the set spells differently.
  */
 export const EMOJI_STYLE_SETS = Object.freeze([
-  { prefix: 'noto', label: 'Noto Emoji', toneSuffix: '-skin-tone', toneBeforeHair: true },
+  { prefix: 'noto', label: 'Noto Emoji', platform: 'Google', toneSuffix: '-skin-tone', toneBeforeHair: true },
   { prefix: 'twemoji', label: 'Twemoji', toneSuffix: '-skin-tone', toneBeforeHair: true },
-  { prefix: 'fluent-emoji', label: 'Fluent Emoji', toneSuffix: '', respell: [['blond-hair', 'blonde-hair']] },
+  { prefix: 'fluent-emoji', label: 'Fluent Emoji', platform: 'Microsoft', toneSuffix: '', respell: [['blond-hair', 'blonde-hair']] },
   { prefix: 'openmoji', label: 'OpenMoji', toneSuffix: '-skin-tone', toneBeforeHair: true },
 ])
 
