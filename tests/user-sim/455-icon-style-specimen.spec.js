@@ -66,7 +66,8 @@ test.describe('icon style specimen', () => {
     await png.click()
     const dialog = page.getByRole('dialog', { name: 'Download the style sheet as a PNG' })
     await expect(dialog).toBeVisible()
-    await expect(dialog.locator('a[href*="/plans"]').first()).toBeVisible()
+    // The dialog keeps two copies of this link, one per breakpoint, and hides one; the role query sees only the shown one.
+    await expect(dialog.getByRole('link', { name: 'See all plans' })).toHaveAttribute('href', '/plans')
     expect(downloaded).toBe(false)
   })
 

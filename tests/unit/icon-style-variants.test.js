@@ -10,6 +10,7 @@ import {
   variantPlan,
 } from '../../src/utils/iconStyleVariants.js'
 import { matchesRegular } from '../../src/data/iconRegularRules.js'
+import { canSeePack } from '../../src/data/iconPackTiers.js'
 
 test('every style marked regular is what the library lists as Regular, and no other is', () => {
   for (const [pack, styles] of Object.entries(STYLE_SETS)) {
@@ -53,10 +54,18 @@ test('an input with no pack has no variants', () => {
 })
 
 test('variantPlan groups names by pack for one request each', () => {
-  const plan = variantPlan(styleVariants('ph:heart'))
+  const plan = variantPlan(styleVariants('ph:heart', { tier: 'paid' }))
   assert.ok(plan.get('ph').includes('heart-fill'))
   assert.ok(plan.get('tabler').includes('heart-filled'))
   assert.equal(plan.size, Object.keys(STYLE_SETS).length)
+  assert.equal(new Set(plan.get('ph')).size, plan.get('ph').length, 'one request name each')
+})
+
+test('a signed-out viewer is planned only the packs the library shows them', () => {
+  const anon = variantPlan(styleVariants('ph:heart', { tier: 'anon' }))
+  const paid = variantPlan(styleVariants('ph:heart', { tier: 'paid' }))
+  assert.ok(anon.size > 0 && anon.size < paid.size, `anon ${anon.size} of ${paid.size}`)
+  for (const pack of anon.keys()) assert.ok(canSeePack(pack, 'anon'), `${pack} is not for a signed-out viewer`)
 })
 
 test('specimenSheetSvg lays out each variant with its labels and escapes text', () => {

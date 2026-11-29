@@ -98,7 +98,11 @@ async function runMatrix({ packs, caps, joins, sizes, strokes, modes }) {
     el.setAttribute('width', String(outer))
     el.setAttribute('height', String(outer))
     const img = await drawn(el.outerHTML, outer, outer)
-    const lo = Math.round(MARGIN * k) + 1
+    // Only pixels wholly outside the file's frame count. The canvas is at least as wide as the margin
+    // needs, so the first floor(MARGIN * k) pixels of every side lie outside the file; the pixel the
+    // frame edge crosses is left out, so a stroke that fits with less than a pixel to spare is not
+    // reported as clipped (a 1 unit gap is under a pixel on a 24px file with a wide frame).
+    const lo = Math.floor(MARGIN * k)
     const hi = outer - lo
     let n = 0
     for (let j = 0; j < outer; j += 1) {
