@@ -1,0 +1,27 @@
+{
+  "prefix": "mage",
+  "total": 20,
+  "title": "Mage Icons",
+  "uncategorized": [
+    "home",
+    "home-fill",
+    "heart",
+    "heart-fill",
+    "star",
+    "star-fill",
+    "search",
+    "calendar",
+    "user",
+    "user-fill",
+    "download",
+    "upload",
+    "edit",
+    "adobe",
+    "aeroplane",
+    "after-effects",
+    "alarm-clock",
+    "align-center",
+    "align-left",
+    "align-right"
+  ]
+}

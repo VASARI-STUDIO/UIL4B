@@ -196,7 +196,7 @@ const EMOJI_PACKS = ['twemoji', 'fluent-emoji', 'noto', 'openmoji']
 const PER_PACK_CAP = 1500
 
 // Every pack across every group, de-duped — the default "All packs" aggregate.
-const INTERFACE_PACKS = ['lucide', 'tabler', 'iconoir', 'heroicons', 'ph', 'mdi', 'material-symbols', 'solar', 'fa6-solid', 'bxs', 'mingcute', 'carbon', 'fluent', 'pixelarticons', 'radix-icons', 'bi', 'iconamoon', 'icon-park-outline', 'icon-park-solid', 'icon-park-twotone', 'stash', 'glyphs', 'lets-icons', 'mynaui']
+const INTERFACE_PACKS = ['lucide', 'tabler', 'iconoir', 'heroicons', 'ph', 'mdi', 'material-symbols', 'solar', 'fa6-solid', 'bxs', 'mingcute', 'carbon', 'fluent', 'pixelarticons', 'radix-icons', 'bi', 'iconamoon', 'icon-park-outline', 'icon-park-solid', 'icon-park-twotone', 'stash', 'glyphs', 'lets-icons', 'mynaui', 'majesticons', 'mage', 'akar-icons', 'gravity-ui', 'ant-design', 'tdesign', 'ion', 'hugeicons']
 const ALL_PACKS = [...new Set([...INTERFACE_PACKS, 'simple-icons', ...ICON_GROUPS.coloured.packs, ...EMOJI_PACKS])]
 
 // The category tray's options (All, Coloured, Animated, Editable) are built inside
@@ -3540,7 +3540,7 @@ function firstPageReady(count, settled, total, pageSize, timedOut = false) {
 const PACK_MENU = [
   {
     label: 'Interface',
-    packs: [['lucide', 'Lucide'], ['tabler', 'Tabler'], ['iconoir', 'Iconoir'], ['heroicons', 'Heroicons'], ['ph', 'Phosphor'], ['mdi', 'Material Design'], ['material-symbols', 'Material Symbols'], ['solar', 'Solar'], ['fa6-solid', 'Font Awesome'], ['bxs', 'BoxIcons'], ['mingcute', 'MingCute'], ['carbon', 'Carbon'], ['fluent', 'Fluent UI'], ['pixelarticons', 'Pixelarticons'], ['radix-icons', 'Radix Icons'], ['bi', 'Bootstrap Icons'], ['iconamoon', 'IconaMoon'], ['icon-park-outline', 'IconPark Outline'], ['icon-park-solid', 'IconPark Solid'], ['icon-park-twotone', 'IconPark Two-tone'], ['stash', 'Stash Icons'], ['glyphs', 'Glyphs'], ['lets-icons', 'Lets Icons'], ['mynaui', 'Myna UI Icons']],
+    packs: [['lucide', 'Lucide'], ['tabler', 'Tabler'], ['iconoir', 'Iconoir'], ['heroicons', 'Heroicons'], ['ph', 'Phosphor'], ['mdi', 'Material Design'], ['material-symbols', 'Material Symbols'], ['solar', 'Solar'], ['fa6-solid', 'Font Awesome'], ['bxs', 'BoxIcons'], ['mingcute', 'MingCute'], ['carbon', 'Carbon'], ['fluent', 'Fluent UI'], ['pixelarticons', 'Pixelarticons'], ['radix-icons', 'Radix Icons'], ['bi', 'Bootstrap Icons'], ['iconamoon', 'IconaMoon'], ['icon-park-outline', 'IconPark Outline'], ['icon-park-solid', 'IconPark Solid'], ['icon-park-twotone', 'IconPark Two-tone'], ['stash', 'Stash Icons'], ['glyphs', 'Glyphs'], ['lets-icons', 'Lets Icons'], ['mynaui', 'Myna UI Icons'], ['majesticons', 'Majesticons'], ['mage', 'Mage Icons'], ['akar-icons', 'Akar Icons'], ['gravity-ui', 'Gravity UI'], ['ant-design', 'Ant Design'], ['tdesign', 'TDesign'], ['ion', 'Ionicons'], ['hugeicons', 'Hugeicons']],
   },
   {
     label: 'Brand logos',

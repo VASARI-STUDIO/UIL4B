@@ -68,6 +68,14 @@
 }
 .v3m-i--two{min-height:52px}
 .v3m-i--compact{min-height:32px;padding-top:4px;padding-bottom:4px}
+/* A touch screen taps rows with a finger: every menu row is 44px tall. The token
+   moves the shared rows (this file, the dropdown list, the palette right-click menu
+   and the Save or share menu); the dense variant is lifted by hand. Rows are flex
+   with align-items:center, so the label stays centred. Fine-pointer sizes stay. */
+@media (pointer:coarse){
+  :root{--menu-row-h:44px}
+  .v3m-i--compact{min-height:44px}
+}
 .v3m-ic{flex:none;display:inline-flex;color:var(--m-t72);transition:color 150ms ease}
 .v3m-tx{flex:1;min-width:0;display:block}
 .v3m-l{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
