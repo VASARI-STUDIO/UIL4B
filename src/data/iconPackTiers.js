@@ -83,7 +83,7 @@ export const ICON_PACK_TIERS = {
   majesticons:        { tier: 'free', why: 'majesticons.com, free (MIT). Line and solid pairs on a 24px grid.' },
   mage:               { tier: 'free', why: 'mageicons.com, free (Apache-2.0). Line and fill pairs. Always credited as Mage Icons.' },
   'akar-icons':       { tier: 'free', why: 'akaricons.com, free (MIT). Line and fill styles.' },
-  'gravity-ui':       { tier: 'free', why: 'gravity-ui.com/icons, free (MIT). Line and fill styles.' },
+  'gravity-ui':       { tier: 'free', why: 'the Gravity UI icon browser is free (MIT). Line and fill styles.' },
   'ant-design':       { tier: 'free', why: 'ant.design/components/icon, free (MIT). Outlined, filled and two-tone styles.' },
   tdesign:            { tier: 'free', why: 'tdesign.tencent.com, free (MIT). Line and filled styles.' },
   ion:                { tier: 'free', why: 'ionic.io/ionicons, free (MIT). Outline, filled and sharp styles.' },
