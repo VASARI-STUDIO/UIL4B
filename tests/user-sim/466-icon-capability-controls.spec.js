@@ -29,6 +29,7 @@ const SAMPLES = path.join(FIXTURE_DIR, 'samples')
 const sample = (name) => fs.readFileSync(path.join(SAMPLES, `${name}.svg`), 'utf8')
 const CORS = { 'access-control-allow-origin': '*', [ICONIFY_STUB_HEADER]: '1' }
 const NOTE_FILL = 'This icon is drawn with fills, so it has no line to change.'
+const NOTE_SHAPES = 'Phosphor draws its lines as shapes. Pick Light or Bold for a different weight.'
 const NOTE_MIXED = 'Only the outlined parts of this icon change.'
 
 /** Serve each glyph .svg by pack and name: `pick(pack, name)` returns a sample name. */
@@ -73,8 +74,8 @@ test('a line icon drawn at 2px still opens at 2', async ({ page }) => {
 
 test('a fill icon has no Stroke or Line style section and says why once', async ({ page }) => {
   await openIcon(page, 'ph|arrow-right|', () => 'fill-disc-256')
-  await expect(page.locator('#ied-stroke-note')).toHaveText(NOTE_FILL, { timeout: 20_000 })
-  await expect(page.getByText(NOTE_FILL), 'said once').toHaveCount(1)
+  await expect(page.locator('#ied-stroke-note')).toHaveText(NOTE_SHAPES, { timeout: 20_000 })
+  await expect(page.getByText(NOTE_SHAPES), 'said once').toHaveCount(1)
   await expect(width(page)).toHaveCount(0)
   await expect(page.getByRole('slider')).toHaveCount(0)
   await expect(page.getByRole('radiogroup', { name: 'Stroke scaling' })).toHaveCount(0)
@@ -90,7 +91,7 @@ test('an icon with outlined and filled parts keeps the line controls and names w
   await expect(lineStyle(page)).toBeVisible()
 })
 
-test('a filled style offers its pack line style and the button opens it', async ({ page }) => {
+test('a filled style offers its pack line style as a Styles tile that opens it', async ({ page }) => {
   test.setTimeout(60_000)
   // The grid lists Heroicons' Regular (line) icons; the solid one is reached from the Styles tiles.
   await openIcon(page, 'heroicons|star|', (_pack, name) => (name.endsWith('-solid') ? 'fill-disc-256' : 'stroke-line-1p5-24'))
@@ -100,9 +101,9 @@ test('a filled style offers its pack line style and the button opens it', async 
   await expect(page.locator('.ied-title')).toHaveText('star-solid', { timeout: 20_000 })
   await expect(page.locator('#ied-stroke-note')).toHaveText(NOTE_FILL, { timeout: 20_000 })
   await expect(width(page)).toHaveCount(0)
-  const open = page.getByRole('button', { name: 'Open the Regular style' })
-  await expect(open).toHaveCount(1)
-  await open.click()
+  // The way back is the line style's own tile in Styles; there is no second link to it.
+  await expect(page.getByRole('button', { name: /^Open the .+ style$/ })).toHaveCount(0)
+  await page.locator('.ied-sty-tile:not([aria-pressed="true"])').first().click()
   await expect(page.locator('.ied-title')).toHaveText('star', { timeout: 20_000 })
   await expect(width(page)).toHaveValue('1.5', { timeout: 20_000 })
   await expect(page.getByRole('button', { name: /^Open the .+ style$/ }), 'a line icon has no such button').toHaveCount(0)

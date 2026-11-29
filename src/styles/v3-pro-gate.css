@@ -77,6 +77,10 @@
 .pg-dialog:focus-visible { outline: none; }
 .pg-layer.is-closing .pg-dialog { animation: pg-out 150ms cubic-bezier(.4, 0, 1, 1) both; }
 
+/* Over the icon editor the scrim is near-solid, so the editor's own close button does not show
+   through and the popup's is the only one. */
+body:has(.ied-overlay) .pg-layer { background: color-mix(in srgb, var(--pg-ground) 94%, transparent); }
+
 @keyframes pg-fade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes pg-fade-out { from { opacity: 1; } to { opacity: 0; } }
 @keyframes pg-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
@@ -397,16 +401,16 @@
   margin-top: 4px;
   padding: 0 16px;
   border: 0;
-  border-radius: 999px;
-  background: transparent;
+  border-radius: 0;
+  background: none;
   color: var(--pg-sec);
   font: inherit;
   font-size: 14px;
   font-weight: 500;
   cursor: pointer;
-  transition: background-color 120ms var(--pg-ease), color 120ms var(--pg-ease);
+  transition: color 120ms var(--pg-ease);
 }
-.pg-later:hover { background: var(--pg-hl); color: var(--t0); }
+.pg-later:hover { background: none; color: var(--t0); text-decoration: underline; text-underline-offset: 3px; }
 .pg-later:focus-visible { outline: 2px solid var(--pg-ink); outline-offset: 2px; }
 
 .pg-note { margin: 4px 0 0; font-size: 12px; line-height: 1.5; text-align: center; color: var(--pg-ter); }
@@ -457,6 +461,9 @@
   }
   /* The picture of the feature does not fit under the actions on a phone. */
   .pg-dialog.pg-vr > .pg-pane { display: none; }
+  /* A proof picture of the tried setting sits as a band above the headline. */
+  .pg-dialog.pg-vr > .pg-pane[data-pane="proof"]:not([data-pair]) { display: flex; order: -1; flex: none; height: 112px; padding: 12px 16px; background: transparent; }
+  .pg-dialog.pg-vr > .pg-pane[data-pane="proof"]:not([data-pair]) .pg-cap { display: none; }
   /* A pair of the user's own pictures fits above the words when the screen is tall enough that the
      two actions stay in view; a short screen keeps it hidden. */
   .pg-dialog.pg-vr > .pg-pane[data-pair] { display: none; order: -1; height: auto; padding: 16px 16px 0; background: transparent; }
@@ -510,6 +517,12 @@
   .pg-dialog.pg-vr > .pg-pane[data-pair] { display: flex; }
   .pg-pane[data-pair] .pg-pair { grid-template-columns: repeat(2, 88px); justify-content: center; gap: 16px; }
   .pg-pane[data-pair] .pg-pair-i { gap: 6px; }
+  .pg-pane[data-pair] .pg-pair-cap { font-size: 12px; }
+  .pg-dialog.is-out > .pg-pane[data-pair] { display: none; }
+}
+@media (max-width: 767px) and (min-height: 600px) and (max-height: 699px) {
+  .pg-dialog.pg-vr > .pg-pane[data-pair] { display: flex; }
+  .pg-pane[data-pair] .pg-pair { grid-template-columns: repeat(2, 64px); justify-content: center; gap: 16px; }
   .pg-pane[data-pair] .pg-pair-cap { font-size: 12px; }
   .pg-dialog.is-out > .pg-pane[data-pair] { display: none; }
 }

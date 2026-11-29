@@ -221,7 +221,7 @@ test.describe('the Stroke control follows the artwork', () => {
   test('a filled glyph has no Stroke control or Line style, and the reason is said once', async ({ page }) => {
     await openEditor(page, { sampleName: 'fill-disc-256', pack: 'ph' })
     await expect(code(page)).toContainText('M128 40')
-    const reason = 'This icon is drawn with fills, so it has no line to change.'
+    const reason = 'Phosphor draws its lines as shapes. Pick Light or Bold for a different weight.'
     await expect(page.locator('#ied-stroke-note')).toHaveText(reason)
     await expect(page.getByText(reason), 'the reason is said once').toHaveCount(1)
     // No stroke to change, so no slider, no width field and no scaling choice.
@@ -269,7 +269,7 @@ test.describe('the Stroke control follows the artwork', () => {
       await expect(page.locator('.ied-stage-host'), 'the stage drew inline before it knew the artwork').toHaveCount(0)
       release()
       await expect(page.locator('.ied-ground img')).toBeVisible()
-      await expect(page.locator('#ied-stroke-note'), 'once the artwork arrived, the filled reason is shown').toHaveText('This icon is drawn with fills, so it has no line to change.')
+      await expect(page.locator('#ied-stroke-note'), 'once the artwork arrived, the filled reason is shown').toHaveText('Phosphor draws its lines as shapes. Pick Light or Bold for a different weight.')
       await expect(page.locator('#ied-sec-stroke'), 'the settled section is no longer a placeholder').not.toHaveAttribute('aria-hidden', 'true')
       await expect(page.locator('#ied-sec-stroke .ied-in'), 'and no stroke width control').toHaveCount(0)
     } finally { release() }

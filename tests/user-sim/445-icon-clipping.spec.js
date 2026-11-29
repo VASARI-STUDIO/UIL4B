@@ -225,7 +225,7 @@ test.describe('stroke edits stay inside the file', () => {
 
 test('a filled icon has no Stroke control or Line style, and the reason is said once', async ({ page }) => {
   await open(page, { sampleName: 'fill-disc-256', pack: 'ph' })
-  const reason = 'This icon is drawn with fills, so it has no line to change.'
+  const reason = 'Phosphor draws its lines as shapes. Pick Light or Bold for a different weight.'
   await expect(page.locator('#ied-stroke-note')).toHaveText(reason)
   await expect(page.getByText(reason), 'the reason is said once').toHaveCount(1)
   await expect(heaviest(page), 'no stroke width control on a filled icon').toHaveCount(0)

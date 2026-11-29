@@ -26,6 +26,12 @@ test('an empty palette and no states give no groups', () => {
   assert.deepEqual(buildPickerPresets(), [])
 })
 
+test('the default one-colour palette is not offered as "Your palette"', () => {
+  assert.deepEqual(buildPickerPresets({ palette: ['#0051FF'] }), [])
+  assert.deepEqual(buildPickerPresets({ palette: ['#0051ff'] }), [])
+  assert.equal(byId(buildPickerPresets({ palette: ['#0051FF', '#E4572E'] }), 'palette').items.length, 2)
+})
+
 test('the palette group lists the palette colours in order', () => {
   const groups = buildPickerPresets({ palette: ['#E4572E', '#17BEBB', '#FFC914'] })
   assert.equal(groups.length, 1)

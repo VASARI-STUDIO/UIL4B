@@ -1,5 +1,5 @@
 import MenuSelect from '../components/tool/MenuSelect'
-import { useState, useCallback, useRef, useEffect, useLayoutEffect, useMemo, memo, Fragment } from 'react'
+import { useState, useCallback, useRef, useEffect, useLayoutEffect, useMemo, useId, memo, Fragment } from 'react'
 import { flushSync } from 'react-dom'
 import { Link, useLocation, useNavigate, useNavigationType, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
@@ -39,7 +39,7 @@ import { collectionToNames, createCollectionLoader, createLimiter } from '../uti
 import { matchesRegular } from '../data/iconRegularRules'
 import { candidatePacks, resolveStyles, styleCandidates } from '../utils/iconStyles'
 import { COLORED_PACKS } from '../utils/iconEditable'
-import { EDITABLE_PACKS, NOTE_FILL, galleryEditable, iconCapabilities, likelyKind, lineSiblingStyle, readArtwork } from '../utils/iconCapabilities'
+import { EDITABLE_PACKS, NOTE_FILL, galleryEditable, iconCapabilities, likelyKind, readArtwork } from '../utils/iconCapabilities'
 import { loadPackHead } from '../data/iconHeads'
 import { isMulticolourSvg, isNearBlackMono, monochromeSvg } from '../utils/iconPaint'
 import { colourChoice, normaliseGround, groundContrastNote, groundHex, groundVars, checkerUri } from '../utils/iconColourRow'
@@ -1491,6 +1491,7 @@ function SimilarSection({ list, srcFor, onPick }) {
 // icon is usually shown at, so the styles that hold up small are easy to tell apart.
 function StylesSection({ tiles, packLabel, fullName, srcFor, onPick }) {
   const [real, setReal] = useState(false)
+  const [failed, setFailed] = useState({})
   return (
     <div className="ied-sty" id="ied-sec-styles">
       <div className="ied-lblrow">
@@ -1511,7 +1512,9 @@ function StylesSection({ tiles, packLabel, fullName, srcFor, onPick }) {
           >
             <span className="ied-sty-art" data-real={real ? 'true' : undefined}>
               {(real ? [16, 24] : [32]).map(px => (
-                <img key={px} src={srcFor(t, px)} width={px} height={px} alt="" />
+                failed[`${t.id}:${px}`]
+                  ? <span key={px} className="ied-wait" style={{ width: px, height: px }} aria-hidden="true" />
+                  : <img key={px} src={srcFor(t, px)} width={px} height={px} alt="" onError={() => setFailed(f => ({ ...f, [`${t.id}:${px}`]: true }))} />
               ))}
             </span>
             <span className="nm">{t.label}</span>
@@ -1537,9 +1540,22 @@ function StageMsg({ failed, onRetry }) {
 
 // One drawing in the size rail: the icon's own sanitised, serialised markup at an exact
 // pixel size (the cell's CSS sets the box). Set like the stage host, not by React.
+// Inline copies of one icon sit in the page together, so a mask, clip path or gradient id in the
+// artwork would be shared and a reference could resolve into another copy (or a hidden one).
+// Each copy gets its own prefix on every id and on the references to it.
+function prefixSvgIds(markup, prefix) {
+  const ids = new Set()
+  String(markup || '').replace(/\sid\s*=\s*["']([^"']+)["']/g, (_, id) => { ids.add(id); return '' })
+  if (!ids.size) return markup
+  return String(markup)
+    .replace(/(\sid\s*=\s*["'])([^"']+)(["'])/g, (m, a, id, c) => (ids.has(id) ? `${a}${prefix}${id}${c}` : m))
+    .replace(/url\(\s*["']?#([^)"'\s]+)["']?\s*\)/g, (m, id) => (ids.has(id) ? `url(#${prefix}${id})` : m))
+    .replace(/((?:xlink:)?href\s*=\s*["'])#([^"']+)(["'])/g, (m, a, id, c) => (ids.has(id) ? `${a}#${prefix}${id}${c}` : m))
+}
 function SizeArt({ markup, className = 'ied-size-art', style }) {
   const ref = useRef(null)
-  useLayoutEffect(() => { if (ref.current) ref.current.innerHTML = markup || '' }, [markup])
+  const prefix = `s${useId().replace(/\W/g, '')}-`
+  useLayoutEffect(() => { if (ref.current) ref.current.innerHTML = prefixSvgIds(markup, prefix) }, [markup, prefix])
   return <span className={className} style={style} ref={ref} aria-hidden="true" />
 }
 const LineArt = ({ markup }) => <SizeArt markup={markup} className="ied-line-art" />
@@ -1915,8 +1931,6 @@ function IconCustomizer({ icon, addMode, isPro, saveLimit = Infinity, openerRef,
   useLayoutEffect(() => {
     if (!strokeTouched.current && caps.nativeStroke != null) setStroke(caps.nativeStroke)
   }, [currentId, caps.nativeStroke])
-  // The icon's line style, when it has one the Styles tiles can open.
-  const lineSibling = !isStroke && activeIcon?.cdn ? lineSiblingStyle(activeIcon.pack, styleTiles) : null
   // A one-colour brand logo is drawn in its own colour until a colour is chosen; choosing one
   // recolours it as it would a mono icon, and "Original" (no colour) puts the art's paint back.
   const { coloured: isColoredPack, colour: colourRow, brandPaint } = caps
@@ -2665,7 +2679,8 @@ function IconCustomizer({ icon, addMode, isPro, saveLimit = Infinity, openerRef,
   // Fill, Duo...) when the icon has styles, else "outline" for line art. Fill art is not
   // called "solid": a fill-drawn outline (Phosphor Regular) is not solid.
   const currentStyle = styleTiles.find(t => t.current)?.label
-  const headSub = !activeIcon ? '' : [packName, ownColours || caps.waiting ? '' : (currentStyle || (isStroke ? 'outline' : ''))].filter(Boolean).join(', ')
+  // The pack word only: a colour note in a pack's menu label ("Logos (colour)") is not part of its name.
+  const headSub = !activeIcon ? '' : [packName.replace(/\s*\(colou?r\)$/i, ''), colourRow === 'brand' ? 'original colours' : ownColours || caps.waiting ? '' : (currentStyle || (isStroke ? 'outline' : ''))].filter(Boolean).join(', ')
   const codeBytes = useMemo(() => (serializedOutput ? new TextEncoder().encode(serializedOutput).length : 0), [serializedOutput])
 
   // The inspector scrolls on its own. The head draws its bottom hairline once it has scrolled, and the
@@ -3054,7 +3069,9 @@ function IconCustomizer({ icon, addMode, isPro, saveLimit = Infinity, openerRef,
                     </div>
                     <p className={colourRow === 'wait' ? 'ied-note ied-colnote ied-wait' : 'ied-note ied-colnote'} {...(colourRow === 'wait' ? { 'aria-hidden': true } : {})}>
                       {choice === 'text' && brandPaint
-                        ? 'The file keeps the logo\'s own colour. Pick another to recolour it.'
+                        ? 'The file keeps its own colour. Pick another to recolour it.'
+                        : choice === 'text' && isDuotone
+                        ? 'Two tones: the accent is the same colour at lower opacity.'
                         : choice === 'text'
                         ? <>The file uses <code>currentColor</code>, so it follows the surrounding text.</>
                         : 'The file keeps this colour wherever you use it.'}
@@ -3098,13 +3115,6 @@ function IconCustomizer({ icon, addMode, isPro, saveLimit = Infinity, openerRef,
               {!isStroke && (caps.note || ghostNote) && (
                 <div id="ied-sec-stroke" {...(caps.note ? {} : ghostProps)}>
                   <p id="ied-stroke-note" className="ied-note">{caps.note || NOTE_FILL}</p>
-                  {lineSibling && (
-                    <button
-                      type="button"
-                      className="ied-sty-all"
-                      onClick={() => onPick?.({ id: `${lineSibling.pack}:${lineSibling.name}`, pack: lineSibling.pack, name: lineSibling.name, cdn: true })}
-                    >Open the {lineSibling.label} style</button>
-                  )}
                 </div>
               )}
 
@@ -3839,7 +3849,7 @@ const GATE_SAMPLE_SETS = {
 // The locked scope's look, blurred, with the lock and a plain label sharp over it. 24 cells drawn from the
 // eight, stepped by 5 so neighbours differ. Decorative: it rides the gate's aria-hidden fade, the heading
 // and the button carry the meaning. The blur is a still filter, so reduced motion has nothing to switch off.
-function IconGateSample({ kind, need }) {
+function IconGateSample({ kind }) {
   const set = GATE_SAMPLE_SETS[kind] || GATE_SAMPLE_SETS.plain
   return (
     <div className="ig-gate-sample">
@@ -3848,10 +3858,6 @@ function IconGateSample({ kind, need }) {
           <span className="ig-gate-sample-cell" key={i}>{set[(i * 5) % set.length]}</span>
         ))}
       </div>
-      <span className="ig-gate-sample-lock">
-        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="4" y="11" width="16" height="10" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>
-        {need === 'free' ? 'Free account' : 'Pro'}
-      </span>
     </div>
   )
 }
@@ -3870,7 +3876,7 @@ function IconGateWall({ heading, body, action, onAction, kind, secondary, onSeco
       live="copy"
       primary={{ label: action, onClick: onAction }}
       secondary={secondary ? { label: secondary, to: '/plans', onClick: onSecondary } : undefined}
-      fade={<IconGateSample kind={sampleKind} need={kind} />}
+      fade={<IconGateSample kind={sampleKind} />}
     />
   )
 }
@@ -5572,8 +5578,17 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
   // custom property on its parent so a focused cell scrolls clear of it.
   // The toolbar count. While a new search or pack loads it keeps the last figure,
   // so the search field and chips do not jump sideways on every keystroke.
+  // A list cut at the per-pack cap is not the pack's size: the real total is read from the
+  // loaded collection when it is there, and the figure says "shown" when it is not.
+  const packTotal = useMemo(() => {
+    if (!pack || icons.length !== PER_PACK_CAP) return 0
+    const names = COLLECTION_CACHE.get(pack)?.names
+    return names ? keepWeight(pack, names, group ? 'regular' : weight, group, tier).length : 0
+  }, [pack, group, weight, tier, icons.length])
   const shownCount = !capped && !isMyIcons && !gated && icons.length > 0
-    ? `${icons.length.toLocaleString('en-AU')} ${icons.length === 1 ? 'icon' : 'icons'}`
+    ? (packTotal > icons.length
+      ? `${packTotal.toLocaleString('en-AU')} icons`
+      : `${icons.length.toLocaleString('en-AU')} ${icons.length === PER_PACK_CAP && pack ? 'shown' : icons.length === 1 ? 'icon' : 'icons'}`)
     : undefined
   const lastCountRef = useRef(undefined)
   if (!loading) lastCountRef.current = shownCount

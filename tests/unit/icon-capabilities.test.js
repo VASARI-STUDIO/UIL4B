@@ -1,7 +1,7 @@
 // What the customiser can do with an icon, read from its artwork (src/utils/iconCapabilities.js).
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { iconCapabilities, likelyKind, lineSiblingStyle, galleryEditable, readArtwork, NOTE_FILL, NOTE_MIXED } from '../../src/utils/iconCapabilities.js'
+import { iconCapabilities, likelyKind, lineSiblingStyle, galleryEditable, readArtwork, NOTE_FILL, NOTE_MIXED, NOTE_SHAPES, NOTE_ANIMATED } from '../../src/utils/iconCapabilities.js'
 
 const PACK = { cdn: true, pack: 'lucide', name: 'x' }
 const STROKE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 4h16"/><circle cx="12" cy="12" r="3"/></svg>'
@@ -46,6 +46,15 @@ test('the native width is on the 24 grid whatever the viewBox', () => {
 test('a stroke with no width draws at the SVG default of 1', () => {
   const c = iconCapabilities(PACK, '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M4 4h16"/></svg>')
   assert.equal(c.nativeStroke, 1)
+})
+
+test('Phosphor Regular says its lines are shapes; a filled style keeps the fill note', () => {
+  assert.equal(iconCapabilities({ cdn: true, pack: 'ph', name: 'arrow-right' }, FILL).note, NOTE_SHAPES)
+  assert.equal(iconCapabilities({ cdn: true, pack: 'ph', name: 'arrow-right-fill' }, FILL).note, NOTE_FILL)
+})
+
+test('an animated pack says edits apply to the still frame', () => {
+  assert.equal(iconCapabilities({ cdn: true, pack: 'x', name: 'y' }, { svg: FILL, animated: true }).note, NOTE_ANIMATED)
 })
 
 test('pure fill art hides the line controls and says why once', () => {

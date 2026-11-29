@@ -25,7 +25,8 @@ import { COLORED_PACKS } from './iconEditable.js'
 
 export const NOTE_FILL = 'This icon is drawn with fills, so it has no line to change.'
 export const NOTE_COLOURS = 'This icon is drawn in its own colours, so it has no line to change.'
-export const NOTE_ANIMATED = 'This icon is animated, so it has no line to change. Colour, size and turn apply to its still frame.'
+export const NOTE_ANIMATED = 'Edits apply to the still frame; the animated file keeps the original.'
+export const NOTE_SHAPES = 'Phosphor draws its lines as shapes. Pick Light or Bold for a different weight.'
 export const NOTE_MIXED = 'Only the outlined parts of this icon change.'
 
 // Packs whose Regular style is a line drawing (measured on their own files): the Styles tiles
@@ -183,7 +184,9 @@ export function iconCapabilities(icon, artwork, opts = {}) {
   const note = kind === 'mixed' ? NOTE_MIXED
     : kind === 'animated' ? NOTE_ANIMATED
     : kind === 'multicolour' ? NOTE_COLOURS
-    : lines ? '' : NOTE_FILL
+    : lines ? ''
+    : kind === 'fill' && icon.pack === 'ph' && !/-(fill|duotone)$/.test(icon.name || '') ? NOTE_SHAPES
+    : NOTE_FILL
 
   // Pasted art is the person's own: its colour is always theirs to change. Pack art and saved
   // art say their own colours (several paints, or one that is not near-black). A saved icon from

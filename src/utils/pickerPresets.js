@@ -19,7 +19,8 @@ const SEMANTIC_STEP_INDEX = SEMANTIC_STEPS.indexOf('500')
 /**
  * `{ id, label, items: [{ hex, label }] }` groups, empty groups left out.
  *
- * - `palette`: the design's palette colours (`design.palette.colors`).
+ * - `palette`: the design's palette colours (`design.palette.colors`). Still the single
+ *   default colour every new design starts with means the person has no palette, so no group.
  * - `states`: the design's saved semantic selections (`design.states`). Absent,
  *   not an object, or still the defaults every new design starts with means the
  *   person has not chosen any, so there is no group: four colours nobody picked
@@ -47,8 +48,12 @@ export function buildPickerPresets({ palette, states, exclude = [] } = {}) {
     return hex
   }
 
+  // The palette every new design starts with is one the person has not chosen: no group.
+  const untouched = Array.isArray(palette)
+    && palette.length === DEFAULT_DESIGN.palette.colors.length
+    && palette.every((c, i) => normalizeHex(c) === normalizeHex(DEFAULT_DESIGN.palette.colors[i]))
   const paletteItems = []
-  for (const raw of Array.isArray(palette) ? palette : []) {
+  for (const raw of Array.isArray(palette) && !untouched ? palette : []) {
     const hex = take(raw)
     if (hex) paletteItems.push({ hex, label: `Use ${hex.toUpperCase()} from your palette` })
   }
