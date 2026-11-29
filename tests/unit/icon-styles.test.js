@@ -59,5 +59,8 @@ test('a pack whose fill is plain "-filled" (Tabler) gets that name, not a "-24-f
 test('a pack that names its grid (Fluent) still gets its -24- names', () => {
   const rule = (_pack, name, weight) => (weight === 'fill' ? /-24-filled$/.test(name) : weight === 'regular' ? /-24-regular$/.test(name) : false)
   const c = styleCandidates('fluent', 'star-24-regular', rule)
-  assert.deepEqual(c.map((t) => t.name), ['star-24-regular', 'star-24-filled'])
+  // Other weight guesses may follow; resolveStyles drops the ones the pack does not list.
+  const names = c.map((t) => t.name)
+  assert.ok(names.includes('star-24-regular') && names.includes('star-24-filled'), names.join(', '))
+  assert.equal(names.indexOf('star-24-filled'), 1, 'the -24- fill comes before any other guess')
 })
