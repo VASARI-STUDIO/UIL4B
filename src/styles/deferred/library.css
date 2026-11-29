@@ -1348,6 +1348,7 @@ html[data-reduced-motion="true"] .lib-surface :is(.ig,.ig-free-row) .ic:is(:hove
   z-index:var(--select-layer,130);isolation:isolate;
   min-width:max(200px,var(--dl-w,0px));width:max-content;max-width:calc(100vw - 32px);
   max-height:var(--pop-max-h,100dvh);
+  padding:8px;border:0;border-radius:var(--radius-menu);background:var(--menu-bg);box-shadow:var(--menu-ring),var(--menu-shadow);
 }
 .dl-scrim{position:fixed;inset:0;z-index:calc(var(--select-layer,130) - 1);background:transparent}
 .dl-item{min-height:36px;color:var(--v3-ink);font-weight:500}

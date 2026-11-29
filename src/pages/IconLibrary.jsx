@@ -5901,6 +5901,7 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
         <div className="ig-band" ref={bandRef}>
         <LibraryToolbar
           className="ig-toolbar"
+          sheetClassName="iel-sheet"
           quick={[0, 1]}
           activeFilters={filtersCount}
           filtersHint={!phone && category !== 'all' ? CATEGORY_LABELS[category] : undefined}

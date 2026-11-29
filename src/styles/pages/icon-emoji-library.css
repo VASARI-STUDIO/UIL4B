@@ -77,11 +77,11 @@
    take the grid from 25 columns to 12 at 1280 and multiply the scroll by four.
    So the grid stays; what changes is its STATE language, onto the design's
    picked cell (accent wash over an accent hairline). */
-.iel-page .emoji-cell:focus-visible{outline:2px solid var(--focus-ink);outline-offset:1px}
+.iel-page .emoji-cell:focus-visible{outline:2px solid var(--focus-ink);outline-offset:var(--focus-offset)}
 .iel-page .emoji-tone-btn{border-color:var(--bh);background:transparent;min-height:44px;height:auto}
 .iel-page .emoji-tone-btn.open{border-color:var(--bh);background:color-mix(in srgb,var(--t0) 9%,transparent);color:var(--t0)}
-.iel-page .emoji-tone-pop{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow-m)}
-.iel-page .emoji-skin-btn.active{border-color:var(--accent-border);background:var(--accent-wash);box-shadow:0 0 0 1px var(--accent)}
+.iel-page .emoji-tone-pop{border:0;border-radius:var(--radius-menu);background:var(--menu-bg);box-shadow:var(--menu-ring),var(--menu-shadow)}
+.iel-page .emoji-skin-btn.active{border-color:var(--sel-edge);background:var(--sel-wash);box-shadow:0 0 0 2px var(--menu-bg),0 0 0 4px var(--sel-edge)}
 /* The skin-tone toolbar menu: 44px targets on touch (six fit a 390px phone: 6 x 44 + gaps + padding). */
 @media(pointer:coarse){.iel-page .emoji-skin-btn{width:44px;height:44px}}
 /* A cell paints its glyph from a bitmap EmojiGrid drew once, because painting
@@ -137,7 +137,7 @@
   flex:1 1 44px;min-width:44px;max-width:56px;height:44px;padding:0;
   display:grid;place-items:center;font-size:24px;line-height:1;
   border:1px solid var(--border);border-radius:var(--btn-radius);background:transparent;cursor:pointer;
-  transition:background-color 150ms var(--ease-out),border-color 150ms var(--ease-out);
+  transition:var(--sel-tr);
 }
 @media(hover:hover){.iel-page .emd-tone:hover{background:var(--hvr);border-color:var(--bh)}}
 .iel-page .emd-tone[aria-pressed="true"]{border-color:var(--accent-border);background:var(--accent-wash);box-shadow:0 0 0 1px var(--accent)}
@@ -198,7 +198,7 @@
   display:flex;align-items:center;gap:12px;
   border:1px solid var(--border);border-radius:var(--btn-radius);
   color:var(--t0);text-decoration:none;background:none;font:inherit;text-align:left;cursor:pointer;
-  transition:background-color 150ms var(--ease-out),border-color 150ms var(--ease-out);
+  transition:var(--sel-tr);
 }
 @media(hover:hover){.iel-page .emd-lock:hover{background:var(--hvr);border-color:var(--bh)}}
 .iel-page .emd-lock:focus-visible{outline:2px solid var(--focus-ink);outline-offset:2px}
@@ -438,3 +438,11 @@ html[data-reduced-motion="true"] .iel-page .ig-gate-sample-grid{filter:blur(3px)
   .iel-page.lib-surface .lbry-filters .lbry-filter[data-active="true"],.iel-page .ig-weight-btn[aria-pressed="true"]{forced-color-adjust:none;background:Highlight;color:HighlightText}
   .iel-page.lib-surface .lbry-filters .lbry-filter[data-active="true"]:focus-visible,.iel-page .ig-weight-btn[aria-pressed="true"]:focus-visible{outline:2px solid HighlightText;outline-offset:-2px}
 }
+
+/* The gallery's menus and popovers wear the v3 menu surface (v3-menus.css): one radius, a ring and
+   a soft shadow, no border. The filters popover and the phone sheet take the surface only. */
+.iel-page.lib-surface .lbry-filtermenu{padding:8px;border:0;border-radius:var(--radius-menu);background:var(--menu-bg);box-shadow:var(--menu-ring),var(--menu-shadow)}
+.iel-page.lib-surface .lbry-filtermenu .lbry-filter{border-radius:var(--menu-row-r)}
+.iel-page.lib-surface .lbry-filterpop-panel{border:0;border-radius:var(--radius-menu);background:var(--menu-bg);box-shadow:var(--menu-ring),var(--menu-shadow)}
+.iel-sheet .lbry-sheet{border-top:0;border-radius:var(--radius-sheet) var(--radius-sheet) 0 0;background:var(--menu-bg);box-shadow:var(--menu-ring),var(--menu-shadow)}
+.iel-sheet .lbry-sheet-title,.iel-sheet .lbry-sheet-done{font-weight:500}

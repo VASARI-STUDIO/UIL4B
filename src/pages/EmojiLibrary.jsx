@@ -292,6 +292,7 @@ export default function EmojiLibrary({ onCopy }) {
           accessible name. */}
       <LibraryToolbar
         className="emoji-toolbar"
+        sheetClassName="iel-sheet"
         quick={0}
         activeFilters={(activeCat ? 1 : 0) + (sort !== 'recommended' ? 1 : 0)}
         search={searchProp}
