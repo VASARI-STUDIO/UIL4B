@@ -172,7 +172,7 @@
   overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:thin;
 }
 .iel-page .emd-styles-row:focus-visible{outline:2px solid var(--focus-ink);outline-offset:2px}
-/* Five equal columns, so every set fits the dialog without a sideways scroll. */
+/* One sideways-scrolling row of tiles: each tile shares the row's width down to a 56px floor, then the row scrolls. */
 .iel-page .emd-style{flex:1 1 0;min-width:56px;display:flex;flex-direction:column;align-items:center;gap:6px}
 .iel-page .emd-style-art{
   width:100%;max-width:72px;aspect-ratio:1;display:grid;place-items:center;
