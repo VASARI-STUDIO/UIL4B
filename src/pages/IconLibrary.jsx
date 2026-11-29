@@ -457,6 +457,12 @@ function fetchSvgText(pack, name, params = {}) {
         }
       } catch { /* try next host */ }
     }
+    // A refused .svg (a rate limit answers without CORS headers) need not leave the editor
+    // empty: the grid's glyph batch usually holds the same drawing.
+    if (cacheable) {
+      const local = glyphSvgText(pack, name)
+      if (local) return local
+    }
     throw new Error('Failed to fetch icon SVG')
   })()
   if (cacheable) {
@@ -614,7 +620,7 @@ function glyphSvgText(pack, name) {
   const body = GLYPH_BODY.get(key)
   if (!body) return ''
   const box = GLYPH_BOX.get(key) || { w: 24, h: 24 }
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${box.w} ${box.h}" width="${box.w}" height="${box.h}">${body}</svg>`
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box.left || 0} ${box.top || 0} ${box.w} ${box.h}" width="${box.w}" height="${box.h}">${body}</svg>`
 }
 function glyphDataUri(pack, name) {
   const key = svgKey(pack, name)
@@ -2655,7 +2661,11 @@ function IconCustomizer({ icon, addMode, isPro, saveLimit = Infinity, openerRef,
   const packName = activeIcon
     ? (activeIcon.custom ? 'Custom icon' : activeIcon.pasted ? 'Pasted SVG' : (WEIGHT_PACK_NAMES[activeIcon.pack] || PACK_LABELS[activeIcon.pack] || GRID_ONLY_PACK_LABELS[activeIcon.pack] || activeIcon.pack || ''))
     : ''
-  const headSub = !activeIcon ? '' : [packName, ownColours || caps.waiting ? '' : (isStroke ? 'outline' : 'solid')].filter(Boolean).join(', ')
+  // The sub-line names the style only when it is known: the pack's own style label (Regular,
+  // Fill, Duo...) when the icon has styles, else "outline" for line art. Fill art is not
+  // called "solid": a fill-drawn outline (Phosphor Regular) is not solid.
+  const currentStyle = styleTiles.find(t => t.current)?.label
+  const headSub = !activeIcon ? '' : [packName, ownColours || caps.waiting ? '' : (currentStyle || (isStroke ? 'outline' : ''))].filter(Boolean).join(', ')
   const codeBytes = useMemo(() => (serializedOutput ? new TextEncoder().encode(serializedOutput).length : 0), [serializedOutput])
 
   // The inspector scrolls on its own. The head draws its bottom hairline once it has scrolled, and the
