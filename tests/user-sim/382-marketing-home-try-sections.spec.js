@@ -205,6 +205,10 @@ for (const [width, height] of [[1440, 900], [390, 844]]) {
       // fired would join the click's gesture (which began elsewhere) instead of being a gesture of its own.
       await page.waitForTimeout(SETTLE_IDLE_MS + 150)
       await restingScrollY(page, `the page on tool ${i}`)
+      // Park the pointer on the page's left edge, outside every tool. The name click leaves it wherever
+      // that name sits, and a wheel turned over a tool's own scrolling list (the Font Gallery's) is left to
+      // that list by the smooth scroll layer, so the page would not move at all.
+      await page.mouse.move(2, Math.round(height / 2))
     }
     // One wheel gesture that carries the page to rest `short` px before tool i's spot (negative:
     // past it); returns where it rested, which must be where it was aimed.
@@ -213,6 +217,18 @@ for (const [width, height] of [[1440, 900], [390, 844]]) {
       const y = await wheelToRest(page, target - (await scrollNow(page)), `the page on its way to ${short}px short of tool ${i}`)
       expect(Math.abs(y - target), 'the wheel left the page where this test aimed it').toBeLessThan(4)
       return y
+    }
+    // The wheel gesture of a control: the same move as aim(), where the settle is allowed to run. The
+    // settle starts 150ms after the wheel stops and eases for 500ms, and on a slow machine the page can
+    // already be on its way, or on the spot, by the time it is measured at rest. So the page may rest
+    // anywhere from the aimed place to the spot, but nowhere else.
+    async function aimSettling(page, i, short) {
+      const spot = await spotY(page, i, wide)
+      const target = Math.round(spot - short)
+      const y = await wheelToRest(page, target - (await scrollNow(page)), `the page on its way to ${short}px short of tool ${i}`)
+      const between = (y - target) * (y - spot) <= 0
+      const near = Math.min(Math.abs(y - target), Math.abs(y - spot)) < 4
+      expect(between || near, 'the wheel left the page between where this test aimed it and the tool\'s spot').toBe(true)
     }
     async function stays(page, y, what) {
       await page.waitForTimeout(SETTLE_WINDOW_MS)
@@ -225,7 +241,7 @@ for (const [width, height] of [[1440, 900], [390, 844]]) {
 
     test('control: a scroll that ends within reach of another tool eases onto it', async ({ page }) => {
       await arrive(page, 0)
-      await aim(page, 1, 50)
+      await aimSettling(page, 1, 50)
       // Mutation: delete the settle effect in HomeTry.jsx -> the page stays 50px short.
       await settlesOnto(page, 1)
     })
@@ -313,7 +329,7 @@ for (const [width, height] of [[1440, 900], [390, 844]]) {
 
     test('control: the first tool scrolled past its spot on the other side is settled', async ({ page }) => {
       await arrive(page, 1)
-      await aim(page, 0, -40)
+      await aimSettling(page, 0, -40)
       await settlesOnto(page, 0)
     })
 
@@ -326,7 +342,7 @@ for (const [width, height] of [[1440, 900], [390, 844]]) {
 
     test('control: the last tool reached from above and short of its spot is settled', async ({ page }) => {
       await arrive(page, 2)
-      await aim(page, 3, 40)
+      await aimSettling(page, 3, 40)
       await settlesOnto(page, 3)
     })
 

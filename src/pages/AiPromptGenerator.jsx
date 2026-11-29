@@ -306,10 +306,10 @@ export default function AiPromptGenerator({ toast }) {
                       <img src={refPreview} alt="Reference" style={{ maxHeight: 120, borderRadius: 'var(--radius-s)', border: '1px solid var(--border)', objectFit: 'cover' }} />
                       <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 6 }}>
                         <div style={{ display: 'flex', gap: 6 }}>
-                          <button className="btn btn-s btn-accent" onClick={scanPhoto} disabled={scanning} style={{ fontSize: 11 }}>
+                          <button className="btn btn-s btn-accent" onClick={scanPhoto} disabled={scanning}>
                             {scanning ? 'Scanning...' : scannedRules.length > 0 ? 'Re-scan' : 'Scan rules'}
                           </button>
-                          <button className="btn btn-s" onClick={clearRef} style={{ fontSize: 11, color: 'var(--t2)' }}>Remove</button>
+                          <button className="btn btn-s" onClick={clearRef} style={{ color: 'var(--t2)' }}>Remove</button>
                         </div>
                         {scanning && <span style={{ fontSize: 11, color: 'var(--t2)' }}>Analyzing composition, lighting, camera settings...</span>}
                       </div>
@@ -322,7 +322,7 @@ export default function AiPromptGenerator({ toast }) {
                         <div style={{ display: 'flex', gap: 6 }}>
                           <button className="btn btn-s" onClick={() => setScanChecked(new Set(scannedRules.map(r => r.id)))} style={{ fontSize: 10 }}>All</button>
                           <button className="btn btn-s" onClick={() => setScanChecked(new Set())} style={{ fontSize: 10 }}>None</button>
-                          <button className="btn btn-s btn-accent" onClick={applyScannedRules} disabled={scanChecked.size === 0} style={{ fontSize: 10 }}>Apply selected</button>
+                          <button className="btn btn-s btn-accent" onClick={applyScannedRules} disabled={scanChecked.size === 0}>Apply selected</button>
                         </div>
                       </div>
                       <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
