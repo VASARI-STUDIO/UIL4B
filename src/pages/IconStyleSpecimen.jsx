@@ -1,0 +1,164 @@
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Link, useParams } from 'react-router-dom'
+import { useAuth } from '../contexts/AuthContext'
+import { useSubscription } from '../contexts/SubscriptionContext'
+import { useProModal } from '../contexts/ProModalContext'
+import ExportProTag from '../components/ExportProTag'
+import { viewerTier } from '../data/iconPackTiers'
+import { packCredit } from '../data/iconPackCredits'
+import { parseIconRef } from '../data/iconGroups'
+import { glyphFor, loadGroupGlyphs } from '../utils/iconGroupGlyphs'
+import { groupIconDataUri } from '../utils/iconGroupSvg'
+import { saveBlobAs } from '../utils/iconDownload'
+import { specimenSheetPngBlob } from '../utils/specimenSheetPng'
+import { sheetFileName, specimenSheetSvg, splitStyle, styleVariants, variantPlan } from '../utils/iconStyleVariants'
+import '../styles/pages/icon-style-specimen.css'
+
+// One icon in every style and pack that draws it (/create/icons/:name/styles).
+// The variants come from the suffix rules in utils/iconStyleVariants.js; each is
+// asked of Iconify and the ones that answer are shown. The SVG sheet is free;
+// the PNG sheet is a Pro export.
+
+const creditLine = (pack) => {
+  const c = packCredit(pack)
+  return c ? `${c.name} by ${c.author}, ${c.licenceName}` : pack
+}
+
+function useVariants(ref, tier, resolving) {
+  const [state, setState] = useState({ key: '', variants: [], failed: false })
+  const [attempt, setAttempt] = useState(0)
+  const key = `${ref}|${tier}|${attempt}`
+  useEffect(() => {
+    if (resolving || !ref) return undefined
+    let live = true
+    const candidates = styleVariants(ref, { tier })
+    loadGroupGlyphs(variantPlan(candidates)).then((ok) => {
+      if (!live) return
+      setState({ key, variants: candidates.filter((v) => glyphFor(v.ref)), failed: !ok })
+    })
+    return () => { live = false }
+  }, [ref, tier, resolving, key])
+  const settled = state.key === key
+  return { variants: settled ? state.variants : [], loading: resolving || !settled, failed: settled && state.failed, retry: () => setAttempt((n) => n + 1) }
+}
+
+const DownloadGlyph = () => (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14" /></svg>
+)
+
+export default function IconStyleSpecimen() {
+  const { name: param = '' } = useParams()
+  const ref = param.includes(':') ? param : ''
+  const { user, loading: authLoading } = useAuth()
+  const { isPro } = useSubscription()
+  const { openProModal } = useProModal()
+  const tier = viewerTier({ user, isPro, resolving: authLoading })
+  const { variants, loading, failed, retry } = useVariants(ref, tier, authLoading)
+  const [busy, setBusy] = useState(false)
+  const [problem, setProblem] = useState('')
+
+  const { pack, name } = parseIconRef(ref)
+  const base = ref ? splitStyle(pack, name).base : ''
+  useEffect(() => { if (base) document.title = `${base} in every style | UI L4B` }, [base])
+
+  const sheet = useCallback(() => {
+    const items = variants.map((v) => ({ glyph: glyphFor(v.ref), packLabel: v.packLabel, styleLabel: v.styleLabel, name: v.name }))
+    const credits = [...new Set(variants.map((v) => v.pack))].map(creditLine)
+    return specimenSheetSvg(items, { title: base, credits })
+  }, [variants, base])
+
+  const downloadSvg = () => {
+    setProblem('')
+    saveBlobAs(new Blob([sheet()], { type: 'image/svg+xml' }), sheetFileName(ref, 'svg'))
+  }
+  const downloadPng = async () => {
+    if (!isPro) {
+      openProModal({
+        gate: 'icon-style-sheet-png',
+        title: 'Download the style sheet as a PNG',
+        subtitle: 'Pro exports the whole specimen sheet as a PNG. The SVG sheet stays free.',
+      })
+      return
+    }
+    setBusy(true)
+    setProblem('')
+    try {
+      saveBlobAs(await specimenSheetPngBlob(sheet()), sheetFileName(ref, 'png'))
+    } catch {
+      setProblem('The PNG sheet could not be made. Try the SVG sheet, or try again.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const ready = !loading && variants.length > 0
+  const packs = useMemo(() => [...new Set(variants.map((v) => v.pack))], [variants])
+
+  return (
+    <div className="iss-page">
+      <div className="iss-head">
+        <Link className="iss-back" to="/create/icons">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6" /></svg>
+          Icon Library
+        </Link>
+        <h1 className="iss-title">{base || 'Icon styles'}</h1>
+        <p className="iss-meta">
+          {ref ? `${ready ? `${variants.length} variants` : 'Every style'} across ${ready ? `${packs.length} ${packs.length === 1 ? 'pack' : 'packs'}` : 'the packs that draw it'}` : 'Open an icon from the library to see it in every style.'}
+        </p>
+      </div>
+
+      {ref && (
+        <div className="iss-toolbar" role="toolbar" aria-label="Sheet export">
+          <button type="button" className="iss-btn" onClick={downloadSvg} disabled={!ready} aria-label="Download SVG sheet">
+            <DownloadGlyph />
+            <span className="iss-label"><span className="iss-long">Download </span>SVG sheet</span>
+          </button>
+          <button type="button" className="iss-btn" onClick={downloadPng} disabled={!ready || busy} aria-label={isPro ? 'Download PNG sheet' : 'Download PNG sheet, Pro'}>
+            <DownloadGlyph />
+            <span className="iss-label"><span className="iss-long">Download </span>PNG sheet</span>
+            {!isPro && <ExportProTag className="iss-pro" />}
+          </button>
+        </div>
+      )}
+
+      {problem && <p className="iss-note" role="alert">{problem}</p>}
+      {failed && (
+        <p className="iss-note" role="alert">
+          Some styles did not load.{' '}
+          <button type="button" className="iss-link" onClick={retry}>Try again</button>
+        </p>
+      )}
+
+      {ref && (
+        <ul className="iss-grid" aria-busy={loading} aria-label={`${base} in every style`}>
+          {loading && Array.from({ length: 8 }, (_, i) => (
+            <li key={i} className="iss-card iss-card--wait" aria-hidden="true"><span className="iss-wait" /></li>
+          ))}
+          {!loading && variants.map((v) => (
+            <li key={v.ref} className="iss-card" data-ref={v.ref} data-current={v.current || undefined}>
+              <span className="iss-preview">
+                <img className="iss-glyph" src={groupIconDataUri(glyphFor(v.ref), {})} width="48" height="48" alt={`${v.name} in ${v.packLabel}`} />
+              </span>
+              <span className="iss-style">{v.styleLabel}</span>
+              <span className="iss-pack">{v.packLabel}</span>
+              <code className="iss-name">{v.name}</code>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {!loading && ref && !variants.length && !failed && (
+        <p className="iss-note">No icon called {base} was found in any pack.</p>
+      )}
+
+      {ready && (
+        <section className="iss-credits" aria-label="Credits">
+          <h2 className="iss-credits-h">Credits</h2>
+          <ul>
+            {packs.map((p) => <li key={p}>{creditLine(p)}</li>)}
+          </ul>
+        </section>
+      )}
+    </div>
+  )
+}

@@ -374,8 +374,12 @@ test('the sprite has one uniquely named symbol per icon, and file names only car
 test('the group view fetches only through the request plan, gates the download, and never injects HTML', () => {
   const page = strip(read('src/pages/IconGroups.jsx'))
   assert.match(page, /loadGroupGlyphs\(\s*glyphRequestPlan\(/, 'every fetch goes through glyphRequestPlan')
-  assert.equal((page.match(/loadGroupGlyphs\(/g) || []).length, (page.match(/loadGroupGlyphs\(\s*glyphRequestPlan\(/g) || []).length,
-    'a loadGroupGlyphs call that does not take its plan from glyphRequestPlan')
+  // "Something missing?" asks for what the library search returned, already tier-checked by
+  // searchGroupLibrary, so its plan is refsToPlan(refs); no other call may build its own plan.
+  assert.equal((page.match(/loadGroupGlyphs\(/g) || []).length, (page.match(/loadGroupGlyphs\(\s*(?:glyphRequestPlan|refsToPlan)\(/g) || []).length,
+    'a loadGroupGlyphs call that does not take its plan from glyphRequestPlan or refsToPlan')
+  assert.match(page, /searchGroupLibrary\(term, tier\)\s*\.then\(async \(\{ refs[^)]*\) => \{\s*await loadGroupGlyphs\(refsToPlan\(refs\)\)/,
+    'refsToPlan is only fed the tier-scoped search answer')
   assert.doesNotMatch(page, /api\.iconify\.design/, 'the page builds no Iconify URL of its own')
   assert.doesNotMatch(page, /dangerouslySetInnerHTML/)
   assert.match(page, /useExportGate/)
