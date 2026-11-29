@@ -9,7 +9,8 @@ import { packCredit } from '../data/iconPackCredits'
 import { parseIconRef } from '../data/iconGroups'
 import { glyphFor, loadGroupGlyphs } from '../utils/iconGroupGlyphs'
 import { groupIconDataUri } from '../utils/iconGroupSvg'
-import { saveBlobAs, svgToPngBlob } from '../utils/iconDownload'
+import { saveBlobAs } from '../utils/iconDownload'
+import { specimenSheetPngBlob } from '../utils/specimenSheetPng'
 import { sheetFileName, specimenSheetSvg, splitStyle, styleVariants, variantPlan } from '../utils/iconStyleVariants'
 import '../styles/pages/icon-style-specimen.css'
 
@@ -82,7 +83,7 @@ export default function IconStyleSpecimen() {
     setBusy(true)
     setProblem('')
     try {
-      saveBlobAs(await svgToPngBlob(sheet()), sheetFileName(ref, 'png'))
+      saveBlobAs(await specimenSheetPngBlob(sheet()), sheetFileName(ref, 'png'))
     } catch {
       setProblem('The PNG sheet could not be made. Try the SVG sheet, or try again.')
     } finally {
