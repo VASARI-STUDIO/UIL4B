@@ -85,7 +85,7 @@ test.describe('icon style specimen', () => {
     await expect(page.getByRole('dialog')).toHaveCount(0)
   })
 
-  for (const width of [390, 768, 1440]) {
+  for (const width of [280, 320, 390, 768, 1440]) {
     test(`the export buttons share one row at ${width}px with no sideways scroll`, async ({ page }) => {
       watch(page, `the specimen sheet at ${width}px`)
       await page.setViewportSize({ width, height: 900 })

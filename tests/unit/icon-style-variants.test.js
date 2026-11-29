@@ -77,6 +77,8 @@ test('specimenSheetSvg lays out each variant with its labels and escapes text', 
   assert.match(svg, /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg"/)
   assert.equal((svg.match(/<g transform/g) || []).length, 2)
   assert.ok(svg.includes('Phosphor &amp; co'))
+  assert.ok(svg.includes('>Bold</text>') && svg.includes('>Fill</text>'), 'each cell names its style')
+  assert.ok(svg.includes('>Phosphor</text>'), 'each cell names its pack')
   assert.ok(svg.includes('heart &lt;3'))
   assert.ok(svg.includes('viewBox="0 0 256 256"'))
   assert.ok(!svg.includes('currentColor'))
