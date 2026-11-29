@@ -294,8 +294,8 @@ test.describe('an edit that has not been sent is not thrown away at sign-out', (
     const { uid } = await signIn(page, { plan: 'free', projects: 1, slowWrites: [{ path: '/projects/', ms: 300 }] })
     await go(page, '/projects')
     await renameProject(page, 'Seeded Project 1', EDITED_NAME)
-    await page.waitForFunction(() => (window.__UIL4B_TEST_LATE_WRITES__ || 0) >= 1, null, { timeout: 12_000 })
-    expect((await reachedAccount(page, uid)).project, 'control: the edit is on the account').toBe(true)
+    // A late write can be an earlier save answering; wait for the rename itself to land.
+    await expect.poll(() => reachedAccount(page, uid).then((a) => a.project), { message: 'control: the edit is on the account', timeout: 12_000 }).toBe(true)
     expect((await localCopy(page)).project, 'control: and still in this browser').toBe(true)
 
     await menuSignOut(page)
