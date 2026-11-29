@@ -9,7 +9,7 @@
   "installCommand": "npm ci",
   "functions": {
     "api/ai.js": {
-      "includeFiles": "{src/{c*/{t*/o*,e*s},d*/{*tG*,u*,*ee,s*,*p,l*x,*mes,*fa*},u*/{t*s,s*es,r*a,*eRo*,*teN*,*l*u*t,n*h,*hF*,*di*re*,ex*e,*ok,c*ors,*go,*T*n*s,*del*,*pB*,e*/{*,*/*}}}.js,src/data/f*.json,public/fonts/{b,h,i,l,mar,s}*-latin.woff2,api/_lib/exportThemes/fonts/**}"
+      "includeFiles": "{src/{c*/{t*/o*,e*s},{d,u}*/{s*m*s,*ens,*mes,a*B*,*nD*,*hF*,*f*F*,*del*,*le*x*,gr*le*,*o*Ti*,r*a,d*k,*a*Ma*,*ee,b*o,sv*,u*F*,ex*e,*ntL*e*,*Cr*,*ust,g*re,e*ge,c*ors,*eR*s,e*/{*,*/*}}}.*,public/fonts/{b,h,i,l,mar,s}*-latin.w*,api/_lib/exportThemes/fonts/**}"
     }
   },
   "git": {
@@ -623,7 +623,7 @@
         },
         {
           "key": "Content-Security-Policy-Report-Only",
-          "value": "default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob: https://js.stripe.com https://*.js.stripe.com https://checkout.stripe.com https://accounts.google.com https://apis.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://api.iconify.design https://img.logo.dev https://flagcdn.com https://*.googleusercontent.com https://*.stripe.com https://firebasestorage.googleapis.com; connect-src 'self' blob: https://*.googleapis.com https://fonts.gstatic.com https://*.firebaseapp.com https://api.iconify.design https://cdn.jsdelivr.net https://api.stripe.com https://checkout.stripe.com https://accounts.google.com; frame-src 'self' https://js.stripe.com https://*.js.stripe.com https://hooks.stripe.com https://checkout.stripe.com https://accounts.google.com https://*.firebaseapp.com; worker-src 'self' blob:; media-src 'self' blob: data:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'; report-uri /api/support?report=csp; report-to csp-endpoint"
+          "value": "default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob: https://js.stripe.com https://*.js.stripe.com https://checkout.stripe.com https://accounts.google.com https://apis.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://api.iconify.design https://cdn.jsdelivr.net/npm/emoji-datasource-apple@16.0.0/ https://img.logo.dev https://flagcdn.com https://*.googleusercontent.com https://*.stripe.com https://firebasestorage.googleapis.com; connect-src 'self' blob: https://*.googleapis.com https://fonts.gstatic.com https://*.firebaseapp.com https://api.iconify.design https://cdn.jsdelivr.net https://api.stripe.com https://checkout.stripe.com https://accounts.google.com; frame-src 'self' https://js.stripe.com https://*.js.stripe.com https://hooks.stripe.com https://checkout.stripe.com https://accounts.google.com https://*.firebaseapp.com; worker-src 'self' blob:; media-src 'self' blob: data:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'; report-uri /api/support?report=csp; report-to csp-endpoint"
         }
       ]
     },

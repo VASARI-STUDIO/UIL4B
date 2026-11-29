@@ -264,6 +264,7 @@ test('the api functions import exactly the two internal boards and the Pro expor
     'data/exportThemes.js',
     'data/fallbackFonts.js',
     'data/fontLicences.json',
+    'data/iconPackCredits.js',
     'data/moduleBoard.js',
     'data/pipeline.js',
     'data/semanticPresets.js',
@@ -273,11 +274,15 @@ test('the api functions import exactly the two internal boards and the Pro expor
     'utils/bookTokens.js',
     'utils/brandGuidelines.js',
     'utils/designSystemBook.js',
+    'utils/emojiStyleImage.js',
+    'utils/emojiStyleNames.js',
     'utils/exportTemplates/roles.js',
     'utils/exportTemplates/shared.js',
+    'utils/iconDownload.js',
     'utils/paletteNames.js',
     'utils/paletteRoles.js',
     'utils/styleGuideExport.js',
+    'utils/svgSanitise.js',
     'utils/systemRoles.js',
   ],
   'api/ imports changed — every src/ file a function imports must be either named by '
@@ -432,11 +437,12 @@ test('includeFiles carries exactly the chrome fonts the book templates embed', (
   assert.deepEqual([...used].sort(), bundled.sort(), 'includeFiles and the templates disagree about which chrome fonts the function carries')
 })
 
-// The glob is a letter class (`{b,h,i,l,mar,s}*`) so it fits the 256-character limit, which means it
+// The Pro glyph export (api/_lib/library/glyphExport.js) adds the icon-pack credits, the emoji art helpers, the PNG size cap and the SVG
+// sanitiser, with the two files they import. The glob is a letter class (`{b,h,i,l,mar,s}*`) so it fits the 256-character limit, which means it
 // matches by first letter and not by name. Pin the six files it reaches, and that each template's face is one.
 test('the chrome-font glob reaches exactly the six chrome faces, and every template face is among them', () => {
   const glob = includeFilesGlob()
-  assert.ok(glob.includes('public/fonts/{b,h,i,l,mar,s}*-latin.woff2'),'the font alternative of includeFiles changed shape; update this check')
+  assert.ok(glob.includes('public/fonts/{b,h,i,l,mar,s}*-latin.w*'),'the font alternative of includeFiles changed shape; update this check')
   assert.deepEqual(bundledFonts().sort(), [
     'fonts/big-shoulders-display-latin.woff2', 'fonts/hanken-grotesk-latin.woff2', 'fonts/instrument-sans-latin.woff2',
     'fonts/literata-latin.woff2', 'fonts/martian-mono-latin.woff2', 'fonts/schibsted-grotesk-latin.woff2',

@@ -338,6 +338,7 @@ export default function EmojiLibrary({ onCopy }) {
           catalogue={PARSED_EMOJI_DATA}
           skinTone={skinTone}
           onOpen={setDetail}
+          onCopy={onCopy}
         />
 
         {/* Always rendered so the input's aria-describedby always resolves, and
