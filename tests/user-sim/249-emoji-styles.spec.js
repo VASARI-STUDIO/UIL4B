@@ -17,7 +17,7 @@
 //   EmojiStyles.jsx a missing set still renders its <li>              -> "a set with no icon hides its tile"
 //   EmojiStyles.jsx key drops toneId                                  -> "the tone changes the tile images"
 //   utils/emojiStyleNames.js Fluent toneSuffix '' -> '-skin-tone'     -> "Fluent's toned name" (not_found, no tile)
-//   styles .emd-styles-row flex-wrap:nowrap -> wrap                   -> "the row never wraps"
+//   styles .emd-styles-row phone grid -> flex nowrap scroll           -> "all six tiles sit inside the row"
 //   styles .emd-style-art width/height changes when .is-loading       -> "no layout shift while loading"
 import { test, expect } from './base.js'
 import { go, signIn, watch } from './helpers.js'
@@ -81,7 +81,7 @@ for (const view of VIEWS) {
         await expect(page.getByRole('dialog', { name: 'Emoji export is Pro', exact: true })).toBeVisible()
         await page.keyboard.press('Escape')
         const tops = await dialog.locator('.emd-style').evaluateAll(els => els.map(e => Math.round(e.getBoundingClientRect().top)))
-        expect(new Set(tops).size, 'the row never wraps').toBe(1)
+        expect(new Set(tops).size, 'one line at 1440; three to a line on a phone').toBe(view.width >= 1000 ? 1 : 2)
         await settled(page)
         await page.screenshot({ path: `${SHOTS}/free-${view.width}-${scheme}.png` })
       })
@@ -99,7 +99,7 @@ for (const view of VIEWS) {
         await expect(dialog.locator('.emd-styles-credit')).toContainText('Twemoji')
         // One row: every tile shares a top edge, and no tile is under 44px.
         const tops = await dialog.locator('.emd-style').evaluateAll(els => els.map(e => Math.round(e.getBoundingClientRect().top)))
-        expect(new Set(tops).size, 'the row never wraps').toBe(1)
+        expect(new Set(tops).size, 'one line at 1440; three to a line on a phone').toBe(view.width >= 1000 ? 1 : 2)
         const sizes = await dialog.locator('.emd-style-art').evaluateAll(els => els.map(e => e.getBoundingClientRect().width))
         for (const w of sizes) expect(w).toBeGreaterThanOrEqual(44)
         // Six tiles (Your device, Apple, four sets). At 1440 every one is in view without a sideways
@@ -116,17 +116,8 @@ for (const view of VIEWS) {
           }
         })
         expect(fit.tiles, 'Your device, Apple and four sets').toBe(6)
-        if (view.width >= 1000) expect(fit, 'all six tiles fit the row').toEqual({ tiles: 6, scrolls: false, outside: 0 })
-        else {
-          expect(fit.scrolls, 'the phone row scrolls sideways instead of wrapping').toBe(true)
-          await dialog.locator('.emd-style').last().scrollIntoViewIfNeeded()
-          const lastIn = await dialog.locator('.emd-styles-row').evaluate((row) => {
-            const r = row.lastElementChild.getBoundingClientRect()
-            const box = row.getBoundingClientRect()
-            return r.left >= box.left - 1 && r.right <= box.right + 1
-          })
-          expect(lastIn, 'the last tile can be scrolled fully into view').toBe(true)
-        }
+        // Desktop is one line; a phone wraps the six tiles into a grid of three, so none is clipped.
+        expect(fit, 'all six tiles sit inside the row at every width').toEqual({ tiles: 6, scrolls: false, outside: 0 })
         await settled(page)
         await page.screenshot({ path: `${SHOTS}/pro-${view.width}-${scheme}.png` })
       })

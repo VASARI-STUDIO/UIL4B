@@ -193,7 +193,8 @@ export default function EmojiLibrary({ onCopy }) {
         title="Skin tone"
         aria-label="Choose skin tone"
       >
-        <span className="emoji-tone-current">{skinTone ? `👋${skinTone}` : '👋'}</span>
+        <span className="emoji-tone-current" aria-hidden="true">{skinTone ? `👋${skinTone}` : '👋'}</span>
+        <span className="emoji-tone-label">Skin tone</span>
         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="m6 9 6 6 6-6" /></svg>
       </button>
       {toneOpen && (

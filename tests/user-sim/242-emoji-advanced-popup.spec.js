@@ -97,7 +97,6 @@ for (const view of VIEWS) {
           ['Copy code points', 'Copied code points', 'U+1F600'],
           ['Copy shortcode', 'Copied shortcode', ':grinning:'],
           ['Copy HTML entity', 'Copied HTML entity', '&#x1F600;'],
-          ['Copy Unicode version', 'Copied Unicode version', '6.1'],
         ]
         for (const [idle, done, text] of cases) {
           await dialog.getByRole('button', { name: idle, exact: true }).click()
@@ -105,7 +104,8 @@ for (const view of VIEWS) {
           await expect.poll(() => clipboard(page), `${idle} copied the wrong text`).toBe(text)
         }
         // The confirmation is brief: the label goes back to Copy.
-        await expect(dialog.getByRole('button', { name: 'Copy Unicode version', exact: true })).toBeVisible({ timeout: 5_000 })
+        await expect(dialog.getByRole('button', { name: 'Copy HTML entity', exact: true })).toBeVisible({ timeout: 5_000 })
+        await expect(dialog.getByRole('button', { name: /Unicode version/ }), 'the version is text, with no Copy').toHaveCount(0)
         expect(await dialog.getByRole('button', { name: /download/i }).count(), 'the dialog offers no download').toBe(0)
       })
 
