@@ -32,14 +32,12 @@ function opener(ctx, open) {
   return page(ctx, open, ground, out);
 }
 
-// ---- 1 Cover, family HS "Hand stamp" ----
+// ---- 1 Cover, family HS "Hand stamp": the brand's symbol stamped large, tilted 8 degrees and cut by the top and right edges ----
+const coverSymbol = (ctx, w, color) => (ctx.edition === 'slot' ? ctx.logo.html('symbol', { width: w, color }) : ctx.logo.svg('symbol', { width: w, colourway: ctx.logo.colourwayOf('symbol') }));
 function cover(ctx) {
-  const G = groundsOf(ctx), t = tones(ctx, G.night), M = measure(ctx), E = ctx.esc, slot = ctx.edition === 'slot';
-  const cx = 1008, cy = 200, R = 280, disc = slot ? mix(G.night, G.stock, 0.14) : G.red, groove = mix(disc, G.night, slot ? 0.4 : 0.28);
-  let rings = '';
-  for (let k = 0; k < 48; k++) rings += `<circle cx="${cx}" cy="${cy}" r="${70 + k * 4}" fill="none" stroke="${groove}" stroke-width="1"/>`;
-  const stamp = svgAt(0, 0, 1280, 672, `<g transform="rotate(-8 ${cx} ${cy})"><circle cx="${cx}" cy="${cy}" r="${R}" fill="${disc}"/>${rings}`
-    + `<circle cx="${cx}" cy="${cy}" r="58" fill="${G.night}"/><circle cx="${cx}" cy="${cy}" r="6" fill="${disc}"/><rect x="${cx - 3}" y="${cy - 58}" width="6" height="14" fill="${disc}"/></g>`);
+  const G = groundsOf(ctx), M = measure(ctx), E = ctx.esc, slot = ctx.edition === 'slot';
+  const SW = 520;
+  const stamp = at(768, -132, SW, SW, coverSymbol(ctx, SW, tones(ctx, G.night).quiet), { style: 'transform:rotate(-8deg);transform-origin:50% 50%' });
   const nm = nameOf(ctx) || 'Your name', size = M.fit(nm, 1184, 300);
   const mark = word(M, 48, 432, E(nm), size, {}) + (slot ? at(48, 448, 700, 16, nt(ctx, 'Your logo, SVG, replaces the name.')) : '');
   const red = onTone(ctx, G.red, G.night, 4.5);

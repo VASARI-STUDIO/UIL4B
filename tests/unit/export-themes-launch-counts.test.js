@@ -5,7 +5,7 @@ import test, { mock } from 'node:test'
 import assert from 'node:assert/strict'
 import { renderThemeExport, loadEngine } from '../../api/_lib/exportThemeRoute.js'
 
-const LAUNCH = ['33-flyleaf', '34-set-square', '35-dispatch', '36-doorlist']
+const LAUNCH = ['33-flyleaf', '34-set-square', '35-dispatch', '36-doorlist', '37-market-day']
 const SIZES = ['16x9', 'a4-portrait']
 const DESIGN = { palette: { colors: ['#0A7562', '#033C31', '#4A9FBC', '#D9E6E1'] } }
 
