@@ -266,9 +266,9 @@ for (const theme of ['dark', 'light']) {
       await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
 
       const presets = picker.locator('.cpk-section:not(.cpk-recents) .cpk-swatch')
-      // #18181b vanished on dark and #f4f4f5 on light: both ends are in the list.
-      await expect(presets.nth(0)).toHaveAttribute('aria-label', '#18181b')
-      await expect(presets.nth(1)).toHaveAttribute('aria-label', '#f4f4f5')
+      // The near-black vanishes on dark and the near-white on light: both ends of the neutral ramp are in the list.
+      await expect(presets.nth(0)).toHaveAttribute('aria-label', '#0f0f10')
+      await expect(presets.nth(4)).toHaveAttribute('aria-label', '#f2f1ec')
       const count = await presets.count()
       for (let i = 0; i < count; i += 1) {
         const swatch = presets.nth(i)
