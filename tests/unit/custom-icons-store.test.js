@@ -68,7 +68,7 @@ test('counts and room: per project, and Pro lifts the cap', () => {
 })
 
 test("records carry the editor's fields", () => {
-  const [r] = groupIconRecords([entry('lucide:arrow-up')], { projectId: 'p1', color: '#ff0000', stroke: 1.5, strokable: true, ...fixed })
+  const [r] = groupIconRecords([entry('lucide:arrow-up')], { projectId: 'p1', color: '#ff0000', stroke: 1.5, ...fixed })
   assert.equal(r.base, 'arrow-up')
   assert.equal(r.name, 'Custom (arrow-up 1)')
   assert.equal(r.iteration, 1)
@@ -89,7 +89,8 @@ test("records carry the editor's fields", () => {
 })
 
 test('records with no colour stay un-coloured so the grid can tint them', () => {
-  const [r] = groupIconRecords([entry('tabler:star')], { projectId: 'p1', strokable: false, ...fixed })
+  const filled = { ref: 'tabler:star', svg: '<svg viewBox="0 0 24 24"><path fill="currentColor" d="M4 4h16v16H4z"/></svg>' }
+  const [r] = groupIconRecords([filled], { projectId: 'p1', ...fixed })
   assert.equal(r.colored, false)
   assert.equal(r.color, '')
   assert.equal(r.isStroke, false)

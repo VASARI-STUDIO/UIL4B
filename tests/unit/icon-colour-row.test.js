@@ -62,7 +62,7 @@ test('a brand logo goes from waiting straight to the brand row, never through "o
 
 test('the customiser hands the row the grid\'s limit and draws the Original chip with the brand swatch', () => {
   const jsx = stripJs(readFileSync(new URL('../../src/pages/IconLibrary.jsx', import.meta.url), 'utf8'))
-  assert.match(jsx, /colourRowState\(\{[^}]*inkDarkMax: INK_DARK_MAX/)
+  assert.match(jsx, /iconCapabilities\([\s\S]*?\{ colourChosen[^}]*inkDarkMax: INK_DARK_MAX/)
   assert.match(jsx, /style=\{\{ background: brandPaint \}\}/)
 })
 
