@@ -12,8 +12,9 @@
 //  5. THE FONT LICENCE TRAVELS WITH THE FONT: every zip that carries IBM Plex Mono carries its SIL Open Font License.
 //     Break: drop the meta.fontLicences loop in engine/doc.js fontFiles.
 //  6. NO PANGRAM: the type samples are the user's to write. Break: return a pangram for type.sample.* in themes/34-set-square/real-copy.js.
-//  7. THE THEME IS PRO WITH THE GUIDELINES ROW ONLY: a Free account is refused, and the style guide, book and UI kit are unknown rows.
-//     Break: add `free: true` or a `guide` row to the table entry in src/data/exportThemes.js.
+//  7. THE THEME IS PRO WITH THE GUIDELINES ROW ONLY: a Free account gets the credited edition of at most seven pages, one credit on
+//     every page, and the style guide, book and UI kit are unknown rows. Break: add `free: true` or a `guide` row to the table entry in
+//     src/data/exportThemes.js, or drop the free-edition page cap or credit in api/_lib/exportThemeRoute.js.
 // Test seam: renderThemeExport (the route's own builder, with the plan's `skeleton` flag) and serveExportDocument (the route entry).
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -117,8 +118,11 @@ test('a Free account gets the credited seven-page edition, and the rows Set Squa
   const base = { theme: '34-set-square', design, projectName: 'Kerbside' }
   const free = await ask('free-1', { ...base, row: 'slides', format: 'pdf' })
   assert.equal(free.code, 200)
-  const pages = (markup(free.body.html).match(/class="uil4b-credit"/g) || []).length
-  assert.ok(pages >= 1 && pages <= 7, `Free gets at most seven credited pages, got ${pages}`)
+  const html = markup(free.body.html)
+  const pages = (html.match(/class="(?:[^"]*\s)?pg(?:\s[^"]*)?"/g) || []).length
+  const credits = (html.match(/class="uil4b-credit"/g) || []).length
+  assert.ok(pages >= 1 && pages <= 7, `Free gets at most seven pages, got ${pages}`)
+  assert.equal(credits, pages, 'every free page carries one credit')
   for (const [row, format] of [['book', 'pdf'], ['ui-kit', 'zip']]) {
     const res = await ask('pro-1', { ...base, row, format })
     assert.equal(res.code, 400, row); assert.equal(res.body.code, 'unknown_row', row)
