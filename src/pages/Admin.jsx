@@ -549,7 +549,7 @@ function PromptAdminCard({ prompt, setPendingPrompts, toast }) {
           {confirmingDelete ? (
             <>
               <span style={{ fontSize: 10, color: 'var(--err)', fontWeight: 600, marginLeft: 'auto' }}>Delete?</span>
-              <button className="btn btn-s" onClick={handleDelete} disabled={busy} style={{ fontSize: 10, color: 'var(--err-fg)', background: 'var(--err)', borderColor: 'var(--err)' }}>Yes</button>
+              <button className="btn btn-s" onClick={handleDelete} disabled={busy} style={{ color: 'var(--err-fg)', background: 'var(--err)', borderColor: 'var(--err)' }}>Yes</button>
               <button className="btn btn-s" onClick={() => setConfirmingDelete(false)} style={{ fontSize: 10 }}>No</button>
             </>
           ) : (
@@ -2372,7 +2372,7 @@ export default function Admin({ toast }) {
               <span className="adm-cat-desc" style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
                 All users · server totals · {range.phrase}
                 {!confirmPageReset && (
-                  <button className="btn btn-s" onClick={() => setConfirmPageReset(true)} style={{ fontSize: 10 }}>Reset page analytics</button>
+                  <button className="btn btn-s" onClick={() => setConfirmPageReset(true)}>Reset page analytics</button>
                 )}
               </span>
             </div>
