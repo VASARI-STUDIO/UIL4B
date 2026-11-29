@@ -1284,6 +1284,17 @@ export default async function handler(req, res) {
     })
   }
 
+  // ── The Pro icon PNG and emoji art exports ─────────────────────────────────
+  // POST /api/ai?export=glyph { kind, ... }. Token + planForUser through requireProUser, like the
+  // libraries; see api/_lib/library/glyphExport.js.
+  if (req.method === 'POST' && req.query?.export === 'glyph') {
+    const { serveGlyphExport } = await import('./_lib/library/glyphExport.js')
+    return serveGlyphExport(req, res, {
+      verifyIdToken: (token, checkRevoked) => adminAuth().verifyIdToken(token, checkRevoked),
+      readUser: async (uid) => (await adminDb().doc(`users/${uid}`).get()).data(),
+    })
+  }
+
   // ── The clean page previews of a Pro export theme ─────────────────────────
   // GET /api/ai?export=preview&theme=&row=&n=&dpr=2. The bearer header is the check, so there is no signed URL; the
   // picture is the 2x of a page of a Pro pair, sent to a Pro account only. See api/_lib/exportPreview.js.
