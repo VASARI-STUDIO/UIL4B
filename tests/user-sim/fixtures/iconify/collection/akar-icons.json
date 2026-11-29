@@ -1,0 +1,27 @@
+{
+  "prefix": "akar-icons",
+  "total": 20,
+  "title": "Akar Icons",
+  "uncategorized": [
+    "home",
+    "heart",
+    "star",
+    "search",
+    "bell",
+    "calendar",
+    "check",
+    "plus",
+    "person",
+    "envelope",
+    "download",
+    "edit",
+    "air",
+    "airplay-audio",
+    "airplay-video",
+    "airpods",
+    "alarm",
+    "align-bottom",
+    "align-horizontal-center",
+    "align-left"
+  ]
+}
