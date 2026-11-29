@@ -315,6 +315,8 @@ html[data-reduced-motion="true"] .iel-page .emd-style-save:active{transform:none
   .iel-page .ig-band{position:sticky;top:var(--chrome-h);z-index:45;padding:8px 0 12px;background:var(--bg-0);border-bottom:1px solid transparent;margin-bottom:2px}
   .iel-page .ig-band .lbry-toolbar.ig-toolbar{position:relative;top:auto}
   .iel-page .ig-band[data-stuck="true"]{border-bottom-color:var(--border)}
+  /* Stuck, 2px of page ground above the band closes the seam a fractional pixel ratio can open under the nav, where the grid's glyphs would otherwise show through. */
+  .iel-page .ig-band[data-stuck="true"]{box-shadow:0 -2px 0 var(--bg-0)}
   .iel-page .ig-band[data-stuck="true"] .lbry-toolbar.ig-toolbar{box-shadow:none}
   .iel-page .ig .ic{scroll-margin-top:calc(var(--chrome-h) + var(--ig-band-h,96px) + 8px)}
 }

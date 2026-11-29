@@ -3291,6 +3291,9 @@ function IconCustomizer({ icon, addMode, isPro, saveLimit = Infinity, openerRef,
 // Parsed catalogues survive remounts in memory and reloads in localStorage.
 // Each caller applies its own style filter to the unfiltered names.
 const COLLECTION_CACHE = new Map()
+// Does this pack's loaded catalogue list this name? Used by the end-band tease, whose built-in drawings keep
+// names a pack may since have renamed. A pack not loaded yet lists nothing, so nothing is drawn for it.
+const packListsName = (prefix, name) => !!COLLECTION_CACHE.get(prefix)?.names?.includes(name)
 
 // Browse functions take false (plain), true (Try again) or 'chip' (a pack or group chip click).
 // Only 'chip' carries the retry floor; Try again requests at once.
@@ -5371,6 +5374,8 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
     return pickTeaseIcons({
       icons: builtin.icons,
       shownNames: icons.slice(0, visible).map((i) => i.name),
+      shownIds: icons.slice(0, visible).map((i) => i.id),
+      isReal: packListsName,
       // A search band draws no more stand-ins than the matches it counts, so
       // "3 icons match" sits over three faded shapes, not two full rows.
       count: teaseBand === 'empty' || teaseBand === 'end'
