@@ -177,6 +177,15 @@ export const ICON_PACK_CREDITS = {
   glyphs: { name: 'Glyphs', author: 'Goran Spasojevic', url: 'https://github.com/gorango/glyphs', copyright: 'Copyright (c) 2018 Goran Spasojevic', spdx: 'MIT' },
   'lets-icons': { name: 'Lets Icons', author: 'Leonid Tsvetkov', url: 'https://icon-sets.iconify.design/lets-icons/', copyright: 'Leonid Tsvetkov', licenceUrl: 'https://creativecommons.org/licenses/by/4.0/', spdx: 'CC-BY-4.0' },
   mynaui: { name: 'Myna UI Icons', author: 'Praveen Juge', url: 'https://github.com/praveenjuge/mynaui-icons', copyright: 'Copyright (c) Praveen Juge', spdx: 'MIT' },
+  // ── Licences read from each set's upstream LICENSE. Mage Icons is credited under that name only; its authors ask that it is never redistributed under another. Hugeicons is the free Stroke Rounded set only. ──
+  majesticons: { name: 'Majesticons', author: 'Gerrit Halfmann', url: 'https://github.com/halfmage/majesticons', copyright: 'Copyright (c) 2021 Gerrit Halfmann', licenceUrl: 'https://github.com/halfmage/majesticons/blob/main/LICENSE', spdx: 'MIT' },
+  mage: { name: 'Mage Icons', author: 'Mage Icons', url: 'https://github.com/Mage-Icons/mage-icons', copyright: 'Mage Icons', licenceUrl: 'https://github.com/Mage-Icons/mage-icons/blob/main/License.txt', spdx: 'Apache-2.0' },
+  'akar-icons': { name: 'Akar Icons', author: 'Arturo Wibawa', url: 'https://github.com/artcoholic/akar-icons', copyright: 'Copyright (c) 2020 Arturo Wibawa', licenceUrl: 'https://github.com/artcoholic/akar-icons/blob/master/LICENSE', spdx: 'MIT' },
+  'gravity-ui': { name: 'Gravity UI Icons', author: 'YANDEX LLC', url: 'https://github.com/gravity-ui/icons', copyright: 'Copyright (c) 2022 YANDEX LLC', licenceUrl: 'https://github.com/gravity-ui/icons/blob/main/LICENSE', spdx: 'MIT' },
+  'ant-design': { name: 'Ant Design Icons', author: 'Ant UED', url: 'https://github.com/ant-design/ant-design-icons', copyright: 'Copyright (c) 2018-present Ant UED', licenceUrl: 'https://github.com/ant-design/ant-design-icons/blob/master/LICENSE', spdx: 'MIT' },
+  tdesign: { name: 'TDesign Icons', author: 'TDesign', url: 'https://github.com/Tencent/tdesign-icons', copyright: 'Copyright (c) 2021-present TDesign', licenceUrl: 'https://github.com/Tencent/tdesign-icons/blob/main/LICENSE', spdx: 'MIT' },
+  ion: { name: 'Ionicons', author: 'Ionic', url: 'https://github.com/ionic-team/ionicons', copyright: 'Copyright (c) 2015-present Ionic', licenceUrl: 'https://github.com/ionic-team/ionicons/blob/main/LICENSE', spdx: 'MIT' },
+  hugeicons: { name: 'Hugeicons (free, Stroke Rounded)', author: 'Hugeicons', url: 'https://hugeicons.com', copyright: 'Copyright (c) 2025 Hugeicons', spdx: 'MIT' },
 
   'simple-icons': { name: 'Simple Icons', author: 'Simple Icons Collaborators', url: 'https://github.com/simple-icons/simple-icons', copyright: null, spdx: 'CC0-1.0' },
   logos: { name: 'SVG Logos', author: 'Gil Barbara', url: 'https://github.com/gilbarbara/logos', copyright: null, spdx: 'CC0-1.0' },
