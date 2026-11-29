@@ -63,7 +63,7 @@ for (const view of [{ name: 'desktop', size: { width: 1440, height: 900 } }, { n
   test.describe(`${view.name}`, () => {
     test.use({ viewport: view.size })
 
-    test('free: the locked Export on Pro row links to /plans, there are no export buttons, and nothing is sent or saved', async ({ page }) => {
+    test('free: the locked Export on Pro row opens the Pro popup, there are no export buttons, and nothing is sent or saved', async ({ page }) => {
       watch(page, 'a free visitor looking at emoji export')
       await answerIconifyBatches(page, drawing)
       const asked = await stubExport(page)
@@ -71,9 +71,11 @@ for (const view of [{ name: 'desktop', size: { width: 1440, height: 900 } }, { n
       page.on('download', () => { downloaded = true })
       await go(page, ROUTE)
       const dialog = await openWave(page)
-      const lock = dialog.getByRole('link', { name: /Export on Pro/ })
+      const lock = dialog.getByRole('button', { name: /Export on Pro/ })
       await expect(lock, 'free viewers get the locked Export on Pro row').toBeVisible()
-      await expect(lock).toHaveAttribute('href', '/plans')
+      await lock.click()
+      const wall = page.getByRole('dialog', { name: 'Emoji export is Pro', exact: true })
+      await expect(wall.getByRole('link', { name: 'See all plans' }).first()).toHaveAttribute('href', '/plans')
       expect((await lock.boundingBox()).height, 'the locked row is a touch target').toBeGreaterThanOrEqual(44)
       await expect(dialog.getByRole('button', { name: /^Export / }), 'no export buttons').toHaveCount(0)
       await expect(dialog.getByRole('button', { name: /^Download/ })).toHaveCount(0)
@@ -89,7 +91,7 @@ for (const view of [{ name: 'desktop', size: { width: 1440, height: 900 } }, { n
       await go(page, ROUTE)
       const dialog = await openWave(page)
       await expect(dialog.locator('.emd-style-img')).toHaveCount(4)
-      await expect(dialog.getByRole('link', { name: /Export on Pro/ })).toHaveCount(0)
+      await expect(dialog.getByRole('button', { name: /Export on Pro/ })).toHaveCount(0)
       await dialog.getByRole('button', { name: 'Twemoji', exact: true }).click()
       const [download] = await Promise.all([
         page.waitForEvent('download'),

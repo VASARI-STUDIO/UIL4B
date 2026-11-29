@@ -4,7 +4,7 @@
 //   - right-clicking an emoji tile in /create/emoji opens the house menu with three rows: Copy, Copy
 //     code and Download (emoji have no groups in the data model, so there is no Add to group row);
 //   - Copy puts the emoji character on the clipboard, Copy code the code points the dialog lists;
-//   - Download is Pro: a Free viewer gets the detail dialog's locked "Export on Pro" row (to /plans)
+//   - Download is Pro: a Free viewer gets the Pro popup for emoji export (its link goes to /plans)
 //     and no file, and nothing is sent to the export route; a Pro viewer gets a PNG the server drew;
 //   - Shift+F10 and the Menu key open the same menu from a focused tile, and Escape closes it and
 //     puts focus back on that tile.
@@ -123,9 +123,9 @@ test('Free: Download shows the Pro prompt, links to /plans and saves no file', a
   const cell = await findWave(page)
   await cell.click({ button: 'right' })
   await page.getByRole('menuitem', { name: 'Download' }).click()
-  const lock = page.locator('.emd-panel').getByRole('link', { name: /Export on Pro/ })
-  await expect(lock).toBeVisible()
-  await expect(lock).toHaveAttribute('href', '/plans')
+  const wall = page.getByRole('dialog', { name: 'Emoji export is Pro', exact: true })
+  await expect(wall).toBeVisible()
+  await expect(wall.getByRole('link', { name: 'See all plans' }).first()).toHaveAttribute('href', '/plans')
   await page.waitForTimeout(250)
   expect(downloaded, 'a Free Download saved a file').toBe(false)
   expect(asked, 'a Free Download asked the server for a file').toEqual([])
