@@ -597,6 +597,7 @@ html[data-reduced-motion="true"] .ied-gochip>.b{visibility:hidden}
   .ied-sv{flex:none;width:44px;padding:0}
   .ied-sv .nm,.ied-sv .hv{display:none}
   .ied-foot-pill{flex:1 1 0;min-width:0}
+  .ied-ft>.ied-copies{flex:1 1 100%;margin:0}
 }
 
 /* the keyboard up (data-kb, set from the visual viewport): the card folds to a 56px bar and the foot

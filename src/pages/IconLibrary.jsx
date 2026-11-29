@@ -2917,7 +2917,6 @@ function IconCustomizer({ icon, addMode, isPro, saveLimit = Infinity, openerRef,
               )}
               {styleTiles.length > 1 && (
                 <StylesSection
-                  key={currentId}
                   tiles={styleTiles}
                   fullName={`${activeIcon.pack}:${activeIcon.name}`}
                   packLabel={/^icon-park-/.test(activeIcon.pack) ? 'IconPark' : packName}
@@ -3344,12 +3343,12 @@ function IconCustomizer({ icon, addMode, isPro, saveLimit = Infinity, openerRef,
                     </span>
                   )}
                 </button>
-                {!isPro && (
-                  <p className="ied-note ied-copies" role="status">
-                    {Math.max(0, FREE_COPIES_PER_DAY - copiesUsed)} of {FREE_COPIES_PER_DAY} free copies left today
-                  </p>
-                )}
               </div>
+              {!isPro && (
+                <p className="ied-note ied-copies" role="status">
+                  {Math.max(0, FREE_COPIES_PER_DAY - copiesUsed)} of {FREE_COPIES_PER_DAY} free copies left today
+                </p>
+              )}
             </>
           )}
         </div>
