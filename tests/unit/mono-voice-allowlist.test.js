@@ -216,6 +216,10 @@ const ALLOWED = {
     '.ht-pal-hex': 'value',
     '.ht-val': 'value',
   },
+  // The style specimen sets each variant's icon name (heart-thin) in mono, like a code identifier.
+  'pages/icon-style-specimen.css': {
+    '.iss-name': 'code',
+  },
   // The icon editor sets code in mono: the pasted SVG markup, inline <code>, the SVG code box and
   // the colour picker's hex field and the hex shown in the colour row. Its figures (.ied-num, the
   // stroke and size number fields) are not listed: a plain figure takes var(--font).

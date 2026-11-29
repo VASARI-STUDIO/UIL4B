@@ -55,3 +55,98 @@ export function registerCustomSymbols(icons) {
 
 /** `#id` of the saved icon's symbol, '' when it is not in the sprite (draw an <img>). Read-only. */
 export const customSymbolRef = (icon) => symbolRef(customSymbolKey(icon))
+
+// ── The store (write side) ─────────────────────────────────────────────────────
+//
+// The saved-icon list is one JSON array in localStorage. These helpers are the
+// shape both the icon editor and the icon groups write, so a record saved from
+// either one opens, counts against the per-project cap and draws the same way.
+// `storage` is injectable so Node can test the logic without a browser.
+
+export const CUSTOM_KEY = 'vs-custom-icons'
+
+const browserStorage = () => (typeof localStorage === 'undefined' ? null : localStorage)
+
+/** Every stored record, uncleaned and in stored order ([] when storage is empty, unreadable or not an array). */
+export function readCustomIcons(storage = browserStorage()) {
+  try {
+    const raw = storage?.getItem(CUSTOM_KEY)
+    const list = raw ? JSON.parse(raw) : []
+    return Array.isArray(list) ? list : []
+  } catch { return [] }
+}
+
+/** True when the list was written, false when storage refused (full, blocked). */
+export function writeCustomIcons(list, storage = browserStorage()) {
+  try { storage.setItem(CUSTOM_KEY, JSON.stringify(list)); return true } catch { return false }
+}
+
+/** A fresh record key and timestamp. */
+export function newCustomIconStamp(now = Date.now(), random = Math.random) {
+  return { key: `${CUSTOM_KEY}:${now}:${random().toString(36).slice(2, 7)}`, ts: now }
+}
+
+/** "Custom (base N)" naming: N is one more than the saves of the same base already stored. */
+export function nextCustomName(base, existing) {
+  const iteration = existing.filter((c) => c.base === base).length + 1
+  return { iteration, name: `Custom (${base} ${iteration})` }
+}
+
+/** { projectId: how many saved icons it holds } for the records that belong to a project. */
+export function customIconCounts(list) {
+  const counts = {}
+  for (const r of list) if (r?.projectId) counts[r.projectId] = (counts[r.projectId] || 0) + 1
+  return counts
+}
+
+/**
+ * How many more icons `projectId` can take. Infinity for Pro or when no cap applies; otherwise the cap
+ * less what the project holds, never below 0.
+ */
+export function customIconRoom(list, projectId, { isPro = false, limit = Infinity } = {}) {
+  if (isPro || !Number.isFinite(limit)) return Infinity
+  return Math.max(0, limit - (customIconCounts(list)[projectId] || 0))
+}
+
+/** The 24-grid stroke unit the record's `stroke` is stored in (iconStroke.js STROKE_UNIT_REF). */
+const RECORD_STROKE_UNIT = 'px24'
+
+/**
+ * Saved-icon records for icons drawn by the icon groups. `entries` is [{ ref: 'pack:name', svg }] where
+ * `svg` is the finished file; the record keeps the same fields the editor writes so the grid, the sprite
+ * and the editor read it the same way. `existing` is the stored list the names count against.
+ */
+export function groupIconRecords(entries, { projectId, color = '', stroke, strokable = false, existing = [], now = Date.now(), random = Math.random }) {
+  const out = []
+  for (const { ref, svg } of entries) {
+    const at = String(ref).indexOf(':')
+    const pack = at > 0 ? ref.slice(0, at) : null
+    const base = at > 0 ? ref.slice(at + 1) : String(ref)
+    const { iteration, name } = nextCustomName(base, [...out, ...existing])
+    out.push({
+      ...newCustomIconStamp(now, random),
+      base, iteration, name, projectId, pack, cdn: true,
+      svg, color: color || '', size: 24,
+      stroke: Number.isFinite(stroke) ? stroke : 2, absStroke: false, cap: 'round', join: 'round',
+      isStroke: !!strokable, colored: !!color,
+      strokeUnit: RECORD_STROKE_UNIT,
+    })
+  }
+  return out
+}
+
+/**
+ * Save group icons into a project, honouring the free per-project cap. Returns
+ * { ok, saved, skipped, reason }: `saved` records were written; `skipped` did not fit under the cap
+ * (the first ones that fit are the ones kept); `reason` is 'full' when none fitted, 'storage' when the
+ * browser refused the write, otherwise ''. The cap is read from the stored list, never from the caller.
+ */
+export function saveGroupIcons(entries, { projectId, isPro = false, limit = Infinity, color, stroke, strokable, storage = browserStorage(), now, random } = {}) {
+  const existing = readCustomIcons(storage)
+  const room = customIconRoom(existing, projectId, { isPro, limit })
+  const take = entries.slice(0, Number.isFinite(room) ? room : entries.length)
+  if (!take.length) return { ok: false, saved: 0, skipped: entries.length, reason: entries.length ? 'full' : '' }
+  const records = groupIconRecords(take, { projectId, color, stroke, strokable, existing, now, random })
+  if (!writeCustomIcons([...records, ...existing], storage)) return { ok: false, saved: 0, skipped: entries.length, reason: 'storage' }
+  return { ok: true, saved: take.length, skipped: entries.length - take.length, reason: '' }
+}
