@@ -15,7 +15,8 @@
 // The pack shapes are written the way each pack ships its markup (where the stroke is set, what a child
 // repeats), because that is what decides whether an edit reaches a shape.
 //
-// The Copy SVG, the code block and the saved file are one string; the last test checks the code block
+// The editor's "code" format is the same string as Copy SVG, so one check covers both. The Copy SVG,
+// the code block and the saved file are one string; the last test checks the code block
 // and the clipboard agree for each of the three line styles the buttons reach.
 //
 // HOW TO SEE EACH FAIL (src/):
