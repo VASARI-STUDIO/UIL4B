@@ -160,7 +160,7 @@ test('a Pro account gets emoji art with the set credit inside, fetched from the 
   assert.equal(res.statusCode, 200)
   assert.deepEqual(up.calls, ['https://api.iconify.design/noto.json?icons=waving-hand'])
   assert.match(res.body.svg, /<!-- Noto Emoji/)
-  assert.match(res.body.svg, /Apache License 2\.0|Apache-2\.0/)
+  assert.match(res.body.svg, /Licence: Apache 2\.0 \(https:\/\/www\.apache\.org\/licenses\/LICENSE-2\.0\)/)
   assert.equal(res.body.file, 'waving-hand-noto.svg')
 })
 
