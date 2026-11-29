@@ -48,3 +48,16 @@ test('a style the viewer may not open is not a tile, and leaving one tile means 
   assert.deepEqual(resolveStyles(c, names, () => false), [])
   assert.deepEqual(ids(resolveStyles(c, names, () => true)), ['regular', 'bold'])
 })
+
+test('a pack whose fill is plain "-filled" (Tabler) gets that name, not a "-24-filled" guess', () => {
+  const rule = (_pack, name, weight) => (weight === 'fill' ? /-filled$/.test(name) : weight === 'regular' ? !/-filled$/.test(name) : false)
+  const c = styleCandidates('tabler', 'star', rule)
+  assert.deepEqual(c.map((t) => `${t.id}:${t.name}`), ['regular:star', 'fill:star-filled'])
+  assert.deepEqual(ids(resolveStyles(c, { tabler: new Set(['star', 'star-filled']) }, () => true)), ['regular', 'fill'])
+})
+
+test('a pack that names its grid (Fluent) still gets its -24- names', () => {
+  const rule = (_pack, name, weight) => (weight === 'fill' ? /-24-filled$/.test(name) : weight === 'regular' ? /-24-regular$/.test(name) : false)
+  const c = styleCandidates('fluent', 'star-24-regular', rule)
+  assert.deepEqual(c.map((t) => t.name), ['star-24-regular', 'star-24-filled'])
+})

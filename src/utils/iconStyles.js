@@ -67,7 +67,11 @@ export function styleCandidates(pack, name, matchesWeight) {
   } else {
     // A bare or -24-regular name is Regular only where the pack's own rule says so; every
     // other suffix is a style only where the weight rules (or Fine/Light) name it.
+    // The `-24-` suffixes belong to packs that name their grid (Fluent). Elsewhere a `-24-filled`
+    // guess matches the pack's fill rule too and, coming first, shadows the real `-filled` name (Tabler).
+    const sized = own.suffix.startsWith('-24-')
     for (const suffix of ['', '-24-regular', ...WEIGHT_SUFFIXES]) {
+      if (!sized && suffix.startsWith('-24-')) continue
       const candidate = base + suffix
       const style = styleOf(pack, candidate, matchesWeight)
       if (!style || style.suffix !== suffix) continue
