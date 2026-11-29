@@ -146,7 +146,31 @@ function ProjectsPane({ opts, meta }) {
   )
 }
 
+// A pair of the user's own picture: what they have now, then the Pro result they tried.
+// `opts.proofPair` is [{ src, label, style? }, { src, label, style?, pro? }]; `style` is the
+// ground the picture sits on and `pro` marks the tried one with the lock.
+function PairPane({ pair, meta }) {
+  return (
+    <aside className="pg-pane" data-pane="proof" data-pair="">
+      <div className="pg-pair">
+        {pair.slice(0, 2).map((p, i) => (
+          <figure className="pg-pair-i" key={i}>
+            <div className="pg-pair-art" style={p.style}><img src={p.src} alt="" /></div>
+            <figcaption className={'pg-pair-cap' + (p.pro ? ' is-pro' : '')}>
+              {p.pro && <Lock />}
+              <span>{p.label}</span>
+            </figcaption>
+          </figure>
+        ))}
+      </div>
+      {meta.caption && <p className="pg-cap">{meta.caption}</p>}
+    </aside>
+  )
+}
+
 function ProofPane({ opts, meta }) {
+  const pair = Array.isArray(opts.proofPair) && opts.proofPair.length >= 2 && opts.proofPair.every((p) => p?.src) ? opts.proofPair : null
+  if (pair) return <PairPane pair={pair} meta={meta} />
   return (
     <aside className="pg-pane" data-pane="proof">
       <div className="pg-proof">{opts.proof}</div>
