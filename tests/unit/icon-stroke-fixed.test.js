@@ -27,7 +27,8 @@ test('Relative and Fixed are a two-way radio choice described by the live captio
   assert.match(src, /strokeScaleCaption\(\{ size, stroke, absolute: absStroke \}\)/)
   assert.match(src, /<p id="ied-stroke-note" className="ied-note">\s*\{strokeCaption\.prefix\}<b>\{strokeCaption\.effect\}<\/b>\{strokeCaption\.suffix\}\s*<\/p>/)
   // A fill-drawn icon gets the reason in the same place, said once, and no stroke controls.
-  assert.match(src, /<p id="ied-stroke-note" className="ied-note">\{caps\.note\}<\/p>/)
+  // While the artwork loads the same sentence is held (aria-hidden, inert) from the likeliest kind, so the line does not jump.
+  assert.match(src, /<p id="ied-stroke-note" className="ied-note">\{caps\.note \|\| NOTE_FILL\}<\/p>/)
   assert.doesNotMatch(src, /FILLED_NOTE/, 'the note comes from iconCapabilities, not a local constant')
 })
 
