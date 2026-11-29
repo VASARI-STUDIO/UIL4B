@@ -6,6 +6,7 @@ import fs from 'node:fs'
 import { read, stripComments } from './helpers/source-text.js'
 
 const SRC = stripComments(read('src/pages/IconLibrary.jsx'))
+const BRANDS = read('src/data/logoDevBrands.js')
 const map = () => {
   const body = SRC.match(/const DARK_LOGO_MARKS = Object\.freeze\(\{([^}]*)\}\)/)
   assert.ok(body, 'DARK_LOGO_MARKS is gone from IconLibrary.jsx')
@@ -17,7 +18,7 @@ test('every swapped brand is a curated Logo.dev brand and a mark SVG Logos ships
   assert.ok(Object.keys(marks).length >= 6)
   const names = JSON.parse(fs.readFileSync('public/iconify/collections/logos.json', 'utf8')).uncategorized
   for (const [domain, mark] of Object.entries(marks)) {
-    assert.ok(SRC.includes(`domain: '${domain}'`), `${domain} is not in LOGODEV_BRANDS`)
+    assert.ok(BRANDS.includes(`|${domain}'`), `${domain} is not in the Logo.dev brand list`)
     assert.ok(names.includes(mark), `SVG Logos has no ${mark}`)
   }
 })

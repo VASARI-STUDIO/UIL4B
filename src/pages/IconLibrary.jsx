@@ -36,6 +36,7 @@ import { openInNewTab } from '../utils/newTab'
 import { FREE_SAVE_LIMITS } from '../config/plans'
 import { collectionToNames, createCollectionLoader, createLimiter } from '../utils/iconifyCollectionCache'
 import { matchesRegular } from '../data/iconRegularRules'
+import { candidatePacks, resolveStyles, styleCandidates } from '../utils/iconStyles'
 import { COLORED_PACKS, STROKE_PACKS, cdnPackIsStroke, isGalleryEditable } from '../utils/iconEditable'
 import { loadPackHead } from '../data/iconHeads'
 import { isMulticolourSvg, isNearBlackMono, monochromeSvg } from '../utils/iconPaint'
@@ -99,6 +100,7 @@ import { isCountUnknownError } from '../utils/projectCount'
 import '../styles/deferred/library.css'
 import '../styles/pages/icon-editor.css'
 import '../styles/deferred/tool-shell.css'
+import { LOGODEV_BRANDS } from '../data/logoDevBrands.js'
 // The attribution line's own sheet. It is NOT in library.css, deliberately: a
 // licence condition should be editable — and reviewable — without opening a
 // 900-line shared stylesheet, and a rule that disappears by accident here is a
@@ -227,34 +229,6 @@ const logodevUrl = (ref, size = 128, theme) => {
   const path = clean.includes('.') ? encodeURIComponent(clean) : `name/${encodeURIComponent(clean)}`
   return `https://img.logo.dev/${path}?token=${LOGODEV_TOKEN}&size=${size}&format=png&retina=true${theme ? `&theme=${theme === 'light' ? 'light' : 'dark'}` : ''}`
 }
-// Curated popular brands for the browse grid — domains give the most reliable
-// match. Grouped loosely (tech · dev · social · finance · commerce · media).
-const LOGODEV_BRANDS = [
-  { name: 'Google', domain: 'google.com' }, { name: 'Apple', domain: 'apple.com' },
-  { name: 'Microsoft', domain: 'microsoft.com' }, { name: 'Amazon', domain: 'amazon.com' },
-  { name: 'Meta', domain: 'meta.com' }, { name: 'Netflix', domain: 'netflix.com' },
-  { name: 'Spotify', domain: 'spotify.com' }, { name: 'YouTube', domain: 'youtube.com' },
-  { name: 'X', domain: 'x.com' }, { name: 'Instagram', domain: 'instagram.com' },
-  { name: 'LinkedIn', domain: 'linkedin.com' }, { name: 'TikTok', domain: 'tiktok.com' },
-  { name: 'Discord', domain: 'discord.com' }, { name: 'Slack', domain: 'slack.com' },
-  { name: 'Reddit', domain: 'reddit.com' }, { name: 'Pinterest', domain: 'pinterest.com' },
-  { name: 'Twitch', domain: 'twitch.tv' }, { name: 'WhatsApp', domain: 'whatsapp.com' },
-  { name: 'GitHub', domain: 'github.com' }, { name: 'GitLab', domain: 'gitlab.com' },
-  { name: 'Figma', domain: 'figma.com' }, { name: 'Notion', domain: 'notion.so' },
-  { name: 'Vercel', domain: 'vercel.com' }, { name: 'Stripe', domain: 'stripe.com' },
-  { name: 'OpenAI', domain: 'openai.com' }, { name: 'Anthropic', domain: 'anthropic.com' },
-  { name: 'Cloudflare', domain: 'cloudflare.com' }, { name: 'Adobe', domain: 'adobe.com' },
-  { name: 'Dropbox', domain: 'dropbox.com' }, { name: 'Airbnb', domain: 'airbnb.com' },
-  { name: 'Uber', domain: 'uber.com' }, { name: 'PayPal', domain: 'paypal.com' },
-  { name: 'Visa', domain: 'visa.com' }, { name: 'Mastercard', domain: 'mastercard.com' },
-  { name: 'Shopify', domain: 'shopify.com' }, { name: 'Salesforce', domain: 'salesforce.com' },
-  { name: 'Nvidia', domain: 'nvidia.com' }, { name: 'Intel', domain: 'intel.com' },
-  { name: 'Tesla', domain: 'tesla.com' }, { name: 'Samsung', domain: 'samsung.com' },
-  { name: 'Sony', domain: 'sony.com' }, { name: 'Nike', domain: 'nike.com' },
-  { name: 'Coca-Cola', domain: 'coca-cola.com' }, { name: 'McDonald’s', domain: 'mcdonalds.com' },
-  { name: 'Disney', domain: 'disney.com' }, { name: 'Airtable', domain: 'airtable.com' },
-  { name: 'Zoom', domain: 'zoom.us' }, { name: 'Canva', domain: 'canva.com' },
-]
 
 // ── Free-tier daily copy allowance ────────────────────────────────────────────
 // Non-Pro users get FREE_COPIES_PER_DAY icon copies per LOCAL day, tracked as
@@ -1238,6 +1212,40 @@ const WINDOW_OVERSCAN_PX = 800
 // second rather than once per row. 24 divides into every column count the
 // grid uses on a phone (3, 4) and keeps a step to a few rows on desktop.
 const GHOST_STEP = 24
+// Ghosts keep every cell's element, so a list of thousands still costs the browser a layout over thousands of
+// nodes. Past this many ghosts above the window, the oldest whole rows are folded into one spacer of the same
+// total height: the scroll position does not move, and a list this long is never needed back in the DOM.
+const FAR_GHOSTS = 2400
+
+/** True when the first `n` cells of `next` are the same cells, in the same places, as in `prev`. */
+function sameLeadingCells(prev, next, n) {
+  if (!n || !prev || next.length < n || prev.length < n) return false
+  for (let i = 0; i < n; i++) {
+    const a = prev[i]
+    const b = next[i]
+    if (a !== b && !(a && b && a.id === b.id && a.pack === b.pack && a.name === b.name)) return false
+  }
+  return true
+}
+
+/** How many leading cells are folded into the spacer: whole rows only, and none while a ghosted cell holds focus. */
+function farOf(w) {
+  if (!w || !w.cols || w.upTo <= FAR_GHOSTS) return 0
+  const far = Math.floor((w.upTo - FAR_GHOSTS) / w.cols) * w.cols
+  return w.keep >= 0 && w.keep < far ? 0 : far
+}
+
+/** The height of the first `far` cells laid out as rows of `cols`, from the measured ghost heights. */
+function farHeight(w, far) {
+  let total = 0
+  const rows = far / w.cols
+  for (let r = 0; r < rows; r++) {
+    let row = 0
+    for (let c = 0; c < w.cols; c++) row = Math.max(row, w.h[r * w.cols + c] || 0)
+    total += row
+  }
+  return total + (rows - 1) * (w.gap || 0)
+}
 
 // ── Pure helpers (module scope — reused by the customizer + browse fns) ───────
 
@@ -1489,6 +1497,43 @@ function SimilarSection({ list, srcFor, onPick }) {
   )
 }
 
+// The "Styles" block: this icon in the other styles its pack draws. A tile opens that style in the
+// editor (the same swap a Similar tile makes). "Real size" redraws every tile at the 16 and 24px an
+// icon is usually shown at, so the styles that hold up small are easy to tell apart.
+function StylesSection({ tiles, packLabel, fullName, srcFor, onPick }) {
+  const [real, setReal] = useState(false)
+  return (
+    <div className="ied-sty" id="ied-sec-styles">
+      <div className="ied-lblrow">
+        <span className="ied-lbl" id="ied-sty-label">Styles</span>
+        <button type="button" role="switch" aria-checked={real} className="ied-tn ied-sty-real" onClick={() => setReal(r => !r)}>Real size</button>
+      </div>
+      <p className="ied-note">This icon in {packLabel}’s other styles. Pick one to edit and export it.</p>
+      <div className="ied-sty-grid" role="group" aria-labelledby="ied-sty-label">
+        {tiles.map(t => (
+          <button
+            key={t.id}
+            type="button"
+            className="ied-sty-tile"
+            data-style={t.id}
+            aria-pressed={t.current}
+            aria-label={t.current ? `${t.label}, current style` : `Open in ${t.label}`}
+            onClick={() => { if (!t.current) onPick?.({ id: `${t.pack}:${t.name}`, pack: t.pack, name: t.name, cdn: true }) }}
+          >
+            <span className="ied-sty-art" data-real={real ? 'true' : undefined}>
+              {(real ? [16, 24] : [32]).map(px => (
+                <img key={px} src={srcFor(t, px)} width={px} height={px} alt="" />
+              ))}
+            </span>
+            <span className="nm">{t.label}</span>
+          </button>
+        ))}
+      </div>
+      <Link className="ied-sty-all" to={`/create/icons/${encodeURIComponent(fullName)}/styles`}>See every style</Link>
+    </div>
+  )
+}
+
 // What the stage says while its art is missing: Loading… for a screen reader only, or
 // that it could not load, with a way to ask again.
 function StageMsg({ failed, onRetry }) {
@@ -1693,6 +1738,8 @@ function IconCustomizer({ icon, addMode, isPro, saveLimit = Infinity, openerRef,
     requestAnimationFrame(() => groundGroupRef.current?.querySelector(`.ied-bgb[data-g="${g}"]`)?.focus())
   }
   const [copied, setCopied] = useState('')
+  // Free copies used today, read once on open and refreshed after each counted copy.
+  const [copiesUsed, setCopiesUsed] = useState(readCopyCount)
   // The file format the Download button hands over; it follows the account.
   const [dlFormat, setDlFormat] = useState(() => readDownloadFormat())
   const [savedState, setSavedState] = useState(() => (icon?.custom ? 'saved' : 'idle'))
@@ -1817,8 +1864,31 @@ function IconCustomizer({ icon, addMode, isPro, saveLimit = Infinity, openerRef,
     return () => { cancelled = true }
   }, [activeIcon, isPro])
 
+  // The same icon in the other styles its pack draws (Regular, Fine, Bold, Fill, Duo ...). Only a
+  // plain CDN icon has any; the list is keyed by icon identity like the Similar one.
+  const [styles, setStyles] = useState({ id: null, list: [] })
+  useEffect(() => {
+    if (!activeIcon?.cdn || activeIcon.custom || activeIcon.pasted) return
+    if (isAnimatedPack(activeIcon.pack)) return
+    const { pack, name } = activeIcon
+    if (!pack || !name) return
+    const candidates = styleCandidates(pack, name, matchesWeight)
+    if (candidates.length < 2) return
+    const id = activeIcon.id || `${pack}:${name}`
+    const tier = isPro ? 'paid' : 'free'
+    let cancelled = false
+    Promise.all(candidatePacks(candidates).map(p => getCollectionNames(p).then(({ names }) => [p, new Set(names)])))
+      .then(entries => {
+        if (cancelled) return
+        setStyles({ id, list: resolveStyles(candidates, Object.fromEntries(entries), (p, n) => canSeeIcon(p, n, tier)) })
+      })
+      .catch(() => { /* non-fatal: no Styles block */ })
+    return () => { cancelled = true }
+  }, [activeIcon, isPro])
+
   const currentId = activeIcon ? (activeIcon.id || `${activeIcon.pack}:${activeIcon.name}`) : null
   const similarList = similar.id === currentId ? similar.list : []
+  const styleTiles = styles.id === currentId ? styles.list : []
   const fetchedBase = fetched.id === currentId ? fetched.svg : null
   const loadErr = fetched.id === currentId ? fetched.err : false
   // Synchronous seed from the module caches — an icon whose markup was already
@@ -2218,7 +2288,7 @@ function IconCustomizer({ icon, addMode, isPro, saveLimit = Infinity, openerRef,
     if (ok) onCopy?.(serializedOutput, { written: true })
     else if (onCopy) ok = (await onCopy(serializedOutput)) === true
     if (!ok) return
-    if (!isPro) bumpCopyCount()
+    if (!isPro) { bumpCopyCount(); setCopiesUsed(readCopyCount()) }
     trackIconCopy(activeIcon?.pack || null, activeIcon?.name || 'icon')
     setCopied('svg')
     setTimeout(() => setCopied(''), 2000)
@@ -2230,7 +2300,7 @@ function IconCustomizer({ icon, addMode, isPro, saveLimit = Infinity, openerRef,
     if (!isPro && readCopyCount() >= FREE_COPIES_PER_DAY) { showProGate('copies'); return }
     const ok = await writeClipboard(serializedOutput)
     if (!ok) return
-    if (!isPro) bumpCopyCount()
+    if (!isPro) { bumpCopyCount(); setCopiesUsed(readCopyCount()) }
     trackIconCopy(activeIcon?.pack || null, activeIcon?.name || 'icon')
     setCopied('code')
     setTimeout(() => setCopied(''), 2000)
@@ -2845,6 +2915,15 @@ function IconCustomizer({ icon, addMode, isPro, saveLimit = Infinity, openerRef,
                   ))}
                 </div>
               )}
+              {styleTiles.length > 1 && (
+                <StylesSection
+                  tiles={styleTiles}
+                  fullName={`${activeIcon.pack}:${activeIcon.name}`}
+                  packLabel={/^icon-park-/.test(activeIcon.pack) ? 'IconPark' : packName}
+                  srcFor={(t, px) => buildSvgUrl(API_HOSTS[0], t.pack, t.name, { size: px, color: ownColours ? undefined : themeInk })}
+                  onPick={onPick}
+                />
+              )}
               <div>
                 <div className="ied-lblrow">
                   <label className="ied-lbl" id="ied-colour-label">Colour</label>
@@ -3265,6 +3344,11 @@ function IconCustomizer({ icon, addMode, isPro, saveLimit = Infinity, openerRef,
                   )}
                 </button>
               </div>
+              {!isPro && (
+                <p className="ied-note ied-copies" role="status">
+                  {Math.max(0, FREE_COPIES_PER_DAY - copiesUsed)} of {FREE_COPIES_PER_DAY} free copies left today
+                </p>
+              )}
             </>
           )}
         </div>
@@ -3277,6 +3361,9 @@ function IconCustomizer({ icon, addMode, isPro, saveLimit = Infinity, openerRef,
 // Parsed catalogues survive remounts in memory and reloads in localStorage.
 // Each caller applies its own style filter to the unfiltered names.
 const COLLECTION_CACHE = new Map()
+// Does this pack's loaded catalogue list this name? Used by the end-band tease, whose built-in drawings keep
+// names a pack may since have renamed. A pack not loaded yet lists nothing, so nothing is drawn for it.
+const packListsName = (prefix, name) => !!COLLECTION_CACHE.get(prefix)?.names?.includes(name)
 
 // Browse functions take false (plain), true (Try again) or 'chip' (a pack or group chip click).
 // Only 'chip' carries the retry floor; Try again requests at once.
@@ -3363,8 +3450,6 @@ const forgetAnimatedSets = () => purgeAnimatedCaches({
 const liveCredit = (pack) => COLLECTION_CACHE.get(pack)?.credit || null
 
 const PAGE_SIZE = 120
-// The first page plus three automatic ones; past this the grid waits for a press.
-const AUTO_REVEAL_LIMIT = PAGE_SIZE * 4
 // Cells mounted per frame when a page is revealed (PAGE_SIZE / 3).
 const REVEAL_CHUNK = 40
 
@@ -4624,27 +4709,25 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
   // visibility changes, but a new one always reports once on observe(), so the
   // reveal restarts from the current `visible` instead of waiting for a scroll.
   //
-  // THE SCROLL STOPS LOADING BY ITSELF after three automatic pages
-  // (AUTO_REVEAL_LIMIT). From there the sentinel is a "Show more icons" button,
-  // so the close and footer under the grid can be reached by scrolling, by
-  // keyboard and by landmark; one press reveals the next page the same way.
+  // THE SCROLL NEVER STOPS LOADING while the list has more: there is no page cap. What keeps a long scroll cheap is
+  // that each page still arrives REVEAL_CHUNK cells per frame, and that the cells far above the window are swapped
+  // for height-only ghosts (see `win` below), so the mounted cell count stays bounded however far the list runs.
+  // The footer under a list this long is reached by the "Skip to the footer" link above the grid, not by scrolling.
   //
   // `visible` and `icons.length` are read through refs, not the closure. An
   // observer callback can already be queued when the last chunk lands, and it
-  // still holds the revealPage built for the render before it (visible 440): it
-  // would start one more page from there and overshoot the limit to 560. The
-  // refs always hold the latest count, so that late callback sees 480 and stops.
-  // They are written in render so a stale passive effect can never move them back.
+  // still holds the revealPage built for the render before it: it would start a
+  // second page from a stale count. The refs always hold the latest count, so a
+  // late callback starts from where the reveal really is. They are written in
+  // render so a stale passive effect can never move them back.
   const revealRef = useRef(0)
   const visibleRef = useRef(visible)
   const totalRef = useRef(icons.length)
   visibleRef.current = visible
   totalRef.current = icons.length
-  // Only the button passes `manual`; the observer stops at AUTO_REVEAL_LIMIT.
-  const revealPage = useCallback((manual) => {
+  const revealPage = useCallback(() => {
     if (revealRef.current) return
     const from = visibleRef.current
-    if (manual !== true && from >= AUTO_REVEAL_LIMIT) return
     const target = Math.min(from + PAGE_SIZE, totalRef.current)
     if (target <= from) return
     let upTo = from
@@ -5361,6 +5444,8 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
     return pickTeaseIcons({
       icons: builtin.icons,
       shownNames: icons.slice(0, visible).map((i) => i.name),
+      shownIds: icons.slice(0, visible).map((i) => i.id),
+      isReal: packListsName,
       // A search band draws no more stand-ins than the matches it counts, so
       // "3 icons match" sits over three faded shapes, not two full rows.
       count: teaseBand === 'empty' || teaseBand === 'end'
@@ -5512,7 +5597,9 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
     }
   }, [gated, source])
   const [win, setWin] = useState({ list: icons, upTo: 0, h: [], keep: -1 })
-  if (win.list !== icons) setWin({ list: icons, upTo: 0, h: [], keep: -1 })
+  // A longer list whose ghosted cells are the same cells (a late pack landing after the window, or a page of the
+  // same list) keeps its ghosts: starting over would mount every cell already revealed in one commit.
+  if (win.list !== icons) setWin(sameLeadingCells(win.list, icons, win.upTo) ? { ...win, list: icons } : { list: icons, upTo: 0, h: [], keep: -1 })
   const windowed = !isMyIcons && !gated && shown.length > PAGE_SIZE
   useEffect(() => {
     const grid = gridRef.current
@@ -5535,6 +5622,8 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
       // Cells only: a grouped grid also holds full-width pack heading rows, and
       // every index below (ghost step, stored heights, the kept cell) is a cell index.
       const kids = grid.querySelectorAll(':scope > .ic')
+      // The cells folded into the spacer are not in the DOM: kid 0 is cell `far`.
+      const far = farOf(win)
       // Cells were added (or swapped for ghosts) since the last read, so the page
       // has layout pending. Reading a rect now would force it inside this
       // callback; the frame lays it out anyway, and the next frame reads clean.
@@ -5551,20 +5640,31 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
         if (kids[mid].getBoundingClientRect().bottom < -WINDOW_OVERSCAN_PX) lo = mid + 1
         else hi = mid
       }
-      const upTo = lo - (lo % GHOST_STEP)
+      const first = lo + far
+      const upTo = first - (first % GHOST_STEP)
       // Ghost everything above the window except the focused cell, or keyboard
       // focus would fall to <body>. (Capping `upTo` at the focused cell instead
       // left the whole grid whole once cell 0 had been clicked.)
-      const focused = grid.contains(document.activeElement)
+      const focusedKid = grid.contains(document.activeElement)
         ? Array.prototype.indexOf.call(kids, document.activeElement.closest('.ig > .ic'))
         : -1
+      const focused = focusedKid >= 0 ? focusedKid + far : -1
       const keep = focused >= 0 && focused < upTo ? focused : -1
       if (upTo === win.upTo && keep === win.keep) return
       if (upTo <= win.upTo) { setWin({ ...win, upTo, keep }); return }
       // Read every height first, then commit once: one layout, no thrash.
       const h = win.h.slice()
-      for (let i = win.upTo; i < upTo; i++) h[i] = kids[i].getBoundingClientRect().height
-      setWin({ list: icons, upTo, h, keep })
+      for (let i = win.upTo; i < upTo; i++) h[i] = kids[i - far].getBoundingClientRect().height
+      // The column count and row gap only matter once there are enough ghosts to fold. A grid with pack
+      // headings between its rows is never folded (cols 0): a heading's height is not a cell's.
+      let cols = 0
+      let gap = 0
+      if (upTo > FAR_GHOSTS && !grid.querySelector(':scope > .ig-pack-head')) {
+        const cs = getComputedStyle(grid)
+        cols = cs.gridTemplateColumns.split(' ').filter(Boolean).length
+        gap = parseFloat(cs.rowGap) || 0
+      }
+      setWin({ list: icons, upTo, h, keep, cols, gap })
     }
     const schedule = () => { if (!raf) raf = requestAnimationFrame(update) }
     const sizeWatch = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(([entry]) => {
@@ -5652,7 +5752,10 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
   const recentsShowPack = useMemo(() => gridShowsPack(visibleRecents), [visibleRecents])
   const renderGrid = (list, showPack = mainShowPack, ghosts = null) => {
     const ghostAt = (idx) => (ghosts && idx < ghosts.upTo && idx !== ghosts.keep ? ghosts.h[idx] : 0)
-    return list.map((icon, idx) => renderCell(icon, idx, showPack, ghostAt(idx)))
+    const far = ghosts ? farOf(ghosts) : 0
+    const cells = (far ? list.slice(far) : list).map((icon, i) => renderCell(icon, i + far, showPack, ghostAt(i + far)))
+    if (!far) return cells
+    return [<div key="ig-gap" className="ig-gap" aria-hidden="true" style={{ gridColumn: '1 / -1', height: farHeight(ghosts, far) }} />, ...cells]
   }
 
   // Reserve the first page's count and pack layout before catalogue names arrive.
@@ -5981,6 +6084,24 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
                 empty grid container still occupies its gap and reads as a grid
                 that failed to fill — the "cell that failed to load" shape this
                 file has been fixed for twice. The wall is the whole answer. */}
+            {/* The list loads as it is scrolled and has no end to reach, so a keyboard user gets a way past it:
+                the link moves focus to the footer, and the grid does not load on while they are there. */}
+            {windowed && (
+              <a
+                className="skip-link"
+                href="#icon-footer"
+                onClick={(e) => {
+                  e.preventDefault()
+                  const foot = document.querySelector('footer.sp-footer')
+                  if (!foot) return
+                  foot.setAttribute('tabindex', '-1')
+                  foot.focus()
+                  foot.scrollIntoView({ block: 'start' })
+                }}
+              >
+                Skip to the footer
+              </a>
+            )}
             {!gated && (
               <div className="ig" ref={gridRef}>
                 {loading && icons.length === 0
@@ -6000,15 +6121,7 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
 
             {waitingStatus && !gated && <p className="ig-status" aria-live="polite">Loading icons…</p>}
 
-            {hasMore && (visible < AUTO_REVEAL_LIMIT
-              ? <div ref={sentinelRef} className="ig-sentinel" />
-              : (
-                <div className="ig-more">
-                  <button type="button" className="lib-btn" onClick={() => revealPage(true)}>
-                    {`Show ${Math.min(PAGE_SIZE, icons.length - visible).toLocaleString()} more icons`}
-                  </button>
-                </div>
-              ))}
+            {hasMore && <div ref={sentinelRef} className="ig-sentinel" />}
 
             {loading && icons.length > 0 && (
               <p className="ig-status">Loading more…</p>

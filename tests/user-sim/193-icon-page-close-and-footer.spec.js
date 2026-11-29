@@ -3,22 +3,21 @@
 // /create/icons, /create/icons/groups and /create/emoji end at SpectrumFooter, outside <main>. The icon sets'
 // licence credits live in the footer's `.sp-footer-notice` row, not in a strip under the grid. The only call
 // to action a viewer meets before the footer is the Icon panel's own end block (spec 184 and spec 194). Past
-// three automatic pages the grid's scroll sentinel becomes a "Show N more icons" button, so the footer can be
-// reached by scrolling.
+// the list loads without a cap as it is scrolled, and a "Skip to the footer" link reaches the footer.
 //
 // What a person relies on, and what this file pins (expected values written out, not read from src):
 //   - exactly one contentinfo and one main on each route, no `.ig-credit` strip, no `.ig-close` block, no
 //     spectrum strip and none of the old close's words, on all three tabs;
 //   - the licence row names every set on screen with its licence and a link out, then "Every licence in
 //     full" to /credits; the Emoji tab and the Groups index have no licence row; a group names its own sets;
-//   - after three automatic pages the grid waits for a press, and the footer is reachable by scrolling;
+//   - the grid loads on past 480 cells until the list is in, and the footer link reaches the footer;
 //   - nothing scrolls sideways at 320, 390, 768 or 1440;
 //   - Tab runs from the end block's last action into the footer.
 //
 // HOW TO SEE EACH FAIL (src/ unless named):
 //   CreateTool.jsx renders a second footer on the icon routes          -> "one contentinfo" and "licence row"
 //   IconEmojiLibrary.jsx renders a .ig-close block or a SpectrumRamp     -> "no close, no strip" and "nothing scrolls sideways"
-//   IconLibrary.jsx goes back to the bare sentinel (no .ig-more)         -> "Show 120 more icons"
+//   IconLibrary.jsx stops revealing at 480 again (an AUTO_REVEAL_LIMIT)    -> "keeps loading past 480 cells"
 //   IconCredits.jsx drops the links, or IconGroups stops reporting        -> "licence row" and "group"
 import { test, expect } from './base.js'
 import { chooseMenuOption, go, signIn, watch } from './helpers.js'
@@ -227,7 +226,7 @@ test.describe('keyboard', () => {
   })
 })
 
-// ── After three automatic pages the grid waits for a press ────────────────────────────────────────
+// ── The grid loads without a cap ────────────────────────────────────────
 const TOTAL = 800
 const NAME = (i) => `more-${String(i).padStart(3, '0')}`
 const BODY = '<path fill="none" stroke="currentColor" stroke-width="2" d="M3 12h18"/>'
@@ -271,12 +270,12 @@ async function choosePack(page, pack) {
   }
 }
 
-test.describe('Show N more icons', () => {
+test.describe('Endless loading', () => {
   test.skip(isLiveIconify(), 'the live API decides which icons exist; this spec controls the answers')
   test.use({ viewport: { width: 1440, height: 900 } })
 
-  test('a signed-in viewer reaches the footer after three loads, then presses on one page at a time', async ({ page }) => {
-    watch(page, 'a Pro designer scrolling the whole icon list to reach the footer')
+  test('the grid keeps loading past 480 cells until the whole list is in, and the footer link reaches the footer', async ({ page }) => {
+    watch(page, 'a Pro designer scrolling the whole icon list')
     await serveLucide(page)
     await signIn(page, { plan: 'pro' })
     await go(page, '/create/icons')
@@ -284,44 +283,22 @@ test.describe('Show N more icons', () => {
     await expect(page.locator(iconCell(NAME(0)))).toBeVisible({ timeout: 20_000 })
 
     const cells = () => page.locator('.ig .ic').count()
-    const more = page.locator('.ig-more').getByRole('button')
-    // Three automatic pages: the first 120 and three more, each as the end of the grid scrolls into view,
-    // then the button. The grid must stop at exactly 480: an observer callback queued during the last chunk
-    // (at 440) used to start one more page from a stale count and reach 560.
+    // No page cap and no "Show more" button: scrolling the end of the grid into view loads on until every name is in.
     await expect.poll(async () => {
-      await page.evaluate(() => document.querySelector('.ig-sentinel, .ig-more')?.scrollIntoView({ block: 'end' }))
-      return page.locator('.ig-more').count()
-    }, { timeout: 30_000, message: 'the sentinel never became a button' }).toBe(1)
-    await expect(more).toBeVisible()
-    // Let a reveal still in flight land before counting.
-    let was = -1
-    await expect.poll(async () => { const c = await cells(); const same = c === was; was = c; return same }, { intervals: [300], timeout: 10_000 }).toBe(true)
-    const auto = await cells()
-    expect(auto, 'the first page and three automatic ones, and not a cell more').toBe(480)
-    await expect(more).toHaveText(`Show ${Math.min(120, TOTAL - auto)} more icons`)
+      await page.evaluate(() => document.querySelector('.ig-sentinel')?.scrollIntoView({ block: 'end' }))
+      return cells()
+    }, { timeout: 30_000, message: 'the grid stopped loading before the whole list was in' }).toBe(TOTAL)
+    await expect(page.locator('.ig-more')).toHaveCount(0)
     await expect(page.locator('.ig-sentinel')).toHaveCount(0)
 
-    // The foot of the page is reachable, and the grid does not run on while we are there.
-    await footer(page).scrollIntoViewIfNeeded()
+    // Keyboard users get a link past the list: it moves focus to the footer.
+    await page.evaluate(() => window.scrollTo(0, 0))
+    const skip = page.getByRole('link', { name: 'Skip to the footer' })
+    await skip.focus()
+    await skip.press('Enter')
+    await expect(footer(page)).toBeFocused()
     await expect(footer(page)).toBeInViewport()
     await expectNoClose(page, 'the foot of a Pro viewer’s list')
-    await page.evaluate(() => new Promise((done) => {
-      let n = 0
-      const tick = () => (++n < 30 ? requestAnimationFrame(tick) : done())
-      requestAnimationFrame(tick)
-    }))
-    expect(await cells(), 'nothing loaded by itself at the foot of the page').toBe(auto)
-
-    // One press reveals one page; the label counts what is left; the last press removes the button.
-    let have = auto
-    while (have < TOTAL) {
-      await expect(more).toHaveText(`Show ${Math.min(120, TOTAL - have)} more icons`)
-      const want = Math.min(have + 120, TOTAL)
-      await more.click()
-      await expect.poll(cells, { timeout: 15_000, message: `one press from ${have} cells` }).toBe(want)
-      have = want
-    }
-    await expect(page.locator('.ig-more'), 'the whole list is in; no button left').toHaveCount(0)
     await expect(page.getByRole('contentinfo')).toHaveCount(1)
   })
 

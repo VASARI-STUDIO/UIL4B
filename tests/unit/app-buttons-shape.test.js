@@ -95,7 +95,8 @@ const KEEP = {
     // Save, Copy in the code box) and round icon buttons (rotate, flip) are 12px fields and controls.
     // The editor's one primary button (Copy SVG, Upgrade to Pro) is still a pill.
     // The phone jump row (Stroke, Line style, Rotate, Code) is four 12px tonal fields with a label over a value.
-    'ied-cell-s', 'ied-tile', 'ied-sim', 'ied-chip', 'ied-tn', 'ied-ib', 'ied-jb',
+    // A Styles tile is a card holding one style's drawing and name, like a Similar tile.
+    'ied-cell-s', 'ied-tile', 'ied-sim', 'ied-sty-tile', 'ied-chip', 'ied-tn', 'ied-ib', 'ied-jb',
     // an export template choice without a thumbnail is a bordered card holding its name and description
     'exp-tpl-tile',
     // a Gradient Generator preset is a tile: swatch, name and use, in one bordered card
