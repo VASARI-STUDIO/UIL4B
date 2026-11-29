@@ -29,7 +29,7 @@ const WIDTHS = [
   { name: '390', size: { width: 390, height: 844 }, count: 2 },
 ]
 const FILES = [
-  { id: 'guidelines', cat: 'Guidelines', total: 26, wayOut: 'Use the free Guidelines (Label)' },
+  { id: 'guidelines', cat: 'Guidelines', total: 27, wayOut: 'Use the free Guidelines (Label)' },
   { id: 'kit', cat: 'UI kit', total: 20, wayOut: 'Use the free UI kit (Standards)' },
 ]
 
@@ -73,10 +73,10 @@ test.describe('the gallery lists the premium ten first', () => {
       const panel = await open(page, { plan, file: f.id })
       const read = await readTemplates(panel)
       expect(read.names.slice(0, 10), 'premium, in id order').toEqual(PREMIUM)
-      if (f.id === 'guidelines') expect(read.names.slice(10, 13), 'Set Square, Dispatch and Doorlist, the eleventh to thirteenth, are Pro for the guidelines only').toEqual(['Set Square', 'Dispatch', 'Doorlist'])
+      if (f.id === 'guidelines') expect(read.names.slice(10, 14), 'Set Square, Dispatch, Doorlist and Market Day, the eleventh to fourteenth, are Pro for the guidelines only').toEqual(['Set Square', 'Dispatch', 'Doorlist', 'Market Day'])
       expect(read.names, 'every template once').toHaveLength(f.total)
       expect(new Set(read.names).size, 'no template twice').toBe(f.total)
-      if (f.id === 'guidelines') expect(read.names.slice(13, 16), 'Label, Swiss Field and Flyleaf follow, they are free').toEqual(['Label', 'Swiss Field', 'Flyleaf'])
+      if (f.id === 'guidelines') expect(read.names.slice(14, 17), 'Label, Swiss Field and Flyleaf follow, they are free').toEqual(['Label', 'Swiss Field', 'Flyleaf'])
       else expect(read.names[10], 'Standards follows, the kit is free in it').toBe('Standards')
       expect(read.names.indexOf('Presentation'), 'the classics come after').toBeGreaterThan(10)
     })
