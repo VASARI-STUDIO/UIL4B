@@ -162,3 +162,58 @@ html[data-reduced-motion="true"] .iel-page .igp-page img{transition:none}
 .iel-page .igp-page .igp-card-bar{display:block;height:10px;width:70%;border-radius:5px;background:var(--v3-rowp)}
 .iel-page .igp-page .igp-card-bar--short{height:8px;width:45%}
 @media(min-width:640px){.iel-page .igp-page .igp-card-preview svg{width:24px;height:24px}}
+
+/* ── Save to project, Something missing? ─────────────────────────────────
+   Two actions on their own row under the toolbar (the toolbar already holds
+   colour, weight and export, which fill a phone), one row that does not wrap.
+   Their labels stay: at 390 both fit in 358px. */
+.iel-page .igp-page .igp-actions{display:flex;flex-wrap:nowrap;align-items:center;gap:8px;min-width:0;margin-bottom:14px}
+.iel-page .igp-page .igp-act{flex:0 1 auto;min-width:0;min-height:36px;padding:0 12px;white-space:nowrap}
+.iel-page .igp-page .igp-act>span{overflow:hidden;text-overflow:ellipsis}
+.iel-page .igp-page .igp-act[aria-expanded="true"]{background:var(--igp-wash);border-color:var(--igp-line)}
+@media(pointer:coarse){.iel-page .igp-page .igp-act{min-height:44px}}
+
+.iel-page .igp-page .igp-find{display:flex;flex-direction:column;gap:8px;margin-bottom:14px;padding:12px 0 4px;border-top:1px solid var(--igp-hair)}
+.iel-page .igp-page .igp-find-label{font-size:13px;font-weight:560;color:var(--igp-ink)}
+.iel-page .igp-page .igp-find-input{
+  width:100%;min-height:40px;padding:0 12px;box-sizing:border-box;
+  border:1px solid var(--igp-line);border-radius:var(--btn-radius);background:transparent;color:var(--igp-ink);
+  font-family:var(--font);font-size:16px;
+}
+.iel-page .igp-page .igp-find-input:focus-visible{outline:2px solid var(--igp-ink);outline-offset:2px}
+@media(min-width:640px){.iel-page .igp-page .igp-find-input{font-size:14px}}
+.iel-page .igp-page .igp-find-status{display:flex;flex-direction:column;gap:6px;min-height:0}
+.iel-page .igp-page .igp-find-note{margin:0;font-size:13px;line-height:1.5;color:var(--igp-dim)}
+.iel-page .igp-page .igp-find-try{
+  display:inline;min-height:0;padding:0;border:0;background:none;color:var(--igp-ink);
+  font:inherit;font-weight:560;text-decoration:underline;text-underline-offset:2px;cursor:pointer;
+}
+.iel-page .igp-page .igp-find-try:focus-visible{outline:2px solid var(--igp-ink);outline-offset:2px;border-radius:4px}
+.iel-page .igp-page .igp-find-grid .ic[aria-pressed="true"]{background:var(--igp-wash);box-shadow:inset 0 0 0 1px var(--igp-line)}
+
+/* The project picker (GroupSavePicker): the editor's project rows in a dialog. */
+.igp-pick .igp-pick-body{display:flex;flex-direction:column;gap:12px}
+.igp-pick .igp-pick-note{margin:0;font-size:13px;line-height:1.5;color:var(--t2)}
+.igp-pick .igp-pick-note a{color:var(--t0);font-weight:560}
+.igp-pick .igp-pick-list{display:flex;flex-direction:column;gap:2px}
+.igp-pick .igp-pick-row{
+  display:flex;align-items:center;gap:8px;width:100%;min-height:44px;padding:0 12px;
+  border:0;border-radius:8px;background:transparent;color:var(--t0);
+  font-family:var(--font);font-size:14px;font-weight:500;text-align:left;cursor:pointer;
+}
+.igp-pick .igp-pick-row[aria-disabled="true"]{opacity:.56;cursor:default}
+.igp-pick .igp-pick-row:focus-visible{outline:2px solid var(--t0);outline-offset:-2px}
+@media(hover:hover){.igp-pick .igp-pick-row:not([aria-disabled="true"]):hover{background:var(--hvr)}}
+.igp-pick .igp-pick-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.igp-pick .igp-pick-tag{margin-left:auto;font-size:13px;font-weight:400;color:var(--t2);white-space:nowrap}
+.igp-pick .igp-pick-new{display:flex;flex-direction:column;gap:6px;padding:4px 12px}
+.igp-pick .igp-pick-new label{font-size:13px;font-weight:560;color:var(--t1)}
+.igp-pick .igp-pick-new-row{display:flex;gap:8px;align-items:center}
+.igp-pick .igp-pick-new-row input{
+  flex:1 1 auto;min-width:0;min-height:40px;padding:0 12px;box-sizing:border-box;
+  border:1px solid var(--border);border-radius:var(--btn-radius);background:transparent;color:var(--t0);
+  font-family:var(--font);font-size:16px;
+}
+.igp-pick .igp-pick-new-row input:focus-visible{outline:2px solid var(--t0);outline-offset:2px}
+.igp-pick .igp-pick-new-row .lib-btn{flex:0 0 auto;white-space:nowrap}
+.igp-pick .igp-pick-actions{display:flex;justify-content:flex-end;gap:8px}
