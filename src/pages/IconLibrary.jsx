@@ -1238,6 +1238,40 @@ const WINDOW_OVERSCAN_PX = 800
 // second rather than once per row. 24 divides into every column count the
 // grid uses on a phone (3, 4) and keeps a step to a few rows on desktop.
 const GHOST_STEP = 24
+// Ghosts keep every cell's element, so a list of thousands still costs the browser a layout over thousands of
+// nodes. Past this many ghosts above the window, the oldest whole rows are folded into one spacer of the same
+// total height: the scroll position does not move, and a list this long is never needed back in the DOM.
+const FAR_GHOSTS = 2400
+
+/** True when the first `n` cells of `next` are the same cells, in the same places, as in `prev`. */
+function sameLeadingCells(prev, next, n) {
+  if (!n || !prev || next.length < n || prev.length < n) return false
+  for (let i = 0; i < n; i++) {
+    const a = prev[i]
+    const b = next[i]
+    if (a !== b && !(a && b && a.id === b.id && a.pack === b.pack && a.name === b.name)) return false
+  }
+  return true
+}
+
+/** How many leading cells are folded into the spacer: whole rows only, and none while a ghosted cell holds focus. */
+function farOf(w) {
+  if (!w || !w.cols || w.upTo <= FAR_GHOSTS) return 0
+  const far = Math.floor((w.upTo - FAR_GHOSTS) / w.cols) * w.cols
+  return w.keep >= 0 && w.keep < far ? 0 : far
+}
+
+/** The height of the first `far` cells laid out as rows of `cols`, from the measured ghost heights. */
+function farHeight(w, far) {
+  let total = 0
+  const rows = far / w.cols
+  for (let r = 0; r < rows; r++) {
+    let row = 0
+    for (let c = 0; c < w.cols; c++) row = Math.max(row, w.h[r * w.cols + c] || 0)
+    total += row
+  }
+  return total + (rows - 1) * (w.gap || 0)
+}
 
 // ── Pure helpers (module scope — reused by the customizer + browse fns) ───────
 
@@ -3363,8 +3397,6 @@ const forgetAnimatedSets = () => purgeAnimatedCaches({
 const liveCredit = (pack) => COLLECTION_CACHE.get(pack)?.credit || null
 
 const PAGE_SIZE = 120
-// The first page plus three automatic ones; past this the grid waits for a press.
-const AUTO_REVEAL_LIMIT = PAGE_SIZE * 4
 // Cells mounted per frame when a page is revealed (PAGE_SIZE / 3).
 const REVEAL_CHUNK = 40
 
@@ -4624,27 +4656,25 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
   // visibility changes, but a new one always reports once on observe(), so the
   // reveal restarts from the current `visible` instead of waiting for a scroll.
   //
-  // THE SCROLL STOPS LOADING BY ITSELF after three automatic pages
-  // (AUTO_REVEAL_LIMIT). From there the sentinel is a "Show more icons" button,
-  // so the close and footer under the grid can be reached by scrolling, by
-  // keyboard and by landmark; one press reveals the next page the same way.
+  // THE SCROLL NEVER STOPS LOADING while the list has more: there is no page cap. What keeps a long scroll cheap is
+  // that each page still arrives REVEAL_CHUNK cells per frame, and that the cells far above the window are swapped
+  // for height-only ghosts (see `win` below), so the mounted cell count stays bounded however far the list runs.
+  // The footer under a list this long is reached by the "Skip to the footer" link above the grid, not by scrolling.
   //
   // `visible` and `icons.length` are read through refs, not the closure. An
   // observer callback can already be queued when the last chunk lands, and it
-  // still holds the revealPage built for the render before it (visible 440): it
-  // would start one more page from there and overshoot the limit to 560. The
-  // refs always hold the latest count, so that late callback sees 480 and stops.
-  // They are written in render so a stale passive effect can never move them back.
+  // still holds the revealPage built for the render before it: it would start a
+  // second page from a stale count. The refs always hold the latest count, so a
+  // late callback starts from where the reveal really is. They are written in
+  // render so a stale passive effect can never move them back.
   const revealRef = useRef(0)
   const visibleRef = useRef(visible)
   const totalRef = useRef(icons.length)
   visibleRef.current = visible
   totalRef.current = icons.length
-  // Only the button passes `manual`; the observer stops at AUTO_REVEAL_LIMIT.
-  const revealPage = useCallback((manual) => {
+  const revealPage = useCallback(() => {
     if (revealRef.current) return
     const from = visibleRef.current
-    if (manual !== true && from >= AUTO_REVEAL_LIMIT) return
     const target = Math.min(from + PAGE_SIZE, totalRef.current)
     if (target <= from) return
     let upTo = from
@@ -5512,7 +5542,9 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
     }
   }, [gated, source])
   const [win, setWin] = useState({ list: icons, upTo: 0, h: [], keep: -1 })
-  if (win.list !== icons) setWin({ list: icons, upTo: 0, h: [], keep: -1 })
+  // A longer list whose ghosted cells are the same cells (a late pack landing after the window, or a page of the
+  // same list) keeps its ghosts: starting over would mount every cell already revealed in one commit.
+  if (win.list !== icons) setWin(sameLeadingCells(win.list, icons, win.upTo) ? { ...win, list: icons } : { list: icons, upTo: 0, h: [], keep: -1 })
   const windowed = !isMyIcons && !gated && shown.length > PAGE_SIZE
   useEffect(() => {
     const grid = gridRef.current
@@ -5535,6 +5567,8 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
       // Cells only: a grouped grid also holds full-width pack heading rows, and
       // every index below (ghost step, stored heights, the kept cell) is a cell index.
       const kids = grid.querySelectorAll(':scope > .ic')
+      // The cells folded into the spacer are not in the DOM: kid 0 is cell `far`.
+      const far = farOf(win)
       // Cells were added (or swapped for ghosts) since the last read, so the page
       // has layout pending. Reading a rect now would force it inside this
       // callback; the frame lays it out anyway, and the next frame reads clean.
@@ -5551,20 +5585,31 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
         if (kids[mid].getBoundingClientRect().bottom < -WINDOW_OVERSCAN_PX) lo = mid + 1
         else hi = mid
       }
-      const upTo = lo - (lo % GHOST_STEP)
+      const first = lo + far
+      const upTo = first - (first % GHOST_STEP)
       // Ghost everything above the window except the focused cell, or keyboard
       // focus would fall to <body>. (Capping `upTo` at the focused cell instead
       // left the whole grid whole once cell 0 had been clicked.)
-      const focused = grid.contains(document.activeElement)
+      const focusedKid = grid.contains(document.activeElement)
         ? Array.prototype.indexOf.call(kids, document.activeElement.closest('.ig > .ic'))
         : -1
+      const focused = focusedKid >= 0 ? focusedKid + far : -1
       const keep = focused >= 0 && focused < upTo ? focused : -1
       if (upTo === win.upTo && keep === win.keep) return
       if (upTo <= win.upTo) { setWin({ ...win, upTo, keep }); return }
       // Read every height first, then commit once: one layout, no thrash.
       const h = win.h.slice()
-      for (let i = win.upTo; i < upTo; i++) h[i] = kids[i].getBoundingClientRect().height
-      setWin({ list: icons, upTo, h, keep })
+      for (let i = win.upTo; i < upTo; i++) h[i] = kids[i - far].getBoundingClientRect().height
+      // The column count and row gap only matter once there are enough ghosts to fold. A grid with pack
+      // headings between its rows is never folded (cols 0): a heading's height is not a cell's.
+      let cols = 0
+      let gap = 0
+      if (upTo > FAR_GHOSTS && !grid.querySelector(':scope > .ig-pack-head')) {
+        const cs = getComputedStyle(grid)
+        cols = cs.gridTemplateColumns.split(' ').filter(Boolean).length
+        gap = parseFloat(cs.rowGap) || 0
+      }
+      setWin({ list: icons, upTo, h, keep, cols, gap })
     }
     const schedule = () => { if (!raf) raf = requestAnimationFrame(update) }
     const sizeWatch = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(([entry]) => {
@@ -5652,7 +5697,10 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
   const recentsShowPack = useMemo(() => gridShowsPack(visibleRecents), [visibleRecents])
   const renderGrid = (list, showPack = mainShowPack, ghosts = null) => {
     const ghostAt = (idx) => (ghosts && idx < ghosts.upTo && idx !== ghosts.keep ? ghosts.h[idx] : 0)
-    return list.map((icon, idx) => renderCell(icon, idx, showPack, ghostAt(idx)))
+    const far = ghosts ? farOf(ghosts) : 0
+    const cells = (far ? list.slice(far) : list).map((icon, i) => renderCell(icon, i + far, showPack, ghostAt(i + far)))
+    if (!far) return cells
+    return [<div key="ig-gap" className="ig-gap" aria-hidden="true" style={{ gridColumn: '1 / -1', height: farHeight(ghosts, far) }} />, ...cells]
   }
 
   // Reserve the first page's count and pack layout before catalogue names arrive.
@@ -5981,6 +6029,24 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
                 empty grid container still occupies its gap and reads as a grid
                 that failed to fill — the "cell that failed to load" shape this
                 file has been fixed for twice. The wall is the whole answer. */}
+            {/* The list loads as it is scrolled and has no end to reach, so a keyboard user gets a way past it:
+                the link moves focus to the footer, and the grid does not load on while they are there. */}
+            {windowed && (
+              <a
+                className="skip-link"
+                href="#icon-footer"
+                onClick={(e) => {
+                  e.preventDefault()
+                  const foot = document.querySelector('footer.sp-footer')
+                  if (!foot) return
+                  foot.setAttribute('tabindex', '-1')
+                  foot.focus()
+                  foot.scrollIntoView({ block: 'start' })
+                }}
+              >
+                Skip to the footer
+              </a>
+            )}
             {!gated && (
               <div className="ig" ref={gridRef}>
                 {loading && icons.length === 0
@@ -6000,15 +6066,7 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
 
             {waitingStatus && !gated && <p className="ig-status" aria-live="polite">Loading icons…</p>}
 
-            {hasMore && (visible < AUTO_REVEAL_LIMIT
-              ? <div ref={sentinelRef} className="ig-sentinel" />
-              : (
-                <div className="ig-more">
-                  <button type="button" className="lib-btn" onClick={() => revealPage(true)}>
-                    {`Show ${Math.min(PAGE_SIZE, icons.length - visible).toLocaleString()} more icons`}
-                  </button>
-                </div>
-              ))}
+            {hasMore && <div ref={sentinelRef} className="ig-sentinel" />}
 
             {loading && icons.length > 0 && (
               <p className="ig-status">Loading more…</p>

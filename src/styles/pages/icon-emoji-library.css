@@ -321,7 +321,6 @@ html[data-reduced-motion="true"] .iel-page .emd-style-save:active{transform:none
 
 
 /* The press-to-continue button that replaces the automatic load past three pages. */
-.iel-page .ig-more{display:flex;justify-content:center;padding:var(--s-5) 0 var(--s-2)}
 
 /* "Send feedback" in the masthead's status line: a quiet text button, because
    these routes have no floating Feedback button and no More menu. The ground is
