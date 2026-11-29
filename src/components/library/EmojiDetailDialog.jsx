@@ -1,7 +1,8 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
-import { Link } from 'react-router-dom'
 import useModalDialog from '../../hooks/useModalDialog'
 import { useSubscription } from '../../contexts/SubscriptionContext'
+import { useProModal } from '../../contexts/ProModalContext'
+import openEmojiExportCta from './emojiExportCta'
 import { EMOJI_STYLE_SETS, styleIconName } from '../../utils/emojiStyleNames'
 import { requestGlyphExport, glyphPngBlob } from '../../utils/glyphExport'
 import { saveBlobAs } from '../../utils/iconDownload'
@@ -18,7 +19,7 @@ import EmojiStyles from './EmojiStyles'
 // glyph itself is copy-only: it is whatever the visitor's system font draws, which
 // is not ours to hand out as a file. The Styles tiles only preview; the Export
 // section asks the server for the picked set's art (SVG, or a PNG it draws; credit included),
-// and it is Pro only: Free viewers see a locked row that links to /plans.
+// and it is Pro only: Free viewers see a locked row that opens the Pro popup for emoji export.
 //
 // The frame is the customiser's (`icust-*`: a centred dialog on desktop, a
 // bottom sheet on a phone). The body is not: `.icust-body` becomes a two-column
@@ -107,6 +108,7 @@ export default function EmojiDetailDialog({ emoji, tone: pageTone, onClose, onCo
   const [picked, setPicked] = useState('')
   const [drawnKey, setDrawnKey] = useState('')
   const { isPro, planKnown } = useSubscription()
+  const { openProModal } = useProModal()
 
   // Both tables are separate fetched files. A cold open shows the code points
   // and the entity at once (they are computed) and fills the rest in.
@@ -231,7 +233,7 @@ export default function EmojiDetailDialog({ emoji, tone: pageTone, onClose, onCo
           {planKnown !== false && !isPro && (
             <section className="emd-export emd-export--lock" aria-labelledby="emd-export-h">
               <h3 className="emd-export-h" id="emd-export-h">Export</h3>
-              <Link className="emd-lock" to="/plans" target="_blank" rel="noopener">
+              <button type="button" className="emd-lock" aria-haspopup="dialog" onClick={(e) => openEmojiExportCta(openProModal, shown, e.currentTarget)}>
                 <svg viewBox="0 0 24 24" width="20" height="20" fill="none" aria-hidden="true">
                   <rect x="5" y="11" width="14" height="9" rx="2" stroke="currentColor" strokeWidth="1.8" />
                   <path d="M8 11V8a4 4 0 0 1 8 0v3" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
@@ -240,7 +242,7 @@ export default function EmojiDetailDialog({ emoji, tone: pageTone, onClose, onCo
                   <span className="emd-lock-head">Export on Pro</span>
                   <span className="emd-lock-sub">SVG and PNG of each art style</span>
                 </span>
-              </Link>
+              </button>
             </section>
           )}
           {isPro && exportPrefix && name && <EmojiExport prefix={exportPrefix} name={name} toneId={tonePick?.id || ''} />}

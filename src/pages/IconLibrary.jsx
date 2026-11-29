@@ -46,6 +46,7 @@ import { concatenatePackLists, orderIconsByPack } from '../utils/iconPackOrder'
 import { consumeIconDraft, readIconDraft, validateIconDraft } from '../utils/iconHandoff'
 import { clearPreviewDraft, readPreviewDraft, stampPreviewDraft, writePreviewDraft } from '../utils/iconPreviewDraft'
 import { BACK_TO_FREE_NOTE, proPreview } from '../utils/iconProPreview'
+import { lineTryKey, tryCopy } from '../utils/iconProTry'
 import {
   STROKE_PX, STROKE_REFERENCE_SIZE, STROKE_UNIT_REF, customIconStroke, draftStrokePx,
   markupHasStroke, parseViewBoxRect, stickyStrokePx, stickyStrokeToken, strokeAttrForPx, strokeScaleCaption,
@@ -57,7 +58,7 @@ import {
   NARROW_RAIL_BELOW, isPresetSize, isProSetting, parseCustomSize, railPresets,
 } from '../utils/iconSize'
 import {
-  DEFAULT_LINE_CAP, DEFAULT_LINE_JOIN, LINE_CORNERS, LINE_ENDS, LINE_STYLES, lineStyleOf,
+  DEFAULT_LINE_CAP, DEFAULT_LINE_JOIN, LINE_CORNERS, LINE_ENDS, LINE_STYLES, isProLineStyle, lineStyleOf,
 } from '../utils/iconLineStyle'
 import { WIDE_INK, inkShape } from '../utils/glyphShape'
 import { registerSymbolsSliced, symbolRef, touchSymbol } from '../utils/iconSprite'
@@ -2145,7 +2146,18 @@ function IconCustomizer({ icon, addMode, isPro, saveLimit = Infinity, openerRef,
   }, [previewing])
   const lineStyle = lineStyleOf(cap, join)
   const splitShown = splitOpen || !lineStyle
-  const pickLineStyle = (s) => { setCap(s.cap); setJoin(s.join); markDirty() }
+  const pickLineStyle = (s, el) => {
+    if (!isPro && s.pro) { tryPro(lineTryKey(s.id), el, { cap: s.cap, join: s.join, caption: s.name }); return }
+    setCap(s.cap); setJoin(s.join); markDirty()
+  }
+  // A Free viewer pressing an ends or corners option that makes a Pro pair: nothing changes, the popup names it.
+  const pickEndsCorners = (el, nextCap, nextJoin) => {
+    if (!isPro && isProLineStyle(nextCap, nextJoin)) {
+      tryPro(lineTryKey(lineStyleOf(nextCap, nextJoin)?.id), el, { cap: nextCap, join: nextJoin, caption: 'Custom ends and corners' })
+      return
+    }
+    setSplitOpen(true); setCap(nextCap); setJoin(nextJoin); markDirty()
+  }
   // The rail's five drawings: the icon exported at each preset with the settings now on screen.
   const railArt = useMemo(() => {
     if (!baseSvgText) return {}
@@ -2317,7 +2329,7 @@ function IconCustomizer({ icon, addMode, isPro, saveLimit = Infinity, openerRef,
   // utils/iconDownload.js; the result tells the button what to show.
   const handleDownload = async (format) => {
     if (!serializedOutput || previewing) return { status: 'none' }
-    if (format.kind === 'png' && !isPro) { showProGate('png'); return { status: 'none' } }
+    if (format.kind === 'png' && !isPro) { tryPro('export-png', null, { caption: 'PNG at 1x, 2x and 4x' }); return { status: 'none' } }
     if (!(await requireExportAccount('download this icon'))) return { status: 'cancelled' }
     const file = downloadFileName(activeIcon?.name, format)
     try {
@@ -2335,7 +2347,7 @@ function IconCustomizer({ icon, addMode, isPro, saveLimit = Infinity, openerRef,
         // The server reduces the markup to the allow-listed subset, sets its size and draws
         // the PNG; the browser saves the bytes it answers with.
         const made = await requestGlyphExport({ kind: 'icon-png', svg, px: format.px })
-        if (made.status === 'pro-required') { showProGate('png'); return { status: 'none' } }
+        if (made.status === 'pro-required') { tryPro('export-png', null, { caption: 'PNG at 1x, 2x and 4x' }); return { status: 'none' } }
         if (made.status === 'signed-out') { await requireExportAccount('download this icon'); return { status: 'none' } }
         if (made.status !== 'ok') return { status: 'failed' }
         const blob = glyphPngBlob(made)
@@ -2459,6 +2471,30 @@ function IconCustomizer({ icon, addMode, isPro, saveLimit = Infinity, openerRef,
     requestAnimationFrame(() => railRef.current?.querySelector('[role="radio"][aria-checked="true"]')?.focus())
   }
 
+  // A Free viewer pressing a Pro control: nothing changes, and the popup names that one feature
+  // beside this icon drawn the way they tried. The control is focused first (Safari does not
+  // focus a button on click), so closing the popup hands focus back to it.
+  const sizeRangeCaption = `Any size from ${CUSTOM_SIZE_MIN} to ${CUSTOM_SIZE_MAX}px`
+  const tryPro = (key, el, { cap: tryCap = cap, join: tryJoin = join, caption } = {}) => {
+    const copy = tryCopy(key)
+    if (!copy) return
+    el?.focus?.()
+    const svg = baseSvgText ? serializeCustomizedSvg(baseSvgText, {
+      size: PROOF_PX, color: isColoredPack ? undefined : (color || themeInk),
+      stroke: zoomedStroke({ px: stroke, absolute: absStroke, drawSize: PROOF_PX, exportSize: PROOF_PX }),
+      isStroke, absStroke, cap: tryCap, join: tryJoin, rotate, flipH, flipV,
+    }) : ''
+    const proof = svg ? (
+      <>
+        <div className="ui-pro-proof-art" style={proofGround(ground, theme)}>
+          <img src={svgToDataUri(svg)} width={PROOF_PX} height={PROOF_PX} alt="" />
+        </div>
+        {caption && <p className="ui-pro-proof-cap">{caption}</p>}
+      </>
+    ) : undefined
+    openProModal({ gate: copy.gate, title: copy.title, subtitle: copy.subtitle, lock: copy.lock, reason: copy.reason, visualRight: true, proof })
+  }
+
   // The Upgrade button. Safari does not focus a button on click, so focus it first: the popup
   // hands focus back to whatever opened it. The settings are kept for a visit to /plans.
   const openUpgrade = (e) => {
@@ -2510,6 +2546,7 @@ function IconCustomizer({ icon, addMode, isPro, saveLimit = Infinity, openerRef,
   // exists while the press is still the user gesture and a phone raises its keyboard).
   // A keyboard press or an arrow key leaves focus on the radio; Tab goes in.
   const pickCustom = (e) => {
+    if (!isPro) { tryPro('custom-size', e.currentTarget, { caption: sizeRangeCaption }); return }
     const pointer = e.detail > 0
     if (!customShown) {
       const next = lastCustom ?? size
@@ -2522,6 +2559,7 @@ function IconCustomizer({ icon, addMode, isPro, saveLimit = Infinity, openerRef,
     const parsed = parseCustomSize(text)
     if (!parsed) { setSizeText(String(size)); setClampedTo(null); return }
     const { value, clamped } = parsed
+    if (!isPro && !isPresetSize(value)) { setSizeText(String(size)); setClampedTo(null); tryPro('custom-size', sizeInputRef.current, { caption: sizeRangeCaption }); return }
     setClampedTo(clamped ? value : null)
     setSizeText(String(value))
     setSize(value)
@@ -2538,6 +2576,7 @@ function IconCustomizer({ icon, addMode, isPro, saveLimit = Infinity, openerRef,
   const stepSize = (dir, big) => {
     const base = parseCustomSize(sizeText)?.typed ?? size
     const next = Math.min(CUSTOM_SIZE_MAX, Math.max(CUSTOM_SIZE_MIN, base + dir * (big ? 10 : 1)))
+    if (!isPro && !isPresetSize(next)) { tryPro('custom-size', sizeInputRef.current, { caption: sizeRangeCaption }); return }
     setSize(next); setSizeText(String(next)); setClampedTo(null); markDirty()
     if (!isPresetSize(next)) setLastCustom(next)
   }
@@ -3070,7 +3109,7 @@ function IconCustomizer({ icon, addMode, isPro, saveLimit = Infinity, openerRef,
                           tabIndex={on || (!lineStyle && i === 0) ? 0 : -1}
                           className="ied-tile"
                           data-style={s.id}
-                          onClick={() => { if (isStroke) pickLineStyle(s) }}
+                          onClick={(e) => { if (isStroke) pickLineStyle(s, e.currentTarget) }}
                         >
                           <LineArt markup={lineArt[s.id] || ''} />
                           <span className="nm">
@@ -3103,7 +3142,7 @@ function IconCustomizer({ icon, addMode, isPro, saveLimit = Infinity, openerRef,
                       <div className="ied-seg" role="radiogroup" aria-labelledby="ied-ends-label" onKeyDown={steerRadios}>
                         {LINE_ENDS.map(o => (
                           <button key={o.v} type="button" role="radio" aria-checked={cap === o.v} tabIndex={cap === o.v ? 0 : -1}
-                            onClick={() => { setSplitOpen(true); setCap(o.v); markDirty() }}>{o.name}</button>
+                            onClick={(e) => pickEndsCorners(e.currentTarget, o.v, join)}>{o.name}</button>
                         ))}
                       </div>
                     </div>
@@ -3112,7 +3151,7 @@ function IconCustomizer({ icon, addMode, isPro, saveLimit = Infinity, openerRef,
                       <div className="ied-seg" role="radiogroup" aria-labelledby="ied-corners-label" onKeyDown={steerRadios}>
                         {LINE_CORNERS.map(o => (
                           <button key={o.v} type="button" role="radio" aria-checked={join === o.v} tabIndex={join === o.v ? 0 : -1}
-                            onClick={() => { setSplitOpen(true); setJoin(o.v); markDirty() }}>{o.name}</button>
+                            onClick={(e) => pickEndsCorners(e.currentTarget, cap, o.v)}>{o.name}</button>
                         ))}
                       </div>
                     </div>

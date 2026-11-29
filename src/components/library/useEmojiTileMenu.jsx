@@ -2,6 +2,8 @@ import { useCallback, useMemo, useState } from 'react'
 import Menu from '../menu/Menu'
 import { keyboardPoint } from '../menu/menuModel'
 import { useSubscription } from '../../contexts/SubscriptionContext'
+import { useProModal } from '../../contexts/ProModalContext'
+import openEmojiExportCta from './emojiExportCta'
 import { EMOJI_STYLE_SETS, styleIconName } from '../../utils/emojiStyleNames'
 import { requestGlyphExport, glyphPngBlob } from '../../utils/glyphExport'
 import { saveBlobAs } from '../../utils/iconDownload'
@@ -16,8 +18,8 @@ import { loadEmojiIndex } from '../../data/emojiIndexLoader'
 // to the tile.
 //
 // Download follows the dialog's Export rules. The server decides who may have a
-// file; a viewer who is not on Pro gets the detail dialog instead, which holds
-// the locked "Export on Pro" row linking to /plans. Pro asks the server for the
+// file; a viewer who is not on Pro gets the Pro popup for emoji export instead
+// (the detail dialog holds the same locked row). Pro asks the server for the
 // emoji's art as a PNG, trying the open-licence sets in order until one draws it.
 // Emoji cannot be saved to a group: the data model has no emoji groups.
 //
@@ -58,13 +60,13 @@ async function downloadEmoji({ emoji, toneId }) {
 
 /**
  * @param {(text: string) => (Promise<boolean> | void)} onCopy  the page's clipboard hook
- * @param {(emoji: string) => void} onOpen  opens the detail dialog for an emoji
  * @param {string} skinTone  the page's skin tone (a modifier character, or '')
  * @returns {{ openFor: Function, menu: import('react').ReactElement }}
  *   `openFor(event, item)` is a tile's onContextMenu / onKeyDown; `menu` is rendered once by the grid.
  */
-export default function useEmojiTileMenu({ onCopy, onOpen, skinTone }) {
+export default function useEmojiTileMenu({ onCopy, skinTone }) {
   const { isPro } = useSubscription()
+  const { openProModal } = useProModal()
   // The last tile's details stay set after a close, so the menu keeps its rows while it plays its exit.
   const [state, setState] = useState(null)
   const [open, setOpen] = useState(false)
@@ -103,10 +105,10 @@ export default function useEmojiTileMenu({ onCopy, onOpen, skinTone }) {
         id: 'download',
         label: 'Download',
         pro: !isPro,
-        onSelect: () => (isPro ? downloadEmoji(state) : onOpen(state.emoji)),
+        onSelect: () => (isPro ? downloadEmoji(state) : openEmojiExportCta(openProModal, state.shown, null)),
       },
     ]
-  }, [state, isPro, onCopy, onOpen])
+  }, [state, isPro, onCopy, openProModal])
 
   const menu = (
     <Menu
