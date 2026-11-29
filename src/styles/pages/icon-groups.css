@@ -182,6 +182,7 @@ html[data-reduced-motion="true"] .iel-page .igp-page img{transition:none}
 }
 .iel-page .igp-page .igp-find-input:focus-visible{outline:2px solid var(--igp-ink);outline-offset:2px}
 @media(min-width:640px){.iel-page .igp-page .igp-find-input{font-size:14px}}
+@media(pointer:coarse){.iel-page .igp-page .igp-find-input{min-height:44px}}
 .iel-page .igp-page .igp-find-status{display:flex;flex-direction:column;gap:6px;min-height:0}
 .iel-page .igp-page .igp-find-note{margin:0;font-size:13px;line-height:1.5;color:var(--igp-dim)}
 .iel-page .igp-page .igp-find-try{

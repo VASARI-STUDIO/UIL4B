@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
 import { useSubscription } from '../contexts/SubscriptionContext'
@@ -206,7 +206,7 @@ function useProjectColours() {
 /* "Something missing?": search the whole library (the same /search the library's box asks, scoped to what
    this viewer may browse) and add what is found to the open group, for this visit. Added icons ride along
    in Export group and Save to project; the premade group itself is never changed. */
-function GroupFind({ id, tier, owned, added, onAdd, onRemove, onClear }) {
+function GroupFind({ id, tier, owned, added, onAdd, onRemove, onClear, onEscape }) {
   const [q, setQ] = useState('')
   const [answer, setAnswer] = useState({ q: '', refs: [], synonym: '', failed: false })
   const [attempt, setAttempt] = useState(0)
@@ -228,7 +228,13 @@ function GroupFind({ id, tier, owned, added, onAdd, onRemove, onClear }) {
   const current = asking && answer.q === term ? answer : null
   const shown = current ? current.refs.filter((ref) => !owned.has(ref) || added.includes(ref)) : []
   return (
-    <section className="igp-find" id={id} aria-label="Search the whole library">
+    // Escape anywhere inside closes the disclosure and hands focus back to the button that opened it.
+    <section
+      className="igp-find"
+      id={id}
+      aria-label="Search the whole library"
+      onKeyDown={(e) => { if (e.key === 'Escape' && !e.defaultPrevented) { e.preventDefault(); onEscape?.() } }}
+    >
       <label className="igp-find-label" htmlFor={`${id}-q`}>Search the whole library</label>
       <input
         id={`${id}-q`}
@@ -312,6 +318,11 @@ function GroupView({ group, tier, pro, onCopy, extras, onExtras }) {
   const [stroke, setStroke] = useState(DEFAULT_GROUP_STROKE)
   const [busy, setBusy] = useState(false)
   const [findOpen, setFindOpen] = useState(false)
+  const findToggle = useRef(null)
+  const closeFind = useCallback(() => {
+    setFindOpen(false)
+    findToggle.current?.focus()
+  }, [])
   const [picking, setPicking] = useState(false)
   const [saveFailed, setSaveFailed] = useState(false)
   // The group as shown: its own icons, then the ones added from the library this visit.
@@ -487,6 +498,7 @@ function GroupView({ group, tier, pro, onCopy, extras, onExtras }) {
         <button
           type="button"
           className="lib-btn igp-act"
+          ref={findToggle}
           aria-expanded={findOpen}
           aria-controls="igp-find"
           onClick={() => setFindOpen((open) => !open)}
@@ -506,6 +518,7 @@ function GroupView({ group, tier, pro, onCopy, extras, onExtras }) {
           onAdd={addExtra}
           onRemove={removeExtra}
           onClear={() => onExtras([])}
+          onEscape={closeFind}
         />
       )}
 

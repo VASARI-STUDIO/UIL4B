@@ -14,6 +14,8 @@
 //   IconGroups.jsx openSavePicker skips the requireLogin ask      -> the signed-out test (picker opens, no login)
 //   iconGroupSearch.js groupSearchPacks ignores the tier          -> the signed-out search test (Pro pack in the request)
 //   IconGroups.jsx addExtra does nothing                          -> the add test (the grid does not grow)
+//   IconGroups.jsx GroupFind drops its Escape handler             -> the Escape test (the search stays open)
+//   IconGroups.jsx closeFind drops findToggle.current?.focus()    -> the Escape test (focus is not on the button)
 //   icon-groups.css .igp-actions flex-wrap:wrap + long labels     -> the layout test (the buttons stack)
 import { test, expect } from './base.js'
 import { go, signIn, watch } from './helpers.js'
@@ -149,6 +151,21 @@ test.describe('icon group: something missing?', () => {
     await first.click()
     await expect(first).toHaveAttribute('aria-pressed', 'false')
     await expect(page.locator('.igp-grid:not(.igp-find-grid) .ic')).toHaveCount(SIZE)
+  })
+
+  test('Escape inside the search closes it and returns focus to the Something missing? button', async ({ page }) => {
+    watch(page, 'a keyboard user leaving the library search')
+    await page.setViewportSize({ width: 1280, height: 900 })
+    await openGroup(page)
+    const toggle = page.getByTestId('group-find-toggle')
+    await toggle.click()
+    const input = page.locator('#igp-find .igp-find-input')
+    await input.focus()
+    await input.fill('cart')
+    await page.keyboard.press('Escape')
+    await expect(page.locator('#igp-find')).toHaveCount(0)
+    await expect(toggle).toBeFocused()
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false')
   })
 
   test('a query with no match says so and offers the library\'s own alternative', async ({ page }) => {
