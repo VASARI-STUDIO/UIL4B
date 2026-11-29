@@ -32,12 +32,29 @@ const WAVE = '\u{1F44B}'
 const isExport = (u) => u.pathname === '/api/ai' && u.searchParams.get('export') === 'glyph'
 const clipboard = (page) => page.evaluate(() => navigator.clipboard.readText())
 
+/**
+ * The page has stopped scrolling. Right after a search the library can still move the page (the results
+ * list settles and the scroll position follows); a pointer-placed menu closes on any scroll, so a menu
+ * opened in that window is closed again by it. Waits for the scroll position to hold for 600 ms.
+ */
+const pageStill = (page) => page.evaluate(() => new Promise((resolve) => {
+  let last = window.scrollY
+  let since = performance.now()
+  const tick = () => {
+    if (window.scrollY !== last) { last = window.scrollY; since = performance.now() }
+    if (performance.now() - since >= 600) resolve(last)
+    else requestAnimationFrame(tick)
+  }
+  tick()
+}))
+
 async function findWave(page) {
   const field = page.locator('input[type="search"]')
   await field.click()
   await field.fill('waving hand')
   const cell = page.locator(`.emoji-cell[title^="Details for ${WAVE}"]`)
   await expect(cell).toHaveCount(1, { timeout: 15_000 })
+  await pageStill(page)
   return cell
 }
 
@@ -88,6 +105,8 @@ test('Copy puts the character on the clipboard, Copy code the code points', asyn
   await cell.click({ button: 'right' })
   await page.getByRole('menuitem', { name: 'Copy', exact: true }).click()
   await expect.poll(() => clipboard(page)).toBe(WAVE)
+  await expect(page.getByRole('menu')).toBeHidden()
+  await pageStill(page)
 
   await cell.click({ button: 'right' })
   await page.getByRole('menuitem', { name: 'Copy code', exact: true }).click()
