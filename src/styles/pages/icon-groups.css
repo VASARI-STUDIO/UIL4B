@@ -189,7 +189,7 @@ html[data-reduced-motion="true"] .iel-page .igp-page img{transition:none}
   display:inline;min-height:0;padding:0;border:0;background:none;color:var(--igp-ink);
   font:inherit;font-weight:560;text-decoration:underline;text-underline-offset:2px;cursor:pointer;
 }
-.iel-page .igp-page .igp-find-try:focus-visible{outline:2px solid var(--igp-ink);outline-offset:2px;border-radius:4px}
+.iel-page .igp-page .igp-find-try:focus-visible{outline:2px solid var(--igp-ink);outline-offset:2px}
 .iel-page .igp-page .igp-find-grid .ic[aria-pressed="true"]{background:var(--igp-wash);box-shadow:inset 0 0 0 1px var(--igp-line)}
 
 /* The project picker (GroupSavePicker): the editor's project rows in a dialog. */

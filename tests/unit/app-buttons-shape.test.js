@@ -47,7 +47,7 @@ const KEEP = {
     'mk-swatch'],
   // rows in a menu, list or popover
   row: ['plb-menu-item', 'plb-sc-row', 'plb-varrow', 'plb-varrow-main', 'plb-varrow-cmp', 'plb-tint-row', 'plb-ctx-item', 'ied-pj',
-    'ig-rail-item', 'svt-item', 'pop-item', 'pnav-pop-item', 'pnav-sheet-row', 'stc-save-item', 'settings-suggest-item',
+    'ig-rail-item', 'igp-pick-row', 'svt-item', 'pop-item', 'pnav-pop-item', 'pnav-sheet-row', 'stc-save-item', 'settings-suggest-item',
     'tl-menu-row', 'fgd-menu-item', 'ic-acc-head', 'arc-select-btn', 'arc-opt', 'pvd-opt',
     // the export dialog's rail: one row per kind of export, like the preview dialog's; its tab bar, page thumbnails and template cards are square-cornered picks
     'xd-type', 'xd-tab', 'xd-gal-b', 'xd-thumb', 'xd-tpl-card',

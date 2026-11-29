@@ -19,6 +19,7 @@
 //   icon-groups.css .igp-actions flex-wrap:wrap + long labels     -> the layout test (the buttons stack)
 import { test, expect } from './base.js'
 import { go, signIn, watch } from './helpers.js'
+import { isIconifyUrl } from './iconify-stub.js'
 import { PREMADE_ICON_GROUPS } from '../../src/data/iconGroups.js'
 import { FREE_SAVE_LIMITS } from '../../src/config/plans.js'
 
@@ -121,7 +122,7 @@ test.describe('icon group: something missing?', () => {
     const searches = []
     page.on('request', (req) => {
       const u = new URL(req.url())
-      if (u.hostname === 'api.iconify.design' && u.pathname === '/search') searches.push(u)
+      if (isIconifyUrl(req.url()) && u.pathname === '/search') searches.push(u)
     })
     await page.setViewportSize({ width: 1280, height: 900 })
     await openGroup(page)

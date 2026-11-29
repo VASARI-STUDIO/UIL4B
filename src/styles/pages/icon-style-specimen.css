@@ -46,7 +46,7 @@
   min-height:44px;padding:0 4px;border:0;background:none;font:inherit;font-weight:560;
   color:var(--iss-ink);text-decoration:underline;text-underline-offset:3px;cursor:pointer;
 }
-.iss-link:focus-visible{outline:2px solid var(--iss-ink);outline-offset:2px;border-radius:4px}
+.iss-link:focus-visible{outline:2px solid var(--iss-ink);outline-offset:2px}
 
 .iss-grid{
   display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:10px;
@@ -63,7 +63,7 @@
 .iss-glyph{filter:var(--icon-inv)}
 .iss-style{font-size:14px;font-weight:560;letter-spacing:-.01em;color:var(--iss-ink)}
 .iss-pack{font-size:12px;color:var(--iss-dim)}
-.iss-name{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:var(--font-mono,ui-monospace,monospace);font-size:12px;color:var(--iss-dim)}
+.iss-name{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:var(--mono);font-size:12px;color:var(--iss-dim)}
 
 .iss-credits{margin-top:32px;padding-top:16px;border-top:1px solid var(--iss-hair)}
 .iss-credits-h{margin:0 0 8px;font-size:14px;font-weight:600;color:var(--iss-ink)}
