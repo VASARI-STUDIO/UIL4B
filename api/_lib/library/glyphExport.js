@@ -51,6 +51,7 @@ export const EMOJI_PNG_DEFAULT_PX = 512
 const NAME_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/
 const MAX_NAME_LENGTH = 96
 const UPSTREAM_TIMEOUT_MS = 8000
+const EMOJI_SANITISE_LIMITS = { maxBytes: 192 * 1024, maxElements: 3000 }
 
 const EMOJI_PREFIXES = EMOJI_STYLE_SETS.map((s) => s.prefix)
 
@@ -101,8 +102,14 @@ async function emojiArt(body, fetchImpl, render) {
   } catch {
     return { status: 502 }
   }
-  const art = svgFromBatch(data, name)
-  if (!art) return { status: 404 }
+  const raw = svgFromBatch(data, name)
+  if (!raw) return { status: 404 }
+  // The art is a third party's markup, so it goes through the same allow-list as an icon
+  // before it is served or drawn. The sanitiser drops comments, so the credit is written
+  // back in afterwards. Emoji art is richer than an icon, so the caps are wider.
+  let art
+  try { art = sanitiseSvgInline(raw, EMOJI_SANITISE_LIMITS)?.svg || '' } catch { art = '' }
+  if (!art) return { status: 502 }
   const credited = attributedSvg(art, packCredit(prefix))
   const file = styleFileName(name.replace(/-/g, ' '), prefix).replace(/\.svg$/, format === 'png' ? '.png' : '.svg')
   if (format === 'svg') return { status: 200, body: { ok: true, kind: 'emoji', format, svg: credited, file } }

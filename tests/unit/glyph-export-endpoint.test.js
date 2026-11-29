@@ -204,6 +204,25 @@ test('a Pro account gets emoji art with the set credit inside, fetched from the 
   assert.equal(res.body.file, 'waving-hand-noto.svg')
 })
 
+test('emoji art is sanitised like an icon, and the credit is written back after it', async () => {
+  const dirty = { prefix: 'noto', icons: { 'waving-hand': { body: '<script>alert(1)</script><image href="https://evil.example/x.png"/><path onload="x()" d="M1 1h2" fill="#fc3"/>' } }, width: 128, height: 128 }
+  const res = fakeRes()
+  await serveGlyphExport(post(BODIES[1]), res, { verifyIdToken: verifyAs(PRO_USER), readUser: userDocs(docs), fetchImpl: upstream(dirty).fetchImpl })
+  assert.equal(res.statusCode, 200)
+  assert.ok(!/script|onload|<image|evil\.example/i.test(res.body.svg.replace(/<!--[\s\S]*?-->/, '')), res.body.svg)
+  assert.match(res.body.svg, /<path\b[^>]*d="M1 1h2"/)
+  assert.match(res.body.svg, /<!-- Noto Emoji/)
+  assert.match(res.body.svg, /Licence: Apache 2\.0/)
+})
+
+test('emoji art the sanitiser refuses is a 502, never served unchecked', async () => {
+  const huge = { prefix: 'noto', icons: { 'waving-hand': { body: `<path d="M1 1h2"/>${'<path d="M1 1h2"/>'.repeat(3100)}` } }, width: 128, height: 128 }
+  const res = fakeRes()
+  await serveGlyphExport(post(BODIES[1]), res, { verifyIdToken: verifyAs(PRO_USER), readUser: userDocs(docs), fetchImpl: upstream(huge).fetchImpl })
+  assert.equal(res.statusCode, 502)
+  assert.equal(res.body.svg, undefined)
+})
+
 test('the emoji PNG is a real PNG drawn on the server, and defaults to 512px', async () => {
   const res = fakeRes()
   const art = { prefix: 'noto', icons: { 'waving-hand': { body: '<circle cx="64" cy="64" r="40" fill="#fc3"/>' } }, width: 128, height: 128 }
