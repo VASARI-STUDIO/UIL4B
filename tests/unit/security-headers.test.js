@@ -125,7 +125,8 @@ test('the CSP allows what the code actually loads', () => {
     ['connect-src', 'https://api.iconify.design', 'src/pages/IconLibrary.jsx'],
     ['img-src', 'https://api.iconify.design', 'src/pages/IconLibrary.jsx'],
     ['img-src', 'https://img.logo.dev', 'src/pages/IconLibrary.jsx'],
-    ['img-src', 'https://cdn.jsdelivr.net', 'src/data/appleEmojiPreview.js'],
+    // Path-scoped: only the pinned Apple emoji image set, not the whole CDN.
+    ['img-src', 'https://cdn.jsdelivr.net/npm/emoji-datasource-apple@16.0.0/', null],
     ['img-src', 'https://flagcdn.com', 'src/pages/Settings.jsx'],
     ['connect-src', 'https://cdn.jsdelivr.net', 'src/utils/ffmpegEngine.js'],
     ['connect-src', 'https://cdn.jsdelivr.net', 'src/utils/cadEngine.js'],
@@ -161,4 +162,13 @@ test('the CSP closes the doors nothing uses', () => {
   assert.ok(d['frame-ancestors'], 'no frame-ancestors')
   assert.ok(!Object.values(d).flat().includes('*'), 'a bare * source makes the policy meaningless')
   assert.ok(!d['script-src'].includes("'unsafe-eval'"), "'unsafe-eval' is not needed — wasm has its own keyword")
+})
+
+test('the Apple emoji previews load from inside the CSP image path', async () => {
+  const { appleEmojiImageUrl } = await import('../../src/data/appleEmojiPreview.js')
+  const scoped = csp()['img-src'].filter((v) => v.startsWith('https://cdn.jsdelivr.net'))
+  assert.deepEqual(scoped, ['https://cdn.jsdelivr.net/npm/emoji-datasource-apple@16.0.0/'],
+    'img-src allows only the pinned Apple path on jsDelivr')
+  const url = appleEmojiImageUrl('\u{1F600}')
+  assert.ok(url && url.startsWith(scoped[0]), `${url} is outside the CSP path`)
 })
