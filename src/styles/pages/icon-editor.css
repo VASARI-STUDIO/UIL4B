@@ -258,6 +258,11 @@
 .ied-pchip svg{grid-area:1/1;display:block}
 .ied-g{opacity:0;transition:opacity var(--dur-1) var(--ied-out)}
 .ied-g.on{opacity:1}
+/* The tick settles in on copy success only. */
+.ied-pchip.is-copied .ied-g.on{animation:ied-tick 220ms var(--ied-out) both}
+@keyframes ied-tick{from{transform:scale(.93)}to{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){html:not([data-reduced-motion="false"]) .ied-pchip.is-copied .ied-g.on{animation:none}}
+html[data-reduced-motion="true"] .ied-pchip.is-copied .ied-g.on{animation:none}
 .ied-gochip{flex:none;width:28px;height:28px;border-radius:999px;color:var(--ied-on-pill);position:relative;display:inline-grid;place-items:center;overflow:hidden;--ied-x:24px;--ied-y:-24px;background:var(--ied-pill-chip);transition:background-color var(--dur-1) var(--ied-out)}
 .ied-gochip>svg{grid-area:1/1}
 .ied-gochip>.b{transform:translate(calc(-1 * var(--ied-x)),calc(-1 * var(--ied-y)))}
