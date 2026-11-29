@@ -12,6 +12,13 @@ import fs from 'node:fs'
 import { serveGlyphExport, sizeRoot, MAX_SVG_CHARS } from '../../api/_lib/library/glyphExport.js'
 import { stripJs } from '../helpers/strip-comments.js'
 
+// What a PNG file says about itself: the 8-byte signature, then IHDR's width and height.
+const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])
+function pngInfo(base64) {
+  const bytes = Buffer.from(base64, 'base64')
+  return { signature: bytes.subarray(0, 8), width: bytes.readUInt32BE(16), height: bytes.readUInt32BE(20) }
+}
+
 function fakeRes() {
   const res = {
     statusCode: null, body: null, headers: {},
@@ -125,14 +132,47 @@ test('an account whose plan cannot be read is refused, not let through', async (
   assert.equal(res.body.svg, undefined)
 })
 
-test('a Pro account gets the icon back sized for the PNG, and scripts are dropped', async () => {
+test('a Pro account gets a real PNG of the icon at the size asked, drawn on the server', async () => {
   const res = fakeRes()
-  const dirty = ICON.replace('<path', '<script>alert(1)</script><path onload="x()"')
-  await serveGlyphExport(post({ kind: 'icon-png', svg: dirty, px: 96 }), res, { verifyIdToken: verifyAs(PRO_USER), readUser: userDocs(docs), fetchImpl: NEVER })
+  await serveGlyphExport(post({ kind: 'icon-png', svg: ICON, px: 96 }), res, { verifyIdToken: verifyAs(PRO_USER), readUser: userDocs(docs), fetchImpl: NEVER })
   assert.equal(res.statusCode, 200)
-  assert.equal(res.body.px, 96)
-  assert.match(res.body.svg, /^<svg\b[^>]*\swidth="96"[^>]*\sheight="96"/)
-  assert.ok(!/script|onload/i.test(res.body.svg))
+  assert.equal(res.body.svg, undefined, 'the browser is not handed markup to draw')
+  const png = pngInfo(res.body.png)
+  assert.deepEqual(png.signature, PNG_SIGNATURE)
+  assert.deepEqual([png.width, png.height], [96, 96])
+  assert.deepEqual([res.body.px, res.body.width, res.body.height], [96, 96, 96])
+})
+
+test('the PNG keeps a non-square icon in proportion, and refuses one that would draw past the size cap', async () => {
+  const wide = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 20"><path d="M2 10h36" stroke="#111111" stroke-width="2"/></svg>'
+  let res = fakeRes()
+  await serveGlyphExport(post({ kind: 'icon-png', svg: wide, px: 80 }), res, { verifyIdToken: verifyAs(PRO_USER), readUser: userDocs(docs), fetchImpl: NEVER })
+  assert.equal(res.statusCode, 200)
+  assert.deepEqual([pngInfo(res.body.png).width, pngInfo(res.body.png).height], [80, 40])
+  const thin = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 100"><path d="M0 0h1v100z"/></svg>'
+  res = fakeRes()
+  await serveGlyphExport(post({ kind: 'icon-png', svg: thin, px: 2048 }), res, { verifyIdToken: verifyAs(PRO_USER), readUser: userDocs(docs), fetchImpl: NEVER })
+  assert.equal(res.statusCode, 400)
+  assert.equal(res.body.png, undefined)
+})
+
+test('scripts and handlers are dropped before the server draws, and a renderer that cannot load is a 500 with no file', async () => {
+  const dirty = ICON.replace('<path', '<script>alert(1)</script><path onload="x()"')
+  let seen = ''
+  let res = fakeRes()
+  await serveGlyphExport(post({ kind: 'icon-png', svg: dirty, px: 96 }), res, {
+    verifyIdToken: verifyAs(PRO_USER), readUser: userDocs(docs), fetchImpl: NEVER,
+    renderPng: async (markup) => { seen = markup; return null },
+  })
+  assert.ok(seen && !/script|onload/i.test(seen), seen)
+  assert.match(seen, /^<svg\b[^>]*\swidth="96"[^>]*\sheight="96"/)
+  res = fakeRes()
+  await serveGlyphExport(post({ kind: 'icon-png', svg: ICON, px: 96 }), res, {
+    verifyIdToken: verifyAs(PRO_USER), readUser: userDocs(docs), fetchImpl: NEVER,
+    renderPng: async () => { throw new Error('wasm did not load') },
+  })
+  assert.equal(res.statusCode, 500)
+  assert.deepEqual(res.body, { code: 'render_unavailable' })
 })
 
 test('icon requests with a bad size, no markup, too much markup or not-SVG are 400', async () => {
@@ -164,12 +204,15 @@ test('a Pro account gets emoji art with the set credit inside, fetched from the 
   assert.equal(res.body.file, 'waving-hand-noto.svg')
 })
 
-test('the emoji PNG comes back sized, and defaults to 512px', async () => {
+test('the emoji PNG is a real PNG drawn on the server, and defaults to 512px', async () => {
   const res = fakeRes()
-  await serveGlyphExport(post({ kind: 'emoji', prefix: 'noto', name: 'waving-hand', format: 'png' }), res, { verifyIdToken: verifyAs(PRO_USER), readUser: userDocs(docs), fetchImpl: upstream().fetchImpl })
+  const art = { prefix: 'noto', icons: { 'waving-hand': { body: '<circle cx="64" cy="64" r="40" fill="#fc3"/>' } }, width: 128, height: 128 }
+  await serveGlyphExport(post({ kind: 'emoji', prefix: 'noto', name: 'waving-hand', format: 'png' }), res, { verifyIdToken: verifyAs(PRO_USER), readUser: userDocs(docs), fetchImpl: upstream(art).fetchImpl })
   assert.equal(res.statusCode, 200)
-  assert.equal(res.body.px, 512)
-  assert.match(res.body.svg, /\swidth="512"\sheight="512"/)
+  assert.equal(res.body.svg, undefined)
+  const png = pngInfo(res.body.png)
+  assert.deepEqual(png.signature, PNG_SIGNATURE)
+  assert.deepEqual([png.width, png.height, res.body.px], [512, 512, 512])
   assert.equal(res.body.file, 'waving-hand-noto.png')
 })
 

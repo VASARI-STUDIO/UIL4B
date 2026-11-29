@@ -19,6 +19,8 @@ import { answerIconifyBatches } from './iconify-stub.js'
 const ROUTE = '/create/emoji'
 const DIALOG = '.emd-panel'
 const drawing = (prefix, name) => `<title>${prefix}/${name}</title><circle cx="12" cy="12" r="8"/>`
+// A real 1x1 PNG, as the server's base64 answer for format png.
+const PNG_1X1 = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=='
 const isExport = (u) => u.pathname === '/api/ai' && u.searchParams.get('export') === 'glyph'
 
 async function openWave(page) {
@@ -47,8 +49,9 @@ async function stubExport(page) {
         ok: true,
         kind: 'emoji',
         format: body.format,
-        svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="${png ? 512 : 24}" height="${png ? 512 : 24}"><circle cx="12" cy="12" r="8"/></svg>`,
-        ...(png ? { px: 512 } : {}),
+        ...(png
+          ? { png: PNG_1X1, px: 512, width: 512, height: 512 }
+          : { svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24"><circle cx="12" cy="12" r="8"/></svg>' }),
         file: `waving-hand-${body.prefix}.${body.format}`,
       }),
     })
@@ -96,7 +99,7 @@ for (const view of [{ name: 'desktop', size: { width: 1440, height: 900 } }, { n
       expect(asked).toEqual([{ kind: 'emoji', prefix: 'twemoji', name: 'waving-hand', format: 'svg' }])
     })
 
-    test('Pro: PNG is drawn from the server markup and saved as a .png', async ({ page }) => {
+    test('Pro: PNG is the server-drawn file, saved as a .png', async ({ page }) => {
       watch(page, 'a Pro member exporting an emoji style as PNG')
       await answerIconifyBatches(page, drawing)
       const asked = await stubExport(page)

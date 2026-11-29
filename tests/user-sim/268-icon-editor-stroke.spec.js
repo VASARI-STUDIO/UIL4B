@@ -51,9 +51,9 @@ async function serveSample(page, name, { hold = null } = {}) {
 }
 
 /**
- * A PNG is made from the markup the server sends back (POST /api/ai?export=glyph), so a PNG download
- * needs an answer. This runs the real handler (sanitise, size the root) as a verified Pro account, so
- * the PNG widths measured below are the ones the server's sizing gives.
+ * A PNG is drawn by the server (POST /api/ai?export=glyph), so a PNG download needs an answer. This
+ * runs the real handler (sanitise, size the root, rasterise) as a verified Pro account, so the PNG
+ * widths measured below are the ones the server draws.
  */
 async function serveGlyphExportAsPro(page) {
   await page.route((u) => u.pathname === '/api/ai' && u.searchParams.get('export') === 'glyph', async (route) => {

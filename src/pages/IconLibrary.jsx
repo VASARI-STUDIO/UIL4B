@@ -24,11 +24,11 @@ import { useAppearance } from '../contexts/AppearanceContext'
 import { frameInfo } from '../utils/animatedFrame'
 import { subscribeLoopClock } from '../utils/loopClock'
 import SplitDownload from '../components/library/SplitDownload'
-import { requestGlyphExport } from '../utils/glyphExport'
+import { requestGlyphExport, glyphPngBlob } from '../utils/glyphExport'
 import FooterGlyph from '../components/library/FooterGlyph'
 import {
   ANIMATED_DOWNLOAD, animatedDownloadBlob, animatedDownloadFileName, downloadFileName, effectiveFormat,
-  offersAnimatedDownload, readDownloadFormat, saveBlobAs, svgToPngBlob, writeDownloadFormat,
+  offersAnimatedDownload, readDownloadFormat, saveBlobAs, writeDownloadFormat,
 } from '../utils/iconDownload'
 import useBuiltinIcons from '../hooks/useBuiltinIcons'
 import { builtinIcons, loadBuiltinIcons } from '../utils/iconsBuiltin'
@@ -2262,13 +2262,15 @@ function IconCustomizer({ icon, addMode, isPro, saveLimit = Infinity, openerRef,
           size: format.px, color: isColoredPack ? undefined : (color || themeInk),
           stroke, isStroke, absStroke, cap, join, rotate, flipH, flipV,
         })
-        // The server reduces the markup to the allow-listed subset and sets its size; the
-        // browser draws only what it answers with.
+        // The server reduces the markup to the allow-listed subset, sets its size and draws
+        // the PNG; the browser saves the bytes it answers with.
         const made = await requestGlyphExport({ kind: 'icon-png', svg, px: format.px })
         if (made.status === 'pro-required') { showProGate('png'); return { status: 'none' } }
         if (made.status === 'signed-out') { await requireExportAccount('download this icon'); return { status: 'none' } }
         if (made.status !== 'ok') return { status: 'failed' }
-        saveBlobAs(await svgToPngBlob(made.svg), file)
+        const blob = glyphPngBlob(made)
+        if (!blob) return { status: 'failed' }
+        saveBlobAs(blob, file)
       }
       return { status: 'done', file }
     } catch { return { status: 'failed' } }

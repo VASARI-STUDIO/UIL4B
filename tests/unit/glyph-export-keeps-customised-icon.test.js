@@ -1,4 +1,4 @@
-// The Pro PNG goes through the server's sanitiser before the browser draws it. A
+// The Pro PNG goes through the server's sanitiser before the server draws it. A
 // customised icon must come back as it went in: the turn, the flip and the stroke
 // edits are what the person chose, so a sanitiser that quietly dropped them would
 // make the PNG disagree with the SVG.
@@ -11,7 +11,9 @@ import { serveGlyphExport } from '../../api/_lib/library/glyphExport.js'
 
 const PRO = { uid: 'pro-1', email: 'pro@example.com', email_verified: true }
 
+/** The sanitised markup the server hands its renderer for `svg` (the renderer is a stub that keeps it). */
 async function throughServer(svg, px = 96) {
+  let drawn = null
   const res = {
     statusCode: null, body: null,
     setHeader() {},
@@ -23,9 +25,10 @@ async function throughServer(svg, px = 96) {
     verifyIdToken: async () => PRO,
     readUser: async () => ({ lifetimeEntitlement: { active: true } }),
     fetchImpl: () => assert.fail('an icon PNG never asks the network'),
+    renderPng: async (markup, size) => { drawn = markup; return { base64: 'iVBORw0KGgo', width: size, height: size } },
   })
   assert.equal(res.statusCode, 200)
-  return res.body.svg
+  return drawn
 }
 
 const attr = (svg, name) => new RegExp(`\\s${name}="([^"]*)"`).exec(svg)?.[1]

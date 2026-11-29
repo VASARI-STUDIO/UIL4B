@@ -3,8 +3,8 @@ import { Link } from 'react-router-dom'
 import useModalDialog from '../../hooks/useModalDialog'
 import { useSubscription } from '../../contexts/SubscriptionContext'
 import { EMOJI_STYLE_SETS, styleIconName } from '../../utils/emojiStyleNames'
-import { requestGlyphExport } from '../../utils/glyphExport'
-import { saveBlobAs, svgToPngBlob } from '../../utils/iconDownload'
+import { requestGlyphExport, glyphPngBlob } from '../../utils/glyphExport'
+import { saveBlobAs } from '../../utils/iconDownload'
 import { TONE_EMOJI } from '../../data/emojiTones'
 import { SKIN_TONES, composeSkinTone } from '../../utils/emojiSkinTone'
 import { formatCodePoints, htmlEntity, formatShortcode, displayName, lookupEmoji } from '../../utils/emojiCodes'
@@ -17,7 +17,7 @@ import EmojiStyles from './EmojiStyles'
 // in other emoji art sets, and an Export section for the style picked there. The
 // glyph itself is copy-only: it is whatever the visitor's system font draws, which
 // is not ours to hand out as a file. The Styles tiles only preview; the Export
-// section asks the server for the picked set's art (SVG or PNG, credit included),
+// section asks the server for the picked set's art (SVG, or a PNG it draws; credit included),
 // and it is Pro only: Free viewers see a locked row that links to /plans.
 //
 // The frame is the customiser's (`icust-*`: a centred dialog on desktop, a
@@ -48,7 +48,8 @@ function EmojiExport({ prefix, name, toneId }) {
     const made = await requestGlyphExport({ kind: 'emoji', prefix, name: icon, format })
     try {
       if (made.status === 'ok') {
-        const blob = format === 'png' ? await svgToPngBlob(made.svg) : new Blob([made.svg], { type: 'image/svg+xml' })
+        const blob = format === 'png' ? glyphPngBlob(made) : new Blob([made.svg], { type: 'image/svg+xml' })
+        if (!blob) throw new Error('no file')
         saveBlobAs(blob, made.file || `${icon}.${format}`)
         setNote(`Saved ${made.file || format.toUpperCase()}`)
       } else if (made.status === 'pro-required') setNote('Export needs a Pro plan.')

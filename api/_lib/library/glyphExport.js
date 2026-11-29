@@ -8,15 +8,16 @@
 // Two kinds of request, both Pro only:
 //
 //   { kind: 'icon-png', svg, px }
-//       The customised icon as markup, to be drawn as a PNG of `px` pixels. The server
-//       reduces the markup to the allow-listed subset (src/utils/svgSanitise.js) and
-//       sets its size; the browser draws only what comes back, so the PNG option has
-//       no path that skips this check.
+//       The customised icon as markup, drawn as a PNG of `px` pixels. The server
+//       reduces the markup to the allow-listed subset (src/utils/svgSanitise.js), sets
+//       its size and rasterises it itself (./glyphPng.js); the browser saves the PNG
+//       bytes that come back and never draws Pro art, so the PNG option has no path
+//       that skips this check.
 //   { kind: 'emoji', prefix, name, format: 'svg' | 'png', px? }
 //       One emoji as drawn by one of the open-licence art sets. The server fetches the
 //       artwork itself (the browser never sends markup for this kind), writes the set's
-//       credit into the file, and answers with the finished SVG (for 'png', sized for
-//       the browser to draw). The visitor's own system emoji font is never offered:
+//       credit into the file, and answers with the finished SVG, or for 'png' with the
+//       PNG the server drew. The visitor's own system emoji font is never offered:
 //       that artwork is not ours to hand out.
 //
 // Contract, in the order the checks run:
@@ -27,7 +28,10 @@
 //   unknown kind or field   400   { code: 'bad_request' }
 //   emoji art not found     404   { code: 'no_artwork' }
 //   upstream failed         502   { code: 'upstream' }
-//   Pro                     200   { ok: true, kind, svg, px?, file }
+//   markup cannot be drawn  400   { code: 'bad_request' } (icon-png) / 502 { code: 'upstream' } (emoji)
+//   renderer cannot load    500   { code: 'render_unavailable' }
+//   Pro, svg                200   { ok: true, kind, format, svg, file }
+//   Pro, png                200   { ok: true, kind, format?, png (base64), px, width, height, file? }
 //   always                  Cache-Control: private, no-store; Vary: Authorization
 //
 // `deps` is injected so the unit test can fake the token, the user document and the upstream.
@@ -39,6 +43,7 @@ import { svgFromBatch, attributedSvg, styleFileName } from '../../../src/utils/e
 import { EMOJI_STYLE_SETS } from '../../../src/utils/emojiStyleNames.js'
 import { packCredit } from '../../../src/data/iconPackCredits.js'
 import { PNG_MAX_PX } from '../../../src/utils/iconDownload.js'
+import { renderPng } from './glyphPng.js'
 
 /** The most markup an icon request may carry. A real customised icon is a few KB. */
 export const MAX_SVG_CHARS = 200 * 1024
@@ -70,10 +75,16 @@ function iconPng(body) {
   let clean
   try { clean = sanitiseSvgInline(body.svg)?.svg || null } catch { clean = null }
   const sized = clean ? sizeRoot(clean, body.px) : null
-  return sized ? { ok: true, kind: 'icon-png', svg: sized, px: body.px } : null
+  return sized ? { svg: sized, px: body.px } : null
 }
 
-async function emojiArt(body, fetchImpl) {
+/** The PNG fields of an answer for `svg` at `px`, or null when it cannot be drawn. Rejects if the renderer cannot load. */
+async function drawn(svg, px, render) {
+  const png = await render(svg, px)
+  return png ? { png: png.base64, px, width: png.width, height: png.height } : null
+}
+
+async function emojiArt(body, fetchImpl, render) {
   const { prefix, name, format } = body
   if (!EMOJI_PREFIXES.includes(prefix)) return { status: 400 }
   if (typeof name !== 'string' || name.length > MAX_NAME_LENGTH || !NAME_PATTERN.test(name)) return { status: 400 }
@@ -96,13 +107,14 @@ async function emojiArt(body, fetchImpl) {
   const file = styleFileName(name.replace(/-/g, ' '), prefix).replace(/\.svg$/, format === 'png' ? '.png' : '.svg')
   if (format === 'svg') return { status: 200, body: { ok: true, kind: 'emoji', format, svg: credited, file } }
   const sized = sizeRoot(credited, px)
-  return sized ? { status: 200, body: { ok: true, kind: 'emoji', format, svg: sized, px, file } } : { status: 502 }
+  const png = sized ? await drawn(sized, px, render) : null
+  return png ? { status: 200, body: { ok: true, kind: 'emoji', format, ...png, file } } : { status: 502 }
 }
 
 /**
  * @param req   needs method, headers.authorization and body
  * @param res   a Vercel/Express-style response
- * @param deps  { verifyIdToken(token, checkRevoked), readUser(uid), fetchImpl? }
+ * @param deps  { verifyIdToken(token, checkRevoked), readUser(uid), fetchImpl?, renderPng? }
  */
 export async function serveGlyphExport(req, res, deps) {
   if (!(await requireProUser(req, res, deps))) return
@@ -110,12 +122,23 @@ export async function serveGlyphExport(req, res, deps) {
   const body = req.body && typeof req.body === 'object' && !Array.isArray(req.body) ? req.body : null
   if (!body) return bad(res)
 
+  const render = deps.renderPng || renderPng
+  try {
+    return await answer(body, res, deps, render)
+  } catch {
+    // Only the renderer failing to load gets here: fail closed, no partial file.
+    return res.status(500).json({ code: 'render_unavailable' })
+  }
+}
+
+async function answer(body, res, deps, render) {
   if (body.kind === 'icon-png') {
-    const out = iconPng(body)
-    return out ? res.status(200).json(out) : bad(res)
+    const sized = iconPng(body)
+    const png = sized ? await drawn(sized.svg, sized.px, render) : null
+    return png ? res.status(200).json({ ok: true, kind: 'icon-png', ...png }) : bad(res)
   }
   if (body.kind === 'emoji') {
-    const out = await emojiArt(body, deps.fetchImpl || globalThis.fetch)
+    const out = await emojiArt(body, deps.fetchImpl || globalThis.fetch, render)
     if (out.status === 200) return res.status(200).json(out.body)
     if (out.status === 404) return res.status(404).json({ code: 'no_artwork' })
     if (out.status === 502) return res.status(502).json({ code: 'upstream' })
