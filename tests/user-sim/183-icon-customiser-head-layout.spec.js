@@ -220,9 +220,10 @@ test.describe('layout', () => {
     })
     expect(m.stage.sh, `the stage column scrolls (${m.stage.sh} in ${m.stage.ch})`).toBeLessThanOrEqual(m.stage.ch + 1)
     expect(m.panel.sh, `the dialog scrolls (${m.panel.sh} in ${m.panel.ch})`).toBeLessThanOrEqual(m.panel.ch + 1)
-    // The board's controls column holds 638px of controls in 570: it scrolls by 68px, and the app matches.
-    expect(m.controls.sh - m.controls.ch - m.copies, `the controls overflow by ${m.controls.sh - m.controls.ch}px less the ${m.copies}px copies line (${m.controls.sh} in ${m.controls.ch})`).toBeGreaterThanOrEqual(66)
-    expect(m.controls.sh - m.controls.ch - m.copies, `the controls overflow by ${m.controls.sh - m.controls.ch}px less the ${m.copies}px copies line (${m.controls.sh} in ${m.controls.ch})`).toBeLessThanOrEqual(70)
+    // The board's controls column holds 638px of controls in 570: it scrolls by 68px. The foot uses the app's
+    // 36px tool buttons, not the board's 48px pill, which gives the column back a few pixels: about 64px.
+    expect(m.controls.sh - m.controls.ch - m.copies, `the controls overflow by ${m.controls.sh - m.controls.ch}px less the ${m.copies}px copies line (${m.controls.sh} in ${m.controls.ch})`).toBeGreaterThanOrEqual(62)
+    expect(m.controls.sh - m.controls.ch - m.copies, `the controls overflow by ${m.controls.sh - m.controls.ch}px less the ${m.copies}px copies line (${m.controls.sh} in ${m.controls.ch})`).toBeLessThanOrEqual(66)
     expect(await page.locator('#ied-scroll').evaluate((el) => getComputedStyle(el).overflowY), 'the controls scroll on their own').toBe('auto')
     await expect(page.locator('.ied-ft'), 'the foot hairline shows at rest while the controls can scroll').toHaveAttribute('data-on', /.*/)
     await ctx.close()
