@@ -1500,7 +1500,7 @@ function SimilarSection({ list, srcFor, onPick }) {
 // The "Styles" block: this icon in the other styles its pack draws. A tile opens that style in the
 // editor (the same swap a Similar tile makes). "Real size" redraws every tile at the 16 and 24px an
 // icon is usually shown at, so the styles that hold up small are easy to tell apart.
-function StylesSection({ tiles, packLabel, srcFor, onPick }) {
+function StylesSection({ tiles, packLabel, fullName, srcFor, onPick }) {
   const [real, setReal] = useState(false)
   return (
     <div className="ied-sty" id="ied-sec-styles">
@@ -1529,6 +1529,7 @@ function StylesSection({ tiles, packLabel, srcFor, onPick }) {
           </button>
         ))}
       </div>
+      <Link className="ied-sty-all" to={`/create/icons/${encodeURIComponent(fullName)}/styles`}>See every style</Link>
     </div>
   )
 }
@@ -2918,6 +2919,7 @@ function IconCustomizer({ icon, addMode, isPro, saveLimit = Infinity, openerRef,
                 <StylesSection
                   key={currentId}
                   tiles={styleTiles}
+                  fullName={`${activeIcon.pack}:${activeIcon.name}`}
                   packLabel={/^icon-park-/.test(activeIcon.pack) ? 'IconPark' : packName}
                   srcFor={(t, px) => buildSvgUrl(API_HOSTS[0], t.pack, t.name, { size: px, color: ownColours ? undefined : themeInk })}
                   onPick={onPick}

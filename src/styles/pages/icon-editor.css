@@ -231,10 +231,11 @@
 .ied-sty-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
 .ied-sty-tile{min-width:0;height:84px;padding:8px 4px;border:0;border-radius:12px;background:var(--ied-tonal);color:var(--ied-ink);display:flex;flex-direction:column;align-items:center;justify-content:space-between;font-family:inherit}
 .ied-sty-tile[aria-pressed="true"]{background:var(--ied-sel);box-shadow:inset 0 0 0 1px var(--ied-ink)}
+.ied-sty-all{display:inline-flex;align-items:center;min-height:32px;margin-top:8px;font-size:13px;font-weight:500;color:var(--ied-ink);text-decoration:underline;text-underline-offset:3px}
 .ied-sty-art{height:32px;display:flex;align-items:center;justify-content:center;gap:8px}
 .ied-sty-art img{display:block;flex:none}
 .ied-sty-tile .nm{max-width:100%;font-size:13px;line-height:16px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-@media (max-width:899px),(pointer:coarse){.ied-sty-real{height:44px;padding:0 16px;font-size:14px}.ied-sty-tile{height:96px}}
+@media (max-width:899px),(pointer:coarse){.ied-sty-real{height:44px;padding:0 16px;font-size:14px}.ied-sty-tile{height:96px}.ied-sty-all{min-height:44px;font-size:14px}}
 .ied-similar-label{margin:0 0 8px;font-size:13px;line-height:16px;font-weight:500;color:var(--ied-m1)}
 .ied-similar-row{display:flex;gap:8px}
 .ied-sim{width:52px;height:52px;padding:0;border:0;border-radius:8px;background:var(--ied-tonal);display:grid;place-items:center}
