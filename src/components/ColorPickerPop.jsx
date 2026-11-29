@@ -175,9 +175,10 @@ const copyKeyName = () => (
 // the notation sheet switches at) rather than a popover hung off its trigger.
 const SHEET_QUERY = '(max-width: 767px)'
 
+// A restrained set: the app's neutral ramp, then a few muted hues.
 const DEFAULT_SWATCHES = [
-  '#18181b', '#f4f4f5', '#ef4444', '#f59e0b', '#22c55e',
-  '#0ea5e9', '#6366f1', '#a855f7', '#ec4899', '#78716c',
+  '#0f0f10', '#50504a', '#8c897e', '#dad8cf', '#f2f1ec',
+  '#b3261e', '#c2570c', '#ca8a04', '#16a34a', '#7a4bc2',
 ]
 
 export default function ColorPickerPop({

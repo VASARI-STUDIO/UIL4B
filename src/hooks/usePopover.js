@@ -131,7 +131,10 @@ export function placePopover(trigger, panel) {
     const side = h > below && above > below ? 'top' : 'bottom'
     const maxHeight = Math.max(0, side === 'top' ? above : below)
     const width = Math.min(Math.max(w, anchor.width, 180), vw - EDGE_PAD * 2)
-    const left = Math.max(EDGE_PAD, Math.min(anchor.left, vw - width - EDGE_PAD))
+    // A panel hung off a control inside a dialog stays inside that dialog, not just the viewport.
+    const frame = trigger.closest('[role="dialog"]')?.getBoundingClientRect()
+    const maxRight = frame ? Math.min(vw, frame.right) : vw
+    const left = Math.max(EDGE_PAD, Math.min(anchor.left, maxRight - width - EDGE_PAD))
     setIfChanged(panel, 'data-pop-side', side)
     panel.style.setProperty('--pop-max-h', `${maxHeight}px`)
     panel.style.setProperty('--select-min-w', `${Math.min(anchor.width, vw - EDGE_PAD * 2)}px`)
