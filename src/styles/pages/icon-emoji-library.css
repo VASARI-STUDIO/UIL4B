@@ -79,6 +79,7 @@
    picked cell (accent wash over an accent hairline). */
 .iel-page .emoji-cell:focus-visible{outline:2px solid var(--focus-ink);outline-offset:var(--focus-offset)}
 .iel-page .emoji-tone-btn{border-color:var(--bh);background:transparent;min-height:44px;height:auto}
+.iel-page .emoji-tone-label{font-family:var(--font);font-size:14px;font-weight:560;line-height:1.2;color:inherit;white-space:nowrap}
 .iel-page .emoji-tone-btn.open{border-color:var(--bh);background:color-mix(in srgb,var(--t0) 9%,transparent);color:var(--t0)}
 .iel-page .emoji-tone-pop{border:0;border-radius:var(--radius-menu);background:var(--menu-bg);box-shadow:var(--menu-ring),var(--menu-shadow)}
 .iel-page .emoji-skin-btn.active{border-color:var(--sel-edge);background:var(--sel-wash);box-shadow:0 0 0 2px var(--menu-bg),0 0 0 4px var(--sel-edge)}
@@ -128,6 +129,11 @@
   /* A family or a long flag sequence must not push the panel wider than itself. */
   max-width:100%;overflow-wrap:anywhere;
 }
+.iel-page .emd-glyph.is-replaced{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.iel-page .emd-glyph-img{display:block;width:96px;height:96px;object-fit:contain;animation:emd-art-in var(--dur-2) var(--ease-out)}
+@keyframes emd-art-in{from{opacity:0}to{opacity:1}}
+/* The dialog frame takes focus on open so a screen reader reads its label first; it is not a control, so it draws no ring. */
+.iel-page .icust-panel.emd-panel:focus,.iel-page .icust-panel.emd-panel:focus-visible{outline:none}
 /* .lib-btn: the deferred library sheet sets min-height:40px at (0,2,0) and loads after this file. */
 .iel-page .lib-btn.emd-copy{flex:none;min-height:44px;min-width:88px}
 .iel-page .lib-btn.emd-copy--main{min-width:136px}
@@ -140,7 +146,7 @@
   transition:var(--sel-tr);
 }
 @media(hover:hover){.iel-page .emd-tone:hover{background:var(--hvr);border-color:var(--bh)}}
-.iel-page .emd-tone[aria-pressed="true"]{border-color:var(--accent-border);background:var(--accent-wash);box-shadow:0 0 0 1px var(--accent)}
+.iel-page .emd-tone[aria-pressed="true"]{border-color:var(--sel-edge);background:var(--sel-wash);box-shadow:inset 0 0 0 1px var(--sel-edge)}
 .iel-page .emd-tone:focus-visible{outline:2px solid var(--focus-ink);outline-offset:2px}
 
 .iel-page .emd-rows{margin:0;padding:0;list-style:none}
@@ -178,7 +184,9 @@
   width:100%;max-width:72px;aspect-ratio:1;display:grid;place-items:center;
   border:1px solid var(--border);border-radius:var(--btn-radius);background:var(--emd-art-ground);
 }
-.iel-page .emd-style-art.is-loading{background:var(--bg-3);border-color:transparent}
+/* Wait frame: the tile's own box on a faint ink wash, so it reads as a tile on either theme and never as a black disc. */
+.iel-page .emd-style-art.is-loading{background:color-mix(in srgb,var(--t0) 6%,transparent);border-color:var(--border)}
+.iel-page .emd-style-img{animation:emd-art-in var(--dur-2) var(--ease-out)}
 .iel-page .emd-style-glyph{font-size:40px;line-height:1;color:#0F0F10}
 .iel-page .emd-style-img{display:block;width:48px;height:48px;object-fit:contain}
 .iel-page .emd-apple-img{display:block;width:48px;height:48px;object-fit:contain;pointer-events:none;-webkit-user-select:none;user-select:none;-webkit-user-drag:none}
@@ -217,7 +225,8 @@
 .iel-page .emd-export--lock .emd-lock{width:100%}
 
 .iel-page .emd-styles-note,.iel-page .emd-styles-credit{margin:0;font-family:var(--font);font-size:12px;line-height:1.5;color:var(--t2)}
-.iel-page .emd-styles-credit a{color:var(--link);text-decoration:underline;text-underline-offset:2px}
+.iel-page .emd-styles-credit a{color:var(--t0);text-decoration:underline;text-underline-offset:2px}
+@media(hover:hover){.iel-page .emd-styles-credit a:hover{color:var(--t1)}}
 
 @media(min-width:641px){
   /* Two classes plus .icust-panel: the frame's own width rules (760px, 560px) come later in this file at
@@ -231,6 +240,9 @@
   /* On a phone the emoji dialog is a bottom sheet: full width, flush to the bottom edge, square at the foot. */
   .iel-page .icust-overlay.emd-overlay{align-items:flex-end;padding:max(24px,env(safe-area-inset-top,0px)) env(safe-area-inset-right,0px) 0 env(safe-area-inset-left,0px)}
   .iel-page .icust-panel.emd-panel{width:100%;max-height:calc(100dvh - max(24px,env(safe-area-inset-top,0px)));border-radius:var(--radius-2xl) var(--radius-2xl) 0 0;border-width:1px 0 0}
+  /* The style tiles wrap into a grid of three on a phone, so none is cut off the edge of the sheet. */
+  .iel-page .emd-styles-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 8px;overflow:visible}
+  .iel-page .emd-style{min-width:0}
 }
 
 

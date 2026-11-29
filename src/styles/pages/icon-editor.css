@@ -82,7 +82,7 @@
 .ied-ground--dark{background:var(--ied-g-dark)}
 .ied-ground--checker{background:var(--ied-checker) 0 0/16px 16px}
 .ied-stage-host{display:grid;place-items:center;line-height:0}
-.ied-stage-host svg{width:var(--ig-size);height:var(--ig-size);color:var(--ig-color);transform:var(--ig-transform,none);transform-origin:center;transition:width 200ms var(--ied-out),height 200ms var(--ied-out)}
+.ied-stage-host svg{width:var(--ig-size);height:var(--ig-size);color:var(--ig-color);transform:var(--ig-transform,none);transform-origin:center;transition:transform 200ms var(--ied-out)}
 .ied-stage-host svg,.ied-stage-host svg *{stroke-width:var(--ig-stroke);stroke-linecap:var(--ig-cap);stroke-linejoin:var(--ig-join);stroke-miterlimit:var(--ig-miter,4)}
 .ied-stage-host svg *{stroke-width:calc(var(--ig-stroke) / var(--ig-k,1))}
 .ied-stage-img{display:block;max-width:100%;height:auto}
@@ -257,6 +257,11 @@ button.ied-sty-all{padding:0;border:0;background:none;font-family:inherit;cursor
 .ied-pchip svg{grid-area:1/1;display:block}
 .ied-g{opacity:0;transition:opacity var(--dur-1) var(--ied-out)}
 .ied-g.on{opacity:1}
+/* The tick settles in on copy success only. */
+.ied-pchip.is-copied .ied-g.on{animation:ied-tick 220ms var(--ied-out) both}
+@keyframes ied-tick{from{transform:scale(.93)}to{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){html:not([data-reduced-motion="false"]) .ied-pchip.is-copied .ied-g.on{animation:none}}
+html[data-reduced-motion="true"] .ied-pchip.is-copied .ied-g.on{animation:none}
 .ied-gochip{flex:none;width:28px;height:28px;border-radius:999px;color:var(--ied-on-pill);position:relative;display:inline-grid;place-items:center;overflow:hidden;--ied-x:24px;--ied-y:-24px;background:var(--ied-pill-chip);transition:background-color var(--dur-1) var(--ied-out)}
 .ied-gochip>svg{grid-area:1/1}
 .ied-gochip>.b{transform:translate(calc(-1 * var(--ied-x)),calc(-1 * var(--ied-y)))}
@@ -272,7 +277,7 @@ button.ied-sty-all{padding:0;border:0;background:none;font-family:inherit;cursor
 .ied-ft .dl-main:active:not(:disabled):not([aria-disabled="true"]),.ied-ft .dl-more:active:not(:disabled):not([aria-disabled="true"]){transform:scale(.97)}
 .ied-ft .dl-split[data-blocked="true"] .dl-main,.ied-ft .dl-split[data-blocked="true"] .dl-more{color:var(--ied-m3);cursor:default}
 .ied-ft .dl-main:focus-visible,.ied-ft .dl-more:focus-visible{outline:var(--focus-w) solid var(--focus-ink);outline-offset:var(--focus-offset)}
-.ied:has(.dl-more[aria-expanded="true"],.dl-main[aria-expanded="true"]) .ied-scroll:not([data-hide="true"]){opacity:.32}
+@media (max-width:899px){.ied:has(.dl-more[aria-expanded="true"],.dl-main[aria-expanded="true"]) .ied-scroll:not([data-hide="true"]){opacity:.32}}
 .ied-ft .dl-main[aria-expanded="true"]{background:var(--ied-sel)}
 
 /* the save button: the label swaps on hover where hover exists */
@@ -307,16 +312,12 @@ button.ied-sty-all{padding:0;border:0;background:none;font-family:inherit;cursor
 @media (hover:hover) and (pointer:fine){
   .ied-pri:hover:not(:disabled){background:var(--ied-pill-h)}
   .ied-pri:hover .ied-gochip{background:var(--ied-pill-chip-h)}
-  .ied-pri:hover .ied-gochip>.a,.ied-pri:focus-visible .ied-gochip>.a{transform:translate(var(--ied-x),var(--ied-y));transition:transform 200ms var(--ied-in)}
-  .ied-pri:hover .ied-gochip>.b,.ied-pri:focus-visible .ied-gochip>.b{transform:none;transition:transform 240ms var(--ied-out) 60ms}
   .ied-x:hover,.ied-tn:hover,.ied-chip:not([aria-checked="true"]):hover,.ied-tile:not([aria-checked="true"]):hover,.ied-ib:not([aria-pressed="true"]):hover,.ied-sim:hover,.ied-sty-tile:not([aria-pressed="true"]):hover,.ied-ghost:hover{background:var(--ied-tonal-h)}
   .ied-ft .dl-main:hover:not(:disabled):not([aria-disabled="true"]),.ied-ft .dl-more:hover:not(:disabled):not([aria-disabled="true"]){background:var(--ied-tonal-h)}
   .ied-seg button:not([aria-checked="true"]):hover,.ied-cell-s:not([aria-checked="true"]):hover,.ied-pj:not([aria-disabled="true"]):hover,.ied-bgb:hover{background:var(--ied-hov)}
   .ied-sv.saved:hover .nm,.ied-sv.saved:focus-visible .nm{display:none}
   .ied-sv.saved:hover .hv,.ied-sv.saved:focus-visible .hv{display:inline}
 }
-.ied-pri:focus-visible .ied-gochip>.a{transform:translate(var(--ied-x),var(--ied-y));transition:transform 200ms var(--ied-in)}
-.ied-pri:focus-visible .ied-gochip>.b{transform:none;transition:transform 240ms var(--ied-out) 60ms}
 
 /* the colour picker and format menu, restyled to sit in the dialog */
 .pop.cpk-pop.ied-cpop{--ied-cp-ink:var(--v3-ink);padding:12px;gap:8px;border:0;border-radius:var(--radius-panel);background:var(--ov-surface);color:var(--v3-ink);box-shadow:var(--ov-ring),var(--ov-shadow-pop)}

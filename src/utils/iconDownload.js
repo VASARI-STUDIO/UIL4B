@@ -79,6 +79,26 @@ export function effectiveFormat(id, size) {
   return fits.length ? fits[fits.length - 1] : describeFormat('png1', size)
 }
 
+/**
+ * The formats a menu lists when only some PNG scales are on offer (`scales`, e.g. [1] for "the chosen
+ * export size only"). Without `scales` every format is listed.
+ */
+export function formatsForScales(scales) {
+  if (!Array.isArray(scales)) return DOWNLOAD_FORMATS
+  return DOWNLOAD_FORMATS.filter(f => f.kind !== 'png' || scales.includes(f.scale))
+}
+
+/**
+ * The remembered format as it stands when only some PNG scales are on offer: a remembered scale that
+ * is not offered steps to the largest one that is (then through effectiveFormat's size cap).
+ */
+export function offeredFormat(id, size, scales) {
+  const want = describeFormat(id, size)
+  if (want.kind !== 'png' || !Array.isArray(scales) || scales.includes(want.scale)) return effectiveFormat(id, size)
+  const offered = formatsForScales(scales).filter(f => f.kind === 'png')
+  return offered.length ? effectiveFormat(offered[offered.length - 1].id, size) : describeFormat('svg', size)
+}
+
 /** `<name>.svg`, `<name>-96px.png`; the name is cleaned the way it always was. */
 export function downloadFileName(iconName, format) {
   const base = (iconName || 'icon').replace(/[^\w.-]+/g, '-')

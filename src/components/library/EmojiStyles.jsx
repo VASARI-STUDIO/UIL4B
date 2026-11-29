@@ -66,8 +66,9 @@ function AppleTile({ glyph, name }) {
  * @param {string} selected   the prefix of the tile marked as the style to export
  * @param {(prefix: string) => void} [onSelect]   a tile was pressed
  * @param {(prefixes: string) => void} [onDrawn]   the sets that answered with art, comma separated
+ * @param {(art: Record<string, string>) => void} [onArt]   each drawn set's image src, for this emoji and tone only
  */
-export default function EmojiStyles({ glyph, name, nameSettled, toneId, selected = '', onSelect, onDrawn }) {
+export default function EmojiStyles({ glyph, name, nameSettled, toneId, selected = '', onSelect, onDrawn, onArt }) {
   // Previews are for everyone, so every open set is asked for whatever the plan.
   const visible = EMOJI_STYLE_SETS
 
@@ -104,6 +105,16 @@ export default function EmojiStyles({ glyph, name, nameSettled, toneId, selected
   // The dialog needs to know which sets can be exported, so it can offer only those.
   const drawnKey = drawn.map(t => t.set.prefix).join(',')
   useEffect(() => { onDrawn?.(drawnKey) }, [drawnKey, onDrawn])
+
+  // The same pictures for the dialog's large preview. Only answers for the current key count, so a
+  // tone change never leaves the previous tone's art on the stage.
+  useEffect(() => {
+    const art = {}
+    if (key && answers.key === key) {
+      for (const [prefix, a] of Object.entries(answers.byPrefix)) if (a.status === 'ok') art[prefix] = a.src
+    }
+    onArt?.(art)
+  }, [answers, key, onArt])
 
   return (
     <section className="emd-styles" aria-labelledby="emd-styles-h">

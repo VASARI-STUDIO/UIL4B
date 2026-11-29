@@ -281,6 +281,8 @@ const GROUND_OPTS = [
 
 // The picture the upgrade popup shows for a Pro preview: the icon drawn on the stage's ground.
 const PROOF_PX = 64
+// The editor's PNG follows the export size row, so the Download menu offers one scale.
+const DL_PNG_SCALES = [1]
 // The grounds come from the same table the editor paints and the contrast note measures.
 const proofGround = (ground, theme) => (ground === 'page' ? undefined : (
   ground === 'checker'
@@ -2129,6 +2131,17 @@ function IconCustomizer({ icon, addMode, isPro, saveLimit = Infinity, openerRef,
     if (previewing && !previewSeen.current) { previewSeen.current = true; reportUpgradeGate('icon-pro-preview-seen') }
   }, [previewing])
   const lineStyle = lineStyleOf(cap, join)
+  // A change of ends or corners fades the stage art and the size rail in, once, without
+  // remounting them. Not on the first draw; not under reduced motion.
+  const lookKey = `${cap}|${join}`
+  const lookSeen = useRef(lookKey)
+  useEffect(() => {
+    if (lookSeen.current === lookKey) return
+    lookSeen.current = lookKey
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const parts = [stageRef.current?.querySelector('.ied-stage-host, .ied-stage-img'), railRef.current?.querySelector('.ied-sizes-rail')]
+    for (const el of parts) el?.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: 140, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' })
+  }, [lookKey])
   const splitShown = splitOpen || !lineStyle
   const pickLineStyle = (s, el) => {
     if (!isPro && s.pro) { tryPro(lineTryKey(s.id), el, { cap: s.cap, join: s.join, caption: s.name }); return }
@@ -2463,11 +2476,13 @@ function IconCustomizer({ icon, addMode, isPro, saveLimit = Infinity, openerRef,
     const copy = tryCopy(key)
     if (!copy) return
     el?.focus?.()
-    const svg = baseSvgText ? serializeCustomizedSvg(baseSvgText, {
+    const proofSvg = (proofCap, proofJoin) => baseSvgText ? serializeCustomizedSvg(baseSvgText, {
       size: PROOF_PX, color: isColoredPack ? undefined : (color || themeInk),
       stroke: zoomedStroke({ px: stroke, absolute: absStroke, drawSize: PROOF_PX, exportSize: PROOF_PX }),
-      isStroke, absStroke, cap: tryCap, join: tryJoin, rotate, flipH, flipV,
+      isStroke, absStroke, cap: proofCap, join: proofJoin, rotate, flipH, flipV,
     }) : ''
+    const svg = proofSvg(tryCap, tryJoin)
+    const freeSvg = proofSvg(cap, join)
     const proof = svg ? (
       <>
         <div className="ui-pro-proof-art" style={proofGround(ground, theme)}>
@@ -2476,7 +2491,11 @@ function IconCustomizer({ icon, addMode, isPro, saveLimit = Infinity, openerRef,
         {caption && <p className="ui-pro-proof-cap">{caption}</p>}
       </>
     ) : undefined
-    openProModal({ gate: copy.gate, title: copy.title, subtitle: copy.subtitle, lock: copy.lock, reason: copy.reason, visualRight: true, proof })
+    openProModal({ gate: copy.gate, title: copy.title, subtitle: copy.subtitle, lock: copy.lock, reason: copy.reason, visualRight: true, proof,
+      proofPair: svg ? [
+        { src: svgToDataUri(freeSvg), label: 'Your style', style: proofGround(ground, theme) },
+        { src: svgToDataUri(svg), label: caption || 'Pro style', style: proofGround(ground, theme), pro: true },
+      ] : undefined })
   }
 
   // The Upgrade button. Safari does not focus a button on click, so focus it first: the popup
@@ -3337,6 +3356,7 @@ function IconCustomizer({ icon, addMode, isPro, saveLimit = Infinity, openerRef,
                   folded={footFolded}
                   onPick={pickDownloadFormat}
                   onDownload={handleDownload}
+                  pngScales={DL_PNG_SCALES}
                 />
                 <button
                   type="button"
@@ -3382,14 +3402,14 @@ function IconCustomizer({ icon, addMode, isPro, saveLimit = Infinity, openerRef,
                       <svg className="b" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round"><path d="M7 17 17 7M8 7h9v9" /></svg>
                     </span>
                   ) : (
-                    <span className="ied-pchip" aria-hidden="true">
+                    <span className={`ied-pchip${copied === 'svg' ? ' is-copied' : ''}`} aria-hidden="true">
                       <svg className={`ied-g${copied === 'svg' ? '' : ' on'}`} viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round"><rect x="8.5" y="8.5" width="11" height="11" rx="2.5" /><path d="M15.5 8.5V7A2.5 2.5 0 0 0 13 4.5H7A2.5 2.5 0 0 0 4.5 7v6A2.5 2.5 0 0 0 7 15.5h1.5" /></svg>
                       <svg className={`ied-g${copied === 'svg' ? ' on' : ''}`} viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>
                     </span>
                   )}
                 </button>
               </div>
-              {!isPro && (
+              {!isPro && FREE_COPIES_PER_DAY - copiesUsed <= 3 && (
                 <p className="ied-note ied-copies" role="status">
                   {Math.max(0, FREE_COPIES_PER_DAY - copiesUsed)} of {FREE_COPIES_PER_DAY} free copies left today
                 </p>
@@ -5907,8 +5927,9 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
           sort={<LibrarySort searching={!!query.trim()} />}
           /* The pack menu is a scope, not a filter, so it sits at the right end
              of the row (and in the Filters sheet on a phone). */
-          action={(
-            /* Locked packs stay selectable so choosing one can show the access gate. */
+          action={category === 'editable' ? null : (
+            /* Under Editable the segment is the pack choice, so the menu would repeat it.
+               Locked packs stay selectable so choosing one can show the access gate. */
             <MenuSelect className="lbry-select" value={selectValue} onChange={handlePackChange} ariaLabel="Icon pack"
               options={[
                 { value: 'all', label: 'All packs' },

@@ -204,6 +204,23 @@
 
 .pg-proof { display: grid; justify-items: center; gap: 12px; text-align: center; color: var(--t0); }
 
+/* The user's icon twice: as it is now, then the Pro result they tried. */
+.pg-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 0; }
+.pg-pair-i { display: flex; flex-direction: column; align-items: center; gap: 8px; min-width: 0; margin: 0; }
+.pg-pair-art {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 1;
+  border: 1px solid var(--pg-hl);
+  border-radius: 12px;
+  background: var(--pg-l2);
+}
+.pg-pair-art img { display: block; width: 56%; height: auto; }
+.pg-pair-cap { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; line-height: 1.3; text-align: center; color: var(--pg-sec); }
+.pg-pair-cap.is-pro { color: var(--t0); font-weight: 500; }
+.pg-pair-cap svg { flex: none; }
+
 /* ── Right pane: the offer ──────────────────────────────────────────────── */
 .pg-main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 .pg-bd {
@@ -331,6 +348,11 @@
 
 .pg-out { display: flex; align-items: flex-start; gap: 10px; margin: 0; font-size: 14px; line-height: 1.5; color: var(--pg-sec); }
 .pg-out svg { flex: none; margin-top: 2px; }
+/* With no prices the price area is one quiet line: no switch and no hidden layers holding the
+   height of a bill that is not there, so the panel does not stand half empty. */
+.pg-dialog.is-out .pg-seg,
+.pg-dialog.is-out .pg-ly.is-off { display: none; }
+.pg-dialog.is-out .pg-blk { margin-top: 12px; }
 
 /* The one ink pill */
 .pg-go {
@@ -435,6 +457,9 @@
   }
   /* The picture of the feature does not fit under the actions on a phone. */
   .pg-dialog.pg-vr > .pg-pane { display: none; }
+  /* A pair of the user's own pictures fits above the words when the screen is tall enough that the
+     two actions stay in view; a short screen keeps it hidden. */
+  .pg-dialog.pg-vr > .pg-pane[data-pair] { display: none; order: -1; height: auto; padding: 16px 16px 0; background: transparent; }
   .pg-layer.is-closing .pg-dialog { animation: pg-dn 150ms cubic-bezier(.4, 0, 1, 1) both; }
   .pg-x { top: 8px; right: 8px; width: 44px; height: 44px; background: color-mix(in srgb, var(--pg-l2) 78%, transparent); }
 
@@ -480,6 +505,13 @@
   .pg-dialog.is-out .pg-seg,
   .pg-dialog.is-out .pg-ly.is-off { display: none; }
   .pg-dialog.is-out .pg-title { padding-right: 44px; }
+}
+@media (max-width: 767px) and (min-height: 700px) {
+  .pg-dialog.pg-vr > .pg-pane[data-pair] { display: flex; }
+  .pg-pane[data-pair] .pg-pair { grid-template-columns: repeat(2, 88px); justify-content: center; gap: 16px; }
+  .pg-pane[data-pair] .pg-pair-i { gap: 6px; }
+  .pg-pane[data-pair] .pg-pair-cap { font-size: 12px; }
+  .pg-dialog.is-out > .pg-pane[data-pair] { display: none; }
 }
 @media (max-width: 359px) {
   .pg-title { font-size: 22px; }

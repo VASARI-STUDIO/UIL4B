@@ -107,6 +107,8 @@ export default function EmojiDetailDialog({ emoji, tone: pageTone, onClose, onCo
   // The style the Export section acts on: the tile pressed last, else the first set that drew.
   const [picked, setPicked] = useState('')
   const [drawnKey, setDrawnKey] = useState('')
+  // The art each set answered with for this emoji and tone: prefix -> image src.
+  const [art, setArt] = useState({})
   const { isPro, planKnown } = useSubscription()
   const { openProModal } = useProModal()
 
@@ -126,6 +128,8 @@ export default function EmojiDetailDialog({ emoji, tone: pageTone, onClose, onCo
   const tonePick = SKIN_TONES.find(t => t.mark === tone)
   const drawn = drawnKey ? drawnKey.split(',') : []
   const exportPrefix = drawn.includes(picked) ? picked : drawn[0] || ''
+  // The big preview is the style that is ringed below; until a set has answered it is the device's own glyph.
+  const heroArt = exportPrefix ? art[exportPrefix] : ''
 
   const copy = useCallback((key, text) => {
     Promise.resolve(onCopy(text)).then((ok) => {
@@ -191,7 +195,11 @@ export default function EmojiDetailDialog({ emoji, tone: pageTone, onClose, onCo
 
         <div className="emd-body">
           <div className="emd-hero">
-            <span className="emd-glyph" aria-hidden="true">{shown}</span>
+            {heroArt && (
+              <img className="emd-glyph-img" key={`${exportPrefix}|${tone}`} src={heroArt} alt="" width="96" height="96" data-style={exportPrefix} aria-hidden="true" />
+            )}
+            {/* Stays in the DOM as the value Copy emoji hands out; it only stops being drawn while a style's art stands in for it. */}
+            <span className={`emd-glyph${heroArt ? ' is-replaced' : ''}`} aria-hidden="true">{shown}</span>
             <button
               type="button"
               className="lib-btn lib-btn--primary emd-copy emd-copy--main"
@@ -228,6 +236,7 @@ export default function EmojiDetailDialog({ emoji, tone: pageTone, onClose, onCo
             selected={exportPrefix}
             onSelect={setPicked}
             onDrawn={setDrawnKey}
+            onArt={setArt}
           />
 
           {planKnown !== false && !isPro && (
@@ -254,15 +263,17 @@ export default function EmojiDetailDialog({ emoji, tone: pageTone, onClose, onCo
                   <span className="emd-label">{r.label}</span>
                   <code className={`emd-value${r.plain ? ' is-plain' : ''}${r.value ? '' : ' is-empty'}`}>{r.shown ?? r.value}</code>
                 </div>
-                <button
-                  type="button"
-                  className="lib-btn emd-copy"
-                  disabled={!r.value}
-                  onClick={() => copy(r.key, r.value)}
-                  aria-label={`${copied === r.key ? 'Copied' : 'Copy'} ${r.what}`}
-                >
-                  {copied === r.key ? 'Copied' : 'Copy'}
-                </button>
+                {!r.plain && (
+                  <button
+                    type="button"
+                    className="lib-btn emd-copy"
+                    disabled={!r.value}
+                    onClick={() => copy(r.key, r.value)}
+                    aria-label={`${copied === r.key ? 'Copied' : 'Copy'} ${r.what}`}
+                  >
+                    {copied === r.key ? 'Copied' : 'Copy'}
+                  </button>
+                )}
               </li>
             ))}
           </ul>
