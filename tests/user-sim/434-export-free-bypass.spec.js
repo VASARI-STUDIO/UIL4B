@@ -163,8 +163,8 @@ async function documentsOf(entry) {
   const zip = await JSZip.loadAsync(entry.bytes)
   for (const f of Object.values(zip.files)) {
     if (f.dir) continue
-    // only pages, the markdown, fonts and their licences: no other file can carry a page the cut left out
-    expect(f.name, 'a file the free edition may hold').toMatch(/(\.html|\.md|\/fonts\/[^/]+\.(woff2?|ttf|otf|txt))$/)
+    // only pages, the markdown, fonts and their SIL licence files: no other file can carry a page the cut left out
+    expect(f.name, 'a file the free edition may hold').toMatch(/(\.html|\.md|\/fonts\/[^/]+\.(woff2?|ttf|otf)|\/fonts\/[A-Za-z0-9_]+-OFL\.txt)$/)
     if (/\.html$/.test(f.name)) out.html.push([f.name, await f.async('string')])
     else if (/\.md$/.test(f.name)) out.md.push([f.name, await f.async('string')])
   }
