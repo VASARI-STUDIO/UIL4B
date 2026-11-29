@@ -12,7 +12,7 @@
 .iss-head{display:flex;flex-direction:column;align-items:flex-start;gap:6px;margin-bottom:14px}
 .iss-back{
   display:inline-flex;align-items:center;gap:4px;min-height:44px;margin-left:-4px;padding:0 4px;
-  color:var(--iss-dim);font-size:13px;font-weight:560;text-decoration:none;border-radius:8px;
+  color:var(--iss-dim);font-size:13px;font-weight:500;text-decoration:none;border-radius:var(--radius-xs);
 }
 @media(hover:hover){.iss-back:hover{color:var(--iss-ink)}}
 .iss-back:focus-visible{outline:2px solid var(--iss-ink);outline-offset:2px}
@@ -28,7 +28,7 @@
   flex:0 1 auto;min-width:0;display:inline-flex;align-items:center;justify-content:center;gap:8px;
   min-height:44px;padding:0 14px;white-space:nowrap;
   border:1px solid var(--iss-line);border-radius:var(--btn-radius);background:transparent;color:var(--iss-ink);
-  font:inherit;font-size:13px;font-weight:560;cursor:pointer;
+  font:inherit;font-size:13px;font-weight:500;cursor:pointer;
   transition:background-color var(--dur-1) var(--ease-standard),border-color var(--dur-1) var(--ease-standard);
 }
 @media(hover:hover){.iss-btn:hover:not(:disabled){background:var(--iss-wash)}}
@@ -43,7 +43,7 @@
 
 .iss-note{margin:0 0 14px;font-size:13px;color:var(--iss-dim)}
 .iss-link{
-  min-height:44px;padding:0 4px;border:0;background:none;font:inherit;font-weight:560;
+  min-height:44px;padding:0 4px;border:0;background:none;font:inherit;font-weight:500;
   color:var(--iss-ink);text-decoration:underline;text-underline-offset:3px;cursor:pointer;
 }
 .iss-link:focus-visible{outline:2px solid var(--iss-ink);outline-offset:2px}
@@ -54,14 +54,14 @@
 }
 .iss-card{
   display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0;
-  padding:16px 10px 14px;border:1px solid var(--iss-hair);border-radius:16px;background:var(--iss-card);text-align:center;
+  padding:16px 10px 14px;border:1px solid var(--iss-hair);border-radius:var(--radius-xl);background:var(--iss-card);text-align:center;
 }
 .iss-card[data-current]{border-color:var(--iss-line)}
 .iss-card--wait{min-height:152px;justify-content:center}
-.iss-wait{width:48px;height:48px;border-radius:8px;background:var(--iss-wash)}
+.iss-wait{width:48px;height:48px;border-radius:var(--radius-xs);background:var(--iss-wash)}
 .iss-preview{display:grid;place-items:center;width:64px;height:64px;margin-bottom:8px}
 .iss-glyph{filter:var(--icon-inv)}
-.iss-style{font-size:14px;font-weight:560;letter-spacing:-.01em;color:var(--iss-ink)}
+.iss-style{font-size:14px;font-weight:500;letter-spacing:-.01em;color:var(--iss-ink)}
 .iss-pack{font-size:12px;color:var(--iss-dim)}
 .iss-name{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:var(--mono);font-size:12px;color:var(--iss-dim)}
 
