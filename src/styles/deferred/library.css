@@ -1218,10 +1218,10 @@ html[data-reduced-motion="true"] .lib-surface :is(.ig,.ig-free-row) .ic:is(:hove
   .lib-surface :is(.ig,.ig-free-row) .ic.has-pack .ic-name{min-height:30px;-webkit-line-clamp:2;line-clamp:2}
 }
 /* 360-400px: the name stays at the 12px floor. The longest names
-   (arrow-down-on-square-stack) end in an ellipsis on the second line rather than
-   shrinking below it. */
+   (arrow-down-on-square-stack) take a third line here rather than being cut at the tile edge,
+   and never shrink below it. */
 @media(min-width:360px) and (max-width:400px){
-  .lib-surface :is(.ig,.ig-free-row) .ic-name{font-size:12px;line-height:15px}
+  .lib-surface :is(.ig,.ig-free-row) .ic .ic-name,.lib-surface :is(.ig,.ig-free-row) .ic.has-pack .ic-name{font-size:12px;line-height:15px;overflow-wrap:anywhere;-webkit-line-clamp:3;line-clamp:3}
 }
 /* Below 360px a 4-up name box is 60px, too narrow for long names on two lines. */
 @media(max-width:359px){
