@@ -112,7 +112,7 @@ test('the waiting row keeps its label, shows an empty value and draws no chips',
   assert.match(jsx, /const ghostColour = !!guess && guess !== 'multicolour'/)
   assert.match(jsx, /className=\{colourRow === 'wait' \? `ied-chips \$\{ghostProps\.className\}` : 'ied-chips'\}/)
   assert.match(jsx, /\(colourRow === 'wait' \? \{ 'aria-hidden': true, inert: true \} : \{ role: 'radiogroup'/)
-  assert.match(jsx, /const ghostProps = \{ className: 'ied-ghost', 'aria-hidden': true, inert: true \}/)
+  assert.match(jsx, /const ghostProps = \{ className: 'ied-wait', 'aria-hidden': true, inert: true \}/)
 })
 
 test('the "Original colours" text is a plain value, never a Default pill', () => {
@@ -151,4 +151,11 @@ test('a paint that cannot be read keeps its treatment', () => {
   // A name or an out-of-range value is not read, so it counts as a brand colour as before.
   assert.equal(rowOf('<svg><path fill="none" stroke="rebeccapurple"/></svg>').row, 'brand')
   assert.equal(rowOf('<svg><path fill="rgb(300, 0, 0)"/></svg>').row, 'brand')
+})
+
+test('the loading placeholder class is never put on a real button', () => {
+  // .ied-wait takes pointer events away, so on a button it would make the button dead.
+  const src = stripJs(readFileSync(new URL('../../src/pages/IconLibrary.jsx', import.meta.url), 'utf8'))
+  assert.doesNotMatch(src, /<button[^>]*className="[^"]*ied-wait/)
+  assert.match(src, /<button type="button" className="ied-ghost" onClick=\{onClose\}>Cancel<\/button>/, 'Cancel keeps its own button class')
 })

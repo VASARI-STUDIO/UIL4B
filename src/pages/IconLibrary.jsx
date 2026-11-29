@@ -281,8 +281,6 @@ const GROUND_OPTS = [
 
 // The picture the upgrade popup shows for a Pro preview: the icon drawn on the stage's ground.
 const PROOF_PX = 64
-// The editor's PNG follows the export size row, so the Download menu offers one scale.
-const DL_PNG_SCALES = [1]
 // The grounds come from the same table the editor paints and the contrast note measures.
 const proofGround = (ground, theme) => (ground === 'page' ? undefined : (
   ground === 'checker'
@@ -1904,7 +1902,7 @@ function IconCustomizer({ icon, addMode, isPro, saveLimit = Infinity, openerRef,
   const ghostLines = guess === 'stroke'
   const ghostNote = guess === 'fill' || guess === 'multicolour'
   const ghostColour = !!guess && guess !== 'multicolour'
-  const ghostProps = { className: 'ied-ghost', 'aria-hidden': true, inert: true }
+  const ghostProps = { className: 'ied-wait', 'aria-hidden': true, inert: true }
   const rendersInline = caps.previewKind === 'inline'
   // The icon's own line width (24 grid) is where an untouched slider sits and what Reset returns to.
   const strokeBase = caps.nativeStroke ?? CUSTOMISER_DEFAULTS.stroke
@@ -3044,7 +3042,7 @@ function IconCustomizer({ icon, addMode, isPro, saveLimit = Infinity, openerRef,
                         )}
                       />
                     </div>
-                    <p className={colourRow === 'wait' ? 'ied-note ied-colnote ied-ghost' : 'ied-note ied-colnote'} {...(colourRow === 'wait' ? { 'aria-hidden': true } : {})}>
+                    <p className={colourRow === 'wait' ? 'ied-note ied-colnote ied-wait' : 'ied-note ied-colnote'} {...(colourRow === 'wait' ? { 'aria-hidden': true } : {})}>
                       {choice === 'text' && brandPaint
                         ? 'The file keeps the logo\'s own colour. Pick another to recolour it.'
                         : choice === 'text'
@@ -3356,7 +3354,6 @@ function IconCustomizer({ icon, addMode, isPro, saveLimit = Infinity, openerRef,
                   folded={footFolded}
                   onPick={pickDownloadFormat}
                   onDownload={handleDownload}
-                  pngScales={DL_PNG_SCALES}
                 />
                 <button
                   type="button"
