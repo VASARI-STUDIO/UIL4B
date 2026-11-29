@@ -22,6 +22,7 @@ import { creditRows, packCredit } from '../data/iconPackCredits'
 import { partsPresent } from '../utils/userHome'
 import { normalizeHex } from '../utils/colorFormats'
 import { glyphFor, loadGroupGlyphs } from '../utils/iconGroupGlyphs'
+import { iconLabel } from '../utils/iconGroupLabel'
 import { groupFileNames, groupIconDataUri, groupIconSvg, groupSprite } from '../utils/iconGroupSvg'
 import { refsToPlan, searchGroupLibrary } from '../utils/iconGroupSearch'
 import { saveGroupIcons } from '../utils/customIcons'
@@ -281,7 +282,7 @@ function GroupFind({ id, tier, owned, added, onAdd, onRemove, onClear, onEscape 
                 onClick={() => (on ? onRemove(ref) : onAdd(ref))}
               >
                 <Glyph iconRef={ref} color="" stroke={DEFAULT_GROUP_STROKE} />
-                <span>{name}</span>
+                <span className="igp-icon-name" title={iconLabel(name)}>{iconLabel(name)}</span>
               </button>
             )
           })}
@@ -532,7 +533,7 @@ function GroupView({ group, tier, pro, onCopy, extras, onExtras }) {
           return (
             <button key={ref} type="button" className="ic" aria-label={`Copy ${name} SVG`} onClick={() => copyIcon(ref)}>
               <Glyph iconRef={ref} color={color} stroke={stroke} />
-              <span>{name}</span>
+              <span className="igp-icon-name" title={iconLabel(name)}>{iconLabel(name)}</span>
             </button>
           )
         })}
