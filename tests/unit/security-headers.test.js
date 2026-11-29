@@ -125,6 +125,7 @@ test('the CSP allows what the code actually loads', () => {
     ['connect-src', 'https://api.iconify.design', 'src/pages/IconLibrary.jsx'],
     ['img-src', 'https://api.iconify.design', 'src/pages/IconLibrary.jsx'],
     ['img-src', 'https://img.logo.dev', 'src/pages/IconLibrary.jsx'],
+    ['img-src', 'https://cdn.jsdelivr.net', 'src/data/appleEmojiPreview.js'],
     ['img-src', 'https://flagcdn.com', 'src/pages/Settings.jsx'],
     ['connect-src', 'https://cdn.jsdelivr.net', 'src/utils/ffmpegEngine.js'],
     ['connect-src', 'https://cdn.jsdelivr.net', 'src/utils/cadEngine.js'],

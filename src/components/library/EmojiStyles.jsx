@@ -6,6 +6,7 @@ import { canSeePack, viewerTier } from '../../data/iconPackTiers'
 import { creditRows } from '../../data/iconPackCredits'
 import { EMOJI_STYLE_SETS, styleIconName } from '../../utils/emojiStyleNames'
 import { loadStyleImage } from '../../utils/emojiStyleImage'
+import { APPLE_EMOJI_PREVIEWS_ON, appleEmojiImageUrl } from '../../data/appleEmojiPreview'
 
 // The detail dialog's "Styles" row: the same emoji drawn by other emoji art
 // sets, next to how this device draws it.
@@ -25,10 +26,42 @@ import { loadStyleImage } from '../../utils/emojiStyleImage'
 // shown but never selectable or exportable. The sets are the open-licence ones
 // only; each tile names the platform that ships its look where there is one.
 //
+// The Apple tile is a picture to compare against, nothing more: Apple's art is not
+// an open-licence set, so it is not one of the sets above, is never selectable,
+// exported, copied or dragged out, and a picture that does not load leaves no tile
+// (src/data/appleEmojiPreview.js is the one place its source and switch live).
+//
 // The row is one line that scrolls sideways when it is wider than the dialog,
 // and every tile keeps its size while loading, so nothing around it moves.
 
 const LOADING = 'loading'
+
+/** Apple's drawing of `glyph`, display only. Renders nothing while off, or once the picture fails to load. */
+function AppleTile({ glyph, name }) {
+  const [failedFor, setFailedFor] = useState('')
+  const src = APPLE_EMOJI_PREVIEWS_ON ? appleEmojiImageUrl(glyph) : ''
+  if (!src || failedFor === src) return null
+  return (
+    <li className="emd-style emd-style--apple" onContextMenu={(e) => e.preventDefault()}>
+      <span className="emd-style-art">
+        <img
+          className="emd-apple-img"
+          src={src}
+          alt={`${name || 'Emoji'} in Apple's style`}
+          width="48"
+          height="48"
+          loading="lazy"
+          decoding="async"
+          draggable={false}
+          referrerPolicy="no-referrer"
+          onError={() => setFailedFor(src)}
+        />
+      </span>
+      <span className="emd-style-label">Apple</span>
+      <span className="emd-apple-note">Preview only</span>
+    </li>
+  )
+}
 
 /**
  * @param {string} glyph   the emoji as the dialog shows it, tone included
@@ -90,6 +123,8 @@ export default function EmojiStyles({ glyph, name, nameSettled, toneId, selected
           <span className="emd-style-art"><span className="emd-style-glyph" aria-hidden="true">{glyph}</span></span>
           <span className="emd-style-label">Your device</span>
         </li>
+
+        <AppleTile glyph={glyph} name={name} />
 
         {planPending && (
           <li className="emd-style" aria-hidden="true">
