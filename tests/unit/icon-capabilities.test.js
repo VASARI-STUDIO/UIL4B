@@ -25,7 +25,7 @@ test('before the artwork arrives every section waits, whatever the pack', () => 
 test('a failed load stops waiting', () => {
   const c = iconCapabilities(PACK, null, { failed: true })
   assert.equal(c.waiting, false)
-  assert.equal(c.colour, 'original')
+  assert.equal(c.colour, 'none', 'no colour row for art that never arrived')
 })
 
 test('pure stroke art shows every line control and reports its own width', () => {

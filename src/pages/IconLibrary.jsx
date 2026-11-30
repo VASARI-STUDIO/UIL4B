@@ -464,6 +464,12 @@ function fetchSvgText(pack, name, params = {}) {
     if (cacheable) {
       const local = glyphSvgText(pack, name)
       if (local) return local
+      // A style sibling (star-filled from star) is not in the grid's batch: ask the same
+      // JSON endpoint the grid uses for just this one name.
+      if (await loadGlyphBatch(pack, [name])) {
+        const asked = glyphSvgText(pack, name)
+        if (asked) return asked
+      }
     }
     throw new Error('Failed to fetch icon SVG')
   })()
@@ -1559,7 +1565,7 @@ function prefixSvgIds(markup, prefix) {
 function SizeArt({ markup, className = 'ied-size-art', style }) {
   const ref = useRef(null)
   const prefix = `s${useId().replace(/\W/g, '')}-`
-  useLayoutEffect(() => { if (ref.current) ref.current.innerHTML = prefixSvgIds(markup, prefix) }, [markup, prefix])
+  useLayoutEffect(() => { if (ref.current) ref.current.innerHTML = markup ? prefixSvgIds(markup, prefix) : '' }, [markup, prefix])
   return <span className={className} style={style} ref={ref} aria-hidden="true" />
 }
 const LineArt = ({ markup }) => <SizeArt markup={markup} className="ied-line-art" />
@@ -2684,7 +2690,7 @@ function IconCustomizer({ icon, addMode, isPro, saveLimit = Infinity, openerRef,
   // called "solid": a fill-drawn outline (Phosphor Regular) is not solid.
   const currentStyle = styleTiles.find(t => t.current)?.label
   // The pack word only: a colour note in a pack's menu label ("Logos (colour)") is not part of its name.
-  const headSub = !activeIcon ? '' : [packName.replace(/\s*\(colou?r\)$/i, ''), colourRow === 'brand' ? 'original colours' : ownColours || caps.waiting ? '' : (currentStyle || (isStroke ? 'outline' : ''))].filter(Boolean).join(', ')
+  const headSub = !activeIcon ? '' : [packName.replace(/\s*\(colou?r\)$/i, ''), ownColours || caps.waiting ? '' : (currentStyle || (isStroke ? 'outline' : ''))].filter(Boolean).join(', ')
   const codeBytes = useMemo(() => (serializedOutput ? new TextEncoder().encode(serializedOutput).length : 0), [serializedOutput])
 
   // The inspector scrolls on its own. The head draws its bottom hairline once it has scrolled, and the
@@ -3007,7 +3013,7 @@ function IconCustomizer({ icon, addMode, isPro, saveLimit = Infinity, openerRef,
                   onPick={onPick}
                 />
               )}
-              <div>
+              {colourRow !== 'none' && (<div>
                 <div className="ied-lblrow">
                   <label className="ied-lbl" id="ied-colour-label">Colour</label>
                   {colourRow === 'original' ? (
@@ -3082,7 +3088,7 @@ function IconCustomizer({ icon, addMode, isPro, saveLimit = Infinity, openerRef,
                     </p>
                   </>
                 )}
-              </div>
+              </div>)}
 
               {/* The line controls are in the panel only when this icon has lines. Art without lines
                   gets one sentence instead, and a way to the pack's line style where there is one. */}

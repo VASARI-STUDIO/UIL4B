@@ -169,7 +169,8 @@ export function iconCapabilities(icon, artwork, opts = {}) {
     return {
       ...base, kind: 'unknown', waiting: !failed,
       stroke: HIDDEN, lineStyle: HIDDEN, endsCorners: HIDDEN,
-      colour: failed ? 'original' : 'wait', coloured: failed,
+      // Art that never arrived has no colour to describe: the row is left out, not called original.
+      colour: failed ? 'none' : 'wait', coloured: false,
       previewKind: 'wait',
       exports: { svg: false, png: false, animatedSvg: false, copy: false, url: false },
     }
