@@ -401,7 +401,7 @@ body:has(.ied-overlay) .pg-layer { background: color-mix(in srgb, var(--pg-groun
   margin-top: 4px;
   padding: 0 16px;
   border: 0;
-  border-radius: 0;
+  border-radius: var(--btn-radius);
   background: none;
   color: var(--pg-sec);
   font: inherit;
