@@ -238,6 +238,7 @@ export default function Onboarding() {
     try {
       const t = sessionStorage.getItem(RESUME_KEY)
       sessionStorage.removeItem(RESUME_KEY)
+      // Re-checked on read: only a path on this origin is a place to send them.
       return isLocalPath(t) ? t : null
     } catch { return null }
   }
