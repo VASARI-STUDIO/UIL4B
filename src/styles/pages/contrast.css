@@ -100,6 +100,7 @@
   color: var(--err-strong);
 }
 .cc .cc-hint-ico { flex: 0 0 auto; margin-top: 2px; color: var(--err); }
+.cc .cc-pairs-summary { margin: 0; font-size: 12.5px; line-height: 1.5; color: var(--tl-dim); }
 .cc .cc-lede { margin: 0; font-size: 12.5px; line-height: 1.5; color: var(--tl-dim); }
 
 /* ── Preview frame: one height per width, whatever is inside ───────────── */

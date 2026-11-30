@@ -176,9 +176,10 @@ test.describe('Contrast Checker · two colours, no entrance, no internal labels'
     for (const view of [...BUILT.slice(1), BUILT[0]]) { // every view is switched to, the first one last
       await pick(page, view)
       // The 150ms outline fade on a mark is a transition and stays; a keyframe
-      // animation (an entrance) is what must not run.
+      // animation (an entrance) is what must not run. A scroll-driven animation
+      // (the swatch rail's edge fade) follows scroll position, not the clock.
       const running = await page.evaluate(() => document.getAnimations()
-        .filter((a) => a.playState === 'running' && !(a instanceof CSSTransition))
+        .filter((a) => a.playState === 'running' && !(a instanceof CSSTransition) && a.timeline instanceof DocumentTimeline)
         .map((a) => a.animationName || a.id || 'animation'))
       expect(running, `${view.name}: animations running right after the switch`).toEqual([])
     }

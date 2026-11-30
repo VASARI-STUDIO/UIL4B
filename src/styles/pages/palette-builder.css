@@ -383,86 +383,77 @@ html[data-reduced-motion="true"] .plb .plb-vision { animation: none; }
   .plb .plb-add:hover { background: var(--tl-card); color: var(--tl-ink); }
 }
 
-/* ── ADJUST ALL (D:1044-1057) ───────────────────────────────────────────── */
-/* The bar breaks on ITS OWN width (a size container), never the window's, and
-   only into shapes that were drawn on purpose. W is the bar's content width:
-     W >= 1380   one row:   ADJUST ALL | Hue Sat Tone Temp | Reset Copy
-     820 - 1379  one row:   ADJUST ALL | Hue Sat / Tone Temp | Reset Copy
-     480 - 819   two rows:  ADJUST ALL .......... Reset Copy
-                            Hue Sat / Tone Temp (full width)
-     < 480       a column:  title, four slider rows, then the buttons
-   Each cut is where a track would drop under 110px (100px at 480), so no width
-   in between can show three-and-one, a ragged stack or a half-empty row, and the
-   height changes only at a cut. Label and value columns are fixed (below), so
-   tracks line up in every shape. */
+/* ── ADJUST BAR ─────────────────────────────────────────────────────────── */
+/* One row of controls at every width, broken on the bar's own width (a size
+   container), never the window's. W is the bar's content width:
+     W >= 1040   icon | Hue Saturation Tone Temperature, label beside track | Reset
+     720 - 1039  the same, label above each track
+     < 720       a row of pills, then one slider for the chosen field with Reset
+   The pills row and the slider row are fixed in height, so choosing another field
+   moves nothing. Label and value columns are fixed, so tracks line up. */
 .plb .plb-adjust {
   container: plb-adjust / inline-size;
   padding: 13px clamp(12px, 2vw, 20px);
   background: var(--tl-card2);
   border-top: 1px solid var(--tl-hair);
-}
-.plb .plb-adjust-bar {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  align-items: center;
-  gap: 12px 24px;
-}
-.plb .plb-adjust-actions { display: flex; flex-direction: column; gap: 8px; }
-.plb .plb-adjust-title {
-  margin: 0;
-  font: 500 var(--fs-caption)/1.3 var(--font);
-  letter-spacing: 0;
-  color: var(--tl-dim);
-  white-space: nowrap;
-}
-/* The four sliders share one set of dimensions: the label and value columns
-   are fixed, so a longer word (Temperature) cannot take length from its track,
-   and the grid gives every slider the same column width however it wraps. */
-.plb .plb-adjust {
-  --plb-sl-k: 5rem;
+  --plb-sl-k: 4.5rem;
   --plb-sl-v: 34px;
   --plb-sl-track: 20px;
   --plb-sl-thumb: 15px;
 }
-.plb .plb-adjust-fields {
-  min-width: 0;
+.plb .plb-adjust-bar {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 12px 20px;
+  grid-template-columns: 16px minmax(0, 1fr) auto;
+  grid-template-areas: "pick pick pick" "ico fields reset";
+  align-items: start;
+  gap: 12px 16px;
 }
-@container plb-adjust (width >= 480px) {
-  .plb .plb-adjust-bar {
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-areas: "title actions" "fields fields";
-  }
-  .plb .plb-adjust-title { grid-area: title; }
-  .plb .plb-adjust-fields { grid-area: fields; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .plb .plb-adjust-actions { grid-area: actions; flex-direction: row; align-items: center; }
-}
-@container plb-adjust (width >= 820px) {
-  .plb .plb-adjust-bar {
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    grid-template-areas: "title fields actions";
-  }
-  /* Capped so the 2x2 tracks stay near 240px instead of stretching to ~395px
-     and then dropping to ~122px when the row goes four across at 1380. The
-     slack falls between the fields and Copy CSS. */
-  .plb .plb-adjust-fields { max-width: 760px; }
-}
-@container plb-adjust (width >= 1380px) {
-  .plb .plb-adjust-fields { max-width: none; grid-template-columns: repeat(4, minmax(0, 1fr)); }
-}
-@container plb-adjust (width < 480px) {
-  /* Stacked, the sliders sit above the buttons: nothing under the pointer moves,
-     and Reset joins only once there is something to reset. */
-  .plb .plb-adjust-reset.is-idle { display: none; }
-  .plb .plb-copycss { justify-content: center; }
-}
+/* The icon and Reset sit in cells that stretch to the fields' height and centre
+   their content, so the three children of the bar share one top edge. */
+.plb .plb-adjust-cell { display: flex; align-self: stretch; align-items: center; min-width: 0; }
+.plb .plb-adjust-cell--ico { grid-area: ico; color: var(--tl-dim); }
+.plb .plb-adjust-cell--reset { grid-area: reset; justify-content: flex-end; }
+.plb .plb-adjust-pick { grid-area: pick; min-width: 0; }
+.plb .plb-adjust-fields { grid-area: fields; min-width: 0; }
+/* Narrow: only the chosen field's slider shows; the rest keep their ids in the DOM. */
+.plb .plb-adjust-fields .tl-slider:not(.is-chosen) { display: none; }
+.plb .plb-adjust .tl-pills--block .tl-pill { min-width: 0; padding-inline: 6px; white-space: nowrap; }
+.plb .plb-adjust-pill { position: relative; display: inline-flex; align-items: center; gap: 6px; }
+/* The mark on a field that has been moved off zero: a 6px dot in the ink colour. */
+.plb .plb-adjust-dot { width: 6px; height: 6px; flex: 0 0 auto; border-radius: 50%; background: var(--tl-ink); }
 .plb .plb-adjust .tl-slider {
   display: grid;
   grid-template-columns: var(--plb-sl-k) minmax(0, 1fr) var(--plb-sl-v);
   align-items: center;
   gap: 8px;
+}
+.plb .plb-adjust .plb-adjust-fields .tl-slider.is-chosen { grid-template-columns: 5rem minmax(0, 1fr) var(--plb-sl-v); }
+@container plb-adjust (width >= 720px) {
+  .plb .plb-adjust-bar { grid-template-areas: "ico fields reset"; }
+  .plb .plb-adjust-pick { display: none; }
+  .plb .plb-adjust-fields { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+  /* The label sits above the track, with the value beside the track. These
+     rules out-rank the base slider grid above. */
+  .plb .plb-adjust .plb-adjust-fields .tl-slider,
+  .plb .plb-adjust .plb-adjust-fields .tl-slider.is-chosen,
+  .plb .plb-adjust .plb-adjust-fields .tl-slider:not(.is-chosen) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) var(--plb-sl-v);
+    grid-template-areas: "k k" "t v";
+    gap: 4px 8px;
+  }
+  .plb .plb-adjust-fields .tl-slider-k { grid-area: k; }
+  .plb .plb-adjust-fields .tl-slider input[type="range"] { grid-area: t; }
+  .plb .plb-adjust-fields .tl-slider-v { grid-area: v; }
+}
+@container plb-adjust (width >= 1040px) {
+  .plb .plb-adjust .plb-adjust-fields .tl-slider,
+  .plb .plb-adjust .plb-adjust-fields .tl-slider.is-chosen,
+  .plb .plb-adjust .plb-adjust-fields .tl-slider:not(.is-chosen) {
+    grid-template-columns: var(--plb-sl-k) minmax(0, 1fr) var(--plb-sl-v);
+    grid-template-areas: "k t v";
+    gap: 8px;
+  }
 }
 .plb .plb-adjust .tl-slider input[type="range"] { width: 100%; }
 /* The Adjust tracks are 20px pills with the 15px thumb centred inside. */
@@ -512,28 +503,7 @@ html[data-reduced-motion="true"] .plb .plb-vision { animation: none; }
 .plb .plb-adjust .plb-deg { display: inline-block; width: 0; overflow: visible; }
 /* Laid out while idle so the bar does not reflow on the first nudge. */
 .plb .plb-adjust-reset.is-idle { visibility: hidden; }
-.plb .plb-copycss {
-  display: inline-flex;
-  align-items: center;
-  gap: 9px;
-  padding: 10px 16px;
-  border-radius: 999px;
-  border: 1px solid var(--tl-line-2);
-  background: var(--tl-wash);
-  color: var(--tl-ink);
-  font-family: var(--font);
-  font-size: 13.5px;
-  white-space: nowrap;
-  cursor: pointer;
-}
-@media (hover: hover) and (pointer: fine) {
-  .plb .plb-copycss:hover { background: color-mix(in srgb, var(--tl-ink) 9%, transparent); }
-}
-/* A finger gets the 44px floor (Reset's .tl-btn and the range inputs already do). */
-@media (pointer: coarse) {
-  .plb .plb-copycss { min-height: 44px; }
-}
-
+.plb .plb-picker-evidence:empty { margin: 0; }
 /* Undo and redo: two of the toolbar's round icon buttons, held close together. */
 .plb .plb-history { display: flex; align-items: center; gap: 4px; flex: 0 0 auto; }
 
@@ -627,7 +597,6 @@ html[data-reduced-motion="true"] .plb .plb-vision { animation: none; }
   .plb .plb-float button.plb-varrow { min-height: 44px; }
   .plb .plb-ctx-item { min-height: 44px; }
   .plb .plb-swapdir { min-height: 44px; }
-  .plb .plb-copycss { min-height: 44px; }
 }
 /* The on-show quick tools follow the no-hover query, so a no-hover device with
    a fine pointer gets 44px targets too. Phones keep the sizing above. */

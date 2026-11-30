@@ -749,7 +749,7 @@ export default function ColorStudio({ onCopy, toast }) {
                     <span className="stc-fam-meaning">{STATE_META[state].intent}</span>
                     <span className="stc-fam-token">--color-{state}</span>
                   </div>
-                  <div className="stc-fam-opts">
+                  <div className="stc-fam-opts rail-overflow">
                     {state === 'info' && (
                       <>
                         <div className="stc-family">

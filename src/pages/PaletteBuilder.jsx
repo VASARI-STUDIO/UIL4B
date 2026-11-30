@@ -8,7 +8,7 @@ import SnapSlider from '../components/SnapSlider'
 import { lazyRoute as lazy } from '../utils/lazyRoute'
 import ColorPickerPop from '../components/ColorPickerPop'
 import {
-  ToolLayout, ToolBack, ToolButton, ToolSelect, ToolSlider, ToolIcon, ToolCode, SlidePills,
+  ToolLayout, ToolBack, ToolButton, ToolSelect, ToolSlider, ToolIcon, ToolCode, ToolPills, SlidePills,
 } from '../components/tool/ToolLayout'
 import {
   adjustTrackGradientsFromStops, adjustTrackStops, applyAdjust,
@@ -691,8 +691,8 @@ const VisionStrip = ({ mode, onTurnOff }) => {
 }
 
 // ── HctPicker — per-column Hue·Chroma·Tone editor (the M3 space the whole
-// engine runs in), plus a hex field. Edits the RAW colour; the global adjust
-// lens still applies on top, same as every other way of setting a colour. ──
+// engine runs in), plus a hex field. It edits the colour it is given, which the
+// caller makes the colour on screen (the adjust lens is baked in before it opens). ──
 export function HctPicker({ hex, label, onChange, onClose }) {
   const [requested, setRequested] = useState(() => {
     try {
@@ -742,13 +742,16 @@ export function HctPicker({ hex, label, onChange, onClose }) {
     } catch { /* keep slider state */ }
   }
   const limited = requested.c - achieved.c > 1.5 || Math.abs(requested.t - achieved.t) > 1.2
+  // The hue snaps are the colour's own hue when the editor opened and its
+  // complement, so a drag can return to where it started.
+  const [homeHue] = useState(requested.h)
 
   return (
-    <div className="plb-pop plb-picker" role="dialog" aria-label={`Edit ${label} in HCT`}>
+    <div className="plb-pop plb-picker" role="dialog" aria-label={`Edit ${label} colour`}>
       <div className="plb-pop-head">
-        <span className="plb-pop-title">Edit — HCT</span>
+        <span className="plb-pop-title">Edit colour</span>
         <span className="plb-help">
-          <button type="button" className="plb-help-btn" aria-describedby="plb-hct-help">?</button>
+          <button type="button" className="plb-help-btn" aria-label="What is HCT?" aria-describedby="plb-hct-help">?</button>
           <span id="plb-hct-help" className="plb-help-tip" role="tooltip">
             Hue chooses the colour family, Chroma controls colourfulness, and Tone sets perceptual lightness from 0 (black) to 100 (white).
           </span>
@@ -756,7 +759,7 @@ export function HctPicker({ hex, label, onChange, onClose }) {
         <button type="button" className="plb-pop-x" aria-label="Close editor" onClick={onClose}><IcoX /></button>
       </div>
       {[
-        { key: 'h', label: 'Hue', min: 0, max: 359, unit: '°', snaps: [90, 180, 270], snapRadius: 6 },
+        { key: 'h', label: 'Hue', min: 0, max: 359, unit: '°', snaps: [homeHue, (homeHue + 180) % 360], snapRadius: 6 },
         { key: 'c', label: 'Chroma', min: 0, max: 150, unit: '', snaps: [50, 100] },
         { key: 't', label: 'Tone', min: 0, max: 100, unit: '', snaps: [50], snapRadius: 3 },
       ].map(f => (
@@ -775,9 +778,7 @@ export function HctPicker({ hex, label, onChange, onClose }) {
         </div>
       ))}
       <div className="plb-picker-evidence" aria-live="polite">
-        <span>Requested H {requested.h}° · C {requested.c} · T {requested.t}</span>
-        <span>Achieved H {achieved.h}° · C {achieved.c} · T {achieved.t}</span>
-        {limited && <strong>Display gamut limited; controls retain your requested HCT.</strong>}
+        {limited && <strong>This screen can&apos;t show that much chroma. Showing the closest colour.</strong>}
       </div>
       <div className="plb-picker-hexrow">
         <span className="plb-picker-chip" ref={barRef(hex)} aria-hidden="true" />
@@ -1189,6 +1190,48 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
   useEffect(() => { if (!phone) setCssSheetOpen(false) }, [phone])
   // Stable, because useModalDialog re-focuses the dialog whenever onClose changes.
   const closeCssSheet = useCallback(() => setCssSheetOpen(false), [])
+  // The Show CSS row that opened the sheet is gone by then (its menu closed), so
+  // closing hands focus to the Save or share button, or to the More button when
+  // the toolbar has folded that button away.
+  const wasCssSheetOpen = useRef(false)
+  useEffect(() => {
+    if (cssSheetOpen) { wasCssSheetOpen.current = true; return }
+    if (!wasCssSheetOpen.current) return
+    wasCssSheetOpen.current = false
+    const active = document.activeElement
+    if (active && active !== document.body && document.contains(active)) return
+    const target = [...document.querySelectorAll('.tl-toolbar .plb-save, .tl-toolbar .tl-more-btn')].find(el => el.getClientRects().length)
+    target?.focus({ preventScroll: true })
+  }, [cssSheetOpen])
+  // Below 720px the Adjust bar shows one slider at a time; this is the field it shows.
+  const [adjustField, setAdjustField] = useState(ADJUST_FIELDS[0].key)
+  const adjustSlider = (f, id, className) => {
+    const v = adjust[f.key]
+    return (
+      <ToolSlider
+        key={id}
+        id={id}
+        className={`${className}${v !== 0 ? ' plb-adjust-field--edited' : ''}`}
+        label={f.label}
+        min={f.min}
+        max={f.max}
+        step={1}
+        value={v}
+        onChange={(nv) => setAdjust(prev => ({ ...prev, [f.key]: nv }))}
+        snaps={f.snaps}
+        defaultValue={0}
+        // Degrees on Hue, a bare signed number on the others; the percentage is
+        // spoken, not printed. The degree sign hangs past the value column's
+        // right edge (.plb-deg), so every row's digits end on one line.
+        display={f.unit === '°'
+          ? <>{`${v > 0 ? '+' : ''}${v}`}<span className="plb-deg">°</span></>
+          : `${v > 0 ? '+' : ''}${v}`}
+        track={trackGradients?.[f.key] || ADJUST_TRACKS[f.key]}
+        ariaLabel={`${f.label} adjustment`}
+        ariaValueText={`${v > 0 ? '+' : ''}${v}${f.unit || ''}`}
+      />
+    )
+  }
   const [preview, setPreview] = useState(null)     // { mode, scene, compare } dialog
   // The last preview viewed this visit: closing and reopening returns to it. Not saved, so a reload starts on the default.
   const [lastScene, setLastScene] = useState(DEFAULT_SCENE)
@@ -2037,6 +2080,22 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
     if (!isPro) {
       openProModal({ gate: 'palette-hct-picker', eyebrow: 'Pro colour tools', title: 'Fine-tune any colour in HCT', subtitle: 'Edit hue, chroma and tone on each colour individually with the HCT picker — perceptual control the free tier keeps read-only.' })
       return
+    }
+    // The editor edits what is on screen. With the lens away from zero that is
+    // not the base colour, so the lens is baked into the board first (the board
+    // it replaces goes into the history, so one Undo brings it back).
+    if (pickerIdx !== i && ADJUST_FIELDS.some(f => adjust[f.key] !== 0)) {
+      const before = boardNow()
+      setHistory(prev => {
+        const signature = paletteSignature(before)
+        const next = [before, ...prev.filter(entry => paletteSignature(entry) !== signature)].slice(0, HISTORY_MAX)
+        try { localStorage.setItem(HISTORY_KEY, JSON.stringify(next)) } catch { /* quota / disabled */ }
+        return next
+      })
+      setColors(adjusted)
+      setAdjust(ZERO_ADJUST)
+      if (!locked.has(0)) { setSeed(adjusted[0]); setSeedInput(adjusted[0]) }
+      setLiveMsg('Adjustments applied to every colour so you can edit this one.')
     }
     setTintsIdx(null); setPickerIdx(p => (p === i ? null : i))
   }
@@ -4074,6 +4133,9 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
           exports={(
             <>
               <button type="button" className="plb-menu-item" onClick={() => { copyCssExport(); closeSaveMenu() }}><IcoCopy /> Copy CSS variables</button>
+              {phone && (
+                <button type="button" className="plb-menu-item" aria-haspopup="dialog" onClick={() => { closeSaveMenu(); setCssSheetOpen(true) }}><ToolIcon name="code" size={16} /> Show CSS</button>
+              )}
               <button type="button" className="plb-menu-item" onClick={() => { onCopy?.(adjusted.join(', ')); closeSaveMenu() }}><IcoCopy /> Copy hex values</button>
               <button type="button" className="plb-menu-item" onClick={downloadPng}><IcoDownload /> Download PNG card</button>
             </>
@@ -4248,82 +4310,60 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
         </div>
       )}
 
-      {/* ── ADJUST ALL (D:1044-1057): one row, signed values, Copy CSS inline ──
-          The footer is a size container: the bar re-flows on its own width, never
-          the window's, into three set shapes (see palette-builder.css). */}
-      <footer className="plb-adjust" role="group" aria-labelledby="plb-adjust-title">
+      {/* ── ADJUST BAR: one row, signed values ──
+          The footer is a size container: from 720px wide it shows the four
+          sliders in a row; narrower it shows a pill per field and the one slider
+          the pill picks. Either way it is one row of controls and never wraps
+          (see palette-builder.css). */}
+      <footer className="plb-adjust" role="group" aria-label="Adjust every colour">
         <div className="plb-adjust-bar">
-        <p className="plb-adjust-title" id="plb-adjust-title">Adjust all</p>
-        {/* One grid for the four sliders, so every row shares one column width
-            and the tracks come out the same length however it wraps. */}
-        <div className="plb-adjust-fields">
-        {ADJUST_FIELDS.map(f => {
-          const v = adjust[f.key]
-          return (
-            <ToolSlider
-              key={f.key}
-              id={`plb-${f.key}`}
-              className={`plb-adjust-field${v !== 0 ? ' plb-adjust-field--edited' : ''}`}
-              label={f.label}
-              min={f.min}
-              max={f.max}
-              step={1}
-              value={v}
-              onChange={(nv) => setAdjust(prev => ({ ...prev, [f.key]: nv }))}
-              snaps={f.snaps}
-              defaultValue={0}
-              // As drawn (D:2171-2174): degrees on Hue, a bare signed number
-              // on the others; the percentage is spoken, not printed.
-              // The degree sign hangs past the value column's right edge
-              // (.plb-deg), so every row's digits end on one line.
-              display={f.unit === '°'
-                ? <>{`${v > 0 ? '+' : ''}${v}`}<span className="plb-deg">°</span></>
-                : `${v > 0 ? '+' : ''}${v}`}
-              track={trackGradients?.[f.key] || ADJUST_TRACKS[f.key]}
-              ariaLabel={`${f.label} adjustment`}
-              ariaValueText={`${v > 0 ? '+' : ''}${v}${f.unit || ''}`}
+          <span className="plb-adjust-cell plb-adjust-cell--ico"><ToolIcon name="sliders-horizontal" size={16} className="plb-adjust-ico" /></span>
+          {/* One grid for the four sliders, so every field shares one column width.
+              Below 720px only the chosen field's slider shows, so each id stays on
+              its own slider and Hue, the default, keeps #plb-h on screen. */}
+          <div className="plb-adjust-fields plb-adjust-one">
+            {ADJUST_FIELDS.map(f => adjustSlider(f, `plb-${f.key}`, f.key === adjustField ? 'plb-adjust-field is-chosen' : 'plb-adjust-field'))}
+          </div>
+          <div className="plb-adjust-pick">
+            <ToolPills
+              label="Adjustment to show"
+              shape="block"
+              value={adjustField}
+              onChange={setAdjustField}
+              options={ADJUST_FIELDS.map(f => ({
+                value: f.key,
+                ariaLabel: adjust[f.key] !== 0 ? `${f.label}, changed` : f.label,
+                label: <span className="plb-adjust-pill">{f.label}{adjust[f.key] !== 0 && <span className="plb-adjust-dot" aria-hidden="true" />}</span>,
+              }))}
             />
-          )
-        })}
+          </div>
+          {/* Always laid out, so that the first nudge of a slider does not
+              reflow the bar under the pointer; hidden until there is something
+              to reset. */}
+          <span className="plb-adjust-cell plb-adjust-cell--reset">
+            <button
+              type="button"
+              className={adjustDirty ? 'tl-btn plb-adjust-reset' : 'tl-btn plb-adjust-reset is-idle'}
+              onClick={() => setAdjust(ZERO_ADJUST)}
+              disabled={!adjustDirty}
+              aria-hidden={!adjustDirty || undefined}
+            >
+              Reset
+            </button>
+          </span>
         </div>
-        <div className="plb-adjust-actions">
-        {/* Always laid out, so that the first nudge of a slider does not
-            reflow the bar under the pointer; hidden until there is something
-            to reset. */}
-        <button
-          type="button"
-          className={adjustDirty ? 'tl-btn plb-adjust-reset' : 'tl-btn plb-adjust-reset is-idle'}
-          onClick={() => setAdjust(ZERO_ADJUST)}
-          disabled={!adjustDirty}
-          aria-hidden={!adjustDirty || undefined}
-        >
-          Reset
-        </button>
-        {/* A phone opens the CSS in a bottom sheet to read and copy; wider
-            screens copy it straight away. */}
-        {phone ? (
-          <button type="button" className="plb-copycss" aria-haspopup="dialog" aria-expanded={cssSheetOpen} onClick={() => setCssSheetOpen(true)}>
-            <ToolIcon name="code" size={14} /><span>Palette CSS</span>
-          </button>
-        ) : (
-          <button type="button" className="plb-copycss" onClick={copyCssExport}>
-            <ToolIcon name="copy" size={14} /><span>Copy CSS</span>
-          </button>
-        )}
-        </div>
-        </div>
-        {phone && cssSheetOpen && (
-          <PaletteCssSheet
-            css={cssExport}
-            onClose={closeCssSheet}
-            onCopy={async () => {
-              // Shut the sheet only once the copy has gone through; a refused
-              // copy keeps it open beside the toast that says why.
-              if (await copyCssExport() === true) setCssSheetOpen(false)
-            }}
-          />
-        )}
       </footer>
+      {phone && cssSheetOpen && (
+        <PaletteCssSheet
+          css={cssExport}
+          onClose={closeCssSheet}
+          onCopy={async () => {
+            // Shut the sheet only once the copy has gone through; a refused
+            // copy keeps it open beside the toast that says why.
+            if (await copyCssExport() === true) setCssSheetOpen(false)
+          }}
+        />
+      )}
 
       {/* Step 1 of the brand-kit walkthrough; renders nothing unless the
           visitor is in the flow. */}

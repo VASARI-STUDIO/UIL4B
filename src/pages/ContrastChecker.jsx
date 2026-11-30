@@ -648,7 +648,7 @@ export default function ContrastChecker({ onCopy, toast }) {
 
           <section className="cc-pairs" aria-labelledby="cc-pairs-title">
             {hasPalette && pairs.length > 0 && (
-              <p className="cc-lede cc-pairs-summary">{passingPairs} of {pairs.length} {pairs.length === 1 ? 'pair passes' : 'pairs pass'} AA for body text</p>
+              <p className="cc-pairs-summary">{passingPairs} of {pairs.length} {pairs.length === 1 ? 'pair passes' : 'pairs pass'} AA for body text</p>
             )}
             <h2 id="cc-pairs-title" className="tl-sec-label">{hasPalette ? 'Pairs to check in your palette' : 'Pairs to check'}</h2>
             <p className="cc-lede">
@@ -801,6 +801,11 @@ export default function ContrastChecker({ onCopy, toast }) {
                         <span className="cc-fix-ratio" data-t="4.50:1" />
                       </span>
                       <ToolButton variant="quiet" className="cc-fix-use" tabIndex={-1}><span data-t="Use" /></ToolButton>
+                      {narrowActions ? (
+                        <ToolButton variant="square" icon="check" className="cc-fix-apply" tabIndex={-1} />
+                      ) : (
+                        <ToolButton variant="quiet" className="cc-fix-apply" tabIndex={-1}><span data-t="Apply to palette" /></ToolButton>
+                      )}
                       <ToolButton variant="square" icon="copy" className="cc-fix-copy" tabIndex={-1} />
                     </div>
                   ))}

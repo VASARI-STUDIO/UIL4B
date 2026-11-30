@@ -10,7 +10,7 @@
  * ColorStudio.jsx (--stc-success, --stc-success-wash, …) from the chosen ramps,
  * so the panel can only ever show colours the set contains. */
 
-.stc .stc-body { display: grid; gap: 40px; align-content: start; }
+.stc .stc-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 40px; align-content: start; }
 .stc .stc-intro { display: grid; gap: 16px; }
 .stc .stc-lead { margin: 0; max-width: 64ch; font-size: 14px; line-height: 1.5; color: var(--tl-dim); }
 .stc .stc-lead code { font-family: var(--mono); font-size: 12.5px; color: var(--tl-ink); }
@@ -79,12 +79,13 @@
 .stc .stc-fam-cue { font-family: var(--font); font-size: 12px; font-variant-numeric: tabular-nums; letter-spacing: 0; color: var(--tl-dim); }
 .stc .stc-fam-meaning { font-size: 12.5px; color: var(--tl-dim); }
 .stc .stc-fam-token { font-family: var(--mono); font-size: 12px; color: var(--tl-dim); }
-.stc .stc-fam-opts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; min-width: 0; }
-.stc .stc-family { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+/* The option rows are one row that scrolls (the .rail-overflow utility), never two. */
+.stc .stc-fam-opts { display: flex; flex-wrap: nowrap; align-items: center; gap: 12px; min-width: 0; padding-bottom: 4px; }
+.stc .stc-fam-opts > * { flex: none; }
+.stc .stc-family { display: flex; flex-wrap: nowrap; align-items: center; gap: 10px; }
 .stc .stc-fam-rule { display: none; width: 1px; height: 24px; background: var(--tl-line); }
 @media (min-width: 1200px) {
   .stc .stc-fam-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
-  .stc .stc-fam-opts { flex-wrap: nowrap; }
   .stc .stc-fam-rule { display: block; }
 }
 
@@ -105,8 +106,9 @@
 .stc .stc-cell-tone { font-family: var(--font); font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: 0; line-height: 1; }
 .stc .stc-cell:focus-visible { outline: 2px solid var(--focus-ink); outline-offset: 2px; }
 
-.stc .stc-hue { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding-top: 4px; }
-.stc .stc-hue .tl-slider { flex: 1; min-width: 200px; }
+.stc .stc-hue { display: flex; flex-wrap: nowrap; align-items: center; gap: 12px; padding-top: 4px; }
+.stc .stc-hue .tl-slider { flex: 1; min-width: 0; }
+.stc .stc-hue-hex { flex: none; }
 .stc .stc-hue-hex {
   width: 110px;
   height: 32px;
