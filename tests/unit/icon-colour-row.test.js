@@ -156,6 +156,6 @@ test('a paint that cannot be read keeps its treatment', () => {
 test('the loading placeholder class is never put on a real button', () => {
   // .ied-wait takes pointer events away, so on a button it would make the button dead.
   const src = stripJs(readFileSync(new URL('../../src/pages/IconLibrary.jsx', import.meta.url), 'utf8'))
-  assert.doesNotMatch(src, /<button[^>]*className="[^"]*ied-wait/)
+  assert.doesNotMatch(src, /<button[^>]*className="[^"]*\bied-wait\b/)
   assert.match(src, /<button type="button" className="ied-ghost" onClick=\{onClose\}>Cancel<\/button>/, 'Cancel keeps its own button class')
 })
