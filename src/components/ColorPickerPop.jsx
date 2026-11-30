@@ -576,6 +576,7 @@ export default function ColorPickerPop({
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-disabled={disabled}
+        data-pop-open={open ? '' : undefined}
         {...triggerProps}
         onClick={() => {
           // Stay a real (not natively disabled) button when locked so a click

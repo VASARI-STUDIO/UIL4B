@@ -390,7 +390,7 @@ test.describe('head and Reset', () => {
   test('the head holds the name and "{Pack}, {weight}" and nothing else; no eyebrow, no tag chips', async ({ browser }) => {
     const { ctx, page } = await openCustomiser(browser)
     await expect(head(page).locator('#ied-title')).not.toBeEmpty()
-    await expect(head(page).locator('.ied-hd-text .ied-note')).toHaveText(/^[^,]+, (outline|solid)$/)
+    await expect(head(page).locator('.ied-hd-text .ied-note')).toHaveText(/^[^,]+, (Regular|Bold|Light|Thin|Fill|Duo|outline)$/)
     await expect(head(page).locator('.ied-hd-text > *'), 'the head text is the name and one line under it').toHaveCount(2)
     await expect(page.getByText('CDN', { exact: true })).toHaveCount(0)
     await ctx.close()

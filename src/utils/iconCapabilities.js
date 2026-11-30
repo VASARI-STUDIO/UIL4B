@@ -186,7 +186,7 @@ export function iconCapabilities(icon, artwork, opts = {}) {
     : kind === 'animated' ? NOTE_ANIMATED
     : kind === 'multicolour' ? NOTE_COLOURS
     : lines ? ''
-    : kind === 'fill' && icon.pack === 'ph' && !/-(fill|duotone)$/.test(icon.name || '') ? NOTE_SHAPES
+    : (kind === 'fill' || kind === 'duotone') && icon.pack === 'ph' && !/-fill$/.test(icon.name || '') ? NOTE_SHAPES
     : NOTE_FILL
 
   // Pasted art is the person's own: its colour is always theirs to change. Pack art and saved

@@ -377,7 +377,7 @@ html[data-reduced-motion="true"] .lib-surface .ig-mine{transition:none}
 .ig-mysec-actions{display:flex;align-items:center;gap:8px}
 /* The Saved empty state: the sentence, then a second Add icon under it. */
 .ig-custom-empty p{margin:0}
-.ig-mysec .ig-custom-empty:has(>.ig-addbtn){display:flex;flex-direction:column;align-items:center;gap:16px;text-align:center}
+.ig-mysec .ig-custom-empty:has(>.ig-addbtn){display:flex;flex-direction:column;align-items:flex-start;gap:16px;max-width:60ch;padding-inline:0;text-align:left}
 /* Free-tier allowance hint under the Saved collection (non-Pro only). */
 .ig-custom-hint{margin-top:4px;font-size:var(--fs-caption);color:var(--v3-t56)}
 .ig-custom-hint-link{font:inherit;color:var(--v3-ink);font-weight:600;background:none;border:0;padding:0;cursor:pointer}
@@ -1154,6 +1154,13 @@ html[data-reduced-motion="true"] .lib-surface .lbry-card{animation:none}
 @media (hover:none){
   .lib-surface :is(.ig,.ig-free-row) .ic span.ic-pack{display:none}
   .lib-surface :is(.ig,.ig-free-row) .ic.has-pack .ic-name{min-height:30px;-webkit-line-clamp:2;line-clamp:2}
+}
+/* A saved icon always shows its name and project, at every width and for a pointer too: the
+   tile is the person's own, so there is no grid of look-alikes to keep quiet. */
+.lib-surface :is(.ig,.ig-free-row) .ic.ic--saved .ic-name{opacity:1}
+.lib-surface :is(.ig,.ig-free-row) .ic.ic--saved span.ic-sub{
+  display:block;max-width:100%;min-height:15px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;text-align:center;
+  font-family:var(--font);font-size:12px;line-height:15px;letter-spacing:0;color:var(--v3-sec);pointer-events:none;
 }
 /* A press tints the tile like a hover does, so a tap on touch is acknowledged. */
 .lib-surface :is(.ig,.ig-free-row) .ic[data-editable]::after{

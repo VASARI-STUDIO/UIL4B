@@ -43,7 +43,7 @@ import { EDITABLE_PACKS, NOTE_FILL, galleryEditable, iconCapabilities, likelyKin
 import { loadPackHead } from '../data/iconHeads'
 import { isMulticolourSvg, isNearBlackMono, monochromeSvg } from '../utils/iconPaint'
 import { colourChoice, normaliseGround, groundContrastNote, groundHex, groundVars, checkerUri } from '../utils/iconColourRow'
-import { concatenatePackLists, orderIconsByPack } from '../utils/iconPackOrder'
+import { concatenatePackLists, monoFirst, orderIconsByPack } from '../utils/iconPackOrder'
 import { consumeIconDraft, readIconDraft, validateIconDraft } from '../utils/iconHandoff'
 import { clearPreviewDraft, readPreviewDraft, stampPreviewDraft, writePreviewDraft } from '../utils/iconPreviewDraft'
 import { BACK_TO_FREE_NOTE, proPreview } from '../utils/iconProPreview'
@@ -895,7 +895,10 @@ function MonoGlyph({ src, twin, className, alt, onError }) {
       className={[className, state].filter(Boolean).join(' ')}
       loading="lazy"
       alt={alt}
-      onLoad={() => {
+      onLoad={(e) => {
+        // A wide mark (a wordmark) would shrink to a sliver in the square box: it gets a wider one.
+        const art = e.currentTarget
+        if (art.naturalHeight > 0 && art.naturalWidth / art.naturalHeight > 1.6) art.dataset.wide = ''
         paintedSrc.add(src)
         if (twin) paintedSrc.add(twin)
         setPhase((p) => (p === 'wait' ? 'in' : p))
@@ -1171,7 +1174,7 @@ const findIconCell = (icon) => (icon
   ? Array.from(document.querySelectorAll('.ic[data-ic]')).find(el => el.dataset.ic === iconCellKey(icon) && el.isConnected) || null
   : null)
 
-const IconCell = memo(function IconCell({ icon, src, gone = false, showPack, packInName = false, picked, ghost = 0, idx = 0, onPick, onWarm, onGlyphError }) {
+const IconCell = memo(function IconCell({ icon, src, gone = false, showPack, packInName = false, project = '', picked, ghost = 0, idx = 0, onPick, onWarm, onGlyphError }) {
   const cellRef = useRef(null)
   const pack = showPack || packInName ? packOf(icon) : null
   // The pack name shows under the icon name, and on hover-capable devices only
@@ -1184,7 +1187,7 @@ const IconCell = memo(function IconCell({ icon, src, gone = false, showPack, pac
   return (
     <div
       ref={cellRef}
-      className={['ic', picked && 'is-picked', drawnPack && 'has-pack'].filter(Boolean).join(' ')}
+      className={['ic', picked && 'is-picked', drawnPack && 'has-pack', icon.custom && 'ic--saved'].filter(Boolean).join(' ')}
       data-ic={ghost ? undefined : iconCellKey(icon)}
       // The pencil on hover is drawn by CSS from this flag (see `.ic[data-editable]::after`): decorative, never named.
       data-editable={!ghost && galleryEditable(icon, matchesRegular) ? '' : undefined}
@@ -1199,7 +1202,11 @@ const IconCell = memo(function IconCell({ icon, src, gone = false, showPack, pac
       onFocus={() => onWarm(icon, true)}
     >
       {!ghost && <Fragment key="g">{cellGlyph(icon, src, onGlyphError, gone, cellRef, idx)}</Fragment>}
-      <span key="n" className="ic-name">{icon.name}</span>
+      {/* A saved icon is named by the icon it was made from, with its project beneath; the
+          "Custom (name n)" record name stays in the text for find-in-page and the accessible name. */}
+      <span key="n" className="ic-name">{icon.custom && icon.base ? icon.base : icon.name}</span>
+      {!ghost && icon.custom && icon.base && <span key="r" className="sr-only">{icon.name}</span>}
+      {!ghost && icon.custom && project && <span key="j" className="ic-sub">{project}</span>}
       {!ghost && drawnPack && <span key="p" className="ic-pack" aria-hidden="true">{drawnPack}</span>}
     </div>
   )
@@ -1447,7 +1454,7 @@ const LINE_TILE_PX = 40
 // of the tab order. A cached image can finish before React attaches onLoad, so
 // the ref callback checks it on attach. `onReadyChange` tells the section
 // whether any tile is showing, so it can hold back its heading and frame.
-function SimilarTile({ s, src, onPick, onReadyChange }) {
+function SimilarTile({ s, src, own, onPick, onReadyChange }) {
   const [ready, setReady] = useState(false)
   useEffect(() => { onReadyChange(s.id, ready) }, [s.id, ready, onReadyChange])
   return (
@@ -1455,6 +1462,7 @@ function SimilarTile({ s, src, onPick, onReadyChange }) {
       type="button"
       className="ied-sim"
       data-ready={ready ? 'true' : undefined}
+      data-own={own ? '' : undefined}
       title={s.name}
       aria-label={`Open ${s.name}`}
       onClick={() => onPick?.(s)}
@@ -1478,7 +1486,7 @@ function SimilarTile({ s, src, onPick, onReadyChange }) {
 // an empty row. The images load eagerly: a lazy image inside a collapsed block
 // would never count as near the viewport. Keyed by the icon at the call site,
 // so each icon starts with nothing ready.
-function SimilarSection({ list, srcFor, onPick }) {
+function SimilarSection({ list, srcFor, own, onPick }) {
   const [readyIds, setReadyIds] = useState({})
   const onReadyChange = useCallback((id, ready) => {
     setReadyIds(prev => (!!prev[id] === ready ? prev : { ...prev, [id]: ready }))
@@ -1489,7 +1497,7 @@ function SimilarSection({ list, srcFor, onPick }) {
       <div className="ied-similar-label">Similar in this pack</div>
       <div className="ied-similar-row">
         {list.map(s => (
-          <SimilarTile key={s.id} s={s} src={srcFor(s)} onPick={onPick} onReadyChange={onReadyChange} />
+          <SimilarTile key={s.id} s={s} src={srcFor(s)} own={own} onPick={onPick} onReadyChange={onReadyChange} />
         ))}
       </div>
     </div>
@@ -1508,7 +1516,7 @@ function StylesSection({ tiles, packLabel, fullName, srcFor, onPick }) {
         <span className="ied-lbl" id="ied-sty-label">Styles</span>
         <button type="button" role="switch" aria-checked={real} className="ied-tn ied-sty-real" onClick={() => setReal(r => !r)}>Real size</button>
       </div>
-      <p className="ied-note">This icon in {packLabel}’s other styles. Pick one to edit and export it.</p>
+      <p className="ied-note">Other {packLabel} styles. Pick one to edit and export it.</p>
       <div className="ied-sty-grid" role="group" aria-labelledby="ied-sty-label">
         {tiles.map(t => (
           <button
@@ -2686,11 +2694,11 @@ function IconCustomizer({ icon, addMode, isPro, saveLimit = Infinity, openerRef,
     ? (activeIcon.custom ? 'Custom icon' : activeIcon.pasted ? 'Pasted SVG' : (WEIGHT_PACK_NAMES[activeIcon.pack] || PACK_LABELS[activeIcon.pack] || GRID_ONLY_PACK_LABELS[activeIcon.pack] || activeIcon.pack || ''))
     : ''
   // The sub-line names the style only when it is known: the pack's own style label (Regular,
-  // Fill, Duo...) when the icon has styles, else "outline" for line art. Fill art is not
+  // Fill, Duo...) when the icon has styles, else "Regular" for line art. Fill art is not
   // called "solid": a fill-drawn outline (Phosphor Regular) is not solid.
   const currentStyle = styleTiles.find(t => t.current)?.label
   // The pack word only: a colour note in a pack's menu label ("Logos (colour)") is not part of its name.
-  const headSub = !activeIcon ? '' : [packName.replace(/\s*\(colou?r\)$/i, ''), ownColours || caps.waiting ? '' : (currentStyle || (isStroke ? 'outline' : ''))].filter(Boolean).join(', ')
+  const headSub = !activeIcon ? '' : [packName.replace(/\s*\(colou?r\)$/i, ''), ownColours || caps.waiting ? '' : (currentStyle || (isStroke ? 'Regular' : ''))].filter(Boolean).join(', ')
   const codeBytes = useMemo(() => (serializedOutput ? new TextEncoder().encode(serializedOutput).length : 0), [serializedOutput])
 
   // The inspector scrolls on its own. The head draws its bottom hairline once it has scrolled, and the
@@ -3013,7 +3021,7 @@ function IconCustomizer({ icon, addMode, isPro, saveLimit = Infinity, openerRef,
                   onPick={onPick}
                 />
               )}
-              {colourRow !== 'none' && (<div>
+              {colourRow !== 'none' && (<div className="ied-colsec">
                 <div className="ied-lblrow">
                   <label className="ied-lbl" id="ied-colour-label">Colour</label>
                   {colourRow === 'original' ? (
@@ -3123,7 +3131,7 @@ function IconCustomizer({ icon, addMode, isPro, saveLimit = Infinity, openerRef,
                 </div>
               )}
               {!isStroke && (caps.note || ghostNote) && (
-                <div id="ied-sec-stroke" {...(caps.note ? {} : ghostProps)}>
+                <div id="ied-sec-stroke" className="ied-sec-note" {...(caps.note ? {} : ghostProps)}>
                   <p id="ied-stroke-note" className="ied-note">{caps.note || NOTE_FILL}</p>
                 </div>
               )}
@@ -3263,6 +3271,7 @@ function IconCustomizer({ icon, addMode, isPro, saveLimit = Infinity, openerRef,
                 <SimilarSection
                   key={currentId}
                   list={similarList}
+                  own={!!ownColours}
                   srcFor={s => buildSvgUrl(API_HOSTS[0], s.pack, s.name, { size: 24, color: ownColours ? undefined : themeInk })}
                   onPick={onPick}
                 />
@@ -3334,6 +3343,7 @@ function IconCustomizer({ icon, addMode, isPro, saveLimit = Infinity, openerRef,
                 )}
               </button>
             )}
+            {!newProjOpen && projects.length === 0 && <p className="ied-note">Your projects will show here.</p>}
             <div className="ied-spa">
               {!isPro && <Link className="ied-tn" to="/plans" target="_blank" rel="noopener">See Pro</Link>}
               <button type="button" className="ied-tn" onClick={closeSavePicker}>Cancel</button>
@@ -4677,7 +4687,7 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
           .filter(ic => matchesWeight(ic.pack, ic.name, groupKey ? 'regular' : weightRef.current))
         const items = groupKey
           ? orderIconsByPack(capList(matches), ICON_GROUPS[groupKey].packs)
-          : capList(matches)
+          : capList(!packFilter ? monoFirst(matches, (p) => COLORED_PACKS.has(p)) : matches)
         if (!items.length) { noMatch(); return }
         setIcons(items)
         setVisible(PAGE_SIZE)
@@ -5806,6 +5816,16 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
   }, [groupHeads, icons])
   // The heading is a sibling of the cells with a fixed CSS height (`.ig-pack-head`),
   // so it never moves the cells after it. Cell indexes (and so `ghosts`) count cells only.
+  // A pack's list stops at PER_PACK_CAP, so that figure is not the pack's size: show the loaded
+  // collection's real total when there is one, else say how many are shown.
+  const packHeadCount = (p, n) => {
+    if (n >= PER_PACK_CAP) {
+      const names = COLLECTION_CACHE.get(p)?.names
+      const total = names ? keepWeight(p, names, 'regular', null, tier).length : 0
+      return total > n ? `${total.toLocaleString('en-AU')} icons` : `${n.toLocaleString('en-AU')} shown`
+    }
+    return `${n.toLocaleString('en-AU')} ${n === 1 ? 'icon' : 'icons'}`
+  }
   const renderGroupedGrid = (list, ghosts, counts) => {
     const out = []
     let prev = null
@@ -5816,7 +5836,7 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
         out.push(
           <h3 key={`head:${p}:${idx}`} className="ig-pack-head">
             <span className="ig-pack-name">{creditRows([p], liveCredit)[0].name}</span>{' '}
-            <span className="ig-pack-count">{`${n.toLocaleString('en-AU')} ${n === 1 ? 'icon' : 'icons'}`}</span>
+            <span className="ig-pack-count">{packHeadCount(p, n)}</span>
           </h3>,
         )
       }
@@ -5869,6 +5889,9 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
   // same identity the customizer's own key is built from below.
   const isPicked = (icon) => !!selected && selected.name === icon.name
     && (selected.pack || null) === (icon.pack || null) && !!selected.custom === !!icon.custom
+  // Project names for the second line of a saved tile.
+  const { projects: allProjects } = useProject()
+  const projectNames = useMemo(() => new Map((allProjects || []).map((p) => [p.id, p.name])), [allProjects])
   const renderCell = (icon, idx, showPack = false, ghost = 0) => (
     <IconCell
       // THE KEY CARRIES THE POSITION. The built-in set repeats ids across its
@@ -5885,6 +5908,7 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
       gone={!!icon.cdn && !icon.custom && !icon.logo && GLYPH_MISSING.has(svgKey(icon.pack, icon.name))}
       showPack={showPack}
       packInName={groupHeads}
+      project={icon.custom && icon.projectId ? (projectNames.get(icon.projectId) || '') : ''}
       picked={isPicked(icon)}
       ghost={ghost}
       idx={idx}

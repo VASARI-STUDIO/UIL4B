@@ -192,6 +192,9 @@
 .ied input.ied-rg::-moz-range-thumb{width:20px;height:20px;border-radius:999px;background:var(--range-thumb);border:0}
 .ied input.ied-rg:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 2px var(--focus-halo),0 0 0 4px var(--focus-ink)}
 .ied input.ied-rg:focus-visible::-moz-range-thumb{box-shadow:0 0 0 2px var(--focus-halo),0 0 0 4px var(--focus-ink)}
+/* While the Custom picker is open it holds the selection ring, so two chips never read as chosen at once. */
+.ied .ied-chip.cpk-trigger[data-pop-open]{background:var(--sel-wash);box-shadow:inset 0 0 0 1px var(--sel-edge)}
+.ied-chips:has(.cpk-trigger[data-pop-open]) .ied-chip[aria-checked="true"]:not(.cpk-trigger){background:var(--ied-tonal);box-shadow:none}
 .ied-seg{display:flex;gap:2px;padding:3px;border-radius:var(--radius-control);background:var(--ied-tonal);height:40px}
 .ied-seg button{flex:1;min-width:0;height:34px;border:0;border-radius:var(--radius-control);background:transparent;font-size:13px;font-weight:500;line-height:1}
 .ied-seg button:focus-visible{outline-offset:-2px}
@@ -240,6 +243,8 @@ button.ied-sty-all{padding:0;border:0;background:none;font-family:inherit;cursor
 .ied-similar-row{display:flex;gap:8px}
 .ied-sim{width:52px;height:52px;padding:0;border:0;border-radius:var(--radius);background:var(--ied-tonal);display:grid;place-items:center}
 .ied-sim img{display:block;width:24px;height:24px}
+/* Art in its own colours is an image and cannot follow the text, so a dark mark needs a light tile in the dark theme. */
+[data-theme="dark"] .ied-sim[data-own]{background:#ececea}
 .ied-sim:not([data-ready]){visibility:hidden;opacity:0}
 .ied-sim[data-ready]{visibility:visible;opacity:1;transition:opacity var(--dur-1) var(--ied-out),background-color var(--dur-1) var(--ied-out)}
 
@@ -367,6 +372,8 @@ html[data-reduced-motion="true"] .ied-gochip>.b{visibility:hidden}
 /* ── spacing and states the markup needs beyond the sections above ── */
 .ied-cell-s .ied-tag{font-size:12px;line-height:16px}
 .ied-colnote{min-height:40px}
+/* The colour note and a note-only stroke section read as one pair of help lines: 8px apart, not a section gap. */
+.ied-colsec:has(+ .ied-sec-note){margin-bottom:calc(8px - var(--ied-sg))}
 /* Holds the room of a section whose artwork has not arrived: the real markup, inert and unpainted, so the height is exact. Static, so reduced motion needs nothing. */
 .ied-wait{background:var(--ied-cell);border-radius:8px;color:transparent;pointer-events:none;user-select:none}
 .ied-wait *{visibility:hidden}

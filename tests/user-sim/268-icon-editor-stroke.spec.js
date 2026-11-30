@@ -195,7 +195,7 @@ test.describe('the pop-up keeps its layout', () => {
     expect(box.controls.y, 'the controls are under the head').toBeGreaterThanOrEqual(box.head.b - 1)
     expect(box.foot.y, 'the foot is under the controls').toBeGreaterThanOrEqual(box.controls.b - 1)
     expect(box.foot.b, 'the foot ends at the bottom of the stage column').toBeLessThanOrEqual(box.stage.b + 1)
-    await expect(page.locator('.ied-hd .ied-note')).toHaveText(/^[^,]+, (outline|solid)$/)
+    await expect(page.locator('.ied-hd .ied-note')).toHaveText(/^[^,]+, (Regular|Bold|Light|Thin|Fill|Duo|outline)$/)
     await expect(page.locator('.ied-stagecol .ied-ground')).toBeVisible()
     await expect(page.locator('#ied-scroll #ied-sec-stroke')).toBeVisible()
     const stroke = page.locator('#ied-sec-stroke')

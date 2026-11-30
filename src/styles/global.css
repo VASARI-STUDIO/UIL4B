@@ -736,6 +736,7 @@ html[data-reduced-motion="true"] :is(.btn,.ui-pill-out,.sp-pill,.sp-ghost):activ
 @media (hover:hover){.ic:hover{background:var(--bg-2);border-color:var(--border)}}
 .ic:active{transform:scale(.95)}
 .ic svg,.ic img{width:24px;height:24px;flex-shrink:0}
+.ic img[data-wide]{width:56px;max-width:100%;object-fit:contain}
 .ic svg{stroke:var(--t0);fill:none;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
 /* A sprite glyph (<use> of a pack icon) is drawn as it was inside an <img>: a plain
    black SVG document, so `currentColor` is black and nothing is inherited from the

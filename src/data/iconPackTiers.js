@@ -283,7 +283,7 @@ export const ICON_GATE_COPY = {
       secondary: 'See the plans',
     },
     free: {
-      heading: 'Brand marks, flags and emoji are on Pro.',
+      heading: 'Brand marks, flags and emoji files are on Pro.',
       // `p` is how many packs Pro adds; `d` is the free daily copy allowance.
       body: (p, d) => `Pro adds ${p.toLocaleString()} more ${p === 1 ? 'pack' : 'packs'}, line caps and joins in the editor, and copying past ${d.toLocaleString()} icons a day.`,
       action: 'See what Pro includes',

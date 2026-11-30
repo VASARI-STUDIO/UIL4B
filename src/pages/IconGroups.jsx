@@ -22,7 +22,7 @@ import { creditRows, packCredit } from '../data/iconPackCredits'
 import { partsPresent } from '../utils/userHome'
 import { normalizeHex } from '../utils/colorFormats'
 import { glyphFor, loadGroupGlyphs } from '../utils/iconGroupGlyphs'
-import { iconLabel } from '../utils/iconGroupLabel'
+import { groupIconLabels, iconLabel } from '../utils/iconGroupLabel'
 import { groupFileNames, groupIconDataUri, groupIconSvg, groupSprite } from '../utils/iconGroupSvg'
 import { refsToPlan, searchGroupLibrary } from '../utils/iconGroupSearch'
 import { saveGroupIcons } from '../utils/customIcons'
@@ -328,6 +328,7 @@ function GroupView({ group, tier, pro, onCopy, extras, onExtras }) {
   const [saveFailed, setSaveFailed] = useState(false)
   // The group as shown: its own icons, then the ones added from the library this visit.
   const icons = useMemo(() => (group.icons ? [...group.icons, ...extras] : []), [group, extras])
+  const labelOf = useMemo(() => groupIconLabels(icons.map((ref) => parseIconRef(ref).name)), [icons])
   const shownGroup = useMemo(() => (group.icons ? { ...group, icons } : group), [group, icons])
   const groups = useMemo(() => [shownGroup], [shownGroup])
   const [ready, failed, retry] = useGroupGlyphs(groups, tier, Infinity)
@@ -533,7 +534,7 @@ function GroupView({ group, tier, pro, onCopy, extras, onExtras }) {
           return (
             <button key={ref} type="button" className="ic" aria-label={`Copy ${name} SVG`} onClick={() => copyIcon(ref)}>
               <Glyph iconRef={ref} color={color} stroke={stroke} />
-              <span className="igp-icon-name" title={iconLabel(name)}>{iconLabel(name)}</span>
+              <span className="igp-icon-name" title={iconLabel(name)}>{labelOf.get(name) ?? iconLabel(name)}</span>
             </button>
           )
         })}

@@ -1,7 +1,7 @@
 // ICON LIBRARY: THE BAND AT THE END OF THE GALLERY, SIGNED OUT AND FREE, AT 320 AND 1440.
 //
 // Signed out, the band ("Log in to access N icons") closes the 60-icon sample; a Free account meets
-// "Brand marks, flags and emoji are on Pro." at the true end of a result list (here one pack, so the list ends).
+// "Brand marks, flags and emoji files are on Pro." at the true end of a result list (here one pack, so the list ends).
 //   1. The band is on screen with its heading, body, one filled pill of at least 44px and (signed out) a text link.
 //      Nothing overflows sideways at 320, and every line of text is at least 12px.
 //   2. Every text line, and the pill's label on the pill, reads at 4.5:1 or better against what is behind it

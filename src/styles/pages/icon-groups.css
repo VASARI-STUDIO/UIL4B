@@ -147,11 +147,11 @@ html[data-reduced-motion="true"] .iel-page .igp-page img{transition:none}
 .iel-page .igp-page .igp-grid .ic{font:inherit;color:inherit;width:100%}
 .iel-page .igp-page .igp-grid .ic img,
 .iel-page .igp-page .igp-grid .ic .igp-wait{width:24px;height:24px;flex-shrink:0}
-/* Icon names read as words on one line; the full name is the title. */
+/* Icon names read as words on up to two lines, then an ellipsis; the full name is the title. */
 .iel-page .igp-page .igp-grid .ic>span.igp-icon-name{
-  display:block;max-width:100%;margin-top:9px;font-size:12px;line-height:1.3;color:var(--igp-dim);
-  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;overflow-wrap:normal;
-  -webkit-line-clamp:unset;line-clamp:unset;-webkit-box-orient:horizontal;
+  display:-webkit-box;max-width:100%;margin-top:9px;font-size:12px;line-height:1.3;color:var(--igp-dim);
+  overflow:hidden;overflow-wrap:break-word;word-break:normal;
+  -webkit-line-clamp:2;line-clamp:2;-webkit-box-orient:vertical;
 }
 
 @media(min-width:640px){
