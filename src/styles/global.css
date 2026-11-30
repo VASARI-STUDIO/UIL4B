@@ -1152,14 +1152,16 @@ img,svg,video{max-width:100%;height:auto}
                                             them — the Space-bar primary action
      .ggn-presets                   390px   14 of 16 presets, zero peek
 
-   WRAP FIRST. Where the item set is small and discrete, the answer is still to
-   wrap — `.stc-bundles`, `.stc-role-presets`, `.pl-chips`, `.settings-nav` and
-   `.lbry-filters` all do, and a wrapped row needs no gesture at all. This
-   utility is for the rails where wrapping is not on the table: a 16-tile preset
-   gallery (8 rows of tiles is not a fix), an 11-control toolbar whose order
-   carries meaning, a tab strip whose active tab must stay welded to the panel
-   beneath it, a comparison table that cannot be reflowed without destroying the
-   comparison.
+   A BAR NEVER WRAPS. Chips, filters, presets, swatches and pills sit in one row
+   with this utility. Action rows (buttons and selects) do not use it: they
+   collapse their lowest-priority items into More through ToolLayout. Wrapping
+   stays for prose and for card grids. The colour tools' option rows (palette
+   hand-off swatches, contrast swatches) follow the rule; some older rows in
+   other tools still wrap and move here when they are next touched. The rail
+   suits a 16-tile preset gallery (8 rows of tiles is not a fix), an 11-control
+   toolbar whose order carries meaning, a tab strip whose active tab must stay
+   welded to the panel beneath it, and a comparison table that cannot be
+   reflowed without destroying the comparison.
 
    THREE LAYERED AFFORDANCES, so none of them has to carry it alone:
 

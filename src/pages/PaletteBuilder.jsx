@@ -13,8 +13,9 @@ import {
 import {
   adjustTrackGradientsFromStops, adjustTrackStops, applyAdjust,
   autoTonalFromSeed, contrastRatio, generateHarmony, hctToHex,
-  hexToHct, hexToHsl, hslToHex, mixHex, randomSystemPalette, simCvd, textColorForBg,
+  hexToHct, hexToHsl, hslToHex, mixHex, simCvd, textColorForBg,
 } from '../utils/colors'
+import { HISTORY_WINDOW, mulberry32, randomSeed, rollPalette } from '../utils/paletteRoll'
 // The Tint Generator's own ramp (one function, so the swatch tints and the
 // generator cannot drift): the strip is five of its steps, the popover all 11.
 import { swatchStripHexes, tintRampForHex } from '../utils/tintRamp'
@@ -974,6 +975,11 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
   const activeVision = VISION_MODES.some((m) => m.id === vision) ? vision : 'normal'
   const [showContrast, setShowContrast] = useState(false)
   const [liveMsg, setLiveMsg] = useState('')
+  // The last few rolls and their generator live for the session only; the
+  // tonal shape of the latest roll is exposed on the board for inspection.
+  const rollHistory = useRef([])
+  const rollRng = useRef(null)
+  const [rollTemplate, setRollTemplate] = useState('')
 
   // Toolbar popovers + board popovers (one open at a time, dismiss on
   // outside pointerdown or Escape — handled by the shared effect below).
@@ -1619,10 +1625,10 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
 
   // Randomise — system-aware: a fresh seed run through the CURRENT colour
   // system, so randomise explores the system you chose instead of discarding
-  // it. The engine choice lives in randomSystemPalette (utils/colors.js) —
-  // 'monochromatic' used to be routed to the tonal engine here, which puts the
-  // SECONDARY role on a sibling hue, so a mono shuffle came back with two hues.
-  // Only 'auto' is tonal now. Locked colours always survive; HSL fallback if
+  // it. The engine is rollPalette (utils/paletteRoll.js): a seeded draw that
+  // varies the tonal shape and avoids the last few rolls. A mono shuffle stays
+  // on one hue, because only 'auto' uses the tonal engine, which puts the
+  // SECONDARY role on a sibling hue. Locked colours always survive; HSL fallback if
   // the HCT solver ever throws.
   const randomize = useCallback(() => {
     setColPanel(null)
@@ -1637,11 +1643,18 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
     const sys = resolveSystem(harmony)
     if (sys !== harmony) setHarmony(sys)
     let fresh
+    let rolled = null
     try {
-      fresh = randomSystemPalette(sys)
-      fresh = fresh.map(c => normaliseHex(c)).filter(Boolean)
+      if (!rollRng.current) {
+        const seeded = Number(window.__UIL4B_ROLL_SEED__)
+        rollRng.current = mulberry32(Number.isFinite(seeded) && window.__UIL4B_ROLL_SEED__ != null ? seeded : randomSeed())
+      }
+      rolled = rollPalette({ system: sys, isPro, history: rollHistory.current, rng: rollRng.current })
+      fresh = rolled.colors.map(c => normaliseHex(c)).filter(Boolean)
       if (fresh.length < ROLES.length) throw new Error('palette invalid')
+      rollHistory.current = [...rollHistory.current, { ...rolled, colors: fresh }].slice(-HISTORY_WINDOW)
     } catch {
+      rolled = null
       fresh = ROLES.map(() => hslToHex(Math.floor(Math.random() * 360), 50 + Math.floor(Math.random() * 40), 50 + Math.floor(Math.random() * 30)))
       toast?.('Colour engine fell back to a simple random palette')
     }
@@ -1651,8 +1664,10 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
       return hslToHex(Math.floor(Math.random() * 360), 50 + Math.floor(Math.random() * 40), 50 + Math.floor(Math.random() * 30))
     }))
     if (!locked.has(0)) { setSeed(fresh[0]); setSeedInput(fresh[0]) }
-    setLiveMsg('Palette randomised')
-  }, [harmony, colors, locked, toast, resolveSystem])
+    setRollTemplate(rolled ? rolled.template : '')
+    const rolledName = rolled?.harmony ? HARMONIES.find(h => h.id === rolled.harmony)?.label : ''
+    setLiveMsg(rolledName ? `Palette randomised: ${rolledName}` : 'Palette randomised')
+  }, [harmony, colors, locked, toast, resolveSystem, isPro])
 
   // imgOpen is deliberately NOT here. The image picker is a centred modal now,
   // and this layer closes anything whose pointerdown misses a .plb-menuwrap —
@@ -3360,7 +3375,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
           named by the page's h1) and each colour an item inside it — never a
           landmark per swatch. */}
       <div className="plb-stage">
-        <div className="plb-board" role="group" aria-labelledby="plb-page-title">
+        <div className="plb-board" role="group" aria-labelledby="plb-page-title" data-roll-template={rollTemplate || undefined}>
           {/* eslint-disable-next-line react-hooks/refs -- False positive: runs on a press, never during render. */}
           {adjusted.map((c, i) => {
             // Vision check: the TOP half paints the real colour, the BOTTOM
