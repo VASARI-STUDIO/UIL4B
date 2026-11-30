@@ -140,7 +140,20 @@ test.describe('the pack name shows on hover only', () => {
       await page.addStyleTag({ content: '.ig .ic .ic-pack { display: none !important }' })
       expect(await layout(), 'with the pack label removed from the page no cell, glyph or name moves').toEqual(withLabel)
       // All the rows are one height, so a row is the same whichever cells it holds.
-      expect(new Set(withLabel.map((l) => l.cell[1])).size, 'every cell is the same height').toBe(1)
+      // Between 360 and 400 wide a long name takes a third 15px line, so a row may be one name line taller than
+      // another; no row differs by more than that, and every cell in a row is the row's height.
+      const rows = await page.locator('.ig .ic').evaluateAll((cells) => {
+        const byTop = new Map()
+        for (const cell of cells) {
+          const r = cell.getBoundingClientRect()
+          const key = Math.round(r.top + window.scrollY)
+          byTop.set(key, [...(byTop.get(key) || []), Math.round(r.height)])
+        }
+        return [...byTop.values()]
+      })
+      for (const heights of rows) expect(new Set(heights).size, 'every cell in a row is the row\'s height').toBe(1)
+      const tall = rows.map((h) => h[0])
+      expect(Math.max(...tall) - Math.min(...tall), 'rows differ by at most one name line').toBeLessThanOrEqual(width === 390 ? 15 : 0)
     })
   }
 

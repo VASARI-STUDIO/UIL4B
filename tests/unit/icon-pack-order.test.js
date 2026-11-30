@@ -1,6 +1,13 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { concatenatePackLists, orderIconsByPack } from '../../src/utils/iconPackOrder.js'
+import { concatenatePackLists, monoFirst, orderIconsByPack } from '../../src/utils/iconPackOrder.js'
+
+test('monoFirst puts coloured-pack hits after the single-colour hits and keeps each side in order', () => {
+  const icons = ['fx:a', 'm1:a', 'fx:b', 'm2:a', 'm1:b'].map(id => ({ id, pack: id.split(':')[0] }))
+  const out = monoFirst(icons, (p) => p === 'fx').map(icon => icon.id)
+  assert.deepEqual(out, ['m1:a', 'm2:a', 'm1:b', 'fx:a', 'fx:b'])
+  assert.equal(icons.length, 5)
+})
 
 test('uneven pack lists stay contiguous in their defined order', () => {
   const lists = [['a:ad', 'a:ae', 'a:af'], ['b:ad'], ['c:ad', 'c:ae']]

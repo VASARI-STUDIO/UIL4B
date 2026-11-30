@@ -1,0 +1,27 @@
+{
+  "prefix": "ant-design",
+  "total": 20,
+  "title": "Ant Design Icons",
+  "uncategorized": [
+    "home-outlined",
+    "home-filled",
+    "home-twotone",
+    "heart-outlined",
+    "heart-filled",
+    "star-outlined",
+    "star-filled",
+    "search-outlined",
+    "bell-outlined",
+    "bell-filled",
+    "calendar-outlined",
+    "check-outlined",
+    "plus-outlined",
+    "user-outlined",
+    "mail-outlined",
+    "edit-outlined",
+    "account-book-outlined",
+    "aim-outlined",
+    "alert-outlined",
+    "alibaba-outlined"
+  ]
+}

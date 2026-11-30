@@ -421,8 +421,16 @@ test('after scrolling a category, a new category or pack replaces every cell', a
   await expect.poll(async () => (await readCells(page)).every((c) => GROUP.editable.includes(packOfCell(c))), { timeout: 20_000 }).toBe(true)
   await expectFiltered(page, { packs: GROUP.editable, why: 'Editable right after scrolling Coloured' })
   await revealCells(page, 250)
+  // Under Editable the pack is chosen in the style bar (there is no pack menu), so a new pack there must replace every cell too.
+  await page.getByRole('group', { name: 'Editable icon pack' }).getByRole('button', { name: 'Tabler' }).click()
+  await expect.poll(async () => (await readCells(page)).every((c) => packOfCell(c) === 'tabler'), { timeout: 20_000 }).toBe(true)
+  await expectFiltered(page, { packs: ['tabler'], why: 'Tabler right after scrolling Editable' })
+  await revealCells(page, 250)
+  // Back to All the pack menu returns, and a new pack there replaces every cell as well.
+  await pickCategory(page, 'Editable')
   await pickPack(page, 'glyphs')
   await listed(page, expectedNames('glyphs', 'regular').length)
+  await expect.poll(async () => (await readCells(page)).every((c) => packOfCell(c, 'glyphs') === 'glyphs'), { timeout: 20_000, message: 'every cell is Glyphs once the pack is chosen' }).toBe(true)
   await expectFiltered(page, { packs: ['glyphs'], fixed: 'glyphs', why: 'Glyphs right after scrolling Editable' })
 })
 

@@ -195,7 +195,7 @@ test.describe('the pop-up keeps its layout', () => {
     expect(box.controls.y, 'the controls are under the head').toBeGreaterThanOrEqual(box.head.b - 1)
     expect(box.foot.y, 'the foot is under the controls').toBeGreaterThanOrEqual(box.controls.b - 1)
     expect(box.foot.b, 'the foot ends at the bottom of the stage column').toBeLessThanOrEqual(box.stage.b + 1)
-    await expect(page.locator('.ied-hd .ied-note')).toHaveText(/^[^,]+, (outline|solid)$/)
+    await expect(page.locator('.ied-hd .ied-note')).toHaveText(/^[^,]+, (Regular|Bold|Light|Thin|Fill|Duo|outline)$/)
     await expect(page.locator('.ied-stagecol .ied-ground')).toBeVisible()
     await expect(page.locator('#ied-scroll #ied-sec-stroke')).toBeVisible()
     const stroke = page.locator('#ied-sec-stroke')
@@ -218,19 +218,18 @@ test.describe('the Stroke control follows the artwork', () => {
     await expect(page.locator('#ied-sec-stroke')).toBeVisible()
   })
 
-  test('a filled glyph has its Stroke control and Line style locked, with the reason', async ({ page }) => {
+  test('a filled glyph has no Stroke control or Line style, and the reason is said once', async ({ page }) => {
     await openEditor(page, { sampleName: 'fill-disc-256', pack: 'ph' })
     await expect(code(page)).toContainText('M128 40')
-    const reason = 'This icon is filled, so it has no stroke to change.'
-    const width = page.getByRole('textbox', { name: 'Stroke width in pixels' })
-    await expect(width).toHaveAttribute('aria-disabled', 'true')
-    await expect(width).toHaveAttribute('aria-describedby', 'ied-stroke-note')
+    const reason = 'Phosphor draws its lines as shapes. Pick Light or Bold for a different weight.'
     await expect(page.locator('#ied-stroke-note')).toHaveText(reason)
-    await expect(page.locator('#ied-line-reason')).toHaveText(reason)
-    await expect(page.getByRole('radiogroup', { name: 'Line style' }).getByRole('radio').first()).toHaveAttribute('aria-disabled', 'true')
-    // Pressing a locked control changes nothing.
-    await page.getByRole('radiogroup', { name: 'Stroke scaling' }).getByRole('radio', { name: 'Fixed' }).click({ force: true }) // aria-disabled: Playwright will not click it unforced
-    await expect(page.getByRole('radiogroup', { name: 'Stroke scaling' }).getByRole('radio', { name: 'Relative' })).toHaveAttribute('aria-checked', 'true')
+    await expect(page.getByText(reason), 'the reason is said once').toHaveCount(1)
+    // No stroke to change, so no slider, no width field and no scaling choice.
+    await expect(page.getByRole('textbox', { name: 'Stroke width in pixels' })).toHaveCount(0)
+    await expect(page.getByRole('slider')).toHaveCount(0)
+    await expect(page.getByRole('radiogroup', { name: 'Stroke scaling' })).toHaveCount(0)
+    // Line style is absent, not dimmed.
+    await expect(page.getByRole('radiogroup', { name: 'Line style' })).toHaveCount(0)
   })
 
   test('a Phosphor icon never shows the Stroke control, even while its artwork is on the way', async ({ page }) => {
@@ -259,11 +258,20 @@ test.describe('the Stroke control follows the artwork', () => {
       await expect(page.locator('.ied-ground')).toBeVisible()
       await expect.poll(() => asked).toBeGreaterThan(0)
       await expect(page.locator('.ied-stage-host svg'), 'the artwork has not arrived').toHaveCount(0)
-      await expect(page.locator('#ied-sec-stroke'), 'Stroke shown for a Phosphor icon while it loads').toHaveCount(0)
+      // Nothing a person could use: no slider, no width field, no scaling or line-style choice, even by assistive tech.
+      await expect(page.getByRole('slider'), 'a Stroke slider is reachable while the artwork loads').toHaveCount(0)
+      await expect(page.getByRole('textbox', { name: 'Stroke width in pixels' })).toHaveCount(0)
+      await expect(page.getByRole('radiogroup', { name: 'Stroke scaling' })).toHaveCount(0)
+      await expect(page.getByRole('radiogroup', { name: 'Line style' })).toHaveCount(0)
+      // Any placeholder for the section is hidden from assistive tech and inert.
+      const placeholders = await page.locator('#ied-sec-stroke, #ied-sec-line').evaluateAll((els) => els.map((el) => ({ hidden: el.getAttribute('aria-hidden'), inert: el.inert })))
+      for (const p of placeholders) expect(p, 'a Stroke placeholder is neither aria-hidden nor inert').toEqual({ hidden: 'true', inert: true })
       await expect(page.locator('.ied-stage-host'), 'the stage drew inline before it knew the artwork').toHaveCount(0)
       release()
       await expect(page.locator('.ied-ground img')).toBeVisible()
-      await expect(page.locator('#ied-sec-stroke .ied-in'), 'Stroke stays locked once the artwork arrived').toHaveAttribute('aria-disabled', 'true')
+      await expect(page.locator('#ied-stroke-note'), 'once the artwork arrived, the filled reason is shown').toHaveText('Phosphor draws its lines as shapes. Pick Light or Bold for a different weight.')
+      await expect(page.locator('#ied-sec-stroke'), 'the settled section is no longer a placeholder').not.toHaveAttribute('aria-hidden', 'true')
+      await expect(page.locator('#ied-sec-stroke .ied-in'), 'and no stroke width control').toHaveCount(0)
     } finally { release() }
   })
 })
@@ -279,12 +287,13 @@ test.describe('PNG export', () => {
   const SHARE = 2 / 24
   const AA_TOLERANCE = 0.3
 
-  test('Relative: the stroke is the same share of the icon at 16, at 512 and at 16 drawn 4x', async ({ page }) => {
+  test('Relative: the stroke is the same share of the icon at 16, at 512 and at 64, the size a 16 icon is drawn at 4x', async ({ page }) => {
     await openEditor(page, { sampleName: 'stroke-line-24' })
     await expect(modeRadio(page, 'Relative')).toHaveAttribute('aria-checked', 'true')
     await setSize(page, 16)
     const small = await exportPng(page, '1x')
-    const small4 = await exportPng(page, '4x')
+    await setSize(page, 64)
+    const small4 = await exportPng(page, '1x')
     await setSize(page, 512)
     const large = await exportPng(page, '1x')
     expect([small.width, small4.width, large.width], 'PNG widths').toEqual([16, 64, 512])
@@ -295,13 +304,14 @@ test.describe('PNG export', () => {
     }
   })
 
-  test('Fixed: the stroke is the same pixels at 16, at 512 and at 16 drawn 4x', async ({ page }) => {
+  test('Fixed: the stroke is the same pixels at 16, at 512 and at 64, the size a 16 icon is drawn at 4x', async ({ page }) => {
     await openEditor(page, { sampleName: 'stroke-line-24' })
     await modeRadio(page, 'Fixed').click()
     await expect(modeRadio(page, 'Fixed')).toHaveAttribute('aria-checked', 'true')
     await setSize(page, 16)
     const small = await exportPng(page, '1x')
-    const small4 = await exportPng(page, '4x')
+    await setSize(page, 64)
+    const small4 = await exportPng(page, '1x')
     await setSize(page, 512)
     const large = await exportPng(page, '1x')
     expect([small.width, small4.width, large.width], 'PNG widths').toEqual([16, 64, 512])
@@ -311,7 +321,7 @@ test.describe('PNG export', () => {
   })
 
   test('Fixed on a 256 grid: the same pixels at 16 and at 512', async ({ page }) => {
-    await openEditor(page, { sampleName: 'stroke-line-256', pack: 'lucide' })
+    await openEditor(page, { sampleName: 'stroke-line-256-2px', pack: 'lucide' })
     await modeRadio(page, 'Fixed').click()
     await setSize(page, 16)
     const small = await exportPng(page, '1x')
@@ -342,7 +352,7 @@ test.describe('the SVG the pop-up writes', () => {
   })
 
   test('256 grid, Relative: 2px on 24 is 21.33333 units at every Size', async ({ page }) => {
-    await openEditor(page, { sampleName: 'stroke-line-256' })
+    await openEditor(page, { sampleName: 'stroke-line-256-2px' })
     for (const n of [16, 512]) {
       await setSize(page, n)
       expect(await writtenStrokeWidth(page), `Relative at ${n}`).toBe('21.33333')
@@ -350,7 +360,7 @@ test.describe('the SVG the pop-up writes', () => {
   })
 
   test('256 grid, Fixed: the written units measure 2px at 16 and at 512', async ({ page }) => {
-    await openEditor(page, { sampleName: 'stroke-line-256' })
+    await openEditor(page, { sampleName: 'stroke-line-256-2px' })
     await modeRadio(page, 'Fixed').click()
     for (const n of [16, 512]) {
       await setSize(page, n)

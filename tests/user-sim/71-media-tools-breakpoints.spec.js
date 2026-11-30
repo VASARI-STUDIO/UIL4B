@@ -152,8 +152,8 @@ test.describe('/create/icons · the masthead pill says what the grid is showing'
     // says the browse actually re-ran rather than the line merely re-rendering.
     await expect(page.locator('.ig .ic').first()).toBeVisible()
     await expect(page.locator('.ig-status')).toHaveCount(0)
-    await expect(page.locator('.lib-net')).toHaveText('Live library connected')
-    await expect(page.locator('.lib-net')).toHaveClass(/is-online/)
+    // A healthy library says nothing: no status pill.
+    await expect(page.locator('.lib-net')).toHaveCount(0)
     await ctx.close()
   })
 })

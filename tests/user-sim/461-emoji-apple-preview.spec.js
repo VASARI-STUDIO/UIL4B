@@ -72,9 +72,18 @@ for (const view of [{ name: 'desktop', size: { width: 1440, height: 900 } }, { n
         expect(downloaded, 'pressing the picture saves nothing').toBe(false)
         expect(exportAsked, 'Apple is never offered to the server export').toBe(false)
         expect(requested.length, 'the picture came from the datasource path').toBeGreaterThan(0)
-        // The tile sits in the one-line row with the others, at the same size.
-        const tops = await dialog.locator('.emd-style').evaluateAll(els => els.map(e => Math.round(e.getBoundingClientRect().top)))
-        expect(new Set(tops).size, 'the row never wraps').toBe(1)
+        // The tile sits with the others at the same size: in one line on a desktop, and in a grid of three
+        // on a phone, where no tile runs off the edge of the sheet.
+        const boxes = await dialog.locator('.emd-style').evaluateAll(els => els.map(e => { const r = e.getBoundingClientRect(); return { top: Math.round(r.top), left: r.left, right: r.right, width: Math.round(r.width) } }))
+        const apple = await tile.evaluate(e => Math.round(e.getBoundingClientRect().width))
+        expect(new Set(boxes.map(b => b.width)).has(apple), 'the Apple tile is the size of the others').toBe(true)
+        if (view.name === 'desktop') expect(new Set(boxes.map(b => b.top)).size, 'the row never wraps').toBe(1)
+        else {
+          expect(Math.max(...boxes.map(b => b.right)), 'no tile runs off the edge').toBeLessThanOrEqual(view.size.width)
+          expect(Math.min(...boxes.map(b => b.left)), 'no tile starts off the edge').toBeGreaterThanOrEqual(0)
+          const perRow = Object.values(Object.groupBy(boxes, b => b.top)).map(r => r.length)
+          expect(Math.max(...perRow), 'the phone grid holds three to a row').toBeLessThanOrEqual(3)
+        }
       })
     }
 

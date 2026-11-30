@@ -169,7 +169,7 @@ function typeSweep(page) {
 
 test.describe('type: mono is only for literal values', () => {
   test('nothing is uppercase mono, and no label, caption, pill or count is set in mono (closed, code open, custom row open)', async ({ browser }) => {
-    const { ctx, page } = await openCustomiser(browser)
+    const { ctx, page } = await openCustomiser(browser, { plan: 'pro' })
     const closed = await typeSweep(page)
     // The sweep must be able to see mono at all, or an empty pass proves nothing.
     expect(closed.seen, 'the sweep found no mono element: its mono test is broken').toBeGreaterThan(0)
@@ -187,8 +187,8 @@ test.describe('type: mono is only for literal values', () => {
 
     await rotRight(page).click()
     await tileFor(page, 'Sharp').click()
-    await expect(page.locator('#ied-preview-line')).not.toBeEmpty()
-    expect((await typeSweep(page)).bad, 'Reset showing and a Pro preview line showing').toEqual([])
+    await expect(tileFor(page, 'Sharp')).toHaveAttribute('aria-checked', 'true')
+    expect((await typeSweep(page)).bad, 'Reset showing and Sharp chosen').toEqual([])
     await ctx.close()
   })
 
@@ -220,9 +220,10 @@ test.describe('layout', () => {
     })
     expect(m.stage.sh, `the stage column scrolls (${m.stage.sh} in ${m.stage.ch})`).toBeLessThanOrEqual(m.stage.ch + 1)
     expect(m.panel.sh, `the dialog scrolls (${m.panel.sh} in ${m.panel.ch})`).toBeLessThanOrEqual(m.panel.ch + 1)
-    // The board's controls column holds 638px of controls in 570: it scrolls by 68px, and the app matches.
-    expect(m.controls.sh - m.controls.ch - m.copies, `the controls overflow by ${m.controls.sh - m.controls.ch}px less the ${m.copies}px copies line (${m.controls.sh} in ${m.controls.ch})`).toBeGreaterThanOrEqual(66)
-    expect(m.controls.sh - m.controls.ch - m.copies, `the controls overflow by ${m.controls.sh - m.controls.ch}px less the ${m.copies}px copies line (${m.controls.sh} in ${m.controls.ch})`).toBeLessThanOrEqual(70)
+    // The board's controls column holds 638px of controls in 570: it scrolls by 68px. The foot uses the app's
+    // 36px tool buttons, not the board's 48px pill, which gives the column back a few pixels: about 64px.
+    expect(m.controls.sh - m.controls.ch - m.copies, `the controls overflow by ${m.controls.sh - m.controls.ch}px less the ${m.copies}px copies line (${m.controls.sh} in ${m.controls.ch})`).toBeGreaterThanOrEqual(62)
+    expect(m.controls.sh - m.controls.ch - m.copies, `the controls overflow by ${m.controls.sh - m.controls.ch}px less the ${m.copies}px copies line (${m.controls.sh} in ${m.controls.ch})`).toBeLessThanOrEqual(66)
     expect(await page.locator('#ied-scroll').evaluate((el) => getComputedStyle(el).overflowY), 'the controls scroll on their own').toBe('auto')
     await expect(page.locator('.ied-ft'), 'the foot hairline shows at rest while the controls can scroll').toHaveAttribute('data-on', /.*/)
     await ctx.close()
@@ -389,7 +390,7 @@ test.describe('head and Reset', () => {
   test('the head holds the name and "{Pack}, {weight}" and nothing else; no eyebrow, no tag chips', async ({ browser }) => {
     const { ctx, page } = await openCustomiser(browser)
     await expect(head(page).locator('#ied-title')).not.toBeEmpty()
-    await expect(head(page).locator('.ied-hd-text .ied-note')).toHaveText(/^[^,]+, (outline|solid)$/)
+    await expect(head(page).locator('.ied-hd-text .ied-note')).toHaveText(/^[^,]+, (Regular|Bold|Light|Thin|Fill|Duo|outline)$/)
     await expect(head(page).locator('.ied-hd-text > *'), 'the head text is the name and one line under it').toHaveCount(2)
     await expect(page.getByText('CDN', { exact: true })).toHaveCount(0)
     await ctx.close()
@@ -500,7 +501,8 @@ test.describe('rotate and flip', () => {
     await expect.poll(() => stageTransform(page), { message: 'vertical only' }).toBe('matrix(1, 0, 0, -1, 0, 0)')
     await flipV(page).click()
     await expect(flipV(page)).toHaveAttribute('aria-pressed', 'false')
-    expect(await stageTransform(page)).toBe('none')
+    // the stage animates its transform, so it settles a moment after the button does
+    await expect.poll(() => stageTransform(page), { message: 'no flip left' }).toBe('none')
     await ctx.close()
   })
 
@@ -639,16 +641,14 @@ test.describe('SVG code disclosure', () => {
     await ctx.close()
   })
 
-  test('while a Pro setting is only previewed the code stays but cannot be selected, and its Copy is dimmed', async ({ browser }) => {
+  test('a Free press on Sharp opens the Pro popup and leaves the code selectable with its Copy live', async ({ browser }) => {
     const { ctx, page } = await openCustomiser(browser)
     await summary(page).click()
     await tileFor(page, 'Sharp').click()
-    await expect(codeCopy(page)).toHaveAttribute('aria-disabled', 'true')
-    await expect(codeBox(page)).toHaveClass(/is-locked/)
-    await expect(codeBox(page).locator('code')).toContainText('<svg')
-    expect(await codeEl(page).evaluate((el) => getComputedStyle(el).userSelect)).toBe('none')
-    await tileFor(page, 'Round').click()
+    await expect(page.getByRole('dialog', { name: 'The Sharp line style is Pro', exact: true })).toBeVisible()
     await expect(codeCopy(page)).not.toHaveAttribute('aria-disabled', /.*/)
+    await expect(codeBox(page)).not.toHaveClass(/is-locked/)
+    await expect(codeBox(page).locator('code')).toContainText('<svg')
     expect(await codeEl(page).evaluate((el) => getComputedStyle(el).userSelect)).not.toBe('none')
     await ctx.close()
   })

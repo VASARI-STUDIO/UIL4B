@@ -208,7 +208,7 @@ test('recolouring a brand logo changes nothing else: the header line, the Simila
     if (ICONIFY_HOSTS.includes(u.hostname) && u.pathname.startsWith('/logos/') && u.searchParams.get('height') === '24') tiles.push(r.url())
   })
   const sub = page.locator('.ied-hd .ied-note')
-  await expect(sub).toHaveText('Logos (colour)')
+  await expect(sub).toHaveText('Logos')
   const tileImgs = page.locator('.ied-sim img')
   await expect(tileImgs).toHaveCount(1)
   const srcs = await tileImgs.evaluateAll((els) => els.map((e) => e.getAttribute('src')))
@@ -217,7 +217,7 @@ test('recolouring a brand logo changes nothing else: the header line, the Simila
   for (const name of ['Black', 'Original', 'White', 'Original']) {
     await chip(page, name).click()
     await expect(chip(page, name)).toBeChecked()
-    await expect(sub, `the header line stays put on ${name}`).toHaveText('Logos (colour)')
+    await expect(sub, `the header line stays put on ${name}`).toHaveText('Logos')
     expect(await tileImgs.evaluateAll((els) => els.map((e) => e.getAttribute('src'))), `the tiles keep their source on ${name}`).toEqual(srcs)
   }
   expect(tiles.length, 'no Similar tile is fetched again').toBe(fetched)

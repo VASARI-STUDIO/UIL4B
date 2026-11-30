@@ -73,7 +73,9 @@ export function showsColourRail(opts = {}) {
 
 /** @returns {'system'|'colours'|'projects'|'proof'|'none'} */
 export function proGatePane(opts = {}) {
-  const { pane, gate, proof, colors, projects, system } = opts
+  const { pane, gate, colors, projects, system } = opts
+  // A pair of pictures (`proofPair`) is a proof the caller drew, same as a node.
+  const proof = opts.proof || (Array.isArray(opts.proofPair) && opts.proofPair.length >= 2 ? opts.proofPair : null)
   if (pane) return pane
   const colourWall = showsColourRail(opts)
   if (proof && !colourWall) return 'proof'

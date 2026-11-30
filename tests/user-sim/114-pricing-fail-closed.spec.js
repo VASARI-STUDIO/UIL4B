@@ -131,7 +131,9 @@ test.describe('the upgrade modal offers only live cadences', () => {
 
     await expect(modal.locator('.pg-out')).toContainText(/couldn.t load current prices/i)
     await expect(modal.locator(PRICE_LAYERS), 'a fallback cadence was listed').toHaveCount(0)
-    await expect(modal.getByRole('radiogroup', { name: 'Billing' }), 'the switch offered cadences with no live price').toHaveAttribute('aria-disabled', 'true')
+    // With no prices the cadence switch is not drawn at all, so it cannot offer a cadence with no live price.
+    await expect(modal.locator('.pg-seg'), 'the switch is still drawn with no live price').toBeHidden()
+    await expect(modal.getByRole('radiogroup', { name: 'Billing' }), 'the switch is still reachable with no live price').toHaveCount(0)
     expect(await modal.locator('.pg-main').innerText(), 'a default amount was printed as a price').not.toMatch(/[$€£]\s?\d/)
     await expect(modal.getByRole('button', { name: 'Upgrade to Pro' })).toHaveCount(0)
   })

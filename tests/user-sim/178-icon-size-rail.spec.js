@@ -234,7 +234,7 @@ test.describe('size rail (desktop)', () => {
 test.describe('size rail (phone)', () => {
   test('on a phone the field is 16px text, 44px tall, and sits above the pinned foot', async ({ browser }) => {
     // 390 x 664: the viewport the sheet is checked at. Viewport only; no full-page shot.
-    const { ctx, page } = await openCustomiser(browser, { width: 390, height: 664, touch: true })
+    const { ctx, page } = await openCustomiser(browser, { width: 390, height: 664, touch: true, plan: 'pro' })
     expect(await page.evaluate(() => matchMedia('(pointer: coarse)').matches), 'the context is not a touch screen').toBe(true)
     await customRadio(page).tap()
     const input = sizeInput(page)

@@ -333,11 +333,29 @@ test.describe('the customiser while its artwork is loading', () => {
   // Only the artwork the customiser finally shows, never the waiting slot.
   const FINAL_ART = 'img.ied-stage-img:not(.ied-stage-wait)'
 
+  // The editor draws an icon from its artwork: a drawing in two colours is shown as an image, a line
+  // drawing is shown live. The fixture's own drawing is a line, so the Logos pack is served a two-colour one.
+  const LOGO_BODY = '<path fill="#d52b1e" d="M0 0h12v24H0z"/><path fill="#1a56db" d="M12 0h12v24H12z"/>'
+  const LOGO_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">${LOGO_BODY}</svg>`
+  const serveColourLogos = async (page) => {
+    const cors = { 'access-control-allow-origin': '*', [ICONIFY_STUB_HEADER]: '1' }
+    await page.route(u => ICONIFY_HOSTS.includes(u.hostname) && /^\/logos\.json$/.test(u.pathname) && u.searchParams.has('icons'), route => {
+      const names = (new URL(route.request().url()).searchParams.get('icons') || '').split(',').filter(Boolean)
+      return route.fulfill({
+        status: 200, contentType: 'application/json', headers: cors,
+        body: JSON.stringify({ prefix: 'logos', width: 24, height: 24, icons: Object.fromEntries(names.map(n => [n, { body: LOGO_BODY }])), aliases: {} }),
+      }).catch(() => {})
+    })
+    await page.route(u => ICONIFY_HOSTS.includes(u.hostname) && /^\/logos\/[^/]+\.svg$/.test(u.pathname),
+      route => route.fulfill({ status: 200, contentType: 'image/svg+xml; charset=utf-8', headers: cors, body: LOGO_SVG }).catch(() => {}))
+  }
+
   test('a cold coloured preview paints no square while the held artwork loads', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'no-preference' })
     await signIn(page, { plan: 'pro' })
     await go(page, '/create/icons')
     await expect(page.locator('.ig .ic').first()).toBeVisible()
+    await serveColourLogos(page)
     let release
     const held = new Promise(resolve => { release = resolve })
     let requests = 0
@@ -465,7 +483,7 @@ test.describe('the customiser while its artwork is loading', () => {
     // viewBox to read, so its first stroke value is the 24-unit one; the settled
     // value for this art is a different number. A frame holding both is the fault.
     const ART = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="none" '
-      + 'stroke="currentColor"><circle cx="128" cy="128" r="96"/></svg>'
+      + 'stroke="currentColor" stroke-width="21.33333"><circle cx="128" cy="128" r="96"/></svg>'
     await page.route(u => ICONIFY_HOSTS.includes(u.hostname) && /^\/lucide\/[^/]+\.svg$/.test(u.pathname), async route => {
       artRequests += 1
       await heldArt
@@ -485,9 +503,9 @@ test.describe('the customiser while its artwork is loading', () => {
       // art lands in the host (before any later task could set it right).
       await page.evaluate(() => {
         const stageEl = document.querySelector('.ied-ground')
-        const hostEl = stageEl.querySelector('.ied-stage-host')
+        // The host appears with the art (a waiting stage has none), so it is looked up each time.
         const read = () => ({
-          art: !!hostEl.querySelector('svg'),
+          art: !!stageEl.querySelector('.ied-stage-host svg'),
           stroke: stageEl.style.getPropertyValue('--ig-stroke'),
         })
         window.__strokeFrames = []
@@ -497,7 +515,7 @@ test.describe('the customiser while its artwork is loading', () => {
         new MutationObserver(() => {
           const now = read()
           if (now.art) window.__strokeAtInjection.push(now)
-        }).observe(hostEl, { childList: true })
+        }).observe(stageEl, { childList: true, subtree: true })
       })
       // Let a few art-less frames go by so the cold value is on record.
       await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))))
@@ -532,6 +550,7 @@ test.describe('the customiser while its artwork is loading', () => {
   test('cached markup opens without a loading frame', async ({ page }) => {
     await signIn(page, { plan: 'pro' })
     await go(page, '/create/icons')
+    await serveColourLogos(page)
     await choosePack(page, 'logos')
     // Logos is a coloured pack, so its cells carry a chip; the default grid's do not.
     const cell = page.locator('.ig .ic:has(.ig-chip)').first()
@@ -897,7 +916,8 @@ for (const scheme of ['light', 'dark']) {
           const glyph = page.locator('.igp-grid img').first()
           await expect(glyph).toHaveCSS('opacity', '1')
           await expect(glyph).toHaveCSS('transition-property', 'opacity')
-          await expect(glyph).toHaveCSS('transition-duration', '0.16s')
+          // The glyph fade reads the shared motion step (--dur-1, 120ms), the same one every control uses.
+          await expect(glyph).toHaveCSS('transition-duration', '0.12s')
           const atLoad = await page.evaluate(() => window.__groupLoadOpacity)
           expect(atLoad.length).toBeGreaterThan(0)
           expect(atLoad.every(opacity => opacity === '0')).toBe(true)

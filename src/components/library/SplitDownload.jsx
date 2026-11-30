@@ -1,7 +1,7 @@
 import { Fragment, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import usePopover, { focusablesIn } from '../../hooks/usePopover'
-import { DOWNLOAD_FORMATS, describeFormat, effectiveFormat } from '../../utils/iconDownload'
+import { describeFormat, formatsForScales, offeredFormat } from '../../utils/iconDownload'
 import FooterGlyph from './FooterGlyph'
 
 // A split Download button for the icon customiser. The main part is labelled
@@ -12,6 +12,7 @@ import FooterGlyph from './FooterGlyph'
 // This component owns the look and the keyboard; the caller owns the file.
 //   format        the remembered format id (utils/iconDownload.js)
 //   size          the customiser's Size, in px: PNG rows are scales of it
+//   pngScales     which PNG scales the menu lists, e.g. [1] for the chosen size only (default: 1, 2 and 4)
 //   isPro         PNG is Pro: without it the PNG rows read "Pro" and the main part shows SVG
 //   disabled      the icon's markup is not there yet (or failed to load)
 //   blocked       a Pro preview is on screen: both parts are dimmed with aria-disabled (still
@@ -33,7 +34,7 @@ import FooterGlyph from './FooterGlyph'
 const SIZER_WIDE = ['SVG', 'PNG 2048px', 'Retry']
 const SIZER_PHONE = ['SVG', 'PNG', 'Retry']
 
-export default function SplitDownload({ format, size, isPro = false, disabled = false, blocked = false, describedBy, loading = false, folded = false, onPick, onDownload }) {
+export default function SplitDownload({ format, size, pngScales, isPro = false, disabled = false, blocked = false, describedBy, loading = false, folded = false, onPick, onDownload }) {
   const uid = useId()
   const menuId = `dl-menu-${uid}`
   const moreId = `dl-more-${uid}`
@@ -53,11 +54,11 @@ export default function SplitDownload({ format, size, isPro = false, disabled = 
   // PNG is a Pro export. A viewer without Pro still sees the rows, marked "Pro", and a press on
   // one opens the upgrade wall (the caller's onDownload); the main part always reads SVG for
   // them, whatever format was remembered. The server refuses a Free PNG request regardless.
-  const rows = useMemo(() => DOWNLOAD_FORMATS.map(f => {
+  const rows = useMemo(() => formatsForScales(pngScales).map(f => {
     const row = describeFormat(f.id, size)
     return !isPro && row.kind === 'png' ? { ...row, over: false, mark: 'Pro' } : row
-  }), [size, isPro])
-  const current = isPro ? effectiveFormat(format, size) : describeFormat('svg', size)
+  }), [size, isPro, pngScales])
+  const current = isPro ? offeredFormat(format, size, pngScales) : describeFormat('svg', size)
   const building = phase === 'building'
 
   const { triggerRef, popRef } = usePopover(open, () => setOpen(false), { autoFocus: false, portalled: true })
@@ -304,7 +305,12 @@ export default function SplitDownload({ format, size, isPro = false, disabled = 
                 onClick={() => choose(row)}
               >
                 <span className="dl-item-text">{row.label}</span>
-                <span className="menu-select-mark">{row.mark}</span>
+                <span className="menu-select-mark">
+                  {row.mark === 'Pro' && (
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>
+                  )}
+                  {row.mark}
+                </span>
                 <FooterGlyph name="check" className="menu-select-check" />
               </button>
             </Fragment>

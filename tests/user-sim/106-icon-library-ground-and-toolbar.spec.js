@@ -15,7 +15,14 @@ import { readFileSync } from 'node:fs'
 import { test, expect } from './base.js'
 import { chooseMenuOption, go, signIn, watch } from './helpers.js'
 import { ICON_PACK_CREDITS } from '../../src/data/iconPackCredits.js'
-import { ICONIFY_HOSTS, ICONIFY_STUB_HEADER, SNAPSHOT_PATH_RE } from './iconify-stub.js'
+import { FIXTURE_DIR, ICONIFY_HOSTS, ICONIFY_STUB_HEADER, SNAPSHOT_PATH_RE } from './iconify-stub.js'
+
+// A Duo icon is told from its artwork (a fill on an opacity layer), so a Duo name is served a drawing that has one.
+const DUOTONE_ART = readFileSync(new URL(`file:///${FIXTURE_DIR.replace(/\\/g, '/')}/samples/duotone-disc-256.svg`), 'utf8')
+const serveDuotoneArt = (page) => page.route(
+  (u) => ICONIFY_HOSTS.includes(u.hostname) && /^\/[^/]+\/[^/]+-duotone\.svg$/.test(u.pathname),
+  (route) => route.fulfill({ status: 200, contentType: 'image/svg+xml; charset=utf-8', headers: { 'access-control-allow-origin': '*', [ICONIFY_STUB_HEADER]: '1' }, body: DUOTONE_ART }).catch(() => {}),
+)
 
 const WIDTHS = [320, 360, 390, 640, 641, 768, 961, 999, 1440]
 
@@ -1004,6 +1011,7 @@ for (const scheme of ['dark', 'light']) {
 
 for (const weight of ['Regular', 'Bold', 'Fill', 'Duo']) {
   test(`Original colour is offered only for Duo, when browsing ${weight}`, async ({ page }) => {
+    await serveDuotoneArt(page)
     await signIn(page, { plan: 'pro' })
     await go(page, '/create/icons')
     const seg = page.getByRole('group', { name: 'Icon weight' })
@@ -1062,6 +1070,7 @@ for (const fail of [false, true]) {
 }
 
 test('a saved duotone icon reopens with the Original colour chip', async ({ page }) => {
+  await serveDuotoneArt(page)
   await signIn(page, { plan: 'pro' })
   await go(page, '/create/icons')
   await page.getByRole('group', { name: 'Icon weight' }).getByRole('button', { name: /^Duo/ }).click()

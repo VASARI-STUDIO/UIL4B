@@ -1,0 +1,27 @@
+{
+  "prefix": "hugeicons",
+  "total": 20,
+  "title": "Huge Icons",
+  "uncategorized": [
+    "home-01",
+    "home-02",
+    "favourite",
+    "star",
+    "search-01",
+    "notification-01",
+    "calendar-01",
+    "tick-01",
+    "add-01",
+    "user",
+    "mail-01",
+    "download-01",
+    "upload-01",
+    "edit-01",
+    "delete-01",
+    "settings-01",
+    "1st-bracket",
+    "1st-bracket-circle",
+    "1st-bracket-square",
+    "24-hours-clock"
+  ]
+}

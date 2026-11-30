@@ -26,7 +26,7 @@ import {
   ANIMATED_PACKS, ANON_ICON_CAP, ICON_GATE_COPY, ICON_PACK_TIERS, TIER_ORDER,
   anonPerPack, canSeePack, tierOf, viewerTier, visiblePacks,
 } from '../../src/data/iconPackTiers.js'
-import { STROKE_PACKS } from '../../src/utils/iconEditable.js'
+import { EDITABLE_PACKS } from '../../src/utils/iconCapabilities.js'
 import { ANON_ICON_CEILING, anonCapForCols, anonListMax, capAnonList } from '../../src/data/iconGridRows.js'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
@@ -39,7 +39,7 @@ function groupPacks() {
   const groups = src.match(/const ICON_GROUPS = \{[\s\S]*?\n\}/)?.[0]
   assert.ok(groups, 'ICON_GROUPS is gone from IconLibrary.jsx — the tier table no longer knows what the page offers')
   // The Animated and Editable categories spread their packs from the two lists the page imports.
-  const spreads = { '...ANIMATED_PACKS': ANIMATED_PACKS, '...STROKE_PACKS': STROKE_PACKS }
+  const spreads = { '...ANIMATED_PACKS': ANIMATED_PACKS, '...EDITABLE_PACKS': EDITABLE_PACKS }
   return [...new Set([...groups.matchAll(/packs:\s*\[([^\]]*)\]/g)]
     .flatMap((m) => m[1].split(',').map((s) => s.trim().replace(/^['"]|['"]$/g, '')).filter(Boolean)
       .flatMap((entry) => (entry.startsWith('...') ? ([...(spreads[entry] || [entry])]) : [entry]))))]

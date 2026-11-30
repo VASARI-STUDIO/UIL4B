@@ -146,7 +146,31 @@ function ProjectsPane({ opts, meta }) {
   )
 }
 
+// A pair of the user's own picture: what they have now, then the Pro result they tried.
+// `opts.proofPair` is [{ src, label, style? }, { src, label, style?, pro? }]; `style` is the
+// ground the picture sits on and `pro` marks the tried one with the lock.
+function PairPane({ pair, meta }) {
+  return (
+    <aside className="pg-pane" data-pane="proof" data-pair="">
+      <div className="pg-pair">
+        {pair.slice(0, 2).map((p, i) => (
+          <figure className="pg-pair-i" key={i}>
+            <div className="pg-pair-art" style={p.style}><img src={p.src} alt="" /></div>
+            <figcaption className={'pg-pair-cap' + (p.pro ? ' is-pro' : '')}>
+              {p.pro && <Lock />}
+              <span>{p.label}</span>
+            </figcaption>
+          </figure>
+        ))}
+      </div>
+      {meta.caption && <p className="pg-cap">{meta.caption}</p>}
+    </aside>
+  )
+}
+
 function ProofPane({ opts, meta }) {
+  const pair = Array.isArray(opts.proofPair) && opts.proofPair.length >= 2 && opts.proofPair.every((p) => p?.src) ? opts.proofPair : null
+  if (pair) return <PairPane pair={pair} meta={meta} />
   return (
     <aside className="pg-pane" data-pane="proof">
       <div className="pg-proof">{opts.proof}</div>
@@ -342,7 +366,7 @@ export default function ProUpgradeModal({ opts = {}, onClose }) {
     >
       <div
         ref={dialogRef}
-        className={'pg-dialog' + (withPane ? '' : ' pg-nr') + (priceUnavailable ? ' is-out' : '')}
+        className={'pg-dialog' + (withPane ? '' : ' pg-nr') + (withPane && opts.visualRight ? ' pg-vr' : '') + (priceUnavailable ? ' is-out' : '')}
         role="dialog"
         aria-modal="true"
         aria-labelledby={`${uid}-title`}
@@ -353,7 +377,7 @@ export default function ProUpgradeModal({ opts = {}, onClose }) {
         <button type="button" className="pg-x" onClick={requestClose} aria-label="Close">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>
         </button>
-        {withPane && PaneView && <PaneView opts={opts} meta={meta} />}
+        {withPane && PaneView && !opts.visualRight && <PaneView opts={opts} meta={meta} />}
         <div className="pg-main">
           <div className="pg-bd">
             <h2 className="pg-title" id={`${uid}-title`}>{title}</h2>
@@ -449,6 +473,8 @@ export default function ProUpgradeModal({ opts = {}, onClose }) {
             {note('pg-note-ft')}
           </div>
         </div>
+        {/* A wall that names one feature keeps its words first and the picture of that feature after them. */}
+        {withPane && PaneView && opts.visualRight && <PaneView opts={opts} meta={meta} />}
       </div>
     </div>
   )

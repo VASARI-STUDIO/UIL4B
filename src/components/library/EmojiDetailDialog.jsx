@@ -1,7 +1,8 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
-import { Link } from 'react-router-dom'
 import useModalDialog from '../../hooks/useModalDialog'
 import { useSubscription } from '../../contexts/SubscriptionContext'
+import { useProModal } from '../../contexts/ProModalContext'
+import openEmojiExportCta from './emojiExportCta'
 import { EMOJI_STYLE_SETS, styleIconName } from '../../utils/emojiStyleNames'
 import { requestGlyphExport, glyphPngBlob } from '../../utils/glyphExport'
 import { saveBlobAs } from '../../utils/iconDownload'
@@ -18,7 +19,7 @@ import EmojiStyles from './EmojiStyles'
 // glyph itself is copy-only: it is whatever the visitor's system font draws, which
 // is not ours to hand out as a file. The Styles tiles only preview; the Export
 // section asks the server for the picked set's art (SVG, or a PNG it draws; credit included),
-// and it is Pro only: Free viewers see a locked row that links to /plans.
+// and it is Pro only: Free viewers see a locked row that opens the Pro popup for emoji export.
 //
 // The frame is the customiser's (`icust-*`: a centred dialog on desktop, a
 // bottom sheet on a phone). The body is not: `.icust-body` becomes a two-column
@@ -106,7 +107,10 @@ export default function EmojiDetailDialog({ emoji, tone: pageTone, onClose, onCo
   // The style the Export section acts on: the tile pressed last, else the first set that drew.
   const [picked, setPicked] = useState('')
   const [drawnKey, setDrawnKey] = useState('')
+  // The art each set answered with for this emoji and tone: prefix -> image src.
+  const [art, setArt] = useState({})
   const { isPro, planKnown } = useSubscription()
+  const { openProModal } = useProModal()
 
   // Both tables are separate fetched files. A cold open shows the code points
   // and the entity at once (they are computed) and fills the rest in.
@@ -124,6 +128,8 @@ export default function EmojiDetailDialog({ emoji, tone: pageTone, onClose, onCo
   const tonePick = SKIN_TONES.find(t => t.mark === tone)
   const drawn = drawnKey ? drawnKey.split(',') : []
   const exportPrefix = drawn.includes(picked) ? picked : drawn[0] || ''
+  // The big preview is the style that is ringed below; until a set has answered it is the device's own glyph.
+  const heroArt = exportPrefix ? art[exportPrefix] : ''
 
   const copy = useCallback((key, text) => {
     Promise.resolve(onCopy(text)).then((ok) => {
@@ -189,7 +195,11 @@ export default function EmojiDetailDialog({ emoji, tone: pageTone, onClose, onCo
 
         <div className="emd-body">
           <div className="emd-hero">
-            <span className="emd-glyph" aria-hidden="true">{shown}</span>
+            {heroArt && (
+              <img className="emd-glyph-img" key={`${exportPrefix}|${tone}`} src={heroArt} alt="" width="96" height="96" data-style={exportPrefix} aria-hidden="true" />
+            )}
+            {/* Stays in the DOM as the value Copy emoji hands out; it only stops being drawn while a style's art stands in for it. */}
+            <span className={`emd-glyph${heroArt ? ' is-replaced' : ''}`} aria-hidden="true">{shown}</span>
             <button
               type="button"
               className="lib-btn lib-btn--primary emd-copy emd-copy--main"
@@ -226,12 +236,13 @@ export default function EmojiDetailDialog({ emoji, tone: pageTone, onClose, onCo
             selected={exportPrefix}
             onSelect={setPicked}
             onDrawn={setDrawnKey}
+            onArt={setArt}
           />
 
           {planKnown !== false && !isPro && (
             <section className="emd-export emd-export--lock" aria-labelledby="emd-export-h">
               <h3 className="emd-export-h" id="emd-export-h">Export</h3>
-              <Link className="emd-lock" to="/plans" target="_blank" rel="noopener">
+              <button type="button" className="emd-lock" aria-haspopup="dialog" onClick={(e) => openEmojiExportCta(openProModal, shown, e.currentTarget)}>
                 <svg viewBox="0 0 24 24" width="20" height="20" fill="none" aria-hidden="true">
                   <rect x="5" y="11" width="14" height="9" rx="2" stroke="currentColor" strokeWidth="1.8" />
                   <path d="M8 11V8a4 4 0 0 1 8 0v3" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
@@ -240,7 +251,7 @@ export default function EmojiDetailDialog({ emoji, tone: pageTone, onClose, onCo
                   <span className="emd-lock-head">Export on Pro</span>
                   <span className="emd-lock-sub">SVG and PNG of each art style</span>
                 </span>
-              </Link>
+              </button>
             </section>
           )}
           {isPro && exportPrefix && name && <EmojiExport prefix={exportPrefix} name={name} toneId={tonePick?.id || ''} />}
@@ -252,15 +263,17 @@ export default function EmojiDetailDialog({ emoji, tone: pageTone, onClose, onCo
                   <span className="emd-label">{r.label}</span>
                   <code className={`emd-value${r.plain ? ' is-plain' : ''}${r.value ? '' : ' is-empty'}`}>{r.shown ?? r.value}</code>
                 </div>
-                <button
-                  type="button"
-                  className="lib-btn emd-copy"
-                  disabled={!r.value}
-                  onClick={() => copy(r.key, r.value)}
-                  aria-label={`${copied === r.key ? 'Copied' : 'Copy'} ${r.what}`}
-                >
-                  {copied === r.key ? 'Copied' : 'Copy'}
-                </button>
+                {!r.plain && (
+                  <button
+                    type="button"
+                    className="lib-btn emd-copy"
+                    disabled={!r.value}
+                    onClick={() => copy(r.key, r.value)}
+                    aria-label={`${copied === r.key ? 'Copied' : 'Copy'} ${r.what}`}
+                  >
+                    {copied === r.key ? 'Copied' : 'Copy'}
+                  </button>
+                )}
               </li>
             ))}
           </ul>

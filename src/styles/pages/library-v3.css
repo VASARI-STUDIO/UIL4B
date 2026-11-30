@@ -310,7 +310,7 @@
 /* ── The page's end: the blurred rows, the heading, the pill ────────────────
    Row 1 is barely soft, row 2 is deep and clipped, and the heading rises 24px
    into the fade. */
-.lib-surface.lib-v3[class] .geg{margin-bottom:96px}
+.lib-surface.lib-v3[class] .geg{margin-bottom:64px}
 .lib-surface.lib-v3[class] .geg-row[data-row="0"]{filter:blur(1.5px);opacity:.78}
 .lib-surface.lib-v3[class] .geg-row[data-row="1"]{filter:blur(5px);opacity:.28;max-height:120px;overflow:hidden}
 .lib-surface.lib-v3[class] .geg-band{margin-top:48px}

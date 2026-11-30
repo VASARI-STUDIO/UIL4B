@@ -1,5 +1,5 @@
 import MenuSelect from '../components/tool/MenuSelect'
-import { useState, useCallback, useRef, useEffect, useLayoutEffect, useMemo, memo, Fragment } from 'react'
+import { useState, useCallback, useRef, useEffect, useLayoutEffect, useMemo, useId, memo, Fragment } from 'react'
 import { flushSync } from 'react-dom'
 import { Link, useLocation, useNavigate, useNavigationType, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
@@ -21,7 +21,7 @@ import LibraryFilterGroup from '../components/library/LibraryFilterGroup'
 import useMediaQuery from '../hooks/useMediaQuery'
 import useInViewPlayback, { allowsAnimatedPreview } from '../hooks/useInViewPlayback'
 import { useAppearance } from '../contexts/AppearanceContext'
-import { frameInfo } from '../utils/animatedFrame'
+import { frameInfo, hasAnimation, staticFrame } from '../utils/animatedFrame'
 import { subscribeLoopClock } from '../utils/loopClock'
 import SplitDownload from '../components/library/SplitDownload'
 import { requestGlyphExport, glyphPngBlob } from '../utils/glyphExport'
@@ -38,17 +38,19 @@ import { FREE_SAVE_LIMITS } from '../config/plans'
 import { collectionToNames, createCollectionLoader, createLimiter } from '../utils/iconifyCollectionCache'
 import { matchesRegular } from '../data/iconRegularRules'
 import { candidatePacks, resolveStyles, styleCandidates } from '../utils/iconStyles'
-import { COLORED_PACKS, STROKE_PACKS, cdnPackIsStroke, isGalleryEditable } from '../utils/iconEditable'
+import { COLORED_PACKS } from '../utils/iconEditable'
+import { EDITABLE_PACKS, NOTE_FILL, galleryEditable, iconCapabilities, likelyKind, readArtwork } from '../utils/iconCapabilities'
 import { loadPackHead } from '../data/iconHeads'
 import { isMulticolourSvg, isNearBlackMono, monochromeSvg } from '../utils/iconPaint'
-import { colourRowState, colourChoice, normaliseGround, groundContrastNote, groundHex, groundVars, checkerUri } from '../utils/iconColourRow'
-import { concatenatePackLists, orderIconsByPack } from '../utils/iconPackOrder'
+import { colourChoice, normaliseGround, groundContrastNote, groundHex, groundVars, checkerUri } from '../utils/iconColourRow'
+import { concatenatePackLists, monoFirst, orderIconsByPack } from '../utils/iconPackOrder'
 import { consumeIconDraft, readIconDraft, validateIconDraft } from '../utils/iconHandoff'
 import { clearPreviewDraft, readPreviewDraft, stampPreviewDraft, writePreviewDraft } from '../utils/iconPreviewDraft'
 import { BACK_TO_FREE_NOTE, proPreview } from '../utils/iconProPreview'
+import { lineTryKey, tryCopy } from '../utils/iconProTry'
 import {
-  STROKE_PX, STROKE_REFERENCE_SIZE, STROKE_UNIT_REF, customIconStroke, draftStrokePx,
-  markupHasStroke, parseViewBoxRect, stickyStrokePx, stickyStrokeToken, strokeAttrForPx, strokeScaleCaption,
+  STROKE_PX, STROKE_UNIT_REF, customIconStroke, draftStrokePx,
+  parseViewBoxRect, strokeAttrForPx, strokeScaleCaption,
   transformScale, viewBoxOf, zoomedStroke,
 } from '../utils/iconStroke'
 import { MITER_LIMIT, applyBake, measureBake, namesAStroke, viewBoxText } from '../utils/iconBake'
@@ -57,7 +59,7 @@ import {
   NARROW_RAIL_BELOW, isPresetSize, isProSetting, parseCustomSize, railPresets,
 } from '../utils/iconSize'
 import {
-  DEFAULT_LINE_CAP, DEFAULT_LINE_JOIN, LINE_CORNERS, LINE_ENDS, LINE_STYLES, lineStyleOf,
+  DEFAULT_LINE_CAP, DEFAULT_LINE_JOIN, LINE_CORNERS, LINE_ENDS, LINE_STYLES, isProLineStyle, lineStyleOf,
 } from '../utils/iconLineStyle'
 import { WIDE_INK, inkShape } from '../utils/glyphShape'
 import { registerSymbolsSliced, symbolRef, touchSymbol } from '../utils/iconSprite'
@@ -151,7 +153,7 @@ const ICON_GROUPS = {
   // The animated sets (all Pro) and the stroke packs whose line style the customiser edits. Each is a category of its
   // own; the group key is how the browse paths scope to it.
   animated: { label: 'Animated', packs: [...ANIMATED_PACKS] },
-  editable: { label: 'Editable', packs: [...STROKE_PACKS] },
+  editable: { label: 'Editable', packs: [...EDITABLE_PACKS] },
 }
 // The category control's labels, and the packs each narrower category can hold (All holds every pack).
 const CATEGORY_LABELS = { all: 'All', coloured: 'Coloured', animated: 'Animated', editable: 'Editable' }
@@ -195,7 +197,7 @@ const EMOJI_PACKS = ['twemoji', 'fluent-emoji', 'noto', 'openmoji']
 const PER_PACK_CAP = 1500
 
 // Every pack across every group, de-duped — the default "All packs" aggregate.
-const INTERFACE_PACKS = ['lucide', 'tabler', 'iconoir', 'heroicons', 'ph', 'mdi', 'material-symbols', 'solar', 'fa6-solid', 'bxs', 'mingcute', 'carbon', 'fluent', 'pixelarticons', 'radix-icons', 'bi', 'iconamoon', 'icon-park-outline', 'icon-park-solid', 'icon-park-twotone', 'stash', 'glyphs', 'lets-icons', 'mynaui']
+const INTERFACE_PACKS = ['lucide', 'tabler', 'iconoir', 'heroicons', 'ph', 'mdi', 'material-symbols', 'solar', 'fa6-solid', 'bxs', 'mingcute', 'carbon', 'fluent', 'pixelarticons', 'radix-icons', 'bi', 'iconamoon', 'icon-park-outline', 'icon-park-solid', 'icon-park-twotone', 'stash', 'glyphs', 'lets-icons', 'mynaui', 'majesticons', 'mage', 'akar-icons', 'gravity-ui', 'ant-design', 'tdesign', 'ion', 'hugeicons']
 const ALL_PACKS = [...new Set([...INTERFACE_PACKS, 'simple-icons', ...ICON_GROUPS.coloured.packs, ...EMOJI_PACKS])]
 
 // The category tray's options (All, Coloured, Animated, Editable) are built inside
@@ -255,27 +257,11 @@ function bumpCopyCount() {
   } catch { /* quota */ }
 }
 
-// Sticky stroke width — the last width the user set persists so the next icon
-// they open starts at the same weight, making it easy to build a consistent set.
-// A re-opened custom icon still wins with its own saved stroke.
-//
-// The value is now PIXELS, so it lives under a NEW key: `vs-icon-stroke` held a
-// viewBox user-unit number and reusing that key would have silently redefined
-// what every returning user's stored digit meant. The old key is read exactly
-// once, converted at the size the editor has always opened at (see
-// `stickyStrokePx`), and then left alone — the first slider move writes the
-// pixel key, which wins from then on. It is written in viewBox units ("2u") because
-// a bare pixel number from before the editor opened at 24 means half that weight here.
-const STROKE_KEY = 'vs-icon-stroke-px'
-const LEGACY_STROKE_KEY = 'vs-icon-stroke'
-function readStickyStroke() {
-  try {
-    return stickyStrokePx(localStorage.getItem(STROKE_KEY), localStorage.getItem(LEGACY_STROKE_KEY))
-  } catch { return STROKE_PX.default }
-}
-function writeStickyStroke(v, size) {
-  try { localStorage.setItem(STROKE_KEY, stickyStrokeToken(v, size)) } catch { /* private mode / quota — non-fatal */ }
-}
+// The stroke width the person last set, kept for this page session only. The next icon they
+// open starts at the same weight, so a set stays consistent while they work. It is not stored:
+// an icon opens at its own pack's width (`nativeStroke`) until the slider is moved here.
+let sessionStroke = null
+const rememberStroke = (v) => { sessionStroke = v }
 
 // The preview ground is a viewing choice, not part of the icon: it is remembered
 // per browser like the stroke, never exported and never saved with a custom.
@@ -302,17 +288,20 @@ const proofGround = (ground, theme) => (ground === 'page' ? undefined : (
     : { background: groundHex(ground, theme) }
 ))
 
-// Arrow keys inside a radiogroup: focus moves to the neighbour (wrapping) and, unless
+// Arrow keys (and Home / End) inside a radiogroup: focus moves to the neighbour (wrapping) and, unless
 // it only opens a popup (marked data-opens-popup), selects it. Keys from anything inside a radio's popup
 // (a colour pad, a hex field) are left alone: only a focused radio steers.
 function steerRadios(e) {
   const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]
-  if (!step || e.target.getAttribute('role') !== 'radio') return
+  const edge = e.key === 'Home' || e.key === 'End'
+  if ((!step && !edge) || e.target.getAttribute('role') !== 'radio') return
   const radios = Array.from(e.currentTarget.querySelectorAll('[role="radio"]'))
+    .filter(r => r === e.target || (!r.disabled && r.getAttribute('aria-disabled') !== 'true'))
   const at = radios.indexOf(e.target)
   if (at < 0) return
   e.preventDefault()
-  const next = radios[(at + step + radios.length) % radios.length]
+  // Home and End go to the first and last choice, as in any radio group.
+  const next = edge ? radios[e.key === 'Home' ? 0 : radios.length - 1] : radios[(at + step + radios.length) % radios.length]
   next.focus()
   if (!next.hasAttribute('data-opens-popup')) next.click()
 }
@@ -471,6 +460,18 @@ function fetchSvgText(pack, name, params = {}) {
         }
       } catch { /* try next host */ }
     }
+    // A refused .svg (a rate limit answers without CORS headers) need not leave the editor
+    // empty: the grid's glyph batch usually holds the same drawing.
+    if (cacheable) {
+      const local = glyphSvgText(pack, name)
+      if (local) return local
+      // A style sibling (star-filled from star) is not in the grid's batch: ask the same
+      // JSON endpoint the grid uses for just this one name.
+      if (await loadGlyphBatch(pack, [name])) {
+        const asked = glyphSvgText(pack, name)
+        if (asked) return asked
+      }
+    }
     throw new Error('Failed to fetch icon SVG')
   })()
   if (cacheable) {
@@ -628,7 +629,7 @@ function glyphSvgText(pack, name) {
   const body = GLYPH_BODY.get(key)
   if (!body) return ''
   const box = GLYPH_BOX.get(key) || { w: 24, h: 24 }
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${box.w} ${box.h}" width="${box.w}" height="${box.h}">${body}</svg>`
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box.left || 0} ${box.top || 0} ${box.w} ${box.h}" width="${box.w}" height="${box.h}">${body}</svg>`
 }
 function glyphDataUri(pack, name) {
   const key = svgKey(pack, name)
@@ -720,6 +721,8 @@ const glyphCache = new Map() // 'pack:name' or 'logodev:ref:theme' → artwork m
 // Linear luminance below which a chosen icon colour counts as near-black (a saved
 // icon's colour; sampleGlyph reads pixels and uses INK_DARK_NEUTRAL_MAX instead).
 const INK_DARK_MAX = 0.05
+// A file that animated before the sanitiser dropped its animation elements.
+const ANIMATED_MARKUP = /<(?:animate|animateTransform|animateMotion|set)[\s/>]/i
 // Per-pixel ceiling for the dark-neutral share in sampleGlyph. Dark greys through
 // #5a5a5a (linear 0.10) sit under it; a mid-grey such as #666 (0.13) already has
 // enough contrast on a dark page and gets no edge.
@@ -893,7 +896,10 @@ function MonoGlyph({ src, twin, className, alt, onError }) {
       className={[className, state].filter(Boolean).join(' ')}
       loading="lazy"
       alt={alt}
-      onLoad={() => {
+      onLoad={(e) => {
+        // A wide mark (a wordmark) would shrink to a sliver in the square box: it gets a wider one.
+        const art = e.currentTarget
+        if (art.naturalHeight > 0 && art.naturalWidth / art.naturalHeight > 1.6) art.dataset.wide = ''
         paintedSrc.add(src)
         if (twin) paintedSrc.add(twin)
         setPhase((p) => (p === 'wait' ? 'in' : p))
@@ -1169,7 +1175,7 @@ const findIconCell = (icon) => (icon
   ? Array.from(document.querySelectorAll('.ic[data-ic]')).find(el => el.dataset.ic === iconCellKey(icon) && el.isConnected) || null
   : null)
 
-const IconCell = memo(function IconCell({ icon, src, gone = false, showPack, packInName = false, picked, ghost = 0, idx = 0, onPick, onWarm, onGlyphError }) {
+const IconCell = memo(function IconCell({ icon, src, gone = false, showPack, packInName = false, project = '', picked, ghost = 0, idx = 0, onPick, onWarm, onGlyphError }) {
   const cellRef = useRef(null)
   const pack = showPack || packInName ? packOf(icon) : null
   // The pack name shows under the icon name, and on hover-capable devices only
@@ -1182,10 +1188,10 @@ const IconCell = memo(function IconCell({ icon, src, gone = false, showPack, pac
   return (
     <div
       ref={cellRef}
-      className={['ic', picked && 'is-picked', drawnPack && 'has-pack'].filter(Boolean).join(' ')}
+      className={['ic', picked && 'is-picked', drawnPack && 'has-pack', icon.custom && 'ic--saved'].filter(Boolean).join(' ')}
       data-ic={ghost ? undefined : iconCellKey(icon)}
       // The pencil on hover is drawn by CSS from this flag (see `.ic[data-editable]::after`): decorative, never named.
-      data-editable={!ghost && isGalleryEditable(icon) ? '' : undefined}
+      data-editable={!ghost && galleryEditable(icon, matchesRegular) ? '' : undefined}
       style={ghost ? { height: ghost } : undefined}
       role="button"
       tabIndex={0}
@@ -1197,7 +1203,11 @@ const IconCell = memo(function IconCell({ icon, src, gone = false, showPack, pac
       onFocus={() => onWarm(icon, true)}
     >
       {!ghost && <Fragment key="g">{cellGlyph(icon, src, onGlyphError, gone, cellRef, idx)}</Fragment>}
-      <span key="n" className="ic-name">{icon.name}</span>
+      {/* A saved icon is named by the icon it was made from, with its project beneath; the
+          "Custom (name n)" record name stays in the text for find-in-page and the accessible name. */}
+      <span key="n" className="ic-name">{icon.custom && icon.base ? icon.base : icon.name}</span>
+      {!ghost && icon.custom && icon.base && <span key="r" className="sr-only">{icon.name}</span>}
+      {!ghost && icon.custom && project && <span key="j" className="ic-sub">{project}</span>}
       {!ghost && drawnPack && <span key="p" className="ic-pack" aria-hidden="true">{drawnPack}</span>}
     </div>
   )
@@ -1299,7 +1309,9 @@ function relativeLuminance(hex) {
 function sanitizeSvgMarkup(text) {
   if (!text || typeof text !== 'string') return null
   try {
-    const clean = sanitiseSvgInline(text)
+    // An animated file is edited as its still: the sanitiser drops the animation, and a
+    // line that draws itself in would otherwise rest at its starting, half-drawn offset.
+    const clean = sanitiseSvgInline(hasAnimation(text) ? staticFrame(text) : text)
     return clean ? clean.svg : null
   } catch { return null }
 }
@@ -1310,12 +1322,6 @@ function embeddedSvgMarkup(icon) {
   return icon.filled
     ? `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="${icon.d}"/></svg>`
     : `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${icon.d}"/></svg>`
-}
-
-// Heuristic: does this markup describe a stroke-based icon (so we show the
-// stroke control)? fill:none + a real stroke colour.
-function detectPastedStroke(svg) {
-  return markupHasStroke(svg)
 }
 
 // Re-neutralise a saved custom's baked root colour back to currentColor so the
@@ -1449,7 +1455,7 @@ const LINE_TILE_PX = 40
 // of the tab order. A cached image can finish before React attaches onLoad, so
 // the ref callback checks it on attach. `onReadyChange` tells the section
 // whether any tile is showing, so it can hold back its heading and frame.
-function SimilarTile({ s, src, onPick, onReadyChange }) {
+function SimilarTile({ s, src, own, onPick, onReadyChange }) {
   const [ready, setReady] = useState(false)
   useEffect(() => { onReadyChange(s.id, ready) }, [s.id, ready, onReadyChange])
   return (
@@ -1457,6 +1463,7 @@ function SimilarTile({ s, src, onPick, onReadyChange }) {
       type="button"
       className="ied-sim"
       data-ready={ready ? 'true' : undefined}
+      data-own={own ? '' : undefined}
       title={s.name}
       aria-label={`Open ${s.name}`}
       onClick={() => onPick?.(s)}
@@ -1480,7 +1487,7 @@ function SimilarTile({ s, src, onPick, onReadyChange }) {
 // an empty row. The images load eagerly: a lazy image inside a collapsed block
 // would never count as near the viewport. Keyed by the icon at the call site,
 // so each icon starts with nothing ready.
-function SimilarSection({ list, srcFor, onPick }) {
+function SimilarSection({ list, srcFor, own, onPick }) {
   const [readyIds, setReadyIds] = useState({})
   const onReadyChange = useCallback((id, ready) => {
     setReadyIds(prev => (!!prev[id] === ready ? prev : { ...prev, [id]: ready }))
@@ -1491,7 +1498,7 @@ function SimilarSection({ list, srcFor, onPick }) {
       <div className="ied-similar-label">Similar in this pack</div>
       <div className="ied-similar-row">
         {list.map(s => (
-          <SimilarTile key={s.id} s={s} src={srcFor(s)} onPick={onPick} onReadyChange={onReadyChange} />
+          <SimilarTile key={s.id} s={s} src={srcFor(s)} own={own} onPick={onPick} onReadyChange={onReadyChange} />
         ))}
       </div>
     </div>
@@ -1501,7 +1508,32 @@ function SimilarSection({ list, srcFor, onPick }) {
 // The "Styles" block: this icon in the other styles its pack draws. A tile opens that style in the
 // editor (the same swap a Similar tile makes). "Real size" redraws every tile at the 16 and 24px an
 // icon is usually shown at, so the styles that hold up small are easy to tell apart.
-function StylesSection({ tiles, packLabel, fullName, srcFor, onPick }) {
+// One style tile's drawing. The markup comes through fetchSvgText (its host fallbacks and the grid's
+// glyph batch), so a refused .svg request does not leave the tile on the wait frame. It is drawn from a
+// data URI at an exact size, with currentColor swapped for the ink when the pack is not coloured.
+function StyleArt({ pack, name, px, ink }) {
+  const [text, setText] = useState(() => svgTextReady.get(svgKey(pack, name)) || null)
+  const [failed, setFailed] = useState(false)
+  useEffect(() => {
+    let live = true
+    fetchSvgText(pack, name)
+      .then(t => { if (live) { setText(t); setFailed(false) } })
+      .catch(() => { if (live) setFailed(true) })
+    return () => { live = false }
+  }, [pack, name])
+  const src = useMemo(() => {
+    if (!text) return ''
+    let markup = text.replace(/<svg\b([^>]*)>/i, (m, attrs) => (
+      `<svg${attrs.replace(/\s(width|height)\s*=\s*("[^"]*"|'[^']*')/gi, '')} width="${px}" height="${px}">`
+    ))
+    if (ink) markup = markup.replace(/currentColor/gi, ink)
+    return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(markup)}`
+  }, [text, px, ink])
+  if (!src) return <span className="ied-wait" style={{ width: px, height: px }} aria-hidden="true" data-failed={failed ? 'true' : undefined} />
+  return <img src={src} width={px} height={px} alt="" />
+}
+
+function StylesSection({ tiles, packLabel, fullName, ink, onPick }) {
   const [real, setReal] = useState(false)
   return (
     <div className="ied-sty" id="ied-sec-styles">
@@ -1509,7 +1541,7 @@ function StylesSection({ tiles, packLabel, fullName, srcFor, onPick }) {
         <span className="ied-lbl" id="ied-sty-label">Styles</span>
         <button type="button" role="switch" aria-checked={real} className="ied-tn ied-sty-real" onClick={() => setReal(r => !r)}>Real size</button>
       </div>
-      <p className="ied-note">This icon in {packLabel}’s other styles. Pick one to edit and export it.</p>
+      <p className="ied-note">Other {packLabel} styles. Pick one to edit and export it.</p>
       <div className="ied-sty-grid" role="group" aria-labelledby="ied-sty-label">
         {tiles.map(t => (
           <button
@@ -1523,7 +1555,7 @@ function StylesSection({ tiles, packLabel, fullName, srcFor, onPick }) {
           >
             <span className="ied-sty-art" data-real={real ? 'true' : undefined}>
               {(real ? [16, 24] : [32]).map(px => (
-                <img key={px} src={srcFor(t, px)} width={px} height={px} alt="" />
+                <StyleArt key={px} pack={t.pack} name={t.name} px={px} ink={ink} />
               ))}
             </span>
             <span className="nm">{t.label}</span>
@@ -1549,9 +1581,22 @@ function StageMsg({ failed, onRetry }) {
 
 // One drawing in the size rail: the icon's own sanitised, serialised markup at an exact
 // pixel size (the cell's CSS sets the box). Set like the stage host, not by React.
+// Inline copies of one icon sit in the page together, so a mask, clip path or gradient id in the
+// artwork would be shared and a reference could resolve into another copy (or a hidden one).
+// Each copy gets its own prefix on every id and on the references to it.
+function prefixSvgIds(markup, prefix) {
+  const ids = new Set()
+  String(markup || '').replace(/\sid\s*=\s*["']([^"']+)["']/g, (_, id) => { ids.add(id); return '' })
+  if (!ids.size) return markup
+  return String(markup)
+    .replace(/(\sid\s*=\s*["'])([^"']+)(["'])/g, (m, a, id, c) => (ids.has(id) ? `${a}${prefix}${id}${c}` : m))
+    .replace(/url\(\s*["']?#([^)"'\s]+)["']?\s*\)/g, (m, id) => (ids.has(id) ? `url(#${prefix}${id})` : m))
+    .replace(/((?:xlink:)?href\s*=\s*["'])#([^"']+)(["'])/g, (m, a, id, c) => (ids.has(id) ? `${a}#${prefix}${id}${c}` : m))
+}
 function SizeArt({ markup, className = 'ied-size-art', style }) {
   const ref = useRef(null)
-  useLayoutEffect(() => { if (ref.current) ref.current.innerHTML = markup || '' }, [markup])
+  const prefix = `s${useId().replace(/\W/g, '')}-`
+  useLayoutEffect(() => { if (ref.current) ref.current.innerHTML = markup ? prefixSvgIds(markup, prefix) : '' }, [markup, prefix])
   return <span className={className} style={style} ref={ref} aria-hidden="true" />
 }
 const LineArt = ({ markup }) => <SizeArt markup={markup} className="ied-line-art" />
@@ -1560,12 +1605,8 @@ const LineArt = ({ markup }) => <SizeArt markup={markup} className="ied-line-art
 // and an always-visible number field. Pointer drags are pulled to the snaps (snapToTarget);
 // keys step exactly (stepFromKey), so a keyboard user can leave a snap. Double-click resets.
 // The thumb centre sits at 10px + (100% - 20px) * p, which is how the fill and ticks are placed.
-const FILLED_NOTE = 'This icon is filled, so it has no stroke to change.'
-
-function IedStroke({ id, value, onChange: change, locked = false, describedBy }) {
+function IedStroke({ id, value, onChange, reset = STROKE_PX.default }) {
   const { min, max, step, snaps, inputMin, inputMax } = STROKE_PX
-  const onChange = (v) => { if (!locked) change(v) }
-  const lock = locked ? { 'aria-disabled': true, 'aria-describedby': describedBy } : {}
   const pointerRef = useRef(false)
   const [draft, setDraft] = useState(null)
   const fmt = (v) => String(Number((+v).toFixed(2)))
@@ -1592,10 +1633,8 @@ function IedStroke({ id, value, onChange: change, locked = false, describedBy })
             autoComplete="off"
             spellCheck={false}
             aria-label="Stroke width in pixels"
-            {...lock}
-            readOnly={locked}
             value={draft ?? fmt(value)}
-            onChange={(e) => { if (!locked) setDraft(e.target.value.replace(/[^0-9.]/g, '').slice(0, 6)) }}
+            onChange={(e) => { setDraft(e.target.value.replace(/[^0-9.]/g, '').slice(0, 6)) }}
             onFocus={(e) => e.currentTarget.select()}
             onBlur={() => { if (draft !== null) commitDraft() }}
             onKeyDown={(e) => {
@@ -1622,7 +1661,6 @@ function IedStroke({ id, value, onChange: change, locked = false, describedBy })
           value={trackValue}
           aria-label="Stroke width"
           aria-valuetext={`${fmt(value)} pixels`}
-          {...lock}
           onPointerDown={() => { pointerRef.current = true }}
           onPointerUp={endPointer}
           onPointerCancel={endPointer}
@@ -1637,9 +1675,8 @@ function IedStroke({ id, value, onChange: change, locked = false, describedBy })
             pointerRef.current = false
             if (next !== trackValue) onChange(next)
           }}
-          onDoubleClick={() => onChange(STROKE_PX.default)}
-          tabIndex={locked ? -1 : undefined}
-          title={`Double-click to reset to ${fmt(STROKE_PX.default)}px`}
+          onDoubleClick={() => onChange(reset)}
+          title={`Double-click to reset to ${fmt(reset)}px`}
         />
       </div>
     </>
@@ -1707,7 +1744,8 @@ function IconCustomizer({ icon, addMode, isPro, saveLimit = Infinity, openerRef,
   const sizeInputRef = useRef(null)
   const sizeRowRef = useRef(null)
   const [color, setColor] = useState(() => (icon?.custom && icon.color) || kept?.color || CUSTOMISER_DEFAULTS.color)
-  // A saved custom keeps its own stroke; anything else opens at the sticky width.
+  // A saved custom keeps its own stroke; anything else opens at the width set earlier in this
+  // session, else at the icon's own (seeded below once its artwork is read), else the default.
   // Both arrive in whatever unit their era used, so both go through the pixel
   // conversion: a pre-fix record stored viewBox units next to its own size, and
   // the homepage draft is a user-unit number for a 24-grid glyph. Converting at
@@ -1716,8 +1754,15 @@ function IconCustomizer({ icon, addMode, isPro, saveLimit = Infinity, openerRef,
     (icon?.custom ? customIconStroke(icon)?.px : null)
     ?? kept?.stroke
     ?? draftStrokePx(icon?.draftStroke)
-    ?? readStickyStroke()
+    ?? sessionStroke
+    ?? CUSTOMISER_DEFAULTS.stroke
   ))
+  // True once the width is someone's choice (saved, kept, drafted, set this session or moved here);
+  // until then it follows the open icon's own width.
+  const strokeTouched = useRef(
+    (icon?.custom && customIconStroke(icon) != null) || kept?.stroke != null
+      || draftStrokePx(icon?.draftStroke) != null || sessionStroke != null,
+  )
   const [absStroke, setAbsStroke] = useState(() => !!(icon?.custom && icon.absStroke) || !!kept?.absStroke)
   const [cap, setCap] = useState(() => (icon?.custom && icon.cap) || kept?.cap || CUSTOMISER_DEFAULTS.cap)
   const [join, setJoin] = useState(() => (icon?.custom && icon.join) || kept?.join || CUSTOMISER_DEFAULTS.join)
@@ -1803,8 +1848,6 @@ function IconCustomizer({ icon, addMode, isPro, saveLimit = Infinity, openerRef,
     return counts
   }, [savePickerOpen])
 
-  const inColoredPack = !!(activeIcon?.cdn && COLORED_PACKS.has(activeIcon.pack))
-
   // Synchronous base markup for non-CDN sources (memoised — no setState churn).
   const localBase = useMemo(() => {
     if (!activeIcon) return null
@@ -1817,7 +1860,7 @@ function IconCustomizer({ icon, addMode, isPro, saveLimit = Infinity, openerRef,
 
   // CDN base fetched once per icon, keyed by identity so a stale response from a
   // previous icon can never paint. All setState here is async (never in-render).
-  const [fetched, setFetched] = useState({ id: null, svg: null, err: false })
+  const [fetched, setFetched] = useState({ id: null, svg: null, err: false, animated: false })
   // Bumped by "Try again" on the stage, so the fetch (and the image probe below) run again.
   const [loadTry, setLoadTry] = useState(0)
   useEffect(() => {
@@ -1831,9 +1874,9 @@ function IconCustomizer({ icon, addMode, isPro, saveLimit = Infinity, openerRef,
         // Markup the sanitiser rejects must not stay in the session cache, or
         // opening the icon again (or Try again) would be handed the same text.
         if (!clean) evictSvgText(activeIcon.pack, activeIcon.name)
-        setFetched(clean ? { id, svg: clean, err: false } : { id, svg: null, err: true })
+        setFetched(clean ? { id, svg: clean, err: false, animated: ANIMATED_MARKUP.test(txt) } : { id, svg: null, err: true, animated: false })
       })
-      .catch(() => { if (!cancelled) setFetched({ id, svg: null, err: true }) })
+      .catch(() => { if (!cancelled) setFetched({ id, svg: null, err: true, animated: false }) })
     return () => { cancelled = true }
   }, [activeIcon, loadTry])
 
@@ -1906,36 +1949,39 @@ function IconCustomizer({ icon, addMode, isPro, saveLimit = Infinity, openerRef,
     return raw ? sanitizeSvgMarkup(raw) : null
   }, [activeIcon])
   const rawBaseSvgText = localBase || fetchedBase || cachedCdnBase
-  // Whether the artwork itself draws with a stroke, decided once per loaded SVG.
-  const strokeFromMarkup = useMemo(() => (rawBaseSvgText ? markupHasStroke(rawBaseSvgText) : null), [rawBaseSvgText])
-  const isStroke = useMemo(() => {
-    if (!activeIcon) return false
-    if (activeIcon.custom) return !!activeIcon.isStroke
-    if (activeIcon.svg) return detectPastedStroke(activeIcon.svg)
-    if (activeIcon.cdn) {
-      // Coloured packs keep their own colours. For the rest the artwork decides, once per
-      // loaded SVG; until it arrives the pack list is the first guess.
-      if (COLORED_PACKS.has(activeIcon.pack)) return false
-      if (strokeFromMarkup !== null) return strokeFromMarkup
-      return cdnPackIsStroke(activeIcon.pack, activeIcon.name)
-    }
-    return !activeIcon.filled
-  }, [activeIcon, strokeFromMarkup])
-  const rendersInline = !!activeIcon && (!!activeIcon.svg || (activeIcon.cdn ? isStroke : true))
-  // A saved icon carries its own markup and nothing fetches it, so it never waits.
+  // What the editor can do with this icon, read from its artwork once it has arrived.
+  // Every show/hide below follows `caps`; nothing else decides it.
+  const animatedFile = fetched.id === currentId && fetched.animated
+  const caps = useMemo(() => iconCapabilities(
+    activeIcon,
+    rawBaseSvgText ? { svg: rawBaseSvgText, animated: animatedFile } : null,
+    { colourChosen: !!color, failed: loadErr || !!activeIcon?.custom, inkDarkMax: INK_DARK_MAX },
+  ), [activeIcon, rawBaseSvgText, animatedFile, color, loadErr])
+  // Whether the line controls apply (stroke or mixed art).
+  const isStroke = caps.stroke.show
+  // While the artwork is on its way the sections hold the room of the likeliest outcome, as inert
+  // unpainted copies of the real ones, so nothing below moves when it lands (a wrong guess may).
+  const guess = caps.waiting ? likelyKind(activeIcon) : null
+  const ghostLines = guess === 'stroke'
+  const ghostNote = guess === 'fill' || guess === 'multicolour'
+  const ghostColour = !!guess && guess !== 'multicolour'
+  const ghostProps = { className: 'ied-wait', 'aria-hidden': true, inert: true }
+  const rendersInline = caps.previewKind === 'inline'
+  // The icon's own line width (24 grid) is where an untouched slider sits and what Reset returns to.
+  const strokeBase = caps.nativeStroke ?? CUSTOMISER_DEFAULTS.stroke
+  useLayoutEffect(() => {
+    if (!strokeTouched.current && caps.nativeStroke != null) setStroke(caps.nativeStroke)
+  }, [currentId, caps.nativeStroke])
   // A one-colour brand logo is drawn in its own colour until a colour is chosen; choosing one
   // recolours it as it would a mono icon, and "Original" (no colour) puts the art's paint back.
-  const { coloured: isColoredPack, row: colourRow, paint: brandPaint } = colourRowState({
-    inColouredPack: inColoredPack, svg: rawBaseSvgText, failed: loadErr || !!activeIcon?.custom,
-    inkDarkMax: INK_DARK_MAX, colourChosen: !!color,
-  })
+  const { coloured: isColoredPack, colour: colourRow, brandPaint } = caps
   // Whether the icon's own art is in colour, whatever is chosen now. `isColoredPack` drops to
   // false once a colour is chosen on a brand logo; the header line and the Similar tiles describe
   // the icon, not the choice, so they follow this and stay put across Original / colour.
   const ownColours = isColoredPack || colourRow === 'brand'
-  const baseSvgText = useMemo(() => inColoredPack && !isColoredPack && rawBaseSvgText
-    ? monochromeSvg(rawBaseSvgText) : rawBaseSvgText,
-  [inColoredPack, isColoredPack, rawBaseSvgText])
+  // Pack art that is not in its own colours takes the page's ink like a mono icon.
+  const recolour = !!(activeIcon?.cdn && !activeIcon.custom && !activeIcon.svg && !isColoredPack && rawBaseSvgText)
+  const baseSvgText = useMemo(() => (recolour ? monochromeSvg(rawBaseSvgText) : rawBaseSvgText), [recolour, rawBaseSvgText])
 
   // Inject the neutral base inline on the Stage; CSS vars drive its appearance.
   // A layout effect, so the art lands in the same frame the waiting glyph leaves.
@@ -2144,8 +2190,30 @@ function IconCustomizer({ icon, addMode, isPro, saveLimit = Infinity, openerRef,
     if (previewing && !previewSeen.current) { previewSeen.current = true; reportUpgradeGate('icon-pro-preview-seen') }
   }, [previewing])
   const lineStyle = lineStyleOf(cap, join)
+  // A change of ends or corners fades the stage art and the size rail in, once, without
+  // remounting them. Not on the first draw; not under reduced motion.
+  const lookKey = `${cap}|${join}`
+  const lookSeen = useRef(lookKey)
+  useEffect(() => {
+    if (lookSeen.current === lookKey) return
+    lookSeen.current = lookKey
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const parts = [stageRef.current?.querySelector('.ied-stage-host, .ied-stage-img'), railRef.current?.querySelector('.ied-sizes-rail')]
+    for (const el of parts) el?.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: 140, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' })
+  }, [lookKey])
   const splitShown = splitOpen || !lineStyle
-  const pickLineStyle = (s) => { setCap(s.cap); setJoin(s.join); markDirty() }
+  const pickLineStyle = (s, el) => {
+    if (!isPro && s.pro) { tryPro(lineTryKey(s.id), el, { cap: s.cap, join: s.join, caption: s.name }); return }
+    setCap(s.cap); setJoin(s.join); markDirty()
+  }
+  // A Free viewer pressing an ends or corners option that makes a Pro pair: nothing changes, the popup names it.
+  const pickEndsCorners = (el, nextCap, nextJoin) => {
+    if (!isPro && isProLineStyle(nextCap, nextJoin)) {
+      tryPro(lineTryKey(lineStyleOf(nextCap, nextJoin)?.id), el, { cap: nextCap, join: nextJoin, caption: 'Custom ends and corners' })
+      return
+    }
+    setSplitOpen(true); setCap(nextCap); setJoin(nextJoin); markDirty()
+  }
   // The rail's five drawings: the icon exported at each preset with the settings now on screen.
   const railArt = useMemo(() => {
     if (!baseSvgText) return {}
@@ -2211,13 +2279,12 @@ function IconCustomizer({ icon, addMode, isPro, saveLimit = Infinity, openerRef,
   const retryLoad = () => {
     if (activeIcon?.cdn && !activeIcon.custom) evictSvgText(activeIcon.pack, activeIcon.name)
     clearIconifyCooldown()
-    setFetched({ id: null, svg: null, err: false })
+    setFetched({ id: null, svg: null, err: false, animated: false })
     setFrame(f => (f.id === currentId ? { ...f, failed: false } : f))
     setLoadTry(n => n + 1)
   }
-  // Duotone artwork (Phosphor, Solar `-bold-duotone`, and any other `-duotone`
-  // name) keeps its own two-tone treatment when no colour is picked.
-  const isDuotone = /-duotone$/.test((activeIcon?.custom ? activeIcon.base : activeIcon?.name) || '')
+  // Duotone artwork (fills with an opacity layer) keeps its own two-tone treatment when no colour is picked.
+  const isDuotone = caps.kind === 'duotone'
   // Brand/colored artwork keeps its own colours and sits on the page ground, like
   // an un-tinted mono icon. Near-page-ink artwork gets the same faint halo as its
   // grid cell; the tone comes from the shared cache, refined by the stage image's
@@ -2275,7 +2342,7 @@ function IconCustomizer({ icon, addMode, isPro, saveLimit = Infinity, openerRef,
     const clean = sanitizeSvgMarkup(pasteText)
     if (!clean) { setPasteErr(true); return }
     setPasteErr(false)
-    setPasted({ svg: clean, isStroke: detectPastedStroke(clean) })
+    setPasted({ svg: clean, isStroke: readArtwork(clean).strokeN > 0 })
   }
 
   // Free-tier daily cap: gate BEFORE the clipboard write, so a capped copy is a
@@ -2317,7 +2384,7 @@ function IconCustomizer({ icon, addMode, isPro, saveLimit = Infinity, openerRef,
   // utils/iconDownload.js; the result tells the button what to show.
   const handleDownload = async (format) => {
     if (!serializedOutput || previewing) return { status: 'none' }
-    if (format.kind === 'png' && !isPro) { showProGate('png'); return { status: 'none' } }
+    if (format.kind === 'png' && !isPro) { tryPro('export-png', null, { caption: 'PNG at 1x, 2x and 4x' }); return { status: 'none' } }
     if (!(await requireExportAccount('download this icon'))) return { status: 'cancelled' }
     const file = downloadFileName(activeIcon?.name, format)
     try {
@@ -2335,7 +2402,7 @@ function IconCustomizer({ icon, addMode, isPro, saveLimit = Infinity, openerRef,
         // The server reduces the markup to the allow-listed subset, sets its size and draws
         // the PNG; the browser saves the bytes it answers with.
         const made = await requestGlyphExport({ kind: 'icon-png', svg, px: format.px })
-        if (made.status === 'pro-required') { showProGate('png'); return { status: 'none' } }
+        if (made.status === 'pro-required') { tryPro('export-png', null, { caption: 'PNG at 1x, 2x and 4x' }); return { status: 'none' } }
         if (made.status === 'signed-out') { await requireExportAccount('download this icon'); return { status: 'none' } }
         if (made.status !== 'ok') return { status: 'failed' }
         const blob = glyphPngBlob(made)
@@ -2445,8 +2512,9 @@ function IconCustomizer({ icon, addMode, isPro, saveLimit = Infinity, openerRef,
     setSizeText(String(d.size))
     setClampedTo(null)
     setColor(d.color)
-    setStroke(d.stroke)
-    writeStickyStroke(d.stroke, STROKE_REFERENCE_SIZE)
+    strokeTouched.current = false
+    rememberStroke(null)
+    setStroke(strokeBase)
     setAbsStroke(d.absStroke)
     setCap(d.cap)
     setJoin(d.join)
@@ -2457,6 +2525,36 @@ function IconCustomizer({ icon, addMode, isPro, saveLimit = Infinity, openerRef,
     markDirty()
     // The button hides once nothing differs, so focus goes to the first control.
     requestAnimationFrame(() => railRef.current?.querySelector('[role="radio"][aria-checked="true"]')?.focus())
+  }
+
+  // A Free viewer pressing a Pro control: nothing changes, and the popup names that one feature
+  // beside this icon drawn the way they tried. The control is focused first (Safari does not
+  // focus a button on click), so closing the popup hands focus back to it.
+  const sizeRangeCaption = `Any size from ${CUSTOM_SIZE_MIN} to ${CUSTOM_SIZE_MAX}px`
+  const tryPro = (key, el, { cap: tryCap = cap, join: tryJoin = join, caption } = {}) => {
+    const copy = tryCopy(key)
+    if (!copy) return
+    el?.focus?.()
+    const proofSvg = (proofCap, proofJoin) => baseSvgText ? serializeCustomizedSvg(baseSvgText, {
+      size: PROOF_PX, color: isColoredPack ? undefined : (color || themeInk),
+      stroke: zoomedStroke({ px: stroke, absolute: absStroke, drawSize: PROOF_PX, exportSize: PROOF_PX }),
+      isStroke, absStroke, cap: proofCap, join: proofJoin, rotate, flipH, flipV,
+    }) : ''
+    const svg = proofSvg(tryCap, tryJoin)
+    const freeSvg = proofSvg(cap, join)
+    const proof = svg ? (
+      <>
+        <div className="ui-pro-proof-art" style={proofGround(ground, theme)}>
+          <img src={svgToDataUri(svg)} width={PROOF_PX} height={PROOF_PX} alt="" />
+        </div>
+        {caption && <p className="ui-pro-proof-cap">{caption}</p>}
+      </>
+    ) : undefined
+    openProModal({ gate: copy.gate, title: copy.title, subtitle: copy.subtitle, lock: copy.lock, reason: copy.reason, visualRight: true, proof,
+      proofPair: svg ? [
+        { src: svgToDataUri(freeSvg), label: 'Your style', style: proofGround(ground, theme) },
+        { src: svgToDataUri(svg), label: caption || 'Pro style', style: proofGround(ground, theme), pro: true },
+      ] : undefined })
   }
 
   // The Upgrade button. Safari does not focus a button on click, so focus it first: the popup
@@ -2510,6 +2608,7 @@ function IconCustomizer({ icon, addMode, isPro, saveLimit = Infinity, openerRef,
   // exists while the press is still the user gesture and a phone raises its keyboard).
   // A keyboard press or an arrow key leaves focus on the radio; Tab goes in.
   const pickCustom = (e) => {
+    if (!isPro) { tryPro('custom-size', e.currentTarget, { caption: sizeRangeCaption }); return }
     const pointer = e.detail > 0
     if (!customShown) {
       const next = lastCustom ?? size
@@ -2522,6 +2621,7 @@ function IconCustomizer({ icon, addMode, isPro, saveLimit = Infinity, openerRef,
     const parsed = parseCustomSize(text)
     if (!parsed) { setSizeText(String(size)); setClampedTo(null); return }
     const { value, clamped } = parsed
+    if (!isPro && !isPresetSize(value)) { setSizeText(String(size)); setClampedTo(null); tryPro('custom-size', sizeInputRef.current, { caption: sizeRangeCaption }); return }
     setClampedTo(clamped ? value : null)
     setSizeText(String(value))
     setSize(value)
@@ -2538,6 +2638,7 @@ function IconCustomizer({ icon, addMode, isPro, saveLimit = Infinity, openerRef,
   const stepSize = (dir, big) => {
     const base = parseCustomSize(sizeText)?.typed ?? size
     const next = Math.min(CUSTOM_SIZE_MAX, Math.max(CUSTOM_SIZE_MIN, base + dir * (big ? 10 : 1)))
+    if (!isPro && !isPresetSize(next)) { tryPro('custom-size', sizeInputRef.current, { caption: sizeRangeCaption }); return }
     setSize(next); setSizeText(String(next)); setClampedTo(null); markDirty()
     if (!isPresetSize(next)) setLastCustom(next)
   }
@@ -2576,7 +2677,7 @@ function IconCustomizer({ icon, addMode, isPro, saveLimit = Infinity, openerRef,
   }, [customShown, revealSizeField])
   // True while any control differs from what handleReset sets.
   const edited = size !== CUSTOMISER_DEFAULTS.size || color !== CUSTOMISER_DEFAULTS.color
-    || stroke !== CUSTOMISER_DEFAULTS.stroke || absStroke !== CUSTOMISER_DEFAULTS.absStroke
+    || stroke !== strokeBase || absStroke !== CUSTOMISER_DEFAULTS.absStroke
     || cap !== CUSTOMISER_DEFAULTS.cap || join !== CUSTOMISER_DEFAULTS.join
     || rotate !== CUSTOMISER_DEFAULTS.rotate || flipH !== CUSTOMISER_DEFAULTS.flipH
     || flipV !== CUSTOMISER_DEFAULTS.flipV
@@ -2615,7 +2716,12 @@ function IconCustomizer({ icon, addMode, isPro, saveLimit = Infinity, openerRef,
   const packName = activeIcon
     ? (activeIcon.custom ? 'Custom icon' : activeIcon.pasted ? 'Pasted SVG' : (WEIGHT_PACK_NAMES[activeIcon.pack] || PACK_LABELS[activeIcon.pack] || GRID_ONLY_PACK_LABELS[activeIcon.pack] || activeIcon.pack || ''))
     : ''
-  const headSub = !activeIcon ? '' : [packName, ownColours ? '' : (isStroke ? 'outline' : 'solid')].filter(Boolean).join(', ')
+  // The sub-line names the style only when it is known: the pack's own style label (Regular,
+  // Fill, Duo...) when the icon has styles, else "Regular" for line art. Fill art is not
+  // called "solid": a fill-drawn outline (Phosphor Regular) is not solid.
+  const currentStyle = styleTiles.find(t => t.current)?.label
+  // The pack word only: a colour note in a pack's menu label ("Logos (colour)") is not part of its name.
+  const headSub = !activeIcon ? '' : [packName.replace(/\s*\(colou?r\)$/i, ''), ownColours || caps.waiting ? '' : (currentStyle || (isStroke ? 'Regular' : ''))].filter(Boolean).join(', ')
   const codeBytes = useMemo(() => (serializedOutput ? new TextEncoder().encode(serializedOutput).length : 0), [serializedOutput])
 
   // The inspector scrolls on its own. The head draws its bottom hairline once it has scrolled, and the
@@ -2872,6 +2978,7 @@ function IconCustomizer({ icon, addMode, isPro, saveLimit = Infinity, openerRef,
                   aria-label={`${customShown && customValue != null ? `Custom, ${customValue} pixels` : 'Custom'}${isPro ? '' : ', Pro'}`}
                   tabIndex={customShown ? 0 : -1}
                   className="ied-cell-s ied-cell-s--custom"
+                  data-opens-popup={isPro ? undefined : ''}
                   onClick={pickCustom}
                 >
                   <span className="art"><span className="cu">Custom</span></span>
@@ -2934,11 +3041,11 @@ function IconCustomizer({ icon, addMode, isPro, saveLimit = Infinity, openerRef,
                   tiles={styleTiles}
                   fullName={`${activeIcon.pack}:${activeIcon.name}`}
                   packLabel={/^icon-park-/.test(activeIcon.pack) ? 'IconPark' : packName}
-                  srcFor={(t, px) => buildSvgUrl(API_HOSTS[0], t.pack, t.name, { size: px, color: ownColours ? undefined : themeInk })}
+                  ink={ownColours ? undefined : themeInk}
                   onPick={onPick}
                 />
               )}
-              <div>
+              {colourRow !== 'none' && (<div className="ied-colsec">
                 <div className="ied-lblrow">
                   <label className="ied-lbl" id="ied-colour-label">Colour</label>
                   {colourRow === 'original' ? (
@@ -2949,12 +3056,15 @@ function IconCustomizer({ icon, addMode, isPro, saveLimit = Infinity, openerRef,
                     <span className="ied-val ied-hex">{choice !== 'text' ? color.toUpperCase() : brandPaint ? String(brandPaint).toUpperCase() : '\u00a0'}</span>
                   )}
                 </div>
-                {colourRow !== 'original' && colourRow !== 'wait' && (
+                {colourRow !== 'original' && (colourRow !== 'wait' || ghostColour) && (
                   <>
                     {/* Four choices, exactly one selected. Default is the file's currentColor (no
                         colour written); the rest write a hex. A brand logo's first choice is Original:
                         no colour written, the art's own paint kept. */}
-                    <div className="ied-chips" role="radiogroup" aria-labelledby="ied-colour-label" onKeyDown={steerRadios}>
+                    <div
+                      className={colourRow === 'wait' ? `ied-chips ${ghostProps.className}` : 'ied-chips'}
+                      {...(colourRow === 'wait' ? { 'aria-hidden': true, inert: true } : { role: 'radiogroup', 'aria-labelledby': 'ied-colour-label', onKeyDown: steerRadios })}
+                    >
                       <button
                         type="button"
                         role="radio"
@@ -2999,30 +3109,30 @@ function IconCustomizer({ icon, addMode, isPro, saveLimit = Infinity, openerRef,
                         )}
                       />
                     </div>
-                    <p className="ied-note ied-colnote">
+                    <p className={colourRow === 'wait' ? 'ied-note ied-colnote ied-wait' : 'ied-note ied-colnote'} {...(colourRow === 'wait' ? { 'aria-hidden': true } : {})}>
                       {choice === 'text' && brandPaint
-                        ? 'The file keeps the logo\'s own colour. Pick another to recolour it.'
+                        ? 'The file keeps its own colour. Pick another to recolour it.'
+                        : choice === 'text' && isDuotone
+                        ? 'Two tones: the accent is the same colour at lower opacity.'
                         : choice === 'text'
                         ? <>The file uses <code>currentColor</code>, so it follows the surrounding text.</>
                         : 'The file keeps this colour wherever you use it.'}
                     </p>
                   </>
                 )}
-              </div>
+              </div>)}
 
-              {/* A filled icon shows these locked, but only once its artwork has arrived: until
-                  then the pack list is a guess, and a wrong "filled" reason is worse than none. */}
-              {(isStroke || (activeIcon && baseSvgText)) && (
-                <div id="ied-sec-stroke" className={isStroke ? undefined : 'ied-locked'}>
+              {/* The line controls are in the panel only when this icon has lines. Art without lines
+                  gets one sentence instead, and a way to the pack's line style where there is one. */}
+              {(isStroke || ghostLines) && (
+                <div id="ied-sec-stroke" {...(isStroke ? {} : ghostProps)}>
                   {/* The `px` unit is half the fix: the control reports the width the exported
-                      file actually measures, at any size. A filled icon has no stroke: the
-                      controls stay in view, locked, with the reason beside them. */}
+                      file actually measures, at any size. */}
                   <IedStroke
                     id="ied-stroke"
                     value={stroke}
-                    locked={!isStroke}
-                    describedBy="ied-stroke-note"
-                    onChange={(v) => { setStroke(v); writeStickyStroke(v, STROKE_REFERENCE_SIZE); markDirty() }}
+                    reset={strokeBase}
+                    onChange={(v) => { strokeTouched.current = true; setStroke(v); rememberStroke(v); markDirty() }}
                   />
                   {/* Relative: the stroke is a share of the icon and follows the Size and the PNG
                       scale. Fixed: it keeps its pixels at every Size and PNG scale. */}
@@ -3033,22 +3143,25 @@ function IconCustomizer({ icon, addMode, isPro, saveLimit = Infinity, openerRef,
                         type="button"
                         role="radio"
                         aria-checked={absStroke === abs}
-                        aria-disabled={isStroke ? undefined : true}
                         tabIndex={absStroke === abs ? 0 : -1}
-                        onClick={() => { if (isStroke) { setAbsStroke(abs); markDirty() } }}
+                        onClick={() => { setAbsStroke(abs); markDirty() }}
                       >{name}</button>
                     ))}
                   </div>
                   <p id="ied-stroke-note" className="ied-note">
-                    {isStroke
-                      ? <>{strokeCaption.prefix}<b>{strokeCaption.effect}</b>{strokeCaption.suffix}</>
-                      : FILLED_NOTE}
+                    {strokeCaption.prefix}<b>{strokeCaption.effect}</b>{strokeCaption.suffix}
                   </p>
+                  {caps.note && <p className="ied-note">{caps.note}</p>}
+                </div>
+              )}
+              {!isStroke && (caps.note || ghostNote) && (
+                <div id="ied-sec-stroke" className="ied-sec-note" {...(caps.note ? {} : ghostProps)}>
+                  <p id="ied-stroke-note" className="ied-note">{caps.note || NOTE_FILL}</p>
                 </div>
               )}
 
-              {(isStroke || (activeIcon && baseSvgText)) && (
-                <div id="ied-sec-line" className={isStroke ? undefined : 'ied-locked'}>
+              {(isStroke || ghostLines) && (
+                <div id="ied-sec-line" {...(isStroke ? {} : ghostProps)}>
                   <div className="ied-lblrow">
                     <span className="ied-lbl" id="ied-line-label">Line style</span>
                   </div>
@@ -3065,12 +3178,11 @@ function IconCustomizer({ icon, addMode, isPro, saveLimit = Infinity, openerRef,
                           role="radio"
                           aria-checked={on}
                           aria-label={s.pro && !isPro ? `${s.name}, Pro` : s.name}
-                          aria-describedby={isStroke ? `ied-line-note-${s.id}` : 'ied-line-reason'}
-                          aria-disabled={isStroke ? undefined : true}
+                          aria-describedby={`ied-line-note-${s.id}`}
                           tabIndex={on || (!lineStyle && i === 0) ? 0 : -1}
                           className="ied-tile"
                           data-style={s.id}
-                          onClick={() => { if (isStroke) pickLineStyle(s) }}
+                          onClick={(e) => pickLineStyle(s, e.currentTarget)}
                         >
                           <LineArt markup={lineArt[s.id] || ''} />
                           <span className="nm">
@@ -3089,21 +3201,18 @@ function IconCustomizer({ icon, addMode, isPro, saveLimit = Infinity, openerRef,
                     className="ied-disc"
                     aria-expanded={splitShown}
                     aria-controls="ied-line-split"
-                    aria-disabled={lineStyle && isStroke ? undefined : true}
-                    aria-describedby={isStroke ? undefined : 'ied-line-reason'}
-                    onClick={() => { if (lineStyle && isStroke) setSplitOpen(o => !o) }}
+                    onClick={() => setSplitOpen(o => !o)}
                   >
                     <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5" /></svg>
                     Set ends and corners separately
                   </button>
-                  {!isStroke && <p id="ied-line-reason" className="ied-note">{FILLED_NOTE}</p>}
-                  <div className="ied-split" id="ied-line-split" hidden={!splitShown || !isStroke}>
+                  <div className="ied-split" id="ied-line-split" hidden={!splitShown}>
                     <div>
                       <p className="ied-split-lbl" id="ied-ends-label">Ends</p>
                       <div className="ied-seg" role="radiogroup" aria-labelledby="ied-ends-label" onKeyDown={steerRadios}>
                         {LINE_ENDS.map(o => (
                           <button key={o.v} type="button" role="radio" aria-checked={cap === o.v} tabIndex={cap === o.v ? 0 : -1}
-                            onClick={() => { setSplitOpen(true); setCap(o.v); markDirty() }}>{o.name}</button>
+                            onClick={(e) => pickEndsCorners(e.currentTarget, o.v, join)}>{o.name}</button>
                         ))}
                       </div>
                     </div>
@@ -3112,7 +3221,7 @@ function IconCustomizer({ icon, addMode, isPro, saveLimit = Infinity, openerRef,
                       <div className="ied-seg" role="radiogroup" aria-labelledby="ied-corners-label" onKeyDown={steerRadios}>
                         {LINE_CORNERS.map(o => (
                           <button key={o.v} type="button" role="radio" aria-checked={join === o.v} tabIndex={join === o.v ? 0 : -1}
-                            onClick={() => { setSplitOpen(true); setJoin(o.v); markDirty() }}>{o.name}</button>
+                            onClick={(e) => pickEndsCorners(e.currentTarget, cap, o.v)}>{o.name}</button>
                         ))}
                       </div>
                     </div>
@@ -3186,6 +3295,7 @@ function IconCustomizer({ icon, addMode, isPro, saveLimit = Infinity, openerRef,
                 <SimilarSection
                   key={currentId}
                   list={similarList}
+                  own={!!ownColours || activeIcon.pack === 'logos'}
                   srcFor={s => buildSvgUrl(API_HOSTS[0], s.pack, s.name, { size: 24, color: ownColours ? undefined : themeInk })}
                   onPick={onPick}
                 />
@@ -3257,6 +3367,7 @@ function IconCustomizer({ icon, addMode, isPro, saveLimit = Infinity, openerRef,
                 )}
               </button>
             )}
+            {!newProjOpen && projects.length === 0 && <p className="ied-note">Your projects will show here.</p>}
             <div className="ied-spa">
               {!isPro && <Link className="ied-tn" to="/plans" target="_blank" rel="noopener">See Pro</Link>}
               <button type="button" className="ied-tn" onClick={closeSavePicker}>Cancel</button>
@@ -3352,14 +3463,14 @@ function IconCustomizer({ icon, addMode, isPro, saveLimit = Infinity, openerRef,
                       <svg className="b" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round"><path d="M7 17 17 7M8 7h9v9" /></svg>
                     </span>
                   ) : (
-                    <span className="ied-pchip" aria-hidden="true">
+                    <span className={`ied-pchip${copied === 'svg' ? ' is-copied' : ''}`} aria-hidden="true">
                       <svg className={`ied-g${copied === 'svg' ? '' : ' on'}`} viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round"><rect x="8.5" y="8.5" width="11" height="11" rx="2.5" /><path d="M15.5 8.5V7A2.5 2.5 0 0 0 13 4.5H7A2.5 2.5 0 0 0 4.5 7v6A2.5 2.5 0 0 0 7 15.5h1.5" /></svg>
                       <svg className={`ied-g${copied === 'svg' ? ' on' : ''}`} viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>
                     </span>
                   )}
                 </button>
               </div>
-              {!isPro && (
+              {!isPro && FREE_COPIES_PER_DAY - copiesUsed <= 3 && (
                 <p className="ied-note ied-copies" role="status">
                   {Math.max(0, FREE_COPIES_PER_DAY - copiesUsed)} of {FREE_COPIES_PER_DAY} free copies left today
                 </p>
@@ -3501,7 +3612,7 @@ function firstPageReady(count, settled, total, pageSize, timedOut = false) {
 const PACK_MENU = [
   {
     label: 'Interface',
-    packs: [['lucide', 'Lucide'], ['tabler', 'Tabler'], ['iconoir', 'Iconoir'], ['heroicons', 'Heroicons'], ['ph', 'Phosphor'], ['mdi', 'Material Design'], ['material-symbols', 'Material Symbols'], ['solar', 'Solar'], ['fa6-solid', 'Font Awesome'], ['bxs', 'BoxIcons'], ['mingcute', 'MingCute'], ['carbon', 'Carbon'], ['fluent', 'Fluent UI'], ['pixelarticons', 'Pixelarticons'], ['radix-icons', 'Radix Icons'], ['bi', 'Bootstrap Icons'], ['iconamoon', 'IconaMoon'], ['icon-park-outline', 'IconPark Outline'], ['icon-park-solid', 'IconPark Solid'], ['icon-park-twotone', 'IconPark Two-tone'], ['stash', 'Stash Icons'], ['glyphs', 'Glyphs'], ['lets-icons', 'Lets Icons'], ['mynaui', 'Myna UI Icons']],
+    packs: [['lucide', 'Lucide'], ['tabler', 'Tabler'], ['iconoir', 'Iconoir'], ['heroicons', 'Heroicons'], ['ph', 'Phosphor'], ['mdi', 'Material Design'], ['material-symbols', 'Material Symbols'], ['solar', 'Solar'], ['fa6-solid', 'Font Awesome'], ['bxs', 'BoxIcons'], ['mingcute', 'MingCute'], ['carbon', 'Carbon'], ['fluent', 'Fluent UI'], ['pixelarticons', 'Pixelarticons'], ['radix-icons', 'Radix Icons'], ['bi', 'Bootstrap Icons'], ['iconamoon', 'IconaMoon'], ['icon-park-outline', 'IconPark Outline'], ['icon-park-solid', 'IconPark Solid'], ['icon-park-twotone', 'IconPark Two-tone'], ['stash', 'Stash Icons'], ['glyphs', 'Glyphs'], ['lets-icons', 'Lets Icons'], ['mynaui', 'Myna UI Icons'], ['majesticons', 'Majesticons'], ['mage', 'Mage Icons'], ['akar-icons', 'Akar Icons'], ['gravity-ui', 'Gravity UI'], ['ant-design', 'Ant Design'], ['tdesign', 'TDesign'], ['ion', 'Ionicons'], ['hugeicons', 'Hugeicons']],
   },
   {
     label: 'Brand logos',
@@ -3782,7 +3893,7 @@ const GATE_SAMPLE_SETS = {
 // The locked scope's look, blurred, with the lock and a plain label sharp over it. 24 cells drawn from the
 // eight, stepped by 5 so neighbours differ. Decorative: it rides the gate's aria-hidden fade, the heading
 // and the button carry the meaning. The blur is a still filter, so reduced motion has nothing to switch off.
-function IconGateSample({ kind, need }) {
+function IconGateSample({ kind }) {
   const set = GATE_SAMPLE_SETS[kind] || GATE_SAMPLE_SETS.plain
   return (
     <div className="ig-gate-sample">
@@ -3791,10 +3902,6 @@ function IconGateSample({ kind, need }) {
           <span className="ig-gate-sample-cell" key={i}>{set[(i * 5) % set.length]}</span>
         ))}
       </div>
-      <span className="ig-gate-sample-lock">
-        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="4" y="11" width="16" height="10" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>
-        {need === 'free' ? 'Free account' : 'Pro'}
-      </span>
     </div>
   )
 }
@@ -3813,7 +3920,7 @@ function IconGateWall({ heading, body, action, onAction, kind, secondary, onSeco
       live="copy"
       primary={{ label: action, onClick: onAction }}
       secondary={secondary ? { label: secondary, to: '/plans', onClick: onSecondary } : undefined}
-      fade={<IconGateSample kind={sampleKind} need={kind} />}
+      fade={<IconGateSample kind={sampleKind} />}
     />
   )
 }
@@ -4604,7 +4711,7 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
           .filter(ic => matchesWeight(ic.pack, ic.name, groupKey ? 'regular' : weightRef.current))
         const items = groupKey
           ? orderIconsByPack(capList(matches), ICON_GROUPS[groupKey].packs)
-          : capList(matches)
+          : capList(!packFilter ? monoFirst(matches, (p) => COLORED_PACKS.has(p)) : matches)
         if (!items.length) { noMatch(); return }
         setIcons(items)
         setVisible(PAGE_SIZE)
@@ -5515,8 +5622,17 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
   // custom property on its parent so a focused cell scrolls clear of it.
   // The toolbar count. While a new search or pack loads it keeps the last figure,
   // so the search field and chips do not jump sideways on every keystroke.
+  // A list cut at the per-pack cap is not the pack's size: the real total is read from the
+  // loaded collection when it is there, and the figure says "shown" when it is not.
+  const packTotal = useMemo(() => {
+    if (!pack || icons.length !== PER_PACK_CAP) return 0
+    const names = COLLECTION_CACHE.get(pack)?.names
+    return names ? keepWeight(pack, names, group ? 'regular' : weight, group, tier).length : 0
+  }, [pack, group, weight, tier, icons.length])
   const shownCount = !capped && !isMyIcons && !gated && icons.length > 0
-    ? `${icons.length.toLocaleString('en-AU')} ${icons.length === 1 ? 'icon' : 'icons'}`
+    ? (packTotal > icons.length
+      ? `${packTotal.toLocaleString('en-AU')} icons`
+      : `${icons.length.toLocaleString('en-AU')} ${icons.length === PER_PACK_CAP && pack ? 'shown' : icons.length === 1 ? 'icon' : 'icons'}`)
     : undefined
   const lastCountRef = useRef(undefined)
   if (!loading) lastCountRef.current = shownCount
@@ -5724,6 +5840,16 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
   }, [groupHeads, icons])
   // The heading is a sibling of the cells with a fixed CSS height (`.ig-pack-head`),
   // so it never moves the cells after it. Cell indexes (and so `ghosts`) count cells only.
+  // A pack's list stops at PER_PACK_CAP, so that figure is not the pack's size: show the loaded
+  // collection's real total when there is one, else say how many are shown.
+  const packHeadCount = (p, n) => {
+    if (n >= PER_PACK_CAP) {
+      const names = COLLECTION_CACHE.get(p)?.names
+      const total = names ? keepWeight(p, names, 'regular', null, tier).length : 0
+      return total > n ? `${total.toLocaleString('en-AU')} icons` : `${n.toLocaleString('en-AU')} shown`
+    }
+    return `${n.toLocaleString('en-AU')} ${n === 1 ? 'icon' : 'icons'}`
+  }
   const renderGroupedGrid = (list, ghosts, counts) => {
     const out = []
     let prev = null
@@ -5734,7 +5860,7 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
         out.push(
           <h3 key={`head:${p}:${idx}`} className="ig-pack-head">
             <span className="ig-pack-name">{creditRows([p], liveCredit)[0].name}</span>{' '}
-            <span className="ig-pack-count">{`${n.toLocaleString('en-AU')} ${n === 1 ? 'icon' : 'icons'}`}</span>
+            <span className="ig-pack-count">{packHeadCount(p, n)}</span>
           </h3>,
         )
       }
@@ -5787,6 +5913,9 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
   // same identity the customizer's own key is built from below.
   const isPicked = (icon) => !!selected && selected.name === icon.name
     && (selected.pack || null) === (icon.pack || null) && !!selected.custom === !!icon.custom
+  // Project names for the second line of a saved tile.
+  const { projects: allProjects } = useProject()
+  const projectNames = useMemo(() => new Map((allProjects || []).map((p) => [p.id, p.name])), [allProjects])
   const renderCell = (icon, idx, showPack = false, ghost = 0) => (
     <IconCell
       // THE KEY CARRIES THE POSITION. The built-in set repeats ids across its
@@ -5803,6 +5932,7 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
       gone={!!icon.cdn && !icon.custom && !icon.logo && GLYPH_MISSING.has(svgKey(icon.pack, icon.name))}
       showPack={showPack}
       packInName={groupHeads}
+      project={icon.custom && icon.projectId ? (projectNames.get(icon.projectId) || '') : ''}
       picked={isPicked(icon)}
       ghost={ghost}
       idx={idx}
@@ -5862,6 +5992,7 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
         <div className="ig-band" ref={bandRef}>
         <LibraryToolbar
           className="ig-toolbar"
+          sheetClassName="iel-sheet"
           quick={[0, 1]}
           activeFilters={filtersCount}
           filtersHint={!phone && category !== 'all' ? CATEGORY_LABELS[category] : undefined}
@@ -5876,8 +6007,9 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
           sort={<LibrarySort searching={!!query.trim()} />}
           /* The pack menu is a scope, not a filter, so it sits at the right end
              of the row (and in the Filters sheet on a phone). */
-          action={(
-            /* Locked packs stay selectable so choosing one can show the access gate. */
+          action={category === 'editable' ? null : (
+            /* Under Editable the segment is the pack choice, so the menu would repeat it.
+               Locked packs stay selectable so choosing one can show the access gate. */
             <MenuSelect className="lbry-select" value={selectValue} onChange={handlePackChange} ariaLabel="Icon pack"
               options={[
                 { value: 'all', label: 'All packs' },
@@ -5995,7 +6127,7 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
                 <div className="ig">{renderGrid(shown)}</div>
               ) : (
                 <div className="ig-custom-empty">
-                  <p>No saved icons yet. Open any icon, adjust it, then press Save to keep it here.</p>
+                  <p>No saved icons yet. Open any icon, adjust it, then press Save to project to keep it here.</p>
                   {addIconButton}
                 </div>
               )}

@@ -13,7 +13,7 @@ import {
   resolvePlanLadder,
   savingsVsMonthly,
 } from '../../config/planLadder.js'
-import { ICON_PACK_TIERS } from '../../data/iconPackTiers.js'
+import { ICON_PACK_FREE, ICON_PACK_TOTAL } from '../../data/iconPackCounts.js'
 import { LIBRARY_TOTALS } from '../../data/libraryTotals.js'
 
 // ═════════════════════════════════════════════════════════════════════════════
@@ -274,10 +274,10 @@ export const PROOF_STATS = [
   { value: LIBRARY_TOTALS.palettes, label: 'palettes in the Discover library' },
   // the true size of the library /discover/gradients renders
   { value: LIBRARY_TOTALS.gradients, label: 'gradients in the Discover library' },
-  // one row per pack in iconPackTiers.js, the Icon Library's own table. The
+  // one row per pack in iconPackTiers.js, the Icon Library's own table (counted in iconPackCounts.js). The
   // label says how many of them the free plan opens, so the total does not
   // read as a promise to a free visitor.
-  { value: Object.keys(ICON_PACK_TIERS).length, label: `icon sets in the Icon Library, ${Object.values(ICON_PACK_TIERS).filter((p) => p.tier !== 'paid').length} on the free plan` },
+  { value: ICON_PACK_TOTAL, label: `icon sets in the Icon Library, ${ICON_PACK_FREE} on the free plan` },
 ]
 
 export const PROOF = [

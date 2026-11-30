@@ -110,9 +110,11 @@ test('a pack the new category cannot hold goes back to All packs; one it can hol
   await chooseMenuOption(page, await packMenu(page), 'tabler')
   await expect(await packMenu(page)).not.toHaveText(/All packs/)
 
-  // Tabler is a line pack, so Editable holds it.
+  // Tabler is a line pack, so Editable holds it. Under Editable the pack is chosen in the style bar, so the
+  // pack menu is not drawn a second time; the pressed Tabler segment is the proof the pack stayed.
   await press(page, 'Editable')
-  await expect(await packMenu(page), 'Editable holds Tabler, so the pack stays').not.toHaveText(/All packs/)
+  await expect(page.getByRole('button', { name: 'Icon pack' }), 'Editable repeats the pack choice in a menu').toHaveCount(0)
+  await expect(page.getByRole('group', { name: 'Editable icon pack' }).getByRole('button', { name: 'Tabler' }), 'Editable holds Tabler, so the pack stays').toHaveAttribute('aria-pressed', 'true')
   // Coloured has no Tabler: the scope falls back to every coloured pack.
   await press(page, 'Coloured')
   await expect(await packMenu(page), 'Coloured cannot hold Tabler, so the pack menu is back on All packs').toHaveText(/All packs/)

@@ -98,3 +98,15 @@ test('frameInfo reads a data URI once and gives a still as a data URI', () => {
   assert.equal(frameInfo('https://example.com/a.svg'), null)
   assert.equal(frameInfo('data:image/svg+xml;utf8,%E0%A4%A'), null, 'a broken escape does not throw')
 })
+
+test('a still of a line that draws itself in is fully drawn, not stopped at its starting offset', () => {
+  // Line MD "account": the body is drawn, the head waits at offset 28 for a delayed animation.
+  const markup = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2">'
+    + '<path stroke-dasharray="28" stroke-dashoffset="0" d="M4 21v-1c0-3 3-5 8-5s8 2 8 5v1"/>'
+    + '<circle cx="12" cy="7" r="4" stroke-dasharray="28" stroke-dashoffset="28"><animate fill="freeze" attributeName="stroke-dashoffset" begin="0.4s" dur="0.4s" values="28;0"/></circle>'
+    + '</g></svg>'
+  const still = staticFrame(markup)
+  assert.ok(!/<animate/i.test(still), 'the animation is removed')
+  assert.match(still, /<circle[^>]*stroke-dashoffset="0"/, 'the head is drawn')
+  assert.match(still, /<circle[^>]*r="4"/, 'nothing but the offset changes')
+})

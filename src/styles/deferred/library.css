@@ -372,12 +372,12 @@ html[data-reduced-motion="true"] .lib-surface .ig-mine{transition:none}
 .ig-mysec{display:flex;flex-direction:column;gap:14px}
 .ig-mysec-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-bottom:10px;border-bottom:1px solid var(--v3-hair)}
 .ig-mysec-title{font-family:var(--display);font-size:var(--fs-h5);font-weight:600;letter-spacing:-.01em;color:var(--v3-ink)}
-.ig-mysec .ig-custom-empty{margin:0;padding:32px 24px;text-align:left}
+.ig-mysec .ig-custom-empty{margin:0;padding:24px 0;text-align:left}
 /* The Saved head: Add icon, then Clear all, at the right end. */
 .ig-mysec-actions{display:flex;align-items:center;gap:8px}
 /* The Saved empty state: the sentence, then a second Add icon under it. */
 .ig-custom-empty p{margin:0}
-.ig-mysec .ig-custom-empty:has(>.ig-addbtn){display:flex;flex-direction:column;align-items:center;gap:16px;text-align:center}
+.ig-mysec .ig-custom-empty:has(>.ig-addbtn){display:flex;flex-direction:column;align-items:flex-start;gap:16px;max-width:60ch;padding-inline:0;text-align:left}
 /* Free-tier allowance hint under the Saved collection (non-Pro only). */
 .ig-custom-hint{margin-top:4px;font-size:var(--fs-caption);color:var(--v3-t56)}
 .ig-custom-hint-link{font:inherit;color:var(--v3-ink);font-weight:600;background:none;border:0;padding:0;cursor:pointer}
@@ -669,7 +669,7 @@ html[data-reduced-motion="true"] .lib-surface .ig-mine{transition:none}
 .lib-surface .lib-switch-btn strong{font-size:13.5px;font-weight:560;white-space:nowrap}
 .lib-surface .lib-switch-btn small{
   position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;
-  clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0;
+  clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0;font-size:12px;
 }
 
 
@@ -977,9 +977,9 @@ html[data-reduced-motion="true"] .lib-surface .lib-switch[data-slide]::before{tr
 .lbry-sheet-body{overflow-y:auto;overscroll-behavior:contain;padding:16px}
 
 /* Phone: the one chip row that stays on screen. It scrolls sideways and never
-   grows; `.rail-overflow`'s own fade is not borrowed because its mask needs
-   the rail script, so the row simply clips at the toolbar's padding. */
-.lib-surface .lbry-toolbar-quick{margin:-8px -10px 0;padding:8px 10px 0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;overscroll-behavior-inline:contain}
+   grows; `.rail-overflow` supplies the edge fade, widened here because the row
+   bleeds 10px past the toolbar's padding and would otherwise fade out of sight. */
+.lib-surface .lbry-toolbar-quick{--rail-fade:56px;margin:-8px -10px 0;padding:8px 10px 0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;overscroll-behavior-inline:contain}
 .lib-surface .lbry-toolbar-quick::-webkit-scrollbar{display:none}
 .lib-surface .lbry-toolbar-quick>.lbry-filters{flex-wrap:nowrap;width:max-content;max-width:none}
 
@@ -1155,6 +1155,13 @@ html[data-reduced-motion="true"] .lib-surface .lbry-card{animation:none}
   .lib-surface :is(.ig,.ig-free-row) .ic span.ic-pack{display:none}
   .lib-surface :is(.ig,.ig-free-row) .ic.has-pack .ic-name{min-height:30px;-webkit-line-clamp:2;line-clamp:2}
 }
+/* A saved icon always shows its name and project, at every width and for a pointer too: the
+   tile is the person's own, so there is no grid of look-alikes to keep quiet. */
+.lib-surface :is(.ig,.ig-free-row) .ic.ic--saved .ic-name{opacity:1}
+.lib-surface :is(.ig,.ig-free-row) .ic.ic--saved span.ic-sub{
+  display:block;max-width:100%;min-height:15px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;text-align:center;
+  font-family:var(--font);font-size:12px;line-height:15px;letter-spacing:0;color:var(--v3-sec);pointer-events:none;
+}
 /* A press tints the tile like a hover does, so a tap on touch is acknowledged. */
 .lib-surface :is(.ig,.ig-free-row) .ic[data-editable]::after{
   content:"";position:absolute;top:6px;right:6px;width:12px;height:12px;
@@ -1217,10 +1224,11 @@ html[data-reduced-motion="true"] .lib-surface :is(.ig,.ig-free-row) .ic:is(:hove
   .lib-surface :is(.ig,.ig-free-row) .ic span.ic-pack{display:none}
   .lib-surface :is(.ig,.ig-free-row) .ic.has-pack .ic-name{min-height:30px;-webkit-line-clamp:2;line-clamp:2}
 }
-/* 360-400px: at 12px the longest names (arrow-down-on-square-stack) need a third
-   line. 11px keeps them to two. */
+/* 360-400px: the name stays at the 12px floor. The longest names
+   (arrow-down-on-square-stack) take a third line here rather than being cut at the tile edge,
+   and never shrink below it. */
 @media(min-width:360px) and (max-width:400px){
-  .lib-surface :is(.ig,.ig-free-row) .ic-name{font-size:11px;line-height:15px}
+  .lib-surface :is(.ig,.ig-free-row) .ic .ic-name,.lib-surface :is(.ig,.ig-free-row) .ic.has-pack .ic-name{font-size:12px;line-height:15px;overflow-wrap:anywhere;-webkit-line-clamp:3;line-clamp:3}
 }
 /* Below 360px a 4-up name box is 60px, too narrow for long names on two lines. */
 @media(max-width:359px){
@@ -1348,6 +1356,7 @@ html[data-reduced-motion="true"] .lib-surface :is(.ig,.ig-free-row) .ic:is(:hove
   z-index:var(--select-layer,130);isolation:isolate;
   min-width:max(200px,var(--dl-w,0px));width:max-content;max-width:calc(100vw - 32px);
   max-height:var(--pop-max-h,100dvh);
+  padding:8px;border:0;border-radius:var(--radius-menu);background:var(--menu-bg);box-shadow:var(--menu-ring),var(--menu-shadow);
 }
 .dl-scrim{position:fixed;inset:0;z-index:calc(var(--select-layer,130) - 1);background:transparent}
 .dl-item{min-height:36px;color:var(--v3-ink);font-weight:500}
@@ -1580,3 +1589,7 @@ html[data-reduced-motion="true"] .lib-surface.pgl-page .pgl-build-link:hover .pg
 /* D33: the category tray slides its indicator; reduced motion stops it (both forms of the house guard). */
 html[data-reduced-motion="true"] .lbry-filter-ind,html[data-reduced-motion="true"] .lbry-filters .lbry-filter{transition:none}
 @media(prefers-reduced-motion:reduce){html:not([data-reduced-motion="false"]) .lbry-filter-ind,html:not([data-reduced-motion="false"]) .lbry-filters .lbry-filter{transition:none}}
+/* The sticky toolbar band shows no backing until it sticks, so only the rounded pill reads. */
+.iel-page .ig-band:not([data-stuck="true"]){background:transparent}
+/* The closing block scrolls clear of the sticky toolbar. */
+.geg{scroll-margin-top:calc(var(--chrome-h,64px) + var(--ig-band-h,96px) + 8px)}

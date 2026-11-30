@@ -89,14 +89,12 @@ const KEEP = {
   // selectable cards and tiles
   card: ['cc-pair', 'fc-card', 'fc-frame', 'fbd-tile', 'lang-tile', 'onb-option', 'aipg-preset', 'arc-ratio-card', 'exp-fmt',
     'fg-card-open', 'arc-stat', 'stc-bundle',
-    // the icon editor draws its own controls at 8px and 12px, as its board does: a size-rail cell is a
-    // tile (the icon at its size, the number under it), a line-style tile is a card (the icon in that
-    // style, its name and note), a Similar tile is a card, and its colour chips, tonal buttons (Reset,
-    // Save, Copy in the code box) and round icon buttons (rotate, flip) are 12px fields and controls.
-    // The editor's one primary button (Copy SVG, Upgrade to Pro) is still a pill.
+    // the icon editor's size-rail cell is a tile (the icon at its size, the number under it), a line-style
+    // tile is a card (the icon in that style, its name and note), a Similar tile is a card, and a Styles
+    // tile is a card holding one style's drawing and name. Its buttons, chips and icon buttons are pills
+    // and are swept like any other button.
     // The phone jump row (Stroke, Line style, Rotate, Code) is four 12px tonal fields with a label over a value.
-    // A Styles tile is a card holding one style's drawing and name, like a Similar tile.
-    'ied-cell-s', 'ied-tile', 'ied-sim', 'ied-sty-tile', 'ied-chip', 'ied-tn', 'ied-ib', 'ied-jb',
+    'ied-cell-s', 'ied-tile', 'ied-sim', 'ied-sty-tile', 'ied-jb',
     // an export template choice without a thumbnail is a bordered card holding its name and description
     'exp-tpl-tile',
     // a Gradient Generator preset is a tile: swatch, name and use, in one bordered card
@@ -151,7 +149,7 @@ const KEEP_CONTEXT = ['.lbry-filtermenu', '.srf .lidx-tools .lbry-search-clear',
 // The sales pages are built to their own drawn radii.
 const SALES_SHEETS = new Set(['spectrum.css', 'spectrum-mobile.css', 'spectrum-tools.css', 'spectrum-chrome.css', 'pricing.css'])
 
-const PILL = /^(999px|9999px|var\(--radius-pill\)|var\(--btn-radius\)|50%)(\s*!important)?$/
+const PILL = /^(999px|9999px|var\(--radius-pill\)|var\(--btn-radius\)|var\(--radius-control\)|50%)(\s*!important)?$/
 
 function buttonClasses() {
   const found = new Set()

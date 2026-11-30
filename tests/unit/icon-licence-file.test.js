@@ -90,3 +90,25 @@ test('the eight packs of batch 3 name their notices and link their licence', () 
     if (spdx === 'Apache-2.0') assert.ok(file.includes('Apache License'), `${prefix}: Apache text`)
   }
 })
+
+test('the eight batch 4 packs carry their upstream licence, copyright line and credit name', () => {
+  const expected = {
+    majesticons: ['MIT', 'Copyright (c) 2021 Gerrit Halfmann', 'https://github.com/halfmage/majesticons/blob/main/LICENSE'],
+    mage: ['Apache-2.0', 'Mage Icons', 'https://github.com/Mage-Icons/mage-icons/blob/main/License.txt'],
+    'akar-icons': ['MIT', 'Copyright (c) 2020 Arturo Wibawa', 'https://github.com/artcoholic/akar-icons/blob/master/LICENSE'],
+    'gravity-ui': ['MIT', 'Copyright (c) 2022 YANDEX LLC', 'https://github.com/gravity-ui/icons/blob/main/LICENSE'],
+    'ant-design': ['MIT', 'Copyright (c) 2018-present Ant UED', 'https://github.com/ant-design/ant-design-icons/blob/master/LICENSE'],
+    tdesign: ['MIT', 'Copyright (c) 2021-present TDesign', 'https://github.com/Tencent/tdesign-icons/blob/main/LICENSE'],
+    ion: ['MIT', 'Copyright (c) 2015-present Ionic', 'https://github.com/ionic-team/ionicons/blob/main/LICENSE'],
+    hugeicons: ['MIT', 'Copyright (c) 2025 Hugeicons', null],
+  }
+  for (const [prefix, [spdx, copyright, link]] of Object.entries(expected)) {
+    const file = licenceFileText([prefix])
+    assert.equal(ICON_PACK_CREDITS[prefix].spdx, spdx, `${prefix} licence`)
+    assert.ok(file.includes(copyright), `${prefix}: credit line`)
+    if (link) assert.ok(file.includes(link), `${prefix}: licence link`)
+    assert.ok(file.includes(spdx === 'MIT' ? 'Permission is hereby granted, free of charge' : 'Apache License'), `${prefix}: licence text`)
+  }
+  assert.equal(ICON_PACK_CREDITS.mage.name, 'Mage Icons', 'Mage is only ever credited under its own name')
+  assert.ok(!Object.keys(ICON_PACK_CREDITS).some((p) => /^hugeicons-/.test(p)), 'no Hugeicons Pro prefix is credited')
+})

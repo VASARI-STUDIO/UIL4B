@@ -281,7 +281,9 @@ test.describe('public UI quality release', () => {
     // and the catalogue probe has resolved — so the assertion, not the wait, is
     // what actually guarantees the page is ready.
     await page.waitForLoadState('networkidle', { timeout: 5000 }).catch(() => {})
-    await expect(page.getByText(/Live library connected/)).toBeVisible({ timeout: 15000 })
+    // A healthy library shows no status pill; the first drawn cell is the ready signal.
+    await expect(page.locator('.ig .ic').first()).toBeVisible({ timeout: 15000 })
+    await expect(page.locator('.lib-net')).toHaveCount(0)
 
     // Pin navigator.onLine BEFORE cutting the network — the order matters.
     //
@@ -333,8 +335,8 @@ test.describe('public UI quality release', () => {
     await expect.poll(() => readNetPill(page, 'online'), {
       timeout: 15000,
       intervals: [100, 200, 300, 500],
-      message: 'the library status pill never returned to its connected state',
-    }).toMatch(/Live library connected/)
+      message: 'the offline pill never cleared once the library was back',
+    }).toBe('(no .lib-net in the DOM)')
   })
 
   test('Palette Reset then edit then Undo restores the latest mutation before the pre-reset state', async ({ page }) => {

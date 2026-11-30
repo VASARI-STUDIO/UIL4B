@@ -80,6 +80,14 @@ export const ICON_PACK_TIERS = {
   glyphs:             { tier: 'free', why: 'Free on GitHub (MIT). Regular, bold and duo weights.' },
   'lets-icons':       { tier: 'free', why: 'Free (CC BY 4.0). Line, fill and duotone styles.' },
   mynaui:             { tier: 'free', why: 'Myna UI, free on GitHub (MIT). Line and solid styles.' },
+  majesticons:        { tier: 'free', why: 'majesticons.com, free (MIT). Line and solid pairs on a 24px grid.' },
+  mage:               { tier: 'free', why: 'mageicons.com, free (Apache-2.0). Line and fill pairs. Always credited as Mage Icons.' },
+  'akar-icons':       { tier: 'free', why: 'akaricons.com, free (MIT). Line and fill styles.' },
+  'gravity-ui':       { tier: 'free', why: 'the Gravity UI icon browser is free (MIT). Line and fill styles.' },
+  'ant-design':       { tier: 'free', why: 'ant.design/components/icon, free (MIT). Outlined, filled and two-tone styles.' },
+  tdesign:            { tier: 'free', why: 'tdesign.tencent.com, free (MIT). Line and filled styles.' },
+  ion:                { tier: 'free', why: 'ionic.io/ionicons, free (MIT). Outline, filled and sharp styles.' },
+  hugeicons:          { tier: 'free', why: 'hugeicons.com, free (MIT). The free Stroke Rounded set only; the Pro styles are other prefixes and are never listed.' },
 
   // ── paid · brands ────────────────────────────────────────────────────────
   // Read the `why` before moving one of these. The first four HAVE a free
@@ -275,7 +283,7 @@ export const ICON_GATE_COPY = {
       secondary: 'See the plans',
     },
     free: {
-      heading: 'Brand marks, flags and emoji are on Pro.',
+      heading: 'Brand marks, flags and emoji files are on Pro.',
       // `p` is how many packs Pro adds; `d` is the free daily copy allowance.
       body: (p, d) => `Pro adds ${p.toLocaleString()} more ${p === 1 ? 'pack' : 'packs'}, line caps and joins in the editor, and copying past ${d.toLocaleString()} icons a day.`,
       action: 'See what Pro includes',

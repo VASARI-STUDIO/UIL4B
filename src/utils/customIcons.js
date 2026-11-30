@@ -16,6 +16,7 @@
 // both define `id="a"` cannot meet.
 import { sanitiseSvgInline } from './svgSanitise.js'
 import { registerSymbols, symbolRef } from './iconSprite.js'
+import { readArtwork } from './iconCapabilities.js'
 
 // A cleaned icon with nothing left to draw is not worth a grid cell.
 const DRAWS_RE = /<(?:path|circle|ellipse|line|polyline|polygon|rect|use)[\s/>]/
@@ -116,7 +117,7 @@ const RECORD_STROKE_UNIT = 'px24'
  * `svg` is the finished file; the record keeps the same fields the editor writes so the grid, the sprite
  * and the editor read it the same way. `existing` is the stored list the names count against.
  */
-export function groupIconRecords(entries, { projectId, color = '', stroke, strokable = false, existing = [], now = Date.now(), random = Math.random }) {
+export function groupIconRecords(entries, { projectId, color = '', stroke, existing = [], now = Date.now(), random = Math.random }) {
   const out = []
   for (const { ref, svg } of entries) {
     const at = String(ref).indexOf(':')
@@ -128,7 +129,8 @@ export function groupIconRecords(entries, { projectId, color = '', stroke, strok
       base, iteration, name, projectId, pack, cdn: true,
       svg, color: color || '', size: 24,
       stroke: Number.isFinite(stroke) ? stroke : 2, absStroke: false, cap: 'round', join: 'round',
-      isStroke: !!strokable, colored: !!color,
+      // A hint only: the editor reads the line controls from the saved artwork when it opens.
+      isStroke: readArtwork(svg).strokeN > 0, colored: !!color,
       strokeUnit: RECORD_STROKE_UNIT,
     })
   }
@@ -141,12 +143,12 @@ export function groupIconRecords(entries, { projectId, color = '', stroke, strok
  * (the first ones that fit are the ones kept); `reason` is 'full' when none fitted, 'storage' when the
  * browser refused the write, otherwise ''. The cap is read from the stored list, never from the caller.
  */
-export function saveGroupIcons(entries, { projectId, isPro = false, limit = Infinity, color, stroke, strokable, storage = browserStorage(), now, random } = {}) {
+export function saveGroupIcons(entries, { projectId, isPro = false, limit = Infinity, color, stroke, storage = browserStorage(), now, random } = {}) {
   const existing = readCustomIcons(storage)
   const room = customIconRoom(existing, projectId, { isPro, limit })
   const take = entries.slice(0, Number.isFinite(room) ? room : entries.length)
   if (!take.length) return { ok: false, saved: 0, skipped: entries.length, reason: entries.length ? 'full' : '' }
-  const records = groupIconRecords(take, { projectId, color, stroke, strokable, existing, now, random })
+  const records = groupIconRecords(take, { projectId, color, stroke, existing, now, random })
   if (!writeCustomIcons([...records, ...existing], storage)) return { ok: false, saved: 0, skipped: entries.length, reason: 'storage' }
   return { ok: true, saved: take.length, skipped: entries.length - take.length, reason: '' }
 }
