@@ -21,7 +21,7 @@ import LibraryFilterGroup from '../components/library/LibraryFilterGroup'
 import useMediaQuery from '../hooks/useMediaQuery'
 import useInViewPlayback, { allowsAnimatedPreview } from '../hooks/useInViewPlayback'
 import { useAppearance } from '../contexts/AppearanceContext'
-import { frameInfo } from '../utils/animatedFrame'
+import { frameInfo, hasAnimation, staticFrame } from '../utils/animatedFrame'
 import { subscribeLoopClock } from '../utils/loopClock'
 import SplitDownload from '../components/library/SplitDownload'
 import { requestGlyphExport, glyphPngBlob } from '../utils/glyphExport'
@@ -288,17 +288,19 @@ const proofGround = (ground, theme) => (ground === 'page' ? undefined : (
     : { background: groundHex(ground, theme) }
 ))
 
-// Arrow keys inside a radiogroup: focus moves to the neighbour (wrapping) and, unless
+// Arrow keys (and Home / End) inside a radiogroup: focus moves to the neighbour (wrapping) and, unless
 // it only opens a popup (marked data-opens-popup), selects it. Keys from anything inside a radio's popup
 // (a colour pad, a hex field) are left alone: only a focused radio steers.
 function steerRadios(e) {
   const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]
-  if (!step || e.target.getAttribute('role') !== 'radio') return
+  const edge = e.key === 'Home' || e.key === 'End'
+  if ((!step && !edge) || e.target.getAttribute('role') !== 'radio') return
   const radios = Array.from(e.currentTarget.querySelectorAll('[role="radio"]'))
   const at = radios.indexOf(e.target)
   if (at < 0) return
   e.preventDefault()
-  const next = radios[(at + step + radios.length) % radios.length]
+  // Home and End go to the first and last choice, as in any radio group.
+  const next = edge ? radios[e.key === 'Home' ? 0 : radios.length - 1] : radios[(at + step + radios.length) % radios.length]
   next.focus()
   if (!next.hasAttribute('data-opens-popup')) next.click()
 }
@@ -1293,7 +1295,9 @@ function relativeLuminance(hex) {
 function sanitizeSvgMarkup(text) {
   if (!text || typeof text !== 'string') return null
   try {
-    const clean = sanitiseSvgInline(text)
+    // An animated file is edited as its still: the sanitiser drops the animation, and a
+    // line that draws itself in would otherwise rest at its starting, half-drawn offset.
+    const clean = sanitiseSvgInline(hasAnimation(text) ? staticFrame(text) : text)
     return clean ? clean.svg : null
   } catch { return null }
 }

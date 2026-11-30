@@ -43,6 +43,7 @@ function drawsSomething(markup) {
 // opacity) and the one it should show at its smallest (a stroke fully drawn: offset 0).
 const PEAK = new Set(['r', 'rx', 'ry', 'width', 'height', 'opacity', 'fill-opacity', 'stroke-opacity', 'stroke-width'])
 const DRAWN = 'stroke-dashoffset'
+const DRAWS_IN = /attributeName\s*=\s*["']stroke-dashoffset["']/i
 // Sizes are stilled at 60% of their peak so a pulse reads as a dot, not a solid disc
 // filling the tile; opacities keep their peak.
 const SIZED = new Set(['r', 'rx', 'ry', 'width', 'height', 'stroke-width'])
@@ -59,7 +60,7 @@ const midSize = (v) => {
  * Each animated attribute is written onto its element at its most visible value
  * first, then the animations are removed. Rotations and positions are left alone.
  */
-function peakFrame(markup) {
+function peakFrame(markup, { drawnOnly = false } = {}) {
   const tags = []
   for (const m of markup.matchAll(TAG)) {
     tags.push({ at: m.index, end: m.index + m[0].length, closing: !!m[1], name: m[2], lower: m[2].toLowerCase(), attrs: m[3], self: !!m[4] })
@@ -77,8 +78,8 @@ function peakFrame(markup) {
         edits.set(parent, edit)
         if (t.lower === 'animatetransform') {
           const type = attrOf(t.attrs, 'type')
-          if (type === 'translate' || type === 'scale') edit.transform.push(`${type}(${list[list.length - 1]})`)
-        } else if (PEAK.has(name) || name === DRAWN) {
+          if (!drawnOnly && (type === 'translate' || type === 'scale')) edit.transform.push(`${type}(${list[list.length - 1]})`)
+        } else if ((!drawnOnly && PEAK.has(name)) || name === DRAWN) {
           const size = (v) => Math.abs(parseFloat(v)) || 0
           const pick = list.reduce((a, b) => ((name === DRAWN ? size(b) < size(a) : size(b) > size(a)) ? b : a))
           const prev = edit[name]
@@ -116,7 +117,10 @@ function peakFrame(markup) {
  */
 export function staticFrame(markup) {
   if (typeof markup !== 'string') return ''
-  const stripped = stripSmil(markup)
+  // A line that draws itself in (Line MD) rests at its starting dash offset, so a still
+  // taken from the authored values shows a half-drawn icon. Every animated offset is
+  // written at its fully drawn value first; nothing else changes.
+  const stripped = DRAWS_IN.test(markup) ? stripSmil(peakFrame(markup, { drawnOnly: true })) : stripSmil(markup)
   if (drawsSomething(stripped)) return stripped
   const peak = peakFrame(markup)
   return drawsSomething(peak) ? peak : stripped

@@ -181,6 +181,18 @@ test('for Pro, arrow keys steer through the tiles, and focus stays in the group'
   await ctx.close()
 })
 
+test('for Pro, End and Home jump to the last and first tile', async ({ browser }) => {
+  const { ctx, page } = await openAs(browser, 'pro')
+  await tile(page, 'Round').focus()
+  await page.keyboard.press('End')
+  await expect(tile(page, 'Crisp')).toBeFocused()
+  await expect(tile(page, 'Crisp')).toHaveAttribute('aria-checked', 'true')
+  await page.keyboard.press('Home')
+  await expect(tile(page, 'Round')).toBeFocused()
+  await expect(tile(page, 'Round')).toHaveAttribute('aria-checked', 'true')
+  await ctx.close()
+})
+
 test('a Pro viewer sees no hint, no reason, and exports the style', async ({ browser }) => {
   const { ctx, page } = await openAs(browser, 'pro')
   await expect(page.getByText('Sharp and Crisp are Pro', { exact: true }), 'a Pro viewer sees no hint').toHaveCount(0)
