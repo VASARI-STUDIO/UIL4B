@@ -6069,7 +6069,7 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
                 <div className="ig">{renderGrid(shown)}</div>
               ) : (
                 <div className="ig-custom-empty">
-                  <p>No saved icons yet. Open any icon, adjust it, then press Save to keep it here.</p>
+                  <p>No saved icons yet. Open any icon, adjust it, then press Save to project to keep it here.</p>
                   {addIconButton}
                 </div>
               )}

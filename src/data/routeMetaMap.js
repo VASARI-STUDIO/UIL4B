@@ -64,7 +64,7 @@ export const PAGE_TITLES = {
   '/create/type-scale': 'Type Scale Generator for CSS | UI L4B',
   '/create/font-pair': 'Font Pairing Tool for Google Fonts | UI L4B',
   '/create/font-gallery': 'Google Fonts Gallery for UI Design | UI L4B',
-  '/create/icons': 'SVG Icon Library: Recolor and Export Icons | UI L4B',
+  '/create/icons': 'SVG Icon Library: Recolour and Export Icons | UI L4B',
   '/create/icons/groups': 'Matching SVG Icon Sets for UI Design | UI L4B',
   '/create/imagery': 'UI L4B | Imagery',
   '/create/icons-emoji': 'SVG Icons and Emoji Library | UI L4B',
