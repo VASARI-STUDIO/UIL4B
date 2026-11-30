@@ -372,7 +372,7 @@ html[data-reduced-motion="true"] .lib-surface .ig-mine{transition:none}
 .ig-mysec{display:flex;flex-direction:column;gap:14px}
 .ig-mysec-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-bottom:10px;border-bottom:1px solid var(--v3-hair)}
 .ig-mysec-title{font-family:var(--display);font-size:var(--fs-h5);font-weight:600;letter-spacing:-.01em;color:var(--v3-ink)}
-.ig-mysec .ig-custom-empty{margin:0;padding:32px 24px;text-align:left}
+.ig-mysec .ig-custom-empty{margin:0;padding:24px 0;text-align:left}
 /* The Saved head: Add icon, then Clear all, at the right end. */
 .ig-mysec-actions{display:flex;align-items:center;gap:8px}
 /* The Saved empty state: the sentence, then a second Add icon under it. */
@@ -977,9 +977,9 @@ html[data-reduced-motion="true"] .lib-surface .lib-switch[data-slide]::before{tr
 .lbry-sheet-body{overflow-y:auto;overscroll-behavior:contain;padding:16px}
 
 /* Phone: the one chip row that stays on screen. It scrolls sideways and never
-   grows; `.rail-overflow`'s own fade is not borrowed because its mask needs
-   the rail script, so the row simply clips at the toolbar's padding. */
-.lib-surface .lbry-toolbar-quick{margin:-8px -10px 0;padding:8px 10px 0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;overscroll-behavior-inline:contain}
+   grows; `.rail-overflow` supplies the edge fade, widened here because the row
+   bleeds 10px past the toolbar's padding and would otherwise fade out of sight. */
+.lib-surface .lbry-toolbar-quick{--rail-fade:56px;margin:-8px -10px 0;padding:8px 10px 0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;overscroll-behavior-inline:contain}
 .lib-surface .lbry-toolbar-quick::-webkit-scrollbar{display:none}
 .lib-surface .lbry-toolbar-quick>.lbry-filters{flex-wrap:nowrap;width:max-content;max-width:none}
 

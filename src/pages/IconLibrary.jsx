@@ -296,6 +296,7 @@ function steerRadios(e) {
   const edge = e.key === 'Home' || e.key === 'End'
   if ((!step && !edge) || e.target.getAttribute('role') !== 'radio') return
   const radios = Array.from(e.currentTarget.querySelectorAll('[role="radio"]'))
+    .filter(r => r === e.target || (!r.disabled && r.getAttribute('aria-disabled') !== 'true'))
   const at = radios.indexOf(e.target)
   if (at < 0) return
   e.preventDefault()
@@ -1507,9 +1508,33 @@ function SimilarSection({ list, srcFor, own, onPick }) {
 // The "Styles" block: this icon in the other styles its pack draws. A tile opens that style in the
 // editor (the same swap a Similar tile makes). "Real size" redraws every tile at the 16 and 24px an
 // icon is usually shown at, so the styles that hold up small are easy to tell apart.
-function StylesSection({ tiles, packLabel, fullName, srcFor, onPick }) {
+// One style tile's drawing. The markup comes through fetchSvgText (its host fallbacks and the grid's
+// glyph batch), so a refused .svg request does not leave the tile on the wait frame. It is drawn from a
+// data URI at an exact size, with currentColor swapped for the ink when the pack is not coloured.
+function StyleArt({ pack, name, px, ink }) {
+  const [text, setText] = useState(() => svgTextReady.get(svgKey(pack, name)) || null)
+  const [failed, setFailed] = useState(false)
+  useEffect(() => {
+    let live = true
+    fetchSvgText(pack, name)
+      .then(t => { if (live) { setText(t); setFailed(false) } })
+      .catch(() => { if (live) setFailed(true) })
+    return () => { live = false }
+  }, [pack, name])
+  const src = useMemo(() => {
+    if (!text) return ''
+    let markup = text.replace(/<svg\b([^>]*)>/i, (m, attrs) => (
+      `<svg${attrs.replace(/\s(width|height)\s*=\s*("[^"]*"|'[^']*')/gi, '')} width="${px}" height="${px}">`
+    ))
+    if (ink) markup = markup.replace(/currentColor/gi, ink)
+    return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(markup)}`
+  }, [text, px, ink])
+  if (!src) return <span className="ied-wait" style={{ width: px, height: px }} aria-hidden="true" data-failed={failed ? 'true' : undefined} />
+  return <img src={src} width={px} height={px} alt="" />
+}
+
+function StylesSection({ tiles, packLabel, fullName, ink, onPick }) {
   const [real, setReal] = useState(false)
-  const [failed, setFailed] = useState({})
   return (
     <div className="ied-sty" id="ied-sec-styles">
       <div className="ied-lblrow">
@@ -1530,9 +1555,7 @@ function StylesSection({ tiles, packLabel, fullName, srcFor, onPick }) {
           >
             <span className="ied-sty-art" data-real={real ? 'true' : undefined}>
               {(real ? [16, 24] : [32]).map(px => (
-                failed[`${t.id}:${px}`]
-                  ? <span key={px} className="ied-wait" style={{ width: px, height: px }} aria-hidden="true" />
-                  : <img key={px} src={srcFor(t, px)} width={px} height={px} alt="" onError={() => setFailed(f => ({ ...f, [`${t.id}:${px}`]: true }))} />
+                <StyleArt key={px} pack={t.pack} name={t.name} px={px} ink={ink} />
               ))}
             </span>
             <span className="nm">{t.label}</span>
@@ -2955,6 +2978,7 @@ function IconCustomizer({ icon, addMode, isPro, saveLimit = Infinity, openerRef,
                   aria-label={`${customShown && customValue != null ? `Custom, ${customValue} pixels` : 'Custom'}${isPro ? '' : ', Pro'}`}
                   tabIndex={customShown ? 0 : -1}
                   className="ied-cell-s ied-cell-s--custom"
+                  data-opens-popup={isPro ? undefined : ''}
                   onClick={pickCustom}
                 >
                   <span className="art"><span className="cu">Custom</span></span>
@@ -3017,7 +3041,7 @@ function IconCustomizer({ icon, addMode, isPro, saveLimit = Infinity, openerRef,
                   tiles={styleTiles}
                   fullName={`${activeIcon.pack}:${activeIcon.name}`}
                   packLabel={/^icon-park-/.test(activeIcon.pack) ? 'IconPark' : packName}
-                  srcFor={(t, px) => buildSvgUrl(API_HOSTS[0], t.pack, t.name, { size: px, color: ownColours ? undefined : themeInk })}
+                  ink={ownColours ? undefined : themeInk}
                   onPick={onPick}
                 />
               )}
@@ -3271,7 +3295,7 @@ function IconCustomizer({ icon, addMode, isPro, saveLimit = Infinity, openerRef,
                 <SimilarSection
                   key={currentId}
                   list={similarList}
-                  own={!!ownColours}
+                  own={!!ownColours || activeIcon.pack === 'logos'}
                   srcFor={s => buildSvgUrl(API_HOSTS[0], s.pack, s.name, { size: 24, color: ownColours ? undefined : themeInk })}
                   onPick={onPick}
                 />
