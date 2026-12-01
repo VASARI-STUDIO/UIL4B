@@ -84,8 +84,11 @@ async function fakeVisualViewport(page) {
   })
 }
 
-/** Lets entrances and transitions finish before anything is measured. */
+/** Lets entrances and transitions finish before anything is measured. Scroll-driven
+    animations (a rail's edge fade) follow the scroll position and never finish, so only
+    clock-driven ones are waited for. */
 const settled = (page) => page.evaluate(() => Promise.all(document.getAnimations()
+  .filter((a) => a.timeline instanceof DocumentTimeline)
   .filter((a) => a.effect?.getComputedTiming().endTime !== Infinity)
   .map((a) => a.finished.catch(() => {}))))
 

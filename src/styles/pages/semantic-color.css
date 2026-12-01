@@ -79,13 +79,12 @@
 .stc .stc-fam-cue { font-family: var(--font); font-size: 12px; font-variant-numeric: tabular-nums; letter-spacing: 0; color: var(--tl-dim); }
 .stc .stc-fam-meaning { font-size: 12.5px; color: var(--tl-dim); }
 .stc .stc-fam-token { font-family: var(--mono); font-size: 12px; color: var(--tl-dim); }
-/* The option rows are one row that scrolls (the .rail-overflow utility), never two. */
-.stc .stc-fam-opts { display: flex; flex-wrap: nowrap; align-items: center; gap: 12px; min-width: 0; padding-bottom: 4px; }
-.stc .stc-fam-opts > * { flex: none; }
-.stc .stc-family { display: flex; flex-wrap: nowrap; align-items: center; gap: 10px; }
+.stc .stc-fam-opts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; min-width: 0; }
+.stc .stc-family { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
 .stc .stc-fam-rule { display: none; width: 1px; height: 24px; background: var(--tl-line); }
 @media (min-width: 1200px) {
   .stc .stc-fam-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+  .stc .stc-fam-opts { flex-wrap: nowrap; }
   .stc .stc-fam-rule { display: block; }
 }
 
