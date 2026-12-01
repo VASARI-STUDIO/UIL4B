@@ -132,7 +132,7 @@
 .lart .lart-toc-m ol{list-style:none;display:flex;flex-direction:column;gap:var(--s-2);padding:0 0 var(--s-3)}
 .lart .lart-toc-m a{display:flex;align-items:center;min-height:44px;padding-left:var(--s-3);font-size:15px;line-height:1.4;color:var(--la-sec);text-decoration:none;border-left:2px solid var(--la-hair)}
 @media(hover:hover){
-  .lart .lart-toc-m a:hover{color:var(--la-ink);border-left-color:var(--la-ink)}
+  .lart .lart-toc-m a:hover{color:var(--la-ink)}
 }
 
 /* ── Prose ── */
@@ -436,10 +436,9 @@ html[data-reduced-motion="true"] .lart details[open]>summary .lart-chev{transfor
   html:not([data-reduced-motion="false"]) .lart details[open]>summary .lart-chev{transform:rotate(180deg)!important}
 }
 
-/* Forced colours drop background and border colours: the current-section marker
-   and the disclosure rule are drawn in system colours so they survive. */
+/* Forced colours drop background and border colours: the disclosure rule is
+   drawn in system colours so it survives. */
 @media(forced-colors:active){
-  .lart .lart-toc a[data-active]{border-left-color:CanvasText}
   .lart .lart-toc-m,.lart .lart-sources summary{border-color:CanvasText}
   .lart .lart-next-go{border:1px solid ButtonText;background:ButtonFace;color:ButtonText}
 }

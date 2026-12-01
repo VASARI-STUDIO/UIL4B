@@ -38,7 +38,6 @@
 .xd-types{display:flex;flex-direction:column;gap:var(--s-1)}
 .xd-type{position:relative;display:flex;align-items:center;gap:var(--s-2);width:100%;min-height:44px;padding:0 var(--s-3);font-size:14px;font-weight:600;color:var(--t1);text-align:left;background:none;border:0;border-radius:var(--radius-xs);cursor:pointer;transition:background-color var(--dur-1) var(--ease-out),color var(--dur-1) var(--ease-out)}
 .xd-type.is-on{background:var(--bg-2);color:var(--t0)}
-.xd-type.is-on::before{content:"";position:absolute;left:0;top:var(--s-2);bottom:var(--s-2);width:2px;background:var(--accent-fill)}
 .xd-type[aria-disabled="true"],.xd-tab[aria-disabled="true"]{cursor:not-allowed;opacity:.6}
 .xd-pro{display:inline-flex;align-items:center;gap:var(--s-1);flex:none;font-size:12px;font-weight:600;line-height:1;color:var(--t1)}
 
@@ -99,7 +98,7 @@
 .xd-man-row{position:relative;display:flex;flex-direction:column;gap:var(--s-1);min-width:0;padding:var(--s-3)}
 .xd-man-row + .xd-man-row{border-top:1px solid var(--border)}
 .xd-man-row[aria-current="true"]{background:var(--bg-2)}
-.xd-man-row[aria-current="true"]::before{content:"";position:absolute;left:0;top:var(--s-2);bottom:var(--s-2);width:2px;background:var(--accent-fill)}
+@media(forced-colors:active){.xd-type.is-on,.xd-man-row[aria-current="true"]{outline:2px solid Highlight;outline-offset:-2px}}
 .xd-man-n{font-family:var(--mono);font-size:var(--fs-body-s);font-weight:600;line-height:1.4;color:var(--t0);overflow-wrap:anywhere}
 .xd-man-n.is-plain{font-family:inherit}
 .xd-man-d{font-size:var(--fs-caption);line-height:1.5;color:var(--t1);max-width:68ch}
@@ -298,7 +297,6 @@
 /* Four labels in the narrowest phones: less padding, so each reads in full even in the wider fallback face. */
 @media(max-width:359px){.xd[data-layout="strip"] .xd-type{padding:0 var(--s-1)}}
 .xd[data-layout="strip"] .xd-type.is-on{background:var(--card);box-shadow:inset 0 0 0 1px var(--border)}
-.xd[data-layout="strip"] .xd-type.is-on::before{content:none}
 
 /* Tablets are coarse: every target is 44px. */
 .xd[data-layout="menu"] .xd-link{min-height:44px}

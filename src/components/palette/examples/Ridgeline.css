@@ -107,7 +107,7 @@
 .rl-bar i[data-role="success"]{background:var(--pv-success)}
 .rl-fast{flex:none;font-size:12px;font-weight:600;color:var(--pv-success-ink)}
 .rl-el{font-size:13px;text-align:right;color:var(--pv-muted)}
-.rl-row.is-picked{background:var(--pv-subtle);box-shadow:inset 3px 0 0 var(--pv-primary)}
+.rl-row.is-picked{background:var(--pv-subtle)}
 .rl-row.is-picked :is(.rl-n,.rl-pace,.rl-el,.rl-fast,small,.rl-seg-n,.rl-seg-m,.rl-seg-t){color:var(--rl-subtle-ink)}
 .rl-row--seg{grid-template-columns:minmax(0,1fr) auto auto;padding-block:var(--s-2)}
 .rl-seg{display:flex;flex-direction:column;min-width:0}
