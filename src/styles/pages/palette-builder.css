@@ -450,7 +450,7 @@ html[data-reduced-motion="true"] .plb .plb-vision { animation: none; }
   .plb .plb-adjust-fields { max-width: 760px; }
 }
 @container plb-adjust (width >= 1380px) {
-  .plb .plb-adjust-fields { max-width: none; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .plb .plb-adjust-fields { max-width: 1400px; grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 @container plb-adjust (width < 480px) {
   /* Stacked, the sliders sit above the buttons: nothing under the pointer moves,

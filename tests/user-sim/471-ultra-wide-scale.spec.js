@@ -1,0 +1,139 @@
+// From 1920px up the page content scales with the viewport: the content cap grows, so a 2560 or
+// 3440 screen is not a small column in a huge canvas. At 1440 and below nothing moves.
+// Test seam: the visible ink of each public page (the horizontal span of its headings, copy,
+// links, buttons and media, header and footer left out), read at four widths.
+//
+// Run: PLAYWRIGHT_PORT=4736 npx playwright test tests/user-sim/471-ultra-wide-scale.spec.js
+// Evidence run (screenshots + spans to .claude/scratch/44_shots): add ULTRA_SHOTS=1
+//
+// MUTATIONS (each should fail the named test, then be put back):
+//   · Set --ws back to 1 inside the 1920px media block (global.css): "grows" fails at 2560 and 3440.
+//   · Give `.sec` a fixed `max-width:1400px` again: the Discover and Learn rows stop growing.
+//   · Add a 3000px wide element to a page: "no sideways scroll" fails for that page.
+import fs from 'node:fs'
+import path from 'node:path'
+import { test, expect } from './base.js'
+import { go, signIn, watch } from './helpers.js'
+
+// Ink span at 1440, read off the build before this change. A move here is a regression.
+const AT_1440 = {
+  '/': 1336,
+  '/tools': 1348,
+  '/discover': 1240,
+  '/discover/palettes': 1168,
+  '/learn': 1240,
+  '/create/icons': 1282,
+  '/plans': 1240,
+  '/create/palette': 1422,
+}
+// Pages that need a session to render.
+const SIGNED_IN = new Set(['/projects'])
+// The dashboard page keeps its own width; only its shell (header, menus) follows the scale.
+const KEEPS_WIDTH = new Set(['/projects'])
+const PAGES = [...Object.keys(AT_1440), '/discover/gradients', '/learn/colour-contrast', '/create/gradient', '/projects']
+const SHOTS = process.env.ULTRA_SHOTS ? path.join(process.cwd(), '.claude', 'scratch', '44_shots') : null
+
+// Horizontal extent of what the reader sees, ignoring the header, footer and full-bleed backgrounds.
+function inkSpan() {
+  const skip = (el) => el.closest('header, footer, nav, .pnav, [class*="pnav"], [class*="spnav"], .app-footer, .sp-footer, [aria-hidden="true"]')
+  let lo = Infinity
+  let hi = -Infinity
+  for (const el of document.querySelectorAll('h1, h2, h3, p, li, a, button, label, img, canvas, input')) {
+    if (skip(el)) continue
+    const cs = getComputedStyle(el)
+    if (cs.visibility === 'hidden' || cs.display === 'none' || cs.position === 'fixed') continue
+    const r = el.getBoundingClientRect()
+    if (r.width < 4 || r.height < 4 || r.bottom < 0) continue
+    if (r.width >= window.innerWidth - 2) continue
+    lo = Math.min(lo, r.left)
+    hi = Math.max(hi, r.right)
+  }
+  return { lo, hi, span: Math.round(hi - lo) }
+}
+
+// Longest line of body copy, in characters (text length over rendered line count).
+function longestLine() {
+  let worst = 0
+  for (const el of document.querySelectorAll('main p, main li, .sec p, article p')) {
+    const text = (el.textContent || '').trim()
+    if (text.length < 120) continue
+    const range = document.createRange()
+    range.selectNodeContents(el)
+    const tops = new Set()
+    for (const r of range.getClientRects()) if (r.width > 2) tops.add(Math.round(r.top / 4))
+    if (!tops.size) continue
+    worst = Math.max(worst, Math.round(text.length / tops.size))
+  }
+  return worst
+}
+
+async function open(browser, url, width, theme) {
+  const ctx = await browser.newContext({ viewport: { width, height: 1000 }, colorScheme: theme })
+  const page = await ctx.newPage()
+  watch(page, `ultra-wide ${url} ${width}`)
+  if (SIGNED_IN.has(url)) await signIn(page, { plan: 'free', projects: 1 })
+  await go(page, url)
+  await page.waitForTimeout(500)
+  return { ctx, page }
+}
+
+const spans = {}
+
+for (const url of PAGES) {
+  test.describe(`ultra wide ${url}`, () => {
+    for (const theme of ['light', 'dark']) {
+      test(`${theme}: no sideways scroll at 1440, 1920, 2560, 3440; copy lines stay readable`, async ({ browser }) => {
+        for (const w of [1440, 1920, 2560, 3440]) {
+          const { ctx, page } = await open(browser, url, w, theme)
+          const over = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
+          expect(over, `${url} scrolls sideways by ${over}px at ${w}`).toBeLessThanOrEqual(0)
+          const line = await page.evaluate(longestLine)
+          expect(line, `${url} body line of ${line} characters at ${w}`).toBeLessThanOrEqual(95)
+          if (SHOTS) {
+            const slug = (url === '/' ? 'home' : url.slice(1).replace(/\//g, '-'))
+            await page.screenshot({ path: path.join(SHOTS, `${slug}-${w}-${theme}.png`) })
+            const s = await page.evaluate(inkSpan)
+            fs.appendFileSync(path.join(SHOTS, 'spans.jsonl'), JSON.stringify({ url, w, theme, ...s, line }) + '\n')
+          }
+          await ctx.close()
+        }
+      })
+    }
+
+    test('content cap: unchanged at 1440, larger at 2560 and 3440, and it keeps growing', async ({ browser }) => {
+      const got = {}
+      for (const w of [1440, 2560, 3440]) {
+        const { ctx, page } = await open(browser, url, w, 'light')
+        got[w] = (await page.evaluate(inkSpan)).span
+        await ctx.close()
+      }
+      spans[url] = got
+      if (AT_1440[url]) expect(Math.abs(got[1440] - AT_1440[url]), `${url} at 1440 moved: ${got[1440]} vs ${AT_1440[url]}`).toBeLessThanOrEqual(6)
+      if (KEEPS_WIDTH.has(url)) return
+      expect(got[2560], `${url} 2560 vs 1440`).toBeGreaterThan(got[1440] * 1.08)
+      expect(got[3440], `${url} 3440 vs 2560`).toBeGreaterThan(got[2560] * 1.08)
+    })
+  })
+}
+
+test('root tokens: the scale is 1 up to 1920 and rises after it', async ({ browser }) => {
+  const read = async (w) => {
+    const ctx = await browser.newContext({ viewport: { width: w, height: 900 } })
+    const page = await ctx.newPage()
+    await go(page, '/plans')
+    const v = await page.evaluate(() => ({
+      ws: getComputedStyle(document.documentElement).getPropertyValue('--ws').trim(),
+      max: getComputedStyle(document.documentElement).getPropertyValue('--page-content-max').trim(),
+      font: getComputedStyle(document.documentElement).fontSize,
+    }))
+    await ctx.close()
+    return v
+  }
+  const a = await read(1440)
+  expect(a.font).toBe('16px')
+  expect(a.max).toBe('1680px')
+  const b = await read(2560)
+  const c = await read(3440)
+  expect(parseFloat(c.font)).toBeGreaterThan(parseFloat(b.font))
+  expect(parseFloat(b.font)).toBeGreaterThan(16)
+})

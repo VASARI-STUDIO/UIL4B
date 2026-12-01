@@ -34,7 +34,7 @@
 .ht.ht :focus-visible { outline: 2px solid #EFEEEA; outline-offset: 2px; }
 @media (max-width: 767px) { .ht { padding-inline: 20px; } }
 
-.ht-in { max-width: 1336px; margin: 0 auto; }
+.ht-in { max-width: calc(1336px * var(--ws, 1)); margin: 0 auto; }
 .ht-h { margin: 0; max-width: 760px; font-size: 40px; font-weight: 600; line-height: 1.02; letter-spacing: -.04em; text-wrap: balance; }
 .ht-h:focus { outline: none; }
 @media (min-width: 768px) { .ht-h { font-size: 48px; } }
