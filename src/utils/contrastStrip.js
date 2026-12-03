@@ -74,14 +74,15 @@ export function roleName(role, harmony = 'auto') {
  * @param {{fg: string, bg: string, fgRole?: string|null, bgRole?: string|null, ratio: number}[]} pairs
  * @returns {{job: string, title: string, note?: string, pairs: object[]}[]} groups with no pairs are left out
  */
-export function groupPairs(pairs) {
+export function groupPairs(pairs, { failuresFirst = false } = {}) {
+  const failing = (p) => (p.ratio < 4.5 ? 0 : 1)
   return JOBS
     .map((job) => ({
       job,
       ...JOB_GROUPS[job],
       pairs: pairs
         .filter((p) => pairJob(p.fg, p.bg, p.fgRole, p.bgRole) === job)
-        .sort((a, b) => b.ratio - a.ratio),
+        .sort((a, b) => (failuresFirst ? failing(a) - failing(b) : 0) || b.ratio - a.ratio),
     }))
     .filter((g) => g.pairs.length > 0)
 }

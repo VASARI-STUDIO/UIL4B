@@ -9,6 +9,7 @@ import useMediaQuery from '../hooks/useMediaQuery'
 import { useProject } from '../contexts/ProjectContext'
 import { parseHandoff, roleAt, WHITE, NEAR_BLACK } from '../utils/contrastHandoff'
 import { groupPairs, pairJob, roleName } from '../utils/contrastStrip'
+import { applyFixToPalette, columnOfRole, pushPaletteHistory, tintFix } from '../utils/contrastFixes'
 import { derivePaletteRoles } from '../utils/palettePreviewRoles'
 import { autoTonalFromSeed, contrastRatio, generateHarmony, nearestPassingLightness } from '../utils/colors'
 import { PAIR_VIEWS, legendLede } from '../utils/palettePairSizes'
@@ -125,7 +126,7 @@ function kitFrom(palette) {
   const harmony = palette?.harmony || 'auto'
   const named = (list) => {
     const seen = new Set()
-    return list.map(normaliseHex).slice(0, 7)
+    return list.map(normaliseHex)
       .map((hex, i) => ({ hex, role: roleAt(i), name: roleName(roleAt(i), harmony) }))
       .filter((c) => c.hex && (seen.has(c.hex) ? false : (seen.add(c.hex), true)))
   }
@@ -245,8 +246,8 @@ function HexField({ id, label, short, roleText, raw, valid, committed, onRaw, on
   )
 }
 
-export default function ContrastChecker({ onCopy }) {
-  const { design } = useProject()
+export default function ContrastChecker({ onCopy, toast }) {
+  const { design, setPalette } = useProject()
   // A shared link (?fg=6B7280&bg=FFFFFF) seeds the pair once on load. Each side
   // is validated on its own; an invalid or missing value falls back to the
   // default. The address bar is never written afterwards.
@@ -313,7 +314,8 @@ export default function ContrastChecker({ onCopy }) {
   const harmony = design?.palette?.harmony || 'auto'
   const { colours: kit, own: hasPalette } = useMemo(() => kitFrom(design?.palette), [design?.palette])
   const pairs = useMemo(() => pairsFrom(kit), [kit])
-  const pairGroups = useMemo(() => groupPairs(pairs), [pairs])
+  const pairGroups = useMemo(() => groupPairs(pairs, { failuresFirst: true }), [pairs])
+  const passingPairs = pairs.filter((p) => p.ratio >= 4.5).length
   // Nine swatches, as drawn: the kit in slot order, then the two poles every kit
   // is read against.
   const swatches = useMemo(() => {
@@ -321,9 +323,11 @@ export default function ContrastChecker({ onCopy }) {
     for (const pole of [{ hex: '#FFFFFF', name: 'White' }, { hex: '#0B0C0E', name: 'Near black' }]) {
       if (!out.some((s) => s.hex === pole.hex)) out.push(pole)
     }
-    return out.slice(0, 9)
+    return out
   }, [kit])
   const [showAllPairs, setShowAllPairs] = useState(false)
+  const [applied, setApplied] = useState(0)
+  const narrowActions = useMediaQuery('(max-width: 399px)')
 
   // NEAREST PASSING COLOURS. The next level this pair misses: AA body (4.5:1)
   // first, then AAA body (7:1). nearestPassingLightness scans both directions
@@ -401,6 +405,40 @@ export default function ContrastChecker({ onCopy }) {
   const sideRole = (hex, role) => sideName(hex, role, null)
   const sideNames = { text: sideName(fg, fgRole, 'text'), background: sideName(bg, bgRole, 'background') }
 
+  // A side that is one of the palette's own colours is fixed with a step of its
+  // own tint ramp; any other colour keeps the nearest-lightness hex above.
+  const ownedName = (hex, role) => (hasPalette
+    ? (role ? roleName(role, harmony) : swatches.find((s) => s.hex === hex)?.name)
+    : null) || null
+  const shownFixes = fixes.map((fix) => {
+    const sideHex = fix.side === 'text' ? fg : bg
+    const role = fix.side === 'text' ? fgRole : bgRole
+    const name = ownedName(sideHex, role)
+    if (!name) return fix
+    const t = tintFix(sideHex, fix.side === 'text' ? bg : fg, goalMin)
+    if (!t) return fix
+    const column = handoff.from === 'palette' && role ? columnOfRole(design?.palette?.colors, role) : -1
+    return {
+      ...fix,
+      hex: t.hex,
+      ratio: t.ratio,
+      fg: fix.side === 'text' ? t.hex : fg,
+      bg: fix.side === 'text' ? bg : t.hex,
+      tint: t.label,
+      name,
+      column,
+    }
+  })
+  const applyToPalette = (fix) => {
+    const res = applyFixToPalette(design?.palette, fix.column, fix.hex)
+    if (!res) return
+    pushPaletteHistory(res.entry)
+    setPalette(res.palette)
+    setApplied((n) => n + 1)
+    applyFix(fix)
+    toast?.(`${fix.name} updated in your palette.`)
+  }
+
   // PALETTE CONTEXT. With a palette, the previews are painted in its roles and only
   // the parts that do the pair's job take the pair; the switch turns that off. A
   // side's role is its hand-off role while it is unchanged, else the kit role of
@@ -434,7 +472,9 @@ export default function ContrastChecker({ onCopy }) {
         to: '/create/palette',
         label: 'Back to palette',
         text: 'Palette',
-        hint: "Back to your palette. Fixes here don't change it yet.",
+        hint: applied
+          ? `Back to your palette. ${applied} ${applied === 1 ? 'change' : 'changes'} applied.`
+          : 'Back to your palette. Fixes stay here until you apply them.',
         history: false,
       }
     : undefined
@@ -585,7 +625,7 @@ export default function ContrastChecker({ onCopy }) {
               value={target}
               onChange={setTarget}
             />
-            <div className="cc-swatches" role="group" aria-label={`Palette colours for the ${target}`}>
+            <div className="cc-swatches rail-overflow" role="group" aria-label={`Palette colours for the ${target}`}>
               {swatches.map((s) => {
                 const on = s.hex === current
                 return (
@@ -607,6 +647,9 @@ export default function ContrastChecker({ onCopy }) {
           </div>
 
           <section className="cc-pairs" aria-labelledby="cc-pairs-title">
+            {hasPalette && pairs.length > 0 && (
+              <p className="cc-pairs-summary">{passingPairs} of {pairs.length} {pairs.length === 1 ? 'pair passes' : 'pairs pass'} AA for body text</p>
+            )}
             <h2 id="cc-pairs-title" className="tl-sec-label">{hasPalette ? 'Pairs to check in your palette' : 'Pairs to check'}</h2>
             <p className="cc-lede">
               {hasPalette ? 'Pick one to check it.' : 'From the colours your base generates. Build a palette to check your own.'}
@@ -715,14 +758,23 @@ export default function ContrastChecker({ onCopy }) {
                         {goal.level === 'AA' ? 'To reach AA (4.5:1) for body text, change one colour:' : 'To reach AAA (7:1), change one colour:'}
                       </p>
                       <div className="cc-fixes">
-                        {fixes.map((fix) => (
+                        {shownFixes.map((fix) => (
                           <div key={fix.key} className="cc-fix">
                             <span className="cc-fix-chip" ref={pairRef(fix.fg, fix.bg)} aria-hidden="true">Aa</span>
                             <span className="cc-fix-desc">
-                              <span className="cc-fix-line">{fix.verb} {sideNames[fix.side]} to <strong>{fix.hex}</strong></span>
+                              {fix.tint ? (
+                                <span className="cc-fix-line">Use {fix.name} {fix.tint} (<strong>{fix.hex}</strong>)</span>
+                              ) : (
+                                <span className="cc-fix-line">{fix.verb} {sideNames[fix.side]} to <strong>{fix.hex}</strong></span>
+                              )}
                               <span className="cc-fix-ratio cc-tone--ok">{ratioStr(fix.ratio)}:1</span>
                             </span>
                             <ToolButton variant="quiet" className="cc-fix-use" aria-label={`Use ${fix.hex} for the ${fix.side}`} onClick={() => applyFix(fix)}>Use</ToolButton>
+                            {fix.column >= 0 && (narrowActions ? (
+                              <ToolButton variant="square" icon="check" className="cc-fix-apply" aria-label={`Apply to palette: ${fix.name} ${fix.hex}`} title="Apply to palette" onClick={() => applyToPalette(fix)} />
+                            ) : (
+                              <ToolButton variant="quiet" className="cc-fix-apply" onClick={() => applyToPalette(fix)}>Apply to palette</ToolButton>
+                            ))}
                             <ToolButton variant="square" icon="copy" className="cc-fix-copy" aria-label={`Copy ${fix.hex}`} title={`Copy ${fix.hex}`} onClick={() => onCopy?.(fix.hex)} />
                           </div>
                         ))}
@@ -749,6 +801,11 @@ export default function ContrastChecker({ onCopy }) {
                         <span className="cc-fix-ratio" data-t="4.50:1" />
                       </span>
                       <ToolButton variant="quiet" className="cc-fix-use" tabIndex={-1}><span data-t="Use" /></ToolButton>
+                      {narrowActions ? (
+                        <ToolButton variant="square" icon="check" className="cc-fix-apply" tabIndex={-1} />
+                      ) : (
+                        <ToolButton variant="quiet" className="cc-fix-apply" tabIndex={-1}><span data-t="Apply to palette" /></ToolButton>
+                      )}
                       <ToolButton variant="square" icon="copy" className="cc-fix-copy" tabIndex={-1} />
                     </div>
                   ))}

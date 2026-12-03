@@ -548,7 +548,8 @@ test.describe('Contrast Checker · a thumb on a phone', () => {
     const read = await page.evaluate(() => {
       const vw = window.innerWidth
       const wide = [...document.querySelectorAll('.cc *')]
-        .filter((el) => !el.closest('.sr-only') && el.getClientRects().length)
+        // A rail scrolls its own overflow (.rail-overflow), so its tail sits past the edge by design.
+        .filter((el) => !el.closest('.sr-only') && !el.closest('.rail-overflow') && el.getClientRects().length)
         .map((el) => ({ cls: String(el.className).slice(0, 40) || el.tagName, right: Math.round(el.getBoundingClientRect().right) }))
         .filter((x) => x.right > vw + 1)
       return { vw, scrollW: document.documentElement.scrollWidth, wide }

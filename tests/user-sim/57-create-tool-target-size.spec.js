@@ -152,6 +152,9 @@ test.describe('Palette Builder adjustment sliders are draggable on a phone', () 
     ['#plb-temp', 'Temperature'],
   ]
 
+  // The Adjust bar shows one slider at a time on a phone, the one a pill picks
+  // (Hue to begin with), so each slider is measured once its pill is chosen, and
+  // the pills are held to the same floor.
   test('all four are at least 24px tall at 390px', async ({ page }) => {
     watch(page, 'a designer nudging a palette one-handed on a phone')
     await page.setViewportSize({ width: 390, height: 844 })
@@ -160,8 +163,13 @@ test.describe('Palette Builder adjustment sliders are draggable on a phone', () 
     await settle(page)
 
     const short = []
+    const pills = page.getByRole('group', { name: 'Adjustment to show' })
     for (const [selector, label] of SLIDERS) {
+      await pills.getByRole('button', { name: label }).click()
       const el = page.locator(selector)
+      await expect(el).toBeVisible()
+      const pill = await pills.getByRole('button', { name: label }).boundingBox()
+      if (pill.height < MIN) short.push(`${label} pill: ${pill.height.toFixed(1)}px`)
       // POSITIVE CONTROL: it is the range input the label names, not a wrapper.
       await expect(el).toHaveAttribute('type', 'range')
       const box = await el.boundingBox()
@@ -227,18 +235,13 @@ test.describe('the small in-page controls that actually do something', () => {
     // it to `center` and every number drifts into the middle of the column.
     //
     // ASSERTED AT 390px, AND ONLY THERE, because that is the only width where
-    // "a column of digits" exists. `.plb-adjust-fields` is a grid that runs
-    // `repeat(auto-fit, minmax(min(100%, 232px), 1fr))`, so on desktop the four
-    // values sit SIDE BY SIDE and having four different right edges is correct.
-    // Measured:
-    //   1440px  rights 371 / 642 / 912 / 1183, all on one row  (4 x 1)
-    //    640px  rights 312 / 627, two rows                     (2 x 2)
-    //    390px  rights 378 / 378 / 378 / 378, four rows        (1 x 4)
-    // The first draft of this test asserted a shared edge at 1440 and failed
-    // on a layout that was never wrong.
+    // "a column of digits" exists: below 720px the bar shows one slider at a time,
+    // so each field's value is measured in turn (its pill is chosen first) and the
+    // four must end on one right edge. From 720px the four sit side by side and
+    // having four different right edges is correct.
     await page.setViewportSize({ width: 390, height: 844 })
     await go(page, '/create/palette')
-    await expect(page.locator('.plb-adjust .tl-slider-v').first()).toBeVisible()
+    await expect(page.locator('.plb-adjust .plb-adjust-one .tl-slider.is-chosen .tl-slider-v')).toBeVisible()
     await settle(page)
 
     // MEASURE THE TEXT, NOT THE BOX. The box is a fixed 34px and never moves,
@@ -248,32 +251,28 @@ test.describe('the small in-page controls that actually do something', () => {
     // exactly that, and the mutation proved it: re-centring the values left the
     // test green. A Range over the text node reports where the digits actually
     // sit.
-    const vals = await page.evaluate(() => {
-      const list = [...document.querySelectorAll('.plb-adjust .tl-slider-v')]
-      return list.map((v) => {
-        const box = v.getBoundingClientRect()
-        // Hue's degree sign hangs past the column on purpose (.plb-deg), so
-        // measure up to the end of the digits, not the end of the element.
-        const range = document.createRange()
-        range.selectNodeContents(v)
-        const deg = v.querySelector('.plb-deg')
-        if (deg) range.setEndBefore(deg)
-        const text = range.getBoundingClientRect()
-        return {
-          right: Math.round(text.right),
-          top: Math.round(box.top),
-          // how far the digits stop short of the box's right edge
-          inset: Math.round(box.right - text.right),
-        }
-      })
+    const readValue = () => page.evaluate(() => {
+      const v = document.querySelector('.plb-adjust .plb-adjust-one .tl-slider.is-chosen .tl-slider-v')
+      const box = v.getBoundingClientRect()
+      // Hue's degree sign hangs past the column on purpose (.plb-deg), so
+      // measure up to the end of the digits, not the end of the element.
+      const range = document.createRange()
+      range.selectNodeContents(v)
+      const deg = v.querySelector('.plb-deg')
+      if (deg) range.setEndBefore(deg)
+      const text = range.getBoundingClientRect()
+      return {
+        right: Math.round(text.right),
+        // how far the digits stop short of the box's right edge
+        inset: Math.round(box.right - text.right),
+      }
     })
-    expect(vals.length, 'the four adjustment sliders each have a value').toBeGreaterThanOrEqual(4)
-    // POSITIVE CONTROL: they really are stacked here, so a shared right edge
-    // means alignment rather than four boxes sitting on top of each other.
-    expect(
-      new Set(vals.map((v) => v.top)).size,
-      'the four values should be on four separate rows at 390px',
-    ).toBe(vals.length)
+    const vals = []
+    for (const name of ['Hue', 'Saturation', 'Tone', 'Temperature']) {
+      await page.getByRole('group', { name: 'Adjustment to show' }).getByRole('button', { name }).click()
+      vals.push(await readValue())
+    }
+    expect(vals.length, 'the four adjustment sliders each have a value').toBe(4)
     expect(
       new Set(vals.map((v) => v.right)).size,
       `the digits no longer share a right edge: ${vals.map((v) => v.right).join(', ')}`,

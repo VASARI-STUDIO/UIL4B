@@ -67,7 +67,8 @@ const audit = (page) => page.evaluate(() => {
     // A radio or checkbox drawn small inside a labelled row is not the target; its label is.
     if (el.matches('input[type=checkbox], input[type=radio]') && el.closest('label')) continue
     if (r.width < 43.5 || r.height < 43.5) bad.push(`target ${Math.round(r.width)}x${Math.round(r.height)}: ${name(el)} "${(el.getAttribute('aria-label') || el.textContent || '').trim().slice(0, 20)}"`)
-    if (r.right > vw + 0.5 || r.left < -0.5) bad.push(`control past the edge: ${name(el)} ${Math.round(r.left)}-${Math.round(r.right)}`)
+    // A scrolling rail holds its items past the edge by design; the rail itself is held to the screen.
+    if (!el.closest('.rail-overflow') && (r.right > vw + 0.5 || r.left < -0.5)) bad.push(`control past the edge: ${name(el)} ${Math.round(r.left)}-${Math.round(r.right)}`)
     if (el.tagName === 'BUTTON' && el.scrollWidth > el.clientWidth + 1) bad.push(`label cut: ${name(el)} "${el.textContent.trim().slice(0, 20)}"`)
     if (el.tagName === 'TEXTAREA' && el.scrollHeight > el.clientHeight + 1) bad.push(`textarea cuts its text: ${el.scrollHeight} > ${el.clientHeight}`)
   }
