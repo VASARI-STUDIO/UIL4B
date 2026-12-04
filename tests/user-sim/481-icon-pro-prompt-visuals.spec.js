@@ -36,7 +36,7 @@ async function pressCustom(page) {
   await page.getByRole('radiogroup', { name: 'Export size' }).getByRole('radio', { name: /^Custom/ }).click()
 }
 async function pressPng(page) {
-  await page.getByRole('button', { name: 'Download, choose a format', exact: true }).click()
+  await page.getByRole('button', { name: 'Download formats', exact: true }).click()
   await page.getByRole('menuitemradio').filter({ hasText: /^PNG 24px/ }).click()
 }
 async function pressMixedPair(page) {
@@ -92,7 +92,7 @@ test('no text in the pictures is under 12px', async ({ browser }) => {
 
 test('at 390 the picture stays inside the prompt', async ({ browser }) => {
   const { ctx, page } = await openEditor(browser, 390, 844)
-  await page.getByRole('button', { name: 'Download, choose a format', exact: true }).click()
+  await page.getByRole('button', { name: 'Download formats', exact: true }).click()
   await page.getByRole('menuitemradio').filter({ hasText: /^PNG/ }).first().click()
   const dlg = dialog(page, 'export-png')
   await expect(dlg).toBeVisible()

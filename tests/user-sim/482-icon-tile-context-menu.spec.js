@@ -76,9 +76,8 @@ test('a press outside closes it', async ({ browser }) => {
 
 test('the menu stays inside the viewport', async ({ browser }) => {
   const { ctx, page, cell } = await open(browser, { width: 390, height: 600 })
-  const box = await cell.boundingBox()
-  // A press at the very corner of the screen would put a 192px menu half outside it.
-  await cell.click({ button: 'right', position: { x: box.width - 2, y: box.height - 2 } })
+  // A context-menu event at the very corner of the screen would put a 192px menu half outside it.
+  await cell.dispatchEvent('contextmenu', { clientX: 388, clientY: 598, bubbles: true, cancelable: true })
   await expect(menu(page)).toBeVisible()
   const m = await menu(page).boundingBox()
   expect(m.x).toBeGreaterThanOrEqual(0)
