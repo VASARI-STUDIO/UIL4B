@@ -13,27 +13,11 @@ export const DEFAULT_EXPORT_SIZE = 24
 export const CUSTOM_SIZE_MIN = 8
 export const CUSTOM_SIZE_MAX = 1024
 
-/**
- * Below this viewport width the rail would drop the 20 cell. No width does: every preset has a chip,
- * and on a phone the rail scrolls sideways inside the sheet instead.
- */
-export const NARROW_RAIL_BELOW = 0
-
 /** The size the stage draws the icon at, whatever the export size. */
 export const INSPECT_PX = 160
 export const INSPECT_PX_SHEET = 88
 
 export const isPresetSize = (n) => ICON_SIZE_PRESETS.includes(Number(n))
-
-/** The presets the rail shows: all five, or four when the row is too narrow for six cells. */
-export const railPresets = (narrow) => (narrow ? ICON_SIZE_PRESETS.filter((n) => n !== 20) : ICON_SIZE_PRESETS)
-
-/**
- * Whether pressing Custom is itself the Pro prompt for this viewer. Only when every free size has
- * a cell on the rail: where the rail drops the 20 cell, Custom is the way to a free 20, so it
- * opens the field and only a size outside the five presets goes to the prompt.
- */
-export const customOpensProPrompt = ({ isPro, narrow }) => !isPro && railPresets(narrow).length === ICON_SIZE_PRESETS.length
 
 /**
  * Read what was typed into the custom field.

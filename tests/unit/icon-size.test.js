@@ -4,7 +4,6 @@
 //   - a fresh customiser exports at 24, and the rail offers 16, 20, 24, 32 and 48;
 //   - the custom field takes whole numbers from 8 to 1024 and moves anything else to the nearest end,
 //     saying so (`clamped`); empty or non-numeric input is refused so the caller can revert;
-//   - on a row too narrow for six cells the 20 cell goes and the other four stay in order;
 //   - a typed size equal to a preset IS that preset (so "custom" only means a size the rail has no cell for);
 //   - a free or signed-out viewer's committed custom size is a Pro setting; a preset never is; Pro has none.
 //
@@ -12,13 +11,12 @@
 // HOW TO SEE EACH FAIL (src/utils/iconSize.js):
 //   isProSetting returns false for a non-Pro custom size -> "a free viewer's custom size is a Pro setting"
 //   DEFAULT_EXPORT_SIZE = 48                              -> "a fresh open exports at 24"
-//   railPresets keeps 20 when narrow                       -> "a narrow rail drops the 20 cell"
 //   parseCustomSize stops clamping at 1024                 -> "2000 is moved to 1024"
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
   CUSTOM_SIZE_MAX, CUSTOM_SIZE_MIN, DEFAULT_EXPORT_SIZE, ICON_SIZE_PRESETS,
-  isPresetSize, isProSetting, parseCustomSize, railPresets,
+  isPresetSize, isProSetting, parseCustomSize,
 } from '../../src/utils/iconSize.js'
 
 test('the five free presets are 16, 20, 24, 32 and 48, in that order', () => {
@@ -48,19 +46,6 @@ test('isPresetSize is true for the five presets, as numbers or digit strings', (
 test('isPresetSize is false for anything else', () => {
   for (const n of [0, 8, 12, 15, 17, 40, 64, 128, 1024, -24, 24.5, NaN]) assert.equal(isPresetSize(n), false, `${n}`)
   for (const v of [undefined, null, '', 'abc']) assert.equal(isPresetSize(v), false, `${String(v)}`)
-})
-
-test('railPresets(false) offers all five presets', () => {
-  assert.deepEqual([...railPresets(false)], [16, 20, 24, 32, 48])
-})
-
-test('a narrow rail drops the 20 cell and keeps the other four in order', () => {
-  assert.deepEqual([...railPresets(true)], [16, 24, 32, 48])
-})
-
-test('railPresets does not change the shared preset list', () => {
-  railPresets(true)
-  assert.deepEqual([...ICON_SIZE_PRESETS], [16, 20, 24, 32, 48])
 })
 
 test('parseCustomSize reads a plain integer inside the range as it stands', () => {
@@ -126,16 +111,6 @@ test('an unknown plan is treated as not Pro', () => {
   assert.equal(isProSetting({ size: 40, isPro: undefined }), true)
   assert.equal(isProSetting({ size: 40 }), true)
   assert.equal(isProSetting({ size: 24 }), false)
-})
-
-// MUTATIONS (src/utils/iconSize.js):
-//   customOpensProPrompt ignores `narrow` (returns !isPro) -> "on a narrow rail Custom is not the Pro prompt, so a free 20 is reachable"
-import { customOpensProPrompt } from '../../src/utils/iconSize.js'
-
-test('on a narrow rail Custom is not the Pro prompt, so a free 20 is reachable', () => {
-  assert.equal(customOpensProPrompt({ isPro: false, narrow: false }), true)
-  assert.equal(customOpensProPrompt({ isPro: false, narrow: true }), false)
-  assert.equal(customOpensProPrompt({ isPro: true, narrow: false }), false)
 })
 
 // A saved icon can open on Pro settings for a viewer whose Pro has lapsed. Once the plan is known

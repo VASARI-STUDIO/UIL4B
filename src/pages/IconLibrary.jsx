@@ -55,7 +55,7 @@ import {
 import { MITER_LIMIT, applyBake, measureBake, namesAStroke, viewBoxText } from '../utils/iconBake'
 import {
   CUSTOM_SIZE_MAX, CUSTOM_SIZE_MIN, DEFAULT_EXPORT_SIZE, ICON_SIZE_PRESETS, INSPECT_PX, INSPECT_PX_SHEET,
-  NARROW_RAIL_BELOW, freeSettings, isPresetSize, isProSetting, parseCustomSize, railPresets,
+  freeSettings, isPresetSize, isProSetting, parseCustomSize,
 } from '../utils/iconSize'
 import {
   DEFAULT_LINE_CAP, DEFAULT_LINE_JOIN, LINE_CORNERS, LINE_ENDS, LINE_STYLES, isProLineStyle, lineStyleOf,
@@ -1775,7 +1775,6 @@ function IconCustomizer({ icon, addMode, isPro, planKnown, saveLimit = Infinity,
   // The size rail. `size` is the committed export size; the rest is the Custom radio
   // and its field. Custom is "open" when it is chosen (or when the size is one the
   // rail has no cell for), and `lastCustom` keeps the last custom value for this open.
-  const narrowRail = useMediaQuery(`(max-width: ${NARROW_RAIL_BELOW - 1}px)`)
   // The editor is a bottom sheet below this width (icon-editor.css), a two-column dialog above it.
   const onSheet = useMediaQuery('(max-width: 767px)')
   // The shortest, narrowest phone: Download is one button that opens the formats menu.
@@ -2642,14 +2641,13 @@ function IconCustomizer({ icon, addMode, isPro, planKnown, saveLimit = Infinity,
   const checkedSizeRadio = () => railRef.current?.querySelector('[role="radio"][aria-checked="true"]')
 
   // ── The size rail ──
-  const railSizes = railPresets(narrowRail)
-  // Custom is chosen, or the size is one the rail has no cell for (20 on a narrow row).
+  const railSizes = ICON_SIZE_PRESETS
+  // Custom is chosen, or the size is one the rail has no cell for.
   const customShown = customOpen || !railSizes.includes(size)
   const customValue = !railSizes.includes(size) ? size : lastCustom
-  // A viewer who is not Pro sees the Pro tag on Custom until it holds a size (the free 20 on a narrow rail).
+  // A viewer who is not Pro sees the Pro tag on Custom until it holds a size.
   const customTagged = !isPro && !(customShown && customValue != null)
-  // The tagged chip is the Pro prompt at every width; only a chip that already holds a size
-  // (the free 20 a narrow rail has no cell for) opens the field.
+  // The tagged chip is the Pro prompt at every width; only a chip that already holds a size opens the field.
   const customPrompts = customTagged
   const pickPreset = (n) => {
     setSize(n); setCustomOpen(false); setSizeText(String(n)); setClampedTo(null); markDirty()
@@ -4182,6 +4180,12 @@ function TileMenu({ items, at, onClose }) {
   )
 }
 
+// The "Cleared N <noun>(s)" toast with an Undo action, shared by the two Clear-all buttons.
+const toastCleared = (count, noun, undo) => {
+  const message = count === 1 ? `Cleared 1 ${noun}` : `Cleared ${count} ${noun}s`
+  window.dispatchEvent(new CustomEvent('uil4b:toast', { detail: { message, type: 'info', action: { label: 'Undo', onAction: undo } } }))
+}
+
 export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
   const { isPro, plan, planKnown } = useSubscription()
   const { user, loading: authLoading } = useAuth()
@@ -5306,8 +5310,7 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
       window.dispatchEvent(new CustomEvent('vs-local-change'))
       if (sourceRef.current === 'custom') browseCustom()
     }
-    const message = before.length === 1 ? 'Cleared 1 saved icon' : `Cleared ${before.length} saved icons`
-    window.dispatchEvent(new CustomEvent('uil4b:toast', { detail: { message, type: 'info', action: { label: 'Undo', onAction: undo } } }))
+    toastCleared(before.length, 'saved icon', undo)
   }, [browseCustom])
 
   const handleClearRecents = useCallback(() => {
@@ -5317,8 +5320,7 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
     setRecents([])
     // Undo puts the cleared icons back, in front of anything copied since.
     const undo = () => { restoreRecentIcons(before); setRecents(getRecentIcons()) }
-    const message = before.length === 1 ? 'Cleared 1 recent icon' : `Cleared ${before.length} recent icons`
-    window.dispatchEvent(new CustomEvent('uil4b:toast', { detail: { message, type: 'info', action: { label: 'Undo', onAction: undo } } }))
+    toastCleared(before.length, 'recent icon', undo)
   }, [])
 
   // The dropdown reflects the PACK filter only — an active chip leaves it on
