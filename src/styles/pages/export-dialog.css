@@ -62,6 +62,8 @@
   .xd[data-layout] .xd-tab{padding:0 var(--s-2)}
   .xd[data-layout] .xd-tab::after{left:var(--s-2);right:var(--s-2)}
   .xd[data-layout] .xd-tab-i{display:none}
+  /* Code has two Pro tabs: the lock stays, the word is kept for screen readers only. */
+  .xd[data-layout] .xd-tab .xd-pro > span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 }
 .xd-swap{display:flex;flex-direction:column;gap:var(--s-5);min-width:0;margin:0;padding:0;border:0;animation:xd-swap 150ms var(--ease-out)}
 .xd-step{display:flex;flex-direction:column;gap:var(--s-3);padding-top:var(--s-4);border-top:1px solid var(--border)}
