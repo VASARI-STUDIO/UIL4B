@@ -44,6 +44,9 @@ export function colorEntries(design, { scope = 'system' } = {}) {
 const parts = (path) => path.slice(1).filter((p) => p !== '$root')
 const words = (path) => parts(path).flatMap((p) => String(p).split('-'))
 const cap = (w) => w.charAt(0).toUpperCase() + w.slice(1)
+// Two number words side by side keep an underscore between them, so `alternative-1` 950
+// and `alternative-19` 50 do not both become `alternative1950`.
+const joinWords = (ws) => ws.reduce((out, x, i) => out + (i > 0 && /^\d+$/.test(ws[i - 1]) && /^\d/.test(x) ? '_' : '') + x, '')
 
 // Names the platforms already use for something else: a Swift or Compose token with
 // one of these would shadow the platform's own, so the palette's plain role gets Base.
@@ -52,13 +55,13 @@ const RESERVED = new Set(['primary', 'secondary', 'accent', 'black', 'white', 'c
 /** `successOnDisabled`, `onSurfaceMuted`, `alternative1500`: a Swift property name. */
 export function camelName(path) {
   const w = words(path)
-  const name = w.map((x, i) => (i === 0 ? x : cap(x))).join('')
+  const name = joinWords(w.map((x, i) => (i === 0 ? x : cap(x))))
   return RESERVED.has(name) ? `${name}Base` : name
 }
 
 /** `SuccessOnDisabled`: a Kotlin property name. */
 export function pascalName(path) {
-  const name = words(path).map(cap).join('')
+  const name = joinWords(words(path).map(cap))
   return RESERVED.has(name.toLowerCase()) ? `${name}Base` : name
 }
 
@@ -82,7 +85,10 @@ export function assertUnique(entries, nameOf, label) {
 export const hexNumber = (hex) => `0x${String(hex).slice(1).toUpperCase()}`
 
 // Text placed in a block comment must not close it.
-export const safe = (s) => String(s ?? '').replace(/\*\//g, '* /').replace(/--/g, '- -').replace(/[\r\n]+/g, ' ')
+// Control and line-separator characters become spaces (a form feed ends a `//` comment in
+// Sass), and a run of hyphens becomes one, so no `--` is left to close an XML comment.
+// eslint-disable-next-line no-control-regex -- strips control characters on purpose
+export const safe = (s) => String(s ?? '').replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]+/g, ' ').replace(/\*\//g, '* /').replace(/-{2,}/g, '-')
 
 /** The date the files are stamped with. */
 export const stamp = (date) => date.toISOString().slice(0, 10)

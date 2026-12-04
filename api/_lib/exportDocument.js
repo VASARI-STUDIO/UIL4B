@@ -370,7 +370,8 @@ export async function serveExportDocument(req, res, { verifyIdToken, readUser, c
     return res.status(400).json({ error: `Use ${MAX_COLOURS} colours or fewer`, code: 'too_many_colours' })
   }
   const projectName = typeof body.projectName === 'string' && body.projectName.trim()
-    ? body.projectName.trim().slice(0, MAX_NAME_CHARS)
+    // eslint-disable-next-line no-control-regex -- strips control characters on purpose
+    ? (body.projectName.replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]+/g, ' ').trim().slice(0, MAX_NAME_CHARS) || 'Design System')
     : 'Design System'
 
   let fileOpts = null
