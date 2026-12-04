@@ -110,7 +110,7 @@
 .ied-cus{display:flex;align-items:center}
 .ied-cus-in,.ied-cus-row{display:flex;align-items:center;gap:4px}
 .ied-sizes .ied-numf{width:80px}
-.ied-sizes .ied-numf .ied-in{font-family:var(--mono);font-weight:400}
+.ied-sizes .ied-numf .ied-in{font-family:var(--font);font-weight:400}
 /* the range note floats over the foot of the card, so the row under it keeps its height */
 .ied-cus-clamp{position:absolute;left:50%;bottom:calc(100% + 8px);z-index:2;transform:translateX(-50%);width:max-content;max-width:100%;margin:0;padding:4px 12px;border-radius:var(--radius-control);background:var(--ied-surface);box-shadow:inset 0 0 0 1px var(--ied-hair-s);font-size:13px;line-height:20px;color:var(--ied-ink)}
 
@@ -200,7 +200,7 @@
 .ied .ied-wcustom .ied-rgw{grid-area:rg;margin:0}
 .ied .ied-wcustom .ied-strokehead{grid-area:num;height:auto;margin:0;justify-content:flex-end}
 .ied .ied-wcustom .ied-strokehead .ied-lbl{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-.ied .ied-wcustom .ied-numf .ied-in{font-family:var(--mono);font-weight:400}
+.ied .ied-wcustom .ied-numf .ied-in{font-family:var(--font);font-weight:400}
 .ied .ied-wcustom>.ied-seg{grid-area:seg;margin:0}
 
 /* line style */
@@ -434,6 +434,7 @@ html[data-reduced-motion="true"] .ied-stage-host svg{transition:none}
 
 /* ── touch: 44px targets on the wide dialog too (a tablet) ── */
 @media (pointer:coarse) and (min-width:768px){
+  .ied-bgb{min-width:44px;min-height:44px}
   .ied-tn,.ied .ied-chip,.ied .ied-chip.cpk-trigger,.ied-ib,.ied-seg,.ied-disc,.ied-pj,.ied-ft .dl-main,.ied-ft .dl-more,.ied .ied-pri,.ied-foot-add .ied-ghost,.ied-bgb,.ied-cell-s,.ied-sty-real{height:44px}
   .ied-x{width:44px;height:44px}
   .ied-seg{height:50px}  .ied-seg button{height:44px}
@@ -518,7 +519,7 @@ html[data-reduced-motion="true"] .ied-stage-host svg{transition:none}
   .ied-gsec{display:flex;flex-direction:column;gap:8px}
   .ied-gsec .ied-grounds{width:100%}
   .ied-gsec .ied-bgb{flex:1 1 auto}
-  .ied-bgb{height:44px;padding:0 10px;font-size:14px}
+  .ied-bgb{min-width:44px;height:44px;padding:0 10px;font-size:14px}
   .ied-lblrow{height:auto;min-height:24px;align-items:center}
   .ied-chips{display:grid;grid-template-columns:1fr 1fr;gap:8px}
   .ied-chip,.ied .ied-chip.cpk-trigger{height:44px;padding:0 12px;gap:8px;font-size:14px;line-height:1}

@@ -1602,4 +1602,5 @@ html[data-reduced-motion="true"] .lbry-filter-ind,html[data-reduced-motion="true
 @media (hover:hover){.ic-menu-row:hover{background:var(--v3-rowh)}}
 .ic-menu-row:focus-visible{outline:2px solid var(--v3-ink);outline-offset:-2px;background:var(--v3-rowh)}
 .ic-menu-row:active{background:var(--v3-rowc)}
-@media (prefers-reduced-motion:reduce){.ic-menu{animation:none}.ic-menu-row{transition:none}}
+html[data-reduced-motion="true"] .ic-menu{animation:none}html[data-reduced-motion="true"] .ic-menu-row{transition:none}
+@media (prefers-reduced-motion:reduce){html:not([data-reduced-motion="false"]) .ic-menu{animation:none}html:not([data-reduced-motion="false"]) .ic-menu-row{transition:none}}

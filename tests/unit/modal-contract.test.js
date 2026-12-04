@@ -776,7 +776,8 @@ test('the upgrade dialog offers an explicit way to decline', () => {
 test('the icon editor closes its save panel on Escape before it closes the dialog', () => {
   const src = stripJs(fs.readFileSync(path.join(SRC, 'pages/IconLibrary.jsx'), 'utf8'))
   assert.doesNotMatch(src, /useModalDialog\(closeSavePicker/, 'the save panel went back to being a second modal')
-  const branch = src.match(/if \(e\.key === 'Escape'\) \{\s*if \(savePickerOpenRef\.current\) \{([^}]*)\} else onClose\(\)\s*return\s*\}/)
+  // Other open panels (the Ends popover) may close in between; the dialog closes last.
+  const branch = src.match(/if \(e\.key === 'Escape'\) \{\s*if \(savePickerOpenRef\.current\) \{([^}]*)\}(?:\s*else if \([^)]*\) \{[^}]*\})*\s*else onClose\(\)\s*return\s*\}/)
   assert.ok(branch, 'Escape no longer branches on the open save panel before it closes the dialog')
   assert.match(branch[1], /setSavePickerOpen\(false\)/, 'Escape with the panel open does not close the panel')
   assert.match(src, /!el\.closest\('\[inert\]'\)/, 'the Tab trap no longer skips the inert dialog behind the panel')
