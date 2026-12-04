@@ -172,10 +172,10 @@ test.describe('nav search hover', () => {
   test('the typing is invisible to assistive technology', async ({ page }) => {
     await go(page, ROUTE)
     const field = page.locator(FIELD)
-    await expect(field).toHaveAttribute('aria-label', 'Search UIL4B')
+    await expect(field).toHaveAttribute('aria-label', 'Search UI L4B')
     await field.hover()
     await expect(page.locator('.pnav-search-ph--typing')).toHaveAttribute('aria-hidden', 'true')
-    await expect(field).toHaveAttribute('aria-label', 'Search UIL4B')
+    await expect(field).toHaveAttribute('aria-label', 'Search UI L4B')
   })
 
   test('reduced motion gets the static label and no timer at all', async ({ page }) => {

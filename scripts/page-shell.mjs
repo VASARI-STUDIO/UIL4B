@@ -4,7 +4,7 @@
 // ── What was wrong ──────────────────────────────────────────────────────────
 //
 // Only `/` got a body (scripts/home-shell.mjs). Every tool, Learn and info
-// route was served the generic skeleton: grey boxes and "Loading UIL4B". A
+// route was served the generic skeleton: grey boxes and "Loading UI L4B". A
 // crawler or answer engine that does not run JavaScript read nothing on any of
 // them, including seven long guides whose whole value is their text.
 //
@@ -99,7 +99,7 @@ export function shellContentFor(route, guideBodies = {}) {
 export function pageShellRoot({ h1, intro, prose }) {
   return `${ROOT_OPEN}
   <div class="boot-shell boot-shell-page" id="boot-shell">
-    <span class="boot-status" role="status" aria-live="polite">Loading UIL4B</span>
+    <span class="boot-status" role="status" aria-live="polite">Loading UI L4B</span>
     <div class="boot-decoration" aria-hidden="true">
       <div class="boot-nav">
         ${logoSvg({ attrs: 'class="boot-mark" aria-hidden="true" focusable="false"' })}
@@ -139,6 +139,6 @@ export function assertPageShellApplied(html, content, where) {
   if (content.prose) wanted.push(['the guide text', '<div class="boot-prose"'])
   const missing = wanted.filter(([, needle]) => !html.includes(needle)).map(([label]) => label)
   if (missing.length) {
-    throw new Error(`page-shell: ${where} was written without ${missing.join(', ')}. A crawler would read only "Loading UIL4B".`)
+    throw new Error(`page-shell: ${where} was written without ${missing.join(', ')}. A crawler would read only "Loading UI L4B".`)
   }
 }

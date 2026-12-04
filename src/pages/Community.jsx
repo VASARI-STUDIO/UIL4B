@@ -150,7 +150,7 @@ export default function Community({ toast }) {
       <header className="cm-head">
         <div className="cm-head-copy">
           <h1 className="cm-h1">Community Hub</h1>
-          <p className="cm-lead">Brand kits, exports and inspiration made with UIL4B.</p>
+          <p className="cm-lead">Brand kits, exports and inspiration made with UI L4B.</p>
           <SampleLine />
         </div>
         <div className="cm-head-actions">
@@ -211,7 +211,7 @@ export default function Community({ toast }) {
       {tileMenu.menu}
 
       <section className="cm-close" aria-label="Share your work">
-        <p>Made something with UIL4B?</p>
+        <p>Made something with UI L4B?</p>
         <button type="button" className="cm-btn cm-btn-tonal" onClick={() => hub.ask('pick')} disabled={busy}>Share your work</button>
       </section>
 
