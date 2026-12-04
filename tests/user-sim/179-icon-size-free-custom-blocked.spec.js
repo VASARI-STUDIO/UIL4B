@@ -78,7 +78,7 @@ for (const [who, plan] of [['a signed-in free viewer', 'free'], ['a signed-out v
         await expect(button, `${label} is live`).toBeEnabled()
         await expect(button, `${label} is not aria-disabled`).not.toHaveAttribute('aria-disabled', 'true')
       }
-      await expect(reason(page), 'no preview reason: nothing is previewed any more').toHaveText('')
+      await expect(reason(page), 'no preview reason: nothing is previewed any more').toHaveCount(0)
       await ctx.close()
     })
 
@@ -108,6 +108,6 @@ test('a Pro viewer is never blocked at a custom size, and sees no hint or reason
   await sizeInput(page).press('Enter')
   await expect(primary(page)).toHaveAccessibleName('Copy SVG')
   for (const [label, button] of Object.entries(dimmable(page))) await expect(button, `${label} is dimmed for Pro`).toBeEnabled()
-  await expect(reason(page), 'a Pro viewer is told nothing').toHaveText('')
+  await expect(reason(page), 'a Pro viewer is told nothing').toHaveCount(0)
   await ctx.close()
 })

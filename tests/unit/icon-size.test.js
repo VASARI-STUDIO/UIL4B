@@ -127,3 +127,52 @@ test('an unknown plan is treated as not Pro', () => {
   assert.equal(isProSetting({ size: 40 }), true)
   assert.equal(isProSetting({ size: 24 }), false)
 })
+
+// MUTATIONS (src/utils/iconSize.js):
+//   customOpensProPrompt ignores `narrow` (returns !isPro) -> "on a narrow rail Custom is not the Pro prompt, so a free 20 is reachable"
+import { customOpensProPrompt } from '../../src/utils/iconSize.js'
+
+test('on a narrow rail Custom is not the Pro prompt, so a free 20 is reachable', () => {
+  assert.equal(customOpensProPrompt({ isPro: false, narrow: false }), true)
+  assert.equal(customOpensProPrompt({ isPro: false, narrow: true }), false)
+  assert.equal(customOpensProPrompt({ isPro: true, narrow: false }), false)
+})
+
+// A saved icon can open on Pro settings for a viewer whose Pro has lapsed. Once the plan is known
+// the editor puts them back to free settings (the reset in IconLibrary.jsx), through this function.
+// MUTATIONS (src/utils/iconSize.js):
+//   freeSettings leaves a custom size alone                  -> "a free viewer's saved custom size becomes a preset"
+//   freeSettings resets only one of cap and join             -> "a free viewer's saved Pro line style becomes round ends and corners"
+//   freeSettings changes a Pro viewer's settings             -> "a Pro viewer's saved settings are left alone"
+// MUTATIONS (src/pages/IconLibrary.jsx):
+//   the reset drops its `planKnown` condition                -> "the reset waits for a known plan"
+import fs from 'node:fs'
+import path from 'node:path'
+import { freeSettings } from '../../src/utils/iconSize.js'
+
+test('a free viewer\'s saved custom size becomes a preset', () => {
+  const out = freeSettings({ size: 40, isPro: false, cap: 'round', join: 'round' })
+  assert.deepEqual(out, { size: 24, cap: 'round', join: 'round' })
+  assert.equal(isPresetSize(out.size), true)
+})
+
+test('a free viewer\'s saved Pro line style becomes round ends and corners', () => {
+  assert.deepEqual(freeSettings({ size: 32, isPro: false, cap: 'square', join: 'miter' }), { size: 32, cap: 'round', join: 'round' })
+  assert.deepEqual(freeSettings({ size: 32, isPro: false, cap: 'round', join: 'bevel' }), { size: 32, cap: 'round', join: 'round' })
+  assert.deepEqual(freeSettings({ size: 64, isPro: false, cap: 'butt', join: 'miter' }), { size: 24, cap: 'round', join: 'round' })
+})
+
+test('free settings are left as they are', () => {
+  assert.deepEqual(freeSettings({ size: 48, isPro: false, cap: 'round', join: 'round' }), { size: 48, cap: 'round', join: 'round' })
+})
+
+test('a Pro viewer\'s saved settings are left alone', () => {
+  assert.deepEqual(freeSettings({ size: 64, isPro: true, cap: 'square', join: 'miter' }), { size: 64, cap: 'square', join: 'miter' })
+})
+
+test('the reset waits for a known plan', () => {
+  // `isPro` reads false while billing loads, so a reset before the plan is known would wipe a Pro viewer's settings.
+  const jsx = fs.readFileSync(path.join(process.cwd(), 'src', 'pages', 'IconLibrary.jsx'), 'utf8').replace(/\r\n/g, '\n')
+  assert.match(jsx, /if \(planKnown && isProSetting\(\{ size, isPro, cap, join \}\)\) \{/)
+  assert.match(jsx, /\n\s*planKnown=\{planKnown\}\n\s*saveLimit=/, 'the editor is not told whether the plan is known')
+})

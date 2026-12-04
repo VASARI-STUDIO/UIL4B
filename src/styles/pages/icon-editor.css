@@ -224,7 +224,6 @@
 .ied-code-hd .ied-val{font-variant-numeric:tabular-nums;font-size:12px}
 .ied-code pre{margin:0;padding:0 12px 12px;max-height:200px;overflow:auto;font-family:var(--mono);font-size:12px;line-height:18px;color:var(--ied-m2);white-space:pre-wrap;overflow-wrap:anywhere;scrollbar-width:thin}
 .ied-code .ied-tn{height:32px}
-.ied-code.is-locked pre{-webkit-user-select:none;user-select:none}
 .ied-similar:not([data-ready]){height:0;margin-top:calc(-1 * var(--ied-sg));overflow:hidden}
 /* Styles: this icon in the other styles its pack draws. Tiles keep one height with Real size on or off. */
 .ied-sty .ied-lblrow + .ied-note{margin-top:4px}
@@ -251,8 +250,6 @@ button.ied-sty-all{padding:0;border:0;background:none;font-family:inherit;cursor
 /* ── foot ── */
 .ied-ft{grid-column:2;grid-row:3;padding:12px 24px 20px;background:var(--ied-surface);border-top:1px solid var(--ied-hair);transition:border-color 150ms ease}
 .ied-ft[data-on]{border-top-color:var(--ied-hair-s)}
-.ied-pv{margin:0 0 8px}
-.ied-pv .ied-note{margin:0 0 8px}
 .ied-full{width:100%}
 .ied-foot-row{position:relative;display:flex;gap:8px}
 .ied-foot-pill{margin-top:8px}
@@ -273,9 +270,6 @@ button.ied-sty-all{padding:0;border:0;background:none;font-family:inherit;cursor
 @keyframes ied-tick{from{transform:scale(.93)}to{transform:scale(1)}}
 @media (prefers-reduced-motion:reduce){html:not([data-reduced-motion="false"]) .ied-pchip.is-copied .ied-g.on{animation:none}}
 html[data-reduced-motion="true"] .ied-pchip.is-copied .ied-g.on{animation:none}
-.ied-gochip{flex:none;width:28px;height:28px;border-radius:999px;color:var(--ied-on-pill);position:relative;display:inline-grid;place-items:center;overflow:hidden;--ied-x:24px;--ied-y:-24px;background:var(--ied-pill-chip);transition:background-color var(--dur-1) var(--ied-out)}
-.ied-gochip>svg{grid-area:1/1}
-.ied-gochip>.b{transform:translate(calc(-1 * var(--ied-x)),calc(-1 * var(--ied-y)))}
 
 /* the download split: Download and its formats, one tonal pair */
 .ied-ft .dl-split{position:relative;display:flex;align-items:stretch;flex:1 1 0;min-width:0;gap:1px;min-height:0;isolation:isolate;border-radius:var(--radius-control)}
@@ -286,7 +280,6 @@ html[data-reduced-motion="true"] .ied-pchip.is-copied .ied-g.on{animation:none}
 .ied-ft .dl-more[aria-expanded="true"]{background:var(--ied-sel)}
 .ied-ft .dl-main:disabled,.ied-ft .dl-more:disabled{color:var(--ied-m3);cursor:default;opacity:1}
 .ied-ft .dl-main:active:not(:disabled):not([aria-disabled="true"]),.ied-ft .dl-more:active:not(:disabled):not([aria-disabled="true"]){transform:scale(.97)}
-.ied-ft .dl-split[data-blocked="true"] .dl-main,.ied-ft .dl-split[data-blocked="true"] .dl-more{color:var(--ied-m3);cursor:default}
 .ied-ft .dl-main:focus-visible,.ied-ft .dl-more:focus-visible{outline:var(--focus-w) solid var(--focus-ink);outline-offset:var(--focus-offset)}
 @media (max-width:899px){.ied:has(.dl-more[aria-expanded="true"],.dl-main[aria-expanded="true"]) .ied-scroll:not([data-hide="true"]){opacity:.32}}
 .ied-ft .dl-main[aria-expanded="true"]{background:var(--ied-sel)}
@@ -322,7 +315,6 @@ html[data-reduced-motion="true"] .ied-pchip.is-copied .ied-g.on{animation:none}
 /* ── motion preferences ── */
 @media (hover:hover) and (pointer:fine){
   .ied-pri:hover:not(:disabled){background:var(--ied-pill-h)}
-  .ied-pri:hover .ied-gochip{background:var(--ied-pill-chip-h)}
   .ied-x:hover,.ied-tn:hover,.ied-chip:not([aria-checked="true"]):hover,.ied-tile:not([aria-checked="true"]):hover,.ied-ib:not([aria-pressed="true"]):hover,.ied-sim:hover,.ied-sty-tile:not([aria-pressed="true"]):hover,.ied-ghost:hover{background:var(--ied-tonal-h)}
   .ied-ft .dl-main:hover:not(:disabled):not([aria-disabled="true"]),.ied-ft .dl-more:hover:not(:disabled):not([aria-disabled="true"]){background:var(--ied-tonal-h)}
   .ied-seg button:not([aria-checked="true"]):hover,.ied-cell-s:not([aria-checked="true"]):hover,.ied-pj:not([aria-disabled="true"]):hover,.ied-bgb:hover{background:var(--ied-hov)}
@@ -356,18 +348,14 @@ html[data-reduced-motion="true"] .ied-pchip.is-copied .ied-g.on{animation:none}
 @media (prefers-reduced-motion:reduce){
   html:not([data-reduced-motion="false"]) .ied,html:not([data-reduced-motion="false"]) .ied-overlay{animation:ied-scr 120ms linear both}
   html:not([data-reduced-motion="false"]) .ied-spn{animation:none}
-  html:not([data-reduced-motion="false"]) .ied-pr,html:not([data-reduced-motion="false"]) .ied-g,html:not([data-reduced-motion="false"]) .ied-hd,html:not([data-reduced-motion="false"]) .ied-ft,html:not([data-reduced-motion="false"]) .ied-scroll,html:not([data-reduced-motion="false"]) .ied-gochip{transition:none !important}
+  html:not([data-reduced-motion="false"]) .ied-pr,html:not([data-reduced-motion="false"]) .ied-g,html:not([data-reduced-motion="false"]) .ied-hd,html:not([data-reduced-motion="false"]) .ied-ft,html:not([data-reduced-motion="false"]) .ied-scroll{transition:none !important}
   html:not([data-reduced-motion="false"]) .ied-pr:active:not(:disabled){transform:none}
   html:not([data-reduced-motion="false"]) .ied-stage-host svg{transition:none}
-  html:not([data-reduced-motion="false"]) .ied-pri:hover .ied-gochip>.a,html:not([data-reduced-motion="false"]) .ied-pri:focus-visible .ied-gochip>.a{transform:none}
-  html:not([data-reduced-motion="false"]) .ied-gochip>.b{visibility:hidden}
 }
 html[data-reduced-motion="true"] .ied,html[data-reduced-motion="true"] .ied-overlay{animation:ied-scr 120ms linear both}
-html[data-reduced-motion="true"] .ied-pr,html[data-reduced-motion="true"] .ied-g,html[data-reduced-motion="true"] .ied-hd,html[data-reduced-motion="true"] .ied-ft,html[data-reduced-motion="true"] .ied-scroll,html[data-reduced-motion="true"] .ied-gochip{transition:none !important}
+html[data-reduced-motion="true"] .ied-pr,html[data-reduced-motion="true"] .ied-g,html[data-reduced-motion="true"] .ied-hd,html[data-reduced-motion="true"] .ied-ft,html[data-reduced-motion="true"] .ied-scroll{transition:none !important}
 html[data-reduced-motion="true"] .ied-pr:active:not(:disabled){transform:none}
 html[data-reduced-motion="true"] .ied-stage-host svg{transition:none}
-html[data-reduced-motion="true"] .ied-pri:hover .ied-gochip>.a,html[data-reduced-motion="true"] .ied-pri:focus-visible .ied-gochip>.a{transform:none}
-html[data-reduced-motion="true"] .ied-gochip>.b{visibility:hidden}
 
 /* ── spacing and states the markup needs beyond the sections above ── */
 .ied-cell-s .ied-tag{font-size:12px;line-height:16px}
@@ -398,7 +386,6 @@ html[data-reduced-motion="true"] .ied-gochip>.b{visibility:hidden}
 .ied-disc .ied-bytes{font-size:13px}
 .ied-cus-row .ied-numf{flex:none}
 .ied-cus-row .ied-val{white-space:nowrap}
-.ied-pv .ied-tn{margin:0}
 .ied a.ied-tn{text-decoration:none;color:inherit}
 .ied-paste .ied-note{margin:0 0 12px}
 
@@ -512,11 +499,6 @@ html[data-reduced-motion="true"] .ied-gochip>.b{visibility:hidden}
   .ied-numf .px{top:12px;right:12px;font-size:13px}
   .ied-val{white-space:normal}
 
-  /* the Pro preview line and its way back: a strip under the card */
-  .ied-pv{flex:none;display:flex;align-items:center;gap:12px;margin:0 16px 8px}
-  .ied-pv .ied-note{flex:1;min-width:0;margin:0;font-size:13px;line-height:18px}
-  .ied-pv .ied-tn{flex:none;font-size:13px}
-  .ied-pv.ied-vh{margin:0;gap:0}
 
   /* the inspector */
   .ied-scroll{flex:1 1 auto;grid-column:auto;grid-row:auto;min-height:0;padding:16px 16px 24px;scroll-padding:16px 0 32px;border-top:1px solid transparent}
@@ -631,7 +613,7 @@ html[data-reduced-motion="true"] .ied-gochip>.b{visibility:hidden}
 .ied[data-kb] .ied-foot-pill{width:100%}
 .ied[data-kb="tight"] .ied-hd{height:48px;padding:4px 8px 0 16px}
 .ied[data-kb="tight"] .ied-gb{display:none}
-.ied[data-kb="tight"] .ied-stagecol:not(:has(.ied-cus)),.ied[data-kb="tight"] .ied-pv{display:none}
+.ied[data-kb="tight"] .ied-stagecol:not(:has(.ied-cus)){display:none}
 .ied[data-kb="tight"] .ied-stagecol:has(.ied-cus){padding-top:0;background:transparent;--ied-ink:inherit}
 .ied[data-kb="tight"] .ied-stagecol .ied-fig,.ied[data-kb="tight"] .ied-stagecol .ied-grounds,.ied[data-kb="tight"] .ied-stagecol .ied-sizes-head,.ied[data-kb="tight"] .ied-stagecol .ied-sizes-rail{display:none}
 .ied[data-kb="tight"] .ied-ta{height:64px}
@@ -668,18 +650,14 @@ html[data-reduced-motion="true"] .ied-gochip>.b{visibility:hidden}
   .ied-foot-row[data-sv="true"] .ied-sv .nm,.ied-foot-row[data-sv="true"] .ied-sv .hv{display:none}
   .ied-fe-sv{display:flex;gap:8px;margin:0 0 8px;font-size:13px;line-height:20px;color:var(--ied-ink)}
   .ied-fe-sv svg{flex:none;margin-top:2px}
-  .ied-pv{flex-direction:column;align-items:flex-start;gap:4px}
 }
 @media (max-width:340px) and (max-height:599px){
-  .ied-pv{flex-direction:row;align-items:center;gap:8px;margin-bottom:4px}
-  .ied-pv .ied-tn{width:96px;padding:0 6px;white-space:normal;text-align:center}
-  .ied:has(.ied-pv:not(.ied-vh)) .ied-sizes-head{display:none}
   .ied-ft .dl-main{width:76px;padding:0 8px}
   .ied-sv{flex:1 1 0;width:auto;min-width:0;padding:0 6px;gap:4px}
   .ied-sv .nm{display:inline}
   .ied-foot-pill{flex:none}
   .ied-ft .ied-pri,.ied .ied-ft .ied-pri:has(.ied-pchip){width:auto;padding:0 10px;justify-content:center}
-  .ied-ft .ied-pchip,.ied-ft .ied-gochip{display:none}
+  .ied-ft .ied-pchip{display:none}
   .ied-ft:has(.ied-foot-row[data-sv="true"]) .ied-foot-pill{flex:1 1 0;min-width:0}
 }
 

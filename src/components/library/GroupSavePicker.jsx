@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom'
 import useModalDialog from '../../hooks/useModalDialog'
 import { useProject } from '../../contexts/ProjectContext'
 import { useSubscription } from '../../contexts/SubscriptionContext'
+import { useProModal } from '../../contexts/ProModalContext'
+import { FREE_SAVE_LIMITS } from '../../config/plans'
 import { customIconCounts, customIconRoom, readCustomIcons } from '../../utils/customIcons'
 import SaveRefusal from '../SaveRefusal'
 
@@ -31,6 +33,31 @@ export default function GroupSavePicker({ count, onSave, onClose }) {
   const stored = useMemo(() => readCustomIcons(), [])
   const counts = useMemo(() => customIconCounts(stored), [stored])
   const atProjectLimit = !isPro && Number.isFinite(projectLimit) && projects.length >= projectLimit
+
+  const { openProModal } = useProModal()
+  // A press on a free limit is tried, then answered with the upgrade prompt, not ignored. The picker
+  // closes first so the prompt is the only dialog open.
+  const askForMoreProjects = () => {
+    const cap = Number.isFinite(projectLimit) ? projectLimit : FREE_SAVE_LIMITS.projects
+    onClose()
+    openProModal({
+      gate: 'icon-projects',
+      title: 'You’re at the free project limit',
+      projects: projects.map((p) => ({ name: p.name })),
+      limit: cap,
+      subtitle: `The free plan includes ${cap} projects. Go Pro for unlimited projects and icon saves.`,
+    })
+  }
+  const askForMoreRoom = () => {
+    onClose()
+    openProModal({
+      gate: 'icon-project-full',
+      title: 'This project is at the free icon limit',
+      subtitle: `The free plan saves up to ${limit} icons per project. Go Pro to keep a whole group in one project.`,
+      lock: 'More icons per project are Pro',
+      reason: 'save more icons to this project',
+    })
+  }
 
   const run = (id, name) => {
     const result = onSave(id)
@@ -89,9 +116,8 @@ export default function GroupSavePicker({ count, onSave, onClose }) {
                       key={p.id}
                       type="button"
                       className="igp-pick-row"
-                      aria-disabled={full || undefined}
                       title={full ? `This project is at the free limit of ${limit} icons.` : undefined}
-                      onClick={() => { if (!full) run(p.id, p.name) }}
+                      onClick={() => { if (full) askForMoreRoom(); else run(p.id, p.name) }}
                     >
                       <span className="igp-pick-name">{p.name}</span>
                       <span className="igp-pick-tag">
@@ -123,8 +149,7 @@ export default function GroupSavePicker({ count, onSave, onClose }) {
                   <button
                     type="button"
                     className="igp-pick-row"
-                    aria-disabled={atProjectLimit || undefined}
-                    onClick={() => { if (!atProjectLimit) setNewOpen(true) }}
+                    onClick={() => { if (atProjectLimit) askForMoreProjects(); else setNewOpen(true) }}
                   >
                     <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
                     <span className="igp-pick-name">New project</span>

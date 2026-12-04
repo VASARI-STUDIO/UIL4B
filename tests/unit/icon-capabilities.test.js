@@ -197,3 +197,31 @@ test('likelyKind guesses from the pack alone', () => {
   assert.equal(likelyKind({ cdn: true, pack: 'ph', name: 'star' }), 'fill')
   assert.equal(likelyKind({ custom: true, cdn: true, pack: 'lucide' }), 'fill')
 })
+
+// MUTATIONS (src/utils/iconCapabilities.js):
+//   NO_ENDS loses 'circle'                       -> "a drawing of circles alone has no ends, corners or line styles"
+//   hasEnds becomes `lines`                      -> same test
+//   pastedMulticolour is left out of `row`       -> "pasted multicolour art gets the own-colours row, pasted one-colour art keeps the choice"
+const CIRCLES = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="2"/></svg>'
+
+test('a drawing of circles alone has no ends, corners or line styles, but keeps its width', () => {
+  const c = iconCapabilities(PACK, CIRCLES)
+  assert.equal(c.kind, 'stroke')
+  assert.equal(c.stroke.show, true)
+  assert.equal(c.lineStyle.show, false)
+  assert.equal(c.endsCorners.show, false)
+  assert.equal(readArtwork(CIRCLES).endedN, 0)
+})
+
+test('one path beside the circles brings the ends and corners back', () => {
+  const c = iconCapabilities(PACK, CIRCLES.replace('</svg>', '<path d="M4 4h4"/></svg>'))
+  assert.equal(c.lineStyle.show && c.endsCorners.show, true)
+})
+
+test('pasted multicolour art gets the own-colours row, pasted one-colour art keeps the choice', () => {
+  const multi = iconCapabilities({ pasted: true, svg: MULTI }, MULTI)
+  assert.equal(multi.colour, 'original')
+  assert.equal(multi.coloured, true)
+  const one = iconCapabilities({ pasted: true, svg: FILL }, FILL)
+  assert.equal(one.colour, 'choose')
+})

@@ -101,7 +101,7 @@ for (const [who, plan] of [['a signed-in free viewer', 'free'], ['a signed-out v
     test('pressing Sharp opens the Sharp popup and changes nothing: Round stays, Copy SVG and the rest stay live', async ({ browser }) => {
       const { ctx, page } = await openAs(browser, plan)
       await expect(primary(page)).toHaveAccessibleName('Copy SVG', { timeout: 20_000 })
-      await expect(reason(page), 'no reason line: nothing is previewed any more').toHaveText('')
+      await expect(reason(page), 'no reason line: nothing is previewed any more').toHaveCount(0)
 
       await tile(page, 'Sharp').click()
       await expect(page.getByRole('dialog', { name: 'The Sharp line style is Pro', exact: true })).toBeVisible()
@@ -200,7 +200,7 @@ test('a Pro viewer sees no hint, no reason, and exports the style', async ({ bro
   await expect(page.locator('.ied-tile .ied-tag'), 'a Pro viewer sees no Pro tag on a tile').toHaveCount(0)
   await expect(tile(page, 'Sharp')).toHaveAccessibleName('Sharp')
   await tile(page, 'Sharp').click()
-  await expect(reason(page), 'a Pro viewer is told nothing').toHaveText('')
+  await expect(reason(page), 'a Pro viewer is told nothing').toHaveCount(0)
   await expect(primary(page)).toHaveAccessibleName('Copy SVG')
   for (const [label, button] of Object.entries(dimmable(page))) await expect(button, `${label} is dimmed for Pro`).toBeEnabled()
   await primary(page).click()

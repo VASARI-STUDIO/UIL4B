@@ -1,7 +1,7 @@
 // The customiser's export size: the five free presets, the custom range, and what
 // counts as a Pro setting. DOM-free so the rules are testable on their own.
 
-import { isProLineStyle } from './iconLineStyle.js'
+import { DEFAULT_LINE_CAP, DEFAULT_LINE_JOIN, isProLineStyle } from './iconLineStyle.js'
 
 /** The sizes the rail draws, and the only ones a free viewer can export. */
 export const ICON_SIZE_PRESETS = Object.freeze([16, 20, 24, 32, 48])
@@ -14,7 +14,7 @@ export const CUSTOM_SIZE_MIN = 8
 export const CUSTOM_SIZE_MAX = 1024
 
 /**
- * Below this viewport width the rail drops the 20 cell (it stays reachable as a custom size).
+ * Below this viewport width the rail drops the 20 cell (it stays reachable through Custom, free).
  * That is the editor's phone sheet (under 900px), which shows four presets and Custom.
  */
 export const NARROW_RAIL_BELOW = 900
@@ -27,6 +27,13 @@ export const isPresetSize = (n) => ICON_SIZE_PRESETS.includes(Number(n))
 
 /** The presets the rail shows: all five, or four when the row is too narrow for six cells. */
 export const railPresets = (narrow) => (narrow ? ICON_SIZE_PRESETS.filter((n) => n !== 20) : ICON_SIZE_PRESETS)
+
+/**
+ * Whether pressing Custom is itself the Pro prompt for this viewer. Only when every free size has
+ * a cell on the rail: where the rail drops the 20 cell, Custom is the way to a free 20, so it
+ * opens the field and only a size outside the five presets goes to the prompt.
+ */
+export const customOpensProPrompt = ({ isPro, narrow }) => !isPro && railPresets(narrow).length === ICON_SIZE_PRESETS.length
 
 /**
  * Read what was typed into the custom field.
@@ -55,4 +62,20 @@ export const isProSize = (size) => !isPresetSize(size)
 export function isProSetting({ size, isPro, cap, join }) {
   if (isPro) return false
   return isProSize(size) || isProLineStyle(cap, join)
+}
+
+/**
+ * The settings a viewer who is not Pro may keep: a Pro size becomes the default preset, and a
+ * Pro line style becomes round ends with round corners. Pro viewers, and settings that are
+ * already free, come back unchanged. Use it only once the plan is known: a viewer whose plan is
+ * still loading reads as not Pro.
+ */
+export function freeSettings({ size, isPro, cap, join }) {
+  if (!isProSetting({ size, isPro, cap, join })) return { size, cap, join }
+  const lineIsPro = isProLineStyle(cap, join)
+  return {
+    size: isProSize(size) ? DEFAULT_EXPORT_SIZE : size,
+    cap: lineIsPro ? DEFAULT_LINE_CAP : cap,
+    join: lineIsPro ? DEFAULT_LINE_JOIN : join,
+  }
 }
