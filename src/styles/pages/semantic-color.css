@@ -513,7 +513,7 @@
 .stc .sc-try:active { background: var(--c-bp); color: var(--c-kp); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c-kp) 40%, transparent); }
 .stc .sc-try:focus-visible { outline: 2px solid var(--c-rg); outline-offset: 2px; }
 @media (hover: hover) and (pointer: fine) { .stc .sc-try:hover { background: var(--c-bh); color: var(--c-kh); } .stc .sc-try:active { background: var(--c-bp); color: var(--c-kp); } }
-.stc .sc-sel-list { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.stc .sc-sel-list { display: grid; gap: 6px; margin: 12px 0 0; padding: 0; list-style: none; }
 .stc .sc-sel-list li { display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 14px; border: 1px solid var(--c-i); border-radius: var(--sr-m); background: var(--c-w); color: var(--c-t); font-size: 14px; font-weight: 500; }
 .stc .sc-sel-list li b { margin-left: auto; font-weight: 600; }
 .stc .sc-one { display: none; }
@@ -543,6 +543,8 @@
   .stc .sc-bn { min-height: 0; padding: 8px 12px; }
   .stc .sc-btn.is-ink { height: 44px; }
   .stc .sc-key { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+  .stc .sc-key li { column-gap: 6px; }
+  .stc .sc-key span { font-size: 10.5px; }
   .stc .sc-tr { height: 52px; }
   .stc .sc-fgrid { grid-template-columns: minmax(0, 1fr); gap: 10px; }
   .stc .sc-fd.is-opt, .stc .sc-inc { display: none; }
