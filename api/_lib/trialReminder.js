@@ -66,8 +66,8 @@ export function buildTrialReminder({ trialEnd, amount, currency, interval, local
   const per = INTERVAL_WORD[interval]
   const amountLine = price && per ? `The amount is ${price} ${per}.` : ''
 
-  const subject = `Your UIL4B trial ends on ${d.day} ${d.month}`
-  const chargeLine = `Your free UIL4B trial ends on ${longDate}. That is when your first charge happens.`
+  const subject = `Your UI L4B trial ends on ${d.day} ${d.month}`
+  const chargeLine = `Your free UI L4B trial ends on ${longDate}. That is when your first charge happens.`
   const keepLine = 'If you want to keep Pro, you do not need to do anything.'
   const cancelLine = 'If you would rather not continue, you can cancel in your settings:'
   const cancelNote = 'If you cancel before the trial ends, you keep Pro until the trial ends and nothing is charged.'
@@ -87,7 +87,7 @@ export function buildTrialReminder({ trialEnd, amount, currency, interval, local
     '',
     helpLine,
     '',
-    'UIL4B',
+    'UI L4B',
   ].join('\n')
 
   const p = 'margin:0 0 16px;font-size:16px;line-height:1.5;color:#1f2328;'
@@ -99,7 +99,7 @@ export function buildTrialReminder({ trialEnd, amount, currency, interval, local
     `<p style="${p}">${escapeHtml(cancelLine)} <a href="${escapeHtml(CANCEL_URL)}" style="color:#1f2328;">${escapeHtml(CANCEL_URL)}</a></p>`,
     `<p style="${p}">${escapeHtml(cancelNote)}</p>`,
     `<p style="${p}">${escapeHtml(helpLine)}</p>`,
-    `<p style="${p}">UIL4B</p>`,
+    `<p style="${p}">UI L4B</p>`,
     '</div>',
   ].join('\n')
 

@@ -2,7 +2,7 @@
 // script runs.
 //
 // Every prerendered route except the front door used to ship a grey skeleton and
-// "Loading UIL4B". Crawlers and answer engines that do not run JavaScript read
+// "Loading UI L4B". Crawlers and answer engines that do not run JavaScript read
 // nothing on a tool page or a guide. Now each shell carries the page's h1 and
 // intro, and a Learn guide carries its own text.
 //

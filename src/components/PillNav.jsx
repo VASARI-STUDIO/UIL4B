@@ -807,7 +807,7 @@ function AppHeader() {
             className="pnav-logo"
             to={onDashboard ? '/home' : '/projects'}
             onClick={onLogoClick}
-            aria-label={onDashboard ? 'UIL4B, go to the home page' : 'UIL4B, go to your dashboard'}
+            aria-label={onDashboard ? 'UI L4B, go to the home page' : 'UI L4B, go to your dashboard'}
           >
             <span className="pnav-word"><BrandLockup className="brand-logo-wide" /><BrandSymbol className="brand-logo-narrow" /></span>
           </Link>
@@ -818,7 +818,7 @@ function AppHeader() {
               className="pnav-search-field"
               aria-haspopup="dialog"
               aria-expanded={searchOpen}
-              aria-label="Search UIL4B"
+              aria-label="Search UI L4B"
               onClick={openSearch}
               onPointerEnter={() => setSearchHot(true)}
               onPointerLeave={() => setSearchHot(false)}

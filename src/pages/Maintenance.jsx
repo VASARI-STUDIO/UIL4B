@@ -82,14 +82,14 @@ export default function Maintenance() {
   const status = {
     down: '',
     checking: 'Checking…',
-    up: 'UIL4B is reachable again',
+    up: 'UI L4B is reachable again',
     failed: 'Still unavailable',
   }[state]
 
   return (
     <EdgeScreen
       art={state === 'up' ? 'calm' : 'drain'}
-      title="UIL4B is unavailable"
+      title="UI L4B is unavailable"
       body="Nothing needs doing on your side."
       status={status}
       actions={<EdgePill onClick={check} aria-disabled={checking || undefined} aria-busy={checking || undefined}>Check again</EdgePill>}

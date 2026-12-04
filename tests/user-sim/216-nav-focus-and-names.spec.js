@@ -14,7 +14,7 @@
 //   · Phone tab bar: the current tab carries aria-current, buttons included.
 //   · App footer: the three group labels are h2 headings that compute to the
 //     values the paragraph labels had.
-//   · Marketing logo: its accessible name is "UIL4B home".
+//   · Marketing logo: its accessible name is "UI L4B home".
 //
 // The footer rows hold hand-checked values (11px mono, 700, margin 0 0 3px,
 // line-height 1.65 x 11px), not values read back from the stylesheet.
@@ -158,10 +158,10 @@ for (const size of SIZES) {
     })
   }
 
-  test(`the marketing logo is named "UIL4B home" at ${size.name}`, async ({ browser }) => {
+  test(`the marketing logo is named "UI L4B home" at ${size.name}`, async ({ browser }) => {
     const { ctx, page } = await openPage(browser, size, SIGNED_OUT, '/')
-    await expect(page.getByRole('link', { name: 'UIL4B home', exact: true })).toHaveCount(1)
-    await expect(page.locator('.spnav-mark')).toHaveAccessibleName('UIL4B home')
+    await expect(page.getByRole('link', { name: 'UI L4B home', exact: true })).toHaveCount(1)
+    await expect(page.locator('.spnav-mark')).toHaveAccessibleName('UI L4B home')
     await ctx.close()
   })
 }

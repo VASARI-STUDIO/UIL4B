@@ -174,9 +174,9 @@ async function arriveFromAnotherRoute(page) {
   // The way a visitor leaves a tool for the homepage: the logo takes an app page
   // to the dashboard, and the logo there takes the dashboard to the homepage.
   // Both are client-side route changes, so the document (and its scan) survives.
-  await page.getByRole('link', { name: 'UIL4B, go to your dashboard' }).click()
+  await page.getByRole('link', { name: 'UI L4B, go to your dashboard' }).click()
   await expect(page).toHaveURL(/\/projects$/)
-  await page.getByRole('link', { name: 'UIL4B, go to the home page' }).click()
+  await page.getByRole('link', { name: 'UI L4B, go to the home page' }).click()
   await ready(page, '/home')
 }
 

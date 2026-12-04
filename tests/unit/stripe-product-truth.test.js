@@ -240,7 +240,26 @@ test('findOrCreateProduct still creates the product when there is none', async (
   const result = await findOrCreateProduct(stripe)
   const create = stripe.calls.find((c) => c[0] === 'create')
   assert.ok(create, 'a first run no longer creates the product at all')
-  assert.equal(create[1].name, 'UIL4B Pro')
+  assert.equal(create[1].name, 'UI L4B Pro')
   assert.equal(create[1].description, proProductDescription())
   assert.equal(result.id, 'prod_new')
+})
+
+test('findOrCreateProduct reuses the product under its earlier name instead of creating a second one', async () => {
+  // The product name in code changed; the live product keeps whatever name it has until the owner
+  // renames it, and a lookup by the new name alone would create a duplicate product on the next run.
+  const stripe = fakeStripe([{ id: 'prod_live', name: 'UIL4B Pro', description: proProductDescription() }])
+  const result = await findOrCreateProduct(stripe)
+  assert.equal(result.id, 'prod_live')
+  assert.ok(!stripe.calls.some((c) => c[0] === 'create'), 'it created a duplicate product')
+  assert.ok(!stripe.calls.some((c) => c[0] === 'update'), 'it rewrote the product name the owner set')
+})
+
+test('findOrCreateProduct prefers the product under the current name', async () => {
+  const stripe = fakeStripe([
+    { id: 'prod_old', name: 'UIL4B Pro', description: proProductDescription() },
+    { id: 'prod_now', name: 'UI L4B Pro', description: proProductDescription() },
+  ])
+  const result = await findOrCreateProduct(stripe)
+  assert.equal(result.id, 'prod_now')
 })

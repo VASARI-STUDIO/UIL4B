@@ -36,3 +36,49 @@ test('the checker can see a hit: a value spelt "UIL4B" is caught', () => {
     .filter(([, v]) => /UIL4B/.test(v))
   assert.deepEqual(hits, [['a.b', 'Log in to UIL4B']])
 })
+
+// ── The same rule for the copy that does not live in the locale files ───────
+// Page titles and descriptions, the HTML shell's meta tags, the web manifest and the footer are read as text. Comments are
+// dropped first (they may name a design file), then the few forms that are not visible copy are allowed: URLs and hostnames
+// (uil4b.com), environment variables and test hooks (UIL4B_ / __UIL4B_), and file names (UIL4B-...).
+import { read, stripComments } from './helpers/source-text.js'
+
+const UNSPACED = /UIL4B/i
+const ALLOWED = /(?:https?:\/\/\S*|\buil4b\.com|__UIL4B_\w*|\bUIL4B_\w+|\bUIL4B-[\w-]+|\.uil4b\b)/gi
+const withoutAllowed = (text) => text.replace(ALLOWED, '')
+const stripHtmlComments = (text) => text.replace(/<!--[\s\S]*?-->/g, '')
+
+const VISIBLE_SOURCES = [
+  ['src/data/routeMetaMap.js', (s) => stripComments(s)],
+  ['src/data/routeMetaGated.js', (s) => stripComments(s)],
+  ['src/components/spectrum/SpectrumFooter.jsx', (s) => stripComments(s)],
+  ['src/components/SpectrumNav.jsx', (s) => stripComments(s)],
+  ['index.html', stripHtmlComments],
+  ['public/site.webmanifest', (s) => s],
+]
+
+for (const [file, strip] of VISIBLE_SOURCES) {
+  test(`${file} has no unspaced "UIL4B" in its visible copy`, () => {
+    const text = withoutAllowed(strip(read(file)))
+    const hits = text.split('\n').filter((l) => UNSPACED.test(l)).map((l) => l.trim().slice(0, 80))
+    assert.deepEqual(hits, [], `write "UI L4B" in: ${hits.join(' | ')}`)
+  })
+}
+
+test('the web manifest names the app "UI L4B" in name and short_name', () => {
+  const manifest = JSON.parse(read('public/site.webmanifest'))
+  assert.equal(manifest.name, 'UI L4B')
+  assert.equal(manifest.short_name, 'UI L4B')
+})
+
+test('the home title and the title template carry the spaced name', () => {
+  const meta = read('src/data/routeMetaMap.js')
+  assert.match(meta, /HOME_TITLE = 'UI L4B: /)
+  assert.match(read('src/App.jsx'), /'UI L4B \| Design Toolkit'/)
+})
+
+test('the allow-list lets a URL through and still catches visible copy', () => {
+  assert.equal(UNSPACED.test(withoutAllowed('see https://www.uil4b.com/plans and uil4b.com')), false)
+  assert.equal(UNSPACED.test(withoutAllowed('window.__UIL4B_ROLL_SEED__')), false)
+  assert.equal(UNSPACED.test(withoutAllowed('<title>UIL4B | Plans</title>')), true)
+})

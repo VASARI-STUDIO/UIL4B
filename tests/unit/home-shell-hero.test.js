@@ -202,7 +202,7 @@ test('the readiness door and 04-premium-home still find what they read', () => {
   // has committed something". Rename it and every spec's readiness wait goes
   // blind to the pre-hydration window again.
   assert.match(shell, /<div class="boot-shell boot-shell-home" id="boot-shell">/)
-  assert.match(shell, /<span class="boot-status" role="status" aria-live="polite">Loading UIL4B<\/span>/)
+  assert.match(shell, /<span class="boot-status" role="status" aria-live="polite">Loading UI L4B<\/span>/)
   // 04-premium-home asserts a SINGLE aria-hidden decoration wrapper (a locator
   // matching two would fail on strict mode, not on the assertion) and reads a
   // .boot-card's shimmer through it.

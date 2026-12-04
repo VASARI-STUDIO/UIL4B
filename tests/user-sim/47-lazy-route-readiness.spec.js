@@ -205,7 +205,7 @@ test.describe('a lazy route is only "rendered" once it has actually arrived', ()
    *
    * Caught in the wild by #391: /create/semantic-color under four parallel
    * workers, h1 not found, accessibility snapshot reading
-   * `status: Loading UIL4B` — the boot shell's own live region.
+   * `status: Loading UI L4B` — the boot shell's own live region.
    */
   const ENTRY_BUNDLE = '**/assets/index-*.js'
 
@@ -238,7 +238,7 @@ test.describe('a lazy route is only "rendered" once it has actually arrived', ()
     //
     // This used to assert `shell.own === 0` flat, and that was true of the one
     // skeleton index.html shipped before the route swap: grey boxes, a
-    // `role="status"` reading "Loading UIL4B", and no `<main>` at all.
+    // `role="status"` reading "Loading UI L4B", and no `<main>` at all.
     // `scripts/prerender.mjs` writes TWO variants now. The plain one is
     // unchanged. `/` gets `.boot-shell-home`, which paints the REAL Spectrum
     // hero — a `<main>` holding `h1.sp-hero-h1` with the approved sentence,
