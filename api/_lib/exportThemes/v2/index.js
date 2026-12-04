@@ -45,6 +45,11 @@ const PLACE_PHONE = 'Your phone number'
 const KINDS = { serif: 'serif', 'sans-serif': 'sans', monospace: 'mono', display: 'sans', handwriting: 'sans' }
 const kindOf = (family) => KINDS[catalogueEntry(family)?.category] || 'sans'
 
+// Anything in an SVG that can run, load or link out. The kit library inlines the logo's markup into its pages (and the website keeps
+// its own script), so a logo holding any of these is not used: the monogram and name are drawn instead. Checked on the markup as
+// uploaded, before the library's own clean-up, and entities are refused outright so none of these can be spelled around.
+const SVG_HAZARD = /<\s*(?:script|foreignobject|iframe|embed|object|style|link|meta|base|!doctype|!entity)|[\s/"']on[a-z]+\s*=|javascript:|vbscript:|@import|url\(\s*(?!['"]?#)|(?:xlink:)?href\s*=\s*(?!['"]?#)|&#|&[a-z]+;/i
+
 // An SVG logo the project uploaded, as markup; any other kind of logo is drawn as the monogram and name.
 function svgLogo(design) {
   const src = design && typeof design === 'object' && design.logo && typeof design.logo.src === 'string' ? design.logo.src : ''
@@ -52,7 +57,7 @@ function svgLogo(design) {
   if (!m) return null
   try {
     const svg = m[1] ? Buffer.from(m[2], 'base64').toString('utf8') : decodeURIComponent(m[2])
-    return /<svg[\s>]/i.test(svg) && svg.length < 512 * 1024 ? { type: 'lockup', svg } : null
+    return /<svg[\s>]/i.test(svg) && !SVG_HAZARD.test(svg) ? { type: 'lockup', svg } : null
   } catch { return null }
 }
 
@@ -64,6 +69,8 @@ function uniqueNames(list) {
     return n === 1 ? c : { ...c, name: `${c.name} ${n}` }
   })
 }
+
+export { svgLogo }
 
 /** projectToBrand's brand, in the shape the v2 library reads (its brand/schema.md). */
 export function v2BrandFrom(brand, design) {
@@ -117,6 +124,16 @@ function withCredit(html) {
   return /Made with UI L4B/i.test(html) ? html : html.replace(PAGE_OPEN, (tag) => `${tag}<p class="uil4b-credit">${V2_FREE_CREDIT}</p>`)
 }
 
+// The last resort for a page neither the theme nor the library can draw for this brand: the page's title on the brand's ground, at
+// the page's size, so the book keeps its page count and folios.
+function titlePage(theme, size, ctx) {
+  const ground = theme.pal?.ground?.hex || '#FFFFFF', ink = theme.pal?.ink?.hex || '#16181D'
+  const title = String(ctx.title || '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
+  return `<section class="pg" data-id="${ctx.id}" style="width:${size.w}px;height:${size.h}px;background:${ground};color:${ink}">`
+    + `<div class="t" style="left:48px;top:48px;font:600 32px/40px ${theme.fonts.display}">${title}</div>`
+    + `<div class="t" style="right:48px;bottom:32px;font:400 14px/20px ${theme.fonts.body}">${ctx.folio} / ${ctx.total}</div></section>`
+}
+
 // Every page of the theme, each falling back to the library's page for its id when the theme's own cannot draw this brand.
 function guardPages(theme, free) {
   const pages = {}
@@ -126,9 +143,14 @@ function guardPages(theme, free) {
     pages[id] = (th, size, ctx) => {
       let html
       try { html = own(th, size, ctx) } catch (err) {
-        if (!plain || plain === own) throw err
         console.warn(`[export] v2 page ${id} drawn plain (${err?.name || 'Error'})`)
-        html = plain(th, size, ctx)
+        try {
+          if (!plain || plain === own) throw err
+          html = plain(th, size, ctx)
+        } catch (again) {
+          if (again?.code === 'font_missing') throw again
+          html = titlePage(th, size, ctx)
+        }
       }
       return free ? withCredit(html) : html
     }

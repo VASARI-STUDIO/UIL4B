@@ -136,3 +136,26 @@ for (const theme of KITS) {
     assert.equal(site.headers['Content-Type'], 'application/zip')
   })
 }
+
+// A logo SVG is inlined into the kit's pages and its website (which runs the kit's own script), so markup that can run, load or link
+// out is refused and the monogram is drawn instead.
+// Seen to fail: make SVG_HAZARD in api/_lib/exportThemes/v2/index.js match nothing (/(?!)/); every hostile case is then used.
+test('a logo SVG that can run, load or link out is not used; a clean one with # references is', async () => {
+  const { svgLogo } = await import('../../api/_lib/exportThemes/v2/index.js')
+  const logo = (svg) => svgLogo({ logo: { src: `data:image/svg+xml;base64,${Buffer.from(svg).toString('base64')}` } })
+  assert.ok(logo('<svg viewBox="0 0 10 10"><defs><linearGradient id="g"/></defs><path d="M0 0h10v10z" fill="url(#g)"/><use href="#g"/></svg>'), 'a clean logo is used')
+  const hostile = {
+    'nested script': '<svg><scr<script></script>ipt>alert(1)</scr<script></script>ipt></svg>',
+    'handler after a slash': '<svg><rect/onmouseover=alert(1) width="1"/></svg>',
+    'unquoted javascript href': '<svg><a href=javascript:alert(1)><rect/></a></svg>',
+    'css import': '<svg><style>@import url(https://x.test/a.css)</style></svg>',
+    'external url in a style': '<svg><rect style="fill:url(https://x.test/p)"/></svg>',
+    'entity-spelled javascript': '<svg><a href="&#106;avascript:alert(1)"/></svg>',
+    'external image': '<svg><image href="https://x.test/i.png"/></svg>',
+    'foreign object': '<svg><foreignObject><div>x</div></foreignObject></svg>',
+  }
+  for (const [name, svg] of Object.entries(hostile)) assert.equal(logo(svg), null, name)
+  const { html } = await renderThemeExport({ theme: '38-foundry', row: 'slides', format: 'html', design: { ...design, logo: { src: `data:image/svg+xml;base64,${Buffer.from(hostile['handler after a slash']).toString('base64')}` } }, projectName: NAME }, E)
+    .then(async (out) => ({ html: Buffer.from(out.zip).toString('latin1') }))
+  assert.ok(!/onmouseover/i.test(html), 'the hostile logo does not reach the website')
+})
