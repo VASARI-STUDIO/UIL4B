@@ -207,8 +207,8 @@ export function scale(theme, size, ctx) {
 // Door board (Anybody), Set times (DM Mono), Fine print (Work Sans). The door-list tick is the only bullet.
 export function typeUse(theme, size, ctx) {
   const q = pal(theme), D = theme.brand.dl.typeUse, U = theme.brand.typeUse, bill = theme.brand.dl.bill, P = kit(theme, size, ctx, q.stock), g = P.g, a4 = g.a4;
-  const x0 = g.col(0), y0 = 96, rh = (g.liveBottom - y0) / 3, pad = 16;
-  const lw = a4 ? 120 : g.span(3), px = a4 ? x0 + lw + 16 : g.col(3), pw = a4 ? 440 : g.span(6), sx = a4 ? px + pw + 16 : g.col(9), sw = g.right - sx;
+  const x0 = g.col(0), y0 = 96, rh = a4 ? 304 : (g.liveBottom - y0) / 3, pad = a4 ? 28 : 16;   // A4: shorter rows, so the specimen panels are not tall and empty
+  const lw = a4 ? 128 : g.span(3), px = a4 ? x0 + lw + 16 : g.col(3), pw = a4 ? 432 : g.span(6), sx = a4 ? px + pw + 16 : g.col(9), sw = g.right - sx;
   const ph = Math.round(rh - 2 * pad), inkOf = (hex) => tones(hex, q.night, q.stock);
   const panels = [q.night, q.band, q.paper];
   let s = '';
@@ -228,7 +228,7 @@ export function typeUse(theme, size, ctx) {
       s += dsp(P, { x: bx, y: oy + 24, w: pw - 48, size: 48, line: 56, c: K.ink, h: U.heading });
       s += dsp(P, { x: bx, y: oy + 80, w: pw - 48, size: 24, line: 32, c: K.ink, h: D.board.line });
     } else if (i === 1) {
-      const pitch = a4 ? 36 : 24, oy = py + Math.round((ph - bill.length * pitch) / 2);
+      const pitch = a4 ? 38 : 24, oy = py + Math.round((ph - bill.length * pitch) / 2);
       bill.forEach(([tm, who], k) => {
         const ry = oy + k * pitch, sold = k === D.sold.index;
         s += tick(P, bx, ry + (pitch - 17) / 2, 20, tk);
@@ -240,7 +240,7 @@ export function typeUse(theme, size, ctx) {
         }
       });
     } else {
-      const pitch = a4 ? 40 : 36, oy = py + Math.round((ph - D.fine.length * pitch) / 2);
+      const pitch = a4 ? 52 : 36, oy = py + Math.round((ph - D.fine.length * pitch) / 2);
       D.fine.forEach((l, k) => {
         const ry = oy + k * pitch;
         s += tick(P, bx, ry + (pitch - 17) / 2, 20, tk);
@@ -252,7 +252,7 @@ export function typeUse(theme, size, ctx) {
     s += t(P, { f: 'm', x: sx, y: y + 48, w: sw, size: 12, c: 'ink', h: r.cut });
     s += t(P, { x: sx, y: y + 72, w: sw, size: 12, line: 16, c: 'quiet', h: r.note });
   });
-  s += hr(P, x0, g.liveBottom, g.inner, 'ink');
+  s += hr(P, x0, a4 ? y0 + 3 * rh : g.liveBottom, g.inner, 'ink');
   return dlFrame(P, s);
 }
 

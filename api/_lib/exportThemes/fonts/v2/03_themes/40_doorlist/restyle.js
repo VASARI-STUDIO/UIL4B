@@ -114,7 +114,7 @@ export function divider(theme, size, ctx) {
     const words = up(name).split(' '), W = g.span(10), z = Math.min(150, fitW(words.reduce((a, b) => (b.length > a.length ? b : a), ''), W));
     words.forEach((w, i) => { s += big(P, { x: g.col(0) - Math.round(z * 0.03), base: 96 + CAP * z + i * (CAP * z + 18), size: z, line: z, c: 'ink', h: w }); });
     s += t(P, { f: 'm', x: g.col(0), y: 62, size: 12, c: 'ink', h: label });
-    const cy = 472, r = 80, pitch = 320, cx = (k) => g.col(0) + r + k * pitch;
+    const cy = 452, r = 80, pitch = 320, cx = (k) => g.col(0) + r + k * pitch;
     let holes = '';
     for (let k = 0; k < 4; k++) holes += `<circle cx="${cx(k) - g.col(0)}" cy="${r}" r="${r}" fill="${q.night}"/>`;
     s += svgBox(P, g.col(0), cy - r, 4 * pitch, 2 * r, holes);
@@ -213,19 +213,23 @@ export function voice(theme, size, ctx) {
 export function words(theme, size, ctx) {
   const q = pal(theme), D = theme.brand.dl, Wd = D.words, list = theme.brand.words;
   const P = kit(theme, size, ctx, q.stock), g = P.g, steel = mix(q.night, q.stock, 0.5), steelHi = mix(q.night, q.stock, 0.72);
-  const bx = g.col(0), by = 92, bw = g.inner, bh = 556;
+  // row height follows the head: a one-line row is short, a two-line row is tall, so every head has 12 px or more of air above and below it
+  const LN = 28, rows = list.map((w) => { const n = ew(w.write, 24) > g.span(6) ? 2 : 1; return { n, rh: n === 2 ? 102 : 80 }; });
+  const bx = g.col(0), by = 92, bw = g.inner, bh = 564;
   let s = rect(P, { x: bx, y: by, w: bw, h: bh, bg: q.band, bd: P.T.hair });
-  const sx = g.col(1), sy = 124, sw = g.span(10), hh = 28, rh = 96, nx = g.col(8);
-  s += rect(P, { x: sx, y: sy, w: sw, h: hh + list.length * rh, bg: q.paper, bd: P.T.hair });
-  s += t(P, { f: 'm', x: g.col(2), y: sy + 8, size: 12, c: q.N.quiet, h: Wd.on }) + t(P, { f: 'm', x: nx, y: sy + 8, size: 12, c: q.N.quiet, h: Wd.not });
+  const sx = g.col(1), sy = 124, sw = g.span(10), hh = 24, nx = g.col(8);
+  s += rect(P, { x: sx, y: sy, w: sw, h: hh + rows.reduce((a, r) => a + r.rh, 0), bg: q.paper, bd: P.T.hair });
+  s += t(P, { f: 'm', x: g.col(2), y: sy + 6, size: 12, c: q.N.quiet, h: Wd.on }) + t(P, { f: 'm', x: nx, y: sy + 6, size: 12, c: q.N.quiet, h: Wd.not });
+  let y = sy + hh;
   list.forEach((w, i) => {
-    const y = sy + hh + i * rh;
+    const { n, rh } = rows[i];
     s += hr(P, sx, y, sw, q.N.hair);
-    const n = ew(w.write, 24) > g.span(6) ? 2 : 1, blk = n * 32 + 6 + 16, top = y + Math.round((rh - blk) / 2);   // head, then BECAUSE straight under it, the pair centred in the row
+    const blk = n * LN + 6 + 16, top = y + Math.round((rh - blk) / 2);   // head, then BECAUSE straight under it, the pair centred in the row
     s += tick(P, sx + 28, y + Math.round((rh - 35) / 2), 40, q.red);
-    s += dsp(P, { x: g.col(2), y: top, w: g.span(6), size: 24, line: 32, c: q.night, html: keep(w.write) });
-    s += t(P, { f: 'm', x: g.col(2), y: top + n * 32 + 6, size: 12, c: q.N.quiet, h: `${Wd.because} ${up(w.why)}` });
+    s += dsp(P, { x: g.col(2), y: top, w: g.span(6), size: 24, line: LN, c: q.night, html: keep(w.write) });
+    s += t(P, { f: 'm', x: g.col(2), y: top + n * LN + 6, size: 12, c: q.N.quiet, h: `${Wd.because} ${up(w.why)}` });
     s += t(P, { x: nx, y: top, w: g.span(3) - 32, size: 16, line: 24, c: q.N.quiet, st: 'text-decoration:line-through;text-decoration-thickness:2px;', h: w.not });
+    y += rh;
   });
   const cx = g.w / 2;
   s += rect(P, { x: cx - 72, y: 80, w: 144, h: 44, bg: steel, bd: P.T.hair }) + rect(P, { x: cx - 56, y: 86, w: 112, h: 10, bg: steelHi }) + rect(P, { x: cx - 40, y: 106, w: 80, h: 6, bg: mix(steel, q.night, 0.4) });

@@ -467,7 +467,7 @@ export const print = page('bottle', (P, L) => {
 export const social = page('wax', (P, L) => {
   const a4 = L.a4, ps = a4 ? 236 : 220, gp = a4 ? 3 : 4, gx = 40, gy = a4 ? 110 : 120, th = P.theme;
   const pos = (i) => [gx + (i % 3) * (ps + gp), gy + Math.floor(i / 3) * (ps + gp)];
-  const post = (i, bg, text, ink, mini) => { const [x, y] = pos(i); let r = rect(P, { x, y, w: ps, h: ps, bg }); const tw = a4 ? 64 : 76; if (mini) r += tumbler(P, x + Math.round((ps - tw) / 2), y + 24, tw, Math.round(tw * 1.19), {}); r += lines(P, 'D3', text, ps - 32, { x: x + 16, base: y + (mini ? (a4 ? 140 : 160) : 52), c: ink }).html; return r; };
+  const post = (i, bg, text, ink, mini) => { const [x, y] = pos(i); let r = rect(P, { x, y, w: ps, h: ps, bg }); const tw = a4 ? 64 : 76; if (mini) r += tumbler(P, x + Math.round((ps - tw) / 2), y + 24, tw, Math.round(tw * 1.19), {}); r += lines(P, 'D3', text, a4 ? ps - 56 : ps - 32, { x: x + 16, base: y + (mini ? (a4 ? 140 : 160) : 52), c: ink }).html; return r; };
   const dark = mix(C.bottle, C.soot, 0.35);
   let s = slot(P, { id: 'p1', x: pos(0)[0], y: pos(0)[1], w: ps, h: ps, label: 'P1 crop' });
   s += post(1, dark, COPY.posts.batch, C.wax, true) + slot(P, { id: 'p3', x: pos(2)[0], y: pos(2)[1], w: ps, h: ps, label: 'P3 crop' });

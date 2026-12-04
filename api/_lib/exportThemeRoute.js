@@ -99,7 +99,7 @@ function leaveOut(err, what) {
 
 // THE FREE EDITION (themeAccess.js): at most FREE_EDITION_PAGES pages, each carrying the credit line. The credit is placed inside every
 // page frame (.pg, which the engine sizes and positions), on a plate of its own so it reads on any page colour. Pro never gets it.
-export const FREE_CREDIT = 'Made with UIL4B'
+export const FREE_CREDIT = 'Made with UI L4B'
 const CREDIT_CSS = '<style>.uil4b-credit{position:absolute;right:16px;bottom:12px;z-index:2147483647;margin:0;padding:3px 8px;border-radius:4px;'
   + 'background:rgba(255,255,255,.92);color:#16181d;font:500 12px/1.4 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:0;pointer-events:none}</style>'
 const PAGE_FRAME = /<([a-z][a-z0-9]*)\b([^>]*\bclass="(?:[^"]*\s)?pg(?:\s[^"]*)?"[^>]*)>/g

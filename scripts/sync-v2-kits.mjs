@@ -17,7 +17,7 @@ const OUT = join(dirname(fileURLToPath(import.meta.url)), '..', 'api', '_lib', '
 
 // Code, fonts, licences and pictures only.
 const KEEP = /\.(m?js|woff2?|ttf|otf|txt|webp|png|jpe?g|svg)$/i
-const SKIP = /\.pre-|(^|[\\/])0\d_contact_sheet|\.(log|prompt\.txt|run\.out|shot\.txt)$|(^|[\\/])README/i
+const SKIP = /\.pre-|^_out$|^0\d_contact_sheet|\.(log|prompt\.txt|run\.out|shot\.txt)$|(^|[\\/])README/i
 
 // [file under the copy, what to find, what to put]
 const PATCHES = [

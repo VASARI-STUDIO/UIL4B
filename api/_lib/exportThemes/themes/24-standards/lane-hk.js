@@ -30,7 +30,7 @@ export const kitSite = {
     return `<div class="sx hk">${bar(ctx, K)}<main id="main" class="hk-main" tabindex="-1"><div class="hk-wrap">${isCover ? '' : rh + ruler(ctx)}${body}`
       + `<nav class="hk-pn" aria-label="Previous and next page">${link(K.prev, 'prev')}${link(K.next, 'next')}</nav></div>`
       + `${sec ? `<div class="hk-tab" style="--n:${sec.n}" aria-hidden="true">${sec.n}</div>` : ''}</main>`
-      + `<footer class="hk-foot"><span>Made with UIL4B</span><span>${A(ctx.brand.name)}, version ${A(ctx.brand.version.number)}</span></footer></div>`;
+      + `<footer class="hk-foot"><span>Made with UI L4B</span><span>${A(ctx.brand.name)}, version ${A(ctx.brand.version.number)}</span></footer></div>`;
   },
   pages: { ...pagesA, ...pagesB, ...pagesC },
   fallback(ctx, K) { return title(ctx, K, ''); },

@@ -192,13 +192,13 @@ export const wrapLib = (fn) => (theme, size, ctx) => {
 // ---- the door-list tick: the kit's one hand mark, drawn as two marker passes (a heavy stroke, a lighter re-trace) so it reads as pen, not as a glyph.
 // It is the only bullet style, the chapter underline on dividers (tickRule) and the sold-out mark. One accent colour: Door red, or the page ink where red would not show.
 const TICK_W = 44, TICK_H = 38;
-const TICK_PATHS = (sw) => `<path d="M3 20.5C6 22 10 27 13.5 33.5C18 25 28 12 41 3.5" stroke-width="${4.4 * sw}"/><path d="M12 31.2C17 25.4 27 15.4 40 6.4" stroke-width="${2.2 * sw}"/><path d="M3.6 19.4C5 19.7 6.4 20.9 7.8 22.4" stroke-width="${2.4 * sw}"/>`;
+const TICK_PATHS = (sw) => `<path d="M3 20.5C6 22 10 27 13.5 33.5C18 25 28 12 41 3.5" stroke-width="${5.6 * sw}"/><path d="M12 31.2C17 25.4 27 15.4 40 6.4" stroke-width="${2.8 * sw}"/><path d="M3.6 19.4C5 19.7 6.4 20.9 7.8 22.4" stroke-width="${3.2 * sw}"/>`;
 export const tickSvg = (w, c) => `<svg width="${w}" height="${Math.round(w * TICK_H / TICK_W)}" viewBox="0 0 ${TICK_W} ${TICK_H}" fill="none" stroke="${c}" stroke-linecap="round" stroke-linejoin="round">${TICK_PATHS(1)}</svg>`;
 export const tick = (P, x, y, w, c) => rect(P, { x, y, w, h: Math.round(w * TICK_H / TICK_W), html: tickSvg(w, c) });
 // the chapter underline: a hand-ruled line that ends in the tick, w wide in all
 export function tickRule(P, x, y, w, c, s = 1) {
   const e = w / s - TICK_W - 2;
-  const line = `<path d="M2 30C${e * 0.22} 28.6 ${e * 0.4} 31.4 ${e * 0.6} 29.6S${e * 0.86} 30.6 ${e} 29" stroke-width="3.6"/><path d="M${e * 0.1} 31.8C${e * 0.4} 30.4 ${e * 0.7} 32 ${e * 0.95} 30.4" stroke-width="1.6"/>`;
+  const line = `<path d="M2 30C${e * 0.22} 28.6 ${e * 0.4} 31.4 ${e * 0.6} 29.6S${e * 0.86} 30.6 ${e} 29" stroke-width="4.4"/><path d="M${e * 0.1} 31.8C${e * 0.4} 30.4 ${e * 0.7} 32 ${e * 0.95} 30.4" stroke-width="1.6"/>`;
   return rect(P, { x, y, w, h: Math.round(TICK_H * s), html: `<svg width="${w}" height="${Math.round(TICK_H * s)}" viewBox="0 0 ${w / s} ${TICK_H}" fill="none" stroke="${c}" stroke-linecap="round" stroke-linejoin="round">${line}<g transform="translate(${e + 2} 0)">${TICK_PATHS(1)}</g></svg>` });
 }
 // Door red unless it would not show on the ground (the red divider), then the ground's own ink

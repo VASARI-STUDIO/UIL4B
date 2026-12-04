@@ -19,7 +19,7 @@ export const FULL = ['cover', 'contents', ...SECTIONS.flatMap((s) => [s.open, ..
 export const SKELETON = ['cover', 'mark', 'palette', 'faces', 'pairs', 'values', 'summary'];
 const FREE_TITLES = { values: 'Tokens', summary: 'Usage' };
 export const brandOrder = (ctx) => (ctx.skeleton ? SKELETON : FULL);
-export const CREDIT = 'Made with UIL4B';
+export const CREDIT = 'Made with UI L4B';
 export const pad2 = (n) => String(n).padStart(2, '0');
 export const fullFolio = (id) => FULL.indexOf(id) + 1;
 
@@ -119,11 +119,11 @@ export function titleBlock(ctx, id) {
   const cell = (x, label, val, right = false, y = K.tb + 6) => at(right ? x - 200 : x, y, 200, 34, `<div class="lb" style="text-align:${right ? 'right' : 'left'}">${label}</div><div class="m i" style="margin-top:${K.portrait ? 0 : 3}px;text-align:${right ? 'right' : 'left'}">${val}</div>`);
   if (K.portrait) {
     // two rows: project, sheet and sheet no. over scale, issue and size (the credit on the Free edition)
-    const y1 = K.tb + 4, y2 = K.tb + 47, last = ctx.skeleton ? cell(K.gx1, 'Made with', 'UIL4B', true, y2) : cell(K.gx1, 'Size', 'A4 portrait', true, y2);
+    const y1 = K.tb + 4, y2 = K.tb + 47, last = ctx.skeleton ? cell(K.gx1, 'Made with', 'UI L4B', true, y2) : cell(K.gx1, 'Size', 'A4 portrait', true, y2);
     return `${hr(K.gx, K.tb, K.gx1 - K.gx, 'var(--ink)')}${cell(K.gx, 'Project', `${ownName(ctx)} brand guidelines`, false, y1)}${cell(K.gx + 336, 'Sheet', ctx.esc(R.title), false, y1)}${cell(K.gx1, 'Sheet no.', R.sheet, true, y1)}`
       + `${hr(K.gx, K.tb + 43, K.gx1 - K.gx)}${cell(K.gx, 'Scale', '1:1', false, y2)}${cell(K.gx + 336, 'Issue', rev, false, y2)}${last}`;
   }
-  const last = ctx.skeleton ? cell(K.gx1, 'Made with', 'UIL4B', true) : cell(K.gx1, 'Issue', rev, true);
+  const last = ctx.skeleton ? cell(K.gx1, 'Made with', 'UI L4B', true) : cell(K.gx1, 'Issue', rev, true);
   return `${hr(K.gx, K.tb, K.gx1 - K.gx, 'var(--ink)')}${cell(64, 'Project', `${ownName(ctx)} brand guidelines`)}${cell(448, 'Sheet', ctx.esc(R.title))}${cell(736, 'Sheet no.', R.sheet)}${cell(928, 'Scale', '1:1')}${last}`;
 }
 const ownName = (ctx) => (typeof ctx.real === 'function' ? ctx.esc(ctx.real(ctx.brand.name)) : ctx.esc(ctx.brand.name));

@@ -29,7 +29,7 @@ export const titleOf = (id) => {
   for (const s of SECTIONS) { if (s.open === id) return s.name; const p = s.pages.find((q) => q[0] === id); if (p) return p[1]; }
   return id;
 };
-export const CREDIT = 'Made with UIL4B';
+export const CREDIT = 'Made with UI L4B';
 
 // ---- colour ----
 export const mix = (a, b, t) => { const A = hexToRgb(a), B = hexToRgb(b); return rgbToHex(A.map((v, i) => v + (B[i] - v) * t)); };
@@ -127,7 +127,7 @@ export function stub(ctx, id, t) {
     + mono20(54, timeOf(n))
     + at(1208, 87, 72, 16, `${pad(n)}/31`, { cls: 'm13 q' })
     + svgAt(0, 0, 1280, 720, barcodeRects(codeOf(ctx, id), 1208, 200, 400, 48, { vertical: true, colour: t.ink }))
-    + (free ? at(1208, 606, 72, 32, '<span class="lb">Made with</span><br><span class="lb">UIL4B</span>') : '')
+    + (free ? at(1208, 606, 72, 32, '<span class="lb">Made with</span><br><span class="lb">UI L4B</span>') : '')
     + stubMark(ctx, t.ground);
 }
 
@@ -143,7 +143,7 @@ export function stubA4(ctx, id, t) {
     + at(40, 1051, 120, 24, timeOf(n), { cls: 'm20' })
     + at(40, 1079, 120, 18, `${pad(n)}/31`, { cls: 'm13 q' })
     + svgAt(0, 0, 794, 1123, barcodeRects(codeOf(ctx, id), 184, 1051, 400, 48, { colour: t.ink }))
-    + (free ? at(right - 100, 1040, 100, 14, '<span class="lb" style="font-size:10px;line-height:14px;display:block;text-align:right">Made with UIL4B</span>') : '')
+    + (free ? at(right - 100, 1040, 100, 14, '<span class="lb" style="font-size:10px;line-height:14px;display:block;text-align:right">Made with UI L4B</span>') : '')
     + at(right - mw, free ? 1067 : 1059, mw, mh, html);
 }
 

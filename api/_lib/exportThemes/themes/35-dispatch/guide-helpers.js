@@ -14,4 +14,4 @@ export const SHOWS = {
   roles: 'Every role, light and dark, with ratios', tints: 'Ramps, and text on each ground', type: 'The type scale at true size', buttons: 'Variants by state',
   fields: 'Fields and choices by state', feedback: 'Toast, alerts, status and empty', overlays: 'Dialog, scrim and table', space: 'Spacing, radius and icons', handoff: 'Tokens and files',
 };
-export const CREDIT = 'Made with UIL4B';
+export const CREDIT = 'Made with UI L4B';

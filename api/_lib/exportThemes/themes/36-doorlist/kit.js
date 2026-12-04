@@ -105,8 +105,8 @@ export const nameOf = (ctx) => String((typeof ctx.real === 'function' ? ctx.real
 
 // ---- the list row ----
 // y 672 to 720, always Stock. Entry number (mono) at x 48, the name on its bar at x 104, "Guest of" the section at x 648, the venue cell at x 948, the count right-aligned at 1232.
-export const CREDIT = 'Made with UIL4B';
-// A page on Stock gets a 2 px Night rule at its top. The Free 7 print "Made with UIL4B" (CREDIT) in the venue cell and keep the full-book count.
+export const CREDIT = 'Made with UI L4B';
+// A page on Stock gets a 2 px Night rule at its top. The Free 7 print "Made with UI L4B" (CREDIT) in the venue cell and keep the full-book count.
 export function listRow(ctx, id) {
   const G = groundsOf(ctx), t = tones(ctx, G.stock), n = fullFolio(id), sec = sectionOf(id), free = !!ctx.skeleton;
   const E = ctx.esc, guest = sec && id !== 'cover' && id !== 'contents' ? sec.name : nameOf(ctx);

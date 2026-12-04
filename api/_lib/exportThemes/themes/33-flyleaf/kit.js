@@ -18,7 +18,7 @@ export const FULL = ['cover', 'contents', ...SECTIONS.flatMap((s) => [s.open, ..
 export const SKELETON = ['cover', 'mark', 'palette', 'faces', 'pairs', 'values', 'summary'];
 const FREE_TITLES = { values: 'Tokens', summary: 'Usage' };
 export const brandOrder = (ctx) => (ctx.skeleton ? SKELETON : FULL);
-export const CREDIT = 'Made with UIL4B';
+export const CREDIT = 'Made with UI L4B';
 
 // Where a page sits in the book: its section, its "3.1" reference and its title.
 export function refOf(ctx, id) {

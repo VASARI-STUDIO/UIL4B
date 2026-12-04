@@ -73,8 +73,9 @@ for (const theme of KITS) {
       assert.ok(html.includes(NAME), 'the project name reaches the pages')
       assert.equal(creditsIn(html), 0, 'Pro carries no credit')
       // an offered kit prints no hole where the project has no value (Harvest, not offered yet, still does)
-      if (OFFERED_THEMES.some((t) => t.id === theme)) assert.ok(!/>[^<]*(?:undefined|NaN)/.test(html.replace(/<style>[\s\S]*?<\/style>/g, '')), 'no undefined or NaN printed')
-      assert.ok(!/[–—]/.test(html.replace(/<style>[\s\S]*?<\/style>/g, '')), 'no en or em dash in the copy')
+      const copy = html.replace(/<style>[\s\S]*?<\/style>/g, '')
+      if (OFFERED_THEMES.some((t) => t.id === theme)) assert.doesNotMatch(copy, />[^<]*\b(?:undefined|NaN)\b/, 'no undefined or NaN printed')
+      assert.doesNotMatch(copy, /[\u2013\u2014]/, 'no en or em dash in the copy')
       // what the browser's print window and the PNG rasteriser both need: no script, nothing outside the document, the CSP first
       assert.ok(isPrintSafe(html), 'the document is print safe')
       assert.ok(!/<script/i.test(html))

@@ -22,7 +22,7 @@ function mark(h, fg, ac) {
 
 // Wheel: a record label. Grooves every 8 px; hue is the angle (0 at the top, clockwise); radius is chroma; the neutrals sit round the spindle.
 function wheel(P, R, cs) {
-  const g = P.g, r = g.a4 ? 268 : 244, S = 2 * r, font = P.theme.fonts.mono, o = r, rl = Math.round(r * 0.36), hole = 7;
+  const g = P.g, r = g.a4 ? 282 : 244, S = 2 * r, font = P.theme.fonts.mono, o = r, rl = Math.round(r * 0.36), hole = 7;
   const pt = (hue, rad) => { const a = ((hue - 90) * Math.PI) / 180; return [o + Math.cos(a) * rad, o + Math.sin(a) * rad]; };
   const groove = mix(C.night, C.stock, 0.14);
   let svg = `<svg width="${S}" height="${S}" viewBox="0 0 ${S} ${S}"><circle cx="${o}" cy="${o}" r="${r}" fill="${C.night}"/>`;
@@ -39,6 +39,12 @@ function wheel(P, R, cs) {
     svg += `<circle cx="${x}" cy="${y}" r="14" fill="${c.hex}" stroke="${C.stock}" stroke-width="2"/>`;
     labels.push({ x: x2, y: y2, c });
   });
+  // A4: the neutrals get their own leader (from the spindle disc out at 140 degrees), so the note is tied to the record and not left floating
+  if (g.a4 && neutral.length) {
+    const [x0, y0] = pt(140, rl), [x1, y1] = pt(140, r), [x2, y2] = pt(140, r + 20);
+    svg += `<line x1="${x0}" y1="${y0}" x2="${x1}" y2="${y1}" stroke="${N.quiet}" stroke-width="1"/><line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${P.T.ink}" stroke-width="1"/>`;
+    labels.push({ x: x2, y: y2, c: { name: neutral.map((n) => n.name).join(', '), note: ['round the spindle:', 'the neutral axis'] } });
+  }
   neutral.slice(0, 4).forEach((c, i, a) => { const [x, y] = pt((360 / a.length) * i + 200, rl * 0.52); svg += `<circle cx="${x}" cy="${y}" r="9" fill="${c.hex}" stroke="${C.stock}" stroke-width="1.5"/>`; });
   svg += `<circle cx="${o}" cy="${o}" r="${hole}" fill="${P.ground}"/></svg>`;
   let s = rect(P, { x: R.x, y: R.y + (R.h - S) / 2, w: S, h: S, html: svg });
@@ -46,13 +52,20 @@ function wheel(P, R, cs) {
   labels.forEach(({ x, y, c }) => {
     const lx = R.x + x + 8, ly = top + y;
     s += hr(P, R.x + x, ly, 8, P.T.ink);
+    if (c.note) {
+      s += t(P, { f: 'm', x: lx + 4, base: ly + 4, size: 12, c: 'ink', h: c.name });
+      c.note.forEach((ln, i) => { s += t(P, { f: 'm', x: lx + 4, base: ly + 20 + 16 * i, size: 12, c: 'quiet', h: ln }); });
+      return;
+    }
     s += t(P, { f: 'm', x: lx + 4, base: ly + 4, size: 12, c: 'ink', h: `${c.name} ${Math.round(c.o.h)} deg` });
     s += t(P, { f: 'm', x: lx + 4, base: ly + 20, size: 12, c: 'quiet', h: `chroma ${c.o.c.toFixed(2)}` });
   });
-  const ny = top + S - 64;
-  s += t(P, { f: 'm', x: R.x + S + 24, base: ny, size: 12, c: 'ink', h: neutral.map((c) => c.name).join(', ') });
-  s += t(P, { f: 'm', x: R.x + S + 24, base: ny + 16, size: 12, c: 'quiet', h: 'round the spindle:' });
-  s += t(P, { f: 'm', x: R.x + S + 24, base: ny + 32, size: 12, c: 'quiet', h: 'the neutral axis' });
+  if (!g.a4) {
+    const ny = top + S - 64;
+    s += t(P, { f: 'm', x: R.x + S + 24, base: ny, size: 12, c: 'ink', h: neutral.map((c) => c.name).join(', ') });
+    s += t(P, { f: 'm', x: R.x + S + 24, base: ny + 16, size: 12, c: 'quiet', h: 'round the spindle:' });
+    s += t(P, { f: 'm', x: R.x + S + 24, base: ny + 32, size: 12, c: 'quiet', h: 'the neutral axis' });
+  }
   return s;
 }
 
@@ -407,7 +420,7 @@ export default {
       event: { date: 'SAT 12 DEC', room: 'ENCORE, BRUNSWICK', doors: 'BACK ROOM 20:00' },
       bill: [['16:00', 'Bar opens'], ['20:00', 'Sable Coast'], ['21:15', 'The Quiet Engines'], ['22:30', 'Mira Holt'], ['00:30', 'Last drinks']], headliner: 3,
       titles: { words: 'On the list', summary: 'The night on one sheet' },
-      short: { who: 'The brand', lines: 'Lines', voice: 'Voice', words: 'On the list', mark: 'The mark', versions: 'Lockups', space: 'Clear space', misuse: 'Misuse', palette: 'Brand colours', system: 'Colour system', tints: 'Tints', wheel: 'Wheel', pairs: 'Pairs', proportion: 'Proportion', faces: 'Typefaces', weights: 'Weights', scale: 'Scale', 'type-use': 'Type in use', device: 'The perforation', grid: 'Grid', imagery: 'Imagery', digital: 'On screen', print: 'In print', social: 'In a feed' },
+      short: { who: 'Who we are', lines: 'Lines', voice: 'Voice', words: 'On the list', mark: 'The mark', versions: 'Lockups', space: 'Clear space', misuse: 'Misuse', palette: 'Brand colours', system: 'Colour system', tints: 'Tints', wheel: 'Wheel', pairs: 'Pairs', proportion: 'Proportion', faces: 'Typefaces', weights: 'Weights', scale: 'Scale', 'type-use': 'Type in use', device: 'The perforation', grid: 'Grid', imagery: 'Imagery', digital: 'On screen', print: 'In print', social: 'In a feed' },
       cover: { date: 'SAT 12 DEC', room: 'ENCORE, BRUNSWICK', line: 'Music most nights.', doors: 'OPEN WED TO SUN' },
       contents: { heading: 'Running order', setTime: 'SET TIME', section: 'Section', pages: 'PAGES', note: 'Chalked in red: where the colour lives.',
         sub: { Doors: 'The cover and this board', Brand: 'Who we are, how we sound', Logo: 'The E and its two dots', Colour: 'Five colours and their shares', Type: 'Anybody, Work Sans, DM Mono', 'Graphic system': 'The perforation and the pictures', 'In use': 'Site, ticket and feed', Close: 'One sheet, and who to ask' } },

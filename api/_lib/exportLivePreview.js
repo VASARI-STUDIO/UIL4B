@@ -42,7 +42,7 @@ const PAGES = Object.freeze({
 const MARK_TILE = encodeURIComponent(
   "<svg xmlns='http://www.w3.org/2000/svg' width='280' height='190'>"
   + "<text x='140' y='100' text-anchor='middle' transform='rotate(-24 140 95)' font-family='Arial,sans-serif' font-size='20' font-weight='700' "
-  + "letter-spacing='2' fill='#000' fill-opacity='.2' stroke='#fff' stroke-opacity='.35' stroke-width='.6'>UIL4B FREE PREVIEW</text></svg>",
+  + "letter-spacing='2' fill='#000' fill-opacity='.2' stroke='#fff' stroke-opacity='.35' stroke-width='.6'>UI L4B FREE PREVIEW</text></svg>",
 )
 const MARK_STYLE = '<style data-uil4b-mark>html::after{content:"";position:fixed;inset:0;z-index:2147483647;pointer-events:none;'
   + `background:url("data:image/svg+xml,${MARK_TILE}") 0 0/280px 190px repeat}</style>`
