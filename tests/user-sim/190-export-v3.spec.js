@@ -92,7 +92,7 @@ async function shownPick(panel) {
   }
 }
 
-/** Tick "Show the default template" (when it can be ticked), so the stage draws the stock picture and not a live page. */
+/** Tick "Show the sample" (when it can be ticked), so the stage draws the stock picture and not a live page. */
 async function showStock(panel) {
   const box = panel.locator('.xd-stock input')
   if ((await box.isEnabled()) && !(await box.isChecked())) await box.check()

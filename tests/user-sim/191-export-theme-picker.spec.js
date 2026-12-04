@@ -1,10 +1,11 @@
 // THE EXPORT DIALOG'S TEMPLATES.
 //
-// The UI kit and the book (PDF and HTML) take any template in the THEMES list below; the slides (PDF and HTML) take those and seven more,
-// Label, Swiss Field, Flyleaf, Set Square, Dispatch, Doorlist and Market Day, which draw the guidelines only. The templates are a grid inside the dialog, opened by "View templates" and
+// The UI kit and the book (PDF and HTML) take any template in the THEMES list below; the slides (PDF and HTML) take those and six more,
+// Label and Swiss Field and the guideline kits Foundry, Dispatch, Doorlist and Fieldwork, which draw the guidelines only. The templates are a grid inside the dialog, opened by "View templates" and
 // left by choosing a card or "Back to preview": one card per template, its picture, its name and its sample brand. The ten premium
 // templates (21 up) come first in id order, then the templates the file is free in, then the rest; the order is the same for every
-// account and while the plan is being read. The Pro ones carry a Pro mark for a free account. A free account can have the UI kit in Standards (for now) and the guidelines in Label and Swiss Field; every other
+// account and while the plan is being read. The Pro ones carry a Pro mark for a free account. A free account can have the UI kit in Standards (for now), the guidelines in Label and Swiss Field, and the 12-page Free edition of
+// each guideline kit; every other
 // card and file is Pro, and the dock says so with a way out ("Use the free ..."). The files come from POST /api/ai?export=document,
 // which every test here answers itself (export-theme-mock.js), so what is checked is what the dialog asks for, what it does with each
 // answer, and what a person reads.
@@ -40,14 +41,18 @@ const THEMES = [
 ]
 const NAMES = THEMES.map(([, name]) => name)
 const FREE_KIT = ['Standards']
-// The guidelines list: every template above, then the three guidelines-only templates, which are free.
-const GUIDE_NAMES = [...NAMES, 'Set Square', 'Dispatch', 'Doorlist', 'Market Day', 'Label', 'Swiss Field', 'Flyleaf']
-// The premium templates (21 up) in id order: first in every list that has them as Pro. Label, Swiss Field and Flyleaf are free for the guidelines, so not premium.
+// The guideline kits: Pro, with a Free edition, so they carry no Pro mark and export for a free account. They lead the guidelines list.
+const KITS = ['Foundry', 'Dispatch', 'Doorlist', 'Fieldwork']
+// The guidelines list: every template above, then the guidelines-only templates.
+const GUIDE_NAMES = [...NAMES, ...KITS, 'Label', 'Swiss Field']
+// The premium templates (21 up) in id order: first in every list that has them as Pro. Label and Swiss Field are free for the guidelines, so not premium.
 const PREMIUM = ['Keynote', 'Stub', 'Front Page', 'Standards Plate', 'Notebook', 'Print Shop', 'Drawing Sheet', 'Fluted', 'Contact', 'Dieline']
-const FREE_GUIDE = ['Label', 'Swiss Field', 'Flyleaf']
-// Set Square, Dispatch, Doorlist and Market Day are Pro and have no UI kit or book, so they are the eleventh to fourteenth premium templates for the guidelines and absent from the kit and the book.
-const premiumFor = (file) => (isGuide(file) ? [...PREMIUM, 'Set Square', 'Dispatch', 'Doorlist', 'Market Day'] : PREMIUM)
-const GUIDE_LOCK = 'Pro theme. The guidelines are free in Label, Swiss Field and Flyleaf.'
+const FREE_GUIDE = ['Label', 'Swiss Field']
+// The kits have no UI kit or book, so they lead the premium templates for the guidelines and are absent from the kit and the book.
+const premiumFor = (file) => (isGuide(file) ? [...KITS, ...PREMIUM] : PREMIUM)
+const GUIDE_LOCK = 'Pro theme. The guidelines are free in Label and Swiss Field. The Foundry, Dispatch, Doorlist and Fieldwork kits have a free 12-page edition.'
+/** A template a free account exports from this file: free in it, or a kit's Free edition of the guidelines. */
+const exportsFree = (file, name) => freeFor(file).includes(name) || (isGuide(file) && KITS.includes(name))
 const isGuide = (file) => file.startsWith('guidelines')
 const namesFor = (file) => (isGuide(file) ? GUIDE_NAMES : NAMES)
 const freeFor = (file) => (file === 'kit' ? FREE_KIT : isGuide(file) ? FREE_GUIDE : [])
@@ -60,7 +65,7 @@ const cardsFor = (file) => {
   return [...prem, ...rest.filter((n) => ok.includes(n)), ...rest.filter((n) => !ok.includes(n))]
 }
 /** The names that carry the Pro mark: for a free account every template the file is not free in; for a Pro account none. */
-const proFor = (file, free) => (free ? cardsFor(file).filter((n) => !freeFor(file).includes(n)) : [])
+const proFor = (file, free) => (free ? cardsFor(file).filter((n) => !exportsFree(file, n)) : [])
 
 // The files the templates belong to: what the dialog calls them, the row and format the route is asked for, and the zip they save as.
 const FILES = {
@@ -151,7 +156,7 @@ test.describe('Free and Pro', () => {
       const panel = await open(page, { plan: 'free', file: 'kit' })
       await pick(panel, name)
       await expect(primaryButton(panel)).toHaveText('Upgrade to Pro')
-      await expect(dockStatus(panel)).toHaveText('Pro theme. The UI kit is free in Standards. The guidelines are free in Label, Swiss Field and Flyleaf.')
+      await expect(dockStatus(panel)).toHaveText('Pro theme. The UI kit is free in Standards. The guidelines are free in Label and Swiss Field.')
       await expect(panel.locator('.xd-wayout'), 'the free way back to the kit').toHaveText('Use the free UI kit (Standards)')
       await primaryButton(panel).click()
       await expect(page).toHaveURL(/\/(plans|checkout)(\?|$)/)
@@ -195,8 +200,8 @@ test.describe('Free and Pro', () => {
         watch(page, `a free account on ${file} in ${name}, a guidelines-only template`)
         const panel = await open(page, { plan: 'free', file, saved: false })
         const read = await readTemplates(panel)
-        expect(read.chosen, 'a free account starts on the first template the guidelines are free in').toEqual([FREE_GUIDE[0]])
-        expect(read.pro, 'and Label, Swiss Field and Flyleaf carry no Pro mark').toEqual(proFor(file, true))
+        expect(read.chosen, 'a free account starts on the first kit, whose Free edition it may export').toEqual([KITS[0]])
+        expect(read.pro, 'and Label, Swiss Field and the kits carry no Pro mark').toEqual(proFor(file, true))
         await pick(panel, name)
         await expect(primaryButton(panel)).toHaveText(FILES[file].label)
         await expect(dockStatus(panel)).toContainText('Free.')
@@ -205,7 +210,7 @@ test.describe('Free and Pro', () => {
     }
   }
 
-  test('Label, Swiss Field and Flyleaf are not offered for the UI kit or the book', async ({ page }) => {
+  test('Label, Swiss Field and the guideline kits are not offered for the UI kit or the book', async ({ page }) => {
     watch(page, 'a Pro account reading the templates of each file')
     const panel = await open(page, { plan: 'pro', file: 'kit' })
     for (const file of Object.keys(FILES)) {
@@ -227,7 +232,7 @@ test.describe('Free and Pro', () => {
       expect(read.names, 'the premium ten first, then the free templates, then the rest').toEqual(cardsFor(file))
       expect(read.pro, 'the mark is on exactly the templates the file is Pro in').toEqual(proFor(file, true))
       for (const name of names) {
-        const free = freeTemplates.includes(name)
+        const free = freeTemplates.includes(name) || exportsFree(file, name)
         await pick(panel, name)
         await expect(primaryButton(panel), `${name}: the dock`).toHaveText(free ? FILES[file].label : 'Upgrade to Pro')
         if (file !== 'kit' && !free) await expect(panel.locator('.xd-stage-pro'), `${name}: the lock on the sample preview`).toBeVisible()

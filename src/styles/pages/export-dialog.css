@@ -132,6 +132,7 @@
 @media (hover:hover){.xd-full:hover{color:var(--t0);border-color:var(--t2)}}
 @media (pointer:coarse){.xd-meta,.xd-full{min-height:44px}}
 .xd-under{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--s-2) var(--s-4);min-width:0}
+.xd-under .exp-switch{gap:var(--s-1)}
 .xd-stock{display:inline-flex;align-items:center;gap:var(--s-2);min-height:44px;font-size:var(--fs-body-s);color:var(--t1);cursor:pointer}
 .xd-stock input{flex:none;width:18px;height:18px;margin:0;accent-color:var(--accent-fill);cursor:pointer}
 .xd-stock:has(input:disabled){cursor:default}
