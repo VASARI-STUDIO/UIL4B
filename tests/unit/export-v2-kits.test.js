@@ -182,3 +182,45 @@ test('a Free project named like the credit still gets the credit plate on every 
     assert.equal(plates, pages, `${t.id}: a plate on every page`)
   }
 })
+
+// The project's name is user text. Wherever a kit draws it (the document title, the cover, the logo SVGs, the website) it is escaped:
+// a raw "&" breaks an SVG file and a raw "<" would be markup.
+// Seen to fail: take esc() off the title in 08_v2_book/lib/doc.js, or off the label or text in 08_v2_book/lib/site/downloads.js.
+const HOSTILE = 'A&B <script>alert(1)</script> Co'
+// The glyph strip prints the punctuation row as a specimen; it is the kit's own text, not the project's.
+const SPECIMEN = `.,;:!?'"()$%&@/+=*#`
+const rawAmps = (text) => {
+  const body = text.replace(/<style[\s\S]*?<\/style>/g, '').replace(/<script>[\s\S]*?<\/script>/g, '').split(SPECIMEN).join('')
+  return [...body.matchAll(/&(?![a-zA-Z]+;|#\d+;|#x[0-9a-fA-F]+;)/g)].map((m) => body.slice(Math.max(0, m.index - 40), m.index + 20))
+}
+const injected = (text) => /<script>alert|alert\(1\)<\/script>/.test(text)
+// escaped once, never twice: the name reads A&B, not A&amp;B, in the file a person opens
+const twice = (text) => /&amp;(?:amp|lt|gt|quot);/.test(text)
+
+test('a project name with "&" and "<script>" is escaped in every kit: print document, website pages and logo files', async () => {
+  const { default: JSZip } = await import('jszip')
+  const warn = console.warn
+  console.warn = () => {}
+  const problems = []
+  try {
+    for (const theme of KITS) {
+      for (const freeEdition of [false, true]) {
+        const { html } = await renderThemeExport({ theme, row: 'slides', format: 'pdf', design, projectName: HOSTILE, page: '16x9', freeEdition }, E)
+        for (const at of rawAmps(html)) problems.push(`${theme} pdf: ${at}`)
+        if (injected(html)) problems.push(`${theme} pdf: script`)
+        if (twice(html)) problems.push(`${theme} pdf: escaped twice`)
+      }
+      const res = await ask('pro-1', { theme, row: 'slides', format: 'html', design, projectName: HOSTILE })
+      assert.equal(res.code ?? 200, 200, theme)
+      const zip = await JSZip.loadAsync(res.buffer)
+      for (const [name, entry] of Object.entries(zip.files)) {
+        if (entry.dir || !/\.(html|svg)$/.test(name)) continue
+        const text = await entry.async('string')
+        for (const at of rawAmps(text)) problems.push(`${theme} ${name}: ${at}`)
+        if (injected(text)) problems.push(`${theme} ${name}: script`)
+        if (twice(text)) problems.push(`${theme} ${name}: escaped twice`)
+      }
+    }
+  } finally { console.warn = warn }
+  assert.deepEqual(problems, [])
+})

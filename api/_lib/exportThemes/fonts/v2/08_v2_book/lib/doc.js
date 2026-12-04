@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { WIDE, A4 } from './anatomy.js';
 import { plan } from './pagelist.js';
 import { defaults } from './pages.js';
+import { esc } from './blocks.js';
 
 const BASE_CSS = (S) => `
 @page{size:${S.w}px ${S.h}px;margin:0}
@@ -48,6 +49,6 @@ export function buildDoc(theme, { size = 'wide', edition = 'pro' } = {}) {
     if (!fn) throw new Error(`no page function for ${ctx.id}`);
     return fn(theme, sz, c);
   });
-  const doc = `<!doctype html><html lang="en-AU"><head><meta charset="utf-8"><title>${theme.brand.name} Visual guidelines</title><style>${fontCss(theme)}${BASE_CSS(S)}${theme.css ? theme.css(sz) : ''}</style></head><body>${html.join('\n')}<script>${FIT_JS}</script></body></html>`;
+  const doc = `<!doctype html><html lang="en-AU"><head><meta charset="utf-8"><title>${esc(theme.brand.name)} Visual guidelines</title><style>${fontCss(theme)}${BASE_CSS(S)}${theme.css ? theme.css(sz) : ''}</style></head><body>${html.join('\n')}<script>${FIT_JS}</script></body></html>`;
   return { html: doc, count: html.length, ids: pl.list, size: sz };
 }

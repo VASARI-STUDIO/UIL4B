@@ -95,8 +95,8 @@ function cover(theme, size, ctx) {
   const P = kit(theme, size, ctx, C.night), g = P.g, K = tones(C.red, C.night, C.stock), nm = theme.brand.name.toUpperCase(), k = Math.ceil(nm.length / 2);
   let s = logo(P, 'symbol', { x: g.col(0), y: 48, h: 40, fg: C.stock, ac: C.red, id: 'cv' });
   if (!g.a4) {
-    s += t(P, { f: 'd', x: g.col(0) - 8, base: 345, size: 272, line: 272, c: C.stock, html: `<span data-bleed>${nm.slice(0, k)}</span>` });
-    s += t(P, { f: 'd', x: g.col(0) - 8, base: 556, size: 272, line: 272, c: C.stock, html: `<span data-bleed>${nm.slice(k)}</span>` });
+    s += t(P, { f: 'd', x: g.col(0) - 8, base: 345, size: 272, line: 272, c: C.stock, html: `<span data-bleed>${esc(nm.slice(0, k))}</span>` });
+    s += t(P, { f: 'd', x: g.col(0) - 8, base: 556, size: 272, line: 272, c: C.stock, html: `<span data-bleed>${esc(nm.slice(k))}</span>` });
     s += t(P, { x: g.col(0), y: 600, size: 16, line: 24, c: N.ink, h: `Visual guidelines. ${theme.brand.version}.` });
     // the stub: a tall ticket stub standing beside the word
     const sx = g.col(9), sw = g.span(3), sy = 144, sh = 408;
@@ -108,8 +108,8 @@ function cover(theme, size, ctx) {
     s += t(P, { f: 'm', x: sx + 24, base: sy + sh - 24, size: 12, c: K.ink, h: 'No. 0001' });
     s += t(P, { f: 'm', right: sx + sw - 24, base: sy + sh - 24, size: 12, c: K.ink, h: theme.brand.dl.cover.doors });
   } else {
-    s += t(P, { f: 'd', x: g.col(0) - 8, base: 440, size: 208, line: 208, c: C.stock, html: `<span data-bleed>${nm.slice(0, k)}</span>` });
-    s += t(P, { f: 'd', x: g.col(0) - 8, base: 648, size: 208, line: 208, c: C.stock, html: `<span data-bleed>${nm.slice(k)}</span>` });
+    s += t(P, { f: 'd', x: g.col(0) - 8, base: 440, size: 208, line: 208, c: C.stock, html: `<span data-bleed>${esc(nm.slice(0, k))}</span>` });
+    s += t(P, { f: 'd', x: g.col(0) - 8, base: 648, size: 208, line: 208, c: C.stock, html: `<span data-bleed>${esc(nm.slice(k))}</span>` });
     s += t(P, { x: g.col(0), y: 960, size: 15, line: 24, c: N.ink, h: `Visual guidelines. ${theme.brand.version}.` });
     const sx = g.col(3), sw = g.span(3), sy = 952, sh = 96;
     s += rect(P, { x: sx, y: sy, w: sw, h: sh, bg: C.red });

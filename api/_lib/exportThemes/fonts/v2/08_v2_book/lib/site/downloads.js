@@ -9,6 +9,7 @@ import { createRequire } from 'node:module';
 import { deflateRawSync, crc32 } from 'node:zlib';
 import { hex2rgb, oklchText } from '../tones.js';
 import { slug } from './facts.js';
+import { esc } from '../blocks.js';
 import { aiFiles, tokensCss } from './ai-design.js';
 
 const UIL4B = import.meta.url;
@@ -53,7 +54,7 @@ function displayFont(theme) {
 const n2 = (v) => Math.round(v * 100) / 100;
 function wordmark(theme, font, text, size, x, boxH, fg) {
   const ls = theme.type.track(size);
-  if (!font) return { w: Math.round(text.length * size * 0.56), svg: `<text x="${x}" y="${n2(boxH / 2 + size * 0.35)}" font-family="${theme.fonts.display.replace(/"/g, "'")}" font-size="${size}" font-weight="${theme.type.displayWeight}" letter-spacing="${n2(ls * size)}" fill="${fg}">${text}</text>` };
+  if (!font) return { w: Math.round(text.length * size * 0.56), svg: `<text x="${x}" y="${n2(boxH / 2 + size * 0.35)}" font-family="${theme.fonts.display.replace(/"/g, "'")}" font-size="${size}" font-weight="${theme.type.displayWeight}" letter-spacing="${n2(ls * size)}" fill="${fg}">${esc(text)}</text>` };
   const upm = font.unitsPerEm, A = (font.ascender / upm) * size, D = (-font.descender / upm) * size;
   const base = (boxH - size) / 2 + (size - (A + D)) / 2 + A;
   const w = font.getAdvanceWidth(text, size, { letterSpacing: ls });
@@ -64,11 +65,11 @@ function wordmark(theme, font, text, size, x, boxH, fg) {
 function logoSvg(theme, font, kind, fg, ac, label) {
   const name = theme.brand.name, H = 64, head = '<?xml version="1.0" encoding="UTF-8"?>\n';
   const sym = theme.hooks.mark(H, fg, ac, 'dl').replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ');
-  if (kind === 'symbol') return head + sym.replace('<svg ', `<svg role="img" aria-label="${label}" `) + '\n';
+  if (kind === 'symbol') return head + sym.replace('<svg ', `<svg role="img" aria-label="${esc(label)}" `) + '\n';
   const gap = Math.round(H * 0.28), size = kind === 'wordmark' ? Math.round(H * 0.78) : Math.round(H * 0.62), x0 = kind === 'wordmark' ? 0 : H + gap;
   const wm = (() => { try { return wordmark(theme, font, name, size, x0, H, fg); } catch { return wordmark(theme, null, name, size, x0, H, fg); } })(), W = Math.ceil(x0 + wm.w);
   const inner = (kind === 'lockup' ? sym.replace('<svg ', '<svg x="0" y="0" ').replace(' xmlns="http://www.w3.org/2000/svg"', '') : '') + wm.svg;
-  return head + `<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${label}" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${inner}</svg>\n`;
+  return head + `<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${esc(label)}" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${inner}</svg>\n`;
 }
 
 function logoFiles(theme) {

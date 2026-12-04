@@ -6,7 +6,7 @@ import { rect, t, hr, kit, C, fieldOf, tn, meter, scaleX, clause, fwFrame, numOf
 export function cover(theme, size, ctx) {
   const P = kit(theme, size, ctx, C.butter), g = P.g, T = P.T, a4 = g.a4;
   const bottom = a4 ? 1048 : 648, h0 = a4 ? 640 : 240, step = a4 ? 80 : 30, ax = a4 ? g.col(0) : g.col(4), bx = a4 ? g.col(1) : g.col(6);
-  let s = t(P, { f: 'd', x: g.col(0), base: a4 ? 240 : 280, lines: 2, size: g.display(96), line: a4 ? 64 : 104, c: C.ink, html: `${theme.brand.name}<br>Visual guidelines` });
+  let s = t(P, { f: 'd', x: g.col(0), base: a4 ? 240 : 280, lines: 2, size: g.display(96), line: a4 ? 64 : 104, c: C.ink, html: `${esc(theme.brand.name)}<br>Visual guidelines` });
   for (let i = 0; i * step <= h0; i++) {
     const yy = bottom - i * step;
     s += hr(P, ax + 40, yy, g.right - ax - 40, T.hair);
