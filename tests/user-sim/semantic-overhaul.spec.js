@@ -383,12 +383,9 @@ test.describe('Semantic Colour fix round 1', () => {
     await ctx.close()
   })
 
-  // SOURCE FINDING (useSemanticRoles.js): when an edit and an arriving copy meet in one commit,
-  // the adopt effect and the write effect each treat the other's value as the one to apply, and
-  // the page and the project swap between the two for as long as it stays open (hundreds of
-  // writes a second). test.fail() turns this red the day that loop is closed.
+  // When an edit and an arriving copy meet in one commit, the unsaved edit wins and the
+  // design settles: the two effects must not keep swapping values.
   test('4c · after an edit meets an arriving copy the design is written a handful of times, then rests', async ({ browser }) => {
-    test.fail(true, 'useSemanticRoles.js: adopt and write effects ping-pong when an edit and an arriving copy meet')
     const { ctx, page } = await openPage(browser)
     await page.evaluate(() => {
       window.__writes = 0

@@ -33,10 +33,16 @@ export default function useSemanticRoles(design, setStates) {
   const incomingKey = keyOf(incoming.roles, incoming.infoHue, incoming.baseStep)
   const localKey = keyOf(roles, infoHue, STATE_LABELS[baseIdx])
   const seenRef = useRef(incomingKey)
+  // The last state known to match the project (seeded, adopted or written). A local
+  // edit that is not yet written differs from it, and then the edit wins: adopting
+  // the arriving copy as well would make the two effects swap values for ever.
+  const syncedRef = useRef(incomingKey)
   useEffect(() => {
     if (incomingKey === seenRef.current) return
     seenRef.current = incomingKey
-    if (incomingKey === localKey) return
+    if (incomingKey === localKey) { syncedRef.current = incomingKey; return }
+    if (localKey !== syncedRef.current) return
+    syncedRef.current = incomingKey
     setRoles(incoming.roles)
     setInfoHue(incoming.infoHue)
     setBaseIdx(Math.max(0, STATE_LABELS.indexOf(incoming.baseStep)))
@@ -48,7 +54,10 @@ export default function useSemanticRoles(design, setStates) {
     wroteRef.current = true
     // Nothing to write when the project already holds exactly what the page shows:
     // the adopted copy itself. Any later edit differs from it, so it is always saved.
-    if (!first && localKey !== incomingKey) setStates({ ...roles, infoHue, baseStep: STATE_LABELS[baseIdx], pending: undefined })
+    if (!first && localKey !== incomingKey) {
+      syncedRef.current = localKey
+      setStates({ ...roles, infoHue, baseStep: STATE_LABELS[baseIdx], pending: undefined })
+    }
     // The global style-guide export (TopBar) reads these without the presets.
     try {
       const resolved = Object.fromEntries(ROLE_IDS.map((r) => [r, resolveStateShades(r, roles[r], infoHue)]))
