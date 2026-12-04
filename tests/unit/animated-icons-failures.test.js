@@ -15,6 +15,7 @@ import {
   applyGlyphData, purgeAnimatedCaches, setAnimatedTier, staleAnimatedAnswer,
 } from '../../src/utils/animatedIconCache.js'
 import { createCollectionLoader } from '../../src/utils/iconifyCollectionCache.js'
+import { localMatches, tokenise } from '../../src/utils/iconSearch.js'
 
 const PAGE = strip(fs.readFileSync('src/pages/IconLibrary.jsx', 'utf8'))
 
@@ -209,7 +210,13 @@ test('an animated failure never sets the global cdnOk, and the session/plan noti
   assert.ok(!/setLoadError\(true\)|cdnOk|renderLocal/.test(scope), 'a pack-scoped failure sets no global state and shows no built-in grid')
 })
 
-test('the animated search treats spaces as hyphens', () => {
-  assert.match(PAGE, /const needle = q\.toLowerCase\(\)\.replace\(\/\\s\+\/g, '-'\)/)
-  assert.ok(['arrow-up', 'arrow-up-circle'].every((n) => n.includes('arrow up'.replace(/\s+/g, '-'))))
+test('the animated search matches words across hyphenated names', () => {
+  // The animated packs are filtered locally: every typed word must appear in the icon name,
+  // so "arrow up" finds arrow-up and arrow-up-circle and nothing that lacks either word.
+  const names = ['arrow-up', 'arrow-up-circle', 'arrow-down', 'up-right']
+  const words = tokenise('arrow up')
+  assert.deepEqual(names.filter((n) => localMatches(n, words, null)), ['arrow-up', 'arrow-up-circle'])
+  assert.deepEqual(names.filter((n) => localMatches(n, tokenise('up arrow'), null)), ['arrow-up', 'arrow-up-circle'])
+  // The page filters the animated names through that same matcher.
+  assert.match(PAGE, /\.filter\(n => localMatches\(n, words\)/)
 })
