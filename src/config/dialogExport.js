@@ -129,6 +129,8 @@ export function freeWayOut(pick, themeId) {
   if (pickIsFree(p, themeId)) return null
   // A Pro code file's free counterpart is the CSS token file in the same tab, not a document.
   if (p.type === 'code') return { pick: resolvePreset({ type: 'code', file: 'css' }), theme: undefined, label: 'Use the free CSS tokens' }
+  // The Semantic sheet's free counterpart is the style guide image beside it.
+  if (p.category === 'semantic-sheet') return { pick: resolvePreset({ type: 'image', category: 'guide-image', file: 'png' }), theme: undefined, label: 'Use the free style guide image' }
   const home = exportLocation(p.file)
   const sameFile = !home.category.pro && themedFile(p.file) ? defaultThemeId(false, p.file) : null
   const out = sameFile && !themedFileIsPro(p.file, sameFile)
