@@ -79,6 +79,13 @@ function resultOf(ratio, needs, text) {
   return 'fail'
 }
 
+/**
+ * Whether a measured pair counts as "to fix". "Pass large only" is only ever the word
+ * for a text pair, and every text pair here is a body-text job, so it needs fixing
+ * just as a fail does. Icon and ring pairs never pass "large only".
+ */
+export const needsFix = (p) => p.result !== 'pass'
+
 function pair(id, label, fg, bg, needs, text, extra = {}) {
   const ratio = contrastRatio(fg, bg)
   return { id, label, fg: up(fg), bg: up(bg), ratio, needs, result: resultOf(ratio, needs, text), ...extra }
@@ -112,7 +119,7 @@ export function semanticPairs(design, mode, ground = GROUNDS[mode] || GROUNDS.li
       pair('label-fill', 'Label on fill', ink, base, 4.5, true, { step: stepName(baseAt) }),
       pair('focus-ring', 'Focus ring on page', shades[ringAt], ground, 3, false, { step: stepName(ringAt) }),
     ]
-    const failing = pairs.filter((p) => p.result === 'fail').length
+    const failing = pairs.filter(needsFix).length
     return { ...head, measurable: true, status: failing ? 'fix' : 'pass', failing, pairs }
   })
 }

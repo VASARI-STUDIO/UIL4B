@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import SemIcon from './SemIcon'
 import { rr, STATE_META } from './config'
+import { needsFix } from '../../utils/semanticRoleModel'
 
 // The contrast pairs table: every measured pair of every role, light and dark side
 // by side. A real <table>: 20 pair rows (4 roles x 5 pairs), each role led by a group
@@ -39,7 +40,7 @@ function Ratio({ p, mode }) {
   return (
     <>
       <Sample p={p} />
-      <span className="stc-pt-num">{rr(p.ratio)}</span>
+      <span className="stc-pt-num" aria-hidden="true">{rr(p.ratio)}</span>
       <span className="stc-sr">{cap(mode)} {rr(p.ratio)}</span>
     </>
   )
@@ -66,7 +67,7 @@ export default function PairsTable({ light, dark, mode, baseOf, phone }) {
           const role = lr.role
           const meta = STATE_META[role]
           const rows = lr.measurable ? lr.pairs.map((lp, i) => ({ lp, dp: dr.pairs[i] })) : []
-          const fixes = rows.filter(({ lp, dp }) => lp.result === 'fail' || dp.result === 'fail').length
+          const fixes = rows.filter(({ lp, dp }) => needsFix(lp) || needsFix(dp)).length
           const status = !lr.measurable ? 'Check the hex' : fixes ? `${fixes} to fix` : 'All pass'
           const bad = !lr.measurable || fixes > 0
           const isOpen = open[role] ?? (fixes > 0 || ri === 0)
