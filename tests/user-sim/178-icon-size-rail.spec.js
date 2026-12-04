@@ -22,7 +22,7 @@
 //   parseCustomSize stops clamping (utils/iconSize.js)    -> "2000 becomes 1024 and says why"
 //   drop the Escape branch in onSizeKey                   -> "Escape reverts an uncommitted edit ..."
 //   .ied-in font-size 14px / height 36px (icon-editor.css)  -> "on a phone the field is 16px text ..."
-//   NARROW_RAIL_BELOW = 0 (utils/iconSize.js)             -> "at 320 the rail drops the 20 cell ..."
+//   NARROW_RAIL_BELOW = 768 (utils/iconSize.js)           -> "at 320 the rail keeps every preset ..."
 //   .ied-grounds and .ied-cap positioned over each other (icon-editor.css)
 //                                                          -> "at 320 the stage caption and the ground switch do not overlap ..."
 //   src restored byte for byte                            -> all of them pass again.
@@ -253,26 +253,24 @@ test.describe('size rail (phone)', () => {
     await ctx.close()
   })
 
-  test('at 320 the rail drops the 20 cell, stays one row, and nothing overflows', async ({ browser }) => {
+  test('at 320 the rail keeps every preset in one row, scrolling inside itself, and nothing else overflows', async ({ browser }) => {
     const { ctx, page } = await openCustomiser(browser, { width: 320, height: 640, touch: true })
     const rail = page.locator('.ied-sizes-rail')
-    await expect(rail.getByRole('radio'), 'four presets and Custom').toHaveCount(5)
-    await expect(radio(page, '20 pixels'), 'there is no 20 cell at 320').toHaveCount(0)
-    for (const n of [16, 24, 32, 48]) await expect(radio(page, `${n} pixels`)).toBeVisible()
+    await expect(rail.getByRole('radio'), 'five presets and Custom').toHaveCount(6)
+    for (const n of [16, 20, 24, 32, 48]) await expect(radio(page, `${n} pixels`)).toHaveCount(1)
     const m = await rail.evaluate((el) => {
       const r = el.getBoundingClientRect()
       const cells = [...el.querySelectorAll('[role="radio"]')].map((c) => c.getBoundingClientRect())
       const body = document.getElementById('ied-scroll')
       const dlg = document.querySelector('.ied')
       return {
-        railFits: el.scrollWidth === el.clientWidth,
-        inside: cells.every((c) => c.left >= r.left - 0.5 && c.right <= r.right + 0.5),
+        railScrolls: getComputedStyle(el).overflowX === 'auto' || getComputedStyle(el.parentElement).overflowX === 'auto',
         oneRow: new Set(cells.map((c) => Math.round(c.top))).size === 1,
         bodyFits: body.scrollWidth === body.clientWidth && dlg.scrollWidth === dlg.clientWidth,
         pageFits: document.documentElement.scrollWidth <= window.innerWidth,
       }
     })
-    expect(m.railFits, 'scrollWidth !== clientWidth on the rail').toBe(true)
+    expect(m.railScrolls, 'the rail scrolls sideways inside the sheet').toBe(true)
     expect(m.inside, 'a cell sticks out of the rail').toBe(true)
     expect(m.oneRow, 'the cells wrapped').toBe(true)
     expect(m.bodyFits, 'the popup scrolls sideways').toBe(true)
@@ -299,9 +297,8 @@ test.describe('size rail (phone)', () => {
     await ctx.close()
   })
 
-  // The 20 chip goes under 768px wide, which shows four presets and Custom,
-  // and comes back with the wide dialog.
-  for (const [width, cells] of [[321, 5], [360, 5], [390, 5], [430, 5], [767, 5], [768, 6], [899, 6], [960, 6], [1024, 6]]) {
+  // Every width holds all five presets and Custom; a phone rail scrolls inside itself.
+  for (const [width, cells] of [[321, 6], [360, 6], [390, 6], [430, 6], [767, 6], [768, 6], [899, 6], [960, 6], [1024, 6]]) {
     test(`on a ${width}px touch screen the rail holds ${cells} cells and does not overflow`, async ({ browser }) => {
       const { ctx, page } = await openCustomiser(browser, { width, height: 700, touch: true })
       const rail = page.locator('.ied-sizes-rail')
