@@ -365,6 +365,7 @@ html[data-reduced-motion="true"] .ied-pchip.is-copied .ied-g.on{animation:none}
 .ied-cpop .cpk-instrument .cpk-hue{border-top-color:color-mix(in srgb,var(--ied-cp-ink) 8%,transparent)}
 /* touch: the slider is 44px high, the colour strip stays 24px at its top (the thumb rides on it) */
 @media (max-width:899px),(pointer:coarse){
+  .ied-cell-s{min-width:44px}
   .ied-cpop .cpk-instrument .cpk-hue{height:44px;background:linear-gradient(to right,#f00,#ff0,#0f0,#0ff,#00f,#f0f,#f00) 0 0 / 100% 24px no-repeat}
   .ied-cpop .cpk-instrument .cpk-hue::-webkit-slider-runnable-track{height:44px}
   .ied-cpop .cpk-instrument .cpk-hue::-moz-range-track{height:44px}
@@ -544,7 +545,7 @@ html[data-reduced-motion="true"] .ied-stage-host svg{transition:none}
   .ied-similar-row{justify-content:space-between}
 
   /* the ends grid: a bottom sheet over a scrim */
-  .ied-mxw{display:flex;align-items:flex-end;z-index:5;background:var(--ied-scrim);pointer-events:auto;animation:ied-scr 180ms var(--ied-out) both}
+  .ied-mxw{position:fixed;display:flex;align-items:flex-end;z-index:5;background:var(--ied-scrim);pointer-events:auto;animation:ied-scr 180ms var(--ied-out) both}
   .ied-mxw[hidden]{display:none}
   .ied-mx{position:relative;left:auto !important;top:auto !important;width:100%;padding:24px 16px max(16px,env(safe-area-inset-bottom));border-radius:var(--radius-sheet) var(--radius-sheet) 0 0;background:var(--ied-surface);box-shadow:var(--ied-sheet-shadow);animation:ied-up 240ms var(--ied-out) both}
   .ied-mx::before{content:"";position:absolute;left:50%;top:8px;width:36px;height:4px;margin-left:-18px;border-radius:999px;background:rgba(var(--v3-ink-rgb),.24)}

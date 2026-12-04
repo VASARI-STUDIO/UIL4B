@@ -15,9 +15,9 @@ export const CUSTOM_SIZE_MAX = 1024
 
 /**
  * Below this viewport width the rail drops the 20 cell (it stays reachable through Custom, free).
- * That is the editor's phone sheet (under 900px), which shows four presets and Custom.
+ * That is the editor's phone sheet (under 768px), which shows four presets and Custom.
  */
-export const NARROW_RAIL_BELOW = 900
+export const NARROW_RAIL_BELOW = 768
 
 /** The size the stage draws the icon at, whatever the export size. */
 export const INSPECT_PX = 160

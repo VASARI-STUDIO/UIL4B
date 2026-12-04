@@ -240,7 +240,7 @@ test.describe('size rail (phone)', () => {
     const h = (await input.boundingBox()).height
     expect(h, 'the field is shorter than a finger').toBeGreaterThanOrEqual(44)
     const cells = await page.locator('.ied-sizes-rail [role="radio"]').evaluateAll((els) => els.map((e) => e.getBoundingClientRect().width))
-    for (const w of cells) expect(w, 'a touch chip narrower than 40px').toBeGreaterThanOrEqual(39.5)
+    for (const w of cells) expect(w, 'a touch chip narrower than 44px').toBeGreaterThanOrEqual(43.5)
     await expect(page.locator('.ied-sizes-rail [role="radio"]').first(), 'a touch chip shorter than 44px').toHaveCSS('height', '44px')
     // The whole field is above the foot (stuck to the bottom of the sheet) once it settles.
     await expect.poll(async () => {
@@ -299,9 +299,9 @@ test.describe('size rail (phone)', () => {
     await ctx.close()
   })
 
-  // The 20 chip goes under 900px wide, which shows four presets and Custom,
+  // The 20 chip goes under 768px wide, which shows four presets and Custom,
   // and comes back with the wide dialog.
-  for (const [width, cells] of [[321, 5], [360, 5], [390, 5], [430, 5], [899, 5], [900, 6], [960, 6], [1024, 6]]) {
+  for (const [width, cells] of [[321, 5], [360, 5], [390, 5], [430, 5], [767, 5], [768, 6], [899, 6], [960, 6], [1024, 6]]) {
     test(`on a ${width}px touch screen the rail holds ${cells} cells and does not overflow`, async ({ browser }) => {
       const { ctx, page } = await openCustomiser(browser, { width, height: 700, touch: true })
       const rail = page.locator('.ied-sizes-rail')

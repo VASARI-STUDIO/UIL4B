@@ -3266,7 +3266,7 @@ function IconCustomizer({ icon, addMode, isPro, planKnown, saveLimit = Infinity,
                       if (splitOpen) { setSplitOpen(false); return }
                       setSplitOpen(true)
                       // The grid is a popover (768+) or a bottom sheet (phones); focus goes to the chosen pair.
-                      requestAnimationFrame(() => document.querySelector('#ied-line-split [role="radio"][tabindex="0"]')?.focus())
+                      requestAnimationFrame(() => document.querySelector('#ied-line-split [role="radio"][tabindex="0"]')?.focus({ preventScroll: true }))
                     }}
                   >
                     <span className="l">Ends and corners</span>
