@@ -19,17 +19,17 @@
 @media (min-width: 1024px) {
   .fpr-page .fpr-grid { grid-template-columns: minmax(0, 1fr) 336px; }
   .fpr-page .fpr-output { grid-column: 1; grid-row: 1; }
+  /* The panel scrolls with the page. It only sticks when the screen is tall
+     enough to hold all of it, so it never becomes a scroller of its own. */
   .fpr-page .fpr-config {
     --fpr-sticky-top: calc(var(--chrome-h) + 76px);
     grid-column: 2;
     grid-row: 1;
-    position: sticky;
-    top: var(--fpr-sticky-top);
-    max-height: calc(100vh - var(--fpr-sticky-top) - 16px);
-    max-height: calc(100dvh - var(--fpr-sticky-top) - 16px);
-    overflow-y: auto;
-    overscroll-behavior: contain;
+    align-self: start;
   }
+}
+@media (min-width: 1024px) and (min-height: 1100px) {
+  .fpr-page .fpr-config { position: sticky; top: var(--fpr-sticky-top); }
 }
 
 /* ── The panel: family cards, then the preview text ─────────────────────── */
@@ -229,7 +229,7 @@
 }
 .fpr-page .fpr-delivery > summary::-webkit-details-marker { display: none; }
 .fpr-page .fpr-delivery > .fpr-hint { margin-bottom: 10px; }
-.fpr-page .fpr-export { max-height: 340px; overflow: auto; margin-bottom: 12px; font-size: 12px; }
+.fpr-page .fpr-export { max-height: 340px; overflow-x: hidden; overflow-y: auto; margin-bottom: 12px; font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
 
 /* ── The docked bar ──────────────────────────────────────────────────────────
    Sticky to the foot of the viewport, over the tab bar's height on a phone. While
