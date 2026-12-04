@@ -684,3 +684,74 @@
   .stc .stc-pt-hue:active { transform: none; }
   .stc .stc-pt-caret { transition: none; }
 }
+
+/* ── Pro views: See as and Both themes ───────────────────────────────────── */
+.stc .stc-defs { position: absolute; width: 0; height: 0; overflow: hidden; }
+.stc .stc-seg-btn[disabled] { opacity: .5; cursor: not-allowed; transform: none; }
+.stc .stc-lock { flex: none; margin-left: 2px; }
+.stc .stc-seg-v { margin-left: 2px; color: var(--sel-ink); font-weight: 600; }
+.stc .stc-seeas-line { max-width: 72ch; }
+.stc .stc-frames { display: grid; min-width: 0; gap: 16px; }
+.stc .stc-fr { display: grid; gap: 8px; min-width: 0; }
+.stc .stc-fr-cap { margin: 0; font-size: 13px; line-height: 18px; font-weight: 600; color: var(--tl-dim); }
+@media (min-width: 1200px) {
+  .stc .stc-frames.is-both { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  /* Two frames at half width read as phones: the narrow scenes and their 620 height. */
+  .stc .stc-frames.is-both .stc-frame { height: 620px; }
+}
+
+/* The popup's picture and its words. The popup sits inside `.stc`, so the frame styles apply
+   to the thumbnail frames; each is drawn at its own size and scaled down whole. */
+.stc .stc-try { display: grid; justify-items: center; gap: 12px; min-width: 0; }
+.stc .stc-try-txt { display: grid; justify-items: center; gap: 6px; min-width: 0; }
+.stc .stc-try-line, .stc .stc-try-m { margin: 0; font-size: 13px; line-height: 18px; color: var(--pg-sec, var(--tl-dim)); }
+.stc .stc-try-m { font-variant-numeric: tabular-nums; }
+.stc .stc-try-undo {
+  min-height: 40px;
+  padding: 0 16px;
+  border: 1px solid var(--pg-hl, var(--tl-line));
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--t0);
+  font-family: var(--font);
+  font-size: 13.5px;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color 150ms ease, transform 120ms ease-out;
+}
+.stc .stc-try-undo:active { transform: scale(.97); }
+.stc .stc-try-undo:focus-visible { outline: 2px solid var(--pg-ink, var(--focus-ink)); outline-offset: 2px; }
+@media (hover: hover) and (pointer: fine) { .stc .stc-try-undo:hover { background: var(--pg-hl, var(--tl-wash-2)); } }
+.stc .stc-thumb {
+  --tw: 600; --th: 360; --ts: .46;
+  position: relative;
+  width: calc(var(--tw) * var(--ts) * 1px);
+  height: calc(var(--th) * var(--ts) * 1px);
+  max-width: 100%;
+  overflow: hidden;
+  border-radius: var(--radius-panel);
+  pointer-events: none;
+}
+.stc .stc-thumb.is-both { --tw: 400; --th: 620; --ts: .34; display: flex; gap: 8px; width: auto; height: auto; overflow: visible; }
+.stc .stc-th { position: relative; flex: none; width: calc(var(--tw) * var(--ts) * 1px); height: calc(var(--th) * var(--ts) * 1px); overflow: hidden; border-radius: var(--radius-panel); }
+.stc .stc-frame.is-thumb {
+  position: relative;
+  width: calc(var(--tw) * 1px);
+  height: calc(var(--th) * 1px);
+  border-radius: var(--radius-panel);
+  transform: scale(var(--ts));
+  transform-origin: 0 0;
+}
+.stc :is(.stc-thumb, .stc-th) > .stc-frame.is-thumb { position: absolute; inset: 0 auto auto 0; }
+@media (max-width: 767px) {
+  /* The popup's picture is a 112px band above the words: the thumbnail beside the lines. */
+  .stc .stc-try { padding-right: 40px; grid-template-columns: auto minmax(0, 1fr); justify-items: start; align-items: center; gap: 12px; text-align: left; }
+  .stc .stc-try-txt { justify-items: start; gap: 4px; }
+  .stc .stc-thumb { --ts: .24; }
+  .stc .stc-thumb.is-both { --ts: .13; gap: 4px; }
+  .stc .stc-try-line { font-size: 12px; line-height: 16px; }
+  .stc .stc-try-m { display: none; }
+  .stc .stc-try-undo { min-height: 36px; padding: 0 12px; }
+  .stc .stc-frames.is-both { gap: 12px; }
+}
+@media (prefers-reduced-motion: reduce) { .stc .stc-try-undo { transition: background-color 150ms ease; } .stc .stc-try-undo:active { transform: none; } }
