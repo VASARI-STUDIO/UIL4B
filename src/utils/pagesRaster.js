@@ -70,22 +70,19 @@ export async function renderPagePngs(html, { scale = 2 } = {}) {
       const height = Math.round(box.height)
       if (!width || !height) throw new PagesRasterError('The pages couldn’t be drawn. Try the PDF or HTML option instead.')
       const svg = pageSvg({ css, markup: serialiser.serializeToString(sections[i]), width, height })
-      const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }))
-      try {
-        const img = await loadImage(url)
-        await img.decode?.().catch(() => {})
-        canvas.width = Math.round(width * scale)
-        canvas.height = Math.round(height * scale)
-        const ctx = canvas.getContext('2d')
-        if (!ctx) throw new PagesRasterError()
-        ctx.drawImage(img, 0, 0, canvas.width, canvas.height)
-        const blob = await new Promise((resolve, reject) => {
-          try { canvas.toBlob((b) => (b ? resolve(b) : reject(new PagesRasterError())), 'image/png') } catch { reject(new PagesRasterError()) }
-        })
-        out.push({ name: pageFileName(i, sections.length), blob })
-      } finally {
-        URL.revokeObjectURL(url)
-      }
+      // a data: URL, not a blob: one: Chromium taints the canvas for an SVG with foreignObject loaded from a blob, and toBlob then throws
+      const url = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`
+      const img = await loadImage(url)
+      await img.decode?.().catch(() => {})
+      canvas.width = Math.round(width * scale)
+      canvas.height = Math.round(height * scale)
+      const ctx = canvas.getContext('2d')
+      if (!ctx) throw new PagesRasterError()
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height)
+      const blob = await new Promise((resolve, reject) => {
+        try { canvas.toBlob((b) => (b ? resolve(b) : reject(new PagesRasterError())), 'image/png') } catch { reject(new PagesRasterError()) }
+      })
+      out.push({ name: pageFileName(i, sections.length), blob })
     }
     return out
   } finally {
