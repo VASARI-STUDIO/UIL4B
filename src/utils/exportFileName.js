@@ -54,6 +54,7 @@ const FORMAT_FILES = Object.freeze({
   'book-html': Object.freeze(['book', 'html']),
   guidelines: Object.freeze(['brand-guidelines', 'pdf']),
   'guidelines-html': Object.freeze(['brand-guidelines', 'html']),
+  'guidelines-png': Object.freeze(['brand-guidelines-png', 'zip']),
   html: Object.freeze(['style-guide', 'html']),
   png: Object.freeze(['style-guide', 'png']),
   jpeg: Object.freeze(['style-guide', 'jpg']),

@@ -26,7 +26,7 @@ export const EXPORT_TYPES = Object.freeze([
     id: 'branding',
     name: 'Branding',
     categories: Object.freeze([
-      category('slides', 'Guidelines', 'Brand guidelines', false, ['guidelines', 'guidelines-html'], 'guidelines', 'guidelines'),
+      category('slides', 'Guidelines', 'Brand guidelines', false, ['guidelines', 'guidelines-html', 'guidelines-png'], 'guidelines', 'guidelines'),
       category('book', 'Brand book', 'A4 pages', true, ['book', 'book-html'], 'book', 'book'),
       category('guide', 'Style guide', 'A4', false, ['html', 'md', 'style-guide', 'style-guide-html', 'style-guide-md'], null, 'guide'),
     ]),
@@ -62,6 +62,7 @@ const LEGACY_TYPES = Object.freeze({ brand: 'branding', kit: 'ui', apps: 'ui' })
 
 // Where a free account starts: the guidelines as slides, in the first theme they are free in (defaultThemeId), so the first
 // download works with no account and no payment.
+// Free starts on Foundry (a guideline kit with a 12-page Free edition): defaultThemeId takes the first theme the file is free in.
 export const FREE_START = Object.freeze({ type: 'branding', category: 'slides', file: 'guidelines' })
 
 // Where the header Export opens with no earlier pick this session. Always a free pick, so a first press works for anyone.
@@ -203,6 +204,6 @@ export function resolveUpgradeTarget({ formatId, projectId, signedIn }) {
 // The files that need the network to be made: the server builds the book and the
 // slides, and the kit fetches its font files first. The style guide and the token
 // files are made in the browser from the saved design; the themed style guide is made on the server.
-const NEEDS_NETWORK = new Set(['kit', 'book', 'book-png', 'book-html', 'guidelines', 'guidelines-html', 'style-guide', 'style-guide-html', 'style-guide-md'])
+const NEEDS_NETWORK = new Set(['kit', 'book', 'book-png', 'book-html', 'guidelines', 'guidelines-html', 'guidelines-png', 'style-guide', 'style-guide-html', 'style-guide-md'])
 
 export const needsNetwork = (formatId) => NEEDS_NETWORK.has(formatId)
