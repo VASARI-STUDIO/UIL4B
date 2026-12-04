@@ -423,6 +423,9 @@ export default function GradientGallery({ toast }) {
           effect was that the one heading answering "what am I looking at"
           sat in no landmark at all. Nothing here is new copy — the same
           head, the same empty state, one element moved. */}
+      {/* See the zone note in PaletteGallery: the reserved height covers the
+          results, the gate and the closing line together. */}
+      <div className="lib-results-zone">
       <section ref={results} className="lib-results" aria-labelledby="grg-grid-heading">
         <DiscoverResultHead
           eyebrow="Curated collection"
@@ -508,6 +511,7 @@ export default function GradientGallery({ toast }) {
           />
         )
       ) : null}
+      </div>
     </div>
   )
 }

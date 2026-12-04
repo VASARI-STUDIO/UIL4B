@@ -36,6 +36,13 @@
   color: rgb(var(--sp-ink-rgb));
   font-family: var(--hm-font);
 }
+/* Below the last card the pile has already rested (the tail), so what is left of
+   the section's own space reads as an empty band. The bottom edge here and the
+   top edge of the section after it (home-showcase.css) both use the compact step,
+   which joins the two without touching the stack's runway. */
+@media (min-width: 768px) {
+  .hx { padding-bottom: var(--section-y-compact); }
+}
 .hx *, .hx *::before, .hx *::after { box-sizing: border-box; }
 .hx button { font-family: inherit; cursor: pointer; }
 .hx button:focus-visible { outline: 2px solid #EFEEEA; outline-offset: 3px; }

@@ -334,7 +334,7 @@
 .ht-fn-cat { flex: none; margin-top: 16px; display: flex; }
 .ht-fn-list {
   list-style: none; flex: 1 1 0; min-height: 0; margin: 16px -4px 0 0; padding: 0 4px 48px 0; overflow-x: hidden; overflow-y: auto;
-  overscroll-behavior: auto;
+  overscroll-behavior: contain;
   -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 24px), transparent);
   mask-image: linear-gradient(to bottom, #000 calc(100% - 24px), transparent);
   scrollbar-width: auto; scrollbar-color: rgba(var(--ink), .5) transparent;
