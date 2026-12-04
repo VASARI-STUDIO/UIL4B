@@ -18,7 +18,7 @@ import { openRandomSettings, openGeometry } from './gradient-controls.js'
 //   .grd .grd-stops { height: auto }              -> the add/remove, window and rail tests
 //   the Remove button enabled at 2 stops          -> "the Remove button is disabled at two stops"
 //   the Add button unmounted at 12                -> "Add a stop stays drawn at twelve"
-//   the angle row unmounted for Radial            -> the Linear > Radial > Conic sequence
+//   the angle row drawn for Radial                 -> the Linear > Radial > Conic sequence
 //   .grd .grd-code { height: auto }               -> the CSS > Tailwind > SVG sequence
 //   the palette row's status line given a height that
 //     changes when Colours: Palette is pressed        -> the "no palette" sequence
@@ -26,7 +26,7 @@ import { openRandomSettings, openGeometry } from './gradient-controls.js'
 //   .grd-chip back to a square at 8px              -> "the palette row chips are round"
 //   popClassName dropped from ColorPickerPop      -> the picker popover swatches
 //   removeStop ends in setActiveStop(0)           -> the four "removing ..." selection tests
-//   the angle lock ignored by Random                  -> "Radial says it has no angle ... the angle lock holds the angle"
+//   the angle lock ignored by Random                  -> "Radial has no angle row ... the angle lock holds the angle"
 //   Add/Remove back to the disabled attribute     -> "at twelve stops Add ..." / "at two stops Remove ..."
 //   the Add icon button resized                    -> "Add a stop is an icon button"
 //   the palette row's +N link dropped or uncapped   -> "the palette row holds eight colours ..."
@@ -220,7 +220,7 @@ for (const screen of SCREENS) {
       expect(l.drift(), l.drift().join('\n')).toEqual([])
     })
 
-    test('Linear, Radial and Conic take the same space, and Radial says it has no angle', async ({ page }) => {
+    test('Linear, Radial and Conic take the same space, and Radial draws no angle row', async ({ page }) => {
       watch(page, 'a designer switching gradient type')
       await open(page)
       const l = ledger(page)
@@ -229,11 +229,11 @@ for (const screen of SCREENS) {
       for (const type of ['Radial', 'Conic', 'Linear', 'Radial', 'Linear']) {
         await page.getByRole('group', { name: 'Gradient type' }).getByRole('button', { name: type, exact: true }).click()
         await l.mark(`type ${type}`)
-        await expect(angleRow, `the angle row is drawn for ${type}`).toBeVisible()
         if (type === 'Radial') {
-          await expect(angleRow).toContainText('Radial gradients have no angle')
+          await expect(angleRow, 'Radial has no angle, so no angle row is drawn').toHaveCount(0)
           await expect(page.getByRole('slider', { name: 'Gradient angle' })).toHaveCount(0)
         } else {
+          await expect(angleRow, `the angle row is drawn for ${type}`).toBeVisible()
           await expect(page.getByRole('slider', { name: 'Gradient angle' })).toBeVisible()
         }
       }
@@ -906,16 +906,15 @@ test.describe('the stop-count limits and the selection when a stop is removed', 
       })
 
       // The angle lock sits at the top right of the angle row and holds the angle
-      // through Random. A Radial gradient says it has no angle in the same row, and
-      // the lock stays drawn there (the row never changes).
-      test('Radial says it has no angle and the angle row keeps its lock; the angle lock holds the angle through Random', async ({ page }) => {
+      // through Random. A Radial gradient has no angle, so the row and its lock are
+      // not drawn for it.
+      test('Radial draws no angle row; the angle lock holds the angle through Random', async ({ page }) => {
         watch(page, 'a designer on a radial gradient')
         await open(page)
 
         await expect(page.locator('.grd-row--angle .grd-lock'), 'the angle lock is drawn').toHaveCount(1)
         await page.getByRole('group', { name: 'Gradient type' }).getByRole('button', { name: 'Radial', exact: true }).click()
-        await expect(page.locator('#grd-angle-none')).toContainText('Radial gradients have no angle')
-        await expect(page.locator('.grd-row--angle .grd-lock'), 'the lock stays on Radial').toHaveCount(1)
+        await expect(page.locator('.grd-row--angle'), 'no angle row on Radial').toHaveCount(0)
         await page.getByRole('group', { name: 'Gradient type' }).getByRole('button', { name: 'Linear', exact: true }).click()
 
         // Put the angle at 77, a value the roll is very unlikely to land on, then hold it.

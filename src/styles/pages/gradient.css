@@ -591,10 +591,8 @@
 .grd .grd-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
 .grd .grd-row > .tl-slider { flex: 1; min-width: 0; }
 .grd .grd-row > .grd-angle { flex: 1; min-width: 0; }
-/* The angle row is the wheel's height whether the wheel is there or a radial
-   gradient has said it has no angle. */
+/* The angle row is the wheel's height. */
 .grd .grd-row--angle { height: 48px; }
-.grd .grd-angle-none { flex: 1; min-width: 0; margin: 0; font-size: 12.5px; line-height: 1.45; color: var(--tl-dim); }
 /* The position lock is 26px beside a 24px slider: a 1px overhang each side keeps
    the row the height it had, so adding it moves nothing (44px on touch matches). */
 .grd .grd-pos-lock { margin-block: -1px; }
@@ -1500,7 +1498,6 @@
 .grd .grd-geometry-bar .grd-angle-lock { align-self: center; }
 .grd .grd-geometry-bar .grd-interp { margin-left: auto; flex-wrap: nowrap; align-items: center; gap: 8px; }
 .grd .grd-geometry-bar .grd-interp-hints { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-.grd .grd-geometry-bar .grd-angle-none { margin: 0; }
 .grd .grd-tune-tray {
   position: relative; padding: 16px 20px; margin: 0 0 16px; background: var(--tl-card);
   border: 1px solid var(--tl-line); border-radius: 12px; scroll-margin-top: calc(var(--chrome-h) + var(--tl-bar-h) + 8px);

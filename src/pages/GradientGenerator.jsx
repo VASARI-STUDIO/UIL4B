@@ -12,6 +12,7 @@ import {
   ToolLayout, ToolButton, ToolGrid, ToolMain, ToolPanel, ToolSection, ToolPills, ToolSlider, ToolIcon, SlidePills,
 } from '../components/tool/ToolLayout'
 import { gradientCssIn, gradientCssText, gradientSvg } from '../utils/gradientExport'
+import { capabilitiesFor, pressOutcome } from '../utils/gradientCapabilities'
 import SaveShareMenu, { SaveShareItem } from '../components/tool/SaveShareMenu'
 import { GRAD_TYPES, rollGradient, parseMoodFilters, moodFor, moodWords, poolMatching } from '../utils/gradientRandom'
 import { pushRecent } from '../utils/gradientScore'
@@ -246,8 +247,8 @@ const stopsFromColors = (colors) => colors.map((color, i) => ({
   position: Math.round((i / (colors.length - 1)) * 100),
 }))
 
-// Export formats offered under the preview. SVG is dropped for conic gradients
-// (SVG has no conic-gradient element), so the toggle adapts to the type.
+// Export formats the code well can show. Which of them a mode offers comes from
+// gradientCapabilities, so a format a mode cannot produce is absent, not disabled.
 const EXPORT_FORMATS = [
   { id: 'css', label: 'CSS' },
   { id: 'tailwind', label: 'Tailwind' },
@@ -546,7 +547,7 @@ function RadioRow({ label, options, value, onChange, locked = false, onLocked, o
               data-v={String(o.value)}
               className={`tl-pill grd-gen-chip${on ? ' is-on' : ''}`}
               aria-checked={on}
-              aria-disabled={locked || o.unavailable || undefined}
+              aria-disabled={o.unavailable || undefined}
               tabIndex={o.value === stop ? 0 : -1}
               title={o.unavailable ? o.reason : undefined}
               onClick={() => { if (locked) onLocked?.(); else if (o.unavailable) onBlocked?.(o); else onChange(o.value) }}
@@ -619,7 +620,7 @@ function GenSection({ filters, setFilters, isPro, onPro, moreOpen, onMore, coars
       )}
       {moreOpen && (
         <div id="grd-gen-more" className="grd-gen-extra">
-          <RadioRow label="Use" options={USE_OPTIONS} value={isPro ? filters.use || '' : ''} locked={!isPro} onLocked={onPro} onChange={(v) => set({ use: v || null })} />
+          <RadioRow label="Use" options={USE_OPTIONS} value={isPro ? filters.use || '' : ''} locked={pressOutcome('use', isPro) === 'prompt'} onLocked={onPro} onChange={(v) => set({ use: v || null })} />
           <div className="grd-gen-row">
             <span className="grd-gen-k" id="grd-gen-base">Base colour{!isPro && <span className="grd-gen-pro"> Pro</span>}</span>
             <div className="grd-gen-base">
@@ -631,7 +632,7 @@ function GenSection({ filters, setFilters, isPro, onPro, moreOpen, onMore, coars
                   popClassName="grd-cpk-pop"
                 />
               ) : (
-                <button type="button" className="grd-gen-lockbtn" aria-disabled="true" aria-label="Base colour (Pro)" onClick={onPro}><ToolIcon name="lock-simple" size={13} /></button>
+                <button type="button" className="grd-gen-lockbtn" aria-label="Base colour (Pro)" onClick={onPro}><ToolIcon name="lock-simple" size={13} /></button>
               )}
               <span className="grd-gen-hex">{base || 'None'}</span>
               {base && <button type="button" className="grd-iconbtn" aria-label="Clear the base colour" onClick={() => set({ base: null })}><ToolIcon name="x" size={12} /></button>}
@@ -940,7 +941,8 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
     mesh: cleanMeshLayout(savedArt?.mesh),
   }))
   const isMesh = type === 'Mesh'
-  const svgAvailable = type !== 'Conic' && !isMesh
+  const caps = capabilitiesFor(type)
+  const svgAvailable = caps.svg
   const fxOklch = supportsOklchGradients && space === 'oklch'
   const mesh = useMemo(() => isMesh ? {
     points: meshLayoutPoints(stops, fxOklch, layouts.mesh), ground: meshGround(stops),
@@ -1902,9 +1904,9 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
     beginStopDrag(idx)
   }, [addStopAt, beginStopDrag])
 
-  // The angle applies to linear and conic; a radial gradient has none, and the
-  // design hides the row for it (gradAngleDisplay, D:1831).
-  const angleActive = type !== 'Radial' && !isMesh
+  // The angle row is drawn only for a mode that has an angle (linear, and conic's
+  // start angle); the capability table decides.
+  const angleActive = !!caps.angle
 
   // Focus a freshly added handle once it exists in the DOM. Keyed on the stop
   // count so it fires exactly on the render that added one.
@@ -2220,15 +2222,15 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
               )}
               <SaveShareItem onClick={() => copyExport(cssCode)}>{styledFill ? 'Copy base gradient CSS' : 'Copy CSS'}</SaveShareItem>
               <SaveShareItem onClick={() => copyExport(tailwindValue(css))}>{styledFill ? 'Copy base Tailwind class' : 'Copy Tailwind class'}</SaveShareItem>
-              <SaveShareItem
-                icon="download"
-                onClick={downloadSvg}
-                disabled={!svgAvailable}
-                reason={isMesh ? 'Use PNG or CSS for this mesh' : "SVG can't draw a conic gradient"}
-                hint={user ? undefined : 'Needs a free account'}
-              >
-                {styledFill ? 'Download base gradient SVG' : 'Download SVG'}
-              </SaveShareItem>
+              {svgAvailable && (
+                <SaveShareItem
+                  icon="download"
+                  onClick={downloadSvg}
+                  hint={user ? undefined : 'Needs a free account'}
+                >
+                  {styledFill ? 'Download base gradient SVG' : 'Download SVG'}
+                </SaveShareItem>
+              )}
             </>
           )}
           after={(
@@ -2286,12 +2288,10 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
               aria-label="Angle and interpolation" onClick={() => setGeometryOpen(open => !open)}>
               <ToolIcon name="sliders-horizontal" size={16} />
             </button>
-            {/* The row is always drawn, at the wheel's height; a radial gradient
-                says it has no angle in the same space instead of removing it. */}
-            <div className={`grd-row grd-row--angle${shapeMoot ? ' is-moot' : ''}`} role={shapeMoot ? 'group' : undefined} aria-label={shapeMoot ? 'Angle' : undefined} aria-describedby={shapeMoot ? 'grd-geo-why' : undefined}>
-              {angleActive ? (
+            {angleActive && (
+              <div className={`grd-row grd-row--angle${shapeMoot ? ' is-moot' : ''}`} role={shapeMoot ? 'group' : undefined} aria-label={shapeMoot ? 'Angle' : undefined} aria-describedby={shapeMoot ? 'grd-geo-why' : undefined}>
                 <AngleWheel
-                  label="Angle"
+                  label={caps.angleLabel}
                   ariaLabel="Gradient angle"
                   numberLabel="Gradient angle in degrees"
                   value={angle}
@@ -2299,11 +2299,9 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
                   locked={editLocked}
                   onLockedPress={guardEdit}
                 />
-              ) : (
-                <p className="grd-angle-none" id="grd-angle-none">{type} gradients have no angle</p>
-              )}
-              <LockBtn on={locks.angle} onClick={() => toggleGeometryLock('angle')} className="grd-geo-lock grd-angle-lock" label={keepLabel(locks.angle, `the angle (${Math.round(angle)}°)`)} />
-            </div>
+                <LockBtn on={locks.angle} onClick={() => toggleGeometryLock('angle')} className="grd-geo-lock grd-angle-lock" label={keepLabel(locks.angle, `the angle (${Math.round(angle)}°)`)} />
+              </div>
+            )}
             <div className="grd-interp">
               <span className="grd-interp-k" id="grd-interp-label">Interpolation</span>
               <div className="grd-interp-ctl">
@@ -2436,7 +2434,7 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
           <div className="grd-code" onKeyDown={onCodeKeyDown}>
             <div className="grd-fmt">
               <div className="grd-fmt-tabs" role="tablist" aria-label="Export format">
-                {EXPORT_FORMATS.filter(f => f.id !== 'svg' || svgAvailable).map(f => (
+                {EXPORT_FORMATS.filter(f => caps.exports.includes(f.id)).map(f => (
                   <button
                     key={f.id}
                     type="button"
