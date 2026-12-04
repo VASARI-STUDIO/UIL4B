@@ -86,3 +86,24 @@ export function groupPairs(pairs, { failuresFirst = false } = {}) {
     }))
     .filter((g) => g.pairs.length > 0)
 }
+
+/** The ratio under which a pair fails AA for body text. */
+export const AA_BODY = 4.5
+
+/** The failing pair with the lowest ratio, or null when every pair passes AA. */
+export function worstFailingPair(pairs) {
+  return (pairs || []).reduce((worst, p) => (p.ratio < AA_BODY && (!worst || p.ratio < worst.ratio) ? p : worst), null)
+}
+
+/**
+ * The strip's groups with the failing pairs first: one group of every pair under
+ * AA for body text, worst ratio first, then the passing pairs grouped by job as
+ * `groupPairs` does. With no failing pair the result is exactly `groupPairs`.
+ */
+export function failuresFirstGroups(pairs) {
+  const list = pairs || []
+  const failing = list.filter((p) => p.ratio < AA_BODY).sort((a, b) => a.ratio - b.ratio)
+  const groups = groupPairs(list.filter((p) => p.ratio >= AA_BODY))
+  if (!failing.length) return groups
+  return [{ job: 'fail', title: 'Fails AA for body text', note: 'Worst first', pairs: failing }, ...groups]
+}

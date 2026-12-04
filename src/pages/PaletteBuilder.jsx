@@ -6,6 +6,9 @@ import SnapSlider from '../components/SnapSlider'
 // `lazy` in this file is lazyRoute, not React's: if the dialog's file failed to
 // download, it waits for the recovery reload instead of crashing the page.
 import { lazyRoute as lazy } from '../utils/lazyRoute'
+import { previousBoard } from '../utils/paletteUndo'
+import { hctToneRamp } from '../utils/hctToneRamp'
+import HctProofRamp from '../components/palette/HctProofRamp'
 import ColorPickerPop from '../components/ColorPickerPop'
 import {
   ToolLayout, ToolBack, ToolButton, ToolSelect, ToolSlider, ToolIcon, ToolCode, ToolPills, SlidePills,
@@ -990,6 +993,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
   const [saveNote, setSaveNote] = useState('') // a line under the name field (a save waiting for Save)
   const mountedRef = useRef(true)   // doSave waits on the sign-in popup; these say what became of the tool meanwhile
   const saveOpenRef = useRef(false)
+  const liveBoardRef = useRef(null)               // the palette as the board shows it now, for a save
   const [pendingSave, setPendingSave] = useState(null) // a save waiting for the account to reach ProjectContext (see doSave)
 
   // From image: a free, no-login dialog (components/palette/FromImageDialog is
@@ -1260,7 +1264,10 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
     // The save is being attempted, so a remount has nothing left to reopen.
     clearPendingSave()
     try {
-      saveProject(pendingSave)
+      // The working design takes the board after a short delay, so a save pressed
+      // inside that delay would keep the board before the edit. The saved copy is
+      // given the board as it is now.
+      saveProject(pendingSave, liveBoardRef.current ? { patch: { palette: liveBoardRef.current } } : {})
       setSaveName(''); setSaveError(''); setSaveNameError(''); setSaveNote(''); setSaveOpen(false); setSaveFromCoach(false)
       if (coachOn) {
         // The coach's job is done: it closes for good, and the one next step is offered.
@@ -1381,6 +1388,10 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
   const [history, setHistory] = useState(loadHistory)
   // The board Reset left behind, and the default it went to, so Undo can restore it.
   const [resetSnapshot, setResetSnapshot] = useState(null)
+  // The signature of a board Undo or Redo just put back. It is already in the
+  // log, so recording it again would move it to the top and the next Undo would
+  // bounce between two boards instead of going further back.
+  const restoredSigRef = useRef(null)
   const fileRef = useRef(null)
   const swapTriggerRef = useRef(null) // the open column's Swap button, where focus returns when its menu closes
   const swapPointerRef = useRef(false)
@@ -1408,6 +1419,17 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
   // The adjust lens is non-destructive: `colors` stays raw, exports/labels use
   // the adjusted values, and the board shows the vision-simulated version.
   const adjusted = useMemo(() => applyAdjust(colors, adjust), [colors, adjust])
+  // A layout effect, so the ref is current before the save effect above reads it.
+  useLayoutEffect(() => {
+    liveBoardRef.current = {
+      ...persistedPalette(colors, adjust),
+      base: seed,
+      harmony,
+      extraColors: adjusted.slice(ROLES.length),
+      locked: [...locked],
+      activeIdx: 0,
+    }
+  }, [colors, adjust, seed, harmony, adjusted, locked])
   const paletteScore = useMemo(() => scorePalette(adjusted), [adjusted])
 
   // What the seed chip and the hex field REPORT: the colour swatch 0 actually
@@ -1869,6 +1891,8 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
           at: Date.now(),
         }
         const signature = paletteSignature(snapshot)
+        if (restoredSigRef.current === signature) return prev
+        restoredSigRef.current = null
         if (prev[0] && paletteSignature(prev[0]) === signature) return prev
         const next = [snapshot, ...prev.filter(entry => paletteSignature(entry) !== signature)].slice(0, HISTORY_MAX)
         try { localStorage.setItem(HISTORY_KEY, JSON.stringify(next)) } catch { /* quota / disabled */ }
@@ -1977,6 +2001,13 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
       flags.forEach((v, k) => { if (v) next.add(k) })
       return next
     })
+    // The seed is the first colour, so a move across position zero changes it.
+    if (from === 0 || to === 0) {
+      const order = [...colors]
+      const [c] = order.splice(from, 1)
+      order.splice(to, 0, c)
+      if (order[0]) { setSeed(order[0]); setSeedInput(order[0]) }
+    }
     setLiveMsg(`Colour moved to position ${to + 1}`)
   }
 
@@ -1993,6 +2024,8 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
       if (fromMenu) ctxReturnRef.current = Math.min(i, colors.length - 2)
       else if (keyboard) removeFocusRef.current = Math.min(i, colors.length - 2)
       setColors(prev => prev.filter((_, k) => k !== i))
+      // Removing the first colour makes the next one first, and the seed follows it.
+      if (i === 0 && colors[1]) { setSeed(colors[1]); setSeedInput(colors[1]) }
       setLocked(prev => {
         const next = new Set()
         prev.forEach(k => { if (k < i) next.add(k); else if (k > i) next.add(k - 1) })
@@ -2078,7 +2111,15 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
   const openHctPicker = (i) => {
     closeCtxMenu(i)
     if (!isPro) {
-      openProModal({ gate: 'palette-hct-picker', eyebrow: 'Pro colour tools', title: 'Fine-tune any colour in HCT', subtitle: 'Edit hue, chroma and tone on each colour individually with the HCT picker — perceptual control the free tier keeps read-only.' })
+      // The picture on the right is this column's own colour stepped through tone.
+      openProModal({
+        gate: 'palette-hct-picker',
+        eyebrow: 'Pro colour tools',
+        title: 'Fine-tune any colour in HCT',
+        subtitle: 'Edit hue, chroma and tone on each colour individually with the HCT picker — perceptual control the free tier keeps read-only.',
+        visualRight: true,
+        proof: hctToneRamp(adjusted[i]) ? <HctProofRamp hex={adjusted[i]} /> : undefined,
+      })
       return
     }
     // The editor edits what is on screen. With the lens away from zero that is
@@ -2514,6 +2555,11 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
     if (imgPicks.length < 2) return
     let done
     if (mode === 'add') {
+      // A free board at its ceiling is told what Pro holds instead of being refused.
+      if (!isPro && imgAddRoom <= 0 && colors.length < HARD_MAX) {
+        openProModal({ gate: 'palette-colour-cap', eyebrow: 'Pro palettes', title: `Go beyond ${PRO_MAX} colours`, subtitle: `Free palettes hold up to ${PRO_MAX} colours. Pro palettes grow to ${HARD_MAX} so you can build full multi-role systems.`, colors, limit: PRO_MAX, max: HARD_MAX })
+        return
+      }
       const add = appendPicks(colors, imgPicks, imgCeiling)
       if (!add.used) return
       done = applyPalette(
@@ -2693,6 +2739,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
     if (!next) return
     setRedoStack((stack) => stack.slice(0, -1))
     restoringRef.current = paletteSignature(next)
+    restoredSigRef.current = paletteSignature(next)
     applySnapshot(next)
     setLiveMsg('Palette change redone')
   }
@@ -2734,12 +2781,10 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
       toast?.('Palette state restored')
       return
     }
-    const currentSignature = paletteSignature({
-      colors, seed, harmony, locked: [...locked], adjust, vision, showContrast, importedGalleryId,
-    })
-    const entry = history.find((item) => paletteSignature(item) !== currentSignature)
+    const entry = previousBoard(history, boardSettings(), paletteSignature)
     if (!entry) { setRedoStack((stack) => stack.slice(0, -1)); return }
     markRestore(entry)
+    restoredSigRef.current = paletteSignature(entry)
     const restored = entry.colors.slice(0, HARD_MAX)
     setColors(restored)
     setSeed(entry.seed || restored[0])
@@ -3184,10 +3229,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
   }
 
   const adjustDirty = ADJUST_FIELDS.some(f => adjust[f.key] !== 0)
-  const canUndo = resetSnapshot != null || history.some((h) => paletteSignature(h) !== currentSig)
-    || history.some((entry) => paletteSignature(entry) !== paletteSignature({
-      colors, seed, harmony, locked: [...locked], adjust, vision, showContrast, importedGalleryId,
-    }))
+  const canUndo = resetSnapshot != null || previousBoard(history, boardSettings(), paletteSignature) != null
 
   const openGallery = (tab, anchor = null, pointer = false) => {
     galleryOpenerRef.current = { el: anchor, pointer }
@@ -4199,6 +4241,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
           trimmed={imgPlan.trimmed}
           ceiling={imgCeiling}
           addRoom={imgAddRoom}
+          proHasRoom={!isPro && colors.length < HARD_MAX}
           onChoose={() => fileRef.current?.click()}
           onSample={loadSample}
           onReset={autoExtractImage}

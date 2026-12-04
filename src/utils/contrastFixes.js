@@ -48,6 +48,20 @@ export function columnOfRole(colors, role) {
 }
 
 /**
+ * The palette column that holds `hex`, or -1 when none does (white, near black
+ * and any hand-typed colour are not columns). When two columns hold the same
+ * colour the one named by `role` wins, so a hand-off keeps its own slot.
+ */
+export function columnOfColour(colors, hex, role = null) {
+  const want = normaliseHex(hex)
+  const list = (colors || []).map(normaliseHex)
+  if (!want) return -1
+  const named = role ? columnOfRole(colors, role) : -1
+  if (named >= 0 && list[named] === want) return named
+  return list.indexOf(want)
+}
+
+/**
  * Write `hex` into column `index` of the saved palette. Returns the palette to
  * store and the board it replaces as a history entry, so the Palette Builder's
  * Undo brings the old colour back. The adjust lens is folded into the colours
@@ -83,5 +97,40 @@ export function applyFixToPalette(palette, index, hex, now = Date.now()) {
       extraColors: colors.slice(5),
     },
     entry,
+  }
+}
+
+const FOLDED_KEYS = ['colors', 'baseColors', 'globalAdjust', 'base', 'extraColors']
+
+/**
+ * The palette to store when an applied fix is undone, or null when it cannot be.
+ * `applied` is { before, after, index, hex }: the palette before the fix, the
+ * palette the fix wrote, the column and the colour written. A later edit to that
+ * column makes it null, so Undo never overwrites work that came after the fix.
+ * When nothing else has moved, the whole board comes back exactly as it was;
+ * otherwise only the fixed column goes back, so another fix made since stays.
+ */
+export function undoFixOnPalette(current, applied) {
+  const { before, after, index, hex } = applied || {}
+  const wanted = normaliseHex(hex)
+  const now = (current?.colors || []).map(normaliseHex)
+  if (!before || !after || !wanted || now[index] !== wanted) return null
+  const sameColours = (a, b) => a.length === b.length && a.every((c, i) => c === b[i])
+  const untouched = sameColours(now, (after.colors || []).map(normaliseHex))
+    && JSON.stringify(current.globalAdjust ?? null) === JSON.stringify(after.globalAdjust ?? null)
+  if (untouched) {
+    const restored = { ...current }
+    for (const key of FOLDED_KEYS) restored[key] = before[key]
+    return restored
+  }
+  const previous = normaliseHex((before.colors || [])[index])
+  if (!previous) return null
+  const colors = now.map((c, i) => (i === index ? previous : c))
+  return {
+    ...current,
+    colors,
+    baseColors: colors,
+    base: index === 0 ? previous : current.base,
+    extraColors: colors.slice(5),
   }
 }
