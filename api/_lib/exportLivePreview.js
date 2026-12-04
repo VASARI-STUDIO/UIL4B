@@ -20,6 +20,7 @@
 
 import { assertThemeAccess } from './themeAccess.js'
 import { isTokenRefusal, planOf } from './exportDocument.js'
+import { hasFreeEdition } from '../../src/data/exportThemes.js'
 import { MAX_THEME_BODY_CHARS, renderThemePage } from './exportThemeRoute.js'
 
 // One account's previews in a window. Pages already drawn are kept by the browser, so honest use stays well under this.
@@ -90,7 +91,8 @@ export async function serveExportLivePreview(req, res, { verifyIdToken, readUser
     return res.status(500).json({ error: 'Could not check your plan' })
   }
 
-  const verdict = assertThemeAccess(plan, { theme: body.theme, row: page.row, format: page.format })
+  // A theme with a Free edition of this row (the guideline kits) previews for any plan: its cover and palette are in that edition.
+  const verdict = assertThemeAccess(plan, { theme: body.theme, row: page.row, format: page.format }, { freeEdition: hasFreeEdition(body.theme, page.row) })
   if (!verdict.ok) {
     const error = verdict.code === 'pro_required' ? 'pro_required' : 'Unknown preview'
     return res.status(verdict.status).json({ error, code: verdict.code })
