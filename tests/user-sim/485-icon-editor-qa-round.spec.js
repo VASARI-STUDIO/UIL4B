@@ -14,6 +14,7 @@
 //   `copied` stops comparing copiedMark.out with serializedOutput      -> "Copied! clears when the settings change"
 //   the two setIcons([]) lines in doSearch are removed                -> "a search with no match never shows the last results"
 import { test, expect } from './base.js'
+import { ICONIFY_STUB_HEADER } from './iconify-stub.js'
 import { go, signIn, watch } from './helpers.js'
 
 const PERSONA = 'someone tuning an icon in the editor'
@@ -207,7 +208,8 @@ test('a search with no match never shows the last results while it waits', async
   // The next answer is slow and empty.
   await page.route((u) => u.pathname.endsWith('/search'), async (route) => {
     await new Promise((r) => setTimeout(r, 2000))
-    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ icons: [], total: 0 }) })
+    // Stamped as a stub answer, so the suite's Iconify audit counts it as served, not as a network call.
+    await route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*', [ICONIFY_STUB_HEADER]: '1' }, body: JSON.stringify({ icons: [], total: 0 }) }).catch(() => {})
   })
   await input.fill('zzqxkwvv')
   await page.waitForTimeout(900)
