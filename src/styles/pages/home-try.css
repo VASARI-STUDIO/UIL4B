@@ -34,7 +34,7 @@
 .ht.ht :focus-visible { outline: 2px solid #EFEEEA; outline-offset: 2px; }
 @media (max-width: 767px) { .ht { padding-inline: 20px; } }
 
-.ht-in { max-width: 1336px; margin: 0 auto; }
+.ht-in { max-width: calc(1336px * var(--ws, 1)); margin: 0 auto; }
 .ht-h { margin: 0; max-width: 760px; font-size: 40px; font-weight: 600; line-height: 1.02; letter-spacing: -.04em; text-wrap: balance; }
 .ht-h:focus { outline: none; }
 @media (min-width: 768px) { .ht-h { font-size: 48px; } }
@@ -334,7 +334,7 @@
 .ht-fn-cat { flex: none; margin-top: 16px; display: flex; }
 .ht-fn-list {
   list-style: none; flex: 1 1 0; min-height: 0; margin: 16px -4px 0 0; padding: 0 4px 48px 0; overflow-x: hidden; overflow-y: auto;
-  overscroll-behavior: auto;
+  overscroll-behavior: contain;
   -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 24px), transparent);
   mask-image: linear-gradient(to bottom, #000 calc(100% - 24px), transparent);
   scrollbar-width: auto; scrollbar-color: rgba(var(--ink), .5) transparent;

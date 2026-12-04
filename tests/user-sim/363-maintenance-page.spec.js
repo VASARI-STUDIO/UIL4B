@@ -5,7 +5,7 @@
 // says nothing about time or about anyone's work, keeps itself out of search
 // results, and offers "Check again": a GET of the site's own root whose entry
 // script is compared with this page's. A different entry script is a new deploy:
-// the horizon turns to colour, the page says UIL4B is reachable again and
+// the horizon turns to colour, the page says UI L4B is reachable again and
 // reloads into it. The same script (the maintenance build still being served), a
 // non-OK answer or no answer at all says it is still unavailable and leaves the
 // button for another try. While the check runs the button is aria-disabled and
@@ -30,7 +30,7 @@ import { test, expect } from './base.js'
 import { go, watch } from './helpers.js'
 
 const KEY = 'uil4b-maintenance'
-const TITLE = 'UIL4B is unavailable'
+const TITLE = 'UI L4B is unavailable'
 const NEW_ENTRY = '/assets/index-redeployed.js'
 
 /**
@@ -205,7 +205,7 @@ for (const [label, size] of [['1440', { width: 1440, height: 900 }], ['390', { w
 
       const reloaded = page.waitForEvent('domcontentloaded')
       await checkAgain(page).click()
-      await expect(status(page)).toHaveText('UIL4B is reachable again')
+      await expect(status(page)).toHaveText('UI L4B is reachable again')
       await expect(page.locator('.ed-ground.ed-calm:not(.ed-drain)'), 'the horizon turns to colour on a new deploy').toHaveCount(1)
       expect(asked.count).toBe(1)
 

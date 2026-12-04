@@ -339,11 +339,11 @@ export default function SpectrumNav() {
         <div className="spnav-bar">
           <Link className="spnav-mark" to="/" onClick={() => setOpen(false)}>
             {/* One accessible name for the logo, so a screen reader meets
-                "UIL4B home" and not "UI L 4 B". */}
+                "UI L4B home" and not "UI L 4 B". */}
             <span className="spnav-word" aria-hidden="true">
               <BrandLockup className="brand-logo-wide" />
             </span>
-            <span className="sr-only">UIL4B home</span>
+            <span className="sr-only">UI L4B home</span>
           </Link>
 
           <div className="spnav-end">

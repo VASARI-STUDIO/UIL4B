@@ -273,8 +273,11 @@ html[data-reduced-motion="true"] .pnav-upgrade::before{transition:none}
 /* On desktop the foot holds a two-line readout in every menu, so it takes that height even when the line is one; the
    readout sheds its own reserved box and centres, so a one-line note sits level with the link. */
 @media(min-width:980px){.pnav-menu-foot{min-height:61px}.pnav-menu[data-menu] .pnav-menu-readout{min-height:0;align-self:center;-webkit-line-clamp:2;line-clamp:2}.pnav-menu{transform-origin:50% 0}}
-/* From 980px the frame is centred (PillNav places it) and takes 90% of the viewport: never narrower than 976px (the 24px gutters at 1024), never wider than 1440px. */
-@media(min-width:980px){.pnav-menu{width:min(1440px,max(90vw,min(976px,calc(100vw - 48px))))}}
+/* From 980px the frame is centred (PillNav places it, and pulls it left until it starts under the first trigger) and takes 90% of the viewport: never narrower than 976px (the 24px gutters at 1024), never wider than 1680px. */
+@media(min-width:980px){.pnav-menu{width:min(1680px,max(90vw,min(976px,calc(100vw - 48px))))}}
+/* An invisible strip over the gap between the bar and the panel, so a pointer travelling from a trigger down to the panel never leaves the menu's hover area. PillNav gives it the panel's left and width. */
+.pnav-bridge{position:fixed;top:calc(var(--chrome-h) - 2px);height:12px;z-index:119}
+@media(max-width:767px){.pnav-bridge{display:none}}
 .pnav-menu-foot-note{align-self:center;margin:0;font-size:13px;line-height:18px;color:var(--v3-sec)}
 .pnav-menu-readout{font-size:13px;line-height:18px;color:var(--v3-sec)}
 .pnav-menu-readout b{font-weight:500;color:var(--v3-ink)}

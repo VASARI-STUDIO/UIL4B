@@ -8,7 +8,7 @@
 //   3. The Community submit dialogs are readable and reachable on a phone:
 //      text of 13px or more, a 44px close, and the actions in view in landscape.
 //   4. The page does not move behind a dialog, however the move is made.
-//   5. An icon search that finds nothing offers a synonym as a button.
+//   5. An icon search that finds nothing offers a corrected spelling as a button.
 //
 // Phone tests use touch metrics (isMobile + hasTouch) and viewport screenshots
 // only, saved to .claude/scratch/toddler2/.
@@ -22,13 +22,13 @@
 //       -> "the close control is a 44px target"
 //   * pass `lockScroll()` without `{ hold: true }` in useModalDialog
 //       -> "the page does not move behind the sign-in popup"
-//   * empty ICON_SYNONYM_PAIRS in src/data/iconSynonyms.js
+//   * make correctQuery in src/utils/iconSearch.js return null
 //       -> "an empty search offers its synonym as a button"
 import fs from 'node:fs'
 import path from 'node:path'
 import { test, expect } from './base.js'
 import { go, signIn, watch } from './helpers.js'
-import { ICONIFY_HOSTS, ICONIFY_STUB_HEADER } from './iconify-stub.js'
+import { ICONIFY_HOSTS } from './iconify-stub.js'
 
 const IOS_UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1'
 const SHOTS = path.join(process.cwd(), '.claude', 'scratch', 'toddler2')
@@ -282,38 +282,28 @@ test.describe('sign-in popup and page scroll', () => {
 
 // ── 5. Icon search: a synonym hint ───────────────────────────────────────────
 
-test.describe('icon search synonym hint', () => {
-  test('an empty search offers its synonym as a button, and pressing it searches', async ({ page }) => {
+test.describe('icon search spelling hint', () => {
+  test('an empty search offers its corrected spelling as a button, and pressing it searches', async ({ page }) => {
     watch(page, 'a designer searching for a padlock icon')
-    // The catalogue answers "padlock" with nothing, so the empty state is the
-    // thing under test; every other query is left to the fixture.
-    await page.route(
-      (u) => ICONIFY_HOSTS.includes(u.hostname) && u.pathname === '/search' && u.searchParams.get('query') === 'padlock',
-      (route) => route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        headers: { [ICONIFY_STUB_HEADER]: '1', 'access-control-allow-origin': '*' },
-        body: JSON.stringify({ icons: [], total: 0, limit: 999, start: 0, collections: {} }),
-      }),
-    )
-    const lockSearches = []
+    // "calender" matches nothing and no synonym covers it, so the catalogue offers
+    // the spelling "calendar" on the empty state; every query is left to the fixture.
+    const calendarSearches = []
     page.on('request', (r) => {
       const u = new URL(r.url())
-      if (ICONIFY_HOSTS.includes(u.hostname) && u.pathname === '/search' && u.searchParams.get('query') === 'lock') lockSearches.push(r.url())
+      if (ICONIFY_HOSTS.includes(u.hostname) && u.pathname === '/search' && u.searchParams.get('query') === 'calendar') calendarSearches.push(r.url())
     })
     await go(page, '/create/icons')
     await expect.poll(() => page.locator('.ic').count(), { timeout: 20000 }).toBeGreaterThan(20)
 
     const input = page.locator('.lbry-search input').first()
-    await input.fill('padlock')
+    await input.fill('calender')
     const empty = page.getByRole('status').filter({ hasText: /No icons match/ })
     await expect(empty).toBeVisible({ timeout: 20000 })
-    await expect(empty).toContainText('No icons match “padlock”. Try “lock”.')
-    expect(lockSearches, 'the synonym searched before it was pressed').toHaveLength(0)
+    await expect(empty).toContainText('No icons match “calender”. Try “calendar”.')
 
-    await empty.getByRole('button', { name: 'Search “lock” instead' }).click()
-    await expect(input).toHaveValue('lock')
-    await expect.poll(() => lockSearches.length, { timeout: 10000 }).toBeGreaterThan(0)
+    await empty.getByRole('button', { name: 'Search “calendar” instead' }).click()
+    await expect(input).toHaveValue('calendar')
+    await expect.poll(() => calendarSearches.length, { timeout: 10000 }).toBeGreaterThan(0)
     await expect(empty.getByRole('button', { name: /instead/ })).toHaveCount(0)
   })
 

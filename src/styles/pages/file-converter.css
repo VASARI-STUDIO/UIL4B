@@ -60,6 +60,12 @@
   min-width: 0;
 }
 
+/* The tool body is centred and capped, and the cap grows with --ws above 1920,
+   so on an ultra-wide screen the drop zone, tabs and intro sit together in one
+   column instead of the zone stretching edge to edge. 1440px is the width the
+   body already has at the common desktop size, so nothing narrower moves. */
+.fc .tl-body { width: 100%; max-width: calc(1440px * var(--ws, 1)); margin-inline: auto; }
+
 /* ── Modes ────────────────────────────────────────────────────────────────── */
 
 .fc .fc-modes { display: grid; gap: 10px; margin: 0 0 16px; }
@@ -114,7 +120,7 @@
 .fc .fc-about {
   max-width: 78ch;
   margin: 0;
-  font-size: 12.5px;
+  font-size: calc(12.5px * var(--ws-t, 1));
   line-height: 1.55;
   color: var(--tl-dim);
 }
@@ -144,7 +150,7 @@
 
 .fc .fc-3d-note {
   margin: 20px 0 0;
-  font-size: 12px;
+  font-size: calc(12px * var(--ws-t, 1));
   line-height: 1.55;
   color: var(--tl-dim);
 }

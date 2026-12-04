@@ -732,3 +732,30 @@ html.bkit-on .tl { --tl-dock-h: 0px; }
   .tl-save-x { min-height: 44px; }
   .tl-save-x { min-width: 44px; }
 }
+
+/* ── Large screens ─────────────────────────────────────────────────────────
+   From 1600px the toolbar grows a little with the viewport (about 4px of control
+   height by 2200px, 6px by 3440px), by clamp() so it moves smoothly instead of in
+   steps. The controls, their type and the bar's padding scale together, and
+   --tl-bar-h follows, so every page that subtracts the bar still fits. The row
+   stays one line: ToolToolbar re-measures on resize and moves what no longer
+   fits into More. A fine pointer only; touch keeps its 44px controls. */
+@media (min-width: 1600px) and (pointer: fine) {
+  .tl {
+    --tl-ctl: clamp(36px, calc(36px + (100vw - 1600px) * .007), 42px);
+    --tl-bar-pad: clamp(9px, calc(9px + (100vw - 1600px) * .0035), 12px);
+    --tl-bar-fs: clamp(13px, calc(13px + (100vw - 1600px) * .0025), 15px);
+    --tl-bar-px: clamp(14px, calc(14px + (100vw - 1600px) * .004), 20px);
+    --tl-bar-h: calc(2 * var(--tl-bar-pad) + var(--tl-ctl) + 1px);
+  }
+  .tl .tl-toolbar { gap: clamp(10px, calc(10px + (100vw - 1600px) * .002), 14px); padding-block: var(--tl-bar-pad); }
+  .tl .tl-toolbar .tl-btn,
+  .tl .tl-toolbar .tl-select { height: var(--tl-ctl); min-height: var(--tl-ctl); font-size: var(--tl-bar-fs); }
+  /* The seed chip keeps its own padding (its swatch sits flush to the left edge). */
+  .tl .tl-toolbar .tl-btn:not(.tl-btn--square):not(.plb-seedchip) { padding-inline: var(--tl-bar-px); }
+  .tl .tl-toolbar .tl-btn--square { width: var(--tl-ctl); }
+  .tl .tl-toolbar .tl-select { padding-right: calc(var(--tl-bar-px) + 18px); padding-left: var(--tl-bar-px); }
+  .tl .tl-toolbar .tl-select-k { font-size: calc(var(--tl-bar-fs) - .5px); }
+  .tl .tl-toolbar .tl-select-v { font-size: var(--tl-bar-fs); }
+  .tl .tl-toolbar .tl-title { font-size: calc(var(--tl-bar-fs) + 2px); }
+}

@@ -33,7 +33,7 @@ test.describe('premium homepage', () => {
       await goRaw(page, '/', { waitUntil: 'commit' })
       const shell = page.locator('#boot-shell')
       await expect(shell).toBeVisible()
-      await expect(shell.getByRole('status')).toHaveText('Loading UIL4B')
+      await expect(shell.getByRole('status')).toHaveText('Loading UI L4B')
       await expect(shell.locator('.boot-decoration')).toHaveAttribute('aria-hidden', 'true')
       const animationName = await shell.locator('.boot-card').first().evaluate(
         (element) => getComputedStyle(element, '::after').animationName,

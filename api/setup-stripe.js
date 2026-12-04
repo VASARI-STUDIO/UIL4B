@@ -15,7 +15,10 @@ import {
   toCents, fromCents,
 } from './_lib/pricing.js'
 
-const PRODUCT_NAME = 'UIL4B Pro'
+const PRODUCT_NAME = 'UI L4B Pro'
+// Names the live product has carried before. A product found under one of these is the same
+// product and is reused, never duplicated. Its name is the owner's to change in the dashboard.
+const PREVIOUS_PRODUCT_NAMES = ['UIL4B Pro']
 // DERIVED, not typed. Stripe prints this on the embedded checkout, on the
 // receipt and on the invoice — it is the one copy of the promise that reaches a
 // customer with money in hand, and it used to advertise 1,000 AI actions a day
@@ -69,6 +72,7 @@ async function requireAdmin(req) {
 export async function findOrCreateProduct(stripe) {
   const existing = await stripe.products.list({ active: true, limit: 100 })
   const match = existing.data.find(p => p.name === PRODUCT_NAME)
+    || existing.data.find(p => PREVIOUS_PRODUCT_NAMES.includes(p.name))
   if (!match) {
     return stripe.products.create({ name: PRODUCT_NAME, description: PRODUCT_DESCRIPTION })
   }

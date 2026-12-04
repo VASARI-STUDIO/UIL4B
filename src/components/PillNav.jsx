@@ -397,6 +397,7 @@ function AppHeader() {
   const [exportPreset, setExportPreset] = useState(null)
   const navRef = useRef(null)
   const menuRef = useRef(null)
+  const bridgeRef = useRef(null)
   const sheetRef = useRef(null)
   const mobileBtnRef = useRef(null)
   const closeTimer = useRef(null)
@@ -442,8 +443,15 @@ function AppHeader() {
       if (!panel) return
       const vw = window.innerWidth
       if (vw >= 980) {
-        panel.style.left = `${Math.max(24, (vw - panel.offsetWidth) / 2)}px`
+        // Centred, but never to the right of the first trigger: on a wide screen the
+        // frame then starts under the triggers, so a pointer going down from one
+        // lands on the panel.
+        const first = triggerRefs.current[NAV_SECTIONS[0].id]
+        const centred = Math.max(24, (vw - panel.offsetWidth) / 2)
+        const left = first ? Math.min(centred, Math.max(24, first.getBoundingClientRect().left)) : centred
+        panel.style.left = `${left}px`
         panel.style.transformOrigin = ''
+        placeBridge(panel)
         return
       }
       const trig = triggerRefs.current[open]
@@ -452,6 +460,14 @@ function AppHeader() {
       const left = Math.max(10, Math.min(tl, vw - 10 - panel.offsetWidth))
       panel.style.left = `${left}px`
       panel.style.transformOrigin = `${Math.max(0, tl - left)}px 0`
+      placeBridge(panel)
+    }
+    // The bridge covers the strip between the bar and the panel, over the panel's own span.
+    const placeBridge = (panel) => {
+      const bridge = bridgeRef.current
+      if (!bridge) return
+      bridge.style.left = panel.style.left
+      bridge.style.width = `${panel.offsetWidth}px`
     }
     place()
     window.addEventListener('resize', place)
@@ -807,7 +823,7 @@ function AppHeader() {
             className="pnav-logo"
             to={onDashboard ? '/home' : '/projects'}
             onClick={onLogoClick}
-            aria-label={onDashboard ? 'UIL4B, go to the home page' : 'UIL4B, go to your dashboard'}
+            aria-label={onDashboard ? 'UI L4B, go to the home page' : 'UI L4B, go to your dashboard'}
           >
             <span className="pnav-word"><BrandLockup className="brand-logo-wide" /><BrandSymbol className="brand-logo-narrow" /></span>
           </Link>
@@ -818,7 +834,7 @@ function AppHeader() {
               className="pnav-search-field"
               aria-haspopup="dialog"
               aria-expanded={searchOpen}
-              aria-label="Search UIL4B"
+              aria-label="Search UI L4B"
               onClick={openSearch}
               onPointerEnter={() => setSearchHot(true)}
               onPointerLeave={() => setSearchHot(false)}
@@ -1046,6 +1062,9 @@ function AppHeader() {
         </div>
       </nav>
 
+      {activeSection && (
+        <div ref={bridgeRef} className="pnav-bridge" aria-hidden="true" onMouseEnter={clearClose} onMouseLeave={hoverLeave} />
+      )}
       {activeSection && (
         <MegaMenu
           ref={menuRef}

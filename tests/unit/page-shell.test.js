@@ -1,7 +1,7 @@
 // EVERY PRERENDERED ROUTE CARRIES A HEADING AND AN INTRO, AND EVERY GUIDE ITS TEXT.
 //
 // Before scripts/page-shell.mjs only `/` had a body; every tool and Learn page
-// was served the skeleton and "Loading UIL4B", so a crawler that does not run
+// was served the skeleton and "Loading UI L4B", so a crawler that does not run
 // script read nothing. These tests pin the three things that make the shells
 // worth having and keep them honest:
 //
@@ -65,7 +65,7 @@ for (const route of routes) {
     // The shell keeps its live region, and gains words around it.
     assert.match(body, /id="boot-shell"/)
     assert.ok(plain(body.replace(/<div class="boot-decoration"[\s\S]*?<\/div>\s*<\/div>/, '')).length > 80,
-      'visible words beyond "Loading UIL4B"')
+      'visible words beyond "Loading UI L4B"')
     // The readiness helper tells a shell from a page by reading `main`.
     assert.doesNotMatch(body, /<main\b/, 'a <main> in the shell would make it look like an arrived page')
   })

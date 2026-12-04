@@ -12,6 +12,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { groupSearchPacks, groupSearchRefs, groupSearchUrl, refsToPlan, searchGroupLibrary } from '../../src/utils/iconGroupSearch.js'
 import { ICON_PACK_TIERS, canSeePack } from '../../src/data/iconPackTiers.js'
+import { clearSearchCache } from '../../src/utils/iconSearch.js'
 
 const answer = (icons, ok = true) => async () => ({ ok, json: async () => ({ icons }) })
 
@@ -65,13 +66,23 @@ test('malformed answers give nothing', () => {
 })
 
 test('the search resolves the refs', async () => {
+  clearSearchCache()
   const out = await searchGroupLibrary('star', 'anon', { fetchImpl: answer(['lucide:star', 'tabler:star']) })
   assert.deepEqual(out, { refs: ['lucide:star', 'tabler:star'], synonym: '' })
 })
 
-test('an empty answer carries the library\'s own "try this word"', async () => {
-  const out = await searchGroupLibrary('home', 'anon', { fetchImpl: answer([]) })
-  assert.deepEqual(out, { refs: [], synonym: 'house' })
+// The answer for each query word, by the `query` in the URL.
+const byQuery = (table) => async (url) => {
+  const q = new URL(url).searchParams.get('query')
+  return { ok: true, json: async () => ({ icons: table[q] || [] }) }
+}
+
+test('a synonym always adds its icons, and a typo with no match offers the corrected word', async () => {
+  clearSearchCache()
+  const synonyms = await searchGroupLibrary('bin', 'anon', { fetchImpl: byQuery({ bin: ['tabler:binary'], trash: ['lucide:trash'] }) })
+  assert.deepEqual(synonyms, { refs: ['lucide:trash', 'tabler:binary'], synonym: '' })
+  const typo = await searchGroupLibrary('calender', 'anon', { fetchImpl: byQuery({ calendar: ['lucide:calendar'] }) })
+  assert.deepEqual(typo, { refs: [], synonym: 'calendar' })
 })
 
 test('a short query never reaches the network', async () => {
@@ -80,6 +91,7 @@ test('a short query never reaches the network', async () => {
 })
 
 test('a refused answer rejects, so the page can show its refused state', async () => {
+  clearSearchCache()
   await assert.rejects(searchGroupLibrary('star', 'anon', { fetchImpl: answer([], false) }))
 })
 

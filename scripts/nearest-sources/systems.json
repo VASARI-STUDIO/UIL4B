@@ -57,7 +57,7 @@
       "licence": "BSD-3-Clause, Colour Developers (the library bundling the data)",
       "licenceUrl": "https://github.com/colour-science/colour/blob/develop/LICENSE.txt",
       "owner": "Colour Developers (the colour-science library)",
-      "credit": "Munsell notation from the 1943 renotation data. Munsell® is a trademark of X-Rite, Incorporated. This isn't the Munsell Book of Color, and UIL4B isn't affiliated with X-Rite.",
+      "credit": "Munsell notation from the 1943 renotation data. Munsell® is a trademark of X-Rite, Incorporated. This isn't the Munsell Book of Color, and UI L4B isn't affiliated with X-Rite.",
       "budgetGzip": 35840,
       "note": "CIE xyY under illuminant C (Y scaled by 0.975), converted to Lab D50 by Bradford. Only samples inside sRGB are kept. The nine neutral steps N1 to N9 are added from the ASTM D1535 value function, because the renotation list has no chroma-0 samples."
     },
