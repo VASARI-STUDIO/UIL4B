@@ -27,6 +27,9 @@ function openFullSize(html) {
   setTimeout(() => URL.revokeObjectURL(url), 60000)
 }
 
+// What a Code file holds: the semantic colours and interface roles alone, or the whole system. Passed to the file's builder as `scope`.
+const SCOPES = [{ id: 'semantic', label: 'Semantic colours only' }, { id: 'system', label: 'Whole system' }]
+
 // A 12px arrow out of a box, after the words: the page opens in a tab of its own.
 const ExternalGlyph = () => (
   <svg className="xd-full-glyph" viewBox="0 0 12 12" width="12" height="12" fill="none" aria-hidden="true" focusable="false">
@@ -34,7 +37,7 @@ const ExternalGlyph = () => (
   </svg>
 )
 
-function PlainPreview({ cat, file, name, fileProject, isPro, design, chosen }) {
+function PlainPreview({ cat, file, name, fileProject, isPro, design, chosen, scope, locked }) {
   const kind = cat.preview
   if (kind === 'book' || kind === 'guidelines') {
     // The book as page images has its own single layout, so it shows the default one.
@@ -47,12 +50,12 @@ function PlainPreview({ cat, file, name, fileProject, isPro, design, chosen }) {
   }
   return (
     <div className="xd-prev">
-      <ExportFreePreview kind={kind} file={file} watermark={!isPro} project={fileProject} />
+      <ExportFreePreview kind={kind} file={file} watermark={!isPro && !locked} project={fileProject} scope={scope} locked={locked} />
     </div>
   )
 }
 
-export default function ExportPreview({ cat, file, files, onFile, themeId, name, fileProject, isPro, checking, design, chosen }) {
+export default function ExportPreview({ cat, file, files, onFile, themeId, name, fileProject, isPro, checking, design, chosen, scope, onScope, locked = false }) {
   const { user } = useAuth()
   // Before any page is read from memory: a sign-out, another account or a change of plan empties what the last one was shown.
   syncPreviewOwner(user?.uid, isPro)
@@ -105,7 +108,7 @@ export default function ExportPreview({ cat, file, files, onFile, themeId, name,
       >
         {themed
           ? <ExportStage page={page} theme={shown} sample={sample} locked={(proTemplate && !checking) || refused} html={shownLive ? live.html : ''} expectLive={!showStock && (drawing || waiting)} loading={(drawing || waiting) && !showStock} />
-          : <ExportStage plain={<PlainPreview cat={cat} file={file} name={name} fileProject={fileProject} isPro={isPro} design={design} chosen={chosen} />} />}
+          : <ExportStage plain={<PlainPreview cat={cat} file={file} name={name} fileProject={fileProject} isPro={isPro} design={design} chosen={chosen} scope={scope} locked={locked} />} />}
         {themed && (
           <div className="xd-meta">
             <p className="xd-stage-status" id={statusId} aria-live="polite">{status}</p>
@@ -125,6 +128,14 @@ export default function ExportPreview({ cat, file, files, onFile, themeId, name,
               options={files.map((f) => ({ id: f.id, label: f.label }))}
               value={file}
               onChange={onFile}
+            />
+          )}
+          {onScope && (
+            <ExportFormatSwitch
+              label="Colours in the file"
+              options={SCOPES}
+              value={scope}
+              onChange={onScope}
             />
           )}
         </div>

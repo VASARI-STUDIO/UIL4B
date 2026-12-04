@@ -354,3 +354,7 @@ html[data-reduced-motion="true"] .xd-live{animation:none}
 html[data-reduced-motion="true"] :is(.xd-x,.xd-type,.xd-tab,.xd-thumb,.xd-gal-b,.xd-tpl-card,.xd-more > summary::before,.xd-frame .exp-preview-retry){transition:none}
 /* The logo buttons come from the shared identity fields at 40px; below 1024 every target here is 44px. */
 @media (max-width:1023.98px){.xd .exp-logo-acts .btn-s{min-height:44px}}
+
+/* The first lines of the file, in the Pro popup's proof pane (raised from the dialog for a free account on a Pro Code file). */
+.xd-gate-snip{margin:0;width:100%;max-width:100%;padding:var(--s-3) var(--s-4);box-sizing:border-box;overflow:hidden;text-align:left;font-family:var(--mono);font-size:var(--fs-caption);line-height:1.5;color:var(--t0);white-space:pre;background:var(--bg-2);border:1px solid var(--border);border-radius:var(--radius-xs)}
+.xd-gate-snip code{font:inherit}

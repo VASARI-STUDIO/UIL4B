@@ -52,6 +52,8 @@ export const EXPORT_TYPES = Object.freeze([
     name: 'Code',
     categories: Object.freeze([
       category('tokens', 'Tokens', 'CSS, JSON, Tailwind', false, ['css', 'json', 'tailwind'], null, 'code'),
+      category('frameworks', 'Frameworks', 'Tailwind v3, SCSS, Tokens Studio', true, ['tailwind-v3', 'scss', 'tokens-studio'], null, 'code'),
+      category('native', 'Native', 'Swift, Android', true, ['ios-swift', 'android-xml', 'android-compose'], null, 'code'),
       category('contrast', 'Contrast', 'Pairs that pass', false, ['contrast', 'contrast-json'], null, 'code'),
     ]),
   }),
@@ -124,6 +126,8 @@ export function startFor(isPro, pick, themeId) {
 export function freeWayOut(pick, themeId) {
   const p = resolvePreset(pick)
   if (pickIsFree(p, themeId)) return null
+  // A Pro code file's free counterpart is the CSS token file in the same tab, not a document.
+  if (p.type === 'code') return { pick: resolvePreset({ type: 'code', file: 'css' }), theme: undefined, label: 'Use the free CSS tokens' }
   const home = exportLocation(p.file)
   const sameFile = !home.category.pro && themedFile(p.file) ? defaultThemeId(false, p.file) : null
   const out = sameFile && !themedFileIsPro(p.file, sameFile)
