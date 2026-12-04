@@ -259,7 +259,6 @@ test.describe('size rail (phone)', () => {
     await expect(rail.getByRole('radio'), 'five presets and Custom').toHaveCount(6)
     for (const n of [16, 20, 24, 32, 48]) await expect(radio(page, `${n} pixels`)).toHaveCount(1)
     const m = await rail.evaluate((el) => {
-      const r = el.getBoundingClientRect()
       const cells = [...el.querySelectorAll('[role="radio"]')].map((c) => c.getBoundingClientRect())
       const body = document.getElementById('ied-scroll')
       const dlg = document.querySelector('.ied')
