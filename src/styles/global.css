@@ -419,7 +419,7 @@ a{color:var(--accent-strong);text-decoration:none}a:hover{text-decoration:underl
 /* ─── Main ─── */
 .main{flex:1;min-width:0;padding:0 clamp(16px,5vw,64px) 0;width:100%;overflow-y:auto;overflow-x:hidden;scrollbar-gutter:stable;display:flex;flex-direction:column}
 .main>*{flex-shrink:0}
-.sec{max-width:1400px;margin-left:auto;margin-right:auto;width:100%}
+.sec{max-width:calc(1400px * var(--ws,1));margin-left:auto;margin-right:auto;width:100%}
 .main>*:first-child{padding-top:clamp(20px,4vw,56px)}
 .sec-h{margin-bottom:48px;position:relative;padding-left:0;border-left:none}
 .sec-h h1{font-family:var(--display);font-size:clamp(32px,5vw,52px);font-weight:500;letter-spacing:-.025em;line-height:1.3;margin-bottom:14px;color:var(--t0);padding-bottom:.1em}
@@ -2363,6 +2363,28 @@ main[tabindex="-1"]:focus-visible{outline:none}
    because they all read --page-inline. */
 @media(min-width:1440px){:root{--page-gutter:clamp(36px,3.2vw,64px)}}
 
+/* Ultra-wide scale. From 1920px the layout grows with the viewport instead of
+   sitting as a fixed column in a large canvas. --ws (1 at 1920, 1.6 at 3440) is
+   the multiplier every content cap reads as `calc(Npx * var(--ws,1))`; where it
+   is not defined (below 1920, or an engine without atan2) the fallback is 1 and
+   every cap keeps its authored pixel value. --ws-t is the softer step for type
+   and spacing, so text grows slower than the column that holds it.
+   The scale is a ratio of two lengths read through tan(atan2()), which keeps it a
+   plain number in engines that cannot divide lengths yet. */
+@supports (width:calc(1px * tan(atan2(1px,1px)))){
+  @media(min-width:1920px){
+    :root{
+      --ws:calc(1 + .6 * tan(atan2(clamp(0px,100vw - 1920px,1520px),1520px)));
+      --ws-t:calc(1 + .4 * tan(atan2(clamp(0px,100vw - 1920px,1520px),1520px)));
+      --page-content-max:calc(1680px * var(--ws));
+      --page-gutter:calc(64px * var(--ws-t));
+      --s-1:calc(4px * var(--ws-t));--s-2:calc(8px * var(--ws-t));--s-3:calc(12px * var(--ws-t));--s-4:calc(16px * var(--ws-t));--s-5:calc(24px * var(--ws-t));--s-6:calc(32px * var(--ws-t));--s-7:calc(48px * var(--ws-t));--s-8:calc(64px * var(--ws-t));--s-9:calc(96px * var(--ws-t));--s-10:calc(128px * var(--ws-t));
+    }
+    html{font-size:calc(100% * var(--ws-t))}
+    .btn{font-size:calc(13px * var(--ws-t))}.btn-s{font-size:calc(12px * var(--ws-t))}.btn-l{font-size:calc(14px * var(--ws-t))}.sec-h h1{font-size:calc(52px * var(--ws-t))}.sec-h p{font-size:calc(15px * var(--ws-t))}.sub h2{font-size:calc(24px * var(--ws-t))}
+  }
+}
+
 /* ── Foundry dark values ──
    THE CATEGORY HUES MUST BE RE-DECLARED HERE, NOT IN THE [data-theme="dark"]
    BLOCK AT THE TOP OF THE FILE. That block is EARLIER in source than the
@@ -3490,7 +3512,7 @@ html.lenis{scroll-behavior:auto!important}
    clamp(14px,2.6vw,32px) clamp(12px,3vw,36px) clamp(44px,6vw,80px). The top
    padding also clears the fixed header, which the design's sticky one did not
    need to. */
-.app-page{flex:1 0 auto;display:flex;flex-direction:column;width:100%;max-width:1240px;margin:0 auto;padding:calc(var(--chrome-h) + clamp(14px,2.6vw,32px)) max(clamp(12px,3vw,36px),env(safe-area-inset-right,0px)) clamp(44px,6vw,80px) max(clamp(12px,3vw,36px),env(safe-area-inset-left,0px))}
+.app-page{flex:1 0 auto;display:flex;flex-direction:column;width:100%;max-width:calc(1240px * var(--ws,1));margin:0 auto;padding:calc(var(--chrome-h) + clamp(14px,2.6vw,32px)) max(clamp(12px,3vw,36px),env(safe-area-inset-right,0px)) clamp(44px,6vw,80px) max(clamp(12px,3vw,36px),env(safe-area-inset-left,0px))}
 /* Maintenance page: the logo sits where the nav's logo would, at the nav's
    height, so .app-page's chrome padding still clears it. Not a link. */
 .maint-head{position:absolute;top:0;left:0;right:0;z-index:1;display:flex;align-items:center;height:calc(var(--nav-top) + var(--nav-h));padding:var(--nav-top) max(clamp(16px,2vw,22px),env(safe-area-inset-right,0px)) 0 max(clamp(16px,2vw,22px),env(safe-area-inset-left,0px))}
@@ -3690,7 +3712,7 @@ input.hcmd-input:focus{outline:none;box-shadow:none}
    #854d0e on #f0e6d7 = 5.55:1. */
 
 /* Reusable final CTA */
-.system-cta{position:relative;isolation:isolate;max-width:1180px;min-height:420px;margin:var(--sec-pad) auto var(--s-8);display:grid;place-items:center;overflow:hidden;padding:var(--s-8) 24px;border:1px solid var(--border);border-radius:var(--radius-2xl);background:var(--bg-1)}
+.system-cta{position:relative;isolation:isolate;max-width:calc(1180px * var(--ws,1));min-height:420px;margin:var(--sec-pad) auto var(--s-8);display:grid;place-items:center;overflow:hidden;padding:var(--s-8) 24px;border:1px solid var(--border);border-radius:var(--radius-2xl);background:var(--bg-1)}
 
 /* ══ Foundry responsive ══ */
 @media(max-width:480px){.home-hero{padding-inline:18px}}

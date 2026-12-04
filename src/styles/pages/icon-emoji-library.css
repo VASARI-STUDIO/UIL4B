@@ -79,7 +79,7 @@
    picked cell (accent wash over an accent hairline). */
 .iel-page .emoji-cell:focus-visible{outline:2px solid var(--focus-ink);outline-offset:var(--focus-offset)}
 .iel-page .emoji-tone-btn{border-color:var(--bh);background:transparent;min-height:44px;height:auto}
-.iel-page .emoji-tone-label{font-family:var(--font);font-size:14px;font-weight:560;line-height:1.2;color:inherit;white-space:nowrap}
+.iel-page .emoji-tone-label{font-family:var(--font);font-size:calc(14px * var(--ws-t,1));font-weight:560;line-height:1.2;color:inherit;white-space:nowrap}
 /* On a phone the toolbar has no room for the word: the hand and chevron stay, and the button keeps its spoken name. */
 @media(max-width:599px){.iel-page .emoji-tone-label{display:none}}
 .iel-page .emoji-tone-btn.open{border-color:var(--bh);background:color-mix(in srgb,var(--t0) 9%,transparent);color:var(--t0)}
@@ -127,7 +127,7 @@
 }
 .iel-page .emd-hero{display:flex;flex-direction:column;align-items:center;gap:16px;padding:8px 0 0}
 .iel-page .emd-glyph{
-  font-size:96px;line-height:1.15;text-align:center;
+  font-size:calc(96px * var(--ws-t,1));line-height:1.15;text-align:center;
   /* A family or a long flag sequence must not push the panel wider than itself. */
   max-width:100%;overflow-wrap:anywhere;
 }
@@ -143,7 +143,7 @@
 .iel-page .emd-tones{display:flex;justify-content:center;gap:4px}
 .iel-page .emd-tone{
   flex:1 1 44px;min-width:44px;max-width:56px;height:44px;padding:0;
-  display:grid;place-items:center;font-size:24px;line-height:1;
+  display:grid;place-items:center;font-size:calc(24px * var(--ws-t,1));line-height:1;
   border:1px solid var(--border);border-radius:var(--btn-radius);background:transparent;cursor:pointer;
   transition:var(--sel-tr);
 }
@@ -157,9 +157,9 @@
   min-height:60px;padding:8px 0;border-top:1px solid var(--border);
 }
 .iel-page .emd-text{display:flex;flex-direction:column;gap:2px;flex:1 1 auto;min-width:0}
-.iel-page .emd-label{font-family:var(--font);font-size:13px;font-weight:560;line-height:1.4;color:var(--t2)}
+.iel-page .emd-label{font-family:var(--font);font-size:calc(13px * var(--ws-t,1));font-weight:560;line-height:1.4;color:var(--t2)}
 .iel-page .emd-value{
-  font-family:var(--mono);font-size:14px;line-height:1.4;color:var(--t0);
+  font-family:var(--mono);font-size:calc(14px * var(--ws-t,1));line-height:1.4;color:var(--t0);
   overflow-wrap:anywhere;-webkit-user-select:text;user-select:text;
 }
 .iel-page .emd-value.is-plain,.iel-page .emd-value.is-empty{font-family:var(--font)}
@@ -174,7 +174,7 @@
    The swatch ground is one light neutral in both themes, because OpenMoji draws
    black outlines that vanish on a dark ground. */
 .iel-page .emd-styles{--emd-art-ground:#F2F1EC;display:flex;flex-direction:column;gap:8px}
-.iel-page .emd-styles-h{margin:0;font-family:var(--font);font-size:13px;font-weight:560;line-height:1.4;color:var(--t2)}
+.iel-page .emd-styles-h{margin:0;font-family:var(--font);font-size:calc(13px * var(--ws-t,1));font-weight:560;line-height:1.4;color:var(--t2)}
 .iel-page .emd-styles-row{
   display:flex;flex-wrap:nowrap;gap:8px;margin:0;padding:0 0 4px;list-style:none;
   overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:thin;
@@ -189,18 +189,18 @@
 /* Wait frame: the tile's own box on a faint ink wash, so it reads as a tile on either theme and never as a black disc. */
 .iel-page .emd-style-art.is-loading{background:color-mix(in srgb,var(--t0) 6%,transparent);border-color:var(--border)}
 .iel-page .emd-style-img{animation:emd-art-in var(--dur-2) var(--ease-out)}
-.iel-page .emd-style-glyph{font-size:40px;line-height:1;color:#0F0F10}
+.iel-page .emd-style-glyph{font-size:calc(40px * var(--ws-t,1));line-height:1;color:#0F0F10}
 .iel-page .emd-style-img{display:block;width:48px;height:48px;object-fit:contain}
 .iel-page .emd-apple-img{display:block;width:48px;height:48px;object-fit:contain;pointer-events:none;-webkit-user-select:none;user-select:none;-webkit-user-drag:none}
-.iel-page .emd-apple-note{margin-top:-4px;font-family:var(--font);font-size:12px;line-height:1.3;color:var(--t2);text-align:center}
+.iel-page .emd-apple-note{margin-top:-4px;font-family:var(--font);font-size:calc(12px * var(--ws-t,1));line-height:1.3;color:var(--t2);text-align:center}
 .iel-page .emd-style-pick{position:relative;box-sizing:border-box;padding:0;font:inherit;color:var(--t1);cursor:pointer;transition:border-color 150ms var(--ease-out),box-shadow 150ms var(--ease-out)}
 @media(hover:hover){.iel-page .emd-style-pick:hover{border-color:var(--bh)}}
 .iel-page .emd-style-pick:focus-visible{outline:2px solid var(--focus-ink);outline-offset:2px}
 .iel-page .emd-style-pick:active{transform:scale(.97)}
 /* The chosen style carries a heavier ring, so the choice is not colour alone. */
 .iel-page .emd-style-pick.is-selected{border-color:var(--t0);box-shadow:inset 0 0 0 1px var(--t0)}
-.iel-page .emd-style-by{margin-top:-4px;font-family:var(--font);font-size:12px;line-height:1.3;color:var(--t2);text-align:center}
-.iel-page .emd-style-label{font-family:var(--font);font-size:12px;font-weight:560;line-height:1.3;color:var(--t2);text-align:center}
+.iel-page .emd-style-by{margin-top:-4px;font-family:var(--font);font-size:calc(12px * var(--ws-t,1));line-height:1.3;color:var(--t2);text-align:center}
+.iel-page .emd-style-label{font-family:var(--font);font-size:calc(12px * var(--ws-t,1));font-weight:560;line-height:1.3;color:var(--t2);text-align:center}
 .iel-page .emd-style-label,.iel-page .emd-style-by,.iel-page .emd-apple-note{display:block;max-width:100%;min-height:calc(12px * 1.3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .iel-page .emd-style:not(:has(.emd-style-by,.emd-apple-note))::after{content:"";display:block;min-height:calc(12px * 1.3);margin-top:-4px}
 
@@ -216,19 +216,19 @@
 .iel-page .emd-lock:focus-visible{outline:2px solid var(--focus-ink);outline-offset:2px}
 .iel-page .emd-lock svg{flex:none;color:var(--t2)}
 .iel-page .emd-lock-text{display:flex;flex-direction:column;gap:2px;min-width:0}
-.iel-page .emd-lock-head{font-family:var(--font);font-size:14px;font-weight:600;line-height:1.4}
-.iel-page .emd-lock-sub{font-family:var(--font);font-size:12px;line-height:1.4;color:var(--t2)}
+.iel-page .emd-lock-head{font-family:var(--font);font-size:calc(14px * var(--ws-t,1));font-weight:600;line-height:1.4}
+.iel-page .emd-lock-sub{font-family:var(--font);font-size:calc(12px * var(--ws-t,1));line-height:1.4;color:var(--t2)}
 
 /* The Export section: one chosen style, an SVG and a PNG button, a line for what happened. */
 .iel-page .emd-export{display:flex;flex-direction:column;gap:8px}
-.iel-page .emd-export-h{margin:0;font-family:var(--font);font-size:13px;font-weight:560;line-height:1.4;color:var(--t2)}
+.iel-page .emd-export-h{margin:0;font-family:var(--font);font-size:calc(13px * var(--ws-t,1));font-weight:560;line-height:1.4;color:var(--t2)}
 .iel-page .emd-export-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
-.iel-page .emd-export-for{flex:1 1 140px;min-width:0;font-family:var(--font);font-size:14px;line-height:1.4;color:var(--t0)}
+.iel-page .emd-export-for{flex:1 1 140px;min-width:0;font-family:var(--font);font-size:calc(14px * var(--ws-t,1));line-height:1.4;color:var(--t0)}
 .iel-page .lib-btn.emd-export-btn{flex:none;min-height:44px;min-width:88px}
-.iel-page .emd-export-note{margin:0;font-family:var(--font);font-size:12px;line-height:1.5;color:var(--t2)}
+.iel-page .emd-export-note{margin:0;font-family:var(--font);font-size:calc(12px * var(--ws-t,1));line-height:1.5;color:var(--t2)}
 .iel-page .emd-export--lock .emd-lock{width:100%}
 
-.iel-page .emd-styles-note,.iel-page .emd-styles-credit{margin:0;font-family:var(--font);font-size:12px;line-height:1.5;color:var(--t2)}
+.iel-page .emd-styles-note,.iel-page .emd-styles-credit{margin:0;font-family:var(--font);font-size:calc(12px * var(--ws-t,1));line-height:1.5;color:var(--t2)}
 .iel-page .emd-styles-credit a{color:var(--t0);text-decoration:underline;text-underline-offset:2px}
 @media(hover:hover){.iel-page .emd-styles-credit a:hover{color:var(--t1)}}
 
@@ -265,7 +265,7 @@
 .iel-page .ig-weight-measure>span{
   flex:1 1 auto;min-width:0;min-height:36px;padding:0 14px;text-align:center;
   border:0;border-radius:var(--radius-pill);background:transparent;
-  color:var(--t2);font-family:var(--font);font-size:12.5px;font-weight:560;white-space:nowrap;cursor:pointer;
+  color:var(--t2);font-family:var(--font);font-size:calc(12.5px * var(--ws-t,1));font-weight:560;white-space:nowrap;cursor:pointer;
 }
 .iel-page .ig-weight-btn:hover{color:var(--t0)}
 .iel-page .ig-weight-btn[aria-pressed="true"]{background:var(--t0);color:var(--bg-0);box-shadow:none}
@@ -274,7 +274,7 @@
 .iel-page .ig-weight--single{background:transparent;border-color:transparent}
 .iel-page .ig-weight-status{
   position:absolute;inset:0;pointer-events:none;min-width:0;min-height:36px;padding:0 14px;align-content:center;text-align:left;
-  color:var(--t2);font-family:var(--font);font-size:12.5px;font-weight:400;
+  color:var(--t2);font-family:var(--font);font-size:calc(12.5px * var(--ws-t,1));font-weight:400;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
 }
 .iel-page .ig-weight-btn:focus-visible{outline:2px solid var(--focus-ink);outline-offset:-2px}
@@ -309,7 +309,7 @@
    the emoji dialog restates its own width above (.emd-panel). */
 .iel-page .icust-head{align-items:center;gap:8px;padding:18px 24px 8px}
 .iel-page .icust-head-text{flex:1 1 auto;gap:2px}
-.iel-page .icust-sub{margin:0;font-family:var(--font);font-size:13px;line-height:1.4;color:var(--t2)}
+.iel-page .icust-sub{margin:0;font-family:var(--font);font-size:calc(13px * var(--ws-t,1));line-height:1.4;color:var(--t2)}
 
 @media(min-width:801px){
   .iel-page .icust-panel{width:min(760px,calc(100vw - 32px));max-height:min(760px,calc(100dvh - 64px - env(safe-area-inset-top,0px)))}
@@ -413,12 +413,12 @@ html[data-reduced-motion="true"] .iel-page .emd-style-pick:active{transform:none
 .iel-page .ig-weight>.ig-weight-row{display:flex;gap:2px;min-width:0}
 .iel-page .lbry-toolbar-quick{display:flex;flex-direction:column;gap:8px}
 .iel-page .lbry-toolbar-quick>.lbry-filters[aria-label]{width:100%;max-width:none}
-.iel-page .lbry-toolbar-quick>.lbry-filters .lbry-filter{flex:1 1 0;min-width:max-content;padding:0 10px;font-size:12.5px;font-weight:560}
+.iel-page .lbry-toolbar-quick>.lbry-filters .lbry-filter{flex:1 1 0;min-width:max-content;padding:0 10px;font-size:calc(12.5px * var(--ws-t,1));font-weight:560}
 /* The max-content floor above beats the library's 44px touch floor, so a short label ("All") sat at its text plus padding (about 38px) when the row was tight. Longer labels are already well past 44. It does not shrink below its content either, so a count ("All 1,655") stays inside it. */
 .iel-page .lbry-toolbar-quick>.lbry-filters .lbry-filter:first-of-type{flex:1 0 auto;min-width:44px}
 @media(max-width:400px){.iel-page .ig-weight-btn,.iel-page .ig-weight-measure>span{padding:0 10px}}
 /* At 340 and under the four category labels only fit with less padding and gap; every segment keeps a 44px touch width. */
-@media(max-width:340px){.iel-page .lbry-toolbar-quick>.lbry-filters[aria-label]{gap:2px}.iel-page .lbry-toolbar-quick>.lbry-filters .lbry-filter{flex:1 0 auto;min-width:44px;padding:0 6px;font-size:12px}.iel-page .lbry-toolbar-quick>.lbry-filters .lbry-filter:has(.lbry-filter-lock){padding:0 17px 0 6px}}
+@media(max-width:340px){.iel-page .lbry-toolbar-quick>.lbry-filters[aria-label]{gap:2px}.iel-page .lbry-toolbar-quick>.lbry-filters .lbry-filter{flex:1 0 auto;min-width:44px;padding:0 6px;font-size:calc(12px * var(--ws-t,1))}.iel-page .lbry-toolbar-quick>.lbry-filters .lbry-filter:has(.lbry-filter-lock){padding:0 17px 0 6px}}
 
 /* D33 review r1. S1: the pressed category pill is ink on ink, so its focus ring flips to the page colour (the style bar does the same above). */
 .iel-page .lbry-filters .lbry-filter[data-active="true"]:focus-visible{outline-color:var(--bg-0)}

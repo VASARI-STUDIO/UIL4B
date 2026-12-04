@@ -454,6 +454,8 @@ html[data-reduced-motion="true"] .plb .plb-vision { animation: none; }
     grid-template-areas: "k t v";
     gap: 8px;
   }
+  /* Capped so the four sliders stay a usable length on very wide screens. */
+  .plb .plb-adjust-fields { max-width: 1400px; }
 }
 .plb .plb-adjust .tl-slider input[type="range"] { width: 100%; }
 /* The Adjust tracks are 20px pills with the 15px thumb centred inside. */

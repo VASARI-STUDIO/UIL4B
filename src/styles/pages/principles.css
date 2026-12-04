@@ -108,7 +108,7 @@
 .prn-lede {
   margin: 0;
   max-width: 52ch;
-  font-size: 18px;
+  font-size:calc(18px * var(--ws-t,1));
   line-height: 1.6;
   color: var(--cpg-dim);
   text-wrap: pretty;
@@ -160,7 +160,7 @@
   color: var(--cpg-ink);
   text-wrap: balance;
 }
-.prn-body { margin: 0; max-width: 56ch; font-size: 17px; line-height: 1.65; color: var(--cpg-dim); }
+.prn-body { margin: 0; max-width: 56ch; font-size:calc(17px * var(--ws-t,1)); line-height: 1.65; color: var(--cpg-dim); }
 
 /* min-height AND min-width, and neither is optional. WCAG 2.2 AA 2.5.8:
  * measured 23.1px tall at 390px on 2026-09-11 — an inline-flex link sized only
@@ -181,7 +181,7 @@
   min-height: 28px;
   min-width: 28px;
   margin-top: var(--s-1);
-  font-size: 14px;
+  font-size:calc(14px * var(--ws-t,1));
   font-weight: 540;
   color: var(--cpg-ink);
   text-decoration: underline;
@@ -220,7 +220,7 @@
   margin: var(--s-4) 0 0;
   padding-top: var(--s-4);
   border-top: 1px solid var(--cpg-line);
-  font-size: 12.5px;
+  font-size:calc(12.5px * var(--ws-t,1));
   line-height: 1.6;
   /* --cpg-faint on --cpg-card: 6.52:1 light, 8.9:1 dark. */
   color: var(--cpg-faint);
@@ -250,7 +250,7 @@
   margin-top: var(--s-4);
   padding-top: 0;
   border-top: 0;
-  font-size: 15px;
+  font-size:calc(15px * var(--ws-t,1));
   line-height: 1.5;
   color: var(--cpg-faint);
   max-width: 68ch;
@@ -278,9 +278,9 @@
   white-space: nowrap;
   cursor: default;
 }
-.prn-cx-read { display: flex; flex-direction: column; gap: var(--s-1); min-width: 0; font-size: 15px; line-height: 1.4; color: var(--cpg-dim); }
-.prn-cx-ratio { font-size: 32px; line-height: 1.1; font-weight: 600; letter-spacing: -.04em; color: var(--cpg-ink); font-variant-numeric: tabular-nums; }
-.prn-cx-hex { font-family: var(--mono); font-size: 12px; color: var(--cpg-dim); }
+.prn-cx-read { display: flex; flex-direction: column; gap: var(--s-1); min-width: 0; font-size:calc(15px * var(--ws-t,1)); line-height: 1.4; color: var(--cpg-dim); }
+.prn-cx-ratio { font-size:calc(32px * var(--ws-t,1)); line-height: 1.1; font-weight: 600; letter-spacing: -.04em; color: var(--cpg-ink); font-variant-numeric: tabular-nums; }
+.prn-cx-hex { font-family: var(--mono); font-size:calc(12px * var(--ws-t,1)); color: var(--cpg-dim); }
 
 /* Phone-only parts of the two tile pairs; the desktop figures do not show them. */
 .prn-cx-name, .prn-cx-verdict, .prn-cx-small,
@@ -304,11 +304,11 @@
 }
 .prn-th-panel:first-child { border-radius: var(--radius-xl) 0 0 var(--radius-xl); }
 .prn-th-panel:last-child { border-radius: 0 var(--radius-xl) var(--radius-xl) 0; }
-.prn-th-theme { font-size: 13px; line-height: 1.4; font-weight: 600; }
-.prn-th-aa { font-size: 48px; line-height: 1.05; font-weight: 600; letter-spacing: -.04em; }
+.prn-th-theme { font-size:calc(13px * var(--ws-t,1)); line-height: 1.4; font-weight: 600; }
+.prn-th-aa { font-size:calc(48px * var(--ws-t,1)); line-height: 1.05; font-weight: 600; letter-spacing: -.04em; }
 .prn-th-read { display: flex; flex-direction: column; gap: var(--s-1); min-width: 0; }
-.prn-th-ratio { font-size: 32px; line-height: 1.1; font-weight: 600; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
-.prn-th-hex { font-family: var(--mono); font-size: 12px; line-height: 1.4; overflow-wrap: anywhere; }
+.prn-th-ratio { font-size:calc(32px * var(--ws-t,1)); line-height: 1.1; font-weight: 600; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+.prn-th-hex { font-family: var(--mono); font-size:calc(12px * var(--ws-t,1)); line-height: 1.4; overflow-wrap: anywhere; }
 
 /* Proof 3 — the ladder, at the sizes the arithmetic produces.
  * `.prn-ty-spec` HAS NO font-size HERE. It is `stepPx(base, ratio, exponent)`
@@ -340,10 +340,10 @@
 }
 .prn-ty-row + .prn-ty-row { border-top: 1px solid var(--cpg-hair); }
 .prn-ty-spec { font-family: var(--display); font-weight: 600; color: var(--cpg-ink); line-height: 1.1; letter-spacing: -.04em; }
-.prn-ty-name { font-size: 15px; color: var(--cpg-dim); }
+.prn-ty-name { font-size:calc(15px * var(--ws-t,1)); color: var(--cpg-dim); }
 .prn-ty-step { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s-2); min-width: 0; }
-.prn-ty-px { font-family: var(--mono); font-size: 13px; color: var(--cpg-ink); font-variant-numeric: tabular-nums; }
-.prn-ty-x { font-family: var(--mono); font-size: 13px; color: var(--cpg-dim); transition: opacity 300ms var(--ty-ease); transition-delay: var(--dl, 0ms); }
+.prn-ty-px { font-family: var(--mono); font-size:calc(13px * var(--ws-t,1)); color: var(--cpg-ink); font-variant-numeric: tabular-nums; }
+.prn-ty-x { font-family: var(--mono); font-size:calc(13px * var(--ws-t,1)); color: var(--cpg-dim); transition: opacity 300ms var(--ty-ease); transition-delay: var(--dl, 0ms); }
 .prn-ty-rows[data-play="armed"] .prn-ty-row { opacity: 0; transform: translateY(12px); }
 .prn-ty-rows[data-play="armed"] .prn-ty-x { opacity: 0; }
 
@@ -355,7 +355,7 @@
  * both halves of that. */
 .prn-ex-cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-5); }
 .prn-ex-col { min-width: 0; }
-.prn-ex-col ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 7px; font-size: 12.5px; line-height: 1.45; color: var(--cpg-dim); }
+.prn-ex-col ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 7px; font-size:calc(12.5px * var(--ws-t,1)); line-height: 1.45; color: var(--cpg-dim); }
 .prn-ex-col li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .prn-ex-col[data-unbuilt="true"] ul { color: var(--cpg-faint); }
 .prn-ex-m { display: none; }
@@ -377,7 +377,7 @@
 .prn-sn-fig { display: flex; align-items: baseline; gap: var(--s-5); flex: 1 1 180px; min-width: 0; }
 .prn-sn-fig b {
   font-family: var(--display);
-  font-size: 120px;
+  font-size:calc(120px * var(--ws-t,1));
   font-weight: 600;
   line-height: 1;
   letter-spacing: -.04em;
@@ -385,7 +385,7 @@
   font-variant-numeric: tabular-nums;
 }
 .prn-sn-fig[data-soon="true"] b { color: var(--cpg-faint); }
-.prn-sn-fig > span { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 24px; color: var(--cpg-dim); line-height: 1.2; }
+.prn-sn-fig > span { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size:calc(24px * var(--ws-t,1)); color: var(--cpg-dim); line-height: 1.2; }
 
 /* ── Narrow ── */
 @media (max-width: 960px) {
@@ -405,7 +405,7 @@
 @media (max-width: 560px) {
   .prn-sn-fig { flex-direction: column; align-items: flex-start; gap: var(--s-1); }
   .prn-sn-fig b { letter-spacing: -.05em; }
-  .prn-sn-fig > span { font-size: 13px; line-height: 1.5; }
+  .prn-sn-fig > span { font-size:calc(13px * var(--ws-t,1)); line-height: 1.5; }
   .prn-h1, .prn-lede, .prn-rule, .prn-body { max-width: none; }
   .prn-item[data-lead="true"] .prn-rule { max-width: none; }
   .prn { --prn-sy: 88px; --prn-join: 72px; }
@@ -429,7 +429,7 @@
   }
   .prn-cx .prn-cap,
   .prn-th .prn-cap,
-  .prn-ty .prn-cap { margin-top: var(--s-4); font-size: 13px; }
+  .prn-ty .prn-cap { margin-top: var(--s-4); font-size:calc(13px * var(--ws-t,1)); }
 
   /* The two tile pairs: side by side, name, ratio, hex, sample, verdict. */
   .prn-cx-cells, .prn-th-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-3); }
@@ -450,20 +450,20 @@
   .prn-cx-name, .prn-cx-verdict, .prn-cx-small,
   .prn-th-sample, .prn-th-verdict { display: block; }
   .prn-cx-big, .prn-th-aa { display: none; }
-  .prn-cx-name { order: 1; font-size: 13px; line-height: 1.4; font-weight: 600; color: var(--cpg-ink); }
+  .prn-cx-name { order: 1; font-size:calc(13px * var(--ws-t,1)); line-height: 1.4; font-weight: 600; color: var(--cpg-ink); }
   .prn-cx-read { order: 2; display: contents; }
-  .prn-cx-ratio { order: 2; margin-top: var(--s-2); font-size: 24px; line-height: 1.2; color: var(--cx-ink); }
+  .prn-cx-ratio { order: 2; margin-top: var(--s-2); font-size:calc(24px * var(--ws-t,1)); line-height: 1.2; color: var(--cx-ink); }
   .prn-cx-hex { order: 3; margin-top: var(--s-1); color: var(--cpg-ink); }
-  .prn-cx-sample { order: 4; margin-top: var(--s-2); font-size: 17px; line-height: 1.3; font-weight: 400; letter-spacing: 0; white-space: normal; }
-  .prn-cx-verdict { order: 5; margin-top: 2px; font-size: 13px; line-height: 18px; font-weight: 600; color: var(--cpg-ink); }
+  .prn-cx-sample { order: 4; margin-top: var(--s-2); font-size:calc(17px * var(--ws-t,1)); line-height: 1.3; font-weight: 400; letter-spacing: 0; white-space: normal; }
+  .prn-cx-verdict { order: 5; margin-top: 2px; font-size:calc(13px * var(--ws-t,1)); line-height: 18px; font-weight: 600; color: var(--cpg-ink); }
 
   .prn-th-theme { order: 1; }
   .prn-th-read { order: 2; display: contents; }
-  .prn-th-ratio { order: 2; margin-top: var(--s-2); font-size: 24px; line-height: 1.2; color: var(--th-ink); }
+  .prn-th-ratio { order: 2; margin-top: var(--s-2); font-size:calc(24px * var(--ws-t,1)); line-height: 1.2; color: var(--th-ink); }
   .prn-th-hex { order: 3; margin-top: var(--s-1); }
   .prn-th-on { display: none; }
-  .prn-th-sample { order: 4; margin-top: var(--s-2); font-size: 17px; line-height: 1.3; }
-  .prn-th-verdict { order: 5; margin-top: 2px; font-size: 13px; line-height: 18px; font-weight: 600; }
+  .prn-th-sample { order: 4; margin-top: var(--s-2); font-size:calc(17px * var(--ws-t,1)); line-height: 1.3; }
+  .prn-th-verdict { order: 5; margin-top: 2px; font-size:calc(13px * var(--ws-t,1)); line-height: 18px; font-weight: 600; }
 
   /* The ladder: one row per step, name left, Ag in the middle, px right; the
    * ratio is its own line between two rows. */
@@ -476,26 +476,26 @@
   }
   .prn-ty-row + .prn-ty-row { border-top: 0; }
   .prn-ty-step { display: contents; }
-  .prn-ty-name { grid-area: name; padding: 10px 0; font-size: 12px; }
+  .prn-ty-name { grid-area: name; padding: 10px 0; font-size:calc(12px * var(--ws-t,1)); }
   .prn-ty-spec { grid-area: spec; padding: 10px 0; letter-spacing: -.03em; line-height: 1; }
-  .prn-ty-px { grid-area: px; justify-self: end; padding: 10px 0; font-size: 12px; color: var(--cpg-dim); }
-  .prn-ty-x { grid-area: x; padding: 2px 0 2px calc(32px + var(--s-3)); font-size: 12px; color: var(--cpg-dim); }
+  .prn-ty-px { grid-area: px; justify-self: end; padding: 10px 0; font-size:calc(12px * var(--ws-t,1)); color: var(--cpg-dim); }
+  .prn-ty-x { grid-area: x; padding: 2px 0 2px calc(32px + var(--s-3)); font-size:calc(12px * var(--ws-t,1)); color: var(--cpg-dim); }
 
   /* The export lists, as the board's .fmt: a quiet label, plain rows, no rule. */
   .prn-ex-cols { gap: 20px; }
   .prn-ex-d { display: none; }
   .prn-ex-m { display: inline; }
-  .prn-ex-h { margin: 0 0 var(--s-1); padding-bottom: 0; border-bottom: 0; font-size: 13px; line-height: 18px; font-weight: 600; color: var(--cpg-dim); }
+  .prn-ex-h { margin: 0 0 var(--s-1); padding-bottom: 0; border-bottom: 0; font-size:calc(13px * var(--ws-t,1)); line-height: 18px; font-weight: 600; color: var(--cpg-dim); }
   .prn-ex-col ul,
-  .prn-ex-col[data-unbuilt="true"] ul { gap: 0; font-size: 15px; line-height: 1.4; color: var(--cpg-ink); }
+  .prn-ex-col[data-unbuilt="true"] ul { gap: 0; font-size:calc(15px * var(--ws-t,1)); line-height: 1.4; color: var(--cpg-ink); }
   .prn-ex-col li { padding: var(--s-1) 0; gap: var(--s-2); }
-  .prn-ex-col .soon-badge { padding: 0; border: 0; background: none; font-size: 12px; font-weight: 400; line-height: 1.4; color: var(--cpg-dim); }
+  .prn-ex-col .soon-badge { padding: 0; border: 0; background: none; font-size:calc(12px * var(--ws-t,1)); font-weight: 400; line-height: 1.4; color: var(--cpg-dim); }
 
   /* "Open ..." links: the same ink underline as the desktop rule (colour and thickness come
    from it), the phone only sets the size and a wider offset, and drops the arrow. */
   .prn-go {
     margin-top: calc(var(--s-2) - var(--s-4));
-    font-size: 15px;
+    font-size:calc(15px * var(--ws-t,1));
     font-weight: 500;
     text-underline-offset: 4px;
   }
