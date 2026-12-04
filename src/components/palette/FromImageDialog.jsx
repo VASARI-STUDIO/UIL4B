@@ -47,7 +47,7 @@ export default function FromImageDialog({
   onStagePointerDown, onPointPointerDown, onPointFocus, onPointKeyDown, onSelect, onRemovePoint,
   mood, onMood, clusters,
   count, onStep, canDec, canInc, maxPoints, fewColours,
-  lockedCount, usedCount, trimmed, ceiling, addRoom,
+  lockedCount, usedCount, trimmed, ceiling, addRoom, proHasRoom,
   onChoose, onSample, onReset, onRemovePhoto, onAdd, onReplace,
 }) {
   const wide = useMediaQuery('(min-width:900px)')
@@ -212,7 +212,14 @@ export default function FromImageDialog({
   const addLabel = !tooFew && room > 0 && room < points.length
     ? `Add ${addCount} of ${points.length}`
     : (phone ? 'Add' : 'Add to palette')
-  const footNote = tooFew ? 'Pick at least 2 colours.' : full ? 'Your palette is full. Replace it, or remove a colour first.' : ''
+  // A free board at its ceiling can still press Add: Pro holds more, so the press
+  // shows what Pro adds rather than being a dead button.
+  const proRoom = full && Boolean(proHasRoom)
+  const footNote = tooFew
+    ? 'Pick at least 2 colours.'
+    : proRoom
+      ? `Free palettes hold ${ceiling} colours. Add shows what Pro holds.`
+      : full ? 'Your palette is full. Replace it, or remove a colour first.' : ''
 
   const notes = [
     lockedCount > 0 && (lockedCount === 1 ? '1 locked colour stays where it is.' : `${lockedCount} locked colours stay where they are.`),
@@ -420,7 +427,7 @@ export default function FromImageDialog({
                 type="button"
                 className="btn btn-ghost plb-imgadd"
                 onClick={onAdd}
-                disabled={tooFew || full}
+                disabled={tooFew || (full && !proRoom)}
                 aria-label={addLabel === 'Add' ? 'Add to palette' : undefined}
               >
                 {addLabel}

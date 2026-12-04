@@ -78,12 +78,20 @@ test.describe('the preview rail', () => {
     await expect(states.getByRole('option', { selected: true })).toHaveText('Overview')
   })
 
-  test('a Pro preview is locked for a free account and Unlock opens the upgrade', async ({ page }) => {
+  test('a Pro preview pressed by a free account opens the Pro prompt, keeps the scene on screen, and the prompt goes to the plans', async ({ page }) => {
     const dialog = await open(page, null)
-    await dialog.getByRole('option', { name: /^Spending card/ }).click()
-    await expect(dialog.locator('.pvd-legend')).toContainText('Your colours show once this preview is unlocked.')
-    await dialog.getByRole('button', { name: 'Unlock preview' }).click()
-    await expect(page.getByRole('link', { name: /See all plans/i }).first()).toHaveAttribute('href', '/plans')
+    const rail = dialog.getByRole('listbox', { name: 'Previews' })
+    const shown = await rail.locator('.pvd-opt.is-on').innerText()
+    await expect(rail.getByRole('option', { name: /^Spending card/ }), 'marked Pro in the list').toContainText(/Pro$/)
+    await rail.getByRole('option', { name: /^Spending card/ }).click()
+    const prompt = page.getByRole('dialog', { name: /Preview spending card/i })
+    await expect(prompt).toBeVisible()
+    await expect(prompt.getByRole('link', { name: /See all plans/i }).first()).toHaveAttribute('href', '/plans')
+    await prompt.getByRole('button', { name: 'Close', exact: true }).click()
+    await expect(rail.locator('.pvd-opt.is-on'), 'the scene on screen is unchanged').toHaveText(shown)
+    await expect(dialog.locator('.pvs[data-preview-scene="Spending card"]'), 'the Pro scene never mounts').toHaveCount(0)
+    await expect(dialog.locator('.pvd-legend')).not.toContainText('unlocked')
+    await expect(dialog.getByRole('button', { name: 'Unlock preview' })).toHaveCount(0)
   })
 
   test('a chip in the legend traces its colour, and Clear lifts it', async ({ page }) => {
