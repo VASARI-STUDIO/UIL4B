@@ -361,12 +361,15 @@ test('Tailwind and the contrast pairs files are built and free, so they are not 
     assert.ok(freeFormats().some((x) => x.id === id), `${id} is in the free list /plans derives`)
     assert.ok(!unbuiltFormats().some((x) => x.id === id), `${id} is not named as on the way`)
   }
+  // The semantic sheet is a live Pro document and not a free one, and its PDF is a variant, not a second row.
+  assert.ok(!freeFormats().some((x) => x.id.startsWith('semantic-sheet')), 'the semantic sheet is not free')
+  assert.ok(!proOnlyFormats().some((x) => x.id === 'semantic-sheet-pdf'), 'the sheet PDF is not a plan row of its own')
   assert.deepEqual(unbuiltFormats().map((f) => f.id), ['assets'], 'only the asset bundle is still unbuilt: the export dialog has no asset-bundle option')
   // The formats the export dialog ships (Pro: design system book, brand guidelines, app-ready bundle; the rest Free).
-  // Pro documents are now five: the book, the brand guidelines, the app-ready bundle, and one
-  // representative of each of the two variant groups (Tailwind v3 with SCSS and Tokens Studio,
-  // Swift with Android XML and Compose), which /plans counts as one row each.
-  assert.deepEqual(proOnlyFormats().map((f) => f.id), ['book', 'guidelines', 'tailwind-v3', 'ios-swift', 'app-bundle'], 'the Pro format list no longer matches what the dialog ships')
+  // Pro documents are now six: the book, the brand guidelines, the app-ready bundle, the semantic sheet
+  // (its PDF is a variant of the PNG), and one representative of each of the two variant groups
+  // (Tailwind v3 with SCSS and Tokens Studio, Swift with Android XML and Compose), which /plans counts as one row each.
+  assert.deepEqual(proOnlyFormats().map((f) => f.id), ['book', 'guidelines', 'tailwind-v3', 'ios-swift', 'semantic-sheet', 'app-bundle'], 'the Pro format list no longer matches what the dialog ships')
   assert.deepEqual(freeFormats().map((f) => f.id), ['kit', 'html', 'md', 'png', 'jpeg', 'css', 'json', 'tailwind', 'contrast', 'contrast-json'], 'the Free format list no longer matches what the dialog ships')
 })
 

@@ -25,10 +25,11 @@ import {
   requestExportDocument, documentDesign, withPrintBootstrap, reservePrintWindow, showInPrintWindow, releasePrintWindow,
 } from '../../src/utils/exportDocument.js'
 
-// The Pro documents the server builds as HTML. The app-ready bundle is Pro too and answers with a
-// zip, and the book's page images answer with draw operations; both have their own section below
-// (they have no template and a different body).
-const FILE_FORMATS = ['app-bundle', 'book-png']
+// The Pro documents the server builds as HTML. The other Pro formats are files: the app-ready bundle
+// answers with a zip, the book's page images and the semantic sheet with draw operations, and the
+// framework and native code groups with text files. They have their own section below (no template
+// and a different body).
+const FILE_FORMATS = ['app-bundle', 'book-png', 'tailwind-v3', 'ios-swift', 'semantic-sheet']
 const serverPro = () => proOnlyFormats().filter((f) => !FILE_FORMATS.includes(f.id))
 
 const DESIGN = {
@@ -626,15 +627,28 @@ function fileSpy() {
   const table = {
     'app-bundle': async () => { loaded.push('app-bundle'); return async (d, o) => { seen.push({ format: 'app-bundle', d, o }); return 'QUJD' } },
     'book-png': async () => { loaded.push('book-png'); return (d, o) => { seen.push({ format: 'book-png', d, o }); return book } },
+    'tailwind-v3': async () => { loaded.push('tailwind-v3'); return (d, o) => { seen.push({ format: 'tailwind-v3', d, o }); return { 'tailwind-v3': 'a', scss: 'b' } } },
+    'ios-swift': async () => { loaded.push('ios-swift'); return (d, o) => { seen.push({ format: 'ios-swift', d, o }); return { 'ios-swift': 'a', 'android-xml': 'b' } } },
+    'semantic-sheet': async () => { loaded.push('semantic-sheet'); return (d, o) => { seen.push({ format: 'semantic-sheet', d, o }); return { ops: [{ op: 'rect' }] } } },
   }
   return { loaded, seen, table }
 }
 
-const fileBody = (format, extra = {}) => ({
-  format, projectName: 'Harbour', design: DESIGN,
-  ...(format === 'app-bundle' ? { date: DAY, name: 'Harbour' } : { metrics: METRICS, missingFonts: [], date: DAY }),
-  ...extra,
-})
+const FILE_EXTRAS = {
+  'app-bundle': { date: DAY, name: 'Harbour' },
+  'book-png': { metrics: METRICS, missingFonts: [], date: DAY },
+  'tailwind-v3': { scope: 'system' },
+  'ios-swift': { scope: 'system' },
+  'semantic-sheet': {},
+}
+const fileBody = (format, extra = {}) => ({ format, projectName: 'Harbour', design: DESIGN, ...(FILE_EXTRAS[format] || {}), ...extra })
+// One field each format reads and refuses when it is malformed. The semantic sheet reads nothing but the design.
+const BAD_FIELD = {
+  'app-bundle': { date: 'yesterday' },
+  'book-png': { date: 'yesterday' },
+  'tailwind-v3': { scope: 'nope' },
+  'ios-swift': { scope: 'nope' },
+}
 
 for (const format of FILE_FORMATS) {
   test(`${format}: signed-out and bad-token callers get 401 and no file`, async () => {
@@ -644,6 +658,8 @@ for (const format of FILE_FORMATS) {
       assert.equal(res.code, 401)
       assert.equal(res.body.zip, undefined)
       assert.equal(res.body.pages, undefined)
+      assert.equal(res.body.files, undefined)
+      assert.equal(res.body.ops, undefined)
     }
   })
 
@@ -656,21 +672,23 @@ for (const format of FILE_FORMATS) {
       assert.equal(res.body.code, 'pro_required')
       assert.equal(res.body.zip, undefined, 'a refused request carries no zip')
       assert.equal(res.body.pages, undefined, 'a refused request carries no draw operations')
+      assert.equal(res.body.files, undefined, 'a refused request carries no code files')
+      assert.equal(res.body.ops, undefined, 'a refused request carries no sheet operations')
       assert.equal(res.body.ok, undefined)
     }
     assert.deepEqual(loaded, [], 'a Pro builder ran for an account that is not Pro')
   })
 
-  test(`${format}: a malformed body is refused only after the plan check, so Free learns nothing`, async () => {
+  if (BAD_FIELD[format]) test(`${format}: a malformed body is refused only after the plan check, so Free learns nothing`, async () => {
     const { loaded, table } = fileSpy()
     const { deps } = fakeDeps({ builders: table })
-    const bad = { ...fileBody(format), date: 'yesterday' }
+    const bad = { ...fileBody(format), ...BAD_FIELD[format] }
     assert.equal((await ask('tok-free', bad, deps)).code, 403)
     const res = await ask('tok-pro', bad, deps)
     assert.equal(res.code, 400)
     assert.equal(res.body.code, 'bad_options')
     assert.deepEqual(loaded, [], 'the builder ran for a body it should have refused')
-    // CONTROL: the same request with a good date is served.
+    // CONTROL: the same request with good fields is served.
     assert.equal((await ask('tok-pro', fileBody(format), deps)).code, 200)
   })
 
@@ -689,7 +707,7 @@ for (const format of FILE_FORMATS) {
 
 test('an unknown file format and the free formats are still the same 400', async () => {
   const { deps } = fakeDeps()
-  for (const format of ['app-bundle-zip', 'book-pdf', 'png', 'book-png ', 'BOOK-PNG']) {
+  for (const format of ['app-bundle-zip', 'book-pdf', 'png', 'book-png ', 'BOOK-PNG', 'tailwind', 'Tailwind-v3', 'semantic-sheet ', 'ios', 'android-xml']) {
     const res = await ask('tok-pro', fileBody(format), deps)
     assert.equal(res.code, 400, format)
     assert.equal(res.body.code, 'unknown_format')
@@ -811,18 +829,90 @@ test('app-bundle: tints and states are cleaned before the builder sees them', as
 
 test('the file formats ignore a template, and the reply carries none', async () => {
   const { deps } = fakeDeps()
-  const res = await ask('tok-pro', fileBody('app-bundle', { template: 'nope' }), deps)
+  for (const format of FILE_FORMATS) {
+    const res = await ask('tok-pro', fileBody(format, { template: 'nope' }), deps)
+    assert.equal(res.code, 200, format)
+    assert.equal(res.body.template, undefined, format)
+  }
+})
+
+test('tailwind-v3 and ios-swift: a Pro account gets every file of the group from the real generator, for either scope', async () => {
+  const { deps } = fakeDeps()
+  const groups = { 'tailwind-v3': ['tailwind-v3', 'scss', 'tokens-studio'], 'ios-swift': ['ios-swift', 'android-xml', 'android-compose'] }
+  for (const [format, ids] of Object.entries(groups)) {
+    const res = await ask('tok-pro', fileBody(format), deps)
+    assert.equal(res.code, 200, format)
+    assert.equal(res.body.ok, true)
+    assert.equal(res.body.format, format)
+    assert.equal(res.body.html, undefined)
+    assert.deepEqual(Object.keys(res.body.files).sort(), [...ids].sort(), `${format}: one file per format id of the group`)
+    for (const [id, text] of Object.entries(res.body.files)) assert.ok(typeof text === 'string' && text.length > 0, `${format}/${id} is empty`)
+    assert.match(Object.values(res.body.files).join('\n'), /1F4B8E/i, `${format}: the palette reaches the files`)
+    assert.deepEqual(JSON.parse(JSON.stringify(res.body)), res.body, 'the answer is plain JSON data')
+    const semantic = await ask('tok-pro', fileBody(format, { scope: 'semantic' }), deps)
+    assert.equal(semantic.code, 200, `${format} semantic scope`)
+    assert.deepEqual(Object.keys(semantic.body.files).sort(), [...ids].sort())
+  }
+})
+
+test('tailwind-v3 and ios-swift: the scope is passed to the builder, defaults to system, and anything else is a 400 after the plan check', async () => {
+  for (const format of ['tailwind-v3', 'ios-swift']) {
+    const { seen, loaded, table } = fileSpy()
+    const { deps } = fakeDeps({ builders: table })
+    assert.equal((await ask('tok-pro', fileBody(format, { scope: undefined }), deps)).code, 200)
+    assert.equal(seen.at(-1).o.scope, 'system', `${format}: no scope is the whole system`)
+    assert.equal((await ask('tok-pro', fileBody(format, { scope: 'semantic' }), deps)).code, 200)
+    assert.equal(seen.at(-1).o.scope, 'semantic')
+    const before = seen.length
+    for (const scope of ['', 'all', 'System', null, 7, ['semantic'], { a: 1 }]) {
+      const res = await ask('tok-pro', fileBody(format, { scope }), deps)
+      assert.equal(res.code, 400, `${format} ${JSON.stringify(scope)}`)
+      assert.equal(res.body.code, 'bad_options')
+    }
+    assert.equal(seen.length, before, 'a builder ran for a scope it should have refused')
+    assert.equal(loaded.length, 2)
+  }
+})
+
+test('semantic-sheet: a Pro account gets plain-JSON draw operations from the real layout, and the project name reaches them', async () => {
+  const { deps } = fakeDeps()
+  const res = await ask('tok-pro', fileBody('semantic-sheet'), deps)
   assert.equal(res.code, 200)
-  assert.equal(res.body.template, undefined)
+  assert.equal(res.body.ok, true)
+  assert.equal(res.body.format, 'semantic-sheet')
+  assert.equal(res.body.html, undefined)
+  assert.ok(Array.isArray(res.body.ops) && res.body.ops.length > 20, 'a sheet is many operations')
+  assert.deepEqual(JSON.parse(JSON.stringify(res.body)), res.body, 'the answer is plain JSON data')
+  assert.match(JSON.stringify(res.body.ops), /Harbour/)
+  // It reads nothing from the body but the design and the name, so a stray field is no reason to refuse.
+  assert.equal((await ask('tok-pro', fileBody('semantic-sheet', { date: 'yesterday', scope: 'nope' }), deps)).code, 200)
+  const other = await ask('tok-pro', fileBody('semantic-sheet', { projectName: 'Quarry' }), deps)
+  assert.match(JSON.stringify(other.body.ops), /Quarry/)
+  assert.doesNotMatch(JSON.stringify(other.body.ops), /Harbour/)
+})
+
+test('semantic-sheet: the tint and state settings are cleaned before the builder sees them, like the bundle\'s', async () => {
+  const { seen, table } = fileSpy()
+  const { deps } = fakeDeps({ builders: table })
+  const design = { ...DESIGN, tints: { lumBias: 0.4, satDecay: 'lots', oled: 'yes' }, states: { success: 2, infoHue: 'green', other: 3 } }
+  assert.equal((await ask('tok-pro', fileBody('semantic-sheet', { design }), deps)).code, 200)
+  assert.deepEqual(seen.at(-1).d.tints, { lumBias: 0.4, satDecay: undefined, oled: undefined })
+  assert.deepEqual(seen.at(-1).d.states, { infoHue: 'blue', success: 2 })
 })
 
 test('a file builder that throws or returns nothing is a 500 with no file', async () => {
-  for (const [format, build] of [['app-bundle', async () => { throw new Error('x') }], ['app-bundle', async () => ''], ['book-png', () => ({ pages: [] })]]) {
+  for (const [format, build] of [
+    ['app-bundle', async () => { throw new Error('x') }], ['app-bundle', async () => ''], ['book-png', () => ({ pages: [] })],
+    ['tailwind-v3', () => { throw new Error('x') }], ['tailwind-v3', () => ({})], ['tailwind-v3', () => ({ a: '' })], ['ios-swift', () => ({ a: 7 })], ['ios-swift', () => null],
+    ['semantic-sheet', () => ({ ops: [] })], ['semantic-sheet', () => ({})], ['semantic-sheet', () => { throw new Error('x') }],
+  ]) {
     const { deps } = fakeDeps({ builders: { [format]: async () => build } })
     const res = await ask('tok-pro', fileBody(format), deps)
     assert.equal(res.code, 500, format)
     assert.equal(res.body.code, 'build_failed')
     assert.equal(res.body.zip, undefined)
+    assert.equal(res.body.files, undefined)
+    assert.equal(res.body.ops, undefined)
   }
 })
 
@@ -848,8 +938,45 @@ test('requestExportFile: sends the extras and the token, and reads an ok answer 
   assert.equal(book.book.pages.length, 1)
   assert.equal(book.book.scale, 2)
   assert.deepEqual(JSON.parse(calls[1].init.body).metrics, METRICS)
-  // Tints and states go only with the app bundle.
+  // Tints and states go with the app bundle, the code files and the semantic sheet, not the book.
   assert.equal('tints' in fileDesign({ ...DESIGN, tints: {} }, 'book-png'), false)
+  for (const format of ['app-bundle', 'tailwind-v3', 'ios-swift', 'semantic-sheet']) {
+    assert.deepEqual(fileDesign({ ...DESIGN, tints: { oled: true }, states: { success: 1 } }, format).tints, { oled: true }, format)
+    assert.deepEqual(fileDesign({ ...DESIGN, tints: { oled: true }, states: { success: 1 } }, format).states, { success: 1 }, format)
+  }
+})
+
+test('requestExportFile: files and ops are read for the code groups and the sheet, and only when the 200 is for that format', async () => {
+  const { requestExportFile } = await import('../../src/utils/exportFiles.js')
+  const run = (format, body, extra) => requestExportFile({ format, design: DESIGN, projectName: 'x', extra }, { loadAuth: sdkFor(async () => 'tok'), fetchImpl: async () => reply(200, body) })
+  const files = { 'tailwind-v3': 'module.exports = {}', scss: '$a: #fff;' }
+  assert.deepEqual(await run('tailwind-v3', { ok: true, format: 'tailwind-v3', files }), { status: 'ok', files })
+  assert.deepEqual(await run('ios-swift', { ok: true, format: 'ios-swift', files: { 'ios-swift': 'import SwiftUI' } }), { status: 'ok', files: { 'ios-swift': 'import SwiftUI' } })
+  const ops = [{ op: 'rect' }]
+  assert.deepEqual(await run('semantic-sheet', { ok: true, format: 'semantic-sheet', ops }), { status: 'ok', ops })
+
+  // Never a file: wrong format, not ok, missing, empty, or the wrong shape.
+  const error = { status: 'error' }
+  assert.deepEqual(await run('tailwind-v3', { ok: true, format: 'ios-swift', files }), error, 'a 200 for the other code group')
+  assert.deepEqual(await run('tailwind-v3', { ok: false, format: 'tailwind-v3', files }), error)
+  assert.deepEqual(await run('tailwind-v3', { ok: true, format: 'tailwind-v3' }), error)
+  assert.deepEqual(await run('tailwind-v3', { ok: true, format: 'tailwind-v3', files: {} }), error)
+  assert.deepEqual(await run('tailwind-v3', { ok: true, format: 'tailwind-v3', files: { a: '' } }), error, 'an empty file')
+  assert.deepEqual(await run('tailwind-v3', { ok: true, format: 'tailwind-v3', files: { a: 7 } }), error, 'a file that is not text')
+  assert.deepEqual(await run('ios-swift', { ok: true, format: 'ios-swift', files: ['a'] }), error, 'an array is not a file map')
+  assert.deepEqual(await run('ios-swift', { ok: true, format: 'ios-swift', files: 'text' }), error)
+  assert.deepEqual(await run('semantic-sheet', { ok: true, format: 'semantic-sheet', ops: [] }), error, 'a sheet with nothing on it')
+  assert.deepEqual(await run('semantic-sheet', { ok: true, format: 'semantic-sheet', ops: 'x' }), error)
+  assert.deepEqual(await run('semantic-sheet', { ok: true, format: 'semantic-sheet' }), error)
+  assert.deepEqual(await run('semantic-sheet', { ok: true, format: 'book-png', ops }), error, 'a 200 for another format')
+
+  // The scope the caller picks goes to the server as a body field.
+  let sent
+  await requestExportFile({ format: 'tailwind-v3', design: DESIGN, projectName: 'x', extra: { scope: 'semantic' } }, {
+    loadAuth: sdkFor(async () => 'tok'), fetchImpl: async (u, init) => { sent = JSON.parse(init.body); return reply(200, { ok: true, format: 'tailwind-v3', files }) },
+  })
+  assert.equal(sent.scope, 'semantic')
+  assert.equal(sent.format, 'tailwind-v3')
 })
 
 test('requestExportFile: the same statuses as the documents, and a wrong-shaped 200 is never a file', async () => {

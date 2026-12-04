@@ -28,20 +28,23 @@ const css = readFileSync(new URL('../../src/styles/global.css', import.meta.url)
 // The page's data lives in components/semantic: the sets and the role meta in
 // config.js, the picks and the shades they resolve in useSemanticRoles.js. config.js
 // imports the data modules without a file extension, which plain Node cannot load,
-// so its two literals are cut out of the source and EVALUATED: the assertions below
-// run on the real objects, not on a regex over their text.
+// so its literals are cut out of the source and EVALUATED: the assertions below
+// run on the real objects, not on a regex over their text. STATE_BUNDLES is declared in
+// config.js; STATE_META (with the ratio printer `rr`) lives in utils/semanticRoleModel.js,
+// which the sheet the server draws shares, and config.js re-exports both.
 const configCode = strip(readFileSync(new URL('../../src/components/semantic/config.js', import.meta.url), 'utf8'))
 const hookCode = strip(readFileSync(new URL('../../src/components/semantic/useSemanticRoles.js', import.meta.url), 'utf8'))
 // The ramps, the role list and the purple family live in the shared module
 // the tool imports (and the token export reads).
+const roleModelCode = strip(readFileSync(new URL('../../src/utils/semanticRoleModel.js', import.meta.url), 'utf8'))
 const presetsCode = strip(readFileSync(new URL('../../src/data/semanticPresets.js', import.meta.url), 'utf8'))
 const cssCode = strip(css)
 
 // A top-level literal ('[' or '{') declared as "const NAME = ", up to its closing
 // bracket at the start of a line.
-function literal(code, name) {
+function literal(code, name, file = 'config.js') {
   const at = code.indexOf('const ' + name + ' =')
-  assert.ok(at >= 0, name + ' is not declared in config.js')
+  assert.ok(at >= 0, name + ' is not declared in ' + file)
   const body = code.slice(code.indexOf('=', at) + 1)
   const open = body.trimStart()[0]
   const close = open === '[' ? '\n]' : '\n}'
@@ -50,7 +53,7 @@ function literal(code, name) {
   return new Function('return ' + body.slice(0, end + 2))()
 }
 const STATE_BUNDLES = literal(configCode, 'STATE_BUNDLES')
-const STATE_META = literal(configCode, 'STATE_META')
+const STATE_META = literal(roleModelCode, 'STATE_META', 'semanticRoleModel.js')
 
 // FOUR ROLES. Pending is not a state: Information carries the underway
 // meaning, and offers a purple family beside blue. The app-wide --pending
@@ -71,6 +74,13 @@ test('1 · every premade pack names every one of the four roles, with a real pre
   }
   const names = STATE_BUNDLES.map((b) => b.name)
   assert.equal(new Set(names).size, names.length, 'two bundles share a name: ' + names.join(', '))
+})
+
+test('2a · config.js still hands the page the role meta and the ratio printer from the shared model', () => {
+  assert.match(roleModelCode, /export const STATE_META = \{/)
+  assert.match(roleModelCode, /export const rr = /)
+  assert.match(configCode, /export \{ STATE_META, rr \} from '\.\.\/\.\.\/utils\/semanticRoleModel\.js'/, 'config.js no longer re-exports STATE_META and rr')
+  assert.ok(!/const STATE_META =/.test(configCode), 'config.js declares a second copy of STATE_META')
 })
 
 test('2 · every role has a ramp, a label, an intent and a non-colour cue', () => {
