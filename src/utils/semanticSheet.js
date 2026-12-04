@@ -88,7 +88,7 @@ export function semanticSheetRows(design) {
 const M = 64
 const GAP_X = 48
 const PANEL_W = (SHEET.width - 2 * M - GAP_X) / 2
-const PANEL_H = 436
+const PANEL_H = 462
 const GAP_Y = 36
 const TOP = 192
 
@@ -133,7 +133,7 @@ export function buildSemanticSheetLayout(design, { projectName = 'Design System'
     })
 
     // The pairs: pair, needs, the light and dark ratios (right-aligned so the decimals line up), the result.
-    const head = py + 222
+    const head = py + 250
     const cNeeds = 292
     const cLight = 408
     const cDark = 498
