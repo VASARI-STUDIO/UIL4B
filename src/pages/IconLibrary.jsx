@@ -1578,6 +1578,66 @@ function SizeArt({ markup, className = 'ied-size-art', style }) {
 }
 const LineArt = ({ markup }) => <SizeArt markup={markup} className="ied-line-art" />
 
+// The free-versus-Pro picture on the right of an icon Pro prompt, for the controls whose difference
+// is not one icon drawn two ways. The prompt renders outside the editor, so its styles read the
+// global tokens. `src` is the icon as the viewer has it; `cellSrc(cap, join)` draws it with those
+// line ends and corners; `plate` is the ground style.
+const PRO_LOCK = (
+  <svg className="vz-lock" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" />
+  </svg>
+)
+const PNG_SCALES = [{ x: 1, px: 16 }, { x: 2, px: 24 }, { x: 4, px: 32 }]
+const CUSTOM_DRAWN_PX = 56
+function ProVisual({ kind, src, plate, cellSrc }) {
+  const art = (px) => <img src={src} width={px} height={px} alt="" />
+  if (kind === 'custom-size') {
+    return (
+      <div className="vz vz-size" role="img" aria-label={`Free sizes ${ICON_SIZE_PRESETS.join(', ')}. Pro: any size from ${CUSTOM_SIZE_MIN} to ${CUSTOM_SIZE_MAX} pixels.`}>
+        <div className="vz-group">
+          <div className="vz-row">
+            {ICON_SIZE_PRESETS.map((n) => (
+              <div className="vz-item" key={n} style={plate}>{art(n)}<span className="vz-mono">{n}</span></div>
+            ))}
+          </div>
+          <span className="vz-lab">Free sizes</span>
+        </div>
+        <span className="vz-rule" aria-hidden="true" />
+        <div className="vz-group is-pro">
+          <div className="vz-item vz-item--drawn" style={plate}>{art(CUSTOM_DRAWN_PX)}<span className="vz-mono">{CUSTOM_DRAWN_PX}</span></div>
+          <span className="vz-lab">{PRO_LOCK}Any size, {CUSTOM_SIZE_MIN} to {CUSTOM_SIZE_MAX}px</span>
+        </div>
+      </div>
+    )
+  }
+  if (kind === 'export-png') {
+    return (
+      <div className="vz vz-files" role="img" aria-label="Free: an SVG file. Pro: PNG at 1x, 2x and 4x.">
+        <div className="vz-file" style={plate}>{art(24)}<b>SVG</b><span className="vz-mono">Free</span></div>
+        {PNG_SCALES.map(({ x, px }) => (
+          <div className="vz-file is-pro" key={x} style={plate}>{art(px)}<b>PNG {x}x</b><span className="vz-mono">{PRO_LOCK}Pro</span></div>
+        ))}
+      </div>
+    )
+  }
+  return (
+    <div className="vz vz-ends" role="img" aria-label="Free line ends and corners are marked. The other combinations are Pro.">
+      <div className="vz-mini">
+        {LINE_CORNERS.flatMap((c) => LINE_ENDS.map((o) => {
+          const pro = isProLineStyle(o.v, c.v)
+          return (
+            <div key={`${c.v}:${o.v}`} className={pro ? 'is-pro' : 'on'} style={plate}>
+              <img src={cellSrc(o.v, c.v)} width="24" height="24" alt="" />
+              {pro && PRO_LOCK}
+            </div>
+          )
+        }))}
+      </div>
+      <span className="vz-lab">Marked: free. Others: Pro</span>
+    </div>
+  )
+}
+
 // The stroke control: a native range over a drawn track and fill, ticks at the snap points,
 // and an always-visible number field. Pointer drags are pulled to the snaps (snapToTarget);
 // keys step exactly (stepFromKey), so a keyboard user can leave a snap. Double-click resets.
@@ -2521,18 +2581,24 @@ function IconCustomizer({ icon, addMode, isPro, planKnown, saveLimit = Infinity,
     }) : ''
     const svg = proofSvg(tryCap, tryJoin)
     const freeSvg = proofSvg(cap, join)
-    const proof = svg ? (
+    const plate = proofGround(ground, theme)
+    // These three show what the plan adds as a picture of the feature itself; the line styles
+    // show the viewer's own icon before and after.
+    const visual = !!svg && ['custom-size', 'export-png', 'line-ends-corners'].includes(key)
+    const proof = visual ? (
+      <ProVisual kind={key} src={svgToDataUri(freeSvg)} plate={plate} cellSrc={(c, j) => svgToDataUri(proofSvg(c, j))} />
+    ) : svg ? (
       <>
-        <div className="ui-pro-proof-art" style={proofGround(ground, theme)}>
+        <div className="ui-pro-proof-art" style={plate}>
           <img src={svgToDataUri(svg)} width={PROOF_PX} height={PROOF_PX} alt="" />
         </div>
         {caption && <p className="ui-pro-proof-cap">{caption}</p>}
       </>
     ) : undefined
     openProModal({ gate: copy.gate, title: copy.title, subtitle: copy.subtitle, lock: copy.lock, reason: copy.reason, visualRight: true, proof,
-      proofPair: svg ? [
-        { src: svgToDataUri(freeSvg), label: 'Your style', style: proofGround(ground, theme) },
-        { src: svgToDataUri(svg), label: caption || 'Pro style', style: proofGround(ground, theme), pro: true },
+      proofPair: svg && !visual ? [
+        { src: svgToDataUri(freeSvg), label: 'Your style', style: plate },
+        { src: svgToDataUri(svg), label: caption || 'Pro style', style: plate, pro: true },
       ] : undefined })
   }
 

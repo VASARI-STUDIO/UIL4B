@@ -696,3 +696,38 @@ html[data-reduced-motion="true"] .ied-spn,html[data-reduced-motion="true"] .ied:
   html:not([data-reduced-motion="false"]) .ied-spn{animation:none}
   html:not([data-reduced-motion="false"]) .ied:has(.ied-spn)::after{animation:none}
 }
+
+/* ── Pro prompt pictures: what the plan adds, drawn beside what Free has ──
+   The prompt renders outside .ied-overlay, so everything here reads global tokens. */
+.vz{display:flex;flex-direction:column;align-items:center;gap:12px;color:var(--v3-ink)}
+.vz-group{display:flex;flex-direction:column;align-items:center;gap:8px}
+.vz-row{display:flex;align-items:flex-end;justify-content:center;gap:8px}
+.vz-item{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px;border-radius:var(--radius);background:var(--v3-raised);box-shadow:inset 0 0 0 1px var(--v3-hair)}
+.vz-item--drawn{box-shadow:inset 0 0 0 1px var(--v3-hl20)}
+.vz-item img,.vz-file img,.vz-mini img{display:block}
+.vz-mono{font-size:12px;line-height:16px;font-variant-numeric:tabular-nums;color:var(--v3-t62)}
+.vz-lab{display:inline-flex;align-items:center;gap:4px;font-size:12px;line-height:16px;color:var(--v3-t62)}
+.vz-group.is-pro .vz-lab{color:var(--v3-ink);font-weight:500}
+.vz-rule{display:block;width:100%;height:1px;background:var(--v3-hl20)}
+.vz-lock{flex:none}
+.vz-files{flex-direction:row;align-items:flex-end;gap:8px}
+.vz-file{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;width:64px;min-height:96px;padding:8px 4px;border-radius:var(--radius);background:var(--v3-raised);box-shadow:inset 0 0 0 1px var(--v3-hair)}
+.vz-file b{font-size:12px;line-height:16px;font-weight:600;white-space:nowrap}
+.vz-file.is-pro .vz-mono{display:inline-flex;align-items:center;gap:4px;color:var(--v3-ink)}
+.vz-mini{display:grid;grid-template-columns:repeat(3,40px);gap:4px}
+.vz-mini>div{position:relative;display:grid;place-items:center;height:40px;border-radius:var(--radius-xs);background:var(--v3-raised)}
+.vz-mini>div.on{box-shadow:inset 0 0 0 2px var(--v3-ink)}
+.vz-mini>div.is-pro img{opacity:.6}
+.vz-mini>div.is-pro .vz-lock{position:absolute;right:2px;bottom:2px;color:var(--v3-t62)}
+@media (max-width:767px){
+  .vz-size{flex-direction:row;gap:12px}
+  .vz-size .vz-rule{width:1px;height:48px}
+  .vz-size .vz-lab,.vz-ends .vz-lab{display:none}
+  .vz-item--drawn img{width:40px;height:40px}
+  .vz-file{width:56px;min-height:72px}
+  .vz-file .vz-mono{display:none}
+  .vz-ends{flex-direction:row}
+  .vz-mini{grid-template-columns:repeat(3,28px)}
+  .vz-mini>div{height:28px}
+  .vz-mini img{width:18px;height:18px}
+}
