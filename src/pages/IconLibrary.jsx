@@ -254,7 +254,7 @@ const GROUND_OPTS = [
   { id: 'page', label: 'Page' },
   { id: 'light', label: 'Light' },
   { id: 'dark', label: 'Dark' },
-  { id: 'checker', label: 'Transparent' },
+  { id: 'checker', label: 'Checker' },
 ]
 
 // The picture the upgrade popup shows beside a Pro control: the icon drawn on the stage's ground.
@@ -1777,7 +1777,7 @@ function IconCustomizer({ icon, addMode, isPro, planKnown, saveLimit = Infinity,
   // rail has no cell for), and `lastCustom` keeps the last custom value for this open.
   const narrowRail = useMediaQuery(`(max-width: ${NARROW_RAIL_BELOW - 1}px)`)
   // The editor is a bottom sheet below this width (icon-editor.css), a two-column dialog above it.
-  const onSheet = useMediaQuery('(max-width: 899px)')
+  const onSheet = useMediaQuery('(max-width: 767px)')
   // The shortest, narrowest phone: Download is one button that opens the formats menu.
   const footFolded = useMediaQuery('(max-width: 340px) and (max-height: 599px)')
   const inspectPx = onSheet ? INSPECT_PX_SHEET : INSPECT_PX
@@ -1813,6 +1813,8 @@ function IconCustomizer({ icon, addMode, isPro, planKnown, saveLimit = Infinity,
   const [join, setJoin] = useState(() => (icon?.custom && icon.join) || CUSTOMISER_DEFAULTS.join)
   // The ends and corners grid under the Line style tiles; open only when someone opens it.
   const [splitOpen, setSplitOpen] = useState(false)
+  // The Weight control's Custom segment: it reveals the slider and the number field.
+  const [weightCustom, setWeightCustom] = useState(false)
   const [rotate, setRotate] = useState(CUSTOMISER_DEFAULTS.rotate)
   const [flipH, setFlipH] = useState(CUSTOMISER_DEFAULTS.flipH)
   const [flipV, setFlipV] = useState(CUSTOMISER_DEFAULTS.flipV)
@@ -1825,7 +1827,8 @@ function IconCustomizer({ icon, addMode, isPro, planKnown, saveLimit = Infinity,
   const groundGroupRef = useRef(null)
   const fixGround = (g) => {
     chooseGround(g)
-    requestAnimationFrame(() => groundGroupRef.current?.querySelector(`.ied-bgb[data-g="${g}"]`)?.focus())
+    // Two groups exist (the card's on 768+, the Preview ground section on phones); focus the one on screen.
+    requestAnimationFrame(() => Array.from(panelRef.current?.querySelectorAll(`.ied-bgb[data-g="${g}"]`) || []).find(el => el.getClientRects().length > 0)?.focus())
   }
   const [copied, setCopied] = useState('')
   // Free copies used today, read once on open and refreshed after each counted copy.
@@ -2221,6 +2224,11 @@ function IconCustomizer({ icon, addMode, isPro, planKnown, saveLimit = Infinity,
   }, [onClose])
 
   const strokeCaption = strokeScaleCaption({ size, stroke, absolute: absStroke })
+  // Weight presets are shares of the icon's own line: Fine half, Light three quarters, Regular as drawn.
+  const weightPresets = [['fine', 'Fine', 0.5], ['light', 'Light', 0.75], ['regular', 'Regular', 1]]
+    .map(([key, name, k]) => [key, name, Math.round(strokeBase * k * 100) / 100])
+  const weightNow = weightPresets.find(([, , v]) => Math.abs(v - stroke) < 0.005)?.[0] || null
+  const weightIsCustom = weightCustom || !weightNow
   // A saved icon can open on Pro settings (a custom size, or ends and corners other than round)
   // for a viewer whose Pro has lapsed. Once the plan is known and is not Pro, put those back to
   // the free settings, so nothing is copied, downloaded or saved with them. Never before the plan
@@ -2571,6 +2579,7 @@ function IconCustomizer({ icon, addMode, isPro, planKnown, saveLimit = Infinity,
     strokeTouched.current = false
     rememberStroke(null)
     setStroke(strokeBase)
+    setWeightCustom(false)
     setAbsStroke(d.absStroke)
     setCap(d.cap)
     setJoin(d.join)
@@ -2786,17 +2795,29 @@ function IconCustomizer({ icon, addMode, isPro, planKnown, saveLimit = Infinity,
   }, [activeIcon])
 
   // While the save sheet covers the editor on a phone, everything beneath it is inert.
-  const lockBase = savePickerOpen && onSheet
+  const lockBase = (savePickerOpen || splitOpen) && onSheet
 
-  // The Custom size row. On the wide dialog it opens over the size strip; on the phone sheet it is
-  // the first thing in the inspector under the card (so the field and the pinned foot share the
-  // space the keyboard leaves), and the card keeps only the cells.
+  // A ground chip: a label on a pill. The card's group (768+) and the Preview ground section
+  // (phones) both draw it; the stylesheet shows one.
+  const groundChip = (g) => (
+    <button
+      key={g.id}
+      type="button"
+      role="radio"
+      aria-checked={ground === g.id}
+      tabIndex={ground === g.id ? 0 : -1}
+      className="ied-bgb"
+      data-g={g.id}
+      onClick={() => chooseGround(g.id)}
+    >{g.label}</button>
+  )
+  // The Custom size field: it sits in the size row, after the Custom chip.
   const fileName = downloadFileName(activeIcon?.name, effectiveFormat(dlFormat, size))
   const customRowEl = (
     <div className="ied-cus" ref={sizeRowRef}>
       <div className="ied-cus-in">
         <div className="ied-cus-row">
-          <label htmlFor="ied-size-input">Custom size</label>
+          <label className="ied-vh" htmlFor="ied-size-input">Custom size</label>
           <span className="ied-numf">
             <input
               id="ied-size-input"
@@ -2817,7 +2838,7 @@ function IconCustomizer({ icon, addMode, isPro, planKnown, saveLimit = Infinity,
             />
             <span className="px" aria-hidden="true">px</span>
           </span>
-          <span className="ied-val" id="ied-size-range">From <span className="ied-num">{CUSTOM_SIZE_MIN}</span> to <span className="ied-num">{CUSTOM_SIZE_MAX}px</span></span>
+          <span className="ied-vh" id="ied-size-range">From <span className="ied-num">{CUSTOM_SIZE_MIN}</span> to <span className="ied-num">{CUSTOM_SIZE_MAX}px</span></span>
         </div>
         {clampedTo && (
           <p className="ied-cus-clamp" id="ied-size-note" role="status">
@@ -2829,7 +2850,8 @@ function IconCustomizer({ icon, addMode, isPro, planKnown, saveLimit = Infinity,
   )
   // The jump row (phone sheet): the way down to the settings below the fold, each button showing its
   // current value. Stroke and Line style only exist for line icons.
-  const jumpTo = (sectionId, focusSel) => {
+  const jumpTo = (sectionId, focusSel, id) => {
+    if (id) setJumpCur(id)
     const scroller = document.getElementById('ied-scroll')
     const target = document.getElementById(sectionId)
     if (!scroller || !target) return
@@ -2837,9 +2859,12 @@ function IconCustomizer({ icon, addMode, isPro, planKnown, saveLimit = Infinity,
     scroller.scrollTo({ top: scroller.scrollTop + target.getBoundingClientRect().top - scroller.getBoundingClientRect().top - 8, behavior: reduced ? 'auto' : 'smooth' })
     target.querySelector(focusSel)?.focus({ preventScroll: true })
   }
+  // The tabs under the card read the sheet's position (aria-current follows the scroll).
+  const [jumpCur, setJumpCur] = useState('')
   const jumps = [
+    ...(colourRow !== 'none' ? [{ id: 'colour', label: 'Colour', value: '', section: 'ied-sec-colour', focus: '.ied-chip, .ied-chips button', aria: 'Go to Colour' }] : []),
     ...(isStroke ? [
-      { id: 'stroke', label: 'Stroke', value: `${stroke}px`, section: 'ied-sec-stroke', focus: '#ied-stroke', aria: `Go to Stroke, ${stroke} pixels` },
+      { id: 'stroke', label: 'Weight', value: `${stroke}px`, section: 'ied-sec-stroke', focus: '.ied-seg button[tabindex="0"]', aria: `Go to Weight, ${stroke} pixels` },
       { id: 'line', label: 'Line style', value: lineStyle?.name || 'Custom', section: 'ied-sec-line', focus: '.ied-tile[tabindex="0"], .ied-seg button', aria: `Go to Line style, ${lineStyle?.name || 'custom'}` },
     ] : []),
     { id: 'rotate', label: 'Rotate', value: `${rotate}°`, section: 'ied-sec-rotate', focus: '.ied-ib', aria: `Go to Rotate and flip, ${rotate ? `rotated ${rotate} degrees` : 'not rotated'}` },
@@ -2887,31 +2912,17 @@ function IconCustomizer({ icon, addMode, isPro, planKnown, saveLimit = Infinity,
 
         {activeIcon && (
           <div className="ied-stagecol" data-g={ground} inert={lockBase || undefined}>
-            {/* The file the Download button hands over (the card's top left; hidden on the short phone folds). */}
-            {(
-              <span className="ied-fchip" title={fileName}>
-                <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M7 3h7l4 4v14H7z M14 3v4h4" /></svg>
-                <span className="ied-nm"><span className="st">{fileName.slice(0, fileName.lastIndexOf('.'))}</span><span className="ex">{fileName.slice(fileName.lastIndexOf('.'))}</span></span>
-              </span>
+            {/* The stage card: the ground fills it, the ground chips sit top left, the file the
+                Download button hands over bottom left, the icon in the middle. */}
+            <div className="ied-card" data-g={ground}>
+            {!onSheet && (
+              <div className="ied-grounds" ref={groundGroupRef} role="radiogroup" aria-label="Background" onKeyDown={steerRadios}>
+                {GROUND_OPTS.map(g => groundChip(g))}
+              </div>
             )}
-            <div className="ied-grounds" ref={groundGroupRef} role="radiogroup" aria-label="Background" onKeyDown={steerRadios}>
-              {GROUND_OPTS.map(g => (
-                <button
-                  key={g.id}
-                  type="button"
-                  role="radio"
-                  aria-checked={ground === g.id}
-                  aria-label={g.label}
-                  title={g.label}
-                  tabIndex={ground === g.id ? 0 : -1}
-                  className="ied-bgb"
-                  data-g={g.id}
-                  onClick={() => chooseGround(g.id)}
-                >
-                  <i className={`ied-gnd-${g.id}`} />
-                </button>
-              ))}
-            </div>
+            <span className="ied-fchip" title={fileName}>
+              <span className="ied-nm"><span className="st">{fileName.slice(0, fileName.lastIndexOf('.'))}</span><span className="ex">{fileName.slice(fileName.lastIndexOf('.'))}</span></span>
+            </span>
 
             {/* A contrast note sits over the stage's top edge. The visually hidden live region
                 below is always in the DOM, so a note that arrives is announced in full. */}
@@ -2961,12 +2972,12 @@ function IconCustomizer({ icon, addMode, isPro, planKnown, saveLimit = Infinity,
               </div>
             </div>
 
+            </div>
+
+            {/* The export size: chips for the presets and Custom (a Pro control for Free), and the
+                px field once Custom holds a size. */}
             <div className="ied-sizes" ref={railRef}>
-              <div className="ied-sizes-head">
-                <p id="ied-size-label">Export size</p>
-                <span>shown at real pixels</span>
-              </div>
-              <div className="ied-sizes-rail" role="radiogroup" aria-labelledby="ied-size-label" onKeyDown={steerRadios}>
+              <div className="ied-sizes-rail" role="radiogroup" aria-label="Export size" onKeyDown={steerRadios}>
                 {railSizes.map(n => {
                   const on = !customShown && size === n
                   return (
@@ -2980,10 +2991,7 @@ function IconCustomizer({ icon, addMode, isPro, planKnown, saveLimit = Infinity,
                       className="ied-cell-s"
                       data-s={n}
                       onClick={() => pickPreset(n)}
-                    >
-                      <span className="art"><SizeArt markup={railArt[n]} style={{ '--art': `${Math.min(n, 48)}px` }} /></span>
-                      <span className="num">{n}</span>
-                    </button>
+                    >{n}</button>
                   )
                 })}
                 <button
@@ -2996,18 +3004,39 @@ function IconCustomizer({ icon, addMode, isPro, planKnown, saveLimit = Infinity,
                   data-opens-popup={customPrompts ? '' : undefined}
                   onClick={pickCustom}
                 >
-                  <span className="art"><span className="cu">Custom</span></span>
-                  {!customTagged
-                    ? <span className="num">{customShown && customValue != null ? customValue : ''}</span>
-                    : <span className="num ied-tag"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M7 11V8a5 5 0 0 1 10 0v3 M5 11h14v9H5z" /></svg>Pro</span>}
+                  Custom
+                  {customTagged && <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M7 11V8a5 5 0 0 1 10 0v3 M5 11h14v9H5z" /></svg>}
                 </button>
               </div>
-              {customShown && !onSheet && customRowEl}
+              {customShown && customRowEl}
             </div>
           </div>
         )}
 
-        <div className="ied-scroll" id="ied-scroll" data-hide={savePickerOpen ? 'true' : undefined} inert={savePickerOpen || undefined}>
+        {/* Phones: underlined tabs between the card and the settings, the way down to each section. */}
+        {onSheet && activeIcon && (
+          <div className="ied-jump" role="group" aria-label="Jump to a setting" inert={lockBase || undefined}>
+            {jumps.map(j => (
+              <button key={j.id} type="button" className="ied-jb" aria-label={j.aria} aria-current={(jumpCur || jumps[0]?.id) === j.id ? 'true' : undefined} onClick={() => jumpTo(j.section, j.focus, j.id)}>{j.label}</button>
+            ))}
+          </div>
+        )}
+
+        <div
+          className="ied-scroll"
+          id="ied-scroll"
+          data-hide={savePickerOpen ? 'true' : undefined}
+          inert={savePickerOpen || (splitOpen && onSheet) || undefined}
+          onScroll={onSheet && activeIcon ? (e) => {
+            const box = e.currentTarget.getBoundingClientRect()
+            let cur = jumps[0]?.id
+            for (const j of jumps) {
+              const el = document.getElementById(j.section)
+              if (el && el.getBoundingClientRect().top - box.top <= 48) cur = j.id
+            }
+            if (cur && cur !== jumpCur) setJumpCur(cur)
+          } : undefined}
+        >
           {!activeIcon ? (
             <div className="ied-paste">
               <p className="ied-note">Paste the full <code>&lt;svg&gt;…&lt;/svg&gt;</code> markup. Tune it here, then copy it, or save it to Custom Icons with Pro.</p>
@@ -3035,20 +3064,6 @@ function IconCustomizer({ icon, addMode, isPro, planKnown, saveLimit = Infinity,
                   )}
                 </div>
               )}
-              {onSheet && customShown && customRowEl}
-              {onSheet && (
-                <div className="ied-jump" role="group" aria-label="Jump to a setting">
-                  {jumps.map(j => (
-                    <button key={j.id} type="button" className="ied-jb" aria-label={j.aria} onClick={() => jumpTo(j.section, j.focus)}>
-                      <span className="l">{j.label}</span>
-                      <span className="r">
-                        <span className="ied-num">{j.value}</span>
-                        <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 5v14M6 13l6 6 6-6" /></svg>
-                      </span>
-                    </button>
-                  ))}
-                </div>
-              )}
               {styleTiles.length > 1 && (
                 <StylesSection
                   tiles={styleTiles}
@@ -3058,7 +3073,16 @@ function IconCustomizer({ icon, addMode, isPro, planKnown, saveLimit = Infinity,
                   onPick={onPick}
                 />
               )}
-              {colourRow !== 'none' && (<div className="ied-colsec">
+              {/* Phones: the ground switch leaves the small stage card and lives here. */}
+              {onSheet && (
+                <div className="ied-gsec">
+                  <span className="ied-lbl" id="ied-gsec-label">Preview ground</span>
+                  <div className="ied-grounds" role="radiogroup" aria-labelledby="ied-gsec-label" onKeyDown={steerRadios}>
+                    {GROUND_OPTS.map(g => groundChip(g))}
+                  </div>
+                </div>
+              )}
+              {colourRow !== 'none' && (<div className="ied-colsec" id="ied-sec-colour">
                 <div className="ied-lblrow">
                   <label className="ied-lbl" id="ied-colour-label">Colour</label>
                   {colourRow === 'original' ? (
@@ -3141,26 +3165,48 @@ function IconCustomizer({ icon, addMode, isPro, planKnown, saveLimit = Infinity,
                 <div id="ied-sec-stroke" {...(isStroke ? {} : ghostProps)}>
                   {/* The `px` unit is half the fix: the control reports the width the exported
                       file actually measures, at any size. */}
-                  <IedStroke
-                    id="ied-stroke"
-                    value={stroke}
-                    reset={strokeBase}
-                    onChange={(v) => { strokeTouched.current = true; setStroke(v); rememberStroke(v); markDirty() }}
-                  />
-                  {/* Relative: the stroke is a share of the icon and follows the Size and the PNG
-                      scale. Fixed: it keeps its pixels at every Size and PNG scale. */}
-                  <div className="ied-seg" role="radiogroup" aria-label="Stroke scaling" aria-describedby="ied-stroke-note" onKeyDown={steerRadios}>
-                    {[['Relative', false], ['Fixed', true]].map(([name, abs]) => (
+                  <div className="ied-lblrow">
+                    <span className="ied-lbl" id="ied-weight-label">Weight</span>
+                    <span className="ied-val ied-num">{String(Number(stroke.toFixed(2)))}px</span>
+                  </div>
+                  <div className="ied-seg ied-wseg" id="ied-stroke" role="radiogroup" aria-labelledby="ied-weight-label" onKeyDown={steerRadios}>
+                    {[...weightPresets.map(([key, name, v]) => ({ key, name, on: !weightIsCustom && weightNow === key, pick: () => { setWeightCustom(false); strokeTouched.current = true; setStroke(v); rememberStroke(v); markDirty() } })),
+                      { key: 'custom', name: 'Custom', on: weightIsCustom, pick: () => setWeightCustom(true) }].map(o => (
                       <button
-                        key={name}
+                        key={o.key}
                         type="button"
                         role="radio"
-                        aria-checked={absStroke === abs}
-                        tabIndex={absStroke === abs ? 0 : -1}
-                        onClick={() => { setAbsStroke(abs); markDirty() }}
-                      >{name}</button>
+                        aria-checked={o.on}
+                        tabIndex={o.on ? 0 : -1}
+                        data-w={o.key}
+                        onClick={o.pick}
+                      >{o.name}</button>
                     ))}
                   </div>
+                  {weightIsCustom && (
+                    <div className="ied-wcustom">
+                      <IedStroke
+                        id="ied-stroke-range"
+                        value={stroke}
+                        reset={strokeBase}
+                        onChange={(v) => { strokeTouched.current = true; setStroke(v); rememberStroke(v); markDirty() }}
+                      />
+                      {/* Relative: the stroke is a share of the icon and follows the Size and the PNG
+                          scale. Fixed: it keeps its pixels at every Size and PNG scale. */}
+                      <div className="ied-seg" role="radiogroup" aria-label="Stroke scaling" aria-describedby="ied-stroke-note" onKeyDown={steerRadios}>
+                        {[['Relative', false], ['Fixed', true]].map(([name, abs]) => (
+                          <button
+                            key={name}
+                            type="button"
+                            role="radio"
+                            aria-checked={absStroke === abs}
+                            tabIndex={absStroke === abs ? 0 : -1}
+                            onClick={() => { setAbsStroke(abs); markDirty() }}
+                          >{name}</button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                   <p id="ied-stroke-note" className="ied-note">
                     {strokeCaption.prefix}<b>{strokeCaption.effect}</b>{strokeCaption.suffix}
                   </p>
@@ -3213,50 +3259,20 @@ function IconCustomizer({ icon, addMode, isPro, planKnown, saveLimit = Infinity,
                     type="button"
                     className="ied-ec"
                     ref={endsRowRef}
+                    aria-haspopup="true"
                     aria-expanded={splitOpen}
                     aria-controls="ied-line-split"
-                    onClick={() => setSplitOpen(o => !o)}
+                    onClick={() => {
+                      if (splitOpen) { setSplitOpen(false); return }
+                      setSplitOpen(true)
+                      // The grid is a popover (768+) or a bottom sheet (phones); focus goes to the chosen pair.
+                      requestAnimationFrame(() => document.querySelector('#ied-line-split [role="radio"][tabindex="0"]')?.focus())
+                    }}
                   >
                     <span className="l">Ends and corners</span>
                     {!lineStyle && <span className="t">{LINE_ENDS.find(o => o.v === cap)?.name}, {LINE_CORNERS.find(o => o.v === join)?.name.toLowerCase()}</span>}
                     <svg className="ied-ec-caret" viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5" /></svg>
                   </button>
-                  <div className="ied-mx" id="ied-line-split" hidden={!splitOpen}>
-                    <p className="ied-mx-h" id="ied-mx-label">Ends across, corners down</p>
-                    <div className="ied-mx-grid" role="radiogroup" aria-labelledby="ied-mx-label" onKeyDown={steerRadios}>
-                      <span />
-                      {LINE_ENDS.map(o => <span key={o.v} className="ied-mx-col" aria-hidden="true">{o.name}</span>)}
-                      {LINE_CORNERS.map(c => (
-                        <Fragment key={c.v}>
-                          <span className="ied-mx-row" aria-hidden="true">{c.name}</span>
-                          {LINE_ENDS.map(o => {
-                            const on = cap === o.v && join === c.v
-                            const pairPro = !isPro && isProLineStyle(o.v, c.v)
-                            const named = lineStyleOf(o.v, c.v)
-                            return (
-                              <button
-                                key={o.v}
-                                type="button"
-                                role="radio"
-                                aria-checked={on}
-                                aria-label={`${o.name} ends, ${c.name.toLowerCase()} corners${pairPro ? ', Pro' : ''}`}
-                                tabIndex={on || (!lineStyle && o.v === 'round' && c.v === 'round') ? 0 : -1}
-                                className="ied-mx-cell"
-                                data-pair={`${o.v}|${c.v}`}
-                                data-opens-popup={pairPro ? '' : undefined}
-                                onClick={(e) => pickEndsCorners(e.currentTarget, o.v, c.v)}
-                              >
-                                <LineArt markup={pairArt[`${o.v}|${c.v}`] || ''} />
-                                {named && <small>{named.name}</small>}
-                                {pairPro && <svg className="lkc" aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M7 11V8a5 5 0 0 1 10 0v3 M5 11h14v9H5z" /></svg>}
-                              </button>
-                            )
-                          })}
-                        </Fragment>
-                      ))}
-                    </div>
-                    {!isPro && <p className="ied-note">Round ends with round corners are free. Any other mix is Pro.</p>}
-                  </div>
                 </div>
               )}
 
@@ -3331,6 +3347,74 @@ function IconCustomizer({ icon, addMode, isPro, planKnown, saveLimit = Infinity,
             </div>
           )}
         </div>
+
+        {/* Ends and corners: a popover beside its row on 768+, a bottom sheet over a scrim on phones.
+            Escape (the editor-wide handler) closes it and returns focus to the row. */}
+        {activeIcon && isStroke && (
+          <div
+            className="ied-mxw"
+            hidden={!splitOpen}
+            onMouseDown={(e) => { if (onSheet && e.target === e.currentTarget) setSplitOpen(false) }}
+          >
+            <div
+              className="ied-mx"
+              id="ied-line-split"
+              role={onSheet ? 'dialog' : undefined}
+              aria-modal={onSheet ? 'true' : undefined}
+              aria-label={onSheet ? 'Ends and corners' : undefined}
+              ref={(el) => {
+                // Beside the row, right-aligned, flipping above when there is no room below.
+                const row = endsRowRef.current
+                const root = panelRef.current
+                if (!el || !row || !root || onSheet || !splitOpen) return
+                const box = root.getBoundingClientRect()
+                const r = row.getBoundingClientRect()
+                const w = el.offsetWidth
+                el.style.left = `${Math.min(Math.max(r.right - box.left - w, 12), box.width - w - 12)}px`
+                const h = el.offsetHeight
+                let top = r.bottom - box.top + 8
+                if (top + h > box.height - 8) top = Math.max(8, r.top - box.top - 8 - h)
+                el.style.top = `${top}px`
+              }}
+            >
+              {onSheet ? <h3 className="ied-mx-t">Ends and corners</h3> : <p className="ied-mx-h" id="ied-mx-label">Ends across, corners down</p>}
+              <div className="ied-mx-grid" role="radiogroup" aria-label={onSheet ? 'Ends across, corners down' : undefined} aria-labelledby={onSheet ? undefined : 'ied-mx-label'} onKeyDown={steerRadios}>
+                <span />
+                {LINE_ENDS.map(o => <span key={o.v} className="ied-mx-col" aria-hidden="true">{o.name}</span>)}
+                {LINE_CORNERS.map(c => (
+                  <Fragment key={c.v}>
+                    <span className="ied-mx-row" aria-hidden="true">{c.name}</span>
+                    {LINE_ENDS.map(o => {
+                      const on = cap === o.v && join === c.v
+                      const pairPro = !isPro && isProLineStyle(o.v, c.v)
+                      const named = lineStyleOf(o.v, c.v)
+                      return (
+                        <button
+                          key={o.v}
+                          type="button"
+                          role="radio"
+                          aria-checked={on}
+                          aria-label={`${o.name} ends, ${c.name.toLowerCase()} corners${pairPro ? ', Pro' : ''}`}
+                          tabIndex={on || (!lineStyle && o.v === 'round' && c.v === 'round') ? 0 : -1}
+                          className="ied-mx-cell"
+                          data-pair={`${o.v}|${c.v}`}
+                          data-opens-popup={pairPro ? '' : undefined}
+                          onClick={(e) => pickEndsCorners(e.currentTarget, o.v, c.v)}
+                        >
+                          <LineArt markup={pairArt[`${o.v}|${c.v}`] || ''} />
+                          {named && <small>{named.name}</small>}
+                          {pairPro && <svg className="lkc" aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M7 11V8a5 5 0 0 1 10 0v3 M5 11h14v9H5z" /></svg>}
+                        </button>
+                      )
+                    })}
+                  </Fragment>
+                ))}
+              </div>
+              {!isPro && <p className="ied-note">Round ends with round corners are free. Any other mix is Pro.</p>}
+              {onSheet && <button type="button" className="ied-pri ied-mx-done" onClick={() => { setSplitOpen(false); endsRowRef.current?.focus() }}><span>Done</span></button>}
+            </div>
+          </div>
+        )}
 
         {activeIcon && savePickerOpen && (
           <div className="ied-spn" id="ied-spn" role="group" aria-labelledby="ied-spt">
