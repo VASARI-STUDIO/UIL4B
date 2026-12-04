@@ -84,6 +84,7 @@ test('line ends and corners: a 3x3 with the free cells marked and the rest Pro',
 test('no text in the pictures is under 12px', async ({ browser }) => {
   const { ctx, page } = await openEditor(browser)
   await pressPng(page)
+  await expect(dialog(page, 'export-png').locator('.vz-file').first()).toBeVisible()
   const sizes = await dialog(page, 'export-png').locator('.vz-file b, .vz-file .vz-mono').evaluateAll((els) => els.map((e) => parseFloat(getComputedStyle(e).fontSize)))
   expect(sizes.length).toBeGreaterThan(0)
   expect(Math.min(...sizes)).toBeGreaterThanOrEqual(12)

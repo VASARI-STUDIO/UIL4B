@@ -1187,7 +1187,10 @@ const IconCell = memo(function IconCell({ icon, src, gone = false, showPack, pac
       onContextMenu={(e) => {
         if (ghost || !onMenu) return
         e.preventDefault()
-        onMenu(icon, { x: e.clientX, y: e.clientY }, e.currentTarget)
+        // A menu key or a synthetic event can arrive with no pointer position; anchor to the tile then.
+        const hasPoint = Number.isFinite(e.clientX) && Number.isFinite(e.clientY) && (e.clientX !== 0 || e.clientY !== 0)
+        const r = e.currentTarget.getBoundingClientRect()
+        onMenu(icon, hasPoint ? { x: e.clientX, y: e.clientY } : { x: r.left + r.width / 2, y: r.bottom - 8 }, e.currentTarget)
       }}
       onMouseEnter={() => onWarm(icon, false)}
       onMouseLeave={warmCancel}
@@ -4018,8 +4021,8 @@ function TileMenu({ items, at, onClose }) {
     const m = 8
     const { width, height } = el.getBoundingClientRect()
     setPos({
-      left: Math.max(m, Math.min(at.x, window.innerWidth - width - m)),
-      top: Math.max(m, Math.min(at.y, window.innerHeight - height - m)),
+      left: Math.max(m, Math.min(Number.isFinite(at.x) ? at.x : m, window.innerWidth - width - m)),
+      top: Math.max(m, Math.min(Number.isFinite(at.y) ? at.y : m, window.innerHeight - height - m)),
     })
   }, [at.x, at.y])
   useEffect(() => { ref.current?.querySelectorAll('[role="menuitem"]')[active]?.focus() }, [active])
