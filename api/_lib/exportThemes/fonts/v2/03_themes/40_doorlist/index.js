@@ -20,63 +20,6 @@ function mark(h, fg, ac) {
   return `<svg width="${h}" height="${h}" viewBox="0 0 50 50"><path d="M0 0H30V10H10V20H26V30H10V40H30V50H0Z" fill="${fg}"/><circle cx="45" cy="15" r="5" fill="${d}"/><circle cx="45" cy="35" r="5" fill="${d}"/></svg>`;
 }
 
-// ---- the running order of the night (the bill)
-const BILL = [['20:00', 'Doors'], ['20:45', 'Sable Coast'], ['21:30', 'The Quiet Engines'], ['22:30', 'Mira Holt'], ['23:30', 'Curfew']];
-
-// The device: the door list ticket. who: the ticket on Stock. device: the perforation at 8 x and at 1:1.
-function device(P, R, kind) {
-  const g = P.g, T = N;
-  if (kind === 'device') return deviceDiagram(P, R);
-  const sw = g.a4 ? 176 : 144, bw = R.w - sw, headH = 64, footH = 88, rowH = Math.floor((R.h - headH - footH) / BILL.length);
-  let s = rect(P, { x: R.x, y: R.y, w: bw, h: R.h, bg: C.night });
-  s += rect(P, { x: R.x + bw, y: R.y, w: sw, h: R.h, bg: C.red });
-  s += perf(P, R.x + bw, R.y + 12, R.h - 24, C.night);
-  s += t(P, { f: 'm', x: R.x + 24, base: R.y + 36, size: 12, c: T.quiet, h: 'SAT 12 DEC. THE FALLOW ROOM, BRUNSWICK' });
-  BILL.forEach(([tm, who], i) => {
-    const y = R.y + headH + i * rowH;
-    s += hr(P, R.x + 24, y, bw - 48, T.hair);
-    s += t(P, { f: 'm', x: R.x + 24, y: y + 12, size: 12, c: T.quiet, h: tm });
-    s += t(P, { f: 'd', x: R.x + 24, y: y + 32, size: 24, line: 32, c: T.ink, h: who });
-  });
-  s += hr(P, R.x + 24, R.y + R.h - footH, bw - 48, T.hair);
-  s += t(P, { x: R.x + 24, y: R.y + R.h - footH + 16, w: bw - 48, size: g.a4 ? 15 : 16, line: 24, c: T.ink, h: 'Three acts every Saturday. Doors at 8.' });
-  const K = tones(C.red, C.night, C.stock);
-  s += t(P, { f: 'm', x: R.x + bw + 24, base: R.y + 36, size: 12, c: K.ink, h: 'No. 0001' });
-  s += t(P, { f: 'd', x: R.x + bw + 24, y: R.y + R.h / 2 - 48, w: sw - 48, size: 24, line: 32, c: K.ink, html: 'Sat<br>12<br>Dec' });
-  s += t(P, { x: R.x + bw + 24, base: R.y + R.h - 28, size: 12, wt: 500, c: K.ink, h: 'ADMIT TWO' });
-  return s;
-}
-function deviceDiagram(P, R) {
-  const T = N, g = P.g, zw = g.a4 ? 300 : 360;
-  let s = rect(P, { x: R.x, y: R.y, w: R.w, h: R.h, bg: C.night });
-  // left: eight times life size, five holes
-  const cx = R.x + 120, y0 = R.y + 72, pitch = 64;
-  s += rect(P, { x: cx - 1, y: R.y + 24, w: 2, h: R.h - 48, bg: T.hair });
-  for (let i = 0; i < 6; i++) s += rect(P, { x: cx - 16, y: y0 + i * pitch - 16 + 8, w: 32, h: 32, bg: C.stock, r: 16 });
-  s += rect(P, { x: cx + 40, y: y0 - 8 + 8, w: 1, h: 32, bg: T.quiet });
-  s += t(P, { f: 'm', x: cx + 56, base: y0 + 12, size: 12, c: T.ink, h: 'Hole: 4 px across' });
-  s += rect(P, { x: cx + 40, y: y0 + 8 + 16 - 0, w: 1, h: 0, bg: T.quiet });
-  s += rect(P, { x: cx + 40, y: y0 + 24, w: 1, h: 64, bg: T.quiet });
-  s += t(P, { f: 'm', x: cx + 56, base: y0 + 60, size: 12, c: T.ink, h: 'Pitch: 8 px, centre to centre' });
-  s += t(P, { f: 'm', x: cx + 56, base: y0 + 76, size: 12, c: T.quiet, h: 'Shown at 8 times life size' });
-  s += t(P, { f: 'm', x: cx + 56, base: y0 + 188, size: 12, c: T.ink, h: 'The line runs the full height' });
-  s += t(P, { f: 'm', x: cx + 56, base: y0 + 204, size: 12, c: T.quiet, h: 'of the ticket, edge to edge' });
-  // right: the same line at 1:1 on a wristband-stock ticket with a Door red stub
-  const tx = R.x + R.w - zw - 24, ty = R.y + 72, th = R.h - 144, sw = 88, bw = zw - sw;
-  s += rect(P, { x: tx, y: ty, w: bw, h: th, bg: C.band });
-  s += rect(P, { x: tx + bw, y: ty, w: sw, h: th, bg: C.red });
-  s += perf(P, tx + bw, ty + 8, th - 16, C.night);
-  s += notch(P, tx + bw, ty, C.night) + notch(P, tx + bw, ty + th, C.night);
-  const B = tones(C.band, C.night, C.stock), K = tones(C.red, C.night, C.stock);
-  s += t(P, { f: 'm', x: tx + 20, y: ty + 20, size: 12, c: B.quiet, h: theme.brand.dl.cover.room });
-  s += t(P, { f: 'd', x: tx + 20, y: ty + th - 88, w: bw - 32, size: 24, line: 32, c: B.ink, html: 'Doors at 8.' });
-  s += t(P, { f: 'm', x: tx + 20, base: ty + th - 20, size: 12, c: B.quiet, h: 'General admission' });
-  s += t(P, { f: 'm', x: tx + bw + 20, y: ty + 20, size: 12, c: K.ink, h: 'No.' });
-  s += t(P, { f: 'm', x: tx + bw + 20, base: ty + th - 20, size: 12, c: K.ink, h: '0001' });
-  s += t(P, { f: 'm', x: tx, y: ty + th + 16, size: 12, c: T.quiet, h: 'Life size, 1:1' });
-  return s;
-}
-
 // Wheel: a record label. Grooves every 8 px; hue is the angle (0 at the top, clockwise); radius is chroma; the neutrals sit round the spindle.
 function wheel(P, R, cs) {
   const g = P.g, r = g.a4 ? 268 : 244, S = 2 * r, font = P.theme.fonts.mono, o = r, rl = Math.round(r * 0.36), hole = 7;
@@ -110,48 +53,6 @@ function wheel(P, R, cs) {
   s += t(P, { f: 'm', x: R.x + S + 24, base: ny, size: 12, c: 'ink', h: neutral.map((c) => c.name).join(', ') });
   s += t(P, { f: 'm', x: R.x + S + 24, base: ny + 16, size: 12, c: 'quiet', h: 'round the spindle:' });
   s += t(P, { f: 'm', x: R.x + S + 24, base: ny + 32, size: 12, c: 'quiet', h: 'the neutral axis' });
-  return s;
-}
-
-// On screen: the Encore site, 784 wide (A4: the live width)
-function digital(P) {
-  const g = P.g, x = g.col(0), y = 96, w = g.a4 ? g.inner : 784, h = g.a4 ? 664 : 552, T = N;
-  let s = rect(P, { x, y, w, h, bg: C.night });
-  s += rect(P, { x, y, w, h: 56, bg: C.stage });
-  s += logo(P, 'lockup', { x: x + 24, y: y + 15, h: 26, fg: C.stock, ac: C.red, id: 'dg' });
-  [['This Saturday', 0], ['Past nights', 1], ['The room', 2]].forEach(([n, i]) => { s += t(P, { x: x + w - 440 + i * 104, base: y + 32, size: 12, c: T.ink, h: n }); });
-  s += rect(P, { x: x + w - 128 - 24, y: y + 12, w: 128, h: 32, bg: C.red });
-  s += t(P, { x: x + w - 152, base: y + 32, w: 128, ta: 'center', size: 12, wt: 500, c: C.night, h: 'Get on the list' });
-  s += t(P, { f: 'm', x: x + 32, y: y + 88, size: 12, c: T.quiet, h: 'SAT 12 DEC. THE FALLOW ROOM, BRUNSWICK' });
-  s += t(P, { f: 'd', x: x + 32, y: y + 120, w: w - 64, size: g.a4 ? 40 : 48, line: g.a4 ? 48 : 56, c: T.ink, html: "Doors at 8.<br>You're on the list." });
-  const by = y + (g.a4 ? 248 : 280);
-  BILL.slice(1, 4).forEach(([tm, who], i) => {
-    const ry = by + i * 56;
-    s += hr(P, x + 32, ry, w - 64, T.hair);
-    s += t(P, { f: 'm', x: x + 32, base: ry + 33, size: 12, c: T.quiet, h: tm });
-    s += t(P, { f: 'd', x: x + 120, base: ry + 36, size: 24, line: 32, c: T.ink, h: who });
-  });
-  s += hr(P, x + 32, by + 168, w - 64, T.hair);
-  s += t(P, { x: x + 32, y: y + h - 88, size: 16, line: 24, c: T.ink, h: '86 of 120 on the list.' });
-  s += t(P, { x: x + 32, y: y + h - 64, size: 12, c: T.quiet, h: 'Three acts every Saturday at The Fallow Room, Brunswick.' });
-  s += rect(P, { x: x + w - 32 - 176, y: y + h - 72, w: 176, h: 40, bg: C.red });
-  s += t(P, { x: x + w - 32 - 176, base: y + h - 48, w: 176, ta: 'center', size: 16, wt: 500, c: C.night, h: 'Get on the list' });
-  // the notes: each beside the part it describes
-  const notes = [[y + 28, 'Bar', 'Stage, 56 px, the lockup left'], [y + 120, 'Headline', 'Anybody 48: the time and the promise'], [by + 28, 'The bill', 'Times in DM Mono, acts in Anybody 24'], [y + h - 52, 'Button', 'Door red, square, one a screen']];
-  if (!g.a4) {
-    const nx = g.col(8), nw = g.span(4);
-    notes.forEach(([ny, k, v]) => {
-      s += hr(P, nx - 40, ny + 8, 40, 'hair');
-      s += t(P, { f: 'm', x: nx, base: ny + 12, size: 12, c: 'ink', h: k });
-      s += t(P, { x: nx, y: ny + 20, w: nw, size: 12, c: 'quiet', h: v });
-    });
-  } else {
-    const rows = notes.map(([, k, v]) => [k, v]);
-    rows.forEach(([k, v], i) => {
-      const yy = y + h + 32 + i * 56;
-      s += hr(P, x, yy, g.inner) + t(P, { f: 'm', x, y: yy + 16, size: 12, c: 'ink', h: k }) + t(P, { x: g.col(2), y: yy + 16, w: g.span(4), size: 12, c: 'quiet', h: v });
-    });
-  }
   return s;
 }
 
@@ -208,31 +109,6 @@ function cover(theme, size, ctx) {
   return frame(P, s, { head: false, footLine: false });
 }
 
-// Signature 1: contents as the running order
-const SET = { Doors: 'The cover and this running order', Brand: 'Who Encore is, and how it sounds', Logo: 'The E and its two dots, in every lockup', Colour: 'Five colours, how they pair, how much of each', Type: 'Anybody, Work Sans and DM Mono', 'Graphic system': 'The perforation, the grid and the pictures', 'In use': 'The site, the ticket and the feed', Close: 'The book on one page, and who to ask' };
-function contents(theme, size, ctx) {
-  const P = kit(theme, size, ctx, theme.ground), g = P.g, free = ctx.free, a4 = g.a4;
-  let s = t(P, { f: 'd', x: g.col(0), base: 152, size: g.display(64), line: g.display(64), h: 'Running order' });
-  s += t(P, { f: 'm', right: g.right, base: 152, size: 12, c: 'quiet', h: 'SAT 12 DEC. THE FALLOW ROOM' });
-  const rows = free ? ctx.list.map((id, i) => ({ name: TITLES[id] || id, range: String(i + 1), key: id === 'palette' ? 'colour' : '', sub: '' }))
-    : [{ name: 'Doors', range: '1 to 2', key: '', sub: SET.Doors }, ...ctx.sections.map((x) => ({ name: x.name, range: x.from === x.to ? `${x.from}` : `${x.from} to ${x.to}`, key: x.key, sub: SET[x.name] }))];
-  const y0 = a4 ? 216 : 200, rh = free ? (a4 ? 68 : 36) : a4 ? 104 : 56, step = free ? 15 : 30, nx = a4 ? g.col(1) : g.col(2), sx = g.col(a4 ? 3 : 6), rx = a4 ? g.right : g.col(10);
-  s += t(P, { f: 'm', x: g.col(0), base: y0 - 12, size: 12, c: 'quiet', h: 'SET TIME' });
-  s += t(P, { x: nx, base: y0 - 12, size: 12, c: 'quiet', h: 'Section' });
-  if (a4 || !free) s += t(P, { f: 'm', x: rx, base: y0 - 12, size: 12, c: 'quiet', ...(a4 ? { right: g.right } : {}), h: 'PAGES' });
-  rows.forEach((r, i) => {
-    const y = y0 + i * rh, hl = r.key === 'colour', RT = hl ? tones(C.red, C.night, C.stock) : P.T, mid = y + rh / 2;
-    if (hl) s += rect(P, { x: g.col(0) - 12, y: y + 1, w: g.inner + 24, h: rh - 2, bg: C.red });
-    else s += hr(P, g.col(0), y, g.inner);
-    s += t(P, { f: 'm', x: g.col(0), base: mid + 4, size: 12, c: hl ? RT.ink : 'quiet', h: hhmm(1200 + i * step) });
-    s += t(P, { f: 'd', x: nx, base: mid + 8, size: 24, line: 32, c: hl ? RT.ink : 'ink', h: r.name });
-    if (r.sub && !a4) s += t(P, { x: sx, base: mid + 4, size: 12, c: hl ? RT.ink : 'quiet', h: r.sub });
-    if (r.sub && a4) s += t(P, { x: nx, base: mid + 28, size: 12, c: hl ? RT.ink : 'quiet', h: r.sub });
-    s += t(P, { f: 'm', ...(a4 ? { right: g.right } : { x: rx }), base: mid + 4, size: 12, c: hl ? RT.ink : 'quiet', h: r.range });
-  });
-  s += hr(P, g.col(0), y0 + rows.length * rh, g.inner);
-  return frame(P, s, { head: false, footLine: false });
-}
 const TITLES = { ...PAGE_TITLES, words: 'On the list', summary: 'The night on one sheet' };
 const wide = (nw, old) => (th, sz, c) => (sz.h > sz.w ? old(th, sz, c) : nw(th, sz, c));
 
@@ -550,7 +426,12 @@ export default {
       proportion: { head: 'THE SHARES, BIGGEST FIRST', note: 'Each block is cut to its real share of the page.' },
       weights: { names: ['800 EXTRA BOLD', '500 MEDIUM', '400 REGULAR'], uses: ['NAMES, HEADLINES, THE MENU', 'BUTTONS AND SMALL LABELS', 'TIMES AND PRICES'], samples: ['Mira', 'Open Wed to Sun. Music most nights.', '20:45  No. 0014  #E14C2F'], lines: ['', 'Kitchen until 10. Bar to 1.', 'Pot of lager $6. Happy hour 4 to 6.'], case: 'THE CASE, ANYBODY 800' },
       scale: { head: 'THE BILL, TOP TO BOTTOM', event: 'SAT 12 DEC. ENCORE, BRUNSWICK' },
-      typeUse: { kicker: "WHAT'S ON, BRUNSWICK", uses: ['The one big line.', 'Who else is on.', 'Running text.', 'Times and notes.'], entries: [{ when: 'SAT 12 DEC' }, { when: 'SAT 19 DEC', head: 'Sable Coast', body: 'With Mira Holt. Music from 8 in the back room.' }, { when: 'SAT 26 DEC', head: 'The Quiet Engines', body: 'With Sable Coast. Music from 8. Sold out, bar still open.' }] },
+      typeUse: { rows: [
+        { n: '01', role: 'Door board', use: 'Names and the one big line, on the board and the poster.', face: 'Anybody', cut: '800, 48 / 56', note: 'Width 150. Title case for names.' },
+        { n: '02', role: 'Set times', use: 'The running order, prices and numbers.', face: 'DM Mono', cut: '400, 12 / 16', note: 'Times line up in a column.' },
+        { n: '03', role: 'Fine print', use: 'What the door and the bar need to say.', face: 'Work Sans', cut: '400, 16 / 24', note: '500 for buttons and labels.' },
+      ], board: { kicker: 'TONIGHT. BACK ROOM, 8 PM', line: 'With Sable Coast' }, sold: { index: 2, label: 'SOLD OUT' },
+      fine: ['18+. Photo ID at the door.', 'Kitchen closes at 10. Bar to 1.', 'Back room full? The bar stays open.'] },
       imagery: { slot: 'THE BACK ROOM AT 9.30, FROM THE BAR', lines: [['Light', 'Stage light only. No flash.'], ['Crop', 'Shoulders and hands, not faces.'], ['In frame', 'Include the bar or the stage edge.']] },
       wheel: { note: ['HOW TO READ IT', 'Hue is the angle, in degrees.', 'Chroma is the distance from the centre.'] },
       digital: { slot: 'THE PHONE', head: 'THE SITE, IN FOUR PARTS', parts: [['Header', 'Stage, 56 px, the lockup left.'], ['Headline', 'Anybody 48: the hours and the promise.'], ['What is on', 'DM Mono times, Anybody 24 acts.'], ['Button', 'Door red, square, one a screen.']] },
@@ -583,7 +464,7 @@ export default {
     },
   },
   hooks: {
-    mark, device, wheel, digital, imagery, divider: wide(RS.divider, A4.divider),
+    mark, wheel, imagery, divider: wide(RS.divider, A4.divider),
     pages: {
       cover, contents: wide(RS.contents, A4.contents), pairs: R2.pairs, palette, weights: R2.weights, contact: PG.contact, versions: wide(RS.versions, A4.versions), digital: R2.digital, words: wide(RS.words, A4.words), 'type-use': R2.typeUse,
       who: wide(RS.who, A4.who), lines: wide(RS.lines, A4.lines), voice: wide(RS.voice, A4.voice), faces: PG.faces, print: R2.print, social: PG.social, summary: PG.summary,

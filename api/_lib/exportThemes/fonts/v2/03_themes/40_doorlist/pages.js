@@ -173,7 +173,7 @@ export function contact(theme, size, ctx) {
   return dlFrame(P, s, { footLine: false });
 }
 
-// ---------------------------------------------------------------- digital: the site with numbered markers, and the bill (a Door red poster column; a set list on A4)
+// ---------------------------------------------------------------- site: the Encore site with numbered markers (used by the digital page in restyle2.js), and its four notes
 export const NOTES = [['Header', 'Stage, 56 px, lockup left.'], ['Headline', 'Anybody 48: time and promise.'], ['What is on', 'DM Mono times, Anybody 24 acts.'], ['Button', 'Door red, square, one a screen.']];
 const marker = (P, x, y, n) => rect(P, { x, y, w: 24, h: 24, bg: C.stock }) + t(P, { f: 'm', x, y: y + 4, w: 24, ta: 'center', size: 12, c: C.night, h: pad2(n) });
 export function site(P, x, y, w, h) {
@@ -198,33 +198,4 @@ export function site(P, x, y, w, h) {
   s += marker(P, lkEnd + 24, y + 16, 1) + marker(P, x + 32 + ew(DS.head[0], z) + 24, y + 120 + (lh - 24) / 2, 2);
   s += marker(P, x + w - 56, by + 16, 3) + marker(P, x + w - 208 - 48, y + h - 64, 4);
   return s;
-}
-function bill(P, x, y, w, h) {
-  const g = P.g, a4 = g.a4, K = tones(C.red, C.night, C.stock);
-  let s = rect(P, { x, y, w, h, bg: C.red });
-  if (!a4) {
-    const cx = x + w / 2, n = NOTES.length, row = (h - 144) / n;
-    s += cen(P, { f: 'm', cx, y: y + 24, size: 12, c: K.ink, h: 'THE SITE, IN FOUR PARTS', w: 200 });
-    s += perf(P, x + 24, y + 32, (w - 200) / 2 - 24, K.quiet, false) + perf(P, cx + 100, y + 32, (w - 200) / 2 - 24, K.quiet, false);
-    NOTES.forEach(([k, v], i) => {
-      const ry = y + 72 + i * row;
-      s += hr(P, x + 24, ry, w - 48, K.hair) + t(P, { f: 'm', x: x + 24, y: ry + 20, size: 12, c: K.quiet, h: pad2(i + 1) });
-      s += t(P, { f: 'd', x: x + 72, y: ry + 12, size: 24, line: 32, c: K.ink, h: k }) + t(P, { x: x + 72, y: ry + 48, w: w - 96, size: 16, line: 24, c: K.ink, h: v });
-    });
-    s += hr(P, x + 24, y + h - 72, w - 48, K.hair) + t(P, { f: 'm', x: x + 24, y: y + h - 48, size: 12, c: K.ink, h: 'ADMIT ONE' }) + t(P, { f: 'm', right: x + w - 24, y: y + h - 48, size: 12, c: K.ink, h: `No. ${pad4(P.ctx.folio)}` });
-  } else {
-    const rh = (h - 48) / NOTES.length;
-    s += t(P, { f: 'm', x: x + 24, y: y + 16, size: 12, c: K.ink, h: 'SET LIST. THE SITE, IN FOUR PARTS' }) + t(P, { f: 'm', right: x + w - 24, y: y + 16, size: 12, c: K.ink, h: `No. ${pad4(P.ctx.folio)}` });
-    NOTES.forEach(([k, v], i) => {
-      const ry = y + 48 + i * rh;
-      s += hr(P, x + 24, ry, w - 48, K.hair) + t(P, { f: 'm', x: x + 24, y: ry + (rh - 16) / 2, size: 12, c: K.quiet, h: pad2(i + 1) });
-      s += t(P, { f: 'd', x: x + 88, y: ry + (rh - 32) / 2, size: 24, line: 32, c: K.ink, h: k }) + t(P, { x: x + 320, y: ry + (rh - 24) / 2, w: w - 320 - 24, size: 16, line: 24, c: K.ink, h: v });
-    });
-  }
-  return s;
-}
-export function digital(theme, size, ctx) {
-  const P = kit(theme, size, ctx, C.stock), g = P.g;
-  const s = g.a4 ? site(P, g.col(0), 96, g.inner, 544) + bill(P, g.col(0), 664, g.inner, 384) : site(P, g.col(0), 96, g.span(8), 552) + bill(P, g.col(8), 96, g.span(4), 552);
-  return dlFrame(P, s);
 }

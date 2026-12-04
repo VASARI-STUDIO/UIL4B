@@ -41,34 +41,6 @@ export function faces(theme, size, ctx) {
   return fwFrame(P, s);
 }
 
-// ---------------------------------------------------------------- mark: the 9 x 9 grid on a Clay field with unit axes, the rules as clauses 2.1.1 to 2.1.4
-export function mark(theme, size, ctx) {
-  const P = kit(theme, size, ctx, theme.ground), g = P.g, a4 = g.a4, T = tn(C.clay), M = theme.markGrid, H = a4 ? 504 : 432, u = H / M.n;
-  const fx = g.col(0), fy = 96, fw = a4 ? g.inner : g.span(8), fh = a4 ? 600 : 552, mx = fx + (a4 ? 48 : 72), my = fy + 48;
-  let s = rect(P, { x: fx, y: fy, w: fw, h: fh, bg: C.clay });
-  for (let i = 0; i <= M.n; i++) {
-    const p = u * i;
-    s += rect(P, { x: mx, y: my + p, w: H + 1, h: 1, bg: T.hair }) + rect(P, { x: mx + p, y: my, w: 1, h: H, bg: T.hair });
-    s += t(P, { f: 'm', right: mx - 14, base: my + p + 4, size: 12, c: T.ink, h: String(M.n - i) });
-    if (i) s += t(P, { f: 'm', x: mx + p - 4, y: my + H + 10, size: 12, c: T.ink, h: String(i) });
-  }
-  s += lg(P, 'symbol', { x: mx, y: my, h: H, fg: C.ink });
-  s += t(P, { f: 'm', x: mx, y: my + H + 10, size: 12, c: T.ink, h: '0' });
-  const nx = mx + H + 32;
-  [[`${M.n} x ${M.n} units`, T.ink], [`1 unit = ${u} px`, T.ink], [`at ${H} px`, T.quiet]].forEach(([v, c], i) => { s += t(P, { f: 'm', x: nx, y: my + i * 16, size: 12, c, h: v }); });
-  const items = [['2.1.1', 'Grid', `Nine by nine units. One unit is ${u} px at ${H} px.`], ['2.1.2', 'Bars', 'Five bars, one unit wide and one apart.'], ['2.1.3', 'Heights', 'Nine, seven, five, three and one units, left to right.'], ['2.1.4', 'Colour', 'Ink, never a field.']];
-  if (!a4) {
-    // The empty right of the field carries the measured heights: bar, units, px.
-    s += rows(P, { x: nx, y: my + 72, w: fx + fw - 24 - nx, T, rows: [9, 7, 5, 3, 1].map((v, i) => [`Bar ${i + 1}`, `${v} u, ${v * u} px`]) });
-    const cx = g.col(8), cw = g.span(4);
-    s += t(P, { x: cx, y: 96, w: cw, size: g.body.size, line: 24, h: theme.brand.markNote });
-    items.forEach(([no, title, body], i) => { s += clauseBody(P, { x: cx, y: 264 + i * 96, w: cw, no, title, body }); });
-  } else {
-    s += t(P, { x: g.col(0), y: fy + fh + 32, w: g.span(5), size: g.body.size, line: 24, h: theme.brand.markNote });
-    items.forEach(([no, title, body], i) => { s += clauseBody(P, { x: g.col((i % 2) * 3), y: 824 + Math.floor(i / 2) * 112, w: g.span(3), no, title, body }); });
-  }
-  return fwFrame(P, s);
-}
 
 // ---------------------------------------------------------------- space: the clear-space diagram cut out of a Clay field, the minimum sizes as true-size columns
 export function space(theme, size, ctx) {

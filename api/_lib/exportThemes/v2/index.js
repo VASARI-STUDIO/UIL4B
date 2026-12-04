@@ -1,5 +1,7 @@
 // The v2 guideline kits (38 to 42) for the export route. The book library (08_v2_book/lib) and the themes (03_themes) are copied in by
 // scripts/sync-v2-kits.mjs and are not edited here; this file is the only app code between them and api/_lib/exportThemeRoute.js.
+// The copy sits in exportThemes/fonts/v2: the kits read their fonts and pictures from disk beside their code, and the font folder is the
+// one folder outside src/ that the function bundle carries whole (vercel.json includeFiles).
 //
 //   renderV2Export({ theme, format, brand, design, page, free }) -> { html } (print) | { files } (the website, for a zip)
 //   renderV2Page({ theme, brand, design, page, size })          -> { html } (one page, for the live preview)
@@ -8,20 +10,20 @@
 // own copy for anything the project has no field for; the project's name, words, colours, fonts and logo replace the rest.
 // A page that cannot draw this brand is drawn by the library's own page for that id, so the page list and folios never change.
 
-import { applyBrand } from './08_v2_book/lib/brand/adapter.js'
-import { buildDoc, pageFn } from './08_v2_book/lib/doc.js'
-import { defaults } from './08_v2_book/lib/pages.js'
-import { PRO, FREE } from './08_v2_book/lib/pagelist.js'
-import { buildSite } from './08_v2_book/lib/site/shell.js'
+import { applyBrand } from '../fonts/v2/08_v2_book/lib/brand/adapter.js'
+import { buildDoc, pageFn } from '../fonts/v2/08_v2_book/lib/doc.js'
+import { defaults } from '../fonts/v2/08_v2_book/lib/pages.js'
+import { PRO, FREE } from '../fonts/v2/08_v2_book/lib/pagelist.js'
+import { buildSite } from '../fonts/v2/08_v2_book/lib/site/shell.js'
 import { catalogueEntry } from '../fontCatalogue.js'
 
 // Literal paths, so Vercel's file tracing carries every theme with the function.
 const THEMES = Object.freeze({
-  '38-foundry': () => import('./03_themes/38_foundry/index.js'),
-  '39-dispatch': () => import('./03_themes/39_dispatch/index.js'),
-  '40-doorlist': () => import('./03_themes/40_doorlist/index.js'),
-  '41-harvest': () => import('./03_themes/41_harvest/index.js'),
-  '42-fieldwork': () => import('./03_themes/42_fieldwork/index.js'),
+  '38-foundry': () => import('../fonts/v2/03_themes/38_foundry/index.js'),
+  '39-dispatch': () => import('../fonts/v2/03_themes/39_dispatch/index.js'),
+  '40-doorlist': () => import('../fonts/v2/03_themes/40_doorlist/index.js'),
+  '41-harvest': () => import('../fonts/v2/03_themes/41_harvest/index.js'),
+  '42-fieldwork': () => import('../fonts/v2/03_themes/42_fieldwork/index.js'),
 })
 export const V2_THEME_IDS = Object.freeze(Object.keys(THEMES))
 export const isV2Theme = (id) => typeof id === 'string' && Object.hasOwn(THEMES, id)
@@ -34,9 +36,9 @@ const CREDIT_CSS = '.uil4b-credit{position:absolute;right:16px;bottom:12px;z-ind
   + 'background:rgba(255,255,255,.92);color:#16181d;font:500 12px/1.4 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:0;pointer-events:none}'
 const PAGE_OPEN = /<section\b[^>]*\bclass="(?:[^"]*\s)?pg(?:\s[^"]*)?"[^>]*>/
 
-// Font files live in api/_lib/exportThemes/fonts. The library reads a brand's font paths from its kit folder (this folder's parent of
-// 03_themes), and the themes from their own folder, so a path is written once for each.
-const FONT_FROM_KITS = '../fonts/'
+// Font files live in api/_lib/exportThemes/fonts. The library checks a brand's font paths from its kit folder (fonts/v2), and the
+// themes read them from their own folder (fonts/v2/03_themes/<theme>), so a path is written from the first and lifted to the second.
+const FONT_FROM_KITS = '../'
 const FONT_FROM_THEME = '../../'
 
 const PLACE_PHONE = 'Your phone number'

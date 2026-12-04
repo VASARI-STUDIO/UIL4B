@@ -9,37 +9,7 @@ import { vt, HAIR, SUNK } from './restyle.js';
 
 const art = (h) => h.replace('class="a lg"', 'data-nocheck class="a lg"');
 
-// ---------------------------------------------------------------- palette: unequal labels. The two biggest shares are wide, the rest sit in a grid.
-function label(P, theme, x, y, w, h, c, small) {
-  const L = theme.brand.rs.palette.labels[c.name] || ['Colour', 'Brand'], pad = 12, name = c.name.toUpperCase();
-  let s = rect(P, { x, y, w, h, bg: STOCK, bd: INK });
-  const z = ew(name, 24) <= w - 2 * pad ? 24 : 16;
-  s += bigCaps(P, { x: x + pad, y: y + pad, w: w - 2 * pad, size: z, line: 32, h: c.name });
-  const rows = small ? [['HEX', c.hex.toUpperCase()], ['RGB', rgbText(c.hex)]] : [['FROM', L[0]], ['TO', L[1]], ['HEX', c.hex.toUpperCase()], ['RGB', rgbText(c.hex)], ['CMYK', cmykText(c.hex)], ['OKLCH', oklchText(c.hex)]];
-  const bh = small ? h - 100 : Math.round(h * 0.6), ry = small ? y + 52 : y + h - bh - rows.length * 16 - 8;
-  rows.forEach(([k, v], i) => { s += mono(P, x + pad, ry + i * 16, k, { c: QUIET }) + mono(P, x + pad + 48, ry + i * 16, v, { c: INK }); });
-  s += rect(P, { x: x + 1, y: y + h - bh - 1, w: w - 2, h: bh, bg: c.hex }) + hr(P, x + 1, y + h - bh - 1, w - 2, INK);
-  return s;
-}
-export const palette = mk((P, { g, a4, X }, ctx, theme) => {
-  const rs = theme.brand.rs.palette, cs = [...theme.colours].sort((a, b) => b.share - a.share), big = cs.slice(0, 2), rest = cs.slice(2), k = rest.length;
-  const ttl = rs.title, tz = ew(ttl, g.display(40)) <= g.inner ? g.display(40) : 32;
-  let s = bigCaps(P, { x: g.col(0), y: 96, w: g.inner, size: tz, line: tz, h: ttl });
-  if (!a4) {
-    const top = 176, H = 440, bw = g.span(4);
-    big.forEach((c, i) => { s += label(P, theme, X(i * 4), top, bw, H, c, false); });
-    const rows = Math.ceil(k / 2), rh = Math.floor((H - 16 * (rows - 1)) / rows), sw = g.span(2);
-    rest.forEach((c, i) => { s += label(P, theme, X(8 + (i % 2) * 2), top + Math.floor(i / 2) * (rh + 16), sw, rh, c, true); });
-    s += mono(P, g.col(0), 624, rs.cap, { c: QUIET });
-  } else {
-    const top = 144, H = 440, bw = g.span(3);
-    big.forEach((c, i) => { s += label(P, theme, X(i * 3), top, bw, H, c, false); });
-    const sw = Math.floor((g.inner - 16 * (k - 1)) / k);
-    rest.forEach((c, i) => { s += label(P, theme, g.col(0) + i * (sw + 16), top + H + 16, sw, 360, c, true); });
-    s += mono(P, g.col(0), 1024, rs.cap, { c: QUIET, w: g.inner });
-  }
-  return s;
-});
+// The colour page (three job tags on a rail) is in palette.js.
 
 // ---------------------------------------------------------------- tints: a full-width ramp for each chromatic colour, then one neutral row
 export const tints = mk((P, { g, a4 }, ctx, theme) => {

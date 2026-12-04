@@ -277,12 +277,15 @@ const palette = page((P, B, a4, ctx, theme) => {
   }
   const sy = a4 ? 920 : 472, sh = a4 ? 128 : 176, X = B.x + 32, W = B.w - 64;
   s += pnl(P, B.x, sy, B.w, sh);
-  s += t(P, { x: X, y: sy + 20, size: 12, c: 'quiet', h: 'Share of use' });
-  let bx = X;
+  s += t(P, { x: X, y: sy + (a4 ? 14 : 20), size: 12, c: 'quiet', h: 'Share of use' });
+  let bx = X; const rowEnd = [0, 0]; // right end of the last name on each label row; a name that would touch the last one drops to row 2
   [...cs].sort((a, b) => b.share - a.share).forEach((c, i, arr) => {
     const w = i === arr.length - 1 ? X + W - bx : Math.round((c.share / tot) * W);
-    s += rect(P, { x: bx, y: sy + (a4 ? 44 : 52), w, h: a4 ? 40 : 48, bg: c.hex, bd: edge(c.hex), r: i === 0 ? 8 : 0, st: 'border-radius:0' + (i === 0 ? ';border-top-left-radius:8px;border-bottom-left-radius:8px' : i === arr.length - 1 ? ';border-top-right-radius:8px;border-bottom-right-radius:8px' : '') });
-    s += t(P, { x: bx, y: sy + (a4 ? 92 : 108), size: 12, h: c.name }) + t(P, { f: 'm', x: bx, y: sy + (a4 ? 106 : 124), size: 12, c: 'quiet', h: `${Math.round((c.share / tot) * 100)}%` });
+    // the share sits inside its segment, like a stacked bar in the app's own report; the name sits under it
+    const by = sy + (a4 ? 36 : 52), bh = a4 ? 36 : 64, nw = c.name.length * 6.8, row = bx < rowEnd[0] + 8 && bx >= rowEnd[1] + 8 ? 1 : 0; rowEnd[row] = bx + nw;
+    s += rect(P, { x: bx, y: by, w, h: bh, bg: c.hex, bd: edge(c.hex), r: i === 0 ? 8 : 0, st: 'border-radius:0' + (i === 0 ? ';border-top-left-radius:8px;border-bottom-left-radius:8px' : i === arr.length - 1 ? ';border-top-right-radius:8px;border-bottom-right-radius:8px' : '') });
+    s += t(P, { f: 'm', x: bx + (w < 48 ? 8 : 12), base: by + bh / 2 + 4, size: 12, c: textOn(c.hex, theme.inkDark, theme.inkLight), h: `${Math.round((c.share / tot) * 100)}%` });
+    s += t(P, { x: bx, y: by + bh + 10 + row * 16, size: 12, h: c.name });
     bx += w;
   });
   return s;
@@ -696,6 +699,31 @@ const contactNew = page((P, B, a4, ctx, theme) => {
   s += hr(P, B.x, y0 + 4 * 64, a4 ? B.w : g.span(7), LINE(P));
   return s + t(P, { f: 'm', x: a4 ? 406 : 648, base: a4 ? 1100 : 700, size: 12, c: 'quiet', h: bd.version });
 }, { rail: 'none', panel: false });
+// Lockups, refs 5 Dec: four full-width colour bands, each carrying the lockup, the wordmark and the symbol on one palette colour,
+// with the colour's name and values small at the left. The page now does the colour page's job too; grounds come from theme.colours.
+const versionsNew = page((P, B, a4, ctx, theme) => {
+  const K = tk(theme), keys = ['ground', 'ink', 'highlight', 'positive'], bands = keys.map((k) => theme.colours.find((c) => c.key === k)).filter(Boolean);
+  const top = B.y + 24, bh = Math.floor((B.y + B.h - top) / bands.length), R = B.x + 200, RW = B.w - 200;
+  const cw = [Math.round(RW * 0.5), Math.round(RW * 0.3)]; cw.push(RW - cw[0] - cw[1]);
+  const lh = a4 ? 48 : 56, wh = a4 ? 30 : 32, sh = a4 ? 40 : 40; let s = '';
+  ['Lockup', 'Wordmark', 'Symbol'].forEach((l, i) => { s += t(P, { x: R + (i ? cw[0] + (i > 1 ? cw[1] : 0) : 0), y: B.y, size: 12, c: 'quiet', h: l }); });
+  bands.forEach((c, i) => {
+    const y = top + i * bh, fg = textOn(c.hex, theme.inkDark, theme.inkLight), last = i === bands.length - 1, h = last ? B.y + B.h - y : bh;
+    const rad = (i === 0 ? 'border-top-left-radius:12px;border-top-right-radius:12px;' : '') + (last ? 'border-bottom-left-radius:12px;border-bottom-right-radius:12px;' : '');
+    s += rect(P, { x: B.x, y, w: B.w, h, bg: c.hex, bd: edge(c.hex, P.ground), st: rad });
+    const ty = y + Math.round(h / 2) - 36;
+    s += t(P, { x: B.x + 20, y: ty, size: 16, wt: 500, c: fg, h: c.name });
+    s += t(P, { f: 'm', x: B.x + 20, y: ty + 28, size: 12, c: fg, h: c.hex.toUpperCase() });
+    s += t(P, { f: 'm', x: B.x + 20, y: ty + 48, size: 12, c: fg, h: `--${c.name.toLowerCase()}` });
+    // left-aligned to their column heads; each is centred on the band's middle line by its own height (wordmark type is 0.78 of its h)
+    const mid = y + h / 2;
+    s += logo(P, 'lockup', { x: R, y: Math.round(mid - lh / 2), h: lh, fg, id: `vb${i}l` });
+    s += logo(P, 'wordmark', { x: R + cw[0], y: Math.round(mid - (wh * 0.78) / 2), h: wh, fg, id: `vb${i}w` });
+    s += logo(P, 'symbol', { x: R + cw[0] + cw[1], y: Math.round(mid - sh / 2), h: sh, fg, id: `vb${i}s` });
+  });
+  return s;
+}, { panel: false });
+
 export const divider = dividerNew;
-const overrides = { contents: contentsNew, who: whoNew, weights: weightsNew, digital: digitalNew, misuse: misuseNew, contact: contactNew };
+const overrides = { contents: contentsNew, who: whoNew, versions: versionsNew, weights: weightsNew, digital: digitalNew, misuse: misuseNew, contact: contactNew };
 export const pages = { contents, who, lines, voice, words, mark, versions, space, misuse, palette, system, tints, wheel, pairs, proportion, faces, weights, scale, 'type-use': typeUse, device, grid, imagery, digital, print, social, summary, contact, ...overrides };

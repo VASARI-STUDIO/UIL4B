@@ -5,7 +5,7 @@
 import { rect, t, hr, kit, logoHtml, esc, tones } from '../../08_v2_book/lib/blocks.js';
 import { mix } from '../../08_v2_book/lib/tones.js';
 import { TITLES as PAGE_TITLES } from '../../08_v2_book/lib/pagelist.js';
-import { pad2, pad4, hhmm, edge, ew, fitW, pal, slot, crowdArt, dsp, cen, poster, bleed, dlFrame } from './tokens.js';
+import { pad2, pad4, hhmm, edge, ew, fitW, pal, slot, crowdArt, dsp, cen, poster, bleed, dlFrame, tick, tickRule, tickInk } from './tokens.js';
 
 const up = (s) => String(s).toUpperCase();
 const fill = (str, o) => str.replace(/\{(\w+)\}/g, (_, k) => o[k]);
@@ -30,7 +30,8 @@ const INK = '<defs><filter id="ink" x="-5%" y="-5%" width="110%" height="110%"><
 // an image-fit box: scales its content down at run time when it is wider than max (the page's data-fit), centred in the box
 const fitBox = (P, x, y, w, h, html, max) => rect(P, { x, y, w, h, st: 'display:flex;align-items:center;justify-content:center;', html: `<span data-fit="${max}" style="display:block">${html}</span>` });
 // the plain numeral square every divider carries bottom-right
-const numSq = (P, n, bg, fg) => { const g = P.g, y = g.liveBottom - 84; return rect(P, { x: g.col(11), y, w: 84, h: 84, bg }) + cen(P, { dsp: 1, cx: g.col(11) + 42, base: y + 59, size: 48, line: 48, w: 84, c: fg, h: String(n) }); };
+// ... with the hand-ruled tick underline beneath it, the chapter underline of every divider
+const numSq = (P, n, bg, fg) => { const g = P.g, y = g.liveBottom - 84 - 24; return rect(P, { x: g.col(11), y, w: 84, h: 84, bg }) + cen(P, { dsp: 1, cx: g.col(11) + 42, base: y + 59, size: 48, line: 48, w: 84, c: fg, h: String(n) }) + tickRule(P, g.right - 176, y + 86, 176, tickInk(P.theme, P.ground)); };
 const big = (P, o) => poster(P, { ...o, html: o.html ?? `<span data-nocheck>${esc(o.h)}</span>` });
 const tape = (P, x, y, w, c) => rect(P, { x, y, w, h: 28, bg: c, st: 'opacity:0.92;' });
 
@@ -220,11 +221,11 @@ export function words(theme, size, ctx) {
   list.forEach((w, i) => {
     const y = sy + hh + i * rh;
     s += hr(P, sx, y, sw, q.N.hair);
-    s += rect(P, { x: sx + 32, y: y + 24, w: 24, h: 24, bd: q.night, bw: 2 });
-    s += rect(P, { x: sx + 28, y: y + 14, w: 36, h: 36, html: `<svg width="36" height="36" viewBox="0 0 36 36"><path d="M6 20L14 28L31 6" fill="none" stroke="${q.night}" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>` });
-    s += dsp(P, { x: g.col(2), y: y + 10, w: g.span(6), size: 24, line: 32, c: q.night, html: keep(w.write) });
-    s += t(P, { f: 'm', x: g.col(2), y: y + 74, size: 12, c: q.N.quiet, h: `${Wd.because} ${up(w.why)}` });
-    s += t(P, { x: nx, y: y + 14, w: g.span(3) - 32, size: 16, line: 24, c: q.N.quiet, st: 'text-decoration:line-through;text-decoration-thickness:2px;', h: w.not });
+    const n = ew(w.write, 24) > g.span(6) ? 2 : 1, blk = n * 32 + 6 + 16, top = y + Math.round((rh - blk) / 2);   // head, then BECAUSE straight under it, the pair centred in the row
+    s += tick(P, sx + 28, y + Math.round((rh - 35) / 2), 40, q.red);
+    s += dsp(P, { x: g.col(2), y: top, w: g.span(6), size: 24, line: 32, c: q.night, html: keep(w.write) });
+    s += t(P, { f: 'm', x: g.col(2), y: top + n * 32 + 6, size: 12, c: q.N.quiet, h: `${Wd.because} ${up(w.why)}` });
+    s += t(P, { x: nx, y: top, w: g.span(3) - 32, size: 16, line: 24, c: q.N.quiet, st: 'text-decoration:line-through;text-decoration-thickness:2px;', h: w.not });
   });
   const cx = g.w / 2;
   s += rect(P, { x: cx - 72, y: 80, w: 144, h: 44, bg: steel, bd: P.T.hair }) + rect(P, { x: cx - 56, y: 86, w: 112, h: 10, bg: steelHi }) + rect(P, { x: cx - 40, y: 106, w: 80, h: 6, bg: mix(steel, q.night, 0.4) });

@@ -2,7 +2,7 @@
 // Colours come from pal(theme), copy from theme.brand.dl and theme.brand, so a new brand only swaps data.
 import { rect, t, hr, kit, esc, tones } from '../../08_v2_book/lib/blocks.js';
 import { mix, contrast, ratioText, verdict, ramp, oklch, lum } from '../../08_v2_book/lib/tones.js';
-import { pad2, pad4, edge, fitW, ew, pal, slot, dsp, ticket, notch, perf, cut, dlFrame, hasImage, crowdArt, wristArt } from './tokens.js';
+import { pad2, pad4, edge, fitW, ew, pal, slot, dsp, ticket, notch, perf, cut, dlFrame, hasImage, crowdArt, wristArt, tick, tickInk } from './tokens.js';
 import { site, NOTES } from './pages.js';
 import { svgBox, up, fill } from './restyle.js';
 
@@ -26,9 +26,11 @@ function appScreen(P, x, y, w, h, R, name, theme, a4) {
   if (a4) {
     s += rect(P, { x: x + pad, y: wy, w: iw, h: 40, bg: R.sunken });
     ['success', 'warning', 'danger'].forEach((k, i) => { s += t(P, { f: 'm', x: x + pad + 12 + i * (iw / 3), y: wy + 12, size: 12, c: R[k], h: RF.status[i] }); });
+    s += tick(P, x + pad + 12 + 2 * (iw / 3) + 66, wy + 8, 28, R.action);            // the sold-out mark: the door-list tick
   } else {
     s += rect(P, { x: x + pad, y: wy, w: iw, h: 112, bg: R.sunken });
     ['success', 'warning', 'danger'].forEach((k, i) => { s += t(P, { x: x + pad + 16, y: wy + 16 + i * 32, size: 12, c: R[k], h: RF.status[i] }); });
+    s += tick(P, x + pad + 16 + 72, wy + 16 + 2 * 32 - 5, 28, R.action);            // the sold-out mark: the door-list tick
   }
   const bh = a4 ? 40 : 48, by = y + h - bh - 24, bw = iw - 8;
   s += rect(P, { x: x + pad - 4, y: by - 4, w: iw, h: bh + 8, bd: R.focus, bw: 2 }) + rect(P, { x: x + pad, y: by, w: bw, h: bh, bg: R.action });
@@ -201,40 +203,56 @@ export function scale(theme, size, ctx) {
   return dlFrame(P, s);
 }
 
-// ---------------------------------------------------------------- type-use: a street-press gig-guide column, specs on leader lines
+// ---------------------------------------------------------------- type-use: three ruled rows by role, each a specimen in a real gig-night use, its face and size on the right
+// Door board (Anybody), Set times (DM Mono), Fine print (Work Sans). The door-list tick is the only bullet.
 export function typeUse(theme, size, ctx) {
-  const q = pal(theme), D = theme.brand.dl.typeUse, U = theme.brand.typeUse, P = kit(theme, size, ctx, q.stock), g = P.g, a4 = g.a4, K = tones(q.band, q.night, q.stock);
-  const x = g.col(0), w = a4 ? g.span(4) : g.span(6), y0 = 96, h = a4 ? 952 : 552, pad = 28, iw = w - 2 * pad;
-  let s = rect(P, { x, y: y0, w, h, bg: q.band }) + rect(P, { x: x + pad, y: y0 + 24, w: iw, h: 2, bg: q.night }) + rect(P, { x: x + pad, y: y0 + 30, w: iw, h: 1, bg: q.night });
-  s += t(P, { f: 'm', x: x + pad, y: y0 + 40, size: 12, c: K.quiet, h: D.kicker });
-  const spec = [], my = (k, yy, hh, label) => spec.push([k, yy + hh / 2, label]);
-  const ny = a4 ? 8 : 0;
-  let y = y0 + 76 + ny;
-  s += t(P, { f: 'm', x: x + pad, y, size: 12, c: K.ink, h: D.entries[0].when });
-  const hs = a4 ? 112 : 64;
-  s += t(P, { f: 'd', x: x + pad, y: y + 24, w: iw, size: 48, line: 56, c: K.ink, h: U.heading }); my('Heading', y + 24, 56, '48 / 56 / 800');
-  const sfl = Math.ceil(U.standfirst.length * 15 / iw); s += t(P, { x: x + pad, y: y + 88, w: iw, size: 24, line: 32, c: K.ink, h: U.standfirst }); my('Standfirst', y + 88, sfl * 32, '24 / 32 / 400');
-  const by = y + 88 + sfl * 32 + (a4 ? 48 : 24), bl = Math.ceil(U.body.length * 7.9 / iw);
-  s += t(P, { x: x + pad, y: by, w: iw, size: 16, line: 24, c: K.ink, h: U.body }); my('Body', by, bl * 24, '16 / 24 / 400');
-  y = by + bl * 24 + (a4 ? 56 : 24);
-  s += t(P, { f: 'm', x: x + pad, y, size: 12, c: K.quiet, h: U.caption }); my('Caption', y, 16, '12 / 16 / 400');
-  y += a4 ? 80 : 28;
-  D.entries.slice(1).forEach((e) => {
-    if (y + (a4 ? 100 : 88) > y0 + h - (a4 ? 16 : 20)) return;
-    s += hr(P, x + pad, y, iw, K.hair) + t(P, { f: 'm', x: x + pad, y: y + 12, size: 12, c: K.quiet, h: e.when });
-    s += t(P, { f: 'd', x: x + pad, y: y + 32, w: iw, size: 24, line: 32, c: K.ink, h: e.head }) + t(P, { x: x + pad, y: y + 64, w: iw, size: 16, line: 24, c: K.ink, h: e.body });
-    y += a4 ? 200 : 108;
+  const q = pal(theme), D = theme.brand.dl.typeUse, U = theme.brand.typeUse, bill = theme.brand.dl.bill, P = kit(theme, size, ctx, q.stock), g = P.g, a4 = g.a4;
+  const x0 = g.col(0), y0 = 96, rh = (g.liveBottom - y0) / 3, pad = 16;
+  const lw = a4 ? 120 : g.span(3), px = a4 ? x0 + lw + 16 : g.col(3), pw = a4 ? 440 : g.span(6), sx = a4 ? px + pw + 16 : g.col(9), sw = g.right - sx;
+  const ph = Math.round(rh - 2 * pad), inkOf = (hex) => tones(hex, q.night, q.stock);
+  const panels = [q.night, q.band, q.paper];
+  let s = '';
+  D.rows.forEach((r, i) => {
+    const y = y0 + i * rh, py = y + pad, bg = panels[i], K = inkOf(bg), tk = tickInk(theme, bg);
+    s += hr(P, x0, y, g.inner, 'ink');
+    // role, at the left
+    s += t(P, { f: 'm', x: x0, y: y + 20, size: 12, c: 'quiet', h: r.n });
+    s += dsp(P, { x: x0, y: y + 44, w: lw, size: 24, line: 32, c: 'ink', h: r.role });
+    s += t(P, { x: x0, y: y + (a4 ? 108 : 92), w: lw - (a4 ? 0 : 16), size: 12, line: 16, c: 'quiet', h: r.use });
+    // the specimen, in the middle
+    s += rect(P, { x: px, y: py, w: pw, h: ph, bg, bd: i === 2 ? P.T.hair : undefined });
+    const bx = px + 24;
+    if (i === 0) {
+      const hh = 16 + 8 + 56 + 32, oy = py + Math.round((ph - hh) / 2);
+      s += t(P, { f: 'm', x: bx, y: oy, size: 12, c: K.quiet, h: D.board.kicker });
+      s += dsp(P, { x: bx, y: oy + 24, w: pw - 48, size: 48, line: 56, c: K.ink, h: U.heading });
+      s += dsp(P, { x: bx, y: oy + 80, w: pw - 48, size: 24, line: 32, c: K.ink, h: D.board.line });
+    } else if (i === 1) {
+      const pitch = a4 ? 36 : 24, oy = py + Math.round((ph - bill.length * pitch) / 2);
+      bill.forEach(([tm, who], k) => {
+        const ry = oy + k * pitch, sold = k === D.sold.index;
+        s += tick(P, bx, ry + (pitch - 17) / 2, 20, tk);
+        s += t(P, { f: 'm', x: bx + 36, y: ry + (pitch - 16) / 2, size: 12, c: K.quiet, h: tm });
+        s += t(P, { f: 'm', x: bx + 96, y: ry + (pitch - 16) / 2, size: 12, c: K.ink, h: who });
+        if (sold) {
+          s += t(P, { f: 'm', right: px + pw - 24, y: ry + (pitch - 16) / 2, size: 12, wt: 500, c: K.ink, h: D.sold.label });
+          s += tick(P, px + pw - 24 - 58 - 38, ry + (pitch - 24) / 2 - 2, 28, tk);
+        }
+      });
+    } else {
+      const pitch = a4 ? 40 : 36, oy = py + Math.round((ph - D.fine.length * pitch) / 2);
+      D.fine.forEach((l, k) => {
+        const ry = oy + k * pitch;
+        s += tick(P, bx, ry + (pitch - 17) / 2, 20, tk);
+        s += t(P, { x: bx + 36, y: ry + (pitch - 24) / 2, w: pw - 96, size: 16, line: 24, c: K.ink, h: l });
+      });
+    }
+    // face and size, at the right
+    s += t(P, { x: sx, y: y + 20, w: sw, size: 16, line: 24, wt: 500, c: 'ink', h: r.face });
+    s += t(P, { f: 'm', x: sx, y: y + 48, w: sw, size: 12, c: 'ink', h: r.cut });
+    s += t(P, { x: sx, y: y + 72, w: sw, size: 12, line: 16, c: 'quiet', h: r.note });
   });
-  const lx = x + w + 24, tx = a4 ? lx + 28 : g.col(7) + 28;
-  spec.forEach(([k, yy, label], i) => {
-    const ty = a4 ? y0 + 96 + i * 120 : y0 + 56 + i * 96;
-    s += rect(P, { x: x + w - pad / 2, y: Math.min(yy, ty + 12), w: 0, h: 0 });
-    s += hr(P, x + w - 6, yy, (a4 ? lx : g.col(7)) - (x + w) + 6, 'ink');
-    if (Math.abs(ty + 12 - yy) > 2) s += rect(P, { x: a4 ? lx : g.col(7), y: Math.min(yy, ty + 12), w: 1, h: Math.abs(ty + 12 - yy), bg: 'ink' });
-    s += hr(P, a4 ? lx : g.col(7), ty + 12, 16, 'ink');
-    if (a4) s += t(P, { f: 'm', x: tx, y: ty, size: 12, c: 'ink', h: up(k) }) + t(P, { f: 'm', x: tx, y: ty + 16, size: 12, c: 'quiet', h: label }) + t(P, { x: tx, y: ty + 32, w: g.right - tx, size: 12, line: 16, c: 'quiet', h: D.uses[i] });
-    else s += t(P, { x: tx, y: ty, size: 16, line: 24, wt: 500, c: 'ink', h: k }) + t(P, { f: 'm', x: tx, y: ty + 24, size: 12, c: 'quiet', h: label }) + t(P, { x: tx, y: ty + 44, w: g.span(4), size: 16, line: 24, c: 'quiet', h: D.uses[i] });
-  });
+  s += hr(P, x0, g.liveBottom, g.inner, 'ink');
   return dlFrame(P, s);
 }
 

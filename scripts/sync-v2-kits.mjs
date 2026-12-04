@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// Copies the v2 guideline kits (the book library and its themes) into api/_lib/exportThemes/v2, which the export route serves
-// (api/_lib/exportThemes/v2/index.js). Run it again after the kits change; it replaces the copied folders whole.
+// Copies the v2 guideline kits (the book library and its themes) into api/_lib/exportThemes/fonts/v2, which the export route serves
+// through api/_lib/exportThemes/v2/index.js. They read fonts and pictures from disk, and the font folder is the one the function bundle carries. Run it again after the kits change; it replaces the copied folders whole.
 //
 //   node scripts/sync-v2-kits.mjs --from <kits folder>
 //
@@ -13,7 +13,7 @@ import { fileURLToPath } from 'node:url'
 
 export const V2_THEME_FOLDERS = ['38_foundry', '39_dispatch', '40_doorlist', '41_harvest', '42_fieldwork']
 const IMAGES = '05_board/16_kit_images_2026_12_01'
-const OUT = join(dirname(fileURLToPath(import.meta.url)), '..', 'api', '_lib', 'exportThemes', 'v2')
+const OUT = join(dirname(fileURLToPath(import.meta.url)), '..', 'api', '_lib', 'exportThemes', 'fonts', 'v2')
 
 // Code, fonts, licences and pictures only.
 const KEEP = /\.(m?js|woff2?|ttf|otf|txt|webp|png|jpe?g|svg)$/i
@@ -82,7 +82,6 @@ function main() {
   }
   for (const [file, find, put] of PATCHES) patch(file, find, put)
   for (const p of walk(OUT)) {
-    if (/[\\/]v2[\\/](index|userBrand)\.js$/.test(p)) continue
     const src = readFileSync(p, 'utf8')
     const next = CREDIT.reduce((s, [a, b]) => s.replace(a, b), src)
     if (next !== src) writeFileSync(p, next)

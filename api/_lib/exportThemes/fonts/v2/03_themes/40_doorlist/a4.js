@@ -5,11 +5,11 @@
 import { rect, t, hr, kit, logoHtml, esc, tones } from '../../08_v2_book/lib/blocks.js';
 import { mix } from '../../08_v2_book/lib/tones.js';
 import { TITLES as PAGE_TITLES } from '../../08_v2_book/lib/pagelist.js';
-import { pad2, hhmm, edge, ew, fitW, pal, slot, dsp, poster, bleed, dlFrame, crowdArt } from './tokens.js';
+import { pad2, hhmm, edge, ew, fitW, pal, slot, dsp, poster, bleed, dlFrame, crowdArt, tick, tickRule, tickInk } from './tokens.js';
 import { svgBox, fitBox, big, tape, INK, up, fill, CAP, rnd, chalkLine, chalkBox, keep } from './restyle.js';
 
 // the plain numeral square every divider carries bottom-right (the A4 grid has six columns, so it sits on the right margin)
-const numSq = (P, n, bg, fg) => { const g = P.g, y = g.liveBottom - 84; return rect(P, { x: g.right - 84, y, w: 84, h: 84, bg }) + dsp(P, { x: g.right - 84, base: y + 59, size: 48, line: 48, w: 84, ta: 'center', c: fg, h: String(n) }); };
+const numSq = (P, n, bg, fg) => { const g = P.g, y = g.liveBottom - 84 - 24; return rect(P, { x: g.right - 84, y, w: 84, h: 84, bg }) + dsp(P, { x: g.right - 84, base: y + 59, size: 48, line: 48, w: 84, ta: 'center', c: fg, h: String(n) }) + tickRule(P, g.right - 176, y + 86, 176, tickInk(P.theme, P.ground)); };
 
 // ---------------------------------------------------------------- contents: the pub chalkboard, standing up
 export function contents(theme, size, ctx) {
@@ -203,8 +203,7 @@ export function words(theme, size, ctx) {
   list.forEach((w, i) => {
     const y = sy + hh + i * rh;
     s += hr(P, sx, y, sw, q.N.hair);
-    s += rect(P, { x: sx + 32, y: y + 22, w: 28, h: 28, bd: q.night, bw: 2 });
-    s += rect(P, { x: sx + 28, y: y + 12, w: 40, h: 40, html: `<svg width="40" height="40" viewBox="0 0 36 36"><path d="M6 20L14 28L31 6" fill="none" stroke="${q.night}" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>` });
+    s += tick(P, sx + 28, y + 16, 44, q.red);
     s += dsp(P, { x: tx, y: y + 14, w: tw, size: 24, line: 32, c: q.night, html: keep(w.write) });
     s += t(P, { f: 'm', x: tx, y: y + 82, size: 12, c: q.N.quiet, h: Wd.not });
     s += t(P, { x: tx, y: y + 98, w: tw, size: 16, line: 24, c: q.N.quiet, st: 'text-decoration:line-through;text-decoration-thickness:2px;', h: w.not });

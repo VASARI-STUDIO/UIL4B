@@ -43,90 +43,109 @@ export const openColour = page('pink', (P, L) => {
   return s;
 });
 
-// ---------------------------------------------------------------- 14 palette. Layout: slabs by share
+// ---------------------------------------------------------------- 14 palette. Layout: test pours
+// Each colour but Pink is a test pour: a block of Bottle glass, a Wax-coloured fill line a third down, and a band of the colour itself
+// carrying its HEX, RGB, CMYK and OKLCH. Pink is the label stock, so it sits as the label on its own glass tile. The strip is the share of the book.
+const pour = (P, x, y, w, h, c) => {
+  const ik = inkOn(c.hex), fl = Math.round(h * 0.34), hl = mix(C.bottle, C.wax, 0.35);
+  let s = rect(P, { x, y, w, h, bg: C.bottle, st: 'border-radius:0 0 4px 4px;' });
+  s += rect(P, { x: x + Math.round(w * 0.07), y: y + Math.round(h * 0.07), w: 2, h: Math.round(h * 0.18), bg: hl });
+  s += rect(P, { x: x + 6, y: y + fl, w: w - 12, h: h - fl - 6, bg: c.hex, bd: C.bottleHair });
+  s += rect(P, { x, y: y + fl, w, h: 1, bg: C.glass });
+  [c.hex, `rgb ${rgbText(c.hex)}`, `cmyk ${cmykText(c.hex)}`, `oklch ${oklchText(c.hex)}`].forEach((v, i) => { s += tx(P, 'VAL', { x: x + 16, base: y + fl + 30 + i * 18, c: ik, h: v }); });
+  return s;
+};
 export const palette = page('wax', (P, L) => {
-  const th = P.theme, cs = th.colours, a4 = L.a4, tot = share(th);
+  const th = P.theme, a4 = L.a4, tot = share(th), pk = th.colours.find((c) => c.hex.toUpperCase() === C.pink), pours = th.colours.filter((c) => c !== pk);
   let s = tx(P, 'TEXT', { x: 40, base: 96, c: 'ink', h: COPY.palette });
-  const long = a4 ? 860 : 1200, y0 = a4 ? 130 : 120, bar = a4 ? 0 : 350;
+  const cols = a4 ? 3 : 6, gap = a4 ? 21 : 12, tw = Math.floor((1200 - (a4 ? 486 : 0) - (cols - 1) * gap) / cols), th_ = a4 ? 220 : 260, y0 = a4 ? 130 : 116, pitch = a4 ? 340 : 0;
+  pours.forEach((c, i) => {
+    const x = 40 + (i % cols) * (tw + gap), y = y0 + Math.floor(i / cols) * pitch;
+    s += pour(P, x, y, tw, th_, c) + tx(P, 'D3', { x, base: y + th_ + 36, c: 'ink', h: c.name });
+    s += lines(P, 'SMALL', c.role, tw, { x, base: y + th_ + 62, c: 'quiet' }).html;
+  });
+  // the label on its own glass tile
+  const py = a4 ? 790 : 492, lw = a4 ? 340 : 380, ph = Math.round(lw / 3) + 48, pw = lw + 48;
+  s += rect(P, { x: 40, y: py, w: pw, h: ph, bg: C.bottle, st: 'border-radius:0 0 4px 4px;' });
+  s += label(P, 64, py + 24, lw, { no: 'No. 5', scent: pk.name, vals: [`${pk.hex}   rgb ${rgbText(pk.hex)}   cmyk ${cmykText(pk.hex)}`, `${pk.hex}   rgb ${rgbText(pk.hex)}`] });
+  if (!a4) s += tx(P, 'VAL', { x: 40, base: py + ph + 22, c: 'quiet', h: `${pk.name}  oklch ${oklchText(pk.hex)}` });
+  else {
+    s += lines(P, 'SMALL', pk.role, 250, { x: 484, base: py + 38, c: 'quiet' }).html;
+    [pk.hex, `rgb ${rgbText(pk.hex)}`, `cmyk ${cmykText(pk.hex)}`, `oklch ${oklchText(pk.hex)}`].forEach((v, i) => { s += tx(P, 'VAL', { x: 484, base: py + 92 + i * 18, c: 'ink', h: v }); });
+  }
+  // the share of the book
+  const sx = a4 ? 40 : 40 + pw + 48, sw = a4 ? 714 : 1240 - sx, sy = a4 ? 1022 : 532;
+  s += tx(P, 'SMALL', { x: sx, base: sy - 12, c: 'quiet', h: 'Share of the book' });
   let at = 0;
-  cs.forEach((c, i) => {
-    const sz = i === cs.length - 1 ? long - at : Math.round((c.share / tot) * long), ik = inkOn(c.hex), pct = `${Math.round((c.share / tot) * 100)}%`;
-    const isWax = c.hex.toUpperCase() === C.wax;
-    if (!a4) {
-      const x = 40 + at;
-      s += rect(P, { x, y: y0, w: sz, h: bar, bg: c.hex });
-      if (isWax) s += rect(P, { x, y: y0, w: sz, h: bar, bd: C.seam });
-      if (sz >= 140) { s += tx(P, 'D3', { x: x + 16, base: y0 + 48, c: ik, h: c.name }) + tx(P, 'VAL', { x: x + 16, base: y0 + bar - 34, c: ik, h: c.hex }) + tx(P, 'VAL', { x: x + 16, base: y0 + bar - 16, c: ik, h: pct }); }
-      else { s += vt(P, 'SMALL', { x: x + 12, y: y0 + bar - 16, c: ik, h: c.name }) + vt(P, 'VAL', { x: x + 34, y: y0 + bar - 16, c: ik, h: c.hex }); }
-      const ry = 500 + i * 24;
-      s += hr(P, 40, ry, 1200) + tx(P, 'SMALL', { x: 40, base: ry + 17, c: 'ink', h: c.name }) + tx(P, 'SMALL', { x: 150, base: ry + 17, c: 'quiet', h: c.role });
-      [[600, c.hex], [682, `rgb ${rgbText(c.hex)}`], [822, `cmyk ${cmykText(c.hex)}`], [962, `oklch ${oklchText(c.hex)}`]].forEach(([x2, v]) => { s += tx(P, 'VAL', { x: x2, base: ry + 17, c: 'ink', h: v }); });
-    } else {
-      const y = y0 + at;
-      s += rect(P, { x: 40, y, w: 714, h: sz, bg: c.hex });
-      if (isWax) s += rect(P, { x: 40, y, w: 714, h: sz, bd: C.seam });
-      s += tx(P, sz < 60 ? 'SMALL' : 'D3', { x: 56, base: y + (sz < 60 ? sz / 2 + 5 : 46), c: ik, h: c.name });
-      if (sz >= 100) s += lines(P, 'SMALL', c.role, 260, { x: 56, base: y + 74, c: ik }).html;
-      const vy = y + Math.round((sz - 34) / 2) + 13;
-      s += tx(P, 'VAL', { x: 400, base: vy, c: ik, h: `${c.hex}   rgb ${rgbText(c.hex)}   ${pct}` }) + tx(P, 'VAL', { x: 400, base: vy + 18, c: ik, h: `cmyk ${cmykText(c.hex)}   oklch ${oklchText(c.hex)}` });
-    }
-    at += sz;
+  th.colours.forEach((c, i) => {
+    const w = i === th.colours.length - 1 ? sw - at : Math.round((c.share / tot) * sw), x = sx + at, ik = inkOn(c.hex);
+    s += rect(P, { x, y: sy, w, h: 40, bg: c.hex });
+    if (c.hex.toUpperCase() === C.wax) s += rect(P, { x, y: sy, w, h: 40, bd: C.seam });
+    s += tx(P, 'VAL', { x: x + 6, base: sy + 25, c: ik, h: `${Math.round((c.share / tot) * 100)}%` }) + tx(P, 'SMALL', { x, base: sy + 62, c: 'ink', h: c.name });
+    at += w;
   });
   return s;
 });
 
 // ---------------------------------------------------------------- 15 system. Layout: one page, two themes
-const leaders = (P, x, y, w, h, pts, c) => svgAt(P, x, y, w, h, pts.map((p) => `<polyline points="${p.map(([a, b]) => `${a - x},${b - y}`).join(' ')}" fill="none" stroke="${c}" stroke-width="1"/>`).join(''));
+// Eight dots sit on the elements themselves; each leader runs right to its token in the same order as the dots, so none crosses.
 function screen(P, x, y, w, R) {
-  const k = w / 390, h = Math.round((w * 512) / 312), th = P.theme, g = Math.round(16 * k);
-  let s = rect(P, { x, y, w, h, bg: R.surface, bd: R.border });
+  const k = w / 390, th = P.theme, g = Math.round(16 * k), A = {};
   const wm = wordSvg(th, 'cullet', 18, R.text, {});
-  s += rect(P, { x: x + g, y: y + Math.round(13 * k) + 4, w: wm.w, h: 18, html: wm.svg }) + tx(P, 'SMALL', { right: x + w - g, base: y + Math.round(31 * k) + 2, c: R.text, h: 'Bag (1)' });
-  const barY = y + Math.round(46 * k);
+  const barY = y + Math.max(Math.round(46 * k), 42);
+  let s = '';
+  s += rect(P, { x: x + g, y: barY - 14 - 18, w: wm.w, h: 18, html: wm.svg }) + tx(P, 'SMALL', { right: x + w - g, base: barY - 14, c: R.text, h: 'Bag (1)' });
   s += rect(P, { x, y: barY, w, h: 1, bg: R.border });
   const py = barY + g, ph = Math.round(190 * k) + 20, pw = w - 2 * g;
   s += rect(P, { x: x + g, y: py, w: pw, h: ph, bg: R.raised });
   const tw = Math.round(pw * 0.42), thh = Math.round(tw * 1.1);
   s += tumbler(P, x + g + Math.round((pw - tw) / 2), py + Math.round((ph - thh) / 2), tw, thh, { label: { no: 'No. 4', scent: 'Smoke', vals: valsOf('M', 1127, '27.11.26') }, k: Math.round(tw * 0.82) / 588 });
-  const ny = py + ph + 30;
-  s += tx(P, 'TEXT', { x: x + g, base: ny, c: R.text, h: 'No. 4 Smoke', wt: 600 }) + tx(P, 'SMALL', { x: x + g, base: ny + 22, c: R.quiet, h: 'birch tar, black tea, leather' });
-  const by = ny + 40, bw = Math.round((pw - 2 * 8) / 3), bh = Math.round(46 * k) + 8;
+  const ny = py + ph + 30, nm = 'No. 4 Smoke', qt = 'birch tar, black tea, leather';
+  s += tx(P, 'TEXT', { x: x + g, base: ny, c: R.text, h: nm, wt: 600 }) + tx(P, 'SMALL', { x: x + g, base: ny + 22, c: R.quiet, h: qt });
+  const by = ny + 40, bw = Math.round((pw - 2 * 8) / 3), bh = Math.max(Math.round(46 * k) + 8, 46);
   [['S', '30 h'], ['M', '60 h'], ['L', '110 h']].forEach(([n, hr_], i) => {
     const bx = x + g + i * (bw + 8), cur = n === 'M';
     s += rect(P, { x: bx, y: by, w: bw, h: bh, bd: cur ? R.text : R.border, bw: cur ? 2 : 1 });
     s += tx(P, 'SMALL', { x: bx + 10, base: by + 20, c: R.text, h: n }) + tx(P, 'VAL', { x: bx + 10, base: by + 38, c: R.quiet, h: hr_ });
   });
-  const cy = by + bh + 14, ch = Math.round(46 * k) + 6;
+  const cy = by + bh + 14, ch = Math.round(46 * k) + 6, lab = 'Add to cart, $64', lw = adv(th, 'b', 600, lab, 13, 0.01);
   s += rect(P, { x: x + g - 3, y: cy - 3, w: pw + 6, h: ch + 6, bd: R.focus, bw: 2 });
   s += rect(P, { x: x + g, y: cy, w: pw, h: ch, bg: R.action });
-  s += tx(P, 'SMALL', { x: x + g, w: pw, ta: 'center', base: cy + ch / 2 + 5, c: R.actionLabel, h: 'Add to cart, $64', wt: 600 });
-  // anchors on the screen's right edge for the eight tokens
-  const A = [y + 6, py + 14, ny - 8, ny + 14, barY, cy + ch / 2, cy + ch / 2 + 6, cy - 6];
-  return { html: s, A, h };
+  s += tx(P, 'SMALL', { x: x + g, w: pw, ta: 'center', base: cy + ch / 2 + 5, c: R.actionLabel, h: lab, wt: 600 });
+  const h = cy + ch + g + 3 - y;
+  s = rect(P, { x, y, w, h, bg: R.surface, bd: R.border }) + s;
+  // dots: [x, y, on Pink]
+  A.ground = [x + w - 14, y + 14]; A.seam = [x + w - 14, barY]; A.raised = [x + g + pw - 12, py + 12];
+  A.text = [Math.round(x + g + adv(th, 'b', 600, nm, 18) + 12), ny - 6]; A.quiet = [Math.round(x + g + adv(th, 'b', 500, qt, 13, 0.01) + 12), ny + 18];
+  A.focus = [x + g + pw - 16, cy - 2]; A.action = [x + g + pw - 16, cy + 10, 1]; A.actionText = [Math.round(x + g + pw / 2 + lw / 2 + 12), cy + ch / 2, 1];
+  return { html: s, A, h, right: x + w };
 }
 export const system = page('wax', (P, L) => {
-  const th = P.theme, a4 = L.a4, RD = th.roles.dark, RL = th.roles.light;
-  const names = ['Ground', 'Raised', 'Text', 'Quiet', 'Seam', 'Action', 'Action text', 'Focus'];
-  const vals = (R) => [[R.surface, null], [R.raised, R.surface], [R.text, R.surface], [R.quiet, R.surface], [R.border, R.surface], [R.action, R.surface], [R.actionLabel, R.action], [R.focus, R.surface]];
+  const a4 = L.a4, RD = P.theme.roles.dark, RL = P.theme.roles.light;
+  const T = [['ground', 'Ground'], ['seam', 'Seam'], ['raised', 'Raised'], ['text', 'Text'], ['quiet', 'Quiet'], ['focus', 'Focus'], ['action', 'Action'], ['actionText', 'Action text']];
+  const vals = (R) => ({ ground: [R.surface, null], raised: [R.raised, R.surface], text: [R.text, R.surface], quiet: [R.quiet, R.surface], seam: [R.border, R.surface], action: [R.action, R.surface], actionText: [R.actionLabel, R.action], focus: [R.focus, R.surface] });
   let s = '';
   const half = (R, x, y, w, lx, ly, pitch, ink, quiet, lc) => {
     const sc = screen(P, x, y, w, R), v = vals(R);
     s += sc.html;
-    v.forEach(([hex, on], i) => {
-      const ry = ly + i * pitch, ax = x + w;
-      s += tx(P, 'VAL', { x: lx, base: ry + 12, c: quiet, h: String(i + 1) }) + tx(P, 'SMALL', { x: lx + 24, base: ry + 12, c: ink, h: names[i] });
+    let dots = '', lead = '';
+    T.forEach(([key, name], i) => {
+      const [hex, on] = v[key], ry = ly + i * pitch, [ax, ay, pk] = sc.A[key], ex = sc.right + 14, ty = ry + 8;
+      s += tx(P, 'VAL', { x: lx, base: ry + 12, c: quiet, h: String(i + 1) }) + tx(P, 'SMALL', { x: lx + 24, base: ry + 12, c: ink, h: name });
       s += tx(P, 'VAL', { x: lx + 24, base: ry + 30, c: quiet, h: `${hex}${on ? '  ' + ratioText(hex, on) : ''}` });
-      s += leaders(P, ax, Math.min(sc.A[i], ry + 8), lx - ax, Math.abs(sc.A[i] - ry - 8) + 1, [[[ax, sc.A[i]], [ax + 14, sc.A[i]], [lx - 10, ry + 8], [lx - 4, ry + 8]]], lc);
+      lead += `<polyline points="${ax - 40},${ay - 40} ${ex - 40},${ay - 40} ${lx - 12 - 40},${ty - 40} ${lx - 4 - 40},${ty - 40}" fill="none" stroke="${lc}" stroke-width="1"/>`;
+      dots += `<circle cx="${ax - 40}" cy="${ay - 40}" r="3" fill="${pk ? C.soot : ink}"/>`;
     });
+    s += svgAt(P, 40, 40, P.L.W - 80, P.L.H - 80, lead + dots);
   };
   if (!a4) {
     s += rect(P, { x: 0, y: 0, w: 640, h: 720, bg: C.bottle });
-    half(RD, 40, 104, 312, 410, 120, 62, RD.text, RD.quiet, C.bottleHair);
-    half(RL, 680, 104, 312, 1050, 120, 62, RL.text, RL.quiet, C.seam);
+    half(RD, 40, 104, 312, 410, 120, 62, RD.text, RD.quiet, C.glass);
+    half(RL, 680, 104, 312, 1050, 120, 62, RL.text, RL.quiet, C.smoke);
   } else {
     s += rect(P, { x: 0, y: 0, w: 794, h: 561, bg: C.bottle });
-    half(RD, 40, 70, 260, 350, 100, 52, RD.text, RD.quiet, C.bottleHair);
-    half(RL, 40, 611, 260, 350, 641, 52, RL.text, RL.quiet, C.seam);
+    half(RD, 40, 70, 260, 350, 100, 52, RD.text, RD.quiet, C.glass);
+    half(RL, 40, 611, 260, 350, 641, 52, RL.text, RL.quiet, C.smoke);
   }
   return s;
 }, { headInk: () => C.glass });
@@ -154,7 +173,7 @@ export const tints = page('wax', (P, L) => {
 // ---------------------------------------------------------------- 17 wheel. Layout: hue arc
 export const wheel = page('bottle', (P, L) => {
   const th = P.theme, a4 = L.a4, cs = th.colours.map((c) => ({ ...c, o: oklch(c.hex) })), glass = C.glass;
-  const R = a4 ? 300 : 285, cx = a4 ? 397 : 950, cy = a4 ? 820 : 620, cmax = 0.06, RL = R + 24;
+  const R = a4 ? 335 : 285, cx = a4 ? 397 : 950, cy = a4 ? 985 : 620, cmax = 0.06, RL = R + 24;
   const at = (r, deg) => [cx + r * Math.cos((deg * Math.PI) / 180), cy - r * Math.sin((deg * Math.PI) / 180)];
   let svg = `<line x1="${R}" y1="${R}" x2="${3 * R}" y2="${R}" stroke="${glass}" stroke-width="1" transform="translate(${-R},0)"/>`;
   let s = '';
@@ -168,8 +187,8 @@ export const wheel = page('bottle', (P, L) => {
   for (let i = la.length - 2; i >= 0; i--) la[i] = Math.min(la[i], la[i + 1] - 15);
   const lead = [];
   ord.forEach((c, i) => {
-    const d = at(Math.min(1, c.o.c / cmax) * R, c.o.h), rim = at(R + 8, c.o.h), lab = at(RL - 14, la[i]), tp = at(RL, la[i]);
-    lead.push([d, rim, lab]);
+    const d = at(Math.min(1, c.o.c / cmax) * R, c.o.h), lab = at(RL - 12, la[i]), tp = at(RL, la[i]);
+    lead.push([d, lab]);
     s += rect(P, { x: d[0] - 6, y: d[1] - 6, w: 12, h: 12, bg: c.hex, bd: glass, r: 6 });
     const w = adv(th, 'b', 500, c.name, 13, 0.01);
     s += tx(P, 'SMALL', { x: Math.round(tp[0] - w / 2), base: Math.round(tp[1] + 4), c: 'ink', h: c.name });
@@ -300,25 +319,36 @@ export const scale = page('wax', (P, L) => {
 
 // ---------------------------------------------------------------- 24 type-use. Layout: label at 4x with callouts
 export const typeUse = page('bottle', (P, L) => {
-  const th = P.theme, a4 = L.a4, w = a4 ? 714 : 894, k = w / 588, lx = 40, ly = a4 ? 200 : 200, h = Math.round(w / 3), pad = Math.round((w * 3) / 90);
-  let s = tx(P, 'D3', { x: 40, base: a4 ? 120 : 120, c: 'ink', h: COPY.useHead });
+  const th = P.theme, a4 = L.a4, w = a4 ? 714 : 894, k = w / 588, lx = 40, ly = a4 ? 190 : 200, h = Math.round(w / 3), pad = Math.round((w * 3) / 90);
+  let s = tx(P, 'D3', { x: 40, base: 120, c: 'ink', h: COPY.useHead });
   const wmw = adv(th, 'd', 700, 'cullet', 18 * k, -0.03), mm = wmw / (w / 90), pt = ((13 / 588) * 90) / 0.3528;
   s += label(P, lx, ly, w, { no: 'No. 4', scent: 'Smoke', vals: valsOf('L', 1127, '27.11.26'), k });
+  s += rect(P, { x: lx + pad, y: ly + pad, w: w - 2 * pad, h: h - 2 * pad, bd: C.soot, st: 'opacity:.35;border-style:dashed;' });
   const notes = COPY.useNotes.map(([n, d]) => [n, d === 'wm' ? `Familjen Grotesk 700, ${mm.toFixed(0)} mm wide` : d === 'vals' ? `Chivo Mono, ${pt.toFixed(1)} pt on the real label` : d]);
   if (!a4) {
-    const r1 = ly + pad + 15 * k, mid = ly + h / 2 - 2, r3 = ly + h - pad - 4 * k, gx = 934, ex = 958;
+    const r1 = ly + pad + 15 * k, mid = ly + h / 2 - 2, r3 = ly + h - pad - 4 * k, ex = 958, gx = lx + w + 24, sz = 32 * k;
+    const noW = adv(th, 'm', 400, 'No. 4', 13 * k), scW = adv(th, 'd', 600, 'Smoke', sz, -0.01), vW = adv(th, 'm', 400, valsOf('L', 1127, '27.11.26')[0], 13 * k);
     const ys = [ly - 32, r1 - 8, mid, r3 - 6, ly + h + 28];
+    // leaders: [dot, ...points to the callout column]
+    const lead = [
+      [[lx + pad + wmw / 2, ly + pad + 4], [lx + pad + wmw / 2, ys[0]], [ex, ys[0]]],
+      [[lx + w - pad - noW - 12, r1 - 8], [ex, r1 - 8]],
+      [[lx + pad + scW + 12, mid], [ex, mid]],
+      [[lx + pad + vW + 12, r3 - 6], [ex, r3 - 6]],
+      [[lx + w / 2, ly + h - pad / 2], [lx + w / 2, ys[4]], [ex, ys[4]]],
+    ];
     let svg = '';
-    const g = C.glass, so = C.soot;
-    // 1 wordmark: up and across; 2 number, 3 scent, 4 values: straight across; 5 padding: a bracket under the label
-    const lead = [[[lx + pad + wmw / 2, ly + pad + 2], [lx + pad + wmw / 2, ly - 32], [ex, ly - 32]], [[lx + w - pad, r1 - 8], [gx + 24, r1 - 8]], [[lx + pad + 330, mid], [gx + 24, mid]], [[lx + pad + 560, r3 - 6], [gx + 24, r3 - 6]], [[lx, ly + h + 28], [lx + pad, ly + h + 28]], [[lx + pad, ly + h + 28], [ex, ly + h + 28]]];
-    lead.forEach((p, i) => { svg += `<polyline points="${p.map(([a, b]) => `${(a - 40).toFixed(1)},${(b - 120).toFixed(1)}`).join(' ')}" fill="none" stroke="${i && i < 4 ? g : g}" stroke-width="1"/>`; });
+    lead.forEach((p) => { svg += `<polyline points="${p.map(([a, b]) => `${(a - 40).toFixed(1)},${(b - 120).toFixed(1)}`).join(' ')}" fill="none" stroke="${C.glass}" stroke-width="1"/><circle cx="${(p[0][0] - 40).toFixed(1)}" cy="${(p[0][1] - 120).toFixed(1)}" r="3" fill="${C.soot}"/>`; });
     s += svgAt(P, 40, 120, 960, 480, svg);
     notes.forEach(([n, d], i) => { s += tx(P, 'SMALL', { x: 970, base: ys[i] + 4, c: 'ink', h: n }) + tx(P, 'VAL', { x: 970, base: ys[i] + 22, c: 'quiet', h: d }); });
   } else {
+    const spec = [['d', 700, -0.03, 'cullet'], ['m', 400, 0, 'No. 4'], ['d', 600, -0.01, 'Smoke'], ['m', 400, 0, '600 g'], null];
     notes.forEach(([n, d], i) => {
-      const y = 560 + i * 72;
-      s += hr(P, 40, y, 714, 'hair') + tx(P, 'SMALL', { x: 40, base: y + 28, c: 'ink', h: n }) + tx(P, 'VAL', { x: 40, base: y + 50, c: 'quiet', h: d });
+      const y = 500 + i * 96;
+      s += hr(P, 40, y, 714, 'hair') + tx(P, 'SMALL', { x: 40, base: y + 36, c: 'ink', h: n }) + tx(P, 'VAL', { x: 40, base: y + 60, c: 'quiet', h: d });
+      const sp = spec[i];
+      if (sp) s += tx(P, 'D3', { right: 754, base: y + 52, c: 'ink', h: sp[3], f: sp[0], wt: sp[1], ls: sp[2] });
+      else s += rect(P, { x: 754 - 96, y: y + 28, w: 96, h: 40, bd: C.glass, st: 'border-style:dashed;' });
     });
   }
   return s;
@@ -335,15 +365,15 @@ export const openGraphic = page('bottle', (P, L) => {
 
 // ---------------------------------------------------------------- 26 device. Layout: three sizes on three tumblers
 export const device = page('wax', (P, L) => {
-  const a4 = L.a4, sc = a4 ? 2.6 : 3.6, base = a4 ? 560 : 560, xs = a4 ? [40, 247, 493] : [40, 360, 770];
+  const a4 = L.a4, sc = a4 ? 2.7 : 4, base = a4 ? 520 : 590, xs = a4 ? [40, 242, 484] : [40, 360, 760];
   let s = hr(P, 40, base, L.R - 40, 'seam');
   SIZES.forEach(([sz, wax, dim, hmm, wmm, no, scent, batch], i) => {
     const w = Math.round(wmm * sc), h = Math.round(hmm * sc), lw = Math.round(w * 0.82);
     s += tumbler(P, xs[i], base - h, w, h, { label: { no: `No. ${no}`, scent, vals: valsOf(sz, batch, '03.12.26') }, k: lw / 588 });
-    s += tx(P, 'VAL', { x: xs[i], base: base + 40, c: 'quiet', h: `${wax}  ${dim}  label ${sz}` });
+    s += tx(P, 'VAL', { x: xs[i], base: base + 34, c: 'ink', h: `${wax}  label ${sz}` }) + tx(P, 'VAL', { x: xs[i], base: base + 52, c: 'quiet', h: dim });
   });
   if (!a4) COPY.rules.forEach((r, i) => { s += tx(P, 'TEXT', { x: 40, base: 130 + i * 36, c: 'ink', h: r }); });
-  else COPY.rules.forEach((r, i) => { s += tx(P, 'D3', { x: 40, base: 800 + i * 64, c: 'ink', h: r }); });
+  else COPY.rules.forEach((r, i) => { s += tx(P, 'D3', { x: 40, base: 720 + i * 72, c: 'ink', h: r }); });
   return s;
 });
 
@@ -355,6 +385,8 @@ function drawGrid(P, x, y, s, g, ink, fill) {
   (g.rows || []).forEach((r) => { out += rect(P, { x: Math.round(x + g.M * s), y: Math.round(y + r * s), w: Math.round((g.W - 2 * g.M) * s), h: 1, bg: ink }); });
   return out;
 }
+const rowsOn = (P, lx, ly) => [['1  wordmark, number', '8 mm', 0, 32], ['2  scent', '9 mm', 32, 36], ['3  values', '7 mm', 68, 28]].map(([n, mm, top, hh]) => tx(P, 'VAL', { x: lx + 24, base: ly + 12 + top + Math.round(hh / 2) + 5, c: C.soot, h: n }) + tx(P, 'VAL', { right: lx + 360 - 24, base: ly + 12 + top + Math.round(hh / 2) + 5, c: C.soot, h: mm })).join('');
+const dim = (P, x, y, w, text, ty) => rect(P, { x, y, w, h: 1, bg: C.glass }) + rect(P, { x, y: y - 4, w: 1, h: 9, bg: C.glass }) + rect(P, { x: x + w, y: y - 4, w: 1, h: 9, bg: C.glass }) + tx(P, 'VAL', { x: x + 2, base: ty, c: 'quiet', h: text });
 export const grid = page('bottle', (P, L) => {
   const a4 = L.a4, fill = C.bottleRaised, ink = C.bottleHair, q = 'quiet';
   const wide = { W: 1280, H: 720, M: 40, n: 8, cw: 129, gut: 24, rows: [40, 182, 206, 348, 372, 514, 538, 680] };
@@ -363,11 +395,11 @@ export const grid = page('bottle', (P, L) => {
   if (!a4) {
     const sc = 0.6, gx = 40, gy = 110;
     s += drawGrid(P, gx, gy, sc, wide, C.glass, fill);
-    s += tx(P, 'VAL', { x: gx + 8, base: gy - 10, c: q, h: '40' }) + tx(P, 'VAL', { x: gx + 24 + 8, base: gy - 10, c: q, h: '129' }) + tx(P, 'VAL', { x: gx + 24 + 77 + 2, base: gy - 26, c: q, h: '24' });
+    s += dim(P, gx, gy - 14, 24, '40', gy - 22) + dim(P, gx + 24, gy - 14, 77, '129', gy - 22) + dim(P, gx + 101, gy - 14, 14, '', gy - 22) + tx(P, 'VAL', { x: gx + 121, base: gy - 10, c: q, h: '24' });
     s += tx(P, 'VAL', { x: gx, base: gy + 432 + 28, c: q, h: '1280 x 720 px   margin 40   8 columns of 129   gutter 24' }) + tx(P, 'VAL', { x: gx, base: gy + 432 + 48, c: q, h: '4 rows of 142   gutter 24   baseline 8' });
-    const lx = 850, ly = 170, k = 4;
+    const lx = 850, ly = 128, k = 4;
     s += rect(P, { x: lx, y: ly, w: 360, h: 120, bg: C.pink, cls: 'label' }) + rect(P, { x: lx + 12, y: ly + 12, w: 336, h: 96, bd: C.soot, st: 'opacity:.55;' }) + rect(P, { x: lx + 12, y: ly + 12 + 32, w: 336, h: 1, bg: C.soot, st: 'opacity:.55;' }) + rect(P, { x: lx + 12, y: ly + 12 + 68, w: 336, h: 1, bg: C.soot, st: 'opacity:.55;' });
-    s += tx(P, 'VAL', { x: lx, base: ly - 12, c: q, h: '3 mm' }) + tx(P, 'VAL', { x: lx, base: ly + 120 + 28, c: q, h: '90 x 30 mm, 3 rows, 3 mm padding' }) + tx(P, 'VAL', { x: lx, base: ly + 120 + 48, c: q, h: `${k} px to the mm on this drawing` });
+    s += rowsOn(P, lx, ly) + dim(P, lx, ly - 14, 12, '', ly - 22) + tx(P, 'VAL', { x: lx + 18, base: ly - 10, c: q, h: '3 mm' }) + tx(P, 'VAL', { x: lx, base: ly + 120 + 28, c: q, h: '90 x 30 mm, 3 rows, 3 mm padding' }) + tx(P, 'VAL', { x: lx, base: ly + 120 + 48, c: q, h: `${k} px to the mm on this drawing` });
   } else {
     s += drawGrid(P, 40, 110, 0.5578, wide, C.glass, fill);
     s += tx(P, 'VAL', { x: 40, base: 110 + 402 + 28, c: q, h: '1280 x 720 px   margin 40   8 columns of 129   gutter 24' }) + tx(P, 'VAL', { x: 40, base: 110 + 402 + 48, c: q, h: '4 rows of 142   gutter 24   baseline 8' });
@@ -375,7 +407,7 @@ export const grid = page('bottle', (P, L) => {
     s += tx(P, 'VAL', { x: 40, base: 650 + 337 + 28, c: q, h: '794 x 1123 px   4 columns of 162   gutter 22' });
     const lx = 340, ly = 650;
     s += rect(P, { x: lx, y: ly, w: 360, h: 120, bg: C.pink, cls: 'label' }) + rect(P, { x: lx + 12, y: ly + 12, w: 336, h: 96, bd: C.soot, st: 'opacity:.55;' }) + rect(P, { x: lx + 12, y: ly + 44, w: 336, h: 1, bg: C.soot, st: 'opacity:.55;' }) + rect(P, { x: lx + 12, y: ly + 80, w: 336, h: 1, bg: C.soot, st: 'opacity:.55;' });
-    s += tx(P, 'VAL', { x: lx, base: ly + 148, c: q, h: '90 x 30 mm, 3 rows, 3 mm padding' });
+    s += rowsOn(P, lx, ly) + dim(P, lx, ly - 14, 12, '', ly - 22) + tx(P, 'VAL', { x: lx + 18, base: ly - 10, c: q, h: '3 mm' }) + tx(P, 'VAL', { x: lx, base: ly + 148, c: q, h: '90 x 30 mm, 3 rows, 3 mm padding' }) + tx(P, 'VAL', { x: lx, base: ly + 166, c: q, h: '4 px to the mm on this drawing' });
   }
   return s;
 });

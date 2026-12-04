@@ -37,3 +37,13 @@ export function slot(P, key, x, y, w, h) {
   s += hr(P, x + 24, y + h - 36, w - 48, ink) + t(P, { f: 'm', x: x + 24, y: y + h - 28, size: 12, c: QUIET, h: `${Math.round(w)} X ${Math.round(h)} PX  ILLUSTRATIVE` });
   return s;
 }
+
+// A frame for a placement shot (imagery page). With a master on disk it is the photograph; until then it is a drawing of the fixture in a slot frame:
+// the shot code and kind top left, the box size and a line saying the drawing stands in for the photo at the foot. Copy: theme.brand.rs.shots[key], rs.imagery.foot.
+export function fixtureFrame(P, key, x, y, w, h, svg) {
+  if (FILES[key]) return photo(P, key, x, y, w, h);
+  const [code, kind] = P.theme.brand.rs.shots[key];
+  return rect(P, { x, y, w, h, bg: '#D9D6CE', bd: C.asphalt }) + rect(P, { x, y, w, h, html: svg })
+    + t(P, { f: 'm', x: x + 8, y: y + 6, size: 12, c: QUIET, html: `${esc(code)}&nbsp;&nbsp;${esc(kind)}` })
+    + t(P, { f: 'm', x: x + 8, y: y + h - 24, size: 12, c: QUIET, h: `${Math.round(w)} X ${Math.round(h)} PX  ${P.theme.brand.rs.imagery.foot}` });
+}
