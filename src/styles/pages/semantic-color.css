@@ -570,7 +570,14 @@
   .stc .sc-one-l { font-size: 12px; font-weight: 500; color: var(--t1); }
   .stc .sc-one-try .sc-try { height: 44px; padding: 0 20px; font-size: 14px; }
 }
-@media (prefers-reduced-motion: reduce) { .stc .sc-try, .stc .stc-seg-btn { transition: none; } .stc .stc-seg-btn:active { transform: none; } }
+:where(html[data-reduced-motion="true"]) .stc .sc-try,
+:where(html[data-reduced-motion="true"]) .stc .stc-seg-btn { transition: none; }
+:where(html[data-reduced-motion="true"]) .stc .stc-seg-btn:active { transform: none; }
+@media (prefers-reduced-motion: reduce) {
+  :where(html:not([data-reduced-motion="false"])) .stc .sc-try,
+  :where(html:not([data-reduced-motion="false"])) .stc .stc-seg-btn { transition: none; }
+  :where(html:not([data-reduced-motion="false"])) .stc .stc-seg-btn:active { transform: none; }
+}
 
 /* ── Phone: intro moves to More, Start from and Base share one row ──────── */
 @media (max-width: 767px) {
@@ -592,10 +599,27 @@
   .stc .stc-hue, .stc .stc-hex { min-height: 44px; }
   .stc .stc-save-item { min-height: 44px; }
 }
+:where(html[data-reduced-motion="true"]) .stc .stc-pill,
+:where(html[data-reduced-motion="true"]) .stc .stc-hue,
+:where(html[data-reduced-motion="true"]) .stc .stc-icon-btn,
+:where(html[data-reduced-motion="true"]) .stc .stc-well--pick { transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease; }
+:where(html[data-reduced-motion="true"]) .stc .stc-pill:active,
+:where(html[data-reduced-motion="true"]) .stc .stc-hue:active,
+:where(html[data-reduced-motion="true"]) .stc .stc-icon-btn:active,
+:where(html[data-reduced-motion="true"]) .stc .stc-well--pick:active { transform: none; }
+:where(html[data-reduced-motion="true"]) .stc .stc-pill-caret,
+:where(html[data-reduced-motion="true"]) .stc .stc-rb-caret { transition: none; }
 @media (prefers-reduced-motion: reduce) {
-  .stc .stc-pill, .stc .stc-hue, .stc .stc-icon-btn, .stc .stc-well--pick { transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease; }
-  .stc .stc-pill:active, .stc .stc-hue:active, .stc .stc-icon-btn:active, .stc .stc-well--pick:active { transform: none; }
-  .stc .stc-pill-caret, .stc .stc-rb-caret { transition: none; }
+  :where(html:not([data-reduced-motion="false"])) .stc .stc-pill,
+  :where(html:not([data-reduced-motion="false"])) .stc .stc-hue,
+  :where(html:not([data-reduced-motion="false"])) .stc .stc-icon-btn,
+  :where(html:not([data-reduced-motion="false"])) .stc .stc-well--pick { transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease; }
+  :where(html:not([data-reduced-motion="false"])) .stc .stc-pill:active,
+  :where(html:not([data-reduced-motion="false"])) .stc .stc-hue:active,
+  :where(html:not([data-reduced-motion="false"])) .stc .stc-icon-btn:active,
+  :where(html:not([data-reduced-motion="false"])) .stc .stc-well--pick:active { transform: none; }
+  :where(html:not([data-reduced-motion="false"])) .stc .stc-pill-caret,
+  :where(html:not([data-reduced-motion="false"])) .stc .stc-rb-caret { transition: none; }
 }
 @media (forced-colors: active) {
   :is(.stc, .tl-sheet-layer) .stc-mi[aria-pressed="true"] { forced-color-adjust: none; background: Highlight; color: HighlightText; }
@@ -682,10 +706,15 @@
   .stc .stc-pt-ratio.is-now::before { font-weight: 700; color: var(--tl-ink); }
   .stc .stc-pt-hue { min-height: 44px; }
 }
+:where(html[data-reduced-motion="true"]) .stc .stc-pt-hue,
+:where(html[data-reduced-motion="true"]) .stc .stc-pt-toggle:is(button) { transition: background-color 150ms ease, border-color 150ms ease; }
+:where(html[data-reduced-motion="true"]) .stc .stc-pt-hue:active { transform: none; }
+:where(html[data-reduced-motion="true"]) .stc .stc-pt-caret { transition: none; }
 @media (prefers-reduced-motion: reduce) {
-  .stc .stc-pt-hue, .stc .stc-pt-toggle:is(button) { transition: background-color 150ms ease, border-color 150ms ease; }
-  .stc .stc-pt-hue:active { transform: none; }
-  .stc .stc-pt-caret { transition: none; }
+  :where(html:not([data-reduced-motion="false"])) .stc .stc-pt-hue,
+  :where(html:not([data-reduced-motion="false"])) .stc .stc-pt-toggle:is(button) { transition: background-color 150ms ease, border-color 150ms ease; }
+  :where(html:not([data-reduced-motion="false"])) .stc .stc-pt-hue:active { transform: none; }
+  :where(html:not([data-reduced-motion="false"])) .stc .stc-pt-caret { transition: none; }
 }
 
 /* ── Pro views: See as and Both themes ───────────────────────────────────── */
@@ -757,4 +786,9 @@
   .stc .stc-try-undo { min-height: 44px; min-width: 44px; padding: 0 12px; }
   .stc .stc-frames.is-both { gap: 12px; }
 }
-@media (prefers-reduced-motion: reduce) { .stc .stc-try-undo { transition: background-color 150ms ease; } .stc .stc-try-undo:active { transform: none; } }
+:where(html[data-reduced-motion="true"]) .stc .stc-try-undo { transition: background-color 150ms ease; }
+:where(html[data-reduced-motion="true"]) .stc .stc-try-undo:active { transform: none; }
+@media (prefers-reduced-motion: reduce) {
+  :where(html:not([data-reduced-motion="false"])) .stc .stc-try-undo { transition: background-color 150ms ease; }
+  :where(html:not([data-reduced-motion="false"])) .stc .stc-try-undo:active { transform: none; }
+}
