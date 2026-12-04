@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useId, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import useMediaQuery from '../../hooks/useMediaQuery'
 import StageBar from './StageBar'
-import StageFrame, { FIGURES, STATES_ALT } from './StageFrame'
+import StageFrame from './StageFrame'
 import useProTry from './ProTry'
 import { SeeAsLine, TRY_VISION, VisionDefs, seeAsTry, visionFilter } from './SeeAs'
 import { bothTry } from './BothThemes'
@@ -25,8 +25,6 @@ export default function Stage({ live, mode, onMode, phone }) {
   const [trialing, setTrialing] = useState(false)
   const wide = useMediaQuery('(min-width: 1280px)')
   const { isPro, tryPro, popup } = useProTry()
-  const descId = useId()
-  const alt = FIGURES[scene] || STATES_ALT
 
   // The views are Pro's: anyone else sees them only inside an active trial, and losing
   // Pro (sign-out, a lapsed plan) drops them at once.
@@ -75,17 +73,16 @@ export default function Stage({ live, mode, onMode, phone }) {
           {BOTH_MODES.map(([m, label]) => (
             <div key={m} className="stc-fr">
               <p className="stc-fr-cap">{label}</p>
-              <StageFrame live={live} mode={m} scene={scene} filter={filter} descId={descId} />
+              <StageFrame live={live} mode={m} scene={scene} filter={filter} />
             </div>
           ))}
         </div>
       ) : (
         <div className="stc-frames">
-          <StageFrame live={live} mode={mode} scene={scene} filter={filter} descId={descId} />
+          <StageFrame live={live} mode={mode} scene={scene} filter={filter} />
         </div>
       )}
       <SeeAsLine live={live} mode={mode} both={shownBoth} vision={shownVision} />
-      <p id={descId} className="stc-sr">{alt}</p>
       {popup}
     </div>
   )

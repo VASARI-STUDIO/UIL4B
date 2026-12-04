@@ -23,9 +23,11 @@ const gapOf = (tk) => (tk.success && tk.error ? Math.abs(hexToOklch(tk.success.b
 // Four services with 90 thin day bars each (the last 45 days below 520), an incident
 // list, and one line saying in plain words whether lightness alone separates the
 // success and error bars.
-export default function StatusScene({ info, tk }) {
+export default function StatusScene({ info, tk, filtered = false }) {
   const gap = gapOf(tk)
   const close = gap != null && gap < 0.08
+  // Under a See as view the lightness gap is not what this scene's tokens give, so the one
+  // measured line under the stage speaks for it and this one stays quiet.
   return (
     <div className="sc sc-status">
       <header className="sc-hd"><div><div className="sc-co">Tidewell</div><h3>System status</h3></div></header>
@@ -41,7 +43,7 @@ export default function StatusScene({ info, tk }) {
         ))}
         <div className="sc-sv is-axis"><span /><span className="ax"><span className="d90">90 days ago</span><span className="d45">45 days ago</span><span>Today</span></span></div>
       </div>
-      {gap != null && (
+      {gap != null && !filtered && (
         <p className="sc-chk">
           Success and error bars are {close ? 'close in' : 'clearly different in'} lightness, {gap.toFixed(2)} apart on a scale of 0 to 1.{' '}
           {close ? 'The icon and the word carry the difference.' : 'Lightness helps as well as hue.'}

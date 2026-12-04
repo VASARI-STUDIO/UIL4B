@@ -1,10 +1,12 @@
-import { useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { GROUNDS, semanticPairs, stateTokens } from '../../utils/semanticRoleModel'
 import OrdersScene, { ORDERS_ALT } from './scenes/OrdersScene'
 import CheckoutScene, { CHECKOUT_ALT } from './scenes/CheckoutScene'
 import StatusScene, { STATUS_ALT } from './scenes/StatusScene'
 import StatesScene from './scenes/StatesScene'
 import { ROLE_IDS, SCENES } from './config'
+import { chipsOf } from './StatusChips'
+import { said } from './scenes/kit'
 
 const HEX6 = /^#[0-9a-f]{6}$/i
 export const FIGURES = { orders: ORDERS_ALT, checkout: CHECKOUT_ALT, status: STATUS_ALT }
@@ -39,6 +41,20 @@ function infoOf(measured) {
   return out
 }
 
+const SAID = { pass: 'pass', large: 'passes for large text only', fail: 'fail' }
+
+// The legend, said aloud: each role's text and icon step and ratio in this mode, with the
+// result word where it is not a plain pass.
+function measuredWords(measured, mode) {
+  const parts = measured.map((m) => {
+    if (!m.measurable) return `${m.label}: could not be measured.`
+    const [text, icon] = chipsOf(m.pairs)
+    const one = (c) => `${c.name.toLowerCase()} ${c.step}, ${said(c.p.ratio)}, ${SAID[c.p.result]}`
+    return `${m.label}: ${one(text)}; ${one(icon)}.`
+  })
+  return `In ${mode} mode. ${parts.join(' ')}`
+}
+
 // The tokens a mode gives the frame: its ground is read back from the frame's own
 // `--card` once `data-theme` is on it, never copied.
 export function useFrameTokens(live, mode, frameRef) {
@@ -61,17 +77,19 @@ export function useFrameTokens(live, mode, frameRef) {
 
 // One frame: a scene on the user's four roles in one mode. `filter` is a CSS filter value
 // (the See as view); `thumb` draws it small and inert for the Pro popup.
-export default function StageFrame({ live, mode, scene, filter, thumb = false, descId }) {
+export default function StageFrame({ live, mode, scene, filter, thumb = false }) {
   const frameRef = useRef(null)
+  const descId = useId()
   const { tk, ground } = useFrameTokens(live, mode, frameRef)
-  const info = useMemo(() => infoOf(semanticPairs(live, mode, ground)), [live, mode, ground])
+  const measured = useMemo(() => semanticPairs(live, mode, ground), [live, mode, ground])
+  const info = useMemo(() => infoOf(measured), [measured])
   const vars = useMemo(() => ({ ...frameVars(tk), ...(filter ? { filter } : null) }), [tk, filter])
   const label = SCENES.find((s) => s.id === scene).label
   const alt = FIGURES[scene]
 
   const body = scene === 'states' ? <StatesScene tk={tk} />
     : scene === 'checkout' ? <CheckoutScene info={info} />
-      : scene === 'status' ? <StatusScene info={info} tk={tk} /> : <OrdersScene info={info} />
+      : scene === 'status' ? <StatusScene info={info} tk={tk} filtered={!!filter} /> : <OrdersScene info={info} />
 
   return (
     <div ref={frameRef} className={`stc-frame${thumb ? ' is-thumb' : ''}`} data-theme={mode} data-scene={scene} data-vision={filter ? '' : undefined} style={vars}>
@@ -81,6 +99,7 @@ export default function StageFrame({ live, mode, scene, filter, thumb = false, d
           <div className="stc-fig-in" inert>{body}</div>
         </figure>
       ) : body}
+      {alt && !thumb && <p id={descId} className="stc-sr">{`${alt} ${measuredWords(measured, mode)}`}</p>}
     </div>
   )
 }
