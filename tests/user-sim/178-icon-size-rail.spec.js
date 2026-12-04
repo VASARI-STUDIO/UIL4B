@@ -183,11 +183,11 @@ test.describe('size rail (desktop)', () => {
     await expect(sizeInput(page)).toHaveValue('55')
     await sizeInput(page).press('Escape')
     await expect(sizeInput(page), 'the edit goes back to the committed size').toHaveValue('40')
-    await expect(sizeInput(page), 'focus stays in the field').toBeFocused()
-    await expect(page.locator('.ied-ground'), 'the popup stays open').toBeVisible()
+    await expect(customRadio(page), 'focus moves to the checked size radio').toBeFocused()
+    await expect(page.locator('.ied-ground'), 'the editor stays open').toBeVisible()
     await expect(caption(page)).toHaveText('Drawn large to inspect. Exports at 40px.')
-    // With nothing uncommitted, Escape closes the popup as it does everywhere else.
-    await sizeInput(page).press('Escape')
+    // A second Escape, with focus on the radio, closes the editor as it does everywhere else.
+    await page.keyboard.press('Escape')
     await expect(page.locator('.ied-ground')).toHaveCount(0)
     await ctx.close()
   })
@@ -309,15 +309,25 @@ test.describe('size rail (phone)', () => {
     })
   }
 
-  test('at 320 a Pro viewer can still reach 20 as a custom size', async ({ browser }) => {
-    const { ctx, page } = await openCustomiser(browser, { width: 320, height: 640, touch: true, plan: 'pro' })
-    await customRadio(page).tap()
-    await sizeInput(page).fill('20')
-    await sizeInput(page).press('Enter')
-    // 20 has no cell on this row, so it shows as the custom value and exports at 20.
-    await expect(customRadio(page)).toHaveAccessibleName('Custom, 20 pixels')
+  test('at 320 a viewer picks 20 from its chip', async ({ browser }) => {
+    const { ctx, page } = await openCustomiser(browser, { width: 320, height: 640, touch: true })
+    await radio(page, '20 pixels').scrollIntoViewIfNeeded()
+    await radio(page, '20 pixels').tap()
+    await expect(radio(page, '20 pixels')).toHaveAttribute('aria-checked', 'true')
     await expect(caption(page)).toHaveText('Drawn large to inspect. Exports at 20px.')
     expect(await copiedSvg(page)).toMatch(/<svg[^>]* width="20" height="20"/)
+    await ctx.close()
+  })
+
+  test('at 320 a Pro viewer can still set a non-preset custom size', async ({ browser }) => {
+    const { ctx, page } = await openCustomiser(browser, { width: 320, height: 640, touch: true, plan: 'pro' })
+    await customRadio(page).scrollIntoViewIfNeeded()
+    await customRadio(page).tap()
+    await sizeInput(page).fill('56')
+    await sizeInput(page).press('Enter')
+    await expect(customRadio(page)).toHaveAccessibleName('Custom, 56 pixels')
+    await expect(caption(page)).toHaveText('Drawn large to inspect. Exports at 56px.')
+    expect(await copiedSvg(page)).toMatch(/<svg[^>]* width="56" height="56"/)
     await ctx.close()
   })
 })

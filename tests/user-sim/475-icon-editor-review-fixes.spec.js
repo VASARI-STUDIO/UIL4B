@@ -29,7 +29,7 @@ const sizeGroup = (page) => page.getByRole('radiogroup', { name: 'Export size' }
 
 test('free at 390: Custom opens the Pro popup, as it does wider', async ({ browser }) => {
   const { ctx, page } = await openAs(browser, 'free', { width: 390, height: 844 })
-  await expect(sizeGroup(page).locator('.ied-cell-s[data-s="20"]')).toHaveCount(0)
+  await expect(sizeGroup(page).locator('.ied-cell-s[data-s="20"]'), '20 has a chip at 390 too').toHaveCount(1)
   await sizeGroup(page).getByRole('radio', { name: /^Custom/ }).click()
   await expect(page.getByRole('dialog', { name: 'Custom export sizes are Pro' })).toBeVisible()
   await expect(page.getByRole('textbox', { name: 'Custom size' })).toHaveCount(0)
