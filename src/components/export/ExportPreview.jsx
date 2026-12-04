@@ -1,7 +1,7 @@
 import { useId, useMemo, useState } from 'react'
 import { useAuth } from '../../contexts/AuthContext'
 import { defaultTemplate } from '../../config/exportTemplates'
-import { pickerTheme, themedFile, themedFileIsPro } from '../../config/exportThemePicker'
+import { pickerTheme, themeLines, themedFile, themedFileIsPro } from '../../config/exportThemePicker'
 import ExportFormatSwitch from '../ExportFormatSwitch'
 import ExportProPreview from '../ExportProPreview'
 import ExportFreePreview from './ExportFreePreview'
@@ -128,6 +128,7 @@ export default function ExportPreview({ cat, file, files, onFile, themeId, name,
             />
           )}
         </div>
+        {themed && kind === 'guidelines' && shown.v2 && <p className="xd-note">{themeLines('guidelines', shown, { isPro }).desc}</p>}
       </div>
       {pages.length > 1 && (
         <div

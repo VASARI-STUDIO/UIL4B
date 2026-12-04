@@ -12,6 +12,7 @@ import {
   DEFAULT_PRESET, EXPORT_TYPES, LAST_PICK_KEY, exportLocation, galleryPick, needsNetwork,
   FREE_START, freeWayOut, pickIsFree, presetFromGalleryPick, readLastPick, readLastTheme, resolvePreset, resolveUpgradeTarget, startFor, storeLastPick,
 } from '../../src/config/dialogExport.js'
+import { themedFile } from '../../src/config/exportThemePicker.js'
 import { GALLERY_CHECKOUT, GALLERY_DESIGNS, GALLERY_FORMATS, normalisePick } from '../../src/utils/kitGalleryPick.js'
 import { codeFileName, CODE_FILES, isCodeFile, buildCodeFile } from '../../src/utils/codeFiles.js'
 
@@ -25,7 +26,7 @@ const allCategories = EXPORT_TYPES.flatMap((t) => t.categories)
 
 test('every live format is in exactly one category, and no category lists a format that is not live', () => {
   const live = EXPORT_FORMATS.filter((f) => f.live).map((f) => f.id)
-  assert.deepEqual([...live].sort(), ['app-bundle', 'book', 'book-html', 'book-png', 'contrast', 'contrast-json', 'css', 'guidelines', 'guidelines-html', 'html', 'jpeg', 'json', 'kit', 'md', 'png', 'style-guide', 'style-guide-html', 'style-guide-md', 'tailwind'])
+  assert.deepEqual([...live].sort(), ['app-bundle', 'book', 'book-html', 'book-png', 'contrast', 'contrast-json', 'css', 'guidelines', 'guidelines-html', 'guidelines-png', 'html', 'jpeg', 'json', 'kit', 'md', 'png', 'style-guide', 'style-guide-html', 'style-guide-md', 'tailwind'])
   for (const id of live) {
     const homes = allCategories.filter((c) => c.files.includes(id))
     assert.equal(homes.length, 1, `${id} is in ${homes.length} categories`)
@@ -299,7 +300,7 @@ test('the app-ready bundle has no gallery pick, so a free account on it goes to 
 })
 
 test('every gallery Pro file is a pick the gallery stores and reads back, and the way back reopens it', () => {
-  const pro = EXPORT_FORMATS.filter((f) => f.live && f.pro && f.id !== 'app-bundle').map((f) => f.id)
+  const pro = EXPORT_FORMATS.filter((f) => f.live && f.pro && f.id !== 'app-bundle' && f.id !== 'guidelines-png').map((f) => f.id)
   assert.deepEqual([...pro].sort(), ['book', 'book-html', 'book-png', 'guidelines', 'guidelines-html'])
   const seen = new Set()
   for (const id of pro) {
@@ -328,7 +329,7 @@ test('the gallery offers the book as PNG pages', () => {
 // ── Offline ─────────────────────────────────────────────────────────────────
 
 test('offline: the book, the slides and the kit need the network; the style guide and the code files do not', () => {
-  for (const id of ['book', 'book-png', 'book-html', 'guidelines', 'guidelines-html', 'kit']) assert.equal(needsNetwork(id), true, id)
+  for (const id of ['book', 'book-png', 'book-html', 'guidelines', 'guidelines-html', 'guidelines-png', 'kit']) assert.equal(needsNetwork(id), true, id)
   for (const id of ['html', 'md', 'png', 'jpeg', 'css', 'json', 'tailwind', 'contrast', 'contrast-json', 'app-bundle']) assert.equal(needsNetwork(id), false, id)
   for (const id of ['style-guide', 'style-guide-html', 'style-guide-md']) assert.equal(needsNetwork(id), true, id)
 })
@@ -365,7 +366,7 @@ test('the runner moved the gate tables over unchanged, and asks the server for t
   assert.match(runner, /template: chosenTemplates\[documentKey\]/)
   // Only the PDF reserves a print window; the HTML is saved as a file.
   assert.match(runner, /reservePrintWindow\(\) : null/)
-  assert.match(runner, /\(proDocument && !htmlDocument\) \|\| \(themed && themed\.format === 'pdf'\) \? reservePrintWindow/)
+  assert.match(runner, /\(proDocument && !htmlDocument\) \|\| \(themed && themed\.format === 'pdf' && !guidePng\) \? reservePrintWindow/)
 })
 
 test('the runner exports one hook with the contract names, and copy() never runs the account gate', () => {
@@ -408,4 +409,15 @@ test('every Code file builds from a design, and only the files with a place for 
     assert.equal(free.includes('Made with UIL4B'), ['css', 'json', 'tailwind'].includes(id), `${id}: credit on a free build`)
     assert.equal(pro.includes('Made with UIL4B'), false, `${id}: no credit on a Pro build`)
   }
+})
+
+// ── The guidelines as PNG pages ─────────────────────────────────────────────
+// Break: remove 'guidelines-png' from the Guidelines category's files in src/config/dialogExport.js (or list it in a second category).
+test('the guidelines PNG pages are one more file of the Guidelines tab, drawn from the slides print document', () => {
+  const f = EXPORT_FORMATS.find((x) => x.id === 'guidelines-png')
+  assert.deepEqual([f.live, f.variantOf, f.option, f.group], [true, 'guidelines', 'PNG', 'guidelines'])
+  assert.equal(allCategories.filter((c) => c.files.includes('guidelines-png')).length, 1)
+  assert.deepEqual(exportLocation('guidelines-png').category.files, ['guidelines', 'guidelines-html', 'guidelines-png'])
+  assert.deepEqual({ ...themedFile('guidelines-png') }, { row: 'slides', format: 'pdf' })
+  assert.equal(needsNetwork('guidelines-png'), true)
 })
