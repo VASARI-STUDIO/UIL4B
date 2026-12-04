@@ -1513,7 +1513,8 @@
 .grd .grd-panel .tl-sec { padding: 16px; gap: 12px; }
 .grd .grd-panel .tl-sec-label { color: var(--tl-ink); font: 600 14px/1.25 var(--font); letter-spacing: -.02em; text-transform: none; }
 .grd .grd-panel .grd-stop { border-radius: 5px; }
-.grd .grd-panel .grd-stop.is-on { background: var(--tl-card2); box-shadow: inset 2px 0 var(--tl-ink); }
+.grd .grd-panel .grd-stop.is-on { background: var(--tl-row-on); box-shadow: none; }
+.grd .grd-panel .grd-stop.is-on .grd-stop-hex { color: var(--tl-ink); }
 .grd .grd-panel .grd-stop-swatch { border-radius: 5px; border-width: 1px; }
 .grd .grd-selected-chip { display: block; width: 42px; height: 16px; border-radius: 3px; box-shadow: inset 0 0 0 1px var(--tl-line); }
 .grd .grd-panel .grd-selected-stop { background: var(--tl-card2); }

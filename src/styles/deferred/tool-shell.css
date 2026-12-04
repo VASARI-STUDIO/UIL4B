@@ -489,11 +489,11 @@
 .bkit-card-body{max-width:60ch;margin:0 0 var(--s-4);font-size:15px;line-height:1.55;color:var(--t1)}
 
 /* The step list: rows split by a hairline, never boxed, and the current row
-   marked by a bar on its inline-start edge. */
+   washed edge to edge of the card. */
 .bkit-card-steps{list-style:none;margin:0;padding:0}
 .bkit-card-steps li{position:relative;display:flex;align-items:flex-start;gap:var(--s-3);padding:var(--s-3) 0;color:var(--t1)}
 .bkit-card-steps li + li{border-top:1px solid var(--border)}
-.bkit-card-steps li.is-current::before{content:"";position:absolute;inset-block:0;inset-inline-start:calc(var(--bkit-pad) * -1);width:2px;background:var(--accent-fill)}
+.bkit-card-steps li.is-current{margin-inline:calc(var(--bkit-pad) * -1);padding-inline:var(--bkit-pad);background:var(--bg-2);color:var(--t0)}
 .bkit-card-num{margin-top:1px}
 .bkit-card-text{display:flex;flex-direction:column;min-width:0}
 .bkit-card-text strong{font-size:15px;font-weight:540;line-height:1.3;color:var(--t0)}
@@ -624,7 +624,7 @@ html.bkit-on body .bill-banner{bottom:calc(var(--bkit-reserve) + var(--bkit-tool
   .bkit-step.is-current::before,.bkit-step.is-done::before{background:Highlight}
   .bkit-step-mark,.bkit-card-num{border-color:CanvasText}
   .bkit-step.is-done .bkit-step-mark,.bkit-card-steps li.is-done .bkit-card-num{color:Highlight}
-  .bkit-card-steps li.is-current::before{background:Highlight}
+  .bkit-card-steps li.is-current{outline:2px solid Highlight;outline-offset:-2px}
   .bkit-card{border-color:CanvasText}
 }
 
