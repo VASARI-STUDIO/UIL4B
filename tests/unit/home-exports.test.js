@@ -17,6 +17,8 @@ import { PROJECTS, artCaption } from '../../src/components/home/homeExportsKit.j
 import { EXPORT_GROUPS, EXPORT_THEME_EXPORTS, isGroupPro } from '../../src/config/exportFormats.js'
 import { THEME_FACTS, numberWord } from '../../src/config/planFacts.js'
 import { FREE_SAVE_LIMITS } from '../../src/config/plans.js'
+import { EXPORT_TYPES } from '../../src/config/dialogExport.js'
+import { GUIDELINES_ONLY_PAGES, GUIDELINES_PAGES, UI_KIT_PAGES } from '../../src/config/exportThemePicker.js'
 
 const FILES = {
   jsx: 'src/components/home/HomeExports.jsx',
@@ -52,13 +54,18 @@ test('with the themes live, card 2 has the exports a theme offers, in the config
   assert.equal(rows.find((r) => r.id === 'brand-book').tag, 'Pro')
 })
 
-test('the guidelines row states the page count the config holds', () => {
+test('the guidelines row states the page counts the export dialog holds', () => {
   const guidelines = EXPORT_THEME_EXPORTS.find((e) => e.id === 'brand-guidelines')
   assert.ok(Number.isInteger(guidelines.guidelinesPages) && guidelines.guidelinesPages > 0)
+  assert.equal(guidelines.guidelinesPages, GUIDELINES_PAGES, 'the two page counts for the full guidelines have drifted apart')
   assert.ok(
-    exportRows(true).find((r) => r.id === 'brand-guidelines').sub.startsWith(`${guidelines.guidelinesPages} pages`),
-    'the row does not show the page count from the config',
+    exportRows(true).find((r) => r.id === 'brand-guidelines').sub.startsWith(`${GUIDELINES_ONLY_PAGES} to ${GUIDELINES_PAGES} pages`),
+    'the row does not show the page counts from the export dialog config',
   )
+})
+
+test('the ui kit row states the dialog\'s page count', () => {
+  assert.ok(exportRows(true).find((r) => r.id === 'ui-kit').sub.includes(`${UI_KIT_PAGES} pages`))
 })
 
 test('with the themes off, card 2 shows what the export panel makes today and never mentions a theme', () => {
@@ -106,9 +113,16 @@ test('the caption names the Presentation theme only while the themes are live', 
 
 // ── Card 2's copy and the footnote ──────────────────────────────────────────
 
+test('with the themes live the copy counts the export dialog\'s own groups and tabs, not the three themed documents', () => {
+  const { body } = exportCopy(true)
+  const tabs = EXPORT_TYPES.flatMap((t) => t.categories)
+  assert.ok(body.includes(`leave as ${numberWord(tabs.length)} exports in ${numberWord(EXPORT_TYPES.length)} groups`), body)
+  for (const t of EXPORT_TYPES) assert.ok(body.toLowerCase().includes(t.name.toLowerCase()), `the body does not name the ${t.name} group`)
+  assert.doesNotMatch(body, /three exports/)
+})
+
 test('with the themes live the copy takes its counts from the theme facts', () => {
   const { body, note } = exportCopy(true)
-  assert.ok(body.includes(`leave as ${THEME_FACTS.exportsPerThemeWord} exports`), body)
   assert.ok(body.includes(`Choose from ${THEME_FACTS.countWord} themes`), body)
   assert.equal(note, `${THEME_FACTS.freeThemesLine}.`)
 })
@@ -196,5 +210,7 @@ test('the counts come from the config files', () => {
   assert.match(CODE.data, /from '\.\.\/\.\.\/config\/plans\.js'/)
   assert.match(CODE.data, /FREE_SAVE_LIMITS\.projects/)
   assert.match(CODE.data, /THEME_FACTS\.(?:exportsPerThemeWord|countWord|freeNote)/)
-  assert.match(CODE.data, /guidelinesPages/)
+  assert.match(CODE.data, /from '\.\.\/\.\.\/config\/dialogExport\.js'/)
+  assert.match(CODE.data, /GUIDELINES_PAGES/)
+  assert.match(CODE.data, /UI_KIT_PAGES/)
 })

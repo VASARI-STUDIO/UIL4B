@@ -300,7 +300,7 @@ export default function HomeTry() {
     <div className="ht" data-pins>
       <div className="ht-in">
         <header className="ht-head">
-          <h2 className="ht-h" id="try-h" tabIndex={-1}>Say hello to UI L4B.</h2>
+          <h2 className="ht-h" id="try-h" tabIndex={-1}>Say hello to UIL4B.</h2>
         </header>
 
         <div className="ht-split">
