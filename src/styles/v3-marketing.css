@@ -29,25 +29,25 @@
 [data-theme="light"] .mkt { --mk-edge: oklch(0 0 0 / .1); --mk-wash-2: rgba(var(--sp-ink-rgb), .06); }
 
 .mkt .mk-spacer { height: calc(var(--spnav-h, 92px) + var(--notice-h, 0px)); }
-.mkt .mk-wrap { max-width: calc(1336px + 2 * var(--gutter-x)); margin: 0 auto; padding-inline: var(--gutter-x); }
+.mkt .mk-wrap { max-width: calc(1336px * var(--ws, 1) + 2 * var(--gutter-x)); margin: 0 auto; padding-inline: var(--gutter-x); }
 .mkt h1, .mkt h2, .mkt h3, .mkt p { margin: 0; }
 /* The closing band keeps its centring and lead gap over the reset above. */
 .mkt .hm-close h2 { margin: 0 auto; }
 .mkt .hm-close p { margin: 24px auto 0; }
 
 /* ── type ── */
-.mkt .mk-h1 { max-width: 30ch; font-size: 64px; font-weight: 600; line-height: 1; letter-spacing: -.04em; text-wrap: balance; }
-.mkt .mk-h2 { margin-bottom: 40px; font-size: clamp(32px, 3.33vw, 48px); font-weight: 600; line-height: 1.02; letter-spacing: -.04em; text-wrap: balance; }
-.mkt .mk-t22 { font-size: 22px; font-weight: 600; line-height: 1.2; letter-spacing: -.01em; }
-.mkt .mk-lead { max-width: 52ch; margin-top: 24px; font-size: 18px; line-height: 1.6; color: var(--mk-sec); text-wrap: pretty; }
-.mkt .mk-body { font-size: 15px; line-height: 1.5; color: var(--mk-sec); }
-.mkt .mk-mono { font-family: var(--mono, "Geist Mono", ui-monospace, monospace); font-size: 12px; font-variant-numeric: tabular-nums; }
+.mkt .mk-h1 { max-width: 30ch; font-size:calc(64px * var(--ws-t,1)); font-weight: 600; line-height: 1; letter-spacing: -.04em; text-wrap: balance; }
+.mkt .mk-h2 { margin-bottom: 40px; font-size:clamp(32px,3.33vw,calc(48px * var(--ws-t,1))); font-weight: 600; line-height: 1.02; letter-spacing: -.04em; text-wrap: balance; }
+.mkt .mk-t22 { font-size:calc(22px * var(--ws-t,1)); font-weight: 600; line-height: 1.2; letter-spacing: -.01em; }
+.mkt .mk-lead { max-width: 52ch; margin-top: 24px; font-size:calc(18px * var(--ws-t,1)); line-height: 1.6; color: var(--mk-sec); text-wrap: pretty; }
+.mkt .mk-body { font-size:calc(15px * var(--ws-t,1)); line-height: 1.5; color: var(--mk-sec); }
+.mkt .mk-mono { font-family: var(--mono, "Geist Mono", ui-monospace, monospace); font-size:calc(12px * var(--ws-t,1)); font-variant-numeric: tabular-nums; }
 
 /* ── pills ── */
 .mkt .mk-pill, .mkt .mk-out { display: inline-flex; align-items: center; gap: 10px; border-radius: 999px; font-weight: 500; line-height: 1; text-decoration: none; white-space: nowrap; }
-.mkt .mk-pill { min-height: 52px; padding: 0 6px 0 24px; background: var(--sp-ink); color: var(--sp-page); font-size: 16px; transition: background-color 150ms ease, transform 150ms var(--mk-ease); }
+.mkt .mk-pill { min-height: 52px; padding: 0 6px 0 24px; background: var(--sp-ink); color: var(--sp-page); font-size:calc(16px * var(--ws-t,1)); transition: background-color 150ms ease, transform 150ms var(--mk-ease); }
 .mkt .mk-pill:active { transform: scale(.97); }
-.mkt .mk-out { min-height: 44px; padding: 0 6px 0 18px; background: transparent; border: 1px solid var(--sp-line-strong); color: var(--sp-ink); font-size: 14px; }
+.mkt .mk-out { min-height: 44px; padding: 0 6px 0 18px; background: transparent; border: 1px solid var(--sp-line-strong); color: var(--sp-ink); font-size:calc(14px * var(--ws-t,1)); }
 .mkt .mk-intro-copy .mk-pill { margin-top: 24px; }
 .mkt .mk-go { position: relative; display: inline-grid; place-items: center; overflow: hidden; border-radius: 999px; transition: background-color 150ms ease; }
 .mkt .mk-go--ink { width: 40px; height: 40px; background: rgba(var(--sp-page-rgb), .1); }
@@ -122,18 +122,18 @@
 .mkt .mk-swatch { height: 72px; padding: 0; border: 0; border-radius: 12px; cursor: pointer; box-shadow: inset 0 0 0 1px rgba(var(--sp-ink-rgb), .1); transition: transform 120ms var(--mk-ease), background-color 200ms ease; }
 .mkt .mk-swatch:active { transform: scale(.97); }
 .mkt .mk-result { display: flex; align-items: baseline; gap: 12px; font-variant-numeric: tabular-nums; }
-.mkt .mk-result b { font-size: 22px; font-weight: 600; line-height: 1.2; color: var(--sp-ink); }
-.mkt .mk-result span { font-size: 15px; font-weight: 500; color: var(--sp-ink); }
+.mkt .mk-result b { font-size:calc(22px * var(--ws-t,1)); font-weight: 600; line-height: 1.2; color: var(--sp-ink); }
+.mkt .mk-result span { font-size:calc(15px * var(--ws-t,1)); font-weight: 500; color: var(--sp-ink); }
 .mkt .mk-result[data-pass="no"] b { color: var(--mk-sec); }
 .mkt .mk-field { display: block; }
-.mkt .mk-field input { width: 100%; height: 36px; padding: 0 14px; border: 0; border-radius: 8px; background: var(--mk-wash-2); color: var(--sp-ink); font: inherit; font-size: 15px; }
+.mkt .mk-field input { width: 100%; height: 36px; padding: 0 14px; border: 0; border-radius: 8px; background: var(--mk-wash-2); color: var(--sp-ink); font: inherit; font-size:calc(15px * var(--ws-t,1)); }
 .mkt .mk-fonts, .mkt .mk-scale, .mkt .mk-rows { margin: 0; padding: 0; list-style: none; }
 .mkt .mk-fonts li { display: grid; gap: 2px; padding: 8px 0; border-top: 1px solid var(--mk-hair); }
 .mkt .mk-fonts li:first-child { padding-top: 0; border-top: 0; }
 .mkt .mk-fonts li:last-child { padding-bottom: 0; }
-.mkt .mk-fonts li > span:last-child { font-size: 22px; line-height: 1.2; overflow-wrap: anywhere; }
+.mkt .mk-fonts li > span:last-child { font-size:calc(22px * var(--ws-t,1)); line-height: 1.2; overflow-wrap: anywhere; }
 .mkt .mk-seg { display: flex; gap: 8px; }
-.mkt .mk-seg button { min-width: 64px; height: 36px; padding: 0 16px; border: 0; border-radius: 999px; background: var(--mk-wash-2); color: var(--sp-ink); font: inherit; font-size: 14px; cursor: pointer; transition: transform 120ms var(--mk-ease), background-color 150ms ease, color 150ms ease; }
+.mkt .mk-seg button { min-width: 64px; height: 36px; padding: 0 16px; border: 0; border-radius: 999px; background: var(--mk-wash-2); color: var(--sp-ink); font: inherit; font-size:calc(14px * var(--ws-t,1)); cursor: pointer; transition: transform 120ms var(--mk-ease), background-color 150ms ease, color 150ms ease; }
 .mkt .mk-seg button:active { transform: scale(.97); }
 .mkt .mk-seg button[aria-pressed="true"] { background: var(--sp-ink); color: var(--sp-page); }
 /* Touch: the demo controls draw at 36px and are hit at 44px. The seeds and buttons
@@ -175,11 +175,11 @@
 .mkt .mk-thumb { flex: none; display: block; min-width: 0; border-radius: 10px; overflow: hidden; }
 .mkt .mk-thumb .spt-art--thumb { width: 100%; }
 .mkt .mk-row-text { display: grid; gap: 4px; min-width: 0; }
-.mkt .mk-row-text b { font-size: 18px; font-weight: 500; }
+.mkt .mk-row-text b { font-size:calc(18px * var(--ws-t,1)); font-weight: 500; }
 .mkt .mk-row-go { display: grid; place-items: center; width: 24px; height: 24px; }
 @media (hover: hover) and (pointer: fine) { .mkt .mk-row:hover .mk-arrow { transform: rotate(45deg); transition-duration: 320ms; } }
 .mkt .mk-row:focus-visible .mk-arrow { transform: rotate(45deg); transition-duration: 320ms; }
-.mkt .mk-more { max-width: 68ch; margin-top: 40px; font-size: 15px; line-height: 1.5; color: var(--mk-sec); }
+.mkt .mk-more { max-width: 68ch; margin-top: 40px; font-size:calc(15px * var(--ws-t,1)); line-height: 1.5; color: var(--mk-sec); }
 .mkt .mk-more + .mk-more { margin-top: 8px; }
 .mkt .mk-more a { padding-block: 4px; color: var(--sp-ink); text-decoration: underline; text-underline-offset: 3px; }
 /* To a finger each link in the sentence is 44px tall: an invisible strip centred
@@ -189,7 +189,7 @@
   .mkt .mk-more a::after { content: ""; position: absolute; inset-inline: 0; top: 50%; height: 44px; transform: translateY(-50%); }
 }
 .mkt .spt-group--vote { margin-top: 48px; }
-.mkt .spt-group--vote > header h3 { font-size: 22px; line-height: 1.2; letter-spacing: -.01em; }
+.mkt .spt-group--vote > header h3 { font-size:calc(22px * var(--ws-t,1)); line-height: 1.2; letter-spacing: -.01em; }
 
 /* ── /mobile ── */
 .mkt .mk-phones { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; margin-top: 64px; }
@@ -197,9 +197,9 @@
 .mkt .mk-frame { width: min(100%, 410px); padding: 10px 10px 0; border-radius: 50px 50px 0 0; background: var(--mk-l2); box-shadow: 0 0 0 1px var(--mk-edge); overflow: hidden; }
 .mkt .mk-shot { aspect-ratio: 390 / 700; border-radius: 40px 40px 0 0; overflow: hidden; background: var(--sp-page); }
 .mkt .mk-shot img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top; }
-.mkt .mk-fig figcaption { font-size: 15px; line-height: 1.4; color: var(--mk-sec); text-align: center; }
+.mkt .mk-fig figcaption { font-size:calc(15px * var(--ws-t,1)); line-height: 1.4; color: var(--mk-sec); text-align: center; }
 .mkt .mk-fig figcaption span { display: none; }
-.mkt .mk-live { grid-column: 1 / -1; margin-top: 8px; font-size: 15px; line-height: 1.5; color: var(--mk-sec); text-align: center; }
+.mkt .mk-live { grid-column: 1 / -1; margin-top: 8px; font-size:calc(15px * var(--ws-t,1)); line-height: 1.5; color: var(--mk-sec); text-align: center; }
 .mkt .mk-shot img.mk-img-light { display: none; }
 [data-theme="light"] .mkt .mk-shot img.mk-img-dark { display: none; }
 [data-theme="light"] .mkt .mk-shot img.mk-img-light { display: block; }
@@ -208,7 +208,7 @@
 
 /* ── tablet and phone ── */
 @media (max-width: 1279px) {
-  .mkt .mk-h1 { font-size: clamp(48px, 5.2vw, 64px); }
+  .mkt .mk-h1 { font-size:clamp(48px,5.2vw,calc(64px * var(--ws-t,1))); }
 }
 @media (max-width: 1199px) {
   .mkt .mk-intro { grid-template-columns: minmax(0, 1fr); }
@@ -224,7 +224,7 @@
   .mkt .mk-lead-card .mk-ramp { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 @media (max-width: 767px) {
-  .mkt .mk-h1 { font-size: clamp(40px, 4.45vw + 22px, 52px); }
+  .mkt .mk-h1 { font-size:clamp(40px,4.45vw + 22px,calc(52px * var(--ws-t,1))); }
   .mkt .mk-card, .mkt .mk-lead-card, .mkt .mk-card-a, .mkt .mk-card-b, .mkt .mk-card-ic, .mkt .mk-card-fc, .mkt .mk-wide { grid-column: 1 / -1; }
   /* The phone has no hero palette: the Palette card is the first one. */
   .mkt .mk-pal { display: none; }
@@ -253,10 +253,10 @@
   /* The caption starts at the phone's left edge, as the first slide does. */
   .mkt .mk-fig { justify-items: stretch; }
   .mkt .mk-fig figcaption { margin-top: 16px; text-align: left; }
-  .mkt .mk-fig figcaption span { display: block; font-size: 13px; color: var(--mk-ter); }
+  .mkt .mk-fig figcaption span { display: block; font-size:calc(13px * var(--ws-t,1)); color: var(--mk-ter); }
   .mkt .mk-live { display: none; }
   .mkt .mk-bar { display: flex; align-items: center; justify-content: space-between; padding-top: 16px; }
-  .mkt .mk-pos { font-size: 15px; color: var(--mk-sec); font-variant-numeric: tabular-nums; }
+  .mkt .mk-pos { font-size:calc(15px * var(--ws-t,1)); color: var(--mk-sec); font-variant-numeric: tabular-nums; }
   .mkt .mk-arrows { display: flex; gap: 8px; }
   .mkt .mk-arrows button { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 999px; background: var(--mk-wash); color: var(--sp-ink); cursor: pointer; transition: transform 120ms var(--mk-ease); }
   .mkt .mk-arrows button:active { transform: scale(.97); }
