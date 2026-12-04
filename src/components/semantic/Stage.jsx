@@ -1,4 +1,4 @@
-import { useId, useState } from 'react'
+import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import useMediaQuery from '../../hooks/useMediaQuery'
 import StageBar from './StageBar'
 import StageFrame, { FIGURES, STATES_ALT } from './StageFrame'
@@ -18,32 +18,59 @@ export default function Stage({ live, mode, onMode, phone }) {
   const [scene, setScene] = useState('orders')
   const [vision, setVision] = useState('typical')
   const [both, setBoth] = useState(false)
+  // The view as it was before the first trial. While a trial is active (its popup is
+  // pending or open) every further trial keeps this one snapshot, and closing puts the
+  // stage back to it, so overlapping trials cannot leave an unpaid view behind.
+  const snapRef = useRef(null)
+  const [trialing, setTrialing] = useState(false)
   const wide = useMediaQuery('(min-width: 1280px)')
   const { isPro, tryPro, popup } = useProTry()
   const descId = useId()
   const alt = FIGURES[scene] || STATES_ALT
-  const filter = visionFilter(vision)
+
+  // The views are Pro's: anyone else sees them only inside an active trial, and losing
+  // Pro (sign-out, a lapsed plan) drops them at once.
+  const entitled = isPro || trialing
+  const shownVision = entitled ? vision : 'typical'
+  const shownBoth = entitled && both
+  const filter = visionFilter(shownVision)
+  useEffect(() => {
+    if (entitled) return
+    setVision('typical')
+    setBoth(false)
+  }, [entitled])
+
+  const rollBack = useCallback(() => {
+    const snap = snapRef.current
+    snapRef.current = null
+    if (snap) { setVision(snap.vision); setBoth(snap.both) }
+    setTrialing(false)
+  }, [])
+  const startTrial = () => {
+    if (!snapRef.current) snapRef.current = { vision: shownVision, both: shownBoth }
+    setTrialing(true)
+  }
 
   // A Free press: apply it, then raise the popup; its close puts the stage back.
   const tryVision = (el) => {
     el?.focus?.()
-    const prev = vision
+    startTrial()
     setVision(TRY_VISION)
-    tryPro(seeAsTry({ live, mode }), () => setVision(prev))
+    tryPro(seeAsTry({ live, mode }), rollBack)
   }
   const tryBoth = (el) => {
     el?.focus?.()
-    const prev = both
+    startTrial()
     setBoth(true)
-    tryPro(bothTry({ live }), () => setBoth(prev))
+    tryPro(bothTry({ live }), rollBack)
   }
-  const pro = { isPro, wide, vision, onVision: setVision, tryVision, both, onBoth: () => setBoth((b) => !b), tryBoth }
+  const pro = { isPro, wide, vision: shownVision, onVision: setVision, tryVision, both: shownBoth, onBoth: () => setBoth((b) => !b), tryBoth }
 
   return (
     <div className="stc-stagewrap">
       <VisionDefs />
       <StageBar scene={scene} onScene={setScene} mode={mode} onMode={onMode} phone={phone} pro={pro} />
-      {both ? (
+      {shownBoth ? (
         <div className="stc-frames is-both" data-both="">
           {BOTH_MODES.map(([m, label]) => (
             <div key={m} className="stc-fr">
@@ -57,7 +84,7 @@ export default function Stage({ live, mode, onMode, phone }) {
           <StageFrame live={live} mode={mode} scene={scene} filter={filter} descId={descId} />
         </div>
       )}
-      <SeeAsLine live={live} mode={mode} both={both} vision={vision} />
+      <SeeAsLine live={live} mode={mode} both={shownBoth} vision={shownVision} />
       <p id={descId} className="stc-sr">{alt}</p>
       {popup}
     </div>
