@@ -1,6 +1,6 @@
 import MenuSelect from '../components/tool/MenuSelect'
 import { useState, useCallback, useRef, useEffect, useLayoutEffect, useMemo, useId, memo, Fragment } from 'react'
-import { flushSync } from 'react-dom'
+import { flushSync, createPortal } from 'react-dom'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
 import { useSubscription } from '../contexts/SubscriptionContext'
@@ -62,7 +62,8 @@ import {
 } from '../utils/iconLineStyle'
 import { WIDE_INK, inkShape } from '../utils/glyphShape'
 import { registerSymbolsSliced, symbolRef, touchSymbol } from '../utils/iconSprite'
-import { cleanCustomIcons, customSymbolKey, customSymbolRef, registerCustomSymbols } from '../utils/customIcons'
+import { cleanCustomIcons, customSymbolKey, customSymbolRef, registerCustomSymbols, saveGroupIcons } from '../utils/customIcons'
+import GroupSavePicker from '../components/library/GroupSavePicker'
 import { sanitiseSvgInline } from '../utils/svgSanitise'
 import {
   endBandKind, iconsOpenTo, packsProAdds, pickTeaseIcons, teaseCellCount, teaseCellPlace, teaseColsFallback,
@@ -1152,7 +1153,7 @@ const findIconCell = (icon) => (icon
   ? Array.from(document.querySelectorAll('.ic[data-ic]')).find(el => el.dataset.ic === iconCellKey(icon) && el.isConnected) || null
   : null)
 
-const IconCell = memo(function IconCell({ icon, src, gone = false, showPack, packInName = false, project = '', picked, ghost = 0, idx = 0, onPick, onWarm, onGlyphError }) {
+const IconCell = memo(function IconCell({ icon, src, gone = false, showPack, packInName = false, project = '', picked, ghost = 0, idx = 0, onPick, onMenu, onWarm, onGlyphError }) {
   const cellRef = useRef(null)
   const pack = showPack || packInName ? packOf(icon) : null
   // The pack name shows under the icon name, and on hover-capable devices only
@@ -1174,7 +1175,20 @@ const IconCell = memo(function IconCell({ icon, src, gone = false, showPack, pac
       tabIndex={0}
       aria-label={cellLabel(icon, packName)}
       onClick={() => onPick(icon)}
-      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onPick(icon) } }}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onPick(icon); return }
+        // Shift+F10 and the ContextMenu key open the same menu a right-click does, under the tile.
+        if (!ghost && onMenu && (e.key === 'ContextMenu' || (e.key === 'F10' && e.shiftKey))) {
+          e.preventDefault()
+          const r = e.currentTarget.getBoundingClientRect()
+          onMenu(icon, { x: r.left + r.width / 2, y: r.bottom - 8 }, e.currentTarget)
+        }
+      }}
+      onContextMenu={(e) => {
+        if (ghost || !onMenu) return
+        e.preventDefault()
+        onMenu(icon, { x: e.clientX, y: e.clientY }, e.currentTarget)
+      }}
       onMouseEnter={() => onWarm(icon, false)}
       onMouseLeave={warmCancel}
       onFocus={() => onWarm(icon, true)}
@@ -3979,10 +3993,84 @@ function IconEndTease({ cells, cols, cellH }) {
   )
 }
 
+// The markup a tile copies or saves, without opening the editor: a saved icon's own file, a pack icon's
+// artwork, or the built-in set's path wrapped in a standalone SVG. Rejects when the artwork cannot be had.
+async function tileSvgText(icon) {
+  if (icon.custom && icon.svg) return icon.svg
+  if (icon.cdn) return fetchSvgText(icon.pack, icon.name)
+  if (icon.d) {
+    const paint = icon.filled ? 'fill="currentColor"' : 'fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"'
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" ${paint}><path d="${icon.d}"/></svg>`
+  }
+  throw new Error('No artwork for this icon')
+}
+
+// The right-click menu of a library tile. `items` are { id, label, run }; `at` is the viewport point it
+// opens at, moved back inside the viewport once measured. Up and Down move, Enter runs, Escape closes
+// and hands focus back to the tile, and a press outside closes it.
+function TileMenu({ items, at, onClose }) {
+  const ref = useRef(null)
+  const [pos, setPos] = useState({ left: at.x, top: at.y })
+  const [active, setActive] = useState(0)
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const m = 8
+    const { width, height } = el.getBoundingClientRect()
+    setPos({
+      left: Math.max(m, Math.min(at.x, window.innerWidth - width - m)),
+      top: Math.max(m, Math.min(at.y, window.innerHeight - height - m)),
+    })
+  }, [at.x, at.y])
+  useEffect(() => { ref.current?.querySelectorAll('[role="menuitem"]')[active]?.focus() }, [active])
+  useEffect(() => {
+    const away = (e) => { if (!ref.current?.contains(e.target)) onClose(false) }
+    const leave = () => onClose(false)
+    document.addEventListener('pointerdown', away, true)
+    window.addEventListener('resize', leave)
+    window.addEventListener('scroll', leave, true)
+    return () => {
+      document.removeEventListener('pointerdown', away, true)
+      window.removeEventListener('resize', leave)
+      window.removeEventListener('scroll', leave, true)
+    }
+  }, [onClose])
+  const onKeyDown = (e) => {
+    const n = items.length
+    if (e.key === 'ArrowDown') setActive((active + 1) % n)
+    else if (e.key === 'ArrowUp') setActive((active - 1 + n) % n)
+    else if (e.key === 'Home') setActive(0)
+    else if (e.key === 'End') setActive(n - 1)
+    else if (e.key === 'Escape') onClose(true)
+    else if (e.key === 'Tab') onClose(true)
+    else return
+    e.preventDefault()
+    e.stopPropagation()
+  }
+  return createPortal(
+    <div ref={ref} className="ic-menu" role="menu" aria-label="Icon actions" style={pos} onKeyDown={onKeyDown} onContextMenu={(e) => e.preventDefault()}>
+      {items.map((it, i) => (
+        <button
+          key={it.id}
+          type="button"
+          role="menuitem"
+          className="ic-menu-row"
+          data-act={it.id}
+          tabIndex={i === active ? 0 : -1}
+          onMouseEnter={() => setActive(i)}
+          onClick={() => { onClose(true); it.run() }}
+        >{it.label}</button>
+      ))}
+    </div>,
+    document.body,
+  )
+}
+
 export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
   const { isPro, plan, planKnown } = useSubscription()
   const { user, loading: authLoading } = useAuth()
   const { requireLogin } = useLoginPrompt()
+  const { openProModal } = useProModal()
   // The built-in set (public/icons-data.js), empty until it has loaded.
   const builtin = useBuiltinIcons()
   const navigate = useNavigate()
@@ -5546,6 +5634,70 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
   const pickRef = useRef(null)
   useEffect(() => { pickRef.current = handleIconClick })
   const onPick = useCallback((icon) => pickRef.current?.(icon), [])
+
+  // ── The tile menu: Copy SVG, Copy name, Open in editor, Add to group ──
+  // Each action goes the way the same thing does elsewhere: a copy is checked against the Free daily
+  // allowance first (a refused one opens the same limit prompt), "Open in editor" is a tile press, and
+  // "Add to group" asks for an account, then the project picker that enforces the project and per-project limits.
+  const [tileMenu, setTileMenu] = useState(null)
+  const [groupPick, setGroupPick] = useState(null)
+  const menuReturnRef = useRef(null)
+  const closeTileMenu = useCallback((restoreFocus) => {
+    setTileMenu(null)
+    if (restoreFocus) menuReturnRef.current?.focus?.({ preventScroll: true })
+  }, [])
+  const toast = (message, type = 'info') => window.dispatchEvent(new CustomEvent('uil4b:toast', { detail: { message, type } }))
+  const copyTileSvg = async (icon) => {
+    if (icon.logo) {
+      trackIconCopy('logodev', icon.name)
+      onCopy?.(logodevUrl(icon.ref, 512))
+      return
+    }
+    if (copyLimitReached(isPro)) { openProModal({ gate: 'icon-copies', ...COPY_LIMIT_PROMPT }); return }
+    let text
+    try { text = await tileSvgText(icon) } catch { toast('Couldn’t load that icon. Try again.', 'error'); return }
+    let ok = await writeClipboard(text)
+    if (ok) onCopy?.(text, { written: true })
+    else if (onCopy) ok = (await onCopy(text)) === true
+    if (!ok) return
+    if (!isPro) bumpCopyCount()
+    trackIconCopy(icon.pack || null, icon.name || 'icon')
+    addRecentIcon(recentPayload(icon), 'copy')
+    setRecents(getRecentIcons())
+  }
+  const copyTileName = async (icon) => {
+    if (await writeClipboard(icon.name)) toast(`Copied ${icon.name}`)
+  }
+  const addTileToGroup = async (icon) => {
+    if (!user && !(await requireLogin('save icons'))) return
+    let svg
+    try { svg = await tileSvgText(icon) } catch { toast('Couldn’t load that icon. Try again.', 'error'); return }
+    setGroupPick({ entries: [{ ref: icon.pack ? `${icon.pack}:${icon.name}` : icon.name, svg }] })
+  }
+  const onMenu = useCallback((icon, at, trigger) => {
+    menuReturnRef.current = trigger
+    const items = icon.logo
+      ? [
+        { id: 'copy-svg', label: 'Copy image URL', run: () => copyTileSvgRef.current(icon) },
+        { id: 'copy-name', label: 'Copy name', run: () => copyTileNameRef.current(icon) },
+      ]
+      : [
+        { id: 'copy-svg', label: 'Copy SVG', run: () => copyTileSvgRef.current(icon) },
+        { id: 'copy-name', label: 'Copy name', run: () => copyTileNameRef.current(icon) },
+        { id: 'open', label: 'Open in editor', run: () => pickRef.current?.(icon) },
+        { id: 'add-group', label: 'Add to group', run: () => addTileToGroupRef.current(icon) },
+      ]
+    setTileMenu({ items, at })
+  }, [])
+  // The menu outlives the render that built it, so its actions read the newest closures through refs.
+  const copyTileSvgRef = useRef(null)
+  const copyTileNameRef = useRef(null)
+  const addTileToGroupRef = useRef(null)
+  useEffect(() => {
+    copyTileSvgRef.current = copyTileSvg
+    copyTileNameRef.current = copyTileName
+    addTileToGroupRef.current = addTileToGroup
+  })
   // The hover prefetch is the customizer's head start, and it is the one
   // remaining path from a cell to api.iconify.design. A cell for a gated pack
   // should never be on screen; if one ever is, hovering it must not be what
@@ -5977,6 +6129,7 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
       ghost={ghost}
       idx={idx}
       onPick={onPick}
+      onMenu={onMenu}
       onWarm={onWarm}
       onGlyphError={noteGlyphFailure}
     />
@@ -6395,6 +6548,7 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
                     ghost={0}
                     idx={idx}
                     onPick={onPick}
+                    onMenu={onMenu}
                     onWarm={noWarm}
                     onGlyphError={noteGlyphFailure}
                   />
@@ -6473,6 +6627,15 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
         )}
       </div>
       <UIKitGuide step="icons" />
+
+      {tileMenu && <TileMenu items={tileMenu.items} at={tileMenu.at} onClose={closeTileMenu} />}
+      {groupPick && (
+        <GroupSavePicker
+          count={1}
+          onSave={(projectId) => saveGroupIcons(groupPick.entries, { projectId, isPro, limit: customIconLimit })}
+          onClose={() => setGroupPick(null)}
+        />
+      )}
 
       {(selected || addMode) && (
         <IconCustomizer

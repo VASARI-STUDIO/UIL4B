@@ -1593,3 +1593,11 @@ html[data-reduced-motion="true"] .lbry-filter-ind,html[data-reduced-motion="true
 .iel-page .ig-band:not([data-stuck="true"]){background:transparent}
 /* The closing block scrolls clear of the sticky toolbar. */
 .geg{scroll-margin-top:calc(var(--chrome-h,64px) + var(--ig-band-h,96px) + 8px)}
+
+/* The right-click menu of a library tile; it renders on <body>, so it reads the shared menu tokens. */
+.ic-menu{position:fixed;z-index:var(--ov-z-dialog);isolation:isolate;display:flex;flex-direction:column;gap:2px;min-width:192px;max-width:calc(100vw - 16px);padding:8px;border-radius:var(--menu-r);background:var(--menu-bg);box-shadow:var(--menu-ring),var(--menu-shadow);overscroll-behavior:contain;animation:pop-in 180ms var(--ov-ease) both}
+.ic-menu-row{display:flex;align-items:center;width:100%;min-height:var(--menu-row-h);padding:0 var(--menu-row-px);border:0;border-radius:var(--menu-row-r);background:transparent;font:inherit;font-size:var(--menu-row-fs);font-weight:var(--menu-row-fw);line-height:24px;text-align:left;color:var(--v3-ink);cursor:pointer;transition:background-color 120ms var(--ov-ease)}
+@media (hover:hover){.ic-menu-row:hover{background:var(--v3-rowh)}}
+.ic-menu-row:focus-visible{outline:2px solid var(--v3-ink);outline-offset:-2px;background:var(--v3-rowh)}
+.ic-menu-row:active{background:var(--v3-rowc)}
+@media (prefers-reduced-motion:reduce){.ic-menu{animation:none}.ic-menu-row{transition:none}}
