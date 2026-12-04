@@ -13,6 +13,8 @@ import {
 } from '../components/tool/ToolLayout'
 import { gradientCssIn, gradientCssText, gradientSvg } from '../utils/gradientExport'
 import { capabilitiesFor, pressOutcome } from '../utils/gradientCapabilities'
+import { DEFAULT_CENTRE, cleanCentre, isDefaultCentre } from '../utils/gradientCentre'
+import { CentreDot, CentreFields } from '../components/tool/GradientCentre'
 import SaveShareMenu, { SaveShareItem } from '../components/tool/SaveShareMenu'
 import { GRAD_TYPES, rollGradient, parseMoodFilters, moodFor, moodWords, poolMatching } from '../utils/gradientRandom'
 import { pushRecent } from '../utils/gradientScore'
@@ -939,6 +941,7 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
   const savedArt = !carriedPalette && design?.gradient?.artwork
   const [layouts, setLayouts] = useState(() => ({
     mesh: cleanMeshLayout(savedArt?.mesh),
+    centre: cleanCentre(savedArt?.centre),
   }))
   const isMesh = type === 'Mesh'
   const caps = capabilitiesFor(type)
@@ -947,9 +950,9 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
   const mesh = useMemo(() => isMesh ? {
     points: meshLayoutPoints(stops, fxOklch, layouts.mesh), ground: meshGround(stops),
   } : null, [isMesh, stops, fxOklch, layouts.mesh])
-  const css = gradientCssIn(type, angle, stops, space, layouts.mesh)
-  const paintCss = supportsOklchGradients ? css : gradientCss(type, angle, stops, layouts.mesh)
-  const cssCode = gradientCssText(type, angle, stops, space, layouts.mesh)
+  const css = gradientCssIn(type, angle, stops, space, layouts.mesh, layouts.centre)
+  const paintCss = supportsOklchGradients ? css : gradientCss(type, angle, stops, layouts.mesh, 'srgb', layouts.centre)
+  const cssCode = gradientCssText(type, angle, stops, space, layouts.mesh, layouts.centre)
   const [{ place: previewPlace, fill: fillStyle }, setPreview] = useState(() =>
     splitPreview(readSession(PREVIEW_KEY), readSession(FILL_KEY)))
   const [strength, setStrength] = useState(() => {
@@ -983,9 +986,9 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
   const effFmt = fmt === 'svg' && !svgAvailable ? 'css' : fmt
   const exportCode = useMemo(() => {
     if (effFmt === 'tailwind') return tailwindValue(css)
-    if (effFmt === 'svg') return gradientSvg(type, angle, stops, space)
+    if (effFmt === 'svg') return gradientSvg(type, angle, stops, space, layouts.centre)
     return cssCode
-  }, [effFmt, cssCode, css, type, angle, stops, space])
+  }, [effFmt, cssCode, css, type, angle, stops, space, layouts.centre])
 
   // Persist to the shared design so the gradient follows the user across tools.
   // `source` travels with it so the Pro gate on gallery gradients survives a
@@ -993,7 +996,10 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
   useLayoutEffect(() => {
     // The stop locks travel with the design so they survive a trip to another tool;
     // the export and share paths drop them again (documentDesign, the gallery sanitiser).
-    const artwork = layouts.mesh.length ? { mesh: layouts.mesh } : null
+    const hasCentre = caps.centre && !isDefaultCentre(layouts.centre)
+    const artwork = layouts.mesh.length || hasCentre
+      ? { ...(layouts.mesh.length && { mesh: layouts.mesh }), ...(hasCentre && { centre: layouts.centre }) }
+      : null
     setGradient({
       stops: stops.map(s => ({ color: s.color, position: s.position, lockColour: !!s.lockColour, lockPosition: !!s.lockPosition })),
       angle, type, space, artwork, source: fromLibrary ? 'gallery' : 'own',
@@ -1088,10 +1094,18 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
     })
   }
 
+  // The radial and conic centre, in percent of the box. One step per drag or held key.
+  const setCentre = useCallback((patch) => {
+    if (!guardEdit()) return
+    beginEdit('centre')
+    setLayouts(previous => ({ ...previous, centre: cleanCentre({ ...previous.centre, ...patch }) }))
+  }, [guardEdit, beginEdit])
+
   const applyPreset = useCallback((p) => {
     // A preset replaces the stops, so stop locks clear; the geometry locks are the
     // person's settings and stay on (a locked angle keeps the one the preset set).
     pushHistory()
+    setLayouts(previous => ({ ...previous, centre: { ...DEFAULT_CENTRE } }))
     setStops(clearStopLocks(normaliseStops(p.stops)))
     setType(p.type)
     setAngle(p.angle)
@@ -1118,7 +1132,7 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
       // hand-off (no src marker) opens locked.
       setFromLibrary(!incoming.link)
       const legacyStyle = searchParams.get('st')
-      const fresh = { mesh: incoming.type === 'Mesh' ? meshLayoutFromParams(searchParams) : [] }
+      const fresh = { mesh: incoming.type === 'Mesh' ? meshLayoutFromParams(searchParams) : [], centre: cleanCentre(incoming.centre) }
       if (incoming.type === 'Mesh' || legacyStyle === 'orb') {
         setPreview({ place: 'fill', fill: 'plain' })
         writeSession(PREVIEW_KEY, 'fill')
@@ -1132,7 +1146,7 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
       toast?.(preset ? `Loaded ${preset.n}` : 'Opened in Gradient Generator')
     }
     const next = new URLSearchParams(searchParams)
-    ;['preset', 'tab', 'gs', 'gt', 'ga', 'gn', 'gi', 'src', 'st', 'sp'].forEach(k => next.delete(k))
+    ;['preset', 'tab', 'gs', 'gt', 'ga', 'gn', 'gi', 'gc', 'src', 'st', 'sp'].forEach(k => next.delete(k))
     setSearchParams(next, { replace: true })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
@@ -1142,7 +1156,7 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
     setType(look.type)
     setAngle(look.angle)
     setSpace(look.space)
-    setLayouts(look.layouts || { mesh: [] })
+    setLayouts({ mesh: [], ...look.layouts, centre: cleanCentre(look.layouts?.centre) })
     selectOnly(0)
     setFromLibrary(false)
     burstRef.current.key = null
@@ -1459,7 +1473,7 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
 
 
   // Reset clears every lock: the stops are replaced and the geometry locks go too.
-  const reset = useCallback(() => { applyPreset(PRESETS[0]); setLayouts({ mesh: [] }); setLocks(NO_GEOMETRY_LOCKS) }, [applyPreset])
+  const reset = useCallback(() => { applyPreset(PRESETS[0]); setLayouts({ mesh: [], centre: { ...DEFAULT_CENTRE } }); setLocks(NO_GEOMETRY_LOCKS) }, [applyPreset])
 
   // ── Import colours: the live Palette Builder palette + saved projects ──
   // A source needs 2+ real hex colours to make a gradient; capped at 5 stops so
@@ -1580,7 +1594,7 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
     // No name yet (it comes with the generated name), so `gn` is left off. A
     // gradient of the person's own carries src=link so it opens editable; one still
     // sourced from the library stays a library hand-off and opens locked.
-    const url = `${window.location.origin}${gradientToolUrl({ type, angle, stops, gi: space, sp: isMesh && layouts.mesh.length ? JSON.stringify(layouts.mesh) : undefined, src: fromLibrary ? undefined : 'link' })}`
+    const url = `${window.location.origin}${gradientToolUrl({ type, angle, stops, gi: space, centre: caps.centre ? layouts.centre : undefined, sp: isMesh && layouts.mesh.length ? JSON.stringify(layouts.mesh) : undefined, src: fromLibrary ? undefined : 'link' })}`
     try {
       await navigator.clipboard.writeText(url)
       toast?.('Link copied')
@@ -1594,7 +1608,7 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
     if (!svgAvailable) return
     if (!(await requireExportAccount('download this gradient as an SVG'))) return
     closeSave('item')
-    const blob = new Blob([gradientSvg(type, angle, stops, space)], { type: 'image/svg+xml' })
+    const blob = new Blob([gradientSvg(type, angle, stops, space, layouts.centre)], { type: 'image/svg+xml' })
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
     a.href = url
@@ -2302,6 +2316,11 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
                 <LockBtn on={locks.angle} onClick={() => toggleGeometryLock('angle')} className="grd-geo-lock grd-angle-lock" label={keepLabel(locks.angle, `the angle (${Math.round(angle)}°)`)} />
               </div>
             )}
+            {caps.centre && (
+              <div className={`grd-row grd-row--angle grd-row--centre${shapeMoot ? ' is-moot' : ''}`}>
+                <CentreFields centre={layouts.centre} onChange={setCentre} locked={editLocked} onLockedPress={guardEdit} />
+              </div>
+            )}
             <div className="grd-interp">
               <span className="grd-interp-k" id="grd-interp-label">Interpolation</span>
               <div className="grd-interp-ctl">
@@ -2367,6 +2386,7 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
             <PreviewSample mesh={mesh} id={previewAs} paint={paintCss} stops={stops} type={type} angle={angle} />
             {isPreviewStyle(previewAs) && <GradientFx strength={styledFill ? strength : 100} id={previewAs} stops={stops} paint={paintCss} oklch={fxOklch} name={specName(savedName, type)} />}
             {isTextStyle(previewAs) && <GradientText mesh={mesh} id={previewAs} stops={stops} paint={paintCss} type={type} angle={angle} oklch={fxOklch} name={specName(savedName, type)} />}
+            {caps.centre && previewPlace === 'fill' && !shapeMoot && <CentreDot centre={layouts.centre} onChange={setCentre} />}
           </div>
 
           {/* The stop rail. Press empty rail to drop a stop where you press and

@@ -1625,3 +1625,27 @@
 @media (pointer:coarse) {
   .grd .grd-panel .tl-sec-head { min-height: 44px; }
 }
+
+/* ── CENTRE (radial and conic) ──────────────────────────────────────────────
+   The layer lets presses through to the canvas; only the dot takes them. The dot
+   is a ring in the card colour inside an ink ring, so it reads on any gradient. */
+.grd .grd-centre-layer { position: absolute; inset: 0; pointer-events: none; }
+.grd .grd-centre-dot {
+  position: absolute;
+  width: 20px; height: 20px;
+  margin: -10px 0 0 -10px;
+  padding: 0;
+  border-radius: 50%;
+  border: 2px solid var(--tl-ink);
+  background: var(--tl-card);
+  box-shadow: 0 0 0 2px var(--tl-card), 0 1px 4px rgb(0 0 0 / .3);
+  cursor: grab;
+  pointer-events: auto;
+  touch-action: none;
+}
+.grd .grd-centre-dot::after { content: ""; position: absolute; inset: -12px; border-radius: 50%; }
+.grd .grd-centre-dot.is-dragging { cursor: grabbing; }
+.grd .grd-centre-dot:focus-visible { outline: 2px solid var(--focus-ink); outline-offset: 3px; }
+.grd .grd-centre-fields { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.grd .grd-centre-num { gap: 6px; }
+.grd .grd-centre-num .grd-angle-input { width: 56px; }
