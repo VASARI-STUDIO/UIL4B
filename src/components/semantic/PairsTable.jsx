@@ -25,8 +25,11 @@ function resultOf(lp, dp) {
   return { key, word: `${WORD[key]} in ${worstDark ? 'dark' : 'light'}` }
 }
 
-function reasonOf(p, failMode) {
+// The reason a row is to fix. A fail says no step of the ramp gets there; a large-only
+// text pair says what it does reach and what body text needs.
+function reasonOf(p, failMode, large = false) {
   const where = failMode === 'both' ? 'In light and dark' : `In ${failMode}`
+  if (large) return `${where}, this passes only for large text (18.66px bold or 24px). Body text needs ${p.needs}:1.`
   return p.id === 'label-fill'
     ? `${where}, the label cannot reach ${p.needs}:1 on this fill.`
     : `${where}, no step of this ramp reaches ${p.needs}:1 on ${ON[p.id]}.`
@@ -96,14 +99,17 @@ export default function PairsTable({ light, dark, mode, baseOf, phone }) {
               )}
               {rows.map(({ lp, dp }, i) => {
                 const res = resultOf(lp, dp)
-                const failMode = lp.result === 'fail' && dp.result === 'fail' ? 'both' : lp.result === 'fail' ? 'light' : 'dark'
+                // The mode (or both) that has the row's result: the one the reason is about.
+                const hit = (p) => p.result === res.key
+                const failMode = hit(lp) && hit(dp) ? 'both' : hit(lp) ? 'light' : 'dark'
+                const fix = needsFix(lp) || needsFix(dp)
                 return (
                   <tr key={lp.id} id={`${id}-${lp.id}`} data-pair={`${role}-${lp.id}`} data-result={res.key}>
                     <th scope="row" className="stc-pt-pair" data-label="">
                       <span className="stc-pt-name">{lp.label}</span>
-                      {res.key === 'fail' && (
+                      {fix && (
                         <span className="stc-pt-fix">
-                          <span className="stc-pt-reason">{reasonOf(lp.result === 'fail' ? lp : dp, failMode)}</span>
+                          <span className="stc-pt-reason">{reasonOf(hit(lp) ? lp : dp, failMode, res.key === 'large')}</span>
                           <button type="button" className="stc-pt-hue" aria-label={`Choose a hue for ${meta.label}`}
                             onClick={() => window.dispatchEvent(new CustomEvent('stc:focus-role', { detail: role }))}>Choose a hue</button>
                         </span>
