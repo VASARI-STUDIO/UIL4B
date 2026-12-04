@@ -41,7 +41,7 @@ test('the terms sentence names the total and the month-to-month price from the l
 test('the call to action promises a trial only when the cadence has one', () => {
   const facts = planPriceFacts()
   if (best.trialDays) {
-    assert.equal(facts.cta, `Start your ${best.trialDays}-day free trial`)
+    assert.equal(facts.cta, `Start ${best.trialDays}-day free trial`)
     assert.equal(facts.trialBadge, `${best.trialDays} days free`)
   } else {
     assert.equal(facts.cta, 'Start Pro')
