@@ -369,10 +369,10 @@ export default function useExportRunner() {
     // Only the PDF opens a print window; the HTML is saved as a file.
     const paidFile = needsPro
     const bookPng = format === 'book-png'
-    // The app-ready zip is also drawn here, from the saved design.
+    // The app-ready zip is also drawn here, from the saved design. A Pro code file (the framework and native files) is built here too.
     const appBundle = format === 'app-bundle'
     const htmlDocument = format === 'book-html' || format === 'guidelines-html'
-    const proDocument = paidFile && !themed && !bookPng && !appBundle
+    const proDocument = paidFile && !themed && !bookPng && !appBundle && !isCodeFile(format)
     // The document the server is asked for: the HTML variants are the same document.
     const documentKey = htmlDocument ? fmt.variantOf : format
 
