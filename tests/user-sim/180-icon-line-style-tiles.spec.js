@@ -44,7 +44,7 @@ async function openAs(browser, plan) {
 const group = (page) => page.getByRole('radiogroup', { name: 'Line style' })
 const tile = (page, name) => group(page).getByRole('radio', { name: new RegExp(`^${name}`) })
 /** Copy SVG, then Upgrade to Pro: the one node, found by class because its name changes. */
-const primary = (page) => page.locator('.ied-pri')
+const primary = (page) => page.locator('.ied-pri.ied-pr')
 /** The ones that dim (aria-disabled) while a Pro setting is previewed. */
 const dimmable = (page) => ({
   'the code Copy': page.locator('#ied-code .ied-tn'),

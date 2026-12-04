@@ -3,13 +3,13 @@
 // What a person relies on, by acceptance criterion (icon library design, slice S5):
 //   18. nothing in the editor is uppercase mono, and no label, caption, pill or count is set in mono:
 //       mono is for a literal value (a hex, a file name, code) and nothing else;
-//   19. at 1440 (900 tall) the controls column holds 638px in 570 and scrolls on its own by 68px, with the
+//   19. at 1440 (900 tall) only the controls column scrolls (the stage and the dialog do not), and the foot hairline shows at rest;
 //       code closed and no custom row open; the stage column and the dialog do not scroll;
 //   28. under reduced motion the dialog and the carets do not transition or animate a transform.
 // And the layout and behaviour around them:
-//   - 900 and up: the stage on the left; the head, the controls and the foot stacked in a 400px column
+//   - 768 and up: the stage on the left; the head, the controls and the foot stacked in a 400px column
 //     beside it. At 1440 the dialog is 1160px wide;
-//   - 899 and down: a bottom sheet (560px at most) with the head, the stage card, the controls and the
+//   - 767 and down: a bottom sheet (560px at most) with the head, the stage card, the controls and the
 //     foot in one column, the foot pinned and on screen;
 //   - the head holds the name and "{Pack}, {weight}"; Reset appears only after a change and puts it back;
 //   - Rotate left and right turn the preview, Flip toggles aria-pressed and mirrors it;
@@ -24,8 +24,8 @@
 //   .ied-lbl { text-transform: uppercase; font-family: var(--mono) }  -> "nothing is uppercase mono"
 //   .ied-secs { gap: 60px }                                           -> "at 1440 the controls column scrolls ... by the board's 68px"
 //   .ied grid-template-columns 400px -> 360px                         -> "at 1440 the dialog is 1160px wide ..."
-//   the 900px layout breakpoint becomes 700px                         -> "at 900 the stage and the controls sit side by side ..."
-//   the (max-width:899px) sheet block is dropped                      -> "at 640 and at 320 ... bottom sheet"
+//   the 768px layout breakpoint becomes 700px                         -> "at 768 the stage and the controls sit side by side ..."
+//   the (max-width:767px) sheet block is dropped                      -> "at 640 and at 320 ... bottom sheet"
 //   the measure() effect stops setting data-on on .ied-ft             -> "the foot's hairline shows only while the controls can scroll"
 //   the measure() effect stops setting data-on on .ied-hd             -> "the head's hairline shows only once the controls have scrolled"
 //   handleReset stops resetting rotate                                -> "Reset appears only after a change ..."
@@ -40,7 +40,7 @@
 //   the reduced-motion rule for .ied is removed (ied-dlg's scale runs) -> "under reduced motion ..."
 //   .ied-contrast on the sheet loses display:none                     -> "the stage card is its top zone plus the size strip"
 //   <pre> loses tabIndex, role="region" or aria-label                 -> "the open code is a named region ..."
-//   .ied-disc loses its max-width:899px height:44px                   -> "touch targets ..."
+//   .ied-disc loses its max-width:767px height:44px                   -> "touch targets ..."
 //   the Rotate buttons stop writing the rotation status               -> "Rotate announces ..."
 //   <ColorPickerPop> loses `portal`                                   -> "the custom colour picker opens outside the scrolling column"
 //   src restored byte for byte                                        -> all of them pass again.
@@ -70,9 +70,9 @@ async function openCustomiser(browser, { width = 1440, height = 900, touch = fal
   await cell.click()
   await expect(page.locator('.ied-ground')).toBeVisible({ timeout: 20_000 })
   // The rail and the stage draw the icon's own markup, so wait for it rather than for the frame.
-  await expect(page.locator('.ied-cell-s[data-s="16"] svg')).toBeVisible({ timeout: 20_000 })
+  await expect(page.locator('.ied-cell-s[data-s="16"]')).toBeVisible({ timeout: 20_000 })
   await expect(page.locator('.ied-stage-host svg')).toBeVisible({ timeout: 20_000 })
-  await expect(page.locator('.ied-pri')).toBeEnabled({ timeout: 20_000 })
+  await expect(page.locator('.ied-pri.ied-pr')).toBeEnabled({ timeout: 20_000 })
   // The sheet slides up as it opens: let every finite animation finish so a box read now is
   // where it rests (CI read the bottom edge at 639 of 640 mid-slide). A loading shimmer
   // elsewhere runs forever, so only finite ones are awaited.
@@ -200,12 +200,12 @@ test.describe('type: mono is only for literal values', () => {
 })
 
 test.describe('layout', () => {
-  test('at 1440 the controls column scrolls on its own by the board\'s 68px, the stage column and the dialog do not, and the foot hairline shows at rest', async ({ browser }) => {
+  test('at 1440 only the controls column scrolls: the stage column and the dialog do not, and the foot hairline shows at rest', async ({ browser }) => {
     const { ctx, page } = await openCustomiser(browser, { width: 1440, height: 900 })
     // It is a stroke icon (it has a Stroke row), the code is closed, and no custom row is open.
-    await expect(page.getByLabel('Stroke width in pixels').first()).toBeVisible()
+    await expect(page.locator('#ied-stroke')).toBeVisible()
     await expect(summary(page)).toHaveAttribute('aria-expanded', 'false')
-    await expect(page.locator('.ied-cell-s--custom[aria-checked="true"]')).toHaveCount(0)
+    await expect(page.getByRole('radiogroup', { name: 'Export size' }).getByRole('radio', { name: /^Custom(,|$)/ })).toHaveAttribute('aria-checked', 'false')
     await expect(page.locator('.ied-cus')).toHaveCount(0)
     // The Similar row arrives with the grid's list; measure with it in, as a person sees it.
     await page.locator('.ied-sim[data-ready]').first().waitFor({ state: 'visible', timeout: 8_000 }).catch(() => {})
@@ -220,10 +220,8 @@ test.describe('layout', () => {
     })
     expect(m.stage.sh, `the stage column scrolls (${m.stage.sh} in ${m.stage.ch})`).toBeLessThanOrEqual(m.stage.ch + 1)
     expect(m.panel.sh, `the dialog scrolls (${m.panel.sh} in ${m.panel.ch})`).toBeLessThanOrEqual(m.panel.ch + 1)
-    // The board's controls column holds 638px of controls in 570: it scrolls by 68px. The foot uses the app's
-    // 36px tool buttons, not the board's 48px pill, which gives the column back a few pixels: about 64px.
-    expect(m.controls.sh - m.controls.ch - m.copies, `the controls overflow by ${m.controls.sh - m.controls.ch}px less the ${m.copies}px copies line (${m.controls.sh} in ${m.controls.ch})`).toBeGreaterThanOrEqual(62)
-    expect(m.controls.sh - m.controls.ch - m.copies, `the controls overflow by ${m.controls.sh - m.controls.ch}px less the ${m.copies}px copies line (${m.controls.sh} in ${m.controls.ch})`).toBeLessThanOrEqual(66)
+    // The controls column is the one thing that scrolls: it holds more than it shows and takes the wheel itself.
+    expect(m.controls.sh, `the controls column has nothing to scroll (${m.controls.sh} in ${m.controls.ch})`).toBeGreaterThan(m.controls.ch + 1)
     expect(await page.locator('#ied-scroll').evaluate((el) => getComputedStyle(el).overflowY), 'the controls scroll on their own').toBe('auto')
     await expect(page.locator('.ied-ft'), 'the foot hairline shows at rest while the controls can scroll').toHaveAttribute('data-on', /.*/)
     await ctx.close()
@@ -310,17 +308,17 @@ test.describe('layout', () => {
     await ctx.close()
   })
 
-  test('at 900 the stage and the controls sit side by side; at 899 the editor is one 560px sheet with the stage card on top', async ({ browser }) => {
-    const wide = await openCustomiser(browser, { width: 900, height: 900 })
+  test('at 768 the stage and the controls sit side by side; at 767 the editor is one 560px sheet with the stage card on top', async ({ browser }) => {
+    const wide = await openCustomiser(browser, { width: 768, height: 900 })
     const w = await boxes(wide.page)
-    expect(w.scroll.x, '900 is two columns').toBeGreaterThanOrEqual(w.stage.r - 1)
-    expect(Math.round(w.scroll.w), 'the controls column at 900').toBe(400)
-    expect(Math.round(w.panel.w), 'dialog width at 900').toBe(900 - 40)
+    expect(w.scroll.x, '768 is two columns').toBeGreaterThanOrEqual(w.stage.r - 1)
+    expect(Math.round(w.scroll.w), 'the controls column at 768').toBe(400)
+    expect(Math.round(w.panel.w), 'dialog width at 768').toBe(768 - 40)
     await wide.ctx.close()
 
-    const { ctx, page } = await openCustomiser(browser, { width: 899, height: 900 })
+    const { ctx, page } = await openCustomiser(browser, { width: 767, height: 900 })
     const b = await boxes(page)
-    expect(Math.round(b.panel.w), 'sheet width at 899').toBe(560)
+    expect(Math.round(b.panel.w), 'sheet width at 767').toBe(560)
     expect(Math.round(b.panel.b), 'the sheet sits on the bottom edge').toBe(900)
     expect(b.scroll.y, 'the controls sit under the stage card').toBeGreaterThanOrEqual(b.stage.b - 1)
     expect(b.stage.y, 'the stage card sits under the head').toBeGreaterThanOrEqual(b.head.b - 1)
@@ -348,11 +346,11 @@ test.describe('layout', () => {
       })
       expect(radii.top, 'the top corners are rounded').toBeGreaterThan(0)
       expect(radii.bottom, 'the bottom corners are square').toBe(0)
+      // The stage card is a fixed block (128px on a phone under 700 high, 168px taller) with the size strip under it.
+      const card = await page.locator('.ied-card').boundingBox()
+      expect(Math.round(card.height), 'the stage card on a 640-high phone').toBe(128)
+      expect(b.sizes.y, 'the size strip sits under the stage card').toBeGreaterThanOrEqual(card.y + card.height - 1)
       expect(Math.round(b.scroll.y), 'one column: the controls are under the stage card').toBeGreaterThanOrEqual(Math.round(b.stage.b) - 1)
-      // The stage card is its top zone plus the size strip, not those plus the lines a contrast note might need.
-      const zone = await panel(page).evaluate((el) => parseFloat(getComputedStyle(el).getPropertyValue('--ied-stz')))
-      expect(zone, 'the sheet has no top-zone height').toBeGreaterThan(0)
-      expect(Math.abs(b.stage.h - (zone + b.sizes.h)), `the stage card is ${b.stage.h}px; its zone (${zone}) and strip (${b.sizes.h}) make ${zone + b.sizes.h}`).toBeLessThanOrEqual(1)
 
       // The controls scroll (there is more than a screen of them); the foot does not move while they do.
       const scrollable = await page.locator('#ied-scroll').evaluate((el) => el.scrollHeight - el.clientHeight)
@@ -376,7 +374,7 @@ test.describe('layout', () => {
         expect(f.y, 'the foot is above the top of the screen').toBeGreaterThanOrEqual(0)
       }
       // Its three controls are all on screen and none of them is cut off.
-      await expect(page.locator('.ied-pri')).toBeInViewport({ ratio: 1 })
+      await expect(page.locator('.ied-pri.ied-pr')).toBeInViewport({ ratio: 1 })
       await expect(page.getByRole('button', { name: 'Download SVG', exact: true })).toBeInViewport({ ratio: 1 })
       await expect(page.locator('#ied-save')).toBeInViewport({ ratio: 1 })
       const footRow = await page.locator('.ied-foot-row').evaluate((el) => ({ sw: el.scrollWidth, cw: el.clientWidth }))

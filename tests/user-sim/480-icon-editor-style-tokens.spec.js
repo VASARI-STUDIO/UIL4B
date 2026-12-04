@@ -51,14 +51,17 @@ test('no text in the editor is under 12px', async ({ browser }) => {
   await ctx.close()
 })
 
-test('cards and the stage plate use the radius tokens', async ({ browser }) => {
+test('cards and the stage card use the radius tokens', async ({ browser }) => {
   const { ctx, page, cell } = await openEditor(browser)
   await cell.click()
   await expect(page.locator('.ied-ground')).toBeVisible({ timeout: 20_000 })
+  // The number field sits behind the Weight control's Custom segment.
+  await page.locator('#ied-stroke [data-w="custom"]').click()
+  await expect(page.locator('.ied-in')).toBeVisible()
   const r = await page.evaluate(() => {
     const probe = (v) => { const d = document.createElement('div'); d.style.borderRadius = `var(${v})`; document.body.appendChild(d); const x = getComputedStyle(d).borderTopLeftRadius; d.remove(); return x }
     const of = (sel) => getComputedStyle(document.querySelector(sel)).borderTopLeftRadius
-    return { tile: of('.ied-tile'), tileTok: probe('--radius'), plate: of('.ied-ground'), plateTok: probe('--radius-sheet'), field: of('.ied-in'), fieldTok: probe('--ov-r-row') }
+    return { tile: of('.ied-tile'), tileTok: probe('--radius'), plate: of('.ied-card'), plateTok: probe('--radius'), field: of('.ied-in'), fieldTok: probe('--ov-r-row') }
   })
   expect(r.tile).toBe(r.tileTok)
   expect(r.plate).toBe(r.plateTok)

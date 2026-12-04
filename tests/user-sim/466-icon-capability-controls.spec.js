@@ -1,7 +1,7 @@
 // THE EDITOR SHOWS ONLY THE CONTROLS THE OPEN ICON'S ARTWORK CAN USE.
 //
 // What a person relies on:
-//   1. A line icon drawn at 1.5px opens with the Stroke slider at 1.5, not a forced 2.
+//   1. A line icon drawn at 1.5px opens at Regular reading 1.5px, not a forced 2; Custom shows 1.5 in the field.
 //   2. A fill icon has no Stroke and no Line style section (not dimmed: absent), and is told why in
 //      one sentence.
 //   3. An icon with outlined and filled parts keeps the line controls and says only the outlined
@@ -57,19 +57,33 @@ async function openIcon(page, cell, pick, term = cell.split('|')[1]) {
 const width = (page) => page.getByRole('textbox', { name: 'Stroke width in pixels' })
 const lineStyle = (page) => page.getByRole('radiogroup', { name: 'Line style' })
 
-test('a line icon drawn at 1.5px opens with the slider at 1.5, and Reset returns to it', async ({ page }) => {
+const weight = (page) => page.getByRole('radiogroup', { name: 'Weight' })
+const weightValue = (page) => page.locator('#ied-sec-stroke .ied-val')
+// The number field sits behind the Weight control's Custom segment; open it when it is not showing.
+async function openWidth(page) {
+  const custom = weight(page).getByRole('radio', { name: 'Custom', exact: true })
+  if ((await custom.getAttribute('aria-checked')) !== 'true') await custom.click()
+  return width(page)
+}
+
+test('a line icon drawn at 1.5px opens at Regular with 1.5px, and Reset returns to it', async ({ page }) => {
   await openIcon(page, 'heroicons|arrow-right|', () => 'stroke-line-1p5-24')
-  await expect(width(page)).toHaveValue('1.5', { timeout: 20_000 })
+  await expect(weightValue(page)).toHaveText('1.5px', { timeout: 20_000 })
+  await expect(weight(page).getByRole('radio', { name: 'Regular', exact: true }), 'as drawn is Regular').toHaveAttribute('aria-checked', 'true')
+  await expect(width(page), 'the slider stays away until Custom').toHaveCount(0)
+  await expect(await openWidth(page)).toHaveValue('1.5')
   await width(page).fill('4')
   await width(page).press('Enter')
   await expect(width(page)).toHaveValue('4')
+  await expect(weightValue(page)).toHaveText('4px')
   await page.getByRole('button', { name: /^Reset/ }).first().click()
-  await expect(width(page)).toHaveValue('1.5')
+  await expect(weightValue(page)).toHaveText('1.5px')
 })
 
-test('a line icon drawn at 2px still opens at 2', async ({ page }) => {
+test('a line icon drawn at 2px still opens at 2px', async ({ page }) => {
   await openIcon(page, 'lucide|arrow-right|', () => 'stroke-line-24')
-  await expect(width(page)).toHaveValue('2', { timeout: 20_000 })
+  await expect(weightValue(page)).toHaveText('2px', { timeout: 20_000 })
+  await expect(await openWidth(page)).toHaveValue('2')
 })
 
 test('a fill icon has no Stroke or Line style section and says why once', async ({ page }) => {
@@ -85,7 +99,7 @@ test('a fill icon has no Stroke or Line style section and says why once', async 
 
 test('an icon with outlined and filled parts keeps the line controls and names what changes', async ({ page }) => {
   await openIcon(page, 'lucide|arrow-right|', () => 'mixed-tri-24')
-  await expect(width(page)).toBeVisible({ timeout: 20_000 })
+  await expect(weight(page)).toBeVisible({ timeout: 20_000 })
   await expect(page.getByText(NOTE_MIXED)).toHaveCount(1)
   await expect(page.getByText(NOTE_FILL)).toHaveCount(0)
   await expect(lineStyle(page)).toBeVisible()
@@ -95,7 +109,7 @@ test('a filled style offers its pack line style as a Styles tile that opens it',
   test.setTimeout(60_000)
   // The grid lists Heroicons' Regular (line) icons; the solid one is reached from the Styles tiles.
   await openIcon(page, 'heroicons|star|', (_pack, name) => (name.endsWith('-solid') ? 'fill-disc-256' : 'stroke-line-1p5-24'))
-  await expect(width(page)).toHaveValue('1.5', { timeout: 20_000 })
+  await expect(weightValue(page)).toHaveText('1.5px', { timeout: 20_000 })
   await expect(page.locator('.ied-sty-tile')).toHaveCount(2, { timeout: 20_000 })
   await page.locator('.ied-sty-tile:not([aria-pressed="true"])').first().click()
   await expect(page.locator('.ied-title')).toHaveText('star-solid', { timeout: 20_000 })
@@ -105,6 +119,6 @@ test('a filled style offers its pack line style as a Styles tile that opens it',
   await expect(page.getByRole('button', { name: /^Open the .+ style$/ })).toHaveCount(0)
   await page.locator('.ied-sty-tile:not([aria-pressed="true"])').first().click()
   await expect(page.locator('.ied-title')).toHaveText('star', { timeout: 20_000 })
-  await expect(width(page)).toHaveValue('1.5', { timeout: 20_000 })
+  await expect(weightValue(page)).toHaveText('1.5px', { timeout: 20_000 })
   await expect(page.getByRole('button', { name: /^Open the .+ style$/ }), 'a line icon has no such button').toHaveCount(0)
 })

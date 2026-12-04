@@ -37,12 +37,12 @@ async function openAs(browser, plan, viewport = { width: 1440, height: 900 }) {
   // The code sits in a closed disclosure; open it so its Copy can be reached.
   await page.locator('#ied-sec-code .ied-disc').click()
   await expect(page.locator('.ied-tile svg').first()).toBeVisible({ timeout: 20_000 })
-  await expect(page.locator('.ied-cell-s[data-s="16"] svg')).toBeVisible({ timeout: 20_000 })
+  await expect(page.locator('.ied-cell-s[data-s="16"]')).toBeVisible({ timeout: 20_000 })
   await expect(primary(page)).toBeEnabled({ timeout: 20_000 })
   return { ctx, page, downloads }
 }
 
-const primary = (page) => page.locator('.ied-pri')
+const primary = (page) => page.locator('.ied-pri.ied-pr')
 const line = (page) => page.locator('#ied-preview-line')
 const back = (page) => page.getByRole('button', { name: 'Back to free settings', exact: true })
 const group = (page) => page.getByRole('radiogroup', { name: 'Line style' })

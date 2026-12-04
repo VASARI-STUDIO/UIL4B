@@ -98,7 +98,7 @@ async function openEditor(page, { sampleName, pack = 'lucide', plan = 'pro', sch
   await choosePack(page, pack)
   await page.locator('.ig .ic:not(.ig-skel)').first().click()
   await expect(page.locator('.ied-ground')).toBeVisible({ timeout: 20_000 })
-  await expect(page.locator('.ied-pri')).toBeEnabled({ timeout: 20_000 })
+  await expect(page.locator('.ied-pri.ied-pr')).toBeEnabled({ timeout: 20_000 })
   await showCode(page)
   await expect(code(page)).not.toContainText('M13 2', { timeout: 20_000 })
 }
