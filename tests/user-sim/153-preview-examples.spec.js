@@ -141,9 +141,10 @@ async function openDialog(page, { plan = 'pro' } = {}) {
 
 /**
  * Pick a scene in whichever layout the width gives: rail, the 768 menu, or the phone's dock and Previews sheet.
- * `locked` is a Pro scene on a free account: its scene is never mounted, so the stage holds the stand-in instead.
+ * A Pro scene pressed by a free account is not picked: the stage keeps its scene and the Pro prompt opens,
+ * so use `pressProScene` for that and this only for scenes the account can open.
  */
-async function pickScene(dialog, name, { locked = false } = {}) {
+async function pickScene(dialog, name) {
   let option = dialog.getByRole('option', { name: rx(name) })
   if (!(await option.count())) {
     // The phone opens the Previews sheet from the dock; 768 opens the scene menu.
@@ -156,8 +157,19 @@ async function pickScene(dialog, name, { locked = false } = {}) {
   // A scene pick leaves the phone's Previews sheet open over the stage in the current build; shut it so the scene can be read.
   const sheet = dialog.getByRole('dialog', { name: 'Previews' })
   if (await sheet.count()) await sheet.getByRole('button', { name: 'Close previews' }).click()
-  if (locked) await expect(dialog.locator('.pvd-scene.is-locked .pvd-scene-stub')).toBeVisible()
-  else await expect(dialog.locator(`.pvs[data-preview-scene="${name}"]`)).toBeVisible()
+  await expect(dialog.locator(`.pvs[data-preview-scene="${name}"]`)).toBeVisible()
+}
+
+/** Press a Pro scene in the list (opening the phone sheet or 768 menu if needed) without expecting the stage to change. */
+async function pressProScene(dialog, name) {
+  let option = dialog.getByRole('option', { name: rx(name) })
+  if (!(await option.count())) {
+    const dock = dialog.locator('.pvd-scenes-btn')
+    if (await dock.count()) await dock.click()
+    else await dialog.locator('.pvd-menu-btn').click()
+    option = dialog.getByRole('option', { name: rx(name) })
+  }
+  await option.click()
 }
 
 async function setTheme(dialog, theme) {
@@ -1084,32 +1096,40 @@ test.describe('the preview dialog fails to download', () => {
 const SCENE_ORDER = PREVIEW_SCENES.map((s) => s.name)
 
 test.describe('the free and Pro examples', () => {
-  test('a free account has Trail run app open and sees Architect portfolio and Spending card blurred and out of reach', async ({ page }) => {
+  test('a free account has Trail run app open and sees Architect portfolio and Spending card marked Pro, and pressing one opens the Pro prompt and leaves the stage alone', async ({ page }) => {
     watch(page, 'free designer opening the new preview examples')
     await seed(page, PALETTES.mid)
     const dialog = await openDialog(page, { plan: null })
     const rail = dialog.getByRole('listbox', { name: 'Previews' })
     await expect(rail.locator('[data-scene-id]'), 'one preview per scene in the registry').toHaveCount(SCENE_ORDER.length)
 
+    // The scene on screen before a Pro one is pressed: the free example, which must stay put.
+    const free = EXAMPLES.find((e) => e.id === 'trail')
+    await pickScene(dialog, free.name)
     for (const ex of EXAMPLES) {
-      await pickScene(dialog, ex.name, { locked: ex.pro })
       const option = rail.getByRole('option', { name: rx(ex.name) })
-      const unlock = dialog.getByRole('button', { name: 'Unlock preview' })
-      // A Pro scene is never mounted for a free account: the stage holds a stand-in drawn from their own colours, so there is no scene to un-blur.
-      if (!ex.pro) await expect(dialog.locator('.pvs'), `${ex.name}: its real scene is on the stage`).toContainText(ex.text)
       if (ex.pro) {
         await expect(option, `${ex.name} is marked Pro in the list`).toContainText(/Pro$/)
-        await expect(dialog.getByText(`${ex.name} is a Pro preview`)).toBeVisible()
-        await expect(unlock, `${ex.name}: one Unlock preview button`).toHaveCount(1)
-        await expect(dialog.locator('.pvd-scene-in')).toHaveCSS('filter', 'blur(6px)')
-        await expect(dialog.locator('.pvd-scene-stub'), `${ex.name}: a stand-in on the stage`).toHaveCount(1)
-        await expect(dialog.locator('.pvs'), `${ex.name}: the real scene is not in the page`).toHaveCount(0)
+        await pressProScene(dialog, ex.name)
+        // The Pro prompt for that scene opens, and its upgrade action goes to the plans page.
+        const prompt = page.getByRole('dialog', { name: new RegExp(`Preview ${ex.name}`, 'i') })
+        await expect(prompt, `${ex.name}: the Pro prompt opens`).toBeVisible()
+        await expect(prompt.getByRole('link', { name: /See all plans/i }).first(), `${ex.name}: upgrade goes to the plans page`).toHaveAttribute('href', '/plans')
+        await prompt.getByRole('button', { name: 'Close', exact: true }).click()
+        await expect(prompt).toHaveCount(0)
+        // The stage keeps the free scene, and the Pro scene's real content is never in the page.
+        await expect(dialog.locator(`.pvs[data-preview-scene="${free.name}"]`), `${ex.name}: the free scene stays on the stage`).toBeVisible()
+        await expect(dialog.locator('.pvs'), `${ex.name}: only the one scene is mounted`).toHaveCount(1)
         expect(await dialog.locator('.pvd-scene').innerText(), `${ex.name}: none of its copy is in the page`).not.toContain(ex.text)
-        await expect(dialog.locator('.pvd-scene-in'), `${ex.name}: out of reach of the keyboard and pointer`).toHaveAttribute('inert', '')
+        await expect(dialog.getByText('is a Pro preview'), `${ex.name}: no locked screen`).toHaveCount(0)
+        await expect(dialog.getByRole('button', { name: 'Unlock preview' }), `${ex.name}: no locked screen`).toHaveCount(0)
+        await expect(dialog.locator('.pvd-scene-in')).not.toHaveAttribute('inert', /.*/)
+        await expect(dialog.locator('.pvd-scene-in')).not.toHaveCSS('filter', 'blur(6px)')
       } else {
+        await pickScene(dialog, ex.name)
         await expect(option, `${ex.name} is not marked Pro`).not.toContainText(/Pro$/)
-        await expect(dialog.getByText('is a Pro preview')).toHaveCount(0)
-        await expect(unlock, `${ex.name}: open to a free account`).toHaveCount(0)
+        await expect(dialog.locator('.pvs'), `${ex.name}: its real scene is on the stage`).toContainText(ex.text)
+        await expect(page.getByRole('dialog', { name: /^Preview /i }), `${ex.name}: open to a free account`).toHaveCount(0)
         await expect(dialog.locator('.pvd-scene-in')).not.toHaveAttribute('inert', /.*/)
         await expect(dialog.locator('.pvd-scene-in')).not.toHaveCSS('filter', 'blur(6px)')
       }
