@@ -238,7 +238,10 @@ test.describe('Semantic Colour, rebuilt', () => {
     const { ctx, page } = await openPage(browser)
     await page.getByRole('button', { name: 'Copy CSS' }).click()
     const all = await clipboard(page)
-    expect(declarations(all), 'variables copied by Copy CSS').toBe(VARIABLE_COUNT)
+    // The same text the export dialog's CSS file holds here: semantic scope, with a dark rule.
+    // The four aliases and forty ramp steps are all in it (state tokens come beside them).
+    expect(all.match(/--color-(success|warning|error|info)-(50|100|200|300|400|500|600|700|800|900):/g), 'ramp steps in Copy CSS').toHaveLength(VARIABLE_COUNT - 4)
+    expect(all, 'dark values').toContain('[data-theme="dark"]')
     for (const role of ROLES) {
       expect(all, `${role.name} alias`).toMatch(new RegExp(`${role.alias}:\\s*#[0-9a-f]{6};`, 'i'))
       expect(all, `${role.name} 50 step`).toContain(`${role.alias}-50:`)

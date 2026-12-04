@@ -6,7 +6,9 @@ import { useTheme } from '../contexts/ThemeContext'
 import useMediaQuery from '../hooks/useMediaQuery'
 import { lazyRoute as lazy } from '../utils/lazyRoute'
 import { resolvePreset } from '../config/dialogExport'
-import { semanticTokensCSS } from '../utils/semanticExport'
+import { useSubscription } from '../contexts/SubscriptionContext'
+import { buildTokensCss } from '../utils/designTokens'
+import { documentProjectName, exportProjectName } from '../utils/projectFileName'
 import { semanticPairs } from '../utils/semanticRoleModel'
 import UIKitGuide from '../components/UIKitGuide'
 import useSemanticRoles from '../components/semantic/useSemanticRoles'
@@ -17,7 +19,7 @@ import RoleRail from '../components/semantic/RoleRail'
 import Stage from '../components/semantic/Stage'
 import PairsTable from '../components/semantic/PairsTable'
 import ProjectPanel from '../components/semantic/ProjectPanel'
-import { INTRO, ROLE_IDS, STATE_LABELS, STATE_META } from '../components/semantic/config'
+import { INTRO } from '../components/semantic/config'
 // The `semantic-color` page stylesheet, imported here so Vite emits it as this lazy
 // route's own chunk stylesheet: only a visitor who opens this page downloads it.
 import '../styles/deferred/account.css'
@@ -50,11 +52,13 @@ export default function ColorStudio({ onCopy, toast }) {
   const both = useMemo(() => ({ light: semanticPairs(api.live, 'light'), dark: semanticPairs(api.live, 'dark') }), [api.live])
   const measured = both[mode]
 
-  // Copy CSS puts the semantic tokens on the clipboard: the base-step aliases, then
-  // every step of every role.
-  const tokensCSS = semanticTokensCSS(
-    ROLE_IDS.map((role) => ({ id: role, label: STATE_META[role].label, intent: STATE_META[role].intent, base: api.baseOf(role), shades: api.shadesOf(role) })),
-    STATE_LABELS,
+  // Copy CSS puts the semantic tokens on the clipboard: the same text the export dialog's
+  // CSS file holds when it is opened here (semantic scope, with the dark values), built by
+  // the same function, with the free-tier credit line off a Pro account.
+  const { isPro } = useSubscription() || {}
+  const tokensCSS = useMemo(
+    () => buildTokensCss(design, { projectName: documentProjectName(exportProjectName({ projects, design })), watermark: !isPro, scope: 'semantic', modes: true }),
+    [design, projects, isPro],
   )
   const copyCss = () => { onCopy?.(tokensCSS) }
   const reset = () => { api.resetAll(); toast?.('Colours and Base step reset') }
