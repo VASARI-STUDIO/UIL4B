@@ -122,7 +122,7 @@
 .stc .stc-rb-name { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 560; line-height: 20px; color: var(--tl-ink); }
 .stc .stc-rb:not(.is-compact) .stc-rb-hex { display: none; }
 .stc .stc-rb-hex { font-family: var(--mono); font-size: 12px; line-height: 18px; color: var(--tl-dim); }
-.stc .stc-rb-row { display: flex; align-items: center; gap: 8px; }
+.stc .stc-rb-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
 
 /* Accordion rows on a phone: swatch, name, hex, status, caret in a 72px row. */
 .stc .stc-rb.is-compact { gap: 0; padding: 0; }
@@ -148,7 +148,7 @@
 .stc .stc-rb-toggle[aria-expanded="true"] .stc-rb-caret { transform: rotate(180deg); }
 .stc .stc-rb-toggle:active { background: var(--tl-wash-on); }
 @media (hover: hover) and (pointer: fine) { .stc .stc-rb-toggle:hover { background: var(--tl-wash-2); } }
-.stc .stc-rb-body { display: grid; gap: 10px; padding: 4px 4px 16px; }
+.stc .stc-rb-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 4px 4px 16px; }
 .stc .stc-rb-body[hidden] { display: none; }
 
 /* Colour well, native picker over it. */
@@ -163,7 +163,8 @@
 .stc .stc-well--pick { cursor: pointer; transition: transform 120ms ease; }
 .stc .stc-well--pick input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
 .stc .stc-well--pick:active { transform: scale(.97); }
-.stc .stc-rb.is-compact .stc-well { width: 40px; height: 40px; }
+/* The head swatch is decoration; the picker well in an open row keeps the 44px target. */
+.stc .stc-rb-toggle .stc-well { width: 40px; height: 40px; }
 
 .stc .stc-hex {
   flex: 1;
@@ -239,10 +240,11 @@
 }
 .stc .stc-status.is-pass { color: var(--ok-strong); background: color-mix(in srgb, var(--ok-strong) 12%, transparent); }
 .stc .stc-status.is-fail { color: var(--err-strong); background: color-mix(in srgb, var(--err-strong) 12%, transparent); }
-/* The three measured chips share one row: label, ratio, tick or cross. A fail adds
+/* The three measured chips sit in one row and wrap rather than clip: label (with the step), ratio, tick or cross. A fail adds
    the word "Fail", so the result never rests on colour. */
-.stc .stc-chips-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 0; padding: 0; list-style: none; }
+.stc .stc-chips-list { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .stc .stc-chip {
+  flex: 1 1 auto;
   display: flex;
   align-items: center;
   gap: 5px;
@@ -289,8 +291,8 @@
 
 /* ── Dock (phone): Copy CSS beside the one primary ──────────────────────── */
 .stc .stc-dock { display: flex; align-items: center; gap: 8px; }
-.stc .stc-dock .tl-btn--square { flex: none; width: 48px; height: 44px; }
-.stc .stc-dock .tl-btn--accent { flex: 1 1 auto; }
+.stc .stc-dock .tl-btn--square { flex: none; width: 52px; height: 52px; min-height: 52px; }
+.stc .stc-dock .tl-btn--accent { flex: 1 1 auto; height: 52px; min-height: 52px; }
 
 /* ── Project panel (Save and Open) ───────────────────────────────────────── */
 .stc .stc-save-panel {
@@ -580,7 +582,7 @@
   .stc .stc-controls .stc-pill-caret { margin-left: auto; }
   .stc .stc-hue { min-height: 44px; }
   .stc .stc-hex, .stc .stc-icon-btn, .stc .stc-well { height: 44px; }
-  .stc .stc-icon-btn, .stc .stc-rb:not(.is-compact) .stc-well { width: 44px; }
+  .stc .stc-icon-btn, .stc .stc-well--pick { width: 44px; height: 44px; }
   .stc .stc-hex { font-size: 16px; }
   .stc .stc-save-input { font-size: 16px; }
   .stc .stc-chip { min-height: 32px; }
@@ -752,7 +754,7 @@
   .stc .stc-thumb.is-both { --ts: .13; gap: 4px; }
   .stc .stc-try-line { font-size: 12px; line-height: 16px; }
   .stc .stc-try-m { display: none; }
-  .stc .stc-try-undo { min-height: 36px; padding: 0 12px; }
+  .stc .stc-try-undo { min-height: 44px; min-width: 44px; padding: 0 12px; }
   .stc .stc-frames.is-both { gap: 12px; }
 }
 @media (prefers-reduced-motion: reduce) { .stc .stc-try-undo { transition: background-color 150ms ease; } .stc .stc-try-undo:active { transform: none; } }
