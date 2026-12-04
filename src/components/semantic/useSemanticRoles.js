@@ -21,10 +21,36 @@ export default function useSemanticRoles(design, setStates) {
   // that was just opened. `pending: undefined` because setStates MERGES into the
   // saved states, and JSON drops it.
   const wroteRef = useRef(false)
+
+  // The project can also change under the page without a remount: an account's copy
+  // lands at sign-in on a second device, or the working design goes blank at sign-out.
+  // `design.states` then differs from what this page last held, so the page adopts it
+  // (and does not write it straight back). A page edit is not mistaken for that: the
+  // edit is written in the same commit it is made, so the design catches up to the
+  // page's own key before the next render reads it.
+  const keyOf = (r, hue, step) => JSON.stringify([ROLE_IDS.map((id) => r[id]), hue, step])
+  const incoming = readSemanticStates(design?.states)
+  const incomingKey = keyOf(incoming.roles, incoming.infoHue, incoming.baseStep)
+  const localKey = keyOf(roles, infoHue, STATE_LABELS[baseIdx])
+  const seenRef = useRef(incomingKey)
+  const adoptedRef = useRef(false)
+  useEffect(() => {
+    if (incomingKey === seenRef.current) return
+    seenRef.current = incomingKey
+    if (incomingKey === localKey) return
+    adoptedRef.current = true
+    setRoles(incoming.roles)
+    setInfoHue(incoming.infoHue)
+    setBaseIdx(Math.max(0, STATE_LABELS.indexOf(incoming.baseStep)))
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [incomingKey])
+
   useEffect(() => {
     const first = !wroteRef.current
     wroteRef.current = true
-    if (!first) setStates({ ...roles, infoHue, baseStep: STATE_LABELS[baseIdx], pending: undefined })
+    const adopted = adoptedRef.current
+    adoptedRef.current = false
+    if (!first && !adopted) setStates({ ...roles, infoHue, baseStep: STATE_LABELS[baseIdx], pending: undefined })
     // The global style-guide export (TopBar) reads these without the presets.
     try {
       const resolved = Object.fromEntries(ROLE_IDS.map((r) => [r, resolveStateShades(r, roles[r], infoHue)]))
