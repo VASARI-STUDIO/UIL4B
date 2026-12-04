@@ -408,9 +408,9 @@ html[data-reduced-motion="true"] .fg-page .fg-card-compare:active { transform: n
      `--fg-gap` is the room between the name and the meta line. The list's fixed
      height (src/utils/galleryBand.js) is the sum of these, so change them
      together. The grid tiles set their own (see the grid section). */
-  --fg-y: var(--s-7);
-  --fg-yb: var(--s-6);
-  --fg-gap: var(--s-7);
+  --fg-y: var(--s-5);
+  --fg-yb: var(--s-5);
+  --fg-gap: var(--s-4);
   --fg-line: calc(var(--fg-name, 96px) * 1.1);
   --fg-right: calc(var(--fg-padr) + 56px);
   box-sizing: border-box;
@@ -418,7 +418,7 @@ html[data-reduced-motion="true"] .fg-page .fg-card-compare:active { transform: n
   border-bottom: 1px solid var(--tl-line);
 }
 @media (max-width: 767px) {
-  .fg-page :is(.fg-card, .fg-skel-row) { --fg-y: var(--s-5); --fg-gap: var(--s-5); }
+  .fg-page :is(.fg-card, .fg-skel-row) { --fg-y: var(--s-4); --fg-gap: var(--s-4); }
 }
 .fg-page .fg-card {
   /* The wake flips these four; everything inside reads them. */

@@ -11,10 +11,12 @@
 const META = 18
 const HAIRLINE = 1
 
-// The tokens in pixels: --s-7 is 48, --s-6 is 32, --s-5 is 24.
+// The tokens in pixels: --s-6 is 32, --s-5 is 24, --s-4 is 16. A band is as tall
+// as its content needs; rows with much more air than name made a page of results
+// run for dozens of screens.
 export const BAND_SPACE = {
-  wide: { y: 48, yb: 32, gap: 48 },
-  phone: { y: 24, yb: 32, gap: 24 },
+  wide: { y: 24, yb: 24, gap: 16 },
+  phone: { y: 16, yb: 24, gap: 16 },
 }
 
 const room = ({ y, yb, gap }) => y + META + gap + yb + HAIRLINE
@@ -22,7 +24,7 @@ const room = ({ y, yb, gap }) => y + META + gap + yb + HAIRLINE
 export const BAND_ROOM = { wide: room(BAND_SPACE.wide), phone: room(BAND_SPACE.phone) }
 
 // A band is never shorter than this, however small the name.
-export const BAND_MIN = { wide: 200, phone: 140 }
+export const BAND_MIN = { wide: 120, phone: 112 }
 
 export const bandHeight = (mode, size) =>
   mode === 'phone'

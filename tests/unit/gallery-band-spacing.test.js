@@ -24,10 +24,6 @@ const declared = (prop, query) => {
   return block.match(new RegExp(`${prop}:\\s*([^;]+);`))?.[1].trim()
 }
 
-// What the bands used before the spacing was widened: room above the name,
-// room below and the gap between them, at each width.
-const WAS = { wide: { y: 28, yb: 20, gap: 27 }, phone: { y: 16, yb: 20, gap: 14 } }
-
 test('a band\'s spacing is built from the spacing tokens, not loose pixels', () => {
   for (const prop of ['--fg-y', '--fg-yb', '--fg-gap']) {
     assert.match(declared(prop), /^var\(--s-\d+\)$/, `${prop} is not a token`)
@@ -47,13 +43,11 @@ test('the phone band has the room the CSS declares, and the JS height uses the s
   assert.equal(token(declared('--fg-yb')), BAND_SPACE.phone.yb)
 })
 
-test('the room around a name is at least 1.5 times what it was', () => {
-  assert.ok(BAND_SPACE.wide.y >= WAS.wide.y * 1.5, 'wide room above the name shrank back')
-  assert.ok(BAND_SPACE.wide.yb >= WAS.wide.yb * 1.5, 'wide room below the meta line shrank back')
-  assert.ok(BAND_SPACE.wide.gap >= WAS.wide.gap * 1.5, 'wide gap between name and meta shrank back')
-  assert.ok(BAND_SPACE.phone.y >= WAS.phone.y * 1.5, 'phone room above the name shrank back')
-  assert.ok(BAND_SPACE.phone.yb >= WAS.phone.yb * 1.5, 'phone room below the meta line shrank back')
-  assert.ok(BAND_SPACE.phone.gap >= WAS.phone.gap * 1.5, 'phone gap between name and meta shrank back')
+test('the room around a name stays modest, so a band is as tall as its content needs', () => {
+  for (const mode of ['wide', 'phone']) {
+    const { y, yb, gap } = BAND_SPACE[mode]
+    assert.ok(y + yb + gap <= 72, `${mode} room around the name grew back`)
+  }
 })
 
 // The grid is the round-3 boards' tiles: filled, 8px apart, 12px corners, and the
@@ -100,13 +94,13 @@ test('a hovered or focused tile takes the wake fill, with no change of colour on
 })
 
 test('band heights follow the sums, with a floor that only a tiny name reaches', () => {
-  assert.equal(BAND_ROOM.wide, 48 + 18 + 48 + 32 + 1)
-  assert.equal(BAND_ROOM.phone, 24 + 18 + 24 + 32 + 1)
+  assert.equal(BAND_ROOM.wide, 24 + 18 + 16 + 24 + 1)
+  assert.equal(BAND_ROOM.phone, 16 + 18 + 16 + 24 + 1)
   // The sizes the list opens at: Size 96 from a tablet up, Size 48 on a phone.
-  assert.equal(bandHeight('wide', 96), 253)
-  assert.equal(bandHeight('tablet', 96), 253)
-  assert.equal(bandHeight('phone', 48), 152)
+  assert.equal(bandHeight('wide', 96), 189)
+  assert.equal(bandHeight('tablet', 96), 189)
+  assert.equal(bandHeight('phone', 48), 128)
   assert.equal(bandHeight('wide', 24), BAND_MIN.wide)
   assert.equal(bandHeight('phone', 24), BAND_MIN.phone)
-  assert.ok(bandHeight('wide', 96) >= 200 * 1.25, 'the opening band is shorter than it should be')
+  assert.ok(bandHeight('wide', 96) <= 200, 'the opening band is taller than its content needs')
 })
