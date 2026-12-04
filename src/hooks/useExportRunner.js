@@ -102,6 +102,18 @@ export const PRO_GATE = {
       'The whole system, or only the semantic colours',
     ],
   },
+  // The sheet's PDF answers to it (variantOf).
+  'semantic-sheet': {
+    gate: 'semantic-sheet-export',
+    eyebrow: 'UI L4B Pro',
+    title: 'Export the semantic sheet',
+    subtitle: 'One A4 landscape page of your four semantic roles: each ramp with its Base step, and every measured pair in light and dark. The contrast pairs files stay free.',
+    features: [
+      'The four roles, each ramp with its Base step marked',
+      'Twenty pairs with their light and dark ratios and the result',
+      'As a 3508 by 2480 px PNG, or a PDF through the print window',
+    ],
+  },
   'app-bundle': {
     gate: 'app-ready-bundle-export',
     eyebrow: 'UI L4B Pro',
@@ -371,15 +383,17 @@ export default function useExportRunner() {
     const bookPng = format === 'book-png'
     // The app-ready zip is also drawn here, from the saved design. A Pro code file (the framework and native files) is built here too.
     const appBundle = format === 'app-bundle'
+    // The semantic sheet is drawn here too: a PNG, or the same image in a print window for the PDF.
+    const semanticSheet = format === 'semantic-sheet' || format === 'semantic-sheet-pdf'
     const htmlDocument = format === 'book-html' || format === 'guidelines-html'
-    const proDocument = paidFile && !themed && !bookPng && !appBundle && !isCodeFile(format)
+    const proDocument = paidFile && !themed && !bookPng && !appBundle && !semanticSheet && !isCodeFile(format)
     // The document the server is asked for: the HTML variants are the same document.
     const documentKey = htmlDocument ? fmt.variantOf : format
 
     // The window the document will print in, opened NOW, inside the click. The
     // server round trip below is a network wait, and a window opened after it is
     // blocked by Safari. Every way out of this function closes it again.
-    let printWin = (proDocument && !htmlDocument) || (themed && themed.format === 'pdf') ? reservePrintWindow() : null
+    let printWin = (proDocument && !htmlDocument) || (themed && themed.format === 'pdf') || format === 'semantic-sheet-pdf' ? reservePrintWindow() : null
     const closePrintWin = () => { releasePrintWindow(printWin); printWin = null }
 
     // ── ACCOUNT GATE ──────────────────────────────────────────────────────
@@ -387,7 +401,7 @@ export default function useExportRunner() {
     // (sign-in only for saving, exporting and account actions). See
     // src/hooks/useExportGate.js for the map that puts the line here.
     const tokenFile = isCodeFile(format)
-    const reason = format === 'kit' ? 'export this UI kit' : tokenFile ? 'export these design tokens' : bookPng ? 'export this design system book' : appBundle ? 'export this app-ready bundle' : 'export this style guide'
+    const reason = format === 'kit' ? 'export this UI kit' : tokenFile ? 'export these design tokens' : bookPng ? 'export this design system book' : semanticSheet ? 'export this semantic sheet' : appBundle ? 'export this app-ready bundle' : 'export this style guide'
     const signedOut = !user
     // A caller with its own sign-in (the dialog's inline panel) passes `signIn`; it resolves true once an account is signed in.
     const accountOk = !user && signIn ? await signIn(reason) : await requireExportAccount(reason)
@@ -475,6 +489,26 @@ export default function useExportRunner() {
         if (refusal) throw answer.status === 'pro-required' ? proRefusal(refusal) : new Error(refusal)
         const blob = await paintBookPng(answer.book)
         savedFile = download(blob, formatFileName(fileProject, 'book-png'))
+      } else if (semanticSheet) {
+        // The sheet is drawn here from the saved design (utils/semanticSheet.js), so nothing is sent anywhere. The PNG is
+        // saved; the PDF is the same image in a print-ready page, shown in the window reserved inside the click.
+        activation = 'semantic-sheet'
+        setStage('pages')
+        const { renderSemanticSheet, semanticSheetPrintHtml } = await import('../utils/semanticSheet')
+        const blob = await renderSemanticSheet(design, { projectName, watermark: !proNow }).catch(() => { throw new Error(FAILED_LINE) })
+        if (format === 'semantic-sheet') {
+          savedFile = download(blob, formatFileName(fileProject, format))
+        } else {
+          const html = await semanticSheetPrintHtml(blob, { title: 'Semantic sheet' }).catch(() => { throw new Error(FAILED_LINE) })
+          const file = formatFileName(fileProject, format, { saved: true })
+          opened = printInWindow(printWin, html, { title: formatFileName(fileProject, format).replace(/\.pdf$/, '') })
+          printWin = null
+          if (!opened) {
+            // No usable window: the same script-free page is saved instead.
+            savedFile = download(new Blob([html], { type: 'text/html;charset=utf-8' }), file)
+            setNotice({ lead: 'The sheet downloaded instead.', detail: 'Your browser blocked the print window. Open the file and print to PDF.' })
+          }
+        }
       } else if (proDocument) {
         // The book and the brand guidelines, as a PDF or as HTML. The server checks the plan and builds
         // the document; a refusal means there is no file to hand over.

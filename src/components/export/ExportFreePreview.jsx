@@ -76,6 +76,17 @@ export default function ExportFreePreview({ kind, file = 'css', watermark = true
             done({ src: url, width: Math.round(A4.width * STYLE_GUIDE_SCALE), height: Math.round(A4.height * STYLE_GUIDE_SCALE) })
           }))
         .catch(fail)
+    } else if (kind === 'semantic') {
+      import('../../utils/semanticSheet')
+        .then(({ renderSemanticSheet, SHEET }) => renderSemanticSheet(design, { projectName, watermark: false, scale: 1 })
+          .then((blob) => {
+            if (!live) return
+            const url = URL.createObjectURL(blob)
+            if (urlRef.current) URL.revokeObjectURL(urlRef.current)
+            urlRef.current = url
+            done({ src: url, width: SHEET.width, height: SHEET.height })
+          }))
+        .catch(fail)
     } else if (kind === 'bundle') {
       // The zip's folder tree, from the path list a test holds equal to what the download is made of.
       import('../../utils/appBundlePaths')
@@ -138,7 +149,7 @@ export default function ExportFreePreview({ kind, file = 'css', watermark = true
         src={shown.src}
         width={shown.width}
         height={shown.height}
-        alt="Your style guide, an A4 sheet"
+        alt={kind === 'semantic' ? 'Your semantic colour sheet, an A4 landscape page' : 'Your style guide, an A4 sheet'}
         draggable="false"
       />
     )
