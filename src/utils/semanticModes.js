@@ -28,7 +28,7 @@
 // Pure functions over the slots systemRoles.js builds. No React, no DOM.
 
 import { contrast } from './styleGuideExport.js'
-import { mixHex } from './colors.js'
+import { contrastRatio, mixHex } from './colors.js'
 import { makeOn, quietInk } from './systemRoles.js'
 import { semanticShades, SEMANTIC_STEPS } from '../data/semanticPresets.js'
 
@@ -59,11 +59,13 @@ export function pickStep(scale, preferred, ground, minimum) {
     .map((step, i) => ({ step, i }))
     .filter(({ step }) => scale[step])
     .sort((a, b) => Math.abs(a.i - at) - Math.abs(b.i - at) || a.i - b.i)
-    .map(({ step }) => ({ step, ratio: contrast(scale[step], ground) }))
-  const hit = ranked.find((r) => r.ratio >= minimum)
-  if (hit) return { ...hit, meets: true }
-  const best = ranked.reduce((a, b) => (b.ratio > a.ratio ? b : a))
-  return { ...best, meets: false }
+    .map(({ step }) => ({ step, ratio: contrast(scale[step], ground), exact: contrastRatio(scale[step], ground) }))
+  // `ratio` is rounded for display; the pass test uses the exact ratio so that
+  // 4.4988 is not counted as 4.5.
+  const hit = ranked.find((r) => r.exact >= minimum)
+  if (hit) return { step: hit.step, ratio: hit.ratio, meets: true }
+  const best = ranked.reduce((a, b) => (b.exact > a.exact ? b : a))
+  return { step: best.step, ratio: best.ratio, meets: false }
 }
 
 /**
