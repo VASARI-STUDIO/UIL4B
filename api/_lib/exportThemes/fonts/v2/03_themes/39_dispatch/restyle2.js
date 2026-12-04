@@ -54,7 +54,7 @@ export const proportion = mk((P, { g, a4, X }, ctx, theme) => {
     s += t(P, { x: X(8), y: 120, w: g.span(4), size: 24, line: 32, c: INK, h: rs.lead });
     // the two shares the lead names, set big so the right half is not empty
     ['Conduit', 'Signal'].forEach((n, i) => {
-      const c = cs.find((q) => q.name === n), y = 264 + i * 160;
+      const c = cs.find((q) => q.name === n) || cs[i], y = 264 + i * 160; if (!c) return; n = c.name;
       s += hr(P, X(8), y, g.span(4), INK) + mono(P, X(8), y + 12, n.toUpperCase(), { c: QUIET }) + bigCaps(P, { x: X(8), y: y + 40, size: 64, line: 72, h: `${Math.round((c.share / tot) * 100)}%` });
     });
     s += mono(P, X(8), 616, rs.foot, { c: QUIET });

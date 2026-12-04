@@ -120,8 +120,12 @@ function threeFaces(info, theme) {
   return out
 }
 
-function withCredit(html) {
-  return /Made with UI L4B/i.test(html) ? html : html.replace(PAGE_OPEN, (tag) => `${tag}<p class="uil4b-credit">${V2_FREE_CREDIT}</p>`)
+// A page whose own footer sets the credit keeps it; the brand's name is left out of that test, so a name that reads like the
+// credit still gets the plate.
+function withCredit(html, name) {
+  const words = String(name || '').trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  const rest = words ? html.replace(new RegExp(words, 'gi'), '') : html
+  return /Made with UI L4B/i.test(rest) ? html : html.replace(PAGE_OPEN, (tag) => `${tag}<p class="uil4b-credit">${V2_FREE_CREDIT}</p>`)
 }
 
 // The last resort for a page neither the theme nor the library can draw for this brand: the page's title on the brand's ground, at
@@ -152,7 +156,7 @@ function guardPages(theme, free) {
           html = titlePage(th, size, ctx)
         }
       }
-      return free ? withCredit(html) : html
+      return free ? withCredit(html, th.brand?.name) : html
     }
   }
   return { ...theme, hooks: { ...theme.hooks, pages } }

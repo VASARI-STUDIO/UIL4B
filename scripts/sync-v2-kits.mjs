@@ -31,6 +31,9 @@ const PATCHES = [
   // Dispatch sets its line as two sentences; a project's line of one sentence sets the second row empty instead of "undefined"
   ['03_themes/39_dispatch/restyle.js', /const lineOf = \(B\) => (B\.line\.split\([^\n]*\));/,
     "const lineOf = (B) => { const p = $1; return p.length > 1 ? p : [p[0], '']; };"],
+  // Dispatch's proportion page sets two shares big by colour name; a project's colours have their own names, so it sets the two largest
+  ['03_themes/39_dispatch/restyle2.js', 'const c = cs.find((q) => q.name === n), y = 264 + i * 160;',
+    'const c = cs.find((q) => q.name === n) || cs[i], y = 264 + i * 160; if (!c) return; n = c.name;'],
 ]
 // The product name as it is written in visible copy.
 const CREDIT = [[/Made with UIL4B/g, 'Made with UI L4B'], [/MADE WITH UIL4B/g, 'MADE WITH UI L4B']]

@@ -159,3 +159,26 @@ test('a logo SVG that can run, load or link out is not used; a clean one with # 
     .then(async (out) => ({ html: Buffer.from(out.zip).toString('latin1') }))
   assert.ok(!/onmouseover/i.test(html), 'the hostile logo does not reach the website')
 })
+
+test('every page of every offered kit is drawn by its own theme for a project brand, never the plain fallback', async () => {
+  const warn = console.warn, fell = []
+  console.warn = (...a) => { fell.push(a.join(' ')) }
+  try {
+    for (const t of OFFERED_THEMES.filter((x) => x.v2)) {
+      for (const page of ['16x9', 'a4-portrait']) {
+        for (const freeEdition of [false, true]) await renderThemeExport({ theme: t.id, row: 'slides', format: 'pdf', design, projectName: NAME, page, freeEdition }, E)
+      }
+    }
+  } finally { console.warn = warn }
+  assert.deepEqual(fell.filter((m) => m.includes('drawn plain')), [])
+})
+
+test('a Free project named like the credit still gets the credit plate on every page', async () => {
+  for (const t of OFFERED_THEMES.filter((x) => x.v2)) {
+    const { html } = await renderThemeExport({ theme: t.id, row: 'slides', format: 'pdf', design, projectName: 'Made with UI L4B', page: '16x9', freeEdition: true }, E)
+    const plates = (html.match(/<p class="uil4b-credit">/g) || []).length
+    const pages = pagesIn(html)
+    assert.equal(pages, V2_FREE_PAGES, t.id)
+    assert.equal(plates, pages, `${t.id}: a plate on every page`)
+  }
+})
