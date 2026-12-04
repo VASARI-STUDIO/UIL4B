@@ -15,6 +15,7 @@ import StartFromMenu from '../components/semantic/StartFromMenu'
 import BaseStepControl from '../components/semantic/BaseStepControl'
 import RoleRail from '../components/semantic/RoleRail'
 import Stage from '../components/semantic/Stage'
+import PairsTable from '../components/semantic/PairsTable'
 import ProjectPanel from '../components/semantic/ProjectPanel'
 import { INTRO, ROLE_IDS, STATE_LABELS, STATE_META } from '../components/semantic/config'
 // The `semantic-color` page stylesheet, imported here so Vite emits it as this lazy
@@ -44,7 +45,10 @@ export default function ColorStudio({ onCopy, toast }) {
   // The stage previews in the mode picked on its bar; until one is picked, the site's.
   const [pickedMode, setPickedMode] = useState(null)
   const mode = pickedMode || (theme === 'dark' ? 'dark' : 'light')
-  const measured = useMemo(() => semanticPairs(api.live, mode), [api.live, mode])
+  // Both modes are measured once; the rail chips read the stage's mode from the same
+  // result the pairs table prints, so the two cannot disagree.
+  const both = useMemo(() => ({ light: semanticPairs(api.live, 'light'), dark: semanticPairs(api.live, 'dark') }), [api.live])
+  const measured = both[mode]
 
   // Copy CSS puts the semantic tokens on the clipboard: the base-step aliases, then
   // every step of every role.
@@ -92,6 +96,7 @@ export default function ColorStudio({ onCopy, toast }) {
             <Stage live={api.live} mode={mode} onMode={setPickedMode} phone={phone} />
           </section>
           <RoleRail api={api} measured={measured} compact={phone} onCopy={onCopy} baseStep={api.baseStep} />
+          <PairsTable light={both.light} dark={both.dark} mode={mode} baseOf={api.baseOf} phone={phone} />
         </div>
       </div>
       <UIKitGuide step="semantic" />

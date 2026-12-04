@@ -1,0 +1,129 @@
+import { useState } from 'react'
+import SemIcon from './SemIcon'
+import { rr, STATE_META } from './config'
+
+// The contrast pairs table: every measured pair of every role, light and dark side
+// by side. A real <table>: 20 pair rows (4 roles x 5 pairs), each role led by a group
+// row. The stage's mode only emphasises its own column; both always show. On a phone
+// each role is an accordion: the same markup, laid out as stacked rows by the stylesheet.
+
+const RANK = { pass: 0, large: 1, fail: 2 }
+const WORD = { pass: 'Pass AA', large: 'Pass large only', fail: 'Fail' }
+const ICON = { pass: 'check', large: 'warn', fail: 'x' }
+const MODES = ['light', 'dark']
+const cap = (m) => m[0].toUpperCase() + m.slice(1)
+
+// Where the pair is read, for the reason line.
+const ON = { 'text-page': 'the page', 'text-wash': 'the wash', 'icon-page': 'the page', 'focus-ring': 'the page' }
+
+// One result for a row across both modes: the worse one, named when the modes differ.
+function resultOf(lp, dp) {
+  if (lp.result === dp.result) return { key: lp.result, word: WORD[lp.result] }
+  const worstDark = RANK[dp.result] > RANK[lp.result]
+  const key = worstDark ? dp.result : lp.result
+  return { key, word: `${WORD[key]} in ${worstDark ? 'dark' : 'light'}` }
+}
+
+function reasonOf(p, failMode) {
+  const where = failMode === 'both' ? 'In light and dark' : `In ${failMode}`
+  return p.id === 'label-fill'
+    ? `${where}, the label cannot reach ${p.needs}:1 on this fill.`
+    : `${where}, no step of this ramp reaches ${p.needs}:1 on ${ON[p.id]}.`
+}
+
+function Sample({ p }) {
+  return <span className="stc-pt-aa" style={{ color: p.fg, background: p.bg }} aria-hidden="true">Aa</span>
+}
+
+function Ratio({ p, mode }) {
+  return (
+    <>
+      <Sample p={p} />
+      <span className="stc-pt-num">{rr(p.ratio)}</span>
+      <span className="stc-sr">{cap(mode)} {rr(p.ratio)}</span>
+    </>
+  )
+}
+
+export default function PairsTable({ light, dark, mode, baseOf, phone }) {
+  const [open, setOpen] = useState({})
+  const by = { light, dark }
+  return (
+    <section className="stc-pairs" aria-label="Contrast pairs">
+      <table className="stc-pt" data-mode={mode}>
+        <caption className="stc-h2">Contrast pairs for the four roles, light and dark</caption>
+        <thead>
+          <tr>
+            <th scope="col">Role and pair</th>
+            <th scope="col" className={mode === 'light' ? 'is-now' : undefined}>Light</th>
+            <th scope="col" className={mode === 'dark' ? 'is-now' : undefined}>Dark</th>
+            <th scope="col">Needs</th>
+            <th scope="col">Result</th>
+          </tr>
+        </thead>
+        {light.map((lr, ri) => {
+          const dr = dark[ri]
+          const role = lr.role
+          const meta = STATE_META[role]
+          const rows = lr.measurable ? lr.pairs.map((lp, i) => ({ lp, dp: dr.pairs[i] })) : []
+          const fixes = rows.filter(({ lp, dp }) => lp.result === 'fail' || dp.result === 'fail').length
+          const status = !lr.measurable ? 'Check the hex' : fixes ? `${fixes} to fix` : 'All pass'
+          const bad = !lr.measurable || fixes > 0
+          const isOpen = open[role] ?? (fixes > 0 || ri === 0)
+          const id = `stc-pt-${role}`
+          const head = (
+            <>
+              <span className="stc-pt-dot" style={{ background: baseOf(role) }} aria-hidden="true" />
+              <span className="stc-pt-role">{meta.label}</span>
+              <span className={bad ? 'stc-status is-fail' : 'stc-status is-pass'}>
+                <SemIcon name={bad ? 'x' : 'check'} size={12} stroke={2.25} />{status}
+              </span>
+              {phone && <SemIcon name="caret" size={18} className="stc-pt-caret" />}
+            </>
+          )
+          return (
+            <tbody key={role} id={id} data-role={role} data-open={isOpen ? '' : undefined}>
+              <tr className="stc-pt-group">
+                <th scope="rowgroup" colSpan={5}>
+                  {phone
+                    ? <button type="button" className="stc-pt-toggle" aria-expanded={isOpen} aria-controls={id} onClick={() => setOpen((o) => ({ ...o, [role]: !isOpen }))}>{head}</button>
+                    : <div className="stc-pt-toggle">{head}</div>}
+                </th>
+              </tr>
+              {!lr.measurable && (
+                <tr data-unmeasured><td colSpan={5}><p className="stc-note" role="status">Could not measure this ramp. Check the hex.</p></td></tr>
+              )}
+              {rows.map(({ lp, dp }, i) => {
+                const res = resultOf(lp, dp)
+                const failMode = lp.result === 'fail' && dp.result === 'fail' ? 'both' : lp.result === 'fail' ? 'light' : 'dark'
+                return (
+                  <tr key={lp.id} data-pair={`${role}-${lp.id}`} data-result={res.key}>
+                    <th scope="row" className="stc-pt-pair" data-label="">
+                      <span className="stc-pt-name">{lp.label}</span>
+                      {res.key === 'fail' && (
+                        <span className="stc-pt-fix">
+                          <span className="stc-pt-reason">{reasonOf(lp.result === 'fail' ? lp : dp, failMode)}</span>
+                          <button type="button" className="stc-pt-hue" aria-label={`Choose a hue for ${meta.label}`}
+                            onClick={() => window.dispatchEvent(new CustomEvent('stc:focus-role', { detail: role }))}>Choose a hue</button>
+                        </span>
+                      )}
+                    </th>
+                    {MODES.map((m) => (
+                      <td key={m} className={`stc-pt-ratio${mode === m ? ' is-now' : ''}`} data-label={cap(m)} data-mode={m}>
+                        <Ratio p={by[m][ri].pairs[i]} mode={m} />
+                      </td>
+                    ))}
+                    <td className="stc-pt-needs" data-label="Needs">{lp.needs}:1</td>
+                    <td className={`stc-pt-res is-${res.key}`} data-label="Result">
+                      <SemIcon name={ICON[res.key]} size={14} stroke={2.25} />{res.word}
+                    </td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          )
+        })}
+      </table>
+    </section>
+  )
+}

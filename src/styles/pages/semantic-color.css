@@ -598,3 +598,89 @@
   :is(.stc, .tl-sheet-layer) .stc-mi[aria-pressed="true"] { forced-color-adjust: none; background: Highlight; color: HighlightText; }
   .stc .stc-chip.is-fail { border-color: LinkText; }
 }
+
+/* ── Contrast pairs table ────────────────────────────────────────────────── */
+/* Under the stage, in the `table` grid area. One real table: a group row per role,
+   five pair rows each, Light and Dark ratios with an "Aa" sample at that pair. The
+   stage's mode only makes its own column heavier; both always show. */
+.stc .stc-pairs { grid-area: table; min-width: 0; }
+.stc .stc-pt { width: 100%; border-collapse: collapse; font-size: 13px; line-height: 20px; color: var(--tl-ink); }
+.stc .stc-pt caption { padding-bottom: 8px; text-align: left; }
+.stc .stc-pt th, .stc .stc-pt td { padding: 8px 12px 8px 0; border-bottom: 1px solid var(--tl-line); text-align: left; vertical-align: middle; font-weight: 400; }
+.stc .stc-pt thead th { padding-top: 4px; font-size: 12px; font-weight: 500; color: var(--tl-dim); white-space: nowrap; }
+.stc .stc-pt thead th.is-now { font-weight: 700; color: var(--tl-ink); }
+.stc .stc-pt .stc-pt-group th { padding: 16px 0 8px; }
+.stc .stc-pt tbody:first-of-type .stc-pt-group th { padding-top: 8px; }
+.stc .stc-pt-toggle { display: flex; align-items: center; gap: 8px; min-width: 0; font-weight: 560; }
+.stc .stc-pt-dot { flex: none; width: 12px; height: 12px; border-radius: var(--radius-control); box-shadow: inset 0 0 0 1px var(--tl-line-2); }
+.stc .stc-pt-role { font-size: 14px; color: var(--tl-ink); }
+.stc .stc-pt-pair { width: 34%; font-weight: 400; }
+.stc .stc-pt-name { display: block; }
+.stc .stc-pt-ratio { padding-left: 12px; white-space: nowrap; }
+.stc .stc-pt-ratio.is-now { background: var(--tl-wash-2); }
+.stc .stc-pt-ratio > * { vertical-align: middle; }
+.stc .stc-pt-aa {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 36px; height: 24px; margin-right: 8px;
+  border-radius: var(--radius-control);
+  box-shadow: inset 0 0 0 1px var(--tl-line-2);
+  font-size: 14px; font-weight: 600; line-height: 1;
+}
+.stc .stc-pt-num { font-variant-numeric: tabular-nums; font-weight: 560; }
+.stc .stc-pt-needs { font-variant-numeric: tabular-nums; color: var(--tl-dim); white-space: nowrap; }
+.stc .stc-pt-res { white-space: nowrap; font-weight: 560; }
+.stc .stc-pt-res > svg { margin-right: 6px; vertical-align: -2px; }
+.stc .stc-pt-res.is-pass { color: var(--ok-strong); }
+.stc .stc-pt-res.is-large { color: var(--warn-strong); }
+.stc .stc-pt-res.is-fail { color: var(--err-strong); }
+.stc .stc-pt-fix { display: grid; justify-items: start; gap: 6px; margin-top: 6px; }
+.stc .stc-pt-reason { max-width: 44ch; font-size: 12.5px; line-height: 18px; color: var(--err-strong); }
+.stc .stc-pt-hue {
+  min-height: 32px; padding: 0 12px;
+  border: 1px solid var(--tl-line-2); border-radius: var(--radius-control);
+  background: transparent; color: var(--tl-ink);
+  font-family: var(--font); font-size: 12.5px; cursor: pointer; touch-action: manipulation;
+  transition: transform 120ms ease, background-color 150ms ease, border-color 150ms ease;
+}
+.stc .stc-pt-hue:active { transform: scale(.97); background: var(--tl-wash-on); }
+@media (hover: hover) and (pointer: fine) { .stc .stc-pt-hue:hover { background: var(--tl-wash-2); border-color: var(--tl-ink); } }
+.stc .stc-pt-toggle:is(button) {
+  width: 100%; min-height: 56px; padding: 0 4px; border: 0; border-radius: var(--radius-panel);
+  background: transparent; color: var(--tl-ink); font-family: var(--font); text-align: left; cursor: pointer;
+  transition: background-color 150ms ease;
+}
+.stc .stc-pt-toggle:is(button):active { background: var(--tl-wash-on); }
+.stc .stc-pt-toggle .stc-status { margin-left: auto; }
+.stc .stc-pt-caret { flex: none; color: var(--tl-dim); transition: transform 180ms ease; }
+.stc .stc-pt tbody[data-open] .stc-pt-caret { transform: rotate(180deg); }
+@media (hover: hover) and (pointer: fine) { .stc .stc-pt-toggle:is(button):hover { background: var(--tl-wash-2); } }
+@media (min-width: 1200px) {
+  /* The rail spans both rows; the spare height goes to the table row, not the stage. */
+  .stc .stc-main { grid-template-rows: auto 1fr; }
+}
+@media (max-width: 767px) {
+  .stc .stc-pt, .stc .stc-pt tbody, .stc .stc-pt tr, .stc .stc-pt th, .stc .stc-pt td, .stc .stc-pt caption { display: block; }
+  .stc .stc-pt thead { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); }
+  .stc .stc-pt tbody { border-top: 1px solid var(--tl-line); }
+  .stc .stc-pt th, .stc .stc-pt td { padding: 0; border: 0; }
+  .stc .stc-pt .stc-pt-group th, .stc .stc-pt tbody:first-of-type .stc-pt-group th { padding: 0; }
+  .stc .stc-pt tbody:not([data-open]) tr[data-pair] { display: none; }
+  .stc .stc-pt tr[data-pair] {
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-areas: "pair pair res" "lt dk nd";
+    gap: 6px 12px; padding: 10px 4px; border-top: 1px solid var(--tl-line);
+  }
+  .stc .stc-pt-pair { grid-area: pair; width: auto; }
+  .stc .stc-pt-res { grid-area: res; text-align: right; align-self: start; }
+  .stc .stc-pt-ratio[data-mode="light"] { grid-area: lt; }
+  .stc .stc-pt-ratio[data-mode="dark"] { grid-area: dk; }
+  .stc .stc-pt-needs { grid-area: nd; }
+  .stc .stc-pt-ratio.is-now { background: transparent; }
+  .stc .stc-pt-ratio::before, .stc .stc-pt-needs::before { content: attr(data-label); display: block; font-size: 11px; line-height: 16px; color: var(--tl-dim); }
+  .stc .stc-pt-ratio.is-now::before { font-weight: 700; color: var(--tl-ink); }
+  .stc .stc-pt-hue { min-height: 44px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stc .stc-pt-hue, .stc .stc-pt-toggle:is(button) { transition: background-color 150ms ease, border-color 150ms ease; }
+  .stc .stc-pt-hue:active { transform: none; }
+  .stc .stc-pt-caret { transition: none; }
+}
