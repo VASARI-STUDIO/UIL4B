@@ -1,11 +1,10 @@
 // Type tools at short and tall screens: the Font Gallery is a page of sensible
 // length, Type Scale keeps its ladder clear of the bars and the dock, and Font
-// Pair has no nested scrollers and shows its sample text in full.
+// Pair's export wraps and its sample text shows in full.
 //
 // MUTATIONS (each should turn the named test red):
 //   gallery length set AUTO_PAGES in FontGallery.jsx to 100
 //   type scale     delete the short-screen block at the foot of type-scale.css
-//   pair panel     give `.fpr-config` back `max-height: calc(100dvh - 200px); overflow-y: auto`
 //   pair export    set `.fpr-export` back to `overflow: auto; white-space: pre`
 //   pair sample    put `white-space: nowrap; text-overflow: ellipsis` back on `.fpr-card-text`
 import { test, expect } from './base.js'
@@ -94,25 +93,21 @@ test.describe('Type Scale on a short screen', () => {
   }
 })
 
-test.describe('Font Pair panel, export and sample text', () => {
+test.describe('Font Pair export and sample text', () => {
   for (const { width, height } of SIZES.filter((s) => s.width >= 768)) {
-    test(`${width}x${height}: no nested scroller; export wraps; sample text is whole`, async ({ page }) => {
+    test(`${width}x${height}: export wraps; sample text is whole`, async ({ page }) => {
       watch(page, 'someone reading Font Pair')
       await page.setViewportSize({ width, height })
       await go(page, '/create/font-pair')
       await expect(page.locator('.fpr-card-text').first()).toBeVisible()
       const m = await page.evaluate(() => {
-        const scrollers = [...document.querySelectorAll('.fpr-config, .fpr-config *')]
-          .filter((e) => /(auto|scroll)/.test(getComputedStyle(e).overflowY) && e.scrollHeight > e.clientHeight + 1)
-          .map((e) => e.className)
         const ex = document.querySelector('.fpr-export')
         const texts = [...document.querySelectorAll('.fpr-card-text')].map((e) => ({
           wraps: getComputedStyle(e).whiteSpace !== 'nowrap',
           cut: e.scrollWidth > e.clientWidth + 1 || getComputedStyle(e).textOverflow === 'ellipsis',
         }))
-        return { scrollers, ex: ex && { x: ex.scrollWidth > ex.clientWidth + 1 }, texts }
+        return { ex: ex && { x: ex.scrollWidth > ex.clientWidth + 1 }, texts }
       })
-      expect(m.scrollers, 'the config panel holds no scroller').toEqual([])
       if (m.ex) expect(m.ex.x, 'the export block does not scroll sideways').toBe(false)
       expect(m.texts.length).toBeGreaterThan(0)
       for (const t of m.texts) {
