@@ -21,7 +21,7 @@ const SCENES = ['Orders', 'Checkout', 'Status page', 'States']
 const FRAME = '.stc-frame:not(.is-thumb)'
 
 /** A fresh context on the built page: one theme, optional plan, console errors collected. */
-async function openPage(browser, { width = 1440, height = 900, plan = null, theme = 'light' } = {}) {
+async function openPage(browser, { width = 1440, height = 900, plan = null, theme = 'light', beforeGo = null } = {}) {
   const ctx = await browser.newContext({ viewport: { width, height }, colorScheme: theme })
   await ctx.addInitScript((t) => {
     try { localStorage.setItem('vs-t', t) } catch { /* private mode */ }
@@ -34,6 +34,7 @@ async function openPage(browser, { width = 1440, height = 900, plan = null, them
   // The preview server has no Vercel, so the analytics script is a 404 there and only there.
   page.on('console', (m) => { if (m.type() === 'error' && !m.location().url.includes('/_vercel/')) errors.push(`console: ${m.text()} at ${m.location().url}`) })
   page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`))
+  if (beforeGo) await beforeGo(ctx)
   if (plan) await signIn(page, { plan })
   await go(page, '/create/semantic-color')
   await expect(page.locator(FRAME)).toHaveCount(1)
@@ -87,7 +88,13 @@ test.describe('Semantic Colour overhaul', () => {
   }
 
   // A control past the screen edge is unreachable even when the document does not scroll.
-  // MUTATION: give `.stc-hex` `min-width: 300px` and 390 goes red too.
+  // What keeps the role's More button inside 320 is the hex field's own `min-width: 0`
+  // (measured: with it removed the button lands at 374 on a 320 screen), together with
+  // EITHER `min-width: 0` on `.stc-rb-row` OR `minmax(0, 1fr)` on `.stc-rb-body`: each of those
+  // two alone is redundant, so reverting only one leaves this green by design.
+  // MUTATION: remove `min-width: 0` from `.stc .stc-hex`, or revert BOTH the `.stc-rb-row`
+  // `min-width: 0` and the `.stc-rb-body` `grid-template-columns`: 320 goes red. (Also:
+  // give `.stc-hex` `min-width: 300px` and 390 goes red too.)
   for (const width of [320, 390, 768, 1440]) {
     test(`2b · no control sits past the screen edge at ${width} with a role open`, async ({ browser }) => {
       const { ctx, page } = await openPage(browser, { width, height: 900 })
@@ -95,6 +102,9 @@ test.describe('Semantic Colour overhaul', () => {
       if (await toggle.count() && (await toggle.getAttribute('aria-expanded')) === 'false') await toggle.click()
       const past = await page.evaluate(() => [...document.querySelectorAll('.stc button, .stc input')].filter((el) => el.getClientRects().length && el.getBoundingClientRect().right > window.innerWidth + 1).map((el) => (el.getAttribute('aria-label') || el.textContent || el.className).toString().trim().slice(0, 30)))
       expect(past, `controls past the ${width} screen edge`).toEqual([])
+      // And the one that sits at the end of the role's row, by name.
+      const moreRight = await page.locator('.stc-rb[data-role="success"]').getByRole('button', { name: 'More options for Success' }).evaluate((el) => Math.round(el.getBoundingClientRect().right))
+      expect(moreRight, `the role's More button ends at ${moreRight} on a ${width} screen`).toBeLessThanOrEqual(width)
       await ctx.close()
     })
   }
@@ -284,17 +294,36 @@ test.describe('Semantic Colour overhaul', () => {
 test.describe('Semantic Colour fix round 1', () => {
   const filterOf = (page) => page.locator(FRAME).first().evaluate((el) => getComputedStyle(el).filter)
 
-  // MUTATION: in Stage.jsx take the snapshot on every trial (drop the `if (!snapRef.current)`
-  // guard): the second press snapshots the first trial's view and Esc leaves a filter on.
+  // The two trials really overlap: the popup's lazy chunk is held until both presses have
+  // been dispatched in one task, so the first trial is still pending when the second starts,
+  // and both views are on screen with no popup yet. Only then is the chunk let through.
+  //
+  // MUTATION: in Stage.jsx `rollBack`, drop `setTrialing(false)`: closing the popup leaves
+  // both views on and this goes red. (Taking the snapshot on every trial, dropping the
+  // `if (!snapRef.current)` guard, is NOT caught by any test: for a Free viewer the
+  // `entitled` test in Stage.jsx drops the views as soon as the trial ends, whatever the
+  // snapshot held. Measured in s7c: that mutation passes this test.)
   test('1 · two trials pressed before the popup loads are both undone by closing it', async ({ browser }) => {
-    const { ctx, page } = await openPage(browser, { plan: 'free' })
-    // One task, so both presses land before the popup's frame callback runs.
+    // The app warms the popup's chunk when the page is idle, so it is held from the first
+    // request: nothing of the popup can load until `release()`.
+    let release
+    const held = new Promise((resolve) => { release = resolve })
+    let asked = 0
+    const { ctx, page } = await openPage(browser, {
+      plan: 'free',
+      beforeGo: (c) => c.route('**/assets/ProUpgradeModal-*', async (route) => { asked++; await held; await route.continue() }),
+    })
     await page.evaluate(() => {
       const press = (label) => [...document.querySelectorAll('.stc-bar button')].find((b) => b.textContent.trim().startsWith(label)).click()
       press('See as')
       press('Both themes')
     })
-    await expect(page.locator('.pg-dialog'), 'the popup opens').toBeVisible()
+    await expect(page.locator(FRAME), 'Both themes is on while the popup is pending').toHaveCount(2)
+    expect(await filterOf(page), 'See as is on while the popup is pending').toContain('stc-vision-')
+    await expect.poll(() => asked, { message: 'the popup chunk is requested, and held' }).toBeGreaterThan(0)
+    await expect(page.locator('.pg-dialog'), 'the popup has not loaded yet').toHaveCount(0)
+    release()
+    await expect(page.locator('.pg-dialog'), 'the popup opens once its chunk arrives').toBeVisible()
     await page.keyboard.press('Escape')
     await expect(page.locator('.pg-dialog')).toHaveCount(0)
     await expect(page.locator(FRAME), 'Both themes is undone').toHaveCount(1)
@@ -461,12 +490,20 @@ test.describe('Semantic Colour fix round 1', () => {
     await ctx.close()
   })
 
-  // MUTATION: restore `.stc-rb.is-compact .stc-well` to 40px, the dock to 44px, or the Undo to 36px.
+  // MUTATION: in semantic-color.css give `.stc .stc-dock .tl-btn--accent` (the dock's Export)
+  // `height: 48px; min-height: 44px`, or `.stc .stc-dock .tl-btn--square` (its Copy CSS) 48 by 44;
+  // restore the picker well to 40px, or the Undo to 36px. Each goes red.
   for (const width of [390, 320]) {
-    test(`9 · targets at ${width}: wells and Undo 44 by 44, dock Export 52 high`, async ({ browser }) => {
+    test(`9 · targets at ${width}: wells and Undo 44 by 44, dock Export and Copy CSS 52 by 52`, async ({ browser }) => {
       const { ctx, page } = await openPage(browser, { width, height: 844, plan: 'free' })
       const size = (sel) => page.locator(sel).first().evaluate((el) => { const r = el.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)] })
-      expect((await size('.stc-dock .tl-btn--accent'))[1], 'dock Export height').toBe(52)
+      // The dock's own buttons, found by the names a person sees, and measured as laid out.
+      const dock = page.locator('.stc-dock')
+      const box = (loc) => loc.evaluate((el) => { const r = el.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)] })
+      const [exportW, exportH] = await box(dock.getByRole('button', { name: 'Export', exact: true }))
+      expect(exportH, `dock Export is ${exportW} by ${exportH}`).toBe(52)
+      expect(exportW, 'dock Export spans the rest of the row').toBeGreaterThan(52)
+      expect(await box(dock.getByRole('button', { name: 'Copy CSS', exact: true })), 'dock Copy CSS').toEqual([52, 52])
       await page.locator('.stc-rb-toggle').first().click()
       const [ww, wh] = await size('.stc-rb .stc-well--pick')
       expect(Math.min(ww, wh), 'colour well').toBeGreaterThanOrEqual(44)
