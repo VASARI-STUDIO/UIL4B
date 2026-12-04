@@ -1,5 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import useExportDesign from '../../hooks/useExportDesign'
+import { useSubscription } from '../../contexts/SubscriptionContext'
 import { readExportTemplates, EXPORT_TEMPLATES } from '../../config/exportTemplates'
 import { templateThumb } from '../../utils/exportTemplateThumb'
 import { LOCKED_READABLE_LINES, STYLE_GUIDE_SCALE, bundleTreeLines, freePreviewKey, previewLines } from '../../utils/exportFreePreview'
@@ -34,6 +35,9 @@ const FAILED_LINE = 'The preview didn’t draw. Your file isn’t affected.'
 export default function ExportFreePreview({ kind, file = 'css', watermark = true, project, scope = 'system', locked = false }) {
   const labelId = useId()
   const design = useExportDesign()
+  // The semantic sheet is a Pro file the dialog does not pass `locked` for (that is for the code files), so it reads the plan itself.
+  const { isPro, planKnown } = useSubscription() || {}
+  const sheetLocked = kind === 'semantic' && (locked || (planKnown !== false && !isPro))
   // The name the download prints: the dialog's project (a tool's design has none of its own), else the design's, else the stand-in.
   const projectName = documentProjectName(project || exportProjectName({ design }))
   // The name the file will download under, which heads the code. The dialog passes the
@@ -146,6 +150,7 @@ export default function ExportFreePreview({ kind, file = 'css', watermark = true
       <img
         key={shown.id}
         className="xfp-img xfp-in" data-pin-nopin="true"
+        data-locked={sheetLocked ? '' : undefined}
         src={shown.src}
         width={shown.width}
         height={shown.height}
@@ -182,7 +187,7 @@ export default function ExportFreePreview({ kind, file = 'css', watermark = true
       )}
       <div className="xfp-box" data-state={failed ? 'failed' : body ? 'ready' : 'loading'} aria-busy={!failed && !body}>
         {body}
-        {locked && kind === 'code' && shown?.lines && !failed && (
+        {((locked && kind === 'code' && shown?.lines) || (sheetLocked && shown?.src)) && !failed && (
           <span className="xfp-lock">
             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2" stroke="currentColor" strokeWidth="1.8" /><path d="M8 11V8a4 4 0 0 1 8 0v3" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>
             Pro file
