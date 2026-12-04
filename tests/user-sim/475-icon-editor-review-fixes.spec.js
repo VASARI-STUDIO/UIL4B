@@ -1,7 +1,7 @@
 // ICON EDITOR REVIEW FIXES: a free 20px on a phone, focus kept by a child overlay, Clear all with Undo, a full project in the save picker.
 //
 // MUTATIONS (src/pages/IconLibrary.jsx unless named):
-//   customOpensProPrompt (src/utils/iconSize.js) ignores `narrow`  -> "free at 390: Custom opens the field and 20 can be picked"
+//   customPrompts stops following customTagged                      -> "free at 390: Custom opens the Pro popup"
 //   the CHILD_OVERLAY early return in the Tab trap is removed       -> "Tab inside the Pro popup stays in the popup"
 //   handleClearCustom drops its toast action, or undo writes nothing -> "Clear all can be undone"
 //   the full project row is aria-disabled again, or its click returns early instead of calling showProGate('saves')
@@ -27,19 +27,12 @@ async function openAs(browser, plan, viewport) {
 
 const sizeGroup = (page) => page.getByRole('radiogroup', { name: 'Export size' })
 
-test('free at 390: Custom opens the field and 20 can be picked; another size still opens the Pro popup', async ({ browser }) => {
+test('free at 390: Custom opens the Pro popup, as it does wider', async ({ browser }) => {
   const { ctx, page } = await openAs(browser, 'free', { width: 390, height: 844 })
   await expect(sizeGroup(page).locator('.ied-cell-s[data-s="20"]')).toHaveCount(0)
   await sizeGroup(page).getByRole('radio', { name: /^Custom/ }).click()
-  const field = page.getByRole('textbox', { name: 'Custom size' })
-  await expect(field).toBeVisible()
-  await expect(page.getByRole('dialog', { name: /is Pro$/ })).toHaveCount(0)
-  await field.fill('20')
-  await field.press('Enter')
-  await expect(sizeGroup(page).getByRole('radio', { name: 'Custom, 20 pixels' })).toHaveAttribute('aria-checked', 'true')
-  await field.fill('40')
-  await field.press('Enter')
   await expect(page.getByRole('dialog', { name: 'Custom export sizes are Pro' })).toBeVisible()
+  await expect(page.getByRole('textbox', { name: 'Custom size' })).toHaveCount(0)
   await ctx.close()
 })
 

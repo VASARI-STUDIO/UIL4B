@@ -702,3 +702,9 @@ html[data-reduced-motion="true"] .ied-sty-real::before{transition:none}
   .vz-mini>div{height:28px}
   .vz-mini img{width:18px;height:18px}
 }
+
+/* On a phone the save list is a sheet over the foot of the screen, where the toast sits: the toast
+   stays out of its way while it is open and returns when it closes. */
+@media (max-width: 767px) {
+  body:has(.ied-spn) .toast { opacity: 0; visibility: hidden; }
+}

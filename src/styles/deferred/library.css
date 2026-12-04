@@ -303,6 +303,8 @@ html[data-reduced-motion="true"] .pl-card-preview-text,html[data-reduced-motion=
 .ig-rail-clear{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border:1px solid transparent;border-radius:var(--btn-radius);background:none;font-family:var(--font);font-size:var(--fs-caption);font-weight:600;letter-spacing:normal;text-transform:none;color:var(--v3-t56);cursor:pointer;transition:color var(--dur-2) var(--ease-out),border-color var(--dur-2) var(--ease-out),background var(--dur-2) var(--ease-out)}
 .ig-rail-clear:hover{color:var(--v3-ink);border-color:var(--v3-hair);background:var(--v3-raised)}
 .ig-rail-clear svg{width:11px;height:11px}
+.ig-rail-clear{min-height:24px}
+@media(pointer:coarse){.ig-rail-clear{min-height:44px;min-width:44px;justify-content:center}}
 /* transform stays at --dur-1: it is :active-only press feedback, not a hover lift. */
 .ig-rail-item{position:relative;flex:0 0 auto;display:grid;place-items:center;width:46px;height:46px;border:1px solid var(--v3-hair);border-radius:var(--radius-s);background:transparent;cursor:pointer;transition:border-color var(--dur-2) var(--ease-out),background var(--dur-2) var(--ease-out),transform var(--dur-1) var(--ease-out)}
 .ig-rail-item:hover{border-color:var(--v3-hl20);background:var(--v3-l2)}

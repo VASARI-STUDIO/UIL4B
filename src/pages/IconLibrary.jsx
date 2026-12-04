@@ -32,7 +32,7 @@ import {
 } from '../utils/iconDownload'
 import useBuiltinIcons from '../hooks/useBuiltinIcons'
 import { builtinIcons, loadBuiltinIcons } from '../utils/iconsBuiltin'
-import { addRecentIcon, getRecentIcons, clearRecentIcons, recentIsFilled, SOLID_BUILTIN_PACK } from '../utils/recentIcons'
+import { addRecentIcon, getRecentIcons, clearRecentIcons, restoreRecentIcons, recentIsFilled, SOLID_BUILTIN_PACK } from '../utils/recentIcons'
 import { openInNewTab } from '../utils/newTab'
 import { FREE_SAVE_LIMITS } from '../config/plans'
 import { collectionToNames, createCollectionLoader, createLimiter } from '../utils/iconifyCollectionCache'
@@ -55,7 +55,7 @@ import {
 import { MITER_LIMIT, applyBake, measureBake, namesAStroke, viewBoxText } from '../utils/iconBake'
 import {
   CUSTOM_SIZE_MAX, CUSTOM_SIZE_MIN, DEFAULT_EXPORT_SIZE, ICON_SIZE_PRESETS, INSPECT_PX, INSPECT_PX_SHEET,
-  NARROW_RAIL_BELOW, customOpensProPrompt, freeSettings, isPresetSize, isProSetting, parseCustomSize, railPresets,
+  NARROW_RAIL_BELOW, freeSettings, isPresetSize, isProSetting, parseCustomSize, railPresets,
 } from '../utils/iconSize'
 import {
   DEFAULT_LINE_CAP, DEFAULT_LINE_JOIN, LINE_CORNERS, LINE_ENDS, LINE_STYLES, isProLineStyle, lineStyleOf,
@@ -1788,6 +1788,7 @@ function IconCustomizer({ icon, addMode, isPro, planKnown, saveLimit = Infinity,
   const railRef = useRef(null)
   const primaryRef = useRef(null)
   const sizeInputRef = useRef(null)
+  const sizeCancelRef = useRef(false)
   const sizeRowRef = useRef(null)
   const [color, setColor] = useState(() => (icon?.custom && icon.color) || CUSTOMISER_DEFAULTS.color)
   // A saved custom keeps its own stroke; anything else opens at the width set earlier in this
@@ -1830,7 +1831,7 @@ function IconCustomizer({ icon, addMode, isPro, planKnown, saveLimit = Infinity,
     // Two groups exist (the card's on 768+, the Preview ground section on phones); focus the one on screen.
     requestAnimationFrame(() => Array.from(panelRef.current?.querySelectorAll(`.ied-bgb[data-g="${g}"]`) || []).find(el => el.getClientRects().length > 0)?.focus())
   }
-  const [copied, setCopied] = useState('')
+  const [copiedMark, setCopiedMark] = useState(null)
   // Free copies used today, read once on open and refreshed after each counted copy.
   const [copiesUsed, setCopiesUsed] = useState(readCopyCount)
   // The file format the Download button hands over; it follows the account.
@@ -2259,7 +2260,9 @@ function IconCustomizer({ icon, addMode, isPro, planKnown, saveLimit = Infinity,
   // A Free viewer pressing an ends or corners option that makes a Pro pair: nothing changes, the popup names it.
   const pickEndsCorners = (el, nextCap, nextJoin) => {
     if (!isPro && isProLineStyle(nextCap, nextJoin)) {
-      tryPro(lineTryKey(lineStyleOf(nextCap, nextJoin)?.id), el, { cap: nextCap, join: nextJoin, caption: 'Custom ends and corners' })
+      // Always the ends-and-corners prompt: a pair that equals Sharp or Crisp is still the control
+      // the viewer pressed, so the heading, body and picture name one feature.
+      tryPro('line-ends-corners', el, { cap: nextCap, join: nextJoin, caption: 'Custom ends and corners' })
       return
     }
     setSplitOpen(true); setCap(nextCap); setJoin(nextJoin); markDirty()
@@ -2305,6 +2308,9 @@ function IconCustomizer({ icon, addMode, isPro, planKnown, saveLimit = Infinity,
     () => serializeCustomizedSvg(baseSvgText, { size, color: (!isColoredPack && color) || undefined, stroke, isStroke, absStroke, cap, join, rotate, flipH, flipV }),
     [baseSvgText, size, color, isColoredPack, stroke, isStroke, absStroke, cap, join, rotate, flipH, flipV],
   )
+  // "Copied!" describes the markup that was copied: it shows only while the output is still that markup.
+  const copied = copiedMark && copiedMark.out === serializedOutput ? copiedMark.kind : ''
+  const setCopied = (kind) => setCopiedMark(kind ? { kind, out: serializedOutput } : null)
 
   const stageImgUrl = useMemo(() => {
     if (!activeIcon?.cdn) return ''
@@ -2611,6 +2617,11 @@ function IconCustomizer({ icon, addMode, isPro, planKnown, saveLimit = Infinity,
     // These three show what the plan adds as a picture of the feature itself; the line styles
     // show the viewer's own icon before and after.
     const visual = !!svg && ['custom-size', 'export-png', 'line-ends-corners'].includes(key)
+    // The line styles differ at the ends and corners of a stroke, which a whole icon at 64px
+    // hides. Both sides draw one chunky zigzag, so every end and corner reads.
+    const isLineKey = key === 'line-sharp' || key === 'line-crisp'
+    const ink = isColoredPack ? themeInk : (color || themeInk)
+    const zigzag = (zCap, zJoin) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-3 -3 30 30" width="${PROOF_PX}" height="${PROOF_PX}" fill="none" stroke="${ink}" stroke-width="5" stroke-linecap="${zCap}" stroke-linejoin="${zJoin}" stroke-miterlimit="4"><path d="M5 18L10 7L15 17L19 6"/></svg>`
     const proof = visual ? (
       <ProVisual kind={key} src={svgToDataUri(freeSvg)} plate={plate} cellSrc={(c, j) => svgToDataUri(proofSvg(c, j))} />
     ) : svg ? (
@@ -2623,8 +2634,8 @@ function IconCustomizer({ icon, addMode, isPro, planKnown, saveLimit = Infinity,
     ) : undefined
     openProModal({ gate: copy.gate, title: copy.title, subtitle: copy.subtitle, lock: copy.lock, reason: copy.reason, visualRight: true, proof,
       proofPair: svg && !visual ? [
-        { src: svgToDataUri(freeSvg), label: 'Your style', style: plate },
-        { src: svgToDataUri(svg), label: caption || 'Pro style', style: plate, pro: true },
+        { src: svgToDataUri(isLineKey ? zigzag(cap, join) : freeSvg), label: 'Your style', style: plate },
+        { src: svgToDataUri(isLineKey ? zigzag(tryCap, tryJoin) : svg), label: caption || 'Pro style', style: plate, pro: true },
       ] : undefined })
   }
 
@@ -2637,7 +2648,9 @@ function IconCustomizer({ icon, addMode, isPro, planKnown, saveLimit = Infinity,
   const customValue = !railSizes.includes(size) ? size : lastCustom
   // A viewer who is not Pro sees the Pro tag on Custom until it holds a size (the free 20 on a narrow rail).
   const customTagged = !isPro && !(customShown && customValue != null)
-  const customPrompts = customOpensProPrompt({ isPro, narrow: narrowRail })
+  // The tagged chip is the Pro prompt at every width; only a chip that already holds a size
+  // (the free 20 a narrow rail has no cell for) opens the field.
+  const customPrompts = customTagged
   const pickPreset = (n) => {
     setSize(n); setCustomOpen(false); setSizeText(String(n)); setClampedTo(null); markDirty()
   }
@@ -2645,7 +2658,7 @@ function IconCustomizer({ icon, addMode, isPro, planKnown, saveLimit = Infinity,
   // exists while the press is still the user gesture and a phone raises its keyboard).
   // A keyboard press or an arrow key leaves focus on the radio; Tab goes in.
   const pickCustom = (e) => {
-    if (customOpensProPrompt({ isPro, narrow: narrowRail })) { tryPro('custom-size', e.currentTarget, { caption: sizeRangeCaption }); return }
+    if (customPrompts) { tryPro('custom-size', e.currentTarget, { caption: sizeRangeCaption }); return }
     const pointer = e.detail > 0
     if (!customShown) {
       const next = lastCustom ?? size
@@ -2682,11 +2695,14 @@ function IconCustomizer({ icon, addMode, isPro, planKnown, saveLimit = Infinity,
   const onSizeKey = (e) => {
     if (e.key === 'Enter') { e.preventDefault(); commitSize(sizeText, true) }
     else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); stepSize(e.key === 'ArrowUp' ? 1 : -1, e.shiftKey) }
-    else if (e.key === 'Escape' && sizeText !== String(size)) {
-      // An uncommitted edit goes back; the popup stays open. With nothing to revert,
-      // Escape is left alone and closes the popup as everywhere else.
+    else if (e.key === 'Escape') {
+      // Escape cancels the field and never closes the editor: an uncommitted edit goes back, and
+      // focus moves to the size radio, so the next Escape closes the editor as everywhere else.
       e.preventDefault(); e.stopPropagation()
       setSizeText(String(size)); setClampedTo(null)
+      sizeCancelRef.current = true // the blur this focus move causes must not commit the edit just cancelled
+      checkedSizeRadio()?.focus()
+      sizeCancelRef.current = false
     }
   }
   // Keep the field clear of the pinned foot, and of the keyboard where the visual
@@ -2812,7 +2828,10 @@ function IconCustomizer({ icon, addMode, isPro, planKnown, saveLimit = Infinity,
     >{g.label}</button>
   )
   // The Custom size field: it sits in the size row, after the Custom chip.
-  const fileName = downloadFileName(activeIcon?.name, effectiveFormat(dlFormat, size))
+  const exportFormat = effectiveFormat(dlFormat, size)
+  const fileName = downloadFileName(activeIcon?.name, exportFormat)
+  // The one export size the stage caption and the file chip both read: the PNG scale when a PNG is chosen.
+  const exportPx = exportFormat.kind === 'png' ? exportFormat.px : size
   const customRowEl = (
     <div className="ied-cus" ref={sizeRowRef}>
       <div className="ied-cus-in">
@@ -2834,7 +2853,7 @@ function IconCustomizer({ icon, addMode, isPro, planKnown, saveLimit = Infinity,
               onChange={(e) => { setSizeText(e.target.value.replace(/\D/g, '').slice(0, 5)); setClampedTo(null) }}
               onKeyDown={onSizeKey}
               onFocus={(e) => { e.currentTarget.select(); requestAnimationFrame(revealSizeField) }}
-              onBlur={() => { if (sizeText !== String(size)) commitSize(sizeText, false) }}
+              onBlur={() => { if (!sizeCancelRef.current && sizeText !== String(size)) commitSize(sizeText, false) }}
             />
             <span className="px" aria-hidden="true">px</span>
           </span>
@@ -2968,7 +2987,7 @@ function IconCustomizer({ icon, addMode, isPro, planKnown, saveLimit = Infinity,
                     </>
                   )}
                 </div>
-                <p className="ied-note ied-cap">Drawn large to inspect. Exports at <span className="ied-num">{size}px</span>.</p>
+                <p className="ied-note ied-cap">Drawn large to inspect. Exports at <span className="ied-num">{exportPx}px</span>.</p>
               </div>
             </div>
 
@@ -3047,6 +3066,10 @@ function IconCustomizer({ icon, addMode, isPro, planKnown, saveLimit = Infinity,
                 placeholder="<svg xmlns=&quot;http://www.w3.org/2000/svg&quot; …>…</svg>"
                 aria-label="SVG markup"
                 spellCheck={false}
+                onKeyDown={(e) => {
+                  // Escape leaves the field and keeps the pasted markup; the next Escape closes the editor.
+                  if (e.key === 'Escape' && pasteText) { e.preventDefault(); e.stopPropagation(); e.currentTarget.blur(); panelRef.current?.focus?.() }
+                }}
               />
               {pasteErr && <p className="ied-err" role="alert">That doesn’t look like valid SVG. Paste the full &lt;svg&gt;…&lt;/svg&gt;.</p>}
             </div>
@@ -4808,6 +4831,7 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
       retryRef.current = () => doSearch(q, scope)
       setSource('search')
       setLoading(true); setLoadError(false); setSoftNotice(null); setAnimatedNotice(null); glyphFails.current = 0
+      setIcons([]); setVisible(PAGE_SIZE) // the last query's results are not this query's: skeletons until it answers
       // The names are hyphenated, so "up arrow" has to match arrow-up: every word, in any order.
       const words = tokenise(q)
       // Inside a category the artwork is Regular, as in every group scope.
@@ -4845,6 +4869,7 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
     retryRef.current = () => doSearch(q, scope, true)
     setSource('search')
     setLoading(true); setLoadError(false); setSoftNotice(null); setAnimatedNotice(null); glyphFails.current = 0
+    setIcons([]); setVisible(PAGE_SIZE) // as above: no stale results under the new words
     // Pack and chip compose: a set pack narrows the endpoint, the chip narrows
     // the collection of results; chip alone fans out to the
     // whole collection's packs.
@@ -5280,8 +5305,14 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
   }, [browseCustom])
 
   const handleClearRecents = useCallback(() => {
+    const before = getRecentIcons()
+    if (!before.length) return
     clearRecentIcons()
     setRecents([])
+    // Undo puts the cleared icons back, in front of anything copied since.
+    const undo = () => { restoreRecentIcons(before); setRecents(getRecentIcons()) }
+    const message = before.length === 1 ? 'Cleared 1 recent icon' : `Cleared ${before.length} recent icons`
+    window.dispatchEvent(new CustomEvent('uil4b:toast', { detail: { message, type: 'info', action: { label: 'Undo', onAction: undo } } }))
   }, [])
 
   // The dropdown reflects the PACK filter only — an active chip leaves it on
@@ -6345,7 +6376,7 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
                 className="ig-rail-clear"
                 aria-label="Clear recent icons"
                 title="Clear recent"
-                onClick={() => { clearRecentIcons(); setRecents([]) }}
+                onClick={handleClearRecents}
               >
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></svg>
                 Clear
