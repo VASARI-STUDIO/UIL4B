@@ -85,8 +85,8 @@ export const codeFileName = (id, project) => CODE_FILES[id].name(project)
 
 /**
  * The file's text. `watermark` adds the free-tier credit where the file has a place for it.
- * `scope` is 'system' (everything, today's output) or 'semantic' (the semantic colours and
- * interface roles only).
+ * `scope` is 'system' (everything, today's output) or 'semantic' (the four semantic roles' colours
+ * only).
  */
 export const buildCodeFile = (id, design, { projectName = 'Design System', watermark = true, scope = 'system' } = {}) =>
   CODE_FILES[id].build(design, { projectName, watermark, scope })

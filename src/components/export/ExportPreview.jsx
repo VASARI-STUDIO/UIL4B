@@ -27,7 +27,7 @@ function openFullSize(html) {
   setTimeout(() => URL.revokeObjectURL(url), 60000)
 }
 
-// What a Code file holds: the semantic colours and interface roles alone, or the whole system. Passed to the file's builder as `scope`.
+// What a Code file holds: the four semantic roles' colours alone, or the whole system. Passed to the file's builder as `scope`.
 const SCOPES = [{ id: 'semantic', label: 'Semantic colours only' }, { id: 'system', label: 'Whole system' }]
 
 // A 12px arrow out of a box, after the words: the page opens in a tab of its own.

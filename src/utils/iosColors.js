@@ -64,8 +64,8 @@ function extensionOf(type, entries) {
 }
 
 /**
- * The Swift file as a string. `scope` 'semantic' keeps the semantic colours and
- * interface roles. `watermark` adds the free-tier credit as the last line.
+ * The Swift file as a string. `scope` 'semantic' keeps the four semantic roles'
+ * colours only. `watermark` adds the free-tier credit as the last line.
  */
 export function buildIosColors(design, { projectName = 'Design System', watermark = true, date = new Date(), scope = 'system' } = {}) {
   const entries = colorEntries(design, { scope })

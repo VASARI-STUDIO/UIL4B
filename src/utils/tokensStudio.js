@@ -27,8 +27,8 @@ function put(set, e, value) {
 }
 
 /**
- * The document as a string. `scope` 'semantic' keeps the semantic colours and
- * interface roles. The file has no place for a credit line, so `watermark` is not read.
+ * The document as a string. `scope` 'semantic' keeps the four semantic roles'
+ * colours only. The file has no place for a credit line, so `watermark` is not read.
  */
 export function buildTokensStudio(design, { scope = 'system' } = {}) {
   const entries = colorEntries(design, { scope })

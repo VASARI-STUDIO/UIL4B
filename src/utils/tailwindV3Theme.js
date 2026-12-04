@@ -44,8 +44,8 @@ const varRows = (entries, mode, pad) => entries.filter((e) => e.moded)
   .map((e) => `${pad}${q(cssVarName(e.path))}: ${q(e[mode])},`).join('\n')
 
 /**
- * The config as a CommonJS file. `scope` 'semantic' keeps the semantic colours and
- * interface roles. `watermark` adds the free-tier credit as the last line.
+ * The config as a CommonJS file. `scope` 'semantic' keeps the four semantic roles'
+ * colours only. `watermark` adds the free-tier credit as the last line.
  */
 export function buildTailwindV3Config(design, { projectName = 'Design System', watermark = true, date = new Date(), scope = 'system' } = {}) {
   const entries = colorEntries(design, { scope })

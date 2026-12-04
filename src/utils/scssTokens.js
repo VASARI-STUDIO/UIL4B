@@ -14,8 +14,8 @@ import { colorEntries, kebabName, assertUnique, safe, stamp, CREDIT } from './to
 const mapBlock = (name, rows) => [`${name}: (`, ...rows, ');']
 
 /**
- * The file as a string. `scope` 'semantic' keeps the semantic colours and interface
- * roles. `watermark` adds the free-tier credit as the last line.
+ * The file as a string. `scope` 'semantic' keeps the four semantic roles'
+ * colours only. `watermark` adds the free-tier credit as the last line.
  */
 export function buildScssTokens(design, { projectName = 'Design System', watermark = true, date = new Date(), scope = 'system' } = {}) {
   const entries = colorEntries(design, { scope })

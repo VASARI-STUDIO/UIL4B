@@ -257,12 +257,14 @@ function addStateTokens(design, tokens) {
 }
 
 /**
- * The semantic colours and the interface roles only (color.success to color.info, and
- * the `Colour roles` section), for a file about the screen's states rather than the
- * whole system. A kept token that pointed at a dropped one is written as its value.
+ * The semantic colours only, for a file about the screen's states rather than the whole
+ * system: the four roles' ramps, their Base colours and their state tokens (color.success
+ * to color.info). The interface roles (background, surface, border, focus, and the primary
+ * action's hover and ink) belong to the whole system, where the palette's own `primary`
+ * is in the file too. A kept token that pointed at a dropped one is written as its value.
  */
 function semanticOnly(tokens) {
-  const keep = (t) => t.type === 'color' && (SEMANTIC_ROLES.includes(t.path[1]) || t.section === 'Colour roles')
+  const keep = (t) => t.type === 'color' && SEMANTIC_ROLES.includes(t.path[1])
   const kept = tokens.filter(keep)
   const have = new Set(kept.map((t) => t.path.join('.')))
   const live = (alias) => alias && have.has(alias.join('.'))
@@ -346,7 +348,7 @@ function textStyleRules(tokens) {
  * `extra` appends caller-built tokens of the same shape after the design's own
  * (the UI kit adds its spacing, radii and motion this way); a token may carry
  * `section` to head its group in the stylesheet.
- * `scope` 'semantic' keeps the semantic colours and interface roles only (semanticOnly).
+ * `scope` 'semantic' keeps the four semantic roles' colours only (semanticOnly).
  * `modes` adds a `.dark, [data-theme="dark"]` rule after :root with the dark value
  * of every token that has one.
  */

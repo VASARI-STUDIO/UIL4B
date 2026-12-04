@@ -90,5 +90,8 @@ export const hexNumber = (hex) => `0x${String(hex).slice(1).toUpperCase()}`
 // eslint-disable-next-line no-control-regex -- strips control characters on purpose
 export const safe = (s) => String(s ?? '').replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]+/g, ' ').replace(/\*\//g, '* /').replace(/-{2,}/g, '-')
 
-/** The date the files are stamped with. */
-export const stamp = (date) => date.toISOString().slice(0, 10)
+/** The date the files are stamped with: the calendar date where the person is, not the UTC date. */
+export const stamp = (date) => {
+  const pad = (n) => String(n).padStart(2, '0')
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
+}

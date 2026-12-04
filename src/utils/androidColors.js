@@ -27,8 +27,8 @@ const resources = (entries, mode) => [
 ]
 
 /**
- * The colors.xml file as a string. `scope` 'semantic' keeps the semantic colours and
- * interface roles. `watermark` adds the free-tier credit as the last line.
+ * The colors.xml file as a string. `scope` 'semantic' keeps the four semantic roles'
+ * colours only. `watermark` adds the free-tier credit as the last line.
  */
 export function buildAndroidXml(design, { projectName = 'Design System', watermark = true, date = new Date(), scope = 'system' } = {}) {
   const entries = colorEntries(design, { scope })
@@ -36,7 +36,7 @@ export function buildAndroidXml(design, { projectName = 'Design System', waterma
   const lines = [
     '<?xml version="1.0" encoding="utf-8"?>',
     '<!--',
-    `  ${note(projectName)}: colours for Android`,
+    `  ${safe(projectName)}: colours for Android`,
     `  Generated ${stamp(date)}.`,
     '',
     '  This file holds two resource files.',
@@ -65,7 +65,7 @@ const objectOf = (name, entries, mode) => [
 ]
 
 // Material 3 colour roles and the token each one reads. A role whose token is not in
-// the file (the palette's primary, in a semantic-only file) is left out; the scheme
+// the file (the palette's primary and the interface roles, in a semantic-only file) is left out; the scheme
 // functions have a default for every role.
 const SCHEME = Object.freeze([
   ['primary', 'color.primary'],
