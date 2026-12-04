@@ -43,6 +43,8 @@ const FILE_COPY = {
   'android-compose': { label: 'Compose', blurb: 'A Color.kt with LightColors, DarkColors and Material 3 colour scheme stubs.', action: 'Export Compose colours' },
   contrast: { label: 'Contrast CSV', blurb: 'Every colour on every other colour, and on white and black, with its ratio and WCAG result.', action: 'Export contrast pairs' },
   'contrast-json': { label: 'Contrast JSON', blurb: 'The same pairs as JSON, with each WCAG result as true or false.', action: 'Export contrast pairs' },
+  'semantic-sheet': { label: 'PNG', blurb: 'One A4 landscape page at 2x: your four roles with their ramps and Base step, and every measured pair in light and dark.', action: 'Export semantic sheet' },
+  'semantic-sheet-pdf': { label: 'PDF', blurb: 'The same page as a print document. It opens in a print window: choose Save as PDF there.', action: 'Export semantic sheet' },
   'app-bundle': { label: 'ZIP', blurb: 'Figma variables, Adobe and Affinity swatches, a Procreate palette and code tokens, in folders by app, with a README.', action: 'Export app-ready bundle' },
 }
 

@@ -76,6 +76,8 @@ const FORMAT_FILES = Object.freeze({
   'android-compose': Object.freeze(['Color', 'kt']),
   contrast: Object.freeze(['contrast-pairs', 'csv']),
   'contrast-json': Object.freeze(['contrast-pairs', 'json']),
+  'semantic-sheet': Object.freeze(['semantic-sheet', 'png']),
+  'semantic-sheet-pdf': Object.freeze(['semantic-sheet', 'pdf']),
   'app-bundle': Object.freeze(['app-ready', 'zip']),
 })
 
