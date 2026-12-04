@@ -900,6 +900,20 @@ test('semantic-sheet: the tint and state settings are cleaned before the builder
   assert.deepEqual(seen.at(-1).d.states, { infoHue: 'blue', success: 2 })
 })
 
+test('the project name reaches the file builders with control characters turned to spaces, and a name of nothing else falls back', async () => {
+  const [FF, LS, NUL] = [12, 8232, 0].map((c) => String.fromCharCode(c))
+  const { seen, table } = fileSpy()
+  const { deps } = fakeDeps({ builders: table })
+  for (const format of ['tailwind-v3', 'ios-swift', 'semantic-sheet']) {
+    await ask('tok-pro', fileBody(format, { projectName: `Har${FF}bour${LS}${NUL}x` }), deps)
+    assert.equal(seen.at(-1).o.projectName, 'Har bour x', `${format}: a control character reached the builder`)
+    await ask('tok-pro', fileBody(format, { projectName: `${FF}${LS}${FF}` }), deps)
+    assert.equal(seen.at(-1).o.projectName, 'Design System', `${format}: a name of control characters alone falls back`)
+    await ask('tok-pro', fileBody(format, { projectName: 'Harbour' }), deps)
+    assert.equal(seen.at(-1).o.projectName, 'Harbour', `${format}: an ordinary name is untouched`)
+  }
+})
+
 test('a file builder that throws or returns nothing is a 500 with no file', async () => {
   for (const [format, build] of [
     ['app-bundle', async () => { throw new Error('x') }], ['app-bundle', async () => ''], ['book-png', () => ({ pages: [] })],
