@@ -393,10 +393,6 @@ test.describe('Semantic Colour, rebuilt', () => {
   // `white-space: nowrap`: the document grows past the viewport and this goes red.
   for (const width of [390, 320]) {
     test(`the page does not scroll sideways at ${width}`, async ({ browser }) => {
-      // SOURCE BUG (not fixed here, src/ is not this lane's): at 320 an open role's body is 362 wide and
-      // its More button sits at x 326 to 370, off a 320 screen and unclickable. See semantic-color.css
-      // `.stc-rb-row` / `.stc-hex`. test.fail() makes this go red the day it is fixed.
-      test.fail(width === 320, 'open role row is wider than a 320 screen')
       const { ctx, page } = await openPage(browser, { width, height: 844, phone: true })
       const overflow = () => page.evaluate(() => ({
         doc: document.documentElement.scrollWidth - window.innerWidth,

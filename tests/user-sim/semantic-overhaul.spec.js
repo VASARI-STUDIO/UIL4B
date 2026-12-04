@@ -87,12 +87,9 @@ test.describe('Semantic Colour overhaul', () => {
   }
 
   // A control past the screen edge is unreachable even when the document does not scroll.
-  // SOURCE BUG at 320 (not fixed here): an open role's body is 362 wide and its More button
-  // sits at x 326 to 370. test.fail() turns this red the day semantic-color.css is fixed.
   // MUTATION: give `.stc-hex` `min-width: 300px` and 390 goes red too.
   for (const width of [320, 390, 768, 1440]) {
     test(`2b · no control sits past the screen edge at ${width} with a role open`, async ({ browser }) => {
-      test.fail(width === 320, 'open role row is wider than a 320 screen')
       const { ctx, page } = await openPage(browser, { width, height: 900 })
       const toggle = page.locator('.stc-rb[data-role="success"] .stc-rb-toggle')
       if (await toggle.count() && (await toggle.getAttribute('aria-expanded')) === 'false') await toggle.click()
@@ -281,4 +278,174 @@ test.describe('Semantic Colour overhaul', () => {
       await ctx.close()
     })
   }
+})
+
+// Fix round 1: each test below is one finding from the review of the overhaul.
+test.describe('Semantic Colour fix round 1', () => {
+  const filterOf = (page) => page.locator(FRAME).first().evaluate((el) => getComputedStyle(el).filter)
+
+  // MUTATION: in Stage.jsx take the snapshot on every trial (drop the `if (!snapRef.current)`
+  // guard): the second press snapshots the first trial's view and Esc leaves a filter on.
+  test('1 · two trials pressed before the popup loads are both undone by closing it', async ({ browser }) => {
+    const { ctx, page } = await openPage(browser, { plan: 'free' })
+    // One task, so both presses land before the popup's frame callback runs.
+    await page.evaluate(() => {
+      const press = (label) => [...document.querySelectorAll('.stc-bar button')].find((b) => b.textContent.trim().startsWith(label)).click()
+      press('See as')
+      press('Both themes')
+    })
+    await expect(page.locator('.pg-dialog'), 'the popup opens').toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(page.locator('.pg-dialog')).toHaveCount(0)
+    await expect(page.locator(FRAME), 'Both themes is undone').toHaveCount(1)
+    expect(await filterOf(page), 'See as is undone').toBe('none')
+    await ctx.close()
+  })
+
+  // MUTATION: in Stage.jsx show `vision` and `both` without the `entitled` test: the views
+  // stay on after sign-out and this goes red.
+  test('2 · Pro views are dropped when the viewer stops being Pro', async ({ browser }) => {
+    const { ctx, page } = await openPage(browser, { plan: 'pro' })
+    await page.locator('.stc-bar button', { hasText: 'See as' }).click()
+    await page.locator('.stc-mi', { hasText: 'Green-weak' }).click()
+    await page.locator('.stc-bar button', { hasText: 'Both themes' }).click()
+    await expect(page.locator(FRAME)).toHaveCount(2)
+    expect(await filterOf(page)).toContain('stc-vision-')
+    await page.evaluate(() => window.__UIL4B_TEST_AUTH__.signOutNow())
+    await expect(page.locator(FRAME), 'one frame again').toHaveCount(1)
+    expect(await filterOf(page), 'no filter').toBe('none')
+    await expect(page.locator('.stc-seeas-line')).toHaveCount(0)
+    // A trial now snapshots the plain stage, not the Pro views that were left behind.
+    await page.locator('.stc-bar button', { hasText: 'See as' }).click()
+    await expect(page.locator('.pg-dialog')).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(page.locator('.pg-dialog')).toHaveCount(0)
+    expect(await filterOf(page)).toBe('none')
+    await expect(page.locator(FRAME)).toHaveCount(1)
+    await ctx.close()
+  })
+
+  // MUTATION: make `needsFix` in semanticRoleModel.js `p.result === 'fail'`: both read "All pass".
+  test('3 · Material Warning at Base 500 in light says it has pairs to fix, in the rail and the table', async ({ browser }) => {
+    const { ctx, page } = await openPage(browser)
+    await page.locator('.stc-start').click()
+    await page.locator('.stc-mi', { hasText: 'Material' }).click()
+    await page.locator('.stc-base .tl-pill', { hasText: '500' }).click()
+    await page.locator('.stc-bar [aria-label="Preview mode"] .stc-seg-btn', { hasText: 'Light' }).click()
+    await expect(page.locator('.stc-rb[data-role="warning"] .stc-status')).toContainText('to fix')
+    await expect(page.locator('.stc-pt tbody[data-role="warning"] .stc-status')).toContainText('to fix')
+    await expect(page.locator('.stc-rb[data-role="warning"] .stc-status')).not.toContainText('All pass')
+    await ctx.close()
+  })
+
+  // MUTATION: take the `incomingKey` effect out of useSemanticRoles.js: the hydrated Rose and
+  // Step 600 never show, and the next edit would write the old roles over them.
+  test('4 · a design that arrives from the account is shown, and the next edit keeps it', async ({ browser }) => {
+    const { ctx, page } = await openPage(browser, { plan: 'free' })
+    await page.evaluate(() => {
+      const d = JSON.parse(localStorage.getItem('vs-current-design') || '{}')
+      d.states = { ...(d.states || {}), error: 1, baseStep: '600' }
+      localStorage.setItem('vs-current-design', JSON.stringify(d))
+      window.dispatchEvent(new CustomEvent('vs-sync-applied', { detail: { keys: ['vs-current-design'] } }))
+    })
+    const error = page.locator('.stc-rb[data-role="error"]')
+    await expect(error.getByRole('button', { name: 'Rose', exact: true })).toHaveAttribute('aria-pressed', 'true')
+    await expect(page.locator('.stc-base .tl-pill', { hasText: '600' })).toHaveAttribute('aria-pressed', 'true')
+    // An edit elsewhere writes the page's roles into the design: Error must still be Rose.
+    await page.locator('.stc-rb[data-role="success"]').getByRole('button', { name: 'Teal', exact: true }).click()
+    await expect(error.getByRole('button', { name: 'Rose', exact: true })).toHaveAttribute('aria-pressed', 'true')
+    const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('vs-current-design')).states)
+    expect(saved.error, 'the design holds Rose').toBe(1)
+    expect(saved.baseStep).toBe('600')
+    expect(saved.success, 'and the new Teal').toBe(2)
+    await ctx.close()
+  })
+
+  // MUTATION: in StatusScene.jsx drop `&& !filtered`: the scene's own line comes back under See as.
+  test('5 · the Status scene speaks once under See as, in the line under the stage', async ({ browser }) => {
+    const { ctx, page } = await openPage(browser, { plan: 'pro' })
+    await pickScene(page, 'Status page', 1440)
+    await expect(page.locator('.sc-chk')).toHaveCount(1)
+    await page.locator('.stc-bar button', { hasText: 'See as' }).click()
+    await page.locator('.stc-mi', { hasText: 'Green-weak' }).click()
+    await expect(page.locator('.stc-seeas-line')).toHaveCount(1)
+    await expect(page.locator('.sc-chk'), 'the scene stays quiet while a view is on').toHaveCount(0)
+    await ctx.close()
+  })
+
+  // MUTATION: render the role body only while open (`{open && <div id=...>}`): the closed
+  // toggle points at nothing. Point the table toggle at its own tbody id: the last check goes red.
+  test('6 · aria-controls always names elements in the page, and the table toggle names its pair rows', async ({ browser }) => {
+    const { ctx, page } = await openPage(browser, { width: 390, height: 844 })
+    const targets = await page.evaluate(() => [...document.querySelectorAll('.stc-rb-toggle, .stc-pt-toggle')].map((b) => ({
+      kind: b.className,
+      expanded: b.getAttribute('aria-expanded'),
+      ids: (b.getAttribute('aria-controls') || '').split(' ').filter(Boolean),
+      found: (b.getAttribute('aria-controls') || '').split(' ').filter(Boolean).every((id) => !!document.getElementById(id)),
+      insideOwn: (b.getAttribute('aria-controls') || '').split(' ').some((id) => b.contains(document.getElementById(id)) || document.getElementById(id)?.contains(b)),
+    })))
+    expect(targets.length).toBeGreaterThan(0)
+    for (const t of targets) {
+      expect(t.ids.length, `${t.kind} names something`).toBeGreaterThan(0)
+      expect(t.found, `${t.kind} (${t.expanded}) names elements that exist`).toBe(true)
+      expect(t.insideOwn, `${t.kind} does not control its own group`).toBe(false)
+    }
+    await ctx.close()
+  })
+
+  // MUTATION: drop the `${alt} ` description in StageFrame.jsx or the `measuredWords` call.
+  test('7 · the scene figure is described by its measured steps, ratios and result words', async ({ browser }) => {
+    const { ctx, page } = await openPage(browser)
+    const desc = await page.locator(`${FRAME} .stc-fig`).evaluate((fig) => document.getElementById(fig.getAttribute('aria-describedby'))?.textContent || '')
+    expect(desc).toMatch(/In light mode\./)
+    for (const role of ['Success', 'Warning', 'Error', 'Information']) expect(desc, role).toContain(`${role}: text `)
+    expect(desc).toMatch(/text \d{3}, \d(\.\d)? to 1, (pass|fail|passes for large text only)/)
+    expect(desc).toMatch(/icon \d{3}, \d+(\.\d)? to 1, /)
+    await ctx.close()
+  })
+
+  // MUTATION: remove aria-hidden from `.stc-pt-num` in PairsTable.jsx.
+  test('8 · each ratio in the table is spoken once', async ({ browser }) => {
+    const { ctx, page } = await openPage(browser)
+    const read = await page.evaluate(() => ({
+      cells: document.querySelectorAll('.stc-pt td.stc-pt-ratio').length,
+      hidden: document.querySelectorAll('.stc-pt td.stc-pt-ratio .stc-pt-num[aria-hidden="true"]').length,
+      spoken: document.querySelectorAll('.stc-pt td.stc-pt-ratio .stc-sr').length,
+    }))
+    expect(read.cells).toBeGreaterThan(0)
+    expect(read.hidden).toBe(read.cells)
+    expect(read.spoken).toBe(read.cells)
+    await ctx.close()
+  })
+
+  // MUTATION: restore `.stc-rb.is-compact .stc-well` to 40px, the dock to 44px, or the Undo to 36px.
+  for (const width of [390, 320]) {
+    test(`9 · targets at ${width}: wells and Undo 44 by 44, dock Export 52 high`, async ({ browser }) => {
+      const { ctx, page } = await openPage(browser, { width, height: 844, plan: 'free' })
+      const size = (sel) => page.locator(sel).first().evaluate((el) => { const r = el.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)] })
+      expect((await size('.stc-dock .tl-btn--accent'))[1], 'dock Export height').toBe(52)
+      await page.locator('.stc-rb-toggle').first().click()
+      const [ww, wh] = await size('.stc-rb .stc-well--pick')
+      expect(Math.min(ww, wh), 'colour well').toBeGreaterThanOrEqual(44)
+      await page.locator('.stc-bar .stc-bar-more').click()
+      await page.locator('.stc-mi', { hasText: 'See as' }).click()
+      await expect(page.locator('.stc-try-undo')).toBeVisible()
+      const [uw, uh] = await size('.stc-try-undo')
+      expect(Math.min(uw, uh), 'Undo').toBeGreaterThanOrEqual(44)
+      await ctx.close()
+    })
+  }
+
+  // MUTATION: print `c.short` alone in StatusChips.jsx.
+  test('10 · the Text and Icon chips show their step, and a chip row never clips', async ({ browser }) => {
+    const { ctx, page } = await openPage(browser, { width: 320, height: 800 })
+    await page.locator('.stc-rb-toggle').first().click()
+    const chips = page.locator('.stc-rb-body .stc-chip')
+    await expect(chips.nth(0).locator('.stc-chip-name')).toHaveText(/^Text \d{3}$/)
+    await expect(chips.nth(1).locator('.stc-chip-name')).toHaveText(/^Icon \d{3}$/)
+    await expect(chips.nth(2).locator('.stc-chip-name')).toHaveText('Label')
+    const clipped = await chips.evaluateAll((els) => els.filter((e) => e.scrollWidth > e.clientWidth + 1).length)
+    expect(clipped, 'chips whose words run past their box').toBe(0)
+    await ctx.close()
+  })
 })
