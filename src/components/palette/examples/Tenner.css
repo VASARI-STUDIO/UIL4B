@@ -184,13 +184,13 @@
  * Hover and press are colour changes only (no movement). Rows take the palette's raised ground: the
  * muted and tone text was already walked to 4.5:1 on it for every palette, light and dark, so no row
  * text can fall below that on a hovered, pressed or drawn-on row. (A fill mixed from a brand colour has
- * no such guarantee.) Press keeps the fill and adds a 3px edge in the strong border, a shape cue rather
+ * no such guarantee.) Press keeps the fill and adds a 1px ring in the strong border, a shape cue rather
  * than a darker fill the text was never measured on. The primary button has its own deeper fills,
  * and a focused control gets the same ring as the Limits fields. */
 .ty{
   --ty-row-hover:var(--pv-raised);
   --ty-row-press:var(--pv-raised);
-  --ty-row-mark:inset 3px 0 0 var(--pv-border-strong);
+  --ty-row-mark:inset 0 0 0 1px var(--pv-border-strong);
 }
 /* The raised tiles (merchant mark, avatar) would melt into a raised row, so on one they take the surface. */
 .ty-avatar,.ty-merchant{background:var(--ty-tile,var(--pv-raised))}

@@ -14,7 +14,7 @@
 //     the desktop `.pnav-menu-cols` min-height: "all three menus are one size" fails.
 //   · Remove `aria-current` from the row for the page (isHere in PillNav.jsx):
 //     "the row for this page is marked" fails.
-//   · Delete the 2x16 bar rule `.pnav-tool[aria-current="page"]::before`: the same test fails on the bar.
+//   · Draw an edge bar on `.pnav-tool[aria-current="page"]::before`, or drop its wash: the same test fails.
 //   · Stop LearnRecommended skipping the current guide (learnRecommendation.js): "Learn never recommends
 //     the guide you are on" fails.
 //   · Make Escape a no-op in the menu keydown handler: "keyboard: Escape closes and returns to the trigger" fails.
@@ -280,7 +280,7 @@ test.describe('desktop menus at 1440', () => {
   })
 
   for (const theme of ['light', 'dark']) {
-    test(`the row for this page is marked in ${theme}: one check, one bar, one aria-current`, async ({ browser }) => {
+    test(`the row for this page is marked in ${theme}: one check, one wash, one aria-current`, async ({ browser }) => {
       const { ctx, page } = await open(browser, WIDE, { theme })
       await trig(page, 'Create').click()
       await expect(panel(page)).toBeVisible()
@@ -289,12 +289,18 @@ test.describe('desktop menus at 1440', () => {
       await expect(cur).toHaveCount(1)
       await expect(cur).toContainText('Palette')
       await expect(cur.locator('.pnav-tool-here')).toHaveCount(1)
-      const bar = await cur.evaluate((el) => { const cs = getComputedStyle(el, '::before'); return { content: cs.content, w: parseFloat(cs.width), h: parseFloat(cs.height) } })
-      expect(bar.content).not.toBe('none')
-      expect(Math.round(bar.w)).toBe(2)
-      expect(Math.round(bar.h)).toBe(16)
+      // The row is marked by a full-row wash and a heavier label, never an edge bar.
+      const mark = await cur.evaluate((el) => {
+        const cs = getComputedStyle(el); const before = getComputedStyle(el, '::before')
+        return { bg: cs.backgroundColor, shadow: cs.boxShadow, borderLeft: parseFloat(cs.borderLeftWidth), before: before.content, label: getComputedStyle(el.querySelector('.pnav-tool-label')).fontWeight }
+      })
+      expect(mark.before).toBe('none')
+      expect(mark.borderLeft).toBe(0)
+      expect(mark.shadow).toBe('none')
+      expect(mark.bg).not.toBe('rgba(0, 0, 0, 0)')
+      expect(Number(mark.label)).toBe(500)
       // Nothing else is drawn as selected.
-      const others = await panel(page).locator('.pnav-tool:not([aria-current="page"])').evaluateAll((els) => els.filter((e) => getComputedStyle(e, '::before').content !== 'none' && getComputedStyle(e, '::before').width === '2px').length)
+      const others = await panel(page).locator('.pnav-tool:not([aria-current="page"])').evaluateAll((els) => els.filter((e) => getComputedStyle(e, '::before').content !== 'none' || Number(getComputedStyle(e.querySelector('.pnav-tool-label')).fontWeight) === 500).length)
       expect(others).toBe(0)
       await ctx.close()
     })

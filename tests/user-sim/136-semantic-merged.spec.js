@@ -526,7 +526,9 @@ test.describe('Semantic Colour, rebuilt', () => {
   //
   // MUTATION: give `.stc-ramp` `grid-template-columns: repeat(10, 56px)` below
   // 600px, or `.stc-code` `white-space: pre; width: max-content` outside its
-  // wrapper: the document grows past the viewport and this goes red.
+  // wrapper: the document grows past the viewport and this goes red. The family
+  // option rails are `.rail-overflow` scrollers; their off-screen children are
+  // reached by scrolling the rail, so only the rail itself is held to the edge.
   for (const width of [390, 320]) {
     test(`the page does not scroll sideways at ${width}`, async ({ browser }) => {
       const { ctx, page } = await openPage(browser, { width, height: 844, phone: true })
@@ -534,7 +536,7 @@ test.describe('Semantic Colour, rebuilt', () => {
         doc: document.documentElement.scrollWidth - window.innerWidth,
         body: document.body.scrollWidth - window.innerWidth,
         wide: [...document.querySelectorAll('.stc *')]
-          .filter((el) => el.getClientRects().length && el.getBoundingClientRect().right > window.innerWidth + 1 && !el.closest('.stc-code'))
+          .filter((el) => el.getClientRects().length && el.getBoundingClientRect().right > window.innerWidth + 1 && !el.closest('.stc-code') && !el.closest('.rail-overflow'))
           .slice(0, 4).map((el) => `${el.tagName.toLowerCase()}.${String(el.className).split(' ')[0]}`),
       }))
       const read = await overflow()

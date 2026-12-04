@@ -137,12 +137,6 @@
     line-height: 1.1; letter-spacing: -.035em; text-align: left; color: rgba(var(--ink), .56);
   }
   .ht-mark { display: none; }
-  /* Each name carries its own bar, so it stays put while the rows above it open and close. */
-  .ht-n::before {
-    content: ""; position: absolute; left: 0; top: 0; width: 2px; height: 100%; background: #EFEEEA; opacity: 0;
-    transform: scaleY(.4); transition: opacity 150ms var(--ease), transform 240ms var(--ease);
-  }
-  .ht-n[aria-current="true"]::before { opacity: 1; transform: scaleY(1); }
   /* The active tool's description is drawn under its name and crossfades with the
      last one: the old fades out first, the new rises into place a beat later. */
   .ht-acc { display: block; position: absolute; left: 0; right: 0; top: 72px; padding-left: 28px; pointer-events: none; }
@@ -599,7 +593,6 @@
 
 html[data-reduced-motion="true"] .ht-n,
 html[data-reduced-motion="true"] .ht-mark,
-html[data-reduced-motion="true"] .ht-n::before,
 html[data-reduced-motion="true"] .ht-acc,
 html[data-reduced-motion="true"] .ht-acc .ht-info,
 html[data-reduced-motion="true"] .ht-it[data-on="true"] .ht-acc .ht-info { transition: none; }
@@ -623,7 +616,6 @@ html[data-reduced-motion="true"] .ht-lock:active .ht-lk { transform: none; }
 @media (prefers-reduced-motion: reduce) {
   html:not([data-reduced-motion="false"]) .ht-n,
   html:not([data-reduced-motion="false"]) .ht-mark,
-  html:not([data-reduced-motion="false"]) .ht-n::before,
   html:not([data-reduced-motion="false"]) .ht-acc,
   html:not([data-reduced-motion="false"]) .ht-acc .ht-info,
   html:not([data-reduced-motion="false"]) .ht-it[data-on="true"] .ht-acc .ht-info { transition: none; }
@@ -653,18 +645,14 @@ html[data-reduced-motion="true"] .ht-lock:active .ht-lk { transform: none; }
 html[data-reduced-motion="true"] .ht-it,
 html[data-reduced-motion="true"] .ht-prog { transition: none; }
 html[data-reduced-motion="true"] .ht-acc .ht-info,
-html[data-reduced-motion="true"] .ht-it[data-on="true"] .ht-acc .ht-info,
-html[data-reduced-motion="true"] .ht-n::before,
-html[data-reduced-motion="true"] .ht-n[aria-current="true"]::before { transform: none; }
+html[data-reduced-motion="true"] .ht-it[data-on="true"] .ht-acc .ht-info { transform: none; }
 html[data-reduced-motion="true"] .ht-prog { transform: scaleX(calc((var(--k, 0) + 1) / 4)); }
 @media (min-width: 1200px) { html[data-reduced-motion="true"] .ht-prog { transform: scaleY(calc((var(--k, 0) + 1) / 4)); } }
 @media (prefers-reduced-motion: reduce) {
   html:not([data-reduced-motion="false"]) .ht-it,
   html:not([data-reduced-motion="false"]) .ht-prog { transition: none; }
   html:not([data-reduced-motion="false"]) .ht-acc .ht-info,
-  html:not([data-reduced-motion="false"]) .ht-it[data-on="true"] .ht-acc .ht-info,
-  html:not([data-reduced-motion="false"]) .ht-n::before,
-  html:not([data-reduced-motion="false"]) .ht-n[aria-current="true"]::before { transform: none; }
+  html:not([data-reduced-motion="false"]) .ht-it[data-on="true"] .ht-acc .ht-info { transform: none; }
   html:not([data-reduced-motion="false"]) .ht-prog { transform: scaleX(calc((var(--k, 0) + 1) / 4)); }
 }
 @media (prefers-reduced-motion: reduce) and (min-width: 1200px) { html:not([data-reduced-motion="false"]) .ht-prog { transform: scaleY(calc((var(--k, 0) + 1) / 4)); } }

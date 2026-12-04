@@ -26,6 +26,7 @@
   --ic-hair: rgba(var(--ink-rgb), .1);
   --ic-hair-soft: rgba(var(--ink-rgb), .08);
   --ic-hover: color-mix(in srgb, var(--bg-3) 50%, transparent);
+  --ic-on: var(--bg-3);
   --ic-ease: cubic-bezier(.23, 1, .32, 1);
   /* The panel text lines up with the title, which starts at the row's padding. */
   --ic-indent: 12px;
@@ -120,20 +121,19 @@
   position: relative;
   display: block;
   padding: 6px 0 6px 12px;
-  border-radius: 0 8px 8px 0;
+  border-radius: 8px;
   color: var(--ic-ink-2);
   font-size: 14px;
   line-height: 1.45;
   text-decoration: none;
   transition: background-color 150ms ease, color 150ms ease, transform 150ms var(--ic-ease);
 }
-/* Every row carries a quiet 1px bar; the open section's is a 2px ink bar and its label is 500. */
-.ic-rail-row::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 1px; background: var(--ic-hair-soft); }
-.ic-rail-row.is-on { color: var(--ic-ink); font-weight: 500; }
-.ic-rail-row.is-on::before { width: 2px; background: var(--ic-ink); }
+/* The open section's row takes the full-row wash, ink text and a 500 label. */
+.ic-rail-row.is-on { background: var(--ic-on); color: var(--ic-ink); font-weight: 500; }
 .ic-rail-row:active { transform: scale(.97); }
 @media (hover: hover) {
   .ic-rail-row:hover { background: var(--ic-hover); color: var(--ic-ink); text-decoration: none; }
+  .ic-rail-row.is-on:hover { background: var(--ic-on); }
 }
 /* A touch screen wide enough for the rail (a landscape tablet) gets 44px rows. */
 @media (pointer: coarse) {
@@ -415,6 +415,6 @@
 @media (forced-colors: active) {
   .ic-wrap .ic-acc.is-open .ic-acc-head { border: 2px solid Highlight; }
   .ic-wrap .ic-intro, .ic-wrap .ic-stat, .ic-wrap .ic-jump.menu-select-trigger { border: 1px solid CanvasText; }
-  .ic-rail-row.is-on::before { background: Highlight; }
+  .ic-rail-row.is-on { outline: 2px solid Highlight; outline-offset: -2px; }
   .ic-bp-marker { forced-color-adjust: none; }
 }

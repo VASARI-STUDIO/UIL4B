@@ -100,6 +100,7 @@
   color: var(--err-strong);
 }
 .cc .cc-hint-ico { flex: 0 0 auto; margin-top: 2px; color: var(--err); }
+.cc .cc-pairs-summary { margin: 0; font-size: 12.5px; line-height: 1.5; color: var(--tl-dim); }
 .cc .cc-lede { margin: 0; font-size: 12.5px; line-height: 1.5; color: var(--tl-dim); }
 
 /* ── Preview frame: one height per width, whatever is inside ───────────── */
@@ -216,7 +217,10 @@
 /* ── Your palette: swatches that set a side, then the pairs to check ───── */
 .cc .cc-strip { display: grid; gap: var(--s-5); min-width: 0; }
 .cc .cc-strip-pick { display: grid; gap: var(--s-2); min-width: 0; }
-.cc .cc-swatches { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-3); }
+/* One row that scrolls (the .rail-overflow utility): a 64px swatch leaves a
+   fraction of the next one showing, so the row reads as continuing. */
+.cc .cc-swatches { display: flex; flex-wrap: nowrap; gap: var(--s-2) var(--s-3); padding-bottom: var(--s-1); }
+.cc .cc-swatches .cc-swatch { flex: 0 0 64px; }
 /* The swatch is the chip with its role name under it. The button keeps a 44px
    target on every pointer; the chip itself is 32px (44px on a coarse pointer). */
 .cc .cc-swatch {
@@ -384,7 +388,9 @@
 .cc .cc-fixes-ghost [data-t]::before { content: attr(data-t); }
 .cc .cc-fix {
   display: grid;
-  grid-template-columns: 40px minmax(0, 1fr) auto auto;
+  grid-template-columns: 40px minmax(0, 1fr);
+  grid-auto-flow: column;
+  grid-auto-columns: auto;
   gap: var(--s-2) var(--s-3);
   align-items: center;
 }

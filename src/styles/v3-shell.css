@@ -214,11 +214,11 @@ html[data-reduced-motion="true"] .pnav-upgrade::before{transition:none}
 .pnav-tool:focus-visible{outline:2px solid var(--v3-ink);outline-offset:-2px}
 .pnav-tool:active{background:var(--v3-rowp);transition:none}
 .pnav-tool[aria-current="page"]{background:color-mix(in oklch,var(--v3-ink) 16%,transparent);color:var(--v3-ink)}
-.pnav-tool[aria-current="page"]::before{content:"";position:absolute;left:0;top:50%;width:2px;height:16px;margin-top:-8px;border-radius:1px;background:var(--v3-ink)}
 @media(hover:hover){.pnav-tool[aria-current="page"]:hover{background:color-mix(in oklch,var(--v3-ink) 20%,transparent)}}
 .pnav-tool[aria-current="page"]:focus-visible{background:color-mix(in oklch,var(--v3-ink) 16%,transparent)}
 .pnav-tool[aria-current="page"] .pnav-tool-ico{color:var(--v3-ink)}
 .pnav-tool[aria-current="page"] .pnav-tool-label{font-weight:500}
+@media(forced-colors:active){.pnav-tool[aria-current="page"]{outline:2px solid Highlight;outline-offset:-2px}}
 .pnav-tool-here{color:var(--v3-ink)}
 .pnav-tool[data-soon] .pnav-tool-label{color:var(--v3-t56)}
 .pnav-tool .soon-badge,.pnav-tool .beta-badge{height:20px;display:inline-flex;align-items:center;padding:0 8px;border-radius:999px;background:transparent;box-shadow:inset 0 0 0 1px var(--v3-hair);color:var(--v3-sec);font-size:12px;font-weight:400}

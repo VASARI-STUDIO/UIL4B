@@ -2,11 +2,13 @@
 //
 //   1. A swatch's "..." menu has "Colour values": a panel of six notations, each
 //      with a copy button that puts exactly that text on the clipboard.
-//   2. On a phone the footer's "Palette CSS" opens a bottom-sheet dialog (focus
-//      inside, Escape and a tap on the backdrop close it, focus goes back to the
-//      button). From tablet width the same button just copies ("Copy CSS").
-//   3. The four "Adjust all" sliders are one size, and the one you click shows
-//      its focus ring on the pill you see, not floating off the 24px control.
+//   2. On a phone Save or share has "Show CSS", which opens a bottom-sheet dialog
+//      (focus inside, Escape and a tap on the backdrop close it). From tablet
+//      width Save or share copies the CSS ("Copy CSS variables"). The Adjust bar
+//      carries no CSS button.
+//   3. The four Adjust sliders are one size and one row from 720px, a pill and
+//      one slider below it, and the one you click shows its focus ring on the
+//      pill you see, not floating off the 24px control.
 //   4. The swatch name sits on the swatch's centre line.
 //
 // The colours are fixed by the URL, so every expected string is a hand-worked
@@ -14,8 +16,8 @@
 //
 // MUTATIONS (each verified red by hand, then restored):
 //   · colourFormats.js: print HSB's lightness as its saturation  -> 1 and 2 red.
-//   · PaletteBuilder.jsx: drop useModalDialog from PaletteCssSheet  -> the focus,
-//     Escape and focus-return cases go red.
+//   · PaletteBuilder.jsx: drop useModalDialog from PaletteCssSheet  -> the focus
+//     and Escape cases go red.
 //   · palette-builder.css: drop the `.plb-adjust-fields` grid / `.tl-slider`
 //     grid (go back to `flex: 1 1 210px`)  -> the equal-width case goes red.
 //   · palette-builder.css: put the focus outline back on the range itself with a
@@ -142,20 +144,29 @@ test.describe('swatch "..." menu: Colour values', () => {
 })
 
 test.describe('Palette CSS', () => {
-  test('on a phone the footer button opens a dialog with focus inside, and Escape hands focus back to it', async ({ browser }) => {
-    const { ctx, page } = await at(browser, 390, 844)
-    const opener = page.locator('.plb-adjust .plb-copycss')
-    await opener.scrollIntoViewIfNeeded()
-    await expect(opener).toHaveText('Palette CSS')
-    await expect(opener, 'a dialog opener says so').toHaveAttribute('aria-haspopup', 'dialog')
-    await expect(page.getByRole('dialog', { name: 'Palette CSS' }), 'closed to begin with').toHaveCount(0)
+  /** Open Save or share and choose "Show CSS" (phone only). */
+  async function showCss(page) {
+    await page.getByRole('button', { name: 'Save or share' }).click()
+    await page.getByRole('button', { name: 'Show CSS', exact: true }).click()
+    return page.getByRole('dialog', { name: 'Palette CSS' })
+  }
 
-    await opener.focus()
-    await page.keyboard.press('Enter')
-    const sheet = page.getByRole('dialog', { name: 'Palette CSS' })
+  test('the Adjust bar has no CSS button at any width', async ({ browser }) => {
+    for (const width of [390, 1440]) {
+      const { ctx, page } = await at(browser, width, 844)
+      await expect(page.locator('.plb-adjust')).toBeVisible()
+      await expect(page.locator('.plb-adjust .plb-copycss'), `${width}px`).toHaveCount(0)
+      await expect(page.locator('.plb-adjust').getByText(/CSS/), `${width}px`).toHaveCount(0)
+      await ctx.close()
+    }
+  })
+
+  test('on a phone Save or share has Show CSS, which opens a dialog with focus inside, and Escape closes it', async ({ browser }) => {
+    const { ctx, page } = await at(browser, 390, 844)
+    await expect(page.getByRole('dialog', { name: 'Palette CSS' }), 'closed to begin with').toHaveCount(0)
+    const sheet = await showCss(page)
     await expect(sheet).toBeVisible()
     await expect(sheet).toHaveAttribute('aria-modal', 'true')
-    await expect(opener).toHaveAttribute('aria-expanded', 'true')
     await expect.poll(() => sheet.evaluate((el) => el.contains(document.activeElement)), { message: 'focus is inside the dialog' }).toBe(true)
 
     // Tab never walks out into the board behind it.
@@ -166,17 +177,13 @@ test.describe('Palette CSS', () => {
 
     await page.keyboard.press('Escape')
     await expect(sheet).toHaveCount(0)
-    await expect.poll(() => page.evaluate(() => document.activeElement?.classList?.contains('plb-copycss')), { message: 'focus returns to the Palette CSS button' }).toBe(true)
-    await expect(opener).toHaveAttribute('aria-expanded', 'false')
+    await expect.poll(() => page.evaluate(() => document.activeElement?.tagName), { message: 'focus is handed back to the page, not dropped' }).not.toBe('BODY')
     await ctx.close()
   })
 
-  test('a tap on the backdrop closes it, a tap inside does not, and focus returns to the button', async ({ browser }) => {
+  test('a tap on the backdrop closes it and a tap inside does not', async ({ browser }) => {
     const { ctx, page } = await at(browser, 390, 844)
-    const opener = page.locator('.plb-adjust .plb-copycss')
-    await opener.scrollIntoViewIfNeeded()
-    await opener.tap()
-    const sheet = page.getByRole('dialog', { name: 'Palette CSS' })
+    const sheet = await showCss(page)
     await expect(sheet).toBeVisible()
 
     // The sheet is a bottom sheet: there is backdrop left above it to tap.
@@ -186,21 +193,17 @@ test.describe('Palette CSS', () => {
     expect(box.y, 'backdrop is showing above the sheet').toBeGreaterThan(80)
     expect(Math.round(box.y + box.height), 'the sheet sits on the bottom edge').toBeGreaterThanOrEqual(840)
 
-    await sheet.locator('.tl-sheet-title').tap()
+    await sheet.locator('.tl-sheet-title').click()
     await expect(sheet, 'a tap inside the sheet leaves it open').toBeVisible()
 
-    await page.touchscreen.tap(195, Math.round(box.y / 2))
+    await page.mouse.click(195, Math.round(box.y / 2))
     await expect(sheet).toHaveCount(0)
-    await expect.poll(() => page.evaluate(() => document.activeElement?.classList?.contains('plb-copycss')), { message: 'focus returns to the Palette CSS button' }).toBe(true)
     await ctx.close()
   })
 
   test('the sheet shows the palette CSS and its Copy CSS button copies exactly that, then closes', async ({ browser }) => {
     const { ctx, page } = await at(browser, 390, 844)
-    const opener = page.locator('.plb-adjust .plb-copycss')
-    await opener.scrollIntoViewIfNeeded()
-    await opener.tap()
-    const sheet = page.getByRole('dialog', { name: 'Palette CSS' })
+    const sheet = await showCss(page)
     await expect(sheet).toBeVisible()
     const shown = await sheet.locator('.tl-code').innerText()
     expect(shown, 'the sheet carries CSS custom properties').toMatch(/--[a-z0-9-]+\s*:\s*#[0-9A-Fa-f]{6}/)
@@ -208,7 +211,7 @@ test.describe('Palette CSS', () => {
     for (const hex of ['14224A', '249EAF', 'F2C14E', '2563EB', 'C0392B']) expect(shown.toUpperCase(), `#${hex}`).toContain(hex)
 
     await page.evaluate(() => navigator.clipboard.writeText('nothing copied yet'))
-    await sheet.getByRole('button', { name: 'Copy CSS' }).tap()
+    await sheet.getByRole('button', { name: 'Copy CSS' }).click()
     await expect.poll(() => clipboard(page), { message: 'the clipboard holds the CSS' }).toMatch(/--[a-z0-9-]+\s*:\s*#[0-9A-Fa-f]{6}/)
     const copied = await clipboard(page)
     expect(copied.replace(/\s+/g, ' ').trim()).toBe(shown.replace(/\s+/g, ' ').trim())
@@ -216,24 +219,23 @@ test.describe('Palette CSS', () => {
     await ctx.close()
   })
 
-  test('from tablet width up the button copies straight away and opens no dialog', async ({ browser }) => {
+  test('from tablet width up Save or share copies the CSS straight away and has no Show CSS', async ({ browser }) => {
     const { ctx, page } = await at(browser, 1440)
-    const button = page.locator('.plb-adjust .plb-copycss')
-    await button.scrollIntoViewIfNeeded()
-    await expect(button).toHaveText('Copy CSS')
+    await page.getByRole('button', { name: 'Save or share' }).click()
+    await expect(page.getByRole('button', { name: 'Show CSS', exact: true })).toHaveCount(0)
     await page.evaluate(() => navigator.clipboard.writeText('nothing copied yet'))
-    await button.click()
+    await page.getByRole('button', { name: 'Copy CSS variables', exact: true }).click()
     await expect.poll(() => clipboard(page)).toMatch(/--[a-z0-9-]+\s*:\s*#[0-9A-Fa-f]{6}/)
     await expect(page.getByRole('dialog', { name: 'Palette CSS' })).toHaveCount(0)
     await ctx.close()
   })
 })
 
-test.describe('Adjust all', () => {
+test.describe('Adjust bar', () => {
   const IDS = ['plb-h', 'plb-s', 'plb-b', 'plb-temp']
 
-  test('the four sliders are the same width at 1440px', async ({ page }) => {
-    watch(page, 'designer comparing the four Adjust all sliders')
+  test('the four sliders are the same width and on one row at 1440px', async ({ page }) => {
+    watch(page, 'designer comparing the four Adjust sliders')
     await page.setViewportSize({ width: 1440, height: 900 })
     await go(page, BOARD)
     await expect(page.locator('#plb-h')).toBeVisible()
@@ -249,17 +251,43 @@ test.describe('Adjust all', () => {
     ).toBeLessThanOrEqual(1)
   })
 
-  test('the four sliders are the same width when the row wraps to two (820px) and to one (390px)', async ({ page }) => {
-    watch(page, 'designer on a narrower screen')
-    for (const width of [820, 390]) {
-      await page.setViewportSize({ width, height: 900 })
-      await go(page, BOARD)
-      await expect(page.locator('#plb-h')).toBeVisible()
-      const widths = []
-      for (const id of IDS) widths.push((await page.locator(`#${id}`).boundingBox()).width)
-      widths.forEach((w) => expect(w, `a slider at ${width}px has a width`).toBeGreaterThan(60))
-      expect(Math.max(...widths) - Math.min(...widths), `at ${width}px: ${widths.map((w) => w.toFixed(1)).join(' / ')}`).toBeLessThanOrEqual(1)
+  test('at 820px the four sliders are still one row, the same width, with the label above each track', async ({ page }) => {
+    watch(page, 'designer on a tablet')
+    await page.setViewportSize({ width: 820, height: 900 })
+    await go(page, BOARD)
+    await expect(page.locator('#plb-h')).toBeVisible()
+    const boxes = []
+    for (const id of IDS) boxes.push(await page.locator(`#${id}`).boundingBox())
+    for (const b of boxes) expect(b.width, 'slider has a width').toBeGreaterThanOrEqual(90)
+    expect(new Set(boxes.map((b) => Math.round(b.y))).size, 'one row at 820px').toBe(1)
+    const widths = boxes.map((b) => b.width)
+    expect(Math.max(...widths) - Math.min(...widths), widths.map((w) => w.toFixed(1)).join(' / ')).toBeLessThanOrEqual(1)
+    const label = await page.locator('.plb-adjust-fields .tl-slider-k').first().boundingBox()
+    expect(label.y + label.height, 'the label sits above the track').toBeLessThanOrEqual(boxes[0].y + 2)
+  })
+
+  test('at 390px a pill picks the field and exactly one slider shows, at a fixed height', async ({ page }) => {
+    watch(page, 'designer on a phone')
+    await page.setViewportSize({ width: 390, height: 844 })
+    await go(page, BOARD)
+    const bar = page.locator('.plb-adjust')
+    await expect(bar).toBeVisible()
+    const pills = page.getByRole('group', { name: 'Adjustment to show' })
+    await expect(pills.getByRole('button')).toHaveCount(4)
+    const visibleRanges = () => bar.locator('input[type=range]').evaluateAll((els) => els.filter((e) => e.getClientRects().length).length)
+    expect(await visibleRanges(), 'one slider at a time').toBe(1)
+    const h0 = (await bar.boundingBox()).height
+    for (const name of ['Saturation', 'Tone', 'Temperature', 'Hue']) {
+      await pills.getByRole('button', { name }).click()
+      expect(await visibleRanges(), `${name}: one slider`).toBe(1)
+      expect(Math.abs((await bar.boundingBox()).height - h0), `${name}: the bar keeps its height`).toBeLessThanOrEqual(1)
     }
+    // A moved field carries a dot on its pill.
+    await bar.locator('.plb-adjust-one .is-chosen input[type=range]').focus()
+    await page.keyboard.press('ArrowRight')
+    await expect(pills.getByRole('button', { name: 'Hue, changed' }).locator('.plb-adjust-dot')).toHaveCount(1)
+    const row = await bar.locator('.plb-adjust-pick .tl-pills').boundingBox()
+    expect(row.height, 'the pills are one row').toBeLessThan(60)
   })
 
   test('a clicked slider shows its ring on the track, not floating off the control', async ({ page }) => {

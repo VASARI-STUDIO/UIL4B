@@ -590,8 +590,10 @@ test.describe('the ordered column', () => {
 
   // MUTATION: remove the internal-scroll guard in the popover placement
   // effect and resetting the height cap resets the picker's scroll position.
-  test('667x375: scrolling a capped HCT picker preserves its scroll position', async ({ browser }) => {
-    const { ctx, page } = await proBoard(browser, 667, { height: 375 })
+  // The HCT editor's four rows fit a 375px-high screen, so the height is cut to
+  // 300px to make the height cap bite and the picker scroll inside itself.
+  test('667x300: scrolling a capped HCT picker preserves its scroll position', async ({ browser }) => {
+    const { ctx, page } = await proBoard(browser, 667, { height: 300 })
     await page.locator('.plb-col').first().getByRole('button', { name: MORE }).click()
     await page.getByRole('menu', { name: 'Colour actions', exact: true })
       .getByRole('menuitem', { name: 'Edit in HCT', exact: true }).click()

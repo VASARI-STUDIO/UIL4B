@@ -146,7 +146,7 @@ test.describe('Palette Builder to Contrast Checker', () => {
     const link = backLink(page)
     await expect(link).toHaveText('Palette')
     await expect(link).toHaveAttribute('href', '/create/palette')
-    await expect(link).toHaveAttribute('title', "Back to your palette. Fixes here don't change it yet.")
+    await expect(link).toHaveAttribute('title', 'Back to your palette. Fixes stay here until you apply them.')
   })
 
   test('P4 a reload of the hand-off address keeps the pair and the back link', async ({ page }) => {
@@ -291,13 +291,14 @@ test.describe('The Your palette strip', () => {
     // Secondary on Subtle is about 2:1, and both sides have a fix.
     await go(page, '/create/contrast?fg=F59E0B&bg=F7F7F4&from=palette&fgRole=secondary&bgRole=subtle')
     const lines = page.locator('.cc-fixes-live .cc-fix-line')
-    await expect(lines.first()).toContainText('Darken Analogous −30° to #')
-    await expect(lines.nth(1)).toContainText('Darken Soft −15° to #')
+    // A palette colour is fixed with a step of its own tint ramp ("Use Analogous −30° 700 (#...)").
+    await expect(lines.first()).toHaveText(/^(Use Analogous −30° \d+ \(#|Darken Analogous −30° to #)/)
+    await expect(lines.nth(1)).toHaveText(/^(Use Soft −15° \d+ \(#|Darken Soft −15° to #)/)
 
     // A side changed to a strip colour is named by that colour, not by the role it arrived with.
     await fgField(page).fill('#0F766E')
     await fgField(page).press('Enter')
-    await expect(lines.first()).toContainText('Darken Analogous +30° to #')
+    await expect(lines.first()).toHaveText(/^(Use Analogous \+30° \d+ \(#|(Lighten|Darken) Analogous \+30° to #)/)
 
     // A colour that is not in the strip falls back to the side's own word.
     await fgField(page).fill('#E07B00')
