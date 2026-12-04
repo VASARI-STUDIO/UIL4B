@@ -88,7 +88,8 @@ export default function RoleBlock({ role, api, measured, compact, open, onToggle
         <button type="button" className="stc-rb-toggle" aria-expanded={open} aria-controls={`stc-rb-body-${role}`} onClick={onToggle}>
           {head}<SemIcon name="caret" size={16} className="stc-rb-caret" />
         </button>
-        {open && <div className="stc-rb-body" id={`stc-rb-body-${role}`}>{controls}</div>}
+        {/* Always in the page, so aria-controls has a target; hidden, and empty, while shut. */}
+        <div className="stc-rb-body" id={`stc-rb-body-${role}`} hidden={!open}>{open ? controls : null}</div>
       </div>
     )
   }

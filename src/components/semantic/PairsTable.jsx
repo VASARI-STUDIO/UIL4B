@@ -87,7 +87,7 @@ export default function PairsTable({ light, dark, mode, baseOf, phone }) {
               <tr className="stc-pt-group">
                 <th scope="rowgroup" colSpan={5}>
                   {phone
-                    ? <button type="button" className="stc-pt-toggle" aria-expanded={isOpen} aria-controls={id} onClick={() => setOpen((o) => ({ ...o, [role]: !isOpen }))}>{head}</button>
+                    ? <button type="button" className="stc-pt-toggle" aria-expanded={isOpen} aria-controls={rows.length ? rows.map(({ lp }) => `${id}-${lp.id}`).join(' ') : undefined} onClick={() => setOpen((o) => ({ ...o, [role]: !isOpen }))}>{head}</button>
                     : <div className="stc-pt-toggle">{head}</div>}
                 </th>
               </tr>
@@ -98,7 +98,7 @@ export default function PairsTable({ light, dark, mode, baseOf, phone }) {
                 const res = resultOf(lp, dp)
                 const failMode = lp.result === 'fail' && dp.result === 'fail' ? 'both' : lp.result === 'fail' ? 'light' : 'dark'
                 return (
-                  <tr key={lp.id} data-pair={`${role}-${lp.id}`} data-result={res.key}>
+                  <tr key={lp.id} id={`${id}-${lp.id}`} data-pair={`${role}-${lp.id}`} data-result={res.key}>
                     <th scope="row" className="stc-pt-pair" data-label="">
                       <span className="stc-pt-name">{lp.label}</span>
                       {res.key === 'fail' && (

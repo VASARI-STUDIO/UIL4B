@@ -149,6 +149,7 @@
 .stc .stc-rb-toggle:active { background: var(--tl-wash-on); }
 @media (hover: hover) and (pointer: fine) { .stc .stc-rb-toggle:hover { background: var(--tl-wash-2); } }
 .stc .stc-rb-body { display: grid; gap: 10px; padding: 4px 4px 16px; }
+.stc .stc-rb-body[hidden] { display: none; }
 
 /* Colour well, native picker over it. */
 .stc .stc-well {
