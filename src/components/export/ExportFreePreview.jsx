@@ -2,7 +2,7 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import useExportDesign from '../../hooks/useExportDesign'
 import { readExportTemplates, EXPORT_TEMPLATES } from '../../config/exportTemplates'
 import { templateThumb } from '../../utils/exportTemplateThumb'
-import { STYLE_GUIDE_SCALE, bundleTreeLines, freePreviewKey, previewLines } from '../../utils/exportFreePreview'
+import { LOCKED_READABLE_LINES, STYLE_GUIDE_SCALE, bundleTreeLines, freePreviewKey, previewLines } from '../../utils/exportFreePreview'
 import { buildCodeFile, codeFileName, isCodeFile } from '../../utils/codeFiles'
 import { formatFileName } from '../../utils/exportFileName'
 import { documentProjectName, exportProjectName } from '../../utils/projectFileName'
@@ -28,10 +28,10 @@ import '../../styles/pages/export-preview.css'
 
 // The files that open with a block comment the preview steps past: the stylesheet's
 // naming guide and the Tailwind file's usage note.
-const COMMENT_LED = new Set(['css', 'tailwind'])
+const COMMENT_LED = new Set(['css', 'tailwind', 'tailwind-v3'])
 const FAILED_LINE = 'The preview didn’t draw. Your file isn’t affected.'
 
-export default function ExportFreePreview({ kind, file = 'css', watermark = true, project }) {
+export default function ExportFreePreview({ kind, file = 'css', watermark = true, project, scope = 'system', locked = false }) {
   const labelId = useId()
   const design = useExportDesign()
   // The name the download prints: the dialog's project (a tool's design has none of its own), else the design's, else the stand-in.
@@ -43,8 +43,8 @@ export default function ExportFreePreview({ kind, file = 'css', watermark = true
     : kind === 'bundle' ? formatFileName(project ?? design?.name, 'app-bundle') : ''
   const template = readExportTemplates(design).kit
   const key = useMemo(
-    () => freePreviewKey({ kind, file, watermark, projectName, design, template, project }),
-    [kind, file, watermark, projectName, design, template, project],
+    () => freePreviewKey({ kind, file, watermark, projectName, design, template, project, scope }),
+    [kind, file, watermark, projectName, design, template, project, scope],
   )
 
   const [state, setState] = useState({ key: '', shown: null, failed: false })
@@ -82,7 +82,7 @@ export default function ExportFreePreview({ kind, file = 'css', watermark = true
         .then(({ appBundlePaths }) => done({ lines: bundleTreeLines(appBundlePaths(project)) }))
         .catch(fail)
     } else {
-      buildCodeFile(file, design, { projectName, watermark })
+      buildCodeFile(file, design, { projectName, watermark, scope })
         .then((text) => done({ lines: previewLines(text, { skipLeadingComment: COMMENT_LED.has(file) }) }))
         .catch(fail)
     }
@@ -142,6 +142,17 @@ export default function ExportFreePreview({ kind, file = 'css', watermark = true
         draggable="false"
       />
     )
+  } else if (shown?.lines && locked && kind === 'code') {
+    // A Pro file on a free account: the first lines read, the rest are the same real lines behind a blur, under a lock. The blurred
+    // lines are hidden from assistive tech and cannot be selected.
+    const read = shown.lines.slice(0, LOCKED_READABLE_LINES)
+    const veiled = shown.lines.slice(LOCKED_READABLE_LINES)
+    body = (
+      <pre className="xfp-code xfp-locked xfp-in" key={shown.id} role="group" aria-labelledby={labelId}>
+        <code>{read.join('\n')}</code>
+        {veiled.length > 0 && <code className="xfp-veil" aria-hidden="true">{'\n'}{veiled.join('\n')}</code>}
+      </pre>
+    )
   } else if (shown?.lines) {
     body = (
       <pre className="xfp-code xfp-in" key={shown.id} role="group" aria-labelledby={labelId}>
@@ -156,11 +167,16 @@ export default function ExportFreePreview({ kind, file = 'css', watermark = true
       {(kind === 'code' || kind === 'bundle') && (
         <p className="xfp-label" id={labelId}>
           <span className="xfp-file">{savedAs}</span>
-          <span className="xfp-cap">{kind === 'bundle' ? 'Inside' : 'First lines'}</span>
-        </p>
+          <span className="xfp-cap">{kind === 'bundle' ? 'Inside' : 'First lines'}</span>        </p>
       )}
       <div className="xfp-box" data-state={failed ? 'failed' : body ? 'ready' : 'loading'} aria-busy={!failed && !body}>
         {body}
+        {locked && kind === 'code' && shown?.lines && !failed && (
+          <span className="xfp-lock">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2" stroke="currentColor" strokeWidth="1.8" /><path d="M8 11V8a4 4 0 0 1 8 0v3" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>
+            Pro file
+          </span>
+        )}
       </div>
     </div>
   )

@@ -43,3 +43,8 @@
 }
 html[data-reduced-motion="true"] .xfp-in{animation-duration:100ms}
 html[data-reduced-motion="true"] .xfp-retry{transition-duration:100ms}
+
+/* A Pro file on a free account: the first lines read as they are; the rest are the same lines blurred, under a lock. */
+.xfp-veil{display:inline;filter:blur(5px);opacity:.75;-webkit-user-select:none;user-select:none;pointer-events:none}
+.xfp-lock{position:absolute;left:50%;bottom:var(--s-3);transform:translateX(-50%);display:inline-flex;align-items:center;gap:var(--s-2);min-height:32px;padding:0 var(--s-3);border:1px solid var(--border);border-radius:var(--radius-pill);background:var(--card);color:var(--t0);font-size:var(--fs-caption);font-weight:600;white-space:nowrap}
+.xfp-lock svg{flex:none}
