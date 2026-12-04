@@ -659,7 +659,7 @@ test('--color-<role> is the saved Base step, and 500 when none is saved', async 
   const { buildTokensCss } = await import('../../src/utils/designTokens.js')
   const { STATE_PRESETS } = await import('../../src/data/semanticPresets.js')
   const at = (design) => buildTokensCss(design, { projectName: 'x', watermark: false })
-  const value = (css, name) => (css.match(new RegExp(`^\s+${name}:\s*([^;]+);`, 'm')) || [])[1]
+  const value = (css, name) => (css.match(new RegExp(String.raw`^\s+${name}:\s*([^;]+);`, 'm')) || [])[1]
   const green = STATE_PRESETS.success[1].shades.map((h) => h.toLowerCase())
   assert.equal(value(at({ states: { success: 1, baseStep: '600' } }), '--color-success'), green[6])
   assert.equal(value(at({ states: { success: 1, baseStep: '400' } }), '--color-success'), green[4])

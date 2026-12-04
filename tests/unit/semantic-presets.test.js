@@ -52,7 +52,7 @@ test('selections resolve: preset index, custom hue, purple Information, fallback
   assert.equal(custom.length, 10)
   assert.ok(custom.every((h) => /^#[0-9a-f]{6}$/i.test(h)))
   assert.deepEqual(readSemanticStates({ info: 3, infoHue: 'purple', pending: 1 }),
-    { roles: { success: 1, warning: 0, error: 0, info: 3 }, infoHue: 'purple' })
+    { roles: { success: 1, warning: 0, error: 0, info: 3 }, infoHue: 'purple', baseStep: '500' })
   assert.equal(readSemanticStates({ infoHue: 'green' }).infoHue, 'blue')
 })
 
