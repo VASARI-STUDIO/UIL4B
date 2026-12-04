@@ -83,7 +83,7 @@ export default function ProjectPanel({ mode, onClose, toast }) {
     return createPortal(
       <div className="tl-sheet-layer stc-sheet-layer">
         <div className="tl-sheet-scrim" aria-hidden="true" onClick={close} />
-        <div ref={popRef} className="tl-sheet stc-save-panel" role="dialog" aria-label={title} tabIndex={-1}>
+        <div ref={popRef} className="tl-sheet stc-save-sheet" role="dialog" aria-label={title} tabIndex={-1}>
           <span className="tl-sheet-grab" aria-hidden="true" />
           <div className="tl-sheet-head">
             <span className="tl-sheet-title">{title}</span>

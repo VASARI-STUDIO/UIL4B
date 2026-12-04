@@ -27,7 +27,7 @@ export default function BaseStepControl({ value, onChange }) {
     )
   }
   return (
-    <div className="stc-base">
+    <div className="stc-base" id="stc-base">
       <span className="stc-label" id="stc-base-label">Base step</span>
       <ToolPills labelledBy="stc-base-label" options={STEPS} value={value} onChange={onChange} />
       <p className="stc-hint">{hint}</p>

@@ -9,7 +9,11 @@ import { ROLE_IDS } from './config'
 export default function RoleRail({ api, measured, compact, onCopy, baseStep }) {
   const [openRole, setOpenRole] = useState(null)
   const byRole = Object.fromEntries(measured.map((m) => [m.role, m]))
-  const jump = () => document.getElementById('stc-base')?.querySelector('button')?.focus()
+  const jump = () => {
+    const el = document.getElementById('stc-base')
+    // A phone has the one "Base" button; elsewhere the pressed segment of the control.
+    ;(el?.matches('button') ? el : el?.querySelector('[aria-pressed="true"]'))?.focus()
+  }
   return (
     <aside className="stc-rail" aria-label="Role colours">
       <div className="stc-rail-top">
