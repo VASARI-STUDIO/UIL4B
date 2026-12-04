@@ -25,7 +25,7 @@ const allCategories = EXPORT_TYPES.flatMap((t) => t.categories)
 
 test('every live format is in exactly one category, and no category lists a format that is not live', () => {
   const live = EXPORT_FORMATS.filter((f) => f.live).map((f) => f.id)
-  assert.deepEqual([...live].sort(), ['app-bundle', 'book', 'book-html', 'book-png', 'contrast', 'contrast-json', 'css', 'guidelines', 'guidelines-html', 'html', 'jpeg', 'json', 'kit', 'md', 'png', 'style-guide', 'style-guide-html', 'style-guide-md', 'tailwind'])
+  assert.deepEqual([...live].sort(), ['android-compose', 'android-xml', 'app-bundle', 'book', 'book-html', 'book-png', 'contrast', 'contrast-json', 'css', 'guidelines', 'guidelines-html', 'html', 'ios-swift', 'jpeg', 'json', 'kit', 'md', 'png', 'scss', 'style-guide', 'style-guide-html', 'style-guide-md', 'tailwind', 'tailwind-v3', 'tokens-studio'])
   for (const id of live) {
     const homes = allCategories.filter((c) => c.files.includes(id))
     assert.equal(homes.length, 1, `${id} is in ${homes.length} categories`)
@@ -42,7 +42,7 @@ test('the rail is Branding, UI, Image and Code, each with its sub-category tabs'
     ['slides', 'book', 'guide'],
     ['kit', 'apps'],
     ['guide-image', 'book-pages'],
-    ['tokens', 'contrast'],
+    ['tokens', 'frameworks', 'native', 'contrast'],
   ])
   const ids = allCategories.map((c) => c.id)
   assert.equal(new Set(ids).size, ids.length, 'a category id repeats')
@@ -86,8 +86,8 @@ test('the HTML variants pass the coherence asserts and answer to the same wall a
   assert.equal(isGroupPro('guidelines'), true)
 })
 
-test('the new files are not new documents: the plan lines still count one book, one deck and one bundle', () => {
-  assert.deepEqual(proOnlyFormats().map((f) => f.id), ['book', 'guidelines', 'app-bundle'])
+test('the new files are not new documents: the plan lines count the book, the guidelines, the bundle and one row for each colour-format group', () => {
+  assert.deepEqual(proOnlyFormats().map((f) => f.id), ['book', 'guidelines', 'tailwind-v3', 'ios-swift', 'app-bundle'])
   assert.ok(!documentFormats().some((f) => f.id === 'book-html' || f.id === 'guidelines-html'))
 })
 
@@ -299,7 +299,8 @@ test('the app-ready bundle has no gallery pick, so a free account on it goes to 
 })
 
 test('every gallery Pro file is a pick the gallery stores and reads back, and the way back reopens it', () => {
-  const pro = EXPORT_FORMATS.filter((f) => f.live && f.pro && f.id !== 'app-bundle').map((f) => f.id)
+  // The Pro code files have no gallery pick: their way out is the free CSS tokens (below).
+  const pro = EXPORT_FORMATS.filter((f) => f.live && f.pro && f.id !== 'app-bundle' && !isCodeFile(f.id)).map((f) => f.id)
   assert.deepEqual([...pro].sort(), ['book', 'book-html', 'book-png', 'guidelines', 'guidelines-html'])
   const seen = new Set()
   for (const id of pro) {
@@ -379,14 +380,16 @@ test('the runner exports one hook with the contract names, and copy() never runs
 
 // ── The Code files ──────────────────────────────────────────────────────────
 
-test('the Code rail lists the five Code files, in order, and each is built by codeFiles.js', () => {
+const PRO_CODE = ['tailwind-v3', 'scss', 'tokens-studio', 'ios-swift', 'android-xml', 'android-compose']
+
+test('the Code rail lists the eleven Code files, in order, and each is built by codeFiles.js', () => {
   const code = EXPORT_TYPES.find((t) => t.id === 'code').categories.flatMap((c) => [...c.files])
-  assert.deepEqual(code, ['css', 'json', 'tailwind', 'contrast', 'contrast-json'])
+  assert.deepEqual(code, ['css', 'json', 'tailwind', ...PRO_CODE, 'contrast', 'contrast-json'])
   assert.deepEqual(Object.keys(CODE_FILES), code)
   for (const id of code) {
     assert.equal(isCodeFile(id), true, id)
     const f = EXPORT_FORMATS.find((x) => x.id === id)
-    assert.equal(f.live && !f.pro, true, `${id} is live and free`)
+    assert.equal(f.live && Boolean(f.pro), PRO_CODE.includes(id), `${id} is live and ${PRO_CODE.includes(id) ? 'Pro' : 'free'}`)
     assert.ok(f.desc.length > 20 && !f.desc.includes('—'), `${id} has an honest one-line description`)
   }
   assert.equal(isCodeFile('book'), false)
@@ -405,7 +408,8 @@ test('every Code file builds from a design, and only the files with a place for 
     const free = await buildCodeFile(id, design, { projectName: 'Lumen', watermark: true })
     const pro = await buildCodeFile(id, design, { projectName: 'Lumen', watermark: false })
     assert.ok(free.length > 100, id)
-    assert.equal(free.includes('Made with UIL4B'), ['css', 'json', 'tailwind'].includes(id), `${id}: credit on a free build`)
+    // Tokens Studio is one JSON file with no comment syntax, so like the contrast files it has no place for the line.
+    assert.equal(free.includes('Made with UIL4B'), !['tokens-studio', 'contrast', 'contrast-json'].includes(id), `${id}: credit on a free build`)
     assert.equal(pro.includes('Made with UIL4B'), false, `${id}: no credit on a Pro build`)
   }
 })

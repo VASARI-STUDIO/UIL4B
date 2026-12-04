@@ -353,15 +353,61 @@ test.describe('Semantic Colour fix round 1', () => {
     await expect(page.locator('.stc-base .tl-pill', { hasText: '600' })).toHaveAttribute('aria-pressed', 'true')
     // An edit elsewhere writes the page's roles into the design: Error must still be Rose.
     await page.locator('.stc-rb[data-role="success"]').getByRole('button', { name: 'Teal', exact: true }).click()
+    await expect(page.locator('.stc-rb[data-role="success"]').getByRole('button', { name: 'Teal', exact: true })).toHaveAttribute('aria-pressed', 'true')
     await expect(error.getByRole('button', { name: 'Rose', exact: true })).toHaveAttribute('aria-pressed', 'true')
+    // The design is written by an effect after the click, so wait for it to land.
+    await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('vs-current-design')).states.success), 'the new Teal is written').toBe(2)
     const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('vs-current-design')).states)
     expect(saved.error, 'the design holds Rose').toBe(1)
     expect(saved.baseStep).toBe('600')
     expect(saved.success, 'and the new Teal').toBe(2)
     await ctx.close()
   })
+  // An edit made in the same task as an account copy arriving is not dropped by the page
+  // adopting that copy.
+  // MUTATION: in useSemanticRoles.js restore the `adoptedRef` skip (write nothing on the
+  // render that follows an adoption): the Teal press is undone and this goes red.
+  test('4b · an edit made in the same task as an arriving account copy is kept', async ({ browser }) => {
+    const { ctx, page } = await openPage(browser)
+    await page.evaluate(() => {
+      const d = JSON.parse(localStorage.getItem('vs-current-design') || '{}')
+      d.states = { ...(d.states || {}), error: 1, baseStep: '600' }
+      localStorage.setItem('vs-current-design', JSON.stringify(d))
+      window.dispatchEvent(new CustomEvent('vs-sync-applied', { detail: { keys: ['vs-current-design'] } }))
+      // No wait: the edit follows the arrival in the same task.
+      const teal = [...document.querySelectorAll('.stc-rb[data-role="success"] button')].find((b) => (b.getAttribute('aria-label') || b.textContent).trim() === 'Teal')
+      teal.click()
+    })
+    await expect(page.locator('.stc-rb[data-role="success"]').getByRole('button', { name: 'Teal', exact: true })).toHaveAttribute('aria-pressed', 'true')
+    await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('vs-current-design')).states.success), 'Teal is written').toBe(2)
+    await ctx.close()
+  })
 
-  // MUTATION: in StatusScene.jsx drop `&& !filtered`: the scene's own line comes back under See as.
+  // SOURCE FINDING (useSemanticRoles.js): when an edit and an arriving copy meet in one commit,
+  // the adopt effect and the write effect each treat the other's value as the one to apply, and
+  // the page and the project swap between the two for as long as it stays open (hundreds of
+  // writes a second). test.fail() turns this red the day that loop is closed.
+  test('4c · after an edit meets an arriving copy the design is written a handful of times, then rests', async ({ browser }) => {
+    test.fail(true, 'useSemanticRoles.js: adopt and write effects ping-pong when an edit and an arriving copy meet')
+    const { ctx, page } = await openPage(browser)
+    await page.evaluate(() => {
+      window.__writes = 0
+      const set = Storage.prototype.setItem
+      Storage.prototype.setItem = function (k, v) { if (k === 'vs-current-design') window.__writes++; return set.call(this, k, v) }
+      const d = JSON.parse(localStorage.getItem('vs-current-design') || '{}')
+      d.states = { ...(d.states || {}), error: 1, baseStep: '600' }
+      localStorage.setItem('vs-current-design', JSON.stringify(d))
+      window.dispatchEvent(new CustomEvent('vs-sync-applied', { detail: { keys: ['vs-current-design'] } }))
+      const teal = [...document.querySelectorAll('.stc-rb[data-role="success"] button')].find((b) => (b.getAttribute('aria-label') || b.textContent).trim() === 'Teal')
+      teal.click()
+    })
+    await page.waitForTimeout(600)
+    const first = await page.evaluate(() => window.__writes)
+    await page.waitForTimeout(600)
+    const second = await page.evaluate(() => window.__writes)
+    expect(second - first, 'writes in the second half-second, after the edit has long landed').toBe(0)
+    await ctx.close()
+  })
   test('5 · the Status scene speaks once under See as, in the line under the stage', async ({ browser }) => {
     const { ctx, page } = await openPage(browser, { plan: 'pro' })
     await pickScene(page, 'Status page', 1440)
