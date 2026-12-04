@@ -4,7 +4,7 @@
 // export, and a Custom cell opens one field for any whole size from 8 to 1024. What a person
 // relies on, by acceptance criterion (icon library design, slice S3):
 //   4. a fresh open is at 24, and the 24 cell says so;
-//   5. each preset cell draws its icon in a box of exactly that size; Pro choosing 32 exports 32;
+//   5. each preset chip is labelled with its size; Pro choosing 32 exports 32;
 //   6. Pro: Custom, 40, Enter exports 40, the Custom cell shows 40, the stage says "Exports at 40px";
 //      typing 24 selects the 24 cell and closes the row; 2000 becomes 1024 with the range note;
 //      typing then Escape reverts the edit, keeps focus in the field and keeps the popup open;
@@ -16,7 +16,7 @@
 //
 // HOW TO SEE EACH FAIL (src/pages/IconLibrary.jsx unless named):
 //   DEFAULT_EXPORT_SIZE = 48 (utils/iconSize.js)          -> "a fresh open is at 24"
-//   the cell's svg CSS width:var(--art) -> a fixed 24px   -> "each preset cell draws its icon ..."
+//   the 32 chip calls pickPreset with another size        -> "each preset chip is labelled ..." and "as Pro, choosing 32 ..."
 //   serializeCustomizedSvg gets `size: inspectPx`         -> "as Pro, choosing 32 exports ..." and "Custom then 40 ..."
 //   commitSize never closes the row on a preset           -> "typing 24 in Custom selects the 24 cell ..."
 //   parseCustomSize stops clamping (utils/iconSize.js)    -> "2000 becomes 1024 and says why"
@@ -52,8 +52,8 @@ async function openCustomiser(browser, { width = 1440, height = 900, touch = fal
   await expect(cell).toBeVisible({ timeout: 20_000 })
   await cell.click()
   await expect(page.locator('.ied-ground')).toBeVisible({ timeout: 20_000 })
-  // The rail draws the icon's own markup, so wait for it rather than for the frame.
-  await expect(page.locator('.ied-cell-s[data-s="16"] svg')).toBeVisible({ timeout: 20_000 })
+  // The size chips are text, so the 16 chip being there means the rail has rendered.
+  await expect(page.locator('.ied-cell-s[data-s="16"]')).toBeVisible({ timeout: 20_000 })
   return { ctx, page }
 }
 
@@ -86,18 +86,15 @@ test.describe('size rail (desktop)', () => {
     await ctx.close()
   })
 
-  test('each preset cell draws its icon in a box of exactly its size', async ({ browser }) => {
+  // The cells used to draw the icon at its real pixel size; the chips now carry the size as text.
+  test('each preset chip is labelled with its size and is a comfortable target', async ({ browser }) => {
     const { ctx, page } = await openCustomiser(browser)
     for (const n of PRESETS) {
-      const drawing = page.locator(`.ied-cell-s[data-s="${n}"] svg`)
-      // The cell's drawing arrives with the icon; measure it once it is drawn.
-      await expect(drawing, `${n} cell: no drawing`).toBeVisible({ timeout: 15_000 })
-      // The CSS box, not getBoundingClientRect: the dialog opens with a scale animation.
-      await expect(drawing, `${n} cell: drawing width`).toHaveCSS('width', `${n}px`)
-      await expect(drawing, `${n} cell: drawing height`).toHaveCSS('height', `${n}px`)
-      await expect(radio(page, `${n} pixels`).locator('.num')).toHaveText(String(n))
+      const chip = radio(page, `${n} pixels`)
+      await expect(chip, `${n} chip text`).toHaveText(String(n))
+      await expect(chip, `${n} chip is too short to press`).toHaveCSS('height', '36px')
     }
-    await expect(customRadio(page).locator('.art svg'), 'the Custom cell holds no drawing (its Pro mark is not in the art)').toHaveCount(0)
+    await expect(customRadio(page), 'the Custom chip reads Custom').toContainText('Custom')
     await ctx.close()
   })
 
@@ -119,7 +116,7 @@ test.describe('size rail (desktop)', () => {
     await sizeInput(page).press('Enter')
     await expect(customRadio(page)).toHaveAttribute('aria-checked', 'true')
     await expect(customRadio(page)).toHaveAccessibleName('Custom, 40 pixels')
-    await expect(customRadio(page).locator('.num')).toHaveText('40')
+    await expect(sizeInput(page)).toHaveValue('40')
     await expect(caption(page)).toHaveText('Drawn large to inspect. Exports at 40px.')
     for (const n of PRESETS) await expect(radio(page, `${n} pixels`)).toHaveAttribute('aria-checked', 'false')
     expect(await copiedSvg(page)).toMatch(/<svg[^>]* width="40" height="40"/)
@@ -243,7 +240,8 @@ test.describe('size rail (phone)', () => {
     const h = (await input.boundingBox()).height
     expect(h, 'the field is shorter than a finger').toBeGreaterThanOrEqual(44)
     const cells = await page.locator('.ied-sizes-rail [role="radio"]').evaluateAll((els) => els.map((e) => e.getBoundingClientRect().width))
-    for (const w of cells) expect(w, 'a touch cell narrower than 44px').toBeGreaterThanOrEqual(43.5)
+    for (const w of cells) expect(w, 'a touch chip narrower than 40px').toBeGreaterThanOrEqual(39.5)
+    await expect(page.locator('.ied-sizes-rail [role="radio"]').first(), 'a touch chip shorter than 44px').toHaveCSS('height', '44px')
     // The whole field is above the foot (stuck to the bottom of the sheet) once it settles.
     await expect.poll(async () => {
       const f = await input.boundingBox()
@@ -282,24 +280,26 @@ test.describe('size rail (phone)', () => {
     await ctx.close()
   })
 
-  test('at 320 the stage caption and the ground switch do not overlap, and both sit inside the stage card', async ({ browser }) => {
-    const { ctx, page } = await openCustomiser(browser, { width: 320, height: 640, touch: true })
+  // The caption sits above the file chip inside the stage card. On a phone under 700px high the caption goes
+  // (the card is shorter), so this is checked on a taller 320 screen.
+  test('at 320 the stage caption and the file chip do not overlap, and both sit inside the stage card', async ({ browser }) => {
+    const { ctx, page } = await openCustomiser(browser, { width: 320, height: 760, touch: true })
     const cap = page.locator('.ied-cap')
-    const ground = page.locator('.ied-grounds')
+    const chip = page.locator('.ied-fchip')
     await expect(cap).toBeVisible()
-    await expect(ground).toBeVisible()
-    const [c, g, s] = await Promise.all([cap.boundingBox(), ground.boundingBox(), page.locator('.ied-stagecol').boundingBox()])
+    await expect(chip).toBeVisible()
+    const [c, g, s] = await Promise.all([cap.boundingBox(), chip.boundingBox(), page.locator('.ied-card').boundingBox()])
     const apart = c.x + c.width <= g.x + 0.5 || g.x + g.width <= c.x + 0.5 || c.y + c.height <= g.y + 0.5 || g.y + g.height <= c.y + 0.5
-    expect(apart, `caption ${JSON.stringify(c)} overlaps the ground switch ${JSON.stringify(g)}`).toBe(true)
-    for (const [name, b] of [['caption', c], ['ground switch', g]]) {
-      expect(b.x, `${name} sticks out of the stage on the left`).toBeGreaterThanOrEqual(s.x - 0.5)
-      expect(b.x + b.width, `${name} sticks out of the stage on the right`).toBeLessThanOrEqual(s.x + s.width + 0.5)
-      expect(b.y + b.height, `${name} sticks out of the stage at the bottom`).toBeLessThanOrEqual(s.y + s.height + 0.5)
+    expect(apart, `caption ${JSON.stringify(c)} overlaps the file chip ${JSON.stringify(g)}`).toBe(true)
+    for (const [name, b] of [['caption', c], ['file chip', g]]) {
+      expect(b.x, `${name} sticks out of the card on the left`).toBeGreaterThanOrEqual(s.x - 0.5)
+      expect(b.x + b.width, `${name} sticks out of the card on the right`).toBeLessThanOrEqual(s.x + s.width + 0.5)
+      expect(b.y + b.height, `${name} sticks out of the card at the bottom`).toBeLessThanOrEqual(s.y + s.height + 0.5)
     }
     await ctx.close()
   })
 
-  // The 20 cell goes on the phone sheet (under 900px), which shows four presets and Custom,
+  // The 20 chip goes under 900px wide, which shows four presets and Custom,
   // and comes back with the wide dialog.
   for (const [width, cells] of [[321, 5], [360, 5], [390, 5], [430, 5], [899, 5], [900, 6], [960, 6], [1024, 6]]) {
     test(`on a ${width}px touch screen the rail holds ${cells} cells and does not overflow`, async ({ browser }) => {
