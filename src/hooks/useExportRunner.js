@@ -494,7 +494,7 @@ export default function useExportRunner() {
         // saved; the PDF is the same image in a print-ready page, shown in the window reserved inside the click.
         activation = 'semantic-sheet'
         setStage('pages')
-        const { renderSemanticSheet, semanticSheetPrintHtml } = await import('../utils/semanticSheet')
+        const { renderSemanticSheet, semanticSheetPrintHtml } = await import('../utils/semanticSheetPaint')
         const blob = await renderSemanticSheet(design, { projectName, watermark: !proNow }).catch(() => { throw new Error(FAILED_LINE) })
         if (format === 'semantic-sheet') {
           savedFile = download(blob, formatFileName(fileProject, format))

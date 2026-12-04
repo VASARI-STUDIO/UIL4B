@@ -61,6 +61,7 @@ import { assertThemeAccess } from './themeAccess.js'
 import { EXPORT_FORMATS } from '../../src/config/exportFormats.js'
 import { defaultTemplate, isTemplate } from '../../src/config/exportTemplates.js'
 import { safeFamily, safeWeight } from '../../src/utils/styleGuideExport.js'
+import { BASE_STEPS } from '../../src/data/semanticPresets.js'
 
 // The chrome faces the documents embed, read from public/fonts (vercel.json's includeFiles
 // carries them). Only a plain woff2 file name is read, each file once. A missing or
@@ -85,6 +86,10 @@ export const BUILDERS = Object.freeze({
   guidelines: async () => (await import('../../src/utils/brandGuidelines.js')).buildBrandGuidelines,
   'app-bundle': async () => (await import('../../src/utils/appBundle.js')).buildAppBundle,
   'book-png': async () => (await import('./bookPages.js')).bookPagesResponse,
+  // The Pro code files answer with every file of their group; the semantic sheet with its draw operations.
+  'tailwind-v3': async () => (await import('./codeDocuments.js')).frameworkFiles,
+  'ios-swift': async () => (await import('./codeDocuments.js')).nativeFiles,
+  'semantic-sheet': async () => (await import('./semanticSheetDocument.js')).semanticSheetResponse,
 })
 
 // The most design JSON the function will read. A real design with a logo
@@ -159,7 +164,7 @@ function pickDesign(design, { extras = false } = {}) {
     typeScale: ts && { ...ts, headingWeight: safeWeight(ts.headingWeight) ?? undefined },
     logo: d.logo,
     identity: description ? { description } : undefined,
-    // The app bundle also writes the tint ramps and the four state colours.
+    // The app bundle, the code files and the semantic sheet also read the tint ramps and the state colours.
     ...(extras ? { tints: pickTints(d.tints), states: pickStates(d.states) } : {}),
   }
 }
@@ -173,10 +178,11 @@ function pickTints(t) {
   return { lumBias: smallNumber(o.lumBias), satDecay: smallNumber(o.satDecay), oled: typeof o.oled === 'boolean' ? o.oled : undefined }
 }
 
-// design.states reduced to the four roles (a preset number, or { custom } with a finite number) and the information hue.
+// design.states reduced to the four roles (a preset number, or { custom } with a finite number), the information hue and the Base step.
 function pickStates(st) {
   const o = st && typeof st === 'object' ? st : {}
   const out = { infoHue: o.infoHue === 'purple' ? 'purple' : 'blue' }
+  if (BASE_STEPS.includes(o.baseStep)) out.baseStep = o.baseStep
   for (const role of ['success', 'warning', 'error', 'info']) {
     const v = o[role]
     if (Number.isInteger(v) && v >= 0 && v < 100) out[role] = v
@@ -193,7 +199,31 @@ const DAY = /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/
 const readDay = (v) => (typeof v === 'string' && DAY.test(v) && !Number.isNaN(Date.parse(`${v}T00:00:00Z`)) ? v : null)
 const BAD_OPTIONS = { ok: false, code: 'bad_options' }
 
+const CODE_SCOPES = new Set(['system', 'semantic'])
+// The Pro code files: the optional `scope` is the token list's. The answer is every file of the group by id.
+const codeGroupFormat = () => ({
+  async read(body) {
+    if (body.scope !== undefined && !CODE_SCOPES.has(body.scope)) return BAD_OPTIONS
+    return { ok: true, opts: { scope: body.scope ?? 'system' } }
+  },
+  answer: (files) => {
+    const entries = files && typeof files === 'object' ? Object.entries(files) : []
+    if (!entries.length || entries.some(([, text]) => typeof text !== 'string' || !text)) throw new Error('empty file')
+    return { files: Object.fromEntries(entries) }
+  },
+})
+
 const FILE_FORMATS = Object.freeze({
+  'tailwind-v3': codeGroupFormat(),
+  'ios-swift': codeGroupFormat(),
+  // The semantic sheet: nothing beyond the design. The answer is the sheet's draw operations.
+  'semantic-sheet': {
+    async read() { return { ok: true, opts: {} } },
+    answer: (sheet) => {
+      if (!sheet || !Array.isArray(sheet.ops) || !sheet.ops.length) throw new Error('empty sheet')
+      return { ops: sheet.ops }
+    },
+  },
   'app-bundle': {
     async read(body) {
       if (body.date !== undefined && readDay(body.date) === null) return BAD_OPTIONS
@@ -323,7 +353,7 @@ export async function serveExportDocument(req, res, { verifyIdToken, readUser, c
   if (!file && !isTemplate(format.id, template)) {
     return res.status(400).json({ error: 'Unknown export template', code: 'unknown_template' })
   }
-  const design = pickDesign(body.design, { extras: format.id === 'app-bundle' })
+  const design = pickDesign(body.design, { extras: format.id !== 'book-png' && file !== null })
   let size
   try { size = JSON.stringify(design).length } catch { size = Infinity }
   if (size > MAX_DESIGN_CHARS) {

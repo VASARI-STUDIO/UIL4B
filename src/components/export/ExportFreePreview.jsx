@@ -77,7 +77,7 @@ export default function ExportFreePreview({ kind, file = 'css', watermark = true
           }))
         .catch(fail)
     } else if (kind === 'semantic') {
-      import('../../utils/semanticSheet')
+      import('../../utils/semanticSheetPaint')
         .then(({ renderSemanticSheet, SHEET }) => renderSemanticSheet(design, { projectName, watermark: false, scale: 1 })
           .then((blob) => {
             if (!live) return

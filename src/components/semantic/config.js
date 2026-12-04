@@ -1,8 +1,8 @@
 // What the Semantic Colour page offers: the named starting sets, the four roles'
 // labels and cues, the hue chips and the Source list. The ramps themselves live in
 // data/semanticPresets.js, which the token export reads too.
-import { SEMANTIC_ROLES as ROLE_IDS, SEMANTIC_STEPS as STATE_LABELS, STATE_PRESETS, INFO_PURPLE } from '../../data/semanticPresets'
-import { roleHueArcs } from '../../utils/colors'
+import { SEMANTIC_ROLES as ROLE_IDS, SEMANTIC_STEPS as STATE_LABELS, STATE_PRESETS, INFO_PURPLE } from '../../data/semanticPresets.js'
+import { roleHueArcs } from '../../utils/colors.js'
 
 export { ROLE_IDS, STATE_LABELS }
 
