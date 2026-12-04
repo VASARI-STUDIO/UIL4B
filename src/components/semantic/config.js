@@ -5,6 +5,8 @@ import { SEMANTIC_ROLES as ROLE_IDS, SEMANTIC_STEPS as STATE_LABELS, STATE_PRESE
 import { roleHueArcs } from '../../utils/colors.js'
 
 export { ROLE_IDS, STATE_LABELS }
+// The role labels and the ratio's printing live with the measuring (utils/semanticRoleModel.js); the page reads them from here.
+export { STATE_META, rr } from '../../utils/semanticRoleModel.js'
 
 // `purple` is the index into INFO_PURPLE each set uses when Information is
 // set to purple, so a set keeps its character in either family.
@@ -17,14 +19,6 @@ export const STATE_BUNDLES = [
   { name: 'Apple', config: { success: 3, warning: 3, error: 3, info: 3 }, purple: 3 },
   { name: 'Tailwind', config: { success: 5, warning: 5, error: 5, info: 5 }, purple: 5 },
 ]
-
-// The cue is the NON-COLOUR half of each role (WCAG 1.4.1).
-export const STATE_META = {
-  success: { label: 'Success', cue: '✓', intent: 'Completed, connected or ready' },
-  warning: { label: 'Warning', cue: '!', intent: 'Needs attention before continuing' },
-  error: { label: 'Error', cue: '×', intent: 'Failed, destructive or blocked' },
-  info: { label: 'Information', cue: 'i', intent: 'Context, or work that is underway' },
-}
 
 // Reference "500" per role from the Balanced set: the seed for each role's custom hue arc.
 const STATE_REF_HEX = Object.fromEntries(
@@ -57,6 +51,3 @@ export const SCENES = [
 
 export const INTRO = 'Pick your success, warning, error and information colours, then check each one on real components in light and dark.'
 export const BASE_HINT = 'The step each role exports as its plain name, for example'
-
-/** A ratio to one decimal, as printed everywhere: `6.9:1`. */
-export const rr = (v) => `${(Math.floor(v * 10 + 1e-9) / 10).toFixed(1)}:1`

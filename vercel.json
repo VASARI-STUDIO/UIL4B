@@ -9,7 +9,7 @@
   "installCommand": "npm ci",
   "functions": {
     "api/ai.js": {
-      "includeFiles": "{src/{c*/{t*/o*,e*s},{d,u}*/{s*m*s,*ens,*mes,a*B*,*nD*,*hF*,*f*F*,*del*,*le*x*,gr*le*,*o*Ti*,r*a,d*k,*a*Ma*,*ee,b*o,sv*,u*F*,ex*e,*ntL*e*,*Cr*,*ust,g*re,e*ge,c*ors,*eR*s,e*/{*,*/*}}}.*,public/fonts/{b,h,i,l,mar,s}*-latin.w*,api/_lib/exportThemes/fonts/**}"
+      "includeFiles": "{src/{c*/{t*/o*,e*s},{d,u}*/{*{ken,hF,nD,f*F,3,e*a*M}*,*t*m*es,a*nd*,*i*d*i*s,i*rs,gr*le*,s*se*,*int*s,b*l,*l*u*t,b*o,e*o*t*e,*ee,*ces,d*k,r*a,l*x,g*re,s*et,c*ors,*eR*s,e*/{*,*/*}}}.*,public/fonts/{b,h,i,l,mar,s}*-latin.w*,api/_lib/exportThemes/fonts/**}"
     }
   },
   "git": {

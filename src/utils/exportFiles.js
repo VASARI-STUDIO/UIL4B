@@ -1,12 +1,15 @@
-// The browser half of the two Pro files the server makes: the app bundle (a zip) and the
-// book's pages (draw operations that src/utils/bookPainter.js paints). The server half is
-// api/_lib/exportDocument.js (POST /api/ai?export=document, formats `app-bundle` and
-// `book-png`), the only place either is built; nothing here can make one, so a forged
-// `isPro` in the panel buys nothing but a 403.
+// The browser half of the Pro files the server makes: the app bundle (a zip), the book's pages
+// and the semantic sheet (draw operations that src/utils/bookPainter.js and
+// src/utils/semanticSheetPaint.js paint) and the framework and native code files (text). The
+// server half is api/_lib/exportDocument.js (POST /api/ai?export=document, formats `app-bundle`,
+// `book-png`, `semantic-sheet`, `tailwind-v3` and `ios-swift`), the only place any is built;
+// nothing here can make one, so a forged `isPro` in the panel buys nothing but a 403.
 //
 // Never throws. requestExportFile resolves one of:
 //   { status: 'ok', zip }      app-bundle: the zip as a base64 string
 //   { status: 'ok', book }     book-png: { pages, fonts, paper, contents, page, scale }
+//   { status: 'ok', ops }      semantic-sheet: the draw operations
+//   { status: 'ok', files }    tailwind-v3, ios-swift: every file of the group by format id
 //   { status: 'signed-out' }   no account, or the server refused the session twice in a row
 //   { status: 'pro-required' } signed in, but not Pro (403)
 //   { status: 'too-large' }    the design is over the server's size limit (413)
@@ -20,10 +23,13 @@
 
 import { EXPORT_DOCUMENT_URL, documentDesign } from './exportDocument.js'
 
-/** The design as the files need it: the document fields, and for the app bundle the tint and state settings. */
+// The files that also read the tint ramps and the state colours.
+const READS_TINTS = new Set(['app-bundle', 'tailwind-v3', 'ios-swift', 'semantic-sheet'])
+
+/** The design as the files need it: the document fields, and for the files that read them the tint and state settings. */
 export function fileDesign(design, format) {
   const base = documentDesign(design)
-  if (format !== 'app-bundle') return base
+  if (!READS_TINTS.has(format)) return base
   const d = design && typeof design === 'object' ? design : {}
   return { ...base, tints: d.tints, states: d.states }
 }
@@ -38,12 +44,17 @@ function readFile(format, body) {
     const book = { pages, fonts, paper, contents, page, scale }
     return Array.isArray(book.pages) && book.pages.length ? { book } : null
   }
+  if (format === 'semantic-sheet') return Array.isArray(body.ops) && body.ops.length ? { ops: body.ops } : null
+  if (format === 'tailwind-v3' || format === 'ios-swift') {
+    const entries = body.files && typeof body.files === 'object' && !Array.isArray(body.files) ? Object.entries(body.files) : []
+    return entries.length && entries.every(([, text]) => typeof text === 'string' && text) ? { files: Object.fromEntries(entries) } : null
+  }
   return null
 }
 
 /**
  * `extra` carries the format's own fields: for `app-bundle` { date, name }, for `book-png`
- * { metrics, missingFonts, date, watermark }. The server checks them.
+ * { metrics, missingFonts, date, watermark }, for `tailwind-v3` and `ios-swift` { scope }. The server checks them.
  */
 export async function requestExportFile({ format, design, projectName, extra = {} }, { loadAuth, fetchImpl } = {}) {
   try {

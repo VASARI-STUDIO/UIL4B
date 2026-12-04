@@ -208,8 +208,11 @@ export function resolveUpgradeTarget({ formatId, projectId, signedIn }) {
 
 // ── Offline ─────────────────────────────────────────────────────────────────
 // The files that need the network to be made: the server builds the book and the
-// slides, and the kit fetches its font files first. The style guide and the token
-// files are made in the browser from the saved design; the themed style guide is made on the server.
-const NEEDS_NETWORK = new Set(['kit', 'book', 'book-png', 'book-html', 'guidelines', 'guidelines-html', 'style-guide', 'style-guide-html', 'style-guide-md'])
+// slides, the Pro code files and the semantic sheet, and the kit fetches its font files first.
+// The style guide and the free token files are made in the browser from the saved design; the themed style guide is made on the server.
+const NEEDS_NETWORK = new Set([
+  'kit', 'book', 'book-png', 'book-html', 'guidelines', 'guidelines-html', 'style-guide', 'style-guide-html', 'style-guide-md',
+  'tailwind-v3', 'scss', 'tokens-studio', 'ios-swift', 'android-xml', 'android-compose', 'semantic-sheet', 'semantic-sheet-pdf',
+])
 
 export const needsNetwork = (formatId) => NEEDS_NETWORK.has(formatId)

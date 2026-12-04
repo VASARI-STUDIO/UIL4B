@@ -17,9 +17,8 @@
 // The PDF is the same image in a print-ready HTML page, opened in a print window by the
 // export runner (the way the themed documents are): choose Save as PDF there.
 
-import { semanticPairs, GROUNDS, needsFix } from './semanticRoleModel.js'
+import { semanticPairs, GROUNDS, needsFix, rr, STATE_META } from './semanticRoleModel.js'
 import { SEMANTIC_STEPS, semanticShades, readSemanticStates } from '../data/semanticPresets.js'
-import { rr, STATE_META } from '../components/semantic/config.js'
 
 export const SHEET = Object.freeze({ width: 1754, height: 1240, scale: 2 })
 /** The smallest type on the sheet, in design units (9.6pt printed; the brief's floor is 9pt). */

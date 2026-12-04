@@ -86,6 +86,20 @@ function resultOf(ratio, needs, text) {
  */
 export const needsFix = (p) => p.result !== 'pass'
 
+// The four roles' labels and cues, and a ratio as it is printed. They sit here, with the
+// measuring, so the sheet the server draws and the Semantic page read one copy and the
+// server does not load the page's config.
+// The cue is the NON-COLOUR half of each role (WCAG 1.4.1).
+export const STATE_META = {
+  success: { label: 'Success', cue: '✓', intent: 'Completed, connected or ready' },
+  warning: { label: 'Warning', cue: '!', intent: 'Needs attention before continuing' },
+  error: { label: 'Error', cue: '×', intent: 'Failed, destructive or blocked' },
+  info: { label: 'Information', cue: 'i', intent: 'Context, or work that is underway' },
+}
+
+/** A ratio to one decimal, as printed everywhere: `6.9:1`. */
+export const rr = (v) => `${(Math.floor(v * 10 + 1e-9) / 10).toFixed(1)}:1`
+
 function pair(id, label, fg, bg, needs, text, extra = {}) {
   const ratio = contrastRatio(fg, bg)
   return { id, label, fg: up(fg), bg: up(bg), ratio, needs, result: resultOf(ratio, needs, text), ...extra }

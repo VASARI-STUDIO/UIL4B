@@ -381,19 +381,22 @@ export default function useExportRunner() {
     // Only the PDF opens a print window; the HTML is saved as a file.
     const paidFile = needsPro
     const bookPng = format === 'book-png'
-    // The app-ready zip is also drawn here, from the saved design. A Pro code file (the framework and native files) is built here too.
+    // The app-ready zip is built on the server too and comes back as a zip.
     const appBundle = format === 'app-bundle'
-    // The semantic sheet is drawn here too: a PNG, or the same image in a print window for the PDF.
+    // The semantic sheet: the server lays it out and answers with draw operations, painted here. A PNG is saved; the PDF is the same image in a print window.
     const semanticSheet = format === 'semantic-sheet' || format === 'semantic-sheet-pdf'
-    const htmlDocument = format === 'book-html' || format === 'guidelines-html'
-    const proDocument = paidFile && !themed && !bookPng && !appBundle && !semanticSheet && !isCodeFile(format)
-    // The document the server is asked for: the HTML variants are the same document.
-    const documentKey = htmlDocument ? fmt.variantOf : format
+    // A Pro code file (the framework and native files) is text the server builds, saved as it is.
+    const proCodeFile = isCodeFile(format) && needsPro
+    // Saved as a file and never printed: the HTML variants, the Pro code files and the sheet's PNG. Only the PDFs open a print window.
+    const htmlDocument = format === 'book-html' || format === 'guidelines-html' || proCodeFile || format === 'semantic-sheet'
+    const proDocument = paidFile && !themed && !bookPng && !appBundle
+    // The format the server is asked for: a variant (the HTML book, the SCSS file, the sheet's PDF) is a file of the same request.
+    const documentKey = fmt.variantOf || format
 
     // The window the document will print in, opened NOW, inside the click. The
     // server round trip below is a network wait, and a window opened after it is
     // blocked by Safari. Every way out of this function closes it again.
-    let printWin = (proDocument && !htmlDocument) || (themed && themed.format === 'pdf') || format === 'semantic-sheet-pdf' ? reservePrintWindow() : null
+    let printWin = (proDocument && !htmlDocument) || (themed && themed.format === 'pdf') ? reservePrintWindow() : null
     const closePrintWin = () => { releasePrintWindow(printWin); printWin = null }
 
     // ── ACCOUNT GATE ──────────────────────────────────────────────────────
@@ -490,12 +493,18 @@ export default function useExportRunner() {
         const blob = await paintBookPng(answer.book)
         savedFile = download(blob, formatFileName(fileProject, 'book-png'))
       } else if (semanticSheet) {
-        // The sheet is drawn here from the saved design (utils/semanticSheet.js), so nothing is sent anywhere. The PNG is
-        // saved; the PDF is the same image in a print-ready page, shown in the window reserved inside the click.
+        // The server checks the plan and lays the sheet out (api/_lib/semanticSheetDocument.js); it answers with draw
+        // operations and utils/semanticSheetPaint.js paints them. The PNG is saved; the PDF is the same image in a
+        // print-ready page, shown in the window reserved inside the click.
         activation = 'semantic-sheet'
         setStage('pages')
-        const { renderSemanticSheet, semanticSheetPrintHtml } = await import('../utils/semanticSheetPaint')
-        const blob = await renderSemanticSheet(design, { projectName, watermark: !proNow }).catch(() => { throw new Error(FAILED_LINE) })
+        labelPrintWindow(printWin, 'Preparing your sheet…')
+        const answer = await requestExportFile({ format: 'semantic-sheet', design, projectName }, { loadAuth: loadAuthSdk })
+        if (!mounted.current) { closePrintWin(); return { status: 'unmounted' } }
+        const refusal = fileRefusal(answer, 'sheet')
+        if (refusal) throw answer.status === 'pro-required' ? proRefusal(refusal) : new Error(refusal)
+        const { paintSemanticSheet, semanticSheetPrintHtml } = await import('../utils/semanticSheetPaint').catch(() => { throw new Error(FAILED_LINE) })
+        const blob = await paintSemanticSheet(answer.ops).catch(() => { throw new Error(FAILED_LINE) })
         if (format === 'semantic-sheet') {
           savedFile = download(blob, formatFileName(fileProject, format))
         } else {
@@ -509,6 +518,17 @@ export default function useExportRunner() {
             setNotice({ lead: 'The sheet downloaded instead.', detail: 'Your browser blocked the print window. Open the file and print to PDF.' })
           }
         }
+      } else if (proCodeFile) {
+        // The framework files (Tailwind v3, SCSS, Tokens Studio) and the native files (Swift, Android XML, Compose) are built
+        // on the server, which answers with every file of the group; this one is picked out by its id and saved.
+        activation = 'design-tokens'
+        const answer = await requestExportFile({ format: documentKey, design, projectName, extra: { scope } }, { loadAuth: loadAuthSdk })
+        if (!mounted.current) return { status: 'unmounted' }
+        const refusal = fileRefusal(answer, documentKey === 'tailwind-v3' ? 'framework files' : 'native files')
+        if (refusal) throw answer.status === 'pro-required' ? proRefusal(refusal) : new Error(refusal)
+        const text = answer.files[format]
+        if (typeof text !== 'string' || !text) throw new Error(FAILED_LINE)
+        savedFile = download(new Blob([text], { type: CODE_FILES[format].mime }), codeFileName(format, fileProject))
       } else if (proDocument) {
         // The book and the brand guidelines, as a PDF or as HTML. The server checks the plan and builds
         // the document; a refusal means there is no file to hand over.
@@ -652,14 +672,25 @@ export default function useExportRunner() {
   // needs no account (useExportGate.js), so none of the gates above run. It waits for
   // the plan like the file does, so a Pro account is never handed the credit.
   // A Pro file is not copied on a free account: { ok: false, gated: true, gate } and nothing is built, so the caller raises the Pro popup.
+  // A Pro file on a Pro account is asked of the server like the download, and the server's refusal (a 403) is gated too.
   const copy = async (formatId, { projectId, scope } = {}) => {
     const none = { ok: false, count: 0 }
     if (!isCodeFile(formatId) || !design || live.current.planKnown === false) return none
-    if (EXPORT_FORMATS.find((f) => f.id === formatId)?.pro && !live.current.isPro) return { ...none, gated: true, gate: gateOf(formatId) }
+    const fmt = EXPORT_FORMATS.find((f) => f.id === formatId)
+    if (fmt?.pro && !live.current.isPro) return { ...none, gated: true, gate: gateOf(formatId) }
     try {
       const projectName = documentProjectName(exportProjectName({ projects, projectId, design, working }))
       const watermark = !live.current.isPro
-      const text = await buildCodeFile(formatId, design, { projectName, watermark, scope })
+      let text
+      if (fmt?.pro) {
+        // A Pro file is made on the server, the same as the download; this account's plan is the server's to check, not ours.
+        const answer = await requestExportFile({ format: fmt.variantOf || formatId, design, projectName, extra: { scope } }, { loadAuth: loadAuthSdk })
+        if (answer.status === 'pro-required') return { ...none, gated: true, gate: gateOf(formatId) }
+        text = answer.status === 'ok' ? answer.files?.[formatId] : ''
+        if (typeof text !== 'string' || !text) return none
+      } else {
+        text = await buildCodeFile(formatId, design, { projectName, watermark, scope })
+      }
       await navigator.clipboard.writeText(text)
       // The count is the tokens the file was made from; the contrast files are not made of them.
       const count = formatId.startsWith('contrast') ? 0 : (await import('../utils/designTokens')).designTokens(design, { scope }).length
