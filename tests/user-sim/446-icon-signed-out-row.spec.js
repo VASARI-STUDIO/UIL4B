@@ -92,6 +92,6 @@ for (const width of [1440, 390]) {
     // A tile opens the customiser, not a sign-in prompt: sign-in comes at save or export.
     await tiles.first().click()
     await expect(page.locator('.ied-ground'), 'a free-row tile opens the customiser').toBeVisible({ timeout: 20_000 })
-    await expect(page.locator('.ied-pri'), 'copy works signed out').toBeEnabled({ timeout: 20_000 })
+    await expect(page.locator('.ied-pri.ied-pr'), 'copy works signed out').toBeEnabled({ timeout: 20_000 })
   })
 }
