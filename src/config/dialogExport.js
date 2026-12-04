@@ -52,6 +52,8 @@ export const EXPORT_TYPES = Object.freeze([
     name: 'Code',
     categories: Object.freeze([
       category('tokens', 'Tokens', 'CSS, JSON, Tailwind', false, ['css', 'json', 'tailwind'], null, 'code'),
+      category('frameworks', 'Frameworks', 'Tailwind v3, SCSS, Tokens Studio', true, ['tailwind-v3', 'scss', 'tokens-studio'], null, 'code'),
+      category('native', 'Native', 'Swift, Android', true, ['ios-swift', 'android-xml', 'android-compose'], null, 'code'),
       category('contrast', 'Contrast', 'Pairs that pass', false, ['contrast', 'contrast-json'], null, 'code'),
     ]),
   }),
