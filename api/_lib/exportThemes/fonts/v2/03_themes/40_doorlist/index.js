@@ -437,7 +437,11 @@ export default {
       digital: { slot: 'THE PHONE', head: 'THE SITE, IN FOUR PARTS', parts: [['Header', 'Stage, 56 px, the lockup left.'], ['Headline', 'Anybody 48: the hours and the promise.'], ['What is on', 'DM Mono times, Anybody 24 acts.'], ['Button', 'Door red, square, one a screen.']] },
       print: { admit: 'ADMIT ONE', slot: 'THE WRISTBAND ON A WRIST', cap: 'The band goes on at the door and stays on.',
         tickets: [{ top: 'ADMIT ONE. No. 1212-0417', ttl: '12 DEC', sub: 'Sable Coast, The Quiet Engines and Mira Holt.', spec: 'CARD  250 GSM, MATT, CUT ON THE STUB', big: '01' }, { top: 'WRISTBAND. No. 1212-0418', ttl: 'IN AND OUT', sub: 'Wristband stock, Night ink, 234 x 19 mm.', spec: 'PRINT  TWO INKS, NIGHT AND DOOR RED', big: '02' }],
-        menu: { top: 'DRINKS LIST. WED TO SUN, FROM 4 PM', happy: 'HAPPY|HOUR|4 TO 6', items: [['Pot of lager', '6'], ['Pale ale, on tap', '10'], ['House red or white', '9'], ['Negroni', '18']], spec: 'PAPER  120 GSM, ONE INK, WIPE-CLEAN', big: '03' } },
+        nights: { days: ['WED', 'THU', 'FRI', 'SAT', 'SUN'], tonight: 3 },
+        cards: { top: 'ENCORE. THE BAR', items: [
+          { a: 'Pale ale', b: 'on tap', abv: '5.2%', glass: 'Pint', size: '570 ml', g: 'pint' },
+          { a: 'House red', b: 'by the glass', abv: '13.5%', glass: 'Stemmed', size: '150 ml', g: 'wine' },
+          { a: 'Negroni', b: 'over one cube', abv: '24%', glass: 'Rocks', size: '90 ml', g: 'rocks' }] } },
       misuse: { tag: 'WRONG {n} OF 03', void: 'VOID', faults: [{ cap: 'The dots sit in the two gaps.', why: 'Dot moved off its gap' }, { cap: 'The dots stay in the palette.', why: 'Dots recoloured' }, { cap: 'The E stays in Anybody.', why: 'E set in a serif' }] },
       // pages still drawn in pages.js (social, summary, contact, site, faces)
       site: { nav: ['What is on', 'Menu', 'Hire the room'], date: 'ENCORE, BRUNSWICK. OPEN WED TO SUN', head: ['Bar and gigs.', 'Wed to Sun.'], count: '86 of 120 on the list for Saturday.', sub: 'Gigs most nights, a bar menu until 10, and private hire.', button: 'Get on the list' },

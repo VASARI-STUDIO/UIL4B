@@ -39,7 +39,7 @@ export const openColour = page('pink', (P, L) => {
   const a4 = L.a4;
   let s = tx(P, 'D1', { x: 40, base: a4 ? 1060 : 640, c: 'ink', h: 'Colour' });
   s += a4 ? pageRows(P, 40, 112, 26, 'ink') : pageRows(P, L.cb(5, 1).x, 112, 26, 'ink');
-  s += lines(P, 'D3', COPY.colourLine, a4 ? 400 : L.cb(5, 3).w, { x: a4 ? 40 : L.cb(5, 1).x, base: a4 ? 800 : 440, c: 'ink' }).html;
+  s += lines(P, 'D3', COPY.colourLine, a4 ? 560 : L.cb(5, 3).w, { x: a4 ? 40 : L.cb(5, 1).x, base: a4 ? 800 : 440, c: 'ink' }).html;
   return s;
 });
 
@@ -165,7 +165,7 @@ export const tints = page('wax', (P, L) => {
     s += tx(P, 'TEXT', { x: 40, base: 650, c: 'ink', h: COPY.tints });
   } else {
     run(bs, 40, 140, 79, 330, 714, 8, 500); run(pk, 40, 600, 142, 200, 714, 2, 830);
-    s += lines(P, 'TEXT', COPY.tints, 560, { x: 40, base: 960, c: 'ink' }).html;
+    s += lines(P, 'TEXT', COPY.tints, 714, { x: 40, base: 960, c: 'ink' }).html;
   }
   return s;
 });
@@ -215,7 +215,7 @@ export const pairs = page('bottle', (P, L) => {
     { name: 'Wax', bg: C.wax, rows: [[C.soot, 'Soot'], [C.smoke, 'Smoke'], [C.seam, 'Seam']] },
     { name: 'Pink', bg: C.pink, rows: [[C.soot, 'Soot'], [pinkQuiet, 'Soot, softened'], [C.bottle, 'Bottle']] },
   ];
-  const box = a4 ? [[0, 0, 794, 470], [0, 470, 794, 320], [0, 790, 794, 333]] : [[0, 0, 640, 720], [640, 0, 318, 720], [958, 0, 322, 720]];
+  const box = a4 ? [[0, 0, 794, 490], [0, 490, 794, 310], [0, 800, 794, 323]] : [[0, 0, 640, 720], [640, 0, 318, 720], [958, 0, 322, 720]];
   let s = '';
   G.forEach((g, gi) => {
     const [bx, by, bw, bh] = box[gi], ink = gi === 1 ? C.soot : gi === 2 ? C.soot : C.wax, q = gi === 0 ? C.glass : gi === 1 ? C.smoke : C.ink.pink.quiet;
@@ -230,9 +230,10 @@ export const pairs = page('bottle', (P, L) => {
       s += tx(P, 'VAL', { x: bx + 40, base: 640, c: q, h: `Ground  ${g.bg}` });
     } else {
       const cw = Math.floor((714 - 2 * 22) / 3);
-      s += tx(P, 'SMALL', { x: 40, base: by + 56, c: q, h: `On ${g.name}` });
+      const oy = by + (gi ? 76 : 96);
+      s += tx(P, 'SMALL', { x: 40, base: oy, c: q, h: `On ${g.name}` });
       g.rows.forEach(([c, nm], i) => {
-        const x = 40 + i * (cw + 22), y = by + 96, r = contrast(c, g.bg);
+        const x = 40 + i * (cw + 22), y = oy + 40, r = contrast(c, g.bg);
         s += tx(P, 'D3', { x, base: y + 32, c, h: ['Smoke', 'Clay', 'Neroli'][i] });
         s += tx(P, 'VAL', { x, base: y + 60, c: q, h: nm }) + tx(P, 'VAL', { x, base: y + 78, c: q, h: `${c}  ${ratioText(c, g.bg)}` });
         s += tx(P, 'VAL', { x, base: y + 96, c: q, h: r < 3 ? 'not for text' : r >= 4.5 ? 'any size' : '18 px and up' });
@@ -240,34 +241,35 @@ export const pairs = page('bottle', (P, L) => {
     }
   });
   // the one approved placement: an S label on Bottle
-  s += a4 ? label(P, 40, 330, labelW(P, 4), { no: 'No. 5', scent: 'Neroli', vals: valsOf('S', 1133, '02.12.26'), size: 32 }) : label(P, 40, 528, 282, { no: 'No. 5', scent: 'Neroli', vals: valsOf('S', 1133, '02.12.26') });
+  s += a4 ? label(P, 40, 344, labelW(P, 4), { no: 'No. 5', scent: 'Neroli', vals: valsOf('S', 1133, '02.12.26'), size: 32 }) : label(P, 40, 528, 282, { no: 'No. 5', scent: 'Neroli', vals: valsOf('S', 1133, '02.12.26') });
   return s;
 });
 
 // ---------------------------------------------------------------- 19 proportion. Layout: the tumbler at share
 export const proportion = page('wax', (P, L) => {
-  const th = P.theme, a4 = L.a4, tw = a4 ? 300 : 360, thh = Math.round(tw * 1.1889), tx0 = 40, ty0 = a4 ? 140 : 160;
+  const th = P.theme, a4 = L.a4, tw = a4 ? 480 : 360, thh = Math.round(tw * 1.1889), tx0 = 40, ty0 = a4 ? 240 : 160;
   let s = tumbler(P, tx0, ty0, tw, thh, { label: { no: 'No. 4', scent: 'Smoke', vals: valsOf('M', 1127, '27.11.26') } });
   // the shares are measured from the drawing's own geometry (tumbler() in tokens.js)
   const lw = Math.round(tw * 0.82), waxA = (tw - 6) * Math.round(thh * 0.07), lblA = lw * Math.round(lw / 3), hiA = 2 * Math.round(thh * 0.6), tot = tw * thh;
   const parts = [['Bottle', C.bottle, tot - waxA - lblA - hiA], ['Pink', C.pink, lblA], ['Wax', C.wax, waxA], ['Glass', mix(C.bottle, C.wax, 0.35), hiA]];
-  const nBottle = Object.values(GROUND).filter((g) => g === 'bottle').length, rx = a4 ? 380 : 652, rw = a4 ? 374 : 588;
-  s += lines(P, 'D3', COPY.proportion(nBottle), rw, { x: rx, base: a4 ? 180 : 200, c: 'ink' }).html;
-  const k = a4 ? 2.4 : 4, y0 = a4 ? 380 : 340;
+  const nBottle = Object.values(GROUND).filter((g) => g === 'bottle').length, rx = a4 ? 570 : 652, rw = a4 ? 184 : 588;
+  s += lines(P, 'D3', COPY.proportion(nBottle), a4 ? 714 : rw, { x: a4 ? 40 : rx, base: a4 ? 140 : 200, c: 'ink' }).html;
+  const k = a4 ? 1.2 : 4, y0 = a4 ? 300 : 340;
+  const pt = a4 ? 76 : 56;
   parts.forEach(([nm, c, a], i) => {
-    const y = y0 + i * 56, pc = (a / tot) * 100;
+    const y = y0 + i * pt, pc = (a / tot) * 100, bw = Math.max(2, Math.round(pc * k)), bx = a4 ? rx : rx + 80, by = a4 ? y + 24 : y;
     s += tx(P, 'SMALL', { x: rx, base: y + 14, c: 'ink', h: nm });
-    s += rect(P, { x: rx + 80, y, w: Math.max(2, Math.round(pc * k)), h: 18, bg: c, bd: nm === 'Wax' ? C.seam : undefined });
-    s += tx(P, 'VAL', { x: rx + 80 + Math.max(2, Math.round(pc * k)) + 10, base: y + 14, c: 'quiet', h: `${pc.toFixed(1)}%` });
+    s += rect(P, { x: bx, y: by, w: bw, h: 18, bg: c, bd: nm === 'Wax' ? C.seam : undefined });
+    s += tx(P, 'VAL', { x: bx + bw + 10, base: by + 14, c: 'quiet', h: `${pc.toFixed(1)}%` });
   });
-  s += lines(P, 'VAL', `Shares of the drawing, ${tw} x ${thh} px. Soot sets the type on the label.`, rw, { x: rx, base: y0 + 4 * 56 + 16, c: 'quiet' }).html;
+  s += lines(P, 'VAL', `Shares of the drawing, ${tw} x ${thh} px. Soot sets the type on the label.`, rw, { x: rx, base: y0 + 4 * pt + 16, c: 'quiet' }).html;
   return s;
 });
 
 // ---------------------------------------------------------------- 20 open-type. Layout: specimen bleed
 export const openType = page('bottle', (P, L) => {
   const a4 = L.a4;
-  let s = bleedText(P, { text: 'No. 4', size: a4 ? 420 : 520, x: a4 ? 150 : 499, base: a4 ? 900 : 640, c: C.glass });
+  let s = bleedText(P, { text: 'No. 4', size: a4 ? 500 : 520, x: a4 ? 96 : 499, base: a4 ? 1010 : 640, c: C.glass });
   s += tx(P, 'D2', { x: 40, base: 112, c: 'ink', h: 'Type' });
   s += a4 ? pageRows(P, 40, 188, 26, 'ink') : pageRows(P, 40, 400, 26, 'ink');
   return s;
@@ -276,36 +278,36 @@ export const openType = page('bottle', (P, L) => {
 // ---------------------------------------------------------------- 21 faces. Layout: name boards
 export const faces = page('wax', (P, L) => {
   const th = P.theme, a4 = L.a4, fi = th.faceInfo;
-  let s = tx(P, 'D1', { x: 40, base: a4 ? 200 : 248, c: 'ink', h: 'Familjen' }) + tx(P, 'D1', { x: 40, base: a4 ? 304 : 392, c: 'ink', h: 'Grotesk' });
-  const rx = a4 ? 40 : L.cb(6, 1).x, rw = a4 ? 714 : L.cb(6, 2).w, y0 = a4 ? 480 : 140;
+  let s = tx(P, 'D1', { x: 40, base: a4 ? 220 : 248, c: 'ink', h: 'Familjen' }) + tx(P, 'D1', { x: 40, base: a4 ? 324 : 392, c: 'ink', h: 'Grotesk' });
+  const rx = a4 ? 40 : L.cb(6, 1).x, rw = a4 ? 714 : L.cb(6, 2).w, y0 = a4 ? 640 : 140;
   s += tx(P, 'D3', { x: rx, base: y0, c: 'ink', h: 'Chivo Mono', f: 'm', wt: 400, ls: 0 });
   fi.forEach((f, i) => {
-    const d = COPY.faceDetail[f.family] || [], yy = y0 + 56 + i * (a4 ? 150 : 170);
+    const d = COPY.faceDetail[f.family] || [], yy = y0 + 56 + i * (a4 ? 190 : 170);
     s += hr(P, rx, yy, rw) + tx(P, 'SMALL', { x: rx, base: yy + 28, c: 'ink', h: f.family });
     [['designer', d[0]], ['source', d[1]], ['licence', d[2]], ['weights', d[3]]].forEach(([k, v], j) => { s += tx(P, 'VAL', { x: rx, base: yy + 52 + j * 18, c: 'quiet', h: `${k.padEnd(9, ' ').replace(/ /g, ' ')}${v}` }); });
   });
-  s += lines(P, 'TEXT', COPY.typeLine, a4 ? 560 : 588, { x: 40, base: a4 ? 420 : 600, c: 'ink' }).html;
+  s += lines(P, 'TEXT', COPY.typeLine, a4 ? 560 : 588, { x: 40, base: a4 ? 500 : 600, c: 'ink' }).html;
   return s;
 });
 
 // ---------------------------------------------------------------- 22 weights. Layout: one word, three weights
 export const weights = page('bottle', (P, L) => {
-  const th = P.theme, a4 = L.a4, sz = a4 ? 96 : 120, W = [[400, 'label body, web text'], [600, 'names, headings'], [700, 'wordmark, cover']];
+  const th = P.theme, a4 = L.a4, sz = a4 ? 150 : 150, W = [[400, 'label body, web text'], [600, 'names, headings'], [700, 'wordmark, cover']];
   let s = '';
   W.forEach(([w, use], i) => {
-    const b = a4 ? 230 + i * 150 : 200 + i * 160;
+    const b = a4 ? 270 + i * 220 : 215 + i * 190;
     s += tx(P, 'D1', { size: sz, line: sz, wt: w, x: 40, base: b, c: 'ink', h: 'Refill' });
-    s += tx(P, 'VAL', { x: a4 ? 420 : L.cb(4, 1).x, base: b, c: 'quiet', h: `${w}  ${use}` });
+    s += tx(P, 'VAL', { x: a4 ? 470 : L.cb(4, 1).x, base: b, c: 'quiet', h: `${w}  ${use}` });
   });
-  const cx = a4 ? 40 : L.cb(6, 1).x, cy = a4 ? 740 : 170;
-  th.chars.forEach((row, i) => { s += lines(P, 'SMALL', row, a4 ? 714 : 282, { x: cx, base: cy + i * (a4 ? 40 : 46), c: 'quiet' }).html; });
+  const cx = a4 ? 40 : L.cb(6, 1).x, cy = a4 ? 880 : 215;
+  th.chars.forEach((row, i) => { s += lines(P, 'SMALL', row, a4 ? 714 : 282, { x: cx, base: cy + i * (a4 ? 44 : 56), c: 'quiet' }).html; });
   return s;
 });
 
 // ---------------------------------------------------------------- 23 scale. Layout: ladder of real lines
 export const scale = page('wax', (P, L) => {
-  const a4 = L.a4, hs = a4 ? [136, 88, 72, 54, 46, 42] : [176, 104, 72, 54, 46, 42], names = { D1: 'D1', D2: 'D2', D3: 'D3', TEXT: 'Text', SMALL: 'Small', VAL: 'Value' };
-  let y = a4 ? 100 : 96, s = '';
+  const a4 = L.a4, hs = a4 ? [200, 134, 112, 96, 86, 78] : [176, 104, 72, 54, 46, 42], names = { D1: 'D1', D2: 'D2', D3: 'D3', TEXT: 'Text', SMALL: 'Small', VAL: 'Value' };
+  let y = a4 ? 140 : 96, s = '';
   COPY.scaleRows.forEach(([k, text], i) => {
     const st = step(P, k), ty = y + hs[i] - 10 - st.line, bs = baseAt(P, k, ty);
     s += hr(P, 40, y, L.R - 40);
@@ -463,9 +465,9 @@ export const print = page('bottle', (P, L) => {
 
 // ---------------------------------------------------------------- 32 social. Layout: profile grid and phone
 export const social = page('wax', (P, L) => {
-  const a4 = L.a4, ps = a4 ? 236 : 180, gp = a4 ? 3 : 4, gx = 40, gy = a4 ? 110 : 120, th = P.theme;
+  const a4 = L.a4, ps = a4 ? 236 : 220, gp = a4 ? 3 : 4, gx = 40, gy = a4 ? 110 : 120, th = P.theme;
   const pos = (i) => [gx + (i % 3) * (ps + gp), gy + Math.floor(i / 3) * (ps + gp)];
-  const post = (i, bg, text, ink, mini) => { const [x, y] = pos(i); let r = rect(P, { x, y, w: ps, h: ps, bg }); if (mini) r += tumbler(P, x + Math.round((ps - 64) / 2), y + 24, 64, 76, {}); r += lines(P, 'D3', text, ps - 32, { x: x + 16, base: y + (mini ? 140 : 52), c: ink }).html; return r; };
+  const post = (i, bg, text, ink, mini) => { const [x, y] = pos(i); let r = rect(P, { x, y, w: ps, h: ps, bg }); const tw = a4 ? 64 : 76; if (mini) r += tumbler(P, x + Math.round((ps - tw) / 2), y + 24, tw, Math.round(tw * 1.19), {}); r += lines(P, 'D3', text, ps - 32, { x: x + 16, base: y + (mini ? (a4 ? 140 : 160) : 52), c: ink }).html; return r; };
   const dark = mix(C.bottle, C.soot, 0.35);
   let s = slot(P, { id: 'p1', x: pos(0)[0], y: pos(0)[1], w: ps, h: ps, label: 'P1 crop' });
   s += post(1, dark, COPY.posts.batch, C.wax, true) + slot(P, { id: 'p3', x: pos(2)[0], y: pos(2)[1], w: ps, h: ps, label: 'P3 crop' });

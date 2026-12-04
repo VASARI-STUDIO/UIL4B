@@ -28,6 +28,9 @@ const PATCHES = [
   // a face whose substitution tables opentype.js cannot read sets the wordmark as text instead of failing the whole site
   ['08_v2_book/lib/site/downloads.js', 'const wm = wordmark(theme, font, name, size, x0, H, fg)',
     'const wm = (() => { try { return wordmark(theme, font, name, size, x0, H, fg); } catch { return wordmark(theme, null, name, size, x0, H, fg); } })()'],
+  // Dispatch sets its line as two sentences; a project's line of one sentence sets the second row empty instead of "undefined"
+  ['03_themes/39_dispatch/restyle.js', /const lineOf = \(B\) => (B\.line\.split\([^\n]*\));/,
+    "const lineOf = (B) => { const p = $1; return p.length > 1 ? p : [p[0], '']; };"],
 ]
 // The product name as it is written in visible copy.
 const CREDIT = [[/Made with UIL4B/g, 'Made with UI L4B'], [/MADE WITH UIL4B/g, 'MADE WITH UI L4B']]

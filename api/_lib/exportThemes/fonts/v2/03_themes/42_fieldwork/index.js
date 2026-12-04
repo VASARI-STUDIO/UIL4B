@@ -224,13 +224,13 @@ export default {
       coverBand: [['Version', '1.0'], ['Issued', 'January 2027'], ['Region', 'Sydney, ap-southeast-2']],
       construct: {
         x: ['X = bar width', 'X = {u} px here'], diag: ['Tops on one 45 deg line', 'Each bar drops 2 X'], bar: '1 X', gap: '1 X', width: '9 X = {w} px', height: '9 X',
-        inUse: 'Same mark, same {h} px: an incident report cover.', title: 'Sydney p99 reached 1,840 ms.',
-        clauses: [['2.1.1', 'Grid', 'Nine by nine X, X one bar wide.'], ['2.1.2', 'Bars', 'Five bars, X wide and X apart.'], ['2.1.3', 'Heights', '9, 7, 5, 3 and 1 X, left to right.'], ['2.1.4', 'Colour', 'Ink, never a field. On status pages, reports and the CLI.']],
+        inUse: 'Same mark, same {h} px: an incident report cover.', title: 'p99 reached 1,840 ms.',
+        clauses: [['2.1.1', 'Grid', 'Nine by nine X, X one bar wide.'], ['2.1.2', 'Bars', 'Five bars, X wide and X apart.'], ['2.1.3', 'Heights', '9, 7, 5, 3 and 1 X, left to right.'], ['2.1.4', 'Colour', 'Ink, never a field, on every surface.']],
       },
       pattern: {
         cols: [['5.1.1', 'One event', 'Fernhook posts invoice.paid to a customer\'s endpoint. The endpoint answers 503.'], ['5.1.2', 'Its retry schedule', 'Fernhook sends it again, up to six tries. Each try clears one in five of the events still waiting.'], ['5.1.3', 'The pattern', 'One bar a try, 8 px wide and 8 px apart. Each bar is 0.8 of the last.']],
-        log: ['POST /hooks/orders', 'invoice.paid', 'Try 1, at 0 s', '503 Service Unavailable'], oneBar: ['100% waiting', 'One event, one bar', '8 px wide'],
-        sched: { head: ['Try', 'At', 'Waiting'], rows: [['1', '0 s'], ['2', '30 s'], ['3', '2 min'], ['4', '10 min'], ['5', '1 h'], ['6', '6 h']], k: 0.8 }, fig: '0.8', figNote: 'Each try leaves 0.8 of the waiting events.',
+        log: ['POST /hooks/orders', 'invoice.paid', 'Try 1, at 0 s', '503 Unavailable'], oneBar: ['100% waiting', 'One event, one bar', '8 px wide'],
+        sched: { head: ['Try', 'At', 'Waiting'], rows: [['1', '0 s'], ['2', '30 s'], ['3', '2 min'], ['4', '10 min'], ['5', '1 h'], ['6', '6 h']], k: 0.8 }, fig: '0.8', figNote: 'Each try leaves 0.8 of those waiting.',
         patHead: ['Share waiting, by try', 'Bar 8 px, gap 8 px', 'Each bar x 0.8'], floor: 'Floor: an 8 px square',
         foot: [['5.1.4', 'Where it goes', 'Dividers, the cover, the incident slip and the foot of every page.'], ['5.1.5', 'Spacing', 'Bars 8 px wide and 8 px apart. The floor is an 8 px square.'], ['5.1.6', 'Colour', 'Ink only, on a field or on Paper.']],
       },

@@ -1,6 +1,6 @@
 // Fieldwork page layouts (PLAN 2.5): a Swiss incident report. Strict modules, flush left, a colour field per module, plots on labelled axes, decimal clause numbers.
 // Built here (16:9 and A4): cover, contents, divider and lines. The rest are in pages2 to pages5 or index.js, with Fieldwork's head and foot swapped in by wrapLib where a library page is used.
-import { rect, t, hr, kit, C, fieldOf, tn, meter, scaleX, clause, fwFrame, numOf } from './tokens.js';
+import { rect, t, hr, kit, C, fieldOf, tn, meter, scaleX, clause, fwFrame, numOf, esc } from './tokens.js';
 
 // ---------------------------------------------------------------- cover: one meter, with a delivery-time axis (0 to 2,000 ms) at column 4
 export function cover(theme, size, ctx) {
@@ -12,10 +12,16 @@ export function cover(theme, size, ctx) {
     s += hr(P, ax + 40, yy, g.right - ax - 40, T.hair);
     s += t(P, { f: 'm', x: ax, base: yy + 4, size: 12, c: T.ink, h: (i * 250).toLocaleString('en-AU') });
   }
-  s += t(P, { f: 'm', x: ax, base: bottom - h0 - 12, size: 12, c: T.quiet, h: theme.brand.copy.axisUnit });
+  s += t(P, { f: 'm', x: ax, base: bottom - h0 - 20, size: 12, c: T.quiet, h: theme.brand.copy.axisUnit });
   s += meter(P, { x: bx, bottom, h0, width: g.right - bx, fill: C.ink });
   if (!a4) s += t(P, { f: 'm', x: g.col(0), y: 536, w: g.span(3), size: 12, line: 16, c: T.ink, h: theme.brand.copy.coverNote });
-  s += t(P, { f: 'm', x: g.col(0), base: a4 ? 1100 : 700, size: 12, c: T.ink, h: theme.brand.version });
+  // The receipt band: a perforated rule along the bottom edge, then version, date and region as one line each, like the foot of a delivery receipt.
+  const by = a4 ? 1076 : 672, cells = theme.brand.copy.coverBand;
+  s += rect(P, { x: g.col(0), y: by, w: g.inner, h: 0, st: `border-top:1px dashed ${C.ink}` });
+  cells.forEach(([k, v], i) => {
+    const pos = i === 0 ? { x: g.col(0) } : i === cells.length - 1 ? { right: g.right } : { x: g.col(a4 ? 2 : 4) };
+    s += t(P, { f: 'm', ...pos, base: by + 24, size: 12, c: T.quiet, html: `${esc(k)}&nbsp;&nbsp;<span style="color:${T.ink}">${esc(v)}</span>` });
+  });
   return fwFrame(P, s, { head: false, foot: false });
 }
 
@@ -23,13 +29,21 @@ export function cover(theme, size, ctx) {
 // Restyle 1 Dec: no chart. The list runs the page width and each row's field becomes a full-height band at the right, so the contents is also the colour key.
 export function contents(theme, size, ctx) {
   const P = kit(theme, size, ctx, theme.ground), g = P.g, a4 = g.a4, secs = ctx.sections, n = secs.length, ds = g.display(48);
-  const y0 = a4 ? 208 : 184, pitch = Math.min(n < 7 ? (a4 ? 176 : 112) : a4 ? 112 : 80, Math.floor(((a4 ? 1048 : 648) - y0) / n / 8) * 8), bx = a4 ? g.col(4) : g.col(9), bw = a4 ? g.span(2) : g.span(3);
+  const y0 = a4 ? 208 : 184, pitch = Math.min(n < 7 ? (a4 ? 176 : 112) : a4 ? 120 : 80, Math.floor(((a4 ? 1048 : 648) - y0) / n / 8) * 8), bx = a4 ? g.col(4) : g.col(9), bw = a4 ? g.span(2) : g.span(3);
   const nameOf = (hex) => (theme.colours.find((c) => c.hex.toUpperCase() === hex.toUpperCase()) || {}).name || '';
   let s = t(P, { x: g.col(0), y: 96, w: a4 ? g.span(5) : g.span(8), size: g.lead.size, line: g.lead.line, h: theme.brand.contentsLead });
   secs.forEach((x, i) => {
     const y = y0 + i * pitch, F = fieldOf(x.n), Tf = tn(F), range = x.from === x.to ? `p ${x.from}` : `pp ${x.from} to ${x.to}`;
-    s += hr(P, g.col(0), y, bx - g.col(0) - 16, 'ink') + t(P, { f: 'm', x: g.col(0), y: y + 12, size: 12, c: 'quiet', h: `${x.n}.0` });
-    s += t(P, { f: 'd', x: g.col(1), base: y + pitch - 16, size: ds, line: ds, c: 'ink', h: x.name });
+    s += hr(P, g.col(0), y, bx - g.col(0) - 16, 'ink');
+    if (a4) {
+      // A4: number and name share a baseline, and the section's page titles run under the name, so the rows read as a real contents list.
+      s += t(P, { f: 'm', x: g.col(0), base: y + 56, size: 12, c: 'quiet', h: `${x.n}.0` });
+      s += t(P, { f: 'd', x: g.col(1), base: y + 56, size: ds, line: ds, c: 'ink', h: x.name });
+      s += t(P, { x: g.col(1), y: y + 72, w: bx - g.col(1) - 32, size: 12, line: 16, c: 'quiet', h: x.ids.filter((id) => !id.startsWith('open-')).map((id) => theme.titles[id] || id).join(', ') });
+    } else {
+      s += t(P, { f: 'm', x: g.col(0), y: y + 12, size: 12, c: 'quiet', h: `${x.n}.0` });
+      s += t(P, { f: 'd', x: g.col(1), base: y + pitch - 16, size: ds, line: ds, c: 'ink', h: x.name });
+    }
     s += rect(P, { x: bx, y, w: bw, h: pitch, bg: F });
     s += t(P, { f: 'm', x: bx + 16, y: y + 12, size: 12, c: Tf.ink, h: range }) + t(P, { f: 'm', x: bx + 16, base: y + pitch - 14, size: 12, c: Tf.quiet, h: `${nameOf(F)}  ${F}` });
   });

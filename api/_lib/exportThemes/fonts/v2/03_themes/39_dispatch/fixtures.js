@@ -6,7 +6,7 @@ import { C, D } from './tokens.js';
 const ln = 'fill="none" stroke="' + C.asphalt + '" stroke-width="2"';
 const box = (x, y, w, h, fill) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" ${fill ? `fill="${fill}" stroke="${C.asphalt}" stroke-width="2"` : ln}/>`;
 const solid = (x, y, w, h, c) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${c}"/>`;
-const txt = (P, x, y, anchor, s) => `<text x="${x}" y="${y}" text-anchor="${anchor}" font-family="${P.theme.fonts.mono}" font-size="12" fill="${D.ink}">${s}</text>`;
+const txt = (P, x, y, anchor, s, fill = D.ink) => `<text x="${x}" y="${y}" text-anchor="${anchor}" font-family="${P.theme.fonts.mono}" font-size="12" fill="${fill}">${s}</text>`;
 
 // The device on its label: a 2 px Hazard line with square stops and a time at each. The sign-off stop (sig) is the one Signal square on the page.
 function plate(P, x, y, w, h, vertical, times, sig) {
@@ -51,7 +51,7 @@ export function fixture(P, kind, w, h, o) {
     [gx + 26, gx + 74].forEach((sx) => { const sy = gy + 36; s += box(sx - 14, sy - 20, 28, 40) + solid(sx - 3, sy + 2, 6, 12, C.asphalt) + `<path d="M${sx - 11} ${sy - 10} L${sx - 5} ${sy - 1} M${sx + 11} ${sy - 10} L${sx + 5} ${sy - 1}" ${ln}/>`; });
     s += plate(P, gx + 120, gy + 16, 140, 56, false, o.times, o.sig);
     const dy1 = gy + 36;
-    s += `<path d="M52 ${dy1} H64 M52 ${floor - 2} H64 M58 ${dy1} V${floor - 2}" ${ln}/>` + txt(P, 24, dy1 + 4, 'start', o.dim);
+    s += `<path d="M52 ${dy1} H64 M52 ${floor - 2} H64 M58 ${dy1} V${floor - 2}" ${ln}/>` + txt(P, 24, dy1 + 4, 'start', o.dim, C.asphalt);
   }
   return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${s}</svg>`;
 }

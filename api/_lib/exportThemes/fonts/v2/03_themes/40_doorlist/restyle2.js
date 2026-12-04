@@ -319,33 +319,57 @@ export function digital(theme, size, ctx) {
   return dlFrame(P, s);
 }
 
-// ---------------------------------------------------------------- print: three tickets and a photo of the wristband on a wrist
+// ---------------------------------------------------------------- print: a door ticket that prints every night, a wristband, the drinks cards, and a photo of the wristband on a wrist
+// The drinks card never changes its layout: the arc label on top, the name in two lines (upright, then italic), one drawing, and the fact row in the same place.
+const GLASS = {
+  pint: (k, r) => `<path d="M8 4H52L46 76H14Z" stroke="${k}" stroke-width="2.5"/><path d="M10.4 20H49.6L46 76H14Z" fill="${r}" stroke="none"/><path d="M8 4H52L46 76H14Z" stroke="${k}" stroke-width="2.5" fill="none"/>`,
+  wine: (k, r) => `<path d="M13.5 18H46.5C46 32 40 41 30 41C20 41 14 32 13.5 18Z" fill="${r}" stroke="none"/><path d="M12 4C12 30 18 42 30 42C42 42 48 30 48 4Z" stroke="${k}" stroke-width="2.5"/><path d="M30 42V74M18 76H42" stroke="${k}" stroke-width="2.5"/>`,
+  rocks: (k, r) => `<path d="M9.4 34H50.6L48 72H12Z" fill="${r}" stroke="none"/><path d="M8 20H52L48 72H12Z" stroke="${k}" stroke-width="2.5"/><path d="M22 40H36V54H22Z" stroke="${k}" stroke-width="2"/>`,
+};
+function drinkCard(P, x, y, w, h, c, id, q, top) {
+  const K = tones(q.stage, q.night, q.stock), dh = h - 48 - 8 - 112, sc = Math.min(dh / 80, 1.5), mono = P.theme.fonts.mono;
+  let s = rect(P, { x, y, w, h, bg: q.stage });
+  s += rect(P, { x, y, w, h: 44, html: `<svg data-nocheck width="${w}" height="44" viewBox="0 0 ${w} 44"><defs><path id="arc${id}" d="M16 40Q${w / 2} -2 ${w - 16} 40"/></defs><text font-family="${mono}" font-size="12" letter-spacing="1.5" fill="${K.quiet}" text-anchor="middle"><textPath href="#arc${id}" startOffset="50%">${esc(top)}</textPath></text></svg>` });
+  s += dsp(P, { x, y: y + 50, w, ta: 'center', size: 24, line: 28, c: K.ink, h: c.a });
+  s += t(P, { x, y: y + 80, w, ta: 'center', size: 16, line: 24, c: K.ink, st: 'font-style:italic;', h: c.b });
+  const gw = 60 * sc, gx = (w - gw) / 2;
+  s += rect(P, { x, y: y + 112, w, h: dh, html: `<svg width="${w}" height="${dh}" viewBox="0 0 ${w} ${dh}"><g transform="translate(${gx} ${(dh - 80 * sc) / 2}) scale(${sc})" fill="none" stroke-linejoin="round" stroke-linecap="round">${GLASS[c.g](K.ink, q.red)}</g></svg>` });
+  const fy = y + h - 48, cw = w / 3;
+  s += hr(P, x + 16, fy, w - 32, K.hair);
+  [['ABV', c.abv], ['GLASS', c.glass], ['SIZE', c.size]].forEach(([k, v], i) => {
+    s += t(P, { f: 'm', x: x + i * cw, y: fy + 8, w: cw, ta: 'center', size: 12, c: K.quiet, h: k });
+    s += t(P, { f: 'm', x: x + i * cw, y: fy + 24, w: cw, ta: 'center', size: 12, c: K.ink, h: v });
+    if (i) s += rect(P, { x: x + i * cw, y: fy + 8, w: 1, h: 32, bg: K.hair });
+  });
+  return s;
+}
 export function print(theme, size, ctx) {
   const q = pal(theme), D = theme.brand.dl.print, P = kit(theme, size, ctx, q.stock), g = P.g, a4 = g.a4;
-  const tw = a4 ? g.inner : g.span(8), th = a4 ? 232 : 168, sw = a4 ? 160 : 184, gap = 24, bw = tw - sw;
-  const set = [[q.night, q.red], [q.band, q.night], [q.stage, q.stock]];
+  const tw = a4 ? g.inner : g.span(8), th = a4 ? 200 : 144, sw = a4 ? 160 : 184, gap = 24, bw = tw - sw;
+  const set = [[q.night, q.red], [q.band, q.night]];
   let s = '';
   D.tickets.forEach((k, i) => {
-    const x = g.col(0), y = 96 + i * (th + gap), [body, stub] = set[i % 3], B = tones(body, q.night, q.stock), K = tones(stub, q.night, q.stock);
+    const x = g.col(0), y = 96 + i * (th + gap), [body, stub] = set[i], B = tones(body, q.night, q.stock), K = tones(stub, q.night, q.stock);
     s += ticket(P, { x, y, w: tw, h: th, body, stub, sw });
     s += t(P, { f: 'm', x: x + 24, y: y + 20, size: 12, c: B.quiet, h: k.top });
-    s += dsp(P, { x: x + 24, base: y + (a4 ? 96 : 80), size: 48, line: 48, c: B.ink, h: k.ttl });
-    s += t(P, { x: x + 24, y: y + (a4 ? 116 : 96), w: bw - 48, size: 16, line: 24, c: B.ink, h: k.sub });
+    s += dsp(P, { x: x + 24, base: y + (a4 ? 96 : 72), size: 48, line: 48, c: B.ink, h: k.ttl });
+    s += t(P, { x: x + 24, y: y + (a4 ? 116 : 84), w: bw - 48, size: 16, line: 24, c: B.ink, h: k.sub });
     s += t(P, { f: 'm', x: x + 24, y: y + th - 36, size: 12, c: B.quiet, h: k.spec });
     s += t(P, { f: 'm', x: x + bw + 24, y: y + 20, size: 12, c: K.ink, h: D.admit }) + dsp(P, { x: x + bw + 24, base: y + th - 20, size: 48, line: 48, c: K.ink, h: k.big });
     if (i) s += cut(P, g.col(0), y - gap / 2, tw);
+    if (i === 0) {                                                  // every night the room opens, tonight ticked with the door-list tick
+      D.nights.days.forEach((d, n) => {
+        const nx = x + bw - 24 - (D.nights.days.length - n) * (a4 ? 46 : 52) + 15;
+        s += t(P, { f: 'm', x: nx, y: y + 56, size: 12, c: n === D.nights.tonight ? B.ink : B.quiet, h: d });
+        if (n === D.nights.tonight) s += tick(P, nx + 11 - 16, y + 20, 32, tickInk(theme, body));
+      });
+    }
   });
-  // the drinks list: a bar docket, Stage body and Stock stub, prices in DM Mono
-  const mi = D.menu, mx = g.col(0), my = 96 + 2 * (th + gap), mb = tones(q.stage, q.night, q.stock), mk = tones(q.stock, q.night, q.stock), rp = a4 ? 40 : 28;
-  s += cut(P, mx, my - gap / 2, tw) + ticket(P, { x: mx, y: my, w: tw, h: th, body: q.stage, stub: q.stock, sw });
-  s += t(P, { f: 'm', x: mx + 24, y: my + 20, size: 12, c: mb.quiet, h: mi.top });
-  mi.items.forEach(([n, pr], i) => {
-    const ry = my + (a4 ? 60 : 46) + i * rp;
-    s += hr(P, mx + 24, ry, bw - 48, mb.hair) + t(P, { x: mx + 24, y: ry + (rp - 24) / 2, size: 16, line: 24, c: mb.ink, h: n }) + t(P, { f: 'm', right: mx + bw - 24, y: ry + (rp - 16) / 2, size: 12, c: mb.ink, h: `$${pr}` });
-  });
-  mi.happy.split('|').forEach((l, i) => { s += dsp(P, { x: mx + bw + 24, base: my + 64 + i * 28, size: 24, line: 28, c: mk.ink, h: l }); });
-  s += t(P, { f: 'm', x: mx + bw + 24, y: my + th - 36, size: 12, c: mk.quiet, h: `No. ${mi.big}` });
-  const sx = a4 ? g.col(0) : g.col(8), sy = a4 ? 96 + 3 * (th + gap) : 96, swd = a4 ? g.inner : g.span(4), shh = a4 ? 1048 - sy - 28 : 508;
+  // the drinks cards: three drinks, one layout
+  const cy = 96 + 2 * (th + gap), ch = a4 ? 288 : 216, cw = Math.floor((tw - 32) / 3);
+  s += cut(P, g.col(0), cy - gap / 2, tw);
+  D.cards.items.forEach((c, i) => { s += drinkCard(P, g.col(0) + i * (cw + 16), cy, cw, ch, c, i, q, D.cards.top); });
+  const sx = a4 ? g.col(0) : g.col(8), sy = a4 ? cy + ch + 24 : 96, swd = a4 ? g.inner : g.span(4), shh = a4 ? 1048 - sy - 28 : 508;
   s += slot(P, { key: 'print-wrist', x: sx, y: sy, w: swd, h: shh, bg: q.stage, label: D.slot, cap: 'tl', draw: wristArt });
   s += cap(P, sx, sy + shh + 8, swd, D.cap);
   return dlFrame(P, s, { perf: true });

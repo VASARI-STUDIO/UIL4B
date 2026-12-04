@@ -9,9 +9,10 @@ import { refPages } from './refs.js';
 import * as RS1 from './restyle.js';
 import * as RS2 from './restyle2.js';
 import { resetImages, imgCss } from './images.js';
+import { palette } from './palette.js';
 const { divider: _d1, HAIR: _h1, SUNK: _s1, vt: _v1, ...R1 } = RS1;
 const { ...R2 } = RS2;
-const RESTYLE = { ...R1, ...R2, 'type-use': R1.typeUse };
+const RESTYLE = { ...R1, ...R2, palette, 'type-use': R1.typeUse };
 
 const F = (family, weight, file) => ({ family, weight, file });
 
@@ -90,7 +91,7 @@ export default {
     { name: 'Display', size: 48, line: 48, weight: 800, f: 'd', ls: 0, sample: 'On site at 7:30.', use: 'Page titles and the one big line' },
     { name: 'Title', size: 24, line: 32, weight: 800, f: 'd', ls: 0, sample: 'Tested by five.', use: 'Card and screen headings' },
     { name: 'Lead', size: 24, line: 32, weight: 400, sample: 'Josh is on the way.', use: 'Introductions, two lines at most' },
-    { name: 'Body', size: 16, line: 24, weight: 400, sample: 'Book by 4 pm and we are on site at 7:30 the next weekday.', use: 'Running text and buttons' },
+    { name: 'Body', size: 16, line: 24, weight: 400, sample: 'Book by 4 pm and we are on site at 7:30 the next weekday.', use: 'Running text and buttons' },
     { name: 'Label', size: 12, line: 16, weight: 500, sample: 'On site at 112 Gladstone Avenue', use: 'Captions, heads and feet' },
     { name: 'Mono', size: 12, line: 16, weight: 400, f: 'm', sample: '07:30   ETD1203-047   #FF5A1F', use: 'Times, codes and readings' },
   ],
@@ -109,7 +110,7 @@ export default {
   markGrid: { n: 6, rows: 5, note: 'The arms step down 5, 4 and 3 units, as the earth symbol does.' },
   brand: {
     name: 'Earthed', line: 'On site at 7:30. Tested by five.',
-    description: "Earthed is an electrician in Melbourne's inner north. Book by 4 pm and we are on site at 7:30 the next weekday.",
+    description: "Earthed is an electrician in Melbourne's inner north. Book by 4 pm and we are on site at 7:30 the next weekday.",
     audience: 'Households, landlords and shopfronts in the inner north with a job that cannot wait a week.',
     contentsLead: 'Every page, in the order the job runs. Check the count before you sign off.',
     supports: [{ t: 'One electrician from quote to certificate.', use: 'Website hero, under the line' }, { t: 'Every job ends with a test sheet you keep.', use: 'Van rear doors' }],
@@ -129,10 +130,11 @@ export default {
     markNote: 'An E whose three arms step down like the earth symbol. It is cut from a 6 by 5 grid.',
     harmony: 'Signal and Hazard yellow on a ring of neutrals: two hues, read as a clock.',
     faceSample: 'On site at 7:30. Tested by five.',
-    typeUse: { heading: 'On site at 7:30', standfirst: 'Josh was on site at 112 Gladstone Avenue at 7:30. Six circuits passed by 9:55.', body: "Earthed is an electrician in Melbourne's inner north. Book by 4 pm and we are on site at 7:30 the next weekday. The electrician who quotes is the one who does the work and signs it off, and you see each time as it happens.", caption: 'Readings are set in Plex Mono, so 18 ms sits over 22 ms digit for digit.' },
+    typeUse: { heading: 'On site at 7:30', standfirst: 'Josh was on site at 112 Gladstone Avenue at 7:30. Six circuits passed by 9:55.', body: "Earthed is an electrician in Melbourne's inner north. Book by 4 pm and we are on site at 7:30 the next weekday. The electrician who quotes is the one who does the work and signs it off, and you see each time as it happens.", caption: 'Readings are set in Plex Mono, so 18 ms sits over 22 ms digit for digit.' },
     deviceNote: { what: 'The job line: a 2 px line with 8 px square stops and a time at each one.', where: 'On dividers, job pages, job cards and the foot of every page.', dos: ['Every stop carries a time.', 'One Signal stop: the sign-off.', 'Yellow line on Asphalt only.'] },
     rules: ['Every claim is a time or a reading.', 'Signal once a page, never as body text on Conduit.', 'Square corners, no shadow, no rotation.'],
     contactName: 'Tess Kovac', contactRole: 'Owner', email: 'tess@earthed.example', phone: '03 7010 4418', site: 'earthed.example',
+    licence: 'REC 24518',
     version: 'Version 1.0, January 2027', spaceRule: 'Leave x clear on every side, x being the cap height of the name. On a van, that includes the door seam and the handle.', docNo: 'ETD-GUIDE-01', contactLine: 'Unsure? Ask before you print.',
     // Copy for the restyle pages (restyle.js, restyle2.js) and every string the pages used to hard-code (stops, cover, contents, lines, voice, dividers, shots). A rebrand edits this block.
     rs: {
@@ -151,6 +153,9 @@ export default {
         m1: ['E-M1', 'MOCKUP TO COME', 'Phone quote', 'The job page on a kitchen bench.'],
         m2: ['E-M2', 'MOCKUP TO COME', 'Job card clipboard', 'The customer copy in the van door.'],
         m3: ['E-M3', 'MOCKUP TO COME', 'Van livery', 'The rear doors, mark and line.'],
+        f1: ['E-P4', 'PHOTOGRAPH TO COME', 'Meter box lid', 'The job line on the lid of the meter box.'],
+        f2: ['E-P5', 'PHOTOGRAPH TO COME', 'Switchboard door', 'The job line down a closed switchboard door.'],
+        f3: ['E-P6', 'PHOTOGRAPH TO COME', 'Power point', 'The job line beside a power point at skirting height.'],
       },
       who: { eyebrow: 'JOB CARD ETD1203-047', stamp: 'Signed off 10:10', caption: 'Josh, Northcote, 09:41' },
       wordsHeads: ['WRITE', 'NOT', 'BECAUSE'],
@@ -162,12 +167,20 @@ export default {
       device: { what: 'WHAT IT IS', where: 'WHERE IT GOES', dos: 'DO', notes: [['Line', '2 px, Hazard yellow'], ['Stop', '8 px square, never round'], ['Time', 'Plex Mono, to the minute'], ['Now', 'One Signal stop: the sign-off']] },
       summary: { keys: ['MARK', 'LINE', 'COLOURS', 'FACES', 'RULES', 'CONTACT'] },
       contact: { keys: ['ASK', 'EMAIL', 'PHONE', 'WEBSITE'], issue: 'ISSUE' },
-      palette: { title: 'Six colours, one signal.', cap: 'Labels are 4 x 6. The two biggest shares run wide. Signal on one label a page. Never body text on Conduit.', labels: { Signal: ['Accent', 'Cover, sign-off'], Asphalt: ['Ink', 'Text, dividers'], Bitumen: ['Second dark', 'Panels, the van'], Conduit: ['Page ground', 'Every page'], Docket: ['Card stock', 'Job cards only'], Hazard: ['Job line', 'On Asphalt only'] } },
+      palette: { title: 'Six colours, one signal.', cap: 'One rail, three tags: Signal carries the licence and phone, Docket the promise and lockup, a tint the device. Never body text on Conduit.', keys: ['ROLE', 'HEX', 'RGB', 'CMYK', 'OKLCH'], tintName: 'Signal tint', tags: [{ head: 'LICENCE', head2: 'PHONE' }, { head: 'PROMISE', head2: 'LOCKUP' }, { head: 'DEVICE' }] },
       tints: { neutral: 'ONE RAMP FOR EVERY NEUTRAL' },
       proportion: { lead: 'Conduit carries nearly half of any page. Signal is seven in a hundred.', foot: 'ONE JOB CARD, 4 X 6. HEIGHT IS SHARE.' },
       grid: { label: '4 X 6', width: 'W', height: 'H', gutter: 'GUTTER', keys: ['PAGE', 'MARGIN', 'COLUMNS', 'GUTTER', 'BASELINE', 'LIVE AREA', 'CARD'], note: 'Every card in this book closes on a column edge and on the 8 px baseline. The shaded bands are the columns.' },
       versions: { tags: ['L1', 'L2', 'L3'], tagHead: 'PHASE', ground: 'GROUND', field: 'FIELD', mark: 'MARK', ratio: 'RATIO', uses: { LIGHT: 'Print, job cards and the van.', DARK: 'Screens and dividers.', BRAND: 'Signs and covers, one a page.' } },
-      imagery: { notes: [{ k: 'LIGHT AND FRAME', v: 'Flat morning light, the van small in a long street. Show the work, never a pose.' }, { k: 'FIRST LIGHT', v: 'The meter box at 7:20, low and close. Keep the top of the frame open for the line.' }] },
+      imagery: {
+        cap: 'Flat morning light. Show the work, never a pose. Keep the top of the frame open for the line.', foot: 'DRAWING UNTIL THE PHOTO ARRIVES',
+        // One placement per frame. stops are indices into rs.stops; signal puts the Signal stop on the sign-off. dim is the height from the floor in mm (power point).
+        frames: [
+          { key: 'f1', kind: 'meter', name: 'Meter box lid', place: 'The job line on the lid, below the meter window. Door shut, 7:20 light.', stops: [1, 2, 3], specs: [['HEIGHT', '1500 mm to centre'], ['LABEL', 'Asphalt, 144 x 56 mm'], ['CAMERA', 'Square on, at label height']] },
+          { key: 'f2', kind: 'board', name: 'Switchboard door', place: 'The line down the door, clear of the handle. Signal on the sign-off stop.', stops: [1, 2, 3], signal: true, specs: [['HEIGHT', '1500 mm to the top'], ['LABEL', 'Asphalt, 104 x 184 mm'], ['CAMERA', 'Straight on, door closed']] },
+          { key: 'f3', kind: 'point', name: 'Power point', place: 'The job line beside the plate, at skirting height. Low, along the wall.', stops: [1, 2, 3], dim: '300', specs: [['HEIGHT', '300 mm from the floor'], ['LABEL', 'Asphalt, 140 x 56 mm'], ['CAMERA', 'Low, along the wall']] },
+        ],
+      },
       digital: { eyebrow: 'JOB ETD1203-047', headline: 'On site at 7:30', lead: 'The job page, 390 wide. One Signal button, one job line, a time at every stop.', rows: [['BAR', '56 px, Asphalt', 'FILL ' + C.asphalt], ['HEADLINE', 'Display 48, capitals', 'ARCHIVO EXPANDED 800'], ['BUTTON', '40 px, Signal, square', 'FILL ' + C.signal], ['JOB LINE', 'Job line, 8 px stops', 'LINE ' + C.line], ['TIMES', 'Plex Mono, to the minute', 'IBM PLEX MONO 400']] },
       print: { eyebrow: 'JOB CARD, CUSTOMER COPY, A5', copy: 'The office copy is the same card on carbon.', rows: [['SIZE', 'A5, 148 x 210 mm'], ['STOCK', 'Carbonless, two part'], ['PRINT', 'One colour: Asphalt'], ['SIGNAL', 'The job number only'], ['READINGS', 'Plex Mono, one per circuit'], ['FOLD', 'Once. It lives in the meter box']] },
       social: { cap: 'POST, 1:1 OR 4:5', rules: [['FORMAT', 'Square or 4:5. The post is a job: a time, a street, a reading.'], ['SIGNAL', 'One Signal field a post, drawn flat, never a gradient.'], ['READINGS', 'Readings are real. Nothing is posted that was not tested.'], ['CAPITALS', 'Display lines are capitals. Times and codes are Plex Mono.']] },

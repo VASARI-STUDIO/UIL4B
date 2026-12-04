@@ -42,6 +42,60 @@ export function faces(theme, size, ctx) {
 }
 
 
+// ---------------------------------------------------------------- mark (2.1): a split spread. Left, the mark as its own construction, measured in X (one bar's width), with bracket
+// dimension lines, crosshair corners and mono caps labels. Right, the same mark at the same size, in use on an incident report cover.
+// The mark is straight bars, so there is no curve to plot. The one value that sets it is the 2 X drop from bar to bar, drawn as the 45 degree line through the bar tops.
+const fillTpl = (tpl, o) => tpl.replace(/\{(\w+)\}/g, (_, k) => o[k]);
+export function mark(theme, size, ctx) {
+  const P = kit(theme, size, ctx, theme.ground), g = P.g, a4 = g.a4, T = tn(C.clay), n = theme.markGrid.n, B = theme.brand, K = B.copy.construct, A = B.artefact;
+  const u = 32, H = n * u, px = g.col(0), py = 96, pw = a4 ? g.inner : g.span(6), ph = a4 ? 416 : 432, top = a4 ? 56 : 64;
+  const mx = px + 112, my = py + top, ink = P.T.ink, hair = P.T.hair, lx = mx - px, ly = my - py;
+  const mono = (o) => t(P, { f: 'm', size: 12, up: true, st: 'letter-spacing:.04em', ...o });
+  const svg = (w, h, paths) => `<svg width="${w}" height="${h}" shape-rendering="crispEdges" fill="none">${paths}</svg>`;
+  const hb = (x1, x2, y) => `M${x1 + .5} ${y - 4}V${y + 5}M${x2 + .5} ${y - 4}V${y + 5}M${x1} ${y + .5}H${x2 + 1}`;
+  const vb = (y1, y2, x) => `M${x - 4} ${y1 + .5}H${x + 5}M${x - 4} ${y2 + .5}H${x + 5}M${x + .5} ${y1}V${y2 + 1}`;
+  // ---- left: the construction drawing. Unit grid under the mark; dimensions, crosshairs and the 45 degree line over it.
+  let s = rect(P, { x: px, y: py, w: pw, h: ph, bd: 'hair' });
+  let grid = '';
+  for (let i = 0; i <= n; i++) grid += `M${lx + i * u + .5} ${ly}V${ly + H}M${lx} ${ly + i * u + .5}H${lx + H + 1}`;
+  s += rect(P, { x: px, y: py, w: pw, h: ph, html: svg(pw, ph, `<path d="${grid}" stroke="${hair}"/>`) });
+  s += lg(P, 'symbol', { x: mx, y: my, h: H, fg: C.ink });
+  const cross = (x, y) => `M${x - 10} ${y + .5}H${x + 10}M${x + .5} ${y - 10}V${y + 10}`;
+  let dim = [[lx, ly], [lx + H, ly], [lx, ly + H], [lx + H, ly + H]].map(([x, y]) => cross(x, y)).join('');
+  dim += vb(ly, ly + H, lx - 36) + `M${lx - 40} ${ly + .5}H${lx - 6}M${lx - 40} ${ly + H + .5}H${lx - 6}`;
+  dim += hb(lx, lx + u, ly - 24) + hb(lx + u, lx + 2 * u, ly - 24) + [0, 1, 2].map((k) => `M${lx + k * u + .5} ${ly - 28}V${ly - 4}`).join('');
+  dim += hb(lx, lx + H, ly + H + 28) + `M${lx + .5} ${ly + H + 4}V${ly + H + 32}M${lx + H + .5} ${ly + H + 4}V${ly + H + 32}`;
+  s += rect(P, { x: px, y: py, w: pw, h: ph, html: svg(pw, ph, `<path d="${dim}" stroke="${ink}"/><path d="M${lx + u} ${ly + .5}L${lx + H} ${ly + (n - 1) * u + .5}" stroke="${ink}" stroke-dasharray="4 4"/>`) });
+  s += mono({ x: mx + u / 2 - 40, y: my - 46, w: 80, ta: 'center', h: K.bar }) + mono({ x: mx + 2 * u + 12, y: my - 32, h: K.gap });
+  s += mono({ right: mx - 44, y: my + H / 2 - 8, h: K.height });
+  const wl = fillTpl(K.width, { w: H });
+  s += rect(P, { x: mx + H / 2 - 56, y: my + H + 20, w: 112, h: 16, bg: C.paper }) + mono({ x: mx + H / 2 - 56, y: my + H + 20, w: 112, ta: 'center', h: wl });
+  K.diag.forEach((l, i) => { const w = Math.ceil(l.length * 8.9) + 8; s += rect(P, { x: mx + H - 4 - w, y: my + 8 + i * 16, w, h: 16, bg: C.paper }) + mono({ right: mx + H - 8, y: my + 8 + i * 16, c: P.T.quiet, h: l }); });
+  const tx = mx + H + (a4 ? 48 : 32), tw = px + pw - 16 - tx;
+  s += mono({ x: tx, y: my, h: K.x[0] }) + mono({ x: tx, y: my + 16, c: P.T.quiet, h: fillTpl(K.x[1], { u }) });
+  [9, 7, 5, 3, 1].forEach((v, i) => {
+    const y = my + 56 + i * 32;
+    s += hr(P, tx, y + 31, tw, hair) + mono({ x: tx, base: y + 22, c: P.T.quiet, h: `Bar ${i + 1}` }) + mono({ right: tx + tw, base: y + 22, h: `${v} X` });
+  });
+  // ---- right: the same mark at the same size, on a Clay cover, with its own height bracket
+  const rx = a4 ? px : px + pw + 16, ry = a4 ? py + ph + 16 : py, rh = a4 ? 360 : ph, rmx = rx + 64, rmy = ry + (a4 ? 48 : top);
+  s += rect(P, { x: rx, y: ry, w: pw, h: rh, bg: C.clay });
+  s += mono({ x: rmx, y: ry + 16, c: T.ink, h: fillTpl(K.inUse, { h: H }) });
+  s += lg(P, 'symbol', { x: rmx, y: rmy, h: H, fg: C.ink, id: 'mk2' });
+  const bl = rmy - ry;
+  s += rect(P, { x: rx, y: ry, w: pw, h: rh, html: svg(pw, rh, `<path d="${vb(bl, bl + H, 32)}M26 ${bl + .5}H58M26 ${bl + H + .5}H58" stroke="${ink}"/>`) });
+  s += rect(P, { x: rx + 4, y: rmy + H / 2 - 8, w: 56, h: 16, bg: C.clay }) + mono({ x: rx + 4, y: rmy + H / 2 - 8, w: 56, ta: 'center', c: T.ink, h: `${H} px` });
+  const tx2 = rmx + H + 24, tw2 = rx + pw - 24 - tx2;
+  s += mono({ x: tx2, y: rmy, c: T.ink, h: A.covers[0][1] });
+  s += t(P, { f: 'd', x: tx2, y: rmy + 24, w: tw2, size: g.lead.size, line: 32, c: T.ink, h: K.title });
+  s += t(P, { x: tx2, y: rmy + 104, w: tw2, size: 12, line: 16, c: T.quiet, st: 'text-wrap:balance', h: B.copy.reportLine });
+  s += meter(P, { x: tx2, bottom: rmy + H, h0: 64, width: tw2, fill: C.ink });
+  // ---- the four rules, one line each, along the foot
+  const cy = a4 ? ry + rh + 24 : py + ph + 32;
+  K.clauses.forEach(([no, title, body], i) => { s += clauseBody(P, { x: g.col(a4 ? (i % 2) * 3 : i * 3), y: a4 ? cy + Math.floor(i / 2) * 72 : cy, w: g.span(3), no, title, body }); });
+  return fwFrame(P, s);
+}
+
 // ---------------------------------------------------------------- space: the clear-space diagram cut out of a Clay field, the minimum sizes as true-size columns
 export function space(theme, size, ctx) {
   const P = kit(theme, size, ctx, theme.ground), g = P.g, a4 = g.a4, T = tn(C.clay), hh = a4 ? 148 : 120, xx = Math.round(hh * 0.62 * 0.72);

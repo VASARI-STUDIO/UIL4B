@@ -4,7 +4,8 @@ import { rect, t, hr, logo, logoIn, esc, tones, textOn } from '../../08_v2_book/
 import { oklch, ramp, ratioText, rgbText, cmykText, oklchText } from '../../08_v2_book/lib/tones.js';
 import { C, D, QUIET, pad2, ew } from './tokens.js';
 import { mk, mono, bigCaps, INK, STOCK } from './pages.js';
-import { slot } from './images.js';
+import { slot, fixtureFrame } from './images.js';
+import { fixture } from './fixtures.js';
 import { vt, HAIR, SUNK } from './restyle.js';
 
 const art = (h) => h.replace('class="a lg"', 'data-nocheck class="a lg"');
@@ -132,18 +133,22 @@ export const versions = mk((P, { g, a4, X }, ctx, theme) => {
   return s;
 });
 
-// ---------------------------------------------------------------- imagery: two photographs, large, each with its art direction
+// ---------------------------------------------------------------- imagery: the device on site fixtures, one placement per frame (idea: Petbarn's in-use page, structure only).
+// Each frame is a photograph once its master is on disk (images.js FILES) and a line drawing of the fixture until then; the caption and the three spec rows stay.
 export const imagery = mk((P, { g, a4, X }, ctx, theme) => {
-  const rs = theme.brand.rs.imagery;
+  const rs = theme.brand.rs.imagery, STOPS = theme.brand.rs.stops, sig = STOPS.findIndex(([, ev]) => ev === theme.brand.rs.signalStop);
+  const fw = 384, fh = a4 ? 288 : 336;
   let s = '';
-  const note = (x, y, w, n, z) => mono(P, x, y, n.k, { c: QUIET }) + t(P, { x, y: y + 20, w, size: z, line: 24, c: INK, h: n.v });
-  if (!a4) {
-    s += slot(P, 'p2', g.col(0), 96, X(8) - 16 - g.col(0), 480) + slot(P, 'p3', X(8), 96, g.right - X(8), 480);
-    s += note(g.col(0), 592, 700, rs.notes[0], 16) + note(X(8), 592, g.span(4), rs.notes[1], 16);
-  } else {
-    s += slot(P, 'p2', g.col(0), 96, g.inner, 424) + note(g.col(0), 536, g.inner, rs.notes[0], 15);
-    s += slot(P, 'p3', g.col(0), 648, g.inner, 336) + note(g.col(0), 1000, g.inner, rs.notes[1], 15);
-  }
+  rs.frames.forEach((f, i) => {
+    const times = f.stops.map((k) => STOPS[k][0]), x = a4 ? g.col(0) : X(i * 4), y = a4 ? 96 + i * (fh + 16) : 96;
+    s += fixtureFrame(P, f.key, x, y, fw, fh, fixture(P, f.kind, fw, fh, { times, sig: f.signal ? f.stops.indexOf(sig) : -1, dim: f.dim }));
+    const cx = a4 ? x + fw + 24 : x, cw = a4 ? g.right - cx : fw, cy = a4 ? y : y + fh + 16;
+    if (a4) s += hr(P, cx, y, cw, INK) + bigCaps(P, { x: cx, y: y + 12, w: cw, size: 16, line: 24, h: f.name }) + t(P, { x: cx, y: y + 48, w: cw, size: 15, line: 24, c: INK, h: f.place });
+    else s += bigCaps(P, { x: cx, y: cy, w: cw, size: 16, line: 24, h: f.name }) + t(P, { x: cx, y: cy + 28, w: cw, size: 16, line: 24, c: INK, h: f.place });
+    const ry = a4 ? y + fh - f.specs.length * 28 : cy + 92;
+    f.specs.forEach(([k, v], j) => { const yy = ry + j * (a4 ? 28 : 24); s += hr(P, cx, yy, cw, j ? HAIR : INK) + mono(P, cx, yy + (a4 ? 8 : 6), k, { c: QUIET }) + mono(P, cx + 72, yy + (a4 ? 8 : 6), v, { c: INK }); });
+  });
+  s += mono(P, g.col(0), a4 ? 1008 : 632, rs.cap, { c: QUIET, w: g.inner });
   return s;
 });
 
@@ -198,9 +203,10 @@ export const social = mk((P, { g, a4, X }, ctx, theme) => {
     rules.forEach(([k, v], i) => { const y = 96 + i * 132; s += hr(P, nx, y, nw, i ? HAIR : INK) + mono(P, nx, y + 12, k, { c: QUIET }) + t(P, { x: nx, y: y + 36, w: nw, size: 16, line: 24, c: INK, h: v }); });
     s += mono(P, g.col(0), 632, rs.cap, { c: QUIET });
   } else {
-    s += slot(P, 'm3', g.col(0), 96, g.inner, 447);
-    rules.forEach(([k, v], i) => { const x = X((i % 2) * 3), y = 592 + Math.floor(i / 2) * 216; s += hr(P, x, y, g.span(3), i < 2 ? INK : HAIR) + mono(P, x, y + 12, k, { c: QUIET }) + t(P, { x, y: y + 36, w: g.span(3), size: 15, line: 24, c: INK, h: v }); });
-    s += mono(P, g.col(0), 1024, rs.cap, { c: QUIET, w: g.inner });
+    // the four rules sit as two rows of two straight under the picture, the caption last
+    s += slot(P, 'm3', g.col(0), 96, g.inner, 560);
+    rules.forEach(([k, v], i) => { const x = X((i % 2) * 3), y = 704 + Math.floor(i / 2) * 136; s += hr(P, x, y, g.span(3), i < 2 ? INK : HAIR) + mono(P, x, y + 12, k, { c: QUIET }) + t(P, { x, y: y + 36, w: g.span(3), size: 15, line: 24, c: INK, h: v }); });
+    s += mono(P, g.col(0), 984, rs.cap, { c: QUIET, w: g.inner });
   }
   return s;
 });

@@ -9,6 +9,8 @@
 //   3. FREE EDITION. Break: in serveThemeExport pass `freeEdition: false`. A Free account gets 34 pages and no credit.
 //   4. PRINT SAFE. Break: drop noScript() in renderV2Export. withCsp refuses the document (it holds the library's script).
 //   5. WEBSITE. Break: return { html } for format 'html' in v2Export. The zip row has no zip.
+//   7. NO HOLES. Break: drop the lineOf patch in scripts/sync-v2-kits.mjs and re-sync. Dispatch prints "undefined" after a
+//      one-sentence line.
 //   6. A PAGE THAT CANNOT DRAW THE BRAND. Break: rethrow in guardPages instead of drawing the library's page. A palette some kits
 //      cannot place (one colour) fails the whole book.
 
@@ -70,6 +72,9 @@ for (const theme of KITS) {
       assert.ok(/src:url\(data:font\/woff2;base64,/.test(html), 'fonts travel inside the document')
       assert.ok(html.includes(NAME), 'the project name reaches the pages')
       assert.equal(creditsIn(html), 0, 'Pro carries no credit')
+      // an offered kit prints no hole where the project has no value (Harvest, not offered yet, still does)
+      if (OFFERED_THEMES.some((t) => t.id === theme)) assert.ok(!/>[^<]*(?:undefined|NaN)/.test(html.replace(/<style>[\s\S]*?<\/style>/g, '')), 'no undefined or NaN printed')
+      assert.ok(!/[–—]/.test(html.replace(/<style>[\s\S]*?<\/style>/g, '')), 'no en or em dash in the copy')
       // what the browser's print window and the PNG rasteriser both need: no script, nothing outside the document, the CSP first
       assert.ok(isPrintSafe(html), 'the document is print safe')
       assert.ok(!/<script/i.test(html))

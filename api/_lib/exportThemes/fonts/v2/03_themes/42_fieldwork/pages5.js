@@ -2,7 +2,7 @@
 import { logo, logoHtml } from '../../08_v2_book/lib/blocks.js';
 import { mix, contrast, lum, verdict } from '../../08_v2_book/lib/tones.js';
 import { normalise } from '../../08_v2_book/lib/brand/palette.js';
-import { rect, t, hr, kit, esc, C, tn, clause, rows, fwFrame, fieldOf, fieldList, scaleX, numOf, fmtN } from './tokens.js';
+import { rect, t, hr, kit, esc, C, tn, clause, rows, fwFrame, fieldOf, fieldList, scaleX, numOf, fmtN, meter, heightAt } from './tokens.js';
 import { lg, clauseBody, fieldName, photoSlot, heat } from './pages4.js';
 
 const fill = (tpl, o) => tpl.replace(/\{(\w+)\}/g, (_, k) => o[k]);
@@ -154,7 +154,7 @@ export function summary(theme, size, ctx) {
     ...theme.colours.map((c) => [c.name, c.hex.toUpperCase(), '3.1', c.hex]),
     ['Host Grotesk', '400, 500, 700', '4.1', 'face'], ['Martian Mono', '400', '4.1', 'mono'], ['Type scale', theme.uiType.filter((u, i, a) => a.findIndex((v) => v.size === u.size) === i).map((u) => u.size).join(', ') + ' px', '4.3', null],
   ];
-  const rh = Math.min(a4 ? 36 : 40, Math.floor(((a4 ? 540 : g.liveBottom - ty) - 24) / rowsData.length));
+  const rh = Math.min(40, Math.floor(((a4 ? 560 : g.liveBottom - ty) - 24) / rowsData.length));
   let s = '';
   ['Item', 'Value', 'Clause'].forEach((h, i) => { s += t(P, { f: 'm', ...(i === 2 ? { right: tx + tw } : { x: i ? vx : tx }), y: ty, size: 12, c: 'quiet', h }); });
   s += hr(P, tx, ty + 24, tw, 'ink');
@@ -180,6 +180,46 @@ export function summary(theme, size, ctx) {
   s += hr(P, rx, sy + (a4 ? 80 : 48), sw - 88, 'ink') + t(P, { x: rx, y: sy + (a4 ? 88 : 56), size: 16, wt: 500, h: B.contactName }) + t(P, { x: rx, y: sy + (a4 ? 112 : 80), size: 12, c: 'quiet', h: B.contactRole }) + t(P, { f: 'm', x: rx, y: sy + (a4 ? 136 : 100), size: 12, h: A.certDate });
   s += rect(P, { x: rx + sw - 72, y: sy, w: 72, h: 72, bd: 'ink' }) + lg(P, 'symbol', { x: rx + sw - 72 + 16, y: sy + 16, h: 40, fg: C.ink, id: 'cs' });
   return fwFrame(P, s, { sz: g.lead.size });
+}
+
+// ---------------------------------------------------------------- device (5.1): three ruled columns that derive the pattern from the product.
+// One event (a failed delivery, one bar), its retry schedule (what share is still waiting at each try, 0.8 of the last), then the pattern (those shares as bars). Spacing rules run along the foot.
+export function pattern(theme, size, ctx) {
+  const P = kit(theme, size, ctx, theme.ground), g = P.g, a4 = g.a4, K = theme.brand.copy.pattern, T = tn(C.stone), S = K.sched, pad = 24;
+  const step = a4 ? 2 : 4, cw = g.span(step), dy = a4 ? 256 : 224, dh = a4 ? 632 : 296, H0 = a4 ? 416 : 160, fy = a4 ? 920 : 552, fb = dy + dh - pad;
+  const X = [0, 1, 2].map((i) => g.col(i * step)), mono = (o) => t(P, { f: 'm', size: 12, ...o });
+  let s = '';
+  K.cols.forEach(([no, title, body], i) => { s += clauseBody(P, { x: X[i], y: 96, w: cw, no, title, body }); });
+  // 5.1.1 One event: a request log on a Stone field, and the one bar it becomes.
+  s += rect(P, { x: X[0], y: dy, w: cw, h: dh, bg: C.stone });
+  K.log.forEach((l, k) => { s += mono({ x: X[0] + pad, y: dy + pad + k * 16, c: T.ink, h: l }); });
+  s += rect(P, { x: X[0] + pad, y: fb - H0, w: 8, h: H0, bg: C.ink });
+  K.oneBar.forEach((l, k) => { s += mono({ x: X[0] + pad + 24, y: fb - H0 + k * 16, c: k ? T.quiet : T.ink, h: l }); });
+  // 5.1.2 Its retry schedule: ruled table of tries, then the one value that sets the pattern.
+  const rp = a4 ? 56 : 24, x2 = X[1], ty = dy + (a4 ? pad : 16);
+  s += rect(P, { x: x2, y: dy, w: cw, h: dh, bd: 'hair' });
+  S.head.forEach((h, i) => { s += mono({ ...(i === 2 ? { right: x2 + cw - pad } : { x: x2 + pad + (i ? 40 : 0) }), y: ty, c: P.T.quiet, h }); });
+  s += hr(P, x2 + pad, ty + 24, cw - 2 * pad, 'ink');
+  S.rows.forEach(([no, at], i) => {
+    const y = ty + 24 + i * rp;
+    s += hr(P, x2 + pad, y + rp, cw - 2 * pad, 'hair');
+    s += mono({ x: x2 + pad, base: y + rp / 2 + 3 + (a4 ? 0 : 1), h: no }) + mono({ x: x2 + pad + 40, base: y + rp / 2 + 3 + (a4 ? 0 : 1), h: at });
+    s += mono({ right: x2 + cw - pad, base: y + rp / 2 + 3 + (a4 ? 0 : 1), h: `${Math.round(100 * Math.pow(S.k, i))}%` });
+  });
+  const capLines = Math.ceil((K.figNote.length * 8.6) / (cw - 2 * pad)), capY = dy + dh - pad - 16 * capLines, fs = a4 ? 96 : 48;
+  s += t(P, { f: 'd', x: x2 + pad, y: capY - 16 - fs, size: fs, line: fs, h: K.fig });
+  s += t(P, { f: 'm', x: x2 + pad, y: capY, w: cw - 2 * pad, size: 12, line: 16, c: P.T.quiet, h: K.figNote });
+  // 5.1.3 The pattern: the shares as bars, 8 px wide and 8 px apart, each 0.8 of the last.
+  const x3 = X[2];
+  s += rect(P, { x: x3, y: dy, w: cw, h: dh, bg: C.stone });
+  K.patHead.forEach((h, k) => { s += mono({ x: x3 + pad, y: dy + pad + k * 16, c: k ? T.quiet : T.ink, h }); });
+  s += hr(P, x3 + pad, fb, cw - 2 * pad, T.ink) + hr(P, X[0] + pad, fb, cw - 2 * pad, T.ink);
+  s += meter(P, { x: x3 + pad, bottom: fb, h0: H0, width: cw - 2 * pad, fill: C.ink });
+  [0, 1, 2, 3].forEach((i) => { s += mono({ x: x3 + pad + i * 16 - 2, base: fb - heightAt(H0, i) - 8, c: T.ink, h: `${Math.round(100 * Math.pow(S.k, i))}%` }); });
+  if (!a4) s += mono({ right: x3 + cw - pad, base: fb - 24, c: T.ink, h: K.floor });
+  // spacing rules along the foot
+  K.foot.forEach(([no, title, body], i) => { s += clauseBody(P, { x: X[i], y: fy, w: cw, no, title, body }); });
+  return fwFrame(P, s);
 }
 
 // ---------------------------------------------------------------- voice (1.3): the four principles, and the sign-off block they end in

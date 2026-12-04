@@ -193,7 +193,7 @@ export const space = page('bottle', (P, L) => {
   s += rect(P, { x: bx, y: by, w: xs, h: xs, bg: C.bottleRaised }) + tx(P, 'VAL', { x: bx + 6, base: by + xs - 8, c: 'ink', h: 'x' });
   s += tx(P, 'VAL', { x: bx, base: by + bh + 28, c: 'quiet', h: `x = ${xs} px, the height of the c` });
   // minimum sizes at true size (96 dpi: 1 mm = 3.78 px)
-  const mmpx = 96 / 25.4, y0 = a4 ? 800 : 504, bl = y0 + 150, px = a4 ? [40, 220, 380, 520] : [40, 250, 460, 670];
+  const mmpx = 96 / 25.4, y0 = a4 ? 720 : 504, bl = y0 + 150, px = a4 ? [40, 190, 340, 500] : [40, 250, 460, 670];
   s += hr(P, 40, y0, L.R - 40, 'hair') + tx(P, 'SMALL', { x: 40, base: y0 + 30, c: 'quiet', h: 'Smallest sizes' });
   s += wordmark(P, { x: px[0], base: bl, size: Math.round(48 / adv(th, 'd', 700, 'cullet', 1, -0.03)), c: P.T.ink }).html;
   s += tx(P, 'VAL', { x: px[0], base: bl + 28, c: 'quiet', h: 'Wordmark, 48 px' });

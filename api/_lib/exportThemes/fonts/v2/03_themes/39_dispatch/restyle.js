@@ -14,7 +14,7 @@ export function vt(P, x, y, w, h, o) {
   const al = o.va === 'end' ? 'flex-end' : o.va === 'start' ? 'flex-start' : 'center';
   return rect(P, { x, y, w, h, st: `display:flex;align-items:${al};`, html: `<div style="width:100%;font-family:${fam};font-size:${size}px;line-height:${line}px;font-weight:${wt};letter-spacing:0;color:${o.c || INK};${o.st || ''}">${o.html ?? esc(o.h)}</div>` });
 }
-const lineOf = (B) => B.line.split(/\.[\s ]+/).map((p) => p.replace(/\.$/, '') + '.');
+const lineOf = (B) => { const p = B.line.split(/\.[\s ]+/).map((p) => p.replace(/\.$/, '') + '.'); return p.length > 1 ? p : [p[0], '']; };
 const art = (h) => h.replace('class="a lg"', 'data-nocheck class="a lg"');
 
 // ---------------------------------------------------------------- dividers: one 4 x 6 label, filled in a stage more each section
@@ -139,10 +139,10 @@ export const words = mk((P, { g, a4, X }, ctx, theme) => {
       const a = top + i * rh;
       s += hr(P, g.col(0), a + rh - 1, g.inner, i === n - 1 ? INK : HAIR);
       s += mono(P, X(0), a + 18, pad2(i + 1), { c: QUIET });
-      s += t(P, { x: X(1), y: a + 14, w: g.span(5), size: 22, line: 32, c: INK, h: r.write });
-      s += mono(P, X(1), a + rh - 76, H[1], { c: QUIET }) + mono(P, X(3), a + rh - 76, H[2], { c: QUIET });
-      s += t(P, { x: X(1), y: a + rh - 56, w: g.span(2), size: 15, line: 24, c: QUIET, st: 'text-decoration:line-through;', h: r.not });
-      s += t(P, { x: X(3), y: a + rh - 56, w: g.span(3), size: 15, line: 24, c: INK, h: r.why });
+      s += t(P, { x: X(1), y: a + 16, w: g.right - X(1), size: 28, line: 40, c: INK, h: r.write });
+      s += mono(P, X(1), a + rh - 88, H[1], { c: QUIET }) + mono(P, X(3), a + rh - 88, H[2], { c: QUIET });
+      s += t(P, { x: X(1), y: a + rh - 68, w: g.span(2), size: 15, line: 24, c: QUIET, st: 'text-decoration:line-through;', h: r.not });
+      s += t(P, { x: X(3), y: a + rh - 68, w: g.span(3), size: 15, line: 24, c: INK, h: r.why });
     });
   }
   return s;
@@ -282,18 +282,22 @@ export const typeUse = mk((P, { g, a4, X }, ctx, theme) => {
   const hs = a4 ? 40 : 64;
   const els = [
     { k: 'HEADING', u: ui.Display, y: a4 ? 112 : 112, h: hs + 8, draw: (y) => bigCaps(P, { x: g.col(0), y, size: hs, line: hs + 8, h: U.heading }), size: hs },
-    { k: 'STANDFIRST', u: ui.Lead, y: a4 ? 232 : 232, h: 64, draw: (y) => t(P, { x: g.col(0), y, w: tw, size: a4 ? 22 : 24, line: 32, c: INK, h: U.standfirst }) },
-    { k: 'BODY', u: ui.Body, y: a4 ? 392 : 340, h: 120, draw: (y) => t(P, { x: g.col(0), y, w: a4 ? tw : g.span(5), size: a4 ? 15 : 16, line: 24, c: INK, h: U.body }) },
-    { k: 'CAPTION', u: ui.Label, y: a4 ? 620 : 468, h: 16, draw: (y) => t(P, { x: g.col(0), y, w: tw, size: 12, line: 16, c: QUIET, h: U.caption }) },
+    { k: 'STANDFIRST', u: ui.Lead, y: a4 ? 256 : 232, h: 64, draw: (y) => t(P, { x: g.col(0), y, w: tw, size: a4 ? 22 : 24, line: 32, c: INK, h: U.standfirst }) },
+    { k: 'BODY', u: ui.Body, y: a4 ? 408 : 340, h: 120, draw: (y) => t(P, { x: g.col(0), y, w: a4 ? tw : g.span(5), size: a4 ? 15 : 16, line: 24, c: INK, h: U.body }) },
+    // on A4 the caption sits on a card of Docket stock so the 12 px line has a ground to read against
+    { k: 'CAPTION', u: ui.Label, y: a4 ? 576 : 468, h: 16, draw: (y) => (a4 ? rect(P, { x: g.col(0), y: y - 8, w: tw, h: 72, bg: STOCK, bd: INK }) + t(P, { x: g.col(0) + 16, y: y + 12, w: tw - 32, size: 12, line: 16, c: INK, h: U.caption }) : t(P, { x: g.col(0), y, w: tw, size: 12, line: 16, c: QUIET, h: U.caption })) },
   ];
+  const face = (u) => theme.faceInfo[u.f === 'd' ? 0 : u.f === 'm' ? 2 : 1].family;
   let s = '';
   els.forEach((e) => {
     const lineY = e.y + 4;
     s += e.draw(e.y);
     s += hr(P, nx - 16, lineY, nw + 16, INK) + mono(P, nx, lineY + 8, e.k, { c: QUIET }) + mono(P, nx, lineY + 28, `${e.u.size} / ${e.u.line} / ${e.u.weight}`, { c: INK });
-    s += t(P, { f: 'm', x: nx, y: lineY + 48, w: nw, size: 12, line: 16, c: QUIET, h: e.u.use });
+    if (a4) s += mono(P, nx, lineY + 48, face(e.u), { c: INK });
+    s += t(P, { f: 'm', x: nx, y: lineY + (a4 ? 68 : 48), w: nw, size: 12, line: 16, c: QUIET, h: e.u.use });
   });
-  if (a4) rs.rules.forEach(([k, v], i) => { const y = 780 + i * 88; s += hr(P, g.col(0), y, g.inner, HAIR) + mono(P, g.col(0), y + 12, k, { c: QUIET }) + t(P, { x: X(2), y: y + 10, w: g.span(4), size: 15, line: 24, c: INK, h: v }); });
+  if (a4) rs.rules.forEach(([k, v], i) => { const y = 728 + i * 88; s += hr(P, g.col(0), y, g.inner, HAIR) + mono(P, g.col(0), y + 12, k, { c: QUIET }) + t(P, { x: X(2), y: y + 10, w: g.span(4), size: 15, line: 24, c: INK, h: v }); });
+  if (a4) s += hr(P, g.col(0), 728 + rs.rules.length * 88, g.inner, HAIR);
   else rs.rules.forEach(([k, v], i) => { const x = X(i * 4 + 0); s += hr(P, x, 588, g.span(4) - (i < 2 ? 16 : 0), HAIR) + mono(P, x, 600, k, { c: QUIET }) + mono(P, x, 620, v, { c: INK }); });
   return s;
 });
@@ -310,10 +314,10 @@ export const device = mk((P, { g, a4, X }, ctx, theme) => {
     s += hr(P, nx, 432, g.span(3), INK) + mono(P, nx, 444, rs.dos, { c: QUIET });
     D2.dos.forEach((d, i) => { s += t(P, { x: nx, y: 472 + i * 56, w: g.span(3), size: 16, line: 24, c: INK, h: d }); });
   } else {
-    s += theme.hooks.device(P, { x: g.col(0), y: 96, w: g.inner, h: 584 }, 'device');
-    [[rs.what, D2.what], [rs.where, D2.where]].forEach(([k, v], i) => { const x = X(i * 3), y = 720; s += hr(P, x, y, g.span(3), INK) + mono(P, x, y + 12, k, { c: QUIET }) + t(P, { x, y: y + 36, w: g.span(3), size: 15, line: 24, c: INK, h: v }); });
-    s += hr(P, g.col(0), 900, g.inner, INK) + mono(P, g.col(0), 912, rs.dos, { c: QUIET });
-    D2.dos.forEach((d, i) => { s += t(P, { x: X(i * 2), y: 944, w: g.span(2), size: 15, line: 24, c: INK, h: d }); });
+    s += theme.hooks.device(P, { x: g.col(0), y: 96, w: g.inner, h: 656 }, 'device');
+    [[rs.what, D2.what], [rs.where, D2.where]].forEach(([k, v], i) => { const x = X(i * 3), y = 792; s += hr(P, x, y, g.span(3), INK) + mono(P, x, y + 12, k, { c: QUIET }) + t(P, { x, y: y + 36, w: g.span(3), size: 15, line: 24, c: INK, h: v }); });
+    s += hr(P, g.col(0), 904, g.inner, INK) + mono(P, g.col(0), 916, rs.dos, { c: QUIET });
+    D2.dos.forEach((d, i) => { s += t(P, { x: X(i * 2), y: 948, w: g.span(2), size: 15, line: 24, c: INK, h: d }); });
   }
   return s;
 });
@@ -367,15 +371,15 @@ export const contact = mk((P, { g, a4, X }, ctx, theme) => {
 
 // ---------------------------------------------------------------- lines: one label for the primary line, the supporting lines as bare print on the stock
 export const lines = mk((P, { g, a4, X }, ctx, theme) => {
-  const B = theme.brand, L = B.rs.lines, ds = a4 ? 80 : 96, dl = 88;
-  const x0 = g.col(0), x1 = a4 ? g.right : X(8), y0 = 96, y1 = a4 ? 720 : 648, fy = y1 - (a4 ? 80 : 72), fx = a4 ? X(4) : X(5);
+  const B = theme.brand, L = B.rs.lines, ds = a4 ? 104 : 96, dl = a4 ? 112 : 88;
+  const x0 = g.col(0), x1 = a4 ? g.right : X(8), y0 = 96, y1 = a4 ? 768 : 648, fy = y1 - (a4 ? 80 : 72), fx = a4 ? X(4) : X(5);
   let s = rect(P, { x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1, bg: STOCK, bd: INK }) + rect(P, { x: x0, y: y0, w: x1 - x0 + 1, h: 40, bg: INK });
   s += mono(P, x0 + 12, y0 + 12, L.head, { c: D.ink }) + t(P, { f: 'm', x: x0, w: x1 - x0 - 12, ta: 'right', y: y0 + 12, size: 12, c: D.quiet, h: L.size });
   s += bigCaps(P, { x: x0 + 16, y: y0 + 54, w: x1 - x0 - 32, size: ds, line: dl, html: L.rows.map(esc).join('<br>') });
   s += rect(P, { x: x0, y: fy, w: x1 - x0 + 1, h: 1, bg: INK }) + rect(P, { x: fx, y: fy, w: x1 - fx + 1, h: y1 - fy + 1, bg: C.signal, bd: INK });
   s += mono(P, x0 + 12, y1 - 28, L.use, { c: INK }) + mono(P, fx + 12, fy + 10, L.by, { c: INK }) + bigCaps(P, { x: fx + 12, base: y1 - 12, size: 24, line: 32, h: L.byTime });
   B.supports.forEach((sp, i) => {
-    const sx = a4 ? X(i * 3) : X(8) + 32, sw = a4 ? X(3) - X(0) - 16 : g.right - X(8) - 32, sy = a4 ? 776 : y0 + i * 280;
+    const sx = a4 ? X(i * 3) : X(8) + 32, sw = a4 ? X(3) - X(0) - 16 : g.right - X(8) - 32, sy = a4 ? 832 : y0 + i * 280;
     s += rect(P, { x: sx, y: sy, w: sw, h: 1, bg: INK }) + mono(P, sx, sy + 12, `${L.supporting} ${i + 1}`, { c: QUIET });
     s += bigCaps(P, { x: sx, y: sy + 40, w: sw, size: 24, line: 32, h: sp.t }) + mono(P, sx, sy + (a4 ? 148 : 156), sp.use.toUpperCase(), { c: QUIET });
   });
