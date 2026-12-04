@@ -6059,7 +6059,7 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
                 <div className="ig-mysec-actions">
                   {addIconButton}
                   {icons.length > 0 && (
-                    <button type="button" className="ig-rail-clear" onClick={handleClearCustom} title="Clear all saved icons">
+                    <button type="button" className="ig-rail-clear" onClick={handleClearCustom} aria-label="Clear all saved icons" title="Clear all saved icons">
                       <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></svg>
                       Clear all
                     </button>
@@ -6086,7 +6086,7 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
               <div className="ig-mysec-head">
                 <h3 className="ig-mysec-title">Recently copied</h3>
                 {visibleRecents.length > 0 && (
-                  <button type="button" className="ig-rail-clear" onClick={handleClearRecents} title="Clear recently copied">
+                  <button type="button" className="ig-rail-clear" onClick={handleClearRecents} aria-label="Clear all recently copied icons" title="Clear recently copied">
                     <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></svg>
                     Clear all
                   </button>
