@@ -41,7 +41,7 @@
 .hx button:focus-visible { outline: 2px solid #EFEEEA; outline-offset: 3px; }
 .hx-h2:focus-visible { outline: 2px solid #EFEEEA; outline-offset: 6px; }
 
-.hx-wrap { max-width: 1336px; margin: 0 auto; }
+.hx-wrap { max-width: calc(1336px * var(--ws, 1)); margin: 0 auto; }
 
 /* ── Heading ─────────────────────────────────────────────────────────────── */
 .hx-head { text-align: center; }

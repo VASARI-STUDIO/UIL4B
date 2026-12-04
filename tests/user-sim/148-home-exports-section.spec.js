@@ -3,7 +3,7 @@
 // Three stacked cards (.hx-card): card 1 picks a piece (palette, type scale,
 // images, icons) and a format and copies the file; card 2 brings one of the
 // export files forward; card 3 picks one of three sample projects. The export
-// themes switch ships off, so card 2 shows the three exports the app makes today.
+// themes switch is on, so card 2 shows what the export dialog offers and its three themed documents.
 // From 1024 wide and 688 tall the cards stack: each docks 12px lower than the one
 // before and a covered card does not change. Anywhere smaller they are a plain column.
 //
@@ -212,9 +212,11 @@ test('card 2 lists the exports a theme offers, and the caption names the theme',
     // Red if exportRows or exportCopy stop following EXPORT_THEMES_LIVE, or the brand kit gets a row of its own.
     await expect(docRows(page)).toHaveCount(3)
     const rows = (await docRows(page).allInnerTexts()).map(squash)
-    expect(rows[0]).toMatch(/^Brand guidelines .*Free in 3 themes$/)
+    expect(rows[0]).toMatch(/^Brand guidelines 12 to 33 pages, as PDF or HTML Free in 3 themes$/)
     expect(rows[1]).toMatch(/^HTML brand book .*with the brand kit inside.*Pro$/)
-    expect(rows[2]).toMatch(/^UI kit .*Free in Standards$/)
+    expect(rows[2]).toMatch(/^UI kit One zip: 25 pages, a code package and an example app Free in Standards$/)
+    // Red if the paragraph goes back to claiming "three exports" instead of the dialog's own list.
+    await expect(card(page, 1).locator('.hx-say > p').first()).toHaveText('Your colour, type and spacing leave as nine exports in four groups: branding, UI, image and code. Choose from twenty-seven themes for the guidelines, brand book, style guide and UI kit.')
     await expect(card(page, 1).locator('.hx-cap')).toHaveText('Kerbside, a sample brand, in the Presentation theme. Set in Archivo and IBM Plex Sans.')
     await expect(card(page, 1).locator('.hx-note')).toHaveText('Label, Swiss Field and Flyleaf are the Free themes.')
   } finally {

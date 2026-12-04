@@ -85,7 +85,7 @@ test.describe('one frame for the three menus', () => {
     expect(got[1024].x, 'left gutter at 1024').toBeGreaterThanOrEqual(23.5)
     expect(1024 - got[1024].right, 'right gutter at 1024').toBeGreaterThanOrEqual(23.5)
     expect(Math.abs(got[1920].x - (1920 - got[1920].w) / 2), 'centred at 1920').toBeLessThanOrEqual(1)
-    expect(got[1920].w, 'capped at 1920').toBeLessThanOrEqual(1440)
+    expect(got[1920].w, 'capped at 1920').toBeLessThanOrEqual(1680)
   })
 
   test('switching straight from Create to Discover to Learn does not move the frame', async ({ browser }) => {

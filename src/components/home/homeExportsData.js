@@ -14,6 +14,8 @@ import {
   isGroupPro,
   themeExports,
 } from '../../config/exportFormats.js'
+import { EXPORT_TYPES } from '../../config/dialogExport.js'
+import { GUIDELINES_ONLY_PAGES, GUIDELINES_PAGES, UI_KIT_PAGES, themedFile } from '../../config/exportThemePicker.js'
 import { ratio } from '../spectrum/spectrumKit.js'
 
 // Kerbside's primary. Every colour on the card is derived from it.
@@ -61,11 +63,11 @@ export function freeTagFor(exportId) {
 export function exportRows(live = EXPORT_THEMES_LIVE) {
   if (live) {
     const byId = Object.fromEntries(EXPORT_THEME_EXPORTS.map((e) => [e.id, e]))
-    const pages = byId['brand-guidelines'].guidelinesPages
+    // The guidelines run from the short themes' page count to the full set; the PDF opens in a print window.
     const sub = {
-      'brand-guidelines': `${pages} pages, as PDF and print-ready HTML`,
-      'brand-book': 'A small site that works offline, with the brand kit inside',
-      'ui-kit': 'A designed document and a code package',
+      'brand-guidelines': `${GUIDELINES_ONLY_PAGES} to ${GUIDELINES_PAGES} pages, as PDF or HTML`,
+      'brand-book': 'An offline HTML site with the brand kit inside, or PDF and PNG pages',
+      'ui-kit': `One zip: ${UI_KIT_PAGES} pages, a code package and an example app`,
     }
     return ['brand-guidelines', 'brand-book', 'ui-kit'].map((id) => ({
       id,
@@ -85,12 +87,29 @@ export function exportRows(live = EXPORT_THEMES_LIVE) {
   }))
 }
 
+const joinAnd = (items) => (items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`)
+// Lower-case the first word, but leave an initialism such as "UI" alone.
+const lowerFirst = (n) => (/^[A-Z]{2}/.test(n) ? n : n.charAt(0).toLowerCase() + n.slice(1))
+
+// ships with the export themes
+// What the export dialog offers, read from its own list: the groups on its rail, the tabs under them, and the tabs
+// whose files take a theme.
+export function dialogOffer() {
+  const tabs = EXPORT_TYPES.flatMap((t) => t.categories)
+  return {
+    groups: EXPORT_TYPES.map((t) => t.name),
+    tabCount: tabs.length,
+    themed: tabs.filter((c) => c.files.some((f) => themedFile(f))).map((c) => c.name),
+  }
+}
+
 // ships with the export themes
 // Card 2's paragraph and note.
 export function exportCopy(live = EXPORT_THEMES_LIVE) {
   if (live) {
+    const offer = dialogOffer()
     return {
-      body: `Your colour, type and spacing leave as ${THEME_FACTS.exportsPerThemeWord} exports: brand guidelines, an HTML brand book with the brand kit inside, and a UI kit. Choose from ${THEME_FACTS.countWord} themes, each with its own look.`,
+      body: `Your colour, type and spacing leave as ${numberWord(offer.tabCount)} exports in ${numberWord(offer.groups.length)} groups: ${joinAnd(offer.groups.map(lowerFirst))}. Choose from ${THEME_FACTS.countWord} themes for the ${joinAnd(offer.themed.map(lowerFirst))}.`,
       // The card has a fixed height, so its note is one line and the row tags say what is free in which theme.
       note: `${THEME_FACTS.freeThemesLine}.`,
     }

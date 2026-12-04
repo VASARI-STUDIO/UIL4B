@@ -1,4 +1,4 @@
-// Every "Start your 7-day free trial" button opens the one Pro sign-up layer
+// Every "Start 7-day free trial" button opens the one Pro sign-up layer
 // (`?up=1..3`) instead of leaving for /plans or /checkout.
 //
 //   1  home plans CTA, signed out: layer at step 1, close keeps the scroll, Back closes it
@@ -28,7 +28,7 @@ async function reachHomeCta(page, path = '/') {
   await homeSectionsLoaded(page)
   const cta = homeCta(page)
   await cta.scrollIntoViewIfNeeded()
-  await expect(cta, 'the home button never got its trial wording').toHaveText('Start your 7-day free trial')
+  await expect(cta, 'the home button never got its trial wording').toHaveText('Start 7-day free trial')
   return cta
 }
 
