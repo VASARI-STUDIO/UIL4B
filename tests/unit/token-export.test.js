@@ -652,3 +652,16 @@ test('modes on: the JSON keeps each dark value in $extensions[com.uil4b].dark, a
   }
   assert.equal(doc.color.primary['500'].$extensions, undefined, 'a plain tint has no dark value')
 })
+
+// A role's plain name carries the Base step the page chose (400, 500 or 600),
+// not a fixed 500.
+test('--color-<role> is the saved Base step, and 500 when none is saved', async () => {
+  const { buildTokensCss } = await import('../../src/utils/designTokens.js')
+  const { STATE_PRESETS } = await import('../../src/data/semanticPresets.js')
+  const at = (design) => buildTokensCss(design, { projectName: 'x', watermark: false })
+  const value = (css, name) => (css.match(new RegExp(`^\s+${name}:\s*([^;]+);`, 'm')) || [])[1]
+  const green = STATE_PRESETS.success[1].shades.map((h) => h.toLowerCase())
+  assert.equal(value(at({ states: { success: 1, baseStep: '600' } }), '--color-success'), green[6])
+  assert.equal(value(at({ states: { success: 1, baseStep: '400' } }), '--color-success'), green[4])
+  assert.equal(value(at({ states: { success: 1 } }), '--color-success'), green[5])
+})

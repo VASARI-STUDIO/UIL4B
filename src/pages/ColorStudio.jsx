@@ -196,7 +196,7 @@ export default function ColorStudio({ onCopy, toast }) {
   // Copy tokens stays free forever. See src/hooks/useExportGate.js.
   const gatedDownload = useGatedDownload()
   const { theme } = useTheme()
-  const { design, setPalette, setStates, setTints, setGradient, saveProject, projects, loadProject, overwriteProject, canSaveProjects } = useProject()
+  const { design, setPalette, setStates, setTints, setGradient, saveProject, projects, loadProject, overwriteProject, canSaveProjects, remountTool } = useProject()
 
   const [undoToast, setUndoToast] = useState(null)
   const undoTimerRef = useRef(null)
@@ -250,7 +250,9 @@ export default function ColorStudio({ onCopy, toast }) {
   const [initial] = useState(() => initialStates(design?.states))
   const [stateColors, setStateColors] = useState(initial.roles)
   const [infoHue, setInfoHue] = useState(initial.infoHue)
-  const [baseStep, setBaseStep] = useState(5)
+  // The Base step is stored with the roles (design.states.baseStep) as '400', '500' or '600';
+  // the page holds its index into the ten steps.
+  const [baseStep, setBaseStep] = useState(() => Math.max(0, STATE_LABELS.indexOf(initial.baseStep)))
   const [activeColorIdx] = useState(() => design?.palette?.activeIdx || 0)
   const [locked] = useState(() => new Set(design?.palette?.locked || []))
   const [cbMode] = useState('normal')  // 'normal' | one of CB_MODES
@@ -333,10 +335,16 @@ export default function ColorStudio({ onCopy, toast }) {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [baseColor, harmony, mode, JSON.stringify(globalAdjust), extraColors, JSON.stringify(overrides), activeColorIdx, allColors.join(',')])
 
+  // The first run only restates what the project already holds (the page was
+  // seeded from it), so it writes nothing: a stale copy can never overwrite the
+  // project that was just opened.
+  const statesWroteRef = useRef(false)
   useEffect(() => {
+    const first = !statesWroteRef.current
+    statesWroteRef.current = true
     // `pending: undefined` because setStates MERGES into the saved states — a
     // saved retired key would otherwise ride along forever. JSON drops it.
-    setStates({ ...stateColors, infoHue, pending: undefined })
+    if (!first) setStates({ ...stateColors, infoHue, baseStep: STATE_LABELS[baseStep], pending: undefined })
     // Cache resolved state shades to localStorage so the global style-guide
     // export (in TopBar) can include them without needing STATE_PRESETS.
     try {
@@ -346,7 +354,7 @@ export default function ColorStudio({ onCopy, toast }) {
       localStorage.setItem('vs-state-shades', JSON.stringify(resolved))
     } catch { /* ignore */ }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [stateColors, infoHue])
+  }, [stateColors, infoHue, baseStep])
 
   // The gradient editor is gone from this page, but this state is NOT dead: the
   // effect below still runs on every mount and writes the gradient through to
@@ -946,6 +954,8 @@ export default function ColorStudio({ onCopy, toast }) {
                   onClick={() => {
                     // Unsaved work that was put aside has its own toast (with Undo); it names this project.
                     const putAside = loadProject(p.id)
+                    // The page reads the project once, as it opens: open it again on the one just loaded.
+                    if (putAside !== null) remountTool()
                     closeSaveMenu()
                     if (putAside === null) toast?.(`Couldn't open ${p.name}. It may have been deleted on another device.`)
                     else if (!putAside) toast?.('Loaded: ' + p.name)

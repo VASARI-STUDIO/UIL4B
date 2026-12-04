@@ -17,7 +17,8 @@
 //                           project's saved tint settings (design.tints) by the
 //                           same generator that writes design.tints.scale
 //   color.<state>.<step>    semantic colours — success, warning, error, info —
-//                           steps 50–900, resolved from design.states
+//                           steps 50–900, resolved from design.states; color.<state>
+//                           itself is the Base step (design.states.baseStep, 500 by default)
 //   color.<interface role>  background, surface, on-surface, on-surface.muted,
 //                           border, primary.hover, on-primary, focus, disabled,
 //                           on-disabled (systemRoles.js); an alias of the palette
@@ -54,7 +55,7 @@ import { SITE_ORIGIN } from './routeMeta.js'
 import { paletteRole, kitPalette, kitSemantic, interfaceRoles, ROLE_TOKENS } from './systemRoles.js'
 import { darkInterfaceRoles } from './semanticModes.js'
 import { tintConfigFor, DEFAULT_DESIGN } from '../data/designDefaults.js'
-import { semanticShades, SEMANTIC_ROLES, SEMANTIC_STEPS, SEMANTIC_LABELS } from '../data/semanticPresets.js'
+import { semanticShades, readSemanticStates, SEMANTIC_ROLES, SEMANTIC_STEPS, SEMANTIC_LABELS } from '../data/semanticPresets.js'
 import { gradientCss } from '../data/gradientGallery.js'
 
 const CREDIT = `Made with UIL4B: ${SITE_ORIGIN}`
@@ -120,8 +121,11 @@ export function designTokens(design) {
   })
 
   // Semantic colours.
+  // Each role's plain name is its Base step (500 unless the page chose 400 or 600).
   const shades = semanticShades(design?.states)
+  const baseAt = SEMANTIC_STEPS.indexOf(readSemanticStates(design?.states).baseStep)
   for (const role of SEMANTIC_ROLES) {
+    add(['color', role, '$root'], 'color', lower(shades[role][baseAt]))
     shades[role].forEach((hex, k) => add(['color', role, SEMANTIC_STEPS[k]], 'color', lower(hex)))
   }
 
@@ -129,7 +133,7 @@ export function designTokens(design) {
   // tint token when there is one: palette colours first, then semantic, then tints.
   if (d.palette.length) {
     const named = tokens.filter((t) => t.type === 'color')
-    const rank = (t) => (t.path[t.path.length - 1] === '$root' ? 0 : SEMANTIC_ROLES.includes(t.path[1]) ? 1 : 2)
+    const rank = (t) => (SEMANTIC_ROLES.includes(t.path[1]) ? 1 : t.path[t.path.length - 1] === '$root' ? 0 : 2)
     const source = new Map()
     for (const t of [...named].sort((a, b) => rank(a) - rank(b))) if (!source.has(t.value)) source.set(t.value, t.path)
     const palette = kitPalette(design)

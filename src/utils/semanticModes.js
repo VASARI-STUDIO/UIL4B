@@ -15,6 +15,8 @@
 //                page colour)
 //   primary.hover  the stop one step lighter than the fill
 //   focus        the information colour's 400 stop, or the nearest that holds 3:1
+//   meets        { primary, focus }: false when no step holds the ratio; the step
+//                with the highest ratio is used then
 //
 // WHY THESE ARE NOT THE uiSystem.js SCHEMES. uiSystem.js builds light and dark
 // schemes for a seed colour from its own neutral ramp. A saved design holds no
@@ -45,13 +47,23 @@ const lum = (hex) => {
   return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]
 }
 
-/** The step of `scale` nearest `preferred` whose colour holds `minimum` against `ground`, or null. */
-function nearestStep(scale, preferred, ground, minimum) {
+/**
+ * The step of `scale` nearest `preferred` whose colour holds `minimum` against
+ * `ground`. When no step holds it, the step with the highest ratio, with
+ * `meets: false` so the caller can say so instead of accepting it silently.
+ * `scale` is keyed by step name; steps it lacks are skipped.
+ */
+export function pickStep(scale, preferred, ground, minimum) {
   const at = TINT_STEPS.indexOf(preferred)
   const ranked = TINT_STEPS
     .map((step, i) => ({ step, i }))
+    .filter(({ step }) => scale[step])
     .sort((a, b) => Math.abs(a.i - at) - Math.abs(b.i - at) || a.i - b.i)
-  return ranked.find(({ step }) => contrast(scale[step], ground) >= minimum)?.step ?? null
+    .map(({ step }) => ({ step, ratio: contrast(scale[step], ground) }))
+  const hit = ranked.find((r) => r.ratio >= minimum)
+  if (hit) return { ...hit, meets: true }
+  const best = ranked.reduce((a, b) => (b.ratio > a.ratio ? b : a))
+  return { ...best, meets: false }
 }
 
 /**
@@ -70,13 +82,14 @@ export function darkInterfaceRoles(palette, states) {
   const surface = up(mixHex(background, text, 0.07))
   const onSurface = up(text)
 
-  const fillStep = nearestStep(scale, '300', background, 4.5) || '300'
+  const picked = pickStep(scale, '300', background, 4.5)
+  const fillStep = picked.step
   const fill = up(scale[fillStep])
   const hoverStep = TINT_STEPS[Math.max(0, TINT_STEPS.indexOf(fillStep) - 1)]
 
   const info = semanticShades(states).info
-  const infoAt = (step) => info[SEMANTIC_STEPS.indexOf(step)]
-  const focusStep = ['400', '300', '500', '200', '600'].find((s) => contrast(infoAt(s), background) >= 3) || '400'
+  const infoScale = Object.fromEntries(SEMANTIC_STEPS.map((step, i) => [step, info[i]]))
+  const ring = pickStep(infoScale, '400', background, 3)
 
   const disabled = up(mixHex(background, onSurface, 0.14))
   return {
@@ -88,8 +101,11 @@ export function darkInterfaceRoles(palette, states) {
     primary: fill,
     primaryHover: up(scale[hoverStep]),
     onPrimary: makeOn(background)(fill),
-    focus: up(infoAt(focusStep)),
+    focus: up(infoScale[ring.step]),
     disabled,
     onDisabled: quietInk(onSurface, disabled, [disabled]),
+    // Whether the action fill and the focus ring reach the ratio they are chosen
+    // for. A palette that cannot is returned at its best step, and says so.
+    meets: { primary: picked.meets, focus: ring.meets },
   }
 }

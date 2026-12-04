@@ -55,3 +55,15 @@ test('selections resolve: preset index, custom hue, purple Information, fallback
     { roles: { success: 1, warning: 0, error: 0, info: 3 }, infoHue: 'purple' })
   assert.equal(readSemanticStates({ infoHue: 'green' }).infoHue, 'blue')
 })
+
+// The Base step is stored with the roles: it is the step each role exports as
+// its plain `--color-<role>` name, so it has to survive a save and a reload.
+test('the Base step is read from the saved states, defaults to 500, and ignores anything else', () => {
+  assert.equal(readSemanticStates({ baseStep: '600' }).baseStep, '600')
+  assert.equal(readSemanticStates({ baseStep: '400' }).baseStep, '400')
+  assert.equal(readSemanticStates(undefined).baseStep, '500')
+  assert.equal(readSemanticStates({}).baseStep, '500')
+  for (const junk of ['700', 600, null, 'x', {}, '']) {
+    assert.equal(readSemanticStates({ baseStep: junk }).baseStep, '500', `junk ${JSON.stringify(junk)}`)
+  }
+})
