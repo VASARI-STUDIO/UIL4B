@@ -363,6 +363,12 @@ export function buildTokensCss(design, { projectName = 'Design System', watermar
     ` * ${commentSafe(projectName)}: design tokens`,
     ` * Generated ${localDate(date)}.`,
     ' *',
+    ...(scope === 'semantic' ? [
+    ' * Naming',
+    ' *   --color-<state>-<step>       semantic colour, steps 50–900; states:',
+    ` *                                ${semantic}`,
+    ' *                                (e.g. --color-success-500)'
+    ] : [
     ' * Naming',
     ' *   --color-<role>               palette colour; roles: primary, secondary,',
     ' *                                accent, subtle, deep, alternative-<n>',
@@ -386,7 +392,8 @@ export function buildTokensCss(design, { projectName = 'Design System', watermar
     ' *   --letter-spacing-heading, --letter-spacing-body  (em)',
     ' *   --gradient-brand',
     ' *   .text-<step>                 a text style: family, size, weight, line height',
-    ' *                                and letter spacing from the variables above',
+    ' *                                and letter spacing from the variables above'
+    ]),
     ' *',
     ' * Colours are lower-case hex. The same tokens are in the JSON (DTCG) export: each',
     ' * name here is the JSON token path joined with hyphens.',
