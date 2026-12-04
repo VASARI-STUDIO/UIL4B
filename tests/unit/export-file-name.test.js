@@ -115,10 +115,17 @@ test('the tools save through fileName', () => {
   for (const [file, artefact] of [
     ['src/pages/PaletteBuilder.jsx', "'palette', 'png'"],
     ['src/pages/GradientGenerator.jsx', "'gradient', 'svg'"],
-    ['src/pages/ColorStudio.jsx', "'colour-system', 'html'"],
-    ['src/pages/ColorStudio.jsx', "'colour-system', 'css'"],
     ['src/pages/TintTool.jsx', "stem, 'css'"],
   ]) assert.ok(read(file).includes(`fileName(design?.name, ${artefact})`), `${file} does not name ${artefact} through fileName`)
+})
+
+// Semantic Colour no longer names a file itself: Export opens the shared export dialog on
+// the CSS code preset, and the runner (tested below) names whatever that saves.
+test('Semantic Colour exports through the shared dialog, not a file name of its own', () => {
+  const page = read('src/pages/ColorStudio.jsx')
+  assert.match(page, /resolvePreset\(\{ type: 'code', file: 'css' \}\)/, 'Export no longer opens the CSS code preset')
+  assert.match(page, /<ExportDialog[\s\S]*?preset=\{EXPORT_PRESET\}/, 'Export no longer renders the shared dialog with that preset')
+  assert.doesNotMatch(page, /\.download\s*=|fileName\(/, 'the page names a download of its own again')
 })
 
 test('the export runner names every file through the helper', () => {

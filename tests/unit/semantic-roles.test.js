@@ -17,56 +17,73 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { stripJs as strip } from '../helpers/strip-comments.js'
+import { STATE_PRESETS, INFO_PURPLE, SEMANTIC_ROLES, resolveStateShades } from '../../src/data/semanticPresets.js'
 
-const studio = readFileSync(new URL('../../src/pages/ColorStudio.jsx', import.meta.url), 'utf8')
 const css = readFileSync(new URL('../../src/styles/global.css', import.meta.url), 'utf8')
 
 // Comments are stripped before any assertion about source text: a recent agent
 // was fooled by a comment above the code it was checking, and this file talks
 // about --pending at length in prose.
-const studioCode = strip(studio)
+//
+// The page's data lives in components/semantic: the sets and the role meta in
+// config.js, the picks and the shades they resolve in useSemanticRoles.js. config.js
+// imports the data modules without a file extension, which plain Node cannot load,
+// so its two literals are cut out of the source and EVALUATED: the assertions below
+// run on the real objects, not on a regex over their text.
+const configCode = strip(readFileSync(new URL('../../src/components/semantic/config.js', import.meta.url), 'utf8'))
+const hookCode = strip(readFileSync(new URL('../../src/components/semantic/useSemanticRoles.js', import.meta.url), 'utf8'))
 // The ramps, the role list and the purple family live in the shared module
 // the tool imports (and the token export reads).
 const presetsCode = strip(readFileSync(new URL('../../src/data/semanticPresets.js', import.meta.url), 'utf8'))
 const cssCode = strip(css)
+
+// A top-level literal ('[' or '{') declared as "const NAME = ", up to its closing
+// bracket at the start of a line.
+function literal(code, name) {
+  const at = code.indexOf('const ' + name + ' =')
+  assert.ok(at >= 0, name + ' is not declared in config.js')
+  const body = code.slice(code.indexOf('=', at) + 1)
+  const open = body.trimStart()[0]
+  const close = open === '[' ? '\n]' : '\n}'
+  const end = body.indexOf(close)
+  assert.ok(end > 0, name + ' has no closing bracket at a line start')
+  return new Function('return ' + body.slice(0, end + 2))()
+}
+const STATE_BUNDLES = literal(configCode, 'STATE_BUNDLES')
+const STATE_META = literal(configCode, 'STATE_META')
 
 // FOUR ROLES. Pending is not a state: Information carries the underway
 // meaning, and offers a purple family beside blue. The app-wide --pending
 // token is retired too (tests 4-6).
 const ROLES = ['success', 'warning', 'error', 'info']
 
-function bundleConfigs() {
-  const block = studioCode.slice(studioCode.indexOf('const STATE_BUNDLES'))
-  const end = block.indexOf('\n]')
-  return [...block.slice(0, end).matchAll(/config:\s*\{([^}]*)\}/g)].map(m => m[1])
-}
-
-test('1 · every premade pack names every one of the four roles', () => {
-  const configs = bundleConfigs()
-  assert.ok(configs.length >= 7, `expected the 7 shipped bundles, saw ${configs.length}`)
-  for (const cfg of configs) {
+test('1 · every premade pack names every one of the four roles, with a real preset for each', () => {
+  assert.ok(STATE_BUNDLES.length >= 7, `expected the 7 shipped bundles, saw ${STATE_BUNDLES.length}`)
+  for (const bundle of STATE_BUNDLES) {
     for (const role of ROLES) {
-      assert.match(cfg, new RegExp(`\\b${role}\\s*:`), `a bundle is missing "${role}": ${cfg.trim()}`)
+      const idx = bundle.config[role]
+      assert.ok(Number.isInteger(idx), `${bundle.name} is missing "${role}"`)
+      assert.ok(idx >= 0 && idx < STATE_PRESETS[role].length, `${bundle.name}.${role} = ${idx} is not a preset`)
     }
+    assert.deepEqual(Object.keys(bundle.config).sort(), [...ROLES].sort(), bundle.name + ' names a role that does not exist')
+    // The purple family has to offer the preset the bundle points at.
+    assert.ok(Number.isInteger(bundle.purple) && bundle.purple < INFO_PURPLE.length, bundle.name + ' has no purple preset')
   }
+  const names = STATE_BUNDLES.map((b) => b.name)
+  assert.equal(new Set(names).size, names.length, 'two bundles share a name: ' + names.join(', '))
 })
 
 test('2 · every role has a ramp, a label, an intent and a non-colour cue', () => {
-  const meta = studioCode.slice(studioCode.indexOf('const STATE_META'))
-  const metaBlock = meta.slice(0, meta.indexOf('\n}'))
-  const presets = presetsCode.slice(presetsCode.indexOf('export const STATE_PRESETS'))
+  assert.deepEqual(Object.keys(STATE_META), ROLES, 'STATE_META is not the four roles in order')
   for (const role of ROLES) {
-    assert.match(metaBlock, new RegExp(`${role}:\\s*\\{[^}]*label:`), `${role} has no label`)
-    assert.match(metaBlock, new RegExp(`${role}:\\s*\\{[^}]*cue:`), `${role} has no cue`)
-    assert.match(metaBlock, new RegExp(`${role}:\\s*\\{[^}]*intent:`), `${role} has no intent`)
-    assert.match(presets, new RegExp(`\\n\\s{2}${role}:\\s*\\[`), `${role} has no preset ramps`)
+    const m = STATE_META[role]
+    assert.ok(m.label && m.cue && m.intent, role + ' is missing a label, cue or intent')
+    assert.equal(STATE_PRESETS[role][0].shades.length, 10, role + ' has no ten-step preset ramp')
   }
 })
 
 test('3 · the cues stay distinguishable without colour (WCAG 1.4.1)', () => {
-  const meta = studioCode.slice(studioCode.indexOf('const STATE_META'))
-  const cues = [...meta.slice(0, meta.indexOf('\n}')).matchAll(/cue:\s*'([^']+)'/g)].map(m => m[1])
-  assert.equal(cues.length, ROLES.length, 'one cue per role')
+  const cues = ROLES.map((r) => STATE_META[r].cue)
   assert.equal(new Set(cues).size, cues.length, `two roles share a cue: ${cues.join(' ')}`)
 })
 
@@ -119,8 +136,10 @@ test('6 · the states pending used to paint are the Information blue now, never 
 
 test('7 · the guards above are real, so this file cannot pass by being toothless', () => {
   // Each assertion is re-run against a deliberately broken copy of its input.
-  const brokenBundle = 'config: { success: 1, warning: 0, error: 0 }'
-  assert.doesNotMatch(brokenBundle, /\binfo\s*:/, 'test 1 would not catch a bundle missing info')
+  const brokenBundle = { name: 'Broken', config: { success: 1, warning: 0, error: 0 }, purple: 0 }
+  assert.notDeepEqual(Object.keys(brokenBundle.config).sort(), [...ROLES].sort(), 'test 1 would not catch a bundle missing info')
+  assert.equal(literal('const X = [\n  { a: 1 },\n]', 'X').length, 1, 'the literal reader cannot read an array')
+  assert.throws(() => literal('const Y = 1', 'Y'), 'the literal reader accepts a non-literal')
   // Test 4's pattern really does see a declaration and a consumer.
   assert.match('x{--pending:#7c3aed}', /--pending\s*:/)
   assert.match('color:var(--pending)', /var\(--pending\)/)
@@ -132,30 +151,31 @@ test('7 · the guards above are real, so this file cannot pass by being toothles
 
 // ── Pending removed from the tool, purple offered for Information ─────────
 test('8 · pending is gone from the semantic set: no bundle, preset, meta or export names it', () => {
-  const bundles = bundleConfigs()
-  assert.ok(bundles.length >= 7, 'the bundles were read')
-  for (const cfg of bundles) assert.doesNotMatch(cfg, /\bpending\s*:/, `a bundle still names pending: ${cfg.trim()}`)
-  const meta = studioCode.slice(studioCode.indexOf('const STATE_META'))
-  assert.doesNotMatch(meta.slice(0, meta.indexOf('\n}')), /\bpending\s*:/, 'STATE_META still has a pending role')
-  const presets = presetsCode.slice(presetsCode.indexOf('export const STATE_PRESETS'))
-  assert.doesNotMatch(presets.slice(0, presets.indexOf('\n}')), /\n\s{2}pending:\s*\[/, 'STATE_PRESETS still has pending ramps')
+  for (const bundle of STATE_BUNDLES) assert.ok(!('pending' in bundle.config), bundle.name + ' still names pending')
+  assert.ok(!('pending' in STATE_META), 'STATE_META still has a pending role')
+  assert.ok(!('pending' in STATE_PRESETS), 'STATE_PRESETS still has pending ramps')
   // Every export and the cached shades iterate ROLE_IDS, the shared four.
-  assert.match(studioCode, /SEMANTIC_ROLES as ROLE_IDS/, 'the tool no longer takes its roles from semanticPresets')
-  const ids = presetsCode.match(/const SEMANTIC_ROLES = Object\.freeze\(\[([^\]]*)\]/)
-  assert.ok(ids, 'SEMANTIC_ROLES is not declared')
-  assert.deepEqual(ids[1].split(',').map((x) => x.trim().replace(/'/g, '')), ROLES)
+  assert.match(configCode, /SEMANTIC_ROLES as ROLE_IDS/, 'the tool no longer takes its roles from semanticPresets')
+  assert.deepEqual([...SEMANTIC_ROLES], ROLES)
+  assert.match(hookCode, /ROLE_IDS\.map\(\(r\) => \[r, resolveStateShades/, 'the cached shades no longer iterate the shared roles')
 })
 
 test('9 · Information offers purple as the alternative to blue, and it reaches the resolver', () => {
   assert.match(presetsCode, /export const INFO_PURPLE = \[/, 'there is no purple family for Information')
-  const purple = presetsCode.slice(presetsCode.indexOf('export const INFO_PURPLE'))
-  const names = [...purple.slice(0, purple.indexOf('\n]')).matchAll(/name:\s*'([^']+)'/g)].map((m) => m[1])
+  const names = INFO_PURPLE.map((p) => p.name)
   assert.ok(names.includes('Purple') && names.includes('Violet'), `purple family is ${names.join(', ')}`)
-  // The resolver switches family on the Information hue, and every export
-  // passes that hue through.
-  assert.match(studioCode, /state === 'info' && infoHue === 'purple' \? INFO_PURPLE/)
-  const exportCalls = studioCode.match(/resolveStateShades\([^)]*\)/g) || []
-  const withoutHue = exportCalls.filter((c) => !/infoHue|function/.test(c) && !/sel, infoHue/.test(c))
+  // BEHAVIOUR: a bundle keeps its character in either family, so the purple index each
+  // one names must resolve to that purple preset, and differ from the blue one's ramp.
+  for (const bundle of STATE_BUNDLES) {
+    assert.deepEqual(resolveStateShades('info', bundle.purple, 'purple'), INFO_PURPLE[bundle.purple].shades, bundle.name)
+    assert.notDeepEqual(resolveStateShades('info', bundle.purple, 'purple'), resolveStateShades('info', bundle.purple, 'blue'), bundle.name + ' purple equals blue')
+  }
+  // Source: the page's preset list and its resolver both switch on the Information hue,
+  // and every resolver call passes that hue through.
+  assert.match(configCode, /state === 'info' && infoHue === 'purple' \? INFO_PURPLE/)
+  const calls = hookCode.match(/resolveStateShades\([^)]*\)/g) || []
+  assert.ok(calls.length >= 2, 'expected the cache write and shadesOf to call the resolver')
+  const withoutHue = calls.filter((c) => !/infoHue/.test(c))
   assert.deepEqual(withoutHue, [], `a resolveStateShades call ignores the Information hue: ${withoutHue.join(' | ')}`)
 })
 
