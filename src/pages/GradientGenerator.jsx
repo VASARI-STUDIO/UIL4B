@@ -2314,10 +2314,13 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
                   onLockedPress={guardEdit}
                 />
                 <LockBtn on={locks.angle} onClick={() => toggleGeometryLock('angle')} className="grd-geo-lock grd-angle-lock" label={keepLabel(locks.angle, `the angle (${Math.round(angle)}°)`)} />
+                {/* A conic gradient has both. On a phone its centre shares the angle's row, so every type
+                    draws one row; wider, the centre takes its own row beside Interpolation (see gradient.css). */}
+                {caps.centre && <div className="grd-centre-in-angle"><CentreFields centre={layouts.centre} onChange={setCentre} locked={editLocked} onLockedPress={guardEdit} /></div>}
               </div>
             )}
             {caps.centre && (
-              <div className={`grd-row grd-row--angle grd-row--centre${shapeMoot ? ' is-moot' : ''}`}>
+              <div className={`grd-row grd-row--centre${angleActive ? ' is-with-angle' : ''}${shapeMoot ? ' is-moot' : ''}`}>
                 <CentreFields centre={layouts.centre} onChange={setCentre} locked={editLocked} onLockedPress={guardEdit} />
               </div>
             )}

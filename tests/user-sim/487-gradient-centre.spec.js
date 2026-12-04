@@ -15,10 +15,10 @@ import { openGeometry } from './gradient-controls.js'
 
 const ROUTE = '/create/gradient'
 const stops = 'gs=1F4B8E-0_3FA9A0-100'
-const LINEAR = `${ROUTE}?${stops}&gt=linear&ga=135&gi=srgb`
-const RADIAL = `${ROUTE}?${stops}&gt=radial&ga=0&gi=srgb`
-const RADIAL_AT = `${ROUTE}?${stops}&gt=radial&ga=0&gi=srgb&gc=20-70`
-const CONIC = `${ROUTE}?${stops}&gt=conic&ga=90&gi=srgb`
+const LINEAR = `${ROUTE}?${stops}&gt=linear&ga=135&gi=srgb&src=link`
+const RADIAL = `${ROUTE}?${stops}&gt=radial&ga=0&gi=srgb&src=link`
+const RADIAL_AT = `${ROUTE}?${stops}&gt=radial&ga=0&gi=srgb&gc=20-70&src=link`
+const CONIC = `${ROUTE}?${stops}&gt=conic&ga=90&gi=srgb&src=link`
 
 const SCREENS = [{ w: 390, h: 844, touch: true }, { w: 1440, h: 900, touch: false }]
 const dot = (page) => page.locator('.grd-centre-dot')

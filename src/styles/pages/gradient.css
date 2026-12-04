@@ -106,7 +106,7 @@
 @media (min-width: 901px) and (max-height: 800px) {
   .grd { --grd-body-pad: 12px; --grd-sec-gap: 6px; }
   .grd .grd-wheel { display: none; }
-  .grd .grd-row--angle { height: 32px; }
+  .grd :is(.grd-row--angle,.grd-row--centre) { height: 32px; }
   .grd .grd-angle { justify-content: flex-end; }
   .grd .grd-interp-hints { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
@@ -592,7 +592,7 @@
 .grd .grd-row > .tl-slider { flex: 1; min-width: 0; }
 .grd .grd-row > .grd-angle { flex: 1; min-width: 0; }
 /* The angle row is the wheel's height. */
-.grd .grd-row--angle { height: 48px; }
+.grd :is(.grd-row--angle,.grd-row--centre) { height: 48px; }
 /* The position lock is 26px beside a 24px slider: a 1px overhang each side keeps
    the row the height it had, so adding it moves nothing (44px on touch matches). */
 .grd .grd-pos-lock { margin-block: -1px; }
@@ -853,7 +853,7 @@
   @media (max-width: 360px) {
     .grd .grd-stop { gap: 6px; padding: 4px; }
   }
-  .grd .grd-row--angle { height: 64px; }
+  .grd :is(.grd-row--angle,.grd-row--centre) { height: 64px; }
   .grd .grd-iconbtn { width: 44px; height: 44px; }
   .grd .grd-sel-clear { height: 44px; min-width: 44px; }
   .grd .grd-tints-btn { width: auto; min-width: 44px; }
@@ -1596,26 +1596,26 @@
 @media (max-width:767px) {
   .grd .grd-geom-more { display: grid; place-items: center; margin-left: auto; width: 44px; height: 44px; border: 1px solid var(--tl-line); border-radius: var(--btn-radius); background: var(--tl-card); color: var(--tl-ink); }
   .grd .grd-geom-more[aria-expanded="true"] { background: var(--tl-card2); }
-  .grd .grd-geometry-bar:not(.is-expanded) :is(.grd-row--angle,.grd-interp) { display: none; }
-  .grd .grd-geometry-bar.is-expanded .grd-row--angle { flex-basis: 100%; }
+  .grd .grd-geometry-bar:not(.is-expanded) :is(.grd-row--angle,.grd-row--centre,.grd-interp) { display: none; }
+  .grd .grd-geometry-bar.is-expanded :is(.grd-row--angle,.grd-row--centre) { flex-basis: 100%; }
 }
 
 .grd .grd-geometry-bar .grd-geo { min-height: 52px; }
-.grd .grd-geometry-bar.is-expanded .grd-row--angle { min-height: 48px; }
+.grd .grd-geometry-bar.is-expanded :is(.grd-row--angle,.grd-row--centre) { min-height: 48px; }
 
-.grd .grd-geometry-bar .grd-row--angle { min-height: 48px; }
+.grd .grd-geometry-bar :is(.grd-row--angle,.grd-row--centre) { min-height: 48px; }
 .grd .grd-poster-foot { font-size: clamp(12px,3cqi,14px); }
 .grd .grd-poster-lanes { width: 62%; bottom: 13%; }
 @media (pointer:coarse) {
-  .grd .grd-geometry-bar .grd-row--angle { min-height: 64px; }
+  .grd .grd-geometry-bar :is(.grd-row--angle,.grd-row--centre) { min-height: 64px; }
 }
 @media (max-width:767px) {
   .grd .grd-geometry-bar .grd-geo { display: grid; grid-template-columns: minmax(0,1fr) 44px; gap: 4px; }
-  .grd .grd-geometry-bar .grd-geo > .grd-row:not(.grd-row--angle) { grid-column: 1; grid-row: 1; width: 100%; justify-content: start; gap: 2px; }
+  .grd .grd-geometry-bar .grd-geo > .grd-row:not(.grd-row--angle):not(.grd-row--centre) { grid-column: 1; grid-row: 1; width: 100%; justify-content: start; gap: 2px; }
   .grd .grd-geometry-bar .tl-pill { min-width: 44px; padding-inline: 6px; }
   .grd .grd-geom-more { grid-column: 2; grid-row: 1; }
-  .grd .grd-geometry-bar :is(.grd-geo-live,.grd-row--angle,.grd-interp) { grid-column: 1/-1; }
-  .grd .grd-geometry-bar.is-expanded .grd-row--angle { min-height: 64px; }
+  .grd .grd-geometry-bar :is(.grd-geo-live,.grd-row--angle,.grd-row--centre,.grd-interp) { grid-column: 1/-1; }
+  .grd .grd-geometry-bar.is-expanded :is(.grd-row--angle,.grd-row--centre) { min-height: 64px; }
   .grd .grd-phone-form .grd-phone-h { display: block; margin: 0; font: 600 14px/1.2 var(--font); }
   .grd .grd-phone-form .grd-phone-field { height: 26px; margin-top: 2px; }
 }
@@ -1649,3 +1649,10 @@
 .grd .grd-centre-fields { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .grd .grd-centre-num { gap: 6px; }
 .grd .grd-centre-num .grd-angle-input { width: 56px; }
+/* Conic has an angle and a centre: wider, the centre has its own row; on a phone it shares the angle's row. */
+.grd .grd-centre-in-angle { display: none; }
+.grd .grd-geometry-bar .grd-row--centre.is-with-angle { height: auto; min-height: 0; align-self: start; }
+@media (max-width:767px) {
+  .grd .grd-centre-in-angle { display: flex; min-width: 0; }
+  .grd .grd-geometry-bar .grd-row--centre.is-with-angle { display: none; }
+}

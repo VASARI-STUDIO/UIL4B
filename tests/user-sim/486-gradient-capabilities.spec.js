@@ -17,9 +17,9 @@ import { go, signIn, watch } from './helpers.js'
 import { openGeometry } from './gradient-controls.js'
 
 const ROUTE = '/create/gradient'
-const LINEAR = `${ROUTE}?gs=1F4B8E-0_3FA9A0-100&gt=linear&ga=135&gi=srgb`
-const RADIAL = `${ROUTE}?gs=1F4B8E-0_3FA9A0-100&gt=radial&ga=0&gi=srgb`
-const CONIC = `${ROUTE}?gs=1F4B8E-0_3FA9A0-100&gt=conic&ga=90&gi=srgb`
+const LINEAR = `${ROUTE}?gs=1F4B8E-0_3FA9A0-100&gt=linear&ga=135&gi=srgb&src=link`
+const RADIAL = `${ROUTE}?gs=1F4B8E-0_3FA9A0-100&gt=radial&ga=0&gi=srgb&src=link`
+const CONIC = `${ROUTE}?gs=1F4B8E-0_3FA9A0-100&gt=conic&ga=90&gi=srgb&src=link`
 
 const SCREENS = [{ w: 390, h: 844, touch: true }, { w: 1440, h: 900, touch: false }]
 const angleSlider = (page) => page.getByRole('slider', { name: 'Gradient angle' })
@@ -40,7 +40,7 @@ for (const screen of SCREENS) {
       await expect(page.getByText('have no angle')).toHaveCount(0)
       await typeButton(page, 'Conic').click()
       await expect(angleSlider(page)).toBeVisible()
-      await expect(page.locator('.grd-angle-k')).toHaveText('Start angle')
+      await expect(page.locator('.grd-row--angle .grd-angle-k').first()).toHaveText('Start angle')
     })
 
     test('Conic offers no SVG tab and no Download SVG row, Linear and Radial do', async ({ page }) => {
