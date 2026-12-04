@@ -126,10 +126,11 @@
   .stc .stc-rail-top { grid-column: 1 / -1; }
 }
 
-.stc .stc-rb { display: grid; gap: 10px; align-content: start; min-width: 0; padding: 16px 0; border-top: 1px solid var(--tl-line); }
+.stc .stc-rb { display: grid; gap: 8px; align-content: start; min-width: 0; padding: 12px 0; border-top: 1px solid var(--tl-line); }
 .stc .stc-rb-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-width: 0; }
 .stc .stc-rb-id { display: grid; min-width: 0; }
 .stc .stc-rb-name { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 560; line-height: 20px; color: var(--tl-ink); }
+.stc .stc-rb:not(.is-compact) .stc-rb-hex { display: none; }
 .stc .stc-rb-hex { font-family: var(--mono); font-size: 12px; line-height: 18px; color: var(--tl-dim); }
 .stc .stc-rb-row { display: flex; align-items: center; gap: 8px; }
 
@@ -152,6 +153,7 @@
   transition: background-color 150ms ease;
 }
 .stc .stc-rb-toggle .stc-status { margin-left: auto; }
+.stc .stc-rb-toggle[aria-expanded="true"] .stc-well { display: none; }
 .stc .stc-rb-caret { flex: none; color: var(--tl-dim); transition: transform 180ms ease; }
 .stc .stc-rb-toggle[aria-expanded="true"] .stc-rb-caret { transform: rotate(180deg); }
 .stc .stc-rb-toggle:active { background: var(--tl-wash-on); }
@@ -246,13 +248,13 @@
 }
 .stc .stc-status.is-pass { color: var(--ok-strong); background: color-mix(in srgb, var(--ok-strong) 12%, transparent); }
 .stc .stc-status.is-fail { color: var(--err-strong); background: color-mix(in srgb, var(--err-strong) 12%, transparent); }
-.stc .stc-chips-list { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.stc .stc-chips-list { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
 .stc .stc-chip {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto auto;
   align-items: center;
   gap: 8px;
-  min-height: 32px;
+  min-height: 28px;
   padding: 0 12px;
   border: 1px solid var(--tl-line);
   border-radius: var(--radius-control);
