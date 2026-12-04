@@ -240,6 +240,22 @@
   .pricing .pa-price { min-height: 86px; }
 }
 
+/* Short desktop windows (a 720 or 768 high laptop): the head and the Pro card give
+   up some air so the Pro action reaches the first screen. Nothing below 800 high
+   is affected, so the 900 high layout is unchanged. The slot keeps the same
+   42px floor the stacked layout uses for the same two lines of text. */
+@media (min-width: 1200px) and (max-height: 799px) {
+  .pricing .pa-head { padding-top: calc(var(--chrome-h) + 28px); }
+  .pricing .pa-h1 { font-size: calc(52px * var(--ws-t, 1)); }
+  .pricing .pa-lead { margin-top: 16px; }
+  .pricing .pa-hpl { margin-top: 32px; }
+  .pricing .hpl-pro { padding-top: 28px; padding-bottom: 32px; }
+  .pricing .hpl-tagline { margin-top: 12px; }
+  .pricing .pa-price { margin-top: 16px; }
+  .pricing .pa-slot { min-height: 42px; }
+  .pricing .pa-act:not(.pa-act--none) { margin-top: 16px; }
+}
+
 /* ── Comparison: a native table. No overflow on the panel, or the sticky head breaks. ── */
 .pricing .pl-panel {
   margin-top: 16px;

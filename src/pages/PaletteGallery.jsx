@@ -424,6 +424,10 @@ export default function PaletteGallery({ toast }) {
           effect was that the one heading answering "what am I looking at"
           sat in no landmark at all. Nothing here is new copy — the same
           head, the same empty state, one element moved. */}
+      {/* The zone holds everything under the toolbar except the footer, so its
+          reserved height (library-v3.css) is shared by the results, the gate and
+          the closing line instead of being padded under the results alone. */}
+      <div className="lib-results-zone">
       <section ref={results} className="lib-results" aria-labelledby="pgl-grid-heading">
         <DiscoverResultHead
           title={heading}
@@ -560,6 +564,7 @@ export default function PaletteGallery({ toast }) {
           />
         )
       ) : null}
+      </div>
     </div>
   )
 }
