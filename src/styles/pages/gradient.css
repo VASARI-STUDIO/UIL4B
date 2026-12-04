@@ -1645,7 +1645,8 @@
 }
 .grd .grd-centre-dot::after { content: ""; position: absolute; inset: -12px; border-radius: 50%; }
 .grd .grd-centre-dot.is-dragging { cursor: grabbing; }
-.grd .grd-centre-dot:focus-visible { outline: 2px solid var(--focus-ink); outline-offset: 3px; }
+/* An ink ring between two surface rings, so focus shows on any gradient behind the dot. */
+.grd .grd-centre-dot:focus-visible { outline: 2px solid transparent; box-shadow: 0 0 0 3px var(--tl-card), 0 0 0 5px var(--tl-ink), 0 0 0 7px var(--tl-card), 0 1px 4px rgb(0 0 0 / .3); }
 .grd .grd-centre-fields { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .grd .grd-centre-num { gap: 6px; }
 .grd .grd-centre-num .grd-angle-input { width: 56px; }
@@ -1655,4 +1656,32 @@
 @media (max-width:767px) {
   .grd .grd-centre-in-angle { display: flex; min-width: 0; }
   .grd .grd-geometry-bar .grd-row--centre.is-with-angle { display: none; }
+}
+
+/* Conic on a phone: the centre shares the angle row, so the row drops its decorative label
+   (the wheel keeps its own name) and narrows the fields to fit one line. */
+@media (max-width:767px) {
+  .grd .grd-row--angle:has(.grd-centre-in-angle) { gap: 6px; }
+  .grd .grd-row--angle:has(.grd-centre-in-angle) .grd-angle { gap: 8px; }
+  .grd .grd-row--angle:has(.grd-centre-in-angle) .grd-angle > .grd-angle-k[aria-hidden] { display: none; }
+  .grd .grd-centre-in-angle .grd-centre-fields { gap: 6px; }
+  .grd .grd-row--angle:has(.grd-centre-in-angle) .grd-angle-input { width: 52px; padding: 0 6px; }
+}
+
+@media (max-width:359px) {
+  .grd .grd-row--angle:has(.grd-centre-in-angle) .grd-angle-input { width: 44px; padding: 0 4px; }
+  .grd .grd-centre-in-angle .grd-angle-num { gap: 3px; }
+  .grd .grd-centre-in-angle .grd-centre-fields { gap: 4px; }
+  .grd .grd-row--angle:has(.grd-centre-in-angle) { gap: 4px; }
+  /* The unit is decorative; each field's name already says percent. */
+  .grd .grd-centre-in-angle .grd-angle-unit { display: none; }
+}
+
+/* From 768 to 1279 the geometry bar wraps by width and type; it keeps room for two lines so
+   switching type never moves the canvas. */
+@media (min-width:768px) and (max-width:1279px) {
+  .grd .grd-geometry-bar .grd-geo { min-height: 99px; }
+}
+@media (min-width:768px) and (max-width:1279px) and (pointer:coarse) {
+  .grd .grd-geometry-bar .grd-geo { min-height: 126px; }
 }
