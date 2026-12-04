@@ -143,11 +143,15 @@ test.describe('Preview is a main toolbar button', () => {
     await open()
     await expect(options.filter({ hasText: /^Trail run app/ }), 'a free preview is where it reopens').toHaveAttribute('aria-selected', 'true')
 
+    // A Pro preview opens its Pro prompt and leaves the working preview in place.
     await options.filter({ hasText: /^Spending card/ }).click()
-    await expect(page.getByRole('button', { name: 'Unlock preview' })).toBeVisible()
+    const wall = page.getByRole('dialog', { name: /Preview spending card/ })
+    await expect(wall).toBeVisible()
+    await wall.getByRole('button', { name: 'Close' }).click()
+    await expect(options.filter({ hasText: /^Trail run app/ }), 'the working preview stays').toHaveAttribute('aria-selected', 'true')
     await page.getByRole('button', { name: 'Close preview' }).click()
     await open()
-    await expect(options.filter({ hasText: /^Editorial hero/ }), 'a locked preview is not where a free account lands').toHaveAttribute('aria-selected', 'true')
+    await expect(options.filter({ hasText: /^Trail run app/ }), 'a locked preview is not where a free account lands').toHaveAttribute('aria-selected', 'true')
     await expect(page.getByRole('button', { name: 'Unlock preview' })).toHaveCount(0)
   })
 
