@@ -352,13 +352,16 @@ function textStyleRules(tokens) {
  * `modes` adds a `.dark, [data-theme="dark"]` rule after :root with the dark value
  * of every token that has one.
  */
+// The calendar date where the file is made, not UTC (a morning export in Australia is not yesterday).
+const localDate = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+
 export function buildTokensCss(design, { projectName = 'Design System', watermark = true, date = new Date(), extra = [], modes = false, scope = 'system' } = {}) {
   const tokens = [...designTokens(design, { scope }), ...extra]
   const semantic = SEMANTIC_ROLES.map((r) => (r === 'info' ? `info (${SEMANTIC_LABELS[r]})` : r)).join(', ')
   const header = [
     '/*',
     ` * ${commentSafe(projectName)}: design tokens`,
-    ` * Generated ${date.toISOString().slice(0, 10)}.`,
+    ` * Generated ${localDate(date)}.`,
     ' *',
     ' * Naming',
     ' *   --color-<role>               palette colour; roles: primary, secondary,',

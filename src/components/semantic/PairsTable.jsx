@@ -109,7 +109,7 @@ export default function PairsTable({ light, dark, mode, baseOf, phone }) {
                       <span className="stc-pt-name">{lp.label}</span>
                       {fix && (
                         <span className="stc-pt-fix">
-                          <span className="stc-pt-reason">{reasonOf(hit(lp) ? lp : dp, failMode, res.key === 'large')}</span>
+                          <span className={`stc-pt-reason${res.key === 'large' ? ' is-large' : ''}`}>{reasonOf(hit(lp) ? lp : dp, failMode, res.key === 'large')}</span>
                           <button type="button" className="stc-pt-hue" aria-label={`Choose a hue for ${meta.label}`}
                             onClick={() => window.dispatchEvent(new CustomEvent('stc:focus-role', { detail: role }))}>Choose a hue</button>
                         </span>

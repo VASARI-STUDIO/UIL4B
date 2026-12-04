@@ -662,6 +662,7 @@
 .stc .stc-pt-res.is-fail { color: var(--err-strong); }
 .stc .stc-pt-fix { display: grid; justify-items: start; gap: 6px; margin-top: 6px; }
 .stc .stc-pt-reason { max-width: 44ch; font-size: 12.5px; line-height: 18px; color: var(--err-strong); }
+.stc .stc-pt-reason.is-large { color: var(--warn-strong); }
 .stc .stc-pt-hue {
   min-height: 32px; padding: 0 12px;
   border: 1px solid var(--tl-line-2); border-radius: var(--radius-control);

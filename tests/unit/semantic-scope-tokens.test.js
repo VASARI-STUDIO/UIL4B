@@ -64,7 +64,8 @@ test('the files carry no `primary_hover` or `on_primary` in a semantic scope, an
   const all = new Set([...system.matchAll(/<color name="([^"]+)">/g)].map((m) => m[1]))
   assert.ok(all.has('primary_hover') && all.has('on_primary') && all.has('primary'))
   const css = buildTokensCss(DEFAULT_DESIGN, { projectName: 'Lumen', watermark: false, scope: 'semantic' })
-  assert.ok(!/--color-(primary|on-primary|background|surface|border|focus)\b/.test(css), 'the CSS file in semantic scope')
+  // Declarations only: the header's naming guide lists every role as documentation.
+  assert.ok(!/--color-(primary|on-primary|background|surface|border|focus)[\w-]*\s*:/.test(css), 'the CSS file in semantic scope')
 })
 
 test('stamp: the local calendar date, not the UTC date', () => {
