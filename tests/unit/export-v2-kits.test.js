@@ -153,6 +153,9 @@ test('a logo SVG that can run, load or link out is not used; a clean one with # 
     'entity-spelled javascript': '<svg><a href="&#106;avascript:alert(1)"/></svg>',
     'external image': '<svg><image href="https://x.test/i.png"/></svg>',
     'foreign object': '<svg><foreignObject><div>x</div></foreignObject></svg>',
+    'animated href': '<svg><a href="#x"><animate attributeName="href" values="java\tscript:alert(1)"/><rect width="1"/></a></svg>',
+    'set href': '<svg><a href="#x"><set attributeName="href" to="java\tscript:alert(1)"/><rect width="1"/></a></svg>',
+    'animate transform': '<svg><rect width="1"><animateTransform attributeName="transform" type="scale" values="1;2"/></rect></svg>',
   }
   for (const [name, svg] of Object.entries(hostile)) assert.equal(logo(svg), null, name)
   const { html } = await renderThemeExport({ theme: '38-foundry', row: 'slides', format: 'html', design: { ...design, logo: { src: `data:image/svg+xml;base64,${Buffer.from(hostile['handler after a slash']).toString('base64')}` } }, projectName: NAME }, E)
@@ -183,21 +186,24 @@ test('a Free project named like the credit still gets the credit plate on every 
   }
 })
 
-// The project's name is user text. Wherever a kit draws it (the document title, the cover, the logo SVGs, the website) it is escaped:
-// a raw "&" breaks an SVG file and a raw "<" would be markup.
-// Seen to fail: take esc() off the title in 08_v2_book/lib/doc.js, or off the label or text in 08_v2_book/lib/site/downloads.js.
+// The project's name and description are user text. Wherever a kit draws them (the document title, the cover, the logo SVGs, the
+// website) they are escaped: a raw "&" breaks an SVG file and a raw "<" would be markup. The name is cleaned to letters, digits and
+// .,&'- before a kit sees it, so it carries the "&"; the description keeps "<" and quotes, so it carries the markup.
+// Seen to fail: take esc() off the title in 08_v2_book/lib/doc.js, or off the label or text in 08_v2_book/lib/site/downloads.js, or
+// make esc() in 08_v2_book/lib/blocks.js return its input.
 const HOSTILE = 'A&B <script>alert(1)</script> Co'
+const HOSTILE_DESIGN = { ...design, identity: { description: 'Tide <script>alert(1)</script> & "<img src=x onerror=alert(1)>" co' } }
 // The glyph strip prints the punctuation row as a specimen; it is the kit's own text, not the project's.
 const SPECIMEN = `.,;:!?'"()$%&@/+=*#`
 const rawAmps = (text) => {
   const body = text.replace(/<style[\s\S]*?<\/style>/g, '').replace(/<script>[\s\S]*?<\/script>/g, '').split(SPECIMEN).join('')
   return [...body.matchAll(/&(?![a-zA-Z]+;|#\d+;|#x[0-9a-fA-F]+;)/g)].map((m) => body.slice(Math.max(0, m.index - 40), m.index + 20))
 }
-const injected = (text) => /<script>alert|alert\(1\)<\/script>/.test(text)
+const injected = (text) => /<script>alert|alert\(1\)<\/script>|<img src=x/.test(text)
 // escaped once, never twice: the name reads A&B, not A&amp;B, in the file a person opens
 const twice = (text) => /&amp;(?:amp|lt|gt|quot);/.test(text)
 
-test('a project name with "&" and "<script>" is escaped in every kit: print document, website pages and logo files', async () => {
+test('a project name and description with "&", "<script>" and an <img> handler are escaped in every kit: print document, website pages and logo files', async () => {
   const { default: JSZip } = await import('jszip')
   const warn = console.warn
   console.warn = () => {}
@@ -205,12 +211,12 @@ test('a project name with "&" and "<script>" is escaped in every kit: print docu
   try {
     for (const theme of KITS) {
       for (const freeEdition of [false, true]) {
-        const { html } = await renderThemeExport({ theme, row: 'slides', format: 'pdf', design, projectName: HOSTILE, page: '16x9', freeEdition }, E)
+        const { html } = await renderThemeExport({ theme, row: 'slides', format: 'pdf', design: HOSTILE_DESIGN, projectName: HOSTILE, page: '16x9', freeEdition }, E)
         for (const at of rawAmps(html)) problems.push(`${theme} pdf: ${at}`)
         if (injected(html)) problems.push(`${theme} pdf: script`)
         if (twice(html)) problems.push(`${theme} pdf: escaped twice`)
       }
-      const res = await ask('pro-1', { theme, row: 'slides', format: 'html', design, projectName: HOSTILE })
+      const res = await ask('pro-1', { theme, row: 'slides', format: 'html', design: HOSTILE_DESIGN, projectName: HOSTILE })
       assert.equal(res.code ?? 200, 200, theme)
       const zip = await JSZip.loadAsync(res.buffer)
       for (const [name, entry] of Object.entries(zip.files)) {

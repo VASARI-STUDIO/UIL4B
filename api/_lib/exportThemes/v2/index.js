@@ -48,7 +48,8 @@ const kindOf = (family) => KINDS[catalogueEntry(family)?.category] || 'sans'
 // Anything in an SVG that can run, load or link out. The kit library inlines the logo's markup into its pages (and the website keeps
 // its own script), so a logo holding any of these is not used: the monogram and name are drawn instead. Checked on the markup as
 // uploaded, before the library's own clean-up, and entities are refused outright so none of these can be spelled around.
-const SVG_HAZARD = /<\s*(?:script|foreignobject|iframe|embed|object|style|link|meta|base|!doctype|!entity)|[\s/"']on[a-z]+\s*=|javascript:|vbscript:|@import|url\(\s*(?!['"]?#)|(?:xlink:)?href\s*=\s*(?!['"]?#)|&#|&[a-z]+;/i
+// An animation can rewrite href or any attribute after load, so animate, animateTransform, animateMotion and set are refused too.
+const SVG_HAZARD = /<\s*(?:script|foreignobject|iframe|embed|object|style|link|meta|base|animate|set\b|!doctype|!entity)|[\s/"']on[a-z]+\s*=|javascript:|vbscript:|@import|url\(\s*(?!['"]?#)|(?:xlink:)?href\s*=\s*(?!['"]?#)|&#|&[a-z]+;/i
 
 // An SVG logo the project uploaded, as markup; any other kind of logo is drawn as the monogram and name.
 function svgLogo(design) {
