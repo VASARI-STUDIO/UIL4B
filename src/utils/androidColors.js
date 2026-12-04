@@ -20,11 +20,9 @@ const argb = (hex) => `Color(0xFF${String(hex).slice(1).toUpperCase()})`
 // Text inside an XML comment cannot hold `--` or end with `-`.
 const note = (s) => `${safe(s)} `
 
-// The element name is a constant so the closing tag is not a literal `/color` in source.
-const ELEMENT = 'color'
 const resources = (entries, mode) => [
   '<resources>',
-  ...entries.map((e) => `    <${ELEMENT} name="${snakeName(e.path)}">${rgb(e[mode])}</${ELEMENT}>`),
+  ...entries.map((e) => `    <color name="${snakeName(e.path)}">${rgb(e[mode])}</color>`),
   '</resources>',
 ]
 
