@@ -24,8 +24,8 @@ test('every ramp the Semantic Colour tool offers is one of these, with no copy o
   // the shared module. The page now reads the shared lists, so what must hold is that
   // nothing under components/semantic holds a second copy that could drift.
   const config = stripComments(read(CONFIG))
-  assert.match(config, /import \{[^}]*\bSTATE_PRESETS\b[^}]*\} from '\.\.\/\.\.\/data\/semanticPresets'/, 'config.js does not take STATE_PRESETS from the shared module')
-  assert.match(config, /import \{[^}]*\bINFO_PURPLE\b[^}]*\} from '\.\.\/\.\.\/data\/semanticPresets'/, 'config.js does not take INFO_PURPLE from the shared module')
+  assert.match(config, /import \{[^}]*\bSTATE_PRESETS\b[^}]*\} from '\.\.\/\.\.\/data\/semanticPresets(\.js)?'/, 'config.js does not take STATE_PRESETS from the shared module')
+  assert.match(config, /import \{[^}]*\bINFO_PURPLE\b[^}]*\} from '\.\.\/\.\.\/data\/semanticPresets(\.js)?'/, 'config.js does not take INFO_PURPLE from the shared module')
   assert.match(config, /state === 'info' && infoHue === 'purple' \? INFO_PURPLE : STATE_PRESETS\[state\]/, 'presetsFor no longer returns the shared lists')
   for (const file of fs.readdirSync(SEMANTIC_DIR, { recursive: true })) {
     if (!/.jsx?$/.test(file)) continue
