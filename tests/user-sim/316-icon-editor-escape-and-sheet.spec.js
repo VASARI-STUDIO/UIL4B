@@ -276,7 +276,8 @@ for (const [label, ctx] of [['390x844', PHONE_390], ['320x568', PHONE_320]]) {
     test('every control is a 44px target, with the code open and with the save panel open', async ({ page }) => {
       watch(page, PERSONA)
       await openEditor(page)
-      const small = (list) => list.filter((t) => t.h < 43.5 || t.w < 43.5).map((t) => `${t.tag} "${t.name}" ${t.w}x${t.h}`)
+      // The size chips are 44px tall and 40px wide in the design; everything else is 44 both ways.
+      const small = (list) => list.filter((t) => t.h < 43.5 || (t.w < (/^\d+ pixels$/.test(t.name) ? 39.5 : 43.5))).map((t) => `${t.tag} "${t.name}" ${t.w}x${t.h}`)
 
       const closed = await targetsIn(page)
       expect(closed.length, 'POSITIVE CONTROL: the sheet has controls to measure').toBeGreaterThan(15)

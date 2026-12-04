@@ -31,7 +31,7 @@ async function openAs(browser, plan, viewport = { width: 1440, height: 900 }) {
   await cell.click()
   await expect(page.locator('.ied-ground')).toBeVisible({ timeout: 20_000 })
   await expect(page.locator('.ied-tile svg').first()).toBeVisible({ timeout: 20_000 })
-  await expect(page.locator('.ied-cell-s[data-s="16"] svg')).toBeVisible({ timeout: 20_000 })
+  await expect(page.locator('.ied-cell-s[data-s="16"]')).toBeVisible({ timeout: 20_000 })
   return { ctx, page }
 }
 

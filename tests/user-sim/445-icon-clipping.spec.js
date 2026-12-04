@@ -135,6 +135,7 @@ test.describe('stroke edits stay inside the file', () => {
   for (const mode of ['Relative', 'Fixed']) {
     test(`maximum stroke, square ends, mitred corners: copied SVG fits and matches the preview (${mode})`, async ({ page }) => {
       await open(page, { sampleName: 'mixed-tri-24' })
+      await page.locator('#ied-stroke [data-w="custom"]').click()
       await page.getByRole('radiogroup', { name: 'Stroke scaling' }).getByRole('radio', { name: mode }).click()
       await setHeaviestSharp(page)
       const svg = await copied(page)
