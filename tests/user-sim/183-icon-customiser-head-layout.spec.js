@@ -675,7 +675,7 @@ function motionOf(page, selector) {
 
 test.describe('reduced motion', () => {
   const CODE_CARET = '#ied-sec-code .ied-disc svg'
-  const ENDS_CARET = '.ied-disc[aria-controls="ied-line-split"] svg'
+  const ENDS_CARET = '.ied-ec .ied-ec-caret'
   const TARGETS = [['the dialog', '.ied'], ['the code caret', CODE_CARET], ['the Ends and corners caret', ENDS_CARET]]
 
   test('under reduced motion no transform transitions on the dialog or the carets, and the dialog does not move in', async ({ browser }) => {

@@ -156,7 +156,10 @@
 .ied-scroll{grid-column:2;grid-row:2;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:4px 24px 24px;scrollbar-width:thin;scrollbar-color:var(--ied-track) transparent;transition:opacity 160ms var(--ied-out)}
 .ied-scroll[data-dim="true"]{opacity:.32}
 .ied-scroll[data-hide="true"],.ied-ft[data-hide="true"]{visibility:hidden}
-.ied-secs{--ied-sg:20px;display:flex;flex-direction:column;gap:var(--ied-sg)}
+.ied-secs{--ied-sg:20px;display:flex;flex-direction:column}
+/* each setting is a section under a hairline; the jump row and the contrast note sit outside that rhythm */
+.ied-secs>:not(.ied-jump):not(.ied-ctrow){padding:var(--ied-sg) 0;border-top:1px solid var(--ied-hair)}
+.ied-secs>:first-child{padding-top:8px;border-top:0}
 .ied-lblrow{display:flex;align-items:baseline;justify-content:space-between;height:20px}
 .ied-chips{margin-top:8px;display:flex;gap:4px}
 .ied-chip,.ied .ied-chip.cpk-trigger{flex:1 1 auto;display:flex;align-items:center;gap:6px;width:auto;height:36px;min-width:0;padding:0 10px;border:0;border-radius:var(--radius-control);background:var(--ied-tonal);box-shadow:none;font-size:13px;line-height:20px;font-weight:500;text-align:left;color:var(--ied-ink)}
@@ -209,8 +212,27 @@
 .ied-disc{display:flex;align-items:center;gap:8px;width:100%;height:36px;padding:0;border:0;background:transparent;text-align:left;font-size:13px;font-weight:500;line-height:20px;color:var(--ied-ink)}
 .ied-disc[aria-disabled="true"]{opacity:.56}
 .ied-disc .ied-bytes{margin-left:auto}
-.ied-split{margin-top:8px;display:flex;flex-direction:column;gap:8px}
-.ied-split-lbl{margin:0 0 4px;font-size:13px;line-height:20px;font-weight:500;color:var(--ied-m1)}
+/* ends and corners: one row that opens a three by three grid of the icon at every pairing */
+.ied-ec{display:flex;align-items:center;gap:10px;width:100%;height:56px;margin-top:8px;padding:0 16px;border:0;border-radius:var(--radius-control);background:var(--ied-tonal);color:var(--ied-ink);font-size:13px;line-height:20px;font-weight:500;text-align:left;transition:var(--sel-tr),transform var(--dur-1) var(--ied-out)}
+.ied-ec:active{transform:scale(.99)}
+.ied-ec .l{flex:1}
+.ied-ec .t{font-weight:400;color:var(--ied-m1)}
+.ied-ec-caret{flex:none;transition:transform var(--dur-1) var(--ied-out)}
+.ied-ec[aria-expanded="true"] .ied-ec-caret{transform:rotate(90deg)}
+.ied-mx{margin-top:8px;padding:12px;border-radius:var(--radius);background:var(--ied-tonal)}
+.ied-mx-h{margin:0 0 8px;font-size:13px;line-height:20px;font-weight:500;color:var(--ied-m1)}
+.ied-mx-grid{display:grid;grid-template-columns:56px repeat(3,minmax(0,1fr));gap:8px;align-items:center}
+.ied-mx-col{font-size:13px;line-height:16px;color:var(--ied-m1);text-align:center}
+.ied-mx-row{font-size:13px;line-height:16px;color:var(--ied-m1)}
+.ied-mx-cell{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0;height:72px;padding:0;border:0;border-radius:var(--radius-control);background:var(--ied-surface);color:var(--ied-ink);transition:var(--sel-tr),transform var(--dur-1) var(--ied-out)}
+.ied-mx-cell:active{transform:scale(.97)}
+.ied-mx-cell[aria-checked="true"]{background:var(--sel-wash);box-shadow:inset 0 0 0 1px var(--sel-edge)}
+.ied-mx-cell small{font-size:12px;line-height:16px;color:var(--ied-m1)}
+.ied-mx-cell .lkc{position:absolute;top:6px;right:6px;color:var(--ied-m1)}
+.ied-mx-cell .ied-line-art{width:32px;height:32px}
+.ied-mx-cell .ied-line-art svg{width:32px;height:32px}
+@media (hover:hover) and (pointer:fine){.ied-ec:hover,.ied-mx-cell:not([aria-checked="true"]):hover{background:var(--ied-tonal-h)}}
+@media (max-width:899px),(pointer:coarse){.ied-ec{height:56px}.ied-mx-cell{height:88px}}
 
 /* rotate and flip, code, similar */
 .ied-rot{display:flex;align-items:center;justify-content:space-between;gap:8px}
@@ -224,7 +246,7 @@
 .ied-code-hd .ied-val{font-variant-numeric:tabular-nums;font-size:12px}
 .ied-code pre{margin:0;padding:0 12px 12px;max-height:200px;overflow:auto;font-family:var(--mono);font-size:12px;line-height:18px;color:var(--ied-m2);white-space:pre-wrap;overflow-wrap:anywhere;scrollbar-width:thin}
 .ied-code .ied-tn{height:32px}
-.ied-similar:not([data-ready]){height:0;margin-top:calc(-1 * var(--ied-sg));overflow:hidden}
+.ied-similar:not([data-ready]),.ied-secs>.ied-similar:not([data-ready]){height:0;padding:0;border-top:0;overflow:hidden}
 /* Styles: this icon in the other styles its pack draws. Tiles keep one height with Real size on or off. */
 .ied-sty .ied-lblrow + .ied-note{margin-top:4px}
 .ied-sty-real{height:32px;padding:0 12px}
@@ -375,11 +397,10 @@ html[data-reduced-motion="true"] .ied-stage-host svg{transition:none}
 .ied-tick{background:var(--ied-m3)}
 .ied-tick.on{background:var(--ied-surface)}
 .ied-rgw + .ied-seg{margin-top:12px}
-@media (min-width:900px){.ied-rgw + .ied-seg{margin-top:16px}.ied .ied-tiles + .ied-disc{margin-top:8px}.ied .ied-ib--gap{margin-left:8px}}
+@media (min-width:900px){.ied-rgw + .ied-seg{margin-top:16px}.ied .ied-ib--gap{margin-left:8px}}
 .ied-seg + .ied-note,.ied-chips + .ied-note{margin-top:8px}
 .ied-lblrow + .ied-tiles{margin-top:8px}
-.ied-tiles + .ied-disc{margin-top:4px}
-.ied-split[hidden]{display:none}
+.ied-mx[hidden]{display:none}
 .ied-disc svg,.ied-pj svg{flex:none}
 .ied-disc svg{transition:transform var(--dur-1) var(--ied-out)}
 .ied-disc[aria-expanded="true"] svg{transform:rotate(90deg)}

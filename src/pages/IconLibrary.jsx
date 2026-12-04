@@ -1734,9 +1734,8 @@ function IconCustomizer({ icon, addMode, isPro, planKnown, saveLimit = Infinity,
   const [absStroke, setAbsStroke] = useState(() => !!(icon?.custom && icon.absStroke))
   const [cap, setCap] = useState(() => (icon?.custom && icon.cap) || CUSTOMISER_DEFAULTS.cap)
   const [join, setJoin] = useState(() => (icon?.custom && icon.join) || CUSTOMISER_DEFAULTS.join)
-  // The "set ends and corners separately" rows. Open when someone opens them, and held open
-  // while the pair matches no tile (see `splitShown`).
-  const [splitOpen, setSplitOpen] = useState(() => !lineStyleOf(cap, join))
+  // The ends and corners grid under the Line style tiles; open only when someone opens it.
+  const [splitOpen, setSplitOpen] = useState(false)
   const [rotate, setRotate] = useState(CUSTOMISER_DEFAULTS.rotate)
   const [flipH, setFlipH] = useState(CUSTOMISER_DEFAULTS.flipH)
   const [flipV, setFlipV] = useState(CUSTOMISER_DEFAULTS.flipV)
@@ -2043,6 +2042,9 @@ function IconCustomizer({ icon, addMode, isPro, planKnown, saveLimit = Infinity,
   // the panel) every time the picker opens or closes.
   const savePickerOpenRef = useRef(false)
   useEffect(() => { savePickerOpenRef.current = savePickerOpen }, [savePickerOpen])
+  const splitOpenRef = useRef(false)
+  useEffect(() => { splitOpenRef.current = splitOpen }, [splitOpen])
+  const endsRowRef = useRef(null)
 
   // Opening moves focus to the back arrow. Closing hands it to the Save button, but only when
   // nothing else has it: a click on another control keeps its own focus.
@@ -2113,7 +2115,9 @@ function IconCustomizer({ icon, addMode, isPro, planKnown, saveLimit = Infinity,
   useEffect(() => {
     const onKey = (e) => {
       if (e.key === 'Escape') {
-        if (savePickerOpenRef.current) { setSavePickerOpen(false); setNewProjOpen(false); setNewProjName('') } else onClose()
+        if (savePickerOpenRef.current) { setSavePickerOpen(false); setNewProjOpen(false); setNewProjName('') }
+        else if (splitOpenRef.current) { setSplitOpen(false); endsRowRef.current?.focus() }
+        else onClose()
         return
       }
       if (e.key !== 'Tab') return
@@ -2163,7 +2167,6 @@ function IconCustomizer({ icon, addMode, isPro, planKnown, saveLimit = Infinity,
     const parts = [stageRef.current?.querySelector('.ied-stage-host, .ied-stage-img'), railRef.current?.querySelector('.ied-sizes-rail')]
     for (const el of parts) el?.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: 140, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' })
   }, [lookKey])
-  const splitShown = splitOpen || !lineStyle
   const pickLineStyle = (s, el) => {
     if (!isPro && s.pro) { tryPro(lineTryKey(s.id), el, { cap: s.cap, join: s.join, caption: s.name }); return }
     setCap(s.cap); setJoin(s.join); markDirty()
@@ -2196,6 +2199,20 @@ function IconCustomizer({ icon, addMode, isPro, planKnown, saveLimit = Infinity,
         size: LINE_TILE_PX, color: isColoredPack ? undefined : themeInk, stroke,
         isStroke, absStroke, cap: s.cap, join: s.join, rotate, flipH, flipV,
       })
+    }
+    return out
+  }, [baseSvgText, themeInk, isColoredPack, isStroke, stroke, absStroke, rotate, flipH, flipV])
+  // The ends and corners grid: the same icon at every pairing of an end with a corner.
+  const pairArt = useMemo(() => {
+    if (!baseSvgText || !isStroke) return {}
+    const out = {}
+    for (const c of LINE_CORNERS) {
+      for (const e of LINE_ENDS) {
+        out[`${e.v}|${c.v}`] = serializeCustomizedSvg(baseSvgText, {
+          size: LINE_TILE_PX, color: isColoredPack ? undefined : themeInk, stroke,
+          isStroke, absStroke, cap: e.v, join: c.v, rotate, flipH, flipV,
+        })
+      }
     }
     return out
   }, [baseSvgText, themeInk, isColoredPack, isStroke, stroke, absStroke, rotate, flipH, flipV])
@@ -3107,36 +3124,53 @@ function IconCustomizer({ icon, addMode, isPro, planKnown, saveLimit = Infinity,
                       )
                     })}
                   </div>
-                  {/* The tiles pair an end with a corner. This sets them apart; a pair no tile
-                      draws leaves every tile unselected, so the rows stay open to show it. */}
+                  {/* The tiles pair an end with a corner. This row opens the grid that sets them
+                      apart; a pair no tile draws leaves every tile unselected and names itself here. */}
                   <button
                     type="button"
-                    className="ied-disc"
-                    aria-expanded={splitShown}
+                    className="ied-ec"
+                    ref={endsRowRef}
+                    aria-expanded={splitOpen}
                     aria-controls="ied-line-split"
                     onClick={() => setSplitOpen(o => !o)}
                   >
-                    <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5" /></svg>
-                    Set ends and corners separately
+                    <span className="l">Ends and corners</span>
+                    {!lineStyle && <span className="t">{LINE_ENDS.find(o => o.v === cap)?.name}, {LINE_CORNERS.find(o => o.v === join)?.name.toLowerCase()}</span>}
+                    <svg className="ied-ec-caret" viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5" /></svg>
                   </button>
-                  <div className="ied-split" id="ied-line-split" hidden={!splitShown}>
-                    <div>
-                      <p className="ied-split-lbl" id="ied-ends-label">Ends</p>
-                      <div className="ied-seg" role="radiogroup" aria-labelledby="ied-ends-label" onKeyDown={steerRadios}>
-                        {LINE_ENDS.map(o => (
-                          <button key={o.v} type="button" role="radio" aria-checked={cap === o.v} tabIndex={cap === o.v ? 0 : -1}
-                            onClick={(e) => pickEndsCorners(e.currentTarget, o.v, join)}>{o.name}</button>
-                        ))}
-                      </div>
-                    </div>
-                    <div>
-                      <p className="ied-split-lbl" id="ied-corners-label">Corners</p>
-                      <div className="ied-seg" role="radiogroup" aria-labelledby="ied-corners-label" onKeyDown={steerRadios}>
-                        {LINE_CORNERS.map(o => (
-                          <button key={o.v} type="button" role="radio" aria-checked={join === o.v} tabIndex={join === o.v ? 0 : -1}
-                            onClick={(e) => pickEndsCorners(e.currentTarget, cap, o.v)}>{o.name}</button>
-                        ))}
-                      </div>
+                  <div className="ied-mx" id="ied-line-split" hidden={!splitOpen}>
+                    <p className="ied-mx-h" id="ied-mx-label">Ends across, corners down</p>
+                    <div className="ied-mx-grid" role="radiogroup" aria-labelledby="ied-mx-label" onKeyDown={steerRadios}>
+                      <span />
+                      {LINE_ENDS.map(o => <span key={o.v} className="ied-mx-col" aria-hidden="true">{o.name}</span>)}
+                      {LINE_CORNERS.map(c => (
+                        <Fragment key={c.v}>
+                          <span className="ied-mx-row" aria-hidden="true">{c.name}</span>
+                          {LINE_ENDS.map(o => {
+                            const on = cap === o.v && join === c.v
+                            const pairPro = !isPro && isProLineStyle(o.v, c.v)
+                            const named = lineStyleOf(o.v, c.v)
+                            return (
+                              <button
+                                key={o.v}
+                                type="button"
+                                role="radio"
+                                aria-checked={on}
+                                aria-label={`${o.name} ends, ${c.name.toLowerCase()} corners${pairPro ? ', Pro' : ''}`}
+                                tabIndex={on || (!lineStyle && o.v === 'round' && c.v === 'round') ? 0 : -1}
+                                className="ied-mx-cell"
+                                data-pair={`${o.v}|${c.v}`}
+                                data-opens-popup={pairPro ? '' : undefined}
+                                onClick={(e) => pickEndsCorners(e.currentTarget, o.v, c.v)}
+                              >
+                                <LineArt markup={pairArt[`${o.v}|${c.v}`] || ''} />
+                                {named && <small>{named.name}</small>}
+                                {pairPro && <svg className="lkc" aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M7 11V8a5 5 0 0 1 10 0v3 M5 11h14v9H5z" /></svg>}
+                              </button>
+                            )
+                          })}
+                        </Fragment>
+                      ))}
                     </div>
                     {!isPro && <p className="ied-note">Round ends with round corners are free. Any other mix is Pro.</p>}
                   </div>

@@ -11,7 +11,7 @@
 //   pickLineStyle drops its `!isPro && s.pro` guard -> "pressing Sharp opens the Sharp popup"
 //   drop `onKeyDown={steerRadios}` from the tiles  -> "arrow keys steer through the tiles"
 //   LINE_STYLES crisp gets join 'miter'            -> "each tile draws its own style"
-//   `hidden={!splitShown}` becomes `hidden={!splitOpen}` -> "a mix no tile draws keeps the rows open"
+//   the `lineStyle` guard on the row's `.t` text is dropped -> "a mix no tile draws names itself on the row"
 //   the Pro hint shows for Pro viewers             -> "a Pro viewer sees no hint"
 import { test, expect } from './base.js'
 import { go, signIn, watch } from './helpers.js'
@@ -54,7 +54,8 @@ const dimmable = (page) => ({
 })
 const reason = (page) => page.locator('#ied-preview-line')
 const stageCap = (page) => page.locator('.ied-ground').evaluate((el) => el.style.getPropertyValue('--ig-cap'))
-const toggle = (page) => page.getByRole('button', { name: 'Set ends and corners separately' })
+const toggle = (page) => page.getByRole('button', { name: /^Ends and corners/ })
+const pairCell = (page, name) => page.getByRole('radiogroup', { name: 'Ends across, corners down' }).getByRole('radio', { name })
 
 test('three tiles, Round selected, and each draws its own ends and corners at 40px', async ({ browser }) => {
   const { ctx, page } = await openAs(browser, null)
@@ -134,9 +135,9 @@ for (const [who, plan] of [['a signed-in free viewer', 'free'], ['a signed-out v
       const { ctx, page } = await openAs(browser, plan)
       await toggle(page).click()
       await expect(toggle(page)).toHaveAttribute('aria-expanded', 'true')
-      await page.getByRole('radiogroup', { name: 'Ends' }).getByRole('radio', { name: 'Square' }).click()
+      await pairCell(page, 'Square ends, round corners, Pro').click()
       await expect(page.getByRole('dialog', { name: 'Custom ends and corners are Pro', exact: true })).toBeVisible()
-      await expect(page.getByRole('radiogroup', { name: 'Ends' }).getByRole('radio', { name: 'Round' })).toHaveAttribute('aria-checked', 'true')
+      await expect(pairCell(page, 'Round ends, round corners')).toHaveAttribute('aria-checked', 'true')
       await expect(tile(page, 'Round'), 'the pair did not change').toHaveAttribute('aria-checked', 'true')
       await expect(primary(page)).toHaveAccessibleName('Copy SVG')
       await ctx.close()
@@ -151,16 +152,18 @@ test('for Pro, a mix no tile draws leaves every tile unselected, keeps the rows 
   await toggle(page).click()
   await expect(toggle(page)).toHaveAttribute('aria-expanded', 'true')
 
-  await page.getByRole('radiogroup', { name: 'Ends' }).getByRole('radio', { name: 'Square' }).click()
+  await pairCell(page, 'Square ends, round corners').click()
   for (const name of ['Round', 'Sharp', 'Crisp']) await expect(tile(page, name), `${name} is selected at a mix`).toHaveAttribute('aria-checked', 'false')
   await expect(page.getByRole('dialog', { name: /is Pro$|are Pro$/ })).toHaveCount(0)
-  // The toggle is aria-disabled while the rows must stay open, so the actionability wait would never end: force the press.
-  await toggle(page).click({ force: true })
-  await expect(toggle(page), 'the rows closed while the pair matches no tile').toHaveAttribute('aria-expanded', 'true')
+  await expect(toggle(page), 'the row does not name the mix').toContainText('Square, round')
 
-  await page.getByRole('radiogroup', { name: 'Corners' }).getByRole('radio', { name: 'Mitre' }).click()
+  await pairCell(page, 'Square ends, mitre corners').click()
   await expect(tile(page, 'Sharp')).toHaveAttribute('aria-checked', 'true')
   await expect(toggle(page)).toHaveAttribute('aria-expanded', 'true')
+  await page.keyboard.press('Escape')
+  await expect(toggle(page), 'Escape did not close the grid').toHaveAttribute('aria-expanded', 'false')
+  await expect(toggle(page), 'focus did not return to the row').toBeFocused()
+  await expect(page.locator('.ied'), 'Escape closed the whole dialog').toBeVisible()
   await ctx.close()
 })
 
