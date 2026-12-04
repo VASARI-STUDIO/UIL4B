@@ -1029,19 +1029,19 @@ test.describe('a result row that mixes mono and coloured glyphs at 1440', () => 
         const img = cell.querySelector('img, svg.ig-sym').getBoundingClientRect().top
         const name = cell.querySelector('.ic-name').getBoundingClientRect().top
         const list = byRow.get(top) || []
-        list.push({ coloured: !!cell.querySelector('.ig-chip'), packed: !!cell.querySelector('.ic-pack'), img, name })
+        list.push({ coloured: !!cell.querySelector('.ig-chip'), packed: !!cell.querySelector('.ic-pack'), img: img - top, name: name - top })
         byRow.set(top, list)
       }
       return [...byRow.values()]
     })
-    const mixed = rows.filter((row) => row.some((c) => c.coloured) && row.some((c) => !c.coloured))
-    expect(mixed.length, 'the fixture search no longer produces a row of mono and coloured cells').toBeGreaterThan(0)
-    for (const row of mixed) {
-      expect(row.every((c) => c.packed), 'cells in a multi-pack result carry a pack line').toBe(true)
-      const spread = (key) => Math.max(...row.map((c) => c[key])) - Math.min(...row.map((c) => c[key]))
-      expect(spread('img'), 'glyph tops across the row').toBeLessThanOrEqual(1)
-      expect(spread('name'), 'name tops across the row').toBeLessThanOrEqual(1)
-    }
+    // Offsets are measured from each cell's top, so mono and coloured cells compare even when
+    // the result count puts them on different rows.
+    const cells = rows.flat()
+    expect(cells.some((c) => c.coloured) && cells.some((c) => !c.coloured), 'the fixture search no longer returns mono and coloured cells').toBe(true)
+    expect(cells.every((c) => c.packed), 'cells in a multi-pack result carry a pack line').toBe(true)
+    const spread = (key) => Math.max(...cells.map((c) => c[key])) - Math.min(...cells.map((c) => c[key]))
+    expect(spread('img'), 'glyph tops across mono and coloured cells').toBeLessThanOrEqual(1)
+    expect(spread('name'), 'name tops across mono and coloured cells').toBeLessThanOrEqual(1)
   })
 })
 
