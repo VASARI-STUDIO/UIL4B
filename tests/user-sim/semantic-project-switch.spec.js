@@ -5,9 +5,9 @@
 // project", "Open a project"). The stored design is polled rather than read once, so
 // a value is never read in the same tick as the click that wrote it.
 //
-// MUTATION: take `remountTool()` out of `open` in ProjectPanel.jsx (or stop persisting
-// `baseStep` in design.states): the "opens project A" assertions go red, because the
-// page keeps the roles and Base step of the project before it.
+// MUTATION: stop persisting `baseStep` in design.states (useSemanticRoles.js): the "opens project A"
+// assertions go red, because the page keeps the Base step of the project before it. (Taking `remountTool()`
+// out of `open` in ProjectPanel.jsx is not caught: the page also adopts an arriving design by itself.)
 import { test, expect } from './base.js'
 import { go, watch, signIn } from './helpers.js'
 

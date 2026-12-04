@@ -258,6 +258,8 @@ test.describe('Semantic Colour overhaul', () => {
       await expect(page.locator('.stc-base .tl-pill', { hasText: '600' }), `${when}: Base step`).toHaveAttribute('aria-pressed', 'true')
     }
     await check('before the reload')
+    // The write to the stored design lands a moment after the click; reload only once it has.
+    await expect.poll(() => page.evaluate(() => { const s = JSON.parse(localStorage.getItem('vs-current-design') || '{}').states || {}; return [s.error, s.baseStep] }), { message: 'the three choices are stored before the reload' }).toEqual([1, '600'])
     await page.reload()
     await expect(page.locator(FRAME)).toHaveCount(1)
     await check('after the reload')
@@ -298,7 +300,8 @@ test.describe('Semantic Colour fix round 1', () => {
   // been dispatched in one task, so the first trial is still pending when the second starts,
   // and both views are on screen with no popup yet. Only then is the chunk let through.
   //
-  // MUTATION: in Stage.jsx `rollBack`, drop `setTrialing(false)`: closing the popup leaves
+  // MUTATION (two together, because each layer covers the other): in Stage.jsx take the snapshot on every
+  // trial AND drop `setTrialing(false)` from `rollBack`: closing the popup leaves
   // both views on and this goes red. (Taking the snapshot on every trial, dropping the
   // `if (!snapRef.current)` guard, is NOT caught by any test: for a Free viewer the
   // `entitled` test in Stage.jsx drops the views as soon as the trial ends, whatever the
@@ -313,11 +316,12 @@ test.describe('Semantic Colour fix round 1', () => {
       plan: 'free',
       beforeGo: (c) => c.route('**/assets/ProUpgradeModal-*', async (route) => { asked++; await held; await route.continue() }),
     })
-    await page.evaluate(() => {
-      const press = (label) => [...document.querySelectorAll('.stc-bar button')].find((b) => b.textContent.trim().startsWith(label)).click()
-      press('See as')
-      press('Both themes')
-    })
+    const press = (label) => page.evaluate((l) => [...document.querySelectorAll('.stc-bar button')].find((b) => b.textContent.trim().startsWith(l)).click(), label)
+    // One press, let it render, then the other: the second trial starts while the first is
+    // still pending (its popup chunk is held), so it snapshots a stage already under trial.
+    await press('See as')
+    await expect.poll(() => filterOf(page), { message: 'the first trial is on' }).toContain('stc-vision-')
+    await press('Both themes')
     await expect(page.locator(FRAME), 'Both themes is on while the popup is pending').toHaveCount(2)
     expect(await filterOf(page), 'See as is on while the popup is pending').toContain('stc-vision-')
     await expect.poll(() => asked, { message: 'the popup chunk is requested, and held' }).toBeGreaterThan(0)

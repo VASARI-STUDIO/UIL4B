@@ -44,7 +44,8 @@ const READ_PAINTED = `(() => {
   }
   const out = {}
   for (const r of ${JSON.stringify(ROLES)}) {
-    out[r] = ['--w-', '--t-', '--ic-', '--b-'].filter((p) => used.has(rgb(f.style.getPropertyValue(p + r).trim())))
+    // A var the frame does not carry is not painted (an empty value would resolve to the inherited colour).
+    out[r] = ['--w-', '--t-', '--ic-', '--b-'].filter((p) => f.style.getPropertyValue(p + r).trim() && used.has(rgb(f.style.getPropertyValue(p + r).trim())))
   }
   probe.remove()
   return out
