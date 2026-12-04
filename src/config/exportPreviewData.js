@@ -5,11 +5,11 @@
 //   kind   which document the page belongs to: 'kit' | 'book' | 'guidelines'
 //   src1x  the picture at its own size; src2x the retina picture, or '' when there is none (srcSet is then left out)
 //   w, h   the picture's pixel size, so the box is reserved at the right aspect before it loads
-//   pro    true when the document is Pro in this theme (themedFileIsPro's table: src/data/exportThemes.js)
+//   pro    true when the document is Pro in this theme and has no Free edition (themedFileIsPro: src/config/exportThemePicker.js)
 //
 // Today's pictures are the single-density rasters in public/export-themes, one or two per document.
 
-import { isThemeExportPro, themeHasRow } from '../data/exportThemes.js'
+import { isThemeExportPro, themeHasRow, hasFreeEdition } from '../data/exportThemes.js'
 import { pickerTheme } from './exportThemePicker.js'
 
 /** The one place the address of a page picture is built. */
@@ -36,7 +36,7 @@ export function previewPages(themeId) {
   for (const k of KINDS) {
     if (!themeHasRow(theme.id, k.row)) continue
     const [w, h] = k.kind === 'book' ? BOOK_SIZE : SIZE[theme.shape] || SIZE['A4 landscape']
-    const pro = isThemeExportPro(k.row, theme.id)
+    const pro = isThemeExportPro(k.row, theme.id) && !hasFreeEdition(theme.id, k.row)
     for (const [key, label] of k.pages) {
       out.push(Object.freeze({ id: key, kind: k.kind, label, src1x: pageUrl(theme.id, key), src2x: '', w, h, pro }))
     }

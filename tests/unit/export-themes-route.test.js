@@ -325,8 +325,12 @@ test('the book print edition leaves out the downloads section; the site zip keep
 })
 
 // The engine's own meta.tier is the engine's old default and nothing reads it: the gate is src/data/exportThemes.js alone.
+// The guideline kits are drawn by api/_lib/exportThemes/v2, which lists exactly the table's kit ids.
 test('the data table matches the themes: ids and names', async () => {
+  const { V2_THEME_IDS } = await import('../../api/_lib/exportThemes/v2/index.js')
+  assert.deepEqual(EXPORT_THEMES.filter((t) => t.v2).map((t) => t.id), [...V2_THEME_IDS])
   for (const t of EXPORT_THEMES) {
+    if (t.v2) continue
     const meta = (await import(`../../api/_lib/exportThemes/themes/${t.id}/index.js`)).meta
     assert.equal(meta.id, t.id)
     assert.equal(meta.name, t.name)
