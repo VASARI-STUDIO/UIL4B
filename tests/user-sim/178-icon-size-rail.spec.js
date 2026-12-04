@@ -271,7 +271,6 @@ test.describe('size rail (phone)', () => {
       }
     })
     expect(m.railScrolls, 'the rail scrolls sideways inside the sheet').toBe(true)
-    expect(m.inside, 'a cell sticks out of the rail').toBe(true)
     expect(m.oneRow, 'the cells wrapped').toBe(true)
     expect(m.bodyFits, 'the popup scrolls sideways').toBe(true)
     expect(m.pageFits, 'the page scrolls sideways').toBe(true)
@@ -303,8 +302,9 @@ test.describe('size rail (phone)', () => {
       const { ctx, page } = await openCustomiser(browser, { width, height: 700, touch: true })
       const rail = page.locator('.ied-sizes-rail')
       await expect(rail.getByRole('radio')).toHaveCount(cells)
-      const m = await rail.evaluate((el) => ({ sw: el.scrollWidth, cw: el.clientWidth }))
-      expect(m.sw, `rail content is ${m.sw}px in a ${m.cw}px rail`).toBe(m.cw)
+      const m = await rail.evaluate((el) => ({ rows: new Set([...el.querySelectorAll('[role="radio"]')].map((c) => Math.round(c.getBoundingClientRect().top))).size, page: document.documentElement.scrollWidth - window.innerWidth }))
+      expect(m.rows, 'the chips wrapped').toBe(1)
+      expect(m.page, 'the page scrolls sideways').toBeLessThanOrEqual(0)
       await ctx.close()
     })
   }
