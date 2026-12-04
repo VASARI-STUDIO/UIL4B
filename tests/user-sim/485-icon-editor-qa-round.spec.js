@@ -6,6 +6,7 @@
 //   pickEndsCorners goes back to lineTryKey(lineStyleOf(...)?.id)    -> "a mixed pair that equals Crisp"
 //   customPrompts goes back to customOpensProPrompt(...)             -> "free at 390: Custom opens the Pro prompt"
 //   onSizeKey Escape only handles `sizeText !== String(size)`         -> "Escape in the Custom size field"
+//   drop the onKeyDown on .ied-wcustom                               -> "Escape in the custom weight fields"
 //   drop the stopPropagation in the textarea's Escape handler        -> "Escape in the paste box"
 //   delete the `body:has(.ied-spn) .toast` rule (icon-editor.css)     -> "the toast stays clear of the save sheet"
 //   handleClearRecents drops its toast action                         -> "Clear all recently copied can be undone"
@@ -72,6 +73,20 @@ test('free at 390: Custom opens the Pro prompt, not the field', async ({ browser
   await sizeGroup(page).getByRole('radio', { name: /^Custom/ }).click()
   await expect(page.getByRole('dialog', { name: 'Custom export sizes are Pro', exact: true })).toBeVisible()
   await expect(page.getByRole('textbox', { name: 'Custom size' })).toHaveCount(0)
+  await ctx.close()
+})
+
+test('Escape in the custom weight fields keeps the editor open and returns to Weight', async ({ browser }) => {
+  const { ctx, page } = await openEditor(browser, { plan: 'pro' })
+  await page.getByRole('radiogroup', { name: 'Weight' }).getByRole('radio', { name: 'Custom' }).click()
+  for (const control of [page.getByRole('textbox', { name: 'Stroke width in pixels' }), page.getByRole('slider', { name: 'Stroke width' })]) {
+    await control.focus()
+    await control.press('Escape')
+    await expect(page.locator('.ied-ground'), 'the editor is still open').toBeVisible()
+    await expect(page.getByRole('radiogroup', { name: 'Weight' }).getByRole('radio', { name: 'Custom' })).toBeFocused()
+  }
+  await page.keyboard.press('Escape')
+  await expect(page.locator('.ied-ground'), 'Escape from the Weight control closes the editor as everywhere else').toHaveCount(0)
   await ctx.close()
 })
 

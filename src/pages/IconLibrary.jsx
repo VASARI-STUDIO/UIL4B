@@ -3207,7 +3207,13 @@ function IconCustomizer({ icon, addMode, isPro, planKnown, saveLimit = Infinity,
                     ))}
                   </div>
                   {weightIsCustom && (
-                    <div className="ied-wcustom">
+                    /* Escape in the custom weight fields leaves them for the Weight control, as the size
+                       field does, and never closes the editor (a draft the field is holding cancels first). */
+                    <div className="ied-wcustom" onKeyDown={(e) => {
+                      if (e.key !== 'Escape' || e.defaultPrevented) return
+                      e.preventDefault(); e.stopPropagation()
+                      document.querySelector('#ied-stroke [aria-checked="true"]')?.focus()
+                    }}>
                       <IedStroke
                         id="ied-stroke-range"
                         value={stroke}
