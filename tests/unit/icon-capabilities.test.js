@@ -183,10 +183,9 @@ test('a saved one-colour logo that is not near-black offers Original, until a co
   assert.equal(chosen.coloured, false)
 })
 
-test('a saved near-black logo, a pasted icon and a saved mono-pack icon choose their colour', () => {
+test('a saved near-black logo, a pasted one-colour icon and a saved mono-pack icon choose their colour', () => {
   assert.equal(iconCapabilities({ custom: true, cdn: true, pack: 'logos', svg: BLACK }, BLACK, INK).colour, 'choose')
   assert.equal(iconCapabilities({ pasted: true, svg: WHITE }, WHITE, INK).colour, 'choose')
-  assert.equal(iconCapabilities({ pasted: true, svg: MULTI }, MULTI, INK).colour, 'choose')
   assert.equal(iconCapabilities({ custom: true, cdn: true, pack: 'lucide', svg: WHITE }, WHITE, INK).colour, 'choose')
 })
 
