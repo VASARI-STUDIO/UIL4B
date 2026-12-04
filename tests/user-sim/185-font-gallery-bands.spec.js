@@ -27,17 +27,17 @@ const CATALOGUE = {
     { family: 'Pacifico', category: 'handwriting', variants: [400], subsets: ['latin'], popularity: 3 },
   ],
 }
-// Band height is max(120, round(size * 1.1) + 83) from a tablet up and
-// max(112, ceil(size * 1.1) + 75) on a phone (src/utils/galleryBand.js). Lists open
+// Band height is max(200, round(size * 1.1) + 147) from a tablet up and
+// max(140, ceil(size * 1.1) + 99) on a phone (src/utils/galleryBand.js). Lists open
 // at Size 96 on a desktop and a tablet, and 48 on a phone. `top` is the room above
 // the name, `gap` the room between the name and the meta line, and `below` the room
 // under the meta line, each a spacing token (--s-7 and --s-6 wide, --s-5 and --s-6
 // on a phone). Each is at least 1.5 times what it was, so a band that tightens back
 // fails on these numbers.
 const LAYOUTS = [
-  { width: 1440, band: 189, name: 96, top: 24, gap: 16, below: 24 },
-  { width: 768, band: 189, name: 96, top: 24, gap: 16, below: 24 },
-  { width: 390, band: 128, name: 48, top: 16, gap: 16, below: 24 },
+  { width: 1440, band: 253, name: 96, top: 48, gap: 48, below: 32 },
+  { width: 768, band: 253, name: 96, top: 48, gap: 48, below: 32 },
+  { width: 390, band: 152, name: 48, top: 24, gap: 24, below: 32 },
 ]
 
 async function open(page, width) {
@@ -155,11 +155,11 @@ test.describe('Font Gallery bands', () => {
 
   // The Size menu has 11 steps; the band follows each of them.
   const SIZE_STEPS = [
-    { width: 1440, size: 56, band: 145 },
-    { width: 1440, size: 80, band: 171 },
-    { width: 1440, size: 112, band: 206 },
-    { width: 390, size: 56, band: 137 },
-    { width: 390, size: 112, band: 199 },
+    { width: 1440, size: 56, band: 209 },
+    { width: 1440, size: 80, band: 235 },
+    { width: 1440, size: 112, band: 270 },
+    { width: 390, size: 56, band: 161 },
+    { width: 390, size: 112, band: 223 },
   ]
   for (const { width, size, band } of SIZE_STEPS) {
     test(`criterion 3: at ${width} and Size ${size} the band is ${band}px`, async ({ page }) => {

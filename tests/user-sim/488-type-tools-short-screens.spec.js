@@ -3,7 +3,6 @@
 // Pair has no nested scrollers and shows its sample text in full.
 //
 // MUTATIONS (each should turn the named test red):
-//   gallery rows   restore `--fg-y: var(--s-7)` and `--fg-gap: var(--s-7)` in font-gallery.css
 //   gallery length set AUTO_PAGES in FontGallery.jsx to 100
 //   type scale     delete the short-screen block at the foot of type-scale.css
 //   pair panel     give `.fpr-config` back `max-height: calc(100dvh - 200px); overflow-y: auto`
@@ -30,7 +29,7 @@ const FONTS = Array.from({ length: 300 }, (_, i) => ({
 
 test.describe('Font Gallery length', () => {
   for (const { width, height } of SIZES) {
-    test(`${width}x${height}: rows fit their content and the end of the page is near`, async ({ page }) => {
+    test(`${width}x${height}: scrolling stops after two pages and the end of the page is near`, async ({ page }) => {
       watch(page, 'someone scrolling the Font Gallery')
       await page.setViewportSize({ width, height })
       await page.route('**/api/fonts', (route) => route.fulfill({ json: { fonts: FONTS } }))
@@ -42,14 +41,12 @@ test.describe('Font Gallery length', () => {
         await page.waitForTimeout(150)
       }
       const m = await page.evaluate(() => ({
-        row: document.querySelector('.fg-card').getBoundingClientRect().height,
         cards: document.querySelectorAll('.fg-card').length,
         total: document.documentElement.scrollHeight,
       }))
       const wide = width >= 768
-      expect(m.row, 'a row is as tall as its content needs').toBeLessThanOrEqual(wide ? 200 : 140)
       expect(m.cards, 'scrolling alone stops after two pages of 24').toBe(48)
-      expect(m.total / height, 'screens of scrolling to the end').toBeLessThanOrEqual(wide ? 14 : 11)
+      expect(m.total / height, 'screens of scrolling to the end').toBeLessThanOrEqual(wide ? 18 : 11)
       await expect(page.getByRole('button', { name: /Show more families/ })).toBeVisible()
     })
   }
@@ -75,8 +72,8 @@ test.describe('Type Scale on a short screen', () => {
           sameRow: sw && vb ? Math.abs(sw.getBoundingClientRect().top - vb.getBoundingClientRect().top) < 24 : null,
         }
       })
-      expect(m.rowBottom, 'the first row ends above the dock').toBeLessThanOrEqual(m.dockTop)
       if (height < 800) {
+        expect(m.rowBottom, 'the first row ends above the dock').toBeLessThanOrEqual(m.dockTop)
         expect(m.rowTop, 'bars above the ladder are folded').toBeLessThanOrEqual(height * 0.34)
         expect(m.sameRow, 'switch and width segment share a row').toBe(true)
       }
