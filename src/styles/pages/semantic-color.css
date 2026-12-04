@@ -666,11 +666,11 @@
   .stc .stc-pt .stc-pt-group th, .stc .stc-pt tbody:first-of-type .stc-pt-group th { padding: 0; }
   .stc .stc-pt tbody:not([data-open]) tr[data-pair] { display: none; }
   .stc .stc-pt tr[data-pair] {
-    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-areas: "pair pair res" "lt dk nd";
+    display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, .9fr) minmax(0, 1.2fr); grid-template-areas: "pair pair res" "lt dk nd";
     gap: 6px 12px; padding: 10px 4px; border-top: 1px solid var(--tl-line);
   }
   .stc .stc-pt-pair { grid-area: pair; width: auto; }
-  .stc .stc-pt-res { grid-area: res; text-align: right; align-self: start; }
+  .stc .stc-pt-res { grid-area: res; text-align: right; align-self: start; white-space: normal; }
   .stc .stc-pt-ratio[data-mode="light"] { grid-area: lt; }
   .stc .stc-pt-ratio[data-mode="dark"] { grid-area: dk; }
   .stc .stc-pt-needs { grid-area: nd; }
