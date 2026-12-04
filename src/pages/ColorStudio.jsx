@@ -14,6 +14,7 @@ import useStudioSync from '../components/semantic/useStudioSync'
 import StartFromMenu from '../components/semantic/StartFromMenu'
 import BaseStepControl from '../components/semantic/BaseStepControl'
 import RoleRail from '../components/semantic/RoleRail'
+import Stage from '../components/semantic/Stage'
 import ProjectPanel from '../components/semantic/ProjectPanel'
 import { INTRO, ROLE_IDS, STATE_LABELS, STATE_META } from '../components/semantic/config'
 // The `semantic-color` page stylesheet, imported here so Vite emits it as this lazy
@@ -40,7 +41,9 @@ export default function ColorStudio({ onCopy, toast }) {
 
   const [exportOpen, setExportOpen] = useState(false)
   const [panel, setPanel] = useState(null) // 'save' | 'open' | null
-  const mode = theme === 'dark' ? 'dark' : 'light'
+  // The stage previews in the mode picked on its bar; until one is picked, the site's.
+  const [pickedMode, setPickedMode] = useState(null)
+  const mode = pickedMode || (theme === 'dark' ? 'dark' : 'light')
   const measured = useMemo(() => semanticPairs(api.live, mode), [api.live, mode])
 
   // Copy CSS puts the semantic tokens on the clipboard: the base-step aliases, then
@@ -86,7 +89,7 @@ export default function ColorStudio({ onCopy, toast }) {
         </div>
         <div className="stc-main">
           <section className="stc-stage" aria-label="Scenes">
-            <div className="stc-stage-ph">Scenes come next</div>
+            <Stage live={api.live} mode={mode} onMode={setPickedMode} phone={phone} />
           </section>
           <RoleRail api={api} measured={measured} compact={phone} onCopy={onCopy} baseStep={api.baseStep} />
         </div>
