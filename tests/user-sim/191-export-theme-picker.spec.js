@@ -4,7 +4,7 @@
 // Label and Swiss Field and the guideline kits Foundry and Fieldwork, which draw the guidelines only. The templates are a grid inside the dialog, opened by "View templates" and
 // left by choosing a card or "Back to preview": one card per template, its picture, its name and its sample brand. The ten premium
 // templates (21 up) come first in id order, then the templates the file is free in, then the rest; the order is the same for every
-// account and while the plan is being read. The Pro ones carry a Pro mark for a free account. A free account can have the UI kit in Standards (for now), the guidelines in Label and Swiss Field, and the 12-page Free edition of
+// account and while the plan is being read. The Pro ones carry a Pro mark for a free account. A free account can have the UI kit in Standards (for now), the guidelines in Label and Swiss Field, and the 7-page Free edition of
 // each guideline kit; every other
 // card and file is Pro, and the dock says so with a way out ("Use the free ..."). The files come from POST /api/ai?export=document,
 // which every test here answers itself (export-theme-mock.js), so what is checked is what the dialog asks for, what it does with each
