@@ -6,11 +6,22 @@
 // page the Studio kits row shows.
 // Files: p01-s / p01-m / p01-l are Pro page 1 (strip thumb, sheet tile, large); f01-l is Free page 1.
 
+import { EXPORT_THEMES } from '../../data/exportThemes'
+
 const DIR = '/home-exports/v2'
+
+// The kit's name as the export dialog lists it; `name` is the sample brand drawn on its pages.
+const dialogName = (theme) => {
+  const found = EXPORT_THEMES.find((t) => t.id === theme)
+  if (!found) throw new Error(`no export theme ${theme}`)
+  return found.name
+}
 
 export const KITS = Object.freeze([
   Object.freeze({
     id: 'quarterday',
+    theme: '38-foundry',
+    kitName: dialogName('38-foundry'),
     name: 'Quarterday',
     business: 'A tax set-aside app',
     shot: 'palette',
@@ -23,6 +34,8 @@ export const KITS = Object.freeze([
   }),
   Object.freeze({
     id: 'fernhook',
+    theme: '42-fieldwork',
+    kitName: dialogName('42-fieldwork'),
     name: 'Fernhook',
     business: 'An event-delivery API company',
     shot: 'palette',

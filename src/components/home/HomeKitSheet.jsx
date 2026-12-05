@@ -36,7 +36,7 @@ export function KitRow() {
       <ul className="hsc-row hsc-row--kits" role="list" aria-labelledby={labelId} data-hsc-rail="">
         {KITS.map((kit, i) => {
           const n = shotPage(kit)
-          const alt = `${kit.name}, ${lowerFirst(kit.business)}`
+          const alt = `${kit.kitName} kit, sample brand ${kit.name}`
           return (
             <li key={kit.id} style={{ '--ar': 16 / 9, '--reveal-delay': `${i * 32}ms` }}>
               <figure className="hsc-fig">
@@ -47,8 +47,8 @@ export function KitRow() {
                   <span className="hsc-zoom" aria-hidden="true">{ZOOM}</span>
                 </button>
                 <figcaption className="hsc-cap">
-                  <span className="hsc-cap1"><span className="hsc-name">{kit.name}</span></span>
-                  <span className="hsc-cap2">{kit.business}</span>
+                  <span className="hsc-cap1"><span className="hsc-name">{kit.kitName}</span></span>
+                  <span className="hsc-cap2">{`Sample brand: ${kit.name}, ${lowerFirst(kit.business)}`}</span>
                 </figcaption>
               </figure>
             </li>
@@ -77,7 +77,7 @@ export function KitSheet({ kit = FEATURED_KIT }) {
       <div className="kb-sheet-top">
         <div>
           <p className="kb-sheet-h" id={headId}>Every page of one kit, on each plan.</p>
-          <p className="kb-sheet-sub">{`${kit.name}, ${lowerFirst(kit.business)}. ${total} pages on Pro, ${kit.free.length} on Free.`}</p>
+          <p className="kb-sheet-sub">{`${kit.kitName} kit, shown with the sample brand ${kit.name}. ${total} pages on Pro, ${kit.free.length} on Free.`}</p>
         </div>
         <div className="kb-sw-wrap"><PlanSwitch large label="Plan, contact sheet" /></div>
       </div>

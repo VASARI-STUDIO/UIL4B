@@ -231,7 +231,7 @@ export default function KitBook({ kit }) {
           </button>
         ))}
       </div>
-      <p className="kb-cap">{`${kit.name}, ${kit.business.charAt(0).toLowerCase()}${kit.business.slice(1)}. Switch to Free to see which pages lock.`}</p>
+      <p className="kb-cap">{`${kit.kitName} kit, sample brand ${kit.name}. Switch to Free to see which pages lock.`}</p>
       <p className="sr-only" role="status" aria-live="polite">{say}</p>
       {open && <ShowcaseViewer kit={open} onClose={() => setOpen(null)} />}
     </div>
