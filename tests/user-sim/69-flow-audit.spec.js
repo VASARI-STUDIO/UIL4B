@@ -579,8 +579,8 @@ test.describe('flow 4 — each live free format downloads under its own name', (
     await page.getByRole('button', { name: 'Export', exact: true }).first().click()
     await expect(exportPanel(page)).toBeVisible()
     await chooseFormat(page, 'guidelines')
-    // The guidelines open on Dispatch, a kit Free exports as its short edition; a Pro theme is what locks the document.
-    await expectTemplate(page, 'Dispatch')
+    // The guidelines open on Fieldwork, a kit Free exports as its short edition; a Pro theme is what locks the document.
+    await expectTemplate(page, 'Fieldwork')
     await chooseTemplate(page, 'Studio')
     await expectTemplate(page, 'Studio')
     await expect(page.locator('.xd-stage-pro'), 'the preview is locked').toHaveText(/Pro template/)

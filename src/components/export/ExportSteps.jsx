@@ -10,7 +10,7 @@ import { formatFileName } from '../../utils/exportFileName'
 import KitIdentityFields from '../KitIdentityFields'
 import BrandLogoField from '../BrandLogoField'
 import ExportSignIn from './ExportSignIn'
-import { KIT_FREE_PAGES, UI_KIT_PAGES, freeEditionKitNames, freeGuidelinesThemeNames, freeThemeNames, pickerTheme, themedFile, themedFileHasFreeEdition, themedZipName } from '../../config/exportThemePicker'
+import { KIT_FREE_PAGES, UI_KIT_PAGES, freeEditionKitLine, freeGuidelinesThemeNames, freeThemeNames, pickerTheme, themedFile, themedFileHasFreeEdition, themedZipName } from '../../config/exportThemePicker'
 
 // The file details of the Export dialog (what the files are called, the layout note, the name and logo) and the dock under it.
 // Everything here follows the category and file the rail and the tabs have chosen; the building is done by useExportRunner, one
@@ -259,7 +259,7 @@ export function ExportDock({ cat, file, theme, busy, stage, error, notice, done,
     // The bundle has no free, marked version, so "no watermark" would promise a difference that isn't there.
     line = cat.preview === 'bundle' ? <><strong>Pro</strong> unlocks the app-ready bundle.</>
       : cat.preview === 'kit' ? <><strong>Pro theme.</strong> The UI kit is free in {freeThemeNames('kit')}. The guidelines are free in {freeGuidelinesThemeNames()}.</>
-        : cat.preview === 'guidelines' ? <><strong>Pro theme.</strong> The guidelines are free in {freeGuidelinesThemeNames()}. The {freeEditionKitNames()} kits have a free {KIT_FREE_PAGES}-page edition.</>
+        : cat.preview === 'guidelines' ? <><strong>Pro theme.</strong> The guidelines are free in {freeGuidelinesThemeNames()}. {freeEditionKitLine()}</>
         : <><strong>Pro</strong> unlocks this file.</>
   } else if (isPro) line = cat.preview === 'bundle' ? <strong>Included in Pro.</strong> : <><strong>Included in Pro.</strong> No watermark.</>
   else if (freeEdition && !user) line = <><strong>Free with an account.</strong> Log in to export the {KIT_FREE_PAGES}-page Free edition. Pro gets all {allPages}.</>
