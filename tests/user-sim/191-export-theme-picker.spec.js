@@ -576,7 +576,7 @@ test.describe('a print document that is not the script-free one is refused', () 
 
 const LEAK = 'SERVER-WORDS-MUST-NOT-SHOW'
 const LINES = {
-  signedOut: 'You’re signed out. Sign in again, then export.',
+  signedOut: 'You’re signed out. Log in again, then export.',
   unknown: 'That theme or file isn’t available. Pick another and try again.',
   invalid: 'This project can’t be exported yet. Check its colours and fonts, then try again.',
   pro: 'We couldn’t find a Pro plan on this account, so this file wasn’t made.',

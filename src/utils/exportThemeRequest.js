@@ -15,7 +15,7 @@
 import { EXPORT_DOCUMENT_URL, documentDesign } from './exportDocument.js'
 
 export const ERROR_LINES = Object.freeze({
-  'signed-out': 'You’re signed out. Sign in again, then export.',
+  'signed-out': 'You’re signed out. Log in again, then export.',
   unknown: 'That theme or file isn’t available. Pick another and try again.',
   'invalid-project': 'This project can’t be exported yet. Check its colours and fonts, then try again.',
   'pro-required': 'We couldn’t find a Pro plan on this account, so this file wasn’t made.',

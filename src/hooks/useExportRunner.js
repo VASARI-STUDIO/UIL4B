@@ -558,7 +558,7 @@ export default function useExportRunner() {
           throw proRefusal(`We couldn’t find a Pro plan on this account, so the ${doc.noun} wasn’t made.`)
         }
         if (answer.status === 'signed-out') {
-          throw new Error(`You’re signed out. Sign in again, then export the ${doc.noun}.`)
+          throw new Error(`You’re signed out. Log in again, then export the ${doc.noun}.`)
         }
         // These two are the design's fault, not the connection's, and trying again
         // changes nothing, so they get their own words.
