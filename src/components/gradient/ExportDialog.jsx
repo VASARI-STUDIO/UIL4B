@@ -25,7 +25,7 @@ export function defaultSelection(state, use) {
  * it (a Free account with grain, a signed-out download); `onPro(feature, value)` is
  * called when a Free account picks a Pro size.
  */
-export function ExportDialog({ use, state, isPro, signedOut, guard, onPro, toast, onClose }) {
+export function ExportDialog({ use, state, isPro, signedOut, guard, onPro, toast, onClose, writeCode }) {
   const dlg = useRef(null)
   const closing = useRef(false)
   const caps = capsFor(state.type, use)
@@ -34,7 +34,7 @@ export function ExportDialog({ use, state, isPro, signedOut, guard, onPro, toast
   const [scale, setScale] = useState(1)
   const [custom, setCustom] = useState({ w: 2048, h: 2048 })
   const [busy, setBusy] = useState(false)
-  const { copied, copy } = useCopied()
+  const { copied, copy } = useCopied(writeCode)
 
   useEffect(() => {
     const d = dlg.current
@@ -68,7 +68,7 @@ export function ExportDialog({ use, state, isPro, signedOut, guard, onPro, toast
   }
 
   const go = async () => {
-    if (busy || !guard(code ? sel : sel === 'svg' ? 'svg' : 'png')) return
+    if (busy || !(await guard(code ? sel : sel === 'svg' ? 'svg' : 'png'))) return
     if (code) {
       if (!(await copy(codeText(sel, state, use)))) toast?.('Copy did not work. Select the code in the panel and copy it', 'error')
       return

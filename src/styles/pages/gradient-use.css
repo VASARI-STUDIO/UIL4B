@@ -210,7 +210,7 @@ svg.gu-i{flex:0 0 auto;width:16px;height:16px;fill:none;stroke:currentColor;stro
 .gu-tints{display:flex;gap:8px}
 .gu-tints button{flex:1;height:44px;border-radius:8px;background:var(--c);box-shadow:inset 0 0 0 1px var(--v3-outl);transition:transform 120ms var(--v3-ease)}
 .gu-tints button:active{transform:scale(.97)}
-dialog.gu-dlg{padding:0;border:0;background:transparent;color:var(--v3-ink);max-width:100vw;max-height:100dvh;overflow:visible;font-family:var(--font)}
+dialog.gu-dlg{margin:auto;padding:0;border:0;background:transparent;color:var(--v3-ink);max-width:100vw;max-height:100dvh;overflow:visible;font-family:var(--font)}
 dialog.gu-dlg::backdrop{background:var(--scrim)}
 dialog.gu-dlg[open]{animation:gu-pgin 200ms var(--v3-ease) both}
 dialog.gu-dlg[open]::backdrop{animation:gu-fade 150ms var(--v3-ease) both}
@@ -237,7 +237,7 @@ dialog.gu-dlg.gu-is-closing{animation:gu-pgout 150ms cubic-bezier(.4,0,1,1) both
 .gu-pg-go:active{transform:scale(.985)}
 .gu-pg-later{display:block;width:100%;min-height:44px;margin-top:4px;border-radius:999px;color:var(--v3-sec);font-size:14px;font-weight:500;transition:background-color 120ms var(--v3-ease),color 120ms var(--v3-ease)}
 @media (hover:hover){.gu-pg-later:hover{background:var(--v3-rowh);color:var(--v3-ink)}}
-.gu-xd-card{position:relative;isolation:isolate;display:flex;flex-direction:column;width:520px;max-width:calc(100vw - 32px);max-height:min(720px,calc(100dvh - 32px));overflow:hidden;border-radius:16px;background:var(--v3-raised);box-shadow:0 0 0 1px var(--v3-hair),var(--v3-shadow)}
+.gu-xd-card{position:relative;isolation:isolate;display:flex;flex-direction:column;width:520px;max-width:calc(100vw - 32px);max-height:min(720px,90dvh);overflow:hidden;border-radius:16px;background:var(--v3-raised);box-shadow:0 0 0 1px var(--v3-hair),var(--v3-shadow)}
 .gu-xd-head{flex:none;display:flex;align-items:center;min-height:56px;padding:0 16px 0 24px;border-bottom:1px solid var(--v3-hair)}
 .gu-xd-head h2{flex:1;font-size:15px;font-weight:600}
 .gu-xd-x{display:grid;place-items:center;width:36px;height:36px;border-radius:50%;color:var(--v3-sec)}
@@ -294,16 +294,19 @@ dialog.gu-dlg.gu-is-closing{animation:gu-pgout 150ms cubic-bezier(.4,0,1,1) both
   .gu-pt{width:32px;height:32px;margin:-16px 0 0 -16px}
   .gu-pt[aria-selected="true"]{width:36px;height:36px;margin:-18px 0 0 -18px}
   .gu-pgd,.gu-pgd.gu-nr{display:flex;flex-direction:column;width:100%;max-width:560px;max-height:calc(100dvh - 64px);border-radius:16px 16px 0 0}
-  dialog.gu-dlg.gu-sheetd{margin:auto auto 0;width:100%;max-width:560px;animation:gu-up 240ms var(--v3-ease) both}
-  dialog.gu-dlg.gu-sheetd.gu-is-closing{animation:gu-dn 150ms cubic-bezier(.4,0,1,1) both}
   .gu-pg-pane{order:-1;flex:none;height:200px;padding:16px;justify-content:center}
   .gu-pg-pane .gu-stagebox{height:132px}
   .gu-pg-pane .gu-pg-cap{font-size:12px}
   .gu-pg-bd{padding:20px 20px 8px}.gu-pg-ft{padding:0 20px 16px}
   .gu-pg-title{font-size:24px;padding-right:24px}
-  .gu-xd-card{width:100%;max-width:none;border-radius:16px 16px 0 0;max-height:calc(100dvh - 48px)}
 }
 @keyframes gu-dn{to{transform:translateY(100%)}}
+/* The export dialog is a bottom sheet on phones. */
+@media (max-width:599px){
+  dialog.gu-dlg.gu-sheetd{margin:auto auto 0;width:100%;max-width:none;animation:gu-up 240ms var(--v3-ease) both}
+  dialog.gu-dlg.gu-sheetd.gu-is-closing{animation:gu-dn 150ms cubic-bezier(.4,0,1,1) both}
+  .gu-xd-card{width:100%;max-width:none;border-radius:16px 16px 0 0;max-height:90dvh}
+}
 .gu-list-screen h1{font-size:20px;font-weight:600;letter-spacing:-.02em;line-height:1.2;margin:0 0 16px}
 .gu-lrow{display:flex;align-items:center;gap:14px;width:100%;height:64px;padding:0;text-align:left;border-top:1px solid var(--v3-hair);transition:background-color 150ms ease}
 .gu-lrow:last-child{border-bottom:1px solid var(--v3-hair)}
