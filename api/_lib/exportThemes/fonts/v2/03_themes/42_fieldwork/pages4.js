@@ -4,12 +4,12 @@ import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { logo } from '../../08_v2_book/lib/blocks.js';
 import { mix, rgbText, contrast, oklch, ratioText } from '../../08_v2_book/lib/tones.js';
-import { rect, t, hr, kit, C, tn, clause, rows, fwFrame, fieldOf, fieldList, SEC, mark, meter, fmtN } from './tokens.js';
+import { rect, t, hr, kit, C, tn, clause, rows, fwFrame, fieldOf, fieldList, SEC, mark, markFor, meter, fmtN } from './tokens.js';
 
 // Logos carry their own type sizes, so the audit skips them (data-nocheck).
 export const lg = (P, kind, o) => logo(P, kind, o).replace('class="a lg"', 'class="a lg" data-nocheck');
 export const clauseBody = (P, o) => clause(P, o) + t(P, { x: o.x, y: o.y + 40, w: o.w, size: o.size ?? P.g.body.size, line: 24, c: (o.T || P.T).ink, h: o.body });
-export const fieldName = (theme, i) => theme.colours.find((c) => c.hex.toUpperCase() === fieldList()[i])?.name ?? `${SEC[i]} field`;
+export const fieldName = (theme, i) => theme.colours.find((c) => c.hex.toUpperCase() === fieldList()[i])?.name ?? `${theme.source ? SEC[i].split(" ")[0] : SEC[i]} field`;
 const num = (v, d = 0) => Number(v).toFixed(d);
 
 // ---- the photo slot: a framed placeholder until 05_board/16_kit_images_2026_12_01/42_fieldwork/<id>.webp exists, then the image
@@ -65,8 +65,10 @@ export function deskSvg(w, h, shape, crop) {
   let d = `<rect x="-400" y="-300" width="1500" height="1100" fill="${C.stone}"/>`;
   // the window: frame, glass, one mullion and a transom, a sun and the roofs of the next street, and the sill
   d += `<rect x="56" y="40" width="208" height="256" fill="${paper}" stroke="${ink}" stroke-width="${sw}"/>`;
-  d += `<circle cx="206" cy="96" r="18" ${st}/>`;
-  d += `<path d="M56 256 L96 232 L136 256 L172 224 L212 250 L264 226" ${st}/>`;
+  // the view: Collingwood, sawtooth factory roofs on a long wall, one chimney and a tram wire
+  d += `<path d="M56 256 V228 L88 256 V228 L120 256 V228 L152 256 V228 L184 256 V228 L216 256 V228 L248 256 V228 L264 243 M56 256 H264" ${st}/>`;
+  d += `<path d="M194 236 V204 H208 V246" ${st}/>`;
+  d += `<path d="M56 94 Q160 122 264 88 M56 106 Q160 134 264 100" ${st}/>`;
   d += `<path d="M160 40 V296 M56 144 H264" ${st}/>`;
   d += `<path d="M40 296 H280 M40 296 V312 H280 V296" ${st}/>`;
   // the desk: top, front edge and two legs
@@ -142,13 +144,10 @@ export function proportion(theme, size, ctx) {
       s += hr(P, x + 24, y + 56, w - 48, 'ink') + lg(P, 'symbol', { x: x + 24, y: y + 16, h: 32, fg: C.ink, id: 'pp' });
       [0, 1, 2].forEach((b) => { const by = y + 96 + b * Math.round((h - 192) / 3); s += rect(P, { x: x + 24, y: by, w: Math.round((w - 48) * 0.4), h: 4, bg: C.ink }); for (let l = 0; l < 5; l++) s += hr(P, x + 24, by + 20 + l * 12, l === 4 ? Math.round((w - 48) * 0.6) : w - 48, 'hair'); });
       s += hr(P, x + 24, y + h - 40, w - 48, 'ink');
-    } else if (hex === C.ink) {
-      s += lg(P, 'symbol', { x: x + 16, y: y + 40, h: 40, fg: C.paper, id: 'pi' });
     }
     const label = hex === C.ink ? Tc.ink : Tc.ink, fit = w >= 16 + 7.3 * c.name.length;
     if (hex !== C.paper) s += t(P, { f: 'm', x: x + 12, y: y + 12, size: 12, c: label, h: fit ? c.name : String(c.sh) });
   });
-  s += rect(P, { x: sx + Math.round(sw / 2), y: sy, w: 1, h: sh, bg: mix(C.paper, C.ink, 0.3), cls: 'hl' });
   s += rect(P, { x: sx, y: sy, w: sw, h: sh, bd: 'ink' });
   const lx = a4 ? g.col(0) : g.col(9), lw = a4 ? g.inner : g.span(3), ly = a4 ? sy + sh + 24 : 96;
   s += t(P, { f: 'm', x: lx, y: ly, w: lw, size: 12, c: 'quiet', h: B.copy.spread });
@@ -224,16 +223,19 @@ export function palette(theme, size, ctx) {
       for (let k = 0; k < n; k++) { const yy = y0 + k * tp * 2; tx += line(16, yy + tp, Wd - 16, yy + tp, 0.25) + line(16, yy, 16 + 60 + 80 * hash(k, 5, 2), yy) + line(Wd - 16 - 44, yy, Wd - 16, yy); }
     }
     if (tex === 'button') tx += `<rect x="12" y="${H - 12 - 32}" width="${Wd - 24}" height="32" fill="${C.ink}"/>`;
+    if (tex === 'checks') {
+      const y0 = 36, pc = tp * 2.4, n = Math.floor((H - y0 - 12) / pc) + 1;
+      for (let k = 0; k < n; k++) { const yy = y0 + k * pc; tx += `<rect x="16.5" y="${yy - 4.5}" width="9" height="9" fill="none" stroke="${T.ink}" stroke-opacity=".6"/>` + (k < n - 1 ? `<path d="M18.5 ${yy} L20.5 ${yy + 2} L24 ${yy - 3}" fill="none" stroke="${T.ink}" stroke-opacity=".8"/>` : '') + line(36, yy, Wd - 16 - 20 * hash(k, 9, 4), yy); }
+    }
     s += rect(P, { x: wx + X, y: wy + Y, w: Wd, h: H, bg: field, bd: 'ink', html: tx ? `<svg width="${Wd}" height="${H}" viewBox="0 0 ${Wd} ${H}">${tx}</svg>` : '' });
     if (slot === 0) s += lg(P, 'lockup', { x: wx + X + 44, y: wy + Y + (H - 24) / 2, h: 24, fg: C.ink, id: 'wl' });
-    s += rect(P, { x: wx + X + 8, y: wy + Y + 8, w: 24, h: 24, bg: C.paper }) + t(P, { f: 'm', x: wx + X + 8, y: wy + Y + 12, w: 24, ta: 'center', size: 12, c: C.ink, h: String(slot + 1) });
+    s += rect(P, { x: wx + X + 8, y: wy + Y + 8, w: 24, h: 24, bg: C.paper }) + t(P, { f: 'm', x: wx + X + 8, y: wy + Y + 12, w: 24, ta: 'center', size: 12, c: C.ink, h: String(i + 1) });
   });
   s += rect(P, { x: wx, y: wy, w: ww, h: wh, bd: 'ink' });
   const dy = wy + wh + 16;
-  s += hr(P, wx, dy, ww, 'ink') + rect(P, { x: wx, y: dy - 4, w: 1, h: 9, bg: C.ink }) + rect(P, { x: wx + ww - 1, y: dy - 4, w: 1, h: 9, bg: C.ink });
-  s += t(P, { f: 'm', x: wx, y: dy + 8, w: ww - 120, size: 12, c: 'quiet', h: B.copy.wallNote }) + t(P, { f: 'm', right: wx + ww, y: dy + 8, size: 12, c: 'ink', h: `${fmtN(Wl.cols * Wl.mod)} ${B.copy.wallWidth}` });
-  // the key: every colour, its material and its values
-  const key = [...fieldList().map((hex, i) => ({ hex, name: fieldName(theme, i), mat: mat[i] || 'Painted finish', n: String(i + 1) })), { hex: C.paper, name: theme.colours.find((c) => c.hex.toUpperCase() === C.paper)?.name || 'Paper', mat: B.material.Paper, n: 'P' }, { hex: C.ink, name: theme.colours.find((c) => c.hex.toUpperCase() === C.ink)?.name || 'Ink', mat: B.material.Ink, n: 'I' }];
+  s += t(P, { f: 'm', x: wx, y: dy + 8, w: ww, size: 12, c: 'quiet', h: B.copy.wallNote });
+  // the key: every colour in panel order, its one job and its values
+  const key = [...Wl.panels.map(([slot], i) => ({ hex: fieldList()[slot], name: fieldName(theme, slot), mat: B.material[fieldName(theme, slot)] || mat[slot] || 'Painted finish', n: String(i + 1) })),{ hex: C.paper, name: theme.colours.find((c) => c.hex.toUpperCase() === C.paper)?.name || 'Paper', mat: B.material.Paper, n: 'P' }, { hex: C.ink, name: theme.colours.find((c) => c.hex.toUpperCase() === C.ink)?.name || 'Ink', mat: B.material.Ink, n: 'I' }];
   const kx = a4 ? g.col(0) : g.col(9), kw = a4 ? g.inner : g.span(3), ky = a4 ? dy + 56 : 96, kp = a4 ? 58 : 64;
   s += t(P, { f: 'm', x: kx, y: ky, size: 12, c: 'quiet', h: a4 ? 'Colour' : `Colour, ${B.copy.usedOn.toLowerCase()}` }) + t(P, { f: 'm', x: a4 ? g.col(3) : kx + 44, y: ky, size: 12, c: 'quiet', h: a4 ? B.copy.usedOn : '' }) + t(P, { f: 'm', right: kx + kw, y: ky, size: 12, c: 'quiet', h: a4 ? 'Hex, RGB' : 'Hex' });
   s += hr(P, kx, ky + 24, kw, 'ink');
@@ -252,7 +254,11 @@ export function misuse(theme, size, ctx) {
   const P = kit(theme, size, ctx, theme.ground), g = P.g, a4 = g.a4, checks = theme.brand.artefact.checks, field = fieldOf(2), T = tn(field);
   let s = '';
   const panel = (x, y, w, h, ok, ck) => {
-    const fg = ok ? C.ink : ck.failFg === 'paper' ? C.paper : C.ink, mh = 96, { svg, w: bw } = barsSvg(mh, fg, ok ? undefined : ck.failPos, ok ? undefined : ck.failHs);
+    const fg = ok ? C.ink : ck.failFg === 'paper' ? C.paper : C.ink, mh = 96;
+    let mk = barsSvg(mh, fg, ok ? undefined : ck.failPos, ok ? undefined : ck.failHs);
+    // BL1b2: a branded book tests the customer's own mark (stretched, tilted, or in the wrong colour), not Fernhook's five bars.
+    if (theme.source) { const sx = (!ok && ck.failScale) || 1, rot = (!ok && ck.failRot) || 0; mk = { w: Math.round(mh * sx), svg: `<div data-nocheck style="width:${mh}px;height:${mh}px;transform-origin:${sx > 1 ? '0' : '50%'} 50%;transform:rotate(${-rot}deg) scaleX(${sx})">${markFor(theme, mh, fg, `mc${Math.round(x)}${Math.round(y)}`)}</div>` }; }
+    const { svg, w: bw } = mk;
     let o = rect(P, { x, y, w, h, bg: field });
     [[8, 8], [w - 17, 8], [8, h - 17], [w - 17, h - 17]].forEach(([cx, cy]) => { o += rect(P, { x: x + cx, y: y + cy + 4, w: 9, h: 1, bg: T.ink }) + rect(P, { x: x + cx + 4, y: y + cy, w: 1, h: 9, bg: T.ink }); });
     const my = y + (a4 ? 40 : 36);

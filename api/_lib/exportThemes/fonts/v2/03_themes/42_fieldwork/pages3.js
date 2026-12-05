@@ -3,6 +3,7 @@
 import { defaults } from '../../08_v2_book/lib/pages.js';
 import { rect, t, hr, kit, C, tn, clause, rows, fwFrame, wrapLib, meter, fieldOf, esc } from './tokens.js';
 import { lg, heat } from './pages4.js';
+import { fitDisplay } from '../../08_v2_book/lib/brand/fit.js';
 
 // A clause with its body under it: rule, number, title, then the text at the body size.
 const clauseBody = (P, o) => clause(P, o) + t(P, { x: o.x, y: o.y + 40, w: o.w, size: o.size ?? P.g.body.size, line: 24, c: (o.T || P.T).ink, h: o.body });
@@ -93,7 +94,10 @@ export function typeUse(theme, size, ctx) {
   const sx = g.col(0), sy = a4 ? 96 : 88, sw = a4 ? 396 : 384, sh = a4 ? 560 : 544, pad = 24, iw = sw - 2 * pad, band = 48;
   let s = rect(P, { x: sx, y: sy, w: sw, h: sh, bg: C.paper, bd: 'ink' }) + rect(P, { x: sx + 1, y: sy + 1, w: sw - 2, h: band, bg: C.lilac });
   s += lg(P, 'lockup', { x: sx + pad, y: sy + 12, h: 24, fg: C.ink, id: 'tu' }) + t(P, { f: 'm', right: sx + sw - pad, y: sy + 16, size: 12, c: tn(C.lilac).ink, h: A.covers[0][1] });
-  s += t(P, { f: 'd', x: sx + pad, y: sy + 72, w: iw, size: 24, line: 24, wt: theme.type.displayWeight, ls: -0.02, h: U.heading });
+  // BL1b2: a long customer name is fitted into the 40 px the heading has: 24 on one line, else 16 on up to two, else 12 on up to three (sizes the page already uses).
+  let hs = 24;
+  if (theme.source) hs = [[24, 1], [16, 2], [12, 3]].find(([z, n]) => { const r = fitDisplay(theme, U.heading, iw, [z], { maxLines: n }); return r.fits && r.lines.length <= n; })?.[0] || 12;
+  s += t(P, { f: 'd', x: sx + pad, y: sy + 72, w: iw, size: hs, line: hs, wt: theme.type.displayWeight, ls: -0.02, h: U.heading });
   s += t(P, { x: sx + pad, y: sy + 112, w: iw, size: 12, line: 16, h: U.standfirst });
   const bars = [1, 1, 1, 1, 1, 0.55];   // the body at 8 on 12: one bar a line
   bars.forEach((f, i) => { s += rect(P, { x: sx + pad, y: sy + 168 + i * 12, w: Math.round(iw * f), h: 4, bg: T.soft }); });
@@ -103,7 +107,7 @@ export function typeUse(theme, size, ctx) {
   s += t(P, { f: 'm', x: sx, y: sy + sh + 8, size: 12, c: 'quiet', h: U.sheet });
   // the four callouts, each with a leader to its part of the sheet
   const cx = a4 ? g.col(4) : g.col(5), cw = a4 ? g.span(2) : g.span(7), Ys = a4 ? [96, 232, 368, 504] : [96, 200, 304, 408];
-  const dots = [[sx + pad + 160, sy + 84], [sx + sw - 12, sy + 120], [sx + sw - 32, sy + 168 + 3 * 12 + 2], [sx + pad + Math.round(iw * 0.6) - 8, sy + sh - 46]];
+  const dots = [[theme.source ? sx + pad + Math.min(iw, Math.round(fitDisplay(theme, U.heading, iw, [hs], { maxLines: 3 }).width)) + 8 : sx + pad + 160, theme.source ? sy + 72 + hs / 2 : sy + 84], [sx + sw - 12, sy + 120], [sx + sw - 32, sy + 168 + 3 * 12 + 2], [sx + pad + Math.round(iw * 0.6) - 8, sy + sh - 46]];
   const specs = [`${48} / ${48} / ${theme.type.displayWeight}`, '24 / 32 / 400', '16 / 24 / 400', '12 / 16 / 400'];
   const notes = U.notes && U.notes.length ? U.notes : [['Heading', 'The title, on one line, set tight.'], ['Standfirst', 'The lead, in one sentence.'], ['Body', 'What happened and what changed, in plain lines.'], ['Caption', 'How the figures are set. Never carries news.']];
   notes.slice(0, 4).forEach(([nm, note], i) => {

@@ -1,13 +1,19 @@
 // Fieldwork page layouts (PLAN 2.5): a Swiss incident report. Strict modules, flush left, a colour field per module, plots on labelled axes, decimal clause numbers.
 // Built here (16:9 and A4): cover, contents, divider and lines. The rest are in pages2 to pages5 or index.js, with Fieldwork's head and foot swapped in by wrapLib where a library page is used.
-import { rect, t, hr, kit, C, fieldOf, secField, tn, meter, scaleX, clause, fwFrame, numOf, esc, mark } from './tokens.js';
+import { rect, t, hr, kit, C, fieldOf, fieldList, secField, tn, meter, scaleX, clause, fwFrame, numOf, esc, mark, markFor } from './tokens.js';
 import { heat } from './pages4.js';
+import { fitDisplay } from '../../08_v2_book/lib/brand/fit.js';
 
 // ---------------------------------------------------------------- cover: one meter, with a delivery-time axis (0 to 2,000 ms) at column 4
 export function cover(theme, size, ctx) {
   const P = kit(theme, size, ctx, C.butter), g = P.g, T = P.T, a4 = g.a4;
   const bottom = a4 ? 1048 : 648, h0 = a4 ? 640 : 240, step = a4 ? 80 : 30, ax = a4 ? g.col(0) : g.col(4), bx = a4 ? g.col(1) : g.col(6);
   let s = t(P, { f: 'd', x: g.col(0), base: a4 ? 240 : 280, lines: 2, size: g.display(96), line: a4 ? 64 : 104, c: C.ink, html: `${esc(theme.brand.name)}<br>Visual guidelines` });
+  // BL1b: a customer's long name is fitted to the page (the line above is kept as it is for the unbranded book): 96 on one line, else 48 on up to two, then "Visual guidelines" last.
+  if (theme.source) {
+    const r = fitDisplay(theme, theme.brand.name, g.inner, [g.display(96), g.display(48)], { maxLines: 2 }), big = r.size === g.display(96);
+    s = t(P, { f: 'd', x: g.col(0), base: a4 ? 240 : 280, lines: r.lines.length + 1, size: r.size, line: big ? (a4 ? 64 : 104) : r.size + 8, c: C.ink, html: [...r.lines, 'Visual guidelines'].map(esc).join('<br>') });
+  }
   for (let i = 0; i * step <= h0; i++) {
     const yy = bottom - i * step;
     s += hr(P, ax + 40, yy, g.right - ax - 40, T.hair);
@@ -72,11 +78,13 @@ function figMark(P, b, theme) {
   const bars = [9, 7, 5, 3, 1].map((v, i) => `<rect x="${i * 2 * u}" y="${(9 - v) * u}" width="${u}" height="${v * u}" fill="${T.ink}"/>`).join('');
   let s = rect(P, { x: b.x, y: my, w: mw, h: mw, html: `<svg width="${mw}" height="${mw}" viewBox="0 0 ${mw} ${mw}" style="overflow:visible">${bars}<line x1="0" y1="0" x2="${mw}" y2="${mw}" stroke="${T.ink}" stroke-width="1" stroke-dasharray="4 4"/></svg>` });
   [9, 7, 5, 3, 1].forEach((v, i) => { s += t(P, { f: 'm', x: b.x + i * 2 * u, y: my + (9 - v) * u - 20, size: 12, c: T.ink, h: String(v) }); });
-  const cap = [B.x[0], B.diag[0], 'Heights 9, 7, 5, 3 and 1 X'], cx = a4 ? b.x : b.x + mw + 32, cy = a4 ? base + 16 : my + 8;
+  // BL1b2: a branded book shows the customer's own mark here, with no bar heights or 45 degree line
+  if (theme.source) s = rect(P, { x: b.x, y: my, w: mw, h: mw, html: `<div data-nocheck>${markFor(theme, mw, T.ink, 'fgm')}</div>` });
+  const cap = theme.source ? [B.x[0], B.diag[0]] : [B.x[0], B.diag[0], 'Heights 9, 7, 5, 3 and 1 X'], cx = a4 ? b.x : b.x + mw + 32, cy = a4 ? base + 16 : my + 8;
   cap.forEach((c, i) => { s += t(P, { f: 'm', x: cx, y: cy + i * 20, w: a4 ? b.w : 232, size: 12, c: i ? T.quiet : T.ink, h: c }); });
   const sizes = a4 ? [80, 56, 40, 24, 16] : [128, 96, 64, 32, 16], gap = a4 ? 24 : 32, sb = a4 ? b.y + b.h - 32 : base;
   let x = a4 ? b.x : P.g.right - (sizes.reduce((q, h) => q + h, 0) + gap * 4);
-  sizes.forEach((h) => { s += rect(P, { x, y: sb - h, w: h, h, html: mark(h, T.ink) }) + t(P, { f: 'm', x, y: sb + 8, size: 12, c: T.quiet, h: `${h} px` }); x += h + gap; });
+  sizes.forEach((h) => { s += rect(P, { x, y: sb - h, w: h, h, html: markFor(theme, h, T.ink, 'dv' + h) }) + t(P, { f: 'm', x, y: sb + 8, size: 12, c: T.quiet, h: `${h} px` }); x += h + gap; });
   return s;
 }
 // 3 Meter: the retry table, one bar a try, each 0.8 of the last (the schedule on the 3.1 page).
@@ -108,7 +116,7 @@ function figDocs(P, b, theme) {
   const w = Math.floor((b.w - gx * (cols - 1)) / cols), h = Math.min(Math.round(w * 1.4), Math.floor((b.h - gy * (rowsN - 1)) / rowsN));
   let s = '';
   covers.forEach(([name, code], i) => {
-    const x = b.x + (i % cols) * (w + gx), y = b.y + Math.floor(i / cols) * (h + gy), F = fieldOf(i + 1), Tf = tn(F);
+    const x = b.x + (i % cols) * (w + gx), y = b.y + Math.floor(i / cols) * (h + gy), F = fieldList()[[1, 4, 5, 3, 2, 0][i]], Tf = tn(F);
     s += rect(P, { x, y, w, h, bg: F, bd: T.ink });
     s += t(P, { f: 'm', x: x + 16, y: y + 16, size: 12, c: Tf.ink, h: code }) + t(P, { f: 'm', x: x + 16, y: y + 36, size: 12, c: Tf.quiet, h: name });
     s += meter(P, { x: x + 16, bottom: y + h - 16, h0: Math.min(64, Math.floor(h / 3)), width: w - 32, fill: C.ink });

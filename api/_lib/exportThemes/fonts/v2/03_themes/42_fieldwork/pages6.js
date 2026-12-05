@@ -57,24 +57,27 @@ export function report(theme, size, ctx) {
   return fwFrame(P, s, { sz: g.body.size });
 }
 
-// ---------------------------------------------------------------- print: six covers at 1:6 (1:4 on A4), one field each, then the list of what each is for
+// ---------------------------------------------------------------- print: six covers at 1:4.5 (1:4 on A4), one field each, then the list of what each is for
+// BL1b2: the field and its hex on one line; a branded book's longer field name drops to the hex alone when the line would run into the next column (8.4 px a character).
+const fieldLabel = (name, hex, room) => (`${name}  ${hex}`.length * 8.4 <= room || room <= 0 ? `${name}  ${hex}` : hex);
 export function print(theme, size, ctx) {
   const P = kit(theme, size, ctx, theme.ground), g = P.g, a4 = g.a4, B = theme.brand, A = B.artefact;
-  const k = a4 ? 1 / 4 : 1 / 6, cw = Math.round(794 * k), ch = Math.round(1123 * k), pad = a4 ? 16 : 12, slots = [1, 4, 5, 3, 2, 0];
+  const k = a4 ? 1 / 4 : 1 / 4.5, cw = Math.round(794 * k), ch = Math.round(1123 * k), pad = 16, slots = [1, 4, 5, 3, 2, 0];
   const per = a4 ? 3 : 6, y0 = 96, rowH = ch + 32;
   let s = '';
-  A.covers.forEach(([name, code, note], i) => {
-    const hex = fieldList()[slots[i]], Tf = tn(hex), x = g.col(0) + (i % per) * g.step * 2, y = y0 + Math.floor(i / per) * rowH, band = Math.round(ch * 0.3);
+  A.covers.forEach(([name, code, note, rdLabel, rdValue], i) => {
+    const hex = fieldList()[slots[i]], Tf = tn(hex), x = g.col(0) + (i % per) * g.step * 2, y = y0 + Math.floor(i / per) * rowH, band = Math.round(ch * (a4 ? 0.3 : 0.26));
     s += rect(P, { x, y, w: cw, h: ch, bg: C.paper, bd: 'ink' }) + rect(P, { x: x + 1, y: y + 1, w: cw - 2, h: band, bg: hex });
     s += lg(P, 'symbol', { x: x + pad, y: y + pad, h: 16, fg: C.ink, id: `pc${i}` });
     s += t(P, { f: 'm', right: x + cw - pad, y: y + pad, size: 12, c: Tf.ink, h: code });
-    s += t(P, { f: 'd', x: x + pad, y: y + band + 12, w: cw - 2 * pad, size: 12, line: 16, wt: 700, ls: 0, c: 'ink', h: name });
-    s += meter(P, { x: x + pad, bottom: y + ch - pad, h0: Math.round(ch * 0.22), width: cw - 2 * pad, fill: C.ink });
+    s += t(P, { f: 'd', x: x + pad, y: y + band + 12, w: cw - 2 * pad, size: g.body.size, line: 24, wt: 700, ls: 0, c: 'ink', h: name });
+    s += t(P, { f: 'm', x: x + pad, y: y + band + 48, size: 12, c: 'quiet', h: rdLabel }) + t(P, { f: 'm', x: x + pad, y: y + band + 64, size: g.lead.size, line: 32, c: 'ink', h: rdValue });
+    s += meter(P, { x: x + pad, bottom: y + ch - pad, h0: Math.round(ch * 0.18), width: cw - 2 * pad, fill: C.ink });
     s += t(P, { f: 'm', x, y: y + ch + 8, size: 12, c: 'quiet', h: `${i + 1}` });
   });
   // the list: document, code, field and hex, what it is for
   const ty = y0 + (a4 ? 2 : 1) * rowH + (a4 ? 16 : 24), tw = g.inner, rh = a4 ? 36 : 32;
-  const cols = [0, a4 ? 2 : 2, a4 ? 3 : 4, a4 ? 3 : 6];
+  const cols = [0, a4 ? 2 : 2, a4 ? 3 : 4, a4 ? 3 : theme.source ? 7 : 6];   // BL1b2: a branded book has longer field names, so "Used for" starts a column later
   s += hr(P, g.col(0), ty, tw, 'ink');
   [['Document', cols[0]], ['Code', cols[1]], ['Field', cols[2]]].forEach(([h, c]) => { s += t(P, { f: 'm', x: g.col(c), y: ty + 8, size: 12, c: 'quiet', h }); });
   if (!a4) s += t(P, { f: 'm', x: g.col(cols[3]), y: ty + 8, size: 12, c: 'quiet', h: 'Used for' });
@@ -82,16 +85,16 @@ export function print(theme, size, ctx) {
     const y = ty + 32 + i * rh, hex = fieldList()[slots[i]];
     s += hr(P, g.col(0), y, tw, 'hair');
     s += t(P, { x: g.col(0), y: y + 8, size: 12, wt: 500, h: `${i + 1}  ${name}` }) + t(P, { f: 'm', x: g.col(cols[1]), y: y + 8, size: 12, h: code });
-    s += rect(P, { x: g.col(cols[2]), y: y + 8, w: 16, h: 16, bg: hex, bd: 'hair' }) + t(P, { f: 'm', x: g.col(cols[2]) + 28, y: y + 8, size: 12, h: `${fieldName(theme, slots[i])}  ${hex.toUpperCase()}` });
+    s += rect(P, { x: g.col(cols[2]), y: y + 8, w: 16, h: 16, bg: hex, bd: 'hair' }) + t(P, { f: 'm', x: g.col(cols[2]) + 28, y: y + 8, size: 12, h: fieldLabel(fieldName(theme, slots[i]), hex.toUpperCase(), theme.source ? (a4 ? g.right : g.col(cols[3])) - g.col(cols[2]) - 28 - 12 : 0) });
     if (!a4) s += t(P, { x: g.col(cols[3]), y: y + 8, size: 12, c: 'quiet', h: note });
   });
-  s += t(P, { f: 'm', x: g.col(0), y: ty + 32 + 6 * rh + 16, w: g.inner, size: 12, line: 16, c: 'quiet', h: B.copy.coversNote.replace('1:6', a4 ? '1:4' : '1:6') });
+  s += t(P, { f: 'm', x: g.col(0), y: ty + 32 + 6 * rh + 16, w: g.inner, size: 12, line: 16, c: 'quiet', h: B.copy.coversNote.replace('1:4.5', a4 ? '1:4' : '1:4.5') });
   return fwFrame(P, s, { sz: g.body.size });
 }
 
 // ---------------------------------------------------------------- terminal (6.4): the brand in a developer's terminal.
 // An Ink panel (square, no window chrome): the command as a one-line title over a 1 px Paper rule, the banner (the mark in block cells, then the version),
-// four log lines in fixed columns, a prompt. Under it the same columns on a Stone ground, as a docs code block. Clay (failure) and Moss (success) are the only colours.
+// four log lines in fixed columns, a prompt. Under it the same columns on a Stone ground, as a docs code block. The log status uses the danger and success tokens (4.2), the only colours.
 // Martian Mono has no block glyphs, so the banner cells are drawn as rects on the text grid: 12 px mono is 8.4 px a character, two characters to a mark column.
 const CW = 8.4, COLS = { time: 0, request: 6, event: 27, tryAt: 45, status: 52, end: 67 };
 function logRows(P, o) {
@@ -114,13 +117,17 @@ export function terminal(theme, size, ctx) {
   s += hr(P, x0, py + 48, pw - 2 * pad, Tp.ink);
   // the banner: five bars of 9, 7, 5, 3 and 1 rows, a column of two characters (17 px) wide and a row 16 px tall, then the version and two facts
   const by = py + (a4 ? 80 : 72), cell = 17, rowH = 16;
-  [9, 7, 5, 3, 1].forEach((n, i) => { s += rect(P, { x: x0 + i * 2 * cell, y: by + (9 - n) * rowH, w: cell, h: n * rowH, bg: C.paper }); });
-  const bx = x0 + 9 * cell + 24;
+  // the mark is always Ink: on the Ink panel it sits on a Paper plate, the way a terminal prints it in reverse video
+  const tp = 12;
+  s += rect(P, { x: x0, y: by - tp, w: 9 * cell + 2 * tp, h: 9 * rowH + 2 * tp, bg: C.paper });
+  if (theme.source) s += lg(P, 'symbol', { x: x0 + tp + 4, y: by, h: 9 * rowH, fg: C.ink, id: 'tbm' });   // BL1b2: the customer's own mark on the plate, not Fernhook's five bars
+  else [9, 7, 5, 3, 1].forEach((n, i) => { s += rect(P, { x: x0 + tp + i * 2 * cell, y: by + (9 - n) * rowH, w: cell, h: n * rowH, bg: C.ink }); });
+  const bx = x0 + 9 * cell + 2 * tp + 24;
   s += t(P, { f: 'm', x: bx, y: by, size: 12, c: Tp.ink, h: K.name }) + t(P, { f: 'm', x: bx, y: by + 24, size: 12, c: Tp.quiet, h: K.tag });
   K.meta.forEach(([k, v], i) => { s += t(P, { f: 'm', x: bx, y: by + 96 + i * 24, size: 12, c: Tp.quiet, h: k }) + t(P, { f: 'm', x: bx + 10 * CW, y: by + 96 + i * 24, size: 12, c: Tp.ink, h: v }); });
-  // the log: labels, then four lines; Clay for the failure, Moss for the success
+  // the log: labels, then four lines; the danger token for the failure, the success token for the success
   const ly = by + 9 * rowH + (a4 ? 56 : 40) + pitch;
-  s += logRows(P, { x: x0, y: ly, pitch, rows: K.log, head: K.head, T: Tp, status: { 503: C.clay, 200: C.moss } });
+  s += logRows(P, { x: x0, y: ly, pitch, rows: K.log, head: K.head, T: Tp, status: { 503: theme.roles.dark.danger, 200: theme.roles.dark.success } });
   const prompt = ly + 4 * pitch + 8;
   s += t(P, { f: 'm', x: x0, y: prompt, size: 12, c: Tp.quiet, h: '$' }) + rect(P, { x: x0 + 2 * CW, y: prompt, w: CW, h: 16, bg: C.paper });
   // the same columns in the docs, on Stone

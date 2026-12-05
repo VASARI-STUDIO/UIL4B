@@ -134,8 +134,8 @@ export function digital(theme, size, ctx) {
   R.bands.forEach((b, i) => { s += t(P, { f: 'm', x: px(i) - 24, w: 48, ta: 'center', y: top + ph + 10, size: 12, c: 'quiet', h: String(b) }); });
   const px2 = x + w - 32 - 256, py2 = y + 80, ph2 = top + ph - (y + 80), i99 = R.bands.indexOf('p99');
   s += rect(P, { x: px2, y: py2, w: 256, h: ph2, bg: field });
-  [[D.before, R.before[i99], 24], [D.after, R.after[i99], 144]].forEach(([lab, v, dy]) => { s += t(P, { f: 'm', x: px2 + 24, y: py2 + dy, size: 12, c: T.ink, h: lab }) + t(P, { f: 'd', x: px2 + 24, y: py2 + dy + 24, size: g.display(48), line: g.display(48), c: T.ink, h: `${v.toFixed(2)} s` }); });
-  s += t(P, { f: 'm', x: px2 + 24, y: py2 + ph2 - 40, size: 12, c: T.ink, h: `${D.target} ${R.target.toFixed(1)} s` });
+  [[D.before, R.before[i99], 24], [D.after, R.after[i99], 144]].forEach(([lab, v, dy]) => { s += t(P, { f: 'm', x: px2 + 24, y: py2 + dy, size: 12, c: T.ink, h: lab }) + t(P, { f: 'd', x: px2 + 24, y: py2 + dy + 24, size: g.display(48), line: g.display(48), c: T.ink, h: `${fmtN(Math.round(v * 1000))} ms` }); });
+  s += t(P, { f: 'm', x: px2 + 24, y: py2 + ph2 - 40, size: 12, c: T.ink, h: `${D.target} ${fmtN(Math.round(R.target * 1000))} ms` });
   const by = y + h - 80;
   s += rect(P, { x: sc, y: by, w: 224, h: 40, bg: C.ink }) + t(P, { x: sc, base: by + 25, w: 224, ta: 'center', size: g.body.size, wt: 500, c: C.paper, h: D.cta });
   [[x + w - 44, y + 18], [x + 6, y + 88], [x + 6, y + 232], [px2 - 10, py2 - 10], [x + 6, by + 10]].forEach(([cx, cy], i) => { s += rect(P, { x: cx, y: cy, w: 20, h: 20, bg: C.ink }) + t(P, { f: 'm', x: cx, y: cy + 2, w: 20, ta: 'center', size: 12, c: C.paper, h: String(i + 1) }); });
@@ -150,7 +150,7 @@ export function summary(theme, size, ctx) {
   const P = kit(theme, size, ctx, theme.ground), g = P.g, a4 = g.a4, B = theme.brand, A = B.artefact, ink = P.T.ink;
   const tx = g.col(0), tw = a4 ? g.inner : g.span(8), ty = 96, vx = g.col(a4 ? 2 : 3), ix = tx + 40;
   const rowsData = [
-    ['Mark', '5 bars, 9 x 9 grid', '2.1', 'mark'], ['Clear space', 'x, one bar wide', '2.3', null], ['Meter', 'Bars 8 px, each 0.8 of the last', '3.1', null],
+    ['Mark', theme.source ? '9 x 9 grid' : '5 bars, 9 x 9 grid', '2.1', 'mark'], ['Clear space', theme.source ? 'x, one ninth of the mark' : 'x, one bar wide', '2.3', null], ['Meter', 'Bars 8 px, each 0.8 of the last', '3.1', null],
     ...theme.colours.map((c) => [c.name, c.hex.toUpperCase(), '4.1', c.hex]),
     ['Host Grotesk', '400, 500, 700', '5.1', 'face'], ['Martian Mono', '400', '5.1', 'mono'], ['Type scale', theme.uiType.filter((u, i, a) => a.findIndex((v) => v.size === u.size) === i).map((u) => u.size).join(', ') + ' px', '5.2', null],
   ];
@@ -167,7 +167,7 @@ export function summary(theme, size, ctx) {
     s += t(P, { x: ix, base: mid + 4, size: g.body.size, h: item }) + t(P, { f: 'm', x: vx, base: mid + 4, size: 12, c: ink, h: val }) + t(P, { f: 'm', right: tx + tw, base: mid + 4, size: 12, c: 'quiet', h: cl });
   });
   // the certificate
-  const cx = a4 ? g.col(0) : g.col(8), cy = a4 ? ty + 24 + rowsData.length * rh + 32 : 96, cw = a4 ? g.inner : g.span(4), ch = a4 ? 1048 - cy : 552, field = fieldOf(1), Tf = tn(field);
+  const cx = a4 ? g.col(0) : g.col(8), cy = a4 ? ty + 24 + rowsData.length * rh + 32 : 96, cw = a4 ? g.inner : g.span(4), ch = a4 ? 1048 - cy : 552, field = fieldOf(6), Tf = tn(field);
   s += rect(P, { x: cx, y: cy, w: cw, h: ch, bg: C.paper, bd: 'ink' }) + rect(P, { x: cx + 1, y: cy + 1, w: cw - 2, h: 72, bg: field });
   s += lg(P, 'lockup', { x: cx + 24, y: cy + 22, h: 28, fg: C.ink, id: 'ce' }) + t(P, { f: 'm', right: cx + cw - 24, y: cy + 28, size: 12, c: Tf.ink, h: A.covers[2][1] });
   const lx = cx + 24, lw = a4 ? Math.floor((cw - 72) / 2) : cw - 48, rx = a4 ? cx + 48 + lw : lx, ry = a4 ? cy + 96 : cy + 344;
@@ -214,9 +214,13 @@ export function pattern(theme, size, ctx) {
   s += rect(P, { x: x3, y: dy, w: cw, h: dh, bg: C.stone });
   K.patHead.forEach((h, k) => { s += mono({ x: x3 + pad, y: dy + pad + k * 16, c: k ? T.quiet : T.ink, h }); });
   s += hr(P, x3 + pad, fb, cw - 2 * pad, T.ink) + hr(P, X[0] + pad, fb, cw - 2 * pad, T.ink);
-  s += meter(P, { x: x3 + pad, bottom: fb, h0: H0, width: cw - 2 * pad, fill: C.ink });
-  [0, 1, 2, 3].forEach((i) => { s += mono({ x: x3 + pad + i * 16 - 2, base: fb - heightAt(H0, i) - 8, c: T.ink, h: `${Math.round(100 * Math.pow(S.k, i))}%` }); });
-  if (!a4) s += mono({ right: x3 + cw - pad, base: fb - 24, c: T.ink, h: K.floor });
+  // the six tries (one bar each) in Ink with their shares; bar 7 on, the pattern running to the floor, in Ink at 40%
+  const mw = cw - 2 * pad, bars = [];
+  for (let i = 0, px = 0; px + 8 <= mw + 0.01; i++, px += 16) bars.push(`<rect x="${px}" y="${H0 - Math.max(8, heightAt(H0, i))}" width="8" height="${Math.max(8, heightAt(H0, i))}" fill="${C.ink}"${i >= S.rows.length ? ' fill-opacity=".4"' : ''}/>`);
+  const mdrawn = bars.length * 16 - 8;
+  s += rect(P, { x: x3 + pad, y: fb - H0, w: mdrawn, h: H0, html: `<svg width="${mdrawn}" height="${H0}" viewBox="0 0 ${mdrawn} ${H0}">${bars.join('')}</svg>` });
+  S.rows.forEach((r, i) => { s += mono({ x: x3 + pad + i * 16 - 2, base: fb - heightAt(H0, i) - 8, c: T.ink, h: `${Math.round(100 * Math.pow(S.k, i))}%` }); });
+  if (!a4) s += mono({ right: x3 + cw - pad, y: fb - 64, w: 168, c: T.ink, h: K.floor });
   // spacing rules along the foot
   K.foot.forEach(([no, title, body], i) => { s += clauseBody(P, { x: X[i], y: fy, w: cw, no, title, body }); });
   return fwFrame(P, s);
@@ -248,16 +252,16 @@ export function voice(theme, size, ctx) {
 // ---------------------------------------------------------------- versions (2.2): three report headers, one a ground, each carrying the lockup, the wordmark and the symbol where a report puts them
 export function versions(theme, size, ctx) {
   const P = kit(theme, size, ctx, theme.ground), g = P.g, a4 = g.a4, B = theme.brand, A = B.artefact, vg = theme.versionGrounds;
-  const grounds = [['Light', vg.light], ['Dark', vg.dark], ['Brand', vg.brand]], cw = g.span(a4 ? 2 : 4), y = 96, h = g.liveBottom - y, pad = a4 ? 20 : 24, lh = a4 ? 28 : 32;
+  const docs = [0, 5, 2], grounds = [["Paper", vg.light], ["Butter", theme.source ? { bg: C.butter, fg: C.ink } : vg.brand], ["Sage", { bg: C.sage, fg: C.ink }]], cw = g.span(a4 ? 2 : 4), y = 96, h = g.liveBottom - y, pad = a4 ? 20 : 24, lh = a4 ? 28 : 32;
   let s = '';
   grounds.forEach(([name, gr], c) => {
     const x = g.col(c * (a4 ? 2 : 4)), Tg = tn(gr.bg), inW = cw - 2 * pad;
     s += rect(P, { x, y, w: cw, h, bg: gr.bg, bd: gr.bg.toUpperCase() === C.paper ? 'hair' : null });
-    s += lg(P, 'lockup', { x: x + pad, y: y + pad, h: lh, fg: gr.fg, id: `vh${c}` }) + t(P, { f: 'm', x: x + pad, y: y + pad + lh + 12, size: 12, c: Tg.quiet, h: `Lockup, ${name.toLowerCase()}, header` });
-    s += hr(P, x + pad, y + (a4 ? 104 : 96), inW, Tg.ink) + t(P, { f: 'm', x: x + pad, y: y + (a4 ? 116 : 108), size: 12, c: Tg.quiet, h: A.no });
-    s += t(P, { f: 'd', x: x + pad, y: y + (a4 ? 148 : 136), w: inW, size: g.display(48), line: a4 ? 40 : 56, c: Tg.ink, h: A.room });
-    s += t(P, { x: x + pad, y: y + (a4 ? 196 : 192), w: inW, size: g.body.size, line: 24, c: Tg.ink, h: B.copy.reportLine });
-    s += rows(P, { x: x + pad, y: y + (a4 ? 360 : 256), w: inW, T: Tg, rh: a4 ? 40 : 32, rows: a4 ? [...A.slip, ['Prepared by', B.contactName], ['Issued', A.date]] : [A.slip[0], A.slip[2], A.slip[3]] });
+    s += lg(P, 'lockup', { x: x + pad, y: y + pad, h: lh, fg: gr.fg, id: `vh${c}` }) + t(P, { f: 'm', x: x + pad, y: y + pad + lh + 12, size: 12, c: Tg.quiet, h: a4 ? 'Lockup, header' : `Lockup, Ink on ${name}, header` });
+    s += hr(P, x + pad, y + (a4 ? 104 : 96), inW, Tg.ink) + t(P, { f: 'm', x: x + pad, y: y + (a4 ? 116 : 108), size: 12, c: Tg.quiet, h: A.covers[docs[c]][0] });
+    s += t(P, { f: 'd', x: x + pad, y: y + (a4 ? 148 : 136), w: inW, size: g.display(48), line: a4 ? 40 : 56, c: Tg.ink, h: A.covers[docs[c]][1] });
+    s += t(P, { x: x + pad, y: y + (a4 ? 196 : 192), w: inW, size: g.body.size, line: 24, c: Tg.ink, h: A.covers[docs[c]][2] });
+    s += rows(P, { x: x + pad, y: y + (a4 ? 380 : 256), w: inW, T: Tg, rh: a4 ? 40 : 32, rows: a4 ? [['Issued', A.date], ['Prepared by', B.contactName], ['Ground', name], ['Mark', 'Ink']] : [['Issued', A.date], ['Prepared by', B.contactName], ['Mark', 'Ink']] });
     s += lg(P, 'wordmark', { x: x + pad, y: y + h - (a4 ? 196 : 176), h: lh, fg: gr.fg, id: `vw${c}` }) + t(P, { f: 'm', x: x + pad, y: y + h - (a4 ? 196 : 176) + lh + 12, size: 12, c: Tg.quiet, h: 'Wordmark, sign-off' });
     s += hr(P, x + pad, y + h - 104, inW, Tg.ink) + lg(P, 'symbol', { x: x + pad, y: y + h - 80, h: 40, fg: gr.fg, id: `vy${c}` }) + t(P, { f: 'm', right: x + cw - pad, y: y + h - 64, size: 12, c: Tg.quiet, h: 'Symbol, folio' });
   });
@@ -266,27 +270,36 @@ export function versions(theme, size, ctx) {
 
 // ---------------------------------------------------------------- social (6.3): one photo post at 4:5, its rules beside it
 export function social(theme, size, ctx) {
-  const P = kit(theme, size, ctx, theme.ground), g = P.g, a4 = g.a4, B = theme.brand, field = fieldOf(6), T = tn(field), pw = a4 ? g.span(4) : 400, ph = Math.round(pw * 1.25), y = 96;
-  const x = a4 ? g.col(0) : g.right - pw, pitch = (pw - 48 - 44) / 2000, photoH = a4 ? 280 : 184, base = y + ph - 48, x0 = x + 24, at = (v) => x0 + v * pitch, [rdLabel, rdText] = B.artefact.slip[3], v = numOf(rdText), unit = rdText.replace(/^[\d.,\s]+/, '');
-  let s = rect(P, { x, y, w: pw, h: ph, bg: C.paper, bd: 'ink' }) + rect(P, { x, y, w: pw, h: 56, bg: field });
-  s += t(P, { f: 'm', x: x + 24, y: y + 8, size: 12, c: T.ink, h: B.artefact.room }) + t(P, { f: 'm', x: x + 24, y: y + 28, size: 12, c: T.quiet, h: rdLabel }) + t(P, { f: 'm', right: x + pw - 24, y: y + 8, size: 12, c: T.ink, h: B.name });
-  s += photoSlot(P, { x, y: y + 56, w: pw, h: photoH, id: 'social-talk', field, label: 'Photo: social-talk', desk: { shape: B.artefact.heat.after, crop: a4 ? { cx: 440, cy: 215, vw: 400 } : { cx: 400, cy: 200, vw: 520 } } });
-  const ny = y + 56 + photoH + (a4 ? 16 : 12);
-  s += t(P, { f: 'd', x: x + 24, y: ny, size: g.display(96), line: a4 ? 64 : 96, html: `${fmtN(v)}<span style="font:400 12px ${theme.fonts.mono};letter-spacing:0"> ${unit}</span>` });
-  s += t(P, { x: x + 24, y: ny + (a4 ? 72 : 104), w: pw - 48, size: g.body.size, line: 24, h: B.copy.post });
-  s += scaleX(P, { x: x0, y: base, from: 0, to: 2000, pitch, T: P.T, step: 100, mid: 500, major: 500, fmt: fmtN });
-  s += rect(P, { x: at(v) - 4, y: base - 36, w: 8, h: 36, bg: C.ink }) + t(P, { f: 'm', x: at(v) - 4, base: base - 36 - 12, size: 12, c: 'ink', h: fmtN(v) });
-  s += t(P, { f: 'm', x, y: y + ph + 8, size: 12, c: 'quiet', h: B.copy.postNote });
+  const P = kit(theme, size, ctx, theme.ground), g = P.g, a4 = g.a4, B = theme.brand, y = 96;
+  // Two posts when the brand has a before reading: the incident post (the Mark field, Clay) and the fixed one (the Documents field, Sage). One post otherwise.
+  const both = !!B.copy.postBefore, gap = a4 ? 24 : 32, pw = a4 ? (both ? Math.floor((g.inner - gap) / 2) : g.span(4)) : 400, ph = Math.round(pw * 1.25), photoH = Math.round(pw * (a4 ? (both ? 0.43 : 0.6) : 0.46));
+  const [rdLabel, rdText] = B.artefact.slip[3], bfText = B.artefact.slip[0][1];
+  const post = ({ x, field, label, text, caption, note, shape, id }) => {
+    const T = tn(field), pitch = (pw - 48 - 44) / 2000, base = y + ph - 48, x0 = x + 24, at = (n) => x0 + n * pitch, v = numOf(text), unit = text.replace(/^[\d.,\s]+/, '');
+    let s = rect(P, { x, y, w: pw, h: ph, bg: C.paper, bd: 'ink' }) + rect(P, { x, y, w: pw, h: 56, bg: field });
+    s += t(P, { f: 'm', x: x + 24, y: y + 8, size: 12, c: T.ink, h: B.artefact.room }) + t(P, { f: 'm', x: x + 24, y: y + 28, size: 12, c: T.quiet, h: label }) + t(P, { f: 'm', right: x + pw - 24, y: y + 8, size: 12, c: T.ink, h: B.name });
+    s += photoSlot(P, { x, y: y + 56, w: pw, h: photoH, id, field, label: `Photo: ${id}`, desk: { shape, crop: a4 && !both ? { cx: 440, cy: 215, vw: 400 } : { cx: 400, cy: 200, vw: 520 } } });
+    const ny = y + 56 + photoH + (a4 ? 16 : 12);
+    s += t(P, { f: 'd', x: x + 24, y: ny, size: g.display(96), line: a4 ? 64 : 96, html: `${fmtN(v)}<span style="font:400 12px ${theme.fonts.mono};letter-spacing:0"> ${unit}</span>` });
+    s += t(P, { x: x + 24, y: ny + (a4 ? 72 : 104), w: pw - 48, size: g.body.size, line: 24, h: caption });
+    s += scaleX(P, { x: x0, y: base, from: 0, to: 2000, pitch, T: P.T, step: 100, mid: 500, major: 500, fmt: fmtN });
+    s += rect(P, { x: at(v) - 4, y: base - 36, w: 8, h: 36, bg: C.ink }) + t(P, { f: 'm', x: at(v) - 4, base: base - 36 - 12, size: 12, c: 'ink', h: fmtN(v) });
+    return s + t(P, { f: 'm', x, y: y + ph + 8, size: 12, c: 'quiet', h: note });
+  };
+  const ax = a4 ? (both ? g.col(0) + pw + gap : g.col(0)) : g.right - pw;
+  let s = post({ x: ax, field: fieldOf(6), label: rdLabel, text: rdText, caption: B.copy.post, note: B.copy.postNote, shape: B.artefact.heat.after, id: 'social-talk' });
+  if (both) s += post({ x: a4 ? g.col(0) : ax - gap - pw, field: fieldOf(2), label: B.copy.heat.before, text: bfText, caption: B.copy.postBefore, note: B.copy.postNoteBefore, shape: B.artefact.heat.before, id: 'social-talk-before' });
+  const colours = { field: fieldName(theme, 5), open: fieldName(theme, 1) };
   B.copy.postRules.forEach(([title, body], i) => {
-    const t2 = fill(body, { field: fieldName(theme, 5) });
+    const t2 = fill(body, colours);
     if (!a4) {
-      const yy = y + i * 188;
-      s += clause(P, { x: g.col(0), y: yy, w: g.span(7), no: `${ctx.secNo}.${i + 1}`, title }) + t(P, { x: g.col(0), y: yy + 40, w: g.span(5), size: g.lead.size, line: 32, h: t2 });
+      const yy = y + i * 188, rw = both ? ax - gap * 2 - pw - g.col(0) : g.span(7);
+      s += clause(P, { x: g.col(0), y: yy, w: rw, no: `${ctx.secNo}.${i + 1}`, title }) + t(P, { x: g.col(0), y: yy + 40, w: both ? rw : g.span(5), size: g.lead.size, line: 32, h: t2 });
     } else {
-      const yy = y + ph + 48 + i * 104;
+      const yy = y + ph + 48 + i * (both ? 96 : 104);
       s += clause(P, { x: g.col(0), y: yy, w: g.inner, no: `${ctx.secNo}.${i + 1}`, title }) + t(P, { x: g.col(0), y: yy + 40, w: g.inner, size: g.lead.size, line: 32, h: t2 });
     }
   });
-  if (a4) s += rows(P, { x: g.col(4), y: y, w: g.span(2), rows: B.copy.postSpec });
+  if (a4) s += rows(P, both ? { x: g.col(0), y: y + ph + 48 + 3 * 96 + 24, w: g.inner, rows: B.copy.postSpec } : { x: g.col(4), y: y, w: g.span(2), rows: B.copy.postSpec });
   return fwFrame(P, s, { sz: g.lead.size });
 }
