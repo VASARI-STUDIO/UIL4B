@@ -98,7 +98,10 @@ async function openEditor(page, { sampleName, pack = 'lucide', plan = 'pro', sch
   await choosePack(page, pack)
   await page.locator('.ig .ic:not(.ig-skel)').first().click()
   await expect(page.locator('.ied-ground')).toBeVisible({ timeout: 20_000 })
-  await expect(page.locator('.ied-pri')).toBeEnabled({ timeout: 20_000 })
+  await expect(page.locator('.ied-pri.ied-pr')).toBeEnabled({ timeout: 20_000 })
+  // The Stroke slider and the Relative / Fixed pair sit behind the Weight control's Custom segment; open it for the icons that have one.
+  const weightCustom = page.locator('#ied-stroke [data-w="custom"]')
+  if (await weightCustom.count()) await weightCustom.click()
   await showCode(page)
   await expect(code(page)).not.toContainText('M13 2', { timeout: 20_000 })
 }
@@ -429,6 +432,7 @@ test.describe('a saved icon from the older editor', () => {
       await showCode(page)
       await expect(code(page)).toContainText('<path', { timeout: 20_000 })
       expect(await writtenStrokeWidth(page), 'the stroke-width written on the file').toBe(widthOnFile)
+      await page.locator('#ied-stroke [data-w="custom"]').click()
       await expect(modeRadio(page, saved.absStroke ? 'Fixed' : 'Relative')).toHaveAttribute('aria-checked', 'true')
     })
   }

@@ -67,9 +67,10 @@ test.describe('icon group: save to project', () => {
     await expect(picker).toHaveCount(0)
     await page.getByTestId('group-save-project').click()
     const row = page.getByTestId('group-save-picker').locator('.igp-pick-row', { hasText: 'Seeded Project 1' })
-    await expect(row).toHaveAttribute('aria-disabled', 'true')
     await expect(row).toContainText('Full')
-    await row.click({ force: true })
+    // A full project is pressable: it saves nothing and answers with the Pro prompt (476 covers the prompt).
+    await row.click()
+    await expect(page.locator('[data-gate="icon-project-full"]')).toBeVisible()
     expect(await stored(page)).toHaveLength(FREE_SAVE_LIMITS.customIcons)
   })
 

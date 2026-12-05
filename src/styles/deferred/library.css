@@ -303,6 +303,8 @@ html[data-reduced-motion="true"] .pl-card-preview-text,html[data-reduced-motion=
 .ig-rail-clear{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border:1px solid transparent;border-radius:var(--btn-radius);background:none;font-family:var(--font);font-size:var(--fs-caption);font-weight:600;letter-spacing:normal;text-transform:none;color:var(--v3-t56);cursor:pointer;transition:color var(--dur-2) var(--ease-out),border-color var(--dur-2) var(--ease-out),background var(--dur-2) var(--ease-out)}
 .ig-rail-clear:hover{color:var(--v3-ink);border-color:var(--v3-hair);background:var(--v3-raised)}
 .ig-rail-clear svg{width:11px;height:11px}
+.ig-rail-clear{min-height:24px}
+@media(pointer:coarse){.ig-rail-clear{min-height:44px;min-width:44px;justify-content:center}}
 /* transform stays at --dur-1: it is :active-only press feedback, not a hover lift. */
 .ig-rail-item{position:relative;flex:0 0 auto;display:grid;place-items:center;width:46px;height:46px;border:1px solid var(--v3-hair);border-radius:var(--radius-s);background:transparent;cursor:pointer;transition:border-color var(--dur-2) var(--ease-out),background var(--dur-2) var(--ease-out),transform var(--dur-1) var(--ease-out)}
 .ig-rail-item:hover{border-color:var(--v3-hl20);background:var(--v3-l2)}
@@ -311,9 +313,9 @@ html[data-reduced-motion="true"] .pl-card-preview-text,html[data-reduced-motion=
 .ig-rail-item svg{color:var(--v3-ink);stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
 /* Waiting glyph slots keep their dimensions without painting a square. */
 .ig-glyph-wait,.ic img.ig-glyph-pending,.ig-chip.ig-chip--wait{background:none;box-shadow:none;animation:none}
-.ig-glyph-wait{display:block;width:24px;height:24px;flex-shrink:0;border-radius:6px}
+.ig-glyph-wait{display:block;width:24px;height:24px;flex-shrink:0;border-radius:calc(var(--ov-r-row) - 2px)}
 /* Keep pending artwork hidden until it has decoded. */
-.ic img.ig-glyph-pending{border-radius:6px;filter:none}
+.ic img.ig-glyph-pending{border-radius:calc(var(--ov-r-row) - 2px);filter:none}
 /* Loaded glyphs fade in without moving: opacity only, from the hidden pending
    state. A glyph already measured on an earlier mount never gets the class, so
    it paints at once. */
@@ -402,7 +404,7 @@ html[data-reduced-motion="true"] .lib-surface .ig-mine{transition:none}
    its sizing, overflow and positioning (and the glyph-shape maths that rely on
    them) are unchanged, and so a glyph that has not arrived yet is an empty slot
    rather than a blank square. */
-.ig-chip{display:flex;align-items:center;justify-content:center;width:36px;height:36px;flex-shrink:0;border-radius:8px;background:none;box-shadow:none}
+.ig-chip{display:flex;align-items:center;justify-content:center;width:36px;height:36px;flex-shrink:0;border-radius:var(--ov-r-row);background:none;box-shadow:none}
 /* Ink that matches the page ground (near-black on dark, near-white on light) would
    vanish with no box behind it. Dilate alpha by one CSS pixel, without blur,
    then paint the original artwork over the edge. This stays crisp at 1x. */
@@ -916,7 +918,7 @@ html[data-reduced-motion="true"] .lib-surface .lib-switch[data-slide]::before{tr
 .lib-surface .lbry-filtersbtn-count{
   display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 5px;
   border-radius:var(--radius-pill);background:var(--v3-ink);color:var(--v3-on-ink);
-  font-size:11px;font-variant-numeric:tabular-nums;
+  font-size:12px;font-variant-numeric:tabular-nums;
 }
 /* On a phone the word goes and the glyph stays: the search field is the thing
    the row exists for, and 44px of glyph says "filters" as well as 90px does.
@@ -1125,7 +1127,7 @@ html[data-reduced-motion="true"] .lib-surface .lbry-card{animation:none}
 }
 /* The copy tiles on the icon groups page carry a bare (classless) name span, kept at its 10px size. Every
    other span child of a cell has a class (name, pack, chip, wait box), so none of them match. */
-.lib-surface :is(.ig,.ig-free-row) .ic>span:not([class]){margin-top:9px;font-family:var(--font);font-size:10px;letter-spacing:0;color:var(--v3-sec)}
+.lib-surface :is(.ig,.ig-free-row) .ic>span:not([class]){margin-top:9px;font-family:var(--font);font-size:12px;letter-spacing:0;color:var(--v3-sec)}
 /* Glyphs and names start from the cell's top edge, so every glyph in a row sits
    at the same height. A glyph chip (coloured art, logo or wordmark) is a 36px box that draws its
    24px, 28px or wide artwork centred, so in EVERY cell it takes 24px of layout
@@ -1593,3 +1595,12 @@ html[data-reduced-motion="true"] .lbry-filter-ind,html[data-reduced-motion="true
 .iel-page .ig-band:not([data-stuck="true"]){background:transparent}
 /* The closing block scrolls clear of the sticky toolbar. */
 .geg{scroll-margin-top:calc(var(--chrome-h,64px) + var(--ig-band-h,96px) + 8px)}
+
+/* The right-click menu of a library tile; it renders on <body>, so it reads the shared menu tokens. */
+.ic-menu{position:fixed;z-index:var(--ov-z-dialog);isolation:isolate;display:flex;flex-direction:column;gap:2px;min-width:192px;max-width:calc(100vw - 16px);padding:8px;border-radius:var(--menu-r);background:var(--menu-bg);box-shadow:var(--menu-ring),var(--menu-shadow);overscroll-behavior:contain;animation:pop-in 180ms var(--ov-ease) both}
+.ic-menu-row{display:flex;align-items:center;width:100%;min-height:var(--menu-row-h);padding:0 var(--menu-row-px);border:0;border-radius:var(--menu-row-r);background:transparent;font:inherit;font-size:var(--menu-row-fs);font-weight:var(--menu-row-fw);line-height:24px;text-align:left;color:var(--v3-ink);cursor:pointer;transition:background-color 120ms var(--ov-ease)}
+@media (hover:hover){.ic-menu-row:hover{background:var(--v3-rowh)}}
+.ic-menu-row:focus-visible{outline:2px solid var(--v3-ink);outline-offset:-2px;background:var(--v3-rowh)}
+.ic-menu-row:active{background:var(--v3-rowc)}
+html[data-reduced-motion="true"] .ic-menu{animation:none}html[data-reduced-motion="true"] .ic-menu-row{transition:none}
+@media (prefers-reduced-motion:reduce){html:not([data-reduced-motion="false"]) .ic-menu{animation:none}html:not([data-reduced-motion="false"]) .ic-menu-row{transition:none}}

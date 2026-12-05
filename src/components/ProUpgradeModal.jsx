@@ -33,26 +33,6 @@ import '../styles/v3-pro-gate.css'
 //  - A yearly line says what is owed over the year, never "free".
 //  - Reduced motion is opacity only (v3-pro-gate.css).
 
-// Copy for the walls opened from the icon customiser, keyed by `gate`. A caller
-// that passes its own title or subtitle wins; this fills in when it passes
-// neither. The literal sizes sit in <code>, the one place this dialog uses mono.
-const ICON_GATE_COPY = {
-  'icon-line-style': {
-    title: 'Export icons in Sharp and Crisp',
-    subtitle: 'Pro opens every line style and any export size, on every icon in the library.',
-  },
-  'icon-export-size': {
-    title: 'Export icons at any size',
-    subtitle: (
-      <>Pro lets you type any size from <code>8</code> to <code>1024px</code>, and opens Sharp and Crisp line styles.</>
-    ),
-  },
-  'icon-pro-preview': {
-    title: 'Export your Pro settings',
-    subtitle: 'Pro opens every line style and any export size, on every icon in the library.',
-  },
-}
-
 const DEFAULT_TITLE = 'Unlock everything with Pro'
 const DEFAULT_SUBTITLE = 'Keep every tool open and every export clean. Free stays free. Pro removes the limits.'
 const DEFAULT_GATE = 'pro-default'
@@ -225,12 +205,11 @@ export default function ProUpgradeModal({ opts = {}, onClose }) {
   const segRef = useRef(null)
 
   const gate = typeof opts.gate === 'string' && opts.gate ? opts.gate : DEFAULT_GATE
-  const gateCopy = ICON_GATE_COPY[gate] || {}
   const meta = proGateMeta({ ...opts, gate })
   const pane = proGatePane({ ...opts, gate })
   const {
-    title = gateCopy.title || DEFAULT_TITLE,
-    subtitle = gateCopy.subtitle || DEFAULT_SUBTITLE,
+    title = DEFAULT_TITLE,
+    subtitle = DEFAULT_SUBTITLE,
     features = DEFAULT_FEATURES,
     onLeave,
   } = opts

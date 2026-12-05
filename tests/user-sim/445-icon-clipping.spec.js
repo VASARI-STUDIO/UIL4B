@@ -60,7 +60,7 @@ async function open(page, { sampleName, pack = 'lucide' }) {
   await expect(page.locator('.ig .ic:not(.ig-skel)').first()).toBeVisible({ timeout: 20_000 })
   await page.locator('.ig .ic:not(.ig-skel)').first().click()
   await expect(page.locator('.ied-ground')).toBeVisible({ timeout: 20_000 })
-  await expect(page.locator('.ied-pri')).toBeEnabled({ timeout: 20_000 })
+  await expect(page.locator('.ied-pri.ied-pr')).toBeEnabled({ timeout: 20_000 })
   const disc = page.locator('#ied-sec-code .ied-disc')
   if ((await disc.getAttribute('aria-expanded')) !== 'true') await disc.click()
   await expect(page.locator('#ied-code code')).toContainText(/M2 21|M128 40/, { timeout: 20_000 })
@@ -126,7 +126,7 @@ async function setHeaviestSharp(page) {
 }
 
 async function copied(page) {
-  await page.locator('.ied-pri').click()
+  await page.locator('.ied-pri.ied-pr').click()
   await expect.poll(() => page.evaluate(() => navigator.clipboard.readText()), { timeout: 10_000 }).toMatch(/^<svg/)
   return page.evaluate(() => navigator.clipboard.readText())
 }
@@ -135,6 +135,7 @@ test.describe('stroke edits stay inside the file', () => {
   for (const mode of ['Relative', 'Fixed']) {
     test(`maximum stroke, square ends, mitred corners: copied SVG fits and matches the preview (${mode})`, async ({ page }) => {
       await open(page, { sampleName: 'mixed-tri-24' })
+      await page.locator('#ied-stroke [data-w="custom"]').click()
       await page.getByRole('radiogroup', { name: 'Stroke scaling' }).getByRole('radio', { name: mode }).click()
       await setHeaviestSharp(page)
       const svg = await copied(page)
