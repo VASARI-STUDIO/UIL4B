@@ -388,7 +388,12 @@ function UploadStep({ hub, onSent }) {
 function SentStep({ hub, kind }) {
   const navigate = useNavigate()
   const image = kind === 'image'
-  const toProfile = () => { hub.setOpen(null); navigate(`/u/${hub.ownHandle}#your-submissions`) }
+  // The buttons here land where "Send for review" was, so the second click of a
+  // double-click on that button would otherwise press one of them. A click that
+  // is part of a multi-click run (`detail` above 1) is ignored; a single click
+  // or the keyboard (`detail` 0 or 1) works as normal.
+  const toProfile = (e) => { if (e.detail > 1) return; hub.setOpen(null); navigate(`/u/${hub.ownHandle}#your-submissions`) }
+  const done = (e) => { if (e.detail <= 1) hub.setOpen(null) }
   return (
     <>
       <p className="cm-note cm-note-lead">
@@ -398,7 +403,7 @@ function SentStep({ hub, kind }) {
       </p>
       <Footer>
         <button type="button" className="cm-btn cm-btn-tonal" onClick={toProfile}>See your profile</button>
-        <button type="button" className="cm-btn cm-btn-ink" onClick={() => hub.setOpen(null)}>Done</button>
+        <button type="button" className="cm-btn cm-btn-ink" onClick={done}>Done</button>
       </Footer>
     </>
   )

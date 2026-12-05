@@ -219,20 +219,20 @@ test.describe('Learn on a phone', () => {
     await expect(page.locator(`[id="${section.id}"]`)).toBeVisible()
   })
 
-  test('6. the topic bar is four 44px segments that jump; under 375 it is two rows of two', async ({ page }) => {
+  test('6. the topic bar is five 44px chips that jump, three over two; under 375 it is two columns', async ({ page }) => {
     watch(page, 'a phone visitor jumping between topics')
     await go(page, '/learn')
     const bar = page.getByRole('navigation', { name: 'Guide topics' })
     const links = bar.getByRole('link')
-    // "Using UI L4B" and the counts are for wider screens.
-    await expect(links.filter({ visible: true })).toHaveCount(TOPICS.length)
+    // The four topics and "Using UI L4B"; the counts are for wider screens.
+    await expect(links.filter({ visible: true })).toHaveCount(TOPICS.length + 1)
     for (const h of await links.evaluateAll((els) => els.filter((e) => e.offsetParent).map((e) => e.getBoundingClientRect().height))) expect(h).toBeGreaterThanOrEqual(44)
-    const row = await links.evaluateAll((els) => els.filter((e) => e.offsetParent).map((e) => Math.round(e.getBoundingClientRect().y)))
-    expect(new Set(row).size, 'one row at 390').toBe(1)
+    const rows = () => links.evaluateAll((els) => els.filter((e) => e.offsetParent).map((e) => Math.round(e.getBoundingClientRect().y)))
+    expect(new Set(await rows()).size, 'two rows at 390').toBe(2)
 
     await page.setViewportSize({ width: 360, height: 800 })
-    // MUTATION: delete the `max-width: 374px` rule for `.lidx-topics` and the four stay in one row at 360.
-    await expect.poll(async () => new Set(await links.evaluateAll((els) => els.filter((e) => e.offsetParent).map((e) => Math.round(e.getBoundingClientRect().y)))).size).toBe(2)
+    // MUTATION: delete the `max-width: 374px` rules for `.lidx-topics` and the bar stays three over two at 360.
+    await expect.poll(async () => new Set(await rows()).size).toBe(3)
     expect(await overflow(page)).toBeLessThanOrEqual(0)
 
     await page.setViewportSize({ width: 390, height: 844 })

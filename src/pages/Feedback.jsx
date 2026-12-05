@@ -35,6 +35,9 @@ const TYPES = [
   { id: 'help', labelKey: 'feedback.helpRequest', desc: "You're stuck and need a person to reply." },
 ]
 
+// The character count under the message appears from here to the cap.
+const COUNT_FROM = 4500
+
 // The receipt's heading: what went up, or, once a send has failed, that nothing
 // did yet.
 const RECEIPT_SENT = 'What you sent'
@@ -73,6 +76,7 @@ export default function Feedback({ toast }) {
   const delivery = useSyncExternalStore(pageFeedbackSend.subscribe, pageFeedbackSend.getSnapshot)
   const sentHeadingRef = useRef(null)
   const retryRef = useRef(null)
+  const failRef = useRef(null)
   const visibleRef = useRef(false)
   // A landed message is not kept for the next visit: drop it on arriving (it may
   // have landed while the page was away) and on leaving.
@@ -100,6 +104,8 @@ export default function Feedback({ toast }) {
   const [sentTo, setSentTo] = useState(() => delivery.body?.email || '')
   const busy = delivery.status === 'sending'
   const [error, setError] = useState('')
+  const nearCap = message.length >= COUNT_FROM
+  const atCap = message.length >= SUPPORT_MESSAGE_MAX
   const sendError = delivery.status === 'failed' ? t(delivery.result.status === 429 ? 'feedback.rateLimit' : 'feedback.submitError') : ''
   const messageRef = useRef(null)
   const contactRef = useRef(null)
@@ -148,8 +154,12 @@ export default function Feedback({ toast }) {
   }), [])
   useEffect(() => {
     if (!visibleRef.current) return
-    if (delivery.status === 'failed') retryRef.current?.focus()
-    else if (delivery.status === 'sending' || delivery.status === 'sent') sentHeadingRef.current?.focus()
+    if (delivery.status === 'failed') {
+      // Focus alone would scroll only as far as the buttons, leaving the
+      // reason above the fold on a phone: bring the line in with them.
+      retryRef.current?.focus({ preventScroll: true })
+      failRef.current?.scrollIntoView({ block: 'start' })
+    } else if (delivery.status === 'sending' || delivery.status === 'sent') sentHeadingRef.current?.focus()
   }, [delivery.status])
 
   const { user } = useAuth()
@@ -327,7 +337,7 @@ export default function Feedback({ toast }) {
         <div className="fb-panel" data-state={panelState}>
           {sendError ? (
             <div className="fb-done fb-fail">
-              <p className="fb-error fb-fail-line" role="alert">{sendError}</p>
+              <p className="fb-error fb-fail-line" role="alert" ref={failRef}>{sendError}</p>
               <textarea className="fb-textarea" aria-label={t('feedback.yourMessage')} value={message} readOnly />
               <div className="fb-fail-actions">
                 <button type="button" className="fb-fill" ref={retryRef} onClick={() => { void send(bodyRef.current, false) }}>{t('feedback.tryAgain')}</button>
@@ -416,9 +426,17 @@ export default function Feedback({ toast }) {
                   placeholder={paymentFailed ? PAYMENT_PLACEHOLDER : t(copy.placeholder)}
                   maxLength={SUPPORT_MESSAGE_MAX}
                   aria-invalid={!!error}
-                  aria-describedby={error ? 'fb-error' : undefined}
+                  aria-describedby={[error && 'fb-error', nearCap && 'fb-count'].filter(Boolean).join(' ') || undefined}
                 />
                 {error && <p className="fb-error" id="fb-error" role="alert"><AlertGlyph />{error}</p>}
+                {/* Quiet until the end is near. The field itself drops anything
+                    past the cap, so at the cap the line says so; it is only
+                    announced then, not on every keystroke before it. */}
+                {nearCap && (
+                  <p className="fb-hint" id="fb-count" role="status" aria-live={atCap ? 'polite' : 'off'}>
+                    {`${message.length.toLocaleString('en-AU')} of ${SUPPORT_MESSAGE_MAX.toLocaleString('en-AU')} characters.${atCap ? ' Anything past this was cut.' : ''}`}
+                  </p>
+                )}
               </div>
 
               {/* Offline, the message stays in the form and Send waits for the
