@@ -21,6 +21,9 @@ import {
   modalFeedbackSend, SUPPORT_MESSAGE_MAX,
 } from '../utils/supportRequest'
 
+// The character count under the message appears from here to the cap.
+const COUNT_FROM = 4500
+
 // Type selector. The labels are the /feedback page's (feedback.* in the locale
 // files), so the same choice has one name everywhere. Each type reveals its own
 // routing dropdown(s) so submissions land with the right team/triage label.
@@ -488,9 +491,16 @@ export default function FeedbackModal({ open, onClose, seed = null }) {
                 maxLength={SUPPORT_MESSAGE_MAX}
                 required
                 aria-invalid={!!messageError}
-                aria-describedby={messageError ? 'fb-message-error' : undefined}
+                aria-describedby={[messageError && 'fb-message-error', message.length >= COUNT_FROM && 'fb-modal-count'].filter(Boolean).join(' ') || undefined}
               />
               {messageError && <p className="fb-error" id="fb-message-error" role="alert">{messageError}</p>}
+              {/* Quiet until the end is near. The field drops anything past the
+                  cap, so at the cap the line says so, and is announced only then. */}
+              {message.length >= COUNT_FROM && (
+                <p className="fb-hint" id="fb-modal-count" role="status" aria-live={message.length >= SUPPORT_MESSAGE_MAX ? 'polite' : 'off'}>
+                  {`${message.length.toLocaleString('en-AU')} of ${SUPPORT_MESSAGE_MAX.toLocaleString('en-AU')} characters.${message.length >= SUPPORT_MESSAGE_MAX ? ' Anything past this was cut.' : ''}`}
+                </p>
+              )}
             </div>
 
             {/* What we are about to attach, in the open, itemised, before they
