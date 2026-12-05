@@ -3,10 +3,11 @@
 // Colours: the data block below is the only place a demo hex is written. Pages and hooks read tk(theme), which resolves
 // colours from theme.colours and theme.roles, and every sentence a page prints comes from theme.brand.
 import { rect, t, hr, pill, button, logo, esc, textOn } from '../../08_v2_book/lib/blocks.js';
-import { C, tk, sharePct, swapSample } from './tokens.js';
+import { C, tk, sharePct, swapSample, onFill, brandRules, offPalette } from './tokens.js';
+import { ensureContrast } from '../../08_v2_book/lib/brand/palette.js';
 import { ramp } from '../../08_v2_book/lib/tones.js';
 import { col, rule, money as moneyOf } from '../../08_v2_book/lib/rules.js';
-import { pages as appPages, divider, credit } from './pages.js';
+import { pages as appPages, divider, credit, setBrandColours } from './pages.js';
 const F = (w, file, family = 'Geist') => ({ family, weight: w, file });
 
 // The mark: a circle cut into four quarters, one filled (the quarter that is sorted). 64-unit box, 4 x 4 grid of 16.
@@ -80,7 +81,7 @@ function digital(P, box) {
     const wp = 32, h = box.h, half = Math.round(w / 2) + 16, rx = x + half, rw = w - half - wp, top = 48, pitch = 80;
     let s = rect(P, { x, y, w, h, bg: K.raised, bd: K.line, r: P.theme.radius.panel ?? 26 });
     s += t(P, { x: x + wp, y: y + top, size: 16, wt: 600, h: 'July to September' });
-    s += fig(P, { x: x + wp, y: y + top + 32, c: K.pos, h: '$4,180' });
+    s += fig(P, { x: x + wp, y: y + top + 32, c: K.money, h: '$4,180' });
     s += button(P, { x: x + wp, y: y + h - top - 40, label: 'Lodge BAS', kind: 'primary', w: 128 });
     s += button(P, { x: x + wp + 144, y: y + h - top - 40, label: 'See invoices', kind: 'ring', w: 144 });
     INVOICES.forEach(([n, , a], i) => {
@@ -93,7 +94,7 @@ function digital(P, box) {
   s += rect(P, { x: x + pad, y: y + pad, w: w - 2 * pad, h: 44, r: 22, st: `box-shadow:inset 0 0 0 1px ${K.line}` });
   s += t(P, { x: x + pad + 20, base: y + pad + 27, size: 16, c: 'quiet', h: 'Search invoices' });
   s += t(P, { x: x + pad, y: y + 84, size: 16, wt: 600, h: 'July to September' });
-  s += fig(P, { x: x + pad, y: y + 112, c: K.pos, h: '$4,180' });
+  s += fig(P, { x: x + pad, y: y + 112, c: K.money, h: '$4,180' });
   s += t(P, { x: x + pad + 176, base: y + 152, size: 16, c: 'quiet', h: 'set aside' });
   [['Harlow Joinery', '12 Sep', '$2,400.00'], ['Mende Studio', '03 Sep', '$860.00'], ['Okoro Print', '26 Aug', '$920.00']].forEach(([n, d, a], i) => {
     const ry = y + 176 + i * 48;
@@ -148,7 +149,7 @@ function phone(P, R) {
   const c0 = py + Math.round(48 * k);
   s += rect(P, { x: sx, y: c0, w: iw, h: 28, r: 14, st: `box-shadow:inset 0 0 0 1px ${K.line}` }) + t(P, { x: sx + 12, y: c0 + 6, size: 12, c: 'quiet', h: 'Search invoices' });
   s += t(P, { x: sx, y: c0 + 44, size: 12, wt: 600, h: 'July to September' });
-  s += t(P, { f: 'd', x: sx, y: c0 + 62, size: 24, line: 32, wt: 500, ls: -0.02, c: K.pos, st: TAB, h: '$4,180' }) + t(P, { x: sx + 88, y: c0 + 70, size: 12, c: 'quiet', h: 'set aside' });
+  s += t(P, { f: 'd', x: sx, y: c0 + 62, size: 24, line: 32, wt: 500, ls: -0.02, c: K.money, st: TAB, h: '$4,180' }) + t(P, { x: sx + 88, y: c0 + 70, size: 12, c: 'quiet', h: 'set aside' });
   INVOICES.forEach(([n, , a], i) => {
     const ry = c0 + 104 + i * 36;
     s += hr(P, sx, ry, iw, K.line) + t(P, { x: sx, y: ry + 10, size: 12, h: n }) + t(P, { x: sx + iw - 80, w: 80, ta: 'right', y: ry + 10, size: 12, st: TAB, h: a });
@@ -175,7 +176,7 @@ function social(P) {
   s += t(P, { f: 'd', x: x1 + 32, base: y + size - 32 - 56, size: 48, line: 56, lines: 3, w: size - 64, c: K.paper, html: `Every quarter, already <span data-role="highlight" style="background:${K.marker};color:${K.markerInk};padding:0 6px">sorted.</span>` });
   s += rect(P, { x: X2, y: Y2, w: size, h: size, bg: K.raised, bd: K.line, r: P.theme.radius.card });
   s += t(P, { x: X2 + 32, y: Y2 + 32, size: 12, c: 'quiet', h: 'This quarter' });
-  s += t(P, { f: 'b', x: X2 + 32, base: Y2 + 160, size: 48, line: 56, wt: 600, ls: -0.02, c: K.pos, h: '$4,180' });
+  s += t(P, { f: 'b', x: X2 + 32, base: Y2 + 160, size: 48, line: 56, wt: 600, ls: -0.02, c: K.money, h: '$4,180' });
   s += t(P, { x: X2 + 32, y: Y2 + size - 32 - 96, w: size - 64, size: 24, line: 32, h: 'Your BAS is due on 28 October. Your set-aside is ready.' });
   s += t(P, { x: x1, y: y + size + 8, size: 12, c: 'quiet', h: 'Post 1, 1:1, 384 x 384' });
   s += t(P, { x: X2, y: Y2 + size + 8, size: 12, c: 'quiet', h: 'Post 2, 1:1, 384 x 384' });
@@ -419,18 +420,28 @@ export default {
   hooks: {
     mark, wheel,
     // BL1a: with a brand applied, the sample app's words and clients pass through swapSample (tokens.js); the unbranded book is untouched
-    ...Object.fromEntries(Object.entries({ device, digital, phone, print, social, imagery }).map(([k, fn]) => [k, (P, ...a) => swapSample(fn(P, ...a), P.theme)])),
-    divider: (theme, ...a) => swapSample(divider(theme, ...a), theme),
+    ...Object.fromEntries(Object.entries({ device, digital, phone, print, social, imagery }).map(([k, fn]) => [k, (P, ...a) => { setBrandColours(P.theme); return swapSample(fn(P, ...a), P.theme); }])),
+    divider: (theme, ...a) => { setBrandColours(theme); return swapSample(divider(theme, ...a), theme); },
     pages: Object.fromEntries(Object.entries({
       ...appPages,
       cover(theme, size, ctx) { return coverPage(theme, size, ctx); },
-    }).map(([k, fn]) => [k, (theme, ...a) => swapSample(fn(theme, ...a), theme)])),
+    }).map(([k, fn]) => [k, (theme, ...a) => { setBrandColours(theme); return swapSample(fn(theme, ...a), theme); }])),
   },
   // BL1a: what a customer's book calls the pages that are about the sample app, and the mark notes that speak of Quarterday's own mark.
   // The brand's own copy (b.copy) still wins: these only fill what the project leaves empty.
-  fromBrand({ theme: t }) {
+  // BL1a2: the colours, grounds, buttons, scales and palette title come from the customer's palette (pal), never from Quarterday's six.
+  fromBrand({ theme: t, pal }) {
+    const R = t.roles, ink = pal.ink.hex, ground = pal.ground.hex, acc = pal.accent.hex, hl = (pal.highlight || pal.accent).hex, dark = R.dark.surface;
+    const NUM = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'], n = pal.all.length;
+    const T = { ...t, ground };
     return {
-      pagelist: { ...t.pagelist, TITLES: { ...t.pagelist.TITLES, mark: 'The mark', 'type-use': 'The item list, annotated', states: 'One card in five states', money: 'Money, dates and periods', print: 'The printed sheet', misuse: 'Ways to break it' } },
+      ground, darkGround: dark, inkDark: R.light.text, inkLight: ground, marker: hl, markerInk: onFill({ pal }, hl),
+      panels: { light: R.light.raised, dark },
+      button: { fill: ink, label: ground },
+      versionGrounds: { light: { bg: '#FFFFFF', fg: ink }, dark: { bg: dark, fg: ground }, brand: { bg: acc, fg: onFill({ pal }, acc) } },
+      misuse: { wrong: offPalette(pal, 150), wrong2: offPalette(pal, 220) },
+      rules: brandRules(RULES, T, pal),
+      pagelist: { ...t.pagelist, TITLES: { ...t.pagelist.TITLES, palette: `${NUM[n]} colours`, mark: 'The mark', 'type-use': 'The item list, annotated', states: 'One card in five states', money: 'Money, dates and periods', print: 'The printed sheet', misuse: 'Ways to break it' } },
       markGrid: { ...t.markGrid, note: 'One quarter carries the highlight.' },
     };
   },

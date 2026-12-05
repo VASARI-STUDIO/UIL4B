@@ -1,6 +1,8 @@
 // Quarterday's colour tokens. `C` is the demo data and is read only by the data block in index.js.
 // Every page and hook reads colours through tk(theme), which resolves them from theme.colours and theme.roles,
 // so a real brand's colours flow through without a fixed hex in a page function.
+import { ramp, mix, contrast, textOn, oklch, fromOklch } from '../../08_v2_book/lib/tones.js';
+import { ensureContrast } from '../../08_v2_book/lib/brand/palette.js';
 export const C = { ledger: '#16171A', paper: '#F5F5F2', marigold: '#E8B23A', fern: '#2F6B4F', clay: '#C4664A', marker: '#E9FF64', line: '#DAD8CF' };
 
 // colour roles a page may ask for: ink (the dark neutral), ground (the page), highlight, positive, warning
@@ -9,7 +11,9 @@ export function tk(theme) {
   const R = theme.roles;
   return {
     ink: by('ink', R.light.action), paper: theme.ground, hi: by('highlight', R.light.warning), pos: by('positive', R.light.success), warn: by('warning', R.light.danger),
-    marker: theme.marker, markerInk: theme.inkDark,
+    marker: theme.marker, markerInk: theme.markerInk || theme.inkDark,
+    // the one big figure: Fern in the Quarterday book; a customer's book uses its own accent, darkened until it reads on the ground (BL1a2)
+    money: theme.source && theme.pal ? ensureContrast(theme.pal.accent.hex, theme.ground, 4.5) : by('positive', R.light.success),
     line: R.light.border, raised: R.light.raised, sunk: R.light.sunken, text: R.light.text, quiet: R.light.quiet,
     dline: R.dark.border, draised: R.dark.raised, dsurface: R.dark.surface,
   };
@@ -49,6 +53,7 @@ const LITERAL = [
   ['The filled quarter is the sorted one.', 'One quarter carries the highlight.'],
   ['Put the real This quarter screen in the phone.', 'Put your real screen in the phone.'],
   ['in Fern', 'in the positive colour'],
+  ['The six fields at the share we use them. Mostly Paper.', 'The brand colours as fields, at the share we use them.'],
   ['Harlow Joinery', 'Client one'], ['Mende Studio', 'Client two'], ['Okoro Print', 'Client three'], ['Lindqvist Studio', 'Client four'],
   ['Tran Ceramics', 'Client five'], ['Pell and Dunn', 'Client six'], ['Wicks Bakery', 'Client seven'], ['Ashby Cycles', 'Client eight'], ['Okafor Stone', 'Client nine'],
 ];
@@ -79,3 +84,31 @@ export function swapSample(html, theme) {
   for (const [a, b] of COLOUR_WORDS) if (!own.has(a)) s = s.replace(new RegExp('\\b' + a + '\\b', 'g'), b);
   return s;
 }
+
+// ---- BL1a2: the colours a customer's book draws with. Only called when theme.source is set; the unbranded book never reaches it.
+// Text on a fill: the brand's ink or ground, whichever reads better, moved along lightness (same hue) until it passes 4.5:1.
+export function onFill(theme, bg) {
+  const ink = theme.pal.ink.hex, ground = theme.pal.ground.hex, c = textOn(bg, ink, ground);
+  return contrast(c, bg) >= 4.5 ? c : ensureContrast(c, bg, 4.5);
+}
+// The rules sheet rebuilt from the customer's palette, under the sheet's own names so every page that reads a step by name keeps working
+// (Ledger = the ink scale, Paper = the ground scale, Fern, Clay and Marigold = the success, danger and warning roles, Lime = the highlight).
+// The accent gets a scale of its own, named for the brand's accent colour, and takes the place of the Marigold row on the scales page.
+export function brandRules(R, theme, pal) {
+  const L = theme.roles.light;
+  const ink = pal.ink.hex, ground = pal.ground.hex, hl = (pal.highlight || pal.accent).hex;
+  const steps = (name, hexes) => hexes.map((hex, i) => ({ name: `${name} ${[50, 100, 200, 300, 400, 500, 600, 700, 800, 900][i]}`, hex, of: name }));
+  const hexOf = (hex) => ramp(hex).steps.map((s) => s.hex);
+  const PAPER = [mix(ground, '#FFFFFF', 0.7), ground, ...[0.06, 0.14, 0.28, 0.44, 0.62, 0.76, 0.88, 0.96].map((t) => mix(ground, ink, t))];
+  const accName = 'Accent';
+  const colours = [
+    { name: 'Ledger', hex: ink, job: R.colours[0].job }, { name: 'Paper', hex: ground, job: R.colours[1].job },
+    { name: 'Marigold', hex: L.warning, job: R.colours[2].job }, { name: 'Fern', hex: L.success, job: R.colours[3].job }, { name: 'Clay', hex: L.danger, job: R.colours[4].job },
+    { name: 'Lime', hex: hl, job: R.colours[5].job },
+    { name: accName, hex: pal.accent.hex, job: 'The accent' },
+    ...steps('Ledger', hexOf(ink)), ...steps('Paper', PAPER), ...steps(accName, hexOf(pal.accent.hex)), ...steps('Fern', hexOf(L.success)), ...steps('Clay', hexOf(L.danger)),
+  ];
+  return { ...R, colours, accentKey: accName };
+}
+// a hue well away from the palette's accent, for the "do not recolour it" specimens
+export const offPalette = (pal, turn) => { const o = oklch(pal.accent.hex); return fromOklch(0.55, 0.16, (o.h + turn) % 360); };

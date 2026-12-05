@@ -4,8 +4,17 @@
 import { kit, frame, t, rect, hr, pill, button, logo, logoHtml, logoIn, kv, esc, textOn } from '../../08_v2_book/lib/blocks.js';
 import { pages as pageList } from '../../08_v2_book/lib/pagelist.js';
 import { contrast, ratioText, oklchText, ramp, verdict, oklch } from '../../08_v2_book/lib/tones.js';
-import { C, tk, sharePct } from './tokens.js';
+import { C as C0, tk, sharePct, onFill } from './tokens.js';
 import { col as sheet, rule, money as moneyOf } from '../../08_v2_book/lib/rules.js';
+import { fitDisplay, fitName, faceFor } from '../../08_v2_book/lib/brand/fit.js';
+// BL1a2: C is Quarterday's own colour set. A customer's book (theme.source) draws the same pages in its own colours: the sample ink,
+// ground, hairline and highlight become the brand's. index.js calls setBrandColours(theme) before every page, divider and hook.
+let C = C0;
+export function setBrandColours(theme) {
+  if (!theme.source) { C = C0; return; }
+  const K = tk(theme);
+  C = { ...C0, ledger: K.ink, paper: K.paper, line: K.line, marker: K.marker, fern: K.money };
+}
 
 // the theme's own titles (theme.pagelist.TITLES, read through pages(theme)); the rail has 244 px, so a few long ones are cut here
 const RAIL_NAME = { system: 'Colour tokens', 'type-use': 'The invoice list', imagery: 'Pictures', social: 'Store listing and posts' };
@@ -36,13 +45,32 @@ function stripFill(ctx, i) {
   const pages = sec.ids.filter((id) => !id.startsWith('open-')), k = pages.indexOf(ctx.id) + 1;
   return k > 0 ? Math.round((SEG * k) / pages.length) : 0;
 }
+// BL1a2: a customer's name can be long ("Northbridge Community Legal Centre"). The head fits it to the room left of the section label:
+// one line at 16 or 12 (the kit's two label sizes), else two lines at 12, else three. On A4 the label and title move right of the lockup when it is wider
+// than the default, and the title is fitted to the room left of the progress strip. Returns the lockup html, the label column and the fitted title.
+function brandHead(P, title, hasNo, sx0, stripX) {
+  const th = P.theme, g = P.g, mh = 26, gap = 7, track = (s) => th.type.track(s), room = g.a4 ? 160 : sx0 - 24 - g.margin - mh - gap, name = th.brand.name;
+  const fit = (n, sizes) => fitDisplay(th, name, room, sizes, { maxLines: n });
+  let r = fit(1, [16, 12]);
+  if (r.wrapped) r = fit(2, [12]);
+  if (!r.fits) r = fit(3, [12]);
+  const lh = r.lines.length > 1 ? 1.08 : 1, fg = P.T.ink;
+  const nm = `<span style="font-family:${th.fonts.display};font-weight:${th.type.displayWeight};${th.type.wordmarkStyle ? `font-style:${th.type.wordmarkStyle};` : ''}font-size:${r.size}px;line-height:${lh};letter-spacing:${track(r.size)}em;color:${fg};white-space:nowrap">${r.lines.map(esc).join('<br>')}</span>`;
+  const lock = `<div class="a lg" style="left:${g.margin}px;top:${g.a4 ? 24 : 23}px"><span style="display:inline-flex;align-items:center;gap:${gap}px">${th.hooks.mark(mh, fg, fg, 'hd')}${nm}</span></div>`;
+  const sx = Math.max(sx0, Math.ceil(g.margin + mh + gap + r.width) + 24), tx = hasNo ? sx + 36 : sx, tw = stripX - 16 - tx;
+  const tf = fitName(title, faceFor(th, 'body', 500), tw, [16, 12], { maxLines: 2 });
+  return { lock, sx, tx, title: tf };
+}
 function head(P, ctx) {
-  const g = P.g, a4 = g.a4, sx = a4 ? 200 : 348, x0 = g.right - (4 * SEG + 3 * GAP), open = ctx.id.startsWith('open-'); let s = '';
-  s += logo(P, 'lockup', { x: g.margin, y: a4 ? 24 : 23, h: 26, fg: P.T.ink });
-  s += t(P, { x: sx, y: 16, size: 12, c: 'quiet', h: ctx.free ? 'Free edition' : ctx.secName || 'Front' });
+  const g = P.g, a4 = g.a4, x0 = g.right - (4 * SEG + 3 * GAP), open = ctx.id.startsWith('open-'); let s = '', sx = a4 ? 200 : 348;
   const no = ctx.free ? String(ctx.folio) : open ? `${ctx.secN}.0` : ctx.secNo, title = open ? 'Contents' : ctx.title;
+  let tx = no ? sx + 36 : sx, tf = null;
+  if (P.theme.source) { const b = brandHead(P, title, !!no, sx, x0); s += b.lock; sx = b.sx; tx = b.tx; tf = b.title; }
+  else s += logo(P, 'lockup', { x: g.margin, y: a4 ? 24 : 23, h: 26, fg: P.T.ink });
+  s += t(P, { x: sx, y: 16, size: 12, c: 'quiet', h: ctx.free ? 'Free edition' : ctx.secName || 'Front' });
   if (no) s += t(P, { f: 'm', x: sx, y: 36, size: 12, c: 'quiet', h: no });
-  s += t(P, { x: no ? sx + 36 : sx, y: 32, size: 16, wt: 500, h: title });
+  if (tf && tf.wrapped) s += t(P, { x: tx, y: 26, size: tf.size, line: 16, wt: 500, html: tf.lines.map(esc).join('<br>') });
+  else s += t(P, { x: tx, y: 32, size: tf ? tf.size : 16, wt: 500, h: title });
   if (ctx.free) {
     // seven steps for seven pages: the page you are on and every page before it are filled
     const fs = 22, fg = 5, fx0 = g.right - (7 * fs + 6 * fg);
@@ -500,7 +528,7 @@ const proportion = page((P, B, a4, ctx, theme) => {
   // the Paper field is the page itself: a This quarter screen drawn on it, so the 55% is shown and the other colours stay small
   const K = tk(theme), L = B.x + 24, Wm = fw - 48, ty = 96;
   s += t(P, { x: L, y: ty + 64, size: 16, wt: 600, h: 'July to September' });
-  s += t(P, { f: 'b', x: L, y: ty + 96, size: 24, line: 32, wt: 600, ls: -0.02, c: K.pos, h: '$4,180' }) + t(P, { x: L + 96, y: ty + 100, size: 16, c: 'quiet', h: 'set aside' });
+  s += t(P, { f: 'b', x: L, y: ty + 96, size: 24, line: 32, wt: 600, ls: -0.02, c: K.money, h: '$4,180' }) + t(P, { x: L + 96, y: ty + 100, size: 16, c: 'quiet', h: 'set aside' });
   const rowsP = a4 ? [...INV, ['Lindqvist Studio', '19 Aug', '$640.00']] : INV; // A4 has the height for a fourth row
   rowsP.forEach(([n, d, a], i) => { const ry = ty + 152 + i * 40; s += hr(P, L, ry, Wm, C.line) + t(P, { x: L, base: ry + 26, size: 16, h: n }) + t(P, { f: 'm', x: L + Wm * 0.5, base: ry + 25, size: 12, c: 'quiet', h: d }) + t(P, { right: L + Wm, base: ry + 26, size: 16, h: a }); });
   s += hr(P, L, ty + 152 + rowsP.length * 40, Wm, C.line);
@@ -781,7 +809,7 @@ const social = page((P, B, a4, ctx, theme) => {
       // three store screenshots at 1290 by 2796, drawn on a 260 x 563 canvas so the type is 1.5 times larger against the screen (16 px reads about 11 px, 12 px about 8); wide shows all three inside the card
       const sw2 = fw - 32, top = a4 ? 120 : 128, sh = a4 ? fh - 120 - 56 : 392, sww = Math.round((sh * 1290) / 2796), ks = sww / 260, cw2 = 228;
       const rowAt = (j, ry) => hr(P, 16, ry, cw2, K.line) + t(P, { x: 16, y: ry + 8, size: 16, h: INV[j][0] }) + t(P, { f: 'm', x: 16, y: ry + 32, size: 12, c: 'quiet', h: INV[j][1] }) + t(P, { x: 144, w: 100, ta: 'right', y: ry + 8, size: 16, st: 'font-variant-numeric:tabular-nums', h: INV[j][2] });
-      const home = t(P, { x: 16, y: 40, size: 16, wt: 500, h: 'July to September' }) + moneyFig(P, theme, { x: 16, y: 68, c: K.pos, h: '$4,180' })
+      const home = t(P, { x: 16, y: 40, size: 16, wt: 500, h: 'July to September' }) + moneyFig(P, theme, { x: 16, y: 68, c: K.money, h: '$4,180' })
         + [0, 1, 2].map((j) => rowAt(j, 144 + j * 64)).join('') + hr(P, 16, 144 + 3 * 64, cw2, K.line) + button(P, { x: 16, y: 144 + 3 * 64 + 24, label: 'Lodge BAS', kind: 'primary', w: 128 }) + button(P, { x: 16, y: 144 + 3 * 64 + 80, label: 'See invoices', kind: 'ring', w: 144 });
       const list = t(P, { f: 'd', x: 16, y: 40, size: 28, line: 32, wt: 500, h: 'Invoices' })
         + [0, 1, 2].map((j) => rowAt(j, 96 + j * 64)).join('') + hr(P, 16, 96 + 3 * 64, cw2, K.line)
@@ -968,7 +996,7 @@ const weightsA4 = (P, B, theme) => {
     if (i === 0) INV.forEach(([n, d, a], j) => { const ry = cy - 8 + j * 48; s += hr(P, B.x, ry, B.w, LINE(P)) + t(P, { x: B.x, base: ry + 29, size: 16, wt: w, h: n }) + t(P, { f: 'm', x: B.x + B.w * 0.5, base: ry + 28, size: 12, c: 'quiet', h: d }) + t(P, { right: B.x + B.w, base: ry + 29, size: 16, wt: w, h: a }); });
     if (i === 1) {
       s += button(P, { x: B.x, y: cy, label: 'Lodge BAS', kind: 'primary', w: 128 }) + button(P, { x: B.x + 144, y: cy, label: 'See invoices', kind: 'outline', w: 144 });
-      s += moneyFig(P, theme, { x: B.x + 336, base: cy + 36, c: K.pos, h: '$4,180' }) + t(P, { x: B.x + 336 + 168, base: cy + 36, size: 16, c: 'quiet', h: 'set aside' });
+      s += moneyFig(P, theme, { x: B.x + 336, base: cy + 36, c: K.money, h: '$4,180' }) + t(P, { x: B.x + 336 + 168, base: cy + 36, size: 16, c: 'quiet', h: 'set aside' });
     }
     if (i === 2) { // Strong: the toast and a card state headline, the two jobs the token has
       s += rect(P, { x: B.x, y: cy, w: 392, h: 64, r: 26, bg: K.ink }) + t(P, { x: B.x + 24, y: cy + 20, size: 16, wt: w, c: K.paper, h: theme.brand.toasts[0].m });
@@ -992,7 +1020,7 @@ const weightsNew = page((P, B, a4, ctx, theme) => {
   [w, y] = cell(1, cx[1], cy[0]);
   s += button(P, { x: cx[1], y, label: 'Lodge BAS', kind: 'primary', w: 128 }) + button(P, { x: cx[1] + 144, y, label: 'See invoices', kind: 'outline', w: 144 });
   s += t(P, { x: cx[1] + 336, y: y - 8, size: 16, wt: w, h: 'July to September' });
-  s += moneyFig(P, theme, { x: cx[1] + 336, base: y + 56, c: K.pos, h: '$4,180' }) + t(P, { x: cx[1] + 336 + 168, base: y + 56, size: 16, c: 'quiet', h: 'set aside' });
+  s += moneyFig(P, theme, { x: cx[1] + 336, base: y + 56, c: K.money, h: '$4,180' }) + t(P, { x: cx[1] + 336 + 168, base: y + 56, size: 16, c: 'quiet', h: 'set aside' });
   [w, y] = cell(2, cx[0], cy[1]);
   s += rect(P, { x: cx[0], y, w: 392, h: 64, r: 26, bg: K.ink }) + t(P, { x: cx[0] + 24, y: y + 20, size: 16, wt: w, c: K.paper, h: theme.brand.toasts[0].m });
   s += t(P, { x: cx[0], y: y + 88, size: 16, wt: w, h: 'Your BAS is ready.' }) + t(P, { x: cx[0], y: y + 120, size: 16, wt: w, h: 'Lodged 21 October.' });
@@ -1110,7 +1138,7 @@ const stateCard = (P, theme, i, x, y, w) => {
   s += t(P, { x: ix, y: y + 20, size: 12, c: 'quiet', h: 'This quarter' });
   const pill40 = (label, o = {}) => button(P, { x: ix, y: y + 196, label, w: pw, ...o });
   if (i === 0) {
-    s += moneyFig(P, theme, { x: ix, y: y + 48, c: K.pos, h: '$1,240' }) + body(P, { x: ix, y: y + 104, w: iw, c: 'quiet', h: 'set aside so far' });
+    s += moneyFig(P, theme, { x: ix, y: y + 48, c: K.money, h: '$1,240' }) + body(P, { x: ix, y: y + 104, w: iw, c: 'quiet', h: 'set aside so far' });
     s += rect(P, { x: ix, y: y + 214, w: iw, h: 1, bg: C.line }) + rect(P, { x: ix, y: y + 213, w: Math.round(iw * 0.3), h: 3, bg: K.pos, r: 2 });
     s += t(P, { f: 'm', x: ix, y: y + 228, size: 12, c: 'quiet', h: '30% of $4,180' });
   }
@@ -1160,7 +1188,7 @@ const states = page((P, B, a4, ctx, theme) => {
 // then one invoice row from the app at 1:1 with two callouts. The due date carries the page's one highlight (Lime); amounts are Geist, tabular; only dates and quarters are Mono.
 const MONEY = [
   ['Amount', () => 'You owe $4,180', '$4,180.00', '$4180'],
-  ['Set aside', (K) => `We set aside <span style="color:${K.pos}">$312</span>`, '$312.00', 'Allocated $312'],
+  ['Set aside', (K) => `We set aside <span style="color:${K.money}">$312</span>`, '$312.00', 'Allocated $312'],
   ['Due date', (K) => `Lodge by <span data-role="highlight" style="background:${K.marker};color:${K.markerInk};padding:0 4px;margin:0 -4px 0 0">28 October</span>`, '28 Oct', '28/10', 1],
   ['Quarter', () => 'The September quarter, July to September', 'Jul to Sep', 'Q1 FY27', 1],
   ['GST', () => 'GST $380', '380.00', 'Tax component'],
@@ -1308,7 +1336,7 @@ const typeUseNew = page((P, B, a4, ctx, theme) => {
   const X = cx + pad, W = cw - 2 * pad;
   s += t(P, { x: X, y: cy + yLab, size: 12, wt: 500, c: 'quiet', h: 'This quarter' });
   s += t(P, { f: 'd', x: X, y: cy + yTitle, size: 28, line: 32, h: 'July to September' });
-  s += t(P, { f: 'd', x: X, y: cy + yFig, size: 48, line: 48, c: K.pos, h: '$4,180' }) + t(P, { x: X + 184, base: cy + yFig + 36, size: 16, c: 'quiet', h: 'set aside' });
+  s += t(P, { f: 'd', x: X, y: cy + yFig, size: 48, line: 48, c: K.money, h: '$4,180' }) + t(P, { x: X + 184, base: cy + yFig + 36, size: 16, c: 'quiet', h: 'set aside' });
   s += t(P, { x: X, y: cy + yHead, size: 12, wt: 500, c: 'quiet', h: 'Invoices' });
   rows.forEach(([n, d, am], i) => {
     const ry = cy + yRows + i * rh;
@@ -1353,9 +1381,9 @@ const assets = page((P, B, a4, ctx, theme) => {
   const zoneW = (b, text) => ({ x: b.x + 16, y: b.y + 40, w: b.w - 32, h: b.h - 40 - 16 - 16 * capLines(b, text) - 8 });
   const demos = {
     gradient: (b, z) => {
-      const bw = Math.floor(z.w / 7), y = z.y + Math.round((z.h - 80) / 2);
-      ['200', '300', '400', '500', '600', '700', '800'].forEach((n, i) => { s += rect(P, { x: z.x + i * bw, y, w: i === 6 ? z.w - 6 * bw : bw, h: 56, bg: S(`Fern ${n}`) }); });
-      s += t(P, { f: 'm', x: z.x, y: y + 64, size: 12, c: 'quiet', h: 'Fern 200' }) + t(P, { f: 'm', right: z.x + z.w, y: y + 64, size: 12, c: 'quiet', h: 'Fern 800' });
+      const gk = theme.source ? theme.rules.accentKey : 'Fern', bw = Math.floor(z.w / 7), y = z.y + Math.round((z.h - 80) / 2);
+      ['200', '300', '400', '500', '600', '700', '800'].forEach((n, i) => { s += rect(P, { x: z.x + i * bw, y, w: i === 6 ? z.w - 6 * bw : bw, h: 56, bg: S(`${gk} ${n}`) }); });
+      s += t(P, { f: 'm', x: z.x, y: y + 64, size: 12, c: 'quiet', h: `${gk} 200` }) + t(P, { f: 'm', right: z.x + z.w, y: y + 64, size: 12, c: 'quiet', h: `${gk} 800` });
     },
     icon: (b, z) => {
       let x = z.x; const base = z.y + Math.round((z.h + 96) / 2);
@@ -1369,10 +1397,11 @@ const assets = page((P, B, a4, ctx, theme) => {
       const cw = Math.floor(z.w / 3), y = z.y + Math.round((z.h - 72) / 2);
       // the three status marks are flat discs in the sheet's own colours (Fern, Marigold, Clay), never the platform's colour emoji
       const paper = S('Paper 100'), ledger = S('Ledger 800');
+      const sk = (bg, d) => (theme.source ? onFill(theme, bg) : d), pF = sk(S('Fern'), paper), lM = sk(S('Marigold'), ledger), pC = sk(S('Clay'), paper);
       const glyph = [
-        [S('Fern'), `<path d="M14 25l7 7 14-15" fill="none" stroke="${paper}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`],
-        [S('Marigold'), `<path d="M24 13v11l7 5" fill="none" stroke="${ledger}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`],
-        [S('Clay'), `<path d="M24 12v14" fill="none" stroke="${paper}" stroke-width="3.5" stroke-linecap="round"/><circle cx="24" cy="35" r="2.25" fill="${paper}"/>`],
+        [S('Fern'), `<path d="M14 25l7 7 14-15" fill="none" stroke="${pF}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`],
+        [S('Marigold'), `<path d="M24 13v11l7 5" fill="none" stroke="${lM}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`],
+        [S('Clay'), `<path d="M24 12v14" fill="none" stroke="${pC}" stroke-width="3.5" stroke-linecap="round"/><circle cx="24" cy="35" r="2.25" fill="${pC}"/>`],
       ];
       [['Lodged'], ['Due 28 Oct'], ['Late']].forEach(([w], i) => {
         const x = z.x + i * cw;
@@ -1383,6 +1412,12 @@ const assets = page((P, B, a4, ctx, theme) => {
     d3: (b, z) => {
       const h = Math.min(100, z.h), w = Math.round(h * 1.2), x = z.x + Math.round((z.w - w) / 2), y = z.y + Math.round((z.h - h) / 2);
       const side = S('Ledger 700'), face = S('Paper 50'), q = S('Ledger 800');
+      if (theme.source) {
+        // BL1a2: a customer's coin keeps the extrusion and carries their own mark on the top face, squashed to the ellipse's perspective
+        const m = mk(60, K.ink, K.ink, 'coin').replace(/\swidth="[^"]*"/, ' x="-30" width="60"').replace(/\sheight="[^"]*"/, ' y="-30" height="60"');
+        s += rect(P, { x, y, w, h, html: `<svg width="${w}" height="${h}" viewBox="0 0 120 100"><path d="M8 40v16a52 26 0 0 0 104 0V40z" fill="${side}"/><ellipse cx="60" cy="40" rx="52" ry="26" fill="${face}" stroke="${K.ink}" stroke-width="1.75"/><g transform="translate(60 40) scale(1 .5)">${m}</g></svg>` });
+        return;
+      }
       s += rect(P, { x, y, w, h, html: `<svg width="${w}" height="${h}" viewBox="0 0 120 100"><path d="M8 40v16a52 26 0 0 0 104 0V40z" fill="${side}"/><ellipse cx="60" cy="40" rx="52" ry="26" fill="${face}" stroke="${q}" stroke-width="1.75"/><path d="M60 40h52a52 26 0 0 0-52-26z" fill="${q}"/><path d="M8 40h104M60 14v52" stroke="${q}" stroke-width="1.75" fill="none"/></svg>` });
     },
     alt: (b, z) => {
