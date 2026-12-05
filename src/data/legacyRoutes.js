@@ -159,7 +159,7 @@ export const RETIRED_ROUTES = Object.freeze([
 // their own root, /create matched no rewrite, fell through to the catch-all and
 // was served dist/404.html — so the Create surface's own root URL answered with
 // a noindex "Page not found" shell. MEASURED 2026-09-18 against production:
-// GET https://www.uil4b.com/create -> 200, <title>Page not found | UI L4B</title>.
+// GET https://www.uil4b.com/create -> 200, <title>UI L4B | Page not found</title>.
 // It is a URL people type and a URL that gets linked, and it was the one entry
 // point into the surface that led nowhere.
 //
