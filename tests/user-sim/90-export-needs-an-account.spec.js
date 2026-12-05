@@ -138,7 +138,8 @@ test.describe('a file needs a free account', () => {
     // The popup opens on the free Guidelines PDF; the style guide is another free file a
     // visitor can build, so that one has to ask for an account too.
     await categoryRadio(panel, 'Style guide').click()
-    const run = panel.getByRole('button', { name: /^export/i }).last()
+    // Signed out, the action reads "Log in to export".
+    const run = panel.getByRole('button', { name: /^(log in to )?export/i }).last()
     await expect(run, 'the export panel never rendered its own export action')
       .toBeVisible({ timeout: 15000 })
     await run.click()

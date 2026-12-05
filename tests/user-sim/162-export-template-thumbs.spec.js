@@ -58,9 +58,11 @@ async function expectSample(stage, panel) {
   // Gallery thumbnails of a template with several pages carry the mark too.
   for (const thumb of await panel.locator('.xd-thumb').all()) await expect(thumb.locator('.xd-mark')).toHaveCount(1)
 }
+/** The "Show the sample" box renders only with a live preview to switch off; with none (signed out, a Pro template the account cannot
+    export, the live page unavailable) the stage already draws the sample and there is no box. */
 async function stock(panel) {
   const box = panel.locator('.xd-stock input')
-  if ((await box.isEnabled()) && !(await box.isChecked())) await box.check()
+  if ((await box.count()) && (await box.isEnabled()) && !(await box.isChecked())) await box.check()
 }
 
 for (const [kind, keys] of Object.entries(KEYS)) {
@@ -109,7 +111,7 @@ test.describe('sample and lock', () => {
         await choose(page, panel, name)
         const stage = panel.locator('.xd-box')
         await expect(stage).toHaveClass(/is-locked/)
-        await expect(panel.locator('.xd-stock input'), 'a template the account cannot export has only the stock picture').toBeDisabled()
+        await expect(panel.locator('.xd-stock'), 'a template the account cannot export has only the stock picture, so no "Show the sample" box').toHaveCount(0)
         await expect(panel.locator('.xd-stage-pro')).toHaveText('Pro template')
         await expectSample(stage, panel)
 
@@ -134,7 +136,7 @@ test.describe('sample and lock', () => {
     await expect(panel.locator('.xd-box')).toHaveClass(/is-locked/)
     await expectSample(panel.locator('.xd-box'), panel)
     await expect(panel.locator('.xd-stage-pro')).toHaveText('Pro template')
-    await expect(panel.locator('.xd-dock')).toContainText('Pro template.')
+    await expect(panel.locator('.xd-dock')).toContainText('Pro template. Free accounts get')
   })
 })
 

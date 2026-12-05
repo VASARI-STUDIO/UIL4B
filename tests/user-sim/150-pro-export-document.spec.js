@@ -108,7 +108,7 @@ for (const id of ['book', 'guidelines']) {
       await exportPanel(page).getByRole('button', { name: actionLabel(id), exact: true }).click()
 
       await expect(exportPanel(page).getByRole('alert'))
-        .toHaveText('You’re signed out. Log in again, then export.')
+        .toHaveText('You’re signed out. Log in again, then export. Nothing was downloaded.')
       expect(page.url()).toBe(before)
       expect(asked, 'one try, then one more on a fresh token, then stop').toHaveLength(2)
       await expect.poll(() => context.pages().filter((p) => !p.isClosed()).length, 'a blank window was left open').toBe(1)

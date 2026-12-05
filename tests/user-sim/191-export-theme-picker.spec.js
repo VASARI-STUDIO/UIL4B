@@ -618,7 +618,8 @@ test.describe('the error line for each answer', () => {
       // The alert adds that nothing was saved, unless the line already says so.
       await expect(dockError(panel)).toHaveText(/nothing was|wasn.t made/i.test(line) ? line : `${line} Nothing was downloaded.`)
       await expect(dockError(panel)).toHaveAttribute('role', 'alert')
-      await expect(primaryButton(panel), 'after a failure the button offers another go').toHaveText('Try again')
+      // A refused plan (403) is not fixed by another go: the button leads to the upgrade instead.
+      await expect(primaryButton(panel), 'after a failure the button offers the next step').toHaveText(answer.status === 403 ? 'Upgrade to Pro' : 'Try again')
       expect(await page.locator('body').innerText(), 'the server’s own text is never shown').not.toContain(LEAK)
       if (answer.status === 401) expect(calls, 'one retry with a fresh token, then give up').toHaveLength(2)
       await expect(primaryButton(panel), 'the person can try again').toBeEnabled()
@@ -630,7 +631,7 @@ test.describe('the error line for each answer', () => {
     await page.route('**/api/ai?export=document', (route) => route.abort('connectionrefused'))
     const panel = await open(page, { plan: 'pro', file: 'kit' })
     await primaryButton(panel).click()
-    await expect(dockError(panel)).toHaveText(LINES.network)
+    await expect(dockError(panel)).toHaveText('The file couldn’t be made. Check your connection and try again. Nothing was downloaded.')
   })
 
   test('the PDF rows show the same lines, and close the window they reserved', async ({ page, context }) => {
@@ -654,7 +655,7 @@ test.describe('the error line for each answer', () => {
         await mockThemeApi(page, () => ({ status: 429, headers: { 'Retry-After': header }, body: leaky({ code: 'rate_limited' }) }))
         const panel = await open(page, { plan: 'pro', file: 'kit' })
         await primaryButton(panel).click()
-        await expect(dockError(panel)).toHaveText('Too many exports just now.')
+        await expect(dockError(panel)).toHaveText('Too many exports just now. Nothing was downloaded.')
         expect(await page.locator('body').innerText()).not.toContain(LEAK)
         // The button is aria-disabled while it counts (readable, not dimmed). (A 1 or 2 second wait can be over before it is read; the
         // test after this one follows a short wait through.)
@@ -688,9 +689,9 @@ test.describe('the error line for each answer', () => {
         await mockThemeApi(page, () => ({ status: 429, headers: header ? { 'Retry-After': header } : {}, body: leaky({ code: 'rate_limited' }) }))
         const panel = await open(page, { plan: 'pro', file: 'kit' })
         await primaryButton(panel).click()
-        await expect(dockError(panel)).toHaveText(LINES.rate)
+        await expect(dockError(panel)).toHaveText('Too many exports just now. Try again in a minute. Nothing was downloaded.')
         expect(await page.locator('body').innerText()).not.toContain(LEAK)
-        await expect(primaryButton(panel), 'no wait was asked for, so no count').toHaveText('Export UI kit')
+        await expect(primaryButton(panel), 'no wait was asked for, so no count: the plain "Try again", not "Try again in 30s"').toHaveText('Try again')
         await expect(primaryButton(panel)).toBeEnabled()
       })
     }

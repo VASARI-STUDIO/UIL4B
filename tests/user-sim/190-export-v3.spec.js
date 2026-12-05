@@ -92,10 +92,11 @@ async function shownPick(panel) {
   }
 }
 
-/** Tick "Show the sample" (when it can be ticked), so the stage draws the stock picture and not a live page. */
+/** Tick "Show the sample" (when there is one to tick), so the stage draws the stock picture and not a live page. The box renders only
+    with a live preview to switch off; with none (a Pro template the account cannot export, live page unavailable) the sample already shows. */
 async function showStock(panel) {
   const box = panel.locator('.xd-stock input')
-  if ((await box.isEnabled()) && !(await box.isChecked())) await box.check()
+  if ((await box.count()) && (await box.isEnabled()) && !(await box.isChecked())) await box.check()
 }
 
 // Criteria 1, 2, 3 and 23: every entry point opens the one popup on its preset.
@@ -371,10 +372,15 @@ test.describe('the sizes the spec names', () => {
         const button = await primaryButton(panel).boundingBox()
         const dock = await panel.locator('.xd-dock').boundingBox()
         expect(Math.round(button.height), `${category.name}: primary height`).toBe(48)
-        // View templates (a themed file) or Copy file (Code) sits beside the primary, half and half.
-        const acts = await panel.locator('.xd-dock .xd-act').evaluateAll((els) => els.map((el) => el.getBoundingClientRect().width))
-        for (const width of acts) expect(Math.abs(width - button.width), `${category.name}: the dock buttons share the dock evenly`).toBeLessThanOrEqual(2)
-        expect(acts.reduce((sum, width) => sum + width, 0), `${category.name}: the buttons span the dock`).toBeGreaterThan(dock.width - 48)
+        // View templates (a themed file) or Copy file (Code) sits beside the primary in one row that never wraps: it keeps the width of its
+        // own label and the primary takes the rest, so the buttons together fill the dock.
+        const acts = await panel.locator('.xd-dock .xd-act').evaluateAll((els) => els.map((el) => { const r = el.getBoundingClientRect(); return { top: r.top, height: r.height, width: r.width } }))
+        for (const act of acts) {
+          expect(Math.abs(act.top - acts[0].top), `${category.name}: the dock buttons share one row`).toBeLessThanOrEqual(2)
+          expect(Math.round(act.height), `${category.name}: every dock button is 48px tall`).toBe(48)
+          expect(act.width, `${category.name}: the primary is the widest dock button`).toBeLessThanOrEqual(button.width + 2)
+        }
+        expect(acts.reduce((sum, act) => sum + act.width, 0), `${category.name}: the buttons span the dock`).toBeGreaterThan(dock.width - 48)
       }
     })
 
