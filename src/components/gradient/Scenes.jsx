@@ -23,7 +23,7 @@ function Mark() {
   </svg>
 }
 
-export function GradientScene({ use, state, narrow, contrast }) {
+export function GradientScene({ use, state, narrow, contrast, overlay = null, fade = false }) {
   const effective = effectiveState(state, use)
   const image = gradientImage(effective)
   // Mesh layers end in a colour and require the background shorthand.
@@ -57,6 +57,7 @@ export function GradientScene({ use, state, narrow, contrast }) {
             sizes="(max-width: 767px) 100vw, 46vw" alt="" draggable={false}
           /></div>
         </div></div>
+        {overlay}
       </div>
       break
     case 'app':
@@ -78,6 +79,7 @@ export function GradientScene({ use, state, narrow, contrast }) {
             </div>
           </div>
         </div></div>
+        {overlay}
       </div>
       break
     case 'post':
@@ -86,12 +88,13 @@ export function GradientScene({ use, state, narrow, contrast }) {
           <span className="gu-wm">Harbour Line</span>
           {state.headline && <div><h3 className="gu-t-h">Late ferries are back on Friday nights</h3><p>From Fri 5 December.<br />Wharf 3 to Circular Quay.</p></div>}
         </div></div>
+        {overlay}
       </div>
       break
     case 'icon': {
       const square = (size, label, host = false) => <div className="gu-icon-w">
         <div className={`gu-sq gu-${size}`} data-host={host ? '' : undefined}>
-          {background}{state.mark && <Mark />}
+          {background}{state.mark && <Mark />}{host && overlay}
         </div><small>{label}</small>
       </div>
       scene = <div className="gu-frame" style={frame(1.34)}><div className="gu-c"><div className="gu-icons">
@@ -103,17 +106,19 @@ export function GradientScene({ use, state, narrow, contrast }) {
     case 'wall': {
       const phone = <div className="gu-frame gu-phone gu-f2" style={frame(9 / 19.5)} data-host={narrow ? '' : undefined}>
         {background}<div className="gu-c"><div className="gu-clock"><b>9:41</b><span>Friday 5 December</span></div></div>
+        {narrow && overlay}
       </div>
       scene = narrow ? phone : <div className="gu-wall">
-        <div className="gu-frame" style={frame(16 / 10)} data-host="">{background}</div>{phone}
+        <div className="gu-frame" style={frame(16 / 10)} data-host="">{background}{overlay}</div>{phone}
       </div>
       break
     }
     default:
       scene = <div className="gu-frame" style={frame(16 / 9)} data-host="">
         {background}<div className="gu-c"><pre className="gu-codecard">{stateCss(state, { use: 'css', display: true })}</pre></div>
+        {overlay}
       </div>
   }
 
-  return <div className="gu-scene" role="img" aria-label={LABELS[use] || LABELS.css}>{scene}</div>
+  return <div className="gu-scene" role={overlay ? 'group' : 'img'} aria-label={LABELS[use] || LABELS.css} data-fade={fade ? '' : undefined}>{scene}</div>
 }

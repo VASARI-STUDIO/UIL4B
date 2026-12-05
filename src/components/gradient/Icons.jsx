@@ -1,0 +1,16 @@
+// The few 16px line icons the gradient page uses. They take colour and stroke
+// from `svg.gu-i` in gradient-use.css.
+
+const PATHS = {
+  lock: <><rect x="3.5" y="7" width="9" height="6.5" rx="1.5" /><path d="M5.5 7V5.2a2.5 2.5 0 0 1 5 0V7" /></>,
+  unlock: <><rect x="3.5" y="7" width="9" height="6.5" rx="1.5" /><path d="M5.5 7V5.2a2.5 2.5 0 0 1 4.8-1" /></>,
+  x: <path d="m4 4 8 8M12 4l-8 8" />,
+  down: <path d="M8 2.5v8M4.5 7.5 8 11l3.5-3.5M3 13.5h10" />,
+  shuffle: <path d="M2.5 4.5h2c3 0 4 7 7 7h2M13.5 11.5l-1.8-1.8m1.8 1.8-1.8 1.8M2.5 11.5h2c1 0 1.7-.8 2.3-1.8M9.2 6.3c.6-.9 1.4-1.8 2.5-1.8h1.8M13.5 4.5l-1.8-1.8m1.8 1.8-1.8 1.8" />,
+  undo: <path d="M5.5 3 2.5 6l3 3M2.5 6h6a4 4 0 0 1 0 8H6" />,
+  redo: <path d="m10.5 3 3 3-3 3M13.5 6h-6a4 4 0 0 0 0 8H10" />,
+}
+
+export function Icon({ name }) {
+  return <svg className="gu-i" viewBox="0 0 16 16" aria-hidden="true">{PATHS[name]}</svg>
+}

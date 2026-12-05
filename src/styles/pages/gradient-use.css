@@ -451,3 +451,22 @@ dialog.gu-dlg.gu-is-closing{animation:gu-pgout 150ms cubic-bezier(.4,0,1,1) both
 .gu-badge.gu-warn b,.gu-badge.gu-warn svg{color:var(--warn-strong)}
 .gu-fld{background:var(--v3-raised)}
 .gu-codecard{overflow-wrap:anywhere}
+
+/* Page wiring: the contrast chip on the scene, the live percent label on a rail
+   handle, the mesh base colour dot, the use switch fade and the tablet use pills. */
+.gu-rail{container-type:inline-size}
+.gu-tip{position:absolute;bottom:100%;left:50%;translate:-50% 0;padding:2px 6px;border-radius:6px;background:var(--v3-ink);color:var(--v3-on-ink);font-size:12px;line-height:1.3;font-variant-numeric:tabular-nums;pointer-events:none;white-space:nowrap}
+.gu-stagechip{grid-area:1/1;align-self:start;justify-self:end;margin:8px;z-index:7;pointer-events:none}
+.gu-stagechip .gu-badge{align-items:center;padding:6px 10px;border-radius:999px;background:var(--v3-raised);box-shadow:0 0 0 1px var(--v3-outl)}
+.gu-stagechip .gu-badge.gu-warn{background:color-mix(in srgb,var(--warn) 10%,var(--v3-raised))}
+.gu-stagechip .gu-badge svg{margin-top:0}
+.gu-stagebox>.gu-scene>.gu-frame,.gu-stagebox>.gu-scene>.gu-wall{grid-area:1/1}
+.gu-basedot{flex:none;width:14px;height:14px;border-radius:50%;background:var(--c);box-shadow:inset 0 0 0 1px var(--v3-outl)}
+.gu-scene[data-fade] .gu-frame{animation:gu-fade 180ms var(--v3-ease) both}
+@media (prefers-reduced-motion:reduce){.gu-scene[data-fade] .gu-frame{animation:none}}
+.gu-uses-h{margin:0}
+@media (max-width:1099px) and (min-width:768px){
+  .gu-use .gu-th{display:none}
+  .gu-use{height:36px;padding:0 14px;border:1px solid var(--v3-hair);border-radius:999px}
+  .gu-use[aria-current="true"]{border-color:var(--sel-edge);background:var(--sel-wash)}
+}
