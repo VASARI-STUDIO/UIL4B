@@ -6,7 +6,7 @@ import { UIKIT_PAGES, GUIDE_PAGES } from '../../api/_lib/exportThemes/engine/pag
 import { PRINT_CSP } from '../../api/_lib/exportThemeRoute.js'
 import { EXPORT_THEMES, OFFERED_THEMES } from '../../src/data/exportThemes.js'
 import { pageFileName, pageSvg } from '../../src/utils/pagesRaster.js'
-import { V2_FREE_PAGES, V2_PRO_PAGES } from '../../api/_lib/exportThemes/v2/index.js'
+import { v2PageCounts } from '../../api/_lib/exportThemes/v2/index.js'
 import { KIT_FREE_PAGES, KIT_PRO_PAGES, themeLines } from '../../src/config/exportThemePicker.js'
 import { startFor, FREE_START, pickIsFree, readLastTheme } from '../../src/config/dialogExport.js'
 
@@ -278,16 +278,22 @@ test('hidden themes are not in the picker for any file, and a stored hidden them
 })
 
 // Break: make themedFileIsPro return the server's verdict alone (drop the `&& !hasFreeEdition(...)` in src/config/exportThemePicker.js).
-test('a Free account can take the Free edition of a guideline kit: not locked, labelled 12 pages; Pro is labelled 34', () => {
+test('a Free account can take the Free edition of a guideline kit: not locked, labelled 12 pages; Pro is labelled with the kit’s own count', async () => {
   for (const file of ['guidelines', 'guidelines-html', 'guidelines-png']) {
     for (const id of V2_IDS) assert.equal(themedFileIsPro(file, id), false, `${file} in ${id} is locked`)
     assert.equal(themedFileIsPro(file, '21-presentation'), true)
   }
   assert.equal(themedFileIsPro('kit', '38-foundry'), true, 'a kit theme has no UI kit')
-  assert.equal(KIT_FREE_PAGES, V2_FREE_PAGES)
-  assert.equal(KIT_PRO_PAGES, V2_PRO_PAGES)
-  assert.equal(themeLines('guidelines', '38-foundry').desc, 'The Foundry brand guidelines: 12 pages, 16:9. Pro gets all 34.')
-  assert.equal(themeLines('guidelines', '38-foundry', { isPro: true }).desc, 'The Foundry brand guidelines: 34 pages, 16:9.')
+  // Each kit declares its own page list; the dialog's counts are the kit's.
+  assert.deepEqual(Object.keys(KIT_PRO_PAGES).sort(), [...V2_IDS].sort())
+  for (const id of V2_IDS) {
+    const { pro, free } = await v2PageCounts(id)
+    assert.equal(KIT_PRO_PAGES[id], pro, `${id} Pro pages`)
+    assert.equal(KIT_FREE_PAGES, free, `${id} Free pages`)
+  }
+  assert.equal(themeLines('guidelines', '38-foundry').desc, 'The Foundry brand guidelines: 12 pages, 16:9. Pro gets all 31.')
+  assert.equal(themeLines('guidelines', '38-foundry', { isPro: true }).desc, 'The Foundry brand guidelines: 31 pages, 16:9.')
+  assert.equal(themeLines('guidelines', '42-fieldwork').desc, 'The Fieldwork brand guidelines: 12 pages, 16:9. Pro gets all 34.')
   assert.equal(pickIsFree(FREE_START, '38-foundry'), true)
   assert.deepEqual(startFor(false, FREE_START, '42-fieldwork'), { pick: FREE_START, theme: '42-fieldwork' })
   assert.equal(defaultThemeId(false, 'guidelines'), '38-foundry')

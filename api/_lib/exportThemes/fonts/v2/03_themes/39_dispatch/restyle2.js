@@ -16,7 +16,7 @@ const art = (h) => h.replace('class="a lg"', 'data-nocheck class="a lg"');
 export const tints = mk((P, { g, a4 }, ctx, theme) => {
   const rs = theme.brand.rs.tints, cs = theme.colours.map((c) => ({ ...c, o: oklch(c.hex) }));
   const chroma = cs.filter((c) => c.o.c >= 0.03), neutral = [...cs.filter((c) => c.o.c < 0.03)].sort((a, b) => a.o.l - b.o.l)[0];
-  const rowsN = chroma.length + (neutral ? 1 : 0), avail = g.liveBottom - 96, unit = Math.min(a4 ? 232 : 200, (avail - 20 * (rowsN - 1) - 72 * rowsN) / (chroma.length + (neutral ? 0.6 : 0)));
+  const rowsN = chroma.length + (neutral ? 1 : 0), avail = g.liveBottom - 96, unit = Math.min(a4 ? 256 : 200, (avail - 20 * (rowsN - 1) - 72 * rowsN) / (chroma.length + (neutral ? 0.6 : 0)));
   let y = 96, s = '';
   const strip = (c, swh, note) => {
     s += mono(P, g.col(0), y, c.name.toUpperCase(), { c: INK }) + t(P, { f: 'm', right: g.right, y, size: 12, c: QUIET, h: note });
@@ -145,8 +145,8 @@ export const imagery = mk((P, { g, a4, X }, ctx, theme) => {
     const cx = a4 ? x + fw + 24 : x, cw = a4 ? g.right - cx : fw, cy = a4 ? y : y + fh + 16;
     if (a4) s += hr(P, cx, y, cw, INK) + bigCaps(P, { x: cx, y: y + 12, w: cw, size: 16, line: 24, h: f.name }) + t(P, { x: cx, y: y + 48, w: cw, size: 15, line: 24, c: INK, h: f.place });
     else s += bigCaps(P, { x: cx, y: cy, w: cw, size: 16, line: 24, h: f.name }) + t(P, { x: cx, y: cy + 28, w: cw, size: 16, line: 24, c: INK, h: f.place });
-    const ry = a4 ? y + fh - f.specs.length * 28 : cy + 92;
-    f.specs.forEach(([k, v], j) => { const yy = ry + j * (a4 ? 28 : 24); s += hr(P, cx, yy, cw, j ? HAIR : INK) + mono(P, cx, yy + (a4 ? 8 : 6), k, { c: QUIET }) + mono(P, cx + 72, yy + (a4 ? 8 : 6), v, { c: INK }); });
+    const ry = a4 ? y + 120 : cy + 92, sp = a4 ? 36 : 24;
+    f.specs.forEach(([k, v], j) => { const yy = ry + j * sp; s += hr(P, cx, yy, cw, j ? HAIR : INK) + mono(P, cx, yy + (a4 ? 12 : 6), k, { c: QUIET }) + mono(P, cx + 72, yy + (a4 ? 12 : 6), v, { c: INK }); });
   });
   s += mono(P, g.col(0), a4 ? 1008 : 632, rs.cap, { c: QUIET, w: g.inner });
   return s;
@@ -154,17 +154,18 @@ export const imagery = mk((P, { g, a4, X }, ctx, theme) => {
 
 // ---------------------------------------------------------------- digital: the phone mockup is the hero, the specs are plain rows
 export const digital = mk((P, { g, a4, X }, ctx, theme) => {
-  const rs = theme.brand.rs.digital, rows = rs.rows;
+  const rs = theme.brand.rs.digital, rows = rs.rows, ST = theme.brand.rs.stops;
+  const phone = (x, y, w, h) => fixtureFrame(P, 'm1', x, y, w, h, fixture(P, 'phone', w, h, { times: [1, 2, 3].map((k) => ST[k][0]), sig: 2 }));
   let s = mono(P, g.col(0), 96, rs.eyebrow, { c: QUIET });
   if (!a4) {
-    s += slot(P, 'm1', g.right - 414, 96, 414, 552);
+    s += phone(g.right - 414, 96, 414, 552);
     s += bigCaps(P, { x: g.col(0), y: 128, size: 48, line: 48, h: rs.headline });
     s += t(P, { x: g.col(0), y: 208, w: 560, size: 24, line: 32, c: INK, h: rs.lead });
     const rx1 = g.right - 414 - 32;
     rows.forEach(([k, v, m], i) => { const y = 344 + i * 56; s += hr(P, g.col(0), y, rx1 - g.col(0), i ? HAIR : INK) + mono(P, g.col(0), y + 18, k, { c: QUIET }) + t(P, { x: X(2), y: y + 14, size: 16, line: 24, c: INK, h: v }) + t(P, { f: 'm', right: rx1, y: y + 18, size: 12, c: QUIET, h: m }); });
     s += hr(P, g.col(0), 344 + rows.length * 56, rx1 - g.col(0), INK);
   } else {
-    s += slot(P, 'm1', g.right - 400, 96, 400, 533);
+    s += phone(g.right - 400, 96, 400, 533);
     s += bigCaps(P, { x: g.col(0), y: 128, size: 40, line: 48, html: esc(rs.headline).replace(/ at /i, ' at<br>') });
     s += t(P, { x: g.col(0), y: 256, w: g.right - 400 - 24 - g.col(0), size: 22, line: 32, c: INK, h: rs.lead });
     rows.forEach(([k, v, m], i) => { const y = 688 + i * 68; s += hr(P, g.col(0), y, g.inner, i ? HAIR : INK) + mono(P, g.col(0), y + 12, k, { c: QUIET }) + t(P, { x: X(1), y: y + 8, size: 15, line: 24, c: INK, h: v }) + t(P, { f: 'm', right: g.right, y: y + 12, size: 12, c: QUIET, h: m }); });
@@ -175,16 +176,17 @@ export const digital = mk((P, { g, a4, X }, ctx, theme) => {
 
 // ---------------------------------------------------------------- print: the docket on a table, cropped to the docket; the specs as plain rows
 export const print = mk((P, { g, a4, X }, ctx, theme) => {
-  const rs = theme.brand.rs.print, rows = rs.rows;
+  const rs = theme.brand.rs.print, rows = rs.rows, ST = theme.brand.rs.stops;
+  const clip = (x, y, w, h) => fixtureFrame(P, 'm2', x, y, w, h, fixture(P, 'clip', w, h, { times: [0, 1, 2, 3].map((k) => ST[k][0]), sig: 3 }));
   let s = '';
   if (!a4) {
-    s += slot(P, 'm2', g.col(0), 96, 358, 552);
+    s += clip(g.col(0), 96, 358, 552);
     const nx = X(5);
     s += mono(P, nx, 96, rs.eyebrow, { c: QUIET });
     rows.forEach(([k, v], i) => { const y = 128 + i * 86; s += hr(P, nx, y, g.right - nx, i ? HAIR : INK) + mono(P, nx, y + 16, k, { c: QUIET }) + t(P, { x: X(7), y: y + 12, w: g.right - X(7), size: 24, line: 32, c: INK, h: v }); });
     s += hr(P, nx, 128 + rows.length * 86, g.right - nx, INK);
   } else {
-    s += slot(P, 'm2', g.col(0), 96, 460, 708);
+    s += clip(g.col(0), 96, 460, 708);
     const nx = g.col(0) + 460 + 36, nw = g.right - nx;
     rows.forEach(([k, v], i) => { const y = 96 + i * 118; s += hr(P, nx, y, nw, i ? HAIR : INK) + mono(P, nx, y + 12, k, { c: QUIET }) + t(P, { x: nx, y: y + 36, w: nw, size: 15, line: 24, c: INK, h: v }); });
     s += hr(P, nx, 96 + rows.length * 118, nw, INK);
@@ -195,16 +197,17 @@ export const print = mk((P, { g, a4, X }, ctx, theme) => {
 
 // ---------------------------------------------------------------- social: the trike decal mockup, full bleed, the rules beside it
 export const social = mk((P, { g, a4, X }, ctx, theme) => {
-  const rs = theme.brand.rs.social, rules = rs.rules;
+  const rs = theme.brand.rs.social, rules = rs.rules, STOPS = theme.brand.rs.stops, sig = STOPS.findIndex(([, ev]) => ev === theme.brand.rs.signalStop);
+  const van = (x, y, w, h) => fixtureFrame(P, 'm3', x, y, w, h, fixture(P, 'van', w, h, { times: rs.van.stops.map((k) => STOPS[k][0]), sig: rs.van.stops.indexOf(sig) }));
   let s = '';
   if (!a4) {
-    s += slot(P, 'm3', g.col(0), 96, 884, 524);
+    s += van(g.col(0), 96, 884, 524);
     const nx = 964, nw = g.right - nx;
     rules.forEach(([k, v], i) => { const y = 96 + i * 132; s += hr(P, nx, y, nw, i ? HAIR : INK) + mono(P, nx, y + 12, k, { c: QUIET }) + t(P, { x: nx, y: y + 36, w: nw, size: 16, line: 24, c: INK, h: v }); });
     s += mono(P, g.col(0), 632, rs.cap, { c: QUIET });
   } else {
     // the four rules sit as two rows of two straight under the picture, the caption last
-    s += slot(P, 'm3', g.col(0), 96, g.inner, 560);
+    s += van(g.col(0), 96, g.inner, 560);
     rules.forEach(([k, v], i) => { const x = X((i % 2) * 3), y = 704 + Math.floor(i / 2) * 136; s += hr(P, x, y, g.span(3), i < 2 ? INK : HAIR) + mono(P, x, y + 12, k, { c: QUIET }) + t(P, { x, y: y + 36, w: g.span(3), size: 15, line: 24, c: INK, h: v }); });
     s += mono(P, g.col(0), 984, rs.cap, { c: QUIET, w: g.inner });
   }

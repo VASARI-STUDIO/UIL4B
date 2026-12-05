@@ -36,7 +36,7 @@ export function faces(theme, size, ctx) {
   s += rect(P, { x: fx, y: fy, w: fw, h: fh, bg: C.lilac });
   const cx = fx + 24, cw = fw - 48, y0 = fy + (a4 ? 80 : 96), pt = a4 ? 104 : 152;
   s += t(P, { x: cx, y: fy + 24, w: cw, size: g.body.size, line: 24, wt: 500, c: T.ink, h: theme.brand.faceSample });
-  const items = F.map((f, i) => [`4.1.${i + 1}`, f.family, `${f.role}. Weights ${f.weights}. ${f.source}.`]).concat([['4.1.3', 'Licence', 'Both faces are under the SIL Open Font Licence 1.1.']]);
+  const items = F.map((f, i) => [`${ctx.secNo}.${i + 1}`, f.family, `${f.role}. Weights ${f.weights}. ${f.source}.`]).concat([[`${ctx.secNo}.3`, 'Licence', 'Both faces are under the SIL Open Font Licence 1.1.']]);
   items.forEach(([no, title, body], i) => { s += clauseBody(P, { x: cx, y: y0 + i * pt, w: cw, no, title, body, T, rc: T.ink }); });
   return fwFrame(P, s);
 }

@@ -2,7 +2,6 @@
 // and ticket stock (a body and a stub behind a perforation, dashed cut lines between tickets). Each page has a 16:9 and an A4 variant.
 // Head: the title in Anybody 12 capitals at column 0, the set and set time at the right. Foot: a perforation row, then brand, section and stub number.
 import { rect, t, hr, kv, kit, logo, tones } from '../../08_v2_book/lib/blocks.js';
-import { TITLES as PAGE_TITLES } from '../../08_v2_book/lib/pagelist.js';
 import { C, N, pad2, pad4, edge, ew, fitW, fitSize, perf, notch, cut, ticket, dsp, cen, bleed, dlFrame } from './tokens.js';
 
 const up = (s) => s.toUpperCase();
@@ -111,11 +110,11 @@ export function summary(theme, size, ctx) {
   s += hr(P, bx, fy, bw, S.hair);
   s += t(P, { f: 'm', x: bx, y: fy + 12, size: 12, c: S.quiet, h: 'TYPEFACES' });
   s += t(P, { x: bx + (a4 ? 0 : 128), y: a4 ? fy + 32 : fy + 8, w: bw - (a4 ? 0 : 128), size: a4 ? 15 : 16, line: 24, c: S.ink, h: theme.faceInfo.map((f) => `${f.family} ${f.weights}`).join(', ') + '.' });
-  const ry = a4 ? fy + 96 : fy + 48;
+  const ry = a4 ? fy + 88 : fy + 48;
   s += hr(P, bx, ry, bw, S.hair);
   s += t(P, { f: 'm', x: bx, y: ry + 12, size: 12, c: S.quiet, h: 'CONDITIONS OF ENTRY 1 TO 3' });
   B.rules.forEach((r, i) => {
-    if (a4) s += t(P, { f: 'm', x: bx, y: ry + 48 + i * 52, size: 12, c: S.quiet, h: pad2(i + 1) }) + t(P, { x: bx + 40, y: ry + 44 + i * 52, w: bw - 40, size: 15, line: 24, c: S.ink, h: r });
+    if (a4) s += t(P, { f: 'm', x: bx, y: ry + 48 + i * 46, size: 12, c: S.quiet, h: pad2(i + 1) }) + t(P, { x: bx + 40, y: ry + 44 + i * 46, w: bw - 40, size: 15, line: 24, c: S.ink, h: r });
     else s += t(P, { f: 'm', x: bx + i * (bw / 3), y: ry + 40, size: 12, c: S.quiet, h: pad2(i + 1) }) + t(P, { x: bx + i * (bw / 3), y: ry + 60, w: bw / 3 - 24, size: 16, line: 24, c: S.ink, h: r });
   });
   // the stub
