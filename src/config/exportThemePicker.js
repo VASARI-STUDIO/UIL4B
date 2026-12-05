@@ -96,13 +96,29 @@ export const freeThemeNames = (fileId) => {
 /** The offered guideline kits with a Free edition, by name: "Fieldwork", or "Foundry and Fieldwork". */
 export const freeEditionKitNames = () => andList(PICKER_THEMES.filter((t) => t.v2 && t.freeEdition).map((t) => t.name))
 
-/**
- * The sentence naming them with each kit's own Free count, worded to need no plural:
- * "Free accounts get a 7-page edition of Foundry and a 12-page edition of Fieldwork." ('' when no kit is offered).
- */
-export const freeEditionKitLine = () => {
+/** Each Free kit with its own page count, worded to need no plural: "a 7-page edition of Foundry and a 12-page edition of Fieldwork" ('' when no kit is offered). */
+export const freeEditionKitList = () => {
   const kits = PICKER_THEMES.filter((t) => t.v2 && t.freeEdition)
-  return kits.length ? `Free accounts get ${andList(kits.map((t) => `${countArticle(t.freePages)} ${t.freePages}-page edition of ${t.name}`))}.` : ''
+  return andList(kits.map((t) => `${countArticle(t.freePages)} ${t.freePages}-page edition of ${t.name}`))
+}
+
+/** The sentence naming them: "Free accounts get a 7-page edition of Foundry and a 12-page edition of Fieldwork." ('' when no kit is offered). */
+export const freeEditionKitLine = () => {
+  const list = freeEditionKitList()
+  return list ? `Free accounts get ${list}.` : ''
+}
+
+/**
+ * What a Free account gets in place of a Pro template, as one sentence. The guidelines name the templates free in every page and the
+ * kits with a Free edition ("Free accounts get Label and Swiss Field in full, plus a 7-page edition of Foundry and a 12-page edition
+ * of Fieldwork."); the UI kit names the templates it is free in ("Free accounts get Standards."). '' when nothing is free.
+ */
+export const freeInPlaceLine = (fileId) => {
+  const full = freeThemeNames(fileId)
+  const editions = themedFile(fileId)?.row === 'slides' ? freeEditionKitList() : ''
+  if (full && editions) return `Free accounts get ${full} in full, plus ${editions}.`
+  const only = full || editions
+  return only ? `Free accounts get ${only}.` : ''
 }
 
 /** The themes whose guidelines are free, by name: "Label, Swiss Field and Flyleaf". */

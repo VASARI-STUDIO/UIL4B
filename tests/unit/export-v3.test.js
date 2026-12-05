@@ -261,7 +261,7 @@ test('whatever the file and the theme, the free way out is free and says where i
       }
       assert.equal(pickIsFree(pick, theme), false, `${pick.file} in ${theme}`)
       assert.equal(pickIsFree(out.pick, out.theme), true, `${pick.file} in ${theme}: the way out is not free`)
-      assert.match(out.label, /^Use the free /, pick.file)
+      assert.match(out.label, /^Export the .+ instead$/, pick.file)
     }
   }
 })
@@ -327,7 +327,7 @@ test('the semantic sheet has no gallery pick, so a free account on it goes to /p
     assert.equal(galleryPick(id), null, id)
     assert.deepEqual(resolveUpgradeTarget({ formatId: id, projectId: 'p1', signedIn: true }), { to: '/plans', checkout: false, pick: null }, id)
     const out = freeWayOut(resolvePreset({ file: id }))
-    assert.deepEqual([out.pick.type, out.pick.category, out.pick.file, out.label], ['image', 'guide-image', 'png', 'Use the free style guide image'], id)
+    assert.deepEqual([out.pick.type, out.pick.category, out.pick.file, out.label], ['image', 'guide-image', 'png', 'Export the free style guide image instead'], id)
   }
   // CONTROL: the free style guide image is already free, so it has no way out to offer.
   assert.equal(freeWayOut(resolvePreset({ file: 'png' })), null)
