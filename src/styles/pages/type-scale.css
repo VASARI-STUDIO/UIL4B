@@ -760,3 +760,38 @@ html[data-reduced-motion="true"] .tsc-page :is(.tsc-fr-chip, .tsc-fr-ib, .tsc-fr
 /* The width labels' number sits one pill-gap from its word, as on the board. */
 .tsc-page .tsc-width-seg .tl-pill { gap: 8px; }
 .tsc-page .tsc-width-seg .tsc-width-px { margin-left: 0; }
+
+/* ── Short screens (under 800px tall, from 768 wide) ─────────────────────────
+   The scale is the page, so the bars above it fold: the Scale / Page switch and
+   the Preview width segment share one row (no sticky bar, no note beside the
+   segment), and the fitted-size note is read aloud but not drawn. The rows then
+   start about 100px higher, and the foot of the page already clears the dock. */
+@media (min-width: 768px) and (max-height: 799px) {
+  .tsc-page .tsc-output {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    column-gap: 16px;
+  }
+  .tsc-page .tsc-output > * { grid-column: 1 / -1; }
+  .tsc-page .tsc-output > .tsc-view-bar {
+    grid-column: 1;
+    position: static;
+    margin-inline: 0;
+    padding: 0;
+    background: none;
+    border-bottom: 0;
+  }
+  .tsc-page .tsc-output > .tsc-width-bar { grid-column: 2; min-height: 0; flex-wrap: nowrap; }
+  .tsc-page .tsc-width-bar .tsc-width-note { display: none; }
+  .tsc-page .tsc-fit-note {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
