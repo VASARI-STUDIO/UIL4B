@@ -38,6 +38,10 @@
 .cm-btn:active { transform: scale(.97); }
 .cm-btn:disabled { cursor: default; opacity: .5; }
 .cm-btn:disabled:active { transform: none; }
+/* The sent step's buttons, fading in as they arm (ShareDialogs.jsx SentStep). */
+.cm-btn-arm { transition: background-color 150ms ease, transform 120ms var(--v3-ease), opacity 200ms ease; }
+.cm-btn-arm[aria-disabled="true"] { opacity: .4; cursor: default; }
+.cm-btn-arm[aria-disabled="true"]:active { transform: none; }
 .cm-btn-ink { background: var(--v3-ink); color: var(--v3-on-ink); }
 .cm-btn-tonal { background: var(--v3-l2); color: var(--v3-ink); }
 .cm-btn-line { background: transparent; color: var(--v3-ink); box-shadow: inset 0 0 0 1px var(--v3-hair); }
