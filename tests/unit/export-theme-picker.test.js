@@ -292,15 +292,15 @@ test('a Free account can take the Free edition of a guideline kit: not locked, l
     assert.equal(KIT_PRO_PAGES[id], pro, `${id} Pro pages`)
     assert.equal(KIT_FREE_PAGES[id], free, `${id} Free pages`)
   }
-  // Each kit's own Free count: Foundry draws 7, Fieldwork 12.
+  // Each kit's own Free count: Foundry and Fieldwork draw 7 each.
   assert.equal(themeLines('guidelines', '38-foundry').desc, 'The Foundry brand guidelines: 7 pages, 16:9. Pro gets all 32.')
-  assert.equal(themeLines('guidelines', '42-fieldwork').desc, `The Fieldwork brand guidelines: ${KIT_FREE_PAGES['42-fieldwork']} pages, 16:9. Pro gets all 34.`)
-  assert.equal(themeLines('guidelines', '42-fieldwork', { isPro: true }).desc, 'The Fieldwork brand guidelines: 34 pages, 16:9.')
-  assert.equal(freeEditionKitLine(), `Free accounts get a 7-page edition of Foundry and a ${KIT_FREE_PAGES['42-fieldwork']}-page edition of Fieldwork.`)
+  assert.equal(themeLines('guidelines', '42-fieldwork').desc, `The Fieldwork brand guidelines: ${KIT_FREE_PAGES['42-fieldwork']} pages, 16:9. Pro gets all 35.`)
+  assert.equal(themeLines('guidelines', '42-fieldwork', { isPro: true }).desc, 'The Fieldwork brand guidelines: 35 pages, 16:9.')
+  assert.equal(freeEditionKitLine(), 'Free accounts get 7-page editions of Foundry and Fieldwork.')
   // The lock line says, for each offered kit, its name and its Free page count; both come from the kit table.
   const inPlace = freeInPlaceLine('guidelines')
   for (const t of PICKER_THEMES.filter((x) => x.v2 && x.freeEdition)) {
-    assert.ok(inPlace.includes(`${KIT_FREE_PAGES[t.id]}-page edition of ${t.name}`), `${t.name}: ${inPlace}`)
+    assert.match(inPlace, new RegExp(`${KIT_FREE_PAGES[t.id]}-page editions? of [\\w ,]*\\b${t.name}\\b`), `${t.name}: ${inPlace}`)
   }
   assert.ok(inPlace.startsWith('Free accounts get ') && inPlace.endsWith('.'), inPlace)
   assert.equal(freeInPlaceLine('kit'), `Free accounts get ${freeThemeNames('kit')}.`)

@@ -81,6 +81,8 @@ function fallbackShots(ctx, T) {
 // opts.page (a key of EXPORT_PAGES, src/data/exportThemes.js) sets ctx.size for every kind; a theme that does not list it in meta.pages refuses it.
 // opts.skeleton (a plan that is not Pro, set by the route and never read from a request) sets ctx.skeleton: a theme with a shorter edition for it draws that one.
 export function makeCtx(T, edition, kind, loaders, data = BRANDS[T.meta.brand].data, opts = {}) {
+  // the brand paths a project wrote itself (projectToBrand sets brand.ownCopy outside the data's enumerable shape); read before any copy
+  const ownCopy = Array.isArray(data?.ownCopy) ? data.ownCopy : [];
   // a theme may re-tone a status of the slot edition's generated brand (meta.statusTones { id: tone }): the brand's own action colour can be a
   // green beside the house success green, and two chips of one hue family read as one status. A tone named there that has a house default
   // (info) is the house one: the generated brand's information colour takes the primary's hue, which for a green brand is another green.
@@ -92,6 +94,7 @@ export function makeCtx(T, edition, kind, loaders, data = BRANDS[T.meta.brand].d
     data = { ...data, ui: { ...data.ui, light: strip(data.ui.light), dark: strip(data.ui.dark), status: data.ui.status.map((s) => (tones[s.id] && !s.fg ? { ...s, tone: tones[s.id] } : s)) } };
   }
   const ctx = loadBrand(data, loaders);
+  ctx.ownCopy = ownCopy;
   ctx.edition = edition; ctx.theme = T.meta; ctx.kind = kind; ctx.skeleton = opts.skeleton === true;
   ctx.logo = makeLogo(ctx); ctx.ui = makeUi(ctx);
   addMockups(ctx, T);

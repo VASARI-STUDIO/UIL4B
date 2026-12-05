@@ -9,14 +9,14 @@ import { EXPORT_FORMATS } from '../../src/config/exportFormats.js'
 import { exportLocation } from '../../src/config/dialogExport.js'
 
 // Each offered guideline kit's Free edition, in pages: what the dialog says a Free account gets. Written out here once for every spec.
-export const KIT_FREE_EDITION_PAGES = Object.freeze({ Foundry: 7, Fieldwork: 12 })
+export const KIT_FREE_EDITION_PAGES = Object.freeze({ Foundry: 7, Fieldwork: 7 })
 // The same kits' Pro page counts.
-export const KIT_PRO_EDITION_PAGES = Object.freeze({ Foundry: 32, Fieldwork: 34 })
+export const KIT_PRO_EDITION_PAGES = Object.freeze({ Foundry: 32, Fieldwork: 35 })
 // The lock line's sentence about them.
-export const KIT_FREE_LINE = `Free accounts get a ${KIT_FREE_EDITION_PAGES.Foundry}-page edition of Foundry and a ${KIT_FREE_EDITION_PAGES.Fieldwork}-page edition of Fieldwork.`
+export const KIT_FREE_LINE = `Free accounts get 7-page editions of Foundry and Fieldwork.`
 // What the dock says on a Pro template of the guidelines or the UI kit: the free templates in full, then each kit's Free edition.
 export const PRO_TEMPLATE_LINE = Object.freeze({
-  guidelines: `Pro template. Free accounts get Label and Swiss Field in full, plus a ${KIT_FREE_EDITION_PAGES.Foundry}-page edition of Foundry and a ${KIT_FREE_EDITION_PAGES.Fieldwork}-page edition of Fieldwork.`,
+  guidelines: `Pro template. Free accounts get Label and Swiss Field in full, plus 7-page editions of Foundry and Fieldwork.`,
   kit: 'Pro template. Free accounts get Standards.',
 })
 // What the dock says on a brand book file a free account cannot export, by file.

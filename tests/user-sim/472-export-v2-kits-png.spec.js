@@ -3,7 +3,7 @@
 // The Guidelines PNG option fetches the same print document the PDF uses and draws every page in the browser
 // (src/utils/pagesRaster.js). This builds that document with the real route (renderThemeExport) for each kit the dialog offers, for a
 // Pro book at 16:9 and a Free edition at A4, runs the real rasteriser in Chromium, and checks what comes out:
-//   1. one PNG per page, by kit: Foundry 32 for Pro and 7 for the Free edition, Fieldwork 34 and 12;
+//   1. one PNG per page, by kit: Foundry 32 for Pro and 7 for the Free edition, Fieldwork 35 and 7;
 //   2. each PNG is twice the page's size (2560 x 1440 at 16:9, 1588 x 2246 at A4);
 //   3. the project's own primary colour is drawn: the palette page holds pixels of that hex.
 //
@@ -26,7 +26,7 @@ const CASES = [
   { label: 'Free edition, A4', page: 'a4-portrait', free: true, w: 1588, h: 2246 },
 ]
 // Each kit has its own page count (the dialog quotes them: KIT_PRO_PAGES and KIT_FREE_PAGES in exportThemePicker.js), written out here by hand.
-const PAGES = { '38-foundry': { pro: 32, free: 7 }, '42-fieldwork': { pro: 34, free: 12 } }
+const PAGES = { '38-foundry': { pro: 32, free: 7 }, '42-fieldwork': { pro: 35, free: 7 } }
 
 let E
 test.beforeAll(async () => { E = await loadEngine() })

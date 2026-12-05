@@ -131,7 +131,7 @@ export function useActionBarLift(rootRef) {
       html.style.setProperty('--fc-bar-live', `${Math.round(bar ? bar.getBoundingClientRect().height : 0)}px`)
     }
     const find = () => {
-      const next = root.querySelector('.fc-actionbar')
+      const next = [...root.querySelectorAll('.fc-actionbar')].find(el => !el.closest('[hidden]')) || null
       if (next === bar) return
       sizer?.disconnect()
       bar = next
@@ -144,7 +144,7 @@ export function useActionBarLift(rootRef) {
     }
     find()
     const watcher = new MutationObserver(find)
-    watcher.observe(root, { childList: true, subtree: true })
+    watcher.observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] })
     return () => {
       watcher.disconnect()
       sizer?.disconnect()
