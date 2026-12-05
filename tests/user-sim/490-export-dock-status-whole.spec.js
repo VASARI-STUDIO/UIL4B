@@ -117,7 +117,10 @@ for (const size of SIZES) {
       expect(m.text).toContain('The zip holds 25 pages, a code package and an example app.')
       expectWhole(m, size, 'the download line')
       expect(Math.abs((m.tick.top + m.tick.bottom) / 2 - (m.word.top + m.word.bottom) / 2), 'the tick is on the line with Downloaded').toBeLessThan(6)
-      expect(m.name.top, 'the file name has a line of its own, under Downloaded').toBeGreaterThanOrEqual(m.word.bottom - 1)
+      // The wide dock sets the status beside the buttons, so there the name shares the line with Downloaded and the dock keeps its
+      // height (99-ui-kit-export: the button does not move). Narrower docks give the name a line of its own.
+      if (size.name === '1440') expect(Math.abs(m.name.top - m.word.top), 'the file name follows Downloaded on its line').toBeLessThan(6)
+      else expect(m.name.top, 'the file name has a line of its own, under Downloaded').toBeGreaterThanOrEqual(m.word.bottom - 1)
       expect(m.holds.top, 'the zip sentence is under the file name').toBeGreaterThanOrEqual(m.name.bottom - 1)
     })
 

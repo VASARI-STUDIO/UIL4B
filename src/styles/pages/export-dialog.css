@@ -265,6 +265,9 @@
 .xd-fn-h{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .xd-fn-t{flex:none;white-space:nowrap}
 .xd-holds{display:block}
+/* The wide dock sets the status beside the buttons, so the download line keeps to two lines there: the tick, "Downloaded" and the name, then what the zip holds. The dock keeps its height and the button stays put. */
+.xd[data-layout="rail"] :is(.xd-done-l,.xd-fn){display:inline-flex;vertical-align:bottom}
+.xd[data-layout="rail"] .xd-done-l{margin-right:var(--s-1)}
 /* The status is never cut: it takes the lines it needs and the dock grows (a dock with no status to say has no line). */
 .xd-dock-line:not(:has(.xd-status:not(:empty),.xd-error)){display:none}
 .xd-act{flex:none;min-height:44px;padding:0 var(--s-5);justify-content:center;white-space:nowrap}
