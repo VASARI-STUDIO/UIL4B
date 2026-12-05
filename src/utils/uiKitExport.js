@@ -444,7 +444,7 @@ export function renderUiKit(design, {
   const appCss = buildTokensCss(safeDesign, { projectName: tokenName, watermark: false, date, extra })
   // A free kit's JSON names its generator in the DTCG `$extensions` slot, under
   // a reverse-domain key; a Pro kit's JSON carries no metadata at all.
-  const extensions = free ? { 'com.uil4b': { generator: 'UIL4B', edition: 'free', url: `${SITE_ORIGIN}/` } } : null
+  const extensions = free ? { 'com.uil4b': { generator: 'UI L4B', edition: 'free', url: `${SITE_ORIGIN}/` } } : null
   // Every custom property the CSS download declares, by name, so a layout can show the downloads' own names and values.
   const download = new Map([...appCss.matchAll(/^\s*--([\w-]+):\s*(.*?);\s*(?:\/\*.*?\*\/)?\s*$/gm)].map((m) => [m[1], m[2]]))
   const appJson = buildTokensJson(safeDesign, { projectName: tokenName, watermark: free, extra, extensions })
@@ -474,8 +474,8 @@ export function renderUiKit(design, {
 
   // The lockup is drawn from the shared logo geometry, sized in em, so the
   // template's existing font-size rules size it wherever it appears.
-  const lockup = `<span class="publisher-lockup">${logoSvg({ attrs: `style="height:1.1em;width:${(1.1 * LOCKUP_WIDTH / LOGO_HEIGHT).toFixed(3)}em" aria-hidden="true"` })}<span class="sr-only">UIL4B</span></span>`
-  const publisher = `<a class="publisher-link" href="${SITE_ORIGIN}/" target="_blank" rel="noopener noreferrer" aria-label="Visit UIL4B (opens in a new tab)">${lockup}</a>`
+  const lockup = `<span class="publisher-lockup">${logoSvg({ attrs: `style="height:1.1em;width:${(1.1 * LOCKUP_WIDTH / LOGO_HEIGHT).toFixed(3)}em" aria-hidden="true"` })}<span class="sr-only">UI L4B</span></span>`
+  const publisher = `<a class="publisher-link" href="${SITE_ORIGIN}/" target="_blank" rel="noopener noreferrer" aria-label="Visit UI L4B (opens in a new tab)">${lockup}</a>`
   const watermark = free ? `<span class="section-watermark">Made with ${publisher}</span>` : ''
 
   let identity = ''
@@ -579,7 +579,7 @@ export function renderUiKit(design, {
   const coverNote = identityText || typeLine(sel.fonts.display, sel.fonts.body)
 
   const arrow = icon('arrow')
-  const siteLinks = free ? `<aside class="site-links"><div><h3>Keep building with UI L4B.</h3><p>Explore more tools, refine your selections, and build your next kit.</p></div><nav aria-label="UIL4B website links"><a href="${SITE_ORIGIN}/" target="_blank" rel="noopener noreferrer">Visit uil4b.com${arrow}</a><a href="${SITE_ORIGIN}/create/palette" target="_blank" rel="noopener noreferrer">Build a colour palette${arrow}</a><a href="${SITE_ORIGIN}/create/font-pair" target="_blank" rel="noopener noreferrer">Explore font pairings${arrow}</a></nav><small>Website links open in a new tab and require an internet connection.</small></aside>` : ''
+  const siteLinks = free ? `<aside class="site-links"><div><h3>Keep building with UI L4B.</h3><p>Explore more tools, refine your selections, and build your next kit.</p></div><nav aria-label="UI L4B website links"><a href="${SITE_ORIGIN}/" target="_blank" rel="noopener noreferrer">Visit uil4b.com${arrow}</a><a href="${SITE_ORIGIN}/create/palette" target="_blank" rel="noopener noreferrer">Build a colour palette${arrow}</a><a href="${SITE_ORIGIN}/create/font-pair" target="_blank" rel="noopener noreferrer">Explore font pairings${arrow}</a></nav><small>Website links open in a new tab and require an internet connection.</small></aside>` : ''
 
   const pageNumber = `@bottom-right { content:counter(page); font-family:${PRINT_META_FONT}; font-size:8pt; color:${PRINT_META_INK}; }`
   const attributionMargin = free ? `@bottom-left { content:"Made with UI L4B / Free UI kit"; font-family:${PRINT_META_FONT}; font-size:8pt; color:${PRINT_META_INK}; } ` : ''

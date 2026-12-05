@@ -117,7 +117,7 @@ test('the identity is read from the working design, never from a field it does n
 
 test('the kit JSON is DTCG, with the generator metadata in $extensions on free kits only', () => {
   const free = JSON.parse(dataOf(render(NAMED, { tier: 'free' }).html).json)
-  assert.deepEqual(free.$extensions, { 'com.uil4b': { generator: 'UIL4B', edition: 'free', url: 'https://uil4b.com/' } })
+  assert.deepEqual(free.$extensions, { 'com.uil4b': { generator: 'UI L4B', edition: 'free', url: 'https://uil4b.com/' } })
   assert.equal(free.$metadata, undefined, '$metadata is not a DTCG slot')
   assert.equal(free.color.primary.$root.$type, 'color', 'the tokens are unchanged beside it')
 
@@ -125,7 +125,7 @@ test('the kit JSON is DTCG, with the generator metadata in $extensions on free k
   assert.equal(pro.$extensions, undefined, 'a Pro kit JSON carries no metadata')
   assert.equal(pro.$metadata, undefined)
   const proText = JSON.stringify(pro)
-  for (const marker of ['generator', 'edition', 'uil4b.com', 'UIL4B']) {
+  for (const marker of ['generator', 'edition', 'uil4b.com', 'UI L4B']) {
     assert.ok(!proText.includes(marker), `a Pro kit JSON still carries ${marker}`)
   }
 })
