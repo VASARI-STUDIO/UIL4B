@@ -76,7 +76,6 @@ export default function Feedback({ toast }) {
   const delivery = useSyncExternalStore(pageFeedbackSend.subscribe, pageFeedbackSend.getSnapshot)
   const sentHeadingRef = useRef(null)
   const retryRef = useRef(null)
-  const failRef = useRef(null)
   const visibleRef = useRef(false)
   // A landed message is not kept for the next visit: drop it on arriving (it may
   // have landed while the page was away) and on leaving.
@@ -154,12 +153,8 @@ export default function Feedback({ toast }) {
   }), [])
   useEffect(() => {
     if (!visibleRef.current) return
-    if (delivery.status === 'failed') {
-      // Focus alone would scroll only as far as the buttons, leaving the
-      // reason above the fold on a phone: bring the line in with them.
-      retryRef.current?.focus({ preventScroll: true })
-      failRef.current?.scrollIntoView({ block: 'start' })
-    } else if (delivery.status === 'sending' || delivery.status === 'sent') sentHeadingRef.current?.focus()
+    if (delivery.status === 'failed') retryRef.current?.focus()
+    else if (delivery.status === 'sending' || delivery.status === 'sent') sentHeadingRef.current?.focus()
   }, [delivery.status])
 
   const { user } = useAuth()
@@ -337,7 +332,7 @@ export default function Feedback({ toast }) {
         <div className="fb-panel" data-state={panelState}>
           {sendError ? (
             <div className="fb-done fb-fail">
-              <p className="fb-error fb-fail-line" role="alert" ref={failRef}>{sendError}</p>
+              <p className="fb-error fb-fail-line" role="alert">{sendError}</p>
               <textarea className="fb-textarea" aria-label={t('feedback.yourMessage')} value={message} readOnly />
               <div className="fb-fail-actions">
                 <button type="button" className="fb-fill" ref={retryRef} onClick={() => { void send(bodyRef.current, false) }}>{t('feedback.tryAgain')}</button>
