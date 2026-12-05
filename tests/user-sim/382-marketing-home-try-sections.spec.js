@@ -117,6 +117,10 @@ for (const [width, height] of [[1440, 900], [390, 844]]) {
       await homeSectionsLoaded(page)
       await openTool(page, 0)
       await expect.poll(() => current(page)).toBe('ht-n-0')
+      // The click leaves the pointer over a name, and as the page scrolls a tool's own scrolling list
+      // (the Font Gallery's) comes to sit under it; the smooth scroll layer leaves a wheel there to the
+      // list, so the page would not move. Park it on the page's left edge, outside every tool.
+      await page.mouse.move(2, Math.round(height / 2))
       // Scrolling down to the third tool (by the wheel, never a name) moves the name with it.
       await wheelTo(page, 2)
       // Mutation: drop track() from the scroll handler in HomeTry.jsx -> the name stays on the first tool.

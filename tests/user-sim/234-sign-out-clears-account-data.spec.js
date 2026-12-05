@@ -155,17 +155,25 @@ const REFUSE_WRITES = [{ path: '/projects/', ops: ['set'] }, { path: 'sync/', op
 test.describe('an edit that has not been sent is not thrown away at sign-out', () => {
   test('sent first: the project and design edits are on the account before the browser copy goes', async ({ browser }) => {
     const { ctx, page } = await openDesktop(browser, 'a designer signing out a second after an edit')
-    // Answered late, so sign-out has to wait for the write rather than race it.
-    const { uid } = await signIn(page, {
-      plan: 'free', projects: 1,
-      slowWrites: [{ path: '/projects/', ms: 1200 }, { path: 'sync/', ms: 1200 }],
-    })
+    // The account holds every write until the page releases them, so "not sent yet"
+    // does not depend on how long the edit took against the 1.5 s push delay, and
+    // sign-out has to wait for the write rather than race it.
+    const { uid } = await signIn(page, { plan: 'free', projects: 1, holdWrites: ['/projects/', 'sync/'] })
     await go(page, '/projects')
     await renameProject(page, 'Seeded Project 1', EDITED_NAME)
     await editWorkingDesign(page)
     expect((await reachedAccount(page, uid)).project, 'control: the edit has not been sent yet').toBe(false)
 
     await menuSignOut(page)
+    // Both writes have been attempted, by the push timer or by sign-out itself, and
+    // the account has answered neither.
+    const attempted = (needle) => page.evaluate((n) => window.__UIL4B_TEST_WRITES__.some((p) => p.includes(n)), needle)
+    await expect.poll(() => attempted('/projects/'), { message: 'the project write was attempted' }).toBe(true)
+    await expect.poll(() => attempted('sync/'), { message: 'the design write was attempted' }).toBe(true)
+    expect(await authSignedIn(page), 'sign-out waits while the account has not answered').toBe(true)
+    expect((await localCopy(page)).project, 'and the browser copy is still there while it waits').toBe(true)
+
+    await page.evaluate(() => window.__UIL4B_TEST_HOLD__.releaseWrites())
     await expect.poll(() => authSignedIn(page), { timeout: 20_000 }).toBe(false)
 
     const account = await reachedAccount(page, uid)
@@ -235,7 +243,8 @@ test.describe('an edit that has not been sent is not thrown away at sign-out', (
 
   test('the session ending elsewhere inside the push delay does not take the unsent project edit with it', async ({ browser }) => {
     const { ctx, page } = await openDesktop(browser, 'a designer signed out by another tab a moment after an edit')
-    const { uid } = await signIn(page, { plan: 'free', projects: 1 })
+    // Held, so "not sent yet" is true however long the rename took against the 1.5 s push delay.
+    const { uid } = await signIn(page, { plan: 'free', projects: 1, holdWrites: ['/projects/'] })
     await go(page, '/projects')
     await renameProject(page, 'Seeded Project 1', EDITED_NAME)
     expect((await reachedAccount(page, uid)).project, 'control: not sent yet').toBe(false)
