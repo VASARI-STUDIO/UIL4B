@@ -327,7 +327,7 @@ for (const { name: where, size } of MOTION_WIDTHS) test.describe(`keyboard, ${wh
     const panel = await open(page, { plan: 'free', file: 'kit', size })
     await expectStage(panel, 'Standards', 'the stage opens on the free template')
     await openTemplates(panel)
-    const ids = await cards(panel).locator('img').evaluateAll((imgs) => imgs.map((i) => (/\/export-themes\/([\w-]+)-thumb\.webp$/.exec(i.getAttribute('src')) || [])[1]))
+    const ids = await cards(panel).locator('img').evaluateAll((imgs) => imgs.map((i) => (/\/export-themes\/([\w-]+)-thumb(?:@2x)?\.webp$/.exec(i.getAttribute('src')) || [])[1]))
     const order = cardsFor('kit').map((n) => THEMES.find(([, name]) => name === n)[0])
     expect(ids, 'each card draws its own public thumbnail, in the grid’s order').toEqual(order)
     await templateCard(panel, 'Catalogue').focus()
