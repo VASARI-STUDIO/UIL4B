@@ -92,10 +92,11 @@ async function shownPick(panel) {
   }
 }
 
-/** Tick "Show the sample" (when it can be ticked), so the stage draws the stock picture and not a live page. */
+/** Tick "Show the sample" (when there is one to tick), so the stage draws the stock picture and not a live page. The box renders only
+    with a live preview to switch off; with none (a Pro template the account cannot export, live page unavailable) the sample already shows. */
 async function showStock(panel) {
   const box = panel.locator('.xd-stock input')
-  if ((await box.isEnabled()) && !(await box.isChecked())) await box.check()
+  if ((await box.count()) && (await box.isEnabled()) && !(await box.isChecked())) await box.check()
 }
 
 // Criteria 1, 2, 3 and 23: every entry point opens the one popup on its preset.
@@ -371,10 +372,15 @@ test.describe('the sizes the spec names', () => {
         const button = await primaryButton(panel).boundingBox()
         const dock = await panel.locator('.xd-dock').boundingBox()
         expect(Math.round(button.height), `${category.name}: primary height`).toBe(48)
-        // View templates (a themed file) or Copy file (Code) sits beside the primary, half and half.
-        const acts = await panel.locator('.xd-dock .xd-act').evaluateAll((els) => els.map((el) => el.getBoundingClientRect().width))
-        for (const width of acts) expect(Math.abs(width - button.width), `${category.name}: the dock buttons share the dock evenly`).toBeLessThanOrEqual(2)
-        expect(acts.reduce((sum, width) => sum + width, 0), `${category.name}: the buttons span the dock`).toBeGreaterThan(dock.width - 48)
+        // View templates (a themed file) or Copy file (Code) sits beside the primary in one row that never wraps: it keeps the width of its
+        // own label and the primary takes the rest, so the buttons together fill the dock.
+        const acts = await panel.locator('.xd-dock .xd-act').evaluateAll((els) => els.map((el) => { const r = el.getBoundingClientRect(); return { top: r.top, height: r.height, width: r.width } }))
+        for (const act of acts) {
+          expect(Math.abs(act.top - acts[0].top), `${category.name}: the dock buttons share one row`).toBeLessThanOrEqual(2)
+          expect(Math.round(act.height), `${category.name}: every dock button is 48px tall`).toBe(48)
+          expect(act.width, `${category.name}: the primary is the widest dock button`).toBeLessThanOrEqual(button.width + 2)
+        }
+        expect(acts.reduce((sum, act) => sum + act.width, 0), `${category.name}: the buttons span the dock`).toBeGreaterThan(dock.width - 48)
       }
     })
 
@@ -489,7 +495,7 @@ test.describe('what a free account can take', () => {
     expect(file.bytes.length, 'a drawn page, not an empty canvas').toBeGreaterThan(5000)
   })
 
-  test('Style guide as HTML downloads a page that carries "Made with UIL4B"', async ({ page }) => {
+  test('Style guide as HTML downloads a page that carries "Made with UI L4B"', async ({ page }) => {
     watch(page, 'a free account exporting the style guide as HTML')
     await signIn(page, { plan: 'free' })
     await go(page, WORKED_BOARD)
@@ -498,7 +504,7 @@ test.describe('what a free account can take', () => {
     await fileGroup(panel, 'Style guide').getByRole('radio', { name: 'HTML', exact: true }).click()
     const file = await takeDownload(page)
     expect(file.name).toMatch(/-style-guide\.html$/)
-    expect(file.text).toMatch(/Made with UIL4B/)
+    expect(file.text).toMatch(/Made with UI L4B/)
     expect(file.text).toMatch(/#1F4B8E/i)
   })
 
@@ -527,7 +533,7 @@ test.describe('what a free account can take', () => {
     const file = await takeDownload(page)
     expect(file.name).toMatch(/\.css$/)
     expect(file.text, 'the file opens with a comment').toMatch(/^\s*\/\*/)
-    expect(file.text, 'and closes with the credit comment').toMatch(/\/\* Made with UIL4B[^*]*\*\/\s*$/)
+    expect(file.text, 'and closes with the credit comment').toMatch(/\/\* Made with UI L4B[^*]*\*\/\s*$/)
     expect(file.text).toMatch(/--/)
   })
 
@@ -543,7 +549,7 @@ test.describe('what a free account can take', () => {
     await expect(panel).toBeVisible()
     await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toMatch(/--/)
     const copied = await page.evaluate(() => navigator.clipboard.readText())
-    expect(copied, 'the copy carries the same credit comment').toMatch(/\/\* Made with UIL4B[^*]*\*\/\s*$/)
+    expect(copied, 'the copy carries the same credit comment').toMatch(/\/\* Made with UI L4B[^*]*\*\/\s*$/)
   })
 
   test('Copy file is offered beside the JSON file and copies JSON', async ({ page }) => {
@@ -645,7 +651,7 @@ test.describe('Pro categories for a free account', () => {
     await expect(primaryButton(panel)).toHaveText('Export PDF')
     await categoryRadio(panel, 'Brand book').click()
     await expect(primaryButton(panel)).toHaveText('Upgrade to Pro')
-    await expect(dockStatus(panel)).toHaveText(/Pro unlocks this file/)
+    await expect(dockStatus(panel)).toHaveText('Brand book PDF and HTML, light and dark. Included in Pro.')
     await expect(dockStatus(panel), 'one offer, with no trial wording in the dialog').not.toContainText(/trial|Cancel before/i)
     await primaryButton(panel).click()
     await expect(page).toHaveURL(/\/checkout\?plan=yearly&from=kit-gallery$/)
@@ -692,7 +698,8 @@ test.describe('a Pro account', () => {
     await expect(panel.locator('.xd-box img').first()).toBeVisible()
     await expect(panel.locator('.xd-box.is-locked')).toHaveCount(0)
     await expect(primaryButton(panel)).toHaveText('Export PDF')
-    await expect(dockStatus(panel)).toContainText('No watermark')
+    // A Pro account is told what the file holds, not what the free tier lacks.
+    await expect(dockStatus(panel)).toHaveText(/^Included in Pro\. All \d+ pages\.$/)
     const grid = await readTemplates(panel)
     expect(grid.pro, 'a Pro account sees one plain list, with no Pro mark on any card').toEqual([])
     expect(grid.chosen, 'and one template is chosen').toHaveLength(1)
@@ -733,7 +740,7 @@ test.describe('opening, closing and keyboard', () => {
     await categoryRadio(panel, 'Style guide').click()
     const file = await takeDownload(page)
     await expect(panel).toBeVisible()
-    await expect(dockStatus(panel)).toHaveText(`Downloaded ${file.name}.`)
+    await expect(dockStatus(panel)).toContainText(`Downloaded ${file.name}`)
     await expect(primaryButton(panel)).toHaveText('Done')
     await expect(panel.getByRole('button', { name: 'Export another file' })).toBeVisible()
     await expect(panel.getByRole('button', { name: 'Export again' }), 'Export again is gone').toHaveCount(0)

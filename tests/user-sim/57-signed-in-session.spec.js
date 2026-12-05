@@ -87,7 +87,7 @@ test.describe('a signed-in free account', () => {
 
     const said = await saveAProject(page, 'One Too Many')
     expect(said, 'the cap must refuse the save in the product’s own words')
-      .toContain(`Free plan saves up to ${CAP} projects`)
+      .toContain(`You’ve used all ${CAP} free projects`)
 
     // And it must have refused rather than merely complained: the store is
     // still at the cap.
@@ -192,7 +192,7 @@ test.describe('the export gate, driven', () => {
       'the Brand book category must carry its Pro badge for a free account',
     ).toBeVisible()
     await expect(categoryRadio(page, 'Brand book'), 'and its name says Pro').toHaveAccessibleName('Brand book, A4 pages, Pro')
-    await expect(page.locator('.xd-stage-pro'), 'the preview is locked').toHaveText(/Pro template/)
+    await expect(page.locator('.xd-stage-pro'), 'the preview is locked, and the book is a Pro file').toHaveText('Pro file')
 
     const action = page.getByRole('button', { name: /Upgrade to Pro/i })
     await expect(action, 'the button must say what is about to happen').toBeVisible()

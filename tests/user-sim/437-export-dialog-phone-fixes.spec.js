@@ -122,6 +122,10 @@ test.describe('the card pictures are sharp on a 2x screen', () => {
           return { src: el.currentSrc, natural: file.naturalWidth, drawn: el.getBoundingClientRect().width }
         })
         expect(r.src, `card ${i + 1} uses the 2x picture on a 2x screen`).toMatch(/-thumb@2x\.webp$/)
+        // A portrait card is cropped from a 55 by 79 file at 1x, so it names the 2x file outright rather than offering it in a srcset.
+        if (await img.evaluate((el) => !el.parentElement.classList.contains('wide'))) {
+          await expect(img, `card ${i + 1} is not 16:9, so it has no 1x srcset`).not.toHaveAttribute('srcset', /.+/)
+        }
         // 284 picture pixels across a card about 155 wide: 1.8 or more to the CSS pixel, so it is not stretched on the screen.
         expect(r.natural / r.drawn, `card ${i + 1} (${r.src.split('/').pop()}) has about two picture pixels to each CSS pixel`).toBeGreaterThanOrEqual(1.8)
       }

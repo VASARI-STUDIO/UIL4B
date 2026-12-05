@@ -32,7 +32,7 @@ const WIDTHS = [
 ]
 const FILES = [
   { id: 'guidelines', cat: 'Guidelines', total: 24, lead: [...KITS, ...PREMIUM], free: ['Label', 'Swiss Field'] },
-  { id: 'kit', cat: 'UI kit', total: 20, lead: PREMIUM, free: ['Standards'], wayOut: 'Use the free UI kit (Standards)' },
+  { id: 'kit', cat: 'UI kit', total: 20, lead: PREMIUM, free: ['Standards'], wayOut: 'Export the Standards UI kit instead' },
 ]
 
 function savedProject() {

@@ -200,7 +200,8 @@ for (const size of SIZES) {
       await expectBundle(file, { before, after })
 
       await expect(panel, 'the popup stays open after the export').toBeVisible()
-      await expect(dockStatus(panel)).toHaveText(`Downloaded ${ZIP_NAME}.`)
+      await expect(dockStatus(panel)).toContainText(`Downloaded ${ZIP_NAME}`)
+      await expect(dockStatus(panel), 'the line says what the zip holds').toContainText('The zip holds Figma variables, swatches and code tokens, in folders by app.')
       await expect(dockError(panel)).toHaveCount(0)
       await expect(primaryButton(panel), 'the finish is Done, which closes the dialog').toHaveText('Done')
       await expect(panel.getByRole('button', { name: 'Export another file' })).toBeVisible()
@@ -381,7 +382,7 @@ test.describe('with the keyboard', () => {
     await expectBundle(file, { before, after })
 
     // Once the export is over the dialog hands focus back to its button.
-    await expect(dockStatus(panel)).toHaveText(`Downloaded ${ZIP_NAME}.`)
+    await expect(dockStatus(panel)).toContainText(`Downloaded ${ZIP_NAME}`)
     await expect(primaryButton(panel)).toBeFocused()
     expect(await page.evaluate(() => {
       const s = getComputedStyle(document.activeElement)

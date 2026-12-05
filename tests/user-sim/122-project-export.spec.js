@@ -60,13 +60,13 @@ for (const width of [390, 1440]) {
           expect(calls.map((c) => c.body)).toEqual([expect.objectContaining({ row: 'ui-kit', format: 'zip', projectName: 'Harbour' })])
           expect(calls[0].body.design.palette.colors[0], 'for this project\u2019s colours').toBe('#1F4B8E')
 
-          await expect(panel.getByText('Downloaded harbour-ui-kit-04-standards.zip.')).toBeVisible()
+          await expect(panel.locator('.xd-status')).toContainText('Downloaded harbour-ui-kit-04-standards.zip The zip holds 25 pages, a code package and an example app.')
           // Focus returns to the finished state's main action, Done, when the export ends.
           const done = panel.getByRole('button', { name: 'Done', exact: true })
           await expect(done).toBeFocused()
           // The other way on, "Export another file", clears the finished line and keeps the dialog open for a second export.
           await activate(panel.getByRole('button', { name: 'Export another file', exact: true }))
-          await expect(panel.getByText('Downloaded harbour-ui-kit-04-standards.zip.')).toHaveCount(0)
+          await expect(panel.locator('.xd-status')).not.toContainText('Downloaded')
           await expect(panel).toBeVisible()
           await Promise.all([page.waitForEvent('download'), activate(panel.getByRole('button', { name: 'Export UI kit', exact: true }))])
           expect(calls, 'a second export after Export another file').toHaveLength(2)

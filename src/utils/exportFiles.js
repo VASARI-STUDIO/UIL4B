@@ -108,7 +108,7 @@ export function fileRefusal(answer, noun) {
   switch (answer?.status) {
     case 'ok': return null
     case 'pro-required': return `We couldn’t find a Pro plan on this account, so the ${noun} wasn’t made.`
-    case 'signed-out': return `You’re signed out. Sign in again, then export the ${noun}.`
+    case 'signed-out': return `You’re signed out. Log in again, then export the ${noun}.`
     case 'too-large': return 'This design is too large to export. Try a smaller logo.'
     case 'too-many-colours': return 'This palette has more colours than the document can hold (200 max).'
     default: return `The ${noun} couldn’t be made. Check your connection and try again.`

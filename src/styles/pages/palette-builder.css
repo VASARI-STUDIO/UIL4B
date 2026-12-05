@@ -431,7 +431,9 @@ html[data-reduced-motion="true"] .plb .plb-vision { animation: none; }
 @container plb-adjust (width >= 720px) {
   .plb .plb-adjust-bar { grid-template-areas: "ico fields reset"; }
   .plb .plb-adjust-pick { display: none; }
-  .plb .plb-adjust-fields { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+  /* The space between two controls is three times the space inside one, so each
+     value reads as its own control's, never the next one's. */
+  .plb .plb-adjust-fields { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; }
   /* The label sits above the track, with the value beside the track. These
      rules out-rank the base slider grid above. */
   .plb .plb-adjust .plb-adjust-fields .tl-slider,
@@ -444,7 +446,10 @@ html[data-reduced-motion="true"] .plb .plb-vision { animation: none; }
   }
   .plb .plb-adjust-fields .tl-slider-k { grid-area: k; }
   .plb .plb-adjust-fields .tl-slider input[type="range"] { grid-area: t; }
+  /* Side by side, each value starts at its own track, so it reads as that
+     control's and not the next one's. */
   .plb .plb-adjust-fields .tl-slider-v { grid-area: v; }
+  .plb .plb-adjust .plb-adjust-fields .tl-slider-v { text-align: left; }
 }
 @container plb-adjust (width >= 1040px) {
   .plb .plb-adjust .plb-adjust-fields .tl-slider,
@@ -454,8 +459,15 @@ html[data-reduced-motion="true"] .plb .plb-vision { animation: none; }
     grid-template-areas: "k t v";
     gap: 8px;
   }
-  /* Capped so the four sliders stay a usable length on very wide screens. */
-  .plb .plb-adjust-fields { max-width: 1400px; }
+  /* One row: the label column fits "Temperature" at any type scale, and each
+     label ends at its own track. */
+  .plb .plb-adjust-bar { --plb-sl-k: calc(6rem * var(--ws-t, 1)); }
+  .plb .plb-adjust .plb-adjust-fields .tl-slider-k { text-align: right; white-space: nowrap; }
+  .plb .plb-adjust-fields { gap: 32px; }
+  /* Capped so the four sliders stay a usable length on very wide screens. The
+     whole bar (icon, controls, Reset) is capped and centred as one group, so
+     Reset stays beside the controls and the group never hugs the left edge. */
+  .plb .plb-adjust-bar { max-width: 1560px; margin-inline: auto; }
 }
 .plb .plb-adjust .tl-slider input[type="range"] { width: 100%; }
 /* The Adjust tracks are 20px pills with the 15px thumb centred inside. */

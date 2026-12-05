@@ -19,7 +19,10 @@ export function ThemeCard({ theme: t, pro, on, onPick }) {
       onClick={() => onPick(t.id)}
     >
       <span className={`xd-tpl-pic ${shapeClass(t.shape)}`}>
-        <img src={themeThumb(t)} srcSet={`${themeThumb(t)} 1x, ${themeThumb2x(t)} 2x`} width="142" height="80" alt="" data-pin-nopin="true" loading="lazy" decoding="async" />
+        {t.shape === '16:9'
+          ? <img src={themeThumb(t)} srcSet={`${themeThumb(t)} 1x, ${themeThumb2x(t)} 2x`} width="142" height="80" alt="" data-pin-nopin="true" loading="lazy" decoding="async" />
+          // A portrait thumbnail is tiny at 1x (55 by 79) and the card crops it to a wide frame, so every screen gets the 2x file.
+          : <img src={themeThumb2x(t)} width="142" height="80" alt="" data-pin-nopin="true" loading="lazy" decoding="async" />}
       </span>
       <span className="xd-tpl-n">{t.name}</span>
       <span className="xd-tpl-b">{t.brand}</span>

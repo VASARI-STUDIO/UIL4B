@@ -272,10 +272,12 @@ test('nothing shipped still links to a retired Create URL', () => {
   // because it is a redirect SOURCE.
   const roots = ['src', 'public', 'api']
   // The 10-inuse guidelines module strips a declaration with the regex literal
-  // /box-shadow[^;]*;?/, which reads like a path to this scan but is no link.
+  // /box-shadow[^;]*;?/, which reads like a path to this scan but is no link. The Fieldwork kit's tokens rewrite a declaration
+  // with /box-shadow:0 0 0 1px/g, the same kind of regex literal.
   const skip = new Set([
     path.join('src', 'data', 'legacyRoutes.js'),
     path.join('api', '_lib', 'exportThemes', 'themes', '10-inuse', 'guidelines.js'),
+    path.join('api', '_lib', 'exportThemes', 'fonts', 'v2', '03_themes', '42_fieldwork', 'tokens.js'),
   ])
   const walk = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
     const full = path.join(dir, e.name)

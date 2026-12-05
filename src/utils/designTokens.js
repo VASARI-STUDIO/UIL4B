@@ -63,7 +63,7 @@ import { semanticShades, readSemanticStates, SEMANTIC_ROLES, SEMANTIC_STEPS, SEM
 import { stateTokens } from './semanticRoleModel.js'
 import { gradientCss } from '../data/gradientGallery.js'
 
-export const CREDIT = `Made with UIL4B: ${SITE_ORIGIN}`
+export const CREDIT = `Made with UI L4B: ${SITE_ORIGIN}`
 export const HEADING_LINE_HEIGHT = 1.1
 
 export { paletteRole }
