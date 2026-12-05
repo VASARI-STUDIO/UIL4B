@@ -25,6 +25,7 @@ import { glyphFor, loadGroupGlyphs } from '../utils/iconGroupGlyphs'
 import { groupIconLabels, iconLabel } from '../utils/iconGroupLabel'
 import { groupFileNames, groupIconDataUri, groupIconSvg, groupSprite } from '../utils/iconGroupSvg'
 import { refsToPlan, searchGroupLibrary } from '../utils/iconGroupSearch'
+import { preloadIconLexicon } from '../utils/iconSearch'
 import { saveGroupIcons } from '../utils/customIcons'
 import '../styles/pages/icon-groups.css'
 
@@ -243,6 +244,7 @@ function GroupFind({ id, tier, owned, added, onAdd, onRemove, onClear, onEscape 
         type="search"
         value={q}
         onChange={(e) => setQ(e.target.value)}
+        onFocus={preloadIconLexicon}
         onKeyDown={(e) => { if (e.key === 'Enter') e.preventDefault() }}
         placeholder="Try “cart” or “calendar”"
         autoComplete="off"

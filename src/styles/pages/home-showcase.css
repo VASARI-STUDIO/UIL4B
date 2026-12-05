@@ -23,6 +23,10 @@
   color: var(--hsc-ink);
   font-family: var(--hm-font);
 }
+/* Follows the exports stack; the top edge matches that section's bottom edge. */
+@media (min-width: 768px) {
+  .hsc { padding-top: var(--section-y-compact); }
+}
 .hsc-inner { max-width: calc(1336px * var(--ws, 1)); margin: 0 auto; }
 .hsc button, .hsc a { font-family: inherit; }
 .hsc :is(button, a):focus-visible { outline: 2px solid #EFEEEA; outline-offset: 3px; }

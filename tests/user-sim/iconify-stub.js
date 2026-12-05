@@ -380,10 +380,12 @@ export function answerIconify(urlString) {
     const prefixes = (url.searchParams.get('prefix') || url.searchParams.get('prefixes') || '')
       .split(',').map((s) => s.trim()).filter(Boolean)
     const limit = Math.max(1, Number(url.searchParams.get('limit')) || 64)
+    // Like the real service: every word must appear in the name, in any order.
+    const words = query.split(/[\s_-]+/).filter(Boolean)
     const hits = fx.search.icons.filter((id) => {
       const [prefix, name] = id.split(':')
       if (prefixes.length && !prefixes.includes(prefix)) return false
-      return !query || name.includes(query)
+      return words.every((w) => name.includes(w))
     })
     return json(200, {
       icons: hits.slice(0, limit), total: hits.length, limit, start: 0, collections: {},

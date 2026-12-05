@@ -35,12 +35,12 @@ import { cleanKey } from './env.js'
 export const REPLY_TO = 'support@uil4b.com'
 
 /** Resend's sandbox sender — deliverable only to the account owner. */
-const SANDBOX_FROM = 'UIL4B <onboarding@resend.dev>'
+const SANDBOX_FROM = 'UI L4B <onboarding@resend.dev>'
 
 /**
  * The From header for outbound mail.
  *
- * Set `MAIL_FROM` in Vercel to `UIL4B <support@uil4b.com>` once uil4b.com is a
+ * Set `MAIL_FROM` in Vercel to `UI L4B <support@uil4b.com>` once uil4b.com is a
  * verified sending domain in Resend. Until then this returns the sandbox, which
  * is what the product has always sent and what actually arrives.
  *

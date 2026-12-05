@@ -52,7 +52,8 @@ test.describe('Contrast Checker with the whole palette', () => {
     await page.getByRole('link', { name: 'Back to palette' }).click()
     const secondHex = () => page.locator('.plb-col').nth(1).locator('.plb-hex').first()
     await expect(secondHex()).toHaveText(new RegExp(hex.slice(1), 'i'))
-    await page.getByRole('button', { name: /^Undo/ }).click()
+    // The builder's own Undo; the checker's toast has an Undo of its own.
+    await page.locator('.plb-undo').click()
     await expect(secondHex()).toHaveText(/F59E0B/i)
   })
 

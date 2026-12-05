@@ -9,7 +9,7 @@
 // group view draws from that host.
 
 import { ICON_PACK_TIERS, canSeeIcon, canSeePack, isAnimatedPack } from '../data/iconPackTiers.js'
-import { iconSynonymFor } from '../data/iconSynonyms.js'
+import { searchIcons } from './iconSearch.js'
 import { iconifyFetch, ICONIFY_HOST } from './iconifyFetch.js'
 
 /** How many matches one search returns. The grid under it is a pick list, not a catalogue. */
@@ -51,16 +51,26 @@ export function groupSearchRefs(answer, tier) {
 }
 
 /**
- * Search the library. Resolves { refs, synonym } where `synonym` is the library's own "try this word"
- * for a query with no match. Rejects when the service cannot be reached, so the caller shows its refused state.
+ * Search the library, the way the Icon Library's box does (iconSearch.js: plurals, synonyms, a close
+ * spelling, the words in any order). Resolves { refs, synonym } where `synonym` is a corrected spelling
+ * that matches, offered only when nothing else did. Rejects when the service cannot be reached, so the
+ * caller shows its refused state.
  */
 export async function searchGroupLibrary(query, tier, { fetchImpl = null } = {}) {
-  const url = groupSearchUrl(query, tier)
-  if (!url) return { refs: [], synonym: '' }
-  const r = fetchImpl ? await fetchImpl(url) : await iconifyFetch(url, { timeout: 6000 })
-  if (!r.ok) throw new Error('The icon service did not answer')
-  const refs = groupSearchRefs(await r.json(), tier)
-  return { refs, synonym: refs.length ? '' : iconSynonymFor(query) }
+  if (!groupSearchUrl(query, tier)) return { refs: [], synonym: '' }
+  // One /search for these words, already narrowed to what this viewer may open.
+  const fetchRefs = async (words) => {
+    const url = groupSearchUrl(words, tier)
+    if (!url) return []
+    const r = fetchImpl ? await fetchImpl(url) : await iconifyFetch(url, { timeout: 6000 })
+    if (!r.ok) throw new Error('The icon service did not answer')
+    return groupSearchRefs(await r.json(), tier)
+  }
+  const packs = groupSearchPacks(tier)
+  const { ids, correction } = await searchIcons({
+    query, scopeKey: `group|${packs.join(',')}`, fetchIds: fetchRefs, packOrder: packs,
+  })
+  return { refs: ids.slice(0, GROUP_SEARCH_LIMIT), synonym: correction }
 }
 
 /** Map(pack → names) for `refs`, the shape loadGroupGlyphs takes. */

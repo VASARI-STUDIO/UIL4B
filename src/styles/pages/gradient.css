@@ -106,7 +106,7 @@
 @media (min-width: 901px) and (max-height: 800px) {
   .grd { --grd-body-pad: 12px; --grd-sec-gap: 6px; }
   .grd .grd-wheel { display: none; }
-  .grd .grd-row--angle { height: 32px; }
+  .grd :is(.grd-row--angle,.grd-row--centre) { height: 32px; }
   .grd .grd-angle { justify-content: flex-end; }
   .grd .grd-interp-hints { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
@@ -591,10 +591,8 @@
 .grd .grd-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
 .grd .grd-row > .tl-slider { flex: 1; min-width: 0; }
 .grd .grd-row > .grd-angle { flex: 1; min-width: 0; }
-/* The angle row is the wheel's height whether the wheel is there or a radial
-   gradient has said it has no angle. */
-.grd .grd-row--angle { height: 48px; }
-.grd .grd-angle-none { flex: 1; min-width: 0; margin: 0; font-size: 12.5px; line-height: 1.45; color: var(--tl-dim); }
+/* The angle row is the wheel's height. */
+.grd :is(.grd-row--angle,.grd-row--centre) { height: 48px; }
 /* The position lock is 26px beside a 24px slider: a 1px overhang each side keeps
    the row the height it had, so adding it moves nothing (44px on touch matches). */
 .grd .grd-pos-lock { margin-block: -1px; }
@@ -855,7 +853,7 @@
   @media (max-width: 360px) {
     .grd .grd-stop { gap: 6px; padding: 4px; }
   }
-  .grd .grd-row--angle { height: 64px; }
+  .grd :is(.grd-row--angle,.grd-row--centre) { height: 64px; }
   .grd .grd-iconbtn { width: 44px; height: 44px; }
   .grd .grd-sel-clear { height: 44px; min-width: 44px; }
   .grd .grd-tints-btn { width: auto; min-width: 44px; }
@@ -1500,7 +1498,6 @@
 .grd .grd-geometry-bar .grd-angle-lock { align-self: center; }
 .grd .grd-geometry-bar .grd-interp { margin-left: auto; flex-wrap: nowrap; align-items: center; gap: 8px; }
 .grd .grd-geometry-bar .grd-interp-hints { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-.grd .grd-geometry-bar .grd-angle-none { margin: 0; }
 .grd .grd-tune-tray {
   position: relative; padding: 16px 20px; margin: 0 0 16px; background: var(--tl-card);
   border: 1px solid var(--tl-line); border-radius: 12px; scroll-margin-top: calc(var(--chrome-h) + var(--tl-bar-h) + 8px);
@@ -1599,26 +1596,26 @@
 @media (max-width:767px) {
   .grd .grd-geom-more { display: grid; place-items: center; margin-left: auto; width: 44px; height: 44px; border: 1px solid var(--tl-line); border-radius: var(--btn-radius); background: var(--tl-card); color: var(--tl-ink); }
   .grd .grd-geom-more[aria-expanded="true"] { background: var(--tl-card2); }
-  .grd .grd-geometry-bar:not(.is-expanded) :is(.grd-row--angle,.grd-interp) { display: none; }
-  .grd .grd-geometry-bar.is-expanded .grd-row--angle { flex-basis: 100%; }
+  .grd .grd-geometry-bar:not(.is-expanded) :is(.grd-row--angle,.grd-row--centre,.grd-interp) { display: none; }
+  .grd .grd-geometry-bar.is-expanded :is(.grd-row--angle,.grd-row--centre) { flex-basis: 100%; }
 }
 
 .grd .grd-geometry-bar .grd-geo { min-height: 52px; }
-.grd .grd-geometry-bar.is-expanded .grd-row--angle { min-height: 48px; }
+.grd .grd-geometry-bar.is-expanded :is(.grd-row--angle,.grd-row--centre) { min-height: 48px; }
 
-.grd .grd-geometry-bar .grd-row--angle { min-height: 48px; }
+.grd .grd-geometry-bar :is(.grd-row--angle,.grd-row--centre) { min-height: 48px; }
 .grd .grd-poster-foot { font-size: clamp(12px,3cqi,14px); }
 .grd .grd-poster-lanes { width: 62%; bottom: 13%; }
 @media (pointer:coarse) {
-  .grd .grd-geometry-bar .grd-row--angle { min-height: 64px; }
+  .grd .grd-geometry-bar :is(.grd-row--angle,.grd-row--centre) { min-height: 64px; }
 }
 @media (max-width:767px) {
   .grd .grd-geometry-bar .grd-geo { display: grid; grid-template-columns: minmax(0,1fr) 44px; gap: 4px; }
-  .grd .grd-geometry-bar .grd-geo > .grd-row:not(.grd-row--angle) { grid-column: 1; grid-row: 1; width: 100%; justify-content: start; gap: 2px; }
+  .grd .grd-geometry-bar .grd-geo > .grd-row:not(.grd-row--angle):not(.grd-row--centre) { grid-column: 1; grid-row: 1; width: 100%; justify-content: start; gap: 2px; }
   .grd .grd-geometry-bar .tl-pill { min-width: 44px; padding-inline: 6px; }
   .grd .grd-geom-more { grid-column: 2; grid-row: 1; }
-  .grd .grd-geometry-bar :is(.grd-geo-live,.grd-row--angle,.grd-interp) { grid-column: 1/-1; }
-  .grd .grd-geometry-bar.is-expanded .grd-row--angle { min-height: 64px; }
+  .grd .grd-geometry-bar :is(.grd-geo-live,.grd-row--angle,.grd-row--centre,.grd-interp) { grid-column: 1/-1; }
+  .grd .grd-geometry-bar.is-expanded :is(.grd-row--angle,.grd-row--centre) { min-height: 64px; }
   .grd .grd-phone-form .grd-phone-h { display: block; margin: 0; font: 600 14px/1.2 var(--font); }
   .grd .grd-phone-form .grd-phone-field { height: 26px; margin-top: 2px; }
 }
@@ -1627,4 +1624,64 @@
 .grd .grd-panel .grd-stops-count { line-height: 20px; }
 @media (pointer:coarse) {
   .grd .grd-panel .tl-sec-head { min-height: 44px; }
+}
+
+/* ── CENTRE (radial and conic) ──────────────────────────────────────────────
+   The layer lets presses through to the canvas; only the dot takes them. The dot
+   is a ring in the card colour inside an ink ring, so it reads on any gradient. */
+.grd .grd-centre-layer { position: absolute; inset: 0; pointer-events: none; }
+.grd .grd-centre-dot {
+  position: absolute;
+  width: 20px; height: 20px;
+  margin: -10px 0 0 -10px;
+  padding: 0;
+  border-radius: 50%;
+  border: 2px solid var(--tl-ink);
+  background: var(--tl-card);
+  box-shadow: 0 0 0 2px var(--tl-card), 0 1px 4px rgb(0 0 0 / .3);
+  cursor: grab;
+  pointer-events: auto;
+  touch-action: none;
+}
+.grd .grd-centre-dot::after { content: ""; position: absolute; inset: -12px; border-radius: 50%; }
+.grd .grd-centre-dot.is-dragging { cursor: grabbing; }
+/* An ink ring between two surface rings, so focus shows on any gradient behind the dot. */
+.grd .grd-centre-dot:focus-visible { outline: 2px solid transparent; box-shadow: 0 0 0 3px var(--tl-card), 0 0 0 5px var(--tl-ink), 0 0 0 7px var(--tl-card), 0 1px 4px rgb(0 0 0 / .3); }
+.grd .grd-centre-fields { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.grd .grd-centre-num { gap: 6px; }
+.grd .grd-centre-num .grd-angle-input { width: 56px; }
+/* Conic has an angle and a centre: wider, the centre has its own row; on a phone it shares the angle's row. */
+.grd .grd-centre-in-angle { display: none; }
+.grd .grd-geometry-bar .grd-row--centre.is-with-angle { height: auto; min-height: 0; align-self: start; }
+@media (max-width:767px) {
+  .grd .grd-centre-in-angle { display: flex; min-width: 0; }
+  .grd .grd-geometry-bar .grd-row--centre.is-with-angle { display: none; }
+}
+
+/* Conic on a phone: the centre shares the angle row, so the row drops its decorative label
+   (the wheel keeps its own name) and narrows the fields to fit one line. */
+@media (max-width:767px) {
+  .grd .grd-row--angle:has(.grd-centre-in-angle) { gap: 6px; }
+  .grd .grd-row--angle:has(.grd-centre-in-angle) .grd-angle { gap: 8px; }
+  .grd .grd-row--angle:has(.grd-centre-in-angle) .grd-angle > .grd-angle-k[aria-hidden] { display: none; }
+  .grd .grd-centre-in-angle .grd-centre-fields { gap: 6px; }
+  .grd .grd-row--angle:has(.grd-centre-in-angle) .grd-angle-input { width: 52px; padding: 0 6px; }
+}
+
+@media (max-width:359px) {
+  .grd .grd-row--angle:has(.grd-centre-in-angle) .grd-angle-input { width: 44px; padding: 0 4px; }
+  .grd .grd-centre-in-angle .grd-angle-num { gap: 3px; }
+  .grd .grd-centre-in-angle .grd-centre-fields { gap: 4px; }
+  .grd .grd-row--angle:has(.grd-centre-in-angle) { gap: 4px; }
+  /* The unit is decorative; each field's name already says percent. */
+  .grd .grd-centre-in-angle .grd-angle-unit { display: none; }
+}
+
+/* From 768 to 1279 the geometry bar wraps by width and type; it keeps room for two lines so
+   switching type never moves the canvas. */
+@media (min-width:768px) and (max-width:1279px) {
+  .grd .grd-geometry-bar .grd-geo { min-height: 99px; }
+}
+@media (min-width:768px) and (max-width:1279px) and (pointer:coarse) {
+  .grd .grd-geometry-bar .grd-geo { min-height: 126px; }
 }

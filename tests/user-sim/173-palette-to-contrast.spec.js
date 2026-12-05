@@ -268,7 +268,7 @@ test.describe('The Your palette strip', () => {
   test('P2 a tap sets the targeted side', async ({ page }) => {
     watch(page, 'a designer picking colours from their palette')
     await seed(page, { harmony: 'analogous' })
-    await go(page, '/create/contrast')
+    await go(page, '/create/contrast?fg=6B7280&bg=FFFFFF')
     // Text is targeted first.
     await expect(targetPill(page, 'Text')).toHaveAttribute('aria-pressed', 'true')
     await swatches(page).filter({ hasText: 'Analogous +30°' }).click()

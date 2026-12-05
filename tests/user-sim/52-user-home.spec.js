@@ -110,7 +110,7 @@ test.describe('the front door', () => {
     await go(page, '/')
     await expect(page).toHaveURL(/\/projects$/)
     // The wordmark goes to the workspace from app pages and, on the workspace, to the sales page.
-    await page.getByRole('link', { name: 'UIL4B, go to the home page' }).first().click()
+    await page.getByRole('link', { name: 'UI L4B, go to the home page' }).first().click()
     await expect(page, 'the Home control must land on the sales page and stay there').toHaveURL(/\/home$/)
     await expect(page.locator('.spectrum-home')).toBeVisible()
   })

@@ -39,7 +39,7 @@ import { go, watch } from './helpers.js'
 // prerendered route shell, so `root.firstElementChild` was satisfied before
 // React had run at all. Under four parallel workers this file caught
 // /create/semantic-color in exactly that state once - h1 not found, and the
-// accessibility snapshot reading `status: Loading UIL4B`, which is the boot
+// accessibility snapshot reading `status: Loading UI L4B`, which is the boot
 // shell's own live region. This spec answered it with a local
 // `expect(page.locator('#boot-shell')).toHaveCount(0)` after every navigation
 // and left the other twenty-odd specs exposed.

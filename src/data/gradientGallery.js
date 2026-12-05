@@ -1,4 +1,5 @@
 import { cleanMeshLayout, meshPaint } from '../utils/gradientPreviewStyles.js'
+import { centrePosition, centreParam, centreFromParam, isDefaultCentre } from '../utils/gradientCentre.js'
 
 // Gradient gallery helpers — the filter tags, the CSS composer and the Gradient
 // Generator hand-off. The gradients themselves are NOT in this file any more.
@@ -17,10 +18,14 @@ const GRAD_FN = { Linear: 'linear-gradient', Radial: 'radial-gradient', Conic: '
 // Compose the production CSS value for a gradient. Stops are sorted so a
 // dragged-past handle still reads left→right. Shared with the Gradient
 // Generator so the gallery, the tool and every copied snippet agree.
-export function gradientCss(type, angle, stops, layout, space = 'srgb') {
+// `centre` is the radial and conic centre; a radial gradient names it only when
+// it is not the middle, a conic one always does.
+export function gradientCss(type, angle, stops, layout, space = 'srgb', centre) {
   if (type === 'Mesh') return meshPaint(stops, space === 'oklch', layout)
   const fn = GRAD_FN[type] || 'linear-gradient'
-  const prefix = type === 'Linear' ? `${angle}deg, ` : type === 'Conic' ? `from ${angle}deg at 50% 50%, ` : ''
+  const prefix = type === 'Linear' ? `${angle}deg, `
+    : type === 'Conic' ? `from ${angle}deg at ${centrePosition(centre)}, `
+      : type === 'Radial' && !isDefaultCentre(centre) ? `at ${centrePosition(centre)}, ` : ''
   const parts = [...stops]
     .sort((a, b) => a.position - b.position)
     .map(s => `${s.color.toUpperCase()} ${Math.round(s.position)}%`)
@@ -28,7 +33,7 @@ export function gradientCss(type, angle, stops, layout, space = 'srgb') {
   return `${fn}(${prefix}${parts})`
 }
 
-export const gradientItemCss = g => gradientCss(g.type, g.angle, g.stops, g.mesh, g.space)
+export const gradientItemCss = g => gradientCss(g.type, g.angle, g.stops, g.mesh, g.space, g.centre)
 
 // Build the Gradient Generator hand-off URL — ?gs=RRGGBB-pos_RRGGBB-pos with the
 // type and angle alongside, decoded by decodeGradientParams below.
@@ -38,12 +43,13 @@ export const gradientItemCss = g => gradientCss(g.type, g.angle, g.stops, g.mesh
 //   gi  interpolation space (oklch or srgb); a link without it opens in sRGB
 //   st  style family      sp  its parameters
 //   sd  seed              fx  finishes
+//   gc  centre of a radial or conic gradient, "x-y" in percent; left off at 50-50
 //   src 'link' on a link someone copied from the tool, so it opens as their own
 //       editable gradient; a library hand-off leaves it off
 // The generator validates the mesh geometry after the base stops decode.
 export function gradientToolUrl(g) {
   const gs = g.stops.map(s => `${s.color.replace('#', '')}-${Math.round(s.position)}`).join('_')
-  const optional = [['gn', g.name], ['gi', g.gi ?? g.space], ['st', g.st], ['sp', g.sp ?? (g.type === 'Mesh' && g.mesh?.length ? JSON.stringify(g.mesh) : undefined)], ['sd', g.sd], ['fx', g.fx], ['src', g.src]]
+  const optional = [['gn', g.name], ['gi', g.gi ?? g.space], ['st', g.st], ['sp', g.sp ?? (g.type === 'Mesh' && g.mesh?.length ? JSON.stringify(g.mesh) : undefined)], ['gc', centreParam(g.centre)], ['sd', g.sd], ['fx', g.fx], ['src', g.src]]
     .filter(([, v]) => v != null && v !== '')
     .map(([k, v]) => `&${k}=${encodeURIComponent(v)}`)
     .join('')
@@ -60,7 +66,7 @@ export function meshLayoutFromParams(params) {
 const MAX_STOPS = 12
 
 // Parse a gallery hand-off out of the tool's search params. Returns
-// { type, angle, stops, name, space, link } or null when there is no (valid) hand-off —
+// { type, angle, stops, name, space, link, centre? } or null when there is no (valid) hand-off —
 // every field is validated so a mangled URL can never produce broken stops.
 export function decodeGradientParams(params) {
   const gs = params.get('gs')
@@ -78,5 +84,6 @@ export function decodeGradientParams(params) {
   const gi = (params.get('gi') || '').toLowerCase()
   const space = gi === 'oklch' || gi === 'srgb' ? gi : null
   const link = params.get('src') === 'link'
-  return { type, angle, stops, name, space, link }
+  const centre = centreFromParam(params.get('gc'))
+  return { type, angle, stops, name, space, link, ...(centre && { centre }) }
 }

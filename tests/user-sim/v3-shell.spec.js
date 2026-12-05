@@ -129,7 +129,7 @@ test.describe('desktop bar at 1440', () => {
         return { name: el.getAttribute('aria-label') || el.textContent.trim(), ring: parseFloat(cs.outlineWidth) >= 2 && cs.outlineStyle !== 'none' }
       }))
     }
-    expect(order.map((o) => o.name)).toEqual([expect.stringMatching(/UIL4B/), 'Search UIL4B', 'Create', 'Discover', 'Learn'])
+    expect(order.map((o) => o.name)).toEqual([expect.stringMatching(/UI L4B/), 'Search UI L4B', 'Create', 'Discover', 'Learn'])
     for (const o of order) expect(o.ring).toBe(true)
     await ctx.close()
   })

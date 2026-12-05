@@ -29,7 +29,7 @@ const PAYMENT_SUBJECT = 'Payment failed'
 // Each type carries a one-line description under its label, so the choice is
 // made on what the type is for rather than on its name alone.
 const TYPES = [
-  { id: 'feature', labelKey: 'feedback.featureRequest', desc: "Something UIL4B should do that it doesn't yet." },
+  { id: 'feature', labelKey: 'feedback.featureRequest', desc: "Something UI L4B should do that it doesn't yet." },
   { id: 'bug', labelKey: 'feedback.bugReport', desc: "Something that broke or didn't work as expected." },
   { id: 'general', labelKey: 'feedback.general', desc: 'Anything else you want us to know.' },
   { id: 'help', labelKey: 'feedback.helpRequest', desc: "You're stuck and need a person to reply." },

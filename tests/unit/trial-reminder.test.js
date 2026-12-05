@@ -39,7 +39,7 @@ function setup({ customer = { id: 'cus_1', email: 'sam@example.com' }, ok = true
 
 test('copy: date, amount, currency, interval, cancel link', () => {
   const { subject, text, html } = buildTrialReminder({ trialEnd: TRIAL_END, amount: 4800, currency: 'aud', interval: 'year' })
-  assert.equal(subject, 'Your UIL4B trial ends on 2 December')
+  assert.equal(subject, 'Your UI L4B trial ends on 2 December')
   assert.match(text, /ends on Wednesday 2 December 2026/)
   assert.match(text, /A\$48\.00 a year/)
   assert.ok(text.includes(CANCEL_URL))

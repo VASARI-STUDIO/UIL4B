@@ -257,6 +257,8 @@ function LibraryToolbar({
             value={search.value}
             onChange={search.onChange}
             onFocus={search.onFocus}
+            onKeyDown={search.onKeyDown}
+            inputRef={search.inputRef}
             placeholder={search.placeholder}
             label={search.label}
           />

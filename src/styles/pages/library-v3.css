@@ -688,6 +688,8 @@ html[data-reduced-motion="true"] .lib-surface.lib-v3.gpd-layer[class] :is(.gpd-i
 .lib-surface.lib-v3[class] .geg-fade--click{pointer-events:auto;cursor:pointer}
 
 /* Staged rise-in of the gate's text and controls (GalleryEndGate reveal). */
+/* The gate animates its children; the section itself stays shown, clear of the site-wide [data-reveal] hide. */
+.lib-surface.lib-v3[class] .geg[data-reveal]{opacity:1;transform:none;transition:none}
 .lib-surface.lib-v3[class] .geg[data-reveal] :is(.geg-h,.geg-p,.geg-cta){transition:opacity 300ms var(--v3-ease),transform 300ms var(--v3-ease)}
 .lib-surface.lib-v3[class] .geg[data-reveal="armed"] :is(.geg-h,.geg-p,.geg-cta){opacity:0;transform:translateY(12px)}
 .lib-surface.lib-v3[class] .geg[data-reveal] .geg-p{transition-delay:100ms}
@@ -702,8 +704,12 @@ html[data-reduced-motion="true"] .lib-surface.lib-v3[class] .geg[data-reveal] :i
    rule that left the bar out. */
 .lib-surface.lib-v3[class] [id]{scroll-margin-top:calc(var(--nav-clear) + 8px + var(--lib-toolbar-h,52px) + 16px)}
 
-/* The results never shrink below the space under the nav and the bar. A filter that
-   leaves two rows would otherwise shorten the page, and the browser would clamp the
-   scroll position so the heading ends up under the sticky bar. The reserved height
-   keeps the position valid (the move itself is hooks/useResultsScroll.js). */
-.lib-surface.lib-v3[class] .lib-results{min-height:calc(100dvh - var(--nav-clear) - var(--lib-toolbar-h,52px))}
+/* The results, the end gate and the closing line never shrink below the space under
+   the nav and the bar. A filter that leaves two rows would otherwise shorten the
+   page, and the browser would clamp the scroll position so the heading ends up
+   under the sticky bar. The reserved height keeps the position valid (the move
+   itself is hooks/useResultsScroll.js). It sits on the zone that wraps all three,
+   not on the results alone: the gate and the closing line already fill the space
+   under a short result, so reserving it under the results too left an empty band
+   between the last row and the gate. */
+.lib-surface.lib-v3[class] .lib-results-zone{min-height:calc(100dvh - var(--nav-clear) - var(--lib-toolbar-h,52px))}

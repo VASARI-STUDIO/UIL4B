@@ -106,7 +106,7 @@ export function PieceGrid({ pieces, actions, tileMenu, showMaker = true, label }
 export function SampleLine() {
   return (
     <p className="cm-sample-line">
-      Every piece here is a sample from a made-up brand, made with UIL4B’s own exports. Work members share will sit beside them.
+      Every piece here is a sample from a made-up brand, made with UI L4B’s own exports. Work members share will sit beside them.
     </p>
   )
 }
