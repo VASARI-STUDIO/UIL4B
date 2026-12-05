@@ -698,7 +698,8 @@ test.describe('a Pro account', () => {
     await expect(panel.locator('.xd-box img').first()).toBeVisible()
     await expect(panel.locator('.xd-box.is-locked')).toHaveCount(0)
     await expect(primaryButton(panel)).toHaveText('Export PDF')
-    await expect(dockStatus(panel)).toContainText('No watermark')
+    // A Pro account is told what the file holds, not what the free tier lacks.
+    await expect(dockStatus(panel)).toHaveText(/^Included in Pro\. All \d+ pages\.$/)
     const grid = await readTemplates(panel)
     expect(grid.pro, 'a Pro account sees one plain list, with no Pro mark on any card').toEqual([])
     expect(grid.chosen, 'and one template is chosen').toHaveLength(1)

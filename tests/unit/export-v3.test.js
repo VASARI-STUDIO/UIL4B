@@ -12,7 +12,7 @@ import {
   DEFAULT_PRESET, EXPORT_TYPES, LAST_PICK_KEY, exportLocation, galleryPick, needsNetwork,
   BUSY_NOUN, FREE_START, busyLabel, freeWayOut, pickIsFree, presetFromGalleryPick, readLastPick, readLastTheme, resolvePreset, resolveUpgradeTarget, startFor, storeLastPick,
 } from '../../src/config/dialogExport.js'
-import { themedFile } from '../../src/config/exportThemePicker.js'
+import { defaultThemeId, pickerTheme, themedFile } from '../../src/config/exportThemePicker.js'
 import { GALLERY_CHECKOUT, GALLERY_DESIGNS, GALLERY_FORMATS, normalisePick } from '../../src/utils/kitGalleryPick.js'
 import { codeFileName, CODE_FILES, isCodeFile, buildCodeFile } from '../../src/utils/codeFiles.js'
 
@@ -264,6 +264,16 @@ test('whatever the file and the theme, the free way out is free and says where i
       assert.match(out.label, /^Export the .+ instead$/, pick.file)
     }
   }
+})
+
+// The brand book has no free template, so its way out is the guidelines in the theme a Free account opens them on: named from that
+// default, never typed here, so a new default carries into the label.
+test('the brand book way-out names the guidelines kit a Free account opens on', () => {
+  const free = defaultThemeId(false, 'guidelines')
+  const out = freeWayOut({ type: 'branding', category: 'book', file: 'book' }, undefined)
+  assert.equal(out.theme, free)
+  assert.equal(out.label, `Export the ${pickerTheme(free).name} guidelines instead`)
+  assert.equal(pickIsFree(out.pick, out.theme), true)
 })
 
 test('the way-out label names the file it exports', () => {
