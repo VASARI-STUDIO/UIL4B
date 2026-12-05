@@ -64,6 +64,11 @@
   .xd[data-layout] .xd-tab::after{left:var(--s-2);right:var(--s-2)}
   .xd[data-layout] .xd-tab-i{display:none}
 }
+/* Under 390px the Image set (Style guide image, Book pages and Semantic, both with Pro locks) needs the tighter padding to fit at 360px. */
+@media (max-width:389.98px){
+  .xd[data-layout] .xd-tab{min-width:44px;justify-content:center;padding:0 var(--s-1)}
+  .xd[data-layout] .xd-tab::after{left:var(--s-1);right:var(--s-1)}
+}
 /* Code has two Pro tabs. Under 1024px their Pro words would push the bar past the dialog, so the lock stays and the word is kept for screen readers only. */
 @media (max-width:1023.98px){
   .xd[data-layout] .xd-tab .xd-pro > span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}

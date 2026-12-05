@@ -110,6 +110,8 @@
 }
 .stc .stc-linkbtn b { color: var(--tl-ink); font-weight: 560; }
 @media (hover: hover) and (pointer: fine) { .stc .stc-linkbtn:hover { color: var(--tl-ink); } }
+/* On touch the link is a 44px target; the text stays where it was. */
+@media (pointer: coarse) { .stc .stc-linkbtn { min-height: 44px; } }
 .stc .stc-linkbtn:active { opacity: .7; }
 @media (min-width: 600px) and (max-width: 1199px) {
   .stc .stc-rail { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 12px; }
@@ -547,7 +549,7 @@
   .stc .sc-btn.is-ink { height: 44px; }
   .stc .sc-key { grid-template-columns: minmax(0, 1fr); gap: 2px; }
   .stc .sc-key li { column-gap: 6px; }
-  .stc .sc-key span { font-size: 10.5px; }
+  .stc .sc-key span { font-size: 12px; }
   .stc .sc-tr { height: 52px; }
   .stc .sc-fgrid { grid-template-columns: minmax(0, 1fr); gap: 10px; }
   .stc .sc-fd.is-opt, .stc .sc-inc { display: none; }

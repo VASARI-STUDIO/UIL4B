@@ -36,7 +36,7 @@ function reasonOf(p, failMode, large = false) {
 }
 
 function Sample({ p }) {
-  return <span className="stc-pt-aa" style={{ color: p.fg, background: p.bg }} aria-hidden="true">Aa</span>
+  return <span className="stc-pt-aa" style={{ color: p.fg, background: p.bg }} aria-hidden="true" data-colour-sample>Aa</span>
 }
 
 function Ratio({ p, mode }) {
