@@ -18,7 +18,7 @@ test.describe('the parked Prompt Library', () => {
     watch(page, 'a signed-out visitor following an old Prompt Library link')
     await go(page, ROUTE)
     await expect(page).toHaveURL((url) => url.pathname === ROUTE)
-    await expect(page).toHaveTitle('UI L4B | Page not found')
+    await expect(page).toHaveTitle('Page not found | UI L4B')
     await expect(page.locator('.pl-toolbar, .pl-gallery, .pl-search')).toHaveCount(0)
   })
 

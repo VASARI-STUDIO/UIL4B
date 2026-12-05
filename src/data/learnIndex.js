@@ -262,7 +262,7 @@ export const topicAnchorId = (topic) => `learn-topic-${String(topic).toLowerCase
 
 /** Titles + descriptions for routeMetaMap, keyed by route. */
 export const LEARN_PAGE_TITLES = Object.freeze(
-  Object.fromEntries(LEARN_ARTICLES.map((a) => [`/learn/${a.slug}`, `UI L4B | ${a.title}`])),
+  Object.fromEntries(LEARN_ARTICLES.map((a) => [`/learn/${a.slug}`, `${a.title} | UI L4B`])),
 )
 export const LEARN_PAGE_DESCRIPTIONS = Object.freeze(
   Object.fromEntries(LEARN_ARTICLES.map((a) => [`/learn/${a.slug}`, a.description])),

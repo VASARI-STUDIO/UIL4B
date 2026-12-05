@@ -50,7 +50,7 @@ for (const [label, size] of [['1440', { width: 1440, height: 900 }], ['390', { w
       await expect(heading(page)).toBeVisible()
       await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1)
       await expect(page).toHaveURL(/\/plan-s$/)
-      await expect(page).toHaveTitle('UI L4B | Page not found')
+      await expect(page).toHaveTitle('Page not found | UI L4B')
       await expect(page.locator('.ed-body'), 'the page names the address that failed').toContainText('/plan-s')
       await expect(page.locator('.ed-body')).toContainText('It may have moved, or the link may have been mistyped.')
     })

@@ -50,7 +50,7 @@ test.describe('/mobile renders as its own page', () => {
     await expect(page.locator('.pnav')).toHaveCount(0)
     await expect(page.locator('footer.sp-footer')).toHaveCount(1)
     await expect(page.getByRole('contentinfo')).toHaveCount(1)
-    await expect(page).toHaveTitle('UI L4B | On mobile')
+    await expect(page).toHaveTitle('On mobile | UI L4B')
   })
 
   test('each phone has a picture that loads', async ({ page }) => {

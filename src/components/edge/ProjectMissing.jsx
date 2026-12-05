@@ -12,7 +12,7 @@ export default function ProjectMissing() {
   const { projects } = useProject()
   const rows = useMemo(() => projectRows(projects), [projects])
 
-  useEffect(() => holdPageTitle('UI L4B | Project not found'), [])
+  useEffect(() => holdPageTitle('Project not found | UI L4B'), [])
 
   return (
     <EdgeScreen

@@ -74,7 +74,7 @@ test('the web manifest names the app "UI L4B" in name and short_name', () => {
 test('the home title and the title template carry the spaced name', () => {
   const meta = read('src/data/routeMetaMap.js')
   assert.match(meta, /HOME_TITLE = 'UI L4B: /)
-  assert.match(read('src/App.jsx'), /'UI L4B \| Design Toolkit'/)
+  assert.match(read('src/App.jsx'), /'Design Toolkit \| UI L4B'/)
 })
 
 test('the allow-list lets a URL through and still catches visible copy', () => {

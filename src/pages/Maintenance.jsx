@@ -54,7 +54,7 @@ export default function Maintenance() {
   useNoindex()
 
   useEffect(() => {
-    document.title = 'UI L4B | Unavailable'
+    document.title = 'Unavailable | UI L4B'
     return () => {
       clearTimeout(timer.current)
       abort.current?.abort()

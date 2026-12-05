@@ -103,5 +103,5 @@ test('the prerendered shell on disk carries the h1 for a crawler', async () => {
   expect(fs.existsSync(file), `${file} was not prerendered`).toBe(true)
   const html = fs.readFileSync(file, 'utf8')
   expect(html, 'the shell has no h1 with the article title')
-    .toContain(`<h1>UI L4B | ${article.title}</h1>`)
+    .toContain(`<h1>${article.title} | UI L4B</h1>`)
 })
