@@ -1,6 +1,6 @@
 // THE HOMEPAGE'S EXAMPLES SECTION (#examples), AS A VISITOR USES IT.
 //
-// A picker of eight page kinds over two rows that show the picked kind in all ten export
+// A picker of eight page kinds over two rows that show the picked kind in all nine export
 // themes, and a viewer that opens one theme's pages full size: five real export pages of
 // that theme, the one clicked first, with next and previous, arrow keys, a swipe, and
 // "n of 5".
@@ -8,14 +8,14 @@
 //   1. THE PICKER'S KEYBOARD. A tablist with roving tabindex: Left and Right wrap, Home and
 //      End jump, exactly one tab is in the tab order and it is the selected one, focus
 //      follows the selection, and the live line says what is now showing.
-//   2. A PICK CHANGES THE PAGES AND NOTHING ELSE. Only the picked kind's ten images are in
+//   2. A PICK CHANGES THE PAGES AND NOTHING ELSE. Only the picked kind's nine images are in
 //      the DOM once the swap has settled; the section and the panel are exactly as tall after
 //      a pick (at 1440 and 390). In the frame after the swap each tile holds the old page
 //      under the new one, the new one is running an opacity-only animation, and the tiles
 //      start a beat apart. Then the old pages go (one <img> per tile).
 //   3. A SLOW PAGE DOESN'T HOLD THE PICK HOSTAGE. One thumbnail is held back for three
 //      seconds. Nothing swaps while the pick is waiting (before 600ms); once 600ms have
-//      passed the nine ready pages swap, the slow tile keeps its old page, and it swaps
+//      passed the eight ready pages swap, the slow tile keeps its old page, and it swaps
 //      by itself when its own new page arrives.
 //   4. THE VIEWER. Enter or Space on a tile opens a dialog (role, aria-modal, named by its
 //      theme title) that holds that theme's large page for the picked kind, then four more
@@ -75,7 +75,7 @@ const KIND_FILE = {
   Cover: 'guide-cover', Logo: 'guide-logo', Colour: 'guide-palette', Type: 'guide-typefaces',
   Signage: 'guide-signage', Social: 'guide-social', Buttons: 'kit-buttons', Screen: 'kit-screen-light',
 }
-const TOTAL = 10
+const TOTAL = 9
 // The viewer steps through this many pages of one theme.
 const PAGES = 5
 /** The kinds the viewer shows for a clicked kind: that one, then the next four in picker order. */
@@ -124,7 +124,7 @@ async function expectTab(page, i, where) {
 /** Come back when every tile shows `kind` (the swap waits for the images, so poll). */
 const waitAllShow = (page, kind) => expect.poll(
   () => tileKinds(page),
-  { message: `the ten tiles never all showed ${KIND_FILE[kind]}`, timeout: 10000 },
+  { message: `the nine tiles never all showed ${KIND_FILE[kind]}`, timeout: 10000 },
 ).toEqual(Array(TOTAL).fill(KIND_FILE[kind]))
 
 async function openSection(browser, opts) {
@@ -164,15 +164,15 @@ for (const { width, height, touch } of SIZES) {
 
       await page.keyboard.press('ArrowRight')
       await expectTab(page, 3, 'Right from Colour')
-      await expect(live(page), 'the live line names the new page').toHaveText('Showing the type page in all ten themes.')
+      await expect(live(page), 'the live line names the new page').toHaveText('Showing the type page in all nine themes.')
 
       await page.keyboard.press('Home')
       await expectTab(page, 0, 'Home')
-      await expect(live(page)).toHaveText('Showing the cover page in all ten themes.')
+      await expect(live(page)).toHaveText('Showing the cover page in all nine themes.')
 
       await page.keyboard.press('ArrowLeft')
       await expectTab(page, 7, 'Left from the first wraps to the last')
-      await expect(live(page)).toHaveText('Showing the screen page in all ten themes.')
+      await expect(live(page)).toHaveText('Showing the screen page in all nine themes.')
 
       await page.keyboard.press('ArrowRight')
       await expectTab(page, 0, 'Right from the last wraps to the first')
@@ -203,7 +203,7 @@ for (const { width, height, touch } of SIZES) {
       const measure = () => page.evaluate(() => ({
         section: document.getElementById('examples').offsetHeight,
         panel: document.getElementById('hsc-panel').offsetHeight,
-        images: document.querySelectorAll('#examples img').length,
+        images: document.querySelectorAll('#hsc-panel img').length,
         doc: document.documentElement.scrollHeight,
       }))
       const before = await measure()
@@ -273,7 +273,7 @@ for (const { width, height, touch } of SIZES) {
 test.describe('a slow page', () => {
   test('holds the pick for 600ms, then the others swap and the slow tile follows when it arrives', async ({ browser }) => {
     const { ctx, page } = await open(browser, { width: 1440 })
-    // The Standards (4th) theme's Logo thumbnail is held back for three seconds.
+    // The Standards (3rd) theme's Logo thumbnail is held back for three seconds.
     await page.route('**/home-showcase/04-standards/guide-logo-t.*', async (route) => {
       await new Promise((r) => setTimeout(r, 3000))
       await route.continue()
@@ -288,10 +288,10 @@ test.describe('a slow page', () => {
     await page.waitForTimeout(250)
     expect(await tileKinds(page), 'while it waits (under 600ms) nothing has swapped').toEqual(Array(TOTAL).fill('guide-palette'))
 
-    // At 600ms the nine ready pages swap; the slow one keeps its old page.
-    const expectedMid = Array.from({ length: TOTAL }, (_, i) => (i === 3 ? 'guide-palette' : 'guide-logo'))
-    await expect.poll(() => tileKinds(page), { message: 'the nine ready pages swap without the slow one', timeout: 2000 }).toEqual(expectedMid)
-    await expect(tile(page, 3).locator('img'), 'the slow tile still has a picture, not a failure frame').toBeVisible()
+    // At 600ms the eight ready pages swap; the slow one keeps its old page.
+    const expectedMid = Array.from({ length: TOTAL }, (_, i) => (i === 2 ? 'guide-palette' : 'guide-logo'))
+    await expect.poll(() => tileKinds(page), { message: 'the eight ready pages swap without the slow one', timeout: 2000 }).toEqual(expectedMid)
+    await expect(tile(page, 2).locator('img'), 'the slow tile still has a picture, not a failure frame').toBeVisible()
 
     // And it follows by itself once its page has arrived.
     await waitAllShow(page, 'Logo')
@@ -301,7 +301,7 @@ test.describe('a slow page', () => {
 
 // ── 4. the viewer on a desktop ─────────────────────────────────────────────────
 
-async function openViewer(page, i = 2, key = 'Enter') {
+async function openViewer(page, i = 1, key = 'Enter') {
   await tile(page, i).focus()
   await page.keyboard.press(key)
   await expect(dialog(page)).toBeVisible()
@@ -313,7 +313,7 @@ test.describe('the page viewer at 1440', () => {
   test('opens from a tile with Enter or with Space, as a modal dialog named by its theme', async ({ browser }) => {
     const { ctx, page } = await openSection(browser, { width: 1440 })
     for (const key of ['Enter', 'Space']) {
-      await openViewer(page, 2, key)
+      await openViewer(page, 1, key)
       await expect(dialog(page), `${key}: aria-modal`).toHaveAttribute('aria-modal', 'true')
       await expect(dialog(page), `${key}: named by the theme title`).toHaveAccessibleName(/^Broadsheet/)
       await expect(count(page), `${key}: the first of five pages`).toHaveText(`1 of ${PAGES}`)
@@ -328,7 +328,7 @@ test.describe('the page viewer at 1440', () => {
     const { ctx, page } = await openSection(browser, { width: 1440 })
     await tabs(page).filter({ hasText: /^Logo$/ }).click()
     await waitAllShow(page, 'Logo')
-    await tile(page, 3).click()
+    await tile(page, 2).click()
     await expect(dialog(page)).toBeVisible()
     await expect(dialog(page)).toHaveAccessibleName(/^Standards/)
     const img = dialog(page).locator('.hsv-top')
@@ -361,7 +361,7 @@ test.describe('the page viewer at 1440', () => {
     const { ctx, page } = await openSection(browser, { width: 1440 })
     const kinds = viewerKinds('Colour')
     expect(kinds, 'Colour, then the four after it in picker order').toEqual(['Colour', 'Type', 'Signage', 'Social', 'Buttons'])
-    await openViewer(page, 2)
+    await openViewer(page, 1)
     const top = dialog(page).locator('.hsv-top')
     for (const [i, kind] of kinds.entries()) {
       await expect(count(page)).toHaveText(`${i + 1} of ${PAGES}`)
@@ -383,7 +383,7 @@ test.describe('the page viewer at 1440', () => {
     })
     await page.waitForTimeout(500)
     expect(large, 'no large page is fetched while the viewer is closed').toEqual([])
-    await openViewer(page, 2)
+    await openViewer(page, 1)
     await expect.poll(() => new Set(large).size, { message: 'the page in view and its two neighbours', timeout: 8000 }).toBe(3)
     expect([...new Set(large)].sort(), 'Colour, with Type after it and Buttons before it').toEqual([
       '03-broadsheet/guide-palette', '03-broadsheet/guide-typefaces', '03-broadsheet/kit-buttons',
@@ -396,7 +396,7 @@ test.describe('the page viewer at 1440', () => {
 
   test('Left and Right step through the pages, wrapping, and "n of 5" follows', async ({ browser }) => {
     const { ctx, page } = await openSection(browser, { width: 1440 })
-    await openViewer(page, 2)
+    await openViewer(page, 1)
     await page.keyboard.press('ArrowRight')
     await expect(count(page)).toHaveText(`2 of ${PAGES}`)
     await expect(dialog(page), 'the title stays the theme').toHaveAccessibleName(/^Broadsheet/)
@@ -421,7 +421,7 @@ test.describe('the page viewer at 1440', () => {
 
   test('a step slides the new page in from the side it came from, then the old page goes', async ({ browser }) => {
     const { ctx, page } = await openSection(browser, { width: 1440 })
-    await openViewer(page, 2)
+    await openViewer(page, 1)
     // Let the neighbours finish loading, so the step lands on a cached page: the case where the new page
     // is complete before it is painted, and must still be painted waiting before it moves.
     await page.waitForLoadState('networkidle')
@@ -492,8 +492,11 @@ test.describe('the page viewer at 1440', () => {
 
   test('locks the page on <html> while open, holds it still, makes the page behind inert, and lets go on close', async ({ browser }) => {
     const { ctx, page } = await openSection(browser, { width: 1440 })
+    // Focusing the tile may itself scroll it into view, so the position is read after that and before the viewer opens.
+    await tile(page, 1).focus()
     const y0 = await restingScrollY(page, 'the page before the viewer opens')
-    await openViewer(page)
+    await page.keyboard.press('Enter')
+    await expect(dialog(page)).toBeVisible()
     const lock = await page.evaluate(() => ({
       html: document.documentElement.style.overflow,
       body: document.body.style.overflow,
@@ -736,7 +739,7 @@ test.describe('the viewer\'s motion', () => {
           const props = cs.transitionProperty.split(',').map((s) => s.trim())
           const durs = cs.transitionDuration.split(',').map((s) => parseFloat(s))
           props.forEach((p, i) => {
-            if ((durs[i % durs.length] || 0) > 0 && !['opacity', 'transform', 'background-color', 'color', 'border-color'].includes(p)) {
+            if ((durs[i % durs.length] || 0) > 0 && !['opacity', 'transform', 'background-color', 'color', 'border-color', 'outline-color'].includes(p)) {
               out.push(`${el.className || el.tagName}${pseudo || ''}: ${p}`)
             }
           })

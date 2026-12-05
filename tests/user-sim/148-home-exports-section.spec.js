@@ -230,16 +230,220 @@ test('picking a card 2 row brings that file forward and sends the others back', 
   const { ctx, page } = await open(browser)
   try {
     // The alt text of every picture marked in front, whether it is the image or the book window around it.
-    const front = () => card(page, 1).locator('[data-front="true"]').evaluateAll((els) =>
+    const front = () => card(page, 1).locator('.hx-obj[data-front="true"]').evaluateAll((els) =>
       els.map((el) => (el.matches('img') ? el : el.querySelector('img')).alt).sort())
+    const art = card(page, 1).locator('.hx-art')
+    const book = card(page, 1).locator('.kb-view')
+    // The first row is picked on load and it is the kit book: the book shows and no picture is in front.
+    await expect(docRows(page).nth(0)).toHaveAttribute('aria-pressed', 'true')
+    await expect(art).toHaveAttribute('data-show', 'guide')
+    await expect(book).toBeVisible()
+    expect(await front()).toEqual([])
     // Red if `front` stops following the picked row, or an art id no longer matches its row.
     await docRows(page).nth(2).click()
     await expect(docRows(page).nth(2)).toHaveAttribute('aria-pressed', 'true')
     expect(await front()).toEqual(['The product screen page of the Kerbside UI kit'])
+    // Red if the book stays on screen under another file (data-show not following the picked row).
+    await expect(art).toHaveAttribute('data-show', 'other')
+    await expect(book, 'the book is out of the way once another file is in front').toBeHidden()
     await docRows(page).nth(1).click()
     expect(await front()).toEqual(['The Kerbside HTML brand book open at its overview'])
+    await expect(book).toBeHidden()
     await docRows(page).nth(0).click()
-    expect(await front()).toEqual(['Cover of the Kerbside brand guidelines', 'The signage page of the Kerbside brand guidelines, a bus shelter poster'])
+    expect(await front(), 'no picture is in front of the book').toEqual([])
+    await expect(art).toHaveAttribute('data-show', 'guide')
+    await expect(book, 'the book comes back').toBeVisible()
+  } finally {
+    await ctx.close()
+  }
+})
+
+// ── card 2: the paged kit book ─────────────────────────────────────────────────
+//
+// The first row brings forward one studio kit's guidelines (Quarterday: 32 Pro pages, 7 of them in the
+// Free file: 1, 10, 11, 13, 14, 15 and 30, counted from FEATURED_KIT) as a page reader over a strip of
+// thumbnails, with a Pro/Free switch. The book opens on the palette page (10).
+
+const book = (page) => card(page, 1).locator('.kb-view')
+const bookPage = (page) => book(page).locator('.kb-page')
+const strip = (page) => book(page).locator('.kb-strip')
+const thumb = (page, n) => strip(page).locator(`.kb-th[data-n="${n}"]`)
+const pageNumber = (page) => book(page).locator('.kb-pnum')
+const pageName = (page) => book(page).locator('.kb-pname')
+const note = (page) => book(page).locator('.kb-note')
+const planButton = (page, name) => card(page, 1).getByRole('group', { name: 'Plan', exact: true }).getByRole('button', { name, exact: true })
+const bigPage = (page) => bookPage(page).locator('img[alt]:not([alt=""])')
+const viewer = (page) => page.getByRole('dialog')
+
+test('the book opens on the palette page with every page in the strip and one stop on the current one', async ({ browser }) => {
+  const { ctx, page } = await open(browser)
+  try {
+    // Red if shotPage or the kit's page list changes, or the strip stops marking the current page.
+    await expect(pageNumber(page)).toHaveText('Page 10 of 32')
+    await expect(pageName(page)).toHaveText('Palette')
+    await expect(bigPage(page)).toHaveAttribute('src', '/home-exports/v2/quarterday/p10-l.webp')
+    await expect(bigPage(page)).toHaveAttribute('alt', 'Quarterday visual guidelines, page 10, palette')
+    await expect(strip(page).locator('.kb-th')).toHaveCount(32)
+    expect(await strip(page).locator('.kb-th').evaluateAll((els) => els.map((el) => [el.dataset.n, el.getAttribute('aria-current'), el.tabIndex].join(':')).filter((s) => !s.endsWith(':false:-1'))))
+      .toEqual(['10:true:0'])
+    await expect(thumb(page, 10)).toHaveAccessibleName('Page 10 of 32, palette')
+    // The switch starts on Pro and the file bar says so.
+    await expect(planButton(page, 'Pro')).toHaveAttribute('aria-pressed', 'true')
+    await expect(card(page, 1).locator('.kb-bar .hx-fname')).toHaveText('quarterday-visual-guidelines.pdf')
+    await expect(card(page, 1).locator('.kb-bar .hx-fsize')).toHaveText('32 pages')
+  } finally {
+    await ctx.close()
+  }
+})
+
+test('the page steps with Left and Right and stops at the ends; a thumbnail click goes to its page', async ({ browser }) => {
+  const { ctx, page } = await open(browser)
+  try {
+    await bookPage(page).focus()
+    // Red if onPageKey stops stepping, or the focus leaves the page for the strip.
+    await page.keyboard.press('ArrowRight')
+    await expect(pageNumber(page)).toHaveText('Page 11 of 32')
+    await expect(pageName(page)).toHaveText('System')
+    await expect(bookPage(page)).toBeFocused()
+    await page.keyboard.press('ArrowLeft')
+    await page.keyboard.press('ArrowLeft')
+    await expect(pageNumber(page)).toHaveText('Page 9 of 32')
+    await expect(pageName(page)).toHaveText('Open tokens')
+    await expect(bigPage(page), 'the big page follows').toHaveAttribute('src', '/home-exports/v2/quarterday/p09-l.webp')
+    await expect(thumb(page, 9)).toHaveAttribute('aria-current', 'true')
+    await expect(thumb(page, 10)).toHaveAttribute('aria-current', 'false')
+    await thumb(page, 1).click()
+    await expect(pageNumber(page)).toHaveText('Page 1 of 32')
+    await page.keyboard.press('ArrowLeft')
+    await expect(pageNumber(page), 'Left on the first page stays put').toHaveText('Page 1 of 32')
+  } finally {
+    await ctx.close()
+  }
+})
+
+test('the strip has Home, End and arrows that move focus with the page, and it scrolls to show the current page', async ({ browser }) => {
+  const { ctx, page } = await open(browser)
+  try {
+    await thumb(page, 10).focus()
+    // Red if onStripKey drops Home or End, or focus stays behind on the thumbnail it left.
+    await page.keyboard.press('Home')
+    await expect(pageNumber(page)).toHaveText('Page 1 of 32')
+    await expect(thumb(page, 1)).toBeFocused()
+    await page.keyboard.press('End')
+    await expect(pageNumber(page)).toHaveText('Page 32 of 32')
+    await expect(thumb(page, 32)).toBeFocused()
+    await page.keyboard.press('ArrowRight')
+    await expect(pageNumber(page), 'Right on the last page stays put').toHaveText('Page 32 of 32')
+    await page.keyboard.press('ArrowLeft')
+    await expect(pageNumber(page)).toHaveText('Page 31 of 32')
+    await expect(thumb(page, 31)).toBeFocused()
+    expect(await strip(page).locator('.kb-th[tabindex="0"]').evaluateAll((els) => els.map((el) => el.dataset.n)), 'one tab stop, on the current page').toEqual(['31'])
+    // The strip has scrolled to the end, and says which pages it is showing.
+    await expect(book(page).locator('.kb-range')).toHaveText(/ to 32 of 32$/)
+    await expect.poll(() => thumb(page, 31).evaluate((el) => {
+      const s = el.parentElement.getBoundingClientRect()
+      const r = el.getBoundingClientRect()
+      return r.left >= s.left - 0.5 && r.right <= s.right + 0.5
+    }), { message: 'the current thumbnail is inside the strip', timeout: 4000 }).toBe(true)
+  } finally {
+    await ctx.close()
+  }
+})
+
+test('the Free switch locks the Pro-only pages, keeps the page when it is Free, and a locked page does not open', async ({ browser }) => {
+  const { ctx, page } = await open(browser)
+  try {
+    const lockOpacity = (n) => thumb(page, n).locator('.kb-lk').evaluate((el) => getComputedStyle(el).opacity)
+    expect(await lockOpacity(2), 'no lock on Pro').toBe('0')
+    await planButton(page, 'Free').click()
+    // Red if the switch stops reaching the book (file name, lock or page count).
+    await expect(planButton(page, 'Free')).toHaveAttribute('aria-pressed', 'true')
+    await expect(card(page, 1).locator('.kb-bar .hx-fname')).toHaveText('quarterday-visual-guidelines-free.pdf')
+    await expect(card(page, 1).locator('.kb-bar .hx-fsize')).toHaveText('7 pages')
+    // Page 10 is in the Free file, so it stays, with its Free picture.
+    await expect(pageNumber(page)).toHaveText('Page 10 of 32')
+    await expect(bigPage(page)).toHaveAttribute('src', '/home-exports/v2/quarterday/f02-l.webp')
+    // Red if isProOnly or the free list stops matching the Free file: 25 pages lock, 7 do not.
+    await expect(strip(page).locator('.kb-th[data-pro="true"]')).toHaveCount(25)
+    await expect.poll(() => lockOpacity(2), { message: 'a Pro-only thumbnail shows its lock' }).toBe('1')
+    expect(await lockOpacity(11), 'a Free page has no lock').toBe('0')
+    await expect(thumb(page, 2)).toHaveAccessibleName('Page 2 of 32, contents, Pro')
+    // A locked thumbnail says so and does not move the book.
+    await thumb(page, 2).click()
+    await expect(note(page)).toHaveText('Page 2 is in Pro.')
+    await expect(pageNumber(page)).toHaveText('Page 10 of 32')
+    await expect(book(page).getByRole('status')).toHaveText('Page 2 is in Pro.')
+    await expect(bookPage(page), 'the book stays on its own page').toHaveAttribute('aria-label', 'Enlarge page 10 of 32, palette')
+    // Right steps to the next Free page and skips the locked one (12).
+    await bookPage(page).focus()
+    await page.keyboard.press('ArrowRight')
+    await expect(pageNumber(page)).toHaveText('Page 11 of 32')
+    await page.keyboard.press('ArrowRight')
+    await expect(pageNumber(page), 'page 12 is Pro-only, so the step goes to 13').toHaveText('Page 13 of 32')
+    // Back to Pro: every page is open again and the lock goes.
+    await planButton(page, 'Pro').click()
+    await expect(card(page, 1).locator('.kb-bar .hx-fsize')).toHaveText('32 pages')
+    await thumb(page, 2).click()
+    await expect(pageNumber(page)).toHaveText('Page 2 of 32')
+  } finally {
+    await ctx.close()
+  }
+})
+
+test('switching to Free on a Pro-only page moves to the nearest Free page and says so', async ({ browser }) => {
+  const { ctx, page } = await open(browser)
+  try {
+    await thumb(page, 3).click()
+    await expect(pageNumber(page)).toHaveText('Page 3 of 32')
+    // Red if the switch leaves the Pro-only page up, or picks a page that is not the nearest Free one (1, not 10).
+    await planButton(page, 'Free').click()
+    await expect(pageNumber(page)).toHaveText('Page 1 of 32')
+    await expect(note(page)).toHaveText('Page 3 is in Pro. Showing page 1.')
+    await expect(book(page).getByRole('status')).toHaveText('Free: 7 of 32 pages. Locked pages are Pro. Page 3 is in Pro, so the page now shown is 1.')
+    await expect(bigPage(page)).toHaveAttribute('src', '/home-exports/v2/quarterday/f01-l.webp')
+  } finally {
+    await ctx.close()
+  }
+})
+
+test('the book\'s page opens in the viewer on the page in view, on the chosen plan, and Esc brings focus back', async ({ browser }) => {
+  const { ctx, page } = await open(browser)
+  try {
+    // Red if openAt stops starting the viewer on the page in view, or the viewer loses the plan.
+    await bookPage(page).click()
+    await expect(viewer(page)).toBeVisible()
+    await expect(viewer(page)).toHaveAccessibleName(/^Quarterday visual guidelines, Pro/)
+    await expect(viewer(page).locator('.hsv-count')).toHaveText('10 of 32')
+    await expect(viewer(page).locator('.hsv-kind')).toHaveText('Page 10 of 32, palette')
+    expect(await page.evaluate(() => document.documentElement.style.overflow), 'the page behind is locked').toBe('hidden')
+    await page.keyboard.press('ArrowRight')
+    await expect(viewer(page).locator('.hsv-count')).toHaveText('11 of 32')
+    await page.keyboard.press('Escape')
+    await expect(viewer(page)).toHaveCount(0)
+    await expect(bookPage(page), 'focus is back on the page that opened it').toBeFocused()
+    expect(await page.evaluate(() => document.documentElement.style.overflow), 'the lock is released').toBe('')
+    // On Free the viewer holds the seven Free pages only.
+    await planButton(page, 'Free').click()
+    await bookPage(page).click()
+    await expect(viewer(page)).toHaveAccessibleName(/^Quarterday visual guidelines, Free/)
+    await expect(viewer(page).locator('.hsv-count')).toHaveText('2 of 7')
+    await page.keyboard.press('Escape')
+    await expect(viewer(page)).toHaveCount(0)
+  } finally {
+    await ctx.close()
+  }
+})
+
+test('the book\'s switch and the contact sheet\'s switch in the showcase are one choice', async ({ browser }) => {
+  const { ctx, page } = await open(browser)
+  try {
+    const sheetFree = page.locator('#examples').getByRole('group', { name: 'Plan, contact sheet', exact: true }).getByRole('button', { name: 'Free', exact: true })
+    // Red if the two switches stop reading the one shared plan.
+    await expect(sheetFree).toHaveAttribute('aria-pressed', 'false')
+    await planButton(page, 'Free').click()
+    await expect(sheetFree).toHaveAttribute('aria-pressed', 'true')
+    await page.locator('#examples').getByRole('group', { name: 'Plan, contact sheet', exact: true }).getByRole('button', { name: 'Pro', exact: true }).click()
+    await expect(planButton(page, 'Pro')).toHaveAttribute('aria-pressed', 'true')
   } finally {
     await ctx.close()
   }
@@ -575,16 +779,32 @@ for (const width of [390, 320]) {
     try {
       // Walk the section so lazy pictures and the stuck cards are laid out.
       for (const i of [0, 1, 2]) await card(page, i).scrollIntoViewIfNeeded()
-      // Red if any row, pill or tile in the section is wider than the screen.
-      const wide = await page.evaluate(() => ({
-        page: document.documentElement.scrollWidth - window.innerWidth,
-        section: document.querySelector('#exports').scrollWidth - document.querySelector('#exports').clientWidth,
-        off: [...document.querySelectorAll('#exports button')]
-          .filter((b) => b.offsetParent)
-          .map((b) => b.getBoundingClientRect())
-          .filter((r) => r.left < -0.5 || r.right > window.innerWidth + 0.5).length,
-      }))
-      expect(wide).toEqual({ page: expect.any(Number), section: 0, off: 0 })
+      // Red if any row, pill or tile in the section is wider than the screen. The book's thumbnail strip
+      // is the one thing that scrolls sideways, inside itself: it is checked below as a strip, so its
+      // thumbnails are not counted against the screen.
+      const wide = await page.evaluate(() => {
+        const strip = document.querySelector('#exports .kb-strip')
+        const box = strip.getBoundingClientRect()
+        const inStrip = [...strip.querySelectorAll('.kb-th')].filter((t) => {
+          const r = t.getBoundingClientRect()
+          return r.left >= box.left - 0.5 && r.right <= box.right + 0.5
+        })
+        return {
+          page: document.documentElement.scrollWidth - window.innerWidth,
+          section: document.querySelector('#exports').scrollWidth - document.querySelector('#exports').clientWidth,
+          off: [...document.querySelectorAll('#exports button')]
+            .filter((b) => b.offsetParent && !b.closest('.kb-strip'))
+            .map((b) => b.getBoundingClientRect())
+            .filter((r) => r.left < -0.5 || r.right > window.innerWidth + 0.5).length,
+          stripOnScreen: box.left >= -0.5 && box.right <= window.innerWidth + 0.5,
+          stripScrolls: strip.scrollWidth > strip.clientWidth,
+          wholeThumbs: inStrip.length,
+          currentShown: inStrip.some((t) => t.getAttribute('aria-current') === 'true'),
+        }
+      })
+      expect(wide).toEqual({ page: expect.any(Number), section: 0, off: 0, stripOnScreen: true, stripScrolls: true, wholeThumbs: expect.any(Number), currentShown: true })
+      // Red if the strip stops snapping to whole thumbnails or stops following the current page.
+      expect(wide.wholeThumbs).toBeGreaterThanOrEqual(width === 320 ? 3 : 4)
       expect(wide.page).toBeLessThanOrEqual(0)
     } finally {
       await ctx.close()
@@ -599,15 +819,17 @@ test('Tab walks card 1, 2 and 3 in order, each stop shows a 2px focus ring, and 
   try {
     await page.locator('#exports-h').focus()
     const stops = []
-    for (let n = 0; n < 14; n++) {
+    for (let n = 0; n < 18; n++) {
       await page.keyboard.press('Tab')
       stops.push(await page.evaluate(() => {
         const el = document.activeElement
         const s = getComputedStyle(el)
         return {
           text: el.innerText.replace(/\s+/g, ' ').trim().slice(0, 12),
+          label: el.getAttribute('aria-label') ?? el.innerText.replace(/\s+/g, ' ').trim().slice(0, 13),
           card: el.closest('.hx-card')?.dataset.card ?? null,
           ring: `${s.outlineStyle} ${s.outlineWidth} ${s.outlineColor}`,
+          onSwitchThumb: el.classList.contains('kb-sw-b') && el.getAttribute("aria-pressed") === 'true',
         }
       }))
       if (n === 1) {
@@ -616,11 +838,19 @@ test('Tab walks card 1, 2 and 3 in order, each stop shows a 2px focus ring, and 
         await expect(fileName(page)).toHaveText('kerbside-type-scale.css')
       }
     }
-    // Four pieces, three formats and Copy file are card 1; three rows each are cards 2 and 3.
-    expect(stops.map((s) => s.card)).toEqual(['0', '0', '0', '0', '0', '0', '0', '0', '1', '1', '1', '2', '2', '2'])
+    // Four pieces, three formats and Copy file are card 1. Card 2 is its three rows, then the book: the
+    // page (one stop), the thumbnail strip (one stop, on the current page) and the Pro and Free switch.
+    // Card 3 is its three rows.
+    expect(stops.map((s) => s.card)).toEqual(['0', '0', '0', '0', '0', '0', '0', '0', '1', '1', '1', '1', '1', '1', '1', '2', '2', '2'])
     expect(stops.slice(0, 4).map((s) => s.text)).toEqual(['Palette CSS,', 'Type scale C', 'Compressed i', 'Icons SVG'])
+    expect(stops.slice(8, 15).map((s) => s.label)).toEqual([
+      'Brand guideli', 'HTML brand bo', 'UI kit One zi',
+      'Enlarge page 10 of 32, palette', 'Page 10 of 32, palette', 'Pro', 'Free',
+    ])
     // Red if the focus-visible rule on .hx buttons is removed or recoloured.
-    for (const stop of stops) expect(stop.ring).toBe('solid 2px rgb(239, 238, 234)')
+    // The one exception is the switch's picked button: it sits on the light thumb, so its ring is the dark ink.
+    for (const stop of stops) expect(stop.ring).toBe(stop.onSwitchThumb ? 'solid 2px rgb(11, 12, 14)' : 'solid 2px rgb(239, 238, 234)')
+    expect(stops.filter((s) => s.onSwitchThumb).length, 'the picked switch button was reached').toBe(1)
   } finally {
     await ctx.close()
   }
@@ -629,14 +859,14 @@ test('Tab walks card 1, 2 and 3 in order, each stop shows a 2px focus ring, and 
 // ── reduced motion ─────────────────────────────────────────────────────────────
 
 for (const reducedMotion of ['reduce', 'no-preference']) {
-  test(`card 2 file swap brings the picked picture forward without scaling or dimming the rest, motion ${reducedMotion}`, async ({ browser }) => {
+  test(`card 2 file swap fades the picked picture in without scaling it or moving the rest, motion ${reducedMotion}`, async ({ browser }) => {
     const { ctx, page } = await open(browser, { reducedMotion })
     try {
       const objs = card(page, 1).locator('.hx-obj')
       await page.evaluate(() => {
-        window.__swapRuns = 0
+        window.__swapRuns = []
         document.querySelector('#exports .hx-card[data-card="1"]').addEventListener('transitionrun', (e) => {
-          if (e.target.classList.contains('hx-obj')) window.__swapRuns += 1
+          if (e.target.classList.contains('hx-obj') || e.target.classList.contains('kb-view') || e.target.classList.contains('kb-bar')) window.__swapRuns.push(e.propertyName)
         })
       })
       await docRows(page).nth(2).click()
@@ -653,9 +883,20 @@ for (const reducedMotion of ['reduce', 'no-preference']) {
       for (const o of shown) {
         expect(o.scale).toBeCloseTo(1, 3)
         expect(o.filter).toBe('none')
-        expect(o.opacity).toBe('1')
       }
-      expect(await page.evaluate(() => window.__swapRuns)).toBe(0)
+      // The picked picture is fully there; a picture that is not in front is out (hidden and clear), not dimmed in place.
+      // Red if the one in front is not at full opacity, or one behind it is left half-dim.
+      await expect.poll(() => objs.evaluateAll((els) => [...new Set(els.map((el) => {
+        const s = getComputedStyle(el)
+        return `${el.dataset.front === 'true' ? 'front' : 'behind'} ${s.opacity} ${s.visibility}`
+      }))].sort()), { timeout: 3000 }).toEqual(['behind 0 hidden', 'front 1 visible'])
+      // The swap moves opacity (and visibility, which waits for it) and nothing else; with reduced motion nothing runs.
+      const runs = await page.evaluate(() => window.__swapRuns)
+      if (reducedMotion === 'reduce') expect(runs, 'no transition runs under reduced motion').toEqual([])
+      else {
+        expect(runs.length, 'the swap fades').toBeGreaterThan(0)
+        expect([...new Set(runs)].every((name) => name === 'opacity' || name === 'visibility'), `only opacity and visibility move (read ${[...new Set(runs)]})`).toBe(true)
+      }
     } finally {
       await ctx.close()
     }

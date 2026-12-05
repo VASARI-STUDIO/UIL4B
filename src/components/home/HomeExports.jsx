@@ -23,6 +23,8 @@ import {
   zipTotal,
 } from './homeExportsKit'
 import SIZES from './homeExportsSizes.json'
+import KitBook, { KitBar } from './HomeKitBook'
+import { FEATURED_KIT } from './homeKits'
 import '../../styles/pages/home-exports.css'
 
 // The homepage's exports section: three stacked cards, each showing the thing it
@@ -38,12 +40,11 @@ import '../../styles/pages/home-exports.css'
 // distance of the viewport.
 const NEAR_MARGIN = '600px'
 
-// Card 2's four pictures. `art` is the id of the row that brings one forward;
+// Card 2's pictures. `art` is the id of the row that brings one forward;
 // a picture whose id no row names is left out. `sizes` says which width is drawn.
+// The guidelines row has no picture here: it brings forward the book (HomeKitBook).
 // ships with the export themes
 const OBJECTS = [
-  { key: 'gb', art: 'brand-guidelines', image: 'guide-signage', alt: 'The signage page of the Kerbside brand guidelines, a bus shelter poster', sizes: '260px' },
-  { key: 'gf', art: 'brand-guidelines', image: 'guide-cover', alt: 'Cover of the Kerbside brand guidelines', sizes: '(max-width: 767px) 260px, (max-width: 1439px) 352px, 520px' },
   { key: 'kt', art: 'brand-kit', image: 'brandkit-palette', alt: 'The palette sheet from the Kerbside brand kit', sizes: '(max-width: 767px) 168px, (max-width: 1439px) 220px, 320px' },
   { key: 'bk', art: 'brand-book', image: 'book-screen', alt: 'The Kerbside HTML brand book open at its overview', sizes: '(max-width: 767px) 240px, (max-width: 1439px) 400px, 500px' },
   { key: 'ui', art: 'ui-kit', image: 'kit-screen-light', alt: 'The product screen page of the Kerbside UI kit', sizes: '(max-width: 767px) 210px, (max-width: 1439px) 336px, 440px' },
@@ -393,8 +394,9 @@ export default function HomeExports({ live = EXPORT_THEMES_LIVE }) {
             ))}
           </div>
         </div>
-        <div className="hx-art hx-art--sys">
+        <div className="hx-art hx-art--sys kb-art" data-show={front === 'brand-guidelines' ? 'guide' : 'other'}>
           <div className="hx-stage">
+            <KitBook kit={FEATURED_KIT} />
             {shown.map((o) => {
               const isFront = o.art === front
               if (o.key === 'bk') {
@@ -413,6 +415,7 @@ export default function HomeExports({ live = EXPORT_THEMES_LIVE }) {
               )
             })}
           </div>
+          <KitBar kit={FEATURED_KIT} />
           {/* ships with the export themes */}
           <p className="hx-cap">{artCaption(live)}</p>
         </div>
