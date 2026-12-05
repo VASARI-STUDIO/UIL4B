@@ -89,7 +89,7 @@ test('the credit lands inside each page frame and in the head once', () => {
   assert.match(out, /<section class="pg cover" data-page="a"><p class="uil4b-credit">Made with UI L4B<\/p>A/)
 })
 
-test('every Pro theme: the free guidelines and style guide are at most seven pages (a guideline kit draws its own twelve), every one with the credit', async () => {
+test('every Pro theme: the free guidelines and style guide are at most seven pages (a guideline kit draws its own Free edition), every one with the credit', async () => {
   for (const { id: theme } of EXPORT_THEMES) {
     for (const row of ['slides', 'guide']) {
       if (!themeHasRow(theme, row) || !isThemeExportPro(row, theme)) continue

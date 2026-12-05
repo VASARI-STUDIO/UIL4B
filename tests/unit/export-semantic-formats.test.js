@@ -93,7 +93,7 @@ for (const scope of ['system', 'semantic']) {
 test('a Pro code pick has one way out: the free CSS tokens', () => {
   for (const file of ['tailwind-v3', 'scss', 'tokens-studio', 'ios-swift', 'android-xml', 'android-compose']) {
     const out = freeWayOut({ type: 'code', category: 'frameworks', file }, undefined)
-    assert.equal(out.label, 'Use the free CSS tokens', file)
+    assert.equal(out.label, 'Export the free CSS tokens instead', file)
     assert.deepEqual(out.pick, { type: 'code', category: 'tokens', file: 'css' }, file)
   }
 })

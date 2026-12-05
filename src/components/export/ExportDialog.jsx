@@ -366,6 +366,8 @@ export default function ExportDialog({ onClose, preset, projectId }) {
                       scope={scope}
                       onScope={scoped ? onScope : undefined}
                       locked={blocked && !checking && isCodeFile(pick.file)}
+                      wayOut={runner.done ? null : wayOut}
+                      onWayOut={onWayOut}
                     />
                     {themedNow && (cat.id === 'slides' || cat.id === 'kit') && (
                       <ExportPremiumStrip
@@ -414,8 +416,6 @@ export default function ExportDialog({ onClose, preset, projectId }) {
               signingIn={signingIn}
               onSignIn={finishSignIn}
               templates={themedNow ? { open: view === 'templates', onClick: () => setView((v) => (v === 'templates' ? 'main' : 'templates')) } : null}
-              wayOut={wayOut}
-              onWayOut={onWayOut}
             />
           </div>
         </div>

@@ -222,7 +222,11 @@ test('a failed export keeps the dialog open and explains itself', () => {
   assert.match(onPrimary, /if \(runner\.done\) \{ onCloseRef\.current\(\); return \}/)
   assert.equal(onPrimary.split('onCloseRef.current()').length - 1, 2, 'the Export handler closes the dialog on something other than an upgrade or Done')
   assert.ok(/role="alert"/.test(read('src/components/export/ExportSteps.jsx')), 'that message must be announced')
-  assert.ok(/\{error && <p className="xd-error" role="alert">\{error\}<\/p>\}/.test(read('src/components/export/ExportSteps.jsx')), 'the dock must show the runner error')
+  // The dock's alert carries the runner's error (with "Nothing was downloaded." added when it does not say so); what it shows is proved
+  // in the browser by specs 150 and 191, so this pins only that the alert is fed from `error`.
+  const steps = read('src/components/export/ExportSteps.jsx')
+  assert.ok(/\{error && \(\s*<p className="xd-error" role="alert">[\s\S]*?<span>\{errorText\}<\/span>\s*<\/p>\s*\)\}/.test(steps), 'the dock must show the runner error')
+  assert.ok(/const errorText = error \? \(/.test(steps) && /\$\{error\} Nothing was downloaded\./.test(steps), 'the shown error is the runner error')
 })
 
 test('JPEG paints the paper explicitly, because JPEG has no alpha', () => {

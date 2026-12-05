@@ -65,7 +65,7 @@ const LEGACY_TYPES = Object.freeze({ brand: 'branding', kit: 'ui', apps: 'ui' })
 
 // Where a free account starts: the guidelines as slides, in the first theme they are free in (defaultThemeId), so the first
 // download works with no account and no payment.
-// Free starts on Foundry (a guideline kit with a 12-page Free edition): defaultThemeId takes the first theme the file is free in.
+// Free starts on the first offered guideline kit (it has a Free edition): defaultThemeId takes the first theme the file is free in.
 export const FREE_START = Object.freeze({ type: 'branding', category: 'slides', file: 'guidelines' })
 
 // Where the header Export opens with no earlier pick this session. Always a free pick, so a first press works for anyone.
@@ -129,16 +129,42 @@ export function freeWayOut(pick, themeId) {
   const p = resolvePreset(pick)
   if (pickIsFree(p, themeId)) return null
   // A Pro code file's free counterpart is the CSS token file in the same tab, not a document.
-  if (p.type === 'code') return { pick: resolvePreset({ type: 'code', file: 'css' }), theme: undefined, label: 'Use the free CSS tokens' }
+  if (p.type === 'code') return { pick: resolvePreset({ type: 'code', file: 'css' }), theme: undefined, label: 'Export the free CSS tokens instead' }
   // The Semantic sheet's free counterpart is the style guide image beside it.
-  if (p.category === 'semantic-sheet') return { pick: resolvePreset({ type: 'image', category: 'guide-image', file: 'png' }), theme: undefined, label: 'Use the free style guide image' }
+  if (p.category === 'semantic-sheet') return { pick: resolvePreset({ type: 'image', category: 'guide-image', file: 'png' }), theme: undefined, label: 'Export the free style guide image instead' }
   const home = exportLocation(p.file)
   const sameFile = !home.category.pro && themedFile(p.file) ? defaultThemeId(false, p.file) : null
   const out = sameFile && !themedFileIsPro(p.file, sameFile)
     ? { pick: p, theme: sameFile }
     : { pick: { ...FREE_START }, theme: defaultThemeId(false, FREE_START.file) }
   const target = exportLocation(out.pick.file)
-  return { ...out, label: `Use the free ${target.category.name} (${pickerTheme(out.theme).name})` }
+  return { ...out, label: `Export the ${pickerTheme(out.theme).name} ${lowerName(target.category.name)} instead` }
+}
+
+// "Guidelines" -> "guidelines", "Style guide" -> "style guide", but "UI kit" keeps its capitals.
+const lowerName = (name) => (/^[A-Z][a-z]/.test(name) ? name[0].toLowerCase() + name.slice(1) : name)
+
+// What the button's label calls each file while it is made ("Building your UI kit…"). One noun for every file the dialog lists.
+export const BUSY_NOUN = Object.freeze({
+  kit: 'UI kit',
+  book: 'brand book', 'book-html': 'brand book', 'book-png': 'brand book',
+  guidelines: 'guidelines', 'guidelines-html': 'guidelines', 'guidelines-png': 'guidelines',
+  html: 'style guide', png: 'style guide', jpeg: 'style guide', md: 'style guide',
+  'style-guide': 'style guide', 'style-guide-html': 'style guide', 'style-guide-md': 'style guide',
+  css: 'CSS file', json: 'JSON file', tailwind: 'Tailwind theme', 'tailwind-v3': 'Tailwind config', scss: 'SCSS file', 'tokens-studio': 'Tokens Studio file',
+  'ios-swift': 'Swift file', 'android-xml': 'Android colours', 'android-compose': 'Compose file',
+  contrast: 'contrast pairs', 'contrast-json': 'contrast pairs',
+  'semantic-sheet': 'semantic sheet', 'semantic-sheet-pdf': 'semantic sheet',
+  'app-bundle': 'app bundle',
+})
+
+/** The button's label while a file is made: by the step the export is on (the runner's `stage`) and the file's own noun. */
+export function busyLabel(file, stage) {
+  const noun = BUSY_NOUN[file] || 'file'
+  if (stage === 'fonts') return 'Embedding fonts…'
+  if (stage === 'pages') return `Drawing your ${noun}…`
+  if (stage === 'document') return `Preparing your ${noun}…`
+  return `Building your ${noun}…`
 }
 
 // ── The last pick, kept for the session ─────────────────────────────────────

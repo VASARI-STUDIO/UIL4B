@@ -279,7 +279,7 @@ test.describe('the UI kit export', () => {
         const cta = primaryButton(panel)
         await Promise.all([page.waitForEvent('download', { timeout: 30000 }), cta.click()])
         const notice = dockStatus(panel)
-        await expect(notice).toContainText(/^Downloaded untitled-ui-kit-[a-z0-9-]+\.zip\.$/)
+        await expect(notice).toContainText(/^Downloaded untitled-ui-kit-[a-z0-9-]+\.zip The zip holds 25 pages, a code package and an example app\.$/)
         await expect(primaryButton(panel)).toHaveText('Done')
         // Read geometry without scrolling the notice into view. DOM visibility
         // alone also passes when the status is clipped below the format list.

@@ -164,7 +164,7 @@ export const PLAN_WAIT_MS = 8000
 
 // What the dock says when the build needs the network and there is none.
 export const OFFLINE_LINE = 'You’re offline. Nothing was exported. Your project is saved; try again when you’re back online.'
-const FAILED_LINE = 'That file didn’t build. Try again.'
+const FAILED_LINE = 'That file didn’t build.'
 
 const isOffline = () => typeof navigator !== 'undefined' && navigator.onLine === false
 
@@ -558,7 +558,7 @@ export default function useExportRunner() {
           throw proRefusal(`We couldn’t find a Pro plan on this account, so the ${doc.noun} wasn’t made.`)
         }
         if (answer.status === 'signed-out') {
-          throw new Error(`You’re signed out. Sign in again, then export the ${doc.noun}.`)
+          throw new Error(`You’re signed out. Log in again, then export the ${doc.noun}.`)
         }
         // These two are the design's fault, not the connection's, and trying again
         // changes nothing, so they get their own words.
