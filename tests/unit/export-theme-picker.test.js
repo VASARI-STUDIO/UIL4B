@@ -4,7 +4,11 @@ import { UI_KIT_PAGES, GUIDELINES_PAGES, GUIDELINES_ONLY_PAGES, PICKER_THEMES, d
 import { requestThemeExport, isPrintSafe, printInWindow, PRINT_FRAME_SANDBOX, zipNameFrom, ERROR_LINES } from '../../src/utils/exportThemeRequest.js'
 import { UIKIT_PAGES, GUIDE_PAGES } from '../../api/_lib/exportThemes/engine/pages.js'
 import { PRINT_CSP } from '../../api/_lib/exportThemeRoute.js'
-import { EXPORT_THEMES } from '../../src/data/exportThemes.js'
+import { EXPORT_THEMES, OFFERED_THEMES } from '../../src/data/exportThemes.js'
+import { pageFileName, pageSvg } from '../../src/utils/pagesRaster.js'
+import { V2_FREE_PAGES, V2_PRO_PAGES } from '../../api/_lib/exportThemes/v2/index.js'
+import { KIT_FREE_PAGES, KIT_PRO_PAGES, themeLines } from '../../src/config/exportThemePicker.js'
+import { startFor, FREE_START, pickIsFree, readLastTheme } from '../../src/config/dialogExport.js'
 
 test('the page counts the picker states are the engine\'s page lists', () => {
   assert.equal(UI_KIT_PAGES, UIKIT_PAGES.length)
@@ -12,8 +16,8 @@ test('the page counts the picker states are the engine\'s page lists', () => {
 })
 
 test('the picker lists every export theme in the table order, and the UI kit is free in Standards only', () => {
-  assert.deepEqual(PICKER_THEMES.map((t) => t.id), EXPORT_THEMES.map((t) => t.id))
-  assert.equal(PICKER_THEMES.length, EXPORT_THEMES.length)
+  assert.deepEqual(PICKER_THEMES.map((t) => t.id), OFFERED_THEMES.map((t) => t.id))
+  assert.equal(PICKER_THEMES.length, EXPORT_THEMES.length - EXPORT_THEMES.filter((t) => t.hidden).length)
   assert.deepEqual(PICKER_THEMES.filter((t) => t.free).map((t) => t.id), ['04-standards'])
   assert.equal(defaultThemeId(false), '04-standards')
   assert.equal(defaultThemeId(true), '01-presentation')
@@ -29,7 +33,7 @@ test('a file lists only the themes that have its row; Label, Swiss Field and Fly
   }
   for (const file of ['guidelines', 'guidelines-html']) {
     assert.equal(ids(file).length, PICKER_THEMES.length, file)
-    assert.ok(ids(file).includes('25-label') && ids(file).includes('27-swissfield') && ids(file).includes('33-flyleaf'), file)
+    assert.ok(ids(file).includes('25-label') && ids(file).includes('27-swissfield') && ids(file).includes('38-foundry'), file)
   }
   assert.equal(themeFitsFile('25-label', 'kit'), false)
   assert.equal(themeFitsFile('25-label', 'guidelines'), true)
@@ -41,11 +45,11 @@ test('the guidelines of Label, Swiss Field and Flyleaf are free, and a free acco
     assert.equal(themedFileIsPro(file, '25-label'), false, file)
     assert.equal(themedFileIsPro(file, '27-swissfield'), false, file)
     assert.equal(themedFileIsPro(file, '33-flyleaf'), false, file)
-    assert.equal(defaultThemeId(false, file), '25-label', file)
+    assert.equal(defaultThemeId(false, file), '38-foundry', file)
   }
   assert.equal(defaultThemeId(false, 'kit'), '04-standards')
   assert.equal(defaultThemeId(false, 'book'), '01-presentation')
-  assert.equal(freeGuidelinesThemeNames(), 'Label, Swiss Field and Flyleaf')
+  assert.equal(freeGuidelinesThemeNames(), 'Label and Swiss Field')
   assert.equal(freeThemeNames('kit'), 'Standards')
   assert.equal(freeThemeNames('book'), '')
   const label = PICKER_THEMES.find((t) => t.id === '25-label')
@@ -68,11 +72,12 @@ const SET_SQUARE = '34-set-square'
 const DISPATCH = '35-dispatch'  // Pro and guidelines only too
 const DOORLIST = '36-doorlist'  // the same
 const MARKET_DAY = '37-market-day'  // the same
+const V2_IDS = ['38-foundry', '39-dispatch', '40-doorlist', '42-fieldwork']  // 41-harvest is hidden
 const CLASSIC_IDS = ['01-presentation', '02-poster', '03-broadsheet', '04-standards', '05-specimen', '06-studio', '07-spec', '08-monograph', '09-blueprint', '10-inuse']
 
 test('premium themes are the ten new ones that are Pro for the file, in id order, and never Label, Swiss Field or Flyleaf', () => {
   for (const file of ['kit', 'book', 'book-html', 'guidelines', 'guidelines-html']) {
-    assert.deepEqual(premiumThemesFor(file).map((t) => t.id), file.startsWith('guidelines') ? [...PREMIUM_IDS, SET_SQUARE, DISPATCH, DOORLIST, MARKET_DAY] : PREMIUM_IDS, file)
+    assert.deepEqual(premiumThemesFor(file).map((t) => t.id), file.startsWith('guidelines') ? [...V2_IDS, ...PREMIUM_IDS] : PREMIUM_IDS, file)
   }
   assert.equal(isPremiumTheme('guidelines', '25-label'), false)
   assert.equal(isPremiumTheme('guidelines', '27-swissfield'), false)
@@ -86,11 +91,11 @@ test('the picker order is premium first, then the themes free for the file, then
   const ids = (file) => orderedThemesFor(file).map((t) => t.id)
   // The UI kit is free in Standards, so it leads the classics; the guidelines are free in Label, Swiss Field and Flyleaf; the book is free in none.
   assert.deepEqual(ids('kit'), [...PREMIUM_IDS, '04-standards', ...CLASSIC_IDS.filter((id) => id !== '04-standards')])
-  assert.deepEqual(ids('guidelines'), [...PREMIUM_IDS, SET_SQUARE, DISPATCH, DOORLIST, MARKET_DAY, '25-label', '27-swissfield', '33-flyleaf', ...CLASSIC_IDS])
+  assert.deepEqual(ids('guidelines'), [...V2_IDS, ...PREMIUM_IDS, '25-label', '27-swissfield', ...CLASSIC_IDS])
   assert.deepEqual(ids('book'), [...PREMIUM_IDS, ...CLASSIC_IDS])
   // The same themes, none dropped or doubled, and the picker's own table order is untouched.
   for (const file of ['kit', 'guidelines', 'book']) assert.deepEqual([...ids(file)].sort(), pickerThemesFor(file).map((t) => t.id).sort(), file)
-  assert.equal(defaultThemeId(false, 'guidelines'), '25-label')
+  assert.equal(defaultThemeId(false, 'guidelines'), '38-foundry')
   assert.equal(defaultThemeId(false, 'kit'), '04-standards')
   assert.equal(defaultThemeId(true, 'kit'), '01-presentation')
 })
@@ -254,4 +259,45 @@ test('printInWindow returns false, and writes nothing, for no window, a closed w
   }
   const broken = { closed: false, get document() { throw new Error('cross-origin') } }
   assert.equal(printInWindow(broken, PRINT_DOC), false)
+})
+
+// Break: delete `hidden: true` from a theme in src/data/exportThemes.js, or build PICKER_THEMES from EXPORT_THEMES instead of OFFERED_THEMES.
+test('hidden themes are not in the picker for any file, and a stored hidden theme falls back', () => {
+  const hidden = EXPORT_THEMES.filter((t) => t.hidden).map((t) => t.id)
+  assert.ok(hidden.includes('41-harvest') && hidden.includes('33-flyleaf'))
+  for (const id of hidden) {
+    assert.ok(!PICKER_THEMES.some((t) => t.id === id), id)
+    for (const file of ['kit', 'book', 'guidelines', 'guidelines-html', 'guidelines-png', 'style-guide']) {
+      assert.ok(!pickerThemesFor(file).some((t) => t.id === id), `${id} in ${file}`)
+      assert.ok(!orderedThemesFor(file).some((t) => t.id === id), `${id} ordered in ${file}`)
+      assert.equal(themeFitsFile(id, file) && Boolean(themedFile(file)), false, `${id} fits ${file}`)
+    }
+  }
+  const store = { getItem: () => JSON.stringify({ type: 'branding', category: 'slides', file: 'guidelines', theme: '33-flyleaf' }) }
+  assert.equal(readLastTheme('guidelines', { storage: store }), null)
+})
+
+// Break: make themedFileIsPro return the server's verdict alone (drop the `&& !hasFreeEdition(...)` in src/config/exportThemePicker.js).
+test('a Free account can take the Free edition of a guideline kit: not locked, labelled 12 pages; Pro is labelled 34', () => {
+  for (const file of ['guidelines', 'guidelines-html', 'guidelines-png']) {
+    for (const id of V2_IDS) assert.equal(themedFileIsPro(file, id), false, `${file} in ${id} is locked`)
+    assert.equal(themedFileIsPro(file, '21-presentation'), true)
+  }
+  assert.equal(themedFileIsPro('kit', '38-foundry'), true, 'a kit theme has no UI kit')
+  assert.equal(KIT_FREE_PAGES, V2_FREE_PAGES)
+  assert.equal(KIT_PRO_PAGES, V2_PRO_PAGES)
+  assert.equal(themeLines('guidelines', '38-foundry').desc, 'The Foundry brand guidelines: 12 pages, 16:9. Pro gets all 34.')
+  assert.equal(themeLines('guidelines', '38-foundry', { isPro: true }).desc, 'The Foundry brand guidelines: 34 pages, 16:9.')
+  assert.equal(pickIsFree(FREE_START, '38-foundry'), true)
+  assert.deepEqual(startFor(false, FREE_START, '42-fieldwork'), { pick: FREE_START, theme: '42-fieldwork' })
+  assert.equal(defaultThemeId(false, 'guidelines'), '38-foundry')
+})
+
+test('the PNG pages are named page-01.png and each page is well-formed SVG with the document CSS escaped', () => {
+  assert.equal(pageFileName(0, 34), 'page-01.png')
+  assert.equal(pageFileName(33, 34), 'page-34.png')
+  assert.equal(pageFileName(0, 120), 'page-001.png')
+  const svg = pageSvg({ css: '.a>.b{}', markup: '<section class="pg"></section>', width: 1280, height: 720 })
+  assert.ok(svg.includes('.a&gt;.b{}') && svg.includes('width="1280"') && svg.includes('<foreignObject'))
+  assert.equal(themedZipName('Lumen', 'guidelines-png', '38-foundry'), 'lumen-brand-guidelines-38-foundry-png.zip')
 })

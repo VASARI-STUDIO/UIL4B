@@ -189,7 +189,7 @@ function foot(ctx, id, ground, runs) {
     if (over && !keep) return ''; // under the card's columns the foot text is skipped
     return at(x, top, w, 16, html.replace('{ink}', tones(ctx, over ? G.wattle : ground).ink), { style: `text-align:${align}` });
   };
-  const brand = free ? 'Made with UIL4B' : copy(ctx, 'page.foot.brand', `${nameOf(ctx)}. Brand guidelines.`);
+  const brand = free ? 'Made with UI L4B' : copy(ctx, 'page.foot.brand', `${nameOf(ctx)}. Brand guidelines.`);
   const label = id === 'cover' ? 'Cover' : id === 'contents' ? 'Contents' : sec ? sec.name : '';
   return cell(40, 280, 'left', `<span class="ft" style="color:{ink}">${ctx.esc(brand)}</span>`, false, free)
     + cell(640, 280, 'left', `<span class="ft" style="color:{ink}">${ctx.esc(label)}</span>`, false, false)

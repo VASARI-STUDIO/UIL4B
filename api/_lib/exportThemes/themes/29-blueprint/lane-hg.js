@@ -34,7 +34,7 @@ export const guideSite = {
 <div class="hg-mode" role="group" aria-label="Colour mode"><button type="button" data-mode="light">Light</button><button type="button" data-mode="dark">Dark</button></div></header>
 <nav class="hg-panel" id="hg-contents" data-open="false" aria-label="Contents">${register(S, u && u.id)}</nav>`;
     const pn = S.isFront ? '' : `<nav class="hg-pn" aria-label="Previous and next page">${S.prev ? `<a href="${A(S.prev.file)}"><span class="hg-pn__k">Previous, <span class="hg-m">${A(S.prev.ref || '')}</span></span><span class="hg-pn__t">${A(S.prev.title)}</span></a>` : '<span></span>'}${S.next ? `<a href="${A(S.next.file)}"><span class="hg-pn__k">Next, <span class="hg-m">${A(S.next.ref || '')}</span></span><span class="hg-pn__t">${A(S.next.title)}</span></a>` : ''}</nav>`;
-    return `<div data-gs-root class="hg-root">${top}<main id="main" tabindex="-1">${S.body}</main>${pn}<footer class="hg-foot"><span>${A(B.name)} brand guidelines, ${A(ctx.versionLine)}</span><span>Made with UIL4B</span></footer></div>`;
+    return `<div data-gs-root class="hg-root">${top}<main id="main" tabindex="-1">${S.body}</main>${pn}<footer class="hg-foot"><span>${A(B.name)} brand guidelines, ${A(ctx.versionLine)}</span><span>Made with UI L4B</span></footer></div>`;
   },
   front(ctx, S) { return cover(ctx, S); },
   page(ctx, id) { const f = PAGES[id]; return f ? f(ctx) : ''; },

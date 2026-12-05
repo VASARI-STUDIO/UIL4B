@@ -19,7 +19,7 @@
 //
 // Every file name comes from brand.slug (limited to [a-z0-9-] by the engine) and the theme id, never from the project name.
 
-import { EXPORT_THEMES, THEME_ROW_FORMATS, isThemeRowFormat, themeHasRow, themeHasPage } from '../../src/data/exportThemes.js'
+import { EXPORT_THEMES, THEME_ROW_FORMATS, isThemeRowFormat, themeHasRow, themeHasPage, isV2ExportTheme } from '../../src/data/exportThemes.js'
 import { assertThemeAccess, FREE_EDITION_PAGES } from './themeAccess.js'
 
 export const MAX_THEME_BODY_CHARS = 256 * 1024
@@ -59,6 +59,8 @@ const THEMES = Object.freeze({
   '36-doorlist': () => import('./exportThemes/themes/36-doorlist/index.js'),
   '37-market-day': () => import('./exportThemes/themes/37-market-day/index.js'),
 })
+// The guideline kits (38 to 42) are drawn by their own library, not the engine: api/_lib/exportThemes/v2/index.js.
+const v2Kits = () => import('./exportThemes/v2/index.js')
 
 export async function loadEngine() {
   const [brandMod, pages, doc, files, book, loaders, validate, styleguide, guideLayout] = await Promise.all([
@@ -97,7 +99,7 @@ function leaveOut(err, what) {
 
 // THE FREE EDITION (themeAccess.js): at most FREE_EDITION_PAGES pages, each carrying the credit line. The credit is placed inside every
 // page frame (.pg, which the engine sizes and positions), on a plate of its own so it reads on any page colour. Pro never gets it.
-export const FREE_CREDIT = 'Made with UIL4B'
+export const FREE_CREDIT = 'Made with UI L4B'
 const CREDIT_CSS = '<style>.uil4b-credit{position:absolute;right:16px;bottom:12px;z-index:2147483647;margin:0;padding:3px 8px;border-radius:4px;'
   + 'background:rgba(255,255,255,.92);color:#16181d;font:500 12px/1.4 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:0;pointer-events:none}</style>'
 const PAGE_FRAME = /<([a-z][a-z0-9]*)\b([^>]*\bclass="(?:[^"]*\s)?pg(?:\s[^"]*)?"[^>]*)>/g
@@ -216,6 +218,15 @@ export function siteBrand(brand) {
   return { ...brand, name: SITE_NAME, logo: { ...brand.logo, showcase: { ...brand.logo.showcase, wordmark: SITE_NAME } } }
 }
 
+// A guideline kit's guidelines: the book as a print document, or its website (index.html and assets/) as a zip. The Free edition
+// (fewer pages, the credit on each) is the kit's own, so the engine's page cap and credit plate are not applied over it.
+async function v2Export(E, { theme, format, design, page, brand, free, dir }) {
+  const { renderV2Export } = await v2Kits()
+  if (format === 'pdf') return { html: withCsp((await renderV2Export({ theme, format, brand, design, page, free })).html) }
+  const { files } = await renderV2Export({ theme, format: 'html', brand: siteBrand(brand), design, page, free })
+  return { name: `${dir}.zip`, zip: await zipOf(E, files, dir) }
+}
+
 /** Builds one export. Returns { zip: Buffer, name } or { html } (a print document, with its CSP meta). */
 export async function renderThemeExport({ theme, row, format, design, projectName, page, skeleton = false, freeEdition = false }, engine) {
   const opts = { skeleton: skeleton === true, ...(page === undefined ? {} : { page }) }
@@ -227,6 +238,7 @@ export async function renderThemeExport({ theme, row, format, design, projectNam
   // Only these two values leave the request. The date defaults, and no brand object from the client reaches the engine.
   const brand = E.projectToBrand({ design, projectName })
   const slug = brand.slug
+  if (isV2ExportTheme(theme)) return v2Export(E, { theme, format, design, page, brand, free, dir: `${slug}-brand-guidelines-${theme}${tag}` })
   const T = await THEMES[theme]()
   const dirs = { guide: `${slug}-brand-guidelines-${theme}${tag}`, kit: `${slug}-ui-kit-${theme}${tag}` }
   if (row === 'ui-kit') {
@@ -268,6 +280,10 @@ export async function renderThemeExport({ theme, row, format, design, projectNam
 export async function renderThemePage({ theme, kind, page, size, design, projectName, skeleton = false }, engine) {
   const E = engine || await loadEngine()
   const brand = E.projectToBrand({ design, projectName })
+  if (isV2ExportTheme(theme)) {
+    const { renderV2Page } = await v2Kits()
+    return { html: withCsp((await renderV2Page({ theme, brand, design, page, size })).html) }
+  }
   const T = await THEMES[theme]()
   if (kind === 'book') return { html: withCsp(bookPrint(E, T, brand, brand.slug)) }
   const ctx = E.makeCtx(T, 'slot', kind, E.loaders, brand, { skeleton: skeleton === true, ...(size === undefined ? {} : { page: size }) })

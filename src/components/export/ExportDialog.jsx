@@ -399,6 +399,7 @@ export default function ExportDialog({ onClose, preset, projectId }) {
             <ExportDock
               cat={cat}
               file={pick.file}
+              theme={theme}
               busy={busy}
               stage={runner.stage}
               error={runner.error || localError}

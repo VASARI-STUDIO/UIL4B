@@ -2,7 +2,7 @@
 //
 // The rule: every Pro theme, format and page is checked on the server, against the Firebase ID token and the plan in the account's own
 // user document. A Free account gets 403 and no file, with one exception: the guidelines and the style guide of a Pro theme are served
-// as the free edition, cut on the server to seven pages with "Made with UIL4B" on every page. The UI kit, the book, the whole page set
+// as the free edition, cut on the server to seven pages with "Made with UI L4B" on every page. The UI kit, the book, the whole page set
 // and a copy without the credit stay Pro. Nothing the request or the page carries (a flag, a stored key, a query string, an edited
 // body) can unlock Pro or the whole edition.
 //
@@ -55,9 +55,13 @@ const isFree = (theme, row) => ['25-label', '27-swissfield', '33-flyleaf'].inclu
 // The free edition, written out too: the guidelines (row slides) and the style guide (row guide) of a Pro theme, seven pages at most.
 const FREE_EDITION_ROWS = ['slides', 'guide']
 const FREE_EDITION_PAGES = 7
+// The guideline kits draw a Free edition of their own (twelve pages, the kit's website as the HTML): 473-export-v2-kits-dialog and
+// tests/unit/export-v2-kits.test.js hold it, so the seven-page walk below leaves them out.
+const KITS = ['38-foundry', '39-dispatch', '40-doorlist', '41-harvest', '42-fieldwork']
 const PRO_COMBOS = []
 const FREE_EDITION_COMBOS = []
 for (const { id: theme } of EXPORT_THEMES) {
+  if (KITS.includes(theme)) continue
   for (const [row, formats] of Object.entries(THEME_ROW_FORMATS)) {
     if (!themeHasRow(theme, row) || isFree(theme, row)) continue
     for (const format of formats) (FREE_EDITION_ROWS.includes(row) ? FREE_EDITION_COMBOS : PRO_COMBOS).push({ theme, row, format })
@@ -149,8 +153,8 @@ function expectRefusal(r, what) {
 // A page frame (an element whose class list holds "pg") and the free credit drawn on it. The phone edition's own credit line carries a
 // second class, so it is not counted as a page's credit.
 const FRAME = /<[a-z][a-z0-9]*\b[^>]*\bclass="(?:[^"]*\s)?pg(?:\s[^"]*)?"[^>]*>/g
-const CREDIT = 'Made with UIL4B'
-const PAGE_CREDIT = /<p class="uil4b-credit">Made with UIL4B<\/p>/g
+const CREDIT = 'Made with UI L4B'
+const PAGE_CREDIT = /<p class="uil4b-credit">Made with UI L4B<\/p>/g
 const countOf = (text, re) => (text.match(re) || []).length
 
 /** The html and markdown documents in one answer the server gave: a print document, the files of a zip, or a markdown file. */
@@ -185,7 +189,7 @@ async function expectFreeEdition(entry, what) {
     expect(countOf(doc, /<[a-z][a-z0-9]*\b[^>]*\sdata-page="/g), what + ', ' + name + ': every named page is a frame').toBe(frames)
     // a style guide site shows its phone edition below the screen break, where the frames are hidden: it carries a credit of its own
     if (doc.includes('class="sg-screen')) {
-      expect(countOf(doc, /<p class="uil4b-credit uil4b-credit--screen">Made with UIL4B<\/p>/g), what + ', ' + name + ': the phone edition credit').toBe(1)
+      expect(countOf(doc, /<p class="uil4b-credit uil4b-credit--screen">Made with UI L4B<\/p>/g), what + ', ' + name + ': the phone edition credit').toBe(1)
       expect(doc.indexOf('uil4b-credit--screen">'), what + ', ' + name + ': the phone credit before the pages').toBeLessThan(doc.indexOf('<div class="sg-pages">'))
     }
   }

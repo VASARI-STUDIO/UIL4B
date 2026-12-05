@@ -20,7 +20,7 @@ export const NAMES = {
 };
 
 // Every Flyleaf page carries a small credit line when the edition is the skeleton (the Free plan); the full edition has none.
-export const CREDIT = 'Made with UIL4B';
+export const CREDIT = 'Made with UI L4B';
 
 // The colours a page draws from: the light roles, with the text on each one measured.
 export function palette(ctx) {

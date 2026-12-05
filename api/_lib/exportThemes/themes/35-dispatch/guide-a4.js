@@ -42,7 +42,7 @@ function stub(ctx, id, t) {
     + at(40, 1051, 120, 24, timeOf(n), { cls: 'm20' })
     + at(40, 1079, 120, 18, `${pad(n)}/${pad(N)}`, { cls: 'm13 q' })
     + svgAt(0, 0, 794, 1123, barcodeRects(codeOf(ctx, id), 184, 1051, 400, 48, { colour: t.ink }))
-    + (free ? at(R - 100, 1040, 100, 14, '<span class="lb" style="font-size:10px;line-height:14px;display:block;text-align:right">Made with UIL4B</span>') : '')
+    + (free ? at(R - 100, 1040, 100, 14, '<span class="lb" style="font-size:10px;line-height:14px;display:block;text-align:right">Made with UI L4B</span>') : '')
     + at(R - mw, free ? 1067 : 1059, mw, mh, html);
 }
 export function label(ctx, id, ground, body) {

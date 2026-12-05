@@ -16,7 +16,9 @@ export default defineConfig([
   // gitignored, so CI never sees them — but a local run linted all ten and
   // reported 3,760 errors in minified vendor chunks, which buried the six real
   // ones and let a lint failure reach CI that a local run should have caught.
-  globalIgnores(['dist', 'dist-*', 'public', '.claude/worktrees/**', '.agents/**', 'api/_lib/pro/**']),
+  // `api/_lib/exportThemes/fonts/v2/` is the guideline kits' code, copied in whole by scripts/sync-v2-kits.mjs and replaced on every sync, so
+  // it is checked where it is written; api/_lib/exportThemes/v2/index.js, the app code in front of it, is linted here.
+  globalIgnores(['dist', 'dist-*', 'public', '.claude/worktrees/**', '.agents/**', 'api/_lib/pro/**', 'api/_lib/exportThemes/fonts/v2/**']),
   {
     files: ['**/*.{js,jsx}'],
     extends: [

@@ -31,7 +31,8 @@ import { previewPagesFor } from '../../src/config/exportPreviewData.js'
 const GUIDE_PREVIEW = { guideCover: 'cover', guidePalette: 'palette' }
 
 const THEMES = {}
-for (const { id } of EXPORT_THEMES) THEMES[id] = await import(`../../api/_lib/exportThemes/themes/${id}/index.js`)
+// a guideline kit (v2) is drawn by api/_lib/exportThemes/v2 and its website is the whole book, never brand-guidelines.html
+for (const { id, v2 } of EXPORT_THEMES) THEMES[id] = v2 ? { guideSite: true } : await import(`../../api/_lib/exportThemes/themes/${id}/index.js`)
 
 // An empty project: no design, no name.
 const EMPTY = {}
@@ -76,7 +77,7 @@ const SAMPLE_NAMES = Object.values(BRANDS).map((b) => b.data.name)
 // "Margin 56 px" is the grid's own label on the layout pages, not the sample brand called Margin, so a number after a name is let through.
 const hasWord = (text, word) => new RegExp(`(^|[^A-Za-z])${word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?! \\d)([^A-Za-z]|$)`).test(text)
 
-for (const { id: theme } of EXPORT_THEMES) {
+for (const { id: theme, hidden } of EXPORT_THEMES) {
   const T = THEMES[theme]
   const premium = Boolean(T.guideSite)
 
@@ -91,7 +92,8 @@ for (const { id: theme } of EXPORT_THEMES) {
   }
 
   if (themeHasRow(theme, 'slides')) {
-    test(`${theme}: the dialog's guidelines pages are the ones this file checks`, () => {
+    // a hidden theme is not in the dialog, so it has no preview pages to map
+    if (!hidden) test(`${theme}: the dialog's guidelines pages are the ones this file checks`, () => {
       assert.deepEqual(previewPagesFor(theme, 'guidelines').map((p) => p.id).sort(), Object.keys(GUIDE_PREVIEW).sort())
     })
 
