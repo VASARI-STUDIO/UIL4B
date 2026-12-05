@@ -12,8 +12,10 @@ const page = read('src/pages/GradientUseFirst.jsx')
 
 test('the page reports an export to the activation hook in exactly one place', () => {
   assert.equal(page.match(/onExport\?\.\(/g).length, 1)
-  // ...and only after the clipboard write succeeded.
-  assert.match(page, /const ok = await copyText\(text\)\n\s*if \(ok\) onExport\?\.\(text, \{ written: true \}\)/)
+  // The host's copy writes the clipboard and counts the export; the page treats only
+  // a true result as copied, and with no host writes the clipboard itself.
+  assert.match(page, /export default function GradientUseFirst\(\{ onCopy, onExport = onCopy,/)
+  assert.match(page, /if \(!onExport\) return copyText\(text\)\r?\n\s*return \(await onExport\?\.\(text\)\) === true/)
 })
 
 test('the wrapper seeds a hand-off first, then ?preset=, then the saved gradient', () => {

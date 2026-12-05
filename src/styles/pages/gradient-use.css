@@ -333,17 +333,22 @@ dialog.gu-dlg.gu-is-closing{animation:gu-pgout 150ms cubic-bezier(.4,0,1,1) both
 .gu-sheet .gu-tl-btn--accent{height:44px}
 
 @media (prefers-reduced-motion:reduce){
-  .gu-sheet,.gu-menu,dialog.gu-dlg,.gu-toast,.gu-frame.gu-sw-fade{animation:none!important;transition:none!important}
-  .gu-rail.gu-travel .gu-h{transition:none}
-  .gu-frame .gu-bg.gu-old{transition:opacity 120ms linear}
-  .gu-tl-pill:active,.gu-tl-btn:active,.gu-tile:active .gu-tt,.gu-chip:active{transform:none}
+  html:not([data-reduced-motion="false"]) .gu-sheet,html:not([data-reduced-motion="false"]) .gu-menu,html:not([data-reduced-motion="false"]) dialog.gu-dlg,html:not([data-reduced-motion="false"]) .gu-toast,html:not([data-reduced-motion="false"]) .gu-frame.gu-sw-fade{animation:none!important;transition:none!important}
+  html:not([data-reduced-motion="false"]) .gu-rail.gu-travel .gu-h{transition:none}
+  html:not([data-reduced-motion="false"]) .gu-frame .gu-bg.gu-old{transition:opacity 120ms linear}
+  html:not([data-reduced-motion="false"]) .gu-tl-pill:active,html:not([data-reduced-motion="false"]) .gu-tl-btn:active,html:not([data-reduced-motion="false"]) .gu-tile:active .gu-tt,html:not([data-reduced-motion="false"]) .gu-chip:active{transform:none}
 }
+html[data-reduced-motion="true"] .gu-sheet,html[data-reduced-motion="true"] .gu-menu,html[data-reduced-motion="true"] dialog.gu-dlg,html[data-reduced-motion="true"] .gu-toast,html[data-reduced-motion="true"] .gu-frame.gu-sw-fade{animation:none!important;transition:none!important}
+html[data-reduced-motion="true"] .gu-rail.gu-travel .gu-h{transition:none}
+html[data-reduced-motion="true"] .gu-frame .gu-bg.gu-old{transition:opacity 120ms linear}
+html[data-reduced-motion="true"] .gu-tl-pill:active,html[data-reduced-motion="true"] .gu-tl-btn:active,html[data-reduced-motion="true"] .gu-tile:active .gu-tt,html[data-reduced-motion="true"] .gu-chip:active{transform:none}
 .gu-rail{background-color:var(--v3-ground)}
 .gu-wash.gu-old{inset:0 0 auto 0;height:38%;z-index:1;transition:opacity 240ms var(--v3-ease)}
 .gu-frame.gu-phone .gu-wash.gu-old{height:34%}
 .gu-wash.gu-old.gu-gone{opacity:0}
 .gu-sq{color:var(--tc)}
-.gu-rail .gu-h:focus-visible,.gu-pt:focus-visible,.gu-cdot:focus-visible{outline:2px solid var(--v3-ink);outline-offset:2px;border-radius:50%}
+.gu-rail .gu-h{border-radius:50%}
+.gu-rail .gu-h:focus-visible,.gu-pt:focus-visible,.gu-cdot:focus-visible{outline:2px solid var(--v3-ink);outline-offset:2px}
 .gu-rail .gu-h:focus-visible{outline:0}.gu-rail .gu-h:focus-visible::after{outline:2px solid var(--v3-ink);outline-offset:3px}
 .gu-tl-back{display:none}
 .gu-tiles{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 6px}
@@ -382,7 +387,8 @@ dialog.gu-dlg.gu-is-closing{animation:gu-pgout 150ms cubic-bezier(.4,0,1,1) both
 .gu-toasts:not(:popover-open){display:none}
 .gu-panel-foot .gu-code{max-height:57px;overflow:auto;scrollbar-width:thin}
 @media (min-height:900px){.gu-panel-foot .gu-code{max-height:112px}}
-@media (prefers-reduced-motion:reduce){.gu-page button,.gu-tt,.gu-chip,.gu-tl-pill,.gu-tile,.gu-tile .gu-tt{transition-property:background-color,color,border-color,box-shadow,opacity!important}}
+@media (prefers-reduced-motion:reduce){html:not([data-reduced-motion="false"]) .gu-page button,html:not([data-reduced-motion="false"]) .gu-tt,html:not([data-reduced-motion="false"]) .gu-chip,html:not([data-reduced-motion="false"]) .gu-tl-pill,html:not([data-reduced-motion="false"]) .gu-tile,html:not([data-reduced-motion="false"]) .gu-tile .gu-tt{transition-property:background-color,color,border-color,box-shadow,opacity!important}}
+html[data-reduced-motion="true"] .gu-page button,html[data-reduced-motion="true"] .gu-tt,html[data-reduced-motion="true"] .gu-chip,html[data-reduced-motion="true"] .gu-tl-pill,html[data-reduced-motion="true"] .gu-tile,html[data-reduced-motion="true"] .gu-tile .gu-tt{transition-property:background-color,color,border-color,box-shadow,opacity!important}
 .gu-panel-foot .gu-code{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;max-height:none;padding:8px 12px}
 @media (min-height:900px){.gu-panel-foot .gu-code{-webkit-line-clamp:4;line-clamp:4;max-height:none}}
 @media (max-width:767px){
@@ -423,7 +429,8 @@ dialog.gu-dlg.gu-is-closing{animation:gu-pgout 150ms cubic-bezier(.4,0,1,1) both
 @media (hover:hover){.gu-use:hover .gu-th,.gu-chip:hover,.gu-tile:hover .gu-tt{filter:none}}
 .gu-use:focus-visible .gu-th,.gu-chip:focus-visible,.gu-tile:focus-visible .gu-tt,.gu-tile[aria-pressed="true"] .gu-tt{filter:none}
 .gu-chip{width:24px;height:24px}
-@media (prefers-reduced-motion:reduce){.gu-use .gu-th,.gu-chip,.gu-tile .gu-tt{transition-property:filter,background-color,box-shadow!important}}
+@media (prefers-reduced-motion:reduce){html:not([data-reduced-motion="false"]) .gu-use .gu-th,html:not([data-reduced-motion="false"]) .gu-chip,html:not([data-reduced-motion="false"]) .gu-tile .gu-tt{transition-property:filter,background-color,box-shadow!important}}
+html[data-reduced-motion="true"] .gu-use .gu-th,html[data-reduced-motion="true"] .gu-chip,html[data-reduced-motion="true"] .gu-tile .gu-tt{transition-property:filter,background-color,box-shadow!important}
 
 .gu-frame.gu-tall .gu-hero{grid-template-columns:1fr;grid-template-rows:56fr 44fr}
 .gu-frame.gu-tall .gu-hero[data-side="right"]{grid-template-columns:1fr;grid-template-rows:44fr 56fr}
@@ -466,7 +473,8 @@ dialog.gu-dlg.gu-is-closing{animation:gu-pgout 150ms cubic-bezier(.4,0,1,1) both
 .gu-stagebox>.gu-scene>.gu-frame,.gu-stagebox>.gu-scene>.gu-wall{grid-area:1/1}
 .gu-basedot{flex:none;width:14px;height:14px;border-radius:50%;background:var(--c);box-shadow:inset 0 0 0 1px var(--v3-outl)}
 .gu-scene[data-fade] .gu-frame{animation:gu-fade 180ms var(--v3-ease) both}
-@media (prefers-reduced-motion:reduce){.gu-scene[data-fade] .gu-frame{animation:none}}
+@media (prefers-reduced-motion:reduce){html:not([data-reduced-motion="false"]) .gu-scene[data-fade] .gu-frame{animation:none}}
+html[data-reduced-motion="true"] .gu-scene[data-fade] .gu-frame{animation:none}
 .gu-uses-h{margin:0}
 @media (max-width:1099px) and (min-width:768px){
   .gu-use .gu-th{display:none}

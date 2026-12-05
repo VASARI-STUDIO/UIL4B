@@ -10,7 +10,7 @@ import LegacyGradientsPrompt from '../components/LegacyGradientsPrompt'
 import StopTintMenu from '../components/tool/StopTintMenu'
 import { decodeGradientParams } from '../data/gradientGallery'
 import { USES, USE_ORDER, capsFor } from '../utils/gradientCapabilities.js'
-import { paletteFromDesign } from '../utils/gradientPalette.js'
+import { paletteFromDesign } from '../utils/gradientSwatches.js'
 import { allPresets, presetGroups, stateFromPreset, STARTERS } from '../utils/gradientPresets.js'
 import { contrastLow, inspectorFor, sceneContrast, stateFromHandoff, stateFromSaved, toSavedGradient } from '../utils/gradientUseModel.js'
 import { ContrastChip } from '../components/gradient/ContrastChip.jsx'
@@ -369,7 +369,7 @@ const ACCOUNT_REASONS = { svg: 'download this gradient as an SVG', png: 'downloa
  * The routed gradient page: the page above, joined to the account, the project's palette
  * and saved gradient, the Pro prompts and the hand-off links.
  */
-export default function GradientUseFirst({ onExport, toast }) {
+export default function GradientUseFirst({ onCopy, onExport = onCopy, toast }) {
   const { design, setGradient } = useProject()
   const { isPro } = useSubscription()
   const { user } = useAuth()
@@ -422,10 +422,11 @@ export default function GradientUseFirst({ onExport, toast }) {
     return requireExportAccount(ACCOUNT_REASONS[kind])
   }, [signedOut, requireExportAccount])
 
+  // Copy goes through onExport (CreateTool's copy writes the clipboard and counts the
+  // export); with no host, the page writes the clipboard itself.
   const writeCode = useCallback(async (text) => {
-    const ok = await copyText(text)
-    if (ok) onExport?.(text, { written: true })
-    return ok
+    if (!onExport) return copyText(text)
+    return (await onExport?.(text)) === true
   }, [onExport])
 
   return <GradientPage

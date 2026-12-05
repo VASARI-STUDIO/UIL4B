@@ -168,8 +168,8 @@ export default function CreateTool({ toast }) {
   // A route absent from ACTIVATION_EXPORTS gets a plain copy and no event,
   // rather than an invented one.
   const activationId = ACTIVATION_EXPORTS[normPath(location.pathname)] || null
-  const exportCopy = useCallback(async (value, opts) => {
-    const ok = await copy(value, opts)
+  const exportCopy = useCallback(async (value) => {
+    const ok = await copy(value)
     if (ok === true && activationId) {
       try { trackActivation(activationId, 'export') } catch { /* never break a copy */ }
     }
