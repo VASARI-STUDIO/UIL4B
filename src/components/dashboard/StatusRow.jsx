@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../../contexts/AuthContext'
-import { useLoginPrompt } from '../../contexts/LoginPromptContext'
 
 // The 24px line above the title: the greeting, or the offline note in its place. It reserves its height
 // while the account is still resolving, so nothing moves when it fills.
@@ -9,7 +8,7 @@ import { useLoginPrompt } from '../../contexts/LoginPromptContext'
 //   signed in, a name     Welcome back, Alex.   (Welcome, Alex. in the first ten minutes of the account)
 //   signed in, no name    Welcome back.  + Add your name (a small form: saves to the profile; "Not now" hides the
 //                         ask for 30 days)
-//   signed out            Hey, you look new around here.  + Tell us your name (opens sign-up)
+//   signed out            Hey, you look new around here.  (no ask: a name is asked for once there is an account to keep it)
 const FIRST_VISIT_MS = 10 * 60_000
 const ASKED_KEY = 'uil4b-name-ask-until'
 const THIRTY_DAYS = 30 * 86_400_000
@@ -96,7 +95,6 @@ function Greeting({ hello, first }) {
 
 export function StatusRow({ resolving, signedOut, offline }) {
   const { profileName, accountCreatedAt } = useAuth()
-  const { openLogin } = useLoginPrompt()
   const [now] = useState(() => Date.now())
 
   let content = null
@@ -111,7 +109,6 @@ export function StatusRow({ resolving, signedOut, offline }) {
     content = (
       <div className="db-greetw" data-testid="greeting">
         <p>Hey, you look new around here.</p>
-        <button type="button" className="db-textbtn" onClick={() => openLogin({ signup: true })}>Tell us your name</button>
       </div>
     )
   } else if (!resolving) {
