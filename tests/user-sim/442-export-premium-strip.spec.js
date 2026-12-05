@@ -225,7 +225,8 @@ test.describe('a chosen strip card keeps a focus ring', () => {
   test('Tab to the chosen card: an outline set apart from its border', async ({ page }) => {
     watch(page, 'a keyboard user on a chosen strip card')
     const panel = await open(page, { plan: 'pro', file: 'guidelines', size: WIDTHS[0].size })
-    const keynote = strip(panel).filter({ hasText: 'Fieldwork' })
+    // The first card on the strip: Tab from "See all" lands on it.
+    const keynote = strip(panel).first()
     await keynote.click()
     await seeAll(panel).focus()
     await page.keyboard.press('Tab')
