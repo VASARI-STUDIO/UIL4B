@@ -168,3 +168,6 @@ html[data-reduced-motion="true"] .kb-pimg.is-in { animation: kb-fade 120ms linea
   .hsc-kits .kb-sheet { margin-top: 40px; }
   .hsc-row--kits { --hsc-ph: 132px; }
 }
+
+/* Studio kits row: captions wrap, so a long sample-brand line never runs into the next tile */
+.hsc-row--kits .hsc-cap2 { white-space: normal; }
