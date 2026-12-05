@@ -2872,12 +2872,20 @@ function IconCustomizer({ icon, addMode, isPro, planKnown, saveLimit = Infinity,
     const scroller = document.getElementById('ied-scroll')
     const target = document.getElementById(sectionId)
     if (!scroller || !target) return
+    // The tapped tab stays current while its own scroll runs: the scroll passes the sections above it.
+    if (id) {
+      jumpHoldRef.current = id
+      const release = () => { if (jumpHoldRef.current === id) jumpHoldRef.current = '' }
+      scroller.addEventListener('scrollend', release, { once: true })
+      setTimeout(release, 1200)
+    }
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     scroller.scrollTo({ top: scroller.scrollTop + target.getBoundingClientRect().top - scroller.getBoundingClientRect().top - 8, behavior: reduced ? 'auto' : 'smooth' })
     target.querySelector(focusSel)?.focus({ preventScroll: true })
   }
   // The tabs under the card read the sheet's position (aria-current follows the scroll).
   const [jumpCur, setJumpCur] = useState('')
+  const jumpHoldRef = useRef('')
   const jumps = [
     ...(colourRow !== 'none' ? [{ id: 'colour', label: 'Colour', value: '', section: 'ied-sec-colour', focus: '.ied-chip, .ied-chips button', aria: 'Go to Colour' }] : []),
     ...(isStroke ? [
@@ -3045,11 +3053,16 @@ function IconCustomizer({ icon, addMode, isPro, planKnown, saveLimit = Infinity,
           data-hide={savePickerOpen ? 'true' : undefined}
           inert={savePickerOpen || (splitOpen && onSheet) || undefined}
           onScroll={onSheet && activeIcon ? (e) => {
-            const box = e.currentTarget.getBoundingClientRect()
+            if (jumpHoldRef.current) return
+            const sc = e.currentTarget
+            const box = sc.getBoundingClientRect()
+            // At the foot of the sheet the last sections cannot reach the top: the lowest one in view is current.
+            const atEnd = sc.scrollTop + sc.clientHeight >= sc.scrollHeight - 2
             let cur = jumps[0]?.id
             for (const j of jumps) {
               const el = document.getElementById(j.section)
-              if (el && el.getBoundingClientRect().top - box.top <= 48) cur = j.id
+              const top = el ? el.getBoundingClientRect().top - box.top : Infinity
+              if (top <= 48 || (atEnd && top < box.height)) cur = j.id
             }
             if (cur && cur !== jumpCur) setJumpCur(cur)
           } : undefined}

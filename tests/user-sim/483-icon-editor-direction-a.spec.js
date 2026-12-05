@@ -154,8 +154,22 @@ test.describe('phone tabs', () => {
     const { ctx, page } = await open(browser, { width: 390, height: 844 })
     const tabs = page.getByRole('group', { name: 'Jump to a setting' })
     const rotate = tabs.getByRole('button', { name: /^Go to Rotate/ })
+    // Sample the tab on every frame through the scroll it starts: the sections it passes must not take
+    // "current" from it, and it keeps it once the scroll stops at the foot of the sheet.
+    const watchCurrent = page.evaluate(() => new Promise((resolve) => {
+      const seen = []
+      const end = performance.now() + 1500
+      const tick = () => {
+        const b = document.querySelector('[aria-label^="Go to Rotate"]')
+        if (b?.getAttribute('aria-current') === 'true' || seen.length) seen.push(b?.getAttribute('aria-current') ?? 'none')
+        if (performance.now() < end) requestAnimationFrame(tick)
+        else resolve(seen)
+      }
+      requestAnimationFrame(tick)
+    }))
     await rotate.tap()
     await expect(rotate).toHaveAttribute('aria-current', 'true')
+    expect((await watchCurrent).filter((v) => v !== 'true'), 'Rotate lost "current" while its own scroll ran').toEqual([])
     await expect.poll(async () => {
       const [sec, scroller] = [await page.locator('#ied-sec-rotate').boundingBox(), await page.locator('#ied-scroll').boundingBox()]
       return sec.y >= scroller.y - 1 && sec.y + 20 <= scroller.y + scroller.height
