@@ -32,13 +32,13 @@ test('any other src value is not a link', () => {
   assert.equal(decodeGradientParams(p).link, false)
 })
 
-test('the generator marks only the person’s own gradient as a link, and opens a link editable', () => {
-  const src = read('src/pages/GradientGenerator.jsx')
-  assert.match(src, /src: fromLibrary \? undefined : 'link'/)
-  assert.match(src, /setFromLibrary\(!incoming\.link\)/)
-  const handOff = src.match(/\[('preset'[^\]]*)\]\.forEach\(k => next\.delete\(k\)\)/)
-  assert.ok(handOff, 'the hand-off keys are cleared from the address bar')
+test('the page copies its own gradient as a link, and the hand-off keys leave the address bar', () => {
+  assert.match(read('src/components/gradient/SaveShare.jsx'), /gi: saved\.space,[\s\S]*?src: 'link',/)
+  const page = read('src/pages/GradientUseFirst.jsx')
+  const handOff = page.match(/const HANDOFF_PARAMS = \[([^\]]*)\]/)
+  assert.ok(handOff, 'the hand-off keys are listed')
   for (const k of ['gi', 'gc', 'src']) assert.ok(handOff[1].includes(`'${k}'`), `${k} leaves the address bar with the other hand-off keys`)
+  assert.match(page, /HANDOFF_PARAMS\.forEach\(\(k\) => next\.delete\(k\)\)/)
 })
 
 /* ── the migration reads the key after the listing ───────────────────────── */
@@ -111,7 +111,7 @@ test('a stash is found by a remount until something clears it, and is consumed o
 })
 
 test('the sign-in resolving no longer clears the stash; a save, a cancel or a closed menu does', () => {
-  for (const file of ['src/pages/GradientGenerator.jsx', 'src/pages/PaletteBuilder.jsx']) {
+  for (const file of ['src/components/gradient/SaveShare.jsx', 'src/pages/PaletteBuilder.jsx']) {
     const src = read(file)
     const start = src.indexOf('const doSave = async')
     const doSave = src.slice(start, src.indexOf('setPendingSave(name)', start))
@@ -119,12 +119,12 @@ test('the sign-in resolving no longer clears the stash; a save, a cancel or a cl
     assert.match(doSave, /if \(!signedIn\) \{ clearPendingSave\(\)/, `${file}: a cancelled sign-in clears it`)
     assert.match(doSave, /if \(!saveOpenRef\.current\) \{ clearPendingSave\(\)/, `${file}: a closed menu clears it`)
   }
-  const gradient = read('src/pages/GradientGenerator.jsx')
+  const gradient = read('src/components/gradient/SaveShare.jsx')
   // Inside closeSave itself, not anywhere after it in the file.
   const closeSave = gradient.slice(gradient.indexOf('const closeSave = useCallback'), gradient.indexOf('saveTriggerRef.current?.focus()'))
   assert.match(closeSave, /clearPendingSave\(\)/, 'closing the gradient menu drops the stash')
   // The save that runs once the account is known clears it before it saves (browser: spec 169, "the sign-up stash").
-  for (const file of ['src/pages/GradientGenerator.jsx', 'src/pages/PaletteBuilder.jsx']) {
+  for (const file of ['src/components/gradient/SaveShare.jsx', 'src/pages/PaletteBuilder.jsx']) {
     const src = read(file)
     const effect = src.slice(src.indexOf('if (pendingSave == null || !canSaveProjects'))
     assert.match(effect.slice(0, effect.indexOf('saveProject(pendingSave)')), /clearPendingSave\(\)/, `${file}: the waiting save clears the stash as it runs`)
@@ -140,7 +140,7 @@ test('Save is disabled while the account loads, on both tools', () => {
   const menu = read('src/components/tool/SaveShareMenu.jsx')
   assert.match(menu, /disabled=\{busy\}/)
   assert.match(menu, /if \(busy\) return/)
-  assert.match(read('src/pages/GradientGenerator.jsx'), /busy=\{authLoading\}/)
+  assert.match(read('src/components/gradient/SaveShare.jsx'), /busy=\{authLoading\}/)
   assert.match(read('src/pages/PaletteBuilder.jsx'), /busy=\{authLoading\}/)
 })
 
@@ -154,7 +154,7 @@ test('a repeat Save with the refusal showing refocuses the field and remounts th
 })
 
 test('a name refusal with the page open drops the sign-up stash, on both tools', () => {
-  for (const file of ['src/pages/GradientGenerator.jsx', 'src/pages/PaletteBuilder.jsx']) {
+  for (const file of ['src/components/gradient/SaveShare.jsx', 'src/pages/PaletteBuilder.jsx']) {
     const src = fs.readFileSync(file, 'utf8')
     assert.match(src, /if \(!name\) \{ clearPendingSave\(\); setSaveNameError\(/, file)
   }

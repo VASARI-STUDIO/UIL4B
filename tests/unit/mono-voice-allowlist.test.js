@@ -180,14 +180,10 @@ const ALLOWED = {
     '.plb-imgslot-hex': 'hex',
     '.plb-loupe-hex': 'hex',
   },
-  'pages/gradient.css': {
-    '.grd .grd-code-text': 'code',
-    '.grd .grd-fx-cap-hexes': 'hex',
-    '.grd .grd-gen-hex': 'hex',
-    '.grd .grd-hex': 'hex',
-    '.grd .grd-spec-hex': 'hex',
-    '.grd .grd-spec-hexes': 'hex',
-    '.grd .grd-stop-hex': 'hex',
+  'pages/gradient-use.css': {
+    '.gu-field--hex': 'hex',
+    '.gu-code': 'code',
+    '.gu-codecard': 'code',
   },
   'pages/help-router.css': {
     '.hlr-seed-hex': 'hex',
