@@ -318,7 +318,8 @@ test('the landing frame: anchors in order, one banner, one main, one footer, no 
   assert.match(PAGE, /<SpectrumFooter[^>]*\bhome\b/, 'the homepage no longer asks for the home footer')
   assert.ok(!/<SpectrumFooter[^>]*\breveal\b/.test(PAGE), 'the homepage footer turned the curtain reveal back on')
   // The footer's PROJECT column links to the page's own sections, by anchor.
-  for (const hash of ['#bookmarks', '#try', '#exports', '#examples', '#plans']) {
+  // Plans is not among them: the Explore column's /plans is the footer's one Plans link.
+  for (const hash of ['#bookmarks', '#try', '#exports', '#examples']) {
     assert.ok(FOOTER.includes(`'${hash}'`), `the footer no longer links ${hash}`)
     assert.ok(MOUNTED.includes(`id="${hash.slice(1)}"`), `${hash} has no target on the page`)
   }

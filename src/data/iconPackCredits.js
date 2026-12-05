@@ -205,7 +205,7 @@ export const ICON_PACK_CREDITS = {
   // ── Two more CC-BY sets. Both are Pro, which changes who sees them and
   //    changes nothing about what is owed when they do. ──
   twemoji: { name: 'Twemoji', author: 'Twitter, Inc and other contributors', url: 'https://github.com/jdecked/twemoji', copyright: 'Copyright (c) 2014-2021 Twitter; Copyright (c) 2022-present Jason Sofonia & Justine De Caires', spdx: 'CC-BY-4.0' },
-  openmoji: { name: 'OpenMoji', author: 'OpenMoji — the open-source emoji and icon project', url: 'https://openmoji.org/', copyright: 'OpenMoji, the open-source emoji and icon project', spdx: 'CC-BY-SA-4.0' },
+  openmoji: { name: 'OpenMoji', author: 'OpenMoji, the open-source emoji and icon project', url: 'https://openmoji.org/', copyright: 'OpenMoji, the open-source emoji and icon project', spdx: 'CC-BY-SA-4.0' },
   'fluent-emoji': { name: 'Fluent Emoji', author: 'Microsoft Corporation', url: 'https://github.com/microsoft/fluentui-emoji', copyright: 'Copyright (c) Microsoft Corporation.', spdx: 'MIT' },
   noto: { name: 'Noto Emoji', author: 'Google Inc', url: 'https://github.com/googlefonts/noto-emoji', copyright: 'Copyright 2013 Google LLC', spdx: 'Apache-2.0' },
 

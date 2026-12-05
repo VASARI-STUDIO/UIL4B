@@ -159,7 +159,7 @@ lin(191/255)  = 0.5210      <- the inverted channel
         </p>
 
         <Spec
-          source="WCAG 2.2 — SC 1.4.1 Use of Color"
+          source="WCAG 2.2: SC 1.4.1 Use of Color"
           href="https://www.w3.org/TR/WCAG22/#use-of-color"
           level="Level A"
         >
@@ -182,7 +182,7 @@ lin(191/255)  = 0.5210      <- the inverted channel
           answer four different questions.
         </p>
 
-        <Spec source="Media Queries Level 5 — prefers-color-scheme" href={`${MQ5}/#prefers-color-scheme`}>
+        <Spec source="Media Queries Level 5: prefers-color-scheme" href={`${MQ5}/#prefers-color-scheme`}>
           The prefers-color-scheme media feature indicates which color scheme the
           user prefers.
         </Spec>
@@ -193,7 +193,7 @@ lin(191/255)  = 0.5210      <- the inverted channel
           It should only remember an explicit choice after that.
         </p>
 
-        <Spec source="Media Queries Level 5 — prefers-contrast" href={`${MQ5}/#prefers-contrast`}>
+        <Spec source="Media Queries Level 5: prefers-contrast" href={`${MQ5}/#prefers-contrast`}>
           The prefers-contrast media feature detects if the user has requested a
           preference for contrasting colors.
         </Spec>
@@ -205,7 +205,7 @@ lin(191/255)  = 0.5210      <- the inverted channel
           direction.
         </p>
 
-        <Spec source="Media Queries Level 5 — forced-colors" href={`${MQ5}/#forced-colors`}>
+        <Spec source="Media Queries Level 5: forced-colors" href={`${MQ5}/#forced-colors`}>
           The forced-colors media feature detects whether the browser has been
           put into forced colors mode.
         </Spec>
@@ -218,7 +218,7 @@ lin(191/255)  = 0.5210      <- the inverted channel
           does not.
         </p>
 
-        <Spec source="CSS Color Adjustment Level 1 — the color-scheme property" href={`${ADJUST}/#color-scheme-prop`}>
+        <Spec source="CSS Color Adjustment Level 1: the color-scheme property" href={`${ADJUST}/#color-scheme-prop`}>
           The color-scheme property allows an element to indicate which color
           schemes it is designed to be rendered with. These values are negotiated
           with the user&rsquo;s preferences, resulting in a used color scheme that

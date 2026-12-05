@@ -422,7 +422,7 @@ test.describe('feedback page opened from a link', () => {
     await go(page, '/feedback?reason=payment_failed')
     await expect(form(page).locator('#fb-subject')).toHaveValue('Payment failed')
     await expect(form(page).locator('#fb-email')).toHaveAttribute('aria-required', 'true')
-    await expect(form(page).getByText('Required — we need your email to reply.')).toBeVisible()
+    await expect(form(page).getByText('Required. We need your email to reply.')).toBeVisible()
   })
 
   test('signed out with a blank email: the required-email error shows, no Sent, no request', async ({ page }) => {

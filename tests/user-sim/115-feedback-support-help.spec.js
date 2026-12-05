@@ -56,7 +56,7 @@ test.describe('the feedback form for a failed payment', () => {
       await expect(email).toBeVisible()
       await expect(email).toHaveAttribute('required', '')
       await expect(email).toHaveAttribute('aria-required', 'true')
-      await expect(page.getByText('Required — we need your email to reply.')).toBeVisible()
+      await expect(page.getByText('Required. We need your email to reply.')).toBeVisible()
 
       // Signed out there is no account to bill from, so no card link.
       await expect(page.getByRole('link', { name: 'Update your card' })).toHaveCount(0)

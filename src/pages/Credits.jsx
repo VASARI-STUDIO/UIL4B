@@ -61,7 +61,8 @@ const { fonts: FONT_CREDITS, dependencies: DIRECT_DEPENDENCIES, firebase: FIREBA
  *
  * `checkedIn` names the file that would have to change for the credit to go
  * stale, so the assertion in the coverage test and the sentence on the page
- * cannot drift apart. */
+ * cannot drift apart. `builds` names the data file a credit explains; neither
+ * is shown on the page. */
 const ASSET_CREDITS = [
   {
     name: 'Unicode CLDR',
@@ -69,8 +70,9 @@ const ASSET_CREDITS = [
     url: 'https://github.com/unicode-org/cldr-json',
     licenceUrl: 'https://www.unicode.org/license.txt',
     licenceName: 'Unicode licence',
-    used: 'The emoji search index in src/data/emojiIndex.txt is built from CLDR’s English emoji annotations — the names and keywords that let the Emoji Library find one character rather than a whole category.',
+    used: 'The Emoji Library’s search is built from CLDR’s English emoji annotations: the names and keywords that find one character rather than a whole category.',
     checkedIn: 'scripts/build-emoji-index.mjs',
+    builds: 'src/data/emojiIndex.txt',
   },
   {
     name: 'gemoji',
@@ -78,8 +80,9 @@ const ASSET_CREDITS = [
     url: 'https://github.com/github/gemoji',
     licenceUrl: 'https://github.com/github/gemoji/blob/master/LICENSE',
     licenceName: 'MIT',
-    used: 'The chat shortcodes (:wave:) and the Unicode version shown in the Emoji Library’s detail dialog, in src/data/emojiShortcodes.txt, come from GitHub’s gemoji list.',
+    used: 'The chat shortcodes (:wave:) and the Unicode version shown in the Emoji Library’s detail dialog come from GitHub’s gemoji list.',
     checkedIn: 'scripts/build-emoji-meta.mjs',
+    builds: 'src/data/emojiShortcodes.txt',
   },
   {
     name: 'Iconify',
@@ -284,8 +287,7 @@ export default function Credits() {
           its licence asks for it, or because leaving it out would be mean. Every
           row is read from the same tables the product runs on, so a set, a
           typeface or a package cannot ship here uncredited. Every link out of
-          the product — to a project, a licence or a package — opens in a new
-          tab.
+          the product, to a project, a licence or a package, opens in a new tab.
         </p>
       </header>
 
@@ -409,7 +411,7 @@ export default function Credits() {
             <h2 className="crd-h2" id="crd-code">Packages</h2>
             <p className="crd-sec-note">
               The dependencies that reach a browser or a serverless function, with
-              the licence each one declares. Build-time tooling is not listed — it
+              the licence each one declares. Build-time tooling is not listed, as it
               ships to nobody.
             </p>
           </div>
@@ -495,7 +497,7 @@ export default function Credits() {
         table that decides who may browse them, the notices come from the licence
         files served beside the fonts, and the packages come from
         <code>package.json</code>. If something is missing, it is missing from
-        one of those — which is the only way it can be fixed once.
+        one of those, and that is the only place to fix it.
       </p>
     </div>
   )

@@ -32,7 +32,7 @@ export default function FontLoading() {
           periods and says what has to be painted in each.
         </p>
 
-        <Spec source="CSS Fonts Module Level 4 — the font display timeline" href={`${FONTS4}/#font-display-timeline`}>
+        <Spec source="CSS Fonts Module Level 4: the font display timeline" href={`${FONTS4}/#font-display-timeline`}>
           &hellip; font block period. During this period, if the font face is
           not loaded, any element attempting to use it must instead render with
           an invisible fallback font face. &hellip; The second period, occurring
@@ -50,7 +50,7 @@ export default function FontLoading() {
           mean the text is absent:
         </p>
 
-        <Spec source="CSS Fonts Module Level 4 — rendering with an invisible fallback font face" href={`${FONTS4}/#font-display-timeline`}>
+        <Spec source="CSS Fonts Module Level 4: rendering with an invisible fallback font face" href={`${FONTS4}/#font-display-timeline`}>
           To render with an invisible fallback font face for a given element,
           find a font face as per &ldquo;render with a fallback font
           face&rdquo;. Create an anonymous font face with the same metrics as
@@ -74,12 +74,12 @@ export default function FontLoading() {
           choice about what the reader loses.
         </p>
 
-        <Spec source="CSS Fonts Module Level 4 — the font-display descriptor, swap" href={`${FONTS4}/#font-display-desc`}>
+        <Spec source="CSS Fonts Module Level 4: the font-display descriptor, swap" href={`${FONTS4}/#font-display-desc`}>
           swap — Gives the font face an extremely small block period (100ms or
           less is recommended in most cases) and an infinite swap period.
         </Spec>
 
-        <Spec source="CSS Fonts Module Level 4 — the font-display descriptor, block" href={`${FONTS4}/#font-display-desc`}>
+        <Spec source="CSS Fonts Module Level 4: the font-display descriptor, block" href={`${FONTS4}/#font-display-desc`}>
           block — Gives the font face a short block period (3s is recommended in
           most cases) and an infinite swap period. &hellip; This value must only
           be used when rendering text in a particular font is required for the
@@ -160,7 +160,7 @@ export default function FontLoading() {
           browser fetches that one file as soon as any text uses the face.
         </p>
 
-        <Spec source="CSS Fonts Module Level 4 — the unicode-range descriptor" href={`${FONTS4}/#unicode-range-desc`}>
+        <Spec source="CSS Fonts Module Level 4: the unicode-range descriptor" href={`${FONTS4}/#unicode-range-desc`}>
           This descriptor defines the set of Unicode codepoints that may be
           supported by the font face for which it is declared. &hellip; The
           union of these ranges defines the set of codepoints that serves as a
@@ -212,7 +212,7 @@ export default function FontLoading() {
           do exactly that.
         </p>
 
-        <Spec source="CSS Fonts Module Level 5 — the size-adjust descriptor" href={`${FONTS5}/#size-adjust-desc`}>
+        <Spec source="CSS Fonts Module Level 5: the size-adjust descriptor" href={`${FONTS5}/#size-adjust-desc`}>
           The size-adjust descriptor defines a multiplier for glyph outlines and
           metrics associated with this font, to allow the author to harmonize
           the designs of various fonts when rendered at the same font-size.

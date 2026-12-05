@@ -20,7 +20,7 @@ export const CREATE_GROUPS = [
     label: 'Colour System Generator',
     hue: 'colour',
     home: '/create/color',
-    desc: 'Palettes, tints, gradients and contrast — one system.',
+    desc: 'Palettes, tints, gradients and contrast, as one system.',
     soon: false,
     // Every colour feature is its own tool on its own page. /create/color stays the
     // merged full studio; palette/semantic/gradient render the studio
@@ -349,8 +349,8 @@ export const HOME_FAMILY_LABEL = Object.fromEntries(HOME_WORKBENCH_TABS.map((t) 
 //   render and is not a retired URL.
 const DISCOVER_SPEC = [
   { id: 'palette-library', icon: 'palette', label: 'Palette Library', desc: 'Curated colour systems ready to copy, save or open in the Palette Builder.', route: '/discover/palettes', soon: false },
-  { id: 'gradient-gallery', icon: 'gradient-library', label: 'Gradient Library', desc: 'A curated set of production-ready CSS gradients — copy one, or open it in the generator.', route: '/discover/gradients', soon: false },
-  { id: 'button-library', icon: 'button-library', label: 'Button Library', desc: 'Ten button designs with every state built in — copy the HTML and CSS, or edit size, corners and colour with Pro.', route: '/discover/buttons', soon: false },
+  { id: 'gradient-gallery', icon: 'gradient-library', label: 'Gradient Library', desc: 'A curated set of production-ready CSS gradients. Copy one, or open it in the generator.', route: '/discover/gradients', soon: false },
+  { id: 'button-library', icon: 'button-library', label: 'Button Library', desc: 'Ten button designs with every state built in. Copy the HTML and CSS, or edit size, corners and colour with Pro.', route: '/discover/buttons', soon: false },
   { id: 'font-gallery', icon: 'type', label: 'Font Gallery', desc: 'Browse, compare and test the Google Fonts catalogue with full live specimens.', tool: 'font-gallery' },
   // Reachable from BOTH surfaces on purpose. The page is already a Discover
   // gallery in everything but its URL — #292 put it on the shared Library
@@ -360,7 +360,7 @@ const DISCOVER_SPEC = [
   // no redirect table entry and no change to the prerendered route count. The
   // Emoji Library is deliberately not a second entry — it is the other tab of
   // this same page, one click away inside the hero #306 shipped.
-  { id: 'icon-library', icon: 'icon-library', label: 'Icon Library', desc: 'Search icons from the popular open-source packs — preview, recolour, then copy SVG or JSX.', tool: 'icons' },
+  { id: 'icon-library', icon: 'icon-library', label: 'Icon Library', desc: 'Search icons from the popular open-source packs. Preview, recolour, then copy SVG or JSX.', tool: 'icons' },
   // A place to take part rather than a library to copy from, so it carries
   // `library: false`: the counts and sentences that say "libraries" skip it
   // (DISCOVER_LIBRARIES below). The id stays `inspiration` because the menu
@@ -692,7 +692,7 @@ export const NAV_SECTIONS = [
     promo: {
       eyebrow: 'Brand kit',
       title: 'Build your brand kit, step by step',
-      blurb: 'A guided flow through colour, fonts, type scale and icons — everything saved as you go, then exported as one system.',
+      blurb: 'A guided flow through colour, fonts, type scale and icons. Everything saves as you go, then exports as one system.',
       // `guide: true` tells the nav to launch the guided UI-kit builder
       // (colour → fonts → type → icons) instead of following plain links.
       guide: true,
