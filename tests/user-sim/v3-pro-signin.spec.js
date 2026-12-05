@@ -151,11 +151,11 @@ for (const size of SIZES) {
 
       await password.fill(PASSWORD)
       const show = main.getByRole('button', { name: 'Show' })
-      await expect(show).toHaveAttribute('aria-pressed', 'false')
+      await expect(show).toHaveAccessibleName('Show password')
       await expect(password).toHaveAttribute('type', 'password')
       await show.click()
       await expect(password).toHaveAttribute('type', 'text')
-      await expect(main.getByRole('button', { name: 'Hide' })).toHaveAttribute('aria-pressed', 'true')
+      await expect(main.getByRole('button', { name: 'Hide' })).toHaveAccessibleName('Hide password')
       await main.getByRole('button', { name: 'Hide' }).click()
       await expect(password).toHaveAttribute('type', 'password')
 
