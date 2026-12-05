@@ -278,12 +278,13 @@ test('palette look: a conic roll of two pool colours is left as drawn, and Linea
 })
 
 // Wiring: the page rolls through rollGradient, not its own uniform pick.
-test('GradientGenerator rolls through the weighted engine', () => {
-  const src = fs.readFileSync(path.join(process.cwd(), 'src/pages/GradientGenerator.jsx'), 'utf8')
+test('the use-first page rolls through the weighted engine with a seeded roll', () => {
+  const src = fs.readFileSync(path.join(process.cwd(), 'src/components/gradient/useGradientState.js'), 'utf8')
     .replace(/\r\n/g, '\n').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '')
-  assert.match(src, /rollGradient\(/, 'Random no longer uses the quality engine')
-  assert.doesNotMatch(src, /GRAD_TYPES\[Math\.floor\(Math\.random\(\)/)
+  assert.match(src, /rollRandomState\([^)]*mulberry32\(action\.seed\)/, 'Random no longer uses the quality engine with a seeded roll')
   assert.doesNotMatch(src, /Math\.random\(\) \* 0xffffff/, 'random hex colours are back')
+  // The one Math.random is the seed handed to the reducer, never a colour.
+  assert.equal(src.match(/Math\.random\(\)/g).length, 1)
 })
 
 // ── Random v2 (spec gradient-generation-v2 §3): drawn interpolation, narrowed ranges, best of eight ──
@@ -466,13 +467,9 @@ test('best of eight is quick: eight candidates, scored, under 2ms on average', (
   assert.ok(avg < 2, `${avg} ms`)
 })
 
-// Wiring: the page applies the rolled interpolation and offers its lock.
-test('GradientGenerator applies the rolled space and shows the interpolation lock', () => {
-  const src = fs.readFileSync(path.join(process.cwd(), 'src/pages/GradientGenerator.jsx'), 'utf8')
-    .replace(/\r\n/g, '\n').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '')
-  assert.match(src, /setSpace\(g\.space\)/, 'a roll no longer sets the interpolation')
-  assert.match(src, /const RANDOM_DRAWS_SPACE = true/)
-})
+// (The earlier page's interpolation-lock wiring check is retired with it: the use-first page
+// has no interpolation control, and rollRandomState's own space behaviour is covered above and in
+// gradient-state-random.test.js.)
 
 // ── Fix round 1: the space is drawn on the ramp that ships ───────────────────
 // Mutation: rollCandidate calls drawSpace before withStopLocks (the old order)  -> "Standard on a locked ramp ..."
