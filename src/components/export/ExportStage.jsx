@@ -45,7 +45,7 @@ function LiveFrame({ html, size, title }) {
   )
 }
 
-export default function ExportStage({ page, theme, sample = false, locked = false, html = '', expectLive = false, loading = false, plain = null }) {
+export default function ExportStage({ page, theme, sample = false, locked = false, badge = 'Pro template', html = '', expectLive = false, loading = false, plain = null }) {
   if (plain) return <div className="xd-stage xd-stage--plain">{plain}</div>
   if (!page) return <div className="xd-stage" />
   const image = pageImage(page, sample)
@@ -74,7 +74,7 @@ export default function ExportStage({ page, theme, sample = false, locked = fals
         )}
         {live && <LiveFrame key={`${page.id}|${html.length}`} html={html} size={doc} title={`${theme.name} ${page.label} page, with your brand`} />}
         {sample && <span className="xd-mark" aria-hidden="true" />}
-        {locked && <span className="xd-stage-pro">Pro template</span>}
+        {locked && <span className="xd-stage-pro">{badge}</span>}
       </div>
     </div>
   )
