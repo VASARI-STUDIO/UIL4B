@@ -6,6 +6,9 @@ import { meshInkSamples } from './gradientPreviewStyles.js'
 // only the part of the gradient that box covers, so a dark-left hero is not judged by the
 // bright stop on the far side.
 import { contrastRatio, mixHex } from './colors.js'
+import { colourAtPosition, effectiveState, radialRadii, linearGradientLine } from './gradientExport.js'
+import { meshColourAt } from './gradientMesh.js'
+import { INK, PAPER } from './gradientPresets.js'
 
 export const INK_DARK = { hex: '#181818', css: 'oklch(0.2 0 0)' }
 export const INK_LIGHT = { hex: '#FAFAFA', css: 'oklch(0.98 0 0)' }
@@ -120,4 +123,96 @@ export function pickInk(stops, over) {
   const ink = dark >= light ? INK_DARK : INK_LIGHT
   const ratio = Math.floor(Math.max(dark, light) * 10) / 10
   return { css: ink.css, hex: ink.hex, ratio, low: ratio < BODY_TEXT_RATIO }
+}
+
+// ── Contrast over a use-first gradient state ───────────────────────────────
+// A state is { type: 'linear' | 'radial' | 'conic' | 'mesh', angle, cx, cy, shape,
+// reach, blend, stops: [{ c, p, a }], points, base, softness }. A region is
+// [x0, y0, x1, y1] as fractions of the painted area, whose width over height is
+// `aspect`. A see-through stop is judged over the paper colour.
+
+/** Where the text sits per use, as regions of the painted area. Judgement values, tuned on the scenes. */
+export const TEXT_REGIONS = {
+  hero: { left: [0.05, 0.2, 0.5, 0.75], right: [0.5, 0.2, 0.95, 0.75] },
+  app: [0.04, 0.1, 0.96, 0.9],
+  post: [0.08, 0.52, 0.92, 0.92],
+  icon: [0.3, 0.3, 0.7, 0.7],
+  wall: [0.2, 0.08, 0.8, 0.26], // a phone lock screen's clock
+}
+
+/** The region for a use; the hero follows its Text side ('left' or 'right'). Null when the use has no text. */
+export function regionFor(use, textSide = 'left') {
+  const r = TEXT_REGIONS[use]
+  if (!r) return null
+  return Array.isArray(r) ? r : r[textSide] || r.left
+}
+
+const over = (rgba, backdrop) => {
+  const a = rgba[3] ?? 1
+  return [0, 1, 2].map((i) => Math.round(rgba[i] * a + backdrop[i] * (1 - a)))
+}
+
+const toHex = (rgb) => `#${rgb.map((v) => Math.min(255, Math.max(0, v)).toString(16).padStart(2, '0')).join('').toUpperCase()}`
+const rgbOf = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16))
+
+/**
+ * The colour a state paints at (u, v), fractions of an area `aspect` times as wide as
+ * it is tall, with the same geometry the CSS and the PNG use.
+ */
+export function colourAtPoint(state, u, v, aspect = 1, backdrop = PAPER) {
+  const W = aspect
+  const H = 1
+  const x = u * W
+  const y = v * H
+  if (state.type === 'mesh') return meshColourAt(state, u * 100, v * 100, W, H)
+  const back = rgbOf(backdrop)
+  const blend = state.blend
+  if (state.type === 'radial') {
+    const [cx, cy, rx, ry] = radialRadii(state, W, H)
+    const t = Math.min(1, Math.hypot((x - cx) / rx, (y - cy) / ry))
+    return toHex(over(colourAtPosition(state.stops, t * 100, blend), back))
+  }
+  if (state.type === 'conic') {
+    const cx = (state.cx / 100) * W
+    const cy = (state.cy / 100) * H
+    const turn = ((((Math.atan2(x - cx, cy - y) * 180) / Math.PI - state.angle) % 360) + 360) % 360
+    return toHex(over(colourAtPosition(state.stops, (turn / 360) * 100, blend), back))
+  }
+  const { x1, y1, x2, y2, length } = linearGradientLine(state.angle, W, H)
+  const t = length === 0 ? 0 : ((x - x1) * (x2 - x1) + (y - y1) * (y2 - y1)) / (length * length)
+  return toHex(over(colourAtPosition(state.stops, Math.min(1, Math.max(0, t)) * 100, blend), back))
+}
+
+/** The colours under a region, on a (steps + 1) x (steps + 1) grid that includes its corners. */
+export function regionColours(state, region, { aspect = 1, steps = 12, use } = {}) {
+  const e = effectiveState(state, use)
+  const [x0, y0, x1, y1] = region
+  const out = []
+  for (let j = 0; j <= steps; j++) {
+    for (let i = 0; i <= steps; i++) {
+      out.push(colourAtPoint(e, x0 + ((x1 - x0) * i) / steps, y0 + ((y1 - y0) * j) / steps, aspect))
+    }
+  }
+  return out
+}
+
+/**
+ * The worst (lowest) contrast ratio of `textColour` against the gradient anywhere in
+ * `region`. A number, not rounded; `Math.floor(r * 10) / 10` is what a badge shows.
+ */
+export function measureContrast(state, region, textColour, opts = {}) {
+  return Math.min(...regionColours(state, region, opts).map((c) => contrastRatio(textColour, c)))
+}
+
+/**
+ * Ink or paper, whichever holds the higher worst-case ratio over the region (ink
+ * wins a tie). Returns { col, alt, ratio }: the text colour, the other candidate and
+ * the winning worst-case ratio. This is also how a wallpaper's clock picks its colour.
+ */
+export function pickTextColour(state, region, opts = {}, { ink = INK, paper = PAPER } = {}) {
+  const colours = regionColours(state, region, opts)
+  const worst = (text) => Math.min(...colours.map((c) => contrastRatio(text, c)))
+  const wi = worst(ink)
+  const wp = worst(paper)
+  return wi >= wp ? { col: ink, alt: paper, ratio: wi } : { col: paper, alt: ink, ratio: wp }
 }
