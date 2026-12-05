@@ -99,7 +99,7 @@ export function print(theme, size, ctx) {
 // four log lines in fixed columns, a prompt. Under it the same columns on a Stone ground, as a docs code block. The log status uses the danger and success tokens (4.2), the only colours.
 // Martian Mono has no block glyphs, so the banner cells are drawn as rects on the text grid: 12 px mono is 8.4 px a character, two characters to a mark column.
 // R5i: Martian Mono ships Regular only, so no faked bold. Its hyphen fills the cell, so "--region" sits as one (unbranded only; a brand's own mono is proportional).
-const MONO = 'font-synthesis:none;font-variant-ligatures:none;font-feature-settings:"calt" 0,"liga" 0;';
+const MONO = "font-synthesis:none;font-variant-ligatures:none;font-feature-settings:'calt' 0,'liga' 0;";
 const CW = 8.4, COLS = { time: 0, request: 6, event: 27, tryAt: 45, status: 52, end: 67 };
 function logRows(P, o) {
   // o: x, y (first row), pitch, rows [[time, request, event, try, status, duration]], head (draw the column labels at y - pitch), T (ink tones of the ground), status (status -> colour or null)
