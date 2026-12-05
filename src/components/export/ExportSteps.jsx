@@ -242,10 +242,12 @@ function FileName({ name }) {
 function DownloadedLine({ file, holds }) {
   return (
     <span className="xd-done">
-      <svg className="xd-tick" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
-        <path d="M3.5 8.5l3 3 6-7" />
-      </svg>
-      <strong>Downloaded</strong>
+      <span className="xd-done-l">
+        <svg className="xd-tick" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+          <path d="M3.5 8.5l3 3 6-7" />
+        </svg>
+        <strong>Downloaded</strong>
+      </span>
       {file && <> <FileName name={file} /></>}
       {holds && <> <span className="xd-holds">The zip holds {holds}.</span></>}
     </span>
@@ -286,7 +288,13 @@ export function ExportDock({ cat, file, theme, busy, stage, error, notice, done,
         : file === 'book-png' ? <>Brand book pages as PNG, light and dark. <strong>Included in Pro.</strong></>
           : file === 'book' || file === 'book-html' ? <>Brand book PDF and HTML, light and dark. <strong>Included in Pro.</strong></>
             : <><strong>Pro</strong> unlocks this file.</>
-  } else if (isPro) line = cat.preview === 'bundle' ? <strong>Included in Pro.</strong> : <><strong>Included in Pro.</strong> No watermark.</>
+  } else if (isPro) {
+    // What the file holds, in the words the download line uses; a file with nothing to count says only that it is included.
+    const holds = zipHolds(file, theme, true)
+    line = holds ? <><strong>Included in Pro.</strong> The zip holds {holds}.</>
+      : file === 'guidelines' ? <><strong>Included in Pro.</strong> All {allPages} pages.</>
+        : <strong>Included in Pro.</strong>
+  }
   else if (freeEdition && !user) line = <><strong>Free with an account.</strong> Log in to export the {freePages}-page Free edition. Pro gets all {allPages}.</>
   else if (freeEdition) line = <><strong>Free edition.</strong> {freePages} pages with a small ‘Made with UI L4B’ credit. Pro gets all {allPages}.</>
   else if (!user) line = <><strong>Free with an account.</strong> The file carries a small ‘Made with UI L4B’ credit.</>

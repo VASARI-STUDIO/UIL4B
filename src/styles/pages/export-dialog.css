@@ -257,14 +257,16 @@
 .xd-error{display:flex;align-items:flex-start;gap:var(--s-2);color:var(--err-strong)}
 .xd-error-icon{flex:none;margin-top:2px}
 .xd-error span{min-width:0}
-/* The download line: a tick, the file name cut in its middle when it will not fit (the head shrinks, the last 14 characters stay), then what the zip holds. */
-.xd-tick{display:inline-block;vertical-align:-3px;margin-right:var(--s-1);color:var(--ok-strong)}
-.xd-fn{display:inline-flex;min-width:0;max-width:100%;vertical-align:bottom;color:var(--t0)}
+/* The download line, three lines in a column: the tick with "Downloaded" (never apart), the file name on a line of its own (its middle is cut when it will not fit: the head shrinks, the last 14 characters stay), then what the zip holds. Only the name is ever shortened. */
+.xd-done{display:block}
+.xd-done-l{display:flex;align-items:center;gap:var(--s-1);white-space:nowrap}
+.xd-tick{flex:none;color:var(--ok-strong)}
+.xd-fn{display:flex;min-width:0;max-width:100%;color:var(--t0)}
 .xd-fn-h{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .xd-fn-t{flex:none;white-space:nowrap}
-/* The status takes what the buttons leave, in at most two lines, so the dock keeps its height. */
-.xd-dock .xd-status{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
-.xd-dock .xd-status:empty{display:none}
+.xd-holds{display:block}
+/* The status is never cut: it takes the lines it needs and the dock grows (a dock with no status to say has no line). */
+.xd-dock-line:not(:has(.xd-status:not(:empty),.xd-error)){display:none}
 .xd-act{flex:none;min-height:44px;padding:0 var(--s-5);justify-content:center;white-space:nowrap}
 .xd-primary{min-width:176px}
 .xd-act:disabled{cursor:not-allowed}
@@ -297,22 +299,25 @@
 .xd-card[data-kbd]:has(.xd-dock--signin) :is(.xd-nav,.xd-scroll,.xd-tabs){display:none}
 .xd-card[data-kbd] .xd-signin{max-height:none}
 
-/* The tablet dock: one row that never wraps, [View templates][status][primary]. The buttons keep their size and the status takes what
-   is left (two lines at most), so a notice never changes the number of rows. */
-.xd[data-layout="menu"] .xd-dock{flex-wrap:nowrap;gap:var(--s-4)}
+/* The tablet dock: the status in full above one row of buttons that never wraps, [View templates] ... [primary]. */
+.xd[data-layout="menu"] .xd-dock{flex-wrap:wrap;align-items:stretch;gap:var(--s-2)}
+.xd[data-layout="menu"] .xd-dock-acts{display:flex;flex:1 0 100%;flex-wrap:nowrap;justify-content:flex-end;gap:var(--s-4);min-width:0}
+.xd[data-layout="menu"] .xd-templates{margin-right:auto}
+.xd[data-layout="menu"] .xd-dock-line{order:-2;flex:1 0 100%}
 .xd[data-layout="menu"] .xd-primary{min-width:0}
+.xd[data-layout="menu"] .xd-dock-acts > .xd-act{min-height:48px}
 
-/* The phone sheet: the status on one line (cut with an ellipsis), then one row of buttons that never wraps. */
+/* The phone sheet: the status in full, then one row of buttons that never wraps. */
 .xd[data-layout="strip"] .xd-dock{flex-wrap:wrap;align-items:stretch;gap:var(--s-2);padding:var(--s-3) var(--s-4) calc(var(--s-3) + env(safe-area-inset-bottom))}
 .xd[data-layout="strip"] .xd-dock-acts{display:flex;flex:1 0 100%;flex-wrap:nowrap;gap:var(--s-2);min-width:0}
-.xd[data-layout="strip"] .xd-dock .xd-status{display:block;white-space:nowrap;text-overflow:ellipsis}
 .xd[data-layout="strip"] .xd-dock--signin{display:block}
 /* On a phone the sign-in step takes the sheet: the type picker and preview step aside, so the fields and Log in sit in one scroll. */
 .xd[data-layout="strip"] .xd-card:has(.xd-dock--signin) :is(.xd-nav,.xd-scroll,.xd-tabs){display:none}
 .xd[data-layout="strip"] .xd-signin{max-height:none}
 .xd[data-layout="strip"] .xd-dock-line{order:-2;flex:1 0 100%}
 .xd[data-layout="menu"] .xd-dock-line,.xd[data-layout="menu"] .xd-dock-line :is(.xd-status,.xd-error){overflow-wrap:normal}
-.xd[data-layout="strip"] :is(.xd-dock-line,.xd-error){max-height:6.5em;overflow-y:auto}
+/* A guard for a very long error on a short screen; the status sentences themselves fit well inside it. */
+.xd:is([data-layout="strip"],[data-layout="menu"]) :is(.xd-dock-line,.xd-error){max-height:min(12em,32dvh);overflow-y:auto}
 .xd[data-layout="strip"] .xd-dock-acts > .xd-act{flex:0 1 auto;min-height:48px;min-width:0;padding-inline:var(--s-3)}
 .xd[data-layout="strip"] .xd-dock-acts > .xd-primary{flex:1 1 auto;min-width:0}
 .xd[data-layout="strip"] .xd-dock-acts > .xd-act--quiet{flex:0 0 auto}

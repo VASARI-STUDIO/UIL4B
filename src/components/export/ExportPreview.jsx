@@ -91,7 +91,8 @@ export default function ExportPreview({ cat, file, files, onFile, themeId, name,
   if (themed) {
     if (checking) status = 'Checking your plan…'
     else if (!user) status = 'Log in to see this page with your brand. Showing the sample.'
-    else if (sample) status = 'Pro template: showing the sample.'
+    // A file that is Pro whatever its template (the brand book) is not a Pro template.
+    else if (sample) status = cat.pro ? 'Pro file: showing the sample.' : 'Pro template: showing the sample.'
     else if (live.status === 'unavailable') status = 'Live preview unavailable. Showing the sample.'
     else if (drawing) status = 'Drawing your brand…'
   }
