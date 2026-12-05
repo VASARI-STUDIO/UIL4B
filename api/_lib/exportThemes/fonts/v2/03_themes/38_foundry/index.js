@@ -44,22 +44,21 @@ function device(P, R) {
   return s;
 }
 
-// The app's colour wheel: a hairline circle with 12 hue ticks; each colour a 24 px disc at its OKLCH hue and chroma radius
+// The app's colour wheel: each colour a wedge sized to its share of use (the same 55, 25, 8, 8, 4 as the share bar), largest first from 12 o'clock
 function wheel(P, R, cs) {
-  const pad = 56, cx = R.x + R.w / 2, cy = R.y + R.h / 2, r = Math.min(216, Math.floor(Math.min(R.w, R.h) / 2 - pad)), T = P.T;
-  const pt = (hue, rad) => { const a = ((hue - 90) * Math.PI) / 180; return [pad + r + Math.cos(a) * rad, pad + r + Math.sin(a) * rad]; };
-  let svg = `<svg width="${2 * (r + pad)}" height="${2 * (r + pad)}" viewBox="0 0 ${2 * (r + pad)} ${2 * (r + pad)}"><circle cx="${pad + r}" cy="${pad + r}" r="${r}" fill="none" stroke="${T.hair}" stroke-width="1"/><circle cx="${pad + r}" cy="${pad + r}" r="${r / 2}" fill="none" stroke="${T.hair}" stroke-width="1"/>`;
-  for (let i = 0; i < 12; i++) { const [x1, y1] = pt(i * 30, r), [x2, y2] = pt(i * 30, r + 10); svg += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${T.quiet}" stroke-width="1"/>`; }
-  [0, 90, 180, 270].forEach((hu) => { const [x, y] = pt(hu, r + 28); svg += `<text x="${x}" y="${y + 4}" text-anchor="middle" font-family="${P.theme.fonts.mono}" font-size="12" fill="${T.quiet}">${hu}</text>`; });
-  let neutral = 0;
-  cs.forEach((c) => {
-    let x, y;
-    if (c.o.c < 0.02) { x = pad + r + (neutral++ ? 14 : -14); y = pad + r; } else [x, y] = pt(c.o.h, Math.min(1, c.o.c / 0.16) * r * 0.9);
-    svg += `<circle cx="${x}" cy="${y}" r="12" fill="${c.hex}" stroke="${T.hair}" stroke-width="1"/>`;
-    if (c.o.c >= 0.02) svg += `<text x="${x}" y="${y + 30}" text-anchor="middle" font-family="${P.theme.fonts.mono}" font-size="12" fill="${T.ink}">${c.name}</text>`;
+  const pad = 72, cx = R.x + R.w / 2, cy = R.y + R.h / 2, r = Math.min(252, Math.floor(Math.min(R.w, R.h) / 2 - 56)), T = P.T, C0 = pad + r, TAU = Math.PI * 2;
+  const tot = cs.reduce((n, c) => n + c.share, 0), srt = [...cs].sort((a, b) => b.share - a.share);
+  const at = (a, rad) => [C0 + Math.sin(a) * rad, C0 - Math.cos(a) * rad];
+  let svg = `<svg width="${2 * C0}" height="${2 * C0}" viewBox="0 0 ${2 * C0} ${2 * C0}" style="overflow:visible">`, a0 = 0;
+  srt.forEach((c) => {
+    const sh = c.share / tot, a1 = a0 + sh * TAU, mid = (a0 + a1) / 2, [x0, y0] = at(a0, r), [x1, y1] = at(a1, r);
+    svg += `<path d="M${C0} ${C0} L${x0} ${y0} A${r} ${r} 0 ${sh > 0.5 ? 1 : 0} 1 ${x1} ${y1} Z" fill="${c.hex}" stroke="${T.hair}" stroke-width="1" stroke-linejoin="round"/>`;
+    const label = `${Math.round(sh * 100)}% ${c.name}`, inside = sh >= 0.2, [lx, ly] = at(mid, inside ? r * 0.6 : r + 20), left = Math.sin(mid) < 0;
+    svg += `<text x="${lx}" y="${ly + 4}" text-anchor="${inside ? 'middle' : left ? 'end' : 'start'}" font-family="${P.theme.fonts.mono}" font-size="12" fill="${inside ? textOn(c.hex, P.theme.inkDark, P.theme.inkLight) : T.ink}">${esc(label)}</text>`;
+    a0 = a1;
   });
-  svg += `<text x="${pad + r}" y="${pad + r + 36}" text-anchor="middle" font-family="${P.theme.fonts.mono}" font-size="12" fill="${T.quiet}">neutral axis</text></svg>`;
-  return rect(P, { x: cx - r - pad, y: cy - r - pad, w: 2 * (r + pad), h: 2 * (r + pad), html: svg, cls: 'wheel' });
+  svg += '</svg>';
+  return rect(P, { x: cx - C0, y: cy - C0, w: 2 * C0, h: 2 * C0, html: svg, cls: 'wheel' });
 }
 
 // Signature 3: the component plate. Quarterday's "This quarter" screen at 1:1 on a raised card with the app's one permitted shadow.
@@ -87,11 +86,12 @@ function digital(P, box) {
 // In print: the quarter statement, A6 landscape (148 x 105 mm) at true size
 function print(P, at) {
   const K = tk(P.theme), g = P.g, x = at ? at.x : g.col(0), y = at ? at.y : 96, w = 559, h = 397, pad = 32;
-  let s = rect(P, { x, y, w, h, bg: K.raised, bd: K.line });
-  s += logo(P, 'lockup', { x: x + pad, y: y + pad, h: 24, fg: K.ink });
+  const fold = !!(at && at.fold); // On the print page the sheet floats on the ground with its fold line; the brand page keeps the plain sheet
+  let s = rect(P, { x, y, w, h, bg: K.raised, bd: K.line, st: fold ? 'box-shadow:0 24px 70px rgba(15,15,16,.09)' : '' });
+  s += logo(P, 'lockup', { x: x + pad, y: y + pad, h: 26, fg: K.ink });
   s += t(P, { f: 'm', right: x + w - pad, y: y + pad + 4, size: 12, c: 'quiet', h: 'Statement 0003' });
   s += t(P, { x: x + pad, y: y + 96, size: 12, c: 'quiet', h: 'Set aside, July to September' });
-  s += t(P, { x: x + pad, base: y + 160, size: 24, line: 32, wt: 600, c: K.pos, h: '$4,180.00' });
+  s += t(P, { x: x + pad, base: y + 160, size: g.lead.size, line: 32, wt: 600, c: K.pos, h: '$4,180.00' });
   [['Invoiced', '$24,900.00'], ['Tax set aside', '$4,180.00'], ['Next BAS due', '28 October']].forEach(([k, v], i) => {
     const ry = y + 208 + i * 40;
     s += hr(P, x + pad, ry, w - 2 * pad, K.line);
@@ -99,7 +99,46 @@ function print(P, at) {
     s += t(P, { right: x + w - pad, base: ry + 26, size: 16, h: v });
   });
   s += hr(P, x + pad, y + 208 + 120, w - 2 * pad, K.line);
+  if (fold) {
+    // the sheet folds at half height, between the figure and the rows; the dashes run 12 px past the edge and the label sits outside
+    s += rect(P, { x: x - 12, y: y + Math.round(h / 2), w: w + 24, h: 0, st: `border-top:1px dashed ${K.quiet}` });
+    s += t(P, { f: 'm', x: x + w + 20, base: y + Math.round(h / 2) + 4, size: 12, c: 'quiet', h: 'Fold' });
+    s += t(P, { x: x + pad, y: y + h - pad - 16, size: 12, c: 'quiet', h: `Questions: ${P.theme.brand.email}` });
+  }
   return s;
+}
+
+// On screen: the photo stand-in. A hand holds a phone with the This quarter screen lit, drawn flat in Ledger and Paper.
+// The slot keeps its frame and its size, so a real 3:4 photograph can replace the drawing without moving anything.
+function phone(P, R) {
+  const K = tk(P.theme), { x, y, w, h } = R, G = K.ink, H = K.paper;
+  const k = Math.min(1.1, (h - 84) / 400), pw = 230 * k, px = Math.round(w / 2 - pw / 2), py = 28, sx = px + Math.round(10 * k) + 14, iw = Math.round(210 * k) - 28;
+  const grp = `<g transform="translate(${px} ${py}) scale(${k})">`, svg = (inner) => `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" style="position:absolute;left:0;top:0">${inner}</svg>`;
+  // behind the phone: one palm, then four fingers wrapping the far edge, each outlined so they read as separate
+  const palm = `<path d="M-6 310 C-14 380 -16 450 -14 540 L240 540 C240 470 242 400 232 330 L200 150 L30 230 Z" fill="${H}"/>`;
+  const fing = [[150, 74], [196, 78], [242, 74], [288, 64]].map(([fy, fw]) => `<rect x="190" y="${fy}" width="${fw}" height="40" rx="20" fill="${H}" stroke="${G}" stroke-width="4"/>`).join('');
+  const body = `<rect width="230" height="400" rx="38" fill="${K.draised}" stroke="${K.dline}" stroke-width="2"/><rect x="10" y="10" width="210" height="380" rx="30" fill="${K.raised}"/><rect x="85" y="20" width="60" height="16" rx="8" fill="${G}"/>`;
+  let s = svg(`${grp}${palm}${fing}${body}</g>`);
+  // the lit screen: the This quarter screen, rows as lines so it stays a picture
+  const c0 = py + Math.round(48 * k);
+  s += rect(P, { x: sx, y: c0, w: iw, h: 28, r: 14, st: `box-shadow:inset 0 0 0 1px ${K.line}` }) + t(P, { x: sx + 12, y: c0 + 6, size: 12, c: 'quiet', h: 'Search invoices' });
+  s += t(P, { x: sx, y: c0 + 44, size: 12, wt: 600, h: 'July to September' });
+  s += t(P, { f: 'b', x: sx, y: c0 + 62, size: 24, line: 32, wt: 600, ls: -0.02, c: K.pos, h: '$4,180' }) + t(P, { x: sx + 88, y: c0 + 70, size: 12, c: 'quiet', h: 'set aside' });
+  [0, 1, 2].forEach((i) => {
+    const ry = c0 + 104 + i * 36;
+    s += hr(P, sx, ry, iw, K.line) + rect(P, { x: sx, y: ry + 14, w: 52 + i * 14, h: 8, bg: K.line, r: 4 }) + rect(P, { x: sx + iw - 44, y: ry + 14, w: 44, h: 8, bg: K.line, r: 4 });
+  });
+  s += hr(P, sx, c0 + 104 + 108, iw, K.line) + button(P, { x: sx, y: c0 + 104 + 124, label: 'Lodge BAS', kind: 'primary', w: 104, h: 32, size: 12 });
+  // numbered pins (R.pins) mark the four parts the page's callouts name: search, figure, row, pill
+  if (R.pins) {
+    const mono = P.theme.fonts.mono;
+    [[sx + iw - 16, c0 + 14], [sx + iw - 12, c0 + 78], [sx + Math.round(iw / 2), c0 + 122], [sx + 124, c0 + 244]].forEach(([cx, cy], i) => {
+      s += rect(P, { x: cx - 10, y: cy - 10, w: 20, h: 20, r: 10, bg: G, st: `box-shadow:0 0 0 2px ${K.raised};display:flex;align-items:center;justify-content:center`, html: `<span style="font:600 12px/1 ${mono};color:${H}">${i + 1}</span>` });
+    });
+  }
+  // in front of the phone: the thumb, outlined only where it crosses the phone
+  s += svg(`<defs><clipPath id="phclip"><rect width="230" height="400" rx="38"/></clipPath></defs>${grp}<line x1="-8" y1="372" x2="30" y2="326" stroke="${G}" stroke-width="42" stroke-linecap="round" clip-path="url(#phclip)"/><line x1="-8" y1="372" x2="30" y2="326" stroke="${H}" stroke-width="34" stroke-linecap="round"/></g>`);
+  return rect(P, { x, y, w, h, bg: G, r: 12, st: 'overflow:hidden', html: s });
 }
 
 // In a feed: two posts at 1:1, 384 x 384
@@ -202,6 +241,8 @@ export default {
       { write: 'Due 28 October', not: 'Due soon', why: 'A date can go in a calendar. Soon cannot.' },
       { write: 'Your tax', not: 'Your tax liability', why: 'Shorter, and still correct.' },
       { write: 'We could not reach your bank. Try again.', not: 'Error 503', why: 'Say what happened and what to do next.' },
+      { write: 'Nothing is late', not: 'Zero overdue items', why: 'Calm first, then the one thing to do.' },
+      { write: 'We set aside $312', not: 'A transaction was processed', why: 'Say who did what, in the order it happened.' },
     ],
     markNote: 'A circle cut into four quarters, one filled. The filled quarter is the one already sorted.',
     spaceRule: 'Keep the gap marked x clear on every side. It is one quarter of the symbol\'s height, and nothing sits inside it: no logo, no edge, no line of text.',
@@ -226,12 +267,39 @@ export default {
       digital: 'Photo slot, 3:4. A hand holds a phone with the This quarter screen lit.',
       print: 'Photo slot, 3:4 crop. The A6 statement on a worn kitchen table, a pen beside it.',
     },
+    settings: { hero: 'Lodge BAS', store: 'Get', statement: 'The quarter statement, A6, at true size.' },
     contactTitle: 'Stuck on something? Ask before you ship.',
     contactName: 'Priya Nair', contactRole: 'Head of brand', email: 'hello@quarterday.example', phone: '0491 570 156', site: 'quarterday.example',
     version: 'Version 1.0, December 2026',
   },
+  // The book's own order (STRUCTURES.md, 38_foundry): front matter, then four quarters of the mark and a Reference.
+  pagelist: {
+    PRO: ['cover', 'contents', 'who',
+      'open-logo', 'mark', 'versions', 'space', 'misuse',
+      'open-tokens', 'palette', 'system', 'pairs', 'tints', 'faces', 'scale', 'weights', 'grid',
+      'open-parts', 'device', 'type-use', 'states', 'money', 'voice', 'words',
+      'open-use', 'digital', 'print', 'social', 'imagery',
+      'summary', 'contact'],
+    FREE: ['cover', 'contents', 'who', 'mark', 'versions', 'palette', 'system', 'faces', 'scale', 'device', 'money', 'contact'],
+    SECTIONS: [
+      { n: 1, name: 'Mark', key: 'logo', ids: ['open-logo', 'mark', 'versions', 'space', 'misuse'] },
+      { n: 2, name: 'Tokens', key: 'tokens', ids: ['open-tokens', 'palette', 'system', 'pairs', 'tints', 'faces', 'scale', 'weights', 'grid'] },
+      { n: 3, name: 'Components and words', key: 'parts', ids: ['open-parts', 'device', 'type-use', 'states', 'money', 'voice', 'words'] },
+      { n: 4, name: 'Surfaces', key: 'use', ids: ['open-use', 'digital', 'print', 'social', 'imagery'] },
+      { n: 5, name: 'Reference', key: 'reference', ids: ['summary', 'contact'] },
+    ],
+    TITLES: {
+      cover: 'Cover', contents: 'Index', who: 'Read me first',
+      mark: 'The quarter mark', versions: 'Lockups, one band each', space: 'Clear space and sizes', misuse: 'Six ways to break it',
+      palette: 'Five colours', system: 'Colour tokens, light and dark', pairs: 'Contrast checks', tints: 'Scales, 50 to 900', faces: 'Geist and Geist Mono',
+      scale: 'Type tokens', weights: 'Figures that line up', grid: 'Space, radius and grid',
+      device: 'Components at 1:1', 'type-use': 'The invoice list, annotated', states: 'The quarter in five states', money: 'Money, dates and quarters', voice: 'How the app talks', words: 'Word list',
+      digital: 'The app', print: 'The quarter statement', social: 'Store listing and posts', imagery: 'Pictures: figures, fields, screens',
+      summary: 'Token sheet', contact: 'Ask before you ship',
+    },
+  },
   hooks: {
-    mark, device, wheel, digital, print, social, imagery,
+    mark, device, wheel, digital, phone, print, social, imagery,
     divider,
     pages: {
       ...appPages,
@@ -246,8 +314,10 @@ import { kit, frame } from '../../08_v2_book/lib/blocks.js';
 function coverPage(theme, size, ctx) {
   const P = kit(theme, size, ctx, theme.ground), g = P.g, B = theme.brand, K = tk(theme);
   let s = logo(P, 'lockup', { x: g.col(0), y: 48, h: 32, fg: K.ink });
-  const w = Math.round(B.version.length * 7.4 + 28);
-  s += pill(P, { x: g.right - w, y: 48, w, h: 32, label: B.version, ring: true });
+  // the quarter mark, large and cropped by the right edge; the filled quarter stays in view
+  const mh = g.a4 ? 400 : 440, vis = Math.round(mh * 0.8), my = g.a4 ? 152 : 144;
+  s += rect(P, { x: g.w - vis, y: my, w: vis, h: mh, st: 'overflow:hidden', html: `<div class="a lg" style="left:0;top:0">${mark(mh, K.ink, K.ink, 'cv')}</div>` });
   s += t(P, { f: 'd', x: g.col(0), base: g.a4 ? 1000 : 600, size: g.display(96), line: g.display(96) + 8, lines: 2, w: g.inner, html: `Visual<br><span style="background:${K.marker};padding:0 ${g.a4 ? 8 : 16}px;margin:0 -${g.a4 ? 8 : 16}px">guidelines</span>` });
+  s += t(P, { f: 'm', x: g.col(0), base: g.a4 ? 1100 : 700, size: 12, c: 'quiet', h: B.version });
   return frame(P, s, { head: false, foot: false });
 }

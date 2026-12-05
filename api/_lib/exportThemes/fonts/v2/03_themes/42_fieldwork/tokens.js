@@ -9,10 +9,14 @@ import { normalise } from '../../08_v2_book/lib/brand/palette.js';
 // The book's colours. Ink, Paper and the six section fields are not fixed names: usePalette(theme) reads them from theme.colours
 // (3 to 9 colours, any hue) before every page is drawn. The keys are legacy slot names: butter is the field of section 1, clay 2, moss 3, lilac 4, stone 5, sage 6.
 export const C = { butter: '#E8CF6E', clay: '#DC9475', moss: '#9DAF72', lilac: '#B9A6D3', stone: '#B8B2A6', sage: '#A9C2B4', paper: '#F3F2EE', ink: '#191A1C' };
-export const SEC = ['Brand', 'Logo', 'Colour', 'Type', 'Graphic system', 'In use'];
+// SEC names the book section each colour slot is the field of (slot order: butter, clay, moss, lilac, stone, sage); SLOT_SEC is that section's number.
+export const SEC = ['Terms', 'Mark', 'Fields', 'Type and readings', 'Meter', 'Documents'];
+const SLOT_SEC = [1, 2, 4, 5, 3, 6];
 const SLOTS = ['butter', 'clay', 'moss', 'lilac', 'stone', 'sage'];
 export const fieldList = () => SLOTS.map((k) => C[k]);
 export const fieldOf = (n) => (n >= 1 && n <= 6 ? C[SLOTS[n - 1]] : n === 7 ? C.ink : C.butter);
+// The field of a book section (0 Summary has none, so Paper; 7 On call is Ink): 1 Terms butter, 2 Mark clay, 3 Meter stone, 4 Fields moss, 5 Type lilac, 6 Documents sage.
+export const secField = (n) => (n >= 1 && n <= 6 ? C[SLOTS[SLOT_SEC.indexOf(n)]] : n === 7 ? C.ink : C.paper);
 export function usePalette(theme) {
   const pal = normalise(theme.colours);
   C.ink = pal.ink.hex; C.paper = pal.ground.hex;
@@ -22,7 +26,7 @@ export function usePalette(theme) {
   return C;
 }
 // Which section a colour is the field of ("3 Colour"), else the role it plays.
-export const ownerOf = (hex) => { const i = fieldList().indexOf(hex.toUpperCase()); return i >= 0 ? `${i + 1} ${SEC[i].split(' ')[0]}` : hex.toUpperCase() === C.paper ? 'Pages' : hex.toUpperCase() === C.ink ? 'Text' : ''; };
+export const ownerOf = (hex) => { const i = fieldList().indexOf(hex.toUpperCase()); return i >= 0 ? `${SLOT_SEC[i]} ${SEC[i].split(' ')[0]}` : hex.toUpperCase() === C.paper ? 'Pages' : hex.toUpperCase() === C.ink ? 'Text' : ''; };
 export const tn = (bg) => tones(bg, C.ink, C.paper);
 export const edge = (hex, ground) => contrast(hex, ground) < 1.3;
 export const pad2 = (n) => String(n).padStart(2, '0');

@@ -1,12 +1,39 @@
 // Harvest, demo brand Cullet: a small candle maker in Marrickville, candles in recycled bottle glass, one pink paper label (DIRECTION.md, 05_board/18_harvest_candle_2026_12_01).
 // Run A built the Front, Brand and Logo pages (cullet.js); run B built Colour, Type, Graphic system, In use and Close (cullet2.js).
-// Faces: Familjen Grotesk 400 to 700 (all text) and Chivo Mono 400 (values only), both SIL OFL 1.1, in fonts/.
+// Faces (SPEC 3.4): Newsreader opsz 72, 400 (display), Hanken Grotesk 400 and 500 (text), Spline Sans Mono 400 (values), all SIL OFL 1.1, in fonts/.
 import { TITLES as PAGE_TITLES } from '../../08_v2_book/lib/pagelist.js';
 import { mix, oklch, fromOklch, contrast } from '../../08_v2_book/lib/tones.js';
 import { ensureContrast } from '../../08_v2_book/lib/brand/palette.js';
 import { mark } from './tokens.js';
 import * as PG from './cullet.js';
 import * as P2 from './cullet2.js';
+import * as P3 from './cullet3.js';
+
+// The page list (STRUCTURES.md, 41_harvest): the order of making. Front matter, then Glass and wax, The label, The shelf.
+// Stage 1 (5 Dec): the new ids pourcode, shelf and packaging are placeholders in cullet3.js; stage 2 builds them.
+const pagelist = {
+  PRO: ['cover', 'contents', 'who', 'lines',
+    'open-glass', 'mark', 'versions', 'space', 'misuse', 'palette', 'system', 'tints', 'proportion',
+    'open-label', 'device', 'grid', 'faces', 'scale', 'type-use', 'pourcode', 'words',
+    'open-use', 'shelf', 'packaging', 'print', 'digital', 'imagery', 'social', 'summary', 'contact'],
+  FREE: ['cover', 'contents', 'who', 'mark', 'versions', 'palette', 'system', 'device', 'faces', 'scale', 'pourcode', 'contact'],
+  SECTIONS: [
+    { n: 1, name: 'Glass and wax', key: 'glass', ids: ['open-glass', 'mark', 'versions', 'space', 'misuse', 'palette', 'system', 'tints', 'proportion'] },
+    { n: 2, name: 'The label', key: 'label', ids: ['open-label', 'device', 'grid', 'faces', 'scale', 'type-use', 'pourcode', 'words'] },
+    { n: 3, name: 'The shelf', key: 'use', ids: ['open-use', 'shelf', 'packaging', 'print', 'digital', 'imagery', 'social', 'summary', 'contact'] },
+  ],
+  TITLES: {
+    who: 'Foreword', lines: 'Keep the glass',
+    mark: 'The wordmark', versions: 'Wordmark and base stamp', space: 'One c of glass', misuse: 'Label on glass only',
+    palette: 'Seven colours, as test pours', system: 'Colour roles', tints: 'Shades of Bottle', proportion: 'Mostly Bottle',
+    device: 'The label', grid: 'The label grid, 90 by 30 mm', faces: 'Three faces, three rows', scale: 'Wordmark to batch number', 'type-use': 'Fig leaf, set in full',
+    pourcode: 'Pour codes', words: 'What the label says',
+    shelf: 'The range on a shelf', packaging: 'The box', print: 'Refill card and counter sign', digital: 'The product page',
+    imagery: 'Photographs: one flame, one window', social: 'Saturday posts', summary: 'The whole book on one label', contact: 'The Saturday counter',
+  },
+};
+// The five openers use the theme's divider hook (pageFn sends every open- id there); each keeps the drawing of the opener it descends from.
+const OPENERS = { 'open-glass': PG.openGlass, 'open-label': P2.openLabel, 'open-use': P2.openUse };
 
 const F = (family, weight, file) => ({ family, weight, file });
 const HEX = { bottle: '#26372B', glass: '#9DB09A', wax: '#ECECE6', soot: '#1E1C19', smoke: '#6B675F', pink: '#EBC3BC', seam: '#CFCDC5' };
@@ -22,28 +49,30 @@ const roles = {
 
 const theme = {
   id: 'harvest', name: 'Harvest', dir: new URL('.', import.meta.url),
-  titles: { ...PAGE_TITLES, summary: 'Cullet on one sheet', contact: 'Saturday counter', who: 'Who it is', lines: 'The line' },
+  pagelist,
+  titles: { ...PAGE_TITLES, ...pagelist.TITLES },
   ground: HEX.wax, darkGround: HEX.bottle, inkDark: HEX.soot, inkLight: HEX.wax, accent: HEX.pink,
   panels: { light: HEX.wax, dark: HEX.bottle },
   button: { fill: HEX.pink, label: HEX.soot },
   versionGrounds: { light: { bg: HEX.wax, fg: HEX.soot, ac: HEX.soot }, dark: { bg: HEX.bottle, fg: HEX.wax, ac: HEX.wax }, brand: { bg: HEX.pink, fg: HEX.soot, ac: HEX.soot } },
   misuse: { wrong: '#B9772E', wrong2: '#8A4B2A' },
   fonts: {
-    display: "'Familjen Grotesk', sans-serif", body: "'Familjen Grotesk', sans-serif", mono: "'Chivo Mono', monospace",
-    files: [F('Familjen Grotesk', 400, 'fonts/FamiljenGrotesk-400.woff2'), F('Familjen Grotesk', 500, 'fonts/FamiljenGrotesk-500.woff2'), F('Familjen Grotesk', 600, 'fonts/FamiljenGrotesk-600.woff2'), F('Familjen Grotesk', 700, 'fonts/FamiljenGrotesk-700.woff2'), F('Chivo Mono', 400, 'fonts/ChivoMono-400.woff2')],
+    display: "'Newsreader', serif", body: "'Hanken Grotesk', sans-serif", mono: "'Spline Sans Mono', monospace",
+    files: [F('Newsreader', 400, 'fonts/Newsreader-72-400.woff'), F('Hanken Grotesk', 400, 'fonts/HankenGrotesk-400.woff'), F('Hanken Grotesk', 500, 'fonts/HankenGrotesk-500.woff'), F('Spline Sans Mono', 400, 'fonts/SplineSansMono-400.woff')],
   },
-  type: { displayWeight: 700, track: () => -0.03 },
+  type: { displayWeight: 400, track: () => -0.02 },
   radius: { pill: 0, card: 0, panel: 0, chip: 0 },
   faceInfo: [
-    { role: 'Display and text', family: 'Familjen Grotesk', weights: '400, 500, 600, 700', source: 'Familjen STHLM, Google Fonts', licence: 'SIL Open Font Licence 1.1' },
-    { role: 'Values only', family: 'Chivo Mono', weights: '400', source: 'Omnibus-Type, Google Fonts', licence: 'SIL Open Font Licence 1.1' },
+    { role: 'Display', family: 'Newsreader', weights: '400', source: 'Production Type, Google Fonts', licence: 'SIL Open Font Licence 1.1' },
+    { role: 'Text', family: 'Hanken Grotesk', weights: '400, 500', source: 'Hanken Design Co., Google Fonts', licence: 'SIL Open Font Licence 1.1' },
+    { role: 'Values only', family: 'Spline Sans Mono', weights: '400', source: 'Spline, Google Fonts', licence: 'SIL Open Font Licence 1.1' },
   ],
-  weightNames: [[400, 'Regular'], [500, 'Medium'], [600, 'Semibold'], [700, 'Bold']],
+  weightNames: [[400, 'Regular'], [500, 'Medium']],
   chars: ['ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'abcdefghijklmnopqrstuvwxyz', '0123456789', '.,;:!?\'"()$%&@/+=*#'],
   uiType: [
-    { name: 'D1', size: 160, line: 144, weight: 700, f: 'd', ls: -0.03, sample: 'Refill', use: 'The wordmark at scale, the cover' },
-    { name: 'D2', size: 72, line: 72, weight: 600, f: 'd', ls: -0.02, sample: 'Fig leaf', use: 'Page heroes and section words' },
-    { name: 'D3', size: 32, line: 36, weight: 600, f: 'd', ls: -0.01, sample: 'Green tomato and cedar', use: 'Names: scents, colours, faces' },
+    { name: 'D1', size: 160, line: 144, weight: 400, f: 'd', ls: -0.02, sample: 'Refill', use: 'The wordmark at scale, the cover' },
+    { name: 'D2', size: 72, line: 72, weight: 400, f: 'd', ls: -0.02, sample: 'Fig leaf', use: 'Page heroes and section words' },
+    { name: 'D3', size: 32, line: 36, weight: 400, f: 'd', ls: -0.01, sample: 'Green tomato and cedar', use: 'Names: scents, colours, faces' },
     { name: 'Text', size: 18, line: 26, weight: 400, sample: 'Trim the wick to 5 mm before you light it.', use: 'Descriptions, 56 characters at most' },
     { name: 'Small', size: 13, line: 18, weight: 500, sample: 'Poured in Marrickville', use: 'Captions, the running head' },
     { name: 'Value', size: 13, line: 16, weight: 400, f: 'm', sample: '300 g  about 60 h  Batch 1127', use: 'Weights, hours, hex, batch' },
@@ -63,9 +92,9 @@ const theme = {
     name: 'cullet', line: "Keep the glass. We'll refill it.", lineHtml: "Keep the glass.<br>We'll refill it.",
     description: 'Cullet pours scented candles into glass made from old bottles, in a unit in Marrickville, Sydney.',
     audience: 'People who keep one good candle and refill it. Gift buyers. Shops by the case.',
-    contentsLead: 'Seven parts, from the studio to the shelf.',
+    contentsLead: 'Seven parts, from the pour to the shelf.',
     edition: { n: 'Edition 1', date: 'December 2026' },
-    sectionNotes: { brand: 'Who pours it and how they talk', logo: 'The wordmark and the base stamp', colour: 'Bottle, Wax, Soot and one pink', type: 'One family, one mono', graphic: 'The label and the photographs', use: 'Phone, packaging, feed', close: 'One sheet and the Saturday counter' },
+    sectionNotes: { glass: 'The wordmark, the base stamp and seven colours', label: 'The label, its three faces and its words', use: 'The range, the box, the phone and the counter' },
     statement: 'Candles poured into glass made from old bottles.',
     facts: [['Studio', 'Marrickville, Sydney. Three people pour on weekdays.'], ['Sells', 'The Saturday refill counter, stockists, cullet.example.'], ['Buys', 'People who keep one good candle and refill it. Gift buyers. Shops by the case.'], ['Range', 'Six scents in three sizes, 30 to 110 hours.']],
     supports: [{ t: 'Poured in Marrickville into old bottle glass.', use: 'Cover, label sheet, packaging' }, { t: 'Refills on Saturdays, 10 to 3, or by post.', use: 'Counter sign, web footer' }],
@@ -89,21 +118,49 @@ const theme = {
     misuseNotes: ["The label goes on glass. On a pale ground it's a sticker.", 'Lowercase, always.', 'The glass is only ever Bottle.'],
     harmony: `One green family and one pink: Bottle, Glass, Wax, Soot, Smoke and Seam sit between hue ${hue(HEX.soot)} and ${hue(HEX.bottle)}, and the Pink label stands apart at ${hue(HEX.pink)}.`,
     faceSample: 'Fig leaf, green tomato, cedar.',
-    typeUse: { heading: 'Fig leaf', standfirst: 'Fig leaf, green tomato and cedar, poured into Bottle glass.', body: 'Trim the wick to 5 mm before you light it. Burn for two hours the first time so the wax melts to the edge of the glass. When it is done, bring the glass back on Saturday.', caption: 'Weights, hours and batch numbers are set in Chivo Mono, so the figures line up.' },
+    typeUse: { heading: 'Fig leaf', standfirst: 'Fig leaf, green tomato and cedar, poured into Bottle glass.', body: 'Trim the wick to 5 mm before you light it. Burn for two hours the first time so the wax melts to the edge of the glass. When it is done, bring the glass back on Saturday.', caption: 'Weights, hours and batch numbers are set in Spline Sans Mono, so the figures line up.' },
     deviceNote: { what: 'The label: a 90 x 30 mm strip of uncoated pale-pink stock, one third up the glass. Three rows: wordmark and number, scent, values.', where: 'On every tumbler, and on the glass in photographs.', dos: ['One label per object.', 'Real data in all three rows.', 'On glass or a photograph of glass.'] },
     rules: ['One label per object.', 'Label on glass only.', 'Glass is always Bottle.'],
+    // The range and the pages only this book has (stage 2, 5 Dec 2026). Numbers and batches match the labels already drawn: Fig leaf No. 1 (batch 1124), Hinoki No. 2 (1131),
+    // Clay No. 3 (1129), Smoke No. 4 (1127), Neroli No. 5 (1133), Bay No. 6 (1134). Hours per size: S 30, M 60, L 110. The WICK value is supplied copy for Hana to confirm.
+    range: [
+      { no: 1, name: 'Fig leaf', batch: 1124 }, { no: 2, name: 'Hinoki', batch: 1131 }, { no: 3, name: 'Clay', batch: 1129 },
+      { no: 4, name: 'Smoke', batch: 1127 }, { no: 5, name: 'Neroli', batch: 1133 }, { no: 6, name: 'Bay', batch: 1134 },
+    ],
+    pourCode: 1127,
+    pour: {
+      head: 'The batch runs up the glass.',
+      body: 'Four digits from base to rim, in Newsreader and the Glass colour. The pour label repeats them, so a tumbler brought back on Saturday can be traced to its pour.',
+      label: [['BATCH', '1127'], ['WAX', 'soy'], ['WICK', 'cotton'], ['BURN', 'about 60 h'], ['POURED', '27 November']],
+      labelNote: 'Pour label, 60 x 30 mm, drawn at 5 px per mm',
+      stepsHead: 'The pour, in three steps',
+      steps: [['Molten', 'Surface high, glossy.'], ['Setting', 'Surface dips at the centre.'], ['Set', 'Surface flat, matt.']],
+    },
+    shelf: {
+      head: 'One line of pink along the shelf.',
+      hours: { S: '30', M: '60', L: '110' },
+      scale: 'Height in cm, 0 to 12',
+      rules: ['Labels face out.', 'Small to large, left to right.', 'One scent a bay.'],
+      rulesHead: 'Stockist rules',
+    },
+    box: {
+      head: 'One box, one tumbler.',
+      size: '100 x 90 x 115 mm',
+      rows: [['Front', 'The label, one third up, centred on the panel.'], ['Side', 'The pour in three steps, molten, setting, set, top to bottom.'], ['Base', 'Batch and pour date, so a returned box can be traced.'], ['Board', 'Uncoated Bottle board. Wax and Pink inks, nothing else.']],
+      base: 'BATCH 1127   POURED 27.11.26',
+    },
     contactName: 'Hana Kovac', contactRole: 'Founder', email: 'hana@cullet.example', phone: '0491 570 158', site: 'cullet.example',
     version: 'Edition 1, December 2026',
   },
   hooks: {
     mark: (h, fg) => mark(h, fg),
+    divider: (theme, size, ctx) => OPENERS[ctx.id](theme, size, ctx),
     pages: {
-      cover: PG.cover, contents: PG.contents, 'open-brand': PG.openBrand, who: PG.who, lines: PG.linesPage, voice: PG.voice, words: PG.words,
-      'open-logo': PG.openLogo, mark: PG.mark, versions: PG.versions, space: PG.space, misuse: PG.misuse,
-      'open-colour': P2.openColour, palette: P2.palette, system: P2.system, tints: P2.tints, wheel: P2.wheel, pairs: P2.pairs, proportion: P2.proportion,
-      'open-type': P2.openType, faces: P2.faces, weights: P2.weights, scale: P2.scale, 'type-use': P2.typeUse,
-      'open-graphic': P2.openGraphic, device: P2.device, grid: P2.grid, imagery: P2.imagery,
-      'open-use': P2.openUse, digital: P2.digital, print: P2.print, social: P2.social, summary: P2.summary, contact: P2.contact,
+      cover: PG.cover, contents: PG.contents, who: PG.who, lines: PG.linesPage,
+      mark: PG.mark, versions: PG.versions, space: PG.space, misuse: PG.misuse,
+      palette: P2.palette, system: P2.system, tints: P2.tints, proportion: P2.proportion,
+      device: P2.device, grid: P2.grid, faces: P2.faces, scale: P2.scale, 'type-use': P2.typeUse, pourcode: P3.pourcode, words: PG.words,
+      shelf: P3.shelf, packaging: P3.packaging, print: P2.print, digital: P2.digital, imagery: P2.imagery, social: P2.social, summary: P2.summary, contact: P2.contact,
     },
   },
   css: () => '',

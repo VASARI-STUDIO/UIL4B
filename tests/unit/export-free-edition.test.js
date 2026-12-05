@@ -14,7 +14,7 @@ import { assertThemeAccess, FREE_EDITION_PAGES } from '../../api/_lib/themeAcces
 import { FREE_CREDIT_SCREEN_MAX } from '../../api/_lib/exportThemeRoute.js'
 import { SCREEN_BREAK } from '../../api/_lib/exportThemes/engine/guide-layout.js'
 import { EXPORT_THEMES, themeHasRow, isThemeExportPro, isV2ExportTheme } from '../../src/data/exportThemes.js'
-import { V2_FREE_PAGES } from '../../api/_lib/exportThemes/v2/index.js'
+import { v2PageCounts } from '../../api/_lib/exportThemes/v2/index.js'
 
 const FONTS = { heading: { family: 'Barlow Condensed', weight: 700, category: 'sans-serif' }, body: { family: 'Roboto', weight: 400, category: 'sans-serif' } }
 const design = { palette: { base: '#2E7BB8', harmony: 'auto', colors: ['#2E7BB8', '#06070A', '#F2B544', '#EEF3F8'] }, fonts: FONTS }
@@ -95,7 +95,7 @@ test('every Pro theme: the free guidelines and style guide are at most seven pag
       if (!themeHasRow(theme, row) || !isThemeExportPro(row, theme)) continue
       const { html } = await renderThemeExport({ theme, row, format: 'pdf', design, projectName: 'Tide', freeEdition: true }, E)
       const n = frames(html)
-      const max = isV2ExportTheme(theme) ? V2_FREE_PAGES : FREE_EDITION_PAGES
+      const max = isV2ExportTheme(theme) ? (await v2PageCounts(theme)).free : FREE_EDITION_PAGES
       assert.ok(n >= 1 && n <= max, `${theme} ${row}: ${n} pages`)
       // a guideline kit's own footer may set the credit, so each of its pages is read for the words, not the plate
       const credited = isV2ExportTheme(theme) ? html.split(/<section\b/).slice(1).filter((pg) => /Made with UI L4B/i.test(pg)).length : credits(html)

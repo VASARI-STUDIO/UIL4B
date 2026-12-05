@@ -9,8 +9,9 @@ import * as RS from './restyle.js';
 import * as R2 from './restyle2.js';
 import * as A4 from './a4.js';
 import { defaults } from '../../08_v2_book/lib/pages.js';
-import { oklch, oklchText, rgbText, cmykText, contrast, ratioText, verdict, mix } from '../../08_v2_book/lib/tones.js';
+import { ramp, oklch, oklchText, rgbText, cmykText, contrast, ratioText, verdict, mix } from '../../08_v2_book/lib/tones.js';
 import { TITLES as PAGE_TITLES } from '../../08_v2_book/lib/pagelist.js';
+import * as S2 from './stage2.js';
 
 const F = (family, weight, file) => ({ family, weight, file });
 
@@ -122,13 +123,41 @@ function cover(theme, size, ctx) {
   return frame(P, s, { head: false, footLine: false });
 }
 
-const TITLES = { ...PAGE_TITLES, words: 'On the list', summary: 'The night on one sheet' };
+// The page list (STRUCTURES.md, 40_doorlist): a night at the venue, the show first and the parts after. Front matter, then six sections.
+// Stage 1 (5 Dec): doorlist is a placeholder in stage2.js (stage 2 draws it); drinks is split from print; wheel and tints are merged into palette and system.
+const pagelist = {
+  PRO: ['cover', 'contents',
+    'open-brand', 'who', 'lines', 'voice', 'words',
+    'open-use', 'doorlist', 'print', 'drinks', 'grid', 'digital', 'social', 'imagery',
+    'open-logo', 'mark', 'versions', 'space', 'misuse', 'device',
+    'open-colour', 'palette', 'system', 'pairs', 'proportion',
+    'open-type', 'faces', 'weights', 'scale', 'type-use',
+    'summary', 'contact'],
+  FREE: ['cover', 'contents', 'who', 'doorlist', 'print', 'mark', 'versions', 'device', 'palette', 'faces', 'scale', 'contact'],
+  SECTIONS: [
+    { n: 1, name: 'The room', key: 'brand', ids: ['open-brand', 'who', 'lines', 'voice', 'words'] },
+    { n: 2, name: 'On the night', key: 'use', ids: ['open-use', 'doorlist', 'print', 'drinks', 'grid', 'digital', 'social', 'imagery'] },
+    { n: 3, name: 'Stamp and perforation', key: 'logo', ids: ['open-logo', 'mark', 'versions', 'space', 'misuse', 'device'] },
+    { n: 4, name: 'Inks and stock', key: 'colour', ids: ['open-colour', 'palette', 'system', 'pairs', 'proportion'] },
+    { n: 5, name: 'The bill', key: 'type', ids: ['open-type', 'faces', 'weights', 'scale', 'type-use'] },
+    { n: 6, name: 'Encore', key: 'encore', ids: ['summary', 'contact'] },
+  ],
+  TITLES: {
+    contents: 'Running order', who: 'Who we are', lines: 'Bill posters', voice: 'Set list', words: 'On the list',
+    doorlist: 'The door list', print: 'Ticket and wristband', drinks: 'The drinks card', grid: 'The gig poster', digital: 'The site and your pass', social: 'Posters in a feed', imagery: 'From the bar, 9.30',
+    mark: 'The E and its two dots', versions: 'Lockups, light, dark and red', space: 'One x, all round', misuse: 'Void', device: 'The perforation',
+    palette: 'Night, Stock and Door red', system: 'Colour roles, light and dark', pairs: 'Tickets on every ground', proportion: 'Cut to the share',
+    faces: 'Anybody, Work Sans, DM Mono', weights: '800, 500, 400', scale: 'The bill, top to bottom', 'type-use': 'Door board, set times, fine print',
+    summary: 'The night on one sheet', contact: 'Ask at the bar',
+  },
+};
+const TITLES = { ...PAGE_TITLES, ...pagelist.TITLES };
 const wide = (nw, old) => (th, sz, c) => (sz.h > sz.w ? old(th, sz, c) : nw(th, sz, c));
 
 // Palette: colours as tickets, one row each, tall in proportion to use; the stub carries the share
 function palette(theme, size, ctx) {
-  const P = kit(theme, size, ctx, theme.ground), g = P.g, cs = theme.colours, a4 = g.a4, tot = cs.reduce((a, c) => a + c.share, 0);
-  const total = 552 * (a4 ? 952 / 552 : 1), gap = 12, min = a4 ? 128 : 88, avail = (a4 ? 952 : 552) - gap * (cs.length - 1), spare = avail - cs.length * min;
+  const P = kit(theme, size, ctx, theme.ground), g = P.g, a4 = g.a4, cs = a4 ? [...theme.colours].sort((p, q) => q.share - p.share) : theme.colours, tot = cs.reduce((a, c) => a + c.share, 0);
+  const total = 552 * (a4 ? 952 / 552 : 1), gap = 12, min = a4 ? 120 : 88, avail = (a4 ? 952 : 552) - gap * (cs.length - 1), spare = avail - cs.length * min;
   const hs = cs.map((c) => min + Math.round((c.share / tot) * spare));
   hs[1] += avail - hs.reduce((x, y) => x + y, 0);
   const sw = a4 ? g.span(2) : g.span(3), bw = g.inner - sw - g.gutter;
@@ -137,14 +166,21 @@ function palette(theme, size, ctx) {
     const h = hs[i], T = tones(c.hex, C.night, C.stock), x = g.col(0), px = x + bw + g.gutter / 2;
     // ticket stock: the body, the stub behind the perforation (c 10-11), a notch at each end of the perforation
     s += ticket(P, { x, y, w: g.inner, h, body: c.hex, stub: c.hex, sw: g.inner - (px - x), ground: P.ground });
-    const ny = h < 112 ? 12 : 20;
+    const ny = a4 ? 16 : h < 112 ? 12 : 20;
     s += t(P, { f: 'd', x: x + 24, y: y + ny, size: a4 ? 40 : 48, line: a4 ? 40 : 48, c: T.ink, h: c.name });
-    s += t(P, { x: x + 24, y: y + ny + (a4 ? 48 : 48), size: 16, line: 24, c: T.quiet, h: c.role });
-    const vx = a4 ? x + 24 : g.col(5), vy = a4 ? y + h - 48 : y + (h - 32) / 2;
+    s += t(P, { x: x + 24, y: y + ny + (a4 ? 40 : 48), size: 16, line: 24, c: T.quiet, h: c.role });
+    const vx = a4 ? x + 24 : g.col(5), vy = a4 ? y + 88 : y + (h - 32) / 2;     // A4: the text block is the same size and sits at the top of every slab
+    if (a4 && h >= 190) { // a tall slab carries its own tint ramp at the foot
+      const stp = ramp(c.hex).steps, tw = (bw - 48) / stp.length;
+      stp.forEach((st, k) => { s += rect(P, { x: x + 24 + k * tw, y: y + h - 24 - 32, w: tw - 2, h: 32, bg: st.hex, bd: edge(st.hex, c.hex) ? "hair" : null }); });
+    }
     const vals = colourVals(c);
     s += t(P, { f: 'm', x: vx, y: vy, size: 12, c: T.ink, h: vals[0] }) + t(P, { f: 'm', x: vx, y: vy + 16, size: 12, c: T.quiet, h: vals[1] });
-    const vx2 = a4 ? x + 264 : g.col(7);
+    const vx2 = a4 ? x + 176 : g.col(5) + 124;
     s += t(P, { f: 'm', x: vx2, y: vy, size: 12, c: T.ink, h: vals[2] }) + t(P, { f: 'm', x: vx2, y: vy + 16, size: 12, c: T.quiet, h: vals[3] });
+    // hue and chroma (the old wheel page's numbers) sit in the spec rows as a third column
+    const ok = oklch(c.hex), vx3 = a4 ? x + 328 : g.col(5) + 274;
+    s += t(P, { f: 'm', x: vx3, y: vy, size: 12, c: T.ink, h: `HUE    ${Math.round(ok.h)} DEG` }) + t(P, { f: 'm', x: vx3, y: vy + 16, size: 12, c: T.quiet, h: `CHROMA ${ok.c.toFixed(2)}` });
     const fs = a4 ? 40 : 48;
     if (h < 112) { // a short row: the number and the share sit on one line, centred
       s += t(P, { f: 'm', x: px + 24, y: y + (h - 16) / 2, size: 12, c: T.quiet, h: `No. ${pad2(i + 1)}` });
@@ -349,7 +385,7 @@ function versions(theme, size, ctx) {
 
 const FOOT_NOTE = '';
 export default {
-  id: 'doorlist', name: 'Doorlist', dir: new URL('.', import.meta.url), titles: TITLES,
+  id: 'doorlist', name: 'Doorlist', dir: new URL('.', import.meta.url), pagelist, titles: TITLES,
   ground: C.stock, darkGround: C.night, inkDark: C.night, inkLight: C.stock, accent: C.red,
   panels: { light: C.stock, dark: C.night },
   button: { fill: C.red, label: C.night },
@@ -420,11 +456,11 @@ export default {
       event: { date: 'SAT 12 DEC', room: 'ENCORE, BRUNSWICK', doors: 'BACK ROOM 20:00' },
       bill: [['16:00', 'Bar opens'], ['20:00', 'Sable Coast'], ['21:15', 'The Quiet Engines'], ['22:30', 'Mira Holt'], ['00:30', 'Last drinks']], headliner: 3,
       titles: { words: 'On the list', summary: 'The night on one sheet' },
-      short: { who: 'Who we are', lines: 'Lines', voice: 'Voice', words: 'On the list', mark: 'The mark', versions: 'Lockups', space: 'Clear space', misuse: 'Misuse', palette: 'Brand colours', system: 'Colour system', tints: 'Tints', wheel: 'Wheel', pairs: 'Pairs', proportion: 'Proportion', faces: 'Typefaces', weights: 'Weights', scale: 'Scale', 'type-use': 'Type in use', device: 'The perforation', grid: 'Grid', imagery: 'Imagery', digital: 'On screen', print: 'In print', social: 'In a feed' },
       cover: { date: 'SAT 12 DEC', room: 'ENCORE, BRUNSWICK', line: 'Music most nights.', doors: 'OPEN WED TO SUN' },
       contents: { heading: 'Running order', setTime: 'SET TIME', section: 'Section', pages: 'PAGES', note: 'Chalked in red: where the colour lives.',
-        sub: { Doors: 'The cover and this board', Brand: 'Who we are, how we sound', Logo: 'The E and its two dots', Colour: 'Five colours and their shares', Type: 'Anybody, Work Sans, DM Mono', 'Graphic system': 'The perforation and the pictures', 'In use': 'Site, ticket and feed', Close: 'One sheet, and who to ask' } },
-      divider: { section: 'SECTION {n}', markNote: 'THE E AT 520 PX. THE DOTS KEEP TO THE GAPS.', perfHole: 'HOLE, 4 PX ACROSS. HERE 160 PX.', perfPitch: 'PITCH, 8 PX. HERE 320 PX.', perfScale: 'DRAWN AT 40 TIMES LIFE SIZE.', crowd: 'THE BACK ROOM AT 9.30, FROM THE BAR' },
+        sub: { Doors: 'The cover and this board', 'The room': 'Who we are, how we sound', 'On the night': 'Door list, ticket, drinks, poster', 'Stamp and perforation': 'The E and its two dots', 'Inks and stock': 'Five colours and their shares', 'The bill': 'Anybody, Work Sans, DM Mono', Encore: 'One sheet, and who to ask' } },
+      divider: { openers: { cover: ['15:00', 'DOORS'], 'open-brand': ['16:00', 'BAR OPENS'], 'open-use': ['20:00', 'DOORS'], 'open-logo': ['20:45', 'IN AND OUT'], 'open-colour': ['21:15', 'STAGE LIGHTS'], 'open-type': ['22:30', 'THE HEADLINER'], summary: ['00:30', 'LAST DRINKS'] },
+        section: 'SECTION {n}', markNote: 'THE E AT 400 PX. THE DOTS KEEP TO THE GAPS.', perfHole: 'HOLE, 4 PX ACROSS. HERE 160 PX.', perfPitch: 'PITCH, 8 PX. HERE 320 PX.', perfScale: 'DRAWN AT 40 TIMES LIFE SIZE.', crowd: 'THE BACK ROOM AT 9.30, FROM THE BAR' },
       who: { top: 'ENCORE. BAR AND LIVE MUSIC. BRUNSWICK', forLabel: 'WHO IT IS FOR', admit: 'ADMIT ALL.' },
       lines: { poster: ['OPEN WED', 'TO SUN.', 'MUSIC', 'MOST', 'NIGHTS.'], posterA4: ['OPEN', 'WED TO', 'SUN.', 'MUSIC', 'MOST', 'NIGHTS.'], used: 'USED ON', hours: 'Open Wed to Sun from 4 pm', wall: 'BILL POSTERS WILL BE PROSECUTED' },
       voice: { head: 'Four lines, in running order.', sheet: 'SET LIST', closer: 'ENCORE. THE LAST LINE PLAYS TWICE.', note: 'Taped up beside the stage, where the band can see it.' },
@@ -433,7 +469,7 @@ export default {
       versions: { bill: 'BILL', kinds: ['SYMBOL', 'WORDMARK', 'LOCKUP'], grounds: ['LIGHT', 'DARK', 'BRAND'] },
       space: { head: 'One x, all round.', clear: 'Give the lockup one x of room on every side, x being the cap height of the name. A poster edge counts as a neighbour.', strip: 'EACH BAND AT THE SIZE IT PRINTS',
         strips: [['Symbol, screen', '16', 'PX', 'symbol', 16], ['Symbol, print', '5', 'MM', 'symbol', 19], ['Lockup, screen', '24', 'PX TALL', 'lockup', 24], ['Lockup, print', '8', 'MM TALL', 'lockup', 30]] },
-      system: { bar: 'WED TO SUN', hint: 'FOCUS RING ON THE BUTTON', note: 'Thirteen roles. Light and dark use the same token names.' },
+      system: { bar: 'WED TO SUN', short: 'Get in', hint: 'FOCUS RING ON THE BUTTON', note: 'Thirteen roles. Light and dark use the same token names.' },
       tints: { neutrals: 'Neutrals', neutralNote: 'ONE RAMP, NIGHT TO STOCK' },
       pairs: { no: 'PASS {n}' },
       proportion: { head: 'THE SHARES, BIGGEST FIRST', note: 'Each block is cut to its real share of the page.' },
@@ -451,10 +487,14 @@ export default {
       print: { admit: 'ADMIT ONE', slot: 'THE WRISTBAND ON A WRIST', cap: 'The band goes on at the door and stays on.',
         tickets: [{ top: 'ADMIT ONE. No. 1212-0417', ttl: '12 DEC', sub: 'Sable Coast, The Quiet Engines and Mira Holt.', spec: 'CARD  250 GSM, MATT, CUT ON THE STUB', big: '01' }, { top: 'WRISTBAND. No. 1212-0418', ttl: 'IN AND OUT', sub: 'Wristband stock, Night ink, 234 x 19 mm.', spec: 'PRINT  TWO INKS, NIGHT AND DOOR RED', big: '02' }],
         nights: { days: ['WED', 'THU', 'FRI', 'SAT', 'SUN'], tonight: 3 },
-        cards: { top: 'ENCORE. THE BAR', items: [
+        spec: { head: ['ITEM', 'STOCK', 'SIZE', 'INKS', 'FINISH'], rows: [['Ticket', 'Card, 250 gsm, matt', '148 x 52 MM', 'Night and Door red', 'Perforated at the stub'], ['Wristband', 'Tear-proof film', '234 x 19 MM', 'Night and Door red', 'Adhesive tab, one wrap'], ['Docket', 'Thermal roll', '80 MM WIDE', 'Night only', 'Torn at the stub']] } },
+      drinks: { top: 'ENCORE. THE BAR', zones: ['ARC', 'NAME', 'DRAWING', 'FACT ROW'], rulesHead: 'THE FOUR ZONES, ALWAYS IN THIS ORDER',
+        items: [
           { a: 'Pale ale', b: 'on tap', abv: '5.2%', glass: 'Pint', size: '570 ml', g: 'pint' },
           { a: 'House red', b: 'by the glass', abv: '13.5%', glass: 'Stemmed', size: '150 ml', g: 'wine' },
-          { a: 'Negroni', b: 'over one cube', abv: '24%', glass: 'Rocks', size: '90 ml', g: 'rocks' }] } },
+          { a: 'Negroni', b: 'over one cube', abv: '24%', glass: 'Rocks', size: '90 ml', g: 'rocks' }],
+        rules: [['The arc', 'ENCORE. THE BAR curves over the top of every card.'], ['The name', 'Two lines: the drink upright, how it is served in italic.'], ['The drawing', 'One glass in Stock ink, the drink poured in Door red.'], ['The fact row', 'ABV, glass and size in DM Mono, in the same place every time.']],
+        stub: { top: 'BAR DOCKET. No. 1212-0301', line: 'Pale ale, pint', big: '01' } },
       misuse: { tag: 'WRONG {n} OF 03', void: 'VOID', faults: [{ cap: 'The dots sit in the two gaps.', why: 'Dot moved off its gap' }, { cap: 'The dots stay in the palette.', why: 'Dots recoloured' }, { cap: 'The E stays in Anybody.', why: 'E set in a serif' }] },
       // pages still drawn in pages.js (social, summary, contact, site, faces)
       site: { nav: ['What is on', 'Menu', 'Hire the room'], date: 'ENCORE, BRUNSWICK. OPEN WED TO SUN', head: ['Bar and gigs.', 'Wed to Sun.'], count: '86 of 120 on the list for Saturday.', sub: 'Gigs most nights, a bar menu until 10, and private hire.', button: 'Get on the list' },
@@ -462,6 +502,14 @@ export default {
         rules: [['Few words', 'Set big and centred, four lines at most.'], ['One stub', 'Date and number on the perforation line.'], ['Red rarely', 'Door red lights one post in six.'], ['The board', 'Drinks and food go up in chalk, never stock.']] },
       summary: { top: 'ENCORE. BAR AND LIVE MUSIC. BRUNSWICK', head: ['OPEN WED TO SUN.', 'MUSIC MOST NIGHTS.'], headA4: ['OPEN WED', 'TO SUN.', 'MUSIC MOST', 'NIGHTS.'], stub: ['THE', 'WHOLE', 'BOOK.'] },
       contact: { head: ['Not sure?', 'Ask at the bar.'], hours: 'Wed to Sun, from 4 pm', stub: ['ASK', 'AT THE', 'BAR.'], stubA4: 'ASK AT THE BAR.', blurb: 'Venue manager at Encore. Behind the bar from 4 pm, Wednesday to Sunday. Private hire and bookings: ask for Jo.' },
+      doorlist: { head: ['SAT 12 DEC', 'BACK ROOM 20:00', '86 OF 120'], cols: ['NAME', 'PLUS', 'LIST OR DOOR', 'IN'],
+        rows: [['Abara, Ngozi', '0', 'LIST', 1], ['Brandt, Lena', '+2', 'LIST', 1], ['Chen, Wei', '+1', 'DOOR', 1], ['Dunne, Hamish', '0', 'LIST', 0], ['Ito, Sam', '+1', 'LIST', 1], ['Kowalczyk, Ruth', '+1', 'LIST', 1],
+          ['Lindqvist, Elsa', '0', 'DOOR', 0], ['Okafor, Daniel', '+2', 'LIST', 1], ['Petrov, Ana', '0', 'LIST', 0], ['Ruiz, Mariela', '+3', 'LIST', 0], ['Tran, Minh', '0', 'DOOR', 0]],
+        full: ['WHEN THE ROOM IS FULL, THE LAST LINE READS', 'Back room is full.', 'The bar is open.'],
+        stub: { label: 'DOOR TOTAL', count: '86', line: '86 OF 120 IN. 34 TO GO.' },
+        rulesHead: 'THREE RULES',
+        rules: [['Surname first.', 'Filed A to Z, so a name is found in one pass.'], ['The tick, in Night ink.', 'One pen mark in IN. A ticked row is already in.'], ['Door red on the stub only.', 'The red belongs to the total at the foot.']],
+        tickNote: 'THE TICK. ONE PEN, TWO PASSES.' },
       faces: { use: 'DISPLAY. NAMES, HEADLINES AND THE MENU. SET TIGHT, IN CAPITALS.', useA4: 'DISPLAY. NAMES, HEADLINES AND THE MENU.' },
     },
     // copy for the refs pages (versions, misuse, system, tints, pairs, grid, imagery, device): swap this block when the kit runs on a real brand
@@ -481,11 +529,11 @@ export default {
     },
   },
   hooks: {
-    mark, wheel, imagery, divider: wide(RS.divider, A4.divider),
+    mark, wheel, imagery, divider: RS.openerPage,
     pages: {
       cover, contents: wide(RS.contents, A4.contents), pairs: R2.pairs, palette, weights: R2.weights, contact: PG.contact, versions: wide(RS.versions, A4.versions), digital: R2.digital, words: wide(RS.words, A4.words), 'type-use': R2.typeUse,
       who: wide(RS.who, A4.who), lines: wide(RS.lines, A4.lines), voice: wide(RS.voice, A4.voice), faces: PG.faces, print: R2.print, social: PG.social, summary: PG.summary,
-      mark: wide(RS.mark, A4.mark), space: wide(RS.space, A4.space), wheel: wrapLib(wheelPage), grid: RF.grid,
+      mark: wide(RS.mark, A4.mark), space: wide(RS.space, A4.space), wheel: wrapLib(wheelPage), grid: RF.grid, doorlist: S2.doorlist, drinks: S2.drinks,
       misuse: wide(RS.misuse, A4.misuse), system: R2.system, tints: R2.tints, proportion: R2.proportion, scale: R2.scale, device: RF.device, imagery: R2.imagery,
     },
   },
