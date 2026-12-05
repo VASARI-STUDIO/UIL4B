@@ -16,14 +16,14 @@ import { test, expect } from './base.js'
 import { go, watch, signIn } from './helpers.js'
 import { DEFAULT_DESIGN } from '../../src/data/designDefaults.js'
 import { serveExportDocument } from '../../api/_lib/exportDocument.js'
-import { KIT_FREE_EDITION_PAGES, chooseFormat, exportPanel, primaryButton } from './export-rows.js'
+import { KIT_FREE_EDITION_PAGES, KIT_PRO_EDITION_PAGES, chooseFormat, exportPanel, primaryButton } from './export-rows.js'
 import { printedDoc } from './export-theme-mock.js'
 
 const ACCOUNTS = {
   pro: { subscription: { status: 'active', interval: 'monthly', currentPeriodEnd: Date.now() + 10 * 86_400_000 } },
   free: {},
 }
-const EDITION = { free: KIT_FREE_EDITION_PAGES, pro: 34 }
+const EDITION = { free: KIT_FREE_EDITION_PAGES.Fieldwork, pro: KIT_PRO_EDITION_PAGES.Fieldwork }
 
 function savedProject() {
   const design = structuredClone(DEFAULT_DESIGN)

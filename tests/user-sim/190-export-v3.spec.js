@@ -108,9 +108,9 @@ test.describe('every entry point opens the same popup', () => {
     await go(page, WORKED_BOARD)
     let panel = await openFromHeader(page)
     await expect(panel.getByRole('heading', { level: 2 })).toHaveText('Export your design system')
-    // Signed out, the popup starts on a file Free can have: the guidelines as a PDF, in Fieldwork (its short Free edition).
+    // Signed out, the popup starts on a file Free can have: the guidelines as a PDF, in Foundry (its short Free edition).
     expect(await shownPick(panel), 'a visitor starts on a file that is free').toEqual({ type: 'Branding', category: 'Guidelines', file: 'PDF' })
-    expect((await readTemplates(panel)).chosen, 'the templates grid is on a template with a Free edition').toEqual(['Fieldwork'])
+    expect((await readTemplates(panel)).chosen, 'the templates grid is on a template with a Free edition').toEqual(['Foundry'])
     await expect(panel.getByRole('radiogroup', { name: 'Template' })).toHaveCount(0)
 
     await typeRadio(panel, 'Image').click()

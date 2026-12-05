@@ -103,7 +103,7 @@ export function button(P, o) {
 export function pill(P, o) {
   const h = o.h ?? 32, w = o.w ?? Math.round(o.label.length * 7.4 + 28);
   const ring = o.ring ? ' ring' : '';
-  const st = `left:${n(o.x)}px;top:${n(o.y)}px;width:${w}px;height:${h}px;border-radius:${P.theme.radius.pill}px;background:${o.bg ? col(P, o.bg) : 'transparent'};color:${col(P, o.c || 'ink')};${o.bg ? '' : `box-shadow:inset 0 0 0 1px ${P.T.hair};`}font-family:${FAM(P, o.f || 'b')};font-size:12px;font-weight:500`;
+  const st = `left:${n(o.x)}px;top:${n(o.y)}px;width:${w}px;height:${h}px;border-radius:${P.theme.radius.pill}px;background:${o.bg ? col(P, o.bg) : 'transparent'};color:${col(P, o.c || 'ink')};${o.bg ? '' : `box-shadow:inset 0 0 0 1px ${P.T.hair};`}font-family:${FAM(P, o.f || 'b')};font-size:${o.size ?? 12}px;font-weight:500`;
   return `<div class="btn${ring}" style="${st}">${esc(o.label)}</div>`;
 }
 // Logos: symbol, wordmark, lockup at a height, in a foreground and accent colour

@@ -10,7 +10,7 @@ import { formatFileName } from '../../utils/exportFileName'
 import KitIdentityFields from '../KitIdentityFields'
 import BrandLogoField from '../BrandLogoField'
 import ExportSignIn from './ExportSignIn'
-import { KIT_FREE_PAGES, UI_KIT_PAGES, freeEditionKitLine, freeGuidelinesThemeNames, freeThemeNames, pickerTheme, themedFile, themedFileHasFreeEdition, themedZipName } from '../../config/exportThemePicker'
+import { UI_KIT_PAGES, freeEditionKitLine, freeGuidelinesThemeNames, freeThemeNames, pickerTheme, themedFile, themedFileHasFreeEdition, themedZipName } from '../../config/exportThemePicker'
 
 // The file details of the Export dialog (what the files are called, the layout note, the name and logo) and the dock under it.
 // Everything here follows the category and file the rail and the tabs have chosen; the building is done by useExportRunner, one
@@ -162,7 +162,7 @@ export default function ExportSteps({ cat, file, name, fileProject = '', project
   // A guideline kit has a short Free edition for an account that is not Pro.
   const freeEdition = !isPro && themedFileHasFreeEdition('guidelines', theme)
   const allPages = pickerTheme(theme).guidePages
-  const guidePages = freeEdition ? KIT_FREE_PAGES : allPages
+  const guidePages = freeEdition ? pickerTheme(theme).freePages : allPages
   const files = cat.files.map((id) => {
     const copy = copyOf(id)
     return { id, ...copy, blurb: typeof copy.blurb === 'function' ? copy.blurb(guidePages, freeEdition, allPages) : copy.blurb }
@@ -242,7 +242,7 @@ export function ExportDock({ cat, file, theme, busy, stage, error, notice, done,
   const locked = lockedBy ?? (cat.pro && !isPro)
   // A guideline kit's slides come as a short Free edition for any account that is not Pro.
   const freeEdition = !isPro && cat.preview === 'guidelines' && themedFileHasFreeEdition(file, theme)
-  const allPages = pickerTheme(theme).guidePages
+  const { guidePages: allPages, freePages } = pickerTheme(theme)
   const waiting = retryIn > 0
   const doneInfo = done && typeof done === 'object' ? done : null
   const savedFile = doneInfo?.file || doneInfo?.filename || ''
@@ -262,8 +262,8 @@ export function ExportDock({ cat, file, theme, busy, stage, error, notice, done,
         : cat.preview === 'guidelines' ? <><strong>Pro theme.</strong> The guidelines are free in {freeGuidelinesThemeNames()}. {freeEditionKitLine()}</>
         : <><strong>Pro</strong> unlocks this file.</>
   } else if (isPro) line = cat.preview === 'bundle' ? <strong>Included in Pro.</strong> : <><strong>Included in Pro.</strong> No watermark.</>
-  else if (freeEdition && !user) line = <><strong>Free with an account.</strong> Log in to export the {KIT_FREE_PAGES}-page Free edition. Pro gets all {allPages}.</>
-  else if (freeEdition) line = <><strong>Free edition.</strong> {KIT_FREE_PAGES} pages with a small ‘Made with UI L4B’ credit. Pro gets all {allPages}.</>
+  else if (freeEdition && !user) line = <><strong>Free with an account.</strong> Log in to export the {freePages}-page Free edition. Pro gets all {allPages}.</>
+  else if (freeEdition) line = <><strong>Free edition.</strong> {freePages} pages with a small ‘Made with UI L4B’ credit. Pro gets all {allPages}.</>
   else if (!user) line = <><strong>Free with an account.</strong> Log in to export. The file carries a small ‘Made with UI L4B’ mark.</>
   else if (cat.preview === 'code') line = <><strong>Free.</strong> {CREDIT_LINE[file] || CREDIT_LINE.css}</>
   else line = <><strong>Free.</strong> The file carries a small ‘Made with UI L4B’ mark.</>

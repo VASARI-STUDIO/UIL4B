@@ -14,3 +14,6 @@ export function tk(theme) {
     dline: R.dark.border, draised: R.dark.raised, dsurface: R.dark.surface,
   };
 }
+
+// a colour's share of use as a page prints it; under one point it reads "<1%" (Lime, the highlight)
+export const sharePct = (share, tot) => { const p = (share / tot) * 100; return p < 1 ? '<1%' : `${Math.round(p)}%`; };

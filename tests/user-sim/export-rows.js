@@ -8,8 +8,12 @@ import { expect } from './base.js'
 import { EXPORT_FORMATS } from '../../src/config/exportFormats.js'
 import { exportLocation } from '../../src/config/dialogExport.js'
 
-// The guideline kits' Free edition, in pages: what the dialog says a Free account gets. Written out here once for every spec.
-export const KIT_FREE_EDITION_PAGES = 12
+// Each offered guideline kit's Free edition, in pages: what the dialog says a Free account gets. Written out here once for every spec.
+export const KIT_FREE_EDITION_PAGES = Object.freeze({ Foundry: 7, Fieldwork: 12 })
+// The same kits' Pro page counts.
+export const KIT_PRO_EDITION_PAGES = Object.freeze({ Foundry: 32, Fieldwork: 34 })
+// The lock line's sentence about them.
+export const KIT_FREE_LINE = `Free accounts get a ${KIT_FREE_EDITION_PAGES.Foundry}-page edition of Foundry and a ${KIT_FREE_EDITION_PAGES.Fieldwork}-page edition of Fieldwork.`
 
 /** The popup (the dialog inside the .xd overlay). */
 export const exportPanel = (page) => page.locator('.xd').getByRole('dialog')
