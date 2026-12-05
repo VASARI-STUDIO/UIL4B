@@ -80,11 +80,15 @@ export const pickerThemesFor = (fileId) => {
   return f ? PICKER_THEMES.filter((t) => themeHasRow(t.id, f.row)) : PICKER_THEMES
 }
 
+const andList = (names) => (names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names.join(''))
+
 /** The themes a file is free in, by name: "Label, Swiss Field and Flyleaf" for the guidelines, "Standards" for the UI kit, '' for none. */
 export const freeThemeNames = (fileId) => {
-  const names = pickerThemesFor(fileId).filter((t) => themedFileIsFullFree(fileId, t.id)).map((t) => t.name)
-  return names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names.join('')
+  return andList(pickerThemesFor(fileId).filter((t) => themedFileIsFullFree(fileId, t.id)).map((t) => t.name))
 }
+
+/** The offered guideline kits with a Free edition, by name: "Dispatch, Doorlist and Fieldwork". */
+export const freeEditionKitNames = () => andList(PICKER_THEMES.filter((t) => t.v2 && t.freeEdition).map((t) => t.name))
 
 /** The themes whose guidelines are free, by name: "Label, Swiss Field and Flyleaf". */
 export const freeGuidelinesThemeNames = () => freeThemeNames('guidelines')

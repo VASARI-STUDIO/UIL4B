@@ -50,15 +50,15 @@ for (const size of SIZES) {
   test.describe(`signed out at ${size.width}px`, () => {
     test.use({ viewport: size })
 
-    test('opens on the guidelines in Foundry, whose 12-page Free edition it may export, with the preview and the theme in view', async ({ page }) => {
+    test('opens on the guidelines in Dispatch, whose 12-page Free edition it may export, with the preview and the theme in view', async ({ page }) => {
       watch(page, 'a visitor opening Export before making an account')
       await go(page, BOARD)
       const panel = await openFromHeader(page)
       await expectFreeStart(panel, 'the dialog did not open on the free guidelines')
       await expect(primaryButton(panel)).toHaveText('Export PDF')
-      await expectTheme(panel, 'Foundry')
+      await expectTheme(panel, 'Dispatch')
       await expect(panel.locator('.xd-box img').first()).toBeVisible()
-      await expect(dockStatus(panel)).toHaveText(/Free with an account\. Log in to export the 12-page Free edition\. Pro gets all 34\./)
+      await expect(dockStatus(panel)).toHaveText(/Free with an account\. Log in to export the 12-page Free edition\. Pro gets all 31\./)
       await expect(panel.locator('#ui-login-title'), 'the sign-in is not asked for until Export is pressed').toHaveCount(0)
     })
 
@@ -80,7 +80,7 @@ for (const size of SIZES) {
       await chooseTheme(page, panel, 'Presentation')
       await expect(panel.locator('.xd-box')).toHaveClass(/is-locked/)
       await expect(panel.locator('.xd-stage-pro')).toHaveText('Pro template')
-      await expect(dockStatus(panel)).toHaveText(/^Pro theme\. The guidelines are free in Label and Swiss Field\. The Foundry, Dispatch, Doorlist and Fieldwork kits have a free 12-page edition\./)
+      await expect(dockStatus(panel)).toHaveText(/^Pro theme\. The guidelines are free in Label and Swiss Field\. The Dispatch, Doorlist and Fieldwork kits have a free 12-page edition\./)
       await expect(primaryButton(panel)).toHaveText('Upgrade to Pro')
     })
 
@@ -102,7 +102,7 @@ for (const size of SIZES) {
       await expect(panel, 'Escape closed the whole dialog').toBeVisible()
       await expect(primaryButton(panel), 'focus returns to Export').toBeFocused()
       await expectFreeStart(panel, 'the choice is kept')
-      await expectTheme(panel, 'Foundry')
+      await expectTheme(panel, 'Dispatch')
     })
   })
 }

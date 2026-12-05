@@ -40,7 +40,7 @@ const E = await loadEngine()
 // The colours every theme draws for this project: its palette as projectToBrand maps it onto the kit slots (the label colour is derived).
 const BRAND_HEXES = E.projectToBrand({ design, projectName: NAME }).colours.filter((c) => c.role !== 'label').map((c) => c.hex)
 
-test('the five kits are in the theme table as guidelines-only themes with a Free edition, and Harvest is not offered yet', () => {
+test('the five kits are in the theme table as guidelines-only themes with a Free edition, and Foundry and Harvest are not offered yet', () => {
   assert.deepEqual([...V2_THEME_IDS], KITS)
   for (const id of KITS) {
     const t = EXPORT_THEMES.find((x) => x.id === id)
@@ -50,8 +50,8 @@ test('the five kits are in the theme table as guidelines-only themes with a Free
     assert.ok(hasFreeEdition(id, 'slides'), `${id} has a Free edition of the guidelines`)
     assert.ok(isThemeExportPro('slides', id), `${id}: the whole book stays Pro`)
   }
-  assert.ok(!OFFERED_THEMES.some((t) => t.id === '41-harvest'))
-  for (const id of ['38-foundry', '39-dispatch', '40-doorlist', '42-fieldwork']) assert.ok(OFFERED_THEMES.some((t) => t.id === id), id)
+  for (const id of ['38-foundry', '41-harvest']) assert.ok(!OFFERED_THEMES.some((t) => t.id === id), id)
+  for (const id of ['39-dispatch', '40-doorlist', '42-fieldwork']) assert.ok(OFFERED_THEMES.some((t) => t.id === id), id)
 })
 
 test('the old launch themes are hidden from the picker but still in the table the route reads', () => {
