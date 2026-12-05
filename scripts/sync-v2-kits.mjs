@@ -48,7 +48,7 @@ const PATCHES = [
     'const c = cs.find((q) => q.name === n) || cs[i], y = 264 + i * 160; if (!c) return; n = c.name;'],
 ]
 // The product name as it is written in visible copy.
-const CREDIT = [[/Made with UIL4B/g, 'Made with UI L4B'], [/MADE WITH UIL4B/g, 'MADE WITH UI L4B']]
+const CREDIT = [[/Made with UI L4B/g, 'Made with UI L4B'], [/MADE WITH UIL4B/g, 'MADE WITH UI L4B']]
 
 function copyTree(from, to, ok = () => true) {
   if (!existsSync(from)) return 0
