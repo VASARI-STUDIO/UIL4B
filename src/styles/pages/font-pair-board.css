@@ -224,7 +224,7 @@ html[data-reduced-motion="true"] :is(.fpr-page, .fpr-sheet) .fpr-wmenu svg { tra
 :is(.fpr-page .fpr-panel, .fpr-sheet) .fpr-card-line { margin-top: 0; align-items: center; }
 :is(.fpr-page .fpr-panel, .fpr-sheet) .fpr-card-name { flex: 1 1 auto; font-family: var(--font); font-weight: 500; font-size: 13px; line-height: 16px; color: var(--tl-dim); }
 :is(.fpr-page .fpr-panel, .fpr-sheet) .fpr-card-cta { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; line-height: 16px; font-weight: 500; color: var(--tl-ink); }
-:is(.fpr-page .fpr-panel, .fpr-sheet) .fpr-card-text { overflow: hidden; font-size: 18px; line-height: 24px; color: var(--tl-ink); text-overflow: ellipsis; white-space: nowrap; }
+:is(.fpr-page .fpr-panel, .fpr-sheet) .fpr-card-text { min-width: 0; font-size: 18px; line-height: 24px; color: var(--tl-ink); overflow-wrap: anywhere; text-wrap: pretty; white-space: normal; }
 @media (hover: hover) and (pointer: fine) {
   :is(.fpr-page .fpr-panel, .fpr-sheet) .fpr-card-apply:hover:not([aria-pressed="true"]) { background: var(--fpr-fill-2); }
 }

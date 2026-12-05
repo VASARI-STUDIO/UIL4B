@@ -32,6 +32,8 @@ export const FILE_LABEL = {
   html: 'HTML', png: 'PNG', jpeg: 'JPEG', md: 'Markdown',
   kit: null, css: 'CSS stylesheet', json: 'JSON',
   tailwind: 'Tailwind theme', contrast: 'Contrast CSV', 'contrast-json': 'Contrast JSON',
+  'tailwind-v3': 'Tailwind v3', scss: 'SCSS', 'tokens-studio': 'Tokens Studio',
+  'ios-swift': 'iOS Swift', 'android-xml': 'Android XML', 'android-compose': 'Compose',
 }
 
 // The primary button's words once the file is the pick (an account that may have it).
@@ -41,6 +43,8 @@ export const ACTION = {
   html: 'Export style guide', png: 'Export style guide', jpeg: 'Export style guide', md: 'Export style guide',
   kit: 'Export UI kit', css: 'Export CSS', json: 'Export JSON',
   tailwind: 'Export Tailwind theme', contrast: 'Export contrast pairs', 'contrast-json': 'Export contrast pairs',
+  'tailwind-v3': 'Export Tailwind v3 config', scss: 'Export SCSS tokens', 'tokens-studio': 'Export Tokens Studio file',
+  'ios-swift': 'Export iOS colours', 'android-xml': 'Export Android colors.xml', 'android-compose': 'Export Compose colours',
 }
 
 /** The primary button's label for a format. */

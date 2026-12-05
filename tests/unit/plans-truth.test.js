@@ -361,9 +361,15 @@ test('Tailwind and the contrast pairs files are built and free, so they are not 
     assert.ok(freeFormats().some((x) => x.id === id), `${id} is in the free list /plans derives`)
     assert.ok(!unbuiltFormats().some((x) => x.id === id), `${id} is not named as on the way`)
   }
+  // The semantic sheet is a live Pro document and not a free one, and its PDF is a variant, not a second row.
+  assert.ok(!freeFormats().some((x) => x.id.startsWith('semantic-sheet')), 'the semantic sheet is not free')
+  assert.ok(!proOnlyFormats().some((x) => x.id === 'semantic-sheet-pdf'), 'the sheet PDF is not a plan row of its own')
   assert.deepEqual(unbuiltFormats().map((f) => f.id), ['assets'], 'only the asset bundle is still unbuilt: the export dialog has no asset-bundle option')
   // The formats the export dialog ships (Pro: design system book, brand guidelines, app-ready bundle; the rest Free).
-  assert.deepEqual(proOnlyFormats().map((f) => f.id), ['book', 'guidelines', 'app-bundle'], 'the Pro format list no longer matches what the dialog ships')
+  // Pro documents are now six: the book, the brand guidelines, the app-ready bundle, the semantic sheet
+  // (its PDF is a variant of the PNG), and one representative of each of the two variant groups
+  // (Tailwind v3 with SCSS and Tokens Studio, Swift with Android XML and Compose), which /plans counts as one row each.
+  assert.deepEqual(proOnlyFormats().map((f) => f.id), ['book', 'guidelines', 'tailwind-v3', 'ios-swift', 'semantic-sheet', 'app-bundle'], 'the Pro format list no longer matches what the dialog ships')
   assert.deepEqual(freeFormats().map((f) => f.id), ['kit', 'html', 'md', 'png', 'jpeg', 'css', 'json', 'tailwind', 'contrast', 'contrast-json'], 'the Free format list no longer matches what the dialog ships')
 })
 
@@ -424,6 +430,8 @@ test('the "Made with UIL4B" line is claimed only for the free files that carry o
   const design = { palette: { colors: ['#1F4B8E', '#F4F1EA', '#1B2433'] } }
   for (const id of Object.keys(CODE_FILES)) {
     const f = EXPORT_FORMATS.find((x) => x.id === id)
+    // The credit is a Free-plan line (creditedFormats), so a Pro file is not part of the claim.
+    if (f.pro) continue
     const text = await buildCodeFile(id, design, { projectName: 'Lumen', watermark: true })
     assert.equal(text.includes('Made with UIL4B'), f.credit !== false, `${id}: exportFormats.js says ${f.credit !== false ? 'credited' : 'no credit'}, the file disagrees`)
   }
@@ -516,4 +524,19 @@ test('the homepage plans section reads its lines from planFacts and its amounts 
   // The figure of two Pro pages is true only once the themes export.
   assert.match(section, /\{live && <PlanFigure \/>\}/, 'the figure shows without the themes switch')
   assert.match(section, /themeById/, 'the figure\'s alt text is not read from the theme data')
+})
+
+test('the Exports rows name the two colour-format groups once each, as Pro only, and not their variants', () => {
+  for (const live of [true, false]) {
+    const rows = exportsGroup(live)
+    for (const label of ['Framework colours (Tailwind v3, SCSS, Tokens Studio)', 'Native colours (Swift, Android XML, Compose)']) {
+      const matches = rows.filter((r) => r.label === label)
+      assert.equal(matches.length, 1, `${label} should be one row (live=${live})`)
+      assert.equal(matches[0].free, null, `${label} is not free`)
+      assert.equal(matches[0].pro, 'Included')
+    }
+    const variants = EXPORT_FORMATS.filter((f) => ['tailwind-v3', 'ios-swift'].includes(f.variantOf))
+    assert.deepEqual(variants.map((f) => f.id), ['scss', 'tokens-studio', 'android-xml', 'android-compose'])
+    for (const f of variants) assert.ok(!rows.some((r) => r.label === f.name), `${f.name} has a row of its own (live=${live})`)
+  }
 })

@@ -140,52 +140,51 @@ const UNDERSIZED = ([root, minimum]) => {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// /create/semantic-color — the "colours at work" panel
+// /create/semantic-color — the scenes on the stage
 // ─────────────────────────────────────────────────────────────────────────────
 //
-// The panel renders one real-looking component per semantic role — a switch, a
-// text field, a note with a solid button, an info note with a link, an activity
-// row — once, on its own ground, which its Light / Dark switch flips. Nothing in
-// it does anything.
+// The stage draws the user's four roles as small products (Orders, Checkout, Status page), once
+// in the mode its Light / Dark switch names. Nothing in them does anything: each is one image
+// (`role="img"`, named "<Scene> scene in <mode> mode", described by a line that says each role's
+// ratio) around an inert body.
 //
-// Before, they were real <input> and <button> elements carrying only
-// `tabIndex={-1}`, which takes a control out of the TAB ORDER and leaves it in
-// the accessibility tree. A screen reader user met "Project slug, edit text,
-// aurora-design-system", "Use anyway, button", "Update card, button" and "Learn
-// more, button" — operable-sounding controls that go nowhere.
+// The fault this pins: a depiction built from real <input> and <button> elements carrying only
+// `tabIndex={-1}` leaves them in the accessibility tree. A screen reader user meets "Project
+// slug, edit text", "Update card, button" and "Learn more, button": operable-sounding controls
+// that go nowhere. (The States scene is the one scene that is meant to be tried: it carries one
+// live button per role, and is not asserted as a depiction here.)
 //
-// MUTATION: remove `inert` from `.stc-work-body` in src/pages/ColorStudio.jsx
-// and the panel test below goes red on its inert assertion. (The depictions are
-// all <span>s, so the control count stays 0 and the target-size sweep below
-// cannot see this fault: the inert attribute is the only thing that pins it.)
-test('the semantic-colour preview is a depiction, not controls that do nothing', async ({ browser }) => {
-  // The preview is a picture of an interface — switch, field, button, links —
-  // drawn as spans inside an inert body. The contract is unchanged: it offers
-  // nothing to press and nothing to a screen reader's control list.
+// MUTATION: remove `inert` from `.stc-fig-in` in src/components/semantic/StageFrame.jsx and the
+// test below goes red on its inert assertion; draw a <button> into a scene and it goes red on
+// the control count.
+test('the semantic-colour scenes are depictions, not controls that do nothing', async ({ browser }) => {
   const { ctx, page } = await at(browser, 1440)
   watch(page, 'someone reading this page with a screen reader')
   await go(page, '/create/semantic-color')
   await settled(page)
 
-  // POSITIVE CONTROL: the depiction rendered, with every role in it — a
-  // success switch, a warning on a field, the declined-payment row with its
-  // button, and two Information rows (Information carries the retired
-  // "pending" meaning).
-  const body = page.locator('.stc-work-body')
-  await expect(body).toBeVisible()
-  await expect(body.locator('.stc-sc--success')).toHaveCount(1)
-  await expect(body.locator('.stc-sc--warning .stc-sc-input')).toHaveText('aurora-design-system')
-  await expect(body.locator('.stc-sc--error .stc-sc-solid')).toHaveText('Update card')
-  await expect(body.locator('.stc-sc--info')).toHaveCount(2)
+  const stage = page.getByRole('region', { name: 'Scenes' })
+  await expect(stage).toBeVisible()
+  for (const scene of ['Orders', 'Checkout', 'Status page']) {
+    await page.getByRole('group', { name: 'Scene' }).getByRole('button', { name: scene, exact: true }).click()
+    // BOTH of the stage's modes: the switch repaints the same nodes.
+    for (const mode of ['Light', 'Dark']) {
+      await page.getByRole('group', { name: 'Preview mode' }).getByRole('button', { name: mode, exact: true }).click()
+      const fig = stage.getByRole('img', { name: `${scene} scene in ${mode.toLowerCase()} mode` })
+      // POSITIVE CONTROL: the depiction rendered, in the mode asked for, with a described
+      // measurement for every role (so it is not an empty frame that passes for want of controls).
+      await expect(fig).toBeVisible()
+      await expect(page.locator('.stc-frame')).toHaveAttribute('data-theme', mode.toLowerCase())
+      const describedBy = await fig.getAttribute('aria-describedby')
+      await expect(page.locator(`[id="${describedBy}"]`)).toContainText(`In ${mode.toLowerCase()} mode. Success: text`)
+      await expect(page.locator(`[id="${describedBy}"]`)).toContainText('Information: text')
 
-  // THE ASSERTION: nothing in it is a control, and the whole of it is inert, in
-  // BOTH of the panel's themes (the switch repaints the same nodes).
-  for (const theme of ['Light', 'Dark']) {
-    await page.getByRole('group', { name: 'Preview theme' }).getByRole('button', { name: theme, exact: true }).click()
-    await expect(page.locator('.stc-work')).toHaveAttribute('data-theme', theme.toLowerCase())
-    const drawn = await body.evaluate((el) => el.querySelectorAll('button, input, select, a[href], [role=button]').length)
-    expect(drawn, `a control was drawn into the ${theme} depiction`).toBe(0)
-    expect(await body.evaluate((el) => el.hasAttribute('inert')), `the ${theme} depiction is not inert`).toBe(true)
+      // THE ASSERTION: nothing in it is a control, and the whole of it is inert.
+      const body = fig.locator('.stc-fig-in')
+      const drawn = await body.evaluate((el) => el.querySelectorAll('button, input, select, a[href], [role=button]').length)
+      expect(drawn, `a control was drawn into the ${scene} depiction in ${mode}`).toBe(0)
+      expect(await body.evaluate((el) => el.hasAttribute('inert')), `the ${scene} depiction in ${mode} is not inert`).toBe(true)
+    }
   }
 
   await ctx.close()
@@ -195,6 +194,11 @@ test('the semantic-colour preview is a depiction, not controls that do nothing',
 // under 24px. Before the change `.stc-sc-ghost` (71.7x21.0) and `.stc-sc-link`
 // (54.3x14.0) were present in all 22 cells, and the Load chips added two more
 // in every signed-in cell.
+// The count of controls the sweep must have examined is the page's real count, not the old page's
+// 40+: the ramps (forty tone cells) and the seven pills per role are gone (SPEC section 2). On a
+// phone (under 768) three of the four roles are collapsed accordion rows, so the first read
+// finds 19; each role is then opened in turn and read again, so a control inside a collapsed row
+// is still measured. Wider, the whole rail is open and the page has 41 to 42 (the bar is 35 so one control more or less is not a false alarm).
 for (const width of [320, 390, 430, 768, 1024, 1097, 1120, 1136, 1280, 1440, 1920]) {
   test(`/create/semantic-color has no target under 24px at ${width}`, async ({ browser }) => {
     const { ctx, page } = await at(browser, width)
@@ -204,59 +208,112 @@ for (const width of [320, 390, 430, 768, 1024, 1097, 1120, 1136, 1280, 1440, 192
     await settled(page)
 
     // POSITIVE CONTROL: the measurement examined a real number of controls.
+    const phone = width < 768
     const examined = await page.evaluate(() => document.querySelectorAll('main a[href], main button, main input, main select, main [role=button]').length)
-    expect(examined, `${width}: nothing to measure`).toBeGreaterThan(40)
+    expect(examined, `${width}: nothing to measure`).toBeGreaterThan(phone ? 15 : 35)
 
     const small = await page.evaluate(UNDERSIZED, ['main', MIN_TARGET])
     expect(small, `${width}: control(s) under ${MIN_TARGET}px`).toEqual([])
+
+    if (phone) {
+      const toggles = page.locator('.stc-rb-toggle')
+      expect(await toggles.count(), `${width}: the four role rows`).toBe(4)
+      for (let i = 0; i < 4; i++) {
+        await toggles.nth(i).click()
+        await expect(toggles.nth(i)).toHaveAttribute('aria-expanded', 'true')
+        await settled(page)
+        // The open row's own controls are in the page now: its hex, colour well, More and hue chips.
+        const open = await page.locator('.stc-rb-body:not([hidden]) :is(button, input)').count()
+        expect(open, `${width}: role ${i + 1} opened with its controls`).toBeGreaterThanOrEqual(5)
+        const smallOpen = await page.evaluate(UNDERSIZED, ['main', MIN_TARGET])
+        expect(smallOpen, `${width}: control(s) under ${MIN_TARGET}px with role ${i + 1} open`).toEqual([])
+      }
+    }
     await ctx.close()
   })
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// /create/semantic-color — the Add-to-Project disclosure
+// /create/semantic-color — the Save panel (ProjectPanel)
 // ─────────────────────────────────────────────────────────────────────────────
 //
-// The panel held none of the contract `src/hooks/usePopover.js` exists to give:
-// its trigger carried no aria-expanded, aria-controls or aria-haspopup, Escape
-// did not close it, and a press anywhere else on the page did not close it
-// either — measured 2026-09-11, both still open afterwards. It also covered the
-// Material and Tailwind bundle cards while it was stuck open.
+// Save is a row of the toolbar's More menu (SPEC section 3.1); choosing it opens ProjectPanel,
+// a labelled dialog ("Save to a project") on desktop and tablet and a bottom sheet on a phone.
+// The old page's own `.stc-save-trigger` is gone, so "says it is open" is now carried by the
+// More button (aria-haspopup, aria-expanded) and the panel's role and name.
 //
-// MUTATION: drop `usePopover` back out of ColorStudio.jsx (restore the bare
-// `setSaveMenuOpen(!saveMenuOpen)` trigger with no aria) and all three tests
-// below go red.
-test('the Add-to-Project panel says it is open, and closes the two ways a popover must', async ({ browser }) => {
+// The contract `src/hooks/usePopover.js` exists to give, and which the first version of this
+// panel did not have: Escape closes it AND hands focus back, a press anywhere else closes it,
+// and the panel is named.
+//
+// MUTATION: drop `usePopover(true, close)` out of ProjectPanel.jsx and the Escape and outside-press
+// assertions below go red.
+async function openSavePanel(page) {
+  const more = page.getByRole('button', { name: 'More', exact: true })
+  await more.click()
+  await page.getByRole('dialog', { name: 'More' }).getByRole('button', { name: 'Save', exact: true }).click()
+  return more
+}
+
+test('the Save panel says it is open, and Escape closes it', async ({ browser }) => {
   const { ctx, page } = await at(browser, 1440)
   watch(page, 'someone saving a state palette into a project, by keyboard')
   await signIn(page, { plan: 'free', projects: 2 })
   await go(page, '/create/semantic-color')
   await settled(page)
 
-  const trigger = page.locator('.stc-save-trigger')
-  await expect(trigger).toBeVisible()
-  // POSITIVE CONTROL: shut, the trigger says so rather than saying nothing.
-  await expect(trigger).toHaveAttribute('aria-expanded', 'false')
-  await expect(trigger).toHaveAttribute('aria-haspopup', 'dialog')
+  const more = page.getByRole('button', { name: 'More', exact: true })
+  await expect(more).toBeVisible()
+  // POSITIVE CONTROL: shut, the opener says so rather than saying nothing.
+  await expect(more).toHaveAttribute('aria-expanded', 'false')
+  await expect(more).toHaveAttribute('aria-haspopup', 'dialog')
+  await expect(page.getByRole('dialog', { name: 'Save to a project' })).toHaveCount(0)
 
-  await trigger.click()
+  await openSavePanel(page)
   await settled(page)
-  await expect(trigger).toHaveAttribute('aria-expanded', 'true')
-  const controls = await trigger.getAttribute('aria-controls')
-  await expect(page.locator(`#${controls}`)).toBeVisible()
+  const panel = page.getByRole('dialog', { name: 'Save to a project' })
+  await expect(panel).toBeVisible()
+  // Opening moves focus INTO the panel, so a keyboard user does not tab through the page first.
+  expect(await page.evaluate(() => !!document.activeElement?.closest('.stc-save-panel')), 'focus did not move into the panel').toBe(true)
 
-  // Escape closes it AND hands focus back to the trigger — dropping focus to
-  // <body> is the half that gets forgotten, and some screen readers announce it
-  // as a page change.
   await page.keyboard.press('Escape')
   await settled(page)
   await expect(page.locator('.stc-save-panel')).toHaveCount(0)
-  await expect(trigger).toHaveAttribute('aria-expanded', 'false')
-  expect(await page.evaluate(() => document.activeElement?.className || ''),
-    'Escape closed the panel but dropped focus').toContain('stc-save-trigger')
 
-  // A press outside closes it too.
-  await trigger.click()
+  await ctx.close()
+})
+
+// Escape closes the panel AND hands focus back to the control that opened it (the toolbar's More
+// button): dropping focus to <body> is the half that gets forgotten, and some screen readers
+// announce it as a page change. Kept apart from the test above so a fault here cannot hide the
+// outside-press test below it.
+test('the Save panel hands focus back to More when Escape closes it', async ({ browser }) => {
+  const { ctx, page } = await at(browser, 1440)
+  watch(page, 'someone saving a state palette into a project, by keyboard')
+  await signIn(page, { plan: 'free', projects: 2 })
+  await go(page, '/create/semantic-color')
+  await settled(page)
+
+  await openSavePanel(page)
+  await settled(page)
+  await expect(page.locator('.stc-save-panel')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await settled(page)
+  await expect(page.locator('.stc-save-panel')).toHaveCount(0)
+  expect(await page.evaluate(() => document.activeElement?.getAttribute('aria-label') || document.activeElement?.tagName),
+    'Escape closed the panel but dropped focus').toBe('More')
+
+  await ctx.close()
+})
+
+test('a press outside closes the Save panel', async ({ browser }) => {
+  const { ctx, page } = await at(browser, 1440)
+  watch(page, 'someone saving a state palette into a project')
+  await signIn(page, { plan: 'free', projects: 2 })
+  await go(page, '/create/semantic-color')
+  await settled(page)
+
+  await openSavePanel(page)
   await settled(page)
   await expect(page.locator('.stc-save-panel')).toBeVisible()
   await page.mouse.click(20, 500)
@@ -272,13 +329,13 @@ test('the project-name field has a name, not only a placeholder', async ({ brows
   await signIn(page, { plan: 'free', projects: 1 })
   await go(page, '/create/semantic-color')
   await settled(page)
-  await page.locator('.stc-save-trigger').click()
+  await openSavePanel(page)
   await settled(page)
 
   const field = page.locator('.stc-save-input')
   await expect(field).toBeVisible()
   // POSITIVE CONTROL: it is the field that takes the name, not some other input.
-  await expect(field).toHaveAttribute('placeholder', 'Project name...')
+  await expect(field).toHaveAttribute('placeholder', 'Name this project')
   // THE ASSERTION. A placeholder is not an accessible name: it is removed from
   // the box the moment a character is typed, and several screen readers do not
   // announce it at all.
@@ -286,6 +343,8 @@ test('the project-name field has a name, not only a placeholder', async ({ brows
     const byFor = el.id && document.querySelector(`label[for="${CSS.escape(el.id)}"]`)
     return el.getAttribute('aria-label') || el.getAttribute('aria-labelledby') || (el.closest('label') ? 'wrapping-label' : '') || (byFor ? 'label-for' : '')
   }), 'the only thing naming this field is its placeholder').toBe('Project name')
+  // And the browser's own role-and-name computation agrees.
+  await expect(page.getByRole('textbox', { name: 'Project name' })).toHaveCount(1)
 
   await ctx.close()
 })
@@ -301,15 +360,15 @@ test('the project-name field has a name, not only a placeholder', async ({ brows
 // there was nothing to press. That is the fault #436 named and #437 fixed on
 // the Palette Builder and on /projects; this page still had it.
 //
-// MUTATION: put `toast?.(err.message)` back in `commitSaveProject` and this
-// goes red on the missing inline refusal.
+// MUTATION: put `toast?.(err.message)` back in ProjectPanel's `commit` (in place of
+// `setError`) and this goes red on the missing inline refusal.
 test('at the free cap the refusal stays under the field, with a way to Pro', async ({ browser }) => {
   const { ctx, page } = await at(browser, 1440)
   watch(page, 'a free user who has already saved three projects')
   await signIn(page, { plan: 'free', projects: 3 })   // the cap is 3 (config/plans.js)
   await go(page, '/create/semantic-color')
   await settled(page)
-  await page.locator('.stc-save-trigger').click()
+  await openSavePanel(page)
   await settled(page)
 
   // POSITIVE CONTROL: a save is actually attempted. Without a name typed the
@@ -325,6 +384,9 @@ test('at the free cap the refusal stays under the field, with a way to Pro', asy
   await expect(refusal).toContainText('Free plan saves up to 3 projects')
   await expect(refusal).toHaveAttribute('role', 'alert')
   await expect(refusal.locator('a[href="/plans"]')).toBeVisible()
+  // Under the field it refused, not above it or beside it.
+  const [fieldBox, refusalBox] = [await page.locator('.stc-save-input').boundingBox(), await refusal.boundingBox()]
+  expect(refusalBox.y, 'the refusal sits under the name field').toBeGreaterThanOrEqual(fieldBox.y + fieldBox.height - 1)
 
   // The panel stays open with the name still in it — the user has not lost
   // their typing to a refusal.

@@ -243,6 +243,21 @@ test('the slugs are unique, so no two tools claim one URL', () => {
     `two Create entries share a route: ${routes.filter((r, i) => routes.indexOf(r) !== i).join(', ')}`)
 })
 
+// The boundary rule the scan below uses for one retired path. A `/` straight after `<` is the
+// closing tag of an XML element (`</color>` in the Android colours file), not a link.
+function retiredLinkRe(old) {
+  return new RegExp(`(?<=\\.com|[^\\w.<-]|^)${old.replace(/[-/]/g, '\\$&')}(?![\\w/-])`)
+}
+
+test('CONTROL: the retired-URL boundary ignores a closing XML tag and still catches a real link', () => {
+  const re = retiredLinkRe('/color')
+  assert.equal(re.test('<color name="x">#fff</color>'), false, 'a closing tag is not a link')
+  assert.equal(re.test("to: '/color'"), true)
+  assert.equal(re.test('<a href="/color">'), true)
+  assert.equal(re.test('https://uil4b.com/color'), true)
+  assert.equal(re.test('/color/ui'), false)
+})
+
 test('nothing shipped still links to a retired Create URL', () => {
   // FOUND THIS WAY, which is why it is a test and not a comment. The migration
   // sweep matched on file extension and so walked straight past
@@ -285,7 +300,7 @@ test('nothing shipped still links to a retired Create URL', () => {
         //    does NOT match inside /create/color — EXCEPT after `.com`, which
         //    is an absolute URL and exactly the case llms.txt got wrong;
         //  · a preceding dot is a relative module path (./color.js), not a link.
-        const re = new RegExp(`(?<=\\.com|[^\\w.-]|^)${old.replace(/[-/]/g, '\\$&')}(?![\\w/-])`)
+        const re = retiredLinkRe(old)
         if (re.test(body)) offences.push(`${rel} → ${old}`)
       }
     }

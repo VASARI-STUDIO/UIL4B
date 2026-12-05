@@ -17,7 +17,12 @@
 //                           project's saved tint settings (design.tints) by the
 //                           same generator that writes design.tints.scale
 //   color.<state>.<step>    semantic colours — success, warning, error, info —
-//                           steps 50–900, resolved from design.states
+//                           steps 50–900, resolved from design.states; color.<state>
+//                           itself is the Base step (design.states.baseStep, 500 by default)
+//   color.<state>.<use>     the states of each semantic colour, light and dark:
+//                           hover, pressed, on (label ink on the fill), wash (14%
+//                           over the page), text, border, focus, disabled and
+//                           on-disabled (semanticRoleModel.js stateTokens)
 //   color.<interface role>  background, surface, on-surface, on-surface.muted,
 //                           border, primary.hover, on-primary, focus, disabled,
 //                           on-disabled (systemRoles.js); an alias of the palette
@@ -54,10 +59,11 @@ import { SITE_ORIGIN } from './routeMeta.js'
 import { paletteRole, kitPalette, kitSemantic, interfaceRoles, ROLE_TOKENS } from './systemRoles.js'
 import { darkInterfaceRoles } from './semanticModes.js'
 import { tintConfigFor, DEFAULT_DESIGN } from '../data/designDefaults.js'
-import { semanticShades, SEMANTIC_ROLES, SEMANTIC_STEPS, SEMANTIC_LABELS } from '../data/semanticPresets.js'
+import { semanticShades, readSemanticStates, SEMANTIC_ROLES, SEMANTIC_STEPS, SEMANTIC_LABELS } from '../data/semanticPresets.js'
+import { stateTokens } from './semanticRoleModel.js'
 import { gradientCss } from '../data/gradientGallery.js'
 
-const CREDIT = `Made with UIL4B: ${SITE_ORIGIN}`
+export const CREDIT = `Made with UIL4B: ${SITE_ORIGIN}`
 export const HEADING_LINE_HEIGHT = 1.1
 
 export { paletteRole }
@@ -103,7 +109,7 @@ const ladderSlug = (name) => name.toLowerCase().replace(/\s+/g, '-')
  * number, string[], a composite object, or { stops, angle, type } for the
  * gradient); the writers format it.
  */
-export function designTokens(design) {
+export function designTokens(design, { scope = 'system' } = {}) {
   const d = readBook(design)
   const tokens = []
   const add = (path, type, value, extra = {}) => tokens.push({ path, type, value, ...extra })
@@ -120,8 +126,11 @@ export function designTokens(design) {
   })
 
   // Semantic colours.
+  // Each role's plain name is its Base step (500 unless the page chose 400 or 600).
   const shades = semanticShades(design?.states)
+  const baseAt = SEMANTIC_STEPS.indexOf(readSemanticStates(design?.states).baseStep)
   for (const role of SEMANTIC_ROLES) {
+    add(['color', role, '$root'], 'color', lower(shades[role][baseAt]), { dark: { value: lower(shades[role][baseAt]) } })
     shades[role].forEach((hex, k) => add(['color', role, SEMANTIC_STEPS[k]], 'color', lower(hex)))
   }
 
@@ -129,7 +138,7 @@ export function designTokens(design) {
   // tint token when there is one: palette colours first, then semantic, then tints.
   if (d.palette.length) {
     const named = tokens.filter((t) => t.type === 'color')
-    const rank = (t) => (t.path[t.path.length - 1] === '$root' ? 0 : SEMANTIC_ROLES.includes(t.path[1]) ? 1 : 2)
+    const rank = (t) => (SEMANTIC_ROLES.includes(t.path[1]) ? 1 : t.path[t.path.length - 1] === '$root' ? 0 : 2)
     const source = new Map()
     for (const t of [...named].sort((a, b) => rank(a) - rank(b))) if (!source.has(t.value)) source.set(t.value, t.path)
     const palette = kitPalette(design)
@@ -152,6 +161,10 @@ export function designTokens(design) {
     const primary = tokens.find((t) => t.path.length === 3 && t.path[1] === 'primary' && t.path[2] === '$root')
     if (primary) primary.dark = darkOf(darkRoles.primary, primary.path)
   }
+
+  // The states of each semantic colour, light and dark. They come after the interface
+  // roles so those still point at the palette, ramp and tint tokens as before.
+  addStateTokens(design, tokens)
 
   // Type.
   const fonts = design?.fonts || {}
@@ -207,7 +220,61 @@ export function designTokens(design) {
       type: ['Linear', 'Radial', 'Conic', 'Mesh'].includes(d.gradient.type) ? d.gradient.type : 'Linear',
     })
   }
-  return tokens
+  return scope === 'semantic' ? semanticOnly(tokens) : tokens
+}
+
+// What each state token reads from stateTokens(), in file order.
+const STATE_USES = Object.freeze([
+  ['hover', (s) => s.hover.fill],
+  ['pressed', (s) => s.pressed.fill],
+  ['on', (s) => s.rest.ink],
+  ['wash', (s) => s.wash],
+  ['text', (s) => s.text],
+  ['border', (s) => s.border],
+  ['focus', (s) => s.focus.ring],
+  ['disabled', (s) => s.disabled.fill],
+  ['on-disabled', (s) => s.disabled.ink],
+])
+
+/** Adds color.<role>.hover to .on-disabled, each with its dark value. A value that is a step of the role's own ramp points at it. */
+function addStateTokens(design, tokens) {
+  const light = stateTokens(design, 'light')
+  const dark = stateTokens(design, 'dark')
+  for (const role of SEMANTIC_ROLES) {
+    if (!light[role] || !dark[role]) continue
+    const steps = new Map()
+    for (const t of tokens) {
+      if (t.type === 'color' && t.path[1] === role && t.path.length === 3 && SEMANTIC_STEPS.includes(t.path[2]) && !steps.has(t.value)) steps.set(t.value, t.path)
+    }
+    const side = (hex) => {
+      const value = lower(hex)
+      return { value, ...(steps.has(value) ? { alias: steps.get(value) } : {}) }
+    }
+    for (const [use, read] of STATE_USES) {
+      const l = side(read(light[role]))
+      tokens.push({ path: ['color', role, use], type: 'color', value: l.value, section: 'Semantic states', ...(l.alias ? { alias: l.alias } : {}), dark: side(read(dark[role])) })
+    }
+  }
+}
+
+/**
+ * The semantic colours only, for a file about the screen's states rather than the whole
+ * system: the four roles' ramps, their Base colours and their state tokens (color.success
+ * to color.info). The interface roles (background, surface, border, focus, and the primary
+ * action's hover and ink) belong to the whole system, where the palette's own `primary`
+ * is in the file too. A kept token that pointed at a dropped one is written as its value.
+ */
+function semanticOnly(tokens) {
+  const keep = (t) => t.type === 'color' && SEMANTIC_ROLES.includes(t.path[1])
+  const kept = tokens.filter(keep)
+  const have = new Set(kept.map((t) => t.path.join('.')))
+  const live = (alias) => alias && have.has(alias.join('.'))
+  return kept.map((t) => {
+    const out = { ...t }
+    if (t.alias && !live(t.alias)) delete out.alias
+    if (t.dark?.alias && !live(t.dark.alias)) out.dark = { value: t.dark.value }
+    return out
+  })
 }
 
 /* ── CSS ──────────────────────────────────────────────────────────────────── */
@@ -282,17 +349,27 @@ function textStyleRules(tokens) {
  * `extra` appends caller-built tokens of the same shape after the design's own
  * (the UI kit adds its spacing, radii and motion this way); a token may carry
  * `section` to head its group in the stylesheet.
+ * `scope` 'semantic' keeps the four semantic roles' colours only (semanticOnly).
  * `modes` adds a `.dark, [data-theme="dark"]` rule after :root with the dark value
  * of every token that has one.
  */
-export function buildTokensCss(design, { projectName = 'Design System', watermark = true, date = new Date(), extra = [], modes = false } = {}) {
-  const tokens = [...designTokens(design), ...extra]
+// The calendar date where the file is made, not UTC (a morning export in Australia is not yesterday).
+const localDate = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+
+export function buildTokensCss(design, { projectName = 'Design System', watermark = true, date = new Date(), extra = [], modes = false, scope = 'system' } = {}) {
+  const tokens = [...designTokens(design, { scope }), ...extra]
   const semantic = SEMANTIC_ROLES.map((r) => (r === 'info' ? `info (${SEMANTIC_LABELS[r]})` : r)).join(', ')
   const header = [
     '/*',
     ` * ${commentSafe(projectName)}: design tokens`,
-    ` * Generated ${date.toISOString().slice(0, 10)}.`,
+    ` * Generated ${localDate(date)}.`,
     ' *',
+    ...(scope === 'semantic' ? [
+    ' * Naming',
+    ' *   --color-<state>-<step>       semantic colour, steps 50–900; states:',
+    ` *                                ${semantic}`,
+    ' *                                (e.g. --color-success-500)'
+    ] : [
     ' * Naming',
     ' *   --color-<role>               palette colour; roles: primary, secondary,',
     ' *                                accent, subtle, deep, alternative-<n>',
@@ -316,7 +393,8 @@ export function buildTokensCss(design, { projectName = 'Design System', watermar
     ' *   --letter-spacing-heading, --letter-spacing-body  (em)',
     ' *   --gradient-brand',
     ' *   .text-<step>                 a text style: family, size, weight, line height',
-    ' *                                and letter spacing from the variables above',
+    ' *                                and letter spacing from the variables above'
+    ]),
     ' *',
     ' * Colours are lower-case hex. The same tokens are in the JSON (DTCG) export: each',
     ' * name here is the JSON token path joined with hyphens.',
@@ -394,12 +472,12 @@ function dtcgToken(token, modes = false) {
  * `modes` writes each token's dark value under `$extensions['com.uil4b'].dark`, in
  * the same form as `$value` (a reference when the dark colour is another token).
  */
-export function buildTokensJson(design, { projectName = 'Design System', watermark = true, extra = [], extensions = null, modes = false } = {}) {
+export function buildTokensJson(design, { projectName = 'Design System', watermark = true, extra = [], extensions = null, modes = false, scope = 'system' } = {}) {
   const doc = {
     $description: `${String(projectName ?? '')}: design tokens.${watermark ? ` ${CREDIT}` : ''}`,
   }
   if (extensions && typeof extensions === 'object') doc.$extensions = extensions
-  for (const t of [...designTokens(design), ...extra]) {
+  for (const t of [...designTokens(design, { scope }), ...extra]) {
     let node = doc
     t.path.slice(0, -1).forEach((seg) => {
       if (!node[seg]) node[seg] = {}

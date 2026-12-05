@@ -836,83 +836,100 @@ test('S9 · opening a panel gives its links back to the keyboard', async ({ brow
 // container's box.
 const STC_VIEWPORTS = [[320, 568], [360, 560], [390, 844], [430, 932], [560, 800], [640, 800], [700, 800], [768, 1024]]
 
-test('S1 · every tone in every ramp is on screen, labelled by its step, with its hex in the name', async ({ browser }) => {
+// The rebuilt page (PR #1193, SPEC sections 2 and 4) has no ramps and no bundle cards: the
+// ten-tone ramps are gone, the seven bundles are the entries of a "Start from" menu, and each
+// role is a block in a rail (or an accordion row on a phone). What these two tests held is
+// held for what replaced them: S1, that nothing a role offers is cut off or pushed sideways
+// (its hex, its hue chips, its More button, its three measured chips); S2, that all seven
+// starting sets are reachable without swiping.
+//
+// MUTATION: give `.stc-hues` `flex-wrap: nowrap; overflow-x: auto` in semantic-color.css and
+// S1 reports a scroller; give `.stc-menu-list` `overflow-x: auto` with `white-space: nowrap` on
+// `.stc-mi` and S2 reports a sideways scroller.
+const ROLE_NAMES = ['Success', 'Warning', 'Error', 'Information']
+const ROLE_HUE_COUNTS = [3, 3, 3, 4]
+
+test('S1 · every role on Semantic Colour is on screen, inside its block, with its ratios in the name', async ({ browser }) => {
   const damage = []
   for (const [w, h] of STC_VIEWPORTS) {
-    const { ctx, page } = await openTouch(browser, w, h, '/color/semantic', w >= 700, '.stc-ramp')
-    const r = await page.evaluate(() => {
-      const ramps = [...document.querySelectorAll('.stc-ramp')]
-      let hiddenCells = 0, scrollers = 0, tiny = 0, clipped = 0, faceHex = 0, sample = ''
-      for (const ramp of ramps) {
-        const rb = ramp.getBoundingClientRect()
-        if (ramp.scrollWidth > ramp.clientWidth + 1) scrollers++
-        for (const cell of ramp.querySelectorAll('.stc-cell')) {
-          const cr = cell.getBoundingClientRect()
-          if (cr.left < rb.left - 0.5 || cr.right > rb.right + 0.5) hiddenCells++
-          if (cr.width < 24 || cr.height < 24) tiny++
-          // The step number is the drawn label and a clipped one is the S15
-          // fault in a new place. The face carries the step only; the hex is in
-          // the cell's name (and on the clipboard), so a hex printed on the
-          // face is counted as damage below.
-          if (/#[0-9a-f]{3,6}/i.test(cell.textContent || '')) faceHex++
-          for (const t of cell.querySelectorAll('.stc-cell-tone')) {
-            const range = document.createRange()
-            range.selectNodeContents(t)
-            const tr = range.getBoundingClientRect()
-            const past = Math.round(Math.max(0, tr.right - cr.right) + Math.max(0, cr.left - tr.left))
-            if (past > 1) { clipped++; if (!sample) sample = `"${t.textContent.trim()}" +${past}px in a ${Math.round(cr.width)}px cell` }
-          }
+    const { ctx, page } = await openTouch(browser, w, h, '/create/semantic-color', w >= 700, '.stc-rb')
+    const blocks = page.locator('.stc-rb')
+    expect(await blocks.count(), `${w}x${h}: expected one block per role`).toBe(4)
+    const seen = []
+    for (let i = 0; i < 4; i++) {
+      // On a phone a role is an accordion row and one is open at a time: open this one.
+      const toggle = blocks.nth(i).locator('.stc-rb-toggle')
+      if (await toggle.count()) {
+        if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click()
+        await expect(toggle).toHaveAttribute('aria-expanded', 'true')
+      }
+      await expect(blocks.nth(i).locator('.stc-chip')).toHaveCount(3)
+      seen.push(await blocks.nth(i).evaluate((rb) => {
+        const rbb = rb.getBoundingClientRect()
+        const parts = [...rb.querySelectorAll('.stc-hue, .stc-hex, .stc-icon-btn, .stc-well--pick, .stc-chip')]
+        let outside = 0, tiny = 0
+        for (const el of parts) {
+          const r = el.getBoundingClientRect()
+          if (r.left < rbb.left - 0.5 || r.right > rbb.right + 0.5) outside++
+          // A chip is a read-out, not a control: only what can be pressed or typed in has a floor.
+          if (!el.matches('.stc-chip') && (r.width < 24 || r.height < 24)) tiny++
         }
-      }
-      return {
-        ramps: ramps.length,
-        cells: document.querySelectorAll('.stc-cell').length,
-        hexShown: [...document.querySelectorAll('.stc-cell')].filter((e) => /#[0-9A-F]{6}/.test(e.getAttribute('aria-label') || '')).length,
-        hiddenCells, scrollers, tiny, clipped, faceHex, sample,
-        faceSteps: [...document.querySelectorAll('.stc-cell')].map((e) => (e.textContent || '').trim()).slice(0, 10),
-      }
-    })
+        const hues = rb.querySelector('.stc-hues')
+        return {
+          outside, tiny, parts: parts.length,
+          scrollers: (rb.scrollWidth > rb.clientWidth + 1 ? 1 : 0) + (hues.scrollWidth > hues.clientWidth + 1 ? 1 : 0),
+          hueCount: hues.querySelectorAll('.stc-hue').length,
+          hex: rb.querySelector('.stc-hex').value,
+          chipNames: [...rb.querySelectorAll('.stc-chip .stc-sr')].map((e) => e.textContent.trim()),
+        }
+      }))
+    }
+    const page_ = await page.evaluate(() => ({
+      overflow: document.documentElement.scrollWidth - window.innerWidth,
+      bar: (() => { const b = document.querySelector('.stc-bar'); return b.scrollWidth - b.clientWidth })(),
+      frameOutside: (() => { const f = document.querySelector('.stc-frames').getBoundingClientRect(); return f.left < -0.5 || f.right > window.innerWidth + 0.5 })(),
+    }))
     await ctx.close()
-    // Derived from the ramps actually on the page, not a typed 40. This
-    // assertion was written when there were four roles and had to be edited by
-    // hand the moment a fifth arrived - the same stale-literal fault the hero
-    // strip and the handoff button both carried. What it is really guarding is
-    // "every ramp is complete", so say that.
-    const expectedCells = r.ramps * 10
-    expect(r.ramps, `${w}x${h}: no semantic ramps rendered at all`).toBeGreaterThan(0)
-    expect(r.cells, `${w}x${h}: expected ${expectedCells} tone cells (${r.ramps} ramps x 10)`).toBe(expectedCells)
-    if (r.hiddenCells) damage.push(`${w}x${h}: ${r.hiddenCells} tone cell(s) outside their ramp`)
-    if (r.scrollers) damage.push(`${w}x${h}: ${r.scrollers} ramp(s) are horizontal scrollers again`)
-    if (r.hexShown !== expectedCells) damage.push(`${w}x${h}: only ${r.hexShown} of ${expectedCells} tone cells name their hex — the tool's output is unreadable here`)
-    if (r.tiny) damage.push(`${w}x${h}: ${r.tiny} tone cell(s) under 24px`)
-    if (r.clipped) damage.push(`${w}x${h}: ${r.clipped} clipped label(s), e.g. ${r.sample}`)
-    if (r.faceHex) damage.push(`${w}x${h}: ${r.faceHex} tone cell(s) print a hex on the face (the step number is all a cell shows)`)
-    expect(r.faceSteps, `${w}x${h}: a ramp's cells read 50 to 900`).toEqual(['50', '100', '200', '300', '400', '500', '600', '700', '800', '900'])
+    seen.forEach((r, i) => {
+      const name = ROLE_NAMES[i]
+      if (r.outside) damage.push(`${w}x${h}: ${r.outside} of ${r.parts} ${name} control(s) outside the block`)
+      if (r.scrollers) damage.push(`${w}x${h}: ${name} block or its hue chips scroll sideways`)
+      if (r.tiny) damage.push(`${w}x${h}: ${r.tiny} ${name} control(s) under 24px`)
+      if (r.hueCount !== ROLE_HUE_COUNTS[i]) damage.push(`${w}x${h}: ${name} lists ${r.hueCount} hue chips, expected ${ROLE_HUE_COUNTS[i]}`)
+      if (!/^#[0-9A-F]{6}$/i.test(r.hex)) damage.push(`${w}x${h}: ${name} hex field reads "${r.hex}"`)
+      // `Text 800, 6.9:1, pass`: the ratio and the verdict are in the name, not only in colour.
+      if (r.chipNames.length !== 3 || !r.chipNames.every((t) => /\d+(\.\d+)?:1, (pass|fail)$/.test(t))) damage.push(`${w}x${h}: ${name} chips do not name their ratio and verdict: ${r.chipNames.join(' | ')}`)
+    })
+    if (page_.overflow > 1) damage.push(`${w}x${h}: the page scrolls sideways by ${page_.overflow}px`)
+    if (page_.bar > 1) damage.push(`${w}x${h}: the stage bar is a horizontal scroller`)
+    if (page_.frameOutside) damage.push(`${w}x${h}: the stage frame is outside the viewport`)
   }
   expect(damage, damage.join('\n')).toEqual([])
 })
 
-test('S2 · all seven starting bundles are visible without swiping', async ({ browser }) => {
+test('S2 · all seven starting sets are listed inside the Start from menu without swiping', async ({ browser }) => {
   const damage = []
   for (const [w, h] of STC_VIEWPORTS) {
-    const { ctx, page } = await openTouch(browser, w, h, '/color/semantic', w >= 700, '.stc-bundles')
-    const r = await page.evaluate(() => {
-      const box = document.querySelector('.stc-bundles')
+    const { ctx, page } = await openTouch(browser, w, h, '/create/semantic-color', w >= 700, '.stc-start')
+    await page.getByRole('button', { name: /^Start from/ }).click()
+    const menu = page.getByRole('dialog', { name: 'Start from' })
+    await expect(menu).toBeVisible()
+    const r = await menu.evaluate((box) => {
       const bb = box.getBoundingClientRect()
-      const bundles = [...box.querySelectorAll('[role="radio"]')]
+      const items = [...box.querySelectorAll('button.stc-mi')]
+      const outside = (el, edge) => { const r2 = el.getBoundingClientRect(); return r2.left < edge.left - 0.5 || r2.right > edge.right + 0.5 }
       return {
-        total: bundles.length,
-        outside: bundles.filter((b) => {
-          const r2 = b.getBoundingClientRect()
-          return r2.left < bb.left - 0.5 || r2.right > bb.right + 0.5
-        }).length,
-        scrolls: box.scrollWidth > box.clientWidth + 1,
+        names: items.map((i) => i.querySelector('.tl-menu-row-label').textContent),
+        outsideMenu: items.filter((i) => outside(i, bb)).length,
+        outsideViewport: items.filter((i) => outside(i, { left: 0, right: window.innerWidth })).length,
+        scrolls: [box, ...box.querySelectorAll('.stc-menu-list, .stc-menu-group')].some((e) => e.scrollWidth > e.clientWidth + 1),
       }
     })
     await ctx.close()
-    expect(r.total, `${w}x${h}: expected 7 preset bundles`).toBe(7)
-    if (r.outside) damage.push(`${w}x${h}: ${r.outside} of 7 bundles outside the picker`)
-    if (r.scrolls) damage.push(`${w}x${h}: the bundle picker is a horizontal scroller again`)
+    expect(r.names, `${w}x${h}: the seven sets`).toEqual(['Balanced', 'Material', 'Vivid', 'Cool', 'Warm', 'Apple', 'Tailwind'])
+    if (r.outsideMenu) damage.push(`${w}x${h}: ${r.outsideMenu} of 7 sets outside the menu`)
+    if (r.outsideViewport) damage.push(`${w}x${h}: ${r.outsideViewport} of 7 sets outside the viewport`)
+    if (r.scrolls) damage.push(`${w}x${h}: the Start from menu is a horizontal scroller`)
   }
   expect(damage, damage.join('\n')).toEqual([])
 })

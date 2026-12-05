@@ -262,9 +262,9 @@ test('the tint config /help renders is the one ColorStudio builds', () => {
   // Read the studio's own memo back out of source. The strip's caption says the
   // ramp is what a new project starts with; if the studio's configuration and
   // this helper ever diverge, that sentence becomes false silently.
-  const studio = stripComments(read('src/pages/ColorStudio.jsx'))
+  const studio = stripComments(read('src/components/semantic/useStudioSync.js'))
   const start = studio.indexOf('generateTintScale({')
-  assert.notEqual(start, -1, 'ColorStudio.jsx no longer calls generateTintScale')
+  assert.notEqual(start, -1, 'useStudioSync.js no longer calls generateTintScale')
   const call = studio.slice(start, studio.indexOf('})', start))
 
   assert.match(call, /anchor:\s*5/, 'the studio no longer anchors the base at the 500 stop')

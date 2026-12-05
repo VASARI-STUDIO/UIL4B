@@ -80,9 +80,12 @@ const PANGRAM = 'The quick brown fox jumps over the lazy dog'
 // specimen per row makes each result about twice as tall, so keeping 48 would
 // have doubled the run to the "Show more" control and to the tools below it.
 // Twenty-four full-width rows are about the height forty-eight cards were in
-// three columns. The infinite-scroll sentinel still fills in on approach, so
+// three columns. The infinite-scroll sentinel fills in on approach up to AUTO_PAGES, so
 // this changes how much arrives at once, not how much is reachable.
 const PAGE_SIZE = 24
+// Scrolling loads this many pages on its own; after that only the "Show more"
+// button adds rows, so the end of the page (and what sits below it) is reachable.
+const AUTO_PAGES = 2
 const MAX_COMPARE = 3
 
 // The three layouts. `name` is the band's name size and the size the list
@@ -789,7 +792,7 @@ export default function FontGallery({ onCopy, toast }) {
     const el = sentinelRef.current
     if (!el || !hasMore) return undefined
     const obs = new IntersectionObserver(([e]) => {
-      if (e.isIntersecting) setPage(p => p + 1)
+      if (e.isIntersecting) setPage(p => (p < AUTO_PAGES ? p + 1 : p))
     }, { rootMargin: '400px' })
     obs.observe(el)
     return () => obs.disconnect()

@@ -36,8 +36,16 @@ const FILE_COPY = {
   css: { label: 'CSS stylesheet', blurb: 'Custom properties for your palette, tints, semantic colours and type. Drop it into any site.', action: 'Export CSS' },
   json: { label: 'JSON', blurb: 'The same tokens in the W3C Design Tokens format, for token pipelines.', action: 'Export JSON' },
   tailwind: { label: 'Tailwind theme', blurb: 'A Tailwind v4 @theme file. Import it after Tailwind and your colours, fonts and type sizes become utilities.', action: 'Export Tailwind theme' },
+  'tailwind-v3': { label: 'Tailwind v3', blurb: 'A tailwind.config.js with your colours, their states and dark mode by class.', action: 'Export Tailwind v3 config' },
+  scss: { label: 'SCSS', blurb: 'Colour variables, with a light map and a dark map of the states.', action: 'Export SCSS tokens' },
+  'tokens-studio': { label: 'Tokens Studio', blurb: 'One JSON file for the Tokens Studio plugin: global, light and dark sets and two themes.', action: 'Export Tokens Studio file' },
+  'ios-swift': { label: 'iOS Swift', blurb: 'A Swift file with Color and UIColor extensions that follow light and dark.', action: 'Export iOS colours' },
+  'android-xml': { label: 'Android XML', blurb: 'colors.xml for res/values, with the night colours for res/values-night.', action: 'Export Android colors.xml' },
+  'android-compose': { label: 'Compose', blurb: 'A Color.kt with LightColors, DarkColors and Material 3 colour scheme stubs.', action: 'Export Compose colours' },
   contrast: { label: 'Contrast CSV', blurb: 'Every colour on every other colour, and on white and black, with its ratio and WCAG result.', action: 'Export contrast pairs' },
   'contrast-json': { label: 'Contrast JSON', blurb: 'The same pairs as JSON, with each WCAG result as true or false.', action: 'Export contrast pairs' },
+  'semantic-sheet': { label: 'PNG', blurb: 'One A4 landscape page at 2x: your four roles with their ramps and Base step, and every measured pair in light and dark.', action: 'Export semantic sheet' },
+  'semantic-sheet-pdf': { label: 'PDF', blurb: 'The same page as a print document. It opens in a print window: choose Save as PDF there.', action: 'Export semantic sheet' },
   'app-bundle': { label: 'ZIP', blurb: 'Figma variables, Adobe and Affinity swatches, a Procreate palette and code tokens, in folders by app, with a README.', action: 'Export app-ready bundle' },
 }
 

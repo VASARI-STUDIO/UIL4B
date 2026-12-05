@@ -30,8 +30,8 @@ const name = (path) => path.filter((p) => p !== '$root').join('-')
 const HEADING_STEPS = new Set(['display', 'heading-1', 'heading-2', 'heading-3', 'lead'])
 
 /** The theme variables, in file order: [[name, value, comment?]]. */
-export function tailwindVars(design) {
-  const tokens = designTokens(design)
+export function tailwindVars(design, { scope = 'system' } = {}) {
+  const tokens = designTokens(design, { scope })
   const one = (p) => tokens.find((t) => t.path.join('.') === p)?.value
   const out = []
   for (const t of tokens) {
@@ -64,7 +64,7 @@ export function utilityFor(varName) {
  * The theme as a stylesheet. `watermark` adds the free-tier credit as the last line.
  * Import it after Tailwind: `@import "tailwindcss"; @import "./tailwind.css";`.
  */
-export function buildTailwindCss(design, { projectName = 'Design System', watermark = true, date = new Date() } = {}) {
+export function buildTailwindCss(design, { projectName = 'Design System', watermark = true, date = new Date(), scope = 'system' } = {}) {
   const safe = String(projectName ?? '').replace(/\*\//g, '* /').replace(/[\r\n]+/g, ' ')
   const lines = [
     '/*',
@@ -78,7 +78,7 @@ export function buildTailwindCss(design, { projectName = 'Design System', waterm
     ' */',
     '@theme {',
   ]
-  for (const [n, v, note] of tailwindVars(design)) lines.push(`  ${n}: ${v};${note ? ` /* ${note} */` : ''}`)
+  for (const [n, v, note] of tailwindVars(design, { scope })) lines.push(`  ${n}: ${v};${note ? ` /* ${note} */` : ''}`)
   lines.push('}')
   if (watermark) lines.push('', `/* Made with UIL4B: ${SITE_ORIGIN} */`)
   return `${lines.join('\n')}\n`

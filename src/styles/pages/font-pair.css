@@ -229,7 +229,7 @@
 }
 .fpr-page .fpr-delivery > summary::-webkit-details-marker { display: none; }
 .fpr-page .fpr-delivery > .fpr-hint { margin-bottom: 10px; }
-.fpr-page .fpr-export { max-height: 340px; overflow: auto; margin-bottom: 12px; font-size: 12px; }
+.fpr-page .fpr-export { max-height: 340px; overflow-x: hidden; overflow-y: auto; margin-bottom: 12px; font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
 
 /* ── The docked bar ──────────────────────────────────────────────────────────
    Sticky to the foot of the viewport, over the tab bar's height on a phone. While

@@ -257,6 +257,9 @@ test('the api functions import exactly the two internal boards and the Pro expor
   // catalogue (fallback list and licence table), the semantic presets, the UI kit foundations and the system roles. The theme export route adds the theme list and its plan gate. The app bundle
   // and the book page layout are built on the server too, so their builders and the palette helpers they use are here.
   // The theme page preview endpoint reads the preview manifest to check a query before it serves a Pro picture.
+  // The Pro code files and the semantic sheet add their builders (Tailwind v3, SCSS, Tokens Studio, Swift, Android XML, the sheet
+  // layout); the shared token helper they all import (utils/tokenColors.js) is reached through them, not from api/. The semantic
+  // page's config (components/semantic/config.js) is client code and is not imported from api/.
   assert.deepEqual(IMPORTED, [
     'config/exportFormats.js',
     'config/exportPreviews.js',
@@ -269,6 +272,7 @@ test('the api functions import exactly the two internal boards and the Pro expor
     'data/pipeline.js',
     'data/semanticPresets.js',
     'data/uiKitFoundations.js',
+    'utils/androidColors.js',
     'utils/appBundle.js',
     'utils/bookModel.js',
     'utils/bookTokens.js',
@@ -279,11 +283,16 @@ test('the api functions import exactly the two internal boards and the Pro expor
     'utils/exportTemplates/roles.js',
     'utils/exportTemplates/shared.js',
     'utils/iconDownload.js',
+    'utils/iosColors.js',
     'utils/paletteNames.js',
     'utils/paletteRoles.js',
+    'utils/scssTokens.js',
+    'utils/semanticSheet.js',
     'utils/styleGuideExport.js',
     'utils/svgSanitise.js',
     'utils/systemRoles.js',
+    'utils/tailwindV3Theme.js',
+    'utils/tokensStudio.js',
   ],
   'api/ imports changed — every src/ file a function imports must be either named by '
     + 'vercel.json includeFiles or gitignored on purpose, and a new one is neither')

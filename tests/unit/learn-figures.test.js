@@ -76,7 +76,8 @@ const css = read('src', 'styles', 'global.css')
 const themeSource = read('src', 'data', 'learn', 'themeSystems.jsx')
 const brandSource = read('src', 'data', 'learn', 'brandColour.jsx')
 const rampSource = read('src', 'components', 'BrandRampTable.jsx')
-const studioSource = read('src', 'pages', 'ColorStudio.jsx')
+// The Colour Studio's palette, tints and gradient write-through lives in this hook.
+const studioSource = read('src', 'components', 'semantic', 'useStudioSync.js')
 const defaultsSource = read('src', 'data', 'designDefaults.js')
 
 const themeProse = proseOf(themeSource)

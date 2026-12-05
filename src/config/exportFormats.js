@@ -74,8 +74,19 @@ export const EXPORT_FORMATS = Object.freeze([
   Object.freeze({ id: 'css', name: 'CSS tokens', desc: 'Custom properties for the palette and its tints, semantic colours and type. Drop into any stylesheet.', live: true, group: 'tokens', option: 'CSS', action: 'Export CSS tokens' }),
   Object.freeze({ id: 'json', name: 'JSON tokens', desc: 'The same tokens in the W3C Design Tokens (DTCG) format, for token pipelines and tools that read it.', live: true, group: 'tokens', option: 'JSON', action: 'Export JSON tokens' }),
   Object.freeze({ id: 'tailwind', name: 'Tailwind theme', desc: 'A Tailwind v4 @theme file: your colours, interface roles, fonts and type sizes as utilities.', live: true, group: 'tokens', option: 'Tailwind', action: 'Export Tailwind theme' }),
+  // The framework and native files are two Pro documents, each in a few file types. The first of each is the one the plan lines count and
+  // name; `variantOf` marks the rest as other files of it (the book as PNG beside the book as PDF).
+  Object.freeze({ id: 'tailwind-v3', name: 'Framework colours (Tailwind v3, SCSS, Tokens Studio)', desc: 'A tailwind.config.js with your colours, their states and dark mode by class.', live: true, pro: true, group: 'tokens', option: 'Tailwind v3', action: 'Export Tailwind v3 config' }),
+  Object.freeze({ id: 'scss', name: 'SCSS variables and maps', desc: 'Colour variables, with a light map and a dark map of the states.', live: true, pro: true, variantOf: 'tailwind-v3', group: 'tokens', option: 'SCSS', action: 'Export SCSS tokens' }),
+  Object.freeze({ id: 'tokens-studio', name: 'Figma Tokens (Tokens Studio)', desc: 'One JSON file for the Tokens Studio plugin: global, light and dark sets and two themes.', live: true, pro: true, variantOf: 'tailwind-v3', group: 'tokens', option: 'Tokens Studio', action: 'Export Tokens Studio file' }),
+  Object.freeze({ id: 'ios-swift', name: 'Native colours (Swift, Android XML, Compose)', desc: 'A Swift file with Color and UIColor extensions that follow light and dark.', live: true, pro: true, group: 'tokens', option: 'iOS Swift', action: 'Export iOS colours' }),
+  Object.freeze({ id: 'android-xml', name: 'Android colors.xml', desc: 'colors.xml for res/values, with the night colours for res/values-night.', live: true, pro: true, variantOf: 'ios-swift', group: 'tokens', option: 'Android XML', action: 'Export Android colors.xml' }),
+  Object.freeze({ id: 'android-compose', name: 'Android Compose colours', desc: 'A Color.kt with LightColors, DarkColors and Material 3 colour scheme stubs.', live: true, pro: true, variantOf: 'ios-swift', group: 'tokens', option: 'Android Compose', action: 'Export Compose colours' }),
   Object.freeze({ id: 'contrast', credit: false, name: 'Contrast pairs CSV', desc: 'Every colour on every other colour, and on white and black, with its ratio and WCAG result. Opens in any spreadsheet.', live: true, group: 'tokens', option: 'Contrast CSV', action: 'Export contrast pairs' }),
   Object.freeze({ id: 'contrast-json', credit: false, name: 'Contrast pairs JSON', desc: 'The same contrast pairs as JSON, with the ratio as a number and each WCAG result as a true or false.', live: true, group: 'tokens', option: 'Contrast JSON', action: 'Export contrast pairs' }),
+  // The semantic sheet: one A4 landscape page of the four roles and their measured pairs. The PNG is the document; the PDF is the same page for print.
+  Object.freeze({ id: 'semantic-sheet', name: 'Semantic sheet (PNG, A4)', desc: 'One A4 landscape page at 2x: your four semantic roles with their ramps and Base step, and every measured pair in light and dark with its result.', live: true, pro: true, group: 'semantic-sheet', option: 'PNG', action: 'Export semantic sheet (PNG)' }),
+  Object.freeze({ id: 'semantic-sheet-pdf', name: 'Semantic sheet (PDF)', desc: 'The same page as a print document. It opens in a print window: choose Save as PDF there.', live: true, pro: true, variantOf: 'semantic-sheet', group: 'semantic-sheet', option: 'PDF', action: 'Export semantic sheet (PDF)' }),
   // The app-ready zip: files for Figma, Adobe, Affinity, Procreate and code, one folder per app. Built in the browser
   // (utils/appBundle.js), so no server document stands behind this Pro gate.
   Object.freeze({ id: 'app-bundle', name: 'App-ready bundle', desc: 'Figma variables, Adobe and Affinity swatches, Procreate palette and code tokens, in folders by app, with a README', live: true, pro: true, group: 'apps', option: 'ZIP', action: 'Export app-ready bundle' }),
@@ -97,6 +108,7 @@ export const EXPORT_GROUPS = Object.freeze([
   Object.freeze({ id: 'tokens', name: 'Design tokens', desc: 'Your palette, tints and type as code.' }),
   Object.freeze({ id: 'book', name: 'Design system book', desc: 'An A4 book of your system, as a PDF or as 2K page images.', preview: 'book' }),
   Object.freeze({ id: 'guidelines', name: 'Brand guidelines', desc: 'Your logo, colour and type as guidelines pages.', preview: 'guidelines' }),
+  Object.freeze({ id: 'semantic-sheet', name: 'Semantic sheet', desc: 'An A4 landscape sheet of your four semantic roles and their measured contrast, as a PNG or a PDF.' }),
   Object.freeze({ id: 'apps', name: 'App-ready bundle', desc: 'Your colours and tokens as files for Figma, Adobe, Affinity, Procreate and code, in one zip.' }),
 ])
 

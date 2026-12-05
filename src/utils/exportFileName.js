@@ -18,7 +18,10 @@ export const PROJECT_SLUG_MAX = 52
 const ARTEFACT = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
 const EXTENSION = /^[a-z0-9]+$/
 // Artefacts joined to the project with a dot instead of a hyphen.
-const DOTTED = new Set(['tokens'])
+const DOTTED = new Set(['tokens', 'tokens-studio'])
+// The two names the table spells another way: a Kotlin file is Color.kt, and the Tailwind v3 file is tailwind.config.js.
+const CASED_ARTEFACTS = new Set(['Color'])
+const COMPOUND_EXTENSIONS = new Set(['config.js'])
 
 /** A project name as the part of a file name: lowercase letters, digits and single hyphens. An accented letter keeps its base letter (Café is cafe). */
 export function projectSlug(project) {
@@ -39,8 +42,8 @@ export function projectSlug(project) {
  * it throws instead of writing a stray name to disk.
  */
 export function fileName(project, artefact, ext) {
-  if (typeof artefact !== 'string' || !ARTEFACT.test(artefact)) throw new Error(`Not a file artefact: ${artefact}`)
-  if (typeof ext !== 'string' || !EXTENSION.test(ext)) throw new Error(`Not a file extension: ${ext}`)
+  if (typeof artefact !== 'string' || !(ARTEFACT.test(artefact) || CASED_ARTEFACTS.has(artefact))) throw new Error(`Not a file artefact: ${artefact}`)
+  if (typeof ext !== 'string' || !(EXTENSION.test(ext) || COMPOUND_EXTENSIONS.has(ext))) throw new Error(`Not a file extension: ${ext}`)
   return `${projectSlug(project)}${DOTTED.has(artefact) ? '.' : '-'}${artefact}.${ext}`
 }
 
@@ -66,8 +69,16 @@ const FORMAT_FILES = Object.freeze({
   css: Object.freeze(['tokens', 'css']),
   json: Object.freeze(['tokens', 'json']),
   tailwind: Object.freeze(['tailwind', 'css']),
+  'tailwind-v3': Object.freeze(['tailwind', 'config.js']),
+  scss: Object.freeze(['tokens', 'scss']),
+  'tokens-studio': Object.freeze(['tokens-studio', 'json']),
+  'ios-swift': Object.freeze(['colors', 'swift']),
+  'android-xml': Object.freeze(['colors', 'xml']),
+  'android-compose': Object.freeze(['Color', 'kt']),
   contrast: Object.freeze(['contrast-pairs', 'csv']),
   'contrast-json': Object.freeze(['contrast-pairs', 'json']),
+  'semantic-sheet': Object.freeze(['semantic-sheet', 'png']),
+  'semantic-sheet-pdf': Object.freeze(['semantic-sheet', 'pdf']),
   'app-bundle': Object.freeze(['app-ready', 'zip']),
 })
 

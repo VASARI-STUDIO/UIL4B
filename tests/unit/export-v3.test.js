@@ -21,12 +21,13 @@ const memory = () => {
   return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k) }
 }
 const allCategories = EXPORT_TYPES.flatMap((t) => t.categories)
+const SEMANTIC_SHEET = ['semantic-sheet', 'semantic-sheet-pdf']
 
 // ── The dialog's lists ──────────────────────────────────────────────────────
 
 test('every live format is in exactly one category, and no category lists a format that is not live', () => {
   const live = EXPORT_FORMATS.filter((f) => f.live).map((f) => f.id)
-  assert.deepEqual([...live].sort(), ['app-bundle', 'book', 'book-html', 'book-png', 'contrast', 'contrast-json', 'css', 'guidelines', 'guidelines-html', 'guidelines-png', 'html', 'jpeg', 'json', 'kit', 'md', 'png', 'style-guide', 'style-guide-html', 'style-guide-md', 'tailwind'])
+  assert.deepEqual([...live].sort(), ['android-compose', 'android-xml', 'app-bundle', 'book', 'book-html', 'book-png', 'contrast', 'contrast-json', 'css', 'guidelines', 'guidelines-html', 'guidelines-png', 'html', 'ios-swift', 'jpeg', 'json', 'kit', 'md', 'png', 'scss', 'semantic-sheet', 'semantic-sheet-pdf', 'style-guide', 'style-guide-html', 'style-guide-md', 'tailwind', 'tailwind-v3', 'tokens-studio'])
   for (const id of live) {
     const homes = allCategories.filter((c) => c.files.includes(id))
     assert.equal(homes.length, 1, `${id} is in ${homes.length} categories`)
@@ -42,8 +43,8 @@ test('the rail is Branding, UI, Image and Code, each with its sub-category tabs'
   assert.deepEqual(EXPORT_TYPES.map((t) => t.categories.map((c) => c.id)), [
     ['slides', 'book', 'guide'],
     ['kit', 'apps'],
-    ['guide-image', 'book-pages'],
-    ['tokens', 'contrast'],
+    ['guide-image', 'book-pages', 'semantic-sheet'],
+    ['tokens', 'frameworks', 'native', 'contrast'],
   ])
   const ids = allCategories.map((c) => c.id)
   assert.equal(new Set(ids).size, ids.length, 'a category id repeats')
@@ -87,9 +88,9 @@ test('the HTML variants pass the coherence asserts and answer to the same wall a
   assert.equal(isGroupPro('guidelines'), true)
 })
 
-test('the new files are not new documents: the plan lines still count one book, one deck and one bundle', () => {
-  assert.deepEqual(proOnlyFormats().map((f) => f.id), ['book', 'guidelines', 'app-bundle'])
-  assert.ok(!documentFormats().some((f) => f.id === 'book-html' || f.id === 'guidelines-html'))
+test('the new files are not new documents: the plan lines count the book, the guidelines, the bundle, one row for each colour-format group and one for the semantic sheet', () => {
+  assert.deepEqual(proOnlyFormats().map((f) => f.id), ['book', 'guidelines', 'tailwind-v3', 'ios-swift', 'semantic-sheet', 'app-bundle'])
+  assert.ok(!documentFormats().some((f) => f.id === 'book-html' || f.id === 'guidelines-html' || f.id === 'semantic-sheet-pdf'))
 })
 
 test('the app-ready bundle is a live Pro row of its own, with a download name and a place in the dialog', () => {
@@ -300,7 +301,8 @@ test('the app-ready bundle has no gallery pick, so a free account on it goes to 
 })
 
 test('every gallery Pro file is a pick the gallery stores and reads back, and the way back reopens it', () => {
-  const pro = EXPORT_FORMATS.filter((f) => f.live && f.pro && f.id !== 'app-bundle' && f.id !== 'guidelines-png').map((f) => f.id)
+  // The Pro code files and the semantic sheet have no gallery pick: their way out is the free CSS tokens and the free style guide image (below).
+  const pro = EXPORT_FORMATS.filter((f) => f.live && f.pro && f.id !== 'app-bundle' && f.id !== 'guidelines-png' && !isCodeFile(f.id) && !SEMANTIC_SHEET.includes(f.id)).map((f) => f.id)
   assert.deepEqual([...pro].sort(), ['book', 'book-html', 'book-png', 'guidelines', 'guidelines-html'])
   const seen = new Set()
   for (const id of pro) {
@@ -320,6 +322,17 @@ test('every gallery Pro file is a pick the gallery stores and reads back, and th
   assert.deepEqual(presetFromGalleryPick({ design: 'nope' }), { type: 'branding', category: 'book', file: 'book' })
 })
 
+test('the semantic sheet has no gallery pick, so a free account on it goes to /plans, and its way out is the free style guide image', () => {
+  for (const id of SEMANTIC_SHEET) {
+    assert.equal(galleryPick(id), null, id)
+    assert.deepEqual(resolveUpgradeTarget({ formatId: id, projectId: 'p1', signedIn: true }), { to: '/plans', checkout: false, pick: null }, id)
+    const out = freeWayOut(resolvePreset({ file: id }))
+    assert.deepEqual([out.pick.type, out.pick.category, out.pick.file, out.label], ['image', 'guide-image', 'png', 'Use the free style guide image'], id)
+  }
+  // CONTROL: the free style guide image is already free, so it has no way out to offer.
+  assert.equal(freeWayOut(resolvePreset({ file: 'png' })), null)
+})
+
 test('the gallery offers the book as PNG pages', () => {
   assert.deepEqual(GALLERY_DESIGNS.find((d) => d.id === 'book').formats, ['pdf', 'html', 'png'])
   assert.deepEqual(GALLERY_DESIGNS.find((d) => d.id === 'guidelines').formats, ['pdf', 'html'])
@@ -328,10 +341,12 @@ test('the gallery offers the book as PNG pages', () => {
 
 // ── Offline ─────────────────────────────────────────────────────────────────
 
-test('offline: the book, the slides and the kit need the network; the style guide and the code files do not', () => {
+test('offline: the book, the slides, the kit, the Pro code files and the semantic sheet need the network; the free tokens do not', () => {
   for (const id of ['book', 'book-png', 'book-html', 'guidelines', 'guidelines-html', 'guidelines-png', 'kit']) assert.equal(needsNetwork(id), true, id)
   for (const id of ['html', 'md', 'png', 'jpeg', 'css', 'json', 'tailwind', 'contrast', 'contrast-json', 'app-bundle']) assert.equal(needsNetwork(id), false, id)
   for (const id of ['style-guide', 'style-guide-html', 'style-guide-md']) assert.equal(needsNetwork(id), true, id)
+  // The Pro code files and the semantic sheet are built on the server, so they need it too.
+  for (const id of ['tailwind-v3', 'scss', 'tokens-studio', 'ios-swift', 'android-xml', 'android-compose', 'semantic-sheet', 'semantic-sheet-pdf']) assert.equal(needsNetwork(id), true, id)
 })
 
 // ── The runner's source ─────────────────────────────────────────────────────
@@ -380,14 +395,16 @@ test('the runner exports one hook with the contract names, and copy() never runs
 
 // ── The Code files ──────────────────────────────────────────────────────────
 
-test('the Code rail lists the five Code files, in order, and each is built by codeFiles.js', () => {
+const PRO_CODE = ['tailwind-v3', 'scss', 'tokens-studio', 'ios-swift', 'android-xml', 'android-compose']
+
+test('the Code rail lists the eleven Code files, in order, and each is built by codeFiles.js', () => {
   const code = EXPORT_TYPES.find((t) => t.id === 'code').categories.flatMap((c) => [...c.files])
-  assert.deepEqual(code, ['css', 'json', 'tailwind', 'contrast', 'contrast-json'])
+  assert.deepEqual(code, ['css', 'json', 'tailwind', ...PRO_CODE, 'contrast', 'contrast-json'])
   assert.deepEqual(Object.keys(CODE_FILES), code)
   for (const id of code) {
     assert.equal(isCodeFile(id), true, id)
     const f = EXPORT_FORMATS.find((x) => x.id === id)
-    assert.equal(f.live && !f.pro, true, `${id} is live and free`)
+    assert.equal(f.live && Boolean(f.pro), PRO_CODE.includes(id), `${id} is live and ${PRO_CODE.includes(id) ? 'Pro' : 'free'}`)
     assert.ok(f.desc.length > 20 && !f.desc.includes('—'), `${id} has an honest one-line description`)
   }
   assert.equal(isCodeFile('book'), false)
@@ -406,7 +423,8 @@ test('every Code file builds from a design, and only the files with a place for 
     const free = await buildCodeFile(id, design, { projectName: 'Lumen', watermark: true })
     const pro = await buildCodeFile(id, design, { projectName: 'Lumen', watermark: false })
     assert.ok(free.length > 100, id)
-    assert.equal(free.includes('Made with UIL4B'), ['css', 'json', 'tailwind'].includes(id), `${id}: credit on a free build`)
+    // Tokens Studio is one JSON file with no comment syntax, so like the contrast files it has no place for the line.
+    assert.equal(free.includes('Made with UIL4B'), !['tokens-studio', 'contrast', 'contrast-json'].includes(id), `${id}: credit on a free build`)
     assert.equal(pro.includes('Made with UIL4B'), false, `${id}: no credit on a Pro build`)
   }
 })

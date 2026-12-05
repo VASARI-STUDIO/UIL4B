@@ -303,7 +303,7 @@ test('the export engine actually asks the server for this format', () => {
     'the engine is not asking the server for the document')
   assert.ok(!/brandGuidelines/.test(code), 'useExportRunner imports the guidelines generator again')
   // Both of its files (PDF and HTML) are the one document, so both ask for it by its own key.
-  assert.match(code, /const documentKey = htmlDocument \? fmt\.variantOf : format/)
+  assert.match(code, /const documentKey = fmt\.variantOf \|\| format/)
   assert.match(code, /format === 'guidelines-html'/)
 })
 

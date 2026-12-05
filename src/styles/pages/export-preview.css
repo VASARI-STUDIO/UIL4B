@@ -9,7 +9,7 @@
 .xfp-box{position:relative;height:var(--xfp-h);display:grid;place-items:center;overflow:hidden;background:var(--bg-2);border:1px solid var(--border);border-radius:var(--radius-xs)}
 
 /* The picture fits the box by height; its own ratio sets the width. */
-.xfp-img{display:block;height:100%;width:auto;max-width:100%;object-fit:contain;outline:1px solid var(--border);outline-offset:-1px;-webkit-user-drag:none}
+.xfp-img{display:block;height:100%;width:auto;max-width:100%;max-height:calc(var(--xfp-h) - 2px);object-fit:contain;outline:1px solid var(--border);outline-offset:-1px;-webkit-user-drag:none}
 
 /* The code fills the box. The last three lines fade out, so the cut reads as "and more". */
 .xfp-code{margin:0;width:100%;height:100%;padding:var(--s-3) var(--s-4);overflow:hidden;box-sizing:border-box;font-family:var(--mono);font-size:var(--fs-caption);line-height:1.5;font-variant-numeric:tabular-nums;color:var(--t0);white-space:pre;-webkit-mask-image:linear-gradient(to bottom,rgb(0 0 0) calc(100% - 4.5em),rgb(0 0 0 / .2));mask-image:linear-gradient(to bottom,rgb(0 0 0) calc(100% - 4.5em),rgb(0 0 0 / .2))}
@@ -43,3 +43,10 @@
 }
 html[data-reduced-motion="true"] .xfp-in{animation-duration:100ms}
 html[data-reduced-motion="true"] .xfp-retry{transition-duration:100ms}
+
+/* A Pro file on a free account: the first lines read as they are; the rest are the same lines blurred, under a lock. */
+.xfp-veil{display:inline;filter:blur(5px);opacity:.75;-webkit-user-select:none;user-select:none;pointer-events:none}
+/* The semantic sheet on a free account: the same blur as the code, over the whole picture. */
+.xfp-img[data-locked]{filter:blur(5px);opacity:.75;-webkit-user-select:none;user-select:none;pointer-events:none}
+.xfp-lock{position:absolute;left:50%;bottom:var(--s-3);transform:translateX(-50%);display:inline-flex;align-items:center;gap:var(--s-2);min-height:32px;padding:0 var(--s-3);border:1px solid var(--border);border-radius:var(--radius-pill);background:var(--card);color:var(--t0);font-size:var(--fs-caption);font-weight:600;white-space:nowrap}
+.xfp-lock svg{flex:none}

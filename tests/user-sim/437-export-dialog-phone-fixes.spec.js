@@ -11,7 +11,7 @@
 //   - drop the templates -> preview scroll reset in ExportDialog.jsx          -> "choosing a template lands on the top of the preview"
 //   - drop srcSet from the card <img> in ExportTemplates.jsx                  -> "the card pictures are sharp on a 2x screen"
 //   - delete one <id>-thumb@2x.webp                                           -> "the card pictures are sharp on a 2x screen"
-//   - drop the max-width:479.98px tab rules in export-dialog.css              -> "every tab fits the phone's width"
+//   - drop the max-width:599.98px tab rules in export-dialog.css              -> "every tab fits the phone's width"
 import { test, expect } from './base.js'
 import { go, watch, signIn } from './helpers.js'
 import { DEFAULT_DESIGN } from '../../src/data/designDefaults.js'

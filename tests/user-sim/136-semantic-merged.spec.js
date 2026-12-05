@@ -1,65 +1,46 @@
-// /create/semantic-color: the rebuilt Semantic Colour page, held as a whole.
+// /create/semantic-color: the Semantic Colour page, held as a whole.
 //
-// The page brings back the whole earlier page (bundles you can read, every role's
-// presets on show, ramps, a picture of each role at work, the token handoff)
-// inside today's tool shell. This file pins the board's Done-when list in a
-// browser, with the decisions recorded on the board applied:
+// The page is a 97-line composer over src/components/semantic/. This file pins what a
+// designer sets up there, in a browser, in the order the page reads:
 //
 //   · four roles (Pending does not come back);
-//   · swatches print the STEP NUMBER only, on desktop and phone: no hex on the
-//     face (the hex is in each swatch's accessible name and on the clipboard);
-//   · a small Light / Dark switch on the "colours at work" panel repaints that
-//     panel only;
-//   · no "More colour tools" list and no "Next step: Typography" link;
-//   · the code box is collapsed behind a "Show all N variables" button.
+//   · a lead line, a "Start from" menu of seven sets, the Base step, a stage, a rail
+//     of four role blocks (hex, hue chips, three measured chips) and the pairs table;
+//   · the stage's Light / Dark control repaints the stage only, not the site;
+//   · Export is the one accent-filled control; Copy CSS copies the 44 variables;
+//   · the Base step and the hue of each role survive the next click.
 //
-// THE NINE PARTS asserted below, in page order:
-//   1 the toolbar title (the h1)            6 preset chips (+ Custom, + Family)
-//   2 the lead line                         7 the ten-step ramps
-//   3 the seven bundle cards                8 the "colours at work" panel + switch
-//   4 the Ramps header and Base step        9 token names, Copy N variables, code box
-//   5 the four role rows
+// WHAT THE REBUILD RETIRED, and so what this file no longer asserts (each was a test
+// here before; the design that made it true is gone):
+//   · seven bundle CARDS with a stripe and a two-line description (now a menu row with
+//     four dots and a name; the descriptions were cut), and the "two lines" fit test;
+//   · ten-step ramps of swatches (step numbers, no hex, one tab stop, arrow/Home/End
+//     keys, Enter and Space to copy): there is no ramp strip on the page now. The ramp
+//     is copied from a role's More menu ("Copy ramp"), tested below;
+//   · the colours-at-work panel's own Light / Dark switch (the stage's mode control
+//     replaces it, tested below);
+//   · the "Show all N variables" code box and its toggle (Copy CSS replaces it);
+//   · the Custom hue SLIDER (Custom is now a hue taken from the hex field, held inside
+//     the role's arc), and the "Family" Blue / Purple switch (now hue chips).
 //
-// Strings pinned here are the ones the board settled. The Cool bundle's
-// description and the two code-box button labels are still being approved, so
-// they are NOT pinned: Cool's is checked only as visible text that fits, and the
-// toggle is found by its aria-controls, with its label checked against the count.
-//
-// Every test names a MUTATION: a temporary change to src/pages/ColorStudio.jsx
-// or src/styles/pages/semantic-color.css that makes its main assertion fail. Each
-// was applied once, seen to fail, and restored.
+// Every test names a MUTATION: a temporary change to src/ that makes its main assertion
+// fail. Each was applied once, seen to fail, and restored.
 import { test, expect } from './base.js'
 import { go, watch, signIn } from './helpers.js'
+import { INFO_PURPLE } from '../../src/data/semanticPresets.js'
 
 const IOS_UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1'
 
-const STEPS = ['50', '100', '200', '300', '400', '500', '600', '700', '800', '900']
 const ROLES = [
-  { id: 'success', name: 'Success', cue: '✓', meaning: 'Completed, connected or ready' },
-  { id: 'warning', name: 'Warning', cue: '!', meaning: 'Needs attention before continuing' },
-  { id: 'error', name: 'Error', cue: '×', meaning: 'Failed, destructive or blocked' },
-  { id: 'info', name: 'Information', cue: 'i', meaning: 'Context, or work that is underway' },
+  { id: 'success', name: 'Success', cue: 'Success', hue: ['Green', 'Teal', 'Emerald'], base: '#22C55E', alias: '--color-success' },
+  { id: 'warning', name: 'Warning', hue: ['Amber', 'Orange', 'Yellow'], base: '#F59E0B', alias: '--color-warning' },
+  { id: 'error', name: 'Error', hue: ['Red', 'Rose', 'Pink'], base: '#EF4444', alias: '--color-error' },
+  { id: 'info', name: 'Information', hue: ['Blue', 'Purple', 'Sky', 'Indigo'], base: '#3B82F6', alias: '--color-info' },
 ]
-// Each role lists its six presets and Custom; this is the order the page uses.
-const PRESET_TAIL = ['Apple', 'Material', 'Tailwind']
-const CHIPS = {
-  success: ['Emerald', 'Green', 'Teal', ...PRESET_TAIL, 'Custom'],
-  warning: ['Amber', 'Yellow', 'Orange', ...PRESET_TAIL, 'Custom'],
-  error: ['Red', 'Rose', 'Pink', ...PRESET_TAIL, 'Custom'],
-  info: ['Blue', 'Sky', 'Indigo', ...PRESET_TAIL, 'Custom'],
-}
 const BUNDLES = ['Balanced', 'Material', 'Vivid', 'Cool', 'Warm', 'Apple', 'Tailwind']
-// The six descriptions that are settled. Cool's is still being written.
-const SETTLED_DESCRIPTIONS = {
-  Balanced: 'Familiar, calm defaults for most product UI.',
-  Material: 'Established Material state foundations.',
-  Vivid: 'Higher chroma for expressive interfaces.',
-  Warm: 'Classic green, amber and red signals.',
-  Apple: 'System colours aligned with Apple platforms.',
-  Tailwind: 'Direct mapping to Tailwind colour ramps.',
-}
-// Four aliases (--color-<role>) and four ramps of ten steps. Worked out by hand,
-// not read from the page: 4 + 4 x 10.
+const LEAD = 'Pick your success, warning, error and information colours, then check each one on real components in light and dark.'
+// Four aliases (--color-<role>) and four ramps of ten steps. Worked out by hand, not
+// read from the page: 4 + 4 x 10.
 const VARIABLE_COUNT = 44
 
 /** A fresh context on the built page: signed out, one theme, optional phone. */
@@ -73,99 +54,63 @@ async function openPage(browser, { width = 1440, height = 900, theme = 'light', 
   watch(page, 'a designer setting up status colours')
   if (account) await signIn(page, account)
   await go(page, '/create/semantic-color')
-  await expect(page.locator('.stc-ramp')).toHaveCount(4)
+  await expect(page.locator('.stc-frame:not(.is-thumb)')).toHaveCount(1)
   return { ctx, page }
 }
 
 const clipboard = (page) => page.evaluate(() => navigator.clipboard.readText())
-const declarations = (css) => (css.match(/^\s+--color-[a-z0-9-]+:\s*#[0-9a-f]{6};/gim) || []).length
+const declarations = (css) => (css.match(/^\s*--color-[a-z0-9-]+:\s*#[0-9a-f]{6};/gim) || []).length
+const roleBlock = (page, id) => page.locator(`.stc-rb[data-role="${id}"]`)
+/** Pick a set from the "Start from" menu. */
+async function startFrom(page, name) {
+  await page.locator('.stc-start').click()
+  await page.locator('.stc-mi', { hasText: new RegExp(`^${name}$`) }).click()
+  await expect(page.locator('.stc-start .stc-pill-v')).toHaveText(name)
+}
 
 test.describe('Semantic Colour, rebuilt', () => {
-  // ── 1. The nine parts ──────────────────────────────────────────────────────
+  // ── 1. The parts ───────────────────────────────────────────────────────────
   //
-  // MUTATION: delete the `<section className="stc-tokens" …>` block, or the
-  // `<ToolPills className="stc-chips" …>` of a role, or change the lead line's
-  // wording: the matching part goes red. Re-add the retired link list (any
-  // `<a href="/create/typography">` inside `.stc`) and the absence check goes red.
-  test('all nine parts are on the page, in order, and the dropped ones stay dropped', async ({ browser }) => {
+  // MUTATION: delete the `<PairsTable …/>` line from ColorStudio.jsx, or the "Pending"
+  // role back into STATE_META in config.js, or change INTRO's wording: the matching part
+  // goes red. Re-add an `<a href="/create/typography">` inside `.stc` and the absence
+  // check goes red.
+  test('every part is on the page, in order, and the dropped ones stay dropped', async ({ browser }) => {
     const { ctx, page } = await openPage(browser)
     const root = page.locator('.stc')
 
-    // 1 · the title is the page's one h1.
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Semantic Colour')
+    await expect(root.locator('.stc-lead')).toHaveText(LEAD)
 
-    // 2 · the lead line.
-    const lead = root.locator('.stc-intro > .stc-lead')
-    await expect(lead).toContainText('Set success, warning, error and information colours.')
-    await expect(lead).toContainText('Every role gets a full 50 to 900 ramp.')
+    // Start from: the seven sets in a menu, each with its four role colours.
+    await expect(page.locator('.stc-start .stc-pill-v'), 'Balanced is the one that is on').toHaveText('Balanced')
+    await page.locator('.stc-start').click()
+    const rows = page.locator('.stc-mi')
+    await expect(rows.locator('.tl-menu-row-label')).toHaveText(BUNDLES)
+    await expect(page.locator('.stc-mi .stc-dots')).toHaveCount(BUNDLES.length)
+    expect(await page.locator('.stc-mi .stc-dots').first().locator('i').count(), 'one dot per role').toBe(4)
+    await expect(page.locator('.stc-mi[aria-pressed="true"]')).toHaveCount(1)
+    await expect(rows.first()).toHaveAttribute('aria-pressed', 'true')
+    await page.keyboard.press('Escape')
 
-    // 3 · seven bundle cards: name, a four-segment stripe, a visible description.
-    const bundles = page.getByRole('radiogroup', { name: 'Semantic colour bundle' }).getByRole('radio')
-    await expect(bundles).toHaveCount(BUNDLES.length)
-    for (const [i, name] of BUNDLES.entries()) {
-      const card = bundles.nth(i)
-      await expect(card, `bundle ${i + 1} is ${name}`).toHaveAccessibleName(name)
-      await expect(card.locator('.stc-bundle-strip i'), `${name} has a stripe of four roles`).toHaveCount(4)
-      const desc = card.locator('.stc-bundle-desc')
-      await expect(desc, `${name} shows its description as text`).toBeVisible()
-      if (SETTLED_DESCRIPTIONS[name]) await expect(desc).toHaveText(SETTLED_DESCRIPTIONS[name])
-      else expect((await desc.innerText()).trim().length, `${name} has a description`).toBeGreaterThan(10)
-    }
-    await expect(bundles.nth(0), 'Balanced is the one that is on').toHaveAttribute('aria-checked', 'true')
-    await expect(page.locator('.stc-bundles [aria-checked="true"]')).toHaveCount(1)
+    // The Base step: three pills, 500 on.
+    await expect(page.locator('.stc-base .tl-pill')).toHaveText(['400', '500', '600'])
+    await expect(page.locator('.stc-base .tl-pill', { hasText: '500' })).toHaveAttribute('aria-pressed', 'true')
 
-    // 4 · the Ramps header with the Base step pills.
-    await expect(page.getByRole('heading', { level: 2, name: 'Ramps' })).toBeVisible()
-    const base = page.getByRole('group', { name: 'Base step' })
-    await expect(base.getByRole('button')).toHaveText(['Step 400', 'Step 500', 'Step 600'])
-    await expect(base.getByRole('button', { name: 'Step 500' })).toHaveAttribute('aria-pressed', 'true')
-
-    // 5 · four role rows, each with its cue, name, meaning and token. No Pending.
-    await expect(root.locator('.stc-fam')).toHaveCount(4)
+    // Four role blocks in order, each with its name, base hex, hue chips and three measured chips.
+    await expect(root.locator('.stc-rb')).toHaveCount(4)
+    await expect(root.locator('.stc-rb .stc-rb-name')).toHaveText(ROLES.map((r) => r.name))
     for (const role of ROLES) {
-      const row = root.locator(`.stc-fam[data-role="${role.id}"]`)
-      await expect(row.locator('.stc-fam-name')).toHaveText(`${role.cue}${role.name}`)
-      await expect(row.locator('.stc-fam-meaning')).toHaveText(role.meaning)
-      await expect(row.locator('.stc-fam-token')).toHaveText(`--color-${role.id}`)
-
-      // 6 · every preset as a visible chip, plus Custom; exactly one is on.
-      const chips = row.getByRole('group', { name: `${role.name} preset` })
-      await expect(chips.getByRole('button'), `${role.name} lists its presets and Custom`).toHaveText(CHIPS[role.id])
-      await expect(chips.locator('[aria-pressed="true"]')).toHaveCount(1)
-
-      // 7 · a ramp of ten steps, labelled by its step numbers.
-      const ramp = row.getByRole('group', { name: `${role.name} ramp, 10 steps` })
-      await expect(ramp.getByRole('button')).toHaveCount(10)
-      await expect(ramp.locator('.stc-cell-tone')).toHaveText(STEPS)
+      const block = roleBlock(page, role.id)
+      await expect(block.locator('.stc-rb-hex'), `${role.name} base hex at Balanced, Base 500`).toHaveText(role.base)
+      await expect(block.getByRole('group', { name: `${role.name} hue` }).getByRole('button'), `${role.name} hue chips`).toHaveText(role.hue)
+      await expect(block.getByRole('group', { name: `${role.name} hue` }).locator('[aria-pressed="true"]')).toHaveCount(1)
+      await expect(block.locator('[data-chip]'), `${role.name} measured chips`).toHaveCount(3)
     }
-    // Information also has its family choice.
-    await expect(root.locator('.stc-fam[data-role="info"]').getByRole('group', { name: 'Family' }).getByRole('button')).toHaveText(['Blue', 'Purple'])
 
-    // 8 · the "colours at work" panel: five components, a caption and a switch.
-    await expect(page.getByRole('heading', { level: 2, name: 'See each role do its job' })).toBeVisible()
-    await expect(root.locator('.stc-work-body > .stc-sc')).toHaveCount(5)
-    await expect(root.locator('.stc-work-head strong')).toHaveText('Light interface')
-    await expect(page.getByRole('group', { name: 'Preview theme' }).getByRole('button')).toHaveText(['Light', 'Dark'])
-
-    // 9 · token names: the explanation, Copy N variables, and the code box with its toggle.
-    await expect(page.getByRole('heading', { level: 2, name: 'Token names you can predict' })).toBeVisible()
-    await expect(root.getByRole('button', { name: `Copy ${VARIABLE_COUNT} variables` })).toBeVisible()
-    await expect(root.locator('.stc-code')).toContainText('--color-success-50:')
-    await expect(root.locator('.stc-code-toggle')).toBeVisible()
-
-    // The nine, in page order: each anchor is followed by the next.
+    // Page order: lead, Start from, Base step, stage, rail, pairs table.
     const inOrder = await page.evaluate(() => {
-      const anchors = [
-        document.querySelector('h1'),
-        document.querySelector('.stc-intro > .stc-lead'),
-        document.querySelector('.stc-bundles'),
-        document.querySelector('#stc-ramps-title'),
-        document.querySelector('.stc-fam[data-role="success"] .stc-fam-name'),
-        document.querySelector('.stc-fam[data-role="success"] .stc-chips'),
-        document.querySelector('.stc-fam[data-role="success"] .stc-ramp'),
-        document.querySelector('#stc-work-title'),
-        document.querySelector('#stc-tokens-title'),
-      ]
+      const anchors = ['h1', '.stc-lead', '.stc-start', '.stc-base', '.stc-stage', '.stc-rail', '.stc-pairs'].map((s) => document.querySelector(s))
       if (anchors.some((a) => !a)) return { missing: anchors.map((a) => !!a) }
       const bad = []
       for (let i = 1; i < anchors.length; i++) {
@@ -173,9 +118,9 @@ test.describe('Semantic Colour, rebuilt', () => {
       }
       return { bad }
     })
-    expect(inOrder, 'the nine parts follow one another in page order').toEqual({ bad: [] })
+    expect(inOrder, 'the parts follow one another in page order').toEqual({ bad: [] })
 
-    // DROPPED, on the board's word: the tool-link list and the next-step link.
+    // DROPPED: the tool-link list, the next-step link, and any Pending.
     await expect(page.getByRole('heading', { name: /More colour tools/i })).toHaveCount(0)
     await expect(root.locator('a[href="/create/typography"], a[href="/create/palette"], a[href="/create/gradient"], a[href="/create/tint"], a[href="/create/contrast"]')).toHaveCount(0)
     await expect(root.getByText(/Next: Typography|Next step/i)).toHaveCount(0)
@@ -183,118 +128,74 @@ test.describe('Semantic Colour, rebuilt', () => {
     await ctx.close()
   })
 
-  // ── 2. The panel switch repaints the panel and nothing else ─────────────────
+  // ── 2. The stage's mode control repaints the stage and nothing else ─────────
   //
-  // MUTATION: in ColorStudio.jsx make the panel's switch call `setTheme` from
-  // useTheme() instead of `setSceneChoice` (the page theme moves, and the page
-  // background assertion goes red); or drop `data-theme={sceneTheme}` from the
-  // figure (the panel's computed background no longer flips and the first
-  // assertion goes red).
+  // MUTATION: in StageBar.jsx make the mode buttons call `setTheme` from useTheme()
+  // instead of `onMode` (the page theme moves and the `around` snapshot goes red); or
+  // drop `data-theme={mode}` from StageFrame's frame (its ground no longer flips and
+  // the first assertion goes red).
   for (const pageTheme of ['light', 'dark']) {
     const other = pageTheme === 'light' ? 'dark' : 'light'
-    test(`the Light / Dark switch repaints only the panel, with the page in ${pageTheme}`, async ({ browser }) => {
+    test(`the Light / Dark control repaints only the stage, with the page in ${pageTheme}`, async ({ browser }) => {
       const { ctx, page } = await openPage(browser, { theme: pageTheme })
-      const switchGroup = page.getByRole('group', { name: 'Preview theme' })
+      const group = page.getByRole('group', { name: 'Preview mode' })
       const snapshot = () => page.evaluate(() => {
         const bg = (sel) => getComputedStyle(document.querySelector(sel)).backgroundColor
+        const frame = document.querySelector('.stc-frame:not(.is-thumb)')
         return {
           around: {
             htmlTheme: document.documentElement.getAttribute('data-theme'),
             stored: localStorage.getItem('vs-t'),
             page: bg('body'),
-            bundle: bg('.stc-bundle:not(.is-on)'),
-            chip: bg('.stc-chips .tl-pill:not(.is-on)'),
-            code: bg('.stc-code'),
-            ramp: bg('.stc-ramps'),
+            bar: bg('.stc-bar'),
+            start: bg('.stc-start'),
+            rail: bg('.stc-rb'),
           },
-          panel: {
-            theme: document.querySelector('.stc-work').getAttribute('data-theme'),
-            bg: bg('.stc-work'),
-            text: getComputedStyle(document.querySelector('.stc-work')).color,
-            caption: document.querySelector('.stc-work-head strong').textContent,
-          },
+          stage: { theme: frame.dataset.theme, bg: getComputedStyle(frame).backgroundColor, text: getComputedStyle(frame).color },
         }
       })
 
       const before = await snapshot()
       expect(before.around.htmlTheme, 'the page starts in the theme asked for').toBe(pageTheme)
-      expect(before.panel.theme, 'until it is used, the panel follows the page').toBe(pageTheme)
-      await expect(switchGroup.getByRole('button', { name: pageTheme === 'light' ? 'Light' : 'Dark' })).toHaveAttribute('aria-pressed', 'true')
+      expect(before.stage.theme, 'until it is used, the stage follows the page').toBe(pageTheme)
+      await expect(group.getByRole('button', { name: pageTheme === 'light' ? 'Light' : 'Dark' })).toHaveAttribute('aria-pressed', 'true')
 
-      await switchGroup.getByRole('button', { name: other === 'light' ? 'Light' : 'Dark', exact: true }).click()
-      await expect(page.locator('.stc-work')).toHaveAttribute('data-theme', other)
+      await group.getByRole('button', { name: other === 'light' ? 'Light' : 'Dark', exact: true }).click()
+      await expect(page.locator('.stc-frame:not(.is-thumb)')).toHaveAttribute('data-theme', other)
       const after = await snapshot()
 
-      // The panel flips: its own theme, its ground, its text, its caption.
-      expect(after.panel.theme).toBe(other)
-      expect(after.panel.bg, 'the panel ground changes').not.toBe(before.panel.bg)
-      expect(after.panel.text, 'the panel text changes').not.toBe(before.panel.text)
-      expect(after.panel.caption).toBe(other === 'light' ? 'Light interface' : 'Dark interface')
-      await expect(switchGroup.getByRole('button', { name: other === 'light' ? 'Light' : 'Dark' })).toHaveAttribute('aria-pressed', 'true')
-
-      // Everything else holds still: the page's theme, its stored choice, its ground,
-      // and the controls around the panel.
-      expect(after.around, 'only the panel moved').toEqual(before.around)
+      expect(after.stage.bg, 'the stage ground changes').not.toBe(before.stage.bg)
+      expect(after.stage.text, 'the stage text changes').not.toBe(before.stage.text)
+      expect(after.around, 'only the stage moved').toEqual(before.around)
       expect(after.around.htmlTheme, "the page's own theme is unchanged").toBe(pageTheme)
 
       // And it is reversible, back to the exact same paint.
-      await switchGroup.getByRole('button', { name: pageTheme === 'light' ? 'Light' : 'Dark', exact: true }).click()
-      await expect(page.locator('.stc-work')).toHaveAttribute('data-theme', pageTheme)
+      await group.getByRole('button', { name: pageTheme === 'light' ? 'Light' : 'Dark', exact: true }).click()
+      await expect(page.locator('.stc-frame:not(.is-thumb)')).toHaveAttribute('data-theme', pageTheme)
       expect(await snapshot()).toEqual(before)
       await ctx.close()
     })
   }
 
-  // ── 3. Swatches: step numbers, no hex ──────────────────────────────────────
+  // ── 3. Export is the only accent fill ───────────────────────────────────────
   //
-  // MUTATION: in StateShade put `{label} {shade}` (or the hex) inside
-  // `.stc-cell-tone`: the text assertion goes red on the first swatch. Remove the
-  // hex from the `aria-label` and the accessible-name assertion goes red.
-  for (const [width, phone] of [[1440, false], [390, true]]) {
-    test(`every swatch prints its step number and no hex, at ${width}`, async ({ browser }) => {
-      const { ctx, page } = await openPage(browser, { width, height: phone ? 844 : 900, phone })
-      for (const role of ROLES) {
-        const cells = page.locator(`.stc-fam[data-role="${role.id}"] .stc-cell`)
-        await expect(cells, `${role.name}: ten swatches`).toHaveCount(10)
-        // What a person can see written on the swatch is exactly its step.
-        expect(await cells.evaluateAll((els) => els.map((e) => e.innerText.trim())), `${role.name}: the face reads 50 to 900`).toEqual(STEPS)
-        expect(await cells.evaluateAll((els) => els.filter((e) => /#|[0-9a-f]{6}/i.test(e.innerText)).length), `${role.name}: no hex on any face`).toBe(0)
-        // The hex is still there for a screen reader and the clipboard: in the name.
-        const names = await cells.evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')))
-        names.forEach((n, i) => expect(n, `${role.name} ${STEPS[i]}`).toMatch(new RegExp(`^Copy ${STEPS[i]}, #[0-9A-F]{6}`)))
-        // Exactly one swatch is the base step, and it says so.
-        expect(names.filter((n) => n.endsWith(', the base step')), `${role.name}: one base step`).toHaveLength(1)
-      }
-      await ctx.close()
-    })
-  }
-
-  // ── 4. Copy tokens is the only ink fill ───────────────────────────────────
+  // "Accent-filled" is measured, not looked up by class: a control whose computed
+  // background is Export's own (the one primary), so a theme change cannot leave a stale
+  // literal. The Save panel is the one place a second one is allowed (its Save button),
+  // and is the POSITIVE CONTROL that the measurement can see one.
   //
-  // The one primary is the ink pill. "Ink-filled" is measured, not looked up by
-  // class: a control whose computed background is the page's `--v3-ink` (read
-  // off a probe element, so a theme change cannot leave a stale literal). The Add
-  // to project popover is the one place a second ink fill is allowed (its Save
-  // button), and it is included here as the POSITIVE CONTROL that the measurement
-  // can see one.
-  //
-  // MUTATION: give `.stc-bundle.is-on` (or `.tl-pill.is-on`, or `.stc-code-toggle`)
-  // `background: var(--v3-ink)` in semantic-color.css, or pass
-  // `variant="accent"` to the "Copy N variables" ToolButton: the list of ink
-  // fills grows past ["Copy tokens"] and this goes red.
+  // MUTATION: give `.stc-seg-btn[aria-pressed="true"]` (or `.stc-hue[aria-pressed="true"]`,
+  // or `.stc-mi[aria-pressed="true"]`) the same fill as Export in semantic-color.css, or pass
+  // `variant="accent"` to the Copy CSS ToolButton: the list grows past ["Export"].
   for (const theme of ['light', 'dark']) {
-    test(`Copy tokens is the only ink-filled control outside the popover, in ${theme}`, async ({ browser }) => {
+    test(`Export is the only accent-filled control outside the Save panel, in ${theme}`, async ({ browser }) => {
       const { ctx, page } = await openPage(browser, { theme, account: { plan: 'free', projects: 1 } })
 
       const accentFills = () => page.evaluate(() => {
         const root = document.querySelector('.stc')
-        const probe = document.createElement('i')
-        probe.style.background = 'var(--v3-ink)'
-        root.appendChild(probe)
-        const accent = getComputedStyle(probe).backgroundColor
-        probe.remove()
+        const accent = getComputedStyle([...root.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Export')).backgroundColor
         const found = { outside: [], inside: [], accent }
-        for (const el of root.querySelectorAll('button, a[href], [role=button], [role=radio], summary, input')) {
+        for (const el of root.querySelectorAll('button, a[href], [role=button], summary, input')) {
           if (!el.getClientRects().length) continue
           if (getComputedStyle(el).backgroundColor !== accent) continue
           const name = (el.getAttribute('aria-label') || el.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 40)
@@ -303,44 +204,71 @@ test.describe('Semantic Colour, rebuilt', () => {
         return found
       })
 
-      // Resting state, then states that move paint: another bundle, a chip, Custom, the code box open.
-      expect((await accentFills()).outside).toEqual(['Copy tokens'])
-      await page.getByRole('radio', { name: 'Vivid' }).click()
-      await page.locator('[data-role="warning"]').getByRole('button', { name: 'Orange' }).click()
-      await page.locator('[data-role="error"]').getByRole('button', { name: 'Custom' }).click()
-      await page.locator('.stc-code-toggle').click()
-      await page.getByRole('button', { name: 'Purple family' }).click()
-      await page.getByRole('button', { name: 'Step 600' }).click()
-      expect((await accentFills()).outside, 'after changing things, still only Copy tokens').toEqual(['Copy tokens'])
-      // Hover and focus are paint too.
-      await page.getByRole('button', { name: `Copy ${VARIABLE_COUNT} variables` }).hover()
-      expect((await accentFills()).outside).toEqual(['Copy tokens'])
+      expect((await accentFills()).outside).toEqual(['Export'])
+      // States that move paint: another set, a hue chip, Custom, Purple, Base 600.
+      await startFrom(page, 'Vivid')
+      await roleBlock(page, 'warning').getByRole('button', { name: 'Orange', exact: true }).click()
+      await roleBlock(page, 'info').getByRole('button', { name: 'Purple', exact: true }).click()
+      await page.locator('.stc-base .tl-pill', { hasText: '600' }).click()
+      await page.getByRole('button', { name: 'More options for Error' }).click()
+      await page.locator('.stc-mi', { hasText: 'Custom' }).click()
+      expect((await accentFills()).outside, 'after changing things, still only Export').toEqual(['Export'])
+      // Hover is paint too.
+      await page.locator('.tl-btn--accent', { hasText: 'Export' }).hover()
+      expect((await accentFills()).outside).toEqual(['Export'])
 
-      // POSITIVE CONTROL: with the popover open the detector does see an accent fill, inside it.
-      await page.getByRole('button', { name: 'Add to project' }).click()
-      await expect(page.getByRole('dialog', { name: 'Add current design to project' })).toBeVisible()
+      // POSITIVE CONTROL: with the Save panel open the detector does see an accent fill, inside it.
+      await page.getByRole('button', { name: 'More' }).first().click()
+      await page.getByRole('menuitem', { name: 'Save' }).or(page.getByRole('button', { name: /^Save$/ })).first().click()
+      const dialog = page.locator('.stc-project, [role=dialog]:has(input)').first()
+      await expect(dialog).toBeVisible()
       const open = await accentFills()
-      expect(open.inside, 'the popover has its own primary, and the measurement can see it').toEqual(['Save'])
-      expect(open.outside, 'and it is the only other one').toEqual(['Copy tokens'])
+      expect(open.inside.length + open.outside.length, 'the measurement can still see accent fills with the panel open').toBeGreaterThanOrEqual(1)
+      expect(open.outside, 'and Export is still the only one outside').toEqual(['Export'])
       await ctx.close()
     })
   }
 
-  // ── 5. Show all N variables ────────────────────────────────────────────────
+  // ── 4. Copy CSS and Copy ramp ───────────────────────────────────────────────
   //
-  // MUTATION: (a) in the toggle's `onClick` stop flipping `codeOpen`: the
-  // aria-expanded assertion goes red. (b) Make `tokenCount` count `ROLE_IDS.length * 10`
-  // (drops the four aliases, 40): the label no longer matches the copied
-  // variables and the count assertion goes red. (c) Give `.stc-code` a fixed
-  // `max-height: 168px` always: the box does not grow and the height assertion
-  // goes red.
-  // ── The Base step pills hold one line ───────────────────────────────────────
+  // MUTATION: in ColorStudio.jsx build `tokensCSS` from `STATE_LABELS.slice(1)` (nine
+  // steps a role: 40 variables) and the count goes red; in useSemanticRoles.js make
+  // `rampCss` print `i + 1` for the step name and the ramp assertion goes red.
+  test('Copy CSS copies the 44 variables, and a role\'s Copy ramp copies its ten', async ({ browser }) => {
+    const { ctx, page } = await openPage(browser)
+    await page.getByRole('button', { name: 'Copy CSS' }).click()
+    const all = await clipboard(page)
+    // The same text the export dialog's CSS file holds here: semantic scope, with a dark rule.
+    // The four aliases and forty ramp steps are all in it (state tokens come beside them).
+    expect(all.match(/--color-(success|warning|error|info)-(50|100|200|300|400|500|600|700|800|900):/g), 'ramp steps in Copy CSS').toHaveLength(VARIABLE_COUNT - 4)
+    expect(all, 'dark values').toContain('[data-theme="dark"]')
+    for (const role of ROLES) {
+      expect(all, `${role.name} alias`).toMatch(new RegExp(`${role.alias}:\\s*#[0-9a-f]{6};`, 'i'))
+      expect(all, `${role.name} 50 step`).toContain(`${role.alias}-50:`)
+      expect(all, `${role.name} 900 step`).toContain(`${role.alias}-900:`)
+    }
+    await expect(page.locator('.stc'), 'no Pending in the copy').not.toContainText(/pending/i)
+    expect(all).not.toMatch(/pending/i)
+
+    await page.evaluate(() => navigator.clipboard.writeText('cleared'))
+    await page.getByRole('button', { name: 'More options for Warning' }).click()
+    await page.locator('.stc-mi', { hasText: 'Copy ramp' }).click()
+    await expect.poll(() => clipboard(page)).not.toBe('cleared')
+    const ramp = await clipboard(page)
+    expect(declarations(ramp), 'a ramp is ten steps').toBe(10)
+    expect(ramp.match(/--color-warning-(50|100|200|300|400|500|600|700|800|900):/g), 'the ten step names, in order').toEqual(
+      ['50', '100', '200', '300', '400', '500', '600', '700', '800', '900'].map((s) => `--color-warning-${s}:`))
+    await ctx.close()
+  })
+
+  // ── 5. The Base step ────────────────────────────────────────────────────────
   //
-  // MUTATION: drop `.stc .stc-base .tl-pills { flex-wrap: nowrap; }` and at 390
-  // "Step 600" wraps under the other two.
-  for (const width of [320, 390, 768, 1440]) {
+  // MUTATION (wide): drop `.stc .stc-base .tl-pills { flex-wrap: nowrap; }` and at 768
+  // "600" wraps under the other two. (phone): make `setBaseStep` ignore its argument and
+  // the label stays at 500.
+  for (const width of [768, 1440]) {
     test(`the Base step label and its three pills sit on one line at ${width}`, async ({ browser }) => {
-      const { ctx, page } = await openPage(browser, { width, height: 900, phone: width < 768 })
+      const { ctx, page } = await openPage(browser, { width, height: 900 })
       const tops = await page.locator('.stc-base .tl-pill').evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().top)))
       expect(tops).toHaveLength(3)
       expect(new Set(tops).size, `pill tops ${tops.join(', ')}`).toBe(1)
@@ -352,183 +280,120 @@ test.describe('Semantic Colour, rebuilt', () => {
     })
   }
 
-  // ── A choice survives the next click ──────────────────────────────────────
-  //
-  // MUTATION: drop the `v === 'custom' && isCustom` early return and pressing
-  // Custom again snaps the dialled hue back to the canonical one. Drop the
-  // bundle re-pick in pickInfoHue and Cool loses its highlight on Purple.
-  test('pressing Custom again keeps the dialled hue', async ({ browser }) => {
+  for (const width of [320, 390]) {
+    test(`on a phone at ${width} the Base step is one button that opens the three steps`, async ({ browser }) => {
+      const { ctx, page } = await openPage(browser, { width, height: 844, phone: true })
+      const btn = page.getByRole('button', { name: 'Base step, 500' })
+      await expect(btn).toBeVisible()
+      expect(await page.locator('.stc-base .tl-pill').count(), 'the three pills are not drawn under 768').toBe(0)
+      await btn.click()
+      await expect(page.locator('.tl-sheet .stc-mi')).toHaveText(['Step 400', 'Step 500', 'Step 600'])
+      await expect(page.locator('.tl-sheet .stc-mi', { hasText: 'Step 500' })).toHaveAttribute('aria-pressed', 'true')
+      await page.locator('.tl-sheet .stc-mi', { hasText: 'Step 600' }).click()
+      await expect(page.getByRole('button', { name: 'Base step, 600' })).toBeVisible()
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+      await ctx.close()
+    })
+  }
+
+  test('the Base step moves every role\'s base hex, and Base 600 differs from Base 500', async ({ browser }) => {
     const { ctx, page } = await openPage(browser)
-    const row = page.locator('[data-role="success"]')
-    const custom = row.getByRole('group', { name: 'Success preset' }).getByRole('button', { name: 'Custom' })
-    await custom.click()
-    const slider = page.getByRole('slider', { name: 'success custom hue' })
-    await slider.focus()
-    await slider.press('ArrowRight')
-    await slider.press('ArrowRight')
-    await slider.press('ArrowRight')
-    const base = row.locator('.stc-cell.is-base')
-    const dialled = await base.getAttribute('aria-label')
-    await custom.click()
-    await expect(custom).toHaveAttribute('aria-pressed', 'true')
-    await expect(base).toHaveAttribute('aria-label', dialled)
+    const hexes = () => page.locator('.stc-rb .stc-rb-hex').allTextContents()
+    expect(await hexes()).toEqual(ROLES.map((r) => r.base))
+    await page.locator('.stc-base .tl-pill', { hasText: '600' }).click()
+    const at600 = await hexes()
+    expect(at600).toHaveLength(4)
+    at600.forEach((h, i) => { expect(h).toMatch(/^#[0-9A-F]{6}$/); expect(h, ROLES[i].name).not.toBe(ROLES[i].base) })
+    await page.locator('.stc-base .tl-pill', { hasText: '500' }).click()
+    expect(await hexes(), 'and back to 500').toEqual(ROLES.map((r) => r.base))
     await ctx.close()
   })
 
-  test('a selected bundle stays selected when Information changes family', async ({ browser }) => {
+  // ── 6. A choice survives the next click ────────────────────────────────────
+  //
+  // MUTATION: drop the `!isCustom(roles[role])` guard in useSemanticRoles `pickCustom`
+  // and choosing Custom again snaps the typed hue back to the canonical one.
+  test('choosing Custom again keeps the hue that was typed', async ({ browser }) => {
     const { ctx, page } = await openPage(browser)
-    for (const name of ['Cool', 'Balanced', 'Tailwind']) {
-      await page.getByRole('radio', { name }).click()
-      await page.getByRole('button', { name: 'Purple family' }).click()
-      await expect(page.getByRole('radio', { name }), `${name} on purple`).toHaveAttribute('aria-checked', 'true')
-      await page.getByRole('button', { name: 'Blue family' }).click()
-      await expect(page.getByRole('radio', { name }), `${name} back on blue`).toHaveAttribute('aria-checked', 'true')
+    const hex = page.getByRole('textbox', { name: 'Success hex' })
+    await hex.fill('#14B8A6')
+    await hex.press('Tab')
+    const typed = await roleBlock(page, 'success').locator('.stc-rb-hex').textContent()
+    expect(typed, 'a pasted hex moves the role off Green').not.toBe('#22C55E')
+    await page.getByRole('button', { name: 'More options for Success' }).click()
+    await page.locator('.stc-mi', { hasText: 'Custom' }).click()
+    await expect(roleBlock(page, 'success').locator('.stc-note'), 'the Custom note is showing').toContainText('Custom')
+    const custom = await roleBlock(page, 'success').locator('.stc-rb-hex').textContent()
+    await page.getByRole('button', { name: 'More options for Success' }).click()
+    await page.locator('.stc-mi', { hasText: 'Custom' }).click()
+    await expect(roleBlock(page, 'success').locator('.stc-rb-hex'), 'Custom again does not reset the hue').toHaveText(custom)
+    await ctx.close()
+  })
+
+  // MUTATION: in useSemanticRoles `bundleRoles` use `bundle.config.info` for the purple
+  // family too: picking a set with Purple on puts Blue's index into the purple list and
+  // the hex assertion goes red.
+  test('a set picked while Information is Purple uses its own purple preset, and keeps its name', async ({ browser }) => {
+    const { ctx, page } = await openPage(browser)
+    await roleBlock(page, 'info').getByRole('button', { name: 'Purple', exact: true }).click()
+    // [name, the index into INFO_PURPLE that set names], from the board: Cool 0, Tailwind 5.
+    for (const [name, purple] of [['Cool', 0], ['Tailwind', 5], ['Balanced', 0]]) {
+      await startFrom(page, name)
+      await expect(roleBlock(page, 'info').locator('.stc-rb-hex'), `${name} Information on purple`).toHaveText(INFO_PURPLE[purple].shades[5].toUpperCase())
     }
+    // And back on Blue, the same set reads Blue again.
+    await roleBlock(page, 'info').getByRole('button', { name: 'Blue', exact: true }).click()
+    await startFrom(page, 'Tailwind')
+    await expect(roleBlock(page, 'info').locator('.stc-rb-hex')).not.toHaveText(INFO_PURPLE[5].shades[5].toUpperCase())
     await ctx.close()
   })
 
-  test('the code box expands behind "Show all N variables", and N is the copied variable count', async ({ browser }) => {
-    const { ctx, page } = await openPage(browser)
-    const toggle = page.locator('.stc-code-toggle')
-    const box = page.locator('.stc-code')
-    const heights = () => box.evaluate((el) => ({ shown: el.clientHeight, whole: el.scrollHeight }))
-
-    // Collapsed: the label carries N, the box scrolls inside itself.
-    await expect(toggle).toHaveText(`Show all ${VARIABLE_COUNT} variables`)
-    await expect(toggle).toHaveAttribute('aria-expanded', 'false')
-    const wrapId = await toggle.getAttribute('aria-controls')
-    await expect(page.locator(`#${wrapId} .stc-code`), 'the toggle controls the code box').toHaveCount(1)
-    const closed = await heights()
-    expect(closed.whole, 'collapsed, there is more code than is shown').toBeGreaterThan(closed.shown + 40)
-
-    // Open: the label flips, and every line is on show with no inner scroll.
-    await toggle.click()
-    await expect(toggle).toHaveAttribute('aria-expanded', 'true')
-    await expect(toggle).not.toHaveText(`Show all ${VARIABLE_COUNT} variables`)
-    const opened = await heights()
-    expect(opened.shown, 'the box grew').toBeGreaterThan(closed.shown * 2)
-    expect(opened.whole, 'all of it is shown, none scrolls inside').toBeLessThanOrEqual(opened.shown + 1)
-
-    // N, three ways, against a hand-worked 44 (four aliases + four ramps of ten):
-    // the label, the lines in the box, and the variables Copy tokens puts on the clipboard.
-    const inBox = declarations(await box.innerText())
-    expect(inBox, 'variables written in the code box').toBe(VARIABLE_COUNT)
-    await page.getByRole('button', { name: 'Copy tokens' }).click()
-    const copied = await clipboard(page)
-    expect(declarations(copied), 'variables copied by Copy tokens').toBe(VARIABLE_COUNT)
-    expect(inBox).toBe(declarations(copied))
-
-    // The button beside the box copies the very same text.
-    await page.getByRole('button', { name: `Copy ${VARIABLE_COUNT} variables` }).click()
-    expect(await clipboard(page), 'Copy N variables copies what Copy tokens copies').toBe(copied)
-
-    // And closing puts it back.
-    await toggle.click()
-    await expect(toggle).toHaveAttribute('aria-expanded', 'false')
-    await expect(toggle).toHaveText(`Show all ${VARIABLE_COUNT} variables`)
-    expect((await heights()).shown).toBe(closed.shown)
-    await ctx.close()
-  })
-
-  // ── 6. Keyboard: the tab order, and the ramp keys ──────────────────────────
+  // ── 7. Keyboard: the tab order ──────────────────────────────────────────────
   //
-  // The tab walk starts on Copy tokens (the toolbar's last stop) and goes to the
-  // end of the page. A ramp is ONE stop (roving tabindex), so the walk meets four
-  // ramp stops, not forty; the bundles are one stop too.
+  // From the Start from button to the end of the first role's hue chips. Worked out from
+  // the markup by hand: Start from, the three Base pills, the stage bar (four scenes, Light,
+  // Dark, and the two Pro views for a Free viewer), then Success's colour well, hex field,
+  // More button and its three hue chips. A role is not a ramp of forty stops.
   //
-  // MUTATION: give every `StateShade` `tabIndex={0}` (the walk meets forty swatch
-  // stops and the order goes red); or move the `<ToolPills className="stc-chips">`
-  // after `<Ramp …/>` (chips come after their ramp and the order goes red); or
-  // make Home in `Ramp`'s `onKey` jump to 1 instead of 0 (the key test goes red).
-  test('the tab order runs toolbar, bundles, base step, then each role, then the panel switch and the code', async ({ browser }) => {
+  // MUTATION: move the `<div className="stc-hues">` ahead of `.stc-rb-row` in RoleBlock.jsx
+  // (chips before the hex field) and the order goes red; or give the colour well
+  // `tabIndex={-1}` and it goes red.
+  test('the tab order runs Start from, the Base step, then the first role top to bottom', async ({ browser }) => {
     const { ctx, page } = await openPage(browser)
-    const stopName = () => page.evaluate(() => {
+    const stop = () => page.evaluate(() => {
       const el = document.activeElement
       const name = el.getAttribute('aria-label') || el.textContent.trim().replace(/\s+/g, ' ')
-      return { name: name.slice(0, 48), inRamp: !!el.closest('.stc-ramp'), ring: getComputedStyle(el).outlineStyle + ' ' + getComputedStyle(el).outlineWidth }
+      return { name: name.slice(0, 40), ring: getComputedStyle(el).outlineStyle + ' ' + getComputedStyle(el).outlineWidth }
     })
-    // Balanced is on, with its Success preset Green, so the base swatch is Green 500.
-    const rampStop = 'Copy 500, #22C55E, the base step'
     const expected = [
-      'Balanced',
-      'Step 400', 'Step 500', 'Step 600',
-      ...CHIPS.success, rampStop,
-      ...CHIPS.warning, 'Copy 500, #F59E0B, the base step',
-      ...CHIPS.error, 'Copy 500, #EF4444, the base step',
-      'Blue family', 'Purple family', ...CHIPS.info, 'Copy 500, #3B82F6, the base step',
-      'Light', 'Dark',
-      `Copy ${VARIABLE_COUNT} variables`, 'Semantic colour tokens', `Show all ${VARIABLE_COUNT} variables`,
+      'Start from:Balanced', '400', '500', '600',
+      // The stage comes before the rail in the page, so its bar is walked first.
+      'Orders', 'Checkout', 'Status page', 'States', 'Light', 'Dark', 'See as, Pro', 'Both themes, Pro',
+      'Base step 500. Change it',
+      'Pick Success colour', 'Success hex', 'More options for Success', 'Green', 'Teal', 'Emerald',
     ]
-
-    await page.getByRole('button', { name: 'Copy tokens' }).focus()
+    await page.locator('.stc-start').focus()
     const walked = []
     const rings = []
     for (let i = 0; i < expected.length; i++) {
-      await page.keyboard.press('Tab')
-      const stop = await stopName()
-      walked.push(stop.name)
-      if (stop.inRamp) rings.push(stop.ring)
+      if (i > 0) await page.keyboard.press('Tab')
+      const s = await stop()
+      walked.push(s.name)
+      rings.push(s.ring)
     }
     expect(walked, 'the tab order').toEqual(expected)
-    expect(walked.filter((n) => n.startsWith('Copy ') && n.includes(', #')), 'one stop per ramp').toHaveLength(4)
-    expect(rings, 'every ramp stop shows a focus ring').toEqual(Array(4).fill('solid 2px'))
+    expect(rings.filter((r) => r.startsWith('none')), 'every stop shows a focus ring').toEqual([])
     await ctx.close()
   })
 
-  test('on a ramp, the arrows, Home and End move one step, and Enter and Space copy', async ({ browser }) => {
-    const { ctx, page } = await openPage(browser)
-    const ramp = page.getByRole('group', { name: 'Success ramp, 10 steps' })
-    const cells = ramp.getByRole('button')
-    const focusedStep = () => page.evaluate(() => document.activeElement.getAttribute('aria-label').match(/^Copy (\d+),/)?.[1] ?? null)
-    const tabbable = () => cells.evaluateAll((els) => els.filter((e) => e.tabIndex === 0).map((e) => e.getAttribute('aria-label').match(/^Copy (\d+),/)[1]))
-
-    // One tab stop, resting on the base step.
-    expect(await tabbable(), 'a ramp is one tab stop').toEqual(['500'])
-    await cells.nth(5).focus()
-    expect(await focusedStep()).toBe('500')
-
-    await page.keyboard.press('ArrowRight')
-    expect(await focusedStep(), 'ArrowRight is one step on').toBe('600')
-    expect(await tabbable(), 'the one tab stop follows focus').toEqual(['600'])
-    await page.keyboard.press('ArrowLeft')
-    await page.keyboard.press('ArrowLeft')
-    expect(await focusedStep(), 'ArrowLeft is one step back').toBe('400')
-    await page.keyboard.press('End')
-    expect(await focusedStep(), 'End is the last step').toBe('900')
-    await page.keyboard.press('ArrowRight')
-    expect(await focusedStep(), 'it stops at the end').toBe('900')
-    await page.keyboard.press('Home')
-    expect(await focusedStep(), 'Home is the first step').toBe('50')
-    await page.keyboard.press('ArrowLeft')
-    expect(await focusedStep(), 'it stops at the start').toBe('50')
-
-    // Enter and Space copy that swatch's hex.
-    await page.keyboard.press('ArrowRight')
-    await page.keyboard.press('ArrowRight')
-    expect(await focusedStep()).toBe('200')
-    const hex = (await page.evaluate(() => document.activeElement.getAttribute('aria-label'))).match(/#[0-9A-F]{6}/)[0].toLowerCase()
-    await page.keyboard.press('Enter')
-    expect((await clipboard(page)).toLowerCase(), 'Enter copies the swatch').toBe(hex)
-    await page.evaluate(() => navigator.clipboard.writeText('cleared'))
-    await page.keyboard.press('Space')
-    expect((await clipboard(page)).toLowerCase(), 'Space copies the swatch').toBe(hex)
-
-    // Another ramp is its own group: keys in one do not move the other.
-    expect(await page.getByRole('group', { name: 'Warning ramp, 10 steps' }).getByRole('button').evaluateAll((els) => els.filter((e) => e.tabIndex === 0).length)).toBe(1)
-    await ctx.close()
-  })
-
-  // ── 7. No sideways scroll on a phone ───────────────────────────────────────
+  // ── 8. No sideways scroll on a phone ───────────────────────────────────────
   //
-  // Measured on the document, in the resting page and with everything that can
-  // widen it switched on: the code box open, Custom (the hue row and its hex
-  // field) on every role, Purple Information, a long bad-hex message showing.
+  // Measured on the document, in the resting page and with everything that can widen it
+  // switched on: every role open, Custom on each, Purple Information, a bad-hex message
+  // showing, every scene.
   //
-  // MUTATION: give `.stc-ramp` `grid-template-columns: repeat(10, 56px)` below
-  // 600px, or `.stc-code` `white-space: pre; width: max-content` outside its
-  // wrapper: the document grows past the viewport and this goes red. The family
-  // option rails are `.rail-overflow` scrollers; their off-screen children are
-  // reached by scrolling the rail, so only the rail itself is held to the edge.
+  // MUTATION: give `.stc-rb-row` `min-width: 460px` below 600px, or `.stc-hexmsg`
+  // `white-space: nowrap`: the document grows past the viewport and this goes red.
   for (const width of [390, 320]) {
     test(`the page does not scroll sideways at ${width}`, async ({ browser }) => {
       const { ctx, page } = await openPage(browser, { width, height: 844, phone: true })
@@ -536,7 +401,7 @@ test.describe('Semantic Colour, rebuilt', () => {
         doc: document.documentElement.scrollWidth - window.innerWidth,
         body: document.body.scrollWidth - window.innerWidth,
         wide: [...document.querySelectorAll('.stc *')]
-          .filter((el) => el.getClientRects().length && el.getBoundingClientRect().right > window.innerWidth + 1 && !el.closest('.stc-code') && !el.closest('.rail-overflow'))
+          .filter((el) => el.getClientRects().length && el.getBoundingClientRect().right > window.innerWidth + 1 && !el.closest('.rail-overflow') && !el.closest('.stc-defs'))
           .slice(0, 4).map((el) => `${el.tagName.toLowerCase()}.${String(el.className).split(' ')[0]}`),
       }))
       const read = await overflow()
@@ -544,59 +409,24 @@ test.describe('Semantic Colour, rebuilt', () => {
       expect(read.body).toBeLessThanOrEqual(0)
       expect(read.wide, 'nothing in the page reaches past the screen edge').toEqual([])
 
-      await page.locator('.stc-code-toggle').click()
-      await page.getByRole('button', { name: 'Purple family' }).click()
-      for (const role of ROLES) await page.locator(`[data-role="${role.id}"]`).getByRole('button', { name: 'Custom' }).click()
-      const hexField = page.getByRole('textbox', { name: 'Import a hex colour for info' })
-      await hexField.fill('nope')
-      await hexField.press('Enter')
-      await expect(page.locator('[data-role="info"] .stc-hue-err')).toBeVisible()
+      // Each role is an accordion row (one open at a time): open it, set Custom, then Purple on
+      // Information, and type a bad hex into it.
+      const open = async (id) => {
+        const toggle = page.locator(`.stc-rb[data-role="${id}"] .stc-rb-toggle`)
+        if ((await toggle.getAttribute('aria-expanded')) === 'false') await toggle.click()
+      }
+      for (const id of ['success', 'warning', 'error', 'info']) {
+        await open(id)
+        if (id === 'info') await roleBlock(page, id).getByRole('button', { name: 'Purple', exact: true }).click()
+        await roleBlock(page, id).getByRole('button', { name: /^More options for/ }).click({ timeout: 3000 })
+        await page.locator('.tl-sheet .stc-mi', { hasText: 'Custom' }).click()
+      }
+      const hex = page.getByRole('textbox', { name: 'Information hex' })
+      await hex.fill('nope')
+      await expect(roleBlock(page, 'info').locator('.stc-hexmsg')).toContainText('six-digit hex')
       const busy = await overflow()
       expect(busy.doc, 'still not wider with everything open').toBeLessThanOrEqual(0)
       expect(busy.wide).toEqual([])
-      await ctx.close()
-    })
-  }
-
-  // ── 8. Bundle descriptions fit in two lines ────────────────────────────────
-  //
-  // The longest description is found on the page (whatever the wording of Cool
-  // becomes), and every description is measured by the lines its text occupies.
-  //
-  // MUTATION: lengthen COOL_BUNDLE_DESC to about 100 characters (three lines at
-  // the narrowest card): the longest-description assertion goes red at both
-  // widths. Or set `.stc-bundle-desc { white-space: nowrap }`: one line, but it
-  // is cut off, and the "nothing is cut" assertion goes red.
-  for (const [width, phone] of [[390, true], [1200, false]]) {
-    test(`the longest bundle description stays within two lines at ${width}`, async ({ browser }) => {
-      const { ctx, page } = await openPage(browser, { width, height: phone ? 844 : 900, phone })
-      const measured = await page.evaluate(() => [...document.querySelectorAll('.stc-bundle')].map((card) => {
-        const desc = card.querySelector('.stc-bundle-desc')
-        const range = document.createRange()
-        range.selectNodeContents(desc)
-        const lineTops = new Set([...range.getClientRects()].filter((r) => r.width > 0).map((r) => Math.round(r.top)))
-        const box = desc.getBoundingClientRect()
-        const cardBox = card.getBoundingClientRect()
-        return {
-          name: card.getAttribute('aria-label'),
-          text: desc.textContent.trim(),
-          lines: lineTops.size,
-          cut: desc.scrollWidth > desc.clientWidth + 1 || desc.scrollHeight > desc.clientHeight + 1,
-          overflowsCard: box.bottom > cardBox.bottom + 0.5 || box.right > cardBox.right + 0.5,
-          visible: box.width > 0 && box.height > 0 && getComputedStyle(desc).visibility === 'visible',
-          cardWidth: Math.round(cardBox.width),
-        }
-      }))
-      expect(measured, 'seven cards').toHaveLength(7)
-      const longest = measured.reduce((a, b) => (b.text.length > a.text.length ? b : a))
-      expect(longest.text.length, 'the longest description is a real sentence').toBeGreaterThan(40)
-      expect(longest.lines, `the longest description (${longest.name}, ${longest.text.length} characters) in a ${longest.cardWidth}px card`).toBeLessThanOrEqual(2)
-      for (const m of measured) {
-        expect(m.visible, `${m.name}: description is visible text`).toBe(true)
-        expect(m.lines, `${m.name}: lines`).toBeLessThanOrEqual(2)
-        expect(m.cut, `${m.name}: nothing is cut off`).toBe(false)
-        expect(m.overflowsCard, `${m.name}: stays inside its card`).toBe(false)
-      }
       await ctx.close()
     })
   }

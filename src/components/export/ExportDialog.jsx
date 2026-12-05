@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
+import { useLocation } from 'react-router-dom'
 import { useProject } from '../../contexts/ProjectContext'
 import { useSubscription } from '../../contexts/SubscriptionContext'
 import { stashResumeTarget } from '../../contexts/LoginPromptContext'
@@ -10,6 +11,7 @@ import useExportRunner from '../../hooks/useExportRunner'
 import { documentProjectName, exportProjectName } from '../../utils/projectFileName'
 import { DEFAULT_PRESET, EXPORT_TYPES, freeWayOut, readLastPick, readLastTheme, resolvePreset, startFor, storeLastPick } from '../../config/dialogExport'
 import { readExportTemplates } from '../../config/exportTemplates'
+import { isCodeFile } from '../../utils/codeFiles'
 import { defaultThemeId, themeFitsFile, themedFile, themedFileIsPro } from '../../config/exportThemePicker'
 import ExportNav, { ExportTabs } from './ExportNav'
 import ExportPreview from './ExportPreview'
@@ -49,6 +51,9 @@ export default function ExportDialog({ onClose, preset, projectId }) {
 
   const runner = useExportRunner()
   const { busy } = runner
+  // What a Code file holds: the semantic colours alone when the dialog is opened from the semantic colour tool, else the whole system.
+  const { pathname } = useLocation()
+  const [scope, setScope] = useState(() => (pathname.startsWith('/create/semantic-color') ? 'semantic' : 'system'))
   const { isPro, planKnown } = useSubscription()
   const { projects, design: working } = useProject()
   const signInGate = useRef(null)
@@ -210,6 +215,14 @@ export default function ExportDialog({ onClose, preset, projectId }) {
     setLocalError('')
   }
 
+  // The scope applies to every Code file but the contrast pairs, which hold every pair.
+  const scoped = cat.preview === 'code' && cat.id !== 'contrast'
+  const onScope = (next) => {
+    setScope(next)
+    runner.reset()
+    setLocalError('')
+  }
+
   const onPrimary = async () => {
     if (busy || checking || runner.retryIn > 0) return
     if (runner.done) { onCloseRef.current(); return }
@@ -217,7 +230,7 @@ export default function ExportDialog({ onClose, preset, projectId }) {
     if (signingIn) return
     // The Pro button leaves the dialog for checkout or /plans; the theme goes into the saved pick so the way back finds it.
     if (blocked) storeLastPick(pick, { theme })
-    const result = await runner.run(pick.file, { projectId, theme: themedNow ? theme : undefined, signIn: askToSignIn })
+    const result = await runner.run(pick.file, { projectId, theme: themedNow ? theme : undefined, signIn: askToSignIn, scope })
     if (result?.status === 'upgrade') onCloseRef.current()
   }
   // "Export another file": the finished line goes, the column goes back to the top (the File step), and focus returns to the dialog.
@@ -234,7 +247,9 @@ export default function ExportDialog({ onClose, preset, projectId }) {
     ;(first || dialogRef.current)?.focus({ preventScroll: true })
   }
   const onCopy = async () => {
-    const result = await runner.copy(pick.file, { projectId })
+    const result = await runner.copy(pick.file, { projectId, scope })
+    // A free account on a Pro file: the same Upgrade to Pro the dock offers, straight to checkout or /plans.
+    if (result?.gated) { await onPrimary(); return }
     const message = result?.ok ? (result.count ? `Copied ${result.count} tokens` : 'Copied') : 'That didn’t copy. Select the text and copy it instead.'
     window.dispatchEvent(new CustomEvent('uil4b:toast', { detail: { message, type: result?.ok ? 'success' : 'error' } }))
   }
@@ -348,6 +363,9 @@ export default function ExportDialog({ onClose, preset, projectId }) {
                       checking={checking}
                       design={design}
                       chosen={chosen}
+                      scope={scope}
+                      onScope={scoped ? onScope : undefined}
+                      locked={blocked && !checking && isCodeFile(pick.file)}
                     />
                     {themedNow && (cat.id === 'slides' || cat.id === 'kit') && (
                       <ExportPremiumStrip

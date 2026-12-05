@@ -4,6 +4,9 @@
 // The code preview shows this many lines of the file.
 export const PREVIEW_LINES = 18
 
+// A Pro file shown to a free account: this many lines read clearly, the rest of the preview is blurred.
+export const LOCKED_READABLE_LINES = 8
+
 // The kit thumbs are 4:5; the style guide sheet is A4 drawn at half scale.
 export const STYLE_GUIDE_SCALE = 0.5
 
@@ -75,6 +78,6 @@ function describeFiles(files) {
 const keyReplacer = (k, v) => (k === 'logo' || k === 'exportTemplates' ? undefined : v)
 
 /** What the preview is drawn from, as a string: a change to it draws the preview again. */
-export function freePreviewKey({ kind, file, watermark, projectName, design, template, project }) {
-  return JSON.stringify([kind, kind === 'code' ? file : null, kind === 'bundle' ? project ?? null : null, kind === 'kit' ? template : null, !!watermark, projectName, design ?? null], keyReplacer)
+export function freePreviewKey({ kind, file, watermark, projectName, design, template, project, scope = 'system' }) {
+  return JSON.stringify([kind, kind === 'code' ? file : null, kind === 'bundle' ? project ?? null : null, kind === 'kit' ? template : null, kind === 'code' ? scope : null, !!watermark, projectName, design ?? null], keyReplacer)
 }

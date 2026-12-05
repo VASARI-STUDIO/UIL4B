@@ -87,6 +87,16 @@ test('the summary opens on line(SURFACE_LINE.llmsSummary), verbatim', () => {
 // ─────────────────────────────────────────────────────────────────────────────
 // 3 · Every number the generator composes is an enforced number
 // ─────────────────────────────────────────────────────────────────────────────
+// The figures a sentence states. A digit glued to letters is a name (Tailwind v3, an A4 page), not a
+// figure, so it is dropped before the numbers are read.
+const figuresIn = (sentence) => sentence.replace(/\b[A-Za-z]+\d+\b/g, ' ').match(/\d+(?:\.\d+)?/g) || []
+
+test('CONTROL: names with a digit are not figures, and an invented figure still is', () => {
+  assert.deepEqual(figuresIn('Framework colours (Tailwind v3, SCSS), Semantic sheet (PNG, A4)'), [])
+  assert.deepEqual(figuresIn('Pro, from $4 USD a month: 30 AI generations a day'), ['4', '30'])
+  assert.deepEqual(figuresIn('Pro adds 50 AI generations a day, on Tailwind v3'), ['50'])
+})
+
 test('every figure in the composed claims is the figure the server enforces', () => {
   const daily = { free: dailyLimitFor(PLANS.free, 'ai-default'), pro: dailyLimitFor(PLANS.pro, 'ai-default') }
   const monthly = { free: monthlyLimitFor(PLANS.free, 'ai-default'), pro: monthlyLimitFor(PLANS.pro, 'ai-default') }
@@ -109,7 +119,7 @@ test('every figure in the composed claims is the figure the server enforces', ()
   // number; notBuilt names formats and legitimately carries none.
   const mustCarryNumbers = ['summary', 'freePlan', 'proPlan']
   for (const [key, sentence] of Object.entries(claims)) {
-    const numbers = sentence.match(/\d+(?:\.\d+)?/g) || []
+    const numbers = figuresIn(sentence)
     if (mustCarryNumbers.includes(key)) {
       assert.ok(numbers.length > 0, `the ${key} claim carries no number at all — it has stopped saying anything checkable`)
     }
