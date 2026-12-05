@@ -300,9 +300,11 @@ const ALLOWED = {
     '.ob-rail-l': 'value',
   },
   'pages/semantic-color.css': {
-    '.stc .stc-fam-token': 'token',
-    '.stc .stc-hue-hex': 'hex',
-    '.stc .stc-lead code': 'code',
+    '.stc code': 'code',
+    '.stc-menu-note code': 'code',
+    '.stc .stc-rb-hex': 'hex',
+    '.stc .stc-hex': 'hex',
+    '.stc .sc-key span': 'hex',
   },
   'pages/seo-inspector.css': {
     '.seo-page .seo-tags-code': 'code',

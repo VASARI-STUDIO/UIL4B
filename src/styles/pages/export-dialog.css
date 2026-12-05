@@ -56,12 +56,22 @@
 .xd[data-layout="strip"] .xd-tabs{padding:0 var(--s-3)}
 /* A phone: every tab of a set fits at 360px and wider. The longest set is Branding for a free account (Guidelines, Brand book with
  * its Pro tag, Style guide): about 445px with the icons and 12px padding, about 321px without them. The icon is decoration (the tab's
- * accessible name has the words), so it goes; the label stays 14px and the tab 48px tall. Under 360px the bar scrolls sideways as before. */
-@media (max-width:479.98px){
+ * accessible name has the words), so it goes; the label stays 14px and the tab 48px tall. Under 360px the bar scrolls sideways as before.
+ * Up to 600px the dialog is too narrow for Code's set with its icons (Frameworks and Native carry Pro tags), so the compact tabs run to there. */
+@media (max-width:599.98px){
   .xd[data-layout] .xd-tabs{gap:0;padding:0 var(--s-2)}
   .xd[data-layout] .xd-tab{padding:0 var(--s-2)}
   .xd[data-layout] .xd-tab::after{left:var(--s-2);right:var(--s-2)}
   .xd[data-layout] .xd-tab-i{display:none}
+}
+/* Under 390px the Image set (Style guide image, Book pages and Semantic, both with Pro locks) needs the tighter padding to fit at 360px. */
+@media (max-width:389.98px){
+  .xd[data-layout] .xd-tab{min-width:44px;justify-content:center;padding:0 var(--s-1)}
+  .xd[data-layout] .xd-tab::after{left:var(--s-1);right:var(--s-1)}
+}
+/* Code has two Pro tabs. Under 1024px their Pro words would push the bar past the dialog, so the lock stays and the word is kept for screen readers only. */
+@media (max-width:1023.98px){
+  .xd[data-layout] .xd-tab .xd-pro > span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 }
 .xd-swap{display:flex;flex-direction:column;gap:var(--s-5);min-width:0;margin:0;padding:0;border:0;animation:xd-swap 150ms var(--ease-out)}
 .xd-step{display:flex;flex-direction:column;gap:var(--s-3);padding-top:var(--s-4);border-top:1px solid var(--border)}
@@ -354,3 +364,4 @@ html[data-reduced-motion="true"] .xd-live{animation:none}
 html[data-reduced-motion="true"] :is(.xd-x,.xd-type,.xd-tab,.xd-thumb,.xd-gal-b,.xd-tpl-card,.xd-more > summary::before,.xd-frame .exp-preview-retry){transition:none}
 /* The logo buttons come from the shared identity fields at 40px; below 1024 every target here is 44px. */
 @media (max-width:1023.98px){.xd .exp-logo-acts .btn-s{min-height:44px}}
+

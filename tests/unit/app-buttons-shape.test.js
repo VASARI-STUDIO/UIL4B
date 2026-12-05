@@ -57,6 +57,8 @@ const KEEP = {
     'pvd-state',
     // the preview dialog's legend: a role chip and its "+N more" are 8px-cornered chips in one row, drawn flat
     'pvd-chip', 'pvd-more',
+    // semantic colour page: accordion and disclosure rows, and a menu row
+    'stc-rb-toggle', 'stc-pt-toggle', 'stc-mi',
     // the Gradient Generator's stop list: the select area of a stop row
     'grd-stop-select',
     // the shared menu's rows (8px in the popover, 12px in the phone sheet) and the sheet's separate Cancel block (16px, a row-sized block)
@@ -135,7 +137,9 @@ const KEEP = {
   // ig-rail-item, and its More sheet's rows are full-width list rows at the same corner
   rail: ['fc-rail-tab', 'fc-rail-sheet-item'],
   // previews of the user's own design system, drawn at the user's radius
-  preview: ['uis-demo-button', 'uis-scene-tab'],
+  preview: ['uis-demo-button', 'uis-scene-tab',
+    // semantic preview frame: sample product UI at the scene's local radii
+    'sc-try', 'sc-chipbtn'],
   // a state modifier the sweep reads off the phone tab bar's buttons; it is not a button, and the
   // walkthrough bar's current-step indicator (.bkit-step.is-current::before) is a bar on a pseudo-element.
   // A rule that also names a real button class is still checked through that class.

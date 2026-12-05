@@ -124,13 +124,14 @@ const STRIPS = [
     survives: '3 stops',
   },
   {
-    // `.stc-status` is retired with the rebuild, so the class fence is only a
-    // tripwire for its return; the band detector below is what measures the page
-    // (its bundle cards and ramp rows are not a strip of equal figures).
-    route: '/create/semantic-color', cls: '.stc-status', h1: 'Semantic Colour',
-    // 50 was "canonical variables" in the strip. On the button it is the size
-    // of what is about to reach your clipboard.
-    survives: 'Copy tokens',
+    // The header strip's `.stc-status` is retired with the rebuild. The class lives on in the role
+    // blocks ("All pass", "1 to fix": one per role in the rail), so the fence is scoped to the page's
+    // masthead (lead line, Start from row, or the page itself); the band detector below is what
+    // measures the rest (the rail's blocks and the stage bar are not a strip of equal figures).
+    route: '/create/semantic-color', cls: '.stc-lead .stc-status, .stc-controls .stc-status, .stc-page > .stc-status', h1: 'Semantic Colour',
+    // 50 was "canonical variables" in the strip. On the button it is what reaches your
+    // clipboard: Copy CSS (SPEC 3.1 item 1).
+    survives: 'Copy CSS',
   },
   {
     route: '/create/font-pair', cls: '.fpr-status', h1: 'Font Pair',

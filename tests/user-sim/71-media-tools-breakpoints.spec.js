@@ -364,60 +364,46 @@ test('/seo · Structured data · every "Remove question" control is at least 24p
 })
 
 // ─────────────────────────────────────────────────────────────────────────────
-// /create/semantic-color — the custom-hue slider
+// /create/semantic-color — the Custom controls
 // ─────────────────────────────────────────────────────────────────────────────
 
-test('/create/semantic-color · the custom-hue slider is a 24px control that still paints a thin track', async ({ browser }) => {
-  // The gradient and the hairline sat on the <input> itself at 14px tall, so
-  // the whole range control was a 14px target (every custom-hue row, 320 to
-  // 1920, 2026-09-09). The input is now a 24px transparent box and the track
-  // pseudo-element carries the 12px bar — the paint is asserted too, because
-  // a taller input that also grew the bar would be a redesign.
+test('/create/semantic-color · the Custom controls are 24px targets that still paint the role colour', async ({ browser }) => {
+  // The old test held the custom-hue slider: a 24px transparent <input type=range> over a
+  // drawn 6px track. PR #1193 removed that slider (SPEC section 4.3 lists a hex field and a
+  // colour well for Custom, and no slider), so what is held now is what Custom is made of:
+  // the hex field and the colour well, each at least 24px both ways on a phone, and the well
+  // actually painting the role's colour (a taller control that paints nothing is the same
+  // fault the track check caught). The missing slider itself is flagged in TE_B.md.
   //
-  // MUTATION: put `height:14px;background:var(--arc-grad,var(--bg-3))` back
-  // on input.cs-hue-slider — the height read fails at 14.
+  // MUTATION: set `.stc-hex` or `.stc-well--pick` to `height: 14px` in semantic-color.css and
+  // the size read fails; remove the `background` the well takes from the role and the paint
+  // read fails.
   const { ctx, page } = await at(browser, 390)
-  watch(page, 'a designer dialling a custom hue on a phone')
+  watch(page, 'a designer dialling a custom colour on a phone')
   await go(page, '/create/semantic-color')
-  // The role's presets are chips on this screen, with Custom last, and the
-  // slider is the shared tool slider (a 24px control over the drawn 6px track).
-  await page.getByRole('group', { name: 'Success preset' }).getByRole('button', { name: 'Custom' }).click()
-  const slider = page.locator('.stc-hue input[type=range]').first()
-  await slider.scrollIntoViewIfNeeded()
-  await expect(slider).toBeVisible()
+  // On a phone each role is an accordion row; open Success, then choose Custom in its More menu.
+  const block = page.locator('.stc-rb[data-role="success"]')
+  await block.locator('.stc-rb-toggle').click()
+  await page.getByRole('button', { name: 'More options for Success' }).click()
+  await page.getByRole('group', { name: 'Source' }).getByRole('button', { name: 'Custom', exact: true }).click()
+  await expect(block.getByText(/^Custom: the hue of your colour/)).toBeVisible()
+  const hex = block.getByRole('textbox', { name: 'Success hex' })
+  const well = block.locator('.stc-well--pick')
+  await hex.scrollIntoViewIfNeeded()
+  await expect(hex).toBeVisible()
+  await expect(well).toBeVisible()
   await settle(page)
-  const box = await slider.boundingBox()
-  const inputPaint = await slider.evaluate((el) => getComputedStyle(el).backgroundColor)
-  // The bar is read from PIXELS. getComputedStyle(el, "::-webkit-slider-
-  // runnable-track") answers with the input's own box in Chromium, so the
-  // only honest measure of "the bar is still 12px" is how many rows of the
-  // control are painted. Sampled in two columns away from the thumb, taking
-  // the shorter: whichever column the thumb is not in shows the bare bar.
-  const shot = await page.screenshot({ clip: box })
-  const painted = await page.evaluate(async ({ png, w, h }) => {
-    const img = new Image()
-    await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = `data:image/png;base64,${png}` })
-    const c = document.createElement('canvas'); c.width = img.width; c.height = img.height
-    const x = c.getContext('2d'); x.drawImage(img, 0, 0)
-    const scale = img.width / w
-    const col = (fx) => {
-      const px = Math.round(fx * img.width)
-      const d = x.getImageData(px, 0, 1, img.height).data
-      const ground = [d[0], d[1], d[2]]
-      let rows = 0
-      for (let y = 0; y < img.height; y++) {
-        const i = y * 4
-        if (Math.abs(d[i] - ground[0]) + Math.abs(d[i + 1] - ground[1]) + Math.abs(d[i + 2] - ground[2]) > 24) rows++
-      }
-      return rows / scale
-    }
-    return { bar: Math.min(col(0.12), col(0.88)), box: h }
-  }, { png: shot.toString('base64'), w: box.width, h: box.height })
+  const boxes = {
+    hex: await hex.boundingBox(),
+    well: await well.boundingBox(),
+  }
+  const wellPaint = await well.evaluate((el) => getComputedStyle(el).backgroundColor)
   await ctx.close()
-  expect(box.height, 'the control is at least 24px tall').toBeGreaterThanOrEqual(24)
-  expect(inputPaint, 'the input box itself is transparent').toBe('rgba(0, 0, 0, 0)')
-  expect(painted.bar, 'the painted bar is the drawn 6px track, not a 24px slab').toBeGreaterThanOrEqual(4)
-  expect(painted.bar).toBeLessThanOrEqual(10)
+  for (const [name, box] of Object.entries(boxes)) {
+    expect(box.height, `the ${name} is at least 24px tall`).toBeGreaterThanOrEqual(24)
+    expect(box.width, `the ${name} is at least 24px wide`).toBeGreaterThanOrEqual(24)
+  }
+  expect(wellPaint, 'the colour well paints the role colour').not.toBe('rgba(0, 0, 0, 0)')
 })
 
 // ─────────────────────────────────────────────────────────────────────────────

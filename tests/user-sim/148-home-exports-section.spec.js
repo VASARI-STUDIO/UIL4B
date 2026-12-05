@@ -216,7 +216,9 @@ test('card 2 lists the exports a theme offers, and the caption names the theme',
     expect(rows[1]).toMatch(/^HTML brand book .*with the brand kit inside.*Pro$/)
     expect(rows[2]).toMatch(/^UI kit One zip: 25 pages, a code package and an example app Free in Standards$/)
     // Red if the paragraph goes back to claiming "three exports" instead of the dialog's own list.
-    await expect(card(page, 1).locator('.hx-say > p').first()).toHaveText('Your colour, type and spacing leave as nine exports in four groups: branding, UI, image and code. Choose from twenty-seven themes for the guidelines, brand book, style guide and UI kit.')
+    // Twelve is hand-counted from the dialog's tabs: Branding 3 (Guidelines, Brand book, Style guide), UI 2 (UI kit,
+    // App-ready bundle), Image 3 (Style guide image, Book pages, Semantic), Code 4 (Tokens, Frameworks, Native, Contrast).
+    await expect(card(page, 1).locator('.hx-say > p').first()).toHaveText('Your colour, type and spacing leave as twelve exports in four groups: branding, UI, image and code. Choose from twenty-seven themes for the guidelines, brand book, style guide and UI kit.')
     await expect(card(page, 1).locator('.hx-cap')).toHaveText('Kerbside, a sample brand, in the Presentation theme. Set in Archivo and IBM Plex Sans.')
     await expect(card(page, 1).locator('.hx-note')).toHaveText('Label, Swiss Field and Flyleaf are the Free themes.')
   } finally {

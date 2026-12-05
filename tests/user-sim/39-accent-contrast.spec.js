@@ -98,6 +98,8 @@ const HELPERS = `
       if (!text) continue
       const el = node.parentElement
       if (!el) continue
+      // A sample drawn in the person's own colour pair (the contrast table's "Aa") shows that pair as it is, passing or not; it is not the app's ink.
+      if (el.closest('[data-colour-sample]')) continue
       const cs = getComputedStyle(el)
       if (cs.visibility === 'hidden' || cs.display === 'none' || cs.opacity === '0') continue
       const r = el.getBoundingClientRect()

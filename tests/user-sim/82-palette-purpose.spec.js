@@ -216,7 +216,8 @@ test('the five sibling colour tools still name their regions by their own headin
   const expected = {
     '/create/tint': ['complementary:Tint controls'],
     '/create/gradient': ['region:Start from a preset', 'region:Explore the library', 'complementary:Gradient controls'],
-    '/create/semantic-color': ['region:Ramps', 'region:See each role do its job', 'region:Token names you can predict'],
+    // The rebuilt page: the stage, the role rail and the measured pairs (SPEC 3.2).
+    '/create/semantic-color': ['region:Scenes', 'complementary:Role colours', 'region:Contrast pairs'],
   }
   for (const [route, names] of Object.entries(expected)) {
     await go(page, route)

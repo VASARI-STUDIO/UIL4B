@@ -45,6 +45,7 @@ export const EXPORT_TYPES = Object.freeze([
     categories: Object.freeze([
       category('guide-image', 'Style guide image', 'A4 sheet', false, ['png', 'jpeg'], null, 'guide'),
       category('book-pages', 'Book pages', 'A4 pages, 2K', true, ['book-png'], 'book', 'book'),
+      category('semantic-sheet', 'Semantic', 'A4 sheet', true, ['semantic-sheet', 'semantic-sheet-pdf'], null, 'semantic'),
     ]),
   }),
   Object.freeze({
@@ -52,6 +53,8 @@ export const EXPORT_TYPES = Object.freeze([
     name: 'Code',
     categories: Object.freeze([
       category('tokens', 'Tokens', 'CSS, JSON, Tailwind', false, ['css', 'json', 'tailwind'], null, 'code'),
+      category('frameworks', 'Frameworks', 'Tailwind v3, SCSS, Tokens Studio', true, ['tailwind-v3', 'scss', 'tokens-studio'], null, 'code'),
+      category('native', 'Native', 'Swift, Android', true, ['ios-swift', 'android-xml', 'android-compose'], null, 'code'),
       category('contrast', 'Contrast', 'Pairs that pass', false, ['contrast', 'contrast-json'], null, 'code'),
     ]),
   }),
@@ -124,6 +127,10 @@ export function startFor(isPro, pick, themeId) {
 export function freeWayOut(pick, themeId) {
   const p = resolvePreset(pick)
   if (pickIsFree(p, themeId)) return null
+  // A Pro code file's free counterpart is the CSS token file in the same tab, not a document.
+  if (p.type === 'code') return { pick: resolvePreset({ type: 'code', file: 'css' }), theme: undefined, label: 'Use the free CSS tokens' }
+  // The Semantic sheet's free counterpart is the style guide image beside it.
+  if (p.category === 'semantic-sheet') return { pick: resolvePreset({ type: 'image', category: 'guide-image', file: 'png' }), theme: undefined, label: 'Use the free style guide image' }
   const home = exportLocation(p.file)
   const sameFile = !home.category.pro && themedFile(p.file) ? defaultThemeId(false, p.file) : null
   const out = sameFile && !themedFileIsPro(p.file, sameFile)
@@ -201,8 +208,11 @@ export function resolveUpgradeTarget({ formatId, projectId, signedIn }) {
 
 // ── Offline ─────────────────────────────────────────────────────────────────
 // The files that need the network to be made: the server builds the book and the
-// slides, and the kit fetches its font files first. The style guide and the token
-// files are made in the browser from the saved design; the themed style guide is made on the server.
-const NEEDS_NETWORK = new Set(['kit', 'book', 'book-png', 'book-html', 'guidelines', 'guidelines-html', 'style-guide', 'style-guide-html', 'style-guide-md'])
+// slides, the Pro code files and the semantic sheet, and the kit fetches its font files first.
+// The style guide and the free token files are made in the browser from the saved design; the themed style guide is made on the server.
+const NEEDS_NETWORK = new Set([
+  'kit', 'book', 'book-png', 'book-html', 'guidelines', 'guidelines-html', 'style-guide', 'style-guide-html', 'style-guide-md',
+  'tailwind-v3', 'scss', 'tokens-studio', 'ios-swift', 'android-xml', 'android-compose', 'semantic-sheet', 'semantic-sheet-pdf',
+])
 
 export const needsNetwork = (formatId) => NEEDS_NETWORK.has(formatId)

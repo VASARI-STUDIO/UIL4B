@@ -77,6 +77,43 @@ export const PRO_GATE = {
       'Your logo on white, on black and on every brand colour, with a clear-space rule',
     ],
   },
+  // One entry for each of the two code documents; their other file types (SCSS and Tokens Studio, Android XML and Compose) answer to it (variantOf).
+  'tailwind-v3': {
+    gate: 'framework-colours-export',
+    eyebrow: 'UI L4B Pro',
+    title: 'Export the framework colour files',
+    subtitle: 'Your colours as a Tailwind v3 config, SCSS variables and a Tokens Studio file, with their states and dark values. The CSS, JSON and Tailwind v4 files stay free.',
+    features: [
+      'A tailwind.config.js with your colours, their states and dark mode by class',
+      'SCSS variables, with a light map and a dark map',
+      'One Tokens Studio file: global, light and dark sets and two themes',
+      'The whole system, or only the semantic colours',
+    ],
+  },
+  'ios-swift': {
+    gate: 'native-colours-export',
+    eyebrow: 'UI L4B Pro',
+    title: 'Export the native colour files',
+    subtitle: 'Your colours as Swift, Android XML and Compose files that follow light and dark. The CSS, JSON and Tailwind v4 files stay free.',
+    features: [
+      'A Swift file with Color and UIColor extensions',
+      'A colors.xml for res/values, with the night colours for res/values-night',
+      'A Color.kt with LightColors, DarkColors and Material 3 colour scheme stubs',
+      'The whole system, or only the semantic colours',
+    ],
+  },
+  // The sheet's PDF answers to it (variantOf).
+  'semantic-sheet': {
+    gate: 'semantic-sheet-export',
+    eyebrow: 'UI L4B Pro',
+    title: 'Export the semantic sheet',
+    subtitle: 'One A4 landscape page of your four semantic roles: each ramp with its Base step, and every measured pair in light and dark. The contrast pairs files stay free.',
+    features: [
+      'The four roles, each ramp with its Base step marked',
+      'Twenty pairs with their light and dark ratios and the result',
+      'As a 3508 by 2480 px PNG, or a PDF through the print window',
+    ],
+  },
   'app-bundle': {
     gate: 'app-ready-bundle-export',
     eyebrow: 'UI L4B Pro',
@@ -132,7 +169,7 @@ const FAILED_LINE = 'That file didn’t build. Try again.'
 const isOffline = () => typeof navigator !== 'undefined' && navigator.onLine === false
 
 // A variant of a document (the book as PNG or HTML) answers to the same wall as the document.
-const gateOf = (formatId) => {
+export const gateOf = (formatId) => {
   const f = EXPORT_FORMATS.find((x) => x.id === formatId)
   return PRO_GATE[f?.variantOf || formatId]?.gate || 'export-pro-format'
 }
@@ -185,9 +222,9 @@ const showDocument = (html, filename, win, title) => {
 
 /**
  * The export engine behind the dialog.
- *   run(formatId, { projectId, theme, signIn })  make the file; see the statuses above. `signIn(reason)` is an
+ *   run(formatId, { projectId, theme, signIn, scope })  make the file; see the statuses above. `signIn(reason)` is an
  *                                 optional async gate for a signed-out visitor: true once signed in, false if dismissed
- *   copy(formatId, { projectId })  put a Code file on the clipboard: { ok, count } (count is the
+ *   copy(formatId, { projectId, scope })  put a Code file on the clipboard: { ok, count, gated } (count is the
  *                                 number of tokens). Never asks for an account. Raises no toast.
  *   upgradeTarget(formatId, projectId)  where a Pro pick goes for this account: { to, checkout, pick, gate }
  *   reset()                       clear the notice, the error and the success line (a new pick)
@@ -304,7 +341,7 @@ export default function useExportRunner() {
     return { status: 'upgrade', to: target.to }
   }
 
-  const runExport = async (format, projectId, theme, signIn) => {
+  const runExport = async (format, projectId, theme, signIn, scope) => {
     // The name the dialog shows on the file: the open project's, else the design's own.
     // `fileProject` is that name as typed ('' for an unnamed project), which the file
     // names are made from; `projectName` is what the documents print, with a stand-in.
@@ -344,12 +381,17 @@ export default function useExportRunner() {
     // Only the PDF opens a print window; the HTML is saved as a file.
     const paidFile = needsPro
     const bookPng = format === 'book-png'
-    // The app-ready zip is also drawn here, from the saved design.
+    // The app-ready zip is built on the server too and comes back as a zip.
     const appBundle = format === 'app-bundle'
-    const htmlDocument = format === 'book-html' || format === 'guidelines-html'
+    // The semantic sheet: the server lays it out and answers with draw operations, painted here. A PNG is saved; the PDF is the same image in a print window.
+    const semanticSheet = format === 'semantic-sheet' || format === 'semantic-sheet-pdf'
+    // A Pro code file (the framework and native files) is text the server builds, saved as it is.
+    const proCodeFile = isCodeFile(format) && needsPro
+    // Saved as a file and never printed: the HTML variants, the Pro code files and the sheet's PNG. Only the PDFs open a print window.
+    const htmlDocument = format === 'book-html' || format === 'guidelines-html' || proCodeFile || format === 'semantic-sheet'
     const proDocument = paidFile && !themed && !bookPng && !appBundle
-    // The document the server is asked for: the HTML variants are the same document.
-    const documentKey = htmlDocument ? fmt.variantOf : format
+    // The format the server is asked for: a variant (the HTML book, the SCSS file, the sheet's PDF) is a file of the same request.
+    const documentKey = fmt.variantOf || format
 
     // The window the document will print in, opened NOW, inside the click. The
     // server round trip below is a network wait, and a window opened after it is
@@ -362,7 +404,7 @@ export default function useExportRunner() {
     // (sign-in only for saving, exporting and account actions). See
     // src/hooks/useExportGate.js for the map that puts the line here.
     const tokenFile = isCodeFile(format)
-    const reason = format === 'kit' ? 'export this UI kit' : tokenFile ? 'export these design tokens' : bookPng ? 'export this design system book' : appBundle ? 'export this app-ready bundle' : 'export this style guide'
+    const reason = format === 'kit' ? 'export this UI kit' : tokenFile ? 'export these design tokens' : bookPng ? 'export this design system book' : semanticSheet ? 'export this semantic sheet' : appBundle ? 'export this app-ready bundle' : 'export this style guide'
     const signedOut = !user
     // A caller with its own sign-in (the dialog's inline panel) passes `signIn`; it resolves true once an account is signed in.
     const accountOk = !user && signIn ? await signIn(reason) : await requireExportAccount(reason)
@@ -450,6 +492,43 @@ export default function useExportRunner() {
         if (refusal) throw answer.status === 'pro-required' ? proRefusal(refusal) : new Error(refusal)
         const blob = await paintBookPng(answer.book)
         savedFile = download(blob, formatFileName(fileProject, 'book-png'))
+      } else if (semanticSheet) {
+        // The server checks the plan and lays the sheet out (api/_lib/semanticSheetDocument.js); it answers with draw
+        // operations and utils/semanticSheetPaint.js paints them. The PNG is saved; the PDF is the same image in a
+        // print-ready page, shown in the window reserved inside the click.
+        activation = 'semantic-sheet'
+        setStage('pages')
+        labelPrintWindow(printWin, 'Preparing your sheet…')
+        const answer = await requestExportFile({ format: 'semantic-sheet', design, projectName }, { loadAuth: loadAuthSdk })
+        if (!mounted.current) { closePrintWin(); return { status: 'unmounted' } }
+        const refusal = fileRefusal(answer, 'sheet')
+        if (refusal) throw answer.status === 'pro-required' ? proRefusal(refusal) : new Error(refusal)
+        const { paintSemanticSheet, semanticSheetPrintHtml } = await import('../utils/semanticSheetPaint').catch(() => { throw new Error(FAILED_LINE) })
+        const blob = await paintSemanticSheet(answer.ops).catch(() => { throw new Error(FAILED_LINE) })
+        if (format === 'semantic-sheet') {
+          savedFile = download(blob, formatFileName(fileProject, format))
+        } else {
+          const html = await semanticSheetPrintHtml(blob, { title: 'Semantic sheet' }).catch(() => { throw new Error(FAILED_LINE) })
+          const file = formatFileName(fileProject, format, { saved: true })
+          opened = printInWindow(printWin, html, { title: formatFileName(fileProject, format).replace(/\.pdf$/, '') })
+          printWin = null
+          if (!opened) {
+            // No usable window: the same script-free page is saved instead.
+            savedFile = download(new Blob([html], { type: 'text/html;charset=utf-8' }), file)
+            setNotice({ lead: 'The sheet downloaded instead.', detail: 'Your browser blocked the print window. Open the file and print to PDF.' })
+          }
+        }
+      } else if (proCodeFile) {
+        // The framework files (Tailwind v3, SCSS, Tokens Studio) and the native files (Swift, Android XML, Compose) are built
+        // on the server, which answers with every file of the group; this one is picked out by its id and saved.
+        activation = 'design-tokens'
+        const answer = await requestExportFile({ format: documentKey, design, projectName, extra: { scope } }, { loadAuth: loadAuthSdk })
+        if (!mounted.current) return { status: 'unmounted' }
+        const refusal = fileRefusal(answer, documentKey === 'tailwind-v3' ? 'framework files' : 'native files')
+        if (refusal) throw answer.status === 'pro-required' ? proRefusal(refusal) : new Error(refusal)
+        const text = answer.files[format]
+        if (typeof text !== 'string' || !text) throw new Error(FAILED_LINE)
+        savedFile = download(new Blob([text], { type: CODE_FILES[format].mime }), codeFileName(format, fileProject))
       } else if (proDocument) {
         // The book and the brand guidelines, as a PDF or as HTML. The server checks the plan and builds
         // the document; a refusal means there is no file to hand over.
@@ -514,7 +593,8 @@ export default function useExportRunner() {
         // (utils/designTokens.js), so they carry the same names and values. Built by
         // utils/codeFiles.js, which loads each generator on demand.
         activation = 'design-tokens'
-        const body = await buildCodeFile(format, design, { projectName, watermark: !proNow })
+        // A generator that throws is the file's failure, not something to read out to the person.
+        const body = await buildCodeFile(format, design, { projectName, watermark: !proNow, scope }).catch(() => { throw new Error(FAILED_LINE) })
         savedFile = download(new Blob([body], { type: CODE_FILES[format].mime }), codeFileName(format, fileProject))
       } else if (format === 'png' || format === 'jpeg') {
         // Drawn on a canvas rather than rasterised from the HTML — see the note
@@ -575,13 +655,13 @@ export default function useExportRunner() {
   // second window and send a second request. The ref is set synchronously, so
   // the second call sees it at once; state would not be updated yet.
   const exporting = useRef(false)
-  const run = async (formatId, { projectId, theme, signIn } = {}) => {
+  const run = async (formatId, { projectId, theme, signIn, scope } = {}) => {
     if (exporting.current) return { status: 'busy' }
     exporting.current = true
     // Signed out, the account gate may create a new account; onboarding waits
     // until this export has saved its file.
     const release = user ? null : holdOnboardingForExport()
-    try { return await runExport(formatId, projectId, theme, signIn) } finally {
+    try { return await runExport(formatId, projectId, theme, signIn, scope) } finally {
       exporting.current = false
       if (release) release()
     }
@@ -591,16 +671,29 @@ export default function useExportRunner() {
   // comment on a free account), straight to the clipboard. A copy is free forever and
   // needs no account (useExportGate.js), so none of the gates above run. It waits for
   // the plan like the file does, so a Pro account is never handed the credit.
-  const copy = async (formatId, { projectId } = {}) => {
+  // A Pro file is not copied on a free account: { ok: false, gated: true, gate } and nothing is built, so the caller raises the Pro popup.
+  // A Pro file on a Pro account is asked of the server like the download, and the server's refusal (a 403) is gated too.
+  const copy = async (formatId, { projectId, scope } = {}) => {
     const none = { ok: false, count: 0 }
     if (!isCodeFile(formatId) || !design || live.current.planKnown === false) return none
+    const fmt = EXPORT_FORMATS.find((f) => f.id === formatId)
+    if (fmt?.pro && !live.current.isPro) return { ...none, gated: true, gate: gateOf(formatId) }
     try {
       const projectName = documentProjectName(exportProjectName({ projects, projectId, design, working }))
       const watermark = !live.current.isPro
-      const text = await buildCodeFile(formatId, design, { projectName, watermark })
+      let text
+      if (fmt?.pro) {
+        // A Pro file is made on the server, the same as the download; this account's plan is the server's to check, not ours.
+        const answer = await requestExportFile({ format: fmt.variantOf || formatId, design, projectName, extra: { scope } }, { loadAuth: loadAuthSdk })
+        if (answer.status === 'pro-required') return { ...none, gated: true, gate: gateOf(formatId) }
+        text = answer.status === 'ok' ? answer.files?.[formatId] : ''
+        if (typeof text !== 'string' || !text) return none
+      } else {
+        text = await buildCodeFile(formatId, design, { projectName, watermark, scope })
+      }
       await navigator.clipboard.writeText(text)
-      // The token count is only true of the two token files.
-      const count = formatId === 'css' || formatId === 'json' ? (await import('../utils/designTokens')).designTokens(design).length : 0
+      // The count is the tokens the file was made from; the contrast files are not made of them.
+      const count = formatId.startsWith('contrast') ? 0 : (await import('../utils/designTokens')).designTokens(design, { scope }).length
       return { ok: true, count }
     } catch { return none }
   }

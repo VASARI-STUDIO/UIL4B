@@ -626,8 +626,14 @@ test('modes on: a .dark rule after :root redeclares every role and the primary c
   assert.equal(root[1].selector, '.dark,\n[data-theme="dark"]')
   const dark = new Map()
   root[1].walkDecls((d) => dark.set(d.prop, d.value))
-  for (const n of [...ROLES, '--color-primary']) assert.ok(dark.has(n), `${n} missing from the dark rule`)
-  assert.equal(dark.size, ROLES.length + 1, 'nothing else is in the dark rule')
+  // The dark rule holds the interface roles, the primary colour, the four state base colours and the nine
+  // state uses of each state (36): nothing else.
+  const STATES = ['success', 'warning', 'error', 'info']
+  const USES = ['hover', 'pressed', 'on', 'wash', 'text', 'border', 'focus', 'disabled', 'on-disabled']
+  const expected = [...ROLES, '--color-primary', ...STATES.map((r) => `--color-${r}`), ...STATES.flatMap((r) => USES.map((u) => `--color-${r}-${u}`))]
+  for (const n of expected) assert.ok(dark.has(n), `${n} missing from the dark rule`)
+  assert.deepEqual([...dark.keys()].filter((k) => !expected.includes(k)), [], 'nothing else is in the dark rule')
+  assert.equal(dark.size, expected.length)
   const light = new Map()
   root[0].walkDecls((d) => light.set(d.prop, d.value))
   for (const [prop, value] of dark) {
@@ -651,4 +657,17 @@ test('modes on: the JSON keeps each dark value in $extensions[com.uil4b].dark, a
     else assert.match(dark.hex, /^#[0-9a-f]{6}$/)
   }
   assert.equal(doc.color.primary['500'].$extensions, undefined, 'a plain tint has no dark value')
+})
+
+// A role's plain name carries the Base step the page chose (400, 500 or 600),
+// not a fixed 500.
+test('--color-<role> is the saved Base step, and 500 when none is saved', async () => {
+  const { buildTokensCss } = await import('../../src/utils/designTokens.js')
+  const { STATE_PRESETS } = await import('../../src/data/semanticPresets.js')
+  const at = (design) => buildTokensCss(design, { projectName: 'x', watermark: false })
+  const value = (css, name) => (css.match(new RegExp(String.raw`^\s+${name}:\s*([^;]+);`, 'm')) || [])[1]
+  const green = STATE_PRESETS.success[1].shades.map((h) => h.toLowerCase())
+  assert.equal(value(at({ states: { success: 1, baseStep: '600' } }), '--color-success'), green[6])
+  assert.equal(value(at({ states: { success: 1, baseStep: '400' } }), '--color-success'), green[4])
+  assert.equal(value(at({ states: { success: 1 } }), '--color-success'), green[5])
 })
