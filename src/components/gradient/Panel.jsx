@@ -6,7 +6,7 @@ import { CopyLabel, useCopied } from './CopyLabel.jsx'
 import { COPY_LABELS, codeText, downloadPng, hasTailwind } from './exportActions.js'
 import { Icon } from './Icons.jsx'
 
-// The right panel. Every control is drawn from capsFor(type, use) through
+// The right panel; the phone sheet draws these same sections. Every control is drawn from capsFor(type, use) through
 // inspectorFor: a control the use or the type does not take has no node at all.
 
 const HEX = /^#[0-9a-f]{6}$/i
@@ -108,7 +108,7 @@ function Dial({ value, label, onChange }) {
   ><i style={{ transform: `rotate(${a}deg)` }} /></div>
 }
 
-function StopGroup({ state, use, actions, nextCount, isPro, onTints }) {
+export function StopGroup({ state, use, actions, nextCount, isPro, onTints }) {
   const { caps, heading } = inspectorFor(state, use)
   const mesh = state.type === 'mesh'
   const isBase = mesh && state.sel === 'base'
@@ -149,7 +149,7 @@ function StopGroup({ state, use, actions, nextCount, isPro, onTints }) {
   </section>
 }
 
-function ShapeGroup({ state, caps, actions }) {
+export function ShapeGroup({ state, caps, actions }) {
   const out = []
   if (caps.typePicker) out.push(<Pills key="type" label="Type" value={state.type} options={caps.types.map((t) => [t, TYPE_NAMES[t]])} onPick={actions.setType} />)
   if (caps.angle) {
@@ -203,7 +203,7 @@ function ShapeGroup({ state, caps, actions }) {
   return out.length ? <section className="gu-group" aria-label="Shape"><h3 className="gu-group-h">Shape</h3>{out}</section> : null
 }
 
-function StartFrom({ tiles, state, hasPalette, actions }) {
+export function StartFrom({ tiles, state, hasPalette, actions }) {
   return <section className="gu-group" aria-label="Start from">
     <h3 className="gu-group-h">Start from</h3>
     {tiles.map((g) => <div className="gu-set" key={g.title}>
@@ -224,7 +224,7 @@ function StartFrom({ tiles, state, hasPalette, actions }) {
 const FORMAT_TABS = [['css', 'CSS'], ['cssvar', 'Variable'], ['tw', 'Tailwind']]
 
 // The use's one export: code with a copy button, or a PNG caption with a download.
-function Foot({ use, state, caps, guard, toast, onMore, writeCode }) {
+export function Foot({ use, state, caps, guard, toast, onMore, writeCode }) {
   const [tab, setTab] = useState('css')
   const [busy, setBusy] = useState(false)
   const { copied, copy } = useCopied(writeCode)

@@ -220,8 +220,10 @@ export function gradientReducer(root, action) {
  * only seeds the starting looks. `seed(use, palette)` may return a state for the
  * opening use (a saved gradient or a hand-off) to open on instead of its start look.
  * Actions that need an id or a seed make it here, so the reducer stays pure.
+ * The current use is remembered for the next visit unless `persist` is false (the phone's
+ * list of uses: nothing is chosen yet).
  */
-export function useGradientState(palette, seed) {
+export function useGradientState(palette, seed, persist = true) {
   const [root, dispatch] = useReducer(gradientReducer, { palette, seed }, (a) => {
     const use = readLastUse()
     const start = initGradient({ use, palette: a.palette })
@@ -232,8 +234,9 @@ export function useGradientState(palette, seed) {
   const hist = root.hist[root.use] || EMPTY_HISTORY
 
   useEffect(() => {
+    if (!persist) return
     try { localStorage.setItem(LAST_USE_KEY, root.use) } catch { /* storage unavailable */ }
-  }, [root.use])
+  }, [root.use, persist])
 
   const actions = useMemo(() => {
     const ids = (n = 12) => Array.from({ length: n }, () => meshId())

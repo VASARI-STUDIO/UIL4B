@@ -316,7 +316,7 @@ dialog.gu-dlg.gu-is-closing{animation:gu-pgout 150ms cubic-bezier(.4,0,1,1) both
 .gu-lrow .gu-tx span{font-size:13px;color:var(--v3-sec);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .gu-lrow svg{color:var(--v3-sec)}
 @media (hover:hover){.gu-lrow:hover{background:var(--v3-rowh)}}
-.gu-sheet{position:fixed;left:0;right:0;bottom:0;z-index:40;flex-direction:column;height:min(62dvh,520px);background:var(--v3-raised);border-radius:16px 16px 0 0;box-shadow:0 0 0 1px var(--v3-hair),0 -12px 32px -16px rgba(18,20,24,.28);transform:translateY(calc(100% - 120px));transition:transform 240ms var(--v3-ease);padding-bottom:env(safe-area-inset-bottom,0)}
+.gu-sheet{position:fixed;left:0;right:0;bottom:0;z-index:40;flex-direction:column;height:min(48dvh,400px);background:var(--v3-raised);border-radius:16px 16px 0 0;box-shadow:0 0 0 1px var(--v3-hair),0 -12px 32px -16px rgba(18,20,24,.28);transform:translateY(calc(100% - 120px));transition:transform 240ms var(--v3-ease);padding-bottom:env(safe-area-inset-bottom,0)}
 .gu-sheet[data-open="1"]{transform:none}
 .gu-grab{flex:none;display:grid;place-items:center;height:20px;width:100%;touch-action:none}
 .gu-grab::before{content:"";width:36px;height:4px;border-radius:999px;background:var(--v3-hl20)}
@@ -360,7 +360,6 @@ html[data-reduced-motion="true"] .gu-tl-pill:active,html[data-reduced-motion="tr
 .gu-ws{height:calc(100dvh - var(--chrome-h,151px))}
 .gu-row .gu-tl-btn{flex:1 1 auto}.gu-row .gu-tl-btn--square{flex:none}
 .gu-list-screen h1{font-size:20px;font-weight:600;letter-spacing:-.02em;line-height:1.2;margin:0 0 16px}
-.gu-sheet{height:min(48dvh,400px)}
 .gu-pts.gu-travel .gu-pt{transition:left 240ms var(--v3-ease),top 240ms var(--v3-ease)}
 .gu-set .gu-tiles{margin-top:0}
 @media (max-width:1099px) and (min-width:768px){.gu-ws{height:auto}}
@@ -522,3 +521,34 @@ html[data-reduced-motion="true"] .gu-scene[data-fade] .gu-frame{animation:none}
 .gu-page .grd .plb-float{top:calc(var(--chrome-h) + 6px)}
 /* The question about gradients this browser holds, below the workspace. */
 .gu-keep{margin:0 16px 16px;padding:12px 16px;border:1px solid var(--v3-hair);border-radius:12px;background:var(--v3-raised)}
+
+/* Slice 3: the phone layout. The page renders one set of controls per layout, so these
+   rules only dress what the phone draws: the list of uses, the toolbar, the sheet. */
+.gu-lrow[aria-current="true"] .gu-tx b{font-weight:700}
+.gu-lrow[aria-current="true"] .gu-th{box-shadow:0 0 0 2px var(--v3-ground),0 0 0 4px var(--v3-ink)}
+.gu-sheet-sec{display:flex;flex-direction:column;gap:12px;margin-bottom:24px}
+.gu-sheet-sec .gu-tl-btn{width:100%}
+.gu-sheet .gu-panel-foot{padding:0;border:0}
+.gu-sheet-body{overflow-x:hidden}
+.gu-sheet-body>.gu-group:first-child{margin-top:0}
+@media (max-width:767px){
+  /* The workspace stops above the app's tab bar; the sheet sits on top of the bar's edge. */
+  html.has-tabbar .gu-page[data-view="edit"] .gu-ws{height:calc(100dvh - var(--chrome-h,141px) - var(--tabbar-h) - env(safe-area-inset-bottom,0px))}
+  html.has-tabbar .gu-sheet{bottom:calc(var(--tabbar-h) + env(safe-area-inset-bottom,0px));padding-bottom:0}
+  html.has-tabbar .gu-menu.gu-is-sheet{bottom:calc(var(--tabbar-h) + env(safe-area-inset-bottom,0px));padding-bottom:16px;max-height:calc(100dvh - var(--chrome-h,141px) - var(--tabbar-h))}
+  .gu-tl-toolbar{padding:6px 8px;gap:4px}
+  .gu-tl-title{position:static;width:auto;height:auto;overflow:hidden;clip-path:none;padding:0 4px;flex:1 1 0;min-width:0}
+  .gu-tl-random{padding:0 12px;gap:6px}
+  .gu-tl-save{padding:0 12px}
+  .gu-tl-end{gap:4px}
+}
+/* Too narrow for the name: it stays in the page for a screen reader. */
+@media (max-width:359px){
+  .gu-tl-title{position:absolute;width:1px;height:1px;padding:0;clip-path:inset(50%)}
+}
+/* At 1100px and up the wallpaper and icon scenes take the stage's whole height. */
+@media (min-width:1100px){
+  .gu-stagebox[data-fill="icon"]>.gu-scene>.gu-frame{width:100cqw;height:100cqh;aspect-ratio:auto}
+  .gu-stagebox[data-fill="wall"]>.gu-scene>.gu-wall{width:100cqw;height:100cqh;max-width:none}
+  .gu-stagebox[data-fill="wall"] .gu-wall>.gu-frame:first-child{flex:1 1 0;width:auto;min-width:0;aspect-ratio:auto}
+}
