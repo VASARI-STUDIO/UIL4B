@@ -1460,3 +1460,10 @@ html[data-reduced-motion="true"] .fc .fc-rail-sheet { animation: none; }
   html:not([data-reduced-motion="false"]) .fc .fc-rail-scrim,
   html:not([data-reduced-motion="false"]) .fc .fc-rail-sheet { animation: none; }
 }
+
+/* A long file name must not widen the one-column bench past the screen. */
+.fc .fc-bench-main { grid-template-columns: minmax(0, 1fr); }
+
+@media (pointer: coarse) {
+  .fc .snapv input[type="range"] { min-height: 44px; }
+}
