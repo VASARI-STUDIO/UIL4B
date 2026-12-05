@@ -42,7 +42,7 @@ export function pageFn(theme, id) {
 
 export function buildDoc(theme, { size = 'wide', edition = 'pro' } = {}) {
   const S = size === 'a4' ? A4 : WIDE, sz = { w: S.w, h: S.h, key: S.key };
-  const pl = plan(edition);
+  const pl = plan(edition, theme);
   const html = pl.pages.map((ctx) => {
     const c = { ...ctx, sections: pl.sections, list: pl.list, size: sz };
     const fn = pageFn(theme, ctx.id);

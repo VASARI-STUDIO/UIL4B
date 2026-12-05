@@ -2,7 +2,7 @@
 // edge to edge across the live area (16:9: x 48 to 1232, y 96 to 648; A4: x 40 to 754, y 96 to 1048), with a 16:9 and an A4 variant each.
 // Same grammar as pages.js: 1 px Asphalt rules, a numbered mono label in each cell's top-left corner, one Signal element a page.
 import { rect, t, logoHtml, esc, tones, textOn } from '../../08_v2_book/lib/blocks.js';
-import { oklch, ratioText, contrast, mix } from '../../08_v2_book/lib/tones.js';
+import { oklch, ramp, ratioText, contrast, mix } from '../../08_v2_book/lib/tones.js';
 import { C, D, QUIET, pad2, bars } from './tokens.js';
 import { cell, mk, mono, bigCaps, fit, INK, STOCK } from './pages.js';
 const art = (h) => h.replace('class="a lg"', 'data-nocheck class="a lg"');
@@ -92,7 +92,9 @@ const system = mk((P, { g, a4, X }, ctx, theme) => {
   const nameOf = (hex) => cs.find((c) => c.hex.toLowerCase() === hex.toLowerCase())?.name;
   const C2 = a4 ? { role: [0, 2], light: [2, 3], dark: [3, 4], rl: [4, 5], rd: [5, 6] } : { no: [0, 1], role: [1, 4], token: [4, 6], light: [6, 8], rl: [8, 9], dark: [9, 11], rd: [11, 12] };
   const heads = { no: H.no, role: H.role, token: H.token, light: H.light, dark: H.dark, rl: H.ratio, rd: H.ratio };
-  const hy1 = 96 + 36, ry = (i) => hy1 + Math.round(((g.liveBottom - hy1) * i) / n), ks = Object.keys(C2);
+  // merged from system, tints and pairs: the ratio cells carry the contrast class (A, B, C), and a neutral ramp strip closes the page
+  const SH = a4 ? 140 : 64, hy1 = 96 + (a4 ? 36 : 28), yEnd = g.liveBottom - SH, ry = (i) => hy1 + Math.round(((yEnd - hy1) * i) / n), ks = Object.keys(C2);
+  const cls = (a, b) => { const r = contrast(a, b); return r >= 4.5 ? 'A' : r >= 3 ? 'B' : 'C'; };
   let s = '';
   ks.forEach((k, j) => { s += hd(P, f, X(C2[k][0]), 96, X(C2[k][1]), hy1, j + 1, heads[k]); });
   S.roles.forEach((role, i) => {
@@ -107,10 +109,25 @@ const system = mk((P, { g, a4, X }, ctx, theme) => {
     }
     [['light', 'rl'], ['dark', 'rd']].forEach(([th, rk]) => {
       const hex = theme.roles[th][role.key], tc = textOn(hex, f.ink, f.light), x0 = X(C2[th][0]), x1 = X(C2[th][1]), y = a + Math.round((rh - 32) / 2);
-      s += bx(P, f, x0, a, x1, b, { bg: hex }) + mn(P, f, x0 + 8, y, hex.toUpperCase(), { c: tc }) + mn(P, f, x0 + 8, y + 16, (nameOf(hex) || S.derived).toUpperCase(), { c: tc });
+      const tight = rh < 44, nm = (nameOf(hex) || S.derived).toUpperCase(), onHex = role.on && theme.roles[th][role.on];
+      s += bx(P, f, x0, a, x1, b, { bg: hex });
+      s += tight ? mn(P, f, x0 + 8, a + rh / 2 - 8, `${hex.toUpperCase()}  ${nm}`, { c: tc }) : mn(P, f, x0 + 8, y, hex.toUpperCase(), { c: tc }) + mn(P, f, x0 + 8, y + 16, nm, { c: tc });
       s += bx(P, f, X(C2[rk][0]), a, X(C2[rk][1]), b);
-      if (role.on) s += mn(P, f, X(C2[rk][0]) + 8, y, ratioText(hex, theme.roles[th][role.on])) + mn(P, f, X(C2[rk][0]) + 8, y + 16, `${S.on} ${S.roles.find((r) => r.key === role.on).label}`.toUpperCase(), { c: f.quiet });
+      if (role.on) {
+        const on = `${S.on} ${S.roles.find((r) => r.key === role.on).label}`.toUpperCase(), rt = `${cls(hex, onHex)}  ${ratioText(hex, onHex)}`;
+        s += tight ? mn(P, f, X(C2[rk][0]) + 8, a + rh / 2 - 8, rt) : mn(P, f, X(C2[rk][0]) + 8, y, rt) + mn(P, f, X(C2[rk][0]) + 8, y + 16, on, { c: f.quiet });
+      }
     });
+  });
+  // the strip: the darkest neutral's ramp, 50 to 900, and the three contrast classes the ratio cells use
+  const neu = [...cs].filter((c) => oklch(c.hex).c < 0.03).sort((p, q) => oklch(p.hex).l - oklch(q.hex).l)[0] || cs[0], sy = yEnd + 8, sh = a4 ? 44 : 24;
+  s += mono(P, X(0), sy, S.ramp, { c: f.quiet });
+  if (a4) S.classes.forEach((k, i) => { s += mono(P, X(0), sy + 24 + i * 16, k, { c: f.ink }); });
+  else s += t(P, { f: 'm', right: g.right, y: sy, size: 12, c: f.quiet, h: S.classes.join('  /  ') });
+  const ry0 = a4 ? sy + 84 : sy + 20;
+  ramp(neu.hex).steps.forEach((st, i) => {
+    const x0 = X(0) + Math.round((g.inner * i) / 10), x1 = X(0) + Math.round((g.inner * (i + 1)) / 10);
+    s += rect(P, { x: x0, y: ry0, w: x1 - x0, h: sh, bg: st.hex }) + mn(P, f, x0 + 4, ry0 + (sh - 16) / 2, String(st.step), { c: textOn(st.hex, f.ink, f.light) });
   });
   return s;
 });

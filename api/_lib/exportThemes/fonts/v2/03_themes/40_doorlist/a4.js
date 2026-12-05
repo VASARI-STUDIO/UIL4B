@@ -4,12 +4,10 @@
 // 794 x 1123, margin 40, six columns of 104 with 18 gutters, live area y 96 to 1048.
 import { rect, t, hr, kit, logoHtml, esc, tones } from '../../08_v2_book/lib/blocks.js';
 import { mix } from '../../08_v2_book/lib/tones.js';
-import { TITLES as PAGE_TITLES } from '../../08_v2_book/lib/pagelist.js';
+import { pages as pageList } from '../../08_v2_book/lib/pagelist.js';
 import { pad2, hhmm, edge, ew, fitW, pal, slot, dsp, poster, bleed, dlFrame, crowdArt, tick, tickRule, tickInk } from './tokens.js';
 import { svgBox, fitBox, big, tape, INK, up, fill, CAP, rnd, chalkLine, chalkBox, keep } from './restyle.js';
 
-// the plain numeral square every divider carries bottom-right (the A4 grid has six columns, so it sits on the right margin)
-const numSq = (P, n, bg, fg) => { const g = P.g, y = g.liveBottom - 84 - 24; return rect(P, { x: g.right - 84, y, w: 84, h: 84, bg }) + dsp(P, { x: g.right - 84, base: y + 59, size: 48, line: 48, w: 84, ta: 'center', c: fg, h: String(n) }) + tickRule(P, g.right - 176, y + 86, 176, tickInk(P.theme, P.ground)); };
 
 // ---------------------------------------------------------------- contents: the pub chalkboard, standing up
 export function contents(theme, size, ctx) {
@@ -23,15 +21,15 @@ export function contents(theme, size, ctx) {
   s += dsp(P, { x: L, base: 170, size: 48, line: 48, c: chalk, h: C.heading });
   const hw = ew(C.heading, 48);
   s += svgBox(P, L, 182, hw + 16, 12, chalkLine(2, 5, hw + 10, 6, r, chalk, 3, 0.8) + chalkLine(14, 10, hw - 20, 10, r, chalk, 2, 0.45));
-  const rows = free ? ctx.list.map((id, i) => ({ name: theme.titles[id] || PAGE_TITLES[id] || id, range: String(i + 1), key: id === 'palette' ? 'colour' : '', sub: '' }))
-    : [{ name: 'Doors', range: '1 to 2', key: '', sub: C.sub.Doors }, ...ctx.sections.map((x) => ({ name: x.name, range: x.from === x.to ? `${x.from}` : `${x.from} to ${x.to}`, key: x.key, sub: C.sub[x.name] || '' }))];
+  const rows = free ? ctx.list.map((id, i) => ({ name: pageList(theme).TITLES[id] || id, range: String(i + 1), key: id === 'palette' ? 'colour' : '', sub: '' }))
+    : [{ name: 'Doors', range: '1 to 2', key: '', sub: C.sub.Doors, time: D.divider.openers.cover[0] }, ...ctx.sections.map((x) => ({ name: x.name, range: x.from === x.to ? `${x.from}` : `${x.from} to ${x.to}`, key: x.key, sub: C.sub[x.name] || '', time: D.divider.openers[x.ids[0]]?.[0] }))];
   const y0 = 268, rh = free ? 56 : 86, step = free ? 15 : 30, nx = L + 88;
   s += t(P, { f: 'm', x: L, base: y0 - 12, size: 12, c: dim, h: C.setTime }) + t(P, { f: 'm', x: nx, base: y0 - 12, size: 12, c: dim, h: C.section }) + t(P, { f: 'm', right: R, base: y0 - 12, size: 12, c: dim, h: C.pages });
   rows.forEach((row, i) => {
     const y = y0 + i * rh, hl = row.key === 'colour';
     s += svgBox(P, L, y - 2, R - L, 5, chalkLine(0, 2, R - L, 2, r, chalk, 1.5, 0.2));
-    s += t(P, { f: 'm', x: L, base: y + (free ? rh / 2 + 4 : 40), size: 12, c: dim, h: hhmm(1200 + i * step) });
-    s += dsp(P, { x: nx, base: y + (free ? rh / 2 + 11 : 44), size: free ? 24 : 32, line: 40, c: chalk, h: row.name });
+    s += t(P, { f: 'm', x: L, base: y + (free ? rh / 2 + 4 : 40), size: 12, c: dim, h: row.time ?? hhmm(1200 + i * step) });
+    s += dsp(P, { x: nx, base: y + (free ? rh / 2 + 11 : 44), size: free ? 14 : 20, line: 40, c: chalk, h: row.name });
     if (row.sub) s += t(P, { x: nx, y: y + 52, size: 16, line: 24, c: dim, h: row.sub });
     s += t(P, { f: 'm', right: R, base: y + (free ? rh / 2 + 4 : 40), size: 12, c: dim, h: row.range });
     if (hl) s += svgBox(P, L - 20, y + 3, R - L + 40, rh - 6, chalkBox(R - L + 40, rh - 6, r, q.red));
@@ -42,81 +40,6 @@ export function contents(theme, size, ctx) {
   return dlFrame(P, s, { head: false, footLine: true });
 }
 
-// ---------------------------------------------------------------- dividers: six different series posters, the same ground cycle as 16:9
-const GROUND = ['night', 'stage', 'red', 'stock', 'band', 'night'];
-const stackWords = (name) => { const w = up(name).split(' '); return w.length > 1 ? w : (name.length >= 6 ? [up(name).slice(0, Math.ceil(name.length / 2)), up(name).slice(Math.ceil(name.length / 2))] : w); };
-export function divider(theme, size, ctx) {
-  const q = pal(theme), D = theme.brand.dl, V = D.divider, idx = (ctx.secN - 1) % 6;
-  const P = kit(theme, size, ctx, q[GROUND[idx]]), g = P.g, ink = P.T.ink, W = g.inner, x0 = g.col(0);
-  const sec = ctx.sections.find((x) => x.n === ctx.secN), name = sec.name;
-  const pages = sec.ids.filter((x) => !x.startsWith('open-')).map((id) => D.short[id] || theme.titles[id] || PAGE_TITLES[id]);
-  const label = fill(V.section, { n: pad2(sec.n) });
-  let s = '', ladder = false;
-  if (idx === 0) {                                        // 1: the stacked bill, every line fitted to the full measure, the section name in Door red
-    ladder = true;
-    const top = g.liveTop, budget = g.liveBottom - 84 - 40 - top, L = [name, ...pages].map(up);
-    let sizes = L.map((l) => Math.min(fitW(l, W), 220));
-    const caps = () => sizes.reduce((a, z) => a + CAP * z, 0), gap0 = 16, fit = caps() + (L.length - 1) * gap0;
-    if (fit > budget) sizes = sizes.map((z) => Math.floor(z * budget / fit));
-    const gap = Math.min(80, Math.max(gap0, (budget - caps()) / (L.length - 1)));
-    let y = top;
-    L.forEach((l, i) => { const z = sizes[i], base = y + CAP * z; s += big(P, { x: x0 - Math.round(z * 0.03), base, size: z, line: z, c: i ? 'ink' : q.red, h: l }); y = base + gap; });
-    s += t(P, { f: 'm', x: x0, y: g.liveBottom - 16, size: 12, c: 'quiet', h: label });
-    s += numSq(P, sec.n, q.red, q.night);
-  } else if (idx === 1) {                                 // 2: the mark at 480, red dots, the name and the list under it
-    s += rect(P, { x: x0, y: 96, w: 480, h: 480, html: theme.hooks.mark(480, ink, q.red, 'dv') });
-    const z = Math.min(168, fitW(up(name), W));
-    s += t(P, { f: 'm', x: x0, y: 616, size: 12, c: 'quiet', h: label });
-    s += big(P, { x: x0 - Math.round(z * 0.03), base: 650 + CAP * z, size: z, line: z, c: 'ink', h: up(name) });
-    const ly = 650 + Math.round(CAP * z) + 40, lw = g.span(4);
-    pages.forEach((p, i) => {
-      const y = ly + i * 48;
-      s += hr(P, x0, y, lw) + t(P, { x: x0, base: y + 30, size: 24, line: 32, wt: 500, c: 'ink', h: p }) + t(P, { f: 'm', right: x0 + lw, base: y + 30, size: 12, c: 'quiet', h: pad2(i + 1) });
-    });
-    s += hr(P, x0, ly + pages.length * 48, lw);
-    s += t(P, { f: 'm', x: g.col(4), y: 96, w: g.span(2), size: 12, line: 16, c: 'quiet', h: V.markNote });
-    s += numSq(P, sec.n, q.stock, q.night);
-  } else if (idx === 2) {                                 // 3: one word on a full field of Door red, split so it fills the width
-    const words = stackWords(name), z = Math.min(300, ...words.map((w) => fitW(w, W)));
-    s += t(P, { f: 'm', x: x0, y: 100, size: 12, c: 'ink', h: label });
-    pages.forEach((p, i) => { s += t(P, { f: 'm', x: g.col(3), y: 100 + i * 20, size: 12, c: 'ink', h: `${pad2(i + 1)}  ${up(p)}` }); });
-    const gap = 28, stackH = words.length * CAP * z + (words.length - 1) * gap, top = Math.round((g.liveBottom - 84 - 40 + 200 - stackH) / 2);
-    words.forEach((w, i) => { s += big(P, { x: x0 - Math.round(z * 0.03), base: top + CAP * z + i * (CAP * z + gap), size: z, line: z, c: 'ink', h: w }); });
-    s += numSq(P, sec.n, q.night, q.stock);
-  } else if (idx === 3) {                                 // 4: Aa at 720, bleeding off the right edge and the foot
-    const az = 520, ab = g.footY - 8;
-    s += big(P, { x: x0 - 24, base: ab, size: az, line: az, c: 'ink', h: 'Aa', html: bleed('Aa') });
-    const z = Math.min(160, fitW(up(name), W));
-    s += t(P, { f: 'm', x: x0, y: 100, size: 12, c: 'ink', h: label });
-    s += big(P, { x: x0 - Math.round(z * 0.03), base: 130 + CAP * z, size: z, line: z, c: 'ink', h: up(name) });
-    pages.forEach((p, i) => { s += t(P, { f: 'm', x: x0, y: ab - Math.round(CAP * az) - 40 - (pages.length - i) * 20, size: 12, c: 'ink', h: `${pad2(i + 1)}  ${up(p)}` }); });
-    s += numSq(P, sec.n, q.red, q.night);
-  } else if (idx === 4) {                                 // 5: the perforation drawn at 40 times life size, down the right side
-    const words = up(name).split(' '), PW = g.span(4), z = Math.min(150, ...words.map((w) => fitW(w, PW)));
-    s += t(P, { f: 'm', x: x0, y: 100, size: 12, c: 'ink', h: label });
-    words.forEach((w, i) => { s += big(P, { x: x0 - Math.round(z * 0.03), base: 136 + CAP * z + i * (CAP * z + 18), size: z, line: z, c: 'ink', h: w }); });
-    const r = 80, pitch = 320, cx = g.right - r, cy0 = 176, hx = cx - r;
-    let holes = '';
-    for (let k = 0; k < 3; k++) holes += `<circle cx="${r}" cy="${r + k * pitch}" r="${r}" fill="${q.night}"/>`;
-    s += svgBox(P, hx, cy0 - r + 40, 2 * r, 2 * r + 2 * pitch, holes);
-    const c1 = cy0 + 40, c2 = c1 + pitch, dx = hx - 28;
-    s += rect(P, { x: dx, y: c1, w: 1, h: pitch, bg: 'ink' }) + rect(P, { x: dx - 6, y: c1, w: 13, h: 1, bg: 'ink' }) + rect(P, { x: dx - 6, y: c2, w: 13, h: 1, bg: 'ink' });
-    s += t(P, { f: 'm', x: x0, y: c1 + 130, w: dx - x0 - 16, size: 12, line: 16, ta: 'right', c: 'ink', h: V.perfPitch });
-    s += t(P, { f: 'm', x: x0, y: c2 + 90, w: dx - x0 - 16, size: 12, line: 16, ta: 'right', c: 'ink', h: V.perfHole });
-    s += t(P, { f: 'm', x: x0, y: c2 + 110, w: dx - x0 - 16, size: 12, line: 16, ta: 'right', c: 'ink', h: V.perfScale });
-    s += numSq(P, sec.n, q.night, q.stock);
-  } else {                                                // 6: the crowd, with a Door red plank
-    s += slot(P, { key: 'divider-crowd', x: 0, y: 0, w: g.w, h: g.footY, bg: q.stage, label: V.crowd, cap: 'bl', draw: (w, h, qq) => crowdArt(w, h, qq) });
-    const ph = 248, py = 560, pw = g.right - 84 - 24 - 0;
-    s += rect(P, { x: 0, y: py, w: pw, h: ph, bg: q.red });
-    const z = Math.min(144, fitW(up(name), pw - x0 - 24));
-    s += t(P, { f: 'm', x: x0, y: py + 28, size: 12, c: q.night, h: label });
-    s += big(P, { x: x0 - Math.round(z * 0.03), base: py + 64 + CAP * z, size: z, line: z, c: q.night, h: up(name) });
-    s += t(P, { f: 'm', x: x0, y: py + ph - 44, w: pw - x0 - 24, size: 12, line: 16, c: q.night, h: pages.map(up).join('  /  ') });
-    s += numSq(P, sec.n, q.stock, q.night);
-  }
-  return dlFrame(P, s, { head: false, ladder });
-}
 
 // ---------------------------------------------------------------- who: the bill poster on Door red, the bill full width, the words under it
 export function who(theme, size, ctx) {

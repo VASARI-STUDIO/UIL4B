@@ -13,7 +13,7 @@
 import { applyBrand } from '../fonts/v2/08_v2_book/lib/brand/adapter.js'
 import { buildDoc, pageFn } from '../fonts/v2/08_v2_book/lib/doc.js'
 import { defaults } from '../fonts/v2/08_v2_book/lib/pages.js'
-import { PRO, FREE } from '../fonts/v2/08_v2_book/lib/pagelist.js'
+import { pages as pageList } from '../fonts/v2/08_v2_book/lib/pagelist.js'
 import { buildSite } from '../fonts/v2/08_v2_book/lib/site/shell.js'
 import { catalogueEntry } from '../fontCatalogue.js'
 
@@ -27,8 +27,13 @@ const THEMES = Object.freeze({
 })
 export const V2_THEME_IDS = Object.freeze(Object.keys(THEMES))
 export const isV2Theme = (id) => typeof id === 'string' && Object.hasOwn(THEMES, id)
-export const V2_PRO_PAGES = PRO.length
-export const V2_FREE_PAGES = FREE.length
+
+/** How many pages a kit draws for Pro and in its Free edition. Each kit declares its own page list (theme.pagelist). */
+export async function v2PageCounts(themeId) {
+  if (!isV2Theme(themeId)) throw new Error(`not a v2 theme: ${themeId}`)
+  const { PRO, FREE } = pageList((await THEMES[themeId]()).default)
+  return { pro: PRO.length, free: FREE.length }
+}
 
 // The credit a Free edition carries on every page. A theme that draws it in its own footer keeps that; any other page gets this plate.
 export const V2_FREE_CREDIT = 'Made with UI L4B'
@@ -142,7 +147,7 @@ function titlePage(theme, size, ctx) {
 // Every page of the theme, each falling back to the library's page for its id when the theme's own cannot draw this brand.
 function guardPages(theme, free) {
   const pages = {}
-  for (const id of PRO) {
+  for (const id of pageList(theme).PRO) {
     const own = pageFn(theme, id)
     const plain = id.startsWith('open-') ? defaults.divider : defaults[id]
     pages[id] = (th, size, ctx) => {
@@ -203,11 +208,16 @@ export async function renderV2Export({ theme: themeId, format, brand, design, pa
   return { html: noScript(free ? addCreditCss(doc.html) : doc.html), count: doc.count }
 }
 
+// The dialog's preview names its two guidelines pages as every theme does; a kit draws them as its cover and its brand colours.
+const PREVIEW_IDS = { guideCover: 'cover', guidePalette: 'palette' }
+
 /** One page for the live preview: the page id when the book has it, else the cover. */
 export async function renderV2Page({ theme: themeId, brand, design, page, size }) {
   const theme = await v2Theme(themeId, brand, design)
   const doc = buildDoc(theme, { size: sizeOf(size), edition: 'pro' })
-  const id = PRO.includes(page) ? page : 'cover'
+  const { PRO } = pageList(theme)
+  const want = PREVIEW_IDS[page] || page
+  const id = PRO.includes(want) ? want : 'cover'
   const sections = doc.html.match(/<section\b[^>]*\bclass="(?:[^"]*\s)?pg(?:\s[^"]*)?"[\s\S]*?(?=<section\b[^>]*\bclass="(?:[^"]*\s)?pg|<script>)/g) || []
   const one = sections[PRO.indexOf(id)] || sections[0] || ''
   const start = doc.html.indexOf(sections[0])

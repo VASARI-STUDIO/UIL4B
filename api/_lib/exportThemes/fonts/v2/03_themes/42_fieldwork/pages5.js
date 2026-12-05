@@ -99,7 +99,7 @@ export function grid(theme, size, ctx) {
 export function imagery(theme, size, ctx) {
   const P = kit(theme, size, ctx, theme.ground), g = P.g, a4 = g.a4, B = theme.brand, A = B.artefact, cap = B.copy.photo, H = B.copy.heat, field = fieldOf(1);
   const px = g.col(0), py = 96, pw = a4 ? g.inner : g.span(7), ph = a4 ? 600 : 520;
-  let s = photoSlot(P, { x: px, y: py, w: pw, h: ph, id: 'imagery-desk', field: fieldOf(5), label: 'Photo: imagery-desk' });
+  let s = photoSlot(P, { x: px, y: py, w: pw, h: ph, id: 'imagery-desk', field: fieldOf(5), label: 'Photo: imagery-desk', desk: { shape: A.heat.after } });
   s += t(P, { f: 'm', x: px, y: py + ph + 8, w: pw, size: 12, c: 'quiet', h: cap[0] });
   const mw = a4 ? g.span(3) : g.span(5), mh = 216, my = a4 ? py + ph + 48 : py;
   [[H.before, A.heat.before, A.slip[0][1], 3], [H.after, A.heat.after, A.slip[3][1], 4]].forEach(([lab, shape, reading, seed], i) => {
@@ -150,9 +150,9 @@ export function summary(theme, size, ctx) {
   const P = kit(theme, size, ctx, theme.ground), g = P.g, a4 = g.a4, B = theme.brand, A = B.artefact, ink = P.T.ink;
   const tx = g.col(0), tw = a4 ? g.inner : g.span(8), ty = 96, vx = g.col(a4 ? 2 : 3), ix = tx + 40;
   const rowsData = [
-    ['Mark', '5 bars, 9 x 9 grid', '2.1', 'mark'], ['Clear space', 'x, one bar wide', '2.3', null],
-    ...theme.colours.map((c) => [c.name, c.hex.toUpperCase(), '3.1', c.hex]),
-    ['Host Grotesk', '400, 500, 700', '4.1', 'face'], ['Martian Mono', '400', '4.1', 'mono'], ['Type scale', theme.uiType.filter((u, i, a) => a.findIndex((v) => v.size === u.size) === i).map((u) => u.size).join(', ') + ' px', '4.3', null],
+    ['Mark', '5 bars, 9 x 9 grid', '2.1', 'mark'], ['Clear space', 'x, one bar wide', '2.3', null], ['Meter', 'Bars 8 px, each 0.8 of the last', '3.1', null],
+    ...theme.colours.map((c) => [c.name, c.hex.toUpperCase(), '4.1', c.hex]),
+    ['Host Grotesk', '400, 500, 700', '5.1', 'face'], ['Martian Mono', '400', '5.1', 'mono'], ['Type scale', theme.uiType.filter((u, i, a) => a.findIndex((v) => v.size === u.size) === i).map((u) => u.size).join(', ') + ' px', '5.2', null],
   ];
   const rh = Math.min(40, Math.floor(((a4 ? 560 : g.liveBottom - ty) - 24) / rowsData.length));
   let s = '';
@@ -270,7 +270,7 @@ export function social(theme, size, ctx) {
   const x = a4 ? g.col(0) : g.right - pw, pitch = (pw - 48 - 44) / 2000, photoH = a4 ? 280 : 184, base = y + ph - 48, x0 = x + 24, at = (v) => x0 + v * pitch, [rdLabel, rdText] = B.artefact.slip[3], v = numOf(rdText), unit = rdText.replace(/^[\d.,\s]+/, '');
   let s = rect(P, { x, y, w: pw, h: ph, bg: C.paper, bd: 'ink' }) + rect(P, { x, y, w: pw, h: 56, bg: field });
   s += t(P, { f: 'm', x: x + 24, y: y + 8, size: 12, c: T.ink, h: B.artefact.room }) + t(P, { f: 'm', x: x + 24, y: y + 28, size: 12, c: T.quiet, h: rdLabel }) + t(P, { f: 'm', right: x + pw - 24, y: y + 8, size: 12, c: T.ink, h: B.name });
-  s += photoSlot(P, { x, y: y + 56, w: pw, h: photoH, id: 'social-talk', field, label: 'Photo: social-talk' });
+  s += photoSlot(P, { x, y: y + 56, w: pw, h: photoH, id: 'social-talk', field, label: 'Photo: social-talk', desk: { shape: B.artefact.heat.after, crop: a4 ? { cx: 440, cy: 215, vw: 400 } : { cx: 400, cy: 200, vw: 520 } } });
   const ny = y + 56 + photoH + (a4 ? 16 : 12);
   s += t(P, { f: 'd', x: x + 24, y: ny, size: g.display(96), line: a4 ? 64 : 96, html: `${fmtN(v)}<span style="font:400 12px ${theme.fonts.mono};letter-spacing:0"> ${unit}</span>` });
   s += t(P, { x: x + 24, y: ny + (a4 ? 72 : 104), w: pw - 48, size: g.body.size, line: 24, h: B.copy.post });

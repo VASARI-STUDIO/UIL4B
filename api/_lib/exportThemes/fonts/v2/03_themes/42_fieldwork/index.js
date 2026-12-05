@@ -18,6 +18,7 @@ import * as PG2 from './pages2.js';
 import * as PG3 from './pages3.js';
 import * as PG4 from './pages4.js';
 import * as PG5 from './pages5.js';
+import * as PG6 from './pages6.js';
 
 // Clay is nudged 7% toward white from the spec's #D98C6B so Ink reaches 7:1 on it (6.56 before, 7.08 now).
 // C and fieldOf are shared with tokens.js: usePalette(theme) refills them from theme.colours before every page (the values here are the demo palette's).
@@ -143,8 +144,42 @@ function contact(theme, size, ctx) {
 const pal = (fn) => (th, sz, c) => { usePalette(th); return fn(th, sz, c); };
 const palAll = (o) => Object.fromEntries(Object.entries(o).map(([k, f]) => [k, pal(f)]));
 
+// The book's own order (STRUCTURES.md, 42_fieldwork): findings first, clauses after, an incident report. Sections 0 and 7 have no opener.
+const PAGELIST = {
+  PRO: ['cover', 'contents', 'summary', 'who',
+    'open-brand', 'lines', 'voice', 'words',
+    'open-logo', 'mark', 'versions', 'space', 'misuse',
+    'open-graphic', 'device', 'grid', 'imagery',
+    'open-colour', 'palette', 'system', 'tints', 'pairs', 'proportion',
+    'open-type', 'faces', 'scale', 'type-use',
+    'open-use', 'report', 'print', 'digital', 'terminal', 'social',
+    'contact'],
+  FREE: ['cover', 'contents', 'summary', 'mark', 'versions', 'device', 'palette', 'system', 'faces', 'scale', 'report', 'contact'],
+  SECTIONS: [
+    { n: 0, name: 'Summary', key: 'summary', ids: ['summary', 'who'] },
+    { n: 1, name: 'Terms', key: 'brand', ids: ['open-brand', 'lines', 'voice', 'words'] },
+    { n: 2, name: 'Mark', key: 'logo', ids: ['open-logo', 'mark', 'versions', 'space', 'misuse'] },
+    { n: 3, name: 'Meter', key: 'graphic', ids: ['open-graphic', 'device', 'grid', 'imagery'] },
+    { n: 4, name: 'Fields', key: 'colour', ids: ['open-colour', 'palette', 'system', 'tints', 'pairs', 'proportion'] },
+    { n: 5, name: 'Type and readings', key: 'type', ids: ['open-type', 'faces', 'scale', 'type-use'] },
+    { n: 6, name: 'Documents', key: 'use', ids: ['open-use', 'report', 'print', 'digital', 'terminal', 'social'] },
+    { n: 7, name: 'On call', key: 'oncall', ids: ['contact'] },
+  ],
+  TITLES: {
+    cover: 'Cover', contents: 'Clauses', summary: 'Summary', who: 'Scope',
+    lines: 'The line', voice: 'Lead with the reading', words: 'Terms we use',
+    mark: 'Construction, in X', versions: 'Lockups', space: 'Clearance and minimum size', misuse: 'Checks, pass and fail',
+    device: 'From one retry to the meter', grid: '90 days and the page grid', imagery: 'Readings as pictures',
+    palette: 'Eight colours and where they land', system: 'Tokens, light and dark', tints: 'Heat strips', pairs: 'Contrast, WCAG 2.2', proportion: 'Shares on a report spread',
+    faces: 'Host Grotesk and Martian Mono', scale: 'Scale', 'type-use': 'Setting a reading',
+    report: 'Incident report 0214', print: 'Six covers, one field each', digital: 'The status page', terminal: 'In the terminal', social: 'The reading, posted',
+    contact: 'Ask the team',
+  },
+};
+
 export default {
-  id: 'fieldwork', name: 'Fieldwork', dir: new URL('.', import.meta.url), titles: { ...TITLES, summary: 'Summary of findings' },
+  id: 'fieldwork', name: 'Fieldwork', dir: new URL('.', import.meta.url), titles: { ...TITLES, ...PAGELIST.TITLES },
+  pagelist: PAGELIST,
   ground: C.paper, darkGround: C.ink, inkDark: C.ink, inkLight: C.paper, accent: C.ink,
   panels: { light: C.paper, dark: C.ink },
   button: { fill: C.ink, label: C.paper },
@@ -171,12 +206,12 @@ export default {
     { name: 'Mono', size: 12, line: 16, weight: 400, f: 'm', sample: '1,840 ms   99.982%   #E8CF6E', use: 'Readings, values and numbers' },
   ],
   colours: [
-    { name: 'Butter', hex: C.butter, role: 'Field: Contents and 1 Brand', share: 15 },
-    { name: 'Clay', hex: C.clay, role: 'Field: 2 Logo', share: 6 },
-    { name: 'Moss', hex: C.moss, role: 'Field: 3 Colour', share: 6 },
-    { name: 'Lilac', hex: C.lilac, role: 'Field: 4 Type', share: 6 },
-    { name: 'Stone', hex: C.stone, role: 'Field: 5 Graphic', share: 6 },
-    { name: 'Sage', hex: C.sage, role: 'Field: 6 In use', share: 6 },
+    { name: 'Butter', hex: C.butter, role: 'Field: Contents and 1 Terms', share: 15 },
+    { name: 'Clay', hex: C.clay, role: 'Field: 2 Mark', share: 6 },
+    { name: 'Moss', hex: C.moss, role: 'Field: 4 Fields', share: 6 },
+    { name: 'Lilac', hex: C.lilac, role: 'Field: 5 Type and readings', share: 6 },
+    { name: 'Stone', hex: C.stone, role: 'Field: 3 Meter', share: 6 },
+    { name: 'Sage', hex: C.sage, role: 'Field: 6 Documents', share: 6 },
     { name: 'Paper', hex: C.paper, role: 'Ground: every content page', share: 40 },
     { name: 'Ink', hex: C.ink, role: 'All text, and the mark', share: 15 },
   ],
@@ -189,7 +224,7 @@ export default {
     name: 'Fernhook', line: 'Every event, delivered.', lineHtml: 'Every event,<br>delivered.',
     description: 'Fernhook sends your product\'s webhooks, retries the ones that fail and shows how long each took.',
     audience: 'Engineering leads at SaaS companies whose customers need to know the moment something happens.',
-    contentsLead: 'Read it like an incident report: who we are, the mark, the colours, the type, the grid, the work in use, then the findings.',
+    contentsLead: 'Read it like an incident report: the summary first, then the terms, the mark, the meter, the fields, the type, the documents, and who to ring.',
     // Copy for the pages rebuilt 1 Dec; every sentence here is Fernhook's own and appears in no other book.
     copy: {
       contactLead: 'Ask the<br>team.',
@@ -217,22 +252,38 @@ export default {
       deviceLabel: 'Sydney p99, after the fix. Each bar is 0.8 of the last.', deviceFloor: 'Network floor, 140 ms',
       archLabel: 'Services S1 to S5, p99 ms', archSlow: 'Slowest, S3', archScale: '4 regions, 11 services',
       // Added in run B (p14, p15, p16, p28, p30, p31, p32).
+      roles: { light: 'Light, on Paper', dark: 'Dark, on Ink', cols: ['Role', 'Token', 'Contrast', 'Hex'], on: 'on', action: 'Retry delivery', focus: 'Focus', states: ['Delivered', 'Late', 'Failed'] },
       usedOn: 'Used on', wallWidth: 'px', coversNote: 'Covers at 1:6. One field a document type; the mark top left, the title and the meter on the cover.',
       heat: { before: 'Before the fix', after: 'After the fix', yTitle: 'Sent', bands: [['2 s', 2000], ['500', 500], ['100', 100], ['20 ms', 20]], axis: ['00:00', '24:00'] },
       digital: { nav: ['Status', 'Docs', 'Changelog'], lead: 'Delivery time by percentile.', before: 'p99, before', after: 'p99, after the fix', target: 'Target', cta: 'Subscribe to updates' },
       // Added in the references pass (4 Dec): the cover receipt band, the mark construction page (p9) and the pattern page (p26).
-      coverBand: [['Version', '1.0'], ['Issued', 'January 2027'], ['Region', 'Sydney, ap-southeast-2']],
+      coverBand: [['Version', '1.0'], ['Issued', 'December 2026'], ['Region', 'Sydney, ap-southeast-2']],
       construct: {
         x: ['X = bar width', 'X = {u} px here'], diag: ['Tops on one 45 deg line', 'Each bar drops 2 X'], bar: '1 X', gap: '1 X', width: '9 X = {w} px', height: '9 X',
         inUse: 'Same mark, same {h} px: an incident report cover.', title: 'p99 reached 1,840 ms.',
         clauses: [['2.1.1', 'Grid', 'Nine by nine X, X one bar wide.'], ['2.1.2', 'Bars', 'Five bars, X wide and X apart.'], ['2.1.3', 'Heights', '9, 7, 5, 3 and 1 X, left to right.'], ['2.1.4', 'Colour', 'Ink, never a field, on every surface.']],
       },
       pattern: {
-        cols: [['5.1.1', 'One event', 'Fernhook posts invoice.paid to a customer\'s endpoint. The endpoint answers 503.'], ['5.1.2', 'Its retry schedule', 'Fernhook sends it again, up to six tries. Each try clears one in five of the events still waiting.'], ['5.1.3', 'The pattern', 'One bar a try, 8 px wide and 8 px apart. Each bar is 0.8 of the last.']],
+        cols: [['3.1.1', 'One event', 'Fernhook posts invoice.paid to a customer\'s endpoint. The endpoint answers 503.'], ['3.1.2', 'Its retry schedule', 'Fernhook sends it again, up to six tries. Each try clears one in five of the events still waiting.'], ['3.1.3', 'The pattern', 'One bar a try, 8 px wide and 8 px apart. Each bar is 0.8 of the last.']],
         log: ['POST /hooks/orders', 'invoice.paid', 'Try 1, at 0 s', '503 Unavailable'], oneBar: ['100% waiting', 'One event, one bar', '8 px wide'],
         sched: { head: ['Try', 'At', 'Waiting'], rows: [['1', '0 s'], ['2', '30 s'], ['3', '2 min'], ['4', '10 min'], ['5', '1 h'], ['6', '6 h']], k: 0.8 }, fig: '0.8', figNote: 'Each try leaves 0.8 of those waiting.',
         patHead: ['Share waiting, by try', 'Bar 8 px, gap 8 px', 'Each bar x 0.8'], floor: 'Floor: an 8 px square',
-        foot: [['5.1.4', 'Where it goes', 'Dividers, the cover, the incident slip and the foot of every page.'], ['5.1.5', 'Spacing', 'Bars 8 px wide and 8 px apart. The floor is an 8 px square.'], ['5.1.6', 'Colour', 'Ink only, on a field or on Paper.']],
+        foot: [['3.1.4', 'Where it goes', 'Dividers, the cover, the incident slip and the foot of every page.'], ['3.1.5', 'Spacing', 'Bars 8 px wide and 8 px apart. The floor is an 8 px square.'], ['3.1.6', 'Colour', 'Ink only, on a field or on Paper.']],
+      },
+      // Added in the restructure (5 Dec): the incident report page (report) and the terminal placeholder (terminal).
+      report: {
+        code: 'IR 0214', note: 'Incident report, A4, at 1:2.',
+        tableTitle: 'The six clauses',
+        holds: ['One line, the reading first.', 'Who was affected, as a share of events.', 'Start to end, in minutes.', 'The service and the region, by name.', 'What changed, with the new reading.', 'The date the next numbers go up.'],
+        clauses: [['Summary', 'p99 1,840 ms'], ['Impact', '1.3% over 1 s'], ['Timeline', '47 min'], ['Cause', 'S3, Sydney queue'], ['Fix', 'p99 310 ms'], ['Follow-up', 'Next week']],
+        callouts: [['The field', 'The field goes on the header, never the body.'], ['The title', 'Readings lead the title.'], ['The readings', 'One reading a line.'], ['The sign-off', 'Every report closes on Every event, delivered.']],
+      },
+      terminal: {
+        cmd: 'fernhook tail --region sydney', name: 'fernhook 4.12', tag: 'Every event, delivered.', meta: [['region', 'sydney'], ['endpoints', '3']],
+        head: ['time', 'request', 'event', 'try', 'status', 'duration'],
+        log: [['0 s', 'POST /hooks/billing', 'invoice.paid', 'try 1', '503', '1,840 ms'], ['0 s', 'POST /hooks/accounts', 'customer.created', 'try 1', '200', '212 ms'], ['18 s', 'POST /hooks/refunds', 'charge.refunded', 'try 1', '200', '204 ms'], ['30 s', 'POST /hooks/billing', 'invoice.paid', 'try 2', '200', '310 ms']],
+        doc: '# invoice.paid, retried once', docRows: [0, 3],
+        clauses: [['Banner', 'The mark in block characters, five bars of 9, 7, 5, 3 and 1 rows, then the version.'], ['Log line order', 'Time, method and path, event, try, status, duration.'], ['Colour in the terminal', 'Clay for failure and Moss for success, never decoration.'], ['Code blocks in the docs', 'Stone ground, Ink text, the same column order.']],
       },
       printNote: 'A4 incident report', postNote: 'Post, 4:5. The reading, after.',
       printItems: [['Field', '{field} on the header, never the body.'], ['Print', 'One colour, Ink, on Paper stock.'], ['Stock', '120 gsm uncoated, A4, trimmed.'], ['Numbers', 'Readings in Martian Mono, one a line.'], ['Meter', 'p99 after the fix, at the foot, bottom left.'], ['Contact', 'The on-call phone number, bottom left.']],
@@ -283,13 +334,13 @@ export default {
       { write: 'Call 03 7010 4417.', not: 'Please do not hesitate to reach out.', why: 'Short lines for an engineer on call.' },
     ],
     markNote: 'Five vertical bars of falling height on a 9 by 9 grid: delivery time coming down after a fix. It goes on the status page, the incident report and the CLI banner.',
-    harmony: 'Six mid fields, no blue, with Ink and Paper doing all the text. Butter and Stone share a warm hue; Moss, Sage and Lilac sit round them.',
+    harmony: 'Six mid fields, with Ink and Paper doing all the text. Butter and Stone share a warm hue; Moss, Sage and Lilac sit round them.',
     faceSample: 'Every event, delivered.',
-    typeUse: { heading: 'Incident 0214', standfirst: 'Sydney, 18 November. p99 delivery reached 1,840 ms, and 310 ms after the fix.', body: 'A queue in the Sydney region fell behind for 47 minutes. No events were lost; 1.3% arrived more than a second late. We added a second worker pool and will publish the next week\'s numbers on the status page.', caption: 'Readings are set in Martian Mono so the digits line up.' },
+    typeUse: { heading: 'Incident 0214', standfirst: 'Sydney, 18 November. p99 delivery reached 1,840 ms, and 310 ms after the fix.', body: 'A queue in the Sydney region fell behind for 47 minutes. No events were lost; 1.3% arrived more than a second late. We added a second worker pool and will publish the next week\'s numbers on the status page.', caption: 'Readings are set in Martian Mono so the digits line up.', sheet: 'The incident report, A4 at 1:2.', notes: [['Heading', 'The incident number, on one line, set tight.'], ['Standfirst', 'Where, when and the reading, in one sentence.'], ['Body', 'What happened and what changed, in plain lines.'], ['Caption', 'How the readings are set. Never carries news.']], families: [['Display and text', 'Host Grotesk 400, 500'], ['Readings', 'Martian Mono 400']] },
     deviceNote: { what: 'The meter: vertical bars 8 px wide and 8 px apart, each 0.8 of the height of the last, in Ink.', where: 'On every divider, the cover, the incident slip and the foot of every page, where five bars count the section.', dos: ['Bars are 8 px wide, 8 px apart.', 'Each bar is 0.8 of the last.', 'Ink only, on a field or on Paper.'] },
-    rules: ['Lead with the reading.', 'One field a section, Ink for the text.', 'Square, flat, no shadow, no blue.'],
+    rules: ['Lead with the reading.', 'One field a section, Ink for the text.', 'Square and flat, with no shadow.'],
     contactName: 'Mei Lin Toh', contactRole: 'Head of developer relations', email: 'hello@fernhook.example', phone: '03 7010 4417', site: 'fernhook.example',
-    version: 'Version 1.0, January 2027',
+    version: 'Version 1.0, December 2026',
   },
   hooks: {
     mark, device, wheel, divider: pal(PG.divider),
@@ -298,9 +349,9 @@ export default {
       cover: PG.cover, contents: PG.contents, who: PG4.who, lines: PG.lines, voice: PG5.voice,
       grid: PG5.grid, tints: PG5.tints,
       pairs: PG5.pairs,
-      palette: PG4.palette, mark: PG2.mark, versions: PG5.versions, space: PG2.space, misuse: PG4.misuse, wheel: wrapLib(wheelPage), summary: PG5.summary, contact: wrapLib(contact),
+      palette: PG4.palette, mark: PG2.mark, versions: PG5.versions, space: PG2.space, misuse: PG4.misuse, wheel: wrapLib(wheelPage), summary: PG5.summary, report: PG6.report, terminal: PG6.terminal, contact: wrapLib(contact),
       words: PG3.words, system: PG4.system, scale: PG3.scale, 'type-use': PG3.typeUse, proportion: PG4.proportion,
-      faces: PG2.faces, weights: PG4.weights, device: PG5.pattern, imagery: PG5.imagery, digital: PG5.digital, print: PG2.print, social: PG5.social,
+      faces: PG2.faces, weights: PG4.weights, device: PG5.pattern, imagery: PG5.imagery, digital: PG5.digital, print: PG6.print, social: PG5.social,
     }),
   },
   css: () => '',
