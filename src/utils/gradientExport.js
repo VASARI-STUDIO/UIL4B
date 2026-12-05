@@ -3,6 +3,7 @@
 // the two cannot disagree.
 import { gradientCss } from '../data/gradientGallery.js'
 import { sampleStopsOklch } from '../components/tool/oklch.js'
+import { cleanCentre, isDefaultCentre } from './gradientCentre.js'
 
 // The canvas an SVG export is drawn on.
 export const SVG_WIDTH = 600
@@ -14,12 +15,12 @@ const num = (n, digits = 2) => String(Number(n.toFixed(digits)))
 // CSS gradient value in the chosen space. `in oklch` is a CSS Color 4
 // interpolation method and goes after the angle or position part of the function;
 // sRGB is the function's default, so it writes nothing.
-export function gradientCssIn(type, angle, stops, space, layout) {
+export function gradientCssIn(type, angle, stops, space, layout, centre) {
   if (type === 'Mesh') return gradientCss(type, angle, stops, layout, space)
-  const css = gradientCss(type, angle, stops)
+  const css = gradientCss(type, angle, stops, undefined, 'srgb', centre)
   if (space !== 'oklch') return css
   const open = css.indexOf('(') + 1
-  if (type === 'Radial') return `${css.slice(0, open)}in oklch, ${css.slice(open)}`
+  if (type === 'Radial' && isDefaultCentre(centre)) return `${css.slice(0, open)}in oklch, ${css.slice(open)}`
   const comma = css.indexOf(', ', open)
   return `${css.slice(0, comma)} in oklch${css.slice(comma)}`
 }
@@ -27,10 +28,10 @@ export function gradientCssIn(type, angle, stops, space, layout) {
 // The CSS a person copies. An OKLCH gradient gets its sRGB twin on the line
 // before it: a browser that cannot read `in oklch` drops the second declaration
 // and keeps the first. An sRGB gradient is one clean line.
-export function gradientCssText(type, angle, stops, space, layout) {
-  const line = `background: ${gradientCssIn(type, angle, stops, space, layout)};`
+export function gradientCssText(type, angle, stops, space, layout, centre) {
+  const line = `background: ${gradientCssIn(type, angle, stops, space, layout, centre)};`
   if (type === 'Mesh' || space !== 'oklch') return line
-  return `background: ${gradientCss(type, angle, stops)};\n${line}`
+  return `background: ${gradientCss(type, angle, stops, undefined, 'srgb', centre)};\n${line}`
 }
 
 // The linear gradient line CSS draws across a w x h box: it runs through the
@@ -48,17 +49,21 @@ export function linearGradientLine(angle, w = SVG_WIDTH, h = SVG_HEIGHT) {
   }
 }
 
-// The radial gradient CSS draws by default (an ellipse, farthest-corner, centred)
-// as an SVG circle squeezed on the y axis: the radii are w/sqrt2 and h/sqrt2.
-export function radialGradientShape(w = SVG_WIDTH, h = SVG_HEIGHT) {
-  return { cx: w / 2, cy: h / 2, r: w / Math.SQRT2, scaleY: h / w }
+// The radial gradient CSS draws by default (an ellipse, farthest-corner) as an SVG
+// circle squeezed on the y axis. The ellipse reaches the farthest side by the
+// centre, then sqrt2 further to the corner; centred, that is w/sqrt2 and h/sqrt2.
+export function radialGradientShape(w = SVG_WIDTH, h = SVG_HEIGHT, centre) {
+  const c = cleanCentre(centre)
+  const cx = w * c.x / 100, cy = h * c.y / 100
+  const rx = Math.max(cx, w - cx) * Math.SQRT2, ry = Math.max(cy, h - cy) * Math.SQRT2
+  return { cx, cy, r: rx, scaleY: ry / rx }
 }
 
 // Standalone, paste-ready SVG for a linear or radial gradient. Conic has no SVG
 // gradient element, so callers only offer SVG for linear and radial. SVG
 // gradients interpolate in sRGB only, so an OKLCH gradient is exported as sRGB
 // stops sampled every 5% along the OKLCH path.
-export function gradientSvg(type, angle, stops, space = 'srgb') {
+export function gradientSvg(type, angle, stops, space = 'srgb', centre) {
   const source = space === 'oklch' ? sampleStopsOklch(stops, 5) : stops
   const stopEls = [...source]
     .sort((a, b) => a.position - b.position)
@@ -66,7 +71,7 @@ export function gradientSvg(type, angle, stops, space = 'srgb') {
     .join('\n')
   let def
   if (type === 'Radial') {
-    const { cx, cy, r, scaleY } = radialGradientShape()
+    const { cx, cy, r, scaleY } = radialGradientShape(SVG_WIDTH, SVG_HEIGHT, centre)
     const transform = `translate(${num(cx)} ${num(cy)}) scale(1 ${num(scaleY, 6)}) translate(${num(-cx)} ${num(-cy)})`
     def = `    <radialGradient id="grad" gradientUnits="userSpaceOnUse" cx="${num(cx)}" cy="${num(cy)}" r="${num(r)}" gradientTransform="${transform}">\n${stopEls}\n    </radialGradient>`
   } else {

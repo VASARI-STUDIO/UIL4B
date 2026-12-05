@@ -216,6 +216,7 @@ export function designTokens(design, { scope = 'system' } = {}) {
       stops: d.gradient.stops.map((s) => ({ color: lower(s.color), position: s.position })),
       angle: d.gradient.angle,
       ...(d.gradient.type === 'Mesh' ? { mesh: d.gradient.mesh, space: d.gradient.space } : {}),
+      ...(d.gradient.centre ? { centre: d.gradient.centre } : {}),
       type: ['Linear', 'Radial', 'Conic', 'Mesh'].includes(d.gradient.type) ? d.gradient.type : 'Linear',
     })
   }
@@ -289,7 +290,7 @@ function cssValue(token) {
     case 'dimension':
       return isFontSize(token) ? { value: remOf(v.value), note: `${v.value}px` } : { value: `${v.value}${v.unit}`, note: '' }
     case 'fontFamily': return { value: v.map((f, i) => (i === 0 ? `"${String(f).replace(/["\\]/g, '')}"` : f)).join(', '), note: '' }
-    case 'gradient': return { value: gradientCss(v.type, v.angle, v.stops, v.mesh, v.space).replace(/#[0-9A-F]{6}/g, lower), note: '' }
+    case 'gradient': return { value: gradientCss(v.type, v.angle, v.stops, v.mesh, v.space, v.centre).replace(/#[0-9A-F]{6}/g, lower), note: '' }
     case 'duration': return { value: `${v.value}${v.unit}`, note: '' }
     case 'cubicBezier': return { value: `cubic-bezier(${v.join(', ')})`, note: '' }
     default:

@@ -155,7 +155,7 @@ for (const screen of SCREENS) {
       await expect(page.getByRole('button', { name: 'Tints of stop 1 (Pro)', exact: true })).toBeVisible()
       await openMore(page)
       await expect(genOf(page).locator('.grd-gen-pro')).toHaveCount(2)
-      await expect(genOf(page).getByRole('button', { name: 'Base colour (Pro)' })).toHaveAttribute('aria-disabled', 'true')
+      await expect(genOf(page).getByRole('button', { name: 'Base colour (Pro)' })).not.toHaveAttribute('aria-disabled', /.*/)
     })
   })
 }

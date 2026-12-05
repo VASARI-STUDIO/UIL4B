@@ -12,7 +12,7 @@
 //   3. An empty name is refused in words under the field, on both tools.
 //   4. Copy link writes the share URL (no `gn` while the gradient is unnamed);
 //      Copy CSS and Copy Tailwind write the snippet; Download SVG is
-//      aria-disabled with its reason for Conic and works for Linear.
+//      absent for Conic and works for Linear.
 //   5. The browser-held "Submit for review" is gone (see also spec 14); the
 //      menu's Community row submits to the account's review queue instead.
 //   6. The gallery: a signed-out visitor with gradients left in this browser by
@@ -43,10 +43,8 @@
 //       -> "an empty name on the palette is refused ..."
 //   GradientGenerator.jsx copyLink: add `, name: 'x'` to the gradientToolUrl argument
 //       -> "Copy link writes the share URL, and leaves gn off while the gradient has no name"
-//   SaveShareMenu.jsx: remove `aria-disabled={disabled || undefined}`
-//       -> "Download SVG is aria-disabled with its reason on a Conic gradient"
-//   GradientGenerator.jsx downloadSvg: remove the `if (type === 'Conic') return` line AND
-//     the `disabled`/`reason` props on its row -> same test
+//   GradientGenerator.jsx: draw the Download SVG row whatever `svgAvailable` says
+//       -> "Download SVG is absent on a Conic gradient"
 //   SaveShareMenu.jsx: `closeRef.current?.('escape')` -> `closeRef.current?.('outside')`
 //       -> "Escape closes the menu and focus goes back to the trigger"
 //   GradientGallery.jsx: make the signed-out note render `readLegacyGradientSubmissions()`
@@ -436,27 +434,13 @@ test.describe('share and export rows on the gradient', () => {
     expect(await readClipboard(page)).toBe(TAILWIND_SNIPPET)
   })
 
-  // MUTATION: see the header ("SaveShareMenu.jsx: remove aria-disabled").
-  test('Download SVG is aria-disabled with its reason on a Conic gradient, and pressing it does nothing', async ({ page }) => {
-    watch(page, 'visitor on a conic gradient looking at Download SVG')
-    const downloads = []
-    page.on('download', (d) => downloads.push(d))
+  // MUTATION: see the header (draw the Download SVG row whatever svgAvailable says).
+  test('Download SVG is absent on a Conic gradient', async ({ page }) => {
+    watch(page, 'visitor on a conic gradient looking at the export rows')
     await go(page, HANDOFF_CONIC)
     await saveButton(page).click()
-    const row = menuOf(page).getByRole('button', { name: /Download SVG/ })
-    await expect(row).toHaveAttribute('aria-disabled', 'true')
-    // The reason is text on the page and the row points at it, not a tooltip alone.
-    const reasonId = await row.getAttribute('aria-describedby')
-    expect(reasonId).toBeTruthy()
-    await expect(page.locator(`#${reasonId}`)).toHaveText("SVG can't draw a conic gradient")
-    await expect(row).toHaveAccessibleDescription("SVG can't draw a conic gradient")
-    // Still reachable by keyboard: aria-disabled, not the disabled attribute.
-    expect(await row.evaluate((el) => el.disabled), 'the disabled attribute would drop the row from the tab order').toBe(false)
-
-    await row.click({ force: true }) // Playwright treats aria-disabled as unclickable; a real press still lands
-    await expect(menuOf(page), 'a disabled row must not close the menu').toBeVisible()
-    await expect(page.locator('#ui-login-title'), 'a disabled row must not ask for an account').toHaveCount(0)
-    expect(downloads).toHaveLength(0)
+    await expect(menuOf(page).getByRole('button', { name: /Copy CSS/ })).toBeVisible()
+    await expect(menuOf(page).getByRole('button', { name: /Download SVG/ }), 'conic has no SVG form, so the row is not drawn').toHaveCount(0)
   })
 
   test('Download SVG on a Linear gradient is not disabled and a signed-in member gets the file', async ({ page }) => {
