@@ -90,9 +90,11 @@ export function typoLimit(word) {
 /**
  * The lookups the search needs from the word lists: a word's synonyms and the correction
  * for a misspelt word. `groups` is an array of arrays of terms; `vocabulary` is a
- * space-separated string, most common word first.
+ * space-separated string, most common word first. `confident` is an optional
+ * `(words, { isKnown }) => { correctedFrom, to, words } | null`, the confident typo
+ * correction (see iconSearchScore.js); without it nothing is ever corrected with confidence.
  */
-export function buildLexicon({ groups = [], vocabulary = '' } = {}) {
+export function buildLexicon({ groups = [], vocabulary = '', confident = null } = {}) {
   const termGroups = new Map()
   groups.forEach((group, gi) => {
     for (const term of group) {
@@ -152,7 +154,10 @@ export function buildLexicon({ groups = [], vocabulary = '' } = {}) {
     return best ? best.cand : ''
   }
 
-  return { synonymsOf, known, correct }
+  /** The query with a rare word swapped for a far commoner near one, or null. */
+  const confidentCorrection = (words) => (confident ? confident(words, { isKnown: known }) : null)
+
+  return { synonymsOf, known, correct, confidentCorrection }
 }
 
 let lexiconPromise = null
@@ -164,9 +169,21 @@ let lexiconLoaded = null
  */
 export function loadLexicon() {
   if (!lexiconPromise) {
-    lexiconPromise = import('../data/iconLexicon.js')
-      .then((m) => {
-        lexiconLoaded = buildLexicon({ groups: m.ICON_SYNONYM_GROUPS, vocabulary: m.ICON_VOCABULARY })
+    // The frequency table and the correction rule are their own chunks, loaded with the word lists.
+    // If either cannot be fetched the lists still load, only without confident correction.
+    lexiconPromise = Promise.all([
+      import('../data/iconLexicon.js'),
+      import('../data/iconWordFrequency.js').catch(() => null),
+      import('./iconSearchScore.js').catch(() => null),
+    ])
+      .then(([m, freq, score]) => {
+        lexiconLoaded = buildLexicon({
+          groups: m.ICON_SYNONYM_GROUPS,
+          vocabulary: m.ICON_VOCABULARY,
+          confident: freq && score
+            ? (words, opts) => score.confidentCorrection(words, freq.ICON_WORD_FREQUENCY, opts)
+            : null,
+        })
         return lexiconLoaded
       })
       .catch(() => { lexiconPromise = null; return null })
@@ -363,14 +380,23 @@ function asker(scopeKey, fetchIds) {
  *   packOrder preferred pack order for ranking
  *   lexicon   the loaded word lists, or omitted to load them
  *
- * Resolves { ids, correction, requests }. `correction` is a corrected spelling to offer,
- * and only when nothing else matched; when something did, the corrected spelling's icons
- * are already in `ids`, last. `requests` counts the fetchIds calls this search made or
- * would have made, never above MAX_SEARCH_REQUESTS.
+ *   exact     true to search the words as typed, with no confident correction
+ *
+ * Resolves { ids, correction, correctedFrom, to, sources, requests }.
+ *   correctedFrom, to  the typed and the corrected query, as phrases, when a confident correction
+ *                      ran; '' for both otherwise. A rare word near a far commoner one
+ *                      ("calender", "calendar") is corrected even when icons named as typed
+ *                      exist, and `ids` then holds the corrected answer instead of the typed
+ *                      one. If the corrected query finds nothing, nothing is corrected.
+ *   correction         a corrected spelling to offer, and only when nothing else matched; when
+ *                      something did, the corrected spelling's icons are already in `ids`, last
+ *   sources            the answers ids were ranked from, for rankScored (iconSearchScore.js)
+ *   requests           the fetchIds calls this search made or would have made, never above
+ *                      MAX_SEARCH_REQUESTS
  */
-export async function searchIcons({ query, scopeKey = '', fetchIds, packOrder = [], lexicon } = {}) {
+export async function searchIcons({ query, scopeKey = '', fetchIds, packOrder = [], lexicon, exact = false } = {}) {
   const words = tokenise(query)
-  if (!words.length) return { ids: [], correction: '', requests: 0 }
+  if (!words.length) return { ids: [], correction: '', correctedFrom: '', to: '', sources: [], requests: 0 }
   const ask = asker(scopeKey, fetchIds)
   const quiet = (p) => p.catch(() => [])
 
@@ -383,23 +409,34 @@ export async function searchIcons({ query, scopeKey = '', fetchIds, packOrder = 
   const stemAnswer = stem ? quiet(ask(stem.query)) : null
 
   const lex = lexicon || await loadLexicon()
-  const used = 1 + (stem ? 1 : 0)
+  // A confident correction is asked for whatever the typed words found, and takes a request.
+  const confident = exact || !lex?.confidentCorrection ? null : lex.confidentCorrection(words)
+  const fixAnswer = confident ? quiet(ask(confident.words.join(' '))) : null
+  const used = 1 + (stem ? 1 : 0) + (confident ? 1 : 0)
   // A synonym that spells the singular again is the same request; it must not take a slot.
   const stemKey = stem ? [...stem.words].sort().join(' ') : ''
-  const synonyms = synonymVariants(words, lex)
+  // Synonyms are of the corrected words when there is a correction, so they are ready if it holds.
+  const synonyms = synonymVariants(confident ? confident.words : words, lex)
     .filter((v) => [...v.words].sort().join(' ') !== stemKey)
     .slice(0, Math.max(0, MAX_SEARCH_REQUESTS - used))
   const synonymAnswers = synonyms.map((v) => quiet(ask(v.query)))
 
-  const [literalIds, stemIds, ...synonymIds] = await Promise.all([literalAnswer, stemAnswer || [], ...synonymAnswers])
-  const sources = [{ ...literal, ids: literalIds }]
-  if (stem) sources.push({ ...stem, ids: stemIds })
+  const [literalIds, stemIds, fixIds, ...synonymIds] = await Promise.all([literalAnswer, stemAnswer || [], fixAnswer || [], ...synonymAnswers])
+  const corrected = !!confident && fixIds.length > 0
+  const sources = []
+  if (corrected) {
+    // The corrected words stand in for the typed ones, so they rank as typed.
+    sources.push({ kind: 'literal', words: confident.words, query: confident.to, ids: fixIds })
+  } else {
+    sources.push({ ...literal, ids: literalIds })
+    if (stem) sources.push({ ...stem, ids: stemIds })
+  }
   synonyms.forEach((v, i) => sources.push({ ...v, ids: synonymIds[i] }))
 
   let requests = used + synonyms.length
   const total = new Set(sources.flatMap((s) => s.ids)).size
   let correction = ''
-  if (total < TYPO_BELOW && requests < MAX_SEARCH_REQUESTS) {
+  if (!corrected && total < TYPO_BELOW && requests < MAX_SEARCH_REQUESTS) {
     const fix = correctQuery(words, lex)
     if (fix) {
       requests += 1
@@ -410,7 +447,14 @@ export async function searchIcons({ query, scopeKey = '', fetchIds, packOrder = 
       }
     }
   }
-  return { ids: rankIds(sources, packOrder), correction, requests }
+  return {
+    ids: rankIds(sources, packOrder),
+    correction,
+    correctedFrom: corrected ? confident.correctedFrom : '',
+    to: corrected ? confident.to : '',
+    sources,
+    requests,
+  }
 }
 
 // ── Lists searched in the browser ───────────────────────────────────────────

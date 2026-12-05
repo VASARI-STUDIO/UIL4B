@@ -77,12 +77,12 @@ const byQuery = (table) => async (url) => {
   return { ok: true, json: async () => ({ icons: table[q] || [] }) }
 }
 
-test('a synonym always adds its icons, and a typo with no match offers the corrected word', async () => {
+test('a synonym always adds its icons, and a confident typo is searched as the corrected word', async () => {
   clearSearchCache()
   const synonyms = await searchGroupLibrary('bin', 'anon', { fetchImpl: byQuery({ bin: ['tabler:binary'], trash: ['lucide:trash'] }) })
   assert.deepEqual(synonyms, { refs: ['lucide:trash', 'tabler:binary'], synonym: '' })
   const typo = await searchGroupLibrary('calender', 'anon', { fetchImpl: byQuery({ calendar: ['lucide:calendar'] }) })
-  assert.deepEqual(typo, { refs: [], synonym: 'calendar' })
+  assert.deepEqual(typo, { refs: ['lucide:calendar'], synonym: '' })
 })
 
 test('a short query never reaches the network', async () => {
