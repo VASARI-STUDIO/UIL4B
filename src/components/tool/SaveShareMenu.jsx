@@ -32,9 +32,11 @@ import '../../styles/deferred/save-share-menu.css'
 //   dismiss        true: this component closes itself on Escape and on a press
 //                  outside it (a tool that has its own dismiss layer leaves it false)
 //   triggerRef     the button that opened it; a press on it is not "outside"
-//   focusOnOpen    true: focus moves in when it opens (the name field with its
-//                  text selected, or the dialog itself on a touch screen so no
-//                  keyboard opens uninvited)
+//   focusOnOpen    true: the name's text is selected as focus moves in. Focus
+//                  always moves in when the menu opens (the name field, or the
+//                  dialog itself on a touch screen so no keyboard opens
+//                  uninvited), and goes back to whatever opened it when it
+//                  closes, unless the person has already put it somewhere else.
 //   selectOnFocus  select the whole name when the field takes focus, so typing
 //                  replaces a prefilled name
 export default function SaveShareMenu({
@@ -50,15 +52,23 @@ export default function SaveShareMenu({
   const closeRef = useRef(onClose)
   useEffect(() => { closeRef.current = onClose })
 
+  // In on open, back out on close (WCAG 2.4.3). The opener is whatever held
+  // focus as the menu mounted: the toolbar button that was pressed.
+  const selectRef = useRef(focusOnOpen)
   useEffect(() => {
-    if (!focusOnOpen) return
+    const opener = document.activeElement
     const coarse = typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches
     if (coarse) dialogRef.current?.focus({ preventScroll: true })
     else {
       inputRef.current?.focus({ preventScroll: true })
-      inputRef.current?.select()
+      if (selectRef.current) inputRef.current?.select()
     }
-  }, [focusOnOpen])
+    return () => {
+      const now = document.activeElement
+      const lost = !now || now === document.body || !now.isConnected
+      if (lost && opener instanceof HTMLElement && opener !== document.body && opener.isConnected) opener.focus({ preventScroll: true })
+    }
+  }, [])
 
   // A refused name sends the person back to the field to fix it.
   useEffect(() => {
@@ -134,7 +144,7 @@ export default function SaveShareMenu({
         </div>
         {note && !nameError && <p className="plb-menu-note" role="status">{note}</p>}
         {nameError && <p className="plb-menu-error" id="ssm-name-error" role="alert" key={pressed}>{nameError}</p>}
-        {saveError && <SaveRefusal message={saveError} testId={refusalTestId} />}
+        {saveError && <SaveRefusal message={saveError} testId={refusalTestId} replaceBelow={projects.length > 0} />}
         {projects.length > 0 && (
           <>
             <div className="plb-menu-sub">Overwrite existing</div>

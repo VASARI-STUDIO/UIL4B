@@ -164,7 +164,6 @@
 .ck .report-problem { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0; font-family: inherit; font-size: 13.5px; color: var(--v3-sec); text-decoration: underline; text-underline-offset: 3px; }
 @media (hover: hover) { .ck .report-problem:hover { color: var(--v3-ink); } }
 /* Mono: the key name a developer has to type exactly. */
-.ck .ck-nokey code { font-family: var(--mono); font-size: 14px; overflow-wrap: anywhere; }
 
 /* ── Pills: one ink pill per state (52px), outline pills 48px with the chroma ring ── */
 .ck-go { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; padding: 0 6px 0 22px; border-radius: 999px; background: var(--v3-ink); color: var(--v3-on-ink); font-size: 16px; font-weight: 500; line-height: 1.2; transition: background-color 150ms ease, transform 120ms var(--ck-ease); }

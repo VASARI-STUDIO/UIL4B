@@ -247,7 +247,7 @@ test.describe('the project cap', () => {
     await menuOf(page).getByRole('button', { name: 'Save', exact: true }).click()
 
     const refusal = page.getByTestId('gradient-save-refusal')
-    await expect(refusal).toContainText('Free plan saves up to 3 projects')
+    await expect(refusal).toContainText('You’ve used all 3 free projects')
     await expect(refusal.getByRole('link', { name: 'See what Pro adds' })).toHaveAttribute('href', '/plans')
     await expect(toastOf(page)).toHaveCount(0)
     expect(await storedProjects(page)).toHaveLength(3)

@@ -13,9 +13,9 @@ test('login dialog focuses, traps keyboard navigation, labels fields and restore
   await expect(google).toBeFocused()
   await expect(dialog.getByLabel('Email')).toBeVisible()
   // Step 1 is Google and the email; the password field comes with Continue.
-  await expect(dialog.getByLabel('Password')).toHaveCount(0)
+  await expect(dialog.getByLabel('Password', { exact: true })).toHaveCount(0)
   await continueWithEmail(page, dialog)
-  await expect(dialog.getByLabel('Password')).toBeVisible()
+  await expect(dialog.getByLabel('Password', { exact: true })).toBeVisible()
   await expect.poll(() => page.evaluate(() => document.documentElement.style.overflow)).toBe('hidden')
 
   const close = dialog.getByRole('button', { name: 'Close' })

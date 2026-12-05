@@ -58,7 +58,7 @@ function dropCleared(ref) {
   ref.current = null
 }
 
-export default function AnimationBuilder({ toast }) {
+export default function AnimationBuilder({ toast, onHold }) {
   const gatedDownload = useGatedDownload()
   const [frames, setFrames] = useState([]) // { id, name, url, img, w, h }
   const [selected, setSelected] = useState(0)
@@ -77,6 +77,8 @@ export default function AnimationBuilder({ toast }) {
   const [announce, setAnnounce] = useState('')
   const [dragFrom, setDragFrom] = useState(null)
   const canvasRef = useRef(null)
+  const holds = frames.length > 0
+  useEffect(() => { onHold?.(holds) }, [holds, onHold])
   // One token per run. Cancel (and unmount) bumps it, and so does every new run,
   // so a run can only ever act while it is the latest one. A shared boolean,
   // which the next run reset to false, let a cancelled run wake up and encode.
@@ -332,7 +334,7 @@ export default function AnimationBuilder({ toast }) {
       setEngineFailed(true)
       // A core that fails its pinned SHA-256 was never run; say that, not "offline".
       toast(err?.name === 'IntegrityError'
-        ? 'The converter engine that arrived did not match its pinned fingerprint, so it was not run. Try again later, or use the Image tab.'
+        ? 'The converter download failed a safety check, so it was not run. Try again later, or use the Image tab.'
         : 'Could not load the converter engine. Check your connection or try the Image tab.', 'error')
       return
     }

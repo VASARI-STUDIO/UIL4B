@@ -156,7 +156,7 @@ export function buildSemanticSheetLayout(design, { projectName = 'Design System'
   const footY = SHEET.height - 52
   text(`Measured on the page colour: light ${GROUNDS.light}, dark ${GROUNDS.dark}. Text needs 4.5:1; icons, borders and the focus ring need 3:1 (WCAG 2.2).`, M, footY, 400, FLOOR_PX, MUTED)
   // The free-tier credit, placed as on the style guide sheet. The sheet is a Pro file, so the runner passes watermark false.
-  if (watermark) text('Made with UIL4B', SHEET.width - M, footY, 400, FLOOR_PX, MUTED, { align: 'right' })
+  if (watermark) text('Made with UI L4B', SHEET.width - M, footY, 400, FLOOR_PX, MUTED, { align: 'right' })
   return ops
 }
 
