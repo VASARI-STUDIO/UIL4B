@@ -145,12 +145,15 @@ for (const vp of VIEWPORTS) {
             small: [...document.querySelectorAll('.srf *')].filter((el) => [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()) && getComputedStyle(el).display !== 'none' && parseFloat(getComputedStyle(el).fontSize) < 12).length,
           }
         })
-        expect(m.links.length, 'the topic links are missing').toBeGreaterThanOrEqual(4)
-        // MUTATION: put `flex-wrap: wrap` back on `.srf .lidx-topics` and drop
-        // `white-space: nowrap` from its links (surface.css): at 390 the last
-        // link drops to a second row and this fails on the differing tops.
+        // Under 768 the bar is five chips, "Using UI L4B" included, in two rows (three over two);
+        // from 768 it is one line.
+        const phone = vp.width < 768
+        expect(m.links.length, 'the topic links are missing').toBeGreaterThanOrEqual(phone ? 5 : 4)
+        const rows = new Set(m.links.map((l) => Math.round(l.top)))
+        expect(rows.size, phone ? 'the topic chips are not in two rows' : 'the topic links are not on one line').toBe(phone ? 2 : 1)
+        // MUTATION: drop `white-space: nowrap` from the bar's links (surface.css):
+        // a label wraps inside its chip and the `lines` check below fails.
         for (const l of m.links) {
-          expect(Math.abs(l.top - m.links[0].top), 'the topic links are not on one line').toBeLessThanOrEqual(1)
           expect(l.lines, 'a topic label wraps').toBe(1)
           // MUTATION: set `min-height: 32px` on `.srf .lidx-topics a`.
           expect(l.height, 'a topic target is under 44px').toBeGreaterThanOrEqual(44)
