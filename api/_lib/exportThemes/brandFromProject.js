@@ -284,6 +284,11 @@ export function projectToBrand(input) {
   try {
     const brand = build({ design, projectName, date });
     loadBrand(brand, null);  // contrast, ids and shape: throws if any rule is missed
+    // The brand paths the project wrote itself: the slot edition prints these as written and boxes only the rest (applyPlaceholders).
+    // Not part of the brand data (whose shape is closed), so it is set after the check and kept out of enumeration.
+    const own = ownWords(cleanDesign(design));
+    const ownCopy = [...(brand.name !== 'Your brand' ? ['name'] : []), ...(own.description ? ['description', 'product'] : [])];
+    Object.defineProperty(brand, 'ownCopy', { value: Object.freeze(ownCopy), enumerable: false })
     return brand;
   } catch (e) {
     if (e instanceof BrandInputError) throw e;
