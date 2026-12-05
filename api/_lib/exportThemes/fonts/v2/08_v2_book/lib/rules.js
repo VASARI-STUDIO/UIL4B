@@ -91,18 +91,31 @@ export function col(theme, name, fallback) {
   const r = sheet(theme);
   if (!r) return fallback;
   const c = [...r.colours, ...(r.neutrals || [])].find((x) => x.name.toLowerCase() === String(name).toLowerCase());
+  if (!c && theme.source) return fallback !== undefined ? fallback : (theme.colours || []).find((x) => x.name.toLowerCase() === String(name).toLowerCase())?.hex;
   if (!c) throw new Error(`rules sheet: no colour named ${name} (have ${[...r.colours, ...(r.neutrals || [])].map((x) => x.name).join(', ')})`);
   return c.hex;
 }
 
 // rule(theme, key): a rule sentence the page prints, as <span data-rule="key">text</span>. The key is a rules.say key,
 // or `job.<Colour>` for a colour's job sentence. Throws on an unknown key. No rules: returns `fallback` ('' if none), as plain text.
+// Job sentences for a project's own colours, by the role lib/brand/palette.js gave each.
+const BRAND_JOB = { ground: 'The ground most pages sit on.', ink: 'Text, lines and the mark.', second: 'Panels and the second dark.', accent: 'Actions and the one highlight on a page.', highlight: 'The one highlight on a page.', other: 'A supporting colour, used sparingly.' };
+
+// With a brand applied (theme.source set), an unknown colour or job falls back to the brand's own colours instead of throwing.
 export function rule(theme, key, fallback = '') {
   const r = sheet(theme);
   if (!r) return fallback;
   let text;
   if (/^job\./.test(key)) {
     const c = r.colours.find((x) => x.name.toLowerCase() === key.slice(4).toLowerCase() && x.of == null);
+    if (theme.source) {
+      // a project's brand is applied: its colours are its own (even one that shares a sheet colour's name), so the job is the
+      // role the brand gives it ("Actions and links"), else the role lib/brand/palette.js assigned, else a plain line
+      const bc = (theme.colours || []).find((x) => x.name.toLowerCase() === key.slice(4).toLowerCase());
+      const own = bc && bc.role && !BRAND_JOB[bc.role] ? String(bc.role).trim() : '';
+      text = own ? own.replace(/\.?$/, '.') : fallback || BRAND_JOB[bc && bc.role] || BRAND_JOB.other;
+      return `<span data-rule="${esc(key)}">${esc(text)}</span>`;
+    }
     if (!c) throw new Error(`rules sheet: no job for ${key.slice(4)}`);
     text = c.job;
   } else {

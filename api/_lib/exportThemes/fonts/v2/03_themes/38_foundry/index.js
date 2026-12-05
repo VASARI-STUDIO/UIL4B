@@ -3,7 +3,7 @@
 // Colours: the data block below is the only place a demo hex is written. Pages and hooks read tk(theme), which resolves
 // colours from theme.colours and theme.roles, and every sentence a page prints comes from theme.brand.
 import { rect, t, hr, pill, button, logo, esc, textOn } from '../../08_v2_book/lib/blocks.js';
-import { C, tk, sharePct } from './tokens.js';
+import { C, tk, sharePct, swapSample } from './tokens.js';
 import { ramp } from '../../08_v2_book/lib/tones.js';
 import { col, rule, money as moneyOf } from '../../08_v2_book/lib/rules.js';
 import { pages as appPages, divider, credit } from './pages.js';
@@ -279,6 +279,12 @@ const RULES = {
     print: 'Print is one colour: Ledger on Paper.',
     roles: 'Every colour token is a step on the scales.',
   },
+  // Sample-brand tokens: none may reach a customer's export (08_v2_book/check_brand_leak.mjs). Colour names are case-sensitive so plain 'paper' or 'clay' in copy is not a hit.
+  sample: [
+    { re: '\\b(Ledger|Paper|Clay|Fern|Lime|Marigold)\\b', flags: '', label: 'colour names' },
+    'Harlow Joinery', 'Mende Studio', 'Okoro Print', 'Priya Nair',
+    { re: '\\bBAS\\b', flags: '', label: 'BAS' }, 'set aside', 'set-aside', 'lodge', 'sole trader', 'This quarter',
+  ],
 };
 
 // theme.roles and the grounds below come from the sheet by step name, so p11, p13 and every token a page draws can never disagree.
@@ -411,12 +417,22 @@ export default {
     },
   },
   hooks: {
-    mark, device, wheel, digital, phone, print, social, imagery,
-    divider,
-    pages: {
+    mark, wheel,
+    // BL1a: with a brand applied, the sample app's words and clients pass through swapSample (tokens.js); the unbranded book is untouched
+    ...Object.fromEntries(Object.entries({ device, digital, phone, print, social, imagery }).map(([k, fn]) => [k, (P, ...a) => swapSample(fn(P, ...a), P.theme)])),
+    divider: (theme, ...a) => swapSample(divider(theme, ...a), theme),
+    pages: Object.fromEntries(Object.entries({
       ...appPages,
       cover(theme, size, ctx) { return coverPage(theme, size, ctx); },
-    },
+    }).map(([k, fn]) => [k, (theme, ...a) => swapSample(fn(theme, ...a), theme)])),
+  },
+  // BL1a: what a customer's book calls the pages that are about the sample app, and the mark notes that speak of Quarterday's own mark.
+  // The brand's own copy (b.copy) still wins: these only fill what the project leaves empty.
+  fromBrand({ theme: t }) {
+    return {
+      pagelist: { ...t.pagelist, TITLES: { ...t.pagelist.TITLES, mark: 'The mark', 'type-use': 'The item list, annotated', states: 'One card in five states', money: 'Money, dates and periods', print: 'The printed sheet', misuse: 'Ways to break it' } },
+      markGrid: { ...t.markGrid, note: 'One quarter carries the highlight.' },
+    };
   },
   // rings are retired (rules.rings is solid): the shared .ring gradient is switched off; a pill keeps its hairline, a panel its border
   css: () => '.ring::before{content:none;background:none}',

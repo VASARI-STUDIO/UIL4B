@@ -355,7 +355,7 @@ const palette = page((P, B, a4, ctx, theme) => {
   }
   const sy = a4 ? 920 : 472, sh = a4 ? 128 : 176, X = B.x + 32, W = B.w - 64;
   s += pnl(P, B.x, sy, B.w, sh);
-  const sliver = cs.find((c) => sharePct(c.share, tot) === '<1%'); // Lime: too thin to hold a label, so its share and its note ride the heading row
+  const sliver = cs.find((c) => sharePct(c.share, tot) === '<1%') || [...cs].sort((a, b) => a.share - b.share)[0]; // a project's palette may have no sub-1% colour, so the smallest share stands in. Lime: too thin to hold a label, so its share and its note ride the heading row
   s += t(P, { x: X, y: sy + (a4 ? 14 : 20), size: 12, c: 'quiet', h: 'Share of use' });
   // the Free edition has no section openers, so its note is the sheet's own sentence; the full book names the opener exception
   s += t(P, ctx.free ? { right: X + W, y: sy + (a4 ? 14 : 20), size: 12, c: 'quiet', html: `${esc(sliver.name)} ${esc(sharePct(sliver.share, tot))}. ${rule(theme, 'highlight')}` } : { right: X + W, y: sy + (a4 ? 14 : 20), size: 12, c: 'quiet', h: `${sliver.name} ${sharePct(sliver.share, tot)}: at most one highlight a page, openers excepted` });
@@ -799,7 +799,7 @@ const social = page((P, B, a4, ctx, theme) => {
       return;
     }
     s += logo(P, 'symbol', { x: x + 16, y: y + 14, h: 28, fg: C.ledger });
-    s += t(P, { x: x + 52, y: y + 12, size: 12, wt: 500, h: 'quarterday' }) + t(P, { x: x + 52, y: y + 28, size: 12, c: 'quiet', h: 'Sponsored' });
+    s += t(P, { x: x + 52, y: y + 12, size: 12, wt: 500, h: theme.brand.name.toLowerCase().replace(/[^a-z0-9]+/g, '') }) + t(P, { x: x + 52, y: y + 28, size: 12, c: 'quiet', h: 'Sponsored' });
     s += rect(P, { x: x + 16, y: y + ih, w: 384, h: 384, st: `transform:scale(${k});transform-origin:0 0`, html: post1 });
     s += t(P, { x: x + 16, y: y + ih + 384 * k + 12, w: fw - 32, size: 12, c: 'quiet', h: bd.line });
     const spec = k < 1 ? `Post, 1:1, 1080 x 1080 px, shown at ${Math.round(k * 100)}%` : '1080 x 1080 px. At most one highlight per post.';
@@ -1388,7 +1388,7 @@ const assets = page((P, B, a4, ctx, theme) => {
     alt: (b, z) => {
       const ts = Math.min(96, z.h), y = z.y + Math.round((z.h - ts) / 2), m = Math.round(ts * 0.5), o = Math.round((ts - m) / 2);
       s += rect(P, { x: z.x, y, w: ts, h: ts, bg: K.ink, r: 12, html: `<div class="a" style="left:${o}px;top:${o}px">${mk(m, K.paper, K.paper, 'alt')}</div>` });
-      s += t(P, { f: 'm', x: z.x + ts + 16, y, w: z.w - ts - 16, size: 12, h: 'alt="Quarterday mark. A circle cut into four quarters, one filled."' });
+      s += t(P, { f: 'm', x: z.x + ts + 16, y, w: z.w - ts - 16, size: 12, h: theme.source ? `alt="${theme.brand.name} mark."` : 'alt="Quarterday mark. A circle cut into four quarters, one filled."' });
     },
     aspect: (b, z) => {
       // three frames to scale, each named with its pixel size inside it and edged in Ledger, so none is a grey void; the story frame reads sideways
@@ -1421,7 +1421,7 @@ const assets = page((P, B, a4, ctx, theme) => {
   };
   [
     ['icon', 'Icon', 'App icon, 1024 x 1024 px, shown at 96, 48 and 24.'],
-    ['gradient', 'Gradient', 'Quarterday has no gradients. A blend is drawn as seven hard steps.'],
+    ['gradient', 'Gradient', `${theme.brand.name} has no gradients. A blend is drawn as seven hard steps.`],
     ['d3', '3D', 'The mark as a coin. Flat fills, no shading, no light source.'],
     ['emoji', 'Emoji', 'One emoji for each status, always beside the words.'],
     ['alt', 'Alt text', 'Say what the picture shows, then stop.'],
