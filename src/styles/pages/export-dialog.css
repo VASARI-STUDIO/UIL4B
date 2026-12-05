@@ -265,9 +265,11 @@
 .xd-fn-h{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .xd-fn-t{flex:none;white-space:nowrap}
 .xd-holds{display:block}
-/* The wide dock sets the status beside the buttons, so the download line keeps to two lines there: the tick, "Downloaded" and the name, then what the zip holds. The dock keeps its height and the button stays put. */
-.xd[data-layout="rail"] :is(.xd-done-l,.xd-fn){display:inline-flex;vertical-align:bottom}
-.xd[data-layout="rail"] .xd-done-l{margin-right:var(--s-1)}
+/* The wide dock sets the status beside the buttons, so the download line keeps the name on the row with "Downloaded" there, shortened in
+   its middle when it is long, then what the zip holds under it. However wide the font sets, the line stays within the dock's height and the button stays put. */
+.xd[data-layout="rail"] .xd-done{display:flex;flex-wrap:wrap;align-items:center;column-gap:var(--s-1)}
+.xd[data-layout="rail"] .xd-fn{flex:1 1 0}
+.xd[data-layout="rail"] .xd-holds{flex:1 0 100%}
 /* The wide dock is tall enough for the longest status (a download line of three lines), so a notice never changes its height and the buttons stay put. */
 .xd[data-layout="rail"] .xd-dock{min-height:88px}
 /* The status is never cut: it takes the lines it needs and the dock grows (a dock with no status to say has no line). */

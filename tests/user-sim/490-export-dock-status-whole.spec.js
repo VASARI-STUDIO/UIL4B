@@ -157,6 +157,11 @@ test.describe('the wording the dock and the preview use for a Pro file', () => {
     await Promise.all([page.waitForEvent('download'), primaryButton(panel).click()])
     await expect(dockStatus(panel)).toContainText('The zip holds')
     expect(await where(), 'the button keeps its place').toEqual(before)
+    // A wider font must not push the name onto a line of its own (a fourth line outgrows the dock): it stays on the row with
+    // Downloaded, shortened in its middle. Break: drop the rail rule that sets .xd-done as a wrapping flex row.
+    const m = await measure(panel)
+    expect(Math.abs(m.name.top - m.word.top), 'the long name stays on the row with Downloaded').toBeLessThan(6)
+    expect(m.nameCut, 'the long name is shortened in its middle').toBe(true)
   })
 
   test('a Pro account’s line says what the file holds, not what the free tier lacks', async ({ page }) => {
