@@ -24,7 +24,7 @@ const NAMED_3D_INPUTS = ['step', 'iges', 'fbx', 'obj', 'stl'].map((id) => INPUT_
 
 // A title without the site name, whichever end it sits at: tool pages lead with
 // the search phrase ("Type Scale Generator for CSS | UI L4B"), the rest with the
-// brand ("UI L4B | Checkout").
+// brand ("Checkout | UI L4B").
 export function pageName(title) {
   if (!title) return null
   return title.replace(/^UI L4B \| /, '').replace(/ \| UI L4B$/, '').trim() || null
@@ -32,7 +32,7 @@ export function pageName(title) {
 
 // /login in its sign-up form (`?signup=1`). Set at runtime only: the served
 // shell is the log-in page.
-export const LOGIN_SIGNUP_TITLE = 'UI L4B | Create your free account'
+export const LOGIN_SIGNUP_TITLE = 'Create your free account | UI L4B'
 // The sales page's own title; `/` and `/home` share it.
 export const HOME_TITLE = 'UI L4B: your UI and brand kit, from one app'
 
@@ -66,43 +66,43 @@ export const PAGE_TITLES = {
   '/create/font-gallery': 'Google Fonts Gallery for UI Design | UI L4B',
   '/create/icons': 'SVG Icon Library: Recolour and Export Icons | UI L4B',
   '/create/icons/groups': 'Matching SVG Icon Sets for UI Design | UI L4B',
-  '/create/imagery': 'UI L4B | Imagery',
+  '/create/imagery': 'Imagery | UI L4B',
   '/create/icons-emoji': 'SVG Icons and Emoji Library | UI L4B',
   '/discover': 'Discover | UI L4B',
   '/discover/gradients': 'CSS Gradient Library and Ideas | UI L4B',
   '/discover/palettes': 'Color Palette Ideas for UI Design | UI L4B',
   '/learn': 'Learn | UI L4B',
   '/create/alt-text': 'AI Alt Text Generator for Images | UI L4B',
-  '/create/ai-prompt': 'UI L4B | AI Image Prompt Generator',
-  '/create/ai-tools': 'UI L4B | AI Tools',
+  '/create/ai-prompt': 'AI Image Prompt Generator | UI L4B',
+  '/create/ai-tools': 'AI Tools | UI L4B',
   '/create/landing-prompts': 'AI Landing Page Prompts | UI L4B',
   '/discover/prompts': 'AI Website Design Prompts Library | UI L4B',
   '/discover/buttons': 'CSS Button Library: Copy-Ready HTML and CSS | UI L4B',
   '/create/emoji': 'Emoji Library: Copy and Paste Emoji | UI L4B',
   '/create/aspect-ratio': 'Aspect Ratio and Resolution Calculator | UI L4B',
   '/create/box-shadow': 'CSS Box Shadow Generator | UI L4B',
-  '/create/components': 'UI L4B | UI Component Builder',
-  '/create/component-designer': 'UI L4B | Component Designer',
-  '/projects': 'UI L4B | Projects',
-  '/settings': 'UI L4B | Settings',
-  '/login': 'UI L4B | Log in',
-  '/reset-password': 'UI L4B | Link expired',
-  '/plans': 'UI L4B | Pricing & Plans',
-  '/mobile': 'UI L4B | On mobile',
+  '/create/components': 'UI Component Builder | UI L4B',
+  '/create/component-designer': 'Component Designer | UI L4B',
+  '/projects': 'Projects | UI L4B',
+  '/settings': 'Settings | UI L4B',
+  '/login': 'Log in | UI L4B',
+  '/reset-password': 'Link expired | UI L4B',
+  '/plans': 'Pricing & Plans | UI L4B',
+  '/mobile': 'On mobile | UI L4B',
   '/tools': 'Tools | UI L4B',
-  '/checkout': 'UI L4B | Checkout',
-  '/community': 'UI L4B | Community',
-  '/feedback': 'UI L4B | Feedback',
-  '/learn/help': 'UI L4B | Help & Getting Started',
-  '/learn/principles': 'UI L4B | Design Principles',
-  '/info': 'UI L4B | Information Centre',
-  '/seo': 'UI L4B | SEO Specialist',
-  '/privacy': 'UI L4B | Privacy',
-  '/terms': 'UI L4B | Terms',
-  '/credits': 'UI L4B | Credits & Licences',
-  '/sitemap': 'UI L4B | Sitemap',
-  '/admin': 'UI L4B | Admin',
-  '/create/auto-builder': 'UI L4B | Brand Starter',
+  '/checkout': 'Checkout | UI L4B',
+  '/community': 'Community | UI L4B',
+  '/feedback': 'Feedback | UI L4B',
+  '/learn/help': 'Help & Getting Started | UI L4B',
+  '/learn/principles': 'Design Principles | UI L4B',
+  '/info': 'Information Centre | UI L4B',
+  '/seo': 'SEO Specialist | UI L4B',
+  '/privacy': 'Privacy | UI L4B',
+  '/terms': 'Terms | UI L4B',
+  '/credits': 'Credits & Licences | UI L4B',
+  '/sitemap': 'Sitemap | UI L4B',
+  '/admin': 'Admin | UI L4B',
+  '/create/auto-builder': 'Brand Starter | UI L4B',
   '/create/file-converter': 'Image and Video File Converter | UI L4B',
   '/create/3d-converter': '3D Model Converter for STEP, FBX, OBJ and STL | UI L4B',
   ...LEARN_PAGE_TITLES,

@@ -237,7 +237,8 @@ export async function renderThemeExport({ theme, row, format, design, projectNam
   const makeCtx = (...a) => Object.assign(E.makeCtx(...a), { freeEdition: free })
   // Only these two values leave the request. The date defaults, and no brand object from the client reaches the engine.
   const brand = E.projectToBrand({ design, projectName })
-  const slug = brand.slug
+  // brand.slug is namespaced for the engine ("p-saltmarsh-bakery"); file and folder names drop the namespace.
+  const slug = brand.slug.replace(/^p-/, '') || 'brand'
   if (isV2ExportTheme(theme)) return v2Export(E, { theme, format, design, page, brand, free, dir: `${slug}-brand-guidelines-${theme}${tag}` })
   const T = await THEMES[theme]()
   const dirs = { guide: `${slug}-brand-guidelines-${theme}${tag}`, kit: `${slug}-ui-kit-${theme}${tag}` }

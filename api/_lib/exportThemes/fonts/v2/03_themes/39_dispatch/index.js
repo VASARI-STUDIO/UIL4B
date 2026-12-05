@@ -10,33 +10,36 @@ import * as RS1 from './restyle.js';
 import * as RS2 from './restyle2.js';
 import { resetImages, imgCss } from './images.js';
 import { palette } from './palette.js';
+import { quote, invoice, van } from './stage2.js';
 const { divider: _d1, HAIR: _h1, SUNK: _s1, vt: _v1, ...R1 } = RS1;
 const { ...R2 } = RS2;
-const RESTYLE = { ...R1, ...R2, palette, 'type-use': R1.typeUse };
+const RESTYLE = { ...R1, ...R2, van, palette, quote, invoice, 'type-use': R1.typeUse };
 
 const F = (family, weight, file) => ({ family, weight, file });
 
 function device(P, R, kind) {
-  const rs = P.theme.brand.rs, STOPS = rs.stops, sig = STOPS.findIndex(([, ev]) => ev === rs.signalStop);
+  const rs = P.theme.brand.rs, sig = rs.stops.findIndex(([, ev]) => ev === rs.signalStop);
+  const STOPS = kind === 'device' ? [...rs.stops, rs.device.after] : rs.stops;   // the device page adds the stop after the job: Van stock
   const pad = 56, lx = R.x + pad, y0 = R.y + 56, pitch = (R.h - 112) / (STOPS.length - 1);
   let s = rect(P, { x: R.x, y: R.y, w: R.w, h: R.h, bg: C.asphalt });
   s += rect(P, { x: lx - 1, y: R.y + 24, w: 2, h: R.h - 48, bg: C.line });
   STOPS.forEach(([tm, ev, ad], i) => {
     const y = y0 + i * pitch, now = i === sig;
-    s += stopSq(P, lx, y, now ? C.signal : C.line, now ? 16 : 8);
+    s += i === rs.stops.length ? rect(P, { x: lx - 4, y: y - 4, w: 8, h: 8, bd: C.line }) : stopSq(P, lx, y, now ? C.signal : C.line, now ? 16 : 8);   // the stop after the job is an open square
     s += t(P, { f: 'm', x: lx + 32, base: y + 4, size: 16, c: D.ink, h: tm });
     s += t(P, { x: lx + 112, base: y + 4, size: 16, wt: 500, c: D.ink, h: ev });
     s += t(P, { x: lx + 112, base: y + 28, size: 12, c: D.quiet, h: ad });
   });
   if (kind === 'device') {
     const ax = R.x + (P.g.a4 ? 400 : 440), aw = R.x + R.w - 40 - ax;
-    // the callouts sit beside the first stops, and the last one beside the Signal stop
-    const notes = rs.device.notes, at = (k) => (k === notes.length - 1 ? sig : k);
-    notes.map(([k, v], j) => [at(j), k, v]).forEach(([i, k, v]) => {
-      const y = y0 + i * pitch;
+    // the route: one callout per section in this edition, level with the stop it opens (copy: rs.device.stops, by section key)
+    P.ctx.sections.forEach((sc) => {
+      const [i, body] = rs.device.stops[sc.key] || [0, ''], y = y0 + i * pitch;
       s += hr(P, ax, y - 20, aw, D.hair);
-      s += t(P, { f: 'm', x: ax, base: y + 4, size: 12, c: D.quiet, h: k });
-      s += t(P, { f: 'm', x: ax + 56, base: y + 4, size: 12, c: D.ink, h: v });
+      s += t(P, { f: 'm', x: ax, base: y + 4, size: 12, c: D.quiet, h: pad2(sc.n) });
+      s += t(P, { f: 'd', x: ax + 32, base: y + 6, size: 16, line: 24, c: D.ink, h: sc.name });
+      s += t(P, { f: 'm', right: ax + aw, base: y + 4, size: 12, c: D.quiet, h: sc.from === sc.to ? pad2(sc.from) : `${pad2(sc.from)} TO ${pad2(sc.to)}` });
+      s += t(P, { x: ax + 32, y: y + 14, w: aw - 32, size: 16, line: 24, c: D.ink, h: body });
     });
   }
   return s;
@@ -44,7 +47,7 @@ function device(P, R, kind) {
 
 // Wheel: a 24-hour dispatch clock. Hue angle is the clock position (360 degrees is 24 hours); radius is chroma. Neutrals sit on the hub.
 function wheel(P, R, cs) {
-  const g = P.g, r = 200, cx = R.x + R.w / 2, cy = R.y + R.h / 2, font = P.theme.fonts.mono;
+  const g = P.g, r = g.a4 ? 232 : 200, cx = R.x + R.w / 2, cy = R.y + R.h / 2, font = P.theme.fonts.mono;
   const pt = (hue, rad) => { const a = ((hue - 90) * Math.PI) / 180; return [r + 140 + Math.cos(a) * rad, r + 140 + Math.sin(a) * rad]; };
   const S = 2 * (r + 140), o = r + 140;
   let svg = `<svg width="${S}" height="${S}" viewBox="0 0 ${S} ${S}"><circle cx="${o}" cy="${o}" r="${r}" fill="${C.asphalt}"/><circle cx="${o}" cy="${o}" r="${r}" fill="none" stroke="${C.line}" stroke-width="2"/><circle cx="${o}" cy="${o}" r="${r / 2}" fill="none" stroke="${D.hair}" stroke-width="1"/>`;
@@ -65,10 +68,33 @@ function wheel(P, R, cs) {
   return rect(P, { x: cx - S / 2, y: cy - S / 2, w: S, h: S, html: svg });
 }
 
-const TITLES = { who: 'The brand', lines: 'Lines', voice: 'Voice', words: 'Write this, not this', mark: 'The mark', versions: 'Lockups', space: 'Clear space and minimum size', misuse: 'What not to do', palette: 'Brand colours', system: 'Colour system', tints: 'Tint ramps', wheel: 'Colour wheel', pairs: 'Contrast pairs', proportion: 'Proportion', faces: 'Typefaces', weights: 'Weights and characters', scale: 'Type scale', 'type-use': 'Type in use', device: 'The drawn device', grid: 'Layout grid', imagery: 'Imagery', digital: 'On screen', print: 'In print', social: 'In a feed', summary: 'One job card' };
+// Titles the reader sees (STRUCTURES.md, 39_dispatch). The whole map: theme.titles and theme.pagelist.TITLES both read it.
+const TITLES = {
+  cover: 'Cover', contents: 'Job sheet', device: 'The job line',
+  who: 'One electrician', lines: 'The promise', voice: 'Texts, one line each', words: 'Give the minute', quote: 'The quote', digital: 'The job page on a phone',
+  van: 'Van 2, three sides', imagery: 'On the fixtures', 'type-use': 'The job card', grid: 'Card grid, 4 by 6',
+  print: 'The test sheet you keep', invoice: 'The invoice', social: 'Posted after sign-off',
+  mark: 'The E', versions: 'Lockups', space: 'Clear space and minimum sizes', misuse: 'Wrong', palette: 'Six colours, one signal', system: 'Colour roles',
+  faces: 'Archivo and Plex Mono', weights: 'Signed off, three weights', scale: 'Van door to docket', summary: 'The job on one card', contact: 'Unsure? Ask before you print.',
+};
+
+// The page list (STRUCTURES.md, 39_dispatch): the stops on the job line. Front matter first, then one section per stop. To reorder the book, move a
+// section object in SECTIONS and its ids in PRO and FREE (the founder call on Van stock last is open; moving it up changes nothing else).
+const PRO = ['cover', 'contents', 'device',
+  'open-brand', 'who', 'lines', 'voice', 'words', 'quote', 'digital',
+  'open-use', 'van', 'imagery', 'type-use', 'grid',
+  'open-signed', 'print', 'invoice', 'social',
+  'open-stock', 'mark', 'versions', 'space', 'misuse', 'palette', 'system', 'faces', 'weights', 'scale', 'summary', 'contact'];
+const FREE = ['cover', 'contents', 'device', 'who', 'quote', 'type-use', 'mark', 'versions', 'palette', 'system', 'faces', 'contact'];
+const SECTIONS = [
+  { n: 1, name: 'Booked', key: 'brand', ids: ['open-brand', 'who', 'lines', 'voice', 'words', 'quote', 'digital'] },
+  { n: 2, name: 'On site', key: 'use', ids: ['open-use', 'van', 'imagery', 'type-use', 'grid'] },
+  { n: 3, name: 'Signed off', key: 'signed', ids: ['open-signed', 'print', 'invoice', 'social'] },
+  { n: 4, name: 'Van stock', key: 'stock', ids: ['open-stock', 'mark', 'versions', 'space', 'misuse', 'palette', 'system', 'faces', 'weights', 'scale', 'summary', 'contact'] },
+];
 
 export default {
-  id: 'dispatch', name: 'Dispatch', dir: new URL('.', import.meta.url), titles: TITLES,
+  id: 'dispatch', name: 'Dispatch', dir: new URL('.', import.meta.url), titles: TITLES, pagelist: { PRO, FREE, SECTIONS, TITLES },
   ground: C.kerb, darkGround: C.asphalt, inkDark: C.asphalt, inkLight: C.docket, accent: null,
   panels: { light: C.docket, dark: C.asphalt },
   button: { fill: C.asphalt, label: C.docket },
@@ -135,7 +161,7 @@ export default {
     rules: ['Every claim is a time or a reading.', 'Signal once a page, never as body text on Conduit.', 'Square corners, no shadow, no rotation.'],
     contactName: 'Tess Kovac', contactRole: 'Owner', email: 'tess@earthed.example', phone: '03 7010 4418', site: 'earthed.example',
     licence: 'REC 24518',
-    version: 'Version 1.0, January 2027', spaceRule: 'Leave x clear on every side, x being the cap height of the name. On a van, that includes the door seam and the handle.', docNo: 'ETD-GUIDE-01', contactLine: 'Unsure? Ask before you print.',
+    version: 'Version 1.0, December 2026', spaceRule: 'Leave x clear on every side, x being the cap height of the name. On a van, that includes the door seam and the handle.', docNo: 'ETD-GUIDE-01', contactLine: 'Unsure? Ask before you print.',
     // Copy for the restyle pages (restyle.js, restyle2.js) and every string the pages used to hard-code (stops, cover, contents, lines, voice, dividers, shots). A rebrand edits this block.
     rs: {
       fromTo: [['JOB', '112 GLADSTONE AVENUE'], ['BOARD', 'METER BOX, FRONT WALL']], times: ['15:12', '07:30', '09:55', '10:10'], code: 'ETD1203-047',
@@ -146,6 +172,39 @@ export default {
       lines: { head: 'PRIMARY LINE', size: '4 X 6', rows: ['On site', 'at 7:30.', 'Tested', 'by five.'], use: 'COVER, VAN, THE FIRST SCREEN', by: 'BY', byTime: '17:00', supporting: 'SUPPORTING' },
       voice: { times: ['15:12', '07:20', '08:40', '09:55'], heads: ['TIME', 'STATUS', 'MESSAGE'], note: 'UPDATES', noteText: 'Four texts. The last one is the test result.', noteTextA4: 'Four texts. The last one is the test result. Every update gets one line, a time and a place.', rule: 'RULE', ruleText: 'One line per update.' },
       divider: { card: 'JOB CARD', sign: 'CERTIFICATE ISSUED', signLine: 'SIGNED' },
+      // the four openers by section key (restyle.js divider): how filled the card is (1 to 6), the job-line stop it is stamped with, the boxes ticked
+      openers: { brand: { stage: 1, stop: 0, ticks: 0 }, use: { stage: 1, stop: 1, ticks: 1 }, signed: { stage: 6, stop: 3 }, stock: { stage: 'check', stamp: 'ALL CHECKED' } },
+      // the van-stock opener (restyle.js stageLabel 'check'): a ticked checklist, each row the thing drawn small
+      stockCard: { head: 'VAN STOCK CHECKLIST', rows: [['THE E', '6 BY 5 GRID'], ['SIX COLOURS', 'SIGNAL, 7 IN 100'], ['TWO FACES', 'ARCHIVO AND PLEX'], ['THE JOB LINE', 'FOUR STOPS']], faces: ['AG', '09:55'], foot: '4 OF 4 CHECKED' },
+      // the quote and the invoice (stage2.js): one A4 sheet each. The amounts are fictional, AUD, GST included: 1540 + 290 + 220 = 2050, GST 2050 / 11 = 186.36.
+      paper: {
+        aud: 'AUD, INCLUDES GST OF', gst: 'GST INCLUDED', total: 'TOTAL', heads: ['NO', 'ITEM', 'PRICE'], job: ['JOB', 'SITE'],
+        run: { from: 'BOARD', to: 'OVEN', len: '14 M' },
+        items: [
+          { t: ['07:30', '09:10'], price: 1540, quote: 'New switchboard, six breakers.', done: 'Switchboard replaced, six breakers.', read: 'TRIP 22 MS' },
+          { t: ['09:10', '09:30'], price: 290, quote: 'Fit two double power points in the kitchen.', done: 'Two double power points fitted in the kitchen.' },
+          { t: ['09:30', '10:10'], price: 220, quote: 'Test all six circuits and issue the certificate.', done: 'Six circuits tested, certificate issued on site.', read: 'SIX OF SIX PASSED' },
+        ],
+        quote: {
+          word: 'QUOTE', row: [['QUOTED', 'TUE 15:12'], ['VALID', '14 DAYS'], ['ELECTRICIAN', 'JOSH, VAN 2']],
+          line: 'Valid for 14 days from 15:12 on Tuesday. Prices include GST. Nothing is added after you accept.',
+          act: 'ACCEPT', actText: 'REPLY YES BY TEXT',
+          strip: 'THE JOB LINE, STOP 1 OF 5',
+          callouts: [['JOB', 'The job number and the address. Quote them when you call.'], ['CABLE RUN', 'One run, 14 m, from the board to the oven circuit.'], ['PRICES', 'Each item has a start time and a finish time, then one price.'], ['ACCEPT', 'Reply YES. We are on site at 7:30 the next weekday.']],
+        },
+        invoice: {
+          word: 'TAX INVOICE', row: [['INVOICED', 'WED 10:14'], ['DUE', '14 DAYS'], ['ELECTRICIAN', 'JOSH, VAN 2']],
+          line: 'Due within 14 days of 10:14 on Wednesday. Prices include GST. The certificate was issued on site.',
+          act: 'PAID BY', actText: 'CARD OR BANK TRANSFER',
+          strip: 'THE JOB LINE, CLOSED AT 10:14',
+          callouts: [['JOB', 'The same header as the quote. Same job number, same address.'], ['ITEMS', 'The times are the real ones. The readings are from the test.'], ['TOTAL', 'GST is one eleventh of the total. It is shown, not added.'], ['INVOICED', 'The last stop on the line, sent to your phone at 10:14.']],
+        },
+      },
+      // the van page (stage2.js): three elevations to one scale. {w} in a spec line is the lockup width in mm, measured from the name.
+      van: {
+        views: ['LEFT SIDE', 'RIGHT SIDE', 'REAR DOORS'], scale: 'ALL THREE TO ONE SCALE',
+        spec: [['LOCKUP', '{w} mm wide, 235 mm tall, above the handle on the left.'], ['CLEAR SPACE', '105 mm on every side, clear of the seam.'], ['JOB LINE', 'A 110 mm band across the side doors, five stops.'], ['SIGNAL', 'One stop, the sign-off. Never the whole band.']],
+      },
       shots: {
         p1: ['E-P1', 'PHOTOGRAPH TO COME', 'Switchboard', 'An electrician testing at an open board.'],
         p2: ['E-P2', 'PHOTOGRAPH TO COME', 'Van street', 'The van small in a long street.'],
@@ -157,17 +216,18 @@ export default {
         f2: ['E-P5', 'PHOTOGRAPH TO COME', 'Switchboard door', 'The job line down a closed switchboard door.'],
         f3: ['E-P6', 'PHOTOGRAPH TO COME', 'Power point', 'The job line beside a power point at skirting height.'],
       },
+      card: { rows: [['JOB', '112 GLADSTONE AVENUE'], ['BOARD', 'METER BOX, FRONT WALL'], ['BOOKED', '15:12, TUESDAY, ONLINE'], ['ELECTRICIAN', 'JOSH, VAN 2'], ['CIRCUITS', 'SIX TO TEST']], checks: ['ISOLATE THE BOARD', 'TEST EACH CIRCUIT', 'SIGN OFF'] },
       who: { eyebrow: 'JOB CARD ETD1203-047', stamp: 'Signed off 10:10', caption: 'Josh, Northcote, 09:41' },
       wordsHeads: ['WRITE', 'NOT', 'BECAUSE'],
       mark: { dims: [['GRID', '6 X 5'], ['UNIT', '80 PX AT THIS SIZE'], ['ARMS', '5, 4 AND 3 UNITS']], sizes: 'TRUE SIZES, PX' },
-      space: { van: { seam: 'SEAM', handle: 'HANDLE', panel: 'VAN 01, REAR DOORS' }, head: 'MINIMUM SIZES', mins: [['SYMBOL, SCREEN', '16 px', 'Smallest the symbol is used on a screen.'], ['SYMBOL, PRINT', '5 mm', 'Smallest the symbol is printed.'], ['LOCKUP, SCREEN', '24 px tall', 'Smallest the lockup is used on a screen.'], ['LOCKUP, PRINT', '8 mm tall', 'Smallest the lockup is printed.']] },
+      space: { clear: 'CLEAR SPACE, X ON EVERY SIDE', van: { seam: 'SEAM', handle: 'HANDLE', sill: 'SILL', panel: 'VAN 01, REAR DOORS' }, door: { panel: 'VAN 01, SIDE DOOR', note: 'LOCKUP ABOVE THE HANDLE, X CLEAR OF THE SEAM AND THE SILL' }, head: 'MINIMUM SIZES', mins: [['SYMBOL, SCREEN', '16 px', 'Smallest the symbol is used on a screen.'], ['SYMBOL, PRINT', '5 mm', 'Smallest the symbol is printed.'], ['LOCKUP, SCREEN', '24 px tall', 'Smallest the lockup is used on a screen.'], ['LOCKUP, PRINT', '8 mm tall', 'Smallest the lockup is printed.']] },
       wheel: { ruler: { head: 'THE DAY ON ONE LINE', key: 'BAR, NEUTRALS' }, heads: ['COLOUR', 'HUE', 'CHROMA', 'DIAL', 'HEX'], read: 'HUE IS THE HOUR. RADIUS IS CHROMA.' },
       weights: { sample: 'Signed off.', sets: ['CAPITALS', 'LOWER CASE', 'FIGURES', 'PUNCTUATION'] },
       typeUse: { rules: [['MEASURE', 'No more than 70 characters.'], ['FIGURES', 'Tabular, so readings line up.'], ['CASE', 'Display is always capitals.']] },
-      device: { what: 'WHAT IT IS', where: 'WHERE IT GOES', dos: 'DO', notes: [['Line', '2 px, Hazard yellow'], ['Stop', '8 px square, never round'], ['Time', 'Plex Mono, to the minute'], ['Now', 'One Signal stop: the sign-off']] },
+      device: { route: 'THE ROUTE', routeText: 'Every job runs one line, so this book does too. Read down the line and the sections follow: each stop opens the part you need next.', spec: 'HOW IT IS DRAWN', after: ['THEN', 'Van stock', 'Back in the van for the next job'], stops: { brand: [0, 'The promise, the texts and the quote.'], use: [1, 'The van, the fixtures and the job card.'], signed: [3, 'The test sheet, invoice and post.'], stock: [5, 'The E, colours and type.'] }, what: 'WHAT IT IS', where: 'WHERE IT GOES', dos: 'DO', notes: [['Line', '2 px, Hazard yellow'], ['Stop', '8 px square, never round'], ['Time', 'Plex Mono, to the minute'], ['Now', 'One Signal stop: the sign-off']] },
       summary: { keys: ['MARK', 'LINE', 'COLOURS', 'FACES', 'RULES', 'CONTACT'] },
       contact: { keys: ['ASK', 'EMAIL', 'PHONE', 'WEBSITE'], issue: 'ISSUE' },
-      palette: { title: 'Six colours, one signal.', cap: 'One rail, three tags: Signal carries the licence and phone, Docket the promise and lockup, a tint the device. Never body text on Conduit.', keys: ['ROLE', 'HEX', 'RGB', 'CMYK', 'OKLCH'], tintName: 'Signal tint', tags: [{ head: 'LICENCE', head2: 'PHONE' }, { head: 'PROMISE', head2: 'LOCKUP' }, { head: 'DEVICE' }] },
+      palette: { title: 'Six colours, one signal.', cap: 'Tags hang to their share: Signal 7, Docket 12, tint 7. Signal holds licence and phone, Docket promise and lockup, the tint the device. No body text on Conduit.', keys: ['ROLE', 'HEX', 'RGB', 'CMYK', 'OKLCH', 'SHARE'], tintName: 'Signal tint', tags: [{ head: 'LICENCE', head2: 'PHONE' }, { head: 'PROMISE', head2: 'LOCKUP' }, { head: 'DEVICE' }] },
       tints: { neutral: 'ONE RAMP FOR EVERY NEUTRAL' },
       proportion: { lead: 'Conduit carries nearly half of any page. Signal is seven in a hundred.', foot: 'ONE JOB CARD, 4 X 6. HEIGHT IS SHARE.' },
       grid: { label: '4 X 6', width: 'W', height: 'H', gutter: 'GUTTER', keys: ['PAGE', 'MARGIN', 'COLUMNS', 'GUTTER', 'BASELINE', 'LIVE AREA', 'CARD'], note: 'Every card in this book closes on a column edge and on the 8 px baseline. The shaded bands are the columns.' },
@@ -183,7 +243,7 @@ export default {
       },
       digital: { eyebrow: 'JOB ETD1203-047', headline: 'On site at 7:30', lead: 'The job page, 390 wide. One Signal button, one job line, a time at every stop.', rows: [['BAR', '56 px, Asphalt', 'FILL ' + C.asphalt], ['HEADLINE', 'Display 48, capitals', 'ARCHIVO EXPANDED 800'], ['BUTTON', '40 px, Signal, square', 'FILL ' + C.signal], ['JOB LINE', 'Job line, 8 px stops', 'LINE ' + C.line], ['TIMES', 'Plex Mono, to the minute', 'IBM PLEX MONO 400']] },
       print: { eyebrow: 'JOB CARD, CUSTOMER COPY, A5', copy: 'The office copy is the same card on carbon.', rows: [['SIZE', 'A5, 148 x 210 mm'], ['STOCK', 'Carbonless, two part'], ['PRINT', 'One colour: Asphalt'], ['SIGNAL', 'The job number only'], ['READINGS', 'Plex Mono, one per circuit'], ['FOLD', 'Once. It lives in the meter box']] },
-      social: { cap: 'POST, 1:1 OR 4:5', rules: [['FORMAT', 'Square or 4:5. The post is a job: a time, a street, a reading.'], ['SIGNAL', 'One Signal field a post, drawn flat, never a gradient.'], ['READINGS', 'Readings are real. Nothing is posted that was not tested.'], ['CAPITALS', 'Display lines are capitals. Times and codes are Plex Mono.']] },
+      social: { van: { stops: [1, 2, 3] }, cap: 'POST, 1:1 OR 4:5', rules: [['FORMAT', 'Square or 4:5. The post is a job: a time, a street, a reading.'], ['SIGNAL', 'One Signal field a post, drawn flat, never a gradient.'], ['READINGS', 'Readings are real. Nothing is posted that was not tested.'], ['CAPITALS', 'Display lines are capitals. Times and codes are Plex Mono.']] },
     },
     // Copy for the five form pages in refs.js (misuse, system, pairs, proportion, imagery). Colours are never named here: the pages read theme.colours and theme.roles.
     refs: {
@@ -197,6 +257,7 @@ export default {
         ],
       },
       system: {
+        ramp: 'ONE RAMP FOR EVERY NEUTRAL', classes: ['A  4.5:1 AND UP, ANY SIZE', 'B  3:1 AND UP, 24 PX AND UP', 'C  UNDER 3:1, NOT FOR TEXT'],
         heads: { no: 'NO', role: 'ROLE', token: 'TOKEN', light: 'LIGHT', dark: 'DARK', ratio: 'RATIO' }, on: 'on', derived: 'Derived',
         roles: [
           { key: 'surface', label: 'Surface', token: '--surface' }, { key: 'raised', label: 'Raised', token: '--raised' }, { key: 'sunken', label: 'Sunken', token: '--sunken' },

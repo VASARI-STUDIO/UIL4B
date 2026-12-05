@@ -18,7 +18,7 @@ const NEUTRAL = { ground: null, css: () => '' };
 const range = (s) => `${s.from} to ${s.to}`;
 
 export function buildSite(theme, { edition = 'pro' } = {}) {
-  const site = { ...NEUTRAL, ...(theme.site || SYSTEMS[theme.id] || {}) }, pl = plan(edition), B = theme.brand, pro = edition === 'pro';
+  const site = { ...NEUTRAL, ...(theme.site || SYSTEMS[theme.id] || {}) }, pl = plan(edition, theme), B = theme.brand, pro = edition === 'pro';
   const T = tones(site.ground || theme.ground, theme.inkDark, theme.inkLight);
   const dl = buildDownloads(theme, { edition });
 
@@ -42,7 +42,7 @@ export function buildSite(theme, { edition = 'pro' } = {}) {
 <span id="mark" class="off" aria-hidden="true"></span>
 <div class="railfoot"><a class="row dlk" href="#/downloads"><span class="nm">Downloads</span></a><button class="pill pri ring" type="button" data-print>Print the book</button></div></nav>`;
 
-  const caption = (p) => (p.secNo ? `<span class="no">${p.secNo}</span><span>${esc(p.title)}</span>` : p.id.startsWith('open-') ? `<span class="no"></span><span>Section ${p.secN} of 7</span>` : `<span class="no">${p.folio}</span><span>${esc(p.title)}</span>`);
+  const caption = (p) => (p.secNo ? `<span class="no">${p.secNo}</span><span>${esc(p.title)}</span>` : p.id.startsWith('open-') ? `<span class="no"></span><span>Section ${p.secN} of ${pl.sections.length}</span>` : `<span class="no">${p.folio}</span><span>${esc(p.title)}</span>`);
   const indexHtml = `<div id="v-index"><h1 class="h1"><span>${esc(B.name)}</span><span>Visual guidelines</span></h1><p class="lb ver">${esc(B.version)}</p>
 ${groups.map((g) => `<section class="srow" aria-label="${esc(g.name)}"><div class="slab"><span class="mono lb">${g.n}</span><a class="sname" href="#/${g.key}">${esc(g.name)}</a><span class="lb">${range(g)}</span></div>
 <div class="plates">${g.pages.map((p) => `<a class="plate" href="#/${g.key}/${p.id}" data-id="${p.id}" data-sec="${g.key}" aria-label="${esc(p.title)}"><span class="pf"><span class="stage"></span></span><span class="hov"></span><span class="cap">${caption(p)}</span></a>`).join('')}</div></section>`).join('\n')}</div>`;

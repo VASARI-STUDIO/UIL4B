@@ -26,7 +26,7 @@ const secLabel = (ctx) => (ctx.secNo ? `${pad2(ctx.secN)}-${ctx.secNo.split('.')
 // Restyle 1 Dec: one mono line over a hairline for the head; the foot is the job line, a hairline with one 8 px stop where this page sits.
 export function headBox(P) {
   const { g } = geo(P), ctx = P.ctx, B = P.theme.brand;
-  const line = `${secLabel(ctx)} ${(ctx.secName || 'Front').toUpperCase()} · ${(P.theme.titles?.[ctx.id] || ctx.title).toUpperCase()} · ${B.docNo}`;
+  const line = `${ctx.secName ? `${secLabel(ctx)} ${ctx.secName.toUpperCase()} · ` : ''}${(P.theme.titles?.[ctx.id] || ctx.title).toUpperCase()} · ${B.docNo}`;   // front matter: the title alone
   return t(P, { f: 'm', x: g.col(0), base: g.headBase, size: 12, c: INK, h: line }) + hr(P, g.col(0), g.headY, g.inner, INK);
 }
 export function footBox(P) {
@@ -68,7 +68,7 @@ const cover = mk((P, { g, a4 }, ctx, theme) => {
 // ---------------------------------------------------------------- contents: the job sheet
 const contents = mk((P, { g, a4, X }, ctx, theme) => {
   const B = theme.brand, secs = ctx.sections, n = secs.length;
-  const y0 = 96, headH = a4 ? 96 : 80, colH = 24, totH = a4 ? 160 : 84, yh = y0 + headH, yr = yh + colH, yb = g.liveBottom - totH;
+  const y0 = 96, headH = a4 ? 96 : 80, colH = 24, totH = a4 ? 160 : 84, yh = y0 + headH, yr = yh + colH, rowMax = a4 ? 96 : 1e4, yb = Math.min(g.liveBottom - totH, yr + n * rowMax); // A4 rows never stretch past the Pro row height (Free has fewer sections)
   const ry = (i) => yr + Math.round(((yb - yr) * i) / n);
   let s = '';
   // header box: the document, the shipper, the code
@@ -87,8 +87,8 @@ const contents = mk((P, { g, a4, X }, ctx, theme) => {
   heads.forEach((h, i) => { s += cell(P, X(cx[i]), yh, X(cx[i + 1]), yr, { bg: INK, bd: INK, no: String(i + 1), label: h, lc: D.ink }); });
   // one row per section
   secs.forEach((sc, i) => {
-    const a = ry(i), b = ry(i + 1), my = (a + b) / 2, sig = sc.n === 3, count = sc.to - sc.from + 1;
-    cx.slice(0, 5).forEach((c, j) => { s += cell(P, X(c), a, X(cx[j + 1]), b, { bg: j === 0 && sig ? C.signal : STOCK }); });
+    const a = ry(i), b = ry(i + 1), my = (a + b) / 2, count = sc.to - sc.from + 1;
+    cx.slice(0, 5).forEach((c, j) => { s += cell(P, X(c), a, X(cx[j + 1]), b, { bg: STOCK }); });
     s += mono(P, X(0) + 8, my - 8, `${B.rs.contents.prefix}-${pad2(sc.n)}`, { c: INK });
     const iw = X(cx[2]) - X(cx[1]) - 24, isz = fit(sc.name, iw, [24, 16]);
     s += bigCaps(P, { x: X(1) + 12, base: my + (isz === 24 ? 9 : 6), size: isz, line: isz === 24 ? 32 : 24, h: sc.name });

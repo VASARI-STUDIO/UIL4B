@@ -37,22 +37,51 @@ function appScreen(P, x, y, w, h, R, name, theme, a4) {
   s += t(P, { x: x + pad, y: by + (bh - 24) / 2, w: bw, ta: 'center', size: 16, line: 24, wt: 500, c: R.actionLabel, h: RF.button });
   return s + cap(P, x, y + h + 12, w, name);
 }
+// the dark screen as a narrow strip: header, name on two lines, the note, the three statuses, the button
+function darkStrip(P, x, y, w, h, R, name, theme, a4) {
+  const RF = theme.brand.refs, D = theme.brand.dl.system, pad = 24, iw = w - 2 * pad, nm = RF.headline.split(' ');
+  let s = rect(P, { x, y, w, h, bg: R.surface, bd: R.border }) + rect(P, { x: x + 1, y: y + 1, w: w - 2, h: 47, bg: R.sunken }) + hr(P, x, y + 48, w, R.border);
+  s += rect(P, { x: x + 16, y: y + 12, w: 24, h: 24, html: theme.hooks.mark(24, R.text, R.action, 'as') });
+  s += t(P, { f: 'm', right: x + w - 16, y: y + 16, size: 12, c: R.quiet, h: D.bar });
+  nm.slice(0, 2).forEach((word, i) => { s += dsp(P, { x: x + pad, base: y + 96 + i * 32, size: 24, line: 32, c: R.text, h: word }); });
+  const cy = y + 160, ch = a4 ? 72 : 96, gp = a4 ? 16 : 24, rw = a4 ? 28 : 32, sh = a4 ? 96 : 112;
+  s += rect(P, { x: x + pad, y: cy, w: iw, h: ch, bg: R.raised, bd: R.border });
+  s += t(P, { x: x + pad + 16, y: cy + 16, w: iw - 32, size: 12, line: 16, c: R.quiet, h: RF.note });
+  const wy = cy + ch + gp;
+  s += rect(P, { x: x + pad, y: wy, w: iw, h: sh, bg: R.sunken });
+  ['success', 'warning', 'danger'].forEach((k, i) => { s += t(P, { x: x + pad + 16, y: wy + 16 + i * rw, size: 12, c: R[k], h: RF.status[i] }); });
+  s += tick(P, x + pad + 16 + 72, wy + 16 + 2 * rw - 5, 28, R.action);
+  const bh = 48, by = y + h - bh - 24, bw = iw - 8;
+  s += rect(P, { x: x + pad - 4, y: by - 4, w: iw, h: bh + 8, bd: R.focus, bw: 2 }) + rect(P, { x: x + pad, y: by, w: bw, h: bh, bg: R.action });
+  s += t(P, { x: x + pad, y: by + (bh - 24) / 2, w: bw, ta: 'center', size: 16, line: 24, wt: 500, c: R.actionLabel, h: D.short });
+  return s + cap(P, x, y + h + 12, w, name);
+}
 export function system(theme, size, ctx) {
   const q = pal(theme), D = theme.brand.dl.system, RF = theme.brand.refs, P = kit(theme, size, ctx, q.stock), g = P.g, a4 = g.a4;
-  const sw = a4 ? g.span(3) : g.span(3), sh = a4 ? 432 : 520;
-  let s = appScreen(P, g.col(0), 96, sw, sh, theme.roles.light, RF.system.light, theme, a4) + appScreen(P, g.col(a4 ? 3 : 3), 96, sw, sh, theme.roles.dark, RF.system.dark, theme, a4);
-  const x = a4 ? g.col(0) : g.col(6), w = a4 ? g.inner : g.span(6), y = a4 ? 96 + sh + 52 : 96, rh = a4 ? 32 : 38, lx = x + w - 170, dx = x + w - 70;
-  [['ROLE', x + 56], ['TOKEN', x + (a4 ? 260 : 232)], ['LIGHT', lx], ['DARK', dx]].forEach(([k, hx]) => { s += t(P, { f: 'm', x: hx, y, size: 12, c: 'quiet', h: k }); });
+  // the light screen at full size, the dark one as a narrow strip beside it; the token table gets the right 60 percent (16:9) at body size
+  const sw = a4 ? g.span(4) : g.span(3), sh = a4 ? 432 : 520, dw = g.span(2), dx0 = a4 ? g.col(4) : g.col(3);
+  let s = appScreen(P, g.col(0), 96, sw, sh, theme.roles.light, RF.system.light, theme, a4) + darkStrip(P, dx0, 96, dw, sh, theme.roles.dark, RF.system.dark, theme, a4);
+  const x = a4 ? g.col(0) : g.col(5), w = a4 ? g.inner : g.span(7), y = a4 ? 96 + sh + 40 : 96, rh = a4 ? 28 : 30, lx = x + w - (a4 ? 170 : 190), dx = x + w - (a4 ? 70 : 80), tx = x + (a4 ? 260 : 200);
+  [['ROLE', x + 56], ['TOKEN', tx], ['LIGHT', lx], ['DARK', dx]].forEach(([k, hx]) => { s += t(P, { f: 'm', x: hx, y, size: 12, c: 'quiet', h: k }); });
   ROLES.forEach(([k, label, token], i) => {
-    const ry = y + 28 + i * rh;
+    const ry = y + 28 + i * rh, my = ry + (rh - 24) / 2;
     s += hr(P, x, ry, w);
     s += rect(P, { x, y: ry + (rh - 16) / 2, w: 16, h: 16, bg: theme.roles.light[k], bd: 'hair' }) + rect(P, { x: x + 20, y: ry + (rh - 16) / 2, w: 16, h: 16, bg: theme.roles.dark[k], bd: 'hair' });
-    s += t(P, { x: x + 56, y: ry + (rh - 24) / 2, size: 16, line: 24, wt: 500, c: 'ink', h: label });
-    s += t(P, { f: 'm', x: x + (a4 ? 260 : 232), y: ry + (rh - 16) / 2, size: 12, c: 'quiet', h: `--${token}` });
-    s += t(P, { f: 'm', x: lx, y: ry + (rh - 16) / 2, size: 12, c: 'ink', h: theme.roles.light[k].toUpperCase() }) + t(P, { f: 'm', x: dx, y: ry + (rh - 16) / 2, size: 12, c: 'ink', h: theme.roles.dark[k].toUpperCase() });
+    s += t(P, { x: x + 56, y: my, size: 16, line: 24, wt: 500, c: 'ink', h: label });
+    s += t(P, { f: 'm', x: tx, y: my, size: 16, line: 24, c: 'quiet', h: `--${token}` });
+    s += t(P, { f: 'm', x: lx, y: my, size: 16, line: 24, c: 'ink', h: theme.roles.light[k].toUpperCase() }) + t(P, { f: 'm', x: dx, y: my, size: 16, line: 24, c: 'ink', h: theme.roles.dark[k].toUpperCase() });
   });
-  s += hr(P, x, y + 28 + ROLES.length * rh, w);
-  if (!a4) s += cap(P, x, 628, w, D.note);
+  const ry0 = y + 28 + ROLES.length * rh;
+  s += hr(P, x, ry0, w);
+  if (!a4) s += cap(P, x, ry0 + 10, w, D.note);
+  // the neutral ramp, Night to Stock (merged in from the old tints page): ten steps, each with its step and hex
+  const steps = neutralRamp(theme) ?? ramp(q.night).steps, ly = a4 ? ry0 + 12 : ry0 + 42, sy = ly + 20, sh2 = a4 ? 44 : 48, sw2 = w / steps.length;
+  s += t(P, { f: 'm', x, y: ly, size: 12, c: 'quiet', h: theme.brand.dl.tints.neutralNote });
+  steps.forEach((st, i) => {
+    const K = tones(st.hex, q.night, q.stock), sx = x + i * sw2;
+    s += rect(P, { x: sx, y: sy, w: sw2, h: sh2, bg: st.hex, bd: edge(st.hex, q.stock) ? 'hair' : null });
+    s += t(P, { f: 'm', x: sx + 6, y: sy + 6, size: 12, c: K.ink, h: st.step }) + t(P, { f: 'm', x: sx + 6, y: sy + 24, size: 12, c: K.quiet, h: st.hex.replace('#', '') });
+  });
   return dlFrame(P, s);
 }
 
@@ -152,7 +181,7 @@ export function proportion(theme, size, ctx) {
 // ---------------------------------------------------------------- weights: three weights, and a compositor's type case
 export function weights(theme, size, ctx) {
   const q = pal(theme), D = theme.brand.dl.weights, P = kit(theme, size, ctx, q.stock), g = P.g, a4 = g.a4;
-  const wx = g.col(0), ww = a4 ? g.inner : g.span(6), wood = mix(q.band, q.night, 0.58), pit = mix(wood, q.night, 0.5);
+  const wx = g.col(0), ww = a4 ? g.inner : g.span(6), wood = q.night, pit = q.stage;   // the case is Night with Stock letters: palette colours only
   const rows = [['d', 800, D.names[0], D.samples[0], 96], ['b', 500, D.names[1], D.samples[1], 24], ['m', 400, D.names[2], D.samples[2], 24]];
   const rh = a4 ? [196, 128, 128] : [220, 152, 152];
   let y = 96, s = '';
@@ -168,7 +197,7 @@ export function weights(theme, size, ctx) {
   const gp = 4, cwid = (cw - 2 * 12 - gp * 12) / 13, cht = (chh - 24 - 28 - gp * (rowsC.length - 1)) / rowsC.length;
   s += rect(P, { x: cx, y: cy, w: cw, h: chh, bg: wood });
   s += t(P, { f: 'm', x: cx + 12, y: cy + chh - 28, size: 12, c: tones(wood, q.night, q.stock).ink, h: D.case });
-  const hole = mix(wood, q.night, 0.72);          // compartments with no sort in them
+  const hole = mix(q.stage, q.night, 0.5);          // compartments with no sort in them
   rowsC.forEach((row, r) => {
     for (let c = row.length; c < 13; c++) s += rect(P, { x: cx + 12 + c * (cwid + gp), y: cy + 12 + r * (cht + gp), w: cwid, h: cht, bg: hole });
     row.forEach((ch, c) => {
@@ -319,15 +348,15 @@ export function digital(theme, size, ctx) {
   return dlFrame(P, s);
 }
 
-// ---------------------------------------------------------------- print: a door ticket that prints every night, a wristband, the drinks cards, and a photo of the wristband on a wrist
-// The drinks card never changes its layout: the arc label on top, the name in two lines (upright, then italic), one drawing, and the fact row in the same place.
+// ---------------------------------------------------------------- print: a door ticket that prints every night, a wristband, a print spec table, and a photo of the wristband on a wrist
+// The drinks card (drawn on the `drinks` page in stage2.js) never changes its layout: the arc label on top, the name in two lines (upright, then italic), one drawing, and the fact row in the same place.
 const GLASS = {
   pint: (k, r) => `<path d="M8 4H52L46 76H14Z" stroke="${k}" stroke-width="2.5"/><path d="M10.4 20H49.6L46 76H14Z" fill="${r}" stroke="none"/><path d="M8 4H52L46 76H14Z" stroke="${k}" stroke-width="2.5" fill="none"/>`,
   wine: (k, r) => `<path d="M13.5 18H46.5C46 32 40 41 30 41C20 41 14 32 13.5 18Z" fill="${r}" stroke="none"/><path d="M12 4C12 30 18 42 30 42C42 42 48 30 48 4Z" stroke="${k}" stroke-width="2.5"/><path d="M30 42V74M18 76H42" stroke="${k}" stroke-width="2.5"/>`,
   rocks: (k, r) => `<path d="M9.4 34H50.6L48 72H12Z" fill="${r}" stroke="none"/><path d="M8 20H52L48 72H12Z" stroke="${k}" stroke-width="2.5"/><path d="M22 40H36V54H22Z" stroke="${k}" stroke-width="2"/>`,
 };
-function drinkCard(P, x, y, w, h, c, id, q, top) {
-  const K = tones(q.stage, q.night, q.stock), dh = h - 48 - 8 - 112, sc = Math.min(dh / 80, 1.5), mono = P.theme.fonts.mono;
+export function drinkCard(P, x, y, w, h, c, id, q, top) {
+  const K = tones(q.stage, q.night, q.stock), dh = h - 48 - 8 - 112, sc = Math.min(dh / 100, 2.2), mono = P.theme.fonts.mono;
   let s = rect(P, { x, y, w, h, bg: q.stage });
   s += rect(P, { x, y, w, h: 44, html: `<svg data-nocheck width="${w}" height="44" viewBox="0 0 ${w} 44"><defs><path id="arc${id}" d="M16 40Q${w / 2} -2 ${w - 16} 40"/></defs><text font-family="${mono}" font-size="12" letter-spacing="1.5" fill="${K.quiet}" text-anchor="middle"><textPath href="#arc${id}" startOffset="50%">${esc(top)}</textPath></text></svg>` });
   s += dsp(P, { x, y: y + 50, w, ta: 'center', size: 24, line: 28, c: K.ink, h: c.a });
@@ -365,11 +394,21 @@ export function print(theme, size, ctx) {
       });
     }
   });
-  // the drinks cards: three drinks, one layout
-  const cy = 96 + 2 * (th + gap), ch = a4 ? 288 : 216, cw = Math.floor((tw - 32) / 3);
-  s += cut(P, g.col(0), cy - gap / 2, tw);
-  D.cards.items.forEach((c, i) => { s += drinkCard(P, g.col(0) + i * (cw + 16), cy, cw, ch, c, i, q, D.cards.top); });
-  const sx = a4 ? g.col(0) : g.col(8), sy = a4 ? cy + ch + 24 : 96, swd = a4 ? g.inner : g.span(4), shh = a4 ? 1048 - sy - 28 : 508;
+  // the print spec: one ruled row for each thing the venue prints
+  const ty = 96 + 2 * (th + gap), rowH = a4 ? 64 : 60, colW = a4 ? [92, 188, 104, 170, 160] : [96, 184, 120, 176, 208];
+  const cx = colW.map((_, i) => g.col(0) + colW.slice(0, i).reduce((a, b) => a + b, 0));
+  s += cut(P, g.col(0), ty - gap / 2, tw);
+  D.spec.head.forEach((h, i) => { s += t(P, { f: 'm', x: cx[i], y: ty + 4, size: 12, c: 'quiet', h }); });
+  D.spec.rows.forEach((r, n) => {
+    const y = ty + 32 + n * rowH;
+    s += hr(P, g.col(0), y, tw, 'quiet');
+    r.forEach((v, i) => {
+      if (i === 2) s += t(P, { f: 'm', x: cx[i], y: y + 12, w: colW[i] - 16, size: 12, c: 'ink', h: v });
+      else s += t(P, { x: cx[i], y: y + 8, w: colW[i] - 16, size: 16, line: 24, wt: i ? 400 : 500, c: 'ink', h: v });
+    });
+  });
+  s += hr(P, g.col(0), ty + 32 + D.spec.rows.length * rowH, tw, 'quiet');
+  const sx = a4 ? g.col(0) : g.col(8), sy = a4 ? ty + 32 + D.spec.rows.length * rowH + 24 : 96, swd = a4 ? g.inner : g.span(4), shh = a4 ? 1048 - sy - 28 : 508;
   s += slot(P, { key: 'print-wrist', x: sx, y: sy, w: swd, h: shh, bg: q.stage, label: D.slot, cap: 'tl', draw: wristArt });
   s += cap(P, sx, sy + shh + 8, swd, D.cap);
   return dlFrame(P, s, { perf: true });

@@ -306,10 +306,10 @@ test.describe('route metadata', () => {
   // and fell through to the homepage's title AND description, on every route,
   // while the canonical tag correctly named the unslashed URL. Both spellings
   // are served 200 (vercel.json sets no trailingSlash), so a real visitor's tab,
-  // bookmark and any JS-running crawler saw "UI L4B | Design Toolkit".
+  // bookmark and any JS-running crawler saw "Design Toolkit | UI L4B".
   test('a trailing slash keeps the route its own title and description', async ({ page }) => {
     watch(page, PERSONA)
-    const HOME_DEFAULT = 'UI L4B | Design Toolkit'
+    const HOME_DEFAULT = 'Design Toolkit | UI L4B'
     for (const route of ['/learn', '/discover', '/discover/palettes', '/community', '/learn/colour-contrast']) {
       await go(page, route)
       await expectRendered(page)

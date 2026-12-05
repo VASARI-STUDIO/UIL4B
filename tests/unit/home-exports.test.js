@@ -87,20 +87,24 @@ test('with the themes off, card 2 shows what the export panel makes today and ne
 const OBJECTS = [...CODE.jsx.matchAll(/key: '(\w+)', art: '([\w-]+)', image: '([\w-]+)'/g)]
   .map(([, key, art, image]) => ({ key, art, image }))
 
-test('the art list was read from the component (five pictures)', () => {
-  assert.deepEqual(OBJECTS.map((o) => o.key), ['gb', 'gf', 'kt', 'bk', 'ui'])
+// The guidelines row brings forward the paged kit book (KitBook), not a picture in this list.
+const BOOK_ROW = 'brand-guidelines'
+
+test('the art list was read from the component (three pictures, the guidelines row is the kit book)', () => {
+  assert.deepEqual(OBJECTS.map((o) => o.key), ['kt', 'bk', 'ui'])
+  assert.match(CODE.jsx, /<KitBook\b/, 'the guidelines row has no picture and no kit book')
 })
 
 test('with the themes live every row brings a picture forward, and only the brand kit sheet drops out', () => {
   const rowArts = new Set(exportRows(true).map((r) => r.art))
-  for (const art of rowArts) assert.ok(OBJECTS.some((o) => o.art === art), `row "${art}" has no picture`)
+  for (const art of rowArts) assert.ok(art === BOOK_ROW || OBJECTS.some((o) => o.art === art), `row "${art}" has no picture`)
   const dropped = OBJECTS.filter((o) => !rowArts.has(o.art)).map((o) => o.image)
   assert.deepEqual(dropped, ['brandkit-palette'])
 })
 
 test('with the themes off every row still has a picture, and only the brand kit sheet drops out', () => {
   const rowArts = new Set(exportRows(false).map((r) => r.art))
-  for (const art of rowArts) assert.ok(OBJECTS.some((o) => o.art === art), `row "${art}" has no picture`)
+  for (const art of rowArts) assert.ok(art === BOOK_ROW || OBJECTS.some((o) => o.art === art), `row "${art}" has no picture`)
   const dropped = OBJECTS.filter((o) => !rowArts.has(o.art)).map((o) => o.image)
   assert.deepEqual(dropped, ['brandkit-palette'])
 })

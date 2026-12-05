@@ -241,7 +241,7 @@ const withGate = (theme) => {
 // copy cannot say anything the server does not. Interim: Standards' UI kit, until the Free pair has UI kits.
 export const EXPORT_THEMES = Object.freeze([
   Object.freeze({ id: '01-presentation', name: 'Presentation', brand: 'Kerbside', shape: '16:9' }),
-  Object.freeze({ id: '02-poster', name: 'Ticket', brand: 'Encore', shape: '16:9' }),
+  Object.freeze({ id: '02-poster', name: 'Ticket', brand: 'Encore', shape: '16:9', showcase: false }),
   Object.freeze({ id: '03-broadsheet', name: 'Broadsheet', brand: 'Saltbush', shape: '16:9' }),
   Object.freeze({ id: '04-standards', name: 'Standards', brand: 'Two Shores', shape: 'A4 landscape' }),
   Object.freeze({ id: '05-specimen', name: 'Catalogue', brand: 'Margin', shape: 'A4' }),

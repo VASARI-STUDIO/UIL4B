@@ -322,17 +322,17 @@ test.describe('the /login page hands the visitor on', () => {
     const h1 = page.getByRole('heading', { level: 1 })
     await expect(h1).toHaveText('Log in to UI L4B')
     expect(search()).toBe('')
-    await expect.poll(() => page.title()).toBe('UI L4B | Log in')
+    await expect.poll(() => page.title()).toBe('Log in | UI L4B')
 
     await page.getByRole('button', { name: /Create one$/ }).click()
     await expect(h1).toHaveText('Create your free account')
     await expect.poll(search).toBe('?signup=1')
-    await expect.poll(() => page.title()).toBe('UI L4B | Create your free account')
+    await expect.poll(() => page.title()).toBe('Create your free account | UI L4B')
 
     await page.getByRole('button', { name: /Log in$/ }).click()
     await expect(h1).toHaveText('Log in to UI L4B')
     await expect.poll(search).toBe('')
-    await expect.poll(() => page.title()).toBe('UI L4B | Log in')
+    await expect.poll(() => page.title()).toBe('Log in | UI L4B')
 
     // Reset is not a URL of its own: it leaves the address alone. "Forgot password?" sits
     // on the password step, so go there first.
@@ -346,7 +346,7 @@ test.describe('the /login page hands the visitor on', () => {
     watch(page, 'visitor following a Start free link')
     await go(page, '/login?signup=1')
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Create your free account')
-    await expect.poll(() => page.title()).toBe('UI L4B | Create your free account')
+    await expect.poll(() => page.title()).toBe('Create your free account | UI L4B')
     expect(new URL(page.url()).search).toBe('?signup=1')
   })
 })

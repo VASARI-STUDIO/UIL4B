@@ -1,7 +1,7 @@
 // Default page functions of the v2 Book: (theme, size, ctx) => html for one fixed-size page.
 // A theme overrides any of them through theme.hooks.pages[id] (and hooks.divider for the six dividers).
 import { kit, t, rect, hr, vr, frame, slab, kv, button, pill, logoHtml, logoIn, logo, esc, col } from './blocks.js';
-import { TITLES } from './pagelist.js';
+import { pages } from './pagelist.js';
 import { tones, textOn, contrast, ratioText, oklch, oklchText, rgbText, cmykText, ramp, verdict, mix } from './tones.js';
 
 const mk = (theme, size, ctx, ground, opts) => kit(theme, size, ctx, ground ?? theme.ground, opts);
@@ -36,7 +36,7 @@ export const defaults = {
     const P = mk(theme, size, ctx, theme.ground), g = P.g, B = theme.brand, free = ctx.free;
     let s = t(P, { f: 'd', x: g.col(0), y: 96, size: g.display(64), h: 'Contents' });
     const y0 = g.a4 ? 232 : 200, rh = free ? 32 : g.a4 ? 64 : 48, xr = g.a4 ? g.right : g.col(0) + g.span(6);
-    const rows = free ? ctx.list.map((id, i) => ({ no: String(i + 1).padStart(2, '0'), name: TITLES[id] || id, range: String(i + 1), key: '' })) :
+    const rows = free ? ctx.list.map((id, i) => ({ no: String(i + 1).padStart(2, '0'), name: pages(theme).TITLES[id] || id, range: String(i + 1), key: '' })) :
       ctx.sections.map((x) => ({ no: String(x.n).padStart(2, '0'), name: x.name, range: x.from === x.to ? `${x.from}` : `${x.from} to ${x.to}`, key: x.key }));
     rows.forEach((r, i) => {
       const y = y0 + i * rh, big = !free;
@@ -61,7 +61,7 @@ export const defaults = {
       const y = 96 + i * 36;
       s += hr(P, b.x, y + 35, b.w);
       s += t(P, { f: 'm', x: b.x, base: y + 22, size: 12, c: 'quiet', h: String(ctx.list.indexOf(id) + 1).padStart(2, '0') });
-      s += t(P, { x: b.x + 40, base: y + 22, size: 12, c: 'ink', h: TITLES[id] });
+      s += t(P, { x: b.x + 40, base: y + 22, size: 12, c: 'ink', h: pages(theme).TITLES[id] });
     });
     return frame(P, s, { head: false, footLine: false });
   },

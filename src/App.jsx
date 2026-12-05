@@ -338,7 +338,7 @@ function AppInner({ toast }) {
     // HTML at build time and the two cannot drift.
 
     // A URL that resolves to nothing must not wear the homepage's title. It
-    // read "UI L4B | Design Toolkit" in the tab, in history and in a bookmark,
+    // read "Design Toolkit | UI L4B" in the tab, in history and in a bookmark,
     // so a 404 was indistinguishable from the homepage everywhere except the
     // page body. The strings match scripts/prerender.mjs's 404 shell.
     // routeMeta.js cannot know /roadmap (it is bundled into api/ and must not read
@@ -354,7 +354,7 @@ function AppInner({ toast }) {
     // above. PAGE_TITLES did not, so "/learn/" missed the map and fell through
     // to the homepage default — measured on the built preview, every route:
     // /learn/, /discover/, /discover/palettes/, /community/ and
-    // /learn/colour-contrast/ all rendered "UI L4B | Design Toolkit" and the
+    // /learn/colour-contrast/ all rendered "Design Toolkit | UI L4B" and the
     // homepage's description, while their canonical tag correctly pointed at
     // the unslashed URL. Both spellings are served 200 (vercel.json sets no
     // trailingSlash), so this reached a real visitor's tab, bookmark and any
@@ -364,9 +364,9 @@ function AppInner({ toast }) {
     const signupLogin = metaPath === '/login'
       && (location.state?.signup === true || new URLSearchParams(location.search).get('signup') === '1')
     const title = missing
-      ? 'UI L4B | Page not found'
-      : devSheetPage ? 'UI L4B | Component sheet (dev)'
-        : signupLogin ? LOGIN_SIGNUP_TITLE : PAGE_TITLES[metaPath] || 'UI L4B | Design Toolkit'
+      ? 'Page not found | UI L4B'
+      : devSheetPage ? 'Component sheet (dev) | UI L4B'
+        : signupLogin ? LOGIN_SIGNUP_TITLE : PAGE_TITLES[metaPath] || 'Design Toolkit | UI L4B'
     const description = missing
       ? 'That page does not exist. Browse the tools, or head back to the homepage.'
       : PAGE_DESCRIPTIONS[metaPath] || DEFAULT_DESCRIPTION

@@ -1,7 +1,7 @@
 // THE PREMIUM TEMPLATES, FIRST AND IN THE MAIN VIEW.
 //
 // The ten premium templates (21 up) lead every template list in the Export popup, in id order, for every account; in Guidelines the
-// guideline kits (Foundry, Dispatch, Doorlist, Fieldwork) come before them, with no Pro tag, as Free has their 12-page edition. In Guidelines and
+// guideline kits (Foundry, Fieldwork) come before them, with no Pro tag, as Free has their short editions. In Guidelines and
 // UI kit the main view also shows a "Premium templates" row under the preview: 4 cards on the rail (1440), 3 on the menu (768), 2 on a
 // phone (390). A click chooses that template in place; "See all" opens the gallery; a free account gets the Pro tag and the existing
 // upgrade path, a Pro account none. Names, counts and copy are written out here, not read from src/.
@@ -24,15 +24,15 @@ import { GALLERY, chooseFormat, exportPanel, primaryButton, openTemplates, readT
 const ROUTE = '/projects/harbour/export'
 const PREMIUM = ['Keynote', 'Stub', 'Front Page', 'Standards Plate', 'Notebook', 'Print Shop', 'Drawing Sheet', 'Fluted', 'Contact', 'Dieline']
 // The guideline kits draw the guidelines only, so they lead the Guidelines list and are not in the UI kit.
-const KITS = ['Foundry', 'Dispatch', 'Doorlist', 'Fieldwork']
+const KITS = ['Foundry', 'Fieldwork']
 const WIDTHS = [
   { name: '1440', size: { width: 1440, height: 900 }, count: 4 },
   { name: '768', size: { width: 768, height: 1024 }, count: 3 },
   { name: '390', size: { width: 390, height: 844 }, count: 2 },
 ]
 const FILES = [
-  { id: 'guidelines', cat: 'Guidelines', total: 26, lead: [...KITS, ...PREMIUM], free: ['Label', 'Swiss Field'] },
-  { id: 'kit', cat: 'UI kit', total: 20, lead: PREMIUM, free: ['Standards'], wayOut: 'Use the free UI kit (Standards)' },
+  { id: 'guidelines', cat: 'Guidelines', total: 24, lead: [...KITS, ...PREMIUM], free: ['Label', 'Swiss Field'] },
+  { id: 'kit', cat: 'UI kit', total: 20, lead: PREMIUM, free: ['Standards'], wayOut: 'Export the Standards UI kit instead' },
 ]
 
 function savedProject() {
@@ -151,12 +151,12 @@ test.describe('the strip shows 4, 3 and 2 cards', () => {
 
 test.describe('a free account clicking a premium card', () => {
   test('Guidelines: a kit on the strip carries no Pro tag and is chosen in place, ready to export its Free edition', async ({ page }) => {
-    watch(page, 'a free account choosing Foundry from the strip on Guidelines')
+    watch(page, 'a free account choosing Fieldwork from the strip on Guidelines')
     const panel = await open(page, { plan: 'free', file: 'guidelines', size: WIDTHS[0].size })
-    await expect(panel.locator('.xd-prem .xd-tpl-pro'), 'no Pro tag on a kit').toHaveCount(0)
-    const foundry = strip(panel).filter({ hasText: 'Foundry' })
-    await foundry.click()
-    await expect(foundry).toHaveAttribute('aria-pressed', 'true')
+    for (const kit of KITS) await expect(strip(panel).filter({ hasText: kit }).locator('.xd-tpl-pro'), `no Pro tag on ${kit}`).toHaveCount(0)
+    const kit = strip(panel).filter({ hasText: 'Fieldwork' })
+    await kit.click()
+    await expect(kit).toHaveAttribute('aria-pressed', 'true')
     await expect(panel.locator(GALLERY), 'still the main view').toHaveCount(0)
     await expect(primaryButton(panel)).toHaveText('Export PDF')
     await expect(panel.locator('.xd-wayout')).toHaveCount(0)
@@ -225,7 +225,8 @@ test.describe('a chosen strip card keeps a focus ring', () => {
   test('Tab to the chosen card: an outline set apart from its border', async ({ page }) => {
     watch(page, 'a keyboard user on a chosen strip card')
     const panel = await open(page, { plan: 'pro', file: 'guidelines', size: WIDTHS[0].size })
-    const keynote = strip(panel).filter({ hasText: 'Foundry' })
+    // The first card on the strip: Tab from "See all" lands on it.
+    const keynote = strip(panel).first()
     await keynote.click()
     await seeAll(panel).focus()
     await page.keyboard.press('Tab')

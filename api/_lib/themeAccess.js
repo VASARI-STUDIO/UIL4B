@@ -20,7 +20,7 @@
 // THE FREE EDITION. A download (and only a download: the caller passes { freeEdition: true }) of the guidelines or the style guide of a
 // Pro theme by a plan that is not Pro is allowed as a shorter document: the verdict is then { ok: true, edition: 'free' }, and the route
 // draws at most FREE_EDITION_PAGES pages with the free credit on each (a guideline kit, api/_lib/exportThemes/v2, draws its own Free edition
-// of twelve pages instead). The previews keep the plain verdict, except a guideline kit's guidelines, whose Free edition holds the pages they show.
+// instead, the pages in the kit's FREE list). The previews keep the plain verdict, except a guideline kit's guidelines, whose Free edition holds the pages they show.
 // The UI kit and the book of a Pro theme stay Pro. A theme or row that is free already answers { ok: true } and is drawn whole.
 
 import { EXPORT_THEMES, isThemeExportPro, isThemeRowFormat, themeHasRow } from '../../src/data/exportThemes.js'

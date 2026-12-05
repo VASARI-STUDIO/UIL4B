@@ -59,7 +59,7 @@ export default function ColourContrast() {
 
         <Working>
           <Spec
-            source="WCAG 2.2 — SC 1.4.3 Contrast (Minimum)"
+            source="WCAG 2.2: SC 1.4.3 Contrast (Minimum)"
             href={`${WCAG}/#contrast-minimum`}
             level="Level AA"
           >
@@ -107,7 +107,7 @@ export default function ColourContrast() {
 
         <Working>
           <Spec
-            source="WCAG 2.2 — large scale (text)"
+            source="WCAG 2.2: large scale (text)"
             href={`${WCAG}/#dfn-large-scale`}
           >
             with at least 18 point or 14 point bold or font size that would yield
@@ -210,7 +210,7 @@ ratio  = (L_lighter + 0.05) / (L_darker + 0.05)`}</Formula>
 
         <Working>
           <Spec
-            source="WCAG 2.2 — SC 1.4.11 Non-text Contrast"
+            source="WCAG 2.2: SC 1.4.11 Non-text Contrast"
             href={`${WCAG}/#non-text-contrast`}
             level="Level AA"
           >

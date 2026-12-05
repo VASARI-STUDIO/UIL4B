@@ -10,9 +10,9 @@ import { formatFileName, hasFormatFile } from '../../src/utils/exportFileName.js
 import { EXPORT_TEMPLATES, assertTemplatesCoherent } from '../../src/config/exportTemplates.js'
 import {
   DEFAULT_PRESET, EXPORT_TYPES, LAST_PICK_KEY, exportLocation, galleryPick, needsNetwork,
-  FREE_START, freeWayOut, pickIsFree, presetFromGalleryPick, readLastPick, readLastTheme, resolvePreset, resolveUpgradeTarget, startFor, storeLastPick,
+  BUSY_NOUN, FREE_START, busyLabel, freeWayOut, pickIsFree, presetFromGalleryPick, readLastPick, readLastTheme, resolvePreset, resolveUpgradeTarget, startFor, storeLastPick,
 } from '../../src/config/dialogExport.js'
-import { themedFile } from '../../src/config/exportThemePicker.js'
+import { defaultThemeId, pickerTheme, themedFile } from '../../src/config/exportThemePicker.js'
 import { GALLERY_CHECKOUT, GALLERY_DESIGNS, GALLERY_FORMATS, normalisePick } from '../../src/utils/kitGalleryPick.js'
 import { codeFileName, CODE_FILES, isCodeFile, buildCodeFile } from '../../src/utils/codeFiles.js'
 
@@ -261,8 +261,35 @@ test('whatever the file and the theme, the free way out is free and says where i
       }
       assert.equal(pickIsFree(pick, theme), false, `${pick.file} in ${theme}`)
       assert.equal(pickIsFree(out.pick, out.theme), true, `${pick.file} in ${theme}: the way out is not free`)
-      assert.match(out.label, /^Use the free /, pick.file)
+      assert.match(out.label, /^Export the .+ instead$/, pick.file)
     }
+  }
+})
+
+// The brand book has no free template, so its way out is the guidelines in the theme a Free account opens them on: named from that
+// default, never typed here, so a new default carries into the label.
+test('the brand book way-out names the guidelines kit a Free account opens on', () => {
+  const free = defaultThemeId(false, 'guidelines')
+  const out = freeWayOut({ type: 'branding', category: 'book', file: 'book' }, undefined)
+  assert.equal(out.theme, free)
+  assert.equal(out.label, `Export the ${pickerTheme(free).name} guidelines instead`)
+  assert.equal(pickIsFree(out.pick, out.theme), true)
+})
+
+test('the way-out label names the file it exports', () => {
+  assert.equal(freeWayOut(FREE_START, '01-presentation').label, 'Export the Foundry guidelines instead')
+  assert.equal(freeWayOut({ type: 'ui', category: 'kit', file: 'kit' }, '01-presentation').label, 'Export the Standards UI kit instead')
+  assert.equal(freeWayOut({ type: 'branding', category: 'book', file: 'book' }, undefined).label, 'Export the Foundry guidelines instead')
+})
+
+test('the busy label names the file and the step it is on', () => {
+  assert.equal(busyLabel('kit', 'building'), 'Building your UI kit…')
+  assert.equal(busyLabel('book-html', 'document'), 'Preparing your brand book…')
+  assert.equal(busyLabel('guidelines', 'pages'), 'Drawing your guidelines…')
+  assert.equal(busyLabel('css', 'fonts'), 'Embedding fonts…')
+  assert.equal(busyLabel('not-a-file', 'building'), 'Building your file…')
+  for (const { files } of EXPORT_TYPES.flatMap((t) => t.categories)) {
+    for (const file of files) assert.ok(BUSY_NOUN[file], `${file} has a busy noun`)
   }
 })
 
@@ -327,7 +354,7 @@ test('the semantic sheet has no gallery pick, so a free account on it goes to /p
     assert.equal(galleryPick(id), null, id)
     assert.deepEqual(resolveUpgradeTarget({ formatId: id, projectId: 'p1', signedIn: true }), { to: '/plans', checkout: false, pick: null }, id)
     const out = freeWayOut(resolvePreset({ file: id }))
-    assert.deepEqual([out.pick.type, out.pick.category, out.pick.file, out.label], ['image', 'guide-image', 'png', 'Use the free style guide image'], id)
+    assert.deepEqual([out.pick.type, out.pick.category, out.pick.file, out.label], ['image', 'guide-image', 'png', 'Export the free style guide image instead'], id)
   }
   // CONTROL: the free style guide image is already free, so it has no way out to offer.
   assert.equal(freeWayOut(resolvePreset({ file: 'png' })), null)

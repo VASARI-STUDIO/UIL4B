@@ -169,7 +169,7 @@ function Submissions({ hub }) {
 }
 
 function NotFound() {
-  usePageTitle('UI L4B | Profile not found')
+  usePageTitle('Profile not found | UI L4B')
   return (
     <div className="cm-page">
       <BackLink />

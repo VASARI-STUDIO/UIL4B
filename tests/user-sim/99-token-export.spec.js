@@ -130,7 +130,8 @@ test.describe('token export, signed out', () => {
       await expect(panel).toBeVisible({ timeout: 15000 })
       await chooseFormat(panel, label.toLowerCase())
       const cta = primaryButton(panel)
-      await expect(cta).toHaveText(`Export ${label}`)
+      // Signed out, the button names the step it leads to; a free format is not relabelled as a Pro unlock.
+      await expect(cta).toHaveText('Log in to export')
       await expect(cta, 'a free format is not relabelled as a Pro unlock').toBeVisible()
       await cta.click()
       await expect(panel.locator('.xd-signin #ui-login-title'), 'the sign-in opens inside the dialog').toBeVisible({ timeout: 10000 })

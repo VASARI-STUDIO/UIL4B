@@ -3,7 +3,7 @@
 // The Guidelines PNG option fetches the same print document the PDF uses and draws every page in the browser
 // (src/utils/pagesRaster.js). This builds that document with the real route (renderThemeExport) for each kit the dialog offers, for a
 // Pro book at 16:9 and a Free edition at A4, runs the real rasteriser in Chromium, and checks what comes out:
-//   1. one PNG per page: 34 for Pro, 12 for the Free edition;
+//   1. one PNG per page, by kit: Foundry 32 for Pro and 7 for the Free edition, Fieldwork 35 and 7;
 //   2. each PNG is twice the page's size (2560 x 1440 at 16:9, 1588 x 2246 at A4);
 //   3. the project's own primary colour is drawn: the palette page holds pixels of that hex.
 //
@@ -22,9 +22,11 @@ const design = { palette: { base: PRIMARY, harmony: 'auto', colors: [PRIMARY, '#
 // The module as the browser runs it, without its exports and its zip helper (which imports jszip).
 const RASTER = fs.readFileSync(path.resolve('src/utils/pagesRaster.js'), 'utf8').replace(/^export /gm, '').replace(/async function zipPagePngs[\s\S]*$/, '')
 const CASES = [
-  { label: 'Pro, 16:9', page: '16x9', free: false, pages: 34, w: 2560, h: 1440 },
-  { label: 'Free edition, A4', page: 'a4-portrait', free: true, pages: 12, w: 1588, h: 2246 },
+  { label: 'Pro, 16:9', page: '16x9', free: false, w: 2560, h: 1440 },
+  { label: 'Free edition, A4', page: 'a4-portrait', free: true, w: 1588, h: 2246 },
 ]
+// Each kit has its own page count (the dialog quotes them: KIT_PRO_PAGES and KIT_FREE_PAGES in exportThemePicker.js), written out here by hand.
+const PAGES = { '38-foundry': { pro: 32, free: 7 }, '42-fieldwork': { pro: 35, free: 7 } }
 
 let E
 test.beforeAll(async () => { E = await loadEngine() })
@@ -57,7 +59,8 @@ for (const theme of KITS) {
         } catch (e) { return { error: String(e?.message || e) } }
       }, { doc: html, hex: PRIMARY })
       expect(out.error, 'the pages draw').toBeUndefined()
-      expect(out.n).toBe(c.pages)
+      expect(PAGES[theme], `${theme} has its page counts written in this spec`).toBeTruthy()
+      expect(out.n).toBe(c.free ? PAGES[theme].free : PAGES[theme].pro)
       for (const [w, h] of out.sizes) expect([w, h]).toEqual([c.w, c.h])
       expect(out.hits, `the project's primary ${PRIMARY} is drawn`).toBeGreaterThan(50)
     })

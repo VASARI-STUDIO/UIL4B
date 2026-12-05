@@ -18,7 +18,7 @@ import '../../styles/pages/home-footer.css'
 // save your mind." over the ink "Open the toolkit" pill, then link columns
 // headed in the UI sans (Tools / Project / Legal; the mono voice is retired), all in one auto-fit grid
 // of 220px floors, and a mono baseline under a hairline carrying the copyright
-// line, "© 2026 UI L4B. Spectrum." (the year is computed).
+// line, "© 2026 UI L4B." (the year is computed).
 //
 // WHERE IT DEPARTS FROM THE FILE, AND WHY:
 //
@@ -30,6 +30,8 @@ import '../../styles/pages/home-footer.css'
 //     Feedback get their own SUPPORT column, with the old footer's heading and
 //     order, so a person looking for help finds it under that name. Both sit
 //     in the same style, before LEGAL.
+//   · ONE PLANS LINK. Explore's /plans is the footer's only Plans link, so the
+//     Project column does not repeat it as a #plans anchor.
 //   · CREDITS SITS IN LEGAL, where Cookies was. There is no cookies page, so
 //     Cookies is dropped; /credits is a licence condition (the CC-BY icon sets
 //     and OFL faces ask for their notices to be reachable).
@@ -58,7 +60,6 @@ const PROJECT = [
   ['#try', 'Try the tools'],
   ['#exports', 'Exports'],
   ['#examples', 'Examples'],
-  ['#plans', 'Plans'],
 ]
 
 // EXPLORE — the destinations the old app footer reached that the drawn columns do not.
@@ -263,7 +264,7 @@ export default function SpectrumFooter({ toolkitTo = '/projects', reveal = false
         {notice}
 
         <div className="sp-footer-legal">
-          <span className="sp-footer-copy">© {year} UI L4B.{home ? '' : ' Spectrum.'}</span>
+          <span className="sp-footer-copy">© {year} UI L4B.</span>
           <FounderNote />
           {!home && (
             <nav className="sp-footer-legal-links" aria-label="Legal">

@@ -157,7 +157,7 @@ css       = clamp(minRem, interceptRem + slopeVw, maxRem)`}</Formula>
 
         <h3>Why the intercept has to be in rem</h3>
         <Spec
-          source="WCAG 2.2 — SC 1.4.4 Resize Text"
+          source="WCAG 2.2: SC 1.4.4 Resize Text"
           href={`${WCAG}/#resize-text`}
           level="Level AA"
         >
@@ -233,7 +233,7 @@ css       = clamp(minRem, interceptRem + slopeVw, maxRem)`}</Formula>
         </p>
 
         <Spec
-          source="WCAG 2.2 — SC 1.4.12 Text Spacing"
+          source="WCAG 2.2: SC 1.4.12 Text Spacing"
           href={`${WCAG}/#text-spacing`}
           level="Level AA"
         >

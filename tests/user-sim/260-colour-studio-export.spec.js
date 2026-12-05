@@ -114,8 +114,8 @@ test.describe('Semantic Colour · Copy CSS and Export', () => {
     await expect(panel.getByRole('radiogroup', { name: 'Tokens file type' }).getByRole('radio', { name: 'CSS stylesheet' })).toBeChecked()
     await expect(panel.getByRole('radiogroup', { name: 'Colours in the file' }).getByRole('radio', { name: 'Semantic colours only' })).toBeChecked()
 
-    await panel.getByRole('button', { name: 'Export CSS' }).click()
-    await expect(page.locator('#ui-login-title'), 'Export CSS was a dead button signed out').toBeVisible({ timeout: 10000 })
+    await panel.getByRole('button', { name: 'Log in to export' }).click()
+    await expect(page.locator('#ui-login-title'), 'Log in to export was a dead button signed out').toBeVisible({ timeout: 10000 })
     await page.keyboard.press('Escape')
     await expect(page.locator('#ui-login-title')).toHaveCount(0)
     expect(downloads, 'a file left without an account').toEqual([])
