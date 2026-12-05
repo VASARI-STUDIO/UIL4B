@@ -2,6 +2,7 @@
 // Each carries the device (the job line) on an Asphalt label. Until a photograph arrives the drawing sits in the image frame (images.js fixtureFrame).
 // Colours are the theme's: Asphalt for line, Hazard for the job line on its Asphalt label, Signal for the one sign-off stop. Squares only, never round.
 import { C, D } from './tokens.js';
+import { esc } from '../../08_v2_book/lib/blocks.js';
 
 const ln = 'fill="none" stroke="' + C.asphalt + '" stroke-width="2"';
 const box = (x, y, w, h, fill) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" ${fill ? `fill="${fill}" stroke="${C.asphalt}" stroke-width="2"` : ln}/>`;
@@ -149,7 +150,7 @@ const tick = (x, y, v) => (v ? dimLine(x, y - 4, x, y + 4) : dimLine(x - 4, y, x
 export function vanView(P, kind, s, o) {
   const m = (v) => +(v * s).toFixed(2), T = 28, mono = P.theme.fonts.mono, disp = P.theme.fonts.display;
   const lh = VAN.lock, fsW = Math.round(0.62 * lh * s);
-  const lockup = (x, y) => eMark(x, y, m(lh), C.asphalt) + `<text x="${x + m(lh * 1.28)}" y="${y + m(lh) / 2 + 0.35 * fsW}" font-family="${disp}" font-weight="800" font-size="${fsW}" fill="${C.asphalt}">${o.name.toUpperCase()}</text>`;
+  const lockup = (x, y) => eMark(x, y, m(lh), C.asphalt) + `<text x="${x + m(lh * 1.28)}" y="${y + m(lh) / 2 + 0.35 * fsW}" font-family="${disp}" font-weight="800" font-size="${fsW}" fill="${C.asphalt}">${esc(o.name.toUpperCase())}</text>`;
   const stops = (x0, x1, y, sig) => {
     let r = solid(x0, y - m(55), x1 - x0, m(110), C.asphalt) + solid(x0 + m(60), y - 1, x1 - x0 - m(120), 2, C.line);
     o.stops.forEach((_, i) => { const z = i === sig ? 12 : 7, cx = x0 + m(120) + ((x1 - x0 - m(240)) * i) / (o.stops.length - 1); r += solid(cx - z / 2, y - z / 2, z, z, i === sig ? C.signal : C.line); });
@@ -166,7 +167,7 @@ export function vanView(P, kind, s, o) {
     s1 += stops(m(60), m(1930), Y(1585), o.sig);
     s1 += eMark(m(200), Y(240), m(640), C.asphalt);
     const fs = o.fs, ex = m(1005 + VAN.x);
-    o.rows.forEach((r, i) => { s1 += `<text x="${ex}" y="${Y(190) + fs + i * (fs + 4)}" font-family="${disp}" font-weight="800" font-size="${fs}" fill="${C.asphalt}">${r.toUpperCase()}</text>`; });
+    o.rows.forEach((r, i) => { s1 += `<text x="${ex}" y="${Y(190) + fs + i * (fs + 4)}" font-family="${disp}" font-weight="800" font-size="${fs}" fill="${C.asphalt}">${esc(r.toUpperCase())}</text>`; });
     const by = Y(190) + o.rows.length * (fs + 4) + 10;
     s1 += txt(P, ex, by + 8, 'start', o.phone, C.asphalt) + txt(P, ex, by + 26, 'start', o.licence, C.asphalt);
     // seam, handle and sill: bracket x from the seam to the type, labels outside the drawing's edge

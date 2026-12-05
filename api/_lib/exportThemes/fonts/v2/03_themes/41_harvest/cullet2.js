@@ -678,8 +678,9 @@ export const social = page('wax', (P, L) => {
 // ---------------------------------------------------------------- 33 summary. Layout: label sheet
 export const summary = page('bottle', (P, L) => {
   const a4 = L.a4, th = P.theme, n = 12, cols = a4 ? 2 : 4, lw = a4 ? 345 : 282, lh = Math.round(lw / 3), gp = a4 ? 16 : 24, x0 = 40, y0 = a4 ? 260 : 200;
-  const hexOf = (nm) => th.colours.find((c) => c.name === nm).hex;
-  const items = [['cullet', 'The wordmark'], ['Bottle', hexOf('Bottle')], ['Pink', hexOf('Pink')], ['Wax', hexOf('Wax')], ['Soot', hexOf('Soot')], ['Newsreader', 'Headlines'], ['Hanken, Spline Mono', 'Text and values'], ['One label per object', 'Never two'], ['Label on glass only', 'Not on Wax'], ['Glass: always Bottle', 'No other tint'], ['Keep the glass.', "We'll refill it."], [th.brand.site, 'Refills by post']];
+  // the four brand colours by name; a project's palette has its own names, so fall back by position and drop repeats
+  const sw = ['Bottle', 'Pink', 'Wax', 'Soot'].map((nm, i) => th.colours.find((c) => c.name === nm) || th.colours[i % Math.max(1, th.colours.length)]).filter((c, i, a) => c && a.findIndex((d) => d && d.hex === c.hex) === i);
+  const items = [['cullet', 'The wordmark'], ...sw.map((c) => [c.name, c.hex]),['Newsreader', 'Headlines'], ['Hanken, Spline Mono', 'Text and values'], ['One label per object', 'Never two'], ['Label on glass only', 'Not on Wax'], ['Glass: always Bottle', 'No other tint'], ['Keep the glass.', "We'll refill it."], [th.brand.site, 'Refills by post']];
   // 16:9 has room for a fourth row: the three sizes and the counter
   if (!a4) items.push(['Small, 140 g', 'about 30 h'], ['Medium, 300 g', 'about 60 h'], ['Large, 600 g', 'about 110 h'], ['Saturdays 10 to 3', 'Marrickville']);
   let s = lines(P, 'D2', COPY.summary, a4 ? 714 : 1200, { x: 40, base: 136, c: 'ink' }).html;

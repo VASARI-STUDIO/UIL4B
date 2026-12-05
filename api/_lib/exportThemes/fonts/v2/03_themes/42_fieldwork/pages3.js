@@ -105,7 +105,8 @@ export function typeUse(theme, size, ctx) {
   const cx = a4 ? g.col(4) : g.col(5), cw = a4 ? g.span(2) : g.span(7), Ys = a4 ? [96, 232, 368, 504] : [96, 200, 304, 408];
   const dots = [[sx + pad + 160, sy + 84], [sx + sw - 12, sy + 120], [sx + sw - 32, sy + 168 + 3 * 12 + 2], [sx + pad + Math.round(iw * 0.6) - 8, sy + sh - 46]];
   const specs = [`${48} / ${48} / ${theme.type.displayWeight}`, '24 / 32 / 400', '16 / 24 / 400', '12 / 16 / 400'];
-  U.notes.forEach(([nm, note], i) => {
+  const notes = U.notes && U.notes.length ? U.notes : [['Heading', 'The title, on one line, set tight.'], ['Standfirst', 'The lead, in one sentence.'], ['Body', 'What happened and what changed, in plain lines.'], ['Caption', 'How the figures are set. Never carries news.']];
+  notes.slice(0, 4).forEach(([nm, note], i) => {
     s += leader(P, { x0: dots[i][0], y0: dots[i][1], xe: sx + sw + 16 + i * 8, x1: cx - 8, y1: Ys[i] });
     s += clause(P, { x: cx, y: Ys[i], w: cw, no: `${ctx.secNo}.${i + 1}`, title: nm }) + t(P, { f: 'm', right: cx + cw, y: Ys[i] + 12, size: 12, c: T.ink, h: specs[i] });
     s += t(P, { x: cx, y: Ys[i] + 40, w: cw, size: g.body.size, line: 24, h: note });

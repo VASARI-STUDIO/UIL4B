@@ -6,7 +6,7 @@ import { UIKIT_PAGES, GUIDE_PAGES } from '../../api/_lib/exportThemes/engine/pag
 import { PRINT_CSP } from '../../api/_lib/exportThemeRoute.js'
 import { EXPORT_THEMES, OFFERED_THEMES } from '../../src/data/exportThemes.js'
 import { pageFileName, pageSvg } from '../../src/utils/pagesRaster.js'
-import { v2PageCounts } from '../../api/_lib/exportThemes/v2/index.js'
+import { v2PageCounts, V2_THEME_IDS } from '../../api/_lib/exportThemes/v2/index.js'
 import { KIT_FREE_PAGES, KIT_PRO_PAGES, themeLines } from '../../src/config/exportThemePicker.js'
 import { startFor, FREE_START, pickIsFree, readLastTheme } from '../../src/config/dialogExport.js'
 
@@ -284,9 +284,9 @@ test('a Free account can take the Free edition of a guideline kit: not locked, l
     assert.equal(themedFileIsPro(file, '21-presentation'), true)
   }
   assert.equal(themedFileIsPro('kit', '38-foundry'), true, 'a kit theme has no UI kit')
-  // Each kit declares its own page list; the dialog's counts are the kit's.
-  assert.deepEqual(Object.keys(KIT_PRO_PAGES).sort(), [...V2_IDS].sort())
-  for (const id of V2_IDS) {
+  // Each kit declares its own page list; the dialog's counts are the kit's, for every kit the engine has (offered or not yet).
+  assert.deepEqual(Object.keys(KIT_PRO_PAGES).sort(), [...V2_THEME_IDS].sort())
+  for (const id of V2_THEME_IDS) {
     const { pro, free } = await v2PageCounts(id)
     assert.equal(KIT_PRO_PAGES[id], pro, `${id} Pro pages`)
     assert.equal(KIT_FREE_PAGES, free, `${id} Free pages`)

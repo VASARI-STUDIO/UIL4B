@@ -38,7 +38,8 @@ export const palette = mk((P, { g, a4, X }, ctx, theme) => {
   let s = bigCaps(P, { x: g.col(0), y: 96, w: g.inner, size: tz, line: tz, h: ttl }) + mono(P, g.col(0), 148, rs.cap, { c: QUIET, w: g.inner });
   const rail = a4 ? 208 : 180, ty = rail + 32, th = a4 ? 440 : 272;
   // each tag hangs to its share of the page (the tint is a step of Signal, so it takes Signal's share); Docket, the biggest, takes the full height
-  const shOf = (bg) => (theme.colours.find((c) => c.hex.toUpperCase() === bg.toUpperCase()) || theme.colours.find((c) => c.hex.toUpperCase() === vg.brand.bg.toUpperCase())).share;
+  const byHex = (h) => theme.colours.find((c) => c.hex.toUpperCase() === String(h).toUpperCase());
+  const shOf = (bg) => (byHex(bg) || byHex(vg.brand.bg) || theme.colours[0] || {}).share || 1;
   const hs = bgs.map((bg) => Math.round((th * shOf(bg)) / Math.max(...bgs.map(shOf))));
   const ws = a4 ? [216, 208, g.inner - 456] : [g.span(4), g.span(5), g.span(3)];
   const xs = a4 ? [g.col(0), g.col(0) + 232, g.col(0) + 456] : [X(0), X(4), X(9)];
