@@ -65,7 +65,7 @@ const LEGACY_TYPES = Object.freeze({ brand: 'branding', kit: 'ui', apps: 'ui' })
 
 // Where a free account starts: the guidelines as slides, in the first theme they are free in (defaultThemeId), so the first
 // download works with no account and no payment.
-// Free starts on Foundry (a guideline kit with a 12-page Free edition): defaultThemeId takes the first theme the file is free in.
+// Free starts on the first offered guideline kit (it has a Free edition): defaultThemeId takes the first theme the file is free in.
 export const FREE_START = Object.freeze({ type: 'branding', category: 'slides', file: 'guidelines' })
 
 // Where the header Export opens with no earlier pick this session. Always a free pick, so a first press works for anyone.

@@ -8,6 +8,9 @@ import { expect } from './base.js'
 import { EXPORT_FORMATS } from '../../src/config/exportFormats.js'
 import { exportLocation } from '../../src/config/dialogExport.js'
 
+// The guideline kits' Free edition, in pages: what the dialog says a Free account gets. Written out here once for every spec.
+export const KIT_FREE_EDITION_PAGES = 12
+
 /** The popup (the dialog inside the .xd overlay). */
 export const exportPanel = (page) => page.locator('.xd').getByRole('dialog')
 export const exportDialog = exportPanel

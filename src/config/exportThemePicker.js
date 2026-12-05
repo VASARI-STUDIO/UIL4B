@@ -10,8 +10,9 @@ export const UI_KIT_PAGES = 25
 export const GUIDELINES_PAGES = 33
 // A guidelines-only theme writes twelve of the guidelines pages (the engine's list keeps their order).
 export const GUIDELINES_ONLY_PAGES = 12
-// A guideline kit (v2) declares its own page list: Pro draws all of it, any other plan a 12-page Free edition. Checked against each
-// kit's list (v2PageCounts) by tests/unit/export-theme-picker.test.js.
+// A guideline kit (v2) declares its own page list: Pro draws all of it, any other plan its Free edition (KIT_FREE_PAGES pages).
+// Both are checked against each kit's lists (v2PageCounts) by tests/unit/export-theme-picker.test.js, so a change to a kit's FREE
+// list fails there until KIT_FREE_PAGES matches it. Every count in the dialog's copy reads these two.
 export const KIT_PRO_PAGES = Object.freeze({ '38-foundry': 31, '39-dispatch': 31, '40-doorlist': 33, '41-harvest': 30, '42-fieldwork': 34 })
 export const KIT_FREE_PAGES = 12
 
@@ -87,8 +88,14 @@ export const freeThemeNames = (fileId) => {
   return andList(pickerThemesFor(fileId).filter((t) => themedFileIsFullFree(fileId, t.id)).map((t) => t.name))
 }
 
-/** The offered guideline kits with a Free edition, by name: "Dispatch, Doorlist and Fieldwork". */
+/** The offered guideline kits with a Free edition, by name: "Fieldwork", or "Foundry and Fieldwork". */
 export const freeEditionKitNames = () => andList(PICKER_THEMES.filter((t) => t.v2 && t.freeEdition).map((t) => t.name))
+
+/** The sentence naming them, worded to need no plural: "Free accounts get a 12-page edition of Fieldwork." ('' when no kit is offered). */
+export const freeEditionKitLine = () => {
+  const names = freeEditionKitNames()
+  return names ? `Free accounts get a ${KIT_FREE_PAGES}-page edition of ${names}.` : ''
+}
 
 /** The themes whose guidelines are free, by name: "Label, Swiss Field and Flyleaf". */
 export const freeGuidelinesThemeNames = () => freeThemeNames('guidelines')
