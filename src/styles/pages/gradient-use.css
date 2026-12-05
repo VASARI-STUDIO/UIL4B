@@ -495,16 +495,18 @@ dialog.gu-dlg.gu-is-closing{animation:gu-pgout 150ms cubic-bezier(.4,0,1,1) both
 .gu-menu--list{gap:0;padding:8px;width:200px}
 .gu-tl-toolbar{gap:8px}
 .gu-tl-title{flex:0 1 auto}
-.gu-tl-export{margin-left:auto}
+.gu-savewrap{display:contents}
 .gu-tl-narrow{display:none}
 @media (max-width:1099px){.gu-tl-wide{display:none}.gu-tl-narrow{display:inline-flex}}
 .gu-tl-export{height:36px;padding:0 16px;font-size:13px;font-weight:500;flex:none}
-@media (pointer:coarse),(max-width:767px){.gu-tl-export{height:44px}}
+@media (pointer:coarse),(max-width:767px){.gu-tl-export,.gu-tl-save{height:44px}}
 @media (max-width:420px){
   .gu-tl-toolbar{padding:6px 8px;gap:4px}
   .gu-tl-title{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
   .gu-tl-btn--split{padding:0 10px 0 12px;gap:6px}
   .gu-tl-export{padding:0 12px}
+  .gu-tl-save{padding:0 10px}
+  .gu-tl-end{gap:4px}
 }
 .gu-cp-in{display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap}
 .gu-code{margin:0}

@@ -217,11 +217,17 @@ export function gradientReducer(root, action) {
 
 /**
  * The page's state and actions. `palette` is the project's palette (or none) and
- * only seeds the starting looks. Actions that need an id or a seed make it here,
- * so the reducer stays pure.
+ * only seeds the starting looks. `seed(use, palette)` may return a state for the
+ * opening use (a saved gradient or a hand-off) to open on instead of its start look.
+ * Actions that need an id or a seed make it here, so the reducer stays pure.
  */
-export function useGradientState(palette) {
-  const [root, dispatch] = useReducer(gradientReducer, { palette }, (a) => initGradient({ use: readLastUse(), palette: a.palette }))
+export function useGradientState(palette, seed) {
+  const [root, dispatch] = useReducer(gradientReducer, { palette, seed }, (a) => {
+    const use = readLastUse()
+    const start = initGradient({ use, palette: a.palette })
+    const given = a.seed?.(use, a.palette)
+    return given ? { ...start, states: { ...start.states, [use]: given } } : start
+  })
   const state = root.states[root.use]
   const hist = root.hist[root.use] || EMPTY_HISTORY
 

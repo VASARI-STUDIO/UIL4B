@@ -108,7 +108,7 @@ function Dial({ value, label, onChange }) {
   ><i style={{ transform: `rotate(${a}deg)` }} /></div>
 }
 
-function StopGroup({ state, use, actions, nextCount }) {
+function StopGroup({ state, use, actions, nextCount, isPro, onTints }) {
   const { caps, heading } = inspectorFor(state, use)
   const mesh = state.type === 'mesh'
   const isBase = mesh && state.sel === 'base'
@@ -129,11 +129,14 @@ function StopGroup({ state, use, actions, nextCount }) {
         <span className="gu-lbl">%</span>
       </>}
     </div>
-    {!isBase && <div className="gu-row">
-      <button type="button" className="gu-tl-btn" aria-pressed={locked} aria-label={`${locked ? 'Unlock' : 'Lock'} this colour`} onClick={() => actions.toggleLock(it.id)}>
+    {(!isBase || onTints) && <div className="gu-row">
+      {onTints && <button type="button" className="gu-tl-btn" aria-haspopup="menu" onClick={(e) => onTints(e, it)}>
+        Tints{!isPro && <span className="gu-pro">Pro</span>}
+      </button>}
+      {!isBase && <button type="button" className="gu-tl-btn" aria-pressed={locked} aria-label={`${locked ? 'Unlock' : 'Lock'} this colour`} onClick={() => actions.toggleLock(it.id)}>
         <Icon name={locked ? 'lock' : 'unlock'} />{locked ? 'Locked' : 'Lock'}
-      </button>
-      {nextCount > min && <button type="button" className="gu-tl-btn gu-tl-btn--square" aria-label={`Remove this ${noun}`} title={`Remove this ${noun}`} onClick={() => actions.removeStop(it.id)}>
+      </button>}
+      {!isBase && nextCount > min && <button type="button" className="gu-tl-btn gu-tl-btn--square" aria-label={`Remove this ${noun}`} title={`Remove this ${noun}`} onClick={() => actions.removeStop(it.id)}>
         <Icon name="x" />
       </button>}
     </div>}
@@ -221,10 +224,10 @@ function StartFrom({ tiles, state, hasPalette, actions }) {
 const FORMAT_TABS = [['css', 'CSS'], ['cssvar', 'Variable'], ['tw', 'Tailwind']]
 
 // The use's one export: code with a copy button, or a PNG caption with a download.
-function Foot({ use, state, caps, guard, toast, onMore }) {
+function Foot({ use, state, caps, guard, toast, onMore, writeCode }) {
   const [tab, setTab] = useState('css')
   const [busy, setBusy] = useState(false)
-  const { copied, copy } = useCopied()
+  const { copied, copy } = useCopied(writeCode)
   const png = caps.footer.id === 'png'
   const tw = hasTailwind(state, use)
   // Only the CSS-only use has tabs; Tailwind drops out when it cannot be written.
@@ -234,11 +237,11 @@ function Foot({ use, state, caps, guard, toast, onMore }) {
   const [w, h] = use === 'post' && state.ratio === '1:1' ? sizes[1] : sizes[0]
 
   const copyCode = async () => {
-    if (!guard(kind)) return
+    if (!(await guard(kind))) return
     if (!(await copy(codeText(kind, state, use)))) toast?.('Copy did not work. Select the code and copy it', 'error')
   }
   const download = async () => {
-    if (busy || !guard('png')) return
+    if (busy || !(await guard('png'))) return
     setBusy(true)
     try { await downloadPng(state, use, w, h) } catch { toast?.('The PNG could not be made. Try again', 'error') } finally { setBusy(false) }
   }
@@ -261,15 +264,15 @@ function Foot({ use, state, caps, guard, toast, onMore }) {
   </div>
 }
 
-export function Panel({ use, state, actions, tiles, hasPalette, guard, toast, onMore }) {
+export function Panel({ use, state, actions, tiles, hasPalette, guard, toast, onMore, writeCode, isPro, onTints }) {
   const { caps } = inspectorFor(state, use)
   const count = state.type === 'mesh' ? state.points.length : state.stops.length
   return <aside className="gu-panel" aria-label="Controls">
     <div className="gu-panel-scroll">
-      <StopGroup state={state} use={use} actions={actions} nextCount={count} />
+      <StopGroup state={state} use={use} actions={actions} nextCount={count} isPro={isPro} onTints={onTints} />
       <ShapeGroup state={state} caps={caps} actions={actions} />
       <StartFrom tiles={tiles} state={state} hasPalette={hasPalette} actions={actions} />
     </div>
-    <Foot use={use} state={state} caps={caps} guard={guard} toast={toast} onMore={onMore} />
+    <Foot use={use} state={state} caps={caps} guard={guard} toast={toast} onMore={onMore} writeCode={writeCode} />
   </aside>
 }

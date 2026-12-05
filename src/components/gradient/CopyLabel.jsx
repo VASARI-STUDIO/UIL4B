@@ -4,20 +4,23 @@ import { copyText } from './exportActions.js'
 
 export const COPIED_MS = 1500
 
-/** `copied` is true for 1.5 seconds after `copy(text)` reaches the clipboard. */
-export function useCopied() {
+/**
+ * `copied` is true for 1.5 seconds after `copy(text)` reaches the clipboard.
+ * `write(text)` is the clipboard write (resolves true when it landed).
+ */
+export function useCopied(write = copyText) {
   const [copied, setCopied] = useState(false)
   const timer = useRef(null)
   useEffect(() => () => clearTimeout(timer.current), [])
   const copy = useCallback(async (text) => {
-    const ok = await copyText(text)
+    const ok = await write(text)
     if (ok) {
       setCopied(true)
       clearTimeout(timer.current)
       timer.current = setTimeout(() => setCopied(false), COPIED_MS)
     }
     return ok
-  }, [])
+  }, [write])
   return { copied, copy }
 }
 

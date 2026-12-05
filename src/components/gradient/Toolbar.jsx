@@ -7,7 +7,8 @@ import { RandomMenu } from './RandomMenu.jsx'
 // (from 1100px down they sit in the More menu), and Export on the right. Export
 // reuses the app's outlined pill, which draws the colour-band ring on hover.
 
-export function Toolbar({ canUndo, canRedo, onUndo, onRedo, onRandom, onExport, random }) {
+// `save` is the Save or share trigger (and its menu), placed before Export.
+export function Toolbar({ canUndo, canRedo, onUndo, onRedo, onRandom, onExport, random, save }) {
   const [open, setOpen] = useState(null)
   const caretRef = useRef(null)
   const moreRef = useRef(null)
@@ -41,7 +42,10 @@ export function Toolbar({ canUndo, canRedo, onUndo, onRedo, onRandom, onExport, 
       title="More"
       onClick={() => toggle('more')}
     ><Icon name="more" /></button>
-    <button type="button" className="ui-pill ui-pill-out gu-tl-export" onClick={onExport}>Export</button>
+    <div className="gu-tl-end">
+      {save}
+      <button type="button" className="ui-pill ui-pill-out gu-tl-export" onClick={onExport}>Export</button>
+    </div>
     {open === 'random' && <RandomMenu anchorRef={caretRef} onClose={close} {...random} onRoll={() => { close(); onRandom() }} />}
     {open === 'more' && <Popover anchorRef={moreRef} label="More" className="gu-menu--list" onClose={close}>
       <button type="button" className="gu-mrow" disabled={!canUndo} onClick={() => { close(); onUndo() }}><Icon name="undo" />Undo</button>

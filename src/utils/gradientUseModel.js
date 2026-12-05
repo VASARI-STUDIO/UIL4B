@@ -9,7 +9,7 @@
 // space: 'oklch' | 'srgb', artwork, source }.
 
 import { TYPE_NAMES, USES, capsFor } from './gradientCapabilities'
-import { meshId } from './gradientMesh'
+import { meshId, switchType } from './gradientMesh'
 import { stateFromPreset, startPreset, coerceState } from './gradientPresets'
 import { pickTextColour, regionFor } from './gradientInk'
 
@@ -98,4 +98,22 @@ export function inspectorFor(state, use) {
   const list = state.type === 'mesh' ? state.points : [...state.stops].sort((a, b) => a.p - b.p)
   const i = Math.max(0, list.findIndex((x) => x.id === state.sel))
   return { caps, heading: `${state.type === 'mesh' ? 'Point' : 'Stop'} ${i + 1} of ${list.length}`, index: i, count: list.length }
+}
+
+/**
+ * A state from a gallery or link hand-off (`decodeGradientParams`' result). A link opens in
+ * the colour space it carries, a library gradient in sRGB, as the card it came from. A mesh
+ * becomes this page's own mesh when the use takes one, else the rail it was built from.
+ */
+export function stateFromHandoff(handoff, use, palette) {
+  const st = stateFromSaved({
+    stops: handoff.stops,
+    angle: handoff.angle,
+    type: handoff.type === 'Mesh' ? 'Linear' : handoff.type,
+    space: handoff.space || 'srgb',
+    centre: handoff.centre,
+    name: handoff.name,
+  }, use, palette)
+  if (!st || handoff.type !== 'Mesh' || !USES[use].types.includes('mesh')) return st
+  return coerceState(switchType(st, 'mesh'), use)
 }
