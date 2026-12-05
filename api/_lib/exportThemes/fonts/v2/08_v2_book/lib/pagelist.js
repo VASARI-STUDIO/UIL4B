@@ -1,4 +1,5 @@
 // The page list of the v2 Book (SPEC section 2): 34 Pro pages, 12 Free pages, 7 sections.
+// These are the DEFAULTS. A theme may declare its own as theme.pagelist = { PRO, FREE, SECTIONS, TITLES }; read them through pages(theme).
 export const PRO = ['cover', 'contents',
   'open-brand', 'who', 'lines', 'voice', 'words',
   'open-logo', 'mark', 'versions', 'space', 'misuse',
@@ -26,26 +27,88 @@ export const TITLES = {
   device: 'The drawn device', grid: 'Layout grid', imagery: 'Imagery', digital: 'On screen', print: 'In print', social: 'In a feed',
   summary: 'The book on one page', contact: 'Contact',
 };
-export const secOf = (id) => SECTIONS.find((s) => s.ids.includes(id));
+
+// ---- per-theme page lists -------------------------------------------------------------------------------------------------
+// theme.pagelist = { PRO, FREE, SECTIONS, TITLES }, every key optional (a missing one falls back to the default above).
+//   PRO, FREE   page ids in book order. Pro order is the order of <section class="pg"> in the document. FREE must be a subset of PRO.
+//   SECTIONS    [{ n, name, key, ids }]: n defaults to index + 1, key to a slug of the name. ids lists the section's pages in order.
+//               An opener is the section's id that starts with `open-` (pageFn draws it with the theme's divider hook); a section
+//               with no `open-` id has no opener. An id in no section is front matter: empty secNo and secName, so the running
+//               head shows the page title alone.
+//   TITLES      id -> title, merged over the default TITLES: a theme lists only the titles it changes.
+// pages(themeOrId) returns { PRO, FREE, SECTIONS, TITLES }. A theme object with no pagelist (or an unknown id) gets the defaults,
+// the same objects as the exports above. A string id resolves to a pagelist an earlier pages(theme) call has seen.
+const REG = new Map(), CACHE = new WeakMap();
+const slug = (s) => String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+const DEFAULTS = { PRO, FREE, SECTIONS, TITLES };
+
+function declared(theme) {
+  const pl = theme.pagelist, who = `theme ${theme.id || '?'} pagelist`;
+  const pro = pl.PRO || PRO, free = pl.FREE || FREE;
+  const dup = (a) => a.find((x, i) => a.indexOf(x) !== i);
+  for (const [k, l] of [['PRO', pro], ['FREE', free]]) { const d = dup(l); if (d) throw new Error(`${who}: ${k} lists ${d} twice`); }
+  for (const must of ['cover', 'palette']) if (!pro.includes(must)) throw new Error(`${who}: PRO must keep ${must}`);
+  const stray = free.find((x) => !pro.includes(x));
+  if (stray) throw new Error(`${who}: FREE has ${stray}, which is not in PRO`);
+  const secs = (pl.SECTIONS || SECTIONS).map((s, i) => ({ ...s, n: s.n ?? i + 1, key: s.key || slug(s.name) }));
+  const seen = new Map();
+  for (const s of secs) for (const x of s.ids) {
+    if (seen.has(x)) throw new Error(`${who}: ${x} is in sections ${seen.get(x)} and ${s.n}`);
+    seen.set(x, s.n);
+  }
+  // The site groups pages by section (front matter first), so a list must run front matter, then each section's pages together and in order.
+  for (const [k, l] of [['PRO', pro], ['FREE', free]]) {
+    let last = null;
+    const runs = new Map();
+    l.forEach((x, i) => {
+      const n = seen.get(x) ?? 0;
+      if (n !== last) {
+        if (runs.has(n)) throw new Error(`${who}: ${k} splits ${n ? `section ${n}` : 'the front matter'} (${x} is not next to the rest)`);
+        runs.set(n, i);
+        if (!n && last) throw new Error(`${who}: ${k} has front matter (${x}) after a section; front matter goes first`);
+      }
+      last = n;
+    });
+    for (const s of secs) {
+      const ids = s.ids.filter((x) => l.includes(x));
+      if (ids.some((x, i) => l.indexOf(x) !== l.indexOf(ids[0]) + i)) throw new Error(`${who}: ${k} lists section ${s.n} out of its SECTIONS order`);
+    }
+  }
+  return { PRO: pro, FREE: free, SECTIONS: secs, TITLES: pl.TITLES ? { ...TITLES, ...pl.TITLES } : TITLES };
+}
+
+export function pages(themeOrId) {
+  if (themeOrId && typeof themeOrId === 'object') {
+    const theme = themeOrId;
+    if (!theme.pagelist) return DEFAULTS;
+    let r = CACHE.get(theme);
+    if (!r) { r = declared(theme); CACHE.set(theme, r); if (theme.id) REG.set(theme.id, r); }
+    return r;
+  }
+  return REG.get(themeOrId) || DEFAULTS;
+}
+export const secOf = (id, themeOrId) => pages(themeOrId).SECTIONS.find((s) => s.ids.includes(id));
 
 // ctx for every page of an edition. Pro folios are the Pro numbers; Free folios count the Free list.
-export function plan(edition) {
-  const free = edition === 'free', list = free ? FREE : PRO, total = list.length;
-  const pages = list.map((id, i) => {
-    const sec = secOf(id), isOpen = id.startsWith('open-');
+// plan(edition, themeOrId): the lists come from pages(themeOrId), so a theme's own list sets the order, titles and sections.
+export function plan(edition, themeOrId) {
+  const { PRO: P, FREE: F, SECTIONS: SECS, TITLES: T } = pages(themeOrId);
+  const free = edition === 'free', list = free ? F : P, total = list.length;
+  const pg = list.map((id, i) => {
+    const sec = secOf(id, themeOrId), isOpen = id.startsWith('open-');
     const inSec = sec ? sec.ids.filter((x) => list.includes(x) && !x.startsWith('open-')) : [];
     const pageNo = sec && !isOpen ? inSec.indexOf(id) + 1 : 0;
     return {
       id, folio: i + 1, total, free, edition,
-      title: isOpen ? sec.name : (TITLES[id] || id),
+      title: isOpen && sec ? sec.name : (T[id] || id),
       secN: sec ? sec.n : 0, secName: sec ? sec.name : '', secNo: sec && !isOpen ? `${sec.n}.${pageNo}` : '',
     };
   });
-  const sections = SECTIONS.map((s) => {
+  const sections = SECS.map((s) => {
     const ids = s.ids.filter((x) => list.includes(x));
     if (!ids.length) return null;
     const folios = ids.map((x) => list.indexOf(x) + 1);
     return { ...s, ids, from: Math.min(...folios), to: Math.max(...folios) };
-  }).filter(Boolean);
-  return { list, pages, sections, total, free };
+  }).filter(Boolean).sort((a, b) => a.from - b.from);
+  return { list, pages: pg, sections, total, free };
 }

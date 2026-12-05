@@ -96,7 +96,7 @@ for (const scheme of THEMES) {
       await expect(dialog).toBeVisible()
       expectOneIndicator('sign-in email', await focusedLook(page, dialog.getByLabel('Email')))
       await continueWithEmail(page, dialog)
-      expectOneIndicator('sign-in password', await focusedLook(page, dialog.getByLabel('Password')))
+      expectOneIndicator('sign-in password', await focusedLook(page, dialog.getByLabel('Password', { exact: true })))
     })
 
     test('the /login page email field', async ({ page }) => {
@@ -105,7 +105,7 @@ for (const scheme of THEMES) {
       await expect(form.getByLabel('Email')).toBeVisible()
       expectOneIndicator('login page email', await focusedLook(page, form.getByLabel('Email')))
       await continueWithEmail(page, form)
-      expectOneIndicator('login page password', await focusedLook(page, form.getByLabel('Password')))
+      expectOneIndicator('login page password', await focusedLook(page, form.getByLabel('Password', { exact: true })))
     })
 
     test('the SEO inspector fields', async ({ page }) => {

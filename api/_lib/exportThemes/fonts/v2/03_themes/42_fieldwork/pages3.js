@@ -1,7 +1,8 @@
 // Fieldwork part 3 (check pass): words, proportion, scale and type in use (A4). These replace library pages that only had Fieldwork's head and foot swapped in.
 // Same rules as pages.js: modules on the grid, a colour field per module, flush left, clauses numbered by section.page.item, mono for every value.
 import { defaults } from '../../08_v2_book/lib/pages.js';
-import { rect, t, hr, kit, C, tn, clause, rows, fwFrame, wrapLib } from './tokens.js';
+import { rect, t, hr, kit, C, tn, clause, rows, fwFrame, wrapLib, meter, fieldOf, esc } from './tokens.js';
+import { lg, heat } from './pages4.js';
 
 // A clause with its body under it: rule, number, title, then the text at the body size.
 const clauseBody = (P, o) => clause(P, o) + t(P, { x: o.x, y: o.y + 40, w: o.w, size: o.size ?? P.g.body.size, line: 24, c: (o.T || P.T).ink, h: o.body });
@@ -14,7 +15,7 @@ export function words(theme, size, ctx) {
   if (!a4) [['Clause', 0], ['Write', 1], ['Not', 5], ['Because', 8]].forEach(([h, c]) => { s += t(P, { f: 'm', x: g.col(c), y: 96, size: 12, c: 'quiet', h }); });
   W.forEach((r, i) => {
     const y = y0 + i * pitch;
-    s += hr(P, g.col(0), y, g.inner, 'ink') + t(P, { f: 'm', x: g.col(0), y: y + 12, size: 12, c: 'quiet', h: `1.4.${i + 1}` });
+    s += hr(P, g.col(0), y, g.inner, 'ink') + t(P, { f: 'm', x: g.col(0), y: y + 12, size: 12, c: 'quiet', h: `${ctx.secNo}.${i + 1}` });
     if (!a4) {
       s += rect(P, { x: g.col(1), y: y + 8, w: g.span(4), h: pitch - 16, bg: C.butter });
       s += t(P, { x: g.col(1) + 16, y: y + 20, w: g.span(4) - 32, size: g.lead.size, line: g.lead.line, c: T.ink, h: r.write });
@@ -65,7 +66,7 @@ export function scale(theme, size, ctx) {
   let s = '';
   U.forEach((u, i) => {
     const y = 96 + i * pitch, spec = `${u.name}   ${u.size} / ${u.line} / ${u.weight}`;
-    s += hr(P, g.col(0), y, g.inner, 'ink') + t(P, { f: 'm', x: g.col(0), y: y + 12, size: 12, c: 'quiet', h: `4.3.${i + 1}` });
+    s += hr(P, g.col(0), y, g.inner, 'ink') + t(P, { f: 'm', x: g.col(0), y: y + 12, size: 12, c: 'quiet', h: `${ctx.secNo}.${i + 1}` });
     s += rect(P, { x: g.col(0), y: y + 32, w: 8, h: u.size, bg: C.ink });
     s += t(P, { f: u.f || 'b', x: g.col(1), y: y + 12, w: a4 ? g.span(5) : g.span(6), size: u.size, line: u.line, wt: u.weight, ls: u.ls ?? 0, cls: 'ladder', c: 'ink', h: u.sample });
     if (a4) s += t(P, { f: 'm', x: g.col(1), y: y + 12 + u.line + 16, size: 12, c: 'ink', h: spec }) + t(P, { x: g.col(1), y: y + 12 + u.line + 36, w: g.span(5), size: 12, c: 'quiet', h: u.use });
@@ -74,25 +75,61 @@ export function scale(theme, size, ctx) {
   return fwFrame(P, s).replace('<section class="pg"', '<section data-ladder="1" class="pg"');
 }
 
-// ---------------------------------------------------------------- type in use, A4 only (the library page leaves its middle empty): four rows as clauses 4.4.1 to 4.4.4, the sizes in a Lilac field. 16:9 keeps the library page.
-const typeUseLib = wrapLib(defaults['type-use']);
+// ---------------------------------------------------------------- type in use (4.4): the incident report at 1:2 with four callouts pointing into it. 16:9 and A4.
+// The report's own type is half size on the page: the heading (48) and the standfirst (24) read as type; body and caption drop under 12 px, so they are drawn as text bars.
+function leader(P, { x0, y0, xe, x1, y1 }) {
+  const c = P.T.ink;
+  let s = rect(P, { x: x0 - 2, y: y0 - 2, w: 5, h: 5, bg: c });
+  if (Math.abs(y1 - y0) < 1) return s + hr(P, x0, y0, x1 - x0, c);
+  return s + hr(P, x0, y0, xe - x0 + 1, c) + rect(P, { x: xe, y: Math.min(y0, y1), w: 1, h: Math.abs(y1 - y0) + 1, bg: c }) + hr(P, xe, y1, x1 - xe, c);
+}
+// The reading as it is set: the region in Medium, the figure in Bold, the rest Regular, the unit small ("Sydney, p99 1,840 ms").
+const readingHtml = (txt) => {
+  const m = /^(\S+,)\s+(\S+)\s+([\d,.]+)\s+(\S+)$/.exec(txt);
+  return m ? `<span style="font-weight:500">${esc(m[1])}</span> ${esc(m[2])} <span style="font-weight:700">${esc(m[3])}</span> <span style="font-size:12px">${esc(m[4])}</span>` : esc(txt);
+};
 export function typeUse(theme, size, ctx) {
-  const P = kit(theme, size, ctx, theme.ground), g = P.g;
-  if (!g.a4) return typeUseLib(theme, size, ctx);
-  const U = theme.brand.typeUse, hs = g.display(48), T = tn(C.lilac), w = g.span(5);
-  const rowsD = [['Heading', U.heading, { f: 'd', size: hs, line: hs, wt: theme.type.displayWeight, ls: -0.02 }, 152], ['Standfirst', U.standfirst, { size: g.lead.size, line: g.lead.line }, 184], ['Body', U.body, { size: g.body.size, line: 24 }, 216], ['Caption', U.caption, { size: 12, line: 16, c: 'quiet' }, 144]];
-  let s = '', y = 96;
-  rowsD.forEach(([nm, txt, o, rh], i) => {
-    s += hr(P, g.col(0), y, g.inner, 'ink') + t(P, { f: 'm', x: g.col(0), y: y + 12, size: 12, c: 'quiet', h: `4.4.${i + 1}` });
-    s += t(P, { x: g.col(1), y: y + 12, w, ...o, h: txt });
-    s += t(P, { f: 'm', x: g.col(0), y: y + 40, size: 12, c: 'ink', h: nm });
-    y += rh;
+  const P = kit(theme, size, ctx, theme.ground), g = P.g, a4 = g.a4, B = theme.brand, U = B.typeUse, A = B.artefact, T = P.T;
+  const sx = g.col(0), sy = a4 ? 96 : 88, sw = a4 ? 396 : 384, sh = a4 ? 560 : 544, pad = 24, iw = sw - 2 * pad, band = 48;
+  let s = rect(P, { x: sx, y: sy, w: sw, h: sh, bg: C.paper, bd: 'ink' }) + rect(P, { x: sx + 1, y: sy + 1, w: sw - 2, h: band, bg: C.lilac });
+  s += lg(P, 'lockup', { x: sx + pad, y: sy + 12, h: 24, fg: C.ink, id: 'tu' }) + t(P, { f: 'm', right: sx + sw - pad, y: sy + 16, size: 12, c: tn(C.lilac).ink, h: A.covers[0][1] });
+  s += t(P, { f: 'd', x: sx + pad, y: sy + 72, w: iw, size: 24, line: 24, wt: theme.type.displayWeight, ls: -0.02, h: U.heading });
+  s += t(P, { x: sx + pad, y: sy + 112, w: iw, size: 12, line: 16, h: U.standfirst });
+  const bars = [1, 1, 1, 1, 1, 0.55];   // the body at 8 on 12: one bar a line
+  bars.forEach((f, i) => { s += rect(P, { x: sx + pad, y: sy + 168 + i * 12, w: Math.round(iw * f), h: 4, bg: T.soft }); });
+  s += heat(P, { ...A.heat.after, x: sx + pad, y: sy + 256, w: iw, h: 128, cell: 4, hi: fieldOf(1), lo: C.ink, seed: 4 });
+  s += meter(P, { x: sx + pad, bottom: sy + sh - 72, h0: 56, width: iw, fill: C.ink });
+  s += rect(P, { x: sx + pad, y: sy + sh - 48, w: Math.round(iw * 0.6), h: 3, bg: T.soft }) + rect(P, { x: sx + pad, y: sy + sh - 40, w: Math.round(iw * 0.35), h: 3, bg: T.soft });
+  s += t(P, { f: 'm', x: sx, y: sy + sh + 8, size: 12, c: 'quiet', h: U.sheet });
+  // the four callouts, each with a leader to its part of the sheet
+  const cx = a4 ? g.col(4) : g.col(5), cw = a4 ? g.span(2) : g.span(7), Ys = a4 ? [96, 232, 368, 504] : [96, 200, 304, 408];
+  const dots = [[sx + pad + 160, sy + 84], [sx + sw - 12, sy + 120], [sx + sw - 32, sy + 168 + 3 * 12 + 2], [sx + pad + Math.round(iw * 0.6) - 8, sy + sh - 46]];
+  const specs = [`${48} / ${48} / ${theme.type.displayWeight}`, '24 / 32 / 400', '16 / 24 / 400', '12 / 16 / 400'];
+  const notes = U.notes && U.notes.length ? U.notes : [['Heading', 'The title, on one line, set tight.'], ['Standfirst', 'The lead, in one sentence.'], ['Body', 'What happened and what changed, in plain lines.'], ['Caption', 'How the figures are set. Never carries news.']];
+  notes.slice(0, 4).forEach(([nm, note], i) => {
+    s += leader(P, { x0: dots[i][0], y0: dots[i][1], xe: sx + sw + 16 + i * 8, x1: cx - 8, y1: Ys[i] });
+    s += clause(P, { x: cx, y: Ys[i], w: cw, no: `${ctx.secNo}.${i + 1}`, title: nm }) + t(P, { f: 'm', right: cx + cw, y: Ys[i] + 12, size: 12, c: T.ink, h: specs[i] });
+    s += t(P, { x: cx, y: Ys[i] + 40, w: cw, size: g.body.size, line: 24, h: note });
   });
-  const fy = 840, fh = 208;
-  s += rect(P, { x: g.col(0), y: fy, w: g.inner, h: fh, bg: C.lilac });
-  s += t(P, { f: 'm', x: g.col(0) + 24, y: fy + 24, size: 12, c: T.ink, h: 'Size, line and weight' });
-  s += rows(P, { x: g.col(0) + 24, y: fy + 48, w: g.inner - 48, T, rows: [['Heading', `${hs} / ${hs} / ${theme.type.displayWeight}`], ['Standfirst', `${g.lead.size} / ${g.lead.line} / 400`], ['Body', `${g.body.size} / 24 / 400`], ['Caption', '12 / 16 / 400']] });
-  return fwFrame(P, s, { sz: g.lead.size });
+  // merged from weights: the reading set in three weights, with the rule that says which is which
+  if (!a4) {
+    const by = 512, bh = 136, Tl = tn(C.lilac);
+    s += rect(P, { x: cx, y: by, w: cw, h: bh, bg: C.lilac });
+    s += clause(P, { x: cx + 24, y: by + 16, w: cw - 48, no: `${ctx.secNo}.5`, title: 'Weight, region and reading', T: Tl });
+    s += t(P, { x: cx + 24, y: by + 56, w: cw - 48, size: 24, line: 32, c: Tl.ink, html: readingHtml(B.copy.weightSample) });
+    s += t(P, { x: cx + 24, y: by + 96, w: cw - 48, size: 12, line: 16, c: Tl.ink, h: B.copy.weightsUse });
+  }
+  if (a4) {
+    s += t(P, { x: g.col(0), y: 696, w: g.inner, size: 24, line: 32, c: 'ink', html: readingHtml(B.copy.weightSample) });
+    s += t(P, { x: g.col(0), y: 736, w: g.inner, size: 12, line: 16, c: 'quiet', h: B.copy.weightsUse });
+    const fy = 776, fh = 272, Tl = tn(C.lilac);
+    s += rect(P, { x: g.col(0), y: fy, w: g.inner, h: fh, bg: C.lilac });
+    s += t(P, { f: 'm', x: g.col(0) + 24, y: fy + 24, size: 12, c: Tl.ink, h: 'Size, line and weight' });
+    s += rows(P, { x: g.col(0) + 24, y: fy + 48, w: g.inner - 48, T: Tl, rh: 28, rows: [['Heading', specs[0]], ['Standfirst', specs[1]], ['Body', specs[2]], ['Caption', specs[3]]] });
+    s += t(P, { f: 'm', x: g.col(0) + 24, y: fy + 176, size: 12, c: Tl.ink, h: 'Families' });
+    s += rows(P, { x: g.col(0) + 24, y: fy + 200, w: g.inner - 48, T: Tl, rh: 28, rows: U.families && U.families.length ? U.families : (theme.faceInfo || []).map((fi) => [fi.role, fi.weights ? fi.family + ' ' + fi.weights : fi.family]) });
+  }
+  return fwFrame(P, s, { sz: 24 });
 }
 
 // ---------------------------------------------------------------- grid, A4 only (the library page leaves columns 5 and 6 empty): the page at 0.592 on columns 0 to 3, the measures and clauses 5.2.x in columns 4 and 5, the six columns at true size along the foot

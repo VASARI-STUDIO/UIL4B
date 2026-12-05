@@ -4,8 +4,8 @@
 // 16:9 only: index.js falls back to the old function on A4 (see `wide` there).
 import { rect, t, hr, kit, logoHtml, esc, tones } from '../../08_v2_book/lib/blocks.js';
 import { mix } from '../../08_v2_book/lib/tones.js';
-import { TITLES as PAGE_TITLES } from '../../08_v2_book/lib/pagelist.js';
-import { pad2, pad4, hhmm, edge, ew, fitW, pal, slot, crowdArt, dsp, cen, poster, bleed, dlFrame, tick, tickRule, tickInk } from './tokens.js';
+import { pages as pageList } from '../../08_v2_book/lib/pagelist.js';
+import { pad2, pad4, hhmm, edge, ew, fitW, pal, slot, crowdArt, dsp, cen, poster, bleed, dlFrame, tick, tickRule, tickInk, ticket, perf, notch } from './tokens.js';
 
 const up = (s) => String(s).toUpperCase();
 const fill = (str, o) => str.replace(/\{(\w+)\}/g, (_, k) => o[k]);
@@ -29,9 +29,6 @@ function chalkBox(w, h, r, stroke) {
 const INK = '<defs><filter id="ink" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.7" numOctaves="2" seed="7" result="n"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 9 0 0 0 -3.15" result="m"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.5" result="d"/><feComposite in="d" in2="m" operator="in"/></filter></defs>';
 // an image-fit box: scales its content down at run time when it is wider than max (the page's data-fit), centred in the box
 const fitBox = (P, x, y, w, h, html, max) => rect(P, { x, y, w, h, st: 'display:flex;align-items:center;justify-content:center;', html: `<span data-fit="${max}" style="display:block">${html}</span>` });
-// the plain numeral square every divider carries bottom-right
-// ... with the hand-ruled tick underline beneath it, the chapter underline of every divider
-const numSq = (P, n, bg, fg) => { const g = P.g, y = g.liveBottom - 84 - 24; return rect(P, { x: g.col(11), y, w: 84, h: 84, bg }) + cen(P, { dsp: 1, cx: g.col(11) + 42, base: y + 59, size: 48, line: 48, w: 84, c: fg, h: String(n) }) + tickRule(P, g.right - 176, y + 86, 176, tickInk(P.theme, P.ground)); };
 const big = (P, o) => poster(P, { ...o, html: o.html ?? `<span data-nocheck>${esc(o.h)}</span>` });
 const tape = (P, x, y, w, c) => rect(P, { x, y, w, h: 28, bg: c, st: 'opacity:0.92;' });
 
@@ -44,96 +41,126 @@ export function contents(theme, size, ctx) {
   [[fx + 7, fy + 7], [fx + fw - 7, fy + 7], [fx + 7, fy + fh - 7], [fx + fw - 7, fy + fh - 7]].forEach(([cx, cy]) => { s += rect(P, { x: cx - 3, y: cy - 3, w: 6, h: 6, r: 3, bg: mix(q.band, q.night, 0.45) }); });
   // wiped smears of old chalk
   s += rect(P, { x: L + 380, y: 70, w: 420, h: 70, bg: q.stock, st: 'opacity:0.045;filter:blur(22px);' }) + rect(P, { x: L + 60, y: 380, w: 620, h: 130, bg: q.stock, st: 'opacity:0.035;filter:blur(26px);' });
-  s += dsp(P, { x: L, base: 140, size: 64, line: 64, c: chalk, h: C.heading });
+  const hs = free ? 48 : 64;   // free: a smaller heading buys the twelve rows room to breathe
+  s += dsp(P, { x: L, base: free ? 110 : 140, size: hs, line: hs, c: chalk, h: C.heading });
   s += t(P, { f: 'm', right: R, base: 78, size: 12, c: dim, h: `${E.date}. ${E.room}` });
-  s += svgBox(P, L, 152, ew(C.heading, 64) + 16, 12, chalkLine(2, 5, ew(C.heading, 64) + 10, 6, r, chalk, 3, 0.8) + chalkLine(14, 10, ew(C.heading, 64) - 20, 10, r, chalk, 2, 0.45));
-  const rows = free ? ctx.list.map((id, i) => ({ name: theme.titles[id] || PAGE_TITLES[id] || id, range: String(i + 1), key: id === 'palette' ? 'colour' : '', sub: '' }))
-    : [{ name: 'Doors', range: '1 to 2', key: '', sub: C.sub.Doors }, ...ctx.sections.map((x) => ({ name: x.name, range: x.from === x.to ? `${x.from}` : `${x.from} to ${x.to}`, key: x.key, sub: C.sub[x.name] || '' }))];
-  const y0 = free ? 196 : 204, rh = free ? 32 : 44, step = free ? 15 : 30;
+  s += svgBox(P, L, free ? 122 : 152, ew(C.heading, hs) + 16, 12, chalkLine(2, 5, ew(C.heading, hs) + 10, 6, r, chalk, 3, 0.8) + chalkLine(14, 10, ew(C.heading, hs) - 20, 10, r, chalk, 2, 0.45));
+  const rows = free ? ctx.list.map((id, i) => ({ name: pageList(theme).TITLES[id] || id, range: String(i + 1), key: id === 'palette' ? 'colour' : '', sub: '' }))
+    : [{ name: 'Doors', range: '1 to 2', key: '', sub: C.sub.Doors, time: D.divider.openers.cover[0] }, ...ctx.sections.map((x) => ({ name: x.name, range: x.from === x.to ? `${x.from}` : `${x.from} to ${x.to}`, key: x.key, sub: C.sub[x.name] || '', time: D.divider.openers[x.ids[0]]?.[0] }))];
+  const y0 = free ? 162 : 204, rh = free ? 35 : 44, step = free ? 15 : 30;
   s += t(P, { f: 'm', x: L, base: y0 - 10, size: 12, c: dim, h: C.setTime });
   s += t(P, { f: 'm', x: g.col(2), base: y0 - 10, size: 12, c: dim, h: C.section });
   s += t(P, { f: 'm', right: R, base: y0 - 10, size: 12, c: dim, h: C.pages });
   rows.forEach((row, i) => {
     const y = y0 + i * rh, mid = y + rh / 2, hl = row.key === 'colour';
     s += svgBox(P, L, y - 2, R - L, 5, chalkLine(0, 2, R - L, 2, r, chalk, 1.5, 0.2));
-    s += t(P, { f: 'm', x: L, base: mid + 4, size: 12, c: dim, h: hhmm(1200 + i * step) });
-    s += dsp(P, { x: g.col(2), base: mid + (free ? 6 : 8), size: 24, line: 32, c: chalk, h: row.name });
-    if (row.sub) s += t(P, { x: g.col(6), base: mid + 5, size: 16, line: 24, c: dim, h: row.sub });
+    s += t(P, { f: 'm', x: L, base: mid + 4, size: 12, c: dim, h: row.time ?? hhmm(1200 + i * step) });
+    s += dsp(P, { x: g.col(2), base: mid + 8, size: 24, line: 32, c: chalk, h: row.name });
+    if (row.sub) s += t(P, { x: g.col(7) + 16, base: mid + 5, size: 16, line: 24, c: dim, h: row.sub });
     s += t(P, { f: 'm', right: R, base: mid + 4, size: 12, c: dim, h: row.range });
     if (hl) s += svgBox(P, L - 24, y + 2, R - L + 48, rh - 4, chalkBox(R - L + 48, rh - 4, r, q.red));
   });
   s += svgBox(P, L, y0 + rows.length * rh - 2, R - L, 5, chalkLine(0, 2, R - L, 2, r, chalk, 1.5, 0.2));
-  s += t(P, { x: L, y: Math.min(y0 + rows.length * rh + 22, 592), size: 16, line: 24, c: dim, h: C.note });
+  s += t(P, { x: L, y: Math.min(y0 + rows.length * rh + (free ? 14 : 22), 592), size: 16, line: 24, c: dim, h: C.note });
   return dlFrame(P, s, { head: false, footLine: true });
 }
 
-// ---------------------------------------------------------------- dividers: six different series posters, left aligned, a plain numeral square bottom-right
-const GROUND = ['night', 'stage', 'red', 'stock', 'band', 'night'];
-export function divider(theme, size, ctx) {
-  const q = pal(theme), D = theme.brand.dl, V = D.divider, idx = (ctx.secN - 1) % 6;
-  const P = kit(theme, size, ctx, q[GROUND[idx]]), g = P.g, ink = P.T.ink;
-  const sec = ctx.sections.find((x) => x.n === ctx.secN), name = sec.name;
-  const pages = sec.ids.filter((x) => !x.startsWith('open-')).map((id) => D.short[id] || theme.titles[id] || PAGE_TITLES[id]);
-  const label = fill(V.section, { n: pad2(sec.n) });
-  let s = '', head = false, ladder = false;
-  if (idx === 0) {                                        // 1: the stacked bill, every line fitted to the same measure
-    ladder = true;
-    const W = g.span(10), top = g.liveTop, budget = g.liveBottom - top, L = [name, ...pages].map(up);
-    let sizes = L.map((l) => Math.min(fitW(l, W), 190));
-    const caps = () => sizes.reduce((a, z) => a + CAP * z, 0), gap0 = 14, fit = caps() + (L.length - 1) * gap0;
-    if (fit > budget) sizes = sizes.map((z) => Math.floor(z * budget / fit));
-    const gap = Math.min(40, Math.max(gap0, (budget - caps()) / (L.length - 1)));
-    let y = top;
-    L.forEach((l, i) => { const z = sizes[i], base = y + CAP * z; s += big(P, { x: g.col(0) - Math.round(z * 0.03), base, size: z, line: z, c: i ? 'ink' : q.red, h: l }); y = base + gap; });
-    s += numSq(P, sec.n, q.red, q.night);
-  } else if (idx === 1) {                                 // 2: the mark at 520, red dots
-    s += rect(P, { x: g.col(0), y: 100, w: 520, h: 520, html: theme.hooks.mark(520, ink, q.red, 'dv') });
-    const x = g.col(6), w = g.span(5), z = Math.min(96, fitW(up(name), w));
-    s += t(P, { f: 'm', x, y: 100, size: 12, c: 'quiet', h: label });
-    s += big(P, { x, base: 196, size: z, line: z, c: 'ink', h: up(name) });
-    pages.forEach((p, i) => {
-      const y = 252 + i * 48;
-      s += hr(P, x, y, w) + t(P, { x, base: y + 30, size: 24, line: 32, wt: 500, c: 'ink', h: p }) + t(P, { f: 'm', right: x + w, base: y + 30, size: 12, c: 'quiet', h: pad2(i + 1) });
-    });
-    s += hr(P, x, 252 + pages.length * 48, w);
-    s += t(P, { f: 'm', x, y: 596, size: 12, c: 'quiet', h: V.markNote });
-    s += numSq(P, sec.n, q.stock, q.night);
-  } else if (idx === 2) {                                 // 3: one word on a full field of Door red
-    const z = Math.min(230, fitW(up(name), g.inner));
-    s += t(P, { f: 'm', x: g.col(0), y: 100, size: 12, c: 'ink', h: label });
-    pages.forEach((p, i) => { s += t(P, { f: 'm', x: g.col(8), y: 100 + i * 20, size: 12, c: 'ink', h: `${pad2(i + 1)}  ${up(p)}` }); });
-    s += big(P, { x: g.col(0) - Math.round(z * 0.03), base: 520, size: z, line: z, c: 'ink', h: up(name) });
-    s += numSq(P, sec.n, q.night, q.stock);
-  } else if (idx === 3) {                                 // 4: Aa at 700, bleeding off the frame
-    s += big(P, { x: g.col(0) - 20, base: 762, size: 700, line: 700, c: 'ink', h: 'Aa', html: bleed('Aa') });
-    s += big(P, { x: g.col(0), base: 190, size: 96, line: 96, c: 'ink', h: up(name) });
-    s += t(P, { f: 'm', x: g.col(0), y: 100, size: 12, c: 'ink', h: label });
-    pages.forEach((p, i) => { s += t(P, { f: 'm', x: g.col(6), y: 100 + i * 20, size: 12, c: 'ink', h: `${pad2(i + 1)}  ${up(p)}` }); });
-    s += numSq(P, sec.n, q.red, q.night);
-  } else if (idx === 4) {                                 // 5: the perforation drawn at 40 times life size
-    const words = up(name).split(' '), W = g.span(10), z = Math.min(150, fitW(words.reduce((a, b) => (b.length > a.length ? b : a), ''), W));
-    words.forEach((w, i) => { s += big(P, { x: g.col(0) - Math.round(z * 0.03), base: 96 + CAP * z + i * (CAP * z + 18), size: z, line: z, c: 'ink', h: w }); });
-    s += t(P, { f: 'm', x: g.col(0), y: 62, size: 12, c: 'ink', h: label });
-    const cy = 452, r = 80, pitch = 320, cx = (k) => g.col(0) + r + k * pitch;
-    let holes = '';
-    for (let k = 0; k < 4; k++) holes += `<circle cx="${cx(k) - g.col(0)}" cy="${r}" r="${r}" fill="${q.night}"/>`;
-    s += svgBox(P, g.col(0), cy - r, 4 * pitch, 2 * r, holes);
-    const dy = cy + r + 30;
-    s += rect(P, { x: cx(0), y: dy, w: pitch, h: 1, bg: 'ink' }) + rect(P, { x: cx(0), y: dy - 6, w: 1, h: 13, bg: 'ink' }) + rect(P, { x: cx(1), y: dy - 6, w: 1, h: 13, bg: 'ink' });
-    s += t(P, { f: 'm', x: cx(0) + 12, y: dy + 10, size: 12, c: 'ink', h: V.perfPitch });
-    s += t(P, { f: 'm', x: cx(2) - r, y: dy + 10, size: 12, c: 'ink', h: V.perfHole });
-    s += t(P, { f: 'm', x: cx(2) - r, y: dy + 30, size: 12, c: 'ink', h: V.perfScale });
-    s += numSq(P, sec.n, q.night, q.stock);
-  } else {                                                // 6: the crowd, with a Door red plank
-    s += slot(P, { key: 'divider-crowd', x: 0, y: 0, w: g.w, h: g.footY, bg: q.stage, label: V.crowd, cap: 'tl', draw: (w, h, qq) => crowdArt(w, h, qq) });
-    const py = 392, ph = 216, pw = g.col(8);
-    s += rect(P, { x: 0, y: py, w: pw, h: ph, bg: q.red });
-    s += t(P, { f: 'm', x: g.col(0), y: py + 20, size: 12, c: q.night, h: label });
-    s += big(P, { x: g.col(0), base: py + 138, size: 96, line: 96, c: q.night, h: up(name) });
-    s += t(P, { f: 'm', x: g.col(0), y: py + ph - 36, size: 12, c: q.night, h: pages.map(up).join('  /  ') });
-    s += numSq(P, sec.n, q.stock, q.night);
+// ---------------------------------------------------------------- the five section openers: a Stock ticket on a Night page (16:9 and A4, one function)
+// The Door red stub carries the set time (copy: theme.brand.dl.divider.openers, which contents reads too). The body is keyed on ctx.id.
+// The name is cut into 1 to 3 whole-word lines at the largest size that fits its box (a small bias keeps it to fewer lines).
+const splitName = (name, W, H, zmax) => {
+  const w = up(name).split(' '), n = w.length; let best = null;
+  for (let mask = 0; mask < (1 << (n - 1)); mask++) {
+    const lines = []; let cur = [w[0]];
+    for (let i = 1; i < n; i++) { if ((mask >> (i - 1)) & 1) { lines.push(cur.join(' ')); cur = [w[i]]; } else cur.push(w[i]); }
+    lines.push(cur.join(' '));
+    const k = lines.length; if (k > 3) continue;
+    const z = Math.min(zmax, ...lines.map((l) => fitW(l, W)), Math.floor(H / (k * CAP + (k - 1) * 0.2)));
+    if (!best || z * (1 - 0.08 * (k - 1)) > best.z * (1 - 0.08 * (best.lines.length - 1))) best = { lines, z };
   }
-  return dlFrame(P, s, { head, ladder });
+  return best;
+};
+export function openerPage(theme, size, ctx) {
+  const q = pal(theme), D = theme.brand.dl, V = D.divider, S = q.S, id = ctx.id;
+  const P = kit(theme, size, ctx, q.night), g = P.g, a4 = g.a4;
+  const sec = ctx.sections.find((x) => x.n === ctx.secN), titles = pageList(theme).TITLES;
+  const pages = sec.ids.filter((x) => !x.startsWith('open-')).map((x) => titles[x]);
+  const [time, tag] = V.openers[id];
+  // the ticket and its stub
+  const bx = g.margin, by = 48, bw = g.inner, bh = a4 ? 984 : 600, sw = a4 ? 168 : 144, bodyH = bh - sw, sy = by + bodyH;
+  const pad = 40, ix = bx + pad, iw = bw - 2 * pad, top = by + pad, bot = by + bodyH - pad + 4;
+  const zmax = a4 ? 152 : 240, step = a4 ? (id === 'open-logo' ? 32 : sec.ids.length <= 5 && id === 'open-brand' ? 72 : 36) : 40, ink = q.night, quiet = S.quiet;
+  let s = ticket(P, { x: bx, y: by, w: bw, h: bh, body: q.stock, stub: q.red, sw, at: 'bottom' });
+  const label = (x, y) => t(P, { f: 'm', x, y, size: 12, c: quiet, h: fill(V.section, { n: pad2(sec.n) }) });
+  const name = (x, y, W, H) => { const b = splitName(sec.name, W, H, zmax); b.lines.forEach((l, i) => { s += big(P, { x: x - Math.round(b.z * 0.03), base: y + CAP * b.z + i * (CAP * b.z + 0.2 * b.z), size: b.z, line: b.z, c: ink, h: l }); }); return Math.round(y + b.lines.length * CAP * b.z + (b.lines.length - 1) * 0.2 * b.z); };
+  // a ruled page list: folio, then title, in cols columns
+  const list = (x, y, W, cols) => { const rows = Math.ceil(pages.length / cols), cw = Math.round((W - (cols - 1) * 24) / cols);
+    pages.forEach((p, i) => { const cx = x + (i % cols) * (cw + 24), cy = y + Math.floor(i / cols) * step;
+      s += hr(P, cx, cy, cw, S.hair) + t(P, { f: 'm', x: cx, base: cy + step / 2 + 4, size: 12, c: quiet, h: pad2(i + 1) }) + t(P, { x: cx + 40, base: cy + step / 2 + 8, size: a4 && step < 72 ? 20 : 24, line: 32, wt: 500, c: ink, h: p }); });
+    s += hr(P, x, y + rows * step, W, S.hair); return rows * step; };
+  if (id !== 'open-logo' || a4) s += label(ix, top);
+  if (id === 'open-brand' || id === 'open-use') {
+    const cols = a4 ? 1 : pages.length > 4 ? 3 : 2, lh = Math.ceil(pages.length / cols) * step, ly = bot - lh;
+    const nb = name(ix, top + 36, iw, ly - 40 - (top + 36)); list(ix, ly, iw, cols);
+    if (nb + 24 + 32 + 24 <= ly) s += t(P, { x: ix, y: nb + 24, w: iw, size: a4 ? 20 : 24, line: 32, c: quiet, h: D.contents.sub[sec.name] });   // only where it clears the list
+  } else if (id === 'open-logo') {
+    const ex = a4 ? ix : bx + 28, ey = by + 28;
+    if (a4) {
+      // A4: the name over the E, the E at 400, the list at the foot
+      const lh = pages.length * step, ly = bot - lh, nb = name(ix, top + 36, iw, 100);
+      s += rect(P, { x: ex, y: Math.max(nb + 24, top + 36 + 100 + 12), w: 400, h: 400, html: theme.hooks.mark(400, ink, q.red, 'dv') });
+      s += t(P, { f: 'm', x: ex + 400 + 24, y: nb + 24, w: ix + iw - (ex + 424), size: 12, line: 16, c: quiet, h: V.markNote });
+      list(ix, ly, iw, 1);
+    } else {
+      s += rect(P, { x: ex, y: ey, w: 400, h: 400, html: theme.hooks.mark(400, ink, q.red, 'dv') });
+      const rx = bx + 28 + 400 + 56, rw = bx + bw - pad - rx, lh = pages.length * step, ly = bot - lh;
+      s += label(rx, top);
+      const nb = name(rx, top + 36, rw, 112);
+      s += t(P, { f: 'm', x: rx, y: nb + 20, w: rw, size: 12, line: 16, c: quiet, h: V.markNote });
+      list(rx, ly, rw, 1);
+    }
+  } else if (id === 'open-colour') {
+    const cs = [...theme.colours].sort((a, b) => b.share - a.share), tot = cs.reduce((a, c) => a + c.share, 0);
+    if (a4) {
+      const fy = top + 220, fh = bot - 24 - fy; let acc = 0, yy = fy;
+      name(ix, top + 36, iw, 160);
+      cs.forEach((c, i) => { const y0 = fy + Math.round(fh * acc / tot); acc += c.share; const y1 = fy + Math.round(fh * acc / tot), K = tones(c.hex, q.night, q.stock);
+        s += rect(P, { x: ix, y: y0, w: iw, h: y1 - y0, bg: c.hex, bd: edge(c.hex, q.stock) ? S.hair : null });
+        s += t(P, { f: 'm', x: ix + 16, base: y0 + Math.min((y1 - y0) / 2, 22) + 4, size: 12, c: K.ink, h: up(c.name) }) + t(P, { f: 'm', right: ix + iw - 16, base: y0 + Math.min((y1 - y0) / 2, 22) + 4, size: 12, c: K.ink, h: `${c.share}%` });
+        if (i) { s += perf(P, ix + 12, y0, iw - 24, q.stock, false) + notch(P, ix, y0, q.stock) + notch(P, ix + iw, y0, q.stock); } yy = y1; });
+    } else {
+      const fy = top + 140, fh = 200; let acc = 0;
+      name(ix, top + 36, iw, fy - 32 - (top + 36));
+      cs.forEach((c, i) => { const x0 = ix + Math.round(iw * acc / tot); acc += c.share; const x1 = ix + Math.round(iw * acc / tot), K = tones(c.hex, q.night, q.stock), last = i === cs.length - 1;
+        s += rect(P, { x: x0, y: fy, w: x1 - x0, h: fh, bg: c.hex, bd: edge(c.hex, q.stock) ? S.hair : null });
+        s += t(P, { f: 'm', x: x0 + 12, y: fy + 12, size: 12, c: K.ink, h: `${c.share}%` });
+        s += t(P, last ? { f: 'm', right: x1, y: fy + fh + 12, size: 12, c: quiet, h: up(c.name) } : { f: 'm', x: x0, y: fy + fh + 12, size: 12, c: quiet, h: up(c.name) });
+        if (i) s += perf(P, x0, fy + 12, fh - 24, q.stock) + notch(P, x0, fy, q.stock) + notch(P, x0, fy + fh, q.stock); });
+    }
+  } else {                                                // open-type: the bill, Mira Holt on a Night band
+    const bill = D.bill, rh = a4 ? 64 : 56, bh2 = bill.length * rh;
+    if (a4) {
+      const ry = bot - bh2; name(ix, top + 36, iw, ry - 40 - (top + 36));
+      bill.forEach(([tm, act], i) => { const y = ry + i * rh, hl = i === D.headliner, c = hl ? q.stock : ink;
+        s += hl ? rect(P, { x: ix, y, w: iw, h: rh, bg: q.night }) : hr(P, ix, y, iw, S.hair);
+        s += t(P, { f: 'm', x: ix + 16, base: y + rh / 2 + 4, size: 12, c: hl ? q.stock : quiet, h: tm }) + dsp(P, { x: ix + 112, base: y + rh / 2 + 8, size: 24, line: 24, c, h: act }); });
+      s += hr(P, ix, ry + bh2, iw, S.hair);
+    } else {
+      const rx = ix + 616, rw = ix + iw - rx, ry = top + 36; name(ix, top + 36, 560, bot - (top + 36));
+      bill.forEach(([tm, act], i) => { const y = ry + i * rh, hl = i === D.headliner, c = hl ? q.stock : ink;
+        s += hl ? rect(P, { x: rx, y, w: rw, h: rh, bg: q.night }) : hr(P, rx, y, rw, S.hair);
+        s += t(P, { f: 'm', x: rx + 16, base: y + rh / 2 + 4, size: 12, c: hl ? q.stock : quiet, h: tm }) + dsp(P, { x: rx + 112, base: y + rh / 2 + 8, size: 24, line: 24, c, h: act }); });
+      s += hr(P, rx, ry + bh2, rw, S.hair);
+    }
+  }
+  // the Door red stub: set time, its tag, and a hand-ruled tick running to the right edge
+  const tz = a4 ? 96 : 72, tw = ew(time, tz), ty = sy + Math.round((sw - (16 + 8 + CAP * tz)) / 2), base = ty + 24 + Math.round(CAP * tz);
+  s += t(P, { f: 'm', x: ix, y: ty, size: 12, c: ink, h: D.contents.setTime });
+  s += poster(P, { x: ix - Math.round(tz * 0.03), base, size: tz, line: tz, c: ink, h: time });
+  const rx = ix + tw + 40, rw = bx + bw - pad - rx;
+  s += t(P, { f: 'm', x: rx, base: base - 36, size: 12, c: ink, h: tag });
+  s += tickRule(P, rx, base - 30, rw, ink);
+  return dlFrame(P, s, { head: false });
 }
 
 // ---------------------------------------------------------------- who: the bill poster, left aligned, on Door red

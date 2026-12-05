@@ -247,6 +247,20 @@ export default function FileConverter({ toast }) {
   const panelRef = useRef(null)
   useActionBarLift(panelRef)
 
+  // A mode that holds files stays mounted, hidden, so changing tabs loses
+  // nothing. An empty mode is not kept, which leaves one drop zone on the page.
+  const [held, setHeld] = useState({})
+  const holdImage = useCallback((on) => setHeld(h => (h.image === on ? h : { ...h, image: on })), [])
+  const holdAnimation = useCallback((on) => setHeld(h => (h.animation === on ? h : { ...h, animation: on })), [])
+  const holdVideo = useCallback((on) => setHeld(h => (h.video === on ? h : { ...h, video: on })), [])
+  const holdFrames = useCallback((on) => setHeld(h => (h.frames === on ? h : { ...h, frames: on })), [])
+  useEffect(() => {
+    panelRef.current?.querySelectorAll('[hidden] video, [hidden] audio').forEach(el => el.pause())
+  }, [mode])
+  const modePanel = (id, node) => ((mode === id || held[id]) && (
+    <div key={id} className="fc-mode" data-fc-mode={id} hidden={mode !== id}>{node}</div>
+  ))
+
   return (
     <ToolLayout
       className="fc"
@@ -312,10 +326,10 @@ export default function FileConverter({ toast }) {
       </div>
 
       <div className="fc-panel" ref={panelRef} role="tabpanel" id={`fc-panel-${mode}`} aria-labelledby={`fc-tab-${mode}`}>
-        {mode === 'image' && <ImageConvert toast={toast} initialFiles={handoff?.files} initialDraft={handoff?.draft} />}
-        {mode === 'animation' && <AnimationBuilder toast={toast} />}
-        {mode === 'video' && <VideoConvert toast={toast} />}
-        {mode === 'frames' && <VideoFrames toast={toast} />}
+        {modePanel('image', <ImageConvert toast={toast} initialFiles={handoff?.files} initialDraft={handoff?.draft} visible={mode === 'image'} onHold={holdImage} />)}
+        {modePanel('animation', <AnimationBuilder toast={toast} onHold={holdAnimation} />)}
+        {modePanel('video', <VideoConvert toast={toast} visible={mode === 'video'} onHold={holdVideo} />)}
+        {modePanel('frames', <VideoFrames toast={toast} visible={mode === 'frames'} onHold={holdFrames} />)}
       </div>
 
       {/* A .blend file is written only by Blender itself. */}
@@ -349,7 +363,7 @@ function canvasBlob(canvas, format, quality, label) {
 }
 
 // ── Mode 1: Image format conversion ──────────────────────────────────────────
-function ImageConvert({ toast, initialFiles, initialDraft }) {
+function ImageConvert({ toast, initialFiles, initialDraft, visible, onHold }) {
   const gatedDownload = useGatedDownload()
   // A homepage output draft is applied to the real controls once, on mount, and
   // then belongs to the visitor — nothing here keeps re-asserting it.
@@ -378,7 +392,9 @@ function ImageConvert({ toast, initialFiles, initialDraft }) {
   // Rounded corners need transparency, which JPEG lacks, so they save as PNG.
   const roundedForcesPng = edit.radius > 0 && pickedFormat === 'image/jpeg'
   const format = roundedForcesPng ? 'image/png' : pickedFormat
-  const history = useEditHistory(edit, setEdit, items.length > 0 && !busy, STILL_SPEC)
+  const history = useEditHistory(edit, setEdit, visible && items.length > 0 && !busy, STILL_SPEC)
+  const holds = items.length > 0
+  useEffect(() => { onHold(holds) }, [holds, onHold])
   // The region holding the uploaded items + their output settings — the thing a
   // hand-off visitor actually came to look at.
   const queueRef = useRef(null)
@@ -431,7 +447,9 @@ function ImageConvert({ toast, initialFiles, initialDraft }) {
         const srcH = img.naturalHeight || img.height || 0
         if (!srcW || !srcH) return
         setItems(prev => prev.map(it => (it.id === item.id ? { ...it, srcW, srcH } : it)))
-      }).catch(() => {})
+      }).catch(() => {
+        setItems(prev => prev.map(it => (it.id === item.id ? { ...it, error: 'This file could not be read as an image. Remove it or try another copy.' } : it)))
+      })
     }
     return imgs.length
   }, [toast])
@@ -466,7 +484,18 @@ function ImageConvert({ toast, initialFiles, initialDraft }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  const removeItem = useCallback((id) => {
+  // The pressed button leaves with its card, so focus moves to the card that
+  // took its place, or to the drop zone when the queue is empty.
+  const focusQueue = useCallback((index) => {
+    requestAnimationFrame(() => {
+      const removes = gridRef.current?.isConnected ? gridRef.current.querySelectorAll('.fc-remove') : []
+      if (removes.length) removes[Math.min(index, removes.length - 1)].focus()
+      else document.querySelector('.fc-mode:not([hidden])')?.querySelector('.fc-drop')?.focus()
+    })
+  }, [])
+
+  const removeItem = useCallback((id, index) => {
+    focusQueue(index)
     setItems(prev => prev.filter(it => {
       if (it.id === id) {
         if (it.srcUrl) URL.revokeObjectURL(it.srcUrl)
@@ -475,7 +504,7 @@ function ImageConvert({ toast, initialFiles, initialDraft }) {
       }
       return true
     }))
-  }, [])
+  }, [focusQueue])
 
   const clearAll = useCallback(() => {
     items.forEach(it => {
@@ -483,7 +512,8 @@ function ImageConvert({ toast, initialFiles, initialDraft }) {
       if (it.out?.url) URL.revokeObjectURL(it.out.url)
     })
     setItems([])
-  }, [items])
+    focusQueue(0)
+  }, [items, focusQueue])
 
   // The crop box lives in the first image's picture (turned and flipped), and
   // every image in the batch is cut the same relative way (utils/stillEdit.js).
@@ -631,8 +661,12 @@ function ImageConvert({ toast, initialFiles, initialDraft }) {
 
   const [convertProgress, setConvertProgress] = useState({ done: 0, total: 0 })
 
+  // What a result was made with; a different value later marks it out of date.
+  const settingsKey = JSON.stringify([format, quality, maxDim, renderScale, jpegBg, edit, pngColours, fitOn, fitKb])
+
   const convertAll = useCallback(async () => {
     if (!items.length || busy) return
+    const madeAs = OUTPUT_FORMATS.find(f => f.id === format)
     setBusy(true)
     setConvertProgress({ done: 0, total: items.length })
     let ok = 0
@@ -641,7 +675,7 @@ function ImageConvert({ toast, initialFiles, initialDraft }) {
       const item = items[i]
       try {
         if (item.out?.url) URL.revokeObjectURL(item.out.url)
-        const out = await convertOne(item)
+        const out = { ...await convertOne(item), ext: madeAs.ext, label: madeAs.label, madeWith: settingsKey }
         ok++
         if (out.missed) missed++
         setItems(prev => prev.map(it => it.id === item.id ? { ...it, out, error: null } : it))
@@ -656,7 +690,7 @@ function ImageConvert({ toast, initialFiles, initialDraft }) {
     // The converted files are the cards above the settings; on a one-column
     // bench the press happened below them.
     requestAnimationFrame(() => revealResult(gridRef.current))
-  }, [items, busy, convertOne, toast, fitKb])
+  }, [items, busy, convertOne, toast, fitKb, format, settingsKey])
 
   const fmt = OUTPUT_FORMATS.find(f => f.id === format)
 
@@ -704,8 +738,8 @@ function ImageConvert({ toast, initialFiles, initialDraft }) {
   const downloadOne = useCallback((item) => {
     if (!item.out) return
     const base = item.name.replace(/\.[^.]+$/, '')
-    gatedDownload(item.out.blob, `${base}.${fmt.ext}`, 'download the converted image')
-  }, [fmt, gatedDownload])
+    gatedDownload(item.out.blob, `${base}.${item.out.ext}`, 'download the converted image')
+  }, [gatedDownload])
 
   const downloadAll = useCallback(async () => {
     const ready = items.filter(it => it.out)
@@ -717,25 +751,29 @@ function ImageConvert({ toast, initialFiles, initialDraft }) {
       const used = new Set()
       ready.forEach(it => {
         let base = it.name.replace(/\.[^.]+$/, '')
-        let name = `${base}.${fmt.ext}`
+        const { ext } = it.out
+        let name = `${base}.${ext}`
         let n = 1
-        while (used.has(name)) name = `${base}-${n++}.${fmt.ext}`
+        while (used.has(name)) name = `${base}-${n++}.${ext}`
         used.add(name)
         zip.file(name, it.out.blob)
       })
       const content = await zip.generateAsync({ type: 'blob' })
       // Awaited, and the toast is conditional on it: the gate may open a signup
       // dialog and never download anything.
-      if (await gatedDownload(content, `converted-${fmt.ext}.zip`, 'download the converted images')) {
+      const exts = new Set(ready.map(it => it.out.ext))
+      const zipName = `converted-${exts.size === 1 ? [...exts][0] : 'images'}.zip`
+      if (await gatedDownload(content, zipName, 'download the converted images')) {
         toast(`Downloaded ZIP with ${ready.length} images`)
       }
     } catch {
       toast('Failed to create ZIP file', 'error')
     }
     setZipping(false)
-  }, [items, fmt, downloadOne, toast, gatedDownload])
+  }, [items, downloadOne, toast, gatedDownload])
 
   const readyCount = items.filter(it => it.out).length
+  const stale = items.some(it => it.out && it.out.madeWith !== settingsKey)
   const converted = items.filter(it => it.out)
   const totalOrig = converted.reduce((s, it) => s + it.file.size, 0)
   const totalOut = converted.reduce((s, it) => s + it.out.bytes, 0)
@@ -794,9 +832,9 @@ function ImageConvert({ toast, initialFiles, initialDraft }) {
               </div>
             )}
             <ul className="fc-grid" aria-label="Queued images" ref={gridRef}>
-              {items.map(it => (
+              {items.map((it, index) => (
                 <li key={it.id} className="fc-card">
-                  <button type="button" className="fc-remove" onClick={() => removeItem(it.id)} title="Remove" aria-label={`Remove ${it.name}`} disabled={busy}>
+                  <button type="button" className="fc-remove" onClick={() => removeItem(it.id, index)} title="Remove" aria-label={`Remove ${it.name}`} disabled={busy}>
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>
                   </button>
                   <div className="fc-thumb">
@@ -814,12 +852,13 @@ function ImageConvert({ toast, initialFiles, initialDraft }) {
                       </div>
                       {it.out.detail && <div className={`fc-meta${it.out.missed ? ' fc-meta--warn' : ''}`}>{it.out.detail}</div>}
                       <button type="button" className="fc-btn fc-btn--primary fc-dl" onClick={() => downloadOne(it)}>
-                        Download {fmt.label}
+                        Download {it.out.label}
                       </button>
                     </>
                   ) : (
                     <div className="fc-meta">
                       {it.srcW ? `${it.srcW}×${it.srcH} · ` : ''}{formatBytes(it.file.size)}
+                      {it.file.size > LARGE_FILE_BYTES ? ' · Over 50 MB, may be slow' : ''}
                     </div>
                   )}
                 </li>
@@ -1063,6 +1102,9 @@ function ImageConvert({ toast, initialFiles, initialDraft }) {
               )}
               <button type="button" className="fc-btn" onClick={clearAll} disabled={busy}>Clear</button>
             </div>
+            {stale && !busy && (
+              <p className="fc-note fc-note--warn" role="status">Settings changed since these were made. Convert again to apply them.</p>
+            )}
             {busy && items.length > 1 && (
               <div className="fc-progress" role="progressbar" aria-label="Images converted" aria-valuemin={0} aria-valuemax={convertProgress.total} aria-valuenow={convertProgress.done}>
                 <div className="fc-progress-bar" style={{ '--fc-pct': `${pct}%` }} />
@@ -1129,7 +1171,7 @@ function VideoSource({ srcUrl, videoRef, imgRef, onLoadedMetadata, onError, fact
           )}
         </div>
       ) : (
-        <video ref={videoRef} src={srcUrl} controls muted className="fc-video" aria-label="Video preview" onLoadedMetadata={onLoadedMetadata} />
+        <video ref={videoRef} src={srcUrl} controls muted className="fc-video" aria-label="Video preview" onLoadedMetadata={onLoadedMetadata} onError={onError} />
       )}
       {after}
       {edits}
@@ -1218,7 +1260,7 @@ const ANCHOR_LABELS = {
 const FLIP_ID = { h: 'fc-vid-flip-h', v: 'fc-vid-flip-v' }
 const REVERSE_OFF_NOTE = 'Reverse keeps every frame in memory, so it’s off for a clip this long. Shorten the clip, lower the frame rate or make it narrower.'
 const REVERSE_UNKNOWN_NOTE = 'Reverse needs to know how long the clip is, and this file doesn’t say, so it’s off.'
-const NO_PREVIEW_NOTE = 'Can’t preview this file, so crop is unavailable. Convert still works.'
+const NO_PREVIEW_NOTE = 'Can’t preview this file, so crop is unavailable. You can still try to convert it.'
 const UNREADABLE_VIDEO_NOTE = 'This file could not be read as a video. Try saving it again as MP4 or WebM.'
 // A file the browser can’t play (an AVI, say) may never report its size. After
 // this long the panel stops saying "Reading the file…"; a late answer still wins.
@@ -1237,7 +1279,7 @@ const READ_TIMEOUT_MS = 5000
 // forward, backward or as a boomerang, and (for GIF) choose colours and
 // dither. Every one of those is an argument in mediaEncode.js, not a
 // separate pass, so the clip is encoded once.
-function VideoConvert({ toast }) {
+function VideoConvert({ toast, visible, onHold }) {
   const gatedDownload = useGatedDownload()
   const [file, setFile] = useState(null)
   const [srcUrl, setSrcUrl] = useState(null)
@@ -1311,7 +1353,9 @@ function VideoConvert({ toast }) {
     setAdjust(r.adjust)
     setCensor(r.censor)
     setColourKey(r.colourKey)
-  }, !!srcUrl && !job)
+  }, visible && !!srcUrl && !job)
+  const holds = !!file
+  useEffect(() => { onHold(holds) }, [holds, onHold])
   const resetEdits = history.reset
   const videoRef = useRef(null)
   // One token per run. Cancel (and unmount) bumps it, and so does every new run,
@@ -1530,7 +1574,7 @@ function VideoConvert({ toast }) {
       setEngineFailed(true)
       // A core that fails its pinned SHA-256 was never run; say that, not "offline".
       toast(err?.name === 'IntegrityError'
-        ? 'The converter engine that arrived did not match its pinned fingerprint, so it was not run. Try again later, or use the Image tab.'
+        ? 'The converter download failed a safety check, so it was not run. Try again later, or use the Image tab.'
         : 'Could not load the converter engine. Check your connection or try the Image tab.', 'error')
       return
     }
@@ -2179,7 +2223,7 @@ function releaseVideo(video) {
   video.load()
 }
 
-function VideoFrames({ toast }) {
+function VideoFrames({ toast, visible, onHold }) {
   const gatedDownload = useGatedDownload()
   const [file, setFile] = useState(null)
   const [srcUrl, setSrcUrl] = useState(null)
@@ -2196,6 +2240,14 @@ function VideoFrames({ toast }) {
   const [zipping, setZipping] = useState(false)
   const videoRef = useRef(null)
   const framesRef = useRef(null)
+  const [unreadable, setUnreadable] = useState(false)
+  const holds = !!file
+  useEffect(() => { onHold(holds) }, [holds, onHold])
+  useEffect(() => {
+    if (!srcUrl || meta) return undefined
+    const t = setTimeout(() => setUnreadable(true), READ_TIMEOUT_MS)
+    return () => clearTimeout(t)
+  }, [srcUrl, meta])
   const revealNext = useRef(false)
   useEffect(() => {
     if (!frames.length || !revealNext.current) return undefined
@@ -2232,6 +2284,13 @@ function VideoFrames({ toast }) {
   const refocusExtract = useRef(false)
   const extractBtnRef = useRef(null)
   useEffect(() => disposeRun, [disposeRun])
+  // Leaving the tab stops the run silently; the file stays.
+  useEffect(() => {
+    if (visible || !disposeRun()) return
+    abortRef.current = null
+    setExtracting(false)
+    setProgress(0)
+  }, [visible, disposeRun])
   // The Cancel button unmounts when the run ends, so hand focus back to Extract.
   useEffect(() => {
     if (extracting || !refocusExtract.current) return
@@ -2263,6 +2322,7 @@ function VideoFrames({ toast }) {
     setFile(f)
     setSrcUrl(URL.createObjectURL(f))
     setMeta(null)
+    setUnreadable(false)
     setFrames([])
     setProgress(0)
     setRangeStart(0)
@@ -2271,8 +2331,23 @@ function VideoFrames({ toast }) {
 
   const onLoadedMeta = useCallback(() => {
     const v = videoRef.current
-    if (v) setMeta({ duration: v.duration, width: v.videoWidth, height: v.videoHeight })
+    if (!v) return
+    setUnreadable(false)
+    setMeta({ duration: v.duration, width: v.videoWidth, height: v.videoHeight })
   }, [])
+
+  const clearFile = () => {
+    if (disposeRun()) {
+      abortRef.current = null
+      setExtracting(false)
+    }
+    if (srcUrl) URL.revokeObjectURL(srcUrl)
+    frames.forEach(fr => URL.revokeObjectURL(fr.url))
+    setFile(null)
+    setSrcUrl(null)
+    setMeta(null)
+    setFrames([])
+  }
 
   const extract = useCallback(async () => {
     // abortRef is the real "already running" guard: `extracting` is stale for a
@@ -2415,6 +2490,9 @@ function VideoFrames({ toast }) {
               srcUrl={srcUrl}
               videoRef={videoRef}
               onLoadedMetadata={onLoadedMeta}
+              onError={() => setUnreadable(true)}
+              onReplace={clearFile}
+              after={unreadable && !meta && <p className="fc-note fc-note--warn" role="alert">{UNREADABLE_VIDEO_NOTE}</p>}
               facts={meta ? [
                 ['File', file?.name],
                 ['Size', formatBytes(file?.size)],

@@ -182,6 +182,7 @@ export default function AuthForm({
     e.preventDefault()
     if (busy) return
     if (offline) { offlineRef.current?.focus(); return }
+    if (!email.trim()) { fail('emptyEmail'); return }
     if (!LOOKS_LIKE_EMAIL.test(email.trim())) { fail('invalidEmail'); return }
     setError(null)
     setEmail(email.trim())
@@ -192,8 +193,10 @@ export default function AuthForm({
     e.preventDefault()
     if (busy) return
     if (offline) { offlineRef.current?.focus(); return }
-    // Refused before any request: a password of spaces satisfies the input's
-    // own minLength, and the server would accept it.
+    // Refused before any request, in the form's own words (the form is
+    // noValidate, so the browser's bubble never stands in for them). A password
+    // of spaces would satisfy minLength, and the server would accept it.
+    if (mode !== 'reset' && !password) { fail('emptyPassword'); return }
     const weak = mode === 'signup' ? passwordProblem(password) : null
     if (weak) { fail(weak); return }
     setError(null)
@@ -281,7 +284,7 @@ export default function AuthForm({
   const forEmail = (
     <>
       {fill(t('auth.forEmail'), { email: mono })}
-      {' '}<button type="button" className="auth-inline" onClick={() => { setError(null); setStep(1) }} disabled={!!busy}>{t('auth.change')}</button>
+      {' '}<button type="button" className="auth-inline" aria-label={t('auth.changeEmail')} onClick={() => { setError(null); setStep(1) }} disabled={!!busy}>{t('auth.change')}</button>
     </>
   )
   const sub = mode === 'reset' ? t('auth.resetSub')
@@ -299,9 +302,9 @@ export default function AuthForm({
 
   const disabled = !!busy
   const errKey = error?.key
-  const emailBad = errKey === 'invalidEmail'
+  const emailBad = errKey === 'invalidEmail' || errKey === 'emptyEmail'
   const weakKey = errKey === 'weakPassword' || errKey === 'weakPasswordSpaces'
-  const pwBad = weakKey || errKey === 'invalidCredential' || errKey === 'emailInUse'
+  const pwBad = weakKey || errKey === 'emptyPassword' || errKey === 'invalidCredential' || errKey === 'emailInUse'
   // The sent screen has no submit button, so it has no label to look up.
   const submitKey = (busy === 'submit'
     ? { login: 'auth.loadingLogin', signup: 'auth.loadingSignup', reset: 'auth.loadingReset', switch: 'auth.loadingSwitch' }
@@ -331,7 +334,7 @@ export default function AuthForm({
       <label htmlFor="ui-login-password">{t('auth.password')}</label>
       <div className="auth-pw">
         <input ref={pwRef} id="ui-login-password" type={showPw ? 'text' : 'password'} name="password" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={6} autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} disabled={disabled} aria-invalid={pwBad || undefined} aria-describedby={pwBad ? 'ui-login-error' : mode === 'signup' ? 'ui-login-pw-help' : undefined} />
-        <button type="button" className="auth-show" onClick={() => setShowPw((v) => !v)} aria-pressed={showPw} aria-controls="ui-login-password" disabled={disabled}>{showPw ? t('auth.hidePassword') : t('auth.showPassword')}</button>
+        <button type="button" className="auth-show" onClick={() => setShowPw((v) => !v)} aria-label={showPw ? t('auth.hidePasswordName') : t('auth.showPasswordName')} aria-controls="ui-login-password" disabled={disabled}>{showPw ? t('auth.hidePassword') : t('auth.showPassword')}</button>
       </div>
       {mode === 'signup' && <p className={'auth-help' + (weakKey ? ' auth-help--err' : '')} id="ui-login-pw-help">{t('auth.passwordHelp')}</p>}
       {mode === 'login' && errKey !== 'invalidCredential' && (
@@ -387,7 +390,7 @@ export default function AuthForm({
                   <button className="btn auth-continue" type="submit" disabled={disabled} aria-describedby={offlineDesc}>{t('auth.continueEmail')}</button>
                 </form>
               ) : (
-                <form onSubmit={handleSubmit} className="auth-form" autoComplete="on">
+                <form noValidate onSubmit={handleSubmit} className="auth-form" autoComplete="on">
                   {(mode === 'reset' || mode === 'switch') && emailField}
                   {mode !== 'reset' && pwField}
                   {/* A pill that is working keeps focus: aria-disabled, never `disabled`. */}

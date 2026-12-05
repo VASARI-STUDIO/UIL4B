@@ -113,7 +113,10 @@ const KEEP = {
     // the project icon picker: each choice is a 12px tile holding one icon
     'uh-iconpick-btn',
     // a palette or gradient gallery tile's open button: a transparent hit area over the whole tile, at the tile's 16px corner
-    'vpt-open'],
+    'vpt-open',
+    // the homepage kit viewer's export pages: a page, its filmstrip thumbnail and its grid tile are buttons that
+    // open the page; each is a small picture of an exported page, cornered like the page (6px, 3px, 4px)
+    'kb-page', 'kb-th', 'kb-tile'],
   // fields drawn as inputs or selects
   field: ['pnav-search-field', 'typ-picker-trigger', 'snapv-value', 'rc-dim', 'menu-select-trigger', 'tl-select',
     // the From image dialog's mood sheet button at narrow widths: a select-style trigger showing the current mood

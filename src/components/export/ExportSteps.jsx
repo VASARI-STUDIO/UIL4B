@@ -10,7 +10,7 @@ import { formatFileName } from '../../utils/exportFileName'
 import KitIdentityFields from '../KitIdentityFields'
 import BrandLogoField from '../BrandLogoField'
 import ExportSignIn from './ExportSignIn'
-import { KIT_FREE_PAGES, KIT_PRO_PAGES, UI_KIT_PAGES, freeGuidelinesThemeNames, freeThemeNames, pickerTheme, themedFile, themedFileHasFreeEdition, themedZipName } from '../../config/exportThemePicker'
+import { KIT_FREE_PAGES, UI_KIT_PAGES, freeEditionKitLine, freeGuidelinesThemeNames, freeThemeNames, pickerTheme, themedFile, themedFileHasFreeEdition, themedZipName } from '../../config/exportThemePicker'
 
 // The file details of the Export dialog (what the files are called, the layout note, the name and logo) and the dock under it.
 // Everything here follows the category and file the rail and the tabs have chosen; the building is done by useExportRunner, one
@@ -22,9 +22,9 @@ const FILE_COPY = {
   book: { label: 'PDF', blurb: 'The brand book as a print document, in light and dark. It opens in a print window: choose Save as PDF there.', action: 'Export PDF' },
   'book-png': { label: 'PNG pages', blurb: '2K page images, 1448 by 2048 px, in one zip.', action: 'Export PNG pages' },
   'book-html': { label: 'HTML', blurb: 'The brand book as a site, in light and dark, in one zip. It opens offline.', action: 'Export HTML' },
-  guidelines: { label: 'PDF', blurb: (n, ed) => `${ed ? `The ${n}-page Free edition of the brand guidelines` : `The ${n}-page brand guidelines`} as a print document.${ed ? ` Pro gets all ${KIT_PRO_PAGES}.` : ''} It opens in a print window: choose Save as PDF there.`, action: 'Export PDF' },
-  'guidelines-html': { label: 'HTML', blurb: (n, ed) => `${ed ? `The ${n}-page Free edition` : `The ${n} guidelines pages`} as HTML, in one zip.${ed ? ` Pro gets all ${KIT_PRO_PAGES}.` : ''} They open offline.`, action: 'Export HTML' },
-  'guidelines-png': { label: 'PNG', blurb: (n, ed) => `${ed ? `The ${n}-page Free edition` : `The ${n} guidelines pages`} as 2x PNG images, one per page, in one zip.${ed ? ` Pro gets all ${KIT_PRO_PAGES}.` : ''}`, action: 'Export PNG pages' },
+  guidelines: { label: 'PDF', blurb: (n, ed, all) => `${ed ? `The ${n}-page Free edition of the brand guidelines` : `The ${n}-page brand guidelines`} as a print document.${ed ? ` Pro gets all ${all}.` : ''} It opens in a print window: choose Save as PDF there.`, action: 'Export PDF' },
+  'guidelines-html': { label: 'HTML', blurb: (n, ed, all) => `${ed ? `The ${n}-page Free edition` : `The ${n} guidelines pages`} as HTML, in one zip.${ed ? ` Pro gets all ${all}.` : ''} They open offline.`, action: 'Export HTML' },
+  'guidelines-png': { label: 'PNG', blurb: (n, ed, all) => `${ed ? `The ${n}-page Free edition` : `The ${n} guidelines pages`} as 2x PNG images, one per page, in one zip.${ed ? ` Pro gets all ${all}.` : ''}`, action: 'Export PNG pages' },
   html: { label: 'HTML', blurb: 'An A4 booklet. Prints to PDF from your browser.', action: 'Export style guide' },
   png: { label: 'PNG', blurb: 'One A4 sheet at 2x, for decks and tickets.', action: 'Export style guide' },
   jpeg: { label: 'JPEG', blurb: 'The same sheet, smaller file.', action: 'Export style guide' },
@@ -161,10 +161,11 @@ export default function ExportSteps({ cat, file, name, fileProject = '', project
   // The guidelines blurbs count the chosen theme's pages: a guidelines-only theme draws twelve, the others thirty-three.
   // A guideline kit has a short Free edition for an account that is not Pro.
   const freeEdition = !isPro && themedFileHasFreeEdition('guidelines', theme)
-  const guidePages = freeEdition ? KIT_FREE_PAGES : pickerTheme(theme).guidePages
+  const allPages = pickerTheme(theme).guidePages
+  const guidePages = freeEdition ? KIT_FREE_PAGES : allPages
   const files = cat.files.map((id) => {
     const copy = copyOf(id)
-    return { id, ...copy, blurb: typeof copy.blurb === 'function' ? copy.blurb(guidePages, freeEdition) : copy.blurb }
+    return { id, ...copy, blurb: typeof copy.blurb === 'function' ? copy.blurb(guidePages, freeEdition, allPages) : copy.blurb }
   })
   // A Pro kit is filed under its identity name when it has one (uiKitExport.js).
   const identityName = isPro ? readIdentity(design).name : ''
@@ -241,6 +242,7 @@ export function ExportDock({ cat, file, theme, busy, stage, error, notice, done,
   const locked = lockedBy ?? (cat.pro && !isPro)
   // A guideline kit's slides come as a short Free edition for any account that is not Pro.
   const freeEdition = !isPro && cat.preview === 'guidelines' && themedFileHasFreeEdition(file, theme)
+  const allPages = pickerTheme(theme).guidePages
   const waiting = retryIn > 0
   const doneInfo = done && typeof done === 'object' ? done : null
   const savedFile = doneInfo?.file || doneInfo?.filename || ''
@@ -257,11 +259,11 @@ export function ExportDock({ cat, file, theme, busy, stage, error, notice, done,
     // The bundle has no free, marked version, so "no watermark" would promise a difference that isn't there.
     line = cat.preview === 'bundle' ? <><strong>Pro</strong> unlocks the app-ready bundle.</>
       : cat.preview === 'kit' ? <><strong>Pro theme.</strong> The UI kit is free in {freeThemeNames('kit')}. The guidelines are free in {freeGuidelinesThemeNames()}.</>
-        : cat.preview === 'guidelines' ? <><strong>Pro theme.</strong> The guidelines are free in {freeGuidelinesThemeNames()}. The Foundry, Dispatch, Doorlist and Fieldwork kits have a free {KIT_FREE_PAGES}-page edition.</>
+        : cat.preview === 'guidelines' ? <><strong>Pro theme.</strong> The guidelines are free in {freeGuidelinesThemeNames()}. {freeEditionKitLine()}</>
         : <><strong>Pro</strong> unlocks this file.</>
   } else if (isPro) line = cat.preview === 'bundle' ? <strong>Included in Pro.</strong> : <><strong>Included in Pro.</strong> No watermark.</>
-  else if (freeEdition && !user) line = <><strong>Free with an account.</strong> Log in to export the {KIT_FREE_PAGES}-page Free edition. Pro gets all {KIT_PRO_PAGES}.</>
-  else if (freeEdition) line = <><strong>Free edition.</strong> {KIT_FREE_PAGES} pages with a small ‘Made with UI L4B’ credit. Pro gets all {KIT_PRO_PAGES}.</>
+  else if (freeEdition && !user) line = <><strong>Free with an account.</strong> Log in to export the {KIT_FREE_PAGES}-page Free edition. Pro gets all {allPages}.</>
+  else if (freeEdition) line = <><strong>Free edition.</strong> {KIT_FREE_PAGES} pages with a small ‘Made with UI L4B’ credit. Pro gets all {allPages}.</>
   else if (!user) line = <><strong>Free with an account.</strong> Log in to export. The file carries a small ‘Made with UI L4B’ mark.</>
   else if (cat.preview === 'code') line = <><strong>Free.</strong> {CREDIT_LINE[file] || CREDIT_LINE.css}</>
   else line = <><strong>Free.</strong> The file carries a small ‘Made with UI L4B’ mark.</>

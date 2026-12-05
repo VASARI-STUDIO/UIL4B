@@ -4,7 +4,8 @@ import { rect, t, hr, logo, logoHtml, esc } from '../../08_v2_book/lib/blocks.js
 import { oklch, ratioText } from '../../08_v2_book/lib/tones.js';
 import { C, D, QUIET, pad2, hhmm, folioTime, ew, bars, stopSq } from './tokens.js';
 import { mk, mono, bigCaps, fit, cell, INK, STOCK } from './pages.js';
-import { slot } from './images.js';
+import { slot, fixtureFrame } from './images.js';
+import { fixture } from './fixtures.js';
 
 export const HAIR = '#BDBAB1', SUNK = '#D9D6CE';
 // Text centred (or start / end) vertically in a box; the browser wraps it
@@ -18,7 +19,8 @@ const lineOf = (B) => { const p = B.line.split(/\.[\s ]+/).map((p) => p.replace
 const art = (h) => h.replace('class="a lg"', 'data-nocheck class="a lg"');
 
 // ---------------------------------------------------------------- dividers: one 4 x 6 label, filled in a stage more each section
-function stageLabel(P, theme, x, y, w, h, st) {
+// op (optional): { stamp, ticks }: a boxed stamp at the card's top right, and how many of the three checks are ticked (stage 1)
+function stageLabel(P, theme, x, y, w, h, st, op = {}) {
   const B = theme.brand, rs = B.rs, u = w / 384, pad = Math.round(16 * u), iw = w - 2 * pad, a4 = P.g.a4, cs = theme.colours;
   let s = rect(P, { x, y, w, h, bg: C.docket });
   // what a blank label already carries: a printed border, die-cut corners and the form header
@@ -26,14 +28,57 @@ function stageLabel(P, theme, x, y, w, h, st) {
   s += rect(P, { x: x + ins, y: y + ins, w: w - 2 * ins, h: h - 2 * ins, bd: HAIR });
   if (st === 1) {
     s += mono(P, x + pad, y + pad, rs.divider.card, { c: QUIET }) + rect(P, { x: x + pad, y: y + pad + 28, w: iw, h: 1, bg: HAIR });
-    s += mono(P, x + pad, y + h - pad - 16, rs.code, { c: HAIR });
+    s += mono(P, x + pad, y + h - pad - 16, rs.code, { c: QUIET });
+    // booked, not started: the job fields are filled in and the three checks are still open boxes
+    const fy = y + pad + 28, fp = Math.round(60 * u);
+    rs.card.rows.forEach(([k, v], i) => { const ry = fy + i * fp; s += hr(P, x + pad, ry, iw, HAIR) + mono(P, x + pad, ry + 8, k, { c: QUIET }) + mono(P, x + pad, ry + Math.round(8 * u) + 18, v, { c: INK }); });
+    s += hr(P, x + pad, fy + rs.card.rows.length * fp, iw, HAIR);
+    const cy = fy + rs.card.rows.length * fp + Math.round(32 * u);
+    rs.card.checks.forEach((c, i) => { const ry = cy + i * Math.round(44 * u); s += rect(P, { x: x + pad, y: ry, w: 16, h: 16, bd: INK, bg: i < (op.ticks || 0) ? INK : undefined }) + mono(P, x + pad + 28, ry, c, { c: INK }); });
+  }
+  if (st === 'check') {
+    // the van-stock checklist (E3): four rows, each a ticked box, what is checked, and the thing itself drawn small
+    const k = rs.stockCard, top = y + pad + 28, rp = Math.round(112 * u), bx = x + pad, rx = x + pad + Math.round(180 * u), rw = x + pad + iw - rx, z = a4 ? 16 : 24;
+    const tick = `<svg width="16" height="16" viewBox="0 0 16 16"><path d="M3.5 8.5 L6.5 11.5 L12.5 4.5" fill="none" stroke="${C.docket}" stroke-width="2"/></svg>`;
+    s += mono(P, x + pad, y + pad, k.head, { c: QUIET }) + hr(P, x + pad, top, iw, HAIR);
+    k.rows.forEach(([name, note], i) => {
+      const ry = top + i * rp, mid = ry + Math.round(rp / 2);
+      if (i) s += hr(P, x + pad, ry, iw, HAIR);
+      s += rect(P, { x: bx, y: mid - 8, w: 16, h: 16, bg: INK, html: tick }) + mono(P, bx + 28, mid - 18, name, { c: INK }) + mono(P, bx + 28, mid + 2, note, { c: QUIET });
+      if (i === 0) s += art(logo(P, 'symbol', { x: rx, y: mid - Math.round(28 * u), h: Math.round(56 * u), fg: INK, ac: INK, id: 'ck' }));
+      if (i === 1) {
+        let ax = rx; const sh = Math.round(40 * u);
+        cs.forEach((c, j) => { const cw = j === cs.length - 1 ? rx + rw - ax : Math.floor(rw / cs.length); s += rect(P, { x: ax, y: mid - sh / 2, w: cw, h: sh, bg: c.hex }); ax += cw; });
+        s += rect(P, { x: rx, y: mid - sh / 2, w: rw, h: sh, bd: INK });
+      }
+      if (i === 2) s += bigCaps(P, { x: rx, y: mid - Math.round((z + 8) / 2), size: z, line: z + 8, h: k.faces[0] }) + t(P, { f: 'm', x: rx + ew(k.faces[0], z) + 16, y: mid - Math.round((z + 8) / 2), size: z, line: z + 8, c: INK, h: k.faces[1] });
+      if (i === 3) {
+        const x0 = rx + 18, x1 = rx + rw - 18;
+        s += rect(P, { x: x0, y: mid - 11, w: x1 - x0, h: 2, bg: INK });
+        rs.times.forEach((tm, j) => { const cx = x0 + ((x1 - x0) * j) / 3, last = j === 3; s += stopSq(P, cx, mid - 10, last ? C.signal : INK, last ? 12 : 8) + t(P, { f: 'm', x: cx - 24, w: 48, ta: 'center', y: mid + 2, size: 12, c: INK, h: tm }); });
+      }
+    });
+    const fy = top + k.rows.length * rp;
+    s += hr(P, x + pad, fy, iw, HAIR) + mono(P, x + pad, fy + 14, k.foot, { c: INK }) + mono(P, x + pad, y + h - pad - 16, rs.code, { c: QUIET });
   }
   [[0, 0, 'polygon(0 0,100% 0,0 100%)'], [1, 0, 'polygon(0 0,100% 0,100% 100%)'], [0, 1, 'polygon(0 0,0 100%,100% 100%)'], [1, 1, 'polygon(100% 0,100% 100%,0 100%)']].forEach(([cx, cy, clip]) => {
     s += rect(P, { x: x + cx * (w - cut), y: y + cy * (h - cut), w: cut, h: cut, bg: theme.darkGround, st: `clip-path:${clip};` });
   });
   if (st >= 2) s += art(logo(P, 'symbol', { x: x + pad, y: y + pad, h: Math.round(56 * u), fg: INK, ac: INK, id: 'dv' }));
+  if (st === 2) {
+    // the three lockup phases as small rows: each ground with the lockup on it
+    const ty = y + Math.round(104 * u), pitch = Math.round(136 * u), lh = Math.round(44 * u), tw = iw, th = Math.round(88 * u), nm = B.name, vg = theme.versionGrounds;
+    const lw = lh + Math.round(lh * 0.28) + ew(nm, Math.round(lh * 0.62));
+    ['light', 'dark', 'brand'].forEach((k, i) => {
+      const ry = ty + i * pitch, g2 = vg[k];
+      s += mono(P, x + pad, ry, `${rs.versions.tags[i]}  ${k.toUpperCase()}`, { c: QUIET });
+      s += rect(P, { x: x + pad, y: ry + 20, w: tw, h: th, bg: g2.bg, bd: INK });
+      s += art(logo(P, 'lockup', { x: x + pad + Math.round((tw - lw) / 2), y: ry + 20 + Math.round((th - lh) / 2), h: lh, fg: g2.fg, ac: g2.fg, id: 'dp' + i }));
+    });
+    s += mono(P, x + pad, y + h - pad - 16, rs.code, { c: QUIET });
+  }
   if (st >= 3) {
-    const sy = y + Math.round(96 * u), sh = Math.round(48 * u); let ax = x + pad;
+    const sy =y + Math.round(96 * u), sh = Math.round(48 * u); let ax = x + pad;
     cs.forEach((c, i) => { const cw = i === cs.length - 1 ? x + pad + iw - ax : Math.floor(iw / cs.length); s += rect(P, { x: ax, y: sy, w: cw, h: sh, bg: c.hex }); ax += cw; });
     s += rect(P, { x: x + pad, y: sy, w: iw, h: sh, bd: INK });
   }
@@ -57,6 +102,10 @@ function stageLabel(P, theme, x, y, w, h, st) {
     s += bars(P, x + pad, by, iw, bh, rs.code, INK) + mono(P, x + pad, by + bh + 8, rs.code, { c: INK });
     s += rect(P, { x: x + pad, y: sy2, w: iw, h: 1, bg: INK }) + mono(P, x + pad, sy2 + 8, rs.divider.sign, { c: INK }) + t(P, { f: 'm', x: x + pad, w: iw, ta: 'right', y: sy2 + 8, size: 12, c: QUIET, h: rs.divider.signLine });
   }
+  if (op.stamp) {
+    const sw = Math.round(op.stamp.length * 7.2) + 16;
+    s += rect(P, { x: x + w - pad - sw, y: y + pad - 4, w: sw, h: 24, bd: INK }) + mono(P, x + w - pad - sw + 8, y + pad + 2, op.stamp, { c: INK });
+  }
   return s;
 }
 export const divider = mk((P, { g, a4 }, ctx, theme) => {
@@ -64,19 +113,23 @@ export const divider = mk((P, { g, a4 }, ctx, theme) => {
   const right = sec.n % 2 === 1, lw = a4 ? 348 : 384, lh = a4 ? 522 : 576, ly = a4 ? 56 : 48;
   const lx = right ? g.right - lw : g.col(0);
   const zx = right ? g.col(0) : lx + lw + (a4 ? 24 : 48), zw = right ? lx - g.col(0) - (a4 ? 24 : 48) : g.right - zx;
-  let s = mono(P, zx, a4 ? 56 : 96, `SECTION ${pad2(sec.n)} OF 06`, { c: D.quiet });
-  s += stageLabel(P, theme, lx, ly, lw, lh, sec.n);
+  // the card for this section: theme.brand.rs.openers[section key] says how filled it is and what it is stamped with (the job-line stop, or a label)
+  const RS = theme.brand.rs, o0 = RS.openers[sec.key] || { stage: sec.n }, stop = o0.stop != null ? RS.stops[o0.stop] : null;
+  const op = { ...o0, stamp: stop ? `${stop[0]} ${stop[1]}`.toUpperCase() : o0.stamp };
+  let s = mono(P, zx, a4 ? 56 : 96, `SECTION ${pad2(sec.n)} OF ${pad2(ctx.sections.length)}`, { c: D.quiet });
+  s += stageLabel(P, theme, lx, ly, lw, lh, op.stage, op);
   const ts = g.display(64), two = ew(sec.name, ts) > zw, ny = a4 ? 96 : 128;
   s += bigCaps(P, { x: zx, y: ny, w: zw, size: ts, line: ts + 8, c: D.ink, h: sec.name });
-  const top = ny + (two ? 2 : 1) * (ts + 8) + 24, w = Math.min(zw, 440);
-  const rp = rows.length > 5 ? 28 : 32;   // six rows would touch the numeral at 32
+  const top = ny + (two ? 2 : 1) * (ts + 8) + 24, rp = rows.length > 5 ? 28 : 32;   // six rows would touch the numeral at 32
+  // a long section (Van stock, 11 pages) runs in two columns on 16:9 so the list stays above the numeral
+  const cols = !a4 && rows.length > 7 ? 2 : 1, per = Math.ceil(rows.length / cols), w = Math.min(zw, cols === 2 ? 760 : 440), cw = cols === 2 ? Math.floor((w - 32) / 2) : w;
   rows.forEach((id, i) => {
-    const y = top + i * rp, folio = ctx.list.indexOf(id) + 1;
-    s += hr(P, zx, y, w, D.hair);
-    s += mono(P, zx, y + 8, pad2(folio), { c: D.quiet }) + mono(P, zx + 40, y + 8, theme.titles[id], { c: D.ink });
-    s += t(P, { f: 'm', right: zx + w, y: y + 8, size: 12, c: D.quiet, h: folioTime(folio) });
+    const cx = zx + Math.floor(i / per) * (cw + 32), y = top + (i % per) * rp, folio = ctx.list.indexOf(id) + 1;
+    s += hr(P, cx, y, cw, D.hair);
+    s += mono(P, cx, y + 8, pad2(folio), { c: D.quiet }) + mono(P, cx + 40, y + 8, theme.titles[id], { c: D.ink });
+    s += t(P, { f: 'm', right: cx + cw, y: y + 8, size: 12, c: D.quiet, h: folioTime(folio) });
   });
-  s += hr(P, zx, top + rows.length * rp, w, D.hair);
+  for (let k = 0; k < cols; k++) s += hr(P, zx + k * (cw + 32), top + per * rp, cw, D.hair);
   const ns = a4 ? 340 : 400, nw = ew(pad2(sec.n), ns), nx = a4 ? (right ? g.col(0) : g.right - nw) : zx;
   s += bigCaps(P, { x: nx - Math.round(0.046 * ns), base: a4 ? 1096 : 700, size: ns, line: ns, c: C.signal, html: '<span data-bleed>' + pad2(sec.n) + '</span>' });
   s += rect(P, { x: 0, y: g.footY, w: g.w, h: g.h - g.footY, bg: theme.darkGround });   // the foot line crops the numeral
@@ -87,6 +140,7 @@ export const divider = mk((P, { g, a4 }, ctx, theme) => {
 // The job line has as many stops as theme.brand.rs.stops; the large stop is the one named rs.signalStop.
 export const who = mk((P, { g, a4, X }, ctx, theme) => {
   const B = theme.brand, rs = B.rs.who, [l1, l2] = lineOf(B), STOPS = B.rs.stops, last = STOPS.length - 1, sig = STOPS.findIndex(([, ev]) => ev === B.rs.signalStop);
+  const board = (x, y, w, h) => fixtureFrame(P, 'p1', x, y, w, h, fixture(P, 'open', w, h, { times: B.rs.stops.slice(1, 4).map((r) => r[0]), sig: 2 }));
   let s = mono(P, g.col(0), 96, rs.eyebrow, { c: QUIET });
   if (!a4) {
     s += bigCaps(P, { x: g.col(0), y: 128, size: 40, line: 48, html: `${esc(l1)}<br>${esc(l2)}` });
@@ -99,7 +153,7 @@ export const who = mk((P, { g, a4, X }, ctx, theme) => {
       s += mono(P, cx, ry - 36, tm, { c: INK }) + t(P, { x: cx, y: ry + 16, w: Math.floor(pitch) - 20, size: 16, line: 24, wt: 500, c: INK, h: ev });
     });
     s += rect(P, { x: g.col(0), y: 584, w: 352, h: 64, bg: C.signal }) + vt(P, g.col(0), 584, 352, 64, { f: 'd', size: 24, line: 32, c: INK, st: 'justify-content:center;text-align:center;', h: rs.stamp });
-    s += slot(P, 'p1', g.col(7), 96, g.right - g.col(7), 528) + mono(P, g.col(7), 632, rs.caption, { c: QUIET });
+    s += board(g.col(7), 96, g.right - g.col(7), 528) + mono(P, g.col(7), 632, rs.caption, { c: QUIET });
   } else {
     s += bigCaps(P, { x: g.col(0), y: 120, size: 40, line: 48, html: `${esc(l1)}<br>${esc(l2)}` });
     s += t(P, { x: g.col(0), y: 248, w: g.span(3), size: 22, line: 32, c: INK, h: B.description });
@@ -109,7 +163,7 @@ export const who = mk((P, { g, a4, X }, ctx, theme) => {
       const y = top + i * pitch, now = i === sig;
       s += stopSq(P, lx, y, INK, now ? 12 : 8) + mono(P, lx + 24, y - 8, tm, { c: INK }) + t(P, { x: lx + 96, y: y - 12, size: 15, line: 24, wt: 500, c: INK, h: ev });
     });
-    s += slot(P, 'p1', g.col(3), 248, g.right - g.col(3), 600) + mono(P, g.col(3), 856, rs.caption, { c: QUIET });
+    s += board(g.col(3), 248, g.right - g.col(3), 600) + mono(P, g.col(3), 856, rs.caption, { c: QUIET });
     s += rect(P, { x: g.col(0), y: 944, w: g.inner, h: 104, bg: C.signal }) + vt(P, g.col(0), 944, g.inner, 104, { f: 'd', size: 40, line: 48, c: INK, st: 'justify-content:center;text-align:center;', h: rs.stamp });
   }
   return s;
@@ -187,11 +241,8 @@ export const space = mk((P, { g, a4, X }, ctx, theme) => {
   [[ox, oy], [ox + W - xx, oy], [ox, oy + Ht - xx], [ox + W - xx, oy + Ht - xx]].forEach(([qx, qy]) => {
     s += rect(P, { x: qx + 1, y: qy + 1, w: xx, h: xx, bg: SUNK, st: 'display:flex;align-items:center;justify-content:center;', html: `<span style="font:12px ${theme.fonts.mono};color:${QUIET}">x</span>` });
   });
-  // the van door: a second line makes the seam a gap, and the handle and its lock sit just outside the clear space
-  s += rect(P, { x: ox - 5, y: y0, w: 1, h: Ht + 48, bg: HAIR });
-  const hw = a4 ? 40 : 88, hx = ox + W + (a4 ? 10 : 24), hy = oy + Math.round(Ht / 2) - 12, my = oy + Math.round(Ht / 2);
-  s += rect(P, { x: hx, y: hy, w: hw, h: a4 ? 16 : 24, bg: SUNK, bd: INK }) + rect(P, { x: hx + hw - 20, y: hy, w: 20, h: a4 ? 16 : 24, bg: INK });
-  s += mono(P, hx, hy + 36, rs.van.handle) + mono(P, g.col(0), a4 ? y0 - 20 : oy + 12, rs.van.panel) + t(P, { f: 'm', right: ox - 14, y: my - 8, size: 12, c: QUIET, h: rs.van.seam });
+  // the van door (seam, handle, sill) moved to the van page; this page is the clear space alone
+  s += mono(P, g.col(0), a4 ? y0 - 20 : oy + 12, rs.clear);
   s += art(logo(P, 'lockup', { x: ox + xx, y: oy + xx, h: hh, fg: INK, ac: INK, id: 'sp' }));
   const ty = oy + Ht + (a4 ? 48 : 56);
   s += t(P, { x: g.col(0), y: ty, w: a4 ? g.inner : g.span(7), size: a4 ? 22 : 24, line: 32, c: INK, h: B.spaceRule });
@@ -199,8 +250,8 @@ export const space = mk((P, { g, a4, X }, ctx, theme) => {
     const my = 540;
     rs.mins.forEach(([k, v, note], i) => { const x = X(i * 3); s += hr(P, x, my, g.span(3), INK) + mono(P, x, my + 12, k, { c: QUIET }) + bigCaps(P, { x, y: my + 36, size: 24, line: 32, h: v }) + t(P, { f: 'm', x, y: my + 76, w: g.span(3), size: 12, line: 16, c: QUIET, h: note }); });
   } else {
-    const my = 640;
-    rs.mins.forEach(([k, v, note], i) => { const x = X((i % 2) * 3), y = my + Math.floor(i / 2) * 160; s += hr(P, x, y, g.span(3), INK) + mono(P, x, y + 12, k, { c: QUIET }) + bigCaps(P, { x, y: y + 36, size: 24, line: 32, h: v }) + t(P, { f: 'm', x, y: y + 76, w: g.span(3), size: 12, line: 16, c: QUIET, h: note }); });
+    const my = 592;
+    rs.mins.forEach(([k, v, note], i) => { const x = X((i % 2) * 3), y = my + Math.floor(i / 2) * 168; s += hr(P, x, y, g.span(3), INK) + mono(P, x, y + 12, k, { c: QUIET }) + bigCaps(P, { x, y: y + 36, size: 24, line: 32, h: v }) + t(P, { f: 'm', x, y: y + 76, w: g.span(3), size: 12, line: 16, c: QUIET, h: note }); });
   }
   return s;
 });
@@ -209,7 +260,7 @@ export const space = mk((P, { g, a4, X }, ctx, theme) => {
 export const wheel = mk((P, { g, a4, X }, ctx, theme) => {
   const cs = theme.colours.map((c) => ({ ...c, o: oklch(c.hex) })), B = theme.brand, rs = B.rs.wheel;
   let s = '';
-  const R = a4 ? { x: g.col(0) - 24, y: 96, w: g.inner, h: 600 } : { x: g.col(0) - 40, y: 96, w: g.span(7) - 40, h: 552 };
+  const R = a4 ? { x: g.col(0) - 40, y: 96, w: g.inner, h: 600 } : { x: g.col(0) - 40, y: 96, w: g.span(7) - 40, h: 552 };
   s += theme.hooks.wheel(P, R, cs);
   const rx = a4 ? g.col(0) : X(7), rw = g.right - rx, ry = a4 ? 720 : 120;
   s += t(P, { x: rx, y: ry, w: rw, size: a4 ? 22 : 24, line: 32, c: INK, h: B.harmony });
@@ -243,29 +294,25 @@ const chunk = (str, n) => str.match(new RegExp(`.{1,${n}}`, 'g')).join('<br>');
 export const weights = mk((P, { g, a4, X }, ctx, theme) => {
   const rs = theme.brand.rs.weights, W = theme.weightNames, f3 = ['b', 'b', 'd'];
   let s = '';
-  const sz = a4 ? 56 : 64;
+  // each weight set in a real job-card field: 400 the address line, 500 the status, 800 the SIGNED OFF stamp
+  const B = theme.brand, sz = 40, fields = [['ADDRESS', '112 Gladstone Avenue'], ['STATUS', 'Six circuits passed.'], ['STAMP', B.rs.who.stamp]], cw = a4 ? g.inner : g.span(7), cx0 = g.col(0);
+  const fieldCards = (rh, ch) => W.map(([w, n], i) => {
+    const a = 96 + i * rh, vy = a + 40 + Math.round((ch - 40 - 48) / 2);
+    let c = rect(P, { x: cx0, y: a, w: cw, h: ch, bg: STOCK, bd: INK }) + mono(P, cx0 + 16, a + 14, `${w}  ${n.toUpperCase()}`, { c: QUIET }) + t(P, { f: 'm', right: cx0 + cw - 16, y: a + 14, size: 12, c: QUIET, h: fields[i][0] }) + hr(P, cx0 + 16, a + 40, cw - 32, HAIR);
+    if (i < 2) c += t(P, { f: f3[i], x: cx0 + 16, y: vy, size: sz, line: 48, wt: w, ls: 0, c: INK, h: fields[i][1] });
+    else { const sw = ew(fields[i][1], sz) + 48; c += rect(P, { x: cx0 + 16, y: vy - 12, w: sw, h: 72, bg: C.signal }) + vt(P, cx0 + 16, vy - 12, sw, 72, { f: 'd', size: sz, line: 48, c: INK, st: 'justify-content:center;text-align:center;', h: fields[i][1] }); }
+    return c;
+  }).join('');
   if (!a4) {
-    const rh = 184;
-    W.forEach(([w, n], i) => {
-      const a = 96 + i * rh;
-      s += hr(P, g.col(0), a, g.span(7), INK) + mono(P, g.col(0), a + 12, `${w}  ${n.toUpperCase()}`, { c: QUIET });
-      s += t(P, { f: f3[i], x: g.col(0), y: a + 56, size: sz, line: 72, wt: w, ls: 0, c: INK, h: rs.sample });
-    });
-    s += hr(P, g.col(0), 96 + 3 * rh, g.span(7), INK);
-    s += rect(P, { x: g.col(0), y: 95, w: 96, h: 3, bg: C.signal });
+    s += fieldCards(184, 168);
     theme.chars.forEach((ch, i) => {
       const a = 96 + i * 138;
       s += hr(P, X(8), a, g.span(4), INK) + mono(P, X(8), a + 12, rs.sets[i], { c: QUIET });
       s += t(P, { x: X(8), y: a + 40, w: g.span(4), size: 24, line: 32, wt: 500, c: INK, html: chunk(ch, 22) });
     });
   } else {
-    const rh = 196;
-    W.forEach(([w, n], i) => {
-      const a = 96 + i * rh;
-      s += hr(P, g.col(0), a, g.inner, INK) + mono(P, g.col(0), a + 12, `${w}  ${n.toUpperCase()}`, { c: QUIET });
-      s += t(P, { f: f3[i], x: g.col(0), y: a + 56, size: sz, line: 72, wt: w, ls: 0, c: INK, h: rs.sample });
-    });
-    s += hr(P, g.col(0), 96 + 3 * rh, g.inner, INK) + rect(P, { x: g.col(0), y: 95, w: 96, h: 3, bg: C.signal });
+    const rh = 200;
+    s += fieldCards(rh, 180);
     theme.chars.forEach((ch, i) => {
       const a = 96 + 3 * rh + 28 + i * 82;
       s += hr(P, g.col(0), a, g.inner, HAIR) + mono(P, g.col(0), a + 12, rs.sets[i], { c: QUIET });
@@ -277,47 +324,58 @@ export const weights = mk((P, { g, a4, X }, ctx, theme) => {
 
 // ---------------------------------------------------------------- type in use: one specimen with mono margin notes
 export const typeUse = mk((P, { g, a4, X }, ctx, theme) => {
-  const U = theme.brand.typeUse, ui = Object.fromEntries(theme.uiType.map((u) => [u.name, u])), rs = theme.brand.rs.typeUse;
-  const nx = a4 ? g.col(4) + 16 : g.col(9), nw = g.right - nx, tw = a4 ? g.span(4) - 16 : 800;
-  const hs = a4 ? 40 : 64;
+  const U = theme.brand.typeUse, ui = Object.fromEntries(theme.uiType.map((u) => [u.name, u])), rs = theme.brand.rs.typeUse, ST = theme.brand.rs.stops, sigI = ST.findIndex(([, ev]) => ev === theme.brand.rs.signalStop);
+  const nx = a4 ? g.col(4) + 16 : g.col(9), nw = g.right - nx, x0 = g.col(0), cr = nx - (a4 ? 24 : 40), cw = cr - x0, px = x0 + (a4 ? 20 : 24), pw = cw - (a4 ? 40 : 48);
+  const hs = a4 ? 40 : 64, cy0 = 96, ch = a4 ? 648 : 456;
+  // the sample is one filled job card; each spec callout runs from the card's right edge to the field it names
   const els = [
-    { k: 'HEADING', u: ui.Display, y: a4 ? 112 : 112, h: hs + 8, draw: (y) => bigCaps(P, { x: g.col(0), y, size: hs, line: hs + 8, h: U.heading }), size: hs },
-    { k: 'STANDFIRST', u: ui.Lead, y: a4 ? 256 : 232, h: 64, draw: (y) => t(P, { x: g.col(0), y, w: tw, size: a4 ? 22 : 24, line: 32, c: INK, h: U.standfirst }) },
-    { k: 'BODY', u: ui.Body, y: a4 ? 408 : 340, h: 120, draw: (y) => t(P, { x: g.col(0), y, w: a4 ? tw : g.span(5), size: a4 ? 15 : 16, line: 24, c: INK, h: U.body }) },
-    // on A4 the caption sits on a card of Docket stock so the 12 px line has a ground to read against
-    { k: 'CAPTION', u: ui.Label, y: a4 ? 576 : 468, h: 16, draw: (y) => (a4 ? rect(P, { x: g.col(0), y: y - 8, w: tw, h: 72, bg: STOCK, bd: INK }) + t(P, { x: g.col(0) + 16, y: y + 12, w: tw - 32, size: 12, line: 16, c: INK, h: U.caption }) : t(P, { x: g.col(0), y, w: tw, size: 12, line: 16, c: QUIET, h: U.caption })) },
+    { k: 'HEADING', u: ui.Display, y: 152, draw: (y) => bigCaps(P, { x: px, y, size: hs, line: hs + 8, h: U.heading }) },
+    { k: 'STANDFIRST', u: ui.Lead, y: a4 ? 280 : 240, draw: (y) => t(P, { x: px, y, w: pw, size: a4 ? 22 : 24, line: 32, c: INK, h: U.standfirst }) },
+    { k: 'BODY', u: ui.Body, y: a4 ? 424 : 332, draw: (y) => t(P, { x: px, y, w: a4 ? pw : g.span(5), size: a4 ? 15 : 16, line: 24, c: INK, h: U.body }) },
+    { k: 'CAPTION', u: ui.Label, y: a4 ? 560 : 500, draw: (y) => (a4 ? rect(P, { x: px, y: y - 12, w: pw, h: 56, bg: SUNK }) + t(P, { x: px + 16, y: y + 4, w: pw - 32, size: 12, line: 16, c: INK, h: U.caption }) : t(P, { x: px, y, w: pw, size: 12, line: 16, c: QUIET, h: U.caption })) },
   ];
   const face = (u) => theme.faceInfo[u.f === 'd' ? 0 : u.f === 'm' ? 2 : 1].family;
-  let s = '';
+  let s = rect(P, { x: x0, y: cy0, w: cw, h: ch, bg: STOCK, bd: INK });
+  s += mono(P, px, cy0 + 14, `${theme.brand.rs.divider.card} ${theme.brand.rs.code}`, { c: QUIET }) + art(logo(P, 'symbol', { x: px + pw - 24, y: cy0 + 8, h: 24, fg: INK, ac: INK, id: 'tu' })) + hr(P, px, cy0 + 40, pw, HAIR);
+  if (!a4) s += hr(P, px, 484, pw, HAIR);
   els.forEach((e) => {
     const lineY = e.y + 4;
     s += e.draw(e.y);
-    s += hr(P, nx - 16, lineY, nw + 16, INK) + mono(P, nx, lineY + 8, e.k, { c: QUIET }) + mono(P, nx, lineY + 28, `${e.u.size} / ${e.u.line} / ${e.u.weight}`, { c: INK });
+    s += hr(P, cr, lineY, g.right - cr, INK) + rect(P, { x: cr - 3, y: lineY - 3, w: 6, h: 6, bg: INK });
+    s += mono(P, nx, lineY + 8, e.k, { c: QUIET }) + mono(P, nx, lineY + 28, `${e.u.size} / ${e.u.line} / ${e.u.weight}`, { c: INK });
     if (a4) s += mono(P, nx, lineY + 48, face(e.u), { c: INK });
     s += t(P, { f: 'm', x: nx, y: lineY + (a4 ? 68 : 48), w: nw, size: 12, line: 16, c: QUIET, h: e.u.use });
   });
-  if (a4) rs.rules.forEach(([k, v], i) => { const y = 728 + i * 88; s += hr(P, g.col(0), y, g.inner, HAIR) + mono(P, g.col(0), y + 12, k, { c: QUIET }) + t(P, { x: X(2), y: y + 10, w: g.span(4), size: 15, line: 24, c: INK, h: v }); });
-  if (a4) s += hr(P, g.col(0), 728 + rs.rules.length * 88, g.inner, HAIR);
-  else rs.rules.forEach(([k, v], i) => { const x = X(i * 4 + 0); s += hr(P, x, 588, g.span(4) - (i < 2 ? 16 : 0), HAIR) + mono(P, x, 600, k, { c: QUIET }) + mono(P, x, 620, v, { c: INK }); });
+  if (a4) {
+    // the card's foot: the job line, one Signal stop for the sign-off
+    const ly = cy0 + ch - 64, x1 = px + 8, x2 = px + pw - 8, pitch = (x2 - x1) / (ST.length - 1);
+    s += rect(P, { x: x1, y: ly - 1, w: x2 - x1, h: 2, bg: INK });
+    ST.forEach(([tm], i) => { const cx = x1 + pitch * i, now = i === sigI; s += stopSq(P, cx, ly, now ? C.signal : INK, now ? 14 : 8) + t(P, { f: 'm', x: cx - 24, w: 48, ta: 'center', y: ly + 16, size: 12, c: INK, h: tm }); });
+    rs.rules.forEach(([k, v], i) => { const y = 780 + i * 84; s += hr(P, g.col(0), y, g.inner, HAIR) + mono(P, g.col(0), y + 12, k, { c: QUIET }) + t(P, { x: X(2), y: y + 10, w: g.span(4), size: 15, line: 24, c: INK, h: v }); });
+    s += hr(P, g.col(0), 780 + rs.rules.length * 84, g.inner, HAIR);
+  } else rs.rules.forEach(([k, v], i) => { const x = X(i * 4 + 0); s += hr(P, x, 588, g.span(4) - (i < 2 ? 16 : 0), HAIR) + mono(P, x, 600, k, { c: QUIET }) + mono(P, x, 620, v, { c: INK }); });
   return s;
 });
 
-// ---------------------------------------------------------------- device: the job line drawn once, the notes on bare stock
+// ---------------------------------------------------------------- device: the job route. The line down an Asphalt panel, each section of the book level with the stop it opens; the notes on bare stock
 export const device = mk((P, { g, a4, X }, ctx, theme) => {
-  const D2 = theme.brand.deviceNote, rs = theme.brand.rs.device;
+  const D2 = theme.brand.deviceNote, rs = theme.brand.rs.device, specs = (x, y, w) => rs.notes.map(([k, v], i) => mono(P, x, y + i * 24, k, { c: QUIET }) + mono(P, x + 56, y + i * 24, v, { c: INK })).join('');
   let s = '';
   if (!a4) {
     const R = { x: g.col(0), y: 96, w: g.span(8), h: 552 };
     s += theme.hooks.device(P, R, 'device');
-    const nx = X(9);
-    [[rs.what, D2.what], [rs.where, D2.where]].forEach(([k, v], i) => { const y = 96 + i * 168; s += hr(P, nx, y, g.span(3), INK) + mono(P, nx, y + 12, k, { c: QUIET }) + t(P, { x: nx, y: y + 36, w: g.span(3), size: 16, line: 24, c: INK, h: v }); });
-    s += hr(P, nx, 432, g.span(3), INK) + mono(P, nx, 444, rs.dos, { c: QUIET });
-    D2.dos.forEach((d, i) => { s += t(P, { x: nx, y: 472 + i * 56, w: g.span(3), size: 16, line: 24, c: INK, h: d }); });
+    const nx = X(9), w3 = g.span(3);
+    s += hr(P, nx, 96, w3, INK) + mono(P, nx, 108, rs.route, { c: QUIET }) + t(P, { x: nx, y: 132, w: w3, size: 16, line: 24, c: INK, h: rs.routeText });
+    s += hr(P, nx, 280, w3, INK) + mono(P, nx, 292, rs.spec, { c: QUIET }) + specs(nx, 324, w3);
+    s += hr(P, nx, 448, w3, INK) + mono(P, nx, 460, rs.dos, { c: QUIET });
+    D2.dos.forEach((d, i) => { s += t(P, { x: nx, y: 488 + i * 48, w: w3, size: 16, line: 24, c: INK, h: d }); });
   } else {
     s += theme.hooks.device(P, { x: g.col(0), y: 96, w: g.inner, h: 656 }, 'device');
-    [[rs.what, D2.what], [rs.where, D2.where]].forEach(([k, v], i) => { const x = X(i * 3), y = 792; s += hr(P, x, y, g.span(3), INK) + mono(P, x, y + 12, k, { c: QUIET }) + t(P, { x, y: y + 36, w: g.span(3), size: 15, line: 24, c: INK, h: v }); });
-    s += hr(P, g.col(0), 904, g.inner, INK) + mono(P, g.col(0), 916, rs.dos, { c: QUIET });
-    D2.dos.forEach((d, i) => { s += t(P, { x: X(i * 2), y: 948, w: g.span(2), size: 15, line: 24, c: INK, h: d }); });
+    const w3 = g.span(3);
+    s += hr(P, X(0), 792, w3, INK) + mono(P, X(0), 804, rs.route, { c: QUIET }) + t(P, { x: X(0), y: 828, w: w3, size: 15, line: 24, c: INK, h: rs.routeText });
+    s += hr(P, X(3), 792, w3, INK) + mono(P, X(3), 804, rs.spec, { c: QUIET }) + specs(X(3), 836, w3);
+    s += hr(P, g.col(0), 960, g.inner, INK) + mono(P, g.col(0), 972, rs.dos, { c: QUIET });
+    D2.dos.forEach((d, i) => { s += t(P, { x: X(i * 2), y: 1000, w: g.span(2), size: 15, line: 24, c: INK, h: d }); });
   }
   return s;
 });

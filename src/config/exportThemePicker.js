@@ -10,8 +10,10 @@ export const UI_KIT_PAGES = 25
 export const GUIDELINES_PAGES = 33
 // A guidelines-only theme writes twelve of the guidelines pages (the engine's list keeps their order).
 export const GUIDELINES_ONLY_PAGES = 12
-// A guideline kit (v2) draws 34 pages for Pro and a 12-page Free edition for any other plan (the engine's V2_PRO_PAGES and V2_FREE_PAGES).
-export const KIT_PRO_PAGES = 34
+// A guideline kit (v2) declares its own page list: Pro draws all of it, any other plan its Free edition (KIT_FREE_PAGES pages).
+// Both are checked against each kit's lists (v2PageCounts) by tests/unit/export-theme-picker.test.js, so a change to a kit's FREE
+// list fails there until KIT_FREE_PAGES matches it. Every count in the dialog's copy reads these two.
+export const KIT_PRO_PAGES = Object.freeze({ '38-foundry': 31, '39-dispatch': 31, '40-doorlist': 33, '41-harvest': 30, '42-fieldwork': 34 })
 export const KIT_FREE_PAGES = 12
 
 const SAMPLE = Object.freeze({
@@ -53,7 +55,7 @@ export const PICKER_THEMES = Object.freeze(OFFERED_THEMES.map((t) => Object.free
   brand: (SAMPLE[t.id] || [t.name, '16:9'])[0],
   shape: (SAMPLE[t.id] || [t.name, '16:9'])[1],
   free: !isThemeExportPro('ui-kit', t.id),
-  guidePages: entryHasRow(t, 'ui-kit') ? GUIDELINES_PAGES : t.v2 ? KIT_PRO_PAGES : GUIDELINES_ONLY_PAGES,
+  guidePages: entryHasRow(t, 'ui-kit') ? GUIDELINES_PAGES : t.v2 ? KIT_PRO_PAGES[t.id] : GUIDELINES_ONLY_PAGES,
 })))
 
 export const pickerTheme = (id) => PICKER_THEMES.find((t) => t.id === id) || PICKER_THEMES[0]
@@ -79,10 +81,20 @@ export const pickerThemesFor = (fileId) => {
   return f ? PICKER_THEMES.filter((t) => themeHasRow(t.id, f.row)) : PICKER_THEMES
 }
 
+const andList = (names) => (names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names.join(''))
+
 /** The themes a file is free in, by name: "Label, Swiss Field and Flyleaf" for the guidelines, "Standards" for the UI kit, '' for none. */
 export const freeThemeNames = (fileId) => {
-  const names = pickerThemesFor(fileId).filter((t) => themedFileIsFullFree(fileId, t.id)).map((t) => t.name)
-  return names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names.join('')
+  return andList(pickerThemesFor(fileId).filter((t) => themedFileIsFullFree(fileId, t.id)).map((t) => t.name))
+}
+
+/** The offered guideline kits with a Free edition, by name: "Fieldwork", or "Foundry and Fieldwork". */
+export const freeEditionKitNames = () => andList(PICKER_THEMES.filter((t) => t.v2 && t.freeEdition).map((t) => t.name))
+
+/** The sentence naming them, worded to need no plural: "Free accounts get a 12-page edition of Fieldwork." ('' when no kit is offered). */
+export const freeEditionKitLine = () => {
+  const names = freeEditionKitNames()
+  return names ? `Free accounts get a ${KIT_FREE_PAGES}-page edition of ${names}.` : ''
 }
 
 /** The themes whose guidelines are free, by name: "Label, Swiss Field and Flyleaf". */
@@ -187,8 +199,8 @@ export function themeLines(kind, theme, { isPro = false } = {}) {
   if (kind === 'book') return { caption: 'The top of the brand book.', desc: `The ${t.name} brand book, in light and dark.` }
   if (kind === 'guidelines' && t.v2 && t.freeEdition) {
     return isPro
-      ? { caption: `Cover and palette pages, ${t.shape}.`, desc: `The ${t.name} brand guidelines: ${KIT_PRO_PAGES} pages, ${t.shape}.` }
-      : { caption: `Cover and palette pages, ${t.shape}.`, desc: `The ${t.name} brand guidelines: ${KIT_FREE_PAGES} pages, ${t.shape}. Pro gets all ${KIT_PRO_PAGES}.` }
+      ? { caption: `Cover and palette pages, ${t.shape}.`, desc: `The ${t.name} brand guidelines: ${t.guidePages} pages, ${t.shape}.` }
+      : { caption: `Cover and palette pages, ${t.shape}.`, desc: `The ${t.name} brand guidelines: ${KIT_FREE_PAGES} pages, ${t.shape}. Pro gets all ${t.guidePages}.` }
   }
   if (kind === 'guidelines') return { caption: `Cover and palette pages, ${t.shape}.`, desc: `The ${t.name} brand guidelines: ${t.guidePages} pages, ${t.shape}.` }
   return { caption: `An app screen and the buttons page, ${t.shape}.`, desc: `The ${t.name} UI kit: ${UI_KIT_PAGES} pages, ${t.shape}, with a code package and an example app.` }

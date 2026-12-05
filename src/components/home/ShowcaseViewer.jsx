@@ -14,6 +14,8 @@ import { preloadPage } from './showcasePreload'
 // Below 768px it is a full-screen sheet. Either way the top bar reads: the count at the
 // left, Previous, Next and Close at the right (DOM and tab order match).
 // Only the page in view is fetched when the viewer opens; its neighbours are warmed after.
+// With a `kit` instead of a theme it steps through one studio kit's pages: `{ title, tier, brand,
+// items: [{ src, alt, kind }], start }`, each page one WebP file.
 
 // How long the leaving animation runs before the viewer unmounts.
 const EXIT_MS = 150
@@ -60,11 +62,11 @@ function reduce(state, action) {
 
 // Large pages already asked for, so stepping onto a neighbour finds it cached.
 const warmed = new Set()
-function warm(themeId, kindId) {
-  const key = `${themeId}/${kindId}`
+function warm(themeId, kindId, file) {
+  const key = `${themeId}/${kindId}/${file?.webp ?? ''}`
   if (warmed.has(key)) return
   warmed.add(key)
-  preloadPage(showcaseImage(themeId, kindId).large).then((ok) => { if (!ok) warmed.delete(key) })
+  preloadPage(file ?? showcaseImage(themeId, kindId).large).then((ok) => { if (!ok) warmed.delete(key) })
 }
 
 const Chevron = ({ back }) => (
@@ -73,11 +75,11 @@ const Chevron = ({ back }) => (
   </svg>
 )
 
-function Page({ themeId, kindId, alt, className, imgRef, onLoad, onError }) {
-  const { large } = showcaseImage(themeId, kindId)
+function Page({ themeId, kindId, item, alt, className, imgRef, onLoad, onError }) {
+  const large = item ? { webp: item.src, width: 1280, height: 720 } : showcaseImage(themeId, kindId).large
   return (
     <picture>
-      <source type="image/avif" srcSet={large.avif} />
+      {!item && <source type="image/avif" srcSet={large.avif} />}
       <source type="image/webp" srcSet={large.webp} />
       <img
         ref={imgRef}
@@ -95,24 +97,25 @@ function Page({ themeId, kindId, alt, className, imgRef, onLoad, onError }) {
   )
 }
 
-export default function ShowcaseViewer({ themeIndex, kindId, onClose }) {
+export default function ShowcaseViewer({ themeIndex, kindId, kit, onClose }) {
   const titleId = useId()
   // The kinds this viewer steps through, fixed for as long as it is open.
-  const [kinds] = useState(() => viewerKinds(kindId))
+  const [kinds] = useState(() => (kit ? kit.items.map((_, at) => at) : viewerKinds(kindId)))
   const total = kinds.length
-  const [state, dispatch] = useReducer(reduce, { index: 0, under: null, phase: 'idle', failed: false, steps: 0, dir: 1 })
+  const [state, dispatch] = useReducer(reduce, { index: kit?.start ?? 0, under: null, phase: 'idle', failed: false, steps: 0, dir: 1 })
   const [closing, setClosing] = useState(false)
   const closeTimer = useRef(0)
   const topRef = useRef(null)
   const touch = useRef(null)
 
   const { index, under, phase, failed, steps, dir } = state
-  const theme = SHOWCASE_THEMES[themeIndex]
+  const theme = kit ? { id: kit.title, name: kit.title, brand: kit.brand, tier: kit.tier } : SHOWCASE_THEMES[themeIndex]
   const pageKind = kinds[index]
-  const pageLabel = kindName(pageKind).toLowerCase()
+  const pageLabel = kit ? kit.items[pageKind].kind : `${kindName(pageKind).toLowerCase()} page`
+  const pageHead = kit ? kit.items[pageKind].kind : `${kindName(pageKind)} page`
   // Said after each step. The first page is not announced: the dialog's name covers it.
-  const announce = steps ? `${capitalise(pageLabel)} page, ${theme.name}. ${index + 1} of ${total}.` : ''
-  const altFor = (at) => `${theme.brand} ${kindName(kinds[at]).toLowerCase()} page, ${theme.name} theme, ${at + 1} of ${total}`
+  const announce = steps ? `${capitalise(pageLabel)}, ${theme.name}. ${index + 1} of ${total}.` : ''
+  const altFor = (at) => (kit ? kit.items[kinds[at]].alt : `${theme.brand} ${kindName(kinds[at]).toLowerCase()} page, ${theme.name} theme, ${at + 1} of ${total}`)
 
   // The exit animation plays, then the viewer unmounts; the hook's cleanup (unlock, focus
   // back to the tile) runs at that point, so the page stays locked until it has gone.
@@ -138,9 +141,9 @@ export default function ShowcaseViewer({ themeIndex, kindId, onClose }) {
 
   // Warm the pages either side of the one in view.
   useEffect(() => {
-    warm(theme.id, kinds[(index + 1) % total])
-    warm(theme.id, kinds[(index - 1 + total) % total])
-  }, [theme.id, kinds, index, total])
+    const near = [kinds[(index + 1) % total], kinds[(index - 1 + total) % total]]
+    near.forEach((k) => (kit ? warm(kit.title, k, { webp: kit.items[k].src }) : warm(theme.id, k)))
+  }, [theme.id, kit, kinds, index, total])
 
   // A new page that is already cached may have finished before React could hear its load.
   useEffect(() => {
@@ -208,7 +211,7 @@ export default function ShowcaseViewer({ themeIndex, kindId, onClose }) {
             <span>{theme.name}</span>
             <span className={theme.tier === 'free' ? 'hsv-tier hsv-tier--free' : 'hsv-tier'}>{capitalise(theme.tier)}</span>
           </p>
-          <p className="hsv-brand">{theme.brand}, sample brand<span className="hsv-kind">{kindName(pageKind)} page</span></p>
+          <p className="hsv-brand">{theme.brand}, sample brand<span className="hsv-kind">{pageHead}</span></p>
         </div>
         <p className="hsv-count">{index + 1} of {total}</p>
         <button type="button" className="hsv-btn hsv-prev" aria-label="Previous page" onClick={() => step(-1)}>
@@ -226,7 +229,7 @@ export default function ShowcaseViewer({ themeIndex, kindId, onClose }) {
         <div className="hsv-stage" data-hsv-close="" data-dir={dir} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
           {under !== null && (
             <span className="hsv-under" aria-hidden="true">
-              <Page key={`under-${under}`} themeId={theme.id} kindId={kinds[under]} alt="" className="hsv-img" />
+              <Page key={`under-${under}`} themeId={theme.id} kindId={kinds[under]} item={kit?.items[kinds[under]]} alt="" className="hsv-img" />
             </span>
           )}
           {failed ? (
@@ -236,6 +239,7 @@ export default function ShowcaseViewer({ themeIndex, kindId, onClose }) {
               key={`top-${index}`}
               themeId={theme.id}
               kindId={pageKind}
+              item={kit?.items[pageKind]}
               alt={altFor(index)}
               className={topClass}
               imgRef={topRef}
