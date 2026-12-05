@@ -127,7 +127,7 @@ export function typeUse(theme, size, ctx) {
     s += t(P, { f: 'm', x: g.col(0) + 24, y: fy + 24, size: 12, c: Tl.ink, h: 'Size, line and weight' });
     s += rows(P, { x: g.col(0) + 24, y: fy + 48, w: g.inner - 48, T: Tl, rh: 28, rows: [['Heading', specs[0]], ['Standfirst', specs[1]], ['Body', specs[2]], ['Caption', specs[3]]] });
     s += t(P, { f: 'm', x: g.col(0) + 24, y: fy + 176, size: 12, c: Tl.ink, h: 'Families' });
-    s += rows(P, { x: g.col(0) + 24, y: fy + 200, w: g.inner - 48, T: Tl, rh: 28, rows: U.families });
+    s += rows(P, { x: g.col(0) + 24, y: fy + 200, w: g.inner - 48, T: Tl, rh: 28, rows: U.families && U.families.length ? U.families : (theme.faceInfo || []).map((fi) => [fi.role, fi.weights ? fi.family + ' ' + fi.weights : fi.family]) });
   }
   return fwFrame(P, s, { sz: 24 });
 }
