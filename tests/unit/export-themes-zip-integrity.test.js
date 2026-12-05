@@ -55,7 +55,8 @@ function broken(page, html, files) {
   const bad = []
   for (const ref of refsOf(html)) {
     const [target, frag] = ref.split('#')
-    if (!target) { if (frag && !hasId(html, frag)) bad.push(ref); continue }
+    // a guideline kit's website is one page with a hash router: '#/brand/voice' names a route, not an id
+    if (!target) { if (frag && !frag.startsWith('/') && !hasId(html, frag)) bad.push(ref); continue }
     if (!files) continue
     const parts = page.split('/'); parts.pop()
     for (const seg of decodeURIComponent(target.split('?')[0]).split('/')) { if (seg === '..') parts.pop(); else if (seg && seg !== '.') parts.push(seg) }

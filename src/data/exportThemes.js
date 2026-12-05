@@ -27,14 +27,32 @@ export const EXPORT_THEMES = Object.freeze([
   // The Free pair. Guidelines-only themes: they have slides and nothing else, and those are free.
   Object.freeze({ id: '25-label', name: 'Label', rows: Object.freeze(['slides', 'guide']), free: true }),
   Object.freeze({ id: '27-swissfield', name: 'Swiss Field', rows: Object.freeze(['slides', 'guide']), free: true }),
-  Object.freeze({ id: '33-flyleaf', name: 'Flyleaf', rows: Object.freeze(['slides', 'guide']), free: true, pages: Object.freeze(['16x9', 'a4-portrait']) }),
+  // Retired from the picker (hidden): the route still serves them, so a saved pick or link keeps working.
+  Object.freeze({ id: '33-flyleaf', name: 'Flyleaf', rows: Object.freeze(['slides', 'guide']), free: true, pages: Object.freeze(['16x9', 'a4-portrait']), hidden: true }),
   // Pro, with the Free skeleton (fewer pages and a credit line, chosen on the server). The guidelines only: no style guide.
-  Object.freeze({ id: '34-set-square', name: 'Set Square', rows: Object.freeze(['slides', 'guide']), pages: Object.freeze(['16x9', 'a4-portrait']) }),
+  Object.freeze({ id: '34-set-square', name: 'Set Square', rows: Object.freeze(['slides', 'guide']), pages: Object.freeze(['16x9', 'a4-portrait']), hidden: true }),
   // Pro, with the Free skeleton like Set Square. The guidelines only: it has no style guide yet.
-  Object.freeze({ id: '35-dispatch', name: 'Dispatch', rows: Object.freeze(['slides', 'guide']), pages: Object.freeze(['16x9', 'a4-portrait']) }),
-  Object.freeze({ id: '36-doorlist', name: 'Doorlist', rows: Object.freeze(['slides', 'guide']), pages: Object.freeze(['16x9', 'a4-portrait']) }),
-  Object.freeze({ id: '37-market-day', name: 'Market Day', rows: Object.freeze(['slides', 'guide']), pages: Object.freeze(['16x9', 'a4-portrait']) }),
+  Object.freeze({ id: '35-dispatch', name: 'Dispatch', rows: Object.freeze(['slides', 'guide']), pages: Object.freeze(['16x9', 'a4-portrait']), hidden: true }),
+  Object.freeze({ id: '36-doorlist', name: 'Doorlist', rows: Object.freeze(['slides', 'guide']), pages: Object.freeze(['16x9', 'a4-portrait']), hidden: true }),
+  Object.freeze({ id: '37-market-day', name: 'Market Day', rows: Object.freeze(['slides', 'guide']), pages: Object.freeze(['16x9', 'a4-portrait']), hidden: true }),
+  // The guideline kits (api/_lib/exportThemes/v2): the guidelines only, 16:9 or A4. Pro draws the whole book; any other plan gets the
+  // theme's short edition (freeEdition), which the server decides from the account (themeAccess.js), never from the request.
+  Object.freeze({ id: '38-foundry', name: 'Foundry', rows: Object.freeze(['slides']), pages: Object.freeze(['16x9', 'a4-portrait']), v2: true, freeEdition: true }),
+  Object.freeze({ id: '39-dispatch', name: 'Dispatch', rows: Object.freeze(['slides']), pages: Object.freeze(['16x9', 'a4-portrait']), v2: true, freeEdition: true }),
+  Object.freeze({ id: '40-doorlist', name: 'Doorlist', rows: Object.freeze(['slides']), pages: Object.freeze(['16x9', 'a4-portrait']), v2: true, freeEdition: true }),
+  // Not offered yet: its pages still draw its sample brand's name and copy over a project's own.
+  Object.freeze({ id: '41-harvest', name: 'Harvest', rows: Object.freeze(['slides']), pages: Object.freeze(['16x9', 'a4-portrait']), v2: true, freeEdition: true, hidden: true }),
+  Object.freeze({ id: '42-fieldwork', name: 'Fieldwork', rows: Object.freeze(['slides']), pages: Object.freeze(['16x9', 'a4-portrait']), v2: true, freeEdition: true }),
 ])
+
+/** The themes the picker offers: every theme but the hidden ones (retired, or not ready for a project's own brand). */
+export const OFFERED_THEMES = Object.freeze(EXPORT_THEMES.filter((t) => !t.hidden))
+
+/** True for a theme drawn by the guideline kits (api/_lib/exportThemes/v2). */
+export const isV2ExportTheme = (theme) => EXPORT_THEMES.some((t) => t.id === theme && t.v2 === true)
+
+/** True when a plan that is not Pro gets the theme's short edition of the row (the guidelines of a guideline kit). */
+export const hasFreeEdition = (theme, row) => row === 'slides' && EXPORT_THEMES.some((t) => t.id === theme && t.freeEdition === true)
 
 // Each row and the file formats it can download in. The UI kit is one zip; the book and the slides come as a page to print or a zip.
 export const THEME_ROW_FORMATS = Object.freeze({

@@ -12,11 +12,11 @@ import useLivePage from './useLivePage'
 import { pagesOf } from './exportPages'
 import { brandOf, syncPreviewOwner } from './exportPreviewClient'
 
-// The work area of the Export dialog: the main picture, the file switch and the "Show the default template" box under it, and the
+// The work area of the Export dialog: the main picture, the file switch and the "Show the sample" box under it, and the
 // gallery of pages beside it (under it on a phone).
 //
 // A themed file (the guidelines, the book, the UI kit) shows one page of the chosen template. It is drawn with the person's brand
-// from the server (useLivePage) when that is on offer; "Show the default template" swaps to the stock picture, and the box is ticked
+// from the server (useLivePage) when that is on offer; "Show the sample" swaps to the stock picture, and the box is ticked
 // and disabled when only the stock picture exists (signed out, a Pro template on a free plan, or no live preview yet). A template
 // the account cannot export is drawn as a sample in every document, the UI kit included: its 1x picture under a tiled mark, with no retina version.
 // A file with no templates shows its own preview in the stage, and has no gallery.
@@ -119,7 +119,7 @@ export default function ExportPreview({ cat, file, files, onFile, themeId, name,
           {themed && (
             <label className="xd-stock">
               <input type="checkbox" checked={showStock} disabled={noLive} aria-describedby={noLive ? statusId : undefined} onChange={(e) => setStock(e.target.checked)} />
-              <span>Show the default template</span>
+              <span>Show the sample</span>
             </label>
           )}
           {files.length > 1 && (

@@ -42,7 +42,7 @@ function a4page(ctx, id, ground, body, { card = true, cardNote = '', cardY = nul
     const on = months.includes(i + 1);
     return fill(0, my(i + 1), 10, 1, on ? tw.hair : t.hair) + at(14, my(i + 1) + 8, 24, 16, `<span class="lb" style="color:${on ? tw.ink : t.quiet}">${m}</span>`);
   }).join('');
-  const brand = free ? 'Made with UIL4B' : copy(ctx, 'page.foot.brand', `${nameOf(ctx)}. Brand guidelines.`);
+  const brand = free ? 'Made with UI L4B' : copy(ctx, 'page.foot.brand', `${nameOf(ctx)}. Brand guidelines.`);
   const sec1 = sectionName(id);
   const foot = hr(L, 1085, CW, t.hair) + at(L, 1096, 330, 16, `<span class="ft" style="color:${t.ink}">${ctx.esc(brand)}</span>`)
     + at(406, 1096, 200, 16, `<span class="ft" style="color:${t.ink}">${ctx.esc(sec1)}</span>`) + at(R - 100, 1096, 100, 16, `<span class="m" style="color:${t.ink};font-size:11px">${pad(n)}</span>`, { style: 'text-align:right' });

@@ -1,7 +1,7 @@
 // Theme 34, Set Square: the brand guidelines (31 pages as a drawing set, 16:9 and A4 portrait) and the Free edition the route decides from the plan.
 //
 // What is pinned here, and the change that makes each fail:
-//  1. THE EDITIONS: Pro is 31 pages at 16:9 and at A4 portrait with no credit line; the Free skeleton is 7 pages with "Made with UIL4B" in the
+//  1. THE EDITIONS: Pro is 31 pages at 16:9 and at A4 portrait with no credit line; the Free skeleton is 7 pages with "Made with UI L4B" in the
 //     title block of each. Break: return the full list from brandOrder() in kit.js when ctx.skeleton is true.
 //  2. EVERY PAGE DRAWS at both sizes for several palettes, through the engine's own makeCtx and pageDoc, none left out.
 //     Break: make a page in themes/34-set-square/pages-*.js throw on a single-colour palette.
@@ -39,9 +39,9 @@ const PALETTES = {
 const SIZES = ['a4-portrait', '16x9']
 // the 'art-' pages are the miniatures a page draws of its own sheets, not pages of the document
 const ids = (html) => [...html.matchAll(/data-page="([a-z0-9-]+)"/g)].map((m) => m[1]).filter((id) => !id.startsWith('art-'))
-// the credit sits in the title block as a label cell ("Made with") over a value cell ("UIL4B"); CREDIT is the same words in one string
-assert.equal(CREDIT, 'Made with UIL4B')
-const credits = (html) => (html.match(/Made with<\/div><div[^>]*>UIL4B/g) || []).length
+// the credit sits in the title block as a label cell ("Made with") over a value cell ("UI L4B"); CREDIT is the same words in one string
+assert.equal(CREDIT, 'Made with UI L4B')
+const credits = (html) => (html.match(/Made with<\/div><div[^>]*>UI L4B/g) || []).length
 const markup = (html) => html.replace(/<style>[\s\S]*?<\/style>/g, '')
 const design = designOf(PALETTES['mid-blue'])
 

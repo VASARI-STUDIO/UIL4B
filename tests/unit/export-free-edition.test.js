@@ -1,5 +1,5 @@
 // The free edition: a plan that is not Pro downloading the guidelines or the style guide of a Pro theme gets at most seven pages, each
-// with the "Made with UIL4B" credit, never a blurred or locked page. Pro gets the whole document with no credit, and a theme that is
+// with the "Made with UI L4B" credit, never a blurred or locked page. Pro gets the whole document with no credit, and a theme that is
 // free already is drawn whole for everyone.
 //
 // MUTATIONS (each turns the tests named red):
@@ -13,7 +13,8 @@ import { loadEngine, renderThemeExport, serveThemeExport, FREE_CREDIT, withFreeC
 import { assertThemeAccess, FREE_EDITION_PAGES } from '../../api/_lib/themeAccess.js'
 import { FREE_CREDIT_SCREEN_MAX } from '../../api/_lib/exportThemeRoute.js'
 import { SCREEN_BREAK } from '../../api/_lib/exportThemes/engine/guide-layout.js'
-import { EXPORT_THEMES, themeHasRow, isThemeExportPro } from '../../src/data/exportThemes.js'
+import { EXPORT_THEMES, themeHasRow, isThemeExportPro, isV2ExportTheme } from '../../src/data/exportThemes.js'
+import { V2_FREE_PAGES } from '../../api/_lib/exportThemes/v2/index.js'
 
 const FONTS = { heading: { family: 'Barlow Condensed', weight: 700, category: 'sans-serif' }, body: { family: 'Roboto', weight: 400, category: 'sans-serif' } }
 const design = { palette: { base: '#2E7BB8', harmony: 'auto', colors: ['#2E7BB8', '#06070A', '#F2B544', '#EEF3F8'] }, fonts: FONTS }
@@ -85,17 +86,20 @@ test('the credit lands inside each page frame and in the head once', () => {
   const out = withFreeCredit(html)
   assert.equal(credits(out), 2, 'two frames, not the pgx div')
   assert.equal((out.match(/\.uil4b-credit\{/g) || []).length, 1)
-  assert.match(out, /<section class="pg cover" data-page="a"><p class="uil4b-credit">Made with UIL4B<\/p>A/)
+  assert.match(out, /<section class="pg cover" data-page="a"><p class="uil4b-credit">Made with UI L4B<\/p>A/)
 })
 
-test('every Pro theme: the free guidelines and style guide are at most seven pages, every one with the credit', async () => {
+test('every Pro theme: the free guidelines and style guide are at most seven pages (a guideline kit draws its own twelve), every one with the credit', async () => {
   for (const { id: theme } of EXPORT_THEMES) {
     for (const row of ['slides', 'guide']) {
       if (!themeHasRow(theme, row) || !isThemeExportPro(row, theme)) continue
       const { html } = await renderThemeExport({ theme, row, format: 'pdf', design, projectName: 'Tide', freeEdition: true }, E)
       const n = frames(html)
-      assert.ok(n >= 1 && n <= FREE_EDITION_PAGES, `${theme} ${row}: ${n} pages`)
-      assert.equal(credits(html), n, `${theme} ${row}: a page without the credit`)
+      const max = isV2ExportTheme(theme) ? V2_FREE_PAGES : FREE_EDITION_PAGES
+      assert.ok(n >= 1 && n <= max, `${theme} ${row}: ${n} pages`)
+      // a guideline kit's own footer may set the credit, so each of its pages is read for the words, not the plate
+      const credited = isV2ExportTheme(theme) ? html.split(/<section\b/).slice(1).filter((pg) => /Made with UI L4B/i.test(pg)).length : credits(html)
+      assert.equal(credited, n, `${theme} ${row}: a page without the credit`)
     }
   }
 })
@@ -103,7 +107,7 @@ test('every Pro theme: the free guidelines and style guide are at most seven pag
 test('the phone edition of a free style guide site carries the credit, shown below the guide screen break', async () => {
   assert.equal(FREE_CREDIT_SCREEN_MAX, SCREEN_BREAK - 1)
   const out = withFreeCredit('<html><head></head><body><div class="sg-screen">phone</div>\n<div class="sg-pages"><section class="pg">p</section></div></body></html>')
-  assert.match(out, /<div class="sg-screen">phone<\/div>\n<p class="uil4b-credit uil4b-credit--screen">Made with UIL4B<\/p>\n<div class="sg-pages">/)
+  assert.match(out, /<div class="sg-screen">phone<\/div>\n<p class="uil4b-credit uil4b-credit--screen">Made with UI L4B<\/p>\n<div class="sg-pages">/)
   assert.match(out, new RegExp(`@media screen and \\(max-width:${SCREEN_BREAK - 1}px\\)\\{\\.uil4b-credit--screen\\{display:block\\}\\}`))
   assert.ok(!withFreeCredit('<html><head></head><body><section class="pg">p</section></body></html>').includes('uil4b-credit--screen'))
 })

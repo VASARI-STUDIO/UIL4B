@@ -1,7 +1,7 @@
 // Theme 36, Doorlist: the brand guidelines (31 pages as a door list, 16:9 and A4 portrait) and the Free edition the route decides from the plan.
 //
 // What is pinned here, and the change that makes each fail:
-//  1. THE EDITIONS: Pro is 31 pages at 16:9 and at A4 portrait with no credit line; the Free skeleton is 7 pages with "Made with UIL4B" on
+//  1. THE EDITIONS: Pro is 31 pages at 16:9 and at A4 portrait with no credit line; the Free skeleton is 7 pages with "Made with UI L4B" on
 //     each. Break: return the full list from brandOrder() in kit.js when ctx.skeleton is true.
 //  2. EVERY PAGE DRAWS at both sizes for several palettes, through the engine's own makeCtx and pageDoc, none left out.
 //     Break: make a page in themes/36-doorlist/pages-*.js throw on a single-colour palette.
@@ -42,8 +42,8 @@ const NAME = 'Lumen'
 // the 'art-' pages are the miniatures a page draws of its own sheets, not pages of the document
 const ids = (html) => [...html.matchAll(/data-page="([a-z0-9-]+)"/g)].map((m) => m[1]).filter((id) => !id.startsWith('art-'))
 // the credit is two label lines in the stub (16:9) or one line (A4); CREDIT is the same words in one string
-assert.equal(CREDIT, 'Made with UIL4B')
-const credits = (html) => (html.match(/Made with(?:<\/span><br><span class="lb">| )UIL4B/g) || []).length
+assert.equal(CREDIT, 'Made with UI L4B')
+const credits = (html) => (html.match(/Made with(?:<\/span><br><span class="lb">| )UI L4B/g) || []).length
 const markup = (html) => html.replace(/<style>[\s\S]*?<\/style>/g, '')
 const design = designOf(PALETTES['mid-blue'])
 

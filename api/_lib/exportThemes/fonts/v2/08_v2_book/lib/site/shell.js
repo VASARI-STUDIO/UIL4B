@@ -1,0 +1,75 @@
+// buildSite(theme, { edition }) -> { html, files, zip, info }. Pure string work, no browser (SPEC 6.1).
+// Pages come from pageFn exactly as buildDoc does it, so the Book and the site cannot drift.
+import { fontCss, pageFn } from '../doc.js';
+import { WIDE } from '../anatomy.js';
+import { plan } from '../pagelist.js';
+import { tones } from '../tones.js';
+import { esc } from '../blocks.js';
+import { baseCss, BOOK_CSS } from './base.css.js';
+import { runtime } from './runtime.js';
+import { factsFor, cp } from './facts.js';
+import { buildDownloads, sizeText, zip } from './downloads.js';
+import { site as foundry } from './systems/foundry.js';
+
+const SYSTEMS = { foundry };
+// The Book's FIT script (doc.js FIT_JS, not exported, copied unchanged). It fits [data-fit] wordmarks once the fonts are in.
+const FIT_JS = `document.fonts.ready.then(()=>document.querySelectorAll('[data-fit]').forEach(e=>{e.dataset.b=e.dataset.b??e.style.transform;e.style.transform=e.dataset.b;const w=e.getBoundingClientRect().width,m=+e.dataset.fit;if(w>m)e.style.transform='scale('+(m/w)+') '+e.dataset.b;}))`;
+const NEUTRAL = { ground: null, css: () => '' };
+const range = (s) => `${s.from} to ${s.to}`;
+
+export function buildSite(theme, { edition = 'pro' } = {}) {
+  const site = { ...NEUTRAL, ...(theme.site || SYSTEMS[theme.id] || {}) }, pl = plan(edition), B = theme.brand, pro = edition === 'pro';
+  const T = tones(site.ground || theme.ground, theme.inkDark, theme.inkLight);
+  const dl = buildDownloads(theme, { edition });
+
+  // pages, as buildDoc builds them
+  const html = {};
+  for (const ctx of pl.pages) {
+    const c = { ...ctx, sections: pl.sections, list: pl.list, size: WIDE }, fn = pageFn(theme, ctx.id);
+    if (!fn) throw new Error(`no page function for ${ctx.id}`);
+    html[ctx.id] = fn(theme, WIDE, c);
+  }
+
+  // groups: Front, then the Book's sections the edition has
+  const front = pl.pages.filter((p) => !p.secN);
+  const groups = [{ key: 'front', n: '', name: 'Front', pages: front, from: front[0].folio, to: front[front.length - 1].folio },
+    ...pl.sections.map((s) => ({ key: s.key, n: String(s.n).padStart(2, '0'), name: s.name, pages: pl.pages.filter((p) => p.secN === s.n), from: s.from, to: s.to }))];
+
+  const mark = (h) => theme.hooks.mark(h, T.ink, T.ink, 'site');
+  const railHtml = `<nav id="rail" aria-label="Sections"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><a class="brand" href="#/">${mark(32)}<span>${esc(B.name)}</span></a><button class="cn pill sm" type="button">Close</button></div>
+<ul class="secs">${groups.map((g) => `<li data-sec="${g.key}"><a class="row" href="#/${g.key}"><span class="n">${g.n}</span><span class="nm">${esc(g.name)}</span><span class="rg">${range(g)}</span></a>
+<ul class="pgs">${g.pages.filter((p) => !p.id.startsWith('open-')).map((p) => `<li><a class="row" href="#/${g.key}/${p.id}" data-id="${p.id}"><span class="n">${p.secNo}</span><span class="nm">${esc(p.title)}</span></a></li>`).join('')}</ul></li>`).join('')}</ul>
+<span id="mark" class="off" aria-hidden="true"></span>
+<div class="railfoot"><a class="row dlk" href="#/downloads"><span class="nm">Downloads</span></a><button class="pill pri ring" type="button" data-print>Print the book</button></div></nav>`;
+
+  const caption = (p) => (p.secNo ? `<span class="no">${p.secNo}</span><span>${esc(p.title)}</span>` : p.id.startsWith('open-') ? `<span class="no"></span><span>Section ${p.secN} of 7</span>` : `<span class="no">${p.folio}</span><span>${esc(p.title)}</span>`);
+  const indexHtml = `<div id="v-index"><h1 class="h1"><span>${esc(B.name)}</span><span>Visual guidelines</span></h1><p class="lb ver">${esc(B.version)}</p>
+${groups.map((g) => `<section class="srow" aria-label="${esc(g.name)}"><div class="slab"><span class="mono lb">${g.n}</span><a class="sname" href="#/${g.key}">${esc(g.name)}</a><span class="lb">${range(g)}</span></div>
+<div class="plates">${g.pages.map((p) => `<a class="plate" href="#/${g.key}/${p.id}" data-id="${p.id}" data-sec="${g.key}" aria-label="${esc(p.title)}"><span class="pf"><span class="stage"></span></span><span class="hov"></span><span class="cap">${caption(p)}</span></a>`).join('')}</div></section>`).join('\n')}</div>`;
+
+  const bookHtml = `<main id="book"><h1 class="vh">${esc(B.name)} Visual guidelines</h1>
+${groups.map((g, gi) => g.pages.map((p) => {
+    const label = p.title + (p.secNo ? '' : '');
+    return `<article class="pgw" data-id="${p.id}" data-sec="${g.key}" data-t="${esc(label)}"><div class="sbox"><div class="stage">${html[p.id]}</div></div><button class="full pill" type="button">View at full size</button>
+<div class="meta"><div class="ttl"><span class="no">${p.secNo || p.folio}</span><h2>${esc(p.title)}</h2><button class="cl cp" type="button" data-h="#/${g.key}/${p.id}" aria-label="Copy link to ${esc(p.title)}"><span class="c1">Copy link</span><span class="c2" aria-hidden="true">Copied</span></button></div>${factsFor(theme, p.id, { edition, logos: dl.logos })}</div></article>`;
+  }).join('\n') + `<footer class="endnav" data-sec="${g.key}">${gi ? `<a class="pv" href="#/${groups[gi - 1].key}">Previous: ${groups[gi - 1].n ? Number(groups[gi - 1].n) + ' ' : ''}${esc(groups[gi - 1].name)}</a>` : ''}${gi < groups.length - 1 ? `<a class="nx" href="#/${groups[gi + 1].key}">Next: ${Number(groups[gi + 1].n)} ${esc(groups[gi + 1].name)}</a>` : ''}</footer>`).join('\n')}</main>`;
+
+  const dlHtml = `<div id="v-dl" class="dl"><h1 class="h1">Downloads</h1>${dl.groups.map((g) => `<section class="grp"><h2 class="gh">${esc(g.name)}</h2>${g.sub ? `<p class="lb" style="padding-bottom:12px">${esc(g.sub)}</p>` : ''}<ul>${g.rows.map((r) => `<li class="file"><div class="fn">${esc(r.name)}</div><div class="fu lb">${esc(r.use)}</div><div class="ff mono">${r.missing ? '' : esc(r.format) + (r.size != null ? ', ' + sizeText(r.size) : '')}</div>${r.missing ? '<div class="fb lb">Not in this export</div>' : r.print ? `<button class="fb pill out sm" type="button" data-print>Print</button>` : `<a class="fb pill out sm" href="${esc(r.path)}" download aria-label="Download ${esc(r.name)}">Download</a>`}</li>`).join('')}</ul></section>`).join('')}</div>`;
+
+  const css = fontCss(theme) + BOOK_CSS + (theme.css ? theme.css(WIDE) : '') + baseCss({ T, theme, site }) + site.css(T, theme);
+  const made = pro ? '' : '<p class="made lb"><a href="https://uil4b.com">Made with UI L4B</a></p>';
+  const doc = `<!doctype html><html lang="en-AU"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(B.name)} Visual guidelines</title><style>${css}</style><noscript><style>html:not(.ready) body{visibility:visible}#rail,.bar,#v-index,#v-dl,.meta,.full,.endnav{display:none!important}body{display:block;padding:0}#book{padding:24px;overflow-x:auto}</style></noscript></head>
+<body data-brand="${esc(B.name)}"><a class="skip" href="#" data-skip>Skip to content</a>
+<header class="bar"><a class="brand" href="#/">${mark(32)}<span>${esc(B.name)}</span></a><button id="sb" class="pill sm" type="button" aria-expanded="false" aria-controls="rail">Sections</button></header>
+${railHtml}<div id="scrim"></div>
+<div id="app" tabindex="-1">${indexHtml}
+${bookHtml}
+${dlHtml}${made}</div>
+<div id="live" class="vh" aria-live="polite"></div>
+<dialog id="ov" aria-label="Page at full size"><button class="x pill" type="button">Close</button><div class="pan"></div></dialog>
+<script>${runtime(FIT_JS)}</script></body></html>`;
+
+  const files = { ...dl.files };
+  const siteZip = zip({ 'index.html': doc, ...files });
+  return { html: doc, files, zip: siteZip, pages: html, info: { edition, plates: pl.pages.length, groups: groups.length, outlined: dl.outlined, ids: pl.list } };
+}

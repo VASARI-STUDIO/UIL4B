@@ -366,6 +366,8 @@ export default function useExportRunner() {
     // PRO_DOCUMENT above), so a forged `isPro` here reaches a 403 and no file.
     // A file that takes a theme is Pro or free by the route's own table (isThemeExportPro), so the button and the server agree.
     const themed = theme && themedFile(format) ? themedFile(format) : null
+    // The guidelines as PNG pages: the same print document, drawn into images here instead of printed.
+    const guidePng = format === 'guidelines-png'
     const needsPro = themed ? themedFileIsPro(format, theme) : Boolean(fmt.pro)
     if (needsPro && !isPro) return goUpgrade(format, projectId, Boolean(user))
     // A pick the server has already refused goes the same way, whatever the plan read here says.
@@ -396,7 +398,7 @@ export default function useExportRunner() {
     // The window the document will print in, opened NOW, inside the click. The
     // server round trip below is a network wait, and a window opened after it is
     // blocked by Safari. Every way out of this function closes it again.
-    let printWin = (proDocument && !htmlDocument) || (themed && themed.format === 'pdf') ? reservePrintWindow() : null
+    let printWin = (proDocument && !htmlDocument) || (themed && themed.format === 'pdf' && !guidePng) ? reservePrintWindow() : null
     const closePrintWin = () => { releasePrintWindow(printWin); printWin = null }
 
     // ── ACCOUNT GATE ──────────────────────────────────────────────────────
@@ -464,6 +466,14 @@ export default function useExportRunner() {
         } else if (answer.file) {
           // A single file such as the Markdown style guide: saved under the server's name.
           savedFile = download(answer.file, answer.name)
+        } else if (guidePng) {
+          // Every page of the print document drawn at 2x. A browser that cannot draw it says so (PagesRasterError); nothing fails silently.
+          setStage('pages')
+          const { renderPagePngs, zipPagePngs } = await import('../utils/pagesRaster')
+          const pngs = await renderPagePngs(answer.html)
+          const zip = await zipPagePngs(pngs)
+          if (!mounted.current) return { status: 'unmounted' }
+          savedFile = download(zip, themedZipName(fileProject, format, theme))
         } else {
           const file = formatFileName(fileProject, format, { saved: true })
           opened = printInWindow(printWin, answer.html, { title: formatFileName(fileProject, format).replace(/\.pdf$/, '') })

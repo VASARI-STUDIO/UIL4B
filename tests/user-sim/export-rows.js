@@ -28,7 +28,7 @@ export const locationOf = (id) => {
 // The file switch's pill for each format. The UI kit has none (its file is text).
 export const FILE_LABEL = {
   book: 'PDF', 'book-png': 'PNG pages', 'book-html': 'HTML',
-  guidelines: 'PDF', 'guidelines-html': 'HTML',
+  guidelines: 'PDF', 'guidelines-html': 'HTML', 'guidelines-png': 'PNG',
   html: 'HTML', png: 'PNG', jpeg: 'JPEG', md: 'Markdown',
   kit: null, css: 'CSS stylesheet', json: 'JSON',
   tailwind: 'Tailwind theme', contrast: 'Contrast CSV', 'contrast-json': 'Contrast JSON',

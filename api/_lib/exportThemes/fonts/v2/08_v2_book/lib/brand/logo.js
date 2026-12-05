@@ -1,0 +1,87 @@
+// The brand's logo on a page. When the brand supplies an SVG it is drawn as given (cleaned, one colour by default so it reads on every
+// ground); otherwise the symbol is a neutral monogram and the wordmark is the name set in the display face. Same call shapes as
+// blocks.js (logoHtml, logo, logoIn) so a theme can swap its import. Without `theme.logo` (no brand applied) it hands back to blocks.js.
+//
+// theme.logo = { type: 'symbol' | 'lockup' | null, svg, mono }   (set by adapter.applyBrand)
+//   symbol: a mark that sits beside the wordmark. lockup: the whole logo (mark and name) as one SVG, used for 'lockup' and 'wordmark'.
+import { esc, logoHtml as baseLogoHtml } from '../blocks.js';
+import { faceFor, fitName, measure } from './fit.js';
+
+const n = (v) => Math.round(v * 100) / 100;
+
+// ---- SVG cleaning: the file is the user's, so scripts, event handlers, foreign objects and external references go
+export function cleanSvg(svg) {
+  let s = String(svg).replace(/<\?xml[\s\S]*?\?>/g, '').replace(/<!DOCTYPE[\s\S]*?>/gi, '').replace(/<!--[\s\S]*?-->/g, '');
+  s = s.replace(/<(script|foreignObject|iframe|object|embed)[\s\S]*?<\/\1>/gi, '').replace(/<(script|foreignObject|iframe|object|embed)[^>]*\/>/gi, '');
+  s = s.replace(/\son\w+\s*=\s*("[^"]*"|'[^']*')/gi, '').replace(/(xlink:)?href\s*=\s*("|')\s*(?!#)[^"']*\2/gi, '');
+  if (!/<svg[\s>]/i.test(s)) throw new Error('logo.svg is not an SVG document');
+  return s.trim();
+}
+// viewBox and aspect of an SVG string
+export function svgBox(svg) {
+  const open = svg.match(/<svg[^>]*>/i)[0];
+  const vb = (open.match(/viewBox\s*=\s*["']([^"']+)["']/i) || [])[1];
+  if (vb) { const [x, y, w, h] = vb.trim().split(/[\s,]+/).map(Number); return { x, y, w, h, aspect: w / h, vb: `${x} ${y} ${w} ${h}` }; }
+  const w = parseFloat((open.match(/\swidth\s*=\s*["']([\d.]+)/i) || [])[1]), h = parseFloat((open.match(/\sheight\s*=\s*["']([\d.]+)/i) || [])[1]);
+  if (w && h) return { x: 0, y: 0, w, h, aspect: w / h, vb: `0 0 ${w} ${h}` };
+  return { x: 0, y: 0, w: 100, h: 100, aspect: 1, vb: '0 0 100 100' };
+}
+// Place the user's SVG at a size. mono: every fill and stroke becomes currentColor, so `color` (the foreground) paints the mark.
+function placeSvg(svg, { w, h, fg, mono = true, uid = 'l', fit = 'meet' }) {
+  const box = svgBox(svg), open = svg.match(/<svg[^>]*>/i)[0];
+  let body = svg.slice(open.length).replace(/<\/svg>\s*$/i, '');
+  if (uid) {                                          // unique ids per drawing, so repeated logos do not share clip paths
+    body = body.replace(/\sid="([^"]+)"/g, ` id="${uid}-$1"`).replace(/url\(#([^)]+)\)/g, `url(#${uid}-$1)`).replace(/href="#([^"]+)"/g, `href="#${uid}-$1"`);
+  }
+  if (mono) {
+    const paint = (_, a, v) => (/^(none|currentColor|url\(|transparent)/i.test(v) ? _ : `${a}="currentColor"`);
+    body = body.replace(/\b(fill|stroke)="([^"]*)"/g, paint).replace(/\b(fill|stroke)\s*:\s*([^;"']+)/g, (m, a, v) => (/^\s*(none|currentColor|url\()/i.test(v) ? m : `${a}:currentColor`));
+  }
+  const rootFill = /\sfill\s*=/.test(open) ? '' : ' fill="currentColor"';
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${n(w)}" height="${n(h)}" viewBox="${box.vb}" preserveAspectRatio="xMidYMid ${fit}"${rootFill} style="color:${fg}">${body}</svg>`;
+}
+
+// Neutral monogram: the first letter of the name in a rounded square outline, set in the display face. 64 unit box.
+function monogram(theme, h, fg) {
+  const ch = esc([...theme.brand.name.trim()][0]?.toUpperCase() || '?');
+  return `<svg width="${h}" height="${h}" viewBox="0 0 64 64"><rect x="2" y="2" width="60" height="60" rx="14" fill="none" stroke="${fg}" stroke-width="3"/><text x="32" y="45" text-anchor="middle" font-family="${esc(theme.fonts.display)}" font-weight="${theme.type.displayWeight}" font-size="38" fill="${fg}">${ch}</text></svg>`;
+}
+
+// The text wordmark. maxW (px): shrink toward 75% of the size, then wrap to two lines. Returns { html, w, h }.
+function wordmark(P, size, maxW, fg) {
+  const th = P.theme, name = th.brand.name, track = th.type.track(size);
+  const style = (sz, extra = '') => `font-family:${th.fonts.display};font-weight:${th.type.displayWeight};${th.type.wordmarkStyle ? `font-style:${th.type.wordmarkStyle};` : ''}font-size:${sz}px;line-height:1;letter-spacing:${th.type.track(sz)}em;color:${fg};${extra}`;
+  const face = faceFor(th, 'display');
+  const w1 = measure(name, face, size, track);
+  if (!maxW || w1 <= maxW) return { html: `<span style="${style(size)}white-space:nowrap">${esc(name)}</span>`, w: w1, h: size };
+  const sizes = []; for (let s = size; s >= Math.max(12, Math.ceil(size * 0.75)); s--) sizes.push(s);
+  const r = fitName(name, face, maxW, sizes, { track: (s) => th.type.track(s), maxLines: 2 });
+  if (r.lines.length === 1) return { html: `<span style="${style(r.size)}white-space:nowrap">${esc(name)}</span>`, w: r.width, h: r.size };
+  const html = `<span style="${style(r.size, 'display:block;line-height:1.08;')}white-space:nowrap">${r.lines.map(esc).join('<br>')}</span>`;
+  return { html, w: r.width, h: Math.round(r.size * 1.08 * r.lines.length) };
+}
+
+// layout(P, kind, o) -> { html, w, h }: kind symbol | wordmark | lockup at height o.h; o.maxW limits the width (wordmark shrinks, then wraps)
+export function layout(P, kind, o) {
+  const th = P.theme, L = th.logo, h = o.h, fg = o.fg || P.T.ink, ac = o.ac || fg, uid = o.id || 'm';
+  const whole = L?.type === 'lockup' && L.svg;
+  const symbol = (hh) => (L?.type === 'symbol' && L.svg ? placeSvg(L.svg, { w: hh, h: hh, fg, mono: L.mono !== false, uid }) : th.hooks?.mark && !L ? th.hooks.mark(hh, fg, ac, uid) : monogram(th, hh, fg));
+  if (kind === 'symbol') return { html: symbol(h), w: h, h };
+  if (whole && (kind === 'lockup' || kind === 'wordmark')) {
+    const box = svgBox(L.svg); let w = h * box.aspect, hh = h;
+    if (o.maxW && w > o.maxW) { hh = Math.round((o.maxW / box.aspect) * 100) / 100; w = o.maxW; }
+    return { html: placeSvg(L.svg, { w, h: hh, fg, mono: L.mono !== false, uid }), w, h: hh };
+  }
+  if (kind === 'wordmark') { const wm = wordmark(P, Math.round(h * 0.78), o.maxW, fg); return { html: wm.html, w: wm.w, h: wm.h }; }
+  const gap = Math.round(h * 0.28), wm = wordmark(P, Math.round(h * 0.62), o.maxW ? o.maxW - h - gap : null, fg);
+  return { html: `<span style="display:inline-flex;align-items:center;gap:${gap}px">${symbol(h)}${wm.html}</span>`, w: h + gap + wm.w, h: Math.max(h, wm.h) };
+}
+
+export function logoHtml(P, kind, o) { return P.theme.logo ? layout(P, kind, o).html : baseLogoHtml(P, kind, o); }
+export const logoWidth = (P, kind, o) => layout(P, kind, o).w;
+export const logo = (P, kind, o) => `<div class="a lg" style="left:${n(o.x)}px;top:${n(o.y)}px;${o.w ? `width:${o.w}px;` : ''}">${logoHtml(P, kind, { ...o, maxW: o.maxW ?? o.w })}</div>`;
+// a logo centred in a box (o.w and o.h are the box; o.lh is the logo height; 16 px of air each side)
+export function logoIn(P, kind, o) {
+  const html = logoHtml(P, kind, { ...o, h: o.lh ?? o.h, maxW: o.maxW ?? o.w - 32 });
+  return `<div class="a" style="left:${n(o.x)}px;top:${n(o.y)}px;width:${n(o.w)}px;height:${n(o.h)}px;display:flex;align-items:center;justify-content:center;">${html}</div>`;
+}

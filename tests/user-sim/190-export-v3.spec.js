@@ -92,7 +92,7 @@ async function shownPick(panel) {
   }
 }
 
-/** Tick "Show the default template" (when it can be ticked), so the stage draws the stock picture and not a live page. */
+/** Tick "Show the sample" (when it can be ticked), so the stage draws the stock picture and not a live page. */
 async function showStock(panel) {
   const box = panel.locator('.xd-stock input')
   if ((await box.isEnabled()) && !(await box.isChecked())) await box.check()
@@ -108,9 +108,9 @@ test.describe('every entry point opens the same popup', () => {
     await go(page, WORKED_BOARD)
     let panel = await openFromHeader(page)
     await expect(panel.getByRole('heading', { level: 2 })).toHaveText('Export your design system')
-    // Signed out, the popup starts on a free file: the guidelines as a PDF, in Label (a free template).
+    // Signed out, the popup starts on a file Free can have: the guidelines as a PDF, in Foundry (its 12-page Free edition).
     expect(await shownPick(panel), 'a visitor starts on a file that is free').toEqual({ type: 'Branding', category: 'Guidelines', file: 'PDF' })
-    expect((await readTemplates(panel)).chosen, 'the templates grid is on a free template').toEqual(['Label'])
+    expect((await readTemplates(panel)).chosen, 'the templates grid is on a template with a Free edition').toEqual(['Foundry'])
     await expect(panel.getByRole('radiogroup', { name: 'Template' })).toHaveCount(0)
 
     await typeRadio(panel, 'Image').click()
