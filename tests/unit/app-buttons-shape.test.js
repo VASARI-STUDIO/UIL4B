@@ -48,7 +48,7 @@ const KEEP = {
   // rows in a menu, list or popover
   row: ['plb-menu-item', 'plb-sc-row', 'plb-varrow', 'plb-varrow-main', 'plb-varrow-cmp', 'plb-tint-row', 'plb-ctx-item', 'ied-pj',
     'ig-rail-item', 'igp-pick-row', 'svt-item', 'pop-item', 'pnav-pop-item', 'pnav-sheet-row', 'stc-save-item', 'settings-suggest-item',
-    'tl-menu-row', 'fgd-menu-item', 'ic-acc-head', 'arc-select-btn', 'arc-opt', 'pvd-opt',
+    'tl-menu-row', 'fgd-menu-item', 'ic-acc-head', 'ic-menu-row', 'arc-select-btn', 'arc-opt', 'pvd-opt',
     // the export dialog's rail: one row per kind of export, like the preview dialog's; its tab bar, page thumbnails and template cards are square-cornered picks
     'xd-type', 'xd-tab', 'xd-gal-b', 'xd-thumb', 'xd-tpl-card',
     // the template card's shared class
@@ -96,7 +96,8 @@ const KEEP = {
     // tile is a card holding one style's drawing and name. Its buttons, chips and icon buttons are pills
     // and are swept like any other button.
     // The phone jump row (Stroke, Line style, Rotate, Code) is four 12px tonal fields with a label over a value.
-    'ied-cell-s', 'ied-tile', 'ied-sim', 'ied-sty-tile', 'ied-jb',
+    // An Ends cell is one tile of the 3x3 cap and join grid, drawing that pairing.
+    'ied-cell-s', 'ied-tile', 'ied-sim', 'ied-sty-tile', 'ied-jb', 'ied-mx-cell',
     // an export template choice without a thumbnail is a bordered card holding its name and description
     'exp-tpl-tile',
     // a Gradient Generator preset is a tile: swatch, name and use, in one bordered card

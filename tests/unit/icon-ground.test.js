@@ -47,7 +47,8 @@ test('the stage class comes from the ground state, never from the colour', () =>
 test('no stage ground or ground swatch paints a gradient', () => {
   const css = stripCss(read('src/styles/pages/icon-editor.css'))
   let seen = 0
-  for (const m of css.matchAll(/([^{}]*\.ied-(?:ground(?:--[a-z]+)?|gnd-[a-z]+)\s*(?:,[^{}]*)?)\{([^{}]*)\}/g)) {
+  // The plate is painted on the card by its data-g; the stage box and the Background chips are read too.
+  for (const m of css.matchAll(/([^{}]*(?:\.ied-(?:ground(?:--[a-z-]+)?|bgb)|\.ied-card\[data-g="[a-z]+"\])\s*(?:,[^{}]*)?)\{([^{}]*)\}/g)) {
     seen++
     assert.doesNotMatch(m[2], /gradient\(/, `icon-editor.css: ${m[1].trim()} paints a gradient`)
   }
@@ -134,19 +135,15 @@ test('the matching fixed ground is a clear step from the stage it sits on, in bo
   }
 })
 
-test('the stage plate and its swatch paint from the same variable, so they cannot drift', () => {
+test('the stage card paints each ground from its variable, so the note and the plate cannot drift', () => {
   const css = flatCss(ICON_CSS)
   for (const g of ['light', 'dark', 'page']) {
-    assert.match(css, new RegExp(`\\.ied-gnd-${g} ?\\{ ?background: ?var\\(--ied-g-${g}\\)`), `${g} swatch`)
+    assert.match(css, new RegExp(`\\.ied-card\\[data-g="${g}"\\] ?\\{ ?background: ?var\\(--ied-g-${g}\\)`), `${g} plate`)
   }
-  for (const g of ['light', 'dark']) {
-    assert.match(css, new RegExp(`\\.ied-ground--${g} ?\\{ ?background: ?var\\(--ied-g-${g}\\)`), `${g} stage`)
-  }
-  // Page has no plate: the icon sits on the stage, so its swatch is the stage's colour.
-  assert.match(css, /\.ied-ground--page ?\{ ?background: ?transparent/)
+  assert.match(css, /\.ied-card\[data-g="checker"\] ?\{ ?background: ?var\(--ied-checker\)/, 'checker plate')
   for (const theme of ['light', 'dark']) {
     const vars = themeVars(theme)
-    assert.equal(vars['--ied-g-page'].replace(/\s/g, ''), vars['--ied-stage'].replace(/\s/g, ''), `${theme} Page swatch is not the stage colour`)
+    assert.equal(vars['--ied-g-page'].replace(/\s/g, ''), vars['--ied-stage'].replace(/\s/g, ''), `${theme} Page plate is not the stage colour`)
   }
 })
 
@@ -161,8 +158,8 @@ test('the contrast note sits over the stage and holds no room, and its live regi
   assert.doesNotMatch(css, /--note-lines|--stage-rest/, 'a held note band is back')
 })
 
-// The swatch is 32px with a mouse. Touch gets 44 by 44 two ways: the wide dialog's coarse-pointer block,
-// and the phone sheet (below 900px), which sets 44 whatever the pointer is. Each block is cut out whole,
+// A Background chip is 36px tall with a mouse. Touch gets 44 by 44 two ways: the wide dialog's coarse-pointer block,
+// and the phone sheet (below 768px), which sets 44 whatever the pointer is. Each block is cut out whole,
 // so a later rule elsewhere in the sheet cannot stand in for it.
 // The sheet may hold several blocks under one query; the one that styles the swatch is the one cut out.
 function mediaBlock(css, header) {
@@ -183,7 +180,7 @@ function mediaBlock(css, header) {
   return found.find((b) => b.includes('.ied-bgb')) ?? found[0]
 }
 
-for (const header of ['@media (pointer:coarse) and (min-width:900px)', '@media (max-width:899px){']) {
+for (const header of ['@media (pointer:coarse) and (min-width:768px)', '@media (max-width:767px){']) {
   test(`on a touch screen each ground swatch has a 44 by 44 hit area (${header.replace('{', '')})`, () => {
     const block = mediaBlock(flatCss(ICON_CSS), header)
     assert.match(block, /\.ied-bgb ?\{[^}]*(?:width: ?44px|min-width: ?44px)/)

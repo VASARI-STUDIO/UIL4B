@@ -31,7 +31,7 @@ async function openAs(browser, plan, viewport = { width: 1440, height: 900 }) {
   await cell.click()
   await expect(page.locator('.ied-ground')).toBeVisible({ timeout: 20_000 })
   await expect(page.locator('.ied-tile svg').first()).toBeVisible({ timeout: 20_000 })
-  await expect(page.locator('.ied-cell-s[data-s="16"] svg')).toBeVisible({ timeout: 20_000 })
+  await expect(page.locator('.ied-cell-s[data-s="16"]')).toBeVisible({ timeout: 20_000 })
   return { ctx, page }
 }
 
@@ -94,11 +94,11 @@ test.describe('free viewer', () => {
 
   test('ends and corners: a Pro pair opens its own popup and the options stay put', async ({ browser }) => {
     const { ctx, page } = await openAs(browser, 'free')
-    await page.getByRole('button', { name: 'Set ends and corners separately' }).click()
-    const ends = page.getByRole('radiogroup', { name: 'Ends' })
-    await ends.getByRole('radio', { name: 'Square' }).click()
+    await page.getByRole('button', { name: /^Ends and corners/ }).click()
+    const grid = page.getByRole('radiogroup', { name: 'Ends across, corners down' })
+    await grid.getByRole('radio', { name: 'Square ends, round corners, Pro' }).click()
     await expect(popup(page, 'Custom ends and corners are Pro')).toBeVisible()
-    await expect(ends.getByRole('radio', { name: 'Round' })).toHaveAttribute('aria-checked', 'true')
+    await expect(grid.getByRole('radio', { name: 'Round ends, round corners' })).toHaveAttribute('aria-checked', 'true')
     await ctx.close()
   })
 

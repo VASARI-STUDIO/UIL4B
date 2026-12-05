@@ -41,6 +41,9 @@ export const EDITABLE_PACKS = Object.freeze(['lucide', 'tabler', 'iconoir', 'her
 const LINE_STYLE_IDS = new Set(['solar-linear', 'solar-broken', 'solar-line-duo', 'icon-park-outline'])
 
 const SHAPES = new Set(['path', 'circle', 'ellipse', 'rect', 'line', 'polyline', 'polygon'])
+// Shapes whose outline is one closed smooth curve: a stroke on them has no ends and no corners,
+// so the line cap and join have nothing to act on.
+const NO_ENDS = new Set(['circle', 'ellipse'])
 const NON_DRAWING = new Set(['defs', 'clippath', 'mask', 'symbol', 'pattern', 'marker', 'lineargradient', 'radialgradient', 'filter'])
 const NO_PAINT = new Set(['none', 'transparent'])
 const ATTR = /([^\s=/>]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+)))?/g
@@ -48,11 +51,12 @@ const ATTR = /([^\s=/>]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+)))?/g
 /**
  * One pass over the markup. Paints and widths are read as the browser inherits them, so a
  * root `fill="none" stroke="currentColor"` makes every child a stroked shape.
- * Returns the number of stroked and filled shapes, how many filled ones sit on an opacity
+ * Returns the number of stroked and filled shapes, how many stroked ones have a line end or a
+ * corner (`endedN`: not a circle or an ellipse), how many filled ones sit on an opacity
  * layer, and the stroke widths seen (user units, as painted: group scales applied).
  */
 export function readArtwork(svg) {
-  const out = { strokeN: 0, fillN: 0, layeredFillN: 0, widths: new Map() }
+  const out = { strokeN: 0, endedN: 0, fillN: 0, layeredFillN: 0, widths: new Map() }
   const text = String(svg ?? '')
   const tagRe = /<(\/?)([a-zA-Z][\w:-]*)([^>]*?)(\/?)>/g
   const stack = [{ name: '', fill: 'black', stroke: 'none', width: 1, k: 1, layered: false, hidden: false }]
@@ -84,6 +88,7 @@ export function readArtwork(svg) {
       const filled = name !== 'line' && !NO_PAINT.has(here.fill) && here.fill !== ''
       if (stroked) {
         out.strokeN++
+        if (!NO_ENDS.has(name)) out.endedN++
         const w = roundAttr(here.width * here.k)
         out.widths.set(w, (out.widths.get(w) || 0) + 1)
       }
@@ -181,6 +186,9 @@ export function iconCapabilities(icon, artwork, opts = {}) {
   const box = viewBoxOf(svg)
   const aspect = box.h > 0 ? box.w / box.h : 1
   const lines = kind === 'stroke' || kind === 'mixed'
+  // Ends, corners and the line styles built from them only change something when a stroked
+  // shape has a line end or a corner: a drawing of circles alone has neither.
+  const hasEnds = lines && read.endedN > 0
   const on = { show: true, enabled: true, note: '' }
   const note = kind === 'mixed' ? NOTE_MIXED
     : kind === 'animated' ? NOTE_ANIMATED
@@ -189,11 +197,13 @@ export function iconCapabilities(icon, artwork, opts = {}) {
     : (kind === 'fill' || kind === 'duotone') && icon.pack === 'ph' && !/-fill$/.test(icon.name || '') ? NOTE_SHAPES
     : NOTE_FILL
 
-  // Pasted art is the person's own: its colour is always theirs to change. Pack art and saved
-  // art say their own colours (several paints, or one that is not near-black). A saved icon from
-  // a mono pack is the exception for one paint: that is a colour the person chose, not a brand's.
+  // Pasted art is the person's own: its colour is theirs to change, unless it carries several
+  // paints or a gradient, which one colour cannot replace. Pack art and saved art say their own
+  // colours (several paints, or one that is not near-black). A saved icon from a mono pack is the
+  // exception for one paint: that is a colour the person chose, not a brand's.
   const savedOfMonoPack = !!icon.custom && !(icon.cdn && COLORED_PACKS.has(icon.pack))
-  let row = own || icon.custom
+  const pastedMulticolour = source === 'pasted' && isMulticolourSvg(svg)
+  let row = own || icon.custom || pastedMulticolour
     ? colourRowState({ inColouredPack: true, svg, inkDarkMax: opts.inkDarkMax, colourChosen: !!opts.colourChosen })
     : { coloured: false, row: 'choose' }
   if (savedOfMonoPack && row.row === 'brand') row = { coloured: false, row: 'choose' }
@@ -203,8 +213,8 @@ export function iconCapabilities(icon, artwork, opts = {}) {
     kind,
     waiting: false,
     stroke: lines ? { ...on, note: kind === 'mixed' ? NOTE_MIXED : '' } : HIDDEN,
-    lineStyle: lines ? on : HIDDEN,
-    endsCorners: lines ? on : HIDDEN,
+    lineStyle: hasEnds ? on : HIDDEN,
+    endsCorners: hasEnds ? on : HIDDEN,
     colour: row.row,
     coloured: row.coloured,
     brandPaint: row.paint || null,

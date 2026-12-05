@@ -33,12 +33,12 @@ async function openAs(browser, plan) {
   await expect(page.locator('.ied-ground')).toBeVisible({ timeout: 20_000 })
   // The code sits in a closed disclosure; open it so its Copy can be reached.
   await page.locator('#ied-sec-code .ied-disc').click()
-  await expect(page.locator('.ied-cell-s[data-s="16"] svg')).toBeVisible({ timeout: 20_000 })
+  await expect(page.locator('.ied-cell-s[data-s="16"]')).toBeVisible({ timeout: 20_000 })
   return { ctx, page }
 }
 
 /** Copy SVG, then Upgrade to Pro: the one node, found by class because its name changes. */
-const primary = (page) => page.locator('.ied-pri')
+const primary = (page) => page.locator('.ied-pri.ied-pr')
 /** The ones that dim (aria-disabled) while a Pro setting is previewed. */
 const dimmable = (page) => ({
   'the code Copy': page.locator('#ied-code .ied-tn'),
@@ -56,10 +56,9 @@ for (const [who, plan] of [['a signed-in free viewer', 'free'], ['a signed-out v
       const { ctx, page } = await openAs(browser, plan)
       await expect(page.getByText('Custom size is Pro', { exact: true }), 'the text hint is gone').toHaveCount(0)
       await expect(customRadio(page), 'the Custom cell says Pro to a screen reader').toHaveAccessibleName('Custom, Pro')
-      const mark = customRadio(page).locator('.ied-tag')
-      await expect(mark, 'the Custom cell says Pro').toHaveText('Pro')
-      await expect(mark.locator('svg'), 'the Custom cell has a lock').toBeVisible()
-      await expect(page.locator('.ied-sizes-rail .ied-tag'), 'only the Custom cell is marked').toHaveCount(1)
+      // The chip's Pro mark is a lock; its name carries the word for a screen reader (checked above).
+      await expect(customRadio(page).locator('svg'), 'the Custom chip has a lock').toBeVisible()
+      await expect(page.locator('.ied-sizes-rail svg'), 'only the Custom cell is marked').toHaveCount(1)
       await customRadio(page).click()
       const dialog = page.getByRole('dialog', { name: 'Custom export sizes are Pro', exact: true })
       await expect(dialog).toBeVisible()
@@ -78,7 +77,7 @@ for (const [who, plan] of [['a signed-in free viewer', 'free'], ['a signed-out v
         await expect(button, `${label} is live`).toBeEnabled()
         await expect(button, `${label} is not aria-disabled`).not.toHaveAttribute('aria-disabled', 'true')
       }
-      await expect(reason(page), 'no preview reason: nothing is previewed any more').toHaveText('')
+      await expect(reason(page), 'no preview reason: nothing is previewed any more').toHaveCount(0)
       await ctx.close()
     })
 
@@ -101,13 +100,13 @@ for (const [who, plan] of [['a signed-in free viewer', 'free'], ['a signed-out v
 test('a Pro viewer is never blocked at a custom size, and sees no hint or reason', async ({ browser }) => {
   const { ctx, page } = await openAs(browser, 'pro')
   await expect(customRadio(page), 'the cell is there to be tagged').toHaveAccessibleName('Custom')
-  await expect(page.locator('.ied-sizes-rail .ied-tag'), 'a Pro viewer sees no Pro mark').toHaveCount(0)
+  await expect(page.locator('.ied-sizes-rail svg'), 'a Pro viewer sees no Pro mark').toHaveCount(0)
   await expect(page.getByText('Custom size is Pro', { exact: true })).toHaveCount(0)
   await customRadio(page).click()
   await sizeInput(page).fill('40')
   await sizeInput(page).press('Enter')
   await expect(primary(page)).toHaveAccessibleName('Copy SVG')
   for (const [label, button] of Object.entries(dimmable(page))) await expect(button, `${label} is dimmed for Pro`).toBeEnabled()
-  await expect(reason(page), 'a Pro viewer is told nothing').toHaveText('')
+  await expect(reason(page), 'a Pro viewer is told nothing').toHaveCount(0)
   await ctx.close()
 })

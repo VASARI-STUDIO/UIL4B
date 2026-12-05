@@ -15,8 +15,6 @@ import FooterGlyph from './FooterGlyph'
 //   pngScales     which PNG scales the menu lists, e.g. [1] for the chosen size only (default: 1, 2 and 4)
 //   isPro         PNG is Pro: without it the PNG rows read "Pro" and the main part shows SVG
 //   disabled      the icon's markup is not there yet (or failed to load)
-//   blocked       a Pro preview is on screen: both parts are dimmed with aria-disabled (still
-//                 reachable by Tab) and do nothing. `describedBy` is the id of the line saying why.
 //   loading       as above, but still arriving: only changes aria-busy
 //   folded        no room for the arrow part: it is not drawn, and the main part opens the menu
 //                 instead of downloading (it still retries a failed download)
@@ -34,7 +32,7 @@ import FooterGlyph from './FooterGlyph'
 const SIZER_WIDE = ['SVG', 'PNG 2048px', 'Retry']
 const SIZER_PHONE = ['SVG', 'PNG', 'Retry']
 
-export default function SplitDownload({ format, size, pngScales, isPro = false, disabled = false, blocked = false, describedBy, loading = false, folded = false, onPick, onDownload }) {
+export default function SplitDownload({ format, size, pngScales, isPro = false, disabled = false, loading = false, folded = false, onPick, onDownload }) {
   const uid = useId()
   const menuId = `dl-menu-${uid}`
   const moreId = `dl-more-${uid}`
@@ -193,7 +191,6 @@ export default function SplitDownload({ format, size, pngScales, isPro = false, 
   const opensMenu = folded && !retry
   const mainName = retry ? `Retry download ${current.name}` : opensMenu ? 'Download, choose a format' : `Download ${current.name}`
   const arrowKeys = (e) => {
-    if (blocked) return
     if (e.key === 'ArrowDown') { e.preventDefault(); if (!open) openMenu('first') }
     else if (e.key === 'ArrowUp') { e.preventDefault(); if (!open) openMenu('last') }
   }
@@ -204,7 +201,6 @@ export default function SplitDownload({ format, size, pngScales, isPro = false, 
       className="dl-split"
       role="group"
       aria-label="Download"
-      data-blocked={blocked ? 'true' : undefined}
       data-phase={phase}
       data-spin={spin ? 'true' : undefined}
     >
@@ -214,8 +210,7 @@ export default function SplitDownload({ format, size, pngScales, isPro = false, 
         type="button"
         className="dl-main"
         disabled={disabled}
-        aria-disabled={building || blocked || undefined}
-        aria-describedby={blocked ? describedBy : undefined}
+        aria-disabled={building || undefined}
         aria-busy={loading || building || undefined}
         aria-label={mainName}
         title={mainName}
@@ -224,7 +219,7 @@ export default function SplitDownload({ format, size, pngScales, isPro = false, 
         aria-controls={opensMenu && open ? menuId : undefined}
         onKeyDown={opensMenu ? arrowKeys : undefined}
         onClick={() => {
-          if (building || blocked) return
+          if (building) return
           if (!opensMenu) run(current)
           else if (open) closeToTrigger()
           else openMenu('checked')
@@ -257,12 +252,10 @@ export default function SplitDownload({ format, size, pngScales, isPro = false, 
           disabled={disabled || building}
           aria-label="Download formats"
           title="Other formats"
-          aria-disabled={blocked || undefined}
-          aria-describedby={blocked ? describedBy : undefined}
           aria-haspopup="menu"
           aria-expanded={open}
           aria-controls={open ? menuId : undefined}
-          onClick={() => { if (blocked) return; if (open) closeToTrigger(); else openMenu('checked') }}
+          onClick={() => { if (open) closeToTrigger(); else openMenu('checked') }}
           onKeyDown={arrowKeys}
         >
           <FooterGlyph name="caret-up" size={16} className="dl-caret" />
