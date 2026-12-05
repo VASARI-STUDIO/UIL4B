@@ -6,6 +6,9 @@ import { jumpToSection } from './spectrum/usePageAnchors'
 import { useCloseOnBack } from './spectrum/useCloseOnBack'
 import { SEARCH_KEY } from '../config/shortcuts'
 import { useAppearance } from '../contexts/AppearanceContext'
+import { useAuth } from '../contexts/AuthContext'
+import { useLoginPrompt } from '../contexts/LoginPromptContext'
+import { readSessionHint } from '../utils/sessionHint'
 import '../styles/pages/spectrum-chrome.css'
 // `lazy` in this file is lazyRoute, not React's: if the file for an overlay
 // failed to download, it waits for the recovery reload instead of crashing.
@@ -23,7 +26,11 @@ const CommandPalette = lazy(() => import('./CommandPalette'))
 //
 // It is not a mega menu. Every tool is still reachable from the page's own
 // sections, the hero's tool search and the footer. Entering the app is the
-// hero's call to action, so the bar carries none.
+// hero's call to action. The bar's own way in is for a visitor who is not
+// signed in: a quiet "Log in" and a filled "Start free", which both open the
+// sign-in dialog (the second on its sign-up form). On a phone they move into
+// the menu. Signed in, or while a likely session is still loading, neither is
+// drawn.
 //
 // Tools is the page's `#try` section on the sales page and the `/tools` page
 // anywhere else. Plans is `/plans`, On mobile is `/mobile`. Help is the help
@@ -138,6 +145,12 @@ export default function SpectrumNav() {
   const onSales = onSalesPage(location.pathname)
   const quietHref = (q) => (onSales && q.hash ? q.hash : q.to)
   const shortcut = useShortcutHint()
+  const { user, loading: authLoading } = useAuth()
+  const { openLogin } = useLoginPrompt()
+  // A browser whose last session was signed in waits for auth before showing the
+  // signed-out actions, so they never flash and vanish for a returning account.
+  const [sessionLikely] = useState(readSessionHint)
+  const signedOut = !user && !(authLoading && sessionLikely)
 
   const [hidden, setHidden] = useState(false)
   // True while a pinned stage holds the bar away. Its own flag, because the
@@ -324,6 +337,10 @@ export default function SpectrumNav() {
     setOpen(false)
     setSearchOpen(true)
   }
+  // Sign-in opens over the page. From the menu, the menu closes first so the
+  // dialog is not stacked on a modal layer.
+  const startLogin = () => { setOpen(false); openLogin() }
+  const startFree = () => { setOpen(false); openLogin({ signup: true }) }
 
   return (
     <>
@@ -353,11 +370,18 @@ export default function SpectrumNav() {
               ))}
             </div>
 
-            <button type="button" className="spnav-search" aria-keyshortcuts={shortcut === 'Ctrl K' ? 'Control+K' : 'Meta+K'} onClick={openSearch}>
+            <button type="button" className="spnav-search" aria-label="Search tools" aria-keyshortcuts={shortcut === 'Ctrl K' ? 'Control+K' : 'Meta+K'} onClick={openSearch}>
               <SearchGlyph size={15} />
               <span>Search tools</span>
               <kbd aria-hidden="true">{shortcut}</kbd>
             </button>
+
+            {signedOut && (
+              <div className="spnav-auth">
+                <button type="button" className="spnav-login" aria-haspopup="dialog" onClick={startLogin}>Log in</button>
+                <button type="button" className="spnav-start" aria-haspopup="dialog" onClick={startFree}>Start free</button>
+              </div>
+            )}
 
             <div className="spnav-phone">
               <button type="button" className="spnav-icon" aria-label="Search tools" onClick={openSearch}>
@@ -411,6 +435,12 @@ export default function SpectrumNav() {
                   ))}
                 </div>
               </>
+            )}
+            {signedOut && (
+              <div className="spnav-mi-auth" data-mi style={{ '--i': QUIET.length + (onSales ? PAGE_ANCHORS.length + 1 : 0) }}>
+                <button type="button" className="spnav-mi-login" aria-haspopup="dialog" onClick={startLogin}>Log in</button>
+                <button type="button" className="spnav-start" aria-haspopup="dialog" onClick={startFree}>Start free</button>
+              </div>
             )}
           </div>
         </div>

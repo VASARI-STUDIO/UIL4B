@@ -337,8 +337,8 @@ test.describe('the phone menu carries what the bar drops', () => {
     // page underneath.
     await page.keyboard.press('Shift+Tab')
     expect(await page.evaluate(() => document.querySelector('.spnav-menu').contains(document.activeElement))).toBe(true)
-    // More presses than the menu has controls (Close plus eight links).
-    for (let i = 0; i < 12; i++) await page.keyboard.press('Tab')
+    // More presses than the menu has controls (Close, the links and, signed out, Log in and Start free).
+    for (let i = 0; i < 16; i++) await page.keyboard.press('Tab')
     expect(await page.evaluate(() => document.querySelector('.spnav-menu').contains(document.activeElement)),
       'Tab walked out of the back of the menu').toBe(true)
   })
@@ -368,8 +368,8 @@ test.describe('the phone menu carries what the bar drops', () => {
     await expect(menu.getByText('Open the toolkit')).toHaveCount(0)
     await expect(menu.locator('.spnav-mi-note')).toHaveCount(0)
     await expect(menu.locator('[aria-label^="Theme"]')).toHaveCount(0)
-    // Close plus the four routes plus the five sections: nothing else takes focus.
-    expect(await menu.locator('a[href], button').count(), 'the menu carries more than its items again').toBe(10)
+    // Close, the four routes, the five sections and, signed out, Log in and Start free: nothing else takes focus.
+    expect(await menu.locator('a[href], button').count(), 'the menu carries more than its items again').toBe(12)
   })
 
   test('off the sales page the menu has no "This page" group', async ({ page }) => {
@@ -394,7 +394,7 @@ test.describe('the bar at every width', () => {
       await salesPage(page)
       const shape = await page.evaluate(() => {
         const bar = document.querySelector('.spnav-bar').getBoundingClientRect()
-        const drawn = [...document.querySelectorAll('.spnav-mark, .spnav-quiet-link, .spnav-search, .spnav-icon')]
+        const drawn = [...document.querySelectorAll('.spnav-mark, .spnav-quiet-link, .spnav-search, .spnav-login, .spnav-start, .spnav-icon')]
           .map((el) => el.getBoundingClientRect())
           .filter((r) => r.width > 0 && r.height > 0)
         const centres = drawn.map((r) => r.top + r.height / 2)
@@ -409,8 +409,8 @@ test.describe('the bar at every width', () => {
       expect(shape.left, `${w}px: the bar starts off the left edge`).toBeGreaterThanOrEqual(0)
       expect(shape.right, `${w}px: the bar runs past the right edge`).toBeLessThanOrEqual(shape.vw)
       expect(shape.farthest, `${w}px: a control sits past the right edge`).toBeLessThanOrEqual(shape.vw)
-      // Logo, three links and the pill from 768px; logo, search and menu buttons below.
-      expect(shape.controls, `${w}px: the wrong controls are drawn`).toBe(w >= 768 ? 5 : 3)
+      // Logo, three links, the pill, Log in and Start free (signed out) from 768px; logo, search and menu buttons below.
+      expect(shape.controls, `${w}px: the wrong controls are drawn`).toBe(w >= 768 ? 7 : 3)
       // One row: every control shares a centre line. A wrapped bar puts a second row 40px or more below.
       expect(shape.spread, `${w}px: the controls are not on one row`).toBeLessThan(2)
       // 24px above and below a 44px row, or a 56px band on a phone.
