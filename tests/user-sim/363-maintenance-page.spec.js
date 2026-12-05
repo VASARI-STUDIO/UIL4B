@@ -88,7 +88,7 @@ for (const [label, size] of [['1440', { width: 1440, height: 900 }], ['390', { w
       await expect(heading(page)).toBeVisible()
       await expect(heading(page), 'a screen reader should start at the problem').toBeFocused()
       await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1)
-      await expect(page).toHaveTitle('UI L4B | Unavailable')
+      await expect(page).toHaveTitle('Unavailable | UI L4B')
       await expect(page.getByText('Nothing needs doing on your side.')).toBeVisible()
       await expect(checkAgain(page)).toBeEnabled()
       await expect(checkAgain(page)).not.toHaveAttribute('aria-busy', /.*/)
@@ -212,7 +212,7 @@ for (const [label, size] of [['1440', { width: 1440, height: 900 }], ['390', { w
       await reloaded
       await expect(heading(page), 'the app should replace the maintenance page').toHaveCount(0)
       await expect(page).toHaveURL(/\/plans$/)
-      await expect(page).not.toHaveTitle('UI L4B | Unavailable')
+      await expect(page).not.toHaveTitle('Unavailable | UI L4B')
       await expect(page.getByRole('heading', { level: 1, name: /less than 1 coffee per month/ })).toBeVisible()
     })
 

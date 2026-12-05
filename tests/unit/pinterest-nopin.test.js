@@ -21,7 +21,7 @@ test('index.html opts the whole site out of Pinterest saves', () => {
 
 test('a prerendered shell keeps the nopin meta', () => {
   const { html, misses } = rewriteHead(read('index.html'), {
-    title: 'UI L4B | Learn',
+    title: 'Learn | UI L4B',
     description: 'Guides.',
     robots: 'index,follow',
     canonical: 'https://uil4b.com/learn',
@@ -33,7 +33,7 @@ test('a prerendered shell keeps the nopin meta', () => {
 
 test('the 404 shell keeps the nopin meta', () => {
   const { html } = rewriteHead(read('index.html'), {
-    title: 'UI L4B | Page not found',
+    title: 'Page not found | UI L4B',
     description: 'That page does not exist.',
     robots: 'noindex,follow',
     canonical: 'https://uil4b.com/404',

@@ -344,7 +344,7 @@ async function main() {
   // does not exist. A noindex shell writes no canonical, so `canonical` here
   // only feeds og:url.
   const notFound = rewriteHead(shell, {
-    title: 'UI L4B | Page not found',
+    title: 'Page not found | UI L4B',
     shareTitle: 'UI L4B',
     description: 'That page does not exist. Browse the tools, or head back to the homepage.',
     robots: 'noindex,follow',

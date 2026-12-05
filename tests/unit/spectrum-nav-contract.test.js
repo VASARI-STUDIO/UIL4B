@@ -160,7 +160,7 @@ test('Beta is not a second Soon, in the app header', () => {
 })
 
 test('the phone menu is the three links and the page\'s sections — not a mega menu', () => {
-  // The menu lists what the bar sheds (Tools, Plans, On mobile), then a "This
+  // The menu lists what the bar sheds (Tools, Plans,On mobile | UI L4B), then a "This
   // page" label and the sales page's sections. The tool tree, the theme
   // control and a signed-in account block must not come back. (The signed-out
   // way in, Log in and Start free, is allowed: see the test below.)
@@ -217,9 +217,9 @@ test('the bar carries no "Open the toolkit"; the footer still enters the app wit
 })
 
 test('the quiet links are the design\'s three, and each one goes somewhere real', () => {
-  // Spectrum's quiet links are Tools / Pricing / On mobile (lines 226-228).
+  // Spectrum's quiet links are Tools / Pricing /On mobile | UI L4B (lines 226-228).
   // Tools is the sales page's bench; Pricing is the design's separate Pricing screen,
-  // the route /plans; On mobile is the design's "mobile" screen, the route /mobile.
+  // the route /plans;On mobile | UI L4B is the design's "mobile" screen, the route /mobile.
   // Every destination must exist: the hash as an id on Spectrum.jsx, each
   // route as a page App.jsx renders AND a title in routeMetaMap.js (without
   // which the route matrix would not prerender it and vercel.json would 404 it).
@@ -227,7 +227,7 @@ test('the quiet links are the design\'s three, and each one goes somewhere real'
   // Help is a fourth entry that only the phone menu shows (menuOnly), so the
   // wide bar keeps the design's three.
   const bar = [...src.matchAll(/\{ id: '[a-z]+', label: '([^']+)', to: '[^']+'(, hash: '[^']+')? \}/g)].map((m) => m[1])
-  assert.deepEqual(bar, ['Tools', 'Plans', 'On mobile'], 'the quiet links on the bar are Tools, Plans and On mobile, in that order')
+  assert.deepEqual(bar, ['Tools', 'Plans', 'On mobile'], 'the quiet links on the bar are Tools, Plans andOn mobile | UI L4B, in that order')
   assert.match(src, /\{ id: 'help', label: 'Help', to: '\/learn\/help', menuOnly: true \}/, 'the phone menu reaches the help centre')
   assert.match(src, /BAR_QUIET = QUIET\.filter\(\(q\) => !q\.menuOnly\)/, 'the bar drops menu-only entries')
   const hashes = [...src.matchAll(/hash: '#([a-z-]+)'/g)].map((m) => m[1])
@@ -242,7 +242,7 @@ test('the quiet links are the design\'s three, and each one goes somewhere real'
   assert.match(app, /=== '\/mobile'[\s\S]{0,400}<SpectrumMobile \/>/, 'App.jsx does not render a page at /mobile')
   assert.match(app, /=== '\/plans'[\s\S]{0,400}<Pricing \/>/, 'App.jsx does not render a page at /plans')
   const titles = read('src/data/routeMetaMap.js')
-  assert.match(titles, /'\/mobile': 'UI L4B \| On mobile'/, '/mobile has no title in routeMetaMap.js')
+  assert.match(titles, /'\/mobile': 'On mobile \| UI L4B'/, '/mobile has no title in routeMetaMap.js')
   assert.match(titles, /'\/plans': /, '/plans has no title in routeMetaMap.js')
 })
 

@@ -12,7 +12,7 @@ export default function LinkExpired() {
   const { user, loading } = useAuth()
 
   useEffect(() => {
-    document.title = 'UI L4B | Link expired'
+    document.title = 'Link expired | UI L4B'
   }, [])
 
   // Held back until the session is known, so the wrong choice is never shown.

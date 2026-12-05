@@ -50,7 +50,7 @@ for (const [label, size] of [['1440', { width: 1440, height: 900 }], ['390', { w
       await expect(heading(page), 'a screen reader should start at the problem').toBeFocused()
       await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1)
       await expect(page).toHaveURL(/\/projects\/not-a-project$/)
-      await expect(page).toHaveTitle('UI L4B | Project not found')
+      await expect(page).toHaveTitle('Project not found | UI L4B')
       await expect(page.getByText('It may have been deleted, here or on another device.')).toBeVisible()
       await expect(page.getByText('Your other projects are saved.')).toBeVisible()
       await expect(workspace(page)).toHaveAttribute('href', '/projects')
@@ -86,7 +86,7 @@ for (const [label, size] of [['1440', { width: 1440, height: 900 }], ['390', { w
       await signIn(page, { plan: 'free', projects: [savedProject('p1', 'Autumn Rebrand')] })
       await go(page, '/privacy')
       const privacyTitle = await page.title()
-      expect(privacyTitle).not.toBe('UI L4B | Project not found')
+      expect(privacyTitle).not.toBe('Project not found | UI L4B')
 
       // Open a real project first so the project page's code is already loaded
       // and the missing-project screen mounts in the same render as the route change.
@@ -94,7 +94,7 @@ for (const [label, size] of [['1440', { width: 1440, height: 900 }], ['390', { w
       await expect(page.getByRole('heading', { level: 1, name: 'Autumn Rebrand' })).toBeVisible()
       await pushInApp(page, '/projects/not-a-project')
       await expect(heading(page)).toBeVisible()
-      await expect(page, 'the route title must not overwrite the page title on arrival').toHaveTitle('UI L4B | Project not found')
+      await expect(page, 'the route title must not overwrite the page title on arrival').toHaveTitle('Project not found | UI L4B')
 
       await pushInApp(page, '/privacy')
       await expect(heading(page)).toHaveCount(0)
