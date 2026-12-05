@@ -5,7 +5,7 @@ import { rect, hr, kv, kit, frame, logo, logoHtml, esc, tones } from '../../08_v
 import { defaults } from '../../08_v2_book/lib/pages.js';
 import { oklch, oklchText, rgbText, cmykText, contrast, mix, ramp } from '../../08_v2_book/lib/tones.js';
 import { TITLES } from '../../08_v2_book/lib/pagelist.js';
-import { t, wrapLib, usePalette, snapPage, swapSample, C, fieldOf, ownerOf } from './tokens.js';
+import { t, wrapLib, usePalette, brandFields, snapPage, swapSample, C, fieldOf, ownerOf } from './tokens.js';
 import { normalise } from '../../08_v2_book/lib/brand/palette.js';
 
 // The five colours the pairs matrix compares, chosen by role (ground, ink, accent, second dark, then the rest) from any 3 to 9 colour palette, not by list position.
@@ -19,6 +19,7 @@ import * as PG3 from './pages3.js';
 import * as PG4 from './pages4.js';
 import * as PG5 from './pages5.js';
 import * as PG6 from './pages6.js';
+import * as PG7 from './pages7.js';
 
 // Clay is nudged 7% toward white from the spec's #D98C6B so Ink reaches 7:1 on it (6.56 before, 7.08 now).
 // C and fieldOf are shared with tokens.js: usePalette(theme) refills them from theme.colours before every page (the values here are the demo palette's).
@@ -123,10 +124,12 @@ function wheelPage(theme, size, ctx) {
 // Contact: the back cover on Butter, the details left, the meter running out along the foot.
 function contact(theme, size, ctx) {
   const P = kit(theme, size, ctx, C.butter), g = P.g, B = theme.brand, a4 = g.a4;
-  let s = t(P, { f: 'd', x: g.col(0), y: 96, w: g.inner, size: g.display(64), line: g.display(64) + 8, html: B.copy.contactLead });
+  // R5i: the headline is the book's Reading step, 96 on both sizes (not 64, not scaled on A4); the lockup top right matches the cover.
+  let s = t(P, { f: 'd', x: g.col(0), y: 96, w: g.inner, size: 96, line: 104, html: B.copy.contactLead });
+  s += PG4.lg(P, 'lockup', { x: g.right - 320, y: a4 ? 40 : 48, w: 320, h: 24, fg: C.ink, id: 'ct' }).replace('style="', 'style="text-align:right;');
   // On call: the incident contacts first (the status page, the on-call line), then the people to ask. 48 px under the headline.
   const incidents = B.statusSite && B.oncallPhone ? [['Incidents', B.statusSite], ['On call', B.oncallPhone]] : [];
-  s += kv(P, { x: g.col(0), y: a4 ? 240 : 288, w: a4 ? g.inner : g.span(5), rows: [...incidents, ['Ask', `${B.contactName}, ${B.contactRole}`], ['Email', B.email], ['Phone', B.phone], ['Website', B.site]], rh: 40 });
+  s += kv(P, { x: g.col(0), y: a4 ? 336 : 352, w: a4 ? g.inner : g.span(5), rows: [...incidents, ['Ask', `${B.contactName}, ${B.contactRole}`], ['Email', B.email], ['Phone', B.phone], ['Website', B.site]], rh: 40 });
   if (!a4) s += meter(P, { x: g.col(7), bottom: 648, h0: 360, width: g.span(5), fill: C.ink });
   else s += meter(P, { x: g.col(0), bottom: 1048, h0: 400, width: g.inner, fill: C.ink });
   s += t(P, { f: 'm', x: g.col(0), base: a4 ? 1048 - 424 : 640, size: 12, c: 'ink', h: B.version });
@@ -147,9 +150,9 @@ const PAGELIST = {
     'open-graphic', 'device', 'grid', 'imagery',
     'open-colour', 'palette', 'system', 'tints', 'pairs', 'proportion',
     'open-type', 'faces', 'scale', 'type-use',
-    'open-use', 'report', 'print', 'digital', 'terminal', 'social',
+    'open-use', 'report', 'print', 'digital', 'terminal', 'social', 'assets',
     'contact'],
-  FREE: ['cover', 'contents', 'summary', 'mark', 'versions', 'device', 'palette', 'system', 'faces', 'scale', 'report', 'contact'],
+  FREE: ['cover', 'palette', 'system', 'tints', 'faces', 'scale', 'assets'],
   SECTIONS: [
     { n: 0, name: 'Summary', key: 'summary', ids: ['summary', 'who'] },
     { n: 1, name: 'Terms', key: 'brand', ids: ['open-brand', 'lines', 'voice', 'words'] },
@@ -157,7 +160,7 @@ const PAGELIST = {
     { n: 3, name: 'Meter', key: 'graphic', ids: ['open-graphic', 'device', 'grid', 'imagery'] },
     { n: 4, name: 'Fields', key: 'colour', ids: ['open-colour', 'palette', 'system', 'tints', 'pairs', 'proportion'] },
     { n: 5, name: 'Type and readings', key: 'type', ids: ['open-type', 'faces', 'scale', 'type-use'] },
-    { n: 6, name: 'Documents', key: 'use', ids: ['open-use', 'report', 'print', 'digital', 'terminal', 'social'] },
+    { n: 6, name: 'Documents', key: 'use', ids: ['open-use', 'report', 'print', 'digital', 'terminal', 'social', 'assets'] },
     { n: 7, name: 'On call', key: 'oncall', ids: ['contact'] },
   ],
   TITLES: {
@@ -167,7 +170,7 @@ const PAGELIST = {
     device: 'From one retry to the meter', grid: '90 days and the page grid', imagery: 'Readings as pictures',
     palette: 'Eight colours and where they land', system: 'Tokens, light and dark', tints: 'Heat strips', pairs: 'Contrast, WCAG 2.2', proportion: 'Shares of the surface, 100 in all',
     faces: 'Host Grotesk and Martian Mono', scale: 'Scale', 'type-use': 'Setting a reading',
-    report: 'Incident report 0214', print: 'Six covers, one field each', digital: 'The status page', terminal: 'In the terminal', social: 'The reading, posted',
+    report: 'Incident report 0214', print: 'Six covers, one field each', digital: 'The status page', terminal: 'In the terminal', social: 'The reading, posted', assets: 'Assets and exports',
     contact: 'Ask the team',
   },
 };
@@ -311,22 +314,25 @@ export default {
   weightNames: [[400, 'Regular'], [500, 'Medium'], [700, 'Bold']],
   chars: ['ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'abcdefghijklmnopqrstuvwxyz', '0123456789', '.,;:!?\'"()$%&@/+=*#'],
   uiType: [
+    { name: 'Divider', size: 144, line: 144, weight: 500, f: 'd', ls: -0.02, sample: 'Mark', use: 'Chapter titles' },
+    { name: 'Reading', size: 96, line: 96, weight: 500, f: 'd', ls: -0.02, sample: '1,840', use: 'The one number on a post or cover' },
     { name: 'Display', size: 48, line: 48, weight: 500, f: 'd', ls: -0.02, sample: 'Incident 0214', use: 'Document titles and the one big line' },
+    { name: 'Clause', size: 24, line: 24, weight: 400, f: 'm', sample: '5.2', use: 'The clause number in the head' },
     { name: 'Lead', size: 24, line: 32, weight: 400, sample: 'Every event, delivered.', use: 'Introductions, two lines at most' },
     { name: 'Body', size: 16, line: 24, weight: 400, sample: 'A queue in Sydney fell behind for 47 minutes.', use: 'Running text and buttons' },
     { name: 'Strong', size: 16, line: 24, weight: 700, sample: 'Slowest reading: 1,840 ms.', use: 'The one phrase to catch the eye' },
     { name: 'Label', size: 12, line: 16, weight: 500, sample: 'Sydney region, ap-southeast-2', use: 'Captions, heads and feet' },
-    { name: 'Mono', size: 12, line: 16, weight: 400, f: 'm', sample: '1,840 ms   99.982%   #E8CF6E', use: 'Readings, values and numbers' },
+    { name: 'Mono', size: 12, line: 16, weight: 400, f: 'm', sample: '1,840 ms   99.982%   #E8CF6E', use: say.mono },
   ],
   colours: [
-    { name: 'Butter', hex: C.butter, role: 'Field: cover, 1 Terms, back', share: 15 },
-    { name: 'Clay', hex: C.clay, role: 'Field: 2 Mark', share: 6 },
-    { name: 'Moss', hex: C.moss, role: 'Field: 4 Fields', share: 6 },
-    { name: 'Lilac', hex: C.lilac, role: 'Field: 5 Type and readings', share: 6 },
-    { name: 'Stone', hex: C.stone, role: 'Field: 3 Meter', share: 6 },
-    { name: 'Sage', hex: C.sage, role: 'Field: 6 Documents', share: 6 },
+    { name: 'Butter', hex: C.butter, role: `Cover, 1 Terms, On call. ${jobOf('Butter')} on a document.`, share: 15 },
+    { name: 'Clay', hex: C.clay, role: `2 Mark. ${jobOf('Clay')} on a document.`, share: 6 },
+    { name: 'Moss', hex: C.moss, role: `4 Fields. ${jobOf('Moss')} on a document.`, share: 6 },
+    { name: 'Lilac', hex: C.lilac, role: `5 Type and readings. ${jobOf('Lilac')} on a document.`, share: 6 },
+    { name: 'Stone', hex: C.stone, role: `3 Meter. ${jobOf('Stone')} on a document.`, share: 6 },
+    { name: 'Sage', hex: C.sage, role: `6 Documents. ${jobOf('Sage')} on a document.`, share: 6 },
     { name: 'Paper', hex: C.paper, role: 'Ground: every content page', share: 40 },
-    { name: 'Ink', hex: C.ink, role: 'All text, and the mark', share: 15 },
+    { name: 'Ink', hex: C.ink, role: 'Text, the mark and the terminal', share: 15 },
   ],
   roles: { light: roleTokens(RULES.roles.light), dark: roleTokens(RULES.roles.dark) },
   rules: RULES,
@@ -354,7 +360,8 @@ export default {
       panels: { light: pal.ground.hex, dark: pal.ink.hex }, button: { fill: pal.ink.hex, label: pal.ground.hex }, versionGrounds: grd,
       brand: {
         ...t.brand, statusSite: null, oncallPhone: null, material: Object.fromEntries([1, 2, 3, 4, 5, 6].map((n) => [`Field ${n}`, 'Add where this field is used'])),
-        copy: { ...K0, construct, clearSpace: 'Leave one X, a ninth of the mark\'s height, free on every side of the mark. Nothing else enters that strip.' },
+        // BF1: the palette caption names the brand's own text colour (the ink role, not "Ink"), and the wayfinding sentence stays only when the brand has six colours to give six chapters.
+        copy: { ...K0, wallNote: `Where each colour lands, not to scale. One colour a document, ${pal.ink.name} for the text.${brandFields(pal.all, pal.ink.hex, pal.ground.hex).length >= 6 ? ` ${say.chapters}` : ''}`, construct, clearSpace: 'Leave one X, a ninth of the mark\'s height, free on every side of the mark. Nothing else enters that strip.' },
         artefact: { ...this.brand.artefact, checks },
       },
     };
@@ -364,7 +371,7 @@ export default {
     name: 'Fernhook', line: 'Every event, delivered.', lineHtml: 'Every event,<br>delivered.',
     description: 'Fernhook sends your product\'s webhooks, retries the ones that fail and shows how long each took.',
     audience: 'Engineering leads at SaaS companies whose customers need to know the moment something happens.',
-    contentsLead: 'Read it like an incident report: the summary first, then the terms, the mark, the meter, the fields, the type, the documents, and who to ring.',
+    contentsLead: `Read it like an incident report: summary first, then the chapters. ${say.chapters}`,
     // Copy for the pages rebuilt 1 Dec; every sentence here is Fernhook's own and appears in no other book.
     copy: {
       contactLead: 'Ask the<br>team.',
@@ -372,16 +379,16 @@ export default {
       clearSpace: say.clear,
       minSize: say.min,
       weightSample: 'Sydney, p99 1,840 ms', weightsUse: say.weights,
-      spread: 'An incident report at 1:4. Every field is cut to its real share of the surface.',
-      wallNote: `Where each field lands, not to scale. ${say.field}`, ceilingNote: 'Sydney region, last 90 days. One cell is one day.',
+      spread: 'Each field is cut to its share of the book, 100 in all. Ink is type, so its cell holds type.',
+      wallNote: `Where each field lands, not to scale. ${say.field} ${say.chapters}`, ceilingNote: 'Sydney region, last 90 days. One cell is one day.',
       photo: ['The on-call desk, Collingwood, the morning after 0214.', 'Latency as image: Sydney deliveries, before the fix and after.'],
-      signoff: { lead: 'p99 reached 1,840 ms. We will publish the next week\'s numbers on the status page.', close: 'Every event, delivered.' },
+      signoff: { lead: 'p99 reached 1,840 ms. We will publish the next week\'s numbers on the status page.', promise: 'We will publish next week\'s numbers.', close: 'Every event, delivered.' },
       certificate: { title: 'Sydney is back inside its target.', kind: 'Service level certificate' },
       post: 'Sydney p99, the week after the fix.', postBefore: 'Sydney p99, the day of the incident.',
-      tintsNote: 'Deliveries over 24 hours, 20 ms up to 2 s, one strip a field. Steps are tints of the field.',
+      tintsNote: 'Deliveries over 24 hours, 20 ms up to 2 s, one strip a field.', tintsKey: 'The outlined step is the field.',
       pairsNote: 'Ratios are WCAG 2.2, from relative luminance. Each row sets the darker colour on the lighter one.',
       digitalItems: [['Bar', 'Paper, 56 px tall, the lockup at the left.'], ['Headline', 'Host Grotesk 500 at 48, the region first.'], ['Curve', 'Delivery time by percentile: Ink before, the field after, a dashed target.'], ['Field', '{field}, the SLA and status field, one a screen: p99 before and after.'], ['Button', 'Ink, square, one a screen.']],
-      postRules: [['The reading first', 'A picture, then the number at 96, the unit set small.'], ['One axis', 'A 0 to 2,000 ms scale at the foot, the reading as one bar.'], ['Ink and one field', 'Ink on the type. {field} on the strip once fixed, {open} while open. The picture keeps its own colours.']],
+      postRules: [['The reading first', 'A picture, then the number at 96, the unit set small.'], ['One axis', 'A 0 to 2,000 ms scale at the foot, the reading as one bar.'], ['Ink and one field', 'Ink on the type. {field} on the strip once fixed, {open} while open. The drawing keeps its own colours.']],
       postSpec: [['Format', '4:5, 1080 x 1350'], ['Photo', '1080 x 810 px'], ['Reading', 'Display 96'], ['Scale', '0 to 2,000 ms']],
       imagery: ['Type as image. One word, set to the frame.', 'Colour as image. Each field at its real share of the page.', 'The incident slip, drawn in code.'],
       // Added for the tech rebrand: strings the page files used to hold as literals.
@@ -394,8 +401,8 @@ export default {
       // Added in run B (p14, p15, p16, p28, p30, p31, p32).
       roles: { light: 'Light, on Paper', dark: 'Dark, on Ink', cols: ['Role', 'Token', 'Contrast', 'Hex'], on: 'on', action: 'Retry delivery', focus: 'Focus', states: ['Delivered', 'Late', 'Failed'] },
       usedOn: 'Used on', wallWidth: 'px', coversNote: 'Covers at 1:4.5. One field a document type; the mark top left, the title, its reading and the meter on the cover.',
-      heat: { before: 'Before the fix', after: 'After the fix', yTitle: 'Sent', bands: [['2 s', 2000], ['500', 500], ['100', 100], ['20 ms', 20]], axis: ['00:00', '24:00'] },
-      digital: { nav: ['Status', 'Docs', 'Changelog'], lead: 'Delivery time by percentile.', before: 'p99, before', after: 'p99, after the fix', target: 'Target', cta: 'Subscribe to updates' },
+      heat: { before: 'Before the fix', after: 'After the fix', yTitle: 'Sent', bands: [['2,000', 2000], ['500', 500], ['100', 100], ['20 ms', 20]], axis: ['00:00', '24:00'] },
+      digital: { nav: ['Status', 'Docs', 'Changelog'], lead: 'Delivery time by percentile, in ms.', before: 'p99, before', after: 'p99, after the fix', target: 'Target', cta: 'Subscribe to updates' },
       // Added in the references pass (4 Dec): the cover receipt band, the mark construction page (p9) and the pattern page (p26).
       coverBand: [['Version', '1.0'], ['Issued', 'December 2026'], ['Region', 'Sydney, ap-southeast-2']],
       construct: {
@@ -404,11 +411,11 @@ export default {
         clauses: [['2.1.1', 'Grid', 'Nine by nine X, X one bar wide.'], ['2.1.2', 'Bars', 'Five bars, X wide and X apart.'], ['2.1.3', 'Heights', '9, 7, 5, 3 and 1 X, left to right.'], ['2.1.4', 'Colour', 'Ink, never a field, on every surface.']],
       },
       pattern: {
-        cols: [['3.1.1', 'One event', 'Fernhook posts invoice.paid to a customer\'s endpoint. The endpoint answers 503.'], ['3.1.2', 'Its retry schedule', 'Fernhook sends it again, up to six tries. Each try clears one in five of the events still waiting.'], ['3.1.3', 'The pattern', 'One bar a try, 8 px wide and 8 px apart. Each bar is 0.8 of the last.']],
+        cols: [['3.1.1', 'One event', 'Fernhook posts invoice.paid to a customer\'s endpoint. The endpoint answers 503.'], ['3.1.2', 'Its retry schedule', 'Fernhook sends it again, up to six tries. Each try clears one in five of the events still waiting.'], ['3.1.3', 'The pattern', `One bar a try. ${say.meterFactor}`]],
         log: ['POST /hooks/billing', 'invoice.paid', 'Try 1, at 0 s', '503 Unavailable'], oneBar: ['100% waiting', 'One event, one bar', '8 px wide'],
         sched: { head: ['Try', 'At', 'Waiting'], rows: [['1', '0 s'], ['2', '30 s'], ['3', '2 min'], ['4', '10 min'], ['5', '1 h'], ['6', '6 h']], k: 0.8 }, fig: '0.8', figNote: 'Each try leaves 0.8 of those waiting.',
         patHead: ['Share waiting, by try', 'Bar 8 px, gap 8 px', 'Each bar x 0.8'], floor: 'The pattern runs on to the 8 px floor.',
-        foot: [['3.1.4', 'Where it goes', 'The cover, every divider and the incident slip.'], ['3.1.5', 'Spacing', 'Bars 8 px wide and 8 px apart. The floor is an 8 px square.'], ['3.1.6', 'Colour', say.meterInk]],
+        foot: [['3.1.4', 'Where it goes', 'The cover, every divider and the incident slip.'], ['3.1.5', 'Spacing', `${say.meterBars} The floor is an 8 px square.`], ['3.1.6', 'Colour', say.meterInk]],
       },
       // Added in the restructure (5 Dec): the incident report page (report) and the terminal placeholder (terminal).
       report: {
@@ -457,10 +464,10 @@ export default {
       checks: [
         { t: 'Heights fall', rule: say.markFall, pass: '9 7 5 3 1 u', fail: 'Bars rise: 1 3 5 7 9 u', failHs: [1, 3, 5, 7, 9] },
         { t: 'One unit apart', rule: say.markGap, pass: 'gap 1 u', fail: 'Bars drift: gap 2 u', failPos: [0, 3, 6, 9, 12] },
-        { t: 'Ink on a field', rule: say.markInk, pass: 'Ink on field', fail: 'Paper on field', failFg: 'paper' },
+        { t: 'Ink on a field', rule: say.markInk, pass: 'Ink on Paper', passOn: 'paper', fail: 'Paper on field', failFg: 'paper' },
       ],
     },
-    supports: [{ t: 'We publish delivery times, not only uptime.', use: 'Docs footer and the pricing page' }, { t: 'Every incident ends with a written report and the numbers.', use: 'Incident reports and the status page' }],
+    supports: [{ t: 'We publish delivery times next to uptime.', use: 'Docs footer and the pricing page' }, { t: 'Every incident ends with a written report and the numbers.', use: 'Incident reports and the status page' }],
     voice: [
       { t: 'Lead with the reading.', ex: 'p99 delivery reached 1,840 ms in Sydney.' },
       { t: 'Say what the number means.', ex: 'Your customers saw some events almost two seconds late.' },
@@ -477,7 +484,7 @@ export default {
     markNote: 'Five vertical bars of falling height on a 9 by 9 grid: delivery time coming down after a fix. It goes on the status page, the incident report and the CLI banner.',
     harmony: 'Six mid fields, with Ink and Paper doing all the text. Butter and Stone share a warm hue; Moss, Sage and Lilac sit round them.',
     faceSample: 'Every event, delivered.',
-    typeUse: { heading: 'Incident 0214', standfirst: 'Sydney, 18 November. p99 delivery reached 1,840 ms, and 310 ms after the fix.', body: 'A queue in the Sydney region fell behind for 47 minutes. No events were lost; 1.3% arrived more than a second late. We added a second worker pool and will publish the next week\'s numbers on the status page.', caption: 'Readings are set in Martian Mono so the digits line up.', sheet: 'The incident report, A4 at 1:2.', notes: [['Heading', 'The incident number, on one line, set tight.'], ['Standfirst', 'Where, when and the reading, in one sentence.'], ['Body', 'What happened and what changed, in plain lines.'], ['Caption', 'How the readings are set. Never carries news.']], families: [['Display and text', 'Host Grotesk 400, 500'], ['Readings', 'Martian Mono 400']] },
+    typeUse: { heading: 'Incident 0214', standfirst: 'Sydney, 18 November. p99 delivery reached 1,840 ms, and 310 ms after the fix.', body: 'A queue in the Sydney region fell behind for 47 minutes. No events were lost; 1.3% arrived more than a second late. We added a second worker pool and will publish the next week\'s numbers on the status page.', caption: 'Readings are set in Martian Mono so the digits line up.', sheet: 'The incident report, A4 at 1:2.', notes: [['Display', 'The incident number, on one line, set tight.'], ['Lead', 'Where, when and the reading, in one sentence.'], ['Body', 'What happened and what changed, in plain lines.'], ['Label', 'How the readings are set. Never carries news.']], families: [['Display and text', 'Host Grotesk 400, 500'], ['Readings', 'Martian Mono 400']] },
     deviceNote: { what: 'The meter: vertical bars 8 px wide and 8 px apart, each 0.8 of the height of the last, in Ink.', where: 'On the cover, every divider and the incident slip.', dos: [say.meterBars, say.meterFactor, say.meterInk] },
     rules: ['Lead with the reading.', say.field, say.elevation],
     contactName: 'Mei Lin Toh', contactRole: 'Head of developer relations', email: 'hello@fernhook.example', phone: '03 5550 0117', statusSite: 'status.fernhook.example', oncallPhone: '03 5550 0100, any hour', site: 'fernhook.example',
@@ -490,7 +497,7 @@ export default {
       cover: PG.cover, contents: PG.contents, who: PG4.who, lines: PG.lines, voice: PG5.voice,
       grid: PG5.grid, tints: PG5.tints,
       pairs: PG5.pairs,
-      palette: PG4.palette, mark: PG2.mark, versions: PG5.versions, space: PG2.space, misuse: PG4.misuse, wheel: wrapLib(wheelPage), summary: PG5.summary, report: PG6.report, terminal: PG6.terminal, contact: wrapLib(contact),
+      assets: PG7.assets, palette: PG4.palette, mark: PG2.mark, versions: PG5.versions, space: PG2.space, misuse: PG4.misuse, wheel: wrapLib(wheelPage), summary: PG5.summary, report: PG6.report, terminal: PG6.terminal, contact: wrapLib(contact),
       words: PG3.words, system: PG4.system, scale: PG3.scale, 'type-use': PG3.typeUse, proportion: PG4.proportion,
       faces: PG2.faces, weights: PG4.weights, device: PG5.pattern, imagery: PG5.imagery, digital: PG5.digital, print: PG6.print, social: PG5.social,
     }),

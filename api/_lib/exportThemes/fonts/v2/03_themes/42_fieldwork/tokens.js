@@ -18,10 +18,12 @@ export const fieldList = () => SLOTS.map((k) => C[k]);
 export const fieldOf = (n) => (n >= 1 && n <= 6 ? C[SLOTS[n - 1]] : n === 7 ? C.ink : C.butter);
 // The field of a book section (0 Summary has none, so Paper; 7 On call is Ink): 1 Terms butter, 2 Mark clay, 3 Meter stone, 4 Fields moss, 5 Type lilac, 6 Documents sage.
 export const secField = (n) => (n >= 1 && n <= 6 ? C[SLOTS[SLOT_SEC.indexOf(n)]] : n === 7 ? C.ink : C.paper);
+// The brand's own light colours that are neither ink nor ground: the fields a book can wear without inventing one (BF1: the palette page counts these).
+export const brandFields = (colours, ink, paper) => [...new Set(colours.map((c) => c.hex.toUpperCase()).filter((h) => h !== ink && h !== paper && oklch(h).l >= 0.5))];
 export function usePalette(theme) {
   const pal = normalise(theme.colours);
   C.ink = pal.ink.hex; C.paper = pal.ground.hex;
-  const uniq = [...new Set(theme.colours.map((c) => c.hex.toUpperCase()).filter((h) => h !== C.ink && h !== C.paper && oklch(h).l >= 0.5))];
+  const uniq = brandFields(theme.colours, C.ink, C.paper);
   if (!uniq.length) uniq.push(mix(C.ink, C.paper, 0.78));
   SLOTS.forEach((k, i) => { const lap = Math.floor(i / uniq.length); C[k] = lap ? mix(uniq[i % uniq.length], C.paper, Math.min(0.6, 0.3 * lap)) : uniq[i % uniq.length]; });
   return C;
@@ -104,7 +106,10 @@ export function mark(h, fg) {
 }
 
 // The meter: bars 8 px wide, 8 px apart, each 0.8 of the last. stop: end at the first bar under the floor; else the floor bars (8 px squares) run on.
-export function meter(P, { x, bottom, h0, width, fill, stop = false, floor = 8, w = 8, gap = 8 }) {
+export function meter(P, { x, bottom, h0, width, fill, stop = false, floor = 8, w = 8, gap = 8, flush = false }) {
+  // flush (R5d): the last bar ends on the right margin; the gap takes up the odd few tenths of a pixel (1184 wide: 75 bars, gap 7.89), bars stay 8 wide
+  const n = flush ? Math.round((width + gap) / (w + gap)) : 0;
+  if (flush) gap = (width - n * w) / (n - 1);
   let bars = '', px = 0, i = 0, drawn = 0;
   while (px + w <= width + 0.01) {
     let h = Math.round(h0 * Math.pow(0.8, i));
@@ -112,6 +117,7 @@ export function meter(P, { x, bottom, h0, width, fill, stop = false, floor = 8, 
     bars += `<rect x="${px}" y="${h0 - h}" width="${w}" height="${h}" fill="${fill}"/>`;
     px += w + gap; i++; drawn = px - gap;
   }
+  if (flush) drawn = width;
   return rect(P, { x, y: bottom - h0, w: drawn, h: h0, html: `<svg width="${drawn}" height="${h0}" viewBox="0 0 ${drawn} ${h0}">${bars}</svg>` });
 }
 export const heightAt = (h0, i) => Math.round(h0 * Math.pow(0.8, i));
@@ -171,7 +177,9 @@ export function fwHead(P, sz = 24) {
   const { g, ctx } = P;
   return hr(P, g.margin, g.headY, g.inner, 'ink') +
     t(P, { f: 'm', x: g.margin, base: g.headBase, size: sz, line: 32, c: 'ink', h: ctx.secNo, cls: 'head-no' }) +
-    t(P, { x: g.col(1), base: g.headBase, size: 12, c: 'ink', h: (!ctx.id.startsWith('open-') && P.theme.titles?.[ctx.id]) || ctx.title, cls: 'head-title' });
+    t(P, { x: g.col(1), base: g.headBase, size: 12, c: 'ink', h: (!ctx.id.startsWith('open-') && P.theme.titles?.[ctx.id]) || ctx.title, cls: 'head-title' }) +
+    // FF1: a Free page keeps its Pro clause numbers (4.1, 5.2, 6.6 ...), so the head says which Pro page it is.
+    (ctx.free && P.theme.pagelist?.PRO?.includes(ctx.id) ? t(P, { f: 'm', right: g.right, base: g.headBase, size: 12, c: 'quiet', h: `Pro page ${P.theme.pagelist.PRO.indexOf(ctx.id) + 1}` }) : '');
 }
 export function fwFoot(P, o = {}) {
   const { g, ctx, theme } = P, mid = ctx.free ? 'Made with UI L4B' : ctx.secName;
@@ -233,7 +241,7 @@ const LITERAL = [
   ['Written after every incident, within five days.', DOC], ['What changed, what it fixes, what to update.', DOC], ['The month\'s uptime against the promise.', DOC],
   ['Every endpoint, with a request and a reply.', DOC], ['For buyers and their auditors.', DOC], ['One page a month, newest first.', DOC],
   ['Delivery time by percentile: Ink before, the field after, a dashed target.', 'A reading by step: Ink before, the field after, a dashed target.'],
-  ['Delivery time by percentile.', 'A reading by step.'], ['Sydney, p99 1,840 ms', 'Site A, peak 1,840 ms'], ['Sydney is back inside its target.', 'Site A is back inside its target.'],
+  ['Delivery time by percentile, in ms.', 'A reading by step, in ms.'], ['Delivery time by percentile.', 'A reading by step.'], ['Sydney, p99 1,840 ms', 'Site A, peak 1,840 ms'], ['Sydney is back inside its target.', 'Site A is back inside its target.'],
   ['The incident report, A4 at 1:2.', 'The report, A4 at 1:2.'], ['An incident report at 1:4.', 'A report at 1:4.'],
   ['Incident report, A4, at 1:2.', 'Report, A4, at 1:2.'], ['A4 incident report', 'A4 report'], ['an incident report cover', 'a report cover'],
   ['Readings are set in Martian Mono so the digits line up.', 'Readings are set in the mono face so the digits line up.'],

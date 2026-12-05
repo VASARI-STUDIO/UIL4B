@@ -3,8 +3,8 @@
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { logo } from '../../08_v2_book/lib/blocks.js';
-import { mix, rgbText, contrast, oklch, ratioText } from '../../08_v2_book/lib/tones.js';
-import { rect, t, hr, kit, C, tn, clause, rows, fwFrame, fieldOf, fieldList, SEC, mark, markFor, meter, fmtN } from './tokens.js';
+import { mix, rgbText, contrast, oklch, ratioText, ramp } from '../../08_v2_book/lib/tones.js';
+import { rect, t, hr, kit, C, tn, clause, rows, fwFrame, fieldOf, fieldList, brandFields, SEC, mark, markFor, meter, fmtN } from './tokens.js';
 
 // Logos carry their own type sizes, so the audit skips them (data-nocheck).
 export const lg = (P, kind, o) => logo(P, kind, o).replace('class="a lg"', 'class="a lg" data-nocheck');
@@ -21,7 +21,7 @@ export function photoSlot(P, { x, y, w, h, id, field, label, desk }) {
     return rect(P, { x, y, w, h, st: 'overflow:hidden', html: `<img src="${src}" alt="" style="display:block;width:100%;height:100%;object-fit:cover">` });
   }
   // no photograph yet: the drawn on-call desk (a real photo with the same id replaces it)
-  if (desk) return rect(P, { x, y, w, h, st: 'overflow:hidden', bd: 'ink', html: deskSvg(w, h, desk.shape, desk.crop) });
+  if (desk) return rect(P, { x, y, w, h, st: 'overflow:hidden', bd: 'ink', html: deskSvg(w, h, desk.shape, desk.crop, desk.hi) });
   const bg = mix(field || C.stone, C.paper, 0.45), T = tn(bg), tw = Math.round(label.length * 8.4 + 24);
   const svg = `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><line x1="0" y1="0" x2="${w}" y2="${h}" stroke="${T.hair}"/><line x1="${w}" y1="0" x2="0" y2="${h}" stroke="${T.hair}"/></svg>`;
   let s = rect(P, { x, y, w, h, bg, bd: 'ink', html: svg });
@@ -50,17 +50,19 @@ function heatCells(o) {
     const v = Math.max(bulk, tl, plume) * (0.75 + 0.25 * hash(c, r, o.seed || 1));
     if (v * gain < steps[steps.length - 1] * 0.6) continue;
     const q = steps.reduce((best, s) => (Math.abs(s - v * gain) < Math.abs(best - v * gain) ? s : best), steps[steps.length - 1]);
-    svg += `<rect x="${c * o.cell}" y="${r * o.cell}" width="${o.cell}" height="${o.cell}" fill="${mix(o.lo, o.hi, q)}"/>`;
+    svg += `<rect x="${c * o.cell}" y="${r * o.cell}" width="${o.cell}" height="${o.cell}" fill="${o.tint ? o.tint[steps.indexOf(q)] : mix(o.lo, o.hi, q)}"/>`; // R5c: o.tint = one ramp hex per step (darkest first), so a strip draws the sheet's steps, not a blend
   }
   return { svg, cols, rowsN };
 }
 
 // ---- the on-call desk, drawn: a window, a monitor showing the delivery heatmap, a mug. Ink line on Stone, 640 by 480 units.
 // shape: the heatmap shape (artefact.heat.after). crop: null for the whole desk, or { cx, cy, vw } to zoom on a part (the view keeps the slot's ratio).
-export function deskSvg(w, h, shape, crop) {
+// R5g: a heat strip on Ink drawn in one field's own ramp, brightest first (the field, then its darker steps), so a picture of a reading wears one job colour, not Butter.
+export const inkTint = (hex) => { const R = ramp(hex); return [0, 1, 2, 3, 4].map((k) => R.steps[Math.min(9, R.best + k)].hex); };
+export function deskSvg(w, h, shape, crop, hi) {
   const ink = C.ink, paper = C.paper, sw = 3;
   const vw = crop ? crop.vw : 640, vh = crop ? vw * h / w : 480, vx = crop ? crop.cx - vw / 2 : 0, vy = crop ? crop.cy - vh / 2 : 0;
-  const hm = heatCells({ ...shape, w: 248, h: 152, cell: 8, hi: C.butter, lo: ink, seed: 7 });
+  const hm = heatCells({ ...shape, w: 248, h: 152, cell: 8, hi: hi || C.butter, lo: ink, seed: 7, tint: hi ? inkTint(hi) : undefined });
   const st = `fill="none" stroke="${ink}" stroke-width="${sw}" stroke-linejoin="round" stroke-linecap="round"`;
   let d = `<rect x="-400" y="-300" width="1500" height="1100" fill="${C.stone}"/>`;
   // the window: frame, glass, one mullion and a transom, a sun and the roofs of the next street, and the sill
@@ -138,30 +140,40 @@ export function proportion(theme, size, ctx) {
   let s = '';
   treemap(cs, sx, sy, sw, sh).forEach(({ c, x, y, w, h }) => {
     const hex = c.hex.toUpperCase(), Tc = tn(hex);
-    s += rect(P, { x, y, w, h, bg: hex, bd: hex === C.paper ? 'hair' : null });
+    // R5g: Ink is type, never a black field: its cell is Paper with a hairline and carries Ink type (a reading and the mark), so the share is shown as what Ink does.
+    const asType = hex === C.ink;
+    s += rect(P, { x, y, w, h, bg: asType ? C.paper : hex, bd: asType ? 'ink' : hex === C.paper ? 'hair' : null });   // FF1: a 1 px Ink outline on the Ink cell, so Ink 15 separates from Paper 40
+    if (asType) {
+      const big = w >= 200;
+      s += t(P, { f: 'd', x: x + 12, y: y + 56, w: w - 24, size: big ? 48 : 24, line: big ? 48 : 32, wt: theme.type.displayWeight, ls: -0.02, c: C.ink, h: '310 ms' });
+      s += lg(P, 'symbol', { x: x + 12, y: y + h - 12 - 24, h: 24, fg: C.ink, id: 'pi' });
+    }
     if (hex === C.paper) {
       // the text page: head hairline, the mark, three blocks of ruled text, the foot hairline
       s += hr(P, x + 24, y + 56, w - 48, 'ink') + lg(P, 'symbol', { x: x + 24, y: y + 16, h: 32, fg: C.ink, id: 'pp' });
       [0, 1, 2].forEach((b) => { const by = y + 96 + b * Math.round((h - 192) / 3); s += rect(P, { x: x + 24, y: by, w: Math.round((w - 48) * 0.4), h: 4, bg: C.ink }); for (let l = 0; l < 5; l++) s += hr(P, x + 24, by + 20 + l * 12, l === 4 ? Math.round((w - 48) * 0.6) : w - 48, 'hair'); });
       s += hr(P, x + 24, y + h - 40, w - 48, 'ink');
     }
-    const label = hex === C.ink ? Tc.ink : Tc.ink, fit = w >= 16 + 7.3 * c.name.length;
-    if (hex !== C.paper) s += t(P, { f: 'm', x: x + 12, y: y + 12, size: 12, c: label, h: fit ? c.name : String(c.sh) });
+    const cap = asType ? `${c.name}, as type` : c.name, label = asType ? C.ink : Tc.ink, fit = w >= 16 + 7.3 * cap.length;
+    if (hex !== C.paper) s += t(P, { f: 'm', x: x + 12, y: y + 12, size: 12, c: label, h: fit ? cap : String(c.sh) });
   });
   s += rect(P, { x: sx, y: sy, w: sw, h: sh, bd: 'ink' });
   const lx = a4 ? g.col(0) : g.col(9), lw = a4 ? g.inner : g.span(3), ly = a4 ? sy + sh + 24 : 96;
   s += t(P, { f: 'm', x: lx, y: ly, w: lw, size: 12, c: 'quiet', h: B.copy.spread });
-  const pitch = a4 ? 40 : 52, y0 = ly + (a4 ? 40 : 56);
+  const pitch = a4 ? 40 : 52, y0 = ly + 16 * Math.ceil(String(B.copy.spread).length * 8.4 / lw) + 8; // R5g: the caption sets the first rule
   s += hr(P, lx, y0, lw, 'ink');
+  // FF1: a key line that wraps to two lines (the new "Chapter. Job on a document." wording) takes a taller row on 16:9, so it never meets the rule under it
+  let acc = 0;
   cs.forEach((c, i) => {
-    const y = y0 + 1 + i * pitch, hex = c.hex.toUpperCase();
-    s += rect(P, { x: lx, y: y + (pitch - 24) / 2, w: 24, h: 24, bg: hex, bd: hex === C.paper ? 'ink' : 'hair' });
+    const rowH = !a4 && String(c.role).length * 5.9 > lw - 36 ? pitch + 16 : pitch, y = y0 + 1 + acc, hex = c.hex.toUpperCase();
+    acc += rowH;
+    s += rect(P, { x: lx, y: y + (rowH - 24) / 2, w: 24, h: 24, bg: hex, bd: hex === C.paper ? 'ink' : 'hair' });
     if (a4) {
       s += t(P, { x: lx + 40, base: y + pitch / 2 + 4, size: g.body.size, wt: 500, h: c.name }) + t(P, { x: g.col(2), base: y + pitch / 2 + 4, size: 12, c: 'quiet', h: c.role }) + t(P, { f: 'm', right: lx + lw, base: y + pitch / 2 + 4, size: 12, h: `${Math.round((c.sh / tot) * 100)}` });
     } else {
       s += t(P, { x: lx + 36, y: y + 6, size: 16, wt: 500, h: c.name }) + t(P, { f: 'm', right: lx + lw, y: y + 10, size: 12, h: `${Math.round((c.sh / tot) * 100)}` }) + t(P, { x: lx + 36, y: y + 30, w: lw - 36, size: 12, c: 'quiet', h: c.role });
     }
-    s += hr(P, lx, y + pitch - 1, lw, 'hair');
+    s += hr(P, lx, y + rowH - 1, lw, 'hair');
   });
   return fwFrame(P, s, { sz: g.lead.size });
 }
@@ -170,7 +182,9 @@ export function proportion(theme, size, ctx) {
 export function system(theme, size, ctx) {
   const P = kit(theme, size, ctx, theme.ground), g = P.g, a4 = g.a4, R = theme.roles, K = theme.brand.copy.roles, pad = 24, rh = a4 ? 26 : 30, ph = a4 ? 464 : 552;
   const rows = [['surface', 'Surface', 'surface'], ['raised', 'Raised', 'raised'], ['sunken', 'Sunken', 'sunken'], ['text', 'Text', 'text'], ['textSoft', 'Text soft', 'text-soft'], ['quiet', 'Quiet', 'quiet'], ['border', 'Border', 'border'], ['focus', 'Focus', 'focus'], ['action', 'Action', 'action'], ['actionLabel', 'Action label', 'action-label'], ['success', 'Success', 'success'], ['warning', 'Warning', 'warning'], ['danger', 'Danger', 'danger']];
-  const against = { text: 'surface', textSoft: 'surface', quiet: 'surface', success: 'surface', warning: 'surface', danger: 'surface', actionLabel: 'action' };
+  // R5c: every row carries a ratio. The three grounds are read against the text, every other role against the surface (borders, focus and action are 3:1 non-text), the action label on the action.
+  const against = { surface: 'text', raised: 'text', sunken: 'text', text: 'surface', textSoft: 'surface', quiet: 'surface', border: 'surface', focus: 'surface', action: 'surface', actionLabel: 'action', success: 'surface', warning: 'surface', danger: 'surface' };
+  const vsText = new Set(['surface', 'raised', 'sunken']);
   let s = '';
   [['light', R.light], ['dark', R.dark]].forEach(([key, roles], i) => {
     const ax = a4 ? g.col(0) : g.col(i * 6), aw = a4 ? g.inner : g.span(6), ay = a4 ? g.liveTop + i * (ph + 24) : g.liveTop;
@@ -185,7 +199,7 @@ export function system(theme, size, ctx) {
       const y = hy + 25 + j * rh, hex = roles[k], base = y + rh / 2 + 5;
       s += rect(P, { x: ix, y: y + (rh - 16) / 2, w: 16, h: 16, bg: hex, bd: T.hair });
       s += t(P, { x: ix + cx[0], base, size: 12, wt: 500, c: T.ink, h: label }) + t(P, { f: 'm', x: ix + cx[1], base, size: 12, c: T.quiet, h: `--${token}` });
-      if (against[k]) s += t(P, { f: 'm', x: ix + cx[2], base, size: 12, c: T.ink, h: ratioText(hex, roles[against[k]]) + (k === 'actionLabel' ? ` ${K.on} ${rows[8][1].toLowerCase()}` : '') });
+      if (against[k]) s += t(P, { f: 'm', x: ix + cx[2], base, size: 12, c: T.ink, h: ratioText(hex, roles[against[k]]) + (k === 'actionLabel' ? ` ${K.on} ${rows[8][1].toLowerCase()}` : vsText.has(k) ? ' vs text' : k === 'border' ? ' divider' : k === 'focus' ? ' ring, 2 px' : '') });
       s += t(P, { f: 'm', right: ix + iw, base, size: 12, c: T.ink, h: hex.toUpperCase() });
       s += hr(P, ix, y + rh - 1, iw, T.hair);
     });
@@ -203,9 +217,23 @@ export function system(theme, size, ctx) {
 export function palette(theme, size, ctx) {
   const P = kit(theme, size, ctx, theme.ground), g = P.g, a4 = g.a4, B = theme.brand, Wl = B.artefact.wall, mat = Object.values(B.material);
   const ww = a4 ? g.inner : g.span(9), u = ww / Wl.cols, wh = u * Wl.rows, wx = g.col(0), wy = 96, tp = a4 ? 8 : 10;
+  // BF1: a branded book draws only the customer's own colours and keys one row per colour (no Fernhook field names, no repeated or invented rows).
+  const br = !!theme.source, up = (h) => h.toUpperCase(), bf = br ? brandFields(theme.colours, C.ink, C.paper) : [];
+  let brKey = null, pool = bf;
+  if (br) {
+    const seen = new Set(), cols = theme.colours.filter((c) => !seen.has(up(c.hex)) && seen.add(up(c.hex))), mid = cols.filter((c) => up(c.hex) !== C.ink && up(c.hex) !== C.paper);
+    const ord = [...mid.filter((c) => bf.includes(up(c.hex))), ...mid.filter((c) => !bf.includes(up(c.hex)))];
+    brKey = ord.map((c, i) => ({ hex: up(c.hex), name: c.name, mat: c.role, n: String(i + 1) }));
+    const gr = cols.find((c) => up(c.hex) === C.paper), ik = cols.find((c) => up(c.hex) === C.ink);
+    if (gr) brKey.push({ hex: C.paper, name: gr.name, mat: gr.role, n: 'P' });
+    if (ik) brKey.push({ hex: C.ink, name: ik.name, mat: ik.role, n: 'I' });
+    // a brand with no light colour besides its ground (a dark accent) lands its own accent and its ground, never a made-up grey
+    if (!pool.length) pool = [...mid.map((c) => up(c.hex)), C.paper];
+  }
+  const wallField = (slot) => (pool.length ? pool[slot % pool.length] : fieldList()[slot]);
   let s = rect(P, { x: wx, y: wy, w: ww, h: wh, bg: C.paper });
   Wl.panels.forEach(([slot, px, py, pw, ph, tex], i) => {
-    const field = fieldList()[slot], T = tn(field), X = px * u, Y = py * u, Wd = pw * u, H = ph * u, line = (x1, y1, x2, y2, op = 0.6) => `<line x1="${x1.toFixed(1)}" y1="${y1}" x2="${x2.toFixed(1)}" y2="${y2}" stroke="${T.ink}" stroke-opacity="${op}"/>`;
+    const field = wallField(slot), T = tn(field), X = px * u, Y = py * u, Wd = pw * u, H = ph * u, line = (x1, y1, x2, y2, op = 0.6) => `<line x1="${x1.toFixed(1)}" y1="${y1}" x2="${x2.toFixed(1)}" y2="${y2}" stroke="${T.ink}" stroke-opacity="${op}"/>`;
     let tx = '';
     if (tex === 'lines') {
       if (slot === 0) [36, 36, 52].reduce((xr, w2) => { tx += line(xr - w2, H / 2, xr, H / 2); return xr - w2 - 20; }, Wd - 16);
@@ -228,19 +256,19 @@ export function palette(theme, size, ctx) {
       for (let k = 0; k < n; k++) { const yy = y0 + k * pc; tx += `<rect x="16.5" y="${yy - 4.5}" width="9" height="9" fill="none" stroke="${T.ink}" stroke-opacity=".6"/>` + (k < n - 1 ? `<path d="M18.5 ${yy} L20.5 ${yy + 2} L24 ${yy - 3}" fill="none" stroke="${T.ink}" stroke-opacity=".8"/>` : '') + line(36, yy, Wd - 16 - 20 * hash(k, 9, 4), yy); }
     }
     s += rect(P, { x: wx + X, y: wy + Y, w: Wd, h: H, bg: field, bd: 'ink', html: tx ? `<svg width="${Wd}" height="${H}" viewBox="0 0 ${Wd} ${H}">${tx}</svg>` : '' });
-    if (slot === 0) s += lg(P, 'lockup', { x: wx + X + 44, y: wy + Y + (H - 24) / 2, h: 24, fg: C.ink, id: 'wl' });
-    s += rect(P, { x: wx + X + 8, y: wy + Y + 8, w: 24, h: 24, bg: C.paper }) + t(P, { f: 'm', x: wx + X + 8, y: wy + Y + 12, w: 24, ta: 'center', size: 12, c: C.ink, h: String(i + 1) });
+    if (slot === 0) s += lg(P, 'lockup', { x: wx + X + 44, y: wy + Y + (H - 24) / 2, h: 24, fg: br ? T.ink : C.ink, id: 'wl' });
+    s += rect(P, { x: wx + X + 8, y: wy + Y + 8, w: 24, h: 24, bg: C.paper }) + t(P, { f: 'm', x: wx + X + 8, y: wy + Y + 12, w: 24, ta: 'center', size: 12, c: C.ink, h: br ? (brKey.find((k) => k.hex === up(field))?.n ?? '') : String(i + 1) });
   });
   s += rect(P, { x: wx, y: wy, w: ww, h: wh, bd: 'ink' });
   const dy = wy + wh + 16;
   s += t(P, { f: 'm', x: wx, y: dy + 8, w: ww, size: 12, c: 'quiet', h: B.copy.wallNote });
   // the key: every colour in panel order, its one job and its values
-  const key = [...Wl.panels.map(([slot], i) => ({ hex: fieldList()[slot], name: fieldName(theme, slot), mat: B.material[fieldName(theme, slot)] || mat[slot] || 'Painted finish', n: String(i + 1) })),{ hex: C.paper, name: theme.colours.find((c) => c.hex.toUpperCase() === C.paper)?.name || 'Paper', mat: B.material.Paper, n: 'P' }, { hex: C.ink, name: theme.colours.find((c) => c.hex.toUpperCase() === C.ink)?.name || 'Ink', mat: B.material.Ink, n: 'I' }];
-  const kx = a4 ? g.col(0) : g.col(9), kw = a4 ? g.inner : g.span(3), ky = a4 ? dy + 56 : 96, kp = a4 ? 58 : 64;
+  const key = brKey || [...Wl.panels.map(([slot], i) => ({ hex: fieldList()[slot], name: fieldName(theme, slot), mat: B.material[fieldName(theme, slot)] || mat[slot] || 'Painted finish', n: String(i + 1) })),{ hex: C.paper, name: theme.colours.find((c) => c.hex.toUpperCase() === C.paper)?.name || 'Paper', mat: B.material.Paper, n: 'P' }, { hex: C.ink, name: theme.colours.find((c) => c.hex.toUpperCase() === C.ink)?.name || 'Ink', mat: B.material.Ink, n: 'I' }];
+  const kx = a4 ? g.col(0) : g.col(9), kw = a4 ? g.inner : g.span(3), ky = a4 ? dy + 56 : 96, kp = a4 ? (key.length > 8 ? 54 : 58) : key.length > 8 ? 60 : 64;
   s += t(P, { f: 'm', x: kx, y: ky, size: 12, c: 'quiet', h: a4 ? 'Colour' : `Colour, ${B.copy.usedOn.toLowerCase()}` }) + t(P, { f: 'm', x: a4 ? g.col(3) : kx + 44, y: ky, size: 12, c: 'quiet', h: a4 ? B.copy.usedOn : '' }) + t(P, { f: 'm', right: kx + kw, y: ky, size: 12, c: 'quiet', h: a4 ? 'Hex, RGB' : 'Hex' });
   s += hr(P, kx, ky + 24, kw, 'ink');
   key.forEach((k, i) => {
-    const y = ky + 25 + i * kp, T = tn(k.hex), o = oklch(k.hex), hc = `${Math.round(o.h)} deg   C ${o.c.toFixed(3)}`;
+    const y = ky + 25 + i * kp, T = tn(k.hex), o = oklch(k.hex), hc = `H ${Math.round(o.h)}  C ${o.c.toFixed(3)}  Text ${contrast(T.ink, k.hex).toFixed(1)}:1`;
     s += rect(P, { x: kx, y: y + (kp - 32) / 2, w: 32, h: 32, bg: k.hex, bd: k.hex === C.paper ? 'ink' : 'hair' }) + t(P, { f: 'm', x: kx, y: y + (kp - 32) / 2 + 8, w: 32, ta: 'center', size: 12, c: T.ink, h: k.n });
     if (a4) s += t(P, { x: kx + 44, base: y + kp / 2 + 4, size: g.body.size, wt: 500, h: k.name }) + t(P, { x: g.col(3), base: y + kp / 2 + 4, size: g.body.size, h: k.mat }) + t(P, { f: 'm', right: kx + kw, base: y + kp / 2 + 4, size: 12, h: `${k.hex.toUpperCase()}  ${rgbText(k.hex)}` }) + t(P, { f: 'm', right: kx + kw, base: y + kp / 2 + 20, size: 12, c: 'quiet', h: hc });
     else s += t(P, { x: kx + 44, y: y + 4, size: 16, wt: 500, h: k.name }) + t(P, { x: kx + 44, y: y + 28, size: 12, c: 'quiet', h: k.mat }) + t(P, { f: 'm', right: kx + kw, y: y + 10, size: 12, h: k.hex.toUpperCase() }) + t(P, { f: 'm', x: kx + 44, y: y + 44, size: 12, c: 'quiet', h: hc });
@@ -259,13 +287,15 @@ export function misuse(theme, size, ctx) {
     // BL1b2: a branded book tests the customer's own mark (stretched, tilted, or in the wrong colour), not Fernhook's five bars.
     if (theme.source) { const sx = (!ok && ck.failScale) || 1, rot = (!ok && ck.failRot) || 0; mk = { w: Math.round(mh * sx), svg: `<div data-nocheck style="width:${mh}px;height:${mh}px;transform-origin:${sx > 1 ? '0' : '50%'} 50%;transform:rotate(${-rot}deg) scaleX(${sx})">${markFor(theme, mh, fg, `mc${Math.round(x)}${Math.round(y)}`)}</div>` }; }
     const { svg, w: bw } = mk;
-    let o = rect(P, { x, y, w, h, bg: field });
-    [[8, 8], [w - 17, 8], [8, h - 17], [w - 17, h - 17]].forEach(([cx, cy]) => { o += rect(P, { x: x + cx, y: y + cy + 4, w: 9, h: 1, bg: T.ink }) + rect(P, { x: x + cx + 4, y: y + cy, w: 1, h: 9, bg: T.ink }); });
+    // R5f: the one Paper tile (2.4.3 allows Ink on Paper) is a pass on the page ground, with a hairline; every other tile is the field.
+    const onPaper = ok && ck.passOn === 'paper', Tt = onPaper ? tn(C.paper) : T;
+    let o = rect(P, { x, y, w, h, bg: onPaper ? C.paper : field, bd: onPaper ? 'hair' : null });
+    [[8, 8], [w - 17, 8], [8, h - 17], [w - 17, h - 17]].forEach(([cx, cy]) => { o += rect(P, { x: x + cx, y: y + cy + 4, w: 9, h: 1, bg: Tt.ink }) + rect(P, { x: x + cx + 4, y: y + cy, w: 1, h: 9, bg: Tt.ink }); });
     const my = y + (a4 ? 40 : 36);
-    for (let k = 0; k <= 9; k++) o += rect(P, { x: x + 28, y: my + mh - (k * mh) / 9, w: k % 3 === 0 ? 8 : 4, h: 1, bg: T.ink });
+    for (let k = 0; k <= 9; k++) o += rect(P, { x: x + 28, y: my + mh - (k * mh) / 9, w: k % 3 === 0 ? 8 : 4, h: 1, bg: Tt.ink });
     o += rect(P, { x: x + 52, y: my, w: bw, h: mh, html: svg });
     const vx = x + 24, vy = y + h - 56;
-    o += t(P, { f: 'm', x: vx, y: vy, size: 12, wt: 400, c: T.ink, h: ok ? 'PASS' : 'FAIL' }) + t(P, { f: 'm', x: vx, y: vy + 20, size: 12, c: T.quiet, h: ok ? ck.pass : ck.fail });
+    o += t(P, { f: 'm', x: vx, y: vy, size: 12, wt: 400, c: Tt.ink, h: ok ? 'PASS' : 'FAIL' }) + t(P, { f: 'm', x: vx, y: vy + 20, size: 12, c: Tt.quiet, h: ok ? ck.pass : ck.fail });
     if (!ok) o += hr(P, x + 52, my + mh + 8, bw, T.ink, 1).replace('class="a hl"', 'class="a hl" data-x="1"');
     return o;
   };
@@ -289,7 +319,7 @@ export function who(theme, size, ctx) {
   const facts = A.facts, C2 = B.copy;
   const fx = g.col(0), fy = 96, fw = a4 ? g.inner : g.span(8), rw = a4 ? 440 : 550, rh = rw * 0.8, fh = a4 ? 24 + 36 + rh + 56 : 552;
   let s = rect(P, { x: fx, y: fy, w: fw, h: fh, bg: field });
-  s += t(P, { f: 'm', x: fx + 24, y: fy + 16, size: 12, c: T.ink, h: `Architecture, ${A.site}. ${C2.archLabel}.` });
+  s += t(P, { f: 'm', x: fx + 24, y: fy + 16, size: 12, c: T.ink, h: `Architecture${theme.source ? '' : ' on 18 November'}, ${A.site}. ${C2.archLabel}.` });
   const rx = fx + 24, ry = fy + 48, bw = 120, bh = 52, pad = 8;
   // Each service is a box on the plot; the arrows join the box edges (the line from centre to centre, clipped to the two boxes).
   const boxes = A.mics.map(([name, qx, qy, ms]) => ({ name, ms, x: Math.round(Math.min(Math.max(qx * rw - bw / 2, pad), rw - pad - bw)), y: Math.round(qy * rh - bh / 2) }));
