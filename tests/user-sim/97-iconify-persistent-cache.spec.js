@@ -110,7 +110,12 @@ async function switchPacks(page) {
   }
 }
 
-/** The cells the grid reveals on its own: four pages of 120, then it shows a "Show more icons" button. */
+/**
+ * The depth each load scrolls the grid to: four pages of 120. The grid has no page cap and looks 600px
+ * ahead of the window, so a load can run past this before the scroll returns to the top; a cached
+ * load, whose pages arrive at once, often does (680 against 480). revealToDepth returns the depth
+ * actually reached, and the tranche bound below only holds a reload to zero when it went no deeper.
+ */
 const REVEAL_DEPTH = 480
 
 /**
@@ -136,6 +141,7 @@ async function revealToDepth(page) {
     return count
   }, { timeout: 20000, intervals: [250] }).toBeGreaterThanOrEqual(REVEAL_DEPTH)
   await page.evaluate(() => window.scrollTo(0, 0))
+  return page.locator('.ig .ic').count()
 }
 
 test('reloading /create/icons twice and switching packs sends the catalogue once', async ({ browser }) => {
@@ -149,7 +155,9 @@ test('reloading /create/icons twice and switching packs sends the catalogue once
 
   await go(page, '/create/icons')
   await paint(page)
-  await revealToDepth(page)
+  // The deepest any load has revealed: a reload that goes deeper shows cells no earlier load drew.
+  let deepest = await revealToDepth(page)
+  let wentDeeper = false
   await settle(page)
   await switchPacks(page)
   await settle(page)
@@ -171,7 +179,10 @@ test('reloading /create/icons twice and switching packs sends the catalogue once
     const seen = urls.length
     await reload(page, '/create/icons')
     await paint(page)
-    await revealToDepth(page)
+    const depth = await revealToDepth(page)
+    const deeper = depth > deepest
+    deepest = Math.max(deepest, depth)
+    wentDeeper ||= deeper
     await settle(page)
     await switchPacks(page)
     await settle(page)
@@ -183,11 +194,15 @@ test('reloading /create/icons twice and switching packs sends the catalogue once
     // debounce fired, which depends on the order the packs landed (the network
     // decides it on load 1, the cache on load 2), so a reload could ask for a
     // tranche load 1 never did (3 failures in 7 runs, one solar.json each time).
-    // Tranches are now fixed slices of their pack, so the count is exactly zero.
-    expect(batch, `load ${n} sent glyph tranches load 1 already had: ${asked}`).toBeLessThanOrEqual(MAX_NEW_TRANCHES)
+    // Tranches are now fixed slices of their pack, so the count is exactly zero,
+    // unless this load revealed cells past any earlier one: those need tranches no
+    // earlier load had. Repeats are still caught below, whatever the depth.
+    if (!deeper) expect(batch, `load ${n} (${depth} cells) sent glyph tranches load 1 already had: ${asked}`).toBeLessThanOrEqual(MAX_NEW_TRANCHES)
   }
-  expect(urls.length - afterFirst, 'across both reloads, nothing at all')
-    .toBeLessThanOrEqual(2 * MAX_NEW_TRANCHES)
+  if (!wentDeeper) {
+    expect(urls.length - afterFirst, 'across both reloads, nothing at all')
+      .toBeLessThanOrEqual(2 * MAX_NEW_TRANCHES)
+  }
   expect(new Set(urls).size, 'no URL was asked for twice, a tranche included, across reloads and pack switches')
     .toBe(urls.length)
   await ctx.close()
