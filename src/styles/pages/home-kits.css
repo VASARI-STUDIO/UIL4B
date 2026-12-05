@@ -10,14 +10,14 @@
 .kb-sw[data-plan="free"] { background: rgba(239, 238, 234, .11); }
 .kb-sw-thumb { position: absolute; z-index: 0; left: 2px; top: 2px; bottom: 2px; width: calc(50% - 2px); border-radius: 10px; background: #EFEEEA; transition: transform 400ms cubic-bezier(.16, 1, .3, 1); }
 .kb-sw[data-plan="free"] .kb-sw-thumb { transform: translateX(100%); }
-.kb-sw-b { position: relative; z-index: 1; min-height: var(--h); padding: 0 12px; border: 0; border-radius: 10px; background: transparent; color: rgba(239, 238, 234, .66); font-size: 13px; font-weight: 500; line-height: 1; transition: color 150ms ease; }
+.kb-sw-b { position: relative; z-index: 1; min-height: var(--h); padding: 0 12px; border: 0; border-radius: var(--btn-radius); background: transparent; color: rgba(239, 238, 234, .66); font-size: 13px; font-weight: 500; line-height: 1; transition: color 150ms ease; }
 .kb-sw-b[aria-pressed="true"] { color: #0B0C0E; }
 @media (hover: hover) { .kb-sw-b[aria-pressed="false"]:hover { color: #EFEEEA; } }
 .kb-sw-b:focus-visible { outline: 2px solid #EFEEEA; outline-offset: 3px; }
 .kb-sw-b[aria-pressed="true"]:focus-visible { outline-color: #0B0C0E; outline-offset: -4px; }
 .kb-sw--lg { --h: 44px; width: 160px; border-radius: 14px; }
 .kb-sw--lg .kb-sw-thumb { border-radius: 12px; }
-.kb-sw--lg .kb-sw-b { border-radius: 12px; font-size: 14px; }
+.kb-sw--lg .kb-sw-b { border-radius: var(--btn-radius); font-size: 14px; }
 
 /* Lock treatment: on thumbnails and sheet tiles only. The big page never locks (Free moves to the nearest Free page). */
 .kb-lk { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; background: rgba(6, 6, 7, .34); -webkit-backdrop-filter: blur(5px); backdrop-filter: blur(5px); opacity: 0; pointer-events: none; transition: opacity 150ms ease; }
