@@ -15,7 +15,7 @@
 import { EXPORT_DOCUMENT_URL, documentDesign } from './exportDocument.js'
 
 export const ERROR_LINES = Object.freeze({
-  'signed-out': 'You’re signed out. Sign in again, then export.',
+  'signed-out': 'You’re signed out. Log in again, then export.',
   unknown: 'That theme or file isn’t available. Pick another and try again.',
   'invalid-project': 'This project can’t be exported yet. Check its colours and fonts, then try again.',
   'pro-required': 'We couldn’t find a Pro plan on this account, so this file wasn’t made.',
@@ -24,7 +24,7 @@ export const ERROR_LINES = Object.freeze({
   // 422s: trying again gives the same answer, so these lines say what to change instead.
   'low-contrast': 'Some text in this theme would be too hard to read in these colours. Change a colour or pick another theme.',
   'font-missing': 'This theme couldn’t load one of the project’s fonts. Pick another font or theme.',
-  'build-failed': 'That file didn’t build. Try again.',
+  'build-failed': 'That file didn’t build.',
   network: 'The file couldn’t be made. Check your connection and try again.',
 })
 

@@ -10,11 +10,11 @@ export const UI_KIT_PAGES = 25
 export const GUIDELINES_PAGES = 33
 // A guidelines-only theme writes twelve of the guidelines pages (the engine's list keeps their order).
 export const GUIDELINES_ONLY_PAGES = 12
-// A guideline kit (v2) declares its own page list: Pro draws all of it, any other plan its Free edition (KIT_FREE_PAGES pages).
-// Both are checked against each kit's lists (v2PageCounts) by tests/unit/export-theme-picker.test.js, so a change to a kit's FREE
-// list fails there until KIT_FREE_PAGES matches it. Every count in the dialog's copy reads these two.
-export const KIT_PRO_PAGES = Object.freeze({ '38-foundry': 31, '39-dispatch': 31, '40-doorlist': 33, '41-harvest': 30, '42-fieldwork': 34 })
-export const KIT_FREE_PAGES = 12
+// A guideline kit (v2) declares its own page lists: Pro draws all of PRO, any other plan the kit's FREE list (its Free edition).
+// Both counts are checked against each kit's lists (v2PageCounts) by tests/unit/export-theme-picker.test.js, so a change to a kit's
+// lists fails there until these tables match it. Every count in the dialog's copy reads these two.
+export const KIT_PRO_PAGES = Object.freeze({ '38-foundry': 32, '39-dispatch': 31, '40-doorlist': 33, '41-harvest': 30, '42-fieldwork': 35 })
+export const KIT_FREE_PAGES = Object.freeze({ '38-foundry': 7, '39-dispatch': 12, '40-doorlist': 12, '41-harvest': 12, '42-fieldwork': 7 })
 
 const SAMPLE = Object.freeze({
   '01-presentation': ['Kerbside', '16:9'],
@@ -56,7 +56,12 @@ export const PICKER_THEMES = Object.freeze(OFFERED_THEMES.map((t) => Object.free
   shape: (SAMPLE[t.id] || [t.name, '16:9'])[1],
   free: !isThemeExportPro('ui-kit', t.id),
   guidePages: entryHasRow(t, 'ui-kit') ? GUIDELINES_PAGES : t.v2 ? KIT_PRO_PAGES[t.id] : GUIDELINES_ONLY_PAGES,
+  // A guideline kit's Free edition, in pages (null for any other theme).
+  freePages: t.v2 ? KIT_FREE_PAGES[t.id] : null,
 })))
+
+/** "a" or "an" before a page count read aloud: an 8-page, an 11-page, an 18-page, a 7-page, a 12-page. */
+export const countArticle = (n) => (/^8/.test(String(n)) || n === 11 || n === 18 ? 'an' : 'a')
 
 export const pickerTheme = (id) => PICKER_THEMES.find((t) => t.id === id) || PICKER_THEMES[0]
 
@@ -91,10 +96,34 @@ export const freeThemeNames = (fileId) => {
 /** The offered guideline kits with a Free edition, by name: "Fieldwork", or "Foundry and Fieldwork". */
 export const freeEditionKitNames = () => andList(PICKER_THEMES.filter((t) => t.v2 && t.freeEdition).map((t) => t.name))
 
-/** The sentence naming them, worded to need no plural: "Free accounts get a 12-page edition of Fieldwork." ('' when no kit is offered). */
+/**
+ * The Free kits with their page counts; kits of one count share it: "7-page editions of Foundry and Fieldwork", or "a 7-page edition
+ * of Foundry and a 12-page edition of Fieldwork" when they differ ('' when no kit is offered).
+ */
+export const freeEditionKitList = () => {
+  const byCount = new Map()
+  for (const t of PICKER_THEMES.filter((k) => k.v2 && k.freeEdition)) byCount.set(t.freePages, [...(byCount.get(t.freePages) || []), t.name])
+  return andList([...byCount].map(([n, names]) => (names.length > 1
+    ? `${n}-page editions of ${andList(names)}`
+    : `${countArticle(n)} ${n}-page edition of ${names[0]}`)))
+}
+
+/** The sentence naming them: "Free accounts get 7-page editions of Foundry and Fieldwork." ('' when no kit is offered). */
 export const freeEditionKitLine = () => {
-  const names = freeEditionKitNames()
-  return names ? `Free accounts get a ${KIT_FREE_PAGES}-page edition of ${names}.` : ''
+  const list = freeEditionKitList()
+  return list ? `Free accounts get ${list}.` : ''
+}
+
+/**
+ * What a Free account gets in place of a Pro template, as one sentence. The guidelines name the templates free in every page and the
+ * kits with a Free edition ("Free accounts get Label and Swiss Field in full, plus 7-page editions of Foundry and Fieldwork."); the UI kit names the templates it is free in ("Free accounts get Standards."). '' when nothing is free.
+ */
+export const freeInPlaceLine = (fileId) => {
+  const full = freeThemeNames(fileId)
+  const editions = themedFile(fileId)?.row === 'slides' ? freeEditionKitList() : ''
+  if (full && editions) return `Free accounts get ${full} in full, plus ${editions}.`
+  const only = full || editions
+  return only ? `Free accounts get ${only}.` : ''
 }
 
 /** The themes whose guidelines are free, by name: "Label, Swiss Field and Flyleaf". */
@@ -114,6 +143,26 @@ const THEMED_ZIP_SUFFIX = Object.freeze({ 'guidelines-png': '-png' })
 export const themedZipName = (project, fileId, themeId) => (
   Object.hasOwn(THEMED_ZIPS, fileId) ? fileName(project, `${THEMED_ZIPS[fileId]}-${themeId}${THEMED_ZIP_SUFFIX[fileId] || ''}`, 'zip') : ''
 )
+
+/**
+ * What a downloaded zip holds, worded to finish "The zip holds ...": "12 pages as HTML", "the brand book as HTML, light and dark".
+ * '' for a file that does not come as a zip (a PDF opens in the print window; code files are single files). A Pro account gets every
+ * guidelines page; any other plan gets the kit's Free edition when it has one (`freePages`), else all of them.
+ */
+export function zipHolds(file, themeId, isPro = false) {
+  const t = pickerTheme(themeId)
+  const pages = isPro ? t.guidePages : (t.freePages ?? t.guidePages)
+  switch (file) {
+    case 'kit': return `${UI_KIT_PAGES} pages, a code package and an example app`
+    case 'book-html': return 'the brand book as HTML, light and dark'
+    case 'book-png': return 'the brand book as PNG pages, light and dark'
+    case 'guidelines-html': return `${pages} pages as HTML`
+    case 'guidelines-png': return `${pages} pages as 2x PNG images`
+    case 'style-guide-html': return 'the style guide as HTML'
+    case 'app-bundle': return 'Figma variables, swatches and code tokens, in folders by app'
+    default: return ''
+  }
+}
 
 /** True when this file in this theme is free in every page (no Pro needed and no shorter edition). */
 export const themedFileIsFullFree = (fileId, themeId) => {
@@ -200,7 +249,7 @@ export function themeLines(kind, theme, { isPro = false } = {}) {
   if (kind === 'guidelines' && t.v2 && t.freeEdition) {
     return isPro
       ? { caption: `Cover and palette pages, ${t.shape}.`, desc: `The ${t.name} brand guidelines: ${t.guidePages} pages, ${t.shape}.` }
-      : { caption: `Cover and palette pages, ${t.shape}.`, desc: `The ${t.name} brand guidelines: ${KIT_FREE_PAGES} pages, ${t.shape}. Pro gets all ${t.guidePages}.` }
+      : { caption: `Cover and palette pages, ${t.shape}.`, desc: `The ${t.name} brand guidelines: ${t.freePages} pages, ${t.shape}. Pro gets all ${t.guidePages}.` }
   }
   if (kind === 'guidelines') return { caption: `Cover and palette pages, ${t.shape}.`, desc: `The ${t.name} brand guidelines: ${t.guidePages} pages, ${t.shape}.` }
   return { caption: `An app screen and the buttons page, ${t.shape}.`, desc: `The ${t.name} UI kit: ${UI_KIT_PAGES} pages, ${t.shape}, with a code package and an example app.` }

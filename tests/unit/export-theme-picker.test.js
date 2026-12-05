@@ -7,7 +7,7 @@ import { PRINT_CSP } from '../../api/_lib/exportThemeRoute.js'
 import { EXPORT_THEMES, OFFERED_THEMES } from '../../src/data/exportThemes.js'
 import { pageFileName, pageSvg } from '../../src/utils/pagesRaster.js'
 import { v2PageCounts, V2_THEME_IDS } from '../../api/_lib/exportThemes/v2/index.js'
-import { KIT_FREE_PAGES, KIT_PRO_PAGES, freeEditionKitLine, themeLines } from '../../src/config/exportThemePicker.js'
+import { KIT_FREE_PAGES, KIT_PRO_PAGES, countArticle, freeEditionKitLine, freeInPlaceLine, themeLines, zipHolds } from '../../src/config/exportThemePicker.js'
 import { startFor, FREE_START, pickIsFree, readLastTheme } from '../../src/config/dialogExport.js'
 
 test('the page counts the picker states are the engine\'s page lists', () => {
@@ -45,7 +45,7 @@ test('the guidelines of Label, Swiss Field and Flyleaf are free, and a free acco
     assert.equal(themedFileIsPro(file, '25-label'), false, file)
     assert.equal(themedFileIsPro(file, '27-swissfield'), false, file)
     assert.equal(themedFileIsPro(file, '33-flyleaf'), false, file)
-    assert.equal(defaultThemeId(false, file), '42-fieldwork', file)
+    assert.equal(defaultThemeId(false, file), '38-foundry', file)
   }
   assert.equal(defaultThemeId(false, 'kit'), '04-standards')
   assert.equal(defaultThemeId(false, 'book'), '01-presentation')
@@ -72,7 +72,7 @@ const SET_SQUARE = '34-set-square'
 const DISPATCH = '35-dispatch'  // Pro and guidelines only too
 const DOORLIST = '36-doorlist'  // the same
 const MARKET_DAY = '37-market-day'  // the same
-const V2_IDS = ['42-fieldwork']  // 38-foundry, 39-dispatch, 40-doorlist and 41-harvest are hidden
+const V2_IDS = ['38-foundry', '42-fieldwork']  // 39-dispatch, 40-doorlist and 41-harvest are hidden
 const CLASSIC_IDS = ['01-presentation', '02-poster', '03-broadsheet', '04-standards', '05-specimen', '06-studio', '07-spec', '08-monograph', '09-blueprint', '10-inuse']
 
 test('premium themes are the ten new ones that are Pro for the file, in id order, and never Label, Swiss Field or Flyleaf', () => {
@@ -95,7 +95,7 @@ test('the picker order is premium first, then the themes free for the file, then
   assert.deepEqual(ids('book'), [...PREMIUM_IDS, ...CLASSIC_IDS])
   // The same themes, none dropped or doubled, and the picker's own table order is untouched.
   for (const file of ['kit', 'guidelines', 'book']) assert.deepEqual([...ids(file)].sort(), pickerThemesFor(file).map((t) => t.id).sort(), file)
-  assert.equal(defaultThemeId(false, 'guidelines'), '42-fieldwork')
+  assert.equal(defaultThemeId(false, 'guidelines'), '38-foundry')
   assert.equal(defaultThemeId(false, 'kit'), '04-standards')
   assert.equal(defaultThemeId(true, 'kit'), '01-presentation')
 })
@@ -264,7 +264,7 @@ test('printInWindow returns false, and writes nothing, for no window, a closed w
 // Break: delete `hidden: true` from a theme in src/data/exportThemes.js, or build PICKER_THEMES from EXPORT_THEMES instead of OFFERED_THEMES.
 test('hidden themes are not in the picker for any file, and a stored hidden theme falls back', () => {
   const hidden = EXPORT_THEMES.filter((t) => t.hidden).map((t) => t.id)
-  for (const id of ['38-foundry', '39-dispatch', '40-doorlist', '41-harvest', '33-flyleaf']) assert.ok(hidden.includes(id), id)
+  for (const id of ['39-dispatch', '40-doorlist', '41-harvest', '33-flyleaf']) assert.ok(hidden.includes(id), id)
   for (const id of hidden) {
     assert.ok(!PICKER_THEMES.some((t) => t.id === id), id)
     for (const file of ['kit', 'book', 'guidelines', 'guidelines-html', 'guidelines-png', 'style-guide']) {
@@ -286,17 +286,28 @@ test('a Free account can take the Free edition of a guideline kit: not locked, l
   assert.equal(themedFileIsPro('kit', '42-fieldwork'), true, 'a kit theme has no UI kit')
   // Each kit declares its own page list; the dialog's counts are the kit's, for every kit the engine has (offered or not yet).
   assert.deepEqual(Object.keys(KIT_PRO_PAGES).sort(), [...V2_THEME_IDS].sort())
+  assert.deepEqual(Object.keys(KIT_FREE_PAGES).sort(), [...V2_THEME_IDS].sort())
   for (const id of V2_THEME_IDS) {
     const { pro, free } = await v2PageCounts(id)
     assert.equal(KIT_PRO_PAGES[id], pro, `${id} Pro pages`)
-    assert.equal(KIT_FREE_PAGES, free, `${id} Free pages`)
+    assert.equal(KIT_FREE_PAGES[id], free, `${id} Free pages`)
   }
-  assert.equal(themeLines('guidelines', '42-fieldwork').desc, `The Fieldwork brand guidelines: ${KIT_FREE_PAGES} pages, 16:9. Pro gets all 34.`)
-  assert.equal(themeLines('guidelines', '42-fieldwork', { isPro: true }).desc, 'The Fieldwork brand guidelines: 34 pages, 16:9.')
-  assert.equal(freeEditionKitLine(), `Free accounts get a ${KIT_FREE_PAGES}-page edition of Fieldwork.`)
+  // Each kit's own Free count: Foundry and Fieldwork draw 7 each.
+  assert.equal(themeLines('guidelines', '38-foundry').desc, 'The Foundry brand guidelines: 7 pages, 16:9. Pro gets all 32.')
+  assert.equal(themeLines('guidelines', '42-fieldwork').desc, `The Fieldwork brand guidelines: ${KIT_FREE_PAGES['42-fieldwork']} pages, 16:9. Pro gets all 35.`)
+  assert.equal(themeLines('guidelines', '42-fieldwork', { isPro: true }).desc, 'The Fieldwork brand guidelines: 35 pages, 16:9.')
+  assert.equal(freeEditionKitLine(), 'Free accounts get 7-page editions of Foundry and Fieldwork.')
+  // The lock line says, for each offered kit, its name and its Free page count; both come from the kit table.
+  const inPlace = freeInPlaceLine('guidelines')
+  for (const t of PICKER_THEMES.filter((x) => x.v2 && x.freeEdition)) {
+    assert.match(inPlace, new RegExp(`${KIT_FREE_PAGES[t.id]}-page editions? of [\\w ,]*\\b${t.name}\\b`), `${t.name}: ${inPlace}`)
+  }
+  assert.ok(inPlace.startsWith('Free accounts get ') && inPlace.endsWith('.'), inPlace)
+  assert.equal(freeInPlaceLine('kit'), `Free accounts get ${freeThemeNames('kit')}.`)
+  assert.deepEqual([7, 8, 11, 12, 18, 80].map(countArticle), ['a', 'an', 'an', 'a', 'an', 'an'])
   assert.equal(pickIsFree(FREE_START, '42-fieldwork'), true)
   assert.deepEqual(startFor(false, FREE_START, '42-fieldwork'), { pick: FREE_START, theme: '42-fieldwork' })
-  assert.equal(defaultThemeId(false, 'guidelines'), '42-fieldwork')
+  assert.equal(defaultThemeId(false, 'guidelines'), '38-foundry')
 })
 
 test('the PNG pages are named page-01.png and each page is well-formed SVG with the document CSS escaped', () => {
@@ -306,4 +317,18 @@ test('the PNG pages are named page-01.png and each page is well-formed SVG with 
   const svg = pageSvg({ css: '.a>.b{}', markup: '<section class="pg"></section>', width: 1280, height: 720 })
   assert.ok(svg.includes('.a&gt;.b{}') && svg.includes('width="1280"') && svg.includes('<foreignObject'))
   assert.equal(themedZipName('Lumen', 'guidelines-png', '38-foundry'), 'lumen-brand-guidelines-38-foundry-png.zip')
+})
+
+// What the dock says a downloaded zip holds. Break: make zipHolds ignore isPro (a Free account would be told a Pro page count), or
+// return a string for a file that is not a zip.
+test('zipHolds words what each zip holds, and is empty for a file that is not a zip', () => {
+  assert.equal(zipHolds('guidelines-html', '38-foundry', true), `${KIT_PRO_PAGES['38-foundry']} pages as HTML`)
+  assert.equal(zipHolds('guidelines-html', '38-foundry', false), `${KIT_FREE_PAGES['38-foundry']} pages as HTML`, 'a Free account holds the kit’s Free edition')
+  assert.equal(zipHolds('guidelines-png', '38-foundry', false), `${KIT_FREE_PAGES['38-foundry']} pages as 2x PNG images`)
+  // A theme with no Free edition holds every page, whoever asks.
+  assert.equal(zipHolds('guidelines-html', '04-standards', false), `${GUIDELINES_PAGES} pages as HTML`)
+  assert.equal(zipHolds('kit', '04-standards', false), `${UI_KIT_PAGES} pages, a code package and an example app`)
+  assert.equal(zipHolds('book-html', '04-standards', true), 'the brand book as HTML, light and dark')
+  assert.equal(zipHolds('style-guide-html', '04-standards', true), 'the style guide as HTML')
+  for (const file of ['book', 'guidelines', 'style-guide', 'style-guide-md', 'css', 'json', 'png']) assert.equal(zipHolds(file, '04-standards', true), '', `${file} is not a zip`)
 })

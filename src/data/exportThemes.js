@@ -38,7 +38,7 @@ export const EXPORT_THEMES = Object.freeze([
   // The guideline kits (api/_lib/exportThemes/v2): the guidelines only, 16:9 or A4. Pro draws the whole book; any other plan gets the
   // theme's short edition (freeEdition), which the server decides from the account (themeAccess.js), never from the request.
   // Hidden kits are not offered; the route still serves them, so a saved pick or link keeps working.
-  Object.freeze({ id: '38-foundry', name: 'Foundry', rows: Object.freeze(['slides']), pages: Object.freeze(['16x9', 'a4-portrait']), v2: true, freeEdition: true, hidden: true }),
+  Object.freeze({ id: '38-foundry', name: 'Foundry', rows: Object.freeze(['slides']), pages: Object.freeze(['16x9', 'a4-portrait']), v2: true, freeEdition: true }),
   Object.freeze({ id: '39-dispatch', name: 'Dispatch', rows: Object.freeze(['slides']), pages: Object.freeze(['16x9', 'a4-portrait']), v2: true, freeEdition: true, hidden: true }),
   Object.freeze({ id: '40-doorlist', name: 'Doorlist', rows: Object.freeze(['slides']), pages: Object.freeze(['16x9', 'a4-portrait']), v2: true, freeEdition: true, hidden: true }),
   Object.freeze({ id: '41-harvest', name: 'Harvest', rows: Object.freeze(['slides']), pages: Object.freeze(['16x9', 'a4-portrait']), v2: true, freeEdition: true, hidden: true }),
