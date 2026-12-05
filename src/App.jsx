@@ -123,8 +123,6 @@ const Maintenance = lazy(() => import('./pages/Maintenance'))
 // and proves it. It is in no sitemap, nav, route-meta table or llms.txt.
 const DEV_SHEET = import.meta.env.DEV || import.meta.env.MODE === 'test'
 const DevComponents = DEV_SHEET ? lazy(() => import('./pages/DevComponents')) : null
-// Temporary, dev and test builds only: the use-first gradient page, not yet the routed one.
-const GradientUseFirst = DEV_SHEET ? lazy(() => import('./pages/GradientUseFirst')) : null
 // /discover and /learn — the two surface INDEXES, in one component.
 //
 // STATIC UNTIL 2026-09-18, and it was static for a reason that expired: it
@@ -682,7 +680,6 @@ function AppInner({ toast }) {
               {/* Dev and test builds only. DEV_SHEET is false in production, so
                   this is `false` there and the route does not exist. */}
               {DEV_SHEET && <Route path="/dev/components" element={<DevComponents toast={toast} />} />}
-              {DEV_SHEET && <Route path="/create/gradient-next" element={<GradientUseFirst />} />}
               {/* A real 404, not a redirect. The redirect made every typo and
                   dead backlink a 200-status indexable copy of the homepage, and
                   silently teleported the user so a broken link looked like it

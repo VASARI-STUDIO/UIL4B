@@ -55,7 +55,7 @@ const IconEmojiLibrary = lazy(() => import('./IconEmojiLibrary'))
 // Those three sections and the merged-studio chrome were deleted, taking the
 // file from 4258 lines to ~1230. Closed as [colorstudio-dead-sections].
 const ColorStudio = lazy(() => import('./ColorStudio'))
-const GradientGenerator = lazy(() => import('./GradientGenerator'))
+const GradientUseFirst = lazy(() => import('./GradientUseFirst'))
 const PaletteBuilder = lazy(() => import('./PaletteBuilder'))
 const TintTool = lazy(() => import('./TintTool'))
 const ContrastChecker = lazy(() => import('./ContrastChecker'))
@@ -98,7 +98,7 @@ const BrandStarter = lazy(() => import('./BrandStarter'))
 const LIVE_TOOLS = {
   '/create/palette': PaletteBuilder,
   '/create/semantic-color': ColorStudio,
-  '/create/gradient': GradientGenerator,
+  '/create/gradient': GradientUseFirst,
   '/create/tint': TintTool,
   '/create/contrast': ContrastChecker,
   '/create/icons': IconEmojiLibrary,
@@ -168,8 +168,8 @@ export default function CreateTool({ toast }) {
   // A route absent from ACTIVATION_EXPORTS gets a plain copy and no event,
   // rather than an invented one.
   const activationId = ACTIVATION_EXPORTS[normPath(location.pathname)] || null
-  const exportCopy = useCallback(async (value) => {
-    const ok = await copy(value)
+  const exportCopy = useCallback(async (value, opts) => {
+    const ok = await copy(value, opts)
     if (ok === true && activationId) {
       try { trackActivation(activationId, 'export') } catch { /* never break a copy */ }
     }
