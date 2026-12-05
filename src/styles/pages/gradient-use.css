@@ -3,8 +3,8 @@
    --warn-ink -> --warn-strong; --warn-wash -> --warn at 10%;
    --warn-line -> --warn at 45%. Warning mixes preserve the amber badge. */
 .gu-scene{display:contents;font-family:var(--font)}
-.gu-page button,.gu-page input,.gu-page select{font:inherit;color:inherit}
-.gu-page button{background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation}
+:where(.gu-page) button,:where(.gu-page) input,:where(.gu-page) select{font:inherit;color:inherit}
+:where(.gu-page) button{background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation}
 .gu-page :focus-visible{outline:2px solid var(--v3-ink);outline-offset:2px}
 .gu-scene h3,.gu-scene p,.gu-scene pre{margin:0}
 .gu-page *,.gu-scene *,.gu-page *::before,.gu-page *::after{box-sizing:border-box}
@@ -469,4 +469,8 @@ dialog.gu-dlg.gu-is-closing{animation:gu-pgout 150ms cubic-bezier(.4,0,1,1) both
   .gu-use .gu-th{display:none}
   .gu-use{height:36px;padding:0 14px;border:1px solid var(--v3-hair);border-radius:999px}
   .gu-use[aria-current="true"]{border-color:var(--sel-edge);background:var(--sel-wash)}
+}
+@media (max-width:1099px) and (min-width:768px){
+  .gu-panel-scroll .gu-row{flex-wrap:wrap}
+  .gu-panel-scroll .gu-field--hex{flex:1 1 96px}
 }
