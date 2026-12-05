@@ -43,7 +43,8 @@ import { EDITABLE_PACKS, NOTE_FILL, galleryEditable, iconCapabilities, likelyKin
 import { loadPackHead } from '../data/iconHeads'
 import { isMulticolourSvg, isNearBlackMono, monochromeSvg } from '../utils/iconPaint'
 import { colourChoice, normaliseGround, groundContrastNote, groundHex, groundVars, checkerUri } from '../utils/iconColourRow'
-import { concatenatePackLists, monoFirst, orderIconsByPack } from '../utils/iconPackOrder'
+import { concatenatePackLists, orderIconsByPack } from '../utils/iconPackOrder'
+import { emojiNames, searchAllSources } from '../utils/iconSourceMix'
 import { consumeIconDraft, readIconDraft, validateIconDraft } from '../utils/iconHandoff'
 import { COPY_LIMIT_PROMPT, FREE_COPIES_PER_DAY, bumpCopyCount, copyLimitReached, readCopyCount } from '../utils/iconCopyAllowance'
 import { lineTryKey, tryCopy } from '../utils/iconProTry'
@@ -4916,12 +4917,32 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
         .then(r => r.json())
         .then(d => (Array.isArray(d?.icons) ? d.icons : []))
     }
-    searchIcons({ query: q, scopeKey, fetchIds, packOrder: ALL_PACKS })
-      .then(({ ids, correction }) => {
+    // No pack and no category: one merged search over every source (icons, brands, flags, emoji,
+    // animated), each gated by the viewer's tier before the merge. A pack or category stays one scoped search.
+    const merged = !packFilter && !groupKey
+    const fetchScoped = (prefixes, words) => {
+      const askParams = new URLSearchParams({ prefixes, query: words, limit: String(API_LIMIT) })
+      return fetchWithFallback(`/search?${askParams.toString()}`)
+        .then(r => r.json())
+        .then(d => (Array.isArray(d?.icons) ? d.icons : []))
+    }
+    const emojiNamesFor = async (phrase) => {
+      const [{ loadEmojiIndex }, { searchEmoji }] = await Promise.all([import('../data/emojiIndexLoader'), import('../data/emojiSearch')])
+      return emojiNames(await loadEmojiIndex(), phrase, searchEmoji)
+    }
+    const namesOf = (p) => getCollectionNames(p).then(({ names }) => names)
+    const asked = merged
+      ? searchAllSources({
+        query: q, tier, scopeKey, fetchIds, fetchScoped, emojiNamesFor, namesOf, packOrder: ALL_PACKS,
+      })
+      : searchIcons({ query: q, scopeKey, fetchIds, packOrder: ALL_PACKS })
+    asked
+      .then(({ ids, items: mergedItems, correction }) => {
         if (rid !== reqId.current) return
         cdnOk.current = true
-        probeLockedMatches(q, packFilter, groupKey, ids, rid)
-        if (!ids.length) {
+        const found = merged ? mergedItems.map(it => it.id) : ids
+        probeLockedMatches(q, packFilter, groupKey, found, rid)
+        if (!found.length) {
           // Nothing matched as typed; a close spelling that does is offered on the empty state.
           if (correction) setSearchCorrection({ query: q, word: correction })
           noMatch()
@@ -4934,18 +4955,25 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
         // the filter is applied to what ARRIVED rather than to what was asked
         // for. Same reasoning as the SANITISE_KEYS whitelist in lockedPreview.js:
         // the gate is the filter, the request is only a convenience.
-        const matches = ids
-          .map(id => { const [p, n] = id.split(':'); return { id, pack: p, name: n, cdn: true } })
-          .filter(ic => canSee(ic.pack))
-          // A pack's Pro-only icons (Carbon's logo-*) are left out for everyone below Pro.
-          .filter(ic => canSeeIcon(ic.pack, ic.name, tier))
-          // An unscoped Pro search can name an animated set. Its glyphs only load
-          // through the server's Pro check, so a direct hit is left out of this list.
-          .filter(ic => !isAnimatedPack(ic.pack))
-          .filter(ic => matchesWeight(ic.pack, ic.name, groupKey ? 'regular' : weightRef.current))
+        // The merged search has already gated every source (canSeeIcon) and kept animated sets to
+        // the server-listed source; the weight control still narrows every item, whatever its
+        // source, until the style bands replace it.
+        const matches = merged
+          ? mergedItems
+            .filter(ic => canSee(ic.pack) && canSeeIcon(ic.pack, ic.name, tier))
+            .filter(ic => matchesWeight(ic.pack, ic.name, weightRef.current))
+          : ids
+            .map(id => { const [p, n] = id.split(':'); return { id, pack: p, name: n, cdn: true } })
+            .filter(ic => canSee(ic.pack))
+            // A pack's Pro-only icons (Carbon's logo-*) are left out for everyone below Pro.
+            .filter(ic => canSeeIcon(ic.pack, ic.name, tier))
+            // A scoped search can name an animated set. Its glyphs only load
+            // through the server's Pro check, so a direct hit is left out of this list.
+            .filter(ic => !isAnimatedPack(ic.pack))
+            .filter(ic => matchesWeight(ic.pack, ic.name, groupKey ? 'regular' : weightRef.current))
         const items = groupKey
           ? orderIconsByPack(capList(matches), ICON_GROUPS[groupKey].packs)
-          : capList(!packFilter ? monoFirst(matches, (p) => COLORED_PACKS.has(p)) : matches)
+          : capList(matches)
         if (!items.length) { noMatch(); return }
         setIcons(items)
         setVisible(PAGE_SIZE)

@@ -5,7 +5,9 @@
 // word of the query match a name, as the real service does). Cells are read by their
 // "Customise <name>" label; the first cell is the best match.
 //
-//   * "calender"        no match, so the empty state offers "calendar" as a button that works
+//   * "calender"        a rare word beside a far commoner one is corrected at once: calendar icons show
+//   * "paintbrsh"       a typo with no confident fix (the right word is in too few packs) still finds
+//                       nothing, so the empty state offers "paintbrush" as a button that works
 //   * "homes"           the singular is searched alongside, so home comes first
 //   * "bin"             a synonym always expands, so trash comes ahead of anything named bin...
 //   * "up arrow"        words in any order find arrow-up; "shopping cart" finds shopping-cart
@@ -14,14 +16,15 @@
 //                       ("/" stays the app-wide tool search key)
 //
 // MUTATIONS (each should fail the named test):
-//   * correctQuery in src/utils/iconSearch.js returns null           -> "a typo offers the corrected word"
+//   * correctQuery in src/utils/iconSearch.js returns null           -> "an unsure typo offers the corrected word"
+//   * confidentCorrection returns null (iconSearchScore.js)           -> "a confident typo is corrected"
 //   * stemVariant returns null                                        -> "a plural finds the singular"
 //   * buildLexicon hands back synonymsOf: () => []                    -> "a synonym always expands"
 //   * tierFor ranks the literal substring above the synonym exact name -> "a synonym always expands"
 //   * searchIcons in iconSearch.js returns { ids: [] } for a query of two words -> "several words match in any order"
 //     (the stub, like the service, accepts the words in any order; the animated and offline paths are
 //     pinned by "the local lists match every word" in tests/unit/icon-search.test.js)
-//   * MAX_SEARCH_REQUESTS raised to 5 and the slice removed           -> "at most three searches per query"
+//   * OPEN_SEARCH_REQUESTS raised to 5 and the slice removed           -> "at most three searches per query"
 //   * remove the cache lookup in asker()                              -> "a repeated query is not asked again"
 //   * delete the keydown effect for "/" in IconLibrary.jsx            -> "/ focuses the search field"
 //   * delete the Escape branch of handleSearchKeyDown                 -> "Escape clears the field, then leaves it"
@@ -55,15 +58,24 @@ async function open(page, width = 1440) {
 }
 
 test.describe('icon search matching', () => {
-  test('a typo offers the corrected word, and pressing it shows icons', async ({ page }) => {
+  test('a confident typo is corrected, and the corrected icons show', async ({ page }) => {
     watch(page, 'a designer who misspells calendar')
     await open(page)
     await field(page).fill('calender')
-    const empty = page.getByRole('status').filter({ hasText: /No icons match/ })
-    await expect(empty).toContainText('No icons match “calender”. Try “calendar”.', { timeout: 20_000 })
-    await empty.getByRole('button', { name: 'Search “calendar” instead' }).click()
-    await expect(field(page)).toHaveValue('calendar')
     await expect(firstCell(page)).toHaveAttribute('aria-label', /Customise calendar/, { timeout: 20_000 })
+    await expect(field(page)).toHaveValue('calender')
+    await expect(page.getByRole('status').filter({ hasText: /No icons match/ })).toHaveCount(0)
+  })
+
+  test('an unsure typo offers the corrected word, and pressing it shows icons', async ({ page }) => {
+    watch(page, 'a designer who misspells paintbrush')
+    await open(page)
+    await field(page).fill('paintbrsh')
+    const empty = page.getByRole('status').filter({ hasText: /No icons match/ })
+    await expect(empty).toContainText('No icons match “paintbrsh”. Try “paintbrush”.', { timeout: 20_000 })
+    await empty.getByRole('button', { name: 'Search “paintbrush” instead' }).click()
+    await expect(field(page)).toHaveValue('paintbrush')
+    await expect(firstCell(page)).toHaveAttribute('aria-label', /Customise paintbrush/, { timeout: 20_000 })
   })
 
   test('a plural finds the singular', async ({ page }) => {

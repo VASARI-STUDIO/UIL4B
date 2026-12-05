@@ -222,7 +222,10 @@ test.describe('search', () => {
     const urls = iconifyUrls(page)
     let offered = []
     page.on('response', async (res) => {
-      if (new URL(res.url()).pathname === '/search') offered = offered.concat((await res.json().catch(() => null))?.icons || [])
+      if (new URL(res.url()).pathname !== '/search') return
+      // Read the body first: several /search answers can be in flight, and each must add to the list as it stands when it lands.
+      const icons = (await res.json().catch(() => null))?.icons || []
+      offered = offered.concat(icons)
     })
     await openLibrary(page, 1440, 'designer on Pro searching for a blocked set', 'pro')
     await page.locator('.lbry-search input').first().fill('blockedonly')

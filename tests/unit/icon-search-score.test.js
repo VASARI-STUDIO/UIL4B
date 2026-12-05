@@ -19,7 +19,7 @@ import path from 'node:path'
 import zlib from 'node:zlib'
 import { fileURLToPath } from 'node:url'
 import { test } from 'node:test'
-import { MAX_SEARCH_REQUESTS, buildLexicon, clearSearchCache, searchIcons, tokenise } from '../../src/utils/iconSearch.js'
+import { OPEN_SEARCH_REQUESTS, buildLexicon, clearSearchCache, searchIcons, tokenise } from '../../src/utils/iconSearch.js'
 import {
   CORRECTION_RATIO, MY_STYLE_MIN, MY_STYLE_WINDOW, STYLE_POINTS, TIER,
   conceptOf, confidentCorrection, rankScored, styleProfile, tierOf,
@@ -71,7 +71,7 @@ test('calender is corrected to calendar, though some icons are really named cale
   assert.ok(out.ids.length > 0)
   assert.ok(out.ids.every((id) => !id.includes('calender')), out.ids.join(','))
   assert.equal(out.ids[0].split(':')[1], 'calendar')
-  assert.ok(out.asked.length <= MAX_SEARCH_REQUESTS && out.asked.length === out.requests)
+  assert.ok(out.asked.length <= OPEN_SEARCH_REQUESTS && out.asked.length === out.requests)
 })
 
 test('seting and serch are corrected, and the correction is data on the result', async () => {

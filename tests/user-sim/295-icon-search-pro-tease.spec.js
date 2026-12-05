@@ -25,6 +25,7 @@
 import { test, expect } from './base.js'
 import { go, signIn, watch } from './helpers.js'
 import { ICONIFY_HOSTS } from './iconify-stub.js'
+import { MULTI_WEIGHT_PACKS, BRAND_SEARCH_PACKS, FLAG_SEARCH_PACKS } from '../../src/utils/iconSourceMix.js'
 
 const PRO_PACKS = ['logos', 'devicon', 'simple-icons', 'skill-icons']
 
@@ -126,7 +127,15 @@ test('a Pro viewer gets no band for the same search', async ({ page }) => {
   await expect(page.locator('.ig .ic:not(.ig-skel)').first()).toBeVisible({ timeout: 20_000 })
   await page.waitForTimeout(800)
   await expect(page.locator('.geg')).toHaveCount(0)
-  expect(urls.filter((u) => u.includes('/search?') && u.includes('prefixes=')), 'Pro sends no scoped count request').toEqual([])
+  // The search's own sources (multi-weight, brand and flag packs) are scoped too; a count request is any
+  // other scoped /search, because it names packs outside those source lists.
+  const sourcePacks = new Set([...MULTI_WEIGHT_PACKS, ...BRAND_SEARCH_PACKS, ...FLAG_SEARCH_PACKS])
+  const counts = urls.filter((u) => {
+    if (!u.includes('/search?')) return false
+    const list = (new URL(u).searchParams.get('prefixes') || '').split(',').filter(Boolean)
+    return list.length > 0 && list.some((p) => !sourcePacks.has(p))
+  })
+  expect(counts, 'Pro sends no scoped count request').toEqual([])
 })
 
 test('signed out, with only account-tier matches, the button opens the login popup', async ({ page }) => {

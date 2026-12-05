@@ -966,8 +966,11 @@ for (const scheme of ['light', 'dark']) {
 // skeleton, which cannot know how many packs the answer will hold. The skeleton
 // reserves the pack label for any multi-pack scope; a narrow query whose hits
 // all sit in one pack loads a grid with no label, so the cells get shorter.
+// The one-pack word is one that no brand, flag, emoji or animated source answers too: the
+// search now asks those sources as well, and a brand name such as "chevron" adds a Logo.dev
+// cell, and with it a pack label, beside the single pack's icons.
 for (const width of [390, 1440]) {
-  for (const { query, packs } of [{ query: 'arrow', packs: 'several packs' }, { query: 'chevron', packs: 'one pack' }]) {
+  for (const { query, packs } of [{ query: 'arrow', packs: 'several packs' }, { query: 'megaphone', packs: 'one pack' }]) {
     test.describe(`search skeleton against ${packs} at ${width}`, () => {
       test.skip(isLiveIconify(), 'this test holds the catalogue and search')
       test(`signed in, "${query}" loads cells as tall as the skeleton's`, async ({ page }) => {
@@ -1029,7 +1032,8 @@ test.describe('a result row that mixes mono and coloured glyphs at 1440', () => 
         const img = cell.querySelector('img, svg.ig-sym').getBoundingClientRect().top
         const name = cell.querySelector('.ic-name').getBoundingClientRect().top
         const list = byRow.get(top) || []
-        list.push({ coloured: !!cell.querySelector('.ig-chip'), packed: !!cell.querySelector('.ic-pack'), img: img - top, name: name - top })
+        const height = cell.querySelector('img, svg.ig-sym').getBoundingClientRect().height
+        list.push({ coloured: !!cell.querySelector('.ig-chip'), packed: !!cell.querySelector('.ic-pack'), img: img - top, mid: img - top + height / 2, name: name - top })
         byRow.set(top, list)
       }
       return [...byRow.values()]
@@ -1040,7 +1044,9 @@ test.describe('a result row that mixes mono and coloured glyphs at 1440', () => 
     expect(cells.some((c) => c.coloured) && cells.some((c) => !c.coloured), 'the fixture search no longer returns mono and coloured cells').toBe(true)
     expect(cells.every((c) => c.packed), 'cells in a multi-pack result carry a pack line').toBe(true)
     const spread = (key) => Math.max(...cells.map((c) => c[key])) - Math.min(...cells.map((c) => c[key]))
-    expect(spread('img'), 'glyph tops across mono and coloured cells').toBeLessThanOrEqual(1)
+    // A Logo.dev brand mark is a 28px image where the other glyphs are 24px, so its top sits 2px
+    // higher; what must agree is where the glyph is centred in its cell (the same as the top for 24px art).
+    expect(spread('mid'), 'glyph centres across mono and coloured cells').toBeLessThanOrEqual(1)
     expect(spread('name'), 'name tops across mono and coloured cells').toBeLessThanOrEqual(1)
   })
 })
@@ -1067,11 +1073,14 @@ test.describe('the search skeleton in a multi-pack scope at 1440', () => {
       await page.waitForRequest((r) => new URL(r.url()).pathname === '/search')
       await expect(page.locator('.ig .ig-skel').first()).toBeVisible()
       // Offsets from each cell's own top: row position cannot hide a difference.
+      // A cell with no glyph in it (none drawn yet, or none to draw) answers null and is left out of the comparison.
       const offsets = (selector) => page.locator('.ig').evaluate((grid, sel) => [...grid.children].map((cell) => {
-        const box = cell.querySelector(sel).getBoundingClientRect()
+        const glyph = cell.querySelector(sel)
+        if (!glyph) return null
+        const box = glyph.getBoundingClientRect()
         return { top: box.top - cell.getBoundingClientRect().top, height: box.height }
       }), selector)
-      const waiting = await offsets('.ig-skel-slot')
+      const waiting = (await offsets('.ig-skel-slot')).filter(Boolean)
       expect(waiting.length).toBeGreaterThan(13)
       expect(await page.locator('.ig .ig-skel-slot:not(.ig-skel-slot--mono)').count(),
         'positive control: some skeleton slots stand in for coloured packs').toBeGreaterThan(0)
@@ -1081,9 +1090,14 @@ test.describe('the search skeleton in a multi-pack scope at 1440', () => {
       release()
       await expect(page.locator('.ig-skel')).toHaveCount(0)
       await expect(page.locator('.ig .ic .ig-chip img').first()).toBeVisible({ timeout: 20_000 })
+      // The merged search brings cells from more packs, so measure once every glyph has landed.
+      await expect(page.locator('.ig .ig-glyph-wait, .ig .ig-chip--wait')).toHaveCount(0, { timeout: 20_000 })
       const loaded = await offsets('img, svg.ig-sym')
+      // Centres, not tops: a Logo.dev brand mark is 28px where a slot is 24px, and both sit centred in the cell.
       for (let i = 0; i < Math.min(waiting.length, loaded.length); i += 1) {
-        expect(Math.abs(loaded[i].top - waiting[i].top), `glyph ${i} moved when the results arrived`).toBeLessThanOrEqual(1)
+        if (!loaded[i]) continue
+        const moved = Math.abs((loaded[i].top + loaded[i].height / 2) - (waiting[i].top + waiting[i].height / 2))
+        expect(moved, `glyph ${i} moved when the results arrived`).toBeLessThanOrEqual(1)
       }
     } finally { release(); heads.release() }
   })

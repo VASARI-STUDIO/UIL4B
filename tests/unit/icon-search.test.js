@@ -9,7 +9,7 @@
 // MUTATION: synonymVariants returns []                   -> "a synonym always expands" and the `dustbin` test fail.
 // MUTATION: tierFor puts the literal substring above the synonym exact name -> "bin finds trash before binary" fails.
 // MUTATION: rankIds drops the round-robin (sort by pack only) -> "the sets take turns" fails.
-// MUTATION: raise MAX_SEARCH_REQUESTS to 4                -> "a query costs at most three requests" fails.
+// MUTATION: raise OPEN_SEARCH_REQUESTS to 4                -> "a query costs at most three requests" fails.
 // MUTATION: remove the cache lookup in asker()            -> "the same query is asked once" fails.
 // MUTATION: import iconLexicon.js statically from iconSearch.js -> "the word lists stay out of the app shell" fails.
 import assert from 'node:assert/strict'
@@ -19,7 +19,7 @@ import zlib from 'node:zlib'
 import { fileURLToPath } from 'node:url'
 import { test } from 'node:test'
 import {
-  MAX_SEARCH_REQUESTS, buildLexicon, clearSearchCache, correctQuery, editDistance, localMatches,
+  OPEN_SEARCH_REQUESTS, buildLexicon, clearSearchCache, correctQuery, editDistance, localMatches,
   rankIds, searchIcons, stemWord, stemVariant, synonymVariants, tokenise, typoLimit,
 } from '../../src/utils/iconSearch.js'
 import { ICON_SYNONYM_GROUPS } from '../../src/data/iconSynonymGroups.js'
@@ -211,7 +211,7 @@ test('the local lists match every word in any order, through plurals and synonym
 test('a query costs at most three requests', async () => {
   for (const q of ['homes', 'bin', 'setings', 'calender', 'shopping carts', 'dustbins']) {
     const out = await run(q)
-    assert.ok(out.asked.length <= MAX_SEARCH_REQUESTS, `${q} asked ${out.asked.length}`)
+    assert.ok(out.asked.length <= OPEN_SEARCH_REQUESTS, `${q} asked ${out.asked.length}`)
     assert.equal(out.asked.length, out.requests, q)
   }
 })

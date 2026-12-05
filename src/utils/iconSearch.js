@@ -4,7 +4,9 @@
 // like "bin" finds `binary` while the trash icons stay out of reach. So a query is rewritten
 // here into at most three requests (the words as typed, the singular, and a synonym), their
 // answers are merged, and the merge is ranked so an icon named exactly what was asked for
-// comes first, with the sets mixed in the top rows.
+// comes first, with the sets mixed in the top rows. iconSourceMix.js adds the other
+// sources (multi-weight packs, brands, flags, emoji, animated) around this one; the whole
+// query may cost MAX_SEARCH_REQUESTS.
 //
 //   tokenise(query)        the words that count: lowercase, no filler, at most four
 //   stemWord(word)         plural to singular
@@ -16,14 +18,16 @@
 // by loadLexicon() when the search field is first used. Searching never needs them to start:
 // the words as typed and their singular go out at once.
 
-/** The most /search requests one query may cost. */
-export const MAX_SEARCH_REQUESTS = 3
+/** The most /search requests the open search (searchIcons) may spend on one query. */
+export const OPEN_SEARCH_REQUESTS = 3
+/** The most /search requests a whole query may cost across every source (iconSourceMix.js). */
+export const MAX_SEARCH_REQUESTS = 6
 /** A typo is looked for only when the other answers hold fewer icons than this. */
 export const TYPO_BELOW = 8
 /** The most words of a query that are used. */
 export const MAX_QUERY_WORDS = 4
 /** Answers remembered per (scope, query), oldest dropped first. */
-export const SEARCH_CACHE_MAX = 60
+export const SEARCH_CACHE_MAX = 120
 
 const FILLER = new Set(['icon', 'icons', 'symbol', 'the', 'a', 'an'])
 const STYLE_SUFFIXES = new Set(['outline', 'filled', 'fill', 'bold', 'solid', 'line', 'light', 'thin', 'duotone', '2'])
@@ -350,7 +354,12 @@ export function clearSearchCache() {
   answerCache.clear()
 }
 
-function asker(scopeKey, fetchIds) {
+/**
+ * `ask(query)` for one scope: the remembered answer when there is one, else `fetchIds(query)`.
+ * The memory is shared by every scope (keyed by scope and words), so the other sources of a
+ * query use it too.
+ */
+export function asker(scopeKey, fetchIds) {
   return (query) => {
     const key = `${scopeKey}\u0001${query}`
     if (answerCache.has(key)) {
@@ -392,7 +401,7 @@ function asker(scopeKey, fetchIds) {
  *                      something did, the corrected spelling's icons are already in `ids`, last
  *   sources            the answers ids were ranked from, for rankScored (iconSearchScore.js)
  *   requests           the fetchIds calls this search made or would have made, never above
- *                      MAX_SEARCH_REQUESTS
+ *                      OPEN_SEARCH_REQUESTS
  */
 export async function searchIcons({ query, scopeKey = '', fetchIds, packOrder = [], lexicon, exact = false } = {}) {
   const words = tokenise(query)
@@ -418,7 +427,7 @@ export async function searchIcons({ query, scopeKey = '', fetchIds, packOrder = 
   // Synonyms are of the corrected words when there is a correction, so they are ready if it holds.
   const synonyms = synonymVariants(confident ? confident.words : words, lex)
     .filter((v) => [...v.words].sort().join(' ') !== stemKey)
-    .slice(0, Math.max(0, MAX_SEARCH_REQUESTS - used))
+    .slice(0, Math.max(0, OPEN_SEARCH_REQUESTS - used))
   const synonymAnswers = synonyms.map((v) => quiet(ask(v.query)))
 
   const [literalIds, stemIds, fixIds, ...synonymIds] = await Promise.all([literalAnswer, stemAnswer || [], fixAnswer || [], ...synonymAnswers])
@@ -436,7 +445,7 @@ export async function searchIcons({ query, scopeKey = '', fetchIds, packOrder = 
   let requests = used + synonyms.length
   const total = new Set(sources.flatMap((s) => s.ids)).size
   let correction = ''
-  if (!corrected && total < TYPO_BELOW && requests < MAX_SEARCH_REQUESTS) {
+  if (!corrected && total < TYPO_BELOW && requests < OPEN_SEARCH_REQUESTS) {
     const fix = correctQuery(words, lex)
     if (fix) {
       requests += 1
