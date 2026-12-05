@@ -8,10 +8,10 @@
 // older shape: { stops: [{ color, position, lockColour, lockPosition }], angle, type: 'Linear',
 // space: 'oklch' | 'srgb', artwork, source }.
 
-import { TYPE_NAMES, USES, capsFor } from './gradientCapabilities'
-import { meshId, switchType } from './gradientMesh'
-import { stateFromPreset, startPreset, coerceState } from './gradientPresets'
-import { pickTextColour, regionFor } from './gradientInk'
+import { TYPE_NAMES, USES, capsFor } from './gradientCapabilities.js'
+import { meshId, switchType } from './gradientMesh.js'
+import { stateFromPreset, startPreset, coerceState } from './gradientPresets.js'
+import { pickTextColour, regionFor } from './gradientInk.js'
 
 const HEX = /^#[0-9a-f]{6}$/i
 const NAME_TO_TYPE = Object.fromEntries(Object.entries(TYPE_NAMES).map(([id, name]) => [name, id]))
