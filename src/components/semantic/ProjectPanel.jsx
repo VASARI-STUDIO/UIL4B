@@ -18,7 +18,15 @@ export default function ProjectPanel({ mode, onClose, toast }) {
   const phone = useMediaQuery('(max-width: 767px)')
   const [name, setName] = useState('')
   const [error, setError] = useState('')
-  const close = useCallback(() => { setError(''); onClose() }, [onClose])
+  // The panel opens from a menu, so it has no trigger of its own for usePopover to hand focus back to.
+  // Whatever held focus as it opened (the More button the menu returned focus to) gets it back on close,
+  // so Escape never drops focus to <body>.
+  const [opener] = useState(() => (typeof document === 'undefined' ? null : document.activeElement))
+  const close = useCallback(() => {
+    setError('')
+    if (opener && opener !== document.body && opener.isConnected) opener.focus?.()
+    onClose()
+  }, [onClose, opener])
   const { popRef } = usePopover(true, close)
   const recent = projects.slice(-5)
 
