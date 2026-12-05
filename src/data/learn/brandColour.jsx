@@ -49,7 +49,7 @@ export default function BrandColour() {
         </p>
 
         <Spec
-          source="WCAG 2.2 — SC 1.4.3 Contrast (Minimum)"
+          source="WCAG 2.2: SC 1.4.3 Contrast (Minimum)"
           href={`${WCAG}/#contrast-minimum`}
           level="Level AA"
         >
@@ -58,7 +58,7 @@ export default function BrandColour() {
         </Spec>
 
         <Spec
-          source="WCAG 2.2 — SC 1.4.11 Non-text Contrast"
+          source="WCAG 2.2: SC 1.4.11 Non-text Contrast"
           href={`${WCAG}/#non-text-contrast`}
           level="Level AA"
         >
@@ -192,7 +192,7 @@ export default function BrandColour() {
         </p>
 
         <Spec
-          source="WCAG 2.2 — SC 1.4.1 Use of Color"
+          source="WCAG 2.2: SC 1.4.1 Use of Color"
           href={`${WCAG}/#use-of-color`}
           level="Level A"
         >

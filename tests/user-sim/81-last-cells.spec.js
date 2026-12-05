@@ -232,7 +232,7 @@ test.describe('/feedback carries a return address, or says there is none', () =>
       expect(overflow, `${width}: something in the form paints outside the viewport`).toEqual([])
 
       const hint = page.locator('#fb-email-hint')
-      await expect(hint).toHaveText('Optional — but without it there is no way to reply to you.')
+      await expect(hint).toHaveText('Optional, but without it we can’t reply to you.')
       // The hint is a helper, not a control: it must not be the thing that
       // makes the field's own target smaller than the floor.
       const box = await page.locator('#fb-email').boundingBox()

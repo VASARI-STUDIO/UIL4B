@@ -252,14 +252,14 @@ test.describe('the footers', () => {
     await go(page, '/sitemap')
     const footer = page.locator('footer.sp-footer')
     await expect(footer.locator('.sp-footer-col-h')).toHaveText(['Tools', 'Project', 'Explore', 'Support', 'Legal'])
-    await expect(footer.locator('.sp-footer-copy')).toHaveText(/^© \d{4} UI L4B\. Spectrum\.$/)
+    await expect(footer.locator('.sp-footer-copy')).toHaveText(/^© \d{4} UI L4B\.$/)
     // Off the sales page the PROJECT links carry the page with them…
     const project = await footer.locator('.sp-footer-col').nth(1).locator('a')
       .evaluateAll((els) => els.map((a) => a.getAttribute('href')))
-    expect(project).toEqual(['/home#bookmarks', '/home#try', '/home#exports', '/home#examples', '/home#plans'])
+    expect(project).toEqual(['/home#bookmarks', '/home#try', '/home#exports', '/home#examples'])
     // …and on it, they are sections that exist.
     await go(page, '/')
-    for (const id of ['bookmarks', 'try', 'exports', 'examples', 'plans']) {
+    for (const id of ['bookmarks', 'try', 'exports', 'examples']) {
       await expect(page.locator(`#${id}`), `#${id} is not on the sales page`).toHaveCount(1)
     }
   })

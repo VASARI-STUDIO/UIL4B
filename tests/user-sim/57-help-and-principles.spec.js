@@ -21,6 +21,7 @@ import { DEFAULT_DESIGN, tintConfigFor } from '../../src/data/designDefaults.js'
 import { contrastRatio, generateTintScale, mixHex, T_LABELS } from '../../src/utils/colors.js'
 import { stepPx } from '../../src/utils/fluidType.js'
 import { SURFACE_LINE, line } from '../../src/data/positioning.js'
+import { TOOL_COUNT, numberWord } from '../../src/components/spectrum/spectrumFacts.js'
 
 /* The two figures /help prints, derived here from the registry itself so the
    page cannot satisfy this by printing its own arithmetic back at us. */
@@ -84,7 +85,7 @@ test.describe('Help & Getting Started', () => {
     // THE WIRING. The count comes from CREATE_GROUPS above, not from the module
     // the page imports, so a page that stopped deriving it fails here. The
     // "still being built" half is admin-only (see "Soon counts" below).
-    await expect(page.locator('.hlp-hint')).toHaveText(`${LIVE} tools open now`)
+    await expect(page.locator('.hlp-hint')).toHaveText(`${numberWord(TOOL_COUNT, { capital: true })} tools open now`)
 
     // The retired names the old page advertised must not be anywhere on it.
     const body = await page.evaluate(() => document.body.innerText)
@@ -376,7 +377,7 @@ test.describe('Soon counts', () => {
     watch(page, 'a first-time visitor reading the help page')
     await go(page, '/learn/help')
     await expectRendered(page, '/learn/help')
-    await expect(page.locator('.hlp-hint')).toHaveText(`${LIVE} tools open now`)
+    await expect(page.locator('.hlp-hint')).toHaveText(`${numberWord(TOOL_COUNT, { capital: true })} tools open now`)
     await expect(page.locator('.hlr-job', { hasText: 'built yet' })).toHaveCount(0)
     await expect(page.locator('.hlr')).not.toContainText(/Soon badge/i)
 
@@ -391,7 +392,7 @@ test.describe('Soon counts', () => {
     await signIn(page, { admin: true })
     await go(page, '/learn/help')
     await expectRendered(page, '/learn/help')
-    await expect(page.locator('.hlp-hint')).toHaveText(`${LIVE} tools open now · ${SOON} still being built`)
+    await expect(page.locator('.hlp-hint')).toHaveText(`${numberWord(TOOL_COUNT, { capital: true })} tools open now · ${SOON} still being built`)
     await expect(page.locator('.hlr-job', { hasText: 'built yet' })).toHaveCount(1)
 
     await go(page, '/learn/principles')

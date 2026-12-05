@@ -399,8 +399,8 @@ export default function Feedback({ toast }) {
                     ? <p className="fb-error" id="fb-email-error" role="alert"><AlertGlyph />{contactError}</p>
                     : <p className="fb-hint" id="fb-email-hint">
                         {paymentFailed
-                          ? 'Required — we need your email to reply.'
-                          : 'Optional — but without it there is no way to reply to you.'}
+                          ? 'Required. We need your email to reply.'
+                          : 'Optional, but without it we can’t reply to you.'}
                       </p>}
                 </div>
               )}
