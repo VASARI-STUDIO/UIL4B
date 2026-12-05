@@ -134,7 +134,6 @@ const ALLOWED = {
     '.blib-page .blib-pre': 'code',
   },
   'pages/checkout.css': {
-    '.ck .ck-nokey code': 'code',
     '.ck-ref code': 'token',
   },
   'pages/community.css': {

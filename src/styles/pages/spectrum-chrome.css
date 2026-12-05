@@ -80,8 +80,8 @@ html[data-reduced-motion="true"] .spnav[data-nav-pinned="1"]:not(:has(:focus-vis
 .spnav-word .brand-logo{display:block;height:20px;width:auto}
 .spnav-end{display:flex;align-items:center;gap:24px}
 .spnav-quiet{display:flex;align-items:center;gap:24px}
-.spnav-quiet-link{display:inline-flex;align-items:center;min-height:44px;font-family:var(--font);font-size:14px;font-weight:400;line-height:normal;letter-spacing:normal;text-transform:none;color:color-mix(in srgb,var(--t0) 68%,transparent);text-decoration:none;transition:color 150ms ease}
-@media(hover:hover) and (pointer:fine){.spnav-quiet-link:hover{color:var(--t0);text-decoration:none}}
+.spnav-quiet-link,.spnav-login{display:inline-flex;align-items:center;min-height:44px;font-family:var(--font);font-size:14px;font-weight:400;line-height:normal;letter-spacing:normal;text-transform:none;color:color-mix(in srgb,var(--t0) 68%,transparent);text-decoration:none;transition:color 150ms ease}
+@media(hover:hover) and (pointer:fine){.spnav-quiet-link:hover,.spnav-login:hover{color:var(--t0);text-decoration:none}}
 /* The screen you are on is painted in ink; the markup also carries
    aria-current="page", so colour is not the only cue. */
 .spnav-quiet-link.is-active{color:var(--t0)}
@@ -101,6 +101,29 @@ html[data-reduced-motion="true"] .spnav-search{transition:none}
 html[data-reduced-motion="true"] .spnav-search:active{transform:none}
 /* On a touch screen the pill is a 44px target, like the bar's other controls. */
 @media(pointer:coarse){.spnav-search{min-height:44px}}
+
+/* -- The signed-out way in: a quiet "Log in" in the links' own face, then
+   "Start free", the site's filled pill (ink ground, page-colour text, as the
+   menu's Close and the footer's call to action). Never the accent. */
+.spnav-auth{display:flex;align-items:center;gap:20px}
+/* The bar never wraps. From 768 to 1023px, with the way in added, the search
+   pill gives up its words and key hint for its glyph (its name stays "Search
+   tools") and the gaps tighten. */
+.spnav-quiet-link,.spnav-login,.spnav-search{white-space:nowrap}
+@media(min-width:768px) and (max-width:1023px){
+  .spnav-end,.spnav-quiet{gap:16px}
+  .spnav-auth{gap:14px}
+  .spnav-search{width:40px;padding:0;justify-content:center}
+  .spnav-search > span,.spnav-search kbd{display:none}
+}
+.spnav-login{padding:0;border:0;background:none;cursor:pointer;white-space:nowrap}
+.spnav-start{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:0 18px;border:0;border-radius:var(--radius-pill);background:var(--t0);color:var(--bg-0);font-family:var(--font);font-size:14px;font-weight:540;line-height:normal;white-space:nowrap;cursor:pointer;transition:background-color 150ms ease,transform 120ms cubic-bezier(.23,1,.32,1)}
+@media(hover:hover) and (pointer:fine){.spnav-start:hover{background:color-mix(in srgb,var(--t0) 86%,var(--bg-0))}}
+.spnav-start:active{transform:scale(.97)}
+@media(pointer:coarse){.spnav-start{min-height:44px}}
+@media(prefers-reduced-motion:reduce){html:not([data-reduced-motion="false"]) .spnav-start{transition:none}html:not([data-reduced-motion="false"]) .spnav-start:active{transform:none}}
+html[data-reduced-motion="true"] .spnav-start{transition:none}
+html[data-reduced-motion="true"] .spnav-start:active{transform:none}
 /* The phone's two buttons; hidden on a wide window. */
 .spnav-phone{display:none}
 .spnav-icon{display:grid;place-items:center;width:44px;height:44px;flex:0 0 auto;padding:0;border:1px solid color-mix(in srgb,var(--t0) 14%,transparent);border-radius:var(--radius-pill);background:transparent;color:var(--t0);cursor:pointer;transition:transform 120ms cubic-bezier(.23,1,.32,1)}
@@ -159,6 +182,12 @@ html[data-reduced-motion="true"] .spnav-icon:active{transform:none}
    above it. */
 .spnav-mi-label{margin:32px 0 6px;font-family:var(--font);font-size:var(--fs-caption);font-weight:560;letter-spacing:normal;text-transform:none;color:var(--t2)}
 .spnav-mi-group{display:flex;flex-direction:column;align-items:flex-start;gap:6px}
+/* The menu's way in, signed out: Log in and Start free on one row under the
+   links, each a 44px target. Their colours are their own, so the menu's hover
+   tint never turns them to the link colour. */
+.spnav-mi-auth{display:flex;align-items:center;gap:20px;margin-top:32px}
+.spnav-mi-login{min-height:44px;padding:0;border:0;background:none;font-family:var(--font);font-size:16px;font-weight:540;line-height:normal;color:var(--t0);cursor:pointer}
+.spnav-menu .spnav-start{min-height:44px;padding:0 22px;font-size:15px}
 /* Hovering ANYWHERE on the open menu dims the items to .42, and the one under
    the pointer comes back to full in the link-hover colour with its underline
    drawn. The label stays at full. Pointer only: on touch there is no hover to
@@ -199,6 +228,7 @@ html[data-reduced-motion="true"] .spnav-menu [data-mi]{animation:none}
   .spnav-bar{gap:12px;padding:12px max(12px,env(safe-area-inset-right,0px)) 0 max(20px,env(safe-area-inset-left,0px))}
   .spnav-word .brand-logo{height:18px}
   .spnav-quiet,.spnav-search{display:none}
+  .spnav-auth{display:none}
   .spnav-end{gap:6px}
   .spnav-phone{display:flex;gap:6px}
 }

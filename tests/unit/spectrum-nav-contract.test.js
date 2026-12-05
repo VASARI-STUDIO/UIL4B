@@ -162,13 +162,14 @@ test('Beta is not a second Soon, in the app header', () => {
 test('the phone menu is the three links and the page\'s sections — not a mega menu', () => {
   // The menu lists what the bar sheds (Tools, Plans, On mobile), then a "This
   // page" label and the sales page's sections. The tool tree, the theme
-  // control and an account block must not come back.
+  // control and a signed-in account block must not come back. (The signed-out
+  // way in, Log in and Start free, is allowed: see the test below.)
   const src = stripJs(read(SPECTRUM_NAV))
   for (const [what, re] of [
     ['the tool tree', /NAV_SECTIONS/],
     ['the three-way theme segment', /<ThemeChoice/],
     ['the one-press theme cycle', /ThemeCycle/],
-    ['an account block', /logout\(\)|openLogin\(/],
+    ['a signed-in account block', /logout\(\)|useSubscription|avatar/i],
   ]) {
     assert.doesNotMatch(src, re, `the marketing nav has grown ${what} again`)
   }
@@ -189,6 +190,20 @@ test('the phone menu is the three links and the page\'s sections — not a mega 
   }
   assert.match(src, /role="dialog"[\s\S]{0,120}aria-modal="true"/,
     'the full-screen menu must declare itself a modal dialog')
+})
+
+test('the way in is for signed-out visitors only: Log in and Start free, in the bar and the menu', () => {
+  const src = stripJs(read(SPECTRUM_NAV))
+  assert.match(src, /const signedOut = !user && !\(authLoading && sessionLikely\)/)
+  const blocks = [...src.matchAll(/\{signedOut && \(([\s\S]*?)\)\}/g)].map((m) => m[1])
+  assert.equal(blocks.length, 2, 'one way in for the bar, one for the menu')
+  for (const b of blocks) {
+    assert.match(b, />Log in</)
+    assert.match(b, />Start free</)
+    assert.doesNotMatch(b, /Sign in|Sign up/, 'one wording: Log in')
+  }
+  assert.match(src, /openLogin\(\{ signup: true \}\)/, 'Start free opens the sign-up form')
+  assert.equal((src.match(/openLogin\(/g) || []).length, 2, 'openLogin is called only by the way in')
 })
 
 test('the bar carries no "Open the toolkit"; the footer still enters the app with no sign-up gate', () => {

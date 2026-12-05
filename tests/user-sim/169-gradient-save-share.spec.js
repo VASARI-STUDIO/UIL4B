@@ -211,7 +211,7 @@ test.describe('saving a gradient to the account', () => {
     await page.keyboard.press('Enter')
 
     const refusal = page.getByTestId('gradient-save-refusal')
-    await expect(refusal).toContainText('Free plan saves up to 3 projects')
+    await expect(refusal).toContainText('You’ve used all 3 free projects. Replace one below, or see what Pro adds.')
     await expect(refusal.getByRole('link', { name: 'See what Pro adds' })).toHaveAttribute('href', '/plans')
     await expect(menuOf(page), 'the menu stays open over its own refusal').toBeVisible()
     await expect(page.locator('.toast-success.show')).toHaveCount(0)
@@ -1259,7 +1259,7 @@ test.describe('the sign-up stash when the save is refused', () => {
     await menuOf(page).getByLabel('Project name').fill('One too many')
     await menuOf(page).getByRole('button', { name: 'Save', exact: true }).click()
     await logInAtTheGate(page)
-    await expect(page.getByTestId('gradient-save-refusal')).toContainText('Free plan saves up to 3 projects')
+    await expect(page.getByTestId('gradient-save-refusal')).toContainText('You’ve used all 3 free projects')
     await expect(menuOf(page), 'the refusal keeps the menu open').toBeVisible()
     expect(await page.evaluate(() => sessionStorage.getItem('vs-pending-save'))).toBeNull()
   })

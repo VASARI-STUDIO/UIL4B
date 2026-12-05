@@ -23,11 +23,10 @@ const SOURCES = [
 ]
 
 for (const file of SOURCES) {
-  test(`${file} spells the mark "Made with UIL4B"`, () => {
+  test(`${file} spells the mark "Made with UI L4B"`, () => {
     const src = readFileSync(file, 'utf8')
-    // "Made with UI L4B's own tools" is a heading that names the product, not the mark
-    assert.doesNotMatch(src, /(Made|Built) with UI L4B(?!['’]s own)/, 'the mark is spelt without the space')
-    assert.doesNotMatch(src, /UI L4B (line|mark)/, 'the mark is named without the space')
+    assert.doesNotMatch(src, /(Made|Built) with UIL4B/, 'the mark is spelt with the space')
+    assert.doesNotMatch(src, /UIL4B (line|mark)/, 'the mark is named with the space')
   })
 }
 

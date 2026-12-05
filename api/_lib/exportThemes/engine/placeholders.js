@@ -213,7 +213,11 @@ const fullOf = (e) => `${e.label}: ${e.what} ${e.length}. e.g. "${e.example}"`;
 
 export function applyPlaceholders(ctx) {
   const B = ctx.brand;
-  const reg = { entries: [], idByPath: new Map(), keep: typeof ctx.theme?.realCopy === 'function' ? ctx.theme.realCopy : null };
+  // Copy the project wrote itself (ctx.ownCopy from makeCtx, e.g. its name) stays as written; everything else goes through the theme's own keep rule.
+  const own = new Set(Array.isArray(ctx.ownCopy) ? ctx.ownCopy : []);
+  const themeKeep = typeof ctx.theme?.realCopy === 'function' ? ctx.theme.realCopy : null;
+  const keep = own.size || themeKeep ? (path, value) => (own.has(path) ? value : themeKeep ? themeKeep(path, value) : undefined) : null;
+  const reg = { entries: [], idByPath: new Map(), keep };
   // run fn with this ctx's registry in use, then put back whatever was in use
   const run = (fn) => { const prev = cur; cur = reg; try { return fn(); } finally { cur = prev; } };
   run(() => {

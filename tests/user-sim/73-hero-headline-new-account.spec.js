@@ -520,7 +520,7 @@ test.describe(`a new account gets all ${CAP} free slots`, () => {
       await saveFromBuilder(page, `Project ${CAP + 1}`)
       const builderRefusal = page.locator('[data-testid="palette-save-refusal"]')
       await expect(builderRefusal).toBeVisible()
-      await expect(builderRefusal).toContainText(`Free plan saves up to ${CAP} projects`)
+      await expect(builderRefusal).toContainText(`You’ve used all ${CAP} free projects`)
       expect(await kept(), `the ${CAP + 1}th save must be refused, not made`).toBe(CAP)
 
       // The workspace says so, off the same array: the slot meter is full, the

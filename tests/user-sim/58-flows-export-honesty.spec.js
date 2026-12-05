@@ -14,7 +14,7 @@
 //      make. The panel must therefore refuse in words, not merely fail.
 //
 //   2. A BUILT free format must produce the artefact — and must carry the
-//      watermark, because /plans sells "Exports without the 'Made with UIL4B'
+//      watermark, because /plans sells "Exports without the 'Made with UI L4B'
 //      footer line" as a reason to pay. That claim is only true if the free
 //      export actually HAS the line. A test that checked only the Pro side
 //      would let the product start giving the paid benefit away for free and
@@ -125,7 +125,7 @@ test.describe('the watermark is the thing Pro actually removes', () => {
     watch(page, 'a free account reading the footer of its own export')
     const free = await exportStyleGuide(page, 'free')
     expect(free, 'the free export must carry the line Pro pays to remove')
-      .toMatch(/Made with UIL4B/i)
+      .toMatch(/Made with UI L4B/i)
   })
 
   test('and a Pro export does not — the other half of the same claim', async ({ page }) => {
@@ -134,6 +134,6 @@ test.describe('the watermark is the thing Pro actually removes', () => {
     // The control for the absence: the same document, really built.
     expect(pro.length, 'the Pro export must be a real document').toBeGreaterThan(500)
     expect(pro, 'and Pro must actually get what /plans sells')
-      .not.toMatch(/Made with UIL4B/i)
+      .not.toMatch(/Made with UI L4B/i)
   })
 })

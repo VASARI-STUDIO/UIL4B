@@ -291,16 +291,29 @@ for (const [width, height] of [[1440, 900], [390, 844]]) {
       test(withClick
         ? 'a name click still on its way keeps the settle off'
         : 'control: the same scroll with no name click is settled', async ({ page }) => {
-        await arrive(page, 0)
         // Park 130px short of tool 1 (beyond reach, so nothing settles), then click its name and,
         // before the click's own scroll has landed, wheel to 60px short of it. (The click's tween adds up to
         // ~45px of its own before the wheel takes over, so 30 could carry the page across the spot, which
         // counts as the click having landed and lets the settle run.)
-        await aim(page, 1, 130)
-        // An in-page click: a pointer click would first scroll the page to bring the name into view.
-        if (withClick) await page.locator('#ht-n-1').evaluate((el) => el.click())
-        const target = Math.round((await spotY(page, 1, wide)) - 60)
-        const rested = await wheelToRest(page, target - (await scrollNow(page)), 'the page after the wheel')
+        //
+        // A name click holds the settle off for 900ms (destTimer in HomeTry.jsx). On a loaded machine the
+        // park, click and wheel can take longer than that, and then the click is no longer "on its way":
+        // the settle is right to run. So the click to wheel-rest time is measured, and the scenario is
+        // tried again until the wheel rested well inside the hold, or the test says the premise never held.
+        const CLICK_HOLD_MS = 900
+        let rested = 0
+        let took = Infinity
+        for (let attempt = 0; attempt < 3 && took > CLICK_HOLD_MS - 250; attempt++) {
+          await arrive(page, 0)
+          await aim(page, 1, 130)
+          const clickedAt = await page.evaluate(() => performance.now())
+          // An in-page click: a pointer click would first scroll the page to bring the name into view.
+          if (withClick) await page.locator('#ht-n-1').evaluate((el) => el.click())
+          const target = Math.round((await spotY(page, 1, wide)) - 60)
+          rested = await wheelToRest(page, target - (await scrollNow(page)), 'the page after the wheel')
+          took = withClick ? (await page.evaluate(() => performance.now())) - clickedAt : 0
+        }
+        expect(took, 'the wheel came to rest while the name click still held the settle off').toBeLessThan(CLICK_HOLD_MS - 250)
         // The name click's own smooth scroll can still be landing when the wheel rests; read the page
         // only once it has not moved for 300ms, so `stays` compares against where it really stopped.
         // Not for the control: there the settle itself moves the page inside that wait, and the

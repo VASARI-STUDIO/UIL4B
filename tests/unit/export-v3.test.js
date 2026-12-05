@@ -424,8 +424,8 @@ test('every Code file builds from a design, and only the files with a place for 
     const pro = await buildCodeFile(id, design, { projectName: 'Lumen', watermark: false })
     assert.ok(free.length > 100, id)
     // Tokens Studio is one JSON file with no comment syntax, so like the contrast files it has no place for the line.
-    assert.equal(free.includes('Made with UIL4B'), !['tokens-studio', 'contrast', 'contrast-json'].includes(id), `${id}: credit on a free build`)
-    assert.equal(pro.includes('Made with UIL4B'), false, `${id}: no credit on a Pro build`)
+    assert.equal(free.includes('Made with UI L4B'), !['tokens-studio', 'contrast', 'contrast-json'].includes(id), `${id}: credit on a free build`)
+    assert.equal(pro.includes('Made with UI L4B'), false, `${id}: no credit on a Pro build`)
   }
 })
 

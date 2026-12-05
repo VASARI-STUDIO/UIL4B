@@ -43,7 +43,6 @@ async function usedToday(page, tool, n) {
   }, [tool, n])
 }
 
-const loginDialog = (page) => page.getByRole('dialog').filter({ has: page.locator('#ui-login-title') })
 const sheetOf = (page, name) => page.getByRole('region', { name })
 const shelfOf = (page) => page.getByRole('region', { name: 'Tools and library' })
 const othersOf = (page) => page.getByTestId('other-projects')
@@ -179,14 +178,15 @@ test.describe('a signed-out visitor gets a workspace they can use', () => {
     })
   }
 
-  test('"Tell us your name" opens the sign-up popup where they are, instead of sending them to /login', async ({ page }) => {
-    watch(page, 'a visitor deciding to keep their work')
+  test('a signed-out visitor is greeted but never asked for their name', async ({ page }) => {
+    watch(page, 'a visitor trying the workspace before signing in')
     await go(page, '/projects')
     await expectRendered(page, '/projects')
-    await expect(page.getByTestId('greeting')).toContainText('Hey, you look new around here.')
-    await page.getByRole('button', { name: 'Tell us your name' }).click()
-    await expect(loginDialog(page)).toBeVisible()
-    await expect(page, 'the popup opens in place').toHaveURL(/\/projects$/)
+    const greeting = page.getByTestId('greeting')
+    await expect(greeting).toContainText('Hey, you look new around here.')
+    // A name is asked for once there is an account to keep it (signed in, no name: "Add your name").
+    await expect(greeting).not.toContainText(/name/i)
+    await expect(greeting.getByRole('button')).toHaveCount(0)
   })
 
   // New project goes straight into the Palette Builder on a new, unsaved project. It is named when it is
