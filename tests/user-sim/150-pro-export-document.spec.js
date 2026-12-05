@@ -143,7 +143,7 @@ test('a server fault is a plain "try again", not a sign-in or a pricing page', a
 
   await exportPanel(page).getByRole('button', { name: actionLabel('book'), exact: true }).click()
 
-  await expect(exportPanel(page).getByRole('alert')).toHaveText('That file didn’t build. Try again.')
+  await expect(exportPanel(page).getByRole('alert')).toHaveText('That file didn’t build. Nothing was downloaded.')
   expect(page.url()).toBe(before)
   await context.close()
 })

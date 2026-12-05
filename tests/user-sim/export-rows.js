@@ -14,6 +14,17 @@ export const KIT_FREE_EDITION_PAGES = Object.freeze({ Foundry: 7, Fieldwork: 12 
 export const KIT_PRO_EDITION_PAGES = Object.freeze({ Foundry: 32, Fieldwork: 34 })
 // The lock line's sentence about them.
 export const KIT_FREE_LINE = `Free accounts get a ${KIT_FREE_EDITION_PAGES.Foundry}-page edition of Foundry and a ${KIT_FREE_EDITION_PAGES.Fieldwork}-page edition of Fieldwork.`
+// What the dock says on a Pro template of the guidelines or the UI kit: the free templates in full, then each kit's Free edition.
+export const PRO_TEMPLATE_LINE = Object.freeze({
+  guidelines: `Pro template. Free accounts get Label and Swiss Field in full, plus a ${KIT_FREE_EDITION_PAGES.Foundry}-page edition of Foundry and a ${KIT_FREE_EDITION_PAGES.Fieldwork}-page edition of Fieldwork.`,
+  kit: 'Pro template. Free accounts get Standards.',
+})
+// What the dock says on a brand book file a free account cannot export, by file.
+export const BOOK_LOCK_LINE = Object.freeze({
+  book: 'Brand book PDF and HTML, light and dark. Included in Pro.',
+  'book-html': 'Brand book PDF and HTML, light and dark. Included in Pro.',
+  'book-png': 'Brand book pages as PNG, light and dark. Included in Pro.',
+})
 
 /** The popup (the dialog inside the .xd overlay). */
 export const exportPanel = (page) => page.locator('.xd').getByRole('dialog')

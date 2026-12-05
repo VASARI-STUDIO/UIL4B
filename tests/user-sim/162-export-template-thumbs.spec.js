@@ -8,7 +8,7 @@
 //   2. The stage draws the pictures of the chosen template, one page at a time (the gallery thumbnails pick the page), and their
 //      alt names that template and its sample brand.
 //   3. For a free account the book, slides and UI kit previews in a Pro theme are the real page at 1x (no retina version), sharp, under a
-//      tiled "Pro sample" mark and a "Pro template" lock (the kit's dock says "Pro theme"). A Pro account sees no mark.
+//      tiled "Pro sample" mark and a "Pro template" lock (the kit's dock says "Pro template"). A Pro account sees no mark.
 //   4. At 390 neither the preview nor the templates grid pushes the page or the dialog sideways.
 //
 // MUTATION
@@ -127,14 +127,14 @@ test.describe('sample and lock', () => {
     }
   }
 
-  test('free: the UI kit preview in a Pro template is a sharp 1x sample under the mark, with the Pro mark on it, and the dock says Pro theme', async ({ page }) => {
+  test('free: the UI kit preview in a Pro template is a sharp 1x sample under the mark, with the Pro mark on it, and the dock says Pro template', async ({ page }) => {
     watch(page, 'a free account looking at the kit in a Pro theme')
     const panel = await open(page, 'free', 'kit')
     await choose(page, panel, 'Studio')
     await expect(panel.locator('.xd-box')).toHaveClass(/is-locked/)
     await expectSample(panel.locator('.xd-box'), panel)
     await expect(panel.locator('.xd-stage-pro')).toHaveText('Pro template')
-    await expect(panel.locator('.xd-dock')).toContainText('Pro theme.')
+    await expect(panel.locator('.xd-dock')).toContainText('Pro template.')
   })
 })
 

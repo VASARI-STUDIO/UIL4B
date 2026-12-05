@@ -645,7 +645,7 @@ test.describe('Pro categories for a free account', () => {
     await expect(primaryButton(panel)).toHaveText('Export PDF')
     await categoryRadio(panel, 'Brand book').click()
     await expect(primaryButton(panel)).toHaveText('Upgrade to Pro')
-    await expect(dockStatus(panel)).toHaveText(/Pro unlocks this file/)
+    await expect(dockStatus(panel)).toHaveText('Brand book PDF and HTML, light and dark. Included in Pro.')
     await expect(dockStatus(panel), 'one offer, with no trial wording in the dialog').not.toContainText(/trial|Cancel before/i)
     await primaryButton(panel).click()
     await expect(page).toHaveURL(/\/checkout\?plan=yearly&from=kit-gallery$/)

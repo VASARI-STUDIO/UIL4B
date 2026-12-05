@@ -7,7 +7,7 @@ import { PRINT_CSP } from '../../api/_lib/exportThemeRoute.js'
 import { EXPORT_THEMES, OFFERED_THEMES } from '../../src/data/exportThemes.js'
 import { pageFileName, pageSvg } from '../../src/utils/pagesRaster.js'
 import { v2PageCounts, V2_THEME_IDS } from '../../api/_lib/exportThemes/v2/index.js'
-import { KIT_FREE_PAGES, KIT_PRO_PAGES, countArticle, freeEditionKitLine, themeLines } from '../../src/config/exportThemePicker.js'
+import { KIT_FREE_PAGES, KIT_PRO_PAGES, countArticle, freeEditionKitLine, freeInPlaceLine, themeLines } from '../../src/config/exportThemePicker.js'
 import { startFor, FREE_START, pickIsFree, readLastTheme } from '../../src/config/dialogExport.js'
 
 test('the page counts the picker states are the engine\'s page lists', () => {
@@ -297,6 +297,13 @@ test('a Free account can take the Free edition of a guideline kit: not locked, l
   assert.equal(themeLines('guidelines', '42-fieldwork').desc, `The Fieldwork brand guidelines: ${KIT_FREE_PAGES['42-fieldwork']} pages, 16:9. Pro gets all 34.`)
   assert.equal(themeLines('guidelines', '42-fieldwork', { isPro: true }).desc, 'The Fieldwork brand guidelines: 34 pages, 16:9.')
   assert.equal(freeEditionKitLine(), `Free accounts get a 7-page edition of Foundry and a ${KIT_FREE_PAGES['42-fieldwork']}-page edition of Fieldwork.`)
+  // The lock line says, for each offered kit, its name and its Free page count; both come from the kit table.
+  const inPlace = freeInPlaceLine('guidelines')
+  for (const t of PICKER_THEMES.filter((x) => x.v2 && x.freeEdition)) {
+    assert.ok(inPlace.includes(`${KIT_FREE_PAGES[t.id]}-page edition of ${t.name}`), `${t.name}: ${inPlace}`)
+  }
+  assert.ok(inPlace.startsWith('Free accounts get ') && inPlace.endsWith('.'), inPlace)
+  assert.equal(freeInPlaceLine('kit'), `Free accounts get ${freeThemeNames('kit')}.`)
   assert.deepEqual([7, 8, 11, 12, 18, 80].map(countArticle), ['a', 'an', 'an', 'a', 'an', 'an'])
   assert.equal(pickIsFree(FREE_START, '42-fieldwork'), true)
   assert.deepEqual(startFor(false, FREE_START, '42-fieldwork'), { pick: FREE_START, theme: '42-fieldwork' })

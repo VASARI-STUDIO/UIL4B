@@ -10,7 +10,7 @@ import { formatFileName, hasFormatFile } from '../../src/utils/exportFileName.js
 import { EXPORT_TEMPLATES, assertTemplatesCoherent } from '../../src/config/exportTemplates.js'
 import {
   DEFAULT_PRESET, EXPORT_TYPES, LAST_PICK_KEY, exportLocation, galleryPick, needsNetwork,
-  FREE_START, freeWayOut, pickIsFree, presetFromGalleryPick, readLastPick, readLastTheme, resolvePreset, resolveUpgradeTarget, startFor, storeLastPick,
+  BUSY_NOUN, FREE_START, busyLabel, freeWayOut, pickIsFree, presetFromGalleryPick, readLastPick, readLastTheme, resolvePreset, resolveUpgradeTarget, startFor, storeLastPick,
 } from '../../src/config/dialogExport.js'
 import { themedFile } from '../../src/config/exportThemePicker.js'
 import { GALLERY_CHECKOUT, GALLERY_DESIGNS, GALLERY_FORMATS, normalisePick } from '../../src/utils/kitGalleryPick.js'
@@ -263,6 +263,23 @@ test('whatever the file and the theme, the free way out is free and says where i
       assert.equal(pickIsFree(out.pick, out.theme), true, `${pick.file} in ${theme}: the way out is not free`)
       assert.match(out.label, /^Export the .+ instead$/, pick.file)
     }
+  }
+})
+
+test('the way-out label names the file it exports', () => {
+  assert.equal(freeWayOut(FREE_START, '01-presentation').label, 'Export the Foundry guidelines instead')
+  assert.equal(freeWayOut({ type: 'ui', category: 'kit', file: 'kit' }, '01-presentation').label, 'Export the Standards UI kit instead')
+  assert.equal(freeWayOut({ type: 'branding', category: 'book', file: 'book' }, undefined).label, 'Export the Foundry guidelines instead')
+})
+
+test('the busy label names the file and the step it is on', () => {
+  assert.equal(busyLabel('kit', 'building'), 'Building your UI kit…')
+  assert.equal(busyLabel('book-html', 'document'), 'Preparing your brand book…')
+  assert.equal(busyLabel('guidelines', 'pages'), 'Drawing your guidelines…')
+  assert.equal(busyLabel('css', 'fonts'), 'Embedding fonts…')
+  assert.equal(busyLabel('not-a-file', 'building'), 'Building your file…')
+  for (const { files } of EXPORT_TYPES.flatMap((t) => t.categories)) {
+    for (const file of files) assert.ok(BUSY_NOUN[file], `${file} has a busy noun`)
   }
 })
 
