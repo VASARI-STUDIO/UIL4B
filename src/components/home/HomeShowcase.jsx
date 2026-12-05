@@ -7,6 +7,7 @@ import { prefersReducedMotion } from '../spectrum/reducedMotion'
 import { DEFAULT_KIND_ID, SHOWCASE_KINDS, showcaseImage, showcaseRatio } from './showcaseImages'
 import { preloadPage } from './showcasePreload'
 import ShowcaseViewer from './ShowcaseViewer'
+import { KitRow, KitSheet } from './HomeKitSheet'
 import '../../styles/pages/home-showcase.css'
 
 // ships with the export themes
@@ -347,6 +348,11 @@ export default function HomeShowcase() {
             <p className="hsc-rowlabel" id="hsc-label-port">Portrait pages</p>
             {renderRow(PORTRAIT, 'port', 'hsc-label-port')}
           </div>
+        </div>
+
+        <div className="hsc-kits">
+          <KitRow />
+          <KitSheet />
         </div>
 
         <div className="hsc-foot">
