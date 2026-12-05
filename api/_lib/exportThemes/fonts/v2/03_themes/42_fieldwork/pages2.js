@@ -65,17 +65,22 @@ export function mark(theme, size, ctx) {
   dim += vb(ly, ly + H, lx - 36) + `M${lx - 40} ${ly + .5}H${lx - 6}M${lx - 40} ${ly + H + .5}H${lx - 6}`;
   dim += hb(lx, lx + u, ly - 24) + hb(lx + u, lx + 2 * u, ly - 24) + [0, 1, 2].map((k) => `M${lx + k * u + .5} ${ly - 28}V${ly - 4}`).join('');
   dim += hb(lx, lx + H, ly + H + 28) + `M${lx + .5} ${ly + H + 4}V${ly + H + 32}M${lx + H + .5} ${ly + H + 4}V${ly + H + 32}`;
-  s += rect(P, { x: px, y: py, w: pw, h: ph, html: svg(pw, ph, `<path d="${dim}" stroke="${ink}"/><path d="M${lx + u} ${ly + .5}L${lx + H} ${ly + (n - 1) * u + .5}" stroke="${ink}" stroke-dasharray="4 4"/>`) });
+  // the 45 degree line through the bar tops belongs to Fernhook's five bars; a branded book keeps the dimensions only
+  const diag = theme.source ? '' : `<path d="M${lx + u} ${ly + .5}L${lx + H} ${ly + (n - 1) * u + .5}" stroke="${ink}" stroke-dasharray="4 4"/>`;
+  s += rect(P, { x: px, y: py, w: pw, h: ph, html: svg(pw, ph, `<path d="${dim}" stroke="${ink}"/>${diag}`) });
   s += mono({ x: mx + u / 2 - 40, y: my - 46, w: 80, ta: 'center', h: K.bar }) + mono({ x: mx + 2 * u + 12, y: my - 32, h: K.gap });
   s += mono({ right: mx - 44, y: my + H / 2 - 8, h: K.height });
   const wl = fillTpl(K.width, { w: H });
   s += rect(P, { x: mx + H / 2 - 56, y: my + H + 20, w: 112, h: 16, bg: C.paper }) + mono({ x: mx + H / 2 - 56, y: my + H + 20, w: 112, ta: 'center', h: wl });
-  K.diag.forEach((l, i) => { const w = Math.ceil(l.length * 8.9) + 8; s += rect(P, { x: mx + H - 4 - w, y: my + 8 + i * 16, w, h: 16, bg: C.paper }) + mono({ right: mx + H - 8, y: my + 8 + i * 16, c: P.T.quiet, h: l }); });
   const tx = mx + H + (a4 ? 48 : 32), tw = px + pw - 16 - tx;
   s += mono({ x: tx, y: my, h: K.x[0] }) + mono({ x: tx, y: my + 16, c: P.T.quiet, h: fillTpl(K.x[1], { u }) });
-  [9, 7, 5, 3, 1].forEach((v, i) => {
+  // the 45 degree note sits beside the grid, under the bar list, never on the drawing
+  // BL1b2: a branded book lists the measures of any mark (height, width, unit, clear space), not Fernhook's five bar heights.
+  const list = theme.source && K.rows ? K.rows : [9, 7, 5, 3, 1].map((v, i) => [`Bar ${i + 1}`, `${v} X`]);
+  s += mono({ x: tx, y: my + 56 + list.length * 32 + 16, w: tw, c: P.T.quiet, h: K.diag.join('. ') + '.' });
+  list.forEach(([lab, val], i) => {
     const y = my + 56 + i * 32;
-    s += hr(P, tx, y + 31, tw, hair) + mono({ x: tx, base: y + 22, c: P.T.quiet, h: `Bar ${i + 1}` }) + mono({ right: tx + tw, base: y + 22, h: `${v} X` });
+    s += hr(P, tx, y + 31, tw, hair) + mono({ x: tx, base: y + 22, c: P.T.quiet, h: lab }) + mono({ right: tx + tw, base: y + 22, h: val });
   });
   // ---- right: the same mark at the same size, on a Clay cover, with its own height bracket
   const rx = a4 ? px : px + pw + 16, ry = a4 ? py + ph + 16 : py, rh = a4 ? 360 : ph, rmx = rx + 64, rmy = ry + (a4 ? 48 : top);
@@ -88,8 +93,9 @@ export function mark(theme, size, ctx) {
   const tx2 = rmx + H + 24, tw2 = rx + pw - 24 - tx2;
   s += mono({ x: tx2, y: rmy, c: T.ink, h: A.covers[0][1] });
   s += t(P, { f: 'd', x: tx2, y: rmy + 24, w: tw2, size: g.lead.size, line: 32, c: T.ink, h: K.title });
-  s += t(P, { x: tx2, y: rmy + 104, w: tw2, size: 12, line: 16, c: T.quiet, st: 'text-wrap:balance', h: B.copy.reportLine });
+  s += t(P, { x: tx2, y: rmy + (H < 288 ? 64 : 104), w: tw2, size: 12, line: 16, c: T.quiet, st: 'text-wrap:balance', h: B.copy.reportLine });   // BL1b2: a smaller customer mark (H under 288) lifts the line clear of the tail
   s += meter(P, { x: tx2, bottom: rmy + H, h0: 64, width: tw2, fill: C.ink });
+  s += mono({ x: tx2, y: rmy + H - 64 - 8 - Math.ceil(K.tail.length * 8.9 / tw2) * 16, w: tw2, c: T.quiet, h: K.tail });
   // ---- the four rules, one line each, along the foot
   const cy = a4 ? ry + rh + 24 : py + ph + 32;
   K.clauses.forEach(([no, title, body], i) => { s += clauseBody(P, { x: g.col(a4 ? (i % 2) * 3 : i * 3), y: a4 ? cy + Math.floor(i / 2) * 72 : cy, w: g.span(3), no, title, body }); });
@@ -98,9 +104,9 @@ export function mark(theme, size, ctx) {
 
 // ---------------------------------------------------------------- space: the clear-space diagram cut out of a Clay field, the minimum sizes as true-size columns
 export function space(theme, size, ctx) {
-  const P = kit(theme, size, ctx, theme.ground), g = P.g, a4 = g.a4, T = tn(C.clay), hh = a4 ? 148 : 120, xx = Math.round(hh * 0.62 * 0.72);
+  const P = kit(theme, size, ctx, theme.ground), g = P.g, a4 = g.a4, T = tn(C.clay), hh = a4 ? 152 : 180, xx = Math.round(hh / 9);
   const fx = g.col(0), fy = 96, fw = a4 ? g.inner : g.span(8), fh = a4 ? 368 : 344;
-  const sq = (pos) => `<div class="a" style="${pos};width:${xx}px;height:${xx}px;background:${P.T.wash};display:flex;align-items:center;justify-content:center;font:12px ${theme.fonts.mono};color:${P.T.ink}">x</div>`;
+  const sq = (pos) => `<div class="a" style="${pos};width:${xx}px;height:${xx}px;background:${P.T.wash};display:flex;align-items:center;justify-content:center;font:12px/1 ${theme.fonts.mono};color:${P.T.ink}">x</div>`;
   let s = rect(P, { x: fx, y: fy, w: fw, h: fh, bg: C.clay });
   s += `<div class="a" data-nocheck style="left:${fx + 32}px;top:${fy + 32}px;width:max-content;padding:${xx}px;background:${C.paper}">${sq('left:0;top:0')}${sq('right:0;top:0')}${sq('left:0;bottom:0')}${sq('right:0;bottom:0')}<div style="box-shadow:0 0 0 1px ${P.T.hair};display:block">${logoHtml(P, 'lockup', { h: hh, fg: C.ink, id: 'sp' })}</div></div>`;
   s += t(P, { f: 'm', x: fx + 32, y: fy + fh - 40, size: 12, c: T.ink, h: `x = ${xx} px at ${hh} px. Paper is the clear space; nothing else enters it.` });
