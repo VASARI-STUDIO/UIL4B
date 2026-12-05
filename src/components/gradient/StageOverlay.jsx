@@ -74,7 +74,8 @@ export function StageOverlay({ state, caps, actions, nextColour, travel }) {
   }
 
   const addAt = (e) => {
-    if (e.target !== e.currentTarget || points.length >= max) return
+    if (e.target !== e.currentTarget) return
+    if (points.length >= max) { actions.limit?.('add'); return }
     const [x, y] = percentIn(e.currentTarget.getBoundingClientRect(), e)
     actions.addPoint(x, y, nextColour(points))
   }

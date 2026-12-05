@@ -31,7 +31,7 @@ export function Rail({ state, caps, actions, travel }) {
       id = handle.dataset.stop
       actions.selectItem(id)
     } else {
-      if (state.stops.length >= max) return
+      if (state.stops.length >= max) { actions.limit?.('add'); return }
       const key = `drag:${++dragCount}`
       id = actions.addStop(percentAt(rect, e), key)
       drag.current = { id, rect, pid: e.pointerId, key, off: false }

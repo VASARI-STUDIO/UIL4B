@@ -23,7 +23,7 @@ function Mark() {
   </svg>
 }
 
-export function GradientScene({ use, state, narrow, contrast, overlay = null, fade = false }) {
+export function GradientScene({ use, state, narrow, contrast, overlay = null, fade = false, chip = null }) {
   const effective = effectiveState(state, use)
   const image = gradientImage(effective)
   // Mesh layers end in a colour and require the background shorthand.
@@ -57,7 +57,7 @@ export function GradientScene({ use, state, narrow, contrast, overlay = null, fa
             sizes="(max-width: 767px) 100vw, 46vw" alt="" draggable={false}
           /></div>
         </div></div>
-        {overlay}
+        {overlay}{chip}
       </div>
       break
     case 'app':
@@ -79,7 +79,7 @@ export function GradientScene({ use, state, narrow, contrast, overlay = null, fa
             </div>
           </div>
         </div></div>
-        {overlay}
+        {overlay}{chip}
       </div>
       break
     case 'post':
@@ -88,7 +88,7 @@ export function GradientScene({ use, state, narrow, contrast, overlay = null, fa
           <span className="gu-wm">Harbour Line</span>
           {state.headline && <div><h3 className="gu-t-h">Late ferries are back on Friday nights</h3><p>From Fri 5 December.<br />Wharf 3 to Circular Quay.</p></div>}
         </div></div>
-        {overlay}
+        {overlay}{chip}
       </div>
       break
     case 'icon': {
@@ -100,7 +100,7 @@ export function GradientScene({ use, state, narrow, contrast, overlay = null, fa
       scene = <div className="gu-frame" style={frame(1.34)}><div className="gu-c"><div className="gu-icons">
         <div className="gu-ic-main">{square('big', '1024 px', true)}</div>
         <div className="gu-ic-col">{square('m1', '180 px')}{square('m2', '120 px')}{square('m3', '60 px')}</div>
-      </div></div></div>
+      </div></div>{chip}</div>
       break
     }
     case 'wall': {
@@ -116,7 +116,7 @@ export function GradientScene({ use, state, narrow, contrast, overlay = null, fa
     default:
       scene = <div className="gu-frame" style={frame(16 / 9)} data-host="">
         {background}<div className="gu-c"><pre className="gu-codecard">{stateCss(state, { use: 'css', display: true })}</pre></div>
-        {overlay}
+        {overlay}{chip}
       </div>
   }
 

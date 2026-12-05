@@ -9,7 +9,7 @@
 .gu-scene h3,.gu-scene p,.gu-scene pre{margin:0}
 .gu-page *,.gu-scene *,.gu-page *::before,.gu-page *::after{box-sizing:border-box}
 svg.gu-i{flex:0 0 auto;width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
-.gu-pro{font-size:11px;font-weight:500;color:var(--v3-sec);margin-left:6px}
+.gu-pro{font-size:11px;font-weight:500;color:var(--tl-dim,var(--v3-sec));margin-left:6px}
 .gu-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .gu-tl{display:flex;flex-direction:column;min-height:0}
 .gu-tl-toolbar{position:relative;z-index:20;display:flex;align-items:center;gap:10px;flex-wrap:nowrap;min-width:0;padding:9px 16px;background:var(--v3-raised);border-bottom:1px solid var(--v3-hair);border-top:1px solid var(--v3-hair);overflow:hidden}
@@ -41,9 +41,9 @@ svg.gu-i{flex:0 0 auto;width:16px;height:16px;fill:none;stroke:currentColor;stro
 .gu-tl-pills{display:flex;gap:5px;flex-wrap:wrap}
 .gu-tl-pill{display:inline-flex;align-items:center;gap:0;padding:8px 13px;border:1px solid var(--v3-hair);border-radius:999px;background:transparent;color:var(--v3-sec);font-size:12.5px;line-height:1.2;transition:transform 120ms var(--v3-ease),background-color var(--dur-1) var(--v3-ease),color var(--dur-1) var(--v3-ease),border-color var(--dur-1) var(--v3-ease)}
 .gu-tl-pill:active{transform:scale(.97)}
-.gu-tl-pill.gu-is-on{border-color:var(--sel-edge);background:var(--sel-wash);color:var(--sel-ink)}
+.gu-tl-pill[aria-pressed="true"]{border-color:var(--sel-edge);background:var(--sel-wash);color:var(--sel-ink)}
 .gu-tl-pill .gu-pro{margin-left:5px}
-@media (hover:hover){.gu-tl-pill:not(.gu-is-on):hover{color:var(--v3-ink);background:var(--v3-rowh)}}
+@media (hover:hover){.gu-tl-pill:not([aria-pressed="true"]):hover{color:var(--v3-ink);background:var(--v3-rowh)}}
 .gu-tl-slider{display:flex;align-items:center;gap:12px;min-width:0}
 .gu-tl-slider input[type=range]{flex:1;min-width:0;height:24px;margin:0;background:transparent;-webkit-appearance:none;appearance:none;accent-color:var(--v3-ink)}
 .gu-tl-slider input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:999px;background:var(--v3-hl20)}
@@ -359,8 +359,8 @@ dialog.gu-dlg.gu-is-closing{animation:gu-pgout 150ms cubic-bezier(.4,0,1,1) both
 @media (max-width:767px){
   .gu-page[data-view="list"] .gu-tl{display:none}
   .gu-page[data-view="edit"] .gu-tl-back{display:inline-flex}
-  .gu-tl-btn--caret,.gu-tl-end{display:none}
-  .gu-tl-btn--split{border-radius:999px;border-right-width:1px}
+
+
   .gu-page[data-view="edit"] .gu-ws{height:calc(100dvh - var(--chrome-h,141px))}
   .gu-field,.gu-sw{min-height:44px}.gu-sw{width:44px;height:44px}
   .gu-xd-x,.gu-pg-x{width:44px;height:44px}.gu-toast button{min-height:44px}
@@ -474,3 +474,32 @@ dialog.gu-dlg.gu-is-closing{animation:gu-pgout 150ms cubic-bezier(.4,0,1,1) both
   .gu-panel-scroll .gu-row{flex-wrap:wrap}
   .gu-panel-scroll .gu-field--hex{flex:1 1 96px}
 }
+
+/* Slice 2c: stage hugs the scene, chip on the frame, toolbar row, footer, dialog. */
+.gu-centre{--stage-h:auto;justify-content:flex-start}
+.gu-stagebox{flex:none;height:var(--stage-h);align-items:start}
+@media (max-width:1099px) and (min-width:768px){.gu-stagebox{height:var(--stage-h)}}
+.gu-framechip{position:absolute;top:12px;right:12px;z-index:7;pointer-events:none}
+.gu-framechip .gu-badge{align-items:center;padding:6px 10px;border-radius:999px;background:var(--v3-raised);box-shadow:0 0 0 1px var(--v3-outl)}
+.gu-framechip .gu-badge.gu-warn{background:color-mix(in srgb,var(--warn) 10%,var(--v3-raised))}
+.gu-framechip .gu-badge svg{margin-top:0}
+.gu-field--hex{flex:1 0 calc(8ch + 26px);min-width:calc(8ch + 26px)}
+.gu-panel-scroll .gu-field--hex{flex:1 0 calc(8ch + 26px)}
+.gu-tile .gu-tn{text-overflow:clip;overflow-wrap:anywhere;hyphens:auto;line-height:1.2;max-height:2.4em}
+.gu-grow{flex:1}
+.gu-menu--list{gap:0;padding:8px;width:200px}
+.gu-tl-toolbar{gap:8px}
+.gu-tl-title{flex:0 1 auto}
+.gu-tl-export{margin-left:auto}
+.gu-tl-narrow{display:none}
+@media (max-width:1099px){.gu-tl-wide{display:none}.gu-tl-narrow{display:inline-flex}}
+.gu-tl-export{height:36px;padding:0 16px;font-size:13px;font-weight:500;flex:none}
+@media (pointer:coarse),(max-width:767px){.gu-tl-export{height:44px}}
+@media (max-width:420px){
+  .gu-tl-toolbar{padding:6px 8px;gap:4px}
+  .gu-tl-title{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .gu-tl-btn--split{padding:0 10px 0 12px;gap:6px}
+  .gu-tl-export{padding:0 12px}
+}
+.gu-cp-in{display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap}
+.gu-code{margin:0}

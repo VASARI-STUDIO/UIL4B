@@ -2,6 +2,8 @@ import { useId, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { PNG_SIZES } from '../../utils/gradientCapabilities.js'
 import { inspectorFor } from '../../utils/gradientUseModel.js'
+import { CopyLabel, useCopied } from './CopyLabel.jsx'
+import { COPY_LABELS, codeText, downloadPng, hasTailwind } from './exportActions.js'
 import { Icon } from './Icons.jsx'
 
 // The right panel. Every control is drawn from capsFor(type, use) through
@@ -12,18 +14,18 @@ const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v))
 const TYPE_NAMES = { linear: 'Linear', radial: 'Radial', conic: 'Conic', mesh: 'Mesh' }
 const BLEND_NAMES = { oklch: 'Perceived', srgb: 'Standard' }
 
-function Pills({ label, value, options, onPick }) {
+export function Pills({ label, value, options, onPick }) {
   const id = useId()
   return <div className="gu-ctl">
     <div className="gu-ctl-h"><span className="gu-lbl" id={id}>{label}</span></div>
     <div className="gu-tl-pills" role="group" aria-labelledby={id}>
-      {options.map(([v, text]) => <button
+      {options.map(([v, text, pro]) => <button
         key={String(v)}
         type="button"
-        className={`gu-tl-pill${value === v ? ' gu-is-on' : ''}`}
+        className="gu-tl-pill"
         aria-pressed={value === v}
         onClick={() => onPick(v)}
-      >{text}</button>)}
+      >{text}{pro && <span className="gu-pro">Pro</span>}</button>)}
     </div>
   </div>
 }
@@ -186,10 +188,11 @@ function ShapeGroup({ state, caps, actions }) {
   if (caps.ratio) out.push(<Pills key="ratio" label="Shape of the post" value={state.ratio} options={[['4:5', '4 to 5'], ['1:1', 'Square']]} onPick={(v) => actions.setUseOption('ratio', v)} />)
   if (caps.headline) out.push(<Pills key="hl" label="Headline" value={!!state.headline} options={[[true, 'On'], [false, 'Off']]} onPick={(v) => actions.setUseOption('headline', v)} />)
   if (caps.mark) out.push(<Pills key="mark" label="Mark" value={!!state.mark} options={[[true, 'On'], [false, 'Off']]} onPick={(v) => actions.setUseOption('mark', v)} />)
+  if (caps.grain) out.push(<Pills key="grain" label="Grain" value={state.grain} options={[['off', 'Off'], ['fine', 'Fine', true], ['coarse', 'Coarse', true]]} onPick={actions.setGrain} />)
   if (caps.keep) {
     out.push(<div className="gu-ctl" key="keep">
       <div className="gu-tl-pills">
-        <button type="button" className={`gu-tl-pill${state.keep ? ' gu-is-on' : ''}`} aria-pressed={!!state.keep} onClick={() => actions.setKeep(!state.keep)}>Keep shape</button>
+        <button type="button" className="gu-tl-pill" aria-pressed={!!state.keep} onClick={() => actions.setKeep(!state.keep)}>Keep shape</button>
       </div>
       <p className="gu-hint">Random then keeps the type, angle and centre.</p>
     </div>)
@@ -215,26 +218,58 @@ function StartFrom({ tiles, state, hasPalette, actions }) {
   </section>
 }
 
-export function Panel({ use, state, actions, tiles, hasPalette, onExport, onMore }) {
+const FORMAT_TABS = [['css', 'CSS'], ['cssvar', 'Variable'], ['tw', 'Tailwind']]
+
+// The use's one export: code with a copy button, or a PNG caption with a download.
+function Foot({ use, state, caps, guard, toast, onMore }) {
+  const [tab, setTab] = useState('css')
+  const [busy, setBusy] = useState(false)
+  const { copied, copy } = useCopied()
+  const png = caps.footer.id === 'png'
+  const tw = hasTailwind(state, use)
+  // Only the CSS-only use has tabs; Tailwind drops out when it cannot be written.
+  const kind = use === 'css' ? (tab === 'tw' && !tw ? 'css' : tab) : caps.footer.id
+  const tabs = FORMAT_TABS.filter(([id]) => id !== 'tw' || tw)
+  const sizes = PNG_SIZES[use]
+  const [w, h] = use === 'post' && state.ratio === '1:1' ? sizes[1] : sizes[0]
+
+  const copyCode = async () => {
+    if (!guard(kind)) return
+    if (!(await copy(codeText(kind, state, use)))) toast?.('Copy did not work. Select the code and copy it', 'error')
+  }
+  const download = async () => {
+    if (busy || !guard('png')) return
+    setBusy(true)
+    try { await downloadPng(state, use, w, h) } catch { toast?.('The PNG could not be made. Try again', 'error') } finally { setBusy(false) }
+  }
+
+  return <div className="gu-panel-foot">
+    {png
+      ? <>
+        <p className="gu-fcap">PNG, {w} x {h}, 1x</p>
+        <button type="button" className="gu-tl-btn gu-tl-btn--accent gu-tl-btn--wide" disabled={busy} onClick={download}><Icon name="down" />{busy ? 'Making PNG' : `Download PNG ${w} x ${h}`}</button>
+      </>
+      : <>
+        {use === 'css' && <div className="gu-tabs" role="tablist" aria-label="Format">
+          {tabs.map(([id, text]) => <button key={id} type="button" role="tab" aria-selected={kind === id} onClick={() => setTab(id)}>{text}</button>)}
+        </div>}
+        <pre className="gu-code" tabIndex={0} aria-label="Code">{codeText(kind, state, use, { display: true })}</pre>
+        {state.type === 'mesh' && <p className="gu-hint">Close match: the PNG is smoother.</p>}
+        <button type="button" className="gu-tl-btn gu-tl-btn--accent gu-tl-btn--wide" onClick={copyCode}><CopyLabel label={COPY_LABELS[kind]} copied={copied} /></button>
+      </>}
+    <button type="button" className="gu-tl-btn gu-tl-btn--wide" onClick={onMore}>More formats</button>
+  </div>
+}
+
+export function Panel({ use, state, actions, tiles, hasPalette, guard, toast, onMore }) {
   const { caps } = inspectorFor(state, use)
   const count = state.type === 'mesh' ? state.points.length : state.stops.length
-  let label = caps.footer.label
-  if (caps.footer.id === 'png') {
-    const sizes = PNG_SIZES[use]
-    const [w, h] = use === 'post' && state.ratio === '1:1' ? sizes[1] : sizes[0]
-    label = `Download PNG ${w} x ${h}`
-  }
   return <aside className="gu-panel" aria-label="Controls">
     <div className="gu-panel-scroll">
       <StopGroup state={state} use={use} actions={actions} nextCount={count} />
       <ShapeGroup state={state} caps={caps} actions={actions} />
       <StartFrom tiles={tiles} state={state} hasPalette={hasPalette} actions={actions} />
     </div>
-    <div className="gu-panel-foot">
-      <button type="button" className="gu-tl-btn gu-tl-btn--accent gu-tl-btn--wide" onClick={() => onExport?.(use, state)}>
-        {caps.footer.id === 'png' && <Icon name="down" />}{label}
-      </button>
-      <button type="button" className="gu-tl-btn gu-tl-btn--wide" onClick={() => onMore?.(use, state)}>More formats</button>
-    </div>
+    <Foot use={use} state={state} caps={caps} guard={guard} toast={toast} onMore={onMore} />
   </aside>
 }

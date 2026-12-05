@@ -9,8 +9,12 @@ const PATHS = {
   shuffle: <path d="M2.5 4.5h2c3 0 4 7 7 7h2M13.5 11.5l-1.8-1.8m1.8 1.8-1.8 1.8M2.5 11.5h2c1 0 1.7-.8 2.3-1.8M9.2 6.3c.6-.9 1.4-1.8 2.5-1.8h1.8M13.5 4.5l-1.8-1.8m1.8 1.8-1.8 1.8" />,
   undo: <path d="M5.5 3 2.5 6l3 3M2.5 6h6a4 4 0 0 1 0 8H6" />,
   redo: <path d="m10.5 3 3 3-3 3M13.5 6h-6a4 4 0 0 0 0 8H10" />,
+  caret: <path d="m4.5 6.5 3.5 3.5 3.5-3.5" />,
+  check: <path d="m3.5 8.5 3 3 6-7" />,
+  copy: <><rect x="5.5" y="5.5" width="8" height="8" rx="1.5" /><path d="M10.5 3.5v-.5a1 1 0 0 0-1-1h-6a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h.5" /></>,
+  more: <><circle cx="3.5" cy="8" r=".6" /><circle cx="8" cy="8" r=".6" /><circle cx="12.5" cy="8" r=".6" /></>,
 }
 
-export function Icon({ name }) {
-  return <svg className="gu-i" viewBox="0 0 16 16" aria-hidden="true">{PATHS[name]}</svg>
+export function Icon({ name, className = '' }) {
+  return <svg className={`gu-i${className ? ` ${className}` : ''}`} viewBox="0 0 16 16" aria-hidden="true">{PATHS[name]}</svg>
 }

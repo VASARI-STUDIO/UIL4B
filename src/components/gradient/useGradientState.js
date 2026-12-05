@@ -170,6 +170,8 @@ export function gradientReducer(root, action) {
       })
     case 'setKeep':
       return edit(root, action.key, (st) => ({ ...st, keep: !!action.value }))
+    case 'setGrain':
+      return edit(root, action.key, (st) => (['off', 'fine', 'coarse'].includes(action.value) && capsFor(st.type, use).grain && st.grain !== action.value ? { ...st, grain: action.value } : st))
     case 'setUseOption':
       return edit(root, action.key, (st) => {
         const ok = USE_OPTIONS[action.name]
@@ -247,6 +249,7 @@ export function useGradientState(palette) {
       setBlend: (value) => send('setBlend', { value }),
       setSoftness: (value, key) => send('setSoftness', { value, key: key || 'softness' }),
       setKeep: (value) => send('setKeep', { value }),
+      setGrain: (value) => send('setGrain', { value }),
       setUseOption: (name, value) => send('setUseOption', { name, value }),
       applyPreset: (preset) => send('applyPreset', { preset, ids: ids(16) }),
       paint: (hex) => send('paint', { hex }),
