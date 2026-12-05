@@ -28,17 +28,17 @@ const SIZES = [
   { name: '390', width: 390, height: 844 },
 ]
 
-function savedProject() {
+function savedProject(name = 'Harbour') {
   const design = structuredClone(DEFAULT_DESIGN)
   design.palette.colors = ['#1F4B8E', '#2E7BB8', '#3FA9A0']
   design.fonts.heading.family = 'Manrope'
   design.fonts.body.family = 'Manrope'
   const now = new Date().toISOString()
-  return { id: 'harbour', name: 'Harbour', design, createdAt: now, updatedAt: now }
+  return { id: 'harbour', name, design, createdAt: now, updatedAt: now }
 }
 
-async function open(page, { plan, file }) {
-  await signIn(page, { plan, uid: `test-uid-dock-${plan}`, projects: [savedProject()] })
+async function open(page, { plan, file, name }) {
+  await signIn(page, { plan, uid: `test-uid-dock-${plan}`, projects: [savedProject(name)] })
   await go(page, ROUTE)
   const panel = exportPanel(page)
   await expect(panel).toBeVisible()
@@ -146,6 +146,19 @@ for (const size of SIZES) {
 test.describe('the wording the dock and the preview use for a Pro file', () => {
   test.use({ viewport: { width: 1440, height: 900 } })
 
+  // A long project name makes the download line its longest (three lines in the wide dock); the dock is already that tall, so the
+  // button does not move. Break: drop the wide dock's min-height in export-dialog.css.
+  test('at 1440 a long file name in the download line does not move the button', async ({ page }) => {
+    watch(page, 'the wide dock with a long file name')
+    await mockThemeApi(page)
+    const panel = await open(page, { plan: 'free', file: 'kit', name: 'Saltmarsh Bakery and Provisions Company' })
+    const where = () => panel.locator('.xd-primary').evaluate((el) => { const r = el.getBoundingClientRect(); return { top: r.top, height: r.height } })
+    const before = await where()
+    await Promise.all([page.waitForEvent('download'), primaryButton(panel).click()])
+    await expect(dockStatus(panel)).toContainText('The zip holds')
+    expect(await where(), 'the button keeps its place').toEqual(before)
+  })
+
   test('a Pro account’s line says what the file holds, not what the free tier lacks', async ({ page }) => {
     watch(page, 'a Pro account’s line')
     const panel = await open(page, { plan: 'pro', file: 'kit' })
@@ -159,6 +172,7 @@ test.describe('the wording the dock and the preview use for a Pro file', () => {
     watch(page, 'the brand book')
     const panel = await open(page, { plan: 'free', file: 'book' })
     await expect(panel.getByText('Pro file: showing the sample.')).toBeVisible()
+    await expect(panel.locator('.xd-stage-pro'), 'the stage badge names a Pro file too').toHaveText('Pro file')
     await expect(panel.getByText('Pro template: showing the sample.')).toHaveCount(0)
     // The default a Free account opens the guidelines on is the kit the way out names.
     await expect(panel.locator('.xd-wayout')).toHaveText('Export the Foundry guidelines instead')

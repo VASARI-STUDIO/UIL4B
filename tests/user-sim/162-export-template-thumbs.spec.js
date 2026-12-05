@@ -112,7 +112,7 @@ test.describe('sample and lock', () => {
         const stage = panel.locator('.xd-box')
         await expect(stage).toHaveClass(/is-locked/)
         await expect(panel.locator('.xd-stock'), 'a template the account cannot export has only the stock picture, so no "Show the sample" box').toHaveCount(0)
-        await expect(panel.locator('.xd-stage-pro')).toHaveText('Pro template')
+        await expect(panel.locator('.xd-stage-pro'), 'the book is a Pro file whatever its template').toHaveText(file === 'book' ? 'Pro file' : 'Pro template')
         await expectSample(stage, panel)
 
         const ctx = await browser.newContext()
