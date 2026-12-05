@@ -8,7 +8,7 @@
 //   2. The stage draws the pictures of the chosen template, one page at a time (the gallery thumbnails pick the page), and their
 //      alt names that template and its sample brand.
 //   3. For a free account the book, slides and UI kit previews in a Pro theme are the real page at 1x (no retina version), sharp, under a
-//      tiled "Pro sample" mark and a "Pro template" lock (the kit's dock says "Pro theme"). A Pro account sees no mark.
+//      tiled "Pro sample" mark and a "Pro template" lock (the kit's dock says "Pro template"). A Pro account sees no mark.
 //   4. At 390 neither the preview nor the templates grid pushes the page or the dialog sideways.
 //
 // MUTATION
@@ -58,9 +58,11 @@ async function expectSample(stage, panel) {
   // Gallery thumbnails of a template with several pages carry the mark too.
   for (const thumb of await panel.locator('.xd-thumb').all()) await expect(thumb.locator('.xd-mark')).toHaveCount(1)
 }
+/** The "Show the sample" box renders only with a live preview to switch off; with none (signed out, a Pro template the account cannot
+    export, the live page unavailable) the stage already draws the sample and there is no box. */
 async function stock(panel) {
   const box = panel.locator('.xd-stock input')
-  if ((await box.isEnabled()) && !(await box.isChecked())) await box.check()
+  if ((await box.count()) && (await box.isEnabled()) && !(await box.isChecked())) await box.check()
 }
 
 for (const [kind, keys] of Object.entries(KEYS)) {
@@ -109,8 +111,8 @@ test.describe('sample and lock', () => {
         await choose(page, panel, name)
         const stage = panel.locator('.xd-box')
         await expect(stage).toHaveClass(/is-locked/)
-        await expect(panel.locator('.xd-stock input'), 'a template the account cannot export has only the stock picture').toBeDisabled()
-        await expect(panel.locator('.xd-stage-pro')).toHaveText('Pro template')
+        await expect(panel.locator('.xd-stock'), 'a template the account cannot export has only the stock picture, so no "Show the sample" box').toHaveCount(0)
+        await expect(panel.locator('.xd-stage-pro'), 'the book is a Pro file whatever its template').toHaveText(file === 'book' ? 'Pro file' : 'Pro template')
         await expectSample(stage, panel)
 
         const ctx = await browser.newContext()
@@ -127,14 +129,14 @@ test.describe('sample and lock', () => {
     }
   }
 
-  test('free: the UI kit preview in a Pro template is a sharp 1x sample under the mark, with the Pro mark on it, and the dock says Pro theme', async ({ page }) => {
+  test('free: the UI kit preview in a Pro template is a sharp 1x sample under the mark, with the Pro mark on it, and the dock says Pro template', async ({ page }) => {
     watch(page, 'a free account looking at the kit in a Pro theme')
     const panel = await open(page, 'free', 'kit')
     await choose(page, panel, 'Studio')
     await expect(panel.locator('.xd-box')).toHaveClass(/is-locked/)
     await expectSample(panel.locator('.xd-box'), panel)
     await expect(panel.locator('.xd-stage-pro')).toHaveText('Pro template')
-    await expect(panel.locator('.xd-dock')).toContainText('Pro theme.')
+    await expect(panel.locator('.xd-dock')).toContainText('Pro template. Free accounts get')
   })
 })
 

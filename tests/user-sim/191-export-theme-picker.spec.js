@@ -27,7 +27,7 @@ import { go, watch, signIn } from './helpers.js'
 import { DEFAULT_DESIGN } from '../../src/data/designDefaults.js'
 import { GALLERY, chooseFormat, chooseTemplate, exportPanel, openDetails, openTemplates, primaryButton, dockStatus, dockError, readTemplates, templateCard } from './export-rows.js'
 import { mockThemeApi, cleanHtml, tinyZip, printedDoc, printedCount } from './export-theme-mock.js'
-import { KIT_FREE_LINE } from './export-rows.js'
+import { BOOK_LOCK_LINE, PRO_TEMPLATE_LINE } from './export-rows.js'
 import { MOTION_SETTINGS, MOTION_WIDTHS, motionState, chooseThemeWithKeys } from './export-reduced-motion.js'
 
 const ROUTE = '/projects/harbour/export'
@@ -51,7 +51,7 @@ const PREMIUM = ['Keynote', 'Stub', 'Front Page', 'Standards Plate', 'Notebook',
 const FREE_GUIDE = ['Label', 'Swiss Field']
 // The kits have no UI kit or book, so they lead the premium templates for the guidelines and are absent from the kit and the book.
 const premiumFor = (file) => (isGuide(file) ? [...KITS, ...PREMIUM] : PREMIUM)
-const GUIDE_LOCK = `Pro theme. The guidelines are free in Label and Swiss Field. ${KIT_FREE_LINE}`
+const GUIDE_LOCK = PRO_TEMPLATE_LINE.guidelines
 /** A template a free account exports from this file: free in it, or a kit's Free edition of the guidelines. */
 const exportsFree = (file, name) => freeFor(file).includes(name) || (isGuide(file) && KITS.includes(name))
 const isGuide = (file) => file.startsWith('guidelines')
@@ -157,8 +157,8 @@ test.describe('Free and Pro', () => {
       const panel = await open(page, { plan: 'free', file: 'kit' })
       await pick(panel, name)
       await expect(primaryButton(panel)).toHaveText('Upgrade to Pro')
-      await expect(dockStatus(panel)).toHaveText('Pro theme. The UI kit is free in Standards. The guidelines are free in Label and Swiss Field.')
-      await expect(panel.locator('.xd-wayout'), 'the free way back to the kit').toHaveText('Use the free UI kit (Standards)')
+      await expect(dockStatus(panel)).toHaveText(PRO_TEMPLATE_LINE.kit)
+      await expect(panel.locator('.xd-wayout'), 'the free way back to the kit').toHaveText('Export the Standards UI kit instead')
       await primaryButton(panel).click()
       await expect(page).toHaveURL(/\/(plans|checkout)(\?|$)/)
       expect(calls, 'a locked template never reaches the route').toHaveLength(0)
@@ -185,9 +185,9 @@ test.describe('Free and Pro', () => {
         const read = await readTemplates(panel)
         expect(read.pro, 'the card says what the dock says').toContain(name)
         await expect(primaryButton(panel)).toHaveText('Upgrade to Pro')
-        await expect(dockStatus(panel)).toHaveText(isGuide(file) ? GUIDE_LOCK : 'Pro unlocks this file.')
+        await expect(dockStatus(panel)).toHaveText(isGuide(file) ? GUIDE_LOCK : BOOK_LOCK_LINE[file])
         await expect(panel.locator('.xd-stage-pro'), 'the sample preview carries its lock').toBeVisible()
-        await expect(panel.locator('.xd-wayout'), 'and a way out to a free file').toHaveText(/^Use the free /)
+        await expect(panel.locator('.xd-wayout'), 'and a way out to a free file').toHaveText(/^Export the .+ instead$/)
         await primaryButton(panel).click()
         await expect(page).toHaveURL(/\/plans(\?|$)/)
         expect(calls, 'a free account never asks the route for a Pro file').toHaveLength(0)
@@ -327,7 +327,7 @@ for (const { name: where, size } of MOTION_WIDTHS) test.describe(`keyboard, ${wh
     const panel = await open(page, { plan: 'free', file: 'kit', size })
     await expectStage(panel, 'Standards', 'the stage opens on the free template')
     await openTemplates(panel)
-    const ids = await cards(panel).locator('img').evaluateAll((imgs) => imgs.map((i) => (/\/export-themes\/([\w-]+)-thumb\.webp$/.exec(i.getAttribute('src')) || [])[1]))
+    const ids = await cards(panel).locator('img').evaluateAll((imgs) => imgs.map((i) => (/\/export-themes\/([\w-]+)-thumb(?:@2x)?\.webp$/.exec(i.getAttribute('src')) || [])[1]))
     const order = cardsFor('kit').map((n) => THEMES.find(([, name]) => name === n)[0])
     expect(ids, 'each card draws its own public thumbnail, in the grid’s order').toEqual(order)
     await templateCard(panel, 'Catalogue').focus()
@@ -463,7 +463,7 @@ test.describe('what is asked for and what is saved', () => {
       await page.route('**/api/ai?export=document', (route) => route.fulfill({ status: 200, headers, body: bytes }))
       const panel = await open(page, { plan: 'pro', file: 'kit' })
       await primaryButton(panel).click()
-      await expect(dockError(panel)).toHaveText('That file didn’t build. Try again.')
+      await expect(dockError(panel)).toHaveText('That file didn’t build. Nothing was downloaded.')
       expect(downloads).toBe(0)
     })
   }
@@ -539,7 +539,7 @@ test.describe('a print document that is not the script-free one is refused', () 
       const popupP = context.waitForEvent('page')
       await primaryButton(panel).click()
       const popup = await popupP
-      await expect(dockError(panel)).toHaveText('That file didn’t build. Try again.')
+      await expect(dockError(panel)).toHaveText('That file didn’t build. Nothing was downloaded.')
       await expect.poll(() => popup.isClosed(), 'the reserved window is closed again').toBe(true)
       expect(await page.evaluate(() => window.__pwned), 'no part of the refused document ran').toBeUndefined()
       await expect(exportPanel(page), 'the dialog stays open for another try').toBeVisible()
@@ -556,7 +556,7 @@ test.describe('a print document that is not the script-free one is refused', () 
       const popupP = context.waitForEvent('page')
       await primaryButton(panel).click()
       const popup = await popupP
-      await expect(dockError(panel)).toHaveText('That file didn’t build. Try again.')
+      await expect(dockError(panel)).toHaveText('That file didn’t build. Nothing was downloaded.')
       await expect.poll(() => popup.isClosed()).toBe(true)
     })
   }
@@ -576,13 +576,13 @@ test.describe('a print document that is not the script-free one is refused', () 
 
 const LEAK = 'SERVER-WORDS-MUST-NOT-SHOW'
 const LINES = {
-  signedOut: 'You’re signed out. Sign in again, then export.',
+  signedOut: 'You’re signed out. Log in again, then export.',
   unknown: 'That theme or file isn’t available. Pick another and try again.',
   invalid: 'This project can’t be exported yet. Check its colours and fonts, then try again.',
   pro: 'We couldn’t find a Pro plan on this account, so this file wasn’t made.',
   large: 'This design is too large to export. Try a smaller logo.',
   rate: 'Too many exports just now. Try again in a minute.',
-  build: 'That file didn’t build. Try again.',
+  build: 'That file didn’t build.',
   contrast: 'Some text in this theme would be too hard to read in these colours. Change a colour or pick another theme.',
   font: 'This theme couldn’t load one of the project’s fonts. Pick another font or theme.',
   network: 'The file couldn’t be made. Check your connection and try again.',
@@ -615,8 +615,11 @@ test.describe('the error line for each answer', () => {
       const calls = await mockThemeApi(page, () => answer)
       const panel = await open(page, { plan: 'pro', file: 'kit' })
       await primaryButton(panel).click()
-      await expect(dockError(panel)).toHaveText(line)
+      // The alert adds that nothing was saved, unless the line already says so.
+      await expect(dockError(panel)).toHaveText(/nothing was|wasn.t made/i.test(line) ? line : `${line} Nothing was downloaded.`)
       await expect(dockError(panel)).toHaveAttribute('role', 'alert')
+      // A refused plan (403) is not fixed by another go: the button leads to the upgrade instead.
+      await expect(primaryButton(panel), 'after a failure the button offers the next step').toHaveText(answer.status === 403 ? 'Upgrade to Pro' : 'Try again')
       expect(await page.locator('body').innerText(), 'the server’s own text is never shown').not.toContain(LEAK)
       if (answer.status === 401) expect(calls, 'one retry with a fresh token, then give up').toHaveLength(2)
       await expect(primaryButton(panel), 'the person can try again').toBeEnabled()
@@ -628,7 +631,7 @@ test.describe('the error line for each answer', () => {
     await page.route('**/api/ai?export=document', (route) => route.abort('connectionrefused'))
     const panel = await open(page, { plan: 'pro', file: 'kit' })
     await primaryButton(panel).click()
-    await expect(dockError(panel)).toHaveText(LINES.network)
+    await expect(dockError(panel)).toHaveText('The file couldn’t be made. Check your connection and try again. Nothing was downloaded.')
   })
 
   test('the PDF rows show the same lines, and close the window they reserved', async ({ page, context }) => {
@@ -652,7 +655,7 @@ test.describe('the error line for each answer', () => {
         await mockThemeApi(page, () => ({ status: 429, headers: { 'Retry-After': header }, body: leaky({ code: 'rate_limited' }) }))
         const panel = await open(page, { plan: 'pro', file: 'kit' })
         await primaryButton(panel).click()
-        await expect(dockError(panel)).toHaveText('Too many exports just now.')
+        await expect(dockError(panel)).toHaveText('Too many exports just now. Nothing was downloaded.')
         expect(await page.locator('body').innerText()).not.toContain(LEAK)
         // The button is aria-disabled while it counts (readable, not dimmed). (A 1 or 2 second wait can be over before it is read; the
         // test after this one follows a short wait through.)
@@ -686,9 +689,9 @@ test.describe('the error line for each answer', () => {
         await mockThemeApi(page, () => ({ status: 429, headers: header ? { 'Retry-After': header } : {}, body: leaky({ code: 'rate_limited' }) }))
         const panel = await open(page, { plan: 'pro', file: 'kit' })
         await primaryButton(panel).click()
-        await expect(dockError(panel)).toHaveText(LINES.rate)
+        await expect(dockError(panel)).toHaveText('Too many exports just now. Try again in a minute. Nothing was downloaded.')
         expect(await page.locator('body').innerText()).not.toContain(LEAK)
-        await expect(primaryButton(panel), 'no wait was asked for, so no count').toHaveText('Export UI kit')
+        await expect(primaryButton(panel), 'no wait was asked for, so no count: the plain "Try again", not "Try again in 30s"').toHaveText('Try again')
         await expect(primaryButton(panel)).toBeEnabled()
       })
     }

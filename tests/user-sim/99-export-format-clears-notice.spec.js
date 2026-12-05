@@ -30,7 +30,7 @@ test('choosing another format clears the finished-export notice', async ({ page 
   // A free kit is named for the project, not the product. This board has no saved
   // project, so the file is filed as untitled, in the theme the dialog opened on.
   expect(download.suggestedFilename()).toBe('untitled-ui-kit-04-standards.zip')
-  await expect(dockStatus(panel)).toHaveText('Downloaded untitled-ui-kit-04-standards.zip.')
+  await expect(dockStatus(panel)).toContainText('Downloaded untitled-ui-kit-04-standards.zip The zip holds 25 pages, a code package and an example app.')
   await expect(dockStatus(panel).locator('strong')).toHaveText('Downloaded')
   // With the message on screen the button finishes with Done.
   await expect(primaryButton(panel)).toHaveText('Done')

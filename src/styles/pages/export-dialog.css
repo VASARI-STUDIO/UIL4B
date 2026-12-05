@@ -134,7 +134,9 @@
 .xd-work[data-pages="many"]{grid-template-columns:minmax(0,1fr) 136px}
 .xd[data-layout="strip"] .xd-work[data-pages="many"]{grid-template-columns:minmax(0,1fr)}
 .xd-stagecol{display:flex;flex-direction:column;gap:var(--s-3);min-width:0}
-.xd-meta{display:flex;align-items:center;justify-content:space-between;gap:var(--s-2) var(--s-4);min-height:28px;min-width:0}
+.xd-meta{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--s-1) var(--s-4);min-height:28px;min-width:0}
+/* The way out of a Pro template sits in the status row, to the right of the line that explains it. */
+.xd-meta .xd-wayout{flex:0 1 auto;min-width:0;margin-left:auto;text-align:right;white-space:normal}
 .xd-stage-status{flex:1 1 auto;min-width:0;margin:0;font-size:var(--fs-body-s);line-height:20px;min-height:20px;color:var(--t1);overflow-wrap:anywhere}
 .xd-full{flex:none;display:inline-flex;align-items:center;gap:var(--s-1);min-height:28px;padding:0 var(--s-3);border:1px solid var(--border);border-radius:var(--btn-radius);background:none;font:inherit;font-size:var(--fs-body-s);font-weight:600;color:var(--accent-text);text-decoration:none;cursor:pointer}
 .xd-full-glyph{flex:none;display:block}
@@ -235,11 +237,14 @@
 .xd-prem-head .xd-step-l{margin:0}
 .xd-prem-grid{grid-template-columns:repeat(var(--xd-prem-n,4),minmax(0,166px));justify-content:start}
 .xd[data-layout="strip"] .xd-prem-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
-/* Rail: the stage gives up height so the strip is in view without scrolling (548 = everything else in the column plus a 28px gap above the dock). */
-.xd[data-layout="rail"]:has(.xd-prem){--xd-stage:clamp(160px,calc(min(820px,100dvh - 64px) - 548px),300px)}
-.xd-tpl-pro{position:absolute;top:var(--s-3);right:var(--s-3);padding:2px var(--s-2);background:var(--bg-1);border:1px solid var(--border);border-radius:var(--radius-pill)}
+/* Rail: the stage gives up height so the strip is in view without scrolling (570 = everything else in the column plus a 28px gap above the dock, and the Pro tag's row under each card's name). */
+.xd[data-layout="rail"]:has(.xd-prem){--xd-stage:clamp(160px,calc(min(820px,100dvh - 64px) - 570px),300px)}
+.xd-tpl-grid > li{display:flex}
+.xd-tpl-grid > li > .xd-tpl-card{flex:1}
+/* The Pro tag sits under the name, in the card's flow, so it never covers the picture. */
+.xd-tpl-pro{align-self:flex-start;padding:2px var(--s-2);font-size:12px;background:var(--bg-1);border:1px solid var(--border);border-radius:var(--radius-pill)}
 
-/* The dock: View templates on the left, the price line between, the way out and Export on the right. The buttons sit in the dock's own flex row (the group is transparent), ordered by class. */
+/* The dock: View templates on the left, the price line between, Export on the right, in one row that never wraps. The buttons sit in the dock's own flex row (the group is transparent), ordered by class. */
 .xd-dock{flex:none;display:flex;align-items:center;justify-content:space-between;gap:var(--s-4);min-height:72px;padding:var(--s-3) var(--s-6);background:var(--card);border-top:1px solid var(--border)}
 .xd[data-layout="menu"] .xd-dock{padding-inline:var(--s-5);min-height:84px}
 .xd-dock-acts{display:contents}
@@ -249,11 +254,32 @@
 .xd-status,.xd-error{margin:0;font-size:13px;line-height:1.5;color:var(--t1);overflow-wrap:anywhere}
 .xd-status strong{font-weight:600;color:var(--t0)}
 .xd-status:empty{display:none}
-.xd-error{color:var(--err-strong)}
+.xd-error{display:flex;align-items:flex-start;gap:var(--s-2);color:var(--err-strong)}
+.xd-error-icon{flex:none;margin-top:2px}
+.xd-error span{min-width:0}
+/* The download line, three lines in a column: the tick with "Downloaded" (never apart), the file name on a line of its own (its middle is cut when it will not fit: the head shrinks, the last 14 characters stay), then what the zip holds. Only the name is ever shortened. */
+.xd-done{display:block}
+.xd-done-l{display:flex;align-items:center;gap:var(--s-1);white-space:nowrap}
+.xd-tick{flex:none;color:var(--ok-strong)}
+.xd-fn{display:flex;min-width:0;max-width:100%;color:var(--t0)}
+.xd-fn-h{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.xd-fn-t{flex:none;white-space:nowrap}
+.xd-holds{display:block}
+/* The wide dock sets the status beside the buttons, so the download line keeps to two lines there: the tick, "Downloaded" and the name, then what the zip holds. The dock keeps its height and the button stays put. */
+.xd[data-layout="rail"] :is(.xd-done-l,.xd-fn){display:inline-flex;vertical-align:bottom}
+.xd[data-layout="rail"] .xd-done-l{margin-right:var(--s-1)}
+/* The wide dock is tall enough for the longest status (a download line of three lines), so a notice never changes its height and the buttons stay put. */
+.xd[data-layout="rail"] .xd-dock{min-height:88px}
+/* The status is never cut: it takes the lines it needs and the dock grows (a dock with no status to say has no line). */
+.xd-dock-line:not(:has(.xd-status:not(:empty),.xd-error)){display:none}
 .xd-act{flex:none;min-height:44px;padding:0 var(--s-5);justify-content:center;white-space:nowrap}
 .xd-primary{min-width:176px}
 .xd-act:disabled{cursor:not-allowed}
-.xd-wayout{flex:0 1 auto;min-width:0;text-align:right;white-space:normal}
+/* The work in progress: the primary stays fully legible (the global accent :disabled fade is for buttons that cannot be used), with a ring that turns. */
+.xd-primary[data-busy]{gap:var(--s-2)}
+.btn.xd-primary[data-busy]:disabled,.btn.xd-primary[data-busy]:disabled:hover{opacity:1;cursor:progress}
+.xd-spin{flex:none;width:14px;height:14px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:xd-spin 800ms linear infinite}
+@keyframes xd-spin{to{transform:rotate(360deg)}}
 /* The wait after a 429: the primary stays a plain, readable button (aria-disabled, not disabled) with the countdown on it; onPrimary ignores the click. */
 .xd-primary[aria-disabled="true"],.xd-primary[aria-disabled="true"]:hover,.xd-primary[aria-disabled="true"]:active{background:var(--bg-2);color:var(--t1);border:1px solid var(--border);cursor:default}
 /* "Export another file": a ghost text button beside Done, not a second outlined pill, so it draws no chroma ring on hover and keeps the
@@ -278,25 +304,28 @@
 .xd-card[data-kbd]:has(.xd-dock--signin) :is(.xd-nav,.xd-scroll,.xd-tabs){display:none}
 .xd-card[data-kbd] .xd-signin{max-height:none}
 
-/* The tablet dock: the status line on its own full-width row, the buttons on the row under it. With three buttons (View templates,
-   Export another file, Done) a line beside them would be squeezed to nothing, and a notice that wraps onto a new row would push
-   Export up; here the notice never changes the number of rows. */
-.xd[data-layout="menu"] .xd-dock{flex-wrap:wrap;justify-content:flex-end;gap:var(--s-2) var(--s-4)}
-.xd[data-layout="menu"] .xd-dock-line{order:-2;flex:1 0 100%}
+/* The tablet dock: the status in full above one row of buttons that never wraps, [View templates] ... [primary]. */
+.xd[data-layout="menu"] .xd-dock{flex-wrap:wrap;align-items:stretch;gap:var(--s-2)}
+.xd[data-layout="menu"] .xd-dock-acts{display:flex;flex:1 0 100%;flex-wrap:nowrap;justify-content:flex-end;gap:var(--s-4);min-width:0}
 .xd[data-layout="menu"] .xd-templates{margin-right:auto}
+.xd[data-layout="menu"] .xd-dock-line{order:-2;flex:1 0 100%}
+.xd[data-layout="menu"] .xd-primary{min-width:0}
+.xd[data-layout="menu"] .xd-dock-acts > .xd-act{min-height:48px}
 
-/* The phone sheet: the price line, then the way out, then the buttons side by side. */
+/* The phone sheet: the status in full, then one row of buttons that never wraps. */
 .xd[data-layout="strip"] .xd-dock{flex-wrap:wrap;align-items:stretch;gap:var(--s-2);padding:var(--s-3) var(--s-4) calc(var(--s-3) + env(safe-area-inset-bottom))}
+.xd[data-layout="strip"] .xd-dock-acts{display:flex;flex:1 0 100%;flex-wrap:nowrap;gap:var(--s-2);min-width:0}
 .xd[data-layout="strip"] .xd-dock--signin{display:block}
 /* On a phone the sign-in step takes the sheet: the type picker and preview step aside, so the fields and Log in sit in one scroll. */
 .xd[data-layout="strip"] .xd-card:has(.xd-dock--signin) :is(.xd-nav,.xd-scroll,.xd-tabs){display:none}
 .xd[data-layout="strip"] .xd-signin{max-height:none}
 .xd[data-layout="strip"] .xd-dock-line{order:-2;flex:1 0 100%}
-.xd[data-layout="strip"] .xd-wayout{order:-1;flex:1 0 100%;justify-content:center;text-align:center}
-.xd[data-layout="strip"] .xd-dock-acts > .xd-act--quiet{flex:0 0 auto}
 .xd[data-layout="menu"] .xd-dock-line,.xd[data-layout="menu"] .xd-dock-line :is(.xd-status,.xd-error){overflow-wrap:normal}
-.xd[data-layout="strip"] :is(.xd-dock-line,.xd-error){max-height:6.5em;overflow-y:auto}
-.xd[data-layout="strip"] .xd-dock-acts > .xd-act{flex:1 1 0;min-height:48px;min-width:0}
+/* A guard for a very long error on a short screen; the status sentences themselves fit well inside it. */
+.xd:is([data-layout="strip"],[data-layout="menu"]) :is(.xd-dock-line,.xd-error){max-height:min(12em,32dvh);overflow-y:auto}
+.xd[data-layout="strip"] .xd-dock-acts > .xd-act{flex:0 1 auto;min-height:48px;min-width:0;padding-inline:var(--s-3)}
+.xd[data-layout="strip"] .xd-dock-acts > .xd-primary{flex:1 1 auto;min-width:0}
+.xd[data-layout="strip"] .xd-dock-acts > .xd-act--quiet{flex:0 0 auto}
 .xd[data-layout="strip"] .xd-x{width:44px;height:44px}
 .xd[data-layout="strip"] .xd-head{padding-top:env(safe-area-inset-top);padding-right:var(--s-2);padding-left:var(--s-4);min-height:calc(var(--xd-head) + env(safe-area-inset-top))}
 
@@ -339,7 +368,6 @@
   .xd[data-layout] .xd-dock{flex-direction:row;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:var(--s-1) var(--s-4);min-height:56px;padding-block:var(--s-2)}
   .xd[data-layout] .xd-dock-line{order:-2;flex:1 0 100%}
   .xd[data-layout] .xd-templates{margin-right:auto}
-  .xd[data-layout] .xd-wayout{order:2;flex:0 1 auto}
   .xd[data-layout] .xd-dock-acts > .xd-act{flex:none;min-height:44px}
   .xd[data-layout="strip"] .xd-dock{padding-bottom:calc(var(--s-2) + env(safe-area-inset-bottom))}
   .xd[data-layout="strip"] .xd-body{display:flex;flex-direction:column;overflow-y:auto;overscroll-behavior:contain}
@@ -355,13 +383,13 @@
   html:not([data-reduced-motion="false"]) .xd{animation-duration:100ms}
   html:not([data-reduced-motion="false"]) .xd-card{animation-name:xd-fade;animation-duration:100ms}
   html:not([data-reduced-motion="false"]) .xd-swap{animation-duration:100ms}
-  html:not([data-reduced-motion="false"]) .xd-live{animation:none}
+  html:not([data-reduced-motion="false"]) :is(.xd-live,.xd-spin){animation:none}
   html:not([data-reduced-motion="false"]) :is(.xd-x,.xd-type,.xd-tab,.xd-thumb,.xd-gal-b,.xd-tpl-card,.xd-more > summary::before,.xd-frame .exp-preview-retry){transition:none}
 }
 html[data-reduced-motion="true"] .xd{animation-duration:100ms}
 html[data-reduced-motion="true"] .xd-card{animation-name:xd-fade;animation-duration:100ms}
 html[data-reduced-motion="true"] .xd-swap{animation-duration:100ms}
-html[data-reduced-motion="true"] .xd-live{animation:none}
+html[data-reduced-motion="true"] :is(.xd-live,.xd-spin){animation:none}
 html[data-reduced-motion="true"] :is(.xd-x,.xd-type,.xd-tab,.xd-thumb,.xd-gal-b,.xd-tpl-card,.xd-more > summary::before,.xd-frame .exp-preview-retry){transition:none}
 /* The logo buttons come from the shared identity fields at 40px; below 1024 every target here is 44px. */
 @media (max-width:1023.98px){.xd .exp-logo-acts .btn-s{min-height:44px}}
