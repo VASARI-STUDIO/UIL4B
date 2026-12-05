@@ -28,9 +28,9 @@ const clone = (v) => JSON.parse(JSON.stringify(v))
  * The toolbar's Save button and what it opens: name and save a project, overwrite one
  * (with an Undo), copy a link, and send the gradient to the community review queue.
  * `state` is the gradient on screen, `use` the use it is for; `toast(message, kind, options)`
- * is the app's toast.
+ * is the app's toast. `onExport()` adds an Export row that opens the export dialog.
  */
-export function SaveShare({ state, use, toast }) {
+export function SaveShare({ state, use, toast, onExport }) {
   const { projects, saveProject, overwriteProject, updateProject, canSaveProjects, projectCountPending } = useProject()
   const { user, loading: authLoading } = useAuth()
   const { requireLogin } = useLoginPrompt()
@@ -270,6 +270,7 @@ export function SaveShare({ state, use, toast }) {
       focusOnOpen
       selectOnFocus
       share={<SaveShareItem onClick={copyLink}>Copy link to this gradient</SaveShareItem>}
+      exports={onExport && <SaveShareItem onClick={() => { closeSave(); onExport() }}>Export code or image</SaveShareItem>}
       after={<>
         <div className="plb-menu-sub">Community</div>
         <SaveShareItem

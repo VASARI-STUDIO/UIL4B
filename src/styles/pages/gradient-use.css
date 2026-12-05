@@ -510,3 +510,7 @@ dialog.gu-dlg.gu-is-closing{animation:gu-pgout 150ms cubic-bezier(.4,0,1,1) both
 }
 .gu-cp-in{display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap}
 .gu-code{margin:0}
+/* The Save or share menu hangs just under this page's toolbar. */
+.gu-page .grd .plb-float{top:calc(var(--chrome-h) + 6px)}
+/* The question about gradients this browser holds, below the workspace. */
+.gu-keep{margin:0 16px 16px;padding:12px 16px;border:1px solid var(--v3-hair);border-radius:12px;background:var(--v3-raised)}

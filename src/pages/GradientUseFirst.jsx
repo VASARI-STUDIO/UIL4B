@@ -55,7 +55,7 @@ function paletteColours(palette) {
  * `signedOut` only adds the dialog's account note.
  * `seed(use, palette)` may return the state to open on (a hand-off or a saved gradient).
  * `writeCode(text)` writes the clipboard and resolves whether it did (default: copyText).
- * `renderSave(state, use)` fills the toolbar's Save or share slot; `onState(state)` hears
+ * `renderSave(state, use, openExport)` fills the toolbar's Save or share slot; `onState(state)` hears
  * every change; `after` renders below the workspace.
  */
 // The scene's width over its height, for each use (a post can be square).
@@ -240,7 +240,7 @@ export function GradientPage({ palette = null, isPro = false, signedOut = false,
         onRedo={actions.redo}
         onRandom={() => withTravel(() => actions.random(rnd))}
         onExport={() => setExporting(true)}
-        save={renderSave?.(state, use)}
+        save={renderSave?.(state, use, () => setExporting(true))}
         random={{
           rnd,
           setRnd,
@@ -438,7 +438,7 @@ export default function GradientUseFirst({ onExport, toast }) {
     seed={seed}
     writeCode={writeCode}
     onState={onState}
-    renderSave={(state, use) => <SaveShare state={state} use={use} toast={toast} />}
+    renderSave={(state, use, openExport) => <SaveShare state={state} use={use} toast={toast} onExport={openExport} />}
     after={keepGradients.waiting > 0 && <div className="gu-keep">
       <LegacyGradientsPrompt
         count={keepGradients.waiting}
