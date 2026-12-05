@@ -256,7 +256,7 @@ test('a UI kit zip is named from the slug and theme, opens, and holds the kit pa
   assert.equal(res.code, 200, JSON.stringify(res.body))
   assert.equal(res.headers['Content-Type'], 'application/zip')
   const disp = res.headers['Content-Disposition']
-  assert.match(disp, /^attachment; filename="p-[a-z0-9-]+-ui-kit-04-standards\.zip"$/)
+  assert.match(disp, /^attachment; filename="(?!p-)[a-z0-9-]+-ui-kit-04-standards\.zip"$/)
   assert.ok(!/\.\.|\/|\\|'/.test(disp.slice('attachment; '.length).replace(/"/g, '')), 'only the slug and theme id reach the name')
   const zip = await JSZip.loadAsync(res.buffer)
   const names = Object.keys(zip.files)
@@ -283,9 +283,9 @@ test('the brand book: print HTML and the site zip, with the kit named from the s
   assert.equal(pdf.code, 200)
   assert.match(pdf.body.html, /^<!doctype html>/i)
   const site = await ask('tok-pro', body({ row: 'book', format: 'html' }))
-  assert.match(site.headers['Content-Disposition'], /^attachment; filename="p-[a-z0-9-]+-brand-book-04-standards\.zip"$/)
+  assert.match(site.headers['Content-Disposition'], /^attachment; filename="(?!p-)[a-z0-9-]+-brand-book-04-standards\.zip"$/)
   const names = Object.keys((await JSZip.loadAsync(site.buffer)).files)
-  assert.ok(names.some((n) => /\/assets\/p-[a-z0-9-]+-brand-kit\.zip$/.test(n)), names.filter((n) => n.includes('.zip')).join())
+  assert.ok(names.some((n) => /\/assets\/(?!p-)[a-z0-9-]+-brand-kit\.zip$/.test(n)), names.filter((n) => n.includes('.zip')).join())
 })
 
 // A print document is shown in the browser's print window, so it must hold nothing that runs or loads: checks on the strings,
