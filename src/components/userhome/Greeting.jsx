@@ -1,12 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { useAuth } from '../../contexts/AuthContext'
-import { useLoginPrompt } from '../../contexts/LoginPromptContext'
 
 // The line above "Your workspace". It is text, not a heading.
 //
 //   signed in, a name on the profile   Welcome back, Alex.   (Welcome, Alex. in the first ten minutes)
 //   signed in, no name                 Welcome back.  + Add your name (asks, saves to the profile)
-//   signed out                         Hey, you look new around here.  + Tell us your name (opens sign-up)
+//   signed out                         Hey, you look new around here.  (no ask: a name is asked for once there is an account to keep it)
 //   still resolving                    nothing, with its height kept, so no one is told the wrong thing
 //
 // The name is the profile's own, never the email prefix or "User" that userProfile.displayName
@@ -26,7 +25,6 @@ function askHidden() {
 
 export default function Greeting({ resolving, signedOut }) {
   const { profileName, accountCreatedAt, profileLoaded, updateProfile } = useAuth()
-  const { openLogin } = useLoginPrompt()
   const [open, setOpen] = useState(false)
   const [hidden, setHidden] = useState(askHidden)
   const [value, setValue] = useState('')
@@ -88,7 +86,6 @@ export default function Greeting({ resolving, signedOut }) {
     return (
       <p className="uh-greet" data-testid="greeting">
         <span>Hey, you look new around here.</span>
-        <button type="button" className="uh-textbtn" onClick={() => openLogin({ signup: true })}>Tell us your name</button>
       </p>
     )
   }
