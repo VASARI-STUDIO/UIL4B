@@ -739,7 +739,7 @@ test.describe('opening, closing and keyboard', () => {
     await categoryRadio(panel, 'Style guide').click()
     const file = await takeDownload(page)
     await expect(panel).toBeVisible()
-    await expect(dockStatus(panel)).toHaveText(`Downloaded ${file.name}.`)
+    await expect(dockStatus(panel)).toContainText(`Downloaded ${file.name}`)
     await expect(primaryButton(panel)).toHaveText('Done')
     await expect(panel.getByRole('button', { name: 'Export another file' })).toBeVisible()
     await expect(panel.getByRole('button', { name: 'Export again' }), 'Export again is gone').toHaveCount(0)

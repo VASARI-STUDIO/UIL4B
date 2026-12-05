@@ -7,7 +7,7 @@ import { PRINT_CSP } from '../../api/_lib/exportThemeRoute.js'
 import { EXPORT_THEMES, OFFERED_THEMES } from '../../src/data/exportThemes.js'
 import { pageFileName, pageSvg } from '../../src/utils/pagesRaster.js'
 import { v2PageCounts, V2_THEME_IDS } from '../../api/_lib/exportThemes/v2/index.js'
-import { KIT_FREE_PAGES, KIT_PRO_PAGES, countArticle, freeEditionKitLine, freeInPlaceLine, themeLines } from '../../src/config/exportThemePicker.js'
+import { KIT_FREE_PAGES, KIT_PRO_PAGES, countArticle, freeEditionKitLine, freeInPlaceLine, themeLines, zipHolds } from '../../src/config/exportThemePicker.js'
 import { startFor, FREE_START, pickIsFree, readLastTheme } from '../../src/config/dialogExport.js'
 
 test('the page counts the picker states are the engine\'s page lists', () => {
@@ -317,4 +317,18 @@ test('the PNG pages are named page-01.png and each page is well-formed SVG with 
   const svg = pageSvg({ css: '.a>.b{}', markup: '<section class="pg"></section>', width: 1280, height: 720 })
   assert.ok(svg.includes('.a&gt;.b{}') && svg.includes('width="1280"') && svg.includes('<foreignObject'))
   assert.equal(themedZipName('Lumen', 'guidelines-png', '38-foundry'), 'lumen-brand-guidelines-38-foundry-png.zip')
+})
+
+// What the dock says a downloaded zip holds. Break: make zipHolds ignore isPro (a Free account would be told a Pro page count), or
+// return a string for a file that is not a zip.
+test('zipHolds words what each zip holds, and is empty for a file that is not a zip', () => {
+  assert.equal(zipHolds('guidelines-html', '38-foundry', true), `${KIT_PRO_PAGES['38-foundry']} pages as HTML`)
+  assert.equal(zipHolds('guidelines-html', '38-foundry', false), `${KIT_FREE_PAGES['38-foundry']} pages as HTML`, 'a Free account holds the kit’s Free edition')
+  assert.equal(zipHolds('guidelines-png', '38-foundry', false), `${KIT_FREE_PAGES['38-foundry']} pages as 2x PNG images`)
+  // A theme with no Free edition holds every page, whoever asks.
+  assert.equal(zipHolds('guidelines-html', '04-standards', false), `${GUIDELINES_PAGES} pages as HTML`)
+  assert.equal(zipHolds('kit', '04-standards', false), `${UI_KIT_PAGES} pages, a code package and an example app`)
+  assert.equal(zipHolds('book-html', '04-standards', true), 'the brand book as HTML, light and dark')
+  assert.equal(zipHolds('style-guide-html', '04-standards', true), 'the style guide as HTML')
+  for (const file of ['book', 'guidelines', 'style-guide', 'style-guide-md', 'css', 'json', 'png']) assert.equal(zipHolds(file, '04-standards', true), '', `${file} is not a zip`)
 })
