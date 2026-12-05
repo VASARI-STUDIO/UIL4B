@@ -11,7 +11,7 @@ import KitIdentityFields from '../KitIdentityFields'
 import BrandLogoField from '../BrandLogoField'
 import ExportSignIn from './ExportSignIn'
 import { busyLabel } from '../../config/dialogExport'
-import { UI_KIT_PAGES, freeInPlaceLine, pickerTheme, themedFile, themedFileHasFreeEdition, themedZipName } from '../../config/exportThemePicker'
+import { UI_KIT_PAGES, freeInPlaceLine, pickerTheme, themedFile, themedFileHasFreeEdition, themedZipName, zipHolds } from '../../config/exportThemePicker'
 
 // The file details of the Export dialog (what the files are called, the layout note, the name and logo) and the dock under it.
 // Everything here follows the category and file the rail and the tabs have chosen; the building is done by useExportRunner, one
@@ -226,6 +226,32 @@ export default function ExportSteps({ cat, file, name, fileProject = '', project
   )
 }
 
+// A file name with its middle cut when the dock is too narrow: the head shrinks with an ellipsis, the last 14 characters (the
+// theme tail and ".zip") always stay. The full name is the tooltip and, on one line, the text itself.
+const FN_TAIL = 14
+function FileName({ name }) {
+  return (
+    <span className="xd-fn" title={name}>
+      <span className="xd-fn-h">{name.slice(0, -FN_TAIL)}</span>
+      <span className="xd-fn-t">{name.slice(-FN_TAIL)}</span>
+    </span>
+  )
+}
+
+// The line after a download: a tick, the file's name, and for a zip what is inside it.
+function DownloadedLine({ file, holds }) {
+  return (
+    <span className="xd-done">
+      <svg className="xd-tick" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+        <path d="M3.5 8.5l3 3 6-7" />
+      </svg>
+      <strong>Downloaded</strong>
+      {file && <> <FileName name={file} /></>}
+      {holds && <> <span className="xd-holds">The zip holds {holds}.</span></>}
+    </span>
+  )
+}
+
 // The dock: what the click will make, then the buttons. The status line is one live
 // region, mounted empty; an error is its own alert. A Pro file says the same thing
 // whether the click goes to checkout or to /plans (one offer, one wording; the page
@@ -251,7 +277,7 @@ export function ExportDock({ cat, file, theme, busy, stage, error, notice, done,
   else if (done) {
     line = doneInfo?.opened
       ? <><strong>Opened</strong> in a new tab. {PRINT_LINE}</>
-      : <><strong>Downloaded</strong>{savedFile ? ` ${savedFile}.` : '.'}</>
+      : <DownloadedLine file={savedFile} holds={zipHolds(file, theme, isPro)} />
   } else if (checking) line = 'Checking your plan…'
   else if (locked) {
     // The bundle has no free, marked version, so "no watermark" would promise a difference that isn't there.

@@ -237,9 +237,12 @@
 .xd-prem-head .xd-step-l{margin:0}
 .xd-prem-grid{grid-template-columns:repeat(var(--xd-prem-n,4),minmax(0,166px));justify-content:start}
 .xd[data-layout="strip"] .xd-prem-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
-/* Rail: the stage gives up height so the strip is in view without scrolling (548 = everything else in the column plus a 28px gap above the dock). */
-.xd[data-layout="rail"]:has(.xd-prem){--xd-stage:clamp(160px,calc(min(820px,100dvh - 64px) - 548px),300px)}
-.xd-tpl-pro{position:absolute;top:var(--s-3);right:var(--s-3);padding:2px var(--s-2);background:var(--bg-1);border:1px solid var(--border);border-radius:var(--radius-pill)}
+/* Rail: the stage gives up height so the strip is in view without scrolling (570 = everything else in the column plus a 28px gap above the dock, and the Pro tag's row under each card's name). */
+.xd[data-layout="rail"]:has(.xd-prem){--xd-stage:clamp(160px,calc(min(820px,100dvh - 64px) - 570px),300px)}
+.xd-tpl-grid > li{display:flex}
+.xd-tpl-grid > li > .xd-tpl-card{flex:1}
+/* The Pro tag sits under the name, in the card's flow, so it never covers the picture. */
+.xd-tpl-pro{align-self:flex-start;padding:2px var(--s-2);font-size:12px;background:var(--bg-1);border:1px solid var(--border);border-radius:var(--radius-pill)}
 
 /* The dock: View templates on the left, the price line between, Export on the right, in one row that never wraps. The buttons sit in the dock's own flex row (the group is transparent), ordered by class. */
 .xd-dock{flex:none;display:flex;align-items:center;justify-content:space-between;gap:var(--s-4);min-height:72px;padding:var(--s-3) var(--s-6);background:var(--card);border-top:1px solid var(--border)}
@@ -254,6 +257,11 @@
 .xd-error{display:flex;align-items:flex-start;gap:var(--s-2);color:var(--err-strong)}
 .xd-error-icon{flex:none;margin-top:2px}
 .xd-error span{min-width:0}
+/* The download line: a tick, the file name cut in its middle when it will not fit (the head shrinks, the last 14 characters stay), then what the zip holds. */
+.xd-tick{display:inline-block;vertical-align:-3px;margin-right:var(--s-1);color:var(--ok-strong)}
+.xd-fn{display:inline-flex;min-width:0;max-width:100%;vertical-align:bottom;color:var(--t0)}
+.xd-fn-h{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.xd-fn-t{flex:none;white-space:nowrap}
 /* The status takes what the buttons leave, in at most two lines, so the dock keeps its height. */
 .xd-dock .xd-status{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 .xd-dock .xd-status:empty{display:none}

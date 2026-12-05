@@ -139,6 +139,26 @@ export const themedZipName = (project, fileId, themeId) => (
   Object.hasOwn(THEMED_ZIPS, fileId) ? fileName(project, `${THEMED_ZIPS[fileId]}-${themeId}${THEMED_ZIP_SUFFIX[fileId] || ''}`, 'zip') : ''
 )
 
+/**
+ * What a downloaded zip holds, worded to finish "The zip holds ...": "12 pages as HTML", "the brand book as HTML, light and dark".
+ * '' for a file that does not come as a zip (a PDF opens in the print window; code files are single files). A Pro account gets every
+ * guidelines page; any other plan gets the kit's Free edition when it has one (`freePages`), else all of them.
+ */
+export function zipHolds(file, themeId, isPro = false) {
+  const t = pickerTheme(themeId)
+  const pages = isPro ? t.guidePages : (t.freePages ?? t.guidePages)
+  switch (file) {
+    case 'kit': return `${UI_KIT_PAGES} pages, a code package and an example app`
+    case 'book-html': return 'the brand book as HTML, light and dark'
+    case 'book-png': return 'the brand book as PNG pages, light and dark'
+    case 'guidelines-html': return `${pages} pages as HTML`
+    case 'guidelines-png': return `${pages} pages as 2x PNG images`
+    case 'style-guide-html': return 'the style guide as HTML'
+    case 'app-bundle': return 'Figma variables, swatches and code tokens, in folders by app'
+    default: return ''
+  }
+}
+
 /** True when this file in this theme is free in every page (no Pro needed and no shorter edition). */
 export const themedFileIsFullFree = (fileId, themeId) => {
   const t = themedFile(fileId)
