@@ -479,13 +479,15 @@ dialog.gu-dlg.gu-is-closing{animation:gu-pgout 150ms cubic-bezier(.4,0,1,1) both
 .gu-centre{--stage-h:auto;justify-content:flex-start}
 .gu-stagebox{flex:none;height:var(--stage-h);align-items:start}
 @media (max-width:1099px) and (min-width:768px){.gu-stagebox{height:var(--stage-h)}}
-.gu-framechip{position:absolute;top:12px;right:12px;z-index:7;pointer-events:none}
+.gu-framechip{position:absolute;top:12px;right:12px;z-index:7;pointer-events:none;color:var(--v3-ink)}
 .gu-framechip .gu-badge{align-items:center;padding:6px 10px;border-radius:999px;background:var(--v3-raised);box-shadow:0 0 0 1px var(--v3-outl)}
 .gu-framechip .gu-badge.gu-warn{background:color-mix(in srgb,var(--warn) 10%,var(--v3-raised))}
 .gu-framechip .gu-badge svg{margin-top:0}
 .gu-field--hex{flex:1 0 calc(8ch + 26px);min-width:calc(8ch + 26px)}
 .gu-panel-scroll .gu-field--hex{flex:1 0 calc(8ch + 26px)}
-.gu-tile .gu-tn{text-overflow:clip;overflow-wrap:anywhere;hyphens:auto;line-height:1.2;max-height:2.4em}
+.gu-tiles{gap:12px 4px}
+.gu-tile{font-size:11px}
+.gu-tile .gu-tn{text-overflow:clip;overflow-wrap:normal;line-height:1.2;max-height:2.4em}
 .gu-grow{flex:1}
 .gu-menu--list{gap:0;padding:8px;width:200px}
 .gu-tl-toolbar{gap:8px}
