@@ -34,6 +34,8 @@ for (const [width, height] of [[1440, 900], [390, 844]]) {
   test.describe(`home try section at ${width}`, () => {
     test.use({ viewport: { width, height } })
 
+    // Seen to fail rarely on the Linux runner only (aria-current not set after the click); not
+    // reproduced on Windows, throttled or not.
     test('each of the four tools is reached from its name', async ({ page }) => {
       watch(page, PERSONA)
       await go(page, '/')
@@ -291,6 +293,8 @@ for (const [width, height] of [[1440, 900], [390, 844]]) {
       })
     }
 
+    // Timing-bound: the hold after a name click is a 900 ms wall-clock timer (destTimer in
+    // HomeTry.jsx), so a slow runner can rarely see it lapse; a fake clock would make it exact.
     for (const withClick of [true, false]) {
       test(withClick
         ? 'a name click still on its way keeps the settle off'
