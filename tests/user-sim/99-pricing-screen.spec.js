@@ -436,7 +436,7 @@ test.describe('the Pro CTA starts the real upgrade', () => {
       await expect(page.getByRole('radiogroup', { name: 'Billing period' }).getByRole('radio', { name: new RegExp(`^${word}`) })).toHaveAttribute('aria-checked', 'true')
 
       // The payment form is built for that cadence, and only that one. A build
-      // without a Stripe publishable key stops at "Payments aren't configured"
+      // without a Stripe publishable key stops at "Checkout isn't available"
       // (105-checkout-change-plan skips there); everything above still ran, and
       // the run says so rather than passing silently.
       const mounted = page.locator('.ck-frame [data-stub-session]')

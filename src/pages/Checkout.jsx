@@ -525,6 +525,11 @@ export default function Checkout() {
               ? (errorCode === 'email-unverified' ? 'verify' : 'error')
               : 'form'
 
+  // The buyer sees plain words; the reason is for whoever runs the site.
+  useEffect(() => {
+    if (kind === 'nokey') console.warn('Checkout: no Stripe publishable key in this build (VITE_STRIPE_PUBLISHABLE_KEY), so the payment form cannot load.')
+  }, [kind])
+
   // Asking for the form again: focus the loading line, then the form once it
   // is there. A new refusal goes to its own heading instead (see above).
   useEffect(() => {
@@ -747,7 +752,7 @@ export default function Checkout() {
 
             {kind === 'nokey' && (
               <div className="ck-blk ck-nokey" role="status">
-                <p className="ck-bp ck-bp0">Payments aren’t configured yet. Set <code>VITE_STRIPE_PUBLISHABLE_KEY</code> in your environment to enable checkout.</p>
+                <p className="ck-bp ck-bp0">Checkout isn’t available right now. Try again shortly.</p>
               </div>
             )}
 
