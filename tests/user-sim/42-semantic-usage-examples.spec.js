@@ -171,6 +171,9 @@ test.describe('semantic colours at work', () => {
 
   for (const theme of ['light', 'dark']) {
     test(`every text and icon clears its floor, for every set, both Information hues and both stage modes, with the page in ${theme}`, async ({ browser }) => {
+      // 2 stage modes x 2 Information hues x 7 sets x 4 scenes = 112 walks, about 26s on a fast laptop and
+      // over the 30s default on the slower CI runner. Triple the budget; every combination is still walked.
+      test.slow()
       const ctx = await browser.newContext({ colorScheme: theme })
       await ctx.addInitScript((t) => { try { localStorage.setItem('vs-t', t) } catch { /* private */ } }, theme)
       const page = await ctx.newPage()
