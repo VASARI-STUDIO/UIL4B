@@ -164,7 +164,7 @@ export const PLAN_WAIT_MS = 8000
 
 // What the dock says when the build needs the network and there is none.
 export const OFFLINE_LINE = 'You’re offline. Nothing was exported. Your project is saved; try again when you’re back online.'
-const FAILED_LINE = 'That file didn’t build. Try again.'
+const FAILED_LINE = 'That file didn’t build.'
 
 const isOffline = () => typeof navigator !== 'undefined' && navigator.onLine === false
 

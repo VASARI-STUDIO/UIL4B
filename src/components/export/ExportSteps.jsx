@@ -10,7 +10,8 @@ import { formatFileName } from '../../utils/exportFileName'
 import KitIdentityFields from '../KitIdentityFields'
 import BrandLogoField from '../BrandLogoField'
 import ExportSignIn from './ExportSignIn'
-import { UI_KIT_PAGES, freeEditionKitLine, freeGuidelinesThemeNames, freeThemeNames, pickerTheme, themedFile, themedFileHasFreeEdition, themedZipName } from '../../config/exportThemePicker'
+import { busyLabel } from '../../config/dialogExport'
+import { UI_KIT_PAGES, freeInPlaceLine, pickerTheme, themedFile, themedFileHasFreeEdition, themedZipName } from '../../config/exportThemePicker'
 
 // The file details of the Export dialog (what the files are called, the layout note, the name and logo) and the dock under it.
 // Everything here follows the category and file the rail and the tabs have chosen; the building is done by useExportRunner, one
@@ -66,9 +67,6 @@ export const fileOptions = (cat) => cat.files.map((id) => ({ id, label: copyOf(i
 
 // What the dock tells someone whose PDF has opened in a print window.
 const PRINT_LINE = 'In the print dialog choose Save as PDF, Margins None, and turn Headers and footers off.'
-
-// What the button and the dock say while a file is being made.
-const BUSY_LABEL = { fonts: 'Embedding fonts…', building: 'Building the kit…', document: 'Preparing your document…', pages: 'Drawing the pages…' }
 
 // Who the name on the file belongs to, by the kind of document.
 const NAME_LEAD = { book: 'Name on every page', guidelines: 'Name on every slide', guide: 'Name on the cover', kit: 'Name on the kit' }
@@ -235,7 +233,7 @@ export default function ExportSteps({ cat, file, name, fileProject = '', project
 // `onPrimary` decides what the click does: after an export it is "Done" and closes the
 // dialog, and `onAnother` is the other way on, back to the file step. After a 429 the
 // button counts `retryIn` seconds down (aria-disabled, and still readable), then is live again.
-export function ExportDock({ cat, file, theme, busy, stage, error, notice, done, retryIn = 0, onPrimary, onAnother, onCopy, primaryRef, locked: lockedBy, signingIn = false, onSignIn, templates = null, wayOut = null, onWayOut }) {
+export function ExportDock({ cat, file, theme, busy, stage, error, notice, done, retryIn = 0, onPrimary, onAnother, onCopy, primaryRef, locked: lockedBy, signingIn = false, onSignIn, templates = null }) {
   const { isPro, planKnown } = useSubscription()
   const { user } = useAuth()
   const checking = planKnown === false
@@ -258,22 +256,27 @@ export function ExportDock({ cat, file, theme, busy, stage, error, notice, done,
   else if (locked) {
     // The bundle has no free, marked version, so "no watermark" would promise a difference that isn't there.
     line = cat.preview === 'bundle' ? <><strong>Pro</strong> unlocks the app-ready bundle.</>
-      : cat.preview === 'kit' ? <><strong>Pro theme.</strong> The UI kit is free in {freeThemeNames('kit')}. The guidelines are free in {freeGuidelinesThemeNames()}.</>
-        : cat.preview === 'guidelines' ? <><strong>Pro theme.</strong> The guidelines are free in {freeGuidelinesThemeNames()}. {freeEditionKitLine()}</>
-        : <><strong>Pro</strong> unlocks this file.</>
+      : cat.preview === 'kit' || cat.preview === 'guidelines' ? <><strong>Pro template.</strong> {freeInPlaceLine(cat.preview)}</>
+        : file === 'book-png' ? <>Brand book pages as PNG, light and dark. <strong>Included in Pro.</strong></>
+          : file === 'book' || file === 'book-html' ? <>Brand book PDF and HTML, light and dark. <strong>Included in Pro.</strong></>
+            : <><strong>Pro</strong> unlocks this file.</>
   } else if (isPro) line = cat.preview === 'bundle' ? <strong>Included in Pro.</strong> : <><strong>Included in Pro.</strong> No watermark.</>
   else if (freeEdition && !user) line = <><strong>Free with an account.</strong> Log in to export the {freePages}-page Free edition. Pro gets all {allPages}.</>
   else if (freeEdition) line = <><strong>Free edition.</strong> {freePages} pages with a small ‘Made with UI L4B’ credit. Pro gets all {allPages}.</>
-  else if (!user) line = <><strong>Free with an account.</strong> Log in to export. The file carries a small ‘Made with UI L4B’ mark.</>
+  else if (!user) line = <><strong>Free with an account.</strong> The file carries a small ‘Made with UI L4B’ credit.</>
   else if (cat.preview === 'code') line = <><strong>Free.</strong> {CREDIT_LINE[file] || CREDIT_LINE.css}</>
   else line = <><strong>Free.</strong> The file carries a small ‘Made with UI L4B’ mark.</>
 
   let label = copyOf(file).action
-  if (busy) label = BUSY_LABEL[stage] || 'Exporting…'
+  if (busy) label = busyLabel(file, stage)
   else if (checking) label = 'Checking your plan…'
   else if (waiting) label = `Try again in ${retryIn >= 60 ? `${Math.floor(retryIn / 60)}:${String(retryIn % 60).padStart(2, '0')}` : `${retryIn}s`}`
   else if (locked) label = 'Upgrade to Pro'
   else if (done) label = 'Done'
+  else if (error) label = 'Try again'
+  else if (!user) label = 'Log in to export'
+  // Say that nothing was saved, unless the message already does.
+  const errorText = error ? (/nothing was|wasn.t made/i.test(String(error)) ? error : `${error} Nothing was downloaded.`) : ''
 
   // The sign-in step takes the dock over: the same form as the account dialog, in place.
   if (signingIn) return <div className="xd-dock xd-dock--signin"><ExportSignIn onDone={onSignIn} /></div>
@@ -282,17 +285,20 @@ export function ExportDock({ cat, file, theme, busy, stage, error, notice, done,
     <div className="xd-dock">
       <div className="xd-dock-line">
         <p className="xd-status" role="status" aria-live="polite">{line}</p>
-        {error && <p className="xd-error" role="alert">{error}</p>}
+        {error && (
+          <p className="xd-error" role="alert">
+            <svg className="xd-error-icon" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true" focusable="false">
+              <circle cx="8" cy="8" r="6.25" />
+              <path d="M8 4.75v3.75M8 11h.01" />
+            </svg>
+            <span>{errorText}</span>
+          </p>
+        )}
       </div>
       <div className="xd-dock-acts">
         {templates && (
           <button type="button" className="btn xd-act xd-templates" onClick={templates.onClick} aria-pressed={templates.open} disabled={busy}>
             {templates.open ? 'Back to preview' : 'View templates'}
-          </button>
-        )}
-        {locked && wayOut && !done && (
-          <button type="button" className="xd-link xd-wayout" onClick={onWayOut} disabled={busy}>
-            {wayOut.label}
           </button>
         )}
         {cat.preview === 'code' && (
@@ -305,7 +311,8 @@ export function ExportDock({ cat, file, theme, busy, stage, error, notice, done,
             Export another file
           </button>
         )}
-        <button type="button" className="btn btn-accent xd-act xd-primary" ref={primaryRef} onClick={onPrimary} disabled={busy || checking} aria-disabled={waiting || undefined}>
+        <button type="button" className="btn btn-accent xd-act xd-primary" ref={primaryRef} onClick={onPrimary} disabled={busy || checking} aria-disabled={waiting || undefined} data-busy={busy ? '' : undefined} aria-busy={busy ? 'true' : undefined}>
+          {busy && <span className="xd-spin" aria-hidden="true" />}
           {label}
         </button>
       </div>

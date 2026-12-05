@@ -55,7 +55,7 @@ function PlainPreview({ cat, file, name, fileProject, isPro, design, chosen, sco
   )
 }
 
-export default function ExportPreview({ cat, file, files, onFile, themeId, name, fileProject, isPro, checking, design, chosen, scope, onScope, locked = false }) {
+export default function ExportPreview({ cat, file, files, onFile, themeId, name, fileProject, isPro, checking, design, chosen, scope, onScope, locked = false, wayOut = null, onWayOut }) {
   const { user } = useAuth()
   // Before any page is read from memory: a sign-out, another account or a change of plan empties what the last one was shown.
   syncPreviewOwner(user?.uid, isPro)
@@ -90,7 +90,7 @@ export default function ExportPreview({ cat, file, files, onFile, themeId, name,
   let status = ''
   if (themed) {
     if (checking) status = 'Checking your plan…'
-    else if (!user) status = 'Sign in to see this page with your brand. Showing the sample.'
+    else if (!user) status = 'Log in to see this page with your brand. Showing the sample.'
     else if (sample) status = 'Pro template: showing the sample.'
     else if (live.status === 'unavailable') status = 'Live preview unavailable. Showing the sample.'
     else if (drawing) status = 'Drawing your brand…'
@@ -109,16 +109,17 @@ export default function ExportPreview({ cat, file, files, onFile, themeId, name,
         {themed
           ? <ExportStage page={page} theme={shown} sample={sample} locked={(proTemplate && !checking) || refused} html={shownLive ? live.html : ''} expectLive={!showStock && (drawing || waiting)} loading={(drawing || waiting) && !showStock} />
           : <ExportStage plain={<PlainPreview cat={cat} file={file} name={name} fileProject={fileProject} isPro={isPro} design={design} chosen={chosen} scope={scope} locked={locked} />} />}
-        {themed && (
+        {(themed || wayOut) && (
           <div className="xd-meta">
-            <p className="xd-stage-status" id={statusId} aria-live="polite">{status}</p>
+            {themed && <p className="xd-stage-status" id={statusId} aria-live="polite">{status}</p>}
             {shownLive && <button type="button" className="xd-full" onClick={() => openFullSize(live.html)} aria-label="Open full size, in a new tab">Open full size<ExternalGlyph /></button>}
+            {wayOut && <button type="button" className="xd-link xd-wayout" onClick={onWayOut}>{wayOut.label}</button>}
           </div>
         )}
         <div className="xd-under">
-          {themed && (
+          {themed && !noLive && (
             <label className="xd-stock">
-              <input type="checkbox" checked={showStock} disabled={noLive} aria-describedby={noLive ? statusId : undefined} onChange={(e) => setStock(e.target.checked)} />
+              <input type="checkbox" checked={showStock} onChange={(e) => setStock(e.target.checked)} />
               <span>Show the sample</span>
             </label>
           )}

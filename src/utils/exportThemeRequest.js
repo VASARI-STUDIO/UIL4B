@@ -24,7 +24,7 @@ export const ERROR_LINES = Object.freeze({
   // 422s: trying again gives the same answer, so these lines say what to change instead.
   'low-contrast': 'Some text in this theme would be too hard to read in these colours. Change a colour or pick another theme.',
   'font-missing': 'This theme couldn’t load one of the project’s fonts. Pick another font or theme.',
-  'build-failed': 'That file didn’t build. Try again.',
+  'build-failed': 'That file didn’t build.',
   network: 'The file couldn’t be made. Check your connection and try again.',
 })
 
