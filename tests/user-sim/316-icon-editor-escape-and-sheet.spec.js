@@ -276,6 +276,7 @@ for (const [label, ctx] of [['390x844', PHONE_390], ['320x568', PHONE_320]]) {
     test('every control is a 44px target, with the code open and with the save panel open', async ({ page }) => {
       watch(page, PERSONA)
       await openEditor(page)
+      // Every control, the size chips included, is a 44px target both ways.
       const small = (list) => list.filter((t) => t.h < 43.5 || t.w < 43.5).map((t) => `${t.tag} "${t.name}" ${t.w}x${t.h}`)
 
       const closed = await targetsIn(page)

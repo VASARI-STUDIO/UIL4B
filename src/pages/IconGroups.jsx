@@ -8,10 +8,10 @@ import useExportGate from '../hooks/useExportGate'
 import ColorPickerPop from '../components/ColorPickerPop'
 import { LockedIconGroupCard } from '../components/library/LockedTease'
 import GalleryEndGate, { GateFadeCards, GateFadeRows } from '../components/library/GalleryEndGate'
-import { reportUpgradeGate } from '../contexts/ProModalContext'
+import { reportUpgradeGate, useProModal } from '../contexts/ProModalContext'
 import { GALLERY_GATE_COPY } from '../data/galleryGateCopy'
 import {
-  DEFAULT_GROUP_STROKE, GROUP_PREVIEW_COUNT, GROUP_STROKES, GROUP_STYLE_PACKS, ICON_GROUPS_ROUTE,
+  DEFAULT_GROUP_STROKE, GROUP_PREVIEW_COUNT, GROUP_STROKES, ICON_GROUPS_ROUTE,
   glyphRequestPlan, groupCount, groupNeeds, groupPacks, groupRoute, parseIconRef, withProIcons,
 } from '../data/iconGroups'
 import { useProLibrary } from '../hooks/useProLibrary'
@@ -21,7 +21,9 @@ import { viewerTier } from '../data/iconPackTiers'
 import { creditRows, packCredit } from '../data/iconPackCredits'
 import { partsPresent } from '../utils/userHome'
 import { normalizeHex } from '../utils/colorFormats'
-import { glyphFor, loadGroupGlyphs } from '../utils/iconGroupGlyphs'
+import { glyphFor, loadGroupGlyphs, missingGlyphs } from '../utils/iconGroupGlyphs'
+import { groupStrokable } from '../utils/iconGroupCaps'
+import { COPY_LIMIT_PROMPT, bumpCopyCount, copyLimitReached } from '../utils/iconCopyAllowance'
 import { groupIconLabels, iconLabel } from '../utils/iconGroupLabel'
 import { groupFileNames, groupIconDataUri, groupIconSvg, groupSprite } from '../utils/iconGroupSvg'
 import { refsToPlan, searchGroupLibrary } from '../utils/iconGroupSearch'
@@ -43,8 +45,9 @@ function useGroupGlyphs(groups, tier, limit) {
   useEffect(() => {
     if (!plan.size) return undefined
     let live = true
+    // A glyph the service answered without is as missing as a refused batch: say so and let Try again ask for it.
     loadGroupGlyphs(glyphRequestPlan(groups, tier, { limit })).then((ok) => {
-      if (live) setState({ key, ready: true, failed: !ok })
+      if (live) setState({ key, ready: true, failed: !ok || missingGlyphs(plan) > 0 })
     })
     return () => { live = false }
   }, [groups, tier, limit, plan, key])
@@ -170,14 +173,18 @@ function GroupIndex({ groups, tier, pro }) {
   )
 }
 
-function Refused({ onRetry }) {
+function Refused({ onRetry, message = 'Couldn’t reach the icon service.' }) {
   return (
     <div className="ig-notice" role="status">
-      <span>Couldn’t reach the icon service.</span>
+      <span>{message}</span>
       <button type="button" className="lib-btn ig-notice-btn" onClick={onRetry}>Try again</button>
     </div>
   )
 }
+
+// What Export group says when it cannot hand over the zip.
+const EXPORT_GLYPHS_MISSING = 'Some icons didn’t load, so the group wasn’t exported.'
+const EXPORT_FAILED = 'Couldn’t build the zip file, so the group wasn’t exported.'
 
 function BackLink() {
   return (
@@ -315,6 +322,7 @@ function GroupView({ group, tier, pro, onCopy, extras, onExtras }) {
   const requireExportAccount = useExportGate()
   const { user } = useAuth()
   const { isPro, plan } = useSubscription()
+  const { openProModal } = useProModal()
   const need = groupNeeds(group, tier)
   const projectColours = useProjectColours()
   const [color, setColor] = useState(() => projectColours[0] || '')
@@ -328,32 +336,41 @@ function GroupView({ group, tier, pro, onCopy, extras, onExtras }) {
   }, [])
   const [picking, setPicking] = useState(false)
   const [saveFailed, setSaveFailed] = useState(false)
+  const [exportProblem, setExportProblem] = useState('')
   // The group as shown: its own icons, then the ones added from the library this visit.
   const icons = useMemo(() => (group.icons ? [...group.icons, ...extras] : []), [group, extras])
   const labelOf = useMemo(() => groupIconLabels(icons.map((ref) => parseIconRef(ref).name)), [icons])
   const shownGroup = useMemo(() => (group.icons ? { ...group, icons } : group), [group, icons])
   const groups = useMemo(() => [shownGroup], [shownGroup])
   const [ready, failed, retry] = useGroupGlyphs(groups, tier, Infinity)
-  const strokable = groupPacks(shownGroup).every((p) => p in GROUP_STYLE_PACKS)
+  // `ready` is in the list because glyphFor reads a cache that fills as batches land.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const strokable = useMemo(() => groupStrokable(icons, glyphFor), [icons, ready])
   const names = useMemo(() => groupFileNames(icons), [icons])
   const owned = useMemo(() => new Set(icons), [icons])
   const customLimit = plan?.limits?.['custom-icons'] ?? Infinity
 
-  const copyIcon = useCallback((ref) => {
+  // The free daily allowance is the Icon Library's: the same tally, checked before the copy so a
+  // capped press writes nothing and opens the upgrade prompt, and counted only once the copy landed.
+  const copyIcon = useCallback(async (ref) => {
     const glyph = glyphFor(ref)
-    if (glyph) onCopy?.(groupIconSvg(glyph, { color, stroke }))
-  }, [color, stroke, onCopy])
+    if (!glyph) return
+    if (copyLimitReached(isPro)) { openProModal({ gate: 'icon-copies', ...COPY_LIMIT_PROMPT }); return }
+    const ok = (await onCopy?.(groupIconSvg(glyph, { color, stroke }))) === true
+    if (ok && !isPro) bumpCopyCount()
+  }, [color, stroke, onCopy, isPro, openProModal])
 
   const exportGroup = async () => {
     if (need || busy) return
     if (!(await requireExportAccount('export this icon group'))) return
     setBusy(true)
+    setExportProblem('')
     try {
       if (icons.some((ref) => !glyphFor(ref))) {
         await loadGroupGlyphs(glyphRequestPlan([shownGroup], tier))
       }
       const entries = icons.map((ref) => ({ ref, glyph: glyphFor(ref) }))
-      if (entries.some((e) => !e.glyph)) return
+      if (entries.some((e) => !e.glyph)) { setExportProblem(EXPORT_GLYPHS_MISSING); return }
       const { default: JSZip } = await import('jszip')
       const zip = new JSZip()
       const dir = zip.folder(`${group.id}-icons`)
@@ -371,6 +388,8 @@ function GroupView({ group, tier, pro, onCopy, extras, onExtras }) {
       a.click()
       a.remove()
       setTimeout(() => URL.revokeObjectURL(url), 1000)
+    } catch {
+      setExportProblem(EXPORT_FAILED)
     } finally {
       setBusy(false)
     }
@@ -529,6 +548,7 @@ function GroupView({ group, tier, pro, onCopy, extras, onExtras }) {
 
       {failed && <Refused onRetry={retry} />}
       {saveFailed && <Refused onRetry={openSavePicker} />}
+      {exportProblem && <Refused message={exportProblem} onRetry={exportGroup} />}
 
       <div className="ig igp-grid" aria-busy={!ready}>
         {icons.map((ref) => {

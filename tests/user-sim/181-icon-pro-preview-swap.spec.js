@@ -37,12 +37,12 @@ async function openAs(browser, plan, viewport = { width: 1440, height: 900 }) {
   // The code sits in a closed disclosure; open it so its Copy can be reached.
   await page.locator('#ied-sec-code .ied-disc').click()
   await expect(page.locator('.ied-tile svg').first()).toBeVisible({ timeout: 20_000 })
-  await expect(page.locator('.ied-cell-s[data-s="16"] svg')).toBeVisible({ timeout: 20_000 })
+  await expect(page.locator('.ied-cell-s[data-s="16"]')).toBeVisible({ timeout: 20_000 })
   await expect(primary(page)).toBeEnabled({ timeout: 20_000 })
   return { ctx, page, downloads }
 }
 
-const primary = (page) => page.locator('.ied-pri')
+const primary = (page) => page.locator('.ied-pri.ied-pr')
 const line = (page) => page.locator('#ied-preview-line')
 const back = (page) => page.getByRole('button', { name: 'Back to free settings', exact: true })
 const group = (page) => page.getByRole('radiogroup', { name: 'Line style' })
@@ -79,7 +79,7 @@ for (const [who, plan] of VIEWERS) {
     await page.keyboard.press('Escape')
     await expect(upgradeDialog(page, 'Custom export sizes are Pro')).toHaveCount(0)
     expect(await stageCap(page), 'the stage previewed Sharp').toBe('round')
-    await expect(line(page), 'a preview line appeared').toHaveText('')
+    await expect(line(page), 'a preview line appeared').toHaveCount(0)
     await expect(back(page), 'there is something to go back from').toHaveCount(0)
     await expect(primary(page)).toHaveAccessibleName('Copy SVG')
     await expect(primary(page)).not.toHaveAttribute('aria-haspopup', /.*/)
@@ -98,7 +98,7 @@ test('a Pro viewer never sees a preview: no line, Copy SVG stays, and Sharp at 4
   await tile(page, 'Sharp').click()
   await commitSize(page, 40)
   await expect(tile(page, 'Sharp')).toHaveAttribute('aria-checked', 'true')
-  await expect(line(page), 'a Pro viewer got a preview line').toHaveText('')
+  await expect(line(page), 'a Pro viewer got a preview line').toHaveCount(0)
   await expect(back(page)).toHaveCount(0)
   await expect(primary(page)).toHaveAccessibleName('Copy SVG')
   await expect(primary(page)).not.toHaveAttribute('aria-haspopup', /.*/)

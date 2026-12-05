@@ -1,7 +1,7 @@
 import MenuSelect from '../components/tool/MenuSelect'
 import { useState, useCallback, useRef, useEffect, useLayoutEffect, useMemo, useId, memo, Fragment } from 'react'
-import { flushSync } from 'react-dom'
-import { Link, useLocation, useNavigate, useNavigationType, useSearchParams } from 'react-router-dom'
+import { flushSync, createPortal } from 'react-dom'
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
 import { useSubscription } from '../contexts/SubscriptionContext'
 import { useTheme } from '../contexts/ThemeContext'
@@ -32,7 +32,7 @@ import {
 } from '../utils/iconDownload'
 import useBuiltinIcons from '../hooks/useBuiltinIcons'
 import { builtinIcons, loadBuiltinIcons } from '../utils/iconsBuiltin'
-import { addRecentIcon, getRecentIcons, clearRecentIcons, recentIsFilled, SOLID_BUILTIN_PACK } from '../utils/recentIcons'
+import { addRecentIcon, getRecentIcons, clearRecentIcons, restoreRecentIcons, recentIsFilled, SOLID_BUILTIN_PACK } from '../utils/recentIcons'
 import { openInNewTab } from '../utils/newTab'
 import { FREE_SAVE_LIMITS } from '../config/plans'
 import { collectionToNames, createCollectionLoader, createLimiter } from '../utils/iconifyCollectionCache'
@@ -45,8 +45,7 @@ import { isMulticolourSvg, isNearBlackMono, monochromeSvg } from '../utils/iconP
 import { colourChoice, normaliseGround, groundContrastNote, groundHex, groundVars, checkerUri } from '../utils/iconColourRow'
 import { concatenatePackLists, monoFirst, orderIconsByPack } from '../utils/iconPackOrder'
 import { consumeIconDraft, readIconDraft, validateIconDraft } from '../utils/iconHandoff'
-import { clearPreviewDraft, readPreviewDraft, stampPreviewDraft, writePreviewDraft } from '../utils/iconPreviewDraft'
-import { BACK_TO_FREE_NOTE, proPreview } from '../utils/iconProPreview'
+import { COPY_LIMIT_PROMPT, FREE_COPIES_PER_DAY, bumpCopyCount, copyLimitReached, readCopyCount } from '../utils/iconCopyAllowance'
 import { lineTryKey, tryCopy } from '../utils/iconProTry'
 import {
   STROKE_PX, STROKE_UNIT_REF, customIconStroke, draftStrokePx,
@@ -56,14 +55,15 @@ import {
 import { MITER_LIMIT, applyBake, measureBake, namesAStroke, viewBoxText } from '../utils/iconBake'
 import {
   CUSTOM_SIZE_MAX, CUSTOM_SIZE_MIN, DEFAULT_EXPORT_SIZE, ICON_SIZE_PRESETS, INSPECT_PX, INSPECT_PX_SHEET,
-  NARROW_RAIL_BELOW, isPresetSize, isProSetting, parseCustomSize, railPresets,
+  freeSettings, isPresetSize, isProSetting, parseCustomSize,
 } from '../utils/iconSize'
 import {
   DEFAULT_LINE_CAP, DEFAULT_LINE_JOIN, LINE_CORNERS, LINE_ENDS, LINE_STYLES, isProLineStyle, lineStyleOf,
 } from '../utils/iconLineStyle'
 import { WIDE_INK, inkShape } from '../utils/glyphShape'
 import { registerSymbolsSliced, symbolRef, touchSymbol } from '../utils/iconSprite'
-import { cleanCustomIcons, customSymbolKey, customSymbolRef, registerCustomSymbols } from '../utils/customIcons'
+import { cleanCustomIcons, customSymbolKey, customSymbolRef, registerCustomSymbols, saveGroupIcons } from '../utils/customIcons'
+import GroupSavePicker from '../components/library/GroupSavePicker'
 import { sanitiseSvgInline } from '../utils/svgSanitise'
 import {
   endBandKind, iconsOpenTo, packsProAdds, pickTeaseIcons, teaseCellCount, teaseCellPlace, teaseColsFallback,
@@ -214,6 +214,8 @@ const ALL_PACKS = [...new Set([...INTERFACE_PACKS, 'simple-icons', ...ICON_GROUP
 const ALL_INITIAL_PER_PACK = 250
 // Pro-gated store of user-customised icons. NEVER read/written for non-Pro.
 const CUSTOM_KEY = 'vs-custom-icons'
+// What a menu, popover or dialog opened from the editor looks like in the DOM.
+const CHILD_OVERLAY = '[role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"], .pop'
 
 // ── Logo.dev brand logos ──────────────────────────────────────────────────────
 // The Iconify brand packs only cover logos that ship in those icon sets. Logo.dev
@@ -231,30 +233,6 @@ const logodevUrl = (ref, size = 128, theme) => {
   const clean = String(ref || '').trim()
   const path = clean.includes('.') ? encodeURIComponent(clean) : `name/${encodeURIComponent(clean)}`
   return `https://img.logo.dev/${path}?token=${LOGODEV_TOKEN}&size=${size}&format=png&retina=true${theme ? `&theme=${theme === 'light' ? 'light' : 'dark'}` : ''}`
-}
-
-// ── Free-tier daily copy allowance ────────────────────────────────────────────
-// Non-Pro users get FREE_COPIES_PER_DAY icon copies per LOCAL day, tracked as
-// { date: 'YYYY-MM-DD', count } in localStorage. A new day resets the count.
-const COPY_DAY_KEY = 'vs-icon-copy-day'
-const FREE_COPIES_PER_DAY = 10
-
-function localDay() {
-  const d = new Date()
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
-}
-
-function readCopyCount() {
-  try {
-    const o = JSON.parse(localStorage.getItem(COPY_DAY_KEY) || 'null')
-    return o && o.date === localDay() ? (Number(o.count) || 0) : 0
-  } catch { return 0 }
-}
-
-function bumpCopyCount() {
-  try {
-    localStorage.setItem(COPY_DAY_KEY, JSON.stringify({ date: localDay(), count: readCopyCount() + 1 }))
-  } catch { /* quota */ }
 }
 
 // The stroke width the person last set, kept for this page session only. The next icon they
@@ -276,10 +254,10 @@ const GROUND_OPTS = [
   { id: 'page', label: 'Page' },
   { id: 'light', label: 'Light' },
   { id: 'dark', label: 'Dark' },
-  { id: 'checker', label: 'Transparent' },
+  { id: 'checker', label: 'Checker' },
 ]
 
-// The picture the upgrade popup shows for a Pro preview: the icon drawn on the stage's ground.
+// The picture the upgrade popup shows beside a Pro control: the icon drawn on the stage's ground.
 const PROOF_PX = 64
 // The grounds come from the same table the editor paints and the contrast note measures.
 const proofGround = (ground, theme) => (ground === 'page' ? undefined : (
@@ -1175,7 +1153,7 @@ const findIconCell = (icon) => (icon
   ? Array.from(document.querySelectorAll('.ic[data-ic]')).find(el => el.dataset.ic === iconCellKey(icon) && el.isConnected) || null
   : null)
 
-const IconCell = memo(function IconCell({ icon, src, gone = false, showPack, packInName = false, project = '', picked, ghost = 0, idx = 0, onPick, onWarm, onGlyphError }) {
+const IconCell = memo(function IconCell({ icon, src, gone = false, showPack, packInName = false, project = '', picked, ghost = 0, idx = 0, onPick, onMenu, onWarm, onGlyphError }) {
   const cellRef = useRef(null)
   const pack = showPack || packInName ? packOf(icon) : null
   // The pack name shows under the icon name, and on hover-capable devices only
@@ -1197,7 +1175,23 @@ const IconCell = memo(function IconCell({ icon, src, gone = false, showPack, pac
       tabIndex={0}
       aria-label={cellLabel(icon, packName)}
       onClick={() => onPick(icon)}
-      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onPick(icon) } }}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onPick(icon); return }
+        // Shift+F10 and the ContextMenu key open the same menu a right-click does, under the tile.
+        if (!ghost && onMenu && (e.key === 'ContextMenu' || (e.key === 'F10' && e.shiftKey))) {
+          e.preventDefault()
+          const r = e.currentTarget.getBoundingClientRect()
+          onMenu(icon, { x: r.left + r.width / 2, y: r.bottom - 8 }, e.currentTarget)
+        }
+      }}
+      onContextMenu={(e) => {
+        if (ghost || !onMenu) return
+        e.preventDefault()
+        // A menu key or a synthetic event can arrive with no pointer position; anchor to the tile then.
+        const hasPoint = Number.isFinite(e.clientX) && Number.isFinite(e.clientY) && (e.clientX !== 0 || e.clientY !== 0)
+        const r = e.currentTarget.getBoundingClientRect()
+        onMenu(icon, hasPoint ? { x: e.clientX, y: e.clientY } : { x: r.left + r.width / 2, y: r.bottom - 8 }, e.currentTarget)
+      }}
       onMouseEnter={() => onWarm(icon, false)}
       onMouseLeave={warmCancel}
       onFocus={() => onWarm(icon, true)}
@@ -1601,6 +1595,66 @@ function SizeArt({ markup, className = 'ied-size-art', style }) {
 }
 const LineArt = ({ markup }) => <SizeArt markup={markup} className="ied-line-art" />
 
+// The free-versus-Pro picture on the right of an icon Pro prompt, for the controls whose difference
+// is not one icon drawn two ways. The prompt renders outside the editor, so its styles read the
+// global tokens. `src` is the icon as the viewer has it; `cellSrc(cap, join)` draws it with those
+// line ends and corners; `plate` is the ground style.
+const PRO_LOCK = (
+  <svg className="vz-lock" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" />
+  </svg>
+)
+const PNG_SCALES = [{ x: 1, px: 16 }, { x: 2, px: 24 }, { x: 4, px: 32 }]
+const CUSTOM_DRAWN_PX = 56
+function ProVisual({ kind, src, plate, cellSrc }) {
+  const art = (px) => <img src={src} width={px} height={px} alt="" />
+  if (kind === 'custom-size') {
+    return (
+      <div className="vz vz-size" role="img" aria-label={`Free sizes ${ICON_SIZE_PRESETS.join(', ')}. Pro: any size from ${CUSTOM_SIZE_MIN} to ${CUSTOM_SIZE_MAX} pixels.`}>
+        <div className="vz-group">
+          <div className="vz-row">
+            {ICON_SIZE_PRESETS.map((n) => (
+              <div className="vz-item" key={n} style={plate}>{art(n)}<span className="vz-mono">{n}</span></div>
+            ))}
+          </div>
+          <span className="vz-lab">Free sizes</span>
+        </div>
+        <span className="vz-rule" aria-hidden="true" />
+        <div className="vz-group is-pro">
+          <div className="vz-item vz-item--drawn" style={plate}>{art(CUSTOM_DRAWN_PX)}<span className="vz-mono">{CUSTOM_DRAWN_PX}</span></div>
+          <span className="vz-lab">{PRO_LOCK}Any size, {CUSTOM_SIZE_MIN} to {CUSTOM_SIZE_MAX}px</span>
+        </div>
+      </div>
+    )
+  }
+  if (kind === 'export-png') {
+    return (
+      <div className="vz vz-files" role="img" aria-label="Free: an SVG file. Pro: PNG at 1x, 2x and 4x.">
+        <div className="vz-file" style={plate}>{art(24)}<b>SVG</b><span className="vz-mono">Free</span></div>
+        {PNG_SCALES.map(({ x, px }) => (
+          <div className="vz-file is-pro" key={x} style={plate}>{art(px)}<b>PNG {x}x</b><span className="vz-mono">{PRO_LOCK}Pro</span></div>
+        ))}
+      </div>
+    )
+  }
+  return (
+    <div className="vz vz-ends" role="img" aria-label="Free line ends and corners are marked. The other combinations are Pro.">
+      <div className="vz-mini">
+        {LINE_CORNERS.flatMap((c) => LINE_ENDS.map((o) => {
+          const pro = isProLineStyle(o.v, c.v)
+          return (
+            <div key={`${c.v}:${o.v}`} className={pro ? 'is-pro' : 'on'} style={plate}>
+              <img src={cellSrc(o.v, c.v)} width="24" height="24" alt="" />
+              {pro && PRO_LOCK}
+            </div>
+          )
+        }))}
+      </div>
+      <span className="vz-lab">Marked: free. Others: Pro</span>
+    </div>
+  )
+}
+
 // The stroke control: a native range over a drawn track and fill, ticks at the snap points,
 // and an always-visible number field. Pointer drags are pulled to the snaps (snapToTarget);
 // keys step exactly (stepFromKey), so a keyboard user can leave a snap. Double-click resets.
@@ -1687,7 +1741,7 @@ function IedStroke({ id, value, onChange, reset = STROKE_PX.default }) {
 // Replaces the old IconDetail. A structural sibling of ExportPanel: a dark
 // spotlight "Stage" with live --ig-* preview, sanitised inline SVG, copy
 // serialisation, and a Pro-gated Save. Adopts ExportPanel's a11y verbatim.
-function IconCustomizer({ icon, addMode, isPro, saveLimit = Infinity, openerRef, onClose, onCopy, onPick }) {
+function IconCustomizer({ icon, addMode, isPro, planKnown, saveLimit = Infinity, openerRef, onClose, onCopy, onPick }) {
   const { user } = useAuth()
   const { projects, saveProject, projectLimit } = useProject()
   const { openProModal } = useProModal()
@@ -1717,21 +1771,12 @@ function IconCustomizer({ icon, addMode, isPro, saveLimit = Infinity, openerRef,
   // Seed controls from a re-opened custom's saved values, then from a validated
   // homepage draft (`draftSize` / `draftStroke` — bounded values, nothing else),
   // then from the defaults.
-  // A Pro preview kept across a visit to /plans seeds every setting, when it is for this icon.
-  const [kept] = useState(() => {
-    const d = readPreviewDraft()
-    const id = icon && !icon.custom ? (icon.id || `${icon.pack}:${icon.name}`) : null
-    return d && id && d.icon.id === id ? d.settings : null
-  })
-  // Restored once. A reload after the return trip finds the slot empty, not the preview again.
-  useEffect(() => { if (kept) clearPreviewDraft() }, [kept])
-  const [size, setSize] = useState(() => (icon?.custom && icon.size) || kept?.size || icon?.draftSize || CUSTOMISER_DEFAULTS.size)
+  const [size, setSize] = useState(() => (icon?.custom && icon.size) || icon?.draftSize || CUSTOMISER_DEFAULTS.size)
   // The size rail. `size` is the committed export size; the rest is the Custom radio
   // and its field. Custom is "open" when it is chosen (or when the size is one the
   // rail has no cell for), and `lastCustom` keeps the last custom value for this open.
-  const narrowRail = useMediaQuery(`(max-width: ${NARROW_RAIL_BELOW - 1}px)`)
   // The editor is a bottom sheet below this width (icon-editor.css), a two-column dialog above it.
-  const onSheet = useMediaQuery('(max-width: 899px)')
+  const onSheet = useMediaQuery('(max-width: 767px)')
   // The shortest, narrowest phone: Download is one button that opens the formats menu.
   const footFolded = useMediaQuery('(max-width: 340px) and (max-height: 599px)')
   const inspectPx = onSheet ? INSPECT_PX_SHEET : INSPECT_PX
@@ -1742,8 +1787,9 @@ function IconCustomizer({ icon, addMode, isPro, saveLimit = Infinity, openerRef,
   const railRef = useRef(null)
   const primaryRef = useRef(null)
   const sizeInputRef = useRef(null)
+  const sizeCancelRef = useRef(false)
   const sizeRowRef = useRef(null)
-  const [color, setColor] = useState(() => (icon?.custom && icon.color) || kept?.color || CUSTOMISER_DEFAULTS.color)
+  const [color, setColor] = useState(() => (icon?.custom && icon.color) || CUSTOMISER_DEFAULTS.color)
   // A saved custom keeps its own stroke; anything else opens at the width set earlier in this
   // session, else at the icon's own (seeded below once its artwork is read), else the default.
   // Both arrive in whatever unit their era used, so both go through the pixel
@@ -1752,26 +1798,26 @@ function IconCustomizer({ icon, addMode, isPro, saveLimit = Infinity, openerRef,
   // the boundary means a saved icon re-opens at the weight it was saved at.
   const [stroke, setStroke] = useState(() => (
     (icon?.custom ? customIconStroke(icon)?.px : null)
-    ?? kept?.stroke
     ?? draftStrokePx(icon?.draftStroke)
     ?? sessionStroke
     ?? CUSTOMISER_DEFAULTS.stroke
   ))
-  // True once the width is someone's choice (saved, kept, drafted, set this session or moved here);
+  // True once the width is someone's choice (saved, drafted, set this session or moved here);
   // until then it follows the open icon's own width.
   const strokeTouched = useRef(
-    (icon?.custom && customIconStroke(icon) != null) || kept?.stroke != null
+    (icon?.custom && customIconStroke(icon) != null)
       || draftStrokePx(icon?.draftStroke) != null || sessionStroke != null,
   )
-  const [absStroke, setAbsStroke] = useState(() => !!(icon?.custom && icon.absStroke) || !!kept?.absStroke)
-  const [cap, setCap] = useState(() => (icon?.custom && icon.cap) || kept?.cap || CUSTOMISER_DEFAULTS.cap)
-  const [join, setJoin] = useState(() => (icon?.custom && icon.join) || kept?.join || CUSTOMISER_DEFAULTS.join)
-  // The "set ends and corners separately" rows. Open when someone opens them, and held open
-  // while the pair matches no tile (see `splitShown`).
-  const [splitOpen, setSplitOpen] = useState(() => !lineStyleOf(cap, join))
-  const [rotate, setRotate] = useState(kept?.rotate ?? CUSTOMISER_DEFAULTS.rotate)
-  const [flipH, setFlipH] = useState(kept?.flipH ?? CUSTOMISER_DEFAULTS.flipH)
-  const [flipV, setFlipV] = useState(kept?.flipV ?? CUSTOMISER_DEFAULTS.flipV)
+  const [absStroke, setAbsStroke] = useState(() => !!(icon?.custom && icon.absStroke))
+  const [cap, setCap] = useState(() => (icon?.custom && icon.cap) || CUSTOMISER_DEFAULTS.cap)
+  const [join, setJoin] = useState(() => (icon?.custom && icon.join) || CUSTOMISER_DEFAULTS.join)
+  // The ends and corners grid under the Line style tiles; open only when someone opens it.
+  const [splitOpen, setSplitOpen] = useState(false)
+  // The Weight control's Custom segment: it reveals the slider and the number field.
+  const [weightCustom, setWeightCustom] = useState(false)
+  const [rotate, setRotate] = useState(CUSTOMISER_DEFAULTS.rotate)
+  const [flipH, setFlipH] = useState(CUSTOMISER_DEFAULTS.flipH)
+  const [flipV, setFlipV] = useState(CUSTOMISER_DEFAULTS.flipV)
   // What the stage is drawn on. Only the ground switch changes it: not the colour,
   // not the pack, not the theme (the Page ground follows the theme by itself).
   const [ground, setGround] = useState(readGround)
@@ -1781,9 +1827,10 @@ function IconCustomizer({ icon, addMode, isPro, saveLimit = Infinity, openerRef,
   const groundGroupRef = useRef(null)
   const fixGround = (g) => {
     chooseGround(g)
-    requestAnimationFrame(() => groundGroupRef.current?.querySelector(`.ied-bgb[data-g="${g}"]`)?.focus())
+    // Two groups exist (the card's on 768+, the Preview ground section on phones); focus the one on screen.
+    requestAnimationFrame(() => Array.from(panelRef.current?.querySelectorAll(`.ied-bgb[data-g="${g}"]`) || []).find(el => el.getClientRects().length > 0)?.focus())
   }
-  const [copied, setCopied] = useState('')
+  const [copiedMark, setCopiedMark] = useState(null)
   // Free copies used today, read once on open and refreshed after each counted copy.
   const [copiesUsed, setCopiesUsed] = useState(readCopyCount)
   // The file format the Download button hands over; it follows the account.
@@ -1805,12 +1852,15 @@ function IconCustomizer({ icon, addMode, isPro, saveLimit = Infinity, openerRef,
   // Pro asks (daily copy cap, project cap) all open the canonical
   // Wave-1 Pro modal — one upgrade surface, no per-page variants. The edit in
   // progress here stays untouched behind the overlay, so nothing is lost.
-  const showProGate = (kind) => {
+  const showProGate = (kind, detail = {}) => {
     const presets = {
-      copies: {
-        title: 'You’ve hit today’s free copy limit',
-        subtitle: `The free plan includes ${FREE_COPIES_PER_DAY} icon copies per day. The counter resets tomorrow. Go Pro for unlimited copies.`,
+      saves: {
+        title: 'This project is full',
+        subtitle: `The free plan saves up to ${detail.limit} icons in each project. Go Pro for unlimited icon saves.`,
+        lock: `${detail.used} of ${detail.limit} icons`,
+        reason: 'save another icon to this project',
       },
+      copies: { ...COPY_LIMIT_PROMPT },
       png: {
         title: 'PNG export is a Pro feature',
         subtitle: 'SVG downloads stay free. Go Pro to export PNGs at 1x, 2x and 4x.',
@@ -2072,6 +2122,9 @@ function IconCustomizer({ icon, addMode, isPro, saveLimit = Infinity, openerRef,
   // the panel) every time the picker opens or closes.
   const savePickerOpenRef = useRef(false)
   useEffect(() => { savePickerOpenRef.current = savePickerOpen }, [savePickerOpen])
+  const splitOpenRef = useRef(false)
+  useEffect(() => { splitOpenRef.current = splitOpen }, [splitOpen])
+  const endsRowRef = useRef(null)
 
   // Opening moves focus to the back arrow. Closing hands it to the Save button, but only when
   // nothing else has it: a click on another control keeps its own focus.
@@ -2142,7 +2195,9 @@ function IconCustomizer({ icon, addMode, isPro, saveLimit = Infinity, openerRef,
   useEffect(() => {
     const onKey = (e) => {
       if (e.key === 'Escape') {
-        if (savePickerOpenRef.current) { setSavePickerOpen(false); setNewProjOpen(false); setNewProjName('') } else onClose()
+        if (savePickerOpenRef.current) { setSavePickerOpen(false); setNewProjOpen(false); setNewProjName('') }
+        else if (splitOpenRef.current) { setSplitOpen(false); endsRowRef.current?.focus() }
+        else onClose()
         return
       }
       if (e.key !== 'Tab') return
@@ -2157,6 +2212,9 @@ function IconCustomizer({ icon, addMode, isPro, saveLimit = Infinity, openerRef,
       // The dialog itself holds focus on open and after a press on a blank part of it, and focus
       // can be outside it: both enter the loop from the end Tab was heading for.
       const here = document.activeElement
+      // Focus inside a menu, popover or dialog opened from the editor (they sit at the end of
+      // <body>, outside the panel) belongs to that overlay, which keeps its own Tab order.
+      if (here && here !== document.body && !panelRef.current?.contains(here) && here.closest?.(CHILD_OVERLAY)) return
       const outside = !here || here === panelRef.current || !panelRef.current?.contains(here)
       if (e.shiftKey && (here === first || outside)) { e.preventDefault(); last.focus() }
       else if (!e.shiftKey && (here === last || outside)) { e.preventDefault(); first.focus() }
@@ -2166,29 +2224,22 @@ function IconCustomizer({ icon, addMode, isPro, saveLimit = Infinity, openerRef,
   }, [onClose])
 
   const strokeCaption = strokeScaleCaption({ size, stroke, absolute: absStroke })
-  // A viewer who is not Pro can preview a custom size or a Pro line style but not take it away.
-  // While one is on screen, Copy SVG becomes the Upgrade button and Download, Save and the
-  // code's Copy dim with aria-disabled (they stay in the tab order and do nothing).
-  const previewing = isProSetting({ size, isPro, cap, join })
-  const preview = previewing ? proPreview({ isPro, size, cap, join }) : null
-  // The size "Back to free settings" returns to: the last preset used this open (24 if none).
-  const [lastPreset, setLastPreset] = useState(() => (isPresetSize(size) ? size : DEFAULT_EXPORT_SIZE))
-  if (isPresetSize(size) && size !== lastPreset) setLastPreset(size)
-  // The preview line is a live region that is always mounted. Leaving a preview says so once,
-  // out of sight, then the note clears. Derived during render, so no effect sets state.
-  const [wasPreviewing, setWasPreviewing] = useState(previewing)
-  const [leftPreview, setLeftPreview] = useState(false)
-  if (previewing !== wasPreviewing) { setWasPreviewing(previewing); setLeftPreview(!previewing) }
-  useEffect(() => {
-    if (!leftPreview) return undefined
-    const t = setTimeout(() => setLeftPreview(false), 5000)
-    return () => clearTimeout(t)
-  }, [leftPreview])
-  // A preview seen is not a gate hit (openProModal counts the hit itself): once per open.
-  const previewSeen = useRef(false)
-  useEffect(() => {
-    if (previewing && !previewSeen.current) { previewSeen.current = true; reportUpgradeGate('icon-pro-preview-seen') }
-  }, [previewing])
+  // Weight presets are shares of the icon's own line: Fine half, Light three quarters, Regular as drawn.
+  const weightPresets = [['fine', 'Fine', 0.5], ['light', 'Light', 0.75], ['regular', 'Regular', 1]]
+    .map(([key, name, k]) => [key, name, Math.round(strokeBase * k * 100) / 100])
+  const weightNow = weightPresets.find(([, , v]) => Math.abs(v - stroke) < 0.005)?.[0] || null
+  const weightIsCustom = weightCustom || !weightNow
+  // A saved icon can open on Pro settings (a custom size, or ends and corners other than round)
+  // for a viewer whose Pro has lapsed. Once the plan is known and is not Pro, put those back to
+  // the free settings, so nothing is copied, downloaded or saved with them. Never before the plan
+  // is known: `isPro` reads false while billing loads, which would wipe a Pro viewer's settings.
+  // Done during render, so the Pro settings are never painted or exported for a frame; once reset,
+  // the condition is false and the re-render settles.
+  if (planKnown && isProSetting({ size, isPro, cap, join })) {
+    const free = freeSettings({ size, isPro, cap, join })
+    setSize(free.size); setCustomOpen(false); setLastCustom(null); setSizeText(String(free.size)); setClampedTo(null)
+    setCap(free.cap); setJoin(free.join); setSplitOpen(false)
+  }
   const lineStyle = lineStyleOf(cap, join)
   // A change of ends or corners fades the stage art and the size rail in, once, without
   // remounting them. Not on the first draw; not under reduced motion.
@@ -2201,7 +2252,6 @@ function IconCustomizer({ icon, addMode, isPro, saveLimit = Infinity, openerRef,
     const parts = [stageRef.current?.querySelector('.ied-stage-host, .ied-stage-img'), railRef.current?.querySelector('.ied-sizes-rail')]
     for (const el of parts) el?.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: 140, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' })
   }, [lookKey])
-  const splitShown = splitOpen || !lineStyle
   const pickLineStyle = (s, el) => {
     if (!isPro && s.pro) { tryPro(lineTryKey(s.id), el, { cap: s.cap, join: s.join, caption: s.name }); return }
     setCap(s.cap); setJoin(s.join); markDirty()
@@ -2209,7 +2259,9 @@ function IconCustomizer({ icon, addMode, isPro, saveLimit = Infinity, openerRef,
   // A Free viewer pressing an ends or corners option that makes a Pro pair: nothing changes, the popup names it.
   const pickEndsCorners = (el, nextCap, nextJoin) => {
     if (!isPro && isProLineStyle(nextCap, nextJoin)) {
-      tryPro(lineTryKey(lineStyleOf(nextCap, nextJoin)?.id), el, { cap: nextCap, join: nextJoin, caption: 'Custom ends and corners' })
+      // Always the ends-and-corners prompt: a pair that equals Sharp or Crisp is still the control
+      // the viewer pressed, so the heading, body and picture name one feature.
+      tryPro('line-ends-corners', el, { cap: nextCap, join: nextJoin, caption: 'Custom ends and corners' })
       return
     }
     setSplitOpen(true); setCap(nextCap); setJoin(nextJoin); markDirty()
@@ -2237,10 +2289,27 @@ function IconCustomizer({ icon, addMode, isPro, saveLimit = Infinity, openerRef,
     }
     return out
   }, [baseSvgText, themeInk, isColoredPack, isStroke, stroke, absStroke, rotate, flipH, flipV])
+  // The ends and corners grid: the same icon at every pairing of an end with a corner.
+  const pairArt = useMemo(() => {
+    if (!baseSvgText || !isStroke) return {}
+    const out = {}
+    for (const c of LINE_CORNERS) {
+      for (const e of LINE_ENDS) {
+        out[`${e.v}|${c.v}`] = serializeCustomizedSvg(baseSvgText, {
+          size: LINE_TILE_PX, color: isColoredPack ? undefined : themeInk, stroke,
+          isStroke, absStroke, cap: e.v, join: c.v, rotate, flipH, flipV,
+        })
+      }
+    }
+    return out
+  }, [baseSvgText, themeInk, isColoredPack, isStroke, stroke, absStroke, rotate, flipH, flipV])
   const serializedOutput = useMemo(
     () => serializeCustomizedSvg(baseSvgText, { size, color: (!isColoredPack && color) || undefined, stroke, isStroke, absStroke, cap, join, rotate, flipH, flipV }),
     [baseSvgText, size, color, isColoredPack, stroke, isStroke, absStroke, cap, join, rotate, flipH, flipV],
   )
+  // "Copied!" describes the markup that was copied: it shows only while the output is still that markup.
+  const copied = copiedMark && copiedMark.out === serializedOutput ? copiedMark.kind : ''
+  const setCopied = (kind) => setCopiedMark(kind ? { kind, out: serializedOutput } : null)
 
   const stageImgUrl = useMemo(() => {
     if (!activeIcon?.cdn) return ''
@@ -2351,8 +2420,8 @@ function IconCustomizer({ icon, addMode, isPro, saveLimit = Infinity, openerRef,
   // an <img> that paints before that markup arrives, so these wait for it (their
   // buttons are disabled meanwhile) rather than send an empty string.
   const handleCopySvg = async () => {
-    if (!baseSvgText || previewing) return
-    if (!isPro && readCopyCount() >= FREE_COPIES_PER_DAY) { showProGate('copies'); return }
+    if (!baseSvgText) return
+    if (copyLimitReached(isPro)) { showProGate('copies'); return }
     // Written here, with the textarea fallback for a browser without the Clipboard API, and
     // the app's `onCopy` told it is written so it only raises the toast: one write per press.
     // When this write fails, `onCopy` gets its own try, and says why if that fails too.
@@ -2368,8 +2437,8 @@ function IconCustomizer({ icon, addMode, isPro, saveLimit = Infinity, openerRef,
   }
 
   const handleCopyCode = async () => {
-    if (!baseSvgText || previewing) return
-    if (!isPro && readCopyCount() >= FREE_COPIES_PER_DAY) { showProGate('copies'); return }
+    if (!baseSvgText) return
+    if (copyLimitReached(isPro)) { showProGate('copies'); return }
     const ok = await writeClipboard(serializedOutput)
     if (!ok) return
     if (!isPro) { bumpCopyCount(); setCopiesUsed(readCopyCount()) }
@@ -2383,7 +2452,7 @@ function IconCustomizer({ icon, addMode, isPro, saveLimit = Infinity, openerRef,
   // Every format goes through the same gate. `format` is a described format from
   // utils/iconDownload.js; the result tells the button what to show.
   const handleDownload = async (format) => {
-    if (!serializedOutput || previewing) return { status: 'none' }
+    if (!serializedOutput) return { status: 'none' }
     if (format.kind === 'png' && !isPro) { tryPro('export-png', null, { caption: 'PNG at 1x, 2x and 4x' }); return { status: 'none' } }
     if (!(await requireExportAccount('download this icon'))) return { status: 'cancelled' }
     const file = downloadFileName(activeIcon?.name, format)
@@ -2442,7 +2511,7 @@ function IconCustomizer({ icon, addMode, isPro, saveLimit = Infinity, openerRef,
   // gated to login first — projects are account-scoped, so the per-project save
   // cap can't be enforced without one.
   const handleSave = () => {
-    if (!activeIcon || !baseSvgText || previewing) return
+    if (!activeIcon || !baseSvgText) return
     if (!user) { promptSaveLogin(); return }
     setSavePickerOpen(true)
   }
@@ -2451,7 +2520,7 @@ function IconCustomizer({ icon, addMode, isPro, saveLimit = Infinity, openerRef,
   // over-cap non-Pro save routes to checkout with no record built and the
   // Custom store never written.
   const handleSaveToProject = (projectId) => {
-    if (!activeIcon || !baseSvgText || previewing) return
+    if (!activeIcon || !baseSvgText) return
     const existing = readCustomIcons()
     const used = existing.filter(r => r.projectId === projectId).length
     if (!isPro && used >= saveLimit) { setSavePickerOpen(false); openInNewTab('/plans'); return }
@@ -2515,6 +2584,7 @@ function IconCustomizer({ icon, addMode, isPro, saveLimit = Infinity, openerRef,
     strokeTouched.current = false
     rememberStroke(null)
     setStroke(strokeBase)
+    setWeightCustom(false)
     setAbsStroke(d.absStroke)
     setCap(d.cap)
     setJoin(d.join)
@@ -2542,65 +2612,43 @@ function IconCustomizer({ icon, addMode, isPro, saveLimit = Infinity, openerRef,
     }) : ''
     const svg = proofSvg(tryCap, tryJoin)
     const freeSvg = proofSvg(cap, join)
-    const proof = svg ? (
+    const plate = proofGround(ground, theme)
+    // These three show what the plan adds as a picture of the feature itself; the line styles
+    // show the viewer's own icon before and after.
+    const visual = !!svg && ['custom-size', 'export-png', 'line-ends-corners'].includes(key)
+    // The line styles differ at the ends and corners of a stroke, which a whole icon at 64px
+    // hides. Both sides draw one chunky zigzag, so every end and corner reads.
+    const isLineKey = key === 'line-sharp' || key === 'line-crisp'
+    const ink = isColoredPack ? themeInk : (color || themeInk)
+    const zigzag = (zCap, zJoin) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-3 -3 30 30" width="${PROOF_PX}" height="${PROOF_PX}" fill="none" stroke="${ink}" stroke-width="5" stroke-linecap="${zCap}" stroke-linejoin="${zJoin}" stroke-miterlimit="4"><path d="M5 18L10 7L15 17L19 6"/></svg>`
+    const proof = visual ? (
+      <ProVisual kind={key} src={svgToDataUri(freeSvg)} plate={plate} cellSrc={(c, j) => svgToDataUri(proofSvg(c, j))} />
+    ) : svg ? (
       <>
-        <div className="ui-pro-proof-art" style={proofGround(ground, theme)}>
+        <div className="ui-pro-proof-art" style={plate}>
           <img src={svgToDataUri(svg)} width={PROOF_PX} height={PROOF_PX} alt="" />
         </div>
         {caption && <p className="ui-pro-proof-cap">{caption}</p>}
       </>
     ) : undefined
     openProModal({ gate: copy.gate, title: copy.title, subtitle: copy.subtitle, lock: copy.lock, reason: copy.reason, visualRight: true, proof,
-      proofPair: svg ? [
-        { src: svgToDataUri(freeSvg), label: 'Your style', style: proofGround(ground, theme) },
-        { src: svgToDataUri(svg), label: caption || 'Pro style', style: proofGround(ground, theme), pro: true },
+      proofPair: svg && !visual ? [
+        { src: svgToDataUri(isLineKey ? zigzag(cap, join) : freeSvg), label: 'Your style', style: plate },
+        { src: svgToDataUri(isLineKey ? zigzag(tryCap, tryJoin) : svg), label: caption || 'Pro style', style: plate, pro: true },
       ] : undefined })
   }
 
-  // The Upgrade button. Safari does not focus a button on click, so focus it first: the popup
-  // hands focus back to whatever opened it. The settings are kept for a visit to /plans.
-  const openUpgrade = (e) => {
-    if (!preview) return
-    e.currentTarget.focus()
-    const plain = activeIcon?.cdn && !activeIcon.custom && !activeIcon.pasted
-    writePreviewDraft(
-      plain ? { pack: activeIcon.pack, name: activeIcon.name } : null,
-      { size, stroke, cap, join, rotate, color, absStroke, flipH, flipV },
-    )
-    // The viewer's own icon in the previewed style and size, on the stage's ground.
-    const svg = baseSvgText ? serializeCustomizedSvg(baseSvgText, {
-      size: PROOF_PX, color: isColoredPack ? undefined : (color || themeInk),
-      stroke: zoomedStroke({ px: stroke, absolute: absStroke, drawSize: PROOF_PX, exportSize: size }), isStroke, absStroke, cap, join, rotate, flipH, flipV,
-    }) : ''
-    const proof = svg ? (
-      <>
-        <div className="ui-pro-proof-art" style={proofGround(ground, theme)}>
-          <img src={svgToDataUri(svg)} width={PROOF_PX} height={PROOF_PX} alt="" />
-        </div>
-        <p className="ui-pro-proof-cap">
-          {preview.caption.map((p, i) => (typeof p === 'string' ? p : <code key={i}>{p.code}</code>))}
-        </p>
-      </>
-    ) : undefined
-    // Leaving for /plans stamps the kept preview, which is what lets Back bring it back.
-    openProModal({ gate: preview.gate, proof, onLeave: () => stampPreviewDraft() })
-  }
-
-  // Put back every Pro setting: Round ends and corners, and the last preset size. Everything else stays.
-  const backToFree = () => {
-    setCap(DEFAULT_LINE_CAP); setJoin(DEFAULT_LINE_JOIN); setSplitOpen(false)
-    setSize(lastPreset); setCustomOpen(false); setSizeText(String(lastPreset)); setClampedTo(null)
-    markDirty()
-    // The line, with this button, is about to go; Copy SVG is the same node as the Upgrade button.
-    requestAnimationFrame(() => primaryRef.current?.focus())
-  }
   const checkedSizeRadio = () => railRef.current?.querySelector('[role="radio"][aria-checked="true"]')
 
   // ── The size rail ──
-  const railSizes = railPresets(narrowRail)
-  // Custom is chosen, or the size is one the rail has no cell for (20 on a narrow row).
+  const railSizes = ICON_SIZE_PRESETS
+  // Custom is chosen, or the size is one the rail has no cell for.
   const customShown = customOpen || !railSizes.includes(size)
   const customValue = !railSizes.includes(size) ? size : lastCustom
+  // A viewer who is not Pro sees the Pro tag on Custom until it holds a size.
+  const customTagged = !isPro && !(customShown && customValue != null)
+  // The tagged chip is the Pro prompt at every width; only a chip that already holds a size opens the field.
+  const customPrompts = customTagged
   const pickPreset = (n) => {
     setSize(n); setCustomOpen(false); setSizeText(String(n)); setClampedTo(null); markDirty()
   }
@@ -2608,7 +2656,7 @@ function IconCustomizer({ icon, addMode, isPro, saveLimit = Infinity, openerRef,
   // exists while the press is still the user gesture and a phone raises its keyboard).
   // A keyboard press or an arrow key leaves focus on the radio; Tab goes in.
   const pickCustom = (e) => {
-    if (!isPro) { tryPro('custom-size', e.currentTarget, { caption: sizeRangeCaption }); return }
+    if (customPrompts) { tryPro('custom-size', e.currentTarget, { caption: sizeRangeCaption }); return }
     const pointer = e.detail > 0
     if (!customShown) {
       const next = lastCustom ?? size
@@ -2645,11 +2693,14 @@ function IconCustomizer({ icon, addMode, isPro, saveLimit = Infinity, openerRef,
   const onSizeKey = (e) => {
     if (e.key === 'Enter') { e.preventDefault(); commitSize(sizeText, true) }
     else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); stepSize(e.key === 'ArrowUp' ? 1 : -1, e.shiftKey) }
-    else if (e.key === 'Escape' && sizeText !== String(size)) {
-      // An uncommitted edit goes back; the popup stays open. With nothing to revert,
-      // Escape is left alone and closes the popup as everywhere else.
+    else if (e.key === 'Escape') {
+      // Escape cancels the field and never closes the editor: an uncommitted edit goes back, and
+      // focus moves to the size radio, so the next Escape closes the editor as everywhere else.
       e.preventDefault(); e.stopPropagation()
       setSizeText(String(size)); setClampedTo(null)
+      sizeCancelRef.current = true // the blur this focus move causes must not commit the edit just cancelled
+      checkedSizeRadio()?.focus()
+      sizeCancelRef.current = false
     }
   }
   // Keep the field clear of the pinned foot, and of the keyboard where the visual
@@ -2757,31 +2808,33 @@ function IconCustomizer({ icon, addMode, isPro, saveLimit = Infinity, openerRef,
     }
   }, [activeIcon])
 
-  // The one preview line. Always mounted, so its first message is announced. With no preview it
-  // is out of sight and holds only the note that the settings are free again. It sits in the
-  // foot on a wide dialog and as a strip under the stage on the phone sheet.
-  const pvEl = activeIcon ? (
-    <div className={`ied-pv${previewing ? '' : ' ied-vh'}`}>
-      <p className="ied-note" id="ied-preview-line" role="status" aria-live="polite">
-        {preview
-          ? preview.parts.map((p, i) => (typeof p === 'string' ? p : <span key={i} className="ied-num">{p.code}</span>))
-          : leftPreview ? BACK_TO_FREE_NOTE : ''}
-      </p>
-      {previewing && <button type="button" className="ied-tn" onClick={backToFree}>Back to free settings</button>}
-    </div>
-  ) : null
   // While the save sheet covers the editor on a phone, everything beneath it is inert.
-  const lockBase = savePickerOpen && onSheet
+  const lockBase = (savePickerOpen || splitOpen) && onSheet
 
-  // The Custom size row. On the wide dialog it opens over the size strip; on the phone sheet it is
-  // the first thing in the inspector under the card (so the field and the pinned foot share the
-  // space the keyboard leaves), and the card keeps only the cells.
-  const fileName = downloadFileName(activeIcon?.name, effectiveFormat(dlFormat, size))
+  // A ground chip: a label on a pill. The card's group (768+) and the Preview ground section
+  // (phones) both draw it; the stylesheet shows one.
+  const groundChip = (g) => (
+    <button
+      key={g.id}
+      type="button"
+      role="radio"
+      aria-checked={ground === g.id}
+      tabIndex={ground === g.id ? 0 : -1}
+      className="ied-bgb"
+      data-g={g.id}
+      onClick={() => chooseGround(g.id)}
+    >{g.label}</button>
+  )
+  // The Custom size field: it sits in the size row, after the Custom chip.
+  const exportFormat = effectiveFormat(dlFormat, size)
+  const fileName = downloadFileName(activeIcon?.name, exportFormat)
+  // The one export size the stage caption and the file chip both read: the PNG scale when a PNG is chosen.
+  const exportPx = exportFormat.kind === 'png' ? exportFormat.px : size
   const customRowEl = (
     <div className="ied-cus" ref={sizeRowRef}>
       <div className="ied-cus-in">
         <div className="ied-cus-row">
-          <label htmlFor="ied-size-input">Custom size</label>
+          <label className="ied-vh" htmlFor="ied-size-input">Custom size</label>
           <span className="ied-numf">
             <input
               id="ied-size-input"
@@ -2798,11 +2851,11 @@ function IconCustomizer({ icon, addMode, isPro, saveLimit = Infinity, openerRef,
               onChange={(e) => { setSizeText(e.target.value.replace(/\D/g, '').slice(0, 5)); setClampedTo(null) }}
               onKeyDown={onSizeKey}
               onFocus={(e) => { e.currentTarget.select(); requestAnimationFrame(revealSizeField) }}
-              onBlur={() => { if (sizeText !== String(size)) commitSize(sizeText, false) }}
+              onBlur={() => { if (!sizeCancelRef.current && sizeText !== String(size)) commitSize(sizeText, false) }}
             />
             <span className="px" aria-hidden="true">px</span>
           </span>
-          <span className="ied-val" id="ied-size-range">From <span className="ied-num">{CUSTOM_SIZE_MIN}</span> to <span className="ied-num">{CUSTOM_SIZE_MAX}px</span></span>
+          <span className="ied-vh" id="ied-size-range">From <span className="ied-num">{CUSTOM_SIZE_MIN}</span> to <span className="ied-num">{CUSTOM_SIZE_MAX}px</span></span>
         </div>
         {clampedTo && (
           <p className="ied-cus-clamp" id="ied-size-note" role="status">
@@ -2814,17 +2867,29 @@ function IconCustomizer({ icon, addMode, isPro, saveLimit = Infinity, openerRef,
   )
   // The jump row (phone sheet): the way down to the settings below the fold, each button showing its
   // current value. Stroke and Line style only exist for line icons.
-  const jumpTo = (sectionId, focusSel) => {
+  const jumpTo = (sectionId, focusSel, id) => {
+    if (id) setJumpCur(id)
     const scroller = document.getElementById('ied-scroll')
     const target = document.getElementById(sectionId)
     if (!scroller || !target) return
+    // The tapped tab stays current while its own scroll runs: the scroll passes the sections above it.
+    if (id) {
+      jumpHoldRef.current = id
+      const release = () => { if (jumpHoldRef.current === id) jumpHoldRef.current = '' }
+      scroller.addEventListener('scrollend', release, { once: true })
+      setTimeout(release, 1200)
+    }
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     scroller.scrollTo({ top: scroller.scrollTop + target.getBoundingClientRect().top - scroller.getBoundingClientRect().top - 8, behavior: reduced ? 'auto' : 'smooth' })
     target.querySelector(focusSel)?.focus({ preventScroll: true })
   }
+  // The tabs under the card read the sheet's position (aria-current follows the scroll).
+  const [jumpCur, setJumpCur] = useState('')
+  const jumpHoldRef = useRef('')
   const jumps = [
+    ...(colourRow !== 'none' ? [{ id: 'colour', label: 'Colour', value: '', section: 'ied-sec-colour', focus: '.ied-chip, .ied-chips button', aria: 'Go to Colour' }] : []),
     ...(isStroke ? [
-      { id: 'stroke', label: 'Stroke', value: `${stroke}px`, section: 'ied-sec-stroke', focus: '#ied-stroke', aria: `Go to Stroke, ${stroke} pixels` },
+      { id: 'stroke', label: 'Weight', value: `${stroke}px`, section: 'ied-sec-stroke', focus: '.ied-seg button[tabindex="0"]', aria: `Go to Weight, ${stroke} pixels` },
       { id: 'line', label: 'Line style', value: lineStyle?.name || 'Custom', section: 'ied-sec-line', focus: '.ied-tile[tabindex="0"], .ied-seg button', aria: `Go to Line style, ${lineStyle?.name || 'custom'}` },
     ] : []),
     { id: 'rotate', label: 'Rotate', value: `${rotate}°`, section: 'ied-sec-rotate', focus: '.ied-ib', aria: `Go to Rotate and flip, ${rotate ? `rotated ${rotate} degrees` : 'not rotated'}` },
@@ -2872,31 +2937,17 @@ function IconCustomizer({ icon, addMode, isPro, saveLimit = Infinity, openerRef,
 
         {activeIcon && (
           <div className="ied-stagecol" data-g={ground} inert={lockBase || undefined}>
-            {/* The file the Download button hands over (the card's top left; hidden on the short phone folds). */}
-            {(
-              <span className="ied-fchip" title={fileName}>
-                <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M7 3h7l4 4v14H7z M14 3v4h4" /></svg>
-                <span className="ied-nm"><span className="st">{fileName.slice(0, fileName.lastIndexOf('.'))}</span><span className="ex">{fileName.slice(fileName.lastIndexOf('.'))}</span></span>
-              </span>
+            {/* The stage card: the ground fills it, the ground chips sit top left, the file the
+                Download button hands over bottom left, the icon in the middle. */}
+            <div className="ied-card" data-g={ground}>
+            {!onSheet && (
+              <div className="ied-grounds" ref={groundGroupRef} role="radiogroup" aria-label="Background" onKeyDown={steerRadios}>
+                {GROUND_OPTS.map(g => groundChip(g))}
+              </div>
             )}
-            <div className="ied-grounds" ref={groundGroupRef} role="radiogroup" aria-label="Background" onKeyDown={steerRadios}>
-              {GROUND_OPTS.map(g => (
-                <button
-                  key={g.id}
-                  type="button"
-                  role="radio"
-                  aria-checked={ground === g.id}
-                  aria-label={g.label}
-                  title={g.label}
-                  tabIndex={ground === g.id ? 0 : -1}
-                  className="ied-bgb"
-                  data-g={g.id}
-                  onClick={() => chooseGround(g.id)}
-                >
-                  <i className={`ied-gnd-${g.id}`} />
-                </button>
-              ))}
-            </div>
+            <span className="ied-fchip" title={fileName}>
+              <span className="ied-nm"><span className="st">{fileName.slice(0, fileName.lastIndexOf('.'))}</span><span className="ex">{fileName.slice(fileName.lastIndexOf('.'))}</span></span>
+            </span>
 
             {/* A contrast note sits over the stage's top edge. The visually hidden live region
                 below is always in the DOM, so a note that arrives is announced in full. */}
@@ -2942,16 +2993,16 @@ function IconCustomizer({ icon, addMode, isPro, saveLimit = Infinity, openerRef,
                     </>
                   )}
                 </div>
-                <p className="ied-note ied-cap">Drawn large to inspect. Exports at <span className="ied-num">{size}px</span>.</p>
+                <p className="ied-note ied-cap">Drawn large to inspect. Exports at <span className="ied-num">{exportPx}px</span>.</p>
               </div>
             </div>
 
+            </div>
+
+            {/* The export size: chips for the presets and Custom (a Pro control for Free), and the
+                px field once Custom holds a size. */}
             <div className="ied-sizes" ref={railRef}>
-              <div className="ied-sizes-head">
-                <p id="ied-size-label">Export size</p>
-                <span>shown at real pixels</span>
-              </div>
-              <div className="ied-sizes-rail" role="radiogroup" aria-labelledby="ied-size-label" onKeyDown={steerRadios}>
+              <div className="ied-sizes-rail" role="radiogroup" aria-label="Export size" onKeyDown={steerRadios}>
                 {railSizes.map(n => {
                   const on = !customShown && size === n
                   return (
@@ -2965,36 +3016,57 @@ function IconCustomizer({ icon, addMode, isPro, saveLimit = Infinity, openerRef,
                       className="ied-cell-s"
                       data-s={n}
                       onClick={() => pickPreset(n)}
-                    >
-                      <span className="art"><SizeArt markup={railArt[n]} style={{ '--art': `${Math.min(n, 48)}px` }} /></span>
-                      <span className="num">{n}</span>
-                    </button>
+                    >{n}</button>
                   )
                 })}
                 <button
                   type="button"
                   role="radio"
                   aria-checked={customShown}
-                  aria-label={`${customShown && customValue != null ? `Custom, ${customValue} pixels` : 'Custom'}${isPro ? '' : ', Pro'}`}
+                  aria-label={`${customShown && customValue != null ? `Custom, ${customValue} pixels` : 'Custom'}${customTagged ? ', Pro' : ''}`}
                   tabIndex={customShown ? 0 : -1}
                   className="ied-cell-s ied-cell-s--custom"
-                  data-opens-popup={isPro ? undefined : ''}
+                  data-opens-popup={customPrompts ? '' : undefined}
                   onClick={pickCustom}
                 >
-                  <span className="art"><span className="cu">Custom</span></span>
-                  {isPro
-                    ? <span className="num">{customShown && customValue != null ? customValue : ''}</span>
-                    : <span className="num ied-tag"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M7 11V8a5 5 0 0 1 10 0v3 M5 11h14v9H5z" /></svg>Pro</span>}
+                  Custom
+                  {customTagged && <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M7 11V8a5 5 0 0 1 10 0v3 M5 11h14v9H5z" /></svg>}
                 </button>
               </div>
-              {customShown && !onSheet && customRowEl}
+              {customShown && customRowEl}
             </div>
           </div>
         )}
 
-        {onSheet && pvEl}
+        {/* Phones: underlined tabs between the card and the settings, the way down to each section. */}
+        {onSheet && activeIcon && (
+          <div className="ied-jump" role="group" aria-label="Jump to a setting" inert={lockBase || undefined}>
+            {jumps.map(j => (
+              <button key={j.id} type="button" className="ied-jb" aria-label={j.aria} aria-current={(jumpCur || jumps[0]?.id) === j.id ? 'true' : undefined} onClick={() => jumpTo(j.section, j.focus, j.id)}>{j.label}</button>
+            ))}
+          </div>
+        )}
 
-        <div className="ied-scroll" id="ied-scroll" data-hide={savePickerOpen ? 'true' : undefined} inert={savePickerOpen || undefined}>
+        <div
+          className="ied-scroll"
+          id="ied-scroll"
+          data-hide={savePickerOpen ? 'true' : undefined}
+          inert={savePickerOpen || (splitOpen && onSheet) || undefined}
+          onScroll={onSheet && activeIcon ? (e) => {
+            if (jumpHoldRef.current) return
+            const sc = e.currentTarget
+            const box = sc.getBoundingClientRect()
+            // At the foot of the sheet the last sections cannot reach the top: the lowest one in view is current.
+            const atEnd = sc.scrollTop + sc.clientHeight >= sc.scrollHeight - 2
+            let cur = jumps[0]?.id
+            for (const j of jumps) {
+              const el = document.getElementById(j.section)
+              const top = el ? el.getBoundingClientRect().top - box.top : Infinity
+              if (top <= 48 || (atEnd && top < box.height)) cur = j.id
+            }
+            if (cur && cur !== jumpCur) setJumpCur(cur)
+          } : undefined}
+        >
           {!activeIcon ? (
             <div className="ied-paste">
               <p className="ied-note">Paste the full <code>&lt;svg&gt;…&lt;/svg&gt;</code> markup. Tune it here, then copy it, or save it to Custom Icons with Pro.</p>
@@ -3005,6 +3077,10 @@ function IconCustomizer({ icon, addMode, isPro, saveLimit = Infinity, openerRef,
                 placeholder="<svg xmlns=&quot;http://www.w3.org/2000/svg&quot; …>…</svg>"
                 aria-label="SVG markup"
                 spellCheck={false}
+                onKeyDown={(e) => {
+                  // Escape leaves the field and keeps the pasted markup; the next Escape closes the editor.
+                  if (e.key === 'Escape' && pasteText) { e.preventDefault(); e.stopPropagation(); e.currentTarget.blur(); panelRef.current?.focus?.() }
+                }}
               />
               {pasteErr && <p className="ied-err" role="alert">That doesn’t look like valid SVG. Paste the full &lt;svg&gt;…&lt;/svg&gt;.</p>}
             </div>
@@ -3022,20 +3098,6 @@ function IconCustomizer({ icon, addMode, isPro, saveLimit = Infinity, openerRef,
                   )}
                 </div>
               )}
-              {onSheet && customShown && customRowEl}
-              {onSheet && (
-                <div className="ied-jump" role="group" aria-label="Jump to a setting">
-                  {jumps.map(j => (
-                    <button key={j.id} type="button" className="ied-jb" aria-label={j.aria} onClick={() => jumpTo(j.section, j.focus)}>
-                      <span className="l">{j.label}</span>
-                      <span className="r">
-                        <span className="ied-num">{j.value}</span>
-                        <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 5v14M6 13l6 6 6-6" /></svg>
-                      </span>
-                    </button>
-                  ))}
-                </div>
-              )}
               {styleTiles.length > 1 && (
                 <StylesSection
                   tiles={styleTiles}
@@ -3045,7 +3107,16 @@ function IconCustomizer({ icon, addMode, isPro, saveLimit = Infinity, openerRef,
                   onPick={onPick}
                 />
               )}
-              {colourRow !== 'none' && (<div className="ied-colsec">
+              {/* Phones: the ground switch leaves the small stage card and lives here. */}
+              {onSheet && (
+                <div className="ied-gsec">
+                  <span className="ied-lbl" id="ied-gsec-label">Preview ground</span>
+                  <div className="ied-grounds" role="radiogroup" aria-labelledby="ied-gsec-label" onKeyDown={steerRadios}>
+                    {GROUND_OPTS.map(g => groundChip(g))}
+                  </div>
+                </div>
+              )}
+              {colourRow !== 'none' && (<div className="ied-colsec" id="ied-sec-colour">
                 <div className="ied-lblrow">
                   <label className="ied-lbl" id="ied-colour-label">Colour</label>
                   {colourRow === 'original' ? (
@@ -3128,26 +3199,54 @@ function IconCustomizer({ icon, addMode, isPro, saveLimit = Infinity, openerRef,
                 <div id="ied-sec-stroke" {...(isStroke ? {} : ghostProps)}>
                   {/* The `px` unit is half the fix: the control reports the width the exported
                       file actually measures, at any size. */}
-                  <IedStroke
-                    id="ied-stroke"
-                    value={stroke}
-                    reset={strokeBase}
-                    onChange={(v) => { strokeTouched.current = true; setStroke(v); rememberStroke(v); markDirty() }}
-                  />
-                  {/* Relative: the stroke is a share of the icon and follows the Size and the PNG
-                      scale. Fixed: it keeps its pixels at every Size and PNG scale. */}
-                  <div className="ied-seg" role="radiogroup" aria-label="Stroke scaling" aria-describedby="ied-stroke-note" onKeyDown={steerRadios}>
-                    {[['Relative', false], ['Fixed', true]].map(([name, abs]) => (
+                  <div className="ied-lblrow">
+                    <span className="ied-lbl" id="ied-weight-label">Weight</span>
+                    <span className="ied-val ied-num">{String(Number(stroke.toFixed(2)))}px</span>
+                  </div>
+                  <div className="ied-seg ied-wseg" id="ied-stroke" role="radiogroup" aria-labelledby="ied-weight-label" onKeyDown={steerRadios}>
+                    {[...weightPresets.map(([key, name, v]) => ({ key, name, on: !weightIsCustom && weightNow === key, pick: () => { setWeightCustom(false); strokeTouched.current = true; setStroke(v); rememberStroke(v); markDirty() } })),
+                      { key: 'custom', name: 'Custom', on: weightIsCustom, pick: () => setWeightCustom(true) }].map(o => (
                       <button
-                        key={name}
+                        key={o.key}
                         type="button"
                         role="radio"
-                        aria-checked={absStroke === abs}
-                        tabIndex={absStroke === abs ? 0 : -1}
-                        onClick={() => { setAbsStroke(abs); markDirty() }}
-                      >{name}</button>
+                        aria-checked={o.on}
+                        tabIndex={o.on ? 0 : -1}
+                        data-w={o.key}
+                        onClick={o.pick}
+                      >{o.name}</button>
                     ))}
                   </div>
+                  {weightIsCustom && (
+                    /* Escape in the custom weight fields leaves them for the Weight control, as the size
+                       field does, and never closes the editor (a draft the field is holding cancels first). */
+                    <div className="ied-wcustom" onKeyDown={(e) => {
+                      if (e.key !== 'Escape' || e.defaultPrevented) return
+                      e.preventDefault(); e.stopPropagation()
+                      document.querySelector('#ied-stroke [aria-checked="true"]')?.focus()
+                    }}>
+                      <IedStroke
+                        id="ied-stroke-range"
+                        value={stroke}
+                        reset={strokeBase}
+                        onChange={(v) => { strokeTouched.current = true; setStroke(v); rememberStroke(v); markDirty() }}
+                      />
+                      {/* Relative: the stroke is a share of the icon and follows the Size and the PNG
+                          scale. Fixed: it keeps its pixels at every Size and PNG scale. */}
+                      <div className="ied-seg" role="radiogroup" aria-label="Stroke scaling" aria-describedby="ied-stroke-note" onKeyDown={steerRadios}>
+                        {[['Relative', false], ['Fixed', true]].map(([name, abs]) => (
+                          <button
+                            key={name}
+                            type="button"
+                            role="radio"
+                            aria-checked={absStroke === abs}
+                            tabIndex={absStroke === abs ? 0 : -1}
+                            onClick={() => { setAbsStroke(abs); markDirty() }}
+                          >{name}</button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                   <p id="ied-stroke-note" className="ied-note">
                     {strokeCaption.prefix}<b>{strokeCaption.effect}</b>{strokeCaption.suffix}
                   </p>
@@ -3194,39 +3293,26 @@ function IconCustomizer({ icon, addMode, isPro, saveLimit = Infinity, openerRef,
                       )
                     })}
                   </div>
-                  {/* The tiles pair an end with a corner. This sets them apart; a pair no tile
-                      draws leaves every tile unselected, so the rows stay open to show it. */}
+                  {/* The tiles pair an end with a corner. This row opens the grid that sets them
+                      apart; a pair no tile draws leaves every tile unselected and names itself here. */}
                   <button
                     type="button"
-                    className="ied-disc"
-                    aria-expanded={splitShown}
+                    className="ied-ec"
+                    ref={endsRowRef}
+                    aria-haspopup="true"
+                    aria-expanded={splitOpen}
                     aria-controls="ied-line-split"
-                    onClick={() => setSplitOpen(o => !o)}
+                    onClick={() => {
+                      if (splitOpen) { setSplitOpen(false); return }
+                      setSplitOpen(true)
+                      // The grid is a popover (768+) or a bottom sheet (phones); focus goes to the chosen pair.
+                      requestAnimationFrame(() => document.querySelector('#ied-line-split [role="radio"][tabindex="0"]')?.focus({ preventScroll: true }))
+                    }}
                   >
-                    <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5" /></svg>
-                    Set ends and corners separately
+                    <span className="l">Ends and corners</span>
+                    {!lineStyle && <span className="t">{LINE_ENDS.find(o => o.v === cap)?.name}, {LINE_CORNERS.find(o => o.v === join)?.name.toLowerCase()}</span>}
+                    <svg className="ied-ec-caret" viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5" /></svg>
                   </button>
-                  <div className="ied-split" id="ied-line-split" hidden={!splitShown}>
-                    <div>
-                      <p className="ied-split-lbl" id="ied-ends-label">Ends</p>
-                      <div className="ied-seg" role="radiogroup" aria-labelledby="ied-ends-label" onKeyDown={steerRadios}>
-                        {LINE_ENDS.map(o => (
-                          <button key={o.v} type="button" role="radio" aria-checked={cap === o.v} tabIndex={cap === o.v ? 0 : -1}
-                            onClick={(e) => pickEndsCorners(e.currentTarget, o.v, join)}>{o.name}</button>
-                        ))}
-                      </div>
-                    </div>
-                    <div>
-                      <p className="ied-split-lbl" id="ied-corners-label">Corners</p>
-                      <div className="ied-seg" role="radiogroup" aria-labelledby="ied-corners-label" onKeyDown={steerRadios}>
-                        {LINE_CORNERS.map(o => (
-                          <button key={o.v} type="button" role="radio" aria-checked={join === o.v} tabIndex={join === o.v ? 0 : -1}
-                            onClick={(e) => pickEndsCorners(e.currentTarget, cap, o.v)}>{o.name}</button>
-                        ))}
-                      </div>
-                    </div>
-                    {!isPro && <p className="ied-note">Round ends with round corners are free. Any other mix is Pro.</p>}
-                  </div>
                 </div>
               )}
 
@@ -3266,7 +3352,7 @@ function IconCustomizer({ icon, addMode, isPro, saveLimit = Infinity, openerRef,
                   <span className="ied-bytes ied-val"><span className="ied-num">{codeBytes.toLocaleString('en-AU')}</span> {codeBytes === 1 ? 'byte' : 'bytes'}</span>
                 </button>
                 {codeOpen && (
-                  <div className={`ied-code${previewing ? ' is-locked' : ''}`} id="ied-code">
+                  <div className="ied-code" id="ied-code">
                     <div className="ied-code-hd">
                       <span className="ied-val">{size} × {size}</span>
                       <button
@@ -3274,8 +3360,6 @@ function IconCustomizer({ icon, addMode, isPro, saveLimit = Infinity, openerRef,
                         className="ied-tn"
                         onClick={handleCopyCode}
                         disabled={!baseSvgText}
-                        aria-disabled={previewing || undefined}
-                        aria-describedby={previewing ? 'ied-preview-line' : undefined}
                         aria-busy={!baseSvgText && !loadErr}
                         aria-label={copied === 'code' ? undefined : 'Copy SVG code'}
                       >{!baseSvgText ? (loadErr ? 'Unavailable' : 'Loading…') : copied === 'code' ? 'Copied!' : 'Copy'}</button>
@@ -3304,6 +3388,74 @@ function IconCustomizer({ icon, addMode, isPro, saveLimit = Infinity, openerRef,
           )}
         </div>
 
+        {/* Ends and corners: a popover beside its row on 768+, a bottom sheet over a scrim on phones.
+            Escape (the editor-wide handler) closes it and returns focus to the row. */}
+        {activeIcon && isStroke && (
+          <div
+            className="ied-mxw"
+            hidden={!splitOpen}
+            onMouseDown={(e) => { if (onSheet && e.target === e.currentTarget) setSplitOpen(false) }}
+          >
+            <div
+              className="ied-mx"
+              id="ied-line-split"
+              role={onSheet ? 'dialog' : undefined}
+              aria-modal={onSheet ? 'true' : undefined}
+              aria-label={onSheet ? 'Ends and corners' : undefined}
+              ref={(el) => {
+                // Beside the row, right-aligned, flipping above when there is no room below.
+                const row = endsRowRef.current
+                const root = panelRef.current
+                if (!el || !row || !root || onSheet || !splitOpen) return
+                const box = root.getBoundingClientRect()
+                const r = row.getBoundingClientRect()
+                const w = el.offsetWidth
+                el.style.left = `${Math.min(Math.max(r.right - box.left - w, 12), box.width - w - 12)}px`
+                const h = el.offsetHeight
+                let top = r.bottom - box.top + 8
+                if (top + h > box.height - 8) top = Math.max(8, r.top - box.top - 8 - h)
+                el.style.top = `${top}px`
+              }}
+            >
+              {onSheet ? <h3 className="ied-mx-t">Ends and corners</h3> : <p className="ied-mx-h" id="ied-mx-label">Ends across, corners down</p>}
+              <div className="ied-mx-grid" role="radiogroup" aria-label={onSheet ? 'Ends across, corners down' : undefined} aria-labelledby={onSheet ? undefined : 'ied-mx-label'} onKeyDown={steerRadios}>
+                <span />
+                {LINE_ENDS.map(o => <span key={o.v} className="ied-mx-col" aria-hidden="true">{o.name}</span>)}
+                {LINE_CORNERS.map(c => (
+                  <Fragment key={c.v}>
+                    <span className="ied-mx-row" aria-hidden="true">{c.name}</span>
+                    {LINE_ENDS.map(o => {
+                      const on = cap === o.v && join === c.v
+                      const pairPro = !isPro && isProLineStyle(o.v, c.v)
+                      const named = lineStyleOf(o.v, c.v)
+                      return (
+                        <button
+                          key={o.v}
+                          type="button"
+                          role="radio"
+                          aria-checked={on}
+                          aria-label={`${o.name} ends, ${c.name.toLowerCase()} corners${pairPro ? ', Pro' : ''}`}
+                          tabIndex={on || (!lineStyle && o.v === 'round' && c.v === 'round') ? 0 : -1}
+                          className="ied-mx-cell"
+                          data-pair={`${o.v}|${c.v}`}
+                          data-opens-popup={pairPro ? '' : undefined}
+                          onClick={(e) => pickEndsCorners(e.currentTarget, o.v, c.v)}
+                        >
+                          <LineArt markup={pairArt[`${o.v}|${c.v}`] || ''} />
+                          {named && <small>{named.name}</small>}
+                          {pairPro && <svg className="lkc" aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M7 11V8a5 5 0 0 1 10 0v3 M5 11h14v9H5z" /></svg>}
+                        </button>
+                      )
+                    })}
+                  </Fragment>
+                ))}
+              </div>
+              {!isPro && <p className="ied-note">Round ends with round corners are free. Any other mix is Pro.</p>}
+              {onSheet && <button type="button" className="ied-pri ied-mx-done" onClick={() => { setSplitOpen(false); endsRowRef.current?.focus() }}><span>Done</span></button>}
+            </div>
+          </div>
+        )}
+
         {activeIcon && savePickerOpen && (
           <div className="ied-spn" id="ied-spn" role="group" aria-labelledby="ied-spt">
             <div className="ied-spn-hd">
@@ -3325,9 +3477,9 @@ function IconCustomizer({ icon, addMode, isPro, saveLimit = Infinity, openerRef,
                   key={p.id}
                   type="button"
                   className="ied-pj"
-                  aria-disabled={full || undefined}
+                  aria-haspopup={full ? 'dialog' : undefined}
                   title={full ? `This project is at the free limit of ${saveLimit} icons.` : undefined}
-                  onClick={() => { if (!full) handleSaveToProject(p.id) }}
+                  onClick={() => { if (full) { setSavePickerOpen(false); showProGate('saves', { used, limit: saveLimit }) } else handleSaveToProject(p.id) }}
                 >
                   <span>{p.name}</span>
                   <span className="tg">
@@ -3383,8 +3535,6 @@ function IconCustomizer({ icon, addMode, isPro, saveLimit = Infinity, openerRef,
             </div>
           ) : (
             <>
-              {!onSheet && pvEl}
-
               {savedState === 'saved' && (
                 <p className="ied-fe-sv"><FooterGlyph name="check" />{saveLabel.full}</p>
               )}
@@ -3411,8 +3561,6 @@ function IconCustomizer({ icon, addMode, isPro, saveLimit = Infinity, openerRef,
                   format={dlFormat}
                   size={size}
                   disabled={!baseSvgText}
-                  blocked={previewing}
-                  describedBy="ied-preview-line"
                   loading={!baseSvgText && !loadErr}
                   isPro={isPro}
                   folded={footFolded}
@@ -3425,8 +3573,6 @@ function IconCustomizer({ icon, addMode, isPro, saveLimit = Infinity, openerRef,
                   className={`ied-tn ied-sv${savedState === 'saved' ? ' saved' : ''}`}
                   onClick={handleSave}
                   disabled={!baseSvgText}
-                  aria-disabled={previewing || undefined}
-                  aria-describedby={previewing ? 'ied-preview-line' : undefined}
                   aria-busy={!baseSvgText && !loadErr}
                   aria-expanded={savePickerOpen}
                   aria-controls="ied-spn"
@@ -3444,30 +3590,20 @@ function IconCustomizer({ icon, addMode, isPro, saveLimit = Infinity, openerRef,
               </div>
 
               <div className="ied-foot-pill">
-                {/* One button, two jobs: Copy SVG, or Upgrade to Pro while a Pro setting is previewed.
-                    The same node either way, so focus and tab order never move. */}
                 <button
                   ref={primaryRef}
                   type="button"
                   className="ied-pri ied-pr"
-                  onClick={previewing ? openUpgrade : handleCopySvg}
+                  onClick={handleCopySvg}
                   disabled={!baseSvgText}
-                  aria-haspopup={previewing ? 'dialog' : undefined}
                   aria-busy={!baseSvgText && !loadErr}
-                  aria-label={previewing ? 'Upgrade to Pro' : copied === 'svg' ? undefined : 'Copy SVG'}
+                  aria-label={copied === 'svg' ? undefined : 'Copy SVG'}
                 >
-                  <span>{previewing ? 'Upgrade to Pro' : copied === 'svg' ? 'Copied!' : 'Copy SVG'}</span>
-                  {previewing ? (
-                    <span className="ied-gochip" aria-hidden="true">
-                      <svg className="a" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round"><path d="M7 17 17 7M8 7h9v9" /></svg>
-                      <svg className="b" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round"><path d="M7 17 17 7M8 7h9v9" /></svg>
-                    </span>
-                  ) : (
-                    <span className={`ied-pchip${copied === 'svg' ? ' is-copied' : ''}`} aria-hidden="true">
-                      <svg className={`ied-g${copied === 'svg' ? '' : ' on'}`} viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round"><rect x="8.5" y="8.5" width="11" height="11" rx="2.5" /><path d="M15.5 8.5V7A2.5 2.5 0 0 0 13 4.5H7A2.5 2.5 0 0 0 4.5 7v6A2.5 2.5 0 0 0 7 15.5h1.5" /></svg>
-                      <svg className={`ied-g${copied === 'svg' ? ' on' : ''}`} viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>
-                    </span>
-                  )}
+                  <span>{copied === 'svg' ? 'Copied!' : 'Copy SVG'}</span>
+                  <span className={`ied-pchip${copied === 'svg' ? ' is-copied' : ''}`} aria-hidden="true">
+                    <svg className={`ied-g${copied === 'svg' ? '' : ' on'}`} viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round"><rect x="8.5" y="8.5" width="11" height="11" rx="2.5" /><path d="M15.5 8.5V7A2.5 2.5 0 0 0 13 4.5H7A2.5 2.5 0 0 0 4.5 7v6A2.5 2.5 0 0 0 7 15.5h1.5" /></svg>
+                    <svg className={`ied-g${copied === 'svg' ? ' on' : ''}`} viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>
+                  </span>
                 </button>
               </div>
               {!isPro && FREE_COPIES_PER_DAY - copiesUsed <= 3 && (
@@ -3984,15 +4120,93 @@ function IconEndTease({ cells, cols, cellH }) {
   )
 }
 
+// The markup a tile copies or saves, without opening the editor: a saved icon's own file, a pack icon's
+// artwork, or the built-in set's path wrapped in a standalone SVG. Rejects when the artwork cannot be had.
+async function tileSvgText(icon) {
+  if (icon.custom && icon.svg) return icon.svg
+  if (icon.cdn) return fetchSvgText(icon.pack, icon.name)
+  if (icon.d) {
+    const paint = icon.filled ? 'fill="currentColor"' : 'fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"'
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" ${paint}><path d="${icon.d}"/></svg>`
+  }
+  throw new Error('No artwork for this icon')
+}
+
+// The right-click menu of a library tile. `items` are { id, label, run }; `at` is the viewport point it
+// opens at, moved back inside the viewport once measured. Up and Down move, Enter runs, Escape closes
+// and hands focus back to the tile, and a press outside closes it.
+function TileMenu({ items, at, onClose }) {
+  const ref = useRef(null)
+  const [pos, setPos] = useState({ left: at.x, top: at.y })
+  const [active, setActive] = useState(0)
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const m = 8
+    const { width, height } = el.getBoundingClientRect()
+    setPos({
+      left: Math.max(m, Math.min(Number.isFinite(at.x) ? at.x : m, window.innerWidth - width - m)),
+      top: Math.max(m, Math.min(Number.isFinite(at.y) ? at.y : m, window.innerHeight - height - m)),
+    })
+  }, [at.x, at.y])
+  useEffect(() => { ref.current?.querySelectorAll('[role="menuitem"]')[active]?.focus() }, [active])
+  useEffect(() => {
+    const away = (e) => { if (!ref.current?.contains(e.target)) onClose(false) }
+    const leave = () => onClose(false)
+    document.addEventListener('pointerdown', away, true)
+    window.addEventListener('resize', leave)
+    window.addEventListener('scroll', leave, true)
+    return () => {
+      document.removeEventListener('pointerdown', away, true)
+      window.removeEventListener('resize', leave)
+      window.removeEventListener('scroll', leave, true)
+    }
+  }, [onClose])
+  const onKeyDown = (e) => {
+    const n = items.length
+    if (e.key === 'ArrowDown') setActive((active + 1) % n)
+    else if (e.key === 'ArrowUp') setActive((active - 1 + n) % n)
+    else if (e.key === 'Home') setActive(0)
+    else if (e.key === 'End') setActive(n - 1)
+    else if (e.key === 'Escape') onClose(true)
+    else if (e.key === 'Tab') onClose(true)
+    else return
+    e.preventDefault()
+    e.stopPropagation()
+  }
+  return createPortal(
+    <div ref={ref} className="ic-menu" role="menu" aria-label="Icon actions" style={pos} onKeyDown={onKeyDown} onContextMenu={(e) => e.preventDefault()}>
+      {items.map((it, i) => (
+        <button
+          key={it.id}
+          type="button"
+          role="menuitem"
+          className="ic-menu-row"
+          data-act={it.id}
+          tabIndex={i === active ? 0 : -1}
+          onMouseEnter={() => setActive(i)}
+          onClick={() => { onClose(true); it.run() }}
+        >{it.label}</button>
+      ))}
+    </div>,
+    document.body,
+  )
+}
+
+// The "Cleared N <noun>(s)" toast with an Undo action, shared by the two Clear-all buttons.
+const toastCleared = (count, noun, undo) => {
+  const message = count === 1 ? `Cleared 1 ${noun}` : `Cleared ${count} ${noun}s`
+  window.dispatchEvent(new CustomEvent('uil4b:toast', { detail: { message, type: 'info', action: { label: 'Undo', onAction: undo } } }))
+}
+
 export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
   const { isPro, plan, planKnown } = useSubscription()
   const { user, loading: authLoading } = useAuth()
   const { requireLogin } = useLoginPrompt()
+  const { openProModal } = useProModal()
   // The built-in set (public/icons-data.js), empty until it has loaded.
   const builtin = useBuiltinIcons()
   const navigate = useNavigate()
-  // Back from /plans arrives as a POP; a fresh visit does not reopen a kept Pro preview.
-  const navType = useNavigationType()
 
   /* ── WHAT THIS VIEWER MAY ASK FOR ────────────────────────────────────────
      Derived once, here, and every fetch path below is scoped by it. The check
@@ -4100,6 +4314,8 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
     ? (STYLE_OPTIONS.coloured.some((o) => o.id === group) ? group : '')
     : category === 'all' ? '' : (categoryPacks(category).includes(pack) ? pack : '')
   const [source, setSource] = useState('all')  // all | group | pack | custom | search
+  const sourceRef = useRef(source)
+  useEffect(() => { sourceRef.current = source }, [source])
   /* The pack or group the viewer chose and may not have: `{ kind, label, need }`
      where `need` is 'free' (an account opens it) or 'paid' (Pro does). Set by
      the browse functions INSTEAD of fetching, never after one — so a gated
@@ -4133,8 +4349,7 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
   // so a reload or a second visit inherits nothing.
   const [selected, setSelected] = useState(() => {
     const draft = validateIconDraft(readIconDraft())
-    // No homepage draft: a Pro preview the viewer left for /plans reopens when they come back.
-    if (!draft) return navType === 'POP' ? (readPreviewDraft()?.icon || null) : null
+    if (!draft) return null
     return {
       id: `${draft.pack}:${draft.name}`,
       pack: draft.pack,
@@ -4639,6 +4854,7 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
       retryRef.current = () => doSearch(q, scope)
       setSource('search')
       setLoading(true); setLoadError(false); setSoftNotice(null); setAnimatedNotice(null); glyphFails.current = 0
+      setIcons([]); setVisible(PAGE_SIZE) // the last query's results are not this query's: skeletons until it answers
       // The names are hyphenated, so "up arrow" has to match arrow-up: every word, in any order.
       const words = tokenise(q)
       // Inside a category the artwork is Regular, as in every group scope.
@@ -4676,6 +4892,7 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
     retryRef.current = () => doSearch(q, scope, true)
     setSource('search')
     setLoading(true); setLoadError(false); setSoftNotice(null); setAnimatedNotice(null); glyphFails.current = 0
+    setIcons([]); setVisible(PAGE_SIZE) // as above: no stale results under the new words
     // Pack and chip compose: a set pack narrows the endpoint, the chip narrows
     // the collection of results; chip alone fans out to the
     // whole collection's packs.
@@ -5085,8 +5302,6 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
   }
 
   const handleCloseCustomizer = useCallback(() => {
-    // Closing the popup drops a Pro preview kept for /plans.
-    clearPreviewDraft()
     setSelected(null)
     setAddMode(false)
     setRecents(getRecentIcons())
@@ -5096,13 +5311,29 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
   // Clear-all for the two My Icons sections. Saved (custom) is Pro-only and wipes
   // the store; Recently copied is available to everyone and wipes the recents.
   const handleClearCustom = useCallback(() => {
-    writeCustomIcons([])
+    const before = readCustomIcons()
+    if (!before.length || !writeCustomIcons([])) return
     setIcons([])
-  }, [])
+    // Undo puts the cleared icons back, keeping anything saved since. The sync layer sees the
+    // store change like any other write, so the account copy follows.
+    const undo = () => {
+      const now = readCustomIcons()
+      const have = new Set(now.map(r => r.key))
+      if (!writeCustomIcons([...now, ...before.filter(r => !have.has(r.key))])) return
+      window.dispatchEvent(new CustomEvent('vs-local-change'))
+      if (sourceRef.current === 'custom') browseCustom()
+    }
+    toastCleared(before.length, 'saved icon', undo)
+  }, [browseCustom])
 
   const handleClearRecents = useCallback(() => {
+    const before = getRecentIcons()
+    if (!before.length) return
     clearRecentIcons()
     setRecents([])
+    // Undo puts the cleared icons back, in front of anything copied since.
+    const undo = () => { restoreRecentIcons(before); setRecents(getRecentIcons()) }
+    toastCleared(before.length, 'recent icon', undo)
   }, [])
 
   // The dropdown reflects the PACK filter only — an active chip leaves it on
@@ -5542,6 +5773,70 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
   const pickRef = useRef(null)
   useEffect(() => { pickRef.current = handleIconClick })
   const onPick = useCallback((icon) => pickRef.current?.(icon), [])
+
+  // ── The tile menu: Copy SVG, Copy name, Open in editor, Add to group ──
+  // Each action goes the way the same thing does elsewhere: a copy is checked against the Free daily
+  // allowance first (a refused one opens the same limit prompt), "Open in editor" is a tile press, and
+  // "Add to group" asks for an account, then the project picker that enforces the project and per-project limits.
+  const [tileMenu, setTileMenu] = useState(null)
+  const [groupPick, setGroupPick] = useState(null)
+  const menuReturnRef = useRef(null)
+  const closeTileMenu = useCallback((restoreFocus) => {
+    setTileMenu(null)
+    if (restoreFocus) menuReturnRef.current?.focus?.({ preventScroll: true })
+  }, [])
+  const toast = (message, type = 'info') => window.dispatchEvent(new CustomEvent('uil4b:toast', { detail: { message, type } }))
+  const copyTileSvg = async (icon) => {
+    if (icon.logo) {
+      trackIconCopy('logodev', icon.name)
+      onCopy?.(logodevUrl(icon.ref, 512))
+      return
+    }
+    if (copyLimitReached(isPro)) { openProModal({ gate: 'icon-copies', ...COPY_LIMIT_PROMPT }); return }
+    let text
+    try { text = await tileSvgText(icon) } catch { toast('Couldn’t load that icon. Try again.', 'error'); return }
+    let ok = await writeClipboard(text)
+    if (ok) onCopy?.(text, { written: true })
+    else if (onCopy) ok = (await onCopy(text)) === true
+    if (!ok) return
+    if (!isPro) bumpCopyCount()
+    trackIconCopy(icon.pack || null, icon.name || 'icon')
+    addRecentIcon(recentPayload(icon), 'copy')
+    setRecents(getRecentIcons())
+  }
+  const copyTileName = async (icon) => {
+    if (await writeClipboard(icon.name)) toast(`Copied ${icon.name}`)
+  }
+  const addTileToGroup = async (icon) => {
+    if (!user && !(await requireLogin('save icons'))) return
+    let svg
+    try { svg = await tileSvgText(icon) } catch { toast('Couldn’t load that icon. Try again.', 'error'); return }
+    setGroupPick({ entries: [{ ref: icon.pack ? `${icon.pack}:${icon.name}` : icon.name, svg }] })
+  }
+  const onMenu = useCallback((icon, at, trigger) => {
+    menuReturnRef.current = trigger
+    const items = icon.logo
+      ? [
+        { id: 'copy-svg', label: 'Copy image URL', run: () => copyTileSvgRef.current(icon) },
+        { id: 'copy-name', label: 'Copy name', run: () => copyTileNameRef.current(icon) },
+      ]
+      : [
+        { id: 'copy-svg', label: 'Copy SVG', run: () => copyTileSvgRef.current(icon) },
+        { id: 'copy-name', label: 'Copy name', run: () => copyTileNameRef.current(icon) },
+        { id: 'open', label: 'Open in editor', run: () => pickRef.current?.(icon) },
+        { id: 'add-group', label: 'Add to group', run: () => addTileToGroupRef.current(icon) },
+      ]
+    setTileMenu({ items, at })
+  }, [])
+  // The menu outlives the render that built it, so its actions read the newest closures through refs.
+  const copyTileSvgRef = useRef(null)
+  const copyTileNameRef = useRef(null)
+  const addTileToGroupRef = useRef(null)
+  useEffect(() => {
+    copyTileSvgRef.current = copyTileSvg
+    copyTileNameRef.current = copyTileName
+    addTileToGroupRef.current = addTileToGroup
+  })
   // The hover prefetch is the customizer's head start, and it is the one
   // remaining path from a cell to api.iconify.design. A cell for a gated pack
   // should never be on screen; if one ever is, hovering it must not be what
@@ -5973,6 +6268,7 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
       ghost={ghost}
       idx={idx}
       onPick={onPick}
+      onMenu={onMenu}
       onWarm={onWarm}
       onGlyphError={noteGlyphFailure}
     />
@@ -6101,7 +6397,7 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
                 className="ig-rail-clear"
                 aria-label="Clear recent icons"
                 title="Clear recent"
-                onClick={() => { clearRecentIcons(); setRecents([]) }}
+                onClick={handleClearRecents}
               >
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></svg>
                 Clear
@@ -6155,7 +6451,7 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
                 <div className="ig-mysec-actions">
                   {addIconButton}
                   {icons.length > 0 && (
-                    <button type="button" className="ig-rail-clear" onClick={handleClearCustom} title="Clear all saved icons">
+                    <button type="button" className="ig-rail-clear" onClick={handleClearCustom} aria-label="Clear all saved icons" title="Clear all saved icons">
                       <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></svg>
                       Clear all
                     </button>
@@ -6182,7 +6478,7 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
               <div className="ig-mysec-head">
                 <h3 className="ig-mysec-title">Recently copied</h3>
                 {visibleRecents.length > 0 && (
-                  <button type="button" className="ig-rail-clear" onClick={handleClearRecents} title="Clear recently copied">
+                  <button type="button" className="ig-rail-clear" onClick={handleClearRecents} aria-label="Clear all recently copied icons" title="Clear recently copied">
                     <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></svg>
                     Clear all
                   </button>
@@ -6391,6 +6687,7 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
                     ghost={0}
                     idx={idx}
                     onPick={onPick}
+                    onMenu={onMenu}
                     onWarm={noWarm}
                     onGlyphError={noteGlyphFailure}
                   />
@@ -6470,12 +6767,22 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
       </div>
       <UIKitGuide step="icons" />
 
+      {tileMenu && <TileMenu items={tileMenu.items} at={tileMenu.at} onClose={closeTileMenu} />}
+      {groupPick && (
+        <GroupSavePicker
+          count={1}
+          onSave={(projectId) => saveGroupIcons(groupPick.entries, { projectId, isPro, limit: customIconLimit })}
+          onClose={() => setGroupPick(null)}
+        />
+      )}
+
       {(selected || addMode) && (
         <IconCustomizer
           key={selected ? (selected.id || selected.key || `${selected.pack || 'emb'}:${selected.name}`) : 'add'}
           icon={selected}
           addMode={addMode && !selected}
           isPro={isPro}
+          planKnown={planKnown}
           saveLimit={customIconLimit}
           openerRef={editorOpenerRef}
           onClose={handleCloseCustomizer}

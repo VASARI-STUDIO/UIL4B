@@ -32,10 +32,9 @@ const openCustomizer = async (page) => {
   await expect(page.locator('.ied-ground')).toBeVisible({ timeout: 20000 })
 }
 
-// The plate (.ied-ground) is transparent on the Page ground and the stage column behind it shows through,
-// so the colour the reader sees is the plate's when it paints one, the stage column's when it does not.
+// The ground paints on the stage card (.ied-card, its data-g names the ground); the plate (.ied-ground) inside it is transparent.
 const STAGE_COLOUR_JS = `(() => {
-  for (const sel of ['.ied-ground', '.ied-stagecol']) {
+  for (const sel of ['.ied-card', '.ied-ground', '.ied-stagecol']) {
     const c = getComputedStyle(document.querySelector(sel)).backgroundColor
     if (c !== 'rgba(0, 0, 0, 0)' && c !== 'transparent') return c
   }
@@ -46,7 +45,7 @@ const stageColour = (page) => page.evaluate(STAGE_COLOUR_JS)
 const PAGE_GROUND = { dark: 'rgb(6, 6, 7)', light: 'rgb(234, 233, 229)' }
 const stageAndPage = (page) => page.evaluate(`({
   bg: ${STAGE_COLOUR_JS},
-  image: getComputedStyle(document.querySelector('.ied-ground')).backgroundImage,
+  image: getComputedStyle(document.querySelector('.ied-card')).backgroundImage,
   page: matchMedia('(prefers-color-scheme: dark)').matches ? '${PAGE_GROUND.dark}' : '${PAGE_GROUND.light}',
 })`)
 
@@ -74,29 +73,29 @@ test.describe('the customizer preview ground', () => {
     const page = await ctx.newPage()
     watch(page, 'someone picking white for an icon')
     await openCustomizer(page)
-    const stage = page.locator('.ied-ground')
-    await expect(stage).toHaveClass(/ied-ground--page/)
+    const stage = page.locator('.ied-card')
+    await expect(stage).toHaveAttribute('data-g', 'page')
     const before = await stageAndPage(page)
     for (const chip of ['White', 'Black', 'Default']) {
       await page.getByRole('radio', { name: chip, exact: true }).click()
       await expect(page.getByRole('radio', { name: chip, exact: true })).toBeChecked()
-      await expect(stage, `pressing ${chip} changed the ground`).toHaveClass(/ied-ground--page/)
+      await expect(stage, `pressing ${chip} changed the ground`).toHaveAttribute('data-g', 'page')
       expect((await stageAndPage(page)).bg, `pressing ${chip} repainted the ground`).toBe(before.bg)
     }
     // Reset clears the colour but is not a ground control either.
     await page.getByRole('radio', { name: 'White', exact: true }).click()
     await page.getByRole('button', { name: 'Reset', exact: true }).click()
     await expect(page.getByRole('radio', { name: 'Default', exact: true })).toBeChecked()
-    await expect(stage).toHaveClass(/ied-ground--page/)
+    await expect(stage).toHaveAttribute('data-g', 'page')
     expect((await stageAndPage(page)).bg, 'a colour press moved the ground').toBe(before.bg)
     const grounds = page.getByRole('radiogroup', { name: 'Background' })
     await grounds.getByRole('radio', { name: 'Dark', exact: true }).click()
-    await expect(stage).toHaveClass(/ied-ground--dark/)
+    await expect(stage).toHaveAttribute('data-g', 'dark')
     expect((await stageAndPage(page)).image).toBe('none')
     // Closed and reopened: the ground survives.
     await page.keyboard.press('Escape')
     await page.locator('.ig .ic').first().click()
-    await expect(page.locator('.ied-ground')).toHaveClass(/ied-ground--dark/)
+    await expect(page.locator('.ied-card')).toHaveAttribute('data-g', 'dark')
     await ctx.close()
   })
 })
@@ -128,9 +127,9 @@ test.describe('the ground switch', () => {
         watch(page, `someone changing the ground at ${width}px in ${scheme} mode`)
         await openCustomizer(page)
         const chip = (name) => page.getByRole('radio', { name, exact: true })
-        // Wide, the note sits over the stage and holds no room. On the phone sheet (below 900px) it is
+        // Wide, the note sits over the stage and holds no room. On the phone sheet (under 768px) it is
         // a row at the head of the inspector, so it is in the flow and the colour chips make room for it.
-        const sheet = width < 900
+        const sheet = width < 768
         const note = page.locator(sheet ? '.ied-ctrow' : '.ied-contrast')
         const top = async (name) => (await chip(name).boundingBox()).y
         // The note shows in the stage's caption slot, so the stage, the size rail under it and the
@@ -155,19 +154,18 @@ test.describe('the ground switch', () => {
         await expect(note).toHaveCount(0)
         expect(await top('Black')).toBe(quietChips)
 
-        // The ground matching the theme is a clear step from the page, and Page is a split.
-        const grounds = page.getByRole('radiogroup', { name: 'Background' })
+        // The ground matching the theme is a clear step from the page.
+        const grounds = page.getByRole('radiogroup', { name: sheet ? 'Preview ground' : 'Background' })
         const pageBg = await stageColour(page)
         await grounds.getByRole('radio', { name: scheme === 'dark' ? 'Dark' : 'Light', exact: true }).click()
         const fixedBg = await stageColour(page)
         // The plate is at least 1.2:1 from the stage (icon-ground.test.js holds the same line on the table).
         expect(ratio(pageBg, fixedBg), `${pageBg} against ${fixedBg}`).toBeGreaterThanOrEqual(1.2)
-        const swatch = await page.evaluate(() => {
-          const own = getComputedStyle(document.querySelector('.ied-bgb .ied-gnd-page'))
-          return { bg: own.backgroundColor, image: own.backgroundImage }
-        })
-        expect(swatch.image, 'the Page swatch paints a gradient').not.toMatch(/gradient/)
-        expect(swatch.bg, 'the Page swatch is the stage colour').toBe(pageBg)
+        // The Page chip is a text label now, and the card repaints with the ground it names.
+        await expect(page.locator('.ied-card')).toHaveAttribute('data-g', scheme === 'dark' ? 'dark' : 'light')
+        await grounds.getByRole('radio', { name: 'Page', exact: true }).click()
+        await expect(page.locator('.ied-card')).toHaveAttribute('data-g', 'page')
+        expect(await stageColour(page), "Page puts the stage back to the page colour").toBe(pageBg)
         await ctx.close()
       })
     }
@@ -402,7 +400,7 @@ test.describe('coloured icons sit on the page, not in a white box', () => {
 
       await page.locator('.ig .ic').first().click()
       await expect(page.locator('.ied-ground')).toBeVisible({ timeout: 20000 })
-      await expect(page.locator('.ied-ground')).toHaveClass(/ied-ground--page/)
+      await expect(page.locator('.ied-card')).toHaveAttribute('data-g', 'page')
       const { bg, image, page: pageBg } = await stageAndPage(page)
       expect(image, 'the flag stage is painting a gradient').toBe('none')
       expect(bg, 'the flag stage is not the page background').toBe(pageBg)
@@ -997,8 +995,8 @@ for (const scheme of ['dark', 'light']) {
         const stage = await stageAndPage(page)
         expect(stage.bg).toBe(stage.page)
         expect(stage.image).toBe('none')
-        await expect(page.locator('.ied-ground')).toHaveClass(/ied-ground--page/)
-        await expect(page.locator('.ied-ground')).not.toHaveClass(/ied-ground--light/)
+        await expect(page.locator('.ied-card')).toHaveAttribute('data-g', 'page')
+        await expect(page.locator('.ied-card')).not.toHaveAttribute('data-g', 'light')
         const colourRow = page.locator('#ied-colour-label').locator('xpath=ancestor::div[2]')
         await expect(colourRow.getByRole('button')).toHaveCount(0)
         await expect(colourRow.locator('.ied-chips')).toHaveCount(0)
