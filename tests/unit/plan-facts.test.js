@@ -362,16 +362,16 @@ const withFreeKit = (kit) => {
 test('with a guideline kit set free, the plan lines name its whole book before the UI kit', () => {
   const on = withFreeKit('42-fieldwork')
   assert.equal(on.freeKit, '42-fieldwork')
-  assert.equal(on.freeThemedLine, 'The whole 35-page Fieldwork book, plus the UI kit in Standards')
+  assert.equal(on.freeThemedLine, 'The full Fieldwork brand kit, plus the UI kit in Standards')
   assert.equal(on.freeLine, on.freeThemedLine)
   // Two parts, so the list takes the comma before "and".
   assert.equal(on.freePoint, `${on.freeThemedLine}, and style guide exports in ${STYLE_GUIDE_EXPORT_NAMES}`)
-  assert.equal(on.freeNote, 'The whole 35-page Fieldwork book and the UI kit in Standards are free')
+  assert.equal(on.freeNote, 'The full Fieldwork brand kit and the UI kit in Standards are free')
   assert.equal(on.freeOnlyLine, on.freeNote)
-  assert.equal(on.showcaseNote, `These ${THEME_FACTS.showcaseCountWord} themes are Pro, apart from the whole 35-page Fieldwork book and the UI kit in Standards.`)
+  assert.equal(on.showcaseNote, `These ${THEME_FACTS.showcaseCountWord} themes are Pro, apart from the full Fieldwork brand kit and the UI kit in Standards.`)
   // The homepage row and note follow the kit, and the retired pair stays out.
   assert.equal(on.guidelinesTag, 'Free in Fieldwork')
-  assert.equal(on.homeNote, 'The whole 35-page Fieldwork book and the UI kit in Standards are free.')
+  assert.equal(on.homeNote, 'The full Fieldwork brand kit and the UI kit in Standards are free.')
   assert.ok(!/Label|Swiss Field|Flyleaf/.test(JSON.stringify(on)))
 })
 

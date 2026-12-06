@@ -103,13 +103,13 @@ const freeKitTheme = (freeKit) => (typeof freeKit === 'string' ? PICKER_THEMES.f
 /** The free kit by name when it is offered ("Fieldwork"), '' when no kit is free. */
 export const freeEditionKitNames = (freeKit = FREE_KIT) => freeKitTheme(freeKit)?.name ?? ''
 
-/** What the free kit gives a Free account: "the whole 35-page Fieldwork book" ('' when no kit is free). */
+/** What the free kit gives a Free account: "the full Fieldwork brand kit", every page of it ('' when no kit is free). */
 export const freeEditionKitList = (freeKit = FREE_KIT) => {
   const t = freeKitTheme(freeKit)
-  return t ? `the whole ${KIT_PRO_PAGES[t.id]}-page ${t.name} book` : ''
+  return t ? `the full ${t.name} brand kit` : ''
 }
 
-/** The sentence naming it: "Free accounts get the whole 35-page Fieldwork book." ('' when no kit is free). */
+/** The sentence naming it: "Free accounts get the full Fieldwork brand kit." ('' when no kit is free). */
 export const freeEditionKitLine = (freeKit = FREE_KIT) => {
   const list = freeEditionKitList(freeKit)
   return list ? `Free accounts get ${list}.` : ''
@@ -117,7 +117,7 @@ export const freeEditionKitLine = (freeKit = FREE_KIT) => {
 
 /**
  * What a Free account gets in place of a Pro template, as one sentence. The guidelines name the templates free in every page and the
- * free kit ("Free accounts get Label in full, plus the whole 35-page Fieldwork book."); the UI kit names the templates it is free in ("Free accounts get Standards."). '' when nothing is free.
+ * free kit ("Free accounts get Label in full, plus the full Fieldwork brand kit."); the UI kit names the templates it is free in ("Free accounts get Standards."). '' when nothing is free.
  */
 export const freeInPlaceLine = (fileId, freeKit = FREE_KIT) => {
   const full = freeThemeNames(fileId)

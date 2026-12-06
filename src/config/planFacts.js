@@ -97,7 +97,7 @@ const PRO_THEME_GIFTS = EXPORT_THEME_EXPORTS
 // ships with the export themes
 const PRO_THEME_GIFTS_LINE = joinAnd(PRO_THEME_GIFTS.map((g) => `the ${g.e.short} in ${joinNames(g.themes)}`))
 // ships with the export themes
-// What the free kit gives a Free account ("the whole 35-page Fieldwork book"), read from the data; '' while no kit is free.
+// What the free kit gives a Free account ("the full Fieldwork brand kit"), read from the data; '' while no kit is free.
 const FREE_KIT_LIST = freeEditionKitList()
 // ships with the export themes
 // What is free besides the offered Free themes: the free kit, then what a Pro theme gives away. Empty when nothing is.
