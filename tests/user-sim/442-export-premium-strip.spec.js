@@ -1,7 +1,7 @@
 // THE PREMIUM TEMPLATES, FIRST AND IN THE MAIN VIEW.
 //
 // The ten premium templates (21 up) lead every template list in the Export popup, in id order, for every account; in Guidelines the
-// guideline kits (Foundry, Fieldwork) come before them, with no Pro tag, as Free has their short editions. In Guidelines and
+// guideline kits (Foundry, Fieldwork, Daybook) come before them, with no Pro tag, as Free has their short editions. In Guidelines and
 // UI kit the main view also shows a "Premium templates" row under the preview: 4 cards on the rail (1440), 3 on the menu (768), 2 on a
 // phone (390). A click chooses that template in place; "See all" opens the gallery; a free account gets the Pro tag and the existing
 // upgrade path, a Pro account none. Names, counts and copy are written out here, not read from src/.
@@ -24,14 +24,14 @@ import { GALLERY, chooseFormat, exportPanel, primaryButton, openTemplates, readT
 const ROUTE = '/projects/harbour/export'
 const PREMIUM = ['Keynote', 'Stub', 'Front Page', 'Standards Plate', 'Notebook', 'Print Shop', 'Drawing Sheet', 'Fluted', 'Contact', 'Dieline']
 // The guideline kits draw the guidelines only, so they lead the Guidelines list and are not in the UI kit.
-const KITS = ['Foundry', 'Fieldwork']
+const KITS = ['Foundry', 'Fieldwork', 'Daybook']
 const WIDTHS = [
   { name: '1440', size: { width: 1440, height: 900 }, count: 4 },
   { name: '768', size: { width: 768, height: 1024 }, count: 3 },
   { name: '390', size: { width: 390, height: 844 }, count: 2 },
 ]
 const FILES = [
-  { id: 'guidelines', cat: 'Guidelines', total: 24, lead: [...KITS, ...PREMIUM], free: ['Label', 'Swiss Field'] },
+  { id: 'guidelines', cat: 'Guidelines', total: 25, lead: [...KITS, ...PREMIUM], free: ['Label', 'Swiss Field'] },
   { id: 'kit', cat: 'UI kit', total: 20, lead: PREMIUM, free: ['Standards'], wayOut: 'Export the Standards UI kit instead' },
 ]
 

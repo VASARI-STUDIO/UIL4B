@@ -43,6 +43,7 @@ export const EXPORT_THEMES = Object.freeze([
   Object.freeze({ id: '40-doorlist', name: 'Doorlist', rows: Object.freeze(['slides']), pages: Object.freeze(['16x9', 'a4-portrait']), v2: true, freeEdition: true, hidden: true }),
   Object.freeze({ id: '41-harvest', name: 'Harvest', rows: Object.freeze(['slides']), pages: Object.freeze(['16x9', 'a4-portrait']), v2: true, freeEdition: true, hidden: true }),
   Object.freeze({ id: '42-fieldwork', name: 'Fieldwork', rows: Object.freeze(['slides']), pages: Object.freeze(['16x9', 'a4-portrait']), v2: true, freeEdition: true }),
+  Object.freeze({ id: '43-daybook', name: 'Daybook', rows: Object.freeze(['slides']), pages: Object.freeze(['16x9', 'a4-portrait']), v2: true, freeEdition: true }),
 ])
 
 /** The themes the picker offers: every theme but the hidden ones (retired, or not ready for a project's own brand). */

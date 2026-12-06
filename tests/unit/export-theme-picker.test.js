@@ -72,7 +72,7 @@ const SET_SQUARE = '34-set-square'
 const DISPATCH = '35-dispatch'  // Pro and guidelines only too
 const DOORLIST = '36-doorlist'  // the same
 const MARKET_DAY = '37-market-day'  // the same
-const V2_IDS = ['38-foundry', '42-fieldwork']  // 39-dispatch, 40-doorlist and 41-harvest are hidden
+const V2_IDS = ['38-foundry', '42-fieldwork', '43-daybook']  // 39-dispatch, 40-doorlist and 41-harvest are hidden
 const CLASSIC_IDS = ['01-presentation', '02-poster', '03-broadsheet', '04-standards', '05-specimen', '06-studio', '07-spec', '08-monograph', '09-blueprint', '10-inuse']
 
 test('premium themes are the ten new ones that are Pro for the file, in id order, and never Label, Swiss Field or Flyleaf', () => {
@@ -292,11 +292,12 @@ test('a Free account can take the Free edition of a guideline kit: not locked, l
     assert.equal(KIT_PRO_PAGES[id], pro, `${id} Pro pages`)
     assert.equal(KIT_FREE_PAGES[id], free, `${id} Free pages`)
   }
-  // Each kit's own Free count: Foundry and Fieldwork draw 7 each.
+  // Each kit's own Free count: Foundry, Fieldwork and Daybook draw 7 each.
   assert.equal(themeLines('guidelines', '38-foundry').desc, 'The Foundry brand guidelines: 7 pages, 16:9. Pro gets all 32.')
   assert.equal(themeLines('guidelines', '42-fieldwork').desc, `The Fieldwork brand guidelines: ${KIT_FREE_PAGES['42-fieldwork']} pages, 16:9. Pro gets all 35.`)
+  assert.equal(themeLines('guidelines', '43-daybook').desc, 'The Daybook brand guidelines: 7 pages, 16:9. Pro gets all 30.')
   assert.equal(themeLines('guidelines', '42-fieldwork', { isPro: true }).desc, 'The Fieldwork brand guidelines: 35 pages, 16:9.')
-  assert.equal(freeEditionKitLine(), 'Free accounts get 7-page editions of Foundry and Fieldwork.')
+  assert.equal(freeEditionKitLine(), 'Free accounts get 7-page editions of Foundry, Fieldwork and Daybook.')
   // The lock line says, for each offered kit, its name and its Free page count; both come from the kit table.
   const inPlace = freeInPlaceLine('guidelines')
   for (const t of PICKER_THEMES.filter((x) => x.v2 && x.freeEdition)) {

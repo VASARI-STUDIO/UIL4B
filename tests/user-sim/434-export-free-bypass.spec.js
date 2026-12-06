@@ -57,7 +57,7 @@ const FREE_EDITION_ROWS = ['slides', 'guide']
 const FREE_EDITION_PAGES = 7
 // The guideline kits draw a Free edition of their own (twelve pages, the kit's website as the HTML): 473-export-v2-kits-dialog and
 // tests/unit/export-v2-kits.test.js hold it, so the seven-page walk below leaves them out.
-const KITS = ['38-foundry', '39-dispatch', '40-doorlist', '41-harvest', '42-fieldwork']
+const KITS = ['38-foundry', '39-dispatch', '40-doorlist', '41-harvest', '42-fieldwork', '43-daybook']
 const PRO_COMBOS = []
 const FREE_EDITION_COMBOS = []
 for (const { id: theme } of EXPORT_THEMES) {

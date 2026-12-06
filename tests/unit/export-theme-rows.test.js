@@ -21,7 +21,7 @@ const SNAPSHOT = {
   '25-label': ['slides', 'guide'],
   '27-swissfield': ['slides', 'guide'],
   '33-flyleaf': ['slides', 'guide'],
-  '38-foundry': ['slides'], '39-dispatch': ['slides'], '40-doorlist': ['slides'], '41-harvest': ['slides'], '42-fieldwork': ['slides'],
+  '38-foundry': ['slides'], '39-dispatch': ['slides'], '40-doorlist': ['slides'], '41-harvest': ['slides'], '42-fieldwork': ['slides'], '43-daybook': ['slides'],
 }
 
 test('no theme loses or gains a row against the snapshot of today', () => {

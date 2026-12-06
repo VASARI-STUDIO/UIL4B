@@ -103,7 +103,7 @@ for (const size of SIZES) {
       await chooseTemplate(panel, 'Keynote')
       await expect(primaryButton(panel)).toHaveText('Upgrade to Pro')
       const m = await measure(panel)
-      expect(m.text).toBe('Pro template. Free accounts get Label and Swiss Field in full, plus 7-page editions of Foundry and Fieldwork.')
+      expect(m.text).toBe('Pro template. Free accounts get Label and Swiss Field in full, plus 7-page editions of Foundry, Fieldwork and Daybook.')
       expectWhole(m, size, 'the lock line')
     })
 

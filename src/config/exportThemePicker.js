@@ -13,8 +13,8 @@ export const GUIDELINES_ONLY_PAGES = 12
 // A guideline kit (v2) declares its own page lists: Pro draws all of PRO, any other plan the kit's FREE list (its Free edition).
 // Both counts are checked against each kit's lists (v2PageCounts) by tests/unit/export-theme-picker.test.js, so a change to a kit's
 // lists fails there until these tables match it. Every count in the dialog's copy reads these two.
-export const KIT_PRO_PAGES = Object.freeze({ '38-foundry': 32, '39-dispatch': 31, '40-doorlist': 33, '41-harvest': 30, '42-fieldwork': 35 })
-export const KIT_FREE_PAGES = Object.freeze({ '38-foundry': 7, '39-dispatch': 12, '40-doorlist': 12, '41-harvest': 12, '42-fieldwork': 7 })
+export const KIT_PRO_PAGES = Object.freeze({ '38-foundry': 32, '39-dispatch': 31, '40-doorlist': 33, '41-harvest': 30, '42-fieldwork': 35, '43-daybook': 30 })
+export const KIT_FREE_PAGES = Object.freeze({ '38-foundry': 7, '39-dispatch': 12, '40-doorlist': 12, '41-harvest': 12, '42-fieldwork': 7, '43-daybook': 7 })
 
 const SAMPLE = Object.freeze({
   '01-presentation': ['Kerbside', '16:9'],
@@ -44,6 +44,7 @@ const SAMPLE = Object.freeze({
   '40-doorlist': ['Encore', '16:9'],
   '41-harvest': ['Cullet', '16:9'],
   '42-fieldwork': ['Fernhook', '16:9'],
+  '43-daybook': ['Cold Prove', '16:9'],
 })
 
 /**
