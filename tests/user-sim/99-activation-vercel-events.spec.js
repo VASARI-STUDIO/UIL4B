@@ -10,7 +10,7 @@
 // call sites by tests/unit/product-events.test.js.
 import { test, expect } from './base.js'
 import { go } from './helpers.js'
-import { openGradient, showTab } from './gradient-controls.js'
+import { openGradient } from './gradient-controls.js'
 
 const events = (page) => page.evaluate(() => (window.vaq || [])
   .filter((q) => q[0] === 'event')
