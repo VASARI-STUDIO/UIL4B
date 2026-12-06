@@ -14,9 +14,12 @@ export const USE_NAMES = { hero: 'Website hero', app: 'App screen', post: 'Socia
 export const LAST_USE_KEY = 'uil4b.grad.last'
 export const STOPS = 'gs=1F4B8E-0_3FA9A0-100'
 
-/** The hand-off link: two stops, 1F4B8E at 0 and 3FA9A0 at 100, and a shared link's `src=link`. */
-export function handoffUrl({ type = 'linear', angle = 135, centre, space = 'srgb' } = {}) {
-  return `${ROUTE}?${STOPS}&gt=${type}&ga=${angle}&gi=${space}${centre ? `&gc=${centre}` : ''}&src=link`
+/**
+ * The hand-off link: two stops, 1F4B8E at 0 and 3FA9A0 at 100 (or `stops`, in the link's own
+ * `HEX-POSITION_HEX-POSITION` form), and a shared link's `src=link`.
+ */
+export function handoffUrl({ type = 'linear', angle = 135, centre, space = 'srgb', stops = STOPS.slice(3) } = {}) {
+  return `${ROUTE}?gs=${stops}&gt=${type}&ga=${angle}&gi=${space}${centre ? `&gc=${centre}` : ''}&src=link`
 }
 
 export const isPhone = (page) => page.viewportSize().width < 768
