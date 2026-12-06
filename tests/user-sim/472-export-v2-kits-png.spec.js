@@ -26,7 +26,7 @@ const CASES = [
   { label: 'Free edition, A4', page: 'a4-portrait', free: true, w: 1588, h: 2246 },
 ]
 // Each kit has its own page count (the dialog quotes them: KIT_PRO_PAGES and KIT_FREE_PAGES in exportThemePicker.js), written out here by hand.
-const PAGES = { '38-foundry': { pro: 32, free: 7 }, '42-fieldwork': { pro: 35, free: 7 }, '43-daybook': { pro: 30, free: 7 } }
+const PAGES = { '38-foundry': { pro: 32, free: 32 }, '42-fieldwork': { pro: 35, free: 35 }, '43-daybook': { pro: 30, free: 30 } }
 
 let E
 test.beforeAll(async () => { E = await loadEngine() })

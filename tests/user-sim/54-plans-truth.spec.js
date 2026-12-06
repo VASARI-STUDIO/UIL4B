@@ -215,9 +215,9 @@ test.describe('/plans advertises only what the product has', () => {
     const free = await cellText(row.locator('td').nth(0))
     const pro = await cellText(row.locator('td').nth(1))
     expect(free).toContain(`Preview all ${EXPORT_THEMES.length}`)
-    expect(free).toContain(`Brand guidelines in ${freeThemes().length}`)
+    expect(free).not.toContain("Brand guidelines in")
     expect(free).toContain('The UI kit in Standards')
-    for (const t of freeThemes()) expect(free, `${t.name} is a free theme`).toContain(t.name)
+    for (const t of freeThemes()) expect(free, `${t.name} is hidden, so the Free cell does not name it`).not.toContain(t.name)
     expect(pro).toMatch(new RegExp(`^All ${EXPORT_THEMES.length}\\b`))
 
     const shared = await page.locator('.pl-same td').innerText()

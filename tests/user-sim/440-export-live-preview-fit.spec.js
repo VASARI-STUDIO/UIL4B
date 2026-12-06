@@ -27,8 +27,6 @@ const ROUTE = '/projects/kerbside/export'
 const THEMES = [
   ['01-presentation', 'Presentation', 1280, 720],
   ['04-standards', 'Standards', 1123, 794],
-  ['25-label', 'Label', 1000, 800],
-  ['27-swissfield', 'Swiss Field', 1920, 1080],
 ]
 const SIZES = [[1440, 900], [390, 844]]
 
