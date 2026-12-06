@@ -44,6 +44,7 @@ export const EXPORT_THEMES = Object.freeze([
   Object.freeze({ id: '41-harvest', name: 'Harvest', rows: Object.freeze(['slides']), pages: Object.freeze(['16x9', 'a4-portrait']), v2: true, hidden: true }),
   Object.freeze({ id: '42-fieldwork', name: 'Fieldwork', rows: Object.freeze(['slides']), pages: Object.freeze(['16x9', 'a4-portrait']), v2: true }),
   Object.freeze({ id: '43-daybook', name: 'Daybook', rows: Object.freeze(['slides']), pages: Object.freeze(['16x9', 'a4-portrait']), v2: true }),
+  Object.freeze({ id: '45-uil4b', name: 'Toolbook', rows: Object.freeze(['slides']), pages: Object.freeze(['16x9', 'a4-portrait']), v2: true }),
 ])
 
 /** The themes the picker offers: every theme but the hidden ones (retired, or not ready for a project's own brand). */
@@ -56,7 +57,7 @@ export const isV2ExportTheme = (theme) => EXPORT_THEMES.some((t) => t.id === the
  * The one guideline kit a plan that is not Pro may download: its whole book, with the credit on every page. null while no kit is free.
  * Every rule about the free kit keys on this id alone, never on a kit's page ids or page counts.
  */
-export const FREE_KIT = null
+export const FREE_KIT = '45-uil4b'
 
 /** True when a plan that is not Pro gets the book of the row for nothing: the guidelines of the free kit (`freeKit`, FREE_KIT by default). */
 export const hasFreeEdition = (theme, row, freeKit = FREE_KIT) => row === 'slides' && typeof freeKit === 'string' && theme === freeKit && isV2ExportTheme(theme)

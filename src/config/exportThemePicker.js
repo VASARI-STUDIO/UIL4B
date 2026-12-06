@@ -13,8 +13,8 @@ export const GUIDELINES_ONLY_PAGES = 12
 // A guideline kit (v2) declares its own page lists and always draws all of PRO; its FREE list is no longer drawn and no count
 // reads KIT_FREE_PAGES. Both tables are checked against each kit's lists (v2PageCounts) by tests/unit/export-theme-picker.test.js,
 // so a change to a kit's lists fails there until they match it. Every count in the dialog's copy reads KIT_PRO_PAGES.
-export const KIT_PRO_PAGES = Object.freeze({ '38-foundry': 32, '39-dispatch': 31, '40-doorlist': 33, '41-harvest': 30, '42-fieldwork': 35, '43-daybook': 30 })
-export const KIT_FREE_PAGES = Object.freeze({ '38-foundry': 7, '39-dispatch': 12, '40-doorlist': 12, '41-harvest': 12, '42-fieldwork': 7, '43-daybook': 7 })
+export const KIT_PRO_PAGES = Object.freeze({ '38-foundry': 32, '39-dispatch': 31, '40-doorlist': 33, '41-harvest': 30, '42-fieldwork': 35, '43-daybook': 30, '45-uil4b': 22 })
+export const KIT_FREE_PAGES = Object.freeze({ '38-foundry': 7, '39-dispatch': 12, '40-doorlist': 12, '41-harvest': 12, '42-fieldwork': 7, '43-daybook': 7, '45-uil4b': 22 })
 
 const SAMPLE = Object.freeze({
   '01-presentation': ['Kerbside', '16:9'],
@@ -45,6 +45,7 @@ const SAMPLE = Object.freeze({
   '41-harvest': ['Cullet', '16:9'],
   '42-fieldwork': ['Fernhook', '16:9'],
   '43-daybook': ['Cold Prove', '16:9'],
+  '45-uil4b': ['UI L4B', '16:9'],
 })
 
 /**
