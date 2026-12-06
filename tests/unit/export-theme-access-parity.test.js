@@ -11,8 +11,8 @@
 //     same code) in the preview route as the export route gives for that page's row and format.
 //     Break: change one side's rule for one theme (e.g. `isThemeExportPro(row, theme) && theme !== '07-spec'` in either route).
 //  2. THE VERDICT ITSELF, hand-checked and not derived from isThemeExportPro: Free may have the slides of the free themes and the
-//     UI kit of Standards; every other theme and row is pro_required. Pro may have everything the theme has. No guideline kit is free
-//     while FREE_KIT is null, so a kit's download is pro_required for Free; its preview (cover and palette) stays open to Free, while the
+//     UI kit of Standards; every other theme and row is pro_required. Pro may have everything the theme has. Only Toolbook is free
+//     (FREE_KIT is Toolbook, so its download is the free edition), and any other kit's download is pro_required for Free; its preview (cover and palette) stays open to Free, while the
 //     plain gate still calls the row Pro.
 //     Break: make isThemeExportPro in src/data/exportThemes.js return false for a Pro row.
 //  3. assertThemeAccess agrees with the export route for every theme, row and format in the table, including the 400s.
@@ -44,9 +44,11 @@ const PREVIEW_PAGES = {
 
 const FREE_SLIDES_THEMES = ['25-label', '27-swissfield', '33-flyleaf']
 const FREE_UI_KIT_THEME = '04-standards'
+// The one guideline kit that is free (its whole book, with the credit), by hand.
+const FREE_KIT_BY_HAND = '45-uil4b'
 // Set Square is Pro and draws the guidelines and its style guide only, and Dispatch is Pro and draws the guidelines only, so every other row is unknown to them.
 // The guideline kits draw the guidelines only and are Pro only for a plan that is not Pro; their preview is open to Free.
-const KITS = ['38-foundry', '39-dispatch', '40-doorlist', '41-harvest', '42-fieldwork', '43-daybook']
+const KITS = ['38-foundry', '39-dispatch', '40-doorlist', '41-harvest', '42-fieldwork', '43-daybook', '45-uil4b']
 const GUIDELINES_ONLY = new Set([...FREE_SLIDES_THEMES, '34-set-square', '35-dispatch', '36-doorlist', '37-market-day', ...KITS])
 
 // The themes with a style guide of their own, by hand. The guide is gated like the guidelines, so Label's and Swiss Field's are free and Standards Plate's, Drawing Sheet's, Keynote's and Stub's are Pro; Print Shop's follows its guidelines.
@@ -69,11 +71,11 @@ function expectedPreviewFor(plan, theme, row) {
 }
 
 // A download of a Pro theme's guidelines (slides) or style guide (guide) by Free is the free edition: allowed, drawn short with the credit.
-// A guideline kit has no free edition (FREE_KIT is null), so its download stays pro_required.
+// Only Toolbook (FREE_KIT) has a free edition; every other guideline kit download stays pro_required.
 // The preview keeps the plain verdict, so these two rows are the one place where the two routes answer differently, on purpose.
 function expectedExportFor(plan, theme, row) {
   const plain = expectedFor(plan, theme, row)
-  return plain === 'pro_required' && (row === 'slides' || row === 'guide') && !KITS.includes(theme) ? 'allow' : plain
+  return plain === 'pro_required' && (row === 'slides' || row === 'guide') && (!KITS.includes(theme) || theme === FREE_KIT_BY_HAND) ? 'allow' : plain
 }
 
 function fakeRes() {
@@ -120,7 +122,7 @@ mock.method(console, 'error', () => {})
 const THEME_IDS = EXPORT_THEMES.map((t) => t.id)
 
 test('the table is the size this test expects, so a new theme or row is walked on purpose', () => {
-  assert.equal(THEME_IDS.length, 33)
+  assert.equal(THEME_IDS.length, 34)
   assert.deepEqual(Object.keys(THEME_ROW_FORMATS), ['ui-kit', 'book', 'slides', 'guide'])
   assert.deepEqual(EXPORT_THEMES.filter((t) => t.free).map((t) => t.id), FREE_SLIDES_THEMES)
 })

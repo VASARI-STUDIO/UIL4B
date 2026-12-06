@@ -1,5 +1,6 @@
 // The free guideline kit: one kit (FREE_KIT) is free for a plan that is not Pro, as its whole book with the credit on every page; every
-// other guideline kit is Pro only. FREE_KIT is null, so the free path is driven here by passing a real kit id as `freeKit`.
+// other guideline kit is Pro only. FREE_KIT is Toolbook (45-uil4b); the tests also pass another kit id as `freeKit` to prove the route
+// follows the option, not a hard-coded id.
 //
 // MUTATIONS (each turns the tests named red):
 //   1. themeAccess.js lets a locked kit through for Free (return { ok: true, edition: 'free' } for any v2 theme)
@@ -38,13 +39,21 @@ const download = async (plan, theme, freeKit, format = 'pdf') => {
   return res
 }
 
-test('FREE_KIT is null for now, and no kit is free by default', () => {
-  assert.equal(FREE_KIT, null)
-  for (const id of KITS) assert.equal(hasFreeEdition(id, 'slides'), false, id)
+test('Toolbook is the free kit by default, and no other kit is free', () => {
+  assert.equal(FREE_KIT, '45-uil4b')
+  for (const id of KITS) assert.equal(hasFreeEdition(id, 'slides'), id === '45-uil4b', id)
+  assert.equal(hasFreeEdition('45-uil4b', 'book'), false, 'only the slides row is free')
+})
+
+test('Toolbook is free by default: Free and signed out get edition free on a download, and the plain verdict stays locked', () => {
+  for (const plan of [FREE, null, undefined, {}]) {
+    assert.deepEqual(assertThemeAccess(plan, slides('45-uil4b'), { freeEdition: true }), { ok: true, edition: 'free' })
+    assert.equal(assertThemeAccess(plan, slides('45-uil4b')).code, 'pro_required')
+  }
 })
 
 test('a locked kit is pro_required for Free, signed out and a Free download', async () => {
-  for (const id of KITS) {
+  for (const id of KITS.filter((k) => k !== FREE_KIT)) {
     for (const plan of [FREE, null, undefined, {}]) {
       assert.deepEqual(assertThemeAccess(plan, slides(id)), { ok: false, status: 403, code: 'pro_required' }, `${id} plain`)
       assert.deepEqual(assertThemeAccess(plan, slides(id), { freeEdition: true }), { ok: false, status: 403, code: 'pro_required' }, `${id} download`)

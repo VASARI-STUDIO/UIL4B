@@ -1,21 +1,23 @@
 // Child process for the tests that need the free guideline kit SET. FREE_KIT is a constant (null while no kit is free), so a test
 // cannot flip it in its own process; this script rewrites that one line as the module loads, then prints what the plan copy and the
-// homepage copy say, as JSON. Usage: node free-kit-probe.mjs <kit id>
+// homepage copy say, as JSON. Usage: node free-kit-probe.mjs <kit id | null>
 import { register, registerHooks } from 'node:module'
 
 const kit = process.argv[2]
-const needle = 'export const FREE_KIT = null'
+// The argument 'null' means no free kit; any other value is a kit id.
+const needle = /export const FREE_KIT = [^\n]*/
+const line = `export const FREE_KIT = ${kit === 'null' ? 'null' : JSON.stringify(kit)}`
 const swap = (url, source) => {
   if (!url.endsWith('/src/data/exportThemes.js')) return source
   const text = String(source)
-  if (!text.includes(needle)) throw new Error('FREE_KIT is no longer declared as `export const FREE_KIT = null`; update this probe')
-  return text.replace(needle, `export const FREE_KIT = ${JSON.stringify(kit)}`)
+  if (!needle.test(text)) throw new Error('FREE_KIT is no longer declared as `export const FREE_KIT = ...`; update this probe')
+  return text.replace(needle, line)
 }
 
 if (typeof registerHooks === 'function') {
   registerHooks({ load: (url, context, next) => { const r = next(url, context); return url.endsWith('/src/data/exportThemes.js') ? { ...r, source: swap(url, r.source) } : r } })
 } else {
-  const hook = `export async function load(url, ctx, next) { const r = await next(url, ctx); if (url.endsWith('/src/data/exportThemes.js')) { r.source = String(r.source).replace(${JSON.stringify(needle)}, ${JSON.stringify(`export const FREE_KIT = ${JSON.stringify(kit)}`)}) } return r }`
+  const hook = `export async function load(url, ctx, next) { const r = await next(url, ctx); if (url.endsWith('/src/data/exportThemes.js')) { r.source = String(r.source).replace(/export const FREE_KIT = [^\\n]*/, ${JSON.stringify(line)}) } return r }`
   register(`data:text/javascript,${encodeURIComponent(hook)}`)
 }
 

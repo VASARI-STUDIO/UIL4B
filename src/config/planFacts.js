@@ -235,7 +235,7 @@ export const proValue = (live = EXPORT_THEMES_LIVE) => Object.freeze([
     ...(live
       ? [...themedProFormats(), ...proOnlyFormats().filter((f) => !FREE_THEME_GROUPS.includes(f.group))]
       : proOnlyFormats()
-    ).map((f) => ({ label: f.name, free: f.group === 'guidelines' && FREE_KIT_NAME ? `Included in ${FREE_KIT_NAME}` : null, pro: 'Included' })),
+    ).map((f) => ({ label: f.name, free: live && f.group === 'guidelines' && FREE_KIT_NAME ? `Included in ${FREE_KIT_NAME}` : null, pro: 'Included' })),
     {
       label: '“Made with UI L4B” line on exports',
       free: CREDIT_NONE_NAMES ? `Small line, except on ${CREDIT_NONE_NAMES}` : 'Small line',

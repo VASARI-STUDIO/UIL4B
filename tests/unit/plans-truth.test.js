@@ -479,6 +479,7 @@ test('the themes are not sold as formats: no theme export is a Pro format in the
 import { proValue, sameExportNames } from '../../src/config/planFacts.js'
 import { documentFormats } from '../../src/config/exportFormats.js'
 import { PICKER_THEMES } from '../../src/config/exportThemePicker.js'
+import { FREE_KIT } from '../../src/data/exportThemes.js'
 
 const exportsGroup = (live) => proValue(live).find((g) => g.group === 'Exports').rows
 
@@ -486,9 +487,11 @@ test('with the themes live, the Exports group has a themes row: Free previews al
   const row = exportsGroup(true).find((r) => r.label === 'Export themes')
   assert.ok(row, 'the comparison table has no export-themes row')
   assert.ok(row.free.startsWith(`Preview all ${PICKER_THEMES.length}`), row.free)
-  // Nothing offered is free in a theme but the UI kit: the row promises no guidelines and names no hidden theme.
-  assert.equal(row.free, `Preview all ${PICKER_THEMES.length}. The UI kit in Standards`)
+  // Toolbook is the free kit, so the row names its whole book and the UI kit in Standards, and no hidden theme.
+  assert.equal(FREE_KIT, '45-uil4b')
+  assert.equal(row.free, `Preview all ${PICKER_THEMES.length}. The full Toolbook brand kit. The UI kit in Standards`)
   assert.ok(!/guidelines/i.test(row.free), row.free)
+  assert.equal(exportsGroup(true).find((r) => r.label === 'Brand guidelines (presentation)').free, 'Included in Toolbook')
   assert.ok(row.free.endsWith('The UI kit in Standards'), row.free)
   for (const t of freeThemes()) assert.ok(!row.free.includes(t.name), `${t.name} is hidden, but the row names it`)
   assert.ok(row.pro.startsWith(`All ${PICKER_THEMES.length}`), row.pro)
@@ -502,10 +505,15 @@ test('with the themes off, the table has no themes row and still lists every Pro
   assert.ok(!rows.some((r) => /theme/i.test(r.label)), 'a themes row shows before the themes export')
   // With the themes live a format whose theme export is free in some theme is told by the themes row, not as Pro-only.
   const THEME_OF_GROUP = { guidelines: 'brand-guidelines', book: 'brand-book', kit: 'ui-kit' }
+  // With the themes live the free kit (Toolbook) makes the guidelines cell read "Included in Toolbook"; with them off it is Pro-only like the rest.
   const freeInSomeTheme = (f) => Boolean(THEME_OF_GROUP[f.group]) && EXPORT_THEMES.some((t) => themeExports(t.id).some((e) => e.id === THEME_OF_GROUP[f.group] && !e.pro))
   for (const live of [true, false]) {
-    for (const f of documentFormats().filter((x) => x.live && x.pro && !(live && freeInSomeTheme(x)))) {
+    for (const f of documentFormats().filter((x) => x.live && x.pro && !(live && freeInSomeTheme(x)) && !(live && x.group === 'guidelines' && FREE_KIT))) {
       assert.ok(exportsGroup(live).some((r) => r.label === f.name && r.free === null && r.pro === 'Included'), `${f.name} is a Pro format the dialog still offers, missing with live=${live}`)
+    }
+    // With the themes live the guidelines are free in Toolbook alone: the cell says so, and Pro is Included.
+    if (live) for (const f of documentFormats().filter((x) => x.live && x.pro && x.group === 'guidelines')) {
+      assert.ok(exportsGroup(live).some((r) => r.label === f.name && r.free === 'Included in Toolbook' && r.pro === 'Included'), `${f.name} is not "Included in Toolbook" with live=${live}`)
     }
   }
 })
