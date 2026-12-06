@@ -212,15 +212,15 @@ test('card 2 lists the exports a theme offers, and the caption names the theme',
     // Red if exportRows or exportCopy stop following EXPORT_THEMES_LIVE, or the brand kit gets a row of its own.
     await expect(docRows(page)).toHaveCount(3)
     const rows = (await docRows(page).allInnerTexts()).map(squash)
-    expect(rows[0]).toMatch(/^Brand guidelines 12 to 33 pages, as PDF or HTML Pro$/)
+    expect(rows[0]).toMatch(/^Brand guidelines 12 to 33 pages, as PDF or HTML Free in Toolbook$/)
     expect(rows[1]).toMatch(/^HTML brand book .*with the brand kit inside.*Pro$/)
     expect(rows[2]).toMatch(/^UI kit One zip: 25 pages, a code package and an example app Free in Standards$/)
     // Red if the paragraph goes back to claiming "three exports" instead of the dialog's own list.
     // Twelve is hand-counted from the dialog's tabs: Branding 3 (Guidelines, Brand book, Style guide), UI 2 (UI kit,
     // App-ready bundle), Image 3 (Style guide image, Book pages, Semantic), Code 4 (Tokens, Frameworks, Native, Contrast).
-    await expect(card(page, 1).locator('.hx-say > p').first()).toHaveText('Your colour, type and spacing leave as twelve exports in four groups: branding, UI, image and code. Choose from twenty-three themes for the guidelines, brand book, style guide and UI kit.')
+    await expect(card(page, 1).locator('.hx-say > p').first()).toHaveText('Your colour, type and spacing leave as twelve exports in four groups: branding, UI, image and code. Choose from twenty-four themes for the guidelines, brand book, style guide and UI kit.')
     await expect(card(page, 1).locator('.hx-cap')).toHaveText('Kerbside, a sample brand, in the Presentation theme. Set in Archivo and IBM Plex Sans.')
-    await expect(card(page, 1).locator('.hx-note')).toHaveText('The UI kit in Standards is free.')
+    await expect(card(page, 1).locator('.hx-note')).toHaveText('The full Toolbook brand kit and the UI kit in Standards are free.')
   } finally {
     await ctx.close()
   }

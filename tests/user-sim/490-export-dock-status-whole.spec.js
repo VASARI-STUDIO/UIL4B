@@ -17,7 +17,7 @@
 import { test, expect } from './base.js'
 import { go, watch, signIn } from './helpers.js'
 import { DEFAULT_DESIGN } from '../../src/data/designDefaults.js'
-import { chooseFormat, chooseTemplate, exportPanel, primaryButton, dockStatus, typeRadio } from './export-rows.js'
+import { PRO_TEMPLATE_LINE, chooseFormat, chooseTemplate, exportPanel, primaryButton, dockStatus, typeRadio } from './export-rows.js'
 import { mockThemeApi } from './export-theme-mock.js'
 
 const ROUTE = '/projects/harbour/export'
@@ -103,7 +103,7 @@ for (const size of SIZES) {
       await chooseTemplate(panel, 'Keynote')
       await expect(primaryButton(panel)).toHaveText('Upgrade to Pro')
       const m = await measure(panel)
-      expect(m.text.trim()).toBe('Pro template.')
+      expect(m.text.trim()).toBe(PRO_TEMPLATE_LINE.guidelines)
       expectWhole(m, size, 'the lock line')
     })
 
@@ -180,10 +180,11 @@ test.describe('the wording the dock and the preview use for a Pro file', () => {
     await expect(panel.getByText('Pro file: showing the sample.')).toBeVisible()
     await expect(panel.locator('.xd-stage-pro'), 'the stage badge names a Pro file too').toHaveText('Pro file')
     await expect(panel.getByText('Pro template: showing the sample.')).toHaveCount(0)
-    // No guideline is free, so the way out names the free UI kit in Standards.
-    await expect(panel.locator('.xd-wayout')).toHaveText('Export the Standards UI kit instead')
+    // The book is free in no template, so the way out is the free start: the guidelines in the free kit, Toolbook (freeWayOut).
+    await expect(panel.locator('.xd-wayout')).toHaveText('Export the Toolbook guidelines instead')
     await panel.locator('.xd-wayout').click()
-    await expect(typeRadio(panel, 'UI')).toHaveAttribute('aria-checked', 'true')
+    await expect(typeRadio(panel, 'Branding')).toHaveAttribute('aria-checked', 'true')
+    await expect(primaryButton(panel), 'the free kit exports').toHaveText('Export PDF')
     await expect(panel.locator('.xd-wayout')).toHaveCount(0)
   })
 })

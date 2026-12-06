@@ -109,9 +109,9 @@ test.describe('every entry point opens the same popup', () => {
     await go(page, WORKED_BOARD)
     let panel = await openFromHeader(page)
     await expect(panel.getByRole('heading', { level: 2 })).toHaveText('Export your design system')
-    // Signed out, the popup starts on the guidelines as a PDF, in Presentation: no guidelines template is free, so it opens locked.
+    // Signed out, the popup starts on the guidelines as a PDF, in Toolbook: the free kit is where a plan that is not Pro starts (defaultThemeId).
     expect(await shownPick(panel), 'a visitor starts on the guidelines PDF').toEqual({ type: 'Branding', category: 'Guidelines', file: 'PDF' })
-    expect((await readTemplates(panel)).chosen, 'the templates grid is on the first template that can draw it').toEqual(['Presentation'])
+    expect((await readTemplates(panel)).chosen, 'the templates grid is on the first template that can draw it').toEqual(['Toolbook'])
     await expect(panel.getByRole('radiogroup', { name: 'Template' })).toHaveCount(0)
 
     await typeRadio(panel, 'Image').click()
@@ -596,8 +596,13 @@ test.describe('Pro categories for a free account', () => {
       // The Brand book is Pro in every template, so its tab carries the tag. No guidelines template is free, so their tab carries it too.
       await expect(categoryRadio(panel, name)).toHaveAccessibleName(tab)
       await categoryRadio(panel, name).click()
-      // No guidelines template is free, so the guidelines open locked on Presentation: there is nothing to pick first.
-      if (name === 'Guidelines') await expect(primaryButton(panel)).toHaveText('Upgrade to Pro')
+      // The guidelines open on Toolbook, the free kit, which exports; a Pro template (Presentation) is the one that is locked.
+      if (name === 'Guidelines') {
+        await expect(primaryButton(panel), 'the free kit exports').toHaveText('Export PDF')
+        await expect(panel.locator('.xd-stage-pro'), 'no lock on the free kit').toHaveCount(0)
+        await chooseTemplate(panel, 'Presentation')
+        await expect(primaryButton(panel)).toHaveText('Upgrade to Pro')
+      }
       await expect(panel.locator('.xd-stage-pro')).toBeVisible()
       await expect(panel.locator('.xd-stage-pro')).toContainText('Pro')
       const shots = panel.locator('.xd-box.is-locked img')
@@ -643,8 +648,8 @@ test.describe('Pro categories for a free account', () => {
     await signIn(page, { plan: 'free', projects: [savedProject()] })
     await go(page, ROUTE)
     const panel = await settled(page)
-    // The dialog starts on the guidelines, which are Pro in every template, so the offer is there from the start.
-    await expect(primaryButton(panel)).toHaveText('Upgrade to Pro')
+    // The dialog starts on the guidelines in Toolbook, the free kit, so it exports; the Pro offer starts at the Brand book.
+    await expect(primaryButton(panel)).toHaveText('Export PDF')
     await categoryRadio(panel, 'Brand book').click()
     await expect(primaryButton(panel)).toHaveText('Upgrade to Pro')
     await expect(dockStatus(panel)).toHaveText('Brand book PDF and HTML, light and dark. Included in Pro.')

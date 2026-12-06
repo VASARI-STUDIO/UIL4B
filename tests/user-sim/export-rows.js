@@ -13,7 +13,7 @@ export const KIT_PRO_EDITION_PAGES = Object.freeze({ Foundry: 32, Fieldwork: 35,
 // What the dock says on a Pro template of the guidelines or the UI kit. The guidelines name nothing free while no kit is free; the UI kit
 // names Standards.
 export const PRO_TEMPLATE_LINE = Object.freeze({
-  guidelines: 'Pro template.',
+  guidelines: 'Pro template. Free accounts get the full Toolbook brand kit.',
   kit: 'Pro template. Free accounts get Standards.',
 })
 // What the dock says on a brand book file a free account cannot export, by file.

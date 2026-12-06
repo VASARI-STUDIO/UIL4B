@@ -51,18 +51,25 @@ for (const size of SIZES) {
   test.describe(`signed out at ${size.width}px`, () => {
     test.use({ viewport: size })
 
-    test(`opens on the guidelines in Presentation, a locked Pro template, and the dock offers Upgrade to Pro; picking Foundry shows its ${KIT_PRO_EDITION_PAGES.Foundry}-page prompt`, async ({ page }) => {
+    test(`opens on the guidelines in Toolbook, the free kit, unlocked; Presentation is a locked Pro template with Upgrade to Pro; picking Foundry shows its ${KIT_PRO_EDITION_PAGES.Foundry}-page prompt`, async ({ page }) => {
       watch(page, 'a visitor opening Export before making an account')
       await go(page, BOARD)
       const panel = await openFromHeader(page)
       await expectFreeStart(panel, 'the dialog did not open on the guidelines')
-      // No guideline template is free, so the start is a locked sample and nothing says "Log in to export".
-      await expectTheme(panel, 'Presentation')
+      // Toolbook is the free kit, so a visitor starts on it (defaultThemeId): no lock, no prompt, and the sign-in waits for the export.
+      await expectTheme(panel, 'Toolbook')
+      await expect(panel.locator('.xd-box')).not.toHaveClass(/is-locked/)
+      await expect(panel.locator('.xd-stage-pro'), 'no lock on the free kit').toHaveCount(0)
+      await expect(panel.locator('.xd-kp'), 'the free kit has no Pro prompt').toHaveCount(0)
+      await expect(primaryButton(panel)).not.toHaveText('Upgrade to Pro')
+      await expect(panel.locator('#ui-login-title'), 'the sign-in is not asked for until a free file is exported').toHaveCount(0)
+
+      // A classic Pro theme is a locked sample, and the button is the way to Pro.
+      await chooseTheme(page, panel, 'Presentation')
       await expect(panel.locator('.xd-box')).toHaveClass(/is-locked/)
       await expect(panel.locator('.xd-kp'), 'a classic theme has no kit prompt').toHaveCount(0)
       await expect(primaryButton(panel)).toHaveText('Upgrade to Pro')
       await expect(dockStatus(panel)).toHaveText(PRO_TEMPLATE_LINE.guidelines)
-      await expect(panel.locator('#ui-login-title'), 'the sign-in is not asked for until a free file is exported').toHaveCount(0)
 
       await chooseTheme(page, panel, 'Foundry')
       const prompt = panel.locator('.xd-kp')
@@ -75,7 +82,7 @@ for (const size of SIZES) {
       await expect(dockStatus(panel)).toHaveText(PRO_TEMPLATE_LINE.guidelines)
     })
 
-    test('can move between the guidelines themes: every one is Pro, a kit shows its prompt, another theme its locked sample', async ({ page }) => {
+    test('can move between the guidelines themes: every one but Toolbook is Pro, a Pro kit shows its prompt, another theme its locked sample', async ({ page }) => {
       watch(page, 'a visitor trying the guidelines themes before making an account')
       await go(page, BOARD)
       const panel = await openFromHeader(page)
@@ -84,7 +91,8 @@ for (const size of SIZES) {
       // The retired free pair is not offered: the grid names neither Label nor Swiss Field.
       const { names, pro } = await readTemplates(panel)
       for (const gone of ['Label', 'Swiss Field', 'Flyleaf']) expect(names, `${gone} is retired, so it is not in the picker`).not.toContain(gone)
-      expect(pro, 'every guidelines template is Pro').toEqual(names)
+      expect(names, 'the free kit is offered').toContain('Toolbook')
+      expect(pro, 'every guidelines template but the free kit is Pro').toEqual(names.filter((n) => n !== 'Toolbook'))
 
       // A kit shows its prompt, whole book and all, and the button is the way to Pro.
       for (const name of ['Fieldwork', 'Daybook']) {

@@ -55,9 +55,12 @@ const isFree = (theme, row) => ['25-label', '27-swissfield', '33-flyleaf'].inclu
 // The free edition, written out too: the guidelines (row slides) and the style guide (row guide) of a Pro theme, seven pages at most.
 const FREE_EDITION_ROWS = ['slides', 'guide']
 const FREE_EDITION_PAGES = 7
-// The guideline kits draw a Free edition of their own (twelve pages, the kit's website as the HTML): 473-export-v2-kits-dialog and
-// tests/unit/export-v2-kits.test.js hold it, so the seven-page walk below leaves them out.
-const KITS = ['38-foundry', '39-dispatch', '40-doorlist', '41-harvest', '42-fieldwork', '43-daybook']
+// The guideline kits (v2) have no seven-page edition: Toolbook is the free kit (the whole book, credited on every page) and the other
+// kits are Pro only. Both are walked in their own tests below, so the seven-page walk leaves them out.
+const FREE_KIT_ID = '45-uil4b'
+const FREE_KIT_PAGES = 22
+const PRO_KITS = ['38-foundry', '39-dispatch', '40-doorlist', '41-harvest', '42-fieldwork', '43-daybook']
+const KITS = [...PRO_KITS, FREE_KIT_ID]
 const PRO_COMBOS = []
 const FREE_EDITION_COMBOS = []
 for (const { id: theme } of EXPORT_THEMES) {
@@ -290,6 +293,53 @@ test.describe('(a) direct calls', () => {
       longest.push(countOf(html, FRAME))
     }
     expect(Math.max(...longest), 'a Pro guidelines or style guide longer than the free edition').toBeGreaterThan(FREE_EDITION_PAGES)
+  })
+
+  test('a Free token gets Toolbook whole, credited on every page, and every other guideline kit is pro_required', async ({ page }) => {
+    test.setTimeout(120_000)
+    watch(page, 'a Free account calling the guideline kits')
+    const { log } = await serveExport(page)
+    await go(page, '/')
+    for (const kit of PRO_KITS) {
+      for (const row of FREE_EDITION_ROWS) {
+        if (!themeHasRow(kit, row)) continue
+        for (const format of THEME_ROW_FORMATS[row]) {
+          const what = 'Free ' + kit + ' ' + row + ' ' + format
+          const r = await post(page, { theme: kit, row, format, projectName: 'Harbour', design: DESIGN })
+          expectRefusal(r, what)
+          expectUncached(r, what)
+        }
+      }
+    }
+    let served = 0
+    for (const row of FREE_EDITION_ROWS) {
+      if (!themeHasRow(FREE_KIT_ID, row)) continue
+      for (const format of THEME_ROW_FORMATS[row]) {
+        const what = 'Free ' + FREE_KIT_ID + ' ' + row + ' ' + format
+        expectUncached(await post(page, { theme: FREE_KIT_ID, row, format, projectName: 'Harbour', design: DESIGN }), what)
+        const entry = log.at(-1)
+        expect(entry.status, what + ': served').toBe(200)
+        // A kit's zip also holds assets (the design skill's zip, fonts), which the free-edition helper refuses: read only the html here.
+        const html = []
+        if (entry.json && typeof entry.json.html === 'string') html.push(['print document', entry.json.html])
+        else if (entry.bytes) {
+          const zip = await JSZip.loadAsync(entry.bytes)
+          for (const f of Object.values(zip.files)) if (!f.dir && /\.html$/.test(f.name)) html.push([f.name, await f.async('string')])
+        }
+        expect(html.length, what + ': a document').toBeGreaterThan(0)
+        for (const [name, doc] of html) {
+          const frames = countOf(doc, FRAME)
+          if (row === 'slides' && format === 'pdf') expect(frames, what + ', ' + name + ': the whole book').toBe(FREE_KIT_PAGES)
+          expect(countOf(doc, PAGE_CREDIT), what + ', ' + name + ': the credit on every page').toBe(frames)
+        }
+        served += 1
+      }
+    }
+    expect(served, 'Toolbook was served in at least one format').toBeGreaterThan(0)
+    // The control: Pro gets the same book with no credit.
+    const pro = await post(page, { theme: FREE_KIT_ID, row: 'slides', format: 'pdf', projectName: 'Harbour', design: DESIGN }, 'tok-pro')
+    expect(pro.status, 'Pro Toolbook').toBe(200)
+    expect(countOf(JSON.parse(pro.text).html, PAGE_CREDIT), 'Pro Toolbook: no credit').toBe(0)
   })
 
   test('an account whose subscription has ended is answered as Free: 403 for the UI kit and book, the free edition otherwise', async ({ page }) => {

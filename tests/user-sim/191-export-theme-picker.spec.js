@@ -42,21 +42,23 @@ const THEMES = [
 ]
 const NAMES = THEMES.map(([, name]) => name)
 const FREE_KIT = ['Standards']
-// The guideline kits: Pro only (no kit is free), so each carries the Pro mark and shows the kit prompt. They lead the guidelines list.
+// The Pro guideline kits: each carries the Pro mark and shows the kit prompt. They lead the guidelines list.
 const KITS = ['Foundry', 'Fieldwork', 'Daybook']
+// The free guideline kit: Toolbook, the whole book for any account (credited), so it carries no Pro mark and no prompt. It follows the Pro kits.
+const FREE_GUIDE_KIT = 'Toolbook'
 // The guidelines list: every template above, then the guidelines-only kits. Label, Swiss Field and Flyleaf are retired (hidden), so none is offered.
-const GUIDE_NAMES = [...NAMES, ...KITS]
+const GUIDE_NAMES = [...NAMES, ...KITS, FREE_GUIDE_KIT]
 const RETIRED = ['Label', 'Swiss Field', 'Flyleaf']
 // The premium templates (21 up) in id order: first in every list that has them as Pro.
 const PREMIUM = ['Keynote', 'Stub', 'Front Page', 'Standards Plate', 'Notebook', 'Print Shop', 'Drawing Sheet', 'Fluted', 'Contact', 'Dieline']
 // The kits have no UI kit or book, so they lead the premium templates for the guidelines and are absent from the kit and the book.
-const premiumFor = (file) => (isGuide(file) ? [...KITS, ...PREMIUM] : PREMIUM)
+const premiumFor = (file) => (isGuide(file) ? [...KITS, FREE_GUIDE_KIT, ...PREMIUM] : PREMIUM)
 const GUIDE_LOCK = PRO_TEMPLATE_LINE.guidelines
-/** A template a free account exports from this file: only the UI kit in Standards. The guidelines and the book are Pro in every template. */
+/** A template a free account exports from this file: the UI kit in Standards, and the guidelines in Toolbook. The book is Pro in every template. */
 const exportsFree = (file, name) => freeFor(file).includes(name)
 const isGuide = (file) => file.startsWith('guidelines')
 const namesFor = (file) => (isGuide(file) ? GUIDE_NAMES : NAMES)
-const freeFor = (file) => (file === 'kit' ? FREE_KIT : [])
+const freeFor = (file) => (file === 'kit' ? FREE_KIT : isGuide(file) ? [FREE_GUIDE_KIT] : [])
 
 /** The card names in the order the grid shows them, the same for every account: premium in id order, then the file's free templates, then the rest. */
 const cardsFor = (file) => {
@@ -196,14 +198,19 @@ test.describe('Free and Pro', () => {
   }
 
   for (const file of ['guidelines', 'guidelines-html']) {
-    test(`free, ${file}: every guidelines template is Pro, a kit shows its prompt and the others their locked sample, and nothing reaches the server`, async ({ page }) => {
-      watch(page, `a free account on ${file}, where no template is free`)
+    test(`free, ${file}: Toolbook is the free one, every other template is Pro, a Pro kit shows its prompt and the others their locked sample, and nothing reaches the server`, async ({ page }) => {
+      watch(page, `a free account on ${file}, where Toolbook is the one free template`)
       const calls = await mockThemeApi(page)
       const panel = await open(page, { plan: 'free', file, saved: false })
       const read = await readTemplates(panel)
-      expect(read.chosen, 'a free account starts on the first template that can draw it, locked').toEqual(['Presentation'])
-      expect(read.pro, 'every template, the kits too, carries the Pro mark').toEqual(proFor(file, true))
-      expect(read.pro).toHaveLength(GUIDE_NAMES.length)
+      // defaultThemeId: a plan that is not Pro starts on the first theme the file is free in, which for the guidelines is the free kit.
+      expect(read.chosen, 'a free account starts on the free kit, unlocked').toEqual([FREE_GUIDE_KIT])
+      await expect(primaryButton(panel), 'the free kit exports').toHaveText(FILES[file].label)
+      await expect(panel.locator('.xd-stage-pro'), 'no lock on the free kit').toHaveCount(0)
+      await expect(panel.locator('.xd-kp'), 'no Pro prompt on the free kit').toHaveCount(0)
+      expect(read.pro, 'every template but Toolbook, the Pro kits too, carries the Pro mark').toEqual(proFor(file, true))
+      expect(read.pro).toHaveLength(GUIDE_NAMES.length - 1)
+      expect(read.pro).not.toContain(FREE_GUIDE_KIT)
       for (const retired of RETIRED) expect(read.names, `${retired} is retired, so it is not offered`).not.toContain(retired)
 
       await pick(panel, 'Fieldwork')

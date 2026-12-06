@@ -22,7 +22,7 @@ import assert from 'node:assert/strict'
 import JSZip from 'jszip'
 import { serveExportDocument } from '../../api/_lib/exportDocument.js'
 import { MAX_THEME_BODY_CHARS, PRINT_CSP } from '../../api/_lib/exportThemeRoute.js'
-import { EXPORT_THEMES, THEME_ROW_FORMATS, FREE_UI_KIT_THEMES, isThemeExportPro, isV2ExportTheme, themeHasRow } from '../../src/data/exportThemes.js'
+import { EXPORT_THEMES, THEME_ROW_FORMATS, FREE_KIT, FREE_UI_KIT_THEMES, isThemeExportPro, isV2ExportTheme, themeHasRow } from '../../src/data/exportThemes.js'
 
 const DESIGN = {
   palette: { base: '#2F6F5E', harmony: 'auto', colors: ['#2F6F5E', '#F2C14E', '#8FB8A8', '#F4F1EA', '#1D2B27'] },
@@ -58,6 +58,8 @@ const body = (over = {}) => ({ theme: '04-standards', row: 'ui-kit', format: 'zi
 // A free theme (guidelines-only, rows: ['slides']) is free in every row it has.
 const FREE_THEMES = EXPORT_THEMES.filter((t) => t.free).map((t) => t.id)
 
+test('the free kit is Toolbook, so the walk below names the right kit', () => { assert.equal(FREE_KIT, '45-uil4b') })
+
 test('Free: the UI kit in the free UI kit themes, every row of a free theme and the free edition of the guidelines and style guide of a Pro theme are served, everything else is pro_required', async () => {
   for (const theme of EXPORT_THEMES.map((t) => t.id)) {
     for (const [row, formats] of Object.entries(THEME_ROW_FORMATS)) {
@@ -67,8 +69,9 @@ test('Free: the UI kit in the free UI kit themes, every row of a free theme and 
         const res = await ask('tok-free', body({ theme, row, format }), { engine: stub })
         const free = FREE_THEMES.includes(theme) || (row === 'ui-kit' && FREE_UI_KIT_THEMES.includes(theme))
         assert.equal(isThemeExportPro(row, theme), !free)
-        // A v1 Pro theme's guidelines and style guide are served as the shorter Free edition; a guideline kit (v2) has none while FREE_KIT is null.
-        const served = free || ((row === 'slides' || row === 'guide') && !isV2ExportTheme(theme))
+        // A v1 Pro theme's guidelines and style guide are served as the shorter Free edition; a guideline kit (v2) is served only when it
+        // is the free kit (Toolbook, whole and credited); every other kit answers pro_required.
+        const served = free || ((row === 'slides' || row === 'guide') && (!isV2ExportTheme(theme) || theme === '45-uil4b'))
         assert.equal(res.code, served ? 500 : 403, `${theme} ${row} ${format}`)
         if (!served) assert.equal(res.body.code, 'pro_required')
       }

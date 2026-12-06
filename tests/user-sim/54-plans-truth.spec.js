@@ -216,7 +216,11 @@ test.describe('/plans advertises only what the product has', () => {
     const pro = await cellText(row.locator('td').nth(1))
     expect(free).toContain(`Preview all ${PICKER_THEMES.length}`)
     expect(free).not.toContain("Brand guidelines in")
-    expect(free).toContain('The UI kit in Standards')
+    expect(free).toContain('The full Toolbook brand kit. The UI kit in Standards')
+    // The Brand guidelines rows (the deck, its HTML and PNG pages) are included in Toolbook for Free, with a tick.
+    const guidelinesRows = page.locator('tbody tr', { has: page.getByRole('rowheader', { name: /^Brand guidelines/ }) })
+    expect(await guidelinesRows.count(), 'the ledger has Brand guidelines rows').toBeGreaterThan(0)
+    for (const r of await guidelinesRows.all()) expect(await cellText(r.locator('td').nth(0))).toContain('Included in Toolbook')
     for (const t of freeThemes()) expect(free, `${t.name} is hidden, so the Free cell does not name it`).not.toContain(t.name)
     expect(pro).toMatch(new RegExp(`^All ${PICKER_THEMES.length}\\b`))
 
@@ -230,11 +234,13 @@ test.describe('/plans advertises only what the product has', () => {
 
     // The Pro card: the row title has a numeral, its sub-line (a sentence) a word.
     const proCard = await page.locator('.hpl-pro').evaluate((el) => el.textContent)
-    // Offered themes only: the count and the list leave the hidden ones out, and with no kit free in full there is no "more than Free".
+    // Offered themes only: the count and the list leave the hidden ones out. Toolbook is the free kit, so the list is the other
+    // themes ("more than Free") and does not name it; the Free cell above does.
     expect(proCard).toContain(`All ${PICKER_THEMES.length} export themes`)
-    for (const t of PICKER_THEMES) expect(proCard, `the Pro card leaves out ${t.name}`).toContain(t.name)
+    expect(proCard).toContain('Twenty-three more than Free:')
+    for (const t of PICKER_THEMES.filter((x) => x.id !== '45-uil4b')) expect(proCard, `the Pro card leaves out ${t.name}`).toContain(t.name)
+    expect(proCard, 'Toolbook is free, so the Pro list leaves it out').not.toContain('Toolbook')
     for (const name of ['Set Square', 'Market Day', 'Doorlist', 'Harvest']) expect(proCard, `the Pro card names the hidden ${name}`).not.toContain(name)
-    expect(proCard).not.toContain('more than Free')
     expect(proCard).not.toMatch(/\b(?:ten|eight|two) (?:export )?themes\b/i)
   })
 
