@@ -7,7 +7,7 @@
 // is the picker's colour, and pressing it sets the colour exactly as typing it does.
 //
 // Two different tools are opened (Tint, a portalled picker that is a bottom sheet on
-// a phone, and Gradient, an inline one) at 390 and 1440. The grouping rules are
+// a phone, and Gradient, opened from the selected stop's swatch) at 390 and 1440. The grouping rules are
 // asserted without a browser in tests/unit/picker-presets.test.js.
 //
 // MUTATIONS (each one turns a test below red):
@@ -21,6 +21,7 @@
 //   the group row sets its own width and spills the panel     -> "stays inside the panel"
 import { test, expect } from './base.js'
 import { go, watch } from './helpers.js'
+import { openGradient, showTab, stopSwatch } from './gradient-controls.js'
 
 const PALETTE = ['#e4572e', '#17bebb', '#ffc914']
 // A Success the person chose; the untouched defaults show no Semantic group.
@@ -44,7 +45,7 @@ const TOOLS = [
   {
     name: 'Gradient',
     route: '/create/gradient',
-    trigger: (page) => page.locator('.cpk-trigger').first(),
+    trigger: (page) => stopSwatch(page),
   },
 ]
 const WIDTHS = [[390, 844], [1440, 900]]
@@ -52,7 +53,11 @@ const WIDTHS = [[390, 844], [1440, 900]]
 const open = async (page, tool, width, height, value) => {
   await page.setViewportSize({ width, height })
   await seed(page, value)
-  await go(page, tool.route)
+  if (tool.name === 'Gradient') {
+    // The swatch is in the side panel, or on the sheet's Colours tab under 768px.
+    await openGradient(page)
+    await showTab(page, 'Colours')
+  } else await go(page, tool.route)
   const trigger = tool.trigger(page)
   await trigger.click()
   const panel = page.locator('.cpk-pop')
@@ -61,7 +66,7 @@ const open = async (page, tool, width, height, value) => {
 }
 
 // The colour a trigger shows: the picker's own chip, or the chip a tool passes
-// in (the Gradient stop swatch), else the trigger's own fill.
+// in (the Gradient stop swatch's chip), else the trigger's own fill.
 const shownColour = (trigger) => trigger.evaluate((el) => {
   const chip = el.querySelector('.cpk-trigger-chip, .grd-stop-chip')
   return getComputedStyle(chip || el).backgroundColor
