@@ -45,7 +45,7 @@ const FREE_SLIDES_THEMES = ['25-label', '27-swissfield', '33-flyleaf']
 const FREE_UI_KIT_THEME = '04-standards'
 // Set Square is Pro and draws the guidelines and its style guide only, and Dispatch is Pro and draws the guidelines only, so every other row is unknown to them.
 // The guideline kits draw the guidelines only, Pro, with a Free edition the preview shows as well.
-const KITS = ['38-foundry', '39-dispatch', '40-doorlist', '41-harvest', '42-fieldwork']
+const KITS = ['38-foundry', '39-dispatch', '40-doorlist', '41-harvest', '42-fieldwork', '43-daybook']
 const GUIDELINES_ONLY = new Set([...FREE_SLIDES_THEMES, '34-set-square', '35-dispatch', '36-doorlist', '37-market-day', ...KITS])
 
 // The themes with a style guide of their own, by hand. The guide is gated like the guidelines, so Label's and Swiss Field's are free and Standards Plate's, Drawing Sheet's, Keynote's and Stub's are Pro; Print Shop's follows its guidelines.
@@ -118,7 +118,7 @@ mock.method(console, 'error', () => {})
 const THEME_IDS = EXPORT_THEMES.map((t) => t.id)
 
 test('the table is the size this test expects, so a new theme or row is walked on purpose', () => {
-  assert.equal(THEME_IDS.length, 32)
+  assert.equal(THEME_IDS.length, 33)
   assert.deepEqual(Object.keys(THEME_ROW_FORMATS), ['ui-kit', 'book', 'slides', 'guide'])
   assert.deepEqual(EXPORT_THEMES.filter((t) => t.free).map((t) => t.id), FREE_SLIDES_THEMES)
 })

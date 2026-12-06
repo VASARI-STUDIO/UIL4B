@@ -32,7 +32,7 @@ export function buildSite(theme, { edition = 'pro' } = {}) {
 
   // groups: Front, then the Book's sections the edition has
   const front = pl.pages.filter((p) => !p.secN);
-  const groups = [{ key: 'front', n: '', name: 'Front', pages: front, from: front[0].folio, to: front[front.length - 1].folio },
+  const groups = [...(front.length ? [{ key: 'front', n: '', name: 'Front', pages: front, from: front[0].folio, to: front[front.length - 1].folio }] : []),
     ...pl.sections.map((s) => ({ key: s.key, n: String(s.n).padStart(2, '0'), name: s.name, pages: pl.pages.filter((p) => p.secN === s.n), from: s.from, to: s.to }))];
 
   const mark = (h) => theme.hooks.mark(h, T.ink, T.ink, 'site');

@@ -1,7 +1,7 @@
 // THE EXPORT DIALOG'S TEMPLATES.
 //
 // The UI kit and the book (PDF and HTML) take any template in the THEMES list below; the slides (PDF and HTML) take those and six more,
-// Label and Swiss Field and the guideline kits Foundry and Fieldwork, which draw the guidelines only. The templates are a grid inside the dialog, opened by "View templates" and
+// Label and Swiss Field and the guideline kits Foundry, Fieldwork and Daybook, which draw the guidelines only. The templates are a grid inside the dialog, opened by "View templates" and
 // left by choosing a card or "Back to preview": one card per template, its picture, its name and its sample brand. The ten premium
 // templates (21 up) come first in id order, then the templates the file is free in, then the rest; the order is the same for every
 // account and while the plan is being read. The Pro ones carry a Pro mark for a free account. A free account can have the UI kit in Standards (for now), the guidelines in Label and Swiss Field, and the 7-page Free edition of
@@ -43,7 +43,7 @@ const THEMES = [
 const NAMES = THEMES.map(([, name]) => name)
 const FREE_KIT = ['Standards']
 // The guideline kits: Pro, with a Free edition, so they carry no Pro mark and export for a free account. They lead the guidelines list.
-const KITS = ['Foundry', 'Fieldwork']
+const KITS = ['Foundry', 'Fieldwork', 'Daybook']
 // The guidelines list: every template above, then the guidelines-only templates.
 const GUIDE_NAMES = [...NAMES, ...KITS, 'Label', 'Swiss Field']
 // The premium templates (21 up) in id order: first in every list that has them as Pro. Label and Swiss Field are free for the guidelines, so not premium.

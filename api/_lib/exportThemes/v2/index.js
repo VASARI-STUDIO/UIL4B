@@ -24,6 +24,7 @@ const THEMES = Object.freeze({
   '40-doorlist': () => import('../fonts/v2/03_themes/40_doorlist/index.js'),
   '41-harvest': () => import('../fonts/v2/03_themes/41_harvest/index.js'),
   '42-fieldwork': () => import('../fonts/v2/03_themes/42_fieldwork/index.js'),
+  '43-daybook': () => import('../fonts/v2/03_themes/43_daybook/index.js'),
 })
 export const V2_THEME_IDS = Object.freeze(Object.keys(THEMES))
 export const isV2Theme = (id) => typeof id === 'string' && Object.hasOwn(THEMES, id)

@@ -11,7 +11,7 @@ import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statS
 import { dirname, join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-export const V2_THEME_FOLDERS = ['38_foundry', '39_dispatch', '40_doorlist', '41_harvest', '42_fieldwork']
+export const V2_THEME_FOLDERS = ['38_foundry', '39_dispatch', '40_doorlist', '41_harvest', '42_fieldwork', '43_daybook']
 const IMAGES = '05_board/16_kit_images_2026_12_01'
 const OUT = join(dirname(fileURLToPath(import.meta.url)), '..', 'api', '_lib', 'exportThemes', 'fonts', 'v2')
 
@@ -43,6 +43,9 @@ const PATCHES = [
   ['03_themes/40_doorlist/index.js', 'base: 440, size: 208, line: 208, c: C.stock, html: `<span data-bleed>${nm.slice(0, k)}</span>`', 'base: 440, size: 208, line: 208, c: C.stock, html: `<span data-bleed>${esc(nm.slice(0, k))}</span>`'],
   ['03_themes/40_doorlist/index.js', 'base: 648, size: 208, line: 208, c: C.stock, html: `<span data-bleed>${nm.slice(k)}</span>`', 'base: 648, size: 208, line: 208, c: C.stock, html: `<span data-bleed>${esc(nm.slice(k))}</span>`'],
   ['03_themes/42_fieldwork/pages.js', 'html: `${theme.brand.name}<br>Visual guidelines`', 'html: `${esc(theme.brand.name)}<br>Visual guidelines`'],
+  // A kit whose every page is in a section (Daybook opens on its cover inside section 1) has no front matter: the site leaves that group out
+  ['08_v2_book/lib/site/shell.js', "const groups = [{ key: 'front', n: '', name: 'Front', pages: front, from: front[0].folio, to: front[front.length - 1].folio },",
+    "const groups = [...(front.length ? [{ key: 'front', n: '', name: 'Front', pages: front, from: front[0].folio, to: front[front.length - 1].folio }] : []),"],
   // Dispatch's proportion page sets two shares big by colour name; a project's colours have their own names, so it sets the two largest
   ['03_themes/39_dispatch/restyle2.js', 'const c = cs.find((q) => q.name === n), y = 264 + i * 160;',
     'const c = cs.find((q) => q.name === n) || cs[i], y = 264 + i * 160; if (!c) return; n = c.name;'],
