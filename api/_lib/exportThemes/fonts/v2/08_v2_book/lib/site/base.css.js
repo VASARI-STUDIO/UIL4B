@@ -108,6 +108,8 @@ body[data-v=index] #book,body[data-v=index] #v-dl,body[data-v=book] #v-index,bod
 .sbox{display:block;width:calc(1280px*var(--k));height:calc(720px*var(--k));overflow:hidden;position:relative}
 .sbox .stage{display:block;width:1280px;height:720px;transform:scale(var(--k));transform-origin:0 0}
 .full{display:inline-flex;margin:12px 0 0 -8px}
+.sbtn{display:none;position:absolute;inset:0;width:100%;height:100%;border-radius:0;cursor:zoom-in}
+.sbtn:focus-visible{outline-offset:-4px;box-shadow:inset 0 0 0 6px var(--g)}
 .meta{margin-top:16px}
 .ttl{display:flex;align-items:center;gap:12px;min-height:32px}
 .ttl .no{font:400 12px/16px var(--fm);color:var(--quiet);min-width:24px}
@@ -160,11 +162,20 @@ body[data-v=index] #book,body[data-v=index] #v-dl,body[data-v=book] #v-index,bod
 .made a{text-decoration:none}
 
 /* full size overlay */
-#ov{border:0;padding:0;width:100vw;max-width:none;height:100dvh;max-height:none;background:var(--g)}
+#ov{border:0;padding:0;width:100vw;max-width:none;height:100dvh;max-height:none;background:var(--g);color:var(--ink);overflow:hidden}
+#ov[open]{display:flex;flex-direction:column}
 #ov::backdrop{background:var(--g)}
-#ov .pan{position:absolute;inset:0;overflow:auto;overscroll-behavior:contain}
-#ov .big{width:1280px;height:720px}
-#ov .x{position:fixed;top:max(8px,env(safe-area-inset-top));right:max(8px,env(safe-area-inset-right));min-width:44px;min-height:44px;z-index:2;background:var(--g)}
+#ov .obar{flex:none;display:flex;flex-wrap:nowrap;align-items:center;gap:8px;min-height:56px;padding:env(safe-area-inset-top) max(8px,env(safe-area-inset-right)) 0 max(8px,env(safe-area-inset-left));border-bottom:1px solid var(--hair);white-space:nowrap}
+#ov .obar button{min-width:44px;min-height:44px;padding:0 16px;border-radius:min(var(--rcard),8px);font:500 14px/20px var(--fb);color:var(--ink);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px;text-decoration-color:var(--quiet)}
+#ov .obar button[aria-pressed=true]{background:var(--wash);text-decoration:none}
+#ov .obar .x{margin-left:auto}
+@media(hover:hover){#ov .obar button:hover{text-decoration-color:var(--ink)}}
+#ov .pan{flex:1;min-height:0;display:flex;padding:16px;overflow:auto;overscroll-behavior:contain}
+#ov[data-m=fit] .pan{overflow:hidden}
+#ov .pan:focus-visible{outline-offset:-4px}
+#ov .big{flex:none;margin:auto;position:relative;overflow:hidden;width:calc(1280px*var(--ok,1));height:calc(720px*var(--ok,1));outline:1px solid var(--hair)}
+#ov .big>.pg{transform:scale(var(--ok,1));transform-origin:0 0}
+@media(prefers-reduced-motion:reduce){#ov,#ov *{transition:none!important;animation:none!important}}
 
 @media(max-width:1023px){
 body{grid-template-columns:minmax(0,1fr);padding-top:56px}
@@ -189,6 +200,7 @@ body.nav #scrim{display:block}
 .fk{grid-column:1/-1}
 .ttl{min-height:44px}
 .endnav a{min-height:44px}
+.sbtn{display:block}
 }
 @media(max-width:599px){
 #rail{width:100%}
@@ -214,7 +226,7 @@ body.nav #scrim{display:block}
 html{background:none}
 body{display:block;padding:0}
 html:not(.ready) body{visibility:visible}
-#rail,.bar,#scrim,#v-index,#v-dl,.meta,.full,.endnav,.made,.vh{display:none!important}
+#rail,.bar,#scrim,#v-index,#v-dl,.meta,.full,.sbtn,#ov,.endnav,.made,.vh{display:none!important}
 #book{display:block!important;--k:1!important}
 .pgw{display:block!important;margin:0;break-after:page}
 .sbox{width:1280px;height:720px}

@@ -85,8 +85,10 @@ document.addEventListener('click',e=>{
  if(t.closest('#sb')){openNav();return}
  if(t.closest('.cn')||t.closest('#scrim')){closeNav();return}
  if(t.closest('[data-skip]')){e.preventDefault();app.focus();return}
- const f=t.closest('.full');
- if(f){const big=document.createElement('div');big.className='big';big.appendChild($('section.pg',f.closest('.pgw')).cloneNode(true));$('.pan',ov).replaceChildren(big);ov.showModal();return}
+ const f=t.closest('.full,.sbtn');
+ if(f){openOv(f);return}
+ const om=t.closest('#ov [data-m]');
+ if(om){ovSet(om.dataset.m);return}
  if(t.closest('#ov .x')){ov.close();return}
  if(rail.contains(t)&&t.closest('a[href^="#/"]'))smooth=true;
  const p=t.closest('.plate');
@@ -110,8 +112,39 @@ document.addEventListener('input',e=>{
   $('[data-verdict]',w).textContent=c>=4.5?'Any size':c>=3?'24 px and up':'Not for text';
  }
 });
-document.addEventListener('keydown',e=>{if(e.key==='Escape')closeNav()});
-ov.addEventListener('close',()=>$('.pan',ov).replaceChildren());
+// full size overlay: Fit scales the slide to the room under the bar; 100% is 1280 wide and the pan scrolls. The page behind is inert.
+let ovFrom=null,ovM='fit';
+const ovBg=[app,bar,rail];
+function ovScale(){const p=$('.pan',ov);ov.style.setProperty('--ok',ovM==='fit'?Math.max(.1,Math.min((p.clientWidth-32)/1280,(p.clientHeight-32)/720)):1)}
+function ovSet(m){
+ ovM=m;ov.dataset.m=m;
+ $$('[data-m]',ov).forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.m===m)));
+ const p=$('.pan',ov);
+ if(m==='full')p.tabIndex=0;else p.removeAttribute('tabindex');
+ ovScale();p.scrollLeft=p.scrollTop=0;
+}
+function openOv(f){
+ const a=f.closest('.pgw'),big=document.createElement('div');
+ big.className='big';big.appendChild($('section.pg',a).cloneNode(true));
+ $('.pan',ov).replaceChildren(big);
+ ov.setAttribute('aria-label',(a.dataset.t||'Page')+', full size');
+ ovFrom=f;ovBg.forEach(x=>{x.inert=true});
+ ov.showModal();ovSet('fit');
+}
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'){if(ov.open){e.preventDefault();ov.close()}else closeNav();return}
+ if(e.key==='Tab'&&ov.open){
+  const k=$$('button,[tabindex="0"]',ov),a=document.activeElement;
+  if(!ov.contains(a)){e.preventDefault();k[0].focus()}
+  else if(e.shiftKey&&a===k[0]){e.preventDefault();k[k.length-1].focus()}
+  else if(!e.shiftKey&&a===k[k.length-1]){e.preventDefault();k[0].focus()}
+ }
+});
+ov.addEventListener('close',()=>{
+ $('.pan',ov).replaceChildren();ovBg.forEach(x=>{x.inert=false});
+ if(ovFrom){ovFrom.focus({preventScroll:true});ovFrom=null}
+});
+new ResizeObserver(()=>{if(ov.open)ovScale()}).observe($('.pan',ov));
 addEventListener('hashchange',route);
 
 Promise.all([...document.fonts].map(f=>f.load().catch(()=>0))).then(()=>{__FIT__;return document.fonts.ready}).then(()=>{

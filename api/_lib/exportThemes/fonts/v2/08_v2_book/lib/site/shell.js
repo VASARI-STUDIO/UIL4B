@@ -54,7 +54,7 @@ ${groups.map((g) => `<section class="srow" aria-label="${esc(g.name)}"><div clas
   const bookHtml = `<div id="book"><h1 class="vh">${esc(B.name)} Visual guidelines</h1>
 ${groups.map((g, gi) => g.pages.map((p) => {
     const label = p.title + (p.secNo ? '' : '');
-    return `<article class="pgw" data-id="${p.id}" data-sec="${g.key}" data-t="${esc(label)}"><div class="sbox"><div class="stage">${html[p.id]}</div></div><button class="full tl" type="button">View at full size</button>
+    return `<article class="pgw" data-id="${p.id}" data-sec="${g.key}" data-t="${esc(label)}"><div class="sbox"><div class="stage">${html[p.id]}</div><button class="sbtn" type="button" aria-label="${esc(p.title)}, view at full size"></button></div><button class="full tl" type="button">View at full size</button>
 <div class="meta"><div class="ttl"><span class="no">${p.secNo || p.folio}</span><h2>${esc(p.title)}</h2><button class="cl cp" type="button" data-h="#/${g.key}/${p.id}" aria-label="Copy link to ${esc(p.title)}"><span class="c1">Copy link</span><span class="c2" aria-hidden="true">Copied</span></button></div>${factsFor(theme, p.id, { edition, logos: dl.logos })}</div></article>`;
   }).join('\n') + `<footer class="endnav" data-sec="${g.key}">${gi ? `<a class="pv" href="#/${groups[gi - 1].key}"><span class="lb">Previous section</span><span>${secLabel(groups[gi - 1])}</span></a>` : ''}${gi < groups.length - 1 ? `<a class="nx" href="#/${groups[gi + 1].key}"><span class="lb">Next section</span><span>${secLabel(groups[gi + 1])}</span></a>` : ''}</footer>`).join('\n')}</div>`;
 
@@ -62,7 +62,7 @@ ${groups.map((g, gi) => g.pages.map((p) => {
 
   const css = fontCss(theme) + BOOK_CSS + (theme.css ? theme.css(WIDE) : '') + baseCss({ T, theme, site }) + site.css(T, theme);
   const made = pro ? '' : '<p class="made lb"><a href="https://uil4b.com">Made with UI L4B</a></p>';
-  const doc = `<!doctype html><html lang="en-AU"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(B.name)} Visual guidelines</title><style>${css}</style><noscript><style>html:not(.ready) body{visibility:visible}#rail,.bar,#v-index,#v-dl,.meta,.full,.endnav{display:none!important}body{display:block;padding:0}#book{padding:24px;overflow-x:auto}</style></noscript></head>
+  const doc = `<!doctype html><html lang="en-AU"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(B.name)} Visual guidelines</title><style>${css}</style><noscript><style>html:not(.ready) body{visibility:visible}#rail,.bar,#v-index,#v-dl,.meta,.full,.sbtn,#ov,.endnav{display:none!important}body{display:block;padding:0}#book{padding:24px;overflow-x:auto}</style></noscript></head>
 <body data-brand="${esc(B.name)}"><a class="skip" href="#" data-skip>Skip to content</a>
 <header class="bar"><a class="brand" href="#/">${mark(32)}<span>${esc(B.name)}</span></a><button id="sb" class="pill sm" type="button" aria-expanded="false" aria-controls="rail">Contents</button></header>
 ${railHtml}<div id="scrim"></div>
@@ -70,7 +70,7 @@ ${railHtml}<div id="scrim"></div>
 ${bookHtml}
 ${dlHtml}${made}</main>
 <div id="live" class="vh" aria-live="polite"></div>
-<dialog id="ov" aria-label="Page at full size"><button class="x pill" type="button">Close</button><div class="pan"></div></dialog>
+<dialog id="ov" aria-label="Page at full size"><div class="obar"><button class="fz" type="button" data-m="fit" aria-pressed="true">Fit</button><button class="z1" type="button" data-m="full" aria-pressed="false">100%</button><button class="x" type="button">Close</button></div><div class="pan" role="region" aria-label="Page at full size"></div></dialog>
 <script>${runtime(FIT_JS)}</script></body></html>`;
 
   const files = { ...dl.files };

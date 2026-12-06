@@ -184,6 +184,75 @@ const PATCHES = [
   // link starts at the rail's edge, like the Downloads button above it.
   [SITE + 'base.css.js', '.fx{min-height:56px}', '.fx{min-height:56px;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px}\n.fk{grid-column:1/-1}'],
   [SITE + 'base.css.js', '.railfoot .tl{justify-content:flex-start;color:var(--quiet)}', '.railfoot .tl{justify-content:flex-start;align-self:flex-start;margin-left:-8px;color:var(--quiet)}'],
+
+  // ---- Round 3.
+  // 1. Full-size overlay: a bar above the slide (Fit, 100%, Close as text buttons), never over it. It opens at Fit, the slide scaled
+  // to the room under the bar and centred on both axes; 100% shows it at 1280 wide and pans on both. The page behind is inert, focus
+  // is held inside and returns to the control that opened it. Escape closes. No transition, so reduced motion needs no variant.
+  [SITE + 'base.css.js', /#ov\{border:0;padding:0;width:100vw;[^\n]*\n#ov::backdrop[^\n]*\n#ov \.pan\{[^\n]*\n#ov \.big\{[^\n]*\n#ov \.x\{[^\n]*\n/,
+    `#ov{border:0;padding:0;width:100vw;max-width:none;height:100dvh;max-height:none;background:var(--g);color:var(--ink);overflow:hidden}
+#ov[open]{display:flex;flex-direction:column}
+#ov::backdrop{background:var(--g)}
+#ov .obar{flex:none;display:flex;flex-wrap:nowrap;align-items:center;gap:8px;min-height:56px;padding:env(safe-area-inset-top) max(8px,env(safe-area-inset-right)) 0 max(8px,env(safe-area-inset-left));border-bottom:1px solid var(--hair);white-space:nowrap}
+#ov .obar button{min-width:44px;min-height:44px;padding:0 16px;border-radius:min(var(--rcard),8px);font:500 14px/20px var(--fb);color:var(--ink);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px;text-decoration-color:var(--quiet)}
+#ov .obar button[aria-pressed=true]{background:var(--wash);text-decoration:none}
+#ov .obar .x{margin-left:auto}
+@media(hover:hover){#ov .obar button:hover{text-decoration-color:var(--ink)}}
+#ov .pan{flex:1;min-height:0;display:flex;padding:16px;overflow:auto;overscroll-behavior:contain}
+#ov[data-m=fit] .pan{overflow:hidden}
+#ov .pan:focus-visible{outline-offset:-4px}
+#ov .big{flex:none;margin:auto;position:relative;overflow:hidden;width:calc(1280px*var(--ok,1));height:calc(720px*var(--ok,1));outline:1px solid var(--hair)}
+#ov .big>.pg{transform:scale(var(--ok,1));transform-origin:0 0}
+@media(prefers-reduced-motion:reduce){#ov,#ov *{transition:none!important;animation:none!important}}
+`],
+  [SITE + 'shell.js', '<dialog id="ov" aria-label="Page at full size"><button class="x pill" type="button">Close</button><div class="pan"></div></dialog>',
+    '<dialog id="ov" aria-label="Page at full size"><div class="obar"><button class="fz" type="button" data-m="fit" aria-pressed="true">Fit</button><button class="z1" type="button" data-m="full" aria-pressed="false">100%</button><button class="x" type="button">Close</button></div><div class="pan" role="region" aria-label="Page at full size"></div></dialog>'],
+  [SITE + 'runtime.js',
+    " const f=t.closest('.full');\n if(f){const big=document.createElement('div');big.className='big';big.appendChild($('section.pg',f.closest('.pgw')).cloneNode(true));$('.pan',ov).replaceChildren(big);ov.showModal();return}\n if(t.closest('#ov .x')){ov.close();return}",
+    " const f=t.closest('.full,.sbtn');\n if(f){openOv(f);return}\n const om=t.closest('#ov [data-m]');\n if(om){ovSet(om.dataset.m);return}\n if(t.closest('#ov .x')){ov.close();return}"],
+  [SITE + 'runtime.js',
+    "document.addEventListener('keydown',e=>{if(e.key==='Escape')closeNav()});\nov.addEventListener('close',()=>$('.pan',ov).replaceChildren());",
+    `// full size overlay: Fit scales the slide to the room under the bar; 100% is 1280 wide and the pan scrolls. The page behind is inert.
+let ovFrom=null,ovM='fit';
+const ovBg=[app,bar,rail];
+function ovScale(){const p=$('.pan',ov);ov.style.setProperty('--ok',ovM==='fit'?Math.max(.1,Math.min((p.clientWidth-32)/1280,(p.clientHeight-32)/720)):1)}
+function ovSet(m){
+ ovM=m;ov.dataset.m=m;
+ $$('[data-m]',ov).forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.m===m)));
+ const p=$('.pan',ov);
+ if(m==='full')p.tabIndex=0;else p.removeAttribute('tabindex');
+ ovScale();p.scrollLeft=p.scrollTop=0;
+}
+function openOv(f){
+ const a=f.closest('.pgw'),big=document.createElement('div');
+ big.className='big';big.appendChild($('section.pg',a).cloneNode(true));
+ $('.pan',ov).replaceChildren(big);
+ ov.setAttribute('aria-label',(a.dataset.t||'Page')+', full size');
+ ovFrom=f;ovBg.forEach(x=>{x.inert=true});
+ ov.showModal();ovSet('fit');
+}
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'){if(ov.open){e.preventDefault();ov.close()}else closeNav();return}
+ if(e.key==='Tab'&&ov.open){
+  const k=$$('button,[tabindex="0"]',ov),a=document.activeElement;
+  if(!ov.contains(a)){e.preventDefault();k[0].focus()}
+  else if(e.shiftKey&&a===k[0]){e.preventDefault();k[k.length-1].focus()}
+  else if(!e.shiftKey&&a===k[k.length-1]){e.preventDefault();k[0].focus()}
+ }
+});
+ov.addEventListener('close',()=>{
+ $('.pan',ov).replaceChildren();ovBg.forEach(x=>{x.inert=false});
+ if(ovFrom){ovFrom.focus({preventScroll:true});ovFrom=null}
+});
+new ResizeObserver(()=>{if(ov.open)ovScale()}).observe($('.pan',ov));`],
+  // 2. Below 1024 the slide is a button too: tapping it opens the overlay (the text link stays for desktop and the keyboard order)
+  [SITE + 'shell.js', '<div class="sbox"><div class="stage">${html[p.id]}</div></div>',
+    '<div class="sbox"><div class="stage">${html[p.id]}</div><button class="sbtn" type="button" aria-label="${esc(p.title)}, view at full size"></button></div>'],
+  [SITE + 'shell.js', '#v-dl,.meta,.full,.endnav{display:none!important}body{display:block', '#v-dl,.meta,.full,.sbtn,#ov,.endnav{display:none!important}body{display:block'],
+  [SITE + 'base.css.js', '.full{display:inline-flex;margin:12px 0 0 -8px}',
+    '.full{display:inline-flex;margin:12px 0 0 -8px}\n.sbtn{display:none;position:absolute;inset:0;width:100%;height:100%;border-radius:0;cursor:zoom-in}\n.sbtn:focus-visible{outline-offset:-4px;box-shadow:inset 0 0 0 6px var(--g)}'],
+  [SITE + 'base.css.js', '.endnav a{min-height:44px}\n}', '.endnav a{min-height:44px}\n.sbtn{display:block}\n}'],
+  [SITE + 'base.css.js', '#rail,.bar,#scrim,#v-index,#v-dl,.meta,.full,.endnav,.made,.vh{display:none!important}', '#rail,.bar,#scrim,#v-index,#v-dl,.meta,.full,.sbtn,#ov,.endnav,.made,.vh{display:none!important}'],
 ]
 // The product name as it is written in visible copy.
 const CREDIT = [[/Made with UI L4B/g, 'Made with UI L4B'], [/MADE WITH UIL4B/g, 'MADE WITH UI L4B']]
