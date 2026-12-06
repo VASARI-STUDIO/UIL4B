@@ -253,6 +253,25 @@ new ResizeObserver(()=>{if(ov.open)ovScale()}).observe($('.pan',ov));`],
     '.full{display:inline-flex;margin:12px 0 0 -8px}\n.sbtn{display:none;position:absolute;inset:0;width:100%;height:100%;border-radius:0;cursor:zoom-in}\n.sbtn:focus-visible{outline-offset:-4px;box-shadow:inset 0 0 0 6px var(--g)}'],
   [SITE + 'base.css.js', '.endnav a{min-height:44px}\n}', '.endnav a{min-height:44px}\n.sbtn{display:block}\n}'],
   [SITE + 'base.css.js', '#rail,.bar,#scrim,#v-index,#v-dl,.meta,.full,.endnav,.made,.vh{display:none!important}', '#rail,.bar,#scrim,#v-index,#v-dl,.meta,.full,.sbtn,#ov,.endnav,.made,.vh{display:none!important}'],
+  // ---- Round 4.
+  // 1. Site chrome never draws a capsule: the button radius is capped at 8px (Fieldwork and Daybook stay at 0). Slide art is not touched.
+  [SITE + 'base.css.js', '--rbtn:${theme.radius && theme.radius.pill != null ? theme.radius.pill : 999}px;', '--rbtn:min(${theme.radius && theme.radius.pill != null ? theme.radius.pill : 999}px,8px);'],
+  [SITE + 'systems/foundry.js', '.pill{border-radius:${R.pill}px;font-weight:500}', '.pill{border-radius:var(--rbtn);font-weight:500}'],
+  [SITE + 'systems/foundry.js', '.tool select{border-radius:${R.pill}px;', '.tool select{border-radius:var(--rbtn);'],
+  [SITE + 'systems/foundry.js', '.tool input{border-radius:${R.pill}px;', '.tool input{border-radius:var(--rbtn);'],
+  // 2. A portrait phone gets one line under the bar in Fit: the slide is about 0.28 scale there, and sideways is a bigger view
+  [SITE + 'shell.js', '<button class="x" type="button">Close</button></div><div class="pan" role="region"',
+    '<button class="x" type="button">Close</button></div><p class="rot lb">Turn your phone sideways for a bigger view</p><div class="pan" role="region"'],
+  [SITE + 'base.css.js', '#ov .pan:focus-visible{outline-offset:-4px}\n',
+    '#ov .pan:focus-visible{outline-offset:-4px}\n#ov .rot{display:none;flex:none;padding:8px 16px 0}\n@media(orientation:portrait) and (max-width:599px){#ov[data-m=fit] .rot{display:block}}\n'],
+  // 3 and 5. 44px: the colour tool's select and input, and the Free credit link (pulled back so the page looks as it did at rest)
+  [SITE + 'base.css.js', '.cp,.tl{min-width:44px;justify-content:center}\n',
+    '.cp,.tl{min-width:44px;justify-content:center}\n.tool select,.tool input,.tool .tr{min-height:44px}\n.made{display:flex}\n.made a{display:inline-flex;align-items:center;min-height:44px;margin:-14px 0}\n'],
+  // 4. A Free edition whose section numbers are hidden shows titles only: no clause numbers (2.1, 4.1, 6.1) in the rail, the sheet, the captions or the page heading
+  [SITE + 'shell.js', '<span class="n">${p.secNo}</span><span class="nm">', '${numbered ? `<span class="n">${p.secNo}</span>` : \'\'}<span class="nm">'],
+  [SITE + 'shell.js', 'const caption = (p) => (p.secNo ?', 'const caption = (p) => (!numbered ? `<span>${esc(p.title)}</span>` : p.secNo ?'],
+  [SITE + 'shell.js', '<div class="ttl"><span class="no">${p.secNo || p.folio}</span>', '<div class="ttl">${numbered ? `<span class="no">${p.secNo || p.folio}</span>` : \'\'}'],
+  [SITE + 'base.css.js', '.nn .secs>li>.row{grid-template-columns:minmax(0,1fr) auto}', '.nn .secs>li>.row{grid-template-columns:minmax(0,1fr) auto}\n.nn .pgs .row{grid-template-columns:minmax(0,1fr)}'],
 ]
 // The product name as it is written in visible copy.
 const CREDIT = [[/Made with UI L4B/g, 'Made with UI L4B'], [/MADE WITH UIL4B/g, 'MADE WITH UI L4B']]

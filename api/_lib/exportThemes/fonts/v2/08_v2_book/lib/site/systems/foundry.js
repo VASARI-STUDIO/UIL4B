@@ -19,15 +19,15 @@ export const site = {
 li.cur>.row .nm{font-weight:500}
 .pgs .row{padding-left:16px;border-bottom:0;min-height:32px}
 .pgs{margin:0 0 8px}
-.pill{border-radius:${R.pill}px;font-weight:500}
+.pill{border-radius:var(--rbtn);font-weight:500}
 .pill.pri{background:#16171A;color:#F5F5F2;border-color:transparent;isolation:isolate}
 .pill.pri.ring{position:relative}
 .pill.out{background:transparent;border:1px solid var(--hair)}
 .pill.out:hover{border-color:var(--ink)}
 .dl .gh{font-weight:500;letter-spacing:${theme.type.track(24)}em}
 .file{border-bottom:1px solid var(--hair)}
-.tool select{border-radius:${R.pill}px;border:1px solid var(--hair);background:var(--card);padding:0 16px}
-.tool input{border-radius:${R.pill}px;border:1px solid var(--hair);background:var(--card);padding:0 20px}
+.tool select{border-radius:var(--rbtn);border:1px solid var(--hair);background:var(--card);padding:0 16px}
+.tool input{border-radius:var(--rbtn);border:1px solid var(--hair);background:var(--card);padding:0 20px}
 `;
   },
 };
