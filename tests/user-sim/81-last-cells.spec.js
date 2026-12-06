@@ -305,7 +305,10 @@ test.describe('the gradient stop hex reads as a field', () => {
       const el = document.querySelector('input[aria-label="Hex colour"]')
       const cs = getComputedStyle(el)
       const probe = document.createElement('span')
-      probe.style.cssText = `position:absolute;visibility:hidden;white-space:pre;font:${cs.font};letter-spacing:${cs.letterSpacing};text-transform:${cs.textTransform}`
+      // The `font` shorthand reads as '' when a longhand it cannot express is set
+      // (font-variant-numeric), so copy the longhands that size the text.
+      probe.style.cssText = `position:absolute;visibility:hidden;white-space:pre;letter-spacing:${cs.letterSpacing};text-transform:${cs.textTransform}`
+      for (const k of ['fontFamily', 'fontSize', 'fontWeight', 'fontStyle', 'fontStretch', 'fontVariantNumeric']) probe.style[k] = cs[k]
       probe.textContent = '#WWWWWW'
       document.body.appendChild(probe)
       const need = probe.getBoundingClientRect().width
