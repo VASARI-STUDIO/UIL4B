@@ -15,6 +15,7 @@ const PATHS = {
   sliders: <><path d="M2.5 5h5.5M11.5 5h2M2.5 11h2M8 11h5.5" /><circle cx="9.7" cy="5" r="1.7" /><circle cx="6.2" cy="11" r="1.7" /></>,
   check: <path d="m3.5 8.5 3 3 6-7" />,
   copy: <><rect x="5.5" y="5.5" width="8" height="8" rx="1.5" /><path d="M10.5 3.5v-.5a1 1 0 0 0-1-1h-6a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h.5" /></>,
+  feedback: <path d="M2.5 3.5h11v7h-6l-3 2.5v-2.5h-2z" />,
   more: <><circle cx="3.5" cy="8" r=".6" /><circle cx="8" cy="8" r=".6" /><circle cx="12.5" cy="8" r=".6" /></>,
 }
 

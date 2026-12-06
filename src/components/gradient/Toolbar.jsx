@@ -1,4 +1,6 @@
 import { useCallback, useRef, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { requestFeedbackDialog } from '../../utils/errorReport'
 import { Icon } from './Icons.jsx'
 import { Popover } from './Popover.jsx'
 import { RandomMenu } from './RandomMenu.jsx'
@@ -12,6 +14,7 @@ import { RandomMenu } from './RandomMenu.jsx'
 // `save` is the Save or share trigger (and its menu), placed before Export.
 export function Toolbar({ canUndo, canRedo, onUndo, onRedo, onRandom, onExport, random, save, narrow = false, title = 'Gradient', onBack, backRef }) {
   const [open, setOpen] = useState(null)
+  const navigate = useNavigate()
   const caretRef = useRef(null)
   const moreRef = useRef(null)
   const close = useCallback(() => setOpen(null), [])
@@ -40,7 +43,7 @@ export function Toolbar({ canUndo, canRedo, onUndo, onRedo, onRandom, onExport, 
     <button
       ref={moreRef}
       type="button"
-      className="gu-tl-btn gu-tl-btn--square gu-tl-narrow"
+      className="gu-tl-btn gu-tl-btn--square"
       aria-haspopup="dialog"
       aria-expanded={open === 'more'}
       aria-label="More"
@@ -53,8 +56,11 @@ export function Toolbar({ canUndo, canRedo, onUndo, onRedo, onRandom, onExport, 
     </div>
     {open === 'random' && !narrow && <RandomMenu anchorRef={caretRef} onClose={close} {...random} onRoll={() => { close(); onRandom() }} />}
     {open === 'more' && <Popover anchorRef={moreRef} label="More" className="gu-menu--list" onClose={close}>
-      <button type="button" className="gu-mrow" disabled={!canUndo} onClick={() => { close(); onUndo() }}><Icon name="undo" />Undo</button>
-      <button type="button" className="gu-mrow" disabled={!canRedo} onClick={() => { close(); onRedo() }}><Icon name="redo" />Redo</button>
+      <button type="button" className="gu-mrow gu-mrow-narrow" disabled={!canUndo} onClick={() => { close(); onUndo() }}><Icon name="undo" />Undo</button>
+      <button type="button" className="gu-mrow gu-mrow-narrow" disabled={!canRedo} onClick={() => { close(); onRedo() }}><Icon name="redo" />Redo</button>
+      <span className="gu-mdiv gu-mrow-narrow" aria-hidden="true" />
+      {/* Every tool's More menu ends with Send feedback; the app's dialog fills in the page and tool. */}
+      <button type="button" className="gu-mrow" data-tl-menu-item="feedback" onClick={() => { close(); if (requestFeedbackDialog()) navigate('/feedback') }}><Icon name="feedback" />Send feedback</button>
     </Popover>}
   </div>
 }

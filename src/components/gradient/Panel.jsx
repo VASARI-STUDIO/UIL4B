@@ -6,6 +6,7 @@ import { CopyLabel, useCopied } from './CopyLabel.jsx'
 import { COPY_LABELS, codeText, downloadPng, hasTailwind } from './exportActions.js'
 import { Icon } from './Icons.jsx'
 import { lookKey } from './paint.js'
+import ColorPickerPop from '../ColorPickerPop'
 
 // The right panel; the phone sheet draws these same sections. Every control is drawn from capsFor(type, use) through
 // inspectorFor: a control the use or the type does not take has no node at all.
@@ -121,9 +122,7 @@ export function StopGroup({ state, use, actions, nextCount, isPro, onTints }) {
   return <section className="gu-group" aria-label="Colour">
     <h3 className="gu-group-h">{isBase ? 'Base colour' : heading}</h3>
     <div className="gu-row">
-      <label className="gu-sw" style={{ background: it.c }}>
-        <input type="color" value={it.c.toLowerCase()} aria-label="Pick a colour" onChange={(e) => actions.setColour(it.id, e.target.value)} />
-      </label>
+      <ColorPickerPop portal value={it.c.toLowerCase()} ariaLabel="Pick a colour" triggerClassName="gu-sw" onChange={(hex) => actions.setColour(it.id, hex.toUpperCase())} />
       <HexField value={it.c} label="Hex colour" onCommit={(hex) => actions.setColour(it.id, hex)} />
       {!mesh && <>
         <NumField value={it.p} min={0} max={100} label="Position in percent" onCommit={(p) => actions.moveStop(it.id, p, `pos:${it.id}`)} />

@@ -556,3 +556,10 @@ html[data-reduced-motion="true"] .gu-scene[data-fade] .gu-frame{animation:none}
 }
 /* The toolbar's stacking context would hold its menus and the Save sheet under the controls sheet and the tab bar. */
 @media (max-width:767px){.gu-page .gu-tl-toolbar:has(.plb-float,.gu-menu){z-index:125}}
+/* Undo and Redo sit in More only where the toolbar hides them; Send feedback is always there. */
+.gu-mrow-narrow{display:none}
+@media (max-width:1099px){.gu-mrow-narrow{display:flex}}
+.gu-mdiv{height:1px;margin:6px 0;background:var(--v3-hair)}
+/* The stop swatch is the app's colour picker trigger, drawn as the swatch. */
+.gu-sw.cpk-trigger{padding:0;border:0;background:none;display:block}
+.gu-sw .cpk-trigger-chip{display:block;width:100%;height:100%;border-radius:inherit}
