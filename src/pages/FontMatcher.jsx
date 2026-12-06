@@ -1,4 +1,4 @@
-import KerbsideRoute from '../components/typescale/KerbsideRoute.jsx'
+import PairPreview from '../components/tool-previews/font-pair/Preview.jsx'
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
@@ -9,7 +9,7 @@ import UIKitGuide from '../components/UIKitGuide'
 import SaveTypeSystem from '../components/SaveTypeSystem'
 import { FontCatalogLoading, FontCatalogNotice } from '../components/FontCatalogState'
 import {
-  ToolLayout, ToolButton, ToolGrid, ToolMain, ToolPanel, ToolPills,
+  ToolLayout, ToolButton, ToolGrid, ToolMain, ToolPanel,
 } from '../components/tool/ToolLayout'
 import { useFontCatalog } from '../hooks/useFontCatalog'
 import { useProject } from '../contexts/ProjectContext'
@@ -33,10 +33,10 @@ import '../styles/deferred/type.css'
 import '../styles/pages/font-pair.css'
 import '../styles/pages/font-pair-board.css'
 
-// Font Pair — the standalone /create/font-pair page. Two families, one specimen, and a
+// Font Pair â€” the standalone /create/font-pair page. Two families, one specimen, and a
 // reason for every suggestion.
 //
-// The pairing engine (utils/googleFonts → suggestPairings) scores body
+// The pairing engine (utils/googleFonts â†’ suggestPairings) scores body
 // candidates against the heading's category and returns the rationale alongside
 // each result, because the failure mode of every font-pairing tool is being a
 // slot machine: it shows you six combinations and can't say why any of them is
@@ -44,7 +44,7 @@ import '../styles/pages/font-pair-board.css'
 // can be dismissed on the merits rather than reshuffled hopefully.
 //
 // The specimen is the other half of the job. A pairing is a relationship
-// between sizes, weights and colour on a page — not two names side by side — so
+// between sizes, weights and colour on a page â€” not two names side by side â€” so
 // the preview is a real article at real sizes, and the preview text is editable
 // because brand words behave differently from a pangram.
 //
@@ -53,43 +53,6 @@ import '../styles/pages/font-pair-board.css'
 // families are always defined, so the specimen can never render empty; when a
 // face is blocked the browser's own fallback shows and the notice explains why.
 
-// `short` is the label on a phone, where four segments share the row; the full
-// name stays as the accessible name.
-const PREVIEW_PRESETS = [
-  { id: 'street', label: 'Street' },
-  { id: 'article', label: 'Article' },
-  { id: 'product', label: 'Product page', short: 'Product' },
-  // "Letterforms", not "Specimen". The other two presets
-  // name what you are looking AT in plain words, an article and a product page;
-  // "specimen" named it in type-trade language, on the one preset that is not a
-  // page at all. The id stays `specimen` because it is a stored preference key,
-  // not a label.
-  { id: 'specimen', label: 'Letterforms', short: 'Letters' },
-]
-
-// The Street preset: the pair set on a photograph and the page under it. The
-// words are the sample brand's own.
-const STREET_PHOTO = '/samples/street-riders.jpg'
-const STREET_ALT = 'Two riders waiting at a city intersection, one in an orange jacket'
-const STREET_HEAD = 'Across town before lunch.'
-const STREET_CAPTION = 'Mai, cargo bike. Picked up at 10:52.'
-const STREET_VOICE = 'There at 11:40.'
-const STREET_PARA = 'Book a pickup by ten and your parcel is there by twelve. Mai collects from 88 Brunswick Street, rides the lanes you would not drive, and signs it in at 240 Adelaide Street. You see her the whole way.'
-
-// The sample brand's own page, product screen and letterforms copy.
-const KS_LINE_A = 'Booked by ten.'
-const KS_LINE_B = 'There by twelve.'
-const KS_LEDE = 'Kerbside is a bike courier in Melbourne. Book a pickup by ten and your parcel is there by twelve. Riders, not vans, across the city.'
-const KS_H2 = 'Say when it arrives'
-const KS_BODY = 'You book a pickup, a rider collects it from one address and delivers it to another, and you see where they are the whole way. We say a time, and we keep to it.'
-const KS_NAV = ['Track a rider', 'Prices', 'Help']
-const KS_ETA = 'There at 11:40'
-const KS_PICKUP = 'Picked up at 10:52 from 88 Brunswick Street.'
-const KS_STATS = [['$18.50', 'Paid'], ['11:40', 'There at'], ['4 min', 'Rider away']]
-const KS_WORD = 'Bikes, not vans.'
-const KS_TEST_LINE = 'Hamburgefonstiv 0123456789'
-const PHOTO_WIDTH = 1100
-const PHOTO_HEIGHT = 670
 // One short line of running text for each suggestion row.
 const ROW_LINE = 'Pack my box with five dozen liquor jugs.'
 
@@ -200,7 +163,7 @@ function FamilyCard({ label, intent, fonts, font, weight, onPickFont, onWeight, 
         </button>
       </div>
       <div className="fpr-fam-foot">
-        <span className="fpr-fam-meta">{categoryLabel(font.category)} · {weightCount(count)}</span>
+        <span className="fpr-fam-meta">{categoryLabel(font.category)} Â· {weightCount(count)}</span>
         <ToolButton
           variant="quiet"
           icon={locked ? 'lock-simple' : 'lock-simple-open'}
@@ -276,8 +239,8 @@ export default function FontMatcher({ onCopy, toast }) {
   const desktop = useMedia('(min-width: 1024px)')
   const { fonts: catalog, status, degraded, online, retry, retrying } = useFontCatalog()
 
-  // A selection handed over from the Font Gallery or the Type Scale. Read —
-  // never consumed — during render, so a render React throws away can't lose
+  // A selection handed over from the Font Gallery or the Type Scale. Read â€”
+  // never consumed â€” during render, so a render React throws away can't lose
   // it; the mount effect below empties the slot exactly once.
   const carried = readPairDraft()
   const seedHeading = carried?.heading || design?.fonts?.heading
@@ -286,7 +249,7 @@ export default function FontMatcher({ onCopy, toast }) {
   // A PAIRING TOOL MAY NOT OPEN SHOWING ONE FONT TWICE.
   //
   // designDefaults.js seeds both slots with Inter, so seedHeading?.family was
-  // always truthy and always "Inter" — the Playfair Display fallback beside it
+  // always truthy and always "Inter" â€” the Playfair Display fallback beside it
   // was unreachable, and the page opened with the masthead reading
   // "Inter + Inter" under a lede that says "Two families". The one thing this
   // tool exists to demonstrate was the one thing its first paint did not show.
@@ -326,6 +289,8 @@ export default function FontMatcher({ onCopy, toast }) {
   }, [])
 
   // A sheet belongs to the phone layout; widening past it closes the sheet.
+  // Existing sheet state follows the breakpoint; no result is regenerated.
+  // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => { if (!phone) setSheet(null) }, [phone])
 
   // With a phone sheet open, the page scrolls so the specimen's headline sits
@@ -342,7 +307,7 @@ export default function FontMatcher({ onCopy, toast }) {
     else window.scrollTo({ top, behavior: 'instant' })
   }
   const revealHeadline = () => {
-    const head = document.querySelector('.fpr-specimen :is(h1, h2, h3)') || document.querySelector('.fpr-specimen')
+    const head = document.querySelector('.tpf-scene :is(h1, h2, h3)') || document.querySelector('.tpf-scene')
     const bar = document.querySelector('.tl-toolbar')
     if (!head || !bar) return
     savedScroll.current = window.scrollY
@@ -369,7 +334,7 @@ export default function FontMatcher({ onCopy, toast }) {
   }
 
   // Resolve names against the catalogue, falling back to the first entry so the
-  // specimen always has something real to render — a catalogue that came back
+  // specimen always has something real to render â€” a catalogue that came back
   // short (bundled fallback) must never leave the page blank.
   const headingFont = useMemo(
     () => catalog.find(f => f.family === headingName) || catalog[0] || null,
@@ -410,6 +375,8 @@ export default function FontMatcher({ onCopy, toast }) {
   useEffect(() => {
     if (!headingFont) return undefined
     let cancelled = false
+    // Existing pending indicator resets when the selected heading changes.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setSuggesting(true)
     suggestPairings(headingFont, { limit: 6 }).then(list => {
       if (cancelled) return
@@ -486,7 +453,7 @@ export default function FontMatcher({ onCopy, toast }) {
     if (font.family !== bodyName) pairToast(snapshot, headingName, font.family)
   }, [bodyW, bodyName, headingName, snapshot, remember, setFonts, pairToast])
 
-  // NB: not named `usePair` — a `use…` identifier makes the rules-of-hooks lint
+  // NB: not named `usePair` â€” a `useâ€¦` identifier makes the rules-of-hooks lint
   // treat every call site as a hook call, which it is not.
   const applyPair = useCallback((body) => {
     if (!headingFont) return
@@ -765,7 +732,7 @@ export default function FontMatcher({ onCopy, toast }) {
         <strong>No font catalogue is available right now.</strong>
         <span>Font Pair needs at least a handful of families to work with. Retry the catalogue, or browse the gallery once it&rsquo;s back.</span>
         <button type="button" className="typ-notice-retry" onClick={retry} disabled={retrying}>
-          {retrying ? 'Retrying…' : 'Retry'}
+          {retrying ? 'Retryingâ€¦' : 'Retry'}
         </button>
       </div>,
     )
@@ -775,15 +742,7 @@ export default function FontMatcher({ onCopy, toast }) {
   const bestMatch = suggestions[0] || null
   const bodyIsBestMatch = !!bestMatch && bestMatch.font.family === bodyFont.family
 
-  const sample = previewText.trim()
 
-  const specimenVars = {
-    '--fpr-h-ff': headingStack,
-    '--fpr-b-ff': bodyStack,
-    '--fpr-h-fw': String(headingW),
-    '--fpr-b-fw': String(bodyW),
-    '--fpr-b-btn': String(bodyFaceWeights(bodyFont, bodyW).buttons),
-  }
   const varsRef = (vars) => (el) => {
     if (!el) return
     for (const key of Object.keys(vars)) el.style.setProperty(key, vars[key])
@@ -872,7 +831,7 @@ export default function FontMatcher({ onCopy, toast }) {
               : `Auto: use the top suggested body face, ${bestMatch.font.family}`)
             : undefined}
         >
-          {bodyIsBestMatch ? <><span aria-hidden="true">✓ </span>Auto</> : 'Auto'}
+          {bodyIsBestMatch ? <><span aria-hidden="true">âœ“ </span>Auto</> : 'Auto'}
         </ToolButton>
       )}
     />
@@ -941,106 +900,13 @@ export default function FontMatcher({ onCopy, toast }) {
     </button>
   )
 
-  // The specimen: a real article at real sizes.
   const stage = (
-    <section className="fpr-stage" aria-labelledby="fpr-output-title">
-      <h2 id="fpr-output-title" className="sr-only">Read the pairing</h2>
-      <div className="fpr-stage-head">
-        <ToolPills
-          label="Preview layout"
-          className="fpr-presets"
-          options={PREVIEW_PRESETS.map((p) => ({
-            value: p.id,
-            label: phone && p.short ? p.short : p.label,
-            ariaLabel: phone && p.short ? p.label : undefined,
-          }))}
-          value={preset}
-          onChange={setPreset}
-        />
-        {desktop && previewInput('fpr-text-stage', 'fpr-input fpr-input--stage')}
-        {/* The current pair, set in the two families it names. A phone states
-            it in the family rows and the dock instead. */}
-        {!phone && (
-          <div className="fpr-pair" role="group" aria-label="Current font pair" ref={varsRef(specimenVars)}>
-            <span>{headingFont.family}</span>
-            <i aria-hidden="true">+</i>
-            <span>{bodyFont.family}</span>
-          </div>
-        )}
-      </div>
-
-      <div className={preset === 'street' ? 'fpr-specimen fpr-specimen--street' : 'fpr-specimen'} data-ground={ground} ref={varsRef(specimenVars)}>
-        {preset === 'street' && (
-          <div className="fpr-street">
-            <div className="fpr-street-photo">
-              <picture>
-                <source type="image/avif" srcSet={STREET_PHOTO.replace(/\.jpg$/, '.avif')} />
-                <source type="image/webp" srcSet={STREET_PHOTO.replace(/\.jpg$/, '.webp')} />
-                <img src={STREET_PHOTO} alt={STREET_ALT} width={PHOTO_WIDTH} height={PHOTO_HEIGHT} />
-              </picture>
-              <span className="fpr-plate fpr-plate--cap">{STREET_CAPTION}</span>
-              <span className="fpr-plate fpr-plate--tag">Sample photo</span>
-            </div>
-            <div className="fpr-street-page">
-              <div className="fpr-street-lead">
-                <h3 className="fpr-street-h">{sample || STREET_HEAD}</h3>
-                <p className="fpr-street-voice">{STREET_VOICE}</p>
-              </div>
-              <p className="fpr-street-p">{STREET_PARA}</p>
-            </div>
-          </div>
-        )}
-
-        {preset === 'article' && (
-          <article className="fpr-article fpr-page-sample">
-            <div className="fpr-pg-masthead">
-              <span className="fpr-pg-word"><ToolIcon name="bicycle" size={20} />Kerbside</span>
-              <span className="fpr-pg-nav" aria-hidden="true">{KS_NAV.map((n) => <span key={n}>{n}</span>)}</span>
-              <span className="fpr-plate fpr-plate--page">Sample page</span>
-            </div>
-            <div className="fpr-pg-body">
-              <h3 className="fpr-h1">
-                {sample || <><span className="fpr-hs">{KS_LINE_A}</span><span className="fpr-hs">{KS_LINE_B}</span></>}
-              </h3>
-              <p className="fpr-lede">{sample || KS_LEDE}</p>
-              <p className="fpr-pg-cta" aria-hidden="true"><span>Book a pickup</span></p>
-              <div className="fpr-pg-section">
-                <h4 className="fpr-h2">{sample || KS_H2}</h4>
-                <p className="fpr-body">{sample ? `${sample} ${sample}` : KS_BODY}</p>
-              </div>
-            </div>
-          </article>
-        )}
-
-        {preset === 'product' && (
-          <div className="fpr-product">
-            <p className="fpr-pp-label">Track a rider</p>
-            <span className="fpr-pp-status">On the way</span>
-            <h3 className="fpr-h1">{sample || KS_ETA}</h3>
-            <p className="fpr-lede">{KS_PICKUP}</p>
-            <KerbsideRoute />
-            <dl className="fpr-pp-stats">
-              {KS_STATS.map(([n, l]) => (
-                <div key={l}><dt>{n}</dt><dd>{l}</dd></div>
-              ))}
-            </dl>
-            <div className="fpr-product-actions" aria-hidden="true">
-              <span className="fpr-product-primary">Book rider</span>
-              <span className="fpr-product-secondary">Share tracking link</span>
-            </div>
-          </div>
-        )}
-
-        {preset === 'specimen' && (
-          <div className="fpr-specimen-raw">
-            <p className="fpr-h1">{sample || KS_WORD}</p>
-            <p className="fpr-glyphs fpr-glyphs--heading">ABCDEFGHIJKLMNOPQRSTUVWXYZ</p>
-            <p className="fpr-glyphs fpr-glyphs--heading">abcdefghijklmnopqrstuvwxyz 0123456789</p>
-            <p className="fpr-glyphs">{sample || KS_TEST_LINE}</p>
-            <p className="fpr-body">{sample ? `${sample} ${sample}` : STREET_PARA}</p>
-          </div>
-        )}
-      </div>
+    <section className="fpr-stage" aria-label="Read the pairing">
+      {previewInput('fpr-text-stage', 'fpr-input')}
+      <PairPreview activeUseId={preset} onUseChange={setPreset}
+        model={{ headingName: headingFont.family, bodyName: bodyFont.family, headingStack, bodyStack, headingW, bodyW, buttonW: bodyFaceWeights(bodyFont, bodyW).buttons, text: previewText, ground }}
+        onCopy={onCopy} css={cssExport}
+      />
     </section>
   )
 
@@ -1117,7 +983,7 @@ export default function FontMatcher({ onCopy, toast }) {
             catalogue and try again.
           </span>
           <button type="button" className="typ-picker-clear" onClick={retry} disabled={retrying}>
-            {retrying ? 'Reloading…' : 'Reload the catalogue'}
+            {retrying ? 'Reloadingâ€¦' : 'Reload the catalogue'}
           </button>
         </div>
       ) : (
@@ -1223,7 +1089,7 @@ export default function FontMatcher({ onCopy, toast }) {
         </FamilySheet>
       )}
 
-      {/* Step 2 of the guided UI-kit flow (colour → fonts → type scale → icons). */}
+      {/* Step 2 of the guided UI-kit flow (colour â†’ fonts â†’ type scale â†’ icons). */}
       <UIKitGuide step="fonts" />
     </>,
   )

@@ -1,3 +1,6 @@
+import ToolPreview from '../components/tool-previews/ToolPreview.jsx'
+import ScaleScenes from '../components/tool-previews/type-scale/Scenes.jsx'
+import { uses as scaleUses } from '../components/tool-previews/type-scale/uses.js'
 import MenuSelect from '../components/tool/MenuSelect'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import SnapSlider from '../components/SnapSlider'
@@ -269,6 +272,7 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
   const [fluid, setFluid] = useState(true)
   const [width, setWidth] = useState(deviceWidth)
   const [view, setView] = useState('scale')
+  const [previewUse, setPreviewUse] = useState('website')
   const [sheetOpen, setSheetOpen] = useState(false)
   // The sheet's two tabs: the settings, and the code for the scale.
   const [sheetTab, setSheetTab] = useState('settings')
@@ -1065,6 +1069,18 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
   )
 
 
+  const destinationPreview = (
+    <div className="tps-preview">
+      {headingLoading && <p role="status">Loading {headingName}. A fallback face may be shown.</p>}
+      {headingFailed && <p role="status">{headingName} did not load. <button type="button" onClick={retryFace}>Retry preview face</button></p>}
+      <ToolPreview toolId="type-scale" uses={scaleUses} activeUseId={previewUse} onUseChange={setPreviewUse}
+        model={{ steps, fluid, headingStack, bodyStack, text: sample }}
+        renderScene={(use, model) => <ScaleScenes use={use} model={model} />}
+        action={{ label: 'Copy scale CSS', description: 'CSS for the current scale, regardless of the advanced format selection.', ready: Boolean(cssExport && onExport), callback: () => onExport(cssExport) }}
+      />
+    </div>
+  )
+
   const pageView = (
     <div className="tsc-page-view">
       {stackedView ? (
@@ -1535,6 +1551,7 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
             data-width={width}
             ref={varsRef(previewVars)}
           >
+            {destinationPreview}
             {stackedView && <>{pageView}{ladderView}</>}
             {!stackedView && (split || view === 'scale') && ladderView}
             {!stackedView && (split || view === 'page') && pageView}

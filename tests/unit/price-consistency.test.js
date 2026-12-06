@@ -229,12 +229,6 @@ const NOT_A_PLAN_PRICE = [
       + 'own prices, not tiers of UIL4B.',
   },
   {
-    file: 'src/pages/FontMatcher.jsx',
-    context: /KS_STATS/,
-    why: 'The Kerbside sample page on the Font Pair board shows a delivery receipt '
-      + '(KS_STATS, "Paid") for the invented courier. It is set dressing, not a tier of UIL4B.',
-  },
-  {
     file: 'src/pages/PaletteBuilder.jsx',
     context: /\.replace\(/,
     why: 'Not money at all: normaliseForFilter uses the character class /[$5]/ and '

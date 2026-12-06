@@ -1,0 +1,16 @@
+.fpr-page .tpf-scene.fpr-specimen { padding:0; border-radius:0; --tpf-heading:var(--font); --tpf-weight:700; --tpf-button:600; font-synthesis:none; width:100%; height:100%; box-sizing:border-box; background:var(--fpr-sbg); color:var(--fpr-sfg); font-size:22px; line-height:1.55; overflow:auto; }
+.tpf-scene header { display:flex; justify-content:space-between; padding:28px 48px; border-bottom:1px solid currentColor; font-size:18px; }
+.tpf-scene main { padding:64px 72px; max-width:1000px; }
+.tpf-scene h1,.tpf-scene h2 { font-family:var(--tpf-heading); font-weight:var(--tpf-weight); overflow-wrap:anywhere; margin:0 0 28px; line-height:1.12; }
+.tpf-scene h1 { font-size:72px; max-width:1100px; }
+.tpf-scene h2 { font-size:34px; margin-top:44px; }
+.tpf-scene p { max-width:680px; margin:24px 0; }
+.tpf-scene .tpf-intro { font-size:28px; }
+.tpf-scene .tpf-action { display:inline-block; border:1px solid currentColor; padding:12px 24px; font-weight:var(--tpf-button); }
+.tpf-scene--product { font-size:16px; }
+.tpf-scene--product header { padding:20px 24px; font-size:16px; }
+.tpf-scene--product main { padding:40px 24px; }
+.tpf-scene--product h1 { font-size:36px; }
+.tpf-field { margin:28px 0; }
+.tpf-field span { display:block; padding:12px; margin-top:8px; border:1px solid currentColor; }
+.tpf-letters { font-size:32px; overflow-wrap:anywhere; }
