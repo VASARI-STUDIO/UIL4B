@@ -3,7 +3,7 @@
 // Colours: the data block below is the only place a demo hex is written. Pages and hooks read tk(theme), which resolves
 // colours from theme.colours and theme.roles, and every sentence a page prints comes from theme.brand.
 import { rect, t, hr, pill, button, logo, esc, textOn } from '../../08_v2_book/lib/blocks.js';
-import { C, tk, sharePct, swapSample, onFill, brandRules, offPalette } from './tokens.js';
+import { C, tk, sharePct, swapSample, onFill, brandRules, offPalette, faceNames } from './tokens.js';
 import { ensureContrast } from '../../08_v2_book/lib/brand/palette.js';
 import { ramp } from '../../08_v2_book/lib/tones.js';
 import { col, rule, money as moneyOf } from '../../08_v2_book/lib/rules.js';
@@ -93,17 +93,20 @@ function digital(P, box) {
   let s = rect(P, { x, y, w, h: 400, bg: K.raised, bd: K.line, r: P.theme.radius.panel ?? 26 });
   s += rect(P, { x: x + pad, y: y + pad, w: w - 2 * pad, h: 44, r: 22, st: `box-shadow:inset 0 0 0 1px ${K.line}` });
   s += t(P, { x: x + pad + 20, base: y + pad + 27, size: 16, c: 'quiet', h: 'Search invoices' });
-  s += t(P, { x: x + pad, y: y + 84, size: 16, wt: 600, h: 'July to September' });
-  s += fig(P, { x: x + pad, y: y + 112, c: K.money, h: '$4,180' });
-  s += t(P, { x: x + pad + 176, base: y + 152, size: 16, c: 'quiet', h: 'set aside' });
-  [['Harlow Joinery', '12 Sep', '$2,400.00'], ['Mende Studio', '03 Sep', '$860.00'], ['Okoro Print', '26 Aug', '$920.00']].forEach(([n, d, a], i) => {
-    const ry = y + 176 + i * 48;
+  const cu = !!P.theme.source; // AT2d: a customer's book draws no period, figure or caption, so a fourth row takes their place and the rows start 48 px higher
+  if (!cu) {
+    s += t(P, { x: x + pad, y: y + 84, size: 16, wt: 600, h: 'July to September' });
+    s += fig(P, { x: x + pad, y: y + 112, c: K.money, h: '$4,180' });
+    s += t(P, { x: x + pad + 176, base: y + 152, size: 16, c: 'quiet', h: 'set aside' });
+  }
+  [['Harlow Joinery', '12 Sep', '$2,400.00'], ['Mende Studio', '03 Sep', '$860.00'], ['Okoro Print', '26 Aug', '$920.00'], ...(cu ? [['Lindqvist Studio', '19 Aug', '$640.00']] : [])].forEach(([n, d, a], i) => {
+    const ry = y + (cu ? 128 : 176) + i * 48;
     s += hr(P, x + pad, ry, w - 2 * pad, K.line);
     s += t(P, { x: x + pad, base: ry + 29, size: 16, h: n });
     s += t(P, { f: 'm', x: x + pad + Math.round((w - 2 * pad) * 0.5), base: ry + 28, size: 12, c: 'quiet', h: d });
     s += t(P, { right: x + w - pad, base: ry + 29, size: 16, h: a });
   });
-  s += hr(P, x + pad, y + 176 + 144, w - 2 * pad, K.line);
+  s += hr(P, x + pad, y + (cu ? 128 + 4 * 48 : 176 + 144), w - 2 * pad, K.line);
   s += button(P, { x: x + pad, y: y + 336, label: 'Lodge BAS', kind: 'primary', w: 128 });
   s += button(P, { x: x + pad + 144, y: y + 336, label: 'See invoices', kind: 'ring', w: 144 });
   return s;
@@ -117,7 +120,7 @@ function print(P, at) {
   s += logo(P, 'lockup', { x: x + pad, y: y + pad, h: 26, fg: K.ink });
   s += t(P, { f: 'm', right: x + w - pad, y: y + pad + 4, size: 12, c: 'quiet', h: 'Statement 0003' });
   s += t(P, { x: x + pad, y: y + 96, size: 12, c: 'quiet', h: 'Set aside, July to September' });
-  s += fig(P, { x: x + pad, y: y + 120, c: K.ink, h: '$4,180' });
+  s += fig(P, { x: x + pad, y: y + 120, c: K.ink, h: '$4,180' }).replace('data-role="money"', 'data-role="money" data-keep'); // AT2c: the one figure a customer's book keeps on the statement (data-keep: swapSample's DROP skips it), like the card's on the states page
   [['Invoiced', '$24,900.00'], ['Tax set aside', '$4,180.00'], ['Next BAS due', '28 October']].forEach(([k, v], i) => {
     const ry = y + 208 + i * 40;
     s += hr(P, x + pad, ry, w - 2 * pad, K.line);
@@ -148,17 +151,22 @@ function phone(P, R) {
   // the lit screen: the This quarter screen, rows as lines so it stays a picture
   const c0 = py + Math.round(48 * k);
   s += rect(P, { x: sx, y: c0, w: iw, h: 28, r: 14, st: `box-shadow:inset 0 0 0 1px ${K.line}` }) + t(P, { x: sx + 12, y: c0 + 6, size: 12, c: 'quiet', h: 'Search invoices' });
-  s += t(P, { x: sx, y: c0 + 44, size: 12, wt: 600, h: 'July to September' });
-  s += t(P, { f: 'd', x: sx, y: c0 + 62, size: 24, line: 32, wt: 500, ls: -0.02, c: K.money, st: TAB, h: '$4,180' }) + t(P, { x: sx + 88, y: c0 + 70, size: 12, c: 'quiet', h: 'set aside' });
-  INVOICES.forEach(([n, , a], i) => {
-    const ry = c0 + 104 + i * 36;
+  // AT2d: a customer's book draws no period, figure or caption; a fourth row takes their place and the rows start 52 px higher (r0)
+  const cu = !!P.theme.source, r0 = cu ? c0 + 52 : c0 + 104, rows = cu ? [...INVOICES, ['Lindqvist Studio', '19 Aug', '$640.00']] : INVOICES;
+  if (!cu) {
+    s += t(P, { x: sx, y: c0 + 44, size: 12, wt: 600, h: 'July to September' });
+    s += t(P, { f: 'd', x: sx, y: c0 + 62, size: 24, line: 32, wt: 500, ls: -0.02, c: K.money, st: TAB, h: '$4,180' }) + t(P, { x: sx + 88, y: c0 + 70, size: 12, c: 'quiet', h: 'set aside' });
+  }
+  rows.forEach(([n, , a], i) => {
+    const ry = r0 + i * 36;
     s += hr(P, sx, ry, iw, K.line) + t(P, { x: sx, y: ry + 10, size: 12, h: n }) + t(P, { x: sx + iw - 80, w: 80, ta: 'right', y: ry + 10, size: 12, st: TAB, h: a });
   });
-  s += hr(P, sx, c0 + 104 + 108, iw, K.line) + button(P, { x: sx, y: c0 + 104 + 128, label: 'Lodge BAS', kind: 'primary', w: 128, h: 40 });
-  // numbered pins (R.pins) mark the four parts the page's callouts name: search, figure, row, pill
+  s += hr(P, sx, r0 + rows.length * 36, iw, K.line) + button(P, { x: sx, y: r0 + rows.length * 36 + 20, label: 'Lodge BAS', kind: 'primary', w: 128, h: 40 });
+  // numbered pins (R.pins) mark the four parts the page's callouts name: search, figure, row, pill (a customer's book has no figure: three pins, numbered 1 to 3)
   if (R.pins) {
-    const mono = P.theme.fonts.mono;
-    [[sx + iw - 16, c0 + 14], [sx + iw - 12, c0 + 78], [sx + Math.round(iw / 2) + 10, c0 + 122], [sx + 144, c0 + 252]].forEach(([cx, cy], i) => {
+    const mono = P.theme.fonts.mono, pins = [[sx + iw - 16, c0 + 14], [sx + iw - 12, c0 + 78], [sx + Math.round(iw / 2) + 10, c0 + 122], [sx + 144, c0 + 252]];
+    if (cu) { pins.splice(1, 1); pins[1][1] = r0 + 18; pins[2][1] = r0 + rows.length * 36 + 40; }
+    pins.forEach(([cx, cy], i) => {
       s += rect(P, { x: cx - 12, y: cy - 12, w: 24, h: 24, r: 12, bg: G, bd: K.raised, bw: 2, st: 'display:flex;align-items:center;justify-content:center', html: `<span style="font:600 12px/1 ${mono};color:${H}">${i + 1}</span>` });
     });
   }
@@ -262,6 +270,18 @@ const RULES = {
     { key: 'clear-space', value: 'quarter', match: /\b(quarter|half|third|fifth|tenth) of (?:the symbol|its height|the symbol's height)/gi },
     { key: 'pill-height', value: '40', match: /\bpill (\d+)(?=,| high)/gi },
     { key: 'row-height', value: '48', match: /\brow (\d+)(?:,| high)/gi },
+    // SB1: the status ledger's sample rows (the clients and amounts the list pages also print), the overdue total, and the two ratios other pages repeat
+    { key: 'amount-tran', value: '9,615.50', match: /Tran Ceramics[^$]{0,40}\$([\d,]+\.\d{2})/g },
+    { key: 'amount-okoro', value: '920.00', match: /Okoro Print[^$]{0,40}\$([\d,]+\.\d{2})/g },
+    { key: 'amount-mende', value: '860.00', match: /Mende Studio[^$]{0,40}\$([\d,]+\.\d{2})/g },
+    { key: 'amount-harlow', value: '2,400.00', match: /Harlow Joinery[^$]{0,40}\$([\d,]+\.\d{2})/g },
+    { key: 'amount-pell', value: '75.20', match: /Pell and Dunn[^$]{0,40}\$([\d,]+\.\d{2})/g },
+    { key: 'amount-wicks', value: '2,018.40', match: /Wicks Bakery[^$]{0,40}\$([\d,]+\.\d{2})/g },
+    { key: 'amount-ashby', value: '312.00', match: /Ashby Cycles[^$]{0,40}\$([\d,]+\.\d{2})/g },
+    { key: 'amount-okafor', value: '1,450.00', match: /Okafor Stone[^$]{0,40}\$([\d,]+\.\d{2})/g },
+    { key: 'overdue-total', value: '10,535.50', match: /\bOverdue\s+\$([\d,]+\.\d{2})/g },
+    { key: 'ratio-action-label', value: '16.41', match: /(?:Paper 100 on Ledger 800|Action label)[^:]{0,100}?(\d+\.\d{2}):1/gi },
+    { key: 'ratio-paper-600', value: '5.78', match: /Paper 600 on Paper 50[^:]{0,40}?(\d+\.\d{2}):1/gi },
   ],
   // Every rule sentence a page prints, in one place. Pages call rule(theme, key); check 7 flags the same words typed by hand.
   say: {
@@ -273,7 +293,7 @@ const RULES = {
     markTint: 'Do not tint it with a colour outside the six.',
     clear: 'Clear space is one quarter of the symbol height.',
     money: 'The one big figure is Display, 48 on 48, Medium 500, with tabular figures.',
-    amounts: 'Amounts in lists are Geist with tabular figures, never mono.',
+    amounts: 'Amounts in lists are Geist with tabular figures, so the digits line up.',
     mono: 'Values only: hex, size, token, time',
     pill: 'The pill label is 16 px.',
     toast: 'A toast is one line.',
@@ -285,6 +305,15 @@ const RULES = {
     { re: '\\b(Ledger|Paper|Clay|Fern|Lime|Marigold)\\b', flags: '', label: 'colour names' },
     'Harlow Joinery', 'Mende Studio', 'Okoro Print', 'Priya Nair',
     { re: '\\bBAS\\b', flags: '', label: 'BAS' }, 'set aside', 'set-aside', 'lodge', 'sole trader', 'This quarter',
+    // AT2b: the sample's own faces, money, dates, durations and numbers (a customer's book carries zero slots instead, see swapSample in tokens.js)
+    'Geist',
+    { re: '\\$\\s?(?=[\\d,.]*[1-9])\\d', flags: '', label: 'sample money' }, // an all-zero format pattern ($0,000.00 on p22) is a rule, not an amount
+    { re: '\\b[1-3]?\\d (Jan(uary)?|Feb(ruary)?|Mar(ch)?|Apr(il)?|May|June?|July?|Aug(ust)?|Sep(t(ember)?)?|Oct(ober)?|Nov(ember)?|Dec(ember)?)\\b', flags: '', label: 'sample date' },
+    { re: '\\b(380\\.00|312\\.00|75\\.20|4,180|24,900|2,400|9,615\\.50)\\b', flags: '', label: 'sample amount' },
+    { re: '\\b(Jul|July) to (Sep|September)\\b', flags: '', label: 'sample quarter' },
+    { re: '\\b[1-9]\\d* days\\b', flags: '', label: 'sample duration' },
+    { re: '\\bQ[1-9] FY\\d\\d\\b', flags: '', label: 'sample fiscal quarter' },
+    { re: '\\b00[0-9][1-9]\\b', flags: '', label: 'sample invoice number' },
   ],
 };
 
@@ -363,7 +392,7 @@ export default {
       { write: 'We set aside $312', not: 'A transaction was processed', why: 'Say who did what, in the order it happened.' },
     ],
     markNote: 'A circle cut into four quarters, one filled. The filled quarter is the one already sorted.',
-    spaceRule: 'Keep the gap marked x clear on every side. It is one quarter of the symbol\'s height, and nothing sits inside it: no logo, no edge, no line of text.',
+    spaceRule: 'Keep the gap marked x clear on every side. It is one quarter of the symbol\'s height, and nothing else sits inside it.',
     spaceSymbol: 'On its own, the symbol needs the same gap, a quarter of its height, all the way round.',
     misuseNote: 'Section openers fill as many Lime quarters as the section number. Nothing else in the book does.',
     misuse: [
@@ -377,7 +406,7 @@ export default {
     harmony: 'Two neutrals, three hues and one highlight. Each colour has one job.',
     tintNote: 'A step with a token under it is the one the app uses. The other steps are for charts and hover states.',
     proportionNote: 'The same screen with each colour at its share of the area. Paper carries the page; Marigold, Fern and Clay stay small, and Lime is a sliver.',
-    faceSample: 'Set aside, then lodge. Nothing left to chase.',
+    faceSample: 'Tax set aside, BAS ready to lodge.',
     typeUse: { heading: 'July to September', standfirst: 'Your set-aside is ready, and your BAS is due on 28 October.', body: 'Quarterday sets aside tax from every invoice you send. When the quarter closes, it tells you what to lodge and by when. Nothing is added that you did not earn.', caption: 'Every digit takes the same width, so dollars stack in a column.' },
     imagery: { figure: '$4,180', type: 'One figure from the quarter, cropped by the frame.', colour: 'The six fields at the share we use them. Mostly Paper.', ui: 'The screen, drawn in code. Never a stock photo of an app.' },
     deviceNote: { what: 'The app\'s own parts: pill buttons, hairline rows, the toast and the highlight. Nothing else is drawn.', where: 'On covers, in screens and on every page that needs an action or a list.', dos: ['Pills for actions, hairlines for lists.', 'At most one highlight per page.', 'Make the result the biggest colour.'] },
@@ -409,8 +438,8 @@ export default {
     ],
     TITLES: {
       cover: 'Cover', contents: 'Index', who: 'Read me first',
-      mark: 'The quarter mark', versions: 'Lockups, one band each', space: 'Clear space and sizes', misuse: 'Six ways to break it',
-      palette: 'Six colours', system: 'Colour tokens, light and dark', pairs: 'Contrast checks', tints: 'Scales, 50 to 900', faces: 'Geist and Geist Mono',
+      mark: 'The quarter mark', versions: 'Lockups on each ground', space: 'Clear space and sizes', misuse: 'Six ways to break it',
+      palette: 'Six colours', system: 'Colour tokens, light and dark', pairs: 'Status colours', tints: 'Scales, 50 to 900', faces: 'Geist and Geist Mono',
       scale: 'Type tokens', weights: 'Figures that line up', grid: 'Space, radius and grid',
       device: 'Components at 1:1', 'type-use': 'The invoice list, annotated', states: 'The quarter in five states', money: 'Money, dates and quarters', voice: 'How the app talks', words: 'Word list',
       digital: 'The app', print: 'The quarter statement', social: 'Store listing and posts', imagery: 'Pictures: figures, fields, screens', assets: 'Assets and exports',
@@ -441,7 +470,7 @@ export default {
       versionGrounds: { light: { bg: '#FFFFFF', fg: ink }, dark: { bg: dark, fg: ground }, brand: { bg: acc, fg: onFill({ pal }, acc) } },
       misuse: { wrong: offPalette(pal, 150), wrong2: offPalette(pal, 220) },
       rules: brandRules(RULES, T, pal),
-      pagelist: { ...t.pagelist, TITLES: { ...t.pagelist.TITLES, palette: `${NUM[n]} colours`, mark: 'The mark', 'type-use': 'The item list, annotated', states: 'One card in five states', money: 'Money, dates and periods', print: 'The printed sheet', misuse: 'Ways to break it' } },
+      pagelist: { ...t.pagelist, TITLES: { ...t.pagelist.TITLES, palette: `${NUM[n]} colours`, faces: faceNames(t).title, mark: 'The mark', 'type-use': 'The item list, annotated', states: 'One card in five states', money: 'Money, dates and periods', print: 'The printed sheet', misuse: 'Ways to break it' } },
       markGrid: { ...t.markGrid, note: 'One quarter carries the highlight.' },
     };
   },

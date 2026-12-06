@@ -1,14 +1,15 @@
 // Daybook, batch P1 (Pro pages): contents, who, mark, pairs. Each page branches on theme.source: a customer's book prints its own name, colours and mark,
 // and neutral slots in place of Cold Prove's bakery sample (BUILD_SPEC section 8). Four type sizes a page at most (48, 24, 16, 13).
 // Mono only on a literal value (a time, hex, ratio or size); every word beside it is Instrument Sans. No two pages share a layout:
-// contents is a dial, who is a fact row beside a photo frame, mark shows one object large in three settings, pairs is a 6 by 6 matrix.
-import { t, frame, page, C, sv, demo, ratio, verdictWord, rect, esc, textOn, contrast, PARTS, num, lab, mix } from './tokens.js';
+// contents is a dial, who is a fact row beside a photo frame, mark shows one object large in three settings, pairs is a shelf rail with three hung status tags (SB3).
+import { t, frame, page, C, sv, demo, ratio, verdictWord, rect, esc, textOn, contrast, PARTS, num, lab, mix, hair } from './tokens.js';
 import { pages as pageList } from '../../08_v2_book/lib/pagelist.js';
 import { normalise } from '../../08_v2_book/lib/brand/palette.js';
 import { faceFor, wrap, measure } from '../../08_v2_book/lib/brand/fit.js';
+import { ico } from './pages1.js';
 
-const TITLES = { contents: 'A day, in six parts', who: 'Rested overnight, gone by two', mark: 'The mark is a bread tag', pairs: 'Which colour reads on which' };
-const NEUTRAL_TITLES = { contents: 'The book in six parts', who: 'The brand', mark: 'The mark', pairs: 'Which colour reads on which' };
+const TITLES = { contents: 'A day, in six parts', who: 'Rested overnight, gone by two', mark: 'The mark is a bread tag', pairs: 'Which colours read on a shelf tag' };
+const NEUTRAL_TITLES = { contents: 'The book in six parts', who: 'The brand', mark: 'The mark', pairs: 'Which colours read on a tag' };
 const title = (th, id) => (th.source ? NEUTRAL_TITLES[id] : TITLES[id]);
 // Anybody 800 at the wide cut runs about 44 px a character: a rough count of the lines a headline takes in w px
 const est = (s, w, k = 44) => { let n = 1, cur = 0; for (const word of s.split(' ')) { const l = (cur ? cur + 1 : 0) + word.length; if (cur && l * k > w) { n++; cur = word.length; } else cur = l; } return n; };
@@ -223,55 +224,97 @@ export const mark = page((P, g, ctx, th) => {
   return frame(P, s);
 });
 
-// ================================================================== pairs
-// 6 by 6: text colour by ground. Each cell is the ground with "Aa" in the text colour; under it the ratio (mono) and one word. A failing pair is drawn struck.
-const verdict = (r) => (r < 1.01 ? 'Same' : verdictWord(r));
+
+// ================================================================== pairs (SB3)
+// The shelf rail. Three status tags hang from one rail, each as wide as its own word. A tag is the colour role at work: the state word and its icon in the role colour,
+// the role's token and hex under a hairline. The pair table lists only the pairs drawn on this page, by role name, measured on the tag's ground (Raised).
+// A customer's book invents nothing: every colour is read from th.roles.light, the tags carry no goods and no placeholder, so the icon sits right under the hole.
+// Cold Prove's page adds goods, two times, one allergen label (printed in words) and the BAKED tag; its pair table uses the rules sheet's own colour names. A customer without a highlight colour has no folio tag on this page.
+const STATES = [
+  { k: 'success', ic: 'fresh', tok: '--success', word: 'Fresh', good: 'Baguette', note: ['Baked ', '05:40'], pair: 'Success on Raised', on: 'Fresh tag' },
+  { k: 'warning', ic: 'low', tok: '--warning', word: 'Low', good: 'Salmon pie', note: ['Baked ', '05:40'], pair: 'Warning on Raised', on: 'Low tag' },
+  { k: 'danger', ic: 'sold', tok: '--danger', word: 'Sold out', good: 'Olive and rosemary', note: ['Back tomorrow at ', '07:00'], pair: 'Danger on Raised', on: 'Sold out tag' },
+];
+const LEAD = 'Each tag gives its state as a word and an icon. The colour repeats it.';
 export const pairs = page((P, g, ctx, th) => {
-  const a4 = g.a4, br = !!th.source, m = g.margin;
-  const list = br ? pal(th).all.slice().sort((x, y) => y.share - x.share).slice(0, 6).map((c) => ({ name: c.name, hex: c.hex.toUpperCase() })) : th.colours.map((c) => ({ name: c.name, hex: c.hex }));
-  const n = list.length, lw = a4 ? 80 : 104, gx = a4 ? m + lw : 464 + lw, gy = a4 ? 216 : 112, cw = Math.floor((g.right - gx) / 6), sw = cw - 8, sh = a4 ? 56 : 48, rp = a4 ? 92 : 82;
-  const hw = a4 ? g.inner : 392;
+  const a4 = g.a4, br = !!th.source, m = g.margin, R = th.roles.light, hasHl = !br || !!pal(th).highlight;
+  const f600 = faceFor(th, 'body', 600), f400 = faceFor(th, 'body', 400), fMono = faceFor(th, 'mono', 400), fDisp = faceFor(th, 'display');
+  const ttl = title(th, 'pairs'), hw = a4 ? g.inner : 600;
+  const hl = wrap(ttl, fDisp, 48, hw, th.type.track(48)).length, headEnd = 56 + hl * 52;
   let s = head(P, th, 'pairs', hw);
-  const nm = (x) => (x.length > 12 ? x.slice(0, 11) + '.' : x);
-  // FX2b: the column heads are 16 px (a size the page already uses); on 16:9 their baseline is y96, the baseline of the headline's first line. A4 keeps 13 px heads, its pitch is tighter.
-  const hs = a4 ? 13 : 16, hy2 = a4 ? gy - 28 : 78, hn = (x) => (!a4 && x.length > 9 ? x.slice(0, 8) + '.' : nm(x));
-  s += lab(P, { x: a4 ? m : 464, y: hy2, size: hs, line: a4 ? 17 : 24, c: C.rye6, h: 'Text colour' });
-  list.forEach((c, j) => { s += lab(P, { x: gx + j * cw, y: hy2, w: sw, size: hs, line: a4 ? 17 : 24, c: C.rye, h: `on ${hn(c.name)}` }); });
-  list.forEach((fg, i) => {
-    const y = gy + i * rp;
-    s += t(P, { x: a4 ? m : 464, y: y + (sh - 17) / 2, w: lw - 8, size: 13, line: 17, wt: 600, c: C.rye, h: nm(fg.name) });
-    list.forEach((bg, j) => {
-      const x = gx + j * cw, r = contrast(fg.hex, bg.hex), w = verdict(r), fail = w === 'No', self = w === 'Same';
-      let cell = rect(P, { x, y, w: sw, h: sh, bg: bg.hex, bd: C.rye });
-      if (!self) cell += t(P, { x: x + 12, y: y + (sh - 32) / 2, size: 24, line: 32, wt: 600, c: fg.hex, h: 'Aa' });
-      if (fail) cell += rect(P, { x, y, w: sw, h: sh, html: `<svg width="${sw}" height="${sh}" viewBox="0 0 ${sw} ${sh}" style="display:block"><path d="M2 ${sh - 2}L${sw - 2} 2" stroke="${textOn(bg.hex, C.rye, C.flour)}" stroke-width="2"/></svg>` });
-      s += fail ? demo('dont', cell) : (same(fg.hex, C.jam) || same(bg.hex, C.jam)) ? demo('swatch', cell) : cell;
-      s += lab(P, { x, y: y + sh + 6, w: sw, c: C.rye, html: self ? 'Same' : `${num(P, r.toFixed(2))} ${w}` });
-    });
+
+  // ---- the tags: a width from the widest thing in each (its word, its lines, its token), never less than 152
+  // A customer's A4 page has the room (no allergen label), so its tags are taller with a bigger icon and longer cords; the footing of every tag is anchored to its bottom.
+  // A customer's tag has no goods line, so the icon starts at 44 under the hole and the tag is only as tall as icon, word and footing need (TH = 220 + icon).
+  const big = a4 && br, PAD = 28, GAP = a4 ? 24 : 40, IC = !br ? 80 : big ? 112 : 96, CORD = big ? 64 : br ? 48 : 40, TH = !br ? 352 : 220 + IC, ICY = br ? 44 : 76;
+  const soldRole = !br ? ', warm grey' : '';   // Cold Prove's Sold out is the danger token mapped to a warm grey; say so beside the token
+  const tags = STATES.map((st) => {
+    const hex = R[st.k].toUpperCase(), role = st.k === 'danger' ? soldRole : '';
+    const lines = br ? [] : [measure(st.good, f600, 16), measure(st.note.join(''), f400, 16)];
+    const w = Math.ceil(Math.max(measure(st.word, f600, 48), ...lines, measure(st.tok, fMono, 13) + (role ? measure(role, f400, 13) : 0), measure(hex, fMono, 13), 72) / 2) * 2 + 2 * PAD;
+    return { ...st, hex, role, w: Math.max(w, big ? 184 : 152) };
   });
-  // the key: what the four words mean
-  const kx = m, ky = a4 ? hw && 176 : 56 + est(title(th, 'pairs'), hw) * 52 + 32;
-  if (!a4) {
-    // FX2b: legend at 16 px. The ranges are prose, so the numerals are Instrument Sans with tabular figures (mono is for the hex and the ratio results).
-    const rows = [['AAA', '7 and over. Any text.'], ['AA', '4.5 to 7. Body text.'], ['Large', '3 to 4.5, at 24 px and over.'], ['No', 'Under 3. Struck, and never used.']];
-    rows.forEach(([k, v], i) => { s += lab(P, { x: kx, y: ky + i * 24, size: 16, line: 24, c: C.rye, h: k }) + lab(P, { x: kx + 64, y: ky + i * 24, size: 16, line: 24, c: C.rye, wt: 400, st: 'font-variant-numeric:tabular-nums;', h: v }); });
+  const tagsW = tags.reduce((n, x) => n + x.w, 0) + GAP * (tags.length - 1);
+
+  // ---- above the rail: the lead (customer) or the allergen label (Cold Prove)
+  // 16:9 customer: the lead sits in the right column at the top, and the pair table hangs from the rail's line under it, so the column reads as one block
+  const x0 = a4 ? m + Math.floor((g.inner - tagsW) / 2) : m + 24, txW = x0 + tagsW + 72;
+  const lw = a4 ? g.inner : br ? g.right - txW : 532, lx = a4 ? m : g.right - lw;
+  let railY;
+  if (br) {
+    const n = wrap(LEAD, f400, 24, lw).length;
+    s += t(P, { x: lx, y: a4 ? headEnd + 32 : 56, w: lw, size: 24, line: 32, c: C.rye, st: 'text-wrap:balance;', h: LEAD });
+    railY = a4 ? headEnd + 32 + n * 32 + 64 : Math.max(248, headEnd + 72);
+  } else {
+    const ly = a4 ? headEnd + 24 : 56, lh = a4 ? 104 : 156;
+    s += rect(P, { x: lx, y: ly, w: lw, h: lh, bg: R.raised, bd: R.text });
+    s += t(P, { x: lx + 24, y: ly + 24, w: lw - 48, size: 24, line: 32, wt: 600, c: R.text, h: 'Contains gluten, sesame.' });
+    s += t(P, { x: lx + 24, y: ly + 56, w: lw - 48, size: 24, line: 32, c: R.text, h: 'May contain tree nuts.' });
+    s += a4 ? lab(P, { right: lx + lw - 24, y: ly + 66, c: C.rye6, h: 'Allergens are printed in words, in the text colour.' }) : lab(P, { x: lx + 24, y: ly + lh - 24 - 17, w: lw - 48, c: C.rye6, h: 'Allergens are printed in words, in the text colour.' });
+    railY = a4 ? ly + lh + 24 : 248;
   }
-  // below: Rye 600 and the three status tokens, on both grounds
-  const sy = a4 ? gy + 6 * rp + 24 : ky + 4 * 24 + 36, nameC = br ? 'Soft text' : 'Rye 600';
-  const sec = [[nameC, C.rye6], ['Fresh', C.fresh], ['Low', C.low], ['Sold out', C.sold]], grounds = [[br ? 'ground' : 'Fridge', C.fridge], [br ? 'light' : 'Flour', C.flour]];
-  const tw = a4 ? g.inner : 392, col0 = a4 ? 200 : 112, colW = (tw - col0) / 2;
-  s += rect(P, { x: m, y: sy, w: tw, h: 1, bg: C.rye, cls: 'hl' });
-  // FX2b: the heading (24) is the larger of the two; the row labels stay 16.
-  s += t(P, { x: m, y: sy + 8, size: 24, line: 32, wt: 600, c: C.rye, h: 'Secondary text and status' });
-  grounds.forEach(([gn, gc], j) => { s += lab(P, { x: m + col0 + j * colW, y: sy + 48, c: C.rye6, h: `On ${gn}` }); });
-  sec.forEach(([nmx, hex], i) => {
-    const y = sy + 72 + i * (a4 ? 44 : 40);
-    s += t(P, { x: m, y: y + 4, size: 16, line: 24, wt: 600, c: C.rye, h: nmx });
-    grounds.forEach(([, gc], j) => {
-      const x = m + col0 + j * colW, r = contrast(hex, gc);
-      s += rect(P, { x, y, w: 56, h: 32, bg: gc, bd: C.rye }) + t(P, { x: x + 8, y: y + 4, size: 16, line: 24, wt: 600, c: hex, h: 'Aa' });
-      s += lab(P, { x: x + 68, y: y + 7.5, c: C.rye, html: `${num(P, r.toFixed(2))} ${verdictWord(r)}` });
-    });
+
+  // ---- the rail, the cords and the tags
+  const ty = railY + CORD;
+  s += rect(P, { x: m, y: railY, w: a4 ? g.inner : tagsW + 48, h: 6, bg: R.text });
+  let x = x0;
+  tags.forEach((tg) => {
+    const col = R[tg.k], cx = x + tg.w / 2, wy = ICY + IC + (br ? 16 : 12);
+    s += rect(P, { x, y: ty, w: tg.w, h: TH, bg: R.raised, bd: R.text });
+    s += rect(P, { x: cx - 12, y: ty + 14, w: 24, h: 12, bg: P.ground, bd: R.text });
+    s += rect(P, { x: cx - 1, y: railY + 6, w: 2, h: ty + 20 - railY - 6, bg: R.text });   // the cord runs down to the hole
+    // Cold Prove's goods name sits under the hole, above the icon; a customer's tag has none, so its icon starts there
+    if (!br) s += t(P, { x: x + PAD, y: ty + 44, size: 16, line: 24, wt: 600, c: R.text, h: tg.good });
+    s += rect(P, { x: x + PAD, y: ty + ICY, w: IC, h: IC, html: ico(tg.ic, IC, col, 1.1) });
+    s += t(P, { x: x + PAD, y: ty + wy, size: 48, line: 52, wt: 600, c: col, h: tg.word });
+    if (!br) s += t(P, { x: x + PAD, y: ty + wy + 56, size: 16, line: 24, c: R.textSoft, html: `${esc(tg.note[0])}${num(P, tg.note[1])}` });
+    s += rect(P, { x: x + PAD, y: ty + TH - 76, w: tg.w - 2 * PAD, h: 1, bg: R.border, cls: 'hl' });
+    s += tg.role ? t(P, { x: x + PAD, y: ty + TH - 62, size: 13, line: 17, wt: 400, c: R.text, html: `${num(P, tg.tok)}${esc(tg.role)}` }) : t(P, { f: 'm', x: x + PAD, y: ty + TH - 62, size: 13, line: 17, c: R.text, h: tg.tok });
+    s += t(P, { f: 'm', x: x + PAD, y: ty + TH - 40, size: 13, line: 17, c: R.textSoft, h: tg.hex });
+    x += tg.w + GAP;
   });
-  return frame(P, s);
+
+  // ---- the pair table: only the pairs drawn above, named by role, measured on the ground they sit on
+  const hlOn = contrast(C.jam, P.ground) >= 3, hlFill = hlOn ? C.jam : C.rye, hlInk = hlOn ? C.flour : P.ground;
+  // Cold Prove's rows carry the rules sheet's own names (Sold out on Flour, Rye on Flour); a customer's carry the role names
+  const sheet = th.rules && th.rules.neutrals, sn = (i, role) => (!br && sheet && sheet[i] ? sheet[i].name : role);
+  const rows = [...STATES.map((st, i) => [sn(i, st.pair), st.on, R[st.k], R.raised]), [br ? 'Text on Raised' : 'Rye on Flour', 'Token lines', R.text, R.raised], [br ? 'Soft text on Raised' : 'Rye 600 on Flour', br ? 'Hex lines' : 'Hex and time lines', R.textSoft, R.raised]];
+  if (hasHl) rows.push([br ? (hlOn ? 'Tag text on Highlight' : 'Tag text on Text') : (hlOn ? 'Flour on Jam' : 'Fridge on Rye'), 'Folio tag', hlInk, hlFill]);
+  const tx = a4 ? m : txW, tw = g.right - tx, ty2 = a4 ? ty + TH + (big ? 64 : 28) : br ? railY : ty;
+  // The first hairline sits 40 (A4) or 67 (16:9, under the column heads) below the table's title, and each row's text is centred between two hairlines.
+  // A4: the last row stops clear of the foot band (a customer's by the live bottom, Cold Prove's 48 above the BAKED tag); 16:9 customer: the table stops with the tags.
+  // a book with a highlight colour has the folio tag in the foot band: the last row ends 40 above it
+  const hy0 = ty2 + (a4 ? 40 : 67), tagTop = (a4 ? g.footBase : g.footY) - 48, lastRaw = a4 ? (big ? g.liveBottom - 33 : g.footBase - 108) : br ? ty + TH - 17 : 0;
+  const last = br && hasHl ? Math.min(lastRaw, tagTop - 57) : lastRaw;
+  const fit = Math.floor((last - hy0 + 8.5) / (rows.length - 0.5));
+  const pitch = a4 ? Math.max(28, Math.min(big ? 60 : 40, fit)) : br ? Math.max(32, Math.min(52, fit)) : 32, top = hy0 + Math.round((pitch - 17) / 2);
+  const c1 = a4 ? 240 : 176, c2 = a4 ? 240 : 140;
+  s += t(P, { x: tx, y: ty2, size: 16, line: 24, wt: 600, c: C.rye, h: 'Pairs on this page' });
+  if (!a4) s += lab(P, { x: tx, y: ty2 + 40, wt: 400, c: C.rye6, h: 'Pair' }) + lab(P, { x: tx + c1, y: ty2 + 40, wt: 400, c: C.rye6, h: 'Drawn on' }) + lab(P, { x: tx + c1 + c2, y: ty2 + 40, wt: 400, c: C.rye6, h: 'Ratio' });
+  rows.forEach(([nm, on, fg, bg], i) => {
+    const y = top + i * pitch, r = contrast(fg, bg);
+    s += hair(P, tx, y - Math.round((pitch - 17) / 2), tw);
+    s += lab(P, { x: tx, y, c: C.rye, h: nm }) + lab(P, { x: tx + c1, y, wt: 400, c: C.rye, h: on }) + lab(P, { x: tx + c1 + c2, y, c: C.rye, html: `${num(P, r.toFixed(2))} ${verdictWord(r)}` });
+  });
+  return frame(P, s, hasHl ? {} : { tag: false });
 });

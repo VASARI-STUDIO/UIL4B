@@ -129,7 +129,7 @@ const SECTIONS = [
 ];
 const TITLES = {
   cover: 'Cold Prove', contents: 'A day, in six parts', who: 'Rested overnight, gone by two', mark: 'The mark is a bread tag',
-  palette: 'Six colours, Jam is the tag', pairs: 'Which colour reads on which', 'bake-scale': 'Crust follows the clock', type: 'Anybody leads, sans reads', 'type-roles': 'Type, set as it is used',
+  palette: 'Six colours, Jam is the tag', pairs: 'Which colours read on a shelf tag', 'bake-scale': 'Crust follows the clock', type: 'Anybody leads, sans reads', 'type-roles': 'Type, set as it is used',
   space: 'Space around the mark', misuse: 'Spoiling the mark and tag', cabinet: 'Fresh, low, sold out', allergens: 'What is in each loaf', tag: 'Baked, then best before',
   bags: 'One ink on the bag', boxes: 'The box, cut and folded', trays: 'The bake sheet at 05:00', 'menu-board': 'Today’s board', cups: 'Cups and sleeves', signs: 'Four signs for the counter',
   receipt: 'The receipt, 80 mm wide', window: 'Hours on the glass', uniform: 'Aprons, tees, name badges', socials: 'Sold out is a post', preorder: 'Order ahead for tomorrow',

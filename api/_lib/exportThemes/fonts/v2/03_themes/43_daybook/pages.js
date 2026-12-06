@@ -11,7 +11,7 @@ import { uniform, preorder, newsletter, photos } from './pages7.js';
 import { rules, files, contact } from './pages8.js';
 
 export const PARTS_NEUTRAL = { titles: {
-  cover: 'Cover', contents: 'The book in six parts', who: 'The brand', mark: 'The mark', palette: 'The brand colours', pairs: 'Which colour reads on which', 'bake-scale': 'Five steps of one colour',
+  cover: 'Cover', contents: 'The book in six parts', who: 'The brand', mark: 'The mark', palette: 'The brand colours', pairs: 'Which colours read on a tag', 'bake-scale': 'Five steps of one colour',
   type: 'The typefaces', 'type-roles': 'Type, set as it is used', space: 'Space around the mark', misuse: 'Ways to spoil the mark', cabinet: 'Status labels', allergens: 'Allergens', tag: 'The folio tag',
   bags: 'Bags', boxes: 'Boxes', trays: 'Production sheets', 'menu-board': 'The menu board', cups: 'Cups and sleeves', signs: 'Signs', receipt: 'The receipt', window: 'The window', uniform: 'Uniform',
   socials: 'Posts', preorder: 'Ordering ahead', newsletter: 'The email', photos: 'Photographs and their words', rules: 'The rules sheet', files: 'Files and formats', contact: 'Questions before a print run',

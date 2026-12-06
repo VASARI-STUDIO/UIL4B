@@ -1,14 +1,20 @@
 // Foundry page layouts: every content page is an app screen (PLAN 2.1 and 4). A rail of the section's pages sits in c 0-2 (x 48 to 332),
 // the content sits in white panels in c 3-11 (x 348 to 1232), a pill carries the folio, no head hairline, no foot hairline.
 // A4 has no room for a rail: the lockup and breadcrumb sit in a top bar and the panels run the full measure.
-import { kit, frame, t, rect, hr, pill, button, logo, logoHtml, logoIn, kv, esc, textOn } from '../../08_v2_book/lib/blocks.js';
+import { kit, frame, t as t0, rect, hr, pill, button, logo, logoHtml, logoIn, kv, esc, textOn } from '../../08_v2_book/lib/blocks.js';
 import { pages as pageList } from '../../08_v2_book/lib/pagelist.js';
 import { contrast, ratioText, oklchText, ramp, verdict, oklch } from '../../08_v2_book/lib/tones.js';
-import { C as C0, tk, sharePct, onFill } from './tokens.js';
+import { C as C0, tk, sharePct, onFill, faceNames } from './tokens.js';
 import { col as sheet, rule, money as moneyOf } from '../../08_v2_book/lib/rules.js';
-import { fitDisplay, fitName, faceFor } from '../../08_v2_book/lib/brand/fit.js';
+import { fitDisplay, fitName, faceFor, measure, wrap } from '../../08_v2_book/lib/brand/fit.js';
+import { lineParts } from '../../08_v2_book/lib/brand/adapter.js';
+import { layout as brandLayout } from '../../08_v2_book/lib/brand/logo.js';
+// AT2d: a customer's headline highlight arrives from the brand adapter with a background and no text colour, so the ink showed on the fill (dark on Northbridge's blue); it takes the book's highlight ink
+const lineHi = (theme, html) => (theme.source ? html.replace(/(<span (?:data-role="highlight" )?style="background:[^;"]+;)(?!color)/g, `$1color:${tk(theme).markerInk};`) : html);
 // BL1a2: C is Quarterday's own colour set. A customer's book (theme.source) draws the same pages in its own colours: the sample ink,
 // ground, hairline and highlight become the brand's. index.js calls setBrandColours(theme) before every page, divider and hook.
+// AT1: wrapped text of 16 px and up sets with text-wrap:pretty, so a paragraph never ends on a lone word (a block's own st still wins)
+const t = (P, o) => (o.w != null && (o.size ?? 16) >= 16 ? t0(P, { ...o, st: 'text-wrap:pretty;' + (o.st || '') }) : t0(P, o));
 let C = C0;
 export function setBrandColours(theme) {
   if (!theme.source) { C = C0; return; }
@@ -190,7 +196,7 @@ const lines = page((P, B, a4, ctx, theme) => {
   const rh = a4 ? 96 : 112, y0 = a4 ? B.y + 56 + 2 * (ds + 8) + 40 : B.y + 296, cardH = a4 ? y0 + 2 * rh + 32 - B.y : B.h;
   s += pnl(P, B.x, B.y, B.w, cardH, { r: 26 });
   s += t(P, { x: X, y: B.y + 32, size: 12, c: 'quiet', h: 'Primary line' });
-  s += t(P, { f: 'd', x: X, y: B.y + 56, w: W, size: ds, line: ds + 8, html: bd.lineHtml });
+  s += t(P, { f: 'd', x: X, y: B.y + 56, w: W, size: ds, line: ds + 8, html: lineHi(theme, bd.lineHtml) });
   bd.supports.forEach((x, i) => {
     const y = y0 + i * rh;
     s += hr(P, X, y, W, C.line);
@@ -305,10 +311,18 @@ const space = page((P, B, a4, ctx, theme) => {
   const X = B.x + 32, W = B.w - 64, hh = a4 ? 96 : 80, xx = hh / 4, y1 = B.y + 32, LN = LINE(P); let s = '';
   const sq = (pos, n) => `<div class="a" style="${pos};width:${n}px;height:${n}px;background:${P.T.wash};display:flex;align-items:center;justify-content:center;font:12px ${theme.fonts.mono};color:${P.T.quiet}">x</div>`;
   const box = (x, y, inner, n, iw, ih) => `<div class="a" style="left:${x}px;top:${y}px;box-sizing:content-box;padding:${n}px;border:1px solid ${LN}">${sq('left:0;top:0', n)}${sq('right:0;top:0', n)}${sq('left:0;bottom:0', n)}${sq('right:0;bottom:0', n)}<div style="box-sizing:content-box;width:${iw}px;height:${ih}px;border:1px solid ${LN};display:flex;align-items:center">${inner}</div></div>`;
-  s += box(X, y1, logoHtml(P, 'lockup', { h: hh, fg: C.ledger, id: 'sp' }), xx, hh * 5, hh);
-  const cy = y1 + hh + 2 * xx + 4 + 16;
+  // AT2: a customer's name can be far wider than the 5 x height box. Measure the lockup (lib/brand/logo.js shrinks, then wraps the name) and widen the box to it,
+  // never past the room left of the sizes column. Logo artwork is not book type, so it carries data-nocheck like the letter marks.
+  let iw = hh * 5, ih = hh, lock = logoHtml(P, 'lockup', { h: hh, fg: C.ledger, id: 'sp' });
+  const tx = a4 ? X : B.x + B.w - 32 - 260, tw = a4 ? W : 260;
+  if (theme.source) {
+    const room = (a4 ? X + W : tx - 32) - X - 2 * xx - 2, nat = brandLayout(P, 'lockup', { h: hh, fg: C.ledger, id: 'sp' }), lk = nat.w <= room ? nat : brandLayout(P, 'lockup', { h: hh, fg: C.ledger, id: 'sp', maxW: room });
+    iw = Math.max(hh * 5, Math.min(room, Math.ceil(lk.w))); ih = Math.max(hh, Math.ceil(lk.h)); lock = `<span data-nocheck style="display:contents">${lk.html}</span>`;
+  }
+  s += box(X, y1, lock, xx, iw, ih);
+  const cy = y1 + ih + 2 * xx + 4 + 16;
   s += body(P, { x: X, y: cy, w: a4 ? W : 480, h: theme.brand.spaceRule });
-  const tx = a4 ? X : B.x + B.w - 32 - 260, tw = a4 ? W : 260, ty = a4 ? cy + 96 : y1;
+  const ty = a4 ? cy + 96 : y1;
   s += t(P, { x: tx, y: ty, size: 12, c: 'quiet', h: 'Minimum sizes, true size' });
   const rows = [['Symbol, screen', '16 px'], ['Symbol, print', '5 mm'], ['Lockup, screen', '24 px tall'], ['Lockup, print', '8 mm tall']];
   s += kv(P, { x: tx, y: ty + 24, w: tw, rows });
@@ -319,8 +333,18 @@ const space = page((P, B, a4, ctx, theme) => {
   const my = a4 ? sy + sh + 2 * q + 4 + 40 : B.y + B.h - 96 - 32 + 0;
   s += t(P, { x: tx, y: a4 ? my : sy, size: 12, c: 'quiet', h: 'True size' });
   const by = (a4 ? my : sy) + 32;
-  s += logo(P, 'symbol', { x: tx, y: by, h: 16, fg: C.ledger, id: 's16' }) + logo(P, 'symbol', { x: tx + 48, y: by, h: 24, fg: C.ledger, id: 's24' }) + logo(P, 'lockup', { x: tx + 104, y: by, h: 24, fg: C.ledger, id: 'l24' });
-  [[0, '16 px'], [48, '24 px'], [104, 'Lockup, 24 px tall']].forEach(([dx, lb]) => { s += t(P, { f: 'm', x: tx + dx, y: by + 36, size: 12, c: 'quiet', h: lb }); });
+  s += logo(P, 'symbol', { x: tx, y: by, h: 16, fg: C.ledger, id: 's16' }) + logo(P, 'symbol', { x: tx + 48, y: by, h: 24, fg: C.ledger, id: 's24' });
+  // AT2: the true-size lockup sits beside the symbols when its measured width fits the column, else on its own row beneath (a long name, wrapped to the column)
+  const right = a4 ? X + W : B.x + B.w - 32;
+  let lx = tx + 104, ly = by, l24 = logo(P, 'lockup', { x: lx, y: ly, h: 24, fg: C.ledger, id: 'l24' });
+  if (theme.source) {
+    const nat = brandLayout(P, 'lockup', { h: 24, fg: C.ledger, id: 'l24' });
+    if (lx + nat.w > right) { lx = tx; ly = by + 72; }
+    const lk = brandLayout(P, 'lockup', { h: 24, fg: C.ledger, id: 'l24', maxW: right - lx });
+    l24 = `<div data-nocheck class="a lg" style="left:${lx}px;top:${ly}px">${lk.html}</div>`;
+  }
+  s += l24;
+  [[0, '16 px', by], [48, '24 px', by], [lx - tx, 'Lockup, 24 px tall', ly]].forEach(([dx, lb, yy]) => { s += t(P, { f: 'm', x: tx + dx, y: yy + 36, size: 12, c: 'quiet', h: lb }); });
   return s;
 });
 
@@ -370,15 +394,18 @@ const palette = page((P, B, a4, ctx, theme) => {
       s += t(P, { f: 'm', x: x + 16, y: y + 320, size: 12, c: 'quiet', h: hueChroma(c.hex) });
     });
   } else {
+    // AT2: one column of 128 pitch holds six colours above the share panel (y 920). A palette of seven or more runs in two columns, the pitch set by the rows, so the cards never reach the panel
+    const cols = cs.length > 6 ? 2 : 1, rows = Math.ceil(cs.length / cols), pitch = Math.min(cols > 1 ? 140 : 128, Math.floor((904 - 96 + 12) / rows)), cwid = (B.w - (cols - 1) * 16) / cols;
+    const sw = cols > 1 ? 112 : 207, tx = cols > 1 ? 128 : 232, jo = cols > 1 ? 16 : 0;
     cs.forEach((c, i) => {
-      const y = 96 + i * 128;
-      s += pnl(P, B.x, y, B.w, 116, { r: 12 });
-      s += swatch(c, { x: B.x + 1, y: y + 1, w: 207, h: 114 });
-      s += t(P, { x: B.x + 232, y: y + 10, size: 16, wt: 500, h: c.name });
-      s += t(P, { x: B.x + 232, y: y + 32, size: 12, c: 'quiet', html: rule(theme, `job.${c.name}`) });
-      s += t(P, { f: 'm', x: B.x + 232, y: y + 56, size: 12, h: tokenOf(c) });
-      s += t(P, { f: 'm', x: B.x + 232, y: y + 74, size: 12, h: c.hex.toUpperCase() });
-      s += t(P, { f: 'm', x: B.x + 232, y: y + 92, size: 12, c: 'quiet', h: hueChroma(c.hex) });
+      const x = B.x + (i % cols) * (cwid + 16), y = 96 + Math.floor(i / cols) * pitch, tw = cwid - tx - 16;
+      s += pnl(P, x, y, cwid, pitch - 12, { r: 12 });
+      s += swatch(c, { x: x + 1, y: y + 1, w: sw, h: pitch - 14 });
+      s += t(P, { x: x + tx, y: y + 10, size: 16, wt: 500, h: c.name });
+      s += t(P, { x: x + tx, y: y + 32, size: 12, c: 'quiet', ...(cols > 1 ? { w: tw } : {}), html: rule(theme, `job.${c.name}`) });
+      s += t(P, { f: 'm', x: x + tx, y: y + 56 + jo, size: 12, h: tokenOf(c) });
+      s += t(P, { f: 'm', x: x + tx, y: y + 74 + jo, size: 12, h: c.hex.toUpperCase() });
+      s += t(P, { f: 'm', x: x + tx, y: y + 92 + jo, size: 12, c: 'quiet', h: hueChroma(c.hex) });
     });
   }
   const sy = a4 ? 920 : 472, sh = a4 ? 128 : 176, X = B.x + 32, W = B.w - 64;
@@ -493,31 +520,145 @@ const wheel = page((P, B, a4, ctx, theme) => {
   return s;
 });
 
+// SB1: the status page. Not a contrast matrix: the invoice ledger shows each status role on the object that carries it (a word, an icon and the
+// colour), and a small table lists only the pairs the page draws. Quarterday draws its own sample invoices; a customer's book (theme.source) draws
+// the same grid with empty rows, coloured from theme.roles.light (lib/brand/palette.js rolesFrom always resolves success, warning and danger).
+// invoice sample data: number, client, due date, amount (dates and amounts reuse the rows the other pages print)
+const LEDGER = [
+  { key: 'danger', name: 'Overdue', role: 'Danger', icon: 'alert', rows: [['0031', 'Tran Ceramics', '14 Aug', '$9,615.50'], ['0034', 'Okoro Print', '26 Aug', '$920.00']] },
+  { key: 'warning', name: 'Due soon', role: 'Warning', icon: 'clock', rows: [['0039', 'Mende Studio', '03 Sep', '$860.00']] },
+  { key: 'quiet', name: 'Draft', role: 'Quiet', icon: 'draft', rows: [['0045', 'Harlow Joinery', '12 Sep', '$2,400.00'], ['0046', 'Pell and Dunn', '19 Sep', '$75.20']] },
+  { key: 'success', name: 'Paid', role: 'Success', icon: 'tick', rows: [['0023', 'Wicks Bakery', '29 Jul', '$2,018.40'], ['0019', 'Ashby Cycles', '17 Jul', '$312.00'], ['0012', 'Okafor Stone', '02 Jul', '$1,450.00']] },
+];
+const dollars = (n) => `$${n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+// 16 px glyphs, one shape per status so the colour is never the only cue: triangle, clock, dashed ring, tick. `unset` is a plain 1 px ring.
+const glyph = (kind, c, unset, px = 16) => {
+  const a = `fill="none" stroke="${c}" stroke-width="${+(((1.5 + (px - 16) * 0.04) * 16) / px).toFixed(3)}" stroke-linecap="round" stroke-linejoin="round"`;
+  const inner = unset ? `<circle cx="8" cy="8" r="6.2" fill="none" stroke="${c}" stroke-width="1"/>` : {
+    alert: `<path d="M8 2.4 14.2 13.4H1.8Z" ${a}/><path d="M8 6.6v3" ${a}/><circle cx="8" cy="11.5" r=".9" fill="${c}"/>`,
+    clock: `<circle cx="8" cy="8" r="6.2" ${a}/><path d="M8 4.8V8l2.2 1.4" ${a}/>`,
+    draft: `<circle cx="8" cy="8" r="6.2" ${a} stroke-dasharray="2.3 2.5"/>`,
+    tick: `<circle cx="8" cy="8" r="6.2" ${a}/><path d="M5.2 8.2 7.2 10.2 10.9 6" ${a}/>` }[kind];
+  return `<svg width="${px}" height="${px}" viewBox="0 0 16 16">${inner}</svg>`;
+};
+
 const pairs = page((P, B, a4, ctx, theme) => {
-  const cs = theme.colours, n = cs.length, X = B.x + 32, W = B.w - 64, x0 = X + (a4 ? 72 : 80), gap = 8, top = B.y + 72, cw = Math.floor((W - (a4 ? 72 : 80) - (n - 1) * gap) / n);
-  const rh = Math.floor((B.h - 72 - 16 - (n - 1) * gap) / n); let s = '';
-  const isLime = (c) => c.hex.toLowerCase() === theme.marker.toLowerCase();
-  // the reading key sits above the grid, where the eye starts
-  s += t(P, { x: X, y: B.y + 20, size: 12, c: 'quiet', h: 'Text colour down, ground across' });
-  cs.forEach((c, j) => { s += t(P, { x: x0 + j * (cw + gap), y: B.y + 48, w: cw, size: 12, c: 'quiet', h: c.name }); });
-  cs.forEach((fgc, i) => {
-    const y = top + i * (rh + gap);
-    s += t(P, { x: X, y: y + 8, w: 72, size: 12, c: 'quiet', h: fgc.name });
-    cs.forEach((bgc, j) => {
-      const x = x0 + j * (cw + gap), same = i === j, r = contrast(fgc.hex, bgc.hex), tn = textOn(bgc.hex, theme.inkDark, theme.inkLight);
-      let cell = rect(P, { x, y, w: cw, h: rh, bg: bgc.hex, bd: edge(bgc.hex), r: 8 });
-      if (same) cell += t(P, { x: x + 12, y: y + 12, size: 12, c: tn, h: 'Same colour' });
-      else {
-        cell += t(P, { f: 'd', x: x + 12, y: y + (a4 ? 8 : 4), size: 24, line: 32, ls: 0, c: fgc.hex, h: 'Aa' });
-        cell += t(P, { f: 'm', x: x + 12, base: y + rh - 28, size: 12, c: tn, h: ratioText(fgc.hex, bgc.hex) });
-        cell += t(P, { x: x + 12, base: y + rh - 12, w: cw - 16, size: 12, c: tn, h: verdict(r) });
+  const R = theme.roles.light, brand = !!theme.source, tab = 'font-variant-numeric:tabular-nums', g = P.g;
+  const L = g.margin, W = g.right - g.margin, soft = R.textSoft, line = R.border;
+  const ico = (x, y, kind, c, unset) => rect(P, { x, y, w: 16, h: 16, html: glyph(kind, c, unset) });
+  let s = '';
+  // the pairs this page draws, measured by the kit's own function on the surface they sit on
+  const S = (n) => sheet(theme, n);
+  const rows = brand
+    ? [['Text', R.text, R.raised, 'Body text', 'Raised'], ['Text soft', R.textSoft, R.raised, 'Secondary text and tokens', 'Raised'],
+       ['Action label', R.actionLabel, R.action, 'Button label', 'Action']].map(([n, f, b, u, bn]) => ({ name: `${n} on ${bn}`, used: u, ratio: ratioText(f, b) }))
+    : [['Paper 900', 'Paper 50', 'Client, amount'], ['Paper 700', 'Paper 50', 'Due date'], ['Paper 600', 'Paper 50', 'Draft status'], ['Fern 600', 'Paper 50', 'Paid'],
+       ['Marigold 600', 'Paper 50', 'Due soon'], ['Clay 600', 'Paper 50', 'Overdue'], ['Paper 100', 'Ledger 800', 'Button label']].map(([f, b, u]) => ({ name: `${f} on ${b}`, used: u, ratio: ratioText(S(f), S(b)) }));
+  const n = rows.length;
+  // SB4: a customer's book has no invoices to list, so a ledger of empty rows reads as a blank form. It draws each state once instead, as a band on the
+  // raised surface in the ledger's proportions (2 : 1 : 2 : 3, the sample's rows per band, so no rows): icon, the state word large in its colour, its
+  // token and hex (Mono, literal values) and its measured ratio on Raised. The three pairs the bands do not show sit in one compact strip or table below.
+  if (brand) {
+    const u = a4 ? 72 : 52, bg = a4 ? 16 : 8, units = [2, 1, 2, 3], top0 = a4 ? 208 : 144;
+    s += t(P, { f: 'd', x: L, y: a4 ? 112 : 96, w: a4 ? 400 : W, size: 28, line: 32, wt: 500, c: R.text, st: 'text-wrap:balance', h: 'Four list states, each with its own colour' });
+    let by = top0;
+    LEDGER.forEach((grp, i) => {
+      const bh = units[i] * u, col = R[grp.key], ic = 16 + 16 * units[i], mid = by + bh / 2;
+      s += rect(P, { x: L, y: by, w: W, h: bh, bg: R.raised, bd: line, r: 12 });
+      s += rect(P, { x: L + 24 + (64 - ic) / 2, y: mid - ic / 2, w: ic, h: ic, html: glyph(grp.icon, col, false, ic) });
+      s += t(P, { f: 'd', x: L + 104, y: mid - 20, size: 38, line: 40, wt: 500, c: col, h: grp.name });
+      const token = `--${grp.key}&nbsp;&nbsp;${col.toUpperCase()}`, ratio = ratioText(col, R.raised);
+      const rat = `<span style="font-size:12px;font-weight:400;color:${soft}">on Raised</span>&nbsp;&nbsp;${ratio}`;
+      if (a4) {
+        s += t(P, { f: 'm', right: L + W - 24, y: mid - 20, size: 12, c: soft, html: token });
+        s += t(P, { right: L + W - 24, y: mid - 2, wt: 600, c: R.text, st: tab, html: rat });
+      } else {
+        s += t(P, { f: 'm', x: L + W - 24 - 392, y: mid - 8, size: 12, c: soft, html: token });
+        s += t(P, { right: L + W - 24, y: mid - 12, wt: 600, c: R.text, st: tab, html: rat });
       }
-      // a pair is a specimen, not a use of the colour: the Lime row and column are wrapped so the highlight count stays at the page's own
-      s += isLime(fgc) || isLime(bgc) ? `<div data-rule-demo="pair">${cell}</div>` : cell;
+      by += bh + bg;
     });
+    if (!a4) {
+      const sy = by + 4, cwid = Math.floor(W / n);
+      s += hr(P, L, sy, W, line);
+      rows.forEach((r, i) => {
+        const x = L + i * cwid;
+        s += t(P, { x, y: sy + 8, size: 12, wt: 500, c: R.text, h: r.name }) + t(P, { x, y: sy + 24, size: 12, c: soft, h: r.used }) + t(P, { x, y: sy + 40, wt: 600, c: R.text, st: tab, h: r.ratio });
+      });
+    } else {
+      const py = by + 16, c0 = L + 300, c1 = L + W, pr = 40;
+      ['Pair', 'Used on', 'Ratio'].forEach((h, i) => { const o = { y: py + 8, size: 12, wt: 500, c: soft, h }; s += i === 2 ? t(P, { ...o, right: c1 }) : t(P, { ...o, x: i ? c0 : L }); });
+      rows.forEach((r, i) => {
+        const ry = py + 32 + i * pr;
+        s += hr(P, L, ry, W, line) + t(P, { x: L, y: ry + (pr - 16) / 2, size: 12, wt: 500, c: R.text, h: r.name }) + t(P, { x: c0, y: ry + (pr - 16) / 2, size: 12, c: soft, h: r.used }) + t(P, { right: c1, y: ry + (pr - 24) / 2, wt: 600, c: R.text, st: tab, h: r.ratio });
+      });
+      s += hr(P, L, py + 32 + n * pr, W, line);
+    }
+    return s;
+  }
+  // geometry. Wide: headline left, total right, ledger, pair strip. A4 keeps the same order; the pair table turns vertical.
+  const hdr = a4 ? 40 : 32, rh = a4 ? 56 : 36, gap = a4 ? 16 : 12, top = a4 ? 208 : 200, pad = a4 ? 12 : 16;
+  const cw = a4 ? [100, 178, 100, 120, 200] : [140, 340, 160, 200, 344];
+  const cx = cw.reduce((acc, w, i) => [...acc, acc[i] + w], [L]);
+  // headline and the overdue total
+  const head = brand ? 'Four list states and the colour each one wears' : 'Four invoice states and the colour each one wears';
+  s += t(P, { f: 'd', x: L, y: 112, w: a4 ? 400 : 480, size: 28, line: 32, wt: 500, c: R.text, st: 'text-wrap:balance', h: head });
+  const overdue = LEDGER[0], total = overdue.rows.reduce((n, r) => n + parseFloat(r[3].replace(/[$,]/g, '')), 0);
+  const tw = a4 ? 280 : 379, tx = L + W - tw;
+  if (brand) {
+    // no figure to total in a customer's book: the state word is the danger swatch, its token under it
+    s += t(P, { f: 'd', right: L + W, y: 116, size: 38, line: 40, wt: 500, c: R.danger, h: 'Overdue' });
+    s += t(P, { f: 'm', right: L + W, y: 164, size: 12, c: soft, h: '--danger' });
+  } else {
+    s += ico(L + W - 16, 112, 'alert', R.danger) + t(P, { right: L + W - 24, y: 112, size: 12, wt: 500, c: R.danger, h: 'Overdue' });
+    s += t(P, { f: 'd', right: L + W, y: 136, size: 48, line: 48, wt: 500, c: R.danger, st: tab, h: dollars(total) });
+  }
+  // the ledger: column heads on the page ground, four bands of unequal height on the raised surface, a gap between bands
+  // a customer's book has no invoice numbers or dates, so it drops those two columns and the name takes the width
+  const heads = brand ? [['Client', 0], ['Amount', 3], ['Status', 4]] : [['Invoice', 0], ['Client', 1], ['Due', 2], ['Amount', 3], ['Status', 4]];
+  heads.forEach(([h, i]) => {
+    const o = { y: top + (hdr - 16) / 2 + 2, size: 12, wt: 500, c: soft, h };
+    s += i === 3 ? t(P, { ...o, right: cx[4] - pad }) : t(P, { ...o, x: cx[i] + pad });
   });
+  let y = top + hdr;
+  LEDGER.forEach((grp) => {
+    const bh = grp.rows.length * rh;
+    s += rect(P, { x: L, y, w: W, h: bh, bg: R.raised, bd: line, r: 12 });
+    grp.rows.forEach((r, i) => {
+      const ry = y + i * rh, ty = ry + (rh - 24) / 2;
+      if (i) s += hr(P, L + 1, ry, W - 2, line);
+      if (!brand) {
+        s += t(P, { x: cx[0] + pad, y: ty, c: soft, st: tab, h: r[0] }) + t(P, { x: cx[1] + pad, y: ty, c: R.text, h: r[1] });
+        s += t(P, { x: cx[2] + pad, y: ty, c: grp.key === 'danger' ? R.danger : soft, st: tab, h: r[2] }) + t(P, { right: cx[4] - pad, y: ty, c: R.text, st: tab, h: r[3] });
+      }
+      // a customer's band names its columns once, on its first row; the rest stay as ruled cells
+      if (brand && !i) s += t(P, { x: cx[0] + pad, y: ty, c: R.quiet, h: 'Client name' }) + t(P, { right: cx[4] - pad, y: ty, c: R.quiet, h: 'Amount' });
+      s += ico(cx[4] + pad, ry + (rh - 16) / 2, grp.icon, R[grp.key]);
+      s += t(P, { x: cx[4] + pad + 24, y: ty, wt: 600, c: R[grp.key], h: grp.name });
+      // the role's token, once per band on its first row: a literal value, so it is the one place the page sets Mono
+      if (!i) s += t(P, { f: 'm', right: cx[5] - pad, y: ry + (rh - 16) / 2, size: 12, c: soft, h: `--${grp.key}` });
+    });
+    y += bh + gap;
+  });
+  if (!a4) {
+    const sy = 576, cwid = Math.floor(W / n);
+    s += hr(P, L, sy, W, line);
+    rows.forEach((r, i) => {
+      const x = L + i * cwid;
+      s += t(P, { x, y: sy + 8, size: 12, wt: 500, c: R.text, h: r.name }) + t(P, { x, y: sy + 24, size: 12, c: soft, h: r.used }) + t(P, { x, y: sy + 40, wt: 600, c: R.text, st: tab, h: r.ratio });
+    });
+  } else {
+    const py = y - gap + 32, ph = 32, pr = Math.min(32, Math.floor((1048 - py - ph) / n)), c0 = L + 300, c1 = L + W;
+    ['Pair', 'Used on', 'Ratio'].forEach((h, i) => { const o = { y: py + 8, size: 12, wt: 500, c: soft, h }; s += i === 2 ? t(P, { ...o, right: c1 }) : t(P, { ...o, x: i ? c0 : L }); });
+    rows.forEach((r, i) => {
+      const ry = py + ph + i * pr, ty = ry + (pr - 24) / 2, ts = ry + (pr - 16) / 2;
+      // a compact table: the ratios stay secondary to the ledger
+      s += hr(P, L, ry, W, line) + t(P, { x: L, y: ts, size: 12, wt: 500, c: R.text, h: r.name }) + t(P, { x: c0, y: ts, size: 12, c: soft, h: r.used }) + t(P, { right: c1, y: ty, wt: 600, c: R.text, st: tab, h: r.ratio });
+    });
+    s += hr(P, L, py + ph + n * pr, W, line);
+  }
   return s;
-});
+}, { panel: false });
 
 const proportion = page((P, B, a4, ctx, theme) => {
   const cs = [...theme.colours].sort((a, b) => b.share - a.share), tot = cs.reduce((a, c) => a + c.share, 0), first = cs[0], rest = cs.slice(1), restTot = rest.reduce((a, c) => a + c.share, 0); let s = '';
@@ -548,46 +689,64 @@ const proportion = page((P, B, a4, ctx, theme) => {
 
 // ---------------------------------------------------------------- 4 Type
 const faces = page((P, B, a4, ctx, theme) => {
-  // two columns, Geist and Geist Mono side by side, each with its own character set (no pills: both are in use, so a label says nothing)
-  const F = theme.faceInfo, X = B.x + 32, W = B.w - 64, gap = a4 ? 24 : 20, cw = (W - gap) / F.length, ns = a4 ? 40 : 56, nl = a4 ? 48 : 64; let s = '';
+  // Geist and Geist Mono side by side, each with its own character set (no pills: both are in use, so a label says nothing). A customer's book can name more
+  // faces (kerbside: three), so the column count, the name size, the "Aa" size and the character rows are measured from the face files (AT2), never fixed.
+  const F = theme.faceInfo, n = F.length, X = B.x + 32, W = B.w - 64, gap = a4 ? 24 : 20, cw = (W - (n - 1) * gap) / n, cw2 = (B.w - (n - 1) * 16) / n, colW = a4 ? cw : cw2, ns = a4 ? 40 : 56; let s = '';
   const mono = (f) => f.family.includes('Mono'), monoSample = theme.uiType.find((u) => u.f === 'm');
-  if (!a4) { // 16:9: two content-height columns of 584 straight on Paper, each ending in its own weights table at 16 px
-    const cw2 = (B.w - 16) / 2, ws = [[400, 'Regular'], [500, 'Medium'], [600, 'Strong']];
+  const nameRole = (f) => (mono(f) ? 'mono' : /^Text/i.test(f.role) ? 'body' : 'display'), bodyRole = (f) => (mono(f) ? 'mono' : /^Display$/i.test(f.role) ? 'display' : 'body');
+  const fk = { display: 'd', body: 'b', mono: 'm' }, trk = (f, z) => (mono(f) ? -0.02 : theme.type.track(z)), face = (r) => faceFor(theme, r);
+  // the name: the largest size where every name sits on one line; else the largest where it wraps to two with no single word left on the last line
+  const wrapName = (f, z) => wrap(f.family, face(nameRole(f)), z, colW, trk(f, z));
+  const sizes = [ns, 48, 44, 40, 36, 32, 28, 24, 20].filter((z, i, A) => z <= ns && A.indexOf(z) === i);
+  const nsz = sizes.find((z) => F.every((f) => wrapName(f, z).length === 1)) ?? sizes.find((z) => F.every((f) => { const l = wrapName(f, z); return l.length <= 2 && (l.length === 1 || l[1].includes(' ')); })) ?? sizes[sizes.length - 1];
+  const nl = nsz + 8, nlines = Math.max(...F.map((f) => wrapName(f, nsz).length));
+  const nameT = (f, x, y, m) => t(P, { f: m ? 'm' : nameRole(f) === 'body' ? 'b' : 'd', x, y, w: colW, size: nsz, line: nl, wt: m ? 400 : 500, ls: m ? -0.02 : undefined, ...(nlines > 1 ? { st: 'text-wrap:balance' } : {}), h: f.family });
+  // the characters: the largest size (20 wide, 16 A4) where each row of every column is one line, else 16 with a row broken after the last character that fits
+  const rowsOf = (f) => (!a4 && mono(f) ? theme.chars.slice(2) : theme.chars);
+  const chunk = (str, f, z) => { const out = []; let cur = ''; for (const ch of str) { if (cur && measure(cur + ch, face(bodyRole(f)), z, mono(f) ? 0 : 0.04) > colW) { out.push(cur); cur = ''; } cur += ch; } if (cur) out.push(cur); return out; };
+  const csz = (a4 ? [16] : [20, 16]).find((z) => F.every((f) => rowsOf(f).every((r) => chunk(r, f, z).length === 1))) ?? 16, cl = csz + 8;
+  const charsHf = (f) => rowsOf(f).reduce((h, r) => h + chunk(r, f, csz).length * cl + 8, 0), charsH = Math.max(...F.map(charsHf));
+  const charRows = (f, x, y0, m) => { let y = y0, o = ''; rowsOf(f).forEach((r) => { chunk(r, f, csz).forEach((ln, k) => { o += t(P, { f: m ? 'm' : 'b', x, y: y + k * cl, size: csz, line: cl, ls: m ? 0 : 0.04, h: ln }); }); y += chunk(r, f, csz).length * cl + 8; }); return o; };
+  // weights a face carries: the sheet's own three on the sample, the face's listed weights (named from the book's weight names) on a customer's book
+  const WN = { 400: 'Regular', 500: 'Medium', 600: 'Strong', 700: 'Bold', 800: 'Extra Bold' };
+  const weightsOf = (f) => (theme.source ? String(f.weights).split(/\s*,\s*/).map(Number).filter(Boolean).map((w) => [w, (theme.weightNames.find((x) => x[0] === w) || [w, WN[w] || 'Weight'])[1]]) : [[400, 'Regular'], [500, 'Medium'], [600, 'Strong']]);
+  if (!a4) { // 16:9: content-height columns straight on Paper, each ending in its own weights table at 16 px
     F.forEach((f, i) => {
       const x = B.x + i * (cw2 + 16), m = mono(f); let y = 96;
-      s += t(P, { f: m ? 'm' : 'd', x, y, w: cw2, size: 56, line: 64, wt: m ? 400 : 500, ls: m ? -0.02 : undefined, h: f.family });
-      s += t(P, { x, y: y + 72, w: cw2, size: 12, c: 'quiet', html: `${esc(f.role)}. Weights ${esc(f.weights)}.<br>${esc(f.source)}. ${esc(f.licence)}.` });
-      y += 120; s += hr(P, x, y, cw2, C.line);
-      s += t(P, { f: m ? 'm' : 'b', x, y: y + 16, w: cw2, size: 16, line: 24, h: m ? monoSample.sample : theme.brand.faceSample });
+      s += nameT(f, x, y, m);
+      s += t(P, { x, y: y + nlines * nl + 8, w: cw2, size: 12, c: 'quiet', html: `${esc(f.role)}. Weights ${esc(f.weights)}.<br>${esc(f.source)}. ${esc(f.licence)}.` });
+      y += nlines * nl + 56; s += hr(P, x, y, cw2, C.line);
+      s += t(P, { f: m ? 'm' : bodyRole(f) === 'display' ? 'd' : 'b', x, y: y + 16, w: cw2, size: 16, line: 24, h: m ? monoSample.sample : theme.brand.faceSample });
       y += 64; s += t(P, { x, y, size: 12, c: 'quiet', h: 'Characters' });
-      const chars = m ? theme.chars.slice(2) : theme.chars; // Mono carries the figures and signs it sets; the letters are Geist's
-      chars.forEach((c, j) => { s += t(P, { f: m ? 'm' : 'b', x, y: y + 24 + j * 36, size: 20, line: 28, ls: m ? 0 : 0.04, h: c }); });
-      y += 24 + chars.length * 36 + 16; s += hr(P, x, y, cw2, C.line) + t(P, { x, y: y + 16, size: 12, c: 'quiet', h: m ? 'Sizes, 12 / 16 / 400' : 'Weights, 16 px' });
+      s += charRows(f, x, y + 24, m); // Mono carries the figures and signs it sets; the letters are Geist's
+      y += 24 + charsHf(f) + 16; s += hr(P, x, y, cw2, C.line) + t(P, { x, y: y + 16, size: 12, c: 'quiet', h: m ? 'Sizes, 12 / 16 / 400' : 'Weights, 16 px' });
       // Mono has the one weight, so its table is the three kinds of value it sets; the last lines say when to reach for it
-      const rowsW = m ? [[400, 'Hex', '#F5F5F2'], [400, 'Date', '28 Oct'], [400, 'Token', '--surface']] : ws.map(([wt, name]) => [wt, name, 'Lodge by 28 October']);
-      rowsW.forEach(([wt, name, sample], j) => { const ry = y + 44 + j * 40; s += t(P, { f: m ? 'm' : 'b', x, y: ry + (m ? 4 : 0), size: m ? 12 : 16, line: m ? 16 : 24, wt, h: sample }) + t(P, { f: 'm', right: x + cw2, y: ry + 6, size: 12, c: 'quiet', h: m ? name : `${name} ${wt}` }); });
-      if (m) { const py = y + 44 + rowsW.length * 40 + 8; s += hr(P, x, py, cw2, C.line) + t(P, { x, y: py + 16, w: cw2, size: 12, c: 'quiet', h: 'Geist for words and amounts. Mono for hex, size, token and time.' }); }
+      const rowsW = m ? [[400, 'Hex', '#F5F5F2'], [400, 'Date', '28 Oct'], [400, 'Token', '--surface']] : weightsOf(f).map(([wt, name]) => [wt, name, 'Lodge by 28 October']);
+      rowsW.forEach(([wt, name, sample], j) => { const ry = y + 44 + j * 40; s += t(P, { f: m ? 'm' : bodyRole(f) === 'display' ? 'd' : 'b', x, y: ry + (m ? 4 : 0), size: m ? 12 : 16, line: m ? 16 : 24, wt, h: sample }) + t(P, { f: 'm', right: x + cw2, y: ry + 6, size: 12, c: 'quiet', h: m ? name : `${name} ${wt}` }); });
+      if (m) { const py = y + 44 + rowsW.length * 40 + 8; s += hr(P, x, py, cw2, C.line) + t(P, { x, y: py + 16, w: cw2, size: 12, c: 'quiet', st: 'text-wrap:balance', h: theme.source ? `${faceNames(theme).body} for words and amounts. ${faceNames(theme).mono} for hex, size, token and time.` : 'Geist for words and amounts. Mono for hex, size, token and time.' }); }
     });
     return s;
   }
-  if (a4) s += pnl(P, B.x, B.y, B.w, B.h, { r: 26 });
+  s += pnl(P, B.x, B.y, B.w, B.h, { r: 26 });
+  // "Aa": the largest size at which the glyphs fit the column (120 on the sample)
+  const aaZ = [120, 104, 96, 88, 80, 72, 64, 56, 48].find((z) => F.every((f) => measure('Aa', face(nameRole(f)), z, -0.02) <= colW)) ?? 48, aaL = Math.round(aaZ * 1.2);
   F.forEach((f, i) => {
     const x = X + i * (cw + gap), m = mono(f); let y = B.y + 24;
     if (i) s += rect(P, { x: x - gap / 2, y: B.y + 24, w: 1, h: B.h - 48, bg: C.line });
-    s += t(P, { f: m ? 'm' : 'd', x, y, w: cw, size: ns, line: nl, wt: m ? 400 : 500, ls: m ? -0.02 : undefined, h: f.family });
-    y += nl + 8;
+    s += nameT(f, x, y, m);
+    y += nlines * nl + 8;
     s += t(P, { x, y, w: cw, size: 12, c: 'quiet', html: `${esc(f.role)}. Weights ${esc(f.weights)}.<br>${esc(f.source)}. ${esc(f.licence)}.` });
     y += 48;
-    if (a4) { s += t(P, { f: m ? 'm' : 'd', x, y, w: cw, size: 120, line: 144, wt: m ? 400 : 500, ls: -0.02, h: 'Aa' }); y += 168; }
+    s += t(P, { f: m ? 'm' : nameRole(f) === 'body' ? 'b' : 'd', x, y, w: cw, size: aaZ, line: aaL, wt: m ? 400 : 500, ls: -0.02, h: 'Aa' }); y += aaL + 24;
     s += hr(P, x, y, cw, C.line);
-    s += t(P, { f: m ? 'm' : 'b', x, y: y + 16, w: cw, size: 16, line: 24, h: m ? monoSample.sample : theme.brand.faceSample });
+    s += t(P, { f: m ? 'm' : bodyRole(f) === 'display' ? 'd' : 'b', x, y: y + 16, w: cw, size: 16, line: 24, h: m ? monoSample.sample : theme.brand.faceSample });
     y += 16 + 48 + 24;
     s += t(P, { x, y, size: 12, c: 'quiet', h: 'Characters' });
-    theme.chars.forEach((c, j) => { s += t(P, { f: m ? 'm' : 'b', x, y: y + 24 + j * (a4 ? 32 : 36), size: a4 ? 16 : 20, line: a4 ? 24 : 28, ls: m ? 0 : 0.04, h: c }); });
-    if (a4) { // A4 has the height for the weights: each one set in the same sentence, its name under it
-      const wy = y + 24 + theme.chars.length * 32 + 16, ws = m ? [[400, 'Regular']] : theme.weightNames;
+    s += charRows(f, x, y + 24, m);
+    { // A4 has the height for the weights: each one set in the same sentence, its name under it
+      const wy = y + 24 + charsH + 16, ws = m ? [[400, 'Regular']] : theme.source ? weightsOf(f) : theme.weightNames;
       s += hr(P, x, wy, cw, C.line) + t(P, { x, y: wy + 16, size: 12, c: 'quiet', h: 'Weights' });
-      ws.forEach(([wt, name], j) => { s += t(P, { f: m ? 'm' : 'b', x, y: wy + 48 + j * 72, w: cw, size: 16, line: 24, wt, h: m ? '$4,180.00   28 Oct' : 'Every quarter, sorted.' }) + t(P, { f: 'm', x, y: wy + 48 + j * 72 + 28, size: 12, c: 'quiet', h: `${name} ${wt}` }); });
+      ws.forEach(([wt, name], j) => { s += t(P, { f: m ? 'm' : bodyRole(f) === 'display' ? 'd' : 'b', x, y: wy + 48 + j * 72, w: cw, size: 16, line: 24, wt, h: m ? '$4,180.00   28 Oct' : 'Every quarter, sorted.' }) + t(P, { f: 'm', x, y: wy + 48 + j * 72 + 28, size: 12, c: 'quiet', h: `${name} ${wt}` }); });
     }
   });
   return s;
@@ -702,10 +861,11 @@ const gridPage = (P, K, B, a4, ctx) => {
   const g = P.g; let m = '';
   for (let y = g.headY + 32; y < g.footY; y += 32) m += rect(P, { x: g.margin, y, w: g.inner, h: 1, bg: sheet(B, 'Paper 200') });
   m += logo(P, 'lockup', { x: g.margin, y: a4 ? 24 : 23, h: 26, fg: K.ink, id: 'gl' });
-  m += t(P, { f: 'd', x: g.margin, y: a4 ? 112 : 104, w: a4 ? g.inner : g.span(6), size: 48, line: 56, html: B.brand.lineHtml });
+  m += t(P, { f: 'd', x: g.margin, y: a4 ? 112 : 104, w: a4 ? g.inner : g.span(6), size: 48, line: 56, html: lineHi(B, B.brand.lineHtml) });
   const lw = a4 ? g.span(4) : g.span(6), ly = a4 ? 248 : 152; // 16:9: the standfirst sits on column 7, its second line on the headline's last line
   m += t(P, { x: a4 ? g.margin : g.col(6), y: ly, w: lw, size: 24, line: 32, h: B.brand.typeUse.standfirst });
-  if (a4) m += body(P, { x: g.margin, y: ly + 88, w: lw, h: B.brand.typeUse.body }); // at 0.47:1 the paragraph and the foot figures would set under 8 px, so the 16:9 miniature leaves them out
+  const tu = B.brand.typeUse, same = String(tu.body).replace(/\s+/g, ' ').trim() === String(tu.standfirst).replace(/\s+/g, ' ').trim(); // AT2d: a one-sentence description is both lines; the same words twice read as a fault and the second crowded the first
+  if (a4 && !same) m += body(P, { x: g.margin, y: ly + 88, w: lw, h: B.brand.typeUse.body }); // at 0.47:1 the paragraph and the foot figures would set under 8 px, so the 16:9 miniature leaves them out
   m += B.hooks.digital(P, a4 ? { x: g.col(0), y: 480, w: g.inner } : { x: g.col(0), y: 280, w: g.inner, h: 368, wide: true });
   const sy = a4 ? 920 : 560;
   (a4 ? [['Invoiced', '$24,900'], ['Set aside', '$4,180'], ['Next BAS', '28 Oct']] : []).forEach(([k, v], i) => {
@@ -795,7 +955,7 @@ const print = page((P, B, a4, ctx, theme) => {
 // ---------------------------------------------------------------- 6 In use
 const social = page((P, B, a4, ctx, theme) => {
   const bd = theme.brand, g = P.g, fwP = a4 ? 380 : 416, fwL = a4 ? 380 : B.w - 16 - fwP, fw = fwP, k = (fwP - 32) / 384, hdr = a4 ? 56 : 52, fh = a4 ? hdr + 384 * k + 56 : 552, ih = a4 ? hdr : 92; let s = '';
-  const post1 = rect(P, { x: 0, y: 0, w: 384, h: 384, bg: C.ledger, r: 12, html: logo(P, 'symbol', { x: 32, y: 32, h: 32, fg: C.paper }) + t(P, { f: 'd', x: 32, base: 384 - 32 - 56, size: 48, line: 56, lines: 3, w: 320, c: C.paper, html: `Every quarter, already <span style="background:${C.marker};color:#0F0F10;padding:0 6px">sorted.</span>` }) });
+  const post1 = rect(P, { x: 0, y: 0, w: 384, h: 384, bg: C.ledger, r: 12, html: logo(P, 'symbol', { x: 32, y: 32, h: 32, fg: C.paper }) + t(P, { f: 'd', x: 32, base: 384 - 32 - 56, size: 48, line: 56, lines: 3, w: 336, c: C.paper, st: "text-wrap:balance", html: `Every quarter, already <span style="background:${C.marker};color:${theme.source ? tk(theme).markerInk : '#0F0F10'};padding:0 6px">sorted.</span>` }) }); // AT2d: a customer's post highlight takes the book's highlight ink (the fixed dark ink was unreadable on a dark fill)
   const K = tk(theme);
   [0, 1].forEach((i) => {
     const fw = i === 0 ? fwL : fwP, x = a4 ? B.x : i === 0 ? B.x : B.x + fwL + 16, y = a4 ? 96 + i * (fh + 16) : 96; // the post is drawn at its true 384, never scaled up
@@ -803,18 +963,25 @@ const social = page((P, B, a4, ctx, theme) => {
     if (i === 0) {
       // the app store listing: icon, name, the second supporting line and the one pill, then the app screen cropped as a store screenshot is
       s += rect(P, { x: x + 16, y: y + 16, w: 72, h: 72, r: 18, bg: K.ink }) + logo(P, 'symbol', { x: x + 32, y: y + 32, h: 40, fg: K.paper, id: 'sl' });
-      s += t(P, { x: x + 104, y: y + 24, size: 16, wt: 500, h: bd.name }) + t(P, { x: x + 104, y: y + 52, w: fw - 104 - 112, size: 12, c: 'quiet', h: bd.supports[1].t });
+      // AT2d: a long name (a customer's book) wraps inside the room left of the pill instead of running under it; the supporting line moves up under it
+      const nw = fw - 104 - 112, nf = theme.source ? faceFor(theme, 'body', 500) : null, nw2 = fw - 104 - 100; // nw2: the name may come within 12 px of the pill
+      let nz = 16, nl = theme.source ? wrap(bd.name, nf, 16, nw).length : 1;
+      if (nl > 1) { nl = wrap(bd.name, nf, 16, nw2).length; if (nl > 2) { nz = 12; nl = wrap(bd.name, nf, 12, nw2).length; } }
+      const nh = nz === 16 ? 20 : 16;
+      s += nl > 1 ? t(P, { x: x + 104, y: y + 16, w: nw2, size: nz, line: nh, wt: 500, st: 'text-wrap:balance', h: bd.name }) + t(P, { x: x + 104, y: y + 16 + nl * nh + 4, w: nw2, size: 12, c: 'quiet', h: bd.supports[1].t })
+        : t(P, { x: x + 104, y: y + 24, size: 16, wt: 500, h: bd.name }) + t(P, { x: x + 104, y: y + 52, w: nw, size: 12, c: 'quiet', h: bd.supports[1].t });
       s += button(P, { x: x + fw - 16 - 72, y: y + 36, label: bd.settings.store, kind: 'primary', w: 72, h: 32 });
       s += hr(P, x + 16, y + 104, fw - 32, LINE(P));
       // three store screenshots at 1290 by 2796, drawn on a 260 x 563 canvas so the type is 1.5 times larger against the screen (16 px reads about 11 px, 12 px about 8); wide shows all three inside the card
       const sw2 = fw - 32, top = a4 ? 120 : 128, sh = a4 ? fh - 120 - 56 : 392, sww = Math.round((sh * 1290) / 2796), ks = sww / 260, cw2 = 228;
       const rowAt = (j, ry) => hr(P, 16, ry, cw2, K.line) + t(P, { x: 16, y: ry + 8, size: 16, h: INV[j][0] }) + t(P, { f: 'm', x: 16, y: ry + 32, size: 12, c: 'quiet', h: INV[j][1] }) + t(P, { x: 144, w: 100, ta: 'right', y: ry + 8, size: 16, st: 'font-variant-numeric:tabular-nums', h: INV[j][2] });
-      const home = t(P, { x: 16, y: 40, size: 16, wt: 500, h: 'July to September' }) + moneyFig(P, theme, { x: 16, y: 68, c: K.money, h: '$4,180' })
-        + [0, 1, 2].map((j) => rowAt(j, 144 + j * 64)).join('') + hr(P, 16, 144 + 3 * 64, cw2, K.line) + button(P, { x: 16, y: 144 + 3 * 64 + 24, label: 'Lodge BAS', kind: 'primary', w: 128 }) + button(P, { x: 16, y: 144 + 3 * 64 + 80, label: 'See invoices', kind: 'ring', w: 144 });
+      const h0 = theme.source ? 80 : 144; // AT2d: a customer's first screen has no period or figure, so its rows start 64 px higher
+      const home = (theme.source ? '' : t(P, { x: 16, y: 40, size: 16, wt: 500, h: 'July to September' }) + moneyFig(P, theme, { x: 16, y: 68, c: K.money, h: '$4,180' }))
+        + [0, 1, 2].map((j) => rowAt(j, h0 + j * 64)).join('') + hr(P, 16, h0 + 3 * 64, cw2, K.line) + button(P, { x: 16, y: h0 + 3 * 64 + 24, label: 'Lodge BAS', kind: 'primary', w: 128 }) + button(P, { x: 16, y: h0 + 3 * 64 + 80, label: 'See invoices', kind: 'ring', w: 144 });
       const list = t(P, { f: 'd', x: 16, y: 40, size: 28, line: 32, wt: 500, h: 'Invoices' })
         + [0, 1, 2].map((j) => rowAt(j, 96 + j * 64)).join('') + hr(P, 16, 96 + 3 * 64, cw2, K.line)
         + rect(P, { x: 16, y: 563 - 16 - 64, w: 164, h: 64, r: 26, bg: K.ink }) + t(P, { x: 40, y: 563 - 16 - 64 + 20, size: 16, wt: 500, c: K.paper, h: 'Set aside $312' });
-      const shots = [home, list, logo(P, 'symbol', { x: 16, y: 16, h: 32, fg: K.paper, id: 'ss' }) + (a4 ? '' : t(P, { f: 'd', x: 16, y: 104, w: 212, size: 48, line: 52, wt: 500, c: K.paper, h: 'Tax set aside from every invoice.' }))].map((inner, j) => rect(P, { x: j * (sww + 16), y: 0, w: sww, h: sh, r: 12, bg: j === 2 ? K.ink : K.raised, bd: K.line, st: 'overflow:hidden', html: rect(P, { x: 0, y: 0, w: 260, h: 563, st: `transform:scale(${ks});transform-origin:0 0`, html: inner }) })).join('');
+      const shots = [home, list, logo(P, 'symbol', { x: 16, y: 16, h: 32, fg: K.paper, id: 'ss' }) + (a4 ? '' : t(P, { f: 'd', x: 16, y: 104, w: 228, size: 28, line: 32, wt: 500, c: K.paper, st: 'text-wrap:balance', h: 'Tax set aside from every invoice.' }))].map((inner, j) => rect(P, { x: j * (sww + 16), y: 0, w: sww, h: sh, r: 12, bg: j === 2 ? K.ink : K.raised, bd: K.line, st: 'overflow:hidden', html: rect(P, { x: 0, y: 0, w: 260, h: 563, st: `transform:scale(${ks});transform-origin:0 0`, html: inner }) })).join('');
       s += rect(P, { x: x + 16, y: y + top, w: sw2, h: sh, st: 'overflow:hidden', html: shots });
       if (a4) {
         s += t(P, { x: x + 16, y: y + fh - 44, w: fw - 32, size: 12, c: 'quiet', h: bd.supports[1].use });
@@ -850,7 +1017,7 @@ const summary = page((P, B, a4, ctx, theme) => {
   const at = (i) => ({ x: a4 ? B.x : B.x + (i % 2) * (pw + 16), y: a4 ? 96 + hs.slice(0, i).reduce((a, b) => a + b + 16, 0) : 96 + Math.floor(i / 2) * (ph + 24), ph: hs[i] });
   let p = at(0);
   s += pnl(P, p.x, p.y, pw, p.ph) + logo(P, 'lockup', { x: p.x + 24, y: p.y + 24, h: 40, fg: C.ledger });
-  s += t(P, { f: 'd', x: p.x + 24, y: p.y + (a4 ? 80 : 96), w: pw - 48, size: 24, line: 32, wt: 500, html: bd.lineHtml.replace(/<br>/g, ' ').replace('margin:0 -8px', 'margin:0') });
+  s += t(P, { f: 'd', x: p.x + 24, y: p.y + (a4 ? 80 : 96), w: pw - 48, size: 24, line: 32, wt: 500, html: lineHi(theme, bd.lineHtml).replace(/<br>/g, ' ').replace('margin:0 -8px', 'margin:0') });
   s += t(P, { f: 'm', x: p.x + 24, y: p.y + p.ph - 40, size: 12, c: 'quiet', h: bd.version });
   p = at(1);
   s += pnl(P, p.x, p.y, pw, p.ph) + t(P, { x: p.x + 24, y: p.y + 20, size: 12, c: 'quiet', h: 'Colours' });
@@ -901,7 +1068,8 @@ const contentsNew = page((P, B, a4, ctx, theme) => {
   const quarters = ctx.sections.filter((x) => x.n <= 4);
   s += rect(P, { x: mx, y: my, w: mh, h: mh, html: `<div class="a lg" style="left:0;top:0">${theme.hooks.mark(mh, K.ink, K.marker, 'ix', [0])}</div>` });
   const cx = mx + mh / 2, cy = my + mh / 2, spots = [[cx + q - 50, cy - q - 24], [cx + q - 50, cy + q - 24], [cx - q - 50, cy + q - 24], [cx - q - 50, cy - q - 24]];
-  quarters.forEach((x) => {
+  // AT2: the four labels sit on the four quarters of Quarterday's own mark. A customer's mark (a monogram or a supplied symbol) has no quarters, so a label would land on its glyph; the six rows beside it already name every section
+  if (!theme.source) quarters.forEach((x) => {
     const [px, py] = spots[x.n - 1], on = x.n === 1, ink = on ? K.markerInk : 'ink';
     s += t(P, { f: 'm', x: px, y: py, size: 12, c: on ? K.markerInk : 'quiet', h: String(x.n).padStart(2, '0') });
     s += t(P, { x: px, y: py + 20, w: 100, size: 16, line: 20, wt: 500, c: ink, h: x.name });
@@ -942,10 +1110,21 @@ const dividerNew = page((P, B, a4, ctx, theme) => {
 
 // Read me first (who + lines): name and one marked word, three facts on hairlines, then the line and its two supporting lines
 const whoNew = page((P, B, a4, ctx, theme) => {
-  const bd = theme.brand, g = P.g, K = tk(theme), ns = a4 ? g.display(96) : 64, sw = 559, sx = B.x + B.w - sw; let s = '';
+  const bd = theme.brand, g = P.g, K = tk(theme), sw = 559, sx = B.x + B.w - sw; let ns = a4 ? g.display(96) : 64, s = ''; const ns0 = ns;
   let sy = 0;
-  s += logo(P, 'symbol', { x: B.x, y: a4 ? 108 : 104, h: a4 ? 48 : 56, fg: K.ink }) + t(P, { f: 'd', x: B.x + (a4 ? 72 : 80), y: 96, size: ns, line: ns + 8, h: bd.name });
-  const lw = a4 ? B.w : sx - 24 - B.x, dy = 96 + ns + 8 + 24;
+  // AT2: a wide display face (Archivo at width 125) can set the line wider than its column. Measure each line of it in the display face and step the one size down until the widest fits;
+  // the name takes the same size, so the page keeps its four sizes. (The highlight's background reaches 8 px past its word.)
+  if (theme.source) {
+    const lp = lineParts(theme.source.lines), face = faceFor(theme, 'display'), room = a4 ? B.w : sw;
+    const widest = (z) => Math.max(...lp.lines.map((l) => measure(l, face, z, theme.type.track(z)))) + 8;
+    while (ns > 24 && widest(ns) > room) ns -= 2;
+  }
+  // AT2: the name is measured against the room beside the symbol. A long name wraps (balanced) at the same size, so the page keeps its sizes, and the text below moves down by the lines it adds
+  const nx = B.x + (a4 ? 72 : 80), nroom = (a4 ? B.x + B.w : sx - 24) - nx;
+  const nf = fitDisplay(theme, bd.name, nroom, [ns], { maxLines: 2 }), nf3 = nf.fits ? nf : fitDisplay(theme, bd.name, nroom, [ns, Math.round(ns * 0.75), Math.round(ns / 2)], { maxLines: 3 });
+  const nsz = nf3.size, nlines = nf3.lines.length;
+  s += logo(P, 'symbol', { x: B.x, y: a4 ? 108 : 104, h: a4 ? 48 : 56, fg: K.ink }) + t(P, { f: 'd', x: nx, y: 96 + (nlines > 1 ? 0 : (ns0 - nsz) / 2), size: nsz, line: nsz + 8, ...(nlines > 1 ? { w: nroom, st: 'text-wrap:balance' } : {}), h: bd.name });
+  const lw = a4 ? B.w : sx - 24 - B.x, dy = 96 + Math.max(nlines * (nsz + 8), ns0 + 8) + 24; // the row keeps the height the 64 px name gave it, so the page below starts where the sample's does
   // the one highlight on this page is "sorted." in the line below, so the description is plain
   s += t(P, { x: B.x, y: dy, w: lw, size: g.lead.size, line: g.lead.line, h: bd.description });
   const facts = [['Who it is for', bd.audience], ['Where it is used', bd.where], ['Since', bd.since]];
@@ -960,8 +1139,8 @@ const whoNew = page((P, B, a4, ctx, theme) => {
     s += hr(P, B.x, y, lw, LINE(P));
   }
   // The line and its two supporting lines (the old Lines page): wide, in the right column; A4, under the facts
-  const lx = a4 ? B.x : sx, lw2 = a4 ? B.w : sw, ds = a4 ? ns : 64, ly = a4 ? sy : 192;
-  s += t(P, { f: 'd', x: lx, y: ly, w: lw2, size: ds, line: ds + 8, html: bd.lineHtml });
+  const lx = a4 ? B.x : sx, lw2 = a4 ? B.w : sw, ds = ns, ly = a4 ? sy : 192;
+  s += t(P, { f: 'd', x: lx, y: ly, w: lw2, size: ds, line: ds + 8, html: lineHi(theme, bd.lineHtml) });
   const ry0 = ly + 2 * (ds + 8) + 32, rh2 = 104;
   bd.supports.forEach((x, i) => {
     const y = ry0 + i * rh2;
@@ -979,6 +1158,8 @@ const moneyFig = (P, theme, o) => {
   const m = moneyOf(theme);
   return t(P, { f: 'd', size: m.size, line: m.line, wt: m.weight, ls: -0.02, st: 'font-variant-numeric:tabular-nums', ...o }).replace('<div class="t"', '<div data-role="money" class="t"');
 };
+// AT2c: a customer's book has no big figure or toast on the weights page, so its token notes say what the page does show
+const wUse = (theme, i) => (theme.source ? ['Running text, captions and rows', 'Headings, labels and pill text', 'Card headlines and state lines'][i] : theme.weightUse[i]);
 // six amounts, right-aligned in Geist with tabular figures: the cents line up without mono
 const AMOUNTS = ['$24,900.00', '$4,180.00', '$920.00', '$860.00', '$312.00', '$75.20'];
 const amountsBlock = (P, theme, x, y, w, size, line, pitch, a4) => {
@@ -989,36 +1170,42 @@ const amountsBlock = (P, theme, x, y, w, size, line, pitch, a4) => {
   return s;
 };
 const weightsA4 = (P, B, theme) => {
-  const Wn = theme.weightNames, K = tk(theme), hs = [212, 148, 156]; let s = '', y = 96;
+  const Wn = theme.weightNames, K = tk(theme), hs = theme.source ? [212, 132, 180] : [212, 148, 156]; let s = '', y = 96; // AT2c: a customer's cells are shorter (no figure, no toast)
   Wn.forEach(([w, name], i) => {
     const cy = y + 76;
-    s += hr(P, B.x, y, B.w, LINE(P)) + t(P, { f: 'm', x: B.x, y: y + 16, size: 12, h: `${name} ${w}` }) + t(P, { x: B.x, y: y + 36, w: B.w, size: 12, c: 'quiet', h: theme.weightUse[i] });
+    s += hr(P, B.x, y, B.w, LINE(P)) + t(P, { f: 'm', x: B.x, y: y + 16, size: 12, h: `${name} ${w}` }) + t(P, { x: B.x, y: y + 36, w: B.w, size: 12, c: 'quiet', h: wUse(theme, i) });
     if (i === 0) INV.forEach(([n, d, a], j) => { const ry = cy - 8 + j * 48; s += hr(P, B.x, ry, B.w, LINE(P)) + t(P, { x: B.x, base: ry + 29, size: 16, wt: w, h: n }) + t(P, { f: 'm', x: B.x + B.w * 0.5, base: ry + 28, size: 12, c: 'quiet', h: d }) + t(P, { right: B.x + B.w, base: ry + 29, size: 16, wt: w, h: a }); });
     if (i === 1) {
       s += button(P, { x: B.x, y: cy, label: 'Lodge BAS', kind: 'primary', w: 128 }) + button(P, { x: B.x + 144, y: cy, label: 'See invoices', kind: 'outline', w: 144 });
-      s += moneyFig(P, theme, { x: B.x + 336, base: cy + 36, c: K.money, h: '$4,180' }) + t(P, { x: B.x + 336 + 168, base: cy + 36, size: 16, c: 'quiet', h: 'set aside' });
+      if (!theme.source) s += moneyFig(P, theme, { x: B.x + 336, base: cy + 36, c: K.money, h: '$4,180' }) + t(P, { x: B.x + 336 + 168, base: cy + 36, size: 16, c: 'quiet', h: 'set aside' }); // AT2c: a customer's book draws no invented figure
     }
-    if (i === 2) { // Strong: the toast and a card state headline, the two jobs the token has
-      s += rect(P, { x: B.x, y: cy, w: 392, h: 64, r: 26, bg: K.ink }) + t(P, { x: B.x + 24, y: cy + 20, size: 16, wt: w, c: K.paper, h: theme.brand.toasts[0].m });
-      s += t(P, { x: B.x + 424, y: cy + 20, size: 16, wt: w, h: 'Your BAS is ready.' });
+    if (i === 2) { // Strong: the toast and a card state headline, the two jobs the token has (AT2c: a customer's book keeps the headline line only)
+      if (!theme.source) s += rect(P, { x: B.x, y: cy, w: 392, h: 64, r: 26, bg: K.ink }) + t(P, { x: B.x + 24, y: cy + 20, size: 16, wt: w, c: K.paper, h: theme.brand.toasts[0].m });
+      if (theme.source) ['Your BAS is ready.', 'Nothing is late.', 'Item saved.'].forEach((h, k) => { s += t(P, { x: B.x, y: cy + k * 32, size: 16, wt: w, h }); });
+      else s += t(P, { x: B.x + 424, y: cy + 20, size: 16, wt: w, h: 'Your BAS is ready.' });
     }
     y += hs[i];
   });
   s += hr(P, B.x, y, B.w, LINE(P));
-  return s + amountsBlock(P, theme, B.x, y + 24, B.w, 24, 32, 40, true);
+  return s + amountsBlock(P, theme, B.x, y + 24, B.w, 24, 32, theme.source ? 56 : 40, true);
 };
 const weightsNew = page((P, B, a4, ctx, theme) => {
   if (a4) return weightsA4(P, B, theme);
   // 16:9: a 2 x 2 of 584 cells (Regular, Medium / Strong, Amounts); the six amounts right-align at x 1232 in a 240 column
-  const Wn = theme.weightNames, K = tk(theme), cw = (B.w - 16) / 2, cx = [B.x, B.x + cw + 16], cy = [96, 336]; let s = '';
+  const Wn = theme.weightNames, K = tk(theme), cw = (B.w - 16) / 2, cx = [B.x, B.x + cw + 16], cy = [96, theme.source ? 368 : 336], rp = theme.source ? 56 : 48; let s = ''; // AT2d: a customer's left column takes a longer row pitch and a lower second cell, so it ends level with the amounts (y 568) and no quiet band is left at the foot
   const cell = (i, x, y) => {
-    const [w, name] = Wn[i]; s += hr(P, x, y, cw, LINE(P)) + t(P, { f: 'm', x, y: y + 16, size: 12, h: `${name} ${w}` }) + t(P, { x, y: y + 36, w: cw, size: 12, c: 'quiet', h: theme.weightUse[i] }); return [w, y + 80];
+    const [w, name] = Wn[i]; s += hr(P, x, y, cw, LINE(P)) + t(P, { f: 'm', x, y: y + 16, size: 12, h: `${name} ${w}` }) + t(P, { x, y: y + 36, w: cw, size: 12, c: 'quiet', h: wUse(theme, i) }); return [w, y + 80];
   };
   let [w, y] = cell(0, cx[0], cy[0]);
-  INV.forEach(([n, d, a], j) => { const ry = y + j * 48; s += hr(P, cx[0], ry, cw, LINE(P)) + t(P, { x: cx[0], base: ry + 29, size: 16, wt: w, h: n }) + t(P, { f: 'm', x: cx[0] + cw * 0.5, base: ry + 28, size: 12, c: 'quiet', h: d }) + t(P, { right: cx[0] + cw, base: ry + 29, size: 16, wt: w, h: a }); });
-  s += hr(P, cx[0], y + INV.length * 48, cw, LINE(P));
+  INV.forEach(([n, d, a], j) => { const ry = y + j * rp, nb = (rp - 48) / 2; s += hr(P, cx[0], ry, cw, LINE(P)) + t(P, { x: cx[0], base: ry + 29 + nb, size: 16, wt: w, h: n }) + t(P, { f: 'm', x: cx[0] + cw * 0.5, base: ry + 28 + nb, size: 12, c: 'quiet', h: d }) + t(P, { right: cx[0] + cw, base: ry + 29 + nb, size: 16, wt: w, h: a }); });
+  s += hr(P, cx[0], y + INV.length * rp, cw, LINE(P));
   [w, y] = cell(1, cx[1], cy[0]);
   s += button(P, { x: cx[1], y, label: 'Lodge BAS', kind: 'primary', w: 128 }) + button(P, { x: cx[1] + 144, y, label: 'See invoices', kind: 'outline', w: 144 });
+  if (theme.source) { // AT2c: a customer's book draws no invented figure or toast; the amounts move up under the buttons and take a longer pitch
+    [w, y] = cell(2, cx[0], cy[1]);
+    ['Your BAS is ready.', 'Nothing is late.', 'Item saved.'].forEach((h, k) => { s += t(P, { x: cx[0], y: y + k * 40, size: 16, wt: w, h }); });
+    return s + hr(P, cx[1], 264, cw, LINE(P)) + amountsBlock(P, theme, cx[1], 280, cw, 16, 24, 48, false);
+  }
   s += t(P, { x: cx[1] + 336, y: y - 8, size: 16, wt: w, h: 'July to September' });
   s += moneyFig(P, theme, { x: cx[1] + 336, base: y + 56, c: K.money, h: '$4,180' }) + t(P, { x: cx[1] + 336 + 168, base: y + 56, size: 16, c: 'quiet', h: 'set aside' });
   [w, y] = cell(2, cx[0], cy[1]);
@@ -1029,7 +1216,7 @@ const weightsNew = page((P, B, a4, ctx, theme) => {
 
 // On screen: the component plate at 1:1, the phone beside it, and four numbered callouts that name the parts pinned on the phone
 const digitalNew = page((P, B, a4, ctx, theme) => {
-  const g = P.g, pw = a4 ? 414 : g.span(5), ms = [['Search', '44 high, radius 999'], ['Figure', 'Display 48, in Fern'], ['Row', '48 high, hairline 1'], ['Pill', '40 high, radius 999']]; let s = theme.hooks.digital(P, { x: B.x, y: 96, w: pw });
+  const g = P.g, pw = a4 ? 414 : g.span(5), ms = [['Search', '44 high, radius 999'], ['Figure', 'Display 48, in Fern'], ['Row', '48 high, hairline 1'], ['Pill', '40 high, radius 999']]; if (theme.source) ms.splice(1, 1); /* AT2d: no figure in a customer's book, so no pin 2 or callout; Row and Pill become 2 and 3 */ let s = theme.hooks.digital(P, { x: B.x, y: 96, w: pw });
   // the photo slot holds a drawn stand-in (a hand, a phone, the This quarter screen lit); a real photograph replaces it at the same size
   const cap = (x, y, w) => t(P, { x, y, w, size: 12, c: 'quiet', h: theme.brand.photos.digital });
   if (a4) {
@@ -1042,7 +1229,7 @@ const digitalNew = page((P, B, a4, ctx, theme) => {
   // the plate is a specimen and stays 1:1; the phone (no hand) sits centred on a Ledger panel across columns 6 to 12, its four callouts either side, level with their pins
   const pr = { x: g.col(5), y: 96, w: g.span(7), h: 512 }, K = tk(theme), dim = sheet(theme, 'Paper 400'), kk = Math.min(1.1, (pr.h - 84) / 400), c0 = 28 + Math.round(48 * kk);
   s += t(P, { x: B.x, y: 512, w: pw, size: 12, c: 'quiet', h: `The screen at 1:1, ${pw} wide` });
-  const pinY = [c0 + 14, c0 + 78, c0 + 122, c0 + 252];
+  const pinY = theme.source ? [c0 + 14, c0 + 52 + 18, c0 + 52 + 4 * 36 + 40] : [c0 + 14, c0 + 78, c0 + 122, c0 + 252]; // AT2d: a customer's phone has four rows from c0 + 52 (see phone in index.js)
   s += theme.hooks.phone(P, { ...pr, pins: true, hand: false });
   ms.forEach(([nm, v], i) => {
     const w = 188, x = i < 2 ? pr.x + 32 : pr.x + pr.w - 32 - w, y = pr.y + pinY[i] - 20, o = i < 2 ? { x } : { right: x + w };
@@ -1064,7 +1251,7 @@ const misuseNew = page((P, B, a4, ctx, theme) => {
     if (f.kind === 'stretch') wrap = 'transform:scaleX(1.55)';
     if (f.kind === 'tint') inner = lock(PINK, PINK, [0]);
     if (f.kind === 'hide') inner = lock(K.line, K.line, [0]);
-    if (f.kind === 'serif') inner = `<span style="display:inline-flex;align-items:center;gap:13px">${mk(48, K.ink, K.ink, 'ms')}<span style="font:italic 400 30px Georgia,serif;color:${K.ink}">${esc(theme.brand.name)}</span></span>`;
+    if (f.kind === 'serif') inner = `<span style="display:inline-flex;align-items:center;gap:13px">${mk(48, K.ink, K.ink, 'ms')}<span style="font:italic 400 30px Georgia,serif;color:${K.ink};text-wrap:balance">${esc(theme.brand.name)}</span></span>`;
     s += rect(P, { x, y, w: tw, h: th, bd: K.line, r: 12 });
     s += rect(P, { x, y, w: tw, h: th, st: 'display:flex;align-items:center;justify-content:center;', html: `<span data-rule-demo="dont" data-fit="${tw - 48}" style="display:block;${wrap}">${inner}</span>` });
     s += t(P, { x, y: y + th + 8, w: tw, size: 12, c: 'ink', ...(f.kind === 'tint' ? { html: rule(theme, 'markTint') } : { h: f.cap }) });
@@ -1138,7 +1325,7 @@ const stateCard = (P, theme, i, x, y, w) => {
   s += t(P, { x: ix, y: y + 20, size: 12, c: 'quiet', h: 'This quarter' });
   const pill40 = (label, o = {}) => button(P, { x: ix, y: y + 196, label, w: pw, ...o });
   if (i === 0) {
-    s += moneyFig(P, theme, { x: ix, y: y + 48, c: K.money, h: '$1,240' }) + body(P, { x: ix, y: y + 104, w: iw, c: 'quiet', h: 'set aside so far' });
+    s += moneyFig(P, theme, { x: ix, y: y + 48, c: K.money, h: '$1,240' }).replace('data-role="money"', 'data-role="money" data-keep') + body(P, { x: ix, y: y + 104, w: iw, c: 'quiet', h: 'set aside so far' });
     s += rect(P, { x: ix, y: y + 214, w: iw, h: 1, bg: C.line }) + rect(P, { x: ix, y: y + 213, w: Math.round(iw * 0.3), h: 3, bg: K.pos, r: 2 });
     s += t(P, { f: 'm', x: ix, y: y + 228, size: 12, c: 'quiet', h: '30% of $4,180' });
   }
@@ -1194,6 +1381,16 @@ const MONEY = [
   ['GST', () => 'GST $380', '380.00', 'Tax component'],
   ['Nothing owed', () => 'Nothing to pay this quarter', '$0.00', 'Zero balance'],
 ];
+// A customer's book has no amounts of its own, so p22 shows each figure as its format pattern, labelled as a pattern; nothing passes a zero off as a real amount
+// the dollar sign is written as &#36; so the customer swap (tokens.js swapSample) reads a pattern, not a sample amount to strip
+const D$ = '&#36;';
+const MONEY_PATTERN = [
+  ['Currency', () => `${D$}0,000`, `${D$}0,000.00`, `${D$}&#48;000`], // &#48; keeps the invoice-number slot (00NN) off this pattern
+  ['Percent', () => '0.0%', '0.0%', '0.00 %'],
+  ['Date', (K) => `<span data-role="highlight" style="background:${K.marker};color:${K.markerInk};padding:0 4px;margin:0 -4px 0 0">DD Month YYYY</span>`, 'DD Mon', 'DD/MM', 1],
+  ['Period', () => 'Month to Month', 'Mon to Mon', 'A period code', 1],
+  ['Nothing owed', () => 'Nothing to pay', `${D$}0.00`, 'Zero balance'],
+];
 const money = page((P, B, a4, ctx, theme) => {
   const K = tk(theme), hair = LINE(P), rh = a4 ? 88 : 48, tab = 'font-variant-numeric:tabular-nums'; let s = '';
   s += t(P, { f: 'd', x: B.x, y: 96, size: 48, line: 56, h: 'Every figure, one way.' });
@@ -1202,25 +1399,27 @@ const money = page((P, B, a4, ctx, theme) => {
   else { s += body(P, { x: B.x + B.w - 340, y: 100, w: 340, c: 'quiet', h: sentence }); ty = 176; }
   // columns: x offset and width; the third is right-aligned, so the cents stack
   const cx = a4 ? [0, 120, 370, 564] : [0, 140, 480, 672], cw = a4 ? [112, 240, 170, 150] : [132, 332, 160, 212], colR = B.x + cx[2] + cw[2];
-  ['What', 'In a sentence', 'In a column', 'Not this'].forEach((h, i) => {
+  const cu = !!theme.source, ROWS = cu ? MONEY_PATTERN : MONEY;
+  (cu ? ['What', 'Pattern, in a sentence', 'Pattern, in a column', 'Not this'] : ['What', 'In a sentence', 'In a column', 'Not this']).forEach((h, i) => {
     s += t(P, i === 2 ? { right: colR, y: ty, size: 12, c: 'quiet', h } : { x: B.x + cx[i], y: ty, size: 12, c: 'quiet', h });
   });
   ty += 24;
-  MONEY.forEach(([what, say, col, not, mono], i) => {
-    const ry = ty + i * rh, one = a4 && i === 3 ? 12 : 0, tx = ry + Math.round((rh - 24) / 2);
+  ROWS.forEach(([what, say, col, not, mono], i) => {
+    const ry = ty + i * rh, one = a4 && i === 3 && !cu ? 12 : 0, tx = ry + Math.round((rh - 24) / 2);
     s += hr(P, B.x, ry, B.w, hair);
     s += t(P, { x: B.x + cx[0], y: tx, w: cw[0], wt: 500, h: what });
     s += t(P, { x: B.x + cx[1], y: tx - one, w: cw[1], html: say(K) });
-    s += t(P, mono ? { f: 'm', right: colR, base: tx + 18, size: 12, h: col } : { right: colR, base: tx + 18, st: tab, h: col });
-    s += t(P, { x: B.x + cx[3], y: tx, w: cw[3], c: 'quiet', h: not });
+    const hk = cu ? 'html' : 'h';
+    s += t(P, mono ? { f: 'm', right: colR, base: tx + 18, size: 12, [hk]: col } : { right: colR, base: tx + 18, st: tab, [hk]: col });
+    s += t(P, { x: B.x + cx[3], y: tx, w: cw[3], c: 'quiet', [hk]: not });
   });
-  const ey = ty + MONEY.length * rh;
+  const ey = ty + ROWS.length * rh;
   s += hr(P, B.x, ey, B.w, hair);
   // the app's invoice row at 1:1: 48 high, name left, date in Geist Mono at 12, amount right in tabular figures
-  const iy = ey + 32, ry = iy + 24, rw = 440, [n, d, amt] = INV[0];
-  s += t(P, { x: B.x, y: iy, size: 12, c: 'quiet', h: 'From the app, at 1:1' });
+  const iy = ey + 32, ry = iy + 24, rw = 440, [n, d, amt] = cu ? ['Row label', 'DD Mon', `${D$}0,000.00`] : INV[0];
+  s += t(P, { x: B.x, y: iy, size: 12, c: 'quiet', h: cu ? 'A list row as a pattern, at 1:1' : 'From the app, at 1:1' });
   s += hr(P, B.x, ry, rw, hair) + t(P, { x: B.x, base: ry + 29, h: n }) + t(P, { f: 'm', x: B.x + rw * 0.5, base: ry + 28, size: 12, c: 'quiet', h: d });
-  s += t(P, { right: B.x + rw, base: ry + 29, st: tab, h: amt }) + hr(P, B.x, ry + 48, rw, hair);
+  s += t(P, { right: B.x + rw, base: ry + 29, st: tab, [cu ? 'html' : 'h']: amt }) + hr(P, B.x, ry + 48, rw, hair);
   [['Digits share one width', 16], ['Cents only in columns', 34]].forEach(([say, dy]) => {
     s += hr(P, B.x + rw + 8, ry + dy, 32, hair) + t(P, { f: 'm', x: B.x + rw + 56, y: ry + dy - 8, size: 12, h: say });
   });
@@ -1242,13 +1441,14 @@ const summaryNew = page((P, B, a4, ctx, theme) => {
   const faceRows = theme.faceInfo.map((f) => [f.family, f.role, f.weights.replace(/, /g, '  ')]);
   const mono = (f) => f.includes('Mono');
   const tot = cols.reduce((n, c) => n + c.share, 0), bar = [...cols].sort((p, q) => q.share - p.share);
+  let shareRows = 1; // AT2: a palette of many colours has thin segments; a label that would touch the last one on its row drops to a second row
   const share = (x, y, w) => {
-    let s2 = lab(x, y, 'Share of use'), px = 0;
+    let s2 = lab(x, y, 'Share of use'), px = 0; const end = [-99, -99];
     bar.forEach((c, i) => {
       const wd = i === bar.length - 1 ? w - px : Math.round((w * c.share) / tot), pct = sharePct(c.share, tot);
       s2 += rect(P, { x: x + px, y: y + 24, w: wd, h: 24, bg: c.hex, bd: edge(c.hex, C.paper) });
       // a sliver cannot hold its label: Lime's "<1%" goes on the heading row, at the bar's right end
-      s2 += pct === '<1%' ? t(P, { f: 'm', right: x + w, y, size: 12, c: 'quiet', h: `${c.name} ${pct}` }) : t(P, { f: 'm', x: x + px, y: y + 56, size: 12, c: 'quiet', h: pct });
+      s2 += pct === '<1%' ? t(P, { f: 'm', right: x + w, y, size: 12, c: 'quiet', h: `${c.name} ${pct}` }) : (() => { const row = px >= end[0] + 6 ? 0 : 1; end[row] = px + pct.length * 7.2; shareRows = Math.max(shareRows, row + 1); return t(P, { f: 'm', x: x + px, y: y + 56 + row * 16, size: 12, c: 'quiet', h: pct }); })();
       px += wd;
     });
     return s2;
@@ -1257,13 +1457,17 @@ const summaryNew = page((P, B, a4, ctx, theme) => {
     const pit = 40, cx = [B.x, B.x + 400, B.x + 800], cw = [384, 384, 384], y0 = 200;
     s += body(P, { x: B.x + B.w - 340, y: 100, w: 340, c: 'quiet', h: sentence });
     s += lab(cx[0], 176, 'Colour') + lab(cx[1], 176, 'Type') + lab(cx[2], 176, 'Space, 8 px steps');
+    // AT2: eight or more colours do not fit at the 40 px pitch above the share bar. They set on one line each (a 32 or 28 px pitch), the job beside the name when it measures to fit; p10 carries every job in full
+    const many = colourRows.length > 7, cp = many ? (colourRows.length > 9 ? 28 : 32) : pit, bf = faceFor(theme, 'body'), nameW = Math.max(0, ...colourRows.map(([n]) => measure(n, bf, 16))), jx = cx[0] + 32 + Math.ceil(nameW) + 16;
     colourRows.forEach(([n, role, hex], i) => {
-      const y = y0 + i * pit;
-      s += hr(P, cx[0], y, cw[0], hair) + sw(cx[0], y + 12, hex) + t(P, { x: cx[0] + 32, y: y + 4, size: 16, h: n }) + t(P, { x: cx[0] + 32, y: y + 26, size: 12, c: 'quiet', html: role });
-      s += t(P, { f: 'm', right: cx[0] + cw[0], y: y + 8, size: 12, c: 'quiet', h: hex.toUpperCase() });
+      const y = y0 + i * cp, jobFits = many && jx + measure(role.replace(/<[^>]+>/g, ''), bf, 12) <= cx[0] + cw[0] - 72;
+      s += hr(P, cx[0], y, cw[0], hair) + sw(cx[0], y + (many ? (cp - 20) / 2 : 12), hex) + t(P, { x: cx[0] + 32, y: y + (many ? (cp - 24) / 2 : 4), size: 16, h: n }) + (!many ? t(P, { x: cx[0] + 32, y: y + 26, size: 12, c: 'quiet', html: role }) : jobFits ? t(P, { x: jx, y: y + (cp - 16) / 2 + 1, size: 12, c: 'quiet', html: role }) : '');
+      s += t(P, { f: 'm', right: cx[0] + cw[0], y: y + (many ? (cp - 16) / 2 : 8), size: 12, c: 'quiet', h: hex.toUpperCase() });
     });
-    s += hr(P, cx[0], y0 + colourRows.length * pit, cw[0], hair) + t(P, { f: 'm', x: cx[0], y: y0 + colourRows.length * pit + 12, size: 12, c: 'quiet', h: roleLine });
-    s += share(cx[0], y0 + colourRows.length * pit + 52, cw[0]) + t(P, { x: cx[0], y: y0 + colourRows.length * pit + 148, w: cw[0], size: 12, c: "quiet", h: theme.brand.misuseNote });
+    const cEnd = y0 + colourRows.length * cp;
+    s += hr(P, cx[0], cEnd, cw[0], hair) + t(P, { f: 'm', x: cx[0], y: cEnd + 12, size: 12, c: 'quiet', h: roleLine });
+    const shY = cEnd + 52, noteY = many ? shY + 88 : shY + 96;
+    s += share(cx[0], shY, cw[0]) + t(P, { x: cx[0], y: noteY, w: cw[0], size: 12, c: "quiet", h: theme.brand.misuseNote });
     U.forEach((u, i) => {
       const y = y0 + i * pit;
       s += hr(P, cx[1], y, cw[1], hair) + t(P, { x: cx[1], y: y + 4, size: 16, wt: 500, h: u.name }) + t(P, { f: 'm', right: cx[1] + cw[1], y: y + 8, size: 12, h: `${u.size} / ${u.line} / ${u.weight}` });
@@ -1293,20 +1497,26 @@ const summaryNew = page((P, B, a4, ctx, theme) => {
   s += body(P, { x: X, y: 176, w: 680, c: 'quiet', h: sentence });
   s += t(P, { x: X, y: 208, w: 680, size: 12, c: 'quiet', html: rule(theme, 'money') });
   s += lab(X, 248, 'Colour');
+  // AT2: seven or more colours run in two columns (name over job, as the wide sheet has them), so the table never reaches the share bar
+  const two = colourRows.length > 6, cc = two ? 2 : 1, crows = Math.ceil(colourRows.length / cc), cwid = two ? (W - 32) / 2 : W;
   colourRows.forEach(([n, role, hex], i) => {
-    const y = 272 + i * pit;
-    s += hr(P, X, y, W, hair) + sw(X, y + 10, hex) + t(P, { x: X + 36, y: y + 8, size: 16, h: n }) + t(P, { x: X + 240, y: y + 12, size: 12, c: 'quiet', html: role });
-    s += t(P, { f: 'm', right: X + W, y: y + 12, size: 12, c: 'quiet', h: hex.toUpperCase() });
+    const cx0 = X + (two ? (i % 2) * (cwid + 32) : 0), y = 272 + (two ? Math.floor(i / 2) : i) * pit;
+    if (two) s += hr(P, cx0, y, cwid, hair) + sw(cx0, y + 10, hex) + t(P, { x: cx0 + 32, y: y + 4, size: 16, h: n }) + t(P, { x: cx0 + 32, y: y + 26, size: 12, c: 'quiet', html: role }) + t(P, { f: 'm', right: cx0 + cwid, y: y + 8, size: 12, c: 'quiet', h: hex.toUpperCase() });
+    else s += hr(P, X, y, W, hair) + sw(X, y + 10, hex) + t(P, { x: X + 36, y: y + 8, size: 16, h: n }) + t(P, { x: X + 240, y: y + 12, size: 12, c: 'quiet', html: role }) + t(P, { f: 'm', right: X + W, y: y + 12, size: 12, c: 'quiet', h: hex.toUpperCase() });
   });
-  s += hr(P, X, 272 + colourRows.length * pit, W, hair) + t(P, { f: 'm', x: X, y: 272 + colourRows.length * pit + 10, size: 12, c: 'quiet', h: roleLine });
-  s += share(X, 576, W) + t(P, { x: X, y: 656, w: W, size: 12, c: "quiet", h: theme.brand.misuseNote });
+  const cEnd = 272 + crows * pit, shY = cEnd + 64;
+  if (two) s += hr(P, X + cwid + 32, cEnd - (colourRows.length % 2 ? pit : 0), cwid, hair); // the odd colour leaves a gap in the right column; its hairline closes it
+  s += hr(P, X, cEnd, two ? cwid : W, hair) + t(P, { f: 'm', x: X, y: cEnd + 10, size: 12, c: 'quiet', h: roleLine });
+  s += share(X, shY, W) + t(P, { x: X, y: shY + (shareRows > 1 ? 96 : 80), w: W, size: 12, c: "quiet", h: theme.brand.misuseNote });
   const tw = 440, rx = X + tw + 40, rw = W - tw - 40;
   s += lab(X, 688, 'Type') + lab(rx, 688, 'Space, 8 px steps');
-  [...U.map((u) => [u.name, `${u.size} / ${u.line} / ${u.weight}`, useHtml(u.use), false]), ...faceRows.map(([n, role, wts]) => [n, wts, esc(role), mono(n)])].forEach(([n, v, use, m], i) => {
-    const y = 712 + i * pit;
-    s += hr(P, X, y, tw, hair) + t(P, { f: m ? 'm' : 'b', x: X, y: y + 8, size: 16, wt: 500, h: n }) + t(P, { f: 'm', x: X + 136, y: y + 12, size: 12, h: v }) + t(P, { right: X + tw, y: y + 12, size: 12, c: 'quiet', html: use });
+  // AT2b: the type table ends at 1072 (nine rows at 40). A book with more faces (kerbside has three: ten rows) keeps the same foot by taking a smaller pitch, 32 at the least
+  const trows = [...U.map((u) => [u.name, `${u.size} / ${u.line} / ${u.weight}`, useHtml(u.use), false]), ...faceRows.map(([n, role, wts]) => [n, wts, esc(role), mono(n)])], tp = Math.max(32, Math.min(pit, Math.floor(360 / trows.length)));
+  trows.forEach(([n, v, use, m], i) => {
+    const y = 712 + i * tp, dy = (pit - tp) / 2; // the text keeps its place inside a row, centred when the row is shorter
+    s += hr(P, X, y, tw, hair) + t(P, { f: m ? 'm' : 'b', x: X, y: y + 8 - dy, size: 16, wt: 500, h: n }) + t(P, { f: 'm', x: X + 136, y: y + 12 - dy, size: 12, h: v }) + t(P, { right: X + tw, y: y + 12 - dy, size: 12, c: 'quiet', html: use });
   });
-  s += hr(P, X, 712 + (U.length + faceRows.length) * pit, tw, hair);
+  s += hr(P, X, 712 + trows.length * tp, tw, hair);
   SP.forEach((n, i) => { const y = 712 + i * 28; s += hr(P, rx, y, rw, hair) + t(P, { f: 'm', x: rx, y: y + 8, size: 12, h: String(n) }) + rect(P, { x: rx + 40, y: y + 10, w: n, h: 12, bg: K.ink }); });
   s += lab(rx, 896, 'Radius');
   // one row of four whole squares with the full border-radius; 26 is drawn at 64 because on 40 it would round off to the pill
@@ -1325,18 +1535,17 @@ const summaryNew = page((P, B, a4, ctx, theme) => {
 const typeUseNew = page((P, B, a4, ctx, theme) => {
   const K = tk(theme), hair = LINE(P), U = theme.uiType, tok = (n) => U.find((u) => u.name === n), tab = 'font-variant-numeric:tabular-nums';
   const spec = (n) => { const u = tok(n); return `${n} ${u.size} / ${u.line} / ${u.weight}`; };
-  const cw = a4 ? 440 : 480, pad = a4 ? 32 : 24, cx = B.x, cy = a4 ? 232 : 176, rows = a4 ? INV8 : [...INV, INV8[3]], rh = 48;
+  const cw = a4 ? 440 : 480, pad = a4 ? 32 : 24, cx = B.x, cy = a4 ? 232 : 176, cu = !!theme.source, rows = a4 ? INV8 : cu ? INV8.slice(0, 6) : [...INV, INV8[3]], rh = cu && a4 ? 64 : 48; // AT2c: a customer's card draws no title or figure, so it takes more rows
   // vertical plan inside the card (relative to its top)
-  const yLab = pad, yTitle = a4 ? 64 : 48, yFig = a4 ? 112 : 96, yHead = a4 ? 200 : 168, yRows = yHead + 24, yPill = yRows + rows.length * rh + 24;
+  const yLab = pad, yTitle = a4 ? 64 : 48, yFig = a4 ? 112 : 96, yHead = cu ? yLab + (a4 ? 40 : 32) : a4 ? 200 : 168, yRows = yHead + 24, yPill = yRows + rows.length * rh + 24;
   const ch = yPill + 40 + pad; let s = '';
-  s += t(P, { f: 'd', x: B.x, y: 96, size: 48, line: 56, h: 'One list, five tokens.' });
+  s += t(P, { f: 'd', x: B.x, y: 96, size: 48, line: 56, h: cu ? 'One list, two tokens.' : 'One list, five tokens.' });
   const sentence = 'The list as the app draws it. Every line of type names its token.';
   s += a4 ? body(P, { x: B.x, y: 176, w: 560, c: 'quiet', h: sentence }) : body(P, { x: B.x + B.w - 340, y: 100, w: 340, c: 'quiet', h: sentence });
   s += pnl(P, cx, cy, cw, ch, { r: 26 });
   const X = cx + pad, W = cw - 2 * pad;
   s += t(P, { x: X, y: cy + yLab, size: 12, wt: 500, c: 'quiet', h: 'This quarter' });
-  s += t(P, { f: 'd', x: X, y: cy + yTitle, size: 28, line: 32, h: 'July to September' });
-  s += t(P, { f: 'd', x: X, y: cy + yFig, size: 48, line: 48, c: K.money, h: '$4,180' }) + t(P, { x: X + 184, base: cy + yFig + 36, size: 16, c: 'quiet', h: 'set aside' });
+  if (!cu) s += t(P, { f: 'd', x: X, y: cy + yTitle, size: 28, line: 32, h: 'July to September' }) + t(P, { f: 'd', x: X, y: cy + yFig, size: 48, line: 48, c: K.money, h: '$4,180' }) + t(P, { x: X + 184, base: cy + yFig + 36, size: 16, c: 'quiet', h: 'set aside' });
   s += t(P, { x: X, y: cy + yHead, size: 12, wt: 500, c: 'quiet', h: 'Invoices' });
   rows.forEach(([n, d, am], i) => {
     const ry = cy + yRows + i * rh;
@@ -1348,11 +1557,10 @@ const typeUseNew = page((P, B, a4, ctx, theme) => {
   const x0 = cx + cw + (a4 ? 32 : 40), nw = B.x + B.w - x0, bd = tok('Body');
   const notes = [
     [yLab + 8, spec('Label'), 'Heads: This quarter, Invoices'],
-    [yTitle + 16, spec('Title'), 'Card heading'],
-    [yFig + 24, spec('Display'), 'The one big figure, in Fern'],
+    ...(cu ? [] : [[yTitle + 16, spec('Title'), 'Card heading'], [yFig + 24, spec('Display'), 'The one big figure, in Fern']]),
     [yRows + 24, spec('Body'), 'Client names'],
-    [yRows + rh + 24, spec('Mono'), 'Dates, a value'],
-    [yRows + 2 * rh + 24, spec('Body'), 'Amounts, digits one width'],
+    ...(cu ? [] : [[yRows + rh + 24, spec('Mono'), 'Dates, a value']]), // AT2d: a customer's rows carry no dates, so no note points at a Mono column that is not there
+    [yRows + (cu ? 1 : 2) * rh + 24, spec('Body'), 'Amounts, digits one width'],
   ];
   notes.forEach(([dy, name, use]) => {
     const y = cy + dy;
@@ -1361,7 +1569,7 @@ const typeUseNew = page((P, B, a4, ctx, theme) => {
     else s += t(P, { f: 'm', x: x0, y: y - 8, size: 12, h: name }) + t(P, { x: x0 + 168, y: y - 8, size: 12, c: 'quiet', w: nw - 168, h: use });
   });
   // the foot note sits on the pill's line
-  s += hr(P, x0, cy + yPill, nw, hair) + t(P, { x: x0, y: cy + yPill + 12, w: nw, size: 12, c: 'quiet', h: 'Geist 400, 500 and 600. Geist Mono 400, for values only.' });
+  s += hr(P, x0, cy + yPill, nw, hair) + t(P, { x: x0, y: cy + yPill + 12, w: nw, size: 12, c: 'quiet', h: theme.source ? faceNames(theme).line : 'Geist 400, 500 and 600. Geist Mono 400, for values only.' });
   return s;
 }, { panel: false });
 
