@@ -77,7 +77,7 @@ svg.gu-i{flex:0 0 auto;width:16px;height:16px;fill:none;stroke:currentColor;stro
 .gu-hint{font-size:12px;line-height:1.45;color:var(--v3-sec)}
 .gu-hint[data-warn]{color:var(--v3-ink);font-weight:500}
 .gu-row{display:flex;align-items:center;gap:8px}
-.gu-field{height:36px;min-width:0;padding:0 12px;border:1px solid var(--v3-hl20);border-radius:8px;background:transparent;font-size:13px;font-variant-numeric:tabular-nums}
+.gu-field{height:36px;min-width:0;padding:0 12px;border:1px solid var(--v3-hl20);border-radius:8px;background:var(--v3-ground);font-size:13px;font-variant-numeric:tabular-nums}
 .gu-field--hex{flex:1;font-family:var(--mono);text-transform:uppercase}
 .gu-field--num{width:68px}
 .gu-field[aria-invalid="true"]{border-color:var(--v3-ink);box-shadow:0 0 0 1px var(--v3-ink)}
@@ -493,7 +493,7 @@ html[data-reduced-motion="true"] .gu-scene[data-fade] .gu-frame{animation:none}
 .gu-framechip .gu-badge{align-items:center;padding:6px 10px;border-radius:999px;background:var(--v3-raised);box-shadow:0 0 0 1px var(--v3-outl)}
 .gu-framechip .gu-badge.gu-warn{background:color-mix(in srgb,var(--warn) 10%,var(--v3-raised))}
 .gu-framechip .gu-badge svg{margin-top:0}
-.gu-field--hex{flex:1 0 calc(8ch + 26px);min-width:calc(8ch + 26px)}
+.gu-field--hex{flex:1 0 calc(9ch + 30px);min-width:calc(9ch + 30px)}
 .gu-panel-scroll .gu-field--hex{flex:1 0 calc(8ch + 26px)}
 .gu-tiles{gap:12px 4px}
 .gu-tile{font-size:11px}
@@ -563,3 +563,10 @@ html[data-reduced-motion="true"] .gu-scene[data-fade] .gu-frame{animation:none}
 /* The stop swatch is the app's colour picker trigger, drawn as the swatch. */
 .gu-sw.cpk-trigger{padding:0;border:0;background:none;display:block}
 .gu-sw .cpk-trigger-chip{display:block;width:100%;height:100%;border-radius:inherit}
+/* Under 400px Random is its icon alone, so the use's name fits on the row. */
+@media (max-width:399px){.gu-tl-random .gu-tl-word{display:none}.gu-tl-random{width:44px;padding:0;justify-content:center;flex:none}}
+/* A mouse on a narrow window gets the app's 36px toolbar squares; 44px is for touch. */
+@media (max-width:767px) and (pointer:fine){.gu-tl-btn,.gu-tl-btn--square{height:36px;min-height:36px}.gu-tl-btn--square{width:36px}}
+@media (max-width:399px) and (pointer:fine){.gu-tl-random{width:36px}}
+/* Toasts ride above the controls sheet's peek, as they ride above a docked bar on the other tools. */
+@media (max-width:767px){html:has(.gu-page[data-view="edit"] .gu-sheet){--toast-dock:120px}}

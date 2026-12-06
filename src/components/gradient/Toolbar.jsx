@@ -24,7 +24,7 @@ export function Toolbar({ canUndo, canRedo, onUndo, onRedo, onRandom, onExport, 
     {narrow && <button ref={backRef} type="button" className="gu-tl-btn gu-tl-btn--square gu-tl-btn--back gu-tl-back" aria-label="Back to the uses" title="Back to the uses" onClick={onBack}><Icon name="back" /></button>}
     <h1 className="gu-tl-title">{narrow ? title : 'Gradient'}</h1>
     {narrow
-      ? <button type="button" className="gu-tl-btn gu-tl-random" onClick={onRandom}><Icon name="shuffle" />Random</button>
+      ? <button type="button" className="gu-tl-btn gu-tl-random" aria-label="Random" onClick={onRandom}><Icon name="shuffle" /><span className="gu-tl-word" aria-hidden="true">Random</span></button>
       : <div className="gu-tl-grp">
         <button type="button" className="gu-tl-btn gu-tl-btn--split" onClick={onRandom}><Icon name="shuffle" />Random</button>
         <button
@@ -60,7 +60,7 @@ export function Toolbar({ canUndo, canRedo, onUndo, onRedo, onRandom, onExport, 
       <button type="button" className="gu-mrow gu-mrow-narrow" disabled={!canRedo} onClick={() => { close(); onRedo() }}><Icon name="redo" />Redo</button>
       <span className="gu-mdiv gu-mrow-narrow" aria-hidden="true" />
       {/* Every tool's More menu ends with Send feedback; the app's dialog fills in the page and tool. */}
-      <button type="button" className="gu-mrow" data-tl-menu-item="feedback" onClick={() => { close(); if (requestFeedbackDialog()) navigate('/feedback') }}><Icon name="feedback" />Send feedback</button>
+      <button type="button" className="gu-mrow" data-tl-menu-item="feedback" onClick={() => { close(); moreRef.current?.focus(); if (requestFeedbackDialog()) navigate('/feedback') }}><Icon name="feedback" />Send feedback</button>
     </Popover>}
   </div>
 }
