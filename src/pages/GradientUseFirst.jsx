@@ -311,7 +311,7 @@ export function GradientPage({ palette = null, isPro = false, signedOut = false,
         backRef={backRef}
       />
     </div>}
-    {!showList && <main className="gu-ws" style={narrow ? { '--padb': sheetOpen ? SHEET_OPEN : PEEK } : undefined}>
+    {!showList && <main className="gu-ws" data-sheet={narrow && sheetOpen ? 'open' : undefined} style={narrow ? { '--padb': sheetOpen ? SHEET_OPEN : PEEK } : undefined}>
       {!narrow && <nav className="gu-uses" aria-label="Where the gradient goes">
         <h2 className="gu-uses-h">Where it goes</h2>
         {USE_ORDER.map((u) => <button

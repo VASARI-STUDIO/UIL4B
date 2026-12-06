@@ -537,9 +537,11 @@ html[data-reduced-motion="true"] .gu-scene[data-fade] .gu-frame{animation:none}
   html.has-tabbar .gu-sheet{bottom:calc(var(--tabbar-h) + env(safe-area-inset-bottom,0px));padding-bottom:0}
   html.has-tabbar .gu-menu.gu-is-sheet{bottom:calc(var(--tabbar-h) + env(safe-area-inset-bottom,0px));padding-bottom:16px;max-height:calc(100dvh - var(--chrome-h,141px) - var(--tabbar-h))}
   .gu-tl-toolbar{padding:6px 8px;gap:4px}
-  .gu-tl-title{position:static;width:auto;height:auto;overflow:hidden;clip-path:none;padding:0 4px;flex:1 1 0;min-width:0}
-  .gu-tl-random{padding:0 12px;gap:6px}
-  .gu-tl-save{padding:0 12px}
+  .gu-tl-title{position:static;width:auto;height:auto;overflow:hidden;clip-path:none;padding:0 2px;flex:1 1 0;min-width:0}
+  .gu-tl-random{padding:0 10px;gap:6px}
+  .gu-tl-save{padding:0 10px}
+  /* With the sheet open the scene is small: its contrast chip would cover it. */
+  .gu-ws[data-sheet="open"] .gu-framechip{display:none}
   .gu-tl-end{gap:4px}
 }
 /* Too narrow for the name: it stays in the page for a screen reader. */
