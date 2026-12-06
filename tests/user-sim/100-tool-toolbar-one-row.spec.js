@@ -432,9 +432,13 @@ test('/create/gradient · an action run from the phone More sheet still does its
   await page.getByRole('button', { name: 'More', exact: true }).click()
   const sheet = page.getByRole('dialog', { name: 'More', exact: true })
   await expect(sheet).toBeVisible()
-  // A bottom sheet on a phone: it meets the bottom of the screen.
+  // A bottom sheet on a phone: it rests on the app's tab bar, or on the bottom of the screen
+  // when there is none. Measured once its slide-up has finished: mid-slide it sits lower.
+  await sheet.evaluate((el) => Promise.all(el.getAnimations().map((x) => x.finished)))
   const box = await sheet.boundingBox()
-  expect(Math.round(box.y + box.height)).toBeGreaterThanOrEqual(843)
+  const tabs = page.getByRole('navigation', { name: 'App sections' })
+  const floor = (await tabs.isVisible()) ? (await tabs.boundingBox()).y : 844
+  expect(Math.abs(Math.round(box.y + box.height) - Math.round(floor)), `the sheet's bottom (${box.y + box.height}) meets ${floor}`).toBeLessThanOrEqual(1)
   await sheet.getByRole('button', { name: 'Undo', exact: true }).click()
   await expect(sheet).toBeHidden()
   await expect.poll(async () => JSON.stringify(await stopHexes(page))).toBe(JSON.stringify(initial))

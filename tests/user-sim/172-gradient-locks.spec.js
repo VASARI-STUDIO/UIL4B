@@ -82,12 +82,15 @@ for (const screen of [{ w: 1440, h: 900, touch: false }, { w: 768, h: 1024, touc
       await openGradient(page, { use: 'hero', type: 'linear', angle: 135 })
       await showTab(page, 'Shape')
       await expect(keepShape(page)).toHaveAttribute('aria-pressed', 'false')
+      // A roll may turn the hero radial, which has no angle field, and a radial roll often keeps
+      // the type, so presses go on until two linear rolls have been read (at most 40).
       const seen = new Set()
-      for (let i = 0; i < 12; i++) {
+      let linear = 0
+      for (let i = 0; i < 40 && (linear < 2 || seen.size < 2); i++) {
         await randomButton(page).click()
-        // A roll may turn the hero radial, which has no angle field.
-        if (await angleField(page).count()) seen.add(await angleField(page).inputValue())
+        if (await angleField(page).count()) { linear++; seen.add(await angleField(page).inputValue()) }
       }
+      expect(linear, 'POSITIVE CONTROL: a linear roll was read').toBeGreaterThan(1)
       expect(seen.size, `angles without Keep shape: ${[...seen]}`).toBeGreaterThan(1)
     })
 

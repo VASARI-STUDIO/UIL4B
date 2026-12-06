@@ -92,6 +92,8 @@ for (const screen of SCREENS) {
       await openGradient(page, { use: 'hero' })
       await expect(handles(page)).toHaveCount(2)
       await expectUnmoved(page, async () => {
+        // Read the rail's place once the page has stopped moving (its entrance and the sheet's).
+        await page.evaluate(() => Promise.all(document.getAnimations().filter((x) => x.effect?.getComputedTiming().iterations !== Infinity).map((x) => x.finished.catch(() => {}))))
         const box = await rail(page).boundingBox()
         await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
         await expect(handles(page)).toHaveCount(3)
