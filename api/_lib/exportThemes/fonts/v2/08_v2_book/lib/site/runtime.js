@@ -67,8 +67,9 @@ function route(){
 }
 
 // the section sheet on narrow screens
-function openNav(){rail.classList.add('open');B.classList.add('nav');app.inert=bar.inert=true;sb.setAttribute('aria-expanded','true');$('a,button',rail).focus()}
-function closeNav(go){if(!rail.classList.contains('open'))return;rail.classList.remove('open');B.classList.remove('nav');app.inert=bar.inert=false;sb.setAttribute('aria-expanded','false');(go?app:sb).focus({preventScroll:true})}
+const navBg=[app,bar,$('.skip')];
+function openNav(){rail.classList.add('open');B.classList.add('nav');navBg.forEach(x=>{x.inert=true});sb.setAttribute('aria-expanded','true');$('a,button',rail).focus()}
+function closeNav(go){if(!rail.classList.contains('open'))return;rail.classList.remove('open');B.classList.remove('nav');navBg.forEach(x=>{x.inert=false});sb.setAttribute('aria-expanded','false');(go?app:sb).focus({preventScroll:true})}
 
 function copyText(v){
  const old=()=>{const t=document.createElement('textarea');t.value=v;t.style.cssText='position:fixed;opacity:0';B.appendChild(t);t.select();try{document.execCommand('copy')}catch(e){}t.remove()};
@@ -88,7 +89,7 @@ document.addEventListener('click',e=>{
  const f=t.closest('.full,.sbtn');
  if(f){openOv(f);return}
  const om=t.closest('#ov [data-m]');
- if(om){ovSet(om.dataset.m);return}
+ if(om){ovUser=true;ovSet(om.dataset.m);return}
  if(t.closest('#ov .x')){ov.close();return}
  if(rail.contains(t)&&t.closest('a[href^="#/"]'))smooth=true;
  const p=t.closest('.plate');
@@ -113,14 +114,25 @@ document.addEventListener('input',e=>{
  }
 });
 // full size overlay: Fit scales the slide to the room under the bar; 100% is 1280 wide and the pan scrolls. The page behind is inert.
-let ovFrom=null,ovM='fit';
+let ovFrom=null,ovM='fit',ovUser=false;
+const ovPh=matchMedia('(orientation:portrait) and (max-width:599px)');
 const ovBg=[app,bar,rail];
-function ovScale(){const p=$('.pan',ov);ov.style.setProperty('--ok',ovM==='fit'?Math.max(.1,Math.min((p.clientWidth-32)/1280,(p.clientHeight-32)/720)):1)}
+function ovPick(){
+ if(!ovPh.matches)return 'fit';
+ ov.dataset.m='fill';
+ return ($('.pan',ov).clientHeight-32)/720>=1?'full':'fill';
+}
+function ovScale(){
+ const p=$('.pan',ov),room=(p.clientHeight-32)/720,k=ovM==='fit'?Math.max(.1,Math.min((p.clientWidth-32)/1280,room)):ovM==='fill'?Math.max(.1,Math.min(1,room)):1;
+ ov.style.setProperty('--ok',k);
+ if(k*720+32<=p.clientHeight+1)ov.setAttribute('data-yf','');else ov.removeAttribute('data-yf');
+ $('.fl',ov).hidden=!(ovPh.matches&&room<1);
+}
 function ovSet(m){
  ovM=m;ov.dataset.m=m;
  $$('[data-m]',ov).forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.m===m)));
  const p=$('.pan',ov);
- if(m==='full')p.tabIndex=0;else p.removeAttribute('tabindex');
+ if(m!=='fit')p.tabIndex=0;else p.removeAttribute('tabindex');
  ovScale();p.scrollLeft=p.scrollTop=0;
 }
 function openOv(f){
@@ -129,13 +141,19 @@ function openOv(f){
  $('.pan',ov).replaceChildren(big);
  ov.setAttribute('aria-label',(a.dataset.t||'Page')+', full size');
  ovFrom=f;ovBg.forEach(x=>{x.inert=true});
- ov.showModal();ovSet('fit');
+ ovUser=false;ov.showModal();ovSet(ovPick());
 }
 document.addEventListener('keydown',e=>{
  if(e.key==='Escape'){if(ov.open){e.preventDefault();ov.close()}else closeNav();return}
  if(e.key==='Tab'&&ov.open){
-  const k=$$('button,[tabindex="0"]',ov),a=document.activeElement;
+  const k=$$('button,[tabindex="0"]',ov).filter(x=>!x.hidden),a=document.activeElement;
   if(!ov.contains(a)){e.preventDefault();k[0].focus()}
+  else if(e.shiftKey&&a===k[0]){e.preventDefault();k[k.length-1].focus()}
+  else if(!e.shiftKey&&a===k[k.length-1]){e.preventDefault();k[0].focus()}
+ }
+ else if(e.key==='Tab'&&rail.classList.contains('open')){
+  const k=$$('a[href],button',rail).filter(x=>x.offsetParent),a=document.activeElement;
+  if(!rail.contains(a)){e.preventDefault();k[0].focus()}
   else if(e.shiftKey&&a===k[0]){e.preventDefault();k[k.length-1].focus()}
   else if(!e.shiftKey&&a===k[k.length-1]){e.preventDefault();k[0].focus()}
  }
@@ -144,7 +162,11 @@ ov.addEventListener('close',()=>{
  $('.pan',ov).replaceChildren();ovBg.forEach(x=>{x.inert=false});
  if(ovFrom){ovFrom.focus({preventScroll:true});ovFrom=null}
 });
-new ResizeObserver(()=>{if(ov.open)ovScale()}).observe($('.pan',ov));
+new ResizeObserver(()=>{
+ if(!ov.open)return;
+ if(!ovUser||(ovM==='fill'&&!ovPh.matches)){const w=ovPick();ov.dataset.m=ovM;if(w!==ovM){ovSet(w);return}}
+ ovScale();
+}).observe($('.pan',ov));
 addEventListener('hashchange',route);
 
 Promise.all([...document.fonts].map(f=>f.load().catch(()=>0))).then(()=>{__FIT__;return document.fonts.ready}).then(()=>{

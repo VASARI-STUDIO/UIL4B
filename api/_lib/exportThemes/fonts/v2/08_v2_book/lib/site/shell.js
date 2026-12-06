@@ -70,7 +70,7 @@ ${railHtml}<div id="scrim"></div>
 ${bookHtml}
 ${dlHtml}${made}</main>
 <div id="live" class="vh" aria-live="polite"></div>
-<dialog id="ov" aria-label="Page at full size"><div class="obar"><button class="fz" type="button" data-m="fit" aria-pressed="true">Fit</button><button class="z1" type="button" data-m="full" aria-pressed="false">100%</button><button class="x" type="button">Close</button></div><p class="rot lb">Turn your phone sideways for a bigger view</p><div class="pan" role="region" aria-label="Page at full size"></div></dialog>
+<dialog id="ov" aria-label="Page at full size"><div class="obar"><button class="fz" type="button" data-m="fit" aria-pressed="true">Fit</button><button class="fl" type="button" data-m="fill" aria-pressed="false" hidden>Fill</button><button class="z1" type="button" data-m="full" aria-pressed="false">100%</button><button class="x" type="button">Close</button></div><p class="rot lb"><span class="r1">Turn your phone sideways for a bigger view</span><span class="r2">Drag sideways to read. Turn your phone for a bigger view.</span></p><div class="pan" role="region" aria-label="Page at full size"></div></dialog>
 <script>${runtime(FIT_JS)}</script></body></html>`;
 
   const files = { ...dl.files };

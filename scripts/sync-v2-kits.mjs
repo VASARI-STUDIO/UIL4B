@@ -272,6 +272,32 @@ new ResizeObserver(()=>{if(ov.open)ovScale()}).observe($('.pan',ov));`],
   [SITE + 'shell.js', 'const caption = (p) => (p.secNo ?', 'const caption = (p) => (!numbered ? `<span>${esc(p.title)}</span>` : p.secNo ?'],
   [SITE + 'shell.js', '<div class="ttl"><span class="no">${p.secNo || p.folio}</span>', '<div class="ttl">${numbered ? `<span class="no">${p.secNo || p.folio}</span>` : \'\'}'],
   [SITE + 'base.css.js', '.nn .secs>li>.row{grid-template-columns:minmax(0,1fr) auto}', '.nn .secs>li>.row{grid-template-columns:minmax(0,1fr) auto}\n.nn .pgs .row{grid-template-columns:minmax(0,1fr)}'],
+  // ---- Round 5.
+  // 1. Full size enlarges on a portrait phone: it opens at 100% when the slide's 720px height fits the room under the bar, else at Fill
+  // (room height / 720), so the pan runs one way only. Fit-first stays for landscape and 768 and up. Fill shows only when it is below 100%.
+  [SITE + 'shell.js', '<button class="z1" type="button" data-m="full"', '<button class="fl" type="button" data-m="fill" aria-pressed="false" hidden>Fill</button><button class="z1" type="button" data-m="full"'],
+  [SITE + 'shell.js', '<p class="rot lb">Turn your phone sideways for a bigger view</p>',
+    '<p class="rot lb"><span class="r1">Turn your phone sideways for a bigger view</span><span class="r2">Drag sideways to read. Turn your phone for a bigger view.</span></p>'],
+  [SITE + 'base.css.js', '@media(orientation:portrait) and (max-width:599px){#ov[data-m=fit] .rot{display:block}}\n',
+    '#ov .rot span{display:none}\n#ov .obar button[hidden]{display:none}\n@media(orientation:portrait) and (max-width:599px){#ov .rot{display:block}#ov[data-m=fit] .r1,#ov:not([data-m=fit]) .r2{display:inline}#ov[data-yf] .pan{overflow-y:hidden}}\n'],
+  [SITE + 'runtime.js', "let ovFrom=null,ovM='fit';",
+    "let ovFrom=null,ovM='fit',ovUser=false;\nconst ovPh=matchMedia('(orientation:portrait) and (max-width:599px)');"],
+  [SITE + 'runtime.js', "function ovScale(){const p=$('.pan',ov);ov.style.setProperty('--ok',ovM==='fit'?Math.max(.1,Math.min((p.clientWidth-32)/1280,(p.clientHeight-32)/720)):1)}",
+    // ovPick leaves data-m at fill, so the phone hint is showing when it measures; the caller sets the real mode after
+    "function ovPick(){\n if(!ovPh.matches)return 'fit';\n ov.dataset.m='fill';\n return ($('.pan',ov).clientHeight-32)/720>=1?'full':'fill';\n}\n" +
+    "function ovScale(){\n const p=$('.pan',ov),room=(p.clientHeight-32)/720,k=ovM==='fit'?Math.max(.1,Math.min((p.clientWidth-32)/1280,room)):ovM==='fill'?Math.max(.1,Math.min(1,room)):1;\n ov.style.setProperty('--ok',k);\n if(k*720+32<=p.clientHeight+1)ov.setAttribute('data-yf','');else ov.removeAttribute('data-yf');\n $('.fl',ov).hidden=!(ovPh.matches&&room<1);\n}"],
+  [SITE + 'runtime.js', "if(m==='full')p.tabIndex=0;else p.removeAttribute('tabindex');", "if(m!=='fit')p.tabIndex=0;else p.removeAttribute('tabindex');"],
+  [SITE + 'runtime.js', "if(om){ovSet(om.dataset.m);return}", "if(om){ovUser=true;ovSet(om.dataset.m);return}"],
+  [SITE + 'runtime.js', "ov.showModal();ovSet('fit');", "ovUser=false;ov.showModal();ovSet(ovPick());"],
+  [SITE + 'runtime.js', "const k=$$('button,[tabindex=\"0\"]',ov),a=document.activeElement;", "const k=$$('button,[tabindex=\"0\"]',ov).filter(x=>!x.hidden),a=document.activeElement;"],
+  [SITE + 'runtime.js', "new ResizeObserver(()=>{if(ov.open)ovScale()}).observe($('.pan',ov));",
+    "new ResizeObserver(()=>{\n if(!ov.open)return;\n if(!ovUser||(ovM==='fill'&&!ovPh.matches)){const w=ovPick();ov.dataset.m=ovM;if(w!==ovM){ovSet(w);return}}\n ovScale();\n}).observe($('.pan',ov));"],
+  // 2. The open Contents sheet keeps Tab inside: the skip link goes inert with the page behind, and Tab and Shift+Tab wrap at the ends.
+  [SITE + 'runtime.js', "function openNav(){rail.classList.add('open');B.classList.add('nav');app.inert=bar.inert=true;",
+    "const navBg=[app,bar,$('.skip')];\nfunction openNav(){rail.classList.add('open');B.classList.add('nav');navBg.forEach(x=>{x.inert=true});"],
+  [SITE + 'runtime.js', "B.classList.remove('nav');app.inert=bar.inert=false;", "B.classList.remove('nav');navBg.forEach(x=>{x.inert=false});"],
+  [SITE + 'runtime.js', "  else if(!e.shiftKey&&a===k[k.length-1]){e.preventDefault();k[0].focus()}\n }\n});",
+    "  else if(!e.shiftKey&&a===k[k.length-1]){e.preventDefault();k[0].focus()}\n }\n else if(e.key==='Tab'&&rail.classList.contains('open')){\n  const k=$$('a[href],button',rail).filter(x=>x.offsetParent),a=document.activeElement;\n  if(!rail.contains(a)){e.preventDefault();k[0].focus()}\n  else if(e.shiftKey&&a===k[0]){e.preventDefault();k[k.length-1].focus()}\n  else if(!e.shiftKey&&a===k[k.length-1]){e.preventDefault();k[0].focus()}\n }\n});"],
 ]
 // The product name as it is written in visible copy.
 const CREDIT = [[/Made with UI L4B/g, 'Made with UI L4B'], [/MADE WITH UIL4B/g, 'MADE WITH UI L4B']]

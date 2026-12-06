@@ -175,7 +175,9 @@ body[data-v=index] #book,body[data-v=index] #v-dl,body[data-v=book] #v-index,bod
 #ov[data-m=fit] .pan{overflow:hidden}
 #ov .pan:focus-visible{outline-offset:-4px}
 #ov .rot{display:none;flex:none;padding:8px 16px 0}
-@media(orientation:portrait) and (max-width:599px){#ov[data-m=fit] .rot{display:block}}
+#ov .rot span{display:none}
+#ov .obar button[hidden]{display:none}
+@media(orientation:portrait) and (max-width:599px){#ov .rot{display:block}#ov[data-m=fit] .r1,#ov:not([data-m=fit]) .r2{display:inline}#ov[data-yf] .pan{overflow-y:hidden}}
 #ov .big{flex:none;margin:auto;position:relative;overflow:hidden;width:calc(1280px*var(--ok,1));height:calc(720px*var(--ok,1));outline:1px solid var(--hair)}
 #ov .big>.pg{transform:scale(var(--ok,1));transform-origin:0 0}
 @media(prefers-reduced-motion:reduce){#ov,#ov *{transition:none!important;animation:none!important}}
