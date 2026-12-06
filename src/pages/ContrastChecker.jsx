@@ -1,5 +1,8 @@
 import { Suspense, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
+import ToolPreview from '../components/tool-previews/ToolPreview.jsx'
+import ContrastScene from '../components/tool-previews/contrast/Scenes.jsx'
+import { uses as contrastUses } from '../components/tool-previews/contrast/uses.js'
 import ColorPickerPop from '../components/ColorPickerPop'
 import ExportMenu from '../components/tool/ExportMenu'
 import {
@@ -307,6 +310,7 @@ export default function ContrastChecker({ onCopy, toast }) {
   // loads, so the picture on screen stays until the next one is ready.
   const [view, setViewRaw] = useState('interface')
   const shown = useDeferredValue(view)
+  const [legacyPreview, setLegacyPreview] = useState(false)
   const [pinned, setPinned] = useState(null) // a size class a tap or click holds
   const [hovered, setHovered] = useState(null) // a size class under the pointer or focus
   const setView = (id) => { setViewRaw(id); setPinned(null); setHovered(null) }
@@ -644,6 +648,10 @@ export default function ContrastChecker({ onCopy, toast }) {
               switch moves nothing around it. One boundary round every view, mounted
               from the start, so a switch to a view that is still loading keeps the
               current picture. */}
+          <ToolButton onClick={() => setLegacyPreview(v => !v)} aria-expanded={legacyPreview}>
+            {legacyPreview ? 'Back to destination preview' : 'Inspect existing pair views'}
+          </ToolButton>
+          {legacyPreview ? (
           <div className="cc-frame" style={{ background: bg }}>
             <Suspense fallback={<div className="cc-pv-wait" aria-hidden="true" />}>
               <PairExample
@@ -654,6 +662,15 @@ export default function ContrastChecker({ onCopy, toast }) {
               />
             </Suspense>
           </div>
+          ) : <ToolPreview toolId="contrast" uses={contrastUses} activeUseId={view} onUseChange={setView}
+            model={{ fg, bg, ratio, ratioText, highlight: hovered || pinned || lead, paletteRoles, tests: TESTS, passes }}
+            renderScene={(use, model) => <ContrastScene use={use} model={model} specimen={use.id === 'specimen' ?
+              <Suspense fallback={<div className="cc-pv-wait" role="status">Loading specimen...</div>}>
+                <PairExample viewId="specimen" fg={fg} bg={bg} highlight={hovered || pinned || lead} pinned={pinned} onRetry={retryPair} />
+              </Suspense> : null} />}
+            action={{ label: view === 'specimen' ? 'Copy result' : 'Copy CSS pair',
+              description: view === 'specimen' ? 'Measured ratio and current WCAG test results.' : 'Exact text and background colours with the measured ratio.',
+              ready: typeof onCopy === 'function', callback: view === 'specimen' ? copyItems[0].onSelect : copyItems[1].onSelect }} />}
           {/* With a palette: what the frame shows, and the switch back to the two-colour
               picture. Under the frame at every width, so the picture sits as high as
               it does on a direct visit and the first screen keeps it. Both states are

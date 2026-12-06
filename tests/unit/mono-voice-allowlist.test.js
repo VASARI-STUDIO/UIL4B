@@ -54,6 +54,9 @@ const DEBT_MAX = 13
 
 // Keyed by stylesheet path under src/styles, then selector.
 const ALLOWED = {
+  'tool-previews/shared.css': {
+    '.tp-code': 'code',
+  },
   'deferred/admin.css': {
     '.adm .mono': 'code',
     '.adm-copy-value': 'token',

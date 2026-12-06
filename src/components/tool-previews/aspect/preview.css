@@ -1,0 +1,7 @@
+.tap-aspect { width:100%; height:100%; box-sizing:border-box; border:2px solid var(--tl-line); background:var(--tl-card); color:var(--tl-ink); display:grid; place-items:center; position:relative; font-family:inherit; }
+.tap-aspect-measure { display:grid; gap:16px; text-align:center; font-size:32px; }
+.tap-aspect-measure strong { font-size:64px; }
+.tap-aspect-player { position:absolute; bottom:4%; left:4%; right:4%; display:flex; align-items:center; gap:24px; }
+.tap-aspect-player svg { width:48px; height:48px; }
+.tap-aspect-player span { height:2px; flex:1; background:currentColor; }
+.tap-aspect-print { background:var(--tl-card); }
