@@ -2288,6 +2288,7 @@ function VideoFrames({ toast, visible, onHold }) {
   useEffect(() => {
     if (visible || !disposeRun()) return
     abortRef.current = null
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- Disposing a hidden tab's run also resets its controls.
     setExtracting(false)
     setProgress(0)
   }, [visible, disposeRun])
@@ -2416,7 +2417,7 @@ function VideoFrames({ toast, visible, onHold }) {
           if (fmt.id === 'image/jpeg') { ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, outW, outH) }
           else ctx.clearRect(0, 0, outW, outH)
           ctx.drawImage(video, 0, 0, outW, outH)
-          const blob = await new Promise(res => canvas.toBlob(res, fmt.id, q))
+          const blob = await canvasBlob(canvas, fmt.id, q, fmt.label)
           // toBlob can't be interrupted; drop its result if the run ended meanwhile.
           if (signal.aborted) break
           // null blob, or one of another type (a PNG under a .webp name) => this

@@ -200,18 +200,22 @@ export default function PaletteGalleryGrid({ toast, onPick, onCompare, selectedI
     setLikes(next)
   }, [requireLogin])
 
-  const copyHex = useCallback((hex) => {
-    navigator.clipboard.writeText(hex).then(() => {
+  const copyHex = useCallback(async (hex) => {
+    try {
+      await navigator.clipboard.writeText(hex)
       if (toast) toast(`Copied ${hex}`)
-    }).catch(() => {
+    } catch {
       if (toast) toast('Failed to copy')
-    })
+    }
   }, [toast])
 
-  const copyText = useCallback((text, label) => {
-    navigator.clipboard.writeText(text)
-      .then(() => toast?.(label))
-      .catch(() => toast?.('Failed to copy'))
+  const copyText = useCallback(async (text, label) => {
+    try {
+      await navigator.clipboard.writeText(text)
+      toast?.(label)
+    } catch {
+      toast?.('Failed to copy')
+    }
   }, [toast])
 
   // Stage the palette as the live gradient draft, then navigate. Mirrors

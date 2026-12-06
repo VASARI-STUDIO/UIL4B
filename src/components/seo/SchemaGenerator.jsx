@@ -97,12 +97,17 @@ export default function SchemaGenerator({ onCopy, toast }) {
 
   const json = useMemo(() => {
     const obj = buildSchema(type, f, faqs)
-    return `<script type="application/ld+json">\n${JSON.stringify(obj, null, 2)}\n</script>`
+    return `<script type="application/ld+json">\n${JSON.stringify(obj, null, 2).replace(/</g, '\\u003c')}\n</script>`
   }, [type, f, faqs])
 
-  const copy = () => {
-    if (onCopy) onCopy(json)
-    else if (navigator.clipboard) navigator.clipboard.writeText(json).then(() => toast?.('JSON-LD copied'))
+  const copy = async () => {
+    if (onCopy) return onCopy(json)
+    try {
+      await navigator.clipboard.writeText(json)
+      toast?.('JSON-LD copied')
+    } catch {
+      toast?.('Failed to copy')
+    }
   }
 
   return (
