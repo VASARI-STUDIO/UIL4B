@@ -4,7 +4,7 @@
 .tp-content, .tp-frame { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 .tp-frame { margin: 0; }
 .tp-uses { display: flex; flex-direction: column; gap: 4px; min-width: 0; align-self: start; }
-.tp-use { width: 100%; min-height: 44px; padding: 10px 12px; border: 0; border-radius: 8px; background: transparent; color: var(--v3-sec); font: inherit; text-align: left; cursor: pointer; overflow-wrap: anywhere; }
+.tp-use { width: 100%; min-height: 44px; padding: 10px 12px; border: 0; border-radius: var(--btn-radius); background: transparent; color: var(--v3-sec); font: inherit; text-align: left; cursor: pointer; overflow-wrap: anywhere; }
 .tp-use[aria-current="true"] { color: var(--sel-ink); background: var(--sel-wash); font-weight: 600; }
 .tp-heading-row, .tp-frame-toolbar, .tp-export-row { display: flex; align-items: center; gap: 12px; flex-wrap: nowrap; min-width: 0; }
 .tp-heading-row h2 { margin: 0; font-size: 16px; line-height: 1.4; overflow-wrap: anywhere; min-width: 0; }
