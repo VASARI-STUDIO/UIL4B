@@ -144,6 +144,46 @@ const PATCHES = [
   [SITE + 'shell.js', '<p class="lb ver">${esc(B.version)}</p>',
     '<p class="lb ver">${esc(B.version)}</p><p class="intro">Logo, colour and font files are under <a href="#/downloads">Downloads</a>. Print the guidelines for a PDF.</p>'],
   [SITE + 'base.css.js', '.ver{margin-top:16px}', '.ver{margin-top:16px}\n.intro{margin-top:8px;max-width:60ch;font:400 14px/20px var(--fb);color:var(--quiet)}\n.intro a{color:var(--ink)}\n.intro+.srow{margin-top:48px}'],
+
+  // ---- Round 2.
+  // 1. The current row is filled (the wash tone) and set a weight heavier; no bar or chip at an edge. aria-current stays on the row.
+  [SITE + 'shell.js', '\n<span id="mark" class="off" aria-hidden="true"></span>', ''],
+  [SITE + 'runtime.js', "mk=$('#mark'),", ''],
+  [SITE + 'runtime.js', /\/\/ the one position marker: moves with transform only\nfunction place\(snap\)\{[\s\S]*?\n\}\n(?=function mark)/, '// the current row carries aria-current; the stylesheet fills it\n'],
+  [SITE + 'runtime.js', ' place(snap);\n', ''],
+  [SITE + 'runtime.js', '.focus();place(true)}', '.focus()}'],
+  [SITE + 'base.css.js', /#mark\{position:absolute[^\n]*\n#mark\.off\{opacity:0\}\n/, ''],
+  [SITE + 'base.css.js', '#mark{transition:none}.pill,.tl,.cp{transition:none}}', '.pill,.tl,.cp{transition:none}}'],
+  [SITE + 'base.css.js', '.row:hover,.row[aria-current]{color:var(--ink)}',
+    '.row{padding:0 8px;margin:0 -8px;border-radius:min(var(--rcard),8px)}\n.row:hover,.row[aria-current]{color:var(--ink)}\n.row[aria-current]{background:var(--wash)}\n.row[aria-current] .nm{font-weight:500}'],
+  [SITE + 'systems/foundry.js', '#mark{background:${lime};width:4px;height:24px;left:12px;border-radius:0}\n', ''],
+  [SITE + 'systems/foundry.js', 'const R = theme.radius, lime = theme.marker;', 'const R = theme.radius;'],
+  [SITE + 'systems/foundry.js', '  marker: { w: 4, h: 24 },    // colour comes from theme.marker (lime)\n', ''],
+  [SITE + 'systems/foundry.js', 'range right-aligned; one lime bar on the current row.', 'range right-aligned; the current row is filled.'],
+  [SITE + 'systems/foundry.js', '.secs>li>.row{border-bottom:1px solid var(--hair)}', '.secs>li>.row{border-bottom:1px solid var(--hair);border-radius:0}'],
+  [SITE + 'systems/foundry.js', '.pgs .row{padding-left:8px;border-bottom:0;min-height:32px}', '.pgs .row{padding-left:16px;border-bottom:0;min-height:32px}'],
+  // 2. An edition whose section numbers are not a run from the kit's first section (Fieldwork Free starts at 04, Foundry Free skips
+  // 01 and 03) shows no section numbers: the pages keep their own clause numbers, so nothing is renumbered
+  [SITE + 'shell.js', "  const mark = (h) => theme.hooks.mark(h, T.ink, T.ink, 'site');",
+    "  const nums = groups.filter((g) => g.n).map((g) => Number(g.n)), first = plan('pro', theme).sections[0];\n  const numbered = nums.length > 0 && first != null && nums[0] === Number(first.n) && nums.every((v, i) => v === nums[0] + i);\n  if (!numbered) for (const g of groups) g.n = '';\n  const mark = (h) => theme.hooks.mark(h, T.ink, T.ink, 'site');"],
+  [SITE + 'shell.js', '<nav id="rail" aria-label="Contents">', '<nav id="rail" aria-label="Contents"${numbered ? \'\' : \' class="nn"\'}>'],
+  [SITE + 'shell.js', '<span class="n">${g.n}</span><span class="nm">${esc(g.name)}</span><span class="rg">${range(g)}</span>',
+    '${numbered ? `<span class="n">${g.n}</span>` : \'\'}<span class="nm">${esc(g.name)}</span><span class="rg">${range(g)}</span>'],
+  [SITE + 'shell.js', '<div class="slab">${g.n ? `<span class="mono lb">${g.n}</span>` : \'\'}<h2 class="sh">',
+    '<div class="slab">${numbered ? `<span class="mono lb num">${g.n}</span>` : \'\'}<h2 class="sh">'],
+  [SITE + 'base.css.js', '.pgs .row{grid-template-columns:32px minmax(0,1fr)}', '.pgs .row{grid-template-columns:32px minmax(0,1fr)}\n.nn .secs>li>.row{grid-template-columns:minmax(0,1fr) auto}'],
+  // 3. Section titles: larger, sized from the label column (which widens with the window), wrapping rather than clipping; Front keeps
+  // the number slot, so its name lines up with the numbered rows on a tablet and phone
+  [SITE + 'base.css.js', '.srow{display:grid;grid-template-columns:224px minmax(0,1fr);', '.srow{display:grid;grid-template-columns:clamp(224px,calc(15.4vw + 66px),320px) minmax(0,1fr);'],
+  [SITE + 'base.css.js', '.sh{font:inherit}', '.sh{font:inherit;min-width:0}\n.slab .num:empty{display:none}'],
+  [SITE + 'base.css.js', '.sname{display:block;font:500 min(48px,13cqw)/1 var(--fd);', '.sname{display:block;font:500 clamp(28px,14cqw,44px)/1.1 var(--fd);'],
+  [SITE + 'base.css.js', '.slab{flex-direction:row;align-items:baseline;gap:16px}\n.slab .rng{margin-left:auto}',
+    '.slab{flex-direction:row;align-items:baseline;gap:16px}\n.slab .rng{margin-left:auto}\n.slab .num{display:block;min-width:32px}\n.slab .num:empty{display:block}'],
+  [SITE + 'base.css.js', '.sname{font-size:32px;line-height:36px;letter-spacing:${d32}em}', '.sname{font-size:clamp(28px,8.6vw,36px);line-height:1.1;letter-spacing:${d32}em}'],
+  // 4. Colour tables: below 1024px the name sits above its values, so three values and their Copy links fit on a tablet. The Print
+  // link starts at the rail's edge, like the Downloads button above it.
+  [SITE + 'base.css.js', '.fx{min-height:56px}', '.fx{min-height:56px;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px}\n.fk{grid-column:1/-1}'],
+  [SITE + 'base.css.js', '.railfoot .tl{justify-content:flex-start;color:var(--quiet)}', '.railfoot .tl{justify-content:flex-start;align-self:flex-start;margin-left:-8px;color:var(--quiet)}'],
 ]
 // The product name as it is written in visible copy.
 const CREDIT = [[/Made with UI L4B/g, 'Made with UI L4B'], [/MADE WITH UIL4B/g, 'MADE WITH UI L4B']]

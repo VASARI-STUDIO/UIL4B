@@ -48,14 +48,16 @@ ul{list-style:none}
 .secs{position:relative}
 .row{display:grid;grid-template-columns:32px minmax(0,1fr) auto;align-items:center;gap:8px;min-height:36px;color:var(--quiet);text-decoration:none;font-size:14px;line-height:20px}
 .row .n,.row .rg{font:400 12px/16px var(--fm)}
+.row{padding:0 8px;margin:0 -8px;border-radius:min(var(--rcard),8px)}
 .row:hover,.row[aria-current]{color:var(--ink)}
+.row[aria-current]{background:var(--wash)}
+.row[aria-current] .nm{font-weight:500}
 .pgs{display:none}
 li.cur>.pgs{display:block}
 .pgs .row{grid-template-columns:32px minmax(0,1fr)}
-#mark{position:absolute;left:12px;top:0;width:4px;height:24px;background:var(--ink);transition:transform var(--t3) var(--ease-out),opacity var(--t2) var(--ease-out)}
-#mark.off{opacity:0}
+.nn .secs>li>.row{grid-template-columns:minmax(0,1fr) auto}
 .railfoot{margin-top:auto;display:flex;flex-direction:column;gap:8px;padding:16px 0 max(24px,env(safe-area-inset-bottom));border-top:1px solid var(--hair);position:sticky;bottom:0;z-index:1;background:var(--g)}
-.railfoot .tl{justify-content:flex-start;color:var(--quiet)}
+.railfoot .tl{justify-content:flex-start;align-self:flex-start;margin-left:-8px;color:var(--quiet)}
 .railfoot .dlk[aria-current]{border-color:var(--ink)}
 .railfoot .row{grid-template-columns:minmax(0,1fr) auto}
 .bar{display:none;position:fixed;top:0;left:0;right:0;height:56px;align-items:center;justify-content:space-between;padding:0 16px;background:var(--g);border-bottom:1px solid var(--hair);z-index:10}
@@ -75,13 +77,14 @@ body[data-v=index] #book,body[data-v=index] #v-dl,body[data-v=book] #v-index,bod
 
 /* index: the sheet */
 #v-index{--k:${(213.33 / 1280).toFixed(4)}}
-.srow{display:grid;grid-template-columns:224px minmax(0,1fr);column-gap:32px;position:relative;padding-top:24px;margin-top:64px}
+.srow{display:grid;grid-template-columns:clamp(224px,calc(15.4vw + 66px),320px) minmax(0,1fr);column-gap:32px;position:relative;padding-top:24px;margin-top:64px}
 .ver+.srow{margin-top:48px}
 .srow::before{content:"";position:absolute;left:0;right:0;top:0;height:1px;background:var(--hair);transform-origin:0 50%}
 .slab{display:flex;flex-direction:column;gap:8px;align-items:flex-start;container-type:inline-size;min-width:0}
 .slab .rng{white-space:nowrap}
-.sh{font:inherit}
-.sname{display:block;font:500 min(48px,13cqw)/1 var(--fd);letter-spacing:${d48}em;text-decoration:none;overflow-wrap:break-word}
+.sh{font:inherit;min-width:0}
+.slab .num:empty{display:none}
+.sname{display:block;font:500 clamp(28px,14cqw,44px)/1.1 var(--fd);letter-spacing:${d48}em;text-decoration:none;overflow-wrap:break-word}
 .plates{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px 16px;align-items:start}
 .plate{display:block;position:relative;text-decoration:none;border-radius:var(--rcard)}
 .pf{display:block;position:relative;aspect-ratio:16/9;overflow:hidden;contain:strict;content-visibility:auto;contain-intrinsic-size:auto 120px}
@@ -97,7 +100,7 @@ body[data-v=index] #book,body[data-v=index] #v-dl,body[data-v=book] #v-index,bod
 @keyframes fade{from{opacity:0}to{opacity:1}}
 .deal .srow.dr::before{animation:draw var(--t5) var(--ease-out) var(--rd,0ms) both}
 .deal .plate.dp{animation:deal var(--t4) var(--ease-out) var(--d,0ms) both}
-@media(prefers-reduced-motion:reduce){.deal .srow.dr::before,.deal .plate.dp{animation:fade var(--t2) linear both;animation-delay:0ms}#mark{transition:none}.pill,.tl,.cp{transition:none}}
+@media(prefers-reduced-motion:reduce){.deal .srow.dr::before,.deal .plate.dp{animation:fade var(--t2) linear both;animation-delay:0ms}.pill,.tl,.cp{transition:none}}
 
 /* reader */
 #book{--k:1}
@@ -177,10 +180,13 @@ body.nav #scrim{display:block}
 .srow{grid-template-columns:minmax(0,1fr);row-gap:16px}
 .slab{flex-direction:row;align-items:baseline;gap:16px}
 .slab .rng{margin-left:auto}
+.slab .num{display:block;min-width:32px}
+.slab .num:empty{display:block}
 .row,.pgs .row{min-height:44px}
 .pill,.pill.sm,.cp,.tl{min-height:44px}
 .cp,.tl{min-width:44px;justify-content:center}
-.fx{min-height:56px}
+.fx{min-height:56px;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px}
+.fk{grid-column:1/-1}
 .ttl{min-height:44px}
 .endnav a{min-height:44px}
 }
@@ -189,7 +195,7 @@ body.nav #scrim{display:block}
 #app{padding:24px 16px 120px}
 .pgw{scroll-margin-top:80px}
 .h1{font-size:40px;line-height:44px}
-.sname{font-size:32px;line-height:36px;letter-spacing:${d32}em}
+.sname{font-size:clamp(28px,8.6vw,36px);line-height:1.1;letter-spacing:${d32}em}
 .srow{margin-top:48px}
 .plates{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 12px}
 .fx{grid-template-columns:minmax(0,1fr) auto;gap:4px 16px}

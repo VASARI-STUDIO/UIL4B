@@ -37,16 +37,18 @@ export function buildSite(theme, { edition = 'pro' } = {}) {
   const groups = [...(front.length ? [{ key: 'front', n: '', name: 'Front', pages: front, from: front[0].folio, to: front[front.length - 1].folio }] : []),
     ...pl.sections.map((s) => ({ key: s.key, n: String(s.n).padStart(2, '0'), name: s.name, pages: pl.pages.filter((p) => p.secName && p.secN === s.n), from: s.from, to: s.to }))];
 
+  const nums = groups.filter((g) => g.n).map((g) => Number(g.n)), first = plan('pro', theme).sections[0];
+  const numbered = nums.length > 0 && first != null && nums[0] === Number(first.n) && nums.every((v, i) => v === nums[0] + i);
+  if (!numbered) for (const g of groups) g.n = '';
   const mark = (h) => theme.hooks.mark(h, T.ink, T.ink, 'site');
-  const railHtml = `<nav id="rail" aria-label="Contents"><div class="rh"><a class="brand" href="#/">${mark(32)}<span>${esc(B.name)}</span></a><button class="cn pill sm" type="button">Close</button></div>
-<ul class="secs">${groups.map((g) => `<li data-sec="${g.key}"><a class="row" href="#/${g.key}"><span class="n">${g.n}</span><span class="nm">${esc(g.name)}</span><span class="rg">${range(g)}</span></a>
+  const railHtml = `<nav id="rail" aria-label="Contents"${numbered ? '' : ' class="nn"'}><div class="rh"><a class="brand" href="#/">${mark(32)}<span>${esc(B.name)}</span></a><button class="cn pill sm" type="button">Close</button></div>
+<ul class="secs">${groups.map((g) => `<li data-sec="${g.key}"><a class="row" href="#/${g.key}">${numbered ? `<span class="n">${g.n}</span>` : ''}<span class="nm">${esc(g.name)}</span><span class="rg">${range(g)}</span></a>
 <ul class="pgs">${g.pages.filter((p) => !p.id.startsWith('open-')).map((p) => `<li><a class="row" href="#/${g.key}/${p.id}" data-id="${p.id}"><span class="n">${p.secNo}</span><span class="nm">${esc(p.title)}</span></a></li>`).join('')}</ul></li>`).join('')}</ul>
-<span id="mark" class="off" aria-hidden="true"></span>
 <div class="railfoot"><a class="pill out dlk" href="#/downloads">Downloads</a><button class="tl" type="button" data-print>Print the guidelines</button></div></nav>`;
 
   const caption = (p) => (p.secNo ? `<span class="no">${p.secNo}</span><span>${esc(p.title)}</span>` : p.id.startsWith('open-') ? `<span class="no"></span><span>Section ${p.secN} of ${pl.sections.length}</span>` : `<span class="no">${p.folio}</span><span>${esc(p.title)}</span>`);
   const indexHtml = `<div id="v-index"><h1 class="h1"><span>${esc(B.name)}</span><span>Visual guidelines</span></h1><p class="lb ver">${esc(B.version)}</p><p class="intro">Logo, colour and font files are under <a href="#/downloads">Downloads</a>. Print the guidelines for a PDF.</p>
-${groups.map((g) => `<section class="srow" aria-label="${esc(g.name)}"><div class="slab">${g.n ? `<span class="mono lb">${g.n}</span>` : ''}<h2 class="sh"><a class="sname" href="#/${g.key}">${esc(g.name)}</a></h2><span class="lb rng">${folios(g)}</span></div>
+${groups.map((g) => `<section class="srow" aria-label="${esc(g.name)}"><div class="slab">${numbered ? `<span class="mono lb num">${g.n}</span>` : ''}<h2 class="sh"><a class="sname" href="#/${g.key}">${esc(g.name)}</a></h2><span class="lb rng">${folios(g)}</span></div>
 <div class="plates">${g.pages.filter((p) => !p.id.startsWith('open-')).map((p) => `<a class="plate" href="#/${g.key}/${p.id}" data-id="${p.id}" data-sec="${g.key}" aria-label="${esc(g.name)}: ${esc(p.title)}"><span class="pf"><span class="stage"></span></span><span class="hov"></span><span class="cap">${caption(p)}</span></a>`).join('')}</div></section>`).join('\n')}</div>`;
 
   const bookHtml = `<div id="book"><h1 class="vh">${esc(B.name)} Visual guidelines</h1>

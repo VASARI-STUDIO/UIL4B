@@ -4,7 +4,7 @@
 // full-size overlay and the section sheet on narrow screens. Comments and indents are stripped at build, so write freely here.
 const SRC = String.raw`
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
-const H=document.documentElement,B=document.body,book=$('#book'),idx=$('#v-index'),rail=$('#rail'),mk=$('#mark'),live=$('#live'),app=$('#app'),ov=$('#ov'),bar=$('.bar'),sb=$('#sb');
+const H=document.documentElement,B=document.body,book=$('#book'),idx=$('#v-index'),rail=$('#rail'),live=$('#live'),app=$('#app'),ov=$('#ov'),bar=$('.bar'),sb=$('#sb');
 const brand=B.dataset.brand,red=matchMedia('(prefers-reduced-motion:reduce)');
 const arts=$$('.pgw',book),secs={};
 $$('.secs>li').forEach(li=>secs[li.dataset.sec]=li);
@@ -17,20 +17,10 @@ function fit(){
  const w=book.getBoundingClientRect().width;if(w)book.style.setProperty('--k',Math.min(1,w/1280));
 }
 
-// the one position marker: moves with transform only
-function place(snap){
- const t=$('#rail [aria-current]');
- if(!t||t.closest('.railfoot')){mk.classList.add('off');return}
- mk.classList.remove('off');
- const r=t.getBoundingClientRect(),s=rail.getBoundingClientRect();
- if(snap)mk.style.transition='none';
- mk.style.transform='translateY('+Math.round(r.top-s.top+rail.scrollTop+(r.height-mk.offsetHeight)/2)+'px)';
- if(snap){mk.offsetWidth;mk.style.transition=''}
-}
+// the current row carries aria-current; the stylesheet fills it
 function mark(row,snap){
  $$('#rail [aria-current]').forEach(e=>e.removeAttribute('aria-current'));
  if(row)row.setAttribute('aria-current','page');
- place(snap);
 }
 function setPage(id,snap){
  if(!curSec||id===curId)return;
@@ -77,7 +67,7 @@ function route(){
 }
 
 // the section sheet on narrow screens
-function openNav(){rail.classList.add('open');B.classList.add('nav');app.inert=bar.inert=true;sb.setAttribute('aria-expanded','true');$('a,button',rail).focus();place(true)}
+function openNav(){rail.classList.add('open');B.classList.add('nav');app.inert=bar.inert=true;sb.setAttribute('aria-expanded','true');$('a,button',rail).focus()}
 function closeNav(go){if(!rail.classList.contains('open'))return;rail.classList.remove('open');B.classList.remove('nav');app.inert=bar.inert=false;sb.setAttribute('aria-expanded','false');(go?app:sb).focus({preventScroll:true})}
 
 function copyText(v){
