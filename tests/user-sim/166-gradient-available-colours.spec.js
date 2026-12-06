@@ -34,7 +34,8 @@ const seedPalette = (page, colors) => page.addInitScript((c) => {
 const strip = (page, name) => page.getByRole('group', { name, exact: true })
 const chip = (page, name, label) => strip(page, name).getByRole('button', { name: new RegExp(`^${label} #`) })
 const paintsLine = (page) => page.getByText(/^Paints (stop|point) \d+$/)
-const selectStop = (page, n) => rail(page).locator(`[aria-label^="Stop ${n} of "]`).focus()
+// A press, as a person selects a stop (focus alone does nothing on a handle that already has it).
+const selectStop = (page, n) => rail(page).locator(`[aria-label^="Stop ${n} of "]`).click()
 
 for (const screen of SCREENS) {
   test.describe(`palette strip at ${screen.w}px`, () => {

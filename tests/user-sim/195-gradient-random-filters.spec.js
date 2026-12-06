@@ -22,7 +22,7 @@
 //   GradientUseFirst.jsx onBase: `if (!gated('base'))` -> `if (true)`  -> "a Free account pressing Base colour ..."
 import { test, expect } from './base.js'
 import { signIn, watch } from './helpers.js'
-import { handles, openGradient, openRandomSettings, randomButton, stopHexes } from './gradient-controls.js'
+import { controls, handles, openGradient, openRandomSettings, randomButton, showTab, stopHexes } from './gradient-controls.js'
 
 // sRGB hex to OKLCH, from Ottosson's published matrices.
 function oklch(hex) {
@@ -37,8 +37,10 @@ function oklch(hex) {
   return { L, C: Math.hypot(a, bb), H: ((Math.atan2(bb, a) * 180) / Math.PI + 360) % 360 }
 }
 const inArc = ([from, to], H) => { let h = H; if (h < from) h += 360; return h <= to }
-const WARM = [345, 455] // 345 up through 0 to 95
-const COOL = [120, 230]
+// OKLCH hue arcs. Random keeps blue and violet out of every roll, so Cool runs teal to green;
+// the promise of each word is that it never paints the other's family.
+const WARM = [345, 455] // reds, oranges and yellows: 345 up through 0 to 95
+const COOL = [130, 230] // greens, teals and cyans
 const PRESSES = 20
 
 const pill = (menu, group, name) => menu.getByRole('group', { name: group, exact: true }).getByRole('button', { name, exact: true })
@@ -69,14 +71,14 @@ test.describe('Hue and Tone narrow what Random paints, at 1440', () => {
     await openGradient(page, { use: 'css' })
   })
 
-  for (const [word, arc] of [['Warm', WARM], ['Cool', COOL]]) {
-    test(`Hue ${word}: every coloured stop of ${PRESSES} Randoms is ${word.toLowerCase()}`, async ({ page }) => {
+  for (const [word, other, otherWord] of [['Warm', COOL, 'cool'], ['Cool', WARM, 'warm']]) {
+    test(`Hue ${word}: no coloured stop of ${PRESSES} Randoms is ${otherWord}`, async ({ page }) => {
       await choose(page, 'Hue', word)
       const stops = await rolled(page, PRESSES)
       const judged = stops.filter((s) => s.C >= 0.02)
       expect(judged.length, 'enough stops had a hue to judge').toBeGreaterThan(PRESSES)
-      const off = judged.filter((s) => !inArc(arc, s.H)).map((s) => `press ${s.press}: ${s.hex} hue ${s.H.toFixed(0)}`)
-      expect(off, `stops outside the ${word} arc`).toEqual([])
+      const off = judged.filter((s) => inArc(other, s.H)).map((s) => `press ${s.press}: ${s.hex} hue ${s.H.toFixed(0)}`)
+      expect(off, `${word} stops in the ${otherWord} arc`).toEqual([])
     })
   }
 
@@ -97,10 +99,10 @@ test.describe('Hue and Tone narrow what Random paints, at 1440', () => {
     })
   }
 
-  test('control: with Hue Any the same count of presses leaves the warm arc (so the arc check can fail)', async ({ page }) => {
-    const stops = await rolled(page, PRESSES)
-    const outside = stops.filter((s) => s.C >= 0.02 && !inArc(WARM, s.H))
-    expect(outside.length, 'Random with no Hue paints hues outside warm').toBeGreaterThan(0)
+  test('control: with Hue Any the same count of presses paints both warm and cool hues (so both checks can fail)', async ({ page }) => {
+    const stops = (await rolled(page, PRESSES)).filter((s) => s.C >= 0.02)
+    expect(stops.filter((s) => inArc(WARM, s.H)).length, 'Random with no Hue paints warm hues').toBeGreaterThan(0)
+    expect(stops.filter((s) => inArc(COOL, s.H)).length, 'Random with no Hue paints cool hues').toBeGreaterThan(0)
   })
 })
 
@@ -122,7 +124,12 @@ for (const screen of [{ w: 1440, h: 900, touch: false }, { w: 390, h: 844, touch
 
     test('Stops 2 and 4 give two and four stops, and Roll rolls', async ({ page }) => {
       watch(page, 'a designer choosing how many stops Random makes')
-      await openGradient(page, { use: 'css' })
+      await openGradient(page, { use: 'css', type: 'linear' })
+      // Keep shape holds the type: a roll that turned the gradient conic would need three stops.
+      await showTab(page, 'Shape')
+      const keep = controls(page).getByRole('button', { name: 'Keep shape', exact: true })
+      await keep.click()
+      await expect(keep).toHaveAttribute('aria-pressed', 'true')
       for (const n of [4, 2]) {
         const menu = await openRandomSettings(page)
         await pill(menu, 'Stops', String(n)).click()

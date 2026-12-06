@@ -27,7 +27,7 @@
 //                                                             -> "a pressed tile lets go once a stop colour is changed"
 import { test, expect } from './base.js'
 import { watch } from './helpers.js'
-import { controls, handles, hexField, openGradient, rail, scene, showTab } from './gradient-controls.js'
+import { controls, handles, hexField, openGradient, rail, showTab } from './gradient-controls.js'
 
 // Citrus: Perceived, #FFD84D to #F0436A.
 const CITRUS = 'FFD84D-0_F0436A-100'
@@ -168,7 +168,8 @@ test.describe('adding a stop leaves the scene as it was, at 1440px', () => {
 
   test('no pixel of the scene moves by more than 8 levels in a channel', async ({ page }) => {
     await openGradient(page, { use: 'hero', space: 'oklch', stops: CITRUS, angle: 90 })
-    const stage = scene(page)
+    // .gu-scene draws no box of its own (display: contents); the stage box holds it.
+    const stage = page.locator('.gu-stagebox')
     const before = await stage.screenshot({ animations: 'disabled' })
     await addStopInMiddle(page)
     const after = await stage.screenshot({ animations: 'disabled' })

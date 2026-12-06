@@ -151,10 +151,15 @@ test.describe('Undo and Redo for every edit, at 1440', () => {
     watch(page, 'a designer typing in the hex field')
     await openGradient(page, { use: 'hero' })
     await hexField(page).fill('#2F6BFF')
-    const edited = await look(page)
+    await expect(handles(page).first()).toHaveAttribute('aria-label', /#2F6BFF/)
     await hexField(page).click()
     await page.keyboard.press('Control+z')
-    expect(await look(page), 'the gradient did not step back').toEqual(edited)
+    // The browser's own undo may put the field's text back, and the field then commits
+    // it as a new edit; the tool's Undo was not used, so nothing waits to be redone.
+    await expect(redoButton(page), "the tool's Undo did not run").toBeDisabled()
+    await page.keyboard.press('Escape')
+    await undoButton(page).click()
+    await expect(redoButton(page), 'the tool keeps its own history').toBeEnabled()
   })
 
   test('ten edits then ten Undos return to the start, and an eleventh has nowhere to go', async ({ page }) => {
