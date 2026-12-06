@@ -4,9 +4,8 @@
 // export list, the App screen takes one type so it draws no Type row, and a Pro control
 // on a Free account is there to press and does not leave the person stuck.
 //
-// The Pro checks are kept loose on purpose: the Pro controls are about to change to
-// try-then-prompt, so they only assert that the control exists and a press leaves the
-// page working.
+// A Free account tries grain: the press takes, and the copy that would carry it opens the
+// Pro prompt instead.
 //
 // MUTATIONS (each turns the tests named red):
 //   gradientCapabilities.js TYPE_CAPS.radial angle: false -> a label
@@ -77,7 +76,7 @@ for (const screen of SCREENS) {
       await expect(controls(page).getByRole('group', { name: 'Wash strength' }), 'the wash belongs to the App screen').toHaveCount(0)
     })
 
-    test('a Free account can press Grain Fine and is not stopped by a disabled control', async ({ page }) => {
+    test('a Free account tries Grain Fine, and copying the CSS opens the grain prompt', async ({ page }) => {
       watch(page, 'free designer pressing a Pro grain level')
       await signIn(page, { plan: 'free' })
       await openGradient(page, { use: 'hero' })
@@ -87,10 +86,13 @@ for (const screen of SCREENS) {
       await expect(fine).toBeEnabled()
       await expect(fine).not.toHaveAttribute('aria-disabled', /.*/)
       await fine.click()
-      // Loose until Pro controls try first and prompt after: the press either takes (and the export
-      // gate asks later) or opens the Pro prompt. Either way the page is still there to use.
-      await expect(page.getByRole('dialog').or(fine.and(page.locator('[aria-pressed="true"]')))).toBeVisible()
-      await expect(page.getByRole('button', { name: 'Random', exact: true })).toBeVisible()
+      await expect(fine, 'the try takes the press').toHaveAttribute('aria-pressed', 'true')
+      await expect(page.getByRole('dialog'), 'no prompt until an export').toHaveCount(0)
+      await showTab(page, 'Export')
+      await controls(page).getByRole('button', { name: /^Copy CSS(?! variable)/ }).click()
+      const prompt = page.getByRole('dialog')
+      await expect(prompt).toBeVisible()
+      await expect(prompt).toContainText('You just tried grain. Keep it with Pro.')
     })
   })
 }

@@ -1,11 +1,7 @@
 // /create/gradient: the stop tints menu. The Tints button in the Colours section opens the
 // eleven tints of the selected stop under it. A Pro account presses one and the stop takes it.
-// A Free account sees the ramp (with no real hex in it) and a press hands off to the Pro
-// prompt instead of dead-ending.
-//
-// The Free-press check is loose on purpose: the Pro controls are about to change to
-// try-then-prompt, so it asserts that the menu closes and the page is left working, with
-// either the Pro prompt or a changed stop.
+// A Free account sees the same real ramp and tries a tint: the stop takes it, returns, and
+// the Pro prompt opens.
 //
 // Retired with the old page: the angle wheel (the Shape section has its own Angle dial and
 // field, covered by the capabilities spec), right-click on a stop for the menu (only the

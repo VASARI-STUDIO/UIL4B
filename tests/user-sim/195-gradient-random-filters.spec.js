@@ -7,9 +7,8 @@
 // only greys cannot pass Warm or Cool. The control run (Hue Any) must leave the warm arc, or the
 // arc check proves nothing.
 //
-// The base colour check on a Free account is loose on purpose: the Pro controls are about to
-// change to try-then-prompt, so it asserts that the Pro prompt opens or the colour was taken, and
-// that Random is still there.
+// A Free account tries Random from a base colour: one roll shows, and the next press puts the
+// gradient back and opens the Pro prompt.
 //
 // Retired with the old page: the Use chips, Back to the previous gradient (Undo, in the undo spec,
 // is the page's one way back), the lock marks Back restored, and the old toolbar's Random-narrowed row.
@@ -142,16 +141,25 @@ for (const screen of [{ w: 1440, h: 900, touch: false }, { w: 390, h: 844, touch
       }
     })
 
-    test('a Free account pressing Base colour is not stopped by it, and Random is still there', async ({ page }) => {
-      watch(page, 'a free designer meeting the Pro base colour')
+    test('a Free account tries one roll from a base colour; the next press puts it back and opens the prompt', async ({ page }) => {
+      watch(page, 'a free designer trying Random from a base colour')
       await signIn(page, { plan: 'free' })
       await openGradient(page, { use: 'css' })
+      const before = await stopHexes(page)
       const menu = await openRandomSettings(page)
       await menu.getByLabel('Pick a base colour for Random').fill('#2F6BFF')
-      // Loose until Pro controls try first and prompt after: the Pro prompt opens, or the colour was taken.
-      const prompt = page.getByRole('dialog', { name: 'Gradients made for where they go' })
-      await expect(prompt.or(menu.getByText('#2F6BFF', { exact: true })).first()).toBeVisible()
-      await expect(randomButton(page)).toBeVisible()
+      await menu.getByRole('button', { name: 'Roll', exact: true }).click()
+      await expect(menu).toBeHidden()
+      const rolled = await stopHexes(page)
+      expect(rolled, 'the try shows one roll').not.toEqual(before)
+      const prompt = page.getByRole('dialog')
+      await expect(prompt, 'no prompt until the next press').toHaveCount(0)
+      await randomButton(page).click()
+      await expect(prompt).toBeVisible()
+      await expect(prompt).toContainText('You just tried Random from a base colour. Keep it with Pro.')
+      await prompt.getByRole('button', { name: 'Maybe later' }).click()
+      await expect(prompt).toBeHidden()
+      expect(await stopHexes(page), 'the gradient is put back').toEqual(before)
     })
   })
 }

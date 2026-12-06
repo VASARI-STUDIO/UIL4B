@@ -4,8 +4,8 @@
 //      exception and no horizontal scroll, and its Tints button has no Pro tag. A Free account at
 //      the same width does see the tag, which gives the Pro check its meaning.
 //   2. A Pro account uses the Pro controls: Grain Fine and Coarse, Random's base colour, and the
-//      Export dialog's PNG sizes 2x, 4x and Custom. These are kept loose: a press must not dead-end
-//      and the control must take the press. A Free account pressing a larger PNG is not left stuck.
+//      Export dialog's PNG sizes 2x, 4x and Custom. A Free account's larger PNG size takes the press,
+//      and Download opens the Pro prompt instead of downloading.
 //   3. A member saves a named gradient from Save or share, reloads, and the project is listed under
 //      "Overwrite existing"; overwriting it updates the one project and never adds a second.
 //
@@ -100,7 +100,7 @@ for (const screen of [{ w: 1440, h: 900, touch: false }, { w: 390, h: 844, touch
       await expect(dialog.getByLabel('Width in pixels')).toBeVisible()
     })
 
-    test('a Free account pressing a larger PNG size is not left stuck', async ({ page }) => {
+    test('a Free account picks a larger PNG size, and Download opens the Pro prompt', async ({ page }) => {
       watch(page, 'a free designer pressing a Pro PNG size')
       await signIn(page, { plan: 'free' })
       await openGradient(page, { use: 'hero' })
@@ -111,8 +111,13 @@ for (const screen of [{ w: 1440, h: 900, touch: false }, { w: 390, h: 844, touch
       const two = dialog.getByRole('group', { name: 'Size' }).getByRole('button', { name: /^2x/ })
       await expect(two, 'the Pro size is drawn and can be pressed').toBeEnabled()
       await two.click()
-      // Loose until Pro controls try first and prompt after: the Pro prompt opens, or the size was taken.
-      await expect(page.getByRole('dialog', { name: 'Larger PNGs are Pro' }).or(two.and(page.locator('[aria-pressed="true"]'))).first()).toBeVisible()
+      await expect(two, 'the size takes the press').toHaveAttribute('aria-pressed', 'true')
+      let downloaded = false
+      page.on('download', () => { downloaded = true })
+      await dialog.getByRole('button', { name: /^Download PNG/ }).click()
+      const prompt = page.getByRole('dialog').filter({ hasText: 'You just tried larger PNGs. Keep them with Pro.' })
+      await expect(prompt).toBeVisible()
+      expect(downloaded, 'a Free account gets no larger PNG').toBe(false)
     })
   })
 }
