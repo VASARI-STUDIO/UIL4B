@@ -1,0 +1,339 @@
+// Full Scale batch FS-U2 (RESTYLE_PLAN.md, ART_DIRECTION.md section 7 rows 19 to 21 and 24): social, email, slides and co-brand on the 80 px module grid of pages12.js.
+// Each page splits into a Field and a Sheet differently: social rows 0-1 (A4 0-2) over the rest, email 8 | 8 (A4 rows 0-6 over 7-13), slides 4 | 12 (A4 rows 0-3 over 4-13), co-brand rows 0-5 over 6-8 (A4 0-8 over 9-13).
+// Everything is drawn from the brand's own mark, name, lines and contact fields (th.hooks.mark, th.brand, th.roles); nothing is invented. Helpers pages12.js does not export (the Strip, text fitting) are copied here.
+// pages.js spreads PAGES after pages12.js. The old functions in pages11.js stay as backups.
+import { t, num, rect, esc, page, C } from './tokens.js';
+import { faceFor, measure, wrap, fitName } from '../../08_v2_book/lib/brand/fit.js';
+import { layout } from '../../08_v2_book/lib/brand/logo.js';
+import { GRID, TYPE, ORDER, BAND, T, nc, runHead, folio, credit, crop, coverage, fieldColours, markModel, markHtml, dispWt, section } from './pages12.js';
+
+export const PAGES = {};
+const k2 = (a4) => (a4 ? 'a4' : 'wide');
+const footY = (a4) => (a4 ? 1123 - 90.8 / 2 : 720 - 40) - 8;
+const partName = (ctx) => (ctx.sections || []).find((s) => s.n === ctx.secN)?.name || '';
+const contactOf = (th) => [th.brand.site, th.brand.email, th.brand.phone].map((v) => String(v || '').trim()).filter(Boolean);   // only the fields the brand has
+const supportsOf = (th) => (th.brand.supports || []).map((s) => String(s.t || '').trim()).filter(Boolean);
+const STRIP_H = [16, 180, 1080, 2160];
+
+// ---- text that must fit, measured in the brand's own face (a face with no readable file is only estimated, so it is padded by 15%)
+const padOf = (f) => (f.approx ? 1.15 : 1);
+const clampLines = (face, text, size, w, max, ls = 0) => {   // at most `max` lines; a longer text ends in an ellipsis on the last one
+  const k = padOf(face);
+  let ln = wrap(text, face, size, w / k, ls);
+  if (ln.length > max) {
+    ln = ln.slice(0, max);
+    let l = ln[max - 1].replace(/[.,;:!?]+$/, '');
+    while (l.includes(' ') && measure(l + '…', face, size, ls) * k > w) l = l.slice(0, l.lastIndexOf(' '));
+    ln[max - 1] = l + '…';
+  }
+  return ln;
+};
+const fitLines = (face, text, sizes, w, max, tr = () => 0) => {   // the largest size that holds the text in `max` lines; clamped only if the smallest still does not
+  const r = fitName(text, face, w / padOf(face), sizes, { track: tr, maxLines: max });
+  return r.fits ? { size: r.size, lines: r.lines } : { size: r.size, lines: clampLines(face, text, r.size, w, max, tr(r.size)) };
+};
+const rows = (lines, lh) => lines.map((l) => `<div style="white-space:nowrap;height:${lh}px">${esc(l)}</div>`).join('');
+const block = (x, y, lines, size, lh, fam, wt, c, ls = 0, st = '') => `<div style="position:absolute;left:${x}px;top:${y}px;font-family:${fam};font-size:${size}px;line-height:${lh}px;font-weight:${wt};color:${c};letter-spacing:${ls}em;${st}">${rows(lines, lh)}</div>`;
+const abs = (x, y, w, h, st, inner = '') => `<div style="position:absolute;left:${x}px;top:${y}px;width:${w}px;height:${h}px;${st}">${inner}</div>`;
+const bar = (x, y, w, h, c) => abs(x, y, w, h, `background:${c};`);
+
+// a title at 44 (36 on A4): one line when it fits, else on two (balanced by the block's own wrap). Returns { html, h }
+function titleBlock(P, th, text, a4, G, top, w, colour) {
+  const Ty = TYPE[k2(a4)], face = faceFor(th, 'display', dispWt(th)), base = a4 ? 36 : 44, lsAt = (z) => (th.source ? th.type.track(z) : -0.03);
+  let size = base, n = wrap(text, face, size, w / padOf(face), lsAt(size)).length;   // a title steps down (never below 32) to stay on one line; past that it wraps on two
+  for (const z of a4 ? [32] : [40, 36]) if (n > 1) { size = z; n = wrap(text, face, size, w / padOf(face), lsAt(size)).length; }
+  if (n > 1) { size = base; n = Math.min(2, n); }
+  const tl = Math.round(size * 1.05), ls = lsAt(size);
+  return { html: T(P, { f: 'd', x: G.m, y: top, w, size, line: tl, wt: dispWt(th), ls, c: colour, h: text, st: n === 1 ? 'white-space:nowrap;' : '' }), h: n * tl, Ty };
+}
+
+// the whole mark of height h with its top-left at (x, y), inside drawn art
+const markAt = (th, x, y, h, fg, id) => `<div style="position:absolute;left:${x}px;top:${y}px;line-height:0">${markHtml(th, markModel(th), h, fg, id)}</div>`;
+const markW = (th, h) => (h * markModel(th).bbox.w) / markModel(th).bbox.h;
+
+// ---- the Field's crop and the Strip, copied from pages12.js: the anchor candidate whose crop inks 35 to 65% of the window (else the nearest)
+const dist = (v) => (v < BAND[0] ? BAND[0] - v : v > BAND[1] ? v - BAND[1] : 0);
+const CROPS = new WeakMap();
+function bestCrop(th, m, F, nx) {
+  const memo = CROPS.get(th) || {}, key = `${m}/${F.w}x${F.h}/${nx}`; CROPS.set(th, memo);
+  if (memo[key]) return memo[key];
+  const M = markModel(th); let best, bd = Infinity;
+  for (let i = 0; i < ORDER.length; i++) {
+    const c = crop(M, { m }, F, i, nx), d = dist(coverage(M, c, F));
+    if (d < bd) { best = c; bd = d; }
+    if (d === 0) break;
+  }
+  return (memo[key] = best);
+}
+const fieldArt = (th, x, y, w, h, m, nx, cl, id) => {   // a Field: the mark cropped by the rectangle's edges, x = nx modules of m px
+  const a = bestCrop(th, m, { w, h }, nx), M = markModel(th);
+  return abs(x, y, w, h, `overflow:hidden;background:${cl.field};`, `<div style="position:absolute;left:${a.ox}px;top:${a.oy}px;line-height:0">${markHtml(th, M, M.bbox.h * a.s, cl.mark, id)}</div>`);
+};
+const SANCH = new WeakMap();
+function stripAnchor(th, cw, ch, hs) {   // the first candidate whose two largest crop cells both ink 35 to 65% of their window; else the nearest
+  const memo = SANCH.get(th) || {}, key = `${cw}x${ch}/${hs.join()}`; SANCH.set(th, memo);
+  if (memo[key] != null) return memo[key];
+  const M = markModel(th), b = M.bbox, big = [...hs].sort((p, q) => q - p).slice(0, 2);
+  let best = 0, bestD = Infinity;
+  for (let i = 0; i < ORDER.length; i++) {
+    const [c, r] = ORDER[i]; let worst = 0;
+    for (const h of big) {
+      const s = h / b.h, ox = cw / 2 - ((b.w * (2 * c + 1)) / 6) * s, oy = ch / 2 - ((b.h * (2 * r + 1)) / 6) * s;
+      worst = Math.max(worst, dist(coverage(M, { s, ox, oy }, { w: cw, h: ch })));
+    }
+    if (worst < bestD) { best = i; bestD = worst; }
+    if (worst === 0) break;
+  }
+  return (memo[key] = best);
+}
+const stripArt = (th, x, y, cw, ch, hs, cl, id) => {   // n equal cells side by side, the same mark at each height around one anchor
+  const M = markModel(th), b = M.bbox, [c, r] = ORDER[stripAnchor(th, cw, ch, hs)];
+  return hs.map((h, n) => {
+    const s = h / b.h, ax = ((b.w * (2 * c + 1)) / 6) * s, ay = ((b.h * (2 * r + 1)) / 6) * s;
+    return abs(x + n * cw, y, cw, ch, `overflow:hidden;background:${cl.field};`, `<div style="position:absolute;left:${cw / 2 - ax}px;top:${ch / 2 - ay}px;line-height:0">${markHtml(th, M, h, cl.mark, `${id}${n}`)}</div>`);
+  }).join('');
+};
+
+// drawn art placed at width w: { w, h, html } in its own units, scaled to the page and kept out of the type audit
+function artBox(P, x, y, w, art, o = {}) {
+  const k = w / art.w, h = Math.round(art.h * k * 100) / 100;
+  const body = rect(P, { x, y, w, h, st: `overflow:hidden;${o.round ? 'border-radius:50%;' : ''}`, html: `<div style="position:absolute;left:0;top:0;width:${art.w}px;height:${art.h}px;transform-origin:0 0;transform:scale(${k.toFixed(5)})">${art.html}</div>` });
+  const edge = o.edge ? rect(P, { x, y, w, h, bd: o.edge, r: o.round ? w / 2 : 0 }) : '';
+  return { h, w, html: nc(body + edge) };
+}
+// a caption under an image: its name, then its size set as a literal value
+const cap = (P, x, y, w, name, val, c1, c2) => t(P, { x, y, w, size: 12, line: 16, wt: 500, c: c1, h: name }) + (val ? t(P, { x, y: y + 16, w, size: 12, line: 16, wt: 400, c: c2, html: num(P, val) }) : '');
+
+// =========================================================== social
+// Three shared images at one scale: the link preview (a Field and the name and line), the square post (a Strip over the name and line) and the profile image (the mark as a Block in a circle).
+function socialArt(th, kind, id) {
+  const M = markModel(th), cl = fieldColours('accent'), ink = fieldColours('ink'), b = M.bbox, d = th.fonts.display, bf = th.fonts.body, dw = dispWt(th), tr = th.type.track, name = th.brand.name, line = th.brand.line;
+  const fd = faceFor(th, 'display', dw), fb = faceFor(th, 'body', 600);
+  if (kind === 'link') {   // 1200 x 630: a sheet and a Field of 480 x 630; mark and name at the top of the sheet, the line at its foot
+    const W = 1200, H = 630, FX = 720, pd = 60, MH = 64, mw = markW(th, MH);
+    const nm = fitLines(fb, name, [36, 32, 28], FX - 2 * pd - mw - 24, 2), nlh = Math.round(nm.size * 1.25);
+    let h = abs(0, 0, FX, H, `background:${C.white};`) + fieldArt(th, FX, 0, W - FX, H, 105, 1, cl, `${id}f`);
+    h += markAt(th, pd, pd, MH, C.ink, id);
+    h += block(pd + mw + 24, pd + (MH - nm.lines.length * nlh) / 2, nm.lines, nm.size, nlh, bf, 600, C.ink);
+    if (line) { const ln = fitLines(fd, line, [64, 56, 48, 44, 40], FX - 2 * pd, 3, tr), lh = Math.round(ln.size * 1.08); h += block(pd, H - pd - ln.lines.length * lh, ln.lines, ln.size, lh, d, dw, C.ink, tr(ln.size)); }
+    return { w: W, h: H, html: h };
+  }
+  if (kind === 'post') {   // 1080 x 1080: the Strip on the top 8 modules of 135 px, the name and line on Ink below
+    const W = 1080, SHt = 720, pd = 72, cw = W / 4;
+    let h = abs(0, 0, W, W, `background:${ink.field};`) + stripArt(th, 0, 0, cw, SHt, STRIP_H, cl, `${id}s`);
+    const nm = fitLines(fb, name, [40, 36, 32], W - 2 * pd, 1), nlh = Math.round(nm.size * 1.25);
+    h += block(pd, SHt + pd, nm.lines, nm.size, nlh, bf, 600, ink.text);
+    if (line) { const ln = fitLines(fd, line, [68, 60, 52, 44], W - 2 * pd, 2, tr), lh = Math.round(ln.size * 1.08); h += block(pd, W - pd - ln.lines.length * lh, ln.lines, ln.size, lh, d, dw, ink.text, tr(ln.size)); }
+    return { w: W, h: W, html: h };
+  }
+  const W = 400, s = 200 / Math.max(b.w, b.h), mh = b.h * s;   // profile: the whole mark at half the width, centred on the Field colour
+  return { w: W, h: W, html: abs(0, 0, W, W, `background:${cl.field};`) + markAt(th, (W - b.w * s) / 2, (W - mh) / 2, mh, cl.mark, id) };
+}
+
+PAGES.social = page((P, g, ctx, th) => {
+  const a4 = g.a4, G = GRID[k2(a4)], Ty = TYPE[k2(a4)], cl = fieldColours('accent'), bandH = a4 ? 3 * G.m : 2 * G.m, bl = a4 ? 20 : 22;
+  const link = socialArt(th, 'link', 'p17sl'), post = socialArt(th, 'post', 'p17sp'), prof = socialArt(th, 'profile', 'p17sr');
+  let s = rect(P, { x: 0, y: 0, w: G.w, h: bandH, bg: cl.field });
+  const title = titleBlock(P, th, ctx.title, a4, G, a4 ? 1.35 * G.m : 97, G.w - 2 * G.m, cl.text);
+  s += runHead(P, th, G, { part: partName(ctx), c: cl.text, c2: cl.text }) + title.html;
+  const lead = 'All three images are drawn at one scale.';
+  const e = C.hair;
+  if (!a4) {   // one scale for all three, so the three keep their real proportions against each other; bottoms share a line
+    const gap = 80, kk = (G.w - 2 * G.m - 2 * gap) / (link.w + post.w + prof.w), base = 592;
+    const lw = link.w * kk, sw = post.w * kk, pw = prof.w * kk, sx = G.m + lw + gap, px = G.w - G.m - pw;
+    const A = artBox(P, G.m, base - link.h * kk, lw, link, { edge: e }), B = artBox(P, sx, base - sw, sw, post, { edge: e }), Cc = artBox(P, px, base - pw, pw, prof, { edge: e, round: true });
+    s += A.html + B.html + Cc.html;
+    s += cap(P, G.m, base + 12, lw, 'Link preview', '1200 x 630 px', C.ink, C.t1) + cap(P, sx, base + 12, sw, 'Square post', '1080 x 1080 px', C.ink, C.t1) + cap(P, px, base + 12, pw, 'Profile image', '400 x 400 px', C.ink, C.t1);
+    s += T(P, { x: G.m, y: base - link.h * kk - 16 - bl, w: lw, size: Ty.body, line: bl, wt: 400, c: C.ink, h: lead, st: 'white-space:nowrap;' });   // sat on the link preview's top edge, same left line, so it reads as the heading of the three images
+  } else {
+    const kk = 0.34, lw = link.w * kk, sw = post.w * kk, pw = prof.w * kk, r1 = bandH + 40, base1 = r1 + link.h * kk, px = G.w - G.m - pw, r2 = base1 + 12 + 32 + 48;
+    s += artBox(P, G.m, r1, lw, link, { edge: e }).html + artBox(P, px, base1 - pw, pw, prof, { edge: e, round: true }).html + artBox(P, G.m, r2, sw, post, { edge: e }).html;
+    s += cap(P, G.m, base1 + 12, lw, 'Link preview', '1200 x 630 px', C.ink, C.t1) + cap(P, px, base1 + 12, pw + 20, 'Profile image', '400 x 400 px', C.ink, C.t1) + cap(P, G.m, r2 + sw + 12, sw, 'Square post', '1080 x 1080 px', C.ink, C.t1);
+    s += T(P, { x: G.m, y: 1.35 * G.m + title.h + 16, w: G.w - 2 * G.m, size: Ty.body, line: bl, wt: 400, c: cl.text, h: lead });   // in the band, under the title
+  }
+  s += credit(P, ctx, G.m, footY(a4), C.t3) + folio(P, ctx, G, C.t3);
+  return section(P, ctx, g, C.bone, C.ink, s);
+}, 'bone');
+
+// =========================================================== email
+// The email header and signature in a window, and an A4 letter cover with the Strip across its foot (794 x 1123 units, the A4 page at 96 dpi).
+function letterArt(th, id) {
+  const cl = fieldColours('accent'), W = 794, H = 1123, pd = 64, MH = 64, mw = markW(th, MH), cw = W / 4, STH = 280, d = th.fonts.display, bf = th.fonts.body, mono = th.fonts.mono, dw = dispWt(th), tr = th.type.track;
+  const fd = faceFor(th, 'display', dw), fb = faceFor(th, 'body', 600), contact = contactOf(th), hs = [16, 96, 360, 720];
+  const nm = fitLines(fb, th.brand.name, [28, 26, 24, 22], W - 2 * pd - mw - 24, 2), nlh = Math.round(nm.size * 1.25);
+  let h = abs(0, 0, W, H, `background:${C.white};`) + markAt(th, pd, pd, MH, C.ink, id) + block(pd + mw + 24, pd + (MH - nm.lines.length * nlh) / 2, nm.lines, nm.size, nlh, bf, 600, C.ink);
+  const dt = fitLines(fd, 'Document title', [72, 64, 56, 48], W - 2 * pd, 1, tr); h += block(pd, 300, dt.lines, dt.size, Math.round(dt.size * 1.08), d, dw, C.ink, tr(dt.size));
+  const cTop = H - STH - 64 - contact.length * 32;
+  if (th.brand.line) { const ln = fitLines(fd, th.brand.line, [36, 32, 28, 24], W - 2 * pd - 80, 3, tr), lh = Math.round(ln.size * 1.15); h += block(pd, cTop - 40 - ln.lines.length * lh, ln.lines, ln.size, lh, d, dw, C.ink, tr(ln.size)); }
+  if (contact.length) h += block(pd, cTop, contact, 20, 32, mono, 400, C.ink);
+  h += stripArt(th, 0, H - STH, cw, STH, hs, cl, `${id}s`);
+  return { w: W, h: H, html: h };
+}
+// the window: a band with the mark and name, a subject row, grey lines for a message nobody has written, then the signature (mark, name, line, the contact fields)
+function emailWindow(P, th, x, y, w, h, two, lab, bod) {
+  const cl = fieldColours('accent'), iw = w - 2, ih = h - 2, PX = 24, BAND_H = 64, fb = faceFor(th, 'body', 600), fl = faceFor(th, 'body', 400), contact = contactOf(th), MKH = 28;
+  const nm = clampLines(fb, th.brand.name, bod.size, iw - 2 * PX - markW(th, MKH) - 12, 1);
+  let s = rect(P, { x: 0, y: 0, w: iw, h: BAND_H, bg: cl.field })
+    + nc(markAt(th, PX, (BAND_H - MKH) / 2, MKH, cl.mark, 'p17ew')) + t(P, { x: PX + markW(th, MKH) + 12, y: (BAND_H - bod.line) / 2, w: iw - 2 * PX - markW(th, MKH) - 12, size: bod.size, line: bod.line, wt: 600, c: cl.text, html: rows(nm, bod.line), st: 'white-space:nowrap;' });
+  const sy = BAND_H + 20;
+  s += t(P, { x: PX, y: sy, size: lab.size, line: lab.line, wt: 500, c: C.t1, h: 'Subject' }) + rect(P, { x: PX + 72, y: sy + 5, w: Math.min(iw - PX - 72 - PX, 260), h: 8, bg: C.sand })
+    + rect(P, { x: PX, y: sy + lab.line + 12, w: iw - 2 * PX, h: 1, bg: C.hair, cls: 'hl' });
+  const bodyTop = sy + lab.line + 12 + 1 + 20;
+  const colW = two ? Math.floor((iw - 2 * PX) / 2) - 24 : iw - 2 * PX, lines = th.brand.line ? clampLines(fl, th.brand.line, lab.size, two ? colW + 40 : colW, 3) : [],  sn = clampLines(fb, th.brand.name, bod.size, colW, 2);
+  const leftH = MKH + 10 + sn.length * bod.line + (lines.length ? 4 + lines.length * lab.line : 0), rightH = contact.length ? contact.length * (lab.line + 4) - 4 : 0, sigH = 1 + 16 + (two ? Math.max(leftH, rightH) : leftH + (rightH ? 12 + rightH : 0));
+  const sigTop = ih - 20 - sigH, wd = [1, 0.94, 0.98, 0.55, 1, 0.9, 0.96, 0.4];
+  for (let i = 0, yy = bodyTop; yy + 8 <= sigTop - 24; i++, yy += 20) s += rect(P, { x: PX, y: yy, w: Math.round((iw - 2 * PX) * wd[i % wd.length]), h: 8, bg: C.stone });
+  s += rect(P, { x: PX, y: sigTop, w: iw - 2 * PX, h: 1, bg: C.hair, cls: 'hl' });
+  let yy = sigTop + 1 + 16;
+  s += nc(markAt(th, PX, yy, MKH, C.ink, 'p17es'));
+  yy += MKH + 10;
+  s += t(P, { x: PX, y: yy, w: colW, size: bod.size, line: bod.line, wt: 600, c: C.ink, html: rows(sn, bod.line), st: 'white-space:nowrap;' });
+  yy += sn.length * bod.line + 4;
+  if (lines.length) s += t(P, { x: PX, y: yy, w: colW, size: lab.size, line: lab.line, wt: 400, c: C.t1, html: rows(lines, lab.line), st: 'white-space:nowrap;' });
+  let cy = two ? sigTop + 1 + 16 : yy + lines.length * lab.line + 12;
+  const cx = two ? PX + colW + 48 : PX;
+  contact.forEach((v) => { s += t(P, { f: 'm', x: cx, y: cy, w: iw - cx - PX, size: lab.size, line: lab.line, wt: 400, c: C.ink, h: v, st: 'white-space:nowrap;' }); cy += lab.line + 4; });
+  return rect(P, { x, y, w, h, bg: C.white, bd: C.hair, st: 'overflow:hidden;', html: s });
+}
+
+PAGES.email = page((P, g, ctx, th) => {
+  const a4 = g.a4, G = GRID[k2(a4)], Ty = TYPE[k2(a4)], cl = fieldColours('ink'), lab = { size: 12, line: 16 }, bod = { size: Ty.body, line: a4 ? 20 : 22 };
+  const letter = letterArt(th, 'p17el');
+  let s = '';
+  if (!a4) {   // 8 | 8: the Bone sheet with the window on the left, the Field with the letter on the right (rows 1 to 7 tall)
+    s += rect(P, { x: 640, y: 0, w: 640, h: 720, bg: cl.field });
+    s += runHead(P, th, G, { part: partName(ctx), c: C.ink, c2: C.t1 }) + titleBlock(P, th, ctx.title, a4, G, 97, 540, C.ink).html;
+    s += emailWindow(P, th, G.m, 176, 480, 432, false, lab, bod) + t(P, { x: G.m, y: 620, w: 480, size: 12, line: 16, wt: 500, c: C.ink, h: 'Email header and signature' });
+    const lh = 560, lw = Math.round((lh * letter.w) / letter.h * 100) / 100, lx = Math.round(640 + (640 - lw) / 2);
+    s += artBox(P, lx, 80, lw, letter).html + cap(P, lx, 652, 320, 'A4 letter cover', '210 x 297 mm', cl.text, cl.text);
+    s += credit(P, ctx, G.m, footY(a4), C.t3) + folio(P, ctx, G, cl.text);
+  } else {     // rows 0 to 6 on Bone (title and window), rows 7 to 13 a Field with the letter and its caption
+    s += rect(P, { x: 0, y: 7 * G.m, w: G.w, h: G.h - 7 * G.m, bg: cl.field });
+    s += runHead(P, th, G, { part: partName(ctx), c: C.ink, c2: C.t1 }) + titleBlock(P, th, ctx.title, a4, G, 1.35 * G.m, G.w - 2 * G.m, C.ink).html;
+    s += emailWindow(P, th, G.m, 176, G.w - 2 * G.m, 336, true, lab, bod) + t(P, { x: G.m, y: 524, w: 480, size: 12, line: 16, wt: 500, c: C.ink, h: 'Email header and signature' });
+    const ly = 7 * G.m + 36, lh = Math.floor(footY(a4) - 24 - ly), lw = Math.round((lh * letter.w) / letter.h * 100) / 100;   // the letter takes the Field's height down to the foot row
+    s += artBox(P, G.m, ly, lw, letter).html + cap(P, G.m + lw + 32, ly, 200, 'A4 letter cover', '210 x 297 mm', cl.text, cl.text);
+    s += credit(P, ctx, G.m, footY(a4), cl.text) + folio(P, ctx, G, cl.text);
+  }
+  return section(P, ctx, g, C.bone, C.ink, s);
+}, 'bone');
+
+// =========================================================== slides
+// Four 16:9 slides (1280 x 720, the book's own page at 16:9) built from this book's cover and part opener, in miniature.
+function slideArt(th, kind, id) {
+  const W = 1280, H = 720, M = 80, cl = fieldColours('accent'), d = th.fonts.display, bf = th.fonts.body, mono = th.fonts.mono, dw = dispWt(th), tr = th.type.track;
+  const fd = faceFor(th, 'display', dw), fb = faceFor(th, 'body', 600), fm = faceFor(th, 'mono', 400), contact = contactOf(th), sup = supportsOf(th), name = th.brand.name, line = th.brand.line || name;
+  const nameAt = (c) => { const f = fitLines(fb, name, [24, 22, 20], 640, 1); return block(M, 32, f.lines, f.size, 32, bf, 600, c); };
+  const head = (text, sizes, w, maxL, y, c, lhk = 0.98, bottom = false) => { const f = fitLines(fd, text, sizes, w, maxL, tr), lh = Math.round(f.size * lhk); return { f, lh, html: block(M, bottom ? y - f.lines.length * lh : y, f.lines, f.size, lh, d, dw, c, tr(f.size)) }; };
+  if (kind === 'title') {   // the cover: the Strip fills the slide, the line sits over its two quiet cells, the name at the head
+    return { w: W, h: H, html: stripArt(th, 0, 0, 320, 720, STRIP_H, cl, `${id}s`) + nameAt(cl.text) + (th.source ? head(line, [64, 56, 52, 48, 44], 520, 2, 648, cl.text, 0.98, true) : head(line, [104, 88, 72, 60, 52], 640, 3, 648, cl.text, 0.95, true)).html };   // under the two small cells' marks (they end by y 510) and clear of the 1,080 px cell at x 640
+  }
+  if (kind === 'section') {   // the part opener: a Stone sheet with the title from row 4, a Field of 7 x 9 modules to the right
+    const sheet = C.stone;
+    return { w: W, h: H, html: abs(0, 0, 720, H, `background:${sheet};`) + fieldArt(th, 720, 0, 560, H, 80, 2, cl, `${id}f`) + nameAt(C.ink) + head(sup[0] || name, [104, 88, 72, 60], 560, 2, 320, C.ink).html };
+  }
+  if (kind === 'content') {   // a heading, grey lines where the text goes, the name and the mark at the foot
+    const text = th.source ? line : (sup[1] || sup[0] || line);
+    const hd = head(text, [64, 56, 48, 44], 960, 2, M + 40, C.ink, 1.05);
+    let h = abs(0, 0, W, H, `background:${C.bone};`) + hd.html;
+    const wd = [1, 0.94, 0.98, 0.58, 1, 0.9], by = M + 40 + hd.f.lines.length * hd.lh + 56;
+    wd.forEach((q, i) => { h += bar(M, by + i * 40, Math.round(960 * q), 16, C.sand); });
+    return { w: W, h: H, html: h + abs(M, 600, W - 2 * M, 2, `background:${C.hair};`) + block(M, 640 - 4, fitLines(fb, name, [24, 22, 20], 800, 1).lines, 24, 32, bf, 600, C.ink) + markAt(th, W - M - markW(th, 40), 640 - 10, 40, C.ink, id) };
+  }
+  const hs = [...STRIP_H].reverse();   // the close: the cover reversed, the contact fields over the two quiet cells on the right
+  let h = stripArt(th, 0, 0, 320, 720, hs, cl, `${id}s`) + nameAt(cl.text);
+  if (contact.length) {
+    const sz = [28, 24, 20].find((s) => Math.max(...contact.map((v) => measure(v, fm, s))) * padOf(fm) <= 520) || 20, lh = Math.round(sz * 1.5);
+    h += block(680, 648 - contact.length * lh, contact, sz, lh, mono, 400, cl.text);
+  } else h += head(line, [60, 52, 44], 520, 2, 648, cl.text, 0.98, true).html.replace(`left:${M}px`, 'left:680px');
+  return { w: W, h: H, html: h };
+}
+
+// the running head on the narrow Bone sheet: one row when name and part fit before the Ink Field, else the name (on two lines if it must) and the part under it
+function slideHead(P, th, G, ctx, w) {
+  const fb = faceFor(th, 'body', 500), part = partName(ctx), k = padOf(fb);
+  const oneW = (measure(th.brand.name, fb, 12, 0) + (part ? 16 + measure(part, fb, 12, 0) : 0)) * k;
+  if (oneW <= w) return runHead(P, th, G, { part, c: C.ink, c2: C.t1 });
+  const nm = clampLines(fb, th.brand.name, 12, w, 2);
+  return T(P, { x: G.m, y: G.m / 2 - 8, w, size: 12, line: 16, wt: 500, c: C.ink, html: rows(nm, 16) + (part ? `<div style="color:${C.t1};font-weight:400;white-space:nowrap">${esc(part)}</div>` : '') });
+}
+
+PAGES.slides = page((P, g, ctx, th) => {
+  const a4 = g.a4, G = GRID[k2(a4)], Ty = TYPE[k2(a4)], ink = fieldColours('ink'), bl = a4 ? 20 : 22;
+  const items = [['title', 'Title', 'The cover, in miniature'], ['section', 'Opener', 'A part opener, in miniature'], ['content', 'Content', 'A heading and text lines'], ['close', 'Close', 'The cover, reversed']];
+  const art = Object.fromEntries(items.map(([q]) => [q, slideArt(th, q, `p17sd-${q}`)]));
+  const one = (q, x, y, w) => { const it = items.find((i) => i[0] === q), A = artBox(P, x, y, w, art[q]); return { h: A.h, html: A.html + cap(P, x, y + A.h + 12, w, it[1], '', ink.text, ink.text) + t(P, { x, y: y + A.h + 28, w, size: 12, line: 16, wt: 400, c: C.darkMuted, h: it[2] }) }; };
+  const lead = 'Four slides at 16:9, built from the cover and part opener of this book.';
+  let s = '';
+  if (!a4) {   // 4 | 12: a Bone sheet at the left with the title, an Ink Field at the right with the four slides in two rows
+    s += rect(P, { x: 4 * G.m, y: 0, w: G.w - 4 * G.m, h: G.h, bg: ink.field });
+    s += slideHead(P, th, G, ctx, 4 * G.m - G.m - 16) + titleBlock(P, th, ctx.title, a4, G, 97, 4 * G.m - G.m - 40, C.ink).html;
+    s += T(P, { x: G.m, y: 168, w: 4 * G.m - G.m - 40, size: Ty.body, line: bl, wt: 400, c: C.t1, h: lead });
+    const sw = 384, x1 = 5 * G.m, x2 = x1 + sw + 32;
+    s += one('title', x1, 80, sw).html + one('section', x2, 80, sw).html + one('content', x1, 376, sw).html + one('close', x2, 376, sw).html;
+    s += credit(P, ctx, G.m, footY(a4), C.t3) + folio(P, ctx, G, C.darkMuted);
+  } else {     // rows 0 to 3 on Bone, rows 4 to 13 an Ink Field: the title slide across, the other three under it
+    const top = 4 * G.m;
+    s += rect(P, { x: 0, y: top, w: G.w, h: G.h - top, bg: ink.field });
+    s += runHead(P, th, G, { part: partName(ctx), c: C.ink, c2: C.t1 }) + titleBlock(P, th, ctx.title, a4, G, 1.35 * G.m, G.w - 2 * G.m, C.ink).html;
+    s += T(P, { x: G.m, y: 1.35 * G.m + 38 + 16, w: 520, size: Ty.body, line: bl, wt: 400, c: C.t1, h: lead });
+    const inner = G.w - 2 * G.m, big = one('title', G.m, top + 56, inner), sw = Math.floor((inner - 48) / 3), ry = top + 56 + big.h + 64;
+    s += big.html + ['section', 'content', 'close'].map((q, i) => one(q, G.m + i * (sw + 24), ry, sw).html).join('');
+    s += credit(P, ctx, G.m, footY(a4), C.darkMuted) + folio(P, ctx, G, C.darkMuted);
+  }
+  return section(P, ctx, g, C.bone, C.ink, s);
+}, 'bone');
+
+// =========================================================== co-brand
+// The brand's mark beside an empty box labelled "Partner mark": equal height, 4x between them (x is an eighth of the mark's height), a hairline in the middle; then one do and one do not.
+const SAMPLE_AR = 324 / 200;
+const markOf = (P, th, h, fg, id) => (!th.source ? { html: th.hooks.mark(h, fg, fg, id), w: Math.round(h * SAMPLE_AR * 100) / 100, h }
+  : layout(P, th.logo && th.logo.type === 'lockup' ? 'lockup' : 'symbol', { h, fg, ac: fg, id }));
+const isMonogram = (th) => !!th.source && !(th.logo && (th.logo.type === 'symbol' || th.logo.type === 'lockup'));
+function lockup(P, th, x, y, h, id, boxH = h) {   // the lockup with its top left at (x, y): mark, 4x, hairline in the middle of the gap, 4x, partner box (centred vertically on the row)
+  const m = markOf(P, th, h, C.ink, id), gap = h / 4, bw = Math.max(Math.round(h * 1.7), 96), rowH = Math.max(h, boxH), cy = y + rowH / 2, rx = x + m.w + gap, bx = rx + gap;
+  const html = nc(rect(P, { x, y: cy - h / 2, w: m.w, h, st: 'display:flex;align-items:center;line-height:0;', html: m.html }))
+    + rect(P, { x: Math.round(x + m.w + gap - 0.5), y: cy - h / 2, w: 1, h, bg: C.edge, cls: 'hl' })
+    + rect(P, { x: bx, y: cy - boxH / 2, w: bw, h: boxH, st: `border:1.5px dashed ${C.edge};box-sizing:border-box;` })
+    + t(P, { x: bx, y: cy - 8, w: bw, size: 12, line: 16, wt: 500, c: C.t1, ta: 'center', h: 'Partner mark' });
+  return { html, w: bx + bw - x, m, gap, rx, bx, bw, rowH, cy };
+}
+// a thin dimension line, vertical (v) or horizontal, with a short tick at each end
+const dim = (P, v, x, y, len) => (v
+  ? rect(P, { x, y, w: 1, h: len, bg: C.t3 }) + rect(P, { x: x - 4, y, w: 9, h: 1, bg: C.t3 }) + rect(P, { x: x - 4, y: y + len - 1, w: 9, h: 1, bg: C.t3 })
+  : rect(P, { x, y, w: len, h: 1, bg: C.t3 }) + rect(P, { x, y: y - 4, w: 1, h: 9, bg: C.t3 }) + rect(P, { x: x + len - 1, y: y - 4, w: 1, h: 9, bg: C.t3 }));
+
+PAGES['co-brand'] = page((P, g, ctx, th) => {
+  const a4 = g.a4, G = GRID[k2(a4)], Ty = TYPE[k2(a4)], danger = th.roles.light.danger, bl = a4 ? 20 : 22, own = !!th.source;
+  const rules = [['Equal height', 'Set both marks at the same height, h.'], ['Space between', 'Leave 4x between the marks, 2x each side of the line. x is one eighth of the mark’s height.'], ['Separator', 'A hairline, as tall as the marks, sits in the middle.']];
+  const rulesHtml = `<div style="color:${C.ink};text-wrap:pretty;display:flex;flex-direction:column;gap:16px">${rules.map(([q, v]) =>
+    `<div><div style="font-size:12px;line-height:16px;font-weight:600">${esc(q)}</div><div style="font-size:${Ty.body}px;line-height:${bl}px;font-weight:400;margin-top:4px;color:${C.t1}">${esc(v)}</div></div>`).join('')}</div>`;
+  const stoneTop = a4 ? 8 * G.m : 6 * G.m;
+  let s = rect(P, { x: 0, y: stoneTop, w: G.w, h: G.h - stoneTop, bg: C.stone });
+  s += runHead(P, th, G, { part: partName(ctx), c: C.ink, c2: C.t1 }) + titleBlock(P, th, ctx.title, a4, G, a4 ? 1.35 * G.m : 97, G.w - 2 * G.m, C.ink).html;
+  // the lockup large, with its dimension marks: h at each side, 4x under the gap
+  const hh = 96, ly = a4 ? 218 : 224, lx = a4 ? G.m + 40 : 160, L = lockup(P, th, lx, ly, hh, 'p17cb'), by = ly + hh + 22;
+  s += L.html + dim(P, true, lx - 22, ly, hh) + dim(P, true, lx + L.w + 22, ly, hh)
+    + t(P, { x: lx - 22 - 24, y: ly + (hh - 16) / 2, w: 16, size: 12, line: 16, wt: 400, c: C.t1, ta: 'right', h: 'h' }) + t(P, { x: lx + L.w + 22 + 10, y: ly + (hh - 16) / 2, w: 16, size: 12, line: 16, wt: 400, c: C.t1, h: 'h' })
+    + dim(P, false, lx + L.m.w, by, 2 * L.gap) + t(P, { f: 'm', x: lx + L.m.w, y: by + 10, w: 2 * L.gap, size: 12, line: 16, wt: 400, c: C.t1, ta: 'center', h: '4x' });
+  if (isMonogram(th)) s += t(P, { x: lx, y: ly + hh + 10, w: L.m.w, size: 12, line: 16, wt: 400, c: C.t1, h: 'Monogram' });
+  const rx = a4 ? G.m : 720, ry = a4 ? by + 16 + 16 + 40 : 224;
+  s += t(P, { x: rx, y: ry, w: a4 ? G.w - 2 * G.m : 480, size: Ty.body, line: bl, html: rulesHtml });
+  // a do and a do not on the Stone Field: the same lockup on White; the wrong one has a partner box taller than the mark, struck in the danger role
+  const tile = (x, y, w, h, wrong, id, text) => {
+    const probeAt = (hs) => lockup(P, th, 0, 0, hs, id, wrong ? Math.round(hs * 1.6) : hs);
+    let h0 = a4 ? 56 : 48; while (probeAt(h0).w > w - 56 && h0 > 24) h0 -= 4;
+    const bh = wrong ? Math.round(h0 * 1.6) : h0, pr = probeAt(h0), px = Math.round(x + (w - pr.w) / 2), py = Math.round(y + (h - pr.rowH) / 2);
+    let o = rect(P, { x, y, w, h, bg: C.white }) + lockup(P, th, px, py, h0, id, bh).html;
+    if (wrong) o += rect(P, { x, y, w, h, st: 'overflow:hidden;', html: `<svg width="${w}" height="${h}" style="position:absolute;left:0;top:0"><line x1="${px - x - 14}" y1="${py - y + pr.rowH + 14}" x2="${px - x + pr.w + 14}" y2="${py - y - 14}" stroke="${danger}" fill="${danger}" stroke-width="2"/></svg>` });
+    return o + t(P, { x, y: y + h + 12, w, size: 12, line: 16, wt: 400, c: C.ink, html: wrong ? `<span style="font-weight:600;color:${danger}">Do not</span> ${esc(text)}` : `<span style="font-weight:600">Do</span> ${esc(text)}` });
+  };
+  const doT = 'keep both marks at one height.', dontT = 'set one mark taller than the other.';
+  if (!a4) {
+    const tw = 540; s += tile(G.m, 496, tw, 112, false, 'p17cd', doT) + tile(G.w - G.m - tw, 496, tw, 112, true, 'p17cn', dontT);
+  } else {
+    const tw = Math.floor((G.w - 2 * G.m - 24) / 2), ty = stoneTop + 48; s += tile(G.m, ty, tw, 280, false, 'p17cd', doT) + tile(G.m + tw + 24, ty, tw, 280, true, 'p17cn', dontT);
+  }
+  s += credit(P, ctx, G.m, footY(a4), C.t3) + folio(P, ctx, G, C.t3);
+  return section(P, ctx, g, C.bone, C.ink, s);
+}, 'bone');

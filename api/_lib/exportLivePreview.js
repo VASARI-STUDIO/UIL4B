@@ -10,7 +10,8 @@
 //     caller's (credential, revocation lookup)         500 / 503 { code: 'auth_unavailable' }
 //   a page, theme or brand outside the table           400 { code: 'unknown_theme' | 'unknown_page' | 'unknown_row' | ... }
 //   plan lookup failed                                 500, no page
-//   Free on a Pro template                             403 { error: 'pro_required', code: 'pro_required' }, no page
+//   Free on a Pro template (a guideline kit is not one:
+//     its cover and palette preview for any plan)      403 { error: 'pro_required', code: 'pro_required' }, no page
 //   Free on a free template                            200 { ok, html } with the Free watermark drawn into the page
 //   Pro                                                200 { ok, html }
 //   over the per-account limit                         429 { code: 'rate_limited' } + Retry-After
@@ -20,7 +21,6 @@
 
 import { assertThemeAccess } from './themeAccess.js'
 import { isTokenRefusal, planOf } from './exportDocument.js'
-import { hasFreeEdition } from '../../src/data/exportThemes.js'
 import { MAX_THEME_BODY_CHARS, renderThemePage } from './exportThemeRoute.js'
 
 // One account's previews in a window. Pages already drawn are kept by the browser, so honest use stays well under this.
@@ -91,8 +91,8 @@ export async function serveExportLivePreview(req, res, { verifyIdToken, readUser
     return res.status(500).json({ error: 'Could not check your plan' })
   }
 
-  // A theme with a Free edition of this row (the guideline kits) previews for any plan: its cover and palette are in that edition.
-  const verdict = assertThemeAccess(plan, { theme: body.theme, row: page.row, format: page.format }, { freeEdition: hasFreeEdition(body.theme, page.row) })
+  // A guideline kit's cover and palette preview for any plan, locked kits included: the Pro prompt shows the kit's own page.
+  const verdict = assertThemeAccess(plan, { theme: body.theme, row: page.row, format: page.format }, { preview: true })
   if (!verdict.ok) {
     const error = verdict.code === 'pro_required' ? 'pro_required' : 'Unknown preview'
     return res.status(verdict.status).json({ error, code: verdict.code })

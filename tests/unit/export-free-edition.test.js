@@ -89,13 +89,13 @@ test('the credit lands inside each page frame and in the head once', () => {
   assert.match(out, /<section class="pg cover" data-page="a"><p class="uil4b-credit">Made with UI L4B<\/p>A/)
 })
 
-test('every Pro theme: the free guidelines and style guide are at most seven pages (a guideline kit draws its own Free edition), every one with the credit', async () => {
+test('every Pro theme: the free guidelines and style guide are at most seven pages (a guideline kit draws its whole PRO list), every one with the credit', async () => {
   for (const { id: theme } of EXPORT_THEMES) {
     for (const row of ['slides', 'guide']) {
       if (!themeHasRow(theme, row) || !isThemeExportPro(row, theme)) continue
       const { html } = await renderThemeExport({ theme, row, format: 'pdf', design, projectName: 'Tide', freeEdition: true }, E)
       const n = frames(html)
-      const max = isV2ExportTheme(theme) ? (await v2PageCounts(theme)).free : FREE_EDITION_PAGES
+      const max = isV2ExportTheme(theme) ? (await v2PageCounts(theme)).pro : FREE_EDITION_PAGES
       assert.ok(n >= 1 && n <= max, `${theme} ${row}: ${n} pages`)
       // a guideline kit's own footer may set the credit, so each of its pages is read for the words, not the plate
       const credited = isV2ExportTheme(theme) ? html.split(/<section\b/).slice(1).filter((pg) => /Made with UI L4B/i.test(pg)).length : credits(html)

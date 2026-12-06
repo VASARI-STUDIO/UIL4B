@@ -212,15 +212,15 @@ test('card 2 lists the exports a theme offers, and the caption names the theme',
     // Red if exportRows or exportCopy stop following EXPORT_THEMES_LIVE, or the brand kit gets a row of its own.
     await expect(docRows(page)).toHaveCount(3)
     const rows = (await docRows(page).allInnerTexts()).map(squash)
-    expect(rows[0]).toMatch(/^Brand guidelines 12 to 33 pages, as PDF or HTML Free in 3 themes$/)
+    expect(rows[0]).toMatch(/^Brand guidelines 12 to 33 pages, as PDF or HTML Free in Toolbook$/)
     expect(rows[1]).toMatch(/^HTML brand book .*with the brand kit inside.*Pro$/)
     expect(rows[2]).toMatch(/^UI kit One zip: 25 pages, a code package and an example app Free in Standards$/)
     // Red if the paragraph goes back to claiming "three exports" instead of the dialog's own list.
     // Twelve is hand-counted from the dialog's tabs: Branding 3 (Guidelines, Brand book, Style guide), UI 2 (UI kit,
     // App-ready bundle), Image 3 (Style guide image, Book pages, Semantic), Code 4 (Tokens, Frameworks, Native, Contrast).
-    await expect(card(page, 1).locator('.hx-say > p').first()).toHaveText('Your colour, type and spacing leave as twelve exports in four groups: branding, UI, image and code. Choose from twenty-seven themes for the guidelines, brand book, style guide and UI kit.')
+    await expect(card(page, 1).locator('.hx-say > p').first()).toHaveText('Your colour, type and spacing leave as twelve exports in four groups: branding, UI, image and code. Choose from twenty-four themes for the guidelines, brand book, style guide and UI kit.')
     await expect(card(page, 1).locator('.hx-cap')).toHaveText('Kerbside, a sample brand, in the Presentation theme. Set in Archivo and IBM Plex Sans.')
-    await expect(card(page, 1).locator('.hx-note')).toHaveText('Label, Swiss Field and Flyleaf are the Free themes.')
+    await expect(card(page, 1).locator('.hx-note')).toHaveText('The full Toolbook brand kit and the UI kit in Standards are free.')
   } finally {
     await ctx.close()
   }
@@ -260,9 +260,9 @@ test('picking a card 2 row brings that file forward and sends the others back', 
 
 // ── card 2: the paged kit book ─────────────────────────────────────────────────
 //
-// The first row brings forward one studio kit's guidelines (Quarterday: 32 Pro pages, 7 of them in the
-// Free file: 1, 10, 11, 13, 14, 15 and 30, counted from FEATURED_KIT) as a page reader over a strip of
-// thumbnails, with a Pro/Free switch. The book opens on the palette page (10).
+// The first row brings forward one studio kit's guidelines (Quarterday: all 32 pages, counted from
+// FEATURED_KIT) as a page reader over a strip of thumbnails. Every page shows: no plan switch, no lock.
+// The book opens on the palette page (10).
 
 const book = (page) => card(page, 1).locator('.kb-view')
 const bookPage = (page) => book(page).locator('.kb-page')
@@ -270,8 +270,7 @@ const strip = (page) => book(page).locator('.kb-strip')
 const thumb = (page, n) => strip(page).locator(`.kb-th[data-n="${n}"]`)
 const pageNumber = (page) => book(page).locator('.kb-pnum')
 const pageName = (page) => book(page).locator('.kb-pname')
-const note = (page) => book(page).locator('.kb-note')
-const planButton = (page, name) => card(page, 1).getByRole('group', { name: 'Plan', exact: true }).getByRole('button', { name, exact: true })
+const planSwitch = (page) => card(page, 1).getByRole('group', { name: 'Plan', exact: true })
 const bigPage = (page) => bookPage(page).locator('img[alt]:not([alt=""])')
 const viewer = (page) => page.getByRole('dialog')
 
@@ -287,8 +286,10 @@ test('the book opens on the palette page with every page in the strip and one st
     expect(await strip(page).locator('.kb-th').evaluateAll((els) => els.map((el) => [el.dataset.n, el.getAttribute('aria-current'), el.tabIndex].join(':')).filter((s) => !s.endsWith(':false:-1'))))
       .toEqual(['10:true:0'])
     await expect(thumb(page, 10)).toHaveAccessibleName('Page 10 of 32, palette')
-    // The switch starts on Pro and the file bar says so.
-    await expect(planButton(page, 'Pro')).toHaveAttribute('aria-pressed', 'true')
+    // Red if a plan switch or a lock comes back (every page is open, nothing to choose), or the caption stops naming the kit and its page count.
+    await expect(planSwitch(page)).toHaveCount(0)
+    await expect(strip(page).locator('.kb-th[data-pro], .kb-lk')).toHaveCount(0)
+    await expect(book(page).locator('.kb-cap')).toHaveText('Foundry kit, sample brand Quarterday. Every page of the kit, 32 in all.')
     await expect(card(page, 1).locator('.kb-bar .hx-fname')).toHaveText('quarterday-visual-guidelines.pdf')
     await expect(card(page, 1).locator('.kb-bar .hx-fsize')).toHaveText('32 pages')
   } finally {
@@ -316,6 +317,13 @@ test('the page steps with Left and Right and stops at the ends; a thumbnail clic
     await expect(pageNumber(page)).toHaveText('Page 1 of 32')
     await page.keyboard.press('ArrowLeft')
     await expect(pageNumber(page), 'Left on the first page stays put').toHaveText('Page 1 of 32')
+    // Red if a step skips a page (as the old Free file did): Right from the first to the last visits all 32.
+    for (let n = 2; n <= 32; n++) {
+      await page.keyboard.press('ArrowRight')
+      await expect(pageNumber(page)).toHaveText(`Page ${n} of 32`)
+    }
+    await page.keyboard.press('ArrowRight')
+    await expect(pageNumber(page), 'Right on the last page stays put').toHaveText('Page 32 of 32')
   } finally {
     await ctx.close()
   }
@@ -350,66 +358,10 @@ test('the strip has Home, End and arrows that move focus with the page, and it s
   }
 })
 
-test('the Free switch locks the Pro-only pages, keeps the page when it is Free, and a locked page does not open', async ({ browser }) => {
+test('the book\'s page opens in the viewer on the page in view, and Esc brings focus back', async ({ browser }) => {
   const { ctx, page } = await open(browser)
   try {
-    const lockOpacity = (n) => thumb(page, n).locator('.kb-lk').evaluate((el) => getComputedStyle(el).opacity)
-    expect(await lockOpacity(2), 'no lock on Pro').toBe('0')
-    await planButton(page, 'Free').click()
-    // Red if the switch stops reaching the book (file name, lock or page count).
-    await expect(planButton(page, 'Free')).toHaveAttribute('aria-pressed', 'true')
-    await expect(card(page, 1).locator('.kb-bar .hx-fname')).toHaveText('quarterday-visual-guidelines-free.pdf')
-    await expect(card(page, 1).locator('.kb-bar .hx-fsize')).toHaveText('7 pages')
-    // Page 10 is in the Free file, so it stays, with its Free picture.
-    await expect(pageNumber(page)).toHaveText('Page 10 of 32')
-    await expect(bigPage(page)).toHaveAttribute('src', '/home-exports/v2/quarterday/f02-l.webp')
-    // Red if isProOnly or the free list stops matching the Free file: 25 pages lock, 7 do not.
-    await expect(strip(page).locator('.kb-th[data-pro="true"]')).toHaveCount(25)
-    await expect.poll(() => lockOpacity(2), { message: 'a Pro-only thumbnail shows its lock' }).toBe('1')
-    expect(await lockOpacity(11), 'a Free page has no lock').toBe('0')
-    await expect(thumb(page, 2)).toHaveAccessibleName('Page 2 of 32, contents, Pro')
-    // A locked thumbnail says so and does not move the book.
-    await thumb(page, 2).click()
-    await expect(note(page)).toHaveText('Page 2 is in Pro.')
-    await expect(pageNumber(page)).toHaveText('Page 10 of 32')
-    await expect(book(page).getByRole('status')).toHaveText('Page 2 is in Pro.')
-    await expect(bookPage(page), 'the book stays on its own page').toHaveAttribute('aria-label', 'Enlarge page 10 of 32, palette')
-    // Right steps to the next Free page and skips the locked one (12).
-    await bookPage(page).focus()
-    await page.keyboard.press('ArrowRight')
-    await expect(pageNumber(page)).toHaveText('Page 11 of 32')
-    await page.keyboard.press('ArrowRight')
-    await expect(pageNumber(page), 'page 12 is Pro-only, so the step goes to 13').toHaveText('Page 13 of 32')
-    // Back to Pro: every page is open again and the lock goes.
-    await planButton(page, 'Pro').click()
-    await expect(card(page, 1).locator('.kb-bar .hx-fsize')).toHaveText('32 pages')
-    await thumb(page, 2).click()
-    await expect(pageNumber(page)).toHaveText('Page 2 of 32')
-  } finally {
-    await ctx.close()
-  }
-})
-
-test('switching to Free on a Pro-only page moves to the nearest Free page and says so', async ({ browser }) => {
-  const { ctx, page } = await open(browser)
-  try {
-    await thumb(page, 3).click()
-    await expect(pageNumber(page)).toHaveText('Page 3 of 32')
-    // Red if the switch leaves the Pro-only page up, or picks a page that is not the nearest Free one (1, not 10).
-    await planButton(page, 'Free').click()
-    await expect(pageNumber(page)).toHaveText('Page 1 of 32')
-    await expect(note(page)).toHaveText('Page 3 is in Pro. Showing page 1.')
-    await expect(book(page).getByRole('status')).toHaveText('Free: 7 of 32 pages. Locked pages are Pro. Page 3 is in Pro, so the page now shown is 1.')
-    await expect(bigPage(page)).toHaveAttribute('src', '/home-exports/v2/quarterday/f01-l.webp')
-  } finally {
-    await ctx.close()
-  }
-})
-
-test('the book\'s page opens in the viewer on the page in view, on the chosen plan, and Esc brings focus back', async ({ browser }) => {
-  const { ctx, page } = await open(browser)
-  try {
-    // Red if openAt stops starting the viewer on the page in view, or the viewer loses the plan.
+    // Red if openAt stops starting the viewer on the page in view, or the viewer stops holding every page of the kit.
     await bookPage(page).click()
     await expect(viewer(page)).toBeVisible()
     await expect(viewer(page)).toHaveAccessibleName(/^Quarterday visual guidelines, Pro/)
@@ -422,28 +374,20 @@ test('the book\'s page opens in the viewer on the page in view, on the chosen pl
     await expect(viewer(page)).toHaveCount(0)
     await expect(bookPage(page), 'focus is back on the page that opened it').toBeFocused()
     expect(await page.evaluate(() => document.documentElement.style.overflow), 'the lock is released').toBe('')
-    // On Free the viewer holds the seven Free pages only.
-    await planButton(page, 'Free').click()
-    await bookPage(page).click()
-    await expect(viewer(page)).toHaveAccessibleName(/^Quarterday visual guidelines, Free/)
-    await expect(viewer(page).locator('.hsv-count')).toHaveText('2 of 7')
-    await page.keyboard.press('Escape')
-    await expect(viewer(page)).toHaveCount(0)
   } finally {
     await ctx.close()
   }
 })
 
-test('the book\'s switch and the contact sheet\'s switch in the showcase are one choice', async ({ browser }) => {
+test('the showcase\'s contact sheet says it holds every page of one kit, with no plan named', async ({ browser }) => {
   const { ctx, page } = await open(browser)
   try {
-    const sheetFree = page.locator('#examples').getByRole('group', { name: 'Plan, contact sheet', exact: true }).getByRole('button', { name: 'Free', exact: true })
-    // Red if the two switches stop reading the one shared plan.
-    await expect(sheetFree).toHaveAttribute('aria-pressed', 'false')
-    await planButton(page, 'Free').click()
-    await expect(sheetFree).toHaveAttribute('aria-pressed', 'true')
-    await page.locator('#examples').getByRole('group', { name: 'Plan, contact sheet', exact: true }).getByRole('button', { name: 'Pro', exact: true }).click()
-    await expect(planButton(page, 'Pro')).toHaveAttribute('aria-pressed', 'true')
+    const sheet = page.locator('#examples .kb-sheet')
+    // Red if the sheet's heading or sub goes back to naming a plan, or the page count stops following the kit.
+    await expect(sheet.locator('.kb-sheet-h')).toHaveText('Every page of one kit.')
+    await expect(sheet.locator('.kb-sheet-sub')).toHaveText('Foundry kit, shown with the sample brand Quarterday. All 32 pages.')
+    await expect(sheet.locator('.kb-tile')).toHaveCount(32)
+    await expect(page.locator('#examples').getByRole('group', { name: /^Plan/ }), 'no plan switch in the showcase').toHaveCount(0)
   } finally {
     await ctx.close()
   }
@@ -678,7 +622,7 @@ test('a covered card is inert and a tab stop is never behind a card', async ({ b
     })
     // Tab forward: every stop is in a card that is not inert and is not hit-tested as covered.
     const forward = []
-    for (let n = 0; n < 14; n++) {
+    for (let n = 0; n < 12; n++) {
       await page.keyboard.press('Tab')
       await page.waitForTimeout(150)
       forward.push(await behind())
@@ -686,7 +630,7 @@ test('a covered card is inert and a tab stop is never behind a card', async ({ b
     for (const stop of forward.filter(Boolean)) expect(stop).toEqual({ inertCard: false, hidden: false, onScreen: true })
     // Shift+Tab back: a docked, covered card is skipped, so no stop is ever inside an inert card. (While the last card is
     // still sliding in, the card before it is not yet inert and a stop can sit partly under it.)
-    for (let n = 0; n < 14; n++) {
+    for (let n = 0; n < 12; n++) {
       await page.keyboard.press('Shift+Tab')
       await page.waitForTimeout(150)
       expect((await behind())?.inertCard ?? false).toBe(false)
@@ -819,7 +763,7 @@ test('Tab walks card 1, 2 and 3 in order, each stop shows a 2px focus ring, and 
   try {
     await page.locator('#exports-h').focus()
     const stops = []
-    for (let n = 0; n < 18; n++) {
+    for (let n = 0; n < 16; n++) {
       await page.keyboard.press('Tab')
       stops.push(await page.evaluate(() => {
         const el = document.activeElement
@@ -829,7 +773,6 @@ test('Tab walks card 1, 2 and 3 in order, each stop shows a 2px focus ring, and 
           label: el.getAttribute('aria-label') ?? el.innerText.replace(/\s+/g, ' ').trim().slice(0, 13),
           card: el.closest('.hx-card')?.dataset.card ?? null,
           ring: `${s.outlineStyle} ${s.outlineWidth} ${s.outlineColor}`,
-          onSwitchThumb: el.classList.contains('kb-sw-b') && el.getAttribute("aria-pressed") === 'true',
         }
       }))
       if (n === 1) {
@@ -839,18 +782,16 @@ test('Tab walks card 1, 2 and 3 in order, each stop shows a 2px focus ring, and 
       }
     }
     // Four pieces, three formats and Copy file are card 1. Card 2 is its three rows, then the book: the
-    // page (one stop), the thumbnail strip (one stop, on the current page) and the Pro and Free switch.
+    // page (one stop) and the thumbnail strip (one stop, on the current page). There is no plan switch.
     // Card 3 is its three rows.
-    expect(stops.map((s) => s.card)).toEqual(['0', '0', '0', '0', '0', '0', '0', '0', '1', '1', '1', '1', '1', '1', '1', '2', '2', '2'])
+    expect(stops.map((s) => s.card)).toEqual(['0', '0', '0', '0', '0', '0', '0', '0', '1', '1', '1', '1', '1', '2', '2', '2'])
     expect(stops.slice(0, 4).map((s) => s.text)).toEqual(['Palette CSS,', 'Type scale C', 'Compressed i', 'Icons SVG'])
-    expect(stops.slice(8, 15).map((s) => s.label)).toEqual([
+    expect(stops.slice(8, 13).map((s) => s.label)).toEqual([
       'Brand guideli', 'HTML brand bo', 'UI kit One zi',
-      'Enlarge page 10 of 32, palette', 'Page 10 of 32, palette', 'Pro', 'Free',
+      'Enlarge page 10 of 32, palette', 'Page 10 of 32, palette',
     ])
     // Red if the focus-visible rule on .hx buttons is removed or recoloured.
-    // The one exception is the switch's picked button: it sits on the light thumb, so its ring is the dark ink.
-    for (const stop of stops) expect(stop.ring).toBe(stop.onSwitchThumb ? 'solid 2px rgb(11, 12, 14)' : 'solid 2px rgb(239, 238, 234)')
-    expect(stops.filter((s) => s.onSwitchThumb).length, 'the picked switch button was reached').toBe(1)
+    for (const stop of stops) expect(stop.ring).toBe('solid 2px rgb(239, 238, 234)')
   } finally {
     await ctx.close()
   }

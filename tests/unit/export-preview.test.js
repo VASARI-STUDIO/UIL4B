@@ -19,7 +19,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { serveExportLivePreview, PREVIEW_LIMIT } from '../../api/_lib/exportLivePreview.js'
-import { EXPORT_THEMES, isThemeExportPro } from '../../src/data/exportThemes.js'
+import { EXPORT_THEMES, isThemeExportPro, isV2ExportTheme } from '../../src/data/exportThemes.js'
 import { previewPages } from '../../src/config/exportPreviewData.js'
 
 const DESIGN = {
@@ -188,11 +188,13 @@ test('8. over the per-account limit is a 429, and a limiter that cannot count re
   assert.equal(keyed[0].failOpen, false)
 })
 
-test('9. a Free account is refused a Pro page in every theme, and marked on every free one', async () => {
+test('9. a Free account is refused a Pro page in every theme but a guideline kit, and marked on every free one and every kit page', async () => {
   for (const t of EXPORT_THEMES) {
     for (const p of previewPages(t.id)) {
-      const res = await ask('tok-free', body({ theme: t.id, page: p.id }), p.pro ? { engine: noEngine } : undefined)
-      if (p.pro) assert.equal(res.code, 403, `${t.id} ${p.id}`)
+      // A guideline kit's cover and palette preview for any plan (the Pro prompt shows the kit's own page): drawn, with the Free mark.
+      const kitPreview = p.pro && isV2ExportTheme(t.id)
+      const res = await ask('tok-free', body({ theme: t.id, page: p.id }), p.pro && !kitPreview ? { engine: noEngine } : undefined)
+      if (p.pro && !kitPreview) assert.equal(res.code, 403, `${t.id} ${p.id}`)
       else {
         assert.equal(res.code, 200, `${t.id} ${p.id}`)
         assert.ok(res.body.html.includes(MARK), `${t.id} ${p.id}`)

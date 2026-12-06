@@ -62,9 +62,10 @@ test('the row is opt-in: only a theme that names it has it, and the others keep 
   assert.deepEqual(THEME_ROW_FORMATS.guide, ['pdf', 'html', 'md'])
 })
 
-test('the picker offers the style guide only on Standards Plate, Label, Swiss Field, Drawing Sheet, Print Shop, Keynote and Stub, in the three formats; the hidden launch themes keep the row but are not offered', () => {
-  assert.deepEqual(pickerThemesFor('style-guide').map((t) => t.id).sort(), [KEYNOTE, '22-ticket', '28-riso', ...IDS].sort())
-  for (const id of [FLYLEAF, SET_SQUARE, DISPATCH, DOORLIST, MARKET_DAY]) assert.equal(themeHasRow(id, 'guide'), true, id)
+test('the picker offers the style guide only on Standards Plate, Drawing Sheet, Print Shop, Keynote and Stub, in the three formats; the hidden themes (Label and Swiss Field too) keep the row but are not offered', () => {
+  const HIDDEN = ['25-label', '27-swissfield']
+  assert.deepEqual(pickerThemesFor('style-guide').map((t) => t.id).sort(), [KEYNOTE, '22-ticket', '28-riso', ...IDS.filter((id) => !HIDDEN.includes(id))].sort())
+  for (const id of [FLYLEAF, SET_SQUARE, DISPATCH, DOORLIST, MARKET_DAY, ...HIDDEN]) assert.equal(themeHasRow(id, 'guide'), true, id)
   assert.deepEqual(themedFile('style-guide'), { row: 'guide', format: 'pdf' })
   assert.deepEqual(themedFile('style-guide-html'), { row: 'guide', format: 'html' })
   assert.deepEqual(themedFile('style-guide-md'), { row: 'guide', format: 'md' })

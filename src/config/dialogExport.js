@@ -8,7 +8,7 @@
 // tests all read it, and the tests run it under node.
 
 import { GALLERY_CHECKOUT, normalisePick } from '../utils/kitGalleryPick.js'
-import { isExportTheme } from '../data/exportThemes.js'
+import { FREE_KIT, isExportTheme } from '../data/exportThemes.js'
 import { defaultThemeId, pickerTheme, themeFitsFile, themedFile, themedFileIsPro } from './exportThemePicker.js'
 
 // rail category -> sub-category -> files.
@@ -63,9 +63,8 @@ export const EXPORT_TYPES = Object.freeze([
 // The rail before the four categories: a pick stored under one of these ids (or handed in by an older caller) still resolves.
 const LEGACY_TYPES = Object.freeze({ brand: 'branding', kit: 'ui', apps: 'ui' })
 
-// Where a free account starts: the guidelines as slides, in the first theme they are free in (defaultThemeId), so the first
-// download works with no account and no payment.
-// Free starts on the first offered guideline kit (it has a Free edition): defaultThemeId takes the first theme the file is free in.
+// Where a free account starts: the guidelines as slides, in the first theme they are free in (defaultThemeId): the free kit when
+// one is set (FREE_KIT), else the first offered theme that can draw them, which opens locked and shows its Pro prompt.
 export const FREE_START = Object.freeze({ type: 'branding', category: 'slides', file: 'guidelines' })
 
 // Where the header Export opens with no earlier pick this session. Always a free pick, so a first press works for anyone.
@@ -103,40 +102,44 @@ export function resolvePreset(preset) {
  * True when the pick, in the theme (or the file's default theme when none), downloads with no Pro plan. The theme is the one
  * source: src/data/exportThemes.js through themedFileIsPro. A file that takes no theme is free unless its category is Pro.
  */
-export function pickIsFree(pick, themeId) {
+export function pickIsFree(pick, themeId, freeKit = FREE_KIT) {
   const p = resolvePreset(pick)
   const home = exportLocation(p.file)
   if (!home || home.category.pro) return false
-  return !themedFileIsPro(p.file, themeId && themeFitsFile(themeId, p.file) ? themeId : defaultThemeId(false, p.file))
+  return !themedFileIsPro(p.file, themeId && themeFitsFile(themeId, p.file) ? themeId : defaultThemeId(false, p.file, freeKit), freeKit)
 }
 
 /**
  * Where the dialog opens for an account: a Pro account on its pick; anyone else on its pick only when that pick is free for
  * them, else on FREE_START. The theme goes with the pick (undefined means the file's default theme).
  */
-export function startFor(isPro, pick, themeId) {
+export function startFor(isPro, pick, themeId, freeKit = FREE_KIT) {
   const p = resolvePreset(pick)
   const theme = themeId && themeFitsFile(themeId, p.file) ? themeId : undefined
-  if (isPro || pickIsFree(p, theme)) return { pick: p, theme }
+  if (isPro || pickIsFree(p, theme, freeKit)) return { pick: p, theme }
   return { pick: { ...FREE_START }, theme: undefined }
 }
 
 /**
- * The one-click way back to a free option from a Pro pick: the same file in a theme it is free in (the guidelines in Label,
- * the UI kit in Standards), else the free start. { pick, theme, label } for the button, or null when the pick is already free.
+ * The one-click way back to a free option from a Pro pick: the same file in a theme it is free in (the guidelines in the free kit,
+ * the UI kit in Standards), else the free start, else (nothing in the free start is free) the free UI kit.
+ * { pick, theme, label } for the button, or null when the pick is already free.
  */
-export function freeWayOut(pick, themeId) {
+export function freeWayOut(pick, themeId, freeKit = FREE_KIT) {
   const p = resolvePreset(pick)
-  if (pickIsFree(p, themeId)) return null
+  if (pickIsFree(p, themeId, freeKit)) return null
   // A Pro code file's free counterpart is the CSS token file in the same tab, not a document.
   if (p.type === 'code') return { pick: resolvePreset({ type: 'code', file: 'css' }), theme: undefined, label: 'Export the free CSS tokens instead' }
   // The Semantic sheet's free counterpart is the style guide image beside it.
   if (p.category === 'semantic-sheet') return { pick: resolvePreset({ type: 'image', category: 'guide-image', file: 'png' }), theme: undefined, label: 'Export the free style guide image instead' }
   const home = exportLocation(p.file)
-  const sameFile = !home.category.pro && themedFile(p.file) ? defaultThemeId(false, p.file) : null
-  const out = sameFile && !themedFileIsPro(p.file, sameFile)
+  const sameFile = !home.category.pro && themedFile(p.file) ? defaultThemeId(false, p.file, freeKit) : null
+  const start = defaultThemeId(false, FREE_START.file, freeKit)
+  const out = sameFile && !themedFileIsPro(p.file, sameFile, freeKit)
     ? { pick: p, theme: sameFile }
-    : { pick: { ...FREE_START }, theme: defaultThemeId(false, FREE_START.file) }
+    : !themedFileIsPro(FREE_START.file, start, freeKit)
+      ? { pick: { ...FREE_START }, theme: start }
+      : { pick: resolvePreset({ type: 'ui', category: 'kit', file: 'kit' }), theme: defaultThemeId(false, 'kit', freeKit) }
   const target = exportLocation(out.pick.file)
   return { ...out, label: `Export the ${pickerTheme(out.theme).name} ${lowerName(target.category.name)} instead` }
 }

@@ -25,20 +25,22 @@ const THEMES = Object.freeze({
   '41-harvest': () => import('../fonts/v2/03_themes/41_harvest/index.js'),
   '42-fieldwork': () => import('../fonts/v2/03_themes/42_fieldwork/index.js'),
   '43-daybook': () => import('../fonts/v2/03_themes/43_daybook/index.js'),
+  '45-uil4b': () => import('../fonts/v2/03_themes/45_uil4b/index.js'),
 })
 export const V2_THEME_IDS = Object.freeze(Object.keys(THEMES))
 export const isV2Theme = (id) => typeof id === 'string' && Object.hasOwn(THEMES, id)
 
-/** How many pages a kit draws for Pro and in its Free edition. Each kit declares its own page list (theme.pagelist). */
+/** How many pages a kit declares in its PRO list (the book it draws) and in its FREE list (no longer drawn; kept with the kit's source). */
 export async function v2PageCounts(themeId) {
   if (!isV2Theme(themeId)) throw new Error(`not a v2 theme: ${themeId}`)
   const { PRO, FREE } = pageList((await THEMES[themeId]()).default)
   return { pro: PRO.length, free: FREE.length }
 }
 
-// The credit a Free edition carries on every page. A theme that draws it in its own footer keeps that; any other page gets this plate.
+// The credit a Free edition carries on every page. A theme that draws it in its own footer keeps that; any other page gets this plate,
+// set in the bottom 4px so it clears a folio set in the page's bottom corner.
 export const V2_FREE_CREDIT = 'Made with UI L4B'
-const CREDIT_CSS = '.uil4b-credit{position:absolute;right:16px;bottom:12px;z-index:2147483647;margin:0;padding:3px 8px;border-radius:4px;'
+const CREDIT_CSS = '.uil4b-credit{position:absolute;right:16px;bottom:4px;z-index:2147483647;margin:0;padding:3px 8px;border-radius:4px;'
   + 'background:rgba(255,255,255,.92);color:#16181d;font:500 12px/1.4 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:0;pointer-events:none}'
 const PAGE_OPEN = /<section\b[^>]*\bclass="(?:[^"]*\s)?pg(?:\s[^"]*)?"[^>]*>/
 
@@ -196,11 +198,11 @@ const addCreditCss = (html) => html.replace('</style>', `${CREDIT_CSS}</style>`)
 
 /**
  * format 'pdf': { html } the whole book as one print document. format 'html': { files } the website (index.html and assets/), which
- * the route zips. `free` draws the Free edition (FREE pages, the credit on each).
+ * the route zips. Both draw every page of the kit's PRO list; `free` adds the credit to each (the free kit for a plan that is not Pro).
  */
 export async function renderV2Export({ theme: themeId, format, brand, design, page, free = false }) {
   const theme = await v2Theme(themeId, brand, design, { free })
-  const edition = free ? 'free' : 'pro'
+  const edition = 'pro'
   if (format === 'html') {
     const site = buildSite(theme, { edition })
     return { files: { 'index.html': free ? addCreditCss(site.html) : site.html, ...site.files } }

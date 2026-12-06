@@ -1,88 +1,42 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { prefersReducedMotion } from '../spectrum/reducedMotion'
-import KitLock from './KitLock'
 import ShowcaseViewer from './ShowcaseViewer'
-import { freeToPro, isProOnly, kitPageSrc, pageLabel, shotPage, viewerPagesFor } from './homeKits'
-import { useKitPlan } from './kitPlan'
+import { kitPageSrc, pageLabel, shotPage, viewerPagesFor } from './homeKits'
 import '../../styles/pages/home-kits.css'
 
-// Card 2's book: one studio kit's guidelines, page by page, with a Pro/Free switch.
-// A Pro-only page is locked on the thumbnails once the switch is on Free; the big page never locks:
-// switching to Free moves to the nearest Free page, and a locked thumbnail says so under the page.
+// Card 2's book: one studio kit's guidelines, every page, page by page.
 
-/** The Pro/Free switch. Both switches on the page read the one shared plan. */
-export function PlanSwitch({ large = false, label = 'Plan' }) {
-  const [plan, setPlan] = useKitPlan()
-  return (
-    <span className={large ? 'kb-sw kb-sw--lg' : 'kb-sw'} role="group" aria-label={label} data-plan={plan}>
-      <span className="kb-sw-thumb" aria-hidden="true" />
-      {['pro', 'free'].map((p) => (
-        <button key={p} type="button" className="kb-sw-b" aria-pressed={plan === p} onClick={() => setPlan(p)}>
-          {p === 'pro' ? 'Pro' : 'Free'}
-        </button>
-      ))}
-    </span>
-  )
-}
-
-/** The file bar under the book: the file's name and size on the chosen plan, and the switch. */
+/** The file bar under the book: the file's name and its page count. */
 export function KitBar({ kit }) {
-  const [plan] = useKitPlan()
-  const free = plan === 'free'
-  const longest = `${kit.id}-visual-guidelines-free.pdf`.length
+  const name = `${kit.id}-visual-guidelines.pdf`
   return (
-    <div className="hx-bar kb-bar" style={{ '--kb-fn': `${longest}ch` }}>
+    <div className="hx-bar kb-bar" style={{ '--kb-fn': `${name.length}ch` }}>
       <span className="hx-file">
         <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="rgba(239,238,234,.6)" strokeWidth="1.8" strokeLinejoin="round">
           <path d="M6 3h8l4 4v14H6zM14 3v4h4" />
         </svg>
-        <span className="hx-mono hx-fname">{`${kit.id}-visual-guidelines${free ? '-free' : ''}.pdf`}</span>
-        <span className="hx-mono hx-dim hx-fsize">{free ? kit.free.length : kit.pro.length} pages</span>
+        <span className="hx-mono hx-fname">{name}</span>
+        <span className="hx-mono hx-dim hx-fsize">{kit.pages.length} pages</span>
       </span>
-      <PlanSwitch />
     </div>
   )
 }
 
 export default function KitBook({ kit }) {
-  const [plan] = useKitPlan()
-  const free = plan === 'free'
-  const total = kit.pro.length
-  const freePages = useMemo(() => [...freeToPro(kit)].sort((x, y) => x - y), [kit])
+  const total = kit.pages.length
   const all = useMemo(() => Array.from({ length: total }, (_, i) => i + 1), [total])
   const [at, setAt] = useState(() => shotPage(kit))
-  const [note, setNote] = useState('')
   const [say, setSay] = useState('')
   const [range, setRange] = useState('')
   const [open, setOpen] = useState(null)
-  const [seenPlan, setSeenPlan] = useState(plan)
   const [failed, setFailed] = useState(false)
   const stripRef = useRef(null)
   const [dir, setDir] = useState(1)
 
-  const proOnly = (n) => isProOnly(kit, n)
-  const nearestFree = (n) => freePages.reduce((best, p) => (Math.abs(p - n) < Math.abs(best - n) ? p : best), freePages[0])
-  const step = (n, d) => (!free ? n + d : d > 0 ? (freePages.find((p) => p > n) ?? n) : ([...freePages].reverse().find((p) => p < n) ?? n))
-  const labelFor = (n) => `Page ${n} of ${total}, ${pageLabel(kit, n).toLowerCase()}${free && proOnly(n) ? ', Pro' : ''}`
-  const largeSrc = (n) => kitPageSrc(kit, n, 'l', free && !proOnly(n))
-
-  // The plan changed: on a Pro-only page, move to the nearest Free page and say so under the page.
-  if (seenPlan !== plan) {
-    setSeenPlan(plan)
-    setNote('')
-    let moved = ''
-    if (free && proOnly(at)) {
-      const to = nearestFree(at)
-      moved = ` Page ${at} is in Pro, so the page now shown is ${to}.`
-      setNote(`Page ${at} is in Pro. Showing page ${to}.`)
-      setDir(0)
-      setAt(to)
-    }
-    setSay((free ? `Free: ${kit.free.length} of ${total} pages. Locked pages are Pro.` : `Pro: all ${total} pages.`) + moved)
-  }
+  const labelFor = (n) => `Page ${n} of ${total}, ${pageLabel(kit, n).toLowerCase()}`
 
   // The large page: the next picture is decoded before it replaces the one in view, which fades out underneath.
-  const src = largeSrc(at)
+  const src = kitPageSrc(kit, at, 'l')
   const [layers, setLayers] = useState(() => ({ top: { src, k: 0 }, under: null }))
   useEffect(() => {
     if (src === layers.top.src) return undefined
@@ -146,35 +100,29 @@ export default function KitBook({ kit }) {
   const go = (n, d, focusThumb) => {
     n = Math.max(1, Math.min(total, n))
     if (n === at) return
-    if (free && proOnly(n)) {
-      setNote(`Page ${n} is in Pro.`)
-      setSay(`Page ${n} is in Pro.`)
-      return
-    }
-    setNote('')
     setDir(d === undefined ? (n > at ? 1 : -1) : d)
     setAt(n)
+    // Focus stays on the page button for its arrow keys, so the new page is said aloud there; on a thumbnail the focus move says it.
+    if (focusThumb === undefined) setSay(labelFor(n))
     if (focusThumb) stripRef.current.querySelector(`[data-n="${n}"]`)?.focus({ preventScroll: true })
   }
   const openAt = (n) => {
-    if (free && proOnly(n)) { setSay(`Page ${n} is in Pro.`); return }
-    const pages = freePages
     setOpen({
-      title: `${kit.name} visual guidelines, ${free ? 'Free' : 'Pro'}`,
-      tier: free ? 'free' : 'pro',
+      title: `${kit.name} visual guidelines, Pro`,
+      tier: 'pro',
       brand: `${kit.name}, ${kit.business.charAt(0).toLowerCase()}${kit.business.slice(1)}`,
-      items: viewerPagesFor(kit, free),
-      start: free ? pages.indexOf(n) : n - 1,
+      items: viewerPagesFor(kit),
+      start: n - 1,
     })
   }
   const onStripKey = (e) => {
-    const to = { ArrowLeft: step(at, -1), ArrowRight: step(at, 1), Home: free ? freePages[0] : 1, End: free ? freePages[freePages.length - 1] : total }[e.key]
+    const to = { ArrowLeft: at - 1, ArrowRight: at + 1, Home: 1, End: total }[e.key]
     if (to === undefined) return
     e.preventDefault()
     go(to, undefined, true)
   }
   const onPageKey = (e) => {
-    const to = { ArrowLeft: step(at, -1), ArrowRight: step(at, 1) }[e.key]
+    const to = { ArrowLeft: at - 1, ArrowRight: at + 1 }[e.key]
     if (to === undefined) return
     e.preventDefault()
     go(to)
@@ -210,28 +158,25 @@ export default function KitBook({ kit }) {
         <span className="kb-pnum">Page <span className="hx-mono">{at}</span> of <span className="hx-mono">{total}</span></span>
       </div>
       <p className="kb-sub">
-        <span className="kb-note">{note}</span>
         <span className="kb-range" aria-hidden="true">{range}</span>
       </p>
-      <div className="kb-strip" ref={stripRef} role="group" aria-label="All pages" data-plan={plan} onScroll={() => stripRef.current && rangeLabel()} onKeyDown={onStripKey}>
+      <div className="kb-strip" ref={stripRef} role="group" aria-label="All pages" onScroll={() => stripRef.current && rangeLabel()} onKeyDown={onStripKey}>
         {all.map((n) => (
           <button
             key={n}
             type="button"
             className="kb-th"
             data-n={n}
-            data-pro={proOnly(n)}
             aria-current={n === at}
             aria-label={labelFor(n)}
             tabIndex={n === at ? 0 : -1}
             onClick={() => go(n, undefined, false)}
           >
             <img src={kitPageSrc(kit, n, 's')} alt="" width="120" height="68" loading="lazy" decoding="async" />
-            <KitLock />
           </button>
         ))}
       </div>
-      <p className="kb-cap">{`${kit.kitName} kit, sample brand ${kit.name}. Switch to Free to see which pages lock.`}</p>
+      <p className="kb-cap">{`${kit.kitName} kit, sample brand ${kit.name}. Every page of the kit, ${total} in all.`}</p>
       <p className="sr-only" role="status" aria-live="polite">{say}</p>
       {open && <ShowcaseViewer kit={open} onClose={() => setOpen(null)} />}
     </div>

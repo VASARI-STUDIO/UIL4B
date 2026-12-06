@@ -13,6 +13,7 @@ import {
   BUSY_NOUN, FREE_START, busyLabel, freeWayOut, pickIsFree, presetFromGalleryPick, readLastPick, readLastTheme, resolvePreset, resolveUpgradeTarget, startFor, storeLastPick,
 } from '../../src/config/dialogExport.js'
 import { defaultThemeId, pickerTheme, themedFile } from '../../src/config/exportThemePicker.js'
+import { FREE_KIT } from '../../src/data/exportThemes.js'
 import { GALLERY_CHECKOUT, GALLERY_DESIGNS, GALLERY_FORMATS, normalisePick } from '../../src/utils/kitGalleryPick.js'
 import { codeFileName, CODE_FILES, isCodeFile, buildCodeFile } from '../../src/utils/codeFiles.js'
 
@@ -22,6 +23,8 @@ const memory = () => {
 }
 const allCategories = EXPORT_TYPES.flatMap((t) => t.categories)
 const SEMANTIC_SHEET = ['semantic-sheet', 'semantic-sheet-pdf']
+// FREE_KIT is null for now, so the free-kit paths of the dialog helpers are driven by passing a real kit id as their `freeKit`.
+const KIT = '42-fieldwork'
 
 // ── The dialog's lists ──────────────────────────────────────────────────────
 
@@ -111,15 +114,19 @@ test('the app-ready bundle is a live Pro row of its own, with a download name an
 
 // ── Presets and the last pick ───────────────────────────────────────────────
 
-test('the default preset is the free guidelines and resolves to itself', () => {
+test('the default preset is the guidelines, free in the free kit, and resolves to itself', () => {
   const guidelines = { type: 'branding', category: 'slides', file: 'guidelines' }
   assert.deepEqual(DEFAULT_PRESET, guidelines)
   assert.deepEqual(resolvePreset(DEFAULT_PRESET), guidelines)
   assert.deepEqual(resolvePreset(), guidelines)
   assert.deepEqual(resolvePreset(null), guidelines)
   assert.deepEqual(resolvePreset('css'), guidelines)
-  assert.equal(pickIsFree(DEFAULT_PRESET), true, 'the default export is always a free one')
-  assert.deepEqual(startFor(false, DEFAULT_PRESET, undefined).pick, DEFAULT_PRESET)
+  assert.equal(pickIsFree(DEFAULT_PRESET, undefined, KIT), true, 'the default export is free once a kit is free')
+  assert.equal(pickIsFree(DEFAULT_PRESET, undefined, null), false, 'no kit is free: the guidelines open on a locked theme')
+  assert.equal(FREE_KIT, '45-uil4b', 'Toolbook is the free kit by default')
+  assert.equal(pickIsFree(DEFAULT_PRESET), true, 'by default the guidelines open on the free kit, Toolbook')
+  assert.deepEqual(startFor(false, DEFAULT_PRESET, undefined, KIT).pick, DEFAULT_PRESET)
+  assert.deepEqual(startFor(false, DEFAULT_PRESET, undefined, null).pick, FREE_START, 'the fallback is the free start')
 })
 
 test('a preset falls back safely, part by part', () => {
@@ -194,8 +201,8 @@ test('the last pick is kept for the session, resolved, and an unreadable store r
 test('the theme is kept with the pick, read back only for the file it was chosen for, and dropped when it does not fit', () => {
   const storage = memory()
   assert.equal(readLastTheme('kit', { storage }), null)
-  storeLastPick({ type: 'branding', category: 'slides', file: 'guidelines' }, { storage, theme: '27-swissfield' })
-  assert.equal(readLastTheme('guidelines', { storage }), '27-swissfield')
+  storeLastPick({ type: 'branding', category: 'slides', file: 'guidelines' }, { storage, theme: KIT })
+  assert.equal(readLastTheme('guidelines', { storage }), KIT)
   // The pick itself still reads as a plain three-key preset.
   assert.deepEqual(readLastPick({ storage }), { type: 'branding', category: 'slides', file: 'guidelines' })
   // Another file does not inherit it; neither does a theme that is not one.
@@ -208,60 +215,97 @@ test('the theme is kept with the pick, read back only for the file it was chosen
   assert.equal(readLastTheme('guidelines', { storage: { getItem() { throw new Error('denied') } } }), null)
 })
 
-test('a free account starts on a free pick: the guidelines in Label, never a Pro file or a Pro theme', () => {
+test('a free account starts on a free pick: the guidelines in the free kit, never a Pro file or a Pro theme', () => {
   assert.deepEqual({ ...FREE_START }, { type: 'branding', category: 'slides', file: 'guidelines' })
-  assert.equal(pickIsFree(FREE_START), true)
-  assert.equal(pickIsFree(FREE_START, '25-label'), true)
-  assert.equal(pickIsFree(FREE_START, '27-swissfield'), true)
+  assert.equal(pickIsFree(FREE_START, undefined, KIT), true)
+  assert.equal(pickIsFree(FREE_START, KIT, KIT), true)
+  assert.equal(pickIsFree(FREE_START, '38-foundry', KIT), false, 'every other kit is locked beside the free kit')
+  assert.equal(pickIsFree(FREE_START, '43-daybook', KIT), false)
+  assert.equal(pickIsFree(FREE_START, KIT, null), false, 'with no free kit, a kit is locked')
   assert.equal(pickIsFree(FREE_START, '01-presentation'), false)
-  assert.equal(pickIsFree({ type: 'branding', category: 'book', file: 'book' }), false)
-  assert.equal(pickIsFree({ type: 'ui', category: 'apps', file: 'app-bundle' }), false)
+  assert.equal(pickIsFree({ type: 'branding', category: 'book', file: 'book' }, undefined, KIT), false)
+  assert.equal(pickIsFree({ type: 'ui', category: 'apps', file: 'app-bundle' }, undefined, KIT), false)
   assert.equal(pickIsFree({ type: 'ui', category: 'kit', file: 'kit' }, '04-standards'), true)
   assert.equal(pickIsFree({ type: 'ui', category: 'kit', file: 'kit' }, '01-presentation'), false)
   assert.equal(pickIsFree({ type: 'code', category: 'tokens', file: 'json' }), true)
 
   // A Pro account keeps whatever it picked, theme included.
   const book = { type: 'branding', category: 'book', file: 'book' }
-  assert.deepEqual(startFor(true, book, undefined), { pick: book, theme: undefined })
-  assert.deepEqual(startFor(true, FREE_START, '01-presentation'), { pick: FREE_START, theme: '01-presentation' })
-  // Anyone else keeps a free pick and falls back to the free start for a Pro one.
-  assert.deepEqual(startFor(false, FREE_START, '27-swissfield'), { pick: FREE_START, theme: '27-swissfield' })
-  assert.deepEqual(startFor(false, FREE_START, '01-presentation'), { pick: FREE_START, theme: undefined })
-  assert.deepEqual(startFor(false, book, undefined), { pick: FREE_START, theme: undefined })
-  assert.deepEqual(startFor(false, undefined, undefined), { pick: FREE_START, theme: undefined })
-  assert.notEqual(startFor(false, book, undefined).pick, FREE_START, 'the start is a copy, not the frozen constant')
+  assert.deepEqual(startFor(true, book, undefined, KIT), { pick: book, theme: undefined })
+  assert.deepEqual(startFor(true, FREE_START, '01-presentation', KIT), { pick: FREE_START, theme: '01-presentation' })
+  assert.deepEqual(startFor(true, FREE_START, '38-foundry', KIT), { pick: FREE_START, theme: '38-foundry' })
+  // Anyone else keeps a free pick and falls back to the free start for a Pro one or a locked kit.
+  assert.deepEqual(startFor(false, FREE_START, KIT, KIT), { pick: FREE_START, theme: KIT })
+  assert.deepEqual(startFor(false, FREE_START, '38-foundry', KIT), { pick: FREE_START, theme: undefined })
+  assert.deepEqual(startFor(false, FREE_START, '01-presentation', KIT), { pick: FREE_START, theme: undefined })
+  assert.deepEqual(startFor(false, book, undefined, KIT), { pick: FREE_START, theme: undefined })
+  assert.deepEqual(startFor(false, undefined, undefined, KIT), { pick: FREE_START, theme: undefined })
+  assert.notEqual(startFor(false, book, undefined, KIT).pick, FREE_START, 'the start is a copy, not the frozen constant')
+})
+
+test('with a free kit set, Free opens on the guidelines in that kit and never on a locked kit; Pro and the no-kit fallback are unchanged', () => {
+  // Free: the kit itself, whatever the pick or the saved theme pointed at.
+  assert.equal(defaultThemeId(false, 'guidelines', KIT), KIT)
+  assert.equal(defaultThemeId(false, 'guidelines-html', KIT), KIT)
+  assert.equal(defaultThemeId(false, 'guidelines', '43-daybook'), '43-daybook', 'it follows the kit it is given, not a fixed one')
+  assert.equal(pickIsFree(FREE_START, defaultThemeId(false, FREE_START.file, KIT), KIT), true)
+  const start = startFor(false, { type: 'branding', category: 'book', file: 'book' }, undefined, KIT)
+  assert.deepEqual(start.pick, FREE_START)
+  assert.equal(start.theme ?? defaultThemeId(false, start.pick.file, KIT), KIT)
+  assert.equal(startFor(false, FREE_START, '38-foundry', KIT).theme ?? defaultThemeId(false, FREE_START.file, KIT), KIT, 'a locked kit is never the start')
+  assert.equal(freeWayOut({ type: 'branding', category: 'book', file: 'book' }, undefined, KIT).theme, KIT)
+  assert.equal(freeWayOut(FREE_START, '38-foundry', KIT).theme, KIT)
+  // Pro: the first theme that can draw the file, whatever the free kit is.
+  assert.equal(defaultThemeId(true, 'guidelines', KIT), defaultThemeId(true, 'guidelines', null))
+  assert.notEqual(defaultThemeId(true, 'guidelines', KIT), KIT)
+  // No free kit: Free keeps the first theme that can draw the file (it opens locked and shows the Pro prompt).
+  assert.equal(defaultThemeId(false, 'guidelines', null), defaultThemeId(true, 'guidelines', null))
+  assert.equal(defaultThemeId(false, 'guidelines'), defaultThemeId(false, 'guidelines', FREE_KIT), 'the default is FREE_KIT')
 })
 
 test('a Pro pick has a one-click free way out, and a free pick needs none', () => {
-  assert.equal(freeWayOut(FREE_START, undefined), null)
-  assert.equal(freeWayOut(FREE_START, '25-label'), null)
-  assert.equal(freeWayOut({ type: 'code', category: 'tokens', file: 'css' }, undefined), null)
-  // The same file in a theme it is free in.
-  const slides = freeWayOut(FREE_START, '01-presentation')
+  assert.equal(freeWayOut(FREE_START, undefined, KIT), null)
+  assert.equal(freeWayOut(FREE_START, KIT, KIT), null)
+  assert.equal(freeWayOut({ type: 'code', category: 'tokens', file: 'css' }, undefined, KIT), null)
+  // The same file in a theme it is free in: the guidelines in the free kit.
+  const slides = freeWayOut(FREE_START, '01-presentation', KIT)
   assert.equal(slides.pick.file, 'guidelines')
-  assert.equal(pickIsFree(slides.pick, slides.theme), true)
-  const kit = freeWayOut({ type: 'ui', category: 'kit', file: 'kit' }, '01-presentation')
+  assert.equal(slides.theme, KIT)
+  assert.equal(pickIsFree(slides.pick, slides.theme, KIT), true)
+  assert.equal(freeWayOut(FREE_START, '38-foundry', KIT).theme, KIT, 'a locked kit points at the free kit')
+  const kit = freeWayOut({ type: 'ui', category: 'kit', file: 'kit' }, '01-presentation', KIT)
   assert.deepEqual([kit.pick.file, kit.theme], ['kit', '04-standards'])
   // A file that is Pro in every theme falls back to the free start.
   for (const pick of [{ type: 'branding', category: 'book', file: 'book' }, { type: 'ui', category: 'apps', file: 'app-bundle' }, { type: 'image', category: 'book-pages', file: 'book-png' }]) {
-    const out = freeWayOut(pick, undefined)
+    const out = freeWayOut(pick, undefined, KIT)
     assert.deepEqual(out.pick, { ...FREE_START }, pick.file)
-    assert.equal(pickIsFree(out.pick, out.theme), true, pick.file)
+    assert.equal(out.theme, KIT, pick.file)
+    assert.equal(pickIsFree(out.pick, out.theme, KIT), true, pick.file)
   }
+})
+
+test('with no free kit, the guidelines are free nowhere, so the way out of a Pro pick is the free UI kit', () => {
+  const out = freeWayOut(FREE_START, '38-foundry', null)
+  assert.deepEqual([out.pick.file, out.theme], ['kit', '04-standards'])
+  assert.equal(pickIsFree(out.pick, out.theme, null), true)
+  const fromBook = freeWayOut({ type: 'branding', category: 'book', file: 'book' }, undefined, null)
+  assert.deepEqual([fromBook.pick.file, fromBook.theme], ['kit', '04-standards'])
 })
 
 test('whatever the file and the theme, the free way out is free and says where it goes', () => {
   const files = EXPORT_TYPES.flatMap((t) => t.categories.flatMap((c) => c.files.map((file) => ({ type: t.id, category: c.id, file }))))
   for (const pick of files) {
     for (const theme of [undefined, '01-presentation', '04-standards', '25-label', '27-swissfield']) {
-      const out = freeWayOut(pick, theme)
-      if (!out) {
-        assert.equal(pickIsFree(pick, theme), true, `${pick.file} in ${theme}`)
-        continue
+      for (const freeKit of [KIT, null]) {
+        const out = freeWayOut(pick, theme, freeKit)
+        if (!out) {
+          assert.equal(pickIsFree(pick, theme, freeKit), true, `${pick.file} in ${theme} (kit ${freeKit})`)
+          continue
+        }
+        assert.equal(pickIsFree(pick, theme, freeKit), false, `${pick.file} in ${theme} (kit ${freeKit})`)
+        assert.equal(pickIsFree(out.pick, out.theme, freeKit), true, `${pick.file} in ${theme} (kit ${freeKit}): the way out is not free`)
+        assert.match(out.label, /^Export the .+ instead$/, pick.file)
       }
-      assert.equal(pickIsFree(pick, theme), false, `${pick.file} in ${theme}`)
-      assert.equal(pickIsFree(out.pick, out.theme), true, `${pick.file} in ${theme}: the way out is not free`)
-      assert.match(out.label, /^Export the .+ instead$/, pick.file)
     }
   }
 })
@@ -269,17 +313,19 @@ test('whatever the file and the theme, the free way out is free and says where i
 // The brand book has no free template, so its way out is the guidelines in the theme a Free account opens them on: named from that
 // default, never typed here, so a new default carries into the label.
 test('the brand book way-out names the guidelines kit a Free account opens on', () => {
-  const free = defaultThemeId(false, 'guidelines')
-  const out = freeWayOut({ type: 'branding', category: 'book', file: 'book' }, undefined)
+  const free = defaultThemeId(false, 'guidelines', KIT)
+  assert.equal(free, KIT)
+  const out = freeWayOut({ type: 'branding', category: 'book', file: 'book' }, undefined, KIT)
   assert.equal(out.theme, free)
   assert.equal(out.label, `Export the ${pickerTheme(free).name} guidelines instead`)
-  assert.equal(pickIsFree(out.pick, out.theme), true)
+  assert.equal(pickIsFree(out.pick, out.theme, KIT), true)
 })
 
 test('the way-out label names the file it exports', () => {
-  assert.equal(freeWayOut(FREE_START, '01-presentation').label, 'Export the Foundry guidelines instead')
-  assert.equal(freeWayOut({ type: 'ui', category: 'kit', file: 'kit' }, '01-presentation').label, 'Export the Standards UI kit instead')
-  assert.equal(freeWayOut({ type: 'branding', category: 'book', file: 'book' }, undefined).label, 'Export the Foundry guidelines instead')
+  assert.equal(freeWayOut(FREE_START, '01-presentation', KIT).label, 'Export the Fieldwork guidelines instead')
+  assert.equal(freeWayOut({ type: 'ui', category: 'kit', file: 'kit' }, '01-presentation', KIT).label, 'Export the Standards UI kit instead')
+  assert.equal(freeWayOut({ type: 'branding', category: 'book', file: 'book' }, undefined, KIT).label, 'Export the Fieldwork guidelines instead')
+  assert.equal(freeWayOut(FREE_START, '01-presentation', null).label, 'Export the Standards UI kit instead', 'no free kit: the free UI kit')
 })
 
 test('the busy label names the file and the step it is on', () => {
