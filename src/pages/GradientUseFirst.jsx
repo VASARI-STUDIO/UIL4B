@@ -312,7 +312,7 @@ export function GradientPage({ palette = null, isPro = false, signedOut = false,
         backRef={backRef}
       />
     </div>}
-    {!showList && <main className="gu-ws" data-sheet={narrow && sheetOpen ? 'open' : undefined} style={narrow ? { '--padb': sheetOpen ? SHEET_OPEN : PEEK } : undefined}>
+    {!showList && <div className="gu-ws" data-sheet={narrow && sheetOpen ? 'open' : undefined} style={narrow ? { '--padb': sheetOpen ? SHEET_OPEN : PEEK } : undefined}>
       {!narrow && <nav className="gu-uses" aria-label="Where the gradient goes">
         <h2 className="gu-uses-h">Where it goes</h2>
         {USE_ORDER.map((u) => <button
@@ -342,7 +342,7 @@ export function GradientPage({ palette = null, isPro = false, signedOut = false,
       </section>
       {!narrow && <Panel use={use} state={state} actions={pageActions} tiles={tiles} hasPalette={!!palette} guard={guard} toast={notify} onMore={() => setExporting(true)} writeCode={writeCode} isPro={isPro} onTints={openTints} />}
       {exporting && <ExportDialog use={use} state={state} isPro={isPro} signedOut={signedOut} guard={dialogGuard} onPro={(f, v) => gated(f, v, true)} toast={notify} writeCode={writeCode} onClose={() => setExporting(false)} />}
-    </main>}
+    </div>}
     {narrow && !showList && <Sheet
       use={use}
       state={state}

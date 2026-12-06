@@ -7,6 +7,7 @@ import { COPY_LABELS, codeText, downloadPng, hasTailwind } from './exportActions
 import { Icon } from './Icons.jsx'
 import { lookKey } from './paint.js'
 import ColorPickerPop from '../ColorPickerPop'
+import useSlideIndicator from '../../hooks/useSlideIndicator'
 
 // The right panel; the phone sheet draws these same sections. Every control is drawn from capsFor(type, use) through
 // inspectorFor: a control the use or the type does not take has no node at all.
@@ -18,9 +19,12 @@ const BLEND_NAMES = { oklch: 'Perceived', srgb: 'Standard' }
 
 export function Pills({ label, value, options, onPick }) {
   const id = useId()
+  const ref = useRef(null)
+  // The selected pill slides to the one chosen, as pill groups do across the app.
+  useSlideIndicator(ref, value)
   return <div className="gu-ctl">
     <div className="gu-ctl-h"><span className="gu-lbl" id={id}>{label}</span></div>
-    <div className="gu-tl-pills" role="group" aria-labelledby={id}>
+    <div ref={ref} className="gu-tl-pills" role="group" aria-labelledby={id}>
       {options.map(([v, text, pro]) => <button
         key={String(v)}
         type="button"
