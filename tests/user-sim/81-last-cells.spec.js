@@ -41,6 +41,7 @@ import { test, expect } from './base.js'
 import { go, signIn, watch, openChosenDialog } from './helpers.js'
 import { clickPaletteAction } from './palette-helpers.js'
 import { PREVIEW_SCENES } from '../../src/data/palettePreviewScenes.js'
+import { openGradient, colourHex } from './gradient-controls.js'
 
 const IOS_UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1'
 
@@ -252,21 +253,21 @@ test.describe('the gradient stop hex reads as a field', () => {
   // under the SELECTED STOP swatches, drawn as the design's own input: a wash
   // ground (ink 4.5%, the header search field's, D:108) inside a hairline.
   //
-  // MUTATION: in src/styles/pages/gradient.css set `.grd .grd-hex` to
+  // MUTATION: in src/styles/pages/gradient-use.css set `.gu-field` to
   // `background:transparent;border:none` — every width below goes red, in
   // both themes.
+  // The field is the page's "Hex colour" box: in the side panel from 768px, in the sheet's Colours tab under it.
   for (const width of WIDTHS) {
     for (const theme of ['light', 'dark']) {
       test(`it paints a box at ${width} in ${theme}`, async ({ browser }) => {
         const { ctx, page } = await at(browser, width, theme)
         watch(page, `designer typing a hex at ${width} ${theme}`)
-        await go(page, '/create/gradient')
+        await openGradient(page)
         await settled(page)
 
         // POSITIVE CONTROL: the selected stop's field exists, so a page that
         // rendered no editor cannot pass vacuously.
-        const fields = page.locator('input.grd-hex')
-        await expect(fields).toHaveCount(1)
+        const fields = await colourHex(page)
 
         const b = await fields.first().evaluate((el) => {
           const cs = getComputedStyle(el)
@@ -291,16 +292,17 @@ test.describe('the gradient stop hex reads as a field', () => {
     }
   }
 
-  // MUTATION: give `.grd .grd-hex-field` `flex: 0 0 60px` in gradient.css —
+  // MUTATION: give `.gu-field--hex` `flex: 0 0 60px` in gradient-use.css —
   // the field no longer holds the widest hex at 320 and this goes red.
   test('at 320 the field holds the widest possible hex', async ({ browser }) => {
     const { ctx, page } = await at(browser, 320)
     watch(page, 'designer editing a gradient on the narrowest phone')
-    await go(page, '/create/gradient')
+    await openGradient(page)
+    await colourHex(page)
     await settled(page)
 
     const m = await page.evaluate(() => {
-      const el = document.querySelector('input.grd-hex')
+      const el = document.querySelector('input[aria-label="Hex colour"]')
       const cs = getComputedStyle(el)
       const probe = document.createElement('span')
       probe.style.cssText = `position:absolute;visibility:hidden;white-space:pre;font:${cs.font};letter-spacing:${cs.letterSpacing};text-transform:${cs.textTransform}`

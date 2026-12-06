@@ -90,3 +90,14 @@ export const stopHexes = (page) => handles(page).evaluateAll((els) => els
   .map((t) => /^Stop (\d+) of \d+, (#[0-9A-Fa-f]{6}), (\d+) percent$/.exec(t))
   .map((m) => ({ n: Number(m[1]), hex: m[2].toUpperCase(), p: Number(m[3]) }))
   .sort((a, b) => a.n - b.n))
+
+/** The selected stop's hex field, with its Colours section showing (a phone's sheet tab opens first). */
+export async function colourHex(page) {
+  await showTab(page, 'Colours')
+  const field = hexField(page)
+  await expect(field).toHaveCount(1)
+  return field
+}
+
+/** The selected stop's swatch, which opens the colour picker. */
+export const stopSwatch = (page) => page.locator('section[aria-label="Colour"] .gu-sw')
