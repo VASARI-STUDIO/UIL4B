@@ -5,6 +5,7 @@
 // tests measure the rendered result.
 import { test, expect } from './base.js'
 import { go, watch } from './helpers.js'
+import { openGradient, rail, handles, stopHandle, selectStop, showTab, controls, stopSwatch, tintsButton } from './gradient-controls.js'
 
 
 /* ── 1 · The adjust tracks preview the palette they would produce ─────────────

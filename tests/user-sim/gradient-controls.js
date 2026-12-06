@@ -103,7 +103,7 @@ export async function colourHex(page) {
 export const stopSwatch = (page) => controls(page).getByRole('button', { name: 'Pick a colour', exact: true })
 
 /** Stop `n` (1-based, left to right by position) on the rail. */
-export const stopHandle = (page, n) => rail(page).getByRole('option', { name: new RegExp(`^Stop ${n} of \d+,`) })
+export const stopHandle = (page, n) => rail(page).getByRole('option', { name: new RegExp(`^Stop ${n} of \\d+,`) })
 
 /**
  * Make stop `n` the selected one, the way the keyboard does it (a handle's focus selects it).

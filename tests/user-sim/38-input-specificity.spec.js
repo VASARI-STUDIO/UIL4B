@@ -151,28 +151,34 @@ test.describe('component input classes outrank the type reset', () => {
   // 16px, so that one rule stays at element strength on purpose and still
   // outranks a component's own smaller size. The ≤640 block sets font-size at
   // (0,1,1) and padding inside :where() precisely so this holds.
-  test('the 16px mobile floor still outranks every component class at 390px', async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 844 })
-    // A phone opens the gradient page on its list of uses unless a use was chosen before.
-    await page.addInitScript(([k, v]) => localStorage.setItem(k, v), [LAST_USE_KEY, 'hero'])
-    for (const [route, field] of [
-      ['/create/contrast', '.cc-hex-input'],
-      [handoffUrl(), '.gu-field--hex'],
-      ['/create/tint', '.tt-hex-input'],
-    ]) {
-      await go(page, route)
-      // The gradient page's fields are in the controls sheet's Colours tab.
-      if (route.startsWith('/create/gradient')) await showTab(page, 'Colours')
-      // Wait for the surface to hydrate — an empty list would pass vacuously.
-      await expect(page.locator(field).first()).toBeVisible()
-      const sizes = await page.evaluate(() => [...document.querySelectorAll(
-        'input[type="text"],input[type="number"],input[type="email"],input[type="password"]')]
-        .filter(el => el.getBoundingClientRect().width > 0)
-        .map(el => ({ cls: el.className, fs: parseFloat(getComputedStyle(el).fontSize) })))
-      expect(sizes.length, `${route} has text inputs`).toBeGreaterThan(0)
-      for (const s of sizes) {
-        expect(s.fs, `${route} .${s.cls} would zoom iOS on focus`).toBeGreaterThanOrEqual(16)
+  // The floor is keyed to the pointer (global.css: @media (pointer:coarse) { ... !important }), so the phone this
+  // describes is a touch one. The gradient page's hex field is 13px under a mouse at 390 by design and 16px here.
+  test.describe('on a touch phone', () => {
+    test.use({ hasTouch: true, isMobile: true })
+
+    test('the 16px mobile floor still outranks every component class at 390px', async ({ page }) => {
+      await page.setViewportSize({ width: 390, height: 844 })
+      // A phone opens the gradient page on its list of uses unless a use was chosen before.
+      await page.addInitScript(([k, v]) => localStorage.setItem(k, v), [LAST_USE_KEY, 'hero'])
+      for (const [route, field] of [
+        ['/create/contrast', '.cc-hex-input'],
+        [handoffUrl(), '.gu-field--hex'],
+        ['/create/tint', '.tt-hex-input'],
+      ]) {
+        await go(page, route)
+        // The gradient page's fields are in the controls sheet's Colours tab.
+        if (route.startsWith('/create/gradient')) await showTab(page, 'Colours')
+        // Wait for the surface to hydrate — an empty list would pass vacuously.
+        await expect(page.locator(field).first()).toBeVisible()
+        const sizes = await page.evaluate(() => [...document.querySelectorAll(
+          'input[type="text"],input[type="number"],input[type="email"],input[type="password"]')]
+          .filter(el => el.getBoundingClientRect().width > 0)
+          .map(el => ({ cls: el.className, fs: parseFloat(getComputedStyle(el).fontSize) })))
+        expect(sizes.length, `${route} has text inputs`).toBeGreaterThan(0)
+        for (const s of sizes) {
+          expect(s.fs, `${route} .${s.cls} would zoom iOS on focus`).toBeGreaterThanOrEqual(16)
+        }
       }
-    }
+    })
   })
 })

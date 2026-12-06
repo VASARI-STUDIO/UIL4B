@@ -116,7 +116,7 @@ async function open(browser, width, height, path, waitFor, { touch = true, as = 
   // Landed on the route it asked for, not on a redirect's destination. This is
   // the guard for the staleness above: without it a retired path in the table
   // keeps passing, silently, on whatever the 301 sends it to.
-  expect(new URL(page.url()).pathname.replace(/\/$/, '') || '/', `${path} did not answer for itself — it redirected to ${new URL(page.url()).pathname}`).toBe(path.split('#')[0])
+  expect(new URL(page.url()).pathname.replace(/\/$/, '') || '/', `${path} did not answer for itself — it redirected to ${new URL(page.url()).pathname}`).toBe(path.split('#')[0].split('?')[0])
   return { ctx, page }
 }
 
