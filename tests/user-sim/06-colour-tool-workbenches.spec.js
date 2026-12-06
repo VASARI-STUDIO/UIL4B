@@ -128,7 +128,8 @@ test.describe('Gradient Generator workbench resilience', () => {
     expect(normalized).toEqual(['#ABCDEF', '42', '', ''])
 
     await copyCss(page).click()
-    await expect(page.getByText('Clipboard is not available in this browser')).toBeVisible()
+    // The page answers a failed copy with its own recovery line, which says what to do instead.
+    await expect(page.getByText('Copy did not work. Select the code and copy it')).toBeVisible()
   })
 
   // The page carries no numbered steps. Its drawn screen is the scene, one side

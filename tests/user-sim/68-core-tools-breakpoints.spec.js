@@ -616,7 +616,8 @@ test('/create/gradient · the Start from tiles, palette strip and angle dial sta
         scroll: document.documentElement.scrollWidth,
         tiles: document.querySelectorAll('.gu-tile').length,
         chips: document.querySelectorAll('.gu-chip').length,
-        gridScrolls: grid.scrollWidth - grid.clientWidth,
+        // On a phone the Shape tab unmounts the tiles; the Colours measure reads the grid.
+        gridScrolls: grid ? grid.scrollWidth - grid.clientWidth : 0,
         outside: [...past('.gu-tile'), ...past('.gu-chip'), ...past('.gu-dial'), ...past('.gu-field--num')],
       }
     })
