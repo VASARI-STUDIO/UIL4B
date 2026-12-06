@@ -290,7 +290,8 @@ test.describe('/create/gradient · the chosen gradient type reaches the tree', (
   // GradientGenerator.jsx and this goes red on all three rows reading `none`.
   test('the type carrying `is-on` is the type the tree calls pressed', async ({ page }) => {
     watch(page, 'someone choosing a gradient type with a screen reader')
-    await openGradient(page)
+    // "CSS only" is the use that takes all four types; the Website hero takes two.
+    await openGradient(page, { use: 'css' })
 
     // The page's Type pills are a group named "Type" by the label beside it. Its buttons carry aria-pressed
     // (no `is-on` class: the selected pill is the one the sliding indicator sits under), so the paint is read
