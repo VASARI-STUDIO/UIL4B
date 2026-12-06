@@ -17,7 +17,7 @@
 import { test, expect } from './base.js'
 import { go, watch, signIn } from './helpers.js'
 import { DEFAULT_DESIGN } from '../../src/data/designDefaults.js'
-import { categoryRadio, chooseFormat, chooseTemplate, exportPanel, primaryButton, dockStatus } from './export-rows.js'
+import { chooseFormat, chooseTemplate, exportPanel, primaryButton, dockStatus, typeRadio } from './export-rows.js'
 import { mockThemeApi } from './export-theme-mock.js'
 
 const ROUTE = '/projects/harbour/export'
@@ -103,7 +103,7 @@ for (const size of SIZES) {
       await chooseTemplate(panel, 'Keynote')
       await expect(primaryButton(panel)).toHaveText('Upgrade to Pro')
       const m = await measure(panel)
-      expect(m.text).toBe('Pro template. Free accounts get Label and Swiss Field in full, plus 7-page editions of Foundry, Fieldwork and Daybook.')
+      expect(m.text.trim()).toBe('Pro template.')
       expectWhole(m, size, 'the lock line')
     })
 
@@ -135,9 +135,10 @@ for (const size of SIZES) {
       const panel = exportPanel(page)
       await expect(panel).toBeVisible({ timeout: 15000 })
       await panel.evaluate((el) => Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished)))
+      await chooseFormat(panel, 'kit')
       await expect(primaryButton(panel)).toHaveText('Log in to export')
       const m = await measure(panel)
-      expect(m.text).toContain('Log in to export the 7-page Free edition. Pro gets all')
+      expect(m.text).toContain('Free with an account.')
       expectWhole(m, size, 'the signed-out line')
     })
   })
@@ -173,16 +174,16 @@ test.describe('the wording the dock and the preview use for a Pro file', () => {
     await expect(dockStatus(panel)).toHaveText(/^Included in Pro\. All \d+ pages\.$/)
   })
 
-  test('the brand book is a Pro file, not a Pro template, and its way out names the free default kit', async ({ page }) => {
+  test('the brand book is a Pro file, not a Pro template, and its way out names the free UI kit', async ({ page }) => {
     watch(page, 'the brand book')
     const panel = await open(page, { plan: 'free', file: 'book' })
     await expect(panel.getByText('Pro file: showing the sample.')).toBeVisible()
     await expect(panel.locator('.xd-stage-pro'), 'the stage badge names a Pro file too').toHaveText('Pro file')
     await expect(panel.getByText('Pro template: showing the sample.')).toHaveCount(0)
-    // The default a Free account opens the guidelines on is the kit the way out names.
-    await expect(panel.locator('.xd-wayout')).toHaveText('Export the Foundry guidelines instead')
+    // No guideline is free, so the way out names the free UI kit in Standards.
+    await expect(panel.locator('.xd-wayout')).toHaveText('Export the Standards UI kit instead')
     await panel.locator('.xd-wayout').click()
-    await expect(categoryRadio(panel, 'Guidelines')).toHaveAttribute('aria-selected', 'true')
+    await expect(typeRadio(panel, 'UI')).toHaveAttribute('aria-checked', 'true')
     await expect(panel.locator('.xd-wayout')).toHaveCount(0)
   })
 })

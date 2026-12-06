@@ -456,8 +456,10 @@ test('while the themes are off, no plan line mentions them; the Pro export lines
 })
 
 test('what the theme lines promise is what the theme data gates', () => {
-  // The guidelines are free in the Free pair, the UI kit in the themes that give it away (Standards, for now); the rest is Pro.
-  assert.equal(freeThemes().length, THEME_FACTS.freeCount)
+  // The route table's free pair is hidden, so no line counts it: planFacts' count is the offered Free themes (none). The UI kit is free in
+  // the themes that give it away (Standards, for now); the rest is Pro.
+  assert.equal(freeThemes().filter((t) => !t.hidden).length, THEME_FACTS.freeCount)
+  assert.equal(THEME_FACTS.freeCount, 0)
   for (const t of EXPORT_THEMES) {
     for (const e of themeExports(t.id)) {
       const free = (t.tier === 'free' && e.id === 'brand-guidelines') || Boolean(t.freeExports?.includes(e.id))
@@ -483,9 +485,11 @@ test('with the themes live, the Exports group has a themes row: Free previews al
   const row = exportsGroup(true).find((r) => r.label === 'Export themes')
   assert.ok(row, 'the comparison table has no export-themes row')
   assert.ok(row.free.startsWith(`Preview all ${EXPORT_THEMES.length}`), row.free)
-  assert.ok(row.free.includes(`Brand guidelines in ${freeThemes().length}`), row.free)
+  // Nothing offered is free in a theme but the UI kit: the row promises no guidelines and names no hidden theme.
+  assert.equal(row.free, `Preview all ${EXPORT_THEMES.length}. The UI kit in Standards`)
+  assert.ok(!/guidelines/i.test(row.free), row.free)
   assert.ok(row.free.endsWith('The UI kit in Standards'), row.free)
-  for (const t of freeThemes()) assert.ok(row.free.includes(t.name), `${t.name} is a free theme the row leaves out`)
+  for (const t of freeThemes()) assert.ok(!row.free.includes(t.name), `${t.name} is hidden, but the row names it`)
   assert.ok(row.pro.startsWith(`All ${EXPORT_THEMES.length}`), row.pro)
   // The row prints numerals, never number words.
   // That covers the export count in the Pro cell as well as the theme counts.

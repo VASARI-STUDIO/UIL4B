@@ -163,7 +163,9 @@ import { COLOUR_SYSTEMS } from '../../src/config/colourSystems.js'
 
 test('FREE_POINTS and PRO_POINTS keep their text while the themes are off, and name the themes when on', () => {
   const tail = `, and style guide exports in ${STYLE_GUIDE_EXPORT_NAMES}`
-  assert.equal(FREE_POINTS[2], `${freeThemedLine(EXPORT_THEMES_LIVE)}${tail}`)
+  // No offered theme is free and no kit is free, so the themed line is the one part (the UI kit in Standards): no comma before "and".
+  assert.equal(freeThemedLine(EXPORT_THEMES_LIVE), 'The UI kit in Standards')
+  assert.equal(FREE_POINTS[2], `The UI kit in Standards and style guide exports in ${STYLE_GUIDE_EXPORT_NAMES}`)
   assert.equal(PRO_POINTS[5], `${proDocumentsLine(EXPORT_THEMES_LIVE)}, and no “Made with UI L4B” line on anything`)
   assert.equal(FREE_POINTS.length, 4)
   assert.equal(PRO_POINTS.length, 6)
@@ -174,12 +176,9 @@ test('FREE_POINTS and PRO_POINTS keep their text while the themes are off, and n
 })
 
 test('the switch turns the Free UI kit line and the Pro export rows, both ways', () => {
-  const free = freeThemes()
-  const names = free.map((t) => t.name)
-  const freeNames = names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names.join('')
   assert.equal(freeLines(false)[2], 'The UI kit')
-  // The Free themes' guidelines, then (interim) the UI kit that Standards still gives a free account.
-  assert.equal(freeLines(true)[2], `Brand guidelines in ${free.length} export themes: ${freeNames}, plus the UI kit in Standards`)
+  // The Free pair is hidden, so no guidelines are promised: only the UI kit that Standards still gives a free account.
+  assert.equal(freeLines(true)[2], 'The UI kit in Standards')
   assert.equal(freeLines(true).length, 8)
   assert.equal(freeLines(false).length, 8)
 
@@ -248,10 +247,21 @@ test('the phone order is the same rows, with the AI row among the rows shown fir
 test('THEME_FACTS is worked out from the theme list', () => {
   assert.equal(THEME_FACTS.live, EXPORT_THEMES_LIVE)
   assert.equal(THEME_FACTS.count, EXPORT_THEMES.length)
-  assert.equal(THEME_FACTS.freeCount, freeThemes().length)
-  assert.equal(THEME_FACTS.proCount + THEME_FACTS.freeCount, THEME_FACTS.count)
-  assert.equal(THEME_FACTS.freeTag, `Free in ${freeThemes().length} themes`)
-  assert.equal(THEME_FACTS.freeNote, `Brand guidelines are free in ${numberWord(freeThemes().length)} of the ${numberWord(EXPORT_THEMES.length)} themes, ${THEME_FACTS.freeNames}, and the UI kit in Standards`)
+  // The route table still marks Label, Swiss Field and Flyleaf free, but all three are hidden: no copy may count or name them.
+  assert.equal(freeThemes().length, 3)
+  assert.ok(freeThemes().every((t) => t.hidden === true), 'a Free theme is offered again: planFacts counts offered themes only')
+  assert.equal(THEME_FACTS.freeCount, 0)
+  assert.equal(THEME_FACTS.freeNames, '')
+  assert.equal(THEME_FACTS.freeThemesLine, '')
+  assert.equal(THEME_FACTS.freeExports, '')
+  assert.equal(THEME_FACTS.freeTag, '')
+  assert.equal(THEME_FACTS.freeOnlyLine, 'The UI kit in Standards is free')
+  assert.equal(THEME_FACTS.freeNote, 'The UI kit in Standards is free')
+  assert.equal(THEME_FACTS.showcaseNote, `These ${THEME_FACTS.showcaseCountWord} themes are Pro, apart from the UI kit in Standards.`)
+  for (const key of ['freeNames', 'freeNote', 'freeOnlyLine', 'showcaseNote', 'freeThemesLine']) {
+    for (const t of freeThemes()) assert.ok(!THEME_FACTS[key].includes(t.name), `THEME_FACTS.${key} names the hidden theme ${t.name}`)
+  }
+  assert.equal(THEME_FACTS.proCount + THEME_FACTS.freeCount, THEME_FACTS.count - freeThemes().length, 'the hidden Free pair is in neither count')
   assert.equal(THEME_FACTS.exportsPerThemeWord, numberWord(EXPORT_THEME_EXPORTS.filter((e) => !e.inside).length))
   assert.equal(PLANS_LEAD, plansLead(EXPORT_THEMES_LIVE))
 })
@@ -312,12 +322,62 @@ test('/plans, the homepage and Settings all name the export line “Made with UI
 test('theme counts follow the board: numerals in labels, words in sentences', () => {
   // Labels and row titles: numerals.
   assert.equal(PRO_ROWS[1].title, 'All 27 export themes')
-  assert.equal(THEME_FACTS.freeTag, 'Free in 3 themes')
-  assert.equal(freeLines(true)[2], 'Brand guidelines in 3 export themes: Label, Swiss Field and Flyleaf, plus the UI kit in Standards')
+  assert.equal(THEME_FACTS.freeTag, '')
+  assert.equal(freeLines(true)[2], 'The UI kit in Standards')
   // Running sentences: words.
   assert.match(plansLead(true), /Pro is the full studio: all twenty-seven export themes, the UI kit and brand book,/)
   assert.match(PRO_ROWS[1].sub, /^Twenty-four more than Free: Presentation, Ticket, Broadsheet, Standards, Catalogue, Studio, Specification, Riso, Blueprint, In use, Keynote, Stub, Front Page, Standards Plate, Notebook, Print Shop, Drawing Sheet, Fluted, Contact, Dieline, Set Square, Dispatch, Doorlist and Market Day./)
   assert.match(PRO_ROWS[1].phoneSub, /^Twenty-four more than Free, each with all \w+ exports\.$/)
-  assert.equal(THEME_FACTS.freeNote, 'Brand guidelines are free in three of the twenty-seven themes, Label, Swiss Field and Flyleaf, and the UI kit in Standards')
+  assert.equal(THEME_FACTS.freeNote, 'The UI kit in Standards is free')
   assert.equal(THEME_FACTS.countWord, 'twenty-seven')
+})
+
+// ── The retired Free pair is hidden, and a free kit would be named ──────────
+import { spawnSync } from 'node:child_process'
+import { EXPORT_THEMES as ROUTE_THEMES } from '../../src/data/exportThemes.js'
+
+// Break: drop `hidden` from withGate in exportFormats.js, or drop the hidden filter in planFacts.js (the plan lines name Label again).
+test('the theme list carries `hidden` from the route table, so a retired theme is never counted or named as free', () => {
+  const hiddenIds = ROUTE_THEMES.filter((t) => t.hidden).map((t) => t.id)
+  assert.ok(hiddenIds.includes('25-label') && hiddenIds.includes('27-swissfield') && hiddenIds.includes('33-flyleaf'))
+  for (const t of EXPORT_THEMES) assert.equal(t.hidden === true, hiddenIds.includes(t.id), `${t.id}: hidden does not match the route table`)
+  for (const id of ['25-label', '27-swissfield', '33-flyleaf']) assert.equal(EXPORT_THEMES.find((t) => t.id === id).tier, 'free', `${id} is still a free route`)
+  // None of the three is in any line a plan surface prints.
+  const text = [...FREE_POINTS, ...FREE_LINES, ...PRO_ROWS.flatMap((r) => [r.title, r.sub, r.phoneSub]), PLANS_LEAD, ...Object.values(THEME_FACTS).filter((v) => typeof v === 'string')].join(' | ')
+  for (const name of ['Label', 'Swiss Field', 'Flyleaf']) assert.ok(!text.includes(name), `a plan line names the retired theme ${name}`)
+})
+
+test('THEME_FACTS.showcaseNote says the showcase themes are Pro and names only what is free', () => {
+  assert.equal(THEME_FACTS.showcaseNote, `These ${THEME_FACTS.showcaseCountWord} themes are Pro, apart from the UI kit in Standards.`)
+  assert.ok(!/free in/i.test(THEME_FACTS.showcaseNote), 'the note says a theme is free in more themes')
+})
+
+// FREE_KIT is a constant, so the set path runs in a child process that reads the kit from the argument (see the helper).
+const withFreeKit = (kit) => {
+  const r = spawnSync(process.execPath, ['tests/unit/helpers/free-kit-probe.mjs', kit], { cwd: process.cwd(), encoding: 'utf8' })
+  assert.equal(r.status, 0, r.stderr)
+  return JSON.parse(r.stdout)
+}
+
+test('with a guideline kit set free, the plan lines name its whole book before the UI kit', () => {
+  const on = withFreeKit('42-fieldwork')
+  assert.equal(on.freeKit, '42-fieldwork')
+  assert.equal(on.freeThemedLine, 'The whole 35-page Fieldwork book, plus the UI kit in Standards')
+  assert.equal(on.freeLine, on.freeThemedLine)
+  // Two parts, so the list takes the comma before "and".
+  assert.equal(on.freePoint, `${on.freeThemedLine}, and style guide exports in ${STYLE_GUIDE_EXPORT_NAMES}`)
+  assert.equal(on.freeNote, 'The whole 35-page Fieldwork book and the UI kit in Standards are free')
+  assert.equal(on.freeOnlyLine, on.freeNote)
+  assert.equal(on.showcaseNote, `These ${THEME_FACTS.showcaseCountWord} themes are Pro, apart from the whole 35-page Fieldwork book and the UI kit in Standards.`)
+  // The homepage row and note follow the kit, and the retired pair stays out.
+  assert.equal(on.guidelinesTag, 'Free in Fieldwork')
+  assert.equal(on.homeNote, 'The whole 35-page Fieldwork book and the UI kit in Standards are free.')
+  assert.ok(!/Label|Swiss Field|Flyleaf/.test(JSON.stringify(on)))
+})
+
+test('a free kit that is not offered is no free kit: the lines stay as with none', () => {
+  const off = withFreeKit('39-dispatch')
+  assert.equal(off.freeThemedLine, 'The UI kit in Standards')
+  assert.equal(off.guidelinesTag, 'Pro')
+  assert.equal(off.freeNote, 'The UI kit in Standards is free')
 })

@@ -313,6 +313,9 @@ test('a guideline kit is locked for a Free account unless it is the free kit; th
   // The free kit, passed in, is the one kit a free account gets, whole.
   assert.equal(freePagesOf('42-fieldwork', '42-fieldwork'), 35)
   assert.equal(freePagesOf('38-foundry', '42-fieldwork'), null)
+  assert.equal(freeEditionKitList('42-fieldwork'), 'the whole 35-page Fieldwork book')
+  assert.equal(freeEditionKitList('39-dispatch'), '', 'a hidden kit is not offered')
+  assert.equal(freeEditionKitList(null), '')
   assert.equal(freeEditionKitNames('42-fieldwork'), 'Fieldwork')
   assert.equal(freeEditionKitNames('39-dispatch'), '', 'a hidden kit is not offered')
   assert.equal(freeEditionKitNames('04-standards'), '', 'a theme that is not a kit is not the free kit')
@@ -356,16 +359,16 @@ test('the PNG pages are named page-01.png and each page is well-formed SVG with 
   assert.equal(themedZipName('Lumen', 'guidelines-png', '38-foundry'), 'lumen-brand-guidelines-38-foundry-png.zip')
 })
 
-// What the dock says a downloaded zip holds. Break: make zipHolds ignore isPro (a Free account would be told a Pro page count), or
-// return a string for a file that is not a zip.
+// What the dock says a downloaded zip holds. zipHolds takes the file and the theme only: the page count never depends on the plan.
+// Break: make zipHolds count a page list other than the theme's own, or return a string for a file that is not a zip.
 test('zipHolds words what each zip holds, and is empty for a file that is not a zip', () => {
-  assert.equal(zipHolds('guidelines-html', '38-foundry', true), `${KIT_PRO_PAGES['38-foundry']} pages as HTML`)
-  assert.equal(zipHolds('guidelines-html', '38-foundry', false), `${KIT_PRO_PAGES['38-foundry']} pages as HTML`, 'a Free account that may download a kit holds every page')
-  assert.equal(zipHolds('guidelines-png', '38-foundry', false), `${KIT_PRO_PAGES['38-foundry']} pages as 2x PNG images`)
+  assert.equal(zipHolds.length, 2, 'zipHolds takes the file and the theme, nothing about the plan')
+  assert.equal(zipHolds('guidelines-html', '38-foundry'), `${KIT_PRO_PAGES['38-foundry']} pages as HTML`)
+  assert.equal(zipHolds('guidelines-png', '38-foundry'), `${KIT_PRO_PAGES['38-foundry']} pages as 2x PNG images`)
   // Every theme holds every page, whoever asks.
-  assert.equal(zipHolds('guidelines-html', '04-standards', false), `${GUIDELINES_PAGES} pages as HTML`)
-  assert.equal(zipHolds('kit', '04-standards', false), `${UI_KIT_PAGES} pages, a code package and an example app`)
-  assert.equal(zipHolds('book-html', '04-standards', true), 'the brand book as HTML, light and dark')
-  assert.equal(zipHolds('style-guide-html', '04-standards', true), 'the style guide as HTML')
-  for (const file of ['book', 'guidelines', 'style-guide', 'style-guide-md', 'css', 'json', 'png']) assert.equal(zipHolds(file, '04-standards', true), '', `${file} is not a zip`)
+  assert.equal(zipHolds('guidelines-html', '04-standards'), `${GUIDELINES_PAGES} pages as HTML`)
+  assert.equal(zipHolds('kit', '04-standards'), `${UI_KIT_PAGES} pages, a code package and an example app`)
+  assert.equal(zipHolds('book-html', '04-standards'), 'the brand book as HTML, light and dark')
+  assert.equal(zipHolds('style-guide-html', '04-standards'), 'the style guide as HTML')
+  for (const file of ['book', 'guidelines', 'style-guide', 'style-guide-md', 'css', 'json', 'png']) assert.equal(zipHolds(file, '04-standards'), '', `${file} is not a zip`)
 })

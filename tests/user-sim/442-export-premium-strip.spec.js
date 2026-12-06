@@ -31,7 +31,7 @@ const WIDTHS = [
   { name: '390', size: { width: 390, height: 844 }, count: 2 },
 ]
 const FILES = [
-  { id: 'guidelines', cat: 'Guidelines', total: 25, lead: [...KITS, ...PREMIUM], free: ['Label', 'Swiss Field'] },
+  { id: 'guidelines', cat: 'Guidelines', total: 23, lead: [...KITS, ...PREMIUM], free: [] },
   { id: 'kit', cat: 'UI kit', total: 20, lead: PREMIUM, free: ['Standards'], wayOut: 'Export the Standards UI kit instead' },
 ]
 
@@ -78,7 +78,7 @@ test.describe('the gallery lists the premium ten first', () => {
       expect(read.names, 'every template once').toHaveLength(f.total)
       expect(new Set(read.names).size, 'no template twice').toBe(f.total)
       expect(read.names.slice(f.lead.length, f.lead.length + f.free.length), 'the free ones follow').toEqual(f.free)
-      expect(read.names.indexOf('Presentation'), 'the classics come after').toBeGreaterThan(f.lead.length)
+      expect(read.names.indexOf('Presentation'), 'the classics come after').toBeGreaterThanOrEqual(f.lead.length + f.free.length)
     })
   }
 
@@ -150,16 +150,18 @@ test.describe('the strip shows 4, 3 and 2 cards', () => {
 })
 
 test.describe('a free account clicking a premium card', () => {
-  test('Guidelines: a kit on the strip carries no Pro tag and is chosen in place, ready to export its Free edition', async ({ page }) => {
+  test('Guidelines: a kit on the strip carries the Pro tag and is chosen in place, showing its prompt and Upgrade to Pro', async ({ page }) => {
     watch(page, 'a free account choosing Fieldwork from the strip on Guidelines')
     const panel = await open(page, { plan: 'free', file: 'guidelines', size: WIDTHS[0].size })
-    for (const kit of KITS) await expect(strip(panel).filter({ hasText: kit }).locator('.xd-tpl-pro'), `no Pro tag on ${kit}`).toHaveCount(0)
+    for (const kit of KITS) await expect(strip(panel).filter({ hasText: kit }).locator('.xd-tpl-pro'), `the Pro tag is on ${kit}`).toHaveCount(1)
     const kit = strip(panel).filter({ hasText: 'Fieldwork' })
     await kit.click()
     await expect(kit).toHaveAttribute('aria-pressed', 'true')
     await expect(panel.locator(GALLERY), 'still the main view').toHaveCount(0)
-    await expect(primaryButton(panel)).toHaveText('Export PDF')
-    await expect(panel.locator('.xd-wayout')).toHaveCount(0)
+    await expect(panel.locator('.xd-kp .xd-kp-name')).toContainText('Fieldwork')
+    await expect(panel.locator('.xd-kp')).toContainText('35 pages')
+    await expect(primaryButton(panel)).toHaveText('Upgrade to Pro')
+    await expect(panel.locator('.xd-wayout'), 'the way out is the free UI kit').toHaveText('Export the Standards UI kit instead')
   })
 
   for (const f of FILES.filter((x) => x.id === 'kit')) {
@@ -217,7 +219,7 @@ test.describe('See all opens the gallery', () => {
     await expect(panel.locator(GALLERY)).toBeVisible()
     await expect(panel.locator('.xd-prem')).toHaveCount(0)
     await expect.poll(() => page.evaluate(() => Boolean(document.activeElement?.matches('.xd-tpl-grid .xd-tpl-card.is-on')))).toBe(true)
-    await expect(panel.locator(`${GALLERY} .xd-tpl-card.is-on`)).toContainText('Foundry')
+    await expect(panel.locator(`${GALLERY} .xd-tpl-card.is-on`)).toContainText('Presentation')
   })
 })
 
