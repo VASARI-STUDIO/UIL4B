@@ -74,7 +74,8 @@ const audit = (page, where = SHARED) => page.evaluate((where) => {
     if (r.width < 43.5 || r.height < 43.5) bad.push(`target ${Math.round(r.width)}x${Math.round(r.height)}: ${name(el)} "${(el.getAttribute('aria-label') || el.textContent || '').trim().slice(0, 20)}"`)
     // A scrolling rail holds its items past the edge by design; the rail itself is held to the screen.
     if (!el.closest('.rail-overflow') && (r.right > vw + 0.5 || r.left < -0.5)) bad.push(`control past the edge: ${name(el)} ${Math.round(r.left)}-${Math.round(r.right)}`)
-    if (el.tagName === 'BUTTON' && el.scrollWidth > el.clientWidth + 1) bad.push(`label cut: ${name(el)} "${el.textContent.trim().slice(0, 20)}"`)
+    // A label is text: a swatch chip has none, and its larger touch area is a pseudo-element that widens scrollWidth.
+    if (el.tagName === 'BUTTON' && el.textContent.trim() && el.scrollWidth > el.clientWidth + 1) bad.push(`label cut: ${name(el)} "${el.textContent.trim().slice(0, 20)}"`)
     if (el.tagName === 'TEXTAREA' && el.scrollHeight > el.clientHeight + 1) bad.push(`textarea cuts its text: ${el.scrollHeight} > ${el.clientHeight}`)
   }
   const walker = document.createTreeWalker(area, NodeFilter.SHOW_TEXT)
@@ -83,7 +84,8 @@ const audit = (page, where = SHARED) => page.evaluate((where) => {
     if (!n.textContent.trim()) continue
     const el = n.parentElement
     // The ladder and the sample screen draw each step at its true size, so the smallest step is under 12px by design.
-    if (!shown(el) || el.closest('svg') || el.closest('.tsc-row-text, .tsk')) continue
+    // The gradient page's preview (.gu-stagebox) is a sample drawn to scale (its button text follows the frame's width).
+    if (!shown(el) || el.closest('svg') || el.closest('.tsc-row-text, .tsk, .gu-stagebox')) continue
     const fs = parseFloat(getComputedStyle(el).fontSize)
     if (fs < 12) small[`${fs}px ${name(el)}`] = true
   }
