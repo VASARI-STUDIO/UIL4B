@@ -62,7 +62,7 @@ export default function ExportDialog({ onClose, preset, projectId }) {
   const project = projectId ? projects.find((p) => String(p.id) === String(projectId)) || null : null
   const name = exportProjectName({ projects, projectId, design, working })
 
-  // An account without Pro, signed in or out, starts on a free file: the slides, in Label. The pick the dialog was given (or the last
+  // An account without Pro, signed in or out, starts on a free file: the slides in the free kit, else the UI kit. The pick the dialog was given (or the last
   // one this session, with its theme) stands only when it is free for them; a Pro document is still one click away.
   const nonPro = planKnown !== false && !isPro
   const [start] = useState(() => {
@@ -72,7 +72,7 @@ export default function ExportDialog({ onClose, preset, projectId }) {
   })
   const [pick, setPick] = useState(start.pick)
   // The theme chosen for the themed files (the UI kit, the book and the slides as PDF or HTML). Until a pick is made it is the plan's own default for the file: Presentation for Pro; otherwise the first theme
-  // the file is free in (Label for the guidelines), else the first that draws it. A pick the file's row is missing from (a
+  // the file is free in (the free kit for the guidelines, when one is set), else the first that draws it. A pick the file's row is missing from (a
   // guidelines-only theme, then the UI kit) gives way to that default, and comes back when a file it draws is chosen again.
   const [themePick, setThemePick] = useState(start.theme ?? null)
   // The plan can be unknown when the dialog opens (the session is still being read); once it settles for a free account, the start applies if nothing has been picked.

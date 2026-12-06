@@ -175,6 +175,18 @@
 .xd[data-layout="strip"] .xd-box{width:min(100cqw,calc(var(--xd-cap) * var(--xd-w,4) / var(--xd-h,3)));max-height:none}
 @media (max-height:499.98px){.xd[data-layout="strip"]{--xd-cap:200px}}
 .xd-stage-pro{position:absolute;z-index:1;top:var(--s-3);left:var(--s-3);padding:var(--s-1) var(--s-3);font-size:12px;font-weight:600;color:var(--t0);background:var(--bg-1);border:1px solid var(--border);border-radius:var(--radius-pill)}
+/* The Pro prompt for a kit that is Pro only (ExportKitPrompt): in the stage's place, on the dialog's own surface (no card of its own). One column on a
+   phone, the words beside the kit's cover when the column is wide enough. The cover keeps the stage's 1px edge. */
+.xd-kp{container-type:inline-size;min-width:0}
+.xd-kp-in{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--s-4);align-items:center}
+.xd-kp-info{display:flex;flex-direction:column;align-items:flex-start;gap:var(--s-2);min-width:0}
+.xd-kp-name{display:flex;align-items:center;gap:var(--s-3);margin:0;font-size:var(--fs-h5);font-weight:600;line-height:1.2;color:var(--t0)}
+.xd-kp-meta,.xd-kp-line{margin:0;font-size:var(--fs-body-s);line-height:1.5;color:var(--t1);max-width:44ch}
+.xd-kp-pic{position:relative;min-width:0}
+.xd-kp-img{display:block;width:100%;height:auto;aspect-ratio:840 / 472;border-radius:var(--radius-xs);background:var(--bg-2);outline:1px solid color-mix(in srgb,var(--t0) 10%,transparent);outline-offset:-1px}
+@container (min-width:520px){
+  .xd-kp-in{grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:var(--s-5)}
+}
 
 /* The plain preview: a reserved box, its height set before any picture lands. */
 .xd{--xd-preview:300px}
