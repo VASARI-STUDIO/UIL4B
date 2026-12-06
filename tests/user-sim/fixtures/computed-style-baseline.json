@@ -389,7 +389,7 @@
     ".gu-field--hex": ["block","static",null,null,null,"13px","400","21.45px","normal","start","uppercase","0px","12px","0px","12px","0px","<len>","0px","<len>","1px","1px",null,"8px","normal","none","row","normal","normal","1",null,"clip","clip","auto"],
     ".gu-sw": ["block","relative",null,null,null,"16px","400","26.4px","normal","center","none","0px","0px","0px","0px","0px","<len>","0px","<len>","0px","0px",null,"8px","normal","none","row","center","normal","1",null,"hidden","hidden","auto"],
     ".gu-chip": ["block","relative",null,null,null,"16px","400","26.4px","normal","center","none","0px","0px","0px","0px","0px","<len>","0px","<len>","0px","0px",null,"50%","normal","none","row","normal","normal","1",null,"visible","visible","auto"],
-    ".gu-code": ["flow-root","static",null,null,null,"11.5px","400","17.25px","normal","start","none","8px","12px","0px","12px","0px","<len>","0px","<len>","0px","8px",null,"8px","normal","none","row","normal","normal","1",null,"hidden","hidden","auto"],
+    ".gu-code": ["flow-root","static",null,null,null,"12px","400","18px","normal","start","none","8px","12px","0px","12px","0px","<len>","0px","<len>","0px","8px",null,"8px","normal","none","row","normal","normal","1",null,"hidden","hidden","auto"],
     ".gu-use": ["flex","static",null,null,null,"14px","600","23.1px","normal","left","none","0px","12px","0px","12px","0px","<len>","0px","<len>","0px","0px",null,"8px","12px","none","row","center","normal","1",null,"visible","visible","auto"],
     ".gu-uses": ["flex","static",null,null,null,"16px","400","26.4px","normal","start","none","0px","0px","0px","0px","0px","<len>","0px","<len>","0px","0px",null,"0px","normal","none","column","normal","normal","1",null,"auto","auto","auto"]
    }

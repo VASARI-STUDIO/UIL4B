@@ -206,7 +206,7 @@ test.describe('Gradient Generator · adding and fine-tuning a stop', () => {
     const readout = bar.locator('.gu-tip')
     await expect(readout).toHaveCount(1)
     await expect(readout).toBeVisible()
-    const dragged = bar.getByRole('option').filter({ has: readout })
+    const dragged = bar.getByRole('option').filter({ has: page.locator('.gu-tip') })
     await expect(dragged).toBeVisible()
     const atPress = await readout.textContent()
 
