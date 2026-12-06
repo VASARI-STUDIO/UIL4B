@@ -1,3 +1,8 @@
+import ToolPreview from '../components/tool-previews/ToolPreview'
+import { uses as previewUses } from '../components/tool-previews/alt-text/uses'
+import AltTextScene from '../components/tool-previews/alt-text/Scenes'
+import { imageHtml } from '../components/tool-previews/alt-text/exports'
+import '../components/tool-previews/alt-text/preview.css'
 import { useState, useCallback, useRef, useLayoutEffect, useEffect } from 'react'
 import { openFirebaseGate } from '../utils/firebaseAccess'
 import { Link } from 'react-router-dom'
@@ -150,7 +155,7 @@ function fileToResizedBase64(file) {
         const mimeType = 'image/jpeg'
         const dataUrl = canvas.toDataURL(mimeType, 0.85)
         const base64 = dataUrl.split(',')[1]
-        resolve({ base64, mimeType, previewUrl: dataUrl })
+        resolve({ base64, mimeType, previewUrl: dataUrl, width: img.width, height: img.height })
       }
       img.src = e.target.result
     }
@@ -162,6 +167,8 @@ export default function AltTextGenerator({ toast }) {
   // This tool needs an account, and the page already loads the SDK: let the session restore.
   useEffect(() => { openFirebaseGate() }, [])
   const [items, setItems] = useState([])
+  const [activeItemId, setActiveItemId] = useState('')
+  const [previewUse, setPreviewUse] = useState('website')
   const [context, setContext] = useState('')
   const [tone, setTone] = useState('concise')
   const [busy, setBusy] = useState(false)
@@ -232,8 +239,8 @@ export default function AltTextGenerator({ toast }) {
 
     for (const it of next) {
       try {
-        const { base64, mimeType, previewUrl } = await fileToResizedBase64(it.file)
-        setItems(prev => prev.map(p => p.id === it.id ? { ...p, base64, mimeType, previewUrl, status: 'ready' } : p))
+        const { base64, mimeType, previewUrl, width, height } = await fileToResizedBase64(it.file)
+        setItems(prev => prev.map(p => p.id === it.id ? { ...p, base64, mimeType, previewUrl, width, height, status: 'ready' } : p))
       } catch (err) {
         setItems(prev => prev.map(p => p.id === it.id ? { ...p, status: 'error', error: err.message } : p))
       }
@@ -406,7 +413,7 @@ export default function AltTextGenerator({ toast }) {
 
   const downloadCSV = async () => {
     if (!outputRows.length) return
-    if (!(await gateFile('download the alt text'))) return
+    if (!(await gateFile('download the alt text'))) return { cancelled: true }
     // Quoting alone was not enough: alt text is model output derived from a
     // user-supplied image, so a result beginning = + - or @ was executed as a
     // formula when the file was opened. See utils/csv.js.
@@ -421,6 +428,14 @@ export default function AltTextGenerator({ toast }) {
     a.click()
     document.body.removeChild(a)
     URL.revokeObjectURL(a.href)
+  }
+
+  const activeItem = items.find(it => it.id === activeItemId) || items[0]
+  const copyHtml = async () => {
+    try {
+      await navigator.clipboard.writeText(imageHtml(activeItem))
+      return true
+    } catch { return false }
   }
 
   const editAlt = (id, value) => {
@@ -633,6 +648,25 @@ export default function AltTextGenerator({ toast }) {
                 <p className="alt-example-words">{EXAMPLE_ALT}</p>
                 <p className="alt-row-count">{countText(EXAMPLE_ALT.length, 'concise').text}</p>
               </figure>
+            )}
+
+            {activeItem?.previewUrl && (
+              <div className="atp-host">
+                <label>Preview image
+                  <select value={activeItem.id} onChange={e => setActiveItemId(e.target.value)}>
+                    {items.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+                  </select>
+                </label>
+                <ToolPreview toolId="alt-text" uses={previewUses} activeUseId={previewUse} onUseChange={setPreviewUse}
+                  model={{ item: activeItem, outputRows, context, onEdit: value => editAlt(activeItem.id, value) }}
+                  renderScene={(use, model) => <AltTextScene use={use} model={model} />}
+                  action={{ label: previewUse === 'handoff' ? 'Download alt-text.csv' : previewUse === 'cms' ? 'Copy HTML img snippet' : 'Copy alt text',
+                    description: 'Exports your current semantic text. Review the description in its page context.',
+                    ready: !busy && (previewUse === 'handoff' ? outputRows.length > 0 : !!(activeItem.decorative || activeItem.altText)),
+                    busy, callback: previewUse === 'handoff' ? downloadCSV : previewUse === 'cms' ? copyHtml : () => copyOne(activeItem) }} />
+                <p className="atp-description">{activeItem.decorative ? 'Decorative image: alt=""' : activeItem.altText || 'Not written yet.'}</p>
+                <p role="status">{activeItem.status === 'generating' ? 'Writing alternative text...' : activeItem.error || ''}</p>
+              </div>
             )}
 
             {items.length > 0 && (
