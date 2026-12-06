@@ -101,6 +101,19 @@ export function inspectorFor(state, use) {
 }
 
 /**
+ * A state from a palette's colours (a palette sent to the page from the library or the
+ * Palette Builder): one stop per colour, evenly spaced, capped to what the use takes.
+ */
+export function stateFromColours(colors, use, palette) {
+  if (!Array.isArray(colors) || colors.length < 2) return null
+  const last = colors.length - 1
+  return stateFromSaved({
+    stops: colors.map((color, i) => ({ color, position: Math.round((i * 100) / last) })),
+    name: 'From your palette',
+  }, use, palette)
+}
+
+/**
  * A state from a gallery or link hand-off (`decodeGradientParams`' result). A link opens in
  * the colour space it carries, a library gradient in sRGB, as the card it came from. A mesh
  * becomes this page's own mesh when the use takes one, else the rail it was built from.

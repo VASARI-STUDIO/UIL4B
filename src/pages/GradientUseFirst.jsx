@@ -13,7 +13,8 @@ import { decodeGradientParams } from '../data/gradientGallery'
 import { USES, USE_ORDER, capsFor } from '../utils/gradientCapabilities.js'
 import { paletteFromDesign } from '../utils/gradientSwatches.js'
 import { allPresets, presetGroups, stateFromPreset, STARTERS } from '../utils/gradientPresets.js'
-import { contrastLow, inspectorFor, sceneContrast, stateFromHandoff, stateFromSaved, toSavedGradient } from '../utils/gradientUseModel.js'
+import { contrastLow, inspectorFor, sceneContrast, stateFromColours, stateFromHandoff, stateFromSaved, toSavedGradient } from '../utils/gradientUseModel.js'
+import { consumeGradientDraft, readGradientDraft } from '../utils/colorHandoff'
 import { ContrastChip } from '../components/gradient/ContrastChip.jsx'
 import { ExportDialog } from '../components/gradient/ExportDialog.jsx'
 import { ListScreen } from '../components/gradient/ListScreen.jsx'
@@ -614,15 +615,20 @@ export default function GradientUseFirst({ onCopy, onExport = onCopy, toast }) {
     return own ? paletteFromDesign({ palette: { colors: colours } }) : null
   }, [colours])
 
-  // What the page opens on: a gallery hand-off, a Discover preset, else the saved gradient.
+  // What the page opens on: a gallery hand-off, a palette sent from the library or the
+  // Palette Builder, a Discover preset, else the saved gradient.
   // Read once, so later URL changes never replace the work in progress.
   const [opening] = useState(() => {
     const handoff = decodeGradientParams(searchParams)
     const presetId = searchParams.get('preset')
-    return { handoff, presetId, saved: design?.gradient }
+    return { handoff, draft: readGradientDraft(), presetId, saved: design?.gradient }
   })
   const seed = useCallback((use, pal) => {
     if (opening.handoff) return stateFromHandoff(opening.handoff, use, pal)
+    if (opening.draft) {
+      const fromPalette = stateFromColours(opening.draft.colors, use, pal)
+      if (fromPalette) return fromPalette
+    }
     if (opening.presetId) {
       const preset = allPresets(pal).find((p) => p.id === opening.presetId)
       if (preset) return stateFromPreset(preset, use)
@@ -632,7 +638,9 @@ export default function GradientUseFirst({ onCopy, onExport = onCopy, toast }) {
 
   useEffect(() => {
     const preset = opening.presetId ? allPresets(palette).find((p) => p.id === opening.presetId) : null
+    if (opening.draft) consumeGradientDraft()
     if (opening.handoff) toast?.(`Loaded ${opening.handoff.name || 'gradient'}`)
+    else if (opening.draft) toast?.('Gradient built from your palette')
     else if (preset) toast?.(`Loaded ${preset.display || preset.name}`)
     if (!HANDOFF_PARAMS.some((k) => searchParams.has(k))) return
     const next = new URLSearchParams(searchParams)
@@ -669,7 +677,7 @@ export default function GradientUseFirst({ onCopy, onExport = onCopy, toast }) {
     requireAccount={requireAccount}
     toast={toast}
     seed={seed}
-    listFirst={!opening.handoff && !opening.presetId}
+    listFirst={!opening.handoff && !opening.draft && !opening.presetId}
     writeCode={writeCode}
     onState={onState}
     renderSave={(state, use, openExport) => <SaveShare state={state} use={use} toast={toast} onExport={openExport} />}

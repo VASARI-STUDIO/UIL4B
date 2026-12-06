@@ -40,3 +40,11 @@ test('Tailwind is offered for a plain linear gradient, withheld for grain and fo
   const mesh = { ...linear, type: 'mesh', stops: [], points: [{ id: 'p1', c: '#E9E4D6', x: 20, y: 25 }, { id: 'p2', c: '#B9C2B4', x: 80, y: 20 }, { id: 'p3', c: '#7E9A86', x: 70, y: 80 }], base: '#5C6F63' }
   assert.equal(hasTailwind(mesh, 'css'), false)
 })
+
+test('a palette staged by the library or the Palette Builder seeds the page after a link hand-off and is consumed once', () => {
+  const seed = page.slice(page.indexOf('const seed = useCallback'), page.indexOf('[opening])'))
+  assert.ok(seed.indexOf('stateFromHandoff(') < seed.indexOf('stateFromColours(opening.draft.colors'), 'a link hand-off wins over a staged palette')
+  assert.ok(seed.indexOf('stateFromColours(') < seed.indexOf('stateFromPreset('), 'a staged palette wins over a preset')
+  assert.match(page, /draft: readGradientDraft\(\)/)
+  assert.match(page, /if \(opening\.draft\) consumeGradientDraft\(\)/)
+})

@@ -83,3 +83,13 @@ test('the tile grid is not itself a card, so there is no panel inside a panel', 
   const rule = read('src/styles/pages/gradient-use.css').match(/\.gu-tiles\{[^}]*\}/)[0]
   assert.doesNotMatch(rule, /border|background|box-shadow/)
 })
+
+test('a staged palette becomes evenly spaced stops in its own order, capped to the use', async () => {
+  const { stateFromColours } = await import('../../src/utils/gradientUseModel.js')
+  const st = stateFromColours(['#222831', '#393E46', '#00ADB5', '#EEEEEE'], 'hero', null)
+  assert.deepEqual(st.stops.map((s) => s.c), ['#222831', '#393E46', '#00ADB5', '#EEEEEE'])
+  assert.deepEqual(st.stops.map((s) => s.p), [0, 33, 67, 100])
+  assert.equal(stateFromColours(['#222831'], 'hero', null), null, 'one colour is no gradient')
+  const many = Array.from({ length: 12 }, (_, i) => `#${(i * 20 + 16).toString(16).padStart(2, '0')}3344`.toUpperCase())
+  assert.ok(stateFromColours(many, 'hero', null).stops.length <= 8, 'the use caps the stop count')
+})
