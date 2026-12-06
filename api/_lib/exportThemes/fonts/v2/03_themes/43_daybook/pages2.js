@@ -164,7 +164,7 @@ export const socials = page((P, g, ctx, th) => {
   D.emoji.forEach(([glyph, name, use], i) => {
     const x = a4 ? ex + i * (pw + gap) : ex, y = a4 ? ey + 36 : ey + 36 + i * 128, tx = x + 112, tw = ew - 112, tile = a4 ? 140 : 96, tileW = a4 ? pw : 96;
     const cp = `U+${glyph.codePointAt(0).toString(16).toUpperCase()}`;
-    s += rect(P, { x, y, w: tileW, h: tile, bg: C.crumb }) + t(P, { x, y: y + (a4 ? 24 : 16), w: tileW, size: 48, line: a4 ? 92 : 64, ta: 'center', st: EMOJI_FONT + `font-size:${a4 ? 76 : 56}px;`, h: glyph });
+    s += rect(P, { x, y, w: tileW, h: tile, bg: C.crumb }) + t(P, { x, y: y + (a4 ? 24 : 16), w: tileW, size: 48, line: a4 ? 92 : 64, ta: 'center', st: EMOJI_FONT, h: glyph });
     const nx = a4 ? x : tx, nw = a4 ? pw : tw, ny = a4 ? y + tile + 16 : y + 16;
     s += t(P, { x: nx, y: ny, w: nw, size: 16, wt: 600, c: C.rye, h: name });
     s += lab(P, { right: nx + nw, y: ny + 3, wt: 400, c: C.rye6, html: num(P, cp) });
