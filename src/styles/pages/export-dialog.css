@@ -127,7 +127,8 @@
 
 /* The work area: the stage and what sits under it, the page gallery beside it (under it on a phone). */
 .xd{--xd-stage:clamp(220px,52dvh,460px)}
-.xd[data-layout="menu"]{--xd-stage:clamp(200px,40dvh,380px)}
+/* 330px, not 380: on a Pro template the way-out link wraps under the status line in this column (68px row, 28px otherwise), so the premium strip needs the 40px back to stay above the fold at 768x1024. */
+.xd[data-layout="menu"]{--xd-stage:clamp(200px,40dvh,330px)}
 .xd[data-layout="strip"]{--xd-stage:clamp(150px,27dvh,260px)}
 @media (max-height:499.98px){.xd,.xd[data-layout]{--xd-stage:200px;--xd-head:44px}}
 .xd-work{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--s-4);align-items:start;min-width:0}
