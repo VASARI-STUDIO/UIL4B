@@ -101,3 +101,21 @@ export async function colourHex(page) {
 
 /** The selected stop's swatch (button.cpk-trigger.gu-sw), which opens the shared colour picker. */
 export const stopSwatch = (page) => controls(page).getByRole('button', { name: 'Pick a colour', exact: true })
+
+/** Stop `n` (1-based, left to right by position) on the rail. */
+export const stopHandle = (page, n) => rail(page).getByRole('option', { name: new RegExp(`^Stop ${n} of \d+,`) })
+
+/**
+ * Make stop `n` the selected one, the way the keyboard does it (a handle's focus selects it).
+ * A press on a handle also selects it, but the first and last handles sit on the rail's ends.
+ */
+export async function selectStop(page, n) {
+  await stopHandle(page, n).focus()
+  await expect(stopHandle(page, n)).toHaveAttribute('aria-selected', 'true')
+}
+
+/** The Tints button of the selected stop (a signed-out visitor's carries a "Pro" tag, so match the start of the name). */
+export const tintsButton = (page, { pro = true } = {}) => controls(page).getByRole('button', pro ? { name: 'Tints', exact: true } : { name: /^Tints\b/ })
+
+/** The hex a stop handle reads out ("Stop 2 of 2, #3FA9A0, 100 percent"). */
+export const stopHexOf = async (page, n) => /#[0-9A-Fa-f]{6}/.exec(await stopHandle(page, n).getAttribute('aria-label'))[0].toUpperCase()
