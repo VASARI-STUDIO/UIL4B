@@ -15,6 +15,8 @@ import { stashPendingSave, clearPendingSave, takePendingSave } from '../../utils
 import SaveShareMenu, { SaveShareItem } from '../tool/SaveShareMenu'
 import CommunitySubmitDialog from '../tool/CommunitySubmitDialog'
 import { paintStyle } from './paint.js'
+// The shared menu and the submit dialog take their buttons and close control from the tool shell.
+import '../../styles/deferred/tool-shell.css'
 
 // How long a community submission waits for the queue before it says so. Offline,
 // Firestore holds the write and never rejects.
