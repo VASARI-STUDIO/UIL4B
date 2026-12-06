@@ -1,0 +1,41 @@
+/* Unboxed shared chrome. Artwork owns its surface; hosts own their panels. */
+.tp-shell { display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 24px; min-width: 0; color: var(--v3-ink); font-family: var(--font); }
+.tp-shell *, .tp-frame *, .tp-footer *, .tp-uses * { box-sizing: border-box; }
+.tp-content, .tp-frame { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.tp-frame { margin: 0; }
+.tp-uses { display: flex; flex-direction: column; gap: 4px; min-width: 0; align-self: start; }
+.tp-use { width: 100%; min-height: 44px; padding: 10px 12px; border: 0; border-radius: 8px; background: transparent; color: var(--v3-sec); font: inherit; text-align: left; cursor: pointer; overflow-wrap: anywhere; }
+.tp-use[aria-current="true"] { color: var(--sel-ink); background: var(--sel-wash); font-weight: 600; }
+.tp-heading-row, .tp-frame-toolbar, .tp-export-row { display: flex; align-items: center; gap: 12px; flex-wrap: nowrap; min-width: 0; }
+.tp-heading-row h2 { margin: 0; font-size: 16px; line-height: 1.4; overflow-wrap: anywhere; min-width: 0; }
+.tp-size { min-width: 0; flex: 1; color: var(--v3-sec); font-size: 12px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+:is(.tp-shell, .tp-frame, .tp-footer) .tl-btn.tp-button { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; min-height: 44px; height: auto; padding: 8px 12px; border: 1px solid var(--v3-hl20); border-radius: var(--btn-radius); background: transparent; color: var(--v3-ink); font: inherit; font-size: 13px; white-space: nowrap; cursor: pointer; touch-action: manipulation; }
+:is(.tp-shell, .tp-footer) .tl-btn.tp-export { background: var(--v3-ink); color: var(--v3-on-ink); }
+:is(.tp-shell, .tp-frame, .tp-footer) .tl-btn.tp-button:disabled { background: var(--v3-l2); color: var(--v3-t56); cursor: not-allowed; }
+.tp-shell :focus-visible, .tp-frame :focus-visible, .tp-footer :focus-visible, .tp-uses :focus-visible { outline: 2px solid var(--focus-ink, var(--v3-ink)); outline-offset: 3px; }
+.tp-stage { position: relative; isolation: isolate; display: grid; place-items: center; width: 100%; height: var(--tp-stage-height, 420px); min-width: 0; overflow: hidden; background: var(--v3-l2); }
+.tp-fitted { position: relative; flex: none; }
+.tp-viewport { position: absolute; inset: 0 auto auto 0; transform-origin: top left; container-type: inline-size; overflow: hidden; background: var(--v3-ground); }
+.tp-stage[data-inspect="true"] { display: block; overflow: auto; }
+.tp-overlay { position: absolute; inset: 0; pointer-events: none; }
+.tp-overlay > * { pointer-events: auto; }
+.tp-caption, .tp-description, .tp-status { margin: 0; font-size: 13px; line-height: 1.5; color: var(--v3-sec); overflow-wrap: anywhere; }
+.tp-attribution { display: block; margin-top: 4px; }
+.tp-footer { display: flex; flex-direction: column; gap: 12px; min-width: 0; padding-top: 16px; border-top: 1px solid var(--v3-hair); }
+.tp-code { max-height: 160px; overflow: auto; margin: 0; font-family: var(--mono); font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.tp-shell .tl-btn.tp-back { display: none; }
+@media (hover: hover) {
+  .tp-use:not([aria-current="true"]):hover, .tp-button:not(.tp-export):not(:disabled):hover { background: var(--v3-rowh); }
+  :is(.tp-shell, .tp-footer) .tl-btn.tp-export:not(:disabled):hover { background: var(--v3-ink-hover); }
+}
+@media (max-width: 767px) {
+  .tp-shell { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .tp-shell[data-phone-list="true"] > .tp-content,
+  .tp-shell[data-phone-list="false"] > .tp-uses { display: none; }
+  .tp-shell .tl-btn.tp-back { display: inline-flex; }
+  .tp-stage { height: var(--tp-stage-height, 50dvh); }
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(.tp-shell, .tp-frame, .tp-footer) .tl-btn.tp-button, .tp-shell .tp-use { animation: none; transition: none; scroll-behavior: auto; }
+  :is(.tp-shell, .tp-frame, .tp-footer) .tl-btn.tp-button:active { transform: none; }
+}
