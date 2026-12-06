@@ -37,9 +37,10 @@ export async function v2PageCounts(themeId) {
   return { pro: PRO.length, free: FREE.length }
 }
 
-// The credit a Free edition carries on every page. A theme that draws it in its own footer keeps that; any other page gets this plate.
+// The credit a Free edition carries on every page. A theme that draws it in its own footer keeps that; any other page gets this plate,
+// set in the bottom 4px so it clears a folio set in the page's bottom corner.
 export const V2_FREE_CREDIT = 'Made with UI L4B'
-const CREDIT_CSS = '.uil4b-credit{position:absolute;right:16px;bottom:12px;z-index:2147483647;margin:0;padding:3px 8px;border-radius:4px;'
+const CREDIT_CSS = '.uil4b-credit{position:absolute;right:16px;bottom:4px;z-index:2147483647;margin:0;padding:3px 8px;border-radius:4px;'
   + 'background:rgba(255,255,255,.92);color:#16181d;font:500 12px/1.4 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:0;pointer-events:none}'
 const PAGE_OPEN = /<section\b[^>]*\bclass="(?:[^"]*\s)?pg(?:\s[^"]*)?"[^>]*>/
 
