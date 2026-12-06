@@ -24,6 +24,7 @@ import {
   SHOWCASE_THEMES, creditedFormats, freeFormats, freeThemes, isThemeExportPro, proOnlyFormats, proThemes,
   styleGuideFormats,
 } from './exportFormats.js'
+import { freeEditionKitList } from './exportThemePicker.js'
 import { LIBRARY_TOTALS } from '../data/libraryTotals.js'
 import { GALLERY_TIER_LIMITS } from '../utils/lockedPreview.js'
 import { ICON_PACK_TIERS } from '../data/iconPackTiers.js'
@@ -71,18 +72,21 @@ const THEME_COUNT = EXPORT_THEMES.length
 // ships with the export themes
 const joinNames = (themes) => joinAnd(themes.map((t) => t.name))
 // ships with the export themes
-const FREE_THEME_NAMES = joinNames(freeThemes())
+// The Free themes the picker offers. The retired Free pair is hidden: the route still serves it, but no line may promise it.
+const OFFERED_FREE_THEMES = freeThemes().filter((t) => !t.hidden)
+// ships with the export themes
+const FREE_THEME_NAMES = joinNames(OFFERED_FREE_THEMES)
 // ships with the export themes
 const PRO_THEME_NAMES = joinNames(proThemes())
 // ships with the export themes
 // The exports a person picks; the brand kit rides inside the brand book.
 const EXPORTS_PER_THEME = EXPORT_THEME_EXPORTS.filter((e) => !e.inside).length
 // ships with the export themes
-// The exports a person picks that some Free theme gives free (the guidelines, in the Free pair).
+// The exports a person picks that some offered Free theme gives free (none while no offered theme is free).
 const FREE_THEME_EXPORTS = EXPORT_THEME_EXPORTS
-  .filter((e) => !e.inside && freeThemes().some((t) => !isThemeExportPro(t.id, e.id)))
+  .filter((e) => !e.inside && OFFERED_FREE_THEMES.some((t) => !isThemeExportPro(t.id, e.id)))
 // ships with the export themes
-// "Brand guidelines": what the Free themes give, as the start of a line.
+// "Brand guidelines": what the offered Free themes give, as the start of a line ('' when there are none).
 const FREE_THEME_EXPORTS_TITLE = capitalise(joinAnd(FREE_THEME_EXPORTS.map((e) => e.name.toLowerCase())))
 // ships with the export themes
 // The exports a Pro theme still gives a free account, each with the themes that give it: "the UI kit in Standards" (interim,
@@ -93,11 +97,31 @@ const PRO_THEME_GIFTS = EXPORT_THEME_EXPORTS
 // ships with the export themes
 const PRO_THEME_GIFTS_LINE = joinAnd(PRO_THEME_GIFTS.map((g) => `the ${g.e.short} in ${joinNames(g.themes)}`))
 // ships with the export themes
-// The Free line about the themed exports. Without the themes it is the UI kit alone.
+// What the free kit gives a Free account ("the whole 35-page Fieldwork book"), read from the data; '' while no kit is free.
+const FREE_KIT_LIST = freeEditionKitList()
+// ships with the export themes
+// What is free besides the offered Free themes: the free kit, then what a Pro theme gives away. Empty when nothing is.
+const FREE_EXTRAS = [FREE_KIT_LIST, PRO_THEME_GIFTS_LINE].filter(Boolean)
+// ships with the export themes
+// The parts of the Free themed line, in order. The first is the offered Free themes' guidelines; with none, it is left out.
+const FREE_THEMED_PARTS = [
+  OFFERED_FREE_THEMES.length ? `${FREE_THEME_EXPORTS_TITLE} in ${OFFERED_FREE_THEMES.length} export themes: ${FREE_THEME_NAMES}` : '',
+  ...FREE_EXTRAS,
+].filter(Boolean)
+// ships with the export themes
+// The Free line about the themed exports: "Brand guidelines in 3 export themes: A, B and C, plus the UI kit in Standards" when
+// themes are free, else only what is free ("The UI kit in Standards"). Without the themes it is the UI kit alone.
 // `live` is the themes switch; the tests pass it both ways.
-export const freeThemedLine = (live = EXPORT_THEMES_LIVE) => (live
-  ? `${FREE_THEME_EXPORTS_TITLE} in ${freeThemes().length} export themes: ${FREE_THEME_NAMES}${PRO_THEME_GIFTS_LINE ? `, plus ${PRO_THEME_GIFTS_LINE}` : ''}`
-  : 'The UI kit')
+export const freeThemedLine = (live = EXPORT_THEMES_LIVE) => {
+  if (!live) return 'The UI kit'
+  const [first = '', ...rest] = FREE_THEMED_PARTS
+  return rest.length ? `${capitalise(first)}, plus ${joinAnd(rest)}` : capitalise(first)
+}
+// ships with the export themes
+// What is free when no offered theme is: "The UI kit in Standards is free" ('' when nothing is).
+const FREE_EXTRAS_LINE = FREE_EXTRAS.length
+  ? `${capitalise(joinAnd(FREE_EXTRAS))} ${PRO_THEME_GIFTS.length + (FREE_KIT_LIST ? 1 : 0) > 1 ? 'are' : 'is'} free`
+  : ''
 // ships with the export themes
 // The Pro-only exports of a theme, in the order the plan row names them.
 const PRO_THEME_DOCS = ['ui-kit', 'brand-book']
@@ -118,7 +142,8 @@ const PRO_THEME_DOCS_TITLE = capitalise(joinAnd(PRO_THEME_DOCS.map((e) => e.shor
 export const FREE_POINTS = Object.freeze([
   `All ${numberWord(TOOL_COUNT)} tools`,
   `${AI.free.daily} AI generations a day, ${AI.free.monthly} a month`,
-  `${freeThemedLine()}, and style guide exports in ${STYLE_GUIDE_EXPORT_NAMES}`,
+  // A list of two or more takes the comma before "and"; one item reads "The UI kit in Standards and style guide exports in ...".
+  `${freeThemedLine()}${FREE_THEMED_PARTS.length > 1 ? ',' : ''} and style guide exports in ${STYLE_GUIDE_EXPORT_NAMES}`,
   `${FREE_SAVE_LIMITS.projects} saved projects, with ${FREE_SAVE_LIMITS.customIcons} icons in each`,
 ])
 
@@ -194,7 +219,10 @@ export const proValue = (live = EXPORT_THEMES_LIVE) => Object.freeze([
     // Once the themes are live the guidelines are free in the Free pair and the UI kit in Standards (this row says so).
     ...(live ? [{
       label: 'Export themes',
-      free: `Preview all ${THEME_COUNT}. ${FREE_THEME_EXPORTS_TITLE} in ${freeThemes().length}: ${FREE_THEME_NAMES}${PRO_THEME_GIFTS_LINE ? `. ${capitalise(PRO_THEME_GIFTS_LINE)}` : ''}`,
+      free: `Preview all ${THEME_COUNT}. ${[
+        OFFERED_FREE_THEMES.length ? `${FREE_THEME_EXPORTS_TITLE} in ${OFFERED_FREE_THEMES.length}: ${FREE_THEME_NAMES}` : '',
+        ...FREE_EXTRAS.map(capitalise),
+      ].filter(Boolean).join('. ')}`,
       pro: `All ${THEME_COUNT}, each with all ${EXPORTS_PER_THEME} exports`,
     }] : []),
     ...(live
@@ -346,8 +374,8 @@ export const THEME_FACTS = Object.freeze({
   live: EXPORT_THEMES_LIVE,
   count: THEME_COUNT,
   countWord: numberWord(THEME_COUNT),
-  freeCount: freeThemes().length,
-  freeCountWord: numberWord(freeThemes().length),
+  freeCount: OFFERED_FREE_THEMES.length,
+  freeCountWord: numberWord(OFFERED_FREE_THEMES.length),
   proCount: proThemes().length,
   freeNames: FREE_THEME_NAMES,
   proNames: PRO_THEME_NAMES,
@@ -358,12 +386,21 @@ export const THEME_FACTS = Object.freeze({
   showcaseCountWord: numberWord(SHOWCASE_THEMES.length),
   // What the Free themes give, inside a running sentence: "brand guidelines".
   freeExports: FREE_THEME_EXPORTS_TITLE.toLowerCase(),
-  freeTag: `Free in ${freeThemes().length} themes`,
+  // '' while no offered theme is free, so no label says "Free in 0 themes".
+  freeTag: OFFERED_FREE_THEMES.length ? `Free in ${OFFERED_FREE_THEMES.length} themes` : '',
   // Running sentences spell their counts; labels (freeTag, the plan rows) print numerals, as the board does.
   // The Free themes in one line, for a card with a fixed height (its rows tag what is free in which theme): "Label and Swiss
-  // Field are the Free themes".
-  freeThemesLine: `${FREE_THEME_NAMES} ${freeThemes().length > 1 ? 'are the Free themes' : 'is the Free theme'}`,
-  freeNote: `${FREE_THEME_EXPORTS_TITLE} ${FREE_THEME_EXPORTS.length > 1 || /s$/.test(FREE_THEME_EXPORTS_TITLE) ? 'are' : 'is'} free in ${numberWord(freeThemes().length)} of the ${numberWord(THEME_COUNT)} themes, ${FREE_THEME_NAMES}${PRO_THEME_GIFTS_LINE ? `, and ${PRO_THEME_GIFTS_LINE}` : ''}`,
+  // Field are the Free themes". '' while no offered theme is free; `freeOnlyLine` then says what is free.
+  freeThemesLine: OFFERED_FREE_THEMES.length ? `${FREE_THEME_NAMES} ${OFFERED_FREE_THEMES.length > 1 ? 'are the Free themes' : 'is the Free theme'}` : '',
+  // What is free when no offered theme is: "The UI kit in Standards is free" ('' when nothing is).
+  freeOnlyLine: FREE_EXTRAS_LINE,
+  freeNote: OFFERED_FREE_THEMES.length
+    ? `${FREE_THEME_EXPORTS_TITLE} ${FREE_THEME_EXPORTS.length > 1 || /s$/.test(FREE_THEME_EXPORTS_TITLE) ? 'are' : 'is'} free in ${numberWord(OFFERED_FREE_THEMES.length)} of the ${numberWord(THEME_COUNT)} themes, ${FREE_THEME_NAMES}${FREE_EXTRAS.length ? `, and ${joinAnd(FREE_EXTRAS)}` : ''}`
+    : FREE_EXTRAS_LINE,
+  // The homepage showcase's note under its tabs.
+  showcaseNote: OFFERED_FREE_THEMES.length
+    ? `These ${numberWord(SHOWCASE_THEMES.length)} themes are Pro. The ${FREE_THEME_EXPORTS_TITLE.toLowerCase()} are free in ${numberWord(OFFERED_FREE_THEMES.length)} more: ${FREE_THEME_NAMES}.`
+    : `These ${numberWord(SHOWCASE_THEMES.length)} themes are Pro${FREE_EXTRAS.length ? `, apart from ${joinAnd(FREE_EXTRAS)}` : ''}.`,
 })
 
 // ── Cadences ─────────────────────────────────────────────────────────────────
