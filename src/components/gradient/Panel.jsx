@@ -5,6 +5,7 @@ import { inspectorFor } from '../../utils/gradientUseModel.js'
 import { CopyLabel, useCopied } from './CopyLabel.jsx'
 import { COPY_LABELS, codeText, downloadPng, hasTailwind } from './exportActions.js'
 import { Icon } from './Icons.jsx'
+import { lookKey } from './paint.js'
 
 // The right panel; the phone sheet draws these same sections. Every control is drawn from capsFor(type, use) through
 // inspectorFor: a control the use or the type does not take has no node at all.
@@ -213,7 +214,7 @@ export function StartFrom({ tiles, state, hasPalette, actions }) {
           key={t.preset.name}
           type="button"
           className="gu-tile"
-          aria-pressed={state.name === t.name}
+          aria-pressed={state.name === t.name && lookKey(state) === t.look}
           onClick={() => actions.applyPreset(t.preset)}
         ><span className="gu-tt" style={t.style} /><span className="gu-tn">{t.name}</span></button>)}</div>
         : !hasPalette && g.title === 'From your palette' && <p className="gu-empty">No palette yet. <Link to="/create/palette">Make a palette</Link></p>}

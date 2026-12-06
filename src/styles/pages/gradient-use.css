@@ -554,5 +554,5 @@ html[data-reduced-motion="true"] .gu-scene[data-fade] .gu-frame{animation:none}
   .gu-stagebox[data-fill="wall"]>.gu-scene>.gu-wall{width:100cqw;height:100cqh;max-width:none}
   .gu-stagebox[data-fill="wall"] .gu-wall>.gu-frame:first-child{flex:1 1 0;width:auto;min-width:0;aspect-ratio:auto}
 }
-/* The toolbar's stacking context would hold the Save sheet under the controls sheet and the tab bar. */
-@media (max-width:767px){.gu-page .gu-tl-toolbar:has(.plb-float){z-index:125}}
+/* The toolbar's stacking context would hold its menus and the Save sheet under the controls sheet and the tab bar. */
+@media (max-width:767px){.gu-page .gu-tl-toolbar:has(.plb-float,.gu-menu){z-index:125}}

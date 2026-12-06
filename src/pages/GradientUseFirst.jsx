@@ -26,7 +26,7 @@ import { StageOverlay } from '../components/gradient/StageOverlay.jsx'
 import { Toolbar } from '../components/gradient/Toolbar.jsx'
 import { crossfade, prefersReducedMotion } from '../components/gradient/crossfade.js'
 import { copyText } from '../components/gradient/exportActions.js'
-import { paintStyle } from '../components/gradient/paint.js'
+import { lookKey, paintStyle } from '../components/gradient/paint.js'
 import { SaveShare } from '../components/gradient/SaveShare.jsx'
 import { LAST_USE_KEY, useGradientState } from '../components/gradient/useGradientState.js'
 import { useNarrow } from '../components/gradient/useNarrow.js'
@@ -126,6 +126,8 @@ export function GradientPage({ palette = null, isPro = false, signedOut = false,
   const dialogGuard = guardFor(true)
   // The Tints button opens the stop's tint ramp under it.
   const openTints = (e, it) => {
+    // A second press on the same Tints button closes the menu it opened.
+    if (tint && tint.id === it.id) { setTint(null); return }
     const list = state.type === 'mesh' ? state.points : state.stops
     const at = list.findIndex((x) => x.id === it.id)
     setTint({
@@ -166,11 +168,10 @@ export function GradientPage({ palette = null, isPro = false, signedOut = false,
     return presetGroups(use, palette)
       .map((g) => ({
         title: g.title,
-        items: g.presets.filter((p) => types.includes(p.type)).map((p) => ({
-          preset: p,
-          name: p.display || p.name,
-          style: paintStyle(stateFromPreset(p, use), use),
-        })),
+        items: g.presets.filter((p) => types.includes(p.type)).map((p) => {
+          const st = stateFromPreset(p, use)
+          return { preset: p, name: p.display || p.name, style: paintStyle(st, use), look: lookKey(st) }
+        }),
       }))
       .filter((g) => g.items.length || g.title === 'From your palette')
   }, [use, palette])
