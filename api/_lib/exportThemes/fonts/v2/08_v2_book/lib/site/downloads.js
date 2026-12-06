@@ -117,16 +117,14 @@ export function buildDownloads(theme, { edition = 'pro' } = {}) {
   const missing = (g, name, use, format) => row(g, { name, use, format, missing: true });
 
   // The book: the browser prints it (SPEC 9.1 default)
-  const book = { name: 'The book', rows: [] };
-  row(book, { name: 'Print the book', use: 'Every page, 16:9, from your browser\'s print dialog', format: 'PDF', print: true });
-  if (pro) missing(book, 'The book, A4', 'A4 pages for a desk printer', 'PDF');
+  const book = { name: 'The guidelines', rows: [] };
+  row(book, { name: 'Print the guidelines', use: 'Every page, 16:9, from your browser\'s print dialog', format: 'PDF', print: true });
   groups.push(book);
 
   // Logo
   const lg = logoFiles(theme), logo = { name: 'Logo', rows: [] };
   for (const [p, d] of Object.entries(lg.files)) add(p, d);
   for (const l of lg.list) fileRow(logo, l.name, l.use, 'SVG', l.path);
-  if (pro) missing(logo, 'Logo, PNG', 'PNG at 512, 1024 and 2048 px wide', 'PNG');
   groups.push(logo);
 
   // Colour
@@ -142,10 +140,10 @@ export function buildDownloads(theme, { edition = 'pro' } = {}) {
   groups.push(col);
 
   // Type: the font files the Book itself embeds, and the licence
-  const type = { name: 'Type', rows: [] }, dir = fileURLToPath(theme.dir);
+  const type = { name: 'Type', rows: [] }, dir = fileURLToPath(theme.dir), fontUse = (f) => { const wn = (theme.weightNames || []).find(([w]) => w === f.weight), info = (theme.faceInfo || []).find((i) => i.family === f.family); return [wn ? wn[1] : `Weight ${f.weight}`, info ? info.role.charAt(0).toLowerCase() + info.role.slice(1) : ''].filter(Boolean).join(', '); };
   for (const f of theme.fonts.files) {
     const base = f.file.split('/').pop();
-    fileRow(type, `${f.family} ${f.weight}`, 'Font file for installing or embedding', base.split('.').pop().toUpperCase(), add(`assets/fonts/${base}`, readFileSync(dir + f.file)));
+    fileRow(type, `${f.family} ${f.weight}`, fontUse(f), base.split('.').pop().toUpperCase(), add(`assets/fonts/${base}`, readFileSync(dir + f.file)));
   }
   try {
     const fdir = dir + theme.fonts.files[0].file.split('/').slice(0, -1).join('/') + '/';
@@ -156,9 +154,9 @@ export function buildDownloads(theme, { edition = 'pro' } = {}) {
 
   // Design system for AI (Pro only)
   if (pro) {
-    const ai = aiFiles(theme), g = { name: 'Design system for AI tools', sub: `A DESIGN.md and a Claude skill, so an AI agent builds in ${B}'s colours, type and voice.`, rows: [] };
+    const ai = aiFiles(theme), g = { name: 'Design system for AI tools', sub: `A DESIGN.md and an agent skill (Claude), so an AI agent builds in ${B}'s colours, type and voice.`, rows: [] };
     fileRow(g, 'DESIGN.md', 'The whole system as one readable file', 'MD', add('assets/ai/DESIGN.md', ai.design));
-    fileRow(g, 'Claude skill', 'A skill folder: SKILL.md, DESIGN.md and tokens.css, zipped', 'ZIP', add(`assets/ai/${s}-design-skill.zip`, zip(ai.skill)));
+    fileRow(g, 'Agent skill (Claude)', 'A skill folder: SKILL.md, DESIGN.md and tokens.css, zipped', 'ZIP', add(`assets/ai/${s}-design-skill.zip`, zip(ai.skill)));
     groups.push(g);
   }
 
@@ -166,7 +164,7 @@ export function buildDownloads(theme, { edition = 'pro' } = {}) {
   const all = {}; for (const [p, d] of Object.entries(files)) all[`${s}-visual-guidelines/${p.replace(/^assets\//, '')}`] = d;
   const every = { name: 'Everything', rows: [] };
   fileRow(every, 'Everything, zipped', 'Every file on this page in one folder', 'ZIP', add(`assets/${s}-everything.zip`, zip(all)));
-  groups.push(every);
+  every.rows[0].primary = true; groups.unshift(every);
 
   return { files, groups, logos: lg.list, outlined: lg.outlined };
 }
