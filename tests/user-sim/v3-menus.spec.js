@@ -347,13 +347,13 @@ test.describe('menus at 1440', () => {
     await button.focus()
     await page.keyboard.press('Enter')
     await expect(menu).toBeVisible()
-    await expect.soft(button, 'the button says it is expanded while the menu is open').toHaveAttribute('aria-expanded', 'true')
+    await expect(button, 'the button says it is expanded while the menu is open').toHaveAttribute('aria-expanded', 'true')
     await expect(menu.locator('[data-tint="50"]'), 'a key open lands on the first tint').toBeFocused()
 
     await page.keyboard.press('Escape')
     await expect(menu).toBeHidden()
     await expect(button).toBeFocused()
-    await expect.soft(button, 'the button says it is collapsed once the menu is closed').toHaveAttribute('aria-expanded', 'false')
+    await expect(button, 'the button says it is collapsed once the menu is closed').toHaveAttribute('aria-expanded', 'false')
   })
 })
 
