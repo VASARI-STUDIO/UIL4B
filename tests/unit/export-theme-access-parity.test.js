@@ -10,9 +10,10 @@
 //  1. PARITY: for a Free and a Pro account, every theme x preview page gives the same verdict (allow, pro_required, or a 400 with the
 //     same code) in the preview route as the export route gives for that page's row and format.
 //     Break: change one side's rule for one theme (e.g. `isThemeExportPro(row, theme) && theme !== '07-spec'` in either route).
-//  2. THE VERDICT ITSELF, hand-checked and not derived from isThemeExportPro: Free may have the slides of the two free themes and the
-//     UI kit of Standards; every other theme and row is pro_required. Pro may have everything the theme has. A guideline kit draws a
-//     Free edition of its slides, so its preview is open to Free too, while the plain gate still calls the row Pro.
+//  2. THE VERDICT ITSELF, hand-checked and not derived from isThemeExportPro: Free may have the slides of the free themes and the
+//     UI kit of Standards; every other theme and row is pro_required. Pro may have everything the theme has. No guideline kit is free
+//     while FREE_KIT is null, so a kit's download is pro_required for Free; its preview (cover and palette) stays open to Free, while the
+//     plain gate still calls the row Pro.
 //     Break: make isThemeExportPro in src/data/exportThemes.js return false for a Pro row.
 //  3. assertThemeAccess agrees with the export route for every theme, row and format in the table, including the 400s.
 //     Break: change the 403 condition in assertThemeAccess for one row.
@@ -44,7 +45,7 @@ const PREVIEW_PAGES = {
 const FREE_SLIDES_THEMES = ['25-label', '27-swissfield', '33-flyleaf']
 const FREE_UI_KIT_THEME = '04-standards'
 // Set Square is Pro and draws the guidelines and its style guide only, and Dispatch is Pro and draws the guidelines only, so every other row is unknown to them.
-// The guideline kits draw the guidelines only, Pro, with a Free edition the preview shows as well.
+// The guideline kits draw the guidelines only and are Pro only for a plan that is not Pro; their preview is open to Free.
 const KITS = ['38-foundry', '39-dispatch', '40-doorlist', '41-harvest', '42-fieldwork', '43-daybook']
 const GUIDELINES_ONLY = new Set([...FREE_SLIDES_THEMES, '34-set-square', '35-dispatch', '36-doorlist', '37-market-day', ...KITS])
 
@@ -62,16 +63,17 @@ function expectedFor(plan, theme, row) {
   return 'pro_required'
 }
 
-// The preview of a guideline kit's slides is open to Free (its pages are in the Free edition); every other preview keeps the plain verdict.
+// The preview of a guideline kit's slides is open to Free (a cover and a palette); every other preview keeps the plain verdict.
 function expectedPreviewFor(plan, theme, row) {
   return KITS.includes(theme) && row === 'slides' ? 'allow' : expectedFor(plan, theme, row)
 }
 
 // A download of a Pro theme's guidelines (slides) or style guide (guide) by Free is the free edition: allowed, drawn short with the credit.
+// A guideline kit has no free edition (FREE_KIT is null), so its download stays pro_required.
 // The preview keeps the plain verdict, so these two rows are the one place where the two routes answer differently, on purpose.
 function expectedExportFor(plan, theme, row) {
   const plain = expectedFor(plan, theme, row)
-  return plain === 'pro_required' && (row === 'slides' || row === 'guide') ? 'allow' : plain
+  return plain === 'pro_required' && (row === 'slides' || row === 'guide') && !KITS.includes(theme) ? 'allow' : plain
 }
 
 function fakeRes() {

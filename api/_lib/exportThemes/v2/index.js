@@ -29,7 +29,7 @@ const THEMES = Object.freeze({
 export const V2_THEME_IDS = Object.freeze(Object.keys(THEMES))
 export const isV2Theme = (id) => typeof id === 'string' && Object.hasOwn(THEMES, id)
 
-/** How many pages a kit draws for Pro and in its Free edition. Each kit declares its own page list (theme.pagelist). */
+/** How many pages a kit declares in its PRO list (the book it draws) and in its FREE list (no longer drawn; kept with the kit's source). */
 export async function v2PageCounts(themeId) {
   if (!isV2Theme(themeId)) throw new Error(`not a v2 theme: ${themeId}`)
   const { PRO, FREE } = pageList((await THEMES[themeId]()).default)
@@ -196,11 +196,11 @@ const addCreditCss = (html) => html.replace('</style>', `${CREDIT_CSS}</style>`)
 
 /**
  * format 'pdf': { html } the whole book as one print document. format 'html': { files } the website (index.html and assets/), which
- * the route zips. `free` draws the Free edition (FREE pages, the credit on each).
+ * the route zips. Both draw every page of the kit's PRO list; `free` adds the credit to each (the free kit for a plan that is not Pro).
  */
 export async function renderV2Export({ theme: themeId, format, brand, design, page, free = false }) {
   const theme = await v2Theme(themeId, brand, design, { free })
-  const edition = free ? 'free' : 'pro'
+  const edition = 'pro'
   if (format === 'html') {
     const site = buildSite(theme, { edition })
     return { files: { 'index.html': free ? addCreditCss(site.html) : site.html, ...site.files } }

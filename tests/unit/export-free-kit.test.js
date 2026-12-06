@@ -1,0 +1,126 @@
+// The free guideline kit: one kit (FREE_KIT) is free for a plan that is not Pro, as its whole book with the credit on every page; every
+// other guideline kit is Pro only. FREE_KIT is null, so the free path is driven here by passing a real kit id as `freeKit`.
+//
+// MUTATIONS (each turns the tests named red):
+//   1. themeAccess.js lets a locked kit through for Free (return { ok: true, edition: 'free' } for any v2 theme)
+//        -> "a locked kit is pro_required for Free, signed out and a Free download"
+//   2. v2/index.js renderV2Export draws edition 'free' when `free` (the kit's FREE list)
+//        -> "the free kit draws its whole PRO list with the credit on every page, for Free"
+//   3. v2/index.js v2Theme is called without `free` (no credit)
+//        -> "the free kit draws its whole PRO list with the credit on every page, for Free"
+import test, { mock } from 'node:test'
+import assert from 'node:assert/strict'
+import { loadEngine, renderThemeExport, serveThemeExport } from '../../api/_lib/exportThemeRoute.js'
+import { serveExportLivePreview } from '../../api/_lib/exportLivePreview.js'
+import { assertThemeAccess } from '../../api/_lib/themeAccess.js'
+import { v2PageCounts } from '../../api/_lib/exportThemes/v2/index.js'
+import { EXPORT_THEMES, FREE_KIT, OFFERED_THEMES, hasFreeEdition } from '../../src/data/exportThemes.js'
+import { pickerThemesFor } from '../../src/config/exportThemePicker.js'
+
+const KITS = EXPORT_THEMES.filter((t) => t.v2).map((t) => t.id)
+const FREE = { id: 'free' }
+const PRO = { id: 'pro' }
+const KIT = '42-fieldwork'
+const slides = (theme, format = 'pdf') => ({ theme, row: 'slides', format })
+const design = { palette: { base: '#2E7BB8', harmony: 'auto', colors: ['#2E7BB8', '#06070A', '#F2B544', '#EEF3F8'] }, fonts: { heading: { family: 'Barlow Condensed', weight: 700, category: 'sans-serif' }, body: { family: 'Roboto', weight: 400, category: 'sans-serif' } } }
+const E = await loadEngine()
+const pagesIn = (html) => (html.match(/<section\b[^>]*\bclass="(?:[^"]*\s)?pg[\s"]/g) || []).length
+const creditsIn = (html) => (html.match(/Made with UI L4B/gi) || []).length
+mock.method(console, 'warn', () => {})
+
+const fakeRes = () => {
+  const res = { headers: {}, setHeader(k, v) { res.headers[k] = v }, status(c) { res.code = c; return res }, json(b) { res.body = b; return res }, send(b) { res.buffer = b; return res } }
+  return res
+}
+const download = async (plan, theme, freeKit, format = 'pdf') => {
+  const res = fakeRes()
+  await serveThemeExport({ headers: {} }, res, { body: { theme, row: 'slides', format, design, projectName: 'Tide' }, decoded: { uid: 'u1' }, plan, consume: async () => ({ allowed: true }), engine: E, freeKit })
+  return res
+}
+
+test('FREE_KIT is null for now, and no kit is free by default', () => {
+  assert.equal(FREE_KIT, null)
+  for (const id of KITS) assert.equal(hasFreeEdition(id, 'slides'), false, id)
+})
+
+test('a locked kit is pro_required for Free, signed out and a Free download', async () => {
+  for (const id of KITS) {
+    for (const plan of [FREE, null, undefined, {}]) {
+      assert.deepEqual(assertThemeAccess(plan, slides(id)), { ok: false, status: 403, code: 'pro_required' }, `${id} plain`)
+      assert.deepEqual(assertThemeAccess(plan, slides(id), { freeEdition: true }), { ok: false, status: 403, code: 'pro_required' }, `${id} download`)
+      // beside a free kit, every other kit stays locked
+      if (id !== KIT) assert.deepEqual(assertThemeAccess(plan, slides(id), { freeEdition: true, freeKit: KIT }), { ok: false, status: 403, code: 'pro_required' }, `${id} beside ${KIT}`)
+    }
+    assert.deepEqual(assertThemeAccess(PRO, slides(id), { freeEdition: true }), { ok: true }, `${id} Pro`)
+    const res = await download(FREE, id)
+    assert.equal(res.code, 403, id)
+    assert.equal(res.body.code, 'pro_required')
+  }
+})
+
+test('the free kit gets edition free from the download route and the whole PRO list with the credit on every page', async () => {
+  assert.deepEqual(assertThemeAccess(FREE, slides(KIT), { freeEdition: true, freeKit: KIT }), { ok: true, edition: 'free' })
+  assert.deepEqual(assertThemeAccess(null, slides(KIT, 'html'), { freeEdition: true, freeKit: KIT }), { ok: true, edition: 'free' })
+  // only the guidelines are free: the plain verdict (no download) and any other row stay locked
+  assert.equal(assertThemeAccess(FREE, slides(KIT), { freeKit: KIT }).code, 'pro_required')
+  const { pro } = await v2PageCounts(KIT)
+  const res = await download(FREE, KIT, KIT)
+  assert.equal(res.code, 200, JSON.stringify(res.body))
+  assert.equal(pagesIn(res.body.html), pro, 'every page of the PRO list')
+  assert.equal(creditsIn(res.body.html), pro, 'the credit on every page')
+  const site = await download(FREE, KIT, KIT, 'html')
+  assert.equal(site.code, 200)
+  assert.equal(site.headers['Content-Type'], 'application/zip')
+})
+
+test('the free kit draws its whole PRO list with the credit on every page, for Free', async () => {
+  for (const id of KITS) {
+    const { pro } = await v2PageCounts(id)
+    const free = (await renderThemeExport({ theme: id, row: 'slides', format: 'pdf', design, projectName: 'Tide', freeEdition: true }, E)).html
+    assert.equal(pagesIn(free), pro, `${id}: the whole PRO list, not the FREE list`)
+    assert.equal((free.match(/<p class="uil4b-credit">/g) || []).length, pro, `${id}: a credit plate on every page`)
+  }
+})
+
+test('Pro gets the free kit and its whole book without the credit', async () => {
+  const { pro } = await v2PageCounts(KIT)
+  assert.deepEqual(assertThemeAccess(PRO, slides(KIT), { freeEdition: true, freeKit: KIT }), { ok: true })
+  const res = await download(PRO, KIT, KIT)
+  assert.equal(res.code, 200)
+  assert.equal(pagesIn(res.body.html), pro)
+  assert.equal(creditsIn(res.body.html), 0)
+})
+
+test('a locked kit previews its cover and palette for Free; any other Pro theme stays locked', async () => {
+  const preview = async (plan, theme, page) => {
+    const res = fakeRes()
+    await serveExportLivePreview({ headers: { authorization: 'Bearer t' }, body: { theme, page, brand: { name: 'Tide', design } } }, res, {
+      verifyIdToken: async () => ({ uid: plan.id }), readUser: async (uid) => (uid === 'pro' ? { subscription: { status: 'active', currentPeriodEnd: Date.now() + 86_400_000 } } : {}),
+      consume: async () => ({ allowed: true }), engine: E,
+    })
+    return res
+  }
+  for (const id of KITS) {
+    for (const page of ['guideCover', 'guidePalette']) {
+      const res = await preview(FREE, id, page)
+      assert.equal(res.code, 200, `${id} ${page}`)
+      assert.match(res.body.html, /data-uil4b-mark/, 'the Free mark is on the page')
+    }
+    assert.equal((await preview(FREE, id, 'book')).code, 400, `${id}: a kit has no book row`)
+  }
+  assert.equal((await preview(FREE, '21-presentation', 'guideCover')).code, 403)
+  assert.equal((await preview(PRO, KIT, 'guideCover')).code, 200)
+  assert.deepEqual(assertThemeAccess(FREE, slides(KIT), { preview: true }), { ok: true })
+})
+
+test('Label and Swiss Field are hidden, and every format keeps an offered theme', () => {
+  for (const id of ['25-label', '27-swissfield']) {
+    assert.ok(EXPORT_THEMES.some((t) => t.id === id), `${id} is still served`)
+    assert.ok(!OFFERED_THEMES.some((t) => t.id === id), `${id} is not offered`)
+  }
+  for (const file of ['kit', 'book', 'guidelines', 'guidelines-html', 'style-guide']) {
+    const offered = pickerThemesFor(file)
+    assert.ok(offered.length > 0, `${file} has an offered theme`)
+    assert.ok(!offered.some((t) => t.id === '25-label' || t.id === '27-swissfield'), file)
+  }
+})

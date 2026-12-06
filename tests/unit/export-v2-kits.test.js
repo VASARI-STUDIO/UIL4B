@@ -1,12 +1,12 @@
 // The guideline kits (38 to 42, api/_lib/exportThemes/v2) through the real export route: each draws a project's own palette and fonts in
 // the print document (the PDF, and the PNG pages the browser rasterises from the same document), Pro gets the whole book, and a Free
-// account downloading a kit gets its short edition with the credit on every page.
+// account downloading a kit is refused (FREE_KIT is null; the free kit's own download is in export-free-kit.test.js).
 //
 // Seen to fail:
 //   1. USER PALETTE AND FONTS. Break: in v2/index.js return `base` from v2Theme instead of the branded theme. Every kit loses the
 //      project's hexes and faces.
 //   2. PAGE COUNTS. Break: pass `edition: 'free'` to buildDoc for every request in renderV2Export. Pro drops to 12.
-//   3. FREE EDITION. Break: in serveThemeExport pass `freeEdition: false`. A Free account gets 34 pages and no credit.
+//   3. LOCKED KIT. Break: in assertThemeAccess let a guideline kit through for Free. A Free account gets a book.
 //   4. PRINT SAFE. Break: drop noScript() in renderV2Export. withCsp refuses the document (it holds the library's script).
 //   5. WEBSITE. Break: return { html } for format 'html' in v2Export. The zip row has no zip.
 //   7. NO HOLES. Break: drop the lineOf patch in scripts/sync-v2-kits.mjs and re-sync. Dispatch prints "undefined" after a
@@ -23,7 +23,7 @@ import { EXPORT_THEMES, isThemeExportPro, hasFreeEdition, OFFERED_THEMES } from 
 import { V2_THEME_IDS, v2PageCounts } from '../../api/_lib/exportThemes/v2/index.js'
 
 const KITS = ['38-foundry', '39-dispatch', '40-doorlist', '41-harvest', '42-fieldwork', '43-daybook']
-// Each kit's own page list: Pro draws all of it, the Free edition its FREE list.
+// Each kit's own page list: every account that may download a kit draws all of PRO; its FREE list is no longer drawn.
 const COUNTS = Object.fromEntries(await Promise.all(KITS.map(async (id) => [id, await v2PageCounts(id)])))
 const OLD_LAUNCH = ['33-flyleaf', '34-set-square', '35-dispatch', '36-doorlist', '37-market-day']
 // A project's own choices: five colours and a serif display face over a sans body, none of them any kit's sample brand.
@@ -40,14 +40,16 @@ const E = await loadEngine()
 // The colours every theme draws for this project: its palette as projectToBrand maps it onto the kit slots (the label colour is derived).
 const BRAND_HEXES = E.projectToBrand({ design, projectName: NAME }).colours.filter((c) => c.role !== 'label').map((c) => c.hex)
 
-test('the six kits are in the theme table as guidelines-only themes with a Free edition, and Foundry, Fieldwork and Daybook are offered', () => {
+test('the six kits are in the theme table as guidelines-only Pro themes, none is the free kit, and Foundry, Fieldwork and Daybook are offered', () => {
   assert.deepEqual([...V2_THEME_IDS], KITS)
   for (const id of KITS) {
     const t = EXPORT_THEMES.find((x) => x.id === id)
     assert.ok(t, id)
     assert.deepEqual([...t.rows], ['slides'], id)
     assert.deepEqual([...t.pages], ['16x9', 'a4-portrait'], id)
-    assert.ok(hasFreeEdition(id, 'slides'), `${id} has a Free edition of the guidelines`)
+    assert.ok(!hasFreeEdition(id, 'slides'), `${id} is not the free kit while FREE_KIT is null`)
+    assert.ok(hasFreeEdition(id, 'slides', id), `${id} has the whole book free when it is named the free kit`)
+    assert.ok(!hasFreeEdition(id, 'guide', id), `${id}: only the guidelines are free`)
     assert.ok(isThemeExportPro('slides', id), `${id}: the whole book stays Pro`)
   }
   for (const id of ['39-dispatch', '40-doorlist', '41-harvest']) assert.ok(!OFFERED_THEMES.some((t) => t.id === id), id)
@@ -122,19 +124,20 @@ const ask = async (uid, body) => {
 }
 
 for (const theme of KITS) {
-  test(`${theme}: a Free account downloading the guidelines gets the ${COUNTS[theme].free}-page edition, credited on every page; Pro gets ${COUNTS[theme].pro}`, async () => {
+  test(`${theme}: a Free account downloading the guidelines is sent to upgrade; Pro gets ${COUNTS[theme].pro} pages`, async () => {
     for (const page of ['16x9', 'a4-portrait']) {
-      const free = await ask('free-1', { theme, row: 'slides', format: 'pdf', page, design, projectName: NAME })
-      assert.equal(free.code, 200, `${page}: Free is not sent to upgrade`)
-      assert.equal(pagesIn(free.body.html), COUNTS[theme].free, `${page}: the short edition`)
-      assert.ok(creditsIn(free.body.html) >= COUNTS[theme].free, `${page}: the credit is on every page`)
-      for (const hex of BRAND_HEXES.slice(0, 3)) assert.ok(hasHex(free.body.html, hex), `${page}: ${hex} in the Free edition`)
+      for (const format of ['pdf', 'html']) {
+        const free = await ask('free-1', { theme, row: 'slides', format, page, design, projectName: NAME })
+        assert.equal(free.code, 403, `${page} ${format}: a locked kit`)
+        assert.equal(free.body.code, 'pro_required')
+      }
       const pro = await ask('pro-1', { theme, row: 'slides', format: 'pdf', page, design, projectName: NAME })
       assert.equal(pro.code, 200)
       assert.equal(pagesIn(pro.body.html), COUNTS[theme].pro, `${page}: Pro gets the whole book`)
+      assert.equal(creditsIn(pro.body.html), 0, `${page}: Pro carries no credit`)
     }
-    const site = await ask('free-1', { theme, row: 'slides', format: 'html', design, projectName: NAME })
-    assert.equal(site.code, 200, 'the Free website downloads')
+    const site = await ask('pro-1', { theme, row: 'slides', format: 'html', design, projectName: NAME })
+    assert.equal(site.code ?? 200, 200, 'the Pro website downloads')
     assert.equal(site.headers['Content-Type'], 'application/zip')
   })
 }
@@ -183,7 +186,7 @@ test('a Free project named like the credit still gets the credit plate on every 
     const { html } = await renderThemeExport({ theme: t.id, row: 'slides', format: 'pdf', design, projectName: 'Made with UI L4B', page: '16x9', freeEdition: true }, E)
     const plates = (html.match(/<p class="uil4b-credit">/g) || []).length
     const pages = pagesIn(html)
-    assert.equal(pages, COUNTS[t.id].free, t.id)
+    assert.equal(pages, COUNTS[t.id].pro, t.id)
     assert.equal(plates, pages, `${t.id}: a plate on every page`)
   }
 })
