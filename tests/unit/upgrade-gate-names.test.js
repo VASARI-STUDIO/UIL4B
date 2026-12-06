@@ -177,13 +177,45 @@ test('the walls that share a title report as separate gates', () => {
   contrastCalls.forEach(c => assert.match(c.text, /gate: 'palette-contrast-view'/))
 })
 
-test('the gradient Use and Base colour wall reports as its own gate', () => {
-  // Free accounts see both rows locked and one press path opens one modal, so it
-  // must name itself rather than borrow another wall's counter.
-  const gg = read(path.join(SRC, 'pages', 'GradientGenerator.jsx'))
-  const calls = callArguments(gg, 'openProModal').filter(c => c.text.includes('Gradients made for where they go'))
-  assert.equal(calls.length, 1, 'expected one guided-gradient wall')
-  assert.match(calls[0].text, /gate: 'gradient-guided'/)
+test('the use-first gradient page opens every Pro prompt through one named call', () => {
+  // The page keeps its walls in one table (PRO_PROMPTS) and raises each through a single
+  // openProModal call that puts the entry's gate first, so each wall reports as itself.
+  const page = read(path.join(SRC, 'pages', 'GradientUseFirst.jsx'))
+  const calls = callArguments(page, 'openProModal')
+  assert.equal(calls.length, 1, 'expected one openProModal call in the page')
+  assert.match(calls[0].text, /gate: prompt\.gate/)
+  const table = page.slice(page.indexOf('const PRO_PROMPTS = {'), page.indexOf('\n}\n', page.indexOf('const PRO_PROMPTS = {')))
+  const gates = [...table.matchAll(/gate: '([^']*)'/g)].map(m => m[1])
+  assert.deepEqual(gates, ['gradient-stop-tints', 'gradient-guided', 'gradient-mesh', 'gradient-grain', 'gradient-png-scale'])
+  for (const g of gates) assert.match(g, /^[a-z0-9]+(-[a-z0-9]+)*$/, `${g} is a stable identifier`)
+  assert.equal(new Set(gates).size, gates.length, 'no two walls share a gate')
+  // The guided-gradient wall keeps its own title and its own gate.
+  assert.match(table, /gate: 'gradient-guided',[\s\S]*?title: 'Gradients made for where they go'/)
+})
+
+test('the three newer gradient walls have their own lock words in the gate table', async () => {
+  // Without an entry a gate falls back to "This is a Pro feature", which names nothing.
+  const { proGateMeta } = await import('../../src/utils/proGateProof.js')
+  const expected = {
+    'gradient-mesh': 'Mesh gradients are Pro',
+    'gradient-grain': 'Grain is Pro',
+    'gradient-png-scale': 'Larger PNGs are Pro',
+  }
+  for (const [gate, lock] of Object.entries(expected)) {
+    const meta = proGateMeta({ gate })
+    assert.equal(meta.lock, lock, gate)
+    assert.notEqual(meta.reason, '', `${gate} says what it stops`)
+  }
+  assert.equal(proGateMeta({ gate: 'gradient-not-a-wall' }).lock, 'This is a Pro feature')
+})
+
+test('the use-first gradient page asks for a Pro prompt for mesh, grain and larger PNGs by name', () => {
+  // Capabilities carry the gate a lock raises; the page's table must hold the same three.
+  const caps = read(path.join(SRC, 'utils', 'gradientCapabilities.js'))
+  for (const gate of ['gradient-mesh', 'gradient-grain', 'gradient-png-scale']) {
+    assert.ok(caps.includes(`gate: '${gate}'`), `${gate} is a capability gate`)
+    assert.ok(read(path.join(SRC, 'pages', 'GradientUseFirst.jsx')).includes(`gate: '${gate}'`), `${gate} has a prompt`)
+  }
 })
 
 test('the icon and UI-system walls derive their id from the kind they were asked for', () => {

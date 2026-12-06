@@ -32,6 +32,7 @@
 import { test, expect } from './base.js'
 import { go, watch, signIn, openChosenDialog } from './helpers.js'
 import { withAvailability } from './price-payload.js'
+import { openGradient, saveButton } from './gradient-controls.js'
 
 const EMAIL = 'dana@example.com'
 const PASSWORD = 'a-long-password'
@@ -119,6 +120,19 @@ async function openToolGate(page, route, item) {
   const control = menu.getByRole('button', item)
   await control.click()
   return { menu, control }
+}
+
+// The gradient page's way to a download: Save or share, "Export code or image", the SVG row, then "Download SVG".
+// A signed-out visitor's press on it is the gate. The export dialog closes as the gate opens.
+async function pressGradientDownload(page) {
+  await saveButton(page).click()
+  const menu = page.locator('.plb-savemenu')
+  await expect(menu).toBeVisible()
+  await menu.getByRole('button', { name: 'Export code or image' }).click()
+  const exporter = page.getByRole('dialog', { name: 'Export' })
+  await expect(exporter).toBeVisible()
+  await exporter.getByRole('radio', { name: /^SVG/ }).click()
+  await exporter.getByRole('button', { name: 'Download SVG' }).click()
 }
 
 for (const size of SIZES) {
@@ -394,7 +408,8 @@ for (const size of SIZES) {
 
     test('9 the export dialog: kit pane at 768 and up, focus stays inside, Escape, Close, the scrim and Not now all close it', async ({ page }) => {
       watch(page, 'a visitor asked to log in to download')
-      await openToolGate(page, '/create/gradient', { name: /Download SVG/ })
+      await openGradient(page)
+      await pressGradientDownload(page)
       const dialog = page.getByRole('dialog', { name: /create your free account/i })
       await expect(dialog).toBeVisible()
       await expect(dialog).toHaveAttribute('data-gate', 'export')
@@ -413,11 +428,9 @@ for (const size of SIZES) {
       await page.keyboard.press('Tab')
       await expect(close, 'Tab off the last control wraps to Close').toBeFocused()
 
-      // The menu may still be open behind the dialog; open it only if it is not.
+      // The menu and the export dialog both close as the gate opens, so every reopen is the whole way there again.
       const reopen = async () => {
-        const item = page.getByRole('button', { name: /Download SVG/ })
-        if (!(await item.isVisible())) await page.getByRole('button', { name: 'Save or share' }).click()
-        await item.click()
+        await pressGradientDownload(page)
         await expect(dialog).toBeVisible()
       }
       await page.keyboard.press('Escape')

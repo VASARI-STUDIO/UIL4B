@@ -1,30 +1,28 @@
 // /create/gradient: the centre of a radial or conic gradient. A draggable dot on the
-// canvas and two numeric fields set it (default 50% 50%); it reaches the CSS, the
-// Tailwind class, the SVG and the share link, and a link without one opens centred.
-// Linear has no centre control.
+// scene and two numeric fields in the Shape controls set it (default 50% 50%); it
+// reaches the CSS and the Tailwind class, and a link without one opens centred.
+// Linear has no centre control at all.
+//
+// The old page also wrote the centre into an SVG tab; on this page SVG is a download in
+// the Export list, so that pin is not carried over.
 //
 // MUTATIONS (each turns the tests named red):
-//   gradientCapabilities.js: Linear centre true      -> "Linear draws no centre control"
-//   GradientCentre.jsx: Shift step 10 -> 1           -> "arrow keys move the centre 1%, Shift 10%"
-//   gradientGallery.js gradientCss: drop the centre  -> "typing a centre changes the CSS ..." and the SVG/link tests
-//   gradientGallery.js decodeGradientParams: ignore gc -> "a link carries the centre ..."
-//   GradientCentre.jsx: pointer move ignored         -> "dragging the dot moves the centre"
+//   gradientCapabilities.js TYPE_CAPS.linear centre: false -> true  -> "Linear draws no centre control ..."
+//   StageOverlay.jsx onCentreKey: `e.shiftKey ? 10 : 1` -> `e.shiftKey ? 1 : 1`
+//                                                          -> "arrow keys move the centre 1%, Shift 10% ..."
+//   StageOverlay.jsx moveDrag: drop the `actions.setCentre(x, y, d.key)` line -> "dragging the dot moves the centre"
+//   gradientExport.js gradientImage: write `at 50% 50%` for every radial -> "typing a centre changes the CSS ..."
+//   gradientGallery.js decodeGradientParams: ignore gc      -> "a link carries the centre ..."
 import { test, expect } from './base.js'
-import { go, watch } from './helpers.js'
-import { openGeometry } from './gradient-controls.js'
-
-const ROUTE = '/create/gradient'
-const stops = 'gs=1F4B8E-0_3FA9A0-100'
-const LINEAR = `${ROUTE}?${stops}&gt=linear&ga=135&gi=srgb&src=link`
-const RADIAL = `${ROUTE}?${stops}&gt=radial&ga=0&gi=srgb&src=link`
-const RADIAL_AT = `${ROUTE}?${stops}&gt=radial&ga=0&gi=srgb&gc=20-70&src=link`
-const CONIC = `${ROUTE}?${stops}&gt=conic&ga=90&gi=srgb&src=link`
+import { watch } from './helpers.js'
+import { controls, openGradient, showTab } from './gradient-controls.js'
 
 const SCREENS = [{ w: 390, h: 844, touch: true }, { w: 1440, h: 900, touch: false }]
-const dot = (page) => page.locator('.grd-centre-dot')
-const fieldX = (page) => page.getByRole('spinbutton', { name: 'Gradient centre X, percent' })
-const fieldY = (page) => page.getByRole('spinbutton', { name: 'Gradient centre Y, percent' })
-const code = (page) => page.locator('.grd-code-text')
+const dot = (page) => page.getByRole('slider', { name: /^Centre of the gradient/ })
+const fieldX = (page) => controls(page).getByRole('spinbutton', { name: 'Centre across, percent' })
+const fieldY = (page) => controls(page).getByRole('spinbutton', { name: 'Centre down, percent' })
+const code = (page) => controls(page).locator('pre.gu-code')
+const at = (x, y) => `${x} percent across, ${y} percent down`
 
 for (const screen of SCREENS) {
   test.describe(`gradient centre at ${screen.w}px`, () => {
@@ -32,78 +30,76 @@ for (const screen of SCREENS) {
 
     test('Linear draws no centre control, Radial and Conic draw the dot and both fields', async ({ page }) => {
       watch(page, 'designer switching type')
-      await go(page, LINEAR)
-      await openGeometry(page)
+      await openGradient(page, { use: 'css', type: 'linear' })
+      await showTab(page, 'Shape')
       await expect(dot(page)).toHaveCount(0)
       await expect(fieldX(page)).toHaveCount(0)
       for (const type of ['Radial', 'Conic']) {
-        await page.getByRole('group', { name: 'Gradient type' }).getByRole('button', { name: type, exact: true }).click()
+        await controls(page).getByRole('group', { name: 'Type' }).getByRole('button', { name: type, exact: true }).click()
         await expect(dot(page), `${type} dot`).toBeVisible()
         await expect(fieldX(page), `${type} X`).toBeVisible()
         await expect(fieldY(page), `${type} Y`).toBeVisible()
-        await expect(dot(page)).toHaveAttribute('aria-label', 'Gradient centre: 50% across, 50% down')
+        await expect(dot(page)).toHaveAttribute('aria-valuetext', at(50, 50))
       }
     })
 
-    test('arrow keys move the centre 1%, Shift 10%, and the label follows', async ({ page }) => {
+    test('arrow keys move the centre 1%, Shift 10%, and the value follows', async ({ page }) => {
       watch(page, 'keyboard designer on a radial gradient')
-      await go(page, RADIAL)
+      await openGradient(page, { use: 'css', type: 'radial', angle: 0 })
       await dot(page).focus()
       await page.keyboard.press('ArrowRight')
-      await expect(dot(page)).toHaveAttribute('aria-label', 'Gradient centre: 51% across, 50% down')
+      await expect(dot(page)).toHaveAttribute('aria-valuetext', at(51, 50))
       await page.keyboard.press('Shift+ArrowDown')
-      await expect(dot(page)).toHaveAttribute('aria-label', 'Gradient centre: 51% across, 60% down')
+      await expect(dot(page)).toHaveAttribute('aria-valuetext', at(51, 60))
       await page.keyboard.press('ArrowLeft')
       await page.keyboard.press('ArrowUp')
-      await expect(dot(page)).toHaveAttribute('aria-label', 'Gradient centre: 50% across, 59% down')
+      await expect(dot(page)).toHaveAttribute('aria-valuetext', at(50, 59))
     })
 
     test('dragging the dot moves the centre', async ({ page }) => {
       watch(page, 'designer dragging the centre')
-      await go(page, RADIAL)
-      const stage = await page.locator('.grd-stage').boundingBox()
+      await openGradient(page, { use: 'css', type: 'radial', angle: 0 })
+      const frame = await dot(page).locator('..').boundingBox()
       const from = await dot(page).boundingBox()
       await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2)
       await page.mouse.down()
-      await page.mouse.move(stage.x + stage.width * 0.2, stage.y + stage.height * 0.8, { steps: 6 })
+      await page.mouse.move(frame.x + frame.width * 0.2, frame.y + frame.height * 0.8, { steps: 6 })
       await page.mouse.up()
-      await expect(dot(page)).toHaveAttribute('aria-label', /^Gradient centre: (19|20|21)% across, (79|80|81)% down$/)
+      await expect(dot(page)).toHaveAttribute('aria-valuetext', /^(19|20|21) percent across, (79|80|81) percent down$/)
     })
 
-    test('typing a centre changes the CSS, Tailwind class and SVG', async ({ page }) => {
+    test('typing a centre changes the CSS and the Tailwind class', async ({ page }) => {
       watch(page, 'developer setting a centre')
-      await go(page, RADIAL)
-      await openGeometry(page)
+      await openGradient(page, { use: 'css', type: 'radial', angle: 0 })
+      await showTab(page, 'Shape')
       await fieldX(page).fill('30')
       await fieldY(page).fill('40')
-      await expect(code(page)).toContainText('radial-gradient(at 30% 40%,')
-      await page.getByRole('tab', { name: 'Tailwind', exact: true }).click()
+      await expect(dot(page)).toHaveAttribute('aria-valuetext', at(30, 40))
+      await showTab(page, 'Export')
+      await expect(code(page)).toContainText('at 30% 40%, #1F4B8E 0%, #3FA9A0 100%)')
+      await controls(page).getByRole('tab', { name: 'Tailwind', exact: true }).click()
       await expect(code(page)).toContainText('at_30%_40%')
-      await page.getByRole('tab', { name: 'SVG', exact: true }).click()
-      await expect(code(page)).toContainText('cx="180" cy="160"')
-      await page.getByRole('tab', { name: 'CSS', exact: true }).click()
-      await fieldX(page).fill('50')
-      await fieldY(page).fill('50')
-      await expect(code(page), 'the middle is written as before').toContainText('radial-gradient(#1F4B8E')
     })
 
-    test('a conic gradient writes its centre where it wrote 50% 50%', async ({ page }) => {
+    test('a conic gradient writes its centre next to its start angle', async ({ page }) => {
       watch(page, 'designer on a conic gradient')
-      await go(page, CONIC)
-      await expect(code(page)).toContainText('from 90deg at 50% 50%')
+      await openGradient(page, { use: 'css', type: 'conic', angle: 90 })
+      await showTab(page, 'Export')
+      await expect(code(page)).toContainText('conic-gradient(from 90deg at 50% 50%')
       await dot(page).focus()
       await page.keyboard.press('Shift+ArrowLeft')
-      await expect(code(page)).toContainText('from 90deg at 40% 50%')
+      await expect(code(page)).toContainText('conic-gradient(from 90deg at 40% 50%')
     })
 
     test('a link carries the centre, and a link without one opens centred', async ({ page }) => {
       watch(page, 'person opening a shared link')
-      await go(page, RADIAL_AT)
-      await expect(dot(page)).toHaveAttribute('aria-label', 'Gradient centre: 20% across, 70% down')
+      await openGradient(page, { use: 'css', type: 'radial', angle: 0, centre: '20-70' })
+      await expect(dot(page)).toHaveAttribute('aria-valuetext', at(20, 70))
+      await showTab(page, 'Export')
       await expect(code(page)).toContainText('at 20% 70%')
-      await go(page, RADIAL)
-      await expect(dot(page)).toHaveAttribute('aria-label', 'Gradient centre: 50% across, 50% down')
-      await expect(code(page)).not.toContainText(' at ')
+      await page.evaluate(() => localStorage.clear())
+      await openGradient(page, { use: 'css', type: 'radial', angle: 0 })
+      await expect(dot(page)).toHaveAttribute('aria-valuetext', at(50, 50))
     })
   })
 }

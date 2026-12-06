@@ -119,9 +119,9 @@ const STRIPS = [
   },
   {
     route: '/create/gradient', cls: '.ggn-status', h1: 'Gradient',
-    // The stop count now lives where the design draws it: beside Copy CSS in
-    // the tool toolbar ("3 stops", D:616). It is the one statement of it.
-    survives: '3 stops',
+    // The stop count is no longer a line of text: each rail handle names itself "Stop N of M". What stays
+    // on the page is the line under the rail saying which stop the palette paints ("Paints stop 1").
+    survives: 'Paints stop',
   },
   {
     // The header strip's `.stc-status` is retired with the rebuild. The class lives on in the role

@@ -424,11 +424,20 @@ export function assertNoStaleBuildAssets() {
   )
 }
 
+// Headless Chromium on Windows speaks page speech aloud even with --mute-audio,
+// so every context gets a silent speechSynthesis.speak.
+async function stubSpeech(context) {
+  await context.addInitScript(() => {
+    if (window.speechSynthesis) window.speechSynthesis.speak = () => {}
+  })
+  return context
+}
+
 export const test = base.extend({
   browser: [async ({ browser }, use) => {
     if (!browser[PATCHED]) {
       const newContext = browser.newContext.bind(browser)
-      browser.newContext = async (...args) => watchBuildAssets(await stubFontCatalogueStatic(await stubIconify(await stubOneTap(await newContext(...args)))))
+      browser.newContext = async (...args) => watchBuildAssets(await stubFontCatalogueStatic(await stubIconify(await stubOneTap(await stubSpeech(await newContext(...args))))))
       browser[PATCHED] = true
     }
     await use(browser)

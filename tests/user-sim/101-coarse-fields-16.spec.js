@@ -8,6 +8,7 @@
 // computed size of every one that renders, on a touch viewport, at 390 and 820.
 import { test, expect } from './base.js'
 import { go, signIn } from './helpers.js'
+import { showTab, LAST_USE_KEY } from './gradient-controls.js'
 
 // [route, text-like controls that route shows on a touch screen once it has settled].
 // The counts are hand-checked (390 and 820 agree) and are what the walk WAITS for
@@ -15,8 +16,8 @@ import { go, signIn } from './helpers.js'
 // can mount a moment later (the icon library's search arrives with its toolbar),
 // and a walk that measures at that instant sees one field fewer and fails the
 // blind-walk floor below while the page is fine. A route with 0 has no field on
-// a touch screen, so there is nothing to wait for. /create/gradient has two: the
-// selected stop's hex field and the angle wheel's number field.
+// a touch screen, so there is nothing to wait for. /create/gradient has two or more: the
+// selected stop's hex and position fields (Colours tab) and the angle number field (Shape tab).
 const ROUTES = [['/projects', 0], ['/create/palette', 0], ['/create/gradient', 2], ['/create/type-scale', 1],
   ['/create/tint', 1], ['/create/icons', 1], ['/create/font-gallery', 1], ['/discover/palettes', 1],
   ['/feedback', 2], ['/create/alt-text', 1], ['/settings', 0]]
@@ -29,6 +30,8 @@ for (const width of [390, 820]) {
 
     test('every text-like control is at least 16px', async ({ page }) => {
       await signIn(page, { projects: 1 })
+      // A phone opens the gradient page on its list of uses unless a use was chosen before.
+      await page.addInitScript(([k, v]) => localStorage.setItem(k, v), [LAST_USE_KEY, 'hero'])
       const small = []
       let seen = 0
       for (const [route, expected] of ROUTES) {
@@ -38,11 +41,18 @@ for (const width of [390, 820]) {
         if (route === '/create/type-scale' && width < 768) {
           await page.locator('.tl-dock .tsc-dock-ratio').click()
         }
-        // Gradient keeps the angle wheel's number field behind "Angle and
-        // interpolation" on a phone, so open it before counting what a person can reach.
+        // The gradient page's fields are in the controls sheet on a phone: Colours holds the hex and position,
+        // Shape the angle. Each tab is read here, then the walk below reads the one left open.
         if (route === '/create/gradient') {
-          const more = page.getByRole('button', { name: 'Angle and interpolation' })
-          if (await more.isVisible() && (await more.getAttribute('aria-expanded')) === 'false') await more.click()
+          for (const tab of ['Colours', 'Shape']) {
+            await showTab(page, tab)
+            const found = await page.evaluate((sel) => [...document.querySelectorAll(sel)]
+              .filter((el) => el.getClientRects().length)
+              .map((el) => ({ sig: `${el.tagName.toLowerCase()}[${el.type || ''}].${String(el.className).split(' ')[0]}`, px: parseFloat(getComputedStyle(el).fontSize) })), TEXTLIKE)
+            expect(found.length, `the gradient page's ${tab} tab shows its text fields`).toBeGreaterThanOrEqual(1)
+            for (const r of found) if (r.px < 16) small.push(`${route} ${tab} ${r.sig} ${r.px}px`)
+          }
+          await showTab(page, 'Colours')
         }
         await expect.poll(() => page.evaluate((sel) => [...document.querySelectorAll(sel)].filter((el) => el.getClientRects().length).length, TEXTLIKE), {
           message: `${route} never showed its ${expected} text field(s)`, timeout: 15000,

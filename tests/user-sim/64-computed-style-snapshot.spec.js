@@ -153,7 +153,14 @@ const ADDED_SELECTORS = {
     '.stc-rail', '.stc-rail-top', '.stc-h2', '.stc-linkbtn', '.stc-rb', '.stc-rb-head', '.stc-rb-id', '.stc-rb-name', '.stc-rb-hex',
     '.stc-rb-row', '.stc-rb-toggle', '.stc-status', '.stc-well', '.stc-hex', '.stc-icon-btn', '.stc-hues', '.stc-hue', '.stc-chips-list',
     '.stc-chip', '.stc-chip-name', '.stc-chip-ratio', '.stc-pairs', '.stc-dock'],
-  '/create/gradient': ['.tl-dock'],
+  // The gradient page draws its own chrome (no shared dock or toolbar): the workspace, stage, stop rail, the toolbar and its
+  // pills, the Controls panel (desktop) or sheet (phone) and its groups, Start from tiles, fields, swatches and the code block.
+  // Those a width does not mount (the sheet on desktop, the panel on a phone) are skipped by the measure. The baseline
+  // for this route is regenerated, never edited: UPDATE_STYLE_BASELINE=1 UPDATE_STYLE_ROUTES=/create/gradient (see below).
+  '/create/gradient': ['.gu-page', '.gu-ws', '.gu-stagebox', '.gu-rail', '.gu-h', '.gu-tl-toolbar', '.gu-tl-btn', '.gu-tl-pills',
+    '.gu-tl-pill', '.gu-panel', '.gu-panel-scroll', '.gu-panel-foot', '.gu-group', '.gu-group-h', '.gu-ctl', '.gu-row', '.gu-lbl',
+    '.gu-hint', '.gu-pro', '.gu-setname', '.gu-tiles', '.gu-tile', '.gu-tt', '.gu-tn', '.gu-field', '.gu-field--hex', '.gu-sw',
+    '.gu-chip', '.gu-code', '.gu-sheet', '.gu-sheet-tabs', '.gu-use', '.gu-uses'],
   '/create/tint': ['.tl-dock'],
   '/create/contrast': ['.tl-dock'],
   '/create/alt-text': ['.tl-dock', '.alt-dropzone', '.ai-image-consent', '.alt-brief', '.alt-guide'],
@@ -454,6 +461,9 @@ async function openSettled(browser, route, width, selectors) {
   // paid for that before.
   const context = await browser.newContext({ viewport: { width, height: 900 } })
   try {
+    // A phone opens the gradient page on its list of uses unless a use was chosen before: choose one so both widths
+    // measure the editor, not the list.
+    if (route === '/create/gradient') await context.addInitScript(() => { try { localStorage.setItem('uil4b.grad.last', 'hero') } catch { /* private mode */ } })
     const page = await context.newPage()
     if (STUBBED_PRICES[route]) {
       await page.route('**/api/get-prices', (r) => r.fulfill({

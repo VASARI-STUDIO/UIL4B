@@ -55,7 +55,7 @@ const IconEmojiLibrary = lazy(() => import('./IconEmojiLibrary'))
 // Those three sections and the merged-studio chrome were deleted, taking the
 // file from 4258 lines to ~1230. Closed as [colorstudio-dead-sections].
 const ColorStudio = lazy(() => import('./ColorStudio'))
-const GradientGenerator = lazy(() => import('./GradientGenerator'))
+const GradientUseFirst = lazy(() => import('./GradientUseFirst'))
 const PaletteBuilder = lazy(() => import('./PaletteBuilder'))
 const TintTool = lazy(() => import('./TintTool'))
 const ContrastChecker = lazy(() => import('./ContrastChecker'))
@@ -98,7 +98,7 @@ const BrandStarter = lazy(() => import('./BrandStarter'))
 const LIVE_TOOLS = {
   '/create/palette': PaletteBuilder,
   '/create/semantic-color': ColorStudio,
-  '/create/gradient': GradientGenerator,
+  '/create/gradient': GradientUseFirst,
   '/create/tint': TintTool,
   '/create/contrast': ContrastChecker,
   '/create/icons': IconEmojiLibrary,

@@ -34,6 +34,8 @@
 // is exactly how the pill's scrim shipped under AA with a green suite.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import path from 'node:path'
 import { ALL_STYLESHEETS } from './appStylesheets.js'
 
 /** Every declaration block whose selector list mentions `cls`, with its file. */
@@ -100,42 +102,23 @@ const contrast = (a, b) => {
   return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05)
 }
 
-// The design's drawn gradient screen puts no label on the canvas. The one label that still sits over a user-chosen
-// gradient is the stop handle's live position readout, `.grd-handle-val`, so
-// the same arithmetic now guards it.
-test('the gradient handle readout stays legible on the brightest gradient possible', () => {
-  const rules = rulesFor('.grd-handle-val').filter((r) => /background\s*:/.test(r.body))
-  assert.ok(rules.length > 0,
-    'no .grd-handle-val rule with a background was found, so this test is guarding nothing.')
-
+// The one label that still sits over a user-chosen gradient is the stop handle's live
+// position readout, `.gu-tip`. It paints its own opaque ink plate, so its legibility does
+// not depend on the gradient under it; the plate and its text are the shell's ink pair,
+// which has to clear 4.5:1 in both themes.
+test('the gradient handle readout sits on an opaque ink plate that clears 4.5:1 in both themes', () => {
+  const rules = rulesFor('.gu-tip').filter((r) => /background\s*:/.test(r.body))
+  assert.ok(rules.length > 0, 'no .gu-tip rule with a background was found, so this test is guarding nothing.')
   for (const { file, selector, body } of rules) {
-    const ink = /(?:^|;)\s*color\s*:\s*([^;]+)/.exec(body)
-    assert.ok(ink, `${file} — \`${selector}\` has no colour to measure.`)
-    assert.equal(ink[1].trim(), '#fff',
-      `${file} — \`${selector}\` no longer paints white. The arithmetic below `
-      + 'assumes white ink; update it with the new colour.')
-
-    const scrim = /background\s*:\s*rgba\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*,\s*([\d.]+)\s*\)/.exec(body)
-    assert.ok(scrim,
-      `${file} — \`${selector}\` no longer uses an rgba() scrim, so its legibility `
-      + 'over a user-chosen gradient is no longer something this test can compute.')
-
-    const rgb = [Number(scrim[1]), Number(scrim[2]), Number(scrim[3])]
-    const alpha = Number(scrim[4])
-
-    // THE WORST GROUND A GRADIENT CAN PRESENT IS PURE WHITE, so that is the only
-    // case worth asserting: clear it and every stop the user can pick is clear
-    // too. backdrop-filter does not enter this — a blur averages the
-    // neighbourhood and cannot return anything brighter than its brightest
-    // pixel, so white stays the bound with or without it.
-    const composited = rgb.map((c) => c * alpha + 255 * (1 - alpha))
-    const ratio = contrast([255, 255, 255], composited)
-
-    assert.ok(ratio >= 4.5,
-      `${file} — \`${selector}\` paints white on rgba(${rgb.join(',')},${alpha}) `
-      + `over a gradient. On a white stop that composites to ${ratio.toFixed(2)}:1, `
-      + 'under the 4.5:1 floor for 11px text. The scrim has to assume the '
-      + 'brightest colour the user can choose: 0.56 is the floor and 0.62 is what '
-      + 'ships, for margin.')
+    assert.match(body, /(?:^|;)\s*background\s*:\s*var\(--v3-ink\)\s*(;|$)/, `${file} - \`${selector}\` is no longer the opaque ink plate`)
+    assert.match(body, /(?:^|;)\s*color\s*:\s*var\(--v3-on-ink\)\s*(;|$)/, `${file} - \`${selector}\` text is no longer the on-ink colour`)
+    assert.doesNotMatch(body, /(?:^|;)\s*opacity\s*:/, `${file} - \`${selector}\` dims the readout`)
+  }
+  const shell = fs.readFileSync(path.join(process.cwd(), 'src/styles/v3-shell.css'), 'utf8')
+  const pairs = [...shell.matchAll(/--v3-on-ink:(#[0-9A-Fa-f]{6});--v3-ink:(#[0-9A-Fa-f]{6})/g)]
+  assert.equal(pairs.length, 2, 'a light and a dark ink pair')
+  const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16))
+  for (const [, on, ink] of pairs) {
+    assert.ok(contrast(rgb(on), rgb(ink)) >= 4.5, `${on} on ${ink} is under 4.5:1`)
   }
 })

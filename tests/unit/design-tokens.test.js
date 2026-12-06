@@ -67,10 +67,10 @@ const RUNTIME_FAMILIES = [
 ]
 
 // Exact names set inline by a component, not a family: the /login wall gives
-// each column its index as --i (AuthWall.jsx) for the settle stagger. The
-// Gradient Generator's angle wheel (AngleWheel.jsx) sets two inline: --grd-tick
-// on each tick mark (its own rotation) and --grd-wheel-angle on the hand (the
-// current angle), which the stylesheet reads as `rotate(var(...))`. The From image dialog sets --c
+// each column its index as --i (AuthWall.jsx) for the settle stagger. The gradient scene
+// frame (components/gradient/Scenes.jsx) sets --r (its width over height), --tc (the ink on
+// the gradient) and --bc (the second ink), which the stylesheet reads as var(...). The
+// From image dialog sets --c
 // (a point's or strip slot's sampled hex) inline on each marker and slot (FromImageDialog.jsx).
 // A library toolbar brought back on a phone keeps the left edge and width it
 // had in the page as --peek-left and --peek-w (LibraryToolbar.jsx).
@@ -89,12 +89,11 @@ const RUNTIME_FAMILIES = [
 //   ContrastFigures  --lcc-bc   (a Learn contrast demo field's border colour, ContrastFigures.jsx)
 //   SystemProofs     --cx-ink --th-ink   (a Principles contrast cell's ink and a theme panel's second ink, SystemProofs.jsx)
 //   GradientFx       --scale --offset   (a Fresnel lens band's background size and position, with --ring and --radius; GradientFx.jsx)
-//   GradientGenerator --pass-paint   (the boarding-pass preview's paint, GradientGenerator.jsx)
-const RUNTIME_EXACT = new Set(['--i', '--c','--grd-tick', '--grd-wheel-angle', '--ct-bg', '--ct-fg', '--ts-px', '--peek-left', '--peek-w',
+const RUNTIME_EXACT = new Set(['--i', '--c', '--r', '--tc', '--bc', '--ct-bg', '--ct-fg', '--ts-px', '--peek-left', '--peek-w',
   '--l', '--nl', '--fd', '--g', '--px', '--chars', '--pos', '--pos-phone', '--w-px', '--w-k', '--w-pxp', '--proj',
   '--hpl-c', '--hpl-c-phone', '--hpl-phone-order', '--ar', '--k', '--ci', '--si', '--fs', '--fp', '--pitch',
   '--ob-hs', '--ob-hs-m', '--lcc-bc', '--cx-ink', '--th-ink',
-  '--scale', '--offset', '--pass-paint'])
+  '--scale', '--offset'])
 
 test('no stylesheet token is used without being defined or set at runtime', () => {
   const defined = definedTokens()

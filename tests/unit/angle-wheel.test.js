@@ -1,13 +1,9 @@
-// The Gradient Generator's angle wheel: the pointer geometry, the keyboard
-// steps and the typed-value parsing that sit behind it.
-//
-// The maths is pure, so it is asserted exactly. The wiring tests read the
-// sources, because the rendered wheel (drag, focus ring, 44px target) can only
-// be proved in a browser: tests/user-sim covers that.
+// The angle wheel maths (src/utils/angleWheel.js): the pointer geometry, the keyboard
+// steps and the typed-value parsing.
+// The maths is pure, so it is asserted exactly; the rendered wheel (drag, focus ring)
+// can only be proved in a browser.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import fs from 'node:fs'
-import path from 'node:path'
 import {
   angleFromPoint,
   normaliseAngle,
@@ -15,8 +11,6 @@ import {
   snapAngle,
   stepAngle,
 } from '../../src/utils/angleWheel.js'
-
-const read = (rel) => fs.readFileSync(path.join(process.cwd(), rel), 'utf8')
 
 test('normaliseAngle wraps into 0-359 and rounds to whole degrees', () => {
   assert.equal(normaliseAngle(0), 0)
@@ -135,39 +129,3 @@ test('parseAngleInput rejects text that is not a plain number', () => {
   }
 })
 
-// ── Wiring ──
-test('the wheel is a slider with the 0-359 range, spoken in degrees', () => {
-  const src = read('src/components/tool/AngleWheel.jsx')
-  assert.match(src, /role="slider"/)
-  assert.match(src, /aria-valuemin=\{0\}/)
-  assert.match(src, /aria-valuemax=\{359\}/)
-  assert.match(src, /aria-valuenow=\{angle\}/)
-  assert.match(src, /aria-valuetext=\{`\$\{angle\} degrees`\}/)
-  assert.match(src, /tabIndex=\{0\}/)
-})
-
-test('the wheel keyboard path goes through stepAngle with the Shift flag', () => {
-  const src = read('src/components/tool/AngleWheel.jsx')
-  assert.match(src, /stepAngle\(angle, e\.key, e\.shiftKey\)/)
-})
-
-test('the Gradient Generator sets its angle with the wheel, behind the Pro guard', () => {
-  const src = read('src/pages/GradientGenerator.jsx')
-  assert.match(src, /import AngleWheel from/)
-  assert.match(src, /<AngleWheel[\s\S]*?onChange=\{\(v\) => \{ if \(v !== angle && guardEdit\(\)\) \{ beginEdit\('angle'\); setAngle\(v\) \} \}\}/)
-  assert.match(src, /<AngleWheel[\s\S]*?locked=\{editLocked\}/)
-  assert.doesNotMatch(src, /<ToolSlider[^>]*label="Angle"/)
-})
-
-test('the wheel and its number field keep a 44px floor on touch', () => {
-  const css = read('src/styles/pages/gradient.css')
-  // The sheet has several coarse-pointer blocks; read all of them, not just the first.
-  const coarse = css.split('@media (pointer: coarse)').slice(1).join('\n')
-  assert.match(coarse, /\.grd \.grd-wheel \{ width: 64px; height: 64px; \}/)
-  assert.match(coarse, /\.grd \.grd-angle-input \{[^}]*height: 44px/)
-})
-
-test('the wheel does not use transition: all', () => {
-  const css = read('src/styles/pages/gradient.css')
-  assert.doesNotMatch(css, /transition:\s*all/)
-})

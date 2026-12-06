@@ -12,15 +12,15 @@
 //   presetMatches skips the space check               -> "a different interpolation space"
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import fs from 'node:fs'
-import path from 'node:path'
 import { normaliseHex, newStopColour, presetMatches } from '../../src/utils/gradientEdit.js'
 import { mixHex, hexToRgb } from '../../src/utils/colors.js'
 import { hexToOklchRaw, oklchToHex, sampleStopsOklch } from '../../src/components/tool/oklch.js'
 
-const src = fs.readFileSync(path.join(process.cwd(), 'src/pages/GradientGenerator.jsx'), 'utf8').replace(/\r\n/g, '\n')
-const block = src.slice(src.indexOf('const PRESETS = ['), src.indexOf('\n]\n', src.indexOf('const PRESETS = [')) + 2)
-const PRESETS = new Function(`return ${block.replace('const PRESETS = ', '')}`)()
+// Two fixed looks, copied by hand so a change to the shipped presets cannot move these expectations.
+const PRESETS = [
+  { n: 'Indigo Night', type: 'Linear', angle: 160, space: 'oklch', stops: [{ color: '#0A0F2C', position: 0 }, { color: '#27348B', position: 55 }, { color: '#6E6BFF', position: 100 }] },
+  { n: 'Lilac Halo', type: 'Radial', angle: 90, space: 'oklch', stops: [{ color: '#F4F1FF', position: 0 }, { color: '#C9BEFF', position: 55 }, { color: '#8E7CF0', position: 100 }] },
+]
 const preset = (name) => PRESETS.find((p) => p.n === name)
 
 // ── hex text ────────────────────────────────────────────────────────────────
@@ -149,11 +149,4 @@ test('a preset with no space of its own (a palette preset) matches in either spa
   assert.equal(presetMatches(mine, lookOf(mine, { space: 'oklch' })), true)
   assert.equal(presetMatches(mine, lookOf(mine, { space: 'srgb' })), true)
   assert.equal(presetMatches(mine, lookOf(mine, { angle: 90 })), false)
-})
-
-test('the page uses these rules for the hex field, a new stop and the preset tile', () => {
-  assert.match(src, /import \{ normaliseHex, newStopColour, presetMatches \} from '\.\.\/utils\/gradientEdit'/)
-  assert.match(src, /newStopColour\(prev, pct, railSpace\)/)
-  assert.match(src, /presetMatches\(p, \{ type, angle, space, stops \}\)/)
-  assert.match(src, /Use a hex like #2F6BFF/)
 })

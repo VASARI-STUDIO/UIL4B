@@ -41,7 +41,8 @@ const BANNED_PHRASES = ['production-ready', 'like a creative director']
 // moved, so what is guarded now is that it stays gone and that no sentence
 // selling the tool grows back in its place.
 const NO_LEDE = [
-  { route: '/create/gradient', heading: 'Gradient', gone: 'Colour stops and where each one sits.' },
+  // The gradient page draws its own toolbar (.gu-tl-toolbar).
+  { route: '/create/gradient', heading: 'Gradient', gone: 'Colour stops and where each one sits.', bar: '.gu-tl-toolbar' },
   { route: '/create/tint', heading: 'Tint', gone: 'One base colour and one curve.' },
   { route: '/create/font-pair', heading: 'Font Pair', gone: 'Two families — one for headings, one for body. Every preview below is those two, together.' },
 ]
@@ -82,9 +83,10 @@ for (const t of NO_LEDE) {
     // POSITIVE CONTROL: the tool mounted, and its h1 is the toolbar label.
     const h1 = page.locator('h1')
     await expect(h1).toHaveText(t.heading)
-    await expect(page.locator('[data-tool-toolbar] h1')).toHaveCount(1)
+    const bar = t.bar || '[data-tool-toolbar]'
+    await expect(page.locator(`${bar} h1`)).toHaveCount(1)
     // No paragraph shares the toolbar with the label.
-    await expect(page.locator('[data-tool-toolbar] p')).toHaveCount(0)
+    await expect(page.locator(`${bar} p`)).toHaveCount(0)
     const body = await page.evaluate(() => document.body.innerText)
     expect(body.length, `${t.route} should have rendered real text`).toBeGreaterThan(200)
     expect(body, 'the old lede is gone').not.toContain(t.gone)

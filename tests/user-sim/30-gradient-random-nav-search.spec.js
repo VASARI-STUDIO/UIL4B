@@ -12,6 +12,7 @@
 // Random still reaches every type rather than getting stuck on linear.
 import { test, expect } from './base.js'
 import { go, watch } from './helpers.js'
+import { controls, openGradient, randomButton, showTab } from './gradient-controls.js'
 
 // ── 1 · the gradient randomiser ──────────────────────────────────────────────
 
@@ -33,26 +34,29 @@ test.describe('gradient randomiser weighting', () => {
   // that this page calls the weighted pickers rather than rolling its own. What
   // is left here is the one claim a browser is needed for and that no draw can
   // flip: every type is still reachable.
-  test('Random reaches every type', async ({ page }) => {
-    await go(page, '/create/gradient')
-    const random = page.getByRole('button', { name: 'Random', exact: true })
+  // On the use-first page a press keeps the type 70% of the time and otherwise draws one of the
+  // use's types (CSS only: Linear, Radial, Conic) at random, so Conic comes up on a press about
+  // one in ten. 80 presses miss it about one run in 20,000. The deck of twenty is retired
+  // with the old page.
+  test('the toolbar Random reaches every type', async ({ page }) => {
+    await openGradient(page, { use: 'css', type: 'linear' })
+    await showTab(page, 'Shape')
+    const random = randomButton(page)
     await expect(random).toBeVisible()
+    const typeGroup = controls(page).getByRole('group', { name: 'Type' })
 
     const seen = { Linear: 0, Radial: 0, Conic: 0 }
-    for (let i = 0; i < 20; i++) {
+    for (let i = 0; i < 80; i++) {
       await random.click()
-      const type = await page.evaluate(() => {
-        const on = document.querySelector('[aria-label="Gradient type"] .tl-pill.is-on')
-        return on?.textContent?.trim() || null
-      })
-      if (type && type in seen) seen[type]++
+      const type = await typeGroup.locator('[aria-pressed="true"]').first().textContent()
+      if (type && type.trim() in seen) seen[type.trim()]++
     }
 
     // The toggle was actually readable — without this, a selector that stopped
     // matching would make the exclusion check below vacuously true.
-    expect(Object.values(seen).reduce((a, b) => a + b, 0), 'no type could be read from the toggle').toBeGreaterThan(15)
+    expect(Object.values(seen).reduce((a, b) => a + b, 0), 'no type could be read from the toggle').toBeGreaterThan(70)
     for (const [type, n] of Object.entries(seen)) {
-      expect(n, `${type} never came up in 20 presses — the type deck deals all three in every 20`).toBeGreaterThan(0)
+      expect(n, `${type} never came up in 80 presses`).toBeGreaterThan(0)
     }
   })
 })

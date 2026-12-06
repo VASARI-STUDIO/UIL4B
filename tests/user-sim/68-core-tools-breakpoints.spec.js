@@ -18,6 +18,7 @@
 import { test, expect } from './base.js'
 import { go, watch, signIn } from './helpers.js'
 import { openPaletteTools, clickPaletteAction } from './palette-helpers.js'
+import { controls, openGradient, showTab, stopSwatch } from './gradient-controls.js'
 
 const IOS_UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1'
 
@@ -173,19 +174,26 @@ test.describe('a colour picker opened near the left edge stays on screen', () =>
   // asserting 'clamp' there would be asserting that the trigger stays crowded.
   for (const [route, trigger, what, align] of [
     ['/create/palette', '.plb-seedpick .cpk-trigger', 'the seed colour', 'start'],
-    ['/create/gradient', '.grd-stop-swatch', 'a gradient stop', null],
+    ['/create/gradient', null, 'a gradient stop', null],
   ]) {
     test(`${route} · the picker for ${what} at 320`, async ({ browser }) => {
       const { ctx, page } = await at(browser, 320)
       watch(page, `someone picking ${what} on a small phone`)
-      await go(page, route)
-      // A 320px toolbar keeps undo, Randomise, Extra tools and Save on its row; the
-      // seed chip is then the first row of the Extra tools sheet, and its picker
-      // opens from there.
-      if (route === '/create/palette' && !(await page.locator(trigger).first().isVisible())) {
-        await openPaletteTools(page)
+      if (route === '/create/gradient') {
+        // The stop's swatch is the shared picker's trigger, in the Colours tab of the phone sheet.
+        await openGradient(page)
+        await showTab(page, 'Colours')
+        await stopSwatch(page).click()
+      } else {
+        await go(page, route)
+        // A 320px toolbar keeps undo, Randomise, Extra tools and Save on its row; the
+        // seed chip is then the first row of the Extra tools sheet, and its picker
+        // opens from there.
+        if (!(await page.locator(trigger).first().isVisible())) {
+          await openPaletteTools(page)
+        }
+        await page.locator(trigger).filter({ visible: true }).first().click()
       }
-      await page.locator(trigger).filter({ visible: true }).first().click()
       const pop = page.locator('.cpk-pop')
       await expect(pop).toBeVisible()
       await settled(page, '.cpk-pop')
@@ -346,70 +354,59 @@ test('/create/font-pair · a long word typed into the headline stays whole at 32
 })
 
 test('/create/gradient · the CSS output wraps inside its well, with no sideways scroll, and never splits a hex value across two lines', async ({ browser }) => {
-  // `.ggn-css code{word-break:break-all}` once wrapped "#7C3AED" as "#7" /
-  // "C3AED" — one colour reading as two. The well now holds the CSS in a fixed
-  // 152px box with `white-space:pre-wrap; overflow-wrap:anywhere`: a long
-  // declaration (twelve stops is one very long line) wraps at its spaces and
-  // scrolls UP AND DOWN inside the box, never sideways. Wrapping at spaces
-  // means a "#RRGGBB" token moves to the next line whole; `anywhere` only
-  // breaks a token that is wider than the whole line, which a hex is not.
+  // A code well that breaks anywhere once wrapped "#7C3AED" as "#7" / "C3AED": one colour
+  // reading as two. The well holds the CSS with `white-space: pre-wrap`: a long
+  // declaration (eight stops is the longest a use takes) wraps at its spaces and
+  // scrolls up and down inside the box, never sideways. Wrapping at spaces
+  // means a "#RRGGBB" token moves to the next line whole.
   //
-  // So the contract measured here, at 390 (narrowest phone) and 1097, with a
-  // twelve-stop gradient: the well does not scroll sideways, the CSS really
+  // So the contract measured here, at 390 (narrowest phone) and 1097, with an
+  // eight-stop gradient: the well does not scroll sideways, the CSS really
   // does wrap (positive control, or "no split" is trivially true), and each
   // hex token, measured on its own with a Range, sits on a single line.
   //
-  // MUTATION: set `word-break:break-all` on .grd-code-text — hex tokens split
-  // and this goes red naming them. Put `white-space:pre; overflow-x:auto`
-  // back — the well scrolls sideways and the wrap control goes red.
+  // MUTATION: set `word-break:break-all` on .gu-code (it is there now: see the report) and hex
+  // tokens split and this goes red naming them. Put `white-space:pre; overflow-x:auto`
+  // on it — the well scrolls sideways and the wrap control goes red.
   test.setTimeout(90_000)
+  const EIGHT = '1F4B8E-0_2A6FB0-14_3FA9A0-28_5BC0A4-43_8FD3A8-57_C7E2A2-71_F4C430-86_E07A5F-100'
   const failures = []
   for (const width of [390, 1097]) {
     const { ctx, page } = await at(browser, width)
     watch(page, `a developer reading the gradient's CSS at ${width}px`)
-    await go(page, '/create/gradient')
-    const panel = page.getByRole('complementary', { name: 'Gradient controls' })
-    const add = panel.getByRole('button', { name: /^Add a stop$/ })
-    // Grow the ramp to twelve stops so the declaration is as long as it gets.
-    while ((await page.locator('.grd-stop').count()) < 12) {
-      const before = await page.locator('.grd-stop').count()
-      await add.click()
-      await expect(page.locator('.grd-stop')).toHaveCount(before + 1)
-    }
-    const code = page.locator('.grd-code-text code')
+    await openGradient(page, { use: 'css', stops: EIGHT })
+    await showTab(page, 'Export')
+    const code = controls(page).locator('.gu-code')
     await expect(code).toContainText('gradient(')
     await code.scrollIntoViewIfNeeded()
     await settle(page)
-    const m = await page.locator('.grd-code-text').evaluate((el) => {
+    const m = await code.evaluate((el) => {
       const cs = getComputedStyle(el)
-      const codeEl = el.querySelector('code')
-      const lineH = parseFloat(cs.lineHeight)
       // Every "#RRGGBB" (and 3 or 8 digit) token, measured on its own: how many
       // distinct line tops do its glyph boxes sit on?
       const hexes = []
-      const walker = document.createTreeWalker(codeEl, NodeFilter.SHOW_TEXT)
+      const tops = (r) => new Set([...r.getClientRects()].filter((q) => q.width > 0).map((q) => Math.round(q.top)))
+      const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT)
       let node
+      let allLines = 0
       while ((node = walker.nextNode())) {
+        const whole = document.createRange()
+        whole.selectNodeContents(node)
+        allLines = Math.max(allLines, tops(whole).size)
         const re = /#[0-9A-Fa-f]{3,8}\b/g
         let t
         while ((t = re.exec(node.nodeValue))) {
           const r = document.createRange()
           r.setStart(node, t.index); r.setEnd(node, t.index + t[0].length)
-          const tops = new Set([...r.getClientRects()].filter((q) => q.width > 0).map((q) => Math.round(q.top)))
-          hexes.push({ text: t[0], lines: tops.size })
+          hexes.push({ text: t[0], lines: tops(r).size })
         }
       }
-      return {
-        whiteSpace: cs.whiteSpace,
-        sidewaysScroll: el.scrollWidth > el.clientWidth + 1,
-        lines: Math.round(codeEl.getBoundingClientRect().height / lineH),
-        hexes,
-      }
+      return { whiteSpace: cs.whiteSpace, sidewaysScroll: el.scrollWidth > el.clientWidth + 1, lines: allLines, hexes }
     })
     await ctx.close()
-    // POSITIVE CONTROLS: twelve stops put twelve colours in the declaration,
+    // POSITIVE CONTROLS: eight stops put eight colours in the declaration,
     // and that declaration is too long for one line, so the wrap is real.
-    expect(m.hexes.length, `${width}px: hex tokens measured`).toBeGreaterThanOrEqual(12)
+    expect(m.hexes.length, `${width}px: hex tokens measured`).toBeGreaterThanOrEqual(8)
     expect(m.lines, `${width}px: the declaration is longer than one line of the well, so wrapping is exercised`).toBeGreaterThan(1)
     // THE CONTRACT.
     expect(m.whiteSpace, `${width}px: the CSS wraps rather than running on`).toBe('pre-wrap')
@@ -420,35 +417,44 @@ test('/create/gradient · the CSS output wraps inside its well, with no sideways
   expect(failures, `hex values broken across lines:\n  ${failures.join('\n  ')}`).toEqual([])
 })
 
-test('/create/gradient · a saved project’s preset meta line is not truncated at 1280 and 1440', async ({ browser }) => {
-  // Saved palettes used to be separate import cards whose "Saved project ·
-  // 3 colours" line was cut to "…" at every desktop width. On the drawn screen
-  // they lead the preset strip (named after the project, D:703-713); a long
-  // NAME may ellipsis, the "N stops" meta beside it may not.
+test('/create/gradient · a project palette\u2019s tiles are named in full at 1280 and 1440', async ({ browser }) => {
+  // The old page listed each saved project as its own preset card whose "N stops" meta line
+  // was once cut to "…"; this page has one palette (the open project's) and draws it as the
+  // "From your palette" tiles of Start from. The same promise is kept for what a person sees
+  // there: each tile is named in full for assistive tech and sits whole inside the panel, with
+  // a long project name seeded behind it.
   //
-  // MUTATION: give .grd-preset-meta `overflow:hidden;text-overflow:ellipsis;
-  // max-width:20px` — both widths report the meta wider than its box.
+  // MUTATION: give .gu-tile `width:20px` in gradient-use.css — the tiles leave the panel and this goes red.
   test.setTimeout(60_000)
   const failures = []
   for (const width of [1280, 1440]) {
     const { ctx, page } = await at(browser, width)
     watch(page, `a designer starting a gradient from a saved palette at ${width}px`)
     await signIn(page, { plan: 'free', projects: [projectRecord('p-long', LONG_NAME), projectRecord('p2', 'Short')] })
-    await go(page, '/create/gradient')
-    const mine = page.locator('.grd-preset--mine')
-    await expect(mine.first()).toBeVisible()
-    await mine.first().scrollIntoViewIfNeeded()
+    await page.addInitScript(() => {
+      localStorage.setItem('vs-current-design', JSON.stringify({ palette: { base: '#C0392B', harmony: 'auto', extraColors: [], activeIdx: 0, colors: ['#C0392B', '#2E7D32'] } }))
+    })
+    await openGradient(page)
+    const group = controls(page).locator('.gu-set').filter({ has: page.getByText('From your palette', { exact: true }) })
+    const tiles = group.locator('.gu-tile')
+    await expect(tiles.first()).toBeVisible()
+    await tiles.first().scrollIntoViewIfNeeded()
     await settle(page)
-    const m = await page.evaluate(() => [...document.querySelectorAll('.grd-preset--mine .grd-preset-meta')]
-      .map((el) => ({ text: el.textContent, over: el.scrollWidth - el.clientWidth })))
+    const m = await tiles.evaluateAll((els) => {
+      const panel = els[0].closest('.gu-panel').getBoundingClientRect()
+      return els.map((el) => {
+        const r = el.getBoundingClientRect()
+        return { name: el.textContent.trim(), inside: r.left >= panel.left - 1 && r.right <= panel.right + 1 }
+      })
+    })
     await ctx.close()
-    expect(m.length, 'both seeded projects are offered').toBe(2)
+    if (m.length !== 2) failures.push(`${width}px: expected the two palette tiles, found ${m.length}`)
     for (const x of m) {
-      if (!/stops/.test(x.text)) failures.push(`${width}px: meta reads "${x.text}"`)
-      if (x.over > 0) failures.push(`${width}px: "${x.text}" is ${x.over}px wider than its box`)
+      if (!/^(Primary to 300|Primary to secondary)$/.test(x.name)) failures.push(`${width}px: a tile reads "${x.name}"`)
+      if (!x.inside) failures.push(`${width}px: "${x.name}" runs outside the panel`)
     }
   }
-  expect(failures, `meta lines truncated:\n  ${failures.join('\n  ')}`).toEqual([])
+  expect(failures, `palette tiles cut or outside the panel:\n  ${failures.join('\n  ')}`).toEqual([])
 })
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -565,60 +571,68 @@ for (const theme of ['light', 'dark']) {
 }
 
 test('/create/gradient · the code well’s Copy button does not fade on hover', async ({ browser }) => {
-  // `.ggn-copy:hover{opacity:.75}` took the 11.5px link from 5.8:1 to 3.64:1
-  // (light) and 3.71:1 (dark) exactly when it is being read. Hover is an
-  // underline now.
+  // A faded hover took the Copy link from 5.8:1 to 3.64:1 exactly when it is being
+  // read. The panel's Copy CSS button keeps its ink while hovered.
   //
-  // MUTATION: restore `opacity:.75` on the hover — fails at 3.64.
+  // MUTATION: give `.gu-panel-foot .gu-tl-btn--accent:hover` an `opacity:.6` — the hovered ratio falls under 4.5.
   const { ctx, page } = await at(browser, 1440)
   watch(page, 'a developer copying the gradient CSS')
-  await go(page, '/create/gradient')
-  const copy = page.locator('.grd-copy').first()
+  await openGradient(page, { use: 'hero' })
+  // The code well's Copy CSS button sits in the panel foot.
+  const COPY = '.gu-panel-foot .gu-tl-btn--accent'
+  const copy = page.locator(COPY).first()
   await copy.scrollIntoViewIfNeeded()
-  await hoverSettled(page, copy, '.grd-copy')
-  const m = await page.evaluate(contrastOf, '.grd-copy')
+  await hoverSettled(page, copy, COPY)
+  const m = await page.evaluate(contrastOf, COPY)
   await ctx.close()
   expect(m.text).toMatch(/copy/i)
   expect(m.ratio, `hovered Copy: rgb(${m.ink}) on rgb(${m.bg})`).toBeGreaterThanOrEqual(4.5)
 })
 
-test('/create/gradient · the preset grid, Explore panel and angle wheel stay inside the page at every width', async ({ browser }) => {
-  // The preset section is a wrapping grid and the Explore panel two columns that
-  // stack under 768px; the wheel row (dial, number field, lock) must share a
-  // 320px column. None may push the page sideways or sit past its own box.
+test('/create/gradient · the Start from tiles, palette strip and angle dial stay inside the page at every width', async ({ browser }) => {
+  // The Start from tiles are a four-column grid, the palette strip a row of chips and the
+  // angle row (dial, number field) must share a 320px column. None may push the page
+  // sideways or sit past its own box.
   //
-  // MUTATION: give .grd-explore-taste `grid-template-columns: repeat(3, 200px)`
-  // or .grd-preset-grid `grid-template-columns: repeat(6, 200px)` — the narrow
-  // widths report the section wider than the page.
+  // MUTATION: give .gu-tiles `grid-template-columns: repeat(6, 200px)` — the narrow
+  // widths report the grid wider than the page.
   test.setTimeout(90_000)
   const failures = []
   for (const width of [320, 390, 768, 1024, 1440]) {
     const { ctx, page } = await at(browser, width)
     watch(page, `a designer on /create/gradient at ${width}px`)
-    await go(page, '/create/gradient')
-    await expect(page.locator('.grd-preset-grid')).toBeVisible()
+    await openGradient(page, { use: 'hero' })
+    await showTab(page, 'Colours')
+    await expect(controls(page).locator('.gu-tiles').first()).toBeVisible()
     await settle(page)
-    const m = await page.evaluate(() => {
+    const measure = () => page.evaluate(() => {
       const vw = document.documentElement.clientWidth
       const past = (sel) => [...document.querySelectorAll(sel)]
         .map((el) => ({ sel, right: Math.round(el.getBoundingClientRect().right), left: Math.round(el.getBoundingClientRect().left) }))
         .filter((b) => b.right > vw + 1 || b.left < -1)
+      const grid = document.querySelector('.gu-tiles')
       return {
         vw,
         scroll: document.documentElement.scrollWidth,
-        tiles: document.querySelectorAll('.grd-preset').length,
-        explore: document.querySelectorAll('.grd-explore').length,
-        wheel: document.querySelectorAll('.grd-wheel').length,
-        gridScrolls: (() => { const g = document.querySelector('.grd-preset-grid'); return g.scrollWidth - g.clientWidth })(),
-        outside: [...past('.grd-preset'), ...past('.grd-explore'), ...past('.grd-explore-chip'), ...past('.grd-wheel'), ...past('.grd-angle-input')],
+        tiles: document.querySelectorAll('.gu-tile').length,
+        chips: document.querySelectorAll('.gu-chip').length,
+        // On a phone the Shape tab unmounts the tiles; the Colours measure reads the grid.
+        gridScrolls: grid ? grid.scrollWidth - grid.clientWidth : 0,
+        outside: [...past('.gu-tile'), ...past('.gu-chip'), ...past('.gu-dial'), ...past('.gu-field--num')],
       }
     })
+    const colours = await measure()
+    await showTab(page, 'Shape')
+    const shape = await page.evaluate(() => ({ dial: document.querySelectorAll('.gu-dial').length, num: document.querySelectorAll('.gu-field--num').length }))
+    const after = await measure()
     await ctx.close()
     // POSITIVE CONTROL: the pieces were really measured.
-    if (m.tiles < 8 || m.explore !== 1 || m.wheel !== 1) failures.push(`${width}px: measured ${m.tiles} presets, ${m.explore} explore panel(s), ${m.wheel} wheel(s)`)
-    if (m.scroll > m.vw) failures.push(`${width}px: the page scrolls sideways (${m.scroll} > ${m.vw})`)
-    if (m.gridScrolls > 0) failures.push(`${width}px: the preset grid scrolls by ${m.gridScrolls}px`)
-    for (const o of m.outside) failures.push(`${width}px: ${o.sel} spans ${o.left}-${o.right} of ${m.vw}`)
+    if (colours.tiles < 4 || colours.chips < 9 || shape.dial !== 1 || shape.num < 1) failures.push(`${width}px: measured ${colours.tiles} tiles, ${colours.chips} chips, ${shape.dial} dial(s), ${shape.num} number field(s)`)
+    for (const m of [colours, after]) {
+      if (m.scroll > m.vw) failures.push(`${width}px: the page scrolls sideways (${m.scroll} > ${m.vw})`)
+      if (m.gridScrolls > 0) failures.push(`${width}px: the tile grid scrolls by ${m.gridScrolls}px`)
+    }
+    for (const o of [...colours.outside, ...after.outside]) failures.push(`${width}px: ${o.sel} spans ${o.left}-${o.right} of ${colours.vw}`)
   }
   expect(failures, `gradient page overflow:\n  ${failures.join('\n  ')}`).toEqual([])
 })

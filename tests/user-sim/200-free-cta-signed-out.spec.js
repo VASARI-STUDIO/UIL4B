@@ -32,14 +32,22 @@ async function assertOpened(page, tool, how) {
   await expect(page.locator(WALL), `${label} showed the sign-in wall`).toHaveCount(0)
 }
 
+// Tools with their own toolbar name their primary action here, with what it must open.
+// The gradient page's Export opens the Export dialog; its Save asks for an account by design.
+const OWN_PRIMARY = {
+  gradient: { button: (page) => page.locator('#main').getByRole('button', { name: 'Export', exact: true }), opens: (page) => page.getByRole('dialog', { name: 'Export' }) },
+}
+
 async function pressPrimary(page, tool) {
-  const primary = page.locator('.tl-primary, [data-tl-dock]').getByRole('button').first()
+  const own = OWN_PRIMARY[tool.id]
+  const primary = own ? own.button(page) : page.locator('.tl-primary, [data-tl-dock]').getByRole('button').first()
   if (!(await primary.count())) return false
   await expect(primary, `${tool.label}'s primary action is not usable`).toBeEnabled()
   page.once('filechooser', () => {})
   await primary.click()
   await page.waitForTimeout(400)
   await expect(page.locator(WALL), `${tool.label}'s primary action showed the sign-in wall`).toHaveCount(0)
+  if (own) await expect(own.opens(page), `${tool.label}'s primary action did not open what it names`).toBeVisible()
   return true
 }
 

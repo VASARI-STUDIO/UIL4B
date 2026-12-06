@@ -42,7 +42,7 @@ function blocksFor(sel, source = css) {
 const KEEP = {
   // colour swatches and swatch triggers: the sample is the control (a Contrast Checker swatch is the
   // colour chip with its role name under it, in one 10px-cornered target)
-  swatch: ['cc-swatch', 'cpk-trigger', 'cpk-dropper', 'cpk-swatch', 'cpk-preset', 'grd-stop-swatch', 'emoji-skin-btn', 'tt-cell', 'tt-note', 'uh-card-pick', 'emoji-cell',
+  swatch: ['cc-swatch', 'cpk-trigger', 'cpk-dropper', 'cpk-swatch', 'cpk-preset', 'emoji-skin-btn', 'tt-cell', 'tt-note', 'uh-card-pick', 'emoji-cell',
     // the Spectrum page's two contrast swatches: tap to step each colour through the ramp
     'mk-swatch'],
   // rows in a menu, list or popover
@@ -59,8 +59,8 @@ const KEEP = {
     'pvd-chip', 'pvd-more',
     // semantic colour page: accordion and disclosure rows, and a menu row
     'stc-rb-toggle', 'stc-pt-toggle', 'stc-mi',
-    // the Gradient Generator's stop list: the select area of a stop row
-    'grd-stop-select',
+    // the gradient page's rows: a use in the left list, a menu row, and an export format choice, each an 8px list row
+    'gu-use', 'gu-mrow', 'gu-fmt',
     // the shared menu's rows (8px in the popover, 12px in the phone sheet) and the sheet's separate Cancel block (16px, a row-sized block)
     'v3m-i', 'v3m-cancel',
     // a nearest-colour row (swatch, name, closeness): a list row at 8px, like its loading, locked and failed siblings
@@ -100,8 +100,6 @@ const KEEP = {
     'ied-cell-s', 'ied-tile', 'ied-sim', 'ied-sty-tile', 'ied-jb', 'ied-mx-cell',
     // an export template choice without a thumbnail is a bordered card holding its name and description
     'exp-tpl-tile',
-    // a Gradient Generator preset is a tile: swatch, name and use, in one bordered card
-    'grd-preset',
     // a Contrast Checker legend chip is a tile of three lines (test name, threshold, pass or fail), like cc-pair
     'cc-lg-chip',
     // a locked prompt card: a button (signed-out) or a link (Pro) drawn as the card it stands in for
@@ -129,9 +127,7 @@ const KEEP = {
   // underline and folder tabs, and the phone tab bar's items
   tab: ['pl-tab', 'fdx-tab', 'pnav-tab'],
   // a segment inside a tray of segments: the tray carries the outer shape, each segment its own inner radius
-  segment: ['hx-seg',
-    // the Gradient Generator's Preview place and Fill style trays: each option is a 7px segment inside the tray's 10px outer corner
-    'grd-ctx-opt'],
+  segment: ['hx-seg'],
   // the two halves of one split button: together they draw a single pill, so each keeps its
   // outer corners round and squares the edge where they meet (.ied-ft .dl-main / .dl-more)
   split: ['dl-main', 'dl-more'],

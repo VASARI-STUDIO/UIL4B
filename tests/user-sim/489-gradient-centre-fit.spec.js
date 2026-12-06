@@ -1,23 +1,21 @@
 // /create/gradient: the centre controls fit every screen. On a phone Conic's X and Y
-// fields share the angle row and stay on screen; the centre dot shows a clear focus
-// ring; from 768 to 1279 switching type never changes the geometry bar's height.
+// fields sit on screen in the Shape tab and take a typed value, and the centre dot shows
+// a clear focus ring when it is reached with the keyboard.
+//
+// The old page's "geometry bar keeps its height from 768 to 1279 when the type changes"
+// pinned a bar this page does not have; the page-level version (the stage and rail stay
+// put when the type changes) is in 165-gradient-stable-height.spec.js.
 //
 // MUTATIONS (each turns the tests named red):
-//   gradient.css: delete the "Conic on a phone" block          -> "Conic's X and Y fields sit on screen ..."
-//   gradient.css: focus-visible back to a 2px outline only      -> "the centre dot draws an ink ring ..."
-//   gradient.css: delete the 768 to 1279 min-height blocks      -> "switching type keeps the geometry bar ..."
+//   gradient-use.css: `.gu-field--num` given a fixed 200px width on a phone -> "Conic's X and Y fields sit on screen ..."
+//   gradient-use.css: delete `.gu-cdot:focus-visible{outline:2px solid ...}` (line 351) -> "the centre dot draws a 2px ring ..."
 import { test, expect } from './base.js'
-import { go, watch } from './helpers.js'
-import { openGeometry } from './gradient-controls.js'
+import { watch } from './helpers.js'
+import { controls, openGradient, showTab } from './gradient-controls.js'
 
-const ROUTE = '/create/gradient'
-const stops = 'gs=1F4B8E-0_3FA9A0-100'
-const LINEAR = `${ROUTE}?${stops}&gt=linear&ga=135&gi=srgb&src=link`
-const CONIC = `${ROUTE}?${stops}&gt=conic&ga=90&gi=srgb&src=link`
-const RADIAL = `${ROUTE}?${stops}&gt=radial&ga=0&gi=srgb&src=link`
-
-const fieldX = (page) => page.getByRole('spinbutton', { name: 'Gradient centre X, percent' })
-const fieldY = (page) => page.getByRole('spinbutton', { name: 'Gradient centre Y, percent' })
+const fieldX = (page) => controls(page).getByRole('spinbutton', { name: 'Centre across, percent' })
+const fieldY = (page) => controls(page).getByRole('spinbutton', { name: 'Centre down, percent' })
+const dot = (page) => page.getByRole('slider', { name: /^Centre of the gradient/ })
 
 for (const w of [320, 390]) {
   test.describe(`Conic centre on a ${w}px phone`, () => {
@@ -25,8 +23,8 @@ for (const w of [320, 390]) {
 
     test("Conic's X and Y fields sit on screen and take a typed value", async ({ page }) => {
       watch(page, 'designer setting a conic centre on a phone')
-      await go(page, CONIC)
-      await openGeometry(page)
+      await openGradient(page, { use: 'css', type: 'conic', angle: 90 })
+      await showTab(page, 'Shape')
       for (const f of [fieldX(page), fieldY(page)]) {
         await expect(f).toBeVisible()
         const box = await f.boundingBox()
@@ -34,8 +32,7 @@ for (const w of [320, 390]) {
         expect(box.x + box.width, 'field ends on screen').toBeLessThanOrEqual(w)
       }
       await fieldY(page).fill('30')
-      await fieldY(page).press('Enter')
-      await expect(page.locator('.grd-centre-dot')).toHaveAttribute('aria-label', 'Gradient centre: 50% across, 30% down')
+      await expect(dot(page)).toHaveAttribute('aria-valuetext', '50 percent across, 30 percent down')
     })
   })
 }
@@ -43,51 +40,22 @@ for (const w of [320, 390]) {
 test.describe('centre dot focus', () => {
   test.use({ viewport: { width: 1440, height: 900 }, colorScheme: 'light' })
 
-  test('the centre dot draws an ink ring between two surface rings on keyboard focus', async ({ page }) => {
+  test('the centre dot draws a 2px ring on keyboard focus', async ({ page }) => {
     watch(page, 'keyboard designer finding the centre dot')
-    await go(page, RADIAL)
-    const dot = page.locator('.grd-centre-dot')
-    await expect(dot).toBeVisible()
+    await openGradient(page, { use: 'css', type: 'radial', angle: 0 })
+    await expect(dot(page)).toBeVisible()
     // Reach it from the previous focusable element with Tab, so :focus-visible applies.
-    await dot.evaluate((el) => {
+    await dot(page).evaluate((el) => {
       const all = [...document.querySelectorAll('button, [href], input, [tabindex]:not([tabindex="-1"])')]
       all[all.indexOf(el) - 1]?.focus()
     })
     await page.keyboard.press('Tab')
-    const s = await dot.evaluate((el) => ({ focused: el.matches(':focus-visible'), shadow: getComputedStyle(el).boxShadow }))
+    const s = await dot(page).evaluate((el) => {
+      const cs = getComputedStyle(el)
+      return { focused: el.matches(':focus-visible'), width: cs.outlineWidth, style: cs.outlineStyle }
+    })
     expect(s.focused).toBe(true)
-    const rings = (s.shadow.match(/0px 0px 0px [1-9]/g) || []).length
-    expect(rings, `three spread rings in "${s.shadow}"`).toBeGreaterThanOrEqual(3)
+    expect(s.style).toBe('solid')
+    expect(s.width).toBe('2px')
   })
 })
-
-const BANDS = [
-  { w: 900, h: 900, touch: false },
-  { w: 1024, h: 768, touch: false },
-  { w: 1100, h: 900, touch: false },
-  { w: 1200, h: 900, touch: false },
-  { w: 1024, h: 1366, touch: true },
-]
-
-for (const b of BANDS) {
-  test.describe(`geometry bar at ${b.w}px${b.touch ? ' (touch)' : ''}`, () => {
-    test.use({ viewport: { width: b.w, height: b.h }, hasTouch: b.touch, reducedMotion: 'reduce' })
-
-    test('switching type keeps the geometry bar and the canvas still', async ({ page }) => {
-      watch(page, 'designer switching gradient type on a tablet')
-      await go(page, LINEAR)
-      const geo = page.locator('.grd-geometry-bar .grd-geo')
-      await expect(geo).toBeVisible()
-      const measure = () => page.evaluate(() => ({
-        geo: Math.round(document.querySelector('.grd-geometry-bar .grd-geo').getBoundingClientRect().height),
-        page: document.documentElement.scrollHeight,
-      }))
-      const start = await measure()
-      for (const type of ['Radial', 'Conic', 'Linear']) {
-        await page.getByRole('group', { name: 'Gradient type' }).getByRole('button', { name: type, exact: true }).click()
-        await expect(page.getByRole('group', { name: 'Gradient type' }).getByRole('button', { name: type, exact: true })).toHaveAttribute('aria-pressed', 'true')
-        expect(await measure(), `after ${type}`).toEqual(start)
-      }
-    })
-  })
-}
