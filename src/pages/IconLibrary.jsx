@@ -1,3 +1,7 @@
+import ToolPreview from '../components/tool-previews/ToolPreview.jsx'
+import IconScenes from '../components/tool-previews/icon/Scenes.jsx'
+import { uses as iconUses } from '../components/tool-previews/icon/uses.js'
+import { iconJsx, iconPreviewSvg } from '../components/tool-previews/icon/exports.js'
 import MenuSelect from '../components/tool/MenuSelect'
 import { useState, useCallback, useRef, useEffect, useLayoutEffect, useMemo, useId, memo, Fragment } from 'react'
 import { flushSync, createPortal } from 'react-dom'
@@ -1760,6 +1764,7 @@ function IconCustomizer({ icon, addMode, isPro, planKnown, saveLimit = Infinity,
 
   const [pasted, setPasted] = useState(null)      // { svg, isStroke } for add-mode
   const [pasteText, setPasteText] = useState('')
+  const [previewUse, setPreviewUse] = useState('toolbar')
   const [pasteErr, setPasteErr] = useState(false)
 
   const activeIcon = useMemo(() => {
@@ -2106,6 +2111,8 @@ function IconCustomizer({ icon, addMode, isPro, planKnown, saveLimit = Infinity,
       if (document.querySelector('.ied')) return
       // Still the icon it opened on: back to whatever opened it. Swapped through Similar: the
       // cell of the icon now open, else whatever opened the editor.
+      // The ref is intentionally read at close, after any Similar selection.
+      // eslint-disable-next-line react-hooks/exhaustive-deps
       const openedOn = openerRef?.current?.key
       const live = opener?.isConnected ? opener : null
       const target = openedOn && openedOn === iconCellKey(icon || {}) ? (live || findIconCell(icon)) : (findIconCell(icon) || live)
@@ -2307,6 +2314,7 @@ function IconCustomizer({ icon, addMode, isPro, planKnown, saveLimit = Infinity,
     () => serializeCustomizedSvg(baseSvgText, { size, color: (!isColoredPack && color) || undefined, stroke, isStroke, absStroke, cap, join, rotate, flipH, flipV }),
     [baseSvgText, size, color, isColoredPack, stroke, isStroke, absStroke, cap, join, rotate, flipH, flipV],
   )
+  const previewProofSrc = useMemo(() => svgToDataUri(iconPreviewSvg(serializedOutput, themeInk)), [serializedOutput, themeInk])
   // "Copied!" describes the markup that was copied: it shows only while the output is still that markup.
   const copied = copiedMark && copiedMark.out === serializedOutput ? copiedMark.kind : ''
   const setCopied = (kind) => setCopiedMark(kind ? { kind, out: serializedOutput } : null)
@@ -2420,31 +2428,34 @@ function IconCustomizer({ icon, addMode, isPro, planKnown, saveLimit = Infinity,
   // an <img> that paints before that markup arrives, so these wait for it (their
   // buttons are disabled meanwhile) rather than send an empty string.
   const handleCopySvg = async () => {
-    if (!baseSvgText) return
-    if (copyLimitReached(isPro)) { showProGate('copies'); return }
+    if (!baseSvgText) return false
+    if (copyLimitReached(isPro)) { showProGate('copies'); return { cancelled: true } }
     // Written here, with the textarea fallback for a browser without the Clipboard API, and
     // the app's `onCopy` told it is written so it only raises the toast: one write per press.
     // When this write fails, `onCopy` gets its own try, and says why if that fails too.
     let ok = await writeClipboard(serializedOutput)
     if (ok) onCopy?.(serializedOutput, { written: true })
     else if (onCopy) ok = (await onCopy(serializedOutput)) === true
-    if (!ok) return
+    if (!ok) return false
     if (!isPro) { bumpCopyCount(); setCopiesUsed(readCopyCount()) }
     trackIconCopy(activeIcon?.pack || null, activeIcon?.name || 'icon')
     setCopied('svg')
     setTimeout(() => setCopied(''), 2000)
     addRecentIcon(recentPayload(activeIcon), 'copy')
+    return true
   }
 
-  const handleCopyCode = async () => {
-    if (!baseSvgText) return
-    if (copyLimitReached(isPro)) { showProGate('copies'); return }
-    const ok = await writeClipboard(serializedOutput)
-    if (!ok) return
+  const handleCopyCode = async (format = 'svg') => {
+    if (!baseSvgText) return false
+    if (copyLimitReached(isPro)) { showProGate('copies'); return { cancelled: true } }
+    const text = format === 'jsx' ? iconJsx(serializedOutput) : serializedOutput
+    const ok = await writeClipboard(text)
+    if (!ok) return false
     if (!isPro) { bumpCopyCount(); setCopiesUsed(readCopyCount()) }
     trackIconCopy(activeIcon?.pack || null, activeIcon?.name || 'icon')
     setCopied('code')
     setTimeout(() => setCopied(''), 2000)
+    return true
   }
 
   // Copying the SVG stays free; taking the FILE needs a free account.
@@ -2830,6 +2841,7 @@ function IconCustomizer({ icon, addMode, isPro, planKnown, saveLimit = Infinity,
   const fileName = downloadFileName(activeIcon?.name, exportFormat)
   // The one export size the stage caption and the file chip both read: the PNG scale when a PNG is chosen.
   const exportPx = exportFormat.kind === 'png' ? exportFormat.px : size
+  const previewPng = exportFormat.kind === 'png' ? exportFormat : effectiveFormat('png1', size)
   const customRowEl = (
     <div className="ied-cus" ref={sizeRowRef}>
       <div className="ied-cus-in">
@@ -2997,6 +3009,30 @@ function IconCustomizer({ icon, addMode, isPro, planKnown, saveLimit = Infinity,
               </div>
             </div>
 
+            </div>
+
+            <div className="tpi-preview">
+              <ToolPreview toolId="icon" uses={iconUses} activeUseId={previewUse} onUseChange={setPreviewUse}
+                model={{ svg: serializedOutput, ink: themeInk, size, name: activeIcon.name }}
+                renderScene={(use, model) => baseSvgText ? <IconScenes use={use} model={model} /> : <div role="status"><p>{loadErr ? 'Icon preview could not load.' : 'Loading icon preview.'}</p>{loadErr && <button type="button" onClick={retryLoad}>Retry icon preview</button>}</div>}
+                action={{
+                  label: { toolbar: 'Copy SVG', navigation: 'Copy JSX', feature: 'Download SVG', pixels: 'Download PNG' }[previewUse],
+                  description: previewUse === 'pixels' ? `PNG ${previewPng.px} x ${previewPng.px}px. Existing account and Pro requirements apply.` : 'Edited still icon only, using the existing export permissions.',
+                  ready: Boolean(baseSvgText && serializedOutput),
+                  callback: async () => {
+                    if (previewUse === 'toolbar') return handleCopySvg()
+                    if (previewUse === 'navigation') return handleCopyCode('jsx')
+                    const result = await handleDownload(previewUse === 'feature' ? effectiveFormat('svg', size) : previewPng)
+                    return result.status === 'done' ? true : result.status === 'failed' ? false : { cancelled: true }
+                  },
+                }}
+              />
+              {previewUse === 'pixels' && <>
+                <p>Artwork at {size}px inside a square proof board. PNG: {previewPng.px} x {previewPng.px}px. Scroll or inspect at logical size if the artwork exceeds the board.</p>
+                <div className="tpi-checks" aria-label="Small size checks">
+                  {[16, 24, 32].map(px => <figure key={px}><img src={previewProofSrc} width={px} height={px} alt={`${activeIcon.name} at ${px}px`} /><figcaption>{px}px</figcaption></figure>)}
+                </div>
+              </>}
             </div>
 
             {/* The export size: chips for the presets and Custom (a Pro control for Free), and the

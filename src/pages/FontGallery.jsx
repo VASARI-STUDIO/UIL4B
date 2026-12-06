@@ -1341,6 +1341,7 @@ export default function FontGallery({ onCopy, toast }) {
       {selected && (
         <FontDetailDialog
           font={selected}
+          previewSize={sizeOverride}
           previewText={previewText}
           categoryLabel={sentence(catWord(selected.category))}
           layout={mode}

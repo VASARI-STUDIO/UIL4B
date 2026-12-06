@@ -12,6 +12,10 @@ import { formatCodePoints, htmlEntity, formatShortcode, displayName, lookupEmoji
 import { getLoadedEmojiIndex, loadEmojiIndex } from '../../data/emojiIndexLoader'
 import { getLoadedEmojiShortcodes, loadEmojiShortcodes } from '../../data/emojiShortcodesLoader'
 import EmojiStyles from './EmojiStyles'
+import ToolPreview from '../tool-previews/ToolPreview'
+import { uses } from '../tool-previews/emoji/uses'
+import EmojiScene from '../tool-previews/emoji/Scenes'
+import '../tool-previews/emoji/preview.css'
 
 // The Emoji Library's detail dialog: one emoji, large, with every way of
 // writing it down and a copy button beside each, and a Styles row showing it
@@ -98,6 +102,8 @@ export default function EmojiDetailDialog({ emoji, tone: pageTone, onClose, onCo
   const hasTone = TONE_EMOJI.has(emoji)
   // The dialog opens on the page's tone and then keeps its own: choosing one
   // here describes this emoji and leaves the grid behind it alone.
+  const [activeUse, setActiveUse] = useState('message')
+  const [headingText, setHeadingText] = useState('Save your ideas')
   const [tone, setTone] = useState(hasTone ? pageTone : '')
   const [index, setIndex] = useState(getLoadedEmojiIndex)
   const [codes, setCodes] = useState(getLoadedEmojiShortcodes)
@@ -132,11 +138,12 @@ export default function EmojiDetailDialog({ emoji, tone: pageTone, onClose, onCo
   const heroArt = exportPrefix ? art[exportPrefix] : ''
 
   const copy = useCallback((key, text) => {
-    Promise.resolve(onCopy(text)).then((ok) => {
-      if (ok === false) return
+    return Promise.resolve(onCopy(text)).then((ok) => {
+      if (ok === false) return false
       setCopied(key)
       clearTimeout(timer.current)
       timer.current = setTimeout(() => setCopied(null), COPIED_MS)
+      return true
     })
   }, [onCopy])
 
@@ -227,6 +234,14 @@ export default function EmojiDetailDialog({ emoji, tone: pageTone, onClose, onCo
               ))}
             </div>
           )}
+
+          <label className="emd-preview-text">Heading text
+            <input value={headingText} onChange={(e) => setHeadingText(e.target.value)} />
+          </label>
+          <ToolPreview toolId="emoji" uses={uses} activeUseId={activeUse} onUseChange={setActiveUse}
+            model={{ shown, name: name ? displayName(name) : '', text: headingText }}
+            renderScene={(use, model) => <EmojiScene use={use} model={model} />}
+            action={{ label: 'Copy emoji from preview', description: 'Unicode only. Appearance depends on the receiving device.', ready: !!shown, callback: () => copy('emoji', shown) }} />
 
           <EmojiStyles
             glyph={shown}

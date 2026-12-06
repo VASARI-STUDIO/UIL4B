@@ -1,3 +1,4 @@
+import FontPreview from './tool-previews/font-gallery/Preview.jsx'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import useModalDialog from '../hooks/useModalDialog'
 import { FontAboutPanel, FontDossierTabs, FontExamplesPanel, FontInUsePanel } from './FontDossier'
@@ -312,7 +313,7 @@ function PhoneSheetBody({ font, fam, words, onCopy, onSendToScale, onUseBody, on
 
 export default function FontDetailDialog({
   font, previewText, categoryLabel, layout, onClose, onCopy, onCompare, inCompare,
-  onSendToPair, onSendToScale, onUseBody, onUndoBody, backdrop,
+  onSendToPair, onSendToScale, onUseBody, onUndoBody, backdrop, previewSize,
 }) {
   const ref = useModalDialog(onClose)
   // The result is recorded against the font it describes, so a font this dialog
@@ -539,6 +540,8 @@ export default function FontDetailDialog({
                 </div>
               </div>
             )}
+
+            <FontPreview font={font} text={text} onText={setText} size={previewSize} onCopy={onCopy} />
 
             {phone ? (
               <PhoneSheetBody

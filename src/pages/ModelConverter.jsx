@@ -1,3 +1,7 @@
+import ModelPreview from '../components/tool-previews/model/Scenes'
+import { uses as modelUses } from '../components/tool-previews/model/uses'
+import { supportedUses } from '../components/tool-previews/model/model'
+import '../components/tool-previews/model/preview.css'
 import { Fragment, useCallback, useEffect, useId, useRef, useState } from 'react'
 import useExportGate from '../hooks/useExportGate'
 import useMediaQuery from '../hooks/useMediaQuery'
@@ -177,6 +181,8 @@ export default function ModelConverter({ toast }) {
   // new up axis or unit). A conversion that finishes after that belongs to the
   // old model, so it is dropped rather than shown as a download beside it.
   const modelGenRef = useRef(0)
+  const conversionLock = useRef(false)
+  const [previewUse, setPreviewUse] = useState('web')
   // The drop the model on screen came from, so a CAD setting can re-read it.
   const dropRef = useRef(null)
   const convertRef = useRef(null)
@@ -359,6 +365,7 @@ export default function ModelConverter({ toast }) {
   }, [])
 
   const setWriteUnit = useCallback((group, unit) => {
+    modelGenRef.current++
     setWriteUnits((w) => ({ ...w, [group]: unit }))
     setOutput(null)
   }, [])
@@ -366,6 +373,7 @@ export default function ModelConverter({ toast }) {
   const blenderOn = outId === BLENDER_PRESET.output
     && cad.quality === BLENDER_PRESET.quality && cad.normals === BLENDER_PRESET.normals && cad.split === BLENDER_PRESET.split
   const applyBlender = useCallback(() => {
+    modelGenRef.current++
     setOutId(BLENDER_PRESET.output)
     setOutput(null)
     const cadDiffers = cad.quality !== BLENDER_PRESET.quality || cad.normals !== BLENDER_PRESET.normals || cad.split !== BLENDER_PRESET.split
@@ -387,11 +395,13 @@ export default function ModelConverter({ toast }) {
     viewerRef.current?.setWireframe(on)
   }, [])
 
-  const convert = useCallback(async () => {
-    const format = outputFormat(outId)
+  const convert = useCallback(async (destination) => {
+    const format = outputFormat(typeof destination === 'string' ? destination : outId)
     const viewer = viewerRef.current
-    if (!format || !viewer?.model || converting || !model) return
-    const gen = modelGenRef.current
+    if (!format || !viewer?.model || conversionLock.current || converting || !model || busy) return false
+    if (model.stats.points > 0 && model.stats.triangles === 0 && !format.points) return false
+    conversionLock.current = true
+    const gen = ++modelGenRef.current
     // Whoever pressed Convert from the keyboard lands on Download when the
     // file is ready, rather than on the page body.
     focusDownloadRef.current = document.activeElement === convertRef.current
@@ -403,19 +413,22 @@ export default function ModelConverter({ toast }) {
         sourceUnit: srcUnit || null,
         unit: format.unit === 'choose' ? writeUnits[format.group] : null,
       })
-      if (gen !== modelGenRef.current) return
-      const out = { blob, format, bytes: blob.size, name: outputName(model.name, format) }
+      if (gen !== modelGenRef.current) return false
+      const out = { blob, format, gen, bytes: blob.size, name: outputName(model.name, format) }
       setOutput(out)
       setAnnounce(`${out.name} is ready, ${formatBytes(out.bytes)}.`)
+      return out
     } catch (err) {
-      if (gen !== modelGenRef.current) return
+      if (gen !== modelGenRef.current) return false
       const msg = `Could not write ${format.label}: ${err?.message || err}.`
       setAnnounce(msg)
       toast?.(msg, 'error')
+      return false
     } finally {
+      conversionLock.current = false
       setConverting(false)
     }
-  }, [outId, converting, model, toast, srcUnit, writeUnits])
+  }, [outId, converting, model, toast, srcUnit, writeUnits, busy])
 
   useEffect(() => {
     if (!output || !focusDownloadRef.current) return
@@ -423,11 +436,15 @@ export default function ModelConverter({ toast }) {
     downloadRef.current?.focus()
   }, [output])
 
-  const download = useCallback(async () => {
-    if (!output) return
-    if (!(await requireExportAccount('download the converted model'))) return
-    triggerDownload(output.blob, output.name)
-  }, [output, requireExportAccount])
+  const downloadFile = useCallback(async (file) => {
+    if (!file || file.gen !== modelGenRef.current) return false
+    if (!(await requireExportAccount('download the converted model'))) return { cancelled: true }
+    if (file.gen !== modelGenRef.current) return false
+    triggerDownload(file.blob, file.name)
+    return true
+  }, [requireExportAccount])
+
+  const download = useCallback(async () => downloadFile(output), [output, downloadFile])
 
   // Keyboard orbit on the focused canvas. OrbitControls pans from the keyboard
   // only when told which element to listen on, and not at all otherwise; these
@@ -477,6 +494,25 @@ export default function ModelConverter({ toast }) {
   const pct = busy?.total ? Math.min(100, Math.round((busy.loaded / busy.total) * 100)) : null
   const writeUnit = outFormat?.unit === 'choose' ? writeUnits[outFormat.group] : null
 
+  const availableUses = supportedUses(modelUses, stats)
+  const activePreview = availableUses.find(use => use.id === previewUse) || availableUses[0]
+  const selectPreview = (id) => {
+    if (busy || converting) return
+    const use = availableUses.find(entry => entry.id === id)
+    if (!use) return
+    modelGenRef.current++
+    setPreviewUse(id)
+    setOutId(use.exportId)
+    setOutput(null)
+    if (id === 'blender') applyBlender()
+  }
+  const convertAndDownload = async () => {
+    if (busy || converting) return false
+    setOutId(activePreview.exportId)
+    const file = await convert(activePreview.exportId)
+    return file ? downloadFile(file) : false
+  }
+
   const openLabel = model ? 'Open another file' : 'Open a file'
 
   return (
@@ -519,6 +555,11 @@ export default function ModelConverter({ toast }) {
     >
       <div className="v3d-grid">
         <section className="v3d-stage" aria-label="Model view">
+          <ModelPreview uses={availableUses} activeUse={activePreview} onUseChange={selectPreview}
+            dimensions={activePreview.id === 'print' && stats && srcUnit ? `${stats.size.map(fmt3).join(' x ')} ${unit} (source units); output ${unitById(writeUnits.print)?.short}` : null}
+            action={{ label: `Convert and download ${activePreview.exportId.toUpperCase()}`, description: 'Converts the current model and settings, then uses the existing account download gate.',
+              ready: ready && !converting, busy: converting || !!busy, callback: convertAndDownload }}>
+
           <div
             ref={frameRef}
             className={`v3d-frame${over ? ' is-over' : ''}`}
@@ -636,6 +677,7 @@ export default function ModelConverter({ toast }) {
               onChange={(e) => { if (e.target.files?.length) onFiles(e.target.files); e.target.value = '' }}
             />
           </div>
+          </ModelPreview>
           <p className="v3d-hint" id={hintId}>
             {touch
               ? 'Drag to turn the model, pinch to zoom, drag with two fingers to pan.'
@@ -749,7 +791,7 @@ export default function ModelConverter({ toast }) {
                             checked={outId === f.id}
                             disabled={blocked}
                             aria-label={`${f.label} (${g.label})`}
-                            onChange={() => { setOutId(f.id); setOutput(null) }}
+                            onChange={() => { modelGenRef.current++; setOutId(f.id); setOutput(null) }}
                           />
                           <span className="v3d-out-dot" aria-hidden="true" />
                           {/* "GLB, compressed" sets its qualifier under the
