@@ -168,7 +168,7 @@ const PAGELIST = {
     lines: 'The line', voice: 'Lead with the reading', words: 'Terms we use',
     mark: 'Construction, in X', versions: 'Lockups', space: 'Clearance and minimum size', misuse: 'Checks, pass and fail',
     device: 'From one retry to the meter', grid: '90 days and the page grid', imagery: 'Readings as pictures',
-    palette: 'Eight colours and where they land', system: 'Tokens, light and dark', tints: 'Heat strips', pairs: 'Contrast, WCAG 2.2', proportion: 'Shares of the surface, 100 in all',
+    palette: 'Eight colours and where they land', system: 'Tokens, light and dark', tints: 'Heat strips', pairs: 'Status colours', proportion: 'Shares of the surface, 100 in all',
     faces: 'Host Grotesk and Martian Mono', scale: 'Scale', 'type-use': 'Setting a reading',
     report: 'Incident report 0214', print: 'Six covers, one field each', digital: 'The status page', terminal: 'In the terminal', social: 'The reading, posted', assets: 'Assets and exports',
     contact: 'Ask the team',
