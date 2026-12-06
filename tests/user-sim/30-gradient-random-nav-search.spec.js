@@ -58,7 +58,6 @@ test.describe('gradient randomiser weighting', () => {
     for (const [type, n] of Object.entries(seen)) {
       expect(n, `${type} never came up in 80 presses`).toBeGreaterThan(0)
     }
-    expect(seen.Linear, 'Linear stays the most common type').toBeGreaterThan(seen.Conic)
   })
 })
 

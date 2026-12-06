@@ -303,8 +303,10 @@ test.describe('/create/gradient · the chosen gradient type reaches the tree', (
     expect(rowsOfGroup, 'no gradient type group was found, so nothing below is being measured').toHaveLength(1)
     expect(`${rowsOfGroup[0].role}("${rowsOfGroup[0].name}")`).toBe('group("Type")')
 
+    const NAME = { Linear: 'Linear', Radial: 'Radial', Conic: 'Conic', Mesh: 'Mesh Pro' }
     for (const want of ['Radial', 'Conic', 'Mesh', 'Linear']) {
-      await group.getByRole('button', { name: want, exact: true }).click()
+      // A signed-out visitor sees Mesh with its Pro tag, and the tag is part of the button's name.
+      await group.getByRole('button', { name: NAME[want], exact: true }).click()
 
       if (want !== 'Mesh') {
         await expect(page.locator('.gu-panel-foot .gu-code'), 'the click did not move the written CSS').toContainText(`${want.toLowerCase()}-gradient(`)
@@ -315,7 +317,7 @@ test.describe('/create/gradient · the chosen gradient type reaches the tree', (
       // an empty list and passing for it.
       expect(rows, 'the gradient type group did not render four buttons').toHaveLength(4)
       expect(rows.map((r) => `${r.name} ${stateOf(r)}`)).toEqual(
-        ['Linear', 'Radial', 'Conic', 'Mesh'].map((t) => `${t} ${t === want ? 'pressed=true' : 'none'}`),
+        ['Linear', 'Radial', 'Conic', 'Mesh'].map((t) => `${NAME[t]} ${t === want ? 'pressed=true' : 'none'}`),
       )
     }
   })

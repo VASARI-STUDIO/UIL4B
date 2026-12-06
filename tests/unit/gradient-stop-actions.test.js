@@ -12,21 +12,22 @@ import { tintRampForHex } from '../../src/utils/tintRamp.js'
 
 const read = (rel) => fs.readFileSync(path.join(process.cwd(), rel), 'utf8').replace(/\r\n/g, '\n')
 
-test('the colour field in the Colour group sets the selected stop through setColour', () => {
+test('the colour swatch in the Colour group opens the shared picker and sets the selected stop through setColour', () => {
   const src = read('src/components/gradient/Panel.jsx')
-  assert.match(src, /type="color"[^>]*aria-label="Pick a colour"[^>]*onChange=\{\(e\) => actions\.setColour\(it\.id, e\.target\.value\)\}/)
+  assert.match(src, /import ColorPickerPop from '\.\.\/ColorPickerPop'/)
+  assert.match(src, /<ColorPickerPop portal value=\{it\.c\.toLowerCase\(\)\} ariaLabel="Pick a colour"[^>]*onChange=\{\(hex\) => actions\.setColour\(it\.id, hex\.toUpperCase\(\)\)\}/)
 })
 
-test('the Tints button opens the menu for the selected stop and carries its Pro tag for a free account', () => {
+test('the Tints button opens the menu for the selected stop, says whether it is open, and carries its Pro tag for a free account', () => {
   const src = read('src/components/gradient/Panel.jsx')
-  assert.match(src, /<button[^>]*aria-haspopup="menu" onClick=\{\(e\) => onTints\(e, it\)\}>\s*Tints\{!isPro && <span className="gu-pro">Pro<\/span>\}/)
+  assert.match(src, /<button[^>]*aria-haspopup="menu" aria-expanded=\{tintOpen === it\.id\} onClick=\{\(e\) => onTints\(e, it\)\}>\s*Tints\{!isPro && <span className="gu-pro">Pro<\/span>\}/)
 })
 
 test('the page opens the tint menu anchored on that button, and a tint goes through setColour', () => {
   const page = read('src/pages/GradientUseFirst.jsx')
   assert.match(page, /anchor: e\.currentTarget/)
   assert.match(page, /<StopTintMenu[\s\S]*?anchor=\{tint\.anchor\}[\s\S]*?returnTo=\{tint\.anchor\}/)
-  assert.match(page, /onApply=\{\(hex, label\) => \{ actions\.setColour\(tint\.id, hex\)/)
+  assert.match(page, /onApply=\{\(hex, label\) => \{\s*setTint\(null\)[\s\S]*?if \(trying\) \{ tryTint\(tint, hex, label\); return \}\s*actions\.setColour\(tint\.id, hex\)/)
 })
 
 test('a right-button press on a handle is not the start of a drag', () => {
@@ -34,16 +35,16 @@ test('a right-button press on a handle is not the start of a drag', () => {
   assert.match(rail, /if \(e\.button > 0\) return/)
 })
 
-test('the tints menu locks for a free account and gates on press', () => {
-  const menu = read('src/components/tool/StopTintMenu.jsx')
-  // A free account sees every tint as a locked Pro row; pressing one gates, never applies.
-  assert.match(menu, /pro: !isPro,/)
-  assert.match(menu, /value: isPro \? t\.hex\.toUpperCase\(\) : LOCKED_HEX,/)
-  assert.match(menu, /onSelect: \(\) => \{ if \(isPro\) onApply\(t\.hex\.toUpperCase\(\), t\.label\); else onGate\(\) \}/)
+test('a free account tries a tint: it shows, the stop returns, then the tints prompt opens', () => {
   const page = read('src/pages/GradientUseFirst.jsx')
-  assert.match(page, /gate: 'gradient-stop-tints'/)
-  assert.match(page, /onGate=\{\(\) => \{ setTint\(null\); onPro\?\.\('tints'\) \}\}/)
-  assert.match(page, /isPro=\{isPro\}/)
+  // The menu shows the real ramp to every account; a Free press is a try, never a dead end.
+  assert.match(page, /<StopTintMenu[\s\S]*?\sisPro\s+focusFirst/)
+  assert.match(page, /const trying = !isPro && !!onPro/)
+  const fn = page.slice(page.indexOf('const tryTint = '), page.indexOf('const watchBaseRoll'))
+  assert.match(fn, /actions\.setColour\(target\.id, hex, `tint:/)
+  assert.match(fn, /putBack\(u, before, at\)/)
+  assert.match(fn, /promptSoon\('tints', \{ state: tinted, use: u, label \}\)/)
+  assert.match(page, /tints: \{\s*gate: 'gradient-stop-tints',/)
 })
 
 test('the menu offers eleven tints, light to dark, each a valid six-digit hex', () => {

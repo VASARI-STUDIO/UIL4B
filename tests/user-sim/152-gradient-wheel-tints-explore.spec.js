@@ -133,58 +133,42 @@ test.describe('the stop tints menu at 1440px', () => {
     await expect(menu.locator('.v3m-val.bl'), 'no blurred stand-in on a Pro account').toHaveCount(0)
   })
 
-  test('a Free account sees the ramp, and pressing a tint is not a dead end', async ({ page }) => {
-    watch(page, 'a free designer meeting the Tints control')
+  test('a Free account tries a tint: the stop takes it, then returns, then the tints prompt opens', async ({ page }) => {
+    watch(page, 'a free designer trying the Tints control')
     await signIn(page, { plan: 'free' })
     await openGradient(page, { use: 'hero' })
     await showTab(page, 'Colours')
     await expect(tintsButton(page), 'the button carries its Pro tag').toContainText('Pro')
+    const tint = tintRampForHex(START_HEX, 11)[4].hex.toUpperCase()
+    expect(tint, 'POSITIVE CONTROL: the tried tint differs from the stop').not.toBe(START_HEX.toUpperCase())
     const menu = await openMenu(page)
-    await expect(menu.getByText('Tints are a Pro tool')).toBeVisible()
     const items = menu.getByRole('menuitem')
     await expect(items).toHaveCount(11)
-    await expect(items.first()).toHaveAccessibleName(/\(Pro\)$/)
-    // A locked row is still pressable (reach it by keyboard).
     await items.nth(4).focus()
     await page.keyboard.press('Enter')
     await expect(menu).toBeHidden()
-    // Loose until Pro controls try first and prompt after: the Pro prompt, or the stop took the tint.
+    const stop1 = rail(page).locator('[aria-label^="Stop 1 of 2"]')
+    await expect(stop1, 'the try shows the tint on the stop').toHaveAttribute('aria-label', new RegExp(tint))
+    await expect(stop1, 'then the stop returns').toHaveAttribute('aria-label', /#1F4B8E/)
     const prompt = page.getByRole('dialog')
-    const changed = rail(page).locator('[aria-label^="Stop 1 of 2"]:not([aria-label*="#1F4B8E"])')
-    await expect(prompt.or(changed).first()).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Random', exact: true })).toBeVisible()
+    await expect(prompt).toBeVisible()
+    await expect(prompt).toContainText('You just tried Tints. Keep them with Pro.')
+    await expect(prompt.getByRole('button', { name: 'Maybe later' })).toBeVisible()
   })
 
-  test("a Free account's tint menu holds none of the real tint hexes, in text or names, and the stand-in is blurred", async ({ page }) => {
-    watch(page, 'a free designer reading the locked tints')
+  test("a Free account's tint menu shows the real ramp to try, by name and hex", async ({ page }) => {
+    watch(page, 'a free designer reading the tints before trying one')
     await signIn(page, { plan: 'free' })
     await openGradient(page, { use: 'hero' })
     const real = tintRampForHex(START_HEX, 11).map((t) => t.hex.toUpperCase())
     expect(new Set(real).size, 'POSITIVE CONTROL: eleven distinct real tints to look for').toBe(11)
     const menu = await openMenu(page)
     await expect(menu.getByRole('menuitem')).toHaveCount(11)
-    const read = await menu.evaluate((el) => ({
-      html: el.innerHTML.toUpperCase(),
-      text: el.textContent.toUpperCase(),
-      names: [...el.querySelectorAll('[role="menuitem"]')].map((i) => i.getAttribute('aria-label')),
-      slots: [...el.querySelectorAll('.v3m-val')].map((s) => {
-        const cs = getComputedStyle(s)
-        return { hidden: s.getAttribute('aria-hidden'), filter: cs.filter, select: cs.userSelect || cs.webkitUserSelect, text: s.textContent }
-      }),
-    }))
-    for (const hex of real) {
-      expect(read.html, `${hex} is in the locked menu markup`).not.toContain(hex)
-      expect(read.text, `${hex} is readable in the locked menu`).not.toContain(hex)
-      expect(read.names.join('|').toUpperCase(), `${hex} is in an accessible name`).not.toContain(hex)
-    }
-    expect(read.names.every((n) => /^Tint \d+ \(Pro\)$/.test(n)), `names: ${read.names}`).toBe(true)
-    expect(read.slots, 'a hex slot on every row').toHaveLength(11)
-    for (const s of read.slots) {
-      expect(s.hidden, 'the stand-in is hidden from a screen reader').toBe('true')
-      expect(s.filter, 'the stand-in is blurred').toMatch(/blur\(/)
-      expect(s.select, 'and cannot be selected').toBe('none')
-      expect(s.text).not.toMatch(/[0-9A-F]{6}/i)
-    }
+    const shown = await menu.locator('.v3m-val').allInnerTexts()
+    expect(shown.map((t) => t.trim()), 'the hex column is the real ramp').toEqual(real)
+    await expect(menu.locator('.v3m-val.bl'), 'no blurred stand-in: a free account tries the real tint').toHaveCount(0)
+    const names = await menu.getByRole('menuitem').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')))
+    expect(names.every((n, i) => n === `Apply tint ${['50', '100', '200', '300', '400', '500', '600', '700', '800', '900', '950'][i]}, ${real[i]}`), `names: ${names}`).toBe(true)
   })
 })
 
