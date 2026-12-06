@@ -1070,12 +1070,13 @@ test('N2 · the gradient stop hex input shows its whole value', async ({ browser
   budget(GGN_WIDTHS.length)
   const damage = []
   for (const w of GGN_WIDTHS) {
-    const { ctx, page } = await open(browser, w, 900, '/create/gradient', '.grd-hex', { touch: w < 800 })
+    // A hand-off link opens the editor (a phone would otherwise show its list of uses); on a phone the field is on the
+    // controls sheet's Colours tab. The page edits the selected stop in one hex field.
+    const { ctx, page } = await open(browser, w, 900, '/create/gradient?gs=1F4B8E-0_3FA9A0-100&gt=linear&ga=135&gi=srgb&src=link', w < 768 ? '.gu-sheet-tabs' : '.gu-field--hex', { touch: w < 800 })
+    if (w < 768) await page.getByRole('tab', { name: 'Colours', exact: true }).click()
+    await page.locator('.gu-field--hex').waitFor({ state: 'visible' })
     const r = await page.evaluate(() => {
-      // The rebuilt screen shows each stop's hex as text in its
-      // STOPS row and edits the selected one in a single field; all of them
-      // must show the whole value in the mono face.
-      const inputs = [...document.querySelectorAll('.grd-hex, .grd-stop-hex')]
+      const inputs = [...document.querySelectorAll('.gu-field--hex')]
       return {
         total: inputs.length,
         cut: inputs.filter((el) => el.scrollWidth > el.clientWidth + 1)
@@ -1084,7 +1085,7 @@ test('N2 · the gradient stop hex input shows its whole value', async ({ browser
       }
     })
     await ctx.close()
-    expect(r.total, `${w}px: expected the gradient stops`).toBeGreaterThan(1)
+    expect(r.total, `${w}px: expected the gradient stop's hex field`).toBeGreaterThanOrEqual(1)
     if (r.cut.length) damage.push(`${w}px: ${r.cut.length} of ${r.total} hex inputs clip their value — ${r.cut[0]}`)
     if (!/mono/i.test(r.family)) damage.push(`${w}px: hex input is not rendering in the mono face (${r.family})`)
   }
