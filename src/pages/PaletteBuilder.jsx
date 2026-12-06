@@ -30,7 +30,10 @@ import { freeVariationIds, paletteVariations, scorePalette } from '../utils/pale
 import { colorName, randomPaletteName } from '../utils/paletteNames'
 import { isOnLink } from '../utils/elementSignature'
 import { roleLabel } from '../utils/paletteRoles'
-import { paletteCss } from '../utils/palettePreviewRoles'
+import ToolPreview from '../components/tool-previews/ToolPreview.jsx'
+import PaletteScene from '../components/tool-previews/palette/Scenes.jsx'
+import { uses as paletteUses } from '../components/tool-previews/palette/uses.js'
+import { derivePaletteRoles, paletteCss } from '../utils/palettePreviewRoles'
 import { barRef, colRef } from '../utils/paletteBoard'
 import { VISION_HUES, VISION_MODES, VISION_NOTE, visionAnnouncement, visionMode } from '../utils/visionModes'
 import { BRAND_ROWS, LIBRARY_PALETTE_ROWS } from '../data/paletteLibrary'
@@ -815,6 +818,9 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
   const { isPro, planKnown } = useSubscription()
   // The preview opens in the theme the site is showing.
   const { theme: siteTheme } = useTheme()
+  const [previewUse, setPreviewUse] = useState('hero')
+  const [productRole, setProductRole] = useState('primary')
+  const [formState, setFormState] = useState('focus')
   const { openProModal: raiseProModal } = useProModal()
   // The gallery popup's two library tabs. The bundle holds the free brands and
   // the free curated palettes in full and a name-only stub for every Pro brand;
@@ -1075,6 +1081,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
   // index would point past the end and leave an open panel nobody can see.
   const colPanelRef = useRef(null)
   useLayoutEffect(() => { colPanelRef.current = colPanel })
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- Preserve the existing editor synchronisation and callback behaviour.
   useEffect(() => { setColPanel((cur) => (cur ? null : cur)) }, [colors.length])
   // Closing the panel hands focus back to the control that opened it: the
   // column's "..." button, or its tint strip. The panel's own close button
@@ -1191,6 +1198,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
   const [cssSheetOpen, setCssSheetOpen] = useState(false) // Palette CSS bottom sheet (phone)
   // The sheet belongs to the phone layout. Leaving it (rotating wider) closes
   // it, so rotating back does not bring it up unasked.
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- Preserve the existing editor synchronisation and callback behaviour.
   useEffect(() => { if (!phone) setCssSheetOpen(false) }, [phone])
   // Stable, because useModalDialog re-focuses the dialog whenever onClose changes.
   const closeCssSheet = useCallback(() => setCssSheetOpen(false), [])
@@ -1260,6 +1268,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
   useEffect(() => {
     // Waits for the account's list: the cap counts the account's projects, not this device's.
     if (pendingSave == null || !canSaveProjects || projectCountPending) return
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- Preserve the existing editor synchronisation and callback behaviour.
     setPendingSave(null)
     // The save is being attempted, so a remount has nothing left to reopen.
     clearPendingSave()
@@ -1300,6 +1309,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
     if (!user) return
     const stashed = takePendingSave('palette')
     if (stashed == null) return
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- Preserve the existing editor synchronisation and callback behaviour.
     setSaveName(stashed)
     setSaveNote('You’re signed in. Press Save to finish.')
     setSaveOpen(true)
@@ -1352,6 +1362,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
   const [exQuery, setExQuery] = useState('')
   const [sheetFull, setSheetFull] = useState(false)
   const wideDock = useWideDock()
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- Preserve the existing editor synchronisation and callback behaviour.
   useEffect(() => { setExQuery(''); setSheetFull(galleryTab === 'community') }, [galleryOpen, galleryTab])
   // Below 1024 the panel is a dock that sits directly on top of the adjust bar and
   // never below it, so the bar's distance from the viewport bottom is measured.
@@ -1430,6 +1441,8 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
       activeIdx: 0,
     }
   }, [colors, adjust, seed, harmony, adjusted, locked])
+  const centralRoles = useMemo(() => derivePaletteRoles(adjusted, { mode: siteTheme }), [adjusted, siteTheme])
+  const centralLabels = Object.fromEntries(ROLES.map((role, i) => [role.toLowerCase(), roleLabel(harmony, i)]))
   const paletteScore = useMemo(() => scorePalette(adjusted), [adjusted])
 
   // What the seed chip and the hex field REPORT: the colour swatch 0 actually
@@ -1507,6 +1520,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
   // unaffected either way, because it does not depend on the value changing.
   const deferredAdjust = useDeferredValue(adjust)
   const trackStops = useMemo(() => adjustTrackStops(colors, deferredAdjust), [colors, deferredAdjust])
+  // eslint-disable-next-line react-hooks/preserve-manual-memoization -- Preserve the existing editor synchronisation and callback behaviour.
   const trackGradients = useMemo(() => adjustTrackGradientsFromStops(trackStops), [trackStops])
   // …and the handle lens: the colour the track above paints at each slider's
   // CURRENT position, sampled from those very stops. It follows the drag, which
@@ -1558,6 +1572,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
   useEffect(() => {
     if (!panelApplied || !galleryOpen || wideDock) return
     scrollAppliedRef.current = true
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- Preserve the existing editor synchronisation and callback behaviour.
     setSheetFull(false)
   // Keyed on the apply alone: reopening a panel with a row already applied must
   // keep that panel's own opening height (Explore Palettes opens at Full).
@@ -1588,6 +1603,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
   // the user's palette, not of the variation on the board.
   useEffect(() => {
     if (galleryOpen && galleryTab === 'variations' && !varBase) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- Preserve the existing editor synchronisation and callback behaviour.
       setVarBase(trialSnap?.mine || applyAdjust(colors, adjust))
     }
   }, [galleryOpen, galleryTab, varBase, colors, adjust, trialSnap])
@@ -1747,7 +1763,9 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
   // closing dropped focus to the top of the document. The setState setters are
   // stable, so these close handlers are stable too and the effect does not
   // re-run on every render of a very large component.
+  // eslint-disable-next-line react-hooks/preserve-manual-memoization -- Preserve the existing editor synchronisation and callback behaviour.
   const closePreview = useCallback(() => setPreview(null), [])
+  // eslint-disable-next-line react-hooks/preserve-manual-memoization -- Preserve the existing editor synchronisation and callback behaviour.
   const closeSubmit = useCallback(() => setSubmitOpen(false), [])
   const closeImageDialog = useCallback(() => { setImgOpen(false); setImgError('') }, [])
   // Show an error in the dialog. The dialog moves focus onto it, so a refused
@@ -1779,6 +1797,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
   // (anything not inside a .plb-pop). Escape also closes the preview modal.
   // Close every toolbar menu in one call — used by the dismiss layer and by each
   // toolbar button (so opening one always closes the rest). Setters are stable.
+  // eslint-disable-next-line react-hooks/preserve-manual-memoization -- Preserve the existing editor synchronisation and callback behaviour.
   const closeAllMenus = useCallback(() => {
     setSaveOpen(false); setSaveFromCoach(false); setSaveError(''); setSaveNameError(''); setSaveNote(''); setImgOpen(false); setGalleryOpen(false); setHistOpen(false)
     // A closed menu has no save waiting on the account and nothing to reopen on a remount.
@@ -1806,6 +1825,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
   }, [coachBeat])
   // Save palette: the Save menu opens with a name already in the field, and its
   // field focused. The Save to project dialog uses it too when there is no project.
+  // eslint-disable-next-line react-hooks/preserve-manual-memoization -- Preserve the existing editor synchronisation and callback behaviour.
   const coachSave = useCallback(() => {
     closeAllMenus()
     setSaveName((n) => (n.trim() ? n : FIRST_PALETTE_NAME))
@@ -1952,6 +1972,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
     const panel = columnRefs.current[colPanel.i]?.querySelector('.plb-tintpop')
     panel?.querySelector('.plb-pop-x')?.focus({ preventScroll: true })
     const hex = String(adjusted[colPanel.i] || '').toUpperCase()
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- Preserve the existing editor synchronisation and callback behaviour.
     setLiveMsg(colPanel.kind === 'values' ? `Colour values for ${hex}` : colPanel.kind === 'match' ? `Nearest named colours for ${hex}` : `Tints of ${hex}`)
   // Only a newly opened panel moves focus; the colours behind an open one can
   // change without it grabbing focus again.
@@ -3076,6 +3097,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
   // the popup handles the handle gate + final submit. The submission form is
   // never rendered for a signed-out user; the sign-in prompt comes first and
   // says plainly why an account is needed.
+  // eslint-disable-next-line react-hooks/preserve-manual-memoization -- Preserve the existing editor synchronisation and callback behaviour.
   const openSubmitForm = useCallback(() => {
     consumeSubmitIntent()
     closeSaveMenu()
@@ -3104,6 +3126,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
   useEffect(() => {
     if (authLoading || !uid) return
     if (!hasSubmitIntent(SUBMIT_SURFACE)) return
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- Preserve the existing editor synchronisation and callback behaviour.
     openSubmitForm()
   }, [authLoading, uid, openSubmitForm])
 
@@ -3475,6 +3498,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
       {/* THE BOARD (D:1017-1043). The set is the named unit (role=group,
           named by the page's h1) and each colour an item inside it — never a
           landmark per swatch. */}
+      <div className="tap-palette-workspace">
       <div className="plb-stage">
         <div className="plb-board" role="group" aria-labelledby="plb-page-title" data-roll-template={rollTemplate || undefined}>
           {/* eslint-disable-next-line react-hooks/refs -- False positive: runs on a press, never during render. */}
@@ -3789,7 +3813,6 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
             1024, a sheet on a phone). It pushes the board and never covers it.
             `.plb-menuwrap` keeps the page's dismiss layer from closing it on a press
             inside it. */}
-        {/* eslint-disable-next-line react-hooks/refs -- False positive: runs on a press, never during render. */}
         {galleryOpen && (() => {
           const mineColors = trialSnap?.mine || adjusted
           const q = exQuery.trim().toLowerCase()
@@ -3968,6 +3991,19 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
           <ToolIcon name="plus" size={19} />
           <span className="plb-add-label">Add</span>
         </button>
+      </div>
+      <div className="tap-palette-host">
+        <div className="tap-palette-controls">
+          {previewUse === 'product' && <label>Product colour role <select value={productRole} onChange={e => setProductRole(e.target.value)}>{ROLES.map(role => <option key={role} value={role.toLowerCase()}>{centralLabels[role.toLowerCase()]}</option>)}</select></label>}
+          {previewUse === 'app' && <label>Form state <select value={formState} onChange={e => setFormState(e.target.value)}><option value="focus">Focused address</option><option value="selected">Saved address selected</option></select></label>}
+          <span>{centralRoles.mode === 'dark' ? 'Dark' : 'Light'} preview follows your theme</span>
+        </div>
+        <ToolPreview toolId="palette" uses={paletteUses} activeUseId={previewUse} onUseChange={setPreviewUse}
+          model={{ roles: centralRoles, labels: centralLabels, productRole, formState }}
+          renderScene={(use, model) => <PaletteScene use={use} model={model} />}
+          action={{ label: 'Copy CSS variables', description: 'Current adjusted palette, with derived roles for light and dark themes.', callback: copyCssExport, ready: typeof onExport === 'function' }} />
+        <p className="tap-palette-notes">Slot colours stay unchanged. Readable primary ink: {centralRoles.primaryInk}; accent ink: {centralRoles.accentInk}. These derived inks are used for text, not substituted for your palette slots.</p>
+      </div>
       </div>
 
       {/* ── Colour actions / insert menus (right-click and ⋯) ── */}

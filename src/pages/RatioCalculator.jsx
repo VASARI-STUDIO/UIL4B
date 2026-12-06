@@ -4,6 +4,10 @@ import {
 } from '../components/tool/ToolLayout'
 // The page's own sheet; every rule is scoped under `.arc-page`, the page root.
 import '../styles/pages/aspect-ratio.css'
+import ToolPreview from '../components/tool-previews/ToolPreview.jsx'
+import AspectScene from '../components/tool-previews/aspect/Scenes.jsx'
+import { uses } from '../components/tool-previews/aspect/uses.js'
+import { physicalSize, destinationState } from '../components/tool-previews/aspect/model.js'
 import { standardSizesForRatio } from '../utils/standardWidths'
 
 // Aspect & Resolution Calculator — start from ANY single piece of information (a device,
@@ -361,6 +365,8 @@ export default function RatioCalculator({ onCopy }) {
   const [known, setKnown] = useState('1920')
   const [ppi, setPpi] = useState('92') // Full HD @ 24″ default, editable/clearable
   const [tab, setTab] = useState('Ratios')
+  const [activeUse, setActiveUse] = useState('video')
+  const destinationInputs = useRef({})
 
   const ratioW = Number(rw) || 0
   const ratioH = Number(rh) || 0
@@ -524,7 +530,21 @@ export default function RatioCalculator({ onCopy }) {
   }, [ratioMatch, ratioW, ratioH])
   const sizeValue = out ? sizeOptions.find(o => o.w === out.width && o.h === out.height)?.name : undefined
 
-  const copySize = () => { if (out) copy(`${out.width} × ${out.height}`) }
+  const copySize = () => { if (out) return copy(`${out.width} × ${out.height}`) }
+  const physical = physicalSize(out, ppi)
+  const previewValid = out && [out.width, out.height].every(n => Number.isFinite(n) && n > 0)
+  const selectUse = id => {
+    if (id === activeUse) return
+    const a4 = standardSizesForRatio(2480, 3508).find(p => p.meta === 'A4 @ 300dpi')
+    const preset = id === 'print' ? { ...a4, ppi: 300 }
+      : id === 'social' ? SOCIAL_OPTIONS[0] : SOCIAL_OPTIONS[4]
+    const { saved, next } = destinationState(destinationInputs.current, id, activeUse,
+      { rw, rh, known, side, ppi }, preset)
+    destinationInputs.current = saved
+    setRw(next.rw); setRh(next.rh); setKnown(next.known); setSide(next.side); setPpi(next.ppi)
+    setActiveUse(id)
+  }
+
 
   // A preset tab is the first choice a visitor makes, and it decides which of
   // the four preset lists the section under it shows.
@@ -614,6 +634,14 @@ export default function RatioCalculator({ onCopy }) {
     >
       <ToolGrid className="arc-grid">
         <ToolMain className="arc-main">
+          {previewValid ? <ToolPreview toolId="aspect" uses={uses} activeUseId={activeUse} onUseChange={selectUse}
+            model={{ out, simplified, orientation, physical }} renderScene={(use, model) => <AspectScene use={use} model={model} />}
+            action={{ label: activeUse === 'print' ? 'Copy physical size' : 'Copy size',
+              description: activeUse === 'print' ? 'Current millimetres and PPI.' : 'Current pixel dimensions.',
+              ready: typeof onCopy === 'function' && (activeUse !== 'print' || Boolean(physical)),
+              callback: activeUse === 'print' ? () => copy(physical) : copySize }} />
+            : <p role="status">Enter positive, finite dimensions to preview a destination.</p>}
+
           {/* The answer: the shape at its true proportions, then the numbers. */}
           <div className="arc-stage rc-vis-panel">
             <div className="rc-vis-head">

@@ -49,38 +49,38 @@ export default function TintPreview({ ramp, count, source, sourceCount, sourceHe
               <Tag className="tt-pv-tag--trail">{steps.head} <b>{ratioText(hex.head, hex.page)}</b></Tag>
             </h3>
             <p className="tt-pv-meta">
-              Thursday evenings, 6 to 8 pm {'·'} Six weeks
+              Explore the wheel, the clay and your first forms
               <Tag className="tt-pv-tag--trail">{steps.text} text <b>{ratioText(hex.text, hex.page)}</b></Tag>
             </p>
-            <p className="tt-pv-p">Centring, pulling up walls and trimming, at your own wheel. Clay and two firings included.</p>
+            <p className="tt-pv-p">Centring, pulling up walls and trimming, at your own wheel. Explore the class notes before you begin.</p>
           </div>
           <div className="tt-pv-card">
             <Tag className="tt-pv-tag--corner">{steps.card} {'·'} border {steps.line}</Tag>
-            <p className="tt-pv-card-h">Next intake</p>
-            <p className="tt-pv-card-m">Starts in March {'·'} Six places a class</p>
+            <p className="tt-pv-card-h">Explore the class</p>
+            <p className="tt-pv-card-m">Read about materials and preparing for the wheel</p>
             <div className="tt-pv-actions">
               <span className="tt-pv-btn">
-                Book a place
+                View class details
                 <Tag className="tt-pv-tag--corner">{steps.button} {'·'} hover {steps.hover} <b>{ratioText(hex.buttonInk, hex.button)}</b></Tag>
               </span>
-              <span className="tt-pv-link">See the timetable</span>
+              <span className="tt-pv-link">Read class notes</span>
             </div>
           </div>
           <div className="tt-pv-more">
-            <p className="tt-pv-more-h">This term</p>
+            <p className="tt-pv-more-h">What to practise</p>
             <div className="tt-pv-rows">
-              <p className="tt-pv-row"><span>Week 1</span><span>Wedging and centring</span></p>
-              <p className="tt-pv-row"><span>Week 2</span><span>Pulling up walls</span></p>
-              <p className="tt-pv-row"><span>Week 3</span><span>Bowls and cylinders</span></p>
-              <p className="tt-pv-row"><span>Week 4</span><span>Trimming a foot ring</span></p>
+              <p className="tt-pv-row"><span>Prepare</span><span>Wedging and centring</span></p>
+              <p className="tt-pv-row"><span>Shape</span><span>Pulling up walls</span></p>
+              <p className="tt-pv-row"><span>Explore</span><span>Bowls and cylinders</span></p>
+              <p className="tt-pv-row"><span>Refine</span><span>Trimming a foot ring</span></p>
             </div>
           </div>
         </div>
         <div className="tt-pv-foot">
           <Tag className="tt-pv-tag--corner">{steps.dark} dark{same ? ', also headings' : ''}</Tag>
           <div>
-            <p className="tt-pv-foot-h">Studio hours</p>
-            <p className="tt-pv-foot-m">Tuesday to Saturday, 10 am to 9 pm</p>
+            <p className="tt-pv-foot-h">Contact the studio</p>
+            <p className="tt-pv-foot-m">Ask about materials and where to begin</p>
           </div>
           <svg className="tt-pv-pots" viewBox="0 0 96 42" fill="none" aria-hidden="true">
             <g stroke="currentColor" strokeWidth="1.5">

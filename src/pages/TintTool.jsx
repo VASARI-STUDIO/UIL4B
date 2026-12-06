@@ -3,6 +3,9 @@ import { createPortal } from 'react-dom'
 import ColorPickerPop from '../components/ColorPickerPop'
 import ExportMenu from '../components/tool/ExportMenu'
 import SaveToProjectDialog from '../components/tool/SaveToProjectDialog'
+import ToolPreview from '../components/tool-previews/ToolPreview.jsx'
+import TintScene from '../components/tool-previews/tint/Scenes.jsx'
+import { uses as tintUses } from '../components/tool-previews/tint/uses.js'
 import TintPreview from '../components/tool/TintPreview'
 import { useGatedDownload } from '../components/converter/shared'
 import { useLoginPrompt } from '../contexts/LoginPromptContext'
@@ -228,6 +231,7 @@ export default function TintTool({ onCopy, toast }) {
   // Ramp or Preview, in the toolbar. Not kept, like the other Tint settings.
   // `swapped` turns the fade-in on once the person has changed it (not on open).
   const [view, setView] = useState('ramp')
+  const [previewUse, setPreviewUse] = useState('class')
   const [swapped, setSwapped] = useState(false)
   // Where hover cards are drawn (see ContrastTip): a node inside `.tt`.
   const [tipHost, setTipHost] = useState(null)
@@ -599,7 +603,7 @@ export default function TintTool({ onCopy, toast }) {
 
   // The Copy or save menu. Copying is free; keeping the tints in a project and taking
   // a file away both need an account, asked for through the shared gates.
-  const copyCss = () => { onCopy?.(allCss) }
+  const copyCss = () => onCopy?.(allCss)
   const downloadCss = () => {
     const stem = `tint-${selected.hex.replace('#', '').toLowerCase()}${multi ? `-plus-${sources.length - 1}` : ''}`
     return gatedDownload(new Blob([`${allCss}\n`], { type: 'text/css' }), fileName(design?.name, stem, 'css'), 'download these tints')
@@ -666,6 +670,12 @@ export default function TintTool({ onCopy, toast }) {
         </Suspense>,
         document.querySelector('.app-shell') || document.body,
       )}
+      <div className="tap-tint-host">
+        <p className="tap-tint-source">Previewing source {selIndex + 1} of {sources.length}: {selected.hex}. The stylesheet contains every current source.</p>
+        <ToolPreview toolId="tint" uses={tintUses} activeUseId={previewUse} onUseChange={setPreviewUse}
+          model={{ ramp: scale.steps, count: steps }} renderScene={(use, model) => <TintScene use={use} model={model} />}
+          action={{ label: 'Copy CSS scales', description: 'All current sources, with the current steps, curve and spacing.', callback: copyCss, ready: typeof onCopy === 'function' }} />
+      </div>
       <ToolGrid>
         <ToolMain>
           <div className="tt-stage" data-view={view} data-swapped={swapped ? 'true' : undefined}>

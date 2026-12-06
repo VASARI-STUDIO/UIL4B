@@ -1,0 +1,31 @@
+.tap-tint-host { margin-bottom:32px; }
+.tap-tint-source { margin:0 0 16px; color:var(--tl-ink); font-size:14px; }
+.tap-tint { box-sizing:border-box; height:100%; width:100%; font-family:var(--font); font-size:20px; line-height:1.5; display:flex; flex-direction:column; }
+.tap-tint * { box-sizing:border-box; }
+.tap-tint header { display:flex; justify-content:space-between; align-items:center; padding:28px 48px; border-bottom:1px solid var(--tap-tint-line); }
+.tap-tint header strong { font-size:28px; color:var(--tap-tint-head); }
+.tap-tint .tap-tint-body { flex:1; padding:64px 72px; }
+.tap-tint h3 { font-size:64px; font-weight:600; line-height:1.08; letter-spacing:-.03em; color:var(--tap-tint-head); margin:0 0 28px; }
+.tap-tint h4 { font-size:28px; color:var(--tap-tint-head); margin:0 0 12px; }
+.tap-tint p { margin:0 0 28px; }
+.tap-tint-class .tap-tint-body { display:grid; grid-template-columns:1.1fr 1fr; gap:100px; align-items:center; }
+.tap-tint-class section { border-top:1px solid var(--tap-tint-line); padding-top:40px; }
+.tap-tint-button { display:inline-block; padding:14px 24px; background:var(--tap-tint-button); color:var(--tap-tint-button-ink); border-radius:6px; font-size:16px; }
+.tap-tint-hover { background:var(--tap-tint-hover); }
+.tap-tint-focus { outline:2px solid var(--tap-tint-head); outline-offset:4px; }
+.tap-tint-proof { display:grid; gap:8px 24px; grid-template-columns:1fr 1fr; padding:24px 48px; margin:0; border-top:1px solid var(--tap-tint-line); font-size:14px; }
+.tap-tint-proof dt { font-weight:600; }
+.tap-tint-proof dd { margin:0; }
+.tap-tint-app { font-size:16px; }
+.tap-tint-app header { padding:24px; }
+.tap-tint-app header strong { font-size:20px; }
+.tap-tint-app header > span { display:none; }
+.tap-tint-app .tap-tint-body { padding:24px; }
+.tap-tint-app h3 { font-size:32px; }
+.tap-tint-state { display:flex; align-items:center; justify-content:space-between; gap:16px; margin-top:16px; }
+.tap-tint-app .tap-tint-proof { grid-template-columns:1fr; padding:16px 24px; font-size:12px; }
+.tap-tint-line { border-top:1px solid var(--tap-tint-line); margin-top:28px !important; padding-top:16px; }
+.tap-tint-sub { color:var(--tap-tint-sub); }
+.tap-tint-dark .tap-tint-body { padding:72px; max-width:840px; }
+.tap-tint-dark h3 { font-size:56px; }
+.tap-tint-contact { display:inline-block; border-bottom:1px solid currentColor; margin:0 0 32px; }
