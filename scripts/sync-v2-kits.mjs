@@ -298,6 +298,9 @@ new ResizeObserver(()=>{if(ov.open)ovScale()}).observe($('.pan',ov));`],
   [SITE + 'runtime.js', "B.classList.remove('nav');app.inert=bar.inert=false;", "B.classList.remove('nav');navBg.forEach(x=>{x.inert=false});"],
   [SITE + 'runtime.js', "  else if(!e.shiftKey&&a===k[k.length-1]){e.preventDefault();k[0].focus()}\n }\n});",
     "  else if(!e.shiftKey&&a===k[k.length-1]){e.preventDefault();k[0].focus()}\n }\n else if(e.key==='Tab'&&rail.classList.contains('open')){\n  const k=$$('a[href],button',rail).filter(x=>x.offsetParent),a=document.activeElement;\n  if(!rail.contains(a)){e.preventDefault();k[0].focus()}\n  else if(e.shiftKey&&a===k[0]){e.preventDefault();k[k.length-1].focus()}\n  else if(!e.shiftKey&&a===k[k.length-1]){e.preventDefault();k[0].focus()}\n }\n});"],
+  // 3. Foundry's compact rail rows hold from 1024 up only; below it the phone rule's 44px rows apply.
+  [SITE + 'systems/foundry.js', '.row{min-height:36px}', '@media (min-width:1024px){.row{min-height:36px}}'],
+  [SITE + 'systems/foundry.js', '.pgs .row{padding-left:16px;border-bottom:0;min-height:32px}', '.pgs .row{padding-left:16px;border-bottom:0}\n@media (min-width:1024px){.pgs .row{min-height:32px}}'],
 ]
 // The product name as it is written in visible copy.
 const CREDIT = [[/Made with UI L4B/g, 'Made with UI L4B'], [/MADE WITH UIL4B/g, 'MADE WITH UI L4B']]

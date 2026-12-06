@@ -13,11 +13,12 @@ export const site = {
 .pf{background:var(--card);border-radius:${R.card}px}
 .pf::after{content:"";position:absolute;inset:0;border:1px solid var(--hair);border-radius:${R.card}px;pointer-events:none}
 .sname{font-weight:500}
-.row{min-height:36px}
+@media (min-width:1024px){.row{min-height:36px}}
 .secs>li>.row{border-bottom:1px solid var(--hair);border-radius:0}
 .secs>li>.row .nm{font-size:14px}
 li.cur>.row .nm{font-weight:500}
-.pgs .row{padding-left:16px;border-bottom:0;min-height:32px}
+.pgs .row{padding-left:16px;border-bottom:0}
+@media (min-width:1024px){.pgs .row{min-height:32px}}
 .pgs{margin:0 0 8px}
 .pill{border-radius:var(--rbtn);font-weight:500}
 .pill.pri{background:#16171A;color:#F5F5F2;border-color:transparent;isolation:isolate}
