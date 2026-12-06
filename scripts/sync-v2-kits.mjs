@@ -12,6 +12,7 @@ import { dirname, join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 export const V2_THEME_FOLDERS = ['38_foundry', '39_dispatch', '40_doorlist', '41_harvest', '42_fieldwork', '43_daybook']
+const SITE = '08_v2_book/lib/site/'
 const IMAGES = '05_board/16_kit_images_2026_12_01'
 const OUT = join(dirname(fileURLToPath(import.meta.url)), '..', 'api', '_lib', 'exportThemes', 'fonts', 'v2')
 
@@ -49,6 +50,100 @@ const PATCHES = [
   // Dispatch's proportion page sets two shares big by colour name; a project's colours have their own names, so it sets the two largest
   ['03_themes/39_dispatch/restyle2.js', 'const c = cs.find((q) => q.name === n), y = 264 + i * 160;',
     'const c = cs.find((q) => q.name === n) || cs[i], y = 264 + i * 160; if (!c) return; n = c.name;'],
+
+  // ---- The site shell (designer's review, round 0). Each kit keeps its own look: radius, fonts and colours come from the theme's
+  // variables (--rbtn, --rcard, --fd, --quiet ...), never from a value of one kit. Finding numbers are the review's.
+  // 1. Fieldwork's real first section is numbered 0, the same number front matter carries: tell them apart by the empty section name
+  [SITE + 'shell.js', 'const front = pl.pages.filter((p) => !p.secN);', 'const front = pl.pages.filter((p) => !p.secName);'],
+  [SITE + 'shell.js', 'pages: pl.pages.filter((p) => p.secN === s.n)', 'pages: pl.pages.filter((p) => p.secName && p.secN === s.n)'],
+  [SITE + 'runtime.js', `mark($('#rail a[data-id="'+id+'"]')||`, `mark($('#rail li.cur a[data-id="'+id+'"]')||`],
+  // 2. A section title always fits its column: the label column is a size container and the title is sized from it
+  [SITE + 'base.css.js', '.slab{display:flex;flex-direction:column;gap:8px;align-items:flex-start}',
+    '.slab{display:flex;flex-direction:column;gap:8px;align-items:flex-start;container-type:inline-size;min-width:0}\n.slab .rng{white-space:nowrap}\n.sh{font:inherit}'],
+  [SITE + 'base.css.js', '.sname{font:500 48px/48px var(--fd);letter-spacing:${d48}em;text-decoration:none;overflow-wrap:normal}',
+    '.sname{display:block;font:500 min(48px,13cqw)/1 var(--fd);letter-spacing:${d48}em;text-decoration:none;overflow-wrap:break-word}'],
+  // 3. "View at full size" at every width (the slide is scaled to the column, so it is small on a tablet and a laptop too)
+  [SITE + 'base.css.js', '.full{display:none;margin-top:12px}', '.full{display:inline-flex;margin:12px 0 0 -8px}'],
+  [SITE + 'base.css.js', '.full{display:inline-flex}\n', ''],
+  // 4 and 7. The Sections sheet keeps its reading order: brand and Close on top (sticky), the list, then Downloads and Print pinned
+  // at the foot. Downloads is the pill; printing is the quiet row.
+  [SITE + 'base.css.js', 'border-right:1px solid var(--hair);padding:32px 24px 24px;display:flex', 'border-right:1px solid var(--hair);padding:0 24px;display:flex'],
+  [SITE + 'base.css.js', '.brand{display:flex;', '.rh{display:flex;align-items:center;justify-content:space-between;gap:8px;position:sticky;top:0;z-index:1;background:var(--g);padding:32px 0 16px;margin-bottom:-16px}\n.brand{display:flex;'],
+  [SITE + 'base.css.js', '.railfoot{margin-top:auto;display:flex;flex-direction:column;gap:16px;padding-top:16px;border-top:1px solid var(--hair)}',
+    '.railfoot{margin-top:auto;display:flex;flex-direction:column;gap:8px;padding:16px 0 max(24px,env(safe-area-inset-bottom));border-top:1px solid var(--hair);position:sticky;bottom:0;z-index:1;background:var(--g)}\n.railfoot .tl{justify-content:flex-start;color:var(--quiet)}\n.railfoot .dlk[aria-current]{border-color:var(--ink)}'],
+  [SITE + 'base.css.js', '.railfoot{order:-1;border-top:0;padding-top:0}\n.railfoot .pri{order:-1}\n', ''],
+  [SITE + 'shell.js', '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><a class="brand"', '<div class="rh"><a class="brand"'],
+  [SITE + 'shell.js', '<div class="railfoot"><a class="row dlk" href="#/downloads"><span class="nm">Downloads</span></a><button class="pill pri ring" type="button" data-print>Print the book</button></div>',
+    '<div class="railfoot"><a class="pill out dlk" href="#/downloads">Downloads</a><button class="tl" type="button" data-print>Print the guidelines</button></div>'],
+  [SITE + 'runtime.js', "if(!t){mk.classList.add('off');return}", "if(!t||t.closest('.railfoot')){mk.classList.add('off');return}"],
+  // 5. Radius from the kit's own theme; Copy and the other small actions are quiet text until hovered, with the 44px target kept on touch
+  [SITE + 'base.css.js', '--fm:${F.mono};',
+    '--fm:${F.mono};--rbtn:${theme.radius && theme.radius.pill != null ? theme.radius.pill : 999}px;--rcard:${theme.radius && theme.radius.card != null ? theme.radius.card : 12}px;'],
+  [SITE + 'base.css.js', 'padding:0 20px;border:1px solid var(--hair);border-radius:999px;', 'padding:0 20px;border:1px solid var(--hair);border-radius:var(--rbtn);'],
+  [SITE + 'base.css.js', '.ring{position:relative}',
+    '.ring{position:relative}\n.tl{display:inline-flex;align-items:center;min-height:32px;padding:0 8px;border:1px solid transparent;border-radius:var(--rbtn);font:500 14px/20px var(--fb);color:var(--ink);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px;text-decoration-color:var(--quiet);white-space:nowrap;transition:border-color var(--t2) var(--ease-out),color var(--t2) var(--ease-out)}\n@media(hover:hover){.tl:hover{border-color:var(--ink)}.railfoot .tl:hover{color:var(--ink)}}'],
+  [SITE + 'base.css.js', '.cp{display:inline-grid;min-height:32px;padding:0 12px;border:1px solid var(--hair);border-radius:999px;',
+    '.cl[hidden]{display:none}\n.cp .c1{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px;text-decoration-color:var(--quiet)}\n.cp{display:inline-grid;min-height:32px;padding:0 8px;border:1px solid transparent;border-radius:var(--rbtn);'],
+  [SITE + 'base.css.js', '#mark{transition:none}.pill{transition:none}}', '#mark{transition:none}.pill,.tl,.cp{transition:none}}'],
+  [SITE + 'base.css.js', '.ttl .cl{margin-left:auto}', '.ttl .cl{margin-left:auto;margin-right:-8px}'],
+  [SITE + 'base.css.js', '.fb{justify-self:end}', '.fb{justify-self:end}\n.fb.tl{margin-right:-8px}'],
+  [SITE + 'base.css.js', '.pill,.pill.sm,.cp{min-height:44px}', '.pill,.pill.sm,.cp,.tl{min-height:44px}\n.cp,.tl{min-width:44px;justify-content:center}'],
+  [SITE + 'base.css.js', 'text-decoration:none;border-radius:12px}', 'text-decoration:none;border-radius:var(--rcard)}'],
+  [SITE + 'base.css.js', 'border:1px solid var(--ink);border-radius:15px;', 'border:1px solid var(--ink);border-radius:calc(var(--rcard)*1.25);'],
+  [SITE + 'shell.js', '<button class="full pill" type="button">View at full size</button>', '<button class="full tl" type="button">View at full size</button>'],
+  [SITE + 'facts.js', '<a class="pill out sm" href="${esc(href)}" download aria-label="${esc(aria)}">',
+    '<a class="tl" href="${esc(href)}" download aria-label="${esc(aria)}">'],
+  [SITE + 'facts.js', '+ ch(rgbText(c.hex)) +', '+ ch(rgbText(c.hex), cp(rgbText(c.hex), \'Copy\', `Copy RGB of ${c.name}`)) +'],
+  // 6. Downloads: no rows for files that are not there, "Everything" first and the one filled button, fonts say what each file is
+  [SITE + 'downloads.js', "  if (pro) missing(book, 'The book, A4', 'A4 pages for a desk printer', 'PDF');\n", ''],
+  [SITE + 'downloads.js', "  if (pro) missing(logo, 'Logo, PNG', 'PNG at 512, 1024 and 2048 px wide', 'PNG');\n", ''],
+  [SITE + 'downloads.js', "const book = { name: 'The book', rows: [] };", "const book = { name: 'The guidelines', rows: [] };"],
+  [SITE + 'downloads.js', "name: 'Print the book',", "name: 'Print the guidelines',"],
+  [SITE + 'downloads.js', 'dir = fileURLToPath(theme.dir);',
+    "dir = fileURLToPath(theme.dir), fontUse = (f) => { const wn = (theme.weightNames || []).find(([w]) => w === f.weight), info = (theme.faceInfo || []).find((i) => i.family === f.family); return [wn ? wn[1] : `Weight ${f.weight}`, info ? info.role.charAt(0).toLowerCase() + info.role.slice(1) : ''].filter(Boolean).join(', '); };"],
+  [SITE + 'downloads.js', "'Font file for installing or embedding',", 'fontUse(f),'],
+  [SITE + 'downloads.js', "A DESIGN.md and a Claude skill, so an AI agent", "A DESIGN.md and an agent skill (Claude), so an AI agent"],
+  [SITE + 'downloads.js', "fileRow(g, 'Claude skill',", "fileRow(g, 'Agent skill (Claude)',"],
+  [SITE + 'downloads.js', 'groups.push(every);', 'every.rows[0].primary = true; groups.unshift(every);'],
+  [SITE + 'shell.js', '<button class="fb pill out sm" type="button" data-print>Print</button>', '<button class="fb tl" type="button" data-print>Print</button>'],
+  [SITE + 'shell.js', '<a class="fb pill out sm" href="${esc(r.path)}"', '<a class="fb ${r.primary ? \'pill pri ring sm\' : \'tl\'}" href="${esc(r.path)}"'],
+  // 8. Landmarks and headings: the app column is the one main; section names are h2; a route change is announced; the sheet hands
+  // focus to the content after a page is picked
+  [SITE + 'shell.js', '<main id="book">', '<div id="book">'],
+  [SITE + 'shell.js', ".join('\\n')}</main>", ".join('\\n')}</div>"],
+  [SITE + 'shell.js', '<div id="app" tabindex="-1">', '<main id="app" tabindex="-1">'],
+  [SITE + 'shell.js', '${dlHtml}${made}</div>', '${dlHtml}${made}</main>'],
+  [SITE + 'runtime.js', 'B.dataset.v=v;closeNav();', 'B.dataset.v=v;closeNav(1);'],
+  [SITE + 'runtime.js', "function closeNav(){", "function closeNav(go){"],
+  [SITE + 'runtime.js', "sb.setAttribute('aria-expanded','false');sb.focus()}", "sb.setAttribute('aria-expanded','false');(go?app:sb).focus({preventScroll:true})}"],
+  [SITE + 'runtime.js', ' smooth=false;\n}', " smooth=false;\n if(H.classList.contains('ready')){live.textContent='';setTimeout(()=>{live.textContent=document.title},40)}\n}"],
+  [SITE + 'runtime.js', "live.textContent='Copied'}", "live.textContent=(c.getAttribute('aria-label')||'Copy').replace(/^Copy/,'Copied')}"],
+  [SITE + 'shell.js', '<nav id="rail" aria-label="Sections">', '<nav id="rail" aria-label="Contents">'],
+  [SITE + 'shell.js', 'aria-controls="rail">Sections</button>', 'aria-controls="rail">Contents</button>'],
+  // 9. Copy link made a path on one machine when the site is opened from the folder: the button is hidden there
+  [SITE + 'runtime.js', "$$('.cl').forEach(b=>{b.dataset.v=base+b.dataset.h});", "$$('.cl').forEach(b=>{if(location.protocol==='file:')b.hidden=true;else b.dataset.v=base+b.dataset.h});"],
+  // 11 and 10a. One folio shows as one, a range never wraps, and the home grid leaves out the section opener (its title is the label)
+  [SITE + 'shell.js', 'const range = (s) => `${s.from} to ${s.to}`;',
+    'const range = (s) => (s.from === s.to ? String(s.from) : `${s.from} to ${s.to}`);\nconst folios = (s) => (s.from === s.to ? `p ${s.from}` : `pp ${s.from} to ${s.to}`);\nconst secLabel = (g) => (g.n ? `<span class="mono">${g.n}</span> ` : \'\') + esc(g.name);'],
+  [SITE + 'shell.js', '<div class="slab"><span class="mono lb">${g.n}</span><a class="sname" href="#/${g.key}">${esc(g.name)}</a><span class="lb">${range(g)}</span></div>',
+    '<div class="slab">${g.n ? `<span class="mono lb">${g.n}</span>` : \'\'}<h2 class="sh"><a class="sname" href="#/${g.key}">${esc(g.name)}</a></h2><span class="lb rng">${folios(g)}</span></div>'],
+  [SITE + 'shell.js', '<div class="plates">${g.pages.map((p) =>', '<div class="plates">${g.pages.filter((p) => !p.id.startsWith(\'open-\')).map((p) =>'],
+  [SITE + 'shell.js', 'data-sec="${g.key}" aria-label="${esc(p.title)}"><span class="pf">', 'data-sec="${g.key}" aria-label="${esc(g.name)}: ${esc(p.title)}"><span class="pf">'],
+  [SITE + 'base.css.js', '.slab{flex-direction:row;align-items:baseline;gap:16px}', '.slab{flex-direction:row;align-items:baseline;gap:16px}\n.slab .rng{margin-left:auto}'],
+  // 12. The title row and the slide share an edge; the position tick sits by its row
+  [SITE + 'base.css.js', '.meta{margin-top:16px;max-width:928px}', '.meta{margin-top:16px}'],
+  [SITE + 'base.css.js', '.facts{margin-top:16px;border-top:1px solid var(--hair)}', '.facts{margin-top:16px;max-width:928px;border-top:1px solid var(--hair)}'],
+  [SITE + 'base.css.js', '#mark{position:absolute;left:0;', '#mark{position:absolute;left:12px;'],
+  // 13. The shell's own words
+  [SITE + 'shell.js', '>Previous: ${groups[gi - 1].n ? Number(groups[gi - 1].n) + \' \' : \'\'}${esc(groups[gi - 1].name)}</a>',
+    '><span class="lb">Previous section</span><span>${secLabel(groups[gi - 1])}</span></a>'],
+  [SITE + 'shell.js', '>Next: ${Number(groups[gi + 1].n)} ${esc(groups[gi + 1].name)}</a>',
+    '><span class="lb">Next section</span><span>${secLabel(groups[gi + 1])}</span></a>'],
+  [SITE + 'base.css.js', '.endnav a{text-decoration:none;min-height:32px;display:inline-flex;align-items:center}',
+    '.endnav a{text-decoration:none;min-height:32px;display:inline-flex;flex-direction:column;align-items:flex-start;justify-content:center}\n.endnav .nx{text-align:right;align-items:flex-end}\n.endnav .mono{color:var(--quiet)}'],
+  [SITE + 'shell.js', '<p class="lb ver">${esc(B.version)}</p>',
+    '<p class="lb ver">${esc(B.version)}</p><p class="intro">Logo, colour and font files are under <a href="#/downloads">Downloads</a>. Print the guidelines for a PDF.</p>'],
+  [SITE + 'base.css.js', '.ver{margin-top:16px}', '.ver{margin-top:16px}\n.intro{margin-top:8px;max-width:60ch;font:400 14px/20px var(--fb);color:var(--quiet)}\n.intro a{color:var(--ink)}\n.intro+.srow{margin-top:48px}'],
 ]
 // The product name as it is written in visible copy.
 const CREDIT = [[/Made with UI L4B/g, 'Made with UI L4B'], [/MADE WITH UIL4B/g, 'MADE WITH UI L4B']]
@@ -73,7 +168,7 @@ function patch(file, find, put) {
   const src = readFileSync(p, 'utf8')
   const hits = typeof find === 'string' ? src.split(find).length - 1 : (src.match(new RegExp(find.source, find.flags.replace('g', '') + 'g')) || []).length
   if (hits !== 1) throw new Error(`patch for ${file} matched ${hits} times; check the source`)
-  writeFileSync(p, src.replace(find, put))
+  writeFileSync(p, src.replace(find, typeof find === 'string' ? () => put : put))
 }
 
 function walk(dir, out = []) {

@@ -20,7 +20,7 @@ function fit(){
 // the one position marker: moves with transform only
 function place(snap){
  const t=$('#rail [aria-current]');
- if(!t){mk.classList.add('off');return}
+ if(!t||t.closest('.railfoot')){mk.classList.add('off');return}
  mk.classList.remove('off');
  const r=t.getBoundingClientRect(),s=rail.getBoundingClientRect();
  if(snap)mk.style.transition='none';
@@ -35,7 +35,7 @@ function mark(row,snap){
 function setPage(id,snap){
  if(!curSec||id===curId)return;
  curId=id;
- mark($('#rail a[data-id="'+id+'"]')||secs[curSec].firstElementChild,snap);
+ mark($('#rail li.cur a[data-id="'+id+'"]')||secs[curSec].firstElementChild,snap);
  const a=$('.pgw[data-id="'+id+'"]',book);title(a?a.dataset.t:'');
 }
 
@@ -55,7 +55,7 @@ function route(){
  if(h===last)return;last=h;
  const p=h.replace(/^#\/?/,'').split('/'),a=p[0],b=p[1];
  const v=a==='downloads'?'dl':secs[a]?'book':'index';
- B.dataset.v=v;closeNav();
+ B.dataset.v=v;closeNav(1);
  $$('.secs>li.cur').forEach(l=>l.classList.remove('cur'));
  if(v==='book'){
   const snap=a!==curSec;curSec=a;curId=null;secs[a].classList.add('cur');
@@ -73,11 +73,12 @@ function route(){
   if(v==='index'){fit();dealOnce()}
  }
  smooth=false;
+ if(H.classList.contains('ready')){live.textContent='';setTimeout(()=>{live.textContent=document.title},40)}
 }
 
 // the section sheet on narrow screens
 function openNav(){rail.classList.add('open');B.classList.add('nav');app.inert=bar.inert=true;sb.setAttribute('aria-expanded','true');$('a,button',rail).focus();place(true)}
-function closeNav(){if(!rail.classList.contains('open'))return;rail.classList.remove('open');B.classList.remove('nav');app.inert=bar.inert=false;sb.setAttribute('aria-expanded','false');sb.focus()}
+function closeNav(go){if(!rail.classList.contains('open'))return;rail.classList.remove('open');B.classList.remove('nav');app.inert=bar.inert=false;sb.setAttribute('aria-expanded','false');(go?app:sb).focus({preventScroll:true})}
 
 function copyText(v){
  const old=()=>{const t=document.createElement('textarea');t.value=v;t.style.cssText='position:fixed;opacity:0';B.appendChild(t);t.select();try{document.execCommand('copy')}catch(e){}t.remove()};
@@ -89,7 +90,7 @@ const cr=(a,b)=>{const x=L(a),y=L(b);return(Math.max(x,y)+.05)/(Math.min(x,y)+.0
 document.addEventListener('click',e=>{
  const t=e.target;
  const c=t.closest('.cp');
- if(c){copyText(c.dataset.v).then(()=>{c.classList.add('done');live.textContent='';setTimeout(()=>{live.textContent='Copied'},40);clearTimeout(c._t);c._t=setTimeout(()=>c.classList.remove('done'),1600)});return}
+ if(c){copyText(c.dataset.v).then(()=>{c.classList.add('done');live.textContent='';setTimeout(()=>{live.textContent=(c.getAttribute('aria-label')||'Copy').replace(/^Copy/,'Copied')},40);clearTimeout(c._t);c._t=setTimeout(()=>c.classList.remove('done'),1600)});return}
  if(t.closest('[data-print]')){print();return}
  if(t.closest('#sb')){openNav();return}
  if(t.closest('.cn')||t.closest('#scrim')){closeNav();return}
@@ -126,7 +127,7 @@ addEventListener('hashchange',route);
 Promise.all([...document.fonts].map(f=>f.load().catch(()=>0))).then(()=>{__FIT__;return document.fonts.ready}).then(()=>{
  $$('.plate').forEach(p=>{const c=$('.pgw[data-id="'+p.dataset.id+'"] section.pg').cloneNode(true);c.setAttribute('aria-hidden','true');$('.stage',p).appendChild(c)});
  const base=location.href.split('#')[0];
- $$('.cl').forEach(b=>{b.dataset.v=base+b.dataset.h});
+ $$('.cl').forEach(b=>{if(location.protocol==='file:')b.hidden=true;else b.dataset.v=base+b.dataset.h});
  new ResizeObserver(fit).observe(idx);new ResizeObserver(fit).observe(book);
  const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)setPage(e.target.dataset.id)}),{rootMargin:'-40% 0px -55% 0px'});
  arts.forEach(a=>io.observe(a));
