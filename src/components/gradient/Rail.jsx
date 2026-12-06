@@ -60,7 +60,9 @@ export function Rail({ state, caps, actions, travel }) {
     if (!d || e.pointerId !== d.pid) return
     drag.current = null
     setLive(null)
-    if (d.off && !cancelled) actions.removeStop(d.id)
+    if (d.off && !cancelled) { actions.removeStop(d.id); return }
+    // The stop that was pressed or added keeps focus, so the arrow keys nudge it next.
+    e.currentTarget?.querySelector?.(`[data-stop="${d.id}"]`)?.focus({ preventScroll: true })
   }
 
   const onKey = (e, s) => {
