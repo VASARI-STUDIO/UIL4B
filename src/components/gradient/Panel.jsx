@@ -153,9 +153,9 @@ export function StopGroup({ state, use, actions, nextCount, isPro, onTints, tint
   </section>
 }
 
-export function ShapeGroup({ state, caps, actions }) {
+export function ShapeGroup({ state, caps, actions, isPro }) {
   const out = []
-  if (caps.typePicker) out.push(<Pills key="type" label="Type" value={state.type} options={caps.types.map((t) => [t, TYPE_NAMES[t], t === 'mesh'])} onPick={actions.setType} />)
+  if (caps.typePicker) out.push(<Pills key="type" label="Type" value={state.type} options={caps.types.map((t) => [t, TYPE_NAMES[t], t === 'mesh' && !isPro])} onPick={actions.setType} />)
   if (caps.angle) {
     out.push(<div className="gu-ctl" key="angle">
       <div className="gu-ctl-h"><span className="gu-lbl">{caps.angle}</span></div>
@@ -274,7 +274,7 @@ export function Panel({ use, state, actions, tiles, hasPalette, guard, toast, on
   return <aside className="gu-panel" aria-label="Controls">
     <div className="gu-panel-scroll">
       <StopGroup state={state} use={use} actions={actions} nextCount={count} isPro={isPro} onTints={onTints} tintOpen={tintOpen} />
-      <ShapeGroup state={state} caps={caps} actions={actions} />
+      <ShapeGroup state={state} caps={caps} actions={actions} isPro={isPro} />
       <StartFrom tiles={tiles} state={state} hasPalette={hasPalette} actions={actions} />
     </div>
     <Foot use={use} state={state} caps={caps} guard={guard} toast={toast} onMore={onMore} writeCode={writeCode} />

@@ -87,7 +87,7 @@ export function Sheet({ use, state, actions, tiles, hasPalette, guard, toast, on
         <StopGroup state={state} use={use} actions={actions} nextCount={count} isPro={isPro} onTints={onTints} tintOpen={tintOpen} />
         <StartFrom tiles={tiles} state={state} hasPalette={hasPalette} actions={actions} />
       </>}
-      {tab === 'shape' && <ShapeGroup state={state} caps={caps} actions={actions} />}
+      {tab === 'shape' && <ShapeGroup state={state} caps={caps} actions={actions} isPro={isPro} />}
       {tab === 'export' && <Foot use={use} state={state} caps={caps} guard={guard} toast={toast} onMore={onMore} writeCode={writeCode} />}
     </div>
   </aside>
