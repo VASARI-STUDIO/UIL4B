@@ -34,4 +34,9 @@ process.stdout.write(JSON.stringify({
   showcaseNote: THEME_FACTS.showcaseNote,
   guidelinesTag: home.exportRows(true).find((r) => r.id === 'brand-guidelines').tag,
   homeNote: home.exportCopy(true).note,
+  count: THEME_FACTS.count,
+  proCount: THEME_FACTS.proCount,
+  themesRow: facts.PRO_VALUE.flatMap((g) => g.rows).find((r) => r.label === 'Export themes'),
+  guidelinesRow: facts.PRO_VALUE.flatMap((g) => g.rows).find((r) => r.label === 'Brand guidelines (presentation)'),
+  proThemesRow: facts.PRO_ROWS.find((r) => r.id === 'export-themes'),
 }))

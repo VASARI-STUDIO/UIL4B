@@ -478,19 +478,20 @@ test('the themes are not sold as formats: no theme export is a Pro format in the
 // ── The comparison table tells the truth about the UI kit and the themes ─────
 import { proValue, sameExportNames } from '../../src/config/planFacts.js'
 import { documentFormats } from '../../src/config/exportFormats.js'
+import { PICKER_THEMES } from '../../src/config/exportThemePicker.js'
 
 const exportsGroup = (live) => proValue(live).find((g) => g.group === 'Exports').rows
 
 test('with the themes live, the Exports group has a themes row: Free previews all and exports the UI kit in its free themes, Pro gets every theme', () => {
   const row = exportsGroup(true).find((r) => r.label === 'Export themes')
   assert.ok(row, 'the comparison table has no export-themes row')
-  assert.ok(row.free.startsWith(`Preview all ${EXPORT_THEMES.length}`), row.free)
+  assert.ok(row.free.startsWith(`Preview all ${PICKER_THEMES.length}`), row.free)
   // Nothing offered is free in a theme but the UI kit: the row promises no guidelines and names no hidden theme.
-  assert.equal(row.free, `Preview all ${EXPORT_THEMES.length}. The UI kit in Standards`)
+  assert.equal(row.free, `Preview all ${PICKER_THEMES.length}. The UI kit in Standards`)
   assert.ok(!/guidelines/i.test(row.free), row.free)
   assert.ok(row.free.endsWith('The UI kit in Standards'), row.free)
   for (const t of freeThemes()) assert.ok(!row.free.includes(t.name), `${t.name} is hidden, but the row names it`)
-  assert.ok(row.pro.startsWith(`All ${EXPORT_THEMES.length}`), row.pro)
+  assert.ok(row.pro.startsWith(`All ${PICKER_THEMES.length}`), row.pro)
   // The row prints numerals, never number words.
   // That covers the export count in the Pro cell as well as the theme counts.
   assert.ok(!/\b(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\b/i.test(`${row.free} ${row.pro}`), 'a count in the row is spelled as a word')

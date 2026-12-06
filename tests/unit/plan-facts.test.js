@@ -152,12 +152,13 @@ test('"no card needed" stays out of the surfaces that sell Pro, and cancelling i
 
 // ── The long-form lists and the export themes switch ─────────────────────────
 import {
-  FREE_LINES, PRO_ROWS, PRO_ROWS_PHONE, PRO_PHONE_COLLAPSED_ROWS, PLANS_LEAD, THEME_FACTS,
+  FREE_LINES, PRO_ROWS, PRO_ROWS_PHONE, PRO_PHONE_COLLAPSED_ROWS, PLANS_LEAD, THEME_FACTS, PRO_VALUE,
   STYLE_GUIDE_EXPORT_NAMES, PRO_EXPORT_NAMES, freeLines, proRows, proValue, plansLead, freeThemedLine, proDocumentsLine, numberWord,
 } from '../../src/config/planFacts.js'
 import {
-  EXPORT_GROUPS, EXPORT_THEMES, EXPORT_THEMES_LIVE, EXPORT_THEME_EXPORTS, freeThemes, proThemes,
+  EXPORT_GROUPS, EXPORT_THEMES, EXPORT_THEMES_LIVE, EXPORT_THEME_EXPORTS, freeThemes,
 } from '../../src/config/exportFormats.js'
+import { PICKER_THEMES } from '../../src/config/exportThemePicker.js'
 import { LIBRARY_TOTALS } from '../../src/data/libraryTotals.js'
 import { COLOUR_SYSTEMS } from '../../src/config/colourSystems.js'
 
@@ -192,10 +193,11 @@ test('the switch turns the Free UI kit line and the Pro export rows, both ways',
 
   // On: counts and names come from the theme list.
   const on = proRows(true)
-  const proNames = proThemes().map((t) => t.name)
-  assert.equal(on[1].title, `All ${EXPORT_THEMES.length} export themes`)
-  assert.equal(on[1].sub, `${numberWord(proThemes().length).replace(/^./, (c) => c.toUpperCase())} more than Free: ${proNames.slice(0, -1).join(', ')} and ${proNames.at(-1)}. Each has all ${numberWord(EXPORT_THEME_EXPORTS.filter((e) => !e.inside).length)} exports.`)
-  assert.equal(on[1].phoneSub, `${numberWord(proThemes().length).replace(/^./, (c) => c.toUpperCase())} more than Free, each with all ${numberWord(EXPORT_THEME_EXPORTS.filter((e) => !e.inside).length)} exports.`)
+  // Offered themes only (the picker's list); with no kit free in full, the row names them all with no count.
+  const proNames = PICKER_THEMES.map((t) => t.name)
+  assert.equal(on[1].title, `All ${PICKER_THEMES.length} export themes`)
+  assert.equal(on[1].sub, `${proNames.slice(0, -1).join(', ')} and ${proNames.at(-1)}, each with every export it has.`)
+  assert.equal(on[1].phoneSub, 'Each with every export it has.')
   assert.ok(on[1].phoneSub.length < on[1].sub.length)
   // The guidelines are free in the Free pair, so the documents row describes the UI kit and the book.
   assert.ok(on[2].sub.startsWith('A UI kit with a code package and an example app'))
@@ -206,7 +208,7 @@ test('the switch turns the Free UI kit line and the Pro export rows, both ways',
   // The UI kit is Pro in every theme but Standards (interim), so the Pro row names it.
   assert.equal(on[2].title, 'UI kit and brand book')
 
-  assert.match(plansLead(true), new RegExp(`all ${numberWord(EXPORT_THEMES.length)} export themes, the UI kit and brand book`))
+  assert.match(plansLead(true), new RegExp(`all ${numberWord(PICKER_THEMES.length)} export themes, the UI kit and brand book`))
   assert.match(plansLead(false), /client-ready books and decks/)
   assert.ok(!/export themes/.test(plansLead(false)))
 })
@@ -246,7 +248,7 @@ test('the phone order is the same rows, with the AI row among the rows shown fir
 
 test('THEME_FACTS is worked out from the theme list', () => {
   assert.equal(THEME_FACTS.live, EXPORT_THEMES_LIVE)
-  assert.equal(THEME_FACTS.count, EXPORT_THEMES.length)
+  assert.equal(THEME_FACTS.count, PICKER_THEMES.length)
   // The route table still marks Label, Swiss Field and Flyleaf free, but all three are hidden: no copy may count or name them.
   assert.equal(freeThemes().length, 3)
   assert.ok(freeThemes().every((t) => t.hidden === true), 'a Free theme is offered again: planFacts counts offered themes only')
@@ -261,7 +263,7 @@ test('THEME_FACTS is worked out from the theme list', () => {
   for (const key of ['freeNames', 'freeNote', 'freeOnlyLine', 'showcaseNote', 'freeThemesLine']) {
     for (const t of freeThemes()) assert.ok(!THEME_FACTS[key].includes(t.name), `THEME_FACTS.${key} names the hidden theme ${t.name}`)
   }
-  assert.equal(THEME_FACTS.proCount + THEME_FACTS.freeCount, THEME_FACTS.count - freeThemes().length, 'the hidden Free pair is in neither count')
+  assert.equal(THEME_FACTS.proCount + THEME_FACTS.freeCount, THEME_FACTS.count, 'a hidden theme is in a count')
   assert.equal(THEME_FACTS.exportsPerThemeWord, numberWord(EXPORT_THEME_EXPORTS.filter((e) => !e.inside).length))
   assert.equal(PLANS_LEAD, plansLead(EXPORT_THEMES_LIVE))
 })
@@ -321,15 +323,15 @@ test('/plans, the homepage and Settings all name the export line “Made with UI
 // (PlansPageR3A, HomePlans, HomeExports boards).
 test('theme counts follow the board: numerals in labels, words in sentences', () => {
   // Labels and row titles: numerals.
-  assert.equal(PRO_ROWS[1].title, 'All 27 export themes')
+  assert.equal(PRO_ROWS[1].title, 'All 23 export themes')
   assert.equal(THEME_FACTS.freeTag, '')
   assert.equal(freeLines(true)[2], 'The UI kit in Standards')
   // Running sentences: words.
-  assert.match(plansLead(true), /Pro is the full studio: all twenty-seven export themes, the UI kit and brand book,/)
-  assert.match(PRO_ROWS[1].sub, /^Twenty-four more than Free: Presentation, Ticket, Broadsheet, Standards, Catalogue, Studio, Specification, Riso, Blueprint, In use, Keynote, Stub, Front Page, Standards Plate, Notebook, Print Shop, Drawing Sheet, Fluted, Contact, Dieline, Set Square, Dispatch, Doorlist and Market Day./)
-  assert.match(PRO_ROWS[1].phoneSub, /^Twenty-four more than Free, each with all \w+ exports\.$/)
+  assert.match(plansLead(true), /Pro is the full studio: all twenty-three export themes, the UI kit and brand book,/)
+  assert.match(PRO_ROWS[1].sub, /^Presentation, Ticket, Broadsheet, Standards, Catalogue, Studio, Specification, Riso, Blueprint, In use, Keynote, Stub, Front Page, Standards Plate, Notebook, Print Shop, Drawing Sheet, Fluted, Contact, Dieline, Foundry, Fieldwork and Daybook, each with every export it has.$/)
+  assert.equal(PRO_ROWS[1].phoneSub, 'Each with every export it has.')
   assert.equal(THEME_FACTS.freeNote, 'The UI kit in Standards is free')
-  assert.equal(THEME_FACTS.countWord, 'twenty-seven')
+  assert.equal(THEME_FACTS.countWord, 'twenty-three')
 })
 
 // ── The retired Free pair is hidden, and a free kit would be named ──────────
@@ -373,6 +375,38 @@ test('with a guideline kit set free, the plan lines name its whole book before t
   assert.equal(on.guidelinesTag, 'Free in Fieldwork')
   assert.equal(on.homeNote, 'The full Fieldwork brand kit and the UI kit in Standards are free.')
   assert.ok(!/Label|Swiss Field|Flyleaf/.test(JSON.stringify(on)))
+})
+
+// Break: count EXPORT_THEMES (hidden included) again in planFacts.js, or drop a hidden flag from src/data/exportThemes.js.
+test('the theme count and the Pro row list only the themes offered at launch', () => {
+  const offered = ROUTE_THEMES.filter((t) => !t.hidden)
+  const hiddenNames = ROUTE_THEMES.filter((t) => t.hidden && !offered.some((o) => o.name === t.name)).map((t) => t.name)
+  assert.ok(hiddenNames.length >= 7, 'the hidden themes are still in the route table')
+  assert.equal(THEME_FACTS.count, offered.length)
+  const row = PRO_ROWS.find((r) => r.id === 'export-themes')
+  assert.equal(row.title, `All ${offered.length} export themes`)
+  const ledger = PRO_VALUE.flatMap((g) => g.rows).find((r) => r.label === 'Export themes')
+  assert.ok(ledger.free.startsWith(`Preview all ${offered.length}.`), ledger.free)
+  assert.equal(ledger.pro, `All ${offered.length}, with every export in each`)
+  for (const name of hiddenNames) assert.ok(!row.sub.includes(name), `the Pro row names the hidden theme ${name}`)
+  for (const t of offered) assert.ok(row.sub.includes(t.name), `the Pro row leaves out ${t.name}`)
+  // Nothing is free in full, so the row names every theme with no "more than Free" count, and Free has no guidelines.
+  assert.ok(!/more than Free/.test(row.sub + row.phoneSub), row.sub)
+  assert.equal(THEME_FACTS.proCount, offered.length)
+  assert.equal(PRO_VALUE.flatMap((g) => g.rows).find((r) => r.label === 'Brand guidelines (presentation)').free, null)
+  assert.ok(!/[–—]/.test(row.sub + row.phoneSub + ledger.pro), 'a dash in the theme rows')
+})
+
+// Break: drop the free kit from PRO_ADDED_THEMES' filter, or the Included cell, in planFacts.js.
+test('with a guideline kit set free, the Pro row counts the rest and the guidelines row is included for Free', () => {
+  const on = withFreeKit('42-fieldwork')
+  assert.equal(on.proCount, on.count - 1)
+  assert.equal(on.proThemesRow.title, `All ${on.count} export themes`)
+  assert.ok(on.proThemesRow.sub.startsWith('Twenty-two more than Free: Presentation,'), on.proThemesRow.sub)
+  assert.ok(!on.proThemesRow.sub.includes('Fieldwork'), 'the free kit is counted as a Pro addition')
+  assert.equal(on.proThemesRow.phoneSub, 'Twenty-two more than Free, each with every export it has.')
+  assert.equal(on.guidelinesRow.free, 'Included in Fieldwork')
+  assert.ok(on.themesRow.free.includes('The full Fieldwork brand kit'), on.themesRow.free)
 })
 
 test('a free kit that is not offered is no free kit: the lines stay as with none', () => {

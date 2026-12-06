@@ -20,11 +20,12 @@
 import { AI_LIMITS, FREE_SAVE_LIMITS } from './plans.js'
 import { COLOUR_SYSTEMS } from './colourSystems.js'
 import {
-  EXPORT_GROUPS, EXPORT_THEMES, EXPORT_THEMES_LIVE, EXPORT_THEME_EXPORTS,
+  EXPORT_GROUPS, EXPORT_THEMES_LIVE, EXPORT_THEME_EXPORTS,
   SHOWCASE_THEMES, creditedFormats, freeFormats, freeThemes, isThemeExportPro, proOnlyFormats, proThemes,
   styleGuideFormats,
 } from './exportFormats.js'
-import { freeEditionKitList } from './exportThemePicker.js'
+import { PICKER_THEMES, freeEditionKitList, freeEditionKitNames } from './exportThemePicker.js'
+import { FREE_KIT } from '../data/exportThemes.js'
 import { LIBRARY_TOTALS } from '../data/libraryTotals.js'
 import { GALLERY_TIER_LIMITS } from '../utils/lockedPreview.js'
 import { ICON_PACK_TIERS } from '../data/iconPackTiers.js'
@@ -67,8 +68,10 @@ export const PRO_EXPORT_NAMES = joinAnd(proOnlyFormats().map((f) => f.name))
 
 const capitalise = (text) => `${text.charAt(0).toUpperCase()}${text.slice(1)}`
 
+// The themes the export picker offers at launch: hidden (retired) themes are left out of every count and list.
+const OFFERED_THEMES = PICKER_THEMES
 // ships with the export themes
-const THEME_COUNT = EXPORT_THEMES.length
+const THEME_COUNT = OFFERED_THEMES.length
 // ships with the export themes
 const joinNames = (themes) => joinAnd(themes.map((t) => t.name))
 // ships with the export themes
@@ -76,8 +79,12 @@ const joinNames = (themes) => joinAnd(themes.map((t) => t.name))
 const OFFERED_FREE_THEMES = freeThemes().filter((t) => !t.hidden)
 // ships with the export themes
 const FREE_THEME_NAMES = joinNames(OFFERED_FREE_THEMES)
+// The free kit's name ('' while no kit is free, or the kit set is not offered).
+const FREE_KIT_NAME = freeEditionKitNames()
+// The offered themes Free cannot export in full: all but the free kit and any offered Free theme.
+const PRO_ADDED_THEMES = OFFERED_THEMES.filter((t) => !(FREE_KIT_NAME && t.id === FREE_KIT) && !freeThemes().some((f) => f.id === t.id && !f.hidden))
 // ships with the export themes
-const PRO_THEME_NAMES = joinNames(proThemes())
+const PRO_THEME_NAMES = joinNames(PRO_ADDED_THEMES)
 // ships with the export themes
 // The exports a person picks; the brand kit rides inside the brand book.
 const EXPORTS_PER_THEME = EXPORT_THEME_EXPORTS.filter((e) => !e.inside).length
@@ -223,12 +230,12 @@ export const proValue = (live = EXPORT_THEMES_LIVE) => Object.freeze([
         OFFERED_FREE_THEMES.length ? `${FREE_THEME_EXPORTS_TITLE} in ${OFFERED_FREE_THEMES.length}: ${FREE_THEME_NAMES}` : '',
         ...FREE_EXTRAS.map(capitalise),
       ].filter(Boolean).join('. ')}`,
-      pro: `All ${THEME_COUNT}, each with all ${EXPORTS_PER_THEME} exports`,
+      pro: `All ${THEME_COUNT}, with every export in each`,
     }] : []),
     ...(live
       ? [...themedProFormats(), ...proOnlyFormats().filter((f) => !FREE_THEME_GROUPS.includes(f.group))]
       : proOnlyFormats()
-    ).map((f) => ({ label: f.name, free: null, pro: 'Included' })),
+    ).map((f) => ({ label: f.name, free: f.group === 'guidelines' && FREE_KIT_NAME ? `Included in ${FREE_KIT_NAME}` : null, pro: 'Included' })),
     {
       label: '“Made with UI L4B” line on exports',
       free: CREDIT_NONE_NAMES ? `Small line, except on ${CREDIT_NONE_NAMES}` : 'Small line',
@@ -290,10 +297,16 @@ export const freeLines = (live = EXPORT_THEMES_LIVE) => Object.freeze([
 ])
 export const FREE_LINES = freeLines()
 
+// Nothing free in full: every theme is Pro's to add, so the line names them without a count.
+const PRO_ADDS_ALL = PRO_ADDED_THEMES.length === THEME_COUNT
 // ships with the export themes
-const THEMES_ROW_SUB = `${capitalise(numberWord(proThemes().length))} more than Free: ${PRO_THEME_NAMES}. Each has all ${numberWord(EXPORTS_PER_THEME)} exports.`
+const THEMES_ROW_SUB = PRO_ADDS_ALL
+  ? `${PRO_THEME_NAMES}, each with every export it has.`
+  : `${capitalise(numberWord(PRO_ADDED_THEMES.length))} more than Free: ${PRO_THEME_NAMES}. Each comes with every export it has.`
 // ships with the export themes
-const THEMES_ROW_SUB_PHONE = `${capitalise(numberWord(proThemes().length))} more than Free, each with all ${numberWord(EXPORTS_PER_THEME)} exports.`
+const THEMES_ROW_SUB_PHONE = PRO_ADDS_ALL
+  ? 'Each with every export it has.'
+  : `${capitalise(numberWord(PRO_ADDED_THEMES.length))} more than Free, each with every export it has.`
 // ships with the export themes
 const DOCUMENTS_ROW_SUB = 'A UI kit with a code package and an example app, and an HTML brand book that works offline, with the brand kit of colour, type and icon files inside.'
 
@@ -376,7 +389,7 @@ export const THEME_FACTS = Object.freeze({
   countWord: numberWord(THEME_COUNT),
   freeCount: OFFERED_FREE_THEMES.length,
   freeCountWord: numberWord(OFFERED_FREE_THEMES.length),
-  proCount: proThemes().length,
+  proCount: PRO_ADDED_THEMES.length,
   freeNames: FREE_THEME_NAMES,
   proNames: PRO_THEME_NAMES,
   exportsPerTheme: EXPORTS_PER_THEME,
