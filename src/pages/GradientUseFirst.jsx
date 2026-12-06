@@ -36,6 +36,20 @@ const HEX = /^#[0-9a-f]{6}$/i
 const SPARE_COLOUR = '#B9C2B4'
 const TRAVEL_MS = 320
 const SWITCH_MS = 200
+// A tint shows this long before the stop returns; the Pro prompt follows the return.
+const TINT_HOLD_MS = 600
+const PROMPT_GAP_MS = 180
+
+const colourOf = (st, id) => {
+  if (id === 'base') return st.base
+  return (st.type === 'mesh' ? st.points : st.stops).find((x) => x.id === id)?.c
+}
+// The state with one stop, point or the mesh base set to `hex`.
+const withColour = (st, id, hex) => {
+  if (id === 'base') return { ...st, base: hex }
+  const key = st.type === 'mesh' ? 'points' : 'stops'
+  return { ...st, [key]: st[key].map((x) => (x.id === id ? { ...x, c: hex } : x)) }
+}
 
 // A palette is { name?, roles: { name: hex } | [[name, hex]] } or the bare map; the strip
 // shows its hex values, else the nine starter colours.
@@ -53,8 +67,11 @@ function paletteColours(palette) {
  * The use-first gradient page: the uses down the left, the scene in the middle with its
  * rail and palette strip, the controls on the right.
  * `toast(message, kind)` is the app's toast (the app-wide event is the fallback).
- * `isPro` is whether the account has Pro; `onPro(feature, value)` is called where a Free
- * account meets a Pro feature ('base', 'grain', 'pngScale') and the action waits.
+ * `isPro` is whether the account has Pro; `onPro(feature, value)` is called after a Free
+ * account has tried a Pro control ('tints', 'base', 'mesh', 'grain', 'pngScale'). `value`
+ * holds the gradient as it stood at the try (`state`, `use`) plus what the feature adds.
+ * Tints, mesh and a base-colour roll are put back first; grain and a larger PNG wait at the
+ * export. With no `onPro`, every try simply stays.
  * `requireAccount(kind)` runs before an SVG or PNG download and returns false to stop it
  * (a promise of that is fine).
  * `signedOut` only adds the dialog's account note.
@@ -80,7 +97,7 @@ export function GradientPage({ palette = null, isPro = false, signedOut = false,
   const [chosen, setChosen] = useState(hadLast)
   const [sheetOpen, setSheetOpen] = useState(false)
   const showList = narrow && view === 'list'
-  const { use, state, stateFor, actions, canUndo, canRedo } = useGradientState(palette, seed, !showList)
+  const { use, state, stateFor, actions, canUndo, canRedo, depth } = useGradientState(palette, seed, !showList)
   const caps = capsFor(state.type, use)
   const { heading } = inspectorFor(state, use)
   const stageRef = useRef(null)
@@ -97,7 +114,10 @@ export function GradientPage({ palette = null, isPro = false, signedOut = false,
   const listHeadRef = useRef(null)
   const moveFocus = useRef(false)
   const stateRef = useRef(state)
-  useEffect(() => { stateRef.current = state })
+  // What the page shows now: the use and how many steps its undo history holds.
+  const liveRef = useRef({ use, depth })
+  const tries = useRef({ mesh: null, release: null, tint: null, base: null, count: 0 })
+  useEffect(() => { stateRef.current = state; liveRef.current = { use, depth } })
   useLayoutEffect(() => { onState?.(state) }, [state, onState])
 
   const notify = useCallback((message, kind = 'info') => {
@@ -110,7 +130,8 @@ export function GradientPage({ palette = null, isPro = false, signedOut = false,
   const gated = (feature, value, fromDialog = false) => {
     if (isPro || !onPro) return false
     if (fromDialog) setExporting(false)
-    onPro(feature, value)
+    // The prompt draws the gradient as it stands, in the scene it was met on.
+    onPro(feature, { state, use, ...value })
     return true
   }
   // Runs before any export; false stops it.
@@ -186,8 +207,111 @@ export function GradientPage({ palette = null, isPro = false, signedOut = false,
     }
     fn()
   }
+
+  // A Free account tries every Pro control; the page then puts the gradient back and opens
+  // that control's Pro prompt. `trying` is false for Pro, and when no prompt is wired the try
+  // simply stays.
+  const trying = !isPro && !!onPro
+  const putBack = (u, before, at) => withTravel(() => actions.restore(u, before, at))
+  const promptSoon = (feature, value) => {
+    clearTimeout(timers.current.pro)
+    timers.current.pro = setTimeout(() => onPro(feature, value), prefersReducedMotion() ? 0 : PROMPT_GAP_MS)
+  }
+  const stopTries = () => {
+    const t = tries.current
+    t.release?.()
+    t.base?.()
+    clearTimeout(t.tint)
+    t.mesh = null
+    t.release = null
+    t.base = null
+    t.tint = null
+  }
+
+  // Mesh: the Type pill or a mesh preset shows it; one point can be dragged; on release
+  // (pointer up, or the arrow key lifting) the gradient returns to what it was and the prompt opens.
+  const noteMesh = () => {
+    if (trying && stateRef.current.type !== 'mesh') tries.current.mesh = { use, before: stateRef.current, at: liveRef.current.depth }
+  }
+  const watchMeshDrag = () => {
+    const t = tries.current
+    if (t.release) return
+    const start = t.mesh?.use === use ? t.mesh : { use, before: stateRef.current, at: liveRef.current.depth }
+    const events = ['pointerup', 'pointercancel', 'keyup']
+    const off = () => { events.forEach((ev) => window.removeEventListener(ev, done, true)); t.release = null }
+    function done(e) {
+      if (e.type === 'keyup' && !e.key.startsWith('Arrow')) return
+      off()
+      // After this event's own handlers (a drag off the edge removes its point).
+      setTimeout(() => {
+        const shown = stateRef.current
+        t.mesh = null
+        putBack(start.use, start.before, start.at)
+        promptSoon('mesh', { state: shown, use: start.use })
+      }, 0)
+    }
+    events.forEach((ev) => window.addEventListener(ev, done, true))
+    t.release = off
+  }
+
+  // Tints: the tint shows on the rail and scene, then ~600ms later the stop returns.
+  const tryTint = (target, hex, label) => {
+    const t = tries.current
+    if (t.tint) return
+    const before = stateRef.current
+    const { use: u, depth: at } = liveRef.current
+    const tinted = withColour(before, target.id, hex)
+    actions.setColour(target.id, hex, `tint:${++t.count}`)
+    t.tint = setTimeout(() => {
+      t.tint = null
+      const live = liveRef.current
+      if (live.use === u && colourOf(stateRef.current, target.id) === hex) {
+        // Nothing else was done meanwhile: drop the step too, so Undo has nothing to show.
+        if (live.depth === at + 1) putBack(u, before, at)
+        else withTravel(() => actions.setColour(target.id, colourOf(before, target.id)))
+      }
+      promptSoon('tints', { state: tinted, use: u, label })
+    }, TINT_HOLD_MS)
+  }
+
+  // Random from a base colour: one roll shows; the next press of anything rolls it back and
+  // opens the prompt (that press is swallowed).
+  const watchBaseRoll = (roll) => {
+    const t = tries.current
+    t.base?.()
+    const events = ['pointerdown', 'keydown']
+    const off = () => { clearTimeout(arm); events.forEach((ev) => document.removeEventListener(ev, fire, true)); t.base = null }
+    function fire(e) {
+      if (e.type === 'keydown' && ['Tab', 'Shift', 'Control', 'Alt', 'Meta'].includes(e.key)) return
+      off()
+      e.stopPropagation()
+      e.preventDefault()
+      if (e.type === 'pointerdown') {
+        const swallow = (ev) => { ev.stopPropagation(); ev.preventDefault() }
+        window.addEventListener('click', swallow, true)
+        setTimeout(() => window.removeEventListener('click', swallow, true), 400)
+      }
+      const rolled = stateRef.current
+      putBack(roll.use, roll.before, roll.at)
+      setRnd({ base: null })
+      promptSoon('base', { state: rolled, use: roll.use, base: roll.base })
+    }
+    // Listening starts after the press that rolled.
+    const arm = setTimeout(() => events.forEach((ev) => document.addEventListener(ev, fire, true)), 0)
+    t.base = off
+  }
+
   const pageActions = useMemo(() => ({
     ...actions,
+    setType: (value) => {
+      if (value === 'mesh') noteMesh()
+      else tries.current.mesh = null
+      actions.setType(value)
+    },
+    movePoint: (id, x, y, key) => {
+      if (trying && stateRef.current.type === 'mesh') watchMeshDrag()
+      actions.movePoint(id, x, y, key)
+    },
     limit: () => {
       const st = stateRef.current
       const c = capsFor(st.type, use)
@@ -203,7 +327,11 @@ export function GradientPage({ palette = null, isPro = false, signedOut = false,
       }
       actions.removeStop(id)
     },
-    applyPreset: (p) => withTravel(() => actions.applyPreset(p)),
+    applyPreset: (p) => {
+      if (p.type === 'mesh') noteMesh()
+      else tries.current.mesh = null
+      withTravel(() => actions.applyPreset(p))
+    },
     setUse: (u) => {
       if (u === use) return
       if (!prefersReducedMotion()) {
@@ -213,9 +341,16 @@ export function GradientPage({ palette = null, isPro = false, signedOut = false,
       }
       actions.setUse(u)
     },
-  }), [actions, use, notify])
+    // The try helpers read refs, `use` and `trying`, which are listed.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }), [actions, use, notify, trying])
 
-  useEffect(() => () => { clearTimeout(timers.current.travel); clearTimeout(timers.current.fade) }, [])
+  useEffect(() => () => {
+    clearTimeout(timers.current.travel)
+    clearTimeout(timers.current.fade)
+    clearTimeout(timers.current.pro)
+    stopTries()
+  }, [])
 
   // Ctrl+Z and Ctrl+Shift+Z (or Ctrl+Y), except while typing in a field, which keeps its own undo.
   useEffect(() => {
@@ -289,9 +424,13 @@ export function GradientPage({ palette = null, isPro = false, signedOut = false,
     mesh: state.type === 'mesh',
     maxStops: USES[use].maxStops,
     onKeep: actions.setKeep,
-    onBase: (hex) => { if (!gated('base')) setRnd({ base: hex }) },
+    onBase: (hex) => setRnd({ base: hex }),
   }
-  const onRandom = () => withTravel(() => actions.random(rnd))
+  const onRandom = () => {
+    const roll = trying && rnd.base ? { use, before: stateRef.current, at: liveRef.current.depth, base: rnd.base } : null
+    withTravel(() => actions.random(rnd))
+    if (roll) watchBaseRoll(roll)
+  }
   const paletteStrip = <PaletteStrip paints={paints} strip={strip} onPaint={actions.paint} />
 
   return <div className="gu-page" data-view={showList ? 'list' : 'edit'} ref={pageRef}>
@@ -366,13 +505,19 @@ export function GradientPage({ palette = null, isPro = false, signedOut = false,
     {tint && <StopTintMenu
       color={tint.color}
       stopNumber={tint.n}
-      isPro={isPro}
+      isPro
       focusFirst
       anchor={tint.anchor}
       returnTo={tint.anchor}
       ignoreDownOn={tint.anchor}
-      onApply={(hex, label) => { actions.setColour(tint.id, hex); notify(`Tint ${label} applied to ${tint.label}`); setTint(null) }}
-      onGate={() => { setTint(null); onPro?.('tints') }}
+      onApply={(hex, label) => {
+        setTint(null)
+        // A Free account sees the tint land, then the stop returns and the prompt opens.
+        if (trying) { tryTint(tint, hex, label); return }
+        actions.setColour(tint.id, hex)
+        notify(`Tint ${label} applied to ${tint.label}`)
+      }}
+      onGate={() => setTint(null)}
       onClose={() => setTint(null)}
     />}
     {after}
@@ -382,51 +527,65 @@ export function GradientPage({ palette = null, isPro = false, signedOut = false,
 // The URL parameters a hand-off or Discover link carries; they are dropped once read.
 const HANDOFF_PARAMS = ['preset', 'tab', 'gs', 'gt', 'ga', 'gn', 'gi', 'gc', 'src', 'st', 'sp']
 
-// What each Pro feature the page meets says when its prompt opens.
+// What the Pro prompt says and holds for each Pro control. A Free account opens one after
+// trying the control, so the title names what was tried (`tried` below); an entry's own
+// `title` is the plain one for a prompt opened with no try to show.
+const WHAT_PRO_ADDS = {
+  subtitle: 'Pro adds tints for every stop, mesh gradients, grain and 4K exports.',
+  features: ['Tints for every stop', 'Mesh gradients and grain on every use', 'PNG at 2x, 4x and custom sizes up to 8000 px'],
+}
 const PRO_PROMPTS = {
   tints: {
     gate: 'gradient-stop-tints',
     eyebrow: 'Pro gradient tools',
     title: 'Tint any stop',
-    subtitle: 'Open the tints of a stop and put one on it in a single press. Free accounts can see the ramp; applying a tint is a Pro tool.',
-    features: [
-      'Eleven tints of any stop colour, light to dark',
-      'Put one on the stop in a single press',
-      'Open the ramp from the Tints button',
-    ],
+    ...WHAT_PRO_ADDS,
   },
   base: {
     gate: 'gradient-guided',
     eyebrow: 'Pro gradient tools',
     title: 'Gradients made for where they go',
-    subtitle: 'Random builds gradients that fit the use, or start from your own colour. Hue and tone stay free.',
-    features: [
-      'Gradients shaped for where they go',
-      'Built round a base colour you choose',
-      'Text-ready gradients that keep it readable',
-    ],
+    ...WHAT_PRO_ADDS,
   },
   mesh: {
     gate: 'gradient-mesh',
     eyebrow: 'Pro gradient tools',
     title: 'Mesh gradients are Pro',
-    subtitle: 'A mesh blends colour points you place anywhere on the scene. Linear, radial and conic stay free.',
-    features: ['Place up to 16 colour points anywhere', 'Soft blends between points', 'Export a mesh as CSS, SVG or PNG'],
+    ...WHAT_PRO_ADDS,
   },
   grain: {
     gate: 'gradient-grain',
     eyebrow: 'Pro gradient tools',
     title: 'Grain is Pro',
-    subtitle: 'Grain adds fine texture so a gradient does not band. Everything else here stays free.',
-    features: ['Fine, soft or coarse grain', 'Grain in the preview and in exports', 'No banding on large scenes'],
+    ...WHAT_PRO_ADDS,
   },
   pngScale: {
     gate: 'gradient-png-scale',
     eyebrow: 'Pro gradient tools',
     title: 'Larger PNGs are Pro',
-    subtitle: 'The 1x PNG is free. Pick 2x, 3x or 4x for sharper exports on high-density screens.',
-    features: ['PNG at 2x, 3x and 4x', 'Crisp on high-density screens', 'Same gradient, more pixels'],
+    ...WHAT_PRO_ADDS,
   },
+}
+
+const GRAIN_NAMES = { fine: 'Fine grain', coarse: 'Coarse grain' }
+
+// The words and the picture for a Pro control the account just tried. `value` carries the
+// state captured at the try (before it was put back), the use it was met on, and what the
+// feature adds: a tint's label, the base colour rolled from, the PNG size pressed.
+function tried(feature, { state, use, label, base, scale, w, h }) {
+  const title = (noun, them = false) => `You just tried ${noun}. Keep ${them ? 'them' : 'it'} with Pro.`
+  const proof = <div className="gu-proofbox" aria-hidden="true">
+    <GradientScene use={use} state={state} narrow={false} contrast={sceneContrast(state, use)} />
+  </div>
+  const words = {
+    tints: { title: title('Tints', true), caption: label ? `Tint ${label}` : 'Your tint' },
+    mesh: { title: title('a mesh'), caption: 'Mesh' },
+    grain: { title: title('grain'), caption: GRAIN_NAMES[state.grain] || 'Grain' },
+    base: { title: title('Random from a base colour'), caption: base ? `Rolled from ${base}` : 'Rolled from your colour' },
+    pngScale: scale === 4 ? { title: title('4K export') } : { title: title('larger PNGs', true) },
+  }[feature]
+  if (feature === 'pngScale') words.caption = `${w} x ${h}`
+  return { ...words, visualRight: true, proof }
 }
 
 const sameColours = (a, b) => a.length === b.length && a.every((c, i) => String(c).toLowerCase() === String(b[i]).toLowerCase())
@@ -485,9 +644,9 @@ export default function GradientUseFirst({ onCopy, onExport = onCopy, toast }) {
 
   const onState = useCallback((state) => { setGradient(toSavedGradient(state)) }, [setGradient])
 
-  const onPro = useCallback((feature) => {
+  const onPro = useCallback((feature, value) => {
     const prompt = PRO_PROMPTS[feature]
-    if (prompt) openProModal({ gate: prompt.gate, ...prompt })
+    if (prompt) openProModal({ gate: prompt.gate, ...prompt, ...(value?.state ? tried(feature, value) : null) })
   }, [openProModal])
 
   const requireAccount = useCallback(async (kind) => {

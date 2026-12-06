@@ -23,7 +23,7 @@ export function defaultSelection(state, use) {
  * Every format in one list: code to copy, SVG and PNG to download. The use's own
  * row is preselected. `guard(kind)` runs before an export and returns false to stop
  * it (a Free account with grain, a signed-out download); `onPro(feature, value)` is
- * called when a Free account picks a Pro size.
+ * called when a Free account presses Download on a Pro size (the size row itself selects).
  */
 export function ExportDialog({ use, state, isPro, signedOut, guard, onPro, toast, onClose, writeCode }) {
   const dlg = useRef(null)
@@ -62,13 +62,11 @@ export function ExportDialog({ use, state, isPro, signedOut, guard, onPro, toast
   const label = COPY_LABELS[sel] || (sel === 'svg' ? 'Download SVG' : `Download PNG ${effective?.[0]} x ${effective?.[1]}`)
   const code = sel === 'css' || sel === 'cssvar' || sel === 'tw'
 
-  const pickScale = (v) => {
-    if (v !== 1 && !isPro && onPro) { onPro('pngScale', v); return }
-    setScale(v)
-  }
-
   const go = async () => {
-    if (busy || !(await guard(code ? sel : sel === 'svg' ? 'svg' : 'png'))) return
+    if (busy) return
+    // A larger size selects and shows its pixels; the Download press is the catch.
+    if (isPng && scale !== 1 && !isPro && onPro) { onPro('pngScale', { scale, w: effective[0], h: effective[1] }); return }
+    if (!(await guard(code ? sel : sel === 'svg' ? 'svg' : 'png'))) return
     if (code) {
       if (!(await copy(codeText(sel, state, use)))) toast?.('Copy did not work. Select the code in the panel and copy it', 'error')
       return
@@ -127,7 +125,7 @@ export function ExportDialog({ use, state, isPro, signedOut, guard, onPro, toast
           {PNG_PRESET_SIZES.map(([w, h, name]) => row(`png:${w}x${h}`, `PNG ${w} x ${h}`, name))}
         </div>
         {isPng && <div className="gu-xd-opts">
-          <Pills label="Size" value={scale} options={SCALES} onPick={pickScale} />
+          <Pills label="Size" value={scale} options={SCALES} onPick={setScale} />
           {scale === 'c' && <div className="gu-row">
             <input className="gu-field gu-field--num" type="number" min="1" max={MAX_PNG_SIDE} value={custom.w} aria-label="Width in pixels" onChange={(e) => setCustom({ ...custom, w: e.target.value })} />
             <span className="gu-lbl">x</span>

@@ -197,6 +197,17 @@ export function gradientReducer(root, action) {
         const rolled = rollRandomState(st, { ...action.opts, use }, mulberry32(action.seed), () => `r${action.seed}_${n++}`)
         return coerceState(rolled, use)
       })
+    case 'restore': {
+      // Put a use back to a state it held, dropping the history entries made since
+      // (a Pro control tried by a Free account leaves nothing to undo).
+      if (!USES[action.use] || !action.state) return root
+      const h = root.hist[action.use] || EMPTY_HISTORY
+      return {
+        ...root,
+        states: { ...root.states, [action.use]: action.state },
+        hist: { ...root.hist, [action.use]: { past: h.past.slice(0, action.depth), future: [], key: '' } },
+      }
+    }
     case 'undo':
     case 'redo': {
       const h = root.hist[use] || EMPTY_HISTORY
@@ -263,6 +274,7 @@ export function useGradientState(palette, seed, persist = true) {
       applyPreset: (preset) => send('applyPreset', { preset, ids: ids(16) }),
       paint: (hex) => send('paint', { hex }),
       toggleLock: (id) => send('toggleLock', { id }),
+      restore: (use, state, depth) => send('restore', { use, state: clone(state), depth }),
       random: (opts = {}) => send('random', { opts, seed: Math.floor(Math.random() * 2 ** 32) }),
       undo: () => send('undo'),
       redo: () => send('redo'),
@@ -270,5 +282,5 @@ export function useGradientState(palette, seed, persist = true) {
   }, [])
 
   const stateFor = useCallback((use) => root.states[use], [root.states])
-  return { use: root.use, state, stateFor, actions, canUndo: hist.past.length > 0, canRedo: hist.future.length > 0 }
+  return { use: root.use, state, stateFor, actions, canUndo: hist.past.length > 0, depth: hist.past.length, canRedo: hist.future.length > 0 }
 }

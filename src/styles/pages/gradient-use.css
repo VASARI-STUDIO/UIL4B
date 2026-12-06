@@ -584,3 +584,7 @@ html[data-reduced-motion="true"] .gu-tl-pills[data-slide="ready"]::before{transi
 .gu-tile,.gu-tile .gu-tn{font-size:12px}
 /* The in-sentence "Make a palette" link is a full touch target on a coarse pointer. */
 @media (pointer:coarse){.gu-empty a{display:inline-flex;align-items:center;min-height:44px}}
+/* The Pro prompt's picture: the gradient in the scene it was tried on, drawn small in the prompt's pane. */
+.pg-proof:has(.gu-proofbox){justify-items:stretch}
+.gu-proofbox{container-type:size;display:grid;place-items:center;height:224px;pointer-events:none}
+@media (max-width:767px){.gu-proofbox{height:88px}}

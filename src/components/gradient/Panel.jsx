@@ -155,7 +155,7 @@ export function StopGroup({ state, use, actions, nextCount, isPro, onTints, tint
 
 export function ShapeGroup({ state, caps, actions }) {
   const out = []
-  if (caps.typePicker) out.push(<Pills key="type" label="Type" value={state.type} options={caps.types.map((t) => [t, TYPE_NAMES[t]])} onPick={actions.setType} />)
+  if (caps.typePicker) out.push(<Pills key="type" label="Type" value={state.type} options={caps.types.map((t) => [t, TYPE_NAMES[t], t === 'mesh'])} onPick={actions.setType} />)
   if (caps.angle) {
     out.push(<div className="gu-ctl" key="angle">
       <div className="gu-ctl-h"><span className="gu-lbl">{caps.angle}</span></div>
