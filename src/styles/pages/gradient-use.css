@@ -579,3 +579,8 @@ html[data-reduced-motion="true"] .gu-scene[data-fade] .gu-frame{animation:none}
 html[data-reduced-motion="true"] .gu-tl-pills[data-slide="ready"]::before{transition:none!important}
 /* In the phone sheet the palette chips wrap: a sideways scroller with no scrollbar hid the last ones. */
 .gu-sheet .gu-pal-c{flex-wrap:wrap;overflow:visible}
+/* Text never drops under 12px: the Pro tag and the Start from tile names. */
+.gu-pro{font-size:12px}
+.gu-tile,.gu-tile .gu-tn{font-size:12px}
+/* The in-sentence "Make a palette" link is a full touch target on a coarse pointer. */
+@media (pointer:coarse){.gu-empty a{display:inline-flex;align-items:center;min-height:44px}}

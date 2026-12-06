@@ -114,7 +114,7 @@ function Dial({ value, label, onChange }) {
   ><i style={{ transform: `rotate(${a}deg)` }} /></div>
 }
 
-export function StopGroup({ state, use, actions, nextCount, isPro, onTints }) {
+export function StopGroup({ state, use, actions, nextCount, isPro, onTints, tintOpen = null }) {
   const { caps, heading } = inspectorFor(state, use)
   const mesh = state.type === 'mesh'
   const isBase = mesh && state.sel === 'base'
@@ -134,7 +134,7 @@ export function StopGroup({ state, use, actions, nextCount, isPro, onTints }) {
       </>}
     </div>
     {(!isBase || onTints) && <div className="gu-row">
-      {onTints && <button type="button" className="gu-tl-btn" aria-haspopup="menu" onClick={(e) => onTints(e, it)}>
+      {onTints && <button type="button" className="gu-tl-btn" aria-haspopup="menu" aria-expanded={tintOpen === it.id} onClick={(e) => onTints(e, it)}>
         Tints{!isPro && <span className="gu-pro">Pro</span>}
       </button>}
       {!isBase && <button type="button" className="gu-tl-btn" aria-pressed={locked} aria-label={`${locked ? 'Unlock' : 'Lock'} this colour`} onClick={() => actions.toggleLock(it.id)}>
@@ -268,12 +268,12 @@ export function Foot({ use, state, caps, guard, toast, onMore, writeCode }) {
   </div>
 }
 
-export function Panel({ use, state, actions, tiles, hasPalette, guard, toast, onMore, writeCode, isPro, onTints }) {
+export function Panel({ use, state, actions, tiles, hasPalette, guard, toast, onMore, writeCode, isPro, onTints, tintOpen }) {
   const { caps } = inspectorFor(state, use)
   const count = state.type === 'mesh' ? state.points.length : state.stops.length
   return <aside className="gu-panel" aria-label="Controls">
     <div className="gu-panel-scroll">
-      <StopGroup state={state} use={use} actions={actions} nextCount={count} isPro={isPro} onTints={onTints} />
+      <StopGroup state={state} use={use} actions={actions} nextCount={count} isPro={isPro} onTints={onTints} tintOpen={tintOpen} />
       <ShapeGroup state={state} caps={caps} actions={actions} />
       <StartFrom tiles={tiles} state={state} hasPalette={hasPalette} actions={actions} />
     </div>

@@ -12,7 +12,7 @@ import { RandomMenu } from './RandomMenu.jsx'
 const TABS = [['colours', 'Colours'], ['shape', 'Shape'], ['export', 'Export']]
 const DRAG_PX = 10
 
-export function Sheet({ use, state, actions, tiles, hasPalette, guard, toast, onMore, writeCode, isPro, onTints, strip, paints, onPaint, random, onRandom, open, onOpenChange }) {
+export function Sheet({ use, state, actions, tiles, hasPalette, guard, toast, onMore, writeCode, isPro, onTints, tintOpen, strip, paints, onPaint, random, onRandom, open, onOpenChange }) {
   const { caps } = inspectorFor(state, use)
   const count = state.type === 'mesh' ? state.points.length : state.stops.length
   const [tab, setTab] = useState('colours')
@@ -84,7 +84,7 @@ export function Sheet({ use, state, actions, tiles, hasPalette, guard, toast, on
             onClick={() => setMenu((m) => !m)}
           ><Icon name="sliders" />Random settings</button>
         </div>
-        <StopGroup state={state} use={use} actions={actions} nextCount={count} isPro={isPro} onTints={onTints} />
+        <StopGroup state={state} use={use} actions={actions} nextCount={count} isPro={isPro} onTints={onTints} tintOpen={tintOpen} />
         <StartFrom tiles={tiles} state={state} hasPalette={hasPalette} actions={actions} />
       </>}
       {tab === 'shape' && <ShapeGroup state={state} caps={caps} actions={actions} />}

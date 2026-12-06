@@ -37,6 +37,8 @@ export function Rail({ state, caps, actions, travel }) {
       drag.current = { id, rect, pid: e.pointerId, key, off: false }
       try { rail.setPointerCapture(e.pointerId) } catch { /* pointer already gone */ }
       setLive({ id, p: percentAt(rect, e), off: false })
+      // The new stop takes focus once drawn, so the arrow keys nudge it straight away.
+      requestAnimationFrame(() => rail.querySelector(`[data-stop="${id}"]`)?.focus({ preventScroll: true }))
       return
     }
     drag.current = { id, rect, pid: e.pointerId, key: `drag:${++dragCount}`, off: false }

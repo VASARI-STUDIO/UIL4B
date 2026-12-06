@@ -340,7 +340,7 @@ export function GradientPage({ palette = null, isPro = false, signedOut = false,
           {!narrow && paletteStrip}
         </div>
       </section>
-      {!narrow && <Panel use={use} state={state} actions={pageActions} tiles={tiles} hasPalette={!!palette} guard={guard} toast={notify} onMore={() => setExporting(true)} writeCode={writeCode} isPro={isPro} onTints={openTints} />}
+      {!narrow && <Panel use={use} state={state} actions={pageActions} tiles={tiles} hasPalette={!!palette} guard={guard} toast={notify} onMore={() => setExporting(true)} writeCode={writeCode} isPro={isPro} onTints={openTints} tintOpen={tint?.id ?? null} />}
       {exporting && <ExportDialog use={use} state={state} isPro={isPro} signedOut={signedOut} guard={dialogGuard} onPro={(f, v) => gated(f, v, true)} toast={notify} writeCode={writeCode} onClose={() => setExporting(false)} />}
     </div>}
     {narrow && !showList && <Sheet
@@ -354,7 +354,7 @@ export function GradientPage({ palette = null, isPro = false, signedOut = false,
       onMore={() => setExporting(true)}
       writeCode={writeCode}
       isPro={isPro}
-      onTints={openTints}
+      onTints={openTints} tintOpen={tint?.id ?? null}
       strip={strip}
       paints={paints}
       onPaint={actions.paint}
