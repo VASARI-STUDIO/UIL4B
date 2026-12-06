@@ -99,5 +99,5 @@ export async function colourHex(page) {
   return field
 }
 
-/** The selected stop's swatch, which opens the colour picker. */
-export const stopSwatch = (page) => page.locator('section[aria-label="Colour"] .gu-sw')
+/** The selected stop's swatch (button.cpk-trigger.gu-sw), which opens the shared colour picker. */
+export const stopSwatch = (page) => controls(page).getByRole('button', { name: 'Pick a colour', exact: true })
