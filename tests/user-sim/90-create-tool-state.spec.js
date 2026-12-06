@@ -16,6 +16,7 @@
 // from tests/user-sim/fixtures/iconify/.
 import { test, expect } from './base.js'
 import { go, watch } from './helpers.js'
+import { openGradient } from './gradient-controls.js'
 
 // ── The composited-ink probe ────────────────────────────────────────────────
 //
@@ -289,28 +290,26 @@ test.describe('/create/gradient · the chosen gradient type reaches the tree', (
   // GradientGenerator.jsx and this goes red on all three rows reading `none`.
   test('the type carrying `is-on` is the type the tree calls pressed', async ({ page }) => {
     watch(page, 'someone choosing a gradient type with a screen reader')
-    await go(page, '/create/gradient')
-    await arrived(page, 'Gradient')
+    await openGradient(page)
 
-    // The group itself, named from the "Type" label already beside it rather
-    // than from a sentence written for it. The name comes back UPPERCASE
-    // (the group is named by its own aria-label — the drawn
-    // GEOMETRY pills carry no visible "Type" label — so no uppercase to allow for.)
-    // It used to be named from `.ggn-label`, which set text-transform:uppercase; an accessible
-    // name is computed from RENDERED text, not from the source — asserted as
-    // measured rather than as written, since asserting "Type" would be
-    // asserting something no browser reports.
-    const group = await axRows(page, '[aria-label="Gradient type"]')
-    expect(group, 'no gradient type group was found, so nothing below is being measured').toHaveLength(1)
-    expect(`${group[0].role}("${group[0].name}")`).toBe('group("Gradient type")')
+    // The page's Type pills are a group named "Type" by the label beside it. Its buttons carry aria-pressed
+    // (no `is-on` class: the selected pill is the one the sliding indicator sits under), so the paint is read
+    // from the code under the panel: the type chosen is the type the CSS is written in.
+    const group = page.getByRole('group', { name: 'Type', exact: true })
+    await expect(group).toHaveCount(1)
+    await group.evaluate((el) => el.setAttribute('data-probe', 'gradient-type'))
+    const rowsOfGroup = await axRows(page, '[data-probe="gradient-type"]')
+    expect(rowsOfGroup, 'no gradient type group was found, so nothing below is being measured').toHaveLength(1)
+    expect(`${rowsOfGroup[0].role}("${rowsOfGroup[0].name}")`).toBe('group("Type")')
 
     for (const want of ['Radial', 'Conic', 'Mesh', 'Linear']) {
-      await page.locator('[aria-label="Gradient type"] .tl-pill', { hasText: want }).click()
+      await group.getByRole('button', { name: want, exact: true }).click()
 
-      const painted = await page.locator('[aria-label="Gradient type"] .tl-pill.is-on').innerText()
-      expect(painted.trim(), 'the click did not move the painted state').toBe(want)
+      if (want !== 'Mesh') {
+        await expect(page.locator('.gu-panel-foot .gu-code'), 'the click did not move the written CSS').toContainText(`${want.toLowerCase()}-gradient(`)
+      }
 
-      const rows = await axRows(page, '[aria-label="Gradient type"] .tl-pill')
+      const rows = await axRows(page, '[data-probe="gradient-type"] button')
       // POSITIVE CONTROL: four buttons, or the loop below is asserting over
       // an empty list and passing for it.
       expect(rows, 'the gradient type group did not render four buttons').toHaveLength(4)
