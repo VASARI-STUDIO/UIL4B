@@ -115,7 +115,7 @@ export async function selectStop(page, n) {
 }
 
 /** The Tints button of the selected stop (a signed-out visitor's carries a "Pro" tag, so match the start of the name). */
-export const tintsButton = (page, { pro = true } = {}) => controls(page).getByRole('button', pro ? { name: 'Tints', exact: true } : { name: /^Tints\b/ })
+export const tintsButton = (page, { pro = true } = {}) => controls(page).getByRole('button', pro ? { name: 'Tints', exact: true } : { name: /^Tints/ })
 
 /** The hex a stop handle reads out ("Stop 2 of 2, #3FA9A0, 100 percent"). */
 export const stopHexOf = async (page, n) => /#[0-9A-Fa-f]{6}/.exec(await stopHandle(page, n).getAttribute('aria-label'))[0].toUpperCase()

@@ -7,9 +7,10 @@
 //   - put .tl-select back to its 12px radius in a toolbar          -> "toolbar controls share a height and a radius"
 //   - put the dock padding back to var(--tl-pad)                   -> "Copy size keeps the page gutter"
 //   - default ToolBack to /projects                                -> "Back goes to the tools index"
-//   - hide .grd-pro-tag at 360                                     -> "Tints shows Pro at 360"
+//   - `.gu-pro{display:none}` in gradient-use.css                  -> "Tints shows Pro at 360"
 import { test, expect } from './base.js'
 import { go, signIn, watch } from './helpers.js'
+import { openGradient, showTab, tintsButton } from './gradient-controls.js'
 
 const pillIndicator = (page) => page.evaluate(() => {
   const g = document.querySelector('.tl-pills[data-slide]')
@@ -79,10 +80,13 @@ test.describe('360px', () => {
   test('Tints shows Pro at 360', async ({ page }) => {
     watch(page, 'free designer at 360')
     await signIn(page, { plan: 'free' })
-    await go(page, '/create/gradient')
-    const button = page.getByRole('button', { name: 'Tints of stop 1 (Pro)', exact: true })
+    await openGradient(page)
+    await showTab(page, 'Colours')
+    const button = tintsButton(page, { pro: false })
     await expect(button).toBeVisible()
-    await expect.poll(() => button.evaluate((el) => el.innerText.trim())).toBe('Pro')
+    const tag = button.locator('.gu-pro')
+    await expect(tag).toBeVisible()
+    await expect.poll(() => tag.evaluate((el) => el.innerText.trim())).toBe('Pro')
   })
 })
 

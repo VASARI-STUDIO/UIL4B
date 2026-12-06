@@ -14,8 +14,8 @@
 //   · the project's ⋯ (ProjectActions) on its own page: a section, two hairlines,
 //     ten rows, Delete… last.
 //   · the tints menu of a gradient stop (StopTintMenu, the `.v3m--tints` skin):
-//     eleven rows, each with a colour swatch, opened by right-click or the Tints
-//     button.
+//     eleven rows, each with a colour swatch, opened from the stop's Tints button
+//     (a right-click on a rail handle opens nothing).
 //
 // Not covered: long-press. useLongPress.js exists but no component uses it yet
 // (nothing in src/ imports it), so no phone path reaches it. Phones open a menu by
@@ -27,6 +27,7 @@
 // Each was made, seen to fail, and put back.
 import { test, expect } from './base.js'
 import { go, watch, signIn, openProjectFromDashboard } from './helpers.js'
+import { openGradient, selectStop, showTab, stopHandle, stopHexOf, tintsButton } from './gradient-controls.js'
 
 const NAME = 'Seeded Project 1'
 const DESKTOP = { width: 1440, height: 900 }
@@ -38,8 +39,6 @@ const exportMenu = (page) => page.getByRole('menu', { name: 'Copy or save' })
 const row = (menu, name) => menu.getByRole('menuitem', { name, exact: true })
 const actionsTrigger = (page) => page.getByRole('button', { name: `Actions for ${NAME}` })
 const actionsMenu = (page) => page.getByRole('menu', { name: `Actions for ${NAME}` })
-const stopButton = (page, n) => page.getByRole('button', { name: new RegExp(`^Select stop ${n}, #[0-9A-F]{6}$`) })
-const tintsButton = (page) => page.getByRole('button', { name: 'Tints of stop 1', exact: true })
 const tintsMenu = (page, n = 1) => page.getByRole('menu', { name: new RegExp(`^Tints of stop ${n},`) })
 const toastEl = (page) => page.locator('.toast.show')
 const anyMenu = (page) => page.getByRole('menu')
@@ -71,11 +70,12 @@ async function openProjectPage(page) {
   await expect(actionsTrigger(page)).toBeVisible()
 }
 
-/** The gradient tool as a Pro account (a free one sees the tints locked). */
+/** The gradient tool as a Pro account (a free one sees the tints locked), with stop 1 selected. */
 async function openGradientTool(page) {
   await signIn(page, { plan: 'pro' })
-  await go(page, '/create/gradient')
-  await expect(stopButton(page, 2)).toBeVisible({ timeout: 15000 })
+  await openGradient(page)
+  await expect(stopHandle(page, 2)).toBeVisible({ timeout: 15000 })
+  await selectStop(page, 1)
 }
 
 // ── desktop, 1440 ───────────────────────────────────────────────────────────
@@ -299,13 +299,15 @@ test.describe('menus at 1440', () => {
   test('the tints menu: each swatch is its tint, typing a step jumps to it, Enter puts it on the stop', async ({ page }) => {
     watch(page, 'a Pro designer tinting a gradient stop with the keyboard')
     await openGradientTool(page)
-    const before = (await stopButton(page, 2).innerText()).match(/#[0-9A-F]{6}/)[0]
+    const before = await stopHexOf(page, 2)
 
-    await stopButton(page, 2).click({ button: 'right' })
+    await selectStop(page, 2)
+    await tintsButton(page).click()
     const menu = tintsMenu(page, 2)
     await expect(menu).toBeVisible()
     await expect(menu.getByRole('menuitem')).toHaveCount(11)
-    await expect(menu, 'a right-click opens on the panel').toBeFocused()
+    // The page opens it with focus on the first tint (the keyboard way) whichever way it was opened.
+    await expect(menu.locator('[data-tint="50"]'), 'the menu opens on its first tint').toBeFocused()
 
     const rows = await menu.getByRole('menuitem').evaluateAll((els) => els.map((el) => {
       const hex = el.getAttribute('aria-label').match(/#[0-9A-F]{6}/)[0]
@@ -318,7 +320,7 @@ test.describe('menus at 1440', () => {
     expect(new Set(rows.map((r) => r.hex)).size, 'eleven different tints').toBe(11)
 
     await page.keyboard.press('ArrowDown')
-    await expect(menu.locator('[data-tint="50"]'), 'ArrowDown from the panel lands on the first tint').toBeFocused()
+    await expect(menu.locator('[data-tint="100"]'), 'ArrowDown from the first tint lands on the next').toBeFocused()
     await page.keyboard.press('End')
     await expect(menu.locator('[data-tint="950"]')).toBeFocused()
     await page.keyboard.press('Home')
@@ -328,7 +330,7 @@ test.describe('menus at 1440', () => {
     const want = rows.find((_, i) => i === 9).hex
     await page.keyboard.press('Enter')
     await expect(menu).toBeHidden()
-    await expect(stopButton(page, 2), 'the stop took the 900 tint').toContainText(want)
+    await expect(stopHandle(page, 2), 'the stop took the 900 tint').toHaveAccessibleName(new RegExp(want))
     expect(want, 'a different colour to the one it had').not.toBe(before)
   })
 
@@ -339,6 +341,8 @@ test.describe('menus at 1440', () => {
     const button = tintsButton(page)
     const menu = tintsMenu(page)
 
+    // The Tints button does not carry aria-expanded today (Panel.jsx StopGroup sets only aria-haspopup), so the two
+    // aria-expanded checks below fail: kept as the promise, reported as a defect.
     await button.focus()
     await page.keyboard.press('Enter')
     await expect(menu).toBeVisible()
@@ -433,7 +437,8 @@ test.describe('menus at 390', () => {
   test('the tints sheet: eleven swatched rows of 44 or more fit the screen, and a tap puts the tint on the stop', async ({ page }) => {
     watch(page, 'a Pro designer tinting a stop on a phone')
     await openGradientTool(page)
-    const before = (await stopButton(page, 1).innerText()).match(/#[0-9A-F]{6}/)[0]
+    const before = await stopHexOf(page, 1)
+    await showTab(page, 'Colours')
     await tintsButton(page).tap()
 
     const menu = tintsMenu(page)
@@ -454,8 +459,7 @@ test.describe('menus at 390', () => {
     await menu.locator('[data-tint="900"]').scrollIntoViewIfNeeded()
     await menu.locator('[data-tint="900"]').tap()
     await expect(anyMenu(page)).toHaveCount(0)
-    const after = (await stopButton(page, 1).innerText()).match(/#[0-9A-F]{6}/)[0]
-    expect(after, 'the stop took the tint').not.toBe(before)
+    await expect.poll(() => stopHexOf(page, 1), 'the stop took the tint').not.toBe(before)
     await expect(toastEl(page)).toContainText('Tint 900 applied to stop 1')
   })
 
@@ -506,8 +510,10 @@ test.describe('menus at 390', () => {
     await page.keyboard.press('Escape')
     await expect(anyMenu(page)).toHaveCount(0)
 
-    await go(page, '/create/gradient')
-    await expect(stopButton(page, 1)).toBeVisible({ timeout: 15000 })
+    await openGradient(page)
+    await expect(stopHandle(page, 1)).toBeVisible({ timeout: 15000 })
+    await selectStop(page, 1)
+    await showTab(page, 'Colours')
     await tintsButton(page).tap()
     await fits(tintsMenu(page), 'the tints menu')
     await page.keyboard.press('Escape')

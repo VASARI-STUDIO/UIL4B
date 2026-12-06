@@ -9,6 +9,7 @@
 // Each test names the code to break to see it fail (MUTATION lines).
 import { test, expect } from './base.js'
 import { go, watch } from './helpers.js'
+import { handoffUrl, stopHandle, selectStop, tintsButton } from './gradient-controls.js'
 
 const IOS_UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1'
 const SYSTEM = 'button[aria-label^="Colour system"]'
@@ -349,10 +350,10 @@ test.describe('Right-click menu and the dropdown share one row', () => {
   // .v3m-i is 15px / 500, .v3m-i--compact is a 32px row.
   // MUTATION: in StopTintMenu.jsx drop `compact: true` (rows go to 36px), or in v3-menus.css set `.v3m-i` font-size back to 13px.
   test('the gradient tints menu rows are the shared menu row, compact (1440)', async ({ browser }) => {
-    const { ctx, page } = await at(browser, 1440, { path: '/create/gradient' })
-    await expect(page.locator('.grd-stop').first()).toBeVisible()
-    const stop = page.locator('.grd-stop').first()
-    await stop.click({ button: 'right' })
+    const { ctx, page } = await at(browser, 1440, { path: handoffUrl() })
+    await expect(stopHandle(page, 1)).toBeVisible()
+    await selectStop(page, 1)
+    await tintsButton(page, { pro: false }).click()
     const menu = page.locator('.v3m.v3m--tints')
     await expect(menu).toBeVisible()
     await expect(menu.locator('[role="menuitem"]'), 'eleven tint rows').toHaveCount(11)
