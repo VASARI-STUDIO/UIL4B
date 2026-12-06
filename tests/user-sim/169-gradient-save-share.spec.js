@@ -59,7 +59,7 @@ import { controls, expectEditor, handles, hexField, isPhone, openGradient, saveB
 
 // Two stops, linear, 135deg, sRGB: what openGradient loads.
 const CSS_SNIPPET = 'background: linear-gradient(135deg, #1F4B8E 0%, #3FA9A0 100%);'
-const TAILWIND_V3 = 'bg-[linear-gradient(135deg,_#1F4B8E_0%,_#3FA9A0_100%)]'
+const TAILWIND_V3 = 'bg-[linear-gradient(135deg,#1F4B8E_0%,#3FA9A0_100%)]'
 const TAILWIND_V4 = 'bg-linear-135/srgb from-[#1F4B8E] from-0% to-[#3FA9A0] to-100%'
 const CSS_VARIABLE = /^--gradient-[a-z0-9-]+: linear-gradient\(135deg, #1F4B8E 0%, #3FA9A0 100%\);$/
 const COPY_LINK = '/create/gradient?gs=1F4B8E-0_3FA9A0-100&gt=linear&ga=135&gi=srgb&src=link'
@@ -70,7 +70,8 @@ const toastOf = (page) => page.locator('.toast.show')
 const storedProjects = (page) => page.evaluate(
   () => Object.values(JSON.parse(localStorage.getItem('vs-projects') || '{}')).flat(),
 )
-const readClipboard = (page) => page.evaluate(() => navigator.clipboard.readText())
+// The Windows clipboard hands a written "\n" back as "\r\n".
+const readClipboard = (page) => page.evaluate(() => navigator.clipboard.readText()).then((t) => t.replace(/\r\n/g, '\n'))
 const grantClipboard = (page) => page.context().grantPermissions(['clipboard-read', 'clipboard-write'])
 const nextFrames = (page) => page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))))
 

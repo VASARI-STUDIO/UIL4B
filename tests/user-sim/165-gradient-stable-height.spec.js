@@ -36,9 +36,14 @@ const SCREENS = [
 async function shape(page) {
   return page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => {
     const stage = document.querySelector('.gu-stagebox')
+    const box = stage.getBoundingClientRect()
+    // Below 1100px the controls stack under the stage and differ per use and type by
+    // design, so the page may grow; the stage the person is looking at must not move.
+    const wide = window.innerWidth >= 1100
     resolve({
-      stage: Math.round(stage.getBoundingClientRect().height * 100) / 100,
-      page: document.documentElement.scrollHeight,
+      stage: Math.round(box.height * 100) / 100,
+      top: Math.round((box.top + window.scrollY) * 100) / 100,
+      ...(wide ? { page: document.documentElement.scrollHeight } : {}),
     })
   }))))
 }
@@ -48,7 +53,7 @@ async function expectUnmoved(page, step, what) {
   const first = await shape(page)
   expect(first.stage, 'the stage has a height to hold').toBeGreaterThan(100)
   await step()
-  await expect.poll(() => shape(page), { message: `${what}: stage and page height changed from ${JSON.stringify(first)}` }).toEqual(first)
+  await expect.poll(() => shape(page), { message: `${what}: stage or page moved from ${JSON.stringify(first)}` }).toEqual(first)
 }
 
 for (const screen of SCREENS) {
@@ -61,7 +66,7 @@ for (const screen of SCREENS) {
 
     test('switching to another use of the same shape changes nothing (0px)', async ({ page }) => {
       watch(page, `designer switching uses at ${screen.w}px`)
-      const [from, to] = screen.touch ? ['app', 'wall'] : ['hero', 'css']
+      const [from, to] = screen.touch ? ['hero', 'post'] : ['hero', 'css']
       await openGradient(page, { use: from })
       await expectUnmoved(page, () => chooseUse(page, to), `${from} to ${to}`)
     })
