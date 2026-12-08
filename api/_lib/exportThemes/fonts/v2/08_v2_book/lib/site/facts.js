@@ -14,12 +14,12 @@ const ch = (val, act) => `<span class="ch"><span class="val">${esc(val)}</span>$
 const group = (name) => `<h3 class="fg">${esc(name)}</h3>`;
 const wrap = (inner, label = 'Values on this page') => (inner ? `<section class="facts" aria-label="${esc(label)}">${inner}</section>` : '');
 
-const dlLink = (href, text, aria) => `<a class="pill out sm" href="${esc(href)}" download aria-label="${esc(aria)}">${esc(text)}</a>`;
+const dlLink = (href, text, aria) => `<a class="tl" href="${esc(href)}" download aria-label="${esc(aria)}">${esc(text)}</a>`;
 
 function palette(theme) {
   return theme.colours.map((c) => {
     const ok = `oklch(${oklchText(c.hex).replace(/^(\S+) (\S+) (\S+)$/, '$1 $2 $3')})`;
-    return fx(esc(c.name), ch(c.hex, cp(c.hex, 'Copy', `Copy hex of ${c.name}`)) + ch(rgbText(c.hex)) + ch(ok, cp(ok, 'Copy', `Copy OKLCH of ${c.name}`)), '', 3);
+    return fx(esc(c.name), ch(c.hex, cp(c.hex, 'Copy', `Copy hex of ${c.name}`)) + ch(rgbText(c.hex), cp(rgbText(c.hex), 'Copy', `Copy RGB of ${c.name}`)) + ch(ok, cp(ok, 'Copy', `Copy OKLCH of ${c.name}`)), '', 3);
   }).join('');
 }
 

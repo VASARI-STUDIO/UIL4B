@@ -12,6 +12,7 @@ import { dirname, join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 export const V2_THEME_FOLDERS = ['38_foundry', '39_dispatch', '40_doorlist', '41_harvest', '42_fieldwork', '43_daybook']
+const SITE = '08_v2_book/lib/site/'
 const IMAGES = '05_board/16_kit_images_2026_12_01'
 const OUT = join(dirname(fileURLToPath(import.meta.url)), '..', 'api', '_lib', 'exportThemes', 'fonts', 'v2')
 
@@ -49,6 +50,257 @@ const PATCHES = [
   // Dispatch's proportion page sets two shares big by colour name; a project's colours have their own names, so it sets the two largest
   ['03_themes/39_dispatch/restyle2.js', 'const c = cs.find((q) => q.name === n), y = 264 + i * 160;',
     'const c = cs.find((q) => q.name === n) || cs[i], y = 264 + i * 160; if (!c) return; n = c.name;'],
+
+  // ---- The site shell (designer's review, round 0). Each kit keeps its own look: radius, fonts and colours come from the theme's
+  // variables (--rbtn, --rcard, --fd, --quiet ...), never from a value of one kit. Finding numbers are the review's.
+  // 1. Fieldwork's real first section is numbered 0, the same number front matter carries: tell them apart by the empty section name
+  [SITE + 'shell.js', 'const front = pl.pages.filter((p) => !p.secN);', 'const front = pl.pages.filter((p) => !p.secName);'],
+  [SITE + 'shell.js', 'pages: pl.pages.filter((p) => p.secN === s.n)', 'pages: pl.pages.filter((p) => p.secName && p.secN === s.n)'],
+  [SITE + 'runtime.js', `mark($('#rail a[data-id="'+id+'"]')||`, `mark($('#rail li.cur a[data-id="'+id+'"]')||`],
+  // 2. A section title always fits its column: the label column is a size container and the title is sized from it
+  [SITE + 'base.css.js', '.slab{display:flex;flex-direction:column;gap:8px;align-items:flex-start}',
+    '.slab{display:flex;flex-direction:column;gap:8px;align-items:flex-start;container-type:inline-size;min-width:0}\n.slab .rng{white-space:nowrap}\n.sh{font:inherit}'],
+  [SITE + 'base.css.js', '.sname{font:500 48px/48px var(--fd);letter-spacing:${d48}em;text-decoration:none;overflow-wrap:normal}',
+    '.sname{display:block;font:500 min(48px,13cqw)/1 var(--fd);letter-spacing:${d48}em;text-decoration:none;overflow-wrap:break-word}'],
+  // 3. "View at full size" at every width (the slide is scaled to the column, so it is small on a tablet and a laptop too)
+  [SITE + 'base.css.js', '.full{display:none;margin-top:12px}', '.full{display:inline-flex;margin:12px 0 0 -8px}'],
+  [SITE + 'base.css.js', '.full{display:inline-flex}\n', ''],
+  // 4 and 7. The Sections sheet keeps its reading order: brand and Close on top (sticky), the list, then Downloads and Print pinned
+  // at the foot. Downloads is the pill; printing is the quiet row.
+  [SITE + 'base.css.js', 'border-right:1px solid var(--hair);padding:32px 24px 24px;display:flex', 'border-right:1px solid var(--hair);padding:0 24px;display:flex'],
+  [SITE + 'base.css.js', '.brand{display:flex;', '.rh{display:flex;align-items:center;justify-content:space-between;gap:8px;position:sticky;top:0;z-index:1;background:var(--g);padding:32px 0 16px;margin-bottom:-16px}\n.brand{display:flex;'],
+  [SITE + 'base.css.js', '.railfoot{margin-top:auto;display:flex;flex-direction:column;gap:16px;padding-top:16px;border-top:1px solid var(--hair)}',
+    '.railfoot{margin-top:auto;display:flex;flex-direction:column;gap:8px;padding:16px 0 max(24px,env(safe-area-inset-bottom));border-top:1px solid var(--hair);position:sticky;bottom:0;z-index:1;background:var(--g)}\n.railfoot .tl{justify-content:flex-start;color:var(--quiet)}\n.railfoot .dlk[aria-current]{border-color:var(--ink)}'],
+  [SITE + 'base.css.js', '.railfoot{order:-1;border-top:0;padding-top:0}\n.railfoot .pri{order:-1}\n', ''],
+  [SITE + 'shell.js', '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><a class="brand"', '<div class="rh"><a class="brand"'],
+  [SITE + 'shell.js', '<div class="railfoot"><a class="row dlk" href="#/downloads"><span class="nm">Downloads</span></a><button class="pill pri ring" type="button" data-print>Print the book</button></div>',
+    '<div class="railfoot"><a class="pill out dlk" href="#/downloads">Downloads</a><button class="tl" type="button" data-print>Print the guidelines</button></div>'],
+  [SITE + 'runtime.js', "if(!t){mk.classList.add('off');return}", "if(!t||t.closest('.railfoot')){mk.classList.add('off');return}"],
+  // 5. Radius from the kit's own theme; Copy and the other small actions are quiet text until hovered, with the 44px target kept on touch
+  [SITE + 'base.css.js', '--fm:${F.mono};',
+    '--fm:${F.mono};--rbtn:${theme.radius && theme.radius.pill != null ? theme.radius.pill : 999}px;--rcard:${theme.radius && theme.radius.card != null ? theme.radius.card : 12}px;'],
+  [SITE + 'base.css.js', 'padding:0 20px;border:1px solid var(--hair);border-radius:999px;', 'padding:0 20px;border:1px solid var(--hair);border-radius:var(--rbtn);'],
+  [SITE + 'base.css.js', '.ring{position:relative}',
+    '.ring{position:relative}\n.tl{display:inline-flex;align-items:center;min-height:32px;padding:0 8px;border:1px solid transparent;border-radius:var(--rbtn);font:500 14px/20px var(--fb);color:var(--ink);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px;text-decoration-color:var(--quiet);white-space:nowrap;transition:border-color var(--t2) var(--ease-out),color var(--t2) var(--ease-out)}\n@media(hover:hover){.tl:hover{border-color:var(--ink)}.railfoot .tl:hover{color:var(--ink)}}'],
+  [SITE + 'base.css.js', '.cp{display:inline-grid;min-height:32px;padding:0 12px;border:1px solid var(--hair);border-radius:999px;',
+    '.cl[hidden]{display:none}\n.cp .c1{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px;text-decoration-color:var(--quiet)}\n.cp{display:inline-grid;min-height:32px;padding:0 8px;border:1px solid transparent;border-radius:var(--rbtn);'],
+  [SITE + 'base.css.js', '#mark{transition:none}.pill{transition:none}}', '#mark{transition:none}.pill,.tl,.cp{transition:none}}'],
+  [SITE + 'base.css.js', '.ttl .cl{margin-left:auto}', '.ttl .cl{margin-left:auto;margin-right:-8px}'],
+  [SITE + 'base.css.js', '.fb{justify-self:end}', '.fb{justify-self:end}\n.fb.tl{margin-right:-8px}'],
+  [SITE + 'base.css.js', '.pill,.pill.sm,.cp{min-height:44px}', '.pill,.pill.sm,.cp,.tl{min-height:44px}\n.cp,.tl{min-width:44px;justify-content:center}'],
+  [SITE + 'base.css.js', 'text-decoration:none;border-radius:12px}', 'text-decoration:none;border-radius:var(--rcard)}'],
+  [SITE + 'base.css.js', 'border:1px solid var(--ink);border-radius:15px;', 'border:1px solid var(--ink);border-radius:calc(var(--rcard)*1.25);'],
+  [SITE + 'shell.js', '<button class="full pill" type="button">View at full size</button>', '<button class="full tl" type="button">View at full size</button>'],
+  [SITE + 'facts.js', '<a class="pill out sm" href="${esc(href)}" download aria-label="${esc(aria)}">',
+    '<a class="tl" href="${esc(href)}" download aria-label="${esc(aria)}">'],
+  [SITE + 'facts.js', '+ ch(rgbText(c.hex)) +', '+ ch(rgbText(c.hex), cp(rgbText(c.hex), \'Copy\', `Copy RGB of ${c.name}`)) +'],
+  // 6. Downloads: no rows for files that are not there, "Everything" first and the one filled button, fonts say what each file is
+  [SITE + 'downloads.js', "  if (pro) missing(book, 'The book, A4', 'A4 pages for a desk printer', 'PDF');\n", ''],
+  [SITE + 'downloads.js', "  if (pro) missing(logo, 'Logo, PNG', 'PNG at 512, 1024 and 2048 px wide', 'PNG');\n", ''],
+  [SITE + 'downloads.js', "const book = { name: 'The book', rows: [] };", "const book = { name: 'The guidelines', rows: [] };"],
+  [SITE + 'downloads.js', "name: 'Print the book',", "name: 'Print the guidelines',"],
+  [SITE + 'downloads.js', 'dir = fileURLToPath(theme.dir);',
+    "dir = fileURLToPath(theme.dir), fontUse = (f) => { const wn = (theme.weightNames || []).find(([w]) => w === f.weight), info = (theme.faceInfo || []).find((i) => i.family === f.family); return [wn ? wn[1] : `Weight ${f.weight}`, info ? info.role.charAt(0).toLowerCase() + info.role.slice(1) : ''].filter(Boolean).join(', '); };"],
+  [SITE + 'downloads.js', "'Font file for installing or embedding',", 'fontUse(f),'],
+  [SITE + 'downloads.js', "A DESIGN.md and a Claude skill, so an AI agent", "A DESIGN.md and an agent skill (Claude), so an AI agent"],
+  [SITE + 'downloads.js', "fileRow(g, 'Claude skill',", "fileRow(g, 'Agent skill (Claude)',"],
+  [SITE + 'downloads.js', 'groups.push(every);', 'every.rows[0].primary = true; groups.unshift(every);'],
+  [SITE + 'shell.js', '<button class="fb pill out sm" type="button" data-print>Print</button>', '<button class="fb tl" type="button" data-print>Print</button>'],
+  [SITE + 'shell.js', '<a class="fb pill out sm" href="${esc(r.path)}"', '<a class="fb ${r.primary ? \'pill pri ring sm\' : \'tl\'}" href="${esc(r.path)}"'],
+  // 8. Landmarks and headings: the app column is the one main; section names are h2; a route change is announced; the sheet hands
+  // focus to the content after a page is picked
+  [SITE + 'shell.js', '<main id="book">', '<div id="book">'],
+  [SITE + 'shell.js', ".join('\\n')}</main>", ".join('\\n')}</div>"],
+  [SITE + 'shell.js', '<div id="app" tabindex="-1">', '<main id="app" tabindex="-1">'],
+  [SITE + 'shell.js', '${dlHtml}${made}</div>', '${dlHtml}${made}</main>'],
+  [SITE + 'runtime.js', 'B.dataset.v=v;closeNav();', 'B.dataset.v=v;closeNav(1);'],
+  [SITE + 'runtime.js', "function closeNav(){", "function closeNav(go){"],
+  [SITE + 'runtime.js', "sb.setAttribute('aria-expanded','false');sb.focus()}", "sb.setAttribute('aria-expanded','false');(go?app:sb).focus({preventScroll:true})}"],
+  [SITE + 'runtime.js', ' smooth=false;\n}', " smooth=false;\n if(H.classList.contains('ready')){live.textContent='';setTimeout(()=>{live.textContent=document.title},40)}\n}"],
+  [SITE + 'runtime.js', "live.textContent='Copied'}", "live.textContent=(c.getAttribute('aria-label')||'Copy').replace(/^Copy/,'Copied')}"],
+  [SITE + 'shell.js', '<nav id="rail" aria-label="Sections">', '<nav id="rail" aria-label="Contents">'],
+  [SITE + 'shell.js', 'aria-controls="rail">Sections</button>', 'aria-controls="rail">Contents</button>'],
+  // 9. Copy link made a path on one machine when the site is opened from the folder: the button is hidden there
+  [SITE + 'runtime.js', "$$('.cl').forEach(b=>{b.dataset.v=base+b.dataset.h});", "$$('.cl').forEach(b=>{if(location.protocol==='file:')b.hidden=true;else b.dataset.v=base+b.dataset.h});"],
+  // 11 and 10a. One folio shows as one, a range never wraps, and the home grid leaves out the section opener (its title is the label)
+  [SITE + 'shell.js', 'const range = (s) => `${s.from} to ${s.to}`;',
+    'const range = (s) => (s.from === s.to ? String(s.from) : `${s.from} to ${s.to}`);\nconst folios = (s) => (s.from === s.to ? `p ${s.from}` : `pp ${s.from} to ${s.to}`);\nconst secLabel = (g) => (g.n ? `<span class="mono">${g.n}</span> ` : \'\') + esc(g.name);'],
+  [SITE + 'shell.js', '<div class="slab"><span class="mono lb">${g.n}</span><a class="sname" href="#/${g.key}">${esc(g.name)}</a><span class="lb">${range(g)}</span></div>',
+    '<div class="slab">${g.n ? `<span class="mono lb">${g.n}</span>` : \'\'}<h2 class="sh"><a class="sname" href="#/${g.key}">${esc(g.name)}</a></h2><span class="lb rng">${folios(g)}</span></div>'],
+  [SITE + 'shell.js', '<div class="plates">${g.pages.map((p) =>', '<div class="plates">${g.pages.filter((p) => !p.id.startsWith(\'open-\')).map((p) =>'],
+  [SITE + 'shell.js', 'data-sec="${g.key}" aria-label="${esc(p.title)}"><span class="pf">', 'data-sec="${g.key}" aria-label="${esc(g.name)}: ${esc(p.title)}"><span class="pf">'],
+  [SITE + 'base.css.js', '.slab{flex-direction:row;align-items:baseline;gap:16px}', '.slab{flex-direction:row;align-items:baseline;gap:16px}\n.slab .rng{margin-left:auto}'],
+  // 12. The title row and the slide share an edge; the position tick sits by its row
+  [SITE + 'base.css.js', '.meta{margin-top:16px;max-width:928px}', '.meta{margin-top:16px}'],
+  [SITE + 'base.css.js', '.facts{margin-top:16px;border-top:1px solid var(--hair)}', '.facts{margin-top:16px;max-width:928px;border-top:1px solid var(--hair)}'],
+  [SITE + 'base.css.js', '#mark{position:absolute;left:0;', '#mark{position:absolute;left:12px;'],
+  // 13. The shell's own words
+  [SITE + 'shell.js', '>Previous: ${groups[gi - 1].n ? Number(groups[gi - 1].n) + \' \' : \'\'}${esc(groups[gi - 1].name)}</a>',
+    '><span class="lb">Previous section</span><span>${secLabel(groups[gi - 1])}</span></a>'],
+  [SITE + 'shell.js', '>Next: ${Number(groups[gi + 1].n)} ${esc(groups[gi + 1].name)}</a>',
+    '><span class="lb">Next section</span><span>${secLabel(groups[gi + 1])}</span></a>'],
+  [SITE + 'base.css.js', '.endnav a{text-decoration:none;min-height:32px;display:inline-flex;align-items:center}',
+    '.endnav a{text-decoration:none;min-height:32px;display:inline-flex;flex-direction:column;align-items:flex-start;justify-content:center}\n.endnav .nx{text-align:right;align-items:flex-end}\n.endnav .mono{color:var(--quiet)}'],
+  [SITE + 'shell.js', '<p class="lb ver">${esc(B.version)}</p>',
+    '<p class="lb ver">${esc(B.version)}</p><p class="intro">Logo, colour and font files are under <a href="#/downloads">Downloads</a>. Print the guidelines for a PDF.</p>'],
+  [SITE + 'base.css.js', '.ver{margin-top:16px}', '.ver{margin-top:16px}\n.intro{margin-top:8px;max-width:60ch;font:400 14px/20px var(--fb);color:var(--quiet)}\n.intro a{color:var(--ink)}\n.intro+.srow{margin-top:48px}'],
+
+  // ---- Round 2.
+  // 1. The current row is filled (the wash tone) and set a weight heavier; no bar or chip at an edge. aria-current stays on the row.
+  [SITE + 'shell.js', '\n<span id="mark" class="off" aria-hidden="true"></span>', ''],
+  [SITE + 'runtime.js', "mk=$('#mark'),", ''],
+  [SITE + 'runtime.js', /\/\/ the one position marker: moves with transform only\nfunction place\(snap\)\{[\s\S]*?\n\}\n(?=function mark)/, '// the current row carries aria-current; the stylesheet fills it\n'],
+  [SITE + 'runtime.js', ' place(snap);\n', ''],
+  [SITE + 'runtime.js', '.focus();place(true)}', '.focus()}'],
+  [SITE + 'base.css.js', /#mark\{position:absolute[^\n]*\n#mark\.off\{opacity:0\}\n/, ''],
+  [SITE + 'base.css.js', '#mark{transition:none}.pill,.tl,.cp{transition:none}}', '.pill,.tl,.cp{transition:none}}'],
+  [SITE + 'base.css.js', '.row:hover,.row[aria-current]{color:var(--ink)}',
+    '.row{padding:0 8px;margin:0 -8px;border-radius:min(var(--rcard),8px)}\n.row:hover,.row[aria-current]{color:var(--ink)}\n.row[aria-current]{background:var(--wash)}\n.row[aria-current] .nm{font-weight:500}'],
+  [SITE + 'systems/foundry.js', '#mark{background:${lime};width:4px;height:24px;left:12px;border-radius:0}\n', ''],
+  [SITE + 'systems/foundry.js', 'const R = theme.radius, lime = theme.marker;', 'const R = theme.radius;'],
+  [SITE + 'systems/foundry.js', '  marker: { w: 4, h: 24 },    // colour comes from theme.marker (lime)\n', ''],
+  [SITE + 'systems/foundry.js', 'range right-aligned; one lime bar on the current row.', 'range right-aligned; the current row is filled.'],
+  [SITE + 'systems/foundry.js', '.secs>li>.row{border-bottom:1px solid var(--hair)}', '.secs>li>.row{border-bottom:1px solid var(--hair);border-radius:0}'],
+  [SITE + 'systems/foundry.js', '.pgs .row{padding-left:8px;border-bottom:0;min-height:32px}', '.pgs .row{padding-left:16px;border-bottom:0;min-height:32px}'],
+  // 2. An edition whose section numbers are not a run from the kit's first section (Fieldwork Free starts at 04, Foundry Free skips
+  // 01 and 03) shows no section numbers: the pages keep their own clause numbers, so nothing is renumbered
+  [SITE + 'shell.js', "  const mark = (h) => theme.hooks.mark(h, T.ink, T.ink, 'site');",
+    "  const nums = groups.filter((g) => g.n).map((g) => Number(g.n)), first = plan('pro', theme).sections[0];\n  const numbered = nums.length > 0 && first != null && nums[0] === Number(first.n) && nums.every((v, i) => v === nums[0] + i);\n  if (!numbered) for (const g of groups) g.n = '';\n  const mark = (h) => theme.hooks.mark(h, T.ink, T.ink, 'site');"],
+  [SITE + 'shell.js', '<nav id="rail" aria-label="Contents">', '<nav id="rail" aria-label="Contents"${numbered ? \'\' : \' class="nn"\'}>'],
+  [SITE + 'shell.js', '<span class="n">${g.n}</span><span class="nm">${esc(g.name)}</span><span class="rg">${range(g)}</span>',
+    '${numbered ? `<span class="n">${g.n}</span>` : \'\'}<span class="nm">${esc(g.name)}</span><span class="rg">${range(g)}</span>'],
+  [SITE + 'shell.js', '<div class="slab">${g.n ? `<span class="mono lb">${g.n}</span>` : \'\'}<h2 class="sh">',
+    '<div class="slab">${numbered ? `<span class="mono lb num">${g.n}</span>` : \'\'}<h2 class="sh">'],
+  [SITE + 'base.css.js', '.pgs .row{grid-template-columns:32px minmax(0,1fr)}', '.pgs .row{grid-template-columns:32px minmax(0,1fr)}\n.nn .secs>li>.row{grid-template-columns:minmax(0,1fr) auto}'],
+  // 3. Section titles: larger, sized from the label column (which widens with the window), wrapping rather than clipping; Front keeps
+  // the number slot, so its name lines up with the numbered rows on a tablet and phone
+  [SITE + 'base.css.js', '.srow{display:grid;grid-template-columns:224px minmax(0,1fr);', '.srow{display:grid;grid-template-columns:clamp(224px,calc(15.4vw + 66px),320px) minmax(0,1fr);'],
+  [SITE + 'base.css.js', '.sh{font:inherit}', '.sh{font:inherit;min-width:0}\n.slab .num:empty{display:none}'],
+  [SITE + 'base.css.js', '.sname{display:block;font:500 min(48px,13cqw)/1 var(--fd);', '.sname{display:block;font:500 clamp(28px,14cqw,44px)/1.1 var(--fd);'],
+  [SITE + 'base.css.js', '.slab{flex-direction:row;align-items:baseline;gap:16px}\n.slab .rng{margin-left:auto}',
+    '.slab{flex-direction:row;align-items:baseline;gap:16px}\n.slab .rng{margin-left:auto}\n.slab .num{display:block;min-width:32px}\n.slab .num:empty{display:block}'],
+  [SITE + 'base.css.js', '.sname{font-size:32px;line-height:36px;letter-spacing:${d32}em}', '.sname{font-size:clamp(28px,8.6vw,36px);line-height:1.1;letter-spacing:${d32}em}'],
+  // 4. Colour tables: below 1024px the name sits above its values, so three values and their Copy links fit on a tablet. The Print
+  // link starts at the rail's edge, like the Downloads button above it.
+  [SITE + 'base.css.js', '.fx{min-height:56px}', '.fx{min-height:56px;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px}\n.fk{grid-column:1/-1}'],
+  [SITE + 'base.css.js', '.railfoot .tl{justify-content:flex-start;color:var(--quiet)}', '.railfoot .tl{justify-content:flex-start;align-self:flex-start;margin-left:-8px;color:var(--quiet)}'],
+
+  // ---- Round 3.
+  // 1. Full-size overlay: a bar above the slide (Fit, 100%, Close as text buttons), never over it. It opens at Fit, the slide scaled
+  // to the room under the bar and centred on both axes; 100% shows it at 1280 wide and pans on both. The page behind is inert, focus
+  // is held inside and returns to the control that opened it. Escape closes. No transition, so reduced motion needs no variant.
+  [SITE + 'base.css.js', /#ov\{border:0;padding:0;width:100vw;[^\n]*\n#ov::backdrop[^\n]*\n#ov \.pan\{[^\n]*\n#ov \.big\{[^\n]*\n#ov \.x\{[^\n]*\n/,
+    `#ov{border:0;padding:0;width:100vw;max-width:none;height:100dvh;max-height:none;background:var(--g);color:var(--ink);overflow:hidden}
+#ov[open]{display:flex;flex-direction:column}
+#ov::backdrop{background:var(--g)}
+#ov .obar{flex:none;display:flex;flex-wrap:nowrap;align-items:center;gap:8px;min-height:56px;padding:env(safe-area-inset-top) max(8px,env(safe-area-inset-right)) 0 max(8px,env(safe-area-inset-left));border-bottom:1px solid var(--hair);white-space:nowrap}
+#ov .obar button{min-width:44px;min-height:44px;padding:0 16px;border-radius:min(var(--rcard),8px);font:500 14px/20px var(--fb);color:var(--ink);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px;text-decoration-color:var(--quiet)}
+#ov .obar button[aria-pressed=true]{background:var(--wash);text-decoration:none}
+#ov .obar .x{margin-left:auto}
+@media(hover:hover){#ov .obar button:hover{text-decoration-color:var(--ink)}}
+#ov .pan{flex:1;min-height:0;display:flex;padding:16px;overflow:auto;overscroll-behavior:contain}
+#ov[data-m=fit] .pan{overflow:hidden}
+#ov .pan:focus-visible{outline-offset:-4px}
+#ov .big{flex:none;margin:auto;position:relative;overflow:hidden;width:calc(1280px*var(--ok,1));height:calc(720px*var(--ok,1));outline:1px solid var(--hair)}
+#ov .big>.pg{transform:scale(var(--ok,1));transform-origin:0 0}
+@media(prefers-reduced-motion:reduce){#ov,#ov *{transition:none!important;animation:none!important}}
+`],
+  [SITE + 'shell.js', '<dialog id="ov" aria-label="Page at full size"><button class="x pill" type="button">Close</button><div class="pan"></div></dialog>',
+    '<dialog id="ov" aria-label="Page at full size"><div class="obar"><button class="fz" type="button" data-m="fit" aria-pressed="true">Fit</button><button class="z1" type="button" data-m="full" aria-pressed="false">100%</button><button class="x" type="button">Close</button></div><div class="pan" role="region" aria-label="Page at full size"></div></dialog>'],
+  [SITE + 'runtime.js',
+    " const f=t.closest('.full');\n if(f){const big=document.createElement('div');big.className='big';big.appendChild($('section.pg',f.closest('.pgw')).cloneNode(true));$('.pan',ov).replaceChildren(big);ov.showModal();return}\n if(t.closest('#ov .x')){ov.close();return}",
+    " const f=t.closest('.full,.sbtn');\n if(f){openOv(f);return}\n const om=t.closest('#ov [data-m]');\n if(om){ovSet(om.dataset.m);return}\n if(t.closest('#ov .x')){ov.close();return}"],
+  [SITE + 'runtime.js',
+    "document.addEventListener('keydown',e=>{if(e.key==='Escape')closeNav()});\nov.addEventListener('close',()=>$('.pan',ov).replaceChildren());",
+    `// full size overlay: Fit scales the slide to the room under the bar; 100% is 1280 wide and the pan scrolls. The page behind is inert.
+let ovFrom=null,ovM='fit';
+const ovBg=[app,bar,rail];
+function ovScale(){const p=$('.pan',ov);ov.style.setProperty('--ok',ovM==='fit'?Math.max(.1,Math.min((p.clientWidth-32)/1280,(p.clientHeight-32)/720)):1)}
+function ovSet(m){
+ ovM=m;ov.dataset.m=m;
+ $$('[data-m]',ov).forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.m===m)));
+ const p=$('.pan',ov);
+ if(m==='full')p.tabIndex=0;else p.removeAttribute('tabindex');
+ ovScale();p.scrollLeft=p.scrollTop=0;
+}
+function openOv(f){
+ const a=f.closest('.pgw'),big=document.createElement('div');
+ big.className='big';big.appendChild($('section.pg',a).cloneNode(true));
+ $('.pan',ov).replaceChildren(big);
+ ov.setAttribute('aria-label',(a.dataset.t||'Page')+', full size');
+ ovFrom=f;ovBg.forEach(x=>{x.inert=true});
+ ov.showModal();ovSet('fit');
+}
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'){if(ov.open){e.preventDefault();ov.close()}else closeNav();return}
+ if(e.key==='Tab'&&ov.open){
+  const k=$$('button,[tabindex="0"]',ov),a=document.activeElement;
+  if(!ov.contains(a)){e.preventDefault();k[0].focus()}
+  else if(e.shiftKey&&a===k[0]){e.preventDefault();k[k.length-1].focus()}
+  else if(!e.shiftKey&&a===k[k.length-1]){e.preventDefault();k[0].focus()}
+ }
+});
+ov.addEventListener('close',()=>{
+ $('.pan',ov).replaceChildren();ovBg.forEach(x=>{x.inert=false});
+ if(ovFrom){ovFrom.focus({preventScroll:true});ovFrom=null}
+});
+new ResizeObserver(()=>{if(ov.open)ovScale()}).observe($('.pan',ov));`],
+  // 2. Below 1024 the slide is a button too: tapping it opens the overlay (the text link stays for desktop and the keyboard order)
+  [SITE + 'shell.js', '<div class="sbox"><div class="stage">${html[p.id]}</div></div>',
+    '<div class="sbox"><div class="stage">${html[p.id]}</div><button class="sbtn" type="button" aria-label="${esc(p.title)}, view at full size"></button></div>'],
+  [SITE + 'shell.js', '#v-dl,.meta,.full,.endnav{display:none!important}body{display:block', '#v-dl,.meta,.full,.sbtn,#ov,.endnav{display:none!important}body{display:block'],
+  [SITE + 'base.css.js', '.full{display:inline-flex;margin:12px 0 0 -8px}',
+    '.full{display:inline-flex;margin:12px 0 0 -8px}\n.sbtn{display:none;position:absolute;inset:0;width:100%;height:100%;border-radius:0;cursor:zoom-in}\n.sbtn:focus-visible{outline-offset:-4px;box-shadow:inset 0 0 0 6px var(--g)}'],
+  [SITE + 'base.css.js', '.endnav a{min-height:44px}\n}', '.endnav a{min-height:44px}\n.sbtn{display:block}\n}'],
+  [SITE + 'base.css.js', '#rail,.bar,#scrim,#v-index,#v-dl,.meta,.full,.endnav,.made,.vh{display:none!important}', '#rail,.bar,#scrim,#v-index,#v-dl,.meta,.full,.sbtn,#ov,.endnav,.made,.vh{display:none!important}'],
+  // ---- Round 4.
+  // 1. Site chrome never draws a capsule: the button radius is capped at 8px (Fieldwork and Daybook stay at 0). Slide art is not touched.
+  [SITE + 'base.css.js', '--rbtn:${theme.radius && theme.radius.pill != null ? theme.radius.pill : 999}px;', '--rbtn:min(${theme.radius && theme.radius.pill != null ? theme.radius.pill : 999}px,8px);'],
+  [SITE + 'systems/foundry.js', '.pill{border-radius:${R.pill}px;font-weight:500}', '.pill{border-radius:var(--rbtn);font-weight:500}'],
+  [SITE + 'systems/foundry.js', '.tool select{border-radius:${R.pill}px;', '.tool select{border-radius:var(--rbtn);'],
+  [SITE + 'systems/foundry.js', '.tool input{border-radius:${R.pill}px;', '.tool input{border-radius:var(--rbtn);'],
+  // 2. A portrait phone gets one line under the bar in Fit: the slide is about 0.28 scale there, and sideways is a bigger view
+  [SITE + 'shell.js', '<button class="x" type="button">Close</button></div><div class="pan" role="region"',
+    '<button class="x" type="button">Close</button></div><p class="rot lb">Turn your phone sideways for a bigger view</p><div class="pan" role="region"'],
+  [SITE + 'base.css.js', '#ov .pan:focus-visible{outline-offset:-4px}\n',
+    '#ov .pan:focus-visible{outline-offset:-4px}\n#ov .rot{display:none;flex:none;padding:8px 16px 0}\n@media(orientation:portrait) and (max-width:599px){#ov[data-m=fit] .rot{display:block}}\n'],
+  // 3 and 5. 44px: the colour tool's select and input, and the Free credit link (pulled back so the page looks as it did at rest)
+  [SITE + 'base.css.js', '.cp,.tl{min-width:44px;justify-content:center}\n',
+    '.cp,.tl{min-width:44px;justify-content:center}\n.tool select,.tool input,.tool .tr{min-height:44px}\n.made{display:flex}\n.made a{display:inline-flex;align-items:center;min-height:44px;margin:-14px 0}\n'],
+  // 4. A Free edition whose section numbers are hidden shows titles only: no clause numbers (2.1, 4.1, 6.1) in the rail, the sheet, the captions or the page heading
+  [SITE + 'shell.js', '<span class="n">${p.secNo}</span><span class="nm">', '${numbered ? `<span class="n">${p.secNo}</span>` : \'\'}<span class="nm">'],
+  [SITE + 'shell.js', 'const caption = (p) => (p.secNo ?', 'const caption = (p) => (!numbered ? `<span>${esc(p.title)}</span>` : p.secNo ?'],
+  [SITE + 'shell.js', '<div class="ttl"><span class="no">${p.secNo || p.folio}</span>', '<div class="ttl">${numbered ? `<span class="no">${p.secNo || p.folio}</span>` : \'\'}'],
+  [SITE + 'base.css.js', '.nn .secs>li>.row{grid-template-columns:minmax(0,1fr) auto}', '.nn .secs>li>.row{grid-template-columns:minmax(0,1fr) auto}\n.nn .pgs .row{grid-template-columns:minmax(0,1fr)}'],
+  // ---- Round 5.
+  // 1. Full size enlarges on a portrait phone: it opens at 100% when the slide's 720px height fits the room under the bar, else at Fill
+  // (room height / 720), so the pan runs one way only. Fit-first stays for landscape and 768 and up. Fill shows only when it is below 100%.
+  [SITE + 'shell.js', '<button class="z1" type="button" data-m="full"', '<button class="fl" type="button" data-m="fill" aria-pressed="false" hidden>Fill</button><button class="z1" type="button" data-m="full"'],
+  [SITE + 'shell.js', '<p class="rot lb">Turn your phone sideways for a bigger view</p>',
+    '<p class="rot lb"><span class="r1">Turn your phone sideways for a bigger view</span><span class="r2">Drag sideways to read. Turn your phone for a bigger view.</span></p>'],
+  [SITE + 'base.css.js', '@media(orientation:portrait) and (max-width:599px){#ov[data-m=fit] .rot{display:block}}\n',
+    '#ov .rot span{display:none}\n#ov .obar button[hidden]{display:none}\n@media(orientation:portrait) and (max-width:599px){#ov .rot{display:block}#ov[data-m=fit] .r1,#ov:not([data-m=fit]) .r2{display:inline}#ov[data-yf] .pan{overflow-y:hidden}}\n'],
+  [SITE + 'runtime.js', "let ovFrom=null,ovM='fit';",
+    "let ovFrom=null,ovM='fit',ovUser=false;\nconst ovPh=matchMedia('(orientation:portrait) and (max-width:599px)');"],
+  [SITE + 'runtime.js', "function ovScale(){const p=$('.pan',ov);ov.style.setProperty('--ok',ovM==='fit'?Math.max(.1,Math.min((p.clientWidth-32)/1280,(p.clientHeight-32)/720)):1)}",
+    // ovPick leaves data-m at fill, so the phone hint is showing when it measures; the caller sets the real mode after
+    "function ovPick(){\n if(!ovPh.matches)return 'fit';\n ov.dataset.m='fill';\n return ($('.pan',ov).clientHeight-32)/720>=1?'full':'fill';\n}\n" +
+    "function ovScale(){\n const p=$('.pan',ov),room=(p.clientHeight-32)/720,k=ovM==='fit'?Math.max(.1,Math.min((p.clientWidth-32)/1280,room)):ovM==='fill'?Math.max(.1,Math.min(1,room)):1;\n ov.style.setProperty('--ok',k);\n if(k*720+32<=p.clientHeight+1)ov.setAttribute('data-yf','');else ov.removeAttribute('data-yf');\n $('.fl',ov).hidden=!(ovPh.matches&&room<1);\n}"],
+  [SITE + 'runtime.js', "if(m==='full')p.tabIndex=0;else p.removeAttribute('tabindex');", "if(m!=='fit')p.tabIndex=0;else p.removeAttribute('tabindex');"],
+  [SITE + 'runtime.js', "if(om){ovSet(om.dataset.m);return}", "if(om){ovUser=true;ovSet(om.dataset.m);return}"],
+  [SITE + 'runtime.js', "ov.showModal();ovSet('fit');", "ovUser=false;ov.showModal();ovSet(ovPick());"],
+  [SITE + 'runtime.js', "const k=$$('button,[tabindex=\"0\"]',ov),a=document.activeElement;", "const k=$$('button,[tabindex=\"0\"]',ov).filter(x=>!x.hidden),a=document.activeElement;"],
+  [SITE + 'runtime.js', "new ResizeObserver(()=>{if(ov.open)ovScale()}).observe($('.pan',ov));",
+    "new ResizeObserver(()=>{\n if(!ov.open)return;\n if(!ovUser||(ovM==='fill'&&!ovPh.matches)){const w=ovPick();ov.dataset.m=ovM;if(w!==ovM){ovSet(w);return}}\n ovScale();\n}).observe($('.pan',ov));"],
+  // 2. The open Contents sheet keeps Tab inside: the skip link goes inert with the page behind, and Tab and Shift+Tab wrap at the ends.
+  [SITE + 'runtime.js', "function openNav(){rail.classList.add('open');B.classList.add('nav');app.inert=bar.inert=true;",
+    "const navBg=[app,bar,$('.skip')];\nfunction openNav(){rail.classList.add('open');B.classList.add('nav');navBg.forEach(x=>{x.inert=true});"],
+  [SITE + 'runtime.js', "B.classList.remove('nav');app.inert=bar.inert=false;", "B.classList.remove('nav');navBg.forEach(x=>{x.inert=false});"],
+  [SITE + 'runtime.js', "  else if(!e.shiftKey&&a===k[k.length-1]){e.preventDefault();k[0].focus()}\n }\n});",
+    "  else if(!e.shiftKey&&a===k[k.length-1]){e.preventDefault();k[0].focus()}\n }\n else if(e.key==='Tab'&&rail.classList.contains('open')){\n  const k=$$('a[href],button',rail).filter(x=>x.offsetParent),a=document.activeElement;\n  if(!rail.contains(a)){e.preventDefault();k[0].focus()}\n  else if(e.shiftKey&&a===k[0]){e.preventDefault();k[k.length-1].focus()}\n  else if(!e.shiftKey&&a===k[k.length-1]){e.preventDefault();k[0].focus()}\n }\n});"],
+  // 3. Foundry's compact rail rows hold from 1024 up only; below it the phone rule's 44px rows apply.
+  [SITE + 'systems/foundry.js', '.row{min-height:36px}', '@media (min-width:1024px){.row{min-height:36px}}'],
+  [SITE + 'systems/foundry.js', '.pgs .row{padding-left:16px;border-bottom:0;min-height:32px}', '.pgs .row{padding-left:16px;border-bottom:0}\n@media (min-width:1024px){.pgs .row{min-height:32px}}'],
 ]
 // The product name as it is written in visible copy.
 const CREDIT = [[/Made with UI L4B/g, 'Made with UI L4B'], [/MADE WITH UIL4B/g, 'MADE WITH UI L4B']]
@@ -73,7 +325,7 @@ function patch(file, find, put) {
   const src = readFileSync(p, 'utf8')
   const hits = typeof find === 'string' ? src.split(find).length - 1 : (src.match(new RegExp(find.source, find.flags.replace('g', '') + 'g')) || []).length
   if (hits !== 1) throw new Error(`patch for ${file} matched ${hits} times; check the source`)
-  writeFileSync(p, src.replace(find, put))
+  writeFileSync(p, src.replace(find, typeof find === 'string' ? () => put : put))
 }
 
 function walk(dir, out = []) {
