@@ -6,25 +6,6 @@ import { glyphPngBlob } from '../../src/utils/glyphExport.js'
 
 const source = (path) => readFileSync(new URL(`../../src/${path}`, import.meta.url), 'utf8')
 
-test('button library Pro controls open the prompt for the attempted feature', () => {
-  const code = source('components/library/ButtonLibraryDialog.jsx')
-  const lock = code.slice(code.indexOf('function ProLock('), code.indexOf('function EditGroup('))
-  const handler = lock.match(/onClick=\{([^\n]+)\}>/)[1]
-  const setup = lock.match(/function ProLock\([^)]*\) \{([\s\S]*?) {2}return \(/)[1]
-  for (const gate of ['button-library-prompt', 'button-library-quick-edits']) {
-    const prompts = []
-    const click = vm.runInNewContext(`(() => { ${setup}; return (${handler}) })()`, {
-      gate, title: 'Feature title', body: 'Feature description',
-      reportUpgradeGate() {}, useProModal: () => ({ openProModal: options => prompts.push(options) }),
-    })
-    click()
-    assert.equal(prompts.length, 1)
-    assert.equal(prompts[0].gate, gate)
-    assert.equal(prompts[0].title, 'Feature title')
-    assert.equal(prompts[0].subtitle, 'Feature description')
-  }
-})
-
 test('JSON-LD copy keeps closing script text inside its JSON value', () => {
   const code = source('components/seo/SchemaGenerator.jsx')
   const start = code.indexOf('  const json = useMemo(() => {')

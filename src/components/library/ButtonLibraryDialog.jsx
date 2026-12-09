@@ -1,8 +1,9 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
 import useModalDialog from '../../hooks/useModalDialog'
 import { useCloseOnBack } from '../../hooks/useCloseOnBack'
 import { useSubscription } from '../../contexts/SubscriptionContext'
-import { useProModal } from '../../contexts/ProModalContext'
+import { reportUpgradeGate } from '../../contexts/ProModalContext'
 import {
   BUTTON_ACCENTS,
   BUTTON_EDIT_GROUPS,
@@ -67,9 +68,8 @@ function CodeBlock({ title, code, copyLabel, onCopy, wrap = false }) {
 }
 
 // What a Pro block says to everyone else. While the plan is still on the way it
-// says so and offers nothing; a free viewer gets the prompt for that feature.
+// says so and offers nothing; a free viewer gets the plans link, reported by name.
 function ProLock({ title, body, gate, checking }) {
-  const { openProModal } = useProModal()
   return (
     <div className="blib-lock">
       <h3>{title}</h3>
@@ -78,9 +78,9 @@ function ProLock({ title, body, gate, checking }) {
       ) : (
         <>
           <p>{body}</p>
-          <button type="button" className="ui-pill-out blib-lock-cta" onClick={() => openProModal({ gate, title, subtitle: body })}>
+          <Link className="ui-pill-out blib-lock-cta" to="/plans" onClick={() => { reportUpgradeGate(gate) }}>
             See Pro plans
-          </button>
+          </Link>
         </>
       )}
     </div>
