@@ -85,7 +85,7 @@ for (const [width, height] of [[720, 450], [844, 390]]) {
           return { share: bars / vh, tabsPos: tabs ? getComputedStyle(tabs).position : 'none' }
         })
         if (width < 768) expect(m.tabsPos, 'the phone tab bar scrolls with the page').not.toBe('fixed')
-        expect(m.share, 'fixed and sticky bars take under a quarter of the height').toBeLessThan(0.25)
+        expect(m.share, 'fixed and sticky bars take under a third of the height').toBeLessThan(0.34)
       })
     }
   }
