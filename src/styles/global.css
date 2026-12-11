@@ -4276,6 +4276,11 @@ button.plb-varrow{padding:7px 8px;cursor:pointer;transition:background var(--t)}
 .lbry-filters{position:relative;display:flex;flex-wrap:wrap;gap:3px;flex-shrink:0;max-width:100%;padding:2px;background:var(--bg-2);border:1px solid var(--border);border-radius:var(--radius-pill)}
 .lbry-filter{position:relative;z-index:1;display:inline-flex;flex-shrink:0;align-items:center;gap:7px;min-height:38px;padding:7px 13px;color:var(--t2);background:transparent;border:0;border-radius:var(--btn-radius);font-family:var(--font);font-size:11px;font-weight:650;white-space:nowrap;cursor:pointer;transition:color var(--dur-1) var(--ease-standard)}
 .lbry-filter:hover{color:var(--t0)}
+/* A 44px press area under 768px: the tray keeps its 38px drawing. The segments sit
+   2px apart, so the area is the segment plus 1px each side and 44px tall. */
+@media(pointer:coarse),(max-width:767px){
+  .lbry-filter::after,.lbry-filtertrig::after{content:"";position:absolute;inset:50% auto auto 50%;width:max(calc(100% + 2px),44px);height:max(100%,44px);transform:translate(-50%,-50%)}
+  .lbry-filtertrig{position:relative}}
 .lbry-filter[data-active="true"]{color:var(--t0)}
 /* MULTI-SELECT: once two options are on, the sliding indicator hides itself —
    one box cannot point at three things — so the pills have to carry their own

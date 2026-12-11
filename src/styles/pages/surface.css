@@ -131,6 +131,8 @@
 .srf .srf-td-n { display: block; margin-top: 12px; font-size:calc(15px * var(--ws-t,1)); font-weight: 500; line-height: 1.4; color: var(--srf-ink); }
 .srf .srf-td-l { display: inline-block; margin-top: 4px; font-size:calc(14px * var(--ws-t,1)); font-weight: 500; line-height: 1.5; color: var(--srf-ink); text-decoration: underline; text-decoration-color: transparent; text-decoration-thickness: 1px; text-underline-offset: 4px; transition: text-decoration-color 150ms ease, transform 120ms var(--srf-ease); }
 .srf .srf-door--today .srf-td-l { margin-top: 4px; }
+/* Under 768px the link keeps its drawn 24px and gets a 44px press area: 12px of padding above and below (the link is 21px tall), taken back by negative margins so the card does not grow. */
+@media (max-width: 767px) { .srf .srf-door--today .srf-td-l { padding-block: 12px; margin-block: -8px -12px; } }
 .srf .srf-door--today:has(.srf-td-l:focus-visible) .srf-td-l { text-decoration-color: var(--srf-ink); }
 @media (hover: hover) { .srf .srf-td-l:hover { text-decoration-color: var(--srf-line); } }
 .srf .lidx-ty { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px; margin-top: 24px; align-items: start; }
