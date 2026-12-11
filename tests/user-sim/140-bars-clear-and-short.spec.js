@@ -57,13 +57,12 @@ for (const [width, height] of [[390, 844], [360, 640]]) {
   }
 }
 
-// Tool pages (Semantic Colour, Palette) are left out on purpose: at 720x450 the header, the
-// sticky toolbar and the tool dock still take about 42% there (measured, 12 Dec), so they
-// would fail the one-third line. The engineer owns that; add them back when it is fixed.
-for (const [width, height] of [[720, 450]]) {
+// Short screens: only the top header stays fixed; every other bar is in the page flow.
+for (const [width, height] of [[720, 450], [844, 390]]) {
   for (const theme of THEMES) {
     for (const [label, path] of [['project page', '/projects/bars'], ['export page', '/projects/bars/export'],
-      ['homepage', '/']]) {
+      ['homepage', '/'], ['Semantic Colour', '/create/semantic-color'], ['Palette', '/create/palette'], ['plans', '/plans'],
+      ['icons', '/create/icons'], ['emoji', '/create/emoji'], ['type scale', '/create/type-scale'], ['font pair', '/create/font-pair']]) {
       test(`${label} at ${width}x${height} (${theme}): bars leave the screen its height`, async ({ page }) => {
         await page.setViewportSize({ width, height })
         await page.emulateMedia({ colorScheme: theme })
@@ -86,7 +85,7 @@ for (const [width, height] of [[720, 450]]) {
           return { share: bars / vh, tabsPos: tabs ? getComputedStyle(tabs).position : 'none' }
         })
         if (width < 768) expect(m.tabsPos, 'the phone tab bar scrolls with the page').not.toBe('fixed')
-        expect(m.share, 'fixed and sticky bars take under a third of the height').toBeLessThan(0.34)
+        expect(m.share, 'fixed and sticky bars take under a quarter of the height').toBeLessThan(0.25)
       })
     }
   }

@@ -3295,6 +3295,18 @@ html.lenis{scroll-behavior:auto!important}
   html.has-tabbar body{position:relative;padding-bottom:calc(64px + env(safe-area-inset-bottom))}
   html.has-tabbar .pnav-tabs{position:absolute;z-index:auto}
 }
+/* Any width, under 480px high: only the top header stays fixed. Every bar that
+   stuck to the foot of the screen joins the page flow, in page order, and the
+   room it reserved is handed back (dock height, scroll padding), so a focused
+   control is never under a bar. Sheets and popovers that hang off a dock keep
+   their own fixed position while open. !important because these bars each set
+   position in their own page sheet. */
+@media(max-height:479px){
+  html body :is(.pjv-bar,.pjv-xbar,.tl .tl-dock,.tsc-page .tsc-dock,.fpr-page .fpr-dock,.pricing .pl-bar,.lbry-toolbar:not([data-peek])){position:static!important;bottom:auto!important}
+  .tl.tl--docked{--tl-dock-h:0px!important}
+  html:is(.has-tabbar,.has-tool-dock,:has(.fpr-page),:has(.tsc-dock),:has(.pl-bar),:has(.pjv-bar)){scroll-padding-bottom:env(safe-area-inset-bottom,0px)!important}
+  html body .toast{bottom:calc(12px + var(--toast-lift) + env(safe-area-inset-bottom,0px))!important}
+}
 
 /* Export formats: rows of the one dialog surface, divided by hairlines — never
    a card per format. */
