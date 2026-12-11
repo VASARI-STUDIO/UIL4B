@@ -35,13 +35,14 @@ export default function GradientGalleryGrid({ toast, gradients = [], labelledBy 
     setLikes(next)
   }, [requireLogin])
 
-  const copyCss = useCallback((g) => {
+  const copyCss = useCallback(async (g) => {
     const css = `background: ${gradientItemCss(g)};`
-    navigator.clipboard.writeText(css).then(() => {
+    try {
+      await navigator.clipboard.writeText(css)
       toast?.(`Copied ${g.name} CSS`)
-    }).catch(() => {
+    } catch {
       toast?.('Failed to copy')
-    })
+    }
   }, [toast])
 
   const actionsOf = (g) => [

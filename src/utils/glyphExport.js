@@ -24,10 +24,14 @@ const PNG_BASE64_PREFIX = 'iVBORw0KGgo'
 /** The PNG bytes of an ok answer as a Blob, or null when it carries none. */
 export function glyphPngBlob(made) {
   if (typeof made?.png !== 'string' || !made.png.startsWith(PNG_BASE64_PREFIX)) return null
-  const bin = atob(made.png)
-  const bytes = new Uint8Array(bin.length)
-  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i)
-  return new Blob([bytes], { type: 'image/png' })
+  try {
+    const bin = atob(made.png)
+    const bytes = new Uint8Array(bin.length)
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i)
+    return new Blob([bytes], { type: 'image/png' })
+  } catch {
+    return null
+  }
 }
 
 export async function requestGlyphExport(body, { loadAuth, fetchImpl } = {}) {
