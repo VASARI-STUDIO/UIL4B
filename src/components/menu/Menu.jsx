@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import useMediaQuery from '../../hooks/useMediaQuery'
+import { useCloseOnBack } from '../../hooks/useCloseOnBack'
 import { anchorOutOfView, bottomObstruction, topObstruction } from '../../hooks/usePopover'
 import { menuKeyTarget, menuTypeahead, placeMenu, reachableRows } from './menuModel'
 
@@ -24,6 +25,8 @@ import { menuKeyTarget, menuTypeahead, placeMenu, reachableRows } from './menuMo
  *                      (or the last, with startAt="last") takes focus at once.
  *   label              the menu's accessible name.
  *   head               { chips: [css colour], title, sub } names what the menu is about.
+ *   foot               { label, onSelect }: one closing action (the app's Upgrade pill) kept in view
+ *                      under a list that scrolls; it is a row, reached with the arrow keys.
  *   items              rows, in order. A row is { id, label, icon, chip, value,
  *                      hint, detail, role, checked, disabled, reason, danger, pro,
  *                      onSelect, attrs }. Strings 'sep' / { type: 'section', label } /
@@ -67,10 +70,12 @@ const Lock = () => <svg className="v3m-lk" aria-hidden="true" width="14" height=
 
 export default function Menu({
   open, onClose, items, anchor = null, point = null, returnTo = null, viaKeyboard = false, startAt = 'first',
-  label, head = null, doneLabel = 'Cancel', ignoreDownOn = null, width, className = '', attrs = null,
+  label, head = null, foot = null, doneLabel = 'Cancel', ignoreDownOn = null, width, className = '', attrs = null,
 }) {
   const uid = useId().replace(/:/g, '')
   const phone = useMediaQuery(PHONE)
+  // On a phone the sheet owns one history entry, so Back closes it instead of leaving the page.
+  useCloseOnBack(open && phone, () => live.current.onClose?.())
   const panelRef = useRef(null)
   const [present, setPresent] = useState(open)
   const [leaving, setLeaving] = useState(false)
@@ -270,6 +275,13 @@ export default function Menu({
     >
       {headRow}
       {body}
+      {foot && (
+        <div className="v3m-foot" role="presentation">
+          <button type="button" role="menuitem" tabIndex={-1} data-menu-row="" className="pnav-upgrade pnav-upgrade--block" onClick={() => { closeToTrigger(); foot.onSelect?.() }}>
+            {foot.label}
+          </button>
+        </div>
+      )}
     </div>
   )
 

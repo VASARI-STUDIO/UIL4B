@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { tintRampForHex } from '../../utils/tintRamp'
 import Menu from '../menu/Menu'
 
@@ -22,6 +23,7 @@ const LOCKED_HEX = '#••••••'
 export default function StopTintMenu({
   color, stopNumber, x, y, isPro, focusFirst = false, returnTo, ignoreDownOn = null, anchor = null, onApply, onGate, onClose,
 }) {
+  const navigate = useNavigate()
   const tints = useMemo(() => tintRampForHex(color, 11), [color])
   const items = useMemo(() => tints.map((t) => ({
     id: `tint-${t.label}`,
@@ -48,6 +50,7 @@ export default function StopTintMenu({
       label={`Tints of stop ${stopNumber}, ${color.toUpperCase()}`}
       head={{ chips: [color], title: isPro ? `Tints of ${color.toUpperCase()}` : 'Tints are a Pro tool' }}
       items={items}
+      foot={isPro ? null : { label: 'Upgrade to Pro', onSelect: () => navigate('/plans') }}
       className="v3m--tints"
     />
   )
