@@ -34,6 +34,8 @@ for (const [width, height] of [[1440, 900], [390, 844]]) {
   test.describe(`home try section at ${width}`, () => {
     test.use({ viewport: { width, height } })
 
+    // Seen to fail rarely on the Linux runner only (aria-current not set after the click); not
+    // reproduced on Windows, throttled or not.
     test('each of the four tools is reached from its name', async ({ page }) => {
       watch(page, PERSONA)
       await go(page, '/')
@@ -117,6 +119,10 @@ for (const [width, height] of [[1440, 900], [390, 844]]) {
       await homeSectionsLoaded(page)
       await openTool(page, 0)
       await expect.poll(() => current(page)).toBe('ht-n-0')
+      // The click leaves the pointer over a name, and as the page scrolls a tool's own scrolling list
+      // (the Font Gallery's) comes to sit under it; the smooth scroll layer leaves a wheel there to the
+      // list, so the page would not move. Park it on the page's left edge, outside every tool.
+      await page.mouse.move(2, Math.round(height / 2))
       // Scrolling down to the third tool (by the wheel, never a name) moves the name with it.
       await wheelTo(page, 2)
       // Mutation: drop track() from the scroll handler in HomeTry.jsx -> the name stays on the first tool.
@@ -287,6 +293,8 @@ for (const [width, height] of [[1440, 900], [390, 844]]) {
       })
     }
 
+    // Timing-bound: the hold after a name click is a 900 ms wall-clock timer (destTimer in
+    // HomeTry.jsx), so a slow runner can rarely see it lapse; a fake clock would make it exact.
     for (const withClick of [true, false]) {
       test(withClick
         ? 'a name click still on its way keeps the settle off'
