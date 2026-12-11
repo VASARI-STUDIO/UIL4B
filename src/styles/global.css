@@ -3294,6 +3294,9 @@ html.lenis{scroll-behavior:auto!important}
   html.has-tabbar{--tabbar-h:0px;scroll-padding-bottom:env(safe-area-inset-bottom)}
   html.has-tabbar body{position:relative;padding-bottom:calc(64px + env(safe-area-inset-bottom))}
   html.has-tabbar .pnav-tabs{position:absolute;z-index:auto}
+  /* The export page has its own way back (Open project) and its tab bar would sit below the foot of the page, out of reach, so it leaves the tab bar off here. */
+  html.has-tabbar:has(.pjv-xbar) .pnav-tabs{display:none}
+  html.has-tabbar:has(.pjv-xbar) body{padding-bottom:env(safe-area-inset-bottom)}
 }
 /* Any width, under 480px high: only the top header stays fixed. Every bar that
    stuck to the foot of the screen joins the page flow, in page order, and the

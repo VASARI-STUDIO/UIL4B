@@ -664,7 +664,9 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
       setPageDir(last.boundingClientRect.top > 0 ? 'down' : 'up')
     }, {
       threshold: [0, 0.25, 0.5, 0.75, 1],
-      rootMargin: `-${Math.round(band.top)}px 0px -${Math.round(window.innerHeight - band.bottom)}px 0px`,
+      // Clamped: with the dock in the page flow (short screens) its top can sit below the
+      // screen, and a negative number would make the margin `--Npx`, which throws.
+      rootMargin: `-${Math.max(0, Math.round(band.top))}px 0px -${Math.max(0, Math.round(window.innerHeight - band.bottom))}px 0px`,
     })
     io.observe(el)
     return () => io.disconnect()

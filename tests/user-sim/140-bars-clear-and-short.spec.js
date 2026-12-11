@@ -90,3 +90,20 @@ for (const [width, height] of [[720, 450], [844, 390]]) {
     }
   }
 }
+
+test('Type Scale at 720x450 shows its page, not the error', async ({ page }) => {
+  await page.setViewportSize({ width: 720, height: 450 })
+  await signIn(page, { plan: 'free', projects: [savedProject()] })
+  await go(page, '/create/type-scale')
+  await page.waitForTimeout(800)
+  await expect(page.getByText('This page stopped working')).toHaveCount(0)
+  await expect(page.locator('.tsc-page')).toBeVisible()
+})
+
+test('the export page at 720x450 has no tab bar out of reach', async ({ page }) => {
+  await page.setViewportSize({ width: 720, height: 450 })
+  await signIn(page, { plan: 'free', projects: [savedProject()] })
+  await go(page, '/projects/bars/export')
+  await expect(page.locator('.pnav-tabs')).toBeHidden()
+  await expect(page.getByRole('link', { name: 'Open project' }).first()).toBeVisible()
+})
