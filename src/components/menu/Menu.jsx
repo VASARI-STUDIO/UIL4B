@@ -74,8 +74,6 @@ export default function Menu({
 }) {
   const uid = useId().replace(/:/g, '')
   const phone = useMediaQuery(PHONE)
-  // On a phone the sheet owns one history entry, so Back closes it instead of leaving the page.
-  useCloseOnBack(open && phone, () => live.current.onClose?.())
   const panelRef = useRef(null)
   const [present, setPresent] = useState(open)
   const [leaving, setLeaving] = useState(false)
@@ -90,6 +88,9 @@ export default function Menu({
   // Everything the listeners need, read through a ref so they bind once per open.
   const live = useRef({})
   useLayoutEffect(() => { live.current = { onClose, anchor, point, returnTo, items, phone, ignoreDownOn } })
+  // On a phone the sheet owns one history entry, so Back closes it instead of leaving the page.
+  // After `live` is declared and written, so the hook's closure only reads it.
+  useCloseOnBack(open && phone, () => live.current.onClose?.())
   const buffer = useRef({ text: '', time: 0 })
 
   const rowEls = () => Array.from(panelRef.current?.querySelectorAll('[data-menu-row]') || [])
