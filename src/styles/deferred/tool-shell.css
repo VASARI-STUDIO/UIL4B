@@ -27,6 +27,10 @@
 .lib-loading{display:flex;min-height:280px;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;color:var(--t2)}
 .lib-loading strong{font-size:var(--fs-body);color:var(--t0)}
 /* The library tab fallback holds the first screen, so the footer stays below the fold until the grid arrives. */
+/* Icon and emoji pages end in the credits footer. The page keeps a screen's height
+   while the library builds, so the footer sits below the fold and does not
+   jump down when the grid lands (CLS 0.448 on /create/emoji, mobile). */
+.rail-content--credits{min-height:calc(100svh - var(--chrome-h, 0px))}
 .lib-loading--route{min-height:max(280px,calc(100svh - var(--chrome-h, 0px)))}
 .lib-loading span{font-size:var(--fs-caption)}
 

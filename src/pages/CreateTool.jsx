@@ -196,6 +196,8 @@ export default function CreateTool({ toast }) {
   // group) up to here.
   const carriesCredits = toolCarriesCredits(location.pathname)
   const [credits, setCredits] = useState({ rows: [], scope: 'page' })
+  // True while the tool's chunk is downloading: the footer waits (no jump under the skeleton).
+  const [toolPending, setToolPending] = useState(false)
   const reportCredits = useCallback((rows, scope = 'page') => {
     setCredits((c) => (c.rows === rows && c.scope === scope ? c : { rows, scope }))
   }, [])
@@ -273,12 +275,12 @@ export default function CreateTool({ toast }) {
         <main
           id="main"
           tabIndex={-1}
-          className={LiveTool ? 'rail-content rail-content--live' : 'rail-content'}
+          className={LiveTool ? (carriesCredits ? 'rail-content rail-content--live rail-content--credits' : 'rail-content rail-content--live') : 'rail-content'}
           onPointerDownCapture={LiveTool ? markToolUsed : undefined}
           onKeyDownCapture={LiveTool ? markToolUsed : undefined}
         >
           {LiveTool ? (
-            <Suspense fallback={<RouteLoading />}>
+            <Suspense fallback={<RouteLoading onPending={setToolPending} />}>
               <LiveTool key={restoredCount} onCopy={copy} onExport={exportCopy} toast={toast} onCredits={carriesCredits ? reportCredits : undefined} />
             </Suspense>
           ) : (
@@ -287,7 +289,7 @@ export default function CreateTool({ toast }) {
         </main>
       </div>
 
-      {carriesCredits && <SpectrumFooter inApp notice={<IconCredits rows={credits.rows} scope={credits.scope} />} />}
+      {carriesCredits && !toolPending && <SpectrumFooter inApp notice={<IconCredits rows={credits.rows} scope={credits.scope} />} />}
     </>
   )
 }
