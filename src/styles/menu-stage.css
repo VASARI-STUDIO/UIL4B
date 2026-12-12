@@ -44,7 +44,7 @@
 .mx-st-out{margin:16px 0 0;height:176px;border-radius:12px;background:var(--mx-page);padding:16px;position:relative;overflow:hidden}
 .mx-st-cap{margin:8px 0 0;font-size:13px;color:var(--mx-text3)}
 .mx-st-act{padding-top:16px;display:flex;gap:8px;align-items:center}
-.mx-btn{height:44px;padding:0 18px;border-radius:99px;border:0;background:var(--mx-pill);color:var(--mx-pill-ink);font-weight:500;font-size:14px;display:inline-flex;align-items:center;text-decoration:none;transition:transform 120ms var(--mx-ease-out)}
+.mx-btn{height:44px;padding:0 18px;border-radius:var(--btn-radius);border:0;background:var(--mx-pill);color:var(--mx-pill-ink);font-weight:500;font-size:14px;display:inline-flex;align-items:center;text-decoration:none;transition:transform 120ms var(--mx-ease-out)}
 .mx-btn:active{transform:scale(.97)}
 .mx-pin{width:44px;height:44px;border-radius:50%;border:1px solid var(--mx-line);background:transparent;display:grid;place-items:center;color:var(--mx-text3);transition:background-color 150ms ease,color 150ms ease}
 .mx-pin svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round}
@@ -168,8 +168,8 @@
 .mx-sh-head{display:flex;align-items:center;gap:16px;height:64px;min-height:64px;padding:0 16px;border-bottom:1px solid var(--mx-line)}
 .mx-sh-head h2{font-size:20px;font-weight:600;line-height:1.2;margin:0}
 .mx-close{width:44px;height:44px;display:grid;place-items:center;flex:none;border:1px solid var(--mx-line);border-radius:50%;background:var(--mx-panel);color:var(--mx-ink)}
-.pnav-sheet.mx-sheet .pnav-acc-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;flex:none;height:44px;min-height:44px;margin:10px 16px;padding:0;border:1px solid var(--mx-line);border-radius:10px;background:var(--mx-soft)}
-.pnav-sheet.mx-sheet .pnav-acc-trigger{min-width:0;min-height:44px;display:flex;align-items:center;justify-content:center;padding:0 4px;border:0;border-radius:8px;font:500 14px var(--font);color:var(--mx-text2);background:none}
+.pnav-sheet.mx-sheet .pnav-acc-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;flex:none;height:44px;min-height:44px;margin:10px 16px;padding:0;border:1px solid var(--mx-line);border-radius:var(--btn-radius);background:var(--mx-soft)}
+.pnav-sheet.mx-sheet .pnav-acc-trigger{min-width:0;min-height:44px;display:flex;align-items:center;justify-content:center;padding:0 4px;border:0;border-radius:var(--btn-radius);font:500 14px var(--font);color:var(--mx-text2);background:none}
 .pnav-sheet.mx-sheet .pnav-acc-trigger[aria-pressed="true"]{background:var(--mx-panel);color:var(--mx-ink);box-shadow:0 1px 2px rgba(15,15,16,.06)}
 .mx-sheet-scroll{min-height:0;flex:1;overflow-y:auto;overscroll-behavior:contain;padding:0 16px 16px;scroll-padding:6px}
 .pnav-sheet.mx-sheet .pnav-acc-panel{padding:0;margin:0;border:0;animation:none}
