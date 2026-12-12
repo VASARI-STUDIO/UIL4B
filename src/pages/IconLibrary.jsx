@@ -1236,6 +1236,8 @@ const IconCell = memo(function IconCell({ icon, src, gone = false, showPack, pac
               ? <path d="m5 12.5 4.5 4.5L19 7.5" />
               : <><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15V6a2 2 0 0 1 2-2h9" /></>}
           </svg>
+          {/* The shortcut, shown only while the tile has keyboard focus (CSS); the button's name stays "Copy ...". */}
+          <kbd className="ic-copy-key" aria-hidden="true">C</kbd>
         </button>
       )}
     </div>
