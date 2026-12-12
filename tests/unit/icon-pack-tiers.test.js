@@ -26,6 +26,7 @@ import {
   ANIMATED_PACKS, ANON_ICON_CAP, ICON_GATE_COPY, ICON_PACK_TIERS, TIER_ORDER,
   anonPerPack, canSeePack, tierOf, viewerTier, visiblePacks,
 } from '../../src/data/iconPackTiers.js'
+import { FREE_COPIES_PER_DAY } from '../../src/utils/iconCopyAllowance.js'
 import { EDITABLE_PACKS } from '../../src/utils/iconCapabilities.js'
 import { ANON_ICON_CEILING, anonCapForCols, anonListMax, capAnonList } from '../../src/data/iconGridRows.js'
 

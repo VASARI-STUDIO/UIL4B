@@ -4,6 +4,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import { ICON_GATE_COPY } from '../../src/data/iconPackTiers.js'
+import { FREE_COPIES_PER_DAY } from '../../src/utils/iconCopyAllowance.js'
 
 const css = fs.readFileSync('src/styles/global.css', 'utf8')
 
