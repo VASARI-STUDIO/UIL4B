@@ -155,19 +155,28 @@ html[data-reduced-motion="true"] .iel-page .igp-page img{transition:none}
 }
 
 /* The lead group is the wide tile (audit IG-IG3): two columns, its eight glyphs in one row. */
+/* One deliberate grid: two columns from 640px, four from 1024px, never auto-fill. Every card
+   previews its eight glyphs as 4 x 2, so the cards in a row are the same height; the lead spans
+   two columns and shows the same 4 x 2 with larger glyphs, so it has no empty area under its meta. */
 @media(min-width:640px){
   .iel-page .igp-page .igp-feature{grid-column:span 2}
-  .iel-page .igp-page .igp-feature .igp-card-preview{grid-template-columns:repeat(8,1fr);align-content:center}
+  .iel-page .igp-page .igp-feature .igp-card-preview{align-content:center;gap:28px 16px;padding:32px 24px 28px}
+  .iel-page .igp-page .igp-feature .igp-card-preview img,
+  .iel-page .igp-page .igp-feature .igp-card-preview .igp-wait{width:32px;height:32px}
   .iel-page .igp-page .igp-feature .igp-card-name{font-size:calc(18px * var(--ws-t,1));font-weight:600}
 }
 @media(min-width:640px){
-  .iel-page .igp-page .igp-cards{grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px}
+  .iel-page .igp-page .igp-cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
   .iel-page .igp-page .igp-card-preview,
   .iel-page .igp-page .lockt-card--group .lockt-glyphs{gap:18px 8px;padding:24px 16px 20px}
   .iel-page .igp-page .igp-card-preview img,
   .iel-page .igp-page .igp-card-preview .igp-wait,
   .iel-page .igp-page .lockt-card--group .lockt-glyphs svg{width:24px;height:24px}
   .iel-page .igp-page .igp-title{font-size:calc(26px * var(--ws-t,1))}
+}
+
+@media(min-width:1024px){
+  .iel-page .igp-page .igp-cards{grid-template-columns:repeat(4,minmax(0,1fr))}
 }
 
 /* The faded stand-in cards behind the index gate (GroupStandinGrid): the card's

@@ -70,7 +70,7 @@ export default function GradientGalleryGrid({ toast, gradients = [], labelledBy 
             liked={likes.has(g.id)}
             onLike={() => toggleLike(g.id)}
             onCopy={() => copyCss(g)}
-            feature={i === 0 && gradients.length >= 5}
+            feature={i === 0 && gradients.length >= 3}
           />
         ))}
       </VptGrid>

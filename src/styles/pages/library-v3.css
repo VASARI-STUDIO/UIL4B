@@ -604,12 +604,24 @@ html[data-reduced-motion="true"] .lib-surface.lib-v3[class] :is(.lbry-filter,.lb
    it is a full-width banner of 2:1; from 880px it spans two of four columns and
    takes the height of the row its neighbours set. A palette's bands run
    side by side in it. */
+/* Grids of three or more: the lead takes the full row on a phone and two columns from 560px.
+   From 880px it is also two rows tall, clearly the big one; with exactly three tiles it stays
+   one row so the row is full. With exactly four, the last tile spans two columns so the grid
+   has no hole. */
+.lib-surface.lib-v3[class] .vpt--feature{grid-column:span 2}
+.lib-surface.lib-v3[class] .vpt--feature .vpt-media{aspect-ratio:3/2;flex-direction:row}
+.lib-surface.lib-v3[class] .vpt--feature:first-child:nth-last-child(4) ~ .vpt:last-child{grid-column:span 2}
+.lib-surface.lib-v3[class] .vpt--feature:first-child:nth-last-child(4) ~ .vpt:last-child .vpt-media{aspect-ratio:3/2}
 @container (min-width:560px){
-  .lib-surface.lib-v3[class] .vpt--feature{grid-column:span 2}
-  .lib-surface.lib-v3[class] .vpt--feature .vpt-media{aspect-ratio:2/1;flex-direction:row}
+  .lib-surface.lib-v3[class] .vpt--feature .vpt-media{aspect-ratio:2/1}
+  .lib-surface.lib-v3[class] .vpt--feature:first-child:nth-last-child(4) ~ .vpt:last-child .vpt-media{aspect-ratio:2/1}
 }
 @container (min-width:880px){
+  .lib-surface.lib-v3[class] .vpt--feature{grid-row:span 2}
+  .lib-surface.lib-v3[class] .vpt--feature:first-child:nth-last-child(3){grid-row:auto}
   .lib-surface.lib-v3[class] .vpt--feature .vpt-media{aspect-ratio:auto;flex:1 1 0;min-height:160px}
+  .lib-surface.lib-v3[class] .vpt--feature:first-child:nth-last-child(3) .vpt-media{aspect-ratio:2/1;flex:none}
+  .lib-surface.lib-v3[class] .vpt--feature:first-child:nth-last-child(4) ~ .vpt:last-child .vpt-media{aspect-ratio:8/5}
 }
 .lib-surface.lib-v3[class] .drh-head--quiet{justify-content:flex-start;margin:0 0 12px;padding:0;border-bottom:0}
 
