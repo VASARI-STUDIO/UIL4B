@@ -22,7 +22,7 @@
 //                      own (its h1 is a small label), so the head copy is the
 //                      one description of the tool that exists as data.
 //
-// ── Why the guide text is visually hidden and the h1 and intro are not ──────
+// ── Why the guide or tool text is visually hidden and the h1 and intro are not ──────
 //
 // The h1 and intro take the place of the skeleton's title and subtitle boxes,
 // at the same position, so they paint with the first frame and the skeleton
@@ -40,7 +40,8 @@ import { pageName } from '../src/data/routeMetaMap.js'
 import { DEFAULT_DESCRIPTION, PAGE_DESCRIPTIONS, PAGE_TITLES } from '../src/data/routeMetaGated.js'
 import { logoSvg } from '../src/config/brandLogo.js'
 import { HOME_SHELL_ROUTES, ROOT_OPEN, AFTER_ROOT } from './home-shell.mjs'
-import { DEFAULT_LAYOUT, GUIDE_LAYOUT, SHELL_COPY } from './shell-copy.mjs'
+import { DEFAULT_LAYOUT, GUIDE_LAYOUT, SHELL_COPY, TOOL_CONTENT, toolRoute, toolSlugFor } from './shell-copy.mjs'
+import { jsonLdScript } from './site-pricing.mjs'
 
 const text = (s) => String(s)
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
@@ -71,6 +72,47 @@ export function stripForShell(html) {
 }
 
 /**
+ * A tool page's answer-first body: the opener, a facts list, the FAQ, and plain
+ * links to its Learn guide and sibling tools. Hidden like a guide's text (see the
+ * top of this file), so the page a visitor sees does not change.
+ */
+export function toolProseFor(slug) {
+  const t = TOOL_CONTENT[slug]
+  const links = [
+    ...t.learn.map((s) => {
+      const a = LEARN_ARTICLES.find((x) => x.slug === s)
+      if (!a) throw new Error(`page-shell: ${slug} links to the Learn guide ${s}, which is not registered`)
+      return [`/learn/${s}`, `Learn: ${a.title}`]
+    }),
+    ...t.siblings.map((s) => {
+      if (!TOOL_CONTENT[s]) throw new Error(`page-shell: ${slug} links to the tool ${s}, which has no copy`)
+      return [toolRoute(s), TOOL_CONTENT[s].name]
+    }),
+    ...(t.extraLinks || []),
+  ]
+  return `<section><h2>About the ${text(t.name)}</h2><p>${text(t.opener)}</p>`
+    + `<h2>Facts</h2><ul>${t.facts.map((f) => `<li>${text(f)}</li>`).join('')}</ul>`
+    + `<h2>Questions</h2>${t.faq.map(([q, a]) => `<h3>${text(q)}</h3><p>${text(a)}</p>`).join('')}`
+    + `<h2>Keep going</h2><ul>${links.map(([href, label]) => `<li><a href="${attr(href)}">${text(label)}</a></li>`).join('')}</ul>`
+    + '</section>'
+}
+
+/** FAQPage structured data for a tool route, from the same rows as the shell text. '' elsewhere. */
+export function toolFaqJsonLd(route) {
+  const slug = toolSlugFor(norm(route))
+  if (!slug) return ''
+  return `${jsonLdScript({
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: TOOL_CONTENT[slug].faq.map(([q, a]) => ({
+      '@type': 'Question',
+      name: q,
+      acceptedAnswer: { '@type': 'Answer', text: a },
+    })),
+  })}\n`
+}
+
+/**
  * What the shell for a route says.
  *   { h1, intro, prose }  prose is trusted HTML (rendered by React) or ''.
  * `guideBodies` is `{ [slug]: html }` from scripts/guide-html.mjs.
@@ -95,7 +137,7 @@ export function shellContentFor(route, guideBodies = {}) {
   return {
     h1: own?.h1 || pageName(PAGE_TITLES[r]) || PAGE_TITLES[r],
     intro: own?.intro || PAGE_DESCRIPTIONS[r] || DEFAULT_DESCRIPTION,
-    prose: '',
+    prose: toolSlugFor(r) ? toolProseFor(toolSlugFor(r)) : '',
     size: own?.size || DEFAULT_LAYOUT.size,
     w: own?.w || DEFAULT_LAYOUT.w,
   }
@@ -142,7 +184,7 @@ export function assertPageShellApplied(html, content, where) {
     ['the h1', `<h1 class="boot-h1">${text(content.h1)}</h1>`],
     ['the intro', `<p class="boot-intro">${text(content.intro)}</p>`],
   ]
-  if (content.prose) wanted.push(['the guide text', '<div class="boot-prose"'])
+  if (content.prose) wanted.push(['the guide or tool text', '<div class="boot-prose"'])
   const missing = wanted.filter(([, needle]) => !html.includes(needle)).map(([label]) => label)
   if (missing.length) {
     throw new Error(`page-shell: ${where} was written without ${missing.join(', ')}. A crawler would read only "Loading UI L4B".`)

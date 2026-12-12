@@ -42,7 +42,7 @@ import { articleJsonLd, breadcrumbJsonLd, breadcrumbRoutes, toolAppJsonLd } from
 import { JSONLD_MARKER, PRICING_MARKER, homeGraphJsonLd, ladderOffers } from './site-pricing.mjs'
 import { buildLlmsTxt } from './llms-txt.mjs'
 import { HOME_SHELL_ROUTES, applyHomeShell, assertHomeShellApplied } from './home-shell.mjs'
-import { applyPageShell, assertPageShellApplied, guideFor, shellContentFor, wantsPageShell } from './page-shell.mjs'
+import { applyPageShell, assertPageShellApplied, guideFor, shellContentFor, toolFaqJsonLd, wantsPageShell } from './page-shell.mjs'
 import { renderGuideBodies } from './guide-html.mjs'
 import { routePageFiles } from '../src/utils/routeChunks.js'
 
@@ -331,7 +331,7 @@ async function main() {
       robots: robotsFor(route),
       canonical: canonicalUrl(route),
       card: route === '/home' ? HOME_CARD : cardFor(route),
-      schema: toolApp + breadcrumbJsonLd(route, ORIGIN) + articleJsonLd(route, ORIGIN),
+      schema: toolApp + toolFaqJsonLd(route) + breadcrumbJsonLd(route, ORIGIN) + articleJsonLd(route, ORIGIN),
       replaceSiteApp: !!toolApp,
     })
     misses.forEach(m => allMisses.add(m))
