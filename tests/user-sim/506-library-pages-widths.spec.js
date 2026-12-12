@@ -122,8 +122,9 @@ test.describe('first item above the fold at 390', () => {
       await go(page, route)
       const first = page.locator(item).first()
       await expect(first).toBeVisible()
-      const top = (await first.boundingBox()).y
-      expect(top).toBeLessThan(844)
+      // boundingBox() is null for the frame the grid swaps its items (seen once on CI, after toBeVisible had passed), so
+      // it is polled: the locator resolves afresh each time and a missing box is retried, not thrown.
+      await expect.poll(async () => (await first.boundingBox())?.y, { message: `${name}: the first item has no box above the fold` }).toBeLessThan(844)
     })
   }
 })

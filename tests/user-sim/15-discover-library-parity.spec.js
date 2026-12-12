@@ -283,12 +283,12 @@ test.describe('Discover libraries share one header', () => {
     await expect(aside.getByRole('tab', { name: /Icons/ })).toHaveAttribute('aria-selected', 'true')
     await expect(emojiTab).toHaveAttribute('aria-selected', 'false')
 
-    // The persistent marker is a real painted difference, not a hover rule.
-    const contrast = await page.evaluate(() => {
-      const tabs = [...document.querySelectorAll('.lib-switch-btn')]
-      return tabs.map((t) => getComputedStyle(t).backgroundColor)
-    })
-    expect(contrast[0]).not.toBe(contrast[1])
+    // The persistent marker is a real painted difference, not a hover rule. The library stylesheet is deferred, so until
+    // it lands both tabs are the browser default (transparent, seen on CI); poll to the painted state.
+    await expect.poll(() => page.evaluate(() => {
+      const [a, b] = [...document.querySelectorAll(".lib-switch-btn")].map((t) => getComputedStyle(t).backgroundColor)
+      return a !== b
+    }), { message: "the active and inactive tabs paint the same background" }).toBe(true)
 
     await emojiTab.click()
     await expect(page.getByRole('heading', { level: 1, name: 'Emoji Library' })).toBeVisible()
