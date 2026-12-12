@@ -22,7 +22,6 @@ import { useI18n } from '../contexts/I18nContext'
 import { isAdminEmail } from '../utils/constants'
 import NavIcon from './NavIcon'
 import { INTENT_MS, finePointer } from './nav/menuMoments'
-import MegaMenu, { MenuFoot, MenuPhoneRows } from './nav/MenuIndex'
 import ThemeChoice from './ThemeChoice'
 import ThemeCycle from './nav/ThemeCycle'
 import PhoneTabBar from './nav/PhoneTabBar'
@@ -31,11 +30,16 @@ import SpectrumNav from './SpectrumNav'
 import { AccountSwitcher, OfflineNote, SignOutRows } from './nav/AccountSwitcher'
 import useOfflineGate from './nav/useOfflineGate'
 import { menuSheetCount } from './nav/menuModel'
-import '../styles/menu-stage.css'
+// The mega-menu panels (and menu-stage.css with them) load on first intent: pointer or focus on a
+// nav trigger, or idle time after the nav mounts. `loadMenu` is the one import all three lazies share.
+const loadMenu = () => import('./nav/MenuIndex')
 import '../styles/deferred/menu-moments.css'
 // `lazy` in this file is lazyRoute, not React's: if the file for an overlay
 // failed to download, it waits for the recovery reload instead of crashing.
 import { lazyRoute as lazy } from '../utils/lazyRoute'
+const MegaMenu = lazy(loadMenu)
+const MenuFoot = lazy(() => loadMenu().then((m) => ({ default: m.MenuFoot })))
+const MenuPhoneRows = lazy(() => loadMenu().then((m) => ({ default: m.MenuPhoneRows })))
 import { lockScroll } from '../utils/scrollLock'
 import { markScrollContainers } from '../utils/scrollContainment.js'
 import { BrandLockup, BrandSymbol } from './BrandLogo'
@@ -618,7 +622,15 @@ function AppHeader() {
   const clearClose = () => { clearTimeout(closeTimer.current); closeTimer.current = null }
   const clearIntent = () => { clearTimeout(openTimer.current); openTimer.current = null }
   useEffect(() => () => { clearTimeout(openTimer.current); clearTimeout(closeTimer.current) }, [])
+  // Warm the panels once the page is idle, and again on the first pointer or focus on a trigger.
+  useEffect(() => {
+    const idle = window.requestIdleCallback || ((cb) => setTimeout(cb, 1500))
+    const cancel = window.cancelIdleCallback || clearTimeout
+    const h = idle(() => { loadMenu() })
+    return () => cancel(h)
+  }, [])
   const hoverOpen = (id) => {
+    loadMenu()
     clearClose()
     clearIntent()
     if (!finePointer() || hoverLock.current || (open === id && openedBy.current === 'click')) return
@@ -852,7 +864,7 @@ function AppHeader() {
                 // A disclosure of links (APG disclosure navigation), not a menu:
                 // aria-expanded + aria-controls, no aria-haspopup.
                 aria-controls={open === section.id ? 'pnav-mega' : undefined}
-                onClick={() => toggle(section.id)}
+                onPointerEnter={loadMenu} onFocus={loadMenu} onClick={() => toggle(section.id)}
                 onMouseEnter={() => hoverOpen(section.id)}
                 onKeyDown={(event) => onTriggerKeyDown(event, section.id, index)}
               >
@@ -1060,6 +1072,7 @@ function AppHeader() {
         <div ref={bridgeRef} className="pnav-bridge" aria-hidden="true" onMouseEnter={clearClose} onMouseLeave={hoverLeave} />
       )}
       {activeSection && (
+        <Suspense fallback={null}>
         <MegaMenu
           ref={menuRef}
           key={activeSection.id}
@@ -1074,6 +1087,7 @@ function AppHeader() {
           onPick={closeAll}
           onBrandKit={launchBrandKit}
         />
+        </Suspense>
       )}
 
       {presentSheet && (
@@ -1111,7 +1125,7 @@ function AppHeader() {
           <div className="mx-sheet-scroll">
           {visibleSections.filter((section) => sheetSection === section.id).map((section) => (
             <div className="pnav-acc-panel" id="pnav-acc-panel" key={section.id}>
-              <MenuPhoneRows section={section} showSoon={isAdmin} path={path} onPick={closeAll} />
+              <Suspense fallback={null}><MenuPhoneRows section={section} showSoon={isAdmin} path={path} onPick={closeAll} /></Suspense>
             </div>
           ))}
 
@@ -1179,7 +1193,7 @@ function AppHeader() {
             </div>
           )}
           </div>
-          {sheetMenu && <MenuFoot section={sheetMenu} phone onPick={closeAll} onBrandKit={launchBrandKit} />}
+          {sheetMenu && <Suspense fallback={null}><MenuFoot section={sheetMenu} phone onPick={closeAll} onBrandKit={launchBrandKit} /></Suspense>}
         </div>
         </>
       )}

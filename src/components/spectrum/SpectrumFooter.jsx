@@ -9,7 +9,6 @@ import { PH_ARROW_UP_RIGHT } from './phosphorNav'
 import { crossRouteHashClick, salesHref } from './salesLinks'
 import { TOOL_VOTES_ON } from '../../data/toolVotes'
 import { BrandLockup } from '../BrandLogo'
-import { COMPARE } from '../../../scripts/compare-copy.mjs'
 import '../../styles/pages/spectrum-chrome.css'
 import '../../styles/pages/home-footer.css'
 
@@ -83,7 +82,8 @@ const SUPPORT = [
 
 // COMPARE — the two comparison pages, named as their share cards name them.
 // They close the Explore column rather than make a sixth one: the grid is sized for five columns (four on /plans).
-const COMPARE_LINKS = Object.values(COMPARE).map((c) => [c.route, c.card.name])
+// Written out, not read from scripts/compare-copy.mjs: that table is 11KB of page copy the footer would drag into the entry chunk.
+const COMPARE_LINKS = [['/compare/coolors', 'UI L4B vs Coolors'], ['/compare/guideit', 'UI L4B vs Guideit']]
 
 // LEGAL — the design's Privacy and Terms (1625-1626), and Credits where Cookies was.
 const LEGAL = [

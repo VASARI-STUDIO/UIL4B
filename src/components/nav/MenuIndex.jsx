@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import '../../styles/menu-stage.css'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../../contexts/AuthContext'
 import { menuFamilies, menuFootLinks, menuFootNote, menuPinNote, PHONE_ROWS_SHOW_STILLS } from './menuModel'
