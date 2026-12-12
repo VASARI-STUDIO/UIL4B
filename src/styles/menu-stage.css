@@ -101,7 +101,7 @@
 .mx-o-guide p{margin:0;font-size:13px;color:var(--mx-text2)}
 .mx-o-lines{display:grid;gap:8px}
 .mx-o-lines div{display:grid;grid-template-columns:16px 1fr;gap:8px;font-size:13px;align-items:center}
-.mx-sh-pins{display:flex;gap:8px;overflow-x:auto;padding:12px 0 4px;margin:0 -16px;padding-left:16px;padding-right:16px;scrollbar-width:none}
+.mx-sh-pins{display:flex;gap:8px;overflow-x:auto;padding:12px 0 4px;margin:0 -16px;padding-left:16px;padding-right:16px}
 .mx-sh-pins a{flex:none;min-height:44px;display:inline-flex;align-items:center;gap:8px;padding:0 14px;border-radius:99px;background:var(--mx-panel);border:1px solid var(--mx-line);text-decoration:none;font-size:15px;font-weight:500}
 .mx-sh-pins a .mx-gl{width:18px;height:18px;color:var(--mx-text3)}.mx-sh-pins a .mx-gl svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6}
 .mx-sh-lab{margin:20px 0 0;font-size:13px;font-weight:600;color:var(--mx-text2)}

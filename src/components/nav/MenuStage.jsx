@@ -24,7 +24,7 @@ export function MenuPins({ phone = false, onPick }) {
   const pins = user ? pinned.map((id) => TOOLS.find((tool) => tool.id === id)).filter(Boolean) : starters
   const last = TOOLS.find((tool) => tool.id === recent[0])
   const title = user ? 'Pinned' : 'Three to try first'
-  if (phone) return <><p className="mx-sh-lab">{title}</p><div className="mx-sh-pins">{pins.map((tool) => <Link key={tool.id} to={tool.path} onClick={onPick}>{tool.label}</Link>)}{!pins.length && <span>Star a tool to pin it here.</span>}</div></>
+  if (phone) return <><p className="mx-sh-lab">{title}</p><div className="mx-sh-pins rail-overflow">{pins.map((tool) => <Link key={tool.id} to={tool.path} onClick={onPick}>{tool.label}</Link>)}{!pins.length && <span>Star a tool to pin it here.</span>}</div></>
   const list = (tools) => <ul className="mx-st-list">{tools.map((tool) => <li key={tool.id}><Link to={tool.path} onClick={onPick} data-pnav-menuitem>{tool.label}</Link><PinStar tool={tool} /></li>)}</ul>
   return <><section className="mx-st-sec"><h3 className="mx-st-h">{title}</h3>{pins.length ? list(pins) : <p className="mx-st-sub">Star a tool to pin it here.</p>}</section>{user && <section className="mx-st-sec"><h3 className="mx-st-h">Last used</h3>{last ? list([last]) : <p className="mx-st-sub">Your last tool will appear here.</p>}</section>}</>
 }
