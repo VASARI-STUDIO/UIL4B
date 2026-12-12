@@ -276,13 +276,15 @@ test.describe('the mega menu shows real contents and keeps its keyboard contract
       expect(await monoText(page, '.pnav-menu', '.mx-st-out'), `mono prose on the ${name} stage`).toEqual([])
       const tags = await page.locator('.pnav-menu .mx-tag').evaluateAll((els) => els.map((el) => {
         const cs = getComputedStyle(el)
-        return { text: el.textContent, size: cs.fontSize, transform: cs.textTransform, spacing: cs.letterSpacing }
+        return { text: el.textContent, size: cs.fontSize, transform: cs.textTransform, spacing: cs.letterSpacing, rowSpacing: getComputedStyle(el.closest('.mx-row')).letterSpacing }
       }))
       if (name === 'Create') expect(tags.map((t) => t.text), 'the 3D Model Converter carries its Beta tag').toContain('Beta')
       for (const t of tags) {
         expect(t.size, `${t.text} tag is not 12px`).toBe('12px')
         expect(t.transform).toBe('none')
+        // The tag adds no tracking of its own: it carries its row's -.01em (-0.17px on a 17px row), never positive.
         expect(parseFloat(t.spacing) || 0, 'a tag is tracked out').toBeLessThanOrEqual(0)
+        expect(t.spacing, 'a tag has exactly its row\'s tracking').toBe(t.rowSpacing)
       }
     }
   })
