@@ -676,7 +676,7 @@
   .tl .tl-dock > * { flex: 1 1 auto; min-width: 0; }
   .tl .tl-dock .tl-btn--accent { flex: 1 1 auto; height: 44px; min-height: 44px; }
   .tl.tl--docked { --tl-dock-h: var(--tool-dock-h); }
-  .tl.tl--docked .tl-body { padding-bottom: calc(clamp(12px, 2vw, 20px) + var(--tl-dock-h)); }
+  .tl.tl--docked .tl-body { padding-bottom: calc(clamp(12px, 2vw, 20px) + var(--tl-dock-h) + var(--tool-dock-bottom)); }
   .tl.tl--docked .tl-body--bleed { padding-bottom: var(--tl-dock-h); }
 
   /* Everything else that floats at the foot of the screen rides above the dock. */

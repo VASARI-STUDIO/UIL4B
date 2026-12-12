@@ -75,6 +75,7 @@ const COPY_FEEDBACK_MS = 1600
 // Shown in the empty state: what good alt text looks like, before anything is
 // uploaded. Written by a person, and measured the way a result is.
 const EXAMPLE_ALT = 'Golden retriever puppy curled asleep on a grey wool blanket'
+const EXAMPLE_CHART_ALT = 'Bar chart of monthly sign-ups rising from 120 in January to 480 in June'
 
 // The count against the length the row was written at, in words so colour is
 // never the only signal.
@@ -520,7 +521,7 @@ export default function AltTextGenerator({ toast }) {
   )
 
   return (
-    <ToolLayout className="alt-page" title="Alt Text Generator" titleId="alt-title" items={tbItems} primary={regionBlocked ? null : primaryNode}>
+    <ToolLayout className={items.length === 0 ? "alt-page alt-page--empty" : "alt-page"} title="Alt Text Generator" titleId="alt-title" items={tbItems} primary={regionBlocked ? null : primaryNode}>
       <ToolMain className="alt-main alt-sheet-wrap">
         {regionBlocked ? (
           <>
@@ -628,11 +629,19 @@ export default function AltTextGenerator({ toast }) {
             </section>
 
             {items.length === 0 && (
-              <figure className="alt-example">
-                <figcaption className="alt-example-label">Example, written by a person</figcaption>
-                <p className="alt-example-words">{EXAMPLE_ALT}</p>
-                <p className="alt-row-count">{countText(EXAMPLE_ALT.length, 'concise').text}</p>
-              </figure>
+              <div className="alt-examples">
+                <p className="alt-example-head">What a result looks like</p>
+                <figure className="alt-example">
+                  <figcaption className="alt-example-label">Photo, written by a person</figcaption>
+                  <p className="alt-example-words">{EXAMPLE_ALT}</p>
+                  <p className="alt-row-count">{countText(EXAMPLE_ALT.length, 'concise').text}</p>
+                </figure>
+                <figure className="alt-example">
+                  <figcaption className="alt-example-label">Chart, written by a person</figcaption>
+                  <p className="alt-example-words">{EXAMPLE_CHART_ALT}</p>
+                  <p className="alt-row-count">{countText(EXAMPLE_CHART_ALT.length, 'concise').text}</p>
+                </figure>
+              </div>
             )}
 
             {items.length > 0 && (

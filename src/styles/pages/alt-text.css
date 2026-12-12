@@ -448,3 +448,11 @@ html[data-reduced-motion="true"] .alt-page .alt-swap .tl-ico { transition: none;
   html:not([data-reduced-motion="false"]) .alt-page .alt-row-text { animation: none; }
   html:not([data-reduced-motion="false"]) .alt-page .alt-swap .tl-ico { transition: none; }
 }
+
+/* Empty state: the Add images button lives in the drop box (and the phone dock),
+   not twice in the toolbar. */
+@media (min-width: 768px) {
+  .alt-page.alt-page--empty .tl-toolbar .tl-btn--accent { display: none; }
+}
+.alt-page .alt-examples { display: flex; flex-direction: column; gap: var(--s-3); }
+.alt-page .alt-example-head { margin: 0; font-size: var(--fs-caption); font-weight: 560; color: var(--tl-ink); }
