@@ -113,7 +113,6 @@ test.describe('the secondary landings stay compressed', () => {
 
     // The hero counts the libraries; the cards are every live row, Community included.
     await go(page, '/discover')
-    const live = DISCOVER_LIBRARIES.length
     // Signed out, the hero carries no count line, so there is no typed number to go stale.
     await expect(page.locator('.home-hero-hint')).toHaveCount(0)
 
