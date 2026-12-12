@@ -13,6 +13,7 @@ const TIP_H = 27
 const GAP = 6
 const SELECTOR = '.tl-btn[data-tip], .grd-iconbtn[data-tip]'
 const DOCKS = '.tl-dock, .tsc-dock, .fpr-dock'
+const TABBAR = '.pnav-tabs'
 
 let probe = null
 function textWidth(text) {
@@ -27,11 +28,23 @@ function textWidth(text) {
   return probe.getBoundingClientRect().width
 }
 
+function shown(el) {
+  const rect = el.getBoundingClientRect()
+  return rect.height > 0 && rect.width > 0 ? rect : null
+}
+
+// The top of the highest bar the tooltip must stay above: the phone tab bar, and any dock sitting on
+// the screen foot or on that tab bar (a dock whose bottom is above the tab bar still counts).
 function floor() {
   let top = window.innerHeight
+  for (const bar of document.querySelectorAll(TABBAR)) {
+    const rect = shown(bar)
+    if (rect && rect.bottom > window.innerHeight - 4 && rect.top < top) top = rect.top
+  }
+  const base = top
   for (const dock of document.querySelectorAll(DOCKS)) {
-    const rect = dock.getBoundingClientRect()
-    if (rect.height > 0 && rect.width > 0 && rect.top < top && rect.bottom > window.innerHeight - 4) top = rect.top
+    const rect = shown(dock)
+    if (rect && rect.top < top && rect.bottom > base - 4) top = rect.top
   }
   return top
 }
