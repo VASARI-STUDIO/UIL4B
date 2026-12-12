@@ -553,11 +553,9 @@ test.describe('the mega menu shows real contents and keeps its keyboard contract
     await openWithPointer(page, 'Learn')
 
     // A Soon topic must never become clickable and a published guide must never be marked Soon. Learn's unbuilt
-    // topics are one plain line, not three dim rows (SPEC.md:39).
+    // topics are not shown at all now (019ee0b4e removed the "Coming:" line): no Soon rows, no coming line.
     await expect(page.locator('#pnav-mega .mx-row[data-soon]')).toHaveCount(0)
-    const coming = page.locator('#pnav-mega .mx-coming')
-    await expect(coming).toHaveText('Coming: SEO, Marketing and AI coding assistants.')
-    await expect(coming.locator('a, button')).toHaveCount(0)
+    await expect(page.locator('#pnav-mega .mx-coming')).toHaveCount(0)
 
     for (const article of LEARN_ARTICLES) {
       const row = page.locator(`#pnav-mega a.mx-row[href="/learn/${article.slug}"]`)
