@@ -1,0 +1,171 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { ICON_CONCEPTS, expandQuery } from '../../src/data/iconConcepts.js'
+import { collapseWeights, iconBaseName } from '../../src/utils/iconWeightCollapse.js'
+import { rankIcons, readIconSearchCopyCounts } from '../../src/utils/iconSearchRank.js'
+import { COLORED_PACKS } from '../../src/utils/iconEditable.js'
+import { matchesRegular } from '../../src/data/iconRegularRules.js'
+import { searchIcons, clearSearchCache, tokenise } from '../../src/utils/iconSearch.js'
+import { orderIconsByPack } from '../../src/utils/iconPackOrder.js'
+
+test('concept expansion starts with the query, then the commonest stems', () => {
+  assert.deepEqual(expandQuery('cold').terms, ['cold', 'snowflake', 'snow', 'thermometer-cold', 'ice'])
+  assert.equal(expandQuery('Chiller').concept.key, 'cold')
+  assert.equal(expandQuery('a COLD day').concept.key, 'cold')
+  assert.equal(expandQuery('hvac-cold').concept.key, 'cold')
+  assert.deepEqual(expandQuery('zzzqwerty'), { concept: null, terms: ['zzzqwerty'] })
+  assert.equal(expandQuery('scolded').concept, null)
+  assert.equal(expandQuery('shopping cart').concept.key, 'cart', 'prefer the most specific alias')
+  assert.equal(new Set(expandQuery('snowflake').terms).size, expandQuery('snowflake').terms.length)
+})
+
+const seeds = {
+  cold: 'snowflake', hot: 'fire', money: 'currency-dollar', home: 'home', user: 'user',
+  settings: 'settings', search: 'search', mail: 'mail', phone: 'phone', chat: 'message',
+  calendar: 'calendar', time: 'clock', location: 'map-pin', arrow: 'arrow-right', play: 'play',
+  file: 'file', lock: 'lock', heart: 'heart', cart: 'shopping-cart', chart: 'chart-bar',
+}
+for (const [query, stem] of Object.entries(seeds)) {
+  test(`${query} has ${stem} as its first concept stem`, () => {
+    assert.equal(expandQuery(query).concept.stems[0], stem)
+  })
+}
+
+test('the everyday concept map has unique keys and valid icon stems', () => {
+  assert.ok(ICON_CONCEPTS.length >= 75 && ICON_CONCEPTS.length <= 90)
+  assert.equal(new Set(ICON_CONCEPTS.map(c => c.key)).size, ICON_CONCEPTS.length)
+  for (const c of ICON_CONCEPTS) {
+    assert.ok(c.aliases.includes(c.key), c.key)
+    assert.ok(c.stems.length >= 4, c.key)
+    for (const stem of c.stems) assert.match(stem, /^[a-z0-9]+(?:-[a-z0-9]+)*$/)
+  }
+})
+
+const variants = [
+  'mingcute:cloud-snow-line', 'mingcute:cloud-snow-fill',
+  'ph:snowflake', 'ph:snowflake-bold', 'ph:snowflake-fill',
+  'solar:snowflake-linear', 'solar:snowflake-bold',
+]
+test('regular and fill retain one glyph in each pack, in first appearance order', () => {
+  assert.deepEqual(collapseWeights(variants, 'regular'), ['mingcute:cloud-snow-line', 'ph:snowflake', 'solar:snowflake-linear'])
+  assert.deepEqual(collapseWeights(variants, 'fill'), ['mingcute:cloud-snow-fill', 'ph:snowflake-fill', 'solar:snowflake-bold'])
+  assert.deepEqual(collapseWeights([...variants].reverse(), 'regular'), ['solar:snowflake-linear', 'ph:snowflake', 'mingcute:cloud-snow-line'])
+  assert.equal(variants.length, 7)
+})
+
+test('weight collapse handles every suffix, selected weights and regular fallbacks', () => {
+  const suffixes = ['thin', 'light', 'regular', 'medium', 'bold', 'bold-duotone', 'duotone', 'fill', 'filled', 'solid', 'line', 'linear', 'outline', 'outlined', 'broken', 'twotone', 'sharp', 'round', 'rounded']
+  for (const suffix of suffixes) assert.equal(iconBaseName(`snowflake-${suffix}`), 'snowflake')
+  assert.equal(iconBaseName('outline'), 'outline')
+  assert.deepEqual(collapseWeights(['ph:a-bold', 'ph:a', 'ph:a-duotone'], 'bold'), ['ph:a-bold'])
+  assert.deepEqual(collapseWeights(['ph:a-bold', 'ph:a', 'ph:a-duotone'], 'duo'), ['ph:a-duotone'])
+  assert.deepEqual(collapseWeights(['x:a-bold', 'x:a-line', 'y:b-thin', 'y:b-light'], 'fill'), ['x:a-line', 'y:b-thin'])
+  assert.deepEqual(collapseWeights(['x:a-bold-duotone', 'x:a-bold'], 'bold'), ['x:a-bold'])
+  assert.deepEqual(collapseWeights([], 'regular'), [])
+})
+
+test('regular rules stay as the curated heads expect; collapsing, not new rules, gives one tile per glyph', () => {
+  assert.equal(matchesRegular('ph', 'snowflake-bold'), false)
+  assert.equal(matchesRegular('unknown', 'snowflake'), true)
+})
+
+test('cold ranks editable snowflakes, snow, thermometers and fans before coloured art', () => {
+  const ids = ['lucide:fan', 'twemoji:snowflake', 'tabler:snow', 'lucide:thermometer-cold', 'ph:snowflake', 'lucide:snowflake-off', 'tabler:snowflake']
+  assert.ok(COLORED_PACKS.has('twemoji'))
+  const ranked = rankIcons(ids, { ...expandQuery('cold'), query: 'cold', copyCounts: { 'lucide:fan': 999 } })
+  assert.deepEqual(ranked, ['ph:snowflake', 'tabler:snowflake', 'lucide:snowflake-off', 'tabler:snow', 'lucide:thermometer-cold', 'lucide:fan', 'twemoji:snowflake'])
+  assert.equal(ids[0], 'lucide:fan', 'input is unchanged')
+})
+
+test('popularity breaks relevance ties, and equal ranks take turns by pack', () => {
+  const concept = expandQuery('cold').concept
+  assert.deepEqual(rankIcons(['ph:snowflake', 'tabler:snowflake'], { concept, copyCounts: { 'tabler:snowflake': 2 } }), ['tabler:snowflake', 'ph:snowflake'])
+  assert.deepEqual(rankIcons(['ph:snowflake', 'ph:snowflake-bold', 'tabler:snowflake', 'solar:snowflake-linear', 'tabler:snowflake-fill'], { concept }),
+    ['ph:snowflake', 'tabler:snowflake', 'solar:snowflake-linear', 'ph:snowflake-bold', 'tabler:snowflake-fill'])
+})
+
+test('without a concept, exact base names beat prefixes and substrings', () => {
+  assert.deepEqual(rankIcons(['lucide:megastar', 'ph:star-off', 'ph:star-bold', 'lucide:other'], { query: 'STAR' }),
+    ['ph:star-bold', 'ph:star-off', 'lucide:megastar', 'lucide:other'])
+})
+
+test('the replaceable popularity reader tolerates unavailable or invalid storage', () => {
+  assert.deepEqual(readIconSearchCopyCounts({ getItem: key => {
+    assert.equal(key, 'vs-design-analytics')
+    return JSON.stringify({ iconCopies: { 'ph:snowflake': 4 } })
+  } }), { 'ph:snowflake': 4 })
+  for (const value of ['oops', 'null', '{"iconCopies":null}', '{"iconCopies":[]}']) {
+    assert.deepEqual(readIconSearchCopyCounts({ getItem: () => value }), {})
+  }
+  assert.deepEqual(readIconSearchCopyCounts({ getItem: () => { throw new Error('denied') } }), {})
+  assert.deepEqual(readIconSearchCopyCounts(), {})
+})
+
+// Execute the page's actual callback with its React state setters replaced by a small harness.
+// This tests the wiring and scope gates without importing JSX or requiring a browser.
+const page = readFileSync(new URL('../../src/pages/IconLibrary.jsx', import.meta.url), 'utf8')
+const pageMatchesWeight = new Function('matchesRegular', `${page.slice(page.indexOf('const WEIGHT_RULES ='), page.indexOf('function buildSvgUrl'))}; return matchesWeight`)(matchesRegular)
+function searchHarness({ answer, group = false, weight = 'regular' } = {}) {
+  clearSearchCache()
+  const calls = []
+  let finish
+  let pending = new Promise(resolve => { finish = resolve })
+  const noop = () => {}
+  const refs = { reqId: { current: 0 }, retryRef: {}, cdnOk: { current: true }, glyphFails: {}, weightRef: { current: weight } }
+  const deps = {
+    ...refs, expandQuery, collapseWeights, rankIcons, readIconSearchCopyCounts, tokenise, orderIconsByPack,
+    searchIcons: options => searchIcons({ ...options, lexicon: { synonymsOf: () => [], known: () => true } }),
+    useCallback: fn => fn, tier: 'anon', allowedPacks: ['lucide', 'ph', 'solar', 'mingcute'], ALL_PACKS: [], API_LIMIT: 999, PAGE_SIZE: 50,
+    ICON_GROUPS: { editable: { packs: ['lucide', 'ph'], label: 'Editable' } },
+    canSee: p => p !== 'blocked', canSeeIcon: (_p, n) => n !== 'hidden', isAnimatedPack: p => p === 'animated',
+    matchesWeight: pageMatchesWeight,
+    capList: a => a, COLORED_PACKS,
+    fetchWithFallback: url => {
+      const params = new URL(url, 'https://example.test').searchParams
+      calls.push(params)
+      return answer ? answer(params) : Promise.resolve({ json: async () => ({ icons: ['lucide:fan', 'ph:snowflake', 'ph:snowflake-bold', 'blocked:snowflake', 'lucide:hidden', 'animated:snowflake', 'ph:snowflake'] }) })
+    },
+    setIcons: icons => { if (icons.length) finish(icons) },
+    renderLocal: () => finish([]),
+  }
+  for (const name of ['setSearchTease', 'setTeasePending', 'setSearchCorrection', 'setSource', 'refuseScope', 'packLabel', 'tierOf', 'needFor', 'setGated', 'searchLogos', 'browsePack', 'browseGroup', 'browseAll', 'setVisible', 'setLoading', 'setLoadError', 'setSoftNotice', 'setAnimatedNotice', 'probeLockedMatches', 'failAnimatedScope']) deps[name] = noop
+  const start = page.indexOf('useCallback(function doSearch(')
+  const end = page.indexOf('  // Consume the homepage draft', start)
+  const callback = new Function(...Object.keys(deps), `return ${page.slice(start, end).trim()}`)(...Object.values(deps))
+  return {
+    calls, refs,
+    run(q) { callback(q, group ? { group: 'editable' } : {}); return pending },
+    again(q) { pending = new Promise(resolve => { finish = resolve }); callback(q); return pending },
+  }
+}
+
+test('doSearch expands concurrently, deduplicates, gates, collapses, ranks and caches', async () => {
+  const waiting = []
+  const harness = searchHarness({ answer: () => new Promise(resolve => waiting.push(resolve)) })
+  const result = harness.run('cold')
+  await new Promise(resolve => setImmediate(resolve))
+  assert.equal(waiting.length, 5, 'all terms are sent before any response arrives')
+  assert.deepEqual(harness.calls.map(p => p.get('query')), expandQuery('cold').terms)
+  for (const params of harness.calls) {
+    assert.equal(params.get('limit'), '999')
+    assert.equal(params.get('prefixes'), 'lucide,ph,solar,mingcute')
+  }
+  for (const resolve of waiting) resolve({ json: async () => ({ icons: ['lucide:fan', 'ph:snowflake', 'ph:snowflake-bold', 'blocked:snowflake', 'lucide:hidden', 'animated:snowflake', 'ph:snowflake'] }) })
+  assert.deepEqual((await result).map(i => i.id), ['ph:snowflake', 'lucide:fan'])
+  await harness.again('cold')
+  assert.equal(harness.calls.length, 5, 'the expanded answer is cached')
+})
+
+test('doSearch retains group pack ordering and the single-term path', async () => {
+  const grouped = searchHarness({ group: true })
+  assert.deepEqual((await grouped.run('cold')).map(i => i.id), ['lucide:fan', 'ph:snowflake'])
+  const single = searchHarness()
+  await single.run('zzzqwerty')
+  assert.deepEqual(single.calls.map(p => p.get('query')), ['zzzqwerty'])
+})
+
+test('doSearch uses the page fill rules for Mingcute and Solar', async () => {
+  const harness = searchHarness({ weight: 'fill', answer: async () => ({ json: async () => ({ icons: variants }) }) })
+  assert.deepEqual((await harness.run('chiller')).map(i => i.id), ['ph:snowflake-fill', 'solar:snowflake-bold', 'mingcute:cloud-snow-fill'])
+})

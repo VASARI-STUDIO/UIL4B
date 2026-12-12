@@ -37,13 +37,16 @@ import { openInNewTab } from '../utils/newTab'
 import { FREE_SAVE_LIMITS } from '../config/plans'
 import { collectionToNames, createCollectionLoader, createLimiter } from '../utils/iconifyCollectionCache'
 import { matchesRegular } from '../data/iconRegularRules'
+import { expandQuery } from '../data/iconConcepts'
+import { collapseWeights } from '../utils/iconWeightCollapse'
+import { rankIcons, readIconSearchCopyCounts } from '../utils/iconSearchRank'
 import { candidatePacks, resolveStyles, styleCandidates } from '../utils/iconStyles'
 import { COLORED_PACKS } from '../utils/iconEditable'
 import { EDITABLE_PACKS, NOTE_FILL, galleryEditable, iconCapabilities, likelyKind, readArtwork } from '../utils/iconCapabilities'
 import { loadPackHead } from '../data/iconHeads'
 import { isMulticolourSvg, isNearBlackMono, monochromeSvg } from '../utils/iconPaint'
 import { colourChoice, normaliseGround, groundContrastNote, groundHex, groundVars, checkerUri } from '../utils/iconColourRow'
-import { concatenatePackLists, monoFirst, orderIconsByPack } from '../utils/iconPackOrder'
+import { concatenatePackLists, orderIconsByPack } from '../utils/iconPackOrder'
 import { consumeIconDraft, readIconDraft, validateIconDraft } from '../utils/iconHandoff'
 import { COPY_LIMIT_PROMPT, FREE_COPIES_PER_DAY, bumpCopyCount, copyLimitReached, readCopyCount } from '../utils/iconCopyAllowance'
 import { lineTryKey, tryCopy } from '../utils/iconProTry'
@@ -340,6 +343,8 @@ const WEIGHT_RULES = {
   },
   fill: {
     ph: n => /-fill$/.test(n),
+    mingcute: n => /-fill$/.test(n),
+    solar: n => /-bold$/.test(n),
     heroicons: n => /-solid$/.test(n) && !/-(?:16|20)-solid$/.test(n),
     tabler: n => /-filled$/.test(n),
     iconoir: n => /-solid$/.test(n),
@@ -4942,16 +4947,29 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
     // taking a capability away in the name of a gate that does not apply to
     // them. Every narrower tier is scoped to exactly what it may browse.
     else if (tier !== 'paid') params.set('prefixes', allowedPacks.join(','))
-    // The scope is fixed here; searchIcons adds the words, up to three requests that share it.
-    // Its answers are remembered per scope and words, so asking again costs nothing.
+    // Keep the shared synonym/plural/correction path and its scope/query cache.
+    // Its literal request now holds the concept expansion; a single-term query
+    // still makes exactly the requests the shared helper made before.
+    const { concept, terms } = expandQuery(q)
+    const literalQuery = tokenise(q).join(' ')
     const scopeKey = `lib|${params.toString()}`
-    const fetchIds = (words) => {
+    const pendingTerms = new Map()
+    const fetchTerm = (term) => {
+      const key = term.toLowerCase()
+      if (pendingTerms.has(key)) return pendingTerms.get(key)
       const askParams = new URLSearchParams(params)
-      askParams.set('query', words)
+      askParams.set('query', term)
       askParams.set('limit', String(API_LIMIT))
-      return fetchWithFallback(`/search?${askParams.toString()}`)
+      const pending = fetchWithFallback(`/search?${askParams.toString()}`)
         .then(r => r.json())
         .then(d => (Array.isArray(d?.icons) ? d.icons : []))
+      pendingTerms.set(key, pending)
+      return pending
+    }
+    const fetchIds = (words) => {
+      const queries = terms.length > 1 && words === literalQuery ? terms : [words]
+      return Promise.all(queries.map(fetchTerm))
+        .then(answers => [...new Set(answers.flat())])
     }
     searchIcons({ query: q, scopeKey, fetchIds, packOrder: ALL_PACKS })
       .then(({ ids, correction }) => {
@@ -4980,9 +4998,13 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
           // through the server's Pro check, so a direct hit is left out of this list.
           .filter(ic => !isAnimatedPack(ic.pack))
           .filter(ic => matchesWeight(ic.pack, ic.name, groupKey ? 'regular' : weightRef.current))
+        const collapsed = collapseWeights(matches.map(ic => ic.id), groupKey ? 'regular' : weightRef.current)
+        const ranked = groupKey ? collapsed : rankIcons(collapsed, { concept, query: q, copyCounts: readIconSearchCopyCounts() })
+        const byId = new Map(matches.map(ic => [ic.id, ic]))
+        const ordered = ranked.map(id => byId.get(id))
         const items = groupKey
-          ? orderIconsByPack(capList(matches), ICON_GROUPS[groupKey].packs)
-          : capList(!packFilter ? monoFirst(matches, (p) => COLORED_PACKS.has(p)) : matches)
+          ? orderIconsByPack(capList(ordered), ICON_GROUPS[groupKey].packs)
+          : capList(ordered)
         if (!items.length) { noMatch(); return }
         setIcons(items)
         setVisible(PAGE_SIZE)
