@@ -32,6 +32,7 @@ const SKIPPED = {
   '/welcome': 'retired alias of /home, covered by the redirect table',
   '/color/ui': 'retired alias, covered by the redirect table',
   '/learn/:slug': 'walked through the Learn article routes',
+  '/compare/:slug': 'walked as /compare/coolors and /compare/guideit (site-routes.js)',
   '/projects/:id': 'walked as /projects/seed-1 for the signed-in personas',
   '/projects/:id/export': 'walked as /projects/seed-1/export for the signed-in personas',
   '/community/:id': 'a piece page needs a real id; the crawl reaches the ones /community links to',
