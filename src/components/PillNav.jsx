@@ -423,8 +423,18 @@ function AppHeader() {
     const placeBridge = (panel) => {
       const bridge = bridgeRef.current
       if (!bridge) return
-      bridge.style.left = panel.style.left
-      bridge.style.width = `${panel.offsetWidth}px`
+      // Wide screens centre the panel away from its trigger, so the bridge spans from the trigger's
+      // left or the panel's left (whichever is further left) to the right-most of the two, and runs
+      // from the trigger's bottom to 2px into the panel: any path from trigger to row stays inside it.
+      const p = panel.getBoundingClientRect()
+      const t = triggerRefs.current[open]?.getBoundingClientRect()
+      const left = t ? Math.min(t.left, p.left) : p.left
+      const right = t ? Math.max(t.right, p.right) : p.right
+      const top = t ? Math.min(t.bottom, p.top - 12) : p.top - 12
+      bridge.style.left = `${left}px`
+      bridge.style.width = `${right - left}px`
+      bridge.style.top = `${top}px`
+      bridge.style.height = `${Math.max(12, p.top + 2 - top)}px`
     }
     place()
     window.addEventListener('resize', place)
