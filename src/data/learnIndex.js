@@ -72,7 +72,7 @@ export const LEARN_ARTICLES = Object.freeze([
     toolLabel: 'Contrast Checker',
     sections: [
       { id: 'thresholds', title: 'Body text needs 4.5:1. Large text needs 3:1.' },
-      { id: 'large-text', title: 'Large means 24px, or 18.5px in bold.' },
+      { id: 'large-text', title: 'Large means 24px, or 18.66px in bold.' },
       { id: 'formula', title: 'The ratio compares lightness, and green does most of the work.' },
       { id: 'non-text', title: 'A field’s edge needs 3:1 too.' },
       { id: 'blind-spots', title: 'A pass can still be hard to read.' },
@@ -208,8 +208,8 @@ export const LEARN_ARTICLES = Object.freeze([
     file: 'valueProposition.jsx',
     words: 4339,
     updated: '2026-11-01',
-    toolTo: '/create/contrast',
-    toolLabel: 'Contrast Checker',
+    toolTo: '/create/palette',
+    toolLabel: 'Palette Generator',
     sections: [
       { id: 'evidence', title: 'What the research supports' },
       { id: 'value-and-pricing', title: 'Value and pricing' },
