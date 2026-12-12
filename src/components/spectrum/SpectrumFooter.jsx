@@ -82,6 +82,7 @@ const SUPPORT = [
 ]
 
 // COMPARE — the two comparison pages, named as their share cards name them.
+// They close the Explore column rather than make a sixth one: the grid is sized for five columns (four on /plans).
 const COMPARE_LINKS = Object.values(COMPARE).map((c) => [c.route, c.card.name])
 
 // LEGAL — the design's Privacy and Terms (1625-1626), and Credits where Cookies was.
@@ -243,12 +244,7 @@ export default function SpectrumFooter({ toolkitTo = '/projects', reveal = false
               </Column>
             )}
             <Column heading="Explore">
-              {EXPLORE.map(([to, label]) => (
-                <li key={to}><NavLink to={to}>{label}</NavLink></li>
-              ))}
-            </Column>
-            <Column heading="Compare">
-              {COMPARE_LINKS.map(([to, label]) => (
+              {[...EXPLORE, ...COMPARE_LINKS].map(([to, label]) => (
                 <li key={to}><NavLink to={to}>{label}</NavLink></li>
               ))}
             </Column>
