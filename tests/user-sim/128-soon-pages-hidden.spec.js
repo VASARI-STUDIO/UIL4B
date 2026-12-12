@@ -59,7 +59,7 @@ test.describe('signed out, desktop menu', () => {
     for (const name of ['Create', 'Discover', 'Learn']) {
       await page.getByRole('button', { name, exact: true }).click()
       await expect(page.getByRole('region', { name: `${name} menu` })).toBeVisible()
-      await expect(page.locator('#pnav-mega .pnav-tool').first()).toBeVisible()
+      await expect(page.locator('#pnav-mega .mx-row').first()).toBeVisible()
       await expect(page.locator('#pnav-mega [data-soon], #pnav-mega .soon-badge')).toHaveCount(0)
       for (const route of SOON_ROUTES) {
         await expect(page.locator(`#pnav-mega a[href="${route}"]`)).toHaveCount(0)
@@ -78,9 +78,9 @@ test.describe('admin', () => {
     await go(page, '/discover')
     await page.getByRole('button', { name: 'Create', exact: true }).click()
     await expect(page.getByRole('region', { name: 'Create menu' })).toBeVisible()
-    const row = page.locator(`#pnav-mega a.pnav-tool[href="${SOON_TOOL.path}"]`)
+    const row = page.locator(`#pnav-mega a.mx-row[href="${SOON_TOOL.path}"]`)
     await expect(row).toHaveAttribute('data-soon', 'true')
-    await expect(row.locator('.soon-badge')).toHaveText(/soon/i)
+    await expect(row.locator('.mx-tag')).toHaveText(/soon/i)
     await page.keyboard.press('Escape')
 
     await goRaw(page, SOON_TOOL.path)
