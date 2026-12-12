@@ -77,18 +77,15 @@
   }
 }
 
-/* The page's own action (Gradient Library's "Open the Gradient Generator"):
-   inline at the end of the row on tablet and up; on a phone the tool is in
-   the nav, and a second row here would cost the fold. */
+/* The page's own action (Gradient Library's "Open the Gradient Generator",
+   Prompt Library's "Submit prompt"): a compact pill at the end of the title
+   row at every width. Never hidden; on a phone it drops under the title only
+   when the two do not fit on one line. */
 .lib-surface.lib-surface.lib-surface.lib-surface .dgh-hero .dgh-action {
-  display: none;
-  margin: 0;
-}
-@media (min-width: 640px) {
-  .lib-surface.lib-surface.lib-surface.lib-surface .dgh-hero .dgh-action {
-    display: block;
-    margin-left: auto;
-  }
+  display: block;
+  flex: 0 0 auto;
+  max-width: 100%;
+  margin: 0 0 0 auto;
 }
 .lib-surface.lib-surface.lib-surface.lib-surface .dgh-hero .dgh-action .btn {
   width: auto;
