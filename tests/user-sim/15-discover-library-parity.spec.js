@@ -285,10 +285,19 @@ test.describe('Discover libraries share one header', () => {
 
     // The persistent marker is a real painted difference, not a hover rule. The library stylesheet is deferred, so until
     // it lands both tabs are the browser default (transparent, seen on CI); poll to the painted state.
-    await expect.poll(() => page.evaluate(() => {
+    // The tabs' background is a transition: read it only once the finite animations and transitions have finished,
+    // or a loaded CI runner samples it before the first frame (both tabs still transparent).
+    await expect.poll(() => page.evaluate(async () => {
+      await Promise.all(document.getAnimations().filter((a) => Number.isFinite(a.effect.getComputedTiming().endTime)).map((a) => a.finished.catch(() => {})))
       const [a, b] = [...document.querySelectorAll(".lib-switch-btn")].map((t) => getComputedStyle(t).backgroundColor)
-      return a !== b
-    }), { message: "the active and inactive tabs paint the same background" }).toBe(true)
+      if (a !== b) return true
+      // Once the slide indicator has measured the tablist ([data-slide]) the active tab paints only its label and the
+      // tablist's ::before is the marker: that pill must itself be painted (a visible fill) and sized.
+      const list = document.querySelector('.lib-switch[data-slide]')
+      if (!list) return false
+      const pill = getComputedStyle(list, '::before')
+      return pill.backgroundColor !== 'rgba(0, 0, 0, 0)' && parseFloat(pill.width) > 0 && parseFloat(pill.height) > 0
+    }), { message: "the active and inactive tabs paint the same background", timeout: 15000 }).toBe(true)
 
     await emojiTab.click()
     await expect(page.getByRole('heading', { level: 1, name: 'Emoji Library' })).toBeVisible()
