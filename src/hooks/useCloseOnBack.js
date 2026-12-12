@@ -45,7 +45,7 @@ function onAnyPop(event) {
 }
 if (typeof window !== 'undefined') window.addEventListener('popstate', onAnyPop)
 
-function whenSettled(fn) {
+export function whenSettled(fn) {
   if (pendingBacks > 0) queued.push(fn)
   else fn()
 }
