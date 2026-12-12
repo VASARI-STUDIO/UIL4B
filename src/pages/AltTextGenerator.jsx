@@ -542,14 +542,6 @@ export default function AltTextGenerator({ toast }) {
         ) : (
           <>
             {verifyNeeded && <VerifyEmailPrompt onVerified={retryAfterVerify} />}
-            {/* Above the dropzone, so it is read before anything is uploaded,
-                and outside it so no control sits inside another. The
-                dropzone points at it with aria-describedby. What the
-                provider may do with an image is in the Terms, linked rather
-                than repeated. */}
-            <p id="alt-ai-consent" className="ai-image-consent">
-              {AI_IMAGE_SENT} <Link to={AI_TERMS_PATH} onClick={crossRouteHashClick(AI_TERMS_PATH)}>How providers may use them</Link>
-            </p>
             <div
               aria-describedby="alt-ai-consent"
               className={`alt-dropzone${items.length > 0 ? ' alt-dropzone--compact' : ''}${isDragging ? ' dragging' : ''}`}
@@ -570,6 +562,14 @@ export default function AltTextGenerator({ toast }) {
                 {items.length === 0 && <div className="alt-dropzone-sub">JPG, PNG, WebP, GIF or HEIC. Add as many as you like.</div>}
               </div>
             </div>
+            {/* A caption under the dropzone, still read before anything is
+                uploaded, and outside it so no control sits inside another. The
+                dropzone points at it with aria-describedby. What the provider
+                may do with an image is in the Terms, linked rather than
+                repeated. */}
+            <p id="alt-ai-consent" className="ai-image-consent">
+              {AI_IMAGE_SENT} <Link to={AI_TERMS_PATH} onClick={crossRouteHashClick(AI_TERMS_PATH)}>How providers may use them</Link>
+            </p>
 
             <section className="alt-brief" aria-label="Alt text settings">
               <div className="alt-brief-col alt-length">
@@ -618,7 +618,7 @@ export default function AltTextGenerator({ toast }) {
               ) : (
                 <p className="alt-allowance">
                   {!user
-                    ? `${AI_LIMITS.free.daily} a day free with an account`
+                    ? `Free: ${AI_LIMITS.free.daily} images a day when you log in.`
                     : `${quota.daily.remaining} of ${quota.daily.limit} left today${quota.monthly ? ` · ${quota.monthly.remaining} of ${quota.monthly.limit} this month` : ''}`}
                 </p>
               )}
