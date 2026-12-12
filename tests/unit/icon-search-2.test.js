@@ -301,3 +301,28 @@ test('collapse retains semantic suffixes, regular solid-only packs and family al
     assert.deepEqual(new Set(tiles[0].alts), new Set(ids.filter(id => id !== representative)))
   }
 })
+
+test('single-weight snowflake styles across packs collapse to the editable preferred tile', () => {
+  const styles = [
+    'iconaut:snowflake-duo', 'coolicons:snowflake-bulk', 'withicons:snowflake-gloss',
+    'keyline-icons:snowflake-two-tone', 'iconmind:snowflake-duotone-regular', 'clarity:snowflake-line',
+  ]
+  assert.deepEqual(collapseGlyphs([...styles, 'lucide:snowflake']), [
+    { id: 'lucide:snowflake', alts: styles },
+  ])
+})
+
+test('every cross-pack style suffix groups with a matching base, including alternatives', () => {
+  const suffixes = ['duo', 'duotone', 'duotone-regular', 'bulk', 'gloss', 'two-tone', 'twotone',
+    'line', 'outline', 'linear', 'regular', 'light', 'thin', 'solid', 'fill', 'filled', 'bold', 'broken', 'sharp', 'rounded']
+  for (const suffix of suffixes) {
+    const styled = `unknown:snowflake-${suffix}`
+    assert.deepEqual(collapseGlyphs([styled, 'lucide:snowflake']), [{ id: 'lucide:snowflake', alts: [styled] }], suffix)
+    assert.deepEqual(collapseGlyphs(['lucide:snowflake'], 'regular', [styled, 'lucide:snowflake']),
+      [{ id: 'lucide:snowflake', alts: [styled] }], `${suffix} alternative`)
+  }
+})
+
+test('a lone lucide pencil-line stays visible with its original name', () => {
+  assert.deepEqual(collapseGlyphs(['lucide:pencil-line']), [{ id: 'lucide:pencil-line', alts: [] }])
+})

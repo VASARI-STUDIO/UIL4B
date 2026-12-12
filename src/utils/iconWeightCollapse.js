@@ -12,6 +12,8 @@ const SELECTED_SUFFIXES = {
 
 const SIZE_SUFFIX = /-(12|16|20|24|32|48)$/
 const FAMILY_SUFFIX = /-(solid|sharp|outline|line)$/
+// Cross-pack styles can match without weight siblings. Keep semantic -medium intact.
+const STYLE_SUFFIX = /-(duotone-regular|two-tone|duotone|twotone|duo|bulk|gloss|line|outline|linear|regular|light|thin|solid|fill|filled|bold|broken|sharp|rounded)$/
 const PREFERRED_PACKS = ['lucide', 'tabler', 'ph', 'heroicons', 'iconoir']
 
 function nameParts(name) {
@@ -105,7 +107,8 @@ export function collapseGlyphs(ids, weight = 'regular', alternatives = ids) {
   const groups = new Map()
   const alternativeGroups = new Map()
   for (const item of weightGroups([...new Set(alternatives)], weight)) {
-    alternativeGroups.set(item.glyph, [...(alternativeGroups.get(item.glyph) ?? []), ...item.ids])
+    const glyph = item.glyph.replace(STYLE_SUFFIX, '')
+    alternativeGroups.set(glyph, [...(alternativeGroups.get(glyph) ?? []), ...item.ids])
   }
   const packRank = id => {
     const pack = id.split(':')[0]
@@ -113,8 +116,10 @@ export function collapseGlyphs(ids, weight = 'regular', alternatives = ids) {
     return (COLORED_PACKS.has(pack) ? 100 : 0) + (index < 0 ? PREFERRED_PACKS.length : index)
   }
   for (const item of weightGroups([...new Set(ids)], weight)) {
-    const group = groups.get(item.glyph)
-    if (!group) groups.set(item.glyph, { id: item.id, ids: [...item.ids] })
+    // Only the key changes: a lone suffixed name keeps its original visible id.
+    const glyph = item.glyph.replace(STYLE_SUFFIX, '')
+    const group = groups.get(glyph)
+    if (!group) groups.set(glyph, { id: item.id, ids: [...item.ids] })
     else {
       group.ids.push(...item.ids)
       if (packRank(item.id) < packRank(group.id)) group.id = item.id

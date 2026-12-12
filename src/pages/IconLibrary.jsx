@@ -1217,6 +1217,7 @@ const IconCell = memo(function IconCell({ icon, src, gone = false, showPack, pac
       onMouseLeave={warmCancel}
       onFocus={() => onWarm(icon, true)}
     >
+      {!ghost && icon.alts?.length > 0 && <span key="a" className="ic-alts" title={`${icon.alts.length} alternatives`} aria-label={`${icon.alts.length} alternatives`}>+{icon.alts.length}</span>}
       {!ghost && <Fragment key="g">{cellGlyph(icon, src, onGlyphError, gone, cellRef, idx)}</Fragment>}
       {/* A saved icon is named by the icon it was made from, with its project beneath; the
           "Custom (name n)" record name stays in the text for find-in-page and the accessible name. */}
@@ -1224,7 +1225,6 @@ const IconCell = memo(function IconCell({ icon, src, gone = false, showPack, pac
       {!ghost && icon.custom && icon.base && <span key="r" className="sr-only">{icon.name}</span>}
       {!ghost && icon.custom && project && <span key="j" className="ic-sub">{project}</span>}
       {!ghost && drawnPack && <span key="p" className="ic-pack" aria-hidden="true">{drawnPack}</span>}
-      {!ghost && icon.alts?.length > 0 && <span className="ic-alts" title={`${icon.alts.length} alternatives`} aria-label={`${icon.alts.length} alternatives`}>+{icon.alts.length}</span>}
       {/* Out of the tab order on purpose: a grid of hundreds tiles would otherwise carry two stops each.
           A focused tile copies with C (or Shift+F10, Copy SVG); this is the pointer and touch route. */}
       {canCopy && (
