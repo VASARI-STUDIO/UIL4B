@@ -22,6 +22,7 @@ import { useI18n } from '../contexts/I18nContext'
 import { isAdminEmail } from '../utils/constants'
 import NavIcon from './NavIcon'
 import { INTENT_MS, finePointer } from './nav/menuMoments'
+import MegaMenu, { MenuFoot, MenuPhoneRows } from './nav/MenuIndex'
 import ThemeChoice from './ThemeChoice'
 import ThemeCycle from './nav/ThemeCycle'
 import PhoneTabBar from './nav/PhoneTabBar'
@@ -30,16 +31,11 @@ import SpectrumNav from './SpectrumNav'
 import { AccountSwitcher, OfflineNote, SignOutRows } from './nav/AccountSwitcher'
 import useOfflineGate from './nav/useOfflineGate'
 import { menuSheetCount } from './nav/menuModel'
-// The mega-menu panels (and menu-stage.css with them) load on first intent: pointer or focus on a
-// nav trigger, or idle time after the nav mounts. `loadMenu` is the one import all three lazies share.
-const loadMenu = () => import('./nav/MenuIndex')
+import '../styles/menu-stage.css'
 import '../styles/deferred/menu-moments.css'
 // `lazy` in this file is lazyRoute, not React's: if the file for an overlay
 // failed to download, it waits for the recovery reload instead of crashing.
 import { lazyRoute as lazy } from '../utils/lazyRoute'
-const MegaMenu = lazy(loadMenu)
-const MenuFoot = lazy(() => loadMenu().then((m) => ({ default: m.MenuFoot })))
-const MenuPhoneRows = lazy(() => loadMenu().then((m) => ({ default: m.MenuPhoneRows })))
 import { lockScroll } from '../utils/scrollLock'
 import { markScrollContainers } from '../utils/scrollContainment.js'
 import { BrandLockup, BrandSymbol } from './BrandLogo'
@@ -622,15 +618,7 @@ function AppHeader() {
   const clearClose = () => { clearTimeout(closeTimer.current); closeTimer.current = null }
   const clearIntent = () => { clearTimeout(openTimer.current); openTimer.current = null }
   useEffect(() => () => { clearTimeout(openTimer.current); clearTimeout(closeTimer.current) }, [])
-  // Warm the panels once the page is idle, and again on the first pointer or focus on a trigger.
-  useEffect(() => {
-    const idle = window.requestIdleCallback || ((cb) => setTimeout(cb, 1500))
-    const cancel = window.cancelIdleCallback || clearTimeout
-    const h = idle(() => { loadMenu() })
-    return () => cancel(h)
-  }, [])
   const hoverOpen = (id) => {
-    loadMenu()
     clearClose()
     clearIntent()
     if (!finePointer() || hoverLock.current || (open === id && openedBy.current === 'click')) return
@@ -744,22 +732,16 @@ function AppHeader() {
       setMenu(null)
       requestOpen(id)
       const trigger = event.currentTarget
-      // The panel takes two frames to render, and longer when its lazy chunk has not loaded yet, so
-      // wait (up to about a second) for its rows. If the person has already moved on (a Tab into the
-      // panel), a late focus would yank them back to the first row and the Tab order would loop
-      // over the opening rows.
-      let frames = 0
-      const focusRows = () => {
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        // The panel takes two frames to render. If the person has already moved
+        // on (a Tab into the panel), this late focus would yank them back to
+        // the first row and the Tab order would loop over the opening rows.
         if (document.activeElement !== trigger) return
-        const rows = megaItems().filter((item) => item.hasAttribute('data-row-id'))
-        if (!rows.length) {
-          if (++frames < 60) requestAnimationFrame(focusRows)
-          return
-        }
+        const items = megaItems()
+        const rows = items.filter((item) => item.hasAttribute('data-row-id'))
         const target = event.key === 'ArrowDown' ? rows[0] : rows.at(-1)
         target?.focus()
-      }
-      requestAnimationFrame(() => requestAnimationFrame(focusRows))
+      }))
     }
   }
   const onMenuKeyDown = (event) => {
@@ -870,7 +852,7 @@ function AppHeader() {
                 // A disclosure of links (APG disclosure navigation), not a menu:
                 // aria-expanded + aria-controls, no aria-haspopup.
                 aria-controls={open === section.id ? 'pnav-mega' : undefined}
-                onPointerEnter={loadMenu} onFocus={loadMenu} onClick={() => toggle(section.id)}
+                onClick={() => toggle(section.id)}
                 onMouseEnter={() => hoverOpen(section.id)}
                 onKeyDown={(event) => onTriggerKeyDown(event, section.id, index)}
               >
@@ -1078,7 +1060,6 @@ function AppHeader() {
         <div ref={bridgeRef} className="pnav-bridge" aria-hidden="true" onMouseEnter={clearClose} onMouseLeave={hoverLeave} />
       )}
       {activeSection && (
-        <Suspense fallback={null}>
         <MegaMenu
           ref={menuRef}
           key={activeSection.id}
@@ -1093,7 +1074,6 @@ function AppHeader() {
           onPick={closeAll}
           onBrandKit={launchBrandKit}
         />
-        </Suspense>
       )}
 
       {presentSheet && (
@@ -1131,7 +1111,7 @@ function AppHeader() {
           <div className="mx-sheet-scroll">
           {visibleSections.filter((section) => sheetSection === section.id).map((section) => (
             <div className="pnav-acc-panel" id="pnav-acc-panel" key={section.id}>
-              <Suspense fallback={null}><MenuPhoneRows section={section} showSoon={isAdmin} path={path} onPick={closeAll} /></Suspense>
+              <MenuPhoneRows section={section} showSoon={isAdmin} path={path} onPick={closeAll} />
             </div>
           ))}
 
@@ -1199,7 +1179,7 @@ function AppHeader() {
             </div>
           )}
           </div>
-          {sheetMenu && <Suspense fallback={null}><MenuFoot section={sheetMenu} phone onPick={closeAll} onBrandKit={launchBrandKit} /></Suspense>}
+          {sheetMenu && <MenuFoot section={sheetMenu} phone onPick={closeAll} onBrandKit={launchBrandKit} />}
         </div>
         </>
       )}
