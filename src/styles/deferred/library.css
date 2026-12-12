@@ -1652,3 +1652,28 @@ html[data-reduced-motion="true"] .ic-menu{animation:none}html[data-reduced-motio
   .lib-surface :is(.ig,.ig-free-row) .ic .ic-copy.is-copied{opacity:1;pointer-events:auto}
   .lib-surface :is(.ig,.ig-free-row) .ic .ic-copy::after{inset:-10px}
 }
+/* ── Popular searches ("Try" row) and empty-result suggestions ───────────────
+   One row of pill buttons, each a real search. It wraps (it is not a toolbar), and the
+   chips are 44px tall where the pointer is coarse. */
+.lib-surface .ig-try{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 16px;padding:0 4px}
+.lib-surface .ig-try-label{font-family:var(--font);font-size:var(--fs-caption);font-weight:600;color:var(--v3-sec);margin-right:4px}
+.lib-surface .ig-try-chip{
+  display:inline-flex;align-items:center;min-height:32px;padding:0 12px;border:1px solid var(--v3-hair);border-radius:999px;
+  background:transparent;font:inherit;font-size:13px;font-weight:500;color:var(--v3-ink);cursor:pointer;
+  transition:background-color 120ms var(--ease-out),border-color 120ms var(--ease-out);
+}
+@media (hover:hover){.lib-surface .ig-try-chip:hover{background:var(--v3-rowh)}}
+.lib-surface .ig-try-chip:active{background:var(--v3-rowc)}
+.lib-surface .ig-try-chip:focus-visible{outline:2px solid var(--v3-ink);outline-offset:2px}
+@media (pointer:coarse){.lib-surface .ig-try-chip{min-height:44px}}
+.lib-surface .ig-try--empty{justify-content:center;margin:0;padding:0}
+html[data-reduced-motion="true"] .lib-surface .ig-try-chip{transition:none}
+
+/* ── A lighter cap band ──────────────────────────────────────────────────────
+   The closing block under the signed-out, search and free grids said the same thing at
+   display size. Here it is a heading and a line: smaller type, less air, the same pill. */
+html .iel-page:has(.ig-band)[class] .geg[data-gate] .geg-h{font-size:clamp(22px,2.2vw,28px);line-height:1.15;letter-spacing:-.02em}
+html .iel-page:has(.ig-band)[class] .geg[data-gate] .geg-p{margin-top:8px;font-size:14px;line-height:1.5}
+html .iel-page:has(.ig-band)[class] .geg[data-gate] .geg-band{margin-top:32px}
+html .iel-page:has(.ig-band)[class] .geg[data-gate] .geg-fade+.geg-band{margin-top:-16px}
+html .iel-page:has(.ig-band)[class] .geg[data-gate]{margin-bottom:40px}

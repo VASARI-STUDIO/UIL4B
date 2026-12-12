@@ -37,7 +37,7 @@ import { openInNewTab } from '../utils/newTab'
 import { FREE_SAVE_LIMITS } from '../config/plans'
 import { collectionToNames, createCollectionLoader, createLimiter } from '../utils/iconifyCollectionCache'
 import { matchesRegular } from '../data/iconRegularRules'
-import { expandQuery } from '../data/iconConcepts'
+import { expandQuery, POPULAR_ICON_QUERIES, suggestIconQueries } from '../data/iconConcepts'
 import { collapseGlyphs, matchesSearchWeight } from '../utils/iconWeightCollapse'
 import { rankIcons, readIconSearchCopyCounts } from '../utils/iconSearchRank'
 import { candidatePacks, resolveStyles, styleCandidates } from '../utils/iconStyles'
@@ -6469,6 +6469,16 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
         <p id="ig-result-count" className="sr-only" role="status">{toolbarCount ? (category === 'all' ? toolbarCount : `${CATEGORY_LABELS[category]}, ${toolbarCount}`) : ''}</p>
         </div>
 
+        {/* The first screen's way in for a visitor who does not know what to type: each word runs that search. */}
+        {!query.trim() && !isMyIcons && !gated && (
+          <div className="ig-try" role="group" aria-label="Popular searches" data-testid="ig-try">
+            <span className="ig-try-label">Try</span>
+            {POPULAR_ICON_QUERIES.map((word) => (
+              <button key={word} type="button" className="ig-try-chip" onClick={() => handleTrySynonym(word)}>{word}</button>
+            ))}
+          </div>
+        )}
+
         {visibleRecents.length > 0 && !isMyIcons && (
           <div className="ig-rail">
             <div className="ig-rail-head">
@@ -6742,6 +6752,14 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
                       <button type="button" className="btn pl-empty-try" onClick={() => handleCategory('all')}>Search in All</button>
                     )}
                   </>
+                )}
+                {query.trim() && (
+                  <div className="ig-try ig-try--empty" role="group" aria-label="Searches to try" data-testid="ig-empty-suggest">
+                    <span className="ig-try-label">Try</span>
+                    {suggestIconQueries(query).filter((word) => word !== synonym).map((word) => (
+                      <button key={word} type="button" className="ig-try-chip" onClick={() => handleTrySynonym(word)}>{word}</button>
+                    ))}
+                  </div>
                 )}
               </div>
             )}

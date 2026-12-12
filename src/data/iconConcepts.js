@@ -113,3 +113,26 @@ export function expandQuery(q) {
   }
   return { concept, terms }
 }
+
+/** Queries offered on the first screen and under an empty result. Each one is a real search. */
+export const POPULAR_ICON_QUERIES = ['cold', 'arrow', 'home', 'user', 'check', 'star', 'chart', 'money']
+
+/**
+ * Suggestions for a query that found nothing: concepts whose name or an alias shares a word
+ * (or a prefix of at least three letters) with it, then the popular queries, never repeating
+ * the query itself. Returns plain words, each a search that has a concept behind it.
+ */
+export function suggestIconQueries(q, limit = 8) {
+  const normal = normalise(q)
+  const words = normal.split('-').filter(word => word.length > 1)
+  const related = []
+  if (words.length) {
+    for (const concept of ICON_CONCEPTS) {
+      const names = [concept.key, ...concept.aliases].map(normalise)
+      const near = names.some(name => words.some(word => name === word
+        || (word.length >= 3 && (name.startsWith(word.slice(0, 3)) || word.startsWith(name.slice(0, 3)) && name.length >= 3))))
+      if (near) related.push(concept.key)
+    }
+  }
+  return [...new Set([...related.slice(0, 4), ...POPULAR_ICON_QUERIES])].filter(word => normalise(word) !== normal).slice(0, limit)
+}
