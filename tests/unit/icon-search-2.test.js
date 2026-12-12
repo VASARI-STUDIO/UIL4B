@@ -326,3 +326,10 @@ test('every cross-pack style suffix groups with a matching base, including alter
 test('a lone lucide pencil-line stays visible with its original name', () => {
   assert.deepEqual(collapseGlyphs(['lucide:pencil-line']), [{ id: 'lucide:pencil-line', alts: [] }])
 })
+
+test('a same-pack bare name keeps its style-suffixed sibling as a separate glyph', () => {
+  const tiles = collapseGlyphs(['lucide:pencil', 'lucide:pencil-line'])
+  assert.deepEqual(tiles.map(t => t.id).sort(), ['lucide:pencil', 'lucide:pencil-line'])
+  // Another pack's suffixed name still joins the bare glyph.
+  assert.deepEqual(collapseGlyphs(['lucide:pencil', 'clarity:pencil-line']), [{ id: 'lucide:pencil', alts: ['clarity:pencil-line'] }])
+})

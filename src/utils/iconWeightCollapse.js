@@ -106,8 +106,18 @@ export function collapseWeights(ids, weight = 'regular') {
 export function collapseGlyphs(ids, weight = 'regular', alternatives = ids) {
   const groups = new Map()
   const alternativeGroups = new Map()
-  for (const item of weightGroups([...new Set(alternatives)], weight)) {
-    const glyph = item.glyph.replace(STYLE_SUFFIX, '')
+  const alternativeItems = weightGroups([...new Set(alternatives)], weight)
+  const mainItems = weightGroups([...new Set(ids)], weight)
+  // A pack holding both lucide:pencil and lucide:pencil-line has two distinct glyphs:
+  // strip a style suffix only to join other packs, never to fold into the same pack's bare name.
+  const packGlyphs = new Set()
+  for (const item of [...alternativeItems, ...mainItems]) packGlyphs.add(`${item.id.split(':')[0]}:${item.glyph}`)
+  const styleKey = item => {
+    const stripped = item.glyph.replace(STYLE_SUFFIX, '')
+    return stripped !== item.glyph && packGlyphs.has(`${item.id.split(':')[0]}:${stripped}`) ? item.glyph : stripped
+  }
+  for (const item of alternativeItems) {
+    const glyph = styleKey(item)
     alternativeGroups.set(glyph, [...(alternativeGroups.get(glyph) ?? []), ...item.ids])
   }
   const packRank = id => {
@@ -115,9 +125,9 @@ export function collapseGlyphs(ids, weight = 'regular', alternatives = ids) {
     const index = PREFERRED_PACKS.indexOf(pack)
     return (COLORED_PACKS.has(pack) ? 100 : 0) + (index < 0 ? PREFERRED_PACKS.length : index)
   }
-  for (const item of weightGroups([...new Set(ids)], weight)) {
+  for (const item of mainItems) {
     // Only the key changes: a lone suffixed name keeps its original visible id.
-    const glyph = item.glyph.replace(STYLE_SUFFIX, '')
+    const glyph = styleKey(item)
     const group = groups.get(glyph)
     if (!group) groups.set(glyph, { id: item.id, ids: [...item.ids] })
     else {
