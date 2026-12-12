@@ -44,6 +44,7 @@ import { buildLlmsTxt } from './llms-txt.mjs'
 import { HOME_SHELL_ROUTES, applyHomeShell, assertHomeShellApplied } from './home-shell.mjs'
 import { applyPageShell, assertPageShellApplied, guideFor, shellContentFor, wantsPageShell } from './page-shell.mjs'
 import { renderGuideBodies } from './guide-html.mjs'
+import { routePageFiles } from '../src/utils/routeChunks.js'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 /* WHICH BUILD TO PRERENDER. Defaults to `dist`, so `npm run build` and every
@@ -226,6 +227,54 @@ function assertPricingSubstituted(html) {
   }
 }
 
+/**
+ * The <link>s that make a route's page download beside the entry, not after it.
+ *
+ * Without them the browser learns the page's chunk exists only once the entry
+ * has run and React asks for it (~3.5 s on Slow 4G), then fetches it (another
+ * 0.4 to 3 s). With them it is requested while the entry is still downloading.
+ * `files` come from src/utils/routeChunks.js, the same table main.jsx uses to
+ * wait for the chunk; the hashed names come from Vite's manifest.
+ *
+ * Chunks the entry already imports are skipped (they are in flight anyway), and
+ * a page file the manifest does not know is an error, not a silent no-op: it
+ * would ship a shell with no preload while the build stayed green.
+ */
+export function preloadLinks(manifest, files) {
+  const entry = manifest['index.html']
+  if (!entry) throw new Error('prerender: dist/.vite/manifest.json has no index.html entry')
+  const inEntry = new Set()
+  const walk = (key, seen, out) => {
+    const chunk = manifest[key]
+    if (!chunk || seen.has(key)) return
+    seen.add(key)
+    out.push(chunk)
+    for (const dep of chunk.imports || []) walk(dep, seen, out)
+  }
+  const entryChunks = []
+  walk('index.html', new Set(), entryChunks)
+  entryChunks.forEach((c) => inEntry.add(c.file))
+
+  const scripts = new Set()
+  const styles = new Set()
+  for (const file of files) {
+    if (!manifest[file]) throw new Error(`prerender: ${file} is not in the Vite manifest (is it still a lazy page?)`)
+    const chunks = []
+    walk(file, new Set(), chunks)
+    for (const c of chunks) {
+      if (!inEntry.has(c.file)) scripts.add(c.file)
+      for (const css of c.css || []) styles.add(css)
+    }
+  }
+  // CSS the entry already carries is not preloaded again.
+  for (const c of entryChunks) for (const css of c.css || []) styles.delete(css)
+  const links = [
+    ...[...scripts].map((f) => `<link rel="modulepreload" crossorigin href="/${attr(f)}" />`),
+    ...[...styles].map((f) => `<link rel="preload" as="style" crossorigin href="/${attr(f)}" />`),
+  ]
+  return links.join('\n')
+}
+
 async function main() {
   if (!existsSync(path.join(dist, 'index.html'))) {
     console.error('prerender: dist/index.html not found — run `vite build` first.')
@@ -233,6 +282,7 @@ async function main() {
   }
   const shell = await readFile(path.join(dist, 'index.html'), 'utf8')
   assertPricingSubstituted(shell)
+  const manifest = JSON.parse(await readFile(path.join(dist, '.vite', 'manifest.json'), 'utf8'))
   const routes = prerenderRoutes()
   if (!routes.length) {
     console.error('prerender: the route matrix is empty — see scripts/route-matrix.mjs')
@@ -293,6 +343,9 @@ async function main() {
       body = applyPageShell(html, content)
       assertPageShellApplied(body, content, `${route}/index.html`)
     }
+
+    const preload = preloadLinks(manifest, routePageFiles(route))
+    if (preload) body = body.replace('</head>', () => `${preload}\n</head>`)
 
     const dir = path.join(dist, route.replace(/^\//, ''))
     await mkdir(dir, { recursive: true })

@@ -264,6 +264,9 @@ export default defineConfig(({ mode }) => ({
   },
   build: {
     outDir: 'dist',
+    // scripts/prerender.mjs reads dist/.vite/manifest.json to write each shell's
+    // modulepreload links (the route's own page chunk and its CSS).
+    manifest: true,
     rollupOptions: mode === 'test' ? {
       input: {
         index: resolve(import.meta.dirname, 'index.html'),
