@@ -345,5 +345,13 @@
      panel's right edge to 327px at 320 wide. */
   .arc-page .arc-panel { order: 1; align-self: stretch; width: auto; min-width: 0; max-width: 100%; }
   .arc-page .rc-out { order: 2; min-width: 0; }
-  .arc-page .rc-vis-stage { min-height: 160px; }
+  .arc-page .rc-vis-stage { min-height: 112px; padding: 6px; }
+}
+
+/* Ratio and Orientation are the answer: they get a double cell and the larger
+   figure; the rest of the strip is detail. */
+.arc-page .arc-stat--lead { grid-column: span 2; }
+.arc-page .arc-stat--lead .arc-stat-v { font-size: 20px; line-height: 1.2; }
+@media (max-width: 420px) {
+  .arc-page .arc-stat--lead { grid-column: 1 / -1; }
 }

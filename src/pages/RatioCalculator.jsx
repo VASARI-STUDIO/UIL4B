@@ -621,10 +621,9 @@ export default function RatioCalculator({ onCopy }) {
               {validRatio
                 ? (
                   <div className="rc-vis-box" ref={(el) => { if (el) { el.style.setProperty('--arc-w', `${vis.w}px`); el.style.setProperty('--arc-h', `${vis.h}px`) } }}>
-                    {/* The outline, wash and diagonal, drawn at the shape's real size. */}
+                    {/* The outline and wash, drawn at the shape's real size. */}
                     <svg className="rc-vis-frame" ref={frameRef} aria-hidden="true">
                       <rect x="0" y="0" width="100%" height="100%" rx={Math.min(6, vis.w / 2, vis.h / 2)} />
-                      <line x1="0" y1="0" x2="100%" y2="100%" />
                     </svg>
                     <span className="rc-vis-ratio">{simplified}</span>
                     {out && <span className="rc-vis-dims">{out.width} × {out.height}</span>}
@@ -643,7 +642,7 @@ export default function RatioCalculator({ onCopy }) {
                 <button type="button" className="rc-dim" onClick={() => copy(String(out.height))} title="Copy height">{out.height}<small>H</small></button>
               </div>
               <div className="arc-stats">
-                <button type="button" className="arc-stat" onClick={() => copy(simplified || '')} title="Copy ratio">
+                <button type="button" className="arc-stat arc-stat--lead" onClick={() => copy(simplified || '')} title="Copy ratio">
                   <span className="arc-stat-k">Ratio</span>
                   <span className="arc-stat-v">{simplified}</span>
                 </button>
@@ -669,7 +668,7 @@ export default function RatioCalculator({ onCopy }) {
                   <span className="arc-stat-v">{round(ratioW / ratioH)}</span>
                 </button>
                 {orientation && (
-                  <button type="button" className="arc-stat" onClick={() => copy(orientation)} title="Copy orientation">
+                  <button type="button" className="arc-stat arc-stat--lead" onClick={() => copy(orientation)} title="Copy orientation">
                     <span className="arc-stat-k">Orientation</span>
                     <span className="arc-stat-v">{orientation}</span>
                   </button>
