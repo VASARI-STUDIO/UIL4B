@@ -284,6 +284,10 @@ test.describe('size rail (phone)', () => {
     const chip = page.locator('.ied-fchip')
     await expect(cap).toBeVisible()
     await expect(chip).toBeVisible()
+    // The dialog opens with a 200ms scale-and-fade (ied-dlg). Three boundingBox() reads are three round trips, so
+    // on a slow runner the card was read mid-scale and the chip later: CI saw the chip 7px below the card's
+    // bottom (322.96 vs 315.63) while the settled layout has it 12px inside. Measure once the animations are done.
+    await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => {}))))
     const [c, g, s] = await Promise.all([cap.boundingBox(), chip.boundingBox(), page.locator('.ied-card').boundingBox()])
     const apart = c.x + c.width <= g.x + 0.5 || g.x + g.width <= c.x + 0.5 || c.y + c.height <= g.y + 0.5 || g.y + g.height <= c.y + 0.5
     expect(apart, `caption ${JSON.stringify(c)} overlaps the file chip ${JSON.stringify(g)}`).toBe(true)
