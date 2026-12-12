@@ -625,7 +625,8 @@
   .v3d .v3d-specs summary { box-sizing: border-box; min-height: 44px; padding-block: 13px; }
 }
 .v3d .v3d-specs[open] summary { margin-bottom: 6px; }
-.v3d .v3d-specs summary:focus-visible { outline: 2px solid var(--tl-ink); outline-offset: 2px; border-radius: 4px; }
+.v3d .v3d-specs summary:focus-visible { outline: 2px solid var(--tl-ink); outline-offset: 2px }
+.v3d .v3d-specs summary { border-radius: 4px; }
 
 /* The phone dock holds Convert and Download (or Open a file): one row, 44px tall. */
 @media (max-width: 767px) {

@@ -21,7 +21,8 @@
 .cmp-q p,.cmp-src p{margin:0;max-width:68ch}
 .cmp-src p{margin-bottom:12px}
 .cmp a{color:var(--link);text-underline-offset:3px}
-.cmp a:focus-visible{outline:2px solid var(--link);outline-offset:2px;border-radius:2px}
+.cmp a:focus-visible{outline:2px solid var(--link);outline-offset:2px}
+.cmp a{border-radius:2px}
 @media (hover:hover){.cmp a:hover{color:var(--link-hover)}}
 @media (max-width:700px){
   .cmp{padding:40px 16px 120px;gap:48px}
