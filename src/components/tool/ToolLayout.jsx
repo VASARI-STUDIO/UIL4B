@@ -537,6 +537,8 @@ export function ToolButton({
   const buttonProps = As === 'button' ? { type: 'button', ...props } : props
   // A label that collapses to its icon on a phone leaves a tooltip behind.
   if (collapse && buttonProps.title == null && typeof children === 'string') buttonProps.title = children
+  // The label is display:none on a phone, so the button keeps its name as an aria-label (it matches the visible text).
+  if (collapse && !buttonProps['aria-label'] && !buttonProps['aria-labelledby'] && typeof children === 'string' && children) buttonProps['aria-label'] = children
   // An icon-only control (or a label that collapses) shows its name in a visible
   // tooltip on hover and keyboard focus; the native title would double it.
   if ((variant === 'square' || collapse) && !buttonProps['data-tip']) {
