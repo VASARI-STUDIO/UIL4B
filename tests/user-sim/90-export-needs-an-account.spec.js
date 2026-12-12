@@ -26,7 +26,7 @@
 // this measurement did.
 import { test, expect } from './base.js'
 import { go, watch, signIn } from './helpers.js'
-import { categoryRadio } from './export-rows.js'
+import { categoryRadio, toFileView } from './export-rows.js'
 
 const PERSONA = 'someone trying the tools before signing up for anything'
 
@@ -135,8 +135,9 @@ test.describe('a file needs a free account', () => {
     // called Export.
     const panel = page.locator('[role="dialog"]').filter({ hasText: /export/i }).first()
     await expect(panel, 'the export panel never opened').toBeVisible({ timeout: 15000 })
-    // The popup opens on the free Guidelines PDF; the style guide is another free file a
+    // The popup opens on the brand kits menu; "UI and code files" leads to the old dialog, where the style guide is another free file a
     // visitor can build, so that one has to ask for an account too.
+    await toFileView(panel)
     await categoryRadio(panel, 'Style guide').click()
     // Signed out, the action reads "Log in to export".
     const run = panel.getByRole('button', { name: /^(log in to )?export/i }).last()

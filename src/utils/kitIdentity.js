@@ -9,6 +9,8 @@
 
 /** The longest name the kit sets, in characters. */
 export const IDENTITY_NAME_MAX = 120
+/** The longest brand line the kit sets, in characters. */
+export const IDENTITY_LINE_MAX = 60
 /** The longest description the kit sets, in characters. */
 export const IDENTITY_DESCRIPTION_MAX = 280
 
@@ -16,12 +18,13 @@ const clean = (value, max) => (typeof value === 'string'
   ? value.replace(/\s+/g, ' ').trim().slice(0, max)
   : '')
 
-/** `design.identity` as { name, description }, both strings, trimmed and capped. */
+/** `design.identity` as { name, line, description }, all strings, trimmed and capped. */
 export function readIdentity(design) {
   const raw = design?.identity
-  if (!raw || typeof raw !== 'object') return { name: '', description: '' }
+  if (!raw || typeof raw !== 'object') return { name: '', line: '', description: '' }
   return {
     name: clean(raw.name, IDENTITY_NAME_MAX),
+    line: clean(raw.line, IDENTITY_LINE_MAX),
     description: clean(raw.description, IDENTITY_DESCRIPTION_MAX),
   }
 }

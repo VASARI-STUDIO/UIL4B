@@ -1,13 +1,14 @@
-// Daybook: a brand-guidelines kit whose 30 pages run in the order of a bakery's day (SPEC: 05_board/22_cold_prove_2026_12_06/BUILD_SPEC.md).
+// Daybook: a brand-guidelines kit whose 30 pages run in the order of a bakery's day.
 // Sample brand: Cold Prove, a bakery and cafe in North Hobart. The one live thing on every page is the bread tag in the foot, stamped BAKED 05:40, BEST BEFORE 14:00 (one loaf, on the book's clock).
 // Anybody (800, wide cut) carries the wordmark and one headline a page; Instrument Sans reads and prices; Spline Sans Mono sets literal values.
 import { hooksFor, PARTS_NEUTRAL } from './pages.js';
 import { TAG_W } from './tokens.js';
 import { MENU_FILES } from './menufiles.js';
+import { said, trimList } from '../../08_v2_book/lib/brand/said.js';
 
 const F = (family, weight, file) => ({ family, weight, file });
 
-// ---- The rules sheet (BUILD_SPEC section 7; RULES_SPEC.md). Six colours, one job each. Jam is the bread tag and nothing else.
+// ---- The rules sheet. Six colours, one job each. Jam is the bread tag and nothing else.
 const RULES = {
   colours: [
     { name: 'Rye', hex: '#2A2019', job: 'Ink, the mark, the board and the apron' },
@@ -129,7 +130,7 @@ const SECTIONS = [
 ];
 const TITLES = {
   cover: 'Cold Prove', contents: 'A day, in six parts', who: 'Rested overnight, gone by two', mark: 'The mark is a bread tag',
-  palette: 'Six colours, Jam is the tag', pairs: 'Which colour reads on which', 'bake-scale': 'Crust follows the clock', type: 'Anybody leads, sans reads', 'type-roles': 'Type, set as it is used',
+  palette: 'Six colours, Jam is the tag', pairs: 'Which colours read on a shelf tag', 'bake-scale': 'Crust follows the clock', type: 'Anybody leads, sans reads', 'type-roles': 'Type, set as it is used',
   space: 'Space around the mark', misuse: 'Spoiling the mark and tag', cabinet: 'Fresh, low, sold out', allergens: 'What is in each loaf', tag: 'Baked, then best before',
   bags: 'One ink on the bag', boxes: 'The box, cut and folded', trays: 'The bake sheet at 05:00', 'menu-board': 'Today’s board', cups: 'Cups and sleeves', signs: 'Four signs for the counter',
   receipt: 'The receipt, 80 mm wide', window: 'Hours on the glass', uniform: 'Aprons, tees, name badges', socials: 'Sold out is a post', preorder: 'Order ahead for tomorrow',
@@ -165,11 +166,15 @@ export default {
   roles: { light: roleTokens(RULES.roles.light), dark: roleTokens(RULES.roles.dark) },
   rules: RULES,
   // A customer's book: the six parts take generic names with no clock times, and every title that carries Cold Prove's story is neutral.
-  fromBrand() {
+  fromBrand({ brand: b } = {}) {
     const neutral = ['Start', 'Foundations', 'Product', 'Places', 'Channels', 'Close'];
     const nt = { ...PARTS_NEUTRAL.titles };
     const secs = SECTIONS.map((s, i) => ({ ...s, name: neutral[i] }));
-    return { titles: nt, pagelist: { PRO, FREE, SECTIONS: secs, TITLES: nt } };
+    // a customer's book leaves out the six bakery-only pages; contents, folios and part counts follow from the list
+    const BAKERY = ['allergens', 'boxes', 'trays', 'menu-board', 'receipt', 'preorder'], keep = (l) => l.filter((x) => !BAKERY.includes(x));
+    // a page whose words the project has not given is left out: contact always (a project holds none), photos always (a project holds no pictures), who until there is an about
+    const k = said(b), omit = ['photos', ...(k.contact ? [] : ['contact']), ...(k.about ? [] : ['who'])];
+    return { titles: nt, pagelist: trimList({ PRO: keep(PRO), FREE: keep(FREE), SECTIONS: secs, TITLES: nt }, omit) };
   },
   brand: {
     name: 'Cold Prove', line: 'Proved cold, gone by two.', lineHtml: 'Proved cold,<br>gone by two.',

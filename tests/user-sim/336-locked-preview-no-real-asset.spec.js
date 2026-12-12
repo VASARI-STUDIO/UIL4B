@@ -45,7 +45,8 @@ async function chooseTheme(page, panel, name) {
 }
 
 test.describe('export dialog theme previews', () => {
-  for (const file of ['book', 'guidelines']) {
+  // Guidelines are not a file in this popup any more (they are made in the "Export your brand" menu), so only the book is checked.
+  for (const file of ['book']) {
     test(`${file} in a Pro theme: a free account gets the sharp 1x sample under the mark, with no retina version`, async ({ page }) => {
       watch(page, `a free account previewing the ${file} in a Pro theme, with requests captured`)
       const urls = capture(page)

@@ -1,11 +1,11 @@
 // A visitor with no account opens Export on a free file, can browse the formats and
 // the themes, and is asked to sign in only when they press Export, in the dialog's
 // own dock. After signing in the export they asked for goes ahead.
-import { chooseFormat, chooseTemplate, expectTemplate, exportPanel, primaryButton, dockStatus, categoryRadio, fileGroup } from './export-rows.js'
+import { KIT_NAMES, kitCard, kitGroup, chooseFormat, exportPanel, primaryButton, dockStatus, typeRadio } from './export-rows.js'
 import { test, expect } from './base.js'
 import { go, watch, signIn, continueWithEmail } from './helpers.js'
 import { mockThemeApi } from './export-theme-mock.js'
-import { KIT_FREE_EDITION_PAGES, KIT_PRO_EDITION_PAGES, PRO_TEMPLATE_LINE } from './export-rows.js'
+import { PRO_TEMPLATE_LINE } from './export-rows.js'
 
 const BOARD = '/create/palette?c=1F4B8E,2E7BB8,3FA9A0'
 
@@ -23,23 +23,6 @@ async function openFromHeader(page) {
   return panel
 }
 
-/** The template in use: read from the pressed card in the templates grid. */
-async function expectTheme(panel, name) {
-  await expectTemplate(panel, name)
-}
-
-/** Pick a template the way Flow B offers it: View templates, then the card. */
-async function chooseTheme(page, panel, name) {
-  await chooseTemplate(panel, name)
-  await expectTheme(panel, name)
-}
-
-/** The free start: the Guidelines tab on the PDF file. */
-async function expectFreeStart(panel, why) {
-  await expect(categoryRadio(panel, 'Guidelines'), why).toHaveAttribute('aria-selected', 'true')
-  await expect(fileGroup(panel, 'Guidelines').getByRole('radio', { name: /^PDF/ }), why).toHaveAttribute('aria-checked', 'true')
-}
-
 const SIZES = [
   { width: 1440, height: 900 },
   { width: 768, height: 1024 },
@@ -51,38 +34,43 @@ for (const size of SIZES) {
   test.describe(`signed out at ${size.width}px`, () => {
     test.use({ viewport: size })
 
-    test(`opens on the guidelines in Foundry, whose ${KIT_FREE_EDITION_PAGES.Foundry}-page Free edition it may export, with the preview and the theme in view`, async ({ page }) => {
+    test(`opens on Export your brand with Toolbook, the free kit, unlocked; picking Foundry shows its Pro gate, with no page count, and Upgrade to Pro`, async ({ page }) => {
       watch(page, 'a visitor opening Export before making an account')
       await go(page, BOARD)
       const panel = await openFromHeader(page)
-      await expectFreeStart(panel, 'the dialog did not open on the free guidelines')
+      await expect(panel.getByRole('heading', { name: 'Export your brand' }), 'the dialog did not open on the kits').toBeVisible()
+      await expect(kitCard(panel, 'Toolbook'), 'Toolbook is the kit it opens on').toHaveAttribute('aria-pressed', 'true')
+      await expect(panel.locator('.xk-gate'), 'no gate on the free kit').toHaveCount(0)
       await expect(primaryButton(panel)).toHaveText('Log in to export')
-      await expectTheme(panel, 'Foundry')
-      await expect(panel.locator('.xd-box img').first()).toBeVisible()
-      await expect(dockStatus(panel)).toHaveText(`Free with an account. Log in to export the ${KIT_FREE_EDITION_PAGES.Foundry}-page Free edition. Pro gets all ${KIT_PRO_EDITION_PAGES.Foundry}.`)
-      await expect(panel.locator('#ui-login-title'), 'the sign-in is not asked for until Export is pressed').toHaveCount(0)
+      await expect(dockStatus(panel)).toHaveText('Toolbook is free. Log in to download it.')
+      await expect(panel.locator('#ui-login-title'), 'the sign-in is not asked for until a free file is exported').toHaveCount(0)
+
+      await kitCard(panel, 'Foundry').click()
+      const gate = panel.locator('.xk-gate')
+      await expect(gate.locator('h2')).toHaveText('Foundry is part of Pro')
+      await expect(gate, 'the menu Pro prompt names no page count').not.toContainText(/\d+\s*pages?/i)
+      await expect(primaryButton(panel)).toHaveText('Upgrade to Pro')
     })
 
-    test('can move between the free guidelines themes, and a Pro theme shows the lock and the way to Pro', async ({ page }) => {
-      watch(page, 'a visitor trying the guidelines themes before making an account')
+    test('can move between the kits: every one but Toolbook is Pro and shows its gate; Toolbook again is free', async ({ page }) => {
+      watch(page, 'a visitor trying the kits before making an account')
       await go(page, BOARD)
       const panel = await openFromHeader(page)
-      await expectFreeStart(panel, 'the dialog did not open on the free guidelines')
+      const names = await kitGroup(panel).getByRole('button').evaluateAll((els) => els.map((el) => el.querySelector('.xk-nm').firstChild.textContent))
+      expect(names, 'the four kits, in the menu’s order').toEqual(KIT_NAMES)
+      for (const gone of ['Label', 'Swiss Field', 'Flyleaf', 'Presentation']) expect(names, `${gone} is an older template, so it is not offered`).not.toContain(gone)
+      await expect(kitGroup(panel).locator('.xk-tag:not(.xk-free)'), 'every kit but Toolbook carries the Pro mark').toHaveCount(3)
 
-      // Label and Swiss Field are the free guidelines themes: either exports free, with the mark.
-      for (const name of ['Swiss Field', 'Label']) {
-        await chooseTheme(page, panel, name)
-        await expect(primaryButton(panel), name).toHaveText('Log in to export')
-        await expect(dockStatus(panel), name).toHaveText('Free with an account. The file carries a small ‘Made with UI L4B’ credit.')
-        await expect(panel.locator('.xd-stage-pro'), name).toHaveCount(0)
+      for (const name of ['Fieldwork', 'Daybook']) {
+        await kitCard(panel, name).click()
+        await expect(panel.locator('.xk-gate h2'), name).toHaveText(`${name} is part of Pro`)
+        await expect(panel.locator('.xk-gate'), name).not.toContainText(/\d+\s*pages?/i)
+        await expect(primaryButton(panel), name).toHaveText('Upgrade to Pro')
       }
 
-      // A Pro theme is still listed, but its preview is locked and the button is the way to Pro, not a download.
-      await chooseTheme(page, panel, 'Presentation')
-      await expect(panel.locator('.xd-box')).toHaveClass(/is-locked/)
-      await expect(panel.locator('.xd-stage-pro')).toHaveText('Pro template')
-      await expect(dockStatus(panel)).toHaveText(PRO_TEMPLATE_LINE.guidelines)
-      await expect(primaryButton(panel)).toHaveText('Upgrade to Pro')
+      await kitCard(panel, 'Toolbook').click()
+      await expect(panel.locator('.xk-gate'), 'Toolbook is free again').toHaveCount(0)
+      await expect(primaryButton(panel)).toHaveText('Log in to export')
     })
 
     test('Export opens the sign-in inside the dialog; Escape closes only the panel and keeps the choices', async ({ page }) => {
@@ -90,6 +78,9 @@ for (const size of SIZES) {
       const calls = await mockThemeApi(page)
       await go(page, BOARD)
       const panel = await openFromHeader(page)
+      // The guidelines open on a Pro kit now, so the free file to export is the UI kit in Standards.
+      await chooseFormat(panel, 'kit')
+      await expect(primaryButton(panel)).toHaveText('Log in to export')
       await primaryButton(panel).click()
 
       const form = panel.locator('.xd-signin')
@@ -102,8 +93,8 @@ for (const size of SIZES) {
       await expect(form).toHaveCount(0)
       await expect(panel, 'Escape closed the whole dialog').toBeVisible()
       await expect(primaryButton(panel), 'focus returns to Export').toBeFocused()
-      await expectFreeStart(panel, 'the choice is kept')
-      await expectTheme(panel, 'Foundry')
+      await expect(primaryButton(panel), 'the UI kit is still the pick').toHaveText('Log in to export')
+      await expect(typeRadio(panel, 'UI'), 'the choice is kept').toHaveAttribute('aria-checked', 'true')
     })
   })
 }

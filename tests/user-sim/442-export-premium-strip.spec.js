@@ -1,9 +1,9 @@
 // THE PREMIUM TEMPLATES, FIRST AND IN THE MAIN VIEW.
 //
-// The ten premium templates (21 up) lead every template list in the Export popup, in id order, for every account; in Guidelines the
-// guideline kits (Foundry, Fieldwork, Daybook) come before them, with no Pro tag, as Free has their short editions. In Guidelines and
-// UI kit the main view also shows a "Premium templates" row under the preview: 4 cards on the rail (1440), 3 on the menu (768), 2 on a
-// phone (390). A click chooses that template in place; "See all" opens the gallery; a free account gets the Pro tag and the existing
+// The ten premium templates (21 up) lead every template list in the Export popup, in id order, for every account. In the UI kit
+// the main view also shows a "Premium templates" row under the preview: 4 cards on the rail (1440), 3 on the menu (768), 2 on a
+// phone (390). (Guidelines are no longer a file in this popup: they are made in the "Export your brand" menu, so the Guidelines
+// cases that lived here were removed, not moved.) A click chooses that template in place; "See all" opens the gallery; a free account gets the Pro tag and the existing
 // upgrade path, a Pro account none. Names, counts and copy are written out here, not read from src/.
 //
 // MUTATIONS (each break must fail the group named after it):
@@ -23,15 +23,12 @@ import { GALLERY, chooseFormat, exportPanel, primaryButton, openTemplates, readT
 
 const ROUTE = '/projects/harbour/export'
 const PREMIUM = ['Keynote', 'Stub', 'Front Page', 'Standards Plate', 'Notebook', 'Print Shop', 'Drawing Sheet', 'Fluted', 'Contact', 'Dieline']
-// The guideline kits draw the guidelines only, so they lead the Guidelines list and are not in the UI kit.
-const KITS = ['Foundry', 'Fieldwork', 'Daybook']
 const WIDTHS = [
   { name: '1440', size: { width: 1440, height: 900 }, count: 4 },
   { name: '768', size: { width: 768, height: 1024 }, count: 3 },
   { name: '390', size: { width: 390, height: 844 }, count: 2 },
 ]
 const FILES = [
-  { id: 'guidelines', cat: 'Guidelines', total: 25, lead: [...KITS, ...PREMIUM], free: ['Label', 'Swiss Field'] },
   { id: 'kit', cat: 'UI kit', total: 20, lead: PREMIUM, free: ['Standards'], wayOut: 'Export the Standards UI kit instead' },
 ]
 
@@ -44,7 +41,7 @@ function savedProject() {
   return { id: 'harbour', name: 'Harbour', design, createdAt: now, updatedAt: now }
 }
 
-async function open(page, { plan = 'free', file = 'guidelines', size, hold = false } = {}) {
+async function open(page, { plan = 'free', file = 'kit', size, hold = false } = {}) {
   if (size) await page.setViewportSize(size)
   const uid = `test-uid-prem-${plan}`
   await signIn(page, { plan, uid, projects: [savedProject()], ...(hold ? { slowReads: [{ path: `users/${uid}`, hold: true }] } : {}) })
@@ -78,13 +75,13 @@ test.describe('the gallery lists the premium ten first', () => {
       expect(read.names, 'every template once').toHaveLength(f.total)
       expect(new Set(read.names).size, 'no template twice').toBe(f.total)
       expect(read.names.slice(f.lead.length, f.lead.length + f.free.length), 'the free ones follow').toEqual(f.free)
-      expect(read.names.indexOf('Presentation'), 'the classics come after').toBeGreaterThan(f.lead.length)
+      expect(read.names.indexOf('Presentation'), 'the classics come after').toBeGreaterThanOrEqual(f.lead.length + f.free.length)
     })
   }
 
   test('the order does not change when the plan answers', async ({ page }) => {
     watch(page, 'a free account opening the gallery while the plan is still being read')
-    const panel = await open(page, { plan: 'free', file: 'guidelines', hold: true })
+    const panel = await open(page, { plan: 'free', file: 'kit', hold: true })
     const before = await names(await openTemplates(panel))
     expect(before.slice(0, FILES[0].lead.length)).toEqual(FILES[0].lead)
     await page.evaluate(() => window.__UIL4B_TEST_HOLD__.release())
@@ -93,10 +90,10 @@ test.describe('the gallery lists the premium ten first', () => {
   })
 })
 
-test.describe('the row is only in Guidelines and UI kit', () => {
-  test('present in both, absent in Brand book, Image and Code; View templates stays', async ({ page }) => {
+test.describe('the row is only in UI kit', () => {
+  test('present in UI kit, absent in Brand book, Image and Code; View templates stays', async ({ page }) => {
     watch(page, 'a free account looking for the premium row in each file')
-    const panel = await open(page, { plan: 'free', file: 'guidelines' })
+    const panel = await open(page, { plan: 'free', file: 'kit' })
     for (const f of FILES) {
       await chooseFormat(panel, f.id)
       await expect(panel.locator('.xd-prem'), f.cat).toHaveCount(1)
@@ -135,7 +132,7 @@ test.describe('the strip shows 4, 3 and 2 cards', () => {
 
   test('at 390 nothing runs sideways, and every card and the link are 44px targets', async ({ page }) => {
     watch(page, 'a phone user reading the premium row')
-    const panel = await open(page, { plan: 'free', file: 'guidelines', size: WIDTHS[2].size })
+    const panel = await open(page, { plan: 'free', file: 'kit', size: WIDTHS[2].size })
     await seeAll(panel).scrollIntoViewIfNeeded()
     const fit = await panel.evaluate((el) => ({
       page: document.documentElement.scrollWidth,
@@ -150,18 +147,6 @@ test.describe('the strip shows 4, 3 and 2 cards', () => {
 })
 
 test.describe('a free account clicking a premium card', () => {
-  test('Guidelines: a kit on the strip carries no Pro tag and is chosen in place, ready to export its Free edition', async ({ page }) => {
-    watch(page, 'a free account choosing Fieldwork from the strip on Guidelines')
-    const panel = await open(page, { plan: 'free', file: 'guidelines', size: WIDTHS[0].size })
-    for (const kit of KITS) await expect(strip(panel).filter({ hasText: kit }).locator('.xd-tpl-pro'), `no Pro tag on ${kit}`).toHaveCount(0)
-    const kit = strip(panel).filter({ hasText: 'Fieldwork' })
-    await kit.click()
-    await expect(kit).toHaveAttribute('aria-pressed', 'true')
-    await expect(panel.locator(GALLERY), 'still the main view').toHaveCount(0)
-    await expect(primaryButton(panel)).toHaveText('Export PDF')
-    await expect(panel.locator('.xd-wayout')).toHaveCount(0)
-  })
-
   for (const f of FILES.filter((x) => x.id === 'kit')) {
     test(`${f.cat}: Keynote is chosen in place, the dock says Upgrade to Pro and offers the free way out`, async ({ page }) => {
       watch(page, `a free account choosing Keynote from the strip on ${f.cat}`)
@@ -200,11 +185,11 @@ test.describe('a free account clicking a premium card', () => {
 test.describe('a Pro account', () => {
   test('sees no Pro tag on the strip, and a pick still exports', async ({ page }) => {
     watch(page, 'a Pro account choosing from the strip')
-    const panel = await open(page, { plan: 'pro', file: 'guidelines', size: WIDTHS[0].size })
+    const panel = await open(page, { plan: 'pro', file: 'kit', size: WIDTHS[0].size })
     await expect(strip(panel)).toHaveCount(4)
     await expect(panel.locator('.xd-prem .xd-tpl-pro')).toHaveCount(0)
-    await strip(panel).filter({ hasText: 'Fieldwork' }).click()
-    await expect(primaryButton(panel)).toHaveText('Export PDF')
+    await strip(panel).filter({ hasText: 'Keynote' }).click()
+    await expect(primaryButton(panel)).toHaveText('Export UI kit')
     await expect(panel.locator('.xd-wayout')).toHaveCount(0)
   })
 })
@@ -212,19 +197,19 @@ test.describe('a Pro account', () => {
 test.describe('See all opens the gallery', () => {
   test('the gallery shows, the strip goes, and focus is on the chosen card', async ({ page }) => {
     watch(page, 'a keyboard user following See all')
-    const panel = await open(page, { plan: 'free', file: 'guidelines', size: WIDTHS[0].size })
+    const panel = await open(page, { plan: 'free', file: 'kit', size: WIDTHS[0].size })
     await seeAll(panel).click()
     await expect(panel.locator(GALLERY)).toBeVisible()
     await expect(panel.locator('.xd-prem')).toHaveCount(0)
     await expect.poll(() => page.evaluate(() => Boolean(document.activeElement?.matches('.xd-tpl-grid .xd-tpl-card.is-on')))).toBe(true)
-    await expect(panel.locator(`${GALLERY} .xd-tpl-card.is-on`)).toContainText('Foundry')
+    await expect(panel.locator(`${GALLERY} .xd-tpl-card.is-on`)).toContainText('Standards')
   })
 })
 
 test.describe('a chosen strip card keeps a focus ring', () => {
   test('Tab to the chosen card: an outline set apart from its border', async ({ page }) => {
     watch(page, 'a keyboard user on a chosen strip card')
-    const panel = await open(page, { plan: 'pro', file: 'guidelines', size: WIDTHS[0].size })
+    const panel = await open(page, { plan: 'pro', file: 'kit', size: WIDTHS[0].size })
     // The first card on the strip: Tab from "See all" lands on it.
     const keynote = strip(panel).first()
     await keynote.click()

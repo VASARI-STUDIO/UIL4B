@@ -101,7 +101,7 @@ function leaveOut(err, what) {
 // page frame (.pg, which the engine sizes and positions), on a plate of its own so it reads on any page colour. Pro never gets it.
 export const FREE_CREDIT = 'Made with UI L4B'
 const CREDIT_CSS = '<style>.uil4b-credit{position:absolute;right:16px;bottom:12px;z-index:2147483647;margin:0;padding:3px 8px;border-radius:4px;'
-  + 'background:rgba(255,255,255,.92);color:#16181d;font:500 12px/1.4 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:0;pointer-events:none}</style>'
+  + 'background:#f7f6f2;color:#16181d;font:500 12px/1.4 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:0;pointer-events:none}</style>'
 const PAGE_FRAME = /<([a-z][a-z0-9]*)\b([^>]*\bclass="(?:[^"]*\s)?pg(?:\s[^"]*)?"[^>]*)>/g
 // A style guide site also carries the phone edition (.sg-screen), shown instead of the page frames below the guide's screen break
 // (SCREEN_BREAK in exportThemes/engine/guide-layout.js; a unit test holds the two together). It gets one credit line of its own,
@@ -218,8 +218,8 @@ export function siteBrand(brand) {
   return { ...brand, name: SITE_NAME, logo: { ...brand.logo, showcase: { ...brand.logo.showcase, wordmark: SITE_NAME } } }
 }
 
-// A guideline kit's guidelines: the book as a print document, or its website (index.html and assets/) as a zip. The Free edition
-// (fewer pages, the credit on each) is the kit's own, so the engine's page cap and credit plate are not applied over it.
+// A guideline kit's guidelines: the book as a print document, or its website (index.html and assets/) as a zip. `free` (the free kit
+// for a plan that is not Pro) draws every page with the credit on each, so the engine's page cap and credit plate are not applied over it.
 async function v2Export(E, { theme, format, design, page, brand, free, dir }) {
   const { renderV2Export } = await v2Kits()
   if (format === 'pdf') return { html: withCsp((await renderV2Export({ theme, format, brand, design, page, free })).html) }
@@ -236,7 +236,7 @@ export async function renderThemeExport({ theme, row, format, design, projectNam
   // The free edition is always drawn page by page (a theme's own multi-page site has no cut-down form), so the page cap and credit hold.
   const makeCtx = (...a) => Object.assign(E.makeCtx(...a), { freeEdition: free })
   // Only these two values leave the request. The date defaults, and no brand object from the client reaches the engine.
-  const brand = E.projectToBrand({ design, projectName })
+  const brand = E.projectToBrand({ design, projectName, fit: isV2ExportTheme(theme) })
   // brand.slug is namespaced for the engine ("p-saltmarsh-bakery"); file and folder names drop the namespace.
   const slug = brand.slug.replace(/^p-/, '') || 'brand'
   if (isV2ExportTheme(theme)) return v2Export(E, { theme, format, design, page, brand, free, dir: `${slug}-brand-guidelines-${theme}${tag}` })
@@ -280,7 +280,7 @@ export async function renderThemeExport({ theme, row, format, design, projectNam
  */
 export async function renderThemePage({ theme, kind, page, size, design, projectName, skeleton = false }, engine) {
   const E = engine || await loadEngine()
-  const brand = E.projectToBrand({ design, projectName })
+  const brand = E.projectToBrand({ design, projectName, fit: isV2ExportTheme(theme) })
   if (isV2ExportTheme(theme)) {
     const { renderV2Page } = await v2Kits()
     return { html: withCsp((await renderV2Page({ theme, brand, design, page, size })).html) }
@@ -289,6 +289,23 @@ export async function renderThemePage({ theme, kind, page, size, design, project
   if (kind === 'book') return { html: withCsp(bookPrint(E, T, brand, brand.slug)) }
   const ctx = E.makeCtx(T, 'slot', kind, E.loaders, brand, { skeleton: skeleton === true, ...(size === undefined ? {} : { page: size }) })
   return { html: withCsp(pagesDoc(E, T, ctx, kind, true, page)) }
+}
+
+/**
+ * A guideline kit drawn whole for the menu's own frames: 'book' is every page as one script-free document with its page count, ids and
+ * size; 'site' is the kit's website as one self-contained page (it has its own script and CSP). The caller has already checked the plan.
+ */
+export async function renderKitWhole({ theme, what, design, projectName, size, free = false }, engine) {
+  const E = engine || await loadEngine()
+  const brand = E.projectToBrand({ design, projectName, fit: isV2ExportTheme(theme) })
+  const { renderV2Book, renderV2SitePreview } = await v2Kits()
+  if (what === 'book') {
+    const b = await renderV2Book({ theme, brand, design, page: size, free })
+    return { html: withCsp(b.html), count: b.count, ids: b.ids, size: b.size }
+  }
+  const site = await renderV2SitePreview({ theme, brand: siteBrand(brand), design, free })
+  if (!site) throw new Error('no website for this kit')
+  return { html: site.html }
 }
 
 const safePath = (p) => (typeof p === 'string' && /^[A-Za-z0-9_.[\]-]{1,120}$/.test(p) ? p : undefined)
@@ -330,13 +347,14 @@ function thrownAt(e) {
 }
 
 /**
- * @param ctx { body, decoded, plan, consume?, engine? }  the session and plan are already checked by the caller
+ * @param ctx { body, decoded, plan, consume?, engine?, freeKit? }  the session and plan are already checked by the caller; freeKit is
+ *            the one guideline kit a plan that is not Pro may download (FREE_KIT by default, a test passes its own)
  */
-export async function serveThemeExport(req, res, { body, decoded, plan, consume, engine }) {
+export async function serveThemeExport(req, res, { body, decoded, plan, consume, engine, freeKit }) {
   const { theme, row, format } = body
   const problem = themeRequestProblem(body)
   if (problem) return res.status(400).json(problem)
-  const access = assertThemeAccess(plan, { theme, row, format }, { freeEdition: true })
+  const access = assertThemeAccess(plan, { theme, row, format }, { freeEdition: true, ...(freeKit === undefined ? {} : { freeKit }) })
   if (!access.ok) {
     return res.status(access.status).json(access.code === 'pro_required'
       ? { error: 'Pro plan required', code: 'pro_required', row, theme }

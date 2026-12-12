@@ -4,7 +4,7 @@
 // src/data/previewAssets.js and is named in public/previews/CREDITS.md, and
 // every entry carries a source, an author and a licence. The files that sat in
 // public/previews/ before the premium previews (cards.json, the og-*.png share
-// images, x-card.png) and the two folders other features own (prompts, vendor)
+// images, x-card.png) and the two folders other features own (prompts, vendor, kits)
 // are not preview images and are left alone.
 //
 // Source scan and file sizes, not a render.
@@ -16,7 +16,7 @@ import { PREVIEW_ASSETS, assetFiles, EXTENSIONS } from '../../src/data/previewAs
 
 const DIR = path.join(process.cwd(), 'public/previews')
 // Folders under public/previews/ that other features own.
-const OTHER_FEATURES = new Set(['prompts', 'vendor'])
+const OTHER_FEATURES = new Set(['prompts', 'vendor', 'kits']) // kits: the Export menu's sample websites (HTML pages), not preview images
 const SOURCES = new Set(['Photo', 'Render', 'Generated', 'Map'])
 // A source that has a page to link must say where (Generated and Render do not).
 const NEEDS_URL = new Set(['Photo', 'Map'])

@@ -36,7 +36,7 @@ export function rect(P, o) {
 export const hr = (P, x, y, w, c = 'hair', h = 1) => rect(P, { x, y, w, h, bg: c, cls: 'hl' });
 export const vr = (P, x, y, h, c = 'hair') => rect(P, { x, y, w: 1, h, bg: c, cls: 'hl' });
 
-// Running head and foot (SPEC 1.2, 1.3)
+// Running head and foot
 export function head(P) {
   const { g, ctx } = P;
   return hr(P, g.margin, g.headY, g.inner) +
@@ -109,7 +109,9 @@ export function pill(P, o) {
 // Logos: symbol, wordmark, lockup at a height, in a foreground and accent colour
 export function logoHtml(P, kind, o) {
   const th = P.theme, h = o.h, fg = o.fg || P.T.ink, ac = o.ac || fg;
-  const sym = th.hooks.mark(h, fg, ac, o.id || 'm');
+  // a customer's wide logo already holds the name: the lockup and wordmark draw it alone, never the logo and the typed name
+  if (kind !== 'symbol' && th.hooks.whole) { const w = th.hooks.whole(h, fg, ac, o.id || 'm', o.ground); if (w) return w; }
+  const sym = th.logo ? th.hooks.mark(h, fg, ac, o.id || 'm', o.ground) : th.hooks.mark(h, fg, ac, o.id || 'm');   // a kit's own sample mark takes other arguments after the id
   const wm = (sz) => `<span style="font-family:${th.fonts.display};font-weight:${th.type.displayWeight};${th.type.wordmarkStyle ? `font-style:${th.type.wordmarkStyle};` : ''}font-size:${sz}px;line-height:1;letter-spacing:${th.type.track(sz)}em;color:${fg};white-space:nowrap">${esc(th.brand.name)}</span>`;
   return kind === 'symbol' ? sym : kind === 'wordmark' ? wm(Math.round(h * 0.78)) : `<span style="display:inline-flex;align-items:center;gap:${Math.round(h * 0.28)}px">${sym}${wm(Math.round(h * 0.62))}</span>`;
 }

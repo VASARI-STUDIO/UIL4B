@@ -25,7 +25,7 @@ import path from 'node:path'
 import JSZip from 'jszip'
 import { test, expect } from './base.js'
 import { go, watch, signIn } from './helpers.js'
-import { exportPanel, typeRadio, categoryRadio, primaryButton, dockStatus, dockError } from './export-rows.js'
+import { toFileView, exportPanel, typeRadio, categoryRadio, primaryButton, dockStatus, dockError } from './export-rows.js'
 import { serveExportDocument } from '../../api/_lib/exportDocument.js'
 
 const PRIMARY = '#1F4B8E'
@@ -86,6 +86,7 @@ async function openFromHeader(page) {
 /** Open the popup and choose the App-ready bundle: the UI type, then its App-ready bundle tab. */
 async function openAppReady(page) {
   const panel = await openFromHeader(page)
+  await toFileView(panel)
   await typeRadio(panel, 'UI').click()
   await categoryRadio(panel, 'App-ready bundle').click()
   await expect(categoryRadio(panel, 'App-ready bundle')).toHaveAttribute('aria-selected', 'true')
@@ -355,6 +356,7 @@ test.describe('with the keyboard', () => {
     await page.keyboard.press('Enter')
     const panel = await settled(page)
     await expect(panel.getByRole('heading', { level: 2 }), 'focus starts on the title').toBeFocused()
+    await toFileView(panel)
 
     await typeRadio(panel, 'Branding').focus()
     await page.keyboard.press('ArrowDown')

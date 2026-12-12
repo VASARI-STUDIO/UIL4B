@@ -1040,7 +1040,7 @@ test.describe('a project’s own page', () => {
     await expect(page.locator('.pjv-exb p')).not.toContainText(/CSS|JSON|Tailwind/)
     await page.locator('.pjv-rail').getByRole('button', { name: 'Export project' }).click()
     await expect(exportPanel(page)).toBeVisible()
-    await expect(exportPanel(page).getByRole('heading', { level: 2 }), 'the popup is named for the project').toHaveText('Export Violet Lime')
+    await expect(exportPanel(page).getByRole('heading', { level: 2 }), 'the Export button opens the brand kits menu').toHaveText('Export your brand')
   })
 
   test('a mini opens its project’s page', async ({ page }) => {

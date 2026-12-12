@@ -15,7 +15,7 @@ import {
   themeExports,
 } from '../../config/exportFormats.js'
 import { EXPORT_TYPES } from '../../config/dialogExport.js'
-import { GUIDELINES_ONLY_PAGES, GUIDELINES_PAGES, UI_KIT_PAGES, themedFile } from '../../config/exportThemePicker.js'
+import { GUIDELINES_ONLY_PAGES, GUIDELINES_PAGES, UI_KIT_PAGES, freeEditionKitNames, themedFile } from '../../config/exportThemePicker.js'
 import { ratio } from '../spectrum/spectrumKit.js'
 
 // Kerbside's primary. Every colour on the card is derived from it.
@@ -48,11 +48,14 @@ export function kerbsideRamp(seed = SIGNAL) {
 }
 
 // ships with the export themes
-// A row's tag: the themes an export is free in, as "Free in 2 themes", or the theme's name when it is one; "Pro" in none.
+// A row's tag: the offered themes an export is free in, as "Free in 2 themes", or the theme's name when it is one; "Pro" in none.
+// A hidden theme is not offered, so it never counts. The guidelines also count the free kit, when one is set.
 export function freeTagFor(exportId) {
-  const free = EXPORT_THEMES.filter((t) => themeExports(t.id).some((e) => e.id === exportId && !e.pro))
+  const free = EXPORT_THEMES.filter((t) => !t.hidden && themeExports(t.id).some((e) => e.id === exportId && !e.pro)).map((t) => t.name)
+  const kit = exportId === 'brand-guidelines' ? freeEditionKitNames() : ''
+  if (kit) free.push(kit)
   if (!free.length) return 'Pro'
-  return free.length === 1 ? `Free in ${free[0].name}` : `Free in ${free.length} themes`
+  return free.length === 1 ? `Free in ${free[0]}` : `Free in ${free.length} themes`
 }
 
 // ships with the export themes
@@ -111,7 +114,8 @@ export function exportCopy(live = EXPORT_THEMES_LIVE) {
     return {
       body: `Your colour, type and spacing leave as ${numberWord(offer.tabCount)} exports in ${numberWord(offer.groups.length)} groups: ${joinAnd(offer.groups.map(lowerFirst))}. Choose from ${THEME_FACTS.countWord} themes for the ${joinAnd(offer.themed.map(lowerFirst))}.`,
       // The card has a fixed height, so its note is one line and the row tags say what is free in which theme.
-      note: `${THEME_FACTS.freeThemesLine}.`,
+      // With no offered Free theme the note says what is free instead ("The UI kit in Standards is free.").
+      note: `${THEME_FACTS.freeThemesLine || THEME_FACTS.freeOnlyLine}.`,
     }
   }
   const rows = exportRows(false)

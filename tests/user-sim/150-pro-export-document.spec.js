@@ -79,8 +79,14 @@ for (const id of ['book', 'guidelines']) {
 
       await exportPanel(page).getByRole('button', { name: actionLabel(id), exact: true }).click()
 
-      const alert = exportPanel(page).getByRole('alert')
-      await expect(alert).toHaveText('We couldn’t find a Pro plan on this account, so this file wasn’t made.')
+      if (id === 'guidelines') {
+        // The kits menu answers a refusal with the kit's own Pro prompt, not an error line.
+        await expect(exportPanel(page).getByRole('alert')).toHaveCount(0)
+        await expect(exportPanel(page).getByRole('button', { name: 'Upgrade to Pro', exact: true })).toBeVisible()
+      } else {
+        const alert = exportPanel(page).getByRole('alert')
+        await expect(alert).toHaveText('We couldn’t find a Pro plan on this account, so this file wasn’t made.')
+      }
       expect(page.url(), 'a refusal must not send anyone to the pricing page').toBe(before)
       expect(page.url()).not.toMatch(/\/plans/)
       await expect(exportPanel(page), 'the panel stays open to carry the message').toBeVisible()

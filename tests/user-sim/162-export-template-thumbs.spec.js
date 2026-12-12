@@ -26,6 +26,9 @@ const THEMES = [
   ['07-spec', 'Specification', 'Northern Current'], ['08-monograph', 'Riso', 'Long Room'], ['09-blueprint', 'Blueprint', 'Plumbline'],
   ['10-inuse', 'In use', 'Shallow End'],
 ]
+// The guidelines offer the four kits, Toolbook first (the default); the other files offer the ten templates above.
+const KITS = [['45-uil4b', 'Toolbook', 'UI L4B'], ['38-foundry', 'Foundry', 'Quarterday'], ['42-fieldwork', 'Fieldwork', 'Fernhook'], ['43-daybook', 'Daybook', 'Cold Prove']]
+const themesFor = (kind) => (kind === 'guidelines' ? KITS : THEMES)
 const KEYS = { kit: ['kitScreen', 'kitButtons'], book: ['book'], guidelines: ['guideCover', 'guidePalette'] }
 
 async function open(page, plan, file, size) {
@@ -69,7 +72,7 @@ for (const [kind, keys] of Object.entries(KEYS)) {
   test(`every ${kind} picture of every template is served as a real webp`, async ({ page }) => {
     watch(page, `checking the ${kind} theme pictures`)
     await go(page, BOARD)
-    for (const [id] of THEMES) {
+    for (const [id] of themesFor(kind)) {
       for (const key of keys) {
         const res = await page.request.get(`/export-themes/${id}-${key}.webp`)
         expect(res.status(), `${id}-${key}`).toBe(200)
@@ -81,12 +84,15 @@ for (const [kind, keys] of Object.entries(KEYS)) {
     }
   })
 
-  test(`the ${kind} stage draws the chosen template’s pictures, named by template and sample brand`, async ({ page }) => {
+  // The guidelines stage is not in this popup any more (guidelines are made in the "Export your brand" menu), so only the
+  // pictures' being served is checked for them above.
+  if (kind !== 'guidelines') test(`the ${kind} stage draws the chosen template’s pictures, named by template and sample brand`, async ({ page }) => {
     watch(page, `a Pro account moving through the templates on ${kind}`)
     const panel = await open(page, 'pro', kind)
     await stock(panel)
-    for (const [id, name, brand] of [THEMES[0], THEMES[3], THEMES[9]]) {
-      if (id !== '01-presentation') await choose(page, panel, name)
+    const list = themesFor(kind)
+    for (const [i, [id, name, brand]] of [list[0], list[3 % list.length], list[list.length - 1]].entries()) {
+      if (i > 0) await choose(page, panel, name)
       const shot = panel.locator('.xd-box img')
       const thumbs = panel.locator('.xd-thumb')
       // One page is on the stage at a time; a template with several pages has a gallery with one thumbnail each.
@@ -103,7 +109,7 @@ for (const [kind, keys] of Object.entries(KEYS)) {
 }
 
 test.describe('sample and lock', () => {
-  for (const file of ['book', 'guidelines']) {
+  for (const file of ['book']) {
     for (const [, name] of [THEMES[0], THEMES[3], THEMES[6], THEMES[9]]) {
       test(`${file} in ${name}: free sees a sharp 1x sample under the mark and locked, Pro sees it with no mark`, async ({ page, browser }) => {
         watch(page, `a free account looking at the ${file} preview in ${name}`)
@@ -140,7 +146,7 @@ test.describe('sample and lock', () => {
   })
 })
 
-for (const file of ['kit', 'book', 'guidelines']) {
+for (const file of ['kit', 'book']) {
   test(`at 390 the ${file} preview and the templates grid stay inside the dialog with no sideways scroll`, async ({ page }) => {
     watch(page, `a phone user on ${file}`)
     const panel = await open(page, 'pro', file, { width: 390, height: 844 })

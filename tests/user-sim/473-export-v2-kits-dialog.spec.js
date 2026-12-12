@@ -1,29 +1,28 @@
 // THE GUIDELINE KITS FROM THE EXPORT DIALOG, FREE AND PRO, END TO END.
 //
-// A signed-in account opens a saved project, opens Export, picks Guidelines in Fieldwork and downloads it as PDF, HTML and PNG pages.
-// The document route is answered by the real server code (api/_lib/exportDocument.js) with the account's plan read from its user
-// document, so the edition is the one production draws:
-//   - Free: nothing is locked and nothing goes to /plans; the PDF is the short Free edition with the credit, the PNG zip holds
-//     as many pages, and the HTML zip is the kit's website.
-//   - Pro: the same three files, with all of the kit’s pages.
+// A signed-in account opens a saved project, opens Export and picks Guidelines in Fieldwork. The document route is answered by the real
+// server code (api/_lib/exportDocument.js) with the account's plan read from its user document, so the edition is the one production draws:
+//   - Free: no kit is free, so Fieldwork is Pro only. The dialog shows the kit prompt (name, "28 pages", what Pro adds) in the stage's place,
+//     the dock's primary says Upgrade to Pro and goes to /plans (the guidelines have no gallery pick to resume), and nothing is asked of the document route.
+//   - Pro: PDF, HTML and PNG pages, each with all of the kit's pages and no credit.
 // The PDF is checked in the print window the dialog opens (its iframe holds the route's document).
 //
-// Seen to fail: in src/config/exportThemePicker.js make themedFileIsPro ignore the Free edition (return the server verdict alone).
-// The Free account's Guidelines in Fieldwork lock again, and the Free cases fail on the primary button.
+// Seen to fail: in src/components/export/ExportPreview.jsx render the stage instead of ExportKitPrompt for a locked kit (the Free case
+// loses .xd-kp); in src/config/exportThemePicker.js make themedFileIsPro answer false for a kit (the Free button exports and asks the route).
 
 import JSZip from 'jszip'
 import { test, expect } from './base.js'
 import { go, watch, signIn } from './helpers.js'
 import { DEFAULT_DESIGN } from '../../src/data/designDefaults.js'
 import { serveExportDocument } from '../../api/_lib/exportDocument.js'
-import { KIT_FREE_EDITION_PAGES, KIT_PRO_EDITION_PAGES, chooseFormat, exportPanel, primaryButton } from './export-rows.js'
+import { KIT_MOST_PAGES, chooseFormat, exportPanel, primaryButton } from './export-rows.js'
 import { printedDoc } from './export-theme-mock.js'
 
 const ACCOUNTS = {
   pro: { subscription: { status: 'active', interval: 'monthly', currentPeriodEnd: Date.now() + 10 * 86_400_000 } },
   free: {},
 }
-const EDITION = { free: KIT_FREE_EDITION_PAGES.Fieldwork, pro: KIT_PRO_EDITION_PAGES.Fieldwork }
+const MOST = KIT_MOST_PAGES.Fieldwork
 
 function savedProject() {
   const design = structuredClone(DEFAULT_DESIGN)
@@ -66,45 +65,71 @@ async function openExport(page, plan) {
 const pageCount = (html) => (html.match(/<section\b[^>]*\bclass="(?:[^"]*\s)?pg[\s"]/g) || []).length
 const zipOf = async (download) => JSZip.loadAsync(await (await download.createReadStream()).toArray().then((c) => Buffer.concat(c)))
 
-for (const plan of ['free', 'pro']) {
-  test(`${plan}: Fieldwork guidelines download as PDF, HTML and PNG pages with ${EDITION[plan]} pages`, async ({ page }) => {
-    test.setTimeout(180_000)
-    watch(page, `${plan} account exporting Fieldwork guidelines`)
-    const { panel, answers } = await openExport(page, plan)
-    await chooseFormat(panel, 'guidelines')
-    await panel.getByRole('button', { name: 'View templates' }).click()
-    await panel.locator('.xd-tpl-card').filter({ hasText: 'Fieldwork' }).first().click()
-    await expect(primaryButton(panel), 'nothing is locked').toBeEnabled()
-    await expect(primaryButton(panel), 'the button exports, it does not offer Pro').not.toHaveText(/\bpro\b|upgrade|trial/i)
-
-    // PDF: the print window holds the route's document
-    const [popup] = await Promise.all([page.waitForEvent('popup'), primaryButton(panel).click()])
-    await expect(printedDoc(popup).locator('section.pg').first()).toBeVisible({ timeout: 30_000 })
-    await expect(printedDoc(popup).locator('section.pg')).toHaveCount(EDITION[plan])
-    const pdf = answers.at(-1)
-    expect(pdf.status).toBe(200)
-    expect(pdf.body.theme).toBe('42-fieldwork')
-    expect(pageCount(pdf.body.html)).toBe(EDITION[plan])
-    expect(/Made with UI L4B/i.test(pdf.body.html), 'the Free edition carries the credit').toBe(plan === 'free')
-    expect(pdf.body.html).toContain('Tidewater')
-    await popup.close()
-    expect(page.url(), 'never sent to the plans page').not.toMatch(/\/plans/)
-
-    // HTML: the kit's website as a zip
-    await chooseFormat(panel, 'guidelines-html')
-    const [site] = await Promise.all([page.waitForEvent('download'), primaryButton(panel).click()])
-    expect(site.suggestedFilename()).toMatch(/^tidewater-brand-guidelines-42-fieldwork\.zip$/)
-    const siteZip = await zipOf(site)
-    const index = Object.keys(siteZip.files).find((f) => /(^|\/)index\.html$/.test(f))
-    expect(index, 'the website has an index').toBeTruthy()
-    expect(await siteZip.file(index).async('string')).toContain('Tidewater')
-
-    // PNG: one picture a page
-    await chooseFormat(panel, 'guidelines-png')
-    const [pngs] = await Promise.all([page.waitForEvent('download', { timeout: 60_000 }), primaryButton(panel).click()])
-    expect(pngs.suggestedFilename()).toMatch(/^tidewater-brand-guidelines-42-fieldwork-png\.zip$/)
-    const pngZip = await zipOf(pngs)
-    expect(Object.keys(pngZip.files).filter((f) => /page-\d+\.png$/.test(f))).toHaveLength(EDITION[plan])
-    expect(page.url()).not.toMatch(/\/plans/)
-  })
+async function pickFieldwork(page, panel) {
+  await chooseFormat(panel, 'guidelines', 'Fieldwork')
 }
+
+test(`free: Fieldwork is Pro only, so the menu shows its Pro prompt, with no page count, and Upgrade to Pro, which goes to /plans`, async ({ page }) => {
+  watch(page, 'a free account trying Fieldwork guidelines')
+  const { panel, answers } = await openExport(page, 'free')
+  await pickFieldwork(page, panel)
+
+  const prompt = panel.locator('.xk-gate')
+  await expect(prompt, 'the kit prompt is shown').toBeVisible()
+  await expect(prompt.locator('h2')).toHaveText('Fieldwork is part of Pro')
+  await expect(prompt, 'no page count: a customer book varies').not.toContainText(/\d+\s*pages?/i)
+  await expect(prompt, 'no shorter Free edition is promised').not.toContainText(/\b7\b|free edition/i)
+  await expect(primaryButton(panel)).toBeEnabled()
+  await expect(primaryButton(panel)).toHaveText('Upgrade to Pro')
+
+  await primaryButton(panel).click()
+  await expect(page, 'the way on is the plans page').toHaveURL(/\/plans(\?|$)/)
+  expect(answers, 'a locked kit never asks the document route').toEqual([])
+})
+
+// Removed: the kit prompt moving between kits and a classic theme in the templates grid. Guidelines are not a file in this popup
+// any more; the kits are cards in the "Export your brand" menu.
+
+test(`pro: Fieldwork guidelines download as PDF, HTML and PNG pages with a book of up to the most pages`, async ({ page }) => {
+  const plan = 'pro'
+  test.setTimeout(180_000)
+  watch(page, `${plan} account exporting Fieldwork guidelines`)
+  const { panel, answers } = await openExport(page, plan)
+  await pickFieldwork(page, panel)
+  await expect(panel.locator('.xk-gate'), 'a Pro account sees no prompt').toHaveCount(0)
+  await expect(primaryButton(panel), 'nothing is locked').toBeEnabled()
+  await expect(primaryButton(panel), 'the button exports, it does not offer Pro').not.toHaveText(/\bpro\b|upgrade|trial/i)
+
+  // PDF: the print window holds the route's document
+  const [popup] = await Promise.all([page.waitForEvent('popup'), primaryButton(panel).click()])
+  await expect(printedDoc(popup).locator('section.pg').first()).toBeVisible({ timeout: 30_000 })
+  const pdf = answers.at(-1)
+  const bookPages = pageCount(pdf.body.html)
+  expect(bookPages, `the live book holds at most ${MOST} pages`).toBeGreaterThan(0)
+  expect(bookPages).toBeLessThanOrEqual(MOST)
+  await expect(printedDoc(popup).locator('section.pg')).toHaveCount(bookPages)
+  expect(pdf.status).toBe(200)
+  expect(pdf.body.theme).toBe('42-fieldwork')
+  expect(pageCount(pdf.body.html)).toBe(bookPages)
+  expect(/Made with UI L4B/i.test(pdf.body.html), 'a Pro export carries no credit').toBe(false)
+  expect(pdf.body.html).toContain('Tidewater')
+  await popup.close()
+  expect(page.url(), 'never sent to the plans page').not.toMatch(/\/plans/)
+
+  // HTML: the kit's website as a zip
+  await chooseFormat(panel, 'guidelines-html', 'Fieldwork')
+  const [site] = await Promise.all([page.waitForEvent('download'), primaryButton(panel).click()])
+  expect(site.suggestedFilename()).toMatch(/^tidewater-brand-guidelines-42-fieldwork\.zip$/)
+  const siteZip = await zipOf(site)
+  const index = Object.keys(siteZip.files).find((f) => /(^|\/)index\.html$/.test(f))
+  expect(index, 'the website has an index').toBeTruthy()
+  expect(await siteZip.file(index).async('string')).toContain('Tidewater')
+
+  // PNG: one picture a page
+  await chooseFormat(panel, 'guidelines-png', 'Fieldwork')
+  const [pngs] = await Promise.all([page.waitForEvent('download', { timeout: 60_000 }), primaryButton(panel).click()])
+  expect(pngs.suggestedFilename()).toMatch(/^tidewater-brand-guidelines-42-fieldwork-png\.zip$/)
+  const pngZip = await zipOf(pngs)
+  expect(Object.keys(pngZip.files).filter((f) => /page-\d+\.png$/.test(f))).toHaveLength(bookPages)
+  expect(page.url()).not.toMatch(/\/plans/)
+})

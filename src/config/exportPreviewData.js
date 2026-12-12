@@ -5,7 +5,7 @@
 //   kind   which document the page belongs to: 'kit' | 'book' | 'guidelines'
 //   src1x  the picture at its own size; src2x the retina picture, or '' when there is none (srcSet is then left out)
 //   w, h   the picture's pixel size, so the box is reserved at the right aspect before it loads
-//   pro    true when the document is Pro in this theme and has no Free edition (themedFileIsPro: src/config/exportThemePicker.js)
+//   pro    true when the document is Pro in this theme and is not the free kit's book (themedFileIsPro: src/config/exportThemePicker.js)
 //
 // Today's pictures are the single-density rasters in public/export-themes, one or two per document.
 

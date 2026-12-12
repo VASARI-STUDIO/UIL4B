@@ -24,7 +24,7 @@ import { mockThemeApi, cleanHtml, printedDoc } from './export-theme-mock.js'
 import { DEFAULT_DESIGN } from '../../src/data/designDefaults.js'
 import { buildDesignSystemBook } from '../../src/utils/designSystemBook.js'
 import {
-  exportPanel, chooseTemplate, readTemplates, openDetails, typeRadio, categoryRadio, fileGroup, primaryButton, dockStatus, dockError,
+  exportPanel, chooseTemplate, readTemplates, openDetails, typeRadio, categoryRadio, fileGroup, primaryButton, dockStatus, dockError, toFileView,
 } from './export-rows.js'
 
 const WORKED_BOARD = '/create/palette?c=1F4B8E,2E7BB8,3FA9A0'
@@ -57,14 +57,14 @@ async function settled(page) {
   return panel
 }
 
-/** Choose a named theme in the grid under View templates (Studio is Pro in every row; Label and Swiss Field are the Free pair). */
-async function chooseTheme(panel, name) {
-  await chooseTemplate(panel, name)
-}
-
-/** Open from the app header's Export button. */
+/**
+ * Open from the app header's Export button. The popup opens on "Export your brand" (the four kits); "UI and code files" leads to the
+ * files this spec is about, so go there and wait for it to stop moving.
+ */
 async function openFromHeader(page) {
   await page.locator('.pnav-export').click()
+  const panel = await settled(page)
+  await toFileView(panel)
   return settled(page)
 }
 
@@ -104,14 +104,19 @@ async function showStock(panel) {
 //   - Open the Tint row on the default pick instead of Code > CSS: "the Tint tool row" fails.
 //   - Drop the open-on-arrival effect in ProjectExport.jsx: "the export route" fails.
 test.describe('every entry point opens the same popup', () => {
-  test('the header Export opens on a free Guidelines PDF, and reopens on the last pick', async ({ page }) => {
+  test('the header Export opens on the Guidelines PDF, and reopens on the last pick', async ({ page }) => {
     watch(page, 'a designer exporting from the header')
     await go(page, WORKED_BOARD)
-    let panel = await openFromHeader(page)
+    await page.locator('.pnav-export').click()
+    let panel = await settled(page)
+    await expect(panel.getByRole('heading', { level: 2 }), 'the header Export opens on the kits').toHaveText('Export your brand')
+    await toFileView(panel)
     await expect(panel.getByRole('heading', { level: 2 })).toHaveText('Export your design system')
-    // Signed out, the popup starts on a file Free can have: the guidelines as a PDF, in Foundry (its short Free edition).
-    expect(await shownPick(panel), 'a visitor starts on a file that is free').toEqual({ type: 'Branding', category: 'Guidelines', file: 'PDF' })
-    expect((await readTemplates(panel)).chosen, 'the templates grid is on a template with a Free edition').toEqual(['Foundry'])
+    // Signed out, the popup starts on the guidelines as a PDF, in Toolbook: the free kit is where a plan that is not Pro starts (defaultThemeId).
+    await panel.getByRole('button', { name: 'Brand kits', exact: true }).click()
+    await expect(panel.getByRole('heading', { level: 2 }), 'Brand kits comes back to the kits').toHaveText('Export your brand')
+    await toFileView(panel)
+    expect(await shownPick(panel), 'the files view starts on the style guide (the guidelines are the kits)').toMatchObject({ type: 'Branding', category: 'Style guide' })
     await expect(panel.getByRole('radiogroup', { name: 'Template' })).toHaveCount(0)
 
     await typeRadio(panel, 'Image').click()
@@ -131,8 +136,10 @@ test.describe('every entry point opens the same popup', () => {
       await expect(page.getByRole('heading', { level: 1, name: PROJECT_NAME })).toBeVisible()
       await page.locator(area).getByRole('button', { name: 'Export project', exact: true }).click()
       const panel = await settled(page)
+      await expect(panel.getByRole('heading', { level: 2 }), `from ${area}: the kits first`).toHaveText('Export your brand')
+      await toFileView(panel)
       await expect(panel.getByRole('heading', { level: 2 }), `from ${area}`).toHaveText(`Export ${PROJECT_NAME}`)
-      expect(await shownPick(panel), `from ${area}`).toEqual({ type: 'Branding', category: 'Guidelines', file: 'PDF' })
+      expect(await shownPick(panel), `from ${area}`).toMatchObject({ type: 'Branding', category: 'Style guide' })
       await panel.getByRole('button', { name: 'Close export' }).click()
       await expect(exportPanel(page)).toBeHidden()
     }
@@ -143,8 +150,10 @@ test.describe('every entry point opens the same popup', () => {
     await signIn(page, { plan: 'free', projects: [savedProject()] })
     await go(page, ROUTE)
     const panel = await settled(page)
+    await expect(panel.getByRole('heading', { level: 2 }), 'the kits first').toHaveText('Export your brand')
+    await toFileView(panel)
     await expect(panel.getByRole('heading', { level: 2 })).toHaveText(`Export ${PROJECT_NAME}`)
-    expect(await shownPick(panel)).toEqual({ type: 'Branding', category: 'Guidelines', file: 'PDF' })
+    expect(await shownPick(panel)).toMatchObject({ type: 'Branding', category: 'Style guide' })
 
     await panel.getByRole('button', { name: 'Close export' }).click()
     await expect(exportPanel(page)).toBeHidden()
@@ -172,7 +181,6 @@ test.describe('every entry point opens the same popup', () => {
 
 /** Every category the popup offers (a rail type, then a tab), with the clicks that reach it. */
 const CATEGORIES = [
-  { name: 'Guidelines', go: async (p) => { await typeRadio(p, 'Branding').click(); await categoryRadio(p, 'Guidelines').click() } },
   { name: 'Brand book', go: async (p) => { await typeRadio(p, 'Branding').click(); await categoryRadio(p, 'Brand book').click() } },
   { name: 'Style guide', go: async (p) => { await typeRadio(p, 'Branding').click(); await categoryRadio(p, 'Style guide').click() } },
   { name: 'UI kit', go: async (p) => { await typeRadio(p, 'UI').click(); await categoryRadio(p, 'UI kit').click() } },
@@ -267,7 +275,7 @@ for (const size of SIZES) {
 //   - Remove the scrollIntoView effect from ExportTabs in ExportNav.jsx: a later tab is chosen and stays off the right edge.
 test.describe('the tab bar at 320px', () => {
   test.use({ viewport: { width: 320, height: 700 } })
-  for (const [rail, name] of [['Branding', 'Guidelines'], ['Branding', 'Brand book'], ['Branding', 'Style guide'], ['UI', 'App-ready bundle'], ['Image', 'Book pages'], ['Code', 'Contrast']]) {
+  for (const [rail, name] of [['Branding', 'Brand book'], ['Branding', 'Style guide'], ['UI', 'App-ready bundle'], ['Image', 'Book pages'], ['Code', 'Contrast']]) {
     test(`free, ${name}: the chosen tab is in view and nothing scrolls the window sideways`, async ({ page }) => {
       watch(page, `a free account at 320px choosing ${name}`)
       await signIn(page, { plan: 'free' })
@@ -364,7 +372,7 @@ test.describe('the sizes the spec names', () => {
       for (const type of ['Branding', 'UI', 'Image', 'Code']) {
         expect(Math.round((await typeRadio(panel, type).boundingBox()).height), `${type} segment`).toBeGreaterThanOrEqual(44)
       }
-      for (const name of ['Guidelines', 'Brand book', 'Style guide']) {
+      for (const name of ['Brand book', 'Style guide']) {
         expect(Math.round((await categoryRadio(panel, name).boundingBox()).height), `${name} tab`).toBeGreaterThanOrEqual(44)
       }
       for (const category of CATEGORIES) {
@@ -575,7 +583,6 @@ const eventsNamed = (page, name) => page.evaluate((wanted) => (window.vaq || [])
 
 const PRO_CATEGORIES = [
   { name: 'Brand book', tab: 'Brand book, A4 pages, Pro', gate: 'design-system-book-export' },
-  { name: 'Guidelines', tab: 'Guidelines, Brand guidelines', gate: 'brand-guidelines-export' },
 ]
 
 // Criteria 8, 9, 10 and 12: Pro categories for a free account.
@@ -593,14 +600,15 @@ test.describe('Pro categories for a free account', () => {
       await go(page, WORKED_BOARD)
       const panel = await openFromHeader(page)
       await typeRadio(panel, 'Branding').click()
-      // The Brand book is Pro in every template, so its tab carries the tag. The guidelines are free in the Free pair's templates, so their tab does not: the template decides.
+      // The Brand book is Pro in every template, so its tab carries the tag. No guidelines template is free, so their tab carries it too.
       await expect(categoryRadio(panel, name)).toHaveAccessibleName(tab)
       await categoryRadio(panel, name).click()
+      // The guidelines open on Toolbook, the free kit, which exports; a Pro template (Presentation) is the one that is locked.
       if (name === 'Guidelines') {
-        // The guidelines open on Label, a Free template, so there is no lock yet; a Pro template is what locks them.
-        await expect(panel.locator('.xd-stage-pro')).toHaveCount(0)
-        await expect(primaryButton(panel)).toHaveText('Export PDF')
-        await chooseTheme(panel, 'Studio')
+        await expect(primaryButton(panel), 'the free kit exports').toHaveText('Export PDF')
+        await expect(panel.locator('.xd-stage-pro'), 'no lock on the free kit').toHaveCount(0)
+        await chooseTemplate(panel, 'Presentation')
+        await expect(primaryButton(panel)).toHaveText('Upgrade to Pro')
       }
       await expect(panel.locator('.xd-stage-pro')).toBeVisible()
       await expect(panel.locator('.xd-stage-pro')).toContainText('Pro')
@@ -647,8 +655,10 @@ test.describe('Pro categories for a free account', () => {
     await signIn(page, { plan: 'free', projects: [savedProject()] })
     await go(page, ROUTE)
     const panel = await settled(page)
-    // The dialog starts on a free file, so there is no offer until a Pro pick is made.
+    // The dialog opens on the kits, where Toolbook is free and exports; the Pro offer starts at the Brand book in the files view.
+    // The dialog starts on the guidelines in Toolbook, the free kit, so it exports; the Pro offer starts at the Brand book.
     await expect(primaryButton(panel)).toHaveText('Export PDF')
+    await toFileView(panel)
     await categoryRadio(panel, 'Brand book').click()
     await expect(primaryButton(panel)).toHaveText('Upgrade to Pro')
     await expect(dockStatus(panel)).toHaveText('Brand book PDF and HTML, light and dark. Included in Pro.')
@@ -669,7 +679,7 @@ test.describe('Pro categories for a free account', () => {
       // A free account opens on the free guidelines, which are sharp; the Brand book is the Pro file to compare.
       await categoryRadio(panel, 'Brand book').click()
       await showStock(panel)
-      await expect(panel.locator('.xd-box img').first()).toBeVisible()
+      await expect(panel.locator('.xd-box img, img[alt^="Your style guide"]').first()).toBeVisible()
       sharp[plan] = {
         filter: await panel.locator('.xd-box img').first().evaluate((el) => getComputedStyle(el).filter),
         marks: await panel.locator('.xd-box > .xd-mark').count(),
@@ -690,16 +700,18 @@ test.describe('a Pro account', () => {
     await signIn(page, { plan: 'pro' })
     await go(page, WORKED_BOARD)
     const panel = await openFromHeader(page)
-    for (const name of ['Brand book', 'Guidelines', 'Style guide']) {
+    for (const name of ['Brand book', 'Style guide']) {
       await expect(categoryRadio(panel, name)).not.toHaveAccessibleName(/, (Pro|free)$/)
     }
     await expect(panel.locator('.xd-stage-pro, .xd-pro')).toHaveCount(0)
     await showStock(panel)
-    await expect(panel.locator('.xd-box img').first()).toBeVisible()
+    await expect(panel.locator('.xd-box img, img[alt^="Your style guide"]').first()).toBeVisible()
     await expect(panel.locator('.xd-box.is-locked')).toHaveCount(0)
-    await expect(primaryButton(panel)).toHaveText('Export PDF')
+    await expect(primaryButton(panel)).toHaveText('Export style guide')
     // A Pro account is told what the file holds, not what the free tier lacks.
-    await expect(dockStatus(panel)).toHaveText(/^Included in Pro\. All \d+ pages\.$/)
+    await expect(dockStatus(panel)).toHaveText('Included in Pro.')
+    // The style guide has no template list; the brand book does, and a Pro account sees it with no Pro mark on any card.
+    await categoryRadio(panel, 'Brand book').click()
     const grid = await readTemplates(panel)
     expect(grid.pro, 'a Pro account sees one plain list, with no Pro mark on any card').toEqual([])
     expect(grid.chosen, 'and one template is chosen').toHaveLength(1)
@@ -759,6 +771,7 @@ test.describe('opening, closing and keyboard', () => {
     const opener = page.locator('.pnav-export')
     await opener.click()
     const panel = await settled(page)
+    await toFileView(panel)
     await categoryRadio(panel, 'Style guide').click()
     await takeDownload(page)
     await expect(primaryButton(panel)).toHaveText('Done')
@@ -830,6 +843,7 @@ test.describe('opening, closing and keyboard', () => {
       await opener.focus()
       await page.keyboard.press('Enter')
       const panel = await settled(page)
+      await toFileView(panel)
       await expect(panel.getByRole('heading', { level: 2 }), 'focus starts on the title').toBeFocused()
       if (way === 'Escape') await page.keyboard.press('Escape')
       else await panel.getByRole('button', { name: 'Close export' }).click()
@@ -872,6 +886,7 @@ test.describe('opening, closing and keyboard', () => {
     await page.locator('.pnav-export').focus()
     await page.keyboard.press('Enter')
     const panel = await settled(page)
+    await toFileView(panel)
     await typeRadio(panel, 'Branding').focus()
     await categoryRadio(panel, 'Brand book').focus()
     await page.keyboard.press('ArrowRight')
@@ -952,7 +967,7 @@ test.describe('what the popup remembers and says', () => {
     expect((await shownPick(panel)).file).toBe('JPEG')
     // A type opens on its first tab.
     await typeRadio(panel, 'Branding').click()
-    expect((await shownPick(panel)).category, 'back in Branding').toBe('Guidelines')
+    expect((await shownPick(panel)).category, 'back in Branding').toBe('Brand book')
   })
 
   test('PNG pages replace the layout tiles with "PNG pages use one layout.", and take no template', async ({ page }) => {
@@ -1048,6 +1063,8 @@ test.describe('the walkthrough and the way back from checkout', () => {
     await walkToSave(page)
     await expect(page).toHaveURL(/\/projects\/[a-z0-9]+\/export$/)
     const panel = await settled(page)
+    await expect(panel.getByRole('heading', { level: 2 }), 'the kits first').toHaveText('Export your brand')
+    await toFileView(panel)
     await expect(panel.getByRole('heading', { level: 2 })).toHaveText('Export Harbour Studio')
     const saved = await page.evaluate(() => Object.values(JSON.parse(localStorage.getItem('vs-projects') || '{}')).flat())
     expect(saved).toHaveLength(1)
@@ -1123,7 +1140,7 @@ test.describe('offline', () => {
     // Template pictures may still load lazily from this site; an export would call the API, a font host or Stripe.
     page.on('request', (req) => { if (/\/api\/|fonts\.|jsdelivr|stripe/.test(req.url())) sent.push(req.url()) })
 
-    for (const category of ['Guidelines', 'Brand book', 'UI kit'].map(categoryNamed)) {
+    for (const category of ['Brand book', 'UI kit'].map(categoryNamed)) {
       await category.go(panel)
       await primaryButton(panel).click()
       await expect(dockError(panel), `${category.name}: the offline line`).toContainText(/offline/i)

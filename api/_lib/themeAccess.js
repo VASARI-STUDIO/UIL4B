@@ -19,11 +19,14 @@
 //
 // THE FREE EDITION. A download (and only a download: the caller passes { freeEdition: true }) of the guidelines or the style guide of a
 // Pro theme by a plan that is not Pro is allowed as a shorter document: the verdict is then { ok: true, edition: 'free' }, and the route
-// draws at most FREE_EDITION_PAGES pages with the free credit on each (a guideline kit, api/_lib/exportThemes/v2, draws its own Free edition
-// instead, the pages in the kit's FREE list). The previews keep the plain verdict, except a guideline kit's guidelines, whose Free edition holds the pages they show.
+// draws at most FREE_EDITION_PAGES pages with the free credit on each. A guideline kit (a v2 theme, api/_lib/exportThemes/v2) has no
+// shorter edition: the free kit (FREE_KIT, or the `freeKit` option) answers { ok: true, edition: 'free' } and is drawn whole, with the
+// credit on every page, and every other guideline kit is pro_required for a plan that is not Pro.
+// A preview ({ preview: true }) is one page and never a download: a guideline kit's guidelines answer { ok: true } for any plan, because the
+// cover and palette it shows are all that page holds. Any other Pro theme keeps the plain verdict.
 // The UI kit and the book of a Pro theme stay Pro. A theme or row that is free already answers { ok: true } and is drawn whole.
 
-import { EXPORT_THEMES, isThemeExportPro, isThemeRowFormat, themeHasRow } from '../../src/data/exportThemes.js'
+import { EXPORT_THEMES, FREE_KIT, hasFreeEdition, isThemeExportPro, isThemeRowFormat, isV2ExportTheme, themeHasRow } from '../../src/data/exportThemes.js'
 import { EXPORT_FORMATS } from '../../src/config/exportFormats.js'
 
 const deny = (status, code) => ({ ok: false, status, code })
@@ -37,8 +40,10 @@ export const FREE_EDITION_PAGES = 7
  * @param plan  the plan planForUser returned for the verified account (only `id === 'pro'` is Pro)
  * @param ask   { theme, row, format }, as the request named them
  * @param opts  { freeEdition }: true only from the download route, which can draw the free edition
+ *              { preview }: true only from the live page preview
+ *              { freeKit }: the one guideline kit a plan that is not Pro may download (FREE_KIT by default; tests pass a real kit id)
  */
-export function assertThemeAccess(plan, { theme, row, format } = {}, { freeEdition = false } = {}) {
+export function assertThemeAccess(plan, { theme, row, format } = {}, { freeEdition = false, preview = false, freeKit = FREE_KIT } = {}) {
   const pro = plan !== null && typeof plan === 'object' && plan.id === 'pro'
 
   if (theme !== undefined || row !== undefined) {
@@ -46,6 +51,10 @@ export function assertThemeAccess(plan, { theme, row, format } = {}, { freeEditi
     if (typeof row !== 'string' || !themeHasRow(theme, row)) return deny(400, 'unknown_row')
     if (!isThemeRowFormat(row, format)) return deny(400, 'unknown_format')
     if (isThemeExportPro(row, theme) && !pro) {
+      if (isV2ExportTheme(theme)) {
+        if (preview === true) return { ok: true }
+        return freeEdition === true && hasFreeEdition(theme, row, freeKit) ? { ok: true, edition: 'free' } : deny(403, 'pro_required')
+      }
       return freeEdition === true && FREE_EDITION_ROWS.includes(row) ? { ok: true, edition: 'free' } : deny(403, 'pro_required')
     }
     return { ok: true }

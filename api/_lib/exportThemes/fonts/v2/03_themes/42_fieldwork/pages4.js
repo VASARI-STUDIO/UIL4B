@@ -1,4 +1,4 @@
-// Fieldwork part 3 (restyle 1 Dec): each page shows one real consultancy artefact. weights, proportion, system, palette, misuse, who.
+// Fieldwork part 3: each page shows one real consultancy artefact. weights, proportion, system, palette, misuse, who.
 // The helpers at the top (photo slot, latency heatmap, treemap, bars) are shared with pages5.js. All copy and readings sit in theme.brand (copy, artefact, material).
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -12,7 +12,7 @@ export const clauseBody = (P, o) => clause(P, o) + t(P, { x: o.x, y: o.y + 40, w
 export const fieldName = (theme, i) => theme.colours.find((c) => c.hex.toUpperCase() === fieldList()[i])?.name ?? `${theme.source ? SEC[i].split(" ")[0] : SEC[i]} field`;
 const num = (v, d = 0) => Number(v).toFixed(d);
 
-// ---- the photo slot: a framed placeholder until 05_board/16_kit_images_2026_12_01/42_fieldwork/<id>.webp exists, then the image
+// ---- the photo slot: a framed placeholder until <id>.webp exists in the kit's image folder, then the image
 const IMG_DIR = fileURLToPath(new URL('../../05_board/16_kit_images_2026_12_01/42_fieldwork/', import.meta.url));
 export function photoSlot(P, { x, y, w, h, id, field, label, desk }) {
   const file = IMG_DIR + id + '.webp';
@@ -180,10 +180,11 @@ export function proportion(theme, size, ctx) {
 
 // ---------------------------------------------------------------- system (4.2): the role tokens twice, as clauses: Light on Paper, Dark on Ink, with the parts that use them
 export function system(theme, size, ctx) {
-  const P = kit(theme, size, ctx, theme.ground), g = P.g, a4 = g.a4, R = theme.roles, K = theme.brand.copy.roles, pad = 24, rh = a4 ? 26 : 30, ph = a4 ? 464 : 552;
+  const P = kit(theme, size, ctx, theme.ground), g = P.g, a4 = g.a4, R = theme.roles, K = theme.brand.copy.roles, pad = 24, rh = (a4 ? 26 : 30) - (R.light.info ? 2 : 0), ph = a4 ? 464 : 552;
   const rows = [['surface', 'Surface', 'surface'], ['raised', 'Raised', 'raised'], ['sunken', 'Sunken', 'sunken'], ['text', 'Text', 'text'], ['textSoft', 'Text soft', 'text-soft'], ['quiet', 'Quiet', 'quiet'], ['border', 'Border', 'border'], ['focus', 'Focus', 'focus'], ['action', 'Action', 'action'], ['actionLabel', 'Action label', 'action-label'], ['success', 'Success', 'success'], ['warning', 'Warning', 'warning'], ['danger', 'Danger', 'danger']];
+  if (R.light.info) rows.push(['info', 'Info', 'info']);   // the person's own Information colour has a row; the rows tighten so the panel still holds them
   // R5c: every row carries a ratio. The three grounds are read against the text, every other role against the surface (borders, focus and action are 3:1 non-text), the action label on the action.
-  const against = { surface: 'text', raised: 'text', sunken: 'text', text: 'surface', textSoft: 'surface', quiet: 'surface', border: 'surface', focus: 'surface', action: 'surface', actionLabel: 'action', success: 'surface', warning: 'surface', danger: 'surface' };
+  const against = { surface: 'text', raised: 'text', sunken: 'text', text: 'surface', textSoft: 'surface', quiet: 'surface', border: 'surface', focus: 'surface', action: 'surface', actionLabel: 'action', success: 'surface', warning: 'surface', danger: 'surface', info: 'surface' };
   const vsText = new Set(['surface', 'raised', 'sunken']);
   let s = '';
   [['light', R.light], ['dark', R.dark]].forEach(([key, roles], i) => {
@@ -288,15 +289,19 @@ export function misuse(theme, size, ctx) {
     if (theme.source) { const sx = (!ok && ck.failScale) || 1, rot = (!ok && ck.failRot) || 0; mk = { w: Math.round(mh * sx), svg: `<div data-nocheck style="width:${mh}px;height:${mh}px;transform-origin:${sx > 1 ? '0' : '50%'} 50%;transform:rotate(${-rot}deg) scaleX(${sx})">${markFor(theme, mh, fg, `mc${Math.round(x)}${Math.round(y)}`)}</div>` }; }
     const { svg, w: bw } = mk;
     // R5f: the one Paper tile (2.4.3 allows Ink on Paper) is a pass on the page ground, with a hairline; every other tile is the field.
-    const onPaper = ok && ck.passOn === 'paper', Tt = onPaper ? tn(C.paper) : T;
-    let o = rect(P, { x, y, w, h, bg: onPaper ? C.paper : field, bd: onPaper ? 'hair' : null });
+    const onPaper = ok && ck.passOn === 'paper';
+    // a mark that would not show on the field (dark on dark) sits on the field's step 200 tint, else paper, else ink, so every mark shows
+    let tile = onPaper ? C.paper : field;
+    if (theme.source && !onPaper && contrast(fg, tile) < 3) tile = [ramp(field).steps.find((q) => q.step === 200).hex, C.paper, C.ink].find((c) => contrast(fg, c) >= 3) || tile;
+    const Tt = onPaper ? tn(C.paper) : tn(tile);
+    let o = rect(P, { x, y, w, h, bg: tile, bd: onPaper ? 'hair' : null });
     [[8, 8], [w - 17, 8], [8, h - 17], [w - 17, h - 17]].forEach(([cx, cy]) => { o += rect(P, { x: x + cx, y: y + cy + 4, w: 9, h: 1, bg: Tt.ink }) + rect(P, { x: x + cx + 4, y: y + cy, w: 1, h: 9, bg: Tt.ink }); });
     const my = y + (a4 ? 40 : 36);
     for (let k = 0; k <= 9; k++) o += rect(P, { x: x + 28, y: my + mh - (k * mh) / 9, w: k % 3 === 0 ? 8 : 4, h: 1, bg: Tt.ink });
     o += rect(P, { x: x + 52, y: my, w: bw, h: mh, html: svg });
     const vx = x + 24, vy = y + h - 56;
     o += t(P, { f: 'm', x: vx, y: vy, size: 12, wt: 400, c: Tt.ink, h: ok ? 'PASS' : 'FAIL' }) + t(P, { f: 'm', x: vx, y: vy + 20, size: 12, c: Tt.quiet, h: ok ? ck.pass : ck.fail });
-    if (!ok) o += hr(P, x + 52, my + mh + 8, bw, T.ink, 1).replace('class="a hl"', 'class="a hl" data-x="1"');
+    if (!ok) o += hr(P, x + 52, my + mh + 8, bw, Tt.ink, 1).replace('class="a hl"', 'class="a hl" data-x="1"');
     return o;
   };
   checks.forEach((ck, i) => {

@@ -1,4 +1,4 @@
-// buildSite(theme, { edition }) -> { html, files, zip, info }. Pure string work, no browser (SPEC 6.1).
+// buildSite(theme, { edition }) -> { html, files, zip, info }. Pure string work, no browser.
 // Pages come from pageFn exactly as buildDoc does it, so the Book and the site cannot drift.
 import { fontCss, pageFn } from '../doc.js';
 import { WIDE } from '../anatomy.js';
@@ -34,8 +34,9 @@ export function buildSite(theme, { edition = 'pro' } = {}) {
 
   // groups: Front, then the Book's sections the edition has
   const front = pl.pages.filter((p) => !p.secName);
+  // A kit may put its cover in section 1 (no front matter) or list a section 0 (Fieldwork's summary pages, front matter too): each page is listed once.
   const groups = [...(front.length ? [{ key: 'front', n: '', name: 'Front', pages: front, from: front[0].folio, to: front[front.length - 1].folio }] : []),
-    ...pl.sections.map((s) => ({ key: s.key, n: String(s.n).padStart(2, '0'), name: s.name, pages: pl.pages.filter((p) => p.secName && p.secN === s.n), from: s.from, to: s.to }))];
+    ...pl.sections.filter((s) => s.n).map((s) => ({ key: s.key, n: String(s.n).padStart(2, '0'), name: s.name, pages: pl.pages.filter((p) => p.secName && p.secN === s.n), from: s.from, to: s.to }))];
 
   const nums = groups.filter((g) => g.n).map((g) => Number(g.n)), first = plan('pro', theme).sections[0];
   const numbered = nums.length > 0 && first != null && nums[0] === Number(first.n) && nums.every((v, i) => v === nums[0] + i);
@@ -47,9 +48,11 @@ export function buildSite(theme, { edition = 'pro' } = {}) {
 <div class="railfoot"><a class="pill out dlk" href="#/downloads">Downloads</a><button class="tl" type="button" data-print>Print the guidelines</button></div></nav>`;
 
   const caption = (p) => (!numbered ? `<span>${esc(p.title)}</span>` : p.secNo ? `<span class="no">${p.secNo}</span><span>${esc(p.title)}</span>` : p.id.startsWith('open-') ? `<span class="no"></span><span>Section ${p.secN} of ${pl.sections.length}</span>` : `<span class="no">${p.folio}</span><span>${esc(p.title)}</span>`);
-  const indexHtml = `<div id="v-index"><h1 class="h1"><span>${esc(B.name)}</span><span>Visual guidelines</span></h1><p class="lb ver">${esc(B.version)}</p><p class="intro">Logo, colour and font files are under <a href="#/downloads">Downloads</a>. Print the guidelines for a PDF.</p>
-${groups.map((g) => `<section class="srow" aria-label="${esc(g.name)}"><div class="slab">${numbered ? `<span class="mono lb num">${g.n}</span>` : ''}<h2 class="sh"><a class="sname" href="#/${g.key}">${esc(g.name)}</a></h2><span class="lb rng">${folios(g)}</span></div>
-<div class="plates">${g.pages.filter((p) => !p.id.startsWith('open-')).map((p) => `<a class="plate" href="#/${g.key}/${p.id}" data-id="${p.id}" data-sec="${g.key}" aria-label="${esc(g.name)}: ${esc(p.title)}"><span class="pf"><span class="stage"></span></span><span class="hov"></span><span class="cap">${caption(p)}</span></a>`).join('')}</div></section>`).join('\n')}</div>`;
+  const coverG = groups.find((g) => g.pages.some((p) => p.id === 'cover'));
+  // The home page opens on the kit's own cover, drawn like a plate but full width; the cover is not repeated in its section's plates.
+  const indexHtml = `<div id="v-index"><h1 class="vh">${esc(B.name)} Visual guidelines</h1><a class="hero" href="#/${coverG.key}/cover" data-id="cover" aria-label="${esc(B.name)}: cover"><span class="hf"><span class="stage"></span></span></a>
+${groups.filter((g) => g.pages.some((p) => p.id !== 'cover')).map((g) => `<section class="srow" aria-label="${esc(g.name)}"><div class="slab">${numbered ? `<span class="mono lb num">${g.n}</span>` : ''}<h2 class="sh"><a class="sname" href="#/${g.key}">${esc(g.name)}</a></h2><span class="lb rng">${folios(g)}</span></div>
+<div class="plates">${g.pages.filter((p) => p.id !== 'cover' && !p.id.startsWith('open-')).map((p) => `<a class="plate" href="#/${g.key}/${p.id}" data-id="${p.id}" data-sec="${g.key}" aria-label="${esc(g.name)}: ${esc(p.title)}"><span class="pf"><span class="stage"></span></span><span class="hov"></span><span class="cap">${caption(p)}</span></a>`).join('')}</div></section>`).join('\n')}</div>`;
 
   const bookHtml = `<div id="book"><h1 class="vh">${esc(B.name)} Visual guidelines</h1>
 ${groups.map((g, gi) => g.pages.map((p) => {

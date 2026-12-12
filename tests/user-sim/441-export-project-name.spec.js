@@ -44,9 +44,9 @@ async function openFromAToolPage(page) {
 
 test.describe('the project name from a tool page', () => {
   test('(a) the live preview is asked for with the project name and the page carries it', async ({ page }) => {
-    watch(page, 'the guidelines preview from a tool page')
+    watch(page, 'the book preview from a tool page')
     const { panel, previews } = await openFromAToolPage(page)
-    await chooseFormat(panel, 'guidelines')
+    await chooseFormat(panel, 'book')
     const frame = panel.locator('.xd-box iframe')
     await expect(frame, 'the live page arrived').toBeVisible({ timeout: 15000 })
     expect(previews.length, 'a live page was asked for').toBeGreaterThan(0)

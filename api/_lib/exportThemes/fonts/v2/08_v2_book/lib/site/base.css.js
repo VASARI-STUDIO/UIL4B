@@ -1,4 +1,4 @@
-// The shared shell CSS of the Website format (SPEC 2, 3, 5). One file for every system: grid, plates, reader, rows, downloads, tokens.
+// The shared shell CSS of the Website format. One file for every system: grid, plates, reader, rows, downloads, tokens.
 // A system's own look comes from its site object (systems/<name>.js); this file is the neutral version of it.
 // Motion tokens (craft): one easing, 120/150/180/240/360 ms. Only transform and opacity move. No transition: all.
 // z-index scale: bar 10, scrim 15, rail sheet 20. Nothing else stacks.
@@ -71,15 +71,15 @@ body[data-v=index] #book,body[data-v=index] #v-dl,body[data-v=book] #v-index,bod
 .pgw[hidden],.endnav[hidden]{display:none}
 .h1{font:500 64px/68px var(--fd);letter-spacing:${d64}em}
 .h1 span{display:block}
-.ver{margin-top:16px}
-.intro{margin-top:8px;max-width:60ch;font:400 14px/20px var(--fb);color:var(--quiet)}
-.intro a{color:var(--ink)}
-.intro+.srow{margin-top:48px}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 
 /* index: the sheet */
 #v-index{--k:${(213.33 / 1280).toFixed(4)}}
 .srow{display:grid;grid-template-columns:clamp(224px,calc(15.4vw + 66px),320px) minmax(0,1fr);column-gap:32px;position:relative;padding-top:24px;margin-top:64px}
-.ver+.srow{margin-top:48px}
+.hero{display:block;margin:-48px -48px 0;text-decoration:none}
+.hf{display:block;position:relative;width:100%;aspect-ratio:16/9;overflow:hidden}
+.hf .stage{position:absolute;left:0;top:0;display:block;width:1280px;height:720px;transform:scale(var(--kh,1));transform-origin:0 0}
+.hero+.srow{margin-top:48px}
 .srow::before{content:"";position:absolute;left:0;right:0;top:0;height:1px;background:var(--hair);transform-origin:0 50%}
 .slab{display:flex;flex-direction:column;gap:8px;align-items:flex-start;container-type:inline-size;min-width:0}
 .slab .rng{white-space:nowrap}
@@ -217,7 +217,8 @@ body.nav #scrim{display:block}
 .h1{font-size:40px;line-height:44px}
 .sname{font-size:clamp(28px,8.6vw,36px);line-height:1.1;letter-spacing:${d32}em}
 .srow{margin-top:48px}
-.plates{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 12px}
+.plates{grid-template-columns:minmax(0,1fr);gap:20px}
+.hero{margin:-24px -16px 0}
 .fx{grid-template-columns:minmax(0,1fr) auto;gap:4px 16px}
 .fk{grid-column:1/-1}
 .fv{grid-template-columns:minmax(0,1fr)}

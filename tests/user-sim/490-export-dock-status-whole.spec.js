@@ -17,7 +17,7 @@
 import { test, expect } from './base.js'
 import { go, watch, signIn } from './helpers.js'
 import { DEFAULT_DESIGN } from '../../src/data/designDefaults.js'
-import { categoryRadio, chooseFormat, chooseTemplate, exportPanel, primaryButton, dockStatus } from './export-rows.js'
+import { PRO_TEMPLATE_LINE, chooseFormat, chooseTemplate, exportPanel, primaryButton, dockStatus, kitCard } from './export-rows.js'
 import { mockThemeApi } from './export-theme-mock.js'
 
 const ROUTE = '/projects/harbour/export'
@@ -99,11 +99,11 @@ for (const size of SIZES) {
 
     test('the Pro-template lock line is whole', async ({ page }) => {
       watch(page, `the Pro-template lock line at ${size.name}`)
-      const panel = await open(page, { plan: 'free', file: 'guidelines' })
+      const panel = await open(page, { plan: 'free', file: 'kit' })
       await chooseTemplate(panel, 'Keynote')
       await expect(primaryButton(panel)).toHaveText('Upgrade to Pro')
       const m = await measure(panel)
-      expect(m.text).toBe('Pro template. Free accounts get Label and Swiss Field in full, plus 7-page editions of Foundry, Fieldwork and Daybook.')
+      expect(m.text.trim()).toBe(PRO_TEMPLATE_LINE.kit)
       expectWhole(m, size, 'the lock line')
     })
 
@@ -135,9 +135,10 @@ for (const size of SIZES) {
       const panel = exportPanel(page)
       await expect(panel).toBeVisible({ timeout: 15000 })
       await panel.evaluate((el) => Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished)))
+      await chooseFormat(panel, 'kit')
       await expect(primaryButton(panel)).toHaveText('Log in to export')
       const m = await measure(panel)
-      expect(m.text).toContain('Log in to export the 7-page Free edition. Pro gets all')
+      expect(m.text).toContain('Free with an account.')
       expectWhole(m, size, 'the signed-out line')
     })
   })
@@ -168,21 +169,20 @@ test.describe('the wording the dock and the preview use for a Pro file', () => {
     watch(page, 'a Pro account’s line')
     const panel = await open(page, { plan: 'pro', file: 'kit' })
     await expect(dockStatus(panel)).toHaveText('Included in Pro. The zip holds 25 pages, a code package and an example app.')
-    await chooseFormat(panel, 'guidelines')
-    await expect(dockStatus(panel)).not.toContainText('watermark')
-    await expect(dockStatus(panel)).toHaveText(/^Included in Pro\. All \d+ pages\.$/)
   })
 
-  test('the brand book is a Pro file, not a Pro template, and its way out names the free default kit', async ({ page }) => {
+  test('the brand book is a Pro file, not a Pro template, and its way out names the free UI kit', async ({ page }) => {
     watch(page, 'the brand book')
     const panel = await open(page, { plan: 'free', file: 'book' })
     await expect(panel.getByText('Pro file: showing the sample.')).toBeVisible()
     await expect(panel.locator('.xd-stage-pro'), 'the stage badge names a Pro file too').toHaveText('Pro file')
     await expect(panel.getByText('Pro template: showing the sample.')).toHaveCount(0)
-    // The default a Free account opens the guidelines on is the kit the way out names.
-    await expect(panel.locator('.xd-wayout')).toHaveText('Export the Foundry guidelines instead')
+    // The book is free in no template, so the way out is the free start: the guidelines in the free kit, Toolbook (freeWayOut).
+    await expect(panel.locator('.xd-wayout')).toHaveText('Export the Toolbook guidelines instead')
     await panel.locator('.xd-wayout').click()
-    await expect(categoryRadio(panel, 'Guidelines')).toHaveAttribute('aria-selected', 'true')
-    await expect(panel.locator('.xd-wayout')).toHaveCount(0)
+    // The guidelines live in the kits menu, so the way out opens that menu on the free kit, not a file in the rail.
+    await expect(kitCard(panel, 'Toolbook'), 'the menu opens on the free kit').toHaveAttribute('aria-pressed', 'true')
+    await expect(kitCard(panel, 'Foundry'), 'a Pro kit is not the one picked').toHaveAttribute('aria-pressed', 'false')
+    await expect(panel.locator('.xd-wayout'), 'the way out is gone with the Pro file').toHaveCount(0)
   })
 })

@@ -10,9 +10,12 @@
 //     caller's (credential, revocation lookup)         500 / 503 { code: 'auth_unavailable' }
 //   a page, theme or brand outside the table           400 { code: 'unknown_theme' | 'unknown_page' | 'unknown_row' | ... }
 //   plan lookup failed                                 500, no page
-//   Free on a Pro template                             403 { error: 'pro_required', code: 'pro_required' }, no page
+//   Free on a Pro template (a guideline kit is not one:
+//     its cover and palette preview for any plan)      403 { error: 'pro_required', code: 'pro_required' }, no page
 //   Free on a free template                            200 { ok, html } with the Free watermark drawn into the page
 //   Pro                                                200 { ok, html }
+//   guideBook, guideSite (a kit's whole book or website): Free is refused (403 pro_required) on every kit but the free one, whose pages carry
+//     the "Made with UI L4B" credit; 200 { ok, html } plus, for the book, { count, ids, size: { w, h } }. A theme that is not a v2 kit is 400.
 //   over the per-account limit                         429 { code: 'rate_limited' } + Retry-After
 //
 // A preview is one page (or the book's first screen), never a download: no zip, no file name. Every response carries
@@ -20,8 +23,8 @@
 
 import { assertThemeAccess } from './themeAccess.js'
 import { isTokenRefusal, planOf } from './exportDocument.js'
-import { hasFreeEdition } from '../../src/data/exportThemes.js'
-import { MAX_THEME_BODY_CHARS, renderThemePage } from './exportThemeRoute.js'
+import { isV2ExportTheme, themeHasPage } from '../../src/data/exportThemes.js'
+import { MAX_THEME_BODY_CHARS, renderKitWhole, renderThemePage } from './exportThemeRoute.js'
 
 // One account's previews in a window. Pages already drawn are kept by the browser, so honest use stays well under this.
 export const PREVIEW_LIMIT = Object.freeze({ bucket: 'export-preview', limit: 120, windowMs: 10 * 60 * 1000 })
@@ -35,7 +38,13 @@ const PAGES = Object.freeze({
   guideCover: Object.freeze({ row: 'slides', format: 'pdf', kind: 'guidelines', engine: 'cover' }),
   guidePalette: Object.freeze({ row: 'slides', format: 'pdf', kind: 'guidelines', engine: 'palette' }),
   book: Object.freeze({ row: 'book', format: 'pdf', kind: 'book', engine: null }),
+  // A guideline kit drawn whole: the book (every page, one document) or the website. These are the kit's guidelines in full, so no plan
+  // gets one by being a preview: Free is let through for the free kit alone (assertThemeAccess with freeEdition), and refused on every other.
+  guideBook: Object.freeze({ row: 'slides', format: 'pdf', whole: 'book' }),
+  guideSite: Object.freeze({ row: 'slides', format: 'html', whole: 'site' }),
 })
+// The page shapes a whole book may be asked for. A4 landscape is not launched.
+const BOOK_SIZES = Object.freeze(['16x9', 'a4-portrait'])
 
 // The Free mark: a tiled diagonal line over the whole frame, drawn by the page's own CSS. The tile is a data: image, which the
 // print CSP allows, and the layer takes no pointer events.
@@ -91,8 +100,15 @@ export async function serveExportLivePreview(req, res, { verifyIdToken, readUser
     return res.status(500).json({ error: 'Could not check your plan' })
   }
 
-  // A theme with a Free edition of this row (the guideline kits) previews for any plan: its cover and palette are in that edition.
-  const verdict = assertThemeAccess(plan, { theme: body.theme, row: page.row, format: page.format }, { freeEdition: hasFreeEdition(body.theme, page.row) })
+  // A guideline kit's cover and palette preview for any plan, locked kits included: the Pro prompt shows the kit's own page.
+  if (page.whole && !isV2ExportTheme(body.theme)) return res.status(400).json({ error: 'Unknown preview', code: 'unknown_theme' })
+  const bookSize = body.size === undefined ? '16x9' : body.size
+  if (page.whole === 'book' && !(BOOK_SIZES.includes(bookSize) && themeHasPage(body.theme, bookSize))) {
+    return res.status(400).json({ error: 'Unknown page size', code: 'unknown_page' })
+  }
+  const verdict = page.whole
+    ? assertThemeAccess(plan, { theme: body.theme, row: page.row, format: page.format }, { freeEdition: true })
+    : assertThemeAccess(plan, { theme: body.theme, row: page.row, format: page.format }, { preview: true })
   if (!verdict.ok) {
     const error = verdict.code === 'pro_required' ? 'pro_required' : 'Unknown preview'
     return res.status(verdict.status).json({ error, code: verdict.code })
@@ -114,6 +130,21 @@ export async function serveExportLivePreview(req, res, { verifyIdToken, readUser
   } catch (e) {
     console.error('export preview: limiter failed', { name: e?.name })
     return res.status(500).json({ error: 'The preview could not be created', code: 'build_failed' })
+  }
+
+  if (page.whole) {
+    try {
+      const out = await renderKitWhole({ theme: body.theme, what: page.whole, design: brand.design, projectName: brand.name, size: bookSize, free }, engine)
+      if (typeof out.html !== 'string' || !out.html) throw new Error('empty document')
+      // The website carries its own credit line; the book carries it on each page. Neither takes the diagonal mark.
+      return res.status(200).json({ ok: true, ...out })
+    } catch (e) {
+      if (e && e.name === 'BrandInputError' && e.code === 'brand_input') {
+        return res.status(400).json({ error: 'That project could not be previewed', code: 'invalid_project' })
+      }
+      console.error('export preview: build failed', { theme: body.theme, page: body.page, name: e?.name })
+      return res.status(500).json({ error: 'The preview could not be created', code: 'build_failed' })
+    }
   }
 
   try {

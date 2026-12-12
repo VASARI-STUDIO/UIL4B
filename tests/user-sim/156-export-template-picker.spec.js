@@ -31,7 +31,8 @@ async function openProject(page, plan = 'free') {
 const step = (panel, name) => panel.getByRole('heading', { level: 3, name, exact: true })
 
 for (const plan of ['free', 'pro']) {
-  for (const file of ['kit', 'book', 'book-html', 'guidelines', 'guidelines-html']) {
+  // Guidelines are not files in this popup any more (they are made in the "Export your brand" menu).
+  for (const file of ['kit', 'book', 'book-html']) {
     test(`${plan}: ${file} offers View templates and has no Layout step or template tiles`, async ({ page }) => {
       watch(page, `a ${plan} account looking for a layout choice on ${file}`)
       const panel = await openProject(page, plan)
