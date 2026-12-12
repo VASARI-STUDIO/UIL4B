@@ -744,16 +744,22 @@ function AppHeader() {
       setMenu(null)
       requestOpen(id)
       const trigger = event.currentTarget
-      requestAnimationFrame(() => requestAnimationFrame(() => {
-        // The panel takes two frames to render. If the person has already moved
-        // on (a Tab into the panel), this late focus would yank them back to
-        // the first row and the Tab order would loop over the opening rows.
+      // The panel takes two frames to render, and longer when its lazy chunk has not loaded yet, so
+      // wait (up to about a second) for its rows. If the person has already moved on (a Tab into the
+      // panel), a late focus would yank them back to the first row and the Tab order would loop
+      // over the opening rows.
+      let frames = 0
+      const focusRows = () => {
         if (document.activeElement !== trigger) return
-        const items = megaItems()
-        const rows = items.filter((item) => item.hasAttribute('data-row-id'))
+        const rows = megaItems().filter((item) => item.hasAttribute('data-row-id'))
+        if (!rows.length) {
+          if (++frames < 60) requestAnimationFrame(focusRows)
+          return
+        }
         const target = event.key === 'ArrowDown' ? rows[0] : rows.at(-1)
         target?.focus()
-      }))
+      }
+      requestAnimationFrame(() => requestAnimationFrame(focusRows))
     }
   }
   const onMenuKeyDown = (event) => {
