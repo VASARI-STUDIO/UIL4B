@@ -29,7 +29,7 @@ const SURFACES = {
     title: 'Discover',
     hint: `${DISCOVER_LIVE} libraries open · ${DISCOVER_SOON} still being built`,
     liveHint: `${DISCOVER_LIVE} libraries open`,
-    gridTitle: 'Every library, and the community page.',
+    gridTitle: 'All libraries',
   },
   learn: {
     title: 'Learn',
@@ -186,7 +186,7 @@ function TodayCopy({ item }) {
           ? <path d="m5 12.5 4.5 4.5L19 7.5" />
           : <><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15V6a2 2 0 0 1 2-2h9" /></>}
       </svg>
-      <span aria-hidden="true">{copied ? 'Copied' : item.copy.label}</span>
+      <span className="srf-td-copy-label" aria-hidden="true">{copied ? 'Copied' : item.copy.label}</span>
     </button>
   )
 }
@@ -217,7 +217,7 @@ function TodayDiscover() {
 export default function SurfaceIndex({ surface }) {
   const s = SURFACES[surface] || SURFACES.discover
   const { isAdmin } = useIsAdmin()
-  const hint = isAdmin ? s.hint : (s.liveHint || s.hint)
+  const hint = isAdmin ? s.hint : (surface === 'discover' ? null : (s.liveHint || s.hint))
   useEffect(() => {
     if (surface === 'discover') readCommunitySubmissions()
   }, [surface])
@@ -234,7 +234,7 @@ export default function SurfaceIndex({ surface }) {
       <main id="main" className="srf-wrap" tabIndex={-1}>
         <header className="home-hero home-hero--surface srf-head">
           <h1 className="home-hero-h1 srf-h1">{s.title}</h1>
-          <p className="home-hero-hint srf-hint">{hint}</p>
+          {hint && <p className="home-hero-hint srf-hint">{hint}</p>}
         </header>
 
         {surface === 'learn' && (
@@ -250,7 +250,7 @@ export default function SurfaceIndex({ surface }) {
           <>
             <TodayDiscover />
             <section className="srf-sec" aria-labelledby="surface-grid-heading">
-              <h2 className="srf-h2 srf-h2--q srf-h2--lib" id="surface-grid-heading">{s.gridTitle}</h2>
+              <h2 className="srf-tt" id="surface-grid-heading">{s.gridTitle}</h2>
               <div className="srf-after">
                 <div className="srf-row1">
                   <Door

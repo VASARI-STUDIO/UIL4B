@@ -130,16 +130,18 @@
 .srf .srf-door--today { border-radius: 16px; }
 /* Copy from the tile (audit DS2). Over the plate's top-left, so the tile keeps its size; a mouse sees it on
    hover and focus, touch and pen always see it, at 44px. The stretched Open link sits under it. */
-.srf .srf-td-copy { position: absolute; top: 12px; left: 12px; z-index: 4; display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 10px; border: 0; border-radius: 999px; background: rgba(6, 6, 7, .72); color: #EFEEEA; font: inherit; font-size: calc(13px * var(--ws-t,1)); font-weight: 560; line-height: 1; cursor: pointer; transition: opacity 150ms ease, background-color 150ms ease, transform 120ms var(--srf-ease); }
+.srf .srf-td-copy { position: absolute; top: 8px; left: 8px; z-index: 4; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 32px; min-height: 32px; padding: 0 8px; border: 0; border-radius: 999px; background: rgba(6, 6, 7, .72); color: #EFEEEA; font: inherit; font-size: calc(13px * var(--ws-t,1)); font-weight: 560; line-height: 1; cursor: pointer; transition: opacity 150ms ease, background-color 150ms ease, transform 120ms var(--srf-ease); }
 .srf .srf-td-copy::after { content: ''; position: absolute; inset: -6px; }
 .srf .srf-td-copy:active { transform: scale(.97); }
 .srf .srf-td-copy:focus-visible { outline: 2px solid #EFEEEA; outline-offset: 2px; box-shadow: 0 0 0 4px #060607; }
 .srf .srf-td-copy.is-copied { background: rgba(6, 6, 7, .9); }
-@media (pointer: coarse) { .srf .srf-td-copy { min-height: 44px; padding: 0 14px; top: 8px; left: 8px; } }
+.srf .srf-td-copy-label { display: none; white-space: nowrap; }
+.srf .srf-td-copy.is-copied .srf-td-copy-label { display: inline; }
 @media (hover: hover) and (pointer: fine) {
   .srf .srf-td-copy { opacity: 0; }
   .srf .srf-door--today:hover .srf-td-copy, .srf .srf-td-copy:focus-visible, .srf .srf-td-copy.is-copied { opacity: 1; }
   .srf .srf-td-copy:hover { background: rgba(6, 6, 7, .9); }
+  .srf .srf-td-copy:hover .srf-td-copy-label, .srf .srf-td-copy:focus-visible .srf-td-copy-label { display: inline; }
 }
 html[data-reduced-motion="true"] .srf .srf-td-copy { transition: none; }
 .srf .srf-door--today .srf-plate { height: auto; aspect-ratio: 4 / 3; }
