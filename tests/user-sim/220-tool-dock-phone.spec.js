@@ -47,7 +47,7 @@ const TOOLS = [
   { route: '/create/tint', title: 'Tint', primary: /^Copy or save/, field: (page) => page.getByRole('textbox', { name: 'Base colour 1 hex' }) },
   { route: '/create/contrast', title: 'Contrast Checker', primary: /^Copy/, field: (page) => page.locator('.cc-hex-input').first() },
   { route: '/create/aspect-ratio', title: 'Aspect & Resolution', primary: /^Copy size/, field: (page) => page.getByRole('spinbutton', { name: 'Known width in pixels' }) },
-  { route: '/create/alt-text', title: 'Alt Text Generator', primary: /^Add images/, field: (page) => page.locator('.alt-field').first() },
+  { route: '/create/alt-text', title: 'Alt Text Generator', primary: /^Add images/, dropBoxPrimaryFrom: 768, field: (page) => page.locator('.alt-field').first() },
   { route: '/create/semantic-color', title: 'Semantic Colour', primary: /^Copy /, field: null },
   { route: '/create/type-scale', title: 'Type Scale', primary: /^Copy CSS/, dockControls: [/Scale, families and fine tuning/, /^Save to a project/, /^Copy CSS/], open: (page) => page.getByRole('button', { name: /Scale, families and fine tuning/ }).tap(), field: (page) => page.locator('#tsc-sample') },
 ]
@@ -328,7 +328,11 @@ for (const width of [768, 1440]) {
       await page.setViewportSize({ width, height: 900 })
       await go(page, tool.route)
       await expect(page.getByRole('heading', { level: 1, name: tool.title })).toBeAttached()
-      await expect(toolbar(page).getByRole('button', { name: tool.primary }).first()).toBeVisible()
+      if (tool.dropBoxPrimaryFrom && width >= tool.dropBoxPrimaryFrom) {
+        // Alt Text, empty: the one Add images is the drop box (b786c64d1).
+        await expect(page.getByRole('button', { name: /^Drop images here/ })).toBeVisible()
+        await expect(toolbar(page).getByRole('button', { name: tool.primary }), 'a second Add images in the toolbar').toHaveCount(0)
+      } else await expect(toolbar(page).getByRole('button', { name: tool.primary }).first()).toBeVisible()
       await expect(dock(page), `a dock at ${width}px`).toHaveCount(0)
       await expect(page.locator('html')).not.toHaveClass(/has-tool-dock/)
       await expect(page.locator('.tl')).not.toHaveClass(/tl--docked/)

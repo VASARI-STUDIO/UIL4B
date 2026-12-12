@@ -68,7 +68,7 @@ const TOOLS = [
   // primary; /seo's three tools are tabs under the toolbar, so its row is the
   // back button and the name.
   { route: '/create/file-converter', title: 'File Converter', actions: ['Open the 3D Model Converter'] },
-  { route: '/create/alt-text', title: 'Alt Text Generator', actions: [], primary: /^Add images/, phoneDock: true },
+  { route: '/create/alt-text', title: 'Alt Text Generator', actions: [], primary: /^Add images/, phoneDock: true, dropBoxPrimaryFrom: 768 },
   { route: '/create/auto-builder', title: 'Brand Starter', actions: [] },
   { route: '/create/3d-converter', title: '3D Model Converter', actions: ['For Blender', 'Open a file'] },
   { route: '/seo', title: 'Meta & SERP Inspector', actions: [], minChildren: 2 },
@@ -199,7 +199,13 @@ for (const tool of TOOLS) {
         if (tool.primary && width >= (tool.primaryFrom || 0)) {
           const layoutDock = (Boolean(tool.phoneDock) || tool.route === '/create/type-scale') && width < 768
           const docked = layoutDock || width < (tool.primaryDockedBelow || 0)
-          await expect(docked
+          // Alt Text, empty, from 768: the one Add images is the drop box, and
+          // the toolbar has none (b786c64d1, "one Add images").
+          const inDropBox = Boolean(tool.dropBoxPrimaryFrom) && width >= tool.dropBoxPrimaryFrom
+          if (inDropBox) {
+            await expect(page.getByRole('button', { name: /^Drop images here/ })).toBeVisible()
+            await expect(bar.getByRole('button', { name: tool.primary }), `${width}px: a second Add images in the toolbar`).toHaveCount(0)
+          } else await expect(docked
             ? page.locator('[data-tl-dock]').getByRole('button', { name: tool.primary })
             : bar.getByRole('button', { name: tool.primary })).toBeVisible()
           if (docked) await expect(bar.getByRole('button', { name: tool.primary }), `${width}px: the primary is in the dock, not also on the row`).toHaveCount(0)
