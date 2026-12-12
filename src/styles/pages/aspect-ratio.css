@@ -340,7 +340,7 @@
 @media (max-width: 767px) {
   .arc-page .tl-grid { display: flex; flex-direction: column; gap: var(--tl-gap); }
   .arc-page .arc-main { display: contents; }
-  .arc-page .arc-stage { order: 0; }
+  .arc-page .arc-stage { order: 0; align-self: stretch; width: auto; max-width: none; }
   .arc-page .arc-panel { order: 1; }
   .arc-page .rc-out { order: 2; }
   .arc-page .rc-vis-stage { min-height: 160px; }
