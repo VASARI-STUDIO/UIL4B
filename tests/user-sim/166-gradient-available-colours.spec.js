@@ -12,7 +12,7 @@ import { openRandomSettings } from './gradient-controls.js'
 // starter with the same hex is dropped). The palette chips and the shade chips are one
 // roving tab stop: Left, Right, Home and End cross both groups. With every colour
 // locked the status line reads "Every colour is locked"; any lock change clears a
-// stale pick sentence. Each stop row names its colour ("Primary 500", "Custom").
+// stale pick sentence. Each stop row names its colour ("Primary 500"), or its place (Start, Mid, End) when it is no palette colour.
 //
 // Expected names, copy and orders are hand-checked, not read back from the code.
 //
@@ -221,8 +221,8 @@ test.describe('Palette row · the shades line shows only while the ramp is curre
       await expect(paletteChips(page)).toHaveCount(8)
       await expect(page.locator('.grd-shades')).toHaveCount(0)
       await expect(page.getByRole('group', { name: /shades$/ })).toHaveCount(0)
-      // A shade of some other colour is not named: a stop on one reads Custom.
-      await expect(roleOf(page, 1)).toHaveText('Custom')
+      // A shade of some other colour is not named: a stop on one reads its place, Start, Mid or End.
+      await expect(roleOf(page, 1)).toHaveText('Start')
     })
   }
 })
@@ -235,7 +235,7 @@ test.describe('Palette row · pressing a chip', () => {
     await seed(page, { colors: THIRTEEN, tints: current(THIRTEEN) })
     await open(page)
     await expect(hexOf(page, 1)).toHaveText(SEED_STOPS[0])
-    await expect(roleOf(page, 1)).toHaveText('Custom')
+    await expect(roleOf(page, 1)).toHaveText('Start')
     const secondary = chip(page, 'Secondary 500')
     await expect(secondary).toHaveAttribute('aria-pressed', 'false')
 
@@ -249,7 +249,7 @@ test.describe('Palette row · pressing a chip', () => {
     expect(await targetOf(page), 'and the target moved on').toEqual([2])
     await expect(hexOf(page, 2)).toHaveText(SEED_STOPS[1])
     await expect(hexOf(page, 3)).toHaveText(SEED_STOPS[2])
-    await expect(roleOf(page, 2)).toHaveText('Custom')
+    await expect(roleOf(page, 2)).toHaveText('Mid')
   })
 
   test('goes to whichever stop is selected, and a shade names its step', async ({ page }) => {
@@ -325,7 +325,7 @@ test.describe('Stop rows · role and shade', () => {
     await expect(row1).toHaveAccessibleDescription('Secondary 500')
     const row2 = stopSelect(page, 2)
     await expect(row2).toHaveAccessibleName('Select stop 2, #27348B')
-    await expect(row2).toHaveAccessibleDescription('Custom')
+    await expect(row2).toHaveAccessibleDescription('Mid')
   })
 
   test('a near miss of a palette colour reads Custom, not the colour it is close to', async ({ page }) => {
@@ -340,7 +340,7 @@ test.describe('Stop rows · role and shade', () => {
     await hex.fill('#2F6BFE')
     await hex.press('Enter')
     await expect(hexOf(page, 1)).toHaveText('#2F6BFE')
-    await expect(roleOf(page, 1)).toHaveText('Custom')
+    await expect(roleOf(page, 1)).toHaveText('Start')
   })
 })
 
@@ -533,7 +533,7 @@ test.describe('Palette row · announcing a pick', () => {
     await hex.fill('#112233')
     await hex.press('Enter')
     await expect(hexOf(page, 1)).toHaveText('#112233')
-    await expect(roleOf(page, 1)).toHaveText('Custom')
+    await expect(roleOf(page, 1)).toHaveText('Start')
     await expect(status).toHaveText('Paints stop 1')
 
     await secondary.click()
