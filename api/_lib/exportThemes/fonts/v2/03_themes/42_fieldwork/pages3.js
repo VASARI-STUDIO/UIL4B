@@ -64,7 +64,7 @@ export function proportion(theme, size, ctx) {
 
 // ---------------------------------------------------------------- scale: nine roles. A Lilac panel for Divider and Reading, a ruled list for the other seven (clause 5.2.n, sample, spec in mono).
 export function scale(theme, size, ctx) {
-  const P = kit(theme, size, ctx, theme.ground), g = P.g, a4 = g.a4, U = theme.uiType, small = U.filter((u) => u.size <= 48), big = U.filter((u) => u.size > 48);
+  const P = kit(theme, size, ctx, theme.ground), g = P.g, a4 = g.a4, U = theme.uiType, isBig = (u) => u.name === 'Divider' || u.name === 'Reading', small = U.filter((u) => !isBig(u)), big = U.filter(isBig);
   // R5d: nine roles. Divider (144) and Reading (96) are set in a Lilac panel (left on 16:9, under the list on A4); the other seven are a ruled list.
   const pitch = a4 ? 80 : 72, T = tn(C.lilac), spec = (u) => `${u.name} ${u.size} / ${u.line} / ${u.weight}`;
   let s = '';
@@ -78,13 +78,14 @@ export function scale(theme, size, ctx) {
     s += t(P, { f: u.f || 'b', x, y: y + 48 + (a4 ? 144 - u.size : 0), w, size: fitSz(u, w), line: Math.ceil(fitSz(u, w) * 1.2), wt: u.weight, ls: u.ls ?? 0, cls: 'ladder', c: T.ink, h: u.sample });
     s += t(P, { x, y: y + 48 + (a4 ? 177 : Math.ceil(u.size * 1.2) + 4), w, size: 12, line: 16, c: T.ink, h: u.use });
   });
-  s += t(P, { x: px + 24, y: py + ph - 48, w: pw - 48, size: g.body.size, line: 24, c: T.ink, h: theme.rules.say.scale });
+  s += t(P, { x: px + 24, y: py + ph - 48, w: pw - 48, size: g.body.size, line: 24, c: T.ink, h: U.some((u) => u.draw !== undefined) ? `The scale is ${[...new Set(U.map((u) => u.size))].sort((a, b) => b - a).join(', ').replace(/, (\d+)$/, ' and $1')}.` : theme.rules.say.scale });
   const rx = a4 ? g.col(0) : g.col(4), rw = a4 ? g.inner : g.right - rx, sx = a4 ? g.col(1) : g.col(5), sw = a4 ? 360 : g.span(4), cx = a4 ? g.col(4) : g.col(9), cw = a4 ? 226 : g.span(3);
   small.forEach((u, i) => {
     const y = 96 + i * pitch;
     s += hr(P, rx, y, rw, 'ink') + t(P, { f: 'm', x: rx, y: y + 12, size: 12, c: 'quiet', h: `${ctx.secNo}.${i + 3}` });
-    s += rect(P, { x: rx, y: y + 32, w: 8, h: Math.round(u.size / 2), bg: C.ink });
-    s += t(P, { f: u.f || 'b', x: sx, y: y + 12, w: sw, size: fitSz(u, sw), line: u.line, wt: u.weight, ls: u.ls ?? 0, cls: 'ladder', c: 'ink', h: u.sample });
+    const dz = u.draw ?? u.size, dl = u.drawLine ?? u.line;
+    s += rect(P, { x: rx, y: y + 32, w: 8, h: Math.round(dz / 2), bg: C.ink });
+    s += t(P, { f: u.f || 'b', x: sx, y: y + 12, w: sw, size: fitSz({ ...u, size: dz }, sw), line: dl, wt: u.weight, ls: u.ls ?? 0, cls: 'ladder', c: 'ink', h: u.sample });
     s += t(P, { f: 'm', x: cx, y: y + 12, w: cw, size: 12, c: 'ink', h: spec(u) }) + t(P, { x: cx, y: y + 32, w: cw, size: 12, c: 'quiet', h: u.use });
   });
   s += hr(P, rx, 96 + pitch * small.length, rw, 'ink');

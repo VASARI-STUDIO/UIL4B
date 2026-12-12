@@ -218,8 +218,8 @@ export function siteBrand(brand) {
   return { ...brand, name: SITE_NAME, logo: { ...brand.logo, showcase: { ...brand.logo.showcase, wordmark: SITE_NAME } } }
 }
 
-// A guideline kit's guidelines: the book as a print document, or its website (index.html and assets/) as a zip. The Free edition
-// (fewer pages, the credit on each) is the kit's own, so the engine's page cap and credit plate are not applied over it.
+// A guideline kit's guidelines: the book as a print document, or its website (index.html and assets/) as a zip. `free` (the free kit
+// for a plan that is not Pro) draws every page with the credit on each, so the engine's page cap and credit plate are not applied over it.
 async function v2Export(E, { theme, format, design, page, brand, free, dir }) {
   const { renderV2Export } = await v2Kits()
   if (format === 'pdf') return { html: withCsp((await renderV2Export({ theme, format, brand, design, page, free })).html) }
@@ -291,6 +291,23 @@ export async function renderThemePage({ theme, kind, page, size, design, project
   return { html: withCsp(pagesDoc(E, T, ctx, kind, true, page)) }
 }
 
+/**
+ * A guideline kit drawn whole for the menu's own frames: 'book' is every page as one script-free document with its page count, ids and
+ * size; 'site' is the kit's website as one self-contained page (it has its own script and CSP). The caller has already checked the plan.
+ */
+export async function renderKitWhole({ theme, what, design, projectName, size, free = false }, engine) {
+  const E = engine || await loadEngine()
+  const brand = E.projectToBrand({ design, projectName })
+  const { renderV2Book, renderV2SitePreview } = await v2Kits()
+  if (what === 'book') {
+    const b = await renderV2Book({ theme, brand, design, page: size, free })
+    return { html: withCsp(b.html), count: b.count, ids: b.ids, size: b.size }
+  }
+  const site = await renderV2SitePreview({ theme, brand: siteBrand(brand), design, free })
+  if (!site) throw new Error('no website for this kit')
+  return { html: site.html }
+}
+
 const safePath = (p) => (typeof p === 'string' && /^[A-Za-z0-9_.[\]-]{1,120}$/.test(p) ? p : undefined)
 
 /**
@@ -330,13 +347,14 @@ function thrownAt(e) {
 }
 
 /**
- * @param ctx { body, decoded, plan, consume?, engine? }  the session and plan are already checked by the caller
+ * @param ctx { body, decoded, plan, consume?, engine?, freeKit? }  the session and plan are already checked by the caller; freeKit is
+ *            the one guideline kit a plan that is not Pro may download (FREE_KIT by default, a test passes its own)
  */
-export async function serveThemeExport(req, res, { body, decoded, plan, consume, engine }) {
+export async function serveThemeExport(req, res, { body, decoded, plan, consume, engine, freeKit }) {
   const { theme, row, format } = body
   const problem = themeRequestProblem(body)
   if (problem) return res.status(400).json(problem)
-  const access = assertThemeAccess(plan, { theme, row, format }, { freeEdition: true })
+  const access = assertThemeAccess(plan, { theme, row, format }, { freeEdition: true, ...(freeKit === undefined ? {} : { freeKit }) })
   if (!access.ok) {
     return res.status(access.status).json(access.code === 'pro_required'
       ? { error: 'Pro plan required', code: 'pro_required', row, theme }

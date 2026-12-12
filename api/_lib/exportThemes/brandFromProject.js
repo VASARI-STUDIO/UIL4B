@@ -184,6 +184,22 @@ function uiBlock(light, dark) {
   };
 }
 
+// The code tokens (ui.type) follow the project's own scale: each UI role takes the ladder step it sits on, in whole px and never
+// under 12, so the CSS and JSON in the download match the sizes the user set rather than a house default.
+const UI_STEPS = [['caption', 7, 'body', 400, 'Captions and small notes'], ['label', 6, 'body', 500, 'Labels and table heads'],
+  ['body', 5, 'body', 400, 'Running text'], ['control', 5, 'body', 500, 'Buttons and inputs'],
+  ['title-s', 3, 'display', 0, 'Titles on cards and dialogs'], ['title', 2, 'display', 0, 'Screen titles'], ['headline', 1, 'display', 0, 'The largest screen heading']];
+export function uiTypeFrom(d, faces, ts = {}) {
+  const lad = typeLadder(d).map((x) => x.px), body = clamp(d.lineHeight, 1.2, 1.8);
+  return UI_STEPS.map(([token, step, face, want, use]) => {
+    const size = Math.round(clamp(lad[step], 12, 120)), lead = face === 'display' ? 1.15 : body;
+    const weight = nearest(faces[face].weights, face === 'display' ? d.headingWeight : (want === 500 ? 500 : d.bodyWeight));
+    // the project's letter spacing, in em as the Type Scale tool saves it
+    const em = Number(face === 'display' ? ts.headingSpacing : ts.bodySpacing);
+    return { token, face, size, line: Math.round(size * lead), weight, use, tracking: Number.isFinite(em) ? Math.round(clamp(em, -0.1, 0.3) * 1000) / 1000 : 0 };
+  });
+}
+
 function typeBlock(d, faces) {
   const lad = typeLadder(d).map((x) => x.px);
   const fw = (face, want) => nearest(faces[face].weights, want);
@@ -229,7 +245,7 @@ const cleanDesign = (design) => { const d = plain(design), p = plain(d.palette);
 // What the project has said about itself (design.identity, the name and description the UI kit is personalised with), trimmed. Anything it
 // has not said stays the skeleton's example copy.
 const said = (v, max) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, max) : '');
-const ownWords = (design) => { const i = plain(design.identity); return { name: said(i.name, 120), description: said(i.description, 280) }; };
+const ownWords = (design) => { const i = plain(design.identity); return { name: said(i.name, 120), line: said(i.line, 60), description: said(i.description, 280) }; };
 // The project's name; its identity name when the project has none; the example name when there is neither.
 const ownName = (projectName, own) => { const w = wordmarkOf(projectName); return w === 'Your brand' ? wordmarkOf(own.name) : w; };
 
@@ -261,7 +277,7 @@ function build({ design: rawDesign, projectName, date }) {
   const a = actionStates(prim, [canvas, ink, '#FFFFFF', '#000000']);
   const cw = (name, ground, mark = name) => ({ name, ground, ...Object.fromEntries(DETAIL_KEYS.map((k) => [k, name])), sign: mark, tile: mark, tileInk: onGround(mark) });
   const brand = {
-    ...skeleton(word, date), ...(own.description ? { description: own.description, product: own.description } : null), slug: slugOf(word), colours, tones: [], pairs,
+    ...skeleton(word, date), ...(own.description ? { description: own.description, product: own.description } : null), ...(own.line ? { lines: { ...skeleton(word, date).lines, primary: own.line } } : null), slug: slugOf(word), colours, tones: [], pairs,
     fonts: faces, type: typeBlock(d, faces),
     logo: {
       idea: 'Write this in your own words.',
@@ -273,7 +289,7 @@ function build({ design: rawDesign, projectName, date }) {
       when: Object.fromEntries(['colour', 'mono-dark', 'mono-light', 'reversed', 'horizontal', 'stacked', 'symbol'].map((k) => [k, 'Say where this version goes.'])),
     },
     // infoOwn: the design picked its own information colour, so a theme's house info tone (meta.statusTones) must not replace it
-    ui: { ...uiBlock(light, dark), infoOwn: !!ownInfo(design) },
+    ui: { ...uiBlock(light, dark), type: uiTypeFrom(d, faces, plain(design.typeScale)), infoOwn: !!ownInfo(design) },
   };
   return brand;
 }
@@ -287,7 +303,7 @@ export function projectToBrand(input) {
     // The brand paths the project wrote itself: the slot edition prints these as written and boxes only the rest (applyPlaceholders).
     // Not part of the brand data (whose shape is closed), so it is set after the check and kept out of enumeration.
     const own = ownWords(cleanDesign(design));
-    const ownCopy = [...(brand.name !== 'Your brand' ? ['name'] : []), ...(own.description ? ['description', 'product'] : [])];
+    const ownCopy = [...(brand.name !== 'Your brand' ? ['name'] : []), ...(own.description ? ['description', 'product'] : []), ...(own.line ? ['lines.primary'] : [])];
     Object.defineProperty(brand, 'ownCopy', { value: Object.freeze(ownCopy), enumerable: false })
     return brand;
   } catch (e) {

@@ -1,9 +1,9 @@
 // Daybook, batch P2 (Pro pages): type-roles, space, misuse, allergens. Each page branches on theme.source: a customer's book prints its own name, colours
-// and mark, with neutral slots in place of Cold Prove's bakery sample (BUILD_SPEC section 8). Four type sizes a page at most (48, 24, 16, 13).
+// and mark, with neutral slots in place of Cold Prove's bakery sample. Four type sizes a page at most (48, 24, 16, 13).
 // Mono only on a literal value (a time, hex, ratio or size); every word beside it is Instrument Sans. Four layout families, none shared with P1 or the Free pages:
 // type-roles is one shelf label with its specs run out to the right edge, space is a dimensioned drawing, misuse is six drawn specimens with the right shape
 // ghosted behind each wrong one, allergens is a ledger with column strips (a tick, a ring, or nothing).
-import { t, frame, page, C, TAG_W, sv, demo, ratio, rect, esc, textOn, contrast, mix, num, lab } from './tokens.js';
+import { t, frame, page, C, TAG_W, sv, demo, ratio, rect, esc, textOn, contrast, mix, num, lab, onGround, inkOn } from './tokens.js';
 import { ico, ALLERGENS } from './pages1.js';
 import { cpMark, MARK_D } from './pages3.js';
 import { normalise } from '../../08_v2_book/lib/brand/palette.js';
@@ -14,7 +14,7 @@ const NEUTRAL = { 'type-roles': 'Type, set as it is used', space: 'Space around 
 const title = (th, id) => (th.source ? NEUTRAL[id] : TITLES[id]);
 // Anybody 800 at the wide cut runs about 44 px a character: a rough count of the lines a headline takes in w px
 const est = (s, w, k = 44) => { let n = 1, cur = 0; for (const word of s.split(' ')) { const l = (cur ? cur + 1 : 0) + word.length; if (cur && l * k > w) { n++; cur = word.length; } else cur = l; } return n; };
-const head = (P, th, id, w) => t(P, { f: 'd', x: P.g.margin, y: 56, w, size: 48, line: 52, c: C.rye, h: title(th, id) });
+const head = (P, th, id, w) => t(P, { f: 'd', x: P.g.margin, y: 56, w, size: 48, line: 52, c: P.ground === C.rye ? inkOn(C.rye) : C.rye, h: title(th, id) });
 const sentences = (s, max) => { const parts = String(s).match(/[^.!?]+[.!?]+/g) || [String(s)]; let out = ''; for (const p of parts) { if (out && (out + p).length > max) break; out += p; } return out.trim(); };
 const pal = (th) => normalise(th.colours);
 const fam = (css) => String(css).split(',')[0].replace(/['"]/g, '').trim();
@@ -30,7 +30,7 @@ const markW = (th, h) => (th.source ? h : h * 3);
 export const typeRoles = page((P, g, ctx, th) => {
   const a4 = g.a4, br = !!th.source, m = g.margin;
   const dF = fam(th.fonts.display), bF = fam(th.fonts.body), dW = String(th.type.displayWeight || 800), tu = th.brand.typeUse || {};
-  const cp = br ? { head: tu.heading || th.brand.name, lead: sentences(tu.standfirst || th.brand.description, 110), body: sentences(th.brand.audience || th.brand.description, 150), label: tu.caption || 'Figures are tabular, so columns line up.' }
+  const cp = br ? { head: tu.heading || th.brand.name, lead: sentences(tu.standfirst || th.brand.description, 110) || 'Aa Bb Cc Dd Ee Ff Gg Hh', body: sentences(th.brand.audience || th.brand.description, 150) || 'abcdefghijklmnopqrstuvwxyz', label: tu.caption || 'ABCDEFGHIJKLMNOPQRSTUVWXYZ' }
     : { head: 'Country sourdough', lead: 'Cold-proved 7 hours.', body: 'Stoneground wheat, water, salt and our own starter. Out of the oven at 05:40, sold out by 14:00.', label: 'Contains gluten, sesame. May contain tree nuts.' };
   const roles = [
     { role: 'Headline', f: 'd', size: 48, line: 52, wt: +dW, face: dF, wtx: dW, set: '48 / 52', text: cp.head },
@@ -38,6 +38,8 @@ export const typeRoles = page((P, g, ctx, th) => {
     { role: 'Body', f: 'b', size: 16, line: 24, wt: 400, face: bF, wtx: '400', set: '16 / 24', text: cp.body },
     { role: 'Label', f: 'b', size: 13, line: 17, wt: 600, face: bF, wtx: '600', set: '13 / 17', text: cp.label },
   ];
+  // the person's own steps (typeSteps): the drawn size stays inside the band, the printed numbers are the true ones
+  for (const r of roles) { const u = (th.uiType || []).find((x) => x.name === r.role); if (u && u.draw !== undefined) { r.size = u.draw; r.line = u.drawLine; r.set = `${u.size} / ${u.line}`; if (u.weight) { r.wt = r.f === 'd' ? r.wt : u.weight; r.wtx = r.f === 'd' ? r.wtx : String(u.weight) } } }
   const cw = a4 ? g.inner : 840, pad = 32, tw = cw - 2 * pad, tx = m + pad, padV = a4 ? 36 : 28, hdr = a4 ? 36 : 0;
   // A branded book's own faces are measured (a long name wraps to the lines it really takes); Cold Prove's sample keeps its estimate.
   const lines = (r) => (br ? wrap(r.text, faceFor(th, r.f === 'd' ? 'display' : 'body', r.wt), r.size, tw, r.f === 'd' ? th.type.track(r.size) : 0).length
@@ -71,7 +73,8 @@ export const typeRoles = page((P, g, ctx, th) => {
 
 // ================================================================== space
 // A dimensioned drawing: the mark on a grid of X (a quarter of its height), the 2X clear zone, and the two smaller measures beside it.
-export const space = page((P, g, ctx, th) => {
+export const space = page((P0, g, ctx, th) => {
+  const P = onGround(P0, C.rye), ink = inkOn(C.rye);   // an ink page; the foot is the flour strip
   const a4 = g.a4, br = !!th.source, m = g.margin, p = br ? pal(th) : null;
   const gN = br ? p.ground.name : 'Fridge', lN = br ? 'light' : 'Flour';
   const mu = br ? 4 : 12, X = a4 ? 40 : 36, zw = (mu + 4) * X, zh = 8 * X, mw = mu * X, mh = 4 * X;
@@ -83,6 +86,7 @@ export const space = page((P, g, ctx, th) => {
   for (let i = 1; i < zw / X; i++) grid += `<path d="M${i * X} ${L}V${L + zh}" stroke="${hairC}" stroke-width="1" fill="none"/>`;
   for (let j = 1; j < 8; j++) grid += `<path d="M0 ${L + j * X}H${zw}" stroke="${hairC}" stroke-width="1" fill="none"/>`;
   grid += `<rect x=".5" y="${L + .5}" width="${zw - 1}" height="${zh - 1}" fill="none" stroke="${k}" stroke-dasharray="6 4"/>`;
+  s += rect(P, { x: zx, y: oy - 8, w: W + 8, h: H + 16, bg: C.flour });   // a flour plate, so the dimensions read as they did on the pale ground
   s += svgBox(P, zx, oy, W, H, grid);
   s += rect(P, { x: zx + 2 * X, y: zy + 2 * X, w: mw, h: mh, html: drawMark(th, mh, C.rye, 'sp1', true) });
   // construction over the mark (Flour lines), then the dimension lines
@@ -105,27 +109,27 @@ export const space = page((P, g, ctx, th) => {
   s += dl(zx + mx0 + mw / 2 + 10, zy + 7 * X - 8.5, 32, '2X', 'left', true);
   // below the drawing: what X is
   const capY = zy + zh + 24;
-  s += t(P, { x: zx, y: capY, w: a4 ? g.inner : 560, size: 16, line: 24, c: C.rye, html: `${num(P, 'X')} is a quarter of the mark's height. Clear space is ${num(P, '2X')} on every side, and nothing enters it: no type, no photo edge, no other mark.` });
+  s += t(P, { x: zx, y: capY, w: a4 ? g.inner : 560, size: 16, line: 24, c: ink, html: `${num(P, 'X')} is a quarter of the mark's height. Clear space is ${num(P, '2X')} on every side, and nothing enters it: no type, no photo edge, no other mark.` });
   // the two smaller measures, ruled
   const rx = a4 ? m : 784, rw = a4 ? g.inner : g.right - 784, r1 = a4 ? capY + 96 : zy;
-  s += rect(P, { x: rx, y: r1, w: rw, h: 1, bg: C.rye, cls: 'hl' });
-  s += t(P, { x: rx, y: r1 + 12, size: 16, line: 24, wt: 600, c: C.rye, h: 'Smallest size' });
+  s += rect(P, { x: rx, y: r1, w: rw, h: 1, bg: ink, cls: 'hl' });
+  s += t(P, { x: rx, y: r1 + 12, size: 16, line: 24, wt: 600, c: ink, h: 'Smallest size' });
   const bigH = br ? 96 : 64, smH = br ? 48 : 16, my = r1 + 56;
-  s += rect(P, { x: rx, y: my + bigH - smH, w: markW(th, smH), h: smH, html: drawMark(th, smH, C.rye, 'sp2', true) });
-  s += rect(P, { x: rx + 96, y: my, w: markW(th, bigH), h: bigH, html: drawMark(th, bigH, C.rye, 'sp3', true) });
-  s += lab(P, { x: rx, y: my + bigH + 8, c: C.rye6, h: 'Actual size' }) + lab(P, { x: rx + 96, y: my + bigH + 8, c: C.rye6, h: br ? 'Twice' : 'Four times' });
+  s += rect(P, { x: rx, y: my + bigH - smH, w: markW(th, smH), h: smH, html: drawMark(th, smH, ink, 'sp2', true) });
+  s += rect(P, { x: rx + 96, y: my, w: markW(th, bigH), h: bigH, html: drawMark(th, bigH, ink, 'sp3', true) });
+  s += lab(P, { x: rx, y: my + bigH + 8, c: ink, h: 'Actual size' }) + lab(P, { x: rx + 96, y: my + bigH + 8, c: ink, h: br ? 'Twice' : 'Four times' });
   const minTxt = `${num(P, '48 px')} wide on screen, ${num(P, '16 mm')} wide in print.`;
-  s += a4 ? t(P, { x: rx + 360, y: my, w: rw - 360, size: 16, line: 24, c: C.rye, html: minTxt }) : t(P, { x: rx, y: my + bigH + 36, w: rw, size: 16, line: 24, c: C.rye, html: minTxt });
+  s += a4 ? t(P, { x: rx + 360, y: my, w: rw - 360, size: 16, line: 24, c: ink, html: minTxt }) : t(P, { x: rx, y: my + bigH + 36, w: rw, size: 16, line: 24, c: ink, html: minTxt });
   const r2 = a4 ? r1 + 188 : my + bigH + 36 + 24 + 28;
-  s += rect(P, { x: rx, y: r2, w: rw, h: 1, bg: C.rye, cls: 'hl' });
-  s += t(P, { x: rx, y: r2 + 12, size: 16, line: 24, wt: 600, c: C.rye, h: 'The tag has its own space' });
+  s += rect(P, { x: rx, y: r2, w: rw, h: 1, bg: ink, cls: 'hl' });
+  s += t(P, { x: rx, y: r2 + 12, size: 16, line: 24, wt: 600, c: ink, h: 'The tag has its own space' });
   const ty = r2 + 52;
   s += rect(P, { x: rx, y: ty, w: TAG_W + 48, h: 96, html: dashed(TAG_W + 48, 96, k) });
-  s += rect(P, { x: rx + 24, y: ty + 24, w: TAG_W, h: 48, html: `<svg width="${TAG_W}" height="48" viewBox="0 0 ${TAG_W} 48" style="display:block"><rect x=".5" y=".5" width="${TAG_W - 1}" height="47" fill="none" stroke="${k}"/><rect x="10.5" y="16.5" width="7" height="15" fill="none" stroke="${k}"/></svg>` });
-  s += svgBox(P, rx + 104, ty, 12, 24, `<path d="M6 0V24M1 .5H11M1 23.5H11" stroke="${k}" fill="none"/>`);
-  s += lab(P, { x: rx + 120, y: ty + 3.5, c: C.rye, html: num(P, '24 px') });
-  s += t(P, { x: rx + TAG_W + 72, y: ty - 4, w: rw - TAG_W - 72, size: 16, line: 24, c: C.rye, html: `The folio tag ${num(P, `${TAG_W} x 48`)} keeps ${num(P, '24 px')} of ${gN} or ${lN} on every side.` });
-  return frame(P, s);
+  s += rect(P, { x: rx + 24, y: ty + 24, w: TAG_W, h: 48, html: `<svg width="${TAG_W}" height="48" viewBox="0 0 ${TAG_W} 48" style="display:block"><rect x=".5" y=".5" width="${TAG_W - 1}" height="47" fill="none" stroke="${ink}"/><rect x="10.5" y="16.5" width="7" height="15" fill="none" stroke="${ink}"/></svg>` });
+  s += svgBox(P, rx + 104, ty, 12, 24, `<path d="M6 0V24M1 .5H11M1 23.5H11" stroke="${ink}" fill="none"/>`);
+  s += lab(P, { x: rx + 120, y: ty + 3.5, c: ink, html: num(P, '24 px') });
+  s += t(P, { x: rx + TAG_W + 72, y: ty - 4, w: rw - TAG_W - 72, size: 16, line: 24, c: ink, html: `The folio tag ${num(P, `${TAG_W} x 48`)} keeps ${num(P, '24 px')} of ${gN} or ${lN} on every side.` });
+  return frame(P, s, { ink, strip: true });
 });
 
 // ================================================================== misuse

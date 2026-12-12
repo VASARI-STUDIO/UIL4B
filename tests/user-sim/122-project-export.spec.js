@@ -43,8 +43,10 @@ for (const width of [390, 1440]) {
           await activate(opener)
           const panel = exportPanel(page)
           await expect(panel).toBeVisible()
-          await expect(panel.getByRole('heading', { name: 'Export Harbour' }), 'the popup is named for the project and takes focus').toBeFocused()
+          await expect(panel.getByRole('heading', { name: 'Export your brand' }), 'the popup opens on the kits and takes focus').toBeFocused()
           await expect(page.locator('#main')).toHaveAttribute('inert', '')
+          await activate(panel.getByRole('button', { name: 'UI and code files', exact: true }))
+          await expect(panel.getByRole('heading', { name: 'Export Harbour' }), 'the files view is named for the project').toBeFocused()
           await activate(typeRadio(panel, 'UI kit'))
 
           const [download] = await Promise.all([

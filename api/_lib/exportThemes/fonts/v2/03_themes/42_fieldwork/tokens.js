@@ -4,7 +4,7 @@
 // R5b: t() routes any text holding a rules-sheet sentence or colour job through data-rule; snapPage() puts a page's off-sheet fills on the sheet.
 // Kept out of index.js so index.js and pages.js can both import them without a cycle.
 import { rect, t as blockT, hr, kit, tones, esc } from '../../08_v2_book/lib/blocks.js';
-import { contrast, oklch, mix } from '../../08_v2_book/lib/tones.js';
+import { contrast, oklch, mix, ramp } from '../../08_v2_book/lib/tones.js';
 import { normalise } from '../../08_v2_book/lib/brand/palette.js';
 
 // The book's colours. Ink, Paper and the six section fields are not fixed names: usePalette(theme) reads them from theme.colours
@@ -20,9 +20,24 @@ export const fieldOf = (n) => (n >= 1 && n <= 6 ? C[SLOTS[n - 1]] : n === 7 ? C.
 export const secField = (n) => (n >= 1 && n <= 6 ? C[SLOTS[SLOT_SEC.indexOf(n)]] : n === 7 ? C.ink : C.paper);
 // The brand's own light colours that are neither ink nor ground: the fields a book can wear without inventing one (BF1: the palette page counts these).
 export const brandFields = (colours, ink, paper) => [...new Set(colours.map((c) => c.hex.toUpperCase()).filter((h) => h !== ink && h !== paper && oklch(h).l >= 0.5))];
+// a customer's six chapter colours, in section order 1 to 6. The brand's colours that are not grey, paper or ink, in palette order; short of six, step 200 of each ramp, then step 100.
+// One colour alone alternates: the colour, ink, its step 200. None at all: greys from ink toward paper.
+export function chapterColours(theme, ink, paper) {
+  const up = (h) => h.toUpperCase(), seen = new Set();
+  const acc = theme.colours.map((c) => up(c.hex)).filter((h) => h !== up(ink) && h !== up(paper) && oklch(h).c >= 0.04 && !seen.has(h) && seen.add(h));
+  const step = (h, st) => ramp(h).steps.find((s) => s.step === st).hex;
+  if (!acc.length) return [0.7, 0.55, 0.4, 0.62, 0.48, 0.34].map((k) => mix(ink, paper, k));
+  if (acc.length === 1) return [acc[0], ink, step(acc[0], 200), acc[0], ink, step(acc[0], 200)];
+  return [...acc, ...acc.map((h) => step(h, 200)), ...acc.map((h) => step(h, 100))].slice(0, 6);
+}
 export function usePalette(theme) {
   const pal = normalise(theme.colours);
   C.ink = pal.ink.hex; C.paper = pal.ground.hex;
+  if (theme.source) {
+    const list = chapterColours(theme, C.ink, C.paper);
+    SLOT_SEC.forEach((sec, i) => { C[SLOTS[i]] = list[sec - 1]; });
+    return C;
+  }
   const uniq = brandFields(theme.colours, C.ink, C.paper);
   if (!uniq.length) uniq.push(mix(C.ink, C.paper, 0.78));
   SLOTS.forEach((k, i) => { const lap = Math.floor(i / uniq.length); C[k] = lap ? mix(uniq[i % uniq.length], C.paper, Math.min(0.6, 0.3 * lap)) : uniq[i % uniq.length]; });
@@ -190,14 +205,14 @@ export function fwFoot(P, o = {}) {
   // The foot carries the mark: 18 px, Ink, falling. The contact page draws its own meter and takes no foot mark (R5i).
   if (ctx.id !== 'contact') {
     const bx = g.a4 ? g.col(4) : g.col(9), top = g.footBase - 18;
-    s += rect(P, { x: bx, y: top, w: 18, h: 18, html: markFor(theme, 18, C.ink, 'ft').replace('<svg ', '<svg data-role="mark" ') });
+    s += rect(P, { x: bx, y: top, w: 18, h: 18, html: markFor(theme, 18, o.mk || C.ink, 'ft').replace('<svg ', '<svg data-role="mark" ') });
   }
   s += t(P, { f: 'm', right: g.right, base: g.footBase, size: 12, c: 'ink', h: String(ctx.folio), cls: 'folio' });
   return s;
 }
 export function fwFrame(P, body, o = {}) {
   const { g } = P;
-  const inner = (o.head === false ? '' : fwHead(P, o.sz)) + body + (o.foot === false ? '' : fwFoot(P, { line: o.footLine ?? o.head !== false }));
+  const inner = (o.head === false ? '' : fwHead(P, o.sz)) + body + (o.foot === false ? '' : fwFoot(P, { line: o.footLine ?? o.head !== false, mk: o.mk }));
   return `<section class="pg" data-fw="1" data-id="${P.ctx.id}" style="width:${g.w}px;height:${g.h}px;background:${P.ground};color:${P.T.ink}">${inner}</section>`;
 }
 
@@ -252,7 +267,7 @@ const LITERAL = [
   ['Network floor, 140 ms', 'The floor, 140 ms'], ['From one retry to the meter', 'From one step to the meter'],
   ['Every event,<br>delivered.', '{lineHtml}'], ['Every event, delivered.', '{line}'],
   ['Slowest, p99', 'Peak reading'], ['Slowest p99', 'Peak reading'], ['p99 after the fix', 'Peak after the change'], ['p99, after the fix', 'Peak, after the change'], ['p99, before', 'Peak, before'],
-  ['Sydney p99, the week after the fix.', 'Site A, the week after the change.'], ['Sydney p99, the day of the incident.', 'Site A, the day of the change.'],
+  ['Sydney p99, the week after the fix.', 'The week after the change.'], ['Sydney p99, the day of the incident.', 'The day of the change.'],
   ['p99, ms, Sydney', 'Peak, ms, Site A'], ['p99 reached 1,840 ms.', 'Peak 1,840 ms.'], ['p99, ms', 'Peak, ms'], ['Weight, region and reading', 'Weight, site and reading'],
   ['Host Grotesk and Martian Mono', '{faces}'], ['Slowest, S3', 'Highest, P3'],
 ];
@@ -277,6 +292,8 @@ const REGEX = [
   [/\bOn call\b/g, 'Contact'], [/\bon-call\b/g, 'direct'],
   [/\bButter\b/g, 'Terms field'], [/\bClay\b/g, 'Mark field'], [/\bMoss\b/g, 'Fields field'], [/\bLilac\b/g, 'Type field'], [/\bStone\b/g, 'Meter field'], [/\bSage\b/g, 'Documents field'],
   [/\bMei Lin Toh\b/g, 'Name Surname'],
+  // the meter page (device) draws a Fernhook delivery log: a customer's book gets neutral words for it
+  [/POST \/path\/event/g, 'One message'], [/>event\.sent</g, '>Sent<'], [/503 Unavailable/g, 'Not received'],
 ];
 // A word the customer's own brand file uses is theirs, not Fernhook's: that rule is skipped (the leak check does the same).
 const OWN = new WeakMap();
@@ -293,3 +310,12 @@ export function swapSample(html, theme) {
   return s.replace(/Fernhook/gi, esc(B.name)).replace(/Host Grotesk/g, esc(d || B.name)).replace(/Martian Mono/g, esc(m || d || B.name));
 }
 export { rect, hr, kit, tones, esc };
+
+// ---- the brand's colours that are not grey, paper or ink, in palette order. "First colour" is accents(theme)[0], "second" is [1]; none left: ink.
+// Read after usePalette(theme) has set C.ink and C.paper.
+export const accents = (theme) => {
+  const up = (h) => h.toUpperCase(), seen = new Set();
+  return theme.colours.map((c) => up(c.hex)).filter((h) => h !== up(C.ink) && h !== up(C.paper) && oklch(h).c >= 0.04 && !seen.has(h) && seen.add(h));
+};
+export const firstColour = (theme) => accents(theme)[0] ?? C.ink;
+export const secondColour = (theme) => accents(theme)[1] ?? C.ink;

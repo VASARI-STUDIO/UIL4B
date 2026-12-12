@@ -1,6 +1,6 @@
 // Fieldwork page layouts (PLAN 2.5): a Swiss incident report. Strict modules, flush left, a colour field per module, plots on labelled axes, decimal clause numbers.
 // Built here (16:9 and A4): cover, contents, divider and lines. The rest are in pages2 to pages5 or index.js, with Fieldwork's head and foot swapped in by wrapLib where a library page is used.
-import { rect, t, hr, kit, C, fieldOf, fieldList, secField, tn, meter, scaleX, clause, fwFrame, numOf, esc, mark, markFor } from './tokens.js';
+import { rect, t, hr, kit, C, fieldOf, fieldList, secField, tn, meter, scaleX, clause, fwFrame, numOf, esc, mark, markFor, firstColour, secondColour } from './tokens.js';
 import { heat, lg } from './pages4.js';
 import { fitDisplay, faceFor, measure, wrap } from '../../08_v2_book/lib/brand/fit.js';
 
@@ -31,7 +31,7 @@ export function cover(theme, size, ctx) {
 }
 
 // ---------------------------------------------------------------- contents: the sections as display rows at c 0-7, the field at c 8-11
-// Restyle 1 Dec: no chart. The list runs the page width and each row's field becomes a full-height band at the right, so the contents is also the colour key.
+// No chart. The list runs the page width and each row's field becomes a full-height band at the right, so the contents is also the colour key.
 export function contents(theme, size, ctx) {
   const P = kit(theme, size, ctx, theme.ground), g = P.g, a4 = g.a4, secs = ctx.sections, n = secs.length, ds = g.display(48);
   const bfc = faceFor(theme, "body", 400), iw = g.inner, il = wrap(String(theme.brand.contentsLead).replace(/<[^>]+>/g, ""), bfc, g.lead.size, iw).length, y0 = a4 ? 64 + il * 32 + 24 : 72 + il * 32 + 40, pitch = Math.min(n < 7 ? (a4 ? 176 : 112) : a4 ? 120 : 80, Math.floor(((a4 ? 1048 : 648) - y0) / n / 8) * 8), bx = a4 ? g.col(4) : g.col(9), bw = a4 ? g.span(2) : g.span(3);
@@ -185,40 +185,29 @@ export function divider(theme, size, ctx) {
   return fwFrame(P, s, { head: false, footLine: false });
 }
 
-// ---------------------------------------------------------------- lines: a reading. The line, a delivery-time scale (0 to 2,000 ms) with the Sydney readings plotted, the supporting lines as clauses in a field
-export function lines(theme, size, ctx) {
-  const P = kit(theme, size, ctx, theme.ground), g = P.g, B = theme.brand, a4 = g.a4, T = tn(C.butter), ds = g.display(96);
-  // R5e: a customer's line is measured per row (its <br> breaks) against the column, with 16 px for the marker's padding, and steps from 96 to 48 when a row is too wide ("twelve." ran into the supporting lines).
-  const hw = a4 ? g.inner : g.span(8);
-  let hs = ds;
-  if (theme.source) {
-    const df = faceFor(theme, 'display'), rows = String(B.lineHtml).split(/<br\s*\/?>/i).map((r) => r.replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').trim());
-    hs = rows.every((r) => measure(r, df, ds) <= hw - 16) ? ds : g.display(48);
+// ---------------------------------------------------------------- lines: the brand line alone, as large as fits (up to 150 px, three lines), low on a full bleed of the first colour; the supporting lines small at the top
+// bigLine: the largest size (step 6, from `max`) at which the line sets in `maxLines` rows no wider than `w`: the authored breaks first, else a plain wrap.
+export function bigLine(theme, text, rowsHtml, w, { max = 150, min = 48, maxLines = 3 } = {}) {
+  const df = faceFor(theme, 'display'), strip = (r) => r.replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').trim();
+  const authored = String(rowsHtml || text).split(/<br\s*\/?>/i).map(strip).filter(Boolean);
+  let ra = null, rw = null;
+  for (let sz = max; sz >= min && !(ra && rw); sz -= 6) {
+    if (!ra && authored.length <= maxLines && authored.every((r) => measure(r, df, sz) <= w)) ra = { size: sz, rows: authored };
+    const rows = wrap(text, df, sz, w);
+    if (!rw && rows.length <= maxLines) rw = { size: sz, rows };
   }
-  let s = t(P, { f: 'd', x: g.col(0), y: 96, w: hw, size: hs, line: hs + 8, html: B.lineHtml });
-  const A = B.artefact, rd = Object.fromEntries(A.slip.map(([k, v]) => [k, v]));
-  const pitch = a4 ? 0.28 : 0.3, base = a4 ? 640 : 560, x0 = g.col(0), at = (v) => x0 + v * pitch;
-  s += scaleX(P, { x: x0, y: base, from: 0, to: 2000, pitch, T: P.T, step: 100, mid: 500, major: 500, fmt: (v) => v.toLocaleString('en-AU') });
-  s += t(P, { f: 'm', right: at(2000), base: base + 60, size: 12, c: 'quiet', h: `${B.copy.axisUnit}, ${A.room}` });
-  // R5e: a bar's height is its reading, on the scale below (0.12 px a millisecond on 16:9, 0.18 on A4): 1,840 is the tallest, 310 the shortest.
-  const hk = a4 ? 0.18 : 0.12;
-  [['After the fix', 'l'], ['Target', 'r'], ['Slowest, p99', 'l']].forEach(([nm, side]) => {
-    const txt = rd[nm], v = numOf(txt), bx = Math.round(at(v)) - 4, h = Math.round(v * hk), top = base - h;
-    s += rect(P, { x: bx, y: top, w: 8, h, bg: C.ink });
-    const lab = side === 'l' ? { right: bx - 8 } : { x: bx + 16 };
-    s += t(P, { f: 'm', ...lab, y: top, size: 12, c: 'ink', h: txt }) + t(P, { ...lab, y: top + 16, size: 12, c: 'quiet', h: nm.replace(', p99', '') });
-  });
-  // R5e: each cell is one unit: the caption sits 24 px under its line (measured, not at a fixed 112), so what is left over falls between the cells.
-  const fx = a4 ? g.col(0) : g.col(8), fw = a4 ? g.inner : g.span(4), cw = a4 ? g.span(3) - 48 : fw - 48;
-  const bf = faceFor(theme, 'body', 400), mf = faceFor(theme, 'mono', 400);
-  const cells = B.supports.map((x) => { const ln = wrap(x.t, bf, g.lead.size, cw).length, un = wrap(x.use, mf, 12, cw).length; return { x, ln, cap: 40 + ln * g.lead.line + 24, h: 40 + ln * g.lead.line + 24 + un * 16 }; });
-  const fh = a4 ? 24 + Math.max(...cells.map((c) => c.h)) + 24 : 552, fy = a4 ? 1048 - fh : 96;
-  s += rect(P, { x: fx, y: fy, w: fw, h: fh, bg: C.butter });
-  cells.forEach(({ x, cap }, i) => {
-    const cx = a4 ? fx + 24 + i * g.step * 3 : fx + 24, cy = a4 ? fy + 24 : fy + 24 + i * 264;
-    s += clause(P, { x: cx, y: cy, w: cw, no: `${ctx.secNo}.${i + 1}`, title: 'Supporting line', nw: 64, T });
-    s += t(P, { x: cx, y: cy + 40, w: cw, size: g.lead.size, line: g.lead.line, c: T.ink, h: x.t });
-    s += t(P, { f: 'm', x: cx, y: cy + cap, w: cw, size: 12, c: T.quiet, h: x.use });
-  });
-  return fwFrame(P, s);
+  // the authored breaks win unless they cost a quarter of the size
+  if (ra && (!rw || ra.size >= rw.size * 0.75)) return ra;
+  return rw || { size: min, rows: wrap(text, df, min, w).slice(0, maxLines) };
+}
+export function lines(theme, size, ctx) {
+  const field = firstColour(theme), P = kit(theme, size, ctx, field), g = P.g, B = theme.brand, a4 = g.a4, T = P.T;
+  const { size: hs, rows } = bigLine(theme, B.line, B.lineHtml, g.inner - 16, { max: a4 ? 120 : 150 });
+  const lh = Math.round(hs * 0.98), top = g.footY - 40 - rows.length * lh;
+  let s = '';
+  // the two supporting lines, 20 px, at the top under the head
+  const sw = a4 ? g.span(3) : g.span(5);
+  B.supports.slice(0, 2).forEach((x, i) => { s += t(P, { x: i ? g.col(a4 ? 3 : 6) : g.col(0), y: g.liveTop + 8, w: sw, size: 20, line: 28, c: T.ink, h: x.t }); });
+  s += t(P, { f: 'd', x: g.col(0), y: top, w: g.inner, size: hs, line: lh, c: T.ink, html: rows.map(esc).join('<br>') });
+  return fwFrame(P, s, { mk: T.ink });
 }

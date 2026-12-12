@@ -35,11 +35,63 @@ function placeSvg(svg, { w, h, fg, mono = true, uid = 'l', fit = 'meet' }) {
   }
   if (mono) {
     const paint = (_, a, v) => (/^(none|currentColor|url\(|transparent)/i.test(v) ? _ : `${a}="currentColor"`);
-    body = body.replace(/\b(fill|stroke)="([^"]*)"/g, paint).replace(/\b(fill|stroke)\s*:\s*([^;"']+)/g, (m, a, v) => (/^\s*(none|currentColor|url\()/i.test(v) ? m : `${a}:currentColor`));
+    const flat = (b) => b.replace(/\b(fill|stroke)="([^"]*)"/g, paint).replace(/\b(fill|stroke)\s*:\s*([^;"']+)/g, (m, a, v) => (/^\s*(none|currentColor|url\()/i.test(v) ? m : `${a}:currentColor`));
+    if (hasWhite(body)) {
+      // a near-white part is a hole, not a colour: one fill, cut by a mask in which those paints are black and every other paint white
+      const mid = `${uid}-cut`, dye = (b) => b.replace(/\b(fill|stroke)="([^"]*)"/g, (m, a, v) => (/^(none|url\(|transparent)/i.test(v) ? m : `${a}="${nearWhite(v) ? '#000' : '#fff'}"`))
+        .replace(/\b(fill|stroke)\s*:\s*([^;"']+)/g, (m, a, v) => (/^\s*(none|url\()/i.test(v) ? m : `${a}:${nearWhite(v) ? '#000' : '#fff'}`));
+      const rf = /\sfill\s*=\s*"([^"]*)"/.exec(open), baseFill = rf && nearWhite(rf[1]) ? '#000' : '#fff';
+      return `<svg xmlns="http://www.w3.org/2000/svg" width="${n(w)}" height="${n(h)}" viewBox="${box.vb}" preserveAspectRatio="xMidYMid ${fit}" style="color:${fg}"><mask id="${mid}" maskUnits="userSpaceOnUse" x="${box.x}" y="${box.y}" width="${box.w}" height="${box.h}"><g fill="${baseFill}">${dye(body)}</g></mask><rect x="${box.x}" y="${box.y}" width="${box.w}" height="${box.h}" fill="currentColor" mask="url(#${mid})"/></svg>`;
+    }
+    body = flat(body);
   }
   const rootFill = /\sfill\s*=/.test(open) ? '' : ' fill="currentColor"';
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${n(w)}" height="${n(h)}" viewBox="${box.vb}" preserveAspectRatio="xMidYMid ${fit}"${rootFill} style="color:${fg}">${body}</svg>`;
 }
+
+// A paint that reads as white (each channel 240 or more): the hole in a mark, not a colour of it.
+function nearWhite(v) {
+  v = String(v).trim().toLowerCase();
+  if (v === 'white') return true;
+  let m = /^#([0-9a-f]{3}|[0-9a-f]{6})$/.exec(v);
+  if (m) { const x = m[1].length === 3 ? [...m[1]].map((c) => c + c) : m[1].match(/../g); return x.every((c) => parseInt(c, 16) >= 240); }
+  m = /^rgba?\(\s*(\d+)[\s,]+(\d+)[\s,]+(\d+)/.exec(v);
+  return !!m && [m[1], m[2], m[3]].every((c) => +c >= 240);
+}
+// How many different paints an SVG uses, not counting near-white (a hole), none, a gradient or a missing paint (black by default).
+export function paintCount(svg) {
+  const set = new Set();
+  for (const m of String(svg).matchAll(/\b(?:fill|stroke)\s*(?:=\s*"([^"]*)"|:\s*([^;"'}]+))/g)) {
+    const v = String(m[1] ?? m[2]).trim().toLowerCase();
+    if (!v || /^(none|transparent|currentcolor|inherit|url\()/.test(v) || nearWhite(v)) continue;
+    set.add(hexOf(v)?.toLowerCase() || v);
+  }
+  return set.size;
+}
+const hasWhite = (body) => [...body.matchAll(/\b(?:fill|stroke)\s*(?:=\s*"([^"]*)"|:\s*([^;"']+))/g)].some((m) => nearWhite(m[1] ?? m[2]));
+const lum = (hex) => { const m = /^#?([0-9a-f]{6})$/i.exec(hex || ''); if (!m) return 0.5; const c = [0, 2, 4].map((i) => parseInt(m[1].slice(i, i + 2), 16) / 255); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
+const hexOf = (v) => { const m = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(String(v).trim()); return m ? '#' + (m[1].length === 3 ? [...m[1]].map((c) => c + c).join('') : m[1]) : null; };
+
+// A logo drawn in its own colours (a picture, or an SVG of two or more paints): as an SVG every page treats like the mark. On any ground but
+// the brand's lightest colour it sits on a plate of that colour with room round it. The ground is o.ground where the caller knows it; else it
+// is read from the ink: a light ink means a dark ground.
+function placeColour(th, L, { w, h, fg, ground, uid }) {
+  const colours = (th.colours || []).map((c) => hexOf(c.hex)).filter(Boolean);
+  const paper = colours.reduce((a, c) => (lum(c) > lum(a) ? c : a), colours[0] || '#FFFFFF');
+  // drawn in a box 100 units high (a width of 100 x w / h) whatever the size on the page, so a page that re-boxes the mark by its outline reads one unit
+  const U = 100 / h, W = w * U, g = hexOf(ground || ''), plate = g ? lum(paper) - lum(g) > 0.08 : lum(hexOf(fg) || '#000000') > 0.45, pad = plate ? 14 : 0;
+  const bw = Math.max(1, W - 2 * pad), bh = 100 - 2 * pad;
+  let inner;
+  if (L.image) inner = `<image href="${L.image.src}" x="${pad}" y="${pad}" width="${n(bw)}" height="${n(bh)}" preserveAspectRatio="xMidYMid meet"/>`;
+  else {
+    const box = svgBox(L.svg), open = L.svg.match(/<svg[^>]*>/i)[0], rf = /\sfill\s*=\s*"([^"]*)"/.exec(open);
+    const body = placeSvg(L.svg, { w: bw, h: bh, fg, mono: false, uid, fit: 'meet' }).replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '');
+    inner = `<svg x="${pad}" y="${pad}" width="${n(bw)}" height="${n(bh)}" viewBox="${box.vb}" preserveAspectRatio="xMidYMid meet"${rf ? ` fill="${rf[1]}"` : ''}>${body}</svg>`;
+  }
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${n(w)}" height="${n(h)}" viewBox="0 0 ${n(W)} 100">${plate ? `<rect width="${n(W)}" height="100" rx="${n(Math.min(W, 100) * 0.12)}" fill="${paper}"/>` : ''}${inner}</svg>`;
+}
+export const aspectOf = (L) => (L.image ? L.image.w / L.image.h : svgBox(L.svg).aspect);
+const hasLogo = (L) => !!(L && (L.svg || L.image));
 
 // Neutral monogram: the first letter of the name in a rounded square outline, set in the display face. 64 unit box.
 function monogram(theme, h, fg) {
@@ -64,13 +116,16 @@ function wordmark(P, size, maxW, fg) {
 // layout(P, kind, o) -> { html, w, h }: kind symbol | wordmark | lockup at height o.h; o.maxW limits the width (wordmark shrinks, then wraps)
 export function layout(P, kind, o) {
   const th = P.theme, L = th.logo, h = o.h, fg = o.fg || P.T.ink, ac = o.ac || fg, uid = o.id || 'm';
-  const whole = L?.type === 'lockup' && L.svg;
-  const symbol = (hh) => (L?.type === 'symbol' && L.svg ? placeSvg(L.svg, { w: hh, h: hh, fg, mono: L.mono !== false, uid }) : th.hooks?.mark && !L ? th.hooks.mark(hh, fg, ac, uid) : monogram(th, hh, fg));
+  const own = hasLogo(L);
+  const whole = own && L.type === 'lockup';
+  const draw = (w, hh) => (L.image || L.mono === false ? placeColour(th, L, { w, h: hh, fg, ground: o.ground, uid }) : placeSvg(L.svg, { w, h: hh, fg, mono: true, uid }));
+  // the customer's logo is never replaced by the letter: a square mark fills the square, a wide logo is fitted whole inside it
+  const symbol = (hh) => (own ? draw(hh, hh) : th.hooks?.mark && !L ? th.hooks.mark(hh, fg, ac, uid) : monogram(th, hh, fg));
   if (kind === 'symbol') return { html: symbol(h), w: h, h };
   if (whole && (kind === 'lockup' || kind === 'wordmark')) {
-    const box = svgBox(L.svg); let w = h * box.aspect, hh = h;
-    if (o.maxW && w > o.maxW) { hh = Math.round((o.maxW / box.aspect) * 100) / 100; w = o.maxW; }
-    return { html: placeSvg(L.svg, { w, h: hh, fg, mono: L.mono !== false, uid }), w, h: hh };
+    const ar = aspectOf(L); let w = h * ar, hh = h;
+    if (o.maxW && w > o.maxW) { hh = Math.round((o.maxW / ar) * 100) / 100; w = o.maxW; }
+    return { html: draw(w, hh), w, h: hh };
   }
   if (kind === 'wordmark') { const wm = wordmark(P, Math.round(h * 0.78), o.maxW, fg); return { html: wm.html, w: wm.w, h: wm.h }; }
   const gap = Math.round(h * 0.28), wm = wordmark(P, Math.round(h * 0.62), o.maxW ? o.maxW - h - gap : null, fg);

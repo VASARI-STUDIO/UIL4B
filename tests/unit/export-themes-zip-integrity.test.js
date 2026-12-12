@@ -41,14 +41,16 @@ for (const t of EXPORT_THEMES) for (const row of Object.keys(THEME_ROW_FORMATS))
 // Every href, src and css url() in a page (a font the page asks for is a link too), with the ones that leave it (a scheme, a data url) left out.
 function refsOf(html) {
   const out = []
-  for (const m of html.matchAll(/\b(?:href|src)="([^"]*)"|url\(['"]?([^'")]+)['"]?\)/g)) {
+  // a kit website draws its links at run time from its own script, so script text is code, not a link on the page
+  for (const m of html.replace(/<script\b[\s\S]*?<\/script>/gi, '').matchAll(/\b(?:href|src)="([^"]*)"|url\(['"]?([^'")]+)['"]?\)/g)) {
     const v = m[1] ?? m[2]
     if (!v || /^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(v)) continue
     out.push(v.replaceAll('&amp;', '&'))
   }
   return out
 }
-const hasId = (html, id) => html.includes(`id="${id}"`) || html.includes(`name="${id}"`)
+// a kit website draws its sections from its own script and routes a link carrying data-go to them, so data-go="logo" names the id too
+const hasId = (html, id) => html.includes(`id="${id}"`) || html.includes(`name="${id}"`) || html.includes(`data-go="${id}"`)
 
 // The refs of one built document that point nowhere. `files` is the map of path -> text for a zip, or null for a single page.
 function broken(page, html, files) {

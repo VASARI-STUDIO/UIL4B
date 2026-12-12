@@ -2,7 +2,7 @@
 // the Free rule are src/data/exportThemes.js's (the one table the server reads too); this adds the sample brand each preview is
 // drawn from, the page shape, and the picture paths. No theme code is here: the previews are pictures of the sample brands' pages.
 
-import { OFFERED_THEMES, entryHasRow, hasFreeEdition, isThemeExportPro, themeHasRow } from '../data/exportThemes.js'
+import { FREE_KIT, OFFERED_THEMES, entryHasRow, hasFreeEdition, isThemeExportPro, themeHasRow } from '../data/exportThemes.js'
 import { fileName } from '../utils/exportFileName.js'
 
 // Page counts of the two documents, checked against the engine's page lists by tests/unit/export-theme-picker.test.js.
@@ -10,11 +10,11 @@ export const UI_KIT_PAGES = 25
 export const GUIDELINES_PAGES = 33
 // A guidelines-only theme writes twelve of the guidelines pages (the engine's list keeps their order).
 export const GUIDELINES_ONLY_PAGES = 12
-// A guideline kit (v2) declares its own page lists: Pro draws all of PRO, any other plan the kit's FREE list (its Free edition).
-// Both counts are checked against each kit's lists (v2PageCounts) by tests/unit/export-theme-picker.test.js, so a change to a kit's
-// lists fails there until these tables match it. Every count in the dialog's copy reads these two.
-export const KIT_PRO_PAGES = Object.freeze({ '38-foundry': 32, '39-dispatch': 31, '40-doorlist': 33, '41-harvest': 30, '42-fieldwork': 35, '43-daybook': 30 })
-export const KIT_FREE_PAGES = Object.freeze({ '38-foundry': 7, '39-dispatch': 12, '40-doorlist': 12, '41-harvest': 12, '42-fieldwork': 7, '43-daybook': 7 })
+// A guideline kit (v2) declares its own page lists and always draws all of PRO. The counts are those of a customer's book (a kit's sample book is longer: 32, 35 and 30 for Foundry, Fieldwork and Daybook); FREE is no longer drawn and no count
+// reads KIT_FREE_PAGES. Both tables are checked against each kit's lists (v2PageCounts) by tests/unit/export-theme-picker.test.js,
+// so a change to a kit's lists fails there until they match it. Every count in the dialog's copy reads KIT_PRO_PAGES.
+export const KIT_PRO_PAGES = Object.freeze({ '38-foundry': 25, '39-dispatch': 31, '40-doorlist': 33, '41-harvest': 30, '42-fieldwork': 25, '43-daybook': 22, '45-uil4b': 19 })
+export const KIT_FREE_PAGES = Object.freeze({ '38-foundry': 7, '39-dispatch': 12, '40-doorlist': 12, '41-harvest': 12, '42-fieldwork': 7, '43-daybook': 6, '45-uil4b': 19 })
 
 const SAMPLE = Object.freeze({
   '01-presentation': ['Kerbside', '16:9'],
@@ -45,6 +45,7 @@ const SAMPLE = Object.freeze({
   '41-harvest': ['Cullet', '16:9'],
   '42-fieldwork': ['Fernhook', '16:9'],
   '43-daybook': ['Cold Prove', '16:9'],
+  '45-uil4b': ['UI L4B', '16:9'],
 })
 
 /**
@@ -57,9 +58,14 @@ export const PICKER_THEMES = Object.freeze(OFFERED_THEMES.map((t) => Object.free
   shape: (SAMPLE[t.id] || [t.name, '16:9'])[1],
   free: !isThemeExportPro('ui-kit', t.id),
   guidePages: entryHasRow(t, 'ui-kit') ? GUIDELINES_PAGES : t.v2 ? KIT_PRO_PAGES[t.id] : GUIDELINES_ONLY_PAGES,
-  // A guideline kit's Free edition, in pages (null for any other theme).
-  freePages: t.v2 ? KIT_FREE_PAGES[t.id] : null,
+  // How the dialog says it: a kit's book is as long as what the customer has filled in, so its count is the most it can hold.
+  guideCount: `${!entryHasRow(t, 'ui-kit') && t.v2 ? 'up to ' : ''}${entryHasRow(t, 'ui-kit') ? GUIDELINES_PAGES : t.v2 ? KIT_PRO_PAGES[t.id] : GUIDELINES_ONLY_PAGES} pages`,
+  // What a plan that is not Pro gets of the theme, in pages: the whole book of the free kit, null for any other theme.
+  freePages: t.id === FREE_KIT && t.v2 ? KIT_PRO_PAGES[t.id] : null,
 })))
+
+/** What a plan that is not Pro gets of a theme, in pages: the whole book when the theme is the free kit (`freeKit`, FREE_KIT by default), else null. */
+export const freePagesOf = (themeId, freeKit = FREE_KIT) => (themeId === freeKit && Object.hasOwn(KIT_PRO_PAGES, themeId) ? KIT_PRO_PAGES[themeId] : null)
 
 /** "a" or "an" before a page count read aloud: an 8-page, an 11-page, an 18-page, a 7-page, a 12-page. */
 export const countArticle = (n) => (/^8/.test(String(n)) || n === 11 || n === 18 ? 'an' : 'a')
@@ -81,10 +87,27 @@ export const THEMED_FILES = Object.freeze({
 })
 export const themedFile = (fileId) => (Object.hasOwn(THEMED_FILES, fileId) ? THEMED_FILES[fileId] : null)
 
-/** The themes that can draw a file: a guidelines-only theme is offered for the guidelines and nothing else. */
+// The guidelines (the slides row) are offered in four kits only, Toolbook first. The older templates are hidden for the guidelines here and
+// nowhere else: they stay in OFFERED_THEMES, so the UI kit and the brand book still draw them, and the server still serves them.
+export const GUIDELINE_KITS = Object.freeze(['45-uil4b', '38-foundry', '42-fieldwork', '43-daybook'])
+
+/** The themes that can draw a file: a guidelines-only theme is offered for the guidelines and nothing else; the guidelines offer the four kits. */
 export const pickerThemesFor = (fileId) => {
   const f = themedFile(fileId)
-  return f ? PICKER_THEMES.filter((t) => themeHasRow(t.id, f.row)) : PICKER_THEMES
+  if (!f) return PICKER_THEMES
+  if (f.row === 'slides') return GUIDELINE_KITS.map((id) => PICKER_THEMES.find((t) => t.id === id)).filter((t) => t && themeHasRow(t.id, f.row))
+  return PICKER_THEMES.filter((t) => themeHasRow(t.id, f.row))
+}
+
+/**
+ * The theme a saved pick becomes for a file. A pick the file still offers stays. One it no longer offers (an older template saved for the
+ * guidelines) falls back to Toolbook for a plan that is not Pro, or the last kit used when that is offered, else Toolbook.
+ */
+export const themeForFile = (fileId, saved, { isPro = false, lastKit } = {}) => {
+  const list = pickerThemesFor(fileId)
+  if (list.some((t) => t.id === saved)) return saved
+  if (isPro && list.some((t) => t.id === lastKit)) return lastKit
+  return (list.find((t) => t.id === FREE_KIT) || list[0] || PICKER_THEMES[0]).id
 }
 
 const andList = (names) => (names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names.join(''))
@@ -94,34 +117,31 @@ export const freeThemeNames = (fileId) => {
   return andList(pickerThemesFor(fileId).filter((t) => themedFileIsFullFree(fileId, t.id)).map((t) => t.name))
 }
 
-/** The offered guideline kits with a Free edition, by name: "Fieldwork", or "Foundry and Fieldwork". */
-export const freeEditionKitNames = () => andList(PICKER_THEMES.filter((t) => t.v2 && t.freeEdition).map((t) => t.name))
+// The offered picker theme that is the free kit (`freeKit`, FREE_KIT by default), or undefined when none is.
+const freeKitTheme = (freeKit) => (typeof freeKit === 'string' ? PICKER_THEMES.find((t) => t.v2 && t.id === freeKit) : undefined)
 
-/**
- * The Free kits with their page counts; kits of one count share it: "7-page editions of Foundry and Fieldwork", or "a 7-page edition
- * of Foundry and a 12-page edition of Fieldwork" when they differ ('' when no kit is offered).
- */
-export const freeEditionKitList = () => {
-  const byCount = new Map()
-  for (const t of PICKER_THEMES.filter((k) => k.v2 && k.freeEdition)) byCount.set(t.freePages, [...(byCount.get(t.freePages) || []), t.name])
-  return andList([...byCount].map(([n, names]) => (names.length > 1
-    ? `${n}-page editions of ${andList(names)}`
-    : `${countArticle(n)} ${n}-page edition of ${names[0]}`)))
+/** The free kit by name when it is offered ("Fieldwork"), '' when no kit is free. */
+export const freeEditionKitNames = (freeKit = FREE_KIT) => freeKitTheme(freeKit)?.name ?? ''
+
+/** What the free kit gives a Free account: "the full Fieldwork brand kit", every page of it ('' when no kit is free). */
+export const freeEditionKitList = (freeKit = FREE_KIT) => {
+  const t = freeKitTheme(freeKit)
+  return t ? `the full ${t.name} brand kit` : ''
 }
 
-/** The sentence naming them: "Free accounts get 7-page editions of Foundry and Fieldwork." ('' when no kit is offered). */
-export const freeEditionKitLine = () => {
-  const list = freeEditionKitList()
+/** The sentence naming it: "Free accounts get the full Fieldwork brand kit." ('' when no kit is free). */
+export const freeEditionKitLine = (freeKit = FREE_KIT) => {
+  const list = freeEditionKitList(freeKit)
   return list ? `Free accounts get ${list}.` : ''
 }
 
 /**
  * What a Free account gets in place of a Pro template, as one sentence. The guidelines name the templates free in every page and the
- * kits with a Free edition ("Free accounts get Label and Swiss Field in full, plus 7-page editions of Foundry and Fieldwork."); the UI kit names the templates it is free in ("Free accounts get Standards."). '' when nothing is free.
+ * free kit ("Free accounts get Label in full, plus the full Fieldwork brand kit."); the UI kit names the templates it is free in ("Free accounts get Standards."). '' when nothing is free.
  */
-export const freeInPlaceLine = (fileId) => {
+export const freeInPlaceLine = (fileId, freeKit = FREE_KIT) => {
   const full = freeThemeNames(fileId)
-  const editions = themedFile(fileId)?.row === 'slides' ? freeEditionKitList() : ''
+  const editions = themedFile(fileId)?.row === 'slides' ? freeEditionKitList(freeKit) : ''
   if (full && editions) return `Free accounts get ${full} in full, plus ${editions}.`
   const only = full || editions
   return only ? `Free accounts get ${only}.` : ''
@@ -133,7 +153,7 @@ export const freeGuidelinesThemeNames = () => freeThemeNames('guidelines')
 /** True when a theme can draw this file (a file that takes no theme is drawn by any). */
 export const themeFitsFile = (themeId, fileId) => {
   const f = themedFile(fileId)
-  return f ? PICKER_THEMES.some((t) => t.id === themeId) && themeHasRow(themeId, f.row) : true
+  return f ? pickerThemesFor(fileId).some((t) => t.id === themeId) : true
 }
 
 // The zips a themed file downloads as, by file id. The PDF rows save nothing: the document opens in the print window.
@@ -147,12 +167,12 @@ export const themedZipName = (project, fileId, themeId) => (
 
 /**
  * What a downloaded zip holds, worded to finish "The zip holds ...": "12 pages as HTML", "the brand book as HTML, light and dark".
- * '' for a file that does not come as a zip (a PDF opens in the print window; code files are single files). A Pro account gets every
- * guidelines page; any other plan gets the kit's Free edition when it has one (`freePages`), else all of them.
+ * '' for a file that does not come as a zip (a PDF opens in the print window; code files are single files). Every account that may download a theme
+ * gets every guidelines page (the free kit's book is whole too), so the plan does not change the count.
  */
-export function zipHolds(file, themeId, isPro = false) {
+export function zipHolds(file, themeId) {
   const t = pickerTheme(themeId)
-  const pages = isPro ? t.guidePages : (t.freePages ?? t.guidePages)
+  const pages = t.guideCount.replace(/ pages$/, '')
   switch (file) {
     case 'kit': return `${UI_KIT_PAGES} pages, a code package and an example app`
     case 'book-html': return 'the brand book as HTML, light and dark'
@@ -171,47 +191,47 @@ export const themedFileIsFullFree = (fileId, themeId) => {
   return t ? !isThemeExportPro(t.row, themeId) : false
 }
 
-/** True when a plan that is not Pro gets a shorter Free edition of this file in this theme (a guideline kit's slides). */
-export const themedFileHasFreeEdition = (fileId, themeId) => {
+/** True when a plan that is not Pro gets this file in this theme with the credit on every page (the free kit's slides). */
+export const themedFileHasFreeEdition = (fileId, themeId, freeKit = FREE_KIT) => {
   const t = themedFile(fileId)
-  return t ? hasFreeEdition(themeId, t.row) : false
+  return t ? hasFreeEdition(themeId, t.row, freeKit) : false
 }
 
 /**
- * True when this file in this theme is locked for a Free account. The server's verdict (isThemeExportPro) says Pro, but a theme with
- * a Free edition is downloadable by any account: the server draws the short edition. The server decides the edition, never this.
+ * True when this file in this theme is locked for a Free account. The server's verdict (isThemeExportPro) says Pro, but the free kit
+ * is downloadable by any account: the server draws it with the credit. The server decides the edition, never this.
  */
-export const themedFileIsPro = (fileId, themeId) => {
+export const themedFileIsPro = (fileId, themeId, freeKit = FREE_KIT) => {
   const t = themedFile(fileId)
-  return t ? isThemeExportPro(t.row, themeId) && !hasFreeEdition(themeId, t.row) : false
+  return t ? isThemeExportPro(t.row, themeId) && !hasFreeEdition(themeId, t.row, freeKit) : false
 }
 
 /** A premium theme for this file: one of the new themes (21 up) that is Pro for this file. Independent of the account. */
-export function isPremiumTheme(fileId, id) {
-  return parseInt(id, 10) >= 21 && (themedFileIsPro(fileId, id) || themedFileHasFreeEdition(fileId, id))
+export function isPremiumTheme(fileId, id, freeKit = FREE_KIT) {
+  return parseInt(id, 10) >= 21 && (themedFileIsPro(fileId, id, freeKit) || themedFileHasFreeEdition(fileId, id, freeKit))
 }
 
 /** The file's premium themes: the guideline kits first, then in id order (21, 22, 23, 24, 26, 28, 29, 30, 31, 32). */
-export function premiumThemesFor(fileId) {
+export function premiumThemesFor(fileId, freeKit = FREE_KIT) {
   return pickerThemesFor(fileId)
-    .filter((t) => isPremiumTheme(fileId, t.id))
+    .filter((t) => isPremiumTheme(fileId, t.id, freeKit))
     .sort((a, b) => Number(Boolean(b.v2)) - Number(Boolean(a.v2)) || parseInt(a.id, 10) - parseInt(b.id, 10))
 }
 
 /** Every theme for the file in the order the picker shows: premium first, then the themes free for this file, then the rest in list order. */
-export function orderedThemesFor(fileId) {
-  const rest = pickerThemesFor(fileId).filter((t) => !isPremiumTheme(fileId, t.id))
-  return [...premiumThemesFor(fileId), ...rest.filter((t) => !themedFileIsPro(fileId, t.id)), ...rest.filter((t) => themedFileIsPro(fileId, t.id))]
+export function orderedThemesFor(fileId, freeKit = FREE_KIT) {
+  const rest = pickerThemesFor(fileId).filter((t) => !isPremiumTheme(fileId, t.id, freeKit))
+  return [...premiumThemesFor(fileId, freeKit), ...rest.filter((t) => !themedFileIsPro(fileId, t.id, freeKit)), ...rest.filter((t) => themedFileIsPro(fileId, t.id, freeKit))]
 }
 
 /**
- * The theme a picker starts on for a file: for an account that is not Pro, the first theme the file is free in (Label for the
- * guidelines, Standards for the UI kit), or the first theme that can draw it when it is free in none (the book opens locked, and
- * the dock names the themes the guidelines are free in); for Pro, the first theme that can draw the file.
+ * The theme a picker starts on for a file: for an account that is not Pro, the first theme the file is free in (the free kit for the
+ * guidelines, Standards for the UI kit), or the first theme that can draw it when it is free in none (the book, and the guidelines
+ * while no kit is free, open locked); for Pro, the first theme that can draw the file.
  */
-export const defaultThemeId = (isPro, fileId = 'kit') => {
+export const defaultThemeId = (isPro, fileId = 'kit', freeKit = FREE_KIT) => {
   const list = pickerThemesFor(fileId)
-  const free = !isPro && orderedThemesFor(fileId).find((t) => !themedFileIsPro(fileId, t.id))
+  const free = !isPro && orderedThemesFor(fileId, freeKit).find((t) => !themedFileIsPro(fileId, t.id, freeKit))
   return (free || list[0] || PICKER_THEMES[0]).id
 }
 
@@ -244,14 +264,9 @@ export const themeThumb = (theme) => `/export-themes/${theme.id}-thumb.webp`
 export const themeThumb2x = (theme) => themeThumb(theme).replace(/\.webp$/, '@2x.webp')
 
 /** The preview caption and the file's description for a kind, in a theme. */
-export function themeLines(kind, theme, { isPro = false } = {}) {
+export function themeLines(kind, theme) {
   const t = typeof theme === 'string' ? pickerTheme(theme) : theme
   if (kind === 'book') return { caption: 'The top of the brand book.', desc: `The ${t.name} brand book, in light and dark.` }
-  if (kind === 'guidelines' && t.v2 && t.freeEdition) {
-    return isPro
-      ? { caption: `Cover and palette pages, ${t.shape}.`, desc: `The ${t.name} brand guidelines: ${t.guidePages} pages, ${t.shape}.` }
-      : { caption: `Cover and palette pages, ${t.shape}.`, desc: `The ${t.name} brand guidelines: ${t.freePages} pages, ${t.shape}. Pro gets all ${t.guidePages}.` }
-  }
-  if (kind === 'guidelines') return { caption: `Cover and palette pages, ${t.shape}.`, desc: `The ${t.name} brand guidelines: ${t.guidePages} pages, ${t.shape}.` }
+  if (kind === 'guidelines') return { caption: `Cover and palette pages, ${t.shape}.`, desc: `The ${t.name} brand guidelines: ${t.guideCount}, ${t.shape}.` }
   return { caption: `An app screen and the buttons page, ${t.shape}.`, desc: `The ${t.name} UI kit: ${UI_KIT_PAGES} pages, ${t.shape}, with a code package and an example app.` }
 }

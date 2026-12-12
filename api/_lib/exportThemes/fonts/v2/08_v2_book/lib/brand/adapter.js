@@ -1,4 +1,4 @@
-// The brand adapter: applyBrand(theme, brand) returns a theme object whose data comes from one brand (brand/schema.md) instead of the
+// The brand adapter: applyBrand(theme, brand) returns a theme object whose data comes from one brand instead of the
 // theme's demo brand. It never edits the theme it is given. Generic work happens here (copy, colours, roles, fonts, face info, logo);
 // anything specific to one theme's chrome is done by that theme's optional `fromBrand({ brand, pal, theme, helpers })`, which returns
 // the theme fields to override. A theme without `fromBrand` still gets the brand's name, copy, colours, fonts and logo, but keeps its
@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { esc } from '../blocks.js';
 import { mix } from '../tones.js';
 import { normalise, rolesFrom } from './palette.js';
-import { cleanSvg, layout } from './logo.js';
+import { aspectOf, cleanSvg, layout, paintCount } from './logo.js';
 
 export const KITS = new URL('../../../', import.meta.url);      // 24_studio_kits/ : font paths in a brand are relative to this
 const KITS_DIR = fileURLToPath(KITS);
@@ -23,14 +23,21 @@ export function validate(b) {
   need(b && typeof b === 'object', 'brand is not an object');
   if (errors.length) return { errors, warnings };
   need(typeof b.name === 'string' && b.name.trim().length > 0 && b.name.length <= 80, 'name: 1 to 80 characters');
-  need(typeof b.description === 'string' && b.description.trim(), 'description is required');
-  need(typeof b.audience === 'string' && b.audience.trim(), 'audience is required');
-  need(b.lines && typeof b.lines.primary === 'string', 'lines.primary is required');
-  need(b.lines && Array.isArray(b.lines.supports) && b.lines.supports.length >= 2 && b.lines.supports.every((s) => s.text && s.use), 'lines.supports: 2 entries of { text, use }');
-  need(Array.isArray(b.voice) && b.voice.length >= 3 && b.voice.length <= 4 && b.voice.every((v) => v.title && v.example), 'voice: 3 or 4 entries of { title, example }');
-  need(Array.isArray(b.words) && b.words.length >= 3 && b.words.every((w) => w.write && w.not && w.why), 'words: at least 3 entries of { write, not, why }');
-  const c = b.contact || {};
-  need(c.name && c.role && c.email && c.phone && c.site, 'contact: name, role, email, phone and site are required');
+  // A sparse brand (a customer's project) holds only what the project has said: copy it has none of is empty, and the kits leave those pages out.
+  const sparse = b.sparse === true, c = b.contact || {};
+  if (sparse) {
+    need(typeof b.description === 'string' && typeof b.audience === 'string', 'description and audience are strings');
+    need(b.lines && typeof b.lines.primary === 'string' && Array.isArray(b.lines.supports), 'lines.primary is a string and lines.supports a list');
+    need(Array.isArray(b.voice) && Array.isArray(b.words), 'voice and words are lists');
+  } else {
+    need(typeof b.description === 'string' && b.description.trim(), 'description is required');
+    need(typeof b.audience === 'string' && b.audience.trim(), 'audience is required');
+    need(b.lines && typeof b.lines.primary === 'string', 'lines.primary is required');
+    need(b.lines && Array.isArray(b.lines.supports) && b.lines.supports.length >= 2 && b.lines.supports.every((s) => s.text && s.use), 'lines.supports: 2 entries of { text, use }');
+    need(Array.isArray(b.voice) && b.voice.length >= 3 && b.voice.length <= 4 && b.voice.every((v) => v.title && v.example), 'voice: 3 or 4 entries of { title, example }');
+    need(Array.isArray(b.words) && b.words.length >= 3 && b.words.every((w) => w.write && w.not && w.why), 'words: at least 3 entries of { write, not, why }');
+    need(c.name && c.role && c.email && c.phone && c.site, 'contact: name, role, email, phone and site are required');
+  }
   need(Array.isArray(b.colours) && b.colours.length >= 3 && b.colours.length <= 9, `colours: 3 to 9, got ${b.colours?.length}`);
   const names = new Set();
   (b.colours || []).forEach((k, i) => {
@@ -46,7 +53,8 @@ export function validate(b) {
   for (const role of ['display', 'body', 'mono']) if (f[role] && !(f.files || []).some((x) => x.family === f[role])) errors.push(`fonts.${role} "${f[role]}" has no file in fonts.files`);
   if (b.logo != null) {
     need(['symbol', 'lockup'].includes(b.logo.type), 'logo.type is "symbol" or "lockup"');
-    try { cleanSvg(b.logo.svg); } catch (e) { errors.push(e.message); }
+    if (b.logo.image) need(/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(b.logo.image.src || '') && b.logo.image.w > 0 && b.logo.image.h > 0, 'logo.image is a checked data URL with a size');
+    else try { cleanSvg(b.logo.svg); } catch (e) { errors.push(e.message); }
   }
   need(['showcase', 'slot'].includes(b.edition || 'showcase'), 'edition is "showcase" or "slot"');
   if (b.fictional) {
@@ -125,7 +133,7 @@ export function themeBrand(b, pal, lp, markerStyle) {
     supports: b.lines.supports.map((s) => ({ t: s.text, use: s.use })),
     voice: b.voice.map((v) => ({ t: v.title, ex: v.example })),
     words: b.words,
-    markNote: c.markNote || (b.logo ? `The ${name} mark, drawn as supplied and shown in one colour.` : `A monogram: the first letter of ${name}. It stands in until a mark is supplied.`),
+    markNote: c.markNote || (b.logo ? `The ${name} ${b.logo.image ? "logo, drawn as supplied" : (b.logo.mono !== false && paintCount(b.logo.svg) < 2 ? "mark, drawn as supplied and shown in one colour" : "mark, drawn as supplied in its own colours")}.` : `A monogram: the first letter of ${name}.${b.sparse ? '' : ' It stands in until a mark is supplied.'}`),
     harmony: c.harmony || `${num[pal.all.length]} colours: ${neu ? `${num[neu].toLowerCase()} ${neu === 1 ? 'neutral' : 'neutrals'}` : 'no neutrals'} and ${hue ? `${num[hue].toLowerCase()} ${hue === 1 ? 'hue' : 'hues'}` : 'no hues'}.`,
     faceSample: c.faceSample || b.lines.primary,
     typeUse: c.typeUse || { heading: name, standfirst: first, body: b.description, caption: 'Figures are tabular, so columns line up.' },
@@ -159,14 +167,16 @@ export function applyBrand(theme, brandIn) {
     fonts, type: { ...theme.type, displayWeight: b.fonts.displayWeight ?? theme.type.displayWeight, wordmarkStyle: b.fonts.wordmarkStyle },
     colours: pal.all.map((k) => ({ name: k.name, hex: k.hex, role: k.role, share: k.share })),
     roles, faceInfo: info, weightNames: wn.length ? wn : theme.weightNames, chars: theme.chars,
-    logo: b.logo ? { type: b.logo.type, svg: cleanSvg(b.logo.svg), mono: b.logo.mono !== false } : { type: null, svg: null },
+    logo: b.logo ? (b.logo.image ? { type: b.logo.type, svg: null, image: b.logo.image, mono: false } : { type: b.logo.type, svg: cleanSvg(b.logo.svg), mono: b.logo.mono !== false && paintCount(b.logo.svg) < 2 }) : { type: null, svg: null },
     brand: themeBrand(b, pal, lp, markerStyle), source: b,
     hooks: { ...theme.hooks, pages: theme.hooks.pages },
     ...(b.pins?.theme || {}),
   };
   t.uiType = uiType(theme, b, pal);
   // the mark hook other themes draw through blocks.logoHtml: the brand's symbol, or the monogram
-  t.hooks.mark = (h, fg, ac, id) => layout({ theme: t, T: { ink: fg } }, 'symbol', { h, fg, ac, id }).html;
+  t.hooks.mark = (h, fg, ac, id, ground) => layout({ theme: t, T: { ink: fg } }, 'symbol', { h, fg, ac, id, ground }).html;
+  if (b.logo && b.logo.type === 'lockup') t.hooks.whole = (h, fg, ac, id, ground) => layout({ theme: t, T: { ink: fg } }, 'lockup', { h, fg, ac, id, ground }).html;
+  if (t.hooks.whole) t.hooks.whole.aspect = aspectOf(t.logo);
   const helpers = { lineParts: lp, mix, esc, markerStyle };
   const over = theme.fromBrand ? theme.fromBrand({ brand: b, pal, theme: t, helpers }) : null;
   return over ? { ...t, ...over, hooks: { ...t.hooks, ...(over.hooks || {}) } } : t;

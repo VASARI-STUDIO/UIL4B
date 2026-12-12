@@ -333,7 +333,7 @@ export default function HomeShowcase() {
           ))}
         </div>
         {/* ships with the export themes */}
-        <p className="hsc-note">These {THEME_FACTS.showcaseCountWord} themes are Pro. The {THEME_FACTS.freeExports} are free in {THEME_FACTS.freeCountWord} more: {THEME_FACTS.freeNames}.</p>
+        <p className="hsc-note">{THEME_FACTS.showcaseNote}</p>
         <p className="hsc-hint">
           Swipe each row. {capitalise(numberWord(LANDSCAPE.length))} on top, {numberWord(PORTRAIT.length)} below.
         </p>

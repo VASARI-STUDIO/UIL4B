@@ -102,8 +102,9 @@ for (const [width, height] of PHONES) {
 test.describe('the card pictures are sharp on a 2x screen', () => {
   test.use({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 })
 
-  for (const file of ['kit', 'guidelines']) {
-    test(`every card in the ${file === 'kit' ? 'UI kit' : 'guidelines'} grid uses its 2x picture`, async ({ page }) => {
+  // The guidelines grid is gone from this popup (guidelines are made in the "Export your brand" menu), so only the UI kit grid is checked.
+  for (const file of ['kit']) {
+    test(`every card in the UI kit grid uses its 2x picture`, async ({ page }) => {
       watch(page, `the ${file} template grid on a 2x phone`)
       const panel = await open(page, file)
       const grid = await openTemplates(panel)

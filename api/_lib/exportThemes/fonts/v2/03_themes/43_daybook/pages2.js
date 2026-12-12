@@ -1,7 +1,8 @@
 // Daybook, batch 2 (CP3 fix round): type, menu-board, socials (the last three Free pages). Same conventions as pages1.js: every page branches on theme.source,
 // so a customer's book prints its own faces and neutral slots in place of Cold Prove's bakery sample. Four type sizes a page at most (48, 24, 16, 13).
 // Mono only on a literal value (a size, a file name, a figure); every word beside it is Instrument Sans.
-import { t, frame, page, C, hair, rect, esc, num, lab, tagPos } from './tokens.js';
+import { t, frame, page, C, hair, rect, esc, num, lab, tagPos, onGround, inkOn, contrast } from './tokens.js';
+import { faceFor, measure } from '../../08_v2_book/lib/brand/fit.js';
 import { MENU_FILES } from './menufiles.js';
 
 const TITLES = { type: 'Anybody leads, sans reads', 'menu-board': 'Today’s board', socials: 'Sold out is a post' };
@@ -10,53 +11,25 @@ const head = (P, th, id) => t(P, { f: 'd', x: P.g.margin, y: 56, w: P.g.inner, s
 const money = (P, o, price) => t(P, { ...o, size: 24, line: 32, wt: 600, st: 'font-variant-numeric:tabular-nums;', html: `<span data-role="money" style="font-variant-numeric:tabular-nums">${esc(price)}</span>` });
 
 // ================================================================== type
-// Three unequal bands, one per face: the family's name is the biggest thing in its band. Right (or below): the Font Pair, set on a paper bag.
-export const type = page((P, g, ctx, th) => {
-  const a4 = g.a4, br = !!th.source, m = g.margin, info = th.faceInfo.slice(0, 3), n = info.length;
-  const y0 = a4 ? 176 : 144, T = a4 ? 504 : 456, bw = a4 ? g.inner : 700;
-  const fr = n === 3 ? [0.46, 0.27, 0.27] : n === 2 ? [0.6, 0.4] : [1];
-  const hs = fr.map((f) => Math.round(T * f));
-  hs[n - 1] += T - hs.reduce((a, b) => a + b, 0);
+// ink ground. "Aa" in the heading face, huge, cut by the right edge; the faces named at left with what each is for. The foot is the flour strip (the tag never sits on ink).
+export const type = page((P0, g, ctx, th) => {
+  const P = onGround(P0, C.rye), ink = inkOn(C.rye), a4 = g.a4, m = g.margin, info = th.faceInfo.slice(0, 3);
+  const df = faceFor(th, 'display'), s0 = a4 ? 600 : 620, w0 = measure('Aa', df, s0), size = Math.round(Math.min(s0, (s0 * (a4 ? 640 : 820)) / w0)), w = measure('Aa', df, size), base = g.h - 88 - 24;
+  const ax = Math.max(a4 ? 230 : 400, Math.round(g.w - w * 0.82));
+  const big = contrast(C.crumb, C.rye) >= 3 ? C.crumb : ink;
+  let s = t(P, { f: 'd', x: m, y: 56, w: g.inner, size: 48, line: 52, c: ink, h: th.source ? 'The typefaces' : 'Anybody leads, sans reads' });
+  s += t(P, { f: 'd', x: ax, base, size, line: size, c: big, h: 'Aa', st: 'white-space:nowrap;' }).replace('class="t ', 'data-nocheck class="t ');
   const first = (stack) => stack.replace(/["']/g, '').split(',')[0].trim();
   const kindOf = (f) => (f.family === first(th.fonts.display) ? 'display' : f.family === first(th.fonts.mono) && f.family !== first(th.fonts.body) ? 'mono' : 'body');
-  const weightOf = (f, kind) => (kind === 'display' ? th.type.displayWeight : /\b600\b/.test(f.weights) ? 600 : 400);
-  const famCss = (f, kind) => `font-family:'${f.family}', ${kind === 'mono' ? 'monospace' : 'sans-serif'};`;
-  let s = head(P, th, 'type'), by = y0;
+  const pitch = a4 ? 104 : 112, y0 = a4 ? 176 : 160;
   info.forEach((f, i) => {
-    const kind = kindOf(f), wt = weightOf(f, kind), k = kind === 'display' ? (br ? 0.62 : 0.85) : kind === 'mono' ? 0.6 : 0.56;
-    let size = i === 0 ? 96 : 48;
-    if (f.family.length * k * size > bw - 24) size = 48;
-    const nl = size === 96 ? 96 : 48, top = by + (size === 96 ? 22 : 10), ry = top + nl + 6;   // a 96 px specimen starts 20 px under its rule
-    s += hair(P, m, by, bw);
-    s += t(P, { f: kind === 'display' ? 'd' : kind === 'mono' ? 'm' : 'b', x: m, y: top, size, line: nl, wt, c: C.rye, h: f.family, st: famCss(f, kind) });
-    s += t(P, { x: m, y: ry, w: 320, size: 16, wt: 600, c: C.rye, h: f.role });
-    s += lab(P, { x: m, y: ry + 24, w: 320, h: `${f.weights}. ${f.source}` });
-    const lines = i === 0 && kind === 'display' ? [th.chars[0].slice(0, Math.ceil(th.chars[0].length / 2)), th.chars[0].slice(Math.ceil(th.chars[0].length / 2)), th.chars[2]] : [th.chars[1], th.chars[2]];
-    s += t(P, { f: kind === 'mono' ? 'm' : 'b', x: m + 340, y: ry, w: bw - 340, size: 16, line: 24, c: C.rye, st: famCss(f, kind) + `font-weight:${kind === 'display' ? th.type.displayWeight : 400};`, html: lines.map(esc).join('<br>') });
-    by += hs[i];
+    const kind = kindOf(f), y = y0 + i * pitch, wt = kind === 'display' ? th.type.displayWeight : /\b600\b/.test(f.weights) ? 600 : 400;
+    s += rect(P, { x: m, y, w: a4 ? g.inner : 300, h: 1, bg: C.rye6, cls: 'hl' });
+    s += t(P, { f: kind === 'display' ? 'd' : kind === 'mono' ? 'm' : 'b', x: m, y: y + 14, size: 16, line: 24, wt, c: ink, h: f.family, st: `font-family:'${f.family}', ${kind === 'mono' ? 'monospace' : 'sans-serif'};` });
+    s += t(P, { x: m, y: y + 40, w: a4 ? 300 : 300, size: 16, line: 24, c: ink, h: f.role });
+    s += lab(P, { x: m, y: y + 64, w: 300, c: ink, h: f.weights });
   });
-  s += hair(P, m, by, bw);
-  // the Font Pair: the display over the text face, with the sizes and the licence, printed on a Crumb paper bag (the fold is Crumb 200)
-  const dispF = info.find((f) => kindOf(f) === 'display') || info[0], bodyF = info.find((f) => kindOf(f) === 'body') || info[info.length - 1];
-  // FX1a: the card is as tall as its content (no header strip, no empty foot); 16:9 sets its bottom on the last rule of the left column, A4 stacks under it
-  const nd = br ? 3 : 2, pad = 24, ph = a4 ? 275 : 393 + (nd - 2) * 52, px = a4 ? m : m + bw + 48, py = a4 ? 704 : y0 + T - ph, pw = a4 ? g.inner : g.right - px, cw = a4 ? 330 : pw - 2 * pad;
-  s += rect(P, { x: px, y: py, w: pw, h: ph, bg: C.crumb });
-  const ly = py + pad;
-  s += t(P, { x: px + pad, y: ly, size: 16, wt: 600, c: C.rye, h: 'Font pair' });
-  s += lab(P, { x: px + pad, y: ly + 24, w: cw, c: C.rye, h: dispF === bodyF ? `${dispF.family}, one family` : `${dispF.family} over ${bodyF.family}` });
-  const dy = py + 80;
-  s += t(P, { f: 'd', x: px + pad, y: dy, w: cw, size: 48, line: 52, c: C.rye, h: br ? 'The display face leads.' : 'Gone by two.' });
-  const bx = a4 ? px + 370 : px + pad, bwid = a4 ? pw - 370 - pad : cw, byy = a4 ? py + 80 : dy + nd * 52 + 16;
-  s += t(P, { x: bx, y: byy, w: bwid, size: 16, c: C.rye, html: br ? 'Body copy follows in the text face, at 16 pixels, in sentence case.' : 'Country sourdough, stoneground wheat. <span style="white-space:nowrap">Cold-proved</span> 7 hours, sold out by 14:00.' });
-  const ry = a4 ? py + 178 : byy + 96, rx = bx, rw = bwid;
-  s += rect(P, { x: rx, y: ry - 12, w: rw, h: 1, bg: C.rye6, cls: 'hl' });
-  [['Headline', dispF.family, `${th.type.displayWeight}, 48 / 52`], ['Body', bodyF.family, '400, 16 / 24']].forEach(([lb, fam, val], i) => {
-    s += lab(P, { x: rx, y: ry + i * 24, c: C.rye, h: lb });
-    s += lab(P, { right: rx + rw, y: ry + i * 24, c: C.rye, wt: 400, html: `${esc(fam)} ${num(P, val)}` });
-  });
-  const lic = [...new Set(info.map((f) => f.licence))].join('; ');
-  s += lab(P, { x: rx, y: ry + 56, w: rw, c: C.rye, h: `Licence: ${lic}.` });
-  return frame(P, s);
+  return frame(P, s, { ink, strip: true });
 });
 
 // ================================================================== menu-board

@@ -1,4 +1,4 @@
-// Fieldwork: colour fields and a delivery-time meter (SPEC 3.5). Demo brand: Fernhook, an event delivery API company in Melbourne.
+// Fieldwork: colour fields and a delivery-time meter. Demo brand: Fernhook, an event delivery API company in Melbourne.
 // Chrome: Paper pages, one full Ink-on-colour field per section, square corners, no photos. The device is the meter: bars 8 px wide, 8 px apart, each 0.8 of the last.
 // Host Grotesk (400, 500, 700) carries display and text; Martian Mono carries readings, hex values and numbers.
 import { rect, hr, kv, kit, frame, logo, logoHtml, esc, tones } from '../../08_v2_book/lib/blocks.js';
@@ -20,6 +20,8 @@ import * as PG4 from './pages4.js';
 import * as PG5 from './pages5.js';
 import * as PG6 from './pages6.js';
 import * as PG7 from './pages7.js';
+import { CUSTOMER_PAGES, CUSTOMER_TITLES, customerList, customerDivider } from './customer.js';
+import { said, trimList } from '../../08_v2_book/lib/brand/said.js';
 
 // Clay is nudged 7% toward white from the spec's #D98C6B so Ink reaches 7:1 on it (6.56 before, 7.08 now).
 // C and fieldOf are shared with tokens.js: usePalette(theme) refills them from theme.colours before every page (the values here are the demo palette's).
@@ -124,14 +126,15 @@ function wheelPage(theme, size, ctx) {
 // Contact: the back cover on Butter, the details left, the meter running out along the foot.
 function contact(theme, size, ctx) {
   const P = kit(theme, size, ctx, C.butter), g = P.g, B = theme.brand, a4 = g.a4;
+  const rd = theme.source ? P.T.ink : C.ink;   // a customer's bars and small logo take the colour that reads on the ground
   // R5i: the headline is the book's Reading step, 96 on both sizes (not 64, not scaled on A4); the lockup top right matches the cover.
   let s = t(P, { f: 'd', x: g.col(0), y: 96, w: g.inner, size: 96, line: 104, html: B.copy.contactLead });
-  s += PG4.lg(P, 'lockup', { x: g.right - 320, y: a4 ? 40 : 48, w: 320, h: 24, fg: C.ink, id: 'ct' }).replace('style="', 'style="text-align:right;');
+  s += PG4.lg(P, 'lockup', { x: g.right - 320, y: a4 ? 40 : 48, w: 320, h: 24, fg: rd, id: 'ct' }).replace('style="', 'style="text-align:right;');
   // On call: the incident contacts first (the status page, the on-call line), then the people to ask. 48 px under the headline.
   const incidents = B.statusSite && B.oncallPhone ? [['Incidents', B.statusSite], ['On call', B.oncallPhone]] : [];
   s += kv(P, { x: g.col(0), y: a4 ? 336 : 352, w: a4 ? g.inner : g.span(5), rows: [...incidents, ['Ask', `${B.contactName}, ${B.contactRole}`], ['Email', B.email], ['Phone', B.phone], ['Website', B.site]], rh: 40 });
-  if (!a4) s += meter(P, { x: g.col(7), bottom: 648, h0: 360, width: g.span(5), fill: C.ink });
-  else s += meter(P, { x: g.col(0), bottom: 1048, h0: 400, width: g.inner, fill: C.ink });
+  if (!a4) s += meter(P, { x: g.col(7), bottom: 648, h0: 360, width: g.span(5), fill: rd });
+  else s += meter(P, { x: g.col(0), bottom: 1048, h0: 400, width: g.inner, fill: rd });
   s += t(P, { f: 'm', x: g.col(0), base: a4 ? 1048 - 424 : 640, size: 12, c: 'ink', h: B.version });
   return frame(P, s, { head: false, footLine: false });
 }
@@ -140,9 +143,10 @@ function contact(theme, size, ctx) {
 // The page is snapped to the rules sheet on the way out (tokens.js snapPage): mixed fills to the nearest step, bare <line> fills, the p12 ring.
 // BL1b: with a brand applied (theme.source), the page also passes through swapSample (tokens.js), so no Fernhook sample word reaches a customer's book.
 const pal = (fn) => (th, sz, c) => { usePalette(th); return swapSample(snapPage(th, fn(th, sz, c)), th); };
+const palWrap = pal;
 const palAll = (o) => Object.fromEntries(Object.entries(o).map(([k, f]) => [k, pal(f)]));
 
-// The book's own order (STRUCTURES.md, 42_fieldwork): findings first, clauses after, an incident report. Sections 0 and 7 have no opener.
+// The book's own order: findings first, clauses after, an incident report. Sections 0 and 7 have no opener.
 const PAGELIST = {
   PRO: ['cover', 'contents', 'summary', 'who',
     'open-brand', 'lines', 'voice', 'words',
@@ -168,14 +172,14 @@ const PAGELIST = {
     lines: 'The line', voice: 'Lead with the reading', words: 'Terms we use',
     mark: 'Construction, in X', versions: 'Lockups', space: 'Clearance and minimum size', misuse: 'Checks, pass and fail',
     device: 'From one retry to the meter', grid: '90 days and the page grid', imagery: 'Readings as pictures',
-    palette: 'Eight colours and where they land', system: 'Tokens, light and dark', tints: 'Heat strips', pairs: 'Contrast, WCAG 2.2', proportion: 'Shares of the surface, 100 in all',
+    palette: 'Eight colours and where they land', system: 'Tokens, light and dark', tints: 'Heat strips', pairs: 'Status colours', proportion: 'Shares of the surface, 100 in all',
     faces: 'Host Grotesk and Martian Mono', scale: 'Scale', 'type-use': 'Setting a reading',
     report: 'Incident report 0214', print: 'Six covers, one field each', digital: 'The status page', terminal: 'In the terminal', social: 'The reading, posted', assets: 'Assets and exports',
     contact: 'Ask the team',
   },
 };
 
-// ---- The rules sheet (RULES_SPEC.md, 05_board/19_rules_sheet_2026_12_05). One answer per contradiction in 18_kit_rescore/fernhook-169-r2.md (see R5_PLAN.md).
+// ---- The rules sheet.
 // check_rules.mjs fails the build when a page disagrees. R5b: theme.roles is built from the sheet's role steps (roleTokens), the brand copy below takes its rule
 // sentences and colour jobs from RULES.say and RULES.colours, and tokens.js t() sets any sheet sentence a page prints inside data-rule.
 // Eight colours, one job each. Six fields, one document each (Clay is incident reports on every page that shows one). The book itself wears one field a chapter
@@ -338,9 +342,11 @@ export default {
   rules: RULES,
   // BL1b: what a customer's book calls the pages that carry Fernhook's story, and the contact lines Fernhook alone has (a status page, an on-call number).
   // The brand's own copy still wins: these only fill what the project leaves empty. The palette title follows the palette's own count.
-  fromBrand({ theme: t, pal }) {
+  fromBrand({ brand: b, theme: t, pal }) {
+    // a page whose words the project has not given is left out: voice, words and contact, lines until there is a line, who until there is an about
+    const k = said(b), omit = [...(k.voice ? [] : ['voice']), ...(k.words ? [] : ['words']), ...(k.contact ? [] : ['contact']), ...(k.line ? [] : ['lines']), ...(k.about ? [] : ['who'])];
     const NUM = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'];
-    const TITLES = { ...t.pagelist.TITLES, palette: `${NUM[pal.all.length]} colours and where they land`, voice: 'How we sound', digital: 'The web page', report: 'The report, annotated' };
+    const TITLES = { ...t.pagelist.TITLES, palette: `${NUM[pal.all.length]} colours and where they land`, voice: 'How we sound', digital: 'The web page', social: 'Outdoors', report: 'The report, annotated' };
     // BL1b2: the mark is the customer's, not five bars, so its construction, checks and clear space are written for any mark (a ninth of its height, scaled evenly, kept level, in Ink).
     const K0 = this.brand.copy, construct = {
       ...K0.construct, x: ['X = one unit', 'X = {u} px here'], diag: ['Every length on this page is a whole number of X'], bar: '1 X', gap: '1 X',
@@ -354,12 +360,15 @@ export default {
     ];
     const grd = { light: { bg: pal.ground.hex, fg: pal.ink.hex }, dark: { bg: pal.ink.hex, fg: pal.ground.hex }, brand: { bg: pal.ink.hex, fg: pal.ground.hex } };
     return {
-      titles: { ...t.titles, ...TITLES }, pagelist: { ...t.pagelist, TITLES },
+      titles: { ...t.titles, ...TITLES, ...CUSTOMER_TITLES }, pagelist: trimList(customerList(t.pagelist, { ...TITLES, ...CUSTOMER_TITLES }), omit),
+      // a customer's book draws its chapters and the redrawn pages from customer.js.
+      hooks: { pages: { ...t.hooks.pages, ...Object.fromEntries(Object.entries(CUSTOMER_PAGES).map(([k, f]) => [k, palWrap(f)])) }, divider: palWrap(customerDivider) },
       // BL1b2: the page ground, text colours and button are the customer's (they were Fernhook's Paper and Ink), whatever the sheet holds.
       ground: pal.ground.hex, darkGround: pal.ink.hex, inkDark: pal.ink.hex, inkLight: pal.ground.hex, accent: pal.ink.hex,
       panels: { light: pal.ground.hex, dark: pal.ink.hex }, button: { fill: pal.ink.hex, label: pal.ground.hex }, versionGrounds: grd,
       brand: {
-        ...t.brand, statusSite: null, oncallPhone: null, material: Object.fromEntries([1, 2, 3, 4, 5, 6].map((n) => [`Field ${n}`, 'Add where this field is used'])),
+        // the pages that set the line big (faces, outdoors) set the name when the project has no line
+        ...t.brand, ...(k.line ? {} : { line: t.brand.name, lineHtml: '', faceSample: t.brand.name }), statusSite: null, oncallPhone: null, material: Object.fromEntries([1, 2, 3, 4, 5, 6].map((n) => [`Field ${n}`, 'Add where this field is used'])),
         // BF1: the palette caption names the brand's own text colour (the ink role, not "Ink"), and the wayfinding sentence stays only when the brand has six colours to give six chapters.
         copy: { ...K0, wallNote: `Where each colour lands, not to scale. One colour a document, ${pal.ink.name} for the text.${brandFields(pal.all, pal.ink.hex, pal.ground.hex).length >= 6 ? ` ${say.chapters}` : ''}`, construct, clearSpace: 'Leave one X, a ninth of the mark\'s height, free on every side of the mark. Nothing else enters that strip.' },
         artefact: { ...this.brand.artefact, checks },
@@ -372,7 +381,7 @@ export default {
     description: 'Fernhook sends your product\'s webhooks, retries the ones that fail and shows how long each took.',
     audience: 'Engineering leads at SaaS companies whose customers need to know the moment something happens.',
     contentsLead: `Read it like an incident report: summary first, then the chapters. ${say.chapters}`,
-    // Copy for the pages rebuilt 1 Dec; every sentence here is Fernhook's own and appears in no other book.
+    // Copy for the rebuilt pages; every sentence here is Fernhook's own and appears in no other book.
     copy: {
       contactLead: 'Ask the<br>team.',
       contactNote: 'Not sure an event type is covered? Write or ring, and an engineer answers within a working day.',
@@ -403,7 +412,7 @@ export default {
       usedOn: 'Used on', wallWidth: 'px', coversNote: 'Covers at 1:4.5. One field a document type; the mark top left, the title, its reading and the meter on the cover.',
       heat: { before: 'Before the fix', after: 'After the fix', yTitle: 'Sent', bands: [['2,000', 2000], ['500', 500], ['100', 100], ['20 ms', 20]], axis: ['00:00', '24:00'] },
       digital: { nav: ['Status', 'Docs', 'Changelog'], lead: 'Delivery time by percentile, in ms.', before: 'p99, before', after: 'p99, after the fix', target: 'Target', cta: 'Subscribe to updates' },
-      // Added in the references pass (4 Dec): the cover receipt band, the mark construction page (p9) and the pattern page (p26).
+      // Added later: the cover receipt band, the mark construction page (p9) and the pattern page (p26).
       coverBand: [['Version', '1.0'], ['Issued', 'December 2026'], ['Region', 'Sydney, ap-southeast-2']],
       construct: {
         x: ['X = bar width', 'X = {u} px here'], diag: ['Tops on one 45 deg line', 'Each bar drops 2 X'], bar: '1 X', gap: '1 X', width: '9 X = {w} px', height: '9 X',
@@ -417,7 +426,7 @@ export default {
         patHead: ['Share waiting, by try', 'Bar 8 px, gap 8 px', 'Each bar x 0.8'], floor: 'The pattern runs on to the 8 px floor.',
         foot: [['3.1.4', 'Where it goes', 'The cover, every divider and the incident slip.'], ['3.1.5', 'Spacing', `${say.meterBars} The floor is an 8 px square.`], ['3.1.6', 'Colour', say.meterInk]],
       },
-      // Added in the restructure (5 Dec): the incident report page (report) and the terminal placeholder (terminal).
+      // Added later: the incident report page (report) and the terminal placeholder (terminal).
       report: {
         code: 'IR 0214', note: 'Incident report, A4, at 1:2.',
         tableTitle: 'The six clauses',

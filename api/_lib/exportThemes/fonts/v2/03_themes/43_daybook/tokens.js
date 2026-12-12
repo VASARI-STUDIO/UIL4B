@@ -1,6 +1,6 @@
 // Daybook tokens: the palette (Cold Prove's six, or a customer's derived set), the rules-aware text block, the bread tag, the frame.
 import { t as blockT, rect, esc, kit } from '../../08_v2_book/lib/blocks.js';
-import { mix, contrast, textOn } from '../../08_v2_book/lib/tones.js';
+import { mix, contrast, textOn, oklch, tones } from '../../08_v2_book/lib/tones.js';
 import { normalise, ensureContrast } from '../../08_v2_book/lib/brand/palette.js';
 
 // Cold Prove's six colours and their steps. Every page reads colour through C, so a customer brand can refill it.
@@ -73,7 +73,7 @@ export const stampOf = (theme, secN) => {
 // Fill is Jam; if that falls under 3:1 on the ground, the tag takes the ink colour with ground-coloured text.
 export function tag(P, { x, y, s = 1, lines, role = true, cls = '' }) {
   const [l1, l2] = lines || stampOf(P.theme, P.ctx.secN), w = TAG_W * s, h = 48 * s;
-  const on = contrast(C.jam, P.ground) >= 3, fill = on ? C.jam : C.rye, ink = on ? C.flour : P.ground;
+  const on = contrast(C.jam, P.ground) >= 3, fill = on ? C.jam : C.rye; let ink = on ? C.flour : P.ground; if (contrast(ink, fill) < 4.5) ink = contrast(C.flour, fill) >= contrast(C.rye, fill) ? C.flour : C.rye;   // the stamp always reads (4.5:1) on its fill
   // The stamp is drawn in the tag's own svg (the tag is an object, scaled with s). Words in Instrument Sans 600 caps; only the time is mono (mono is for literal values).
   const split = (l) => { const m = l.match(/^(.*?)\s*(\d{2}:\d{2})$/); return m ? [m[1], m[2]] : [l, '']; };
   // FX1a2: the stamp is a true 13 px, drawn with no scale transform. The slot is 8 x 16 at x 10; the words start 12 px after it (x 30); the time ends 12 px short of the right edge (FX2b: 12 px right pad, 176 wide keeps BEST BEFORE and its time 8 px or more apart).
@@ -87,17 +87,20 @@ export function tag(P, { x, y, s = 1, lines, role = true, cls = '' }) {
 }
 
 // The page: ground, head, body, foot and the folio tag (bottom right, TAG_W x 48 on the foot line).
+// o.ink sets the colour of the head, foot and folio (default rye6) for a coloured ground; o.strip (an ink page) gives the foot a full-width flour strip, 88 high, that holds the tag, the foot line and the folio.
 export function frame(P, body, o = {}) {
-  const { g, ctx, theme } = P, m = g.margin;
+  const { g, ctx, theme } = P, m = g.margin, ink = o.ink || C.rye6;
   let s = '';
-  if (o.head !== false) s += t(P, { x: m, y: 20, size: 13, line: 17, wt: 600, c: C.rye6, h: ctx.secName ? `Part ${ctx.secN}  ${ctx.secName}` : ctx.title });
+  if (o.head !== false) s += t(P, { x: m, y: 20, size: 13, line: 17, wt: 600, c: ink, h: ctx.secName ? `Part ${ctx.secN}  ${ctx.secName}` : ctx.title });
   s += body;
   const tp = tagPos(g);
-  if (o.tag !== false) s += tag(P, { x: tp.x, y: tp.y });
-  s += t(P, { x: m, base: g.footBase, size: 13, line: 17, wt: 600, c: C.rye6, h: ctx.free ? 'Made with UI L4B' : o.foot || `${theme.brand.name} Visual guidelines` });
+  if (o.strip) { s += rect(P, { x: 0, y: g.h - 88, w: g.w, h: 88, bg: C.flour }); tp.y = g.footBase - 48; }
+  if (o.tag !== false) s += tag(o.strip ? { ...P, ground: C.flour } : P, { x: tp.x, y: tp.y });
+  const fi = o.strip ? C.rye6 : ink;
+  s += t(P, { x: m, base: g.footBase, size: 13, line: 17, wt: 600, c: fi, h: ctx.free ? 'Made with UI L4B' : o.foot || `${theme.brand.name} Visual guidelines` });
   const fol = `${String(ctx.folio).padStart(2, '0')} / ${ctx.total}`;
-  if (o.folio === 'left') s += t(P, { f: 'm', x: m + (ctx.free ? 144 : 280), base: g.footBase, size: 13, line: 17, c: C.rye6, wt: 400, h: fol, cls: 'folio' });
-  else if (o.folio !== false) s += t(P, { f: 'm', right: o.tag !== false ? tp.folioRight : g.right, base: g.footBase, size: 13, line: 17, c: C.rye6, wt: 400, h: fol, cls: 'folio' });
+  if (o.folio === 'left') s += t(P, { f: 'm', x: m + (ctx.free ? 144 : 280), base: g.footBase, size: 13, line: 17, c: fi, wt: 400, h: fol, cls: 'folio' });
+  else if (o.folio !== false) s += t(P, { f: 'm', right: o.tag !== false ? tp.folioRight : g.right, base: g.footBase, size: 13, line: 17, c: fi, wt: 400, h: fol, cls: 'folio' });
   return `<section class="pg" data-id="${ctx.id}" style="width:${g.w}px;height:${g.h}px;background:${P.ground};color:${C.rye}">${s}</section>`;
 }
 // mono is for literal values only: set the value in a span, every word around it in the body face
@@ -105,3 +108,15 @@ export const num = (P, v) => `<span style="font-family:${P.theme.fonts.mono};fon
 export const lab = (P, o) => t(P, { size: 13, line: 17, wt: 600, c: C.rye6, ...o });
 export const page = (fn) => (theme, size, ctx) => { usePalette(theme); const P = kit(theme, size, ctx, C.fridge, { inkDark: C.rye, inkLight: C.flour }); return fn(P, P.g, ctx, theme); };
 export { rect, esc, mix, contrast, textOn };
+
+// a page on a coloured ground. onGround(P, hex) is P with that ground and its tones; inkOn(hex) the text colour on it (rye or flour, whichever reads).
+export const onGround = (P, ground) => ({ ...P, ground, T: tones(ground, C.rye, C.flour) });
+export const inkOn = (ground) => tones(ground, C.rye, C.flour).ink;
+// The brand's colours that are neither grey, paper nor ink, in palette order. First colour = accents(theme)[0], second = [1]; none left: ink.
+export const accents = (theme) => {
+  const up = (h) => h.toUpperCase(), seen = new Set(), skip = new Set([C.rye, C.flour, C.fridge].map(up));
+  const list = (theme.colours || []).map((c) => up(c.hex)).filter((h) => !skip.has(h) && oklch(h).c >= 0.04 && !seen.has(h) && seen.add(h));
+  return list;
+};
+export const firstColour = (theme) => accents(theme)[0] ?? C.rye;
+export const secondColour = (theme) => accents(theme)[1] ?? C.rye;

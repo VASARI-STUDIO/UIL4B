@@ -1,9 +1,9 @@
 // Daybook, batch P3 (Pro pages): tag, bags, boxes, trays. Each page branches on theme.source: a customer's book prints its own name, colours and mark,
-// with neutral slots in place of Cold Prove's bakery sample (BUILD_SPEC section 8). Four type sizes a page at most (48, 24, 16, 13).
+// with neutral slots in place of Cold Prove's bakery sample. Four type sizes a page at most (48, 24, 16, 13).
 // Mono only on a literal value (a time, a size, a hex or a ratio); every word beside it is Instrument Sans. Four layout families, none shared with earlier pages:
 // tag is the folio tag enlarged with its anatomy pinned to it, bags are three elevations standing on one line, boxes are a flat dieline with a folded elevation,
 // trays are a production sheet with a rack card clipped to it. The one Jam on tag is the folio tag itself, enlarged (the page draws no second one).
-import { t, frame, page, C, demo, ratio, rect, esc, contrast, num, lab } from './tokens.js';
+import { t, frame, page, C, demo, ratio, rect, esc, contrast, num, lab, mix, onGround, inkOn, firstColour } from './tokens.js';
 import { cpMark } from './pages3.js';
 import { normalise } from '../../08_v2_book/lib/brand/palette.js';
 import { faceFor, fitName, wrap, measure } from '../../08_v2_book/lib/brand/fit.js';
@@ -133,64 +133,29 @@ import { tag, TAG_W, stampOf } from './tokens.js';
 const tagBig = (P, x, y, w) => tag(P, { x, y, s: w / TAG_W });
 
 // ================================================================== bags
-// Three paper bags in elevation on one line: unequal heights, Rye hairlines for the folds, the mark in Rye. Names and sizes under the line; the spec runs beside (wide) or below (A4).
-export const bags = page((P, g, ctx, th) => {
-  const a4 = g.a4, br = !!th.source, m = g.margin, say = th.rules?.say || {};
-  const k = a4 ? 0.945 : 0.756, base = a4 ? 776 : 592;   // px per mm (about 1:4 on A4, 1:5 wide at 96 dpi) and the standing line
-  const list = [
-    { nm: br ? 'Tall bag' : 'Baguette bag', w: 120, h: 600, mk: 20, id: 'bg1' },
-    { nm: br ? 'Standard bag' : 'Loaf bag', w: 260, h: 420, mk: 36, id: 'bg2', line: true },
-    { nm: br ? 'Small bag' : 'Pastry bag', w: 180, h: 230, mk: 24, id: 'bg3' },
-  ];
-  const gap = a4 ? 72 : 80, tot = list.reduce((a, b) => a + Math.round(b.w * k), 0) + 2 * gap;
-  const hw = a4 ? g.inner : 1184;
-  let s = head(P, th, 'bags', hw);
-  let x = a4 ? m + Math.round((g.inner - tot) / 2) : m + 16;
-  const lx0 = x;
-  list.forEach((b) => {
-    const w = Math.round(b.w * k), h = Math.round(b.h * k), y = base - h, fold = Math.round(h * 0.07), gus = Math.round(w * 0.13), bf = Math.round(w * 0.12);
-    s += svgBox(P, x, y, w + 1, h + 1, `<rect x=".5" y=".5" width="${w}" height="${h}" fill="${C.flour}" stroke="${C.rye}"/><path d="M.5 ${fold}H${w}M.5 ${h - bf}H${w}M${gus} ${fold}V${h - bf}M${w - gus} ${fold}V${h - bf}" stroke="${C.rye}" stroke-width="1" fill="none"/>`);
-    const mh = br ? Math.min(w * 0.4, b.mk * 1.6) : b.mk * (a4 ? 1.2 : 1), mw = markW(th, mh);
-    s += rect(P, { x: x + Math.round((w - mw) / 2), y: y + fold + Math.round(h * 0.1), w: mw, h: mh, html: drawMark(th, mh, C.rye, b.id) });
-    if (b.line) s += t(P, { x: x + gus + 6, y: y + fold + Math.round(h * 0.1) + mh + 16, w: w - 2 * gus - 12, ta: 'center', size: 13, line: 17, wt: 600, c: C.rye, h: br ? (th.brand.line || '') : `Dough cold-proved for${NBSP}7${NBSP}hours.` });
-    s += t(P, { x, y: base + 12, w: Math.max(w, 140), size: 16, line: 24, wt: 600, c: C.rye, h: b.nm });
-    s += lab(P, { x, y: base + 36, w: Math.max(w, 140), c: C.rye6, wt: 400, html: num(P, `${b.w} x ${b.h} mm`) });
-    x += w + gap;
+// one bag, flat colour, standing on the bottom edge, on the brand's first colour; the mark large on it. Stock and Print as two lines at left.
+export const bags = page((P0, g, ctx, th) => {
+  const ground = firstColour(th), P = onGround(P0, ground), ink = inkOn(ground), a4 = g.a4, br = !!th.source, m = g.margin;
+  const bag = contrast(C.flour, ground) >= contrast(C.rye, ground) ? C.flour : C.rye, onBag = inkOn(bag);
+  const strip = a4 || ground.toUpperCase() === C.rye.toUpperCase(), floor = strip ? g.h - 88 : g.h;
+  const bodyW = a4 ? 400 : 456, gusW = a4 ? 60 : 64, W = bodyW + gusW, bx = a4 ? g.w - m - W : 424, top0 = a4 ? 336 : 56, ty = 84, H = floor - top0;
+  const dk = (k) => mix(bag, onBag === C.rye ? C.rye : C.flour, k), hand = mix(bag, C.rye, 0.35);
+  const hx1 = Math.round(bodyW * 0.3), hx2 = Math.round(bodyW * 0.7);
+  let s = t(P, { f: 'd', x: m, y: 56, w: a4 ? g.inner : 320, size: 48, line: 52, c: ink, h: th.source ? 'Bags' : 'One ink on the bag' });
+  s += svgBox(P, bx, top0, W, H, `<path d="M${hx1} ${ty + 6}V44Q${hx1} 6 ${hx1 + 38} 6H${hx2 - 38}Q${hx2} 6 ${hx2} 44V${ty + 6}" fill="none" stroke="${hand}" stroke-width="12"/>`
+    + `<path fill="${bag}" d="M0 ${ty}H${bodyW}V${H}H0Z"/><path fill="${dk(0.14)}" d="M${bodyW} ${ty}L${W} ${ty + 22}V${H}H${bodyW}Z"/><path fill="${dk(0.07)}" d="M0 ${ty}H${bodyW}V${ty + 30}H0Z"/>`);
+  const mh = br ? Math.round(bodyW * 0.5) : Math.round(bodyW * 0.62 / 3), mw = markW(th, mh), my = top0 + ty + Math.round((H - ty) * 0.2);
+  s += rect(P, { x: bx + Math.round((bodyW - mw) / 2), y: my, w: mw, h: mh, html: drawMark(th, mh, onBag, 'bg1') });
+  const line = br ? th.brand.line || '' : 'Dough cold-proved for 7 hours.';
+  if (line) s += t(P, { x: bx + 40, y: my + mh + 32, w: bodyW - 80, ta: 'center', size: 24, line: 32, wt: 600, c: onBag, h: line });
+  const sy = a4 ? 192 : 268, sw = a4 ? 300 : 320;
+  [['Stock', `${num(P, '90 gsm')} paper, light, uncoated.`], ['Print', 'One ink on one stock.']].forEach(([k, v], i) => {
+    const y = sy + i * 96;
+    s += rule(P, m, y, sw, ink);
+    s += t(P, { x: m, y: y + 12, size: 16, line: 24, wt: 600, c: ink, h: k });
+    s += t(P, { x: m, y: y + 40, w: sw, size: 16, line: 24, c: ink, html: v });
   });
-  s += rect(P, { x: lx0 - 16, y: base, w: x - gap - lx0 + 32, h: 2, bg: C.rye, cls: 'hl' });
-  // the spec
-  const sp = [
-    ['Stock', `${num(P, '90 gsm')} paper, light, uncoated.`.replace('light, uncoated', br ? 'light, uncoated' : 'Flour, uncoated')],
-    ['Print', null],
-    ['Folds', 'A Rye hairline marks the top fold, the base fold and the side gussets.'.replace('A Rye', br ? 'A' : 'A Rye')],
-    ['The line', br ? 'The standard bag carries the brand line under the mark.' : 'The loaf bag carries the line under the mark.'],
-  ];
-  const printTxt = br ? 'One ink on one stock.' : 'One ink, Rye, on Flour or Fridge stock.';
-  const sx = a4 ? m : 744, sw = a4 ? g.inner : g.right - 744, cols = a4 ? 2 : 1, gutter = a4 ? 16 : 24, cw = a4 ? Math.floor((sw - gutter) / 2) : sw;
-  const sy0 = a4 ? 884 : 136, rowH = a4 ? 64 : 80;
-  if (a4) {
-    // the scale bar under the three captions, as on the wide page: 100 mm at this drawing's scale
-    const len = Math.round(100 * k), by = base + 76;
-    s += svgBox(P, m, by + 4, len, 12, `<path d="M.5 0V12M${len - .5} 0V12M.5 6H${len}" stroke="${C.rye}" fill="none"/>`);
-    s += t(P, { x: m + len + 16, y: by - 2, size: 16, line: 24, c: C.rye, html: `${num(P, '100 mm')} on the drawing` });
-  }
-  sp.forEach(([key, val], i) => {
-    const cx = sx + (i % cols) * (cw + gutter), y = sy0 + Math.floor(i / cols) * rowH;
-    s += rule(P, cx, y, cw);
-    s += t(P, { x: cx, y: y + 12, size: 16, line: 24, wt: 600, c: C.rye, h: key });
-    const vx = cx + (a4 ? 72 : 104);
-    if (key === 'Print') s += t(P, { x: vx, y: y + 12, w: cw - (vx - cx), size: 16, line: 24, c: C.rye, st: 'text-wrap:balance;', h: printTxt });
-    else s += t(P, { x: vx, y: y + 12, w: cw - (vx - cx), size: 16, line: 24, c: C.rye, st: 'text-wrap:pretty;', html: key === 'Stock' ? val : esc(val) });
-  });
-  if (!a4) {
-    // a scale bar: 100 mm at this drawing's scale
-    const by = sy0 + 4 * rowH + 8, len = Math.round(100 * k);
-    s += rule(P, sx, by, sw);
-    s += svgBox(P, sx, by + 24, len, 12, `<path d="M.5 0V12M${len - .5} 0V12M.5 6H${len}" stroke="${C.rye}" fill="none"/>`);
-    s += t(P, { x: sx + len + 16, y: by + 18, size: 16, line: 24, c: C.rye, html: `${num(P, '100 mm')} on the drawing` });
-    s += t(P, { x: sx, y: by + 48, w: sw, size: 16, line: 24, c: C.rye, h: 'Every bag is drawn at the same scale, so their sizes read against each other.' });
-  }
-  return frame(P, s);
+  return frame(P, s, { ink, strip });
 });
 
 // ================================================================== boxes

@@ -16,6 +16,10 @@ import { defaults } from '../fonts/v2/08_v2_book/lib/pages.js'
 import { pages as pageList } from '../fonts/v2/08_v2_book/lib/pagelist.js'
 import { buildSite } from '../fonts/v2/08_v2_book/lib/site/shell.js'
 import { catalogueEntry } from '../fontCatalogue.js'
+import { buildKitSite, buildKitSitePreview, hasKitSite } from './brandData.js'
+import { pictureLogo } from './logoPicture.js'
+import { statusTones, withStatusRoles } from './statusRoles.js'
+import { ownTypeScale, typeSteps } from './typeSteps.js'
 
 // Literal paths, so Vercel's file tracing carries every theme with the function.
 const THEMES = Object.freeze({
@@ -25,20 +29,31 @@ const THEMES = Object.freeze({
   '41-harvest': () => import('../fonts/v2/03_themes/41_harvest/index.js'),
   '42-fieldwork': () => import('../fonts/v2/03_themes/42_fieldwork/index.js'),
   '43-daybook': () => import('../fonts/v2/03_themes/43_daybook/index.js'),
+  '45-uil4b': () => import('../fonts/v2/03_themes/45_uil4b/index.js'),
 })
 export const V2_THEME_IDS = Object.freeze(Object.keys(THEMES))
 export const isV2Theme = (id) => typeof id === 'string' && Object.hasOwn(THEMES, id)
 
-/** How many pages a kit draws for Pro and in its Free edition. Each kit declares its own page list (theme.pagelist). */
+// A project to count a customer's book with, its line and about filled in (the most a book can hold today; a page with no words behind it is left out): a kit's own pagelist is the sample book (Foundry 32 pages), and a customer's drops the pages about the sample app.
+const COUNT_DESIGN = { identity: { line: 'Rowing for everyone', description: 'A rowing club on the river, open every morning.' }, palette: { base: '#2F6B4F', harmony: 'auto', colors: ['#2F6B4F', '#1B1F1C', '#E9C46A', '#F4F1EA', '#C8553D'] }, fonts: { heading: { family: 'Young Serif', weight: 400, category: 'serif' }, body: { family: 'Commissioner', weight: 400, category: 'sans-serif' } } }
+
+/**
+ * How many pages a customer's book draws for this kit: its PRO list (the book) and its FREE list (no longer drawn; kept with the
+ * kit's source). `sample` is the kit's own sample book, which is longer for Foundry, Fieldwork and Daybook.
+ */
 export async function v2PageCounts(themeId) {
   if (!isV2Theme(themeId)) throw new Error(`not a v2 theme: ${themeId}`)
-  const { PRO, FREE } = pageList((await THEMES[themeId]()).default)
-  return { pro: PRO.length, free: FREE.length }
+  const sample = pageList((await THEMES[themeId]()).default)
+  const { loadEngine } = await import('../../exportThemeRoute.js')
+  const brand = (await loadEngine()).projectToBrand({ design: COUNT_DESIGN, projectName: 'Tidewater Rowing' })
+  const { PRO, FREE } = pageList(await v2Theme(themeId, brand, COUNT_DESIGN))
+  return { pro: PRO.length, free: FREE.length, sample: { pro: sample.PRO.length, free: sample.FREE.length } }
 }
 
-// The credit a Free edition carries on every page. A theme that draws it in its own footer keeps that; any other page gets this plate.
+// The credit a Free edition carries on every page. A theme that draws it in its own footer keeps that; any other page gets this plate,
+// set in the bottom 4px so it clears a folio set in the page's bottom corner.
 export const V2_FREE_CREDIT = 'Made with UI L4B'
-const CREDIT_CSS = '.uil4b-credit{position:absolute;right:16px;bottom:12px;z-index:2147483647;margin:0;padding:3px 8px;border-radius:4px;'
+const CREDIT_CSS = '.uil4b-credit{position:absolute;right:16px;bottom:4px;z-index:2147483647;margin:0;padding:3px 8px;border-radius:4px;'
   + 'background:rgba(255,255,255,.92);color:#16181d;font:500 12px/1.4 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:0;pointer-events:none}'
 const PAGE_OPEN = /<section\b[^>]*\bclass="(?:[^"]*\s)?pg(?:\s[^"]*)?"[^>]*>/
 
@@ -57,6 +72,18 @@ const kindOf = (family) => KINDS[catalogueEntry(family)?.category] || 'sans'
 // An animation can rewrite href or any attribute after load, so animate, animateTransform, animateMotion and set are refused too.
 const SVG_HAZARD = /<\s*(?:script|foreignobject|iframe|embed|object|style|link|meta|base|animate|set\b|!doctype|!entity)|[\s/"']on[a-z]+\s*=|javascript:|vbscript:|@import|url\(\s*(?!['"]?#)|(?:xlink:)?href\s*=\s*(?!['"]?#)|&#|&[a-z]+;/i
 
+// Height to width of an SVG's own box (viewBox, else width and height); 1 when it states neither.
+function svgAspect(svg) {
+  const open = /<svg[^>]*>/i.exec(svg)?.[0] || ''
+  const vb = /viewBox\s*=\s*["']([^"']+)["']/i.exec(open)?.[1]
+  const [, , w, h] = vb ? vb.trim().split(/[\s,]+/).map(Number) : []
+  const ow = parseFloat(/\swidth\s*=\s*["']([\d.]+)/i.exec(open)?.[1]), oh = parseFloat(/\sheight\s*=\s*["']([\d.]+)/i.exec(open)?.[1])
+  const [bw, bh] = w > 0 && h > 0 ? [w, h] : ow > 0 && oh > 0 ? [ow, oh] : [1, 1]
+  return bh / bw
+}
+// A square-ish logo (height to width 0.6 to 1.6) is a symbol, the mark that stands for the name; a wide or tall one is a lockup.
+const logoType = (hw) => (hw >= 0.6 && hw <= 1.6 ? 'symbol' : 'lockup')
+
 // An SVG logo the project uploaded, as markup; any other kind of logo is drawn as the monogram and name.
 function svgLogo(design) {
   const src = design && typeof design === 'object' && design.logo && typeof design.logo.src === 'string' ? design.logo.src : ''
@@ -64,8 +91,14 @@ function svgLogo(design) {
   if (!m) return null
   try {
     const svg = m[1] ? Buffer.from(m[2], 'base64').toString('utf8') : decodeURIComponent(m[2])
-    return /<svg[\s>]/i.test(svg) && !SVG_HAZARD.test(svg) ? { type: 'lockup', svg } : null
+    return /<svg[\s>]/i.test(svg) && !SVG_HAZARD.test(svg) ? { type: logoType(svgAspect(svg)), svg } : null
   } catch { return null }
+}
+
+// A PNG, JPG or WebP logo, drawn as a picture: square-ish ones are symbols, the rest lockups, as for an SVG.
+function pictureOf(design) {
+  const image = pictureLogo(design)
+  return image ? { type: logoType(image.h / image.w), image } : null
 }
 
 function uniqueNames(list) {
@@ -79,7 +112,23 @@ function uniqueNames(list) {
 
 export { svgLogo }
 
-/** projectToBrand's brand, in the shape the v2 library reads (its brand/schema.md). */
+// The type pages name each face the person set. Where the drawn font is a stand-in, its row carries one plain line saying so and no
+// source or licence (those belong to the font drawn, not the one named).
+// the font really drawn is the one the face's stylesheet query names ("Young+Serif:wght@400")
+const drawnFont = (face) => String(face.css).split(':')[0].replace(/\+/g, ' ')
+const ROLE_OF = { display: 'Display', body: 'Text', mono: 'Values' }
+function faceInfoFor(faces, files) {
+  if (!['display', 'body', 'mono'].some((r) => faces[r].standIn)) return null
+  const fams = [...new Set(['display', 'body', 'mono'].map((r) => faces[r].family))]
+  return fams.map((fam) => {
+    const roles = ['display', 'body', 'mono'].filter((r) => faces[r].family === fam)
+    const face = faces[roles[0]]
+    const row = { role: roles.map((r) => ROLE_OF[r]).join(' and '), family: fam, weights: files.filter((x) => x.family === fam).map((x) => x.weight).join(', ') }
+    return face.standIn ? { ...row, source: '', licence: '', note: `Shown in ${drawnFont(face)}. Your font is ${fam}.` } : { ...row, source: 'Supplied with the brand', licence: 'SIL Open Font Licence 1.1' }
+  })
+}
+
+/** projectToBrand's brand, in the shape the v2 library reads. */
 export function v2BrandFrom(brand, design) {
   const faces = brand.fonts
   const files = []
@@ -88,20 +137,22 @@ export function v2BrandFrom(brand, design) {
     for (const w of f.weights) if (!files.some((x) => x.family === f.family && x.weight === w)) files.push({ family: f.family, weight: w, file: `${FONT_FROM_KITS}${f.file}-${w}.woff2` })
   }
   const colours = uniqueNames(brand.colours.filter((c) => c.role !== 'label').slice(0, 9).map((c) => ({ name: c.name, hex: c.hex.toUpperCase(), role: c.role, share: Math.round(c.share * 100) })))
-  const card = brand.applications?.card || {}
+  const own = new Set(brand.ownCopy || [])
+  const info = faceInfoFor(faces, files)
   return {
-    schema: 1, id: brand.slug, name: brand.name, description: brand.description, audience: brand.audience,
-    lines: { primary: brand.lines.primary, supports: brand.lines.others.slice(0, 2).map((text) => ({ text, use: 'Say where this line goes.' })) },
-    voice: brand.voice.principles.slice(0, 4).map((v) => ({ title: v.title, example: v.example })),
-    words: brand.voice.writeThis.map((w) => ({ write: w.write, not: w.not, why: w.because })),
-    contact: { name: card.person || 'Your name', role: card.role || 'Your title', email: brand.contact.email, phone: PLACE_PHONE, site: brand.applications?.site?.url || 'brand.example' },
+    // Only what the project has said (its line and its about) goes in; the skeleton's example copy never does. The kits leave out
+    // the pages that would hold the rest (the library's brand/said.js), and a page with no copy reads the name instead.
+    schema: 1, sparse: true, id: brand.slug, name: brand.name, description: own.has('description') ? brand.description : '', audience: '',
+    lines: { primary: own.has('lines.primary') ? brand.lines.primary : '', supports: [] },
+    voice: [], words: [],
+    contact: { name: '', role: '', email: '', phone: '', site: '' },
     colours,
     fonts: {
       display: faces.display.family, body: faces.body.family, mono: faces.mono.family, files,
-      displayWeight: faces.display.logoWeight ?? faces.display.weights[0],
+      displayWeight: faces.display.logoWeight ?? faces.display.weights[0], ...(info ? { info } : {}),
       kinds: { display: kindOf(faces.display.family), body: kindOf(faces.body.family), mono: 'mono' },
     },
-    logo: svgLogo(design),
+    logo: svgLogo(design) || pictureOf(design),
     edition: 'slot',
   }
 }
@@ -145,6 +196,14 @@ function titlePage(theme, size, ctx) {
     + `<div class="t" style="right:48px;bottom:32px;font:400 14px/20px ${theme.fonts.body}">${ctx.folio} / ${ctx.total}</div></section>`
 }
 
+// The person's heading letter spacing (em) on every line the page sets in the display face; other tracking is left as the kit set it.
+const WEIGHT_NAMES = { 100: 'Thin', 200: 'ExtraLight', 300: 'Light', 400: 'Regular', 500: 'Medium', 600: 'Strong', 700: 'Bold', 800: 'Extra Bold', 900: 'Black' }
+function withHeadingSpacing(html, family, em) {
+  if (!family || !Number.isFinite(em)) return html
+  const fam = family.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  return html.replace(new RegExp(`(font-family:${fam}[^"]*?letter-spacing:)-?[\\d.]+em`, 'g'), `$1${em}em`)
+}
+
 // Every page of the theme, each falling back to the library's page for its id when the theme's own cannot draw this brand.
 function guardPages(theme, free) {
   const pages = {}
@@ -163,6 +222,7 @@ function guardPages(theme, free) {
           html = titlePage(th, size, ctx)
         }
       }
+      html = withHeadingSpacing(html, th.headingSpacingFamily, th.headingSpacing)
       return free ? withCredit(html, th.brand?.name) : html
     }
   }
@@ -185,6 +245,20 @@ export async function v2Theme(themeId, brand, design, { free = false } = {}) {
     faceInfo: threeFaces(t.faceInfo, base),
   }
   theme.colours = keyColours(theme)
+  // the status colours the project set replace the kit's own on every page that draws them
+  const status = statusTones(design?.states, theme.roles)
+  if (status) { theme.roles = withStatusRoles(theme.roles, status); theme.status = status }
+  // the person's own type steps, on the pages that list the steps
+  if (ownTypeScale(design?.typeScale) && Array.isArray(brand.ui?.type) && Array.isArray(theme.uiType)) theme.uiType = typeSteps(theme.uiType, brand.ui.type, themeId)
+  // the heading weight and letter spacing the person set: a kit that lists weights lists the ones the drawn face has, with their true numbers
+  if (design?.fonts?.heading?.weight != null && Array.isArray(theme.weightNames) && Array.isArray(brand.fonts?.display?.weights)) {
+    theme.weightNames = brand.fonts.display.weights.map((w) => [w, WEIGHT_NAMES[w] || 'Weight'])
+  }
+  const hs = design?.typeScale?.headingSpacing
+  if (hs !== undefined && hs !== null && hs !== '' && Number.isFinite(Number(hs))) {
+    theme.headingSpacing = Math.round(Math.max(-0.1, Math.min(0.3, Number(hs))) * 1000) / 1000
+    theme.headingSpacingFamily = theme.fonts?.display
+  }
   return guardPages(theme, free)
 }
 
@@ -196,12 +270,14 @@ const addCreditCss = (html) => html.replace('</style>', `${CREDIT_CSS}</style>`)
 
 /**
  * format 'pdf': { html } the whole book as one print document. format 'html': { files } the website (index.html and assets/), which
- * the route zips. `free` draws the Free edition (FREE pages, the credit on each).
+ * the route zips. Both draw every page of the kit's PRO list; `free` adds the credit to each (the free kit for a plan that is not Pro).
  */
 export async function renderV2Export({ theme: themeId, format, brand, design, page, free = false }) {
   const theme = await v2Theme(themeId, brand, design, { free })
-  const edition = free ? 'free' : 'pro'
+  const edition = 'pro'
   if (format === 'html') {
+    // the four offered kits have their own one-page website; the others keep the library's site shell
+    if (hasKitSite(themeId)) { const site = buildKitSite({ themeId, theme, brand, design, free }); return { files: { 'index.html': site.html, ...site.files } } }
     const site = buildSite(theme, { edition })
     return { files: { 'index.html': free ? addCreditCss(site.html) : site.html, ...site.files } }
   }
@@ -223,4 +299,26 @@ export async function renderV2Page({ theme: themeId, brand, design, page, size }
   const one = sections[PRO.indexOf(id)] || sections[0] || ''
   const start = doc.html.indexOf(sections[0])
   return { html: noScript(doc.html.slice(0, start) + one + doc.html.slice(doc.html.lastIndexOf('<script>'))) }
+}
+
+/** The kit's website as one self-contained page (fonts inside it) for the dialog's Web view, or null for a kit with no such page. */
+export async function renderV2SitePreview({ theme: themeId, brand, design, free = false }) {
+  if (!hasKitSite(themeId)) return null
+  const theme = await v2Theme(themeId, brand, design, { free })
+  return buildKitSitePreview({ themeId, theme, brand, design, free })
+}
+
+/**
+ * The whole book as one script-free document for the menu's wall: every page's section carries data-n (1, 2, ...) so the menu's layout
+ * CSS can place it. { html, count, ids, size: { w, h } }. `free` adds the credit to each page, as the download does.
+ */
+export async function renderV2Book({ theme: themeId, brand, design, page, free = false }) {
+  const theme = await v2Theme(themeId, brand, design, { free })
+  const doc = buildDoc(theme, { size: sizeOf(page), edition: 'pro' })
+  const ids = pageList(theme).PRO
+  let n = 0
+  const tagged = doc.html.replace(/<section\b([^>]*\bclass="pg")/g, (_, rest) => `<section data-n="${++n}"${rest}`)
+  if (n !== ids.length) throw new Error('book page count does not match its page list')
+  const html = noScript(free ? addCreditCss(tagged) : tagged)
+  return { html, count: n, ids: [...ids], size: page === 'a4-portrait' ? { w: 794, h: 1123 } : { w: 1280, h: 720 } }
 }

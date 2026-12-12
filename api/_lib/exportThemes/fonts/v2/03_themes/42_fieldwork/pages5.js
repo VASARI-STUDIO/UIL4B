@@ -1,8 +1,9 @@
-// Fieldwork part 3 (restyle 1 Dec), second half: tints, pairs, grid, imagery, digital, summary, voice, versions, social. Helpers come from pages4.js.
+// Fieldwork part 3, second half: tints, pairs, grid, imagery, digital, summary, voice, versions, social. Helpers come from pages4.js.
 import { logo, logoHtml } from '../../08_v2_book/lib/blocks.js';
-import { mix, contrast, lum, verdict, ramp } from '../../08_v2_book/lib/tones.js';
-import { normalise } from '../../08_v2_book/lib/brand/palette.js';
-import { rect, t, hr, kit, esc, C, tn, clause, rows, fwFrame, fieldOf, fieldList, scaleX, numOf, fmtN, meter, heightAt } from './tokens.js';
+import { mix, contrast, lum, verdict, ramp, ratioText } from '../../08_v2_book/lib/tones.js';
+import { fitDisplay } from '../../08_v2_book/lib/brand/fit.js';
+import { rect, t, hr, kit, esc, C, tn, clause, rows, fwFrame, fieldOf, fieldList, scaleX, numOf, fmtN, meter, heightAt, firstColour, secondColour, markFor } from './tokens.js';
+import { bigLine } from './pages.js';
 import { lg, clauseBody, fieldName, photoSlot, heat, inkTint } from './pages4.js';
 
 const fill = (tpl, o) => tpl.replace(/\{(\w+)\}/g, (_, k) => o[k]);
@@ -31,43 +32,150 @@ export function tints(theme, size, ctx) {
   return fwFrame(P, s, { sz: g.body.size });
 }
 
-// ---------------------------------------------------------------- pairs (3.5): a pass and fail test sheet
-function pairColours(cs) {
-  const p = normalise(cs), seq = [p.ground, p.ink, p.accent, p.second, p.highlight, ...p.supports, ...p.neutrals].filter(Boolean);
-  return [...new Map(seq.map((c) => [c.hex, c])).values()].slice(0, 5).map(({ name, hex }) => ({ name, hex }));
-}
+// ---------------------------------------------------------------- pairs (4.4, SB2R): the four statuses on one incident's timeline
+// Not a contrast matrix and no table. Incident 0214 runs along a time axis in its four statuses (a word, an icon and the token colour each, with the token's
+// measured ratio beside it), a terminal strip prints the danger and success tokens on Ink with elapsed times that match the axis, and one line under it
+// gives those two terminal pairs. At A4 the axis runs down one thin track with a status icon as each node, spaced by minutes. A customer's book
+// (theme.source) invents nothing: equal stages, the stage names set large in their role colours, quiet ruled dashes in the terminal and only the status words;
+// rolesFrom always resolves success, warning and danger but has no info, so Monitoring wears Quiet there, with its eye icon and its word.
+const stGlyph = (kind, c, px = 16) => {
+  const a = `fill="none" stroke="${c}" stroke-width="${+(((1.5 + (px - 16) * 0.04) * 16) / px).toFixed(3)}" stroke-linecap="round" stroke-linejoin="round"`;
+  const inner = {
+    alert: `<path d="M8 2.4 14.2 13.4H1.8Z" ${a}/><path d="M8 6.6v3" ${a}/><circle cx="8" cy="11.5" r=".9" fill="${c}"/>`,
+    dot: `<circle cx="8" cy="8" r="6.2" ${a}/><circle cx="8" cy="8" r="2" fill="${c}"/>`,
+    eye: `<path d="M1.5 8C3 5.2 5.3 3.8 8 3.8S13 5.2 14.5 8C13 10.8 10.7 12.2 8 12.2S3 10.8 1.5 8Z" ${a}/><circle cx="8" cy="8" r="1.9" ${a}/>`,
+    tick: `<circle cx="8" cy="8" r="6.2" ${a}/><path d="M5.2 8.2 7.2 10.2 10.9 6" ${a}/>`,
+  }[kind];
+  return `<svg width="${px}" height="${px}" viewBox="0 0 16 16">${inner}</svg>`;
+};
+const TERM_MONO = "font-synthesis:none;font-variant-ligatures:none;font-feature-settings:'calt' 0,'liga' 0;";
 export function pairs(theme, size, ctx) {
-  const P = kit(theme, size, ctx, theme.ground), g = P.g, a4 = g.a4, pc = pairColours(theme.colours), list = [];
-  for (let i = 0; i < pc.length; i++) for (let j = i + 1; j < pc.length; j++) { const [fg, bg] = lum(pc[i].hex) <= lum(pc[j].hex) ? [pc[i], pc[j]] : [pc[j], pc[i]]; list.push({ fg, bg, r: contrast(fg.hex, bg.hex) }); }
-  // R5g: Ink type sits on Stone, Lilac and Sage all through the book, so those pairs are measured too; the three weakest failing pairs make room (ten rows still).
-  if (!theme.source) {
-    const ink = pc.reduce((a, b) => (lum(a.hex) <= lum(b.hex) ? a : b));
-    theme.colours.filter((c) => !pc.some((p) => p.hex === c.hex)).forEach((c) => list.push({ fg: ink, bg: c, r: contrast(ink.hex, c.hex) }));
-  }
-  list.sort((x, y) => y.r - x.r);
-  list.length = Math.min(list.length, 10);
-  const rh = a4 ? 80 : 44, y0 = 128, X = a4 ? { no: 0, sample: 0, name: 0, ratio: 0, b: [g.col(3) - 6, g.col(4) - 6, g.col(5) - 6] } : { no: g.col(0), sample: g.col(1), name: g.col(2), ratio: g.col(5), b: [g.col(6), g.col(7), g.col(8)] };
+  const P = kit(theme, size, ctx, theme.ground), g = P.g, a4 = g.a4, src = !!theme.source, K = theme.brand.copy.terminal;
+  const R = theme.roles.light, D = theme.roles.dark, ground = P.ground, dground = D.surface;
+  const x0 = g.col(0), x1 = g.right, W = g.inner, monoFam = theme.fonts.mono;
   let s = '';
-  // R5g: the three level heads are two lines, the name over its minimum, centred on the 56 px badges (44 px between columns).
-  const heads = a4 ? [[g.col(0), 'Pair'], [g.col(2), 'Ratio']] : [[X.no, 'Test'], [X.sample, 'Sample'], [X.name, 'Pair'], [X.ratio, 'Ratio'], [g.col(9), 'Use']];
-  heads.forEach(([x, h]) => { s += t(P, { f: 'm', x, y: 104, size: 12, c: 'quiet', h }); });
-  [['AA text', '4.5'], ['AA large', '3'], ['AAA', '7']].forEach(([name, min], k) => {
-    s += t(P, { f: 'm', x: X.b[k] - 10, w: 76, ta: 'center', y: 88, size: 12, c: 'quiet', h: name }) + t(P, { f: 'm', x: X.b[k] - 10, w: 76, ta: 'center', y: 104, size: 12, c: 'quiet', h: min });
+  // headline: plain description, balanced, one line at 16:9 and two on A4; a branded book's display face steps down until it fits
+  const head = src ? 'Four statuses, from first alert to resolved' : 'Incident 0214 from first alert to resolved';
+  // a customer's book steps the headline to 38 first, the size its foot mark already counts, so the large stage names (24) keep the page to four sizes
+  const hSizes = src ? [38, 32, 24] : a4 ? [g.display(48), g.display(40)] : [48, 40, 32];
+  const hfit = fitDisplay(theme, head, W, hSizes, { maxLines: a4 ? 2 : 1 }), hs = hfit.size, hl = hs, bs = g.body.size;
+  s += t(P, { f: 'd', x: x0, y: 96, w: W, size: hs, line: hl, st: 'text-wrap:balance', h: head });
+  // the four statuses, in the order they happen. fr is where each one starts along the axis (minutes of 47; equal stages in a customer's book).
+  const mon = src && !theme.status ? { c: R.quiet, tok: 'quiet' } : { c: R.info, tok: 'info' };
+  const PH = [
+    { name: 'Investigating', icon: 'alert', c: R.danger, tok: 'danger', fr: 0, min: '0 min', note: 'First alert, p99 1,840 ms.' },
+    { name: 'Identified', icon: 'dot', c: R.warning, tok: 'warning', fr: src ? 1 / 3 : 8 / 47, min: '8 min', note: 'The Sydney queue, S3, was behind.' },
+    { name: 'Monitoring', icon: 'eye', c: mon.c, tok: mon.tok, fr: src ? 2 / 3 : 23 / 47, min: '23 min', note: 'p99 at 310 ms after the fix, then watched.' },
+    { name: 'Resolved', icon: 'tick', c: R.success, tok: 'success', fr: 1, min: '47 min', note: 'No events were lost.' },
+  ];
+  const noteC = R.textSoft;
+  const glyph = (x, y, kind, c) => rect(P, { x, y, w: 16, h: 16, html: stGlyph(kind, c) });
+  const tokenText = (p) => `--${p.tok}&nbsp;&nbsp;${p.c.toUpperCase()}`;
+  const ratioOf = (p) => ratioText(p.c, ground);
+  const ns = src ? 24 : bs, nl = src ? 32 : 24, ic = src ? 8 : 4;   // the stage name: larger in a customer's book, where it is the content
+  if (src) {
+    // SB4: a customer's book has no incident to log, so the terminal is gone. Each status is one block hanging from its stretch of the track (equal stages):
+    // icon, the stage word large in its colour, its token and hex (Mono, literal values) and its measured ratio on the page ground. The two dark-surface
+    // pairs follow as two small chips on that surface, each under its light twin at 16:9 (Failed under Investigating, Done under Resolved).
+    const gp = 8, cols = a4 ? 2 : 4, bw = Math.floor((W - (cols - 1) * gp) / cols), bh = a4 ? 320 : 304, rg = a4 ? 24 : 0, top0 = a4 ? 176 : 184, bp = a4 ? 24 : 20, ic = a4 ? 56 : 40;
+    const sub = (x, y, c, h, o = {}) => t(P, { x, y, size: 12, c, h, ...o });
+    PH.forEach((p, i) => {
+      const cx = x0 + (i % cols) * (bw + gp), cy = top0 + Math.floor(i / cols) * (bh + rg);
+      s += rect(P, { x: cx, y: cy, w: bw, h: bh, bd: R.border }) + rect(P, { x: cx, y: cy, w: bw, h: 6, bg: p.c });
+      s += rect(P, { x: cx + bp, y: cy + 6 + bp, w: ic, h: ic, html: stGlyph(p.icon, p.c, ic) });
+      s += t(P, { x: cx + bp, y: cy + 6 + bp + ic + 16, size: 38, line: 44, wt: 700, c: p.c, h: p.name });
+      const ty = cy + bh - bp - 16;
+      s += t(P, { f: 'm', x: cx + bp, y: ty, size: 12, c: noteC, html: tokenText(p) });
+      s += t(P, { x: cx + bp, y: ty - 8 - 32, size: 24, line: 32, wt: 600, c: R.text, st: 'font-variant-numeric:tabular-nums', html: `${ratioOf(p)}<span style="font-size:12px;font-weight:400;color:${noteC}">&nbsp;&nbsp;on Surface</span>` });
+    });
+    const chipH = a4 ? 96 : 88, chipY = top0 + (a4 ? 2 * bh + rg + 24 + 24 : bh + 20);
+    const chip = (x, y, word, c, tok) => {
+      const ok = contrast(c, dground) >= 4.5;
+      return rect(P, { x, y, w: bw, h: chipH, bg: dground })
+        + t(P, { x: x + bp, y: y + 16, size: 24, line: 32, wt: 700, c, h: word })
+        + t(P, { right: x + bw - bp, y: y + 20, size: bs, wt: 600, c: D.text, st: 'font-variant-numeric:tabular-nums', h: ratioText(c, dground) })
+        + t(P, { f: 'm', x: x + bp, y: y + chipH - 16 - 16, size: 12, c: D.textSoft, html: `--${tok}&nbsp;&nbsp;${c.toUpperCase()}` })
+        + (ok ? t(P, { right: x + bw - bp, y: y + chipH - 16 - 16, size: 12, c: D.textSoft, h: 'Passes 4.5:1' }) : '');
+    };
+    const x2 = a4 ? x0 + bw + gp : x0 + 3 * (bw + gp);
+    s += chip(x0, chipY, 'Failed', D.danger, 'danger') + chip(x2, chipY, 'Done', D.success, 'success');
+    if (a4) s += sub(x0, chipY - 24, noteC, 'On the dark surface');
+    else {
+      const mid = chipY + chipH / 2, lx0 = x0 + bw + 16, lx1 = x2 - 16;
+      s += hr(P, lx0, mid, lx1 - lx0, R.border) + sub(lx0, mid - 24, noteC, 'On the dark surface', { w: lx1 - lx0, ta: 'center' });
+    }
+    return fwFrame(P, s, { sz: g.body.size });
+  }
+  let tlEnd;
+  if (!a4) {
+    const wy = src ? 184 : 192, ly = 232, span = x1 - x0, fx = PH.map((p) => x0 + span * p.fr);
+    PH.forEach((p, i) => {
+      const last = i === 3, tx = last ? x1 - 10 : fx[i] + 10, cw = last ? 220 : Math.round(fx[i + 1] - fx[i] - 28);
+      const at = last ? { right: tx, ta: 'right', w: cw } : { x: tx, w: cw };
+      // the status: its segment of the axis, then icon, word, minute, note, token and ratio hanging from the segment's start
+      s += rect(P, { x: last ? x1 - 6 : fx[i] + (i ? 2 : 0), y: ly - (last ? 9 : 0), w: last ? 6 : Math.round(fx[i + 1] - fx[i]) - (i ? 4 : 2), h: last ? 24 : 6, bg: p.c });
+      s += glyph(last ? x1 - 10 - 16 : tx, wy + ic, p.icon, p.c);
+      s += t(P, { ...(last ? { right: x1 - 10 - 24, ta: 'right', w: 160 } : { x: tx + 24 }), y: wy, size: ns, line: nl, wt: 700, c: p.c, h: p.name });
+      let ty = ly + 22;
+      if (!src) {
+        s += t(P, { f: 'm', ...at, y: ly + 22, size: 12, c: R.quiet, h: p.min });
+        s += t(P, { ...at, y: ly + 46, size: 12, line: 16, c: noteC, h: p.note });
+        ty = ly + 78;
+      }
+      s += t(P, { f: 'm', ...at, y: ty, size: 12, c: R.quiet, html: tokenText(p) });
+      s += t(P, { f: 'm', ...at, y: ty + 16, size: 12, c: R.quiet, h: ratioOf(p) });
+    });
+    tlEnd = src ? ly + 22 + 32 : ly + 78 + 32;
+  } else {
+    // SB4: the track is compressed. Minutes 0, 8 and 23 stay to scale (10.2 px a minute, as before); a break mark (two short slanted lines) stands for the 24 min between Monitoring and Resolved, so no dead band
+    const k = 480 / 47, BG = 120, pos = [0, 8 * k, 23 * k, 23 * k + BG], sc = Math.round(pos[3]), brk = Math.round(pos[2] + 84);
+    const ay = hfit.lines.length > 1 ? 232 : 184, ax = x0 + (src ? 8 : 88), tx = ax + 28, yc = nl / 2;
+    // one thin track; each stage is a node on it (its status icon on a ground-coloured pad), placed by minutes
+    const by = ay + brk;
+    s += rect(P, { x: ax, y: ay + yc, w: 1, h: by - 8 - (ay + yc), bg: R.border }) + rect(P, { x: ax, y: by + 8, w: 1, h: ay + sc + yc - (by + 8), bg: R.border });
+    s += rect(P, { x: ax - 12, y: by - 10, w: 24, h: 20, html: `<svg width="24" height="20" viewBox="0 0 24 20"><path d="M3 8 21 2M3 18 21 12" stroke="${R.quiet}" stroke-width="1.5" stroke-linecap="round" fill="none"/></svg>` });
+    PH.forEach((p, i) => {
+      const y = Math.round(ay + pos[i]);
+      s += rect(P, { x: ax - 12, y: y + yc - 12, w: 24, h: 24, bg: ground });
+      s += glyph(ax - 8, y + yc - 8, p.icon, p.c);
+      s += t(P, { x: tx, y, size: ns, line: nl, wt: 700, c: p.c, h: p.name });
+      if (!src) {
+        s += t(P, { f: 'm', x: x0, y: y + 4, size: 12, c: R.quiet, h: p.min });
+        s += t(P, { x: tx, y: y + 26, w: x1 - tx, size: 12, line: 16, c: noteC, h: p.note });
+      }
+      s += t(P, { f: 'm', x: tx, y: y + (src ? 38 : 46), size: 12, c: R.quiet, html: `${tokenText(p)}&nbsp;&nbsp;${ratioOf(p)}` });
+    });
+    tlEnd = ay + sc + (src ? 38 + 16 : 62);
+  }
+  // the terminal: Ink ground, the danger and success tokens of the dark set. Times are elapsed mm:ss on the same clock as the axis (0, 8, 23 and 47 minutes).
+  // A customer's book keeps the header row and prints only the status words; every other cell is a quiet ruled dash.
+  const pitch = a4 ? (src ? 28 : 32) : (src ? 32 : 24), pad = 24, tmx = x0, tmy = tlEnd + (a4 ? (src ? 44 : 64) : 40), lx = tmx + pad;
+  const cols = a4 ? [0, 64, 276, 440, 666] : [0, 112, 400, 700, 980];
+  const hy = tmy + 68, ry0 = hy + pitch, py = ry0 + 4 * pitch + 4, tmh = py + 16 + 20 - tmy;
+  s += rect(P, { x: tmx, y: tmy, w: W, h: tmh, bg: dground });
+  s += hr(P, lx, tmy + 52, W - 2 * pad, D.border);
+  const mt = (o) => t(P, { f: 'm', st: TERM_MONO, size: 12, ...o });
+  const dash = (x, y, w, right) => rect(P, { x: right ? x - w : x, y: y + 8, w, h: 1, bg: D.quiet });
+  const row = (r, y, c0, sc) => [[r[0], cols[0]], [r[1], cols[1]], [r[2], cols[2]]].map(([v, cx]) => mt({ x: lx + cx, y, c: c0, h: v })).join('')
+    + mt({ x: lx + cols[3], y, c: sc || c0, h: r[4] }) + mt({ right: lx + cols[4], y, c: c0, h: r[5] });
+  if (src) s += dash(lx, tmy + 20, 96);
+  else s += mt({ x: lx, y: tmy + 20, c: D.text, h: K.cmd });
+  s += row(K.head, hy, D.quiet);
+  if (src) {
+    [['Failed', D.danger], ['Done', D.success], ['Done', D.success], ['Done', D.success]].forEach(([w, c], i) => {
+      const y = ry0 + i * pitch;
+      s += dash(lx + cols[0], y, 24) + dash(lx + cols[1], y, 72) + dash(lx + cols[2], y, 72) + mt({ x: lx + cols[3], y, c, h: w }) + dash(lx + cols[4], y, 32, true);
+    });
+  } else {
+    const TIMES = ['0:00', '8:12', '23:40', '47:00'];
+    [0, 1, 3, 2].map((k) => K.log[k]).forEach((r, i) => { s += row([TIMES[i], ...r.slice(1)], ry0 + i * pitch, D.text, r[4] === '503' ? D.danger : D.success); });
+  }
+  s += mt({ x: lx, y: py, c: D.quiet, h: '$' }) + rect(P, { x: lx + 2 * 8.4, y: py, w: 8.4, h: 16, bg: D.text });
+  // the two terminal pairs, measured by the kit's own ratio helper on the ground each sits on, on one line under the terminal
+  const dN = src ? 'Dark surface' : 'Ink', ly2 = tmy + tmh + 16, half = Math.round(W / 2);
+  [['Danger', D.danger], ['Success', D.success]].forEach(([n, f], i) => {
+    s += t(P, { x: x0 + i * half, y: ly2, size: 12, c: R.textSoft, html: `${n} on ${dN}&nbsp;&nbsp;<span style="font-family:${monoFam};color:${R.text}">${ratioText(f, dground)}</span>` });
   });
-  s += hr(P, g.col(0), y0, g.inner, 'ink');
-  const badge = (x, y, ok) => rect(P, { x, y, w: 56, h: 24, bg: ok ? C.ink : null, bd: 'ink' }) + t(P, { f: 'm', x, y: y + 4, w: 56, ta: 'center', size: 12, c: ok ? C.paper : 'quiet', h: ok ? 'PASS' : 'FAIL' });
-  list.forEach(({ fg, bg, r }, i) => {
-    const y = y0 + 1 + i * rh, my = y + (rh - 28) / 2;
-    s += hr(P, g.col(0), y + rh - 1, g.inner, 'hair');
-    const sw = a4 ? 72 : 72;
-    s += rect(P, { x: a4 ? g.col(0) : X.sample, y: my, w: sw, h: 28, bg: bg.hex, bd: 'ink' }) + t(P, { x: a4 ? g.col(0) : X.sample, y: my + 2, w: sw, ta: 'center', size: 16, line: 24, wt: 500, c: fg.hex, h: 'Aa' });
-    if (!a4) s += t(P, { f: 'm', x: X.no, y: y + rh / 2 - 8, size: 12, c: 'quiet', h: `${ctx.secNo}.${i + 1}` });
-    s += t(P, { x: a4 ? g.col(0) + 88 : X.name, y: y + rh / 2 - 12, size: a4 ? g.body.size : 16, wt: 500, h: `${fg.name} on ${bg.name}` });
-    s += t(P, { f: 'm', x: a4 ? g.col(2) : X.ratio, y: y + rh / 2 - 8, size: 12, h: r.toFixed(2) + ':1' });
-    [4.5, 3, 7].forEach((min, k) => { s += badge(X.b[k], y + (rh - 24) / 2, r >= min); });
-    if (!a4) s += t(P, { f: 'm', x: g.col(9), y: y + rh / 2 - 8, size: 12, c: 'quiet', h: verdict(r) });
-  });
-  s += t(P, { f: 'm', x: g.col(0), y: y0 + list.length * rh + 16, w: g.inner, size: 12, c: 'quiet', h: theme.brand.copy.pairsNote });
   return fwFrame(P, s, { sz: g.body.size });
 }
 
@@ -204,48 +312,16 @@ export function summary(theme, size, ctx) {
   return fwFrame(P, s, { sz: g.lead.size });
 }
 
-// ---------------------------------------------------------------- device (5.1): three ruled columns that derive the pattern from the product.
-// One event (a failed delivery, one bar), its retry schedule (what share is still waiting at each try, 0.8 of the last), then the pattern (those shares as bars). Spacing rules run along the foot.
+// ---------------------------------------------------------------- device: one picture, the falling bars off both sides on the second colour, and one line.
 export function pattern(theme, size, ctx) {
-  const P = kit(theme, size, ctx, theme.ground), g = P.g, a4 = g.a4, K = theme.brand.copy.pattern, T = tn(C.stone), S = K.sched, pad = 24;
-  const step = a4 ? 2 : 4, cw = g.span(step), dy = a4 ? 256 : 224, dh = a4 ? 632 : 296, H0 = a4 ? 416 : 160, fy = a4 ? 920 : 552, fb = dy + dh - pad;
-  const X = [0, 1, 2].map((i) => g.col(i * step)), mono = (o) => t(P, { f: 'm', size: 12, ...o });
-  let s = '';
-  K.cols.forEach(([no, title, body], i) => { s += clauseBody(P, { x: X[i], y: 96, w: cw, no, title, body }); });
-  // 5.1.1 One event: a request log on a Stone field, and the one bar it becomes.
-  s += rect(P, { x: X[0], y: dy, w: cw, h: dh, bg: C.stone });
-  K.log.forEach((l, k) => { s += mono({ x: X[0] + pad, y: dy + pad + k * 16, c: T.ink, h: l }); });
-  s += rect(P, { x: X[0] + pad, y: fb - H0, w: 8, h: H0, bg: C.ink });
-  K.oneBar.forEach((l, k) => { s += mono({ x: X[0] + pad + 24, y: fb - H0 + k * 16, c: k ? T.quiet : T.ink, h: l }); });
-  // 5.1.2 Its retry schedule: ruled table of tries, then the one value that sets the pattern.
-  const rp = a4 ? 56 : 24, x2 = X[1], ty = dy + (a4 ? pad : 16);
-  s += rect(P, { x: x2, y: dy, w: cw, h: dh, bd: 'hair' });
-  S.head.forEach((h, i) => { s += mono({ ...(i === 2 ? { right: x2 + cw - pad } : { x: x2 + pad + (i ? 40 : 0) }), y: ty, c: P.T.quiet, h }); });
-  s += hr(P, x2 + pad, ty + 24, cw - 2 * pad, 'ink');
-  S.rows.forEach(([no, at], i) => {
-    const y = ty + 24 + i * rp;
-    s += hr(P, x2 + pad, y + rp, cw - 2 * pad, 'hair');
-    s += mono({ x: x2 + pad, base: y + rp / 2 + 3 + (a4 ? 0 : 1), h: no }) + mono({ x: x2 + pad + 40, base: y + rp / 2 + 3 + (a4 ? 0 : 1), h: at });
-    s += mono({ right: x2 + cw - pad, base: y + rp / 2 + 3 + (a4 ? 0 : 1), h: `${Math.round(100 * Math.pow(S.k, i))}%` });
-  });
-  const capLines = Math.ceil((K.figNote.length * 8.6) / (cw - 2 * pad)), capY = dy + dh - pad - 16 * capLines, fs = a4 ? 96 : 48;
-  s += t(P, { f: 'd', x: x2 + pad, y: capY - 16 - fs, size: fs, line: fs, h: K.fig });
-  s += t(P, { f: 'm', x: x2 + pad, y: capY, w: cw - 2 * pad, size: 12, line: 16, c: P.T.quiet, h: K.figNote });
-  // 5.1.3 The pattern: the shares as bars, 8 px wide and 8 px apart, each 0.8 of the last.
-  const x3 = X[2];
-  s += rect(P, { x: x3, y: dy, w: cw, h: dh, bg: C.stone });
-  K.patHead.forEach((h, k) => { s += mono({ x: x3 + pad, y: dy + pad + k * 16, c: k ? T.quiet : T.ink, h }); });
-  s += hr(P, x3 + pad, fb, cw - 2 * pad, T.ink) + hr(P, X[0] + pad, fb, cw - 2 * pad, T.ink);
-  // the six tries (one bar each) in Ink with their shares; bar 7 on, the pattern running to the floor, in Ink at 40%
-  const mw = cw - 2 * pad, bars = [];
-  for (let i = 0, px = 0; px + 8 <= mw + 0.01; i++, px += 16) bars.push(`<rect x="${px}" y="${H0 - Math.max(8, heightAt(H0, i))}" width="8" height="${Math.max(8, heightAt(H0, i))}" fill="${C.ink}"${i >= S.rows.length ? ' fill-opacity=".4"' : ''}/>`);
-  const mdrawn = bars.length * 16 - 8;
-  s += rect(P, { x: x3 + pad, y: fb - H0, w: mdrawn, h: H0, html: `<svg width="${mdrawn}" height="${H0}" viewBox="0 0 ${mdrawn} ${H0}">${bars.join('')}</svg>` });
-  S.rows.forEach((r, i) => { s += mono({ x: x3 + pad + i * 16 - 2, base: fb - heightAt(H0, i) - 8, c: T.ink, h: `${Math.round(100 * Math.pow(S.k, i))}%` }); });
-  if (!a4) s += mono({ right: x3 + cw - pad, y: fb - 64, w: 168, c: T.ink, h: K.floor });
-  // spacing rules along the foot
-  K.foot.forEach(([no, title, body], i) => { s += clauseBody(P, { x: X[i], y: fy, w: cw, no, title, body }); });
-  return fwFrame(P, s);
+  const P = kit(theme, size, ctx, theme.ground), g = P.g, a4 = g.a4, field = secondColour(theme), T = tn(field);
+  const py = a4 ? 168 : 144, ph = g.footY - py, bx = -4;
+  let s = t(P, { f: 'd', x: g.col(0), y: a4 ? 96 : 84, w: g.inner, size: a4 ? 32 : 32, line: 40, c: P.T.ink, h: 'Each bar is 0.8 of the last.' });
+  s += rect(P, { x: 0, y: py, w: g.w, h: ph, bg: field });
+  // 14 wide bars, bar and gap equal (27 steps across the page), each 0.8 of the last; the first starts on the left edge, the last ends on the right
+  const bw = g.w / 27;
+  s += meter(P, { x: 0, bottom: g.footY, h0: ph, width: g.w, fill: T.ink, w: bw, gap: bw, floor: 0 });
+  return fwFrame(P, s, { sz: g.lead.size });
 }
 
 // ---------------------------------------------------------------- voice (1.3): the four principles, and the sign-off block they end in
@@ -297,15 +373,39 @@ export function versions(theme, size, ctx) {
 }
 
 // ---------------------------------------------------------------- social (6.3): one photo post at 4:5, its rules beside it
+// ---------------------------------------------------------------- social, a customer's book: "Outdoors". One rule across the page, a billboard standing on it, a poster beside it running off the right edge.
+function outdoors(theme, size, ctx) {
+  const P = kit(theme, size, ctx, theme.ground), g = P.g, a4 = g.a4, B = theme.brand, bf = firstColour(theme), TB = tn(bf), TI = tn(C.ink);
+  const ry = a4 ? Math.round(g.h * 2 / 3) : 592, bw = a4 ? g.inner : 760, bh = Math.round(bw / (a4 ? 1.2 : 1.75)), bx = g.col(0), by = ry - bh, ah = Math.round(bh * 0.76), lw = Math.round(bw * 0.03);
+  const pw = a4 ? 290 : 320, ph = Math.round(pw / 0.68), px = a4 ? 550 : 1000, py = ry - ph;
+  let s = hr(P, 0, ry, g.w, 'ink', 2);
+  // the billboard: two legs, the panel in the first colour, the line on the left, the mark on the right
+  s += rect(P, { x: bx + Math.round(bw * 0.14), y: by + ah, w: lw, h: ry - by - ah, bg: C.ink }) + rect(P, { x: bx + bw - Math.round(bw * 0.14) - lw, y: by + ah, w: lw, h: ry - by - ah, bg: C.ink });
+  s += rect(P, { x: bx, y: by, w: bw, h: ah, bg: bf });
+  const tw = Math.round(bw * 0.52), l1 = bigLine(theme, B.line, B.lineHtml, tw - 16, { max: Math.round(bw * 0.082 * 1.0), min: 24, maxLines: 4 }), lh1 = Math.round(l1.size * 1.0);
+  s += t(P, { f: 'd', x: bx + Math.round(bw * 0.045), y: by + Math.round(bw * 0.045), w: tw, size: l1.size, line: lh1, c: TB.ink, html: l1.rows.map(esc).join('<br>') });
+  const mh = Math.round(ah * 0.56);
+  s += rect(P, { x: bx + bw - mh - Math.round(bw * 0.07), y: by + Math.round((ah - mh) / 2), w: mh, h: mh, html: markFor(theme, mh, TB.ink, 'ob1') });
+  if (a4) return fwFrame(P, s, { sz: g.lead.size });   // A4 drops the poster; the billboard fills the text width
+  // the poster: Ink, the line at the top, the mark below; it runs off the right edge
+  s += rect(P, { x: px, y: py, w: pw, h: ph, bg: C.ink });
+  const pt = Math.round(pw * 0.08), l2 = bigLine(theme, B.line, B.lineHtml, g.w - px - 2 * pt - 8, { max: Math.round(pw * 0.145), min: 24, maxLines: 5 });
+  s += t(P, { f: 'd', x: px + pt, y: py + pt, w: g.w - px - 2 * pt, size: l2.size, line: l2.size, c: TI.ink, html: l2.rows.map(esc).join('<br>') });
+  const pm = Math.min(g.w - px - 2 * pt - 8, ph - 2 * pt - l2.rows.length * l2.size - 24);
+  s += rect(P, { x: px + pt, y: py + ph - pt - pm, w: pm, h: pm, html: markFor(theme, pm, TI.ink, 'ob2') });
+  return fwFrame(P, s, { sz: g.lead.size });
+}
 export function social(theme, size, ctx) {
+  if (theme.source) return outdoors(theme, size, ctx);
   const P = kit(theme, size, ctx, theme.ground), g = P.g, a4 = g.a4, B = theme.brand, y = 96;
   // Two posts when the brand has a before reading: the incident post (the Mark field, Clay) and the fixed one (the Documents field, Sage). One post otherwise.
   const both = !!B.copy.postBefore, gap = a4 ? 24 : 32, pw = a4 ? (both ? Math.floor((g.inner - gap) / 2) : g.span(4)) : 400, ph = Math.round(pw * 1.25), photoH = Math.round(pw * (a4 ? (both ? 0.43 : 0.6) : 0.46));
-  const [rdLabel, rdText] = B.artefact.slip[3], bfText = B.artefact.slip[0][1];
+  const cust = !!theme.source; // a customer's book shows generic round readings and its own name, not Fernhook's 1,840 ms and Site A
+  const [rdLabel, rdText0] = B.artefact.slip[3], rdText = cust ? '300 ms' : rdText0, bfText = cust ? '1,200 ms' : B.artefact.slip[0][1];
   const post = ({ x, field, label, text, caption, note, shape, id }) => {
     const T = tn(field), pitch = (pw - 48 - 44) / 2000, base = y + ph - 48, x0 = x + 24, at = (n) => x0 + n * pitch, v = numOf(text), unit = text.replace(/^[\d.,\s]+/, '');
     let s = rect(P, { x, y, w: pw, h: ph, bg: C.paper, bd: 'ink' }) + rect(P, { x, y, w: pw, h: 56, bg: field });
-    s += t(P, { f: 'm', x: x + 24, y: y + 8, size: 12, c: T.ink, h: B.artefact.room }) + t(P, { f: 'm', x: x + 24, y: y + 28, size: 12, c: T.quiet, h: label }) + lg(P, 'symbol', { x: x + pw - 24 - 24, y: y + 16, h: 24, fg: C.ink, id: `sp${id}` }); // R5g: the mark (Ink, 24 px, over the 18 px floor) stands for the name
+    s += t(P, { f: 'm', x: x + 24, y: y + 8, size: 12, c: T.ink, h: cust ? theme.brand.name : B.artefact.room }) + t(P, { f: 'm', x: x + 24, y: y + 28, size: 12, c: T.quiet, h: label }) + lg(P, 'symbol', { x: x + pw - 24 - 24, y: y + 16, h: 24, fg: C.ink, id: `sp${id}` }); // R5g: the mark (Ink, 24 px, over the 18 px floor) stands for the name
     s += photoSlot(P, { x, y: y + 56, w: pw, h: photoH, id, field, label: `Photo: ${id}`, desk: { shape, hi: field, crop: a4 && !both ? { cx: 440, cy: 215, vw: 400 } : { cx: 400, cy: 200, vw: 520 } } });
     const ny = y + 56 + photoH + (a4 ? 16 : 12);
     s += t(P, { f: 'd', x: x + 24, y: ny, size: g.display(96), line: a4 ? 64 : 96, html: `${fmtN(v)}<span style="font:400 12px ${theme.fonts.mono};letter-spacing:0"> ${unit}</span>` });

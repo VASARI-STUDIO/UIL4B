@@ -578,14 +578,8 @@ test.describe('flow 4 — each live free format downloads under its own name', (
     await go(page, WORKED_BOARD)
     await page.getByRole('button', { name: 'Export', exact: true }).first().click()
     await expect(exportPanel(page)).toBeVisible()
-    await chooseFormat(page, 'guidelines')
-    // The guidelines open on Foundry, a kit Free exports as its short edition; a Pro theme is what locks the document.
-    await expectTemplate(page, 'Foundry')
-    await chooseTemplate(page, 'Studio')
-    await expectTemplate(page, 'Studio')
-    await expect(page.locator('.xd-stage-pro'), 'the preview is locked').toHaveText(/Pro template/)
-    // Guidelines is not tagged Pro in its tab: the template decides, and the lock is on the preview and the button.
-    await expect(categoryRadio(page, 'Guidelines'), 'the tab does not call the free document Pro').toHaveAccessibleName('Guidelines, Brand guidelines')
+    // A Pro kit in the brand kits menu: the document is locked for a free account and the button is the one Upgrade offer.
+    await chooseFormat(page, 'guidelines', 'Foundry')
     await expect(primaryButton(page)).toHaveText('Upgrade to Pro')
     // The wall goes to /plans, and asks
     // for nothing on the way.

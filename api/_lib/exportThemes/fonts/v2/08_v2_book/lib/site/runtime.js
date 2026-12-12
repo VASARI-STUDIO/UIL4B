@@ -1,4 +1,4 @@
-// The client script of the Website format, as a string (SPEC 1.1, 2.1, 3, 5). No dependencies, no template strings inside it.
+// The client script of the Website format, as a string. No dependencies, no template strings inside it.
 // Order: load every font, run the Book's FIT on the unscaled pages, THEN clone each page into its plate, scale, route, reveal.
 // It holds: router, ResizeObserver scaling, FIT-then-clone, the deal, the position marker, copy, contrast check, type tester,
 // full-size overlay and the section sheet on narrow screens. Comments and indents are stripped at build, so write freely here.
@@ -14,6 +14,7 @@ const title=s=>{document.title=(s?s+', ':'')+brand+' Visual guidelines'};
 // scale: the plates read --k from #v-index, the reader from #book. Fractional widths, so no sliver shows at an edge.
 function fit(){
  const f=$('.pf',idx);if(f&&f.clientWidth)idx.style.setProperty('--k',f.getBoundingClientRect().width/1280);
+ const hf=$('.hf',idx);if(hf&&hf.clientWidth)idx.style.setProperty('--kh',hf.getBoundingClientRect().width/1280);
  const w=book.getBoundingClientRect().width;if(w)book.style.setProperty('--k',Math.min(1,w/1280));
 }
 
@@ -170,7 +171,7 @@ new ResizeObserver(()=>{
 addEventListener('hashchange',route);
 
 Promise.all([...document.fonts].map(f=>f.load().catch(()=>0))).then(()=>{__FIT__;return document.fonts.ready}).then(()=>{
- $$('.plate').forEach(p=>{const c=$('.pgw[data-id="'+p.dataset.id+'"] section.pg').cloneNode(true);c.setAttribute('aria-hidden','true');$('.stage',p).appendChild(c)});
+ $$('.plate,.hero').forEach(p=>{const c=$('.pgw[data-id="'+p.dataset.id+'"] section.pg').cloneNode(true);c.setAttribute('aria-hidden','true');$('.stage',p).appendChild(c)});
  const base=location.href.split('#')[0];
  $$('.cl').forEach(b=>{if(location.protocol==='file:')b.hidden=true;else b.dataset.v=base+b.dataset.h});
  new ResizeObserver(fit).observe(idx);new ResizeObserver(fit).observe(book);

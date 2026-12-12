@@ -48,8 +48,9 @@ test('with the themes live, card 2 has the exports a theme offers, in the config
     if (exp.proOnly) assert.equal(row.tag, 'Pro', `${row.id} carries the wrong tier tag`)
   }
   // Each free export counts its own themes, from the theme data: the guidelines in the Free pair, the UI kit (for now) in Standards.
-  assert.equal(rows.find((r) => r.id === 'brand-guidelines').tag, THEME_FACTS.freeTag)
-  assert.equal(rows.find((r) => r.id === 'brand-guidelines').tag, `Free in ${THEME_FACTS.freeCount} themes`)
+  // No offered theme is free, so the Free theme tag is empty; Toolbook is the free kit, so the guidelines are free in it.
+  assert.equal(THEME_FACTS.freeTag, '')
+  assert.equal(rows.find((r) => r.id === 'brand-guidelines').tag, 'Free in Toolbook')
   assert.equal(rows.find((r) => r.id === 'ui-kit').tag, 'Free in Standards')
   assert.equal(rows.find((r) => r.id === 'brand-book').tag, 'Pro')
 })
@@ -128,7 +129,10 @@ test('with the themes live the copy counts the export dialog\'s own groups and t
 test('with the themes live the copy takes its counts from the theme facts', () => {
   const { body, note } = exportCopy(true)
   assert.ok(body.includes(`Choose from ${THEME_FACTS.countWord} themes`), body)
-  assert.equal(note, `${THEME_FACTS.freeThemesLine}.`)
+  // With no offered Free theme the note says what is free instead: the free kit and the UI kit.
+  assert.equal(THEME_FACTS.freeThemesLine, '')
+  assert.equal(note, 'The full Toolbook brand kit and the UI kit in Standards are free.')
+  assert.equal(note, `${THEME_FACTS.freeOnlyLine}.`)
 })
 
 test('with the themes off the copy lists the panel exports and says nothing of themes', () => {
