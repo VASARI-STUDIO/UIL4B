@@ -1174,3 +1174,8 @@ html[data-reduced-motion="true"] .fg-page .fg-card-copy { transition: opacity 12
 .fg-more-proj-row:focus-visible { outline: 2px solid var(--tl-ink); outline-offset: 2px; }
 .fg-more-proj-note { margin: 4px 0 0; padding: 0 16px; min-height: 44px; display: flex; align-items: center; font-size:calc(14px * var(--ws-t,1)); line-height: 20px; color: color-mix(in srgb, var(--tl-ink) 72%, var(--tl-page)); background: color-mix(in srgb, var(--tl-ink) 5%, var(--tl-page)); border-radius: 12px; }
 html[data-reduced-motion="true"] .fg-more-proj-caret { transition: none; }
+
+/* Touch and phone widths have no hover to open a band: Copy CSS is on every row. */
+@media (hover: none), (max-width: 767px) {
+  .fg-page .fg-card-copy { opacity: 1; pointer-events: auto; }
+}

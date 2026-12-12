@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { NavLink, useNavigate } from 'react-router-dom'
+import useMediaQuery from '../hooks/useMediaQuery'
 import { FontCatalogLoading, FontCatalogNotice } from '../components/FontCatalogState'
 import LibrarySearch from '../components/library/LibrarySearch'
 import LibraryEmpty from '../components/library/LibraryEmpty'
@@ -429,6 +430,8 @@ function GalleryCard({
   font, rank, onOpen, inCompare, onToggleCompare, previewText, nameSize, gridName, floor, tiles,
   open, ground, bands, onCopy,
 }) {
+  // No hover on a touch screen or a phone-width window: Copy CSS shows on every row.
+  const noHover = useMediaQuery("(hover: none), (max-width: 767px)")
   const heading = headingWeight(font)
   // The open band's image fades in once it is in, then holds. It is only asked
   // for when the band first opens (or is about to), so a long list never fetches
@@ -525,7 +528,7 @@ function GalleryCard({
           className={copied ? 'fg-card-copy is-done' : 'fg-card-copy'}
           onClick={copyCss}
           aria-label={`Copy CSS for ${font.family}`}
-          tabIndex={open ? 0 : -1}
+          tabIndex={open || noHover ? 0 : -1}
         >
           {copied ? 'Copied' : 'Copy CSS'}
         </button>
