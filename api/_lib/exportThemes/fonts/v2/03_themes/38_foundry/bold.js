@@ -1,0 +1,272 @@
+// Foundry's bold pages. One thing, very large, on a full ground of colour (mark, palette, faces, weights, digital).
+// Both books draw these (sample and customer). Pages read colour through tk(theme) and P.T, never a fixed hex, so any palette holds.
+// "First colour" = the palette's first colour that is not a grey, paper or ink.
+import { kit, frame, t, rect, esc } from '../../08_v2_book/lib/blocks.js';
+import { tones, oklch, contrast } from '../../08_v2_book/lib/tones.js';
+import { rule } from '../../08_v2_book/lib/rules.js';
+import { faceFor, fitName, measure } from '../../08_v2_book/lib/brand/fit.js';
+import { tk } from './tokens.js';
+import { ensureContrast } from '../../08_v2_book/lib/brand/palette.js';
+import { chrome } from './pages.js';
+
+const up = (h) => h.toUpperCase();
+export const accents = (theme) => {
+  const K = tk(theme), seen = new Set();
+  return theme.colours.map((c) => up(c.hex)).filter((h) => h !== up(K.ink) && h !== up(K.paper) && oklch(h).c >= 0.04 && !seen.has(h) && seen.add(h));
+};
+export const firstColour = (theme) => accents(theme)[0] ?? tk(theme).ink;
+
+// a page on a ground: build(P, g, theme, K, ctx) returns the body; the running head, foot and folio are drawn on top
+const page = (groundOf, build) => (theme, size, ctx) => {
+  const P = kit(theme, size, ctx, groundOf(theme)), body = build(P, P.g, theme, tk(theme), ctx);
+  return frame(P, body + chrome(P, ctx, {}, theme), { head: false, foot: false });
+};
+const clip = (P, x, y, w, h, html) => rect(P, { x, y, w, h, st: 'overflow:hidden', html });
+const inkOn = (theme, hex) => tones(hex, theme.inkDark, theme.inkLight);
+
+// ---- B1 mark: the first colour, the mark about 900 high, cut by the right and bottom edges
+export const mark = page(firstColour, (P, g, theme, K) => {
+  const a4 = g.a4, ink = P.T.ink, S = 900, m = g.margin;
+  const mx = a4 ? g.w - 520 : g.w - 640, my = a4 ? 380 : 96;
+  let s = clip(P, mx, my, g.w - mx, g.h - my, `<div class="a lg" style="left:0;top:0">${theme.hooks.mark(S, ink, ink, 'bm')}</div>`);
+  s += t(P, { x: m, y: a4 ? 120 : 128, w: a4 ? g.inner : 520, size: a4 ? 24 : 32, line: a4 ? 32 : 40, c: ink, h: theme.brand.markNote });
+  const ry = a4 ? 300 : g.h - 152;
+  s += rect(P, { x: m, y: ry, w: 280, h: 1, bg: P.T.hair });
+  s += t(P, { f: 'm', x: m, y: ry + 16, size: 12, c: ink, h: 'Smallest size' });
+  s += t(P, { x: m, y: ry + 40, size: 24, line: 32, c: ink, h: '16 px, 5 mm' });
+  return s;
+});
+
+// ---- B2 palette: full-width bands edge to edge, heights by share of use (none under 40 px)
+export const palette = page((theme) => theme.ground, (P, g, theme, K) => {
+  const cs = [...theme.colours].sort((a, b) => b.share - a.share), tot = cs.reduce((a, c) => a + c.share, 0), a4 = g.a4;
+  const top = 72, H = g.h - 48 - top, MIN = 40, hs = cs.map(() => 0), fixed = new Set();
+  for (let again = true; again;) {
+    again = false; const rest = cs.reduce((a, c, i) => a + (fixed.has(i) ? 0 : c.share), 0), room = H - fixed.size * MIN;
+    cs.forEach((c, i) => { if (fixed.has(i)) { hs[i] = MIN; return; } hs[i] = (room * c.share) / rest; if (hs[i] < MIN) { fixed.add(i); again = true; } });
+  }
+  let used = 0; const ys = hs.map((h, i) => { const y = top + used, r = i === hs.length - 1 ? top + H - y : Math.round(h); used += r; return [y, r]; });
+  let s = '';
+  cs.forEach((c, i) => {
+    const [y, h] = ys[i], T = inkOn(theme, c.hex), m = g.margin;
+    s += rect(P, { x: 0, y, w: g.w, h, bg: c.hex });
+    if (contrast(c.hex, P.ground) < 1.3) s += rect(P, { x: 0, y, w: g.w, h: 1, bg: K.line }) + rect(P, { x: 0, y: y + h - 1, w: g.w, h: 1, bg: K.line });
+    const job = rule(theme, `job.${c.name}`), hex = up(c.hex);
+    if (h >= 120) {
+      const ns = h >= 280 ? (a4 ? 56 : 72) : 40;
+      s += t(P, { f: 'd', x: m, y: y + 24, size: ns, line: Math.round(ns * 1.1), c: T.ink, h: c.name });
+      s += t(P, { x: m, y: y + 24 + Math.round(ns * 1.1) + 8, w: a4 ? g.inner : 640, size: 16, line: 24, c: T.ink, html: job });
+      s += t(P, { f: 'm', x: m, y: y + 24 + Math.round(ns * 1.1) + 40, size: 12, c: T.ink, h: hex });
+    } else {
+      const ty = y + Math.round((h - 24) / 2);
+      s += t(P, { x: m, y: ty, w: a4 ? 150 : 200, size: 16, line: 24, wt: 500, c: T.ink, h: c.name });
+      s += t(P, { x: m + (a4 ? 160 : 260), y: a4 ? y + Math.round((h - 16) / 2) : ty, w: a4 ? 400 : 640, size: a4 ? 12 : 16, line: a4 ? 16 : 24, c: T.ink, html: job });
+      s += t(P, { f: 'm', right: g.right, y: y + Math.round((h - 16) / 2), size: 12, c: T.ink, h: hex });
+    }
+  });
+  return s;
+});
+
+// ---- B3 faces: ink ground, each face's name very large (160 or as fits)
+export const faces = page((theme) => tk(theme).ink, (P, g, theme, K) => {
+  const F = theme.faceInfo, n = F.length, a4 = g.a4, W = g.inner, top = 96, rowH = (g.h - 72 - top) / n, mono = (f) => /mono/i.test(f.family) || /^(values|times)/i.test(f.role);
+  const sizes = [160, 144, 128, 112, 96, 88, 80, 72, 64, 56, 48, 40];
+  let size = Math.min(...F.map((f) => fitName(f.family, faceFor(theme, mono(f) ? 'mono' : 'display'), W, sizes, { maxLines: 1, track: (z) => (mono(f) ? -0.02 : theme.type.track(z)) }).size));
+  size = Math.min(size, Math.floor((rowH - 56) / 1.05));
+  let s = '';
+  F.forEach((f, i) => {
+    const y = top + i * rowH, m = mono(f);
+    s += t(P, { f: m ? 'm' : 'd', x: g.margin - Math.round(size * 0.03), y, size, line: Math.round(size * 1.05), c: P.T.ink, ls: m ? -0.02 : undefined, st: `font-family:'${f.family}',${m ? 'monospace' : 'sans-serif'};`, h: f.family });
+    s += t(P, { x: g.margin, y: y + Math.round(size * 1.05) + 8, w: W, size: 16, line: 24, c: P.T.quiet, h: `${f.role}. Weights ${f.weights}.${f.note ? ` ${f.note}` : ""}` });
+  });
+  return s;
+});
+
+// ---- B4 weights: the figures 0 to 9, very large, one line per weight, lined up in fixed cells
+export const weights = page(firstColour, (P, g, theme, K) => {
+  const Wn = theme.weightNames.slice(0, 3), n = Wn.length, a4 = g.a4, per = a4 ? 5 : 10, top = 96, rowH = (g.h - 72 - top) / n, ink = P.T.ink;
+  const digits = [...'0123456789'];
+  const adv100 = Math.max(...Wn.flatMap(([w]) => digits.map((d) => measure(d, faceFor(theme, 'display', w), 100, 0))));
+  let size = Math.min(Math.floor((g.inner / per) / (adv100 / 100)), a4 ? 144 : 168);
+  const lines = a4 ? 2 : 1, label = 28;
+  size = Math.min(size, Math.floor((rowH - label - 8) / (lines * 0.95)));
+  const cell = Math.ceil((adv100 * size) / 100), lh = Math.round(size * 0.95);
+  const row = (d0, w) => `<span style="display:block;white-space:nowrap">${digits.slice(d0, d0 + per).map((d) => `<span style="display:inline-block;width:${cell}px;text-align:center">${d}</span>`).join('')}</span>`;
+  let s = '';
+  Wn.forEach(([w, name], i) => {
+    const y = top + i * rowH;
+    s += t(P, { f: 'm', x: g.margin, y, size: 12, c: ink, h: `${name} ${w}` });
+    s += t(P, { f: 'd', x: g.margin - Math.round((cell - adv100 * size / 100) / 2), y: y + 20, size, line: lh, wt: w, ls: 0, c: ink, st: 'font-variant-numeric:tabular-nums;', html: row(0, w) + (a4 ? row(5, w) : '') });
+  });
+  return s;
+});
+
+// ---- B5 digital: one phone, large, standing off the bottom edge; on its screen the mark and the brand line
+export const digital = page(firstColour, (P, g, theme, K) => {
+  const a4 = g.a4, ink = P.T.ink, pw = a4 ? 372 : 420, ph = a4 ? 880 : 900, px = a4 ? g.w - 40 - pw : Math.round((g.w - pw) / 2), py = a4 ? 330 : 120, bz = 14;
+  const sw = pw - 2 * bz, sx = px + bz, sy = py + bz;
+  const ms = Math.round(sw * 0.56), line = fitName(theme.brand.line, faceFor(theme, 'display'), sw - 64, [36, 32, 28, 24], { maxLines: 3, track: (z) => theme.type.track(z) });
+  let inner = rect(P, { x: px, y: py, w: pw, h: ph, bg: ink, r: 56 }) + rect(P, { x: sx, y: sy, w: sw, h: ph - 2 * bz, bg: P.ground, r: 42 });
+  inner += rect(P, { x: px + Math.round((pw - 110) / 2), y: sy + 14, w: 110, h: 28, bg: ink, r: 14 });
+  inner += `<div class="a lg" style="left:${sx + 32}px;top:${sy + 96}px">${theme.hooks.mark(ms, ink, ink, 'bd')}</div>`;
+  inner += t(P, { f: 'd', x: sx + 32, y: sy + 96 + ms + 40, w: sw - 64, size: line.size, line: Math.round(line.size * 1.1), c: ink, html: line.lines.map(esc).join('<br>') });
+  let s = t(P, { x: g.margin, y: a4 ? 120 : 128, w: a4 ? 300 : 340, size: 24, line: 32, c: ink, h: theme.brand.lineSaid !== false ? 'The first screen: the mark, then the line.' : 'The first screen: the mark, then the name.' });
+  s += clip(P, 0, 0, g.w, g.h, inner);
+  return s;
+});
+
+// ---- a customer's back half. Foundry's shape here is the rounded 24 panel and the pill.
+// These draw only for a customer's book (theme.source); the sample keeps its own pages. Every colour comes from tk(theme) and the palette.
+const FR = 24;
+const clr = (theme, hex) => tones(hex, theme.inkDark, theme.inkLight);
+const dispFace = (theme) => faceFor(theme, 'display');
+const trk = (theme) => (z) => theme.type.track(z);
+// panel fills in order: first colour, ink, second colour (or the raised surface), then the sunken surface
+const fills = (theme, K) => { const A = accents(theme); return [A[0] ?? K.sunk, K.ink, A[1] ?? K.raised, A[2] ?? K.sunk]; };
+const lines_ = (a) => a.map(esc).join('<br>');
+const fitLines = (theme, text, w, sizes, maxLines) => fitName(text, dispFace(theme), w, sizes, { maxLines, track: trk(theme) });
+const ICON = (kind, c, px) => {
+  const a = `fill="none" stroke="${c}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"`;
+  const inner = {
+    tick: `<circle cx="8" cy="8" r="6.2" ${a}/><path d="M5.2 8.2 7.2 10.2 10.9 6" ${a}/>`,
+    alert: `<path d="M8 2.4 14.2 13.4H1.8Z" ${a}/><path d="M8 6.6v3" ${a}/><circle cx="8" cy="11.5" r=".9" fill="${c}"/>`,
+    cross: `<circle cx="8" cy="8" r="6.2" ${a}/><path d="M5.7 5.7 10.3 10.3M10.3 5.7 5.7 10.3" ${a}/>`,
+    info: `<circle cx="8" cy="8" r="6.2" ${a}/><path d="M8 7.2v3.6" ${a}/><circle cx="8" cy="5.2" r=".9" fill="${c}"/>`,
+  }[kind];
+  return `<svg width="${px}" height="${px}" viewBox="0 0 16 16">${inner}</svg>`;
+};
+// Info: the palette's blue (hue 200 to 270) if it has one, else the first palette colour that sits 40 degrees or more from the three status hues, else ink
+const infoColour = (theme, K) => {
+  if (theme.status) return theme.status.light.info.hex;   // the project's own information colour, at its Base step
+  const R = theme.roles.light, hs = [R.success, R.warning, R.danger].map((h) => oklch(h).h), far = (h) => hs.every((x) => Math.min(Math.abs(h - x), 360 - Math.abs(h - x)) >= 40);
+  const A = accents(theme), pick = A.find((h) => { const o = oklch(h); return o.h >= 200 && o.h <= 270; }) ?? A.find((h) => far(oklch(h).h)) ?? K.ink;
+  return ensureContrast(pick, theme.ground, 4.5);
+};
+
+// ---- pairs: Success, Warning, Error, Info as four full-width bands, name large, hex, the icon
+export const cPairs = page((theme) => theme.ground, (P, g, theme, K) => {
+  const R = theme.roles.light, a4 = g.a4, top = 72, H = g.h - 48 - top, bh = H / 4, m = g.margin;
+  const rows = [
+    ['Success', R.success, 'tick', 'Saved, done, correct'],
+    ['Warning', R.warning, 'alert', 'Look at this soon'],
+    ['Error', R.danger, 'cross', 'Something went wrong'],
+    ['Info', infoColour(theme, K), 'info', 'Good to know'],
+  ];
+  let s = '';
+  rows.forEach(([name, hex, icon, use], i) => {
+    const y = Math.round(top + i * bh), h = Math.round(top + (i + 1) * bh) - y, T = clr(theme, hex), ic = a4 ? 64 : 80, ns = a4 ? 56 : 72, my = y + Math.round(h / 2);
+    s += rect(P, { x: 0, y, w: g.w, h, bg: hex });
+    s += rect(P, { x: m, y: my - ic / 2, w: ic, h: ic, html: ICON(icon, T.ink, ic) });
+    s += t(P, { f: 'd', x: m + ic + 24, y: my - Math.round(ns * 0.55) - 12, size: ns, line: Math.round(ns * 1.1), c: T.ink, h: name });
+    s += t(P, { x: m + ic + 24, y: my + Math.round(ns * 0.55) - 4, size: 16, line: 24, c: T.ink, h: use });
+    s += t(P, { f: 'm', right: g.right, y: my - 8, size: 16, line: 16, c: T.ink, h: up(hex) });
+  });
+  return s;
+});
+
+// one rounded panel; a pale fill gets a hairline so it still reads on paper
+const panel = (P, x, y, w, h, hex, theme) => rect(P, { x, y, w, h, bg: hex, r: FR, bd: contrast(hex, P.ground) < 1.3 ? tk(theme).line : undefined });
+
+// ---- voice: the principles large, each with its example, filling the page (columns on 16:9, rows on A4)
+export const cVoice = page((theme) => theme.ground, (P, g, theme, K) => {
+  const V = theme.brand.voice.slice(0, 4), n = V.length, a4 = g.a4, gap = 16, top = 88, bottom = g.h - 56, m = g.margin, W = g.right - m;
+  const pw = a4 ? W : Math.floor((W - gap * (n - 1)) / n), ph = a4 ? Math.floor((bottom - top - gap * (n - 1)) / n) : bottom - top, pad = a4 && n > 3 ? 24 : 32, iw = pw - 2 * pad;
+  const F = fills(theme, K), sizes = a4 ? [72, 64, 56, 48, 44, 40, 36, 32] : [88, 80, 72, 64, 56, 48, 44, 40, 36, 32], maxL = a4 ? 2 : 3;
+  const exs = V.map((v) => fitLines(theme, v.ex, iw - 64, [28, 24, 20], 4)), ehs = exs.map((e) => e.lines.length * Math.round(e.size * 1.3) + 40);
+  const avail = ph - 2 * pad - Math.max(...ehs) - 16;
+  const size = sizes.find((z) => V.every((v) => { const f = fitLines(theme, v.t, iw, [z], maxL); return f.fits && f.lines.length * Math.round(z * 1.05) <= avail; })) ?? sizes[sizes.length - 1];
+  let s = '';
+  V.forEach((v, i) => {
+    const x = a4 ? m : m + i * (pw + gap), y = a4 ? top + i * (ph + gap) : top, hex = F[i], T = clr(theme, hex), TP = clr(theme, T.ink);
+    s += panel(P, x, y, pw, ph, hex, theme);
+    const head = fitLines(theme, v.t, iw, [size], maxL);
+    s += t(P, { f: 'd', x: x + pad - Math.round(size * 0.03), y: y + pad, w: iw, size, line: Math.round(size * 1.05), c: T.ink, st: 'white-space:nowrap;', html: lines_(head.lines) });
+    const ex = exs[i], el = Math.round(ex.size * 1.3), eh = ehs[i], ey = y + ph - pad - eh;
+    s += rect(P, { x: x + pad, y: ey, w: iw, h: eh, bg: T.ink, r: FR });
+    s += t(P, { f: 'd', x: x + pad + 24, y: ey + 20, w: iw - 48, size: ex.size, line: el, wt: 500, ls: 0, c: TP.ink, st: 'white-space:nowrap;', html: lines_(ex.lines) });
+  });
+  return s;
+});
+
+// ---- words: the pairs large, the wrong one struck out
+export const cWords = page((theme) => theme.ground, (P, g, theme, K) => {
+  const Wd = theme.brand.words.slice(0, 4), n = Wd.length, a4 = g.a4, gap = 16, top = 88, bottom = g.h - 56, m = g.margin, W = g.right - m, pad = 32;
+  const ph = Math.floor((bottom - top - gap * (n - 1)) / n), F = fills(theme, K), sizes = [48, 44, 40, 36, 32, 28];
+  const cw = a4 ? W - 2 * pad : 520, size = Math.min(...Wd.map((w) => fitLines(theme, w.write, cw, sizes, 2).size));
+  let s = '';
+  Wd.forEach((w, i) => {
+    const y = top + i * (ph + gap), hex = F[i], T = clr(theme, hex), x = m + pad;
+    s += panel(P, m, y, W, ph, hex, theme);
+    const wr = fitLines(theme, w.write, cw, [size], 2), wl = Math.round(size * 1.05);
+    s += t(P, { f: 'm', x, y: y + pad, size: 12, c: T.ink, h: 'Write this' });
+    s += t(P, { f: 'd', x: x - Math.round(size * 0.03), y: y + pad + 24, w: cw, size, line: wl, c: T.ink, html: lines_(wr.lines) });
+    const nx = a4 ? x : m + pad + 560, ny = a4 ? y + pad + 24 + wr.lines.length * wl + 24 : y + pad;
+    const nw = a4 ? W - 2 * pad : 336, nt = fitLines(theme, w.not, nw, [32, 28, 24], 2);
+    s += t(P, { f: 'm', x: nx, y: ny, size: 12, c: T.quiet, h: 'Not this' });
+    s += t(P, { f: 'd', x: nx, y: ny + 24, w: nw, size: nt.size, line: Math.round(nt.size * 1.2), wt: 400, c: T.quiet, st: 'text-decoration:line-through;text-decoration-thickness:2px;', html: lines_(nt.lines) });
+    s += t(P, { x: a4 ? x : m + W - pad - 168, y: a4 ? y + ph - pad - 24 : y + pad, w: a4 ? W - 2 * pad : 168, size: 16, line: 24, c: T.ink, h: w.why });
+  });
+  return s;
+});
+
+// ---- device "Components": real controls at large size on paper, no card around them
+export const cDevice = page((theme) => theme.ground, (P, g, theme, K) => {
+  const R = theme.roles.light, a4 = g.a4, cols = a4 ? 2 : 3, rows = a4 ? 3 : 2, m = g.margin, W = g.right - m, top = 96, bottom = g.h - 64;
+  const cw = Math.floor(W / cols), rh = Math.floor((bottom - top) / rows), F = 28, lab = (x, y, h) => t(P, { f: 'm', x, y, size: 12, c: R.textSoft, h });
+  const pill = (x, y, w, h, bg, bd, label, fg) => rect(P, { x, y, w, h, r: 999, bg, st: bd ? `box-shadow:inset 0 0 0 2px ${bd};` : '' }) + t(P, { f: 'd', x, y: y + (h - 40) / 2, w, ta: 'center', size: F, line: 40, wt: 500, ls: 0, c: fg, h: label });
+  const fw = Math.min(cw - 32, 360);
+  const cells = [
+    ['Primary button', (x, y) => pill(x, y, 264, 80, R.action, null, 'Continue', R.actionLabel)],
+    ['Quiet button', (x, y) => pill(x, y, 264, 80, undefined, R.text, 'Cancel', R.text)],
+    ['Text field', (x, y) => t(P, { x, y, size: 16, line: 24, wt: 500, c: R.text, h: 'Email' }) + rect(P, { x, y: y + 32, w: fw, h: 80, r: FR, bg: R.raised, st: `box-shadow:inset 0 0 0 3px ${R.focus};` }) + t(P, { x: x + 28, y: y + 32 + 20, size: 24, line: 40, c: R.textSoft, h: 'hello at yourbrand' })],
+    ['Tick box', (x, y) => [['Remember me', true], ['Send me a copy', false]].map(([lb, on], i) => {
+      const yy = y + i * 72;
+      return rect(P, { x, y: yy, w: 56, h: 56, r: 16, bg: on ? R.action : R.raised, st: `box-shadow:inset 0 0 0 3px ${on ? R.action : R.text};`, html: on ? `<svg width="56" height="56" viewBox="0 0 56 56"><path d="M15 29 24 38 41 19" fill="none" stroke="${R.actionLabel}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>` : '' }) + t(P, { x: x + 80, y: yy + 8, size: 28, line: 40, c: R.text, h: lb });
+    }).join('')],
+    ['Switch', (x, y) => [['On', true], ['Off', false]].map(([lb, on], i) => {
+      const yy = y + i * 80;
+      return rect(P, { x, y: yy, w: 112, h: 64, r: 32, bg: on ? R.action : R.border }) + rect(P, { x: x + (on ? 56 : 8), y: yy + 8, w: 48, h: 48, r: 24, bg: on ? R.actionLabel : R.raised }) + t(P, { x: x + 144, y: yy + 12, size: 28, line: 40, c: R.text, h: lb });
+    }).join('')],
+    ['Message', (x, y) => rect(P, { x, y, w: fw, h: 80, r: FR, bg: K.ink }) + rect(P, { x: x + 24, y: y + 24, w: 32, h: 32, html: ICON('tick', theme.ground, 32) }) + t(P, { f: 'd', x: x + 72, y: y + 20, size: 28, line: 40, wt: 500, ls: 0, c: theme.ground, h: 'Saved' }) + t(P, { x, y: y + 104, size: 16, line: 24, c: R.danger, h: 'Check the email address.' })],
+  ];
+  let s = '';
+  cells.forEach(([name, draw], i) => {
+    const x = m + (i % cols) * cw, y = top + Math.floor(i / cols) * rh;
+    s += lab(x, y, name) + draw(x, y + 32);
+  });
+  return s;
+});
+
+// ---- social: one square post on the first colour, one wide banner on ink, mark and brand line big
+export const cSocial = page((theme) => theme.ground, (P, g, theme, K) => {
+  const a4 = g.a4, m = g.margin, W = g.right - m, first = firstColour(theme), TF = clr(theme, first), TI = clr(theme, K.ink);
+  const post = a4 ? 660 : 536, py = 96, bh = a4 ? 240 : 300, bx = a4 ? m : m + post + 32, bw = a4 ? W : g.right - bx, by = a4 ? py + post + 32 : py + Math.round((post - bh) / 2);
+  const line = (w, sizes, ml) => fitLines(theme, theme.brand.line, w, sizes, ml);
+  let s = rect(P, { x: m, y: py, w: post, h: post, bg: first, r: FR });
+  s += rect(P, { x: m + 40, y: py + 40, w: 144, h: 144, html: theme.hooks.mark(144, TF.ink, TF.ink, 'bsp') });
+  const pl = line(post - 80, [64, 56, 48, 44, 40], 4), pn = Math.round(pl.size * 1.05);
+  s += t(P, { f: 'd', x: m + 40, y: py + post - 40 - pl.lines.length * pn, w: post - 80, size: pl.size, line: pn, c: TF.ink, html: lines_(pl.lines) });
+  s += t(P, { f: 'm', x: m + post - 40 - 160, w: 160, ta: 'right', y: py + 40, size: 12, c: TF.ink, h: 'Post, square' });
+  s += rect(P, { x: bx, y: by, w: bw, h: bh, bg: K.ink, r: FR });
+  const ms = a4 ? 120 : 140;
+  s += rect(P, { x: bx + 40, y: by + Math.round((bh - ms) / 2), w: ms, h: ms, html: theme.hooks.mark(ms, TI.ink, TI.ink, 'bsb') });
+  const bl = line(bw - ms - 120, [48, 44, 40, 36, 32], 3), bn = Math.round(bl.size * 1.1);
+  s += t(P, { f: 'd', x: bx + 40 + ms + 40, y: by + Math.round((bh - bl.lines.length * bn) / 2), w: bw - ms - 120, size: bl.size, line: bn, c: TI.ink, html: lines_(bl.lines) });
+  s += t(P, { f: 'm', x: bx + bw - 40 - 160, w: 160, ta: 'right', y: by + 24, size: 12, c: TI.ink, h: 'Banner, wide' });
+  return s;
+});
+
+// ---- imagery: the mark cropped very large over two colour halves, split by one join
+export const cImagery = page((theme) => theme.ground, (P, g, theme, K) => {
+  const a4 = g.a4, top = 72, bot = g.h - 48, x0 = 24, W = g.w - 2 * x0, gap = 16, first = firstColour(theme), TF = clr(theme, first), TI = clr(theme, K.ink);
+  const A = a4 ? { x: x0, y: top, w: W, h: Math.floor((bot - top - gap) / 2) } : { x: x0, y: top, w: Math.floor((W - gap) / 2), h: bot - top };
+  const B = a4 ? { x: x0, y: A.y + A.h + gap, w: W, h: bot - A.y - A.h - gap } : { x: A.x + A.w + gap, y: top, w: W - A.w - gap, h: bot - top };
+  const S = a4 ? 1500 : 1000, cx = g.w / 2, cy = a4 ? A.y + A.h + gap / 2 + 120 : (top + bot) / 2 + 40;
+  const mk = (box, bg, fg, id) => rect(P, { x: box.x, y: box.y, w: box.w, h: box.h, bg, r: FR, st: 'overflow:hidden', html: `<div class="a lg" style="left:${Math.round(cx - S / 2 - box.x)}px;top:${Math.round(cy - S / 2 - box.y)}px">${theme.hooks.mark(S, fg, fg, id)}</div>` });
+  return mk(A, first, TF.ink, 'bi1') + mk(B, K.ink, TI.ink, 'bi2');
+});
+
+export const BOLD = { mark, palette, faces, weights, digital };
+// A customer's book swaps these in for the sample's pages (index.js fromBrand).
+export const CUSTOMER_PAGES = { pairs: cPairs, voice: cVoice, words: cWords, device: cDevice, social: cSocial, imagery: cImagery };
+export const CUSTOMER_DROP = ['type-use', 'states', 'money', 'print'];

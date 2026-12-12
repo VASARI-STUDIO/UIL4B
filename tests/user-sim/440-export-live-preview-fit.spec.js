@@ -23,13 +23,9 @@ import { chooseFormat, chooseTemplate, exportPanel } from './export-rows.js'
 import { serveExportRoutes } from './export-live.js'
 
 const ROUTE = '/projects/kerbside/export'
-// Theme id, the name its card carries, and the page it draws at (written out here, not read from src/).
-const THEMES = [
-  ['01-presentation', 'Presentation', 1280, 720],
-  ['04-standards', 'Standards', 1123, 794],
-  ['25-label', 'Label', 1000, 800],
-  ['27-swissfield', 'Swiss Field', 1920, 1080],
-]
+// The Guidelines cover and palette cases (Presentation 1280x720, Standards 1123x794) were removed: guidelines are no longer a file
+// in this popup (they are made in the "Export your brand" menu) and the older guideline templates cannot be picked. The brand book
+// cases below keep the live-frame fit.
 const SIZES = [[1440, 900], [390, 844]]
 
 function savedProject() {
@@ -85,42 +81,6 @@ async function readFrame(frame) {
 for (const [width, height] of SIZES) {
   test.describe(`at ${width}x${height}`, () => {
     test.use({ viewport: { width, height } })
-
-    for (const [, card, pw, ph] of THEMES) {
-      test(`${card}: the whole page is in the frame, and the box is the page's shape`, async ({ page }) => {
-        watch(page, `the ${card} guidelines cover at ${width}x${height}`)
-        const { panel, frame, served } = await open(page, 'guidelines', card)
-        for (const which of ['cover', 'palette']) {
-          if (which === 'palette') {
-            await panel.locator('.xd-thumb').nth(1).click()
-            await expect.poll(() => served.previews.length, { message: 'the second page was asked for' }).toBeGreaterThan(1)
-            await expect(frame).toBeVisible()
-          }
-          await expect.poll(async () => (await readFrame(frame)).vw, { message: `${card} ${which}: the document has loaded at its own size` }).toBe(pw)
-          const r = await readFrame(frame)
-          // The frame is the page's own size: the document fits it exactly and nothing scrolls.
-          expect(r.vw, `${card} ${which}: frame width`).toBe(pw)
-          expect(r.vh, `${card} ${which}: frame height`).toBe(ph)
-          expect(r.sw, `${card} ${which}: no sideways scroll inside the frame`).toBeLessThanOrEqual(pw)
-          expect(r.sh, `${card} ${which}: no vertical scroll inside the frame`).toBeLessThanOrEqual(ph)
-          // The page sits at the corner of the frame and fills it (no padding or gap round it).
-          expect(r.pg, `${card} ${which}: the page is at the corner and fills the frame`).toEqual({ x: 0, y: 0, w: pw, h: ph })
-          // The box on the stage is the page's shape, and the scaled frame fills it.
-          expect(r.box.w / r.box.h, `${card} ${which}: the box's shape`).toBeCloseTo(pw / ph, 1)
-          // The scale is the smaller of the box's two fits (ExportStage LiveFrame), so the frame is never bigger than the box. It is short of it
-          // by the pixel or two the document's own size can differ from the stock shape by (exportLiveSize), not more.
-          expect(r.frame.w, `${card} ${which}: scaled frame is not wider than the box`).toBeLessThanOrEqual(r.box.w + 0.5)
-          expect(r.frame.h, `${card} ${which}: scaled frame is not taller than the box`).toBeLessThanOrEqual(r.box.h + 0.5)
-          expect(r.box.w - r.frame.w, `${card} ${which}: scaled frame fills the box width`).toBeLessThanOrEqual(2)
-          expect(r.box.h - r.frame.h, `${card} ${which}: scaled frame fills the box height`).toBeLessThanOrEqual(2)
-          expect(r.frame.w, `${card} ${which}: the picture is not wider than the dialog`).toBeLessThanOrEqual(width)
-          // The biggest type on the page is inside the frame, so no headline is cut at the right or the bottom.
-          expect(r.big, `${card} ${which}: the page has type`).not.toBeNull()
-          expect(r.big.right, `${card} ${which}: "${r.big.text}" is not cut at the right`).toBeLessThanOrEqual(pw + 1)
-          expect(r.big.bottom, `${card} ${which}: "${r.big.text}" is not cut at the bottom`).toBeLessThanOrEqual(ph + 1)
-        }
-      })
-    }
 
     test("the brand book's headline is whole", async ({ page }) => {
       watch(page, `the brand book cover at ${width}x${height}`)

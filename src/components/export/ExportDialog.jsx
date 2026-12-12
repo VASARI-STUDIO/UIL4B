@@ -12,7 +12,8 @@ import { documentProjectName, exportProjectName } from '../../utils/projectFileN
 import { DEFAULT_PRESET, EXPORT_TYPES, freeWayOut, readLastPick, readLastTheme, resolvePreset, startFor, storeLastPick } from '../../config/dialogExport'
 import { readExportTemplates } from '../../config/exportTemplates'
 import { isCodeFile } from '../../utils/codeFiles'
-import { defaultThemeId, themeFitsFile, themedFile, themedFileIsPro } from '../../config/exportThemePicker'
+import { defaultThemeId, pickerThemesFor, themeFitsFile, themeForFile, themedFile, themedFileIsPro } from '../../config/exportThemePicker'
+import ExportKitMenu from './ExportKitMenu'
 import ExportNav, { ExportTabs } from './ExportNav'
 import ExportPreview from './ExportPreview'
 import ExportPremiumStrip from './ExportPremiumStrip'
@@ -35,6 +36,8 @@ import '../../styles/pages/export-dialog.css'
 // full-bleed sheet, so a landscape phone isn't squeezed into a strip. While a
 // field has focus the layout holds still: the on-screen keyboard shrinks the
 // window, and a layout switch would unmount the field being typed in.
+const PRO_KIT = '38-foundry'
+const FILES_START = Object.freeze(resolvePreset({ type: 'branding', category: 'guide' }))
 const FIELD = 'input:not([type=checkbox],[type=radio],[type=button],[type=submit],[type=file],[type=color]),textarea,select,[contenteditable="true"]'
 const isField = (el) => Boolean(el && el.matches && el.matches(FIELD))
 const calmMotion =() => window.matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.dataset.reducedMotion === 'true'
@@ -62,7 +65,7 @@ export default function ExportDialog({ onClose, preset, projectId }) {
   const project = projectId ? projects.find((p) => String(p.id) === String(projectId)) || null : null
   const name = exportProjectName({ projects, projectId, design, working })
 
-  // An account without Pro, signed in or out, starts on a free file: the slides, in Label. The pick the dialog was given (or the last
+  // An account without Pro, signed in or out, starts on a free file: the slides in the free kit, else the UI kit. The pick the dialog was given (or the last
   // one this session, with its theme) stands only when it is free for them; a Pro document is still one click away.
   const nonPro = planKnown !== false && !isPro
   const [start] = useState(() => {
@@ -70,9 +73,23 @@ export default function ExportDialog({ onClose, preset, projectId }) {
     const t = readLastTheme(p.file) || undefined
     return nonPro ? startFor(false, p, t) : { pick: p, theme: t }
   })
-  const [pick, setPick] = useState(start.pick)
+  const [picked, setPick] = useState(start.pick)
+  // The dialog opens on the brand guidelines menu (the four kits). A caller that asks for another kind of file lands on the file view,
+  // and "UI and code files" goes there from the menu; "Brand kits" comes back.
+  const [mode, setMode] = useState(() => (preset && resolvePreset(preset).category !== 'slides' ? 'files' : 'kits'))
+  // The guidelines are the menu's own: the file view does not list them, and a pick that lands on them there shows the Style guide instead.
+  const pick = mode === 'files' && picked.category === 'slides' ? FILES_START : picked
+  // The kit the menu opens on: the last one used; else Foundry for a Pro account, Toolbook for any other. The plan can still be unknown
+  // at first, so a Pro account that has not chosen a kit moves to Foundry once it is known.
+  const lastKit = readLastTheme('guidelines')
+  const kitSaved = pickerThemesFor('guidelines').some((t) => t.id === lastKit)
+  const [kitPick, setKitPick] = useState(() => (kitSaved ? lastKit : isPro ? PRO_KIT : themeForFile('guidelines', undefined)))
+  const kitTouched = useRef(false)
+  useEffect(() => { if (isPro && !kitSaved && !kitTouched.current) setKitPick(PRO_KIT) }, [isPro, kitSaved])
+  const kitStop = useRef(null)
+  const onKitStop = useCallback((stop) => { kitStop.current = stop }, [])
   // The theme chosen for the themed files (the UI kit, the book and the slides as PDF or HTML). Until a pick is made it is the plan's own default for the file: Presentation for Pro; otherwise the first theme
-  // the file is free in (Label for the guidelines), else the first that draws it. A pick the file's row is missing from (a
+  // the file is free in (the free kit for the guidelines, when one is set), else the first that draws it. A pick the file's row is missing from (a
   // guidelines-only theme, then the UI kit) gives way to that default, and comes back when a file it draws is chosen again.
   const [themePick, setThemePick] = useState(start.theme ?? null)
   // The plan can be unknown when the dialog opens (the session is still being read); once it settles for a free account, the start applies if nothing has been picked.
@@ -124,6 +141,8 @@ export default function ExportDialog({ onClose, preset, projectId }) {
     if (busyRef.current) return
     // An open rename field takes the Escape first.
     if (renameStop.current) { renameStop.current(); return }
+    // One page and Edit content in the guidelines menu step back first.
+    if (kitStop.current) { kitStop.current(); return }
     onCloseRef.current()
   }, [finishSignIn])
   const onRenameState = useCallback((stop) => { renameStop.current = stop }, [])
@@ -131,6 +150,19 @@ export default function ExportDialog({ onClose, preset, projectId }) {
   useCloseOnBack(true, requestClose)
   useInertBehind(true)
   const dialogRef = useModalDialog(requestClose, { initialFocus: '.xd-title' })
+  // Between the kit menu and the other files the control that was pressed unmounts: focus goes to the new view's heading, and back
+  // to "UI and code files" when the person returns to the kits.
+  const shownMode = useRef(mode)
+  useEffect(() => {
+    if (shownMode.current === mode) return undefined
+    shownMode.current = mode
+    const raf = requestAnimationFrame(() => {
+      const root = dialogRef.current
+      const to = mode === 'kits' ? root?.querySelector('.xk-link') : root?.querySelector('.xd-title')
+      ;(to || root)?.focus({ preventScroll: true })
+    })
+    return () => cancelAnimationFrame(raf)
+  }, [mode, dialogRef])
 
   const mainRef = useRef(null)
   const panelId = useId()
@@ -160,7 +192,7 @@ export default function ExportDialog({ onClose, preset, projectId }) {
     const c = EXPORT_TYPES.find((t) => t.id === typeId).categories.find((x) => x.id === catId)
     apply({ type: typeId, category: catId, file: lastFile.current[catId] || c.files[0] })
   }
-  const onType = (id) => pickCategory(id, EXPORT_TYPES.find((t) => t.id === id).categories[0].id)
+  const onType = (id) => pickCategory(id, EXPORT_TYPES.find((t) => t.id === id).categories.find((c) => c.id !== 'slides').id)
   const onCategory = (id) => pickCategory(type.id, id)
 
   // Coming back from the templates grid (a pick, "Back to preview", a way out) lands on the top of the preview. The column keeps
@@ -193,6 +225,8 @@ export default function ExportDialog({ onClose, preset, projectId }) {
   const wayOut = blocked ? freeWayOut(pick, theme) : null
   const onWayOut = () => {
     if (!wayOut) return
+    // The guidelines live in the kits menu: the way out opens it on the free kit, not a file tab.
+    if (wayOut.pick.category === 'slides') { onKitPick(wayOut.theme ?? themeForFile('guidelines', undefined)); runner.reset(); setLocalError(''); setMode('kits'); return }
     lastFile.current[wayOut.pick.category] = wayOut.pick.file
     apply(wayOut.pick)
     setView('main')
@@ -214,6 +248,20 @@ export default function ExportDialog({ onClose, preset, projectId }) {
     runner.reset()
     setLocalError('')
   }
+
+  // The guidelines menu's Export: the same runner and the same sign-in. A kit the plan cannot export goes to the Pro offer, as the
+  // file view's button does, and the kit is saved with the pick so the way back from checkout finds it.
+  const onKitRun = async (file, kit) => {
+    if (busy || runner.retryIn > 0) return
+    if (runner.done) { onCloseRef.current(); return }
+    setLocalError('')
+    if (signingIn) return
+    touched.current = true
+    storeLastPick({ type: 'branding', category: 'slides', file }, { theme: kit })
+    const result = await runner.run(file, { projectId, theme: kit, signIn: askToSignIn, scope })
+    if (result?.status === 'upgrade') onCloseRef.current()
+  }
+  const onKitPick = (id) => { kitTouched.current = true; setKitPick(id); setThemePick(id) }
 
   // The scope applies to every Code file but the contrast pairs, which hold every pair.
   const scoped = cat.preview === 'code' && cat.id !== 'contrast'
@@ -314,6 +362,39 @@ export default function ExportDialog({ onClose, preset, projectId }) {
   const titleId = useId()
   const title = name ? `Export ${name}` : 'Export your design system'
 
+  const veil = {
+    className: `xd${mode === 'kits' ? ' xd--kit' : ''}`,
+    'data-layout': layout,
+    onFocus,
+    onBlur,
+    onPointerDown: (e) => { veilDown.current = e.target === e.currentTarget },
+    onClick: (e) => { if (veilDown.current && e.target === e.currentTarget) requestClose(); veilDown.current = false },
+  }
+  if (mode === 'kits') {
+    return (
+      <div {...veil}>
+        <ExportKitMenu
+          dialogRef={dialogRef}
+          titleId={titleId}
+          runner={runner}
+          design={design}
+          name={name}
+          project={project}
+          kitId={themeForFile('guidelines', kitPick, { isPro, lastKit: kitPick })}
+          onKit={onKitPick}
+          signingIn={signingIn}
+          onSignIn={finishSignIn}
+          primaryRef={primaryRef}
+          onRun={onKitRun}
+          onUI={() => { runner.reset(); setLocalError(''); setMode('files') }}
+          onClose={requestClose}
+          onStop={onKitStop}
+          onRenameState={onRenameState}
+        />
+      </div>
+    )
+  }
+
   return (
     <div
       className="xd"
@@ -326,6 +407,7 @@ export default function ExportDialog({ onClose, preset, projectId }) {
       <div className="xd-card" role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1} ref={dialogRef}>
         <header className="xd-head">
           <h2 className="xd-title" id={titleId} tabIndex={-1}>{title}</h2>
+          <button type="button" className="btn btn-ghost xd-act xd-kits" disabled={busy || signingIn} onClick={() => { runner.reset(); setLocalError(''); setMode('kits') }}>Brand kits</button>
           <button type="button" className="xd-x" aria-label="Close export" aria-disabled={busy || undefined} onClick={requestClose}>
             <svg viewBox="0 0 24 24" width="20" height="20" fill="none" aria-hidden="true">
               <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
@@ -337,7 +419,7 @@ export default function ExportDialog({ onClose, preset, projectId }) {
           <div className="xd-col">
             <ExportTabs
               typeName={type.name}
-              categories={type.categories}
+              categories={type.categories.filter((c) => c.id !== 'slides')}
               categoryId={cat.id}
               onCategory={onCategory}
               disabled={busy || signingIn}

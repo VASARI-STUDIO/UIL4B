@@ -1,9 +1,9 @@
 // Daybook, batch P6 (the last Pro pages): rules, files, contact. The appendix and the back cover.
 // rules prints the sheet itself (RULES: colours with their jobs, steps, status tokens, type roles, the say sentences, the facts), nothing retyped.
 // files is a tree of the delivered folder and the three faces with licence and link, read from faceInfo. contact is the back cover on Fridge.
-// Each page branches on theme.source: a customer's book prints its own colours, faces and contact, with neutral slots in place of Cold Prove's sample (BUILD_SPEC section 8).
+// Each page branches on theme.source: a customer's book prints its own colours, faces and contact, with neutral slots in place of Cold Prove's sample.
 // Four type sizes a page at most (48, 24, 16, 13). Mono only on a literal value (hex, a size, a time, a file name); every word beside it is Instrument Sans.
-import { t, frame, page, C, rect, esc, num, lab, demo, hair } from './tokens.js';
+import { t, frame, page, C, rect, esc, num, lab, demo, hair, onGround, inkOn } from './tokens.js';
 import { rule as ruleSpan } from '../../08_v2_book/lib/rules.js';
 import { normalise } from '../../08_v2_book/lib/brand/palette.js';
 import { cpMark } from './pages3.js';
@@ -13,8 +13,8 @@ import { MENU_FILES } from './menufiles.js';
 const R = Math.round;
 const TITLES = { rules: 'The rules sheet', files: 'Files and formats', contact: 'Questions before a print run' };
 const title = (th, id) => TITLES[id];   // the neutral titles are the same words (PARTS_NEUTRAL)
-const head = (P, th, id, w) => t(P, { f: 'd', x: P.g.margin, y: 56, w, size: 48, line: 52, c: C.rye, st: 'text-wrap:balance;', h: title(th, id) });
-const hl1 = (P, x, y, w, c = C.rye) => rect(P, { x, y, w, h: 1, bg: c, cls: 'hl' });
+const head = (P, th, id, w) => t(P, { f: 'd', x: P.g.margin, y: 56, w, size: 48, line: 52, c: P.inkC || C.rye, st: 'text-wrap:balance;', h: title(th, id) });
+const hl1 = (P, x, y, w, c = P.inkC || C.rye) => rect(P, { x, y, w, h: 1, bg: c, cls: 'hl' });
 const first = (s) => String(s).replace(/["']/g, '').split(',')[0].trim();
 const same = (a, b) => String(a).toLowerCase() === String(b).toLowerCase();
 // average advance of Instrument Sans and Spline Sans Mono at 13 px, to place flowing text (the audit catches a miss)
@@ -47,57 +47,61 @@ function sheetModel(P, th) {
   return {
     main: th.colours.map((c) => ({ name: c.name, hex: String(c.hex).toUpperCase(), job: ruleSpan(th, `job.${c.name}`), per: same(c.name, hlN) ? per : null, hl: same(c.name, hlN) })),
     steps: [],
-    status: [['Fresh', C.fresh, 'success'], ['Low', C.low, 'warning'], ['Sold out', C.sold, 'danger']].map(([name, hex, role]) => ({ name, hex: hex.toUpperCase(), role })),
-    type: r.type.map((x) => ({ role: x.role, face: first(th.fonts[x.face]), weight: x.face === 'display' ? th.type.displayWeight : x.weight, size: x.size, line: x.line })),
+    status: [['Success', th.status ? th.status.light.success.hex : C.fresh, 'success'], ['Warning', th.status ? th.status.light.warning.hex : C.low, 'warning'], ['Error', th.status ? th.status.light.danger.hex : C.sold, 'error']].map(([name, hex, role]) => ({ name, hex: hex.toUpperCase(), role })),
+    type: r.type.map((x) => ({ role: x.role === 'Price' ? 'Figure' : x.role, face: first(th.fonts[x.face]), weight: x.face === 'display' ? th.type.displayWeight : x.weight, size: x.size, line: x.line })),
     say: [['highlight', `One ${hlN} moment on a page, never two.`], ['tagOrder', `The stamp reads ISSUED, then PART, always in that order.`], ['tagGround', `The tag sits on ${gr}, never on ${ink}.`], ['mark', `The mark is ${ink} or ${gr}. Never ${hlN}.`],
-      ['roles', 'Use only the colours on pages 5 to 7.'], ['jamText', `${hlN} text is big, 24 px or more. Small text is never ${hlN}.`], ['status', 'Fresh, Low and Sold out appear on the online order, each with a word and an icon.'],
-      ['elevation', 'No shadows. A hairline for structure.'], ['mono', `Times in tables and on the tag, colour codes and file names use ${mono.replace(/ /g, ' ')} 400.`],
-      ['money', `Prices under $10 show cents ($5.50). $10 and over do not ($12). Use ${body.replace(/ /g, ' ')} 600 so the numbers line up.`]].map(([k, h]) => ({ k, html: esc(h) })),
+      ['roles', 'Use only the colours in this book’s colour part.'], ['jamText', `${hlN} text is big, 24 px or more. Small text is never ${hlN}.`], ['status', 'Success, Warning and Error each carry a word and an icon, never colour alone.'],
+      ['elevation', 'No shadows. A hairline for structure.'],
+      ['mono', `Colour codes, sizes and file names use ${mono.replace(/ /g, ' ')} 400.`], ['body', `Body text is set in ${body.replace(/ /g, ' ')}.`]].map(([k, h]) => ({ k, html: esc(h) })),
     roles: [['surface', gr], ['text', ink], ['action', ac], ['focus', ink], ['highlight', hlN]],
     facts: r.facts.filter((f) => only.has(f.key)).map((f) => [f.key, f.value]),
     money: ['$5.50', '$12'], per, mark: r.mark, hlName: hlN,
   };
 }
 
-const chip = (P, x, y, s, hex, hlc) => { const b = rect(P, { x, y, w: s, h: s, bg: hex, bd: C.rye, bw: 1, st: 'box-sizing:border-box;' }); return hlc ? demo('swatch', b) : b; };
+const chip = (P, x, y, s, hex, hlc) => { const b = rect(P, { x, y, w: s, h: s, bg: hex, bd: P.inkC || C.rye, bw: 1, st: 'box-sizing:border-box;' }); return hlc ? demo('swatch', b) : b; };
 const plain = (h) => String(h).replace(/<[^>]+>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#0?39;|&#x27;/g, "'").replace(/&amp;/g, '&');
 
-export const rules = page((P, g, ctx, th) => {
+export const rules = page((P0, g, ctx, th) => {
+  // a customer's book prints this sheet on its ink ground (flour strip at the foot); the sample keeps Fridge
+  const br0 = !!th.source, INK = br0 ? inkOn(C.rye) : C.rye, P = br0 ? { ...onGround(P0, C.rye), inkC: INK } : P0, QT = br0 ? P.T.quiet : C.rye6;
   const a4 = g.a4, m = g.margin, M = sheetModel(P, th), fam = P.theme.fonts.mono;
   const monoSpan = (v) => `<span style="font-family:${fam};font-weight:400">${esc(v)}</span>`;
   const PT = 16;   // row pitch of the 13 px reference rows
   let s = head(P, th, 'rules', a4 ? g.inner : 700);
   // A block head: 16 px, a Rye hairline under it; content starts 34 px below. A sub head is the 13 px label with its hairline; content 28 px below.
-  const topHead = (x, y, w, text) => t(P, { x, y, w, size: 16, line: 24, wt: 600, c: C.rye, h: text }) + hl1(P, x, y + 27, w);
-  const sub = (x, y, w, text) => lab(P, { x, y, w, c: C.rye6, h: text }) + hl1(P, x, y + 20, w);
+  const topHead = (x, y, w, text) => t(P, { x, y, w, size: 16, line: 24, wt: 600, c: INK, h: text }) + hl1(P, x, y + 27, w);
+  const sub = (x, y, w, text) => lab(P, { x, y, w, c: QT, h: text }) + hl1(P, x, y + 20, w);
   // colours, one job each (a row: chip, name, hex, job), one line a row
   const colours = (x, y, w) => {
     let b = sub(x, y, w, 'Colours, one job each'), yy = y + 28;
+    // The name column is as wide as the longest name (13 px, semibold, about 7.6 px a letter), kept to a third of the block; the hex and the job follow it.
+    const nmW = Math.min(Math.round(w / 3), Math.max(76, Math.ceil(Math.max(...M.main.map((c) => String(c.name).length)) * 7.6))), jobX = 24 + nmW + 8 + 70;
     for (const c of M.main) {
       b += chip(P, x, yy + 1, 14, c.hex, c.hl);
-      b += t(P, { x: x + 24, y: yy, w: 80, size: 13, line: 17, wt: 600, c: C.rye, h: c.name });
-      b += t(P, { x: x + 100, y: yy, size: 13, line: 17, c: C.rye, html: monoSpan(c.hex) });
+      b += t(P, { x: x + 24, y: yy, w: nmW, size: 13, line: 17, wt: 600, c: INK, h: c.name });
+      b += t(P, { x: x + 24 + nmW + 8, y: yy, size: 13, line: 17, c: INK, html: monoSpan(c.hex) });
       const jobHtml = c.job + (c.per ? `${/\.\s*(<\/span>)?$/.test(String(c.job)) ? ' ' : '. '}${c.per === 1 ? 'One' : c.per} a page.` : '');   // FX2c: the count rides in its sentence, never a cell of its own
-      b += t(P, { x: x + 178, y: yy, w: w - 178, size: 13, line: 17, c: C.rye, html: jobHtml }); yy += PT;
+      b += t(P, { x: x + jobX, y: yy, w: w - jobX, size: 13, line: 17, c: INK, html: jobHtml }); yy += PT;
     }
     return [b, yy - y];
   };
   const steps = (x, y, w) => {
     let b = sub(x, y, w, 'Steps of a colour'), yy = y + 28;
-    for (const c of M.steps) { b += chip(P, x, yy + 2, 12, c.hex) + t(P, { x: x + 22, y: yy, w: 110, size: 13, line: 17, c: C.rye, h: c.name }) + t(P, { x: x + w - 56, y: yy, size: 13, line: 17, c: C.rye, html: monoSpan(c.hex) }); yy += PT; }
+    for (const c of M.steps) { b += chip(P, x, yy + 2, 12, c.hex) + t(P, { x: x + 22, y: yy, w: 110, size: 13, line: 17, c: INK, h: c.name }) + t(P, { x: x + w - 56, y: yy, size: 13, line: 17, c: INK, html: monoSpan(c.hex) }); yy += PT; }
     return [b, yy - y];
   };
   const status = (x, y, w) => {
-    let b = sub(x, y, w, 'Status, for the online order'), yy = y + 28;
-    for (const c of M.status) { b += chip(P, x, yy + 2, 12, c.hex) + t(P, { x: x + 22, y: yy, w: 110, size: 13, line: 17, c: C.rye, h: c.name }) + t(P, { right: x + w - 68, y: yy, size: 13, line: 17, c: C.rye6, h: c.role === 'danger' ? 'unavailable' : c.role }) + t(P, { x: x + w - 56, y: yy, size: 13, line: 17, c: C.rye, html: monoSpan(c.hex) }); yy += PT; }
+    let b = sub(x, y, w, br0 ? 'Status colours' : 'Status, for the online order'), yy = y + 28;
+    for (const c of M.status) { b += chip(P, x, yy + 2, 12, c.hex) + t(P, { x: x + 22, y: yy, w: 110, size: 13, line: 17, c: INK, h: c.name }) + t(P, { right: x + w - 68, y: yy, size: 13, line: 17, c: QT, h: c.role === 'danger' ? 'unavailable' : c.role }) + t(P, { x: x + w - 56, y: yy, size: 13, line: 17, c: INK, html: monoSpan(c.hex) }); yy += PT; }
     return [b, yy - y];
   };
   const types = (x, y, w) => {
     let b = sub(x, y, w, 'Type roles'), yy = y + 28;
     const bx = x + w - 66, bk = 0.66, fx = x + 72, sx = x + 226;
     for (const r of M.type) {
-      b += t(P, { x, y: yy, w: 70, size: 13, line: 17, wt: 600, c: C.rye, h: r.role }) + t(P, { x: fx, y: yy, w: 150, size: 13, line: 17, c: C.rye, h: `${r.face} ${r.weight}` });
-      b += t(P, { x: sx, y: yy, size: 13, line: 17, c: C.rye, html: monoSpan(`${r.size} / ${r.line}`) }) + rect(P, { x: bx, y: yy + 6, w: R(r.size * bk), h: 5, bg: C.rye });
+      b += t(P, { x, y: yy, w: 70, size: 13, line: 17, wt: 600, c: INK, h: r.role }) + t(P, { x: fx, y: yy, w: 150, size: 13, line: 17, c: INK, h: `${r.face} ${r.weight}` });
+      b += t(P, { x: sx, y: yy, size: 13, line: 17, c: INK, html: monoSpan(`${r.size} / ${r.line}`) }) + rect(P, { x: bx, y: yy + 6, w: R(r.size * bk), h: 5, bg: INK });
       yy += PT;
     }
     return [b, yy - y];
@@ -109,9 +113,9 @@ export const rules = page((P, g, ctx, th) => {
     let b = topHead(x, y, w, 'The rules'), yy = y + 34;
     M.say.forEach(({ k, html }, i) => {
       const money = k === 'money', tw = money ? w - figW - 24 : w, n = wrap(plain(html), face, 16, tw + 8).length, h = n * 24;
-      b += t(P, { x, y: yy, w: tw, size: 16, line: 24, c: C.rye, html });
+      b += t(P, { x, y: yy, w: tw, size: 16, line: 24, c: INK, html });
       if (money) {
-        const fy = yy + R((h - 32) / 2), fig = (v, right) => t(P, { right, y: fy, size: 24, line: 32, wt: 600, c: C.rye, st: 'font-variant-numeric:tabular-nums;', html: `<span data-role="money" style="font-variant-numeric:tabular-nums">${esc(v)}</span>` });
+        const fy = yy + R((h - 32) / 2), fig = (v, right) => t(P, { right, y: fy, size: 24, line: 32, wt: 600, c: INK, st: 'font-variant-numeric:tabular-nums;', html: `<span data-role="money" style="font-variant-numeric:tabular-nums">${esc(v)}</span>` });
         b += fig(M.money[1], x + w) + fig(M.money[0], x + w - 72);
       }
       const nx = M.say[i + 1], gap = nx && GROUP[nx.k] === GROUP[k] ? near : far;   // a rule sits closer to its own group's next rule than to the next group
@@ -127,7 +131,7 @@ export const rules = page((P, g, ctx, th) => {
   const FACT_GROUPS = (br ? [] : [['Times', [row('Bread out', 'tag-baked', mo), row('Tag best before', 'tag-best-before', mo), row('Sold out by', 'sold-out', mo), row('Open from', 'open', mo)]]]).concat([
     ['Sizes', [row('Tag size', 'tag-size', (v) => mo(`${v} px`)), row('Tag clear space', 'tag-clear', (v) => mo(`${v} px`)), row('Space around the mark', 'clear-x', () => 'Half its height'),
       row('Smallest mark on screen', 'min-screen', (v) => mo(`${v} px`)), row('Smallest mark in print', 'min-print', (v) => mo(`${v} mm`)), br ? null : row('Receipt paper', 'receipt-mm', (v) => mo(`${v} mm`))]],
-    ['Where to look', br ? [['Contact', 'page 30']] : [['Menu prices', 'page 18'], ['Bags and boxes', 'pages 15 and 16'], ['Contact', 'page 30']]],
+    ['Where to look', br ? [['Contact', `page ${ctx.total}`]] : [['Menu prices', 'page 18'], ['Bags and boxes', 'pages 15 and 16'], ['Contact', 'page 30']]],
   ]).map(([hd, rs]) => [hd, rs.filter(Boolean)]);
   const facts = (x, y, w) => {
     let b = topHead(x, y, w, br ? 'Sizes and where to look' : 'Times, sizes and where to look');
@@ -136,11 +140,11 @@ export const rules = page((P, g, ctx, th) => {
     FACT_GROUPS.forEach(([hd, rs], gi) => {
       const cw = Math.floor((w - gap * (n - 1)) * fr[gi]);
       if (gi) cx += Math.floor((w - gap * (n - 1)) * fr[gi - 1]) + gap;
-      b += lab(P, { x: cx, y: top, w: cw, c: C.rye6, h: hd });
+      b += lab(P, { x: cx, y: top, w: cw, c: QT, h: hd });
       rs.forEach(([k, v], i) => {
         const cy = top + 22 + i * PT;
-        b += t(P, { x: cx, y: cy, size: 13, line: 17, c: C.rye, st: 'white-space:nowrap;', h: k });
-        b += t(P, { right: cx + cw, y: cy, size: 13, line: 17, c: C.rye, st: 'white-space:nowrap;', html: v });
+        b += t(P, { x: cx, y: cy, size: 13, line: 17, c: INK, st: 'white-space:nowrap;', h: k });
+        b += t(P, { right: cx + cw, y: cy, size: 13, line: 17, c: INK, st: 'white-space:nowrap;', html: v });
       });
       h = Math.max(h, 22 + rs.length * PT);
     });
@@ -171,14 +175,14 @@ export const rules = page((P, g, ctx, th) => {
     const yb = put(types(rx, y, tw), y);
     put(facts(m, Math.max(ya, yb) + G, g.inner), 0);
   }
-  return frame(P, s);
+  return br0 ? frame(P, s, { ink: INK, strip: true }) : frame(P, s);
 });
 
 // ================================================================== files
 // An appendix page, laid out on its own. Wide: the delivered folder as five branches hung from one root line (one column a folder), the three faces in a row under it.
 // A4: the same tree as one column of rows, the three faces stacked under it. The folder and file names are neutral (no Cold Prove word); the font leaves are the book's own files.
 // Sizes print for Cold Prove's sample book only, and they are constants (no disk read at render time, so the app's API bundle prints the same page): the four font files were
-// measured on 6 Dec 2026, the rest are the typical export size of each file. A customer's book prints no size at all (they would be wrong for it): format and use only.
+// measured, the rest are the typical export size of each file. A customer's book prints no size at all (they would be wrong for it): format and use only.
 // A customer's book has no link slot, so it prints source and licence; the sample prints the link.
 const KB = (n) => `${Math.max(1, Math.round(n))} KB`;
 const FOLDERS = [
@@ -196,7 +200,7 @@ function fileTree(th) {
     return [String(f.file).split('/').pop(), ext.toUpperCase(), /^woff2?$/.test(ext) ? 'Web font' : 'Desktop font', bytes(f.file)];
   });
   // a customer's book: no size on any leaf, so no folder total either
-  return [...FOLDERS, ['fonts', fonts]].map(([name, leaves]) => ({ name, leaves: br ? leaves.map((l) => [l[0], l[1], l[2], null]) : leaves, total: br ? null : leaves.reduce((n, l) => n + (l[3] || 0), 0) }));
+  return [...FOLDERS.filter(([n]) => !(br && n === 'menu')), ['fonts', fonts]].map(([name, leaves]) => ({ name, leaves: br ? leaves.map((l) => [l[0], l[1], l[2], null]) : leaves, total: br ? null : leaves.reduce((n, l) => n + (l[3] || 0), 0) }));
 }
 
 export const files = page((P, g, ctx, th) => {
@@ -209,7 +213,7 @@ export const files = page((P, g, ctx, th) => {
   const trunk = (x, y, h) => rect(P, { x, y, w: 1, h, bg: C.rye, cls: 'hl' });
   const tick = (x, y) => rect(P, { x, y, w: 12, h: 1, bg: C.rye, cls: 'hl' });
   // the three faces: the family name (Instrument Sans, so mono stays on file names and sizes), its job, then weights, licence and the link (a customer's book: source instead)
-  const rowsOf = (f) => (br ? [['Weights', f.weights], ['Source', f.source], ['Licence', f.licence]] : [['Weights', f.weights], ['Licence', f.licence], f.link ? ['Link', f.link] : ['Source', f.source]]);
+  const rowsOf = (f) => (br ? (f.note ? [['Weights', f.weights], ['Note', f.note]] : [['Weights', f.weights], ['Source', f.source], ['Licence', f.licence]]) : [['Weights', f.weights], ['Licence', f.licence], f.link ? ['Link', f.link] : ['Source', f.source]]);
   const face = (f, x, y, w, wide) => {
     const rows = rowsOf(f);
     let b = t(P, { x, y, w: wide ? w : 330, size: 24, line: 32, wt: 600, c: C.rye, h: f.family });

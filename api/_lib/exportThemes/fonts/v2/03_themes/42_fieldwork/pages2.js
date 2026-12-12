@@ -1,6 +1,9 @@
 // Fieldwork part 2 (PLAN 2.5): faces, weights, mark, space, summary, digital, print, social. 16:9 and A4 each.
 // Same rules as pages.js: modules on the grid, a colour field per module, flush left, clauses numbered by section.page.item, mono for every value.
 import { logo, logoHtml } from '../../08_v2_book/lib/blocks.js';
+import { faceFor, measure } from '../../08_v2_book/lib/brand/fit.js';
+// the customer's mono line "0123456789 ms" at the largest size (up to 72) that holds whole in the box, measured in its own mono face
+function mfit(theme, w) { const f = faceFor(theme, 'mono', 400); for (const z of [72, 64, 56, 48, 44, 40, 36, 32, 28, 24]) if (measure('0123456789 ms', f, z, 0) * (f.approx ? 1.15 : 1.05) <= w) return z; return 24; }
 import { cmykText } from '../../08_v2_book/lib/tones.js';
 import { rect, t, hr, kit, C, tn, meter, scaleX, clause, rows, fwFrame } from './tokens.js';
 import { fieldName } from './pages4.js';
@@ -26,13 +29,16 @@ export function faces(theme, size, ctx) {
   // R5d: Host Grotesk at 96 (A4 72) in three lines that fit, one per weight; the Mono specimen at 48 (A4 32) in two lines under them.
   const src = !!theme.source;
   // a customer's display face can be wide, and its monogram counts as a size: 72 for both specimens, shorter lines
-  const sz = a4 || src ? 72 : 96, pitch = a4 ? 120 : 136, msz = src ? 72 : a4 ? 32 : 40, mpart = a4 ? 128 : 144;
+  const sz = a4 || src ? 72 : 96, pitch = a4 ? 120 : 136, msz = src ? mfit(theme, (a4 ? g.inner : g.span(8)) - 48) : a4 ? 32 : 40, mpart = a4 ? 128 : 144;
   // BF1: 8 px more under the 500 specimen (wide, unbranded) so the g and j descenders clear the rule below it.
   const x5 = !a4 && !src ? 8 : 0, off = (i) => i * pitch + (i > 1 ? x5 : 0);
   const mx = g.col(0), mw = a4 ? g.inner : g.span(8), mh = pitch * 3 + mpart + x5, my = pitch * 3 + x5;
   const rule = (y) => `<div class="a" style="left:0;top:${y}px;width:${mw}px;height:1px;background:${C.ink}"></div>`;
   const tag = (y, txt) => `<div class="t" style="left:24px;top:${y}px;white-space:nowrap;font:400 12px/16px ${mo};color:${P.T.quiet}">${txt}</div>`;
-  const defs = src ? [['ABCDEFGHI', 400], ['abcdefghij', 500], ['0123456789', 700]] : [['ABCDEFGHIJKL', 400], ['abcdefghijklm', 500], ['0123456789', 700]];
+  const defs0 = src ? [['ABCDEFGHI', 400], ['abcdefghij', 500], ['0123456789', 700]] : [['ABCDEFGHIJKL', 400], ['abcdefghijklm', 500], ['0123456789', 700]];
+  // a customer's display face draws only the weights it has: each line takes the nearest one and prints that number
+  const have = src ? [...new Set((theme.fonts.files || []).filter((f) => f.family === F[0].family).map((f) => f.weight))] : [];
+  const defs = have.length ? defs0.map(([txt, w]) => [txt, have.reduce((b, x) => (Math.abs(x - w) < Math.abs(b - w) ? x : b))]) : defs0;
   let spec = '';
   defs.forEach(([txt, wt], i) => {
     spec += rule(off(i)) + tag(off(i) + 8, `${F[0].family} ${wt}`);
@@ -48,7 +54,7 @@ export function faces(theme, size, ctx) {
   const cx = fx + 24, cw = fw - 48, y0 = fy + (a4 ? 72 : 80), offs = a4 ? [0, 120, 224] : [0, 168, 304];
   s += t(P, { x: cx, y: fy + 24, w: cw, size: g.body.size, line: 24, wt: 500, c: T.ink, h: theme.brand.faceSample });
   // the weight rule (C7, C8): Host Grotesk carries the one big reading, Martian Mono the values and small readings, Regular only
-  const items = [[F[0].family, `${F[0].role}. ${S.weights}`], [F[1].family, `${S.mono} ${S.monoWeight}`], ['Licence', 'Both faces are under the SIL Open Font Licence 1.1.']];
+  const items = [[F[0].family, `${F[0].role}. ${S.weights}`], [F[1].family, `${S.mono} ${S.monoWeight}`], theme.faceInfo.some((f) => f.note) ? ['Your fonts', theme.faceInfo.filter((f) => f.note).map((f) => f.note).join(' ')] : ['Licence', 'Both faces are under the SIL Open Font Licence 1.1.']];
   items.forEach(([title, body], i) => { s += clauseBody(P, { x: cx, y: y0 + offs[i], w: cw, no: `${ctx.secNo}.${i + 1}`, title, body, T, rc: T.ink }); });
   return fwFrame(P, s, { sz: g.body.size });
 }

@@ -1,4 +1,4 @@
-// Pro: "Design system for AI tools" (SPEC 2.4). A DESIGN.md and a Claude skill (SKILL.md + tokens.css), written from the theme data the Book used:
+// Pro: "Design system for AI tools". A DESIGN.md and a Claude skill (SKILL.md + tokens.css), written from the theme data the Book used:
 // colour roles with hex and ratios, the uiType ladder, space and radii, voice, write-this-not-this, logo rules, and the system's device.
 import { ratioText } from '../tones.js';
 import { slug } from './facts.js';
@@ -35,8 +35,9 @@ function colourSection(theme) {
   const ground = (R, k) => (k === 'actionLabel' ? R.action : ['surface', 'raised', 'sunken'].includes(k) ? R.surface : R.surface);
   const rows = Object.keys(L).map((k) => {
     const grounds = ['surface', 'raised', 'sunken'].includes(k);
-    const lr = grounds ? '' : ratioText(L[k], ground(L, k)), dr = grounds ? '' : ratioText(D[k], ground(D, k));
-    return `| ${title(k)} | \`--${kebab(k)}\` | ${L[k]} | ${lr} | ${D[k]} | ${dr} |`;
+    // a theme's dark roles may lack a status colour (Daybook has no dark success, warning or danger): leave those cells empty
+    const lr = grounds ? '' : ratioText(L[k], ground(L, k)), dr = grounds || !D[k] ? '' : ratioText(D[k], ground(D, k));
+    return `| ${title(k)} | \`--${kebab(k)}\` | ${L[k]} | ${lr} | ${D[k] || ''} | ${dr} |`;
   }).join('\n');
   const brand = theme.colours.map((c) => `| ${cell(c.name)} | ${c.hex} | ${cell(c.role)} | ${c.share}% |`).join('\n');
   return `## Colour

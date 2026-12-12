@@ -157,7 +157,7 @@ test.describe('app header actions', () => {
     await expect(exportBtn).not.toHaveAttribute('aria-disabled', 'true')
     await exportBtn.click()
     await expect(exportPanel(page)).toBeVisible()
-    await expect(exportPanel(page).getByRole('heading', { level: 2 }), 'the popup is named for the saved project').toHaveText('Export Seeded Project 2')
+    await expect(exportPanel(page).getByRole('heading', { level: 2 }), 'the Export button opens the brand kits menu').toHaveText('Export your brand')
     // The working design now names the project it was opened from; the rest is
     // the saved design, unchanged.
     await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('vs-current-design'))))

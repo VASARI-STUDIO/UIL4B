@@ -7,16 +7,14 @@
 import { expect } from './base.js'
 import { EXPORT_FORMATS } from '../../src/config/exportFormats.js'
 import { exportLocation } from '../../src/config/dialogExport.js'
+import { KIT_PRO_PAGES } from '../../src/config/exportThemePicker.js'
 
-// Each offered guideline kit's Free edition, in pages: what the dialog says a Free account gets. Written out here once for every spec.
-export const KIT_FREE_EDITION_PAGES = Object.freeze({ Foundry: 7, Fieldwork: 7, Daybook: 7 })
-// The same kits' Pro page counts.
-export const KIT_PRO_EDITION_PAGES = Object.freeze({ Foundry: 32, Fieldwork: 35, Daybook: 30 })
-// The lock line's sentence about them.
-export const KIT_FREE_LINE = `Free accounts get 7-page editions of Foundry, Fieldwork and Daybook.`
-// What the dock says on a Pro template of the guidelines or the UI kit: the free templates in full, then each kit's Free edition.
+// The most pages each offered guideline kit's book holds, read from the picker's own table. A customer's book is shorter and varies with what they have filled in, so a spec checks <= this, never ==.
+export const KIT_MOST_PAGES = Object.freeze({ Foundry: KIT_PRO_PAGES['38-foundry'], Fieldwork: KIT_PRO_PAGES['42-fieldwork'], Daybook: KIT_PRO_PAGES['43-daybook'], Toolbook: KIT_PRO_PAGES['45-uil4b'] })
+// What the dock says on a Pro template of the guidelines or the UI kit. The guidelines name nothing free while no kit is free; the UI kit
+// names Standards.
 export const PRO_TEMPLATE_LINE = Object.freeze({
-  guidelines: `Pro template. Free accounts get Label and Swiss Field in full, plus 7-page editions of Foundry, Fieldwork and Daybook.`,
+  guidelines: 'Pro template. Free accounts get the full Toolbook brand kit.',
   kit: 'Pro template. Free accounts get Standards.',
 })
 // What the dock says on a brand book file a free account cannot export, by file.
@@ -96,14 +94,63 @@ export const fileGroup = (panelOrPage, categoryName) => rootOf(panelOrPage)
   .getByRole('radiogroup', { name: `${categoryName} file type` })
 
 /** The dock's primary button, the status line and the error line. */
-export const primaryButton = (panelOrPage) => rootOf(panelOrPage).locator('.xd-primary')
+// The brand menu's foot (.xk-primary, .xk-msg) stands in for the files view's dock while the menu is showing; only one of the two is ever drawn.
+export const primaryButton = (panelOrPage) => rootOf(panelOrPage).locator('.xd-primary, .xk-primary')
 // Under .xd-dock: the stage has its own one-line status (.xd-stage-status), which the dock query must not match.
-export const dockStatus = (panelOrPage) => rootOf(panelOrPage).locator('.xd-dock .xd-status')
-export const dockError = (panelOrPage) => rootOf(panelOrPage).locator('.xd-error')
+export const dockStatus = (panelOrPage) => rootOf(panelOrPage).locator('.xd-dock .xd-status, .xk-msg:not(.err)')
+export const dockError = (panelOrPage) => rootOf(panelOrPage).locator('.xd-error, .xk-msg.err')
 
-/** Choose a file: its type, then its category (Brand book only), then its pill where the category has a switch. */
-export async function chooseFormat(panelOrPage, id) {
+/**
+ * The dialog opens on "Export your brand" (the four kits). The files of the old dialog (the rail, the tabs, the dock) are one click
+ * away at "UI and code files"; "Brand kits" in that view's header comes back. Go to the files view if the menu is showing, and wait
+ * for the rail either way. A dialog that opened on the files already (a preset) is left as it is.
+ */
+export async function toFileView(panelOrPage) {
   const panel = rootOf(panelOrPage)
+  const link = panel.getByRole('button', { name: 'UI and code files', exact: true })
+  const rail = panel.getByRole('radiogroup', { name: 'Export type' })
+  await link.or(rail).first().waitFor()
+  if (await link.count()) await link.click()
+  await rail.waitFor()
+}
+
+// The four kits in the menu's order, and the guideline files the menu offers (the files view no longer has Guidelines).
+export const KIT_NAMES = Object.freeze(['Toolbook', 'Foundry', 'Fieldwork', 'Daybook'])
+export const isKitFile = (id) => id === 'guidelines' || id === 'guidelines-html' || id === 'guidelines-png'
+/** The menu's kit group, and a card, a shape tile and a file pill inside the menu. */
+export const kitGroup = (panelOrPage) => rootOf(panelOrPage).getByRole('group', { name: 'Kit', exact: true })
+export const kitCard = (panelOrPage, kit) => kitGroup(panelOrPage).getByRole('button', { name: new RegExp(`^${kit}`) })
+export const shapeTile = (panelOrPage, text) => rootOf(panelOrPage).getByRole('group', { name: 'Shape', exact: true }).getByRole('button', { name: text, exact: true })
+export const filePill = (panelOrPage, text) => rootOf(panelOrPage).getByRole('group', { name: 'File', exact: true }).getByRole('button', { name: text, exact: true })
+
+/** Show "Export your brand" (the kits): go back from the files view with "Brand kits" if that is where the dialog is. */
+export async function toKitMenu(panelOrPage) {
+  const panel = rootOf(panelOrPage)
+  const back = panel.getByRole('button', { name: 'Brand kits' })
+  const group = kitGroup(panel)
+  await back.or(group).first().waitFor()
+  if (!(await group.count())) await back.click()
+  await group.waitFor()
+}
+
+/**
+ * Pick a guideline file in the menu: the kit card, then the shape ("16:9", "A4 tall" or "Web") and, for the pages, the file (PDF or PNG).
+ * 'guidelines' is PDF, 'guidelines-png' is PNG and 'guidelines-html' is the Web shape.
+ */
+export async function chooseKit(panelOrPage, kit, id = 'guidelines', shape = '16:9') {
+  const panel = rootOf(panelOrPage)
+  await toKitMenu(panel)
+  await kitCard(panel, kit).click()
+  if (id === 'guidelines-html') { await shapeTile(panel, 'Web').click(); return }
+  await shapeTile(panel, shape).click()
+  await filePill(panel, id === 'guidelines-png' ? 'PNG' : 'PDF').click()
+}
+
+/** Choose a file: its type, then its category (Brand book only), then its pill where the category has a switch. The guidelines are in the menu (Toolbook unless a kit is named). */
+export async function chooseFormat(panelOrPage, id, kit = 'Toolbook') {
+  const panel = rootOf(panelOrPage)
+  if (isKitFile(id)) return chooseKit(panel, kit, id)
+  await toFileView(panel)
   const { type, category } = locationOf(id)
   await typeRadio(panel, type.name).click()
   if (type.categories.length > 1) await categoryRadio(panel, category.name).click()

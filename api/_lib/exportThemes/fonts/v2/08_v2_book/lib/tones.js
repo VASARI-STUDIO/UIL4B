@@ -51,4 +51,10 @@ export function tones(ground, dark = '#0F0F10', light = '#F2F1EC') {
   return { ground, ink, quiet: find(5), soft: find(3.4), hair: mix(ground, ink, 0.3), wash: mix(ground, ink, 0.08), dark: lum(ground) < 0.3 };
 }
 export const textOn = (bg, dark = '#0F0F10', light = '#F5F5F2') => (contrast(dark, bg) >= contrast(light, bg) ? dark : light);
-export const verdict = (c) => (c >= 7 ? 'Any size' : c >= 4.5 ? 'Any size' : c >= 3 ? '24 px and up' : 'Not for text');
+// textOn, held to 4.5:1 for small text: where neither ink reaches it (a mid-tone fill such as a dark teal, 3.5 and 4.4 to 1), the better of pure black and white.
+// Where either ink already reaches 4.5:1 the pick is textOn's, so only the failing fills change.
+export const readableOn = (bg, dark = '#0F0F10', light = '#F5F5F2') => {
+  const pick = textOn(bg, dark, light);
+  return contrast(pick, bg) >= 4.5 ? pick : contrast('#000000', bg) >= contrast('#FFFFFF', bg) ? '#000000' : '#FFFFFF';
+};
+export const verdict =(c) => (c >= 7 ? 'Any size' : c >= 4.5 ? 'Any size' : c >= 3 ? '24 px and up' : 'Not for text');

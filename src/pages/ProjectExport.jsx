@@ -6,7 +6,7 @@ import Glyph from '../components/userhome/Glyph'
 import { useWasSignedIn } from '../hooks/useWasSignedIn'
 import { useProject } from '../contexts/ProjectContext'
 import { useAuth } from '../contexts/AuthContext'
-import { DEFAULT_PRESET, exportLocation, presetFromGalleryPick, readLastPick, resolvePreset } from '../config/dialogExport'
+import { exportLocation, presetFromGalleryPick, readLastPick, resolvePreset } from '../config/dialogExport'
 import { clearPick, readPick } from '../utils/kitGalleryPick'
 import { lazyRoute as lazy } from '../utils/lazyRoute'
 import '../styles/pages/project-v3.css'
@@ -55,7 +55,7 @@ function ProjectExport({ id }) {
     const back = readPick()
     if (back && back.projectId === id && (!back.uid || !user?.uid || back.uid === user.uid)) return { preset: presetFromGalleryPick(back), picked: true }
     const carried = location.state?.kitPick
-    return carried ? { preset: presetFromGalleryPick(carried), picked: true } : { preset: resolvePreset(DEFAULT_PRESET), picked: false }
+    return carried ? { preset: presetFromGalleryPick(carried), picked: true } : { preset: null, picked: false }
   })
   const [preset, setPreset] = useState(arrival.preset)
   // The kind the row tag "Last picked" sits on: this session's last pick in the dialog, else the one the page arrived with.
@@ -104,10 +104,10 @@ function ProjectExport({ id }) {
     renameProject(id, draftName.trim())
     closeRename()
   }
-  // Reopening takes the last pick made in the dialog this session, else the one the page arrived with.
+  // "Open export" names no file: the dialog opens on the brand menu.
   const reopen = (e) => {
     returnTo.current = e.currentTarget
-    setPreset(resolvePreset(readLastPick() || preset))
+    setPreset(null)
     setOpen(true)
   }
   // A row opens the dialog on that kind of file.

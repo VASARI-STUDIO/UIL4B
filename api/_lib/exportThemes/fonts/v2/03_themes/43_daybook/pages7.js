@@ -1,6 +1,6 @@
 // Daybook, batch P5 (Pro pages): uniform, preorder, newsletter, photos. Four more real objects: garments on a rail, an order-ahead screen on a phone, the email at its real width,
 // drawn photo frames with their briefs. Each page branches on theme.source: a customer's book prints its own name, colours and mark with neutral slots in place of Cold Prove's
-// sample (BUILD_SPEC section 8). Four type sizes a page at most (48, 24, 16, 13). Mono only on a literal value (a time, a size, a price); every word beside it is Instrument Sans.
+// sample. Four type sizes a page at most (48, 24, 16, 13). Mono only on a literal value (a time, a size, a price); every word beside it is Instrument Sans.
 // Layout families: uniform is garments on a rail, preorder a phone with notes, newsletter a cropped email column, photos unequal frames. The tag stays the folio (no second one).
 import { t, frame, page, C, rect, esc, num, lab, ratio } from './tokens.js';
 import { cpMark } from './pages3.js';
@@ -23,13 +23,13 @@ const placeMark = (P, th, cx, y, h, fg, id, role) => rect(P, { x: R(cx - markW(t
 // Garments hang from one rail, drawn at one scale: a Rye apron, a Flour tee. The name badge is drawn far larger, on its own lanyard, so its type reads.
 // Base units are a garment at 0.36 px per mm (apron 900 mm = 324); k scales the whole drawing. Wide: three columns. A4: apron and tee across, the badge below on a second rail.
 export const uniform = page((P, g, ctx, th) => {
-  const a4 = g.a4, br = !!th.source, m = g.margin, k = a4 ? 1.23 : 0.914, D = 24;
+  const a4 = g.a4, br = !!th.source, m = g.margin, k = br ? (a4 ? 1.3 : 1.25) : a4 ? 1.23 : 0.914, D = 24;
   const sw = (n) => `<g transform="scale(${k})" stroke-width="1">${n}</g>`;
   const ln = (c, w = 1) => `fill="none" stroke="${c}" stroke-width="${w}" vector-effect="non-scaling-stroke"`;
   let s = head(P, th, 'uniform', a4 ? g.inner : 1184);
   const railY = a4 ? 212 : 158;
-  const colA = a4 ? 300 : 300, colT = a4 ? 370 : 380, gapC = a4 ? g.inner - colA - colT : 32;
-  const xA = m, xT = m + colA + gapC;
+  const colA = a4 ? 300 : 300, colT = br ? R(288 * k) : a4 ? 370 : 380, gapC = a4 ? g.inner - colA - colT : 32;
+  const xA = m, xT = br ? (a4 ? m : m + 80) : m + colA + gapC;   // a customer's book has no apron: the tee and the badge only, both larger
   const wall = (x0, w, y) => rect(P, { x: x0, y, w, h: 4, bg: C.rye }) + rect(P, { x: x0, y: y - 12, w: 6, h: 28, bg: C.rye }) + rect(P, { x: x0 + w - 6, y: y - 12, w: 6, h: 28, bg: C.rye });
   s += wall(m, g.inner, railY);
   // apron: strap over a peg, bib, skirt, a pocket seam
@@ -37,8 +37,8 @@ export const uniform = page((P, g, ctx, th) => {
   const apron = `<path d="M${cxA} 0V${D + 10}" ${ln(C.rye, 2)}/><path d="M${cxA - 40} ${D + 64}L${cxA} ${D + 10}L${cxA + 40} ${D + 64}" ${ln(C.rye, 4)}/>`
     + `<g transform="translate(0 ${D})"><path fill="${C.rye}" d="M${cxA - 46} 64H${cxA + 46}C${cxA + 46} 96 ${cxA + 64} 108 ${cxA + 68} 124L${cxA + 108} 148V324H${cxA - 108}V148L${cxA - 68} 124C${cxA - 64} 108 ${cxA - 46} 96 ${cxA - 46} 64Z"/>`
     + `<path d="M${cxA - 68} 128H${cxA + 68}M${cxA - 72} 214H${cxA + 72}V286H${cxA - 72}Z" ${ln(C.rye6)}/></g>`;
-  s += svgBox(P, aX, aY, aW, aH, sw(apron));
-  s += placeMark(P, th, aX + cxA * k, aY + (D + 74) * k, R(18 * k), C.flour, 'ap', false);
+  if (!br) s += svgBox(P, aX, aY, aW, aH, sw(apron));
+  if (!br) s += placeMark(P, th, aX + cxA * k, aY + (D + 74) * k, R(18 * k), C.flour, 'ap', false);
   // tee: neck, shoulders, angled sleeves, body, a hem stitch
   const cxT = 144, tW = R(288 * k), tH = R((D + 238) * k), tX = R(xT + (colT - tW) / 2), tY = railY + 4;
   const tee = `<path d="M${cxT} 0V${D + 12}" ${ln(C.rye, 2)}/><g transform="translate(0 ${D})"><path fill="${C.flour}" stroke="${C.rye}" stroke-width="1" vector-effect="non-scaling-stroke" d="M${cxT - 26} 6L${cxT - 90} 20L${cxT - 140} 74L${cxT - 112} 100L${cxT - 94} 84V234H${cxT + 94}V84L${cxT + 112} 100L${cxT + 140} 74L${cxT + 90} 20L${cxT + 26} 6Q${cxT} 32 ${cxT - 26} 6Z"/>`
@@ -48,23 +48,25 @@ export const uniform = page((P, g, ctx, th) => {
   // dimensions in px at the drawing's scale
   const dimV = (x, y, h) => rect(P, { x, y, w: 1, h, bg: C.rye, cls: 'hl' }) + rect(P, { x: x - 5, y, w: 11, h: 1, bg: C.rye, cls: 'hl' }) + rect(P, { x: x - 5, y: y + h, w: 11, h: 1, bg: C.rye, cls: 'hl' });
   const dimH = (x, y, w) => rect(P, { x, y, w, h: 1, bg: C.rye, cls: 'hl' }) + rect(P, { x, y: y - 5, w: 1, h: 11, bg: C.rye, cls: 'hl' }) + rect(P, { x: x + w, y: y - 5, w: 1, h: 11, bg: C.rye, cls: 'hl' });
-  s += dimV(aX + aW + 8, aY + D * k, R(324 * k)) + lab(P, { x: aX + aW + 20, y: aY + D * k + R(162 * k) - 8, c: C.rye, wt: 400, html: nm(P, '900 mm') });
+  if (!br) s += dimV(aX + aW + 8, aY + D * k, R(324 * k)) + lab(P, { x: aX + aW + 20, y: aY + D * k + R(162 * k) - 8, c: C.rye, wt: 400, html: nm(P, '900 mm') });
   const teeBot = tY + (D + 238) * k + 14;
   s += dimH(tX + R(2 * k), teeBot, R(280 * k)) + lab(P, { x: tX, y: teeBot + 10, w: tW, ta: 'center', c: C.rye, wt: 400, html: nm(P, '800 mm') });
   // the badge, on a lanyard: far larger than the garments
-  const bW = 375, bH = 150, bx = a4 ? m : g.right - bW - 84, bRail = a4 ? 780 : railY, by = bRail + (a4 ? 60 : 104);
+  const bW = br ? (a4 ? 420 : 480) : 375, bH = br ? (a4 ? 168 : 192) : 150, bx = a4 ? m : g.right - bW - 84, bRail = a4 ? (br ? 700 : 780) : railY, by = bRail + (a4 ? 60 : 104);
   if (a4) s += wall(m, g.inner, bRail);
   s += rect(P, { x: bx + bW / 2 - 1, y: bRail + 4, w: 2, h: by - bRail - 4 - 14, bg: C.rye }) + rect(P, { x: bx + bW / 2 - 14, y: by - 18, w: 28, h: 18, bg: C.rye });
   s += rect(P, { x: bx, y: by, w: bW, h: bH, bg: C.flour, bd: C.rye, bw: 3, st: 'box-sizing:border-box;' });
-  s += rect(P, { x: bx + 24, y: by + 24, w: 90, h: 30, html: drawMark(th, 30, C.rye, 'bd') }).replace(/width:90px/, `width:${markW(th, 30)}px`);
-  s += t(P, { x: bx + 24, y: by + 70, w: bW - 48, size: 24, line: 32, wt: 600, c: C.rye, h: br ? 'First name' : 'Ines' });
-  s += t(P, { x: bx + 24, y: by + 110, w: bW - 48, size: 13, line: 17, wt: 600, c: C.rye6, h: br ? 'Role' : 'Head baker' });
+  const bm = br ? (a4 ? 48 : 56) : 30;
+  s += rect(P, { x: bx + 24, y: by + 24, w: 90, h: bm, html: drawMark(th, bm, C.rye, 'bd') }).replace(/width:90px/, `width:${markW(th, bm)}px`);
+  s += t(P, { x: bx + 24, y: by + (br ? bH - (a4 ? 84 : 84) : 70), w: bW - 48, size: 24, line: 32, wt: 600, c: C.rye, h: br ? 'First name' : 'Ines' });
+  s += t(P, { x: bx + 24, y: by + (br ? bH - 44 : 110), w: bW - 48, size: 13, line: 17, wt: 600, c: C.rye6, h: br ? 'Role' : 'Head baker' });
   s += dimH(bx, by + bH + 18, bW) + lab(P, { x: bx, y: by + bH + 28, w: bW, ta: 'center', c: C.rye, wt: 400, html: `${nm(P, '75 mm')}. Drawn larger than the garments.` });   // FX2c: the sentence rides on the dimension, so the note stays two lines clear of the tag
   s += dimV(bx + bW + 14, by, bH) + lab(P, { x: bx + bW + 26, y: by + bH / 2 - 8, c: C.rye, wt: 400, html: nm(P, '30 mm') });
   // a spec line under each
-  const sy = a4 ? 656 : 504, L = br ? 'light' : 'Flour', Dk = br ? 'dark' : 'Rye';
-  s += note(P, xA, sy, colA - 8, 'Apron', `${Dk} cotton drill. The ${L} mark sits on the bib, ${nm(P, '150 mm')} wide.`);
-  s += note(P, xT, sy, a4 ? colT : 340, 'Tee', `${L} cotton, ${nm(P, '180 gsm')}. The ${Dk} mark sits on the left chest, ${nm(P, '100 mm')} wide.`);
+  const sy = a4 ? (br ? railY + 96 : 656) : br ? 552 : 504, L = br ? 'light' : 'Flour', Dk = br ? 'dark' : 'Rye';
+  if (!br) s += note(P, xA, sy, colA - 8, 'Apron', `${Dk} cotton drill. The ${L} mark sits on the bib, ${nm(P, '150 mm')} wide.`);
+  const tnx = br && a4 ? xT + colT + 48 : xT;
+  s += note(P, tnx, sy, br && a4 ? g.right - tnx : a4 ? colT : 340, 'Tee', `${L} cotton, ${nm(P, '180 gsm')}. The ${Dk} mark sits on the left chest, ${nm(P, '100 mm')} wide.`);
   s += note(P, a4 ? bx + bW + 84 : bx, a4 ? by : sy, a4 ? g.right - bx - bW - 84 : bW, 'Name badge', `${L} with a ${Dk} edge. The mark is ${nm(P, "18 mm")} wide, then the name, then the role.`);
   return frame(P, s);
 });
@@ -162,11 +164,11 @@ export const preorder = page((P, g, ctx, th) => {
 // The email at its real width, 600 px: the client's header (sender, subject, preheader), a bar with the mark, a heading, five items and one button. Wide: the column runs off the
 // foot line and the rules for it stand beside. A4: the column ends in its footer with labels beside, the rules in three columns below.
 const MAIL = [['Country sourdough', '$9.40', '10:40'], ['Rye and caraway', '$12', '09:50'], ['Baguette', '$5.20', '09:15'], ['Cardamom bun', '$5.80', '11:30'], ['Salmon pie', '$9.80', '10:05']];
-const MAIL_N = [['Item one', 'Price', 'Time'], ['Item two', 'Price', 'Time'], ['Item three', 'Price', 'Time'], ['Item four', 'Price', 'Time'], ['Item five', 'Price', 'Time']];
+const MAIL_N = [['Story one', '', 'One short line.'], ['Story two', '', 'One short line.'], ['Story three', '', 'One short line.'], ['Story four', '', 'One short line.'], ['Story five', '', 'One short line.']];
 export const newsletter = page((P, g, ctx, th) => {
   const a4 = g.a4, br = !!th.source, m = g.margin, W = 600, x0 = m, y0 = a4 ? 200 : 148, rh = a4 ? 58 : 46, pad = 24, iw = W - 2 * pad, ix = x0 + pad;
-  const subject = br ? 'Subject line goes here' : 'Five bakes, out at 05:40 on Saturday';
-  const pre = br ? 'Preheader text goes here.' : 'Open from 07:00, sold out by 14:00. Last week’s times are inside.';
+  const subject = br ? th.brand.name : 'Five bakes, out at 05:40 on Saturday';
+  const pre = br ? '' : 'Open from 07:00, sold out by 14:00. Last week’s times are inside.';
   let s = head(P, th, 'newsletter', a4 ? g.inner : 1184), y = y0;
   // the width, measured above the column
   s += rect(P, { x: x0, y: y0 - 14, w: W, h: 1, bg: C.rye, cls: 'hl' }) + rect(P, { x: x0, y: y0 - 19, w: 1, h: 11, bg: C.rye, cls: 'hl' }) + rect(P, { x: x0 + W - 1, y: y0 - 19, w: 1, h: 11, bg: C.rye, cls: 'hl' });
@@ -177,13 +179,14 @@ export const newsletter = page((P, g, ctx, th) => {
   // the client's header
   s += t(P, { x: ix, y: y + 12, size: 13, line: 17, wt: 600, c: C.rye6, h: th.brand.name });
   s += t(P, { x: ix, y: y + 30, w: iw, size: 16, line: 24, wt: 600, c: C.rye, h: subject });
-  s += t(P, { x: ix, y: y + 54, w: iw, size: 13, line: 17, c: C.rye6, html: br ? esc(pre) : `Open from ${nm(P, '07:00')}, sold out by ${nm(P, '14:00')}. Last week’s times are inside.` });
+  if (br) s += rect(P, { x: ix, y: y + 59, w: iw * 0.7, h: 7, bg: C.fridge4 });
+  else s += t(P, { x: ix, y: y + 54, w: iw, size: 13, line: 17, c: C.rye6, html: br ? esc(pre) : `Open from ${nm(P, '07:00')}, sold out by ${nm(P, '14:00')}. Last week’s times are inside.` });
   y += 84;
   // the bar and the heading
   s += rect(P, { x: x0, y, w: W, h: 48, bg: C.rye }) + placeMark(P, th, x0 + pad + markW(th, 20) / 2, y + 14, 20, C.flour, 'nl', false);
-  s += t(P, { x: x0 + W - pad - 160, y: y + 15, w: 160, ta: 'right', size: 13, line: 17, wt: 600, c: C.flour, h: br ? 'The bake list' : 'Saturday bake list' });
+  s += t(P, { x: x0 + W - pad - 160, y: y + 15, w: 160, ta: 'right', size: 13, line: 17, wt: 600, c: C.flour, h: br ? 'The email' : 'Saturday bake list' });
   y += 48 + (a4 ? 24 : 16);
-  s += t(P, { x: ix, y, w: iw, size: 24, line: 32, wt: 600, c: C.rye, h: br ? 'Heading goes here' : 'Out of the oven at 05:40' });
+  s += t(P, { x: ix, y, w: iw, size: 24, line: 32, wt: 600, c: C.rye, h: br ? th.brand.name : 'Out of the oven at 05:40' });
   const headY = y;
   y += 32 + (a4 ? 12 : 6);
   const itemsY = y;
@@ -191,17 +194,18 @@ export const newsletter = page((P, g, ctx, th) => {
   (br ? MAIL_N : MAIL).forEach(([name, price, at], i) => {
     s += rule(P, ix, y, iw, C.fridge4);
     const ty = a4 ? 6 : 4;
+    if (br) { s += rect(P, { x: ix, y: y + ty + 8, w: iw * (0.5 - (i % 3) * 0.08), h: 8, bg: C.rye }) + rect(P, { x: ix, y: y + (a4 ? 34 : 27) + 5, w: iw * (0.8 - (i % 2) * 0.12), h: 7, bg: C.fridge4 }); y += rh; return; }
     s += t(P, { x: ix, y: y + ty, w: iw - 90, size: 16, line: 24, wt: 600, c: C.rye, h: name });
     s += t(P, { x: ix + iw - 80, y: y + ty, w: 80, ta: 'right', size: 16, line: 24, wt: 600, c: C.rye, st: 'font-variant-numeric:tabular-nums;', h: price });
-    s += t(P, { x: ix, y: y + (a4 ? 34 : 27), size: 13, line: 17, c: C.rye6, html: br ? 'Time' : `Gone by ${nm(P, at)} last Saturday` });
+    s += t(P, { x: ix, y: y + (a4 ? 34 : 27), size: 13, line: 17, c: C.rye6, html: br ? esc(at) : `Gone by ${nm(P, at)} last Saturday` });
     y += rh;
   });
   s += rule(P, ix, y, iw, C.fridge4); y += 20;
-  s += rect(P, { x: ix, y, w: 240, h: 48, bg: C.rye }) + t(P, { x: ix, y: y + 12, w: 240, ta: 'center', size: 16, line: 24, wt: 600, c: C.flour, h: br ? 'Button label' : 'Order for Saturday' });
+  s += rect(P, { x: ix, y, w: 240, h: 48, bg: C.rye }) + (br ? '' : t(P, { x: ix, y: y + 12, w: 240, ta: 'center', size: 16, line: 24, wt: 600, c: C.flour, h: 'Order for Saturday' }));
   const btnY = y; y += 48 + 24;
   let footY = y;
   if (a4) {
-    s += t(P, { x: ix, y, w: iw, size: 13, line: 17, c: C.rye6, h: 'You are getting this because you asked for the bake list in the shop.' });
+    s += t(P, { x: ix, y, w: iw, size: 13, line: 17, c: C.rye6, h: br ? 'You are getting this because you asked for our emails.' : 'You are getting this because you asked for the bake list in the shop.' });
     s += t(P, { x: ix, y: y + 22, size: 13, line: 17, wt: 600, c: C.rye, st: 'text-decoration:underline;', h: 'Unsubscribe' });
   }
   // labels beside the column, each on a short leader at the card's edge
@@ -215,9 +219,9 @@ export const newsletter = page((P, g, ctx, th) => {
   }
   // the rules for the email
   const rules = [
-    ['Subject line', `Under ${nm(P, '45')} characters, so a phone shows all of it. Lead with the loaf or the time.`],
+    ['Subject line', `Under ${nm(P, '45')} characters, so a phone shows all of it. Lead with what changed.`],
     ['Preheader', `Between ${nm(P, '40')} and ${nm(P, '90')} characters. It finishes the subject’s thought, then stops.`],
-    ['Items and button', `Name, price and when it went last Saturday. One ${br ? 'dark' : 'Rye'} button, the only link above the footer.`],
+    ['Items and button', `A name and one short line. One ${br ? 'dark' : 'Rye'} button, the only link above the footer.`],
   ];
   if (a4) {
     const cw = Math.floor((g.inner - 2 * 24) / 3);

@@ -1,7 +1,7 @@
 // Daybook, batch 1 (CP3 fix round): cover, palette, bake-scale, cabinet. Each page branches on theme.source: a customer's book prints its own name, colours and mark,
-// and neutral slots in place of Cold Prove's bakery sample (BUILD_SPEC section 8). Geometry: tag at y footY - 48; live area ends 24 px above it.
+// and neutral slots in place of Cold Prove's bakery sample. Geometry: tag at y footY - 48; live area ends 24 px above it.
 // Type on every page: 48 (headline), 24, 16, 13 at most. Mono only on a literal value (time, hex, ratio, size); every word beside it is Instrument Sans.
-import { t, frame, page, C, TAG_W, sv, demo, hair, ratio, verdictWord, rect, esc, mix, contrast, textOn, stampOf, PARTS, num, lab } from './tokens.js';
+import { t, frame, page, C, TAG_W, sv, demo, hair, ratio, verdictWord, rect, esc, mix, contrast, textOn, stampOf, PARTS, num, lab, inkOn, firstColour } from './tokens.js';
 import { normalise } from '../../08_v2_book/lib/brand/palette.js';
 import { faceFor, wrap } from '../../08_v2_book/lib/brand/fit.js';
 import { pages as pageList } from '../../08_v2_book/lib/pagelist.js';
@@ -164,7 +164,12 @@ export const palette = page((P, g, ctx, th) => {
       b += t(P, { x: x + pad, y: y + 16, size: 24, line: 32, c: ink, h: share, st: 'font-variant-numeric:tabular-nums;' });
       b += lab(P, { x: x + pad, y: y + 56, w: w - 2 * pad, c: ink, h: br ? c.role || '' : c.role });
       const fy = y1 - 16 - (br ? 126 : 146), ln = (yy, r, n) => rl(P, { x: x + pad, y: yy, c: ink, wt: 400 }, n, r) + lab(P, { x: x + pad, y: yy + 17, c: ink, h: vw(r) });
-      b += t(P, { x: x + pad, y: fy, size: 16, wt: 600, c: ink, h: nm }) + lab(P, { f: 'm', x: x + pad, y: fy + 24, c: ink, wt: 400, h: hex });
+      // A thin band cannot hold its name on one line: past what fits, the name drops to 14 px and wraps (a long word breaks), up to three lines, rising off the hex below it.
+      const inner = w - 2 * pad, fit16 = nm.length * 8.8 <= inner, ns = fit16 ? 16 : 14, per = fit16 ? 8.8 : 7.7;
+      let nl = 1, cur = 0;
+      if (!fit16) { nl = 0; for (const wd of String(nm).split(' ')) { const wl = Math.ceil(wd.length * per / inner), add = (cur ? cur + per : 0) + wd.length * per; if (cur && add <= inner) cur = add; else { nl += wl; cur = (wd.length * per) % inner || inner; if (wl > 1) cur = (wd.length * per) % inner; } } nl = Math.min(3, Math.max(1, nl)); }
+      const rise = nl > 1 ? nl * 18 - 22 : 0;
+      b += t(P, { x: x + pad, y: fy - rise, w: inner, size: ns, line: fit16 ? 24 : 18, wt: 600, c: ink, st: 'overflow-wrap:anywhere;', h: nm }) + lab(P, { f: 'm', x: x + pad, y: fy + 24, c: ink, wt: 400, h: hex });
       if (tok) b += lab(P, { f: 'm', x: x + pad, y: fy + 44, c: ink, wt: 400, h: tok });
       const r0 = fy + (tok ? 72 : 52);
       b += ln(r0, rI, nI) + ln(r0 + 40, rL, nL);
@@ -240,7 +245,29 @@ const ITEMS = [
 ];
 const NEUTRAL_ITEMS = [{ state: 'fresh', word: 'In stock' }, { state: 'low', word: 'Low' }, { state: 'sold', word: 'Sold out' }].map((x) => ({ ...x, name: 'Item name', price: 'Price', time: ['Time', ''], has: [], contains: 'List what it contains.', may: 'List what it may contain.' }));
 
+// a customer's status labels, drawn as four full-width bands (Success, Warning, Error, Info), each with its icon, word, hex and what reads on it.
+// No allergen icons, no prices. The colours are the book's own status tokens; Info takes the first brand colour.
+function statusBands(P, g, ctx, th) {
+  const a4 = g.a4, m = g.margin, ink0 = C.rye;
+  const own = th.status?.light;   // the project's own status colours, at their Base step, when it set any
+  const info = own ? own.info.hex : ((c) => (c && contrast(c, C.flour) >= 3 ? c : C.rye))(firstColour(th));
+  const rows = [['Success', 'fresh', own ? own.success.hex : C.fresh], ['Warning', 'low', own ? own.warning.hex : C.low], ['Error', 'sold', th.roles?.light?.danger || C.sold], ['Info', 'info', info]];
+  let s = head(P, th, 'cabinet', a4);
+  const lead = 'Every state is a word and an icon. The colour repeats it, never says it alone.', lw = a4 ? g.inner : 420;
+  s += t(P, { x: a4 ? m : g.right - lw, y: a4 ? 56 + 52 + 20 : 56, w: lw, size: 16, line: 24, c: ink0, st: 'text-wrap:balance;', h: lead });
+  const y0 = a4 ? 232 : 144, y1 = g.footY - 72, bh = Math.floor((y1 - y0) / rows.length), IC = a4 ? 72 : 80;
+  rows.forEach(([word, k, hex], i) => {
+    const y = y0 + i * bh, tc = inkOn(hex), r = contrast(tc, hex), tn = contrast(tc, C.flour) <= contrast(tc, C.rye) ? 'Paper' : 'Ink', cy = y + Math.round((bh - IC) / 2);
+    s += rect(P, { x: 0, y, w: g.w, h: bh, bg: hex });
+    s += rect(P, { x: m, y: cy, w: IC, h: IC, html: k === 'info' ? `<svg width="${IC}" height="${IC}" viewBox="0 0 24 24" fill="none" stroke="${tc}" stroke-width="1.1" stroke-linecap="round"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v6M12 7.5v.5"/></svg>` : ico(k, IC, tc, 1.1) });
+    s += t(P, { f: 'd', x: m + IC + 32, y: cy + Math.round((IC - (a4 ? 52 : 64)) / 2), size: a4 ? 48 : 56, line: a4 ? 52 : 64, wt: 600, c: tc, h: word });
+    s += t(P, { f: 'm', right: g.right, y: cy + (a4 ? 8 : 12), size: 16, line: 24, c: tc, h: hex.toUpperCase() });
+    s += t(P, { right: g.right, y: cy + (a4 ? 36 : 44), size: 13, line: 17, c: tc, html: `${tn} text ${num(P, r.toFixed(1))} ${esc(verdictWord(r))}` });
+  });
+  return frame(P, s);
+}
 export const cabinet = page((P, g, ctx, th) => {
+  if (th.source) return statusBands(P, g, ctx, th);
   const a4 = g.a4, br = !!th.source, m = g.margin, items = br ? NEUTRAL_ITEMS : ITEMS;
   const lw = a4 ? 232 : 262, lgap = a4 ? 9 : 22, ly = a4 ? 176 : 144, lh = a4 ? 408 : 376, pad = a4 ? 12 : 20, ip = a4 ? 20 : 24, ipitch = a4 ? 26 : 28, iw = lw - 2 * pad;
   let s = head(P, th, 'cabinet', a4);

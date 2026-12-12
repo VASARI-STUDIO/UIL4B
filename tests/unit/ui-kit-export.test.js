@@ -112,7 +112,7 @@ test('the identity is read from the working design, never from a field it does n
   assert.equal(messy.personalisation.description, undefined)
   const long = readIdentity({ identity: { name: 'A', description: 'y'.repeat(400) } })
   assert.equal(long.description.length, IDENTITY_DESCRIPTION_MAX)
-  assert.deepEqual(readIdentity(null), { name: '', description: '' })
+  assert.deepEqual(readIdentity(null), { name: '', line: '', description: '' })
 })
 
 test('the kit JSON is DTCG, with the generator metadata in $extensions on free kits only', () => {

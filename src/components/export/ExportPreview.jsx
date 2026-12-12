@@ -6,11 +6,13 @@ import ExportFormatSwitch from '../ExportFormatSwitch'
 import ExportProPreview from '../ExportProPreview'
 import ExportFreePreview from './ExportFreePreview'
 import ExportStage from './ExportStage'
+import ExportKitPrompt from './ExportKitPrompt'
 import ExportPageGallery from './ExportPageGallery'
 import usePageCarousel from './usePageCarousel'
 import useLivePage from './useLivePage'
 import { pagesOf } from './exportPages'
 import { brandOf, syncPreviewOwner } from './exportPreviewClient'
+import useSettled from '../../hooks/useSettled'
 
 // The work area of the Export dialog: the main picture, the file switch and the "Show the sample" box under it, and the
 // gallery of pages beside it (under it on a phone).
@@ -72,7 +74,8 @@ export default function ExportPreview({ cat, file, files, onFile, themeId, name,
   const [stock, setStock] = useState(false)
   // The project's own name, as typed; the 'Design System' stand-in is for the unnamed and must not stand in the brand, where it would
   // print on a project that has a name (the server has its own wording for none).
-  const brand = useMemo(() => brandOf(design, fileProject), [design, fileProject])
+  const typed = useMemo(() => brandOf(design, fileProject), [design, fileProject])
+  const brand = useSettled(typed)
   const live = useLivePage({ enabled: Boolean(user) && !proTemplate && !checking && themed && !stock, theme: themeId, page: page?.id, brand })
   // The server's 403 is the account's real plan. When it disagrees with the plan this screen holds, the page is treated as a Pro
   // template: the sample with the Pro mark, and the default template one click away.
@@ -82,13 +85,16 @@ export default function ExportPreview({ cat, file, files, onFile, themeId, name,
   const waiting = checking && Boolean(user) && !stock
   const sample = (proTemplate || refused) && !waiting
   const noLive = !user || proTemplate || checking || live.status === 'unavailable' || refused
+  // A guideline kit that is Pro only: the dialog's own Pro prompt stands where the stage would (ExportKitPrompt).
+  const kitPrompt = proTemplate && !checking && Boolean(shown.v2)
   const showStock = stock || (noLive && !waiting)
   const shownLive = !showStock && live.status === 'ok'
   const drawing = live.status === 'loading'
   // Why the stock picture is showing, or that the live page is on its way: one line under the stage, and the reason the box below it is disabled.
   const statusId = useId()
   let status = ''
-  if (themed) {
+  if (kitPrompt) status = ''
+  else if (themed) {
     if (checking) status = 'Checking your plan…'
     else if (!user) status = 'Log in to see this page with your brand. Showing the sample.'
     // A file that is Pro whatever its template (the brand book) is not a Pro template.
@@ -98,6 +104,9 @@ export default function ExportPreview({ cat, file, files, onFile, themeId, name,
   }
 
   const hold = (on) => dispatch({ type: 'hover', on })
+  const stage = themed
+    ? <ExportStage page={page} theme={shown} sample={sample} locked={(proTemplate && !checking) || refused} badge={cat.pro ? 'Pro file' : 'Pro template'} html={shownLive ? live.html : ''} expectLive={!showStock && (drawing || waiting)} loading={(drawing || waiting) && !showStock} />
+    : <ExportStage plain={<PlainPreview cat={cat} file={file} name={name} fileProject={fileProject} isPro={isPro} design={design} chosen={chosen} scope={scope} locked={locked} />} />
   return (
     <div className="xd-work" data-pages={pages.length > 1 ? 'many' : 'one'}>
       <div
@@ -107,9 +116,9 @@ export default function ExportPreview({ cat, file, files, onFile, themeId, name,
         onFocus={() => hold(true)}
         onBlur={() => hold(false)}
       >
-        {themed
-          ? <ExportStage page={page} theme={shown} sample={sample} locked={(proTemplate && !checking) || refused} badge={cat.pro ? 'Pro file' : 'Pro template'} html={shownLive ? live.html : ''} expectLive={!showStock && (drawing || waiting)} loading={(drawing || waiting) && !showStock} />
-          : <ExportStage plain={<PlainPreview cat={cat} file={file} name={name} fileProject={fileProject} isPro={isPro} design={design} chosen={chosen} scope={scope} locked={locked} />} />}
+        {kitPrompt
+          ? <ExportKitPrompt theme={shown} fallback={stage} />
+          : stage}
         {(themed || wayOut) && (
           <div className="xd-meta">
             {themed && <p className="xd-stage-status" id={statusId} aria-live="polite">{status}</p>}

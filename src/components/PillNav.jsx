@@ -2,7 +2,6 @@ import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, use
 import { Link, matchPath, useLocation, useNavigate } from 'react-router-dom'
 import { NAV_SECTIONS } from '../data/toolTree'
 import { SEARCH_KEY } from '../config/shortcuts'
-import { readLastPick, resolvePreset } from '../config/dialogExport'
 import { localiseTools } from '../data/tools'
 import { CREATE_TOOL_SEARCH, searchHints } from '../data/toolIndex'
 // The Create pane is a miniature of the real style-guide export, read from the
@@ -680,7 +679,8 @@ function AppHeader() {
   const openExport = () => {
     if (exportTarget) loadProject(exportTarget.id)
     closeAll()
-    setExportPreset(resolvePreset(readLastPick()))
+    // The header button asks for no file in particular: the dialog opens on the brand menu.
+    setExportPreset(null)
     setExportOpen(true)
   }
   // With nothing to export the button explains itself instead of opening the

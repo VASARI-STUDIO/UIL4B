@@ -31,6 +31,20 @@ function reach(hex, grounds, min) {
 }
 const shiftL = (hex, dl) => { const { L, C, H } = toOklch(hex); return fromOklch(clamp(L + dl, 0, 1), C, H); };
 
+// Kits lay text on the person's own colours (primary, support, accent) in ink or canvas, whichever reads better. A mid colour can fail both
+// (a pink at 4.38 to 1 for the ink, 4.44 for the canvas), so the ink goes darker, toward black, until one of the two reads on each.
+// It only ever darkens: a dark mid-tone (a teal at 3.5 to 1 for the ink, 4.4 for the canvas) is out of reach of any darker ink, and lightening
+// the ink for it would break the next colour, so that ground keeps the ink as given.
+function fitInk(ink, canvas, grounds) {
+  let out = ink;
+  for (const g of grounds) {
+    if (Math.max(ratio(out, g), ratio(canvas, g)) >= 4.5) continue;
+    const { L, C, H } = toOklch(out);
+    for (let l = L - 0.01; l >= 0; l -= 0.01) { const c = fromOklch(Math.max(l, 0), C, H); if (ratio(c, g) >= 4.5) { out = c; break; } }
+  }
+  return up(out);
+}
+
 // Action fill, its hover and pressed states, and a label that reads on all three.
 function actionStates(action, labels, hoverSeed) {
   const label = labels.find((c) => ratio(c, action) >= 4.5) || (ratio('#FFFFFF', action) >= ratio('#000000', action) ? '#FFFFFF' : '#000000');
@@ -184,6 +198,22 @@ function uiBlock(light, dark) {
   };
 }
 
+// The code tokens (ui.type) follow the project's own scale: each UI role takes the ladder step it sits on, in whole px and never
+// under 12, so the CSS and JSON in the download match the sizes the user set rather than a house default.
+const UI_STEPS = [['caption', 7, 'body', 400, 'Captions and small notes'], ['label', 6, 'body', 500, 'Labels and table heads'],
+  ['body', 5, 'body', 400, 'Running text'], ['control', 5, 'body', 500, 'Buttons and inputs'],
+  ['title-s', 3, 'display', 0, 'Titles on cards and dialogs'], ['title', 2, 'display', 0, 'Screen titles'], ['headline', 1, 'display', 0, 'The largest screen heading']];
+export function uiTypeFrom(d, faces, ts = {}) {
+  const lad = typeLadder(d).map((x) => x.px), body = clamp(d.lineHeight, 1.2, 1.8);
+  return UI_STEPS.map(([token, step, face, want, use]) => {
+    const size = Math.round(clamp(lad[step], 12, 120)), lead = face === 'display' ? 1.15 : body;
+    const weight = nearest(faces[face].weights, face === 'display' ? d.headingWeight : (want === 500 ? 500 : d.bodyWeight));
+    // the project's letter spacing, in em as the Type Scale tool saves it
+    const em = Number(face === 'display' ? ts.headingSpacing : ts.bodySpacing);
+    return { token, face, size, line: Math.round(size * lead), weight, use, tracking: Number.isFinite(em) ? Math.round(clamp(em, -0.1, 0.3) * 1000) / 1000 : 0 };
+  });
+}
+
 function typeBlock(d, faces) {
   const lad = typeLadder(d).map((x) => x.px);
   const fw = (face, want) => nearest(faces[face].weights, want);
@@ -229,13 +259,14 @@ const cleanDesign = (design) => { const d = plain(design), p = plain(d.palette);
 // What the project has said about itself (design.identity, the name and description the UI kit is personalised with), trimmed. Anything it
 // has not said stays the skeleton's example copy.
 const said = (v, max) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, max) : '');
-const ownWords = (design) => { const i = plain(design.identity); return { name: said(i.name, 120), description: said(i.description, 280) }; };
+const ownWords = (design) => { const i = plain(design.identity); return { name: said(i.name, 120), line: said(i.line, 60), description: said(i.description, 280) }; };
 // The project's name; its identity name when the project has none; the example name when there is neither.
 const ownName = (projectName, own) => { const w = wordmarkOf(projectName); return w === 'Your brand' ? wordmarkOf(own.name) : w; };
 
-function build({ design: rawDesign, projectName, date }) {
+function build({ design: rawDesign, projectName, date, fit = false }) {
   const design = cleanDesign(rawDesign), d = readDesign(design), own = ownWords(design), word = ownName(projectName, own);
   const palette = kitPalette(design || {}), slot = Object.fromEntries(palette.map((p) => [p.id, p]));
+  if (fit) slot.ink.hex = fitInk(slot.ink.hex, slot.chalk.hex, [slot.pine.hex, slot.lilac.hex, slot.citron.hex]);
   const light = lightRoles(palette, slot, kitSemantic(design || {}), design), dark = darkRoles(design, slot.pine.hex);
   const faces = {
     display: fontFace('display', d.heading, d.headingWeight, design?.fonts?.heading?.category),
@@ -261,7 +292,7 @@ function build({ design: rawDesign, projectName, date }) {
   const a = actionStates(prim, [canvas, ink, '#FFFFFF', '#000000']);
   const cw = (name, ground, mark = name) => ({ name, ground, ...Object.fromEntries(DETAIL_KEYS.map((k) => [k, name])), sign: mark, tile: mark, tileInk: onGround(mark) });
   const brand = {
-    ...skeleton(word, date), ...(own.description ? { description: own.description, product: own.description } : null), slug: slugOf(word), colours, tones: [], pairs,
+    ...skeleton(word, date), ...(own.description ? { description: own.description, product: own.description } : null), ...(own.line ? { lines: { ...skeleton(word, date).lines, primary: own.line } } : null), slug: slugOf(word), colours, tones: [], pairs,
     fonts: faces, type: typeBlock(d, faces),
     logo: {
       idea: 'Write this in your own words.',
@@ -273,21 +304,22 @@ function build({ design: rawDesign, projectName, date }) {
       when: Object.fromEntries(['colour', 'mono-dark', 'mono-light', 'reversed', 'horizontal', 'stacked', 'symbol'].map((k) => [k, 'Say where this version goes.'])),
     },
     // infoOwn: the design picked its own information colour, so a theme's house info tone (meta.statusTones) must not replace it
-    ui: { ...uiBlock(light, dark), infoOwn: !!ownInfo(design) },
+    ui: { ...uiBlock(light, dark), type: uiTypeFrom(d, faces, plain(design.typeScale)), infoOwn: !!ownInfo(design) },
   };
   return brand;
 }
 
-// design and projectName are the body of an export request; both are untrusted.
+// design and projectName are the body of an export request; both are untrusted. `fit` (the guideline kits set it) fits the ink to the
+// person's own colours with fitInk; the engine themes leave the ink as the palette gave it, since a changed ink moves their interface roles.
 export function projectToBrand(input) {
-  const { design, projectName, date = new Date().toISOString().slice(0, 10) } = input && typeof input === 'object' ? input : {};
+  const { design, projectName, fit = false, date = new Date().toISOString().slice(0, 10) } = input && typeof input === 'object' ? input : {};
   try {
-    const brand = build({ design, projectName, date });
+    const brand = build({ design, projectName, date, fit });
     loadBrand(brand, null);  // contrast, ids and shape: throws if any rule is missed
     // The brand paths the project wrote itself: the slot edition prints these as written and boxes only the rest (applyPlaceholders).
     // Not part of the brand data (whose shape is closed), so it is set after the check and kept out of enumeration.
     const own = ownWords(cleanDesign(design));
-    const ownCopy = [...(brand.name !== 'Your brand' ? ['name'] : []), ...(own.description ? ['description', 'product'] : [])];
+    const ownCopy = [...(brand.name !== 'Your brand' ? ['name'] : []), ...(own.description ? ['description', 'product'] : []), ...(own.line ? ['lines.primary'] : [])];
     Object.defineProperty(brand, 'ownCopy', { value: Object.freeze(ownCopy), enumerable: false })
     return brand;
   } catch (e) {

@@ -117,8 +117,10 @@ export default function useModalDialog(onClose, { enabled = true, initialFocus =
     const unlockScroll = lockScroll({ hold: true })
     const unmark = markScrollContainers(node)
 
+    // The dialog's element is read again on every key: a dialog that swaps its own view (the export menu and its file view) puts the ref on a
+    // new element, and a trap that kept the first one would find nothing in it and let Tab out.
     const focusables = () => Array.from(
-      node?.querySelectorAll('a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])') || [],
+      ref.current?.querySelectorAll('a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])') || [],
     ).filter(el => (el.offsetParent !== null || el === document.activeElement) && !el.closest('[inert]'))
 
     // Read once per open: the landing spot is decided when the dialog opens.
@@ -140,17 +142,18 @@ export default function useModalDialog(onClose, { enabled = true, initialFocus =
         // after this one and closes just the menu, so the dialog stays.
         // Only a trigger on screen counts, so a stale attribute on a hidden one
         // can never leave the dialog without Escape.
-        const menuOpen = Array.from(node?.querySelectorAll('[aria-haspopup][aria-expanded="true"]') || []).some(el => el.offsetParent !== null)
+        const menuOpen = Array.from(ref.current?.querySelectorAll('[aria-haspopup][aria-expanded="true"]') || []).some(el => el.offsetParent !== null)
         if (menuOpen) return
         e.stopPropagation(); onCloseRef.current(); return
       }
       if (e.key !== 'Tab') return
       const list = focusables()
-      if (!list.length) { e.preventDefault(); node?.focus(); return }
+      const root = ref.current
+      if (!list.length) { e.preventDefault(); root?.focus(); return }
       const first = list[0]
       const last = list[list.length - 1]
       const active = document.activeElement
-      if (e.shiftKey && (active === first || active === node)) { e.preventDefault(); last.focus() }
+      if (e.shiftKey && (active === first || active === root)) { e.preventDefault(); last.focus() }
       else if (!e.shiftKey && active === last) { e.preventDefault(); first.focus() }
     }
 

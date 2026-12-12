@@ -225,16 +225,18 @@ export const EXPORT_THEME_EXPORTS = Object.freeze([
   Object.freeze({ id: 'ui-kit', name: 'UI kit', short: 'UI kit', proOnly: false }),
 ])
 
-// The tier of a theme and the exports it gives away, read from the table the export route gates on.
+// The tier of a theme, the exports it gives away and whether the picker hides it, read from the table the export route gates on.
+// A `hidden` theme (retired, still served) is not offered, so no copy may promise it.
 const withGate = (theme) => {
-  const free = ROUTE_THEMES.find((t) => t.id === theme.id)?.free === true
+  const route = ROUTE_THEMES.find((t) => t.id === theme.id)
   const gift = FREE_UI_KIT_THEMES.includes(theme.id) ? { freeExports: Object.freeze(['ui-kit']) } : {}
-  return Object.freeze({ ...theme, tier: free ? 'free' : 'pro', ...gift })
+  const hidden = route?.hidden === true ? { hidden: true } : {}
+  return Object.freeze({ ...theme, tier: route?.free === true ? 'free' : 'pro', ...gift, ...hidden })
 }
 
 // ships with the export themes
 // `id` is the theme's folder name; `brand` is the sample brand its pages show;
-// `tier` is who may export its free exports ('free' or 'pro'); `makes` lists the exports a theme has, when it lacks some
+// `tier` is who may export its free exports ('free' or 'pro'); `hidden` is set when the picker no longer offers it; `makes` lists the exports a theme has, when it lacks some
 // (no list: all four); `showcase: false` keeps a theme out of the homepage showcase, which has pages for the ten only;
 // `freeExports` lists the exports a Pro theme still gives a free account. `tier` and `freeExports` are not written here: they are
 // read from src/data/exportThemes.js (the `free` flag, FREE_UI_KIT_THEMES), the one table the export route gates on, so the client

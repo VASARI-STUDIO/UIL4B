@@ -1,44 +1,12 @@
-/* The studio kits on the homepage: the book and its page strip in the exports card, the Studio kits row and the
-   contact sheet in the showcase, and the one Pro/Free switch that both the book and the sheet follow. Opacity and
-   transform only; reduced motion changes locks and the switch at once and keeps a 120ms fade on the page step. */
+/* The studio kits on the homepage: the book and its page strip in the exports card, and the Studio kits row and the
+   contact sheet in the showcase. Opacity and transform only; reduced motion keeps a 120ms fade on the page step. */
 .kb-art, .kb-sheet { --kb-ink: #EFEEEA; --kb-text: rgba(239, 238, 234, .68); --kb-quiet: rgba(239, 238, 234, .56); --kb-ease: cubic-bezier(.23, 1, .32, 1); }
 @keyframes kb-step { from { opacity: 0; transform: translateX(calc(16px * var(--dir, 1))); } }
 @keyframes kb-fade { from { opacity: 0; } }
 
-/* The switch (Linear's measured motion: track background-color 150ms ease, thumb transform 400ms cubic-bezier(.16,1,.3,1)) */
-.kb-sw { --h: 36px; position: relative; isolation: isolate; display: inline-grid; grid-template-columns: 1fr 1fr; flex: none; width: 128px; padding: 2px; border-radius: 12px; background: rgba(239, 238, 234, .05); transition: background-color 150ms ease; }
-.kb-sw[data-plan="free"] { background: rgba(239, 238, 234, .11); }
-.kb-sw-thumb { position: absolute; z-index: 0; left: 2px; top: 2px; bottom: 2px; width: calc(50% - 2px); border-radius: 10px; background: #EFEEEA; transition: transform 400ms cubic-bezier(.16, 1, .3, 1); }
-.kb-sw[data-plan="free"] .kb-sw-thumb { transform: translateX(100%); }
-.kb-sw-b { position: relative; z-index: 1; min-height: var(--h); padding: 0 12px; border: 0; border-radius: var(--btn-radius); background: transparent; color: rgba(239, 238, 234, .66); font-size: 13px; font-weight: 500; line-height: 1; transition: color 150ms ease; }
-.kb-sw-b[aria-pressed="true"] { color: #0B0C0E; }
-@media (hover: hover) { .kb-sw-b[aria-pressed="false"]:hover { color: #EFEEEA; } }
-.kb-sw-b:focus-visible { outline: 2px solid #EFEEEA; outline-offset: 3px; }
-.kb-sw-b[aria-pressed="true"]:focus-visible { outline-color: #0B0C0E; outline-offset: -4px; }
-.kb-sw--lg { --h: 44px; width: 160px; border-radius: 14px; }
-.kb-sw--lg .kb-sw-thumb { border-radius: 12px; }
-.kb-sw--lg .kb-sw-b { border-radius: var(--btn-radius); font-size: 14px; }
-
-/* Lock treatment: on thumbnails and sheet tiles only. The big page never locks (Free moves to the nearest Free page). */
-.kb-lk { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; background: rgba(6, 6, 7, .34); -webkit-backdrop-filter: blur(5px); backdrop-filter: blur(5px); opacity: 0; pointer-events: none; transition: opacity 150ms ease; }
-[data-plan="free"] [data-pro="true"] > .kb-lk { opacity: 1; }
-.kb-chip { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 10px 0 8px; border-radius: 999px; background: rgba(6, 6, 7, .8); color: #EFEEEA; font-size: 12px; font-weight: 500; line-height: 1; }
-.kb-lk .kb-chip { height: 18px; gap: 3px; padding: 0 6px 0 5px; font-size: 11px; }
-.kb-lk .kb-chip svg { width: 11px; height: 11px; }
-/* Strip thumbnails show the lock glyph only. "Pro" is in the aria-label, and shows on hover or keyboard focus. */
-.kb-th .kb-chip { gap: 0; min-width: 18px; padding: 0; justify-content: center; }
-.kb-th .kb-chip-t { display: none; }
-.kb-th:focus-visible .kb-chip { gap: 3px; padding: 0 6px 0 5px; }
-.kb-th:focus-visible .kb-chip-t { display: inline; }
-@media (hover: hover) {
-  .kb-th:hover .kb-chip { gap: 3px; padding: 0 6px 0 5px; }
-  .kb-th:hover .kb-chip-t { display: inline; }
-}
-
 /* B.1: the book in card 2 */
 .kb-view { position: absolute; z-index: 3; left: 40px; top: 40px; width: min(680px, calc(100% - 80px)); transition: opacity 240ms ease, visibility 0s linear 0s; }
 .kb-page { position: relative; isolation: isolate; display: block; width: 100%; aspect-ratio: 16 / 9; padding: 0; border: 0; border-radius: 6px; background: #131416; overflow: hidden; cursor: zoom-in; -webkit-tap-highlight-color: transparent; }
-.kb-page[aria-disabled="true"] { cursor: default; }
 .kb-page::after { content: ""; position: absolute; inset: 0; z-index: 3; border-radius: 6px; box-shadow: inset 0 0 0 1px oklch(1 0 0 / .1); pointer-events: none; }
 .kb-page:focus-visible { outline: 2px solid #EFEEEA; outline-offset: 4px; }
 .kb-pimg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
@@ -47,9 +15,8 @@
 .kb-line { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; height: 20px; margin-top: 8px; font-size: 13px; line-height: 20px; color: var(--kb-quiet); }
 .kb-pnum { color: var(--kb-text); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .kb-pnum .hx-mono { font-size: 12.5px; color: var(--kb-ink); }
-/* One caption row under the page line: the lock note on the left, which thumbnails are in view on the right. Always there, so nothing moves. */
+/* One caption row under the page line: which thumbnails are in view, on the right. Always there, so nothing moves. */
 .kb-sub { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; height: 16px; margin: 4px 0 0; font-size: 12px; line-height: 16px; color: rgba(239, 238, 234, .72); }
-.kb-note { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .kb-range { flex: none; margin-left: auto; color: rgba(239, 238, 234, .56); font-variant-numeric: tabular-nums; white-space: nowrap; }
 /* The strip scrolls a whole thumbnail at a time. --tail (set by b.js) makes the last scroll position a whole-thumbnail one too. */
 .kb-strip { --padx: 3px; display: flex; gap: 4px; margin: 4px -3px 0; padding: 6px calc(var(--padx) + var(--tail, 0px)) 12px var(--padx); overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scroll-padding: 0 var(--padx); scrollbar-width: thin; scrollbar-color: rgba(239, 238, 234, .24) transparent; }
@@ -57,7 +24,7 @@
 .kb-th img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; }
 @media (hover: hover) { .kb-th:hover { outline-color: oklch(1 0 0 / .4); } }
 .kb-th[aria-current="true"] { overflow: visible; outline: 2px solid #EFEEEA; outline-offset: 0; }
-.kb-th[aria-current="true"] img, .kb-th[aria-current="true"] .kb-lk { border-radius: 3px; }
+.kb-th[aria-current="true"] img { border-radius: 3px; }
 .kb-th:focus-visible { outline: 2px solid #EFEEEA; outline-offset: 4px; }
 .kb-cap { max-width: 52ch; margin: 0; font-size: 12.5px; line-height: 1.5; color: rgba(239, 238, 234, .72); }
 
@@ -82,10 +49,9 @@
 }
 @media (max-width: 767px) {
   .kb-view { left: 16px; top: 16px; width: calc(100% - 32px); }
-  /* Thumbs stay 40 x 23 (SPEC) but the button is a 44 x 44 hit area; the picture and its frame sit inside it. */
+  /* Thumbs stay 40 x 23 but the button is a 44 x 44 hit area; the picture and its frame sit inside it. */
   .kb-th { width: 44px; height: 44px; background: transparent; outline: 0; overflow: visible; --pw: 40px; --ph: 23px; }
-  .kb-th img, .kb-th .kb-lk { inset: auto; left: 2px; top: 10px; right: auto; bottom: auto; width: var(--pw); height: var(--ph); border-radius: 3px; }
-  .kb-th .kb-lk { padding: 0; }
+  .kb-th img { inset: auto; left: 2px; top: 10px; right: auto; bottom: auto; width: var(--pw); height: var(--ph); border-radius: 3px; }
   .kb-th::after { content: ""; position: absolute; z-index: 3; left: 2px; top: 10px; width: var(--pw); height: var(--ph); border-radius: 3px; outline: 1px solid oklch(1 0 0 / .1); outline-offset: -1px; pointer-events: none; transition: outline-color 150ms ease; }
   .kb-th[aria-current="true"]::after { outline: 2px solid #EFEEEA; outline-offset: 0; }
   .kb-th[aria-current="true"], .kb-th:focus-visible { outline: 0; }
@@ -102,19 +68,16 @@
   .kb-bar .hx-file { height: auto; min-height: 44px; padding-block: 6px; }
   .kb-bar .hx-file svg { display: none; }
   .kb-bar .hx-fname { min-width: 0; white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }
-  .kb-sw { width: 100%; --h: 44px; }
   .kb-art:not([data-show="guide"]) .kb-bar { display: none; }
 }
 
 /* B.2: the contact sheet under the showcase rows */
 .kb-sheet { margin-top: 56px; }
-.kb-sheet-top { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px 32px; }
 .kb-sheet-h { margin: 0; font-size: 24px; font-weight: 600; line-height: 1.2; letter-spacing: -.02em; }
 .kb-sheet-sub { margin: 6px 0 0; font-size: 14px; line-height: 1.5; color: var(--kb-quiet); }
 .kb-grid { display: grid; grid-template-columns: repeat(var(--kb-cols, 6), minmax(0, 1fr)); gap: 12px; margin: 24px 0 0; padding: 0; list-style: none; }
 .kb-grid > li { min-width: 0; margin: 0; }
 .kb-tile { position: relative; isolation: isolate; display: block; width: 100%; aspect-ratio: 16 / 9; padding: 0; border: 0; border-radius: 4px; background: #131416; outline: 1px solid oklch(1 0 0 / .1); outline-offset: -1px; overflow: hidden; cursor: zoom-in; -webkit-tap-highlight-color: transparent; transition: outline-color 150ms ease; }
-.kb-tile[aria-disabled="true"] { cursor: default; }
 .kb-tile img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; }
 @media (hover: hover) { .kb-tile:hover { outline-color: oklch(1 0 0 / .4); } }
 .kb-tile:focus-visible { outline: 2px solid #EFEEEA; outline-offset: 4px; }
@@ -124,20 +87,15 @@
 @media (max-width: 767px) {
   .kb-sheet { margin-top: 40px; }
   .kb-sheet-h { font-size: 20px; }
-  /* The switch sticks under the heading while the grid is in view: the top row dissolves so the sheet is its containing block. */
-  .kb-sheet-top { display: contents; }
-  .kb-sheet-h { margin-bottom: 0; }
-  .kb-sw-wrap { position: sticky; top: 0; z-index: 6; margin-top: 12px; padding: 8px 0; background: var(--ground); }
-  .kb-sw--lg { display: grid; width: 100%; }
-  .kb-grid { margin-top: 8px; }
+  .kb-grid { margin-top: 16px; }
   .kb-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 }
 
-/* Reduced motion: locks and the switch change at once. The page step keeps a 120ms opacity fade only. */
-html[data-reduced-motion="true"] :is(.kb-sw, .kb-sw-thumb, .kb-sw-b, .kb-lk, .kb-th, .kb-tile, .kb-view, .kb-bar, .kb-art .hx-obj) { transition: none; }
+/* Reduced motion: hover and focus changes are instant. The page step keeps a 120ms opacity fade only. */
+html[data-reduced-motion="true"] :is(.kb-th, .kb-tile, .kb-view, .kb-bar, .kb-art .hx-obj) { transition: none; }
 html[data-reduced-motion="true"] .kb-pimg.is-in { animation: kb-fade 120ms linear; }
 @media (prefers-reduced-motion: reduce) {
-  html:not([data-reduced-motion="false"]) :is(.kb-sw, .kb-sw-thumb, .kb-sw-b, .kb-lk, .kb-th, .kb-tile, .kb-view, .kb-bar, .kb-art .hx-obj) { transition: none; }
+  html:not([data-reduced-motion="false"]) :is(.kb-th, .kb-tile, .kb-view, .kb-bar, .kb-art .hx-obj) { transition: none; }
   html:not([data-reduced-motion="false"]) .kb-pimg.is-in { animation: kb-fade 120ms linear; }
 }
 

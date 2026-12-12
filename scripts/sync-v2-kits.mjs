@@ -4,14 +4,14 @@
 //
 //   node scripts/sync-v2-kits.mjs --from <kits folder>
 //
-// <kits folder> holds 08_v2_book/lib, 03_themes/<theme> and 05_board/16_kit_images_2026_12_01/<theme>. Backups (*.pre-*), renders,
+// <kits folder> holds 08_v2_book/lib, 03_themes/<theme> and the kit images folder for each theme. Backups (*.pre-*), renders,
 // logs and shell scripts are not copied. The patches below make the copy run inside the app; each must match exactly once, so a
 // change to the source that moves one stops the sync rather than shipping an unpatched file.
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { dirname, join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-export const V2_THEME_FOLDERS = ['38_foundry', '39_dispatch', '40_doorlist', '41_harvest', '42_fieldwork', '43_daybook']
+export const V2_THEME_FOLDERS = ['38_foundry', '39_dispatch', '40_doorlist', '41_harvest', '42_fieldwork', '43_daybook', '45_uil4b']
 const SITE = '08_v2_book/lib/site/'
 const IMAGES = '05_board/16_kit_images_2026_12_01'
 const OUT = join(dirname(fileURLToPath(import.meta.url)), '..', 'api', '_lib', 'exportThemes', 'fonts', 'v2')
@@ -44,9 +44,6 @@ const PATCHES = [
   ['03_themes/40_doorlist/index.js', 'base: 440, size: 208, line: 208, c: C.stock, html: `<span data-bleed>${nm.slice(0, k)}</span>`', 'base: 440, size: 208, line: 208, c: C.stock, html: `<span data-bleed>${esc(nm.slice(0, k))}</span>`'],
   ['03_themes/40_doorlist/index.js', 'base: 648, size: 208, line: 208, c: C.stock, html: `<span data-bleed>${nm.slice(k)}</span>`', 'base: 648, size: 208, line: 208, c: C.stock, html: `<span data-bleed>${esc(nm.slice(k))}</span>`'],
   ['03_themes/42_fieldwork/pages.js', 'html: `${theme.brand.name}<br>Visual guidelines`', 'html: `${esc(theme.brand.name)}<br>Visual guidelines`'],
-  // A kit whose every page is in a section (Daybook opens on its cover inside section 1) has no front matter: the site leaves that group out
-  ['08_v2_book/lib/site/shell.js', "const groups = [{ key: 'front', n: '', name: 'Front', pages: front, from: front[0].folio, to: front[front.length - 1].folio },",
-    "const groups = [...(front.length ? [{ key: 'front', n: '', name: 'Front', pages: front, from: front[0].folio, to: front[front.length - 1].folio }] : []),"],
   // Dispatch's proportion page sets two shares big by colour name; a project's colours have their own names, so it sets the two largest
   ['03_themes/39_dispatch/restyle2.js', 'const c = cs.find((q) => q.name === n), y = 264 + i * 160;',
     'const c = cs.find((q) => q.name === n) || cs[i], y = 264 + i * 160; if (!c) return; n = c.name;'],
@@ -127,7 +124,7 @@ const PATCHES = [
     'const range = (s) => (s.from === s.to ? String(s.from) : `${s.from} to ${s.to}`);\nconst folios = (s) => (s.from === s.to ? `p ${s.from}` : `pp ${s.from} to ${s.to}`);\nconst secLabel = (g) => (g.n ? `<span class="mono">${g.n}</span> ` : \'\') + esc(g.name);'],
   [SITE + 'shell.js', '<div class="slab"><span class="mono lb">${g.n}</span><a class="sname" href="#/${g.key}">${esc(g.name)}</a><span class="lb">${range(g)}</span></div>',
     '<div class="slab">${g.n ? `<span class="mono lb">${g.n}</span>` : \'\'}<h2 class="sh"><a class="sname" href="#/${g.key}">${esc(g.name)}</a></h2><span class="lb rng">${folios(g)}</span></div>'],
-  [SITE + 'shell.js', '<div class="plates">${g.pages.map((p) =>', '<div class="plates">${g.pages.filter((p) => !p.id.startsWith(\'open-\')).map((p) =>'],
+  [SITE + 'shell.js', '<div class="plates">${g.pages.filter((p) => p.id !== \'cover\').map((p) =>', '<div class="plates">${g.pages.filter((p) => p.id !== \'cover\' && !p.id.startsWith(\'open-\')).map((p) =>'],
   [SITE + 'shell.js', 'data-sec="${g.key}" aria-label="${esc(p.title)}"><span class="pf">', 'data-sec="${g.key}" aria-label="${esc(g.name)}: ${esc(p.title)}"><span class="pf">'],
   [SITE + 'base.css.js', '.slab{flex-direction:row;align-items:baseline;gap:16px}', '.slab{flex-direction:row;align-items:baseline;gap:16px}\n.slab .rng{margin-left:auto}'],
   // 12. The title row and the slide share an edge; the position tick sits by its row
@@ -141,9 +138,6 @@ const PATCHES = [
     '><span class="lb">Next section</span><span>${secLabel(groups[gi + 1])}</span></a>'],
   [SITE + 'base.css.js', '.endnav a{text-decoration:none;min-height:32px;display:inline-flex;align-items:center}',
     '.endnav a{text-decoration:none;min-height:32px;display:inline-flex;flex-direction:column;align-items:flex-start;justify-content:center}\n.endnav .nx{text-align:right;align-items:flex-end}\n.endnav .mono{color:var(--quiet)}'],
-  [SITE + 'shell.js', '<p class="lb ver">${esc(B.version)}</p>',
-    '<p class="lb ver">${esc(B.version)}</p><p class="intro">Logo, colour and font files are under <a href="#/downloads">Downloads</a>. Print the guidelines for a PDF.</p>'],
-  [SITE + 'base.css.js', '.ver{margin-top:16px}', '.ver{margin-top:16px}\n.intro{margin-top:8px;max-width:60ch;font:400 14px/20px var(--fb);color:var(--quiet)}\n.intro a{color:var(--ink)}\n.intro+.srow{margin-top:48px}'],
 
   // ---- Round 2.
   // 1. The current row is filled (the wash tone) and set a weight heavier; no bar or chip at an edge. aria-current stays on the row.
@@ -324,7 +318,7 @@ function patch(file, find, put) {
   const p = join(OUT, file)
   const src = readFileSync(p, 'utf8')
   const hits = typeof find === 'string' ? src.split(find).length - 1 : (src.match(new RegExp(find.source, find.flags.replace('g', '') + 'g')) || []).length
-  if (hits !== 1) throw new Error(`patch for ${file} matched ${hits} times; check the source`)
+  if (hits !== 1) throw new Error(`patch for ${file} matched ${hits} times; check the source: ${String(find).slice(0, 90)}`)
   writeFileSync(p, src.replace(find, typeof find === 'string' ? () => put : put))
 }
 

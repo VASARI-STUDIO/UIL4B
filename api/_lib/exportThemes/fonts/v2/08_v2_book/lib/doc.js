@@ -11,7 +11,7 @@ const BASE_CSS = (S) => `
 *{box-sizing:border-box;margin:0;padding:0}
 html{background:#6B6B66}
 body{display:flex;flex-direction:column;align-items:center;gap:24px;padding:24px 0}
-.pg{position:relative;overflow:hidden;flex:none;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased;text-rendering:geometricPrecision}
+.pg{position:relative;width:${S.w}px;height:${S.h}px;overflow:hidden;contain:size paint;flex:none;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased;text-rendering:geometricPrecision}
 .a,.t,.lg{position:absolute}
 .t{overflow-wrap:normal}
 svg{display:block;overflow:visible}

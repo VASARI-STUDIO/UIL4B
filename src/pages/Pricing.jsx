@@ -117,6 +117,15 @@ function Figures({ text }) {
 
 // One comparison cell, printed by the table and by the stacked list under 1200.
 function FreeValue({ row }) {
+  // "Included in <kit>": the free kit's export, ticked like Pro's.
+  if (row.free !== null && row.free.startsWith('Included')) {
+    return (
+      <span className="pl-v">
+        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12l5 5L20 7" /></svg>
+        <span>{row.free}</span>
+      </span>
+    )
+  }
   if (row.free !== null) return <Figures text={row.free} />
   return (
     <span className="pl-v">
