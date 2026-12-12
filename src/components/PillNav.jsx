@@ -4,11 +4,7 @@ import { NAV_SECTIONS } from '../data/toolTree'
 import { SEARCH_KEY } from '../config/shortcuts'
 import { readLastPick, resolvePreset } from '../config/dialogExport'
 import { localiseTools } from '../data/tools'
-import { CREATE_TOOL_SEARCH, searchHints } from '../data/toolIndex'
-// The Create pane is a miniature of the real style-guide export, read from the
-// same gallery palette and the same inkFor/grade the exporter uses.
-import { LIBRARY_LEAD } from '../data/libraryTotals'
-import { inkFor, grade } from '../utils/styleGuideExport'
+import { searchHints } from '../data/toolIndex'
 import usePopover from '../hooks/usePopover'
 import useMediaQuery from '../hooks/useMediaQuery'
 import useExportDesign from '../hooks/useExportDesign'
@@ -26,7 +22,8 @@ import { useAppearance } from '../contexts/AppearanceContext'
 import { useI18n } from '../contexts/I18nContext'
 import { isAdminEmail } from '../utils/constants'
 import NavIcon from './NavIcon'
-import { INTENT_MS, MOMENT_OF, GALLERY_STEP_MS, faceByKey, facesAttr, finePointer, galleryRun, warmFaces } from './nav/menuMoments'
+import { INTENT_MS, finePointer } from './nav/menuMoments'
+import MegaMenu, { MenuFoot, MenuPhoneRows } from './nav/MenuIndex'
 import ThemeChoice from './ThemeChoice'
 import ThemeCycle from './nav/ThemeCycle'
 import PhoneTabBar from './nav/PhoneTabBar'
@@ -34,7 +31,9 @@ import FoldersGlyph from './nav/FoldersGlyph'
 import SpectrumNav from './SpectrumNav'
 import { AccountSwitcher, OfflineNote, SignOutRows } from './nav/AccountSwitcher'
 import useOfflineGate from './nav/useOfflineGate'
-import { menuFootNote, menuPromo, menuStacks, menuViewAll } from './nav/menuModel'
+import { menuSheetCount } from './nav/menuModel'
+import '../styles/menu-stage.css'
+import '../styles/deferred/menu-moments.css'
 // `lazy` in this file is lazyRoute, not React's: if the file for an overlay
 // failed to download, it waits for the recovery reload instead of crashing.
 import { lazyRoute as lazy } from '../utils/lazyRoute'
@@ -44,15 +43,9 @@ import { BrandLockup, BrandSymbol } from './BrandLogo'
 import { initialsOf } from '../utils/initials.js'
 import { readSessionHint } from '../utils/sessionHint'
 
-// Overlays are code-split: they load the first time a visitor opens them. The
-// Discover pane's counts and suggested gallery too — they render only inside
-// the open Discover menu, and the prompt count comes from a data module nothing
-// else here imports.
+// Overlays load the first time a visitor opens them.
 const CommandPalette = lazy(() => import('./CommandPalette'))
 const ExportDialog = lazy(() => import('./export/ExportDialog'))
-const DiscoverCounts = lazy(() => import('./nav/DiscoverCounts'))
-const DiscoverRecommended = lazy(() => import('./nav/DiscoverRecommended'))
-const LearnRecommended = lazy(() => import('./nav/LearnRecommended'))
 
 // THE APP HEADER — `UIL4B App.dc.html` lines 100-216, rebuilt to the file.
 //
@@ -85,6 +78,21 @@ const HINT_DELAY_MS = 280
 const LOGO_GUARD_MS = 600
 // Route history survives the header remount between tool and dashboard pages.
 let lastRouteChange = 0
+
+function logoTapGuarded() {
+  return window.matchMedia('(pointer: coarse)').matches && Date.now() - lastRouteChange < LOGO_GUARD_MS
+}
+
+function useMenuPresence(value) {
+  const [present, setPresent] = useState(value)
+  if (value && value !== present) setPresent(value)
+  useEffect(() => {
+    if (value) return undefined
+    const timer = setTimeout(() => setPresent(null), 150)
+    return () => clearTimeout(timer)
+  }, [value])
+  return present
+}
 
 function Chevron() {
   return (
@@ -271,39 +279,6 @@ function initials(profile, user) {
   return initialsOf(profile?.displayName, user?.email)
 }
 
-// THE CREATE PANE'S PICTURE — a page of what an export looks like, set inside
-// the pane layout. A miniature of page 2 of the real style guide, with the ink and ratio computed by the
-// exporter's own inkFor and grade, so it cannot show a grade the export would
-// not print.
-function ExportPreview() {
-  const palette = LIBRARY_LEAD.palette
-  return (
-    <div className="pnav-prev" aria-hidden="true">
-      <div className="pnav-prev-page">
-        <p className="pnav-prev-eyebrow">01 — Colour</p>
-        <p className="pnav-prev-title">The palette</p>
-        <div className="pnav-prev-grid">
-          {palette.colors.map((hex, i) => {
-            const { ink, ratio } = inkFor(hex)
-            return (
-              <div className="pnav-prev-sw" key={`${hex}-${i}`}>
-                <span className="pnav-prev-chip" style={{ background: hex, color: ink }}>
-                  {hex.toUpperCase()}
-                </span>
-                <span className="pnav-prev-meta">{grade(ratio)} · {ratio.toFixed(1)}:1</span>
-              </div>
-            )
-          })}
-        </div>
-        <div className="pnav-prev-foot">
-          <span>Colour</span>
-          <span>Made with UI L4B</span>
-        </div>
-      </div>
-    </div>
-  )
-}
-
 // THE ONE MOUNT POINT FOR BOTH NAVS. `variant="spectrum"` renders the
 // marketing nav; the prop is written at the call site, so no hook is ever
 // called conditionally.
@@ -389,6 +364,9 @@ function AppHeader() {
   const [open, setOpen] = useState(null) // open mega-menu section id
   const [menu, setMenu] = useState(null) // 'account' | null
   const [sheet, setSheet] = useState(false) // phone menu sheet
+  const presentMenu = useMenuPresence(open)
+  const presentSheet = useMenuPresence(sheet)
+  const [panelEntrance, setPanelEntrance] = useState(true)
   const [sheetSection, setSheetSection] = useState('create')
   const [searchOpen, setSearchOpen] = useState(false)
   const [exportOpen, setExportOpen] = useState(false)
@@ -401,6 +379,9 @@ function AppHeader() {
   const sheetRef = useRef(null)
   const mobileBtnRef = useRef(null)
   const closeTimer = useRef(null)
+  const openTimer = useRef(null)
+  const sheetOpener = useRef(null)
+  const [pinnedMenu, setPinnedMenu] = useState(false)
   // Opening or closing can move layout under a still cursor, and Chrome then
   // re-fires mouseenter on whatever trigger lands there. Hover-opens wait for a
   // real mousemove after any open/close.
@@ -410,7 +391,7 @@ function AppHeader() {
   // Mirror of `open` that is current before the next render, so a hover-open and a
   // click in the same frame decide against what was just requested.
   const openRef = useRef(null)
-  const requestOpen = (next) => { openRef.current = next; setOpen(next) }
+  const requestOpen = (next) => { if (next) setPanelEntrance(!openRef.current); openRef.current = next; setOpen(next) }
   // Escape returns focus to the trigger that owns the layer it closed.
   const triggerRefs = useRef({})
   // The signed-out menu and the phone sheet each point their sign-in rows at
@@ -420,11 +401,6 @@ function AppHeader() {
   const closeAccountMenu = useCallback(() => setMenu(null), [])
   const { triggerRef: accountBtnRef, popRef: accountPopRef } = usePopover(menu === 'account', closeAccountMenu, { arrowNav: true })
   const stateRef = useRef({ open: null, menu: null, sheet: false })
-  // The menu's moments (hover loops and their guards) are a separate sheet, fetched after
-  // first paint and only where a fine pointer can hover. Until it lands, the rows rest.
-  useEffect(() => {
-    if (finePointer()) import('../styles/deferred/menu-moments.css')
-  }, [])
   useEffect(() => {
     openRef.current = open
     stateRef.current.open = open
@@ -432,34 +408,15 @@ function AppHeader() {
     stateRef.current.sheet = sheet
   }, [open, menu, sheet])
 
-  // From 980px wide all three menus share one frame: centred in the viewport (its width
-  // is CSS, about 90% of the viewport), wherever the trigger is, and opening from the same
-  // point (CSS transform-origin). Below 980px the panel's left edge sits under the open trigger,
-  // held 10px clear, and grows from the trigger. Placed after render and again on resize.
+  // Every section shares a centred frame, placed after render and again on resize.
   useLayoutEffect(() => {
     if (!open) return undefined
     const place = () => {
       const panel = menuRef.current
       if (!panel) return
       const vw = window.innerWidth
-      if (vw >= 980) {
-        // Centred, but never to the right of the first trigger: on a wide screen the
-        // frame then starts under the triggers, so a pointer going down from one
-        // lands on the panel.
-        const first = triggerRefs.current[NAV_SECTIONS[0].id]
-        const centred = Math.max(24, (vw - panel.offsetWidth) / 2)
-        const left = first ? Math.min(centred, Math.max(24, first.getBoundingClientRect().left)) : centred
-        panel.style.left = `${left}px`
-        panel.style.transformOrigin = ''
-        placeBridge(panel)
-        return
-      }
-      const trig = triggerRefs.current[open]
-      if (!trig) return
-      const tl = trig.getBoundingClientRect().left
-      const left = Math.max(10, Math.min(tl, vw - 10 - panel.offsetWidth))
-      panel.style.left = `${left}px`
-      panel.style.transformOrigin = `${Math.max(0, tl - left)}px 0`
+      panel.style.left = `${Math.max(16, (vw - panel.offsetWidth) / 2)}px`
+      panel.style.transformOrigin = '50% 0'
       placeBridge(panel)
     }
     // The bridge covers the strip between the bar and the panel, over the panel's own span.
@@ -537,11 +494,14 @@ function AppHeader() {
   useEffect(() => {
     const onPointer = (e) => {
       if (navRef.current?.contains(e.target) || menuRef.current?.contains(e.target)) return
+      clearTimeout(openTimer.current)
       setOpen(null)
       setMenu(null)
     }
     const onKey = (e) => {
       if (e.key === 'Escape') {
+        clearTimeout(openTimer.current)
+        clearTimeout(closeTimer.current)
         const { open: wasOpen, sheet: wasSheet } = stateRef.current
         setOpen(null); setSheet(false); setMenu(null)
         // The account popover handles its own Escape (usePopover, capture phase).
@@ -579,7 +539,8 @@ function AppHeader() {
       if (!NAV_SECTIONS.some((s) => s.id === id)) return
       event.preventDefault()
       setMenu(null)
-      if (window.matchMedia('(max-width: 767px)').matches) {
+      if (window.matchMedia('(max-width: 899px)').matches) {
+        sheetOpener.current = document.activeElement
         setOpen(null)
         setSheetSection(id)
         setSheet(true)
@@ -589,6 +550,9 @@ function AppHeader() {
         // A hover-leave close may still be pending from a pointer that just left the header.
         if (closeTimer.current) { clearTimeout(closeTimer.current); closeTimer.current = null }
         setSheet(false)
+        setPanelEntrance(!openRef.current)
+        openRef.current = id
+        setPinnedMenu(true)
         setOpen(id)
       }
     }
@@ -601,73 +565,70 @@ function AppHeader() {
     if (sheet && sheetSection === 'account') document.getElementById('pnav-sheet-account')?.scrollIntoView({ block: 'start' })
   }, [sheet, sheetSection])
 
-  // The sheet locks the page's scroll and keeps Tab inside itself. Its Close is
-  // the header's menu button, which sits above the sheet and outside it, so the
-  // ring is that button followed by the sheet's controls: Shift+Tab from the
-  // first control reaches Close, and Tab from Close re-enters the sheet.
+  // The sheet owns its close control, locks page scroll and keeps Tab inside.
   useEffect(() => {
     if (!sheet) return
     const unlockScroll = lockScroll()
     const panel = sheetRef.current
-    // The page is locked and Lenis stopped; marking the panel's scroll boxes lets the wheel still scroll them.
     const unmark = markScrollContainers(panel)
-    const focusable = () => [...(panel?.querySelectorAll('button:not([disabled]),a[href]') || [])]
-    focusable()[0]?.focus()
+    const opener = sheetOpener.current || mobileBtnRef.current
+    const focusable = () => [...(panel?.querySelectorAll('button:not([disabled]),a[href]') || [])].filter((el) => el.getClientRects().length)
+    const initial = panel?.querySelector('.pnav-acc-trigger[aria-pressed="true"]') || focusable()[0]
+    initial?.focus()
     const trap = (event) => {
       if (event.key !== 'Tab') return
-      const closeBtn = mobileBtnRef.current
       const items = focusable()
-      const ring = closeBtn && closeBtn.getClientRects().length > 0 ? [closeBtn, ...items] : items
-      const at = ring.indexOf(document.activeElement)
-      // Focus in another layer (a dialog opened from the sheet) is not ours.
-      if (at < 0) return
-      const last = ring.length - 1
-      let next
-      if (event.shiftKey) next = at === 0 ? last : (ring[0] === closeBtn && at === 1 ? 0 : null)
-      else next = at === last ? 0 : (ring[0] === closeBtn && at === 0 ? 1 : null)
-      if (next === null || ring.length < 2) return
-      event.preventDefault()
-      ring[next].focus()
+      const at = items.indexOf(document.activeElement)
+      if (at < 0 || (event.shiftKey && at === 0) || (!event.shiftKey && at === items.length - 1)) {
+        event.preventDefault()
+        items[event.shiftKey ? items.length - 1 : 0]?.focus()
+      }
     }
     document.addEventListener('keydown', trap)
     return () => {
       document.removeEventListener('keydown', trap)
       unlockScroll()
       unmark()
+      requestAnimationFrame(() => {
+        if (opener?.isConnected && !document.querySelector('[role="dialog"]:not([aria-hidden="true"])')) opener.focus()
+      })
     }
   }, [sheet])
 
-  const clearClose = () => { if (closeTimer.current) { clearTimeout(closeTimer.current); closeTimer.current = null } }
+  const clearClose = () => { clearTimeout(closeTimer.current); closeTimer.current = null }
+  const clearIntent = () => { clearTimeout(openTimer.current); openTimer.current = null }
+  useEffect(() => () => { clearTimeout(openTimer.current); clearTimeout(closeTimer.current) }, [])
   const hoverOpen = (id) => {
     clearClose()
-    // Re-entering the trigger of a click-opened panel leaves it click-opened, so the next click closes it.
-    if (open === id && openedBy.current === 'click') return
-    if (hoverLock.current) return
-    if (open === null) hoverLock.current = true
-    openedBy.current = 'hover'
-    setMenu(null)
-    requestOpen(id)
+    clearIntent()
+    if (!finePointer() || hoverLock.current || (open === id && openedBy.current === 'click')) return
+    const show = () => {
+      openedBy.current = 'hover'
+      setPinnedMenu(false)
+      setMenu(null)
+      requestOpen(id)
+    }
+    if (openRef.current) show()
+    else openTimer.current = setTimeout(show, INTENT_MS)
   }
-  // A click-opened panel stays until Escape, an outside press, its trigger or a navigation.
   const hoverLeave = () => {
+    clearIntent()
     clearClose()
-    if (openedBy.current === 'click') return
-    closeTimer.current = setTimeout(() => setOpen(null), 120)
+    if (openedBy.current !== 'click') closeTimer.current = setTimeout(() => requestOpen(null), 160)
   }
   const toggle = (id) => {
+    clearIntent()
+    clearClose()
     hoverLock.current = true
     setMenu(null)
-    // Updaters must be pure, so the decision and the openedBy write happen here.
     const cur = openRef.current
-    if (cur === id && openedBy.current === 'hover') {
-      openedBy.current = 'click'
-      return
-    }
+    setPinnedMenu(true)
+    if (cur === id && openedBy.current === 'hover') { openedBy.current = 'click'; return }
     openedBy.current = 'click'
     requestOpen(cur === id ? null : id)
   }
   const toggleMenu = (which) => { setOpen(null); setMenu((cur) => (cur === which ? null : which)) }
-  const closeAll = () => { setOpen(null); setSheet(false); setMenu(null) }
+  const closeAll = () => { clearIntent(); clearClose(); requestOpen(null); setSheet(false); setMenu(null) }
   // Sign-in opens OVER the current page rather than navigating to /login.
   const startLogin = () => { closeAll(); openLogin() }
   // "Add account", below Log in in the account menu. The same sign-up form
@@ -701,13 +662,14 @@ function AppHeader() {
   }
   const hintLeave = () => { clearTimeout(hintTimer.current); setHintOpen(false) }
   const onLogoClick = (e) => {
-    if (window.matchMedia('(pointer: coarse)').matches && Date.now() - lastRouteChange < LOGO_GUARD_MS) {
+    if (logoTapGuarded()) {
       e.preventDefault()
       return
     }
     closeAll()
   }
   const openSheetAt = (sectionId) => {
+    sheetOpener.current = document.activeElement
     setOpen(null); setMenu(null)
     setSheetSection(sectionId)
     setSheet((cur) => !(cur && sheetSection === sectionId))
@@ -742,12 +704,16 @@ function AppHeader() {
     }
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault()
+      clearIntent()
+      clearClose()
       openedBy.current = 'click'
+      setPinnedMenu(true)
       setMenu(null)
-      setOpen(id)
+      requestOpen(id)
       requestAnimationFrame(() => requestAnimationFrame(() => {
         const items = megaItems()
-        const target = event.key === 'ArrowDown' ? items[0] : items[items.length - 1]
+        const rows = items.filter((item) => item.hasAttribute('data-row-id'))
+        const target = event.key === 'ArrowDown' ? rows[0] : rows.at(-1)
         target?.focus()
       }))
     }
@@ -799,7 +765,8 @@ function AppHeader() {
     })
   }
 
-  const activeSection = NAV_SECTIONS.find((s) => s.id === open) || null
+  const activeSection = NAV_SECTIONS.find((s) => s.id === presentMenu) || null
+  const sheetMenu = NAV_SECTIONS.find((section) => section.id === sheetSection)
   // Neither the signed-out controls nor Upgrade are right until the account is
   // known: a signed-in person would first see "Log in", a Pro subscriber
   // "Upgrade". Until then the account slot is an empty box the size of the avatar.
@@ -855,6 +822,7 @@ function AppHeader() {
                 className="pnav-trigger"
                 ref={(el) => { if (el) triggerRefs.current[section.id] = el }}
                 aria-expanded={open === section.id}
+                data-pinned={open === section.id && pinnedMenu ? '' : undefined}
                 // A disclosure of links (APG disclosure navigation), not a menu:
                 // aria-expanded + aria-controls, no aria-haspopup.
                 aria-controls={open === section.id ? 'pnav-mega' : undefined}
@@ -1054,7 +1022,7 @@ function AppHeader() {
               ref={mobileBtnRef}
               aria-label={sheet ? 'Close menu' : 'Open menu'}
               aria-expanded={sheet}
-              onClick={() => setSheet((s) => !s)}
+              onClick={() => { sheetOpener.current = mobileBtnRef.current; setSheetSection('create'); setSheet((s) => !s) }}
             >
               <MenuGlyph open={sheet} />
             </button>
@@ -1068,7 +1036,10 @@ function AppHeader() {
       {activeSection && (
         <MegaMenu
           ref={menuRef}
+          key={activeSection.id}
           section={activeSection}
+          closing={!open}
+          entrance={panelEntrance}
           path={path}
           showSoon={isAdmin}
           onMouseEnter={clearClose}
@@ -1076,12 +1047,20 @@ function AppHeader() {
           onKeyDown={onMenuKeyDown}
           onPick={closeAll}
           onBrandKit={launchBrandKit}
-          brandKitLabel={brandKitEntry.resume ? `Resume: ${brandKitEntry.step.label}` : null}
         />
       )}
 
-      {sheet && (
-        <div ref={sheetRef} className="pnav-sheet" role="dialog" aria-modal="true" aria-label="Menu">
+      {presentSheet && (
+        <>
+        <div className="mx-scrim" data-closing={!sheet || undefined} onClick={closeSheet} aria-hidden="true" />
+        <div ref={sheetRef} className="pnav-sheet mx-sheet" data-closing={!sheet || undefined} inert={!sheet || undefined} aria-hidden={!sheet || undefined} role="dialog" aria-modal="true" aria-labelledby="mx-sheet-title">
+          <div className="mx-sh-head">
+            <div className="mx-tt">
+              <h2 id="mx-sheet-title">{sheetMenu?.label || 'Your account'}</h2>
+              {sheetMenu && <p className="mx-cnt">{menuSheetCount(sheetMenu)}</p>}
+            </div>
+            <button type="button" className="mx-close" aria-label="Close menu" onClick={closeSheet}><MenuGlyph open /></button>
+          </div>
           {/* Three segments, one open panel under them. The segments are the
               same 44px buttons at the same top on every tab, so switching
               never moves them; the open one does nothing when pressed. */}
@@ -1093,6 +1072,7 @@ function AppHeader() {
                   key={section.id}
                   type="button"
                   className="pnav-acc-trigger"
+                  aria-pressed={expanded}
                   aria-expanded={expanded}
                   aria-controls={expanded ? 'pnav-acc-panel' : undefined}
                   onClick={() => { if (!expanded) setSheetSection(section.id) }}
@@ -1102,57 +1082,12 @@ function AppHeader() {
               )
             })}
           </div>
-          {visibleSections.filter((section) => sheetSection === section.id).map((section) => {
-            const promo = menuPromo(section)
-            return (
-              <div className="pnav-acc-panel" id="pnav-acc-panel" key={section.id}>
-                {/* Live rows only: a phone menu lists what
-                    opens. Soon rows show only in the desktop menu and /sitemap, and only to admins. */}
-                {section.columns.flat().map((col) => {
-                  const live = col.tools.filter((t) => !t.soon)
-                  if (!live.length) return null
-                  return (
-                    <div className="pnav-acc-col" key={col.label}>
-                      <p className="pnav-acc-colhead">{col.label}</p>
-                      <div className="pnav-acc-grid">
-                        {live.map((t) => (
-                          <Link key={t.id} className="pnav-acc-link" to={t.route} data-hue={t.hue} onClick={closeAll}>
-                            <span className="pnav-acc-ico" aria-hidden="true"><NavIcon id={t.icon} /></span>
-                            <span className="pnav-acc-label">{t.label}</span>
-                            {t.beta && <span className="beta-badge">Beta</span>}
-                          </Link>
-                        ))}
-                      </div>
-                    </div>
-                  )
-                })}
-                {section.id === 'discover' && (
-                  <Suspense fallback={<div className="pnav-reco pnav-reco--wait" />}>
-                    <DiscoverRecommended path={path} onPick={closeAll} />
-                  </Suspense>
-                )}
-                {section.id === 'learn' && (
-                  <Suspense fallback={<div className="pnav-reco pnav-reco--wait" />}>
-                    <LearnRecommended path={path} onPick={closeAll} />
-                  </Suspense>
-                )}
-                {section.id === 'create' ? (
-                  <button type="button" className="pnav-acc-cta" onClick={launchBrandKit}>
-                    {brandKitEntry.resume ? `Resume: ${brandKitEntry.step.label}` : promo.cta}
-                    <ArrowRight />
-                  </button>
-                ) : (
-                  <Link className="pnav-acc-cta" to={promo.href} onClick={closeAll}>
-                    {promo.cta}
-                    <ArrowRight />
-                  </Link>
-                )}
-                <Link className="pnav-acc-all" to={section.viewAllHref} onClick={closeAll}>
-                  {menuViewAll(section)} <ArrowRight size={12} />
-                </Link>
-              </div>
-            )
-          })}
+          <div className="mx-sheet-scroll">
+          {visibleSections.filter((section) => sheetSection === section.id).map((section) => (
+            <div className="pnav-acc-panel" id="pnav-acc-panel" key={section.id}>
+              <MenuPhoneRows section={section} showSoon={isAdmin} path={path} onPick={closeAll} />
+            </div>
+          ))}
 
           <div className="pnav-sheet-group">
             {!user && !accountPending && (
@@ -1217,7 +1152,10 @@ function AppHeader() {
               )}
             </div>
           )}
+          </div>
+          {sheetMenu && <MenuFoot section={sheetMenu} phone onPick={closeAll} onBrandKit={launchBrandKit} />}
         </div>
+        </>
       )}
 
       <PhoneTabBar
@@ -1226,6 +1164,8 @@ function AppHeader() {
         sheetSection={sheet ? sheetSection : null}
         createOpen={sheet && sheetSection === 'create'}
         onCreate={() => openSheetAt('create')}
+        discoverOpen={sheet && sheetSection === 'discover'}
+        onDiscover={() => openSheetAt('discover')}
         accountOpen={sheet && sheetSection === 'account'}
         onAccount={() => openSheetAt('account')}
         onSignIn={startLogin}
@@ -1243,233 +1183,5 @@ function AppHeader() {
         </Suspense>
       )}
     </>
-  )
-}
-
-// THE MEGA MENU — `UIL4B App.dc.html` lines 127-216, as ONE surface.
-//
-// No card inside the tray: the columns, the
-// promo content and the foot sit on the one ground, divided by hairlines. The
-// file's measures stay: 7px inset, 26px radius, page .98 under a 30px blur,
-// 15px/13px column padding, 9.5px mono sentence-case labels at .16em, one-line
-// rows with a 26px neutral tile and a 13.5px label, 8.5px mono badges at 8px
-// radius on the right, and a foot of the section's own line and its view-all.
-//
-// It is a function component with a forwarded ref only in name: React 19
-// passes `ref` as a prop.
-function MegaMenu({ ref, section, path, showSoon, onMouseEnter, onMouseLeave, onKeyDown, onPick, onBrandKit, brandKitLabel }) {
-  const stacks = menuStacks(section, { showSoon })
-  const promo = menuPromo(section)
-  // A row is marked only when it is the page the visitor is on: aria-current,
-  // which the CSS draws. Hover and keyboard focus light a row separately, and an
-  // open menu lights nothing by itself.
-  const isHere = (t) => !!t.route && (path === t.route || path.startsWith(t.route + '/') || !!t.views?.includes(path))
-
-  // THE READOUT. One row is "active" while the pointer is on it or keyboard focus
-  // is in it; the foot's line then says what that row is for, and goes back to
-  // the section's own line when nothing is. Tracked by delegation on the grid
-  // (pointerover and focus bubble), not a handler per row. The section id rides
-  // along so a row id both menus share (Font Gallery) cannot carry over.
-  // `mode` rides along for the hover moments (nav/menuMoments.js): 'pointer' for a
-  // fine pointer, 'key' for keyboard focus, null for anything that gets no moment.
-  // The same handlers set it, so there is no second tracker.
-  const [active, setActive] = useState({ section: section.id, id: null, mode: null })
-  const activeId = active.section === section.id ? active.id : null
-  const activeMode = active.section === section.id ? active.mode : null
-  const rowOf = (el) => el?.closest?.('[data-row-id]')?.getAttribute('data-row-id') || null
-  const setRow = (id, mode = null) => setActive((prev) => (
-    prev.section === section.id && prev.id === id && prev.mode === (id ? mode : null)
-      ? prev
-      : { section: section.id, id, mode: id ? mode : null }
-  ))
-  // Nothing under the pointer: fall back to the row keyboard focus is in, or to none.
-  const settleRow = (grid) => {
-    const f = grid.contains(document.activeElement) ? document.activeElement : null
-    setRow(rowOf(f), keyboardRow(f))
-  }
-  const keyboardRow = (el) => (el?.matches?.(':focus-visible') ? 'key' : null)
-  const pointerMode = (e) => {
-    if (e.pointerType !== 'mouse' && e.pointerType !== 'pen') return null
-    if (!finePointer()) return null
-    // A pointer arriving on the row keyboard focus is already on keeps that moment.
-    const row = e.target.closest?.('[data-row-id]')
-    return row && row === document.activeElement ? keyboardRow(row) || 'pointer' : 'pointer'
-  }
-  const activeRow = activeId
-    ? stacks.flat().flatMap((col) => col.tools).find((t) => t.id === activeId)
-    : null
-  const activeDesc = activeRow
-    ? (section.id === 'create' ? CREATE_TOOL_SEARCH[activeRow.id]?.description : null) || activeRow.desc
-    : null
-  const readoutText = activeRow && activeDesc ? activeDesc : null
-
-  // THE HOVER MOMENT. data-live goes on the active row: at once for keyboard focus,
-  // INTENT_MS after a fine pointer arrives. Leaving or blurring clears it at once
-  // (activeId changes), and the timer's cleanup drops a pending start.
-  const [intentId, setIntentId] = useState(null)
-  useEffect(() => {
-    if (activeMode !== 'pointer' || !activeId) return undefined
-    const t = setTimeout(() => setIntentId(activeId), INTENT_MS)
-    return () => { clearTimeout(t); setIntentId(null) }
-  }, [activeId, activeMode])
-  const liveId = activeMode === 'key' ? activeId : activeMode === 'pointer' && intentId === activeId ? activeId : null
-
-  // Faces for the name moments: warmed once, on the first menu open, and used only
-  // once ready. data-faces on the root tells the CSS which are.
-  const [faces, setFaces] = useState(facesAttr)
-  const warms = section.id === 'create' || section.id === 'discover'
-  useEffect(() => {
-    if (!warms) return undefined
-    let alive = true
-    warmFaces().then(() => { if (alive) setFaces(facesAttr()) })
-    return () => { alive = false }
-  }, [warms])
-
-  // Font Gallery: the name steps through the shuffled ready faces and loops while the
-  // row is live. Going quiet resets it; a run of one face (reduced motion) just sets it.
-  const [galleryFace, setGalleryFace] = useState(null)
-  const galleryLive = liveId === 'font-gallery' && finePointer()
-  useEffect(() => {
-    if (!galleryLive) return undefined
-    const run = galleryRun()
-    let step = 0
-    let timer = null
-    const tick = () => {
-      setGalleryFace(run[step % run.length].key)
-      step += 1
-      if (run.length > 1) timer = setTimeout(tick, GALLERY_STEP_MS)
-    }
-    if (run.length) timer = setTimeout(tick, 0)
-    return () => { clearTimeout(timer); setGalleryFace(null) }
-  }, [galleryLive])
-  return (
-    <div
-      ref={ref}
-      id="pnav-mega"
-      className="pnav-menu"
-      data-menu={section.id}
-      data-faces={faces || undefined}
-      role="region"
-      aria-label={`${section.label} menu`}
-      onMouseEnter={onMouseEnter}
-      onMouseLeave={onMouseLeave}
-      onKeyDown={onKeyDown}
-    >
-      <div className="pnav-menu-body">
-        <div className="pnav-menu-cols">
-          <div
-            className="pnav-grid"
-            data-cols={stacks.length}
-            onPointerOver={(e) => { const id = rowOf(e.target); if (id) setRow(id, pointerMode(e)); else settleRow(e.currentTarget) }}
-            onPointerLeave={(e) => settleRow(e.currentTarget)}
-            onFocus={(e) => { const id = rowOf(e.target); if (id) setRow(id, keyboardRow(e.target)) }}
-            onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setRow(null) }}
-          >
-            {stacks.map((stack) => (
-              <div className="pnav-colstack" key={stack[0].label}>
-                {stack.map((col) => (
-                  <div className="pnav-col" key={col.label}>
-                    <p className="pnav-col-label">{col.label}</p>
-                    <ul className="pnav-toollist">
-                      {col.tools.map((t) => {
-                        const moment = MOMENT_OF[t.id]
-                        const face = moment === 'font-gallery' && t.id === liveId ? faceByKey(galleryFace) : null
-                        return (
-                        <li key={t.id}>
-                          <Link
-                            className="pnav-tool"
-                            to={t.route}
-                            data-soon={t.soon ? 'true' : undefined}
-                            data-hue={t.hue}
-                            data-row-id={t.id}
-                            data-moment={moment}
-                            data-live={moment && t.id === liveId ? '' : undefined}
-                            aria-describedby={readoutText && t.id === activeId ? 'pnav-readout' : undefined}
-                            aria-current={isHere(t) ? 'page' : undefined}
-                            aria-label={t.soon ? `${t.label} (coming soon)` : t.beta ? `${t.label} (beta)` : undefined}
-                            onClick={onPick}
-                            data-pnav-menuitem
-                          >
-                            <span className="pnav-tool-ico" aria-hidden="true">
-                              <NavIcon id={t.icon} moment={moment} />
-                            </span>
-                            <span className="pnav-tool-label">
-                              {moment === 'font-pair'
-                                // A real space between the words, so textContent stays "Font Pair".
-                                ? <span className="pnav-tool-nm"><span className="w1">Font</span> <span className="w2">Pair</span></span>
-                                : (
-                                  <span
-                                    className="pnav-tool-nm"
-                                    data-face={face ? face.key : undefined}
-                                    style={face ? { fontFamily: face.family, fontWeight: face.weight } : undefined}
-                                  >{t.label}</span>
-                                )}
-                            </span>
-                            {t.mins && <span className="pnav-tool-mins">{t.mins}</span>}
-                            {t.soon && <span className="soon-badge">Soon</span>}
-                            {!t.soon && t.beta && <span className="beta-badge">Beta</span>}
-                            {isHere(t) && (
-                              <span className="pnav-tool-here" aria-hidden="true">
-                                <svg viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7" /></svg>
-                              </span>
-                            )}
-                          </Link>
-                        </li>
-                        )
-                      })}
-                    </ul>
-                  </div>
-                ))}
-              </div>
-            ))}
-          </div>
-
-          <aside className="pnav-editorial" data-pane={section.id}>
-            <div>
-              <p className="pnav-editorial-title">{promo.title}</p>
-              <p className="pnav-editorial-blurb">{promo.blurb}</p>
-            </div>
-            {section.id === 'create' && <ExportPreview />}
-            {section.id === 'discover' && (
-              <div className="pnav-dside">
-                <Suspense fallback={<div className="pnav-dcounts pnav-dcounts--wait" />}>
-                  <DiscoverCounts />
-                </Suspense>
-                <Suspense fallback={<div className="pnav-reco pnav-reco--wait" />}>
-                  <DiscoverRecommended path={path} onPick={onPick} />
-                </Suspense>
-              </div>
-            )}
-            {section.id === 'learn' && (
-              <div className="pnav-dside">
-                <Suspense fallback={<div className="pnav-reco pnav-reco--wait" />}>
-                  <LearnRecommended path={path} onPick={onPick} />
-                </Suspense>
-              </div>
-            )}
-            {section.id === 'create' ? (
-              <button type="button" className="pnav-editorial-cta" onClick={onBrandKit} data-pnav-menuitem>
-                <span>{brandKitLabel || promo.cta}</span>
-                <ArrowRight />
-              </button>
-            ) : (
-              <Link className="pnav-editorial-cta" to={promo.href} onClick={onPick} data-pnav-menuitem>
-                <span>{promo.cta}</span>
-                <ArrowRight />
-              </Link>
-            )}
-          </aside>
-        </div>
-      </div>
-      <div className="pnav-menu-foot">
-        <p className="pnav-menu-foot-note pnav-menu-readout" id="pnav-readout">
-          {readoutText ? <><b>{activeRow.label}</b>{' '}{readoutText}</> : menuFootNote(section)}
-        </p>
-        <Link className="pnav-menu-foot-link" to={section.viewAllHref} onClick={onPick} data-pnav-menuitem>
-          <span>{menuViewAll(section)}</span>
-          <ArrowRight size={12} />
-        </Link>
-      </div>
-    </div>
   )
 }
