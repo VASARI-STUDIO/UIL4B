@@ -324,11 +324,12 @@ for (const size of [PHONE, TABLET, DESKTOP]) {
 const LEGAL = [['Privacy', '/privacy'], ['Terms', '/terms'], ['Credits', '/credits']]
 // Groups: Tools, Project, Explore and Support, plus Legal once it is a column.
 const WIDTHS = [
-  { width: 390, inColumn: false, groups: 4 },
-  { width: 760, inColumn: false, groups: 4 },
-  { width: 761, inColumn: true, groups: 5 },
-  { width: 768, inColumn: true, groups: 5 },
-  { width: 1440, inColumn: true, groups: 5 },
+  // Intended change (cb0272e1b): one more link group, Compare, at every width.
+  { width: 390, inColumn: false, groups: 5 },
+  { width: 760, inColumn: false, groups: 5 },
+  { width: 761, inColumn: true, groups: 6 },
+  { width: 768, inColumn: true, groups: 6 },
+  { width: 1440, inColumn: true, groups: 6 },
 ]
 
 // The home-style footer (the front page, /tools and /mobile) keeps the LEGAL column at every width and has no baseline row of them.

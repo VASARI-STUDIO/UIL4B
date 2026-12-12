@@ -54,7 +54,8 @@ test('390px: the footer links sit in two columns, and there is no curtain on a c
   await footer.scrollIntoViewIfNeeded()
   const m = await footerColumns(page)
   // Legal is a column here: the homepage's baseline row does not repeat it.
-  expect(m.groups, 'the footer link groups changed').toEqual(['Tools', 'This page', 'Explore', 'Support', 'Legal'])
+  // Intended change (cb0272e1b): the footer has a Compare column after Explore.
+  expect(m.groups, 'the footer link groups changed').toEqual(['Tools', 'This page', 'Explore', 'Compare', 'Support', 'Legal'])
   expect(m.columns, 'the footer links are not in two columns').toBe(2)
   await expect(footer.locator('.sp-footer-legal-links'), 'the legal links are repeated in the baseline row').toHaveCount(0)
   for (const name of ['Privacy', 'Terms', 'Credits']) {
