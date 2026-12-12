@@ -48,7 +48,7 @@
 /* What beta MEANS, next to the word, rather than left for the reader to guess.
    A badge with no stated limit is a mood. */
 .bs-page .bs-beta-note,
-.bs-page .bs-about { margin: 0; font-size: 12.5px; line-height: 1.55; color: var(--tl-dim); }
+.bs-page .bs-about { margin: 0; max-width: 60ch; font-size: 12.5px; line-height: 1.55; color: var(--tl-dim); }
 
 /* ── Buttons ──────────────────────────────────────────────────────────────── */
 

@@ -708,6 +708,18 @@ html.bkit-on .tl { --tl-dock-h: 0px; }
   :is(.tl, .tl-sheet-layer) .tl-slider input[type="range"] { height: 44px; }
 }
 
+/* Under 768px, and on a coarse pointer at any width, the 36px square and quiet
+   buttons and the pills keep their drawn size and get a 44px press area: an
+   invisible ::after centred on the control, so the row never moves. The squares
+   sit 8px apart and the pills 5px, so each area ends where the next begins. */
+@media (pointer: coarse), (max-width: 767px) {
+  :is(.tl, .tl-sheet-layer) :is(.tl-btn--square, .tl-btn--quiet, .tl-pill) { position: relative; }
+  :is(.tl, .tl-sheet-layer) :is(.tl-btn--square, .tl-btn--quiet, .tl-pill)::after {
+    content: ""; position: absolute; inset: 50% auto auto 50%;
+    width: max(100%, 44px); height: max(100%, 44px); transform: translate(-50%, -50%);
+  }
+}
+
 /* Reduced motion, in both spellings the app uses: the Settings choice on
    html[data-reduced-motion] and the OS preference, which an explicit in-app
    "false" overrides. The press scale is the only movement here. */

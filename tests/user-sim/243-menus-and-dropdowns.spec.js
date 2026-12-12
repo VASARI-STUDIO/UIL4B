@@ -355,7 +355,7 @@ test.describe('Right-click menu and the dropdown share one row', () => {
     await stop.click({ button: 'right' })
     const menu = page.locator('.v3m.v3m--tints')
     await expect(menu).toBeVisible()
-    await expect(menu.locator('[role="menuitem"]'), 'eleven tint rows').toHaveCount(11)
+    await expect(menu.locator('[role="menuitem"]'), 'eleven tint rows and one Upgrade to Pro row').toHaveCount(12)
     const r = await menu.locator('[role="menuitem"]').first().evaluate((el) => {
       const cs = getComputedStyle(el)
       return { shared: el.classList.contains('v3m-i'), compact: el.classList.contains('v3m-i--compact'), h: el.offsetHeight, size: cs.fontSize, weight: cs.fontWeight }

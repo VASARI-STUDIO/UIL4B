@@ -328,6 +328,9 @@ html[data-theme="light"] .pjv.pjv {
   .pjv-exact .pjv-tb { min-height: 44px; }
   .pjv-xl { margin-top: 12px; }
   .pjv-exact .pjv-go { display: none; }
+  /* Clear of the phone tab bar fixed at the foot. On a short screen that bar scrolls with the
+     page and --tabbar-h is 0, so the same line serves both. */
+  html.has-tabbar .pjv-bar { bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom)); padding-bottom: 16px; }
 }
 @media (min-width: 768px) { .pjv-rphone, .pjv-xbar { display: none; } }
 

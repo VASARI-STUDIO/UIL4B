@@ -154,6 +154,22 @@ class El {
     return false
   }
 
+  /** Document order, as the DOM reports it: the bits the hook reads are 4
+   *  (other follows this) and 2 (other precedes this). Ancestors are not
+   *  modelled; the hook only compares controls and a scrolling pane. */
+  compareDocumentPosition(other) {
+    if (other === this) return 0
+    const order = []
+    const walk = (n) => { order.push(n); for (const c of n.children) walk(c) }
+    let root = this
+    while (root.parentElement) root = root.parentElement
+    walk(root)
+    const mine = order.indexOf(this)
+    const theirs = order.indexOf(other)
+    if (mine < 0 || theirs < 0) return 1 // DOCUMENT_POSITION_DISCONNECTED
+    return theirs > mine ? 4 : 2
+  }
+
   // The Tab trap skips controls under an inert ancestor. Only the `[inert]`
   // attribute selector is modelled.
   closest(selector) {
@@ -319,6 +335,7 @@ const loadHook = (dom) => {
   const sandbox = {
     console,
     document: dom.document,
+    Node: { DOCUMENT_POSITION_PRECEDING: 2, DOCUMENT_POSITION_FOLLOWING: 4 },
     assert,
     useRef: (init) => {
       const i = inst.refCursor++

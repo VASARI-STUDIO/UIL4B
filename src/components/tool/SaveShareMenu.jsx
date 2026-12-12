@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import SaveRefusal from '../SaveRefusal'
+import { useCloseOnBack } from '../../hooks/useCloseOnBack'
 // The base menu rules (.plb-menu, .plb-menu-item, ...) and the floating-panel
 // rules this menu sits in.
 import '../../styles/deferred/colour.css'
@@ -51,6 +52,9 @@ export default function SaveShareMenu({
   const inputRef = useRef(null)
   const closeRef = useRef(onClose)
   useEffect(() => { closeRef.current = onClose })
+  // Mounted only while open. Below sheetBelow it is a bottom sheet, and Back closes it.
+  const asSheet = typeof window.matchMedia === 'function' && window.matchMedia(`(max-width: ${sheetBelow - 1}px)`).matches
+  useCloseOnBack(asSheet, () => closeRef.current?.('back'))
 
   // In on open, back out on close (WCAG 2.4.3). The opener is whatever held
   // focus as the menu mounted: the toolbar button that was pressed.
