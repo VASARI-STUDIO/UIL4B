@@ -295,6 +295,30 @@
 :is(.tl, .tl-sheet-layer) .tl-btn--square,
 :is(.tl, .tl-sheet-layer) .tl-btn--back { border-color: transparent; background: var(--v3-l2); }
 :is(.tl, .tl-sheet-layer) .tl-btn--square { width: 36px; padding: 0; }
+/* Visible name for an icon-only control: on hover (a pointer) and keyboard focus. */
+:is(.tl, .tl-sheet-layer) .tl-btn[data-tip] { position: relative; }
+:is(.tl, .tl-sheet-layer) .tl-btn[data-tip]::after {
+  content: attr(data-tip);
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 5;
+  padding: 5px 9px;
+  border-radius: 8px;
+  background: var(--v3-ink, #1a1a1a);
+  color: var(--v3-on-ink, #fff);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.2;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 150ms ease;
+}
+:is(.tl, .tl-sheet-layer) .tl-btn[data-tip]:focus-visible::after { opacity: 1; }
+@media (hover: hover) {
+  :is(.tl, .tl-sheet-layer) .tl-btn[data-tip]:hover::after { opacity: 1; }
+}
 /* The one primary: the ink pill. Rest --v3-ink, hover --v3-ink-hover, label
    --v3-on-ink, the pairing the shell's Upgrade uses. */
 :is(.tl, .tl-sheet-layer) .tl-btn--accent {
