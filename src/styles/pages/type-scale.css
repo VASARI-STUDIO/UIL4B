@@ -633,8 +633,13 @@ html[data-reduced-motion="true"] .tsc-page .tsc-tuning-caret { transition: none;
 /* ── The docked bar and the Code drawer (from 768) ────────────────────────────
    One bar at the foot of the page: Code and the save line on the left, Save to
    a project on the right. Code opens a drawer that sits on the bar. */
+/* Fixed rather than sticky: a sticky bar is held inside the tool's own box, so
+   the About block under the tool carried it off the screen at the end of the
+   page. Fixed keeps Save in reach wherever the page is scrolled; the room it
+   covers is given back below. */
 .tsc-page .tsc-dock {
-  position: sticky;
+  position: fixed;
+  inset-inline: 0;
   bottom: 0;
   z-index: 6;
   display: flex;
@@ -642,11 +647,13 @@ html[data-reduced-motion="true"] .tsc-page .tsc-tuning-caret { transition: none;
   justify-content: space-between;
   gap: 16px;
   min-height: 64px;
-  margin: var(--tl-gap) calc(-1 * clamp(12px, 2vw, 20px)) calc(-1 * clamp(12px, 2vw, 20px));
+  margin: 0;
   padding: 8px clamp(12px, 2vw, 20px);
   background: var(--tl-card);
   border-top: 1px solid var(--tl-hair);
 }
+/* The bar is out of the flow: keep its 64px clear at the foot of the page. */
+body:has(.tsc-page .tsc-dock) { padding-bottom: 64px; }
 .tsc-page .tsc-dock-l { display: flex; align-items: center; gap: 16px; min-width: 0; }
 .tsc-page .tsc-dock-status { margin: 0; font-size: max(var(--fs-caption), 13px); line-height: 1.4; color: var(--tl-dim); }
 .tsc-page .tsc-code-btn[aria-expanded="true"] { background: var(--tl-wash-2); color: var(--tl-ink); }
