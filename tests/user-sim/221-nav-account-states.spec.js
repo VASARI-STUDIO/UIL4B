@@ -82,6 +82,8 @@ async function openAccount(page, size) {
     await page.locator('.pnav-tab', { hasText: 'You' }).click()
     const scope = page.locator('#pnav-sheet-account')
     await expect(scope).toBeVisible()
+    // The sheet slides in from the right (240ms) and sits off screen until it lands; wait for finite animations only.
+    await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => Number.isFinite(a.effect.getComputedTiming().endTime)).map((a) => a.finished.catch(() => {}))))
     return scope
   }
   await page.getByRole('button', { name: 'Account and settings' }).click()
