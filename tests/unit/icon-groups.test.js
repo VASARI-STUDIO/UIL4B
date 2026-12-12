@@ -126,14 +126,14 @@ test('every group icon exists in its pack (recorded snapshot of the real glyph d
 
 // The groups added from handover/specs/icon-group-use-cases-2026-11-06.md, with the label each shows.
 const ADDED_GROUPS = {
-  dashboard: 'Dashboard & analytics',
-  'app-navigation': 'App navigation',
-  code: 'Code & terminal',
-  portfolio: 'Portfolio & creative',
-  events: 'Events & tickets',
-  'tech-brands': 'Tech brands',
-  'payment-brands': 'Payments & crypto',
-  'developer-tools': 'Languages & frameworks',
+  dashboard: 'Charts and dashboards',
+  'app-navigation': 'Tab bars and menus',
+  code: 'Code and terminal',
+  portfolio: 'Creative portfolio',
+  events: 'Events and tickets',
+  'tech-brands': 'Tech logos',
+  'payment-brands': 'Payment and crypto logos',
+  'developer-tools': 'Languages and frameworks',
 }
 const BRAND_GROUPS = ['tech-brands', 'payment-brands', 'developer-tools']
 

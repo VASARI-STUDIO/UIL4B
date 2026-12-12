@@ -45,10 +45,14 @@ test.describe('library filter multi-select', () => {
     await expect.poll(() => cardCount(page), { timeout: 10000 }).toBeGreaterThan(10)
   })
 
-  test('a plain click still replaces the selection', async ({ page }) => {
+  // 9a935de7e: the gesture changed. A plain press toggles a type on or off (shift-click could not be
+  // done on touch). This was "a plain click still replaces the selection".
+  test('a plain press adds a second type, and pressing a lit one takes it off', async ({ page }) => {
     await pill(page, 'Linear').click()
     expect(await pressed(page)).toEqual(['Linear'])
     await pill(page, 'Radial').click()
+    expect(await pressed(page)).toEqual(['Linear', 'Radial'])
+    await pill(page, 'Linear').click()
     expect(await pressed(page)).toEqual(['Radial'])
   })
 
@@ -83,12 +87,12 @@ test.describe('library filter multi-select', () => {
     await page.keyboard.press('Shift+Enter')
     expect(await pressed(page)).toEqual(['Linear', 'Radial'])
 
-    // …and without the modifier the same key still replaces, so the modifier is
-    // doing the work rather than the tray having silently become multi-select
-    // for every activation.
+    // 9a935de7e: the modifier no longer matters. Plain Enter toggles too, so a keyboard needs no chord.
     await pill(page, 'Conic').focus()
     await page.keyboard.press('Enter')
-    expect(await pressed(page)).toEqual(['Conic'])
+    expect(await pressed(page)).toEqual(['Linear', 'Radial', 'Conic'])
+    await page.keyboard.press('Enter')
+    expect(await pressed(page)).toEqual(['Linear', 'Radial'])
   })
 
   test('the sliding indicator steps aside once it cannot point at the selection', async ({ page }) => {
@@ -136,11 +140,14 @@ test.describe('library filter multi-select', () => {
     expect(await bgOf('Linear')).not.toBe(offBg)
   })
 
-  test('the tray tells assistive technology it is multi-select, and how', async ({ page }) => {
-    // The hint is in the group's accessible name; the visible copy of it is
-    // aria-hidden so a screen reader hears the words once, not twice.
-    await expect(page.locator(TRAY)).toHaveAttribute('aria-label', /Shift-click/)
-    await expect(page.locator(`${TRAY} .lbry-filter-hint`)).toHaveAttribute('aria-hidden', 'true')
+  test('the tray is announced as toggle buttons, with no modifier-key hint', async ({ page }) => {
+    // 9a935de7e retired the "Shift-click" hint: every chip is a toggle button (aria-pressed), which is
+    // how a screen reader hears that several can be on, and no modifier key is named anywhere.
+    await expect(page.locator(TRAY)).not.toHaveAttribute('aria-label', /shift/i)
+    await expect(page.locator(`${TRAY} .lbry-filter-hint`)).toHaveCount(0)
+    await expect(pill(page, 'Linear')).toHaveAttribute('aria-pressed', 'false')
+    await pill(page, 'Linear').click()
+    await expect(pill(page, 'Linear')).toHaveAttribute('aria-pressed', 'true')
   })
 
   // The other trays on this page and elsewhere did not opt in, and must be
