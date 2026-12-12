@@ -423,18 +423,29 @@ function AppHeader() {
     const placeBridge = (panel) => {
       const bridge = bridgeRef.current
       if (!bridge) return
-      // Wide screens centre the panel away from its trigger, so the bridge spans from the trigger's
-      // left or the panel's left (whichever is further left) to the right-most of the two, and runs
-      // from the trigger's bottom to 2px into the panel: any path from trigger to row stays inside it.
-      const p = panel.getBoundingClientRect()
+      // Wide screens centre the panel away from its trigger. One element covers the strip under the bar
+      // (from the trigger's or the panel's left to the right-most of the two) and, when the trigger sits
+      // left of the panel, a wedge from the trigger down to the panel's left edge, so a diagonal path
+      // from the trigger to a row never crosses page content. clip-path trims the box to that union, so
+      // the page beside it stays clickable. The panel's box comes from its offsets, not
+      // getBoundingClientRect, so the entrance animation does not skew it.
+      const pl = panel.offsetLeft
+      const pt = panel.offsetTop
+      const pb = pt + panel.offsetHeight
       const t = triggerRefs.current[open]?.getBoundingClientRect()
-      const left = t ? Math.min(t.left, p.left) : p.left
-      const right = t ? Math.max(t.right, p.right) : p.right
-      const top = t ? Math.min(t.bottom, p.top - 12) : p.top - 12
+      const left = t ? Math.min(t.left, pl) : pl
+      const right = t ? Math.max(t.right, pl + panel.offsetWidth) : pl + panel.offsetWidth
+      const top = t ? Math.min(t.bottom, pt - 12) : pt - 12
+      const strip = Math.max(12, pt + 2 - top)
+      const wedge = !!t && t.left < pl
+      const width = right - left
+      const height = wedge ? pb - top : strip
+      const xp = pl + 2 - left
       bridge.style.left = `${left}px`
-      bridge.style.width = `${right - left}px`
+      bridge.style.width = `${width}px`
       bridge.style.top = `${top}px`
-      bridge.style.height = `${Math.max(12, p.top + 2 - top)}px`
+      bridge.style.height = `${height}px`
+      bridge.style.clipPath = wedge ? `polygon(0px 0px, ${width}px 0px, ${width}px ${strip}px, ${xp}px ${strip}px, ${xp}px ${height}px)` : ''
     }
     place()
     window.addEventListener('resize', place)
