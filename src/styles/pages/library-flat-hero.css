@@ -174,8 +174,11 @@
    The title row and the tools under it were two stacked cards, each with its own
    edge. They now share one surface: the masthead loses its bottom radius and
    border, the toolbar its top radius, and a single hairline divides the two rows.
-   Only where the toolbar follows the masthead (Palette, Gradient, Icons). */
+   Only where the toolbar follows the masthead (Palette, Gradient, Icons). While the
+   phone peek holds the toolbar's place its spacer sits between the two, so the
+   rule matches the spacer too, or the masthead's 12px margin comes back. */
 .lib-surface.lib-surface.lib-surface.lib-surface .dgh-hero.dgh-hero:has(+ .lbry-toolbar),
+.lib-surface.lib-surface.lib-surface.lib-surface .dgh-hero.dgh-hero:has(+ .lbry-toolbar-spacer),
 .lib-surface.lib-surface.lib-surface.lib-surface .dgh-hero.dgh-hero:has(~ [role="tabpanel"]:not([hidden]) .ig-toolbar) {
   margin-bottom: 0;
   border-color: transparent;
