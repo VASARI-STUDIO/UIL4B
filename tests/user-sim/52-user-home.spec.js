@@ -407,6 +407,9 @@ test.describe('the kit sheet is read off the newest project', () => {
     watch(page, 'a designer giving a project its own icon')
     await signIn(page, { plan: 'free', projects: [complete()] })
     await go(page, '/projects/p-done')
+    // The project page shows its own "Opening your project..." while auth and the list resolve; on a slow runner that was
+    // measured as the whole route. Wait it out here, not in ready(): 123 and 133 assert that very state.
+    await expect(page.locator('.pjv-load')).toHaveCount(0)
     await expectRendered(page, '/projects/p-done')
 
     const picker = page.getByRole('group', { name: 'Icon for Violet Lime' })

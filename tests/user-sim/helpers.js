@@ -1082,9 +1082,6 @@ export async function ready(page, what) {
         && !document.getElementById('boot-shell')
         && !document.querySelector('.page-loading')
         && !document.querySelector('.typ-loading > .fg-loader')
-        // The project page's own "Opening your project…" (ProjectDetail.jsx:170, 21 characters) shows while auth and the
-        // project list resolve; CI measured it as the whole route (52-user-home:406), so it is a loading state, not a page.
-        && !document.querySelector('.pjv-load')
       window.__uilReadyFrames = clear ? (window.__uilReadyFrames || 0) + 1 : 0
       return window.__uilReadyFrames >= frames
     }, READY_FRAMES, { polling: 'raf', timeout: READY_BACKSTOP_MS })

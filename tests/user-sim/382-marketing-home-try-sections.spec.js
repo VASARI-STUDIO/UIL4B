@@ -309,9 +309,15 @@ for (const [width, height] of [[1440, 900], [390, 844]]) {
         // the settle is right to run. So the click to wheel-rest time is measured, and the scenario is
         // tried again until the wheel rested well inside the hold, or the test says the premise never held.
         const CLICK_HOLD_MS = 900
+        // The hold is a wall-clock 900ms from the click, so the WHOLE reading (wheel, rest, and the stillness wait that
+        // finds where the name click's own scroll stopped) must finish inside it, with room to spare. It used to gate
+        // only the wheel's rest (650ms) and then wait 300ms more, which on a slow CI runner ran past the hold: the
+        // settle then (rightly) ate the page onto tool 1. Read inside the loop and retry until it all fit.
+        const READ_BY_MS = CLICK_HOLD_MS - 80
         let rested = 0
+        let at = 0
         let took = Infinity
-        for (let attempt = 0; attempt < 3 && took > CLICK_HOLD_MS - 250; attempt++) {
+        for (let attempt = 0; attempt < 5 && took > READ_BY_MS; attempt++) {
           await arrive(page, 0)
           await aim(page, 1, 130)
           const clickedAt = await page.evaluate(() => performance.now())
@@ -319,14 +325,12 @@ for (const [width, height] of [[1440, 900], [390, 844]]) {
           if (withClick) await page.locator('#ht-n-1').evaluate((el) => el.click())
           const target = Math.round((await spotY(page, 1, wide)) - 60)
           rested = await wheelToRest(page, target - (await scrollNow(page)), 'the page after the wheel')
+          // Not for the control: there the settle itself moves the page inside that wait, and the wheel's own
+          // resting place is the position to check.
+          at = withClick ? await unmoving(page, 150) : rested
           took = withClick ? (await page.evaluate(() => performance.now())) - clickedAt : 0
         }
-        expect(took, 'the wheel came to rest while the name click still held the settle off').toBeLessThan(CLICK_HOLD_MS - 250)
-        // The name click's own smooth scroll can still be landing when the wheel rests; read the page
-        // only once it has not moved for 300ms, so `stays` compares against where it really stopped.
-        // Not for the control: there the settle itself moves the page inside that wait, and the
-        // wheel's own resting place is the position to check.
-        const at = withClick ? await unmoving(page, 300) : rested
+        expect(took, 'the wheel and the reading both finished while the name click still held the settle off').toBeLessThan(READ_BY_MS)
         const off = Math.abs((await spotY(page, 1, wide)) - at)
         expect(off, withClick
           ? 'the page ended on tool 1\'s spot: the settle eased it there while a name click was on its way (the wheel aims 60px short)'
