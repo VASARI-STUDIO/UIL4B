@@ -107,18 +107,18 @@ const readTabs = (page) => page.locator('.pnav-tab').evaluateAll((tabs) => tabs.
 const looksSelected = (t) => t.weight >= 560 || t.bar
 const selectedLabels = (tabs) => tabs.filter(looksSelected).map((t) => t.label)
 
-// Every mega menu row as the eye reads it.
-const readRows = (page) => page.locator('#pnav-mega .pnav-tool').evaluateAll((rows) => rows.map((el) => {
+// Every mega menu row as the eye reads it. The index menu draws no tile, bar or check: the current page
+// is aria-current plus a 2px underline on the name, a hover is a 1px underline, and the row the pointer or
+// focus is on goes live (data-live) and drives the stage.
+const readRows = (page) => page.locator('#pnav-mega .mx-row').evaluateAll((rows) => rows.map((el) => {
   const cs = getComputedStyle(el)
+  const nm = getComputedStyle(el.querySelector('.mx-nm'))
   return {
     id: el.getAttribute('data-row-id'),
     tile: cs.backgroundColor,
-    bar: cs.boxShadow !== 'none',
-    // Any coloured edge: a left border, an inset-shadow bar or a painted image.
-    edge: parseFloat(cs.borderLeftWidth) > 0 || cs.boxShadow !== 'none' || cs.backgroundImage !== 'none',
-    weight: Number(getComputedStyle(el.querySelector('.pnav-tool-label')).fontWeight),
-    check: !!el.querySelector('.pnav-tool-here'),
+    underline: nm.textDecorationLine.includes('underline') ? nm.textDecorationThickness : 'none',
     current: el.getAttribute('aria-current'),
+    live: el.hasAttribute('data-live'),
     focused: el.matches(':focus'),
   }
 }))
@@ -128,13 +128,13 @@ async function openCreateMenu(page, size) {
   if (size.touch) await trigger.tap()
   else await trigger.click()
   await expect(page.locator('#pnav-mega')).toBeVisible()
-  await expect(page.locator('#pnav-mega .pnav-tool').first()).toBeVisible()
+  await expect(page.locator('#pnav-mega .mx-row').first()).toBeVisible()
   // Let the panel's own entrance finish before anything is read from it.
   await page.waitForTimeout(450)
   return trigger
 }
 
-// ── a71a40fbd9: the desktop Create menu ──────────────────────────────────────
+// ── the desktop Create menu ──────────────────────────────────────────────────
 for (const size of [TABLET, DESKTOP]) {
   for (const theme of THEMES) {
     test.describe(`Create menu rows at ${size.name}, ${theme}`, () => {
@@ -143,11 +143,12 @@ for (const size of [TABLET, DESKTOP]) {
         const trigger = await openCreateMenu(page, size)
         const rows = await readRows(page)
         expect(rows.length, 'the menu lists its rows').toBeGreaterThan(5)
-        expect(rows.map((r) => r.id), 'POSITIVE CONTROL: Palette is the first row').toContain('palette')
+        expect(rows.map((r) => r.id), 'POSITIVE CONTROL: Palette is a row').toContain('palette')
         for (const row of rows) {
           expect(alpha(row.tile), `${row.id} has a tile behind it`).toBe(0)
-          expect(row.bar, `${row.id} has the current-page bar`).toBe(false)
+          expect(row.underline, `${row.id} is underlined as the current page`).toBe('none')
           expect(row.current, `${row.id} is marked as the current page`).toBeNull()
+          expect(row.live, `${row.id} is live before anything points at it`).toBe(false)
           expect(row.focused, `${row.id} holds focus`).toBe(false)
         }
         // Not roving focus and not autofocus: focus never left the trigger.
@@ -162,10 +163,9 @@ for (const size of [TABLET, DESKTOP]) {
         await trigger.focus()
         await page.keyboard.press('ArrowDown')
         await expect.poll(async () => (await readRows(page)).filter((r) => r.focused).map((r) => r.id)).toEqual(['palette'])
-        // The tile fades in on a transition, so wait for it rather than read one frame.
-        await expect.poll(async () => (await readRows(page)).filter((r) => alpha(r.tile) > 0).map((r) => r.id),
-          { message: 'only the row focus is on is lit' }).toEqual(['palette'])
-        expect(await page.locator('#pnav-mega .pnav-tool[data-row-id="palette"]').evaluate((el) => el.matches(':focus-visible')),
+        await expect.poll(async () => (await readRows(page)).filter((r) => r.live).map((r) => r.id),
+          { message: 'only the row focus is on is live' }).toEqual(['palette'])
+        expect(await page.locator('#pnav-mega .mx-row[data-row-id="palette"]').evaluate((el) => el.matches(':focus-visible')),
           'the ring is keyboard focus-visible').toBe(true)
         await shot(page, `menu-create-keyboard-${size.tag}-${theme}`)
         await ctx.close()
@@ -180,9 +180,11 @@ test.describe('Create menu rows with a pointer, 1440', () => {
       const { ctx, page } = await openPage(browser, DESKTOP, theme, null, '/discover')
       await openCreateMenu(page, DESKTOP)
       expect(await page.evaluate(() => matchMedia('(hover: hover)').matches), 'this context can hover').toBe(true)
-      const target = page.locator('#pnav-mega .pnav-tool[data-row-id="gradient"]')
+      const target = page.locator('#pnav-mega .mx-row[data-row-id="gradient"]')
       await target.hover()
-      await expect.poll(async () => (await readRows(page)).filter((r) => alpha(r.tile) > 0).map((r) => r.id)).toEqual(['gradient'])
+      await expect.poll(async () => (await readRows(page)).filter((r) => r.live).map((r) => r.id)).toEqual(['gradient'])
+      await expect.poll(async () => (await readRows(page)).find((r) => r.id === 'gradient').underline,
+        { message: 'a hovered row is underlined' }).toBe('1px')
       await ctx.close()
     })
   }
@@ -196,13 +198,10 @@ for (const size of [TABLET, DESKTOP]) {
       const rows = await readRows(page)
       expect(rows.filter((r) => r.current === 'page').map((r) => r.id), 'one row is the current page').toEqual(['palette'])
       const here = rows.find((r) => r.id === 'palette')
-      // The current row is told apart by weight and a check, never by an edge.
-      expect(here.edge, 'the current row has a coloured left edge, bar or image').toBe(false)
-      expect(here.check, 'the current row shows its check').toBe(true)
+      // The current row is told apart by a 2px underline on its name, never by a tile.
+      expect(here.underline, 'the current row is underlined 2px').toBe('2px')
       for (const row of rows.filter((r) => r.id !== 'palette')) {
-        expect(row.edge, `${row.id} has a coloured edge`).toBe(false)
-        expect(row.check, `${row.id} shows a check`).toBe(false)
-        expect(row.weight, `${row.id} is as heavy as the current row`).toBeLessThan(here.weight)
+        expect(row.underline, `${row.id} is underlined like the current row`).toBe('none')
         expect(alpha(row.tile), `${row.id} has a tile`).toBe(0)
       }
       await shot(page, `menu-create-on-palette-${size.tag}-${who ? 'in' : 'out'}`)
@@ -211,26 +210,22 @@ for (const size of [TABLET, DESKTOP]) {
   }
 }
 
-// The current row and a hovered row look different: the hover is a light tile on a
-// lighter label with no check; the current row holds a stronger tile (9% against the
-// hover's lighter wash) on a heavier label, with a check.
+// The current row and a hovered row look different: the current page holds a 2px underline at rest; the
+// hover is a lighter 1px underline and takes the stage.
 for (const theme of THEMES) {
   test(`the current row and a hovered row are told apart, 1440, ${theme}`, async ({ browser }) => {
     const { ctx, page } = await openPage(browser, DESKTOP, theme, null, '/create/palette')
     await openCreateMenu(page, DESKTOP)
-    await page.locator('#pnav-mega .pnav-tool[data-row-id="gradient"]').hover()
-    await expect.poll(async () => alpha((await readRows(page)).find((r) => r.id === 'gradient').tile)).toBeGreaterThan(0)
+    await page.locator('#pnav-mega .mx-row[data-row-id="gradient"]').hover()
+    await expect.poll(async () => (await readRows(page)).find((r) => r.id === 'gradient').underline).toBe('1px')
     const rows = await readRows(page)
     const here = rows.find((r) => r.id === 'palette')
     const hovered = rows.find((r) => r.id === 'gradient')
     expect(here.current, 'the current row keeps aria-current').toBe('page')
     expect(hovered.current, 'the hovered row is not the current page').toBeNull()
-    expect(alpha(here.tile), 'the current row holds a fill at rest').toBeGreaterThan(0)
-    expect(alpha(here.tile), 'the current fill is stronger than a hover wash').toBeGreaterThan(alpha(hovered.tile))
-    expect(here.edge, 'the current row has a coloured edge').toBe(false)
-    expect(hovered.edge, 'the hovered row has a coloured edge').toBe(false)
-    expect(here.weight, 'the current label is heavier than the hovered one').toBeGreaterThan(hovered.weight)
-    expect([here.check, hovered.check], 'only the current row is checked').toEqual([true, false])
+    expect(here.underline, 'the current underline is heavier than the hover one').toBe('2px')
+    expect(hovered.live, 'the hovered row is live').toBe(true)
+    expect(alpha(here.tile) + alpha(hovered.tile), 'a tile is drawn behind a row').toBe(0)
     await shot(page, `menu-create-current-vs-hover-1440-${theme}`)
     await ctx.close()
   })
@@ -258,7 +253,7 @@ for (const theme of THEMES) {
         expect(tabs.filter((t) => t.current === 'page').map((t) => t.label)).toEqual(['Create'])
         await shot(page, `sheet-create-from-dashboard-390-${theme}-${who ? 'in' : 'out'}`)
 
-        await page.getByRole('button', { name: 'Close menu' }).tap()
+        await page.locator('.mx-close').tap()
         await expect(page.locator('.pnav-sheet')).toBeHidden()
         const after = await readTabs(page)
         expect(after.filter((t) => t.current === 'page').map((t) => t.label), 'the route\'s tab is current again').toEqual(['Dashboard'])
@@ -271,7 +266,7 @@ for (const theme of THEMES) {
         await page.locator('.pnav-tab', { hasText: 'Create' }).tap()
         await expect(page.locator('.pnav-sheet')).toBeVisible()
         await page.waitForTimeout(450)
-        const rows = await page.locator('.pnav-sheet .pnav-acc-link, .pnav-sheet .pnav-sheet-row').evaluateAll((els) => els.map((el) => ({
+        const rows = await page.locator('.pnav-sheet .mx-sh-row').evaluateAll((els) => els.map((el) => ({
           text: el.textContent.trim(),
           tile: getComputedStyle(el).backgroundColor,
           current: el.getAttribute('aria-current'),
