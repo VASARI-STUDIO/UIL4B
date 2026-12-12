@@ -1,7 +1,7 @@
 /* The "About" block under a tool (components/ToolAbout.jsx). Plain text on the page
    ground: a hairline above, one reading column, no cards or fills. Below the fold,
    and mounted only once the tool has, so it cannot move anything above it. */
-.tool-about{padding:48px var(--page-inline) 64px;border-top:1px solid var(--border);display:grid;gap:40px;grid-template-columns:minmax(0,1fr);color:var(--t1)}
+.tool-about{margin-inline:var(--page-inline);padding:48px 0 64px;border-top:1px solid var(--border);display:grid;gap:40px;grid-template-columns:minmax(0,1fr);color:var(--t1)}
 .tool-about section,.tool-about nav{max-width:68ch}
 .tool-about h2{margin:0 0 16px;font-size:var(--fs-h3,20px);line-height:1.2;font-weight:650;color:var(--t0)}
 .tool-about h3{margin:0 0 6px;font-size:var(--fs-body,15px);line-height:1.4;font-weight:600;color:var(--t0)}
@@ -12,4 +12,4 @@
 .tool-about a{color:var(--link);text-underline-offset:3px}
 .tool-about a:focus-visible{outline:2px solid var(--link);outline-offset:2px;border-radius:2px}
 @media (hover:hover){.tool-about a:hover{color:var(--link-hover)}}
-@media (max-width:640px){.tool-about{padding:32px var(--page-inline) 120px}}
+@media (max-width:640px){.tool-about{padding:32px 0 120px}}
