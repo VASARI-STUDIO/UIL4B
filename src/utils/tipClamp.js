@@ -64,7 +64,9 @@ export function clampTip(el) {
   const limit = floor() - EDGE
   if (top + TIP_H > limit) {
     // Beside the control: slide up. Below it: sit above the control instead.
-    dy = beside ? limit - (top + TIP_H) : -(r.height + GAP * 2 + TIP_H)
+    // A trigger inside the dock itself: sit above the dock's top edge, not just above the control.
+    const inDock = r.bottom > limit + EDGE
+    dy = beside ? limit - (top + TIP_H) : inDock ? limit - GAP - TIP_H - top : -(r.height + GAP * 2 + TIP_H)
   }
   el.style.setProperty('--tip-dx', `${Math.round(dx)}px`)
   el.style.setProperty('--tip-dy', `${Math.round(dy)}px`)
