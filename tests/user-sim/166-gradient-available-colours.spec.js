@@ -56,7 +56,9 @@ const NEEDS = 'Needs a palette with two or more colours'
 const seed = (page, { colors, tints, activeIdx = 0, gradient } = {}) => page.addInitScript((d) => {
   const design = { palette: { base: d.colors[0] || '#0051FF', harmony: 'auto', extraColors: [], activeIdx: d.activeIdx, colors: d.colors } }
   if (d.tints) design.tints = d.tints
-  if (d.gradient) design.gradient = d.gradient
+  // With no gradient of its own the page now starts from the project palette (76d8b6b28), so these
+  // tests, which are about the palette row and not the first visit, keep a stock gradient of their own.
+  design.gradient = d.gradient || { type: 'linear', angle: 160, space: 'oklch', source: 'own', stops: ['#0A0F2C', '#27348B', '#6E6BFF'].map((color, i) => ({ color, position: [0, 50, 100][i] })) }
   localStorage.setItem('vs-current-design', JSON.stringify(design))
 }, { colors, tints, activeIdx, gradient })
 

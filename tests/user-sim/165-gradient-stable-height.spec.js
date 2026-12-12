@@ -154,6 +154,9 @@ const withFullPalette = (page) => page.addInitScript(([colors, scale]) => {
   localStorage.setItem('vs-current-design', JSON.stringify({
     palette: { base: colors[0], harmony: 'auto', extraColors: [], activeIdx: 0, colors },
     tints: { from: colors[0], scale },
+    // The page starts from the project palette when there is no gradient (76d8b6b28); these tests
+    // are about the palette row, so they keep a stock gradient whose stops are no palette colour.
+    gradient: { type: 'linear', angle: 160, space: 'oklch', source: 'own', stops: [{ color: '#0A0F2C', position: 0 }, { color: '#27348B', position: 50 }, { color: '#6E6BFF', position: 100 }] },
   }))
 }, [THIRTEEN, RAMP])
 /** A twelve-stop gradient whose stop n holds palette colour n, saved as the project's gradient. */
