@@ -33,6 +33,7 @@ import {
   unsupportedFor,
 } from '../utils/meshFormats'
 import '../styles/pages/model-converter.css'
+import { sampleModelFile } from '../utils/sampleModel'
 
 // ── /create/3d-converter ────────────────────────────────────────────────────────
 //
@@ -533,7 +534,7 @@ export default function ModelConverter({ toast }) {
               icon={blenderOn ? 'check-circle' : 'sliders-horizontal'}
               className="v3d-preset"
               aria-pressed={blenderOn}
-              title="Blender preset: GLB, smooth normals, one object per part"
+              data-tip="Sets GLB, smooth normals and one object per part, for Blender"
               onClick={applyBlender}
               disabled={!!busy}
             >
@@ -593,6 +594,9 @@ export default function ModelConverter({ toast }) {
                 </details>
                 <button type="button" className="v3d-btn" onClick={(e) => { e.stopPropagation(); choose() }}>
                   Choose a file
+                </button>
+                <button type="button" className="v3d-btn v3d-btn--sample" onClick={(e) => { e.stopPropagation(); onFiles([sampleModelFile()]) }}>
+                  Try a sample
                 </button>
               </div>
             )}
@@ -728,7 +732,7 @@ export default function ModelConverter({ toast }) {
               </>
             ) : (
               <>
-                <p className="v3d-limit" data-fact="limit">{describeSizeLimit()}</p>
+                <p className="v3d-limit" data-fact="limit">Up to {describeSizeLimit()}</p>
                 {/* The spec sheet is for the few who ask; the choice below comes first. */}
                 <details className="v3d-specs">
                   <summary>Format details</summary>
@@ -797,8 +801,8 @@ export default function ModelConverter({ toast }) {
                           {/* "GLB, compressed" sets its qualifier under the
                               name, so a third of the panel still holds it. */}
                           <span className="v3d-out-l">
-                            {f.label.split(/,\s*/)[0]}
-                            {f.label.includes(',') && <span className="v3d-out-sub">{f.label.split(/,\s*/)[1]}</span>}
+                            {f.id === 'glb-meshopt' ? 'Compressed GLB' : f.label.split(/,\s*/)[0]}
+                            {f.label.includes(',') && f.id !== 'glb-meshopt' && <span className="v3d-out-sub">{f.label.split(/,\s*/)[1]}</span>}
                           </span>
                         </label>
                       )

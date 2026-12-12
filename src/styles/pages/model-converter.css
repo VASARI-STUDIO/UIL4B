@@ -523,7 +523,7 @@
 
 .v3d .v3d-out.is-off .v3d-out-dot { border-color: var(--tl-line); }
 
-.v3d .v3d-out-l { display: grid; min-width: 0; font-size: 13px; font-weight: 560; line-height: 1.2; color: var(--tl-ink); pointer-events: none; }
+.v3d .v3d-out-l { display: grid; min-width: 0; font-size: 13px; font-weight: 560; line-height: 1.2; color: var(--tl-ink); pointer-events: none; white-space: nowrap; }
 
 .v3d .v3d-out-sub { font-size: 13px; font-weight: 450; color: var(--tl-dim); }
 
@@ -629,3 +629,4 @@
   .v3d .tl-dock .v3d-actions .v3d-btn { min-height: 44px; }
   .v3d .tl-dock .v3d-actions .v3d-btn--primary { flex: 1 1 auto; min-width: 0; }
 }
+.v3d .v3d-btn--sample { margin-top: 8px; }
