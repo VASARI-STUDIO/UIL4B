@@ -1012,8 +1012,8 @@ html[data-reduced-motion="true"] .fg-page :is(.fg-view-btn, .fg-sheet-pill, .fg-
   background: color-mix(in srgb, var(--fg-ink) 8%, transparent);
   border: 0;
   border-radius: 999px;
-  opacity: 0;
-  pointer-events: none;
+  opacity: 1;
+  pointer-events: auto;
   cursor: pointer;
   transition: opacity 150ms var(--fg-ease), background-color 150ms ease;
 }
@@ -1178,4 +1178,28 @@ html[data-reduced-motion="true"] .fg-more-proj-caret { transition: none; }
 /* Touch and phone widths have no hover to open a band: Copy CSS is on every row. */
 @media (hover: none), (max-width: 767px) {
   .fg-page .fg-card-copy { opacity: 1; pointer-events: auto; }
+}
+
+/* The compare "+" names itself on hover and keyboard focus. */
+.fg-page .fg-card-compare[data-tip]::after {
+  content: attr(data-tip);
+  position: absolute;
+  bottom: calc(100% + 6px);
+  right: 0;
+  z-index: 5;
+  padding: 5px 9px;
+  border-radius: 8px;
+  background: var(--tl-ink);
+  color: var(--tl-page);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.2;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 150ms ease;
+}
+.fg-page .fg-card-compare[data-tip]:focus-visible::after { opacity: 1; }
+@media (hover: hover) {
+  .fg-page .fg-card-compare[data-tip]:hover::after { opacity: 1; }
 }

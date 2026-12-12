@@ -528,7 +528,7 @@ function GalleryCard({
           className={copied ? 'fg-card-copy is-done' : 'fg-card-copy'}
           onClick={copyCss}
           aria-label={`Copy CSS for ${font.family}`}
-          tabIndex={open || noHover ? 0 : -1}
+          tabIndex={0}
         >
           {copied ? 'Copied' : 'Copy CSS'}
         </button>
@@ -539,6 +539,7 @@ function GalleryCard({
         onClick={() => onToggleCompare(font)}
         aria-pressed={inCompare}
         aria-label={inCompare ? `Remove ${font.family} from comparison` : `Add ${font.family} to comparison`}
+        data-tip={inCompare ? "Remove from compare" : "Add to compare"}
       >
         <svg className="fg-ico-plus" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" />
