@@ -72,8 +72,11 @@ const ALLOWED = {
     '.ig-attrib code': 'code',
     '.pl-modal-prompt pre': 'ask',
   },
-  'deferred/menu-moments.css': {
-    '.pnav-menu[data-faces~="mono"] .pnav-tool[data-moment="font-pair"][data-live] .w2': 'glyph',
+  // the menu stage's output readouts: palette hex values, ramp and scale labels, a CSS snippet.
+  // --mx-mono is the stage's alias of --mono, declared on these two roots.
+  'menu-stage.css': {
+    '.mx-panel': 'hex',
+    '.mx-sheet': 'hex',
   },
   'deferred/overlay.css': {
     '.cp-kbd': 'kbd',

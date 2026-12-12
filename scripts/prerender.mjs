@@ -38,12 +38,13 @@ import { DEFAULT_DESCRIPTION, PAGE_DESCRIPTIONS, PAGE_TITLES } from '../src/data
 import { SITE_ORIGIN, canonicalUrl, robotsFor } from '../src/utils/routeMeta.js'
 import { prerenderRoutes } from './route-matrix.mjs'
 import { DEFAULT_CARD, HOME_CARD, cardFor, cardUrl, twitterCardUrl } from './share-cards.mjs'
-import { articleJsonLd, breadcrumbJsonLd, breadcrumbRoutes } from './route-schema.mjs'
+import { articleJsonLd, breadcrumbJsonLd, breadcrumbRoutes, toolAppJsonLd } from './route-schema.mjs'
 import { JSONLD_MARKER, PRICING_MARKER, homeGraphJsonLd, ladderOffers } from './site-pricing.mjs'
 import { buildLlmsTxt } from './llms-txt.mjs'
 import { HOME_SHELL_ROUTES, applyHomeShell, assertHomeShellApplied } from './home-shell.mjs'
 import { applyPageShell, assertPageShellApplied, guideFor, shellContentFor, wantsPageShell } from './page-shell.mjs'
 import { renderGuideBodies } from './guide-html.mjs'
+import { routePageFiles } from '../src/utils/routeChunks.js'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 /* WHICH BUILD TO PRERENDER. Defaults to `dist`, so `npm run build` and every
@@ -92,7 +93,7 @@ const text = (s) => String(s)
  * no-op here would ship the homepage's metadata again while the build stayed
  * green, which is precisely the failure this script exists to end.
  */
-export function rewriteHead(html, { title, shareTitle = title, description, robots, canonical, card, schema = '', keepNoscript = false }) {
+export function rewriteHead(html, { title, shareTitle = title, description, robots, canonical, card, schema = '', replaceSiteApp = false, keepNoscript = false }) {
   const misses = []
   const sub = (label, re, next) => {
     if (!re.test(html)) { misses.push(label); return }
@@ -173,6 +174,11 @@ export function rewriteHead(html, { title, shareTitle = title, description, robo
   // ld+json blocks in one head is the shape every consumer expects. Inserted
   // before </head> and asserted like every other replacement — a silent miss
   // here would drop the schema while the build stayed green.
+  // A tool shell carries its own application entity. The site-level block is
+  // dropped there, so one page does not describe two different web apps.
+  if (replaceSiteApp) {
+    sub('site application', /<script type="application\/ld\+json">\s*\{(?:(?!<\/script>)[\s\S])*?"@type": "WebApplication"[\s\S]*?<\/script>\n?/, '')
+  }
   if (schema) {
     sub('schema', /<\/head>/, `${schema}</head>`)
   }
@@ -188,7 +194,7 @@ export function rewriteHead(html, { title, shareTitle = title, description, robo
   } else {
     html = html.replace(
       /<noscript>[\s\S]*?<\/noscript>/,
-      `<noscript><h1>${text(title)}</h1><p>${text(description)}</p>`
+      `<noscript><p><strong>${text(title)}</strong></p><p>${text(description)}</p>`
       + `<p>UI L4B needs JavaScript enabled. <a href="${attr(ORIGIN)}/">Return to the homepage</a>.</p></noscript>`,
     )
   }
@@ -226,6 +232,64 @@ function assertPricingSubstituted(html) {
   }
 }
 
+/**
+ * The <link>s that make a route's page download beside the entry, not after it.
+ *
+ * Without them the browser learns the page's chunk exists only once the entry
+ * has run and React asks for it (~3.5 s on Slow 4G), then fetches it (another
+ * 0.4 to 3 s). With them it is requested while the entry is still downloading.
+ * `files` come from src/utils/routeChunks.js, the same table main.jsx uses to
+ * wait for the chunk; the hashed names come from Vite's manifest.
+ *
+ * Chunks the entry already imports are skipped (they are in flight anyway), and
+ * a page file that does not exist is an error, not a silent no-op. A real page
+ * the manifest has no key for (folded into a shared chunk) gets a warning.
+ */
+export function preloadLinks(manifest, files) {
+  const entry = manifest['index.html']
+  if (!entry) throw new Error('prerender: dist/.vite/manifest.json has no index.html entry')
+  const inEntry = new Set()
+  const walk = (key, seen, out) => {
+    const chunk = manifest[key]
+    if (!chunk || seen.has(key)) return
+    seen.add(key)
+    out.push(chunk)
+    for (const dep of chunk.imports || []) walk(dep, seen, out)
+  }
+  const entryChunks = []
+  walk('index.html', new Set(), entryChunks)
+  entryChunks.forEach((c) => inEntry.add(c.file))
+
+  const scripts = new Set()
+  const styles = new Set()
+  for (const file of files) {
+    if (!manifest[file]) {
+      // A page file that exists but has no manifest key was folded into a
+      // shared chunk (a test fixture importing it statically does this). No
+      // chunk of its own means nothing to preload: warn and move on. A file
+      // that does not exist is a wrong name, and that still throws.
+      if (!existsSync(path.join(root, file))) {
+        throw new Error(`prerender: ${file} is not in the Vite manifest (is it still a lazy page?)`)
+      }
+      console.warn(`prerender: ${file} has no Vite manifest entry (folded into a shared chunk); no modulepreload written for it`)
+      continue
+    }
+    const chunks = []
+    walk(file, new Set(), chunks)
+    for (const c of chunks) {
+      if (!inEntry.has(c.file)) scripts.add(c.file)
+      for (const css of c.css || []) styles.add(css)
+    }
+  }
+  // CSS the entry already carries is not preloaded again.
+  for (const c of entryChunks) for (const css of c.css || []) styles.delete(css)
+  const links = [
+    ...[...scripts].map((f) => `<link rel="modulepreload" crossorigin href="/${attr(f)}" />`),
+    ...[...styles].map((f) => `<link rel="preload" as="style" crossorigin href="/${attr(f)}" />`),
+  ]
+  return links.join('\n')
+}
+
 async function main() {
   if (!existsSync(path.join(dist, 'index.html'))) {
     console.error('prerender: dist/index.html not found — run `vite build` first.')
@@ -233,6 +297,7 @@ async function main() {
   }
   const shell = await readFile(path.join(dist, 'index.html'), 'utf8')
   assertPricingSubstituted(shell)
+  const manifest = JSON.parse(await readFile(path.join(dist, '.vite', 'manifest.json'), 'utf8'))
   const routes = prerenderRoutes()
   if (!routes.length) {
     console.error('prerender: the route matrix is empty — see scripts/route-matrix.mjs')
@@ -259,13 +324,15 @@ async function main() {
     // this script happened to emit and WRONG for /home, which routeMeta.js
     // canonicalises onto `/` — exactly the kind of near-miss that survives a
     // review because it is correct on 27 of 28 rows.
+    const toolApp = toolAppJsonLd(route, ORIGIN)
     const { html, misses } = rewriteHead(shell, {
       title,
       description,
       robots: robotsFor(route),
       canonical: canonicalUrl(route),
       card: route === '/home' ? HOME_CARD : cardFor(route),
-      schema: breadcrumbJsonLd(route, ORIGIN) + articleJsonLd(route, ORIGIN),
+      schema: toolApp + breadcrumbJsonLd(route, ORIGIN) + articleJsonLd(route, ORIGIN),
+      replaceSiteApp: !!toolApp,
     })
     misses.forEach(m => allMisses.add(m))
 
@@ -293,6 +360,9 @@ async function main() {
       body = applyPageShell(html, content)
       assertPageShellApplied(body, content, `${route}/index.html`)
     }
+
+    const preload = preloadLinks(manifest, routePageFiles(route))
+    if (preload) body = body.replace('</head>', () => `${preload}\n</head>`)
 
     const dir = path.join(dist, route.replace(/^\//, ''))
     await mkdir(dir, { recursive: true })

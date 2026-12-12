@@ -17,6 +17,7 @@ import { installGlobalErrorCapture } from './utils/errorReport'
 import { handlePreloadError } from './utils/lazyRoute'
 import { prepareReload } from './components/spectrum/usePageAnchors'
 import { exampleLoading } from './components/palette/examples/loading'
+import { awaitRouteChunks } from './utils/routeChunks'
 import './styles/global.css'
 import './styles/v3-shell.css'
 import './styles/v3-menus.css'
@@ -60,7 +61,11 @@ installGlobalErrorCapture()
 // The ROOT boundary catches what the per-route one in App.jsx cannot: a crash
 // in a provider, the nav or the feedback button itself. Its "Report this" finds
 // no dialog to open, so it goes to /feedback.
-createRoot(document.getElementById('root')).render(
+// The page's own chunk is awaited first (at most 2 s), so the prerendered shell
+// stays on screen until the page can paint instead of being swapped for a
+// loading fallback. See utils/routeChunks.js. The chunk is also preloaded by
+// the shell itself (scripts/prerender.mjs), so this is usually already there.
+const mount = () => createRoot(document.getElementById('root')).render(
   <StrictMode>
     <RouteErrorBoundary>
     <BrowserRouter>
@@ -86,3 +91,5 @@ createRoot(document.getElementById('root')).render(
     </RouteErrorBoundary>
   </StrictMode>
 )
+
+awaitRouteChunks(window.location.pathname).then(mount, mount)

@@ -7,6 +7,17 @@
 import { createTools, DISCOVER_LIBRARIES } from '../../data/toolTree'
 import { LEARN_ARTICLES } from '../../data/learnIndex'
 
+// THE FOUR OPEN QUESTIONS (stage 1 menu). Each is one switch, set to the designer's recommendation.
+// A change is one line here; nothing else reads a different value.
+/** 1. Phone and coarse-pointer sheet rows end with a still picture of what the tool makes. */
+export const PHONE_ROWS_SHOW_STILLS = true
+/** 2. The brand-kit promo is one foot link ("Build a brand kit, step by step"), not a promo pane. */
+export const BRAND_KIT_IS_FOOT_LINK = true
+/** 3. With no brand yet, the stage draws a labelled sample brand ("Shown on a sample brand"). */
+export const STAGE_SHOWS_SAMPLE_BRAND = true
+/** 4. Learn's Soon rows become one plain "Coming" line instead of three dim rows. */
+export const LEARN_SOON_AS_ONE_LINE = true
+
 const WORDS = ['Zero', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten',
   'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen', 'Twenty']
 
@@ -55,6 +66,60 @@ export function menuStacks(section, { showSoon = true } = {}) {
       .filter((stack) => stack.length)
   if (section.id === 'create' || cols.length <= 2) return cols
   return [cols[0], cols.slice(1).flat()]
+}
+
+/** Family order is presentation; labels, routes and availability stay in the tree. */
+export function menuFamilies(section, { showSoon = true } = {}) {
+  const groups = (section.columns || []).flat()
+  const rows = groups.flatMap((group) => group.tools).filter((row) => showSoon || !row.soon)
+  const family = (label, tools, hue, list = false) => ({ label, tools, hue, list })
+  let families
+  let coming = null
+  if (section.id === 'create') {
+    const ordered = (ids) => ids.map((id) => rows.find((row) => row.id === id)).filter(Boolean)
+    families = [
+      family('Colour', ordered(['palette', 'semantic', 'tint', 'gradient', 'contrast']), 'colour'),
+      family('Type', rows.filter((row) => row.hue === 'type' && !row.soon), 'type'),
+      family('Icons', rows.filter((row) => row.hue === 'icons' && !row.soon), 'icons'),
+      family('Media', rows.filter((row) => row.hue === 'imagery' && !row.soon), 'media'),
+      family('AI', rows.filter((row) => row.hue === 'ai' && !row.soon), 'ai'),
+      family('Soon', rows.filter((row) => row.soon), 'learn'),
+    ]
+  } else if (section.id === 'discover') {
+    families = [
+      family('Libraries', rows.filter((row) => DISCOVER_LIBRARIES.some((lib) => lib.id === row.id)), 'discover'),
+      family('Inspiration', rows.filter((row) => row.id === 'inspiration'), 'discover'),
+      family('Your library', rows.filter((row) => row.id === 'collections'), 'discover'),
+    ]
+  } else {
+    families = [
+      family('Guides', rows.filter((row) => row.id.startsWith('learn-')), 'learn', true),
+      family('Foundations', rows.filter((row) => !row.id.startsWith('learn-') && !row.soon), 'learn'),
+    ]
+    const soon = rows.filter((row) => row.soon)
+    if (LEARN_SOON_AS_ONE_LINE) {
+      if (soon.length) coming = 'Coming: SEO, Marketing and AI coding assistants.'
+    } else families.push(family('Coming', soon, 'learn'))
+  }
+  return { families: families.filter((group) => group.tools.length), coming }
+}
+
+export function menuFootLinks(section, { phone = false } = {}) {
+  const links = [{ label: phone ? (section.id === 'learn' ? 'All guides' : `All ${section.id} tools`) : menuViewAll(section), href: section.viewAllHref }]
+  if (section.id === 'create' && BRAND_KIT_IS_FOOT_LINK) {
+    links.push({ label: phone ? 'Build a brand kit' : 'Build a brand kit, step by step', brandKit: true })
+  }
+  return links
+}
+
+export function menuPinNote(signedIn) {
+  return signedIn ? 'Star a tool here and it joins your dashboard pins.' : 'Sign in, and the tools you star here join your dashboard.'
+}
+
+export function menuSheetCount(section) {
+  if (section.id === 'create') return `${liveCreateToolCount()} tools${betaCreateToolCount() ? ` and ${numberWord(betaCreateToolCount()).toLowerCase()} in beta` : ''}`
+  if (section.id === 'discover') return `${liveLibraryCount()} libraries, free to browse`
+  return `${publishedGuideCount()} guides, more on the way`
 }
 
 /** The foot's left-hand line (NAV[i][2] in the file). */

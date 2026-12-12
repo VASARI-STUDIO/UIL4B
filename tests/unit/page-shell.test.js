@@ -21,6 +21,7 @@ import { PAGE_DESCRIPTIONS, PAGE_TITLES } from '../../src/data/routeMetaGated.js
 import { pageName } from '../../src/data/routeMetaMap.js'
 import { prerenderRoutes } from '../../scripts/route-matrix.mjs'
 import { HOME_SHELL_ROUTES } from '../../scripts/home-shell.mjs'
+import { SHELL_COPY } from '../../scripts/shell-copy.mjs'
 import { renderGuideBodies } from '../../scripts/guide-html.mjs'
 import { articleFor, articleJsonLd } from '../../scripts/route-schema.mjs'
 import {
@@ -74,9 +75,13 @@ for (const route of routes) {
 test('non-guide routes take their words from the route table', () => {
   for (const route of routes.filter((r) => !guideFor(r))) {
     const { h1, intro, prose } = shellContentFor(route, bodies)
-    assert.equal(h1, pageName(PAGE_TITLES[route]), `${route} h1`)
+    // A route with a row in scripts/shell-copy.mjs says the page's own h1 (and its
+    // fixed intro, where it has one); every other route keeps the title-derived
+    // name and the meta description.
+    const own = SHELL_COPY[route]
+    assert.equal(h1, own ? own.h1 : pageName(PAGE_TITLES[route]), `${route} h1`)
     assert.ok(PAGE_DESCRIPTIONS[route], `${route} has a description of its own`)
-    assert.equal(intro, PAGE_DESCRIPTIONS[route], `${route} intro`)
+    assert.equal(intro, own?.intro ?? PAGE_DESCRIPTIONS[route], `${route} intro`)
     assert.equal(prose, '', `${route} has no guide text`)
   }
 })

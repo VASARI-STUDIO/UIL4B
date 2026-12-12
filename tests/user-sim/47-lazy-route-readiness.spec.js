@@ -56,6 +56,9 @@ test.describe('a lazy route is only "rendered" once it has actually arrived', ()
     const servedCount = await holdChunk(page, release)
 
     await goRaw(page, HELD_ROUTE)
+    // main.jsx waits up to 2s for the route chunk before its first render, so the
+    // fallback is not on screen the instant the document lands: wait for it.
+    await page.locator('.page-loading').waitFor({ timeout: 8000 })
     const held = await renderState(page)
 
     // ── The vacuity, as two numbers from one instant. ──
@@ -175,13 +178,17 @@ test.describe('a lazy route is only "rendered" once it has actually arrived', ()
     await holdChunk(page, release)
 
     await goRaw(page, HELD_ROUTE)
+    // main.jsx waits up to 2s for the route chunk before its first render, so the
+    // fallback is not on screen the instant the document lands: wait for it.
+    await page.locator('.page-loading').waitFor({ timeout: 8000 })
     const held = await renderState(page)
     open()
     await ready(page, HELD_ROUTE)
     const arrived = await renderState(page)
 
-    expect(held.body, 'the fallback state should be the shared chrome, a few hundred characters')
-      .toBeGreaterThan(200)
+    // The footer is out of the document while a route loads, so the chrome is the nav alone: still over the old 40-character threshold.
+    expect(held.body, 'the fallback state should be the shared chrome, still over the old threshold')
+      .toBeGreaterThan(40)
     expect(arrived.body / held.body, '/privacy should be an order of magnitude more than its chrome')
       .toBeGreaterThan(5)
     // The one that matters: excluding the chrome turns "ten times bigger" into

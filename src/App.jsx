@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, Suspense } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, Suspense } from 'react'
 import { Routes, Route, Navigate, useLocation, useNavigate, useNavigationType } from 'react-router-dom'
 import PillNav from './components/PillNav'
 import Toast from './components/Toast'
@@ -242,6 +242,8 @@ function AppInner({ toast }) {
   // `data-view` lets the stylesheet drop the nav's height from the offsets that
   // clear it (global.css, beside .app-shell).
   const fullScreen = wantsFullView(location.pathname, location.search) && (authLoading || isAdminEmail(authUser?.email))
+  // True while a lazy page is still downloading (RouteLoading reports it); the footer waits.
+  const [routePending, setRoutePending] = useState(false)
   useLayoutEffect(() => {
     const root = document.documentElement
     if (fullScreen) root.dataset.view = 'full'
@@ -588,7 +590,7 @@ function AppInner({ toast }) {
 
       <main className={fullScreen ? 'app-page app-page--full' : 'app-page'} id="main" tabIndex={-1} key={location.pathname}>
         <RouteErrorBoundary resetKey={location.pathname}>
-          <Suspense fallback={<RouteLoading />}>
+          <Suspense fallback={<RouteLoading onPending={setRoutePending} />}>
             <Routes location={location}>
               {/* Every retired URL → its live replacement, rendered from the one
                   table in src/data/legacyRoutes.js that also generates
@@ -690,7 +692,10 @@ function AppInner({ toast }) {
         </RouteErrorBoundary>
       </main>
 
-      {!fullScreen && <SpectrumFooter inApp={!footerClosesSale(location.pathname)} theme={footerTheme(location.pathname)} />}
+      {/* Held back while the route's page is still loading: the footer used to
+          sit under the loading skeleton and jump down when the page landed
+          (CLS 0.465 on /create/emoji, 0.305 on /checkout). */}
+      {!fullScreen && !routePending && <SpectrumFooter inApp={!footerClosesSale(location.pathname)} theme={footerTheme(location.pathname)} />}
       <GoogleOneTap />
     </div>
   )
