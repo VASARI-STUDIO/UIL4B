@@ -165,9 +165,12 @@ function status(theme, size, ctx) {
   const P = kit(theme, size, ctx, C.paper), g = P.g, a4 = g.a4, { y0, h } = band(g), r = theme.roles.light, cs = [['Success', r.success], ['Warning', r.warning], ['Error', r.danger], ['Info', infoColour(theme, [r.success, r.warning, r.danger])]];
   const cw = a4 ? g.w : g.w / 4, ch = a4 ? h / 4 : h;
   let s = '';
+  // status hues a person set close together still read as four: a rule in the text colour sits between the fields
+  const close = cs.some(([, x], i) => cs.some(([, y], j) => j > i && contrast(x, y) < 1.3));
   cs.forEach(([word, bg], i) => {
     const x = a4 ? 0 : i * cw, y = a4 ? y0 + i * ch : y0, tt = T(bg).ink, pad = a4 ? 40 : 32, rr = contrast(tt, bg);
     s += rect(P, { x, y, w: Math.ceil(cw), h: Math.ceil(ch), bg });
+    if (close && i) s += a4 ? rect(P, { x, y, w: g.w, h: 2, bg: C.ink }) : rect(P, { x, y, w: 2, h: Math.ceil(ch), bg: C.ink });
     s += t(P, { f: 'd', x: x + pad, y: y + (a4 ? 40 : 40), size: a4 ? 48 : 56, line: a4 ? 56 : 64, c: tt, h: word });
     s += t(P, { f: 'm', x: x + pad, y: y + ch - (a4 ? 72 : 64), size: 12, c: tt, h: bg.toUpperCase() });
     s += t(P, { f: 'm', x: x + pad, y: y + ch - (a4 ? 48 : 40), size: 12, c: tt, h: `${rr.toFixed(1)}:1 for text` });

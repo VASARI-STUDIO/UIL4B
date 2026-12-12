@@ -176,11 +176,11 @@ function pickModel(th) {
 // Where the picker would crop the mark, the whole logo is drawn instead, as large as the box holds, on a panel of the ground that fits it, centred in the field. hmax caps the logo's height (the Strip's real heights).
 const wholeOwn = (th) => !!(th.source && th.logo && th.logo.type === 'lockup' && (th.logo.image || th.logo.mono === false));
 function wholeBox(th, w, h, hmax = Infinity) {   // html for a w x h box (positions inside it): the field colour is the box's own background
-  const ar = aspectOf(th.logo), pad = Math.min(40, Math.round(Math.min(w, h) * 0.08)), inner = (v) => Math.max(8, Math.min(32, Math.round(v * 0.3)));
-  let lh = Math.min(hmax, h - 2 * pad - 16, (w - 2 * pad - 16) / ar), p2 = inner(lh);
-  lh = Math.max(4, Math.min(hmax, h - 2 * pad - 2 * p2, (w - 2 * pad - 2 * p2) / ar)); p2 = inner(lh);
+  const ar = aspectOf(th.logo), pad = Math.min(40, Math.round(Math.min(w, h) * 0.08)), padV = ar < 0.6 ? Math.max(pad, Math.round(h * 0.12)) : pad, inner = (v) => Math.max(8, Math.min(32, Math.round(v * 0.3)));
+  let lh = Math.min(hmax, h - 2 * padV - 16, (w - 2 * pad - 16) / ar), p2 = inner(lh);
+  lh = Math.max(4, Math.min(hmax, h - 2 * padV - 2 * p2, (w - 2 * pad - 2 * p2) / ar)); p2 = inner(lh);
   const lw = lh * ar, pw = Math.min(w - 2 * pad, lw + 2 * p2), ph = lh + 2 * p2, px = (w - pw) / 2, py = (h - ph) / 2;
-  const L = logoLayout({ theme: th, T: { ink: C.ink } }, 'lockup', { h: lh, fg: C.ink, ac: C.ink, id: 'wo', ground: C.bone });
+  const L = logoLayout({ theme: th, T: { ink: C.ink } }, 'lockup', { whole: true, h: lh, fg: C.ink, ac: C.ink, id: 'wo', ground: C.bone });
   return `<div style="position:absolute;left:${px}px;top:${py}px;width:${pw}px;height:${ph}px;background:${C.bone}"></div><div style="position:absolute;left:${(w - L.w) / 2}px;top:${(h - L.h) / 2}px;line-height:0">${L.html}</div>`;
 }
 

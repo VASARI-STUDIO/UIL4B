@@ -1,13 +1,14 @@
 // Foundry page layouts: every content page is an app screen (PLAN 2.1 and 4). A rail of the section's pages sits in c 0-2 (x 48 to 332),
 // the content sits in white panels in c 3-11 (x 348 to 1232), a pill carries the folio, no head hairline, no foot hairline.
 // A4 has no room for a rail: the lockup and breadcrumb sit in a top bar and the panels run the full measure.
-import { kit, frame, t as t0, rect, hr, pill, button, logo, logoHtml, logoIn, kv, esc, textOn } from '../../08_v2_book/lib/blocks.js';
+import { kit, frame, t as t0, rect, hr, pill, button, logo, logoHtml, logoIn, kv, esc, textOn as textOnBase } from '../../08_v2_book/lib/blocks.js';
 import { pages as pageList } from '../../08_v2_book/lib/pagelist.js';
-import { contrast, ratioText, oklchText, ramp, verdict, oklch } from '../../08_v2_book/lib/tones.js';
+import { contrast, mix, ratioText, oklchText, ramp, verdict, oklch } from '../../08_v2_book/lib/tones.js';
 import { C as C0, tk, sharePct, onFill, faceNames } from './tokens.js';
 import { col as sheet, rule, money as moneyOf } from '../../08_v2_book/lib/rules.js';
 import { fitDisplay, fitName, faceFor, measure, wrap } from '../../08_v2_book/lib/brand/fit.js';
 import { lineParts } from '../../08_v2_book/lib/brand/adapter.js';
+import { ensureContrast } from '../../08_v2_book/lib/brand/palette.js';
 import { layout as brandLayout } from '../../08_v2_book/lib/brand/logo.js';
 // a customer's headline highlight arrives from the brand adapter with a background and no text colour, so the ink showed on the fill (dark on Northbridge's blue); it takes the book's highlight ink
 const lineHi = (theme, html) => (theme.source ? html.replace(/(<span (?:data-role="highlight" )?style="background:[^;"]+;)(?!color)/g, `$1color:${tk(theme).markerInk};`) : html);
@@ -114,7 +115,15 @@ export function credit(P, ctx, right) {
     ? t(P, { right, base, size: 12, c: 'quiet', h: 'Made with UI L4B' })
     : t(P, { x: g.w / 2 - 100, w: 200, ta: 'center', base, size: 12, c: 'quiet', h: 'Made with UI L4B' });
 }
+// on a mid-tone fill where neither ink reaches 4.5:1 a customer's book deepens the better ink toward black (or white); the sample book is left as drawn
+let customerBook = false;
+const textOn = (bg, dark, light) => {
+  const pick = textOnBase(bg, dark, light); if (!customerBook || contrast(pick, bg) >= 4.5) return pick;
+  for (const [from, to] of [[pick, pick === dark ? '#000000' : '#FFFFFF'], [pick === dark ? light : dark, pick === dark ? '#FFFFFF' : '#000000']]) for (let k = 0.1; k <= 1.001; k += 0.1) { const c = mix(from, to, k); if (contrast(c, bg) >= 4.5) return c; }
+  return pick;
+};
 function app(theme, size, ctx, build, o = {}) {
+  customerBook = !!theme.source;
   const P = kit(theme, size, ctx, o.dark ? theme.darkGround : theme.ground), g = P.g, a4 = g.a4;
   const B = a4 ? { x: 40, y: 96, w: 714, h: 952 } : { x: 48, y: 96, w: 1184, h: 552 };
   let s = chrome(P, ctx, o, theme);
@@ -311,7 +320,7 @@ const versions = page((P, B, a4, ctx, theme) => {
 const space = page((P, B, a4, ctx, theme) => {
   // x is a quarter of the symbol's height: 20 px on the 80 px symbol (24 on the 96 px one). Every outline is a real 1 px border, never a shadow.
   const X = B.x + 32, W = B.w - 64, hh = a4 ? 96 : 80, xx = hh / 4, y1 = B.y + 32, LN = LINE(P); let s = '';
-  const sq = (pos, n) => `<div class="a" style="${pos};width:${n}px;height:${n}px;background:${P.T.wash};display:flex;align-items:center;justify-content:center;font:12px ${theme.fonts.mono};color:${P.T.quiet}">x</div>`;
+  const sq = (pos, n) => `<div class="a" style="${pos};width:${n}px;height:${n}px;background:${P.T.wash};display:flex;align-items:center;justify-content:center;font:12px ${theme.fonts.mono};color:${ensureContrast(P.T.quiet, P.T.wash, 4.5)}">x</div>`;
   const box = (x, y, inner, n, iw, ih) => `<div class="a" style="left:${x}px;top:${y}px;box-sizing:content-box;padding:${n}px;border:1px solid ${LN}">${sq('left:0;top:0', n)}${sq('right:0;top:0', n)}${sq('left:0;bottom:0', n)}${sq('right:0;bottom:0', n)}<div style="box-sizing:content-box;width:${iw}px;height:${ih}px;border:1px solid ${LN};display:flex;align-items:center">${inner}</div></div>`;
   // a customer's name can be far wider than the 5 x height box. Measure the lockup (lib/brand/logo.js shrinks, then wraps the name) and widen the box to it,
   // never past the room left of the sizes column. Logo artwork is not book type, so it carries data-nocheck like the letter marks.
@@ -1096,7 +1105,7 @@ const contentsNew = page((P, B, a4, ctx, theme) => {
 
 // Dividers: Ledger ground (the app's dark neutral), the word bottom-left, one real artefact from the section bleeding off the right edge
 const dividerNew = page((P, B, a4, ctx, theme) => {
-  const QUIET = sheet(theme, 'Paper 500'); // the dark --quiet, 8.05:1 on Ledger
+  const QUIET = P.T.dark ? sheet(theme, 'Paper 500') : P.T.quiet; // the dark --quiet, 8.05:1 on Ledger
   const g = P.g, K = tk(theme), sec = ctx.sections.find((x) => x.n === ctx.secN), rows = sec.ids.filter((x) => !x.startsWith('open-')), sz = g.display(144), two = sec.name.includes(' ') && sec.name.length > 8, long = sec.name.length > 12; let s = '';
   const mh = a4 ? 440 : 400, ts = long ? g.display(72) : sz;
   // the section's pages, as the old sidebar listed them: rows of 40, a hairline between, number, title, page
@@ -1110,7 +1119,7 @@ const dividerNew = page((P, B, a4, ctx, theme) => {
   });
   // the four openers are the four quarters of the mark: the book fills it as you read, so section n shows n quarters filled (the first quarter is the sorted one); named as the one exception on p08, p10 and p30
   const filled = Array.from({ length: sec.n }, (_, i) => i);
-  s += rect(P, { x: g.right - mh, y: a4 ? 280 : 104, w: mh, h: mh, html: `<div class="a lg" style="left:0;top:0">${theme.hooks.mark(mh, K.paper, K.marker, 'dv', filled)}</div>` });
+  s += rect(P, { x: g.right - mh, y: a4 ? 280 : 104, w: mh, h: mh, html: `<div class="a lg" style="left:0;top:0">${theme.hooks.mark(mh, P.T.dark ? K.paper : P.T.ink, ensureContrast(K.marker, theme.darkGround || K.dsurface, 3), 'dv', filled)}</div>` });
   const nm = two ? sec.name.replace(' ', '<br>') : esc(sec.name);
   s += t(P, a4 ? { f: 'd', x: 40, y: 96, size: ts, line: ts + 8, lines: two ? 2 : 1, wt: 600, w: 714, html: nm } : { f: 'd', x: 48, base: 600, size: ts, line: ts + 8, lines: two ? 2 : 1, wt: 600, w: 740, html: nm });
   return s;
@@ -1274,7 +1283,7 @@ const misuseNew = page((P, B, a4, ctx, theme) => {
     if (f.kind === 'moved') inner = lock(K.ink, K.ink, [2]);
     if (f.kind === 'stretch') wrap = 'transform:scaleX(1.55)';
     if (f.kind === 'tint') inner = lock(PINK, PINK, [0]);
-    if (f.kind === 'hide') inner = lock(K.line, K.line, [0]);
+    if (f.kind === 'hide') { const faint = ensureContrast(K.line, theme.ground, 3); inner = lock(faint, faint, [0]); }  // faint, but still 3:1: a demo of a weak ground is not allowed to be unreadable
     if (f.kind === 'serif') inner = `<span style="display:inline-flex;align-items:center;gap:13px">${mk(48, K.ink, K.ink, 'ms')}<span style="font:italic 400 30px Georgia,serif;color:${K.ink};text-wrap:balance">${esc(theme.brand.name)}</span></span>`;
     s += rect(P, { x, y, w: tw, h: th, bd: K.line, r: 12 });
     s += rect(P, { x, y, w: tw, h: th, st: 'display:flex;align-items:center;justify-content:center;', html: `<span data-rule-demo="dont" data-fit="${tw - 48}" style="display:block;${wrap}">${inner}</span>` });

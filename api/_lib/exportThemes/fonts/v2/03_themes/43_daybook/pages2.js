@@ -1,7 +1,7 @@
 // Daybook, batch 2 (CP3 fix round): type, menu-board, socials (the last three Free pages). Same conventions as pages1.js: every page branches on theme.source,
 // so a customer's book prints its own faces and neutral slots in place of Cold Prove's bakery sample. Four type sizes a page at most (48, 24, 16, 13).
 // Mono only on a literal value (a size, a file name, a figure); every word beside it is Instrument Sans.
-import { t, frame, page, C, hair, rect, esc, num, lab, tagPos, onGround, inkOn, contrast } from './tokens.js';
+import { t, frame, page, C, hair, rect, esc, num, lab, tagPos, onGround, inkOn, contrast, firstColour, secondColour } from './tokens.js';
 import { faceFor, measure } from '../../08_v2_book/lib/brand/fit.js';
 import { MENU_FILES } from './menufiles.js';
 
@@ -16,7 +16,7 @@ export const type = page((P0, g, ctx, th) => {
   const P = onGround(P0, C.rye), ink = inkOn(C.rye), a4 = g.a4, m = g.margin, info = th.faceInfo.slice(0, 3);
   const df = faceFor(th, 'display'), s0 = a4 ? 600 : 620, w0 = measure('Aa', df, s0), size = Math.round(Math.min(s0, (s0 * (a4 ? 640 : 820)) / w0)), w = measure('Aa', df, size), base = g.h - 88 - 24;
   const ax = Math.max(a4 ? 230 : 400, Math.round(g.w - w * 0.82));
-  const big = contrast(C.crumb, C.rye) >= 3 ? C.crumb : ink;
+  const big = [...(th.source ? [firstColour(th), secondColour(th)] : []), C.crumb].find((h) => contrast(h, C.rye) >= 3) || ink;   // a customer's own colour first, so a pale or dark palette is not a grey "Aa"
   let s = t(P, { f: 'd', x: m, y: 56, w: g.inner, size: 48, line: 52, c: ink, h: th.source ? 'The typefaces' : 'Anybody leads, sans reads' });
   s += t(P, { f: 'd', x: ax, base, size, line: size, c: big, h: 'Aa', st: 'white-space:nowrap;' }).replace('class="t ', 'data-nocheck class="t ');
   const first = (stack) => stack.replace(/["']/g, '').split(',')[0].trim();

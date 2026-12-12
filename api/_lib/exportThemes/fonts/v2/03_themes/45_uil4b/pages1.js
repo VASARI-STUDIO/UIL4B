@@ -106,12 +106,14 @@ export const palette = page((P, g, ctx, th) => {
   const pn = panel(P, { ...pal, title: own ? 'Colours' : toolLabel('palette'), right: `${n} colours` });
   const pitch = Math.floor(pn.inner.h / n), sw = Math.min(pitch - (pitch > 80 ? 24 : 16), 120), nameX = pn.inner.x + sw + 16, nameW = a4 ? 120 : 128;
   const hexW = 72, jobX = nameX + nameW, jobW = pn.inner.x + pn.inner.w - hexW - 16 - jobX;
-  let rows = '';
+  let rows = ''; const bodyFace = faceFor(th, 'body', 600);
   cols.forEach((c, i) => {
     const ry = pn.inner.y + i * pitch;
+    // a long colour name steps down a size and wraps to two lines inside its column, never clipped by the row
+    const nf = fitName(c.name, bodyFace, nameW, [body.size, lab.size], { maxLines: 2 }), nm = { size: nf.size, line: nf.lines.length > 1 ? Math.floor(nf.size * 1.2) : body.line, html: nf.lines.map(esc).join('<br>') };
     const job = own ? c.role || '' : (th.rules.colours.find((r) => r.name === c.name && r.of == null)?.job ?? c.role);
     rows += guard(c, rect(P, { x: pn.inner.x, y: ry + (pitch - sw) / 2, w: sw, h: sw, bg: c.hex, bd: edgeOf(c.hex), r: 6 }))
-      + t(P, { x: nameX, y: ry, size: body.size, line: body.line, wt: 600, c: C.ink, h: c.name, st: centred(pitch) })
+      + t(P, { x: nameX, y: ry, w: nameW, size: nm.size, line: nm.line, wt: 600, c: C.ink, h: nm.html, st: centred(pitch) })
       + t(P, { x: jobX, y: ry, w: jobW, size: lab.size, line: lab.line, wt: 400, c: C.t2, h: job, st: centred(pitch) })
       + t(P, { f: 'm', right: pn.inner.x + pn.inner.w, y: ry, size: val.size, line: val.line, wt: 400, c: C.ink, h: c.hex, st: centred(pitch) })
       + (i < n - 1 ? rect(P, { x: pn.inner.x, y: ry + pitch - 1, w: pn.inner.w, h: 1, bg: C.hair, cls: 'hl' }) : '');

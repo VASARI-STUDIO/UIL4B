@@ -51,7 +51,8 @@ export const cups = page((P0, g, ctx, th) => {
   const a4 = g.a4, m = g.margin, G = secondColour(th), P = onGround(P0, G), ink = inkOn(G);
   const uniq = [...new Set([C.flour, C.rye, firstColour(th), G].map((h) => h.toUpperCase()))];
   const cands = uniq.filter((h) => h !== G.toUpperCase() && contrast(h, G) >= 1.5).sort((p, q) => contrast(q, G) - contrast(p, G));
-  const counter = cands[0] || C.flour, base0 = uniq.filter((h) => h !== counter.toUpperCase() && h !== G.toUpperCase()), seed = base0[0] || counter;
+  const darkG = contrast(G, C.flour) >= 7;   // a dark ground: the counter is a lighter step of the ground, not a near-white strip, and the monitor frame is 3:1 against it
+  const counter = darkG ? mix(G, C.flour, 0.14) : cands[0] === C.rye && contrast(G, '#FFFFFF') < 3 ? mix(G, C.rye, 0.6) : cands[0] || C.flour, base0 = uniq.filter((h) => h !== counter.toUpperCase() && h !== G.toUpperCase()), seed = base0[0] || counter;
   const rest = [...base0, mix(seed, C.flour, 0.6), mix(seed, G, 0.45), mix(seed, C.rye, 0.4)].filter((h) => contrast(h, counter) >= 1.3);
   const onInk = G.toUpperCase() === C.rye.toUpperCase();   // an ink ground: the tag may not sit on it, so the foot is the flour strip
   const oc = (i) => (rest.length ? rest[i % rest.length] : mix(counter, G, 0.5));
@@ -66,8 +67,9 @@ export const cups = page((P0, g, ctx, th) => {
   s += mk(sx + 32, base - sh + 36, 96, sk, 'sg1');
   s += t(P, { x: sx + 32, y: base - sh + 160, w: sw - 64, size: 24, line: 32, wt: 600, c: sk, st: 'text-wrap:balance;', h: name });
   // the screen: two faces, a neck and a base
-  const cw = a4 ? 440 : 440, ch = a4 ? 270 : 290, cx0 = a4 ? m : 336, bz = oc(1), sf1 = oc(2), sf2 = firstColour(th), bk = base - 56 - ch;
-  s += svgBox(P, cx0, bk - 12, cw, ch + 12 + 56, `<path fill="${bz}" d="M0 0H${cw}V${ch + 24}H0Z"/><path fill="${sf1}" d="M12 12H${cw / 2}V${ch + 12}H12Z"/><path fill="${sf2}" d="M${cw / 2} 12H${cw - 12}V${ch + 12}H${cw / 2}Z"/><path fill="${mix(bz, C.rye, 0.3)}" d="M${cw / 2 - 24} ${ch + 24}H${cw / 2 + 24}V${ch + 68}H${cw / 2 - 24}Z"/><path fill="${mix(bz, C.rye, 0.3)}" d="M${cw / 2 - 100} ${ch + 68}H${cw / 2 + 100}V${ch + 82 - 26}H${cw / 2 - 100}Z"/>`);
+  const cw = a4 ? 440 : 440, ch = a4 ? 270 : 290, cx0 = a4 ? m : 336, bz = darkG ? ([0.4, 0.5, 0.6, 0.7].map((a) => mix(G, C.flour, a)).find((h) => contrast(h, G) >= 3) || C.flour) : oc(1), sf1 = oc(2), sf2 = firstColour(th), bk = base - 56 - ch;
+  s += svgBox(P, cx0, bk - 12, cw, ch + 12 + 56, `<path fill="${bz}" d="M0 0H${cw}V${ch + 24}H0Z"/><path fill="${sf1}" d="M12 12H${cw / 2}V${ch + 12}H12Z"/><path fill="${sf2}" d="M${cw / 2} 12H${cw - 12}V${ch + 12}H${cw / 2}Z"/><path fill="${(darkG ? bz : mix(bz, C.rye, 0.3))}" d="M${cw / 2 - 24} ${ch + 24}H${cw / 2 + 24}V${ch + 68}H${cw / 2 - 24}Z"/><path fill="${(darkG ? bz : mix(bz, C.rye, 0.3))}" d="M${cw / 2 - 100} ${ch + 68}H${cw / 2 + 100}V${ch + 82 - 26}H${cw / 2 - 100}Z"/>`);
+  s += rect(P, { x: cx0 + 12, y: bk, w: cw / 2 - 12, h: ch, bg: sf1 }) + rect(P, { x: cx0 + cw / 2, y: bk, w: cw / 2 - 12, h: ch, bg: sf2 });   // the two faces as real fills under the words
   s += mk(cx0 + 32, bk + 28, 88, inkOn(sf1), 'sc1');
   s += t(P, { x: cx0 + 32, y: bk + 134, w: cw / 2 - 56, size: 16, line: 24, wt: 600, c: inkOn(sf1), h: name });
   s += mk(cx0 + cw / 2 + 28, bk + 28, 132, inkOn(sf2), 'sc2');

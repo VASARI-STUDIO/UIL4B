@@ -101,16 +101,18 @@ PAGES.palette = page((P, g, ctx, th) => {
   // 2 cuts the role to its first sentence on one line, 3 drops the role. Name, hex and the share always print.
   const label = given ? 'Share' : 'Suggested share';
   const lay = (c, w, nl, sel = 0) => {
-    const tw = w - 40, job = jobOf(c), nL = Math.min(2, nLines(th, c.name, Ty.body, tw, 600));
+    // a long colour name steps down a size to fit two lines; if it still needs more, it takes the lines it needs (the box grows with it, never clips)
+    const tw = w - 40, job = jobOf(c), lines = (s) => Math.max(nLines(th, c.name, s, tw, 600), nLinesC(th, c.name, s, tw, 600)), ladder = [Ty.body, Math.max(Ty.lab, Ty.body - 2)];
+    const ns = ladder.find((s) => lines(s) <= 2) ?? Ty.body, nL = lines(ns), nsl = ns === Ty.body ? Ty.bl : Math.round(ns * 1.35);
     const one = sel === 2 ? clipLines(th, sentence(job), Ty.lab, tw, 1) : '';   // a role cut to a single stray word says nothing: it is dropped
     const jt = !job || sel >= 3 ? '' : sel === 2 ? (one.split(' ').length < 2 && one !== sentence(job) ? '' : one) : clipLines(th, job, Ty.lab, tw, 3), jL = jt ? nLines(th, jt, Ty.lab, tw) : 0, lab = sel < 1;
-    return { tw, nL, jt, jL, lab, labT: tw < 112 ? 'Share' : label, nl, stack: (lab ? 16 + 4 : 0) + nl + 16 + nL * Ty.bl + 4 + Ty.ll + (jL ? 4 + jL * Ty.ll : 0) };
+    return { tw, nL, ns, nsl, jt, jL, lab, labT: tw < 112 ? 'Share' : label, nl, stack: (lab ? 16 + 4 : 0) + nl + 16 + nL * nsl + 4 + Ty.ll + (jL ? 4 + jL * Ty.ll : 0) };
   };
   function block(c, x, top, L, z, ink) {
     let s = '', yy = top;
     if (L.lab) { s += T(P, { x: x + 20, y: yy, w: L.tw, size: 12, line: 16, wt: 500, c: ink, h: L.labT, st: 'white-space:nowrap;' }); yy += 16 + 4; }
     s += t(P, { f: 'd', x: x + 20, y: yy, size: z, line: L.nl, wt: dispWt(th), ls: dispLs(th, z), c: ink, h: `${Number(c.share) || 0}%`, st: 'white-space:nowrap;font-variant-numeric:tabular-nums;' }); yy += L.nl + 16;
-    s += T(P, { x: x + 20, y: yy, w: L.tw, size: Ty.body, line: Ty.bl, wt: 600, c: ink, h: c.name, st: `max-height:${L.nL * Ty.bl}px;overflow:hidden;` }); yy += L.nL * Ty.bl + 4;
+    s += T(P, { x: x + 20, y: yy, w: L.tw, size: L.ns, line: L.nsl, wt: 600, c: ink, html: String(c.name).split(' ').map((wd) => (wd.includes('-') ? `<span style="white-space:nowrap">${esc(wd)}</span>` : esc(wd))).join(' '), st: `min-height:${L.nL * L.nsl}px;` }); yy += L.nL * L.nsl + 4;
     s += t(P, { f: 'm', x: x + 20, y: yy, size: 12, line: Ty.ll, wt: 400, c: ink, h: c.hex }); yy += Ty.ll;
     if (L.jL) s += T(P, { x: x + 20, y: yy + 4, w: L.tw, size: Ty.lab, line: Ty.ll, wt: 400, c: ink, h: L.jt });
     return s;

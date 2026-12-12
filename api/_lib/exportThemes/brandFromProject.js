@@ -31,6 +31,14 @@ function reach(hex, grounds, min) {
 }
 const shiftL = (hex, dl) => { const { L, C, H } = toOklch(hex); return fromOklch(clamp(L + dl, 0, 1), C, H); };
 
+// Kits lay text on the person's own colours (primary, support, accent) in ink or canvas, whichever reads better. A mid colour can fail both
+// (a pink at 4.38 to 1 for the ink, 4.44 for the canvas), so the ink goes darker, toward black, until one of the two reads on each.
+function fitInk(ink, canvas, grounds) {
+  let out = ink;
+  for (const g of grounds) if (Math.max(ratio(out, g), ratio(canvas, g)) < 4.5) out = reach(out, [g], 4.5);
+  return up(out);
+}
+
 // Action fill, its hover and pressed states, and a label that reads on all three.
 function actionStates(action, labels, hoverSeed) {
   const label = labels.find((c) => ratio(c, action) >= 4.5) || (ratio('#FFFFFF', action) >= ratio('#000000', action) ? '#FFFFFF' : '#000000');
@@ -252,6 +260,7 @@ const ownName = (projectName, own) => { const w = wordmarkOf(projectName); retur
 function build({ design: rawDesign, projectName, date }) {
   const design = cleanDesign(rawDesign), d = readDesign(design), own = ownWords(design), word = ownName(projectName, own);
   const palette = kitPalette(design || {}), slot = Object.fromEntries(palette.map((p) => [p.id, p]));
+  slot.ink.hex = fitInk(slot.ink.hex, slot.chalk.hex, [slot.pine.hex, slot.lilac.hex, slot.citron.hex]);
   const light = lightRoles(palette, slot, kitSemantic(design || {}), design), dark = darkRoles(design, slot.pine.hex);
   const faces = {
     display: fontFace('display', d.heading, d.headingWeight, design?.fonts?.heading?.category),

@@ -1,7 +1,8 @@
 // Fieldwork: colour fields and a delivery-time meter. Demo brand: Fernhook, an event delivery API company in Melbourne.
 // Chrome: Paper pages, one full Ink-on-colour field per section, square corners, no photos. The device is the meter: bars 8 px wide, 8 px apart, each 0.8 of the last.
 // Host Grotesk (400, 500, 700) carries display and text; Martian Mono carries readings, hex values and numbers.
-import { rect, hr, kv, kit, frame, logo, logoHtml, esc, tones } from '../../08_v2_book/lib/blocks.js';
+import { rect, hr, kv, kit, frame, logo, logoHtml, esc } from '../../08_v2_book/lib/blocks.js';
+import { tones } from './tokens.js';
 import { defaults } from '../../08_v2_book/lib/pages.js';
 import { oklch, oklchText, rgbText, cmykText, contrast, mix, ramp } from '../../08_v2_book/lib/tones.js';
 import { TITLES } from '../../08_v2_book/lib/pagelist.js';

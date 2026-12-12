@@ -3,7 +3,7 @@
 // Foot: a 1 px Ink hairline, the brand at column 0, the section at the middle, the mark (18 px, Ink, falling), the folio as a bare figure in mono at the right.
 // R5b: t() routes any text holding a rules-sheet sentence or colour job through data-rule; snapPage() puts a page's off-sheet fills on the sheet.
 // Kept out of index.js so index.js and pages.js can both import them without a cycle.
-import { rect, t as blockT, hr, kit, tones, esc } from '../../08_v2_book/lib/blocks.js';
+import { rect, t as blockT, hr, kit, tones as tonesBase, esc } from '../../08_v2_book/lib/blocks.js';
 import { contrast, oklch, mix, ramp } from '../../08_v2_book/lib/tones.js';
 import { normalise } from '../../08_v2_book/lib/brand/palette.js';
 
@@ -26,12 +26,15 @@ export function chapterColours(theme, ink, paper) {
   const up = (h) => h.toUpperCase(), seen = new Set();
   const acc = theme.colours.map((c) => up(c.hex)).filter((h) => h !== up(ink) && h !== up(paper) && oklch(h).c >= 0.04 && !seen.has(h) && seen.add(h));
   const step = (h, st) => ramp(h).steps.find((s) => s.step === st).hex;
+  // a dark palette has no chromatic field: its own colours (lightest first) are the fields, light text on them, not greys mixed from the ink
+  const own = theme.colours.map((c) => up(c.hex)).filter((h) => h !== up(ink) && h !== up(paper) && !seen.has(h) && seen.add(h)).sort((x, y) => oklch(y).l - oklch(x).l);
+  if (!acc.length && own.length) return Array.from({ length: 6 }, (_, i) => own[i % own.length]);
   if (!acc.length) return [0.7, 0.55, 0.4, 0.62, 0.48, 0.34].map((k) => mix(ink, paper, k));
   if (acc.length === 1) return [acc[0], ink, step(acc[0], 200), acc[0], ink, step(acc[0], 200)];
   return [...acc, ...acc.map((h) => step(h, 200)), ...acc.map((h) => step(h, 100))].slice(0, 6);
 }
 export function usePalette(theme) {
-  const pal = normalise(theme.colours);
+  const pal = normalise(theme.colours); customerBook = !!theme.source;
   C.ink = pal.ink.hex; C.paper = pal.ground.hex;
   if (theme.source) {
     const list = chapterColours(theme, C.ink, C.paper);
@@ -45,6 +48,15 @@ export function usePalette(theme) {
 }
 // Which section a colour is the field of ("3 Colour"), else the role it plays.
 export const ownerOf = (hex) => { const i = fieldList().indexOf(hex.toUpperCase()); return i >= 0 ? `${SLOT_SEC[i]} ${SEC[i].split(' ')[0]}` : hex.toUpperCase() === C.paper ? 'Pages' : hex.toUpperCase() === C.ink ? 'Text' : ''; };
+// the shared tones, with the small-text tones held at 4.5:1: the 'soft' tone (a 3.4:1 spec) sat under the small labels on mid-tone fields
+let customerBook = false;  // set by usePalette: the sample brand's own tones are left as drawn
+export const tones = (ground, dark, light) => {
+  const T = tonesBase(ground, dark, light); if (!customerBook) return T;
+  // on a mid-tone field the shared ink stops short of 4.5:1: it goes the rest of the way to black or white, whichever reads better
+  if (contrast(T.ink, ground) < 4.5) { const pole = contrast('#000000', ground) >= contrast('#FFFFFF', ground) ? '#000000' : '#FFFFFF'; T.ink = pole; T.quiet = pole; T.soft = pole; }
+  if (contrast(T.soft, ground) < 4.5) T.soft = contrast(T.quiet, ground) >= 4.5 ? T.quiet : T.ink;
+  return T;
+};
 export const tn = (bg) => tones(bg, C.ink, C.paper);
 export const edge = (hex, ground) => contrast(hex, ground) < 1.3;
 export const pad2 = (n) => String(n).padStart(2, '0');
@@ -309,7 +321,7 @@ export function swapSample(html, theme) {
   for (const [x, y] of REGEX) if (!new RegExp(x.source, x.flags.replace('g', '')).test(own)) s = s.replace(x, y);
   return s.replace(/Fernhook/gi, esc(B.name)).replace(/Host Grotesk/g, esc(d || B.name)).replace(/Martian Mono/g, esc(m || d || B.name));
 }
-export { rect, hr, kit, tones, esc };
+export { rect, hr, kit, esc };
 
 // ---- the brand's colours that are not grey, paper or ink, in palette order. "First colour" is accents(theme)[0], "second" is [1]; none left: ink.
 // Read after usePalette(theme) has set C.ink and C.paper.

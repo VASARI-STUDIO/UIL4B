@@ -54,7 +54,7 @@ export async function v2PageCounts(themeId) {
 // set in the bottom 4px so it clears a folio set in the page's bottom corner.
 export const V2_FREE_CREDIT = 'Made with UI L4B'
 const CREDIT_CSS = '.uil4b-credit{position:absolute;right:16px;bottom:4px;z-index:2147483647;margin:0;padding:3px 8px;border-radius:4px;'
-  + 'background:rgba(255,255,255,.92);color:#16181d;font:500 12px/1.4 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:0;pointer-events:none}'
+  + 'background:#f7f6f2;color:#16181d;font:500 12px/1.4 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:0;pointer-events:none}'
 const PAGE_OPEN = /<section\b[^>]*\bclass="(?:[^"]*\s)?pg(?:\s[^"]*)?"[^>]*>/
 
 // Font files live in api/_lib/exportThemes/fonts. The library checks a brand's font paths from its kit folder (fonts/v2), and the

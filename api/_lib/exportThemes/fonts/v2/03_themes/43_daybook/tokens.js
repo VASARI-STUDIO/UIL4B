@@ -1,16 +1,19 @@
 // Daybook tokens: the palette (Cold Prove's six, or a customer's derived set), the rules-aware text block, the bread tag, the frame.
 import { t as blockT, rect, esc, kit } from '../../08_v2_book/lib/blocks.js';
-import { mix, contrast, textOn, oklch, tones } from '../../08_v2_book/lib/tones.js';
+import { mix, contrast, textOn as textOnBase, oklch, tones } from '../../08_v2_book/lib/tones.js';
 import { normalise, ensureContrast } from '../../08_v2_book/lib/brand/palette.js';
 
 // Cold Prove's six colours and their steps. Every page reads colour through C, so a customer brand can refill it.
 const BASE = { rye: '#2A2019', flour: '#F6F4EE', fridge: '#DDE3DA', crumb: '#CBB28A', crust: '#7A4A2B', jam: '#BE2F4A', crumb100: '#E5DAC6', crumb200: '#D8C6A8', crust400: '#AB8864', rye6: '#5A4F46', fridge4: '#B0B2AA', fresh: '#3C6E3B', low: '#8A5A00', sold: '#6B625A' };
 export const C = { ...BASE };
 export const usePalette = (theme) => {
-  Object.assign(C, BASE);
+  Object.assign(C, BASE); customerBook = !!theme.source;
   if (!theme.source) return C;
-  const p = normalise(theme.colours), g = p.ground.hex, ik = p.ink.hex, ac = (p.accent || p.ink).hex, hl = (p.highlight || p.accent || p.ink).hex;
-  const flour = mix(g, '#FFFFFF', 0.55), crumb = mix(ac, g, 0.45), crust = mix(ac, ik, 0.5);
+  const p = normalise(theme.colours), g = p.ground.hex, ik = p.ink.hex;
+  // a pale or dark palette has no colour of enough chroma, so normalise falls back to the ink as the accent (black and grey pages): take the palette's own most chromatic colour instead
+  const own = p.all.filter((c) => c !== p.ground && c !== p.ink).sort((a, b) => b.o.c - a.o.c)[0], acc = p.accent !== p.ink ? p.accent : own || p.ink, ac = acc.hex, hl = (p.highlight || acc).hex;
+  const flour = mix(g, '#FFFFFF', 0.55); let crumb = mix(ac, g, 0.45); for (let k = 0.1; contrast(ik, crumb) < 4.5 && k <= 1.001; k += 0.1) crumb = mix(mix(ac, g, 0.45), flour, k);  // crumb carries ink text (the counter front): lightened until the ink reads on it
+  const crust = mix(ac, ik, 0.5);
   Object.assign(C, { rye: ik, fridge: g, flour, crumb, crust, jam: hl, crumb100: mix(crumb, flour, 0.45), crumb200: mix(crumb, flour, 0.22), crust400: mix(crust, crumb, 0.4), rye6: mix(ik, g, 0.25), fridge4: mix(g, ik, 0.2), fresh: ensureContrast('#2F6B4F', flour, 4.5), low: ensureContrast('#8A5F00', flour, 4.5), sold: ensureContrast(mix(ik, g, 0.35), flour, 4.5) });
   return C;
 };
@@ -107,7 +110,14 @@ export function frame(P, body, o = {}) {
 export const num = (P, v) => `<span style="font-family:${P.theme.fonts.mono};font-weight:400">${esc(v)}</span>`;
 export const lab = (P, o) => t(P, { size: 13, line: 17, wt: 600, c: C.rye6, ...o });
 export const page = (fn) => (theme, size, ctx) => { usePalette(theme); const P = kit(theme, size, ctx, C.fridge, { inkDark: C.rye, inkLight: C.flour }); return fn(P, P.g, ctx, theme); };
-export { rect, esc, mix, contrast, textOn };
+// the better of the two inks on a fill; on a mid-tone fill where neither reaches 4.5:1, the dark ink is deepened toward black (then the light toward white) until one does
+let customerBook = false;  // set by usePalette: the sample brand's tiles are left as drawn
+export const textOn = (bg, dark = '#0F0F10', light = '#F5F5F2') => {
+  const pick = textOnBase(bg, dark, light); if (!customerBook || contrast(pick, bg) >= 4.5) return pick;
+  for (const [from, to] of [[dark, '#000000'], [light, '#FFFFFF']]) for (let k = 0.1; k <= 1.001; k += 0.1) { const c = mix(from, to, k); if (contrast(c, bg) >= 4.5) return c; }
+  return pick;
+};
+export { rect, esc, mix, contrast };
 
 // a page on a coloured ground. onGround(P, hex) is P with that ground and its tones; inkOn(hex) the text colour on it (rye or flour, whichever reads).
 export const onGround = (P, ground) => ({ ...P, ground, T: tones(ground, C.rye, C.flour) });
@@ -118,5 +128,7 @@ export const accents = (theme) => {
   const list = (theme.colours || []).map((c) => up(c.hex)).filter((h) => !skip.has(h) && oklch(h).c >= 0.04 && !seen.has(h) && seen.add(h));
   return list;
 };
-export const firstColour = (theme) => accents(theme)[0] ?? C.rye;
-export const secondColour = (theme) => accents(theme)[1] ?? C.rye;
+// A pale or dark palette has no colour of enough chroma, so the pages that sit on "the first colour" took the ink (a black page). The customer's own colours, most chromatic first, stand in.
+const tints = (theme) => { const up = (h) => h.toUpperCase(), seen = new Set(), skip = new Set([C.rye, C.flour, C.fridge].map(up)); return (theme.colours || []).map((c) => up(c.hex)).filter((h) => !skip.has(h) && !seen.has(h) && seen.add(h)).sort((a, b) => oklch(b).c - oklch(a).c); };
+export const firstColour = (theme) => accents(theme)[0] ?? (theme.source ? tints(theme)[0] : null) ?? C.rye;
+export const secondColour = (theme) => accents(theme)[1] ?? (theme.source ? tints(theme).find((h) => h !== firstColour(theme)) : null) ?? C.rye;

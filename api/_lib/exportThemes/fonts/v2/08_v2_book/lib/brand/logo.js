@@ -123,7 +123,8 @@ export function layout(P, kind, o) {
   const symbol = (hh) => (own ? draw(hh, hh) : th.hooks?.mark && !L ? th.hooks.mark(hh, fg, ac, uid) : monogram(th, hh, fg));
   if (kind === 'symbol') return { html: symbol(h), w: h, h };
   if (whole && (kind === 'lockup' || kind === 'wordmark')) {
-    const ar = aspectOf(L); let w = h * ar, hh = h;
+    // a tall, narrow logo would fill the whole height and dominate: it takes a shorter height as it gets narrower (never below 45%)
+    const ar = aspectOf(L), hh0 = o.whole ? h : Math.round(h * Math.min(1, Math.max(0.45, ar * 1.7)) * 100) / 100; let w = hh0 * ar, hh = hh0;
     if (o.maxW && w > o.maxW) { hh = Math.round((o.maxW / ar) * 100) / 100; w = o.maxW; }
     return { html: draw(w, hh), w, h: hh };
   }

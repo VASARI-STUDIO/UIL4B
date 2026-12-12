@@ -464,14 +464,16 @@ export default {
   fromBrand({ brand: b, theme: t, pal }) {
     // a page whose words the project has not given is left out: voice, words and contact, and who when there is no line and no about
     const k = said(b), omit = [...(k.voice ? [] : ['voice']), ...(k.words ? [] : ['words']), ...(k.contact ? [] : ['contact']), ...(k.line || k.about ? [] : ['who'])];
-    const R = t.roles, ink = pal.ink.hex, ground = pal.ground.hex, acc = pal.accent.hex, hl = (pal.highlight || pal.accent).hex, dark = R.dark.surface;
+    const R = t.roles, ink = pal.ink.hex, ground = pal.ground.hex, acc = pal.accent.hex, hl = (pal.highlight || pal.accent).hex;
+    // A palette with no dark colour (pale, soft) shows its own colour on the opener grounds: its most chromatic colour, with the ink on it. A dark palette keeps the app's dark neutral.
+    const paleBook = pal.all.every((c) => c === pal.ink || c.o.l >= 0.8), dark = paleBook ? pal.all.filter((c) => c !== pal.ink && c !== pal.ground).sort((a, b) => b.o.c - a.o.c)[0].hex : R.dark.surface;
     const NUM = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'], n = pal.all.length;
     const T = { ...t, ground };
     return {
       ground, darkGround: dark, inkDark: R.light.text, inkLight: ground, marker: hl, markerInk: onFill({ pal }, hl),
       panels: { light: R.light.raised, dark },
       button: { fill: ink, label: ground },
-      versionGrounds: { light: { bg: '#FFFFFF', fg: ink }, dark: { bg: dark, fg: ground }, brand: { bg: acc, fg: onFill({ pal }, acc) } },
+      versionGrounds: { light: { bg: '#FFFFFF', fg: ink }, dark: { bg: dark, fg: paleBook ? ink : ground }, brand: { bg: acc, fg: onFill({ pal }, acc) } },
       misuse: { wrong: offPalette(pal, 150), wrong2: offPalette(pal, 220) },
       rules: brandRules(RULES, T, pal),
       // a customer's book drops the four invoice pages (type-use, states, money, print): 28 pages, and its back half is drawn from bold.js

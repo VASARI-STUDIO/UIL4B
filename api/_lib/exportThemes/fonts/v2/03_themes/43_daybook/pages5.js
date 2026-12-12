@@ -144,6 +144,7 @@ export const bags = page((P0, g, ctx, th) => {
   let s = t(P, { f: 'd', x: m, y: 56, w: a4 ? g.inner : 320, size: 48, line: 52, c: ink, h: th.source ? 'Bags' : 'One ink on the bag' });
   s += svgBox(P, bx, top0, W, H, `<path d="M${hx1} ${ty + 6}V44Q${hx1} 6 ${hx1 + 38} 6H${hx2 - 38}Q${hx2} 6 ${hx2} 44V${ty + 6}" fill="none" stroke="${hand}" stroke-width="12"/>`
     + `<path fill="${bag}" d="M0 ${ty}H${bodyW}V${H}H0Z"/><path fill="${dk(0.14)}" d="M${bodyW} ${ty}L${W} ${ty + 22}V${H}H${bodyW}Z"/><path fill="${dk(0.07)}" d="M0 ${ty}H${bodyW}V${ty + 30}H0Z"/>`);
+  s += rect(P, { x: bx, y: top0 + ty + 30, w: bodyW, h: H - ty - 30, bg: bag });   // the bag's face as a real fill under the words, so the contrast check reads the bag and not the page
   const mh = br ? Math.round(bodyW * 0.5) : Math.round(bodyW * 0.62 / 3), mw = markW(th, mh), my = top0 + ty + Math.round((H - ty) * 0.2);
   s += rect(P, { x: bx + Math.round((bodyW - mw) / 2), y: my, w: mw, h: mh, html: drawMark(th, mh, onBag, 'bg1') });
   const line = br ? th.brand.line || '' : 'Dough cold-proved for 7 hours.';

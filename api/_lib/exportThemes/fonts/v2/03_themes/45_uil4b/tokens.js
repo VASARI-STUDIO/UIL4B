@@ -27,7 +27,7 @@ export const usePalette = (theme) => {
   const night = mix(ik, '#000000', 0.25);
   Object.assign(C, {
     bone: g, white, stone, sand, ink: ik, t1, t2, t3, accent: ac, accentInk: textOn(ac, ik, white), accentText: ensureContrast(ac, g, 4.5),
-    night, nightSurf: mix(night, '#FFFFFF', 0.06), pageDark: mix(night, '#000000', 0.4), darkText: mix(g, '#FFFFFF', 0.4), darkMuted: ensureContrast(mix(g, night, 0.5), night, 4.5),
+    night, nightSurf: mix(night, '#FFFFFF', 0.06), pageDark: mix(night, '#000000', 0.4), darkText: mix(g, '#FFFFFF', 0.4), darkMuted: [ik, mix(night, '#FFFFFF', 0.06)].reduce((c, bg) => ensureContrast(c, bg, 4.5), ensureContrast(mix(g, night, 0.5), night, 4.5)),
     hi: hl, hiInk: hl ? textOn(hl, ik, white) : ik, hair: mix(g, ik, 0.12), edge: ensureContrast(mix(g, ik, 0.5), g, 3),
   });
   return C;
