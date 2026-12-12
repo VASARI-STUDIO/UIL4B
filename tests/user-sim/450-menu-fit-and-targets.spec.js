@@ -9,6 +9,7 @@
 //   type.css: `.svt-summary` back to `font-size:11.5px`        -> "the Save to a project menu text is at least 12px"
 import { test, expect } from './base.js'
 import { go, watch, signIn } from './helpers.js'
+import { openGradient, stopSwatch } from './gradient-controls.js'
 
 // A full Recent list makes the colour picker as tall as it gets.
 const seedRecents = (page) => page.addInitScript(() => {
@@ -30,9 +31,10 @@ test('the gradient stop picker stays inside the viewport at 1440x900', async ({ 
   watch(page, 'a designer opening a gradient stop colour picker on a laptop')
   await seedRecents(page)
   await page.setViewportSize({ width: 1440, height: 900 })
-  await go(page, '/create/gradient')
-  await page.getByRole('button', { name: 'Pick stop 1 colour', exact: true }).click()
-  const pop = page.getByRole('dialog', { name: 'Pick stop 1 colour' })
+  await openGradient(page)
+  // The page has one swatch, for the selected stop (stop 1 on open).
+  await stopSwatch(page).click()
+  const pop = page.getByRole('dialog', { name: 'Pick a colour' })
   await expect(pop).toBeVisible()
   await page.waitForTimeout(400)
   const box = await pop.boundingBox()
@@ -80,7 +82,9 @@ for (const [width, height, floor] of [[1440, 900, 36], [390, 844, 44]]) {
     watch(page, `a designer opening Save or share at ${width}px`)
     await page.setViewportSize({ width, height })
     for (const route of ['/create/palette', '/create/gradient']) {
-      await go(page, route)
+      // A phone would open the gradient page on its list of uses; openGradient lands on the editor.
+      if (route === '/create/gradient') await openGradient(page)
+      else await go(page, route)
       await page.getByRole('button', { name: 'Save or share' }).first().click()
       const menu = page.locator('.plb-savemenu')
       await expect(menu).toBeVisible()

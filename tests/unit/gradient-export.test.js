@@ -185,9 +185,10 @@ test('the OKLCH line is the same gradient the canvas paints', () => {
   }
 })
 
-test('the code well and the Save or share menu both use the one function', () => {
-  const src = read('src/pages/GradientGenerator.jsx')
-  assert.match(src, /const cssCode = gradientCssText\(type, angle, stops, space, layouts.mesh, layouts.centre\)/)
-  assert.match(src, /copyExport\(cssCode\)/)
-  assert.ok(!/`background: \$\{css\};`/.test(src), 'no second hand-built CSS line in the page')
+test('the panel and the export dialog both write code through the one codeText function', () => {
+  for (const file of ['src/components/gradient/Panel.jsx', 'src/components/gradient/ExportDialog.jsx']) {
+    const src = read(file)
+    assert.match(src, /copy\(codeText\(/, `${file} copies through codeText`)
+    assert.ok(!/`background: \$\{/.test(src), `${file} builds no second CSS line by hand`)
+  }
 })

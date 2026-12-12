@@ -27,6 +27,7 @@
 // mutation-proved: emptying the probe's own result turns them red.
 import { test, expect } from './base.js'
 import { go, signIn, watch } from './helpers.js'
+import { handoffUrl, LAST_USE_KEY, handles, showTab } from './gradient-controls.js'
 
 const IOS_UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1'
 
@@ -496,47 +497,58 @@ test.describe('the contrast checker says nothing it cannot stand behind', () => 
 // The stop row's lock and remove buttons were 26px with a 34px pseudo-element
 // hit area, because in the old two-up grid a real 44px squeezed the hex field.
 // The list is one column now and they take a real 44px under a coarse pointer.
-test.describe('the gradient stop row under a thumb', () => {
+test.describe('the gradient stop controls under a thumb', () => {
+  // The page has one stop section (for the selected stop), so the controls are read for stop 1 with three stops on the rail.
+  const readBoxes = (page, selectors) => page.evaluate((sels) => ({
+    coarse: matchMedia('(pointer: coarse)').matches,
+    boxes: sels.map(([label, sel]) => {
+      const el = [...document.querySelectorAll(sel)].find((n) => n.getClientRects().length > 0)
+      const b = el?.getBoundingClientRect()
+      return { label, found: !!el, w: Math.round(b?.width ?? 0), h: Math.round(b?.height ?? 0), font: el ? parseFloat(getComputedStyle(el).fontSize) : 0 }
+    }),
+  }), selectors)
+
   test('every stop control is 44px on a phone', async ({ browser }) => {
     const { ctx, page } = await at(browser, 390)
-    await go(page, '/create/gradient')
-    await expect(page.locator('.grd-stop')).toHaveCount(3)
-    const read = await page.evaluate(() => ({
-      coarse: matchMedia('(pointer: coarse)').matches,
-      boxes: [...document.querySelectorAll('.grd-stop-lock, .grd-stop-x, .grd-stop-swatch')]
-        .map((el) => { const b = el.getBoundingClientRect(); return { cls: String(el.className), w: Math.round(b.width), h: Math.round(b.height) } }),
-    }))
+    await ctx.addInitScript(([k, v]) => localStorage.setItem(k, v), [LAST_USE_KEY, 'hero'])
+    await go(page, handoffUrl({ stops: '1F4B8E-0_E0B33A-50_3FA9A0-100' }))
+    await expect(handles(page)).toHaveCount(3)
+    await showTab(page, 'Colours')
+    const read = await readBoxes(page, [
+      ['swatch', '.gu-sheet button.gu-sw'],
+      ['hex field', '.gu-sheet .gu-field--hex'],
+      ['position field', '.gu-sheet .gu-field--num[aria-label="Position in percent"]'],
+      ['lock', '.gu-sheet button[aria-label$="this colour"]'],
+      ['remove', '.gu-sheet button[aria-label="Remove this stop"]'],
+    ])
     expect(read.coarse, 'the context must present a coarse pointer').toBe(true)
-    expect(read.boxes.length, 'three stops x three controls').toBe(9)
+    expect(read.boxes.filter((b) => !b.found), 'every control must exist on the page').toEqual([])
     expect(read.boxes.filter((b) => b.w < 44 || b.h < 44), 'stop controls under 44px').toEqual([])
     await ctx.close()
   })
 
-  // The angle wheel, its number field, the Tints button and the Explore button
-  // are new targets on the same page: each takes a real 44px under a coarse
-  // pointer, and the field is 16px so iOS does not zoom when it is focused.
-  test('the angle wheel, angle field, Tints button and Explore button are 44px on a phone', async ({ browser }) => {
+  // The angle dial, its number field, the Tints button and Random settings take a real 44px under a coarse
+  // pointer, and the fields are 16px so iOS does not zoom when one is focused.
+  test('the angle dial, angle field, Tints button and Random settings are 44px on a phone', async ({ browser }) => {
     const { ctx, page } = await at(browser, 390)
-    await go(page, '/create/gradient')
-    await expect(page.locator('.grd-stop')).toHaveCount(3)
-    // On a phone the wheel and its field sit behind "Angle and interpolation".
-    const disclosure = page.getByRole('button', { name: 'Angle and interpolation' })
-    await expect(disclosure).toHaveAttribute('aria-expanded', 'false')
-    await disclosure.click()
-    await expect(disclosure).toHaveAttribute('aria-expanded', 'true')
-    await expect(page.locator('.grd-wheel')).toBeVisible()
-    const read = await page.evaluate(() => ({
-      coarse: matchMedia('(pointer: coarse)').matches,
-      boxes: ['.grd-wheel', '.grd-angle-input', '.grd-tints-btn', '.grd-explore-cta'].map((sel) => {
-        const el = document.querySelector(sel)
-        const b = el?.getBoundingClientRect()
-        return { sel, found: !!el, w: Math.round(b?.width ?? 0), h: Math.round(b?.height ?? 0), font: el ? parseFloat(getComputedStyle(el).fontSize) : 0 }
-      }),
-    }))
-    expect(read.coarse, 'the context must present a coarse pointer').toBe(true)
-    expect(read.boxes.filter((b) => !b.found), 'every target must exist on the page').toEqual([])
-    expect(read.boxes.filter((b) => b.w < 44 || b.h < 44), 'targets under 44px').toEqual([])
-    expect(read.boxes.find((b) => b.sel === '.grd-angle-input').font, 'the angle field must be 16px or more').toBeGreaterThanOrEqual(16)
+    await ctx.addInitScript(([k, v]) => localStorage.setItem(k, v), [LAST_USE_KEY, 'hero'])
+    await go(page, handoffUrl())
+    await expect(handles(page)).toHaveCount(2)
+    await showTab(page, 'Colours')
+    const colours = await readBoxes(page, [
+      ['tints', '.gu-sheet button[aria-haspopup="menu"]'],
+      ['random settings', '.gu-sheet button[aria-haspopup="dialog"]'],
+    ])
+    await showTab(page, 'Shape')
+    const shape = await readBoxes(page, [
+      ['dial', '.gu-sheet .gu-dial'],
+      ['angle field', '.gu-sheet .gu-field--num[aria-label="Angle in degrees"]'],
+    ])
+    const boxes = [...colours.boxes, ...shape.boxes]
+    expect(shape.coarse, 'the context must present a coarse pointer').toBe(true)
+    expect(boxes.filter((b) => !b.found), 'every target must exist on the page').toEqual([])
+    expect(boxes.filter((b) => b.w < 44 || b.h < 44), 'targets under 44px').toEqual([])
+    expect(boxes.find((b) => b.label === 'angle field').font, 'the angle field must be 16px or more').toBeGreaterThanOrEqual(16)
     await ctx.close()
   })
 })

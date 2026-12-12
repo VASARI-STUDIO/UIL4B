@@ -32,6 +32,10 @@
 //     the dock" fails.
 import { test, expect } from './base.js'
 import { go, watch } from './helpers.js'
+import { openGradient, saveButton } from './gradient-controls.js'
+
+// The keyboard and tab-bar tests below need a tool with a dock and a text field; Tint has both.
+const DOCKED_ROUTE = '/create/tint'
 
 const PHONES = [
   { width: 390, height: 844 },
@@ -43,7 +47,8 @@ const PHONES = [
 // sheet its dock's scale button opens); `sheet` opens the tool's own sheet where it has one.
 const TOOLS = [
   { route: '/create/palette', title: 'Palette Generator', primary: /^Save or share/, sheet: 'Extra tools' },
-  { route: '/create/gradient', title: 'Gradient', primary: /^Save or share/, field: (page) => page.getByRole('textbox', { name: 'Stop 1 hex' }), sheet: 'More' },
+  // /create/gradient is not listed: the gradient page has its own toolbar and a bottom sheet, with no dock.
+  // It is checked at the foot of this file ("the gradient page: ...").
   { route: '/create/tint', title: 'Tint', primary: /^Copy or save/, field: (page) => page.getByRole('textbox', { name: 'Base colour 1 hex' }) },
   { route: '/create/contrast', title: 'Contrast Checker', primary: /^Copy/, field: (page) => page.locator('.cc-hex-input').first() },
   { route: '/create/aspect-ratio', title: 'Aspect & Resolution', primary: /^Copy size/, field: (page) => page.getByRole('spinbutton', { name: 'Known width in pixels' }) },
@@ -279,7 +284,7 @@ test.describe('the keyboard, measured the other ways', () => {
   test('a smaller visual viewport that is only browser chrome sliding away keeps the dock', async ({ page }) => {
     watch(page, 'someone scrolling a tool while the address bar slides away')
     await fakeVisualViewport(page)
-    await go(page, '/create/gradient')
+    await go(page, DOCKED_ROUTE)
     await expect(dock(page)).toBeVisible()
     await page.evaluate(() => window.__keyboard(90))
     await page.waitForTimeout(150)
@@ -289,10 +294,10 @@ test.describe('the keyboard, measured the other ways', () => {
   test('with no visual viewport, focus in a text field puts the dock away and leaving it brings it back', async ({ page }) => {
     watch(page, 'someone on a browser with no visual viewport')
     await page.addInitScript(() => { Object.defineProperty(window, 'visualViewport', { configurable: true, get: () => undefined }) })
-    await go(page, '/create/gradient')
+    await go(page, DOCKED_ROUTE)
     expect(await page.evaluate(() => window.visualViewport), 'the browser has no visual viewport').toBeUndefined()
     await expect(dock(page)).toBeVisible()
-    const field = page.getByRole('textbox', { name: 'Stop 1 hex' })
+    const field = page.getByRole('textbox', { name: 'Base colour 1 hex' })
     await field.scrollIntoViewIfNeeded()
     await field.tap()
     await expect(field).toBeFocused()
@@ -304,7 +309,7 @@ test.describe('the keyboard, measured the other ways', () => {
   test('focus in a button leaves the dock alone when there is no visual viewport', async ({ page }) => {
     watch(page, 'someone on a browser with no visual viewport pressing a button')
     await page.addInitScript(() => { Object.defineProperty(window, 'visualViewport', { configurable: true, get: () => undefined }) })
-    await go(page, '/create/gradient')
+    await go(page, DOCKED_ROUTE)
     await dockButton(page).focus()
     await page.waitForTimeout(150)
     await expect(dock(page)).toBeVisible()
@@ -312,7 +317,7 @@ test.describe('the keyboard, measured the other ways', () => {
 
   test('with no tab bar the dock rests on the foot of the screen with room for the home indicator', async ({ page }) => {
     watch(page, 'someone on a phone with no tab bar')
-    await go(page, '/create/gradient')
+    await go(page, DOCKED_ROUTE)
     await expect(dock(page)).toBeVisible()
     await page.evaluate(() => document.documentElement.classList.remove('has-tabbar'))
     await expect.poll(async () => { const b = await box(dock(page)); return Math.round(b.y + b.height) }, { message: 'the dock is not on the bottom edge' }).toBe(844)
@@ -408,3 +413,142 @@ for (const tool of TOOLS) {
     })
   }
 }
+
+// THE GRADIENT PAGE has its own toolbar and a bottom sheet in place of the shared dock. What the dock
+// guarantees for the other tools holds here too: the main action (Save) is a 44px target a thumb
+// reaches, the toolbar is one row at every width, nothing runs sideways, and the foot of the page
+// rests on the tab bar rather than under it. From 768px up there is no sheet.
+const GRADIENT_WIDTHS = [320, 360, 390, 480, 640, 767, 768, 1024, 1440]
+
+test.describe('the gradient page: its toolbar and sheet in place of the dock', () => {
+  for (const phone of PHONES) {
+    test.describe(`at ${phone.width}px, touch`, () => {
+      test.use({ viewport: phone, hasTouch: true, isMobile: true })
+
+      test.beforeEach(async ({ page }) => {
+        watch(page, `someone using the gradient page on a ${phone.width}px phone`)
+        await openGradient(page)
+        // POSITIVE CONTROL: the context is a coarse pointer, and the editor has loaded.
+        expect(await page.evaluate(() => matchMedia('(pointer: coarse)').matches), 'the context is a touch screen').toBe(true)
+      })
+
+      test('Save is on the toolbar, a 44px target on screen, and there is no dock', async ({ page }) => {
+        const save = saveButton(page)
+        await expect(save).toBeVisible()
+        await expect(page.locator('.gu-tl-toolbar').getByRole('button', { name: 'Save or share' }), 'Save is not on the toolbar').toHaveCount(1)
+        const b = await box(save)
+        expect(b.height, 'Save is at least 44px tall').toBeGreaterThanOrEqual(44)
+        expect(b.width, 'Save is at least 44px wide').toBeGreaterThanOrEqual(44)
+        expect(b.x, 'Save starts off screen').toBeGreaterThanOrEqual(0)
+        expect(b.x + b.width, 'Save runs off screen').toBeLessThanOrEqual(phone.width)
+        // A tap at the centre, and 21px above and below, lands on it.
+        const misses = await save.evaluate((el) => {
+          const r = el.getBoundingClientRect()
+          const cx = r.left + r.width / 2
+          const cy = r.top + r.height / 2
+          return [[cx, cy - 21], [cx, cy], [cx, cy + 21]].filter(([x, y]) => !el.contains(document.elementFromPoint(x, y))).length
+        })
+        expect(misses, 'taps on Save land elsewhere').toBe(0)
+        await expect(dock(page), 'the gradient page grew a dock').toHaveCount(0)
+        await expect(page.locator('html')).not.toHaveClass(/has-tool-dock/)
+        const sideways = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+        expect(sideways, 'the page scrolls sideways').toBeLessThanOrEqual(0)
+      })
+
+      test('the controls sheet rests on the tab bar: its tabs stop where the bar starts and neither covers the other', async ({ page }) => {
+        const tabs = page.locator('.pnav-tabs')
+        await expect(tabs).toBeVisible()
+        const tablist = page.locator('aside.gu-sheet [role="tablist"]')
+        await expect(tablist).toBeVisible()
+        await settled(page)
+        const bar = await box(tabs)
+        const peek = await box(tablist)
+        // The sheet is moved down to a 120px peek, so its own box runs on under the tab bar; its tabs are what show.
+        expect(peek.y + peek.height, 'the sheet tabs reach into the tab bar').toBeLessThanOrEqual(bar.y + 0.5)
+        expect(peek.y + peek.height, 'the sheet tabs sit far above the tab bar').toBeGreaterThanOrEqual(bar.y - 80)
+        const hits = await page.evaluate(() => {
+          const at = (el) => { const r = el.getBoundingClientRect(); return document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) }
+          const t = document.querySelector('.pnav-tabs')
+          const tab = document.querySelector('aside.gu-sheet [role="tab"]')
+          return { tabsOwnTheirCentre: t.contains(at(t)), sheetTabOwnsItsCentre: tab.contains(at(tab)) }
+        })
+        expect(hits.tabsOwnTheirCentre, 'the sheet covers the tab bar').toBe(true)
+        expect(hits.sheetTabOwnsItsCentre, 'something covers the sheet tabs').toBe(true)
+      })
+
+      test('a toast clears the sheet tabs, as it clears the dock on the other tools', async ({ page }) => {
+        await page.evaluate(() => window.dispatchEvent(new CustomEvent('uil4b:toast', { detail: { message: 'Copied to the clipboard', type: 'success' } })))
+        const toast = page.locator('.toast.show')
+        await expect(toast).toBeVisible()
+        await settled(page)
+        const toastBox = await box(toast)
+        const tabs = await box(page.locator('aside.gu-sheet [role="tablist"]'))
+        const clear = toastBox.y + toastBox.height <= tabs.y + 0.5 || toastBox.y >= tabs.y + tabs.height - 0.5
+        expect(clear, `the toast (${Math.round(toastBox.y)} to ${Math.round(toastBox.y + toastBox.height)}) sits on the sheet tabs (${Math.round(tabs.y)} to ${Math.round(tabs.y + tabs.height)})`).toBe(true)
+      })
+
+      test("the tab bar's Create sheet covers the controls sheet", async ({ page }) => {
+        await page.locator('.pnav-tabs').getByRole('button', { name: 'Create', exact: true }).tap()
+        await expect(page.locator('.pnav-sheet')).toBeVisible()
+        await settled(page)
+        await expect.poll(() => page.evaluate(() => {
+          const r = document.querySelector('aside.gu-sheet [role="tablist"]').getBoundingClientRect()
+          const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)
+          return !!hit && !!hit.closest('.pnav-sheet')
+        }), { message: 'what is at the centre of the sheet tabs is not in the Create sheet' }).toBe(true)
+      })
+
+      test('the More menu and the Save menu open above the controls sheet and stay on screen', async ({ page }) => {
+        const menus = [
+          ['More', page.getByRole('dialog', { name: 'More', exact: true })],
+          ['Save or share', page.getByRole('dialog', { name: 'Save and share this gradient' })],
+        ]
+        for (const [name, dialog] of menus) {
+          await page.locator('.gu-tl-toolbar').getByRole('button', { name, exact: true }).tap()
+          await expect(dialog, `${name} opened`).toBeVisible()
+          await settled(page)
+          const b = await box(dialog)
+          expect(b.x, `${name} starts off screen`).toBeGreaterThanOrEqual(0)
+          expect(b.x + b.width, `${name} runs off screen`).toBeLessThanOrEqual(phone.width)
+          expect(b.y + b.height, `${name} runs below the screen`).toBeLessThanOrEqual(phone.height + 1)
+          // The menu, not the sheet, is what a thumb meets at the sheet's tabs.
+          const covered = await page.evaluate(() => {
+            const r = document.querySelector('aside.gu-sheet [role="tablist"]').getBoundingClientRect()
+            const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)
+            return !!hit && !hit.closest('aside.gu-sheet')
+          })
+          expect(covered, `${name} sits under the controls sheet`).toBe(true)
+          await page.keyboard.press('Escape')
+          await expect(dialog, `${name} closed`).toBeHidden()
+        }
+      })
+    })
+  }
+
+  for (const width of GRADIENT_WIDTHS) {
+    test(`at ${width}px: the toolbar is one row, Save is on screen, and there is no dock`, async ({ page }) => {
+      watch(page, `someone using the gradient page at ${width}px`)
+      await page.setViewportSize({ width, height: 900 })
+      await openGradient(page)
+      const bar = page.locator('.gu-tl-toolbar')
+      await expect(bar).toBeVisible()
+      const row = await bar.evaluate((el) => {
+        const kids = [...el.children].filter((k) => { const r = k.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(k).position !== 'absolute' })
+        const mids = kids.map((k) => { const r = k.getBoundingClientRect(); return r.top + r.height / 2 })
+        return { children: kids.length, spread: Math.max(...mids) - Math.min(...mids), right: Math.max(...kids.map((k) => k.getBoundingClientRect().right)), vw: window.innerWidth, height: el.getBoundingClientRect().height }
+      })
+      // POSITIVE CONTROL: the row has its parts on it.
+      expect(row.children, 'the toolbar rendered its controls').toBeGreaterThanOrEqual(3)
+      expect(row.spread, `${width}px: toolbar children sit on more than one line`).toBeLessThanOrEqual(2)
+      expect(row.right, `${width}px: the toolbar runs past the screen`).toBeLessThanOrEqual(row.vw)
+      expect(row.height, `${width}px: the toolbar is ${Math.round(row.height)}px tall, a second row`).toBeLessThan(72)
+      const b = await box(saveButton(page))
+      expect(b.x, `${width}px: Save starts off screen`).toBeGreaterThanOrEqual(0)
+      expect(b.x + b.width, `${width}px: Save runs off screen`).toBeLessThanOrEqual(width)
+      await expect(dock(page), `a dock at ${width}px`).toHaveCount(0)
+      await expect(page.locator('html')).not.toHaveClass(/has-tool-dock/)
+      const sideways = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+      expect(sideways, `${width}px: the page scrolls sideways`).toBeLessThanOrEqual(0)
+    })
+  }
+})

@@ -28,6 +28,7 @@
 
 import { oklchToHex, oklchInGamut, hexToOklchRaw } from '../components/tool/oklch.js'
 import { rebuildStops } from './gradientLocks.js'
+import { capsFor, USES } from './gradientCapabilities.js'
 import {
   CANDIDATES, ANCHOR_DARK, ANCHOR_LIGHT, scoreContext, scoreGradient, chooseAmongTop,
   endsOf, hueGap, standardStaysClean,
@@ -915,4 +916,137 @@ export function pickPaletteLook(pool, count, type, types = [], rand = Math.rando
     colours = [...colours.slice(0, -1), colours[0]]
   }
   return { type, colours }
+}
+
+// ── Random for the use-first state ─────────────────────────────────────────
+// Rolls a whole state { type, stops: [{ id, c, p, a }], points, base, locks, keep, ... }
+// from the Random settings { hue, tone, stops, base, use }. Separate from the
+// candidate scorer above: it makes one roll, takes the use's stop limit and the
+// state's locks, and never changes a locked stop.
+
+export const RANDOM_HUES = ['any', 'warm', 'earth', 'cool', 'mono']
+export const RANDOM_TONES = ['any', 'pale', 'mid', 'deep']
+/** Stops a Random roll makes: 2 to 4, further capped by the use. */
+export const RANDOM_STOPS = { min: 2, max: 4 }
+
+// OKLCH hue spans in degrees. None reaches blue or violet (200 to 300).
+const RANDOM_HUE_SPAN = { any: [8, 190], warm: [18, 72], earth: [48, 88], cool: [135, 192], mono: [70, 70] }
+const RANDOM_CHROMA = { any: [0.06, 0.12], warm: [0.08, 0.14], earth: [0.04, 0.08], cool: [0.05, 0.09], mono: [0.006, 0.012] }
+const RANDOM_LIGHTNESS = { any: [0.2, 0.94], pale: [0.84, 0.95], mid: [0.5, 0.72], deep: [0.2, 0.4] }
+
+/** Move a hue out of the blue and violet band (over 195 and under 340): to the cool edge below it (192), or the warm edge above (8). */
+export function outOfBlue(h) {
+  const x = wrapHue(h)
+  if (x <= 195 || x >= 340) return x
+  return x < 268 ? 192 : 8
+}
+
+const randomId = (() => {
+  let n = 0
+  return () => `r${++n}`
+})()
+
+// Colours for one roll, in order along the gradient.
+function rollColours(n, o, rand) {
+  const rnd = (a, b) => a + rand() * (b - a)
+  const [hl, hh] = RANDOM_HUE_SPAN[o.hue] || RANDOM_HUE_SPAN.any
+  const [cl, ch] = RANDOM_CHROMA[o.hue] || RANDOM_CHROMA.any
+  const [ll, lh] = RANDOM_LIGHTNESS[o.tone] || RANDOM_LIGHTNESS.any
+  const h0 = o.base ? hexToOklchRaw(o.base)[2] : rnd(hl, hh)
+  let a
+  let b
+  if (o.tone === 'any' || !RANDOM_LIGHTNESS[o.tone]) {
+    a = rnd(0.2, 0.4)
+    b = rnd(0.78, 0.94)
+  } else {
+    a = rnd(ll, lh)
+    b = rnd(ll, lh)
+    if (Math.abs(a - b) < 0.1) b = clamp(a + (a > (ll + lh) / 2 ? -0.1 : 0.1), ll - 0.02, lh + 0.02)
+  }
+  if (rand() < 0.5) [a, b] = [b, a]
+  const step = rnd(14, 30) * (rand() < 0.5 ? 1 : -1)
+  const C0 = rnd(cl, ch)
+  const out = []
+  for (let i = 0; i < n; i++) {
+    const t = n === 1 ? 0 : i / (n - 1)
+    const L = clamp(lerp(a, b, t) + rnd(-0.03, 0.03), 0.1, 0.97)
+    const hr = h0 + (i - (n - 1) / 2) * step
+    const H = o.hue === 'mono' ? 70 : o.base ? wrapHue(hr) : outOfBlue(hr)
+    const C = Math.max(0.004, C0 * Math.min(1, 1.25 - Math.abs(L - 0.55) * 1.3))
+    out.push(hexOf(toGamut({ L, C, H })))
+  }
+  if (o.base) out[0] = o.base.toUpperCase()
+  return out
+}
+
+/**
+ * One Random roll of a state. `options`: { hue, tone, stops, base, use } with
+ * `use` the use id (it caps the stop count). `state.keep` holds the shape (type,
+ * angle, centre, mesh point positions) and only the colours change. A locked stop
+ * (its id in `state.locks`) comes back exactly as it was and keeps its slot; the
+ * other stops reuse the old stop ids in position order. A conic result has three or
+ * more stops and ends on its first colour, unless the last stop is locked.
+ * Returns a new state; the input is not changed.
+ */
+export function rollRandomState(state, options = {}, rand = Math.random, nextId = randomId) {
+  const o = { hue: 'any', tone: 'any', stops: 3, base: null, ...options }
+  const rnd = (a, b) => a + rand() * (b - a)
+  const locks = state.locks || []
+  const roundTo = (v) => Math.round(v)
+
+  if (state.type === 'mesh') {
+    const n = state.points.length
+    const colours = rollColours(n + 1, o, rand)
+    const points = state.points.map((p, i) => {
+      if (locks.includes(p.id)) return p
+      const moved = state.keep ? { x: p.x, y: p.y } : { x: clamp(roundTo(p.x + rnd(-14, 14)), 8, 92), y: clamp(roundTo(p.y + rnd(-14, 14)), 8, 92) }
+      return { ...p, c: colours[i], ...moved }
+    })
+    return { ...state, points, base: colours[n], name: 'Random' }
+  }
+
+  const byPos = [...state.stops].sort((a, b) => a.p - b.p)
+  const locked = byPos.filter((s) => locks.includes(s.id))
+  const free = byPos.filter((s) => !locks.includes(s.id))
+
+  // The shape first, because a conic needs three stops.
+  let type = state.type
+  let angle = state.angle
+  let cx = state.cx
+  let cy = state.cy
+  if (!state.keep) {
+    angle = roundTo(rnd(0, 360) / 5) * 5
+    cx = roundTo(rnd(25, 75))
+    cy = roundTo(rnd(25, 75))
+    const others = (USES[o.use] || USES.css).types.filter((t) => t !== 'mesh')
+    if (others.length > 1 && rand() < 0.3) type = others[Math.floor(rand() * others.length)]
+  }
+
+  // 2 to 4 stops, never past the use's own limit; a conic needs 3; locked stops always stay.
+  const floor = type === 'conic' ? 3 : RANDOM_STOPS.min
+  const limit = Math.max(floor, Math.min(RANDOM_STOPS.max, capsFor(type, o.use).stops.max), locked.length)
+  const n = clamp(Math.max(o.stops, locked.length), floor, limit)
+  const colours = rollColours(n, o, rand)
+  const slots = Array.from({ length: n }, (_, i) => {
+    const even = (i / (n - 1)) * 100
+    return { i, p: i === 0 || i === n - 1 ? even : clamp(roundTo(even + rnd(-8, 8)), 4, 96) }
+  })
+  // Each locked stop takes the nearest open slot, so the others fan out around it.
+  locked.forEach((l) => {
+    let at = 0
+    let gap = Infinity
+    slots.forEach((s, k) => {
+      const d = Math.abs(s.p - l.p)
+      if (d < gap) { gap = d; at = k }
+    })
+    slots.splice(at, 1)
+  })
+  const stops = [...locked, ...slots.map((s, k) => ({ id: free[k] ? free[k].id : nextId(), c: colours[s.i], p: s.p, a: 1 }))]
+    .sort((a, b) => a.p - b.p)
+  // A conic closes its seam: the last stop is the first colour, unless the last is locked.
+  if (type === 'conic' && !locks.includes(stops[stops.length - 1].id)) {
+    stops[stops.length - 1] = { ...stops[stops.length - 1], c: stops[0].c }
+  }
+  const sel = stops.some((s) => s.id === state.sel) ? state.sel : stops[0].id
+  return { ...state, type, angle, cx, cy, stops, sel, name: 'Random' }
 }

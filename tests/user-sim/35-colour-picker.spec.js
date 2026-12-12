@@ -17,16 +17,20 @@
 // wired to both.
 import { test, expect } from './base.js'
 import { chooseMenuOption, go, watch } from './helpers.js'
+import { openGradient, showTab, stopSwatch, stopHexes, handles, hexField } from './gradient-controls.js'
 
 const ROUTE = '/create/gradient'
+// The gradient page opens the shared picker from the selected stop's swatch: in the side panel from 768px, in the sheet's Colours tab under it.
+// `opener` is that swatch, once its section is showing.
+const opener = async (page) => { await showTab(page, 'Colours'); return stopSwatch(page) }
 const TRIGGER = '.cpk-trigger'
 const PANEL = '.cpk-pop'
 const FIELD = '.cpk-hex'
 const FORMAT = '.cpk-format'
 
 async function openPicker(page) {
-  await go(page, ROUTE)
-  await page.locator(TRIGGER).first().click()
+  await openGradient(page)
+  await (await opener(page)).click()
   await expect(page.locator(PANEL)).toBeVisible()
 }
 
@@ -88,8 +92,9 @@ test.describe('colour picker', () => {
 
   test('the notation dropdown rewrites the field without changing the colour', async ({ page }) => {
     await openPicker(page)
-    const swatch = page.locator('.grd-stop .grd-stop-chip').first()
-    const before = await swatch.evaluate(el => getComputedStyle(el).backgroundColor)
+    // The stops' colours, read from the rail's own labels.
+    const before = await stopHexes(page)
+    expect(before.length, 'the rail shows its stops').toBeGreaterThanOrEqual(2)
 
     await expect(page.locator(FIELD)).toHaveValue(/^#[0-9a-f]{6}$/i)
     await chooseMenuOption(page, page.locator(FORMAT), 'rgb')
@@ -98,7 +103,7 @@ test.describe('colour picker', () => {
     await expect(page.locator(FIELD)).toHaveValue(/^hsl\(\d+ \d+% \d+%\)$/)
 
     // A lens, not a second value: the colour itself never moved.
-    expect(await swatch.evaluate(el => getComputedStyle(el).backgroundColor)).toBe(before)
+    expect(await stopHexes(page)).toEqual(before)
   })
 
   test('typing any notation is accepted whatever the dropdown says', async ({ page }) => {
@@ -106,8 +111,8 @@ test.describe('colour picker', () => {
     // Still on hex, pasting rgb — the case of someone copying out of devtools.
     await page.locator(FIELD).fill('rgb(67 56 224)')
     await page.locator(FIELD).press('Enter')
-    await expect.poll(() => page.locator('.grd-stop .grd-stop-chip').first()
-      .evaluate(el => getComputedStyle(el).backgroundColor)).toBe('rgb(67, 56, 224)')
+    await expect.poll(async () => (await stopHexes(page)).map((s) => s.hex), 'the rail has the typed colour').toContain('#4338E0')
+    await expect(hexField(page), 'the page field follows the picker').toHaveValue(/^#4338E0$/i)
   })
 
   test('an unreadable value snaps back instead of destroying the colour', async ({ page }) => {
@@ -185,7 +190,7 @@ test.describe('colour picker', () => {
     await expect(page.locator('.cpk-pad')).toBeFocused()
     await page.keyboard.press('Escape')
     await expect(page.locator(PANEL)).toHaveCount(0)
-    await expect(page.locator(TRIGGER).first()).toBeFocused()
+    await expect(await opener(page)).toBeFocused()
   })
 
   // -- The hue strip actually paints a hue -----------------------------------
@@ -218,8 +223,13 @@ test.describe('colour picker', () => {
   // recents with it - is simply not on offer.
   for (const route of ['/create/contrast', '/create/tint', '/create/palette', '/create/gradient']) {
     test(`${route} offers the app own picker and no OS colour dialog`, async ({ page }) => {
-      await go(page, route)
-      await expect(page.locator(TRIGGER).first()).toBeVisible()
+      if (route === ROUTE) {
+        await openGradient(page)
+        await expect(await opener(page)).toBeVisible()
+      } else {
+        await go(page, route)
+        await expect(page.locator(TRIGGER).first()).toBeVisible()
+      }
       await expect(page.locator('input[type="color"]')).toHaveCount(0)
     })
   }
@@ -297,7 +307,7 @@ test.describe('colour picker', () => {
     await page.keyboard.press('Tab')
     await page.keyboard.press('Escape')
 
-    await page.locator(TRIGGER).first().click()
+    await (await opener(page)).click()
     await expect(page.locator(PANEL)).toBeVisible()
     await expect(page.locator('.cpk-recents .cpk-swatch')).toHaveCount(0)
   })
@@ -321,21 +331,28 @@ test.describe('colour picker', () => {
     await expect(pad).toHaveAttribute('aria-valuetext', new RegExp(`Saturation ${after}%`))
   })
 
-  // The panel says WHICH of the many colours on a surface it is editing. A
-  // gradient opens one of these per stop, and before this they were identical.
+  // The panel says WHICH colour it is editing. The gradient page has one swatch, for the
+  // selected stop: its panel carries the swatch's own name, and it edits the stop that was
+  // selected when it opened, so choosing the second stop and opening it again shows that stop's colour.
   test('the panel names the colour it is editing', async ({ page }) => {
-    await go(page, ROUTE)
-    // Every stop row has its own swatch, and the swatch opens that stop's picker.
-    await page.getByRole('button', { name: 'Pick stop 2 colour', exact: true }).click()
+    await openGradient(page)
+    const swatch = await opener(page)
+    const selectedHex = (await hexField(page).inputValue()).toLowerCase()
+    const name = await swatch.getAttribute('aria-label')
+    expect(name, 'the swatch has a name').toBeTruthy()
+    await swatch.click()
     await expect(page.locator(PANEL)).toBeVisible()
-    await expect(page.locator('.cpk-head-name')).toHaveText('Pick stop 2 colour')
+    await expect(page.locator('.cpk-head-name')).toHaveText(name)
+    await expect(page.locator(FIELD)).toHaveValue(new RegExp(`^${selectedHex}$`, 'i'))
     await page.keyboard.press('Escape')
     await expect(page.locator(PANEL)).toBeHidden()
 
-    // The Selected stop section's own picker is gone; each stop row has the one
-    // picker, and each names its own stop, so stop 3's panel is not stop 2's.
-    await page.getByRole('button', { name: 'Pick stop 3 colour', exact: true }).click()
+    // Select the second stop (focusing a handle selects it); its picker shows its colour, not the first's.
+    await handles(page).nth(1).focus()
+    await expect(hexField(page)).toHaveValue(/^#3FA9A0$/i)
+    await (await opener(page)).click()
     await expect(page.locator(PANEL)).toBeVisible()
-    await expect(page.locator('.cpk-head-name')).toHaveText('Pick stop 3 colour')
+    await expect(page.locator('.cpk-head-name')).toHaveText(name)
+    await expect(page.locator(FIELD)).toHaveValue(/^#3fa9a0$/i)
   })
 })

@@ -14,17 +14,20 @@
 // Each test names the code to break to see it fail (MUTATION lines).
 import { test, expect } from './base.js'
 import { go, watch } from './helpers.js'
+import { handoffUrl, LAST_USE_KEY, controls, handles, stopHandle, tintsButton } from './gradient-controls.js'
 
 const IOS_UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1'
 const SYSTEM = 'button[aria-label^="Colour system"]'
 const BAR = '[data-tool-toolbar]'
 
 /** A context at an exact width: touch metrics on a phone, a mouse above it. */
-async function at(browser, width, { path = '/create/palette', theme = null } = {}) {
+async function at(browser, width, { path = '/create/palette', theme = null, lastUse = null } = {}) {
   const ctx = await browser.newContext(width < 700
     ? { viewport: { width, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, userAgent: IOS_UA }
     : { viewport: { width, height: 900 } })
   if (theme) await ctx.addInitScript((t) => { try { localStorage.setItem('vs-t', t) } catch { /* private mode */ } }, theme)
+  // A phone opens the gradient page on its list of uses unless a use was chosen before.
+  if (lastUse) await ctx.addInitScript(([k, v]) => { try { localStorage.setItem(k, v) } catch { /* private mode */ } }, [LAST_USE_KEY, lastUse])
   const page = await ctx.newPage()
   watch(page, `tool chrome visitor at ${width}px`)
   await go(page, path)
@@ -68,7 +71,8 @@ const rightClickPrevented = (el) => el.evaluate((node) => !node.dispatchEvent(
 // ── Back arrow ─────────────────────────────────────────────────────────────
 test.describe('The back arrow goes to the tools index', () => {
   // MUTATION: in PaletteBuilder.jsx give the back item `<ToolBack to="/projects" />` again.
-  for (const path of ['/create/palette', '/create/gradient', '/create/type-scale']) {
+  // (the gradient page has its own toolbar: its back arrow is the phone's "Back to the uses", tested below)
+  for (const path of ['/create/palette', '/create/type-scale']) {
     test(`${path} (1440)`, async ({ browser }) => {
       const { ctx, page } = await at(browser, 1440, { path })
       const back = page.locator(BAR).getByRole('link', { name: 'Back to all tools', exact: true })
@@ -79,6 +83,17 @@ test.describe('The back arrow goes to the tools index', () => {
       await ctx.close()
     })
   }
+
+  // MUTATION: in GradientUseFirst.jsx goBack, change setView('list') to setView('edit'): the arrow does nothing.
+  test('the gradient page on a phone has a back arrow, and it returns to the list of uses (390)', async ({ browser }) => {
+    const { ctx, page } = await at(browser, 390, { path: handoffUrl(), lastUse: 'hero' })
+    const back = page.getByRole('button', { name: 'Back to the uses', exact: true })
+    await expect(back).toBeVisible()
+    await back.click()
+    await expect(page.getByRole('heading', { level: 1, name: 'Where is this gradient going?' })).toBeVisible()
+    await expect(back, 'the editor is gone').toHaveCount(0)
+    await ctx.close()
+  })
 
   // MUTATION: in PaletteBuilder.jsx point the back item's menu `onSelect` at '/projects'.
   test('the palette back item in Extra tools goes there too (390)', async ({ browser }) => {
@@ -98,7 +113,7 @@ for (const width of [1440, 390]) {
   test.describe(`Toolbar controls are one size at ${width}px`, () => {
     // MUTATION: in tool-layout.css give `.tl-select` a `height: 32px`, or drop the
     // `.tl-toolbar .tl-select` radius rule.
-    for (const path of ['/create/palette', '/create/gradient', '/create/type-scale']) {
+    for (const path of ['/create/palette', '/create/type-scale']) {
       test(`${path}`, async ({ browser }) => {
         const { ctx, page } = await at(browser, width, { path })
         await expect(page.locator(BAR)).toBeVisible()
@@ -122,6 +137,32 @@ for (const width of [1440, 390]) {
         await ctx.close()
       })
     }
+  })
+}
+
+// The gradient page has its own toolbar (.gu-tl-toolbar), not the shared one, so it is measured here:
+// every control on its one row is one height, and every one ends in a pill (the Random split button and its
+// caret are pill-ended on the outside only).
+// MUTATION: in gradient-use.css give `.gu-tl-save` a `height: 32px` on desktop, or the Export pill a 10px radius.
+for (const width of [1440, 390]) {
+  test(`Gradient toolbar controls are one size at ${width}px`, async ({ browser }) => {
+    const { ctx, page } = await at(browser, width, { path: handoffUrl(), lastUse: 'hero' })
+    const bar = page.locator('.gu-tl-toolbar')
+    await expect(bar).toBeVisible()
+    await expect(page.getByRole('button', { name: 'More', exact: true })).toBeVisible()
+    const row = await bar.evaluate((el) => Array.from(el.querySelectorAll('button'))
+      .filter((b) => b.offsetHeight > 0 && b.offsetWidth > 0)
+      .map((b) => {
+        const cs = getComputedStyle(b)
+        const radii = [cs.borderTopLeftRadius, cs.borderTopRightRadius, cs.borderBottomRightRadius, cs.borderBottomLeftRadius].map(parseFloat)
+        return { name: b.getAttribute('aria-label') || b.textContent.trim().slice(0, 24), h: b.offsetHeight, round: Math.max(...radii) >= b.offsetHeight / 2 - 0.5 }
+      }))
+    expect(row.length, 'a toolbar with several controls').toBeGreaterThanOrEqual(3)
+    expect([...new Set(row.map((c) => c.h))], `one height on the row: ${JSON.stringify(row)}`).toHaveLength(1)
+    expect(row.filter((c) => !c.round), 'a control that is not pill-ended').toEqual([])
+    // 36px with a mouse, a 44px target on a phone
+    expect(row[0].h).toBe(width < 700 ? 44 : 36)
+    await ctx.close()
   })
 }
 
@@ -210,21 +251,19 @@ test.describe('Right-click on a link keeps the browser menu', () => {
     await ctx.close()
   })
 
-  // MUTATION: in GradientGenerator.jsx delete `if (isOnLink(e.target)) return` from the stop row's onContextMenu.
-  test('a link inside a gradient stop row is left alone; the row opens the tints menu (1440)', async ({ browser }) => {
-    const { ctx, page } = await at(browser, 1440, { path: '/create/gradient' })
-    const stop = page.locator('.grd-stop').first()
-    await expect(stop).toBeVisible()
-    const link = await stop.evaluateHandle((node) => {
-      const a = document.createElement('a')
-      a.href = '/tools'
-      a.textContent = 'link'
-      node.append(a)
-      return a
-    })
-    expect(await rightClickPrevented(link.asElement()), 'the link keeps the native menu').toBe(false)
-    await link.evaluate((a) => a.remove())
-    expect(await rightClickPrevented(stop), 'the row opens the tints menu').toBe(true)
+  // The page has no right-click menu on a stop (a right-click adds and moves nothing); its tints open from the Tints button.
+  // MUTATION: in elementSignature.js take 'a' out of NATIVE_TAGS and the href check in nativeMenuWins: the link in the controls loses the native menu.
+  test('a link in the gradient controls is left alone; a right-click on a stop opens no tints menu, the Tints button does (1440)', async ({ browser }) => {
+    const { ctx, page } = await at(browser, 1440, { path: handoffUrl() })
+    const link = controls(page).getByRole('link', { name: 'Make a palette' })
+    await expect(link).toBeVisible()
+    expect(await rightClickPrevented(link), 'the link keeps the native menu').toBe(false)
+
+    await stopHandle(page, 1).click({ button: 'right' })
+    await expect(page.getByRole('menu', { name: /^Tints of stop/ }), 'a right-click on a stop opens no tints menu').toHaveCount(0)
+    await expect(handles(page), 'a right-click adds no stop').toHaveCount(2)
+
+    await tintsButton(page, { pro: false }).click()
     await expect(page.getByRole('menu', { name: /^Tints of stop/ })).toBeVisible()
     await ctx.close()
   })

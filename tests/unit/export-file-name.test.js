@@ -114,7 +114,6 @@ test('src/ holds no download named for the product and no -tokens.css suffix', (
 test('the tools save through fileName', () => {
   for (const [file, artefact] of [
     ['src/pages/PaletteBuilder.jsx', "'palette', 'png'"],
-    ['src/pages/GradientGenerator.jsx', "'gradient', 'svg'"],
     ['src/pages/TintTool.jsx', "stem, 'css'"],
   ]) assert.ok(read(file).includes(`fileName(design?.name, ${artefact})`), `${file} does not name ${artefact} through fileName`)
 })

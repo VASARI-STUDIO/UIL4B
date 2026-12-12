@@ -5,12 +5,11 @@
 //      brand guides), and a row with no page behind it is not offered —
 //      including in the list shown before anything is typed.
 //   2. The Palette toolbar stays on one line across screen widths.
-//   3. Gradient Colours: Palette with fewer than two palette colours says so: the
-//      Palette choice stays focusable but inert (aria-disabled), its description
-//      and the toast a press raises give the reason, the palette row falls back to
-//      the starter colours with a "Make a palette" link, and Random still works.
-//      From two colours up Palette is chosen, Random draws only from the palette,
-//      and the Pick... choice is offered.
+//   3. Gradient with no usable palette says so: its "Start from" group names
+//      "From your palette" and offers a "Make a palette" link in place of tiles, the
+//      colour strip falls back to the starter colours, and Random still works. With a
+//      palette the strip is the palette's colours, the link is gone and the group
+//      holds tiles drawn from it.
 //   4. The workspace is one target and one label everywhere it is offered: the
 //      header icon, the account popover and the phone menu sheet.
 //   5. A search row for a Learn guide carries no Documentation pill.
@@ -19,11 +18,12 @@
 // `offerableCategories` from the empty-query list in CommandPalette.jsx, or
 // let the Palette toolbar wrap, or point the header bookmark Link, the popover row or
 // the sheet row in PillNav.jsx back at '/discover/palettes', or give a Learn
-// guide row in toolIndex.js a category again, or (Gradient) drop `unavailable: palettePoor`
-// from the Palette source option, drop its `reason`, or set `sparse` to `chips.length < 1`,
-// or name the no-colour link something else: the matching test goes red.
+// guide row in toolIndex.js a category again, or (Gradient) drop the `!hasPalette` test
+// from the empty "From your palette" line in Panel.jsx StartFrom, or make
+// paletteColours() in GradientUseFirst.jsx always return the starters: the matching test goes red.
 import { test, expect } from './base.js'
 import { go, watch } from './helpers.js'
+import { controls, handles, openGradient, randomButton, showTab, stopHexes } from './gradient-controls.js'
 
 async function openSearch(page) {
   await page.locator('.pnav-search-field:visible').first().click()
@@ -222,67 +222,46 @@ test.describe('Palette Builder toolbar fits on one line', () => {
   }
 })
 
-// ── Random from the palette (Colours: Palette) ───────────────────────────────
+// ── Gradient without a usable palette ────────────────────────────────────────
 
-const NEEDS = 'Needs a palette with two or more colours'
-const randomPanel = (page) => page.getByRole('region', { name: 'Random settings' })
-// The Random filters open from the toolbar's "Random settings" button, which
-// moves into the More sheet on the narrowest screens.
-const openTray = async (page) => {
-  const direct = page.locator('[data-tool-toolbar]').getByRole('button', { name: 'Random settings', exact: true })
-  if (await direct.isVisible()) return direct.click()
-  await page.getByRole('button', { name: 'More', exact: true }).click()
-  await page.getByRole('dialog', { name: 'More' }).getByRole('button', { name: 'Random settings', exact: true }).click()
-}
-const coloursRow = (page) => randomPanel(page).getByRole('radiogroup', { name: 'Colours' })
-const paletteChoice = (page) => coloursRow(page).getByRole('radio', { name: 'Palette', exact: true })
-const anyChoice = (page) => coloursRow(page).getByRole('radio', { name: 'Any', exact: true })
-const makePaletteLink = (page) => page.locator('.grd .grd-paint').getByRole('link', { name: 'Make a palette' })
-const stopHexes = (page) => page.getByRole('button', { name: /^Select stop \d+, #/ })
-  .evaluateAll((els) => els.map((e) => /#[0-9A-F]{6}/i.exec(e.getAttribute('aria-label'))[0].toUpperCase()))
-
+// The project's own palette: the page reads it from the saved design.
 const withPaletteOf = (page, colors) => page.addInitScript((list) => {
   localStorage.setItem('vs-current-design', JSON.stringify({
     palette: { base: list[0] || '#0051FF', harmony: 'auto', extraColors: [], activeIdx: 0, colors: list },
   }))
 }, colors)
+const strip = (page, name) => page.getByRole('group', { name, exact: true })
+const fromPalette = (page) => controls(page).locator('.gu-set').filter({ has: page.getByText('From your palette', { exact: true }) })
+const makePaletteLink = (page) => controls(page).getByRole('link', { name: 'Make a palette' })
+const hexOf = async (page) => (await stopHexes(page)).map((s) => s.hex)
 
-test.describe('Gradient · Colours: Palette without a usable palette says so', () => {
-  test.beforeEach(async ({ page }) => { watch(page, 'someone choosing Colours: Palette before making a palette') })
+test.describe('Gradient · no usable palette says so', () => {
+  test.beforeEach(async ({ page }) => { watch(page, 'someone opening the gradient tool before making a palette') })
 
-  // A fresh visit holds one seed colour, which is not a gradient; no colour at all is the other edge.
-  for (const [what, colors] of [['a fresh visit (the one seed colour)', null], ['no colours at all', []], ['one colour', ['#0051FF']]]) {
-    test(`${what}: Palette is offered but inert, says why, and Random still works`, async ({ page }) => {
+  // A fresh visit holds the app's default blue, which is no palette; no colour at all is the other edge,
+  // and the default blue alone is the same as a fresh visit.
+  for (const [what, colors] of [['a fresh visit (the one seed colour)', null], ['no colours at all', []], ['one colour (the default blue)', ['#0051FF']]]) {
+    test(`${what}: the palette group says so, offers the way to make one, and Random still works`, async ({ page }) => {
       if (colors) await withPaletteOf(page, colors)
       await page.setViewportSize({ width: 1440, height: 900 })
-      await go(page, '/create/gradient')
-      await openTray(page)
-      const palette = paletteChoice(page)
-      await expect(palette).toBeVisible()
-      // aria-disabled keeps the choice focusable and pressable, so the reason is read and the press can explain itself.
-      await expect(palette).toHaveAttribute('aria-disabled', 'true')
-      await expect(palette, 'the reason is its accessible description').toHaveAccessibleDescription(NEEDS)
-      await expect(palette).toHaveAttribute('aria-checked', 'false')
-      await expect(anyChoice(page)).toHaveAttribute('aria-checked', 'true')
-      await palette.click({ force: true })
-      await expect(page.locator('.toast.show'), 'the press says why').toContainText(NEEDS)
-      await expect(palette, 'a press on an inert choice does not select it').toHaveAttribute('aria-checked', 'false')
-      await expect(anyChoice(page)).toHaveAttribute('aria-checked', 'true')
-
-      // The palette row falls back to the starter colours and offers the way to make a palette.
-      await expect(page.getByRole('button', { name: 'Colour source' })).toContainText('Starter colours')
+      await openGradient(page)
+      const group = fromPalette(page)
+      await expect(group).toBeVisible()
+      await expect(group.getByText('No palette yet.')).toBeVisible()
+      await expect(group.locator('.gu-tile'), 'no palette, no tiles from it').toHaveCount(0)
       const link = makePaletteLink(page)
       await expect(link).toHaveAttribute('href', '/create/palette')
-      // POSITIVE CONTROL: the row is not an empty box. The starter colours fill it, nine slots at most.
-      const slots = await page.getByRole('group', { name: 'Palette colours' }).locator('> *').count()
-      expect(slots).toBeGreaterThanOrEqual(2)
-      expect(slots, 'the row holds nine slots at most').toBeLessThanOrEqual(9)
+
+      // The strip falls back to the starter colours.
+      await expect(strip(page, 'Your palette')).toHaveCount(0)
+      // POSITIVE CONTROL: the strip is not an empty box. The starter colours fill it, nine slots.
+      const slots = await strip(page, 'Starter colours').getByRole('button').count()
+      expect(slots).toBe(9)
 
       // Random is not blocked: it still builds a gradient from fresh colours.
-      const code = page.locator('.grd-code-text code')
-      const before = await code.textContent()
-      await page.locator('[data-tool-toolbar]').getByRole('button', { name: 'Random', exact: true }).click()
-      await expect.poll(() => code.textContent()).not.toBe(before)
+      const before = await hexOf(page)
+      await randomButton(page).click()
+      await expect.poll(() => hexOf(page)).not.toEqual(before)
 
       await link.click()
       await expect.poll(() => new URL(page.url()).pathname).toBe('/create/palette')
@@ -290,47 +269,37 @@ test.describe('Gradient · Colours: Palette without a usable palette says so', (
   }
 
   for (const width of [320, 390]) {
-    test(`at ${width}px the Colours row and the reason fit the screen`, async ({ page }) => {
+    test(`at ${width}px the Colours tab's palette group and the reason fit the screen`, async ({ page }) => {
       await page.setViewportSize({ width, height: 844 })
-      await go(page, '/create/gradient')
-      await openTray(page)
-      const row = coloursRow(page)
-      await expect(row).toBeVisible()
-      for (const choice of await row.getByRole('radio').all()) {
-        const box = await choice.boundingBox()
-        expect(box.x, 'a Colours choice starts inside the screen').toBeGreaterThanOrEqual(0)
-        expect(box.x + box.width, `a Colours choice runs past the ${width}px screen`).toBeLessThanOrEqual(width)
+      await openGradient(page)
+      await showTab(page, 'Colours')
+      const link = makePaletteLink(page)
+      await link.scrollIntoViewIfNeeded()
+      await expect(fromPalette(page).getByText('No palette yet.')).toBeVisible()
+      for (const el of [fromPalette(page).getByText('No palette yet.'), link, strip(page, 'Starter colours')]) {
+        const box = await el.boundingBox()
+        expect(box.x, 'the palette note starts inside the screen').toBeGreaterThanOrEqual(0)
+        expect(box.x + box.width, `the palette note runs past the ${width}px screen`).toBeLessThanOrEqual(width)
       }
-      await paletteChoice(page).click({ force: true })
-      await expect(page.locator('.toast.show')).toContainText(NEEDS)
       expect(await page.evaluate(() => document.documentElement.scrollWidth), 'the page scrolls sideways').toBeLessThanOrEqual(width)
     })
   }
 
-  test('with a palette of three colours Palette is chosen, Random builds from those colours, and the starters go', async ({ page }) => {
+  test('with a palette of three colours the strip is the palette, the starters and the link go, and tiles come from it', async ({ page }) => {
     const PALETTE = ['#0051FF', '#FF5A1F', '#12B76A']
     await withPaletteOf(page, PALETTE)
     await page.setViewportSize({ width: 1440, height: 900 })
-    await go(page, '/create/gradient')
-    await openTray(page)
-    const palette = paletteChoice(page)
-    await expect(palette).not.toHaveAttribute('aria-disabled', /.*/)
-    await palette.click()
-    await expect(palette).toHaveAttribute('aria-checked', 'true')
-    // The toolbar's Random wears the narrowed dot: Colours is no longer Any.
-    const random = page.locator('.grd [data-tool-toolbar]').getByRole('button', { name: 'Random', exact: true })
-    await expect(random).toHaveClass(/is-narrowed/)
-    await random.click()
-    // POSITIVE CONTROL: the press did something, and said where it drew from.
-    await expect(page.locator('.toast.show')).toContainText('from your palette')
-    await expect(page.locator('.toast.show')).not.toContainText(NEEDS)
-    // Every stop is one of the three palette colours (a fresh roll would almost never land on them).
-    for (const hex of await stopHexes(page)) expect(PALETTE, `stop ${hex} is a palette colour`).toContain(hex)
+    await openGradient(page)
     // POSITIVE CONTROL: the three chips are there, so "no note" is not "no row".
-    await expect(page.getByRole('group', { name: 'Palette colours' }).getByRole('button')).toHaveCount(3)
+    for (const hex of PALETTE) await expect(strip(page, 'Your palette').locator(`[aria-label$="${hex}" i]`)).toHaveCount(1)
+    await expect(strip(page, 'Starter colours')).toHaveCount(0)
     await expect(makePaletteLink(page)).toHaveCount(0)
-    await expect(page.getByRole('button', { name: 'Colour source' })).toContainText('Current palette')
-    // A palette has colours to pick from.
-    await expect(coloursRow(page).getByRole('radio', { name: 'Pick…', exact: true })).toBeVisible()
+    await expect(fromPalette(page).getByText('No palette yet.')).toHaveCount(0)
+    // The group holds tiles drawn from the palette, and pressing one makes the gradient out of it.
+    const tiles = fromPalette(page).locator('.gu-tile')
+    expect(await tiles.count(), 'the palette group is never empty once there is a palette').toBeGreaterThan(0)
+    await tiles.first().click()
+    await expect(tiles.first()).toHaveAttribute('aria-pressed', 'true')
+    expect(await handles(page).count()).toBeGreaterThanOrEqual(2)
   })
 })

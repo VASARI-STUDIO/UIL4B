@@ -15,8 +15,7 @@
 // tests/unit/media-encode.test.js.
 //
 // MUTATIONS (each should turn the named test red):
-//   - gradient.css: hide `.grd-pro-tag` in the `max-width: 360px` block: "Tints
-//     keeps a visible Pro" fails;
+//   - gradient-use.css: `.gu-pro{display:none}`: "Tints keeps a visible Pro" fails;
 //   - GalleryEndGate.jsx: have GateFadeRows read `cols` as a fixed 3 instead of the
 //     live grid's column count: "the faded cards share their rows" fails at the
 //     widths whose grid is not three columns, on both libraries;
@@ -27,6 +26,7 @@
 //     rows" fails at all three widths; change the lede and it fails on the text.
 import { test, expect } from './base.js'
 import { go, signIn, watch } from './helpers.js'
+import { openGradient, showTab, tintsButton, hexField } from './gradient-controls.js'
 
 const SHOTS = '.claude/scratch/misc5'
 
@@ -41,12 +41,16 @@ for (const [width, touch] of [[320, true], [360, true], [320, false], [360, fals
     test('Tints keeps a visible Pro, a whole hex and a 44px target', async ({ page }) => {
       watch(page, `a free designer at ${width}px`)
       await signIn(page, { plan: 'free' })
-      await go(page, '/create/gradient')
-      const button = page.getByRole('button', { name: 'Tints of stop 1 (Pro)', exact: true })
+      await openGradient(page)
+      await showTab(page, 'Colours')
+      const button = tintsButton(page, { pro: false })
       await expect(button).toBeVisible()
-      // innerText leaves out what is display:none, so this is what a person can read.
-      await expect.poll(() => button.evaluate((el) => el.innerText.trim())).toBe('Pro')
-      const hex = page.getByRole('textbox', { name: 'Stop 1 hex' })
+      // innerText leaves out what is display:none, so this is what a person can read: the word and the tag.
+      const tag = button.locator('.gu-pro')
+      await expect(tag).toBeVisible()
+      await expect.poll(() => tag.evaluate((el) => el.innerText.trim())).toBe('Pro')
+      await expect.poll(() => button.evaluate((el) => el.innerText.trim())).toMatch(/^Tints\s*Pro$/)
+      const hex = hexField(page)
       const clipped = await hex.evaluate((el) => el.scrollWidth - el.clientWidth)
       expect(clipped, 'the stop hex is cut off by the Tints button').toBeLessThanOrEqual(1)
       if (touch) expect((await button.boundingBox()).height, 'touch target height').toBeGreaterThanOrEqual(44)

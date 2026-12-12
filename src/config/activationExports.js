@@ -51,6 +51,6 @@ export const ACTIVATION_EXPORTS = Object.freeze({
 // coherence test, which reads those files and checks they call `onExport`.
 export const ACTIVATION_EXPORT_SOURCES = Object.freeze({
   '/create/palette': 'src/pages/PaletteBuilder.jsx',
-  '/create/gradient': 'src/pages/GradientGenerator.jsx',
+  '/create/gradient': 'src/pages/GradientUseFirst.jsx',
   '/create/type-scale': 'src/pages/TypeScale.jsx',
 })

@@ -32,6 +32,7 @@ import { go, watch } from './helpers.js'
 import { clickPaletteAction } from './palette-helpers.js'
 import { openGroup } from './converter-rail-helpers.js'
 import { showTypeScaleCode } from './type-scale-view.js'
+import { openGradient, openRandomSettings } from './gradient-controls.js'
 
 const SHOTS = '.claude/scratch/polish3'
 const WIDTHS = [1440, 390]
@@ -41,11 +42,12 @@ const heightFor = (w) => (w < 700 ? 844 : 900)
 const UNSELECTED = ':is([aria-pressed="false"],[aria-checked="false"],[aria-selected="false"]):not([disabled]):not([aria-disabled="true"])'
 
 // Where the pill is drawn: the group's ::before transform, as an offset.
-// Gradient's Random filters sit in a tray the toolbar's "Random settings"
-// opens, and the extra rows (the type pills among them) behind "More options".
+// Gradient's Random filters sit in the "Random settings" dialog: from the caret beside
+// Random on a desktop, from the Colours tab of the sheet on a phone. Hue is the first group.
 async function openRandomFilters(page) {
-  await page.locator('[data-tool-toolbar]').getByRole('button', { name: 'Random settings', exact: true }).click()
-  await page.getByRole('region', { name: 'Random settings' }).getByRole('button', { name: 'More options' }).click()
+  await openGradient(page)
+  const menu = await openRandomSettings(page)
+  return menu.getByRole('group', { name: 'Hue', exact: true })
 }
 
 async function pillAt(group) {
@@ -198,9 +200,7 @@ const CASES = [
   {
     id: 'gradient-filters', name: 'Gradient: random filters', widths: WIDTHS,
     open: async (page) => {
-      await go(page, '/create/gradient')
-      await openRandomFilters(page)
-      return page.locator('.grd-shuf-row .tl-pills').first()
+      return openRandomFilters(page)
     },
   },
   {
@@ -268,26 +268,10 @@ for (const c of CASES) {
   })
 }
 
-test.describe('a multi-select group draws one pill only while exactly one option is on', () => {
-  test('Gradient filters: a lone choice has a pill, a shift-added second removes it', async ({ page }) => {
-    watch(page, 'designer picking more than one gradient type')
-    await page.setViewportSize({ width: 1440, height: 900 })
-    await go(page, '/create/gradient')
-    await openRandomFilters(page)
-    const type = page.locator('.grd-shuf-row .tl-pills').first()
-    await expect(type).toHaveAttribute('data-slide', 'ready')
-    const options = type.locator('button')
-    await options.nth(1).click()
-    await expect(options.nth(1)).toHaveAttribute('aria-pressed', 'true')
-    await expect(type).toHaveAttribute('data-slide', 'ready')
-    await options.nth(2).click({ modifiers: ['Shift'] })
-    await expect(type.locator('[aria-pressed="true"]')).toHaveCount(2)
-    // Two selected: no single pill can stand for both, so each paints its own look.
-    await expect(type, 'a pill is still drawn behind two selected options').not.toHaveAttribute('data-slide', /.+/)
-    const looks = await type.locator('[aria-pressed="true"]').evaluateAll((els) => els.map((el) => getComputedStyle(el).backgroundColor))
-    expect(looks.every((bg) => bg !== 'rgba(0, 0, 0, 0)'), 'a selected option lost its own look').toBe(true)
-  })
-})
+// RETIRED with the old page: "Gradient filters: a lone choice has a pill, a shift-added second removes it".
+// The old Random tray let a person press Shift to turn on a second gradient type. This page has no
+// multi-select group (Hue, Tone and Stops in Random settings, and every other group on the page, take
+// exactly one choice), so a group that holds several selected options does not exist to be tested here.
 
 test.describe('keyboard behaviour is unchanged on the adopted groups', () => {
   test('Palette Explore tabs: arrow keys still move between tabs and the pill follows', async ({ page }) => {

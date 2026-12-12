@@ -23,11 +23,12 @@
 //
 // NOT COVERED, and left deliberately: the app footer's links (~18–21.4px) and
 // the nav's, which are the app shell and are being audited separately; and
-// `.ggn-handle`, the 20x20 gradient stop handle, where growing the target
+// the gradient page's rail handles (`.gu-h`), where growing the target
 // changes how the gradient bar is dragged and is a design call rather than a
 // defect fix.
 import { test, expect } from './base.js'
 import { go, watch } from './helpers.js'
+import { openGradient, showTab } from './gradient-controls.js'
 
 const MIN = 24
 
@@ -195,20 +196,21 @@ test.describe('the small in-page controls that actually do something', () => {
     // Not listed: '.snapv-value — the value beside a slider'. The drawn
     // Adjust bar's value is a readout (D:1043), not a click-to-type control,
     // so it is no longer a target; its alignment is held below.
-    ['/create/gradient', '.grd-copy', 'the code well Copy button'],
-    ['/create/gradient', '.grd-wheel', 'the angle wheel'],
-    ['/create/gradient', '.grd-angle-input', 'the angle number field'],
+    // The gradient page's controls sheet: Copy CSS is on its Export tab, the dial and the angle field on Shape.
+    ['/create/gradient', '.gu-panel-foot .gu-tl-btn--accent', 'the code well Copy button', 'Export'],
+    ['/create/gradient', '.gu-dial', 'the angle dial', 'Shape'],
+    ['/create/gradient', '.gu-field--num[aria-label="Angle in degrees"]', 'the angle number field', 'Shape'],
   ]
 
-  for (const [route, selector, human] of CASES) {
+  for (const [route, selector, human, tab] of CASES) {
     test(`${selector} on ${route} — ${human}`, async ({ page }) => {
       watch(page, 'someone copying a value out of a tool on a phone')
       await page.setViewportSize({ width: 390, height: 844 })
-      await go(page, route)
-      // On a phone the angle wheel and its field sit behind "Angle and interpolation".
-      if (route === '/create/gradient' && selector.startsWith('.grd-') && selector !== '.grd-copy') {
-        await page.getByRole('button', { name: 'Angle and interpolation' }).click()
-      }
+      if (tab) {
+        await openGradient(page)
+        // On a phone these sit in the controls sheet's tabs.
+        await showTab(page, tab)
+      } else await go(page, route)
       const el = page.locator(selector).first()
       await expect(el).toBeVisible()
       await settle(page)

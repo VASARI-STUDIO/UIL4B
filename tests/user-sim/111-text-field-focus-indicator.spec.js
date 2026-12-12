@@ -7,6 +7,7 @@
 // style is polled because border-color carries a transition.
 import { test, expect } from './base.js'
 import { go, watch, openChosenDialog, continueWithEmail } from './helpers.js'
+import { controls, hexField, openGradient, stopSwatch } from './gradient-controls.js'
 
 const THEMES = ['light', 'dark']
 
@@ -124,22 +125,22 @@ for (const scheme of THEMES) {
     })
 
     test('the colour picker hex field', async ({ page }) => {
-      await go(page, '/create/gradient')
-      await page.locator('.cpk-trigger').first().click()
+      await openGradient(page)
+      await stopSwatch(page).click()
       await expect(page.locator('.cpk-pop')).toBeVisible()
       expectOneIndicator('picker hex', await focusedLook(page, page.locator('.cpk-hex')))
     })
 
     test('the gradient angle field', async ({ page }) => {
-      await go(page, '/create/gradient')
-      const angle = page.getByRole('spinbutton', { name: 'Gradient angle in degrees' })
+      await openGradient(page)
+      const angle = controls(page).getByRole('spinbutton', { name: 'Angle in degrees' })
       await expect(angle).toBeVisible()
       expectOneIndicator('gradient angle', await focusedLook(page, angle))
     })
 
     test('the gradient stop hex field', async ({ page }) => {
-      await go(page, '/create/gradient')
-      const hex = page.getByRole('textbox', { name: 'Stop 1 hex' })
+      await openGradient(page)
+      const hex = hexField(page)
       await expect(hex).toBeVisible()
       expectOneIndicator('gradient stop hex', await focusedLook(page, hex))
     })

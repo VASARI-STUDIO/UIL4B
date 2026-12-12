@@ -48,7 +48,13 @@ const PUBLIC_COPY = [
   'src/pages/HelpCentre.jsx',
   'src/pages/TypeScale.jsx',
   'src/pages/TintTool.jsx',
-  'src/pages/GradientGenerator.jsx',
+  'src/pages/GradientUseFirst.jsx',
+  'src/components/gradient/Panel.jsx',
+  'src/components/gradient/Scenes.jsx',
+  'src/components/gradient/SaveShare.jsx',
+  'src/components/gradient/ExportDialog.jsx',
+  'src/components/gradient/Toolbar.jsx',
+  'src/components/gradient/StageOverlay.jsx',
 ]
 
 // A JSX text node or a quoted string, minus the exempt cases above.

@@ -232,7 +232,7 @@ test('the gradient tool has no browser-held submission path left', () => {
   // Gradient submissions are account-connected. The tool must not write the
   // old browser key or offer a submit form; the migration is the only thing
   // that touches it, and only to move it to the account.
-  const src = read('src/pages/GradientGenerator.jsx')
+  const src = [read('src/pages/GradientUseFirst.jsx'), read('src/components/gradient/SaveShare.jsx')].join('\n')
   assert.ok(!/appendGradientSubmission|SubmitGradientModal|submitForReview/.test(src),
     'the browser-queue submit path is gone')
   assert.ok(!/Submit for review/.test(src), 'and so is its toolbar item')

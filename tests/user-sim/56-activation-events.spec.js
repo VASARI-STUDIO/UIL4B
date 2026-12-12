@@ -31,6 +31,7 @@
 import { test, expect } from './base.js'
 import { go, watch, ready } from './helpers.js'
 import { showTypeScaleCode } from './type-scale-view.js'
+import { openGradient, showTab } from './gradient-controls.js'
 
 /** The design-analytics blob this browser has written so far. */
 const usage = page => page.evaluate(() => {
@@ -178,7 +179,7 @@ test.describe('activation fires from the export, not from its neighbours', () =>
   test('the gradient counts its export', async ({ page }) => {
     watch(page, 'designer taking a gradient into code')
     await allowClipboard(page)
-    await go(page, '/create/gradient')
+    await openGradient(page)
     await ready(page, '/create/gradient')
 
     expect((await usage(page))['activation:gradient:export'], 'nothing recorded yet').toBe(undefined)
@@ -193,8 +194,9 @@ test.describe('activation fires from the export, not from its neighbours', () =>
       'copying a link is not a finished piece of work',
     ).toBe(undefined)
 
-    // THE EXPORT. The code well's Copy button writes the CSS.
-    const copy = page.locator('.grd-copy')
+    // THE EXPORT. The Copy CSS button under the code (the panel's foot, or the sheet's Export tab) writes the CSS.
+    await showTab(page, 'Export')
+    const copy = page.locator('.gu-panel-foot .gu-tl-btn--accent')
     await expect(copy, 'the export control is on the page').toBeVisible()
     await copy.click()
     await clipboard(page).toMatch(/^background: .*gradient/i)

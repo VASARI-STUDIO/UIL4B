@@ -36,6 +36,7 @@
 // Tap is stubbed on the browser fixture.
 import { test, expect } from './base.js'
 import { go, watch, signIn } from './helpers.js'
+import { openGradient, colourHex } from './gradient-controls.js'
 
 const IOS_UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1'
 
@@ -408,27 +409,26 @@ test('at the free cap the refusal stays under the field, with a way to Pro', asy
 // /create/gradient — the stop's hex field
 // ─────────────────────────────────────────────────────────────────────────────
 //
-// A real editable text field, 17.0px tall above 640 and 21.0px below it, at
+// A real editable text field, at least 24px tall (2.5.8), at
 // every width in both themes. Neither of 2.5.8's exceptions reaches an <input>
 // flanked by two adjacent controls.
 //
-// MUTATION: drop `min-height:24px` from `input.grd-hex` in
-// src/styles/global.css and every width below goes red.
+// MUTATION: set `height:16px` on `.gu-field` in
+// src/styles/pages/gradient-use.css and every width below goes red.
 for (const width of [320, 390, 430, 768, 1024, 1097, 1120, 1136, 1280, 1440, 1920]) {
   test(`the gradient stop's hex field is at least 24px tall at ${width}`, async ({ browser }) => {
     const { ctx, page } = await at(browser, width)
     watch(page, 'someone typing a hex into a gradient stop on a phone')
-    await go(page, '/create/gradient')
+    await openGradient(page)
     await settled(page)
 
     // POSITIVE CONTROL: the rebuilt screen edits the SELECTED
     // stop in one field under the swatches; a page that rendered no stop
     // editor cannot pass.
-    const fields = page.locator('input.grd-hex')
-    await expect(fields).toHaveCount(1)
+    const fields = await colourHex(page)
     await expect(fields.first()).toBeVisible()
 
-    const boxes = await page.evaluate(() => [...document.querySelectorAll('input.grd-hex')].map((el) => {
+    const boxes = await page.evaluate(() => [...document.querySelectorAll('input[aria-label="Hex colour"]')].map((el) => {
       const r = el.getBoundingClientRect()
       return { name: el.getAttribute('aria-label'), w: +r.width.toFixed(1), h: +r.height.toFixed(1) }
     }))
@@ -440,7 +440,7 @@ for (const width of [320, 390, 430, 768, 1024, 1097, 1120, 1136, 1280, 1440, 192
     // text in an 80.0px box at 320, and clipping it renders a plausible but
     // WRONG colour ("#7C3AED" as "#7C3AE"), which is the fault the rule's own
     // note records.
-    const clipped = await page.evaluate(() => [...document.querySelectorAll('input.grd-hex')]
+    const clipped = await page.evaluate(() => [...document.querySelectorAll('input[aria-label="Hex colour"]')]
       .filter((el) => el.scrollWidth > el.clientWidth).map((el) => `${el.getAttribute('aria-label')} ${el.scrollWidth}>${el.clientWidth}`))
     expect(clipped, `${width}: the hex value is clipped`).toEqual([])
 

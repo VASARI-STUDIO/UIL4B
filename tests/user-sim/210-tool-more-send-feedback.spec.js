@@ -49,6 +49,7 @@
 //        square rule   fails "More is a 36px square" at 600 and 767.
 import { test, expect } from './base.js'
 import { go, watch, signIn, chooseMenuOption } from './helpers.js'
+import { openGradient } from './gradient-controls.js'
 
 const VIEWS = [
   { name: '390 touch', phone: true, context: { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true } },
@@ -81,6 +82,13 @@ async function interceptSupport(page) {
 
 const dialog = (page) => page.locator('.fb-modal')
 
+// The shared tool toolbar's More is `.tl-more-btn`; the gradient page draws its own toolbar, whose More is the
+// button named "More" (an icon, with the same menu ending in Send feedback).
+const moreButton = (page) => page.locator('.tl-more-btn, .gu-tl-toolbar button[aria-label="More"]')
+
+/** Open a tool; the gradient page is opened on its editor (a phone otherwise starts at its list of uses). */
+const openTool = (page, tool) => (tool.id === 'gradient' ? openGradient(page) : go(page, tool.route))
+
 /** Press with a tap on the touch phone and a click on the desktop. */
 const press = (view, locator) => (view.phone ? locator.tap() : locator.click())
 
@@ -93,7 +101,7 @@ async function newPage(browser, view, persona) {
 
 /** More -> Send feedback, the way a person does it. */
 async function sendFeedbackFromMore(page, view) {
-  await press(view, page.locator('.tl-more-btn').first())
+  await press(view, moreButton(page).first())
   const row = page.locator('[data-tl-menu-item="feedback"]')
   await expect(row).toBeVisible()
   await press(view, row)
@@ -105,13 +113,13 @@ for (const view of VIEWS) {
     test.describe(`${tool.id} at ${view.name}`, () => {
       test('More ends with Send feedback, which opens the dialog for this tool; Escape returns focus to More', async ({ browser }) => {
         const { ctx, page } = await newPage(browser, view, `someone on the ${tool.id} tool who wants to say something`)
-        await go(page, tool.route)
+        await openTool(page, tool)
 
-        await press(view, page.locator('.tl-more-btn').first())
+        await press(view, moreButton(page).first())
         const row = page.locator('[data-tl-menu-item="feedback"]')
         await expect(row).toBeVisible()
         await expect(row).toContainText('Send feedback')
-        await expect(page.locator('.tl-menu-list > :last-child'), 'the feedback row is the last thing in the menu').toHaveAttribute('data-tl-menu-item', 'feedback')
+        await expect(page.locator('.tl-menu-list > :last-child, .gu-menu--list > :last-child'), 'the feedback row is the last thing in the menu').toHaveAttribute('data-tl-menu-item', 'feedback')
         if (view.phone) {
           const box = await row.boundingBox()
           expect(box.height, 'a touch target of at least 44px').toBeGreaterThanOrEqual(44)
@@ -131,7 +139,7 @@ for (const view of VIEWS) {
 
         await page.keyboard.press('Escape')
         await expect(dialog(page)).toHaveCount(0)
-        await expect(page.locator('.tl-more-btn').first(), 'focus returns to the More button').toBeFocused()
+        await expect(moreButton(page).first(), 'focus returns to the More button').toBeFocused()
         await ctx.close()
       })
 
@@ -141,7 +149,7 @@ for (const view of VIEWS) {
           if (!localStorage.getItem('vs-feedback')) localStorage.setItem('vs-feedback', JSON.stringify([old]))
         }, OLD_ENTRY)
         const seen = await interceptSupport(page)
-        await go(page, tool.route)
+        await openTool(page, tool)
         await sendFeedbackFromMore(page, view)
 
         const contact = page.locator('#fb-contact')
@@ -195,7 +203,7 @@ for (const view of VIEWS) {
         const { ctx, page } = await newPage(browser, view, `a signed-in user reporting a bug from ${tool.id}`)
         const seen = await interceptSupport(page)
         const account = await signIn(page)
-        await go(page, tool.route)
+        await openTool(page, tool)
         await sendFeedbackFromMore(page, view)
 
         await expect(page.locator('#fb-contact')).toHaveCount(0)
@@ -247,12 +255,13 @@ for (const sq of SQUARE) {
       const ctx = await browser.newContext(sq.context)
       const page = await ctx.newPage()
       watch(page, `someone on the ${tool.id} tool at ${sq.name}`)
-      await go(page, tool.route)
-      const more = page.locator('.tl-more-btn').first()
+      await openTool(page, tool)
+      const more = moreButton(page).first()
       await expect(more).toBeVisible()
       const b = await more.boundingBox()
       expect([Math.round(b.width), Math.round(b.height)], 'More is a square').toEqual([sq.side, sq.side])
-      await expect(more.locator('.tl-btn-label--collapse'), 'its label is gone below 768px').toBeHidden()
+      // The shared More carries a label that collapses; the gradient page's More is an icon at every width.
+      if (tool.id !== 'gradient') await expect(more.locator('.tl-btn-label--collapse'), 'its label is gone below 768px').toBeHidden()
       expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), 'the page scrolls sideways').toBeLessThanOrEqual(0)
       await ctx.close()
     })
@@ -265,7 +274,7 @@ for (const width of [768, 1440]) {
     const page = await ctx.newPage()
     watch(page, `someone on a ${width}px desktop`)
     await go(page, '/create/tint')
-    const more = page.locator('.tl-more-btn').first()
+    const more = moreButton(page).first()
     await expect(more.locator('.tl-btn-label--collapse')).toBeVisible()
     const b = await more.boundingBox()
     expect(b.width, 'a labelled button, not a square').toBeGreaterThan(b.height + 8)
@@ -275,18 +284,18 @@ for (const width of [768, 1440]) {
 
 // The dock tools: the primary lives in the dock, More stays on the row. (Type Scale
 // has a dock too, but its More has no feedback row; spec 220 covers its dock.)
-const DOCK_TOOLS = TOOLS.filter((t) => ['palette', 'gradient', 'tint'].includes(t.id))
+const DOCK_TOOLS = TOOLS.filter((t) => ['palette', 'tint'].includes(t.id))
 const NO_DOCK_TOOLS = TOOLS.filter((t) => ['converter'].includes(t.id))
 
 for (const tool of DOCK_TOOLS) {
   test(`${tool.id}: with the primary in the dock, More still ends in Send feedback; the dialog covers the dock and closing it brings the dock back`, async ({ browser }) => {
     const view = VIEWS[0]
     const { ctx, page } = await newPage(browser, view, `someone on the ${tool.id} tool on a phone`)
-    await go(page, tool.route)
+    await openTool(page, tool)
     const dock = page.locator('[data-tl-dock]')
     await expect(dock, 'the primary has moved to the dock').toBeVisible()
     await expect(page.locator('[data-tool-toolbar] .tl-primary'), 'and is not also on the toolbar').toHaveCount(0)
-    await expect(page.locator('.tl-more-btn').first(), 'More is on the toolbar all the same').toBeVisible()
+    await expect(moreButton(page).first(), 'More is on the toolbar all the same').toBeVisible()
 
     await sendFeedbackFromMore(page, view)
     const underDialog = () => page.evaluate(() => {
@@ -300,18 +309,46 @@ for (const tool of DOCK_TOOLS) {
 
     await page.keyboard.press('Escape')
     await expect(dialog(page)).toHaveCount(0)
-    await expect(page.locator('.tl-more-btn').first()).toBeFocused()
+    await expect(moreButton(page).first()).toBeFocused()
     await expect(dock).toBeVisible()
     expect(await underDialog(), 'the dock button works again once the dialog is closed').toBe('reachable')
     await ctx.close()
   })
 }
 
+// The gradient page has no dock: its Save is on the toolbar and its controls rest in a bottom sheet. The same
+// promise holds for that sheet: Send feedback from More opens a dialog that covers the sheet's tabs, and closing it
+// returns focus to More and gives the tabs back to a thumb.
+test('gradient: with the controls in the sheet, More still ends in Send feedback; the dialog covers the sheet and closing it brings the sheet back', async ({ browser }) => {
+  const view = VIEWS[0]
+  const { ctx, page } = await newPage(browser, view, 'someone on the gradient tool on a phone')
+  await openGradient(page)
+  await expect(page.locator('[data-tl-dock]'), 'the gradient page has no dock').toHaveCount(0)
+  await expect(moreButton(page).first(), 'More is on the toolbar').toBeVisible()
+  const tabs = page.locator('aside.gu-sheet [role="tablist"]')
+  await expect(tabs).toBeVisible()
+  const underDialog = () => page.evaluate(() => {
+    const r = document.querySelector('aside.gu-sheet [role="tab"]').getBoundingClientRect()
+    const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)
+    return hit && !hit.closest('aside.gu-sheet') ? 'covered' : 'reachable'
+  })
+  expect(await underDialog(), 'a tap on a sheet tab before anything is open').toBe('reachable')
+
+  await sendFeedbackFromMore(page, view)
+  expect(await underDialog(), 'a tap on a sheet tab under the open dialog').toBe('covered')
+
+  await page.keyboard.press('Escape')
+  await expect(dialog(page)).toHaveCount(0)
+  await expect(moreButton(page).first()).toBeFocused()
+  expect(await underDialog(), 'the sheet tabs work again once the dialog is closed').toBe('reachable')
+  await ctx.close()
+})
+
 for (const tool of NO_DOCK_TOOLS) {
   test(`${tool.id}: no [data-tl-dock] on a phone, More still ends in Send feedback`, async ({ browser }) => {
     const view = VIEWS[0]
     const { ctx, page } = await newPage(browser, view, `someone on the ${tool.id} tool on a phone`)
-    await go(page, tool.route)
+    await openTool(page, tool)
     await expect(page.locator('[data-tl-dock]')).toHaveCount(0)
     await sendFeedbackFromMore(page, view)
     await expect(dialog(page).locator('.fb-cap-row').filter({ hasText: 'Page you were on' })).toContainText(tool.route)
@@ -323,7 +360,7 @@ for (const tool of TOOLS) {
   test(`${tool.id}: no dock at 1440, and More still ends in Send feedback`, async ({ browser }) => {
     const view = VIEWS[1]
     const { ctx, page } = await newPage(browser, view, `someone on the ${tool.id} tool on a desktop`)
-    await go(page, tool.route)
+    await openTool(page, tool)
     await expect(page.locator('[data-tl-dock]')).toHaveCount(0)
     await sendFeedbackFromMore(page, view)
     await ctx.close()
@@ -345,7 +382,7 @@ for (const c of TYPE_SCALE_MORE) {
   test(`type scale at ${c.name}: More holds Reset scale and Copy font import, with no Send feedback`, async ({ browser }) => {
     const { ctx, page } = await newPage(browser, c, 'someone on the type scale tool looking in More')
     await go(page, TYPE_SCALE.route)
-    await press(c, page.locator('.tl-more-btn').first())
+    await press(c, moreButton(page).first())
 
     const reset = page.locator('[data-tl-menu-item="reset"]')
     await expect(reset).toContainText('Reset scale')
@@ -369,7 +406,7 @@ test('type scale at 1440: Reset scale and Copy font import sit on the row, with 
   const bar = page.locator('[data-tool-toolbar]')
   await expect(bar.getByRole('button', { name: 'Reset scale' })).toBeVisible()
   await expect(bar.getByRole('button', { name: 'Copy font import' })).toBeVisible()
-  await expect(page.locator('.tl-more-btn'), 'nothing folds, so there is no More').toHaveCount(0)
+  await expect(moreButton(page), 'nothing folds, so there is no More').toHaveCount(0)
   await ctx.close()
 })
 

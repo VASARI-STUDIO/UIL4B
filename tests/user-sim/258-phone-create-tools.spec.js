@@ -18,8 +18,8 @@
 //     reports 33px cells at 390;
 //   - delete the `@media (min-width: 768px) and (max-width: 900px)` block in
 //     tint.css: "Tint at 768 is two columns" fails;
-//   - set `inline: true` on the `back` item in GradientGenerator.jsx: "Gradient's
-//     toolbar keeps only the name, Random, Random settings and More" fails;
+//   - add a visible Export button to the phone row in Toolbar.jsx (drop the `!narrow &&`): "Gradient's
+//     toolbar keeps only the back arrow, the name, Random, More and Save" fails;
 //   - set `.sc-key span` back to 10.5px in semantic-color.css (or `.tsc-row-name` to 11px): the
 //     12px floor fails;
 //   - delete the `@media (pointer: coarse) { .stc .stc-linkbtn { min-height: 44px } }` rule:
@@ -34,12 +34,14 @@
 //     12px floor fails.
 import { test, expect } from './base.js'
 import { go, watch } from './helpers.js'
+import { openGradient, showTab, openRandomSettings, randomButton, saveButton } from './gradient-controls.js'
 
 const SHOTS = '.claude/scratch/phtools1'
 
 const TOOLS = [
   { route: '/create/contrast', title: 'Contrast Checker' },
-  { route: '/create/gradient', title: 'Gradient' },
+  // The gradient page draws its own toolbar (.gu-tl-toolbar) and controls sheet; on a phone its h1 is the use's name.
+  { route: '/create/gradient', title: 'Website hero', gradient: true },
   { route: '/create/tint', title: 'Tint' },
   { route: '/create/type-scale', title: 'Type Scale' },
   { route: '/create/semantic-color', title: 'Semantic Colour' },
@@ -49,17 +51,19 @@ const TOOLS = [
 ]
 
 // Everything measured inside the page; returns a list of problems, empty when it fits.
-const audit = (page) => page.evaluate(() => {
+const SHARED = { bar: '[data-tool-toolbar]', area: '.tl-body' }
+const GRADIENT = { bar: '.gu-tl-toolbar', area: '.gu-page' }
+const audit = (page, where = SHARED) => page.evaluate((where) => {
   const bad = []
   const vw = window.innerWidth
   const name = (el) => `${el.tagName.toLowerCase()}.${String(el.className).split(' ')[0]}`
   if (document.documentElement.scrollWidth > vw + 1) bad.push(`page scrolls sideways: ${document.documentElement.scrollWidth} > ${vw}`)
-  const bar = document.querySelector('[data-tool-toolbar]')
-  const kids = bar ? [...bar.children].filter((c) => c.offsetWidth > 0) : []
+  const bar = document.querySelector(where.bar)
+  const kids = bar ? [...bar.children].filter((c) => c.offsetWidth > 0 && getComputedStyle(c).position !== 'absolute') : []
   // One row = the vertical centres line up (a short title or chip is centred against the 44px buttons, so tops differ).
   const mid = (c) => { const r = c.getBoundingClientRect(); return r.top + r.height / 2 }
   if (kids.length && Math.max(...kids.map(mid)) - Math.min(...kids.map(mid)) > 4) bad.push('toolbar wraps: ' + kids.map((c) => `${name(c)}@${Math.round(mid(c))}`).join(' '))
-  const area = document.querySelector('.tl-body')
+  const area = document.querySelector(where.area)
   const shown = (el) => { const cs = getComputedStyle(el); return el.getClientRects().length > 0 && cs.visibility === 'visible' && !el.closest('.sr-only, [hidden]') }
   for (const el of area.querySelectorAll('button, a[href], input:not([type=hidden]), select, textarea, summary')) {
     if (!shown(el)) continue
@@ -70,7 +74,8 @@ const audit = (page) => page.evaluate(() => {
     if (r.width < 43.5 || r.height < 43.5) bad.push(`target ${Math.round(r.width)}x${Math.round(r.height)}: ${name(el)} "${(el.getAttribute('aria-label') || el.textContent || '').trim().slice(0, 20)}"`)
     // A scrolling rail holds its items past the edge by design; the rail itself is held to the screen.
     if (!el.closest('.rail-overflow') && (r.right > vw + 0.5 || r.left < -0.5)) bad.push(`control past the edge: ${name(el)} ${Math.round(r.left)}-${Math.round(r.right)}`)
-    if (el.tagName === 'BUTTON' && el.scrollWidth > el.clientWidth + 1) bad.push(`label cut: ${name(el)} "${el.textContent.trim().slice(0, 20)}"`)
+    // A label is text: a swatch chip has none, and its larger touch area is a pseudo-element that widens scrollWidth.
+    if (el.tagName === 'BUTTON' && el.textContent.trim() && el.scrollWidth > el.clientWidth + 1) bad.push(`label cut: ${name(el)} "${el.textContent.trim().slice(0, 20)}"`)
     if (el.tagName === 'TEXTAREA' && el.scrollHeight > el.clientHeight + 1) bad.push(`textarea cuts its text: ${el.scrollHeight} > ${el.clientHeight}`)
   }
   const walker = document.createTreeWalker(area, NodeFilter.SHOW_TEXT)
@@ -79,13 +84,14 @@ const audit = (page) => page.evaluate(() => {
     if (!n.textContent.trim()) continue
     const el = n.parentElement
     // The ladder and the sample screen draw each step at its true size, so the smallest step is under 12px by design.
-    if (!shown(el) || el.closest('svg') || el.closest('.tsc-row-text, .tsk')) continue
+    // The gradient page's preview (.gu-stagebox) is a sample drawn to scale (its button text follows the frame's width).
+    if (!shown(el) || el.closest('svg') || el.closest('.tsc-row-text, .tsk, .gu-stagebox')) continue
     const fs = parseFloat(getComputedStyle(el).fontSize)
     if (fs < 12) small[`${fs}px ${name(el)}`] = true
   }
   for (const k of Object.keys(small)) bad.push(`text under 12px: ${k}`)
   return bad
-})
+}, where)
 
 for (const theme of ['light', 'dark']) {
   test.describe(`Create tools at 390, ${theme}`, () => {
@@ -94,11 +100,18 @@ for (const theme of ['light', 'dark']) {
     for (const tool of TOOLS) {
       test(`${tool.title} fits the phone`, async ({ page }) => {
         watch(page, `someone using ${tool.title} on a phone`)
-        await go(page, tool.route)
+        if (tool.gradient) await openGradient(page)
+        else await go(page, tool.route)
         expect(await page.evaluate(() => matchMedia('(pointer: coarse)').matches), 'the context is a touch screen').toBe(true)
         await expect(page.getByRole('heading', { level: 1, name: tool.title })).toBeAttached()
         await page.waitForTimeout(400)
-        expect(await audit(page)).toEqual([])
+        if (tool.gradient) {
+          // The sheet draws one section at a time, so each of its three is held to the floor.
+          for (const tab of ['Colours', 'Shape', 'Export']) {
+            await showTab(page, tab)
+            expect(await audit(page, GRADIENT), `the ${tab} tab`).toEqual([])
+          }
+        } else expect(await audit(page)).toEqual([])
         await page.screenshot({ path: `${SHOTS}/${tool.route.split('/').pop()}-390-${theme}.png` })
       })
     }
@@ -125,22 +138,26 @@ for (const theme of ['light', 'dark']) {
       }
     })
 
-    test("Gradient's toolbar keeps only the name, Random, Random settings and More; the Pick… chip shows its label", async ({ page }) => {
-      await go(page, '/create/gradient')
-      const row = await page.evaluate(() => [...document.querySelector('[data-tool-toolbar]').children].filter((c) => c.offsetWidth > 0).map((c) => c.textContent.trim() || c.getAttribute('aria-label') || c.querySelector('a,button')?.getAttribute('aria-label') || c.className))
-      expect(row.join('|')).not.toMatch(/stops|Reset|previous gradient/)
-      await expect(page.locator('[data-tool-toolbar]').getByRole('button', { name: 'Random', exact: true })).toBeVisible()
-      await page.getByRole('button', { name: 'More', exact: true }).click()
+    test("Gradient's toolbar keeps only the back arrow, the name, Random, More and Save; Random settings sits in the Colours tab and its pills show their whole label", async ({ page }) => {
+      await openGradient(page)
+      const bar = page.locator('.gu-tl-toolbar')
+      const row = await bar.evaluate((el) => [...el.querySelectorAll('button')].filter((c) => c.offsetWidth > 0).map((c) => c.getAttribute('aria-label') || c.textContent.trim()))
+      expect(row.join('|')).not.toMatch(/stops|Reset|previous gradient|Export|Random settings/)
+      await expect(bar.getByRole('button', { name: 'Back to the uses' })).toBeVisible()
+      await expect(randomButton(page)).toBeVisible()
+      await expect(saveButton(page)).toBeVisible()
+      await bar.getByRole('button', { name: 'More', exact: true }).click()
       const sheet = page.getByRole('dialog', { name: 'More' })
-      await expect(sheet.getByRole('button', { name: 'Back', exact: true })).toBeVisible()
-      await expect(sheet.getByRole('button', { name: 'Reset', exact: true })).toBeVisible()
+      await expect(sheet.getByRole('button', { name: 'Undo', exact: true })).toBeVisible()
+      await expect(sheet.getByRole('button', { name: 'Send feedback', exact: true })).toBeVisible()
       await page.keyboard.press('Escape')
-      // The Random filters live in a tray that the toolbar's "Random settings" opens.
-      await page.locator('[data-tool-toolbar]').getByRole('button', { name: 'Random settings', exact: true }).click()
-      await expect(page.getByRole('region', { name: 'Random settings' })).toBeVisible()
-      const pick = page.getByRole('radio', { name: 'Pick…', exact: true })
-      await expect(pick).toBeVisible()
-      expect(await pick.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true)
+      await expect(sheet).toBeHidden()
+      // The Random filters live in a menu that the Colours tab's "Random settings" opens.
+      const menu = await openRandomSettings(page)
+      const pills = menu.locator('.gu-tl-pill')
+      expect(await pills.count(), 'Hue, Tone, Stops and Keep shape pills').toBeGreaterThan(8)
+      const cut = await pills.evaluateAll((els) => els.filter((el) => el.scrollWidth > el.clientWidth + 1).map((el) => el.textContent.trim()))
+      expect(cut, 'a pill whose label is cut').toEqual([])
     })
 
     test("Semantic Colour's base step fits, and the scene key text is 12px", async ({ page }) => {

@@ -43,6 +43,7 @@
 // the unreadable token whenever no category was in scope.
 import { test, expect } from './base.js'
 import { go } from './helpers.js'
+import { handoffUrl, LAST_USE_KEY } from './gradient-controls.js'
 
 // Shared page-side helpers. Both walks need the same two things: the true
 // composited ground behind an element, and the WCAG ratio.
@@ -235,17 +236,25 @@ test.describe('accent-family text clears its AA floor', () => {
       viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, colorScheme: 'light',
     })
     const page = await ctx.newPage()
-    const failures = []
+    // A phone opens the gradient page on its list of uses unless a use was chosen before: choose one, so the
+    // editor (with its toolbar, Controls sheet and stop rail) is what gets walked.
+    await page.addInitScript(([k, v]) => { try { localStorage.setItem(k, v) } catch { /* private mode */ } }, [LAST_USE_KEY, 'hero'])
+    const failures = [], empty = []
     let measured = 0
-    for (const route of ['/', '/plans', '/create/gradient', '/sitemap']) {
+    for (const route of ['/', '/plans', handoffUrl(), '/sitemap']) {
       await go(page, route)
       await page.waitForTimeout(150)
       const res = await page.evaluate(INK_WALK)
       measured += res.measured
+      if (res.walked < 20) empty.push(`${route} (${res.walked} text nodes in main)`)
       if (res.bad.length) failures.push(report(route, '390', res.bad))
     }
     await ctx.close()
-    expect(measured, 'no accent-family text was found to measure at 390px').toBeGreaterThan(10)
+    // Anti-vacuity, as in the loop above: the gradient page carries little accent-family text (its colour is painted
+    // by the gradients themselves, which this walk skips), so the floor is on the text walked per route, with some
+    // accent-family text still found across the four.
+    expect(empty.join('\n'), 'routes with no text to walk at 390px').toBe('')
+    expect(measured, 'no accent-family text was found to measure at 390px').toBeGreaterThan(0)
     expect(failures.join('\n'), 'accent text under AA at 390px').toBe('')
   })
 

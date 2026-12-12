@@ -10,6 +10,7 @@
 // call sites by tests/unit/product-events.test.js.
 import { test, expect } from './base.js'
 import { go } from './helpers.js'
+import { openGradient } from './gradient-controls.js'
 
 const events = (page) => page.evaluate(() => (window.vaq || [])
   .filter((q) => q[0] === 'event')
@@ -19,11 +20,11 @@ const named = async (page, name) => (await events(page)).filter((e) => e.name ==
 
 test('a signed-out visitor: first tool use and first export, once each', async ({ page }) => {
   await page.context().grantPermissions(['clipboard-read', 'clipboard-write'])
-  await go(page, '/create/gradient')
+  await openGradient(page)
   expect(await named(page, 'first_tool_used'), 'arriving is not using').toEqual([])
 
   // The code well's Copy button: the toolbar primary is now Save or share.
-  const copy = page.locator('.grd .grd-copy')
+  const copy = page.locator('.gu-panel-foot .gu-tl-btn--accent')
   await expect(copy).toBeVisible()
   await copy.click()
   await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toMatch(/gradient/i)

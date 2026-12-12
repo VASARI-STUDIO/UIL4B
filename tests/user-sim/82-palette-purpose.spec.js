@@ -215,7 +215,8 @@ test('the five sibling colour tools still name their regions by their own headin
   // the drawn screen has a titled section. Entries are `role:name`.
   const expected = {
     '/create/tint': ['complementary:Tint controls'],
-    '/create/gradient': ['region:Start from a preset', 'region:Explore the library', 'complementary:Gradient controls'],
+    // The gradient page: the preview, the sections of its Controls panel (Colour, Start from) and the panel itself.
+    '/create/gradient': ['region:Preview', 'region:Colour', 'region:Start from', 'complementary:Controls'],
     // The rebuilt page: the stage, the role rail and the measured pairs (SPEC 3.2).
     '/create/semantic-color': ['region:Scenes', 'complementary:Role colours', 'region:Contrast pairs'],
   }

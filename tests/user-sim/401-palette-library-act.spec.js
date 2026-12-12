@@ -18,6 +18,7 @@
 //     action height assertion goes red.
 import { test, expect } from './base.js'
 import { go, watch, signIn } from './helpers.js'
+import { handles } from './gradient-controls.js'
 import { LIBRARY_PALETTES } from '../../api/_lib/library/paletteLibrary.js'
 
 const PICK = LIBRARY_PALETTES.find((p) => p.pro !== true && new Set(p.colors.map((c) => c.toLowerCase())).size >= 2)
@@ -36,14 +37,11 @@ async function openPick(page) {
   return { opener, dialog: () => page.getByRole('dialog', { name: PICK.name }) }
 }
 
-/** The Gradient Generator has the palette's colours: they appear in a field or in the text. */
+/** The Gradient Generator opens on the palette: its first stop is the palette's first colour. */
 async function expectStaged(page) {
   await expect(page).toHaveURL(/\/create\/gradient/)
-  const first = PICK.colors[0].replace('#', '')
-  await expect.poll(
-    () => page.evaluate(() => [...document.querySelectorAll('input')].map((i) => i.value).join(' ') + ' ' + document.body.innerText),
-    { timeout: 10000, message: `the generator holds ${first}` },
-  ).toMatch(new RegExp(first, 'i'))
+  const first = PICK.colors[0].toUpperCase()
+  await expect(handles(page).first(), `stop 1 is ${first}`).toHaveAttribute('aria-label', new RegExp(`^Stop 1 of \\d+, ${first},`), { timeout: 10000 })
 }
 
 test.describe('acting on a palette, desktop', () => {
