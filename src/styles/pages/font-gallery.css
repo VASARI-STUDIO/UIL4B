@@ -1012,8 +1012,8 @@ html[data-reduced-motion="true"] .fg-page :is(.fg-view-btn, .fg-sheet-pill, .fg-
   background: color-mix(in srgb, var(--fg-ink) 8%, transparent);
   border: 0;
   border-radius: 999px;
-  opacity: 0;
-  pointer-events: none;
+  opacity: 1;
+  pointer-events: auto;
   cursor: pointer;
   transition: opacity 150ms var(--fg-ease), background-color 150ms ease;
 }
@@ -1174,3 +1174,32 @@ html[data-reduced-motion="true"] .fg-page .fg-card-copy { transition: opacity 12
 .fg-more-proj-row:focus-visible { outline: 2px solid var(--tl-ink); outline-offset: 2px; }
 .fg-more-proj-note { margin: 4px 0 0; padding: 0 16px; min-height: 44px; display: flex; align-items: center; font-size:calc(14px * var(--ws-t,1)); line-height: 20px; color: color-mix(in srgb, var(--tl-ink) 72%, var(--tl-page)); background: color-mix(in srgb, var(--tl-ink) 5%, var(--tl-page)); border-radius: 12px; }
 html[data-reduced-motion="true"] .fg-more-proj-caret { transition: none; }
+
+/* Touch and phone widths have no hover to open a band: Copy CSS is on every row. */
+@media (hover: none), (max-width: 767px) {
+  .fg-page .fg-card-copy { opacity: 1; pointer-events: auto; }
+}
+
+/* The compare "+" names itself on hover and keyboard focus. */
+.fg-page .fg-card-compare[data-tip]::after {
+  content: attr(data-tip);
+  position: absolute;
+  bottom: calc(100% + 6px);
+  right: 0;
+  z-index: 5;
+  padding: 5px 9px;
+  border-radius: 8px;
+  background: var(--tl-ink);
+  color: var(--tl-page);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.2;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 150ms ease;
+}
+.fg-page .fg-card-compare[data-tip]:focus-visible::after { opacity: 1; }
+@media (hover: hover) {
+  .fg-page .fg-card-compare[data-tip]:hover::after { opacity: 1; }
+}

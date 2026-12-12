@@ -87,12 +87,12 @@ test.describe('Improving your value proposition', () => {
     ).toBeLessThanOrEqual(overflow.client + 1)
   })
 
-  test('the next step goes to the Contrast Checker', async ({ page }) => {
+  test('the next step goes to the Palette Generator', async ({ page }) => {
     watch(page, 'reader finishing the guide')
     await go(page, ROUTE)
     const next = page.locator('.lart-next a.lart-next-go')
-    await expect(next).toHaveAttribute('href', '/create/contrast')
-    await expect(next).toContainText('Contrast Checker')
+    await expect(next).toHaveAttribute('href', '/create/palette')
+    await expect(next).toContainText('Palette Generator')
   })
 })
 
@@ -103,5 +103,5 @@ test('the prerendered shell on disk carries the h1 for a crawler', async () => {
   expect(fs.existsSync(file), `${file} was not prerendered`).toBe(true)
   const html = fs.readFileSync(file, 'utf8')
   expect(html, 'the shell has no h1 with the article title')
-    .toContain(`<h1>${article.title} | UI L4B</h1>`)
+    .toContain(`<h1 class="boot-h1">${article.title}</h1>`)
 })

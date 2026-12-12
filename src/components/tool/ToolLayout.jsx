@@ -531,6 +531,15 @@ export function ToolButton({
   const buttonProps = As === 'button' ? { type: 'button', ...props } : props
   // A label that collapses to its icon on a phone leaves a tooltip behind.
   if (collapse && buttonProps.title == null && typeof children === 'string') buttonProps.title = children
+  // An icon-only control (or a label that collapses) shows its name in a visible
+  // tooltip on hover and keyboard focus; the native title would double it.
+  if ((variant === 'square' || collapse) && !buttonProps['data-tip']) {
+    const tip = buttonProps['aria-label'] || buttonProps.title
+    if (typeof tip === 'string' && tip) {
+      buttonProps['data-tip'] = tip
+      delete buttonProps.title
+    }
+  }
   return (
     <As className={cx('tl-btn', `tl-btn--${variant}`, className)} {...buttonProps}>
       {icon && <ToolIcon name={icon} size={iconSize} className="tl-btn-ico" />}

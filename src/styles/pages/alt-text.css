@@ -17,7 +17,7 @@
 
 .alt-page .alt-sheet-wrap { max-width: 960px; width: 100%; margin-inline: auto; gap: var(--s-4); }
 
-/* The Gemini notice sits above the dropzone and describes it. */
+/* The Gemini notice sits under the dropzone, a caption that describes it. */
 .alt-page .ai-image-consent {
   margin: 0;
   font-size: var(--fs-caption);
@@ -103,6 +103,7 @@
 .alt-page .alt-brief-opt { font-weight: 400; color: var(--tl-faint); }
 
 .alt-page .alt-field {
+  --field-fill: var(--tl-card);
   width: 100%;
   height: 40px;
   padding: 0 12px;
@@ -447,3 +448,11 @@ html[data-reduced-motion="true"] .alt-page .alt-swap .tl-ico { transition: none;
   html:not([data-reduced-motion="false"]) .alt-page .alt-row-text { animation: none; }
   html:not([data-reduced-motion="false"]) .alt-page .alt-swap .tl-ico { transition: none; }
 }
+
+/* Empty state: the Add images button lives in the drop box (and the phone dock),
+   not twice in the toolbar. */
+@media (min-width: 768px) {
+  .alt-page.alt-page--empty .tl-toolbar .tl-btn--accent { display: none; }
+}
+.alt-page .alt-examples { display: flex; flex-direction: column; gap: var(--s-3); }
+.alt-page .alt-example-head { margin: 0; font-size: var(--fs-caption); font-weight: 560; color: var(--tl-ink); }

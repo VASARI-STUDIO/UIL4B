@@ -205,7 +205,7 @@ function FilterGroup({ label, options, value, onChange, coarse, onAnnounce, lock
 // middle; stops are placed where the hue changes. None repeats a gradient from
 // the library. The grid shows exactly these twelve, 6x2, 4x3 or 2x6.
 const PRESETS = [
-  { n: 'Indigo Night', use: 'App or hero background', type: 'Linear', angle: 160, space: 'oklch', stops: [{ color: '#0A0F2C', position: 0 }, { color: '#27348B', position: 55 }, { color: '#6E6BFF', position: 100 }] },
+  { n: 'House Signal', use: 'App or hero background', type: 'Linear', angle: 160, space: 'oklch', stops: [{ color: '#0F0F10', position: 0 }, { color: '#2A60E8', position: 60 }, { color: '#E9FF64', position: 100 }] },
   { n: 'Rose Quartz', use: 'Soft hero or card wash', type: 'Linear', angle: 135, space: 'oklch', stops: [{ color: '#FFE3EC', position: 0 }, { color: '#F7A8C4', position: 50 }, { color: '#B58CF0', position: 100 }] },
   { n: 'Citrus Glow', use: 'Banner or call to action', type: 'Linear', angle: 120, space: 'oklch', stops: [{ color: '#FFD84D', position: 0 }, { color: '#FF8A3D', position: 55 }, { color: '#F0436A', position: 100 }] },
   { n: 'Deep Water', use: 'Dashboard or header', type: 'Linear', angle: 180, space: 'oklch', stops: [{ color: '#04243A', position: 0 }, { color: '#0B6E8A', position: 55 }, { color: '#3CD6C0', position: 100 }] },
@@ -473,7 +473,7 @@ const LockBtn = ({ on, onClick, label, className = '', unavailable = false, desc
     aria-disabled={unavailable || undefined}
     aria-describedby={describedBy}
     aria-label={label}
-    title={label}
+    data-tip={on ? 'Kept: press to release' : 'Keep this value'}
   >
     <ToolIcon name={on ? 'lock-simple' : 'lock-simple-open'} size={13} />
   </button>
@@ -815,6 +815,10 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
       // A stop saved with the old single `locked` flag holds both locks now.
       return saved.map((s, i) => normaliseStop({ color: s.color || design?.palette?.colors?.[i] || '#2563EB', position: s.position, lockColour: s.lockColour, lockPosition: s.lockPosition, locked: s.locked }))
     }
+    // No gradient of their own yet: start from the project's palette, not a stock
+    // navy-to-indigo (up to four colours, so the ramp stays readable).
+    const own = (design?.palette?.colors || []).filter(isValidHex).slice(0, 4)
+    if (own.length >= 2) return normaliseStops(stopsFromColors(own))
     return normaliseStops(DEFAULT_STOPS())
   })
   const [activeStop, setActiveStop] = useState(0)
@@ -2192,17 +2196,28 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
         },
       ]}
       primary={(
-        <ToolButton
-          ref={saveTriggerRef}
-          variant="accent"
-          icon="bookmark-simple"
-          iconSize={14}
-          aria-haspopup="dialog"
-          aria-expanded={saveOpen}
-          onClick={toggleSave}
-        >
-          Save or share
-        </ToolButton>
+        <>
+          {/* On a phone the dock's own action is the tool's: copy the code. Save or
+              share stays one press away as the icon beside it. */}
+          <ToolButton
+            ref={saveTriggerRef}
+            variant={phoneBar ? 'square' : 'accent'}
+            className={phoneBar ? 'grd-dock-save' : undefined}
+            icon="bookmark-simple"
+            iconSize={14}
+            aria-haspopup="dialog"
+            aria-expanded={saveOpen}
+            aria-label={phoneBar ? 'Save or share' : undefined}
+            onClick={toggleSave}
+          >
+            {phoneBar ? null : 'Save or share'}
+          </ToolButton>
+          {phoneBar && (
+            <ToolButton variant="accent" icon={copied ? 'check' : 'copy'} iconSize={14} className="grd-dock-copy" onClick={copyCode}>
+              {copied ? 'Copied' : `Copy ${fmtLabel}`}
+            </ToolButton>
+          )}
+        </>
       )}
     >
       {saveOpen && (
@@ -2524,7 +2539,7 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
                   onClick={addStop}
                   aria-label="Add a stop"
                   aria-disabled={stops.length >= MAX_STOPS || undefined}
-                  title={stops.length >= MAX_STOPS ? `${MAX_STOPS} stops is the most` : 'Add a stop'}
+                  data-tip={stops.length >= MAX_STOPS ? `${MAX_STOPS} stops is the most` : 'Add a stop'}
                 >
                   <ToolIcon name="plus" size={13} />
                 </button>
@@ -2589,7 +2604,7 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
                   {/* The role and shade ("Primary 500"), or "Custom" when the
                       colour is not one of the palette's. The accessible name
                       stays "Select stop N, #HEX"; this is its description. */}
-                  <span id={`grd-stop-role-${i}`} className={`grd-stop-role${role.custom ? ' is-custom' : ''}`}>{role.label}</span>
+                  <span id={`grd-stop-role-${i}`} className={`grd-stop-role${role.custom ? ' is-custom' : ''}`}>{role.custom ? (i === 0 ? 'Start' : i === stops.length - 1 ? 'End' : 'Mid') : role.label}</span>
                   <span className="grd-stop-hex">{s.color.toUpperCase()}</span>
                   <span className="grd-stop-pos">{Math.round(s.position)}%</span>
                 </button>
@@ -2608,7 +2623,7 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
                   aria-disabled={stops.length <= MIN_STOPS || undefined}
                   aria-describedby={stops.length <= MIN_STOPS ? 'grd-stop-min-hint' : undefined}
                   aria-label={multi && inSel ? `Remove the ${picked.length} selected stops` : `Remove stop ${i + 1}`}
-                  title={stops.length <= MIN_STOPS ? 'A gradient needs at least two stops' : multi && inSel ? 'Remove the selected stops' : 'Remove this stop'}
+                  data-tip={stops.length <= MIN_STOPS ? 'Needs two stops' : multi && inSel ? 'Remove selected stops' : 'Remove this stop'}
                 >
                   <ToolIcon name="x" size={12} />
                 </button>
@@ -2616,6 +2631,9 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
               )
             })}
             </div>
+            <p className="grd-lock-legend">
+              <ToolIcon name="lock-simple" size={12} /> A lock keeps that value when you press Random.
+            </p>
             {/* The reason the × is inert at two stops. A press also says it in a
                 toast, which is how a finger or the keyboard sees it. */}
             {stops.length <= MIN_STOPS && <span id="grd-stop-min-hint" className="sr-only">A gradient needs at least two stops</span>}

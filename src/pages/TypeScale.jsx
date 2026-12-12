@@ -1056,14 +1056,6 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
   const exportPre = (
     <pre id="tsc-export" className="tl-code tsc-export" tabIndex={0} aria-label={`Type scale as ${formatLabel}`}><code>{currentExport}</code></pre>
   )
-  // The Code view's own copy, named for the format it copies (the tool bar's says CSS).
-  const exportCopy = (
-    <ToolButton className="tsc-export-copy" onClick={exportCode}>
-      <ToolIcon name="copy" size={15} />
-      Copy as {{ css: 'CSS', tailwind: 'Tailwind v3', tailwind4: 'Tailwind v4', scss: 'SCSS' }[format] || 'CSS'}
-    </ToolButton>
-  )
-
 
   const pageView = (
     <div className="tsc-page-view">
@@ -1535,7 +1527,15 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
             data-width={width}
             ref={varsRef(previewVars)}
           >
-            {stackedView && <>{pageView}{ladderView}</>}
+            {stackedView && (
+              <>
+                {/* The scale itself, ahead of the sample: the numbers are the result. */}
+                <p className="tsc-strip" role="group" aria-label="The scale">
+                  {steps.map((s) => <span key={s.exp} className="tsc-strip-step"><b>{s.name}</b> {s.px}</span>)}
+                </p>
+                {pageView}{ladderView}
+              </>
+            )}
             {!stackedView && (split || view === 'scale') && ladderView}
             {!stackedView && (split || view === 'page') && pageView}
           </div>
@@ -1549,7 +1549,6 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
           <div id="tsc-code-drawer" className="tsc-drawer" role="dialog" aria-modal="false" aria-label="Code" hidden={!drawerOpen}>
             <div className="tsc-drawer-head">
               {formatPills}
-              {exportCopy}
               <ToolButton variant="quiet" icon="x" className="tl-btn--square tsc-drawer-close" aria-label="Close code" onClick={() => { setCodeOpen(false); codeBtnRef.current?.focus({ preventScroll: true }) }} />
             </div>
             {exportPre}

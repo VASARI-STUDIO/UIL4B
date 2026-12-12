@@ -106,7 +106,7 @@ export function ContrastSpecimen() {
 
 const RULER = [
   { text: '24px, regular: large, 3:1 applies', css: { fontSize: 24, fontWeight: 400 }, need: 3 },
-  { text: '18.5px, bold (700): large, 3:1 applies', css: { fontSize: 18.5, fontWeight: 700 }, need: 3 },
+  { text: '18.66px, bold (700): large, 3:1 applies', css: { fontSize: 18.66, fontWeight: 700 }, need: 3 },
   { text: '20px, semibold (600): treat as normal, 4.5:1', css: { fontSize: 20, fontWeight: 600 }, need: 4.5 },
 ]
 

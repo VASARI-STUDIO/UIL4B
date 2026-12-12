@@ -86,12 +86,12 @@ export default function ColourContrast() {
 
       <section id="large-text" className="lcc-sec lcc-s2">
         <div className="lcc-txt">
-          <h2>Large means 24px, or 18.5px in bold.</h2>
+          <h2>Large means 24px, or 18.66px in bold.</h2>
 
           <p>
             WCAG is written in points, and the web uses CSS pixels. 18pt is about 24px
-            and 14pt is about 18.5px, so the 3:1 allowance starts at 24px, or at
-            18.5px when the text is bold. Everything else needs 4.5:1.
+            and 14pt is about 18.66px (14 × 4/3), so the 3:1 allowance starts at 24px, or at
+            18.66px when the text is bold. Everything else needs 4.5:1.
           </p>
 
           <p>
@@ -117,7 +117,7 @@ export default function ColourContrast() {
           <p>
             The Understanding document gives the conversion: &ldquo;The ratio
             between sizes in points and CSS pixels is 1pt = 1.333px, therefore 14pt
-            and 18pt are equivalent to approximately 18.5px and 24px.&rdquo;
+            and 18pt are equivalent to approximately 18.5px and 24px.&rdquo; Worked out exactly, 14pt is 18.66px, which is the figure used here.
           </p>
         </Working>
       </section>
