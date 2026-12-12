@@ -43,6 +43,7 @@ import { JSONLD_MARKER, PRICING_MARKER, homeGraphJsonLd, ladderOffers } from './
 import { buildLlmsTxt } from './llms-txt.mjs'
 import { HOME_SHELL_ROUTES, applyHomeShell, assertHomeShellApplied } from './home-shell.mjs'
 import { applyPageShell, assertPageShellApplied, guideFor, shellContentFor, toolFaqJsonLd, wantsPageShell } from './page-shell.mjs'
+import { toolCardFor } from './shell-copy.mjs'
 import { renderGuideBodies } from './guide-html.mjs'
 import { routePageFiles } from '../src/utils/routeChunks.js'
 
@@ -330,7 +331,7 @@ async function main() {
       description,
       robots: robotsFor(route),
       canonical: canonicalUrl(route),
-      card: route === '/home' ? HOME_CARD : cardFor(route),
+      card: route === '/home' ? HOME_CARD : (toolCardFor(route) || cardFor(route)),
       schema: toolApp + toolFaqJsonLd(route) + breadcrumbJsonLd(route, ORIGIN) + articleJsonLd(route, ORIGIN),
       replaceSiteApp: !!toolApp,
     })

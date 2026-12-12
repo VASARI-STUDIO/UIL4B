@@ -336,3 +336,14 @@ export const toolSlugFor = (route) => {
   const m = /^\/create\/([^/]+)$/.exec(String(route).toLowerCase().replace(/\/+$/, ''))
   return m && TOOL_CONTENT[m[1]] ? m[1] : undefined
 }
+
+/**
+ * The share card of a tool route (`/create/<slug>`), in the shape cardFor() returns,
+ * or undefined. Drawn by scripts/og-tool-cards.mjs into public/previews/tools/.
+ */
+export function toolCardFor(route) {
+  const slug = toolSlugFor(route)
+  if (!slug) return undefined
+  const t = TOOL_CONTENT[slug]
+  return { id: `tool-${slug}`, file: `tools/${slug}.png`, alt: `${t.name} on UI L4B: ${t.promise}.` }
+}
