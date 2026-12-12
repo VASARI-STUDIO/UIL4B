@@ -1188,7 +1188,7 @@ html[data-reduced-motion="true"] .fg-more-proj-caret { transition: none; }
   right: 0;
   z-index: 5;
   padding: 5px 9px;
-  border-radius: 8px;
+  border-radius: inherit;
   background: var(--tl-ink);
   color: var(--tl-page);
   font-size: 13px;

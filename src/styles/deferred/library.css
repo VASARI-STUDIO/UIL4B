@@ -1195,7 +1195,7 @@ html[data-reduced-motion="true"] .lib-surface :is(.ig,.ig-free-row) .ic[data-edi
    with keyboard focus; touch has no hover, so it is always there. A focused tile copies with C. */
 .lib-surface :is(.ig,.ig-free-row) .ic .ic-copy{
   position:absolute;top:2px;left:2px;z-index:1;display:inline-flex;align-items:center;justify-content:center;
-  width:24px;height:24px;padding:0;border:0;border-radius:6px;background:transparent;color:var(--v3-sec);cursor:pointer;
+  width:24px;height:24px;padding:0;border:0;border-radius:var(--radius-pill);background:transparent;color:var(--v3-sec);cursor:pointer;
   transition:opacity 120ms var(--ease-out),color 120ms var(--ease-out),background-color 120ms var(--ease-out);
 }
 .lib-surface :is(.ig,.ig-free-row) .ic .ic-copy::after{content:"";position:absolute;inset:-4px}

@@ -306,7 +306,7 @@
   transform: translate(var(--tip-dx, 0px), var(--tip-dy, 0px));
   z-index: 5;
   padding: 5px 9px;
-  border-radius: 8px;
+  border-radius: inherit;
   background: var(--v3-ink, #1a1a1a);
   color: var(--v3-on-ink, #fff);
   font-size: 13px;
