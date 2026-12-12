@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import useShortCode from '../hooks/useShortCode'
 import NotFound from './NotFound'
 import ReadingEnd from '../components/ReadingEnd'
+import LearnFaq from '../components/LearnFaq'
 import { ContrastSpecimen, TryColourAction } from '../components/ContrastFigures'
 import { resetContrastPick } from '../hooks/useContrastPick'
 import { LEARN_ARTICLES, findArticle, nextInTopic, readingMinutes, topicAnchorId } from '../data/learnIndex'
@@ -24,6 +25,7 @@ import ValueProposition from '../data/learn/valueProposition'
 import '../styles/deferred/reading.css'
 import '../styles/deferred/tool-shell.css'
 import '../styles/pages/learn-article.css'
+import '../styles/deferred/learn-faq.css'
 
 // The Learn article shell: one layout, every article.
 //
@@ -203,6 +205,8 @@ function Article({ article }) {
       <article className={`lart-prose${specimen ? ' lart-prose--wide' : ''}`} ref={proseRef}>
         <Body />
       </article>
+
+      <LearnFaq slug={article.slug} toolTo={article.toolTo} toolLabel={article.toolLabel} />
 
       {/* The end of the guide has one filled action: the tool that does the
           thing the article describes. Further reading and the citations

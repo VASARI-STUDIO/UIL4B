@@ -1,0 +1,11 @@
+/* The questions under a Learn guide (components/LearnFaq.jsx). Plain text in the
+   guide's own column: a hairline above, no card, no fill. Sits below the prose, so
+   it cannot move anything above it. */
+.lart .lart-faq{max-width:var(--lart-measure);margin-top:var(--lart-y);padding-top:var(--s-6);border-top:1px solid var(--la-hair)}
+.lart .lart-faq-h{font-family:var(--font);font-size:calc(13px * var(--ws-t,1));font-weight:600;color:var(--la-ink);margin-bottom:var(--s-5)}
+.lart .lart-faq-q+.lart-faq-q{margin-top:var(--s-5)}
+.lart .lart-faq-q h3{font-size:calc(17px * var(--ws-t,1));font-weight:600;line-height:1.35;color:var(--la-ink);margin:0 0 var(--s-2)}
+.lart .lart-faq-q p{margin:0;font-size:calc(17px * var(--ws-t,1));line-height:1.65;color:var(--la-sec)}
+.lart .lart-faq-tool{margin:var(--s-6) 0 0;font-size:calc(16px * var(--ws-t,1))}
+.lart .lart-faq-tool a{color:var(--la-ink);text-underline-offset:3px}
+.lart .lart-faq-tool a:focus-visible{outline:2px solid var(--la-ink);outline-offset:3px;border-radius:2px}

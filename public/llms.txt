@@ -32,6 +32,10 @@
 - [Choosing a brand colour](https://uil4b.com/learn/brand-colour): A brand colour has to be text, a fill and a border in two themes. Why no ramp stop clears 4.5:1 on both grounds, and how far a neutral can be tinted.
 - [Improving your value proposition](https://uil4b.com/learn/improving-value-proposition): Which behavioural ideas hold up in pricing and UI design: defaults and anchoring do; decoys and countdown timers mostly do not. With ACCC, FTC and EU rules.
 
+## Compare
+- [Coolors Alternative for UI Work, Compared](https://uil4b.com/compare/coolors): How UI L4B and Coolors differ. Coolors is a palette generator with apps and plugins. UI L4B adds type scales, tint scales and WCAG fixes in one site.
+- [Guideit Alternative for Brand Guidelines](https://uil4b.com/compare/guideit): Guideit makes brand guideline documents inside Adobe Illustrator. UI L4B is a browser toolkit for colour, type and exports. See which fits.
+
 ## Browse
 - [Design Libraries: Palettes, Gradients and Buttons](https://uil4b.com/discover): The UI L4B library of curated colour palettes, CSS gradients and copy-ready buttons, plus community inspiration.
 - [Color Palette Ideas for UI Design](https://uil4b.com/discover/palettes): Browse curated colour palettes, copy any swatch, or open a complete palette directly in the UI L4B Palette Builder.

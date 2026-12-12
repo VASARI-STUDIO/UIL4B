@@ -99,6 +99,18 @@
       "name": "Alt Text Generator",
       "promise": "Alt text for your images, written by AI",
       "section": "ai"
+    },
+    {
+      "slug": "compare-coolors",
+      "name": "UI L4B vs Coolors",
+      "promise": "Two colour toolkits, side by side",
+      "section": "colour"
+    },
+    {
+      "slug": "compare-guideit",
+      "name": "UI L4B vs Guideit",
+      "promise": "Brand guidelines, two ways",
+      "section": "colour"
     }
   ]
 }

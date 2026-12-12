@@ -22,6 +22,8 @@
 
 const row = (h1, size, w, intro) => ({ h1, size, w, ...(intro ? { intro } : {}) })
 
+import { comparesForTool } from './compare-copy.mjs'
+
 export const SHELL_COPY = {
   '/community': row('Community Hub', 'display', 1336, 'Brand kits, exports and inspiration made with UI L4B.'),
   '/credits': row('Credits & licences.', 'display', 720, 'UI L4B is built on other people’s work. Everything below is here because its licence asks for it, or because leaving it out would be mean.'),
@@ -366,5 +368,6 @@ export function toolLinks(slug, learnTitle) {
       return [toolRoute(s), TOOL_CONTENT[s].name]
     }),
     ...(t.extraLinks || []),
+    ...comparesForTool(slug),
   ]
 }

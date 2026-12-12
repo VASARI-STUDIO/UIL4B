@@ -18,6 +18,7 @@ import { logoSvg } from '../src/config/brandLogo.js'
 import { readTokens } from './og-cards.mjs'
 import { SECTIONS } from './share-cards.mjs'
 import { TOOL_CONTENT, toolRoute } from './shell-copy.mjs'
+import { COMPARE } from './compare-copy.mjs'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const out = path.join(root, 'public', 'previews', 'tools')
@@ -81,6 +82,19 @@ async function main() {
     if (size > MAX_BYTES) throw new Error(`og-tool-cards: ${slug}.png is ${size} bytes, over ${MAX_BYTES}`)
     drawn.push({ slug, name: tool.name, promise: tool.promise, section: section.id, bytes: size })
     console.log(`og:tool-cards — wrote public/previews/tools/${slug}.png (${size} bytes)`)
+  }
+  // The comparison pages wear the Colour section's hue, tagged Compare.
+  const colour = SECTIONS.find((x) => x.id === 'colour')
+  for (const [slug, c] of Object.entries(COMPARE)) {
+    const name = `compare-${slug}`
+    await page.setContent(cardHtml(c.card, { ...colour, label: 'Compare' }, tokens, fontDataUri), { waitUntil: 'load' })
+    await page.evaluate(() => document.fonts.ready)
+    const file = path.join(out, `${name}.png`)
+    await page.screenshot({ path: file, type: 'png' })
+    const { size } = await stat(file)
+    if (size > MAX_BYTES) throw new Error(`og-tool-cards: ${name}.png is ${size} bytes, over ${MAX_BYTES}`)
+    drawn.push({ slug: name, name: c.card.name, promise: c.card.promise, section: colour.id, bytes: size })
+    console.log(`og:tool-cards — wrote public/previews/tools/${name}.png (${size} bytes)`)
   }
   await browser.close()
   await writeFile(path.join(out, 'cards.json'), `${JSON.stringify({
