@@ -295,31 +295,31 @@
 :is(.tl, .tl-sheet-layer) .tl-btn--square,
 :is(.tl, .tl-sheet-layer) .tl-btn--back { border-color: transparent; background: var(--v3-l2); }
 :is(.tl, .tl-sheet-layer) .tl-btn--square { width: 36px; padding: 0; }
-/* Visible name for an icon-only control: on hover (a pointer) and keyboard focus. Drawn on ::before so ::after stays free for the 44px press area below. */
-:is(.tl, .tl-sheet-layer) .tl-btn[data-tip] { position: relative; }
-:is(.tl, .tl-sheet-layer) .tl-btn[data-tip]::before {
-  content: attr(data-tip);
-  position: absolute;
-  top: calc(100% + 6px);
-  right: 0;
-  /* Slid back inside the screen and clear of the dock by utils/tipClamp.js. */
-  transform: translate(var(--tip-dx, 0px), var(--tip-dy, 0px));
-  z-index: 5;
-  padding: 5px 9px;
-  border-radius: inherit;
-  background: var(--v3-ink, #1a1a1a);
-  color: var(--v3-on-ink, #fff);
-  font-size: 13px;
-  font-weight: 500;
-  line-height: 1.2;
-  white-space: nowrap;
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity 150ms ease;
-}
-:is(.tl, .tl-sheet-layer) .tl-btn[data-tip]:focus-visible::before { opacity: 1; }
-@media (hover: hover) {
-  :is(.tl, .tl-sheet-layer) .tl-btn[data-tip]:hover::before { opacity: 1; }
+/* Visible name for an icon-only control, on hover and keyboard focus, for a fine pointer on a wide screen only. Drawn on ::after. The 44px press area below also uses ::after but only under (pointer: coarse) or a narrow screen, so the two never meet and ::before stays the chroma ring. */
+@media (hover: hover) and (pointer: fine) and (min-width: 768px) {
+  :is(.tl, .tl-sheet-layer) .tl-btn[data-tip] { position: relative; }
+  :is(.tl, .tl-sheet-layer) .tl-btn[data-tip]::after {
+    content: attr(data-tip);
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 0;
+    /* Slid back inside the screen and clear of the dock by utils/tipClamp.js. */
+    transform: translate(var(--tip-dx, 0px), var(--tip-dy, 0px));
+    z-index: 5;
+    padding: 5px 9px;
+    border-radius: inherit;
+    background: var(--v3-ink, #1a1a1a);
+    color: var(--v3-on-ink, #fff);
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1.2;
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 150ms ease;
+  }
+  :is(.tl, .tl-sheet-layer) .tl-btn[data-tip]:focus-visible::after,
+  :is(.tl, .tl-sheet-layer) .tl-btn[data-tip]:hover::after { opacity: 1; }
 }
 /* The one primary: the ink pill. Rest --v3-ink, hover --v3-ink-hover, label
    --v3-on-ink, the pairing the shell's Upgrade uses. */
