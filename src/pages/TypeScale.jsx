@@ -1535,7 +1535,15 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
             data-width={width}
             ref={varsRef(previewVars)}
           >
-            {stackedView && <>{pageView}{ladderView}</>}
+            {stackedView && (
+              <>
+                {/* The scale itself, ahead of the sample: the numbers are the result. */}
+                <p className="tsc-strip" aria-label="The scale">
+                  {steps.map((s) => <span key={s.exp} className="tsc-strip-step"><b>{s.name}</b> {s.px}</span>)}
+                </p>
+                {pageView}{ladderView}
+              </>
+            )}
             {!stackedView && (split || view === 'scale') && ladderView}
             {!stackedView && (split || view === 'page') && pageView}
           </div>

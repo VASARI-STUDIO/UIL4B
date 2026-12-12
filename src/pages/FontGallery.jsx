@@ -431,7 +431,7 @@ function GalleryCard({
   open, ground, bands, onCopy,
 }) {
   // No hover on a touch screen or a phone-width window: Copy CSS shows on every row.
-  const noHover = useMediaQuery("(hover: none), (max-width: 767px)")
+  const noHover = useMediaQuery('(hover: none), (max-width: 767px)')
   const heading = headingWeight(font)
   // The open band's image fades in once it is in, then holds. It is only asked
   // for when the band first opens (or is about to), so a long list never fetches

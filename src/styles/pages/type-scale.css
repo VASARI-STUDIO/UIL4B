@@ -795,3 +795,13 @@ html[data-reduced-motion="true"] .tsc-page :is(.tsc-fr-chip, .tsc-fr-ib, .tsc-fr
     white-space: nowrap;
   }
 }
+
+/* Phone: the scale as a wrapped line of name and size above the sample screen. */
+.tsc-page .tsc-strip { display: none; }
+@media (max-width: 767px) {
+  .tsc-page .tsc-strip {
+    display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 0; padding: 12px 16px 4px;
+    font-size: 13px; line-height: 18px; color: var(--tl-ink); font-variant-numeric: tabular-nums;
+  }
+  .tsc-page .tsc-strip-step b { font-weight: 600; }
+}
