@@ -1,7 +1,7 @@
 // A visitor with no account opens Export on a free file, can browse the formats and
 // the themes, and is asked to sign in only when they press Export, in the dialog's
 // own dock. After signing in the export they asked for goes ahead.
-import { KIT_NAMES, kitCard, kitGroup, chooseFormat, chooseTemplate, expectTemplate, exportPanel, primaryButton, dockStatus, categoryRadio, fileGroup, readTemplates, typeRadio } from './export-rows.js'
+import { KIT_NAMES, kitCard, kitGroup, chooseFormat, exportPanel, primaryButton, dockStatus, typeRadio } from './export-rows.js'
 import { test, expect } from './base.js'
 import { go, watch, signIn, continueWithEmail } from './helpers.js'
 import { mockThemeApi } from './export-theme-mock.js'
@@ -21,23 +21,6 @@ async function openFromHeader(page) {
   const panel = exportPanel(page)
   await expect(panel).toBeVisible({ timeout: 15000 })
   return panel
-}
-
-/** The template in use: read from the pressed card in the templates grid. */
-async function expectTheme(panel, name) {
-  await expectTemplate(panel, name)
-}
-
-/** Pick a template the way Flow B offers it: View templates, then the card. */
-async function chooseTheme(page, panel, name) {
-  await chooseTemplate(panel, name)
-  await expectTheme(panel, name)
-}
-
-/** The start: the Guidelines tab on the PDF file (the kit it opens on is Pro, so its prompt shows). */
-async function expectFreeStart(panel, why) {
-  await expect(categoryRadio(panel, 'Guidelines'), why).toHaveAttribute('aria-selected', 'true')
-  await expect(fileGroup(panel, 'Guidelines').getByRole('radio', { name: /^PDF/ }), why).toHaveAttribute('aria-checked', 'true')
 }
 
 const SIZES = [

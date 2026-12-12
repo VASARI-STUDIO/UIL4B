@@ -52,7 +52,7 @@
 //
 // Everything numeric is imported from the config that enforces it; nothing
 // here types a price, a cap or a route.
-import { chooseFormat, chooseTemplate, expectTemplate, exportPanel, primaryButton, actionLabel, categoryRadio } from './export-rows.js'
+import { chooseFormat, exportPanel, primaryButton, actionLabel } from './export-rows.js'
 import { test, expect } from './base.js'
 import { chooseMenuOption, go, watch, signIn } from './helpers.js'
 import { withAvailability } from './price-payload.js'

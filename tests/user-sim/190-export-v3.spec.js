@@ -57,11 +57,6 @@ async function settled(page) {
   return panel
 }
 
-/** Choose a named theme in the grid under View templates (Studio is Pro in every row; Label and Swiss Field are the Free pair). */
-async function chooseTheme(panel, name) {
-  await chooseTemplate(panel, name)
-}
-
 /**
  * Open from the app header's Export button. The popup opens on "Export your brand" (the four kits); "UI and code files" leads to the
  * files this spec is about, so go there and wait for it to stop moving.

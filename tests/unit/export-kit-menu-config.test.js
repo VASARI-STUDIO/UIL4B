@@ -9,7 +9,7 @@
 //     Break: set any KIT_SWITCHES value to true, or add an a4-landscape key to KIT_SHAPES.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { KIT_MENU, KIT_SWITCHES, KIT_SHAPES, kitPageIds, bookFor } from '../../src/config/exportKitMenu.js'
+import { KIT_MENU, KIT_SWITCHES, KIT_SHAPES, bookFor } from '../../src/config/exportKitMenu.js'
 import { KIT_PRO_PAGES } from '../../src/config/exportThemePicker.js'
 import { pages as pageList } from '../../api/_lib/exportThemes/fonts/v2/08_v2_book/lib/pagelist.js'
 import { v2Theme, v2PageCounts } from '../../api/_lib/exportThemes/v2/index.js'
