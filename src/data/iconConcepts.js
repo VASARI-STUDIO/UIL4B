@@ -52,7 +52,7 @@ export const ICON_CONCEPTS = [
   { key: 'fitness', aliases: ['fitness', 'exercise', 'gym', 'workout', 'sport'], stems: ['dumbbell', 'activity', 'running', 'trophy', 'medal'] },
   { key: 'food', aliases: ['food', 'eat', 'meal', 'restaurant', 'dining'], stems: ['utensils', 'fork-knife', 'pizza', 'chef-hat', 'cooking-pot'] },
   { key: 'drink', aliases: ['drink', 'coffee', 'tea', 'beverage', 'cafe'], stems: ['coffee', 'cup', 'mug', 'glass-water', 'wine'] },
-  { key: 'fruit', aliases: ['fruit', 'apple', 'healthy', 'vegetable'], stems: ['apple', 'cherry', 'carrot', 'banana', 'salad'] },
+  { key: 'fruit', aliases: ['fruit', 'healthy', 'vegetable'], stems: ['apple', 'cherry', 'carrot', 'banana', 'salad'] },
   { key: 'travel', aliases: ['travel', 'trip', 'holiday', 'vacation', 'tourism'], stems: ['plane', 'suitcase', 'luggage', 'globe', 'passport'] },
   { key: 'transport', aliases: ['transport', 'transportation', 'commute', 'transit'], stems: ['bus', 'train', 'car', 'bike', 'tram'] },
   { key: 'car', aliases: ['car', 'driving', 'vehicle', 'automobile', 'taxi'], stems: ['car', 'car-front', 'steering-wheel', 'taxi', 'parking'] },
@@ -88,16 +88,21 @@ const normalise = value => String(value ?? '').toLowerCase().replace(/[^\p{L}\p{
 const aliases = ICON_CONCEPTS.flatMap(concept => concept.aliases.map(alias => ({ concept, alias: normalise(alias) })))
   .sort((a, b) => b.alias.length - a.alias.length)
 
+const MAX_FETCHED_STEMS = 2
+// Phrases whose words name something else, so a word inside them must not trigger a concept.
+const NOT_CONCEPT = new Set(['hot-dog', 'hot-dogs'])
+
 /** Match whole words/phrases, preferring a complete alias and then the longest alias. */
 export function expandQuery(q) {
   const query = String(q ?? '')
   const normal = normalise(query)
   const concept = (aliases.find(item => item.alias === normal)
-    || aliases.find(item => `-${normal}-`.includes(`-${item.alias}-`)))?.concept ?? null
+    || (NOT_CONCEPT.has(normal) ? null : aliases.find(item => `-${normal}-`.includes(`-${item.alias}-`))))?.concept ?? null
   const terms = [query]
   const seen = new Set([normal])
   if (concept) {
-    for (const stem of concept.stems.slice(0, 4)) {
+    // Two stems are fetched (three requests with the literal); ranking uses the whole stem list.
+    for (const stem of concept.stems.slice(0, MAX_FETCHED_STEMS)) {
       if (!seen.has(stem)) { seen.add(stem); terms.push(stem) }
     }
   }

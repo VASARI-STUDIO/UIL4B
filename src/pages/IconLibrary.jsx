@@ -46,7 +46,7 @@ import { EDITABLE_PACKS, NOTE_FILL, galleryEditable, iconCapabilities, likelyKin
 import { loadPackHead } from '../data/iconHeads'
 import { isMulticolourSvg, isNearBlackMono, monochromeSvg } from '../utils/iconPaint'
 import { colourChoice, normaliseGround, groundContrastNote, groundHex, groundVars, checkerUri } from '../utils/iconColourRow'
-import { concatenatePackLists, orderIconsByPack } from '../utils/iconPackOrder'
+import { concatenatePackLists, monoFirst, orderIconsByPack } from '../utils/iconPackOrder'
 import { consumeIconDraft, readIconDraft, validateIconDraft } from '../utils/iconHandoff'
 import { COPY_LIMIT_PROMPT, FREE_COPIES_PER_DAY, bumpCopyCount, copyLimitReached, readCopyCount } from '../utils/iconCopyAllowance'
 import { lineTryKey, tryCopy } from '../utils/iconProTry'
@@ -4967,9 +4967,14 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
       return pending
     }
     const fetchIds = (words) => {
-      const queries = terms.length > 1 && words === literalQuery ? terms : [words]
-      return Promise.all(queries.map(fetchTerm))
-        .then(answers => [...new Set(answers.flat())])
+      if (terms.length > 1 && words === literalQuery) {
+        // Only the literal term is required: its failure fails the search. A stem that
+        // fails (a rate limit under the burst) is dropped and the rest still answer.
+        const [literal, ...stems] = terms
+        return Promise.all([fetchTerm(literal), Promise.allSettled(stems.map(fetchTerm))])
+          .then(([first, rest]) => [...new Set([first, ...rest.map(r => (r.status === 'fulfilled' ? r.value : []))].flat())])
+      }
+      return fetchTerm(words).then(answer => [...new Set(answer)])
     }
     searchIcons({ query: q, scopeKey, fetchIds, packOrder: ALL_PACKS })
       .then(({ ids, correction }) => {
@@ -4999,9 +5004,15 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
           .filter(ic => !isAnimatedPack(ic.pack))
           .filter(ic => matchesWeight(ic.pack, ic.name, groupKey ? 'regular' : weightRef.current))
         const collapsed = collapseWeights(matches.map(ic => ic.id), groupKey ? 'regular' : weightRef.current)
-        const ranked = groupKey ? collapsed : rankIcons(collapsed, { concept, query: q, copyCounts: readIconSearchCopyCounts() })
+        // Concept ranking applies to a concept query across packs only. Any other query keeps the
+        // order searchIcons built (exact, whole-word, synonym, typo tiers), with the editable packs
+        // first as before; a pack-filtered search keeps the service's order untouched.
+        const ranked = !groupKey && !packFilter && concept
+          ? rankIcons(collapsed, { concept, query: q, copyCounts: readIconSearchCopyCounts() })
+          : collapsed
         const byId = new Map(matches.map(ic => [ic.id, ic]))
-        const ordered = ranked.map(id => byId.get(id))
+        const rankedItems = ranked.map(id => byId.get(id))
+        const ordered = !groupKey && !packFilter && !concept ? monoFirst(rankedItems, p => COLORED_PACKS.has(p)) : rankedItems
         const items = groupKey
           ? orderIconsByPack(capList(ordered), ICON_GROUPS[groupKey].packs)
           : capList(ordered)

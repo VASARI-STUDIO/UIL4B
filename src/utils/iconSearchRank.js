@@ -10,9 +10,14 @@ export function readIconSearchCopyCounts(storage) {
   } catch { return {} }
 }
 
+// Whole hyphen-separated parts, so `ice` is in `ice-cream` but not in `price` or `device`.
+function hasParts(base, stem) {
+  return `-${base}-`.includes(`-${stem}-`)
+}
+
 function relevance(base, concept, query) {
   if (concept) {
-    const index = concept.stems.findIndex(stem => base.includes(stem))
+    const index = concept.stems.findIndex(stem => hasParts(base, stem))
     return index < 0 ? [concept.stems.length, 1] : [index, base === concept.stems[index] ? 0 : 1]
   }
   return [base === query ? 0 : base.startsWith(query) ? 1 : base.includes(query) ? 2 : 3, 0]

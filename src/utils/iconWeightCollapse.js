@@ -22,14 +22,27 @@ function preference(pack, name, weight) {
   return 3
 }
 
-/** One tile per pack/glyph, retaining each group's first appearance. */
+/**
+ * One tile per pack/glyph, retaining each group's first appearance. A name joins a group only when the
+ * result set holds a sibling with a different weight suffix (or the bare base) in the same pack; a lone
+ * suffixed name (signal-medium, sun-medium, pencil-line) is a glyph of its own and always stays.
+ */
 export function collapseWeights(ids, weight = 'regular') {
+  const suffixes = new Map()
+  for (const id of ids) {
+    const at = id.indexOf(':')
+    const name = id.slice(at + 1)
+    const key = `${id.slice(0, at)}:${iconBaseName(name)}`
+    if (!suffixes.has(key)) suffixes.set(key, new Set())
+    suffixes.get(key).add(name.slice(iconBaseName(name).length))
+  }
   const groups = new Map()
   for (const id of ids) {
     const at = id.indexOf(':')
     const pack = id.slice(0, at)
     const name = id.slice(at + 1)
-    const key = `${pack}:${iconBaseName(name)}`
+    const baseKey = `${pack}:${iconBaseName(name)}`
+    const key = suffixes.get(baseKey).size > 1 ? baseKey : id
     const score = preference(pack, name, weight)
     if (!groups.has(key) || score < groups.get(key).score) groups.set(key, { id, score })
   }

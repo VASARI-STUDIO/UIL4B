@@ -7,10 +7,10 @@ import { rankIcons, readIconSearchCopyCounts } from '../../src/utils/iconSearchR
 import { COLORED_PACKS } from '../../src/utils/iconEditable.js'
 import { matchesRegular } from '../../src/data/iconRegularRules.js'
 import { searchIcons, clearSearchCache, tokenise } from '../../src/utils/iconSearch.js'
-import { orderIconsByPack } from '../../src/utils/iconPackOrder.js'
+import { orderIconsByPack, monoFirst } from '../../src/utils/iconPackOrder.js'
 
 test('concept expansion starts with the query, then the commonest stems', () => {
-  assert.deepEqual(expandQuery('cold').terms, ['cold', 'snowflake', 'snow', 'thermometer-cold', 'ice'])
+  assert.deepEqual(expandQuery('cold').terms, ['cold', 'snowflake', 'snow'])
   assert.equal(expandQuery('Chiller').concept.key, 'cold')
   assert.equal(expandQuery('a COLD day').concept.key, 'cold')
   assert.equal(expandQuery('hvac-cold').concept.key, 'cold')
@@ -114,7 +114,7 @@ function searchHarness({ answer, group = false, weight = 'regular' } = {}) {
   const noop = () => {}
   const refs = { reqId: { current: 0 }, retryRef: {}, cdnOk: { current: true }, glyphFails: {}, weightRef: { current: weight } }
   const deps = {
-    ...refs, expandQuery, collapseWeights, rankIcons, readIconSearchCopyCounts, tokenise, orderIconsByPack,
+    ...refs, expandQuery, collapseWeights, rankIcons, readIconSearchCopyCounts, tokenise, orderIconsByPack, monoFirst,
     searchIcons: options => searchIcons({ ...options, lexicon: { synonymsOf: () => [], known: () => true } }),
     useCallback: fn => fn, tier: 'anon', allowedPacks: ['lucide', 'ph', 'solar', 'mingcute'], ALL_PACKS: [], API_LIMIT: 999, PAGE_SIZE: 50,
     ICON_GROUPS: { editable: { packs: ['lucide', 'ph'], label: 'Editable' } },
@@ -145,7 +145,7 @@ test('doSearch expands concurrently, deduplicates, gates, collapses, ranks and c
   const harness = searchHarness({ answer: () => new Promise(resolve => waiting.push(resolve)) })
   const result = harness.run('cold')
   await new Promise(resolve => setImmediate(resolve))
-  assert.equal(waiting.length, 5, 'all terms are sent before any response arrives')
+  assert.equal(waiting.length, 3,'all terms are sent before any response arrives')
   assert.deepEqual(harness.calls.map(p => p.get('query')), expandQuery('cold').terms)
   for (const params of harness.calls) {
     assert.equal(params.get('limit'), '999')
@@ -154,7 +154,7 @@ test('doSearch expands concurrently, deduplicates, gates, collapses, ranks and c
   for (const resolve of waiting) resolve({ json: async () => ({ icons: ['lucide:fan', 'ph:snowflake', 'ph:snowflake-bold', 'blocked:snowflake', 'lucide:hidden', 'animated:snowflake', 'ph:snowflake'] }) })
   assert.deepEqual((await result).map(i => i.id), ['ph:snowflake', 'lucide:fan'])
   await harness.again('cold')
-  assert.equal(harness.calls.length, 5, 'the expanded answer is cached')
+  assert.equal(harness.calls.length, 3,'the expanded answer is cached')
 })
 
 test('doSearch retains group pack ordering and the single-term path', async () => {
@@ -168,4 +168,55 @@ test('doSearch retains group pack ordering and the single-term path', async () =
 test('doSearch uses the page fill rules for Mingcute and Solar', async () => {
   const harness = searchHarness({ weight: 'fill', answer: async () => ({ json: async () => ({ icons: variants }) }) })
   assert.deepEqual((await harness.run('chiller')).map(i => i.id), ['ph:snowflake-fill', 'solar:snowflake-bold', 'mingcute:cloud-snow-fill'])
+})
+
+test('a lone suffixed name is its own glyph and is never collapsed (sun-medium, battery-medium, pencil-line, signal-medium)', () => {
+  assert.deepEqual(collapseWeights(['lucide:sun-medium', 'lucide:battery-medium', 'lucide:pencil-line', 'lucide:signal-medium'], 'regular'),
+    ['lucide:sun-medium', 'lucide:battery-medium', 'lucide:pencil-line', 'lucide:signal-medium'])
+  assert.deepEqual(collapseWeights(['lucide:sun-medium', 'ph:sun'], 'regular'), ['lucide:sun-medium', 'ph:sun'], 'a sibling in another pack is not a sibling')
+  assert.equal(collapseWeights(['ph:a', 'ph:a-bold'], 'regular').length, 1, 'real siblings still collapse')
+})
+
+test('a non-concept query keeps the order the search built, apart from editable packs first', async () => {
+  // rankIcons would put ph:star-bold (base "star", an exact match) first; the search's own tiers do not.
+  const icons = ['lucide:megastar', 'ph:star-bold', 'ph:star-off', 'twemoji:star-off']
+  clearSearchCache()
+  const built = (await searchIcons({ query: 'star', scopeKey: 'expect', fetchIds: async () => icons, packOrder: [], lexicon: { synonymsOf: () => [], known: () => true } })).ids
+  assert.notDeepEqual(rankIcons(built, { query: 'star' }), built, 'the two orders differ, so the check can fail')
+  const harness = searchHarness({ answer: async () => ({ json: async () => ({ icons }) }) })
+  assert.deepEqual((await harness.run('star')).map(i => i.id), monoFirst(built.map(id => ({ id, pack: id.split(':')[0] })), p => COLORED_PACKS.has(p)).map(i => i.id))
+})
+
+test('a rejected stem request still returns the literal results and leaves cdnOk alone', async () => {
+  const harness = searchHarness({ answer: params => (params.get('query') === 'cold'
+    ? Promise.resolve({ json: async () => ({ icons: ['ph:snowflake'] }) })
+    : Promise.reject(new Error('429'))) })
+  assert.deepEqual((await harness.run('cold')).map(i => i.id), ['ph:snowflake'])
+  assert.equal(harness.refs.cdnOk.current, true)
+})
+
+test('a failed literal request still fails the search', async () => {
+  const harness = searchHarness({ answer: params => (params.get('query') === 'cold'
+    ? Promise.reject(new Error('429'))
+    : Promise.resolve({ json: async () => ({ icons: ['ph:snowflake'] }) })) })
+  assert.deepEqual(await harness.run('cold'), [])
+  assert.equal(harness.refs.cdnOk.current, false)
+})
+
+test('a concept query fetches at most the literal plus two stems, while ranking keeps every stem', () => {
+  const { terms, concept } = expandQuery('cold')
+  assert.ok(terms.length <= 3)
+  assert.ok(concept.stems.length > 2)
+})
+
+test('concept relevance matches whole hyphen parts: price and device do not rank for cold', () => {
+  const concept = expandQuery('cold').concept
+  assert.deepEqual(rankIcons(['lucide:price-tag', 'lucide:device-mobile', 'lucide:ice-cream', 'lucide:snow'], { concept }),
+    ['lucide:snow', 'lucide:ice-cream', 'lucide:price-tag', 'lucide:device-mobile'])
+})
+
+test('hot dog and apple do not pick up the hot and fruit concepts', () => {
+  assert.equal(expandQuery('hot dog').concept, null)
+  assert.equal(expandQuery('apple').concept, null)
+  assert.equal(expandQuery('hot').concept.key, 'hot')
 })
