@@ -41,7 +41,14 @@ async function reachBand(page, { width, plan, kind }) {
   await expect(page.locator('.ig .ic:not(.ig-skel)').first()).toBeVisible({ timeout: 20000 })
   const band = page.locator(`.geg[data-end="${kind}"]`)
   await expect(async () => {
-    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
+    // Follow the gallery's own end (its load-more sentinel, then the band), not the document's: the
+    // "About this tool" article and the footer sit under the gallery now, and at 320 they are tall enough
+    // to put the sentinel out of reach of a jump to the very bottom.
+    await page.evaluate(() => {
+      const end = document.querySelector('.ig-sentinel') || document.querySelector('.geg')
+      if (end) end.scrollIntoView({ block: 'center' })
+      else window.scrollTo(0, document.documentElement.scrollHeight)
+    })
     await expect(band).toBeVisible({ timeout: 1500 })
   }).toPass({ timeout: 30000 })
   await band.scrollIntoViewIfNeeded()

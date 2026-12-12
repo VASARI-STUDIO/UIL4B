@@ -42,7 +42,8 @@ function inkSpan() {
   for (const el of document.querySelectorAll('h1, h2, h3, p, li, a, button, label, img, canvas, input')) {
     if (skip(el)) continue
     const cs = getComputedStyle(el)
-    if (cs.visibility === 'hidden' || cs.display === 'none' || cs.position === 'fixed') continue
+    // Hover-revealed controls (the icon tile's corner Copy button, opacity 0 until hover) are not ink yet.
+    if (cs.visibility === 'hidden' || cs.display === 'none' || cs.position === 'fixed' || cs.opacity === '0') continue
     const r = el.getBoundingClientRect()
     if (r.width < 4 || r.height < 4 || r.bottom < 0) continue
     if (r.width >= window.innerWidth - 2) continue
