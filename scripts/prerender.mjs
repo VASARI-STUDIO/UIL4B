@@ -38,7 +38,7 @@ import { DEFAULT_DESCRIPTION, PAGE_DESCRIPTIONS, PAGE_TITLES } from '../src/data
 import { SITE_ORIGIN, canonicalUrl, robotsFor } from '../src/utils/routeMeta.js'
 import { prerenderRoutes } from './route-matrix.mjs'
 import { DEFAULT_CARD, HOME_CARD, cardFor, cardUrl, twitterCardUrl } from './share-cards.mjs'
-import { articleJsonLd, breadcrumbJsonLd, breadcrumbRoutes } from './route-schema.mjs'
+import { articleJsonLd, breadcrumbJsonLd, breadcrumbRoutes, toolAppJsonLd } from './route-schema.mjs'
 import { JSONLD_MARKER, PRICING_MARKER, homeGraphJsonLd, ladderOffers } from './site-pricing.mjs'
 import { buildLlmsTxt } from './llms-txt.mjs'
 import { HOME_SHELL_ROUTES, applyHomeShell, assertHomeShellApplied } from './home-shell.mjs'
@@ -93,7 +93,7 @@ const text = (s) => String(s)
  * no-op here would ship the homepage's metadata again while the build stayed
  * green, which is precisely the failure this script exists to end.
  */
-export function rewriteHead(html, { title, shareTitle = title, description, robots, canonical, card, schema = '', keepNoscript = false }) {
+export function rewriteHead(html, { title, shareTitle = title, description, robots, canonical, card, schema = '', replaceSiteApp = false, keepNoscript = false }) {
   const misses = []
   const sub = (label, re, next) => {
     if (!re.test(html)) { misses.push(label); return }
@@ -174,6 +174,11 @@ export function rewriteHead(html, { title, shareTitle = title, description, robo
   // ld+json blocks in one head is the shape every consumer expects. Inserted
   // before </head> and asserted like every other replacement — a silent miss
   // here would drop the schema while the build stayed green.
+  // A tool shell carries its own application entity. The site-level block is
+  // dropped there, so one page does not describe two different web apps.
+  if (replaceSiteApp) {
+    sub('site application', /<script type="application\/ld\+json">\s*\{(?:(?!<\/script>)[\s\S])*?"@type": "WebApplication"[\s\S]*?<\/script>\n?/, '')
+  }
   if (schema) {
     sub('schema', /<\/head>/, `${schema}</head>`)
   }
@@ -189,7 +194,7 @@ export function rewriteHead(html, { title, shareTitle = title, description, robo
   } else {
     html = html.replace(
       /<noscript>[\s\S]*?<\/noscript>/,
-      `<noscript><h1>${text(title)}</h1><p>${text(description)}</p>`
+      `<noscript><p><strong>${text(title)}</strong></p><p>${text(description)}</p>`
       + `<p>UI L4B needs JavaScript enabled. <a href="${attr(ORIGIN)}/">Return to the homepage</a>.</p></noscript>`,
     )
   }
@@ -237,8 +242,8 @@ function assertPricingSubstituted(html) {
  * wait for the chunk; the hashed names come from Vite's manifest.
  *
  * Chunks the entry already imports are skipped (they are in flight anyway), and
- * a page file the manifest does not know is an error, not a silent no-op: it
- * would ship a shell with no preload while the build stayed green.
+ * a page file that does not exist is an error, not a silent no-op. A real page
+ * the manifest has no key for (folded into a shared chunk) gets a warning.
  */
 export function preloadLinks(manifest, files) {
   const entry = manifest['index.html']
@@ -258,7 +263,17 @@ export function preloadLinks(manifest, files) {
   const scripts = new Set()
   const styles = new Set()
   for (const file of files) {
-    if (!manifest[file]) throw new Error(`prerender: ${file} is not in the Vite manifest (is it still a lazy page?)`)
+    if (!manifest[file]) {
+      // A page file that exists but has no manifest key was folded into a
+      // shared chunk (a test fixture importing it statically does this). No
+      // chunk of its own means nothing to preload: warn and move on. A file
+      // that does not exist is a wrong name, and that still throws.
+      if (!existsSync(path.join(root, file))) {
+        throw new Error(`prerender: ${file} is not in the Vite manifest (is it still a lazy page?)`)
+      }
+      console.warn(`prerender: ${file} has no Vite manifest entry (folded into a shared chunk); no modulepreload written for it`)
+      continue
+    }
     const chunks = []
     walk(file, new Set(), chunks)
     for (const c of chunks) {
@@ -309,13 +324,15 @@ async function main() {
     // this script happened to emit and WRONG for /home, which routeMeta.js
     // canonicalises onto `/` — exactly the kind of near-miss that survives a
     // review because it is correct on 27 of 28 rows.
+    const toolApp = toolAppJsonLd(route, ORIGIN)
     const { html, misses } = rewriteHead(shell, {
       title,
       description,
       robots: robotsFor(route),
       canonical: canonicalUrl(route),
       card: route === '/home' ? HOME_CARD : cardFor(route),
-      schema: breadcrumbJsonLd(route, ORIGIN) + articleJsonLd(route, ORIGIN),
+      schema: toolApp + breadcrumbJsonLd(route, ORIGIN) + articleJsonLd(route, ORIGIN),
+      replaceSiteApp: !!toolApp,
     })
     misses.forEach(m => allMisses.add(m))
 

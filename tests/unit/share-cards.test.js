@@ -253,12 +253,14 @@ test('THE ONE THAT KEEPS IT TRUE: every parent crumb points at a page that exist
   // gone now that Spectrum is `/`, so all five colour tools are in the same
   // position as the four already named here: a category home that only
   // redirects, and therefore no parent rather than a fabricated one.
+  // Their parent is the /tools hub, which lists every tool and renders; it is
+  // never the redirecting category home.
   for (const tool of [
     '/create/font-pair', '/create/emoji', '/create/aspect-ratio', '/create/alt-text',
     '/create/contrast', '/create/palette', '/create/tint', '/create/gradient',
   ]) {
-    assert.equal(parentOf(tool), null,
-      `${tool}'s category home redirects, so it must not get a fabricated parent`)
+    assert.equal(parentOf(tool), '/tools',
+      `${tool}'s category home redirects, so its parent is the /tools hub`)
   }
   // And the one that DOES have a real parent still does. /discover is a page in
   // its own right, which is what makes it a legitimate middle crumb.
@@ -267,7 +269,7 @@ test('THE ONE THAT KEEPS IT TRUE: every parent crumb points at a page that exist
 
 test('crumb names come from the page\'s own title, without the site name', () => {
   assert.equal(crumbName('/create/contrast'), 'Color Contrast Checker for WCAG AA and AAA')
-  assert.equal(crumbName('/learn'), 'Learn')
+  assert.equal(crumbName('/learn'), 'Learn') // short crumb, though the page title is a keyword title
   assert.equal(crumbName('/discover'), 'Discover')
   assert.equal(crumbName('/nope'), null)
   // No crumb repeats the site name on every level.

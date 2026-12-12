@@ -32,7 +32,7 @@ import {
   sitemapUrls,
   unadvertised,
 } from '../../scripts/route-matrix.mjs'
-import { ORIGIN, advertisedRoutes, buildSitemap } from '../../scripts/sync-sitemap.mjs'
+import { ORIGIN, advertisedRoutes, buildSitemap, lastmodFor } from '../../scripts/sync-sitemap.mjs'
 import { DEFAULT_DESCRIPTION, PAGE_DESCRIPTIONS, PAGE_TITLES } from '../../src/data/routeMetaMap.js'
 import { CREATE_GROUPS, resolveTool } from '../../src/data/toolTree.js'
 import { LEARN_ARTICLE_ROUTES } from '../../src/data/learnIndex.js'
@@ -333,10 +333,23 @@ test('the sitemap carries no hand-kept per-URL data left to go stale', async () 
   // than none. See scripts/sync-sitemap.mjs. Asserted rather than merely done,
   // because re-adding one by hand is exactly how this file rotted the first time.
   const xml = read('public/sitemap.xml')
-  for (const field of ['priority', 'changefreq', 'lastmod']) {
+  for (const field of ['priority', 'changefreq']) {
     assert.ok(!xml.includes(`<${field}>`),
       `sitemap.xml carries a hand-kept <${field}> again — it is not derived from anything`)
   }
+  // lastmod is allowed on the Learn guides only, and only the registry's own
+  // review date (`updated`), so it is derived and moves with the guide.
+  const entries = [...xml.matchAll(/<url><loc>([^<]+)<\/loc>(<lastmod>([^<]+)<\/lastmod>)?<\/url>/g)]
+  assert.ok(entries.length > 20, 'could not read the sitemap entries')
+  for (const [, loc, , date] of entries) {
+    const route = loc.replace(ORIGIN, '')
+    if (date) {
+      assert.ok(route.startsWith('/learn/'), `${route} carries a lastmod but is not a Learn guide`)
+      assert.equal(`<lastmod>${date}</lastmod>`, lastmodFor(route), `${route}'s lastmod is not its review date`)
+      assert.match(date, /^\d{4}-\d{2}-\d{2}$/)
+    }
+  }
+  assert.ok(entries.some((e) => e[3]), 'no Learn guide carries a lastmod')
 })
 
 test('the category-home assumption is still true in the code it describes', () => {
