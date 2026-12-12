@@ -42,6 +42,17 @@ for (const [width, height] of [[390, 844], [360, 640]]) {
         await go(page, path)
         const go1 = page.locator('.pjv-bar .pjv-go')
         await expect(go1).toBeVisible()
+        // /export opens its dialog on arrival (ProjectExport.jsx `open` starts true) and the dialog is a
+        // lazy chunk, so on a slow runner it mounts AFTER the bar and covers it (xd-dock, xd-status). Measure
+        // the settled page: wait for the dialog, close it, then read the bar.
+        if (path.endsWith('/export')) {
+          const dialog = page.getByRole('dialog')
+          await expect(dialog).toBeVisible()
+          await expect.poll(async () => {
+            if (await dialog.count()) await page.keyboard.press('Escape')
+            return dialog.count()
+          }, { message: 'the export dialog closes' }).toBe(0)
+        }
         await page.evaluate(() => window.scrollTo(0, 0))
         await shot(page, `${label.split(' ')[0]}-${width}x${height}-${theme}`)
         const hit = await go1.evaluate((el) => {
