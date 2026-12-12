@@ -147,7 +147,6 @@ const SCREEN_OPTIONS = SCREENS.map(s => {
 const SOCIAL_OPTIONS = SOCIAL.map(s => (
   { ...s, ppi: 72, meta: `${s.w} × ${s.h} · ${ratioLabel(s.w, s.h)} · 72 PPI export` }
 ))
-const RATIO_OPTIONS = RATIOS.map(r => ({ ...r, meta: r.use }))
 
 const TABS = ['Ratios', 'Devices', 'Screens', 'Social']
 
@@ -524,7 +523,7 @@ export default function RatioCalculator({ onCopy }) {
   }, [ratioMatch, ratioW, ratioH])
   const sizeValue = out ? sizeOptions.find(o => o.w === out.width && o.h === out.height)?.name : undefined
 
-  const copySize = () => { if (out) copy(`${out.width} × ${out.height}`) }
+  const copySize = () => { if (out) copy(`${out.width}x${out.height}`) }
 
   // A preset tab is the first choice a visitor makes, and it decides which of
   // the four preset lists the section under it shows.
@@ -553,10 +552,8 @@ export default function RatioCalculator({ onCopy }) {
       )}
       {tab === 'Ratios' && (
         <>
-          <PresetSelect
-            placeholder="Pick a ratio…" options={RATIO_OPTIONS}
-            value={ratioMatch?.name} onPick={applyRatio}
-          />
+          {/* The grid below is the picker: every ratio is on show, so there is no
+              second dropdown for the same choice. */}
           <div className="arc-ratio-grid" role="group" aria-label="Ratio shapes">
             {RATIOS.map(r => (
               <button
@@ -564,10 +561,10 @@ export default function RatioCalculator({ onCopy }) {
                 className={`arc-ratio-card${ratioMatch?.name === r.name ? ' on' : ''}`}
                 aria-pressed={ratioMatch?.name === r.name}
                 onClick={() => applyRatio(r)}
+                title={r.use}
               >
                 <RatioThumb w={r.w} h={r.h} big />
                 <span className="arc-ratio-card-name">{r.name}</span>
-                <span className="arc-ratio-card-use">{r.use}</span>
               </button>
             ))}
           </div>

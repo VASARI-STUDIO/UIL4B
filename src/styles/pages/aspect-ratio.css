@@ -326,3 +326,22 @@
   .arc-page .arc-ratio-card.on { border: 2px solid Highlight; }
   .arc-page .rc-vis-frame rect { fill: none; stroke: CanvasText; }
 }
+
+/* The labels sit on the shape's diagonal: give them the card's own ground so the
+   dashed line passes behind them, not through the numbers. */
+.arc-page .rc-vis-ratio,
+.arc-page .rc-vis-dims {
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: var(--tl-card);
+}
+
+/* Phone: the picker comes straight after the shape, the stats after the picker. */
+@media (max-width: 767px) {
+  .arc-page .tl-grid { display: flex; flex-direction: column; gap: var(--tl-gap); }
+  .arc-page .arc-main { display: contents; }
+  .arc-page .arc-stage { order: 0; }
+  .arc-page .arc-panel { order: 1; }
+  .arc-page .rc-out { order: 2; }
+  .arc-page .rc-vis-stage { min-height: 160px; }
+}
