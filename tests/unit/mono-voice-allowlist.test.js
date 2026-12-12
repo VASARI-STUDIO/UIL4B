@@ -71,6 +71,7 @@ const ALLOWED = {
   'deferred/library.css': {
     '.ig-attrib code': 'code',
     '.pl-modal-prompt pre': 'ask',
+    '.lib-surface :is(.ig,.ig-free-row) .ic .ic-copy-key': 'kbd', // the C shortcut hint on a focused icon tile
   },
   // the menu stage's output readouts: palette hex values, ramp and scale labels, a CSS snippet.
   // --mx-mono is the stage's alias of --mono, declared on these two roots.
