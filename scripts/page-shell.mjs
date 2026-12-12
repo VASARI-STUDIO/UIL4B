@@ -40,6 +40,7 @@ import { pageName } from '../src/data/routeMetaMap.js'
 import { DEFAULT_DESCRIPTION, PAGE_DESCRIPTIONS, PAGE_TITLES } from '../src/data/routeMetaGated.js'
 import { logoSvg } from '../src/config/brandLogo.js'
 import { HOME_SHELL_ROUTES, ROOT_OPEN, AFTER_ROOT } from './home-shell.mjs'
+import { DEFAULT_LAYOUT, GUIDE_LAYOUT, SHELL_COPY } from './shell-copy.mjs'
 
 const text = (s) => String(s)
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
@@ -86,17 +87,22 @@ export function shellContentFor(route, guideBodies = {}) {
       + `<p><a href="${attr(article.toolTo)}">Use it in the ${text(article.toolLabel)}</a></p>`
       + (sources ? `<h2>Sources</h2><ul>${sources}</ul>` : '')
       + '</article>'
-    return { h1: article.title, intro: article.dek, prose }
+    return { h1: article.title, intro: article.dek, prose, ...GUIDE_LAYOUT }
   }
+  // The page's own heading, intro and column where scripts/shell-copy.mjs has
+  // them, so the shell does not change words or position when React mounts.
+  const own = SHELL_COPY[r]
   return {
-    h1: pageName(PAGE_TITLES[r]) || PAGE_TITLES[r],
-    intro: PAGE_DESCRIPTIONS[r] || DEFAULT_DESCRIPTION,
+    h1: own?.h1 || pageName(PAGE_TITLES[r]) || PAGE_TITLES[r],
+    intro: own?.intro || PAGE_DESCRIPTIONS[r] || DEFAULT_DESCRIPTION,
     prose: '',
+    size: own?.size || DEFAULT_LAYOUT.size,
+    w: own?.w || DEFAULT_LAYOUT.w,
   }
 }
 
 /** The `#root` contents for a route's shell. */
-export function pageShellRoot({ h1, intro, prose }) {
+export function pageShellRoot({ h1, intro, prose, size = DEFAULT_LAYOUT.size, w = DEFAULT_LAYOUT.w }) {
   return `${ROOT_OPEN}
   <div class="boot-shell boot-shell-page" id="boot-shell">
     <span class="boot-status" role="status" aria-live="polite">Loading UI L4B</span>
@@ -107,7 +113,7 @@ export function pageShellRoot({ h1, intro, prose }) {
         <span class="boot-actions"><i class="boot-action"></i><i class="boot-action"></i></span>
       </div>
     </div>
-    <div class="boot-page">
+    <div class="boot-page boot-page--${size}" style="--boot-w:${Number(w)}px">
       <h1 class="boot-h1">${text(h1)}</h1>
       <p class="boot-intro">${text(intro)}</p>${prose ? `
       <div class="boot-prose" aria-hidden="true">${prose}</div>` : ''}
