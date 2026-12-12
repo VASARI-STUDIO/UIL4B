@@ -3894,6 +3894,8 @@ function packsOnScreen(...lists) {
 // beside it.
 const STYLE_RESERVE = [ICON_WEIGHTS, ...Object.values(STYLE_OPTIONS)]
 const styleOk = () => ({ ok: true })
+// My icons shows saved and copied icons as drawn, so no weight or style applies: every segment is aria-disabled and none shows pressed.
+const styleNone = () => ({ ok: false, why: 'Saved icons keep the style they were drawn in' })
 function IconStyleSeg({ label, options, value, onChange, stateOf }) {
   const states = options.map((w) => ({ ...w, ...stateOf(w.id) }))
   const singleStyle = states.every((w) => !w.ok)
@@ -6460,9 +6462,9 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
             options={categoryOptions}
           />
           {category === 'all' ? (
-            <IconStyleSeg label="Icon weight" options={ICON_WEIGHTS} value={weight} stateOf={weightState} onChange={handleWeight} />
+            <IconStyleSeg label="Icon weight" options={ICON_WEIGHTS} value={weight} stateOf={isMyIcons ? styleNone : weightState} onChange={handleWeight} />
           ) : (
-            <IconStyleSeg label={STYLE_BAR_LABELS[category]} options={STYLE_OPTIONS[category]} value={facet} stateOf={styleOk} onChange={handleFacet} />
+            <IconStyleSeg label={STYLE_BAR_LABELS[category]} options={STYLE_OPTIONS[category]} value={facet} stateOf={isMyIcons ? styleNone : styleOk} onChange={handleFacet} />
           )}
         </LibraryToolbar>
         {/* The result count is announced, not drawn: the row has no room for it. */}

@@ -47,6 +47,8 @@
    is no result head between them to need the galleries' larger seam. The
    emoji tab keeps the shared seam: its first row is a category heading. */
 .iel-page .lbry-toolbar.ig-toolbar{margin-bottom:0}
+/* On a phone the three-row toolbar is a card, not the pill: a 999px radius on a tall box reads as a blob. */
+@media(max-width:767px){.iel-page.lib-surface .lbry-toolbar.ig-toolbar{border-radius:var(--radius-2xl);margin-inline:0}}
 
 /* ── The icon page around the grid ─────────────────────────────────────────
    Accent text on this page was the "Add icon" hover, the Clear-all hover, the
