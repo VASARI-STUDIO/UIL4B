@@ -350,7 +350,7 @@ for (const size of SIZES) {
       await expect(page.locator('#pnav-sheet-account')).toHaveCount(0)
       await expect(page.locator('.pnav-sheet-cta')).toHaveCount(0)
       await expect(page.locator('.pnav-sheet').getByRole('button', { name: 'Log in' })).toHaveCount(0)
-      await page.locator('.pnav-mobile').click()
+      await page.locator('.pnav-sheet .mx-close').click() // the sheet covers the menu button now
 
       await expect.poll(() => authAnswered(page)).toBe(true)
       await expect(you).not.toHaveAttribute('aria-disabled', 'true')
