@@ -302,6 +302,8 @@
   position: absolute;
   top: calc(100% + 6px);
   right: 0;
+  /* Slid back inside the screen and clear of the dock by utils/tipClamp.js. */
+  transform: translate(var(--tip-dx, 0px), var(--tip-dy, 0px));
   z-index: 5;
   padding: 5px 9px;
   border-radius: 8px;

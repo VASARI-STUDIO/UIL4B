@@ -35,6 +35,7 @@ import useSlideIndicator from '../../hooks/useSlideIndicator'
 import { requestFeedbackDialog } from '../../utils/errorReport'
 import { lockScroll } from '../../utils/scrollLock'
 import { snapToTarget, stepFromKey } from '../../utils/sliderKeys'
+import { installTipClamp } from '../../utils/tipClamp'
 import ToolIcon from './ToolIcon'
 import MenuSelect from './MenuSelect'
 import '../../styles/pages/tool-layout.css'
@@ -155,6 +156,8 @@ export function ToolLayout({
     root.classList.add('has-tool-dock')
     return () => root.classList.remove('has-tool-dock')
   }, [dockShown])
+  // Visible tooltips on icon-only controls stay inside the screen and clear of the dock.
+  useEffect(() => installTipClamp(), [])
   // While the keyboard is up, its height is published as --tl-kb-inset on the
   // root, so a sheet can ride on the keyboard instead of sitting behind it.
   useEffect(() => {

@@ -1700,7 +1700,8 @@
   position: absolute;
   top: 50%;
   right: calc(100% + 6px);
-  transform: translateY(-50%);
+  /* Clamped inside the screen and above the dock by utils/tipClamp.js. */
+  transform: translate(var(--tip-dx, 0px), calc(-50% + var(--tip-dy, 0px)));
   z-index: 5;
   padding: 5px 9px;
   border-radius: 8px;
