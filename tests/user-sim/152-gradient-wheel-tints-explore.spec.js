@@ -266,7 +266,9 @@ test.describe('the stop tints menu', () => {
     await expect(menu).toBeVisible()
     await expect(menu.getByText('Tints are a Pro tool')).toBeVisible()
     const items = menu.getByRole('menuitem')
-    await expect(items).toHaveCount(11)
+    // Eleven tint rows, then the one Upgrade to Pro row under them.
+    await expect(items).toHaveCount(12)
+    await expect(items.last()).toHaveAccessibleName('Upgrade to Pro')
     // A locked row is still pressable (it raises the gate) and says so with a lock glyph.
     await expect(items.first().locator('.v3m-tr svg'), 'a lock on a locked row').toHaveCount(1)
     await expect(items.first()).toHaveAccessibleName(/\(Pro\)$/)
@@ -294,12 +296,12 @@ test.describe('the stop tints menu', () => {
 
     await page.getByRole('button', { name: 'Tints of stop 1 (Pro)', exact: true }).click()
     const menu = page.getByRole('menu', { name: /^Tints of stop 1,/ })
-    await expect(menu.getByRole('menuitem')).toHaveCount(11)
+    await expect(menu.getByRole('menuitem'), 'eleven tints and one Upgrade to Pro row').toHaveCount(12)
 
     const read = await menu.evaluate((el) => ({
       html: el.innerHTML.toUpperCase(),
       text: el.textContent.toUpperCase(),
-      names: [...el.querySelectorAll('[role="menuitem"]')].map((i) => i.getAttribute('aria-label')),
+      names: [...el.querySelectorAll('[role="menuitem"]:not(.pnav-upgrade)')].map((i) => i.getAttribute('aria-label')),
       slots: [...el.querySelectorAll('.v3m-val')].map((s) => {
         const cs = getComputedStyle(s)
         return { hidden: s.getAttribute('aria-hidden'), filter: cs.filter, select: cs.userSelect || cs.webkitUserSelect, text: s.textContent }

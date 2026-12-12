@@ -1,6 +1,6 @@
 // A PHONE-WIDTH SCREEN'S SMALL CONTROLS CAN BE PRESSED FROM 21px AWAY.
 //
-// The breakpoint review measured these under 768px wide at 36 to 40px: the
+// These controls measure under 768px wide at 36 to 40px: the
 // tools' square and quiet buttons and pills, the library's filter segments, the
 // community tile's "..." button, the plans' billing switch, the info intro's
 // close, and the discover page's "Open in ..." links. Each keeps its drawn size;
@@ -25,8 +25,8 @@
 //     src/styles/pages/surface.css
 // Delete any one and the control it names is missed from 21px away.
 //
-// Left out on purpose: `.db-link` lives on /projects, which is being redesigned;
-// the header logo already has its press area in global.css (A7).
+// Left out on purpose: `.db-link` lives on /projects;
+// the header logo already has its press area in global.css.
 import { test, expect } from './base.js'
 import { go, watch } from './helpers.js'
 

@@ -49,12 +49,14 @@ test('/create/palette at 390: closing a sheet with Escape leaves no extra histor
   const page = await ctx.newPage()
   watch(page, 'someone on a phone closing a sheet by key')
   await go(page, '/create/palette')
-  const before = await page.evaluate(() => history.length)
+  // history.length never shrinks on Back, so read the router's own entry index and the overlay stack instead.
+  const entry = () => page.evaluate(() => ({ idx: history.state?.idx, overlays: (history.state?.__overlays || []).length }))
+  const before = await entry()
   await page.locator('.tl-more-btn').first().click()
   await expect(page.locator('.tl-sheet').first()).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(page.locator('.tl-sheet').first()).toBeHidden()
-  await expect.poll(() => page.evaluate(() => history.length), 'a closed sheet left history entries behind').toBe(before)
+  await expect.poll(entry, 'a closed sheet left its history entry on top').toEqual(before)
   await ctx.close()
 })
 
