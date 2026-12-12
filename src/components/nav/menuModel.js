@@ -15,8 +15,6 @@ export const PHONE_ROWS_SHOW_STILLS = true
 export const BRAND_KIT_IS_FOOT_LINK = true
 /** 3. With no brand yet, the stage draws a labelled sample brand ("Shown on a sample brand"). */
 export const STAGE_SHOWS_SAMPLE_BRAND = true
-/** 4. Learn's Soon rows become one plain "Coming" line instead of three dim rows. */
-export const LEARN_SOON_AS_ONE_LINE = true
 
 const WORDS = ['Zero', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten',
   'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen', 'Twenty']
@@ -74,7 +72,6 @@ export function menuFamilies(section, { showSoon = true } = {}) {
   const rows = groups.flatMap((group) => group.tools).filter((row) => showSoon || !row.soon)
   const family = (label, tools, hue, list = false) => ({ label, tools, hue, list })
   let families
-  let coming = null
   if (section.id === 'create') {
     const ordered = (ids) => ids.map((id) => rows.find((row) => row.id === id)).filter(Boolean)
     families = [
@@ -93,15 +90,11 @@ export function menuFamilies(section, { showSoon = true } = {}) {
     ]
   } else {
     families = [
-      family('Guides', rows.filter((row) => row.id.startsWith('learn-')), 'learn', true),
+      family('Guides', rows.filter((row) => row.id.startsWith('learn-') && !row.soon), 'learn', true),
       family('Foundations', rows.filter((row) => !row.id.startsWith('learn-') && !row.soon), 'learn'),
     ]
-    const soon = rows.filter((row) => row.soon)
-    if (LEARN_SOON_AS_ONE_LINE) {
-      if (soon.length) coming = 'Coming: SEO, Marketing and AI coding assistants.'
-    } else families.push(family('Coming', soon, 'learn'))
   }
-  return { families: families.filter((group) => group.tools.length), coming }
+  return { families: families.filter((group) => group.tools.length) }
 }
 
 export function menuFootLinks(section, { phone = false } = {}) {

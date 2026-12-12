@@ -36,7 +36,6 @@
 .mx-row .mx-tag{font-size:12px;font-weight:500;color:var(--mx-text3);margin-left:2px}
 .mx-row[data-soon]{color:var(--mx-text3);font-weight:400}
 .mx-row[aria-current=page] .mx-nm{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:6px}
-.mx-coming{margin:0;font-size:14px;color:var(--mx-text3);line-height:44px}
 @media(hover:hover){.mx-row:not([data-soon]):hover .mx-nm{text-decoration:underline;text-underline-offset:6px;text-decoration-thickness:1px}}
 .mx-st-k{margin:0 0 4px;font-size:13px;color:var(--mx-text3)}
 .mx-st-name{margin:0;font-size:22px;line-height:1.2;font-weight:600;letter-spacing:-.015em}
