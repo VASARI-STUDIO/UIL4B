@@ -537,7 +537,9 @@ export function ToolButton({
   // An icon-only control (or a label that collapses) shows its name in a visible
   // tooltip on hover and keyboard focus; the native title would double it.
   if ((variant === 'square' || collapse) && !buttonProps['data-tip']) {
-    const tip = buttonProps['aria-label'] || buttonProps.title
+    // A disabled control shows its reason (its title), an enabled one its action (its label); aria-label is left as is.
+    const off = buttonProps.disabled || buttonProps['aria-disabled'] === true || buttonProps['aria-disabled'] === 'true'
+    const tip = off ? (buttonProps.title || buttonProps['aria-label']) : (buttonProps['aria-label'] || buttonProps.title)
     if (typeof tip === 'string' && tip) {
       buttonProps['data-tip'] = tip
       delete buttonProps.title
