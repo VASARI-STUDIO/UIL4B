@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { ICON_CONCEPTS, expandQuery } from '../../src/data/iconConcepts.js'
-import { collapseWeights, iconBaseName } from '../../src/utils/iconWeightCollapse.js'
+import { collapseWeights, collapseGlyphs, matchesSearchWeight, iconBaseName } from '../../src/utils/iconWeightCollapse.js'
 import { rankIcons, readIconSearchCopyCounts } from '../../src/utils/iconSearchRank.js'
 import { COLORED_PACKS } from '../../src/utils/iconEditable.js'
 import { matchesRegular } from '../../src/data/iconRegularRules.js'
@@ -49,7 +49,7 @@ const variants = [
 ]
 test('regular and fill retain one glyph in each pack, in first appearance order', () => {
   assert.deepEqual(collapseWeights(variants, 'regular'), ['mingcute:cloud-snow-line', 'ph:snowflake', 'solar:snowflake-linear'])
-  assert.deepEqual(collapseWeights(variants, 'fill'), ['mingcute:cloud-snow-fill', 'ph:snowflake-fill', 'solar:snowflake-bold'])
+  assert.deepEqual(collapseWeights(variants, 'fill'), ['mingcute:cloud-snow-fill', 'ph:snowflake-fill'])
   assert.deepEqual(collapseWeights([...variants].reverse(), 'regular'), ['solar:snowflake-linear', 'ph:snowflake', 'mingcute:cloud-snow-line'])
   assert.equal(variants.length, 7)
 })
@@ -114,7 +114,7 @@ function searchHarness({ answer, group = false, weight = 'regular' } = {}) {
   const noop = () => {}
   const refs = { reqId: { current: 0 }, retryRef: {}, cdnOk: { current: true }, glyphFails: {}, weightRef: { current: weight } }
   const deps = {
-    ...refs, expandQuery, collapseWeights, rankIcons, readIconSearchCopyCounts, tokenise, orderIconsByPack, monoFirst,
+    ...refs, expandQuery, collapseGlyphs, matchesSearchWeight, rankIcons, readIconSearchCopyCounts, tokenise, orderIconsByPack, monoFirst,
     searchIcons: options => searchIcons({ ...options, lexicon: { synonymsOf: () => [], known: () => true } }),
     useCallback: fn => fn, tier: 'anon', allowedPacks: ['lucide', 'ph', 'solar', 'mingcute'], ALL_PACKS: [], API_LIMIT: 999, PAGE_SIZE: 50,
     ICON_GROUPS: { editable: { packs: ['lucide', 'ph'], label: 'Editable' } },
@@ -165,9 +165,9 @@ test('doSearch retains group pack ordering and the single-term path', async () =
   assert.deepEqual(single.calls.map(p => p.get('query')), ['zzzqwerty'])
 })
 
-test('doSearch uses the page fill rules for Mingcute and Solar', async () => {
+test('doSearch uses fill forms and excludes the Solar regular representative', async () => {
   const harness = searchHarness({ weight: 'fill', answer: async () => ({ json: async () => ({ icons: variants }) }) })
-  assert.deepEqual((await harness.run('chiller')).map(i => i.id), ['ph:snowflake-fill', 'solar:snowflake-bold', 'mingcute:cloud-snow-fill'])
+  assert.deepEqual((await harness.run('chiller')).map(i => i.id), ['ph:snowflake-fill', 'mingcute:cloud-snow-fill'])
 })
 
 test('a lone suffixed name is its own glyph and is never collapsed (sun-medium, battery-medium, pencil-line, signal-medium)', () => {
@@ -184,7 +184,9 @@ test('a non-concept query keeps the order the search built, apart from editable 
   const built = (await searchIcons({ query: 'star', scopeKey: 'expect', fetchIds: async () => icons, packOrder: [], lexicon: { synonymsOf: () => [], known: () => true } })).ids
   assert.notDeepEqual(rankIcons(built, { query: 'star' }), built, 'the two orders differ, so the check can fail')
   const harness = searchHarness({ answer: async () => ({ json: async () => ({ icons }) }) })
-  assert.deepEqual((await harness.run('star')).map(i => i.id), monoFirst(built.map(id => ({ id, pack: id.split(':')[0] })), p => COLORED_PACKS.has(p)).map(i => i.id))
+  const tiles = await harness.run('star')
+  assert.deepEqual(tiles.map(i => i.id), monoFirst(built.filter(id => id !== 'twemoji:star-off').map(id => ({ id, pack: id.split(':')[0] })), p => COLORED_PACKS.has(p)).map(i => i.id))
+  assert.deepEqual(tiles.find(i => i.id === 'ph:star-off').alts, ['twemoji:star-off'])
 })
 
 test('a rejected stem request still returns the literal results and leaves cdnOk alone', async () => {
@@ -219,4 +221,83 @@ test('hot dog and apple do not pick up the hot and fruit concepts', () => {
   assert.equal(expandQuery('hot dog').concept, null)
   assert.equal(expandQuery('apple').concept, null)
   assert.equal(expandQuery('hot').concept.key, 'hot')
+})
+
+test('57 packs of snowflake render one preferred tile carrying 56 alternatives', async () => {
+  const ids = ['twemoji:snowflake', ...Array.from({ length: 51 }, (_, i) => `pack${i}:snowflake`),
+    'iconoir:snowflake', 'heroicons:snowflake', 'ph:snowflake', 'tabler:snowflake', 'lucide:snowflake']
+  const harness = searchHarness({ answer: async () => ({ json: async () => ({ icons: ids }) }) })
+  const tiles = await harness.run('cold')
+  assert.equal(tiles.length, 1)
+  assert.equal(tiles[0].id, 'lucide:snowflake')
+  assert.equal(tiles[0].alts.length, 56)
+  assert.deepEqual(new Set([tiles[0].id, ...tiles[0].alts]), new Set(ids))
+})
+
+test('prefix families choose regular or fill while size variants prefer 24 then 20', () => {
+  const family = ['uix-sharp:x', 'uix-solid:x', 'uix:x']
+  assert.deepEqual(collapseWeights(family), ['uix:x'])
+  assert.deepEqual(collapseWeights(family, 'fill'), ['uix-solid:x'])
+  assert.deepEqual(collapseWeights(['icon-park-solid:x', 'icon-park-outline:x']), ['icon-park-outline:x'])
+  assert.deepEqual(collapseWeights(['energy-icons:chiller-48', 'energy-icons:chiller-20']), ['energy-icons:chiller-20'])
+  assert.deepEqual(collapseWeights(['energy-icons:chiller-12', 'energy-icons:chiller-20', 'energy-icons:chiller-24']), ['energy-icons:chiller-24'])
+  assert.deepEqual(collapseWeights(['fluent:x-20-regular', 'fluent:x-24-regular']), ['fluent:x-24-regular'])
+})
+
+const qaCold = [
+  ...Array.from({ length: 57 }, (_, i) => `pack${i}:snowflake`),
+  ...Array.from({ length: 18 }, (_, i) => `lucide:snowflake-variant-${i}`),
+  'tabler:snow', ...Array.from({ length: 18 }, (_, i) => `uix:snow-variant-${i}`),
+  'lucide:thermometer-cold', 'lucide:ice', 'lucide:fan',
+]
+test('cold interleaves at most three tiles per stem so its first 12 include snow and thermometer-cold', async () => {
+  const harness = searchHarness({ answer: async () => ({ json: async () => ({ icons: qaCold }) }) })
+  const tiles = await harness.run('cold')
+  assert.equal(tiles[0].name, 'snowflake')
+  for (const name of ['snowflake', 'snow', 'thermometer-cold']) assert.ok(tiles.slice(0, 12).some(t => t.name === name), name)
+  assert.ok(tiles.findIndex(t => t.name === 'snow') <= 3)
+})
+
+test('literal chiller glyphs precede concept stems, including a coloured literal', async () => {
+  const literal = ['energy-icons:chiller-20', 'energy-icons:chiller-48', 'uix:open-chiller', 'uix:chiller-plant', 'twemoji:chiller-colour']
+  const harness = searchHarness({ answer: async () => ({ json: async () => ({ icons: [...qaCold, ...literal] }) }) })
+  const tiles = await harness.run('chiller')
+  assert.equal(tiles.filter(t => t.name.includes('chiller')).length, 4)
+  assert.ok(tiles.slice(0, 4).every(t => t.name.includes('chiller')))
+})
+
+test('up arrow fetches both hyphenated orders and leads with names containing all words', async () => {
+  const expanded = expandQuery('up arrow')
+  assert.ok(expanded.terms.includes('up-arrow'))
+  assert.ok(expanded.terms.includes('arrow-up'))
+  assert.equal(expanded.concept.stems[0], 'arrow-up')
+  assert.equal(expandQuery('arrow').concept.stems[0], 'arrow-right', 'query-specific stems do not mutate the concept map')
+  const harness = searchHarness({ answer: async params => ({ json: async () => ({ icons:
+    params.get('query') === 'arrow-up' ? ['lucide:arrow-up'] : ['lucide:arrow-right', 'lucide:arrow-left'] }) }) })
+  assert.equal((await harness.run('up arrow'))[0].id, 'lucide:arrow-up')
+  assert.ok(harness.calls.some(p => p.get('query') === 'up-arrow'))
+  assert.ok(harness.calls.some(p => p.get('query') === 'arrow-up'))
+})
+
+test('Fill excludes the regular solar snowflake and prefers an actual fill form', async () => {
+  const harness = searchHarness({ weight: 'fill', answer: async () => ({ json: async () => ({ icons:
+    ['solar:snowflake-bold', 'ph:snowflake-fill', 'solar:snowflake-fill'] }) }) })
+  const tiles = await harness.run('cold')
+  assert.deepEqual(tiles.map(t => t.id), ['ph:snowflake-fill'])
+  assert.deepEqual(tiles[0].alts, ['solar:snowflake-fill'])
+  assert.deepEqual(collapseWeights(['solar:snowflake-bold'], 'fill'), [])
+  assert.deepEqual(collapseWeights(['solar:snowflake-bold', 'solar:snowflake-fill'], 'fill'), ['solar:snowflake-fill'])
+})
+
+test('collapse retains semantic suffixes, regular solid-only packs and family alternatives', async () => {
+  assert.deepEqual(collapseGlyphs(['mdi:signal-medium', 'ph:signal']).map(t => t.id), ['mdi:signal-medium', 'ph:signal'])
+  assert.deepEqual(collapseGlyphs(['lucide:signal', 'lucide:signal-medium']).map(t => t.id), ['lucide:signal', 'lucide:signal-medium'])
+  assert.equal(matchesSearchWeight('fa6-solid', 'snowflake', 'regular', pageMatchesWeight), true)
+  const ids = ['uix-sharp:x', 'uix-solid:x', 'uix:x']
+  for (const [weight, representative] of [['regular', 'uix:x'], ['fill', 'uix-solid:x']]) {
+    const harness = searchHarness({ weight, answer: async () => ({ json: async () => ({ icons: ids }) }) })
+    const tiles = await harness.run('cold')
+    assert.deepEqual(tiles.map(t => t.id), [representative])
+    assert.deepEqual(new Set(tiles[0].alts), new Set(ids.filter(id => id !== representative)))
+  }
 })

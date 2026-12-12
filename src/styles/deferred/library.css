@@ -1199,6 +1199,11 @@ html[data-reduced-motion="true"] .lib-surface :is(.ig,.ig-free-row) .ic[data-edi
   transition:opacity 120ms var(--ease-out),color 120ms var(--ease-out),background-color 120ms var(--ease-out);
 }
 .lib-surface :is(.ig,.ig-free-row) .ic .ic-copy::after{content:"";position:absolute;inset:-4px}
+.lib-surface :is(.ig,.ig-free-row) .ic span.ic-alts{
+  position:absolute;right:4px;bottom:4px;display:block;padding:2px 4px;
+  border:1px solid var(--v3-hair);border-radius:var(--radius-s);
+  background:var(--v3-rowc);color:var(--v3-sec);font-size:10px;line-height:1;
+}
 .lib-surface :is(.ig,.ig-free-row) .ic .ic-copy:focus-visible{outline:2px solid var(--v3-ink);outline-offset:1px}
 .lib-surface :is(.ig,.ig-free-row) .ic .ic-copy.is-copied{color:var(--v3-ink);background:var(--v3-rowc)}
 /* The C key hint beside the button, only while the tile has keyboard focus: the button is out of

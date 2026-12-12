@@ -96,10 +96,15 @@ const NOT_CONCEPT = new Set(['hot-dog', 'hot-dogs'])
 export function expandQuery(q) {
   const query = String(q ?? '')
   const normal = normalise(query)
-  const concept = (aliases.find(item => item.alias === normal)
+  let concept = (aliases.find(item => item.alias === normal)
     || (NOT_CONCEPT.has(normal) ? null : aliases.find(item => `-${normal}-`.includes(`-${item.alias}-`))))?.concept ?? null
-  const terms = [query]
-  const seen = new Set([normal])
+  const words = normal.split('-').filter(Boolean)
+  if (concept && words.length > 1) {
+    const hasWords = stem => words.every(word => stem.split('-').includes(word))
+    concept = { ...concept, stems: [...concept.stems.filter(hasWords), ...concept.stems.filter(stem => !hasWords(stem))] }
+  }
+  const terms = words.length > 1 ? [...new Set([normal, [...words].reverse().join('-')])] : [query]
+  const seen = new Set(terms.map(normalise))
   if (concept) {
     // Two stems are fetched (three requests with the literal); ranking uses the whole stem list.
     for (const stem of concept.stems.slice(0, MAX_FETCHED_STEMS)) {

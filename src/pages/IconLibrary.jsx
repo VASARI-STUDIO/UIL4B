@@ -38,7 +38,7 @@ import { FREE_SAVE_LIMITS } from '../config/plans'
 import { collectionToNames, createCollectionLoader, createLimiter } from '../utils/iconifyCollectionCache'
 import { matchesRegular } from '../data/iconRegularRules'
 import { expandQuery } from '../data/iconConcepts'
-import { collapseWeights } from '../utils/iconWeightCollapse'
+import { collapseGlyphs, matchesSearchWeight } from '../utils/iconWeightCollapse'
 import { rankIcons, readIconSearchCopyCounts } from '../utils/iconSearchRank'
 import { candidatePacks, resolveStyles, styleCandidates } from '../utils/iconStyles'
 import { COLORED_PACKS } from '../utils/iconEditable'
@@ -1224,6 +1224,7 @@ const IconCell = memo(function IconCell({ icon, src, gone = false, showPack, pac
       {!ghost && icon.custom && icon.base && <span key="r" className="sr-only">{icon.name}</span>}
       {!ghost && icon.custom && project && <span key="j" className="ic-sub">{project}</span>}
       {!ghost && drawnPack && <span key="p" className="ic-pack" aria-hidden="true">{drawnPack}</span>}
+      {!ghost && icon.alts?.length > 0 && <span className="ic-alts" title={`${icon.alts.length} alternatives`} aria-label={`${icon.alts.length} alternatives`}>+{icon.alts.length}</span>}
       {/* Out of the tab order on purpose: a grid of hundreds tiles would otherwise carry two stops each.
           A focused tile copies with C (or Shift+F10, Copy SVG); this is the pointer and touch route. */}
       {canCopy && (
@@ -5002,15 +5003,20 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
           // An unscoped Pro search can name an animated set. Its glyphs only load
           // through the server's Pro check, so a direct hit is left out of this list.
           .filter(ic => !isAnimatedPack(ic.pack))
-          .filter(ic => matchesWeight(ic.pack, ic.name, groupKey ? 'regular' : weightRef.current))
-        const collapsed = collapseWeights(matches.map(ic => ic.id), groupKey ? 'regular' : weightRef.current)
+        const searchWeight = groupKey ? 'regular' : weightRef.current
+        const eligible = matches.filter(ic => matchesSearchWeight(ic.pack, ic.name, searchWeight, matchesWeight))
+        const glyphs = collapseGlyphs(eligible.map(ic => ic.id), searchWeight, matches.map(ic => ic.id))
+        const collapsed = glyphs.map(ic => ic.id)
         // Concept ranking applies to a concept query across packs only. Any other query keeps the
         // order searchIcons built (exact, whole-word, synonym, typo tiers), with the editable packs
         // first as before; a pack-filtered search keeps the service's order untouched.
         const ranked = !groupKey && !packFilter && concept
           ? rankIcons(collapsed, { concept, query: q, copyCounts: readIconSearchCopyCounts() })
           : collapsed
-        const byId = new Map(matches.map(ic => [ic.id, ic]))
+        const byId = new Map(glyphs.map(glyph => {
+          const [pack, name] = glyph.id.split(':')
+          return [glyph.id, { ...glyph, pack, name, cdn: true }]
+        }))
         const rankedItems = ranked.map(id => byId.get(id))
         const ordered = !groupKey && !packFilter && !concept ? monoFirst(rankedItems, p => COLORED_PACKS.has(p)) : rankedItems
         const items = groupKey
