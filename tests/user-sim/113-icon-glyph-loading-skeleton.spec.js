@@ -1013,7 +1013,7 @@ test.describe('a result row that mixes mono and coloured glyphs at 1440', () => 
     await signIn(page, { plan: 'pro' })
     await go(page, '/create/icons')
     await expect(page.locator('.ig .ic :is(img, svg.ig-sym)').nth(3)).toBeVisible({ timeout: 20_000 })
-    await page.getByLabel('Search icons').first().fill('star')
+    await page.getByLabel('Search icons').first().fill('arrow')
     await expect(page.locator('.ig .ic .ig-chip img').first()).toBeVisible({ timeout: 20_000 })
     await expect(page.locator('.ig .ig-skel, .ig .ig-glyph-wait, .ig .ig-chip--wait')).toHaveCount(0)
     await expect.poll(() => page.locator('.ig .ic :is(img, svg.ig-sym)').evaluateAll(
@@ -1063,7 +1063,7 @@ test.describe('the search skeleton in a multi-pack scope at 1440', () => {
     try {
       await go(page, '/create/icons')
       await expect(page.locator('.ig-skel').first()).toBeVisible()
-      await page.getByLabel('Search icons').first().fill('star')
+      await page.getByLabel('Search icons').first().fill('arrow')
       await page.waitForRequest((r) => new URL(r.url()).pathname === '/search')
       await expect(page.locator('.ig .ig-skel').first()).toBeVisible()
       // Offsets from each cell's own top: row position cannot hide a difference.

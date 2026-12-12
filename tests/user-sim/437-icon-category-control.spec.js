@@ -155,8 +155,10 @@ test('Coloured holds no Simple Icons, and Brands and Flags narrow it', async ({ 
   const packsShown = () => page.evaluate((sel) => [...new Set([...document.querySelectorAll(sel)]
     .map((c) => c.getAttribute('aria-label').replace(/^Customise /, '').split(', ')[1]))], REAL_CELL)
   // Positive control: the mixed view does show Simple Icons, so its absence in Coloured means something.
-  await page.getByRole('searchbox', { name: /search icons/i }).fill('github')
+  // A cross-pack search folds one drawing from several packs into one tile, so the control uses a name Simple Icons has beside other packs' arrows (apachearrow).
+  await page.getByRole('searchbox', { name: /search icons/i }).fill('arrow')
   await expect.poll(async () => (await packsShown()).join('|'), { timeout: 20000 }).toMatch(/Simple Icons/)
+  await page.getByRole('searchbox', { name: /search icons/i }).fill('github')
   await (await option(page, 'Coloured')).click()
   await expect.poll(async () => { const p = await packsShown(); return p.length > 0 && !p.includes('Simple Icons') }, { timeout: 20000 }).toBe(true)
   const coloured = await packsShown()

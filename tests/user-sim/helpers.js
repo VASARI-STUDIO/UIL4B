@@ -1446,3 +1446,23 @@ export async function openAccountMenu(page) {
   await expect(menu).toBeVisible()
   return menu
 }
+
+/**
+ * Scope /create/icons to one pack through the Icon pack menu (the Filters sheet on a phone).
+ * A search across all packs folds the same drawing from several packs into ONE tile with a +N
+ * badge, so a spec that needs a particular pack's own tile (data-ic="<pack>|<name>|") scopes first.
+ */
+export async function pickIconPack(page, pack) {
+  const filters = page.getByRole('button', { name: /^Filters(?: \d+)?$/ })
+  const sheet = page.getByRole('dialog', { name: 'Filters' })
+  const inSheet = await filters.isVisible()
+  if (inSheet) {
+    await filters.click()
+    await expect(sheet).toBeVisible()
+  }
+  await chooseMenuOption(page, page.getByRole('button', { name: 'Icon pack' }), pack)
+  if (inSheet) {
+    await sheet.getByRole('button', { name: 'Done', exact: true }).click()
+    await expect(sheet).toBeHidden()
+  }
+}
