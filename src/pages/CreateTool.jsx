@@ -1,7 +1,6 @@
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { Link, Navigate, useLocation } from 'react-router-dom'
 import PillNav from '../components/PillNav'
-import ToolAbout from '../components/ToolAbout'
 import SpectrumFooter from '../components/spectrum/SpectrumFooter'
 import IconCredits from '../components/library/IconCredits'
 import { toolCarriesCredits } from '../components/nav/footerRoutes'
@@ -19,6 +18,7 @@ import { EVENTS, sendOnce } from '../utils/productEvents'
 // download waits for the recovery reload instead of crashing the route.
 import { lazyRoute as lazy } from '../utils/lazyRoute'
 import RouteLoading from '../components/RouteLoading'
+const ToolAbout = lazy(() => import('../components/ToolAbout'))
 
 // The in-tool shell for every Create route. Navigation now lives entirely in the
 // top PillNav (the mega-menus own the tool tree), so this shell is a single,
@@ -290,7 +290,11 @@ export default function CreateTool({ toast }) {
         </main>
       </div>
 
-      {LiveTool && !toolPending && <ToolAbout pathname={location.pathname} />}
+      {LiveTool && !toolPending && (
+        <Suspense fallback={<div aria-hidden="true" style={{ minHeight: 640 }} />}>
+          <ToolAbout pathname={location.pathname} />
+        </Suspense>
+      )}
       {carriesCredits && !toolPending && <SpectrumFooter inApp notice={<IconCredits rows={credits.rows} scope={credits.scope} />} />}
     </>
   )
