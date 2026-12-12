@@ -40,8 +40,10 @@ export default function GradientGalleryGrid({ toast, gradients = [], labelledBy 
     try {
       await navigator.clipboard.writeText(css)
       toast?.(`Copied ${g.name} CSS`)
+      return true
     } catch {
       toast?.('Failed to copy')
+      return false
     }
   }, [toast])
 
@@ -67,6 +69,8 @@ export default function GradientGalleryGrid({ toast, gradients = [], labelledBy 
             onOpen={() => setPreviewAt(i)}
             liked={likes.has(g.id)}
             onLike={() => toggleLike(g.id)}
+            onCopy={() => copyCss(g)}
+            feature={i === 0 && gradients.length >= 5}
           />
         ))}
       </VptGrid>

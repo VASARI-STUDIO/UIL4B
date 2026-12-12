@@ -563,6 +563,56 @@ html[data-reduced-motion="true"] .lib-surface.lib-v3[class] :is(.lbry-filter,.lb
   .lib-surface.lib-v3[class] .vpt-like:hover{background:rgba(6,6,7,.9)}
 }
 
+/* ── Copy on the tile ───────────────────────────────────────────────────────
+   Top-left, mirroring Like at top-right, so the two never meet at 320. Icon
+   only by default. A mouse sees the words from the 560px container up, and the
+   button shows on hover and keyboard focus; touch and pen always see it, at 44px.
+   Absolutely placed: it never changes a tile's size. */
+.lib-surface.lib-v3[class] .vpt-copy{
+  position:absolute;top:16px;left:16px;z-index:2;display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  min-width:32px;height:32px;padding:0 8px;border:0;border-radius:999px;
+  background:rgba(6,6,7,.72);color:#EFEEEA;font:inherit;font-size:calc(12px * var(--ws-t,1));font-weight:560;line-height:1;cursor:pointer;
+  transition:opacity 150ms ease,transform 120ms var(--v3-ease),background-color 150ms ease;
+}
+.lib-surface.lib-v3[class] .vpt-copy::after{content:"";position:absolute;inset:-6px}
+.lib-surface.lib-v3[class] .vpt-copy:active{transform:scale(.97)}
+.lib-surface.lib-v3[class] .vpt-copy:focus-visible{outline:2px solid #EFEEEA;outline-offset:2px;box-shadow:0 0 0 4px #060607}
+.lib-surface.lib-v3[class] .vpt-copy-label{display:none;white-space:nowrap}
+.lib-surface.lib-v3[class] .vpt-copy.is-copied{background:rgba(6,6,7,.9)}
+.lib-surface.lib-v3[class] .vpt-copy.is-copied .vpt-copy-label{display:inline}
+@media(pointer:coarse){
+  .lib-surface.lib-v3[class] .vpt-copy{min-width:44px;height:44px;top:12px;left:12px}
+}
+@media(hover:hover) and (pointer:fine){
+  .lib-surface.lib-v3[class] .vpt-copy{opacity:0}
+  .lib-surface.lib-v3[class] .vpt:hover .vpt-copy,
+  .lib-surface.lib-v3[class] .vpt-copy:focus-visible,
+  .lib-surface.lib-v3[class] .vpt-copy.is-copied{opacity:1}
+  .lib-surface.lib-v3[class] .vpt-copy:hover{background:rgba(6,6,7,.9)}
+}
+@container (min-width:560px){
+  .lib-surface.lib-v3[class] .vpt-copy-label{display:inline}
+}
+@media(pointer:coarse){
+  .lib-surface.lib-v3[class] .vpt-copy-label{display:none}
+  .lib-surface.lib-v3[class] .vpt-copy.is-copied .vpt-copy-label{display:inline}
+}
+
+/* ── The one wide tile ──────────────────────────────────────────────────────
+   The first tile of a grid of five or more takes two columns, so the grid has a
+   lead and not a wall of equals. Under 560px it is an ordinary tile. From 560px
+   it is a full-width banner of 2:1; from 880px it spans two of four columns and
+   takes the height of the row its neighbours set. A palette's bands run
+   side by side in it. */
+@container (min-width:560px){
+  .lib-surface.lib-v3[class] .vpt--feature{grid-column:span 2}
+  .lib-surface.lib-v3[class] .vpt--feature .vpt-media{aspect-ratio:2/1;flex-direction:row}
+}
+@container (min-width:880px){
+  .lib-surface.lib-v3[class] .vpt--feature .vpt-media{aspect-ratio:auto;flex:1 1 0;min-height:160px}
+}
+.lib-surface.lib-v3[class] .drh-head--quiet{justify-content:flex-start;margin:0 0 12px;padding:0;border-bottom:0}
+
 /* ══ The preview dialog ═════════════════════════════════════════════════════
    Phone (the default): the bottom sheet. Header 56px (counter at the left; Previous,
    Next, Close at 44px at the right), the preview 200px, the panel scrolls, the primary is 52px on
