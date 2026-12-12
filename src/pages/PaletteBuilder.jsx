@@ -73,6 +73,7 @@ import useModalDialog from '../hooks/useModalDialog'
 import useMediaQuery from '../hooks/useMediaQuery'
 import Menu from '../components/menu/Menu'
 import useBackClosesDialog from '../hooks/useBackClosesDialog'
+import { useCloseOnBack } from '../hooks/useCloseOnBack'
 import useExportGate from '../hooks/useExportGate'
 // The measured collapse for the action rail — the rule, the measurements that
 // found the band nobody had reported, and why one band is exempt.
@@ -164,6 +165,7 @@ function scrollCue(el) {
 // that opened the sheet.
 function PaletteCssSheet({ css, onCopy, onClose }) {
   const ref = useModalDialog(onClose)
+  useCloseOnBack(true, onClose)
   return createPortal(
     <div className="tl-sheet-layer">
       <div className="tl-sheet-scrim" aria-hidden="true" onClick={onClose} />

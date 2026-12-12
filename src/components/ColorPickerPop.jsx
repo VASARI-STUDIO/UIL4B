@@ -11,6 +11,7 @@ import { addRecentColor, getRecentColors } from '../utils/recentColors'
 import { useProject } from '../contexts/ProjectContext'
 import { lockScroll } from '../utils/scrollLock'
 import '../styles/deferred/colour-picker.css'
+import { useCloseOnBack } from '../hooks/useCloseOnBack'
 
 // ── ColorPickerPop ────────────────────────────────────────────────────────────
 // THE colour input for this app. Not "a shared component available to surfaces
@@ -279,6 +280,8 @@ export default function ColorPickerPop({
   // put on purpose, so it is exempt.
   const phone = useMediaQuery(SHEET_QUERY)
   const sheet = portal && phone
+  // At phone width an open picker owns one history entry, so Back closes it instead of leaving the page.
+  useCloseOnBack(open && phone, close)
   const scrimRef = useRef(null)
   const { triggerRef, popRef } = usePopover(open, close, {
     initialFocus: '.cpk-pad', portalled: portal, closeWhenAnchorLeaves: portal && !sheet, rovingTab: true, openAtTop: true,

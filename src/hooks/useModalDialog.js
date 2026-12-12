@@ -121,7 +121,7 @@ export default function useModalDialog(onClose, { enabled = true, initialFocus =
     // new element, and a trap that kept the first one would find nothing in it and let Tab out.
     const focusables = () => Array.from(
       ref.current?.querySelectorAll('a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])') || [],
-    ).filter(el => (el.offsetParent !== null || el === document.activeElement) && !el.closest('[inert]'))
+    ).filter(el => el.getAttribute('tabindex') !== '-1' && (el.offsetParent !== null || el === document.activeElement) && !el.closest('[inert]'))
 
     // Read once per open: the landing spot is decided when the dialog opens.
     // preventScroll on every focus() here and in the restore below: moving
@@ -153,8 +153,13 @@ export default function useModalDialog(onClose, { enabled = true, initialFocus =
       const first = list[0]
       const last = list[list.length - 1]
       const active = document.activeElement
-      if (e.shiftKey && (active === first || active === root)) { e.preventDefault(); last.focus() }
-      else if (!e.shiftKey && active === last) { e.preventDefault(); first.focus() }
+      // A scrolling list the browser makes focusable by itself (a results pane) is in
+      // the Tab order but not in `list`: when focus sits on one past the last control
+      // (or before the first), Tab has to wrap, or it walks out to the page behind.
+      const pastLast = active !== last && root?.contains(active) && !list.includes(active) && !!(last.compareDocumentPosition(active) & Node.DOCUMENT_POSITION_FOLLOWING)
+      const beforeFirst = active !== first && root?.contains(active) && !list.includes(active) && !!(first.compareDocumentPosition(active) & Node.DOCUMENT_POSITION_PRECEDING)
+      if (e.shiftKey && (active === first || active === root || beforeFirst)) { e.preventDefault(); last.focus() }
+      else if (!e.shiftKey && (active === last || pastLast)) { e.preventDefault(); first.focus() }
     }
 
     document.addEventListener('keydown', onKey, true)

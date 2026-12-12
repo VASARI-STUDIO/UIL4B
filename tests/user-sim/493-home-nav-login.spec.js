@@ -88,6 +88,9 @@ test('at 1440px Log in opens the sign-in dialog and Start free opens it on sign-
   const { ctx, page } = await at(browser, 1440)
   await login(bar(page)).click()
   await expect(dialogTitled(page, 'Log in to UI L4B')).toBeVisible()
+  // The dialog is in the DOM a moment before useModalDialog's effect binds its Escape listener and
+  // moves focus in; Escape sent in that gap is lost. Focus on the landing control is the signal it is live.
+  await expect(dialogTitled(page, 'Log in to UI L4B').locator('.auth-google-btn')).toBeFocused()
   await page.keyboard.press('Escape')
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await start(bar(page)).click()

@@ -3284,6 +3284,32 @@ html.lenis{scroll-behavior:auto!important}
      browser does not scroll it clear and the focused control stays hidden. */
   html.has-tabbar{scroll-padding-bottom:calc(var(--tabbar-h) + env(safe-area-inset-bottom))}
 }
+/* A phone on its side, or 200% zoom: a fixed bar a quarter of the height leaves
+   little page. The tab bar stops being fixed and sits at the foot of the page
+   instead (body is its containing block, its own height reserved there), and
+   --tabbar-h goes to 0 so every dock, sheet and toast that lifts itself by the
+   bar's height drops back to the screen edge. Focus has nothing fixed to hide
+   behind, so the scroll padding returns to the safe area alone. */
+@media(max-width:767px) and (max-height:479px){
+  html.has-tabbar{--tabbar-h:0px;scroll-padding-bottom:env(safe-area-inset-bottom)}
+  html.has-tabbar body{position:relative;padding-bottom:calc(64px + env(safe-area-inset-bottom))}
+  html.has-tabbar .pnav-tabs{position:absolute;z-index:auto}
+  /* The export page has its own way back (Open project) and its tab bar would sit below the foot of the page, out of reach, so it leaves the tab bar off here. */
+  html.has-tabbar:has(.pjv-xbar) .pnav-tabs{display:none}
+  html.has-tabbar:has(.pjv-xbar) body{padding-bottom:env(safe-area-inset-bottom)}
+}
+/* Any width, under 480px high: only the top header stays fixed. Every bar that
+   stuck to the foot of the screen joins the page flow, in page order, and the
+   room it reserved is handed back (dock height, scroll padding), so a focused
+   control is never under a bar. Sheets and popovers that hang off a dock keep
+   their own fixed position while open. !important because these bars each set
+   position in their own page sheet. */
+@media(max-height:479px){
+  html body :is(.pjv-bar,.pjv-xbar,.tl .tl-dock,.tsc-page .tsc-dock,.fpr-page .fpr-dock,.pricing .pl-bar,.lbry-toolbar:not([data-peek])){position:static!important;bottom:auto!important}
+  .tl.tl--docked{--tl-dock-h:0px!important}
+  html:is(.has-tabbar,.has-tool-dock,:has(.fpr-page),:has(.tsc-dock),:has(.pl-bar),:has(.pjv-bar)){scroll-padding-bottom:env(safe-area-inset-bottom,0px)!important}
+  html body .toast{bottom:calc(12px + var(--toast-lift) + env(safe-area-inset-bottom,0px))!important}
+}
 
 /* Export formats: rows of the one dialog surface, divided by hairlines — never
    a card per format. */
@@ -4250,6 +4276,11 @@ button.plb-varrow{padding:7px 8px;cursor:pointer;transition:background var(--t)}
 .lbry-filters{position:relative;display:flex;flex-wrap:wrap;gap:3px;flex-shrink:0;max-width:100%;padding:2px;background:var(--bg-2);border:1px solid var(--border);border-radius:var(--radius-pill)}
 .lbry-filter{position:relative;z-index:1;display:inline-flex;flex-shrink:0;align-items:center;gap:7px;min-height:38px;padding:7px 13px;color:var(--t2);background:transparent;border:0;border-radius:var(--btn-radius);font-family:var(--font);font-size:11px;font-weight:650;white-space:nowrap;cursor:pointer;transition:color var(--dur-1) var(--ease-standard)}
 .lbry-filter:hover{color:var(--t0)}
+/* A 44px press area under 768px: the tray keeps its 38px drawing. The segments sit
+   2px apart, so the area is the segment plus 1px each side and 44px tall. */
+@media(pointer:coarse),(max-width:767px){
+  .lbry-filter::after,.lbry-filtertrig::after{content:"";position:absolute;inset:50% auto auto 50%;width:max(calc(100% + 2px),44px);height:max(100%,44px);transform:translate(-50%,-50%)}
+  .lbry-filtertrig{position:relative}}
 .lbry-filter[data-active="true"]{color:var(--t0)}
 /* MULTI-SELECT: once two options are on, the sliding indicator hides itself —
    one box cannot point at three things — so the pills have to carry their own

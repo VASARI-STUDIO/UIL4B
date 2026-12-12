@@ -137,7 +137,7 @@
   transition: background-color 150ms ease, transform 120ms var(--v3-ease);
 }
 .cm-disc:active, .cm-more:active { transform: scale(.97); }
-.cm-disc::before { content: ""; position: absolute; inset: -6px; }
+.cm-disc::before, .cm-more::before { content: ""; position: absolute; inset: -6px; }
 .cm-heart[aria-pressed="true"] { background: var(--v3-ink); color: var(--v3-on-ink); }
 .cm-tile-title {
   margin-top: 12px; overflow: hidden; font-size: 16px; font-weight: 500; line-height: 1.35;
@@ -346,7 +346,7 @@
   .cm-tile-title { font-size: 14px; }
   .cm-tile-meta { font-size: 12px; }
   .cm-heart { display: none; }
-  .cm-disc::before { inset: -6px; }
+  .cm-disc::before, .cm-more::before { inset: -6px; }
   .cm-empty { padding: 64px 0 48px; }
   .cm-close { flex-direction: column; align-items: stretch; margin-top: 64px; padding: 24px 20px; }
   .cm-close p { font-size: 20px; }

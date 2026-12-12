@@ -37,6 +37,7 @@ import { lockScroll } from '../../utils/scrollLock'
 import { snapToTarget, stepFromKey } from '../../utils/sliderKeys'
 import ToolIcon from './ToolIcon'
 import MenuSelect from './MenuSelect'
+import { useCloseOnBack } from '../../hooks/useCloseOnBack'
 import '../../styles/pages/tool-layout.css'
 
 const cx = (...parts) => parts.filter(Boolean).join(' ')
@@ -234,6 +235,8 @@ export function ToolToolbar({
   const menuId = useId().replace(/:/g, '')
   const close = useCallback(() => setOpen(false), [setOpen])
   const { triggerRef, popRef, closeToTrigger } = usePopover(open, close, { arrowNav: true })
+  // On a phone the More sheet owns one history entry, so Back closes it instead of leaving the page.
+  useCloseOnBack(open && phone, close)
   // The phone sheet covers the page, so the page behind it must not scroll.
   useEffect(() => (open && phone ? lockScroll() : undefined), [open, phone])
   // The page can react to the phone sheet (the Font Pair scrolls its headline clear of it).
