@@ -533,6 +533,7 @@ export default function ModelConverter({ toast }) {
               icon={blenderOn ? 'check-circle' : 'sliders-horizontal'}
               className="v3d-preset"
               aria-pressed={blenderOn}
+              title="Blender preset: GLB, smooth normals, one object per part"
               onClick={applyBlender}
               disabled={!!busy}
             >
