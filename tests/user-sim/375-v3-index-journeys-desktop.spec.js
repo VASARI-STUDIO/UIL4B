@@ -252,9 +252,10 @@ test.describe('Discover: what is ready today', () => {
     const hrefs = await todayLinks.evaluateAll((els) => els.map((e) => e.getAttribute('href')))
     expect(hrefs).toHaveLength(4)
     const doorHrefs = DOORS.map((d) => d.path)
-    const expected = [...hrefs, ...doorHrefs, '/community']
+    // Each pick is two stops now: its corner Copy button, then its link (the plate still has no link of its own).
+    const expected = [hrefs[0], ...hrefs.slice(1).flatMap((h) => ['copy', h]), ...doorHrefs, '/community']
 
-    const hrefOfFocus = () => page.evaluate(() => document.activeElement?.getAttribute?.('href') ?? null)
+    const hrefOfFocus = () => page.evaluate(() => document.activeElement?.getAttribute?.('href') ?? (document.activeElement?.classList.contains('srf-td-copy') ? 'copy' : null))
     for (let i = 0; i < 60 && (await hrefOfFocus()) !== hrefs[0]; i += 1) await page.keyboard.press('Tab')
     expect(await hrefOfFocus(), 'Tab reaches the first pick').toBe(hrefs[0])
     const seen = [hrefs[0]]
