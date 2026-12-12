@@ -1,4 +1,4 @@
-// SPEC 504: THE LIBRARY PAGES HOLD THEIR LAYOUT AT 320, 390, 768 AND 1440.
+// SPEC 506: THE LIBRARY PAGES HOLD THEIR LAYOUT AT 320, 390, 768 AND 1440.
 //
 // After the library masthead/toolbar band, the lead tile (3+ tiles), the Icon Groups fixed grid,
 // the Discover corner copy buttons and the keyboard-only "C" hint:
