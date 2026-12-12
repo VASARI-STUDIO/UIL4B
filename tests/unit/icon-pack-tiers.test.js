@@ -314,10 +314,10 @@ test('the gate copy is complete, count-driven, and reuses the app\'s own action 
   // NO HARD-CODED NUMBER. Every count in a wall comes from the live table, so
   // moving a pack changes the sentence. A typed number would be a claim that
   // stops being true the first time the table is edited.
-  assert.match(ICON_GATE_COPY.end.anon.body(60, 5, 12), /from 5 sets\. .*across 12 sets/, "the body must render the counts it is handed")
-  assert.match(ICON_GATE_COPY.end.anon.body(60, 5, 1), /across 1 set\./, "one set is singular")
-  assert.match(ICON_GATE_COPY.end.anon.body(60, 5, 2), /across 2 sets\./, "two sets are plural")
-  assert.match(ICON_GATE_COPY.end.anon.body(65, 5, 12), /65/)
+  assert.match(ICON_GATE_COPY.end.anon.body(60, 5, 12, FREE_COPIES_PER_DAY), /from 5 sets\. .*across 12 sets/, "the body must render the counts it is handed")
+  assert.match(ICON_GATE_COPY.end.anon.body(60, 5, 1, FREE_COPIES_PER_DAY), /across 1 set\./, "one set is singular")
+  assert.match(ICON_GATE_COPY.end.anon.body(60, 5, 2, FREE_COPIES_PER_DAY), /across 2 sets\./, "two sets are plural")
+  assert.match(ICON_GATE_COPY.end.anon.body(65, 5, 12, FREE_COPIES_PER_DAY), /65/)
   assert.match(ICON_GATE_COPY.end.free.body(16, 10), /\b16\b[^.]*\b10\b/, 'the free body must render both counts it is handed')
   // The signed-out heading leads with the icon count a free account opens; the free one is fixed.
   assert.equal(ICON_GATE_COPY.end.anon.heading(60017), 'Log in to access 60,017 icons')
@@ -325,7 +325,7 @@ test('the gate copy is complete, count-driven, and reuses the app\'s own action 
   assert.doesNotMatch(ICON_GATE_COPY.end.free.heading, /\d/,
     'a fixed heading must not quote a count it cannot keep true')
   for (const text of [
-    ICON_GATE_COPY.end.anon.heading(60017), ICON_GATE_COPY.end.anon.body(60, 5, 12),
+    ICON_GATE_COPY.end.anon.heading(60017), ICON_GATE_COPY.end.anon.body(60, 5, 12, FREE_COPIES_PER_DAY),
     ICON_GATE_COPY.end.free.heading, ICON_GATE_COPY.end.free.body(16, 10),
   ]) {
     assert.doesNotMatch(text, /—/, 'no em dash in the end band copy')
