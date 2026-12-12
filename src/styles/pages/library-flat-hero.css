@@ -169,3 +169,26 @@
 .lib-surface.lib-surface.lib-surface.lib-surface .dgh-hero .lib-head-status * {
   color: var(--t2);
 }
+
+/* ── Masthead and toolbar as ONE band ───────────────────────────────────────
+   The title row and the tools under it were two stacked cards, each with its own
+   edge. They now share one surface: the masthead loses its bottom radius and
+   border, the toolbar its top radius, and a single hairline divides the two rows.
+   Only where the toolbar follows the masthead (Palette, Gradient, Icons). */
+.lib-surface.lib-surface.lib-surface.lib-surface .dgh-hero.dgh-hero:has(+ .lbry-toolbar),
+.lib-surface.lib-surface.lib-surface.lib-surface .dgh-hero.dgh-hero:has(~ [role="tabpanel"]:not([hidden]) .ig-toolbar) {
+  margin-bottom: 0;
+  border-color: transparent;
+  border-bottom: 0;
+  border-radius: 16px 16px 0 0;
+}
+.lib-surface.lib-surface.lib-surface.lib-surface .dgh-hero + .lbry-toolbar,
+.lib-surface.lib-surface.lib-surface.lib-surface .dgh-hero ~ [role="tabpanel"] .ig-band:not([data-stuck="true"]) .ig-toolbar.lbry-toolbar {
+  background: var(--card);
+  border: 0;
+  border-radius: 0 0 16px 16px;
+  box-shadow: inset 0 1px 0 var(--border);
+}
+@media (min-width: 641px) {
+  .iel-page.lib-surface .dgh-hero ~ [role="tabpanel"] .ig-band:not([data-stuck="true"]) { padding-top: 0; }
+}
