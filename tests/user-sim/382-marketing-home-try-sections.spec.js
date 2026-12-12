@@ -314,7 +314,7 @@ for (const [width, height] of [[1440, 900], [390, 844]]) {
         // only the wheel's rest (650ms) and then wait 300ms more, which on a slow CI runner ran past the hold: the
         // settle then (rightly) ate the page onto tool 1. Read inside the loop and retry until it all fit.
         const READ_BY_MS = CLICK_HOLD_MS - 80
-        let rested = 0
+        let rested
         let at = 0
         let took = Infinity
         for (let attempt = 0; attempt < 5 && took > READ_BY_MS; attempt++) {
