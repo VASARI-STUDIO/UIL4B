@@ -33,9 +33,10 @@ const KEEPS_WIDTH = new Set(['/projects'])
 const PAGES = [...Object.keys(AT_1440), '/discover/gradients', '/learn/colour-contrast', '/create/gradient', '/projects']
 const SHOTS = process.env.ULTRA_SHOTS ? path.join(process.cwd(), '.claude', 'scratch', '44_shots') : null
 
-// Horizontal extent of what the reader sees, ignoring the header, footer and full-bleed backgrounds.
+// Horizontal extent of what the reader sees, ignoring the header, footer, the About block under a tool
+// (44ce30a69: its own column, 11px left of the tool's edge at 1440) and full-bleed backgrounds.
 function inkSpan() {
-  const skip = (el) => el.closest('header, footer, nav, .pnav, [class*="pnav"], [class*="spnav"], .app-footer, .sp-footer, [aria-hidden="true"]')
+  const skip = (el) => el.closest('header, footer, nav, .pnav, [class*="pnav"], [class*="spnav"], .app-footer, .sp-footer, .tool-about, [aria-hidden="true"]')
   let lo = Infinity
   let hi = -Infinity
   for (const el of document.querySelectorAll('h1, h2, h3, p, li, a, button, label, img, canvas, input')) {
