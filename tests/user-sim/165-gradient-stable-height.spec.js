@@ -328,8 +328,8 @@ for (const screen of SCREENS) {
       await open(page)
       const l = ledger(page)
       await l.mark('start')
-      // The seed gradient's stops are not palette colours.
-      await expect(roleOf(page, 1)).toHaveText('Custom')
+      // The seed gradient's stops are not palette colours, so the first is named by its place (Start; 254b30b6f), not 'Custom'.
+      await expect(roleOf(page, 1)).toHaveText('Start')
       await expect(chipNamed(page, 'Primary 500')).toBeVisible()
       for (const [stop, chip, label] of [
         [1, 'Primary 500', 'Primary 500'],
@@ -664,21 +664,21 @@ test.describe('the buttons that change the stop count stay drawn', () => {
     while ((await stopRows(page).count()) < MAX_STOPS - 1) await addButton(panel).click()
     const add = addButton(panel)
     await expect(add).toBeEnabled()
-    await expect(add).toHaveAttribute('title', 'Add a stop')
+    await expect(add).toHaveAttribute('data-tip', 'Add a stop')
     await add.click()
     await expect(stopRows(page)).toHaveCount(MAX_STOPS)
 
     // The same button, same name, now inert with the reason as its title.
     await expect(addButton(panel)).toHaveCount(1)
     await expect(add).toHaveAttribute('aria-disabled', 'true')
-    await expect(add).toHaveAttribute('title', '12 stops is the most')
+    await expect(add).toHaveAttribute('data-tip', '12 stops is the most')
     await add.click({ force: true })
     await expect(stopRows(page)).toHaveCount(MAX_STOPS)
 
     // Taking one away brings the working button back.
     await removeButtons(panel).last().click()
     await expect(add).toBeEnabled()
-    await expect(add).toHaveAttribute('title', 'Add a stop')
+    await expect(add).toHaveAttribute('data-tip', 'Add a stop')
   })
 })
 
@@ -770,7 +770,7 @@ test.describe('the stop-count limits and the selection when a stop is removed', 
         await expect(stopRows(page)).toHaveCount(MAX_STOPS)
 
         await expect(full).toHaveAttribute('aria-disabled', 'true')
-        await expect(full, 'the reason is its title').toHaveAttribute('title', '12 stops is the most')
+        await expect(full, 'the reason is its tooltip (data-tip)').toHaveAttribute('data-tip', '12 stops is the most')
         await expect(full, 'aria-disabled, not the disabled attribute').not.toHaveAttribute('disabled', /.*/)
         await full.focus()
         await expect(full, 'still reachable by keyboard').toBeFocused()
