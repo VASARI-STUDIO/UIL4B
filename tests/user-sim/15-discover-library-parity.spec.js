@@ -80,7 +80,7 @@ const LIBRARIES = [
   // with no eyebrow. The Gradient Library is not drawn in that file and keeps
   // its shape. `blurb` says whether the masthead carries a sentence.
   { route: '/discover/palettes', title: 'Palette Library', noun: 'palette', eyebrow: null, blurb: true },
-  { route: '/discover/gradients', title: 'Gradient Library', noun: 'gradient', eyebrow: 'Curated collection', blurb: false },
+  { route: '/discover/gradients', title: 'Gradient Library', noun: 'gradient', eyebrow: 'Gradients worth building with', blurb: false },
 ]
 
 test.describe('Discover libraries share one header', () => {
@@ -115,8 +115,14 @@ test.describe('Discover libraries share one header', () => {
       // Shared results row, with the live count announced politely.
       const resultHead = page.locator('.drh-head')
       await expect(resultHead).toBeVisible()
-      if (library.eyebrow) await expect(resultHead.locator('span')).toHaveText(library.eyebrow)
-      else await expect(resultHead.locator('span')).toHaveCount(0)
+      // 9a935de7e: under the page title and the toolbar the second heading is visually hidden
+      // (a quiet head). `eyebrow` in the table is now that heading's text; the old span is no longer drawn.
+      await expect(resultHead.locator('span')).toHaveCount(0)
+      if (library.eyebrow) {
+        const h2 = resultHead.locator('h2')
+        await expect(h2).toHaveText(library.eyebrow)
+        await expect(h2).toHaveClass(/sr-only/)
+      }
       await expect(resultHead.locator('p')).toHaveAttribute('aria-live', 'polite')
       await expect(resultHead.locator('p')).toContainText(new RegExp(`\\d+ ${library.noun}`))
 
@@ -330,12 +336,15 @@ test.describe('Discover libraries share one header', () => {
     // the active-option assertions go red.
     const tray = page.locator('.lbry-filters').first()
     await expect(tray.locator('.lbry-filter-ind')).toBeHidden()
-    for (const label of ['Radial', 'Conic', 'All types']) {
+    // 9a935de7e: a plain press toggles a type, so the tray is multi-select. Pressing Radial then
+    // Conic leaves both active; "All types" resets to that one option. Each step is read against
+    // the count that step should leave, and the option just pressed is always one of the active.
+    for (const [label, active] of [['Radial', 1], ['Conic', 2], ['All types', 1]]) {
       const option = tray.getByRole('button', { name: label, exact: true })
       await option.click()
       await expect(option).toHaveAttribute('data-active', 'true')
       await expect(option).toHaveAttribute('aria-pressed', 'true')
-      await expect(tray.locator('[data-active="true"]')).toHaveCount(1)
+      await expect(tray.locator('[data-active="true"]')).toHaveCount(active)
     }
   })
 

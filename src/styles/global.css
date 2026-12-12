@@ -857,6 +857,10 @@ html[data-reduced-motion="true"] :is(.btn,.ui-pill-out,.sp-pill,.sp-ghost):activ
    on <html> to that bar's height (excluding the safe-area inset the toast
    already counts); the toast adds it to its bottom offset. Unset, it is 0. */
 :root{--toast-lift:0px}
+/* Main-input surface: the field's own fill and a hairline edge in both themes.
+   Grey (a wash) is reserved for :disabled and [aria-disabled]. */
+:root{--field-fill:var(--inp);--field-line:var(--edge)}
+:where(input,textarea,select):disabled,:where(input,textarea,select)[aria-disabled="true"]{--field-fill:var(--bg-2)}
 @media not all and (pointer:coarse){:root{--toast-lift:44px}}
 @media (pointer:fine) and (max-width:640px),(pointer:fine) and (max-height:500px){:root{--toast-lift:52px}}
 .toast-ico{flex-shrink:0;width:26px;height:26px;border-radius:var(--radius-s);display:flex;align-items:center;justify-content:center}

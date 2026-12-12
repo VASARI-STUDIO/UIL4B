@@ -27,7 +27,7 @@ import { resolveLibrary } from '../../api/_lib/library/load.js'
 // The groups with the Pro lists the library serves (the same resolver the API mock uses).
 const GROUPS = withProIcons((await resolveLibrary()).PRO_ICON_GROUPS)
 
-const ADDED = ['Dashboard & analytics', 'App navigation', 'Code & terminal', 'Portfolio & creative', 'Events & tickets', 'Tech brands', 'Payments & crypto', 'Languages & frameworks']
+const ADDED = ['Charts and dashboards', 'Tab bars and menus', 'Code and terminal', 'Creative portfolio', 'Events and tickets', 'Tech logos', 'Payment and crypto logos', 'Languages and frameworks']
 const OPTIONS = ['All', 'Coloured', 'Animated', 'Editable']
 const REAL_CELL = '.ig .ic:not(.ig-skel)'
 
@@ -170,8 +170,8 @@ test('a Pro viewer opens Tech brands and every glyph paints', async ({ page }) =
   const tech = GROUPS.find((g) => g.id === 'tech-brands')
   await go(page, '/create/icons/groups')
   await expect(page.locator('.igp-cards a.igp-card:not(.geg-fade *)')).toHaveCount(GROUPS.length, { timeout: 15000 })
-  await expect(page.locator('.igp-cards a.igp-card:not(.geg-fade *)').filter({ hasText: 'Payments & crypto' })).toHaveCount(1)
+  await expect(page.locator('.igp-cards a.igp-card:not(.geg-fade *)').filter({ hasText: 'Payment and crypto logos' })).toHaveCount(1)
   await go(page, `/create/icons/groups?group=${tech.id}`)
-  await expect(page.getByRole('heading', { level: 2, name: 'Tech brands' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 2, name: 'Tech logos' })).toBeVisible()
   await expect(page.locator('.igp-grid .ic img')).toHaveCount(tech.icons.length, { timeout: 15000 })
 })

@@ -1,4 +1,4 @@
-// The shared masthead for every Library browse surface (palettes, gradients,
+// The shared masthead (a flat one-line band, library-flat-hero.css) for every Library browse surface (palettes, gradients,
 // icons + emoji, …). One implementation, one CSS block (`dgh-` in global.css) —
 // the pages pass in only what differs: eyebrow, title, description, the numeric
 // mark or a control cluster, and an optional inline action.
@@ -35,6 +35,8 @@
 // surface puts its library tablist there), so it is never aria-hidden and never
 // dropped at any width. That was always the load-bearing half of the old
 // mark/aside distinction, and removing `mark` is what makes it plain.
+import '../../styles/pages/library-flat-hero.css'
+
 export default function DiscoverGalleryHero({
   title,
   description,

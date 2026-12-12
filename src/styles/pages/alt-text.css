@@ -109,8 +109,8 @@
   font-family: var(--font);
   font-size: 16px;
   color: var(--tl-ink);
-  background: var(--tl-wash);
-  border: 1px solid var(--tl-line);
+  background: var(--field-fill);
+  border: 1px solid var(--field-line);
   border-radius: 12px;
   outline: none;
   transition: border-color var(--dur-1) ease, box-shadow var(--dur-1) ease;

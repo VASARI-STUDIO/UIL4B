@@ -191,8 +191,8 @@
   display: block;
   width: 100%;
   margin: 0;
-  background: var(--v3-l2);
-  border: 0 solid transparent;
+  background: var(--field-fill);
+  border: 1px solid var(--field-line);
   border-radius: 12px;
   font-family: var(--font);
   font-size: 15px;
