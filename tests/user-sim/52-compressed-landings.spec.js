@@ -91,7 +91,8 @@ test.describe('the secondary landings stay compressed', () => {
       // free, and that is the failure mode this whole file is written against.
       const head = page.locator('.home-hero')
       await expect(head.locator('.home-hero-h1'), `${route} lost the name of the surface`).toHaveCount(1)
-      await expect(head.locator('.home-hero-hint'), `${route} lost its derived count line`).toHaveCount(1)
+      // Discover shows a visitor no count line any more; the other landings keep theirs.
+      await expect(head.locator('.home-hero-hint'), `${route} count line`).toHaveCount(route === '/discover' ? 0 : 1)
       await expect(
         head.locator('a, button'),
         `${route} has grown a call to action back into its head — the founder removed the sales `
@@ -113,11 +114,8 @@ test.describe('the secondary landings stay compressed', () => {
     // The hero counts the libraries; the cards are every live row, Community included.
     await go(page, '/discover')
     const live = DISCOVER_LIBRARIES.length
-    const discoverHint = await page.locator('.home-hero-hint').innerText()
-    expect(discoverHint, 'the Discover hint no longer matches the group data')
-      .toMatch(new RegExp(`\\b${live}\\b`))
-    // Signed out, unfinished libraries are neither counted nor drawn.
-    expect(discoverHint).not.toMatch(/still being built/i)
+    // Signed out, the hero carries no count line, so there is no typed number to go stale.
+    await expect(page.locator('.home-hero-hint')).toHaveCount(0)
 
     // The doors are the live libraries; Community is the "Also in Discover" line
     // under them, not a door. Each door is a `.surface-card` that holds the one

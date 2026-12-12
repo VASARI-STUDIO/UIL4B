@@ -67,7 +67,7 @@ test.describe('Improving your value proposition', () => {
     await go(page, '/discover')
     await page.getByRole('button', { name: 'Learn', exact: true }).click()
     await expect(page.getByRole('region', { name: 'Learn menu' })).toBeVisible()
-    const row = page.locator(`#pnav-mega a.pnav-tool[href="${ROUTE}"]`)
+    const row = page.locator(`#pnav-mega a.mx-row[href="${ROUTE}"]`)
     await expect(row).toBeVisible()
     await expect(row).not.toHaveAttribute('data-soon', 'true')
     await expect(row).toContainText(article.title)

@@ -730,6 +730,8 @@ test('nothing on the marketing set is left invisible under reduced motion', asyn
         if ((el.textContent || '').trim().length < 3) continue
         if (el.getAttribute('aria-hidden') === 'true' || el.closest('[aria-hidden="true"]')) continue
         if (cs.pointerEvents === 'none') continue
+        // The tile's corner copy button is revealed by hover or focus on purpose; at rest it is not content.
+        if (el.classList.contains('srf-td-copy')) continue
         out.push(el.tagName.toLowerCase()
           + (typeof el.className === 'string' && el.className ? '.' + el.className.trim().split(/\s+/).slice(0, 2).join('.') : '')
           + ` "${(el.textContent || '').trim().slice(0, 30)}"`)
