@@ -347,3 +347,24 @@ export function toolCardFor(route) {
   const t = TOOL_CONTENT[slug]
   return { id: `tool-${slug}`, file: `tools/${slug}.png`, alt: `${t.name} on UI L4B: ${t.promise}.` }
 }
+
+/**
+ * The plain links a tool page ends with: its Learn guides, sibling tools, extras.
+ * `learnTitle(slug)` names a guide (undefined = not registered). One function for the
+ * hidden shell and the visible section in the app, so the two cannot differ.
+ */
+export function toolLinks(slug, learnTitle) {
+  const t = TOOL_CONTENT[slug]
+  return [
+    ...t.learn.map((s) => {
+      const title = learnTitle(s)
+      if (!title) throw new Error(`shell-copy: ${slug} links to the Learn guide ${s}, which is not registered`)
+      return [`/learn/${s}`, `Learn: ${title}`]
+    }),
+    ...t.siblings.map((s) => {
+      if (!TOOL_CONTENT[s]) throw new Error(`shell-copy: ${slug} links to the tool ${s}, which has no copy`)
+      return [toolRoute(s), TOOL_CONTENT[s].name]
+    }),
+    ...(t.extraLinks || []),
+  ]
+}

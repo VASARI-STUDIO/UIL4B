@@ -40,7 +40,7 @@ import { pageName } from '../src/data/routeMetaMap.js'
 import { DEFAULT_DESCRIPTION, PAGE_DESCRIPTIONS, PAGE_TITLES } from '../src/data/routeMetaGated.js'
 import { logoSvg } from '../src/config/brandLogo.js'
 import { HOME_SHELL_ROUTES, ROOT_OPEN, AFTER_ROOT } from './home-shell.mjs'
-import { DEFAULT_LAYOUT, GUIDE_LAYOUT, SHELL_COPY, TOOL_CONTENT, toolRoute, toolSlugFor } from './shell-copy.mjs'
+import { DEFAULT_LAYOUT, GUIDE_LAYOUT, SHELL_COPY, TOOL_CONTENT, toolLinks, toolSlugFor } from './shell-copy.mjs'
 import { jsonLdScript } from './site-pricing.mjs'
 
 const text = (s) => String(s)
@@ -78,18 +78,7 @@ export function stripForShell(html) {
  */
 export function toolProseFor(slug) {
   const t = TOOL_CONTENT[slug]
-  const links = [
-    ...t.learn.map((s) => {
-      const a = LEARN_ARTICLES.find((x) => x.slug === s)
-      if (!a) throw new Error(`page-shell: ${slug} links to the Learn guide ${s}, which is not registered`)
-      return [`/learn/${s}`, `Learn: ${a.title}`]
-    }),
-    ...t.siblings.map((s) => {
-      if (!TOOL_CONTENT[s]) throw new Error(`page-shell: ${slug} links to the tool ${s}, which has no copy`)
-      return [toolRoute(s), TOOL_CONTENT[s].name]
-    }),
-    ...(t.extraLinks || []),
-  ]
+  const links = toolLinks(slug, (s) => LEARN_ARTICLES.find((x) => x.slug === s)?.title)
   return `<section><h2>About the ${text(t.name)}</h2><p>${text(t.opener)}</p>`
     + `<h2>Facts</h2><ul>${t.facts.map((f) => `<li>${text(f)}</li>`).join('')}</ul>`
     + `<h2>Questions</h2>${t.faq.map(([q, a]) => `<h3>${text(q)}</h3><p>${text(a)}</p>`).join('')}`

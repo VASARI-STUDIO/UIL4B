@@ -1,6 +1,7 @@
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { Link, Navigate, useLocation } from 'react-router-dom'
 import PillNav from '../components/PillNav'
+import ToolAbout from '../components/ToolAbout'
 import SpectrumFooter from '../components/spectrum/SpectrumFooter'
 import IconCredits from '../components/library/IconCredits'
 import { toolCarriesCredits } from '../components/nav/footerRoutes'
@@ -289,6 +290,7 @@ export default function CreateTool({ toast }) {
         </main>
       </div>
 
+      {LiveTool && !toolPending && <ToolAbout pathname={location.pathname} />}
       {carriesCredits && !toolPending && <SpectrumFooter inApp notice={<IconCredits rows={credits.rows} scope={credits.scope} />} />}
     </>
   )
