@@ -1677,3 +1677,4 @@ html .iel-page:has(.ig-band)[class] .geg[data-gate] .geg-p{margin-top:8px;font-s
 html .iel-page:has(.ig-band)[class] .geg[data-gate] .geg-band{margin-top:32px}
 html .iel-page:has(.ig-band)[class] .geg[data-gate] .geg-fade+.geg-band{margin-top:-16px}
 html .iel-page:has(.ig-band)[class] .geg[data-gate]{margin-bottom:40px}
+.lib-surface .ig-hint{margin:0 0 16px;padding:0 4px;max-width:70ch;font-size:var(--fs-caption);line-height:1.5;color:var(--v3-sec)}

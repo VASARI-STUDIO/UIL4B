@@ -37,10 +37,10 @@
 // browser. A pack the viewer cannot see is never REQUESTED: no /collection,
 // no batched /{prefix}.json?icons=, no prefix in the /search scope.
 
-// The tiers, widest last. Exported so a caller can compare rather than
-// hard-code the ordering.
 import { FREE_COPIES_PER_DAY } from '../utils/iconCopyAllowance.js'
 
+// The tiers, widest last. Exported so a caller can compare rather than
+// hard-code the ordering.
 export const TIER_ORDER = ['anon', 'free', 'paid']
 const RANK = { anon: 0, free: 1, paid: 2 }
 

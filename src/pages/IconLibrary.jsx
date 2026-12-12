@@ -6442,7 +6442,7 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
             />
           )}
           pinned={(
-            <button type="button" className="ig-mine" aria-pressed={isMyIcons} title="My icons" onClick={handleMineToggle}>
+            <button type="button" className="ig-mine" aria-pressed={isMyIcons} title="My icons: icons you saved or copied" onClick={handleMineToggle}>
               <svg width="16" height="16" viewBox="0 0 24 24" fill={isMyIcons ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" /></svg>
               <span className="ig-mine-label">My icons</span>
             </button>
@@ -6468,6 +6468,13 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
         {/* The result count is announced, not drawn: the row has no room for it. */}
         <p id="ig-result-count" className="sr-only" role="status">{toolbarCount ? (category === 'all' ? toolbarCount : `${CATEGORY_LABELS[category]}, ${toolbarCount}`) : ''}</p>
         </div>
+
+        {/* One line on what Fill and Duo mean, so a first press is not a guess (audit IC-I5). */}
+        {(weight === 'fill' || weight === 'duo') && category === 'all' && !isMyIcons && !gated && !pack && (
+          <p className="ig-hint" data-testid="ig-weight-hint">
+            {weight === 'fill' ? 'Fill draws solid shapes. Packs without a filled style are left out.' : 'Duo draws two-tone shapes. Packs without a two-tone style are left out.'}
+          </p>
+        )}
 
         {/* The first screen's way in for a visitor who does not know what to type: each word runs that search. */}
         {!query.trim() && !isMyIcons && !gated && (
@@ -6536,6 +6543,7 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
           // 1) Saved — icons customised + saved to the project (Pro-gated store);
           // 2) Recently copied — every icon copied out, for quick reuse (all users).
           <div className="ig-myicons">
+            <p className="ig-hint" data-testid="ig-mine-hint">Icons you save from the editor and icons you copy are kept here, on this device.</p>
             <section className="ig-mysec">
               <div className="ig-mysec-head">
                 <h3 className="ig-mysec-title">Saved</h3>
