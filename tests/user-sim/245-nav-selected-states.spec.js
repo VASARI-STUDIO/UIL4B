@@ -65,6 +65,8 @@ fs.mkdirSync(SHOTS, { recursive: true })
 const PHONE = { name: '390 touch', tag: '390', width: 390, height: 844, touch: true }
 const PHONE_MOUSE = { name: '390 mouse', tag: '390m', width: 390, height: 844, touch: false }
 const TABLET = { name: '768 touch', tag: '768', width: 768, height: 1024, touch: true }
+// The mega menu opens from 900 wide; below that the Create entry opens the sheet instead.
+const WIDE_TOUCH = { name: '900 touch', tag: '900', width: 900, height: 1024, touch: true }
 const DESKTOP = { name: '1440 mouse', tag: '1440', width: 1440, height: 900, touch: false }
 const THEMES = ['light', 'dark']
 const FREE = { plan: 'free', projects: 1 }
@@ -135,7 +137,7 @@ async function openCreateMenu(page, size) {
 }
 
 // ── the desktop Create menu ──────────────────────────────────────────────────
-for (const size of [TABLET, DESKTOP]) {
+for (const size of [WIDE_TOUCH, DESKTOP]) {
   for (const theme of THEMES) {
     test.describe(`Create menu rows at ${size.name}, ${theme}`, () => {
       test('opening it from a page that is not Palette draws no row as selected', async ({ browser }) => {
@@ -190,7 +192,7 @@ test.describe('Create menu rows with a pointer, 1440', () => {
   }
 })
 
-for (const size of [TABLET, DESKTOP]) {
+for (const size of [WIDE_TOUCH, DESKTOP]) {
   for (const who of [null, FREE]) {
     test(`the row for this page is the only one marked, ${size.name}, ${who ? 'signed in' : 'signed out'}`, async ({ browser }) => {
       const { ctx, page } = await openPage(browser, size, 'light', who, '/create/palette')
@@ -218,6 +220,8 @@ for (const theme of THEMES) {
     await openCreateMenu(page, DESKTOP)
     await page.locator('#pnav-mega .mx-row[data-row-id="gradient"]').hover()
     await expect.poll(async () => (await readRows(page)).find((r) => r.id === 'gradient').underline).toBe('1px')
+    // The row goes live a beat after the pointer arrives (hover intent), not with the CSS :hover.
+    await expect.poll(async () => (await readRows(page)).find((r) => r.id === 'gradient').live).toBe(true)
     const rows = await readRows(page)
     const here = rows.find((r) => r.id === 'palette')
     const hovered = rows.find((r) => r.id === 'gradient')
@@ -430,15 +434,16 @@ for (const theme of THEMES) {
       bar: await page.screenshot({ clip: barClip }),
       above: await page.screenshot({ clip: aboveClip }),
     }
-    // Sit a solid red slab below the bar's layer (118) and over the page. Text
+    // Sit a solid red slab one layer below the bar and over the page. Text
     // from the sheet (layer 110) is the same kind of thing: anything under the
     // bar must not reach its pixels.
-    await page.evaluate(() => {
+    const barZ = Number(await page.locator('.pnav-tabs').evaluate((el) => getComputedStyle(el).zIndex))
+    await page.evaluate((z) => {
       const slab = document.createElement('div')
       slab.id = 'under-bar-slab'
-      slab.style.cssText = 'position:fixed;left:0;right:0;bottom:0;height:160px;z-index:117;background:#ff0000'
+      slab.style.cssText = `position:fixed;left:0;right:0;bottom:0;height:160px;z-index:${z};background:#ff0000`
       document.body.appendChild(slab)
-    })
+    }, barZ - 1)
     await page.waitForTimeout(100)
     const slabbed = {
       bar: await page.screenshot({ clip: barClip }),
@@ -456,26 +461,35 @@ for (const theme of THEMES) {
     await ctx.close()
   })
 
-  test(`the sheet ends where the tab bar begins, 390, ${theme}`, async ({ browser }) => {
+  test(`the sheet covers the screen and the tab bar sits beneath it, 390, ${theme}`, async ({ browser }) => {
     const { ctx, page } = await openPage(browser, PHONE, theme, null, '/discover')
     await page.locator('.pnav-tab', { hasText: 'Create' }).tap()
     await expect(page.locator('.pnav-sheet')).toBeVisible()
     await page.waitForTimeout(450)
     const sheet = await page.locator('.pnav-sheet').boundingBox()
     const bar = await page.locator('.pnav-tabs').boundingBox()
-    expect(sheet.y + sheet.height, 'no sheet text sits behind the bar').toBeLessThanOrEqual(bar.y + 0.5)
+    // The sheet is a full-screen layer above the tab bar, so nothing of the bar competes with the sheet's text.
+    expect(sheet.y + sheet.height, 'the sheet reaches the bottom of the screen').toBeGreaterThanOrEqual(PHONE.height - 0.5)
+    const hit = await page.evaluate(({ x, y }) => !!document.elementFromPoint(x, y)?.closest('.pnav-sheet'), { x: bar.x + bar.width / 2, y: bar.y + bar.height / 2 })
+    expect(hit, 'the sheet, not the tab bar, takes a tap where the bar is').toBe(true)
     await shot(page, `sheet-over-tabs-390-${theme}`)
     await ctx.close()
   })
 }
 
 // ── from 768 the phone controls are not there ────────────────────────────────
-for (const size of [TABLET, DESKTOP]) {
-  test(`the phone menu button and tab bar are gone at ${size.name}`, async ({ browser }) => {
-    const { ctx, page } = await openPage(browser, size, 'light', null, '/create/palette')
-    await expect(page.locator('.pnav-mobile')).toBeHidden()
-    await expect(page.locator('.pnav-tabs')).toBeHidden()
-    await shot(page, `no-phone-controls-${size.tag}-light`)
-    await ctx.close()
-  })
-}
+test('the tab bar is gone at 768 touch and the menu button takes the links\' place', async ({ browser }) => {
+  const { ctx, page } = await openPage(browser, TABLET, 'light', null, '/create/palette')
+  await expect(page.locator('.pnav-mobile')).toBeVisible()
+  await expect(page.locator('.pnav-tabs')).toBeHidden()
+  await shot(page, 'no-tab-bar-768-light')
+  await ctx.close()
+})
+
+test('the phone menu button and tab bar are gone at 1440 mouse', async ({ browser }) => {
+  const { ctx, page } = await openPage(browser, DESKTOP, 'light', null, '/create/palette')
+  await expect(page.locator('.pnav-mobile')).toBeHidden()
+  await expect(page.locator('.pnav-tabs')).toBeHidden()
+  await shot(page, 'no-phone-controls-1440-light')
+  await ctx.close()
+})
