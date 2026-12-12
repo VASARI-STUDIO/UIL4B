@@ -91,7 +91,6 @@ const KS_TEST_LINE = 'Hamburgefonstiv 0123456789'
 const PHOTO_WIDTH = 1100
 const PHOTO_HEIGHT = 670
 // One short line of running text for each suggestion row.
-const ROW_LINE = 'Pack my box with five dozen liquor jugs.'
 
 // The pair the page opens on when the carried design has no pairing to show: the
 // sample brand's own faces, a heavy grotesque over a plain sans body.
@@ -1068,7 +1067,7 @@ export default function FontMatcher({ onCopy, toast }) {
               {active ? <><ToolIcon name="check" size={14} />In use</> : 'Use this pair'}
             </span>
           </span>
-          <span className="fpr-card-text">{ROW_LINE}</span>
+          <span className="fpr-card-text">{sample || STREET_HEAD}</span>
         </button>
       </li>
     )

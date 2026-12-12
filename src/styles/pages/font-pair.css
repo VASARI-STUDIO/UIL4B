@@ -388,3 +388,9 @@ html[data-reduced-motion="true"] .fpr-page .fpr-card-apply { transition: none; }
 @media (max-width: 767px) {
   .fpr-page .tl-item:has(> .ttn) { flex: 1 1 180px; min-width: 180px; }
 }
+
+/* Phone: the type is the output, so the photo above it stays a band, not a screen. */
+@media (max-width: 480px) {
+  .fpr-page .fpr-street-photo { height: 160px; }
+  .fpr-page .fpr-plate--cap { max-width: calc(100% - 24px); }
+}
