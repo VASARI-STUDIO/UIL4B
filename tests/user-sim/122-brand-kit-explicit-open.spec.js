@@ -13,8 +13,9 @@ async function pressEntry(page, width, label) {
   } else {
     await page.getByRole('button', { name: 'Create', exact: true }).click()
   }
-  const cta = page.locator(width === 390 ? '.pnav-acc-cta' : '.pnav-editorial-cta')
-  await expect(cta).toHaveText(label)
+  const cta = page.locator(width === 390 ? '.mx-sh-foot button' : '#pnav-mega .mx-foot button')
+  // Phone sheet says "Build a brand kit"; the desktop foot link adds ", step by step".
+  await expect(cta).toHaveText(width === 390 ? label : `${label}, step by step`)
   await cta.click()
 }
 

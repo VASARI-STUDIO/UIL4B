@@ -1032,7 +1032,7 @@ async function walkToSave(page) {
   await go(page, '/create/palette')
   if (!(await walkthrough(page).count())) {
     await page.getByRole('button', { name: 'Create', exact: true }).click()
-    await page.locator('.pnav-editorial-cta').click()
+    await page.locator('#pnav-mega .mx-foot button').click()
   }
   await expect(walkthrough(page)).toBeVisible()
   // The arrival state is cleared by a replace navigation that would overwrite an earlier press on Next.

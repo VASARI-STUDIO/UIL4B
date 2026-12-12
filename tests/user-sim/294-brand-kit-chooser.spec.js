@@ -56,7 +56,7 @@ const colours = async (page) => (await readJson(page, CURRENT))?.palette?.colors
 /** The nav's brand kit entry, from the Create menu. */
 async function pressBrandKit(page) {
   await page.getByRole('button', { name: 'Create', exact: true }).click()
-  await page.locator('.pnav-editorial-cta').click()
+  await page.locator('#pnav-mega .mx-foot button').click()
 }
 
 test.use({ viewport: { width: 1440, height: 900 } })

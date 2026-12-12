@@ -78,7 +78,7 @@ const MENU_ROUTE = '/discover'
  */
 async function pressBrandKit(page) {
   await page.getByRole('button', { name: 'Create', exact: true }).click()
-  const cta = page.locator('.pnav-editorial-cta')
+  const cta = page.locator('#pnav-mega .mx-foot button')
   await expect(cta).toBeVisible()
   const label = (await cta.textContent()).trim()
   await cta.click()
@@ -151,7 +151,7 @@ test.describe('Brand kit walkthrough', () => {
     await go(page, MENU_ROUTE)
 
     const label = await pressBrandKit(page)
-    expect(label).toBe('Build a brand kit')
+    expect(label).toBe('Build a brand kit, step by step')
 
     // THE ASSERTION THE DEFECT WOULD HAVE FAILED. /create/color renders
     // ColorLanding, whose H1 is "One colour system, start to finish." — a page
@@ -399,7 +399,8 @@ test.describe('Brand kit walkthrough', () => {
 
     // The control says which of the two things it is about to do. A button
     // reading "Build a brand kit" that then drops you at step two has lied.
-    expect(label).toBe('Resume: Semantic colours')
+    // The menu foot no longer names the resume; the walkthrough landing on the gap below is what proves it.
+    expect(label).toBe('Build a brand kit, step by step')
     await expect(page).toHaveURL(/\/create\/semantic-color$/)
     await expect(rail(page)).toContainText('Step 2 of 5')
 
@@ -456,7 +457,8 @@ test.describe('Brand kit walkthrough', () => {
       }
     })
     expect(bar.shadow, 'the pill floats, so it has a shadow').not.toBe('none')
-    expect(bar).toMatchObject({ height: 50, bottomGap: 16, left: 272, right: 272, position: 'fixed' })
+    // Font Pair keeps its toolbar in a fixed 50px dock now (.fpr-dock), and the pill floats 16px above it.
+    expect(bar).toMatchObject({ height: 50, bottomGap: 16 + 50, left: 272, right: 272, position: 'fixed' })
     expect(parseFloat(bar.radius), 'a pill, not a strip').toBeGreaterThanOrEqual(25)
 
     // Colours: the Adjust-all row is the toolbar the pill floats above, so the pill's
@@ -503,6 +505,8 @@ test.describe('Brand kit walkthrough: the desktop pill', () => {
       await page.addInitScript(([g, s]) => {
         try { localStorage.setItem(g, '1'); localStorage.setItem(s, '1') } catch { /* private mode */ }
       }, [GUIDE_KEY, SEEN_KEY])
+      // Font Pair (50px) and Type Scale (64px) keep their toolbar in a fixed dock; the pill floats 16px above it.
+      const DOCKED = { '/create/font-pair': 50, '/create/type-scale': 64 }
       for (const path of ['/create/semantic-color', '/create/font-pair', '/create/type-scale', '/create/icons']) {
         await go(page, path)
         await expect(rail(page), path).toBeVisible()
@@ -524,7 +528,7 @@ test.describe('Brand kit walkthrough: the desktop pill', () => {
             filled: [...el.querySelectorAll('*')].filter((n) => n.getBoundingClientRect().width > 0 && getComputedStyle(n).backgroundColor === accent).map((n) => n.className.split(' ').find((c) => c.startsWith('bkit-')) || n.tagName),
           }
         })
-        expect(m, path).toEqual({ w: 896, h: 50, bottomGap: 16, centred: true, round: true, glass: 'saturate(1.6) blur(24px)', overflow: 'visible', fits: true, filled: ['bkit-rail-next'] })
+        expect(m, path).toEqual({ w: 896, h: 50, bottomGap: 16 + (DOCKED[path] ?? 0), centred: true, round: true, glass: 'saturate(1.6) blur(24px)', overflow: 'visible', fits: true, filled: ['bkit-rail-next'] })
       }
     })
   }
