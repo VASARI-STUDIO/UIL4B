@@ -178,8 +178,8 @@ test('a lone suffixed name is its own glyph and is never collapsed (sun-medium, 
 })
 
 test('a non-concept query keeps the order the search built, apart from editable packs first', async () => {
-  // rankIcons would put ph:star-bold (base "star", an exact match) first; the search's own tiers do not.
-  const icons = ['lucide:megastar', 'ph:star-bold', 'ph:star-off', 'twemoji:star-off']
+  // rankIcons would put ph:star (an exact match) first; the search's own tiers do not.
+  const icons = ['lucide:megastar', 'ph:star', 'ph:star-off', 'twemoji:star-off']
   clearSearchCache()
   const built = (await searchIcons({ query: 'star', scopeKey: 'expect', fetchIds: async () => icons, packOrder: [], lexicon: { synonymsOf: () => [], known: () => true } })).ids
   assert.notDeepEqual(rankIcons(built, { query: 'star' }), built, 'the two orders differ, so the check can fail')
