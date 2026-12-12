@@ -42,6 +42,8 @@ import { logoSvg } from '../src/config/brandLogo.js'
 import { HOME_SHELL_ROUTES, ROOT_OPEN, AFTER_ROOT } from './home-shell.mjs'
 import { DEFAULT_LAYOUT, GUIDE_LAYOUT, SHELL_COPY, TOOL_CONTENT, toolLinks, toolSlugFor } from './shell-copy.mjs'
 import { jsonLdScript } from './site-pricing.mjs'
+import { COMPARE, COMPARE_CHECKED, COMPARE_COLUMN, compareLinks, compareSlugFor } from './compare-copy.mjs'
+import { learnFaqFor } from './learn-faq.mjs'
 
 const text = (s) => String(s)
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
@@ -86,19 +88,54 @@ export function toolProseFor(slug) {
     + '</section>'
 }
 
-/** FAQPage structured data for a tool route, from the same rows as the shell text. '' elsewhere. */
-export function toolFaqJsonLd(route) {
-  const slug = toolSlugFor(norm(route))
-  if (!slug) return ''
-  return `${jsonLdScript({
-    '@context': 'https://schema.org',
-    '@type': 'FAQPage',
-    mainEntity: TOOL_CONTENT[slug].faq.map(([q, a]) => ({
-      '@type': 'Question',
-      name: q,
-      acceptedAnswer: { '@type': 'Answer', text: a },
-    })),
-  })}\n`
+const faqPage = (rows) => `${jsonLdScript({
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: rows.map(([q, a]) => ({
+    '@type': 'Question',
+    name: q,
+    acceptedAnswer: { '@type': 'Answer', text: a },
+  })),
+})}\n`
+
+const faqProse = (rows) => `<h2>Questions</h2>${rows.map(([q, a]) => `<h3>${text(q)}</h3><p>${text(a)}</p>`).join('')}`
+
+/** The questions a route shows, whichever kind of page it is, or undefined. */
+export function faqRowsFor(route) {
+  const r = norm(route)
+  const tool = toolSlugFor(r)
+  if (tool) return TOOL_CONTENT[tool].faq
+  const compare = compareSlugFor(r)
+  if (compare) return COMPARE[compare].faq
+  const article = guideFor(r)
+  return article ? learnFaqFor(article.slug) : undefined
+}
+
+/** FAQPage data for any route that shows questions (a tool, a comparison, a Learn guide). '' elsewhere. */
+export function faqJsonLd(route) {
+  const rows = faqRowsFor(route)
+  return rows ? faqPage(rows) : ''
+}
+
+/**
+ * A comparison page's body, as the hidden shell prose. Same rows the page draws
+ * (src/pages/Compare.jsx reads scripts/compare-copy.mjs too).
+ */
+export function compareProseFor(slug) {
+  const c = COMPARE[slug]
+  const rows = c.rows.filter(([, , ours]) => ours)
+  return '<section>'
+    + `<h2>The difference at a glance</h2><table><thead><tr><th>What</th><th>${text(c.rival)}</th><th>UI L4B</th></tr></thead><tbody>`
+    + rows.map(([k, theirs, ours]) => `<tr><th>${text(k)}</th><td>${text(theirs)}</td><td>${text(ours)}</td></tr>`).join('')
+    + '</tbody></table>'
+    + `<h2>When to pick ${text(c.rival)}</h2><ul>${c.pickRival.map((s) => `<li>${text(s)}</li>`).join('')}</ul>`
+    + '<h2>When to pick UI L4B</h2>'
+    + `<ul>${c.pickUs.map((s) => `<li>${text(s)}</li>`).join('')}</ul>`
+    + faqProse(c.faq)
+    + `<h2>Sources</h2><p>Facts about ${text(c.rival)} are from its own pages, read on ${COMPARE_CHECKED}.</p>`
+    + `<ul>${c.sources.map(([label, href]) => `<li><a href="${attr(href)}">${text(label)}</a></li>`).join('')}</ul>`
+    + `<h2>Try it in UI L4B</h2><ul>${compareLinks(slug).map(([href, label]) => `<li><a href="${attr(href)}">${text(label)}</a></li>`).join('')}</ul>`
+    + '</section>'
 }
 
 /**
@@ -114,11 +151,19 @@ export function shellContentFor(route, guideBodies = {}) {
     if (!body) throw new Error(`page-shell: no rendered body for the guide ${article.slug}`)
     const sources = (article.sources || [])
       .map((s) => `<li><a href="${attr(s.href)}">${text(s.label)}</a></li>`).join('')
+    const faq = learnFaqFor(article.slug)
     const prose = `<article>${stripForShell(body)}`
+      + (faq ? `<section>${faqProse(faq)}</section>` : '')
       + `<p><a href="${attr(article.toolTo)}">Use it in the ${text(article.toolLabel)}</a></p>`
       + (sources ? `<h2>Sources</h2><ul>${sources}</ul>` : '')
       + '</article>'
     return { h1: article.title, intro: article.dek, prose, ...GUIDE_LAYOUT }
+  }
+  const compare = compareSlugFor(r)
+  if (compare) {
+    // The page's own h1 and opener, in the column src/pages/Compare.jsx uses.
+    const c = COMPARE[compare]
+    return { h1: c.h1, intro: c.opener, prose: compareProseFor(compare), size: 'display', w: COMPARE_COLUMN }
   }
   // The page's own heading, intro and column where scripts/shell-copy.mjs has
   // them, so the shell does not change words or position when React mounts.
