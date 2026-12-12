@@ -2192,17 +2192,28 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
         },
       ]}
       primary={(
-        <ToolButton
-          ref={saveTriggerRef}
-          variant="accent"
-          icon="bookmark-simple"
-          iconSize={14}
-          aria-haspopup="dialog"
-          aria-expanded={saveOpen}
-          onClick={toggleSave}
-        >
-          Save or share
-        </ToolButton>
+        <>
+          {/* On a phone the dock's own action is the tool's: copy the code. Save or
+              share stays one press away as the icon beside it. */}
+          <ToolButton
+            ref={saveTriggerRef}
+            variant={phoneBar ? 'square' : 'accent'}
+            className={phoneBar ? 'grd-dock-save' : undefined}
+            icon="bookmark-simple"
+            iconSize={14}
+            aria-haspopup="dialog"
+            aria-expanded={saveOpen}
+            aria-label={phoneBar ? 'Save or share' : undefined}
+            onClick={toggleSave}
+          >
+            {phoneBar ? null : 'Save or share'}
+          </ToolButton>
+          {phoneBar && (
+            <ToolButton variant="accent" icon={copied ? 'check' : 'copy'} iconSize={14} className="grd-dock-copy" onClick={copyCode}>
+              {copied ? 'Copied' : `Copy ${fmtLabel}`}
+            </ToolButton>
+          )}
+        </>
       )}
     >
       {saveOpen && (

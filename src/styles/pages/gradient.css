@@ -1685,3 +1685,10 @@
 @media (min-width:768px) and (max-width:1279px) and (pointer:coarse) {
   .grd .grd-geometry-bar .grd-geo { min-height: 126px; }
 }
+
+/* The phone dock: Copy CSS is the action, Save or share the icon beside it. */
+@media (max-width: 767px) {
+  .grd .tl-dock { gap: 8px; }
+  .grd .tl-dock .grd-dock-save { flex: 0 0 44px; width: 44px; height: 44px; min-height: 44px; border-radius: 999px; }
+  .grd .tl-dock .grd-dock-copy { flex: 1 1 auto; }
+}
