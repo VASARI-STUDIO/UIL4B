@@ -3,6 +3,7 @@
 // mark 8 | 8 (a field cropped by the top-left), construction 4 | 12 (a field down the left), mark-grounds stacked full-width bands, misuse 12 | 4 (cells on the left, the sheet on the right).
 // Drawn from th.hooks.mark, th.logo and the brand's own colours only: the sample uses UI L4B's mark, a customer uses theirs or the monogram. Nothing is invented.
 import { t, num, rect, esc, page, C, contrast, mix, oklch } from './tokens.js';
+import { readableOn } from '../../08_v2_book/lib/tones.js';
 import { layout } from '../../08_v2_book/lib/brand/logo.js';
 import { faceFor, wrap, measure } from '../../08_v2_book/lib/brand/fit.js';
 import { GRID, TYPE, ORDER, BAND, nc, headBox, runHead, folio, credit, field, crop, coverage, fieldColours, markModel, markHtml, displayFit, dispWt, pad2, section, ctxTitle } from './pages12.js';
@@ -38,7 +39,7 @@ const seal = (html) => html.replace(/(<path\b[^>]*?)fill="(#[0-9A-Fa-f]{3,8}|cur
 const place = (P, x, y, m) => nc(rect(P, { x, y, w: m.w, h: m.h, st: 'display:flex;align-items:center;line-height:0;', html: m.html }));
 // the colour the mark is drawn in on a ground: the accent when it holds 4.5:1 (the Toolbook rule: Accent on Bone), else the ink or the ground, whichever reads better
 const markCol = (bg) => (same(bg, C.night) ? C.darkText : contrast(C.accent, bg) >= 4.5 ? C.accent : contrast(C.ink, bg) >= contrast(C.bone, bg) ? C.ink : C.bone);
-const textOn = (bg) => (contrast(C.ink, bg) >= contrast(C.bone, bg) ? C.ink : C.bone);
+const textOn = (bg) => readableOn(bg, C.ink, C.bone);
 
 // ---- type blocks. Title and body are measured first so the page can stack what comes below them.
 const titleSize = (a4) => (a4 ? 36 : 44);

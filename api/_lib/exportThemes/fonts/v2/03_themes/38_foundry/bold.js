@@ -218,7 +218,7 @@ export const cDevice = page((theme) => theme.ground, (P, g, theme, K) => {
   const cells = [
     ['Primary button', (x, y) => pill(x, y, 264, 80, R.action, null, 'Continue', R.actionLabel)],
     ['Quiet button', (x, y) => pill(x, y, 264, 80, undefined, R.text, 'Cancel', R.text)],
-    ['Text field', (x, y) => t(P, { x, y, size: 16, line: 24, wt: 500, c: R.text, h: 'Email' }) + rect(P, { x, y: y + 32, w: fw, h: 80, r: FR, bg: R.raised, st: `box-shadow:inset 0 0 0 3px ${R.focus};` }) + t(P, { x: x + 28, y: y + 32 + 20, size: 24, line: 40, c: R.textSoft, h: 'you@email.com' })],
+    ['Text field', (x, y) => t(P, { x, y, size: 16, line: 24, wt: 500, c: R.text, h: 'Email' }) + rect(P, { x, y: y + 32, w: fw, h: 80, r: FR, bg: R.raised, st: `box-shadow:inset 0 0 0 3px ${R.focus};` }) + t(P, { x: x + 28, y: y + 32 + 20, size: 24, line: 40, c: R.textSoft, h: 'hello at yourbrand' })],
     ['Tick box', (x, y) => [['Remember me', true], ['Send me a copy', false]].map(([lb, on], i) => {
       const yy = y + i * 72;
       return rect(P, { x, y: yy, w: 56, h: 56, r: 16, bg: on ? R.action : R.raised, st: `box-shadow:inset 0 0 0 3px ${on ? R.action : R.text};`, html: on ? `<svg width="56" height="56" viewBox="0 0 56 56"><path d="M15 29 24 38 41 19" fill="none" stroke="${R.actionLabel}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>` : '' }) + t(P, { x: x + 80, y: yy + 8, size: 28, line: 40, c: R.text, h: lb });

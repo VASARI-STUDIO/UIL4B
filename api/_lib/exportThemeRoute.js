@@ -236,7 +236,7 @@ export async function renderThemeExport({ theme, row, format, design, projectNam
   // The free edition is always drawn page by page (a theme's own multi-page site has no cut-down form), so the page cap and credit hold.
   const makeCtx = (...a) => Object.assign(E.makeCtx(...a), { freeEdition: free })
   // Only these two values leave the request. The date defaults, and no brand object from the client reaches the engine.
-  const brand = E.projectToBrand({ design, projectName })
+  const brand = E.projectToBrand({ design, projectName, fit: isV2ExportTheme(theme) })
   // brand.slug is namespaced for the engine ("p-saltmarsh-bakery"); file and folder names drop the namespace.
   const slug = brand.slug.replace(/^p-/, '') || 'brand'
   if (isV2ExportTheme(theme)) return v2Export(E, { theme, format, design, page, brand, free, dir: `${slug}-brand-guidelines-${theme}${tag}` })
@@ -280,7 +280,7 @@ export async function renderThemeExport({ theme, row, format, design, projectNam
  */
 export async function renderThemePage({ theme, kind, page, size, design, projectName, skeleton = false }, engine) {
   const E = engine || await loadEngine()
-  const brand = E.projectToBrand({ design, projectName })
+  const brand = E.projectToBrand({ design, projectName, fit: isV2ExportTheme(theme) })
   if (isV2ExportTheme(theme)) {
     const { renderV2Page } = await v2Kits()
     return { html: withCsp((await renderV2Page({ theme, brand, design, page, size })).html) }
@@ -297,7 +297,7 @@ export async function renderThemePage({ theme, kind, page, size, design, project
  */
 export async function renderKitWhole({ theme, what, design, projectName, size, free = false }, engine) {
   const E = engine || await loadEngine()
-  const brand = E.projectToBrand({ design, projectName })
+  const brand = E.projectToBrand({ design, projectName, fit: isV2ExportTheme(theme) })
   const { renderV2Book, renderV2SitePreview } = await v2Kits()
   if (what === 'book') {
     const b = await renderV2Book({ theme, brand, design, page: size, free })

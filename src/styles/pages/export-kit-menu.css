@@ -164,4 +164,5 @@
 }
 @media (max-width:767px) and (max-height:900px){.xk-opt,.xk-c2{gap:12px}}
 @media (pointer:coarse){.xk button,.xk-link,.xk select{min-height:44px}.xk .xk-ib{width:44px;height:44px}.xk .xk-seg button{min-width:44px}}
-@media (prefers-reduced-motion:reduce){.xk,.xk *{animation:none!important;transition:none!important}.xk-bar span{width:100%;opacity:.5}}
+html[data-reduced-motion="true"] .xk,html[data-reduced-motion="true"] .xk *{animation:none!important;transition:none!important}html[data-reduced-motion="true"] .xk-bar span{width:100%;opacity:.5}
+@media (prefers-reduced-motion:reduce){html:not([data-reduced-motion="false"]) .xk,html:not([data-reduced-motion="false"]) .xk *{animation:none!important;transition:none!important}html:not([data-reduced-motion="false"]) .xk-bar span{width:100%;opacity:.5}}

@@ -33,9 +33,15 @@ const shiftL = (hex, dl) => { const { L, C, H } = toOklch(hex); return fromOklch
 
 // Kits lay text on the person's own colours (primary, support, accent) in ink or canvas, whichever reads better. A mid colour can fail both
 // (a pink at 4.38 to 1 for the ink, 4.44 for the canvas), so the ink goes darker, toward black, until one of the two reads on each.
+// It only ever darkens: a dark mid-tone (a teal at 3.5 to 1 for the ink, 4.4 for the canvas) is out of reach of any darker ink, and lightening
+// the ink for it would break the next colour, so that ground keeps the ink as given.
 function fitInk(ink, canvas, grounds) {
   let out = ink;
-  for (const g of grounds) if (Math.max(ratio(out, g), ratio(canvas, g)) < 4.5) out = reach(out, [g], 4.5);
+  for (const g of grounds) {
+    if (Math.max(ratio(out, g), ratio(canvas, g)) >= 4.5) continue;
+    const { L, C, H } = toOklch(out);
+    for (let l = L - 0.01; l >= 0; l -= 0.01) { const c = fromOklch(Math.max(l, 0), C, H); if (ratio(c, g) >= 4.5) { out = c; break; } }
+  }
   return up(out);
 }
 
@@ -257,10 +263,10 @@ const ownWords = (design) => { const i = plain(design.identity); return { name: 
 // The project's name; its identity name when the project has none; the example name when there is neither.
 const ownName = (projectName, own) => { const w = wordmarkOf(projectName); return w === 'Your brand' ? wordmarkOf(own.name) : w; };
 
-function build({ design: rawDesign, projectName, date }) {
+function build({ design: rawDesign, projectName, date, fit = false }) {
   const design = cleanDesign(rawDesign), d = readDesign(design), own = ownWords(design), word = ownName(projectName, own);
   const palette = kitPalette(design || {}), slot = Object.fromEntries(palette.map((p) => [p.id, p]));
-  slot.ink.hex = fitInk(slot.ink.hex, slot.chalk.hex, [slot.pine.hex, slot.lilac.hex, slot.citron.hex]);
+  if (fit) slot.ink.hex = fitInk(slot.ink.hex, slot.chalk.hex, [slot.pine.hex, slot.lilac.hex, slot.citron.hex]);
   const light = lightRoles(palette, slot, kitSemantic(design || {}), design), dark = darkRoles(design, slot.pine.hex);
   const faces = {
     display: fontFace('display', d.heading, d.headingWeight, design?.fonts?.heading?.category),
@@ -303,11 +309,12 @@ function build({ design: rawDesign, projectName, date }) {
   return brand;
 }
 
-// design and projectName are the body of an export request; both are untrusted.
+// design and projectName are the body of an export request; both are untrusted. `fit` (the guideline kits set it) fits the ink to the
+// person's own colours with fitInk; the engine themes leave the ink as the palette gave it, since a changed ink moves their interface roles.
 export function projectToBrand(input) {
-  const { design, projectName, date = new Date().toISOString().slice(0, 10) } = input && typeof input === 'object' ? input : {};
+  const { design, projectName, fit = false, date = new Date().toISOString().slice(0, 10) } = input && typeof input === 'object' ? input : {};
   try {
-    const brand = build({ design, projectName, date });
+    const brand = build({ design, projectName, date, fit });
     loadBrand(brand, null);  // contrast, ids and shape: throws if any rule is missed
     // The brand paths the project wrote itself: the slot edition prints these as written and boxes only the rest (applyPlaceholders).
     // Not part of the brand data (whose shape is closed), so it is set after the check and kept out of enumeration.

@@ -1,7 +1,7 @@
 // Toolbook tokens: the app's real palette, the 16:9 and A4 type scales, the foot nav and its lit marker, the panel, the frame and the foot.
 // Sample brand: UI L4B itself. Every page reads colour through C, so a customer brand can refill it.
 import { t as blockT, rect, esc, kit } from '../../08_v2_book/lib/blocks.js';
-import { mix, contrast, textOn, oklch, fromOklch } from '../../08_v2_book/lib/tones.js';
+import { mix, contrast, readableOn as textOn, oklch, fromOklch } from '../../08_v2_book/lib/tones.js';
 import { normalise, ensureContrast } from '../../08_v2_book/lib/brand/palette.js';
 
 // ---- colour
