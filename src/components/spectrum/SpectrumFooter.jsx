@@ -9,6 +9,7 @@ import { PH_ARROW_UP_RIGHT } from './phosphorNav'
 import { crossRouteHashClick, salesHref } from './salesLinks'
 import { TOOL_VOTES_ON } from '../../data/toolVotes'
 import { BrandLockup } from '../BrandLogo'
+import { COMPARE } from '../../../scripts/compare-copy.mjs'
 import '../../styles/pages/spectrum-chrome.css'
 import '../../styles/pages/home-footer.css'
 
@@ -79,6 +80,9 @@ const SUPPORT = [
   ['/info', 'Info centre'],
   ['/feedback', 'Send feedback'],
 ]
+
+// COMPARE — the two comparison pages, named as their share cards name them.
+const COMPARE_LINKS = Object.values(COMPARE).map((c) => [c.route, c.card.name])
 
 // LEGAL — the design's Privacy and Terms (1625-1626), and Credits where Cookies was.
 const LEGAL = [
@@ -240,6 +244,11 @@ export default function SpectrumFooter({ toolkitTo = '/projects', reveal = false
             )}
             <Column heading="Explore">
               {EXPLORE.map(([to, label]) => (
+                <li key={to}><NavLink to={to}>{label}</NavLink></li>
+              ))}
+            </Column>
+            <Column heading="Compare">
+              {COMPARE_LINKS.map(([to, label]) => (
                 <li key={to}><NavLink to={to}>{label}</NavLink></li>
               ))}
             </Column>
