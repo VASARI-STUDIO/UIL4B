@@ -238,18 +238,23 @@
    pill. 1440: the note and Save. 768:
    Shuffle and Save. 390: Save, Shuffle, Copy CSS. */
 .fpr-page .fpr-dock {
-  position: sticky;
+  /* Fixed, not sticky: a sticky bar is held inside the tool's own box, so the
+     About block under the tool carried it off the screen at the end of the page. */
+  position: fixed;
+  inset-inline: 0;
   bottom: 0;
   z-index: 20;
   display: flex;
   align-items: center;
   gap: 8px;
   min-width: 0;
-  margin: 16px calc(-1 * clamp(12px, 2vw, 20px)) calc(-1 * clamp(12px, 2vw, 20px));
+  margin: 0;
   padding: 10px max(clamp(12px, 2vw, 20px), env(safe-area-inset-right, 0px)) calc(10px + env(safe-area-inset-bottom, 0px)) max(clamp(12px, 2vw, 20px), env(safe-area-inset-left, 0px));
   border-top: 1px solid var(--tl-hair);
   background: var(--bg-0);
 }
+/* The bar is out of the flow: keep its height clear at the foot of the page. */
+body:has(.fpr-page .fpr-dock) { padding-bottom: calc(65px + env(safe-area-inset-bottom, 0px)); }
 /* The dock covers the foot of the screen, so a control that takes focus there
    scrolls clear of it. On phones it sits on the tab bar, so both are counted. */
 html:has(.fpr-page) { scroll-padding-bottom: calc(72px + env(safe-area-inset-bottom, 0px)); }
