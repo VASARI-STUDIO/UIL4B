@@ -1145,7 +1145,7 @@ export default function FontMatcher({ onCopy, toast }) {
   const delivery = (
     <details className="fpr-delivery">
       <summary>
-        Prepare the handoff
+        Show the CSS and font import
         <ToolIcon name="caret-down" size={16} className="fpr-chev" />
       </summary>
       <p className="fpr-hint">One import and one block of CSS. Weights in the import: {describePairImport(importFamilies)}.</p>

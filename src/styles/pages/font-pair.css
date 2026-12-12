@@ -364,7 +364,7 @@ html[data-reduced-motion="true"] .fpr-page .fpr-card-apply { transition: none; }
 .fpr-page .fpr-street-voice { margin: 8px 0 0; color: #1A1A1A; font-family: var(--fpr-b-ff); font-weight: 500; font-size: 13px; line-height: 18px; }
 .fpr-page .fpr-street-p { max-width: 60ch; margin: 0; color: #3A3936; font-family: var(--fpr-b-ff); font-weight: var(--fpr-b-fw); font-size: 15px; line-height: 24px; text-wrap: pretty; }
 @media (min-width: 768px) {
-  .fpr-page .fpr-street-photo { height: 380px; }
+  .fpr-page .fpr-street-photo { height: 240px; }
   .fpr-page .fpr-plate--cap { left: 20px; bottom: 16px; max-width: 190px; font-size: 15px; line-height: 22px; text-wrap: balance; }
   .fpr-page .fpr-plate--tag { top: 16px; right: 16px; }
   .fpr-page .fpr-street-page { padding: 24px 32px 28px; }
@@ -376,7 +376,7 @@ html[data-reduced-motion="true"] .fpr-page .fpr-card-apply { transition: none; }
   .fpr-page .fpr-street-h { font-size: 48px; }
 }
 @media (min-width: 1280px) {
-  .fpr-page .fpr-street-photo { height: 380px; }
+  .fpr-page .fpr-street-photo { height: 240px; }
   .fpr-page .fpr-street-page { padding: 24px 40px 28px; column-gap: 40px; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); }
   .fpr-page .fpr-street-h { font-size: 64px; }
   .fpr-page .fpr-street-p { font-size: 17px; line-height: 27px; }
