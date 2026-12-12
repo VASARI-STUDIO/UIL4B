@@ -154,6 +154,12 @@ html[data-reduced-motion="true"] .iel-page .igp-page img{transition:none}
   -webkit-line-clamp:2;line-clamp:2;-webkit-box-orient:vertical;
 }
 
+/* The lead group is the wide tile (audit IG-IG3): two columns, its eight glyphs in one row. */
+@media(min-width:640px){
+  .iel-page .igp-page .igp-feature{grid-column:span 2}
+  .iel-page .igp-page .igp-feature .igp-card-preview{grid-template-columns:repeat(8,1fr);align-content:center}
+  .iel-page .igp-page .igp-feature .igp-card-name{font-size:calc(18px * var(--ws-t,1));font-weight:600}
+}
 @media(min-width:640px){
   .iel-page .igp-page .igp-cards{grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px}
   .iel-page .igp-page .igp-card-preview,

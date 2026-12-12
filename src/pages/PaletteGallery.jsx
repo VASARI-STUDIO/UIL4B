@@ -431,6 +431,7 @@ export default function PaletteGallery({ toast }) {
       <section ref={results} className="lib-results" aria-labelledby="pgl-grid-heading">
         <DiscoverResultHead
           title={heading}
+          quiet
           // No count while a Pro library is on its way: the number of free rows
           // would be the wrong one. Otherwise S is what this viewer has and T the
           // whole library's matches, under every filter. Where the locked rows
