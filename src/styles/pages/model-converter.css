@@ -616,3 +616,16 @@
   .v3d .v3d-overlay { padding: 16px; }
   .v3d .v3d-empty-formats { font-size: 12px; }
 }
+
+/* The idle panel leads with the one line of limits; the spec sheet is behind a disclosure. */
+.v3d .v3d-limit { margin: 0 0 8px; font-size: 12.5px; line-height: 1.45; color: var(--tl-soft); }
+.v3d .v3d-specs summary { min-height: 24px; font-size: 12.5px; color: var(--tl-dim); cursor: pointer; }
+.v3d .v3d-specs[open] summary { margin-bottom: 6px; }
+.v3d .v3d-specs summary:focus-visible { outline: 2px solid var(--tl-ink); outline-offset: 2px; border-radius: 4px; }
+
+/* The phone dock holds Convert and Download (or Open a file): one row, 44px tall. */
+@media (max-width: 767px) {
+  .v3d .tl-dock .v3d-actions { flex-wrap: nowrap; width: 100%; margin: 0; }
+  .v3d .tl-dock .v3d-actions .v3d-btn { min-height: 44px; }
+  .v3d .tl-dock .v3d-actions .v3d-btn--primary { flex: 1 1 auto; min-width: 0; }
+}
