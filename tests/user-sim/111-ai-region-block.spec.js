@@ -129,7 +129,9 @@ for (const [what, answer] of OPEN_ANSWERS) {
     await expect(page.locator('.alt-dropzone')).toBeVisible()
     await expect(page.locator('input[type="file"]')).toHaveCount(1)
     await expect(page.getByTestId('ai-region-blocked')).toHaveCount(0)
-    await expect(page.locator('[data-tool-toolbar]').getByRole('button', { name: /^Add images/ })).toBeVisible()
+    // Empty, the one Add images is the drop box; the toolbar has none (b786c64d1).
+    await expect(page.getByRole('button', { name: /^Drop images here/ })).toBeVisible()
+    await expect(page.locator('[data-tool-toolbar]').getByRole('button', { name: /^Add images/ })).toHaveCount(0)
     await expect(page.locator('#alt-ai-consent')).toBeVisible()
     // The side panel is there when open, so its absence while blocked is a
     // statement about the block and not about a panel that never renders.
