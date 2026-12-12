@@ -182,9 +182,15 @@ async function settleSticky(page, selector = '.fpr-config') {
     if (!Number.isFinite(stickyTop)) return Number.POSITIVE_INFINITY
     // A grid no taller than the panel leaves the page nothing to scroll past it:
     // the grid's end holds the panel above its offset, and the page is parked
-    // at its end.
-    const atEnd = window.scrollY >= document.documentElement.scrollHeight - window.innerHeight - 1
-    if (grid && atEnd && el.getBoundingClientRect().bottom <= grid.getBoundingClientRect().bottom + 1) return 0
+    // at its end. The page no longer ends at the grid (the "About this tool" article sits under it), so
+    // "nothing to stick through" is read off the grid itself: it is no taller than the panel, so the
+    // panel fills it and sticky has no range to travel.
+    // The panel is then measured with the grid's top at its sticky offset (where it would sit if it stuck),
+    // not scrolled 300px up out of the grid.
+    if (grid && grid.getBoundingClientRect().height <= el.getBoundingClientRect().height + 1) {
+      window.scrollTo(0, Math.max(0, Math.round(gridTop - stickyTop)))
+      return 0
+    }
     return Math.abs(el.getBoundingClientRect().top - stickyTop)
   }, selector), {
     timeout: 10000,

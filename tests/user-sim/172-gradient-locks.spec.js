@@ -115,7 +115,7 @@ test.describe('the locks at 1440', () => {
       const was = await btn.getAttribute('aria-pressed')
       await btn.click()
       await expect(btn, `${thing} flips`).toHaveAttribute('aria-pressed', was === 'true' ? 'false' : 'true')
-      await expect(btn).toHaveAttribute('title', (await btn.getAttribute('aria-label')))
+      await expect(btn, `${thing} says what it does in a tooltip`).toHaveAttribute('data-tip', /^(Kept: press to release|Keep this value)$/)
       await btn.click()
       await expect(btn, `${thing} flips back`).toHaveAttribute('aria-pressed', was)
     }

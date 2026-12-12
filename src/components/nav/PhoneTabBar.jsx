@@ -55,7 +55,7 @@ function which(pathname) {
 // so while it is open the route's own tab stays current.
 const TAB_FOR_SECTION = { create: 'create', discover: 'discover', account: 'you' }
 
-export default function PhoneTabBar({ signedIn, loading, onCreate, onAccount, onSignIn, onNavigate, createOpen, accountOpen, sheetSection }) {
+export default function PhoneTabBar({ signedIn, loading, onCreate, onDiscover, onAccount, onSignIn, onNavigate, createOpen, discoverOpen, accountOpen, sheetSection }) {
   const { pathname } = useLocation()
   // While the sheet is open, the current tab follows the section it shows;
   // closed (sheetSection null), it is the route's tab.
@@ -91,10 +91,10 @@ export default function PhoneTabBar({ signedIn, loading, onCreate, onAccount, on
         <PaletteGlyph />
         <span>Create</span>
       </button>
-      <Link {...tab('discover')} to="/discover" onClick={onNavigate}>
+      <button type="button" {...tab('discover')} onClick={onDiscover} aria-haspopup="dialog" aria-expanded={!!discoverOpen}>
         <CompassGlyph />
         <span>Discover</span>
-      </Link>
+      </button>
       {/* Signed in, You opens the account switcher in the menu
           sheet: this account, the others remembered here, Add account,
           settings and sign-out. */}

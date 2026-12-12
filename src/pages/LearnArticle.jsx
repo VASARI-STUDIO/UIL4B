@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import useShortCode from '../hooks/useShortCode'
 import NotFound from './NotFound'
 import ReadingEnd from '../components/ReadingEnd'
+import LearnFaq from '../components/LearnFaq'
 import { ContrastSpecimen, TryColourAction } from '../components/ContrastFigures'
 import { resetContrastPick } from '../hooks/useContrastPick'
 import { LEARN_ARTICLES, findArticle, nextInTopic, readingMinutes, topicAnchorId } from '../data/learnIndex'
@@ -24,6 +25,7 @@ import ValueProposition from '../data/learn/valueProposition'
 import '../styles/deferred/reading.css'
 import '../styles/deferred/tool-shell.css'
 import '../styles/pages/learn-article.css'
+import '../styles/deferred/learn-faq.css'
 
 // The Learn article shell: one layout, every article.
 //
@@ -81,7 +83,7 @@ const TOOL_LEDE = {
   'colour-spaces': 'The Tint Scale Generator builds a 9, 11 or 13 step ramp from one colour, and its Spacing control is exactly the choice this article is about: Perceived spaces the steps by OKLCH lightness, Linear by actual light. The two are visibly different on the same seed.',
   'theme-systems': 'The Semantic Colour Generator builds the role layer this article describes: it derives error, success, warning and info from hue arcs that keep each one legible as itself, then, in its Light and Dark preview, picks the step that clears 4.5:1 for text and 3:1 for a boundary against that scene’s background.',
   'brand-colour': 'The Palette Generator starts from one seed, builds the harmony and the tonal ramp from it, and rates each colour it produces against black and white ink — so the value that clears a threshold and the value that does not are on screen together rather than checked one at a time afterwards.',
-  'improving-value-proposition': 'The Contrast Checker tests any colour pair against the WCAG thresholds, which is the check to run on an accent colour used to make one action stand out.',
+  'improving-value-proposition': 'The Palette Generator starts from one seed colour and rates each colour it makes against black and white ink, which is a quick way to pick the single accent colour this article says a view should have, and to check it before it carries a button or a price.',
 }
 
 // The try-it heading. One guide has its own line; the rest name the tool.
@@ -203,6 +205,8 @@ function Article({ article }) {
       <article className={`lart-prose${specimen ? ' lart-prose--wide' : ''}`} ref={proseRef}>
         <Body />
       </article>
+
+      <LearnFaq slug={article.slug} toolTo={article.toolTo} toolLabel={article.toolLabel} />
 
       {/* The end of the guide has one filled action: the tool that does the
           thing the article describes. Further reading and the citations

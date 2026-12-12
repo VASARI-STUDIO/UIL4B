@@ -1,0 +1,37 @@
+/* A comparison page (pages/Compare.jsx). Plain text and one table on the page
+   ground: hairlines, no cards, no fills, no filled button. The column is 960px,
+   the same figure the prerendered shell uses (COMPARE_COLUMN), so nothing moves
+   when React takes over. The table stacks below 700px. */
+.cmp{max-width:960px;margin:0 auto;padding:var(--s-8,64px) 24px 96px;color:var(--t1);display:grid;gap:64px}
+.cmp section,.cmp nav{min-width:0}
+.cmp-kicker{margin:0 0 12px;font-size:13px;font-weight:600;color:var(--t2,var(--t1))}
+.cmp h1{margin:0;font-size:clamp(36px,5vw,56px);line-height:1.08;font-weight:650;letter-spacing:-.03em;color:var(--t0);text-wrap:balance}
+.cmp-lead{margin:24px 0 0;max-width:68ch;font-size:18px;line-height:1.6;color:var(--t0)}
+.cmp h2{margin:0 0 20px;font-size:var(--fs-h3,20px);line-height:1.2;font-weight:650;color:var(--t0)}
+.cmp h3{margin:0 0 6px;font-size:16px;line-height:1.4;font-weight:600;color:var(--t0)}
+.cmp p,.cmp li,.cmp td,.cmp th{font-size:15px;line-height:1.6}
+.cmp ul{margin:0;padding-left:20px;display:grid;gap:8px}
+.cmp-table{width:100%;border-collapse:collapse;text-align:left}
+.cmp-table th,.cmp-table td{padding:16px 16px 16px 0;vertical-align:top;border-top:1px solid var(--border)}
+.cmp-table thead th{padding-top:0;border-top:0;font-size:13px;font-weight:600;color:var(--t0)}
+.cmp-table tbody th{width:20%;font-weight:600;color:var(--t0)}
+.cmp-table td{width:40%}
+.cmp-pick{display:grid;gap:48px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.cmp-q+.cmp-q{margin-top:24px}
+.cmp-q p,.cmp-src p{margin:0;max-width:68ch}
+.cmp-src p{margin-bottom:12px}
+.cmp a{color:var(--link);text-underline-offset:3px}
+.cmp a:focus-visible{outline:2px solid var(--link);outline-offset:2px}
+.cmp a{border-radius:2px}
+@media (hover:hover){.cmp a:hover{color:var(--link-hover)}}
+@media (max-width:700px){
+  .cmp{padding:40px 16px 120px;gap:48px}
+  .cmp-pick{grid-template-columns:minmax(0,1fr);gap:40px}
+  .cmp-table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .cmp-table,.cmp-table tbody,.cmp-table tr,.cmp-table th,.cmp-table td{display:block}
+  .cmp-table tr{padding:16px 0;border-top:1px solid var(--border)}
+  .cmp-table th,.cmp-table td{width:auto!important;padding:0;border:0}
+  .cmp-table tbody th{margin-bottom:8px}
+  .cmp-table td+td{margin-top:8px}
+  .cmp-table td::before{content:attr(data-label);display:block;font-size:13px;font-weight:600;color:var(--t0)}
+}

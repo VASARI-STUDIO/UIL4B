@@ -165,7 +165,7 @@ test.describe('Palette Builder · toolbar controls', () => {
         const words = [...el.querySelectorAll('.tl-btn-label, .plb-seedchip-hex, .tl-select-k, .tl-select-v')]
           .filter((n) => n.getBoundingClientRect().width > 0)
           .map((n) => n.textContent.trim()).join(' ')
-        return { name: el.getAttribute('aria-label') || el.textContent.trim(), words, title: el.getAttribute('title') || '' }
+        return { name: el.getAttribute('aria-label') || el.textContent.trim(), words, title: el.getAttribute('data-tip') || el.getAttribute('title') || '' }
       }))
       expect(rows.length, 'the row has controls').toBeGreaterThan(3)
       for (const r of rows) {

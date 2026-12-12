@@ -165,7 +165,7 @@ for (const [name, context] of [['390 phone', PHONE], ['1440 desktop', DESKTOP]])
 test.describe('the phone menu sheet', () => {
   test.use(PHONE)
 
-  test('Send feedback sits above the tab bar once the sheet is scrolled to it', async ({ page }) => {
+  test('Send feedback is reachable and not covered once the sheet is scrolled to it', async ({ page }) => {
     watch(page, 'a phone visitor looking for feedback from a tool page')
     await go(page, '/create/palette')
     await page.getByRole('button', { name: 'Open menu' }).tap()
@@ -176,21 +176,15 @@ test.describe('the phone menu sheet', () => {
 
     const row = sheet.getByRole('link', { name: 'Send feedback' })
     await expect(row).toHaveCount(1)
-    // Scrolled the way a thumb would: to the end of the sheet.
-    await sheet.evaluate((el) => { el.scrollTop = el.scrollHeight })
+    // Scrolled the way a thumb would: to the row, wherever the sheet scrolls.
+    await row.scrollIntoViewIfNeeded()
 
-    const tabs = page.locator('.pnav-tabs')
-    await expect(tabs).toBeVisible()
-    await expect.poll(async () => {
-      const r = await row.boundingBox()
-      const t = await tabs.boundingBox()
-      return r.y + r.height <= t.y
-    }, { message: 'the Send feedback row runs under the tab bar' }).toBe(true)
-
-    // The whole sheet ends at the bar, not under it, and the row is a 44px target.
-    const sheetBox = await sheet.boundingBox()
-    const tabBox = await tabs.boundingBox()
-    expect(sheetBox.y + sheetBox.height, 'the sheet runs under the tab bar').toBeLessThanOrEqual(tabBox.y + 1)
+    // The sheet is a full-screen layer over the tab bar, so the row is on screen and the thing under its centre is the row.
+    await expect.poll(async () => row.evaluate((el) => {
+      const r = el.getBoundingClientRect()
+      const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)
+      return r.top >= 0 && r.bottom <= window.innerHeight && !!top && el.contains(top)
+    }), { message: 'the Send feedback row is off screen or covered' }).toBe(true)
     expect((await row.boundingBox()).height).toBeGreaterThanOrEqual(44)
 
     // And it still goes to the form.

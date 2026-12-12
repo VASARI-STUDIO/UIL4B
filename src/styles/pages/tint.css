@@ -84,9 +84,9 @@
   width: 100%;
   height: 32px;
   padding: 0 10px;
-  border: 1px solid var(--tl-hair);
+  border: 1px solid var(--field-line);
   border-radius: 10px;
-  background: color-mix(in srgb, var(--t0) 4.5%, transparent);
+  background: var(--field-fill);
   color: var(--tl-ink);
   font-family: var(--mono);
   font-size: 12px;

@@ -16,7 +16,7 @@ import { PREVIEW_ASSETS, assetFiles, EXTENSIONS } from '../../src/data/previewAs
 
 const DIR = path.join(process.cwd(), 'public/previews')
 // Folders under public/previews/ that other features own.
-const OTHER_FEATURES = new Set(['prompts', 'vendor', 'kits']) // kits: the Export menu's sample websites (HTML pages), not preview images
+const OTHER_FEATURES = new Set(['prompts', 'vendor', 'kits', 'tools']) // kits: the Export menu's sample websites (HTML pages), not preview images; tools: the per-tool social cards that scripts/og-tool-cards.mjs draws, not credited preview images
 const SOURCES = new Set(['Photo', 'Render', 'Generated', 'Map'])
 // A source that has a page to link must say where (Generated and Render do not).
 const NEEDS_URL = new Set(['Photo', 'Map'])

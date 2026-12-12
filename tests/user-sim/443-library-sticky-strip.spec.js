@@ -30,8 +30,22 @@ for (const { route, width, height } of CASES) {
     const bar = page.locator('.lbry-toolbar').first()
     await expect(bar).toBeVisible({ timeout: 20000 })
 
-    // Far enough that the bar is pinned and cards are passing under it.
-    for (let i = 0; i < 4; i += 1) await wheelToRest(page, 500, `${route} scrolling down`)
+    // Far enough that the bar is pinned and cards are passing under it, but short of the end of the bar's own section:
+    // sticky releases the bar there and it rides up under the header (51.6 against 64 at 1440 on /discover/gradients,
+    // seen on CI when all four wheel steps landed and 2000px passed the 1725px the page can scroll).
+    const stop = await page.evaluate(() => {
+      const barEl = document.querySelector('.lbry-toolbar')
+      // The sticky range ends at the parent's CONTENT box, less the bar's own bottom margin.
+      const parent = barEl.parentElement
+      const pcs = getComputedStyle(parent)
+      const sectionEnd = parent.getBoundingClientRect().bottom + window.scrollY - parseFloat(pcs.paddingBottom) - parseFloat(pcs.borderBottomWidth) - parseFloat(getComputedStyle(barEl).marginBottom)
+      return Math.min(2000, Math.floor(sectionEnd - barEl.offsetHeight - 160))
+    })
+    for (let i = 0; i < 8; i += 1) {
+      const y = await page.evaluate(() => window.scrollY)
+      if (y >= stop - 4) break
+      await wheelToRest(page, Math.min(500, stop - y), `${route} scrolling down`)
+    }
     if (width <= 640) {
       // On a phone the bar rests in the page and is brought back by scrolling up.
       await wheelToRest(page, -160, `${route} scrolling back up`)

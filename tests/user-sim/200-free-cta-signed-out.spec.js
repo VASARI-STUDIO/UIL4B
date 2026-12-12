@@ -18,7 +18,8 @@ import { createTools } from '../../src/data/toolTree.js'
 const FREE_TOOLS = createTools().filter((t) => !t.soon)
 const WALL = '.ui-login, #ui-login-title, .auth-gate-prompt, .ui-pro'
 
-const NO_TOOLBAR_PRIMARY = new Set(['3d-converter', 'emoji', 'file-converter', 'font-gallery', 'icons'])
+// alt-text: empty, its one Add images is the drop box, not the toolbar (b786c64d1).
+const NO_TOOLBAR_PRIMARY = new Set(['3d-converter', 'alt-text', 'emoji', 'file-converter', 'font-gallery', 'icons'])
 
 const trim = (route) => route.replace(/\/$/, '')
 
@@ -85,7 +86,7 @@ test.describe('the Create menu opens each free tool', () => {
       await page.setViewportSize({ width: 1440, height: 900 })
       await go(page, '/learn/help')
       await page.locator('.pnav-trigger', { hasText: 'Create' }).click()
-      const link = page.locator(`.pnav-menu a.pnav-tool[href="${tool.route}"]`)
+      const link = page.locator(`#pnav-mega a.mx-row[href="${tool.route}"]`)
       await expect(link, `${tool.label} is not in the Create menu`).toBeVisible()
       await link.click()
       await assertOpened(page, tool, 'the Create menu')

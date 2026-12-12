@@ -150,13 +150,15 @@ test('Beta is not a second Soon, in the app header', () => {
   // One is "not yet", the other is "yes, with a stated limit". They share the
   // badge SHAPE and differ in colour, and a Soon tool can never also be Beta
   // because a tool the tree marks Soon is not mounted.
-  const src = stripJs(read(PILL_NAV))
-  assert.match(src, /\{t\.soon && <span className="soon-badge">Soon<\/span>\}/, PILL_NAV)
-  assert.match(src, /\{!t\.soon && t\.beta && <span className="beta-badge">Beta<\/span>\}/)
-  const css = stripCss(read(GLOBAL_CSS))
-  // The menu-scoped chip changes geometry only; the colours stay with the
-  // shared badges, which five other surfaces also render.
-  assert.match(css, /\.pnav-tool \.soon-badge,\.pnav-tool \.beta-badge[^{]*\{padding:2px 8px;border-radius:var\(--radius-xs\)\}/)
+  // The index menu (MenuIndex, from 808bf20ff) draws both as a quiet `mx-tag` word after the name, so they share
+  // the SHAPE and differ in the word and in what a screen reader hears; a Soon row announces "coming soon" and
+  // only a row that is not Soon announces "beta".
+  const src = stripJs(read('src/components/nav/MenuIndex.jsx'))
+  assert.match(src, /\{row\.beta && <span className="mx-tag">Beta<\/span>\}/)
+  assert.match(src, /\{row\.soon && <span className="mx-tag">Soon<\/span>\}/)
+  assert.match(src, /aria-label=\{row\.soon \? `\$\{row\.label\} \(coming soon\)` : row\.beta \? `\$\{row\.label\} \(beta\)` : undefined\}/)
+  const css = stripCss(read('src/styles/menu-stage.css'))
+  assert.match(css, /\.mx-row \.mx-tag\{[^}]*color:var\(--mx-text3\)/)
 })
 
 test('the phone menu is the three links and the page\'s sections — not a mega menu', () => {

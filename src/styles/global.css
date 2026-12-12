@@ -857,6 +857,10 @@ html[data-reduced-motion="true"] :is(.btn,.ui-pill-out,.sp-pill,.sp-ghost):activ
    on <html> to that bar's height (excluding the safe-area inset the toast
    already counts); the toast adds it to its bottom offset. Unset, it is 0. */
 :root{--toast-lift:0px}
+/* Main-input surface: the field's own fill and a hairline edge in both themes.
+   Grey (a wash) is reserved for :disabled and [aria-disabled]. */
+:root{--field-fill:var(--inp);--field-line:var(--edge)}
+:where(input,textarea,select):disabled,:where(input,textarea,select)[aria-disabled="true"]{--field-fill:var(--bg-2)}
 @media not all and (pointer:coarse){:root{--toast-lift:44px}}
 @media (pointer:fine) and (max-width:640px),(pointer:fine) and (max-height:500px){:root{--toast-lift:52px}}
 .toast-ico{flex-shrink:0;width:26px;height:26px;border-radius:var(--radius-s);display:flex;align-items:center;justify-content:center}
@@ -1490,14 +1494,19 @@ html[data-reduced-motion="true"] .fg-loader{animation:none}
 /* Page-level loading fallback (Suspense) */
 /* A5: the fallback reserves the whole first screen, so nothing below it paints
    and then jumps when the page arrives (CLS .2-.28 on /create/icons at 60vh). */
-.page-loading{position:relative;display:flex;align-items:center;justify-content:center;min-height:calc(100dvh - var(--chrome-h));width:100%}
-/* The dimming sits on the spinner alone, so the slow-load text and button below
-   it keep full contrast. */
-.page-loading>.fg-loader{opacity:.6}
+.page-loading{position:relative;display:block;min-height:calc(100dvh - var(--chrome-h));width:100%}
+/* The skeleton of a page's top, placed like the prerendered shell's .boot-page
+   (same 720px column, same heading and intro sizes) so the swap from shell to
+   fallback to page does not move the heading. Static: no shimmer to turn off. */
+.page-loading-skel{max-width:720px;margin:0 auto;padding-top:clamp(24px,6vh,64px)}
+.page-loading-skel>i{display:block;background:var(--border);opacity:.55;border-radius:var(--r-sm,8px)}
+.pls-h1{width:min(460px,80%);height:clamp(28px,6vw,44px);margin-bottom:20px}
+.pls-line{width:min(560px,100%);height:16px;margin-bottom:10px;border-radius:999px!important}
+.pls-line-short{width:min(380px,70%)}
 /* After a long wait RouteLoading adds a line and a button under the spinner.
    They are positioned, not in the flow, so the spinner never moves when they
    appear. */
-.page-loading-slow{position:absolute;top:calc(50% + var(--s-6));left:0;right:0;display:flex;flex-direction:column;align-items:center;gap:var(--s-3);padding-inline:var(--s-4);text-align:center}
+.page-loading-slow{position:absolute;top:clamp(200px,34vh,280px);left:0;right:0;display:flex;flex-direction:column;align-items:center;gap:var(--s-3);padding-inline:var(--s-4);text-align:center}
 .page-loading-slow p{margin:0;font-size:14px;line-height:1.6;color:var(--t1)}
 .page-loading-slow .btn{min-height:44px;padding-inline:20px;font-size:14px;justify-content:center}
 
@@ -3028,44 +3037,6 @@ html.lenis{scroll-behavior:auto!important}
 .pnav-tool .soon-badge,.pnav-tool .beta-badge,.pnav-acc-link .beta-badge{flex:0 0 auto;margin:0;border:0;font-family:var(--font);font-size:var(--fs-caption);font-weight:500;letter-spacing:normal;line-height:1;text-transform:none}
 .pnav-tool .soon-badge{background:rgba(var(--ink-rgb),.07);color:rgba(var(--ink-rgb),var(--ink-dim))}
 .pnav-tool .beta-badge,.pnav-acc-link .beta-badge{background:color-mix(in srgb,var(--tertiary) 16%,transparent);color:var(--tertiary-text)}
-
-/* HOVER MOMENTS (mega menu). A tool row plays one short moment that previews the
-   tool: the name (Palette, Font Gallery, Font Pair) or the glyph. PillNav sets
-   [data-live] on the active row: 80ms after a fine pointer arrives, at once on
-   keyboard focus, removed at once on leave, blur or a move onto anything that is
-   not a row. Every moment loops while the row is live: it plays in 200 to 600ms, holds
-   its end state, returns, rests for about 900ms, and plays again (Font Gallery and Icon Library
-   step through their faces and glyphs instead). The end-state rules below stay as the reduced-motion
-   look and the keyframes at the foot of this section run over them; the exit is 150ms
-   ease-in on the base rule. The glyph stays a coloured line icon: its moments only
-   transform, fade, thicken or draw (stroke-dashoffset) strokes in the row's own hue, and never
-   paint a fill, a box or a background. Only transform, opacity, stroke-width,
-   stroke-dashoffset, background-position (the Palette name), colour and font family change, so the 48px row
-   never moves. The name moves with the glyph on every row: it slides 3px along and
-   takes the category colour; a row without a moment lifts its glyph instead. Touch and coarse pointers get nothing (the media query
-   below); reduced motion gets no loop and the end state at once, because the global
-   reduced-motion rule cuts every transition duration to 0 (Font Gallery and Icon Library hold one state). These moments deliberately use
-   gradient text and motion on a row hover, which the rest of the site
-   avoids. */
-/* The name: its own box with a fixed 20px line, so a face swap cannot grow the line
-   box (a taller face made it 21px) and nudge the name. top-aligned so the font's
-   baseline cannot move it either. */
-.pnav-tool-nm{display:inline-block;vertical-align:top;max-width:100%;height:20px;line-height:20px;overflow:hidden;text-overflow:ellipsis}
-/* Rest states of the moving parts: the glyph looks as it always did. */
-.mm-gl .rise{transform:translateY(15.5px)}
-/* A line that draws in: pathLength is 1, so an offset of 1 hides all of it (the dash is 1 and the
-   gap 2, so no cap is left at the end) and 0 shows all of it. Thinner than the glyph's 1.6 so it
-   reads as detail inside the shape. */
-.mm-gl .dr{stroke-width:1.2;stroke-dasharray:1 2;stroke-dashoffset:1}
-/* Scaled strokes keep their width: 1.6 units at the 18px glyph is 1.2px. */
-.mm-gl .ts path{vector-effect:non-scaling-stroke;stroke-width:1.2px}
-.mm-gl :is(.i2,.i3,.i4,.i5){opacity:0}
-/* The right eye winks: the dot gives way to a short closed lid, so the wink reads as an eye closing. */
-.mm-gl .ew{opacity:0;fill:none}
-.mm-gl .tx2{opacity:0;stroke-width:2.4}
-/* A dot is a zero-length stroke with a round cap, as the emoji eyes are. */
-.mm-gl .d{opacity:0;stroke-width:2.6}
-/* The moments themselves (their timings and colours, the pivots the glyph parts turn on, hover loops, keyframes, motion guards, live hues) load later from styles/deferred/menu-moments.css. */
 
 /* The promo content (App lines 151-206): the file's pane, minus its box. It is
    separated from the columns by one hairline and sits on the tray itself. */

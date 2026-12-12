@@ -1,0 +1,194 @@
+/* ══ The library masthead as a flat band ════════════════════════════════════
+   Every Library browse page (palettes, gradients, icons, emoji, buttons,
+   prompts) renders DiscoverGalleryHero. It used to be a dark slab with a
+   horizon-light gradient that pushed the first row of results below the fold
+   on a phone. This replaces it with one line: title, a one-line lead on wide
+   screens, the page's own action or tablist at the end. Flat surface tokens,
+   hairline edge, no gradient, no glow, no shadow.
+
+   The slab's rules live in five sheets (global, deferred/library,
+   deferred/tool-shell, pages/library-v3, pages/icon-emoji-library), the last
+   two at up to five classes of weight. Rather than edit each, this sheet
+   repeats `.lib-surface` to out-rank them whichever sheet loads last. It is
+   imported by DiscoverGalleryHero, so it ships wherever the hero does. */
+
+.lib-surface.lib-surface.lib-surface.lib-surface .dgh-hero.dgh-hero {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  min-height: 0;
+  margin: 0 0 var(--s-3, 12px);
+  padding: 12px 16px;
+  color: var(--t0);
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  box-shadow: none;
+  /* Over the sticky toolbar (z-index 45), whose backing reaches up over the border. */
+  z-index: 46;
+}
+/* The horizon light and any second mesh layer. */
+.lib-surface.lib-surface.lib-surface.lib-surface .dgh-hero.dgh-hero::before,
+.lib-surface.lib-surface.lib-surface.lib-surface .dgh-hero.dgh-hero::after {
+  content: none;
+  background: none;
+}
+
+.lib-surface.lib-surface.lib-surface.lib-surface .dgh-hero .dgh-copy {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+  min-width: 0;
+}
+.lib-surface.lib-surface.lib-surface.lib-surface .dgh-hero h1 {
+  max-width: none;
+  margin: 0;
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -.015em;
+  color: var(--t0);
+}
+/* The lead: one line, only where there is room. A phone gets the title and
+   the results. Both the full and the short sentence stay in the DOM. */
+.lib-surface.lib-surface.lib-surface.lib-surface .dgh-hero .dgh-copy > p {
+  display: none;
+}
+@media (min-width: 768px) {
+  .lib-surface.lib-surface.lib-surface.lib-surface .dgh-hero .dgh-copy > p.dgh-desc-full,
+  .lib-surface.lib-surface.lib-surface.lib-surface .dgh-hero .dgh-copy > p:not(.dgh-desc-short):not(.dgh-desc-full) {
+    display: block;
+    flex: 1 1 0;
+    min-width: 0;
+    max-width: none;
+    margin: 0;
+    overflow: hidden;
+    font-size: 14px;
+    line-height: 1.4;
+    color: var(--t1);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    -webkit-line-clamp: none;
+    line-clamp: none;
+  }
+}
+
+/* The page's own action (Gradient Library's "Open the Gradient Generator",
+   Prompt Library's "Submit prompt"): a compact pill at the end of the title
+   row at every width. Never hidden; on a phone it drops under the title only
+   when the two do not fit on one line. */
+.lib-surface.lib-surface.lib-surface.lib-surface .dgh-hero .dgh-action {
+  display: block;
+  flex: 0 0 auto;
+  max-width: 100%;
+  margin: 0 0 0 auto;
+}
+.lib-surface.lib-surface.lib-surface.lib-surface .dgh-hero .dgh-action .btn {
+  width: auto;
+  height: 36px;
+  min-height: 36px;
+  padding: 0 16px 0 12px;
+  color: var(--bg-1);
+  background: var(--t0);
+  border: 1px solid var(--t0);
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.lib-surface.lib-surface.lib-surface.lib-surface .dgh-hero .dgh-action .btn:hover {
+  color: var(--bg-1);
+  background: var(--t1);
+  border-color: var(--t1);
+}
+.lib-surface.lib-surface.lib-surface.lib-surface .dgh-hero .dgh-action .btn:focus-visible {
+  outline: 2px solid var(--focus-ink);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+
+/* The Icons / Emoji tablist and its status sit in the aside, at the end of
+   the row (or under the title on a phone). */
+.lib-surface.lib-surface.lib-surface.lib-surface .dgh-hero .dgh-aside {
+  position: static;
+  flex: 0 0 auto;
+  flex-direction: row;
+  align-items: center;
+  align-self: center;
+  gap: 8px;
+  width: auto;
+}
+@media (max-width: 767px) {
+  .lib-surface.lib-surface.lib-surface.lib-surface .dgh-hero .dgh-aside {
+    flex: 1 1 100%;
+  }
+}
+
+/* The tabs were drawn in light-on-dark. On the flat band they take the
+   theme's own text and line tokens; the selected one is the ink pill. */
+.lib-surface.lib-surface.lib-surface.lib-surface .dgh-hero .lib-switch-btn {
+  color: var(--t1);
+  background: transparent;
+  border-color: var(--border);
+}
+.lib-surface.lib-surface.lib-surface.lib-surface .dgh-hero .lib-switch-btn > svg {
+  color: currentColor;
+}
+@media (hover: hover) {
+  .lib-surface.lib-surface.lib-surface.lib-surface .dgh-hero .lib-switch-btn:hover {
+    color: var(--t0);
+    background: var(--hvr);
+    border-color: var(--edge);
+  }
+}
+.lib-surface.lib-surface.lib-surface.lib-surface .dgh-hero .lib-switch-btn.is-active,
+.lib-surface.lib-surface.lib-surface.lib-surface .dgh-hero .lib-switch-btn.is-active > svg {
+  color: var(--bg-1);
+}
+.lib-surface.lib-surface.lib-surface.lib-surface .dgh-hero .lib-switch-btn.is-active {
+  background: var(--t0);
+  border-color: var(--t0);
+}
+.lib-surface.lib-surface.lib-surface.lib-surface .dgh-hero .lib-switch[data-slide]::before {
+  border-color: var(--t0);
+  background: var(--t0);
+}
+.lib-surface.lib-surface.lib-surface.lib-surface .dgh-hero .lib-switch[data-slide] .lib-switch-btn.is-active {
+  background: transparent;
+  border-color: transparent;
+}
+/* The connection pill and keyboard hint beside the tabs. */
+.lib-surface.lib-surface.lib-surface.lib-surface .dgh-hero .lib-head-status,
+.lib-surface.lib-surface.lib-surface.lib-surface .dgh-hero .lib-head-status * {
+  color: var(--t2);
+}
+
+/* ── Masthead and toolbar as ONE band ───────────────────────────────────────
+   The title row and the tools under it were two stacked cards, each with its own
+   edge. They now share one surface: the masthead loses its bottom radius and
+   border, the toolbar its top radius, and a single hairline divides the two rows.
+   Only where the toolbar follows the masthead (Palette, Gradient, Icons). While the
+   phone peek holds the toolbar's place its spacer sits between the two, so the
+   rule matches the spacer too, or the masthead's 12px margin comes back. */
+.lib-surface.lib-surface.lib-surface.lib-surface .dgh-hero.dgh-hero:has(+ .lbry-toolbar),
+.lib-surface.lib-surface.lib-surface.lib-surface .dgh-hero.dgh-hero:has(+ .lbry-toolbar-spacer),
+.lib-surface.lib-surface.lib-surface.lib-surface .dgh-hero.dgh-hero:has(~ [role="tabpanel"]:not([hidden]) .ig-toolbar) {
+  margin-bottom: 0;
+  border-color: transparent;
+  border-bottom: 0;
+  border-radius: 16px 16px 0 0;
+}
+.lib-surface.lib-surface.lib-surface.lib-surface .dgh-hero + .lbry-toolbar,
+.lib-surface.lib-surface.lib-surface.lib-surface .dgh-hero ~ [role="tabpanel"] .ig-band:not([data-stuck="true"]) .ig-toolbar.lbry-toolbar {
+  background: var(--card);
+  border: 0;
+  border-radius: var(--radius-pill);
+  box-shadow: inset 0 1px 0 var(--border);
+}
+@media (min-width: 641px) {
+  .iel-page.lib-surface .dgh-hero ~ [role="tabpanel"] .ig-band:not([data-stuck="true"]) { padding-top: 0; }
+}

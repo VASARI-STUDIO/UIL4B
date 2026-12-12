@@ -298,6 +298,7 @@ export default function PaletteGalleryGrid({ toast, onPick, onCompare, selectedI
               onOpen={() => setPreviewAt(i)}
               liked={likes.has(p.id)}
               onLike={() => toggleLike(p.id)}
+              feature={i === 0 && palettes.length >= 3}
             />
           ))}
         </VptGrid>

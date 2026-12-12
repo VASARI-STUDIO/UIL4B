@@ -478,8 +478,13 @@ for (const variant of VARIANTS) {
       // Only the spinner is dimmed. The words and the button are not.
       expect(await effectiveOpacity(slow.locator('p')), 'the slow line is dimmed along with the spinner').toBe(1)
       expect(await effectiveOpacity(again), 'Try again is dimmed along with the spinner').toBe(1)
-      expect(Number(await loading.locator('.fg-loader').evaluate((el) => getComputedStyle(el).opacity)),
-        'the spinner is no longer dimmed').toBeLessThan(1)
+      // The route spinner is gone: a static heading skeleton stands in, hidden from
+      // assistive tech, and the page says it is busy.
+      await expect(loading.locator('.fg-loader'), 'the route spinner is gone').toHaveCount(0)
+      await expect(loading).toHaveAttribute('aria-busy', 'true')
+      await expect(loading.locator('.page-loading-skel')).toHaveAttribute('aria-hidden', 'true')
+      expect(await loading.locator('.page-loading-skel > i').first().evaluate((el) => getComputedStyle(el).animationName),
+        'the skeleton is static, with no shimmer').toBe('none')
       expect(await contrastOf(slow.locator('p')), 'the slow line is under 4.5:1').toBeGreaterThanOrEqual(4.5)
       expect(await contrastOf(again), 'Try again is under 4.5:1').toBeGreaterThanOrEqual(4.5)
 

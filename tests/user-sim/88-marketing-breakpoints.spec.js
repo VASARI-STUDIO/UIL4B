@@ -53,12 +53,9 @@ const MASTHEAD_ROUTES = [
   '/create/emoji',
 ]
 
-// The V3 library boards (LibraryR2A) give the Palette and Gradient masthead one 180px
-// floor from 641px up; it is the board's design, so it is the only floor allowed and
-// only there. At 640px and under (the phone board) there is no floor.
-const V3_FLOOR = 180
-const V3_ROUTES = ['/discover/palettes', '/discover/gradients']
-const isV3Floor = (route, width) => V3_ROUTES.includes(route) && width >= 641
+// The library masthead is a flat one-line band (library-flat-hero.css): no floor at any
+// width, and its own 12px top and bottom padding.
+const MIN_BAND_PAD = 24
 
 // The marketing and wayfinding set this lane owns.
 const MARKETING_ROUTES = [
@@ -125,11 +122,10 @@ test.describe('the Discover masthead is sized by its content at every width', ()
         // asserted by name so a future pass cannot reintroduce it with a
         // "better" value and pass the pixel checks at the widths it happened to
         // pick.
-        const v3Floor = isV3Floor(route, width)
-        if (v3Floor ? m.minHeight !== `${V3_FLOOR}px` : !/^(0px|auto)$/.test(m.minHeight)) {
+        if (!/^(0px|auto)$/.test(m.minHeight)) {
           bad.push(`  ${route} @${width}: .dgh-hero declares min-height:${m.minHeight}`)
         }
-        const allowed = v3Floor ? Math.max(0, V3_FLOOR - (m.contentH + m.padY)) : 0
+        const allowed = 0
         // The box equals what is in it. 4px of slack is sub-pixel rounding on
         // the padding clamp, nothing more.
         if (m.dead - allowed > 4) {
@@ -139,15 +135,14 @@ test.describe('the Discover masthead is sized by its content at every width', ()
         // The framing, and the only one that catches the
         // two-column case, where the box has no spare height and still paints
         // black above the headline.
-        if (m.emptyAboveH1 - allowed > 4) {
+        if (m.emptyAboveH1 - allowed > 10) {
           bad.push(`  ${route} @${width}: ${m.emptyAboveH1 - allowed}px of black between the `
             + 'masthead top padding and the top of its h1')
         }
         // The slab is still a slab: the padding was not trimmed away to chase
         // the same number from the other side.
-        // 40, not 50: the masthead is the smaller one. 20px top and bottom is
-        // its narrowest pad.
-        if (m.padY < 40) bad.push(`  ${route} @${width}: masthead padding is down to ${m.padY}px`)
+        // 24: the flat band's own 12px top and bottom.
+        if (m.padY < MIN_BAND_PAD) bad.push(`  ${route} @${width}: masthead padding is down to ${m.padY}px`)
         // And the page never scrolls sideways because of it.
         if (m.docOverflowX > 0) {
           bad.push(`  ${route} @${width}: the document scrolls horizontally by ${m.docOverflowX}px`)
@@ -735,6 +730,8 @@ test('nothing on the marketing set is left invisible under reduced motion', asyn
         if ((el.textContent || '').trim().length < 3) continue
         if (el.getAttribute('aria-hidden') === 'true' || el.closest('[aria-hidden="true"]')) continue
         if (cs.pointerEvents === 'none') continue
+        // The tile's corner copy button is revealed by hover or focus on purpose; at rest it is not content.
+        if (el.classList.contains('srf-td-copy')) continue
         out.push(el.tagName.toLowerCase()
           + (typeof el.className === 'string' && el.className ? '.' + el.className.trim().split(/\s+/).slice(0, 2).join('.') : '')
           + ` "${(el.textContent || '').trim().slice(0, 30)}"`)

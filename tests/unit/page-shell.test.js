@@ -21,7 +21,9 @@ import { PAGE_DESCRIPTIONS, PAGE_TITLES } from '../../src/data/routeMetaGated.js
 import { pageName } from '../../src/data/routeMetaMap.js'
 import { prerenderRoutes } from '../../scripts/route-matrix.mjs'
 import { HOME_SHELL_ROUTES } from '../../scripts/home-shell.mjs'
+import { SHELL_COPY, toolSlugFor } from '../../scripts/shell-copy.mjs'
 import { renderGuideBodies } from '../../scripts/guide-html.mjs'
+import { COMPARE, compareSlugFor } from '../../scripts/compare-copy.mjs'
 import { articleFor, articleJsonLd } from '../../scripts/route-schema.mjs'
 import {
   applyPageShell, assertPageShellApplied, guideFor, shellContentFor, stripForShell, wantsPageShell,
@@ -74,10 +76,26 @@ for (const route of routes) {
 test('non-guide routes take their words from the route table', () => {
   for (const route of routes.filter((r) => !guideFor(r))) {
     const { h1, intro, prose } = shellContentFor(route, bodies)
-    assert.equal(h1, pageName(PAGE_TITLES[route]), `${route} h1`)
+    // A route with a row in scripts/shell-copy.mjs says the page's own h1 (and its
+    // fixed intro, where it has one); every other route keeps the title-derived
+    // name and the meta description.
+    // Intended change (d6cce201a): a comparison page says its own h1 and opener
+    // (scripts/compare-copy.mjs), not the search title, and carries its table.
+    const cmp = COMPARE[compareSlugFor(route)]
+    if (cmp) {
+      assert.equal(h1, cmp.h1, `${route} h1`)
+      assert.equal(intro, cmp.opener, `${route} intro`)
+      assert.match(prose, /<h2>The difference at a glance<\/h2>/, `${route} carries its comparison`)
+      continue
+    }
+    const own = SHELL_COPY[route]
+    assert.equal(h1, own ? own.h1 : pageName(PAGE_TITLES[route]), `${route} h1`)
     assert.ok(PAGE_DESCRIPTIONS[route], `${route} has a description of its own`)
-    assert.equal(intro, PAGE_DESCRIPTIONS[route], `${route} intro`)
-    assert.equal(prose, '', `${route} has no guide text`)
+    assert.equal(intro, own?.intro ?? PAGE_DESCRIPTIONS[route], `${route} intro`)
+    // Intended change (80a877779): a tool route's shell now carries its About and
+    // Questions text; every other non-guide route still carries none.
+    if (toolSlugFor(route)) assert.match(prose, /<h2>About the /, `${route} carries its tool text`)
+    else assert.equal(prose, '', `${route} has no guide text`)
   }
 })
 

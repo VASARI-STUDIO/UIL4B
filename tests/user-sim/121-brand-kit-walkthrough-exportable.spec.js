@@ -29,7 +29,7 @@ async function walk(page) {
   await go(page, '/create/palette')
   if (!(await rail(page).count())) {
     await page.getByRole('button', { name: 'Create', exact: true }).click()
-    await page.locator('.pnav-editorial-cta').click()
+    await page.locator('#pnav-mega .mx-foot button').click()
   }
   await expect(rail(page)).toBeVisible()
   await expect(page.locator('.plb-col')).toHaveCount(5)

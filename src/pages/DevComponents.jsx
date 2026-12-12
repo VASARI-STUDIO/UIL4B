@@ -208,7 +208,7 @@ function Feedback({ toast }) {
       <Family name="Chips" note="The segmented tray, one choice and many. As on a phone toolbar, the tray never wraps: it scrolls sideways.">
         <ToolbarModeContext.Provider value="expand">
           <div className="lib-surface dcs-wide"><div className="lbry-toolbar-quick dcs-quick"><LibraryFilterGroup label="Filter by mood" value={kind} onChange={setKind} options={MOODS} /></div></div>
-          <div className="lib-surface dcs-wide"><div className="lbry-toolbar-quick dcs-quick"><LibraryFilterGroup label="Filter by mood, several" value={multi} onChange={setMulti} options={MOODS} multiSelect hint="Shift-click to pick more than one" /></div></div>
+          <div className="lib-surface dcs-wide"><div className="lbry-toolbar-quick dcs-quick"><LibraryFilterGroup label="Filter by mood, several" value={multi} onChange={setMulti} options={MOODS} multiSelect /></div></div>
         </ToolbarModeContext.Provider>
         <Cell state="badge"><span className="soon-badge">Soon</span></Cell>
       </Family>

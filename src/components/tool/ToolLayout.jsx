@@ -35,6 +35,7 @@ import useSlideIndicator from '../../hooks/useSlideIndicator'
 import { requestFeedbackDialog } from '../../utils/errorReport'
 import { lockScroll } from '../../utils/scrollLock'
 import { snapToTarget, stepFromKey } from '../../utils/sliderKeys'
+import { installTipClamp } from '../../utils/tipClamp'
 import ToolIcon from './ToolIcon'
 import MenuSelect from './MenuSelect'
 import { useCloseOnBack } from '../../hooks/useCloseOnBack'
@@ -156,6 +157,8 @@ export function ToolLayout({
     root.classList.add('has-tool-dock')
     return () => root.classList.remove('has-tool-dock')
   }, [dockShown])
+  // Visible tooltips on icon-only controls stay inside the screen and clear of the dock.
+  useEffect(() => installTipClamp(), [])
   // While the keyboard is up, its height is published as --tl-kb-inset on the
   // root, so a sheet can ride on the keyboard instead of sitting behind it.
   useEffect(() => {
@@ -534,6 +537,19 @@ export function ToolButton({
   const buttonProps = As === 'button' ? { type: 'button', ...props } : props
   // A label that collapses to its icon on a phone leaves a tooltip behind.
   if (collapse && buttonProps.title == null && typeof children === 'string') buttonProps.title = children
+  // The label is display:none on a phone, so the button keeps its name as an aria-label (it matches the visible text).
+  if (collapse && !buttonProps['aria-label'] && !buttonProps['aria-labelledby'] && typeof children === 'string' && children) buttonProps['aria-label'] = children
+  // An icon-only control (or a label that collapses) shows its name in a visible
+  // tooltip on hover and keyboard focus; the native title would double it.
+  if ((variant === 'square' || collapse) && !buttonProps['data-tip']) {
+    // A disabled control shows its reason (its title), an enabled one its action (its label); aria-label is left as is.
+    const off = buttonProps.disabled || buttonProps['aria-disabled'] === true || buttonProps['aria-disabled'] === 'true'
+    const tip = off ? (buttonProps.title || buttonProps['aria-label']) : (buttonProps['aria-label'] || buttonProps.title)
+    if (typeof tip === 'string' && tip) {
+      buttonProps['data-tip'] = tip
+      delete buttonProps.title
+    }
+  }
   return (
     <As className={cx('tl-btn', `tl-btn--${variant}`, className)} {...buttonProps}>
       {icon && <ToolIcon name={icon} size={iconSize} className="tl-btn-ico" />}

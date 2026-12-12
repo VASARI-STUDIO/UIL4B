@@ -19,7 +19,7 @@
 .tsc-page .tsk-ln { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 52px; column-gap: 12px; align-items: baseline; }
 .tsc-page .tsk-ln > * { min-width: 0; }
 .tsc-page .tsk-pt { margin: 0; text-wrap: balance; overflow-wrap: anywhere; }
-.tsc-page .tsk-tag { justify-self: end; font-family: var(--mono); font-size: 12px; line-height: 16px; color: var(--k-quiet); transition: color 150ms ease; }
+.tsc-page .tsk-tag { justify-self: end; font-family: var(--mono); font-size: 13px; line-height: 16px; color: var(--k-note); transition: color 150ms ease; }
 .tsc-page .tsk-hdr .tsk-tag { color: var(--k-asphalt); }
 .tsc-page .tsk-ln.is-lit .tsk-tag { color: var(--k-asphalt); font-weight: 600; }
 .tsc-page .tsk-kb { position: absolute; left: -32px; top: 0; height: 1lh; display: flex; align-items: center; opacity: 0; transform: scaleX(.6); transform-origin: left center; pointer-events: none; transition: opacity 200ms cubic-bezier(.23, 1, .32, 1), transform 200ms cubic-bezier(.23, 1, .32, 1); }

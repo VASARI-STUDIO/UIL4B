@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, Suspense } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, Suspense } from 'react'
 import { Routes, Route, Navigate, useLocation, useNavigate, useNavigationType } from 'react-router-dom'
 import PillNav from './components/PillNav'
 import Toast from './components/Toast'
@@ -109,6 +109,8 @@ const ButtonLibrary = lazy(() => import('./pages/ButtonLibrary'))
 // chromeless (SurfaceIndex mounts its own nav); its articles are not, the same
 // way /discover is chromeless and /discover/palettes is not.
 const LearnArticle = lazy(() => import('./pages/LearnArticle'))
+// A comparison page (/compare/coolors, /compare/guideit), inside the app shell like a Learn article.
+const Compare = lazy(() => import('./pages/Compare'))
 // One icon in every style it comes in. A param route inside the app shell, so it is not prerendered.
 const IconStyleSpecimen = lazy(() => import('./pages/IconStyleSpecimen'))
 const NotFound = lazy(() => import('./pages/NotFound'))
@@ -242,6 +244,8 @@ function AppInner({ toast }) {
   // `data-view` lets the stylesheet drop the nav's height from the offsets that
   // clear it (global.css, beside .app-shell).
   const fullScreen = wantsFullView(location.pathname, location.search) && (authLoading || isAdminEmail(authUser?.email))
+  // True while a lazy page is still downloading (RouteLoading reports it); the footer waits.
+  const [routePending, setRoutePending] = useState(false)
   useLayoutEffect(() => {
     const root = document.documentElement
     if (fullScreen) root.dataset.view = 'full'
@@ -588,7 +592,7 @@ function AppInner({ toast }) {
 
       <main className={fullScreen ? 'app-page app-page--full' : 'app-page'} id="main" tabIndex={-1} key={location.pathname}>
         <RouteErrorBoundary resetKey={location.pathname}>
-          <Suspense fallback={<RouteLoading />}>
+          <Suspense fallback={<RouteLoading onPending={setRoutePending} />}>
             <Routes location={location}>
               {/* Every retired URL → its live replacement, rendered from the one
                   table in src/data/legacyRoutes.js that also generates
@@ -627,6 +631,7 @@ function AppInner({ toast }) {
                   LearnArticle rather than matching here, so /learn/nonsense is a
                   real 404 instead of a 200 with the landing page's content. */}
               <Route path="/learn/:slug" element={<LearnArticle />} />
+              <Route path="/compare/:slug" element={<Compare />} />
               <Route path="/create/icons/:name/styles" element={<IconStyleSpecimen />} />
 
               {/* Account, billing, legal and system pages — rendered inside the
@@ -690,7 +695,10 @@ function AppInner({ toast }) {
         </RouteErrorBoundary>
       </main>
 
-      {!fullScreen && <SpectrumFooter inApp={!footerClosesSale(location.pathname)} theme={footerTheme(location.pathname)} />}
+      {/* Held back while the route's page is still loading: the footer used to
+          sit under the loading skeleton and jump down when the page landed
+          (CLS 0.465 on /create/emoji, 0.305 on /checkout). */}
+      {!fullScreen && !routePending && <SpectrumFooter inApp={!footerClosesSale(location.pathname)} theme={footerTheme(location.pathname)} />}
       <GoogleOneTap />
     </div>
   )

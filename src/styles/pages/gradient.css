@@ -1685,3 +1685,53 @@
 @media (min-width:768px) and (max-width:1279px) and (pointer:coarse) {
   .grd .grd-geometry-bar .grd-geo { min-height: 126px; }
 }
+
+/* The phone dock: Copy CSS is the action, Save or share the icon beside it. */
+@media (max-width: 767px) {
+  .grd .tl-dock { gap: 8px; }
+  .grd .tl-dock .grd-dock-save { flex: 0 0 44px; width: 44px; height: 44px; min-height: 44px; border-radius: 999px; }
+  .grd .tl-dock .grd-dock-copy { flex: 1 1 auto; }
+}
+
+/* ── Icon-only controls: a visible name on hover and keyboard focus ───────── */
+.grd .grd-iconbtn[data-tip] { position: relative; }
+.grd .grd-iconbtn[data-tip]::after {
+  content: attr(data-tip);
+  position: absolute;
+  top: 50%;
+  right: calc(100% + 6px);
+  /* Clamped inside the screen and above the dock by utils/tipClamp.js. */
+  transform: translate(var(--tip-dx, 0px), calc(-50% + var(--tip-dy, 0px)));
+  z-index: 5;
+  padding: 5px 9px;
+  border-radius: inherit;
+  background: var(--v3-ink, #1a1a1a);
+  color: var(--v3-on-ink, #fff);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.2;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 150ms ease;
+}
+.grd .grd-iconbtn[data-tip]:focus-visible::after { opacity: 1; }
+@media (hover: hover) {
+  .grd .grd-iconbtn[data-tip]:hover::after { opacity: 1; }
+}
+
+/* One legend for every lock on the page. */
+.grd .grd-lock-legend {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 8px 0 0;
+  font-size: var(--fs-caption);
+  line-height: 1.4;
+  color: var(--tl-dim);
+}
+
+/* The stops card ends above the dock and the tab bar under it, not behind them. */
+@media (max-width: 767px) {
+  .grd.tl--docked .tl-body { padding-bottom: calc(var(--tl-dock-h) + var(--tool-dock-bottom) + 16px); }
+}

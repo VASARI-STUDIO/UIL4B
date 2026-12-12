@@ -54,6 +54,8 @@
 .srf .srf-today + .srf-sec { margin-top: 64px; }
 .srf .srf-h2 { max-width: 30ch; font-family: var(--display); font-size:clamp(32px,3.33vw,calc(48px * var(--ws-t,1))); font-weight: 600; letter-spacing: -.04em; line-height: 1.02; color: var(--srf-ink); text-wrap: balance; }
 .srf .srf-h2--q { font-weight: 500; color: var(--srf-sec); }
+/* Discover's second heading: ink at about 28px, so it labels the grid and does not rival the title (audit DS1). */
+.srf .srf-h2--lib { font-size: calc(28px * var(--ws-t,1)); font-weight: 600; letter-spacing: -.03em; line-height: 1.15; color: var(--srf-ink); }
 .srf .srf-lede { margin-top: 16px; max-width: 52ch; font-size:calc(15px * var(--ws-t,1)); line-height: 1.5; color: var(--srf-sec); }
 .srf .srf-after { margin-top: 32px; }
 
@@ -126,6 +128,22 @@
 /* ── Today: four items on Discover, two guides on Learn ───────────────────── */
 .srf .srf-td { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; margin-top: 24px; align-items: start; }
 .srf .srf-door--today { border-radius: 16px; }
+/* Copy from the tile (audit DS2). Over the plate's top-left, so the tile keeps its size; a mouse sees it on
+   hover and focus, touch and pen always see it, at 44px. The stretched Open link sits under it. */
+.srf .srf-td-copy { position: absolute; top: 8px; left: 8px; z-index: 4; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 32px; min-height: 32px; padding: 0 8px; border: 0; border-radius: 999px; background: rgba(6, 6, 7, .72); color: #EFEEEA; font: inherit; font-size: calc(13px * var(--ws-t,1)); font-weight: 560; line-height: 1; cursor: pointer; transition: opacity 150ms ease, background-color 150ms ease, transform 120ms var(--srf-ease); }
+.srf .srf-td-copy::after { content: ''; position: absolute; inset: -6px; }
+.srf .srf-td-copy:active { transform: scale(.97); }
+.srf .srf-td-copy:focus-visible { outline: 2px solid #EFEEEA; outline-offset: 2px; box-shadow: 0 0 0 4px #060607; }
+.srf .srf-td-copy.is-copied { background: rgba(6, 6, 7, .9); }
+.srf .srf-td-copy-label { display: none; white-space: nowrap; }
+.srf .srf-td-copy.is-copied .srf-td-copy-label { display: inline; }
+@media (hover: hover) and (pointer: fine) {
+  .srf .srf-td-copy { opacity: 0; }
+  .srf .srf-door--today:hover .srf-td-copy, .srf .srf-td-copy:focus-visible, .srf .srf-td-copy.is-copied { opacity: 1; }
+  .srf .srf-td-copy:hover { background: rgba(6, 6, 7, .9); }
+  .srf .srf-td-copy:hover .srf-td-copy-label, .srf .srf-td-copy:focus-visible .srf-td-copy-label { display: inline; }
+}
+html[data-reduced-motion="true"] .srf .srf-td-copy { transition: none; }
 .srf .srf-door--today .srf-plate { height: auto; aspect-ratio: 4 / 3; }
 .srf .srf-door--today .srf-door-t::after { border-radius: 16px; }
 .srf .srf-td-n { display: block; margin-top: 12px; font-size:calc(15px * var(--ws-t,1)); font-weight: 500; line-height: 1.4; color: var(--srf-ink); }

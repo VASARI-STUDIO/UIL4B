@@ -82,7 +82,7 @@ test.describe('public UI quality release', () => {
 
     const menuButton = page.locator('.pnav-mobile')
     await menuButton.click()
-    await expect(page.getByRole('dialog', { name: 'Menu' })).toBeVisible()
+    await expect(page.getByRole('dialog', { name: /Create|Discover|Learn/ })).toBeVisible()
     await page.keyboard.press('Escape')
     await expect(menuButton).toBeFocused()
 

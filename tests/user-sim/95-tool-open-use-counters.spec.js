@@ -46,7 +46,7 @@ test('on a phone the first press of the dock button counts one use', async ({ br
   await expect.poll(async () => (await counts(page)).opens.gradient).toBe(1)
   expect((await counts(page)).used.gradient, 'arriving is not using').toBeUndefined()
 
-  const dockButton = page.locator('[data-tl-dock] button')
+  const dockButton = page.locator('[data-tl-dock] .grd-dock-copy')
   await expect(dockButton, 'the primary is in the dock on a phone').toBeVisible()
   await dockButton.tap()
   await expect.poll(async () => (await counts(page)).used.gradient).toBe(1)

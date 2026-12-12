@@ -1,65 +1,44 @@
-// Mega menu polish: the phone menu button and tab bar, the "selected" looks,
-// the Learn read times, the Discover pane's suggested gallery, and the brand kit
-// card staying out from under an open menu.
+// Mega menu polish, for the "Index and stage" menu (SPEC.md, 06_mega_menu): the phone menu button and tab
+// bar, the "selected" looks, the tablet drawer, the Learn guides, the Discover stage's suggested gallery,
+// and the brand kit card staying out from under an open menu.
 //
 // What this pins:
 //
 //   Phone (390)
-//     · "Open menu" is drawn 36 x 36 and its hit area is at least 44 x 44.
-//     · Nothing shows through the tab bar: its fill is solid with no backdrop
-//       filter, and the menu sheet ends where the bar begins.
-//     · With the sheet open only the open section's tab reads as selected, and
-//       signed out on a tool page the You tab rests.
+//     · "Open menu" is drawn 44 x 44 and every point of it answers.
+//     · The tab bar's fill is solid with no backdrop filter, and the sheet covers it (SPEC.md:93).
+//     · With the sheet open only the open section's tab reads as selected; signed out on a tool page the
+//       You tab rests.
+//     · At the end of its scroll, the Alt Text row and the sheet's last row clear the sheet's foot.
+//     · The tab for the open section carries aria-current; Learn has no tab, so the route's tab stands.
 //
-//   Desktop menus (768, 1440)
-//     · Opening the Create menu from a page that is not Palette draws no row as
-//       selected.
-//     · Learn (1440, 1024, both themes): every guide appears once, each read time
-//       is whole ("6 min"), and the foot link reads "See all guides".
-//     · Discover: a suggested gallery sits under the library counts. It follows
-//       the recent tools in storage, links a live gallery (never the retired
-//       prompt library), is a 44px target and opens a real page.
-//     · The phone sheet's Discover panel carries the same suggestion.
-//     · At 768 the Create menu's "3D Model Converter" name is whole beside its Beta
-//       badge: not clipped, and ending before the badge.
+//   Tablet (768): the sheet is a 520px right-hand drawer with a scrim (SPEC.md:93, :146).
+//   Desktop menus (1024, 1440)
+//     · Opening Create from a page that is not Palette marks no row as the current page (and on Palette
+//       one is, so the check can fail).
+//     · "3D Model Converter" is whole beside its Beta tag at 1024, 1440 and in the 768 drawer.
+//     · Learn: every guide is listed once, pointing at one shows a whole read time on the stage, and the
+//       foot link reads "See all guides".
+//     · Discover: the idle stage suggests a gallery that follows the recent tools in storage, never the
+//       retired prompt library, a 36px target that opens a real page, in the keyboard ring.
 //
-//   Phone sheet, scrolled (390 x 844)
-//     · At the end of its scroll, the Alt Text row and the sheet's last row are
-//       wholly above the tab bar.
-//     · The tab for the open section (Create, Discover) carries aria-current;
-//       Learn has no tab, so the route's tab stands; closed, the route's tab
-//       returns.
-//
-//   Brand kit card
-//     · A list box and the Create mega menu each hide the card while open, and it
-//       returns when they close.
+//   Brand kit card: a list box and the Create menu each hide it while open, and it returns when they close.
 //
 // MUTATIONS (each should fail the named tests, then be put back):
 //   · Make `.pnav-tabs` background `rgba(var(--page-rgb),.94)`: "tab bar is solid" fails.
-//   · Delete `.pnav-mobile::after` in the max-width:767px block of global.css:
-//     "Open menu hit area" fails.
-//   · Put the 768 band back to `gap:10px;padding-inline:8px` for Create rows and
-//     `padding-inline:6px` on the badge (global.css, max-width:900px): "3D Model
-//     Converter is not truncated" fails.
-//   · Drop `sheetSection` from the `current` line in PhoneTabBar.jsx: "with the
-//     sheet open the tab for its section is current" fails.
-//   · Change `.pnav-sheet` `bottom` to `0` (global.css): "scrolled to its end,
-//     every sheet row clears the tab bar" and "the sheet ends above it" fail.
-//   · Change `.pnav-tool-mins` to `width:2ch;overflow:hidden`: "Learn read times"
-//     fails.
-//   · Remove a pair from GALLERY_FOR_TOOL in discoverRecommendation.js: the
-//     matching "suggestion follows recent tools" case fails.
-//   · Drop `[role="menu"]`, `[role="listbox"]` or `.pnav-menu` from
-//     OPEN_OVERLAY_SELECTOR: "brand kit card" fails for the matching opener.
-import fs from 'node:fs'
-import path from 'node:path'
+//   · Delete `.pnav-mobile::after` in the max-width:767px block of global.css: "Open menu" fails.
+//   · Drop `sheetSection` from the `current` line in PhoneTabBar.jsx: "with the sheet open the tab for its
+//     section is current" fails.
+//   · Delete the `@media(min-width:600px) and (max-width:899px)` drawer rule in menu-stage.css: "the 768
+//     drawer" fails.
+//   · Remove a pair from GALLERY_FOR_TOOL in discoverRecommendation.js: the matching "follows recent tools"
+//     case fails.
+//   · Drop `[role="menu"]`, `[role="listbox"]` or `.pnav-menu` from OPEN_OVERLAY_SELECTOR: "brand kit card"
+//     fails for the matching opener.
 import { test, expect } from './base.js'
 import { go, watch } from './helpers.js'
 import { LEARN_ARTICLES } from '../../src/data/learnIndex.js'
 import { DISCOVER_GROUPS } from '../../src/data/toolTree.js'
-
-const SHOTS = path.join(process.cwd(), '.claude', 'scratch', 'megamenu1')
-fs.mkdirSync(SHOTS, { recursive: true })
 
 const PHONE = { name: '390 touch', tag: '390', width: 390, height: 844, touch: true }
 const TABLET = { name: '768 touch', tag: '768', width: 768, height: 1024, touch: true }
@@ -67,6 +46,12 @@ const LAPTOP = { name: '1024 mouse', tag: '1024', width: 1024, height: 800, touc
 const DESKTOP = { name: '1440 mouse', tag: '1440', width: 1440, height: 900, touch: false }
 const THEMES = ['light', 'dark']
 const RECENT_KEY = 'vs-recent-tools'
+
+// A server-rendered control does nothing until React has attached to it; a React-bound prop is the signal.
+const hydrated = (page, selector) => page.waitForFunction((sel) => {
+  const el = document.querySelector(sel)
+  return !!el && Object.keys(el).some((key) => key.startsWith('__reactProps$'))
+}, selector)
 
 async function openPage(browser, size, theme, url, recent) {
   const ctx = await browser.newContext({
@@ -84,25 +69,51 @@ async function openPage(browser, size, theme, url, recent) {
   }, [theme, RECENT_KEY, recent || null])
   await go(page, url)
   await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
+  await hydrated(page, size.width < 768 ? '.pnav-tab' : size.width < 900 ? '.pnav-mobile' : '.pnav-trigger')
   return { ctx, page }
 }
-
-// Viewport only: a full-page capture in a touch context resizes the viewport.
-const shot = (page, name) => page.screenshot({ path: path.join(SHOTS, `${name}.png`) })
 
 const alpha = (css) => {
   const m = /\/\s*([\d.]+)\s*\)/.exec(css) || /rgba\([^)]*,\s*([\d.]+)\)/.exec(css)
   return m ? Number(m[1]) : 1
 }
 
+// The panel's own entrance is over (its box has held still for five frames) before anything is read from
+// it. Waiting on getAnimations() hangs here: the menu keeps looping animations that never finish.
+const settle = (page, selector) => page.locator(selector).evaluate((el) => new Promise((resolve) => {
+  let last = ''
+  let still = 0
+  const tick = () => {
+    const r = el.getBoundingClientRect()
+    const now = `${r.x},${r.y},${r.width},${r.height}`
+    still = now === last ? still + 1 : 0
+    last = now
+    if (still >= 5) resolve(now)
+    else requestAnimationFrame(tick)
+  }
+  requestAnimationFrame(tick)
+}))
+
 async function openMenu(page, size, name) {
   const trigger = page.locator('.pnav-trigger', { hasText: name })
   if (size.touch) await trigger.tap()
   else await trigger.click()
   await expect(page.locator('#pnav-mega')).toBeVisible()
-  await expect(page.locator('#pnav-mega .pnav-tool').first()).toBeVisible()
-  // The panel's own entrance finishes before anything is read from it.
-  await page.waitForTimeout(450)
+  await expect(page.locator('#pnav-mega .mx-row').first()).toBeVisible()
+  await settle(page, '#pnav-mega')
+}
+
+const sheetOf = (page) => page.locator('.pnav-sheet')
+const seg = (page, name) => sheetOf(page).locator('.pnav-acc-trigger', { hasText: name })
+
+// Phone: a tab opens the sheet at its section. Tablet: the header's Menu button, then the segment.
+async function openSheet(page, size, section) {
+  if (size.width < 768) await page.locator('.pnav-tab', { hasText: section }).tap()
+  else { await page.locator('.pnav-mobile').tap(); await seg(page, section).tap() }
+  await expect(sheetOf(page)).toBeVisible()
+  await expect(seg(page, section)).toHaveAttribute('aria-pressed', 'true')
+  await expect(sheetOf(page).locator('.mx-sh-row').first()).toBeVisible()
+  await settle(page, '.pnav-sheet')
 }
 
 const readTabs = (page) => page.locator('.pnav-tab').evaluateAll((tabs) => tabs.map((el) => {
@@ -145,7 +156,7 @@ for (const theme of THEMES) {
       await ctx.close()
     })
 
-    test('tab bar is solid and the sheet ends above it', async ({ browser }) => {
+    test('tab bar is solid, and the sheet covers it', async ({ browser }) => {
       const { ctx, page } = await openPage(browser, PHONE, theme, '/discover')
       const paint = await page.locator('.pnav-tabs').evaluate((el) => {
         const cs = getComputedStyle(el)
@@ -153,22 +164,21 @@ for (const theme of THEMES) {
       })
       expect(alpha(paint.background), 'the bar\'s fill is solid').toBe(1)
       expect(paint.filter, 'the bar blurs nothing behind it').toBe('none')
-      await page.locator('.pnav-tab', { hasText: 'Create' }).tap()
-      await expect(page.locator('.pnav-sheet')).toBeVisible()
-      await page.waitForTimeout(450)
-      const sheet = await page.locator('.pnav-sheet').boundingBox()
+      await openSheet(page, PHONE, 'Create')
+      // SPEC.md:93: below 600px the sheet is full screen, so it sits over the tab bar (the old "sheet ends
+      // above the bar" is dropped on purpose). Nothing of the bar shows through or can be tapped.
+      const sheet = await sheetOf(page).boundingBox()
+      expect([sheet.x, sheet.y, sheet.width, sheet.height], 'the sheet is the whole screen').toEqual([0, 0, PHONE.width, PHONE.height])
       const bar = await page.locator('.pnav-tabs').boundingBox()
-      expect(sheet.y + sheet.height, 'no sheet text sits behind the bar').toBeLessThanOrEqual(bar.y + 0.5)
-      await shot(page, `sheet-over-tabs-390-${theme}`)
+      const top = await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.closest('.pnav-sheet') !== null, { x: bar.x + 20, y: bar.y + bar.height / 2 })
+      expect(top, 'a point on the tab bar lands on the sheet').toBe(true)
       await ctx.close()
     })
 
     test('with the sheet open only the open section\'s tab reads as selected', async ({ browser }) => {
       const { ctx, page } = await openPage(browser, PHONE, theme, '/projects')
       expect(selectedLabels(await readTabs(page)), 'POSITIVE CONTROL: the page\'s tab is drawn').toEqual(['Dashboard'])
-      await page.locator('.pnav-tab', { hasText: 'Create' }).tap()
-      await expect(page.locator('.pnav-sheet')).toBeVisible()
-      await page.waitForTimeout(450)
+      await openSheet(page, PHONE, 'Create')
       expect(selectedLabels(await readTabs(page))).toEqual(['Create'])
       await ctx.close()
     })
@@ -181,31 +191,36 @@ for (const theme of THEMES) {
       await ctx.close()
     })
 
-    test('scrolled to its end, every sheet row clears the tab bar', async ({ browser }) => {
+    test('scrolled to its end, every sheet row clears the sheet\'s foot', async ({ browser }) => {
       const { ctx, page } = await openPage(browser, PHONE, theme, '/discover')
-      await page.locator('.pnav-tab', { hasText: 'Create' }).tap()
-      await expect(page.locator('.pnav-sheet')).toBeVisible()
-      await page.waitForTimeout(450)
-      const barTop = (await page.locator('.pnav-tabs').boundingBox()).y
+      await openSheet(page, PHONE, 'Create')
+      const scroller = sheetOf(page).locator('.mx-sheet-scroll')
+      const area = async () => {
+        const r = await scroller.boundingBox()
+        return { top: r.y, bottom: r.y + r.height }
+      }
 
       // The deepest tool row, brought into view the way a person scrolls to it.
-      const altText = page.locator('.pnav-sheet .pnav-acc-link', { hasText: 'Alt Text' })
+      const altText = sheetOf(page).locator('.mx-sh-row', { hasText: 'Alt Text' })
       await altText.scrollIntoViewIfNeeded()
-      await page.waitForTimeout(150)
       const altBox = await altText.boundingBox()
-      expect(altBox.y + altBox.height, 'the Alt Text row is wholly above the bar').toBeLessThanOrEqual(barTop + 0.5)
+      expect(altBox.y + altBox.height, 'the Alt Text row is wholly inside the scroll area').toBeLessThanOrEqual((await area()).bottom + 0.5)
 
       // The very last row of the sheet, at the end of the scroll.
-      await page.locator('.pnav-sheet').evaluate((el) => { el.scrollTop = el.scrollHeight })
-      await page.waitForTimeout(150)
-      const end = await page.locator('.pnav-sheet').evaluate((el) => {
+      await scroller.evaluate((el) => { el.scrollTop = el.scrollHeight })
+      const end = await scroller.evaluate((el) => {
         const rows = [...el.querySelectorAll('a, button')].filter((r) => r.getClientRects().length > 0)
-        const last = rows[rows.length - 1].getBoundingClientRect()
-        return { bottom: last.bottom, atEnd: Math.abs(el.scrollTop + el.clientHeight - el.scrollHeight) <= 1 }
+        const foot = document.querySelector('.pnav-sheet .mx-sh-foot')
+        return {
+          bottom: rows[rows.length - 1].getBoundingClientRect().bottom,
+          footTop: foot ? foot.getBoundingClientRect().top : Infinity,
+          atEnd: Math.abs(el.scrollTop + el.clientHeight - el.scrollHeight) <= 1,
+          rows: rows.length,
+        }
       })
       expect(end.atEnd, 'POSITIVE CONTROL: the sheet is scrolled to its end').toBe(true)
-      expect(end.bottom, 'the last row is wholly above the bar').toBeLessThanOrEqual(barTop + 0.5)
-      await shot(page, `sheet-scrolled-to-end-390-${theme}`)
+      expect(end.rows, 'POSITIVE CONTROL: the sheet has many rows').toBeGreaterThan(10)
+      expect(end.bottom, 'the last row is wholly above the foot and inside the scroll area').toBeLessThanOrEqual(Math.min(end.footTop, (await area()).bottom) + 0.5)
       await ctx.close()
     })
 
@@ -214,25 +229,23 @@ for (const theme of THEMES) {
       const tab = (name) => page.locator('.pnav-tab', { hasText: name })
       await expect(tab('Dashboard'), 'POSITIVE CONTROL: the route\'s tab is current').toHaveAttribute('aria-current', 'page')
 
-      await tab('Create').tap()
-      await expect(page.locator('.pnav-sheet')).toBeVisible()
+      await openSheet(page, PHONE, 'Create')
       await expect(tab('Create')).toHaveAttribute('aria-current', 'page')
       await expect(tab('Dashboard')).not.toHaveAttribute('aria-current', 'page')
 
-      await page.locator('.pnav-acc-trigger', { hasText: 'Discover' }).tap()
+      await seg(page, 'Discover').tap()
       await expect(tab('Discover'), 'the current tab follows the section').toHaveAttribute('aria-current', 'page')
       await expect(tab('Create')).not.toHaveAttribute('aria-current', 'page')
 
       // Learn has no tab, so the route's own tab stands.
-      await page.locator('.pnav-acc-trigger', { hasText: 'Learn' }).tap()
+      await seg(page, 'Learn').tap()
       await expect(tab('Dashboard')).toHaveAttribute('aria-current', 'page')
       await expect(page.locator('.pnav-tab[aria-current="page"]')).toHaveCount(1)
 
-      await page.locator('.pnav-acc-trigger', { hasText: 'Create' }).tap()
+      await seg(page, 'Create').tap()
       await expect(tab('Create')).toHaveAttribute('aria-current', 'page')
-      await shot(page, `sheet-create-tab-current-390-${theme}`)
-      await page.getByRole('button', { name: 'Close menu' }).tap()
-      await expect(page.locator('.pnav-sheet')).toBeHidden()
+      await sheetOf(page).getByRole('button', { name: 'Close menu' }).tap()
+      await expect(sheetOf(page)).toBeHidden()
       await expect(tab('Dashboard'), 'closed, the route\'s tab is current again').toHaveAttribute('aria-current', 'page')
       await expect(tab('Create')).not.toHaveAttribute('aria-current', 'page')
       await ctx.close()
@@ -240,116 +253,134 @@ for (const theme of THEMES) {
   })
 }
 
-// ── The Create menu draws no row as selected ─────────────────────────────────
-for (const size of [TABLET, DESKTOP]) {
-  test(`opening Create from Discover selects no row, ${size.name}`, async ({ browser }) => {
-    const { ctx, page } = await openPage(browser, size, 'light', '/discover')
-    await openMenu(page, size, 'Create')
-    const rows = await page.locator('#pnav-mega .pnav-tool').evaluateAll((els) => els.map((el) => ({
-      id: el.getAttribute('data-row-id'),
-      tile: getComputedStyle(el).backgroundColor,
-      bar: getComputedStyle(el).boxShadow !== 'none',
-      current: el.getAttribute('aria-current'),
-    })))
-    expect(rows.map((r) => r.id), 'POSITIVE CONTROL: Palette is listed').toContain('palette')
-    for (const row of rows) {
-      expect(alpha(row.tile), `${row.id} has a tile`).toBe(0)
-      expect(row.bar, `${row.id} has the current-page bar`).toBe(false)
-      expect(row.current, `${row.id} is marked as the current page`).toBeNull()
-    }
-    await ctx.close()
-  })
-}
-
-// ── Create at 768: the longest tool name is whole beside its badge ───────────
-for (const theme of THEMES) {
-  test(`3D Model Converter is not truncated beside its Beta badge, 768, ${theme}`, async ({ browser }) => {
-    const { ctx, page } = await openPage(browser, TABLET, theme, '/discover')
-    await openMenu(page, TABLET, 'Create')
-    const row = page.locator('#pnav-mega .pnav-tool[data-row-id="3d-converter"]')
-    await expect(row).toBeVisible()
-    const m = await row.evaluate((el) => {
-      const nm = el.querySelector('.pnav-tool-nm')
-      const badge = el.querySelector('.beta-badge')
-      const r = el.getBoundingClientRect()
-      const n = nm.getBoundingClientRect()
-      const b = badge.getBoundingClientRect()
-      // The glyphs' own width, whatever the box does: a Range over the text.
-      const range = document.createRange()
-      range.selectNodeContents(nm)
-      return {
-        text: nm.textContent,
-        scrollWidth: nm.scrollWidth,
-        clientWidth: nm.clientWidth,
-        textRight: range.getBoundingClientRect().right,
-        badgeLeft: b.left,
-        badgeRight: b.right,
-        rowRight: r.right,
-        nameHeight: n.height,
-        nameLine: parseFloat(getComputedStyle(nm).lineHeight),
-      }
-    })
-    expect(m.text).toBe('3D Model Converter')
-    expect(m.scrollWidth, 'the name is not clipped (no ellipsis)').toBeLessThanOrEqual(m.clientWidth)
-    expect(m.textRight, 'the name ends before the badge begins').toBeLessThanOrEqual(m.badgeLeft)
-    expect(m.badgeRight, 'the badge stays inside its row').toBeLessThanOrEqual(m.rowRight)
-    expect(m.nameHeight, 'the name stays on one line').toBe(m.nameLine)
-    await shot(page, `create-3d-converter-768-${theme}`)
-    await ctx.close()
-  })
-}
-
-// ── Create on a tablet spans the screen less a 10px margin each side ─────────
-// MUTATION: delete the `@media(min-width:768px) and (max-width:979px){.pnav-menu{width:calc(100vw - 20px)}}`
-// rule in v3-shell.css and the 768 menu is 720px wide, not 748.
-test('the Create menu at 768 is the screen less 10px each side; at 1024 it is the screen less 24px each side', async ({ browser }) => {
-  const tablet = await openPage(browser, TABLET, 'light', '/discover')
-  await openMenu(tablet.page, TABLET, 'Create')
-  const a = await tablet.page.locator('#pnav-mega').boundingBox()
-  expect(Math.round(a.x), 'starts 10px from the left edge').toBe(10)
-  expect(Math.round(a.width), 'is the viewport less 20px').toBe(TABLET.width - 20)
-  await tablet.ctx.close()
-
-  const laptop = await openPage(browser, LAPTOP, 'light', '/discover')
-  await openMenu(laptop.page, LAPTOP, 'Create')
-  const b = await laptop.page.locator('#pnav-mega').boundingBox()
-  expect(Math.round(b.width), 'at 1024 the menu is the viewport less 48px').toBe(LAPTOP.width - 48)
-  await laptop.ctx.close()
+// ── The tablet drawer ────────────────────────────────────────────────────────
+// SPEC.md:93 and :146: from 600 to 899px the sheet is a 520px right-hand drawer with a 32% scrim.
+test('the 768 drawer is 520px on the right edge with a scrim over the rest', async ({ browser }) => {
+  const { ctx, page } = await openPage(browser, TABLET, 'light', '/discover')
+  await expect(page.locator('.mx-scrim'), 'closed, there is no scrim').toHaveCount(0)
+  await openSheet(page, TABLET, 'Create')
+  const sheet = await sheetOf(page).boundingBox()
+  expect([sheet.x, sheet.width, sheet.y, sheet.height], 'a 520px drawer flush right, full height').toEqual([TABLET.width - 520, 520, 0, TABLET.height])
+  const scrim = page.locator('.mx-scrim')
+  await expect(scrim).toBeVisible()
+  const sb = await scrim.boundingBox()
+  expect([sb.x, sb.y, sb.width, sb.height], 'the scrim covers the whole screen behind the drawer').toEqual([0, 0, TABLET.width, TABLET.height])
+  expect((await scrim.evaluate((el) => getComputedStyle(el).backgroundColor)).replace(/\s/g, ''), 'the scrim is 32% ink').toBe('rgba(15,15,16,0.32)')
+  // Tapping the scrim, left of the drawer, closes it.
+  await page.touchscreen.tap(100, 400)
+  await expect(sheetOf(page)).toBeHidden()
+  await expect(scrim).toHaveCount(0)
+  await ctx.close()
 })
+
+// ── Create draws no row as selected ──────────────────────────────────────────
+test('opening Create from Discover marks no row as the current page, 1440 mouse', async ({ browser }) => {
+  const { ctx, page } = await openPage(browser, DESKTOP, 'light', '/discover')
+  await openMenu(page, DESKTOP, 'Create')
+  const rows = await page.locator('#pnav-mega .mx-row').evaluateAll((els) => els.map((el) => ({ id: el.getAttribute('data-row-id'), current: el.getAttribute('aria-current') })))
+  expect(rows.map((r) => r.id), 'POSITIVE CONTROL: Palette is listed').toContain('palette')
+  expect(rows.filter((r) => r.current), 'rows marked as the current page').toEqual([])
+  await ctx.close()
+})
+
+test('opening Create from Discover marks no row as the current page, 768 drawer', async ({ browser }) => {
+  const { ctx, page } = await openPage(browser, TABLET, 'light', '/discover')
+  await openSheet(page, TABLET, 'Create')
+  await expect(sheetOf(page).locator('.mx-sh-row[href="/create/palette"]'), 'POSITIVE CONTROL: Palette is listed').toHaveCount(1)
+  await expect(sheetOf(page).locator('.mx-sh-row[aria-current="page"]')).toHaveCount(0)
+  await ctx.close()
+})
+
+test('on the Palette page the Palette row, and only it, is marked current', async ({ browser }) => {
+  const { ctx, page } = await openPage(browser, DESKTOP, 'light', '/create/palette')
+  await openMenu(page, DESKTOP, 'Create')
+  const marked = await page.locator('#pnav-mega .mx-row[aria-current="page"]').evaluateAll((els) => els.map((el) => el.getAttribute('data-row-id')))
+  expect(marked).toEqual(['palette'])
+  await ctx.close()
+})
+
+// ── Create: the longest tool name is whole beside its Beta tag ───────────────
+// Measured on the glyphs themselves (a Range over the text outside the tag), whatever the boxes do.
+const nameBesideTag = (row) => row.evaluate((el) => {
+  const tag = el.querySelector('.mx-tag')
+  const range = document.createRange()
+  const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT)
+  let right = -Infinity
+  let text = ''
+  const tops = new Set()
+  for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+    if (!n.textContent.trim() || n.parentElement.closest('.mx-tag')) continue
+    // Hidden twins (aria-hidden decoration used by the name's moment) are not the name.
+    if (n.parentElement.closest('[aria-hidden="true"]')) continue
+    range.selectNodeContents(n)
+    for (const r of range.getClientRects()) { right = Math.max(right, r.right); tops.add(Math.round(r.top)) }
+    text += n.textContent
+  }
+  const clipped = [...el.querySelectorAll('*')].filter((child) => child.scrollWidth > child.clientWidth + 1 && getComputedStyle(child).overflow !== 'visible').length
+  const r = el.getBoundingClientRect()
+  const t = tag.getBoundingClientRect()
+  return { text: text.replace(/\s+/g, ' ').trim(), textRight: right, tagLeft: t.left, tagRight: t.right, rowRight: r.right, lines: tops.size, clipped }
+})
+
+for (const theme of THEMES) {
+  for (const size of [LAPTOP, DESKTOP]) {
+    test(`3D Model Converter is whole beside its Beta tag, ${size.tag}, ${theme}`, async ({ browser }) => {
+      const { ctx, page } = await openPage(browser, size, theme, '/discover')
+      await openMenu(page, size, 'Create')
+      const row = page.locator('#pnav-mega .mx-row[data-row-id="3d-converter"]')
+      await expect(row).toBeVisible()
+      const m = await nameBesideTag(row)
+      expect(m.text).toBe('3D Model Converter')
+      expect(m.clipped, 'nothing in the row is clipped').toBe(0)
+      expect(m.textRight, 'the name ends before the tag begins').toBeLessThanOrEqual(m.tagLeft)
+      expect(m.tagRight, 'the tag stays inside its row').toBeLessThanOrEqual(m.rowRight)
+      expect(m.lines, 'the name stays on one line').toBe(1)
+      await ctx.close()
+    })
+  }
+
+  test(`3D Model Converter is whole beside its Beta tag, 768 drawer, ${theme}`, async ({ browser }) => {
+    const { ctx, page } = await openPage(browser, TABLET, theme, '/discover')
+    await openSheet(page, TABLET, 'Create')
+    const row = sheetOf(page).locator('.mx-sh-row[href="/create/3d-converter"]')
+    await row.scrollIntoViewIfNeeded()
+    const m = await nameBesideTag(row)
+    expect(m.text).toBe('3D Model Converter')
+    expect(m.clipped, 'nothing in the row is clipped').toBe(0)
+    expect(m.textRight, 'the name ends before the tag begins').toBeLessThanOrEqual(m.tagLeft)
+    expect(m.tagRight, 'the tag stays inside its row').toBeLessThanOrEqual(m.rowRight)
+    expect(m.lines, 'the name and tag stay on one line').toBe(1)
+    await ctx.close()
+  })
+}
 
 // ── Learn: one guide list, whole read times ──────────────────────────────────
 for (const size of [LAPTOP, DESKTOP]) {
   for (const theme of THEMES) {
-    test(`Learn read times are whole and each guide is listed once, ${size.name}, ${theme}`, async ({ browser }) => {
+    test(`Learn lists each guide once and shows a whole read time on the stage, ${size.name}, ${theme}`, async ({ browser }) => {
       const { ctx, page } = await openPage(browser, size, theme, '/discover')
       await openMenu(page, size, 'Learn')
-      const m = await page.evaluate(() => {
-        const panel = document.querySelector('#pnav-mega').getBoundingClientRect()
-        return [...document.querySelectorAll('#pnav-mega .pnav-tool-mins')].map((mins) => {
-          const row = mins.closest('a').getBoundingClientRect()
-          const r = mins.getBoundingClientRect()
-          return {
-            text: mins.textContent,
-            cut: mins.scrollWidth > mins.clientWidth + 1 || r.right > row.right + 1 || r.right > panel.right + 1,
-          }
-        })
-      })
-      expect(m.length, 'one read time per guide').toBe(LEARN_ARTICLES.length)
-      for (const r of m) {
-        expect(r.text).toMatch(/^\d+ min$/)
-        expect(r.cut, `"${r.text}" is clipped`).toBe(false)
-      }
       for (const article of LEARN_ARTICLES) {
-        await expect(page.locator(`#pnav-mega a.pnav-tool[href="/learn/${article.slug}"]`), `${article.slug} is listed more than once`).toHaveCount(1)
+        await expect(page.locator(`#pnav-mega .mx-row[href="/learn/${article.slug}"]`), `${article.slug} is listed once`).toHaveCount(1)
       }
-      await expect(page.locator('#pnav-mega .pnav-menu-foot-link')).toHaveText(/See all guides/)
-      await shot(page, `learn-menu-${size.tag}-${theme}`)
+      // Pointing at the last guide puts its read time on the stage, whole and inside the stage.
+      const last = page.locator(`#pnav-mega .mx-row[href="/learn/${LEARN_ARTICLES[LEARN_ARTICLES.length - 1].slug}"]`)
+      await last.hover()
+      const mins = page.locator('#pnav-mega .mx-stage .mx-st-mins')
+      await expect(mins).toHaveText(/^\d+ min read$/)
+      const cut = await mins.evaluate((el) => {
+        const stage = el.closest('.mx-stage').getBoundingClientRect()
+        const r = el.getBoundingClientRect()
+        return el.scrollWidth > el.clientWidth + 1 || r.right > stage.right + 1
+      })
+      expect(cut, 'the read time is clipped').toBe(false)
+      await expect(page.locator('#pnav-mega .mx-foot a', { hasText: 'See all guides' })).toHaveCount(1)
       await ctx.close()
     })
   }
 }
 
-// ── Discover: the suggested gallery ──────────────────────────────────────────
+// ── Discover: the suggested gallery on the idle stage ────────────────────────
 const gallery = (id) => DISCOVER_GROUPS.find((g) => g.id === id)
 
 test.describe('Discover suggested gallery', () => {
@@ -357,16 +388,15 @@ test.describe('Discover suggested gallery', () => {
     test(`with no activity it suggests the first gallery, ${theme}`, async ({ browser }) => {
       const { ctx, page } = await openPage(browser, DESKTOP, theme, '/discover')
       await openMenu(page, DESKTOP, 'Discover')
-      const reco = page.locator('#pnav-mega .pnav-reco')
+      const reco = page.locator('#pnav-mega .mx-stage .pnav-reco')
       await expect(reco).toHaveCount(1)
       const link = reco.locator('a.pnav-reco-link')
       await expect(link).toHaveAttribute('href', gallery('palette-library').route)
       await expect(link).toContainText(gallery('palette-library').label)
       await expect(reco.locator('.pnav-reco-eyebrow')).toHaveText('A gallery to start with')
-      // A flat row on the pane: no border or fill of its own around the link.
+      // A flat row on the stage: no border of its own around the link.
       const border = await link.evaluate((el) => getComputedStyle(el).borderTopWidth)
       expect(border, 'the link row is not a bordered card').toBe('0px')
-      await shot(page, `discover-reco-default-1440-${theme}`)
       await ctx.close()
     })
   }
@@ -381,24 +411,23 @@ test.describe('Discover suggested gallery', () => {
     test(`the suggestion follows recent tools: ${c.recent.join(', ')}`, async ({ browser }) => {
       const { ctx, page } = await openPage(browser, DESKTOP, 'light', '/discover', c.recent)
       await openMenu(page, DESKTOP, 'Discover')
-      const reco = page.locator('#pnav-mega .pnav-reco')
+      const reco = page.locator('#pnav-mega .mx-stage .pnav-reco')
       await expect(reco.locator('.pnav-reco-eyebrow')).toHaveText(`Since you used ${c.since}`)
       await expect(reco.locator('a.pnav-reco-link')).toHaveAttribute('href', gallery(c.id).route)
       await ctx.close()
     })
   }
 
-  test('it never links the prompt library and its target is a 36px menu row', async ({ browser }) => {
-    const { ctx, page } = await openPage(browser, TABLET, 'light', '/discover')
-    await openMenu(page, TABLET, 'Discover')
+  test('it never links the prompt library and its target is a 36px row', async ({ browser }) => {
+    const { ctx, page } = await openPage(browser, LAPTOP, 'light', '/discover')
+    await openMenu(page, LAPTOP, 'Discover')
     const link = page.locator('#pnav-mega a.pnav-reco-link')
+    await expect(link).toBeVisible()
     expect(await link.getAttribute('href')).not.toMatch(/^\/discover\/prompts/)
     const box = await link.boundingBox()
-    // Mega spec: the recommendation is drawn as a menu row, 36 high.
     expect(box.height).toBeGreaterThanOrEqual(36)
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
-    expect(overflow, 'the pane adds no sideways scroll').toBeLessThanOrEqual(1)
-    await shot(page, 'discover-reco-768-light')
+    expect(overflow, 'the stage adds no sideways scroll').toBeLessThanOrEqual(1)
     await ctx.close()
   })
 
@@ -413,34 +442,24 @@ test.describe('Discover suggested gallery', () => {
     await ctx.close()
   })
 
-  test('the keyboard reaches it between the counts and the Open Discover button', async ({ browser }) => {
+  test('the keyboard reaches it before the stage\'s Open button', async ({ browser }) => {
     const { ctx, page } = await openPage(browser, DESKTOP, 'light', '/discover')
     await openMenu(page, DESKTOP, 'Discover')
     const order = await page.evaluate(() => {
       const items = [...document.querySelectorAll('#pnav-mega [data-pnav-menuitem]')]
-      const reco = items.findIndex((el) => el.classList.contains('pnav-reco-link'))
-      const cta = items.findIndex((el) => el.classList.contains('pnav-editorial-cta'))
-      return { reco, cta }
+      return {
+        reco: items.findIndex((el) => el.classList.contains('pnav-reco-link')),
+        cta: items.findIndex((el) => el.classList.contains('mx-btn')),
+      }
     })
     expect(order.reco, 'the suggestion is in the menu\'s keyboard ring').toBeGreaterThan(-1)
+    expect(order.cta, 'POSITIVE CONTROL: the stage button is in the ring').toBeGreaterThan(-1)
     expect(order.cta).toBeGreaterThan(order.reco)
     await ctx.close()
   })
 
-  test('the phone sheet\'s Discover panel carries it too', async ({ browser }) => {
-    const { ctx, page } = await openPage(browser, PHONE, 'light', '/projects', ['gradient'])
-    await page.locator('.pnav-mobile').tap()
-    await expect(page.locator('.pnav-sheet')).toBeVisible()
-    await page.locator('.pnav-acc-trigger', { hasText: 'Discover' }).tap()
-    const link = page.locator('.pnav-sheet a.pnav-reco-link')
-    await expect(link).toHaveAttribute('href', gallery('gradient-gallery').route)
-    const box = await link.boundingBox()
-    expect(box.height).toBeGreaterThanOrEqual(44)
-    expect(box.x).toBeGreaterThanOrEqual(0)
-    expect(box.x + box.width).toBeLessThanOrEqual(PHONE.width)
-    await shot(page, 'sheet-discover-reco-390-light')
-    await ctx.close()
-  })
+  // The old "the phone sheet's Discover panel carries it too" is deleted: the sheet shows rows, pins and a
+  // foot, and has no suggested gallery by design (SPEC.md:94).
 })
 
 // ── The brand kit card stays out from under an open menu ─────────────────────
@@ -448,8 +467,10 @@ test('brand kit card: a list box and the Create mega menu each hide it, and it r
   watch(page, 'a designer opening a dropdown and the nav menu over the walkthrough card')
   await page.setViewportSize({ width: DESKTOP.width, height: DESKTOP.height })
   await go(page, '/discover')
+  await hydrated(page, '.pnav-trigger')
   await page.getByRole('button', { name: 'Create', exact: true }).click()
-  const cta = page.locator('.pnav-editorial-cta')
+  // The brand kit is the foot's button (SPEC.md:94, :111).
+  const cta = page.locator('#pnav-mega .mx-foot button', { hasText: 'Build a brand kit' })
   await expect(cta).toBeVisible()
   await cta.click()
   const guide = page.locator('.bkit-card')

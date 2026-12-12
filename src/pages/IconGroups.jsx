@@ -105,11 +105,11 @@ function GroupStandinGrid({ items }) {
   )
 }
 
-function GroupCard({ group, tier }) {
+function GroupCard({ group, tier, feature = false }) {
   const need = groupNeeds(group, tier)
   if (need) return <li><LockedIconGroupCard preview={{ id: group.id, label: group.label, slots: groupCount(group) }} /></li>
   return (
-    <li>
+    <li className={feature ? 'igp-feature' : undefined}>
       <Link className="igp-card" to={groupRoute(group.id)} aria-label={`${group.label}, ${groupCount(group)} icons`}>
         <span className="igp-card-preview" aria-hidden="true">
           {(group.icons || []).slice(0, GROUP_PREVIEW_COUNT).map((ref) => <Glyph key={ref} iconRef={ref} stroke={DEFAULT_GROUP_STROKE} />)}
@@ -166,7 +166,7 @@ function GroupIndex({ groups, tier, pro }) {
       {failed && <Refused onRetry={retry} />}
       <ProLibraryStatus library={pro} noun="icon groups" />
       <ul className="igp-cards" aria-label="Icon groups">
-        {groups.map((g) => <GroupCard key={g.id} group={g} tier={tier} />)}
+        {groups.map((g, i) => <GroupCard key={g.id} group={g} tier={tier} feature={i === 0} />)}
       </ul>
       <GroupIndexGate groups={groups} tier={tier} />
     </div>

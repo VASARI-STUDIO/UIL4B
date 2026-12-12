@@ -238,18 +238,23 @@
    pill. 1440: the note and Save. 768:
    Shuffle and Save. 390: Save, Shuffle, Copy CSS. */
 .fpr-page .fpr-dock {
-  position: sticky;
+  /* Fixed, not sticky: a sticky bar is held inside the tool's own box, so the
+     About block under the tool carried it off the screen at the end of the page. */
+  position: fixed;
+  inset-inline: 0;
   bottom: 0;
   z-index: 20;
   display: flex;
   align-items: center;
   gap: 8px;
   min-width: 0;
-  margin: 16px calc(-1 * clamp(12px, 2vw, 20px)) calc(-1 * clamp(12px, 2vw, 20px));
+  margin: 0;
   padding: 10px max(clamp(12px, 2vw, 20px), env(safe-area-inset-right, 0px)) calc(10px + env(safe-area-inset-bottom, 0px)) max(clamp(12px, 2vw, 20px), env(safe-area-inset-left, 0px));
   border-top: 1px solid var(--tl-hair);
   background: var(--bg-0);
 }
+/* The bar is out of the flow: keep its height clear at the foot of the page. */
+body:has(.fpr-page .fpr-dock) { padding-bottom: calc(65px + env(safe-area-inset-bottom, 0px)); }
 /* The dock covers the foot of the screen, so a control that takes focus there
    scrolls clear of it. On phones it sits on the tab bar, so both are counted. */
 html:has(.fpr-page) { scroll-padding-bottom: calc(72px + env(safe-area-inset-bottom, 0px)); }
@@ -364,7 +369,7 @@ html[data-reduced-motion="true"] .fpr-page .fpr-card-apply { transition: none; }
 .fpr-page .fpr-street-voice { margin: 8px 0 0; color: #1A1A1A; font-family: var(--fpr-b-ff); font-weight: 500; font-size: 13px; line-height: 18px; }
 .fpr-page .fpr-street-p { max-width: 60ch; margin: 0; color: #3A3936; font-family: var(--fpr-b-ff); font-weight: var(--fpr-b-fw); font-size: 15px; line-height: 24px; text-wrap: pretty; }
 @media (min-width: 768px) {
-  .fpr-page .fpr-street-photo { height: 380px; }
+  .fpr-page .fpr-street-photo { height: 240px; }
   .fpr-page .fpr-plate--cap { left: 20px; bottom: 16px; max-width: 190px; font-size: 15px; line-height: 22px; text-wrap: balance; }
   .fpr-page .fpr-plate--tag { top: 16px; right: 16px; }
   .fpr-page .fpr-street-page { padding: 24px 32px 28px; }
@@ -376,7 +381,7 @@ html[data-reduced-motion="true"] .fpr-page .fpr-card-apply { transition: none; }
   .fpr-page .fpr-street-h { font-size: 48px; }
 }
 @media (min-width: 1280px) {
-  .fpr-page .fpr-street-photo { height: 380px; }
+  .fpr-page .fpr-street-photo { height: 240px; }
   .fpr-page .fpr-street-page { padding: 24px 40px 28px; column-gap: 40px; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); }
   .fpr-page .fpr-street-h { font-size: 64px; }
   .fpr-page .fpr-street-p { font-size: 17px; line-height: 27px; }
@@ -387,4 +392,10 @@ html[data-reduced-motion="true"] .fpr-page .fpr-card-apply { transition: none; }
 .fpr-page .tl-item:has(> .ttn) { flex: 0 0 auto; }
 @media (max-width: 767px) {
   .fpr-page .tl-item:has(> .ttn) { flex: 1 1 180px; min-width: 180px; }
+}
+
+/* Phone: the type is the output, so the photo above it stays a band, not a screen. */
+@media (max-width: 480px) {
+  .fpr-page .fpr-street-photo { height: 160px; }
+  .fpr-page .fpr-plate--cap { max-width: calc(100% - 24px); }
 }
