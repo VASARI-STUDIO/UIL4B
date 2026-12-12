@@ -87,17 +87,22 @@ for (const c of CASES) {
     for (const sel of c.sels) {
       const loc = page.locator(sel).first()
       await expect(loc, `${sel} is not on ${c.route}`).toBeAttached({ timeout: 15000 })
-      await loc.scrollIntoViewIfNeeded()
       // Settle on the animation layer: a dialog measured mid-entrance is scaled.
       // Only time-based animations finish; a scroll-driven one (the rail edge
       // fade) follows the scroll position and never resolves `finished`, and neither
       // does one held paused (the homepage pauses its looping art off screen).
-      await page.evaluate(() => Promise.all(document.getAnimations()
-        .filter((a) => a.timeline === document.timeline && a.playState === 'running')
-        .filter((a) => a.effect?.getComputedTiming().endTime !== Infinity)
-        .map((a) => a.finished.catch(() => {}))))
-      const m = await hitArea(page, sel)
-      expect(m.missing, `${sel} has no painted instance on screen`).toBeFalsy()
+      // Scroll, settle and measure as one step and repeat it until the control is painted on screen: on a loaded
+      // runner the sections above it finish laying out after the first scroll and push it off the fold again.
+      let m
+      await expect.poll(async () => {
+        await loc.scrollIntoViewIfNeeded().catch(() => {})
+        await page.evaluate(() => Promise.all(document.getAnimations()
+          .filter((a) => a.timeline === document.timeline && a.playState === 'running')
+          .filter((a) => a.effect?.getComputedTiming().endTime !== Infinity)
+          .map((a) => a.finished.catch(() => {}))))
+        m = await hitArea(page, sel)
+        return !m.missing
+      }, { message: `${sel} has no painted instance on screen`, timeout: 20000 }).toBe(true)
       expect(m.misses, `${sel} (${m.w}x${m.h}) — taps this far from its centre miss it`).toEqual([])
     }
     await ctx.close()
