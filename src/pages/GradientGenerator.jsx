@@ -815,6 +815,10 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
       // A stop saved with the old single `locked` flag holds both locks now.
       return saved.map((s, i) => normaliseStop({ color: s.color || design?.palette?.colors?.[i] || '#2563EB', position: s.position, lockColour: s.lockColour, lockPosition: s.lockPosition, locked: s.locked }))
     }
+    // No gradient of their own yet: start from the project's palette, not a stock
+    // navy-to-indigo (up to four colours, so the ramp stays readable).
+    const own = (design?.palette?.colors || []).filter(isValidHex).slice(0, 4)
+    if (own.length >= 2) return normaliseStops(stopsFromColors(own))
     return normaliseStops(DEFAULT_STOPS())
   })
   const [activeStop, setActiveStop] = useState(0)
