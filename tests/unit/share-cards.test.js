@@ -28,6 +28,7 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
 import { prerenderRoutes } from '../../scripts/route-matrix.mjs'
+import { toolCardFor, toolSlugFor } from '../../scripts/shell-copy.mjs'
 import {
   DEFAULT_CARD,
   HOME_CARD,
@@ -339,7 +340,12 @@ test('NO FAQPage on /help, and the built shell proves it', {
   const shells = [`${DIST}/index.html`, `${DIST}/404.html`,
     ...prerenderRoutes().map((r) => `${DIST}${r}/index.html`)]
   let checked = 0
+  // Intended change (80a877779, 44ce30a69): the tool pages DO render their
+  // questions (src/components/ToolAbout.jsx), so only they may carry a FAQPage;
+  // 504-tool-faq-visible.spec.js guards that the questions are on screen.
   for (const shell of shells) {
+    const route = shell.slice(DIST.length).replace(/\/index\.html$/, '')
+    if (toolSlugFor(route)) continue
     assert.ok(!read(shell).includes('FAQPage'), `${shell} claims a FAQPage it does not render`)
     checked += 1
   }
@@ -354,7 +360,8 @@ test('the built shells carry the images and the breadcrumbs', {
   const routes = prerenderRoutes()
   for (const route of routes) {
     const html = read(`${DIST}${route}/index.html`)
-    const card = route === '/home' ? HOME_CARD : cardFor(route)
+    // Intended change (a3aba3464): a tool route has its own drawn card.
+    const card = route === '/home' ? HOME_CARD : (toolCardFor(route) || cardFor(route))
     const src = cardUrl(ORIGIN, card)
     assert.equal(meta(html, 'property', 'og:image'), src,
       `${DIST}${route}/index.html does not point og:image at ${card.file}`)

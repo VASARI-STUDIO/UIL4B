@@ -98,7 +98,7 @@ const box = async (locator) => {
   return b
 }
 
-/** The lowest painted point of the page's own content, as the eye sees it (clipped by any scroller it sits in). */
+/** The lowest painted point of the page's own content, as the eye sees it (clipped by any scroller it sits in). Includes the About block under the tool (44ce30a69), which is now the last thing on the page. */
 const contentBottom = (page) => page.evaluate(() => {
   const clipBottom = (el) => {
     let bottom = el.getBoundingClientRect().bottom
@@ -109,7 +109,7 @@ const contentBottom = (page) => page.evaluate(() => {
     return bottom
   }
   let low = { bottom: 0, what: '' }
-  for (const el of document.querySelectorAll('.tl-body *')) {
+  for (const el of document.querySelectorAll('.tl-body *, .tool-about *')) {
     const r = el.getBoundingClientRect()
     const cs = getComputedStyle(el)
     if (r.width <= 0 || r.height <= 0 || cs.position === 'fixed' || cs.visibility !== 'visible' || cs.display === 'contents') continue
