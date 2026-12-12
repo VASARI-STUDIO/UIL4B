@@ -620,6 +620,10 @@
 /* The idle panel leads with the one line of limits; the spec sheet is behind a disclosure. */
 .v3d .v3d-limit { margin: 0 0 8px; font-size: 13px; line-height: 1.45; color: var(--tl-soft); }
 .v3d .v3d-specs summary { min-height: 24px; font-size: 13px; color: var(--tl-dim); cursor: pointer; }
+/* A finger needs 44px; padding centres the label and keeps the disclosure marker. */
+@media (pointer: coarse) {
+  .v3d .v3d-specs summary { box-sizing: border-box; min-height: 44px; padding-block: 13px; }
+}
 .v3d .v3d-specs[open] summary { margin-bottom: 6px; }
 .v3d .v3d-specs summary:focus-visible { outline: 2px solid var(--tl-ink); outline-offset: 2px; border-radius: 4px; }
 
