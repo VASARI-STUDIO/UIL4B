@@ -10,8 +10,8 @@ import { openGeometry } from './gradient-controls.js'
 //   3. A preset tile stops reading as pressed once the gradient differs from the preset: the
 //      angle, the interpolation space, the type or the stops.
 //
-// Indigo Night is the first-visit gradient (Linear, 160deg, Perceived, stops #0A0F2C 0,
-// #27348B 55, #6E6BFF 100).
+// House Signal is the first-visit gradient (Linear, 160deg, Perceived, stops #0F0F10 0,
+// #2A60E8 60, #E9FF64 100).
 //
 // MUTATIONS (each turns the tests named red):
 //   normaliseHex requires the #                         -> "a hex without a # ..."
@@ -47,7 +47,7 @@ async function open(page) {
 
 const hexField = (page, n = 1) => page.getByRole('textbox', { name: `Stop ${n} hex` })
 const stopSelect = (page, n) => page.getByRole('button', { name: new RegExp(`^Select stop ${n}, #`) })
-const indigo = (page) => page.locator('.grd-preset', { hasText: 'Indigo Night' })
+const indigo = (page) => page.locator('.grd-preset', { hasText: 'House Signal' })
 const perceived = (page) => page.getByRole('button', { name: 'Perceived (OKLCH)', exact: true })
 const standard = (page) => page.getByRole('button', { name: 'Standard (sRGB)', exact: true })
 const angleInput = (page) => page.getByRole('spinbutton', { name: 'Gradient angle in degrees' })
@@ -170,7 +170,7 @@ for (const [width, height, touch] of [[1440, 900, false], [390, 844, true]]) {
 
     test('the preset tile drops its pressed state when the gradient stops matching it', async ({ page }) => {
       await open(page)
-      await expect(indigo(page), 'the first-visit gradient is Indigo Night').toHaveAttribute('aria-pressed', 'true')
+      await expect(indigo(page), 'the first-visit gradient is House Signal').toHaveAttribute('aria-pressed', 'true')
 
       await angleInput(page).fill('161')
       await expect(indigo(page), 'a different angle').toHaveAttribute('aria-pressed', 'false')
@@ -195,9 +195,9 @@ for (const [width, height, touch] of [[1440, 900, false], [390, 844, true]]) {
       await page.locator('[aria-label="Gradient type"] .tl-pill', { hasText: 'Linear' }).click()
       await expect(indigo(page), 'Linear again, same angle').toHaveAttribute('aria-pressed', 'true')
 
-      await hexField(page).fill('#0A0F2D')
+      await hexField(page).fill('#0F0F11')
       await expect(indigo(page), 'a stop one step off').toHaveAttribute('aria-pressed', 'false')
-      await hexField(page).fill('#0A0F2C')
+      await hexField(page).fill('#0F0F10')
       await expect(indigo(page)).toHaveAttribute('aria-pressed', 'true')
     })
 

@@ -58,7 +58,9 @@ test.describe('Discover on a phone', () => {
       const misses = await item.evaluate((el) => {
         const r = el.getBoundingClientRect()
         const link = el.querySelector('a')
-        const pts = [[.5, .5], [0, 0], [1, 0], [0, 1], [1, 1]].map(([fx, fy]) => [r.x + (fx ? r.width - 8 : 8), r.y + (fy ? r.height - 8 : 8)])
+        // The top-left corner holds the pick's own Copy button (a separate control), so the top row's
+        // left-hand point is probed just clear of it, 56px in.
+        const pts = [[.5, .5], [0, 0], [1, 0], [0, 1], [1, 1]].map(([fx, fy]) => [r.x + (fx ? r.width - 8 : (fy ? 8 : 56)), r.y + (fy ? r.height - 8 : 8)])
         pts[0] = [r.x + r.width / 2, r.y + r.height / 2]
         return pts.filter(([x, y]) => document.elementFromPoint(x, y)?.closest('a') !== link).length
       })

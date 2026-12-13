@@ -57,6 +57,8 @@ const EXPECTED_CRAWLER_ROUTES = [
   ...new Set([
     ...STATIC_INDEXABLE_ROUTES, ...LIVE_CREATE_ROUTES, ...LIVE_DISCOVER_ROUTES,
     ...LEARN_ARTICLE_ROUTES,
+    // d6cce201a: the comparison pages are in the crawler sitemap
+    '/compare/coolors', '/compare/guideit',
   ]),
 ].sort()
 

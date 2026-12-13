@@ -76,6 +76,8 @@ function gradientCard(g) {
       : `${g.type} · ${g.stops.length} stops`,
     to: gradientToolUrl(g),
     opens: 'Gradient Generator',
+    // What the card's Copy button puts on the clipboard (Discover, audit DS2).
+    copy: { label: 'Copy CSS', text: `background: ${gradientCss(g.type, g.angle, g.stops)};` },
   }
 }
 
@@ -91,6 +93,7 @@ function paletteCard(p) {
     fact: `${p.colors.length} colours`,
     to: paletteBuilderUrl(p.colors),
     opens: 'Palette Builder',
+    copy: { label: 'Copy hex', text: p.colors.map((c) => c.toUpperCase()).join(', ') },
   }
 }
 

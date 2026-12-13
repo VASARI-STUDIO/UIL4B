@@ -1190,6 +1190,35 @@ html[data-reduced-motion="true"] .lib-surface :is(.ig,.ig-free-row) .ic[data-edi
 .lib-surface :is(.ig,.ig-free-row) .ic:focus-visible{background:var(--v3-rowh);border-color:var(--v3-hair);outline:2px solid var(--v3-ink);outline-offset:-2px}
 .lib-surface :is(.ig,.ig-free-row) .ic:active{background:var(--v3-rowh);border-color:var(--v3-hair);transform:scale(.97)}
 .lib-surface :is(.ig,.ig-free-row) .ic.is-picked{background:var(--v3-rowc);border-color:var(--v3-hl20)}
+/* Copy on the tile (audit IC-I2). Top-left, opposite the editor pencil at top-right; absolutely
+   placed so the tile never changes size. A pointer sees it on the tile under it and on the tile
+   with keyboard focus; touch has no hover, so it is always there. A focused tile copies with C. */
+.lib-surface :is(.ig,.ig-free-row) .ic .ic-copy{
+  position:absolute;top:2px;left:2px;z-index:1;display:inline-flex;align-items:center;justify-content:center;
+  width:24px;height:24px;padding:0;border:0;border-radius:var(--radius-pill);background:transparent;color:var(--v3-sec);cursor:pointer;
+  transition:opacity 120ms var(--ease-out),color 120ms var(--ease-out),background-color 120ms var(--ease-out);
+}
+.lib-surface :is(.ig,.ig-free-row) .ic .ic-copy::after{content:"";position:absolute;inset:-4px}
+.lib-surface :is(.ig,.ig-free-row) .ic .ic-copy:focus-visible{outline:2px solid var(--v3-ink);outline-offset:1px}
+.lib-surface :is(.ig,.ig-free-row) .ic .ic-copy.is-copied{color:var(--v3-ink);background:var(--v3-rowc)}
+/* The C key hint beside the button, only while the tile has keyboard focus: the button is out of
+   the tab order, so a title would never show. Decorative (aria-hidden); the shortcut is on the tile. */
+.lib-surface :is(.ig,.ig-free-row) .ic .ic-copy-key{
+  display:none;position:absolute;left:calc(100% + 4px);top:50%;transform:translateY(-50%);
+  padding:2px 6px;border:1px solid var(--v3-hair);border-radius:4px;background:var(--v3-rowc);color:var(--v3-ink);
+  font-family:var(--mono);font-size:10px;font-weight:400;line-height:1.2;pointer-events:none;
+}
+.lib-surface :is(.ig,.ig-free-row) .ic:focus-visible .ic-copy-key{display:block}
+@media (hover:hover){
+  .lib-surface :is(.ig,.ig-free-row) .ic .ic-copy{opacity:0}
+  .lib-surface :is(.ig,.ig-free-row) .ic:is(:hover,:focus-visible,.is-picked) .ic-copy,
+  .lib-surface :is(.ig,.ig-free-row) .ic .ic-copy:is(:focus-visible,.is-copied){opacity:1}
+  .lib-surface :is(.ig,.ig-free-row) .ic .ic-copy:hover{color:var(--v3-ink);background:var(--v3-rowc)}
+}
+html[data-reduced-motion="true"] .lib-surface :is(.ig,.ig-free-row) .ic .ic-copy{transition:none}
+@media (forced-colors:active){
+  .lib-surface :is(.ig,.ig-free-row) .ic .ic-copy{color:ButtonText}
+}
 /* A grouped grid opens each pack with a full-width heading row: the pack's name and its
    icon count, in place of a label on every cell. Its height is fixed (the box includes
    the hairline and the air above it), so the windowed grid, which swaps cells for

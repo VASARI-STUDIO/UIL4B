@@ -322,6 +322,14 @@
       "destination": "/community/index.html"
     },
     {
+      "source": "/compare/coolors",
+      "destination": "/compare/coolors/index.html"
+    },
+    {
+      "source": "/compare/guideit",
+      "destination": "/compare/guideit/index.html"
+    },
+    {
       "source": "/create/3d-converter",
       "destination": "/create/3d-converter/index.html"
     },

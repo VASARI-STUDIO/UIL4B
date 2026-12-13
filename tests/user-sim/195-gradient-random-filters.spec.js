@@ -115,10 +115,10 @@ test.describe('Back', () => {
     watch(page, 'a designer looking for Back on a fresh page')
     await open(page)
     await expect(back(page)).toHaveAttribute('aria-disabled', 'true')
-    await expect(back(page)).toHaveAttribute('title', 'Nothing to go back to yet')
+    await expect(back(page)).toHaveAttribute('data-tip', 'Nothing to go back to yet')
     await pressRandom(page)
     await expect(back(page)).not.toHaveAttribute('aria-disabled', /.*/)
-    await expect(back(page)).toHaveAttribute('title', 'Back to the previous gradient')
+    await expect(back(page)).toHaveAttribute('data-tip', 'Back to the previous gradient')
   })
 
   test('Back restores the previous gradient exactly, one Random at a time, back to where it began', async ({ page }) => {

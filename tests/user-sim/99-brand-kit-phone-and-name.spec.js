@@ -248,7 +248,14 @@ test.describe('Brand kit walkthrough on a phone', () => {
     await go(page, '/create/font-pair')
     await rail(page).getByRole('button', { name: /What.s this\?/ }).click()
     await expect(introCard(page)).toBeVisible()
-    await expect.poll(() => desktopOffsets(page)).toEqual({ rail: '16px', card: '74px', help: 'absolute', gap: 8 })
+    // Font Pair has a fixed bottom dock (.fpr-dock, BOTTOM_TOOLBAR in UIKitGuide.jsx), so the bar rides on
+    // top of it exactly as it rides on Colours' Adjust-all row: both offsets rise by the dock's height.
+    const dockH = await page.locator('.fpr-dock').evaluate((el) => el.getBoundingClientRect().height)
+    expect(dockH, 'the Font Pair dock has no height').toBeGreaterThan(0)
+    await expect.poll(async () => {
+      const o = await desktopOffsets(page)
+      return { rail: Math.round(parseFloat(o.rail) - dockH), card: Math.round(parseFloat(o.card) - dockH), help: o.help, gap: o.gap }
+    }).toEqual({ rail: 16, card: 74, help: 'absolute', gap: 8 })
 
     // Each close button animates only what its own states change: both
     // hover colours and the 97% press scale (transform), and never `all`.

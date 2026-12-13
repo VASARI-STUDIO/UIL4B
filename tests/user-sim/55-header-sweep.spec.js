@@ -193,7 +193,7 @@ test('Font Pair numbers no panels, because at 1440 the numbers ran backwards', a
   const headings = page.locator('.fpr-section-head h2')
   await expect(headings).toHaveCount(1)
   await expect(headings.nth(0)).toContainText('Popular bodies for a sans heading')
-  await expect(page.locator('.fpr-delivery > summary')).toHaveText('Prepare the handoff')
+  await expect(page.locator('.fpr-delivery > summary')).toHaveText('Show the CSS and font import')
   await expect(page.getByRole('complementary', { name: 'Font Pair controls' })).toBeVisible()
 
   // The specimen's sr-only h2 still names its region.

@@ -18,7 +18,7 @@ test.describe('Community is findable from Discover', () => {
     await expect(menu).toBeVisible()
     // POSITIVE CONTROL: a library row is in the same menu.
     await expect(menu.locator('a:not(.pnav-reco-link)', { hasText: 'Palette Library' })).toBeVisible()
-    const row = menu.locator('a.pnav-tool', { hasText: 'Community' })
+    const row = menu.locator('a.mx-row', { hasText: 'Community' })
     await expect(row).toHaveCount(1)
     await expect(row).toHaveAttribute('href', '/community')
     await expect(row.locator('.soon-badge')).toHaveCount(0)
@@ -32,7 +32,7 @@ test.describe('Community is findable from Discover', () => {
     const sheet = page.locator('.pnav-sheet')
     await expect(sheet).toBeVisible()
     await sheet.getByRole('button', { name: /Discover/ }).first().click()
-    const link = sheet.locator('a.pnav-acc-link[href="/community"]')
+    const link = sheet.locator('a.mx-sh-row[href="/community"]')
     await expect(link).toBeVisible()
     await expect(link).toContainText('Community')
     expect((await link.boundingBox()).height).toBeGreaterThanOrEqual(44)

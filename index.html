@@ -142,8 +142,20 @@ html:not([data-hero-prepainted]) #boot-shell .hh-hero{display:none}
    accessibility tree because the guide's own stylesheet arrives with its route
    chunk, and React replaces the whole shell on mount. */
 .boot-shell-page{font-family:inherit}
-.boot-page{max-width:720px;margin:0 auto;padding:clamp(48px,10vh,96px) 0 48px}
-.boot-h1{margin:0 0 16px;font-size:clamp(28px,6vw,44px);font-weight:700;line-height:1.1;letter-spacing:-.02em;text-wrap:balance}
+/* The generic shell (routes with no prerendered body: /checkout, /projects,
+   /settings, 404): the nav, then a heading bar and two intro lines in the same
+   720px column and position as the real heading above, not three grey cards. */
+.boot-bar-h1{width:min(460px,80%);height:clamp(28px,6vw,44px);margin:0 0 20px;border-radius:12px}
+.boot-bar-line{width:min(560px,100%);height:16px;margin:0 0 10px;border-radius:999px}
+.boot-bar-short{width:min(380px,70%)}
+.boot-page{max-width:var(--boot-w,720px);margin:0 auto;padding:clamp(48px,10vh,96px) 0 48px}
+.boot-page--heading{padding-top:clamp(40px,7vh,72px)}
+.boot-page--heading .boot-h1{font-size:24px;letter-spacing:-.01em}
+.boot-page--heading .boot-intro{font-size:15px}
+.boot-page--label{padding-top:clamp(32px,6vh,56px)}
+.boot-page--label .boot-h1{font-size:15px;font-weight:600;letter-spacing:0;margin-bottom:8px}
+.boot-page--label .boot-intro{font-size:14px}
+.boot-h1{margin:0 0 16px;font-size:clamp(32px,6vw,56px);font-weight:700;line-height:1.1;letter-spacing:-.02em;text-wrap:balance}
 .boot-intro{margin:0;max-width:62ch;font-size:clamp(16px,2.4vw,18px);line-height:1.55;opacity:.8}
 .boot-prose{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 @media(max-width:640px){.boot-nav-lines{display:none}.boot-main{padding-top:88px}.boot-cards{grid-template-columns:1fr}.boot-card:nth-child(n+2){display:none}}
@@ -251,11 +263,10 @@ html[data-reduced-motion="true"] .boot-line::after,html[data-reduced-motion="tru
       <span class="boot-nav-lines"><i class="boot-line"></i><i class="boot-line"></i><i class="boot-line"></i></span>
       <span class="boot-actions"><i class="boot-action"></i><i class="boot-action"></i></span>
     </div>
-    <div class="boot-main">
-      <i class="boot-copy boot-kicker"></i>
-      <i class="boot-copy boot-title"></i>
-      <i class="boot-copy boot-sub"></i>
-      <div class="boot-cards"><i class="boot-card"></i><i class="boot-card"></i><i class="boot-card"></i></div>
+    <div class="boot-page">
+      <i class="boot-copy boot-bar-h1"></i>
+      <i class="boot-copy boot-bar-line"></i>
+      <i class="boot-copy boot-bar-line boot-bar-short"></i>
     </div>
     </div>
   </div>

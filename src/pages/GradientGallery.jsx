@@ -397,7 +397,6 @@ export default function GradientGallery({ toast }) {
           onChange={setTypes}
           options={TYPE_OPTIONS}
           multiSelect
-          hint="Shift-click to combine types"
         />
       </LibraryToolbar>
 
@@ -430,6 +429,7 @@ export default function GradientGallery({ toast }) {
         <DiscoverResultHead
           eyebrow="Curated collection"
           title="Gradients worth building with"
+          quiet
           // No count while a Pro library is on its way: the number of free rows
           // would be the wrong one. Otherwise S is what this viewer has and T the
           // whole library's matches, under every filter. Where the locked rows

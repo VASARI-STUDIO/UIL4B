@@ -1153,8 +1153,20 @@ const findIconCell = (icon) => (icon
   ? Array.from(document.querySelectorAll('.ic[data-ic]')).find(el => el.dataset.ic === iconCellKey(icon) && el.isConnected) || null
   : null)
 
-const IconCell = memo(function IconCell({ icon, src, gone = false, showPack, packInName = false, project = '', picked, ghost = 0, idx = 0, onPick, onMenu, onWarm, onGlyphError }) {
+const IconCell = memo(function IconCell({ icon, src, gone = false, showPack, packInName = false, project = '', picked, ghost = 0, idx = 0, onPick, onMenu, onCopy, onWarm, onGlyphError }) {
   const cellRef = useRef(null)
+  // Copy from the grid (audit IC-I2): a corner button, and the C key on a focused tile. `onCopy`
+  // resolves to true once the copy landed; the button then shows a tick for 1.5 s.
+  const [copied, setCopied] = useState(false)
+  const copiedTimer = useRef(0)
+  useEffect(() => () => clearTimeout(copiedTimer.current), [])
+  const copyHere = async () => {
+    if (await onCopy(icon) !== true) return
+    setCopied(true)
+    clearTimeout(copiedTimer.current)
+    copiedTimer.current = setTimeout(() => setCopied(false), 1500)
+  }
+  const canCopy = !ghost && !!onCopy && !icon.custom
   const pack = showPack || packInName ? packOf(icon) : null
   // The pack name shows under the icon name, and on hover-capable devices only
   // with it (see `.ic-pack`), so the accessible name carries it for everyone who
@@ -1174,9 +1186,13 @@ const IconCell = memo(function IconCell({ icon, src, gone = false, showPack, pac
       role="button"
       tabIndex={0}
       aria-label={cellLabel(icon, packName)}
+      aria-keyshortcuts={canCopy ? 'C' : undefined}
       onClick={() => onPick(icon)}
       onKeyDown={(e) => {
+        // Keys pressed on the copy button belong to the button.
+        if (e.target !== e.currentTarget) return
         if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onPick(icon); return }
+        if (canCopy && (e.key === 'c' || e.key === 'C') && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); copyHere(); return }
         // Shift+F10 and the ContextMenu key open the same menu a right-click does, under the tile.
         if (!ghost && onMenu && (e.key === 'ContextMenu' || (e.key === 'F10' && e.shiftKey))) {
           e.preventDefault()
@@ -1203,6 +1219,27 @@ const IconCell = memo(function IconCell({ icon, src, gone = false, showPack, pac
       {!ghost && icon.custom && icon.base && <span key="r" className="sr-only">{icon.name}</span>}
       {!ghost && icon.custom && project && <span key="j" className="ic-sub">{project}</span>}
       {!ghost && drawnPack && <span key="p" className="ic-pack" aria-hidden="true">{drawnPack}</span>}
+      {/* Out of the tab order on purpose: a grid of hundreds tiles would otherwise carry two stops each.
+          A focused tile copies with C (or Shift+F10, Copy SVG); this is the pointer and touch route. */}
+      {canCopy && (
+        <button
+          key="c"
+          type="button"
+          className={`ic-copy${copied ? ' is-copied' : ''}`}
+          tabIndex={-1}
+          aria-label={copied ? `Copied ${icon.name}` : `Copy ${icon.name} ${icon.logo ? 'image URL' : 'SVG'}`}
+          title={icon.logo ? 'Copy image URL' : 'Copy SVG'}
+          onClick={(e) => { e.stopPropagation(); copyHere() }}
+        >
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            {copied
+              ? <path d="m5 12.5 4.5 4.5L19 7.5" />
+              : <><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15V6a2 2 0 0 1 2-2h9" /></>}
+          </svg>
+          {/* The shortcut, shown only while the tile has keyboard focus (CSS); the button's name stays "Copy ...". */}
+          <kbd className="ic-copy-key" aria-hidden="true">C</kbd>
+        </button>
+      )}
     </div>
   )
 })
@@ -5787,22 +5824,24 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
   }, [])
   const toast = (message, type = 'info') => window.dispatchEvent(new CustomEvent('uil4b:toast', { detail: { message, type } }))
   const copyTileSvg = async (icon) => {
+    // Resolves to true when the copy landed, so the tile can show its tick (the menu ignores it).
     if (icon.logo) {
       trackIconCopy('logodev', icon.name)
       onCopy?.(logodevUrl(icon.ref, 512))
-      return
+      return true
     }
-    if (copyLimitReached(isPro)) { openProModal({ gate: 'icon-copies', ...COPY_LIMIT_PROMPT }); return }
+    if (copyLimitReached(isPro)) { openProModal({ gate: 'icon-copies', ...COPY_LIMIT_PROMPT }); return false }
     let text
-    try { text = await tileSvgText(icon) } catch { toast('Couldn’t load that icon. Try again.', 'error'); return }
+    try { text = await tileSvgText(icon) } catch { toast('Couldn’t load that icon. Try again.', 'error'); return false }
     let ok = await writeClipboard(text)
     if (ok) onCopy?.(text, { written: true })
     else if (onCopy) ok = (await onCopy(text)) === true
-    if (!ok) return
+    if (!ok) return false
     if (!isPro) bumpCopyCount()
     trackIconCopy(icon.pack || null, icon.name || 'icon')
     addRecentIcon(recentPayload(icon), 'copy')
     setRecents(getRecentIcons())
+    return true
   }
   const copyTileName = async (icon) => {
     if (await writeClipboard(icon.name)) toast(`Copied ${icon.name}`)
@@ -5841,6 +5880,7 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
   // remaining path from a cell to api.iconify.design. A cell for a gated pack
   // should never be on screen; if one ever is, hovering it must not be what
   // fetches the markup every other path in this file refused to.
+  const onCopyTile = useCallback((icon) => copyTileSvgRef.current(icon), [])
   const onWarm = useCallback((icon, now) => {
     if (!canSee(icon.pack)) return
     if (now) prefetchIconSvg(icon)
@@ -6269,6 +6309,7 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
       idx={idx}
       onPick={onPick}
       onMenu={onMenu}
+      onCopy={onCopyTile}
       onWarm={onWarm}
       onGlyphError={noteGlyphFailure}
     />
@@ -6688,6 +6729,7 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
                     idx={idx}
                     onPick={onPick}
                     onMenu={onMenu}
+                    onCopy={onCopyTile}
                     onWarm={noWarm}
                     onGlyphError={noteGlyphFailure}
                   />

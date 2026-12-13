@@ -63,7 +63,7 @@ const stub = (id, label, count, packs) => Object.freeze({ id, label, access: 'pr
 export const PREMADE_ICON_GROUPS = Object.freeze([
   // Wayfinding is drawn from Lucide alone: it is the free group most people take,
   // and one pack means one licence and one source for every glyph in it.
-  group('wayfinding', 'Wayfinding', 'free', [
+  group('wayfinding', 'Arrows and directions', 'free', [
     'lucide:arrow-up', 'lucide:arrow-down', 'lucide:arrow-left', 'lucide:arrow-right',
     'lucide:arrow-up-right', 'lucide:arrow-down-left', 'lucide:chevron-up', 'lucide:chevron-down',
     'lucide:chevron-left', 'lucide:chevron-right', 'lucide:chevrons-up-down', 'lucide:corner-up-left',
@@ -73,7 +73,7 @@ export const PREMADE_ICON_GROUPS = Object.freeze([
     'lucide:redo-2', 'lucide:signpost-big', 'lucide:locate', 'lucide:arrow-left-right',
     'lucide:split', 'lucide:merge', 'lucide:corner-up-right', 'lucide:navigation-2',
   ]),
-  group('media', 'Media controls', 'free', [
+  group('media', 'Player controls', 'free', [
     'tabler:player-play', 'tabler:player-pause', 'tabler:player-stop', 'tabler:player-record',
     'tabler:player-skip-back', 'tabler:player-skip-forward', 'tabler:player-track-prev', 'tabler:player-track-next',
     'tabler:player-eject', 'lucide:rewind', 'lucide:fast-forward', 'lucide:repeat',
@@ -83,7 +83,7 @@ export const PREMADE_ICON_GROUPS = Object.freeze([
     'lucide:cast', 'lucide:airplay', 'lucide:maximize', 'lucide:minimize',
     'lucide:picture-in-picture-2', 'lucide:disc-3',
   ]),
-  group('settings', 'Settings & system', 'free', [
+  group('settings', 'Settings screen', 'free', [
     'lucide:settings', 'lucide:settings-2', 'lucide:sliders-horizontal', 'lucide:sliders-vertical',
     'lucide:toggle-left', 'lucide:toggle-right', 'lucide:power', 'lucide:bell',
     'lucide:bell-off', 'lucide:lock', 'lucide:lock-open', 'lucide:shield',
@@ -95,21 +95,21 @@ export const PREMADE_ICON_GROUPS = Object.freeze([
   ]),
   // The Pro groups' icon lists are served to Pro accounts by
   // /api/ai?library=icongroups; the browser holds only what the index shows.
-  stub('commerce', 'Commerce', 28, ['lucide', 'tabler', 'iconoir']),
-  stub('communication', 'Communication', 28, ['lucide', 'tabler', 'iconoir']),
-  stub('files', 'Files & data', 30, ['lucide', 'tabler']),
-  stub('social', 'Social', 32, ['lucide', 'tabler']),
-  stub('editor', 'Editor & text', 32, ['lucide', 'tabler']),
-  stub('weather', 'Weather', 28, ['lucide', 'tabler']),
-  stub('status', 'Status & alerts', 28, ['lucide', 'tabler']),
-  stub('dashboard', 'Dashboard & analytics', 27, ['lucide', 'tabler']),
-  stub('app-navigation', 'App navigation', 26, ['lucide', 'tabler']),
-  stub('code', 'Code & terminal', 27, ['lucide', 'tabler']),
-  stub('portfolio', 'Portfolio & creative', 30, ['lucide', 'tabler']),
-  stub('events', 'Events & tickets', 29, ['lucide', 'tabler']),
-  stub('tech-brands', 'Tech brands', 25, ['tabler', 'iconoir']),
-  stub('payment-brands', 'Payments & crypto', 20, ['tabler', 'iconoir']),
-  stub('developer-tools', 'Languages & frameworks', 28, ['tabler', 'iconoir']),
+  stub('commerce', 'Cart and checkout', 28, ['lucide', 'tabler', 'iconoir']),
+  stub('communication', 'Chat and email', 28, ['lucide', 'tabler', 'iconoir']),
+  stub('files', 'Files and uploads', 30, ['lucide', 'tabler']),
+  stub('social', 'Likes, shares and profiles', 32, ['lucide', 'tabler']),
+  stub('editor', 'Text editing toolbar', 32, ['lucide', 'tabler']),
+  stub('weather', 'Weather forecast', 28, ['lucide', 'tabler']),
+  stub('status', 'Success, error and warning', 28, ['lucide', 'tabler']),
+  stub('dashboard', 'Charts and dashboards', 27, ['lucide', 'tabler']),
+  stub('app-navigation', 'Tab bars and menus', 26, ['lucide', 'tabler']),
+  stub('code', 'Code and terminal', 27, ['lucide', 'tabler']),
+  stub('portfolio', 'Creative portfolio', 30, ['lucide', 'tabler']),
+  stub('events', 'Events and tickets', 29, ['lucide', 'tabler']),
+  stub('tech-brands', 'Tech logos', 25, ['tabler', 'iconoir']),
+  stub('payment-brands', 'Payment and crypto logos', 20, ['tabler', 'iconoir']),
+  stub('developer-tools', 'Languages and frameworks', 28, ['tabler', 'iconoir']),
 ])
 
 /** How many icons an index card previews for an open group. */

@@ -33,6 +33,7 @@ import {
   unsupportedFor,
 } from '../utils/meshFormats'
 import '../styles/pages/model-converter.css'
+import { sampleModelFile } from '../utils/sampleModel'
 
 // ── /create/3d-converter ────────────────────────────────────────────────────────
 //
@@ -164,6 +165,8 @@ export default function ModelConverter({ toast }) {
   const { reducedMotion } = useAppearance() || {}
   // A touch screen has no right button or arrow keys, so it is told the gestures it has.
   const touch = useMediaQuery('(pointer: coarse)')
+  // On a phone the panel's actions live in the dock at the foot of the screen.
+  const phone = useMediaQuery('(max-width: 767px)')
   const uid = useId()
   const hintId = `${uid}-hint`
   const summaryId = `${uid}-summary`
@@ -479,12 +482,45 @@ export default function ModelConverter({ toast }) {
 
   const openLabel = model ? 'Open another file' : 'Open a file'
 
+  // Convert and Download. In the panel on a wide screen; the phone's dock holds
+  // them instead, so the action is at the thumb and not three screens down. With
+  // no file yet the dock names the next step (Open a file), never a dead Convert.
+  const actions = (!model && phone) ? (
+    <div className="v3d-actions">
+      <button type="button" className="v3d-btn v3d-btn--primary" onClick={choose} disabled={!!busy}>Open a file</button>
+    </div>
+  ) : (
+    <div className="v3d-actions">
+      {/* aria-disabled while writing, not disabled: a disabled button
+          drops keyboard focus to the page body. convert() ignores
+          presses while a write is running. */}
+      <button
+        ref={convertRef}
+        type="button"
+        className="v3d-btn v3d-btn--primary"
+        disabled={!canConvert}
+        aria-disabled={converting || undefined}
+        aria-busy={converting || undefined}
+        onClick={convert}
+        data-testid="v3d-convert"
+      >
+        {converting ? `Writing ${outFormat?.label}…` : `Convert to ${outFormat?.label}`}
+      </button>
+      {output && (
+        <button ref={downloadRef} type="button" className="v3d-btn" onClick={download} data-testid="v3d-download">
+          Download
+        </button>
+      )}
+    </div>
+  )
+
   return (
     <ToolLayout
       className="v3d"
       data-state={state}
       title="3D Model Converter"
       titleId="v3d-title"
+      primary={phone ? actions : null}
       items={[
         // The word and only the word: beta is a limit, not an action.
         { id: 'beta', menu: false, render: () => <span className="v3d-beta">Beta</span> },
@@ -498,6 +534,7 @@ export default function ModelConverter({ toast }) {
               icon={blenderOn ? 'check-circle' : 'sliders-horizontal'}
               className="v3d-preset"
               aria-pressed={blenderOn}
+              data-tip="Sets GLB, smooth normals and one object per part, for Blender"
               onClick={applyBlender}
               disabled={!!busy}
             >
@@ -557,6 +594,9 @@ export default function ModelConverter({ toast }) {
                 </details>
                 <button type="button" className="v3d-btn" onClick={(e) => { e.stopPropagation(); choose() }}>
                   Choose a file
+                </button>
+                <button type="button" className="v3d-btn v3d-btn--sample" onClick={(e) => { e.stopPropagation(); onFiles([sampleModelFile()]) }}>
+                  Try a sample
                 </button>
               </div>
             )}
@@ -691,17 +731,23 @@ export default function ModelConverter({ toast }) {
                 </div>
               </>
             ) : (
-              <dl className="v3d-facts v3d-facts--idle">
-                <dt>Opens</dt><dd data-fact="reads">{inputLabels().join(', ')}</dd>
-                <dt>Writes</dt><dd data-fact="writes">{outputLabels().join(', ')}</dd>
-                <dt>Limit</dt><dd data-fact="limit">{describeSizeLimit()}</dd>
-                {Object.entries(REMOTE_ENGINES).map(([id, e]) => (
-                  <Fragment key={id}>
-                    <dt>{labelsFor(id)}</dt>
-                    <dd data-fact={`engine-${id}`}>The first one fetches {e.label}, {formatBytes(e.bytes)}, from cdn.jsdelivr.net</dd>
-                  </Fragment>
-                ))}
-              </dl>
+              <>
+                <p className="v3d-limit" data-fact="limit">Up to {describeSizeLimit()}</p>
+                {/* The spec sheet is for the few who ask; the choice below comes first. */}
+                <details className="v3d-specs">
+                  <summary>Format details</summary>
+                  <dl className="v3d-facts v3d-facts--idle">
+                    <dt>Opens</dt><dd data-fact="reads">{inputLabels().join(', ')}</dd>
+                    <dt>Writes</dt><dd data-fact="writes">{outputLabels().join(', ')}</dd>
+                    {Object.entries(REMOTE_ENGINES).map(([id, e]) => (
+                      <Fragment key={id}>
+                        <dt>{labelsFor(id)}</dt>
+                        <dd data-fact={`engine-${id}`}>The first one fetches {e.label}, {formatBytes(e.bytes)}, from cdn.jsdelivr.net</dd>
+                      </Fragment>
+                    ))}
+                  </dl>
+                </details>
+              </>
             )}
           </div>
 
@@ -755,8 +801,8 @@ export default function ModelConverter({ toast }) {
                           {/* "GLB, compressed" sets its qualifier under the
                               name, so a third of the panel still holds it. */}
                           <span className="v3d-out-l">
-                            {f.label.split(/,\s*/)[0]}
-                            {f.label.includes(',') && <span className="v3d-out-sub">{f.label.split(/,\s*/)[1]}</span>}
+                            {f.id === 'glb-meshopt' ? 'Compressed GLB' : f.label.split(/,\s*/)[0]}
+                            {f.label.includes(',') && f.id !== 'glb-meshopt' && <span className="v3d-out-sub">{f.label.split(/,\s*/)[1]}</span>}
                           </span>
                         </label>
                       )
@@ -780,29 +826,8 @@ export default function ModelConverter({ toast }) {
                 onChange={(u) => setWriteUnit(outFormat.group, u)}
               />
             )}
-            <div className="v3d-actions">
-              {/* aria-disabled while writing, not disabled: a disabled button
-                  drops keyboard focus to the page body. convert() ignores
-                  presses while a write is running. */}
-              <button
-                ref={convertRef}
-                type="button"
-                className="v3d-btn v3d-btn--primary"
-                disabled={!canConvert}
-                aria-disabled={converting || undefined}
-                aria-busy={converting || undefined}
-                onClick={convert}
-                data-testid="v3d-convert"
-              >
-                {converting ? `Writing ${outFormat?.label}…` : `Convert to ${outFormat?.label}`}
-              </button>
-              {output && (
-                <button ref={downloadRef} type="button" className="v3d-btn" onClick={download} data-testid="v3d-download">
-                  Download
-                </button>
-              )}
-            </div>
-            {!model && <p className="v3d-idle-note">Open a model to convert it.</p>}
+            {!phone && actions}
+            {!model && !phone && <p className="v3d-idle-note">Open a model to convert it.</p>}
             {output && (
               <p className="v3d-result" data-testid="v3d-result">
                 <span className="v3d-result-name">{output.name}</span>

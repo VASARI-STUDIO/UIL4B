@@ -27,8 +27,8 @@ test.describe('Gradient Generator workbench resilience', () => {
     await tray.getByRole('button', { name: 'Done' }).click()
     await expect(tray).toHaveCount(0)
 
-    // The first-visit gradient is the first curated preset, Indigo Night.
-    const FIRST_STOP = '#0A0F2C'
+    // The first-visit gradient is the first curated preset, House Signal.
+    const FIRST_STOP = '#0F0F10'
     const firstHex = page.getByRole('textbox', { name: 'Stop 1 hex' })
     await expect(firstHex).toHaveValue(FIRST_STOP)
     await firstHex.fill('#NOTHEX')
@@ -76,7 +76,7 @@ test.describe('Gradient Generator workbench resilience', () => {
     // stays "Add a stop": the aria-label wins over the title.)
     await expect(add).toHaveCount(1)
     await expect(add).toHaveAttribute('aria-disabled', 'true')
-    await expect(add).toHaveAttribute('title', '12 stops is the most')
+    await expect(add).toHaveAttribute('data-tip', '12 stops is the most')
     await expect(add).toBeDisabled()
     // Pressing it still does not add a 13th stop. force: Playwright treats an
     // aria-disabled button as not actionable, and a real press is the point.
@@ -95,9 +95,10 @@ test.describe('Gradient Generator workbench resilience', () => {
     await page.setViewportSize({ width: 390, height: 844 })
     await go(page, '/create/gradient')
 
-    await page.getByRole('button', { name: 'Copy CSS', exact: true }).click()
+    // On a phone the toolbar's Copy CSS and the dock's both exist; the dock is the one a thumb reaches.
+    await page.locator('[data-tl-dock]').getByRole('button', { name: 'Copy CSS', exact: true }).click()
     await expect(page.getByText(/Failed to copy|Copy failed/)).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Copy CSS', exact: true })).toBeVisible()
+    await expect(page.locator('[data-tl-dock]').getByRole('button', { name: 'Copy CSS', exact: true })).toBeVisible()
     const hasOverflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)
     expect(hasOverflow, 'Gradient Generator should not create page-level horizontal overflow').toBe(false)
   })

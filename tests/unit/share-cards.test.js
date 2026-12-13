@@ -28,6 +28,9 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
 import { prerenderRoutes } from '../../scripts/route-matrix.mjs'
+import { COMPARE, compareCardFor, compareSlugFor } from '../../scripts/compare-copy.mjs'
+import { faqRowsFor } from '../../scripts/page-shell.mjs'
+import { toolCardFor, toolSlugFor } from '../../scripts/shell-copy.mjs'
 import {
   DEFAULT_CARD,
   HOME_CARD,
@@ -253,12 +256,14 @@ test('THE ONE THAT KEEPS IT TRUE: every parent crumb points at a page that exist
   // gone now that Spectrum is `/`, so all five colour tools are in the same
   // position as the four already named here: a category home that only
   // redirects, and therefore no parent rather than a fabricated one.
+  // Their parent is the /tools hub, which lists every tool and renders; it is
+  // never the redirecting category home.
   for (const tool of [
     '/create/font-pair', '/create/emoji', '/create/aspect-ratio', '/create/alt-text',
     '/create/contrast', '/create/palette', '/create/tint', '/create/gradient',
   ]) {
-    assert.equal(parentOf(tool), null,
-      `${tool}'s category home redirects, so it must not get a fabricated parent`)
+    assert.equal(parentOf(tool), '/tools',
+      `${tool}'s category home redirects, so its parent is the /tools hub`)
   }
   // And the one that DOES have a real parent still does. /discover is a page in
   // its own right, which is what makes it a legitimate middle crumb.
@@ -267,12 +272,15 @@ test('THE ONE THAT KEEPS IT TRUE: every parent crumb points at a page that exist
 
 test('crumb names come from the page\'s own title, without the site name', () => {
   assert.equal(crumbName('/create/contrast'), 'Color Contrast Checker for WCAG AA and AAA')
-  assert.equal(crumbName('/learn'), 'Learn')
+  assert.equal(crumbName('/learn'), 'Learn') // short crumb, though the page title is a keyword title
   assert.equal(crumbName('/discover'), 'Discover')
   assert.equal(crumbName('/nope'), null)
   // No crumb repeats the site name on every level.
   for (const route of breadcrumbRoutes(prerenderRoutes(), ORIGIN)) {
     for (const item of breadcrumbFor(route, ORIGIN).itemListElement) {
+      // Intended change (d6cce201a): a comparison's own crumb is its card name ("UI L4B vs
+      // Coolors"), which names the products compared; the parent crumbs stay checked.
+      if (item.name === COMPARE[compareSlugFor(route)]?.card.name) continue
       assert.ok(!item.name.includes('UI L4B'), `"${item.name}" carries the site name`)
     }
   }
@@ -303,7 +311,7 @@ test('NO INVENTED STRUCTURED DATA: no shell claims a rating, a review or stock',
     }
     checked += 1
   }
-  assert.ok(checked >= 25, `only read ${checked} shells — this passed by finding nothing`)
+  assert.ok(checked >= 20, `only read ${checked} shells — this passed by finding nothing`)
 })
 
 test('NO FAQPage on /help, and the built shell proves it', {
@@ -337,11 +345,20 @@ test('NO FAQPage on /help, and the built shell proves it', {
   const shells = [`${DIST}/index.html`, `${DIST}/404.html`,
     ...prerenderRoutes().map((r) => `${DIST}${r}/index.html`)]
   let checked = 0
+  // Intended change (80a877779, 44ce30a69): the tool pages DO render their
+  // questions (src/components/ToolAbout.jsx), so only they may carry a FAQPage;
+  // 504-tool-faq-visible.spec.js guards that the questions are on screen.
   for (const shell of shells) {
+    const route = shell.slice(DIST.length).replace(/\/index\.html$/, '')
+    if (toolSlugFor(route)) continue
+    // Intended change (d6cce201a): comparison pages and Learn guides render their
+    // questions too (Compare.jsx, LearnFaq.jsx); 504-tool-faq-visible.spec.js guards that they show.
+    // (Ten shells left this check, so the floor of 25 became 20.)
+    if (faqRowsFor(route)) continue
     assert.ok(!read(shell).includes('FAQPage'), `${shell} claims a FAQPage it does not render`)
     checked += 1
   }
-  assert.ok(checked >= 25, `only read ${checked} shells — this passed by finding nothing`)
+  assert.ok(checked >= 20, `only read ${checked} shells — this passed by finding nothing`)
 })
 
 test('the built shells carry the images and the breadcrumbs', {
@@ -352,7 +369,8 @@ test('the built shells carry the images and the breadcrumbs', {
   const routes = prerenderRoutes()
   for (const route of routes) {
     const html = read(`${DIST}${route}/index.html`)
-    const card = route === '/home' ? HOME_CARD : cardFor(route)
+    // Intended change (a3aba3464): a tool route has its own drawn card.
+    const card = route === '/home' ? HOME_CARD : (toolCardFor(route) || compareCardFor(route) || cardFor(route))
     const src = cardUrl(ORIGIN, card)
     assert.equal(meta(html, 'property', 'og:image'), src,
       `${DIST}${route}/index.html does not point og:image at ${card.file}`)

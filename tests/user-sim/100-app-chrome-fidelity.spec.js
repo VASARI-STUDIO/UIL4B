@@ -71,7 +71,8 @@ test.describe('the mega menus', () => {
   test('each is one surface, with derived counts and no descriptions', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 })
     await go(page, '/projects')
-    const expectFoot = { Create: /^\w+ live tools and \w+ in beta, across colour, type, icons, media and AI\.$/, Discover: /^\w+ libraries, free to browse\.$/, Learn: /^\w+ published guides, more on the way\.$/ }
+    // Create's foot note is now the pin line (the live-tool count moved to the phone sheet header).
+    const expectFoot = { Create: /^(Sign in, and the tools you star here join your dashboard|Star a tool here and it joins your dashboard pins)\.$/, Discover: /^\w+ libraries, free to browse\.$/, Learn: /^\w+ published guides, more on the way\.$/ }
     for (const name of ['Create', 'Discover', 'Learn']) {
       await page.locator('.pnav-trigger', { hasText: name }).click()
       const menu = page.locator('#pnav-mega')
@@ -83,14 +84,11 @@ test.describe('the mega menus', () => {
         return r.width > 200 && r.height > 120 && cs.backgroundColor !== 'rgba(0, 0, 0, 0)' && !el.closest('.pnav-prev')
       }).map((el) => el.className))
       expect(boxes, `${name}: a panel inside the panel`).toEqual([])
-      await expect(menu.locator('.pnav-menu-foot-note')).toHaveText(expectFoot[name])
-      await expect(menu.locator('.pnav-menu-foot-link')).toHaveText(name === 'Learn' ? 'See all guides' : `View all ${name.toLowerCase()} tools`)
-      await expect(menu.locator('.pnav-tool-desc')).toHaveCount(0)
+      await expect(menu.locator('.mx-note')).toHaveText(expectFoot[name])
+      await expect(menu.locator('.mx-foot [data-pnav-menuitem]').first()).toHaveText(name === 'Learn' ? 'See all guides' : `View all ${name.toLowerCase()} tools`)
+      await expect(menu.locator('.pnav-tool-desc, .mx-row small:not(.mx-tag)')).toHaveCount(0)
       await page.keyboard.press('Escape')
     }
-    // Truth, not the file's numbers: 13 live tools today (not Soon, not Beta).
-    await page.locator('.pnav-trigger', { hasText: 'Create' }).click()
-    await expect(page.locator('.pnav-menu-foot-note')).toHaveText(/^Thirteen live tools/)
   })
 })
 

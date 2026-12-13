@@ -75,6 +75,7 @@ const COPY_FEEDBACK_MS = 1600
 // Shown in the empty state: what good alt text looks like, before anything is
 // uploaded. Written by a person, and measured the way a result is.
 const EXAMPLE_ALT = 'Golden retriever puppy curled asleep on a grey wool blanket'
+const EXAMPLE_CHART_ALT = 'Bar chart of monthly sign-ups rising from 120 in January to 480 in June'
 
 // The count against the length the row was written at, in words so colour is
 // never the only signal.
@@ -520,7 +521,7 @@ export default function AltTextGenerator({ toast }) {
   )
 
   return (
-    <ToolLayout className="alt-page" title="Alt Text Generator" titleId="alt-title" items={tbItems} primary={regionBlocked ? null : primaryNode}>
+    <ToolLayout className={items.length === 0 ? "alt-page alt-page--empty" : "alt-page"} title="Alt Text Generator" titleId="alt-title" items={tbItems} primary={regionBlocked ? null : primaryNode}>
       <ToolMain className="alt-main alt-sheet-wrap">
         {regionBlocked ? (
           <>
@@ -542,14 +543,6 @@ export default function AltTextGenerator({ toast }) {
         ) : (
           <>
             {verifyNeeded && <VerifyEmailPrompt onVerified={retryAfterVerify} />}
-            {/* Above the dropzone, so it is read before anything is uploaded,
-                and outside it so no control sits inside another. The
-                dropzone points at it with aria-describedby. What the
-                provider may do with an image is in the Terms, linked rather
-                than repeated. */}
-            <p id="alt-ai-consent" className="ai-image-consent">
-              {AI_IMAGE_SENT} <Link to={AI_TERMS_PATH} onClick={crossRouteHashClick(AI_TERMS_PATH)}>How providers may use them</Link>
-            </p>
             <div
               aria-describedby="alt-ai-consent"
               className={`alt-dropzone${items.length > 0 ? ' alt-dropzone--compact' : ''}${isDragging ? ' dragging' : ''}`}
@@ -570,6 +563,14 @@ export default function AltTextGenerator({ toast }) {
                 {items.length === 0 && <div className="alt-dropzone-sub">JPG, PNG, WebP, GIF or HEIC. Add as many as you like.</div>}
               </div>
             </div>
+            {/* A caption under the dropzone, still read before anything is
+                uploaded, and outside it so no control sits inside another. The
+                dropzone points at it with aria-describedby. What the provider
+                may do with an image is in the Terms, linked rather than
+                repeated. */}
+            <p id="alt-ai-consent" className="ai-image-consent">
+              {AI_IMAGE_SENT} <Link to={AI_TERMS_PATH} onClick={crossRouteHashClick(AI_TERMS_PATH)}>How providers may use them</Link>
+            </p>
 
             <section className="alt-brief" aria-label="Alt text settings">
               <div className="alt-brief-col alt-length">
@@ -618,7 +619,7 @@ export default function AltTextGenerator({ toast }) {
               ) : (
                 <p className="alt-allowance">
                   {!user
-                    ? `${AI_LIMITS.free.daily} a day free with an account`
+                    ? `Free: ${AI_LIMITS.free.daily} images a day when you log in.`
                     : `${quota.daily.remaining} of ${quota.daily.limit} left today${quota.monthly ? ` · ${quota.monthly.remaining} of ${quota.monthly.limit} this month` : ''}`}
                 </p>
               )}
@@ -628,11 +629,19 @@ export default function AltTextGenerator({ toast }) {
             </section>
 
             {items.length === 0 && (
-              <figure className="alt-example">
-                <figcaption className="alt-example-label">Example, written by a person</figcaption>
-                <p className="alt-example-words">{EXAMPLE_ALT}</p>
-                <p className="alt-row-count">{countText(EXAMPLE_ALT.length, 'concise').text}</p>
-              </figure>
+              <div className="alt-examples">
+                <p className="alt-example-head">What a result looks like</p>
+                <figure className="alt-example">
+                  <figcaption className="alt-example-label">Photo, written by a person</figcaption>
+                  <p className="alt-example-words">{EXAMPLE_ALT}</p>
+                  <p className="alt-row-count">{countText(EXAMPLE_ALT.length, 'concise').text}</p>
+                </figure>
+                <figure className="alt-example">
+                  <figcaption className="alt-example-label">Chart, written by a person</figcaption>
+                  <p className="alt-example-words">{EXAMPLE_CHART_ALT}</p>
+                  <p className="alt-row-count">{countText(EXAMPLE_CHART_ALT.length, 'concise').text}</p>
+                </figure>
+              </div>
             )}
 
             {items.length > 0 && (

@@ -9,6 +9,7 @@ import { CREATE_GROUPS, DISCOVER_GROUPS, LEARN_ROADMAP, listedTools } from '../d
 import { CREATE_TOOL_SEARCH } from '../data/toolIndex'
 import { LEARN_ARTICLES } from '../data/learnIndex'
 import { TOOL_VOTES_ON } from '../data/toolVotes'
+import { COMPARE } from '../../scripts/compare-copy.mjs'
 import '../styles/pages/home-tokens.css'
 import '../styles/pages/spectrum-tools.css'
 // This page's own rules on the V3 marketing sheet (imported once in main.jsx), shared with /roadmap.
@@ -54,6 +55,13 @@ const FLAT_SECTIONS = [
       { label: 'Feedback', route: '/feedback', note: 'Report a bug or request a feature.' },
       ...(TOOL_VOTES_ON ? [{ label: 'Roadmap', route: '/roadmap', note: 'Vote on the tools in beta and in the workshop.' }] : []),
     ],
+  },
+  {
+    id: 'compare',
+    icon: 'help',
+    label: 'Compare',
+    desc: 'How UI L4B sits next to the tools people already use.',
+    links: Object.values(COMPARE).map((c) => ({ label: c.card.name, route: c.route, note: c.card.promise })),
   },
   {
     id: 'legal',

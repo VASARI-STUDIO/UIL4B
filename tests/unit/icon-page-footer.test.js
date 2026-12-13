@@ -24,11 +24,11 @@ test('app pages and the Icon and Emoji libraries wear SpectrumFooter, other tool
   const app = stripComments(read('src/App.jsx'))
   // The app shell (every account, library, legal and system page) and the two surface indexes.
   assert.equal((app.match(/<SpectrumFooter\b/g) || []).length, 2, 'App.jsx should mount SpectrumFooter in the shell and on the indexes')
-  assert.ok(app.includes('{!fullScreen && <SpectrumFooter inApp={!footerClosesSale(location.pathname)} theme={footerTheme(location.pathname)} />}'),
-    'the shell footer is no longer dropped only for the full-screen view, or no longer drops the sales close inside the app')
+  assert.ok(app.includes('{!fullScreen && !routePending && <SpectrumFooter inApp={!footerClosesSale(location.pathname)} theme={footerTheme(location.pathname)} />}'),
+    'the shell footer is no longer dropped only for the full-screen view and a pending route (db9de38be), or no longer drops the sales close inside the app')
   // Create tools fill the screen and end without a footer; the Icon and Emoji libraries end with it.
   const tool = stripComments(read('src/pages/CreateTool.jsx'))
-  assert.match(tool, /\{carriesCredits && <SpectrumFooter inApp notice=\{<IconCredits/, 'CreateTool no longer mounts SpectrumFooter on the Icon and Emoji libraries only')
+  assert.match(tool, /\{carriesCredits && !toolPending && <SpectrumFooter inApp notice=\{<IconCredits/, 'CreateTool no longer mounts SpectrumFooter on the Icon and Emoji libraries only')
   assert.equal((tool.match(/<SpectrumFooter/g) || []).length, 1, 'CreateTool mounts a second footer')
   for (const file of fs.readdirSync('src', { recursive: true })) {
     if (!/\.jsx?$/.test(file)) continue

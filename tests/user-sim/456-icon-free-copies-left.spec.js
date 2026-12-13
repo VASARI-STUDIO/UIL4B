@@ -54,7 +54,7 @@ async function openCustomiser(page, { plan = 'free', used = 0 } = {}) {
   await go(page, '/create/icons')
   await expect(page.locator(REAL_CELL).first()).toBeVisible({ timeout: 20000 })
   await page.locator(REAL_CELL).first().click()
-  await expect(page.getByRole('button', { name: 'Copy SVG' })).toBeVisible({ timeout: 20000 })
+  await expect(page.getByRole('button', { name: 'Copy SVG', exact: true })).toBeVisible({ timeout: 20000 })
 }
 
 test('free: no line at the full allowance or at 4 left, then "3 of 10" after the copy that leaves 3', async ({ page }) => {
@@ -62,7 +62,7 @@ test('free: no line at the full allowance or at 4 left, then "3 of 10" after the
   await openCustomiser(page, { used: LIMIT - SHOW_AT - 1 })
   const line = page.locator(LINE)
   await expect(line, '4 left is above the point where the line shows').toHaveCount(0)
-  const copy = page.getByRole('button', { name: 'Copy SVG' })
+  const copy = page.getByRole('button', { name: 'Copy SVG', exact: true })
   await expect(copy).toBeEnabled({ timeout: 20000 })
   await copy.click()
   await expect(line).toHaveText(`${SHOW_AT} of ${LIMIT} free copies left today`, { timeout: 10000 })
@@ -71,7 +71,7 @@ test('free: no line at the full allowance or at 4 left, then "3 of 10" after the
 test('a free user who has copied nothing sees no line', async ({ page }) => {
   watch(page, 'a free user about to copy their first icon of the day')
   await openCustomiser(page)
-  await expect(page.getByRole('button', { name: 'Copy SVG' })).toBeEnabled({ timeout: 20000 })
+  await expect(page.getByRole('button', { name: 'Copy SVG', exact: true })).toBeEnabled({ timeout: 20000 })
   await expect(page.locator(LINE)).toHaveCount(0)
 })
 
@@ -99,7 +99,7 @@ test('signed out has the same limit: the line shows at 3 left and not at 10', as
 test('signed out with nothing copied sees no line', async ({ page }) => {
   watch(page, 'a signed-out visitor about to copy')
   await openCustomiser(page, { plan: null })
-  await expect(page.getByRole('button', { name: 'Copy SVG' })).toBeEnabled({ timeout: 20000 })
+  await expect(page.getByRole('button', { name: 'Copy SVG', exact: true })).toBeEnabled({ timeout: 20000 })
   await expect(page.locator(LINE)).toHaveCount(0)
 })
 

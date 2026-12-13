@@ -32,7 +32,7 @@ export const GLOBAL_CSS = fs.readFileSync(path.join(STYLES, 'global.css'), 'utf8
 // cascade over global.css. They are discovered by their `v3-` prefix so a fourth
 // one needs no edit here. A test that reads ALL_CSS without them goes quietly
 // vacuous about the header, every menu and every dialog.
-export const V3_STYLESHEETS = fs.readdirSync(STYLES).filter((f) => /^v3-.*\.css$/.test(f)).sort()
+export const V3_STYLESHEETS = fs.readdirSync(STYLES).filter((f) => /^(v3-.*|menu-stage)\.css$/.test(f)).sort()
 
 export const PAGE_STYLESHEETS = fs.existsSync(PAGES)
   ? fs.readdirSync(PAGES).filter((f) => f.endsWith('.css')).sort()

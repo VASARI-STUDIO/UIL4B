@@ -295,7 +295,19 @@ for (const f of FADED) {
         const faded = await edges('.geg-fade .vpt')
         expect(faded.length, 'no faded cards').toBeGreaterThan(1)
         for (const e of live) expect(faded, `a live card edge at ${e} is missing from the faded cards`).toContain(e)
-        for (const e of faded) expect(live.some((l) => Math.abs(l - e) <= 0.5) || e > Math.max(...live), `a faded edge at ${e} is off the live grid`).toBe(true)
+        // The live grid's column edges, read from its tracks: the wide lead tile spans two columns, so the
+        // edges inside it (where the faded tiles' columns begin and end) are not any live tile's own edge.
+        const columnEdges = await page.locator(OPEN_TILES).first().evaluate((tile) => {
+          const grid = tile.parentElement
+          const cs = getComputedStyle(grid)
+          const gap = parseFloat(cs.columnGap) || 0
+          const left = grid.getBoundingClientRect().left + parseFloat(cs.paddingLeft)
+          let x = left
+          const out = []
+          for (const t of cs.gridTemplateColumns.split(' ').map(parseFloat)) { out.push(Math.round(x * 2) / 2, Math.round((x + t) * 2) / 2); x += t + gap }
+          return out
+        })
+        for (const e of faded) expect(columnEdges.some((l) => Math.abs(l - e) <= 0.5) || live.some((l) => Math.abs(l - e) <= 0.5) || e > Math.max(...live), `a faded edge at ${e} is off the live grid (columns ${columnEdges})`).toBe(true)
       })
     }
   })

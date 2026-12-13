@@ -172,7 +172,7 @@ for (const account of [SIGNED_OUT, FREE, PRO]) {
   test.describe(`phone menu sheet, ${account.name}`, () => {
     const focusInfo = (page) => page.evaluate(() => {
       const a = document.activeElement
-      return { close: a.matches('.pnav-mobile'), inSheet: !!a.closest('.pnav-sheet') }
+      return { close: a.matches('.mx-close'), inSheet: !!a.closest('.pnav-sheet') && !a.matches('.mx-close') }
     })
 
     test('Tab and Shift+Tab ring through Close and the sheet, wrapping both ways', async ({ browser }) => {
@@ -187,7 +187,7 @@ for (const account of [SIGNED_OUT, FREE, PRO]) {
 
       await page.keyboard.press('Shift+Tab')
       expect(await focusInfo(page), 'Shift+Tab off the first control reaches Close').toEqual({ close: true, inSheet: false })
-      await expect(page.getByRole('button', { name: 'Close menu' })).toBeFocused()
+      await expect(page.locator('.mx-close'), 'the sheet\'s own Close button').toBeFocused()
 
       await page.keyboard.press('Shift+Tab')
       expect(await focusInfo(page), 'Shift+Tab off Close wraps to the sheet\'s last control').toEqual({ close: false, inSheet: true })
@@ -208,7 +208,7 @@ for (const account of [SIGNED_OUT, FREE, PRO]) {
       await opener.tap()
       await expect(page.locator('.pnav-sheet')).toBeVisible()
       await page.keyboard.press('Shift+Tab')
-      await expect(page.getByRole('button', { name: 'Close menu' })).toBeFocused()
+      await expect(page.locator('.mx-close'), 'the sheet\'s own Close button').toBeFocused()
       await page.keyboard.press('Enter')
       await expect(page.locator('.pnav-sheet')).toHaveCount(0)
       await expect(opener).toBeFocused()
@@ -233,10 +233,13 @@ for (const account of [SIGNED_OUT, FREE, PRO]) {
 }
 
 for (const size of SIZES.slice(1)) {
-  test(`there is no phone menu button at ${size.name}`, async ({ browser }) => {
+  // The menu stage collapses the links into the menu button from 768 to 899 (menu-stage.css), so the button is
+  // there on a tablet and gone on a desktop; the phone tab bar is a phone-only thing at both.
+  test(`the phone tab bar is hidden and the menu button is ${size.width < 900 ? 'shown' : 'hidden'} at ${size.name}`, async ({ browser }) => {
     const { ctx, page } = await openPage(browser, size, SIGNED_OUT, '/create/palette')
     await expect(page.locator('.pnav')).toBeVisible()
-    await expect(page.locator('.pnav-mobile')).toBeHidden()
+    if (size.width < 900) await expect(page.locator('.pnav-mobile')).toBeVisible()
+    else await expect(page.locator('.pnav-mobile')).toBeHidden()
     await expect(page.locator('.pnav-tabs')).toBeHidden()
     await ctx.close()
   })

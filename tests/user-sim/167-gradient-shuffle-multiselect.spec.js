@@ -942,6 +942,9 @@ test.describe('Colours: Pick… at 1440px', () => {
   })
 
   test('ticking three colours makes Random use only those, and says so', async ({ page }) => {
+    // With no gradient of its own the page starts from the palette's first four colours (76d8b6b28),
+    // which include A, so "a tick is not a press" now means the stops stay as they were.
+    const before = await hexes(page)
     await pickRadio(page).click()
     await tick(page, 'Neutral 500').check()
     await expect(checklist(page)).toContainText('Tick two or more colours.')
@@ -952,7 +955,7 @@ test.describe('Colours: Pick… at 1440px', () => {
     await expect(pickRadio(page)).toHaveText('3 picked')
     expect(await storedPool(page)).toEqual([A, B, C])
     // A tick is not a press: no stop took a colour.
-    expect(await hexes(page)).not.toContain(A)
+    expect(await hexes(page)).toEqual(before)
 
     const seen = new Set()
     for (let i = 0; i < 15; i++) {

@@ -190,8 +190,8 @@
   font-size: var(--fs-body);
   line-height: 1.6;
   color: var(--tl-ink);
-  background: var(--tl-wash);
-  border: 1px solid var(--tl-line);
+  background: var(--field-fill);
+  border: 1px solid var(--field-line);
   border-radius: 12px;
   resize: vertical;
   max-height: 50vh;

@@ -110,13 +110,13 @@ test('adding an OKLCH stop leaves the OKLCH ramp where it was (to the hex roundi
 const lookOf = (p, over = {}) => ({ type: p.type, angle: p.angle, space: p.space, stops: p.stops.map((s) => ({ ...s })), ...over })
 
 test('a preset matches the gradient it just made, however the stops are ordered', () => {
-  const p = preset('Indigo Night')
+  const p = preset('House Signal')
   assert.equal(presetMatches(p, lookOf(p)), true)
   assert.equal(presetMatches(p, lookOf(p, { stops: [...p.stops].reverse() })), true)
 })
 
 test('a different angle drops the preset, and putting it back restores it', () => {
-  const p = preset('Indigo Night')
+  const p = preset('House Signal')
   assert.equal(p.angle, 160)
   assert.equal(presetMatches(p, lookOf(p, { angle: 161 })), false)
   assert.equal(presetMatches(p, lookOf(p, { angle: 160 })), true)
@@ -124,12 +124,12 @@ test('a different angle drops the preset, and putting it back restores it', () =
 })
 
 test('a different interpolation space drops the preset', () => {
-  const p = preset('Indigo Night')
+  const p = preset('House Signal')
   assert.equal(presetMatches(p, lookOf(p, { space: 'srgb' })), false)
 })
 
 test('a different type, stop count, colour or position drops the preset', () => {
-  const p = preset('Indigo Night')
+  const p = preset('House Signal')
   assert.equal(presetMatches(p, lookOf(p, { type: 'Conic' })), false)
   assert.equal(presetMatches(p, lookOf(p, { stops: p.stops.slice(0, 2) })), false)
   assert.equal(presetMatches(p, lookOf(p, { stops: [...p.stops, { color: '#FFFFFF', position: 70 }] })), false)

@@ -82,6 +82,8 @@ async function openAccount(page, size) {
     await page.locator('.pnav-tab', { hasText: 'You' }).click()
     const scope = page.locator('#pnav-sheet-account')
     await expect(scope).toBeVisible()
+    // The sheet slides in from the right (240ms) and sits off screen until it lands; wait for finite animations only.
+    await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => Number.isFinite(a.effect.getComputedTiming().endTime)).map((a) => a.finished.catch(() => {}))))
     return scope
   }
   await page.getByRole('button', { name: 'Account and settings' }).click()
@@ -350,7 +352,7 @@ for (const size of SIZES) {
       await expect(page.locator('#pnav-sheet-account')).toHaveCount(0)
       await expect(page.locator('.pnav-sheet-cta')).toHaveCount(0)
       await expect(page.locator('.pnav-sheet').getByRole('button', { name: 'Log in' })).toHaveCount(0)
-      await page.locator('.pnav-mobile').click()
+      await page.locator('.pnav-sheet .mx-close').click() // the sheet covers the menu button now
 
       await expect.poll(() => authAnswered(page)).toBe(true)
       await expect(you).not.toHaveAttribute('aria-disabled', 'true')

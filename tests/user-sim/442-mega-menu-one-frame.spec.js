@@ -1,6 +1,6 @@
 // The three desktop mega menus (Create, Discover, Learn) are ONE frame: same left, top,
-// width and height, one shared opening origin, centred in the viewport and about 90% of its
-// width (capped on very wide screens). Test seam:
+// width and height, one shared opening origin, centred in the viewport, min(1040px, viewport - 32px) wide
+// (capped at 1040px). Test seam:
 // the open panel (#pnav-mega) under the header triggers (.pnav-trigger) at /create/palette.
 //
 // Run: LANE=onef PLAYWRIGHT_PORT=4330 npx playwright test -c pw-lane.config.js tests/user-sim/442-mega-menu-one-frame.spec.js
@@ -9,8 +9,8 @@
 //   · Set the panel's left again from the open trigger, or right-anchor it (PillNav.jsx placement
 //     effect): "one frame" fails on x, and "centred" fails at 1440 and 1280.
 //   · Set `panel.style.transformOrigin` from the trigger again: "one frame" fails on transform-origin.
-//   · Put a fixed `width:min(1264px,...)` back on `.pnav-menu` (v3-shell.css): "width" fails at 1440 and 1280.
-//   · Drop the shared `min-height` on `.pnav-menu-cols` for the menus: "one frame" fails on height.
+//   · Change `.pnav-menu.mx-panel` width in menu-stage.css to `min(1264px,...)`: "width" fails at 1440.
+//   · Drop the `grid-template-rows:minmax(536px,auto)` floor on `.mx-panel-in`: "one frame" can fail on height.
 //   · Give `.pnav-menu` `transition:all`: "the panel names what it transitions" fails.
 import { test, expect } from './base.js'
 import { go, signIn, watch } from './helpers.js'
@@ -26,6 +26,11 @@ async function open(browser, width, theme = 'light') {
   await page.addInitScript((t) => { try { localStorage.setItem('vs-t', t) } catch { /* blocked */ } }, theme)
   await signIn(page, { plan: 'free', projects: 1 })
   await go(page, '/create/palette')
+  // A server-rendered trigger does nothing until React has attached; a React-bound prop is the signal.
+  await page.waitForFunction(() => {
+    const el = document.querySelector('.pnav-trigger')
+    return !!el && Object.keys(el).some((key) => key.startsWith('__reactProps$'))
+  })
   return { ctx, page }
 }
 
@@ -33,7 +38,6 @@ async function open(browser, width, theme = 'light') {
 async function frame(page) {
   await expect(panel(page)).toBeVisible()
   await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => {}))))
-  await page.waitForTimeout(50)
   return panel(page).evaluate((el) => {
     const r = el.getBoundingClientRect()
     return { x: r.x, y: r.y, w: r.width, h: r.height, right: r.right, origin: getComputedStyle(el).transformOrigin, transform: getComputedStyle(el).transform }
@@ -62,30 +66,30 @@ test.describe('one frame for the three menus', () => {
       }
       for (const name of NAMES) {
         expect(Math.abs(f[name].x - (vw - f[name].w) / 2), `${name} centred: x ${f[name].x}, width ${f[name].w}, viewport ${vw}`).toBeLessThanOrEqual(1)
-        expect(f[name].x, `${name} left edge`).toBeGreaterThanOrEqual(23.5)
-        expect(f[name].right, `${name} right edge`).toBeLessThanOrEqual(vw - 23.5)
+        // SPEC.md: the panel keeps a 16px gutter each side (it is min(1040px, viewport - 32px) wide).
+        expect(f[name].x, `${name} left edge`).toBeGreaterThanOrEqual(15.5)
+        expect(f[name].right, `${name} right edge`).toBeLessThanOrEqual(vw - 15.5)
       }
       await ctx.close()
     })
   }
 
-  test('width: about 90% of the viewport at 1440 and 1280, the viewport less the gutters at 1024, capped when very wide', async ({ browser }) => {
+  test('width: 1040px when there is room, the viewport less 32px when there is not', async ({ browser }) => {
+    // Hand-checked from SPEC.md: width is min(1040px, viewport - 32px). 1024 - 32 = 992.
+    const expected = { 1920: 1040, 1440: 1040, 1280: 1040, 1024: 992 }
     const got = {}
-    for (const vw of [1920, 1440, 1280, 1024]) {
+    for (const vw of Object.keys(expected).map(Number)) {
       const { ctx, page } = await open(browser, vw)
       await trig(page, 'Create').click()
       got[vw] = await frame(page)
       await ctx.close()
     }
-    for (const vw of [1440, 1280]) {
-      const ratio = got[vw].w / vw
-      expect(ratio, `width at ${vw}: ${got[vw].w} is ${(ratio * 100).toFixed(1)}%`).toBeGreaterThanOrEqual(0.88)
-      expect(ratio, `width at ${vw}: ${got[vw].w} is ${(ratio * 100).toFixed(1)}%`).toBeLessThanOrEqual(0.92)
+    for (const [vw, width] of Object.entries(expected)) {
+      expect(Math.round(got[vw].w), `width at ${vw}`).toBe(width)
     }
-    expect(got[1024].x, 'left gutter at 1024').toBeGreaterThanOrEqual(23.5)
-    expect(1024 - got[1024].right, 'right gutter at 1024').toBeGreaterThanOrEqual(23.5)
     expect(Math.abs(got[1920].x - (1920 - got[1920].w) / 2), 'centred at 1920').toBeLessThanOrEqual(1)
-    expect(got[1920].w, 'capped at 1920').toBeLessThanOrEqual(1680)
+    expect(got[1024].x, 'left gutter at 1024').toBeGreaterThanOrEqual(15.5)
+    expect(1024 - got[1024].right, 'right gutter at 1024').toBeGreaterThanOrEqual(15.5)
   })
 
   test('switching straight from Create to Discover to Learn does not move the frame', async ({ browser }) => {

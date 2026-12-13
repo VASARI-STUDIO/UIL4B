@@ -39,8 +39,13 @@ const measure = (page) => page.evaluate(() => {
   const panelBox = document.querySelector('.tt-panel').getBoundingClientRect()
   const dockEl = document.querySelector('[data-tl-dock]')
   const dock = dockEl && dockEl.getBoundingClientRect().height > 0 ? dockEl.getBoundingClientRect() : null
+  // The "About this tool" article sits under every tool now, so the tool itself
+  // ends where that article begins; the page keeps scrolling through the article.
+  const about = document.querySelector('.tool-about')
+  const toolEnd = about ? Math.round(about.getBoundingClientRect().top + window.scrollY) : document.documentElement.scrollHeight
   return {
     docH: document.documentElement.scrollHeight,
+    toolEnd,
     winH: window.innerHeight,
     sideways: document.documentElement.scrollWidth - window.innerWidth,
     scrollers,
@@ -59,7 +64,7 @@ test.describe('the Tint page scrolls only when it must', () => {
       const m = await measure(page)
       expect(m.scrollers, 'something inside the page scrolls on its own').toEqual([])
       expect(m.sideways, 'the page scrolls sideways').toBeLessThanOrEqual(0)
-      expect(m.docH, `the page is ${m.docH - m.winH}px taller than the window`).toBeLessThanOrEqual(m.winH)
+      expect(m.toolEnd, `the tool is ${m.toolEnd - m.winH}px taller than the window`).toBeLessThanOrEqual(m.winH)
 
       // The notes sit under the chart in the wide column, not in the side card.
       const geo = await page.evaluate(() => {
@@ -97,7 +102,7 @@ test.describe('the Tint page scrolls only when it must', () => {
     // the old 96px plus the dock's own height, and the card must end above the
     // dock's top edge when scrolled to the bottom, so nothing hides behind it.
     expect(m.dock, 'the tool dock is not shown on Tint at 390px').not.toBeNull()
-    expect(m.docH - m.panelBottom, 'the page runs on past its content').toBeLessThanOrEqual(96 + m.dock.h)
+    expect(m.toolEnd - m.panelBottom, 'the tool runs on past its content').toBeLessThanOrEqual(96 + m.dock.h)
     const dockTopAtEnd = m.docH - m.winH + m.dock.top
     expect(m.panelBottom, 'the side card ends behind the dock').toBeLessThanOrEqual(dockTopAtEnd)
     // Stacked: the swatches, the chart and the notes come before the controls.

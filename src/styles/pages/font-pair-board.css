@@ -340,3 +340,7 @@ html.fpr-sheet-room .fpr-page .tl-body { padding-bottom: 62dvh; }
   .tl-sheet-layer .fpr-more-save .svt-trigger:hover { background: var(--tl-wash-2); }
 }
 .fpr-product .kerbside-route { display: block; width: 100%; height: auto; max-height: 78px; margin-block: 12px; color: var(--fpr-sfg); --route-paper: var(--fpr-sbg); }
+
+/* Save is a live control, not a disabled one: ink, not the dim of a disabled field. */
+.fpr-page .fpr-dock .svt-trigger { color: var(--tl-ink); opacity: 1; }
+.fpr-page .fpr-dock .svt-trigger svg { color: var(--tl-ink); opacity: 1; }

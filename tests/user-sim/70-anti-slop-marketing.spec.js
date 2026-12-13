@@ -142,9 +142,10 @@ test.describe('the Discover landing', () => {
     await expect(hero.getByRole('heading', { level: 1 })).toHaveText('Discover')
     await expect(hero.locator('.home-eyebrow'), 'the taxonomy eyebrow is back above the h1').toHaveCount(0)
     await expect(hero.locator('.home-hero-sub'), 'a lede is back under the h1').toHaveCount(0)
-    // The derived status line and the way in survive.
-    const live = DISCOVER_LIBRARIES.length
-    await expect(hero.locator('.home-hero-hint')).toContainText(`${live} libraries open`)
+    // The count line ("N libraries open") is gone for a visitor: the page opens on the index
+    // itself, so a total above it says nothing the grid does not (9147f7248). Only an admin sees
+    // the hint; this persona is not one.
+    await expect(hero.locator('.home-hero-hint')).toHaveCount(0)
     // THE WAY IN MOVED OUT OF THE HERO, and that is the change rather than a
     // loss. The hero carried a "Browse palettes" CTA above an index whose first
     // card is the Palette Library — one destination offered twice, a screen

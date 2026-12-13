@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import PillNav from '../components/PillNav'
 import { useIsAdmin } from '../hooks/useIsAdmin'
@@ -29,7 +29,7 @@ const SURFACES = {
     title: 'Discover',
     hint: `${DISCOVER_LIVE} libraries open · ${DISCOVER_SOON} still being built`,
     liveHint: `${DISCOVER_LIVE} libraries open`,
-    gridTitle: 'Every library, and the community page.',
+    gridTitle: 'All libraries',
   },
   learn: {
     title: 'Learn',
@@ -153,6 +153,44 @@ function IconPlate() {
   )
 }
 
+// Copy from the daily tile (audit DS2): top-left of the plate, on hover and focus for a mouse and
+// always there for touch. It sits over the plate and takes no room. "Copied" shows on the button
+// for 1.5 s, and a toast says what went on the clipboard.
+function TodayCopy({ item }) {
+  const [copied, setCopied] = useState(false)
+  const timer = useRef(0)
+  useEffect(() => () => clearTimeout(timer.current), [])
+  if (!item.copy) return null
+  const say = (message, type) => window.dispatchEvent(new CustomEvent('uil4b:toast', { detail: { message, type } }))
+  const run = async () => {
+    try {
+      await navigator.clipboard.writeText(item.copy.text)
+    } catch {
+      say('Couldn’t copy. Try again.', 'error')
+      return
+    }
+    say(`Copied ${item.name}`, 'success')
+    setCopied(true)
+    clearTimeout(timer.current)
+    timer.current = setTimeout(() => setCopied(false), 1500)
+  }
+  return (
+    <button
+      type="button"
+      className={`srf-td-copy${copied ? ' is-copied' : ''}`}
+      onClick={run}
+      aria-label={copied ? `Copied ${item.name}` : `${item.copy.label}: ${item.name}`}
+    >
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        {copied
+          ? <path d="m5 12.5 4.5 4.5L19 7.5" />
+          : <><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15V6a2 2 0 0 1 2-2h9" /></>}
+      </svg>
+      <span className="srf-td-copy-label" aria-hidden="true">{copied ? 'Copied' : item.copy.label}</span>
+    </button>
+  )
+}
+
 function TodayDiscover() {
   const items = useMemo(() => startersForDay(new Date()), [])
   return (
@@ -163,6 +201,7 @@ function TodayDiscover() {
         {items.map((t) => (
           <li className="srf-door srf-door--today" key={t.id}>
             <div className="srf-plate" aria-hidden="true" style={{ background: t.art }} />
+            <TodayCopy item={t} />
             <span className="srf-td-n">{t.name}</span>
             <Link className="srf-td-l srf-door-t" to={t.to} aria-label={`Open in ${t.opens}: ${t.name}`}>
               Open in {t.opens}
@@ -178,7 +217,7 @@ function TodayDiscover() {
 export default function SurfaceIndex({ surface }) {
   const s = SURFACES[surface] || SURFACES.discover
   const { isAdmin } = useIsAdmin()
-  const hint = isAdmin ? s.hint : (s.liveHint || s.hint)
+  const hint = isAdmin ? s.hint : (surface === 'discover' ? null : (s.liveHint || s.hint))
   useEffect(() => {
     if (surface === 'discover') readCommunitySubmissions()
   }, [surface])
@@ -195,7 +234,7 @@ export default function SurfaceIndex({ surface }) {
       <main id="main" className="srf-wrap" tabIndex={-1}>
         <header className="home-hero home-hero--surface srf-head">
           <h1 className="home-hero-h1 srf-h1">{s.title}</h1>
-          <p className="home-hero-hint srf-hint">{hint}</p>
+          {hint && <p className="home-hero-hint srf-hint">{hint}</p>}
         </header>
 
         {surface === 'learn' && (
@@ -211,7 +250,7 @@ export default function SurfaceIndex({ surface }) {
           <>
             <TodayDiscover />
             <section className="srf-sec" aria-labelledby="surface-grid-heading">
-              <h2 className="srf-h2 srf-h2--q" id="surface-grid-heading">{s.gridTitle}</h2>
+              <h2 className="srf-tt" id="surface-grid-heading">{s.gridTitle}</h2>
               <div className="srf-after">
                 <div className="srf-row1">
                   <Door

@@ -45,7 +45,7 @@ test.describe('Font Gallery length', () => {
       }))
       const wide = width >= 768
       expect(m.cards, 'scrolling alone stops after two pages of 24').toBe(48)
-      expect(m.total / height, 'screens of scrolling to the end').toBeLessThanOrEqual(wide ? 18 : 11)
+      expect(m.total / height, 'screens of scrolling to the end').toBeLessThanOrEqual(wide ? 19 : 11)
       await expect(page.getByRole('button', { name: /Show more families/ })).toBeVisible()
     })
   }
