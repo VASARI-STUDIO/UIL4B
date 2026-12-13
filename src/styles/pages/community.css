@@ -93,7 +93,7 @@
 .cm-select svg { flex: none; color: var(--v3-sec); }
 .cm-selects { display: flex; gap: 8px; width: 100%; }
 .cm-selects .cm-select { flex: 1 1 0; min-width: 0; height: 44px; }
-.cm-selects .cm-select span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cm-selects .cm-select span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.35; }
 
 .cm-seg {
   display: inline-flex; gap: 2px; margin: 0; padding: 2px; min-width: 0; border: 0; border-radius: 999px; background: var(--v3-l2);

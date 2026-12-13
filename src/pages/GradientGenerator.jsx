@@ -52,7 +52,7 @@ import CommunitySubmitDialog from '../components/tool/CommunitySubmitDialog'
 import useCommunitySubmitGate from '../hooks/useCommunitySubmitGate'
 import { buildGradientPayload } from '../utils/gradientSubmissions'
 import { buildQueueRecord } from '../utils/communityQueue'
-import { publishToQueueOnce } from '../utils/communityQueueApi'
+import { loadCommunityQueue } from '../utils/loadCommunityQueue'
 import { isPostLimit } from '../utils/communityLimits'
 import { getOwnerHandle } from '../utils/constants'
 import { stashPendingSave, clearPendingSave, takePendingSave } from '../utils/pendingSave'
@@ -1740,7 +1740,7 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
     // a second copy if the first write lands late.
     if (!submitAttemptRef.current) submitAttemptRef.current = newSubmissionId()
     const id = submitAttemptRef.current
-    const write = publishToQueueOnce(queued, { id })
+    const write = loadCommunityQueue().then(({ publishToQueueOnce }) => publishToQueueOnce(queued, { id }))
     const succeeded = () => {
       // An earlier write for this form already finished it.
       if (submitAttemptRef.current !== id) return

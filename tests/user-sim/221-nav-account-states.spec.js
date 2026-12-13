@@ -422,6 +422,14 @@ for (const size of SIZES) {
         expect(noteId).toBeTruthy()
         expect(await page.evaluate((id) => document.getElementById(id)?.textContent || '', noteId)).toMatch(/offline/i)
       }
+      // The sheet slides in and its list scrolls, so Playwright's own scroll-into-view can finish
+      // while the sheet is still travelling and then click outside the viewport. Bring the row
+      // on screen and wait for it to stay there before pressing it.
+      await expect.poll(async () => {
+        await rows[0].evaluate((el) => el.scrollIntoView({ block: 'nearest' }))
+        const box = await rows[0].boundingBox()
+        return !!box && box.y >= 0 && box.y + box.height <= page.viewportSize().height
+      }, { message: 'the Log in row is inside the viewport once the menu has settled' }).toBe(true)
       await rows[0].click({ force: true })
       await expect(loginDialog(page)).toHaveCount(0)
       await ctx.close()

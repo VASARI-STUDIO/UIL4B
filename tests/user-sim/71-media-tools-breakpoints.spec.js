@@ -249,18 +249,34 @@ test('/create/emoji and /create/file-converter · the count chip and the convert
   const link = page.locator('[data-tool-toolbar] a[href="/create/3d-converter"]')
   await expect(link).toBeVisible()
   await expect(link).toHaveAccessibleName('Open the 3D Model Converter')
-  const pageGround = await page.evaluate(() => getComputedStyle(document.body).backgroundColor)
-  for (const [name, loc] of [['.fc-3d-note', page.locator('.fc-3d-note')], ['.fc-about', page.locator('.fc-about')]]) {
-    // Through a canvas: the link ink is a color-mix(), which Chromium
-    // serialises as `color(srgb …)` and the rgba parser above cannot read.
-    const fg = await loc.evaluate((el) => {
-      const c = document.createElement('canvas').getContext('2d')
-      c.fillStyle = getComputedStyle(el).color
-      c.fillRect(0, 0, 1, 1)
-      const [r, g, b2] = c.getImageData(0, 0, 1, 1).data
-      return `rgb(${r}, ${g}, ${b2})`
+  // The 3D note is now the last paragraph of the "How it works" disclosure, so the
+  // inks held to the floor are the disclosure text (.fc-about), the format chips in
+  // the drop zone and its privacy line. Each ink is semi-transparent, so it is read
+  // through a canvas (also handles color-mix) and laid over the first opaque ground
+  // behind it. A closed <details> still has computed styles, so no need to open it.
+  // MUTATION: `color: var(--tl-faint)` at 40% opacity on .fc-chip fails.
+  for (const sel of ['.fc-about', '.fc-chip', '.fc-drop-priv']) {
+    const loc = page.locator(sel).first()
+    await expect(loc, `${sel} exists`).toHaveCount(1)
+    const m = await loc.evaluate((el) => {
+      const px = (c) => {
+        const k = document.createElement('canvas').getContext('2d')
+        k.clearRect(0, 0, 1, 1)
+        k.fillStyle = c
+        k.fillRect(0, 0, 1, 1)
+        return [...k.getImageData(0, 0, 1, 1).data]
+      }
+      let ground = [255, 255, 255, 255]
+      for (let e = el; e; e = e.parentElement) {
+        const b = px(getComputedStyle(e).backgroundColor)
+        if (b[3] === 255) { ground = b; break }
+      }
+      const fg = px(getComputedStyle(el).color)
+      const a = fg[3] / 255
+      const mix = [0, 1, 2].map((i) => Math.round(fg[i] * a + ground[i] * (1 - a)))
+      return { fg: `rgb(${mix.join(', ')})`, bg: `rgb(${ground.slice(0, 3).join(', ')})` }
     })
-    expect(contrast(fg, pageGround), `${name} ${fg} on ${pageGround}`).toBeGreaterThanOrEqual(4.5)
+    expect(contrast(m.fg, m.bg), `${sel} ${m.fg} on ${m.bg}`).toBeGreaterThanOrEqual(4.5)
   }
   await ctx.close()
 })
