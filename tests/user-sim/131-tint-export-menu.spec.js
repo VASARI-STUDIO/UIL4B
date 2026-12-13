@@ -242,10 +242,10 @@ test.describe('Tint · Copy or save menu', () => {
     await page.keyboard.press('Escape')
     await page.keyboard.press('ArrowUp')
     await expect(row(page, 'Export design system…'), 'ArrowUp opens onto the last row').toBeFocused()
-    // The last row opens the export popup on the stylesheet, with no account asked for.
+    // The last row opens the export popup, with no account asked for. The old Code / Export type radios are gone.
     await page.keyboard.press('Space')
     await expect(page.getByRole('dialog', { name: /^Export/ })).toBeVisible({ timeout: 10000 })
-    await expect(page.getByRole('radio', { name: 'Code' })).toBeChecked()
+    await expect(page.getByRole('radio', { name: 'Code' })).toHaveCount(0)
     await expect(page.locator('#ui-login-title')).toHaveCount(0)
   })
 
