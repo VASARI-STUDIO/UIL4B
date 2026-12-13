@@ -329,7 +329,7 @@ test.describe('/plans advertises only what the product has', () => {
 })
 
 test.describe('/plans says what it claims', () => {
-  test('the hero carries the coffee headline and a sub-line whose facts are derived', async ({ page }) => {
+  test('the hero carries the plain free-then-Pro headline and a sub-line whose facts are derived', async ({ page }) => {
     // The expected sub-line is COMPUTED here from the modules that enforce the
     // numbers, so a page that types "six" or "forty" goes red the day the
     // config moves.
@@ -338,7 +338,7 @@ test.describe('/plans says what it claims', () => {
     await expectRendered(page)
 
     await expect(page.getByRole('heading', { level: 1 }))
-      .toHaveText('Improve your design systems for less than 1 coffee per month.')
+      .toHaveText('Start free. Upgrade to Pro when you need more.')
 
     await expect(page.locator('.pa-lead')).toHaveText(
       `Pro lifts AI from ${AI_LIMITS.free.daily} to ${AI_LIMITS.pro.daily} generations a day, opens all ${numberWord(COLOUR_SYSTEMS.length)} colour systems, `

@@ -113,7 +113,7 @@
 [data-theme="dark"] .srf .srf-btns .btn-solid { --button-bg: #EFEEEA; --button-fg: #060607; }
 [data-theme="dark"] .srf .srf-btns .btn-outline { --button-line: #EFEEEA; --button-fg: #EFEEEA; }
 .srf .srf-fonts { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; gap: 8px; padding: 0 24px; }
-.srf .srf-fonts span { display: block; overflow: hidden; font-size:calc(32px * var(--ws-t,1)); font-weight: 500; line-height: 1; color: var(--srf-ink); white-space: nowrap; text-overflow: ellipsis; }
+.srf .srf-fonts span { display: block; overflow: hidden; font-size:calc(32px * var(--ws-t,1)); font-weight: 500; line-height: 1.25; color: var(--srf-ink); white-space: nowrap; text-overflow: ellipsis; }
 .srf .srf-icons { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(3, 28px); grid-template-rows: repeat(2, 28px); gap: 20px; align-content: center; justify-content: center; color: var(--srf-ink); }
 .srf .srf-icons svg { display: block; width: 28px; height: 28px; }
 
