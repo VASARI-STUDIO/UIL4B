@@ -247,7 +247,7 @@ export function ExportProof() {
   // the document outline it does not own.
   return (
     <figure className="prn-ex">
-      <div className="prn-ex-cols">
+      <div className="prn-ex-cols" data-cols={unbuilt.length ? undefined : '2'}>
         <div className="prn-ex-col">
           <p className="prn-ex-h" id="prn-ex-free">
             <span className="prn-ex-d">Built free</span>
@@ -262,23 +262,28 @@ export function ExportProof() {
           </p>
           <ul aria-labelledby="prn-ex-pro">{pro.map((f) => <li key={f.id}>{f.name}</li>)}</ul>
         </div>
-        <div className="prn-ex-col" data-unbuilt="true">
-          <p className="prn-ex-h" id="prn-ex-unbuilt">
-            <span className="prn-ex-d">Not built</span>
-            <span className="prn-ex-m">Not built ({unbuilt.length})</span>
-          </p>
-          <ul aria-labelledby="prn-ex-unbuilt">
-            {unbuilt.map((f) => (
-              <li key={f.id}>{f.name} <span className="soon-badge">Soon</span></li>
-            ))}
-          </ul>
-        </div>
+        {unbuilt.length > 0 && (
+          <div className="prn-ex-col" data-unbuilt="true">
+            <p className="prn-ex-h" id="prn-ex-unbuilt">
+              <span className="prn-ex-d">Not built</span>
+              <span className="prn-ex-m">Not built ({unbuilt.length})</span>
+            </p>
+            <ul aria-labelledby="prn-ex-unbuilt">
+              {unbuilt.map((f) => (
+                <li key={f.id}>{f.name} <span className="soon-badge">Soon</span></li>
+              ))}
+            </ul>
+          </div>
+        )}
       </div>
       <figcaption className="prn-cap">
         All {documentFormats().length} formats the export panel knows about, split by
         the same <code>live</code> flag that decides whether its button does
-        anything. The third <span className="prn-ex-d">column</span>
-        <span className="prn-ex-m">group</span> cannot be sold on any plan.
+        anything.
+        {unbuilt.length > 0 && (
+          <> The third <span className="prn-ex-d">column</span>
+          <span className="prn-ex-m">group</span> cannot be sold on any plan.</>
+        )}
       </figcaption>
     </figure>
   )
