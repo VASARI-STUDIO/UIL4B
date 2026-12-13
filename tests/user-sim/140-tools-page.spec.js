@@ -105,7 +105,7 @@ test.describe('/tools content', () => {
     await page.getByRole('button', { name: 'Tools menu' }).click()
     const menu = page.locator('#pnav-mega[data-menu="create"]')
     await expect(menu).toBeVisible()
-    // Compared by the tools in each group (the menu's own family label for Typography is "Type"),
+    // Compared by the tools in each group (the menu and the map read the same tool groups),
     // beta tools set aside because the map gathers them in the last group.
     const betaIds = new Set(LIVE.filter((t) => t.beta).map((t) => t.id))
     const header = await menu.locator('.mx-fam').evaluateAll((fams) => fams.map((f) => [...f.querySelectorAll('[data-row-id]')].map((r) => r.dataset.rowId)))

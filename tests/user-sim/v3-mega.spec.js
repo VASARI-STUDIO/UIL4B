@@ -66,7 +66,7 @@ test.describe('desktop menus at 1440', () => {
     const { ctx, page } = await open(browser, WIDE)
     await trig(page, 'Create').click()
     await expect(panel(page)).toBeVisible()
-    for (const family of ['Colour', 'Type', 'Icons', 'Media']) await expect(panel(page).locator('.mx-fam h3', { hasText: family })).toBeVisible()
+    for (const family of ['Colour', 'Typography', 'Icons', 'Media']) await expect(panel(page).locator('.mx-fam h3', { hasText: family })).toBeVisible()
     await expect(panel(page).locator('.mx-foot')).toContainText('Build a brand kit, step by step')
     // Pointing at a tool puts it on the stage, with a way into it.
     await rows(page).filter({ hasText: 'Font Pair' }).hover()

@@ -250,8 +250,8 @@ test.describe('the mega menu shows real contents and keeps its keyboard contract
         transform: cs.textTransform, spacing: cs.letterSpacing, rule: getComputedStyle(el, '::before').content,
       }
     }))
-    // Signed out, so a family made only of soon tools is not drawn: Colour, Type, Icons, Media, AI.
-    expect(labels.map((l) => l.text)).toEqual(['Colour', 'Type', 'Icons', 'Media', 'AI'])
+    // Signed out, so a family made only of soon tools is not drawn: Colour, Typography, Icons, Media, AI.
+    expect(labels.map((l) => l.text)).toEqual(['Colour', 'Typography', 'Icons', 'Media', 'AI'])
     expect(new Set(labels.map((l) => l.color)).size).toBe(1)
     for (const l of labels) {
       expect(l.size, `${l.text} is not 14px`).toBe('14px')
