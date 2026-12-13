@@ -31,7 +31,7 @@ import { createTools } from '../../src/data/toolTree.js'
 const MENU_ROUTE = '/discover'
 
 const TRIGGERS = ['Create', 'Discover', 'Learn']
-// "Create" is now "Tools" on the bar and in the sheet's segments; the panel's own region is still labelled "Create menu".
+// "Create" is now "Tools" on the bar and in the sheet's segments; the panel's own region is labelled "Tools menu".
 // Under 1100 Learn folds into More and has no arrow of its own.
 const barLabel = (name) => (name === 'Create' ? 'Tools' : name)
 const hasArrow = (name, width) => name !== 'Learn' || width >= 1100
@@ -122,7 +122,7 @@ async function monoText(page, rootSelector, skip) {
 async function openWithPointer(page, name) {
   await hydrated(page, '.pnav-dest-arrow')
   await page.getByRole('button', { name: `${barLabel(name)} menu`, exact: true }).click()
-  await expect(page.getByRole('region', { name: `${name} menu` })).toBeVisible()
+  await expect(page.getByRole('region', { name: `${barLabel(name)} menu` })).toBeVisible()
   await settle(page)
 }
 
@@ -304,7 +304,7 @@ test.describe('the mega menu shows real contents and keeps its keyboard contract
     const create = page.getByRole('button', { name: 'Tools menu', exact: true })
     const discover = page.getByRole('button', { name: 'Discover menu', exact: true })
     const learn = page.getByRole('button', { name: 'Learn menu', exact: true })
-    const menu = page.getByRole('region', { name: 'Create menu' })
+    const menu = page.getByRole('region', { name: 'Tools menu' })
 
     // 13 + 14 · the disclosure contract, closed.
     await expect(create).toHaveAttribute('aria-expanded', 'false')
@@ -435,7 +435,7 @@ test.describe('the mega menu shows real contents and keeps its keyboard contract
     const create = page.getByRole('button', { name: 'Tools menu', exact: true })
     await create.focus()
     await create.press('ArrowDown')
-    await expect(page.getByRole('region', { name: 'Create menu' })).toBeVisible()
+    await expect(page.getByRole('region', { name: 'Tools menu' })).toBeVisible()
     // Park focus on the third row, hide the first, then Home: the ring must land on the second row, never on
     // the hidden one (a silent no-op).
     const second = await page.evaluate(() => {
@@ -826,7 +826,7 @@ test.describe('layout: the phone sheet is three segments over one list of 52px r
     watch(page, 'a phone visitor deciding which tab to open')
     await openSheet(page)
     const head = page.locator('.pnav-sheet .mx-sh-head')
-    await expect(head.locator('h2')).toHaveText('Create')
+    await expect(head.locator('h2')).toHaveText('Tools')
     await expect(head.locator('.mx-cnt')).toHaveText(/^\d+ tools and \w+ in beta$/)
     await segs(page).filter({ hasText: 'Discover' }).click()
     await expect(head.locator('.mx-cnt')).toHaveText(/^\d+ libraries, free to browse$/)
