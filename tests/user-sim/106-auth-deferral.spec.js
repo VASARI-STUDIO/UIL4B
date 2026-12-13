@@ -112,18 +112,15 @@ test.describe('lane 106: auth is deferred without breaking the people who need i
     expect(docs[0]).toMatchObject({ kind: 'palette', name: 'Harbour set', status: 'pending' })
   })
 
-  // SOURCE REGRESSION, reported not fixed here: main.jsx's `vite:preloadError` handler (src/main.jsx:36)
-  // treats the blocked communityQueueApi chunk as a stale deploy and hard-reloads the page. The submit
-  // is dropped, the form is gone and the only toast is "Opened the shared palette" - a silent no-op.
-  // Before lane 106 the module was static, so this could not happen. Fix in source: make
-  // loadCommunityQueue() (PaletteBuilder.jsx ~line 68) mark itself like exampleLoading() so the handler
-  // steps aside and the catch at ~line 3184 shows its "could not reach the review queue" toast.
-  // test.fail keeps the suite green and turns red the day the source is fixed, so remove it then.
+  // main.jsx's `vite:preloadError` handler hard-reloads for a stale deploy. The queue loaders go through
+  // trackExampleLoad so it steps aside and the submit's own catch speaks (src/main.jsx:36).
   test('a failed queue chunk ends in a clear message and writes nothing, never a silent no-op or a false Submitted', async ({ page }) => {
-    test.fail(true, 'source: vite:preloadError reloads the page and the submit vanishes (src/main.jsx:36)')
     watch(page, 'a member submitting while the queue chunk is blocked')
     await submitWithQueueBlocked(page)
-    await expect(page.locator('.toast.show'), 'a blocked chunk must say so').toContainText(/could not reach the review queue/i, { timeout: 3000 })
+    await expect(page.locator('.toast.show'), 'a blocked chunk must say so').toContainText(/could not reach the review queue/i)
+    await expect(page.locator('.toast.show')).not.toContainText(/Submitted to the community/i)
+    expect(await page.evaluate(() => window.__noReload), 'the page reloaded and the submit vanished').toBe(true)
+    expect(await page.evaluate(() => window.__UIL4B_TEST_STORE__.list('community-submissions').length)).toBe(0)
   })
 
   test('with the queue chunk blocked and the browser offline, the submit says it could not reach the queue and writes nothing', async ({ page }) => {
@@ -142,9 +139,78 @@ async function submitWithQueueBlocked(page) {
   await signIn(page, { plan: 'free' })
   await page.addInitScript(() => localStorage.setItem('vs-community-handle', 'freya_free'))
   await go(page, PALETTE)
+  await page.evaluate(() => { window.__noReload = true }) // a reload clears this
   await page.getByRole('button', { name: 'Save or share' }).click()
   await page.getByRole('dialog', { name: 'Save, share and export this palette' }).getByRole('button', { name: 'Submit to the community…' }).click()
   const form = page.getByRole('dialog', { name: 'Submit palette to the community' })
   await form.getByLabel('Palette name for the community').fill('Harbour set')
   await form.getByRole('button', { name: 'Submit palette' }).click()
 }
+
+const GRADIENT = '/create/gradient?gs=1F4B8E-0_3FA9A0-100&gt=linear&ga=135&gi=srgb'
+
+async function openGradientForm(page) {
+  await page.getByRole('button', { name: 'Save or share' }).click()
+  await page.getByRole('dialog', { name: /Save, share/ }).getByRole('button', { name: 'Submit to the community…' }).click()
+  const form = page.getByRole('dialog', { name: 'Submit gradient to the community' })
+  await expect(form).toBeVisible()
+  await form.getByLabel('Gradient name for the community').fill('Harbour fade')
+  return form
+}
+
+// SOURCE GAP, reported not fixed here: GradientGenerator.jsx:42 imports useGradientSubmissionMigration, whose
+// line 7 statically imports communityQueueApi, so /create/gradient still loads the queue module and
+// Firebase on a cold signed-out visit, and blocking that chunk breaks the whole page. The lazy loader at
+// GradientGenerator.jsx:57 therefore defers nothing. test.fail keeps the suite green and turns red when the
+// hook's import is made lazy too: remove the three markers then.
+test.describe('lane 106: the gradient tool defers the queue module too', () => {
+  test('a cold signed-out visit to /create/gradient makes no Firebase or queue-chunk request', async ({ page }) => {
+    test.fail(true, 'source gap: useGradientSubmissionMigration statically imports communityQueueApi')
+    watch(page, 'a first-time visitor opening the gradient tool')
+    const hits = trackAuthTraffic(page)
+    const hosts = firebaseRequests(page)
+    await go(page, GRADIENT)
+    await expectRendered(page, 'the gradient tool')
+    await expect(page.getByRole('button', { name: 'Save or share' })).toBeVisible()
+    await expect(page.locator('.pnav-login').first()).toBeVisible()
+    await page.waitForTimeout(SETTLE_MS)
+    expect(hits, 'a visitor who never asked to sign in downloaded Firebase or the queue module').toEqual([])
+    expect(hosts, 'a Firebase host was contacted').toEqual([])
+  })
+
+  test('a gradient submit works, fetching the queue module only at submit', async ({ page }) => {
+    test.fail(true, 'source gap: useGradientSubmissionMigration statically imports communityQueueApi')
+    watch(page, 'a member submitting a gradient')
+    const queueRequests = []
+    page.on('request', (r) => { if (QUEUE_CHUNK.test(r.url())) queueRequests.push(r.url()) })
+    await signIn(page, { plan: 'free' })
+    await page.addInitScript(() => localStorage.setItem('vs-community-handle', 'freya_free'))
+    await go(page, GRADIENT)
+    await expect(page.getByRole('button', { name: 'Save or share' })).toBeVisible()
+    expect(queueRequests, 'the queue module was fetched before anyone submitted').toEqual([])
+    const form = await openGradientForm(page)
+    await form.getByRole('button', { name: 'Submit gradient' }).click()
+    await expect(page.getByTestId('community-submit-done')).toBeVisible()
+    expect(queueRequests.length, 'the submit did not go through the dynamic import').toBeGreaterThan(0)
+    const docs = await page.evaluate(() => window.__UIL4B_TEST_STORE__.list('community-submissions').map((d) => d.data))
+    expect(docs).toHaveLength(1)
+    expect(docs[0]).toMatchObject({ kind: 'gradient', name: 'Harbour fade', status: 'pending' })
+  })
+
+  test('with the queue chunk blocked the gradient shows its error, with no reload and nothing written', async ({ page }) => {
+    test.fail(true, 'source gap: useGradientSubmissionMigration statically imports communityQueueApi')
+    page.setDefaultTimeout(5000) // an expected failure must fail by assertion, not by the 30 s test timeout
+    watch(page, 'a member submitting a gradient while the queue chunk is blocked')
+    await page.route(QUEUE_CHUNK, (route) => route.abort())
+    await signIn(page, { plan: 'free' })
+    await page.addInitScript(() => localStorage.setItem('vs-community-handle', 'freya_free'))
+    await go(page, GRADIENT)
+    await page.evaluate(() => { window.__noReload = true })
+    const form = await openGradientForm(page)
+    await form.getByRole('button', { name: 'Submit gradient' }).click()
+    await expect(page.getByTestId('community-submit-error')).toContainText(/reach the review queue/i)
+    await expect(page.getByTestId('community-submit-done')).toHaveCount(0)
+    expect(await page.evaluate(() => window.__noReload), 'the page reloaded and the submit vanished').toBe(true)
+    expect(await page.evaluate(() => window.__UIL4B_TEST_STORE__.list('community-submissions').length)).toBe(0)
+  })
+})
