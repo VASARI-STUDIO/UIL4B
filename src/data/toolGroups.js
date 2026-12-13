@@ -7,13 +7,19 @@ import { NAV_SECTIONS } from './toolTree.js'
 // Create columns, flattened to [{ label, tools }]. `exclude` is a list of tool ids to leave out
 // (the home showcase demos four of them). Unbuilt (soon) tools never appear; beta tools only with
 // `includeBeta`, because they get a line of their own rather than a row. A group left empty is dropped.
-export function toolGroups({ exclude = [], includeBeta = false } = {}) {
+// `betaGroup` takes the beta tools out of their columns and returns them as one last group labelled Beta.
+export function toolGroups({ exclude = [], includeBeta = false, betaGroup = false } = {}) {
   const create = NAV_SECTIONS.find((s) => s.id === 'create')
-  return create.columns
+  const live = create.columns
     .flat()
     .map((g) => ({
       label: g.label,
-      tools: g.tools.filter((t) => !t.soon && (includeBeta || !t.beta) && !exclude.includes(t.id)),
+      tools: g.tools.filter((t) => !t.soon && !exclude.includes(t.id)),
     }))
+  const groups = live
+    .map((g) => ({ label: g.label, tools: g.tools.filter((t) => includeBeta || !t.beta) }))
     .filter((g) => g.tools.length)
+  if (!betaGroup) return groups
+  const beta = live.flatMap((g) => g.tools.filter((t) => t.beta))
+  return beta.length ? [...groups.map((g) => ({ ...g, tools: g.tools.filter((t) => !t.beta) })).filter((g) => g.tools.length), { label: 'Beta', beta: true, tools: beta }] : groups
 }

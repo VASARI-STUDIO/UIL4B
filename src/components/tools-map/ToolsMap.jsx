@@ -1,0 +1,142 @@
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { Link, useNavigationType, useSearchParams } from 'react-router-dom'
+import { TOOL_COUNT, numberWord } from '../spectrum/spectrumFacts'
+import { toolGroups } from '../../data/toolGroups'
+import { PreviewFrame, ToolRow } from './toolIndexParts'
+import { describeTool, useIntent, useMediaOn } from './toolIndexHooks'
+import '../../styles/pages/spectrum-tools.css'
+import '../../styles/pages/tools-map.css'
+
+// /tools as the map: every live public tool once, in the groups the header menu and the home index
+// use (src/data/toolGroups.js), grouped, filterable, with the drawn plate of the hovered row beside
+// the list on a wide screen with a fine pointer. The filter is this page only; the URL holds it
+// (?q=, ?category=) so Back from a tool lands on the same view, scrolled to the row that was opened.
+
+const PREVIEW = '(min-width: 1100px) and (hover: hover) and (pointer: fine)'
+const RETURN_KEY = 'uil4b:tools-map-return'
+const GROUPS = toolGroups({ betaGroup: true })
+const slug = (label) => label.toLowerCase()
+const CHIPS = GROUPS.filter((g) => !g.beta).map((g) => ({ id: slug(g.label), label: g.label }))
+const CATEGORY_IDS = new Set(GROUPS.map((g) => slug(g.label)))
+
+const matches = (tool, q) => {
+  if (!q) return true
+  const hay = `${tool.label} ${describeTool(tool.id)}`.toLowerCase()
+  return q.toLowerCase().split(/\s+/).filter(Boolean).every((w) => hay.includes(w))
+}
+
+function readReturn(search) {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(RETURN_KEY) || 'null')
+    return saved && saved.search === search ? saved.id : null
+  } catch { return null }
+}
+
+export default function ToolsMap() {
+  const [params, setParams] = useSearchParams()
+  const navType = useNavigationType()
+  const rawCategory = params.get('category') || ''
+  const category = CATEGORY_IDS.has(rawCategory) ? rawCategory : ''
+  const q = (params.get('q') || '').slice(0, 80)
+  const [draft, setDraft] = useState(q)
+  const preview = useMediaOn(PREVIEW)
+
+  // Keep the field in step when Back or a link changes the URL under it.
+  const [seenQ, setSeenQ] = useState(q)
+  if (seenQ !== q) { setSeenQ(q); setDraft(q) }
+
+  const setView = (next) => {
+    const p = new URLSearchParams(params)
+    for (const [k, v] of Object.entries(next)) { if (v) p.set(k, v); else p.delete(k) }
+    setParams(p, { replace: true })
+  }
+
+  const shownGroups = useMemo(() => GROUPS
+    .filter((g) => !category || slug(g.label) === category)
+    .map((g) => ({ ...g, tools: g.tools.filter((t) => matches(t, q.trim())) }))
+    .filter((g) => g.tools.length), [category, q])
+  const all = shownGroups.flatMap((g) => g.tools)
+  const [shown, intent] = useIntent(all[0]?.id)
+  const focused = all.find((t) => t.id === shown) || all[0]
+
+  // Back from a tool: scroll to and focus the row that was opened. The app resets scroll to the top
+  // on a route change in its own effect, which runs after this one, so wait a frame.
+  const restored = useRef(false)
+  useEffect(() => {
+    if (restored.current || navType !== 'POP') return undefined
+    restored.current = true
+    const id = readReturn(window.location.search)
+    if (!id) return undefined
+    const raf = requestAnimationFrame(() => requestAnimationFrame(() => {
+      const row = document.querySelector(`[data-tool-row="${id}"]`)
+      if (!row) return
+      row.scrollIntoView({ block: 'center', behavior: 'instant' })
+      row.focus({ preventScroll: true })
+    }))
+    return () => cancelAnimationFrame(raf)
+  }, [navType])
+
+  const onOpen = (id) => {
+    try { sessionStorage.setItem(RETURN_KEY, JSON.stringify({ search: window.location.search, id })) } catch { /* private mode */ }
+  }
+
+  const clear = () => { setDraft(''); setParams(new URLSearchParams(), { replace: true }) }
+
+  return (
+    <section className="tm" aria-labelledby="tm-h1" data-preview={preview ? 'true' : 'false'}>
+      <header className="tm-head">
+        <h1 className="tm-h1" id="tm-h1">Tools</h1>
+        <p className="tm-lead">{`${numberWord(TOOL_COUNT, { capital: true })} tools for colour, type, icons and images. Most open without an account.`}</p>
+      </header>
+
+      <div className="tm-find">
+        <div className="tm-search">
+          <label className="tm-label" htmlFor="tm-q">Find a tool</label>
+          <input
+            id="tm-q"
+            className="tm-input"
+            type="search"
+            value={draft}
+            maxLength={80}
+            autoComplete="off"
+            spellCheck="false"
+            onChange={(e) => { setDraft(e.target.value); setView({ q: e.target.value }) }}
+          />
+        </div>
+        <div className="tm-chips" role="group" aria-label="Category">
+          <button type="button" className="tm-chip ui-pill-out" aria-pressed={!category} onClick={() => setView({ category: '' })}>All</button>
+          {CHIPS.map((c) => (
+            <button key={c.id} type="button" className="tm-chip ui-pill-out" aria-pressed={category === c.id} onClick={() => setView({ category: c.id })}>{c.label}</button>
+          ))}
+        </div>
+      </div>
+
+      <p className="sr-only" role="status" aria-live="polite">{`${all.length} ${all.length === 1 ? 'tool' : 'tools'} shown`}</p>
+
+      {all.length === 0 ? (
+        <div className="tm-empty">
+          <p>{`No tool matches "${q.trim()}".`}</p>
+          <button type="button" className="tm-clear ui-pill-out" onClick={clear}>Clear filters</button>
+        </div>
+      ) : (
+        <div className="tm-body">
+          <div className="tm-groups">
+            {shownGroups.map((g) => (
+              <div key={g.label} className="tm-group" data-hue={g.tools[0].hue}>
+                <h2 className="tm-gl"><i className="tm-dot" aria-hidden="true" />{g.label}</h2>
+                <ul className="tm-rows">
+                  {g.tools.map((t) => (
+                    <li key={t.id}><ToolRow tool={t} cx="tm" onIntent={preview ? intent : undefined} onOpen={onOpen} /></li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+          {preview && focused && <PreviewFrame tools={all} focused={focused} cx="tm" />}
+        </div>
+      )}
+
+      <p className="tm-foot"><Link to="/projects">Your recent work is on the Dashboard</Link></p>
+    </section>
+  )
+}

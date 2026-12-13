@@ -1,0 +1,93 @@
+/* /tools as the map. Same visual voice as the home tool index (home-tool-index.css), on the page's own
+   --sp-* tokens. The drawn plates are styled by spectrum-tools.css under .spt. No gradient and no glow here:
+   the chroma ring on the outline pills comes from global.css (.ui-pill-out). */
+.tm { padding: var(--section-y-join, 56px) 0 var(--mk-sec-last, 56px); }
+.tm-head { max-width: 640px; }
+.tm-h1 { font-size: 36px; line-height: 1.1; font-weight: 600; letter-spacing: -.03em; text-wrap: balance; }
+.tm-lead { margin-top: 12px; max-width: 52ch; font-size: 16px; line-height: 26px; color: var(--sp-dim); text-wrap: pretty; }
+
+/* Find a tool: a 44px field, then the category chips in one row that never wraps. */
+.tm-find { display: grid; gap: 16px; margin-top: 32px; }
+.tm-search { display: grid; gap: 8px; }
+.tm-label { font-size: 14px; line-height: 20px; font-weight: 600; color: var(--sp-dim); }
+.tm-input {
+  box-sizing: border-box; width: 100%; height: 44px; padding: 0 18px; border: 1px solid var(--sp-line-strong);
+  border-radius: var(--btn-radius); background: var(--sp-page); color: var(--sp-ink); font: inherit; font-size: 16px;
+  transition: border-color 150ms var(--mk-ease);
+}
+.tm-input:focus-visible { outline: 2px solid var(--sp-ink); outline-offset: 2px; }
+.tm-chips {
+  display: flex; flex-wrap: nowrap; gap: 8px; overflow-x: auto; scrollbar-width: none;
+  margin-inline: calc(-1 * var(--gutter-x)); padding-inline: var(--gutter-x); overscroll-behavior-x: contain;
+}
+.tm-chips::-webkit-scrollbar { display: none; }
+.tm-chip, .tm-clear {
+  flex: none; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; min-height: 44px; padding: 0 20px;
+  border: 1px solid var(--sp-line-strong); border-radius: var(--btn-radius); font: inherit; font-size: 14px; font-weight: 500; white-space: nowrap; cursor: pointer;
+  transition: background-color 150ms var(--mk-ease), border-color 150ms var(--mk-ease), color 150ms var(--mk-ease), transform 120ms var(--mk-ease);
+}
+.tm-chip[aria-pressed="true"] { background: var(--sp-ink); border-color: var(--sp-ink); color: var(--sp-page); }
+.tm-chip:focus-visible, .tm-clear:focus-visible, .tm-row:focus-visible, .tm-foot a:focus-visible { outline: 2px solid var(--sp-ink); outline-offset: 2px; }
+.tm-chip:active, .tm-clear:active { transform: scale(.97); }
+
+.tm-body { margin-top: 40px; }
+.tm-group { margin-bottom: var(--s-6, 32px); }
+.tm-group:last-child { margin-bottom: 0; }
+.tm-gl { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font-size: 14px; line-height: 20px; font-weight: 600; letter-spacing: .02em; color: var(--sp-dim); }
+.tm-dot { flex: none; width: 8px; height: 8px; border-radius: 999px; background: var(--hue); }
+.tm-rows { margin: 0; padding: 0; list-style: none; }
+.tm-row {
+  display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; align-items: center; gap: 16px;
+  min-height: 72px; padding: 8px 12px; border-top: 1px solid var(--sp-line);
+  color: inherit; text-decoration: none; transition: background-color 150ms var(--mk-ease);
+}
+.tm-row:focus-visible { outline-offset: -2px; }
+@media (hover: hover) { .tm-row:hover { background: rgba(var(--sp-ink-rgb), .04); } }
+.tm-thumb { display: block; width: 56px; border-radius: 10px; overflow: hidden; }
+.tm-thumb .spt-art--thumb { width: 100%; }
+.tm-text { display: block; min-width: 0; }
+.tm-name { display: block; font-size: 18px; line-height: 24px; font-weight: 600; }
+.tm-desc { display: block; font-size: 14px; line-height: 20px; color: var(--sp-dim); text-wrap: pretty; }
+.tm-go { flex: none; color: var(--sp-dim); }
+
+.tm-empty { margin-top: 40px; display: grid; justify-items: start; gap: 16px; }
+.tm-empty p { font-size: 18px; line-height: 28px; font-weight: 600; overflow-wrap: anywhere; }
+.tm-foot { margin-top: 48px; padding-top: 24px; border-top: 1px solid var(--sp-line); font-size: 14px; line-height: 20px; }
+.tm-foot a { display: inline-flex; align-items: center; min-height: 44px; color: var(--sp-dim); text-decoration: underline; text-underline-offset: 3px; }
+@media (hover: hover) { .tm-foot a:hover { color: var(--sp-ink); } }
+
+@media (min-width: 768px) {
+  .tm-h1 { font-size: 48px; }
+  .tm-name { font-size: 20px; line-height: 28px; }
+  .tm-desc { font-size: 15px; line-height: 22px; }
+  .tm-find { grid-template-columns: minmax(0, 320px) minmax(0, 1fr); align-items: end; gap: 24px; }
+  .tm-chips { margin-inline: 0; padding-inline: 0; }
+}
+/* A wide screen with a fine pointer: the list on the left, one sticky frame beside it. */
+@media (min-width: 1100px) {
+  .tm[data-preview="true"] .tm-body { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 4fr); column-gap: 64px; align-items: start; }
+  .tm-name { font-size: 20px; }
+}
+.tm-pv { position: sticky; top: calc(var(--nav-h, 64px) + var(--s-5, 24px)); }
+.tm-frame {
+  position: relative; display: grid; place-items: center; height: 360px; border-radius: 16px; background: var(--sp-card);
+  isolation: isolate; overflow: hidden;
+}
+.tm-frame::after { content: ""; position: absolute; inset: 0; border: 1px solid var(--sp-line); border-radius: 16px; pointer-events: none; }
+.tm-plate { grid-area: 1 / 1; width: 320px; height: 240px; opacity: 0; transition: opacity 150ms var(--mk-ease); }
+.tm-plate[data-on="true"] { opacity: 1; }
+.tm-plate .spt-art--card { width: 100%; height: 100%; max-height: none; aspect-ratio: auto; }
+@media (min-width: 1100px) and (max-width: 1439px) {
+  .tm-frame { grid-template-columns: minmax(0, 1fr); padding: var(--s-5, 24px); }
+  .tm-plate { min-width: 0; width: 100%; max-width: 320px; height: auto; max-height: 100%; aspect-ratio: 4 / 3; }
+}
+.tm-cap { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin: 12px 4px 0; }
+.tm-cap b { font-size: 15px; line-height: 20px; font-weight: 600; }
+.tm-route { font-family: var(--mono); font-size: 12px; line-height: 16px; color: var(--sp-dim); }
+
+html[data-reduced-motion="true"] :is(.tm-plate, .tm-row, .tm-chip, .tm-clear, .tm-input) { transition: none; }
+html[data-reduced-motion="true"] :is(.tm-chip, .tm-clear):active { transform: none; }
+@media (prefers-reduced-motion: reduce) {
+  html:not([data-reduced-motion="false"]) :is(.tm-plate, .tm-row, .tm-chip, .tm-clear, .tm-input) { transition: none; }
+  html:not([data-reduced-motion="false"]) :is(.tm-chip, .tm-clear):active { transform: none; }
+}

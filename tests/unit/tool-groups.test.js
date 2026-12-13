@@ -30,3 +30,18 @@ test('exclude removes tools, and a group emptied by it disappears', () => {
   assert.ok(!left.some((g) => g.label === first.label))
   assert.equal(left.length, all.length - 1)
 })
+
+test('betaGroup lists every live tool exactly once, beta last, other groups in menu order', () => {
+  const live = createTools().filter((t) => !t.soon).map((t) => t.id).sort()
+  const groups = toolGroups({ betaGroup: true })
+  const ids = groups.flatMap((g) => g.tools.map((t) => t.id))
+  assert.deepEqual([...ids].sort(), live)
+  assert.equal(new Set(ids).size, ids.length)
+  const beta = createTools().filter((t) => t.beta && !t.soon)
+  if (beta.length) {
+    assert.equal(groups.at(-1).label, 'Beta')
+    assert.deepEqual(groups.at(-1).tools.map((t) => t.id).sort(), beta.map((t) => t.id).sort())
+  }
+  const plain = toolGroups().map((g) => g.label)
+  assert.deepEqual(groups.filter((g) => !g.beta).map((g) => g.label), plain)
+})
