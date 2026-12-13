@@ -143,8 +143,11 @@ test.describe('the Discover landing', () => {
     await expect(hero.locator('.home-eyebrow'), 'the taxonomy eyebrow is back above the h1').toHaveCount(0)
     await expect(hero.locator('.home-hero-sub'), 'a lede is back under the h1').toHaveCount(0)
     // The hero hint names what the libraries hold (palettes, gradients, buttons, fonts, icons),
-    // so a visitor can tell them apart before the daily picks. An admin sees the count line.
-    await expect(hero.locator('.home-hero-hint')).toHaveText(/^[\d,]+ palettes, [\d,]+ gradients, buttons, fonts and icons, ready to copy\.$/)
+    // so a visitor can tell them apart before the daily picks. The line carries no numbers, so it cannot go stale.
+    await expect(hero.locator('.home-hero-hint')).toHaveText('Palettes, gradients, buttons, fonts and icons, ready to copy.')
+    // And it is one line, not two, at this width.
+    const lines = await hero.locator('.home-hero-hint').evaluate((el) => Math.round(el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight)))
+    expect(lines, 'the hint wraps onto a second line').toBe(1)
     // THE WAY IN MOVED OUT OF THE HERO, and that is the change rather than a
     // loss. The hero carried a "Browse palettes" CTA above an index whose first
     // card is the Palette Library — one destination offered twice, a screen
