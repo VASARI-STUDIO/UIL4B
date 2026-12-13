@@ -31,7 +31,8 @@ import {
 } from '../../src/components/spectrum/spectrumFacts.js'
 import { AI_LIMITS, FREE_SAVE_LIMITS } from '../../src/config/plans.js'
 import { PLAN_LADDER } from '../../src/config/planLadder.js'
-import { EXPORT_FORMATS, unbuiltFormats } from '../../src/config/exportFormats.js'
+import { EXPORT_FORMATS, EXPORT_THEMES, unbuiltFormats } from '../../src/config/exportFormats.js'
+import { freeEditionKitNames } from '../../src/config/exportThemePicker.js'
 import { createTools } from '../../src/data/toolTree.js'
 import { HERO_HEADLINE } from '../../src/data/positioning.js'
 import { SPECTRUM_HERO } from '../../src/components/spectrum/spectrumHero.js'
@@ -278,7 +279,16 @@ test('the FAQ answers quote figures rather than typing them', () => {
     assert.ok(formats.a.includes(short),
       `the Spectrum FAQ's export answer does not mention ${short}, which exportFormats.js marks unbuilt`)
   }
-  assert.ok(/Soon/.test(formats.a), 'the export answer no longer says the unbuilt formats are Soon')
+  if (unbuiltFormats().length) {
+    assert.ok(/Soon/.test(formats.a), 'the export answer no longer says the unbuilt formats are Soon')
+  } else {
+    // Nothing is unbuilt, so the answer names the free kit and the Pro kits from the registry instead.
+    const kits = EXPORT_THEMES.filter((t) => !t.hidden).map((t) => t.name)
+    const free = freeEditionKitNames()
+    assert.ok(free && kits.includes(free), 'the registry has no free kit to name')
+    assert.equal(kits.length - 1, 3, 'the registry no longer has one free kit and three Pro kits')
+    for (const name of kits) assert.ok(formats.a.includes(name), `the export answer does not name the kit ${name}`)
+  }
 })
 
 test('the assurance row states nothing the product cannot honour', () => {
