@@ -14,7 +14,7 @@ import '../styles/pages/auth.css'
 import '../styles/v3-pro-auth.css'
 
 // The full-screen /login page: the same form the sign-in modal shows, beside
-// (or, on a phone, under a short strip of) the wall of real exports. A real route so bookmarks,
+// the wall of real exports (desktop only; below 1024 the form is the page). A real route so bookmarks,
 // RequireAuth redirects and Checkout's `state.from` hand-off keep working. The
 // nav opens the modal in place and never comes here.
 export default function LoginPage() {
@@ -102,9 +102,12 @@ export default function LoginPage() {
         </Link>
         <Link to="/plans" className="pf-back">{t('auth.backToPlans')}</Link>
       </header>
-      <div className="pf-strip"><ProWall variant="strip" /></div>
       <div className="pf-main">
         <div className="pf-col">
+          {/* Display only: a visitor sent here from the first-run steps is told what follows sign-up. */}
+          {mode === 'signup' && sentFrom === '/onboarding' && !loading && !signedIn && (
+            <p className="pf-next">Next: pick what you’re here to build.</p>
+          )}
           {loading ? (
             <p className="pf-checking" role="status">{t('auth.checking')}</p>
           ) : signedIn ? (

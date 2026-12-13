@@ -49,10 +49,10 @@
 
 :root .auth-form-root .auth-form{display:flex;flex-direction:column;gap:16px}
 :root .auth-form-root .auth-field label{display:block;margin-bottom:6px;font-size:13px;line-height:18px;font-weight:500;color:var(--v3-ink)}
-:root .auth-form-root .auth-field input{width:100%;min-height:var(--ctl);padding:0 14px;border:0;border-radius:12px;background:var(--v3-l2);color:var(--v3-ink);font-family:var(--font);font-size:15px;box-shadow:none;scroll-margin-block:96px;transition:box-shadow 150ms var(--v3-ease)}
-:root .auth-form-root .auth-field input::placeholder{color:var(--v3-t56)}
+:root .auth-form-root .auth-field input{width:100%;min-height:var(--ctl);padding:0 14px;border:1px solid var(--v3-t56);border-radius:12px;background:var(--v3-l2);color:var(--v3-ink);font-family:var(--font);font-size:15px;box-shadow:none;scroll-margin-block:96px;transition:border-color 150ms var(--v3-ease),box-shadow 150ms var(--v3-ease)}
+:root .auth-form-root .auth-field input::placeholder{color:var(--v3-sec)}
 :root .auth-form-root .auth-field input:focus-visible{outline:2px solid var(--v3-ink);outline-offset:2px}
-:root .auth-form-root .auth-field input[aria-invalid="true"]{box-shadow:inset 0 0 0 1px var(--danger)}
+:root .auth-form-root .auth-field input[aria-invalid="true"]{border-color:var(--danger);box-shadow:inset 0 0 0 1px var(--danger)}
 :root .auth-form-root .auth-field input:disabled{opacity:.45;cursor:not-allowed}
 @media(max-width:767px){:root .auth-form-root .auth-field input{font-size:16px}}
 :root .auth-form-root .auth-pw input{padding-right:72px}
@@ -85,8 +85,11 @@
 
 /* Text links: ink, 14/500, a 44px hit area. */
 :root .auth-form-root .auth-links{display:flex;flex-direction:row;flex-wrap:wrap;justify-content:flex-start;align-items:center;gap:0 24px;margin-top:16px}
+/* The way into sign-up is a row of its own, not the smallest line on the page. */
+:root .auth-form-root .auth-links:has(.auth-link-strong){margin-top:24px;padding-top:8px;border-top:1px solid var(--v3-hair)}
+:root .auth-form-root .auth-links .auth-link:has(.auth-link-strong){font-size:15px}
 :root .auth-form-root .auth-link{display:inline-flex;align-items:center;min-height:44px;padding:0;background:none;border:0;font-family:var(--font);font-size:14px;font-weight:500;color:var(--v3-ink);cursor:pointer;text-align:left}
-:root .auth-form-root .auth-link-strong{font-weight:500;color:var(--v3-ink);text-decoration:underline;text-underline-offset:3px;margin-left:.3em}
+:root .auth-form-root .auth-link-strong{font-weight:600;color:var(--v3-ink);text-decoration:underline;text-underline-offset:3px;margin-left:.3em}
 :root .auth-form-root .auth-link--quiet{color:var(--v3-ink);text-align:left}
 :root .auth-form-root .auth-forgot{align-self:flex-start;margin-top:-8px}
 :root .auth-form-root .auth-resend[aria-disabled="true"]{color:var(--v3-t56);cursor:default}
@@ -149,6 +152,7 @@ html[data-reduced-motion="true"] .pw .pw-col{animation:none}
 .pf-col{width:100%;max-width:360px;margin-inline:auto}
 .pf-wall{display:none}
 .pf-checking{margin:0;min-height:240px;font-size:14px;line-height:1.5;color:var(--v3-sec)}
+.pf-next{margin:0 0 16px;padding:8px 12px;border-radius:12px;background:var(--v3-l2);font-size:14px;line-height:1.5;font-weight:500;color:var(--v3-ink)}
 .pf-status{margin:0;font-size:16px;line-height:1.55;color:var(--v3-ink)}
 .pf-status:focus-visible{outline:none}
 .pf-h{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
@@ -160,18 +164,27 @@ html[data-reduced-motion="true"] .pw .pw-col{animation:none}
 @keyframes pl-in{from{opacity:0}to{opacity:1}}
 @keyframes pl-out{from{opacity:1}to{opacity:0}}
 
+/* The bar and the form share one left edge at every width: the gutter is 16px
+   on a phone, and once the screen is wider than the 360px form it centres the
+   form column, so the wordmark, the form and "Back to plans" line up. */
+.pf{--pf-x:max(16px,calc((100% - 360px)/2))}
+.pf-bar,.pf-main{padding-inline:var(--pf-x)}
+
 /* Tablet: one centred column, no wall. */
 @media(min-width:768px){
-  .pf-bar{height:64px;padding-inline:32px}
+  .pf{--pf-x:max(32px,calc((100% - 360px)/2))}
+  .pf-bar{height:64px}
   .pf-strip{display:none}
-  .pf-main{padding:64px 32px 48px}
+  .pf-main{padding-block:64px 48px}
 }
 
 /* Split: the form half and the wall half. */
 @media(min-width:1024px){
   .pf{grid-template-columns:1fr 1fr;grid-template-rows:auto 1fr;grid-template-areas:"bar wall" "main wall"}
-  .pf-bar{grid-area:bar;padding-inline:52px}
-  .pf-main{grid-area:main;padding:104px 52px 48px}
+  .pf{--pf-x:52px}
+  .pf-bar{grid-area:bar;width:min(100%,464px)}
+  .pf-main{grid-area:main;padding-block:104px 48px}
+  .pf-col{margin-inline:0}
   .pf-wall{display:block;grid-area:wall;position:sticky;top:0;align-self:start;height:100dvh;overflow:hidden}
   .pf--layer .pf-wall{position:relative}
 }
