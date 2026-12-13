@@ -199,7 +199,7 @@ export default function Onboarding() {
 
   // Onboarding only makes sense for a signed-in user. While auth is still
   // resolving we show the flow shell; if definitively signed out, go to login.
-  if (!loading && !user) return <Navigate to="/login" replace />
+  if (!loading && !user) return <Navigate to="/login?signup=1" replace state={{ from: '/onboarding' }} />
 
   // An account that has already finished — /onboarding typed as a URL, or an
   // old bookmark — would otherwise get the whole flow again, and finishing it a
