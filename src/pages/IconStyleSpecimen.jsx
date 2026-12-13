@@ -111,11 +111,11 @@ export default function IconStyleSpecimen() {
         <div className="iss-toolbar" role="toolbar" aria-label="Sheet export">
           <button type="button" className="iss-btn" onClick={downloadSvg} disabled={!ready} aria-label="Download SVG sheet">
             <DownloadGlyph />
-            <span className="iss-label"><span className="iss-long">Download </span>SVG sheet</span>
+            <span className="iss-label"><span className="iss-long">Download </span>SVG<span className="iss-long"> sheet</span></span>
           </button>
           <button type="button" className="iss-btn" onClick={downloadPng} disabled={!ready || busy} aria-label={isPro ? 'Download PNG sheet' : 'Download PNG sheet, Pro'}>
             <DownloadGlyph />
-            <span className="iss-label"><span className="iss-long">Download </span>PNG sheet</span>
+            <span className="iss-label"><span className="iss-long">Download </span>PNG<span className="iss-long"> sheet</span></span>
             {!isPro && <ExportProTag className="iss-pro" />}
           </button>
         </div>
@@ -123,10 +123,11 @@ export default function IconStyleSpecimen() {
 
       {problem && <p className="iss-note" role="alert">{problem}</p>}
       {failed && (
-        <p className="iss-note" role="alert">
-          Some styles did not load.{' '}
-          <button type="button" className="iss-link" onClick={retry}>Try again</button>
-        </p>
+        <div className="iss-error" role="alert">
+          <h2 className="iss-error-h">Some styles of {base || 'this icon'} did not load</h2>
+          <p className="iss-error-p">Check your connection, then try again. Any styles that did load are shown below.</p>
+          <button type="button" className="iss-btn iss-btn--retry" onClick={retry}>Try again</button>
+        </div>
       )}
 
       {ref && (
