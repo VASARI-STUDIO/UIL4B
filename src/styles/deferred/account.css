@@ -199,3 +199,42 @@
 /* The archived-row treatment lives in pages/projects.css now. It was
    `opacity:.62` on the whole row here, which took every label in it under
    4.5:1; the row says "Archived" and drops the name's weight instead. */
+/* Plans: billing toggle and tier cards (src/pages/Settings.jsx only).
+   Lifted out of src/styles/global.css, in source order, to keep the render-blocking
+   sheet inside its byte budget (tests/unit/home-asset-budget.test.js). */
+.sub-billing-toggle{display:inline-flex;padding:4px;gap:4px;background:var(--bg-2);border:1px solid var(--border);border-radius:var(--radius-pill);margin-bottom:18px}
+.sub-billing-toggle button{display:inline-flex;align-items:center;gap:8px;padding:8px 18px;border:none;background:none;border-radius:var(--radius-pill);font-size:var(--fs-13);font-weight:600;color:var(--t2);cursor:pointer;font-family:var(--font);transition:background var(--dur-2) var(--ease-standard),color var(--dur-2) var(--ease-standard),box-shadow var(--dur-2) var(--ease-standard)}
+.sub-billing-toggle button.active{background:var(--t0);color:var(--bg-0)}
+
+/* Subscription — tier cards */
+.sub-tiers{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;align-items:stretch}
+.sub-tier{position:relative;display:flex;flex-direction:column;gap:16px;padding:24px;background:var(--card);border:1px solid var(--border);border-radius:var(--radius-l);box-shadow:var(--warm-shadow)}
+.sub-tier-pro{border-color:color-mix(in srgb,var(--accent) 45%,var(--border));box-shadow:0 16px 36px -18px color-mix(in srgb,var(--accent) 45%,transparent)}
+.sub-tier-name{font-family:var(--font);font-size:var(--fs-caption);font-weight:560;letter-spacing:normal;text-transform:none;color:var(--t2)}
+.sub-tier-amount{font-size:var(--fs-32);font-weight:700;letter-spacing:-.03em;color:var(--t0);line-height:1}
+.sub-tier-per{font-size:var(--fs-12);color:var(--t2);font-weight:500}
+.sub-tier-sub{font-size:var(--fs-11);color:var(--accent-text);font-weight:600}
+.sub-tier-list{display:flex;flex-direction:column;gap:9px;margin:0;padding:0;list-style:none;flex:1}
+.sub-tier-list li{display:flex;align-items:flex-start;gap:10px;font-size:var(--fs-13);color:var(--t1);line-height:1.5}
+.sub-tier-list li strong{color:var(--t0)}
+/* The tick is the list's marker system, not decoration: seating it in a small
+   accent chip (square-with-soft-corners, matching the radius scale — not another
+   pill) gives every included capability the same scannable anchor point. */
+.sub-check{color:var(--accent);flex-shrink:0;box-sizing:content-box;padding:2px;border-radius:var(--radius-xs);background:var(--accent-bg)}
+.sub-tier-btn{width:100%;justify-content:center}
+.sub-tier-btn:disabled{opacity:.55;cursor:default}
+/* A control that is unavailable for a product reason (no live price)
+   stays focusable via aria-disabled so keyboard and screen-reader users reach
+   its aria-describedby explanation instead of tabbing past a skipped button.
+   The label text carries the meaning — colour is never the only signal. */
+button.sub-tier-btn[aria-disabled="true"]{background:var(--bg-2);color:var(--t1);border-color:var(--border);box-shadow:none;cursor:not-allowed}
+button.sub-tier-btn[aria-disabled="true"]:hover{background:var(--bg-2);color:var(--t1);border-color:var(--border);box-shadow:none;transform:none}
+@media(max-width:680px){
+  .sub-tiers{grid-template-columns:1fr}
+}
+@media(max-width:640px){
+  .plans-page .sub-billing-toggle{display:grid;grid-template-columns:repeat(3,1fr);width:100%;padding:3px}
+  .plans-page .sub-billing-toggle button{justify-content:center;min-width:0;padding:8px 6px;font-size:var(--fs-12);gap:4px}
+  .plans-page .sub-save{display:none}
+  .plans-page .sub-tier{padding:20px}
+}

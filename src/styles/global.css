@@ -456,7 +456,7 @@ a{color:var(--accent-strong);text-decoration:none}a:hover{text-decoration:underl
 .lib-switch-emoji{font-size:var(--fs-22);line-height:1}
 .lib-switch-btn>span:last-child{display:flex;flex-direction:column;gap:2px;min-width:0}
 .lib-switch-btn strong{font-size:var(--fs-body-s);font-weight:700;color:inherit}
-.lib-switch-btn small{font-size:var(--fs-12);color:rgba(255,255,255,.5)}
+.lib-switch-btn small{font-size:12px;color:rgba(255,255,255,.5)}
 .lib-switch-btn.is-active small{color:rgba(255,255,255,.66)}
 .lib-head-status{display:flex;flex-direction:column;align-items:flex-start;gap:6px;color:rgba(255,255,255,.55);font-family:var(--font);font-size:var(--fs-caption);letter-spacing:normal;text-transform:none}
 /* .6 not lower: at 11px this needs 4.5:1 against the masthead ground. At .48
@@ -508,7 +508,7 @@ a{color:var(--accent-strong);text-decoration:none}a:hover{text-decoration:underl
 .btn{display:inline-flex;line-height:normal;align-items:center;gap:6px;padding:10px 18px;border-radius:var(--btn-radius);font-size:var(--fs-13);font-weight:500;font-family:var(--font);cursor:pointer;border:1px solid var(--border);background:var(--card);color:var(--t0);transition:background var(--dur-2) var(--ease-standard),border-color var(--dur-2) var(--ease-standard),color var(--dur-2) var(--ease-standard),opacity var(--dur-2) var(--ease-standard);text-decoration:none!important;letter-spacing:-.005em}
 .btn:hover{border-color:var(--bh);background:var(--bg-2);color:var(--t0)}
 .btn:active{background:var(--bg-3);color:var(--t0);transition-duration:var(--dur-1)}
-.btn-s{padding:6px 12px;font-size:var(--fs-12);border-radius:var(--btn-radius);white-space:nowrap}
+.btn-s{padding:6px 12px;font-size:12px;border-radius:var(--btn-radius);white-space:nowrap}
 /* Primary fills with --accent-mid and labels with --accent-ink — the pair the
    migrated pages use (.sp-cta--accent, .tt-copy-primary). MEASURED, not
    reasoned (the family's names read backwards in light theme, see above):
@@ -1064,7 +1064,7 @@ img,svg,video{max-width:100%;height:auto}
 
 @media(max-width:640px){
   .btn{padding:10px 16px;font-size:var(--fs-12);min-height:44px}
-  .btn-s{padding:7px 12px;font-size:var(--fs-12);min-height:38px}}
+  .btn-s{padding:7px 12px;font-size:12px;min-height:38px}}
 
 
 @media(max-width:640px){
@@ -1097,7 +1097,7 @@ img,svg,video{max-width:100%;height:auto}
    So it is keyed to the POINTER, covers every text-like control, and is
    !important: this is the one size a component must not be able to undercut. */
 @media (pointer:coarse){
-  input[type="text"],input[type="search"],input[type="email"],input[type="number"],input[type="password"],input[type="tel"],input[type="url"],input[type="date"],input[type="time"],input[type="datetime-local"],input[type="month"],input[type="week"],input:not([type]),select,textarea{font-size:var(--fs-16)!important}
+  input[type="text"],input[type="search"],input[type="email"],input[type="number"],input[type="password"],input[type="tel"],input[type="url"],input[type="date"],input[type="time"],input[type="datetime-local"],input[type="month"],input[type="week"],input:not([type]),select,textarea{font-size:16px!important}
 }
 
 @media(max-width:640px){
@@ -1272,36 +1272,6 @@ html[data-reduced-motion="true"] .rail-overflow{scroll-snap-type:none}
    the native datalist chrome. Items are keyboard-walkable; `.on` is the single
    highlight state shared by hover and arrow keys. */
 .settings-suggest-item.on{background:var(--bg-2);color:var(--t0)}
-.sub-billing-toggle{display:inline-flex;padding:4px;gap:4px;background:var(--bg-2);border:1px solid var(--border);border-radius:var(--radius-pill);margin-bottom:18px}
-.sub-billing-toggle button{display:inline-flex;align-items:center;gap:8px;padding:8px 18px;border:none;background:none;border-radius:var(--radius-pill);font-size:var(--fs-13);font-weight:600;color:var(--t2);cursor:pointer;font-family:var(--font);transition:background var(--dur-2) var(--ease-standard),color var(--dur-2) var(--ease-standard),box-shadow var(--dur-2) var(--ease-standard)}
-.sub-billing-toggle button.active{background:var(--t0);color:var(--bg-0)}
-
-/* Subscription — tier cards */
-.sub-tiers{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;align-items:stretch}
-.sub-tier{position:relative;display:flex;flex-direction:column;gap:16px;padding:24px;background:var(--card);border:1px solid var(--border);border-radius:var(--radius-l);box-shadow:var(--warm-shadow)}
-.sub-tier-pro{border-color:color-mix(in srgb,var(--accent) 45%,var(--border));box-shadow:0 16px 36px -18px color-mix(in srgb,var(--accent) 45%,transparent)}
-.sub-tier-name{font-family:var(--font);font-size:var(--fs-caption);font-weight:560;letter-spacing:normal;text-transform:none;color:var(--t2)}
-.sub-tier-amount{font-size:var(--fs-32);font-weight:700;letter-spacing:-.03em;color:var(--t0);line-height:1}
-.sub-tier-per{font-size:var(--fs-12);color:var(--t2);font-weight:500}
-.sub-tier-sub{font-size:var(--fs-11);color:var(--accent-text);font-weight:600}
-.sub-tier-list{display:flex;flex-direction:column;gap:9px;margin:0;padding:0;list-style:none;flex:1}
-.sub-tier-list li{display:flex;align-items:flex-start;gap:10px;font-size:var(--fs-13);color:var(--t1);line-height:1.5}
-.sub-tier-list li strong{color:var(--t0)}
-/* The tick is the list's marker system, not decoration: seating it in a small
-   accent chip (square-with-soft-corners, matching the radius scale — not another
-   pill) gives every included capability the same scannable anchor point. */
-.sub-check{color:var(--accent);flex-shrink:0;box-sizing:content-box;padding:2px;border-radius:var(--radius-xs);background:var(--accent-bg)}
-.sub-tier-btn{width:100%;justify-content:center}
-.sub-tier-btn:disabled{opacity:.55;cursor:default}
-/* A control that is unavailable for a product reason (no live price)
-   stays focusable via aria-disabled so keyboard and screen-reader users reach
-   its aria-describedby explanation instead of tabbing past a skipped button.
-   The label text carries the meaning — colour is never the only signal. */
-button.sub-tier-btn[aria-disabled="true"]{background:var(--bg-2);color:var(--t1);border-color:var(--border);box-shadow:none;cursor:not-allowed}
-button.sub-tier-btn[aria-disabled="true"]:hover{background:var(--bg-2);color:var(--t1);border-color:var(--border);box-shadow:none;transform:none}
-@media(max-width:680px){
-  .sub-tiers{grid-template-columns:1fr}
-}
 
 /* Public pricing / plans page */
 /* Visually-hidden helper — content stays in the accessibility tree (screen
@@ -1341,12 +1311,6 @@ html[data-reduced-motion="true"] .skip-link{transition:none}
    whitespace: it looked like styling, not like "there is more". `.rail-overflow`
    now supplies a scroll-driven fade for any width that still overflows, and the
    ≤560 block below stops it overflowing at phone widths at all. */
-@media(max-width:640px){
-  .plans-page .sub-billing-toggle{display:grid;grid-template-columns:repeat(3,1fr);width:100%;padding:3px}
-  .plans-page .sub-billing-toggle button{justify-content:center;min-width:0;padding:8px 6px;font-size:var(--fs-12);gap:4px}
-  .plans-page .sub-save{display:none}
-  .plans-page .sub-tier{padding:20px}
-}
 .checkout-summary-card{padding:22px}
 .checkout-form{padding:20px;min-height:420px}
 .checkout-return-card{max-width:460px;width:100%;padding:40px 32px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:6px}
@@ -1363,17 +1327,6 @@ html[data-reduced-motion="true"] .skip-link{transition:none}
 
 
 /* Storage disclosure */
-.storage-table{width:100%;border-collapse:collapse;font-size:var(--fs-13)}
-.storage-table thead{background:var(--bg-2)}
-.storage-table th{text-align:left;padding:10px 14px;font-family:var(--font);font-size:var(--fs-caption);font-weight:560;color:var(--t2);text-transform:none;letter-spacing:normal;border-bottom:1px solid var(--border)}
-.storage-table td{padding:12px 14px;border-bottom:1px solid var(--border);color:var(--t1);vertical-align:top}
-.storage-table tr:last-child td{border-bottom:none}
-.storage-table .storage-key{font-family:var(--mono);font-size:var(--fs-11);font-weight:500;white-space:nowrap}
-.storage-table .storage-purpose{color:var(--t1)}
-.storage-table .storage-pii{font-family:var(--font);font-size:var(--fs-caption);font-weight:600;letter-spacing:normal;text-transform:none}
-.storage-pii.yes{color:var(--warn-strong)}
-.storage-pii.no{color:var(--ok-strong)}
-.storage-pii.local{color:var(--t2)}
 /* ── Storage table → card list below 640px ───────────────────────────────────
    These live HERE, after the base rules, and not in the `@media(max-width:640px)`
    block where the rest of the phone overrides sit. That is not tidiness. The
@@ -4211,7 +4164,7 @@ button.plb-varrow{padding:7px 8px;cursor:pointer;transition:background var(--t)}
 /* Wrapped onto a second row on a phone the bar steps down to a pill-ended box
    (26px), as the palette and gradient bars already do, so its corners stay clear
    of the search field and chips inset inside it. */
-@media(max-width:640px){.lbry-toolbar{border-radius:var(--radius-26)}}
+@media(max-width:640px){.lbry-toolbar{border-radius:26px}}
 .lbry-toolbar-action{flex-shrink:0;margin-left:auto}
 
 .lbry-search{display:flex;align-items:center;gap:10px;flex:1 1 240px;min-width:0;min-height:var(--search-h);padding:0 12px 0 14px;color:var(--t2);background:var(--inp);border:1px solid var(--border);border-radius:var(--radius-pill);transition:border-color var(--dur-1) var(--ease-standard),box-shadow var(--dur-1) var(--ease-standard)}
@@ -4306,7 +4259,7 @@ button.plb-varrow{padding:7px 8px;cursor:pointer;transition:background var(--t)}
 /* The count is the option's own metadata (1,655 emoji), so it belongs at the
    far end of the row rather than tucked against the label. */
 .lbry-filtermenu .lbry-filter-count{margin-left:auto}
-.lbry-filter-count{flex-shrink:0;margin-left:1px;padding:0 6px;min-width:20px;box-sizing:border-box;text-align:center;border-radius:var(--radius-pill);background:var(--bg-1);color:var(--t3);font-size:var(--fs-12);line-height:18px;font-weight:700;font-variant-numeric:tabular-nums}
+.lbry-filter-count{flex-shrink:0;margin-left:1px;padding:0 6px;min-width:20px;box-sizing:border-box;text-align:center;border-radius:var(--radius-pill);background:var(--bg-1);color:var(--t3);font-size:12px;line-height:18px;font-weight:700;font-variant-numeric:tabular-nums}
 .lbry-filter[data-active="true"] .lbry-filter-count{background:var(--bg-2);color:var(--t2)}
 
 .lbry-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(var(--lbry-col-min,280px),100%),1fr));gap:clamp(24px,3vw,34px) 20px}
@@ -4605,7 +4558,7 @@ html[data-reduced-motion="true"] .bill-banner{animation:none}
    between the two numbers that were being argued over. `.plans-honesty` already
    uses 72ch for the same reason. */
 .legal-card{max-width:72ch;margin-inline:auto;line-height:1.8}
-.legal-h{font-family:var(--display);font-size:var(--fs-22);font-weight:500;letter-spacing:-.015em;margin-bottom:12px}
+.legal-h{font-family:var(--display);font-size:22px;font-weight:500;letter-spacing:-.015em;margin-bottom:12px}
 
 /* ============================================================
    W3 · V2 SHARED UI — one popover language, app-wide
@@ -5122,41 +5075,6 @@ html[data-reduced-motion="true"] .bill-banner{animation:none}
    number of pixels. */
 
 
-/* ══ /learn article index (.lidx-*) ═════════════════════════════════════════
-   The three live guides on the Learn landing, above the roadmap grid. Card
-   shape follows the Hers "More for what's ahead" row on Mobbin
-   (mobbin.com/screens/e9a5d723-7095-463b-ae19-ec3caa81d79c) and Codecademy's
-   index (mobbin.com/screens/c55a431d-f136-4e0d-8161-73470143aa5f): a category
-   chip, the title, one line of what it answers, and the reading time as a fact
-   rather than a badge. No thumbnails — there is no illustration for "the
-   relative luminance formula" that would not be decoration. ══════════════ */
-.lidx-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:var(--s-4)}
-.lidx-card{display:flex;flex-direction:column;gap:var(--s-3);padding:var(--s-5);border:1px solid var(--border);border-radius:var(--radius-l);background:var(--bg-1);text-decoration:none;transition:border-color var(--t),transform var(--t),box-shadow var(--t)}
-.lidx-card:hover{border-color:var(--bh);text-decoration:none;transform:translateY(-2px);box-shadow:var(--shadow-cmd)}
-.lidx-top{display:flex;align-items:center;justify-content:space-between;gap:var(--s-3);font-family:var(--font);font-size:var(--fs-caption);font-weight:560;letter-spacing:normal;text-transform:none}
-.lidx-time{color:var(--t3)}
-.lidx-title{font-size:var(--fs-19);font-weight:650;letter-spacing:-.015em;line-height:1.3;color:var(--t0)}
-.lidx-dek{font-size:var(--fs-14);line-height:1.6;color:var(--t2);flex:1}
-/* The search field and the per-topic sections on /learn (LearnGuideIndex.jsx).
-   The field is the shared .lbry-search every library uses; what is added is
-   its placement, the topic headings, the live status line, the body-text
-   snippet on a matched card, and the empty state. Counts use --t2 rather
-   than --t3 because these sit on --bg-0, not on a white card. */
-.lidx-tools{display:flex;flex-direction:column;align-items:center;gap:var(--s-3);max-width:560px;margin:var(--s-5) auto 0}
-.lidx-tools .lbry-search{width:100%;flex:0 0 auto}
-.lidx-topics{display:flex;flex-wrap:wrap;justify-content:center;gap:var(--s-2) var(--s-4);font-family:var(--font);font-size:var(--fs-caption);letter-spacing:normal;text-transform:none}
-.lidx-topics a{display:inline-flex;align-items:center;gap:6px;min-height:24px;color:var(--t1);text-decoration:none;border-bottom:1px solid transparent}
-.lidx-topics a:hover,.lidx-topics a:focus-visible{color:var(--t0);border-bottom-color:var(--t0);text-decoration:none}
-.lidx-topic-n{color:var(--t2);font-family:var(--font);font-size:var(--fs-caption);font-weight:500;letter-spacing:normal;text-transform:none;font-variant-numeric:tabular-nums}
-.lidx-status{min-height:1.5em;margin:var(--s-3) auto 0;max-width:560px;text-align:center;font-size:var(--fs-body-s);line-height:1.5;color:var(--t2)}
-.lidx-sections{display:flex;flex-direction:column;gap:var(--s-7);margin-top:var(--s-6)}
-.lidx-topic-sec{scroll-margin-top:96px}
-.lidx-topic-h{display:flex;align-items:baseline;gap:var(--s-3);margin:0 0 var(--s-4);font-size:var(--fs-h3);font-weight:700;letter-spacing:-.02em;line-height:1.2;color:var(--t0)}
-.lidx-hit{display:block;font-size:var(--fs-13);line-height:1.5;color:var(--t2);border-left:2px solid var(--border);padding-left:10px;overflow-wrap:anywhere}
-.lidx-hit mark{background:var(--accent-bg);color:var(--t0);font-weight:600;border-radius:var(--radius-3);padding:0 2px}
-.lidx-empty{max-width:48ch;margin:var(--s-6) auto 0;text-align:center}
-.lidx-empty-h{font-size:var(--fs-h4);font-weight:600;line-height:1.3;color:var(--t0);overflow-wrap:anywhere}
-.lidx-empty-p{margin-top:var(--s-2);font-size:var(--fs-body-s);line-height:1.6;color:var(--t2)}
 
 /* ══ THE USER HOME (.uh-*) ═════════════════════════════════════════
    /projects, which signed-in visitors now land on instead of the sales page.
