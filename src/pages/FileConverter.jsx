@@ -783,6 +783,8 @@ function ImageConvert({ toast, initialFiles, initialDraft, visible, onHold }) {
       compact={items.length > 0}
       hint={items.length ? 'Add more images' : 'Drop images here or click to browse'}
       sub="PNG, JPEG, WebP, GIF, SVG, BMP, AVIF, ICO. Batch supported"
+      lead="Convert a whole batch at once."
+      formats={['PNG', 'JPEG', 'WebP', 'GIF', 'SVG', 'BMP', 'AVIF', 'ICO']}
     />
   )
 
@@ -1756,6 +1758,8 @@ function VideoConvert({ toast, visible, onHold }) {
           onFiles={onFiles}
           hint="Drop a video or GIF to edit and convert"
           sub="MP4, WebM, MOV, AVI, GIF or animated WebP. Crop, turn, change the speed or reverse it, then save as GIF, WebP, APNG, MP4, WebM, MOV or MKV, or keep just the sound as MP3."
+          lead="Crop, turn, change the speed or reverse it."
+          formats={['MP4', 'WebM', 'MOV', 'AVI', 'GIF', 'WebP']}
         />
       ) : (
         <div className="fc-bench fc-bench--rail">
@@ -2479,7 +2483,8 @@ function VideoFrames({ toast, visible, onHold }) {
     <>
       {!srcUrl ? (
         <DropZone accept="video/*,.mp4,.webm,.mov,.avi" onFiles={onFiles}
-          hint="Drop a video here or click to browse" sub="MP4, WebM, MOV, AVI. Output is a ZIP of image frames" />
+          hint="Drop a video here or click to browse" sub="MP4, WebM, MOV, AVI. Output is a ZIP of image frames"
+          lead="Pull still frames out of a video as a ZIP of images." formats={['MP4', 'WebM', 'MOV', 'AVI']} />
       ) : (
         <div className="fc-bench">
           <div className="fc-bench-main">
