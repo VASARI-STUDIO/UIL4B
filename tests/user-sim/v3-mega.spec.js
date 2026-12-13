@@ -101,7 +101,7 @@ test.describe('desktop menus at 1440', () => {
     await trig(page, 'Create').click()
     // Signed in, Create's foot says what a star does here, and links to every tool.
     await expect(panel(page).locator('.mx-foot')).toContainText('Star a tool here and it joins your dashboard pins.')
-    await expect(panel(page).locator('.mx-foot')).toContainText('View all create tools')
+    await expect(panel(page).locator('.mx-foot')).toContainText('View all tools')
     await page.keyboard.press('Escape')
     await trig(page, 'Discover').click()
     await expect(panel(page).locator('.mx-foot')).toContainText(/libraries, free to browse\./)
@@ -540,7 +540,7 @@ test.describe('phone sheet at 390 (touch)', () => {
     await page.locator('.pnav-tab', { hasText: 'Create' }).tap()
     const sheet = sheetOf(page)
     await expect(sheet).toBeVisible()
-    const expected = { Create: ['All create tools', 'Build a brand kit'], Discover: ['All discover tools'], Learn: ['All guides'] }
+    const expected = { Create: ['All tools', 'Build a brand kit'], Discover: ['All discover tools'], Learn: ['All guides'] }
     for (const [name, links] of Object.entries(expected)) {
       await seg(page, name).tap()
       await expect(sheet.locator('.pnav-acc-trigger[aria-pressed="true"]')).toHaveText(name)

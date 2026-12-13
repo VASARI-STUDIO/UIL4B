@@ -89,7 +89,7 @@ export function menuFamilies(section, { showSoon = true } = {}) {
 }
 
 export function menuFootLinks(section, { phone = false } = {}) {
-  const links = [{ label: phone ? (section.id === 'learn' ? 'All guides' : `All ${section.id} tools`) : menuViewAll(section), href: section.viewAllHref }]
+  const links = [{ label: phone ? (section.id === 'learn' ? 'All guides' : (section.id === 'create' ? 'All tools' : `All ${section.id} tools`)) : menuViewAll(section), href: section.viewAllHref }]
   if (section.id === 'create') {
     links.push({ label: phone ? 'Build a brand kit' : 'Build a brand kit, step by step', brandKit: true })
   }
@@ -118,9 +118,10 @@ export function menuFootNote(section) {
   return `${numberWord(publishedGuideCount())} published guides, more on the way.`
 }
 
-/** "View all create tools" — the file builds it the same way (line 2082). */
+/** "View all tools" for Tools, "View all discover tools" for Discover. */
 export function menuViewAll(section) {
   if (section.id === 'learn') return 'See all guides'
+  if (section.id === 'create') return 'View all tools'
   return `View all ${section.label.toLowerCase()} tools`
 }
 
