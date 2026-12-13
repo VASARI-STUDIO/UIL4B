@@ -517,7 +517,7 @@ html[data-reduced-motion="true"] .plb .plb-vision { animation: none; }
   height: 24px;
   padding: 0 6px;
   border: 1px solid transparent;
-  border-radius: var(--radius-xs);
+  border-radius: var(--btn-radius);
   background: none;
   font: 560 13px/22px var(--font);
   font-variant-numeric: tabular-nums;
@@ -546,7 +546,7 @@ html[data-reduced-motion="true"] .plb .plb-vision { animation: none; }
   height: 24px;
   padding: 0;
   border: 0;
-  border-radius: var(--radius-xs);
+  border-radius: var(--btn-radius);
   background: none;
   color: var(--tl-dim);
   cursor: pointer;
@@ -1360,7 +1360,7 @@ html[data-reduced-motion="true"] .plb-coach { animation-name: plb-coach-fade; }
   height: 24px;
   padding: 0;
   border: 0;
-  border-radius: var(--radius-xs);
+  border-radius: var(--btn-radius);
   background: none;
   color: var(--plb-ink, currentColor);
   opacity: .6;
