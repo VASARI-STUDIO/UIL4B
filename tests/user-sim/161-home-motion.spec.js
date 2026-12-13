@@ -211,7 +211,7 @@ for (const view of [1440, 768, 390]) {
 test('T1 arriving in-session, the panel enters and the headline stays plain', async ({ browser }) => {
   const { ctx, page } = await open(browser, 1440)
   await go(page, '/plans')
-  await page.locator('a.spnav-mark').first().click()
+  await page.locator('a.pnav-logo').first().click()
   await expect(page.locator('h1.hh-h1')).toBeVisible()
   await settled(page)
   const all = await hm(page, () => window.__hm.anims)

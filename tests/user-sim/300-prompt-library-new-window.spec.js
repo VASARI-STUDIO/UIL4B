@@ -177,6 +177,9 @@ for (const { width, height } of WIDTHS) {
     const shelvesNormal = await page.locator('[id^="pl-shelf-"]').evaluateAll((els) => els.map((e) => e.id))
     expect(shelvesNormal.length, 'the control page has shelves to compare').toBeGreaterThan(3)
     const normalPad = await page.locator('main#main').evaluate((el) => parseFloat(getComputedStyle(el).paddingTop))
+    // The nav gap is --nav-h: 64 from 768 up, 56 on a phone.
+    const navH = await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--nav-h')))
+    expect(navH, 'the normal page declares its nav height').toBeGreaterThanOrEqual(56)
 
     await go(page, FULL)
     await expect(page.locator('.plib-page h1'), 'the library masthead').toBeVisible()
@@ -193,7 +196,7 @@ for (const { width, height } of WIDTHS) {
     // Filling the window: no nav gap above the page, and no 1240px column.
     const main = page.locator('main#main')
     const pad = await main.evaluate((el) => parseFloat(getComputedStyle(el).paddingTop))
-    expect(pad, 'the 64px nav gap is gone from the top of the page').toBeLessThanOrEqual(normalPad - 60)
+    expect(pad, 'the nav gap is gone from the top of the page').toBeLessThanOrEqual(normalPad - navH + 1)
     const m = await main.boundingBox()
     expect(m.y).toBeLessThanOrEqual(1)
     if (width >= 1440) expect(m.width, 'the page fills the window, not a 1240px column').toBeGreaterThan(1300)
