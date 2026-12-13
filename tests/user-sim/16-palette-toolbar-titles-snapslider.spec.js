@@ -199,7 +199,7 @@ test.describe('Adjust sliders · keyboard stepping', () => {
 
     await page.keyboard.press('ArrowRight')
     await expect(hue, 'one step off the snap').toHaveValue('1')
-    await expect(hue.locator('xpath=..'), 'the shared slider exposes its edited state').toHaveAttribute('data-edited', 'true')
+    await expect(hue.locator('xpath=ancestor::*[contains(concat(" ",normalize-space(@class)," ")," tl-slider ")][1]'), 'the shared slider exposes its edited state').toHaveAttribute('data-edited', 'true')
     await expect.poll(() => editedWeight(hue),
       { message: `an edited value is visibly bolder than the ${resting} it rests at` })
       .toBeGreaterThan(resting)

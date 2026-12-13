@@ -145,33 +145,21 @@ test.describe('the per-swatch quick tools', () => {
     return { label: tool.getAttribute('aria-label'), hitTool: !!(hit && hit.closest('.plb-tool--quick')) }
   }))
 
-  test('on desktop a hidden Remove is not hit by the pointer at rest, and a press on its spot removes nothing', async ({ browser }) => {
+  // Since the polish pass the desktop tools rest at 60% opacity and are live: a
+  // quiet tool is still a tool, so it takes the pointer where it is drawn.
+  test('on desktop the quick tools rest quiet at 60% and take the pointer where they are drawn', async ({ browser }) => {
     const { ctx, page } = await at(browser, 1440)
     const col = page.locator('.plb-col').nth(2)
     await page.mouse.move(5, 5)
 
-    // POSITIVE CONTROL: the three tools exist and none is painted.
     const rest = await quickState(col)
     expect(rest.every(Boolean), 'all three quick tools exist').toBe(true)
-    expect(rest.some(painted), 'no quick tool is painted at rest').toBe(false)
+    expect(rest.some(painted), 'no quick tool is at full strength at rest').toBe(false)
+    for (const tool of rest) expect(tool.opacity, `${tool.label} rests at 60%`).toBeCloseTo(0.6, 1)
 
     const atRest = await hitsOf(col)
     expect(atRest, 'three tools measured').toHaveLength(3)
-    expect(atRest.filter((h) => h.hitTool), 'no hidden tool takes the pointer at rest').toEqual([])
-
-    const remove = await col.getByRole('button', { name: /^Remove / }).evaluate((b) => {
-      const r = b.getBoundingClientRect()
-      const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)
-      return { x: r.left + r.width / 2, y: r.top + r.height / 2, hitIsRemove: hit === b || b.contains(hit),
-        pointerEvents: getComputedStyle(b).pointerEvents }
-    })
-    expect(remove.hitIsRemove, 'the element at the Remove centre is not Remove').toBe(false)
-    expect(remove.pointerEvents, 'a hidden Remove takes no pointer').toBe('none')
-
-    // A real press on that spot is the LAST step: on the bare swatch it opens
-    // the tools (the tap toggle), so nothing after it may rely on them hidden.
-    // If Remove were live here it would take the press and a colour would go.
-    await page.mouse.click(remove.x, remove.y)
+    expect(atRest.filter((h) => !h.hitTool), 'every resting tool takes the pointer').toEqual([])
     await expect(page.locator('.plb-col')).toHaveCount(5)
     await ctx.close()
   })
@@ -189,14 +177,12 @@ test.describe('the per-swatch quick tools', () => {
     await ctx.close()
   })
 
-  test('on desktop a hidden quick tool beside a revealed sibling is not hit by the pointer', async ({ browser }) => {
+  test('on desktop an open Swap is at full strength while its siblings stay at 60%', async ({ browser }) => {
     const { ctx, page } = await at(browser, 1440)
     const col = page.locator('.plb-col').nth(2)
     await page.mouse.move(5, 5)
     expect((await quickState(col)).every(Boolean), 'all three quick tools exist').toBe(true)
 
-    // Swap open keeps only Swap revealed: the pressed tool is painted, the
-    // other two are still transparent and still must not take the pointer.
     await col.hover()
     await col.getByRole('button', { name: /^Choose a direction to swap / }).click()
     await expect(page.getByRole('menu', { name: /^Swap / })).toBeVisible()
@@ -205,10 +191,9 @@ test.describe('the per-swatch quick tools', () => {
     await expect.poll(async () => {
       const s = await quickState(col)
       return s.map((t) => painted(t))
-    }, { message: 'only the pressed Swap tool stays painted' }).toEqual([false, true, false])
-    const beside = await hitsOf(col)
-    expect(beside.filter((h) => h.hitTool).map((h) => h.label), 'only the revealed Swap tool takes the pointer')
-      .toEqual([expect.stringMatching(QUICK[1])])
+    }, { message: 'only the pressed Swap tool is at full strength' }).toEqual([false, true, false])
+    const siblings = (await quickState(col)).filter((_, i) => i !== 1)
+    for (const tool of siblings) expect(tool.opacity, `${tool.label} stays quiet`).toBeCloseTo(0.6, 1)
     await ctx.close()
   })
 
