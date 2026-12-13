@@ -1388,15 +1388,18 @@ export async function continueWithEmail(page, scope = page) {
  * reason, so both open the "chosen" variant of the dialog.
  *
  * `entry` is 'Log in' (opens on the log-in form) or 'Create a free account'
- * (opens on sign-up). Wide screens have a "Menu" popover; a phone has the
- * "Open menu" sheet. Both carry both entries.
+ * (opens on sign-up). Wide screens have the Log in pill, which opens the dialog
+ * directly; its sign-up is the dialog's own "Create one" switch. A phone has the
+ * "Open menu" sheet, which carries both entries.
  */
 export async function openChosenDialog(page, entry = 'Log in') {
   await go(page, '/learn/help')
-  const desktopMenu = page.getByRole('button', { name: 'Menu', exact: true })
-  if (await desktopMenu.isVisible()) {
-    await desktopMenu.click()
-    await page.locator('.pnav-pop-item').filter({ hasText: new RegExp(`^${entry}$`) }).click()
+  const pill = page.locator('.pnav-loginpill')
+  if (await pill.isVisible()) {
+    await pill.click()
+    if (entry === 'Create a free account') {
+      await page.getByRole('dialog').getByRole('button', { name: /create one/i }).click()
+    }
   } else {
     await page.getByRole('button', { name: 'Open menu' }).click()
     await page.locator('.pnav-sheet').getByRole('button', { name: entry, exact: true }).click()

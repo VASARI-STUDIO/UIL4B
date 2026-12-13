@@ -96,13 +96,13 @@ test('community submission entry points explain sign-in before showing a form', 
  * keyboard user on <body> behind code that looked correct. */
 test('closing the dialog restores focus even when its opener was in a menu that closed', async ({ page }) => {
   watch(page, PERSONA)
-  // An app-header page (PillNav's "Menu"). /plans is the design's Pricing
-  // screen, with the marketing nav, so it cannot serve here.
+  // The signed-out Log in pill opens the dialog directly on a wide screen, so its opener never goes away.
+  // The phone's "Open menu" sheet is the one opener that closes as the dialog opens.
+  await page.setViewportSize({ width: 390, height: 844 })
   await go(page, '/learn/help')
 
-  const more = page.getByRole('button', { name: 'Menu', exact: true })
-  await more.click()
-  const menuLogin = page.locator('.pnav-pop-item').filter({ hasText: /^Log in$/ })
+  await page.getByRole('button', { name: 'Open menu' }).click()
+  const menuLogin = page.locator('.pnav-sheet').getByRole('button', { name: 'Log in', exact: true })
   await menuLogin.click()
 
   const dialog = page.getByRole('dialog', { name: /log in to ui l4b/i })
@@ -115,8 +115,8 @@ test('closing the dialog restores focus even when its opener was in a menu that 
   await expect.poll(() => page.evaluate(() => {
     const a = document.activeElement
     if (!a || a === document.body) return 'body'
-    return a.closest('nav') ? 'nav' : a.tagName.toLowerCase()
-  }), 'focus must land on something still in the nav, not on <body>').toBe('nav')
+    return a.closest('.app-shell') ? 'page' : a.tagName.toLowerCase()
+  }), 'focus must land on a live part of the page (the surviving ancestor of the closed sheet), not on <body>').toBe('page')
 })
 
 test('a reason-less sign-up says what the account is for before asking for one', async ({ page }) => {
