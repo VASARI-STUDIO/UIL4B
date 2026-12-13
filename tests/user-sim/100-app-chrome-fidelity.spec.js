@@ -44,11 +44,11 @@ test.describe('the app header', () => {
     })
   }
 
-  test('the wordmark goes to the dashboard and the header offers Dashboard, with no way back to the site', async ({ page }) => {
+  test('the wordmark goes to the home page and the header offers Dashboard, with no way back to the site', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 })
     await go(page, '/discover/palettes')
-    await expect(page.locator('.pnav-logo')).toHaveAttribute('href', '/projects')
-    await expect(page.locator('.pnav-logo')).toHaveAttribute('aria-label', 'UI L4B, go to your dashboard')
+    await expect(page.locator('.pnav-logo')).toHaveAttribute('href', '/home')
+    await expect(page.locator('.pnav-logo')).toHaveAttribute('aria-label', 'UI L4B, go to the home page')
     await expect(page.locator('.pnav-actions').getByRole('link', { name: 'Dashboard', exact: true })).toHaveAttribute('href', '/projects')
     await expect(page.getByText('Back to the site')).toHaveCount(0)
   })

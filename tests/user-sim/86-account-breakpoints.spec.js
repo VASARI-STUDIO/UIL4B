@@ -274,8 +274,8 @@ test.describe('/projects offers no folder it cannot keep', () => {
       }
       expect(above.length, `${plan}: the probe found no controls above the work at all`)
         .toBe(ALLOWED_ABOVE_THE_WORK.length)
-      // The Create menu button is still on the page, just after the work.
-      const toolsTop = await page.getByRole('button', { name: ALL_TOOLS }).evaluate((el) => el.getBoundingClientRect().top + window.scrollY)
+      // The All-tools link is still on the page, just after the work.
+      const toolsTop = await page.getByRole('link', { name: ALL_TOOLS }).evaluate((el) => el.getBoundingClientRect().top + window.scrollY)
       // The work ends where the last project ends: the other-projects list when there is one, else the sheet.
       const workBottom = await page.locator('[data-testid="other-projects"], .db-sheet').last().evaluate((el) => el.getBoundingClientRect().bottom + window.scrollY)
       expect(toolsTop, `${plan}: "${ALL_TOOLS}" (y=${toolsTop}) is above the work (ends y=${workBottom})`).toBeGreaterThan(workBottom)
