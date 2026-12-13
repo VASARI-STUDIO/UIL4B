@@ -32,7 +32,7 @@ test('the home page asks Google Fonts for nothing until the browser reports idle
     if (new URL(req.url()).hostname === 'fonts.googleapis.com' && !req.url().includes('family=Archivo:wdth')) fontRequests.push({ url: req.url(), beforeLoad: !loaded })
   })
   page.on('load', () => { loaded = true })
-  await page.goto('/', { waitUntil: 'load' })
+  await go(page, '/')
   // The hero loop has mounted and queued its font load for idle.
   await expect.poll(() => page.evaluate(() => window.__idle.length), { message: 'work was queued for idle' }).toBeGreaterThan(0)
   await page.waitForTimeout(1000)
