@@ -988,52 +988,19 @@ function AppHeader() {
                 )}
               </div>
             ) : (
-              // Signed out the account control is a "Log in" pill. It opens the
-              // account menu, which leads with Log in and Create a free account
-              // and also holds Appearance and Help.
+              // Signed out the account control is a "Log in" pill that opens the
+              // sign-in dialog directly, one click.
               <div className="pnav-pop-wrap">
                 <button
                   type="button"
                   className="pnav-loginpill ui-pill-out"
                   ref={accountBtnRef}
-                  aria-expanded={menu === 'account'}
-                  aria-controls={menu === 'account' ? 'pnav-account-pop' : undefined}
-                  onClick={() => toggleMenu('account')}
+                  aria-haspopup="dialog"
+                  onClick={() => { if (menuOffline.online) startLogin() }}
+                  {...menuOffline.gate}
                 >
                   Log in
                 </button>
-                {menu === 'account' && (
-                  <div
-                    className="pop pnav-pop"
-                    ref={accountPopRef}
-                    id="pnav-account-pop"
-                    role="group"
-                    aria-label="Settings and sign in"
-                    tabIndex={-1}
-                  >
-                    {!menuOffline.online && <OfflineNote id={menuOffline.noteId} />}
-                    <button type="button" className="pnav-pop-item" aria-haspopup="dialog" onClick={() => { if (menuOffline.online) startLogin() }} {...menuOffline.gate}>
-                      <LoginArrowIcon />
-                      <span>Log in</span>
-                    </button>
-                    <button type="button" className="pnav-pop-item pnav-pop-signup" aria-haspopup="dialog" onClick={() => { if (menuOffline.online) startSignup() }} {...menuOffline.gate}>
-                      <UserPlusIcon />
-                      <span>Create a free account</span>
-                    </button>
-                    <div className="pnav-pop-sep" />
-                    <p className="pnav-pop-head">Appearance</p>
-                    <ThemeSeg />
-                    <div className="pnav-pop-sep" />
-                    <Link className="pnav-pop-item" to="/learn/help" onClick={closeAll}>
-                      <HelpIcon />
-                      <span>Help centre</span>
-                    </Link>
-                    <Link className="pnav-pop-item" to="/feedback" onClick={closeAll}>
-                      <FeedbackIcon />
-                      <span>Send feedback</span>
-                    </Link>
-                  </div>
-                )}
               </div>
             )}
 
