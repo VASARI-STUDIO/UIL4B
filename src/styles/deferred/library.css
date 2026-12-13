@@ -1244,6 +1244,17 @@ html[data-reduced-motion="true"] .lib-surface :is(.ig,.ig-free-row) .ic .ic-copy
 }
 .lib-surface :is(.ig,.ig-free-row) .ig-pack-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;color:var(--v3-ink)}
 .lib-surface :is(.ig,.ig-free-row) .ig-pack-count{flex-shrink:0;font-weight:500;color:var(--v3-sec);font-variant-numeric:tabular-nums}
+.lib-surface .ig .ig-pack-all{
+  flex-shrink:0;align-self:center;margin-left:auto;min-height:32px;padding:4px 8px;
+  border:0;border-radius:var(--radius-s);background:transparent;color:var(--v3-ink);
+  font:inherit;font-weight:500;cursor:pointer;text-decoration:underline;text-underline-offset:3px;
+}
+.lib-surface .ig .ig-pack-all:hover{background:var(--v3-rowh)}
+.lib-surface .ig .ig-pack-all:focus-visible{outline:2px solid var(--v3-ink);outline-offset:2px}
+@media(pointer:coarse){
+  .lib-surface .ig .ig-pack-head{height:56px}
+  .lib-surface .ig .ig-pack-all{min-height:44px}
+}
 /* Reduced motion: no fade and no press scale. The house pair: the in-app choice, then
    the OS preference unless the visitor turned motion back on. */
 html[data-reduced-motion="true"] .lib-surface :is(.ig,.ig-free-row) .ic{transition:none}

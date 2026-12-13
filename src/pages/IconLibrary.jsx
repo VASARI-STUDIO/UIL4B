@@ -5418,7 +5418,26 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
   // "All packs" so the two filters read as independent.
   const selectValue = pack || 'all'
 
-  const shown = icons.slice(0, visible)
+  const groupHeads = source === 'group' && sort !== 'az' && sort !== 'za'
+  // Trim the displayed list before windowing so ghost indexes still count the
+  // cells actually rendered. A newly reached pack gets at least one whole row.
+  // The layout effect measures even an empty grid before the first paint.
+  const shown = useMemo(() => {
+    if (!groupHeads) return icons.slice(0, visible)
+    if (!gridCols) return []
+    const preview = []
+    for (let start = 0; start < icons.length && start < visible;) {
+      const p = packOf(icons[start])
+      let end = start + 1
+      while (end < icons.length && packOf(icons[end]) === p) end++
+      const available = end - start
+      const previewCount = Math.min(available, visible - start)
+      const count = Math.min(available, Math.max(gridCols, Math.floor(previewCount / gridCols) * gridCols))
+      preview.push(...icons.slice(start, start + count))
+      start = end
+    }
+    return preview
+  }, [groupHeads, icons, visible, gridCols])
   const hasMore = visible < icons.length
   const isMyIcons = source === 'custom'
   // Add icon lives on the My icons view, where the icons it makes are kept:
@@ -6239,7 +6258,6 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
   //
   // A NAME SORT (A-Z or Z-A) DRAWS NO HEADINGS: it interleaves the packs, so a heading would repeat on every
   // change of pack. Each cell then states its own pack, as it does in a search.
-  const groupHeads = source === 'group' && sort !== 'az' && sort !== 'za'
   // Icons per pack across the whole result, not just the revealed page, so a
   // heading's count never changes as more of the list scrolls in.
   const packCounts = useMemo(() => {
@@ -6255,25 +6273,37 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
   // so it never moves the cells after it. Cell indexes (and so `ghosts`) count cells only.
   // A pack's list stops at PER_PACK_CAP, so that figure is not the pack's size: show the loaded
   // collection's real total when there is one, else say how many are shown.
+  const packHeadTotal = (p, n) => {
+    const names = COLLECTION_CACHE.get(p)?.names
+    return Math.max(n, names ? keepWeight(p, names, 'regular', null, tier).length : 0)
+  }
   const packHeadCount = (p, n) => {
-    if (n >= PER_PACK_CAP) {
-      const names = COLLECTION_CACHE.get(p)?.names
-      const total = names ? keepWeight(p, names, 'regular', null, tier).length : 0
-      return total > n ? `${total.toLocaleString('en-AU')} icons` : `${n.toLocaleString('en-AU')} shown`
-    }
-    return `${n.toLocaleString('en-AU')} ${n === 1 ? 'icon' : 'icons'}`
+    const total = packHeadTotal(p, n)
+    if (n >= PER_PACK_CAP && total === n) return `${n.toLocaleString('en-AU')} shown`
+    return `${total.toLocaleString('en-AU')} ${total === 1 ? 'icon' : 'icons'}`
   }
   const renderGroupedGrid = (list, ghosts, counts) => {
     const out = []
+    const previewCounts = new Map()
+    for (const icon of list) {
+      const p = packOf(icon)
+      previewCounts.set(p, (previewCounts.get(p) || 0) + 1)
+    }
     let prev = null
     list.forEach((icon, idx) => {
       const p = packOf(icon)
       if (p && p !== prev) {
         const n = counts.get(p) || 0
+        const total = packHeadTotal(p, n)
         out.push(
           <h3 key={`head:${p}:${idx}`} className="ig-pack-head">
             <span className="ig-pack-name">{creditRows([p], liveCredit)[0].name}</span>{' '}
             <span className="ig-pack-count">{packHeadCount(p, n)}</span>
+            {total > previewCounts.get(p) && (
+              <button type="button" className="ig-pack-all" onClick={() => handlePackChange(p)}>
+                See all {total.toLocaleString('en-AU')}
+              </button>
+            )}
           </h3>,
         )
       }
