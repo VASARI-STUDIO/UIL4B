@@ -1,41 +1,27 @@
 // The nav popover's keyboard contract, measured in a browser.
 //
-// The panel behind the nav's meatball (signed out) and avatar (signed in) is a
-// DISCLOSURE, not a `role="menu"` — a deliberate correction, because it holds a
-// segmented theme control, links and a status line, and menu semantics promise
-// assistive technology a single-tab-stop widget it is not.
+// The panel behind the avatar (signed in) is a DISCLOSURE, not a `role="menu"`:
+// it holds a segmented theme control, links and a status line, and menu
+// semantics promise assistive technology a single-tab-stop widget it is not.
 //
-// What the disclosure still owed a keyboard user was MOVEMENT. Escape-to-
-// trigger, outside-press dismissal and focus-on-open were already in
-// usePopover; Up/Down/Home/End were not, so reaching the last control of a
-// fourteen-control signed-in panel meant thirteen tabs, and there was no way
-// back to the top that did not tab out of the panel (which closes it).
+// What the disclosure owes a keyboard user is MOVEMENT. Escape-to-trigger,
+// outside-press dismissal and focus-on-open are in usePopover; Up/Down/Home/End
+// are the arrow navigation layered on it.
 //
-// This file measures the SIGNED-OUT panel, because that is the one this suite
-// can reach — the signed-in avatar needs an account the acceptance suite has no
-// way to create. Both panels are the same `usePopover(..., { arrowNav: true })`
-// call site in PillNav.jsx, so what holds here holds there.
+// SIGNED OUT THERE IS NO PANEL: Log in opens the sign-in dialog directly. So the
+// popover is measured signed in, and the last test here guards that the
+// signed-out control never opens one.
 //
 // The pure key→index decision is asserted separately, without a DOM, in
 // tests/unit/popover-keys.test.js.
 import { test, expect } from './base.js'
-import { go, restAfterMove, restingScrollY, watch } from './helpers.js'
+import { go, restAfterMove, restingScrollY, signIn, watch } from './helpers.js'
 
 const PANEL = '#pnav-account-pop'
-const TRIGGER = '.pnav-more'
+const TRIGGER = '.pnav-avatar-btn'
 
-// WHERE THE APP HEADER IS, which is no longer `/`.
-//
-// Every test here opened the panel on the homepage. `/` and `/home` render
-// src/pages/Spectrum.jsx since the route swap, and Spectrum mounts
-// `<PillNav variant="spectrum" />` — PillNav early-returns SpectrumNav before
-// its first hook, so the meatball, `#pnav-account-pop` and the whole
-// `usePopover(..., { arrowNav: true })` call site this file is about are simply
-// not on that page. All six tests timed out on `.pnav-more`.
-//
-// /discover renders the app header unchanged: measured, one `.pnav-more`, a
-// panel with nine focusable controls, and 1835px of scroll height against a
-// 900px viewport — which the two tests that measure a page scroll need.
+// /discover renders the header with enough page below it for the two tests that
+// measure a page scroll.
 const ROUTE = '/discover'
 
 /**
@@ -110,6 +96,7 @@ async function pressAndInspect(page, key) {
 }
 
 async function openPanel(page) {
+  await signIn(page, { plan: 'free' })
   await go(page, ROUTE)
   await page.locator(TRIGGER).click()
   await expect(page.locator(PANEL)).toBeVisible()
@@ -302,5 +289,17 @@ test.describe('nav popover keyboard movement', () => {
     // NOT recorded. A finding written on every healthy run turns "no findings"
     // into a line people scroll past, which is the opposite of what the
     // feedback report is for.
+  })
+})
+
+test.describe('signed out', () => {
+  test('Log in opens the sign-in dialog and never a popover panel', async ({ page }) => {
+    watch(page, 'signed-out keyboard visitor')
+    await go(page, ROUTE)
+    const login = page.getByRole('button', { name: 'Log in', exact: true })
+    await login.focus()
+    await page.keyboard.press('Enter')
+    await expect(page.getByRole('dialog')).toBeVisible()
+    await expect(page.locator(PANEL)).toHaveCount(0)
   })
 })
