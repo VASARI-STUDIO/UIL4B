@@ -281,12 +281,12 @@
    rule) and at the very top once the nav has slid away on a scroll down. It
    follows the nav's own flag and timing. With reduced motion the nav never slides
    away, so the head stays under it. */
-.pricing { --pa-head-top: calc(var(--spnav-h) + 1px); }
+.pricing { --pa-head-top: calc(var(--spnav-h) + var(--notice-h, 0px) + 1px); }
 .pricing:has(.spnav[data-nav-hidden="1"]):not(:has(.spnav :focus-visible)) { --pa-head-top: 0px; }
 @media (prefers-reduced-motion: reduce) {
-  html:not([data-reduced-motion="false"]) .pricing.pricing:has(.spnav[data-nav-hidden="1"]) { --pa-head-top: calc(var(--spnav-h) + 1px); }
+  html:not([data-reduced-motion="false"]) .pricing.pricing:has(.spnav[data-nav-hidden="1"]) { --pa-head-top: calc(var(--spnav-h) + var(--notice-h, 0px) + 1px); }
 }
-html[data-reduced-motion="true"] .pricing.pricing:has(.spnav[data-nav-hidden="1"]) { --pa-head-top: calc(var(--spnav-h) + 1px); }
+html[data-reduced-motion="true"] .pricing.pricing:has(.spnav[data-nav-hidden="1"]) { --pa-head-top: calc(var(--spnav-h) + var(--notice-h, 0px) + 1px); }
 .pricing .pl-t thead th {
   position: sticky;
   top: var(--pa-head-top);
