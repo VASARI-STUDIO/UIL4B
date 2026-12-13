@@ -5,7 +5,7 @@ import { useI18n } from '../contexts/I18nContext'
 import { stashResumeTarget } from '../contexts/LoginPromptContext'
 import { isLocalPath } from '../utils/localPath'
 import { knownProfile, onboardingDestination } from '../utils/onboardingState'
-import { openFirebaseGate } from '../utils/firebaseAccess'
+import { whenFirebaseGate } from '../utils/firebaseAccess'
 import { LOGIN_SIGNUP_TITLE, PAGE_TITLES } from '../data/routeMetaMap'
 import { BrandLockup } from '../components/BrandLogo'
 import AuthForm from '../components/auth/AuthForm'
@@ -14,7 +14,7 @@ import '../styles/pages/auth.css'
 import '../styles/v3-pro-auth.css'
 
 // The full-screen /login page: the same form the sign-in modal shows, beside
-// (or, on a phone, under a short strip of) the wall of real exports. A real route so bookmarks,
+// the wall of real exports (desktop only; below 1024 the form is the page). A real route so bookmarks,
 // RequireAuth redirects and Checkout's `state.from` hand-off keep working. The
 // nav opens the modal in place and never comes here.
 export default function LoginPage() {
@@ -36,7 +36,8 @@ export default function LoginPage() {
     || new URLSearchParams(location.search).get('signup') === '1'
   const [mode, setMode] = useState(wantsSignup ? 'signup' : 'login')
 
-  useEffect(() => { openFirebaseGate() }, [])
+  // The form on this page starts the SDK itself (deferSdk): hinted visitors at once, others after LCP or a touch.
+  useEffect(() => { whenFirebaseGate() }, [])
 
   // A brand-new sign-up is intercepted into /onboarding by AppInner, which
   // would discard where the visitor was headed; onboarding reads this stash.
@@ -102,15 +103,18 @@ export default function LoginPage() {
         </Link>
         <Link to="/plans" className="pf-back">{t('auth.backToPlans')}</Link>
       </header>
-      <div className="pf-strip"><ProWall variant="strip" /></div>
       <div className="pf-main">
         <div className="pf-col">
+          {/* Display only: a visitor sent here from the first-run steps is told what follows sign-up. */}
+          {mode === 'signup' && sentFrom === '/onboarding' && !loading && !signedIn && (
+            <p className="pf-next">Next: pick what you’re here to build.</p>
+          )}
           {loading ? (
             <p className="pf-checking" role="status">{t('auth.checking')}</p>
           ) : signedIn ? (
             <p className="pf-status" role="status" tabIndex={-1} ref={statusRef}>{t('auth.loggedIn')}</p>
           ) : (
-            <AuthForm mode={mode} onModeChange={changeMode} onSuccess={finished} onBusyChange={setFormBusy} headingLevel={1} showLoginSub showReport />
+            <AuthForm deferSdk mode={mode} onModeChange={changeMode} onSuccess={finished} onBusyChange={setFormBusy} headingLevel={1} showLoginSub showReport />
           )}
         </div>
       </div>

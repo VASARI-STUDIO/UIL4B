@@ -1,5 +1,6 @@
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { Link, Navigate, useLocation } from 'react-router-dom'
+import ToolReadyMark from '../components/ToolReadyMark'
 import PillNav from '../components/PillNav'
 import SpectrumFooter from '../components/spectrum/SpectrumFooter'
 import IconCredits from '../components/library/IconCredits'
@@ -221,15 +222,8 @@ export default function CreateTool({ toast }) {
     if (waitForAuth) loadAuthSdk().catch(() => {})
   }, [waitForAuth])
 
-  // The redirect itself is silent, so say where the visitor was headed and why
-  // they landed elsewhere. The toast host sits above the routes and outlives
-  // this redirect.
-  const soonNote = soonTarget && !waitForAuth
-    ? `${name} is coming soon. Here’s the ${resolveTool(soonTarget).name} tool meanwhile.`
-    : ''
-  useEffect(() => {
-    if (soonNote) toast?.(soonNote, 'info')
-  }, [soonNote, toast])
+  // The redirect is silent on purpose: an unbuilt tool is not advertised, so a
+  // visitor on an old link is sent on without a "coming soon" note.
 
   // A tool's `views` (toolTree.js) mount the tool's own component.
   const LiveTool = !group || group.soon ? null : (LIVE_TOOLS[normPath(location.pathname)] || (tool && LIVE_TOOLS[normPath(tool.route)]) || null)
@@ -283,6 +277,7 @@ export default function CreateTool({ toast }) {
           {LiveTool ? (
             <Suspense fallback={<RouteLoading onPending={setToolPending} />}>
               <LiveTool key={restoredCount} onCopy={copy} onExport={exportCopy} toast={toast} onCredits={carriesCredits ? reportCredits : undefined} />
+              <ToolReadyMark pathname={location.pathname} />
             </Suspense>
           ) : (
             <SoonState title={isHome ? group.label : name} isPro={isPro} />

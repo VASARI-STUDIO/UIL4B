@@ -13,7 +13,7 @@
 //   6. every open field has a label and every Edit button its own name;
 //   7. Bio is a textarea with a live count, Enter adds a line, Ctrl or Cmd
 //      plus Enter saves;
-//   8. on a wide screen the page column is 1240px, the sections are a pill bar above it,
+//   8. on a wide screen the page column is 960px, the sections are a pill bar above it,
 //      and the single-column sections stop at 760px;
 //   9. at 390 and 360 no section scrolls sideways and its controls are 44px;
 //  10. the fact labels and values read at 4.5:1 or better, light and dark;
@@ -475,7 +475,7 @@ test.describe('settings hierarchy: type', () => {
 })
 
 test.describe('settings hierarchy: measure', () => {
-  test('at 1440 the page column is 1240px, the single-column sections stop at 760px, and the nav is a pill bar above it', async ({ page }) => {
+  test('at 1440 the page column is 960px, the single-column sections stop at 760px, and the nav is a pill bar above it', async ({ page }) => {
     watch(page, 'a person on a wide screen')
     await stubPrices(page)
     await signIn(page, { plan: 'pro', subscription: proSub() })
@@ -484,11 +484,11 @@ test.describe('settings hierarchy: measure', () => {
     const width = (selector) => page.locator(selector).first().evaluate((el) => el.getBoundingClientRect().width)
     for (const id of ['account', 'support', 'accessibility', 'language', 'data', 'privacy']) {
       await openSection(page, id)
-      expect(await width('.settings-content'), `${id}: the content column`).toBeCloseTo(1240, 0)
+      expect(await width('.settings-content'), `${id}: the content column`).toBeCloseTo(960, 0)
       const cards = await page.locator(`#set-${id} .settings-card`).evaluateAll((els) => els.map((el) => el.getBoundingClientRect().width))
       expect(cards.length, `${id}: no card found`).toBeGreaterThan(0)
       // Account and Plan and billing use the whole column; the rest are one card of at most 760px.
-      const cap = id === 'account' || id === 'support' ? 1240.5 : 760.5
+      const cap = id === 'account' || id === 'support' ? 960.5 : 760.5
       for (const w of cards) expect(w, `${id}: a card is ${w}px wide`).toBeLessThanOrEqual(cap)
     }
     await openSection(page, 'accessibility')

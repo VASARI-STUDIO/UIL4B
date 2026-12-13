@@ -289,3 +289,19 @@ html[data-reduced-motion="true"] .mkt .mk-phones { scroll-behavior: auto; }
   html:not([data-reduced-motion="false"]) .mkt .mk-card .spt-ghost { transition: none; }
   html:not([data-reduced-motion="false"]) .mkt .mk-phones { scroll-behavior: auto; }
 }
+
+/* ── /tools and /mobile: the sweep's fixes (T2 T3 MB1) ──
+   The intro starts under a 96px band at most, not 136, so the first screen holds
+   the headline and what it promises. Section titles sit one clear step under the
+   page title: the page has one headline. On /mobile the phones start higher, so
+   the first one shows above the fold at 1440x900. */
+.spt .mk-intro { padding-top: clamp(40px, 5vw, 96px); }
+.spt .mk-h2 { font-size: clamp(28px, 2.5vw, calc(36px * var(--ws-t, 1))); }
+.spt .mk-intro--solo { padding-bottom: 0; }
+@media (min-width: 1200px) {
+  .spt .mk-phones { margin-top: 40px; }
+}
+/* Inline links and small buttons reach 44px on a touch screen. */
+@media (pointer: coarse) {
+  .spt .mk-out { min-height: 44px; }
+}

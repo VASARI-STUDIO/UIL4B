@@ -664,8 +664,15 @@ test('a generation requires a session and passes a REAL token', () => {
 // ── 6. what /plans promises ──────────────────────────────────────────────────
 
 test('/plans omits the hidden Brand Starter allowance row', () => {
+  // The tool is hidden, so /plans must not sell its allowance. The one place it
+  // may be named is the privacy FAQ ("sends the brief you type, to an AI
+  // provider"), which is a data-handling disclosure, not an allowance row.
   const code = stripJs(PLANS)
-  assert.doesNotMatch(code, /Brand Starter|allowanceSentence|BRAND_STARTER_BETA/)
+  assert.doesNotMatch(code, /allowanceSentence|BRAND_STARTER_BETA/)
+  const mentions = code.split('\n').filter((line) => /Brand Starter/.test(line))
+  for (const line of mentions) {
+    assert.match(line, /to an AI provider/, `/plans names Brand Starter outside the privacy FAQ: ${line.trim().slice(0, 120)}`)
+  }
 })
 
 test('the tool still derives its allowance and refusal from shared config', () => {

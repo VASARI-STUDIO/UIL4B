@@ -79,6 +79,7 @@ const PROBE = `
   try { new PerformanceObserver((l) => { for (const e of l.getEntries()) m.shifts.push({
     t: Math.round(e.startTime), v: e.value, input: e.hadRecentInput,
     sources: (e.sources || []).map((s) => ({ prev: rect(s.previousRect), cur: rect(s.currentRect),
+      node: s.node ? s.node.tagName + '.' + String(s.node.className || '').split(' ')[0] + ' in #' + ((s.node.closest && s.node.closest('[id]')) || {}).id : '',
       inNav: inside(s, '.spnav'),
       inTry: inside(s, '#try'),
       inLoop: inside(s, '.hh-slot') })) }) })
@@ -104,6 +105,10 @@ async function open(browser, view, { media = 'no-preference', settings } = {}) {
   const ctx = await browser.newContext({ viewport: { width, height }, reducedMotion: media, ...flags })
   const page = await ctx.newPage()
   await page.addInitScript({ content: PROBE })
+  // The Exports section loads its card faces from Google Fonts once it is near. Left live, the
+  // faces land at a random moment and re-set the wordmarks (a ~0.001 shift in #exports), so the
+  // shift tests flaked by network speed. An empty sheet keeps the system faces for the whole run.
+  await ctx.route('https://fonts.googleapis.com/**', (route) => route.fulfill({ status: 200, contentType: 'text/css', body: '' }))
   if (settings !== undefined) {
     await page.addInitScript((reducedMotion) => {
       localStorage.setItem('vs-appearance', JSON.stringify({ rounding: 'default', density: 'cozy', reducedMotion }))

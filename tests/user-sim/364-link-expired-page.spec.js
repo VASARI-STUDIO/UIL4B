@@ -4,7 +4,7 @@
 //
 // A person arriving here wants three things: to be told the link is dead in
 // plain words, to get a new one without hunting for the form, and a way out to
-// somewhere else. Signed out, "Reset your password" opens the sign-in dialog
+// somewhere else. Signed out, "Email me a new link" opens the sign-in dialog
 // over the page on its reset form, with the cursor already in the email field,
 // so they are never left on a dead end. Signed in there is no reset to ask for:
 // the password is changed in Settings, and the page links there instead.
@@ -17,7 +17,7 @@
 // signed-in visitor: the Settings test fails. Delete the /reset-password route
 // in App.jsx: every test lands on the 404 heading instead. Put '/reset-password'
 // back out of NON_RESUMABLE (LoginPromptContext.jsx) and drop `from: '/'` in
-// LinkExpired.jsx: the return-target test fails. Drop <SpectrumFooter /> from the app
+// LinkExpired.jsx: the return-target test fails. Render the footer or glow art (art not none) in the app
 // shell in App.jsx: the footer test fails.
 import { test, expect } from './base.js'
 import { go, signIn, watch } from './helpers.js'
@@ -27,7 +27,7 @@ const PATH = '/reset-password?mode=resetPassword&oobCode=expired-code.test'
 const ADDRESS = 'someone@example.test'
 
 const heading = (page) => page.getByRole('heading', { level: 1, name: TITLE })
-const resetButton = (page) => page.getByRole('button', { name: 'Reset your password' })
+const resetButton = (page) => page.getByRole('button', { name: 'Email me a new link' })
 const settingsLink = (page) => page.getByRole('link', { name: 'Change your password in Settings' })
 const back = (page) => page.getByRole('link', { name: 'Back to the homepage' })
 const help = (page) => page.getByRole('navigation', { name: 'More ways back' }).getByRole('link', { name: 'Help centre' })
@@ -71,7 +71,7 @@ for (const [label, size] of [['1440', { width: 1440, height: 900 }], ['390', { w
       expect(text, 'the page must not echo the code in the link').not.toContain('expired-code')
     })
 
-    test('Reset your password opens the sign-in dialog on the reset form, and closing it leaves the page', async ({ page }) => {
+    test('Email me a new link opens the sign-in dialog on the reset form, and closing it leaves the page', async ({ page }) => {
       watch(page, 'someone asking for a fresh reset link')
       await go(page, PATH)
       await expect(heading(page)).toBeVisible()
@@ -102,12 +102,14 @@ for (const [label, size] of [['1440', { width: 1440, height: 900 }], ['390', { w
       expect(await page.evaluate(() => sessionStorage.getItem('vs-resume-after-onboarding'))).toBeNull()
     })
 
-    test('shows the site footer', async ({ page }) => {
-      watch(page, 'someone on the expired-link page looking for the rest of the site')
+    test('is a plain answer: no site footer and no glow art, with the ways on kept', async ({ page }) => {
+      watch(page, 'someone on the expired-link page who needs one answer and a way back')
       await go(page, PATH)
       await expect(heading(page)).toBeVisible()
-      await expect(page.getByRole('contentinfo')).toHaveCount(1)
-      await expect(page.getByRole('contentinfo').getByRole('link', { name: 'Privacy' }).first()).toBeVisible()
+      await expect(page.getByRole('contentinfo'), 'the plain page drops the footer').toHaveCount(0)
+      await expect(page.locator('.ed-sky'), 'the plain page has no glow').toHaveCount(0)
+      await expect(back(page)).toBeVisible()
+      await expect(help(page)).toBeVisible()
     })
 
     test('the reset dialog starts with the cursor in the email field, and sending a link reaches the sent step', async ({ page }) => {
@@ -166,7 +168,7 @@ for (const [label, size] of [['1440', { width: 1440, height: 900 }], ['390', { w
   })
 }
 
-test('the keyboard walks from the heading to every way on, and Enter on Reset your password opens the reset form', async ({ page }) => {
+test('the keyboard walks from the heading to every way on, and Enter on Email me a new link opens the reset form', async ({ page }) => {
   watch(page, 'a keyboard user with an expired reset link')
   await go(page, PATH)
   await expect(heading(page)).toBeFocused()
