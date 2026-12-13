@@ -124,3 +124,17 @@ export function restoreScroll({ y, getY, setY, onInput, now = () => performance.
   handle = raf(tick)
   return stop
 }
+
+// Whether the visitor scrolled, touched or pressed a key after the navigation that
+// is landing now. A page that mounts late (a lazy route) installs its own restore
+// after that input, so it asks here first and leaves the page where the visitor put it.
+// A click or a history step marks the navigation; wheel, touch and key stamp the input.
+let navAt = 0
+let inputAt = 0
+if (typeof window !== 'undefined') {
+  const stamp = (set) => () => set(performance.now())
+  window.addEventListener('click', stamp((t) => { navAt = t }), true)
+  window.addEventListener('popstate', stamp((t) => { navAt = t }), true)
+  ;['wheel', 'touchstart', 'keydown'].forEach((e) => window.addEventListener(e, stamp((t) => { inputAt = t }), { capture: true, passive: true }))
+}
+export const inputSinceNavigation = () => inputAt > navAt

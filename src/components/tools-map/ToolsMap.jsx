@@ -6,6 +6,7 @@ import { TOOL_VOTES_ON } from '../../data/toolVotes'
 import WhatsNext from '../spectrum/WhatsNext'
 import { PreviewFrame, ToolRow } from './toolIndexParts'
 import { describeTool, useIntent, useMediaOn } from './toolIndexHooks'
+import { inputSinceNavigation } from '../../utils/navOrigin'
 import '../../styles/pages/spectrum-tools.css'
 import '../../styles/pages/tools-map.css'
 
@@ -89,7 +90,7 @@ export default function ToolsMap() {
   // visitor scrolls, presses a key or touches the page.
   const restored = useRef(false)
   useEffect(() => {
-    if (restored.current || !viaBack) return undefined
+    if (restored.current || !viaBack || inputSinceNavigation()) return undefined
     const id = readReturn(window.location.search)
     if (!id) return undefined
     restored.current = true
