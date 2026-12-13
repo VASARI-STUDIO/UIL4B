@@ -5197,7 +5197,7 @@ html[data-reduced-motion="true"] .bill-banner{animation:none}
 .pnav-dest{position:relative;display:inline-flex;align-items:center;height:44px;border-radius:var(--btn-radius);color:var(--t1);font:500 var(--fs-14,14px)/1 var(--font);white-space:nowrap;transition:color var(--dur-1) var(--ease-standard),background-color var(--dur-1) var(--ease-standard)}
 .pnav-dest-link{position:relative;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;height:44px;padding:0 var(--s-4,16px);border:0;border-radius:var(--btn-radius);background:none;color:inherit;font:inherit;text-decoration:none;cursor:pointer}
 .pnav-dest-link--menu{padding-right:var(--s-1,4px);border-top-right-radius:0;border-bottom-right-radius:0}
-.pnav-dest-link--more{display:inline-flex;gap:var(--s-2,8px)}
+.pnav-dest-link--more{display:inline-flex;flex-direction:row;flex-wrap:nowrap;white-space:nowrap;gap:var(--s-2,8px)}
 /* Reserve the bold width so the row never shifts when a label becomes active. */
 .pnav-dest-link[data-label]::after{content:attr(data-label);height:0;overflow:hidden;visibility:hidden;font-weight:600}
 .pnav-dest-link--menu::after,.pnav-dest-link--more::after{display:none}
