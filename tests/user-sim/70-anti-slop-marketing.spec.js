@@ -129,7 +129,7 @@ test.describe('the homepage below the hero', () => {
 })
 
 test.describe('the Discover landing', () => {
-  test('is headed by its own name, with no eyebrow and no lede', async ({ page }) => {
+  test('is headed by its own name, with no eyebrow and no lede, and names what is in it in one line', async ({ page }) => {
     // Was: a "Discover" eyebrow over "Find systems worth stealing." — a line
     // already removed from the homepage (56-homepage-headline-copy) with "Find" in
     // front of it — over an agent lede built on the "earn a tab" idiom.
@@ -142,10 +142,9 @@ test.describe('the Discover landing', () => {
     await expect(hero.getByRole('heading', { level: 1 })).toHaveText('Discover')
     await expect(hero.locator('.home-eyebrow'), 'the taxonomy eyebrow is back above the h1').toHaveCount(0)
     await expect(hero.locator('.home-hero-sub'), 'a lede is back under the h1').toHaveCount(0)
-    // The count line ("N libraries open") is gone for a visitor: the page opens on the index
-    // itself, so a total above it says nothing the grid does not (9147f7248). Only an admin sees
-    // the hint; this persona is not one.
-    await expect(hero.locator('.home-hero-hint')).toHaveCount(0)
+    // The hero hint names what the libraries hold (palettes, gradients, buttons, fonts, icons),
+    // so a visitor can tell them apart before the daily picks. An admin sees the count line.
+    await expect(hero.locator('.home-hero-hint')).toHaveText(/^[\d,]+ palettes, [\d,]+ gradients, buttons, fonts and icons, ready to copy\.$/)
     // THE WAY IN MOVED OUT OF THE HERO, and that is the change rather than a
     // loss. The hero carried a "Browse palettes" CTA above an index whose first
     // card is the Palette Library — one destination offered twice, a screen
