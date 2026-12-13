@@ -229,7 +229,7 @@ function shellNav() {
         <div class="pnav-inner">
           <span class="pnav-logo"><span class="pnav-word">${logoSvg({ attrs: 'class="brand-logo brand-logo--lockup brand-logo-wide" focusable="false"' })}</span></span>
           <div class="pnav-dests">${dests}</div>
-          <div class="pnav-actions"><span class="pnav-find ui-pill-out">${glass(15)}</span><span class="pnav-loginpill ui-pill-out">Log in</span></div>
+          <div class="pnav-actions"><span class="pnav-find ui-pill-out">${glass(15)}</span><span class="pnav-loginpill" aria-hidden="true" style="visibility:hidden;min-width:74px"></span></div>
         </div>
       </nav>`
 }
