@@ -53,11 +53,11 @@ test.describe('public UI quality release', () => {
     watch(page, 'keyboard-first designer')
     await go(page, '/discover')
 
-    const create = page.getByRole('button', { name: 'Create' })
+    const create = page.getByRole('button', { name: 'Tools menu' })
     await create.focus()
     await create.press('ArrowDown')
 
-    const menu = page.getByRole('region', { name: 'Create menu' })
+    const menu = page.getByRole('region', { name: 'Tools menu' })
     await expect(menu).toBeVisible()
     const firstTask = menu.locator('[data-pnav-menuitem]').first()
     await expect(firstTask).toBeFocused()
@@ -82,7 +82,7 @@ test.describe('public UI quality release', () => {
 
     const menuButton = page.locator('.pnav-mobile')
     await menuButton.click()
-    await expect(page.getByRole('dialog', { name: /Create|Discover|Learn/ })).toBeVisible()
+    await expect(page.getByRole('dialog', { name: /Tools|Discover|Learn/ })).toBeVisible()
     await page.keyboard.press('Escape')
     await expect(menuButton).toBeFocused()
 
