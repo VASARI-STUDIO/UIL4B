@@ -5207,7 +5207,7 @@ html[data-reduced-motion="true"] .bill-banner{animation:none}
 @media(hover:hover){.pnav-dest:hover{background:var(--bg-2);color:var(--t0)}}
 .pnav-dest.is-active{background:var(--bg-3);color:var(--t0)}
 .pnav-dest.is-active .pnav-dest-link{font-weight:600}
-.pnav-dest.is-active .pnav-dest-link::before{content:"";position:absolute;left:50%;bottom:6px;width:16px;height:2px;border-radius:2px;background:var(--t0);transform:translateX(-50%)}
+.pnav-dest.is-active .pnav-dest-link::before{content:"";position:absolute;left:50%;bottom:6px;width:16px;height:2px;border-radius:0;background:var(--t0);transform:translateX(-50%)}
 .pnav-dest.is-active .pnav-dest-link--menu::before{left:calc(50% + 6px)}
 .pnav-dest-link:focus-visible,.pnav-dest-arrow:focus-visible,.pnav-find:focus-visible,.pnav-loginpill:focus-visible,.pnav-avatar-btn:focus-visible{outline:2px solid var(--t0);outline-offset:2px}
 .pnav-dest .pnav-pop--more{position:absolute;top:calc(100% + 10px);left:0;right:auto;width:240px}
