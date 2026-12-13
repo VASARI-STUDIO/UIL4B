@@ -254,51 +254,36 @@ test.describe('a signed-out visitor gets a workspace they can use', () => {
 
 /* ── "All … tools" ────────────────────────────────────────────────────────── */
 
-test.describe('"All … tools" opens the Create menu', () => {
+test.describe('"All … tools" goes to the tools page', () => {
   test('its count is the live tool count, not a typed word', async ({ page }) => {
     watch(page, 'a visitor looking for the rest of the tools')
     await go(page, '/projects')
     await expectRendered(page, '/projects')
     const live = createTools().filter((t) => !t.soon && !t.beta).length
     const words = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen']
-    await expect(shelfOf(page).getByRole('button', { name: /^All \w+ tools$/ })).toHaveText(`All ${words[live] || live} tools`)
+    await expect(shelfOf(page).getByRole('link', { name: /^All \w+ tools$/ })).toHaveText(`All ${words[live] || live} tools`)
   })
 
-  test('on a desktop it opens the header’s Create menu', async ({ page }) => {
+  test('on a desktop it is a link to /tools and opens that page, not the header menu', async ({ page }) => {
     watch(page, 'a desktop visitor opening every tool')
     await go(page, '/projects')
     await expectRendered(page, '/projects')
-    await shelfOf(page).getByRole('button', { name: /^All \w+ tools$/ }).click()
-    const trigger = page.locator('.pnav-trigger', { hasText: 'Create' }).first()
-    await expect(trigger).toHaveAttribute('aria-expanded', 'true')
-    await expect(page.locator('#pnav-mega')).toBeVisible()
+    const link = shelfOf(page).getByRole('link', { name: /^All \w+ tools$/ })
+    await expect(link).toHaveAttribute('href', '/tools')
+    await link.click()
+    await expect(page).toHaveURL(/\/tools$/)
+    await expect(page.locator('#pnav-mega'), 'the header menu is not what answers it').toHaveCount(0)
   })
 
-  test('it stays open when the pointer has just left the header', async ({ page }) => {
-    watch(page, 'a desktop visitor who brushed the header on the way to the button')
-    await go(page, '/projects')
-    await expectRendered(page, '/projects')
-    const button = shelfOf(page).getByRole('button', { name: /^All \w+ tools$/ })
-    const trigger = page.locator('.pnav-trigger', { hasText: 'Create' }).first()
-    // Into the header and out again, without opening a menu, as a pointer does on its way down.
-    const bar = await page.locator('nav.pnav').boundingBox()
-    await page.mouse.move(bar.x + bar.width / 2, bar.y + bar.height / 2)
-    // Leaving the header arms its 120ms hover close; the click lands inside that window.
-    await button.click()
-    await expect(trigger).toHaveAttribute('aria-expanded', 'true')
-    await page.waitForTimeout(300)
-    await expect(trigger, 'the pending hover close did not shut it').toHaveAttribute('aria-expanded', 'true')
-    await expect(page.locator('#pnav-mega')).toBeVisible()
-  })
-
-  test('on a phone it opens the menu sheet', async ({ browser }) => {
+  test('on a phone it opens the tools page, not the menu sheet', async ({ browser }) => {
     const context = await browser.newContext({ viewport: { width: 390, height: 844 } })
     const page = await context.newPage()
     watch(page, 'a phone visitor opening every tool')
     await go(page, '/projects')
     await expectRendered(page, '/projects')
-    await page.getByRole('button', { name: /^All \w+ tools$/ }).click()
-    await expect(page.locator('.pnav-sheet')).toBeVisible()
+    await page.getByRole('link', { name: /^All \w+ tools$/ }).click()
+    await expect(page).toHaveURL(/\/tools$/)
+    await expect(page.locator('.pnav-sheet')).toHaveCount(0)
     await context.close()
   })
 })

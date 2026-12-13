@@ -10,7 +10,6 @@ import { formatBytes, formatWhen } from '../../utils/recentExports'
 import { CONVERTER_SOURCE, CONVERTER_SRCSET } from '../spectrum/spectrumKit'
 import { liveToolCount, newestPalettes, numberWord } from '../userhome/workspace'
 import { GoArrow } from './KitSheet'
-import openCreateMenu from './openCreateMenu'
 
 // "Tools and library": four columns that sit on the page ground, each a plate, a link and one line.
 //
@@ -196,7 +195,7 @@ export default function Shelf({ projects, signedOut, loading }) {
       )}
       <p className="db-also">
         Also in Create: {ALSO.map(([id, label], i) => <span key={id}><Link to={toolRoute(id)}>{label}</Link>{i < ALSO.length - 1 ? ', ' : '. '}</span>)}
-        <button type="button" className="db-textbtn" aria-haspopup="true" onClick={openCreateMenu}>{`All ${numberWord(count)} tools`}</button>
+        <Link className="db-textbtn" to="/tools">{`All ${numberWord(count)} tools`}</Link>
       </p>
     </section>
   )

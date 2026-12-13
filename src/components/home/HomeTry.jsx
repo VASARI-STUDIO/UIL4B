@@ -364,15 +364,10 @@ export default function HomeTry() {
 
         <div className="ht-exit">
           <p className="ht-exit-t">{numberWord(TOOL_COUNT - TOOLS.length).replace(/^./, (c) => c.toUpperCase())} more tools, for colour, type, icons and images.</p>
-          <Link className="ht-exit-go" to="/sitemap" onClick={openCreateMenu}>{`See all ${TOOL_COUNT} tools`}</Link>
+          <Link className="ht-exit-go" to="/tools">{`See all ${TOOL_COUNT} tools`}</Link>
         </div>
       </div>
     </div>
   )
 }
 
-// The page's own link to the tool list: if the header's Create menu answers the
-// event the click is handled there, otherwise the sitemap loads.
-function openCreateMenu(e) {
-  if (!window.dispatchEvent(new CustomEvent('uil4b:open-menu', { detail: { section: 'create' }, cancelable: true }))) e.preventDefault()
-}
