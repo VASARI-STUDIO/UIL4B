@@ -54,19 +54,21 @@ test('the art list was read from the component (three pictures, the guidelines r
 
 
 
-test('the caption names the Presentation theme and sample brand', () => {
-  assert.match(artCaption(), /Presentation theme/)
+test('the caption names the brand guidelines kit and sample brand, and no theme', () => {
+  assert.match(artCaption(), /brand guidelines kit/)
+  assert.doesNotMatch(artCaption(), /theme/i)
   assert.match(artCaption(), /sample brand/, 'the caption lost its sample-brand label')
 })
 
 // ── Card 2's copy and the footnote ──────────────────────────────────────────
 
-test('with the themes live the copy counts the export dialog\'s own groups and tabs, not the three themed documents', () => {
+test('the copy names the kit file types and every visible kit, and counts no exports or themes', () => {
   const { body } = exportCopy()
-  const tabs = EXPORT_TYPES.flatMap((t) => t.categories)
-  assert.ok(body.includes(`leave as ${numberWord(tabs.length)} exports in ${numberWord(EXPORT_TYPES.length)} groups`), body)
-  for (const t of EXPORT_TYPES) assert.ok(body.toLowerCase().includes(t.name.toLowerCase()), `the body does not name the ${t.name} group`)
-  assert.doesNotMatch(body, /three exports/)
+  assert.match(body, /PNG pages/)
+  assert.match(body, /website/)
+  assert.match(body, /HTML/)
+  for (const kit of ['Toolbook', 'Foundry', 'Fieldwork', 'Daybook']) assert.ok(body.includes(kit), `the body does not name ${kit}`)
+  assert.doesNotMatch(body, /theme|three exports|twelve/i)
 })
 
 
@@ -143,6 +145,6 @@ test('no count or price is typed in the section: the strings carry none', () => 
 test('the homepage export row names the files the four kits produce', () => {
   const rows = exportRows()
   assert.deepEqual(rows.map(r => r.id), ['brand-guidelines'])
-  assert.match(rows[0].sub, /PDF, PNG pages or a website/)
+  assert.match(rows[0].sub, /PNG pages, a website or HTML/)
   assert.equal(rows[0].tag, 'Free in Toolbook')
 })

@@ -113,9 +113,9 @@ test('every cadence, amount, billed total and plan figure on Settings matches /p
       }
       // The export themes: Free's guidelines line (a label) carries its theme count as a numeral,
       // and the themes row on /plans holds the same count.
-      const kitThemes = line.match(/^Brand guidelines in (\d+) export themes\b/)
+      const kitThemes = line.match(/^Brand guidelines in (\d+) kits\b/)
       if (kitThemes) {
-        expect(await plansCell('Export themes', plan), `Settings says "${line}" and the themes row on /plans differs`)
+        expect(await plansCell('Export kits', plan), `Settings says "${line}" and the themes row on /plans differs`)
           .toContain(`Brand guidelines in ${kitThemes[1]}:`)
         claimed.add(line)
       }

@@ -393,9 +393,9 @@ test('every paid icon pack has a group the plan lines name', () => {
 import { EXPORT_THEME_EXPORTS, EXPORT_THEMES, themeExports } from '../../src/config/exportFormats.js'
 import { FREE_POINTS, FREE_LINES, PRO_ROWS, PLANS_LEAD, THEME_FACTS } from '../../src/config/planFacts.js'
 
-test('the plan lines name the export themes', () => {
+test('the plan lines name the kits', () => {
   const lines = [...FREE_POINTS, ...PRO_POINTS, ...FREE_LINES, ...PRO_ROWS.flatMap((r) => [r.title, r.sub, r.phoneSub]), PLANS_LEAD].join(' | ')
-  assert.match(lines, /export themes/, 'no plan line names the offered themes')
+  assert.match(lines, /\d+ kits:|All .* kits/, 'no plan line names the offered kits')
 })
 
 
@@ -425,7 +425,9 @@ test('the table lists every Pro document and marks the guidelines included in To
 
 test('"Same on both plans" does not name the UI kit while it differs by plan', () => {
   assert.ok(!/\bUI kit\b/.test(sameExportNames()), 'the UI kit is listed as the same on both plans')
-  assert.match(PLANS, /sameExportNames\(\)/, 'Pricing.jsx no longer reads the same-on-both names from planFacts')
+  const sameOnBoth = PLANS.match(/const SAME_ON_BOTH = `[^`]*`/)?.[0] || ''
+  assert.ok(sameOnBoth, 'Pricing.jsx has no SAME_ON_BOTH line')
+  assert.ok(!/\bUI kit\b/.test(sameOnBoth), 'Pricing.jsx lists the UI kit as the same on both plans')
 })
 // ── The homepage plans section sells only what the plan lists say ────────────
 test('the homepage plans section reads its lines from planFacts and its amounts from plansPrices', () => {
