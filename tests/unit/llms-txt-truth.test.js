@@ -170,7 +170,7 @@ test('no unbuilt export format is described as available, and the Pro ones are n
 // ─────────────────────────────────────────────────────────────────────────────
 test('every tool listed is live and prerendered; no Soon tool appears anywhere in the file', () => {
   const live = new Set(createTools().filter((t) => !t.soon).map((t) => t.route))
-  const soon = createTools().filter((t) => t.soon)
+  const soon = createTools({ includeHidden: true }).filter((t) => t.soon)
   assert.ok(soon.length > 0)
   const prerendered = new Set(prerenderRoutes())
 
