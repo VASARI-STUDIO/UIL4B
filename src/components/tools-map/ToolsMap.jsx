@@ -45,10 +45,14 @@ export default function ToolsMap() {
   const [seenQ, setSeenQ] = useState(q)
   if (seenQ !== q) { setSeenQ(q); setDraft(q) }
 
+  // Functional form: read the params as they are when the update runs, so a chip click straight after
+  // typing (or the reverse) can't write back a stale copy and drop the other key.
   const setView = (next) => {
-    const p = new URLSearchParams(params)
-    for (const [k, v] of Object.entries(next)) { if (v) p.set(k, v); else p.delete(k) }
-    setParams(p, { replace: true })
+    setParams((cur) => {
+      const p = new URLSearchParams(cur)
+      for (const [k, v] of Object.entries(next)) { if (v) p.set(k, v); else p.delete(k) }
+      return p
+    }, { replace: true })
   }
 
   const shownGroups = useMemo(() => GROUPS
