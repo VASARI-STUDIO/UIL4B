@@ -126,8 +126,8 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 
   })
 }
 
-// The homepage's nav bar slides away on the way down, so its height is read off
-// the bar itself rather than from where it is sitting at the moment of landing.
+// The header is the one fixed .pnav bar and never hides; its height is read off
+// the bar itself so a change to --nav-h moves the check with it.
 async function homeLanding(page, id) {
   await expect(page.locator(`#${id} h2`)).toBeAttached({ timeout: 20000 })
   await expect.poll(() => page.evaluate(() => scrollY), { timeout: 5000 }).toBeGreaterThan(0)
@@ -139,7 +139,7 @@ async function homeLanding(page, id) {
   }).toBe(true)
   return page.evaluate((id) => ({
     top: document.getElementById(id).getBoundingClientRect().top,
-    bar: document.querySelector('.spnav-bar').getBoundingClientRect().height,
+    bar: document.querySelector('.pnav').getBoundingClientRect().height,
   }), id)
 }
 
@@ -226,11 +226,11 @@ for (const [route, id] of [['/faq', 'faq'], ['/about', 'about']]) {
 // focused control behind the fixed nav bar. Nothing on the root scrolls it clear any more, so
 // this reads where focus really lands. Run read in the page: the focused control, the nav
 // bar's visible box, and what the browser paints at the control's centre. It reads after the
-// control and the bar have stopped moving: the skip link slides in and the bar slides out.
+// control and the bar have stopped moving: the skip link slides in.
 const READ_FOCUS = async () => {
   const el = document.activeElement
   if (!el || el === document.body || el === document.documentElement) return null
-  const nav = document.querySelector('.spnav')
+  const nav = document.querySelector('.pnav')
   const frame = () => new Promise((resolve) => requestAnimationFrame(resolve))
   const pos = () => `${el.getBoundingClientRect().top}|${nav.getBoundingClientRect().top}`
   let last = pos()
@@ -253,14 +253,14 @@ const READ_FOCUS = async () => {
     first: !(window.__tabSeen ??= new WeakSet()).has(el) && !!window.__tabSeen.add(el),
     name: `${el.tagName.toLowerCase()}${el.id ? `#${el.id}` : ''}${el.getAttribute('href') ? `[href="${el.getAttribute('href')}"]` : ''} "${(el.getAttribute('aria-label') || el.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 30)}"`,
     top: Math.round(r.top), bottom: Math.round(r.bottom), navBottom: Math.round(n.bottom),
-    navShown, inFooter: !!el.closest('.sp-footer'), inNav: !!el.closest('.spnav'),
+    navShown, inFooter: !!el.closest('.sp-footer'), inNav: !!el.closest('.pnav'),
     onScreen: r.bottom > 0 && r.top < innerHeight,
     obscured: inNavBox && !painted,
   }
 }
 
 for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
-  for (const navPinned of [false, true]) {
+  for (const navPinned of [false]) { // the bar never hides now, so there is no separate pinned-open run
     test(`tabbing down the sales page never puts focus under the nav bar at ${viewport.width}px${navPinned ? ' with the bar showing' : ''}`, async ({ page }) => {
       test.setTimeout(90000)
       watch(page, 'a keyboard visitor tabbing through the homepage')
@@ -270,9 +270,6 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
       await page.emulateMedia({ reducedMotion: 'reduce' })
       await go(page, '/')
       await homeSectionsLoaded(page)
-      // The bar slides away on the way down; a visitor who scrolls back up has it showing
-      // while they tab, which is the harder case, so pin it open for one of the two runs.
-      if (navPinned) await page.addStyleTag({ content: '.spnav,.spnav[data-nav-hidden="1"]{transform:none !important;opacity:1 !important;visibility:visible !important}' })
       await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }))
       await page.waitForFunction(() => scrollY === 0)
 
@@ -301,10 +298,9 @@ test('the focus-under-the-nav check sees a control sitting behind the bar', asyn
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await go(page, '/')
   await homeSectionsLoaded(page)
-  await page.addStyleTag({ content: '.spnav,.spnav[data-nav-hidden="1"]{transform:none !important;opacity:1 !important;visibility:visible !important}' })
   // Park a page link at y=30 (inside the bar) and focus it without letting the browser scroll it clear.
   const stop = await page.evaluate(() => {
-    const link = [...document.querySelectorAll('main a[href], #root a[href]')].find((a) => !a.closest('.spnav, .sp-footer, .skip-link') && a.className !== 'skip-link' && a.getBoundingClientRect().top > 120 && a.getBoundingClientRect().width > 0)
+    const link = [...document.querySelectorAll('main a[href], #root a[href]')].find((a) => !a.closest('.pnav, .sp-footer, .skip-link') && a.className !== 'skip-link' && a.getBoundingClientRect().top > 120 && a.getBoundingClientRect().width > 0)
     window.scrollTo({ top: scrollY + link.getBoundingClientRect().top + link.getBoundingClientRect().height / 2 - 30, behavior: 'instant' })
     link.focus({ preventScroll: true })
     return null
