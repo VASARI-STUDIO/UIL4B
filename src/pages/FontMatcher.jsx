@@ -1,3 +1,4 @@
+import KerbsideRoute from '../components/typescale/KerbsideRoute.jsx'
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
@@ -90,7 +91,6 @@ const KS_TEST_LINE = 'Hamburgefonstiv 0123456789'
 const PHOTO_WIDTH = 1100
 const PHOTO_HEIGHT = 670
 // One short line of running text for each suggestion row.
-const ROW_LINE = 'Pack my box with five dozen liquor jugs.'
 
 // The pair the page opens on when the carried design has no pairing to show: the
 // sample brand's own faces, a heavy grotesque over a plain sans body.
@@ -378,6 +378,16 @@ export default function FontMatcher({ onCopy, toast }) {
     () => catalog.find(f => f.family === bodyName) || catalog[0] || null,
     [catalog, bodyName],
   )
+
+  // Request the opening pair by name before the catalogue has answered: a
+  // family needs only its name and weight to be fetched, and waiting for the
+  // catalogue first leaves the first paint in the fallback face.
+  useEffect(() => {
+    loadFont(headingName, [headingW])
+    loadFont(bodyName, [bodyW])
+    // Opening pair only; later changes load through the effects below.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   // Load what the specimen draws, so nothing on it is faux-bolded: the heading
   // weight, and for the body its regular weight and the status pill's. The
@@ -1007,6 +1017,7 @@ export default function FontMatcher({ onCopy, toast }) {
             <span className="fpr-pp-status">On the way</span>
             <h3 className="fpr-h1">{sample || KS_ETA}</h3>
             <p className="fpr-lede">{KS_PICKUP}</p>
+            <KerbsideRoute />
             <dl className="fpr-pp-stats">
               {KS_STATS.map(([n, l]) => (
                 <div key={l}><dt>{n}</dt><dd>{l}</dd></div>
@@ -1056,7 +1067,7 @@ export default function FontMatcher({ onCopy, toast }) {
               {active ? <><ToolIcon name="check" size={14} />In use</> : 'Use this pair'}
             </span>
           </span>
-          <span className="fpr-card-text">{ROW_LINE}</span>
+          <span className="fpr-card-text">{sample || STREET_HEAD}</span>
         </button>
       </li>
     )
@@ -1134,7 +1145,7 @@ export default function FontMatcher({ onCopy, toast }) {
   const delivery = (
     <details className="fpr-delivery">
       <summary>
-        Prepare the handoff
+        Show the CSS and font import
         <ToolIcon name="caret-down" size={16} className="fpr-chev" />
       </summary>
       <p className="fpr-hint">One import and one block of CSS. Weights in the import: {describePairImport(importFamilies)}.</p>

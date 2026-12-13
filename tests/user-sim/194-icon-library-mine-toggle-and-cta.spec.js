@@ -229,7 +229,7 @@ test.describe('the page has one call to action before the footer, centred on the
       }
       await expect(page.locator(iconCell(NAME(0)))).toBeVisible({ timeout: 20_000 })
       await expect(page.locator('.geg[data-gate="free"]')).toHaveCount(1)
-      await expect(page.locator('.geg[data-gate="free"] .geg-h')).toHaveText('Brand marks, flags and emoji are on Pro.')
+      await expect(page.locator('.geg[data-gate="free"] .geg-h')).toHaveText('Brand marks, flags and emoji files are on Pro.')
       await expect(ctaPills(page), 'one primary action in the page, and no sales close').toHaveCount(1)
       await expect(page.locator('.geg-pill')).toHaveText('See what Pro includes')
       await expect(page.locator('.geg-pill')).toHaveAttribute('href', '/plans')

@@ -9,7 +9,7 @@ import { TOOL_VOTES_ON } from './toolVotes.js'
 export const ROADMAP_ROUTE = '/roadmap'
 
 export const PAGE_TITLES = TOOL_VOTES_ON
-  ? { ...BASE_TITLES, [ROADMAP_ROUTE]: 'UI L4B | Roadmap' }
+  ? { ...BASE_TITLES, [ROADMAP_ROUTE]: 'Roadmap | UI L4B' }
   : BASE_TITLES
 
 export const PAGE_DESCRIPTIONS = TOOL_VOTES_ON

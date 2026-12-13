@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
+import { useProLayer } from '../contexts/ProLayerContext'
 import { usePrices, refreshPrices } from '../hooks/usePrices'
 import { detectCurrency } from '../utils/currency'
 import { PRO_POINTS } from '../config/planFacts'
@@ -31,26 +32,6 @@ import '../styles/v3-pro-gate.css'
 //  - Billing errors are logged by the price hook, never shown here.
 //  - A yearly line says what is owed over the year, never "free".
 //  - Reduced motion is opacity only (v3-pro-gate.css).
-
-// Copy for the walls opened from the icon customiser, keyed by `gate`. A caller
-// that passes its own title or subtitle wins; this fills in when it passes
-// neither. The literal sizes sit in <code>, the one place this dialog uses mono.
-const ICON_GATE_COPY = {
-  'icon-line-style': {
-    title: 'Export icons in Sharp and Crisp',
-    subtitle: 'Pro opens every line style and any export size, on every icon in the library.',
-  },
-  'icon-export-size': {
-    title: 'Export icons at any size',
-    subtitle: (
-      <>Pro lets you type any size from <code>8</code> to <code>1024px</code>, and opens Sharp and Crisp line styles.</>
-    ),
-  },
-  'icon-pro-preview': {
-    title: 'Export your Pro settings',
-    subtitle: 'Pro opens every line style and any export size, on every icon in the library.',
-  },
-}
 
 const DEFAULT_TITLE = 'Unlock everything with Pro'
 const DEFAULT_SUBTITLE = 'Keep every tool open and every export clean. Free stays free. Pro removes the limits.'
@@ -145,7 +126,31 @@ function ProjectsPane({ opts, meta }) {
   )
 }
 
+// A pair of the user's own picture: what they have now, then the Pro result they tried.
+// `opts.proofPair` is [{ src, label, style? }, { src, label, style?, pro? }]; `style` is the
+// ground the picture sits on and `pro` marks the tried one with the lock.
+function PairPane({ pair, meta }) {
+  return (
+    <aside className="pg-pane" data-pane="proof" data-pair="">
+      <div className="pg-pair">
+        {pair.slice(0, 2).map((p, i) => (
+          <figure className="pg-pair-i" key={i}>
+            <div className="pg-pair-art" style={p.style}><img src={p.src} alt="" /></div>
+            <figcaption className={'pg-pair-cap' + (p.pro ? ' is-pro' : '')}>
+              {p.pro && <Lock />}
+              <span>{p.label}</span>
+            </figcaption>
+          </figure>
+        ))}
+      </div>
+      {meta.caption && <p className="pg-cap">{meta.caption}</p>}
+    </aside>
+  )
+}
+
 function ProofPane({ opts, meta }) {
+  const pair = Array.isArray(opts.proofPair) && opts.proofPair.length >= 2 && opts.proofPair.every((p) => p?.src) ? opts.proofPair : null
+  if (pair) return <PairPane pair={pair} meta={meta} />
   return (
     <aside className="pg-pane" data-pane="proof">
       <div className="pg-proof">{opts.proof}</div>
@@ -184,6 +189,7 @@ function buildStops(plan, signedIn) {
 
 export default function ProUpgradeModal({ opts = {}, onClose }) {
   const navigate = useNavigate()
+  const { openLayer } = useProLayer()
   const location = useLocation()
   const { user } = useAuth()
   const { prices, settled } = usePrices()
@@ -199,12 +205,11 @@ export default function ProUpgradeModal({ opts = {}, onClose }) {
   const segRef = useRef(null)
 
   const gate = typeof opts.gate === 'string' && opts.gate ? opts.gate : DEFAULT_GATE
-  const gateCopy = ICON_GATE_COPY[gate] || {}
   const meta = proGateMeta({ ...opts, gate })
   const pane = proGatePane({ ...opts, gate })
   const {
-    title = gateCopy.title || DEFAULT_TITLE,
-    subtitle = gateCopy.subtitle || DEFAULT_SUBTITLE,
+    title = DEFAULT_TITLE,
+    subtitle = DEFAULT_SUBTITLE,
     features = DEFAULT_FEATURES,
     onLeave,
   } = opts
@@ -257,6 +262,16 @@ export default function ProUpgradeModal({ opts = {}, onClose }) {
   const go = () => {
     if (startingRef.current) return
     if (priceUnavailable) { refreshPrices(); return }
+    // A plan with a trial opens the sign-up layer on that cadence once the modal
+    // has faded out; a plan without one goes on to /plans.
+    if (shown?.trialDays) {
+      if (closingRef.current) return
+      closingRef.current = true
+      setClosing(true)
+      onLeave?.()
+      timers.current.push(setTimeout(() => { onClose(); openLayer({ billing: shown.id }) }, CLOSE_MS))
+      return
+    }
     startingRef.current = true
     setStarting(true)
     startKey.current = location.key
@@ -330,7 +345,7 @@ export default function ProUpgradeModal({ opts = {}, onClose }) {
     >
       <div
         ref={dialogRef}
-        className={'pg-dialog' + (withPane ? '' : ' pg-nr') + (priceUnavailable ? ' is-out' : '')}
+        className={'pg-dialog' + (withPane ? '' : ' pg-nr') + (withPane && opts.visualRight ? ' pg-vr' : '') + (priceUnavailable ? ' is-out' : '')}
         role="dialog"
         aria-modal="true"
         aria-labelledby={`${uid}-title`}
@@ -341,7 +356,7 @@ export default function ProUpgradeModal({ opts = {}, onClose }) {
         <button type="button" className="pg-x" onClick={requestClose} aria-label="Close">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>
         </button>
-        {withPane && PaneView && <PaneView opts={opts} meta={meta} />}
+        {withPane && PaneView && !opts.visualRight && <PaneView opts={opts} meta={meta} />}
         <div className="pg-main">
           <div className="pg-bd">
             <h2 className="pg-title" id={`${uid}-title`}>{title}</h2>
@@ -437,6 +452,8 @@ export default function ProUpgradeModal({ opts = {}, onClose }) {
             {note('pg-note-ft')}
           </div>
         </div>
+        {/* A wall that names one feature keeps its words first and the picture of that feature after them. */}
+        {withPane && PaneView && opts.visualRight && <PaneView opts={opts} meta={meta} />}
       </div>
     </div>
   )

@@ -111,6 +111,8 @@ test.describe('route sweep — every public page loads clean', () => {
     '/create/aspect-ratio', '/discover', '/discover/gradients', '/learn', '/plans', '/community',
     '/learn/help', '/info', '/sitemap', '/privacy', '/terms', '/feedback', '/seo',
     '/login', '/settings',
+    // d6cce201a: the two comparison pages (src/pages/Compare.jsx)
+    '/compare/coolors', '/compare/guideit',
   ]
   for (const url of ROUTES) {
     test(`sweep ${url}`, async ({ page }) => {

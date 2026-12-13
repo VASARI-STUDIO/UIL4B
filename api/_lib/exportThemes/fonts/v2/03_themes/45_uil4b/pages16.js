@@ -1,0 +1,2 @@
+// A batch file. Its builder adds pages as PAGES[id] = fn; pages.js spreads it after pages12.js, so no builder edits pages.js.
+export const PAGES = {};

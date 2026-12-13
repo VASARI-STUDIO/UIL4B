@@ -49,6 +49,7 @@ for (const [label, markup] of [['a style attribute', INLINE], ['a <style> rule o
 
     const before = await widths(page)
     expect(before.length, 'the written SVG has no stroke-width').toBeGreaterThan(0)
+    await page.locator('#ied-stroke [data-w="custom"]').click()
     const slider = stroke.getByRole('slider').first()
     await slider.focus()
     await slider.press('ArrowRight')

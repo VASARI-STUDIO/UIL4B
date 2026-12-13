@@ -226,7 +226,7 @@ test.describe('3 — the palette save menu refuses the cap under the field, not 
 
       const refusal = page.getByTestId('palette-save-refusal')
       await expect(refusal).toBeVisible()
-      await expect(refusal).toContainText(`Free plan saves up to ${CAP} projects`)
+      await expect(refusal).toContainText(`You’ve used all ${CAP} free projects`)
       await expect(refusal.getByRole('link', { name: 'See what Pro adds' })).toHaveAttribute('href', '/plans')
       // Not a success. The tick must not be drawn over a refusal.
       await expect(page.locator('.toast-success.show')).toHaveCount(0)

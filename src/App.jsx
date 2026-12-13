@@ -1,8 +1,9 @@
-import { useEffect, useLayoutEffect, useRef, Suspense } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, Suspense } from 'react'
 import { Routes, Route, Navigate, useLocation, useNavigate, useNavigationType } from 'react-router-dom'
 import PillNav from './components/PillNav'
 import Toast from './components/Toast'
-import AppFooter from './components/AppFooter'
+import SpectrumFooter from './components/spectrum/SpectrumFooter'
+import { footerClosesSale, footerTheme } from './components/nav/footerRoutes'
 import FeedbackButton from './components/FeedbackButton'
 import GoogleOneTap from './components/oneTapMount'
 import BillingBanner from './components/BillingBanner'
@@ -27,6 +28,7 @@ import { DEFAULT_DESCRIPTION, PAGE_DESCRIPTIONS, PAGE_TITLES } from './data/rout
 import { LoginPromptProvider } from './contexts/LoginPromptContext'
 import { TOOL_VOTES_ON } from './data/toolVotes'
 import { ProModalProvider } from './contexts/ProModalContext'
+import { ProLayerProvider } from './contexts/ProLayerContext'
 import { useFirestoreSync } from './hooks/useFirestoreSync'
 import { useSessionHint } from './hooks/useSessionHint'
 import useOnboardingHold from './hooks/useOnboardingHold'
@@ -107,6 +109,10 @@ const ButtonLibrary = lazy(() => import('./pages/ButtonLibrary'))
 // chromeless (SurfaceIndex mounts its own nav); its articles are not, the same
 // way /discover is chromeless and /discover/palettes is not.
 const LearnArticle = lazy(() => import('./pages/LearnArticle'))
+// A comparison page (/compare/coolors, /compare/guideit), inside the app shell like a Learn article.
+const Compare = lazy(() => import('./pages/Compare'))
+// One icon in every style it comes in. A param route inside the app shell, so it is not prerendered.
+const IconStyleSpecimen = lazy(() => import('./pages/IconStyleSpecimen'))
 const NotFound = lazy(() => import('./pages/NotFound'))
 const LinkExpired = lazy(() => import('./pages/LinkExpired'))
 const Maintenance = lazy(() => import('./pages/Maintenance'))
@@ -170,7 +176,7 @@ function RequireAuth({ children }) {
   // Carry the query with the path. RequireAuth wraps Checkout, so it redirects
   // before Checkout's own `state.from` (which does include ?plan=) can run —
   // pathname alone dropped the chosen plan on every gated checkout link.
-  if (!user) return <Navigate to="/login" state={{ from: location.pathname + location.search }} replace />
+  if (!user) return <Navigate to="/login" state={{ from: location.pathname + location.search + location.hash }} replace />
   return children
 }
 
@@ -231,13 +237,15 @@ function AppInner({ toast }) {
   // the page, on every branch — the shell, /create, /, and the surface pages.
   useLayoutEffect(() => { document.documentElement.dataset.route = location.pathname }, [location.pathname])
   // The full-screen view of a library (`?view=full`, utils/libraryView.js): the
-  // page in the shell's <main> with no PillNav and no AppFooter, so it can fill
+  // page in the shell's <main> with no PillNav and no footer, so it can fill
   // a window of its own. Only for the people the route admits: a visitor it
   // turns away gets the not-found page WITH the nav, not a dead end without
   // one. While auth resolves the route shows a loader, so that waits as full.
   // `data-view` lets the stylesheet drop the nav's height from the offsets that
   // clear it (global.css, beside .app-shell).
   const fullScreen = wantsFullView(location.pathname, location.search) && (authLoading || isAdminEmail(authUser?.email))
+  // True while a lazy page is still downloading (RouteLoading reports it); the footer waits.
+  const [routePending, setRoutePending] = useState(false)
   useLayoutEffect(() => {
     const root = document.documentElement
     if (fullScreen) root.dataset.view = 'full'
@@ -334,7 +342,7 @@ function AppInner({ toast }) {
     // HTML at build time and the two cannot drift.
 
     // A URL that resolves to nothing must not wear the homepage's title. It
-    // read "UI L4B | Design Toolkit" in the tab, in history and in a bookmark,
+    // read "Design Toolkit | UI L4B" in the tab, in history and in a bookmark,
     // so a 404 was indistinguishable from the homepage everywhere except the
     // page body. The strings match scripts/prerender.mjs's 404 shell.
     // routeMeta.js cannot know /roadmap (it is bundled into api/ and must not read
@@ -350,7 +358,7 @@ function AppInner({ toast }) {
     // above. PAGE_TITLES did not, so "/learn/" missed the map and fell through
     // to the homepage default — measured on the built preview, every route:
     // /learn/, /discover/, /discover/palettes/, /community/ and
-    // /learn/colour-contrast/ all rendered "UI L4B | Design Toolkit" and the
+    // /learn/colour-contrast/ all rendered "Design Toolkit | UI L4B" and the
     // homepage's description, while their canonical tag correctly pointed at
     // the unslashed URL. Both spellings are served 200 (vercel.json sets no
     // trailingSlash), so this reached a real visitor's tab, bookmark and any
@@ -360,9 +368,9 @@ function AppInner({ toast }) {
     const signupLogin = metaPath === '/login'
       && (location.state?.signup === true || new URLSearchParams(location.search).get('signup') === '1')
     const title = missing
-      ? 'UI L4B | Page not found'
-      : devSheetPage ? 'UI L4B | Component sheet (dev)'
-        : signupLogin ? LOGIN_SIGNUP_TITLE : PAGE_TITLES[metaPath] || 'UI L4B | Design Toolkit'
+      ? 'Page not found | UI L4B'
+      : devSheetPage ? 'Component sheet (dev) | UI L4B'
+        : signupLogin ? LOGIN_SIGNUP_TITLE : PAGE_TITLES[metaPath] || 'Design Toolkit | UI L4B'
     const description = missing
       ? 'That page does not exist. Browse the tools, or head back to the homepage.'
       : PAGE_DESCRIPTIONS[metaPath] || DEFAULT_DESCRIPTION
@@ -399,11 +407,11 @@ function AppInner({ toast }) {
   //
   // THE SALES PAGE IS SPECTRUM, AND IT RENDERS ITS OWN FOOTER.
   //
-  // No <AppFooter /> beside it, deliberately: <SpectrumFooter /> is part of the
-  // page. Mounting both would give the front door two `contentinfo` landmarks
+  // No second footer beside it, deliberately: <SpectrumFooter /> is part of the
+  // page. Mounting two would give the front door two `contentinfo` landmarks
   // and two copyright lines, which is a defect a landmark list shows
-  // immediately and a screenshot does not. The one thing AppFooter carried that
-  // had to survive is <FounderNote />, and SpectrumFooter mounts it.
+  // immediately and a screenshot does not. SpectrumFooter is the only footer
+  // on the site (the app shell below mounts it too) and it mounts <FounderNote />.
   //
   // The '/spectrum' preview route is GONE. It existed only so the page could be
   // built and reviewed while Home still owned '/'; keeping it would leave a
@@ -467,7 +475,7 @@ function AppInner({ toast }) {
     )
   }
   // /plans IS THE PRICING SCREEN: a marketing page with the Spectrum nav and footer, like `/`, so it returns
-  // before the app shell rather than rendering inside PillNav + AppFooter. Its
+  // before the app shell rather than rendering inside PillNav + the app shell footer. Its
   // own Suspense boundary for the same reason /discover has one: the shell's
   // <Suspense> is below this line. Matched on the normalised path so
   // `/plans/` cannot leak into the shell and render a second, different page.
@@ -486,7 +494,7 @@ function AppInner({ toast }) {
     return <Suspense fallback={<RouteLoading />}><Onboarding /></Suspense>
   }
   // /login is a full-screen page of its own: no PillNav, no app-shell, no
-  // AppFooter. It is not added to chromelessRoutes(), which feeds the CreateTool
+  // footer. It is not added to chromelessRoutes(), which feeds the CreateTool
   // branch and the feedback button. One Tap mounts here as it did in the shell.
   if (location.pathname.toLowerCase().replace(/\/+$/, '') === '/login') {
     return (
@@ -569,7 +577,7 @@ function AppInner({ toast }) {
           ? (
             <Suspense fallback={<RouteLoading />}>
               <SurfaceIndex key={surface} surface={surface} />
-              <AppFooter />
+              <SpectrumFooter />
             </Suspense>
           )
           : <CreateTool toast={toast} />}
@@ -584,7 +592,7 @@ function AppInner({ toast }) {
 
       <main className={fullScreen ? 'app-page app-page--full' : 'app-page'} id="main" tabIndex={-1} key={location.pathname}>
         <RouteErrorBoundary resetKey={location.pathname}>
-          <Suspense fallback={<RouteLoading />}>
+          <Suspense fallback={<RouteLoading onPending={setRoutePending} />}>
             <Routes location={location}>
               {/* Every retired URL → its live replacement, rendered from the one
                   table in src/data/legacyRoutes.js that also generates
@@ -623,6 +631,8 @@ function AppInner({ toast }) {
                   LearnArticle rather than matching here, so /learn/nonsense is a
                   real 404 instead of a 200 with the landing page's content. */}
               <Route path="/learn/:slug" element={<LearnArticle />} />
+              <Route path="/compare/:slug" element={<Compare />} />
+              <Route path="/create/icons/:name/styles" element={<IconStyleSpecimen />} />
 
               {/* Account, billing, legal and system pages — rendered inside the
                   PillNav app-shell (the wrapper return below). */}
@@ -685,7 +695,10 @@ function AppInner({ toast }) {
         </RouteErrorBoundary>
       </main>
 
-      {!fullScreen && <AppFooter />}
+      {/* Held back while the route's page is still loading: the footer used to
+          sit under the loading skeleton and jump down when the page landed
+          (CLS 0.465 on /create/emoji, 0.305 on /checkout). */}
+      {!fullScreen && !routePending && <SpectrumFooter inApp={!footerClosesSale(location.pathname)} theme={footerTheme(location.pathname)} />}
       <GoogleOneTap />
     </div>
   )
@@ -722,6 +735,7 @@ export default function App() {
   const { message, visible, type, action: toastAction, toast, dismiss, hold: holdToast, release: releaseToast } = useToast()
   return (
     <LoginPromptProvider>
+      <ProLayerProvider>
       <ProModalProvider>
         {/* Skip-to-content: first focusable element on every route, so a keyboard
             user's first Tab bypasses the repeated PillNav and jumps to #main
@@ -780,6 +794,7 @@ export default function App() {
             See tests/user-sim/74-right-click-feedback-reach.spec.js. */}
         <FeedbackButton />
       </ProModalProvider>
+      </ProLayerProvider>
     </LoginPromptProvider>
   )
 }

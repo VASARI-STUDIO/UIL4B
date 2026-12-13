@@ -62,7 +62,7 @@ async function openIconForm(page) {
   const pick = page.getByRole('dialog', { name: 'Share your work' })
   await pick.getByRole('radio', { name: /An icon/ }).check({ force: true })
   await pick.getByRole('button', { name: 'Next' }).click()
-  const dialog = page.getByRole('dialog', { name: /Submit an icon/i })
+  const dialog = page.getByRole('dialog', { name: /Send an icon for review/i })
   await expect(dialog, 'the icon form must open for a signed-in member').toBeVisible()
   return dialog
 }
@@ -81,7 +81,7 @@ test.describe('community icon submissions', () => {
     const dialog = page.getByRole('dialog')
     await expect(dialog, 'pressing Share your work must open something').toBeVisible()
     // The gate, not the form. Neither the chooser nor the icon form may open.
-    await expect(page.getByRole('dialog', { name: /Submit an icon/i }),
+    await expect(page.getByRole('dialog', { name: /Send an icon for review/i }),
       'a signed-out visitor must not be handed a submission form').toHaveCount(0)
     await expect(page.getByRole('dialog', { name: 'Share your work' }),
       'a signed-out visitor must not be handed the share chooser').toHaveCount(0)
@@ -137,7 +137,7 @@ test.describe('community icon submissions', () => {
     await expect(dialog.locator('img'), 'nothing hostile may be drawn at all').toHaveCount(0)
 
     // Pressing Submit anyway must not send it.
-    await dialog.getByRole('button', { name: /^Submit icon$/i }).click()
+    await dialog.getByRole('button', { name: /^Send for review$/i }).click()
     await expect(dialog, 'the form stays open on a refusal').toBeVisible()
     // And it never became a node in this document, which is the thing the
     // <img> rule exists to guarantee.
@@ -183,7 +183,7 @@ test.describe('community icon submissions', () => {
     await go(page, '/community')
     const dialog = await openIconForm(page)
     await fillIcon(dialog, { name: 'Plus mark', svg: ICON })
-    await dialog.getByRole('button', { name: /^Submit icon$/i }).click()
+    await dialog.getByRole('button', { name: /^Send for review$/i }).click()
     await expect(dialog, 'a good submission closes the form').toHaveCount(0)
     const sent = page.getByRole('dialog', { name: 'Sent for review' })
     await expect(sent).toBeVisible()
@@ -292,7 +292,7 @@ test.describe('community icon submissions', () => {
     await go(page, '/community')
     const dialog = await openIconForm(page)
     await fillIcon(dialog, { name: 'Regretted', svg: ICON })
-    await dialog.getByRole('button', { name: /^Submit icon$/i }).click()
+    await dialog.getByRole('button', { name: /^Send for review$/i }).click()
 
     const sent = page.getByRole('dialog', { name: 'Sent for review' })
     await expect(sent).toBeVisible()

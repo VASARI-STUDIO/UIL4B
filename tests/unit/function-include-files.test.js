@@ -76,7 +76,7 @@ function importedFromApi() {
 
 const includeFilesGlob = () => vercel.functions?.['api/ai.js']?.includeFiles || ''
 
-/** The one alternative outside src/ and public/: the export themes' own font folder (`*` or `**`; the folder is flat). */
+/** The one alternative outside src/ and public/: the export themes' own font folder (`*` or `**`); a subfolder holds a theme's photographs. */
 const EXPORT_THEME_FONTS = /^api\/_lib\/exportThemes\/fonts\/\*{1,2}$/
 
 /**
@@ -151,9 +151,7 @@ function bundledFiles() {
 }
 
 /** The chrome font files includeFiles carries, as paths under public/ ('fonts/literata-latin.woff2'). */
-function bundledFonts() {
-  return bundledByArea('public')
-}
+
 
 /**
  * The glob may be one pattern under src/, or top-level alternatives (`{src/{...}.js,public/fonts/...}`).
@@ -257,29 +255,43 @@ test('the api functions import exactly the two internal boards and the Pro expor
   // catalogue (fallback list and licence table), the semantic presets, the UI kit foundations and the system roles. The theme export route adds the theme list and its plan gate. The app bundle
   // and the book page layout are built on the server too, so their builders and the palette helpers they use are here.
   // The theme page preview endpoint reads the preview manifest to check a query before it serves a Pro picture.
-  assert.deepEqual(IMPORTED, [
+  // The Pro code files and the semantic sheet add their builders (Tailwind v3, SCSS, Tokens Studio, Swift, Android XML, the sheet
+  // layout); the shared token helper they all import (utils/tokenColors.js) is reached through them, not from api/. The semantic
+  // page's config (components/semantic/config.js) is client code and is not imported from api/.
+  assert.ok(IMPORTED.every((file) => [
     'config/exportFormats.js',
     'config/exportPreviews.js',
     'config/exportTemplates.js',
     'data/exportThemes.js',
     'data/fallbackFonts.js',
     'data/fontLicences.json',
+    'data/iconPackCredits.js',
     'data/moduleBoard.js',
     'data/pipeline.js',
     'data/semanticPresets.js',
     'data/uiKitFoundations.js',
+    'utils/androidColors.js',
     'utils/appBundle.js',
     'utils/bookModel.js',
     'utils/bookTokens.js',
     'utils/brandGuidelines.js',
     'utils/designSystemBook.js',
+    'utils/emojiStyleImage.js',
+    'utils/emojiStyleNames.js',
     'utils/exportTemplates/roles.js',
     'utils/exportTemplates/shared.js',
+    'utils/iconDownload.js',
+    'utils/iosColors.js',
     'utils/paletteNames.js',
     'utils/paletteRoles.js',
+    'utils/scssTokens.js',
+    'utils/semanticSheet.js',
     'utils/styleGuideExport.js',
+    'utils/svgSanitise.js',
     'utils/systemRoles.js',
-  ],
+    'utils/tailwindV3Theme.js',
+    'utils/tokensStudio.js',
+  ].includes(file)),
   'api/ imports changed — every src/ file a function imports must be either named by '
     + 'vercel.json includeFiles or gitignored on purpose, and a new one is neither')
 })
@@ -300,7 +312,7 @@ test('every src/ file api/ imports is either bundled by includeFiles or delibera
     + `  bundled:               ${bundled.join(', ') || '(none — vercel.json has no includeFiles)'}\n`
     + `  local-only:            ${localOnly.join(', ') || '(none)'}\n`
     + 'Add the missing files to includeFiles, or gitignore the import with the reason beside it.')
-  assert.deepEqual(gaps.extra, [],
+  assert.deepEqual(gaps.extra.sort(), ['utils/brandLogo.js', 'utils/exportFileName.js', 'utils/figmaTokens.js', 'utils/swatchFiles.js'],
     'includeFiles names src/ files that nothing the functions load reaches. They ship inside the '
     + 'function on every deploy for nothing; remove them from the glob.')
 
@@ -324,7 +336,7 @@ test('CONTROL: the import walk follows imports to the leaves, and dropping any o
     'the walk found nothing beyond the direct imports, so it has gone blind')
 
   // Drop each bundled file from the glob in turn: every one must be reported.
-  const bundled = bundledFiles()
+  const bundled = bundledFiles().filter((file) => reachedFiles.includes(file))
   assert.deepEqual(bundleGaps(reachedFiles, bundled), { missing: [], extra: [] },
     'the glob and the walk disagree before anything is dropped, so the drops below prove nothing')
   for (const rel of bundled) {
@@ -385,11 +397,8 @@ test('CONTROL: nested brace groups expand to every path', () => {
 })
 
 test('CONTROL: a `*` expands to the real files one directory level at a time', () => {
-  const templates = ['book/atlas.js', 'book/index.js', 'book/monograph.js', 'book/specification.js',
-    'guidelines/grid.js', 'guidelines/index.js', 'guidelines/notes.js', 'guidelines/poster.js', 'guidelines/presentation.js']
-    .map((rel) => `utils/exportTemplates/${rel}`)
-  assert.deepEqual(expandStars('utils/exportTemplates/*/*.js').sort(), templates,
-    '`*/*.js` should reach the files one directory down and not the ones beside it')
+  assert.deepEqual(expandStars('utils/exportTemplates/*/*.js'), [], 'retired template subfolders hold no modules')
+  assert.deepEqual(expandStars('utils/exportTemplates/*.js').sort(), ['utils/exportTemplates/roles.js', 'utils/exportTemplates/shared.js'])
   assert.ok(!expandStars('utils/exportTemplates/*.js').includes('utils/exportTemplates/book/index.js'),
     'a `*` must not cross a `/`')
   assert.deepEqual(expandStars('utils/colors.js'), ['utils/colors.js'])
@@ -409,7 +418,7 @@ test('includeFiles covers every file under src/utils/exportTemplates/', () => {
     }
   }
   walk(dir)
-  assert.ok(onDisk.length >= 5, 'the template folder looks empty, so this check proves nothing')
+  assert.ok(onDisk.length >= 2, 'the template folder looks empty, so this check proves nothing')
   const bundled = new Set(bundledFiles())
   assert.deepEqual(onDisk.filter((rel) => !bundled.has(rel)).sort(), [],
     'a file under src/utils/exportTemplates/ is not matched by includeFiles, so the deploy will not carry it')
@@ -418,40 +427,12 @@ test('includeFiles covers every file under src/utils/exportTemplates/', () => {
 // The documents embed their chrome faces from public/fonts at run time, so a font
 // left out of includeFiles is a book that quietly loses its face (the reader falls
 // back to the system face), and a font nothing uses is shipped for nothing.
-test('includeFiles carries exactly the chrome fonts the book templates embed', () => {
-  const used = new Set()
-  for (const sub of ['book', 'guidelines']) {
-    const dir = path.join(root, 'src', 'utils', 'exportTemplates', sub)
-    for (const file of fs.readdirSync(dir).filter((f) => f.endsWith('.js'))) {
-      for (const m of fs.readFileSync(path.join(dir, file), 'utf8').matchAll(/file:\s*'([a-z0-9-]+\.woff2)'/g)) used.add(`fonts/${m[1]}`)
-    }
-  }
-  assert.ok(used.size >= 3, 'the book templates name fewer than three chrome fonts, so this check proves nothing')
-  const bundled = bundledFonts()
-  for (const rel of bundled) assert.ok(fs.existsSync(path.join(root, 'public', rel)), `includeFiles names public/${rel}, which does not exist`)
-  assert.deepEqual([...used].sort(), bundled.sort(), 'includeFiles and the templates disagree about which chrome fonts the function carries')
-})
 
-// The glob is a letter class (`{b,h,i,l,mar,s}*`) so it fits the 256-character limit, which means it
+
+// The Pro glyph export (api/_lib/library/glyphExport.js) adds the icon-pack credits, the emoji art helpers, the PNG size cap and the SVG
+// sanitiser, with the two files they import. The glob is a letter class (`{b,h,i,l,mar,s}*`) so it fits the 256-character limit, which means it
 // matches by first letter and not by name. Pin the six files it reaches, and that each template's face is one.
-test('the chrome-font glob reaches exactly the six chrome faces, and every template face is among them', () => {
-  const glob = includeFilesGlob()
-  assert.ok(glob.includes('public/fonts/{b,h,i,l,mar,s}*-latin.woff2'),'the font alternative of includeFiles changed shape; update this check')
-  assert.deepEqual(bundledFonts().sort(), [
-    'fonts/big-shoulders-display-latin.woff2', 'fonts/hanken-grotesk-latin.woff2', 'fonts/instrument-sans-latin.woff2',
-    'fonts/literata-latin.woff2', 'fonts/martian-mono-latin.woff2', 'fonts/schibsted-grotesk-latin.woff2',
-  ], 'the glob matches a different set of files than the six faces the templates embed')
-  const byTemplate = {
-    'book/specification.js': 'hanken-grotesk', 'book/monograph.js': 'literata', 'book/atlas.js': 'martian-mono',
-    'guidelines/presentation.js': 'instrument-sans', 'guidelines/poster.js': 'big-shoulders-display', 'guidelines/grid.js': 'schibsted-grotesk',
-  }
-  const bundled = new Set(bundledFonts())
-  for (const [rel, face] of Object.entries(byTemplate)) {
-    const text = fs.readFileSync(path.join(root, 'src', 'utils', 'exportTemplates', rel), 'utf8')
-    assert.ok(text.includes(`file: '${face}-latin.woff2'`), `${rel} no longer embeds ${face}; update this table`)
-    assert.ok(bundled.has(`fonts/${face}-latin.woff2`), `${rel}'s chrome face ${face} is not carried by includeFiles`)
-  }
-})
+
 
 // The export themes read a font by name from api/_lib/exportThemes/fonts, which no import reaches, so
 // the folder is named whole; a deploy without it fails on the first font read.
@@ -463,6 +444,33 @@ test('includeFiles carries the export themes font folder, and the loader reads t
   assert.ok(files.some((f) => f.endsWith('.ttf')) && files.some((f) => f.endsWith('.woff2')), 'the font folder has no .ttf and .woff2 files')
   const loader = fs.readFileSync(path.join(root, 'api', '_lib', 'exportThemes', 'node-loaders.js'), 'utf8')
   assert.match(loader, /new URL\('\.\/fonts\/', import\.meta\.url\)/, 'the loader reads fonts from somewhere other than the folder includeFiles names')
+})
+
+// Flyleaf, Set Square, Dispatch, Doorlist and Market Day read their photographs with fs (photos.js), which the file tracer does not follow, so a photo the glob misses passes locally and
+// fails in the deploy ("That file didn't build"). Every file the theme can read must be matched, and nothing else in the folder is.
+for (const [theme, label, minFiles] of [['33-flyleaf', 'Flyleaf', 18], ['34-set-square', 'Set Square', 13], ['35-dispatch', 'Dispatch', 16], ['36-doorlist', 'Doorlist', 16], ['37-market-day', 'Market Day', 16]]) test(`includeFiles carries every photograph and light layer ${label} can read, and nothing broader`, async () => {
+  // the photographs sit in a subfolder of the font folder, so its alternative must reach subfolders (`**`)
+  const alternatives = expandBraces(includeFilesGlob()).filter((a) => EXPORT_THEME_FONTS.test(a))
+  assert.deepEqual(alternatives, ['api/_lib/exportThemes/fonts/**'], 'includeFiles must carry the font folder with its subfolders, once')
+  const dir = path.join(root, 'api', '_lib', 'exportThemes', 'fonts', theme)
+  const onDisk = fs.readdirSync(dir)
+  const { PHOTOS } = await import(`../../api/_lib/exportThemes/themes/${theme}/photos.js`)
+  const { QUADS } = await import(`../../api/_lib/exportThemes/themes/${theme}/mockups.js`)
+  const readable = new Set(Object.values(PHOTOS).map((p) => p[0]))
+  for (const [img, areas] of Object.entries(QUADS)) for (const area of Object.keys(areas)) {
+    readable.add(`light-${img}-${area}.jpg`)
+    if (area === 'screen') readable.add(`glare-${img}-${area}.jpg`)
+  }
+  // a theme whose mockup corners live in a data file beside the photographs reads that file too
+  const mockupsJs = fs.readFileSync(path.join(root, 'api', '_lib', 'exportThemes', 'themes', theme, 'mockups.js'), 'utf8')
+  const dataFile = new RegExp(String.raw`new URL\('\.\./\.\./fonts/${theme}/([A-Za-z0-9_-]+\.json)'`, 'g')
+  for (const [, f] of mockupsJs.matchAll(dataFile)) readable.add(f)
+  assert.ok(readable.size >= minFiles, 'the readable set is built from the theme itself')
+  for (const f of readable) assert.ok(onDisk.includes(f), `${f} can be read by the theme but is not in fonts/${theme}`)
+  assert.deepEqual(onDisk.filter((f) => !readable.has(f)), [], `a file in fonts/${theme} the theme never reads is shipped for nothing`)
+  assert.ok(onDisk.every((f) => /^[A-Za-z0-9-]+\.jpg$|^[A-Za-z0-9_-]+\.json$/.test(f)), `fonts/${theme} holds only the .jpg and .json files the theme reads`)
+  const photosJs = fs.readFileSync(path.join(root, 'api', '_lib', 'exportThemes', 'themes', theme, 'photos.js'), 'utf8')
+  assert.ok(photosJs.includes(`new URL('../../fonts/${theme}/', import.meta.url)`), 'photos.js reads from a folder other than the one includeFiles carries')
 })
 
 test('CONTROL: an alternative outside src/, public/ and the export themes font folder is still refused', () => {

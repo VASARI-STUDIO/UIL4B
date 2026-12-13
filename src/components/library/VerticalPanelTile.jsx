@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 // One tile for the palette and gradient libraries: a 4:5 (or square) panel, the
 // name and a one-line meta under it.
@@ -44,6 +44,22 @@ export function VptGrid({ children, labelledBy, className = '' }) {
   )
 }
 
+export function CopyGlyph({ done }) {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      {done
+        ? <path d="m5 12.5 4.5 4.5L19 7.5" />
+        : <><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15V6a2 2 0 0 1 2-2h9" /></>}
+    </svg>
+  )
+}
+
+// `onCopy` (optional) adds a Copy button at the tile's top-left: it takes the
+// tile's CSS in one press, as the Button Library's cards do. It may return a
+// promise that resolves to false when the copy failed; any other result reads
+// as success and the button says "Copied" for 1.5 s. `feature` makes the tile
+// the wide one of its grid (see .vpt--feature in library-v3.css).
 export default function VerticalPanelTile({
   name,
   meta,
@@ -53,11 +69,25 @@ export default function VerticalPanelTile({
   onOpen,
   liked = false,
   onLike,
+  onCopy,
+  copyLabel = 'Copy CSS',
+  feature = false,
   className = '',
   ...rest
 }) {
   const mediaRef = useRef(null)
   const [band, setBand] = useState(-1)
+  const [copied, setCopied] = useState(false)
+  const copiedTimer = useRef(0)
+  useEffect(() => () => clearTimeout(copiedTimer.current), [])
+
+  const copy = async () => {
+    const ok = await onCopy()
+    if (ok === false) return
+    setCopied(true)
+    clearTimeout(copiedTimer.current)
+    copiedTimer.current = setTimeout(() => setCopied(false), 1500)
+  }
 
   const track = (event) => {
     if (!hexes || event.pointerType !== 'mouse' || !mediaRef.current) return
@@ -71,7 +101,7 @@ export default function VerticalPanelTile({
 
   return (
     <article
-      className={`vpt${locked ? ' vpt--locked' : ''}${className ? ` ${className}` : ''}`}
+      className={`vpt${locked ? ' vpt--locked' : ''}${feature ? ' vpt--feature' : ''}${className ? ` ${className}` : ''}`}
       onPointerMove={locked ? undefined : track}
       onPointerLeave={locked ? undefined : () => setBand(-1)}
       {...rest}
@@ -92,6 +122,18 @@ export default function VerticalPanelTile({
             aria-label={`Preview ${name}`}
             aria-haspopup="dialog"
           />
+          {onCopy && (
+            <button
+              type="button"
+              className={`vpt-copy${copied ? ' is-copied' : ''}`}
+              onClick={copy}
+              aria-label={copied ? `Copied ${name}` : `${copyLabel}: ${name}`}
+              title={copyLabel}
+            >
+              <CopyGlyph done={copied} />
+              <span className="vpt-copy-label" aria-hidden="true">{copied ? 'Copied' : copyLabel}</span>
+            </button>
+          )}
           {onLike && (
             <button
               type="button"

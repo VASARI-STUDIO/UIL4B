@@ -18,18 +18,20 @@ import '../../styles/pages/home-footer.css'
 // save your mind." over the ink "Open the toolkit" pill, then link columns
 // headed in the UI sans (Tools / Project / Legal; the mono voice is retired), all in one auto-fit grid
 // of 220px floors, and a mono baseline under a hairline carrying the copyright
-// line, "© 2026 UI L4B. Spectrum." (the year is computed).
+// line, "© 2026 UI L4B." (the year is computed).
 //
 // WHERE IT DEPARTS FROM THE FILE, AND WHY:
 //
-//   · TWO EXTRA COLUMNS, EXPLORE AND SUPPORT. This footer replaces AppFooter
-//     on the marketing screens, and every destination AppFooter reaches has to
-//     stay reachable (tests/unit/spectrum-structure.test.js holds that). The
+//   · TWO EXTRA COLUMNS, EXPLORE AND SUPPORT. This is the one footer on every
+//     page, and the old app footer's destinations have to stay reachable
+//     (tests/unit/spectrum-structure.test.js holds that). The
 //     three drawn columns have no room for Discover, Learn, Community,
 //     Principles, Plans and Sitemap, so they share EXPLORE; Help, Info and
-//     Feedback get their own SUPPORT column, with AppFooter's heading and
+//     Feedback get their own SUPPORT column, with the old footer's heading and
 //     order, so a person looking for help finds it under that name. Both sit
 //     in the same style, before LEGAL.
+//   · ONE PLANS LINK. Explore's /plans is the footer's only Plans link, so the
+//     Project column does not repeat it as a #plans anchor.
 //   · CREDITS SITS IN LEGAL, where Cookies was. There is no cookies page, so
 //     Cookies is dropped; /credits is a licence condition (the CC-BY icon sets
 //     and OFL faces ask for their notices to be reachable).
@@ -58,10 +60,9 @@ const PROJECT = [
   ['#try', 'Try the tools'],
   ['#exports', 'Exports'],
   ['#examples', 'Examples'],
-  ['#plans', 'Plans'],
 ]
 
-// EXPLORE — the destinations AppFooter reaches that the drawn columns do not.
+// EXPLORE — the destinations the old app footer reached that the drawn columns do not.
 const EXPLORE = [
   ['/discover', 'Discover'],
   ['/learn', 'Learn'],
@@ -72,12 +73,17 @@ const EXPLORE = [
   ['/sitemap', 'Sitemap'],
 ]
 
-// SUPPORT — the same three links, heading and order as AppFooter's Support.
+// SUPPORT — the same three links, heading and order as the old app footer's Support.
 const SUPPORT = [
   ['/learn/help', 'Help centre'],
   ['/info', 'Info centre'],
   ['/feedback', 'Send feedback'],
 ]
+
+// COMPARE — the two comparison pages, named as their share cards name them.
+// They close the Explore column rather than make a sixth one: the grid is sized for five columns (four on /plans).
+// Written out, not read from scripts/compare-copy.mjs: that table is 11KB of page copy the footer would drag into the entry chunk.
+const COMPARE_LINKS = [['/compare/coolors', 'UI L4B vs Coolors'], ['/compare/guideit', 'UI L4B vs Guideit']]
 
 // LEGAL — the design's Privacy and Terms (1625-1626), and Credits where Cookies was.
 const LEGAL = [
@@ -178,7 +184,9 @@ function Sky() {
 // it), and the Legal column kept at every width. Every other page leaves it off.
 // `pageColumn={false}` drops the "This page" column (the homepage's section
 // anchors) for a page that has none to offer; it only applies with `home`.
-export default function SpectrumFooter({ toolkitTo = '/projects', reveal = false, notice = null, home = false, pageColumn = true }) {
+// `inApp` is the footer inside the app: no sales close, and links in ink rather than the link colour.
+// `theme` pins the footer to one theme's tokens, for a page drawn in that theme whatever the site theme is.
+export default function SpectrumFooter({ toolkitTo = '/projects', reveal = false, notice = null, home = false, pageColumn = true, inApp = false, theme }) {
   const year = new Date().getFullYear()
   const { pathname } = useLocation()
   const { reducedMotion } = useAppearance() || {}
@@ -191,22 +199,25 @@ export default function SpectrumFooter({ toolkitTo = '/projects', reveal = false
   return (
     <footer
       ref={footerRef}
-      className={home ? `sp-footer sp-footer--home${pageColumn ? '' : ' sp-footer--no-page'}` : 'sp-footer'}
+      className={home ? `sp-footer sp-footer--home${pageColumn ? '' : ' sp-footer--no-page'}` : `sp-footer${inApp ? ' sp-footer--app' : ''}`}
+      data-theme={theme}
       data-curtain={curtain || undefined}
       onFocus={curtain ? uncoverFooter : undefined}
     >
       {home && <Sky />}
       <div className="sp-footer-inner">
         <div className="sp-footer-grid">
-          <div className="sp-footer-brand">
-            <p className="sp-footer-say">Save time, and save your mind.</p>
-            {!home && (
-              <Link className="sp-footer-cta" to={toolkitTo}>
-                <span>Open the toolkit</span>
-                <span className="sp-footer-cta-icon" aria-hidden="true"><PhGlyph d={PH_ARROW_UP_RIGHT} size={13} /></span>
-              </Link>
-            )}
-          </div>
+          {!inApp && (
+            <div className="sp-footer-brand">
+              <p className="sp-footer-say">Save time, and save your mind.</p>
+              {!home && (
+                <Link className="sp-footer-cta" to={toolkitTo}>
+                  <span>Open the toolkit</span>
+                  <span className="sp-footer-cta-icon" aria-hidden="true"><PhGlyph d={PH_ARROW_UP_RIGHT} size={13} /></span>
+                </Link>
+              )}
+            </div>
+          )}
 
           {/* `display:contents`, so the columns are cells of the one grid
               while still sitting inside a Footer navigation landmark. */}
@@ -233,7 +244,7 @@ export default function SpectrumFooter({ toolkitTo = '/projects', reveal = false
               </Column>
             )}
             <Column heading="Explore">
-              {EXPLORE.map(([to, label]) => (
+              {[...EXPLORE, ...COMPARE_LINKS].map(([to, label]) => (
                 <li key={to}><NavLink to={to}>{label}</NavLink></li>
               ))}
             </Column>
@@ -258,7 +269,7 @@ export default function SpectrumFooter({ toolkitTo = '/projects', reveal = false
         {notice}
 
         <div className="sp-footer-legal">
-          <span className="sp-footer-copy">© {year} UI L4B.{home ? '' : ' Spectrum.'}</span>
+          <span className="sp-footer-copy">© {year} UI L4B.</span>
           <FounderNote />
           {!home && (
             <nav className="sp-footer-legal-links" aria-label="Legal">

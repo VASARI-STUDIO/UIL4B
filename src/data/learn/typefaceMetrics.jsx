@@ -50,7 +50,7 @@ export default function TypefaceMetrics() {
           One number captures most of the difference, and CSS gives it a name.
         </p>
 
-        <Spec source="CSS Fonts Module Level 4 — the font-size-adjust property" href={`${FONTS4}/#font-size-adjust-prop`}>
+        <Spec source="CSS Fonts Module Level 4: the font-size-adjust property" href={`${FONTS4}/#font-size-adjust-prop`}>
           &hellip; aspect value and is equal to the x-height of a font divided
           by the font size.
         </Spec>
@@ -92,7 +92,7 @@ export default function TypefaceMetrics() {
           the arithmetic, so you do not have to estimate it.
         </p>
 
-        <Spec source="CSS Fonts Module Level 4 — font-size-adjust, the adjusted font size" href={`${FONTS4}/#font-size-adjust-prop`}>
+        <Spec source="CSS Fonts Module Level 4: font-size-adjust, the adjusted font size" href={`${FONTS4}/#font-size-adjust-prop`}>
           Specifies the aspect value used in the calculation below to calculate
           the adjusted font size: c = ( a / a&prime; ) s &mdash; where s =
           font-size value, a = aspect value as specified by the
@@ -137,7 +137,7 @@ c = 19.51px`}
           The axis is wider than the nine names usually put on it.
         </p>
 
-        <Spec source="CSS Fonts Module Level 4 — the font-weight property" href={`${FONTS4}/#font-weight-prop`}>
+        <Spec source="CSS Fonts Module Level 4: the font-weight property" href={`${FONTS4}/#font-weight-prop`}>
           Each number indicates a weight that is at least as dark as its
           predecessor. Only values greater than or equal to 1, and less than or
           equal to 1000, are valid, and all other values are invalid.
@@ -159,7 +159,7 @@ c = 19.51px`}
           A property controls whether this is allowed:
         </p>
 
-        <Spec source="CSS Fonts Module Level 4 — the font-synthesis-weight property" href={`${FONTS4}/#font-synthesis-weight`}>
+        <Spec source="CSS Fonts Module Level 4: the font-synthesis-weight property" href={`${FONTS4}/#font-synthesis-weight`}>
           This property controls whether user agents are allowed to synthesize
           bold font faces when a font family lacks bold faces.
         </Spec>
@@ -180,13 +180,13 @@ c = 19.51px`}
           The reader has settings, and the standard requires them to work.
         </p>
 
-        <Spec source="WCAG 2.2 — SC 1.4.4 Resize Text" href={`${WCAG}/#resize-text`} level="Level AA">
+        <Spec source="WCAG 2.2: SC 1.4.4 Resize Text" href={`${WCAG}/#resize-text`} level="Level AA">
           Except for captions and images of text, text can be resized without
           assistive technology up to 200 percent without loss of content or
           functionality.
         </Spec>
 
-        <Spec source="WCAG 2.2 — SC 1.4.12 Text Spacing" href={`${WCAG}/#text-spacing`} level="Level AA">
+        <Spec source="WCAG 2.2: SC 1.4.12 Text Spacing" href={`${WCAG}/#text-spacing`} level="Level AA">
           &hellip; no loss of content or functionality occurs by setting all of
           the following and by changing no other style property: Line height
           (line spacing) to at least 1.5 times the font size; Spacing following
@@ -207,7 +207,7 @@ c = 19.51px`}
           alone:
         </p>
 
-        <Spec source="CSS Fonts Module Level 4 — what font-size-adjust affects" href={`${FONTS4}/#font-size-adjust-prop`}>
+        <Spec source="CSS Fonts Module Level 4: what font-size-adjust affects" href={`${FONTS4}/#font-size-adjust-prop`}>
           It affects the size of relative units that are based on font metrics
           such as ex and ch but does not affect the size of em units.
         </Spec>

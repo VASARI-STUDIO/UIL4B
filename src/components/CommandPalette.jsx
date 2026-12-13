@@ -158,7 +158,7 @@ export default function CommandPalette({ open, onClose }) {
         className="cp-panel"
         role="dialog"
         aria-modal="true"
-        aria-label={t('cmd.placeholder') || 'Search UIL4B'}
+        aria-label={t('cmd.placeholder') || 'Search UI L4B'}
         tabIndex={-1}
         onMouseDown={e => e.stopPropagation()}
       >
@@ -177,7 +177,7 @@ export default function CommandPalette({ open, onClose }) {
             aria-autocomplete="list"
             autoComplete="off"
             spellCheck="false"
-            aria-label={t('cmd.placeholder') || 'Search UIL4B'}
+            aria-label={t('cmd.placeholder') || 'Search UI L4B'}
             placeholder={t('cmd.placeholder')}
             value={query}
             onChange={e => { setQuery(e.target.value); setHighlight(0); setMoved(false) }}

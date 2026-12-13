@@ -3,7 +3,7 @@
 // Three stacked cards (.hx-card): card 1 picks a piece (palette, type scale,
 // images, icons) and a format and copies the file; card 2 brings one of the
 // export files forward; card 3 picks one of three sample projects. The export
-// themes switch ships off, so card 2 shows the three exports the app makes today.
+// themes switch is on, so card 2 shows what the export dialog offers and its three themed documents.
 // From 1024 wide and 688 tall the cards stack: each docks 12px lower than the one
 // before and a covered card does not change. Anywhere smaller they are a plain column.
 //
@@ -206,36 +206,176 @@ test('with the clipboard denied, Copy file never says Copied', async ({ browser 
 
 // ── card 2 ─────────────────────────────────────────────────────────────────────
 
-test('card 2 lists the exports a theme offers, and the caption names the theme', async ({ browser }) => {
+test('card 2 lists the one brand-kit row and carries a caption and a note', async ({ browser }) => {
   const { ctx, page } = await open(browser)
   try {
-    // Red if exportRows or exportCopy stop following EXPORT_THEMES_LIVE, or the brand kit gets a row of its own.
-    await expect(docRows(page)).toHaveCount(3)
+    // Red if the removed export formats come back as rows, or the kit row loses its name or Free tag.
+    await expect(docRows(page)).toHaveCount(1)
     const rows = (await docRows(page).allInnerTexts()).map(squash)
-    expect(rows[0]).toMatch(/^Brand guidelines .*Free in 3 themes$/)
-    expect(rows[1]).toMatch(/^HTML brand book .*with the brand kit inside.*Pro$/)
-    expect(rows[2]).toMatch(/^UI kit .*Free in Standards$/)
-    await expect(card(page, 1).locator('.hx-cap')).toHaveText('Kerbside, a sample brand, in the Presentation theme. Set in Archivo and IBM Plex Sans.')
-    await expect(card(page, 1).locator('.hx-note')).toHaveText('Label, Swiss Field and Flyleaf are the Free themes.')
+    expect(rows[0]).toMatch(/^Brand guidelines Four kits, as PNG pages, a website or HTML Free in Toolbook$/)
+    // The copy no longer counts exports or themes: it names the kit and the kit file types.
+    const body = squash(await card(page, 1).locator('.hx-say > p').first().innerText())
+    expect(body).toMatch(/brand guidelines kit/)
+    expect(body).not.toMatch(/theme|twelve/i)
+    const caption = squash(await card(page, 1).locator('.hx-cap').innerText())
+    expect(caption.length).toBeGreaterThan(0)
+    expect(caption).not.toMatch(/theme|twelve/i)
+    await expect(card(page, 1).locator('.hx-note')).toHaveText('Toolbook is free. Foundry, Fieldwork and Daybook are Pro, and so are the other file types.')
   } finally {
     await ctx.close()
   }
 })
 
-test('picking a card 2 row brings that file forward and sends the others back', async ({ browser }) => {
+test('card 2 has one row, picked on load, with the kit book in front and no picture over it', async ({ browser }) => {
   const { ctx, page } = await open(browser)
   try {
-    // The alt text of every picture marked in front, whether it is the image or the book window around it.
-    const front = () => card(page, 1).locator('[data-front="true"]').evaluateAll((els) =>
+    const front = () => card(page, 1).locator('.hx-obj[data-front="true"]').evaluateAll((els) =>
       els.map((el) => (el.matches('img') ? el : el.querySelector('img')).alt).sort())
-    // Red if `front` stops following the picked row, or an art id no longer matches its row.
-    await docRows(page).nth(2).click()
-    await expect(docRows(page).nth(2)).toHaveAttribute('aria-pressed', 'true')
-    expect(await front()).toEqual(['The product screen page of the Kerbside UI kit'])
-    await docRows(page).nth(1).click()
-    expect(await front()).toEqual(['The Kerbside HTML brand book open at its overview'])
+    const art = card(page, 1).locator('.hx-art')
+    const book = card(page, 1).locator('.kb-view')
+    await expect(docRows(page).nth(0)).toHaveAttribute('aria-pressed', 'true')
+    await expect(art).toHaveAttribute('data-show', 'guide')
+    await expect(book).toBeVisible()
+    expect(await front()).toEqual([])
+    // Clicking the only row keeps it picked and the book on screen.
     await docRows(page).nth(0).click()
-    expect(await front()).toEqual(['Cover of the Kerbside brand guidelines', 'The signage page of the Kerbside brand guidelines, a bus shelter poster'])
+    await expect(docRows(page).nth(0)).toHaveAttribute('aria-pressed', 'true')
+    await expect(book).toBeVisible()
+  } finally {
+    await ctx.close()
+  }
+})
+
+// ── card 2: the paged kit book ─────────────────────────────────────────────────
+//
+// The first row brings forward one studio kit's guidelines (Quarterday: all 32 pages, counted from
+// FEATURED_KIT) as a page reader over a strip of thumbnails. Every page shows: no plan switch, no lock.
+// The book opens on the palette page (10).
+
+const book = (page) => card(page, 1).locator('.kb-view')
+const bookPage = (page) => book(page).locator('.kb-page')
+const strip = (page) => book(page).locator('.kb-strip')
+const thumb = (page, n) => strip(page).locator(`.kb-th[data-n="${n}"]`)
+const pageNumber = (page) => book(page).locator('.kb-pnum')
+const pageName = (page) => book(page).locator('.kb-pname')
+const planSwitch = (page) => card(page, 1).getByRole('group', { name: 'Plan', exact: true })
+const bigPage = (page) => bookPage(page).locator('img[alt]:not([alt=""])')
+const viewer = (page) => page.getByRole('dialog')
+
+test('the book opens on the palette page with every page in the strip and one stop on the current one', async ({ browser }) => {
+  const { ctx, page } = await open(browser)
+  try {
+    // Red if shotPage or the kit's page list changes, or the strip stops marking the current page.
+    await expect(pageNumber(page)).toHaveText('Page 10 of 32')
+    await expect(pageName(page)).toHaveText('Palette')
+    await expect(bigPage(page)).toHaveAttribute('src', '/home-exports/v2/quarterday/p10-l.webp')
+    await expect(bigPage(page)).toHaveAttribute('alt', 'Quarterday visual guidelines, page 10, palette')
+    await expect(strip(page).locator('.kb-th')).toHaveCount(32)
+    expect(await strip(page).locator('.kb-th').evaluateAll((els) => els.map((el) => [el.dataset.n, el.getAttribute('aria-current'), el.tabIndex].join(':')).filter((s) => !s.endsWith(':false:-1'))))
+      .toEqual(['10:true:0'])
+    await expect(thumb(page, 10)).toHaveAccessibleName('Page 10 of 32, palette')
+    // Red if a plan switch or a lock comes back (every page is open, nothing to choose), or the caption stops naming the kit and its page count.
+    await expect(planSwitch(page)).toHaveCount(0)
+    await expect(strip(page).locator('.kb-th[data-pro], .kb-lk')).toHaveCount(0)
+    await expect(book(page).locator('.kb-cap')).toHaveText('Foundry kit, sample brand Quarterday. Every page of the kit, 32 in all.')
+    await expect(card(page, 1).locator('.kb-bar .hx-fname')).toHaveText('quarterday-visual-guidelines.pdf')
+    await expect(card(page, 1).locator('.kb-bar .hx-fsize')).toHaveText('32 pages')
+  } finally {
+    await ctx.close()
+  }
+})
+
+test('the page steps with Left and Right and stops at the ends; a thumbnail click goes to its page', async ({ browser }) => {
+  const { ctx, page } = await open(browser)
+  try {
+    await bookPage(page).focus()
+    // Red if onPageKey stops stepping, or the focus leaves the page for the strip.
+    await page.keyboard.press('ArrowRight')
+    await expect(pageNumber(page)).toHaveText('Page 11 of 32')
+    await expect(pageName(page)).toHaveText('System')
+    await expect(bookPage(page)).toBeFocused()
+    await page.keyboard.press('ArrowLeft')
+    await page.keyboard.press('ArrowLeft')
+    await expect(pageNumber(page)).toHaveText('Page 9 of 32')
+    await expect(pageName(page)).toHaveText('Open tokens')
+    await expect(bigPage(page), 'the big page follows').toHaveAttribute('src', '/home-exports/v2/quarterday/p09-l.webp')
+    await expect(thumb(page, 9)).toHaveAttribute('aria-current', 'true')
+    await expect(thumb(page, 10)).toHaveAttribute('aria-current', 'false')
+    await thumb(page, 1).click()
+    await expect(pageNumber(page)).toHaveText('Page 1 of 32')
+    await page.keyboard.press('ArrowLeft')
+    await expect(pageNumber(page), 'Left on the first page stays put').toHaveText('Page 1 of 32')
+    // Red if a step skips a page (as the old Free file did): Right from the first to the last visits all 32.
+    for (let n = 2; n <= 32; n++) {
+      await page.keyboard.press('ArrowRight')
+      await expect(pageNumber(page)).toHaveText(`Page ${n} of 32`)
+    }
+    await page.keyboard.press('ArrowRight')
+    await expect(pageNumber(page), 'Right on the last page stays put').toHaveText('Page 32 of 32')
+  } finally {
+    await ctx.close()
+  }
+})
+
+test('the strip has Home, End and arrows that move focus with the page, and it scrolls to show the current page', async ({ browser }) => {
+  const { ctx, page } = await open(browser)
+  try {
+    await thumb(page, 10).focus()
+    // Red if onStripKey drops Home or End, or focus stays behind on the thumbnail it left.
+    await page.keyboard.press('Home')
+    await expect(pageNumber(page)).toHaveText('Page 1 of 32')
+    await expect(thumb(page, 1)).toBeFocused()
+    await page.keyboard.press('End')
+    await expect(pageNumber(page)).toHaveText('Page 32 of 32')
+    await expect(thumb(page, 32)).toBeFocused()
+    await page.keyboard.press('ArrowRight')
+    await expect(pageNumber(page), 'Right on the last page stays put').toHaveText('Page 32 of 32')
+    await page.keyboard.press('ArrowLeft')
+    await expect(pageNumber(page)).toHaveText('Page 31 of 32')
+    await expect(thumb(page, 31)).toBeFocused()
+    expect(await strip(page).locator('.kb-th[tabindex="0"]').evaluateAll((els) => els.map((el) => el.dataset.n)), 'one tab stop, on the current page').toEqual(['31'])
+    // The strip has scrolled to the end, and says which pages it is showing.
+    await expect(book(page).locator('.kb-range')).toHaveText(/ to 32 of 32$/)
+    await expect.poll(() => thumb(page, 31).evaluate((el) => {
+      const s = el.parentElement.getBoundingClientRect()
+      const r = el.getBoundingClientRect()
+      return r.left >= s.left - 0.5 && r.right <= s.right + 0.5
+    }), { message: 'the current thumbnail is inside the strip', timeout: 4000 }).toBe(true)
+  } finally {
+    await ctx.close()
+  }
+})
+
+test('the book\'s page opens in the viewer on the page in view, and Esc brings focus back', async ({ browser }) => {
+  const { ctx, page } = await open(browser)
+  try {
+    // Red if openAt stops starting the viewer on the page in view, or the viewer stops holding every page of the kit.
+    await bookPage(page).click()
+    await expect(viewer(page)).toBeVisible()
+    await expect(viewer(page)).toHaveAccessibleName(/^Quarterday visual guidelines, Pro/)
+    await expect(viewer(page).locator('.hsv-count')).toHaveText('10 of 32')
+    await expect(viewer(page).locator('.hsv-kind')).toHaveText('Page 10 of 32, palette')
+    expect(await page.evaluate(() => document.documentElement.style.overflow), 'the page behind is locked').toBe('hidden')
+    await page.keyboard.press('ArrowRight')
+    await expect(viewer(page).locator('.hsv-count')).toHaveText('11 of 32')
+    await page.keyboard.press('Escape')
+    await expect(viewer(page)).toHaveCount(0)
+    await expect(bookPage(page), 'focus is back on the page that opened it').toBeFocused()
+    expect(await page.evaluate(() => document.documentElement.style.overflow), 'the lock is released').toBe('')
+  } finally {
+    await ctx.close()
+  }
+})
+
+test('the showcase\'s contact sheet says it holds every page of one kit, with no plan named', async ({ browser }) => {
+  const { ctx, page } = await open(browser)
+  try {
+    const sheet = page.locator('#examples .kb-sheet')
+    // Red if the sheet's heading or sub goes back to naming a plan, or the page count stops following the kit.
+    await expect(sheet.locator('.kb-sheet-h')).toHaveText('Every page of one kit.')
+    await expect(sheet.locator('.kb-sheet-sub')).toHaveText('Foundry kit, shown with the sample brand Quarterday. All 32 pages.')
+    await expect(sheet.locator('.kb-tile')).toHaveCount(32)
+    await expect(page.locator('#examples').getByRole('group', { name: /^Plan/ }), 'no plan switch in the showcase').toHaveCount(0)
   } finally {
     await ctx.close()
   }
@@ -344,9 +484,6 @@ const sweep = (page, step = 50) => page.evaluate(async (by) => {
   }
   return [...seen]
 }, step)
-
-
-
 
 const DOCKS = {
   '1440x900': [84, 96, 108],
@@ -470,7 +607,7 @@ test('a covered card is inert and a tab stop is never behind a card', async ({ b
     })
     // Tab forward: every stop is in a card that is not inert and is not hit-tested as covered.
     const forward = []
-    for (let n = 0; n < 14; n++) {
+    for (let n = 0; n < 12; n++) {
       await page.keyboard.press('Tab')
       await page.waitForTimeout(150)
       forward.push(await behind())
@@ -478,7 +615,7 @@ test('a covered card is inert and a tab stop is never behind a card', async ({ b
     for (const stop of forward.filter(Boolean)) expect(stop).toEqual({ inertCard: false, hidden: false, onScreen: true })
     // Shift+Tab back: a docked, covered card is skipped, so no stop is ever inside an inert card. (While the last card is
     // still sliding in, the card before it is not yet inert and a stop can sit partly under it.)
-    for (let n = 0; n < 14; n++) {
+    for (let n = 0; n < 12; n++) {
       await page.keyboard.press('Shift+Tab')
       await page.waitForTimeout(150)
       expect((await behind())?.inertCard ?? false).toBe(false)
@@ -571,16 +708,32 @@ for (const width of [390, 320]) {
     try {
       // Walk the section so lazy pictures and the stuck cards are laid out.
       for (const i of [0, 1, 2]) await card(page, i).scrollIntoViewIfNeeded()
-      // Red if any row, pill or tile in the section is wider than the screen.
-      const wide = await page.evaluate(() => ({
-        page: document.documentElement.scrollWidth - window.innerWidth,
-        section: document.querySelector('#exports').scrollWidth - document.querySelector('#exports').clientWidth,
-        off: [...document.querySelectorAll('#exports button')]
-          .filter((b) => b.offsetParent)
-          .map((b) => b.getBoundingClientRect())
-          .filter((r) => r.left < -0.5 || r.right > window.innerWidth + 0.5).length,
-      }))
-      expect(wide).toEqual({ page: expect.any(Number), section: 0, off: 0 })
+      // Red if any row, pill or tile in the section is wider than the screen. The book's thumbnail strip
+      // is the one thing that scrolls sideways, inside itself: it is checked below as a strip, so its
+      // thumbnails are not counted against the screen.
+      const wide = await page.evaluate(() => {
+        const strip = document.querySelector('#exports .kb-strip')
+        const box = strip.getBoundingClientRect()
+        const inStrip = [...strip.querySelectorAll('.kb-th')].filter((t) => {
+          const r = t.getBoundingClientRect()
+          return r.left >= box.left - 0.5 && r.right <= box.right + 0.5
+        })
+        return {
+          page: document.documentElement.scrollWidth - window.innerWidth,
+          section: document.querySelector('#exports').scrollWidth - document.querySelector('#exports').clientWidth,
+          off: [...document.querySelectorAll('#exports button')]
+            .filter((b) => b.offsetParent && !b.closest('.kb-strip'))
+            .map((b) => b.getBoundingClientRect())
+            .filter((r) => r.left < -0.5 || r.right > window.innerWidth + 0.5).length,
+          stripOnScreen: box.left >= -0.5 && box.right <= window.innerWidth + 0.5,
+          stripScrolls: strip.scrollWidth > strip.clientWidth,
+          wholeThumbs: inStrip.length,
+          currentShown: inStrip.some((t) => t.getAttribute('aria-current') === 'true'),
+        }
+      })
+      expect(wide).toEqual({ page: expect.any(Number), section: 0, off: 0, stripOnScreen: true, stripScrolls: true, wholeThumbs: expect.any(Number), currentShown: true })
+      // Red if the strip stops snapping to whole thumbnails or stops following the current page.
+      expect(wide.wholeThumbs).toBeGreaterThanOrEqual(width === 320 ? 3 : 4)
       expect(wide.page).toBeLessThanOrEqual(0)
     } finally {
       await ctx.close()
@@ -602,6 +755,7 @@ test('Tab walks card 1, 2 and 3 in order, each stop shows a 2px focus ring, and 
         const s = getComputedStyle(el)
         return {
           text: el.innerText.replace(/\s+/g, ' ').trim().slice(0, 12),
+          label: el.getAttribute('aria-label') ?? el.innerText.replace(/\s+/g, ' ').trim().slice(0, 13),
           card: el.closest('.hx-card')?.dataset.card ?? null,
           ring: `${s.outlineStyle} ${s.outlineWidth} ${s.outlineColor}`,
         }
@@ -612,9 +766,15 @@ test('Tab walks card 1, 2 and 3 in order, each stop shows a 2px focus ring, and 
         await expect(fileName(page)).toHaveText('kerbside-type-scale.css')
       }
     }
-    // Four pieces, three formats and Copy file are card 1; three rows each are cards 2 and 3.
+    // Four pieces, three formats and Copy file are card 1. Card 2 is its one row, then the book: the
+    // page (one stop) and the thumbnail strip (one stop, on the current page). There is no plan switch.
+    // Card 3 is its three rows.
     expect(stops.map((s) => s.card)).toEqual(['0', '0', '0', '0', '0', '0', '0', '0', '1', '1', '1', '2', '2', '2'])
     expect(stops.slice(0, 4).map((s) => s.text)).toEqual(['Palette CSS,', 'Type scale C', 'Compressed i', 'Icons SVG'])
+    expect(stops.slice(8, 11).map((s) => s.label)).toEqual([
+      'Brand guideli',
+      'Enlarge page 10 of 32, palette', 'Page 10 of 32, palette',
+    ])
     // Red if the focus-visible rule on .hx buttons is removed or recoloured.
     for (const stop of stops) expect(stop.ring).toBe('solid 2px rgb(239, 238, 234)')
   } finally {
@@ -624,37 +784,4 @@ test('Tab walks card 1, 2 and 3 in order, each stop shows a 2px focus ring, and 
 
 // ── reduced motion ─────────────────────────────────────────────────────────────
 
-for (const reducedMotion of ['reduce', 'no-preference']) {
-  test(`card 2 file swap brings the picked picture forward without scaling or dimming the rest, motion ${reducedMotion}`, async ({ browser }) => {
-    const { ctx, page } = await open(browser, { reducedMotion })
-    try {
-      const objs = card(page, 1).locator('.hx-obj')
-      await page.evaluate(() => {
-        window.__swapRuns = 0
-        document.querySelector('#exports .hx-card[data-card="1"]').addEventListener('transitionrun', (e) => {
-          if (e.target.classList.contains('hx-obj')) window.__swapRuns += 1
-        })
-      })
-      await docRows(page).nth(2).click()
-      await expect(docRows(page).nth(2)).toHaveAttribute('aria-pressed', 'true')
-      await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))))
-      const pile = await objs.evaluateAll((els) => els.map((el) => {
-        const s = getComputedStyle(el)
-        const m = s.transform === 'none' ? [1, 0] : s.transform.slice(s.transform.indexOf('(') + 1).split(',').map(parseFloat)
-        return { front: el.dataset.front, display: s.display, scale: Math.hypot(m[0], m[1]), filter: s.filter, opacity: s.opacity }
-      }))
-      const shown = pile.filter((o) => o.display !== 'none')
-      expect(shown.some((o) => o.front === 'true')).toBe(true)
-      // Red if a scale(.96), brightness or saturate comes back on the pictures behind the picked one.
-      for (const o of shown) {
-        expect(o.scale).toBeCloseTo(1, 3)
-        expect(o.filter).toBe('none')
-        expect(o.opacity).toBe('1')
-      }
-      expect(await page.evaluate(() => window.__swapRuns)).toBe(0)
-    } finally {
-      await ctx.close()
-    }
-  })
-}
-
+// The card 2 file-swap fade test went with the removed export rows: with one row there is nothing to swap.

@@ -67,7 +67,10 @@ export function applyGlyphData(pack, names, data, stores) {
     stores.body.set(key, found.icon.body)
     const w = found.icon.width || defW
     const h = found.icon.height || defH
-    if (w !== 24 || h !== 24) stores.box.set(key, { w, h })
+    // Iconify's left/top move the drawing's origin; dropping them shifts offset art.
+    const left = found.icon.left ?? data.left ?? 0
+    const top = found.icon.top ?? data.top ?? 0
+    if (w !== 24 || h !== 24 || left || top) stores.box.set(key, { w, h, left, top })
   }
   return true
 }

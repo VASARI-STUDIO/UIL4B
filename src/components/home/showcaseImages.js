@@ -37,7 +37,6 @@ export const DEFAULT_KIND_ID = 'guide-palette'
 // Pixel sizes of the encoded files: [width, height].
 const SIZES = Object.freeze({
   '01-presentation': { thumb: [1067, 600], large: [1778, 1000] },
-  '02-poster': { thumb: [1067, 600], large: [1778, 1000] },
   '03-broadsheet': { thumb: [1067, 600], large: [1778, 1000] },
   '04-standards': { thumb: [850, 600], large: [1416, 1000] },
   '05-specimen': { thumb: [424, 600], large: [706, 1000] },

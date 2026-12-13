@@ -69,7 +69,7 @@ async function openLearn(page, size) {
   if (size.touch) await trigger.tap()
   else await trigger.click()
   await expect(page.locator('#pnav-mega')).toBeVisible()
-  await expect(page.locator('#pnav-mega .pnav-tool').first()).toBeVisible()
+  await expect(page.locator('#pnav-mega .mx-row').first()).toBeVisible()
   // The panel's own entrance finishes before anything is read from it.
   await page.waitForTimeout(450)
 }
@@ -89,7 +89,7 @@ test.describe('Learn suggested guide', () => {
       await expect(link).toHaveAttribute('href', '/learn/colour-contrast')
       // One route, one name: the suggestion uses the title the list row shows.
       await expect(link.locator('.pnav-reco-name')).toHaveText(guide('colour-contrast').title)
-      await expect(page.locator('#pnav-mega a.pnav-tool[href="/learn/colour-contrast"]')).toContainText(guide('colour-contrast').title)
+      await expect(page.locator('#pnav-mega a.mx-row[href="/learn/colour-contrast"]')).toContainText(guide('colour-contrast').title)
       // A flat row on the pane: no border or fill of its own around the link.
       const border = await link.evaluate((el) => getComputedStyle(el).borderTopWidth)
       expect(border, 'the link row is not a bordered card').toBe('0px')
@@ -119,13 +119,15 @@ test.describe('Learn suggested guide', () => {
     })
   }
 
-  test('its target is a full 36px control row and the pane adds no sideways scroll, 768', async ({ browser }) => {
-    // At 768 the menu is the desktop panel, whose rows are the 36px control height;
-    // the 44px target is the phone sheet's, pinned by the 390 case below.
+  test('at 768 the menu is a drawer with no suggested-guide row and no sideways scroll', async ({ browser }) => {
+    // The Index and stage menu made 768 a right-hand drawer (the phone sheet), which carries no suggestion
+    // (SPEC.md:93, :94); this used to pin a 36px suggestion row in the desktop panel.
     const { ctx, page } = await openPage(browser, TABLET, 'light', '/discover', ['palette'])
-    await openLearn(page, TABLET)
-    const box = await page.locator('#pnav-mega a.pnav-reco-link').boundingBox()
-    expect(box.height).toBeGreaterThanOrEqual(36)
+    await page.locator('.pnav-mobile').tap()
+    await expect(page.locator('.pnav-sheet')).toBeVisible()
+    await page.locator('.pnav-acc-trigger', { hasText: 'Learn' }).tap()
+    await expect(page.locator('.pnav-sheet a.mx-sh-row').first()).toBeVisible()
+    await expect(page.locator('.pnav-sheet a.pnav-reco-link')).toHaveCount(0)
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
     expect(overflow, 'the pane adds no sideways scroll').toBeLessThanOrEqual(1)
     await shot(page, 'learn-reco-768-light')
@@ -157,7 +159,8 @@ test.describe('Learn suggested guide', () => {
     const order = await page.evaluate(() => {
       const items = [...document.querySelectorAll('#pnav-mega [data-pnav-menuitem]')]
       const reco = items.findIndex((el) => el.classList.contains('pnav-reco-link'))
-      const cta = items.findIndex((el) => el.classList.contains('pnav-editorial-cta'))
+      // The panel's foot link ("See all guides") replaced the Open Learn button.
+      const cta = items.findIndex((el) => el.closest('.mx-foot'))
       return { reco, cta }
     })
     expect(order.reco, 'the suggestion is in the menu\'s keyboard ring').toBeGreaterThan(-1)
@@ -165,17 +168,14 @@ test.describe('Learn suggested guide', () => {
     await ctx.close()
   })
 
-  test('the phone sheet\'s Learn panel carries it too, 390', async ({ browser }) => {
+  test('the phone sheet\'s Learn panel lists the guides and carries no suggestion, 390', async ({ browser }) => {
+    // The phone recommendation was dropped with the Index and stage menu (SPEC.md:94).
     const { ctx, page } = await openPage(browser, PHONE, 'light', '/projects', ['palette'])
     await page.locator('.pnav-mobile').tap()
     await expect(page.locator('.pnav-sheet')).toBeVisible()
     await page.locator('.pnav-acc-trigger', { hasText: 'Learn' }).tap()
-    const link = page.locator('.pnav-sheet a.pnav-reco-link')
-    await expect(link).toHaveAttribute('href', '/learn/brand-colour')
-    const box = await link.boundingBox()
-    expect(box.height).toBeGreaterThanOrEqual(44)
-    expect(box.x).toBeGreaterThanOrEqual(0)
-    expect(box.x + box.width).toBeLessThanOrEqual(PHONE.width)
+    await expect(page.locator('.pnav-sheet a.mx-sh-row[href="/learn/brand-colour"]')).toBeVisible()
+    await expect(page.locator('.pnav-sheet a.pnav-reco-link')).toHaveCount(0)
     await shot(page, 'sheet-learn-reco-390-light')
     await ctx.close()
   })

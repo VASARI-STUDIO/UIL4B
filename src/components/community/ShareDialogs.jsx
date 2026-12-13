@@ -1,4 +1,4 @@
-import { useId, useMemo, useRef, useState } from 'react'
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import Dialog from '../overlay/Dialog'
 import IconSubmissionPreview from '../discover/IconSubmissionPreview'
@@ -9,6 +9,7 @@ import { ICON_ACCEPT_ATTR, ICON_ACCEPT_LABEL, ICON_MAX_LABEL, normaliseIconSvg }
 
 const CATEGORIES = COMMUNITY_CATEGORIES.filter((c) => c !== 'All')
 const NOTE = 'Submissions are saved to your account and queued for review, so they follow you across devices.'
+const ITEM_NOTE = 'Saved to your account and queued for review. The Community page does not show designs or icons yet, so yours stays on your profile.'
 const IMAGE_ACCEPT = 'image/jpeg,image/png,image/webp'
 const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp']
 const IMAGE_MAX = 5 * 1024 * 1024
@@ -194,9 +195,9 @@ function LinkStep({ hub, onSent }) {
           <input id={`${uid}-a`} className="cm-input" value={form.author} maxLength={40} onChange={set('author')} />
         </Field>
       </div>
-      <p className="cm-note">{NOTE}</p>
+      <p className="cm-note">{ITEM_NOTE}</p>
       <Footer back="Back" onBack={() => hub.setOpen('pick')}>
-        <button type="button" className="cm-btn cm-btn-ink" disabled={busy} onClick={send}>{busy ? 'Sending…' : 'Submit design'}</button>
+        <button type="button" className="cm-btn cm-btn-ink" disabled={busy} onClick={send}>{busy ? 'Sending…' : 'Send for review'}</button>
       </Footer>
     </>
   )
@@ -261,9 +262,9 @@ function IconStep({ hub, onSent }) {
           aria-describedby={errors.svg || (checked && checked.error) ? `${uid}-s-e` : `${uid}-s-h`} onChange={(e) => { setMarkup(e.target.value); setErrors((x) => ({ ...x, svg: '' })) }} />
       </Field>
       {preview && <div className="cm-icon-pv"><IconSubmissionPreview svg={preview} name={name || 'Your icon'} size={64} /></div>}
-      <p className="cm-note">{NOTE}</p>
+      <p className="cm-note">{ITEM_NOTE}</p>
       <Footer back="Back" onBack={() => hub.setOpen('pick')}>
-        <button type="button" className="cm-btn cm-btn-ink" disabled={busy} onClick={send}>{busy ? 'Sending…' : 'Submit icon'}</button>
+        <button type="button" className="cm-btn cm-btn-ink" disabled={busy} onClick={send}>{busy ? 'Sending…' : 'Send for review'}</button>
       </Footer>
     </>
   )
@@ -384,10 +385,22 @@ function UploadStep({ hub, onSent }) {
   )
 }
 
+// The confirmation's buttons land where "Send for review" was, so the second
+// click of a double-click would close it unread. They arm a moment after the
+// step opens, fading in as they do, and ignore any activation before then.
+const ARM_MS = 380
+
 function SentStep({ hub, kind }) {
   const navigate = useNavigate()
   const image = kind === 'image'
-  const toProfile = () => { hub.setOpen(null); navigate(`/u/${hub.ownHandle}#your-submissions`) }
+  const [armed, setArmed] = useState(false)
+  useEffect(() => {
+    const t = setTimeout(() => setArmed(true), ARM_MS)
+    return () => clearTimeout(t)
+  }, [])
+  const toProfile = () => { if (!armed) return; hub.setOpen(null); navigate(`/u/${hub.ownHandle}#your-submissions`) }
+  const done = () => { if (armed) hub.setOpen(null) }
+  const arming = armed ? undefined : 'true'
   return (
     <>
       <p className="cm-note cm-note-lead">
@@ -396,15 +409,15 @@ function SentStep({ hub, kind }) {
           : 'It shows on your profile as Pending review. You can withdraw it at any time.'}
       </p>
       <Footer>
-        <button type="button" className="cm-btn cm-btn-tonal" onClick={toProfile}>See your profile</button>
-        <button type="button" className="cm-btn cm-btn-ink" onClick={() => hub.setOpen(null)}>Done</button>
+        <button type="button" className="cm-btn cm-btn-tonal cm-btn-arm" aria-disabled={arming} onClick={toProfile}>See your profile</button>
+        <button type="button" className="cm-btn cm-btn-ink cm-btn-arm" aria-disabled={arming} onClick={done}>Done</button>
       </Footer>
     </>
   )
 }
 
 const TITLES = {
-  pick: 'Share your work', project: 'Share a project', link: 'Submit a design', icon: 'Submit an icon',
+  pick: 'Share your work', project: 'Share a project', link: 'Send a design for review', icon: 'Send an icon for review',
   upload: 'Upload inspiration',
 }
 

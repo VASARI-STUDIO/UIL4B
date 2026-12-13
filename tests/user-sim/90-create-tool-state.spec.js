@@ -304,18 +304,18 @@ test.describe('/create/gradient · the chosen gradient type reaches the tree', (
     expect(group, 'no gradient type group was found, so nothing below is being measured').toHaveLength(1)
     expect(`${group[0].role}("${group[0].name}")`).toBe('group("Gradient type")')
 
-    for (const want of ['Radial', 'Conic', 'Linear']) {
+    for (const want of ['Radial', 'Conic', 'Mesh', 'Linear']) {
       await page.locator('[aria-label="Gradient type"] .tl-pill', { hasText: want }).click()
 
       const painted = await page.locator('[aria-label="Gradient type"] .tl-pill.is-on').innerText()
       expect(painted.trim(), 'the click did not move the painted state').toBe(want)
 
       const rows = await axRows(page, '[aria-label="Gradient type"] .tl-pill')
-      // POSITIVE CONTROL: three buttons, or the loop below is asserting over
+      // POSITIVE CONTROL: four buttons, or the loop below is asserting over
       // an empty list and passing for it.
-      expect(rows, 'the gradient type group did not render three buttons').toHaveLength(3)
+      expect(rows, 'the gradient type group did not render four buttons').toHaveLength(4)
       expect(rows.map((r) => `${r.name} ${stateOf(r)}`)).toEqual(
-        ['Linear', 'Radial', 'Conic'].map((t) => `${t} ${t === want ? 'pressed=true' : 'none'}`),
+        ['Linear', 'Radial', 'Conic', 'Mesh'].map((t) => `${t} ${t === want ? 'pressed=true' : 'none'}`),
       )
     }
   })
@@ -422,6 +422,10 @@ test.describe('the catalogue tools name the thing they are for', () => {
       'main',
       'navigation("Type tools")',
       'region("84 families, most popular first")',
+      // The About block under every tool (44ce30a69): two labelled sections and a nav.
+      'region("About the Font Gallery")',
+      'region("Questions")',
+      'navigation("Keep going")',
     ])
 
     // AND IT SURVIVES THE EMPTY STATE. A section wrapped around only the
@@ -436,6 +440,9 @@ test.describe('the catalogue tools name the thing they are for', () => {
       'main',
       'navigation("Type tools")',
       'region("0 families match “zzzzqqq”, most popular first")',
+      'region("About the Font Gallery")',
+      'region("Questions")',
+      'navigation("Keep going")',
     ])
   })
 
@@ -465,6 +472,10 @@ test.describe('the catalogue tools name the thing they are for', () => {
       'navigation("Primary")',
       'main',
       'region("Showing all 1655 emojis")',
+      // The About block under every tool (44ce30a69): two labelled sections and a nav.
+      'region("About the Emoji Library")',
+      'region("Questions")',
+      'navigation("Keep going")',
       'contentinfo',
       'navigation("Footer")',
     ])
@@ -477,6 +488,9 @@ test.describe('the catalogue tools name the thing they are for', () => {
       'navigation("Primary")',
       'main',
       'region("0 emojis for zzzzqqq")',
+      'region("About the Emoji Library")',
+      'region("Questions")',
+      'navigation("Keep going")',
       'contentinfo',
       'navigation("Footer")',
     ])

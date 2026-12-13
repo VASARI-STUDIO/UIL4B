@@ -146,7 +146,13 @@ const ADDED_SELECTORS = {
     '.cm-selects', '.cm-select', '.cm-seg', '.cm-grid', '.cm-tile', '.cm-frame', '.cm-frame-link', '.cm-tile-meta',
     '.cm-tile-title', '.cm-discs', '.cm-disc', '.cm-heart', '.cm-more', '.cm-maker-link', '.cm-sample'],
   '/create/palette': ['.tl-dock'],
-  '/create/semantic-color': ['.tl-dock'],
+  // The rebuilt page (PR 1193): lead, Start from and Base step, the stage with its bar and frame, the role
+  // rail's blocks and measured chips, and the contrast table. The old ramp, cell and bundle classes are gone.
+  '/create/semantic-color': ['.tl-dock', '.stc-page', '.stc-lead', '.stc-controls', '.stc-pill', '.stc-start', '.stc-base', '.stc-label',
+    '.stc-main', '.stc-stage', '.stc-stagewrap', '.stc-bar', '.stc-seg', '.stc-seg-btn', '.stc-frames', '.stc-frame', '.stc-fig',
+    '.stc-rail', '.stc-rail-top', '.stc-h2', '.stc-linkbtn', '.stc-rb', '.stc-rb-head', '.stc-rb-id', '.stc-rb-name', '.stc-rb-hex',
+    '.stc-rb-row', '.stc-rb-toggle', '.stc-status', '.stc-well', '.stc-hex', '.stc-icon-btn', '.stc-hues', '.stc-hue', '.stc-chips-list',
+    '.stc-chip', '.stc-chip-name', '.stc-chip-ratio', '.stc-pairs', '.stc-dock'],
   '/create/gradient': ['.tl-dock'],
   '/create/tint': ['.tl-dock'],
   '/create/contrast': ['.tl-dock'],

@@ -58,10 +58,10 @@ const ROUTES = [
 const DRAWN = {
   'pnav-search-field': { phone: [44, 44], wide: [null, 36] },
   'pnav-export': { phone: [44, 44], wide: (w) => (w < 900 ? [36, 36] : [null, 36]) },
-  'pnav-mobile': { phone: [44, 44] },
+  'pnav-mobile': { phone: [44, 44], wide: [44, 44] },
   'pnav-avatar-btn': { phone: [44, 44], wide: [36, 36] },
   'pnav-theme': { wide: [36, 36] },
-  'pnav-trigger': { wide: [null, 36] },
+  'pnav-trigger': { wide: [null, 44] }, // min-height:44px; its ::after is the 2px underline now
   'pnav-upgrade': { wide: [null, 36] },
   'pnav-logo': { phone: [114.7, 36], wide: [null, 36] },
   'spnav-icon': { phone: [44, 44] },
@@ -103,8 +103,9 @@ function collectControls() {
     // The ::after rectangle, from its computed size and the translation its transform
     // resolves to. It is positioned from the centre of the control's padding box.
     const after = getComputedStyle(el, '::after')
+    // A trigger's ::after is its 2px underline, drawn inside a box already 44 tall, not a hit area.
     let ring = null
-    if (after.content !== 'none' && after.content !== 'normal' && after.display !== 'none' && after.position === 'absolute') {
+    if (!el.classList.contains('pnav-trigger') && after.content !== 'normal' && after.display !== 'none' && after.position === 'absolute') {
       const m = new DOMMatrixReadOnly(after.transform === 'none' ? undefined : after.transform)
       const w = parseFloat(after.width)
       const h = parseFloat(after.height)
@@ -214,7 +215,7 @@ for (const route of ROUTES) {
 
         // POSITIVE CONTROL: the header showed the controls this width is meant to show,
         // so "every control" is not an empty list.
-        const phoneLayout = size.width < 768
+        const phoneLayout = size.width < 768 || (size.width < 900 && route.slug !== 'home') // the app bar swaps its links for the menu button below 900; the home bar does not
         const present = new Set(controls.flatMap((c) => c.classes))
         const wanted = phoneLayout ? route.phone : route.wide
         expect(wanted.filter((cls) => !present.has(cls)), `controls missing from the header: found ${[...present].join(', ')}`).toEqual([])

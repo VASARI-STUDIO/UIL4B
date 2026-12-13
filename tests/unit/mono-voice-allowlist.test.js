@@ -71,9 +71,13 @@ const ALLOWED = {
   'deferred/library.css': {
     '.ig-attrib code': 'code',
     '.pl-modal-prompt pre': 'ask',
+    '.lib-surface :is(.ig,.ig-free-row) .ic .ic-copy-key': 'kbd', // the C shortcut hint on a focused icon tile
   },
-  'deferred/menu-moments.css': {
-    '.pnav-menu[data-faces~="mono"] .pnav-tool[data-moment="font-pair"][data-live] .w2': 'glyph',
+  // the menu stage's output readouts: palette hex values, ramp and scale labels, a CSS snippet.
+  // --mx-mono is the stage's alias of --mono, declared on these two roots.
+  'menu-stage.css': {
+    '.mx-panel': 'hex',
+    '.mx-sheet': 'hex',
   },
   'deferred/overlay.css': {
     '.cp-kbd': 'kbd',
@@ -104,7 +108,6 @@ const ALLOWED = {
     '.pnav-prev-foot': 'kit',
     '.pnav-prev-meta': 'kit',
     '.pnav-search-kbd': 'kbd',
-    '.storage-table .storage-key': 'token',
     '.tint-info .hex': 'hex',
     '.ui-pro-proof-cap code': 'code',
     '.ui-pro-rail-seed': 'hex',
@@ -134,7 +137,6 @@ const ALLOWED = {
     '.blib-page .blib-pre': 'code',
   },
   'pages/checkout.css': {
-    '.ck .ck-nokey code': 'code',
     '.ck-ref code': 'token',
   },
   'pages/community.css': {
@@ -216,6 +218,10 @@ const ALLOWED = {
     '.ht-pal-hex': 'value',
     '.ht-val': 'value',
   },
+  // The style specimen sets each variant's icon name (heart-thin) in mono, like a code identifier.
+  'pages/icon-style-specimen.css': {
+    '.iss-name': 'code',
+  },
   // The icon editor sets code in mono: the pasted SVG markup, inline <code>, the SVG code box and
   // the colour picker's hex field and the hex shown in the colour row. Its figures (.ied-num, the
   // stroke and size number fields) are not listed: a plain figure takes var(--font).
@@ -255,6 +261,7 @@ const ALLOWED = {
   },
   'pages/legal.css': {
     '.lgl .lgl-p .storage-key': 'token',
+    '.storage-table .storage-key': 'token',
   },
   'pages/palette-builder.css': {
     '.plb .plb-hex': 'hex',
@@ -296,9 +303,11 @@ const ALLOWED = {
     '.ob-rail-l': 'value',
   },
   'pages/semantic-color.css': {
-    '.stc .stc-fam-token': 'token',
-    '.stc .stc-hue-hex': 'hex',
-    '.stc .stc-lead code': 'code',
+    '.stc code': 'code',
+    '.stc-menu-note code': 'code',
+    '.stc .stc-rb-hex': 'hex',
+    '.stc .stc-hex': 'hex',
+    '.stc .sc-key span': 'hex',
   },
   'pages/seo-inspector.css': {
     '.seo-page .seo-tags-code': 'code',
@@ -309,23 +318,6 @@ const ALLOWED = {
   },
   'pages/spectrum-chrome.css': {
     '.spnav-search kbd': 'kbd',
-  },
-  'pages/spectrum-mobile.css': {
-    '.spm .spm-ic-fmt': 'debt',
-    '.spm .spm-pb-add': 'debt',
-    '.spm .spm-pb-adjlabel': 'debt',
-    '.spm .spm-pb-hex': 'hex',
-    '.spm .spm-pb-role': 'debt',
-    '.spm .spm-pb-rowhex': 'hex',
-    '.spm .spm-pb-slabel': 'debt',
-    '.spm .spm-pb-sval': 'debt',
-    '.spm .spm-pb-syslabel': 'debt',
-    '.spm .spm-pb-tools': 'debt',
-    '.spm .spm-pj-eyebrow': 'debt',
-    '.spm .spm-pj-size': 'debt',
-    '.spm .spm-pj-type': 'debt',
-    '.spm .spm-round--me': 'debt',
-    '.spm .spm-status': 'debt',
   },
   'pages/spectrum-tools.css': {
     '.spt .spt-art .spt-alt-l': 'code',

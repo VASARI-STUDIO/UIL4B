@@ -38,6 +38,10 @@
 .cm-btn:active { transform: scale(.97); }
 .cm-btn:disabled { cursor: default; opacity: .5; }
 .cm-btn:disabled:active { transform: none; }
+/* The sent step's buttons, fading in as they arm (ShareDialogs.jsx SentStep). */
+.cm-btn-arm { transition: background-color 150ms ease, transform 120ms var(--v3-ease), opacity 200ms ease; }
+.cm-btn-arm[aria-disabled="true"] { opacity: .4; cursor: default; }
+.cm-btn-arm[aria-disabled="true"]:active { transform: none; }
 .cm-btn-ink { background: var(--v3-ink); color: var(--v3-on-ink); }
 .cm-btn-tonal { background: var(--v3-l2); color: var(--v3-ink); }
 .cm-btn-line { background: transparent; color: var(--v3-ink); box-shadow: inset 0 0 0 1px var(--v3-hair); }
@@ -133,7 +137,7 @@
   transition: background-color 150ms ease, transform 120ms var(--v3-ease);
 }
 .cm-disc:active, .cm-more:active { transform: scale(.97); }
-.cm-disc::before { content: ""; position: absolute; inset: -6px; }
+.cm-disc::before, .cm-more::before { content: ""; position: absolute; inset: -6px; }
 .cm-heart[aria-pressed="true"] { background: var(--v3-ink); color: var(--v3-on-ink); }
 .cm-tile-title {
   margin-top: 12px; overflow: hidden; font-size: 16px; font-weight: 500; line-height: 1.35;
@@ -159,7 +163,7 @@
 .cm-empty { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 96px 0 64px; text-align: center; }
 .cm-empty-left { align-items: flex-start; padding: 32px 0 0; text-align: left; }
 .cm-empty-page { padding-top: 120px; }
-.cm-empty-h { font-size: 24px; font-weight: 600; line-height: 1.2; letter-spacing: -.02em; text-wrap: balance; }
+.cm-empty-h { max-width: 100%; font-size: 24px; font-weight: 600; line-height: 1.2; letter-spacing: -.02em; text-wrap: balance; overflow-wrap: anywhere; }
 .cm-empty-t { max-width: 46ch; font-size: 16px; line-height: 1.55; color: var(--v3-sec); text-wrap: pretty; }
 .cm-empty > .cm-btn, .cm-row { margin-top: 12px; }
 .cm-row { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -342,7 +346,7 @@
   .cm-tile-title { font-size: 14px; }
   .cm-tile-meta { font-size: 12px; }
   .cm-heart { display: none; }
-  .cm-disc::before { inset: -6px; }
+  .cm-disc::before, .cm-more::before { inset: -6px; }
   .cm-empty { padding: 64px 0 48px; }
   .cm-close { flex-direction: column; align-items: stretch; margin-top: 64px; padding: 24px 20px; }
   .cm-close p { font-size: 20px; }

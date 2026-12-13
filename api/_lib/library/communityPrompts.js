@@ -56,7 +56,7 @@ Sections
 Motion: on load the pipes draw in by stroke-dashoffset (waste, then cold, hot and gas) and the hotspots pop in; the drip falls continuously; the panel content lifts in when it changes. Everything is authored in its finished state and the animations only run inside prefers-reduced-motion: no-preference, so reduced motion shows the drawn house with one drop mid-fall. No photographs, testimonials, stock icons or external images.`,
     tags: 'business, local, plumbing, one-page',
     img: '',
-    author: 'UIL4B Team',
+    author: 'UI L4B Team',
     saves: 203,
   },
   {
@@ -86,7 +86,7 @@ Motion
 Under prefers-reduced-motion nothing pins or travels sideways, the moon stays in the window, the quote is fully shown, and every section is an ordinary finished document. No photographs, external images or fonts, third-party embeds, or invented reviews.`,
     tags: 'restaurant, menu, booking, elegant',
     img: '',
-    author: 'UIL4B Team',
+    author: 'UI L4B Team',
     saves: 178,
   },
   {
@@ -111,7 +111,7 @@ Motion, eased with cubic-bezier(0.16,1,0.3,1): the chart line draws in when a KP
 Under prefers-reduced-motion nothing moves: the chart is drawn, the feed is full and Pause is hidden. Label the data as sample data for a fictional store. At 390px the sidebar collapses and the table drops secondary columns.`,
     tags: 'dashboard, dark, analytics, ui',
     img: '',
-    author: 'UIL4B Team',
+    author: 'UI L4B Team',
     saves: 215,
   },
   {
@@ -141,7 +141,7 @@ Motion and behaviour
 No testimonials, client logos, awards or invented quotes. The copy says what she does and how she works, and nothing it could not prove.`,
     tags: 'portfolio, freelancer, minimal, creative',
     img: '',
-    author: 'UIL4B Team',
+    author: 'UI L4B Team',
     saves: 156,
   },
   {
@@ -168,7 +168,7 @@ Sections
 Motion: on load the plan plays once, week 1 to 12 at about three weeks a second, plates sliding on and off the sleeves, and then the slider is the reader's; touching it stops the playback. Under prefers-reduced-motion it starts at week 12 with no sliding. No photographs, testimonials, before-and-after pictures, star ratings, countdown timers or invented client counts.`,
     tags: 'fitness, landing, trainer, conversion',
     img: '',
-    author: 'UIL4B Team',
+    author: 'UI L4B Team',
     saves: 134,
   },
   {
@@ -195,7 +195,7 @@ Page
 Motion: on load the slider travels once from one job to 120; prices roll over 500 ms when the period changes; the badge fades between plans. Under prefers-reduced-motion all of it jumps straight to the right values.`,
     tags: 'pricing, saas, component, cards',
     img: '',
-    author: 'UIL4B Team',
+    author: 'UI L4B Team',
     saves: 119,
   },
   {
@@ -228,7 +228,7 @@ The rest of the page
 No photographs, stock illustrations, invented reviews or "just listed" urgency. Under prefers-reduced-motion the sheets do not page through on their own and switch without the fade.`,
     tags: 'real-estate, listing, property, business',
     img: '',
-    author: 'UIL4B Team',
+    author: 'UI L4B Team',
     saves: 98,
   },
   {
@@ -253,7 +253,7 @@ Motion, eased with cubic-bezier(0.16,1,0.3,1): the mark draws on with stroke-das
 Under prefers-reduced-motion everything is drawn and in place: no draw-on, no loops, six stamps on the card. Write real content throughout: address, hours, the owner's name and a contact on a reserved example domain. No external images or fonts.`,
     tags: 'branding, coffee, identity, warm',
     img: '',
-    author: 'UIL4B Team',
+    author: 'UI L4B Team',
     saves: 87,
   },
   {
@@ -285,7 +285,7 @@ Below
 No reviews, ratings, sale prices or urgency. Every control has a visible label, a hover state and a focus ring, and under prefers-reduced-motion the views switch instantly and the initials appear without knitting in.`,
     tags: 'ecommerce, product, fashion, knitwear',
     img: '',
-    author: 'UIL4B Team',
+    author: 'UI L4B Team',
     saves: 176,
   },
   {
@@ -316,7 +316,7 @@ Below: "The whole flow", four smaller phones in a row (two columns on phones) wi
 Under prefers-reduced-motion there is no autoplay, and the push becomes a 200 ms cross-fade. Draw everything in CSS and SVG: no photographs, mockup images or icon fonts.`,
     tags: 'mobile, onboarding, app, ux',
     img: '',
-    author: 'UIL4B Team',
+    author: 'UI L4B Team',
     saves: 92,
   },
   {
@@ -342,7 +342,7 @@ Technique: CSS scroll-driven animations (animation-timeline: view() and named vi
 Under prefers-reduced-motion the crane is still, nothing pins, the tower shows its finished state with the final readout, the projects are an ordinary list, and every number is final in the markup.`,
     tags: 'construction, business, corporate, professional',
     img: '',
-    author: 'UIL4B Team',
+    author: 'UI L4B Team',
     saves: 67,
   },
   {
@@ -367,7 +367,7 @@ Layout
 Under prefers-reduced-motion the lab changes without transitions. Nothing on the page competes with the text: no photographs, no share bars, no pop-ups.`,
     tags: 'blog, editorial, typography, content',
     img: '',
-    author: 'UIL4B Team',
+    author: 'UI L4B Team',
     saves: 109,
   },
   {
@@ -404,7 +404,7 @@ Performance and fallbacks: an inline SVG drawing of the deck holds the compositi
 Under prefers-reduced-motion the section is not pinned, the deck is still in a three-quarter view with the needle already down, the readout says DOWN, and all copy shows at once. No photographs, external images or fonts, or invented reviews.`,
     tags: '3d, hero, animation, threejs, motion',
     img: '',
-    author: 'UIL4B Team',
+    author: 'UI L4B Team',
     saves: 245,
   },
   {
@@ -436,7 +436,7 @@ Performance: load three.js after first paint behind a CSS still of the same drop
 Under prefers-reduced-motion render one composed frame of the heart note, keep the note buttons working (each click redraws one still frame), and show all copy at once. No photographs, external images or fonts.`,
     tags: '3d, blob, shader, glsl, motion, hero',
     img: '',
-    author: 'UIL4B Team',
+    author: 'UI L4B Team',
     saves: 198,
   },
   {
@@ -462,7 +462,7 @@ The specimen below
 Under prefers-reduced-motion nothing pins or scatters: freeze at p = 0.42, the deepest and most tipped frame, with the caption shown. Phones get the same sequence in a 220vh section with a smaller wordmark. No photographs or external fonts.`,
     tags: '3d, text, scroll, animation, motion, hero',
     img: '',
-    author: 'UIL4B Team',
+    author: 'UI L4B Team',
     saves: 167,
   },
   {
@@ -488,7 +488,7 @@ Performance: load three.js after first paint, cap device pixel ratio at 1.75 (1.
 Under prefers-reduced-motion render exactly one composed frame with a ring mid-flight beside the headline, attach no pointer handlers, and show all copy at once. On phones the field sits above the headline and the specs become two columns; in a short 640 x 400 frame drop the lede and show two specs.`,
     tags: '3d, particles, interactive, wave, motion, hero',
     img: '',
-    author: 'UIL4B Team',
+    author: 'UI L4B Team',
     saves: 312,
   },
   {
@@ -519,7 +519,7 @@ The ring
 Under prefers-reduced-motion there is no auto-turn, no easing and no chromatrope spin: the ring rests with the Moon square-on, and the buttons jump straight to each slide. Phones stack the copy above a smaller ring. No photographs, stock images or glassmorphism panels.`,
     tags: '3d, carousel, glass, interactive, motion, hero',
     img: '',
-    author: 'UIL4B Team',
+    author: 'UI L4B Team',
     saves: 189,
   },
   {
@@ -563,7 +563,7 @@ Then show three of them in context, because a loader is only correct in the layo
 The rule that decides whether this set is any good: author every specimen at its rest frame — the staggered dots at their three scales, the spinner as a three-quarter arc, the shimmer band parked over the block, the ring at its filled value, the bars at their three opacities — and add the motion inside \`@media (prefers-reduced-motion: no-preference)\`. Then switching motion off leaves five still, deliberate loaders rather than five empty boxes. A loading state that disappears for anyone with motion reduced is worse than no loading state at all.`,
     tags: 'animation, lottie, loading, micro, motion',
     img: '',
-    author: 'UIL4B Team',
+    author: 'UI L4B Team',
     saves: 256,
   },
   {
@@ -596,7 +596,7 @@ Transitions (one per chapter, and the close)
 Phones: the drawing sticks to the top of the screen above the chapters, which scroll beneath it. Under prefers-reduced-motion nothing is hidden or sticky, the drawing stays finished with its dimensions shown, and a one-line note says the motion is reduced.`,
     tags: 'scroll, animation, gsap, transitions, motion',
     img: '',
-    author: 'UIL4B Team',
+    author: 'UI L4B Team',
     saves: 174,
   },
   {
@@ -654,7 +654,7 @@ Rules
 \`\`\``,
     tags: 'css, gallery, hover, animation, no-js',
     img: '',
-    author: 'UIL4B Team',
+    author: 'UI L4B Team',
     saves: 287,
   },
 ]

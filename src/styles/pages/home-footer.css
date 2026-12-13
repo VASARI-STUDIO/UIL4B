@@ -23,7 +23,7 @@
 }
 .hm-close-in {
   box-sizing: content-box;
-  max-width: 1336px;
+  max-width: calc(1336px * var(--ws, 1));
   margin: 0 auto;
   padding: 0 max(var(--gutter-x), env(safe-area-inset-right, 0px)) 0 max(var(--gutter-x), env(safe-area-inset-left, 0px));
   text-align: center;
@@ -33,7 +33,7 @@
   max-width: 16ch;
   font-family: inherit;
   font-weight: 600;
-  font-size: clamp(44px, 5.28vw, 76px);
+  font-size:clamp(44px,5.28vw,calc(76px * var(--ws-t,1)));
   line-height: 1;
   letter-spacing: -.045em;
   text-wrap: balance;
@@ -41,7 +41,7 @@
 .hm-close p {
   margin: 24px auto 0;
   max-width: 46ch;
-  font-size: 18px;
+  font-size:calc(18px * var(--ws-t,1));
   line-height: 1.6;
   color: rgba(239, 238, 234, .82);
 }
@@ -55,7 +55,7 @@
   border-radius: 999px;
   background: #EFEEEA;
   color: #0B0C0E;
-  font-size: 16px;
+  font-size:calc(16px * var(--ws-t,1));
   font-weight: 500;
   text-decoration: none;
   transition: background-color 150ms ease, transform 150ms cubic-bezier(.23, 1, .32, 1);
@@ -91,7 +91,7 @@
   border-radius: 999px;
   background: transparent;
   color: #EFEEEA;
-  font-size: 16px;
+  font-size:calc(16px * var(--ws-t,1));
   text-decoration: none;
   transition: background-color 150ms ease, transform 150ms cubic-bezier(.23, 1, .32, 1);
 }
@@ -129,7 +129,7 @@
   .hm-close { --hm-close-gap: 88px; }
   .hm-close-in { text-align: left; }
   .hm-close h2 { margin: 0; max-width: 11ch; }
-  .hm-close p { margin: 18px 0 0; max-width: none; font-size: 16px; line-height: 1.55; }
+  .hm-close p { margin: 18px 0 0; max-width: none; font-size:calc(16px * var(--ws-t,1)); line-height: 1.55; }
   .hm-close-cta { margin-top: 28px; display: flex; justify-content: space-between; height: 52px; min-height: 52px; }
   .hm-close-btns { margin-top: 28px; flex-direction: column; align-items: stretch; }
   .hm-close-btns > .hm-close-cta { display: flex; justify-content: space-between; }
@@ -142,7 +142,7 @@
   background: #060607;
   color: #EFEEEA;
   font-family: var(--hm-font);
-  font-size: 15px;
+  font-size:calc(15px * var(--ws-t,1));
 }
 .sp-footer--home .sp-footer-sky {
   position: absolute;
@@ -187,14 +187,14 @@
   max-width: 14ch;
   font-family: inherit;
   font-weight: 500;
-  font-size: 26px;
+  font-size:calc(26px * var(--ws-t,1));
   line-height: 1.15;
   letter-spacing: -.02em;
   text-wrap: wrap;
 }
 .sp-footer--home .sp-footer-col-h {
   font-family: inherit;
-  font-size: 14px;
+  font-size:calc(14px * var(--ws-t,1));
   font-weight: 500;
   color: #EFEEEA;
 }
@@ -202,7 +202,7 @@
 .sp-footer--home .sp-footer-col ul { margin-top: 16px; gap: 5px; }
 .sp-footer.sp-footer--home .sp-footer-col a {
   color: rgba(239, 238, 234, .8);
-  font-size: 15px;
+  font-size:calc(15px * var(--ws-t,1));
   background-image: none;
   transition: color 150ms ease;
 }
@@ -217,14 +217,14 @@
   padding-top: 0;
   border-top: 0;
   font-family: inherit;
-  font-size: 13px;
+  font-size:calc(13px * var(--ws-t,1));
   line-height: 18px;
   color: rgba(239, 238, 234, .72);
 }
 .sp-footer.sp-footer--home .sp-footer-legal a,
 .sp-footer.sp-footer--home .app-footer-note {
   color: rgba(239, 238, 234, .8);
-  font-size: 13px;
+  font-size:calc(13px * var(--ws-t,1));
   font-weight: 400;
   line-height: 18px;
   text-decoration: none;
@@ -275,7 +275,7 @@
 @media (max-width: 767px) {
   .sp-footer--home .sp-footer-inner { padding-bottom: 0; }
   .sp-footer--home .sp-footer-grid { grid-template-columns: minmax(0, 1fr); row-gap: 32px; padding-top: 32px; }
-  .sp-footer--home .sp-footer-say { font-size: 22px; max-width: 14ch; }
+  .sp-footer--home .sp-footer-say { font-size:calc(22px * var(--ws-t,1)); max-width: 14ch; }
   .sp-footer.sp-footer--home .sp-footer-links {
     display: grid;
     columns: auto;
@@ -288,7 +288,7 @@
      longer Explore beside them, so Legal does not wait for Explore to end. */
   .mkt .sp-footer--no-page .sp-footer-links > .sp-footer-col:nth-of-type(2) { grid-column: 2; grid-row: 1 / span 2; }
   .mkt .sp-footer--no-page .sp-footer-col--legal { grid-column: 1; grid-row: 2; }
-  .sp-footer--home .sp-footer-col-h { display: block; min-height: 0; padding-bottom: 0; font-size: 13px; }
+  .sp-footer--home .sp-footer-col-h { display: block; min-height: 0; padding-bottom: 0; font-size:calc(13px * var(--ws-t,1)); }
   .sp-footer--home .sp-footer-col ul { margin-top: 8px; gap: 0; }
   .sp-footer.sp-footer--home .sp-footer-col a { display: flex; min-height: 44px; }
   .sp-footer.sp-footer--home .sp-footer-legal { gap: 0 .35em; margin-top: 24px; }

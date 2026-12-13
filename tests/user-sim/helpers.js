@@ -763,7 +763,7 @@ export async function goHoldingApp(page, url, untilPainted) {
  * AND "#root HAS A CHILD" IS NOT ENOUGH EITHER, which is the half #391 found.
  * What prerender clones is not an empty div: index.html ships
  * `<div id="root"><div class="boot-shell" id="boot-shell">` — a skeleton nav,
- * a skeleton hero and a `role="status"` reading "Loading UIL4B" — into all 33
+ * a skeleton hero and a `role="status"` reading "Loading UI L4B" — into all 33
  * route shells. So in the pre-hydration window `root.firstElementChild` is
  * TRUE, of markup the server wrote. See BOOT_SHELL_HINT below.
  *
@@ -921,7 +921,7 @@ function buildAssetHint(page) {
  *
  * #391 caught /create/semantic-color in exactly that state once under four
  * parallel workers — h1 not found, and the accessibility snapshot reading
- * `status: Loading UIL4B`, which is the boot shell's own live region. It worked
+ * `status: Loading UI L4B`, which is the boot shell's own live region. It worked
  * around it locally in 55-header-sweep.spec.js; this is the fix in the door.
  *
  * The shell going away is a POSITIVE fact about React rather than another

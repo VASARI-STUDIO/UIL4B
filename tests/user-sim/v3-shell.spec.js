@@ -2,7 +2,7 @@
 // bar and sheet, and the footer. Written as people use them: open, click, press
 // keys, change width, change theme. Test seam: the rendered header at /create/palette
 // (selectors: .pnav, .pnav-trigger, .pnav-act, .pnav-upgrade, .pnav-avatar-btn,
-// .pnav-more, .pnav-mobile, .pnav-tab, .pnav-sheet, .app-footer).
+// .pnav-more, .pnav-mobile, .pnav-tab, .pnav-sheet, .sp-footer).
 //
 // Run: LANE=shell PLAYWRIGHT_PORT=4310 npx playwright test -c pw-lane.config.js tests/user-sim/v3-shell.spec.js
 //
@@ -86,7 +86,7 @@ test.describe('desktop bar at 1440', () => {
       await trigger.click()
       await expect(trigger).toHaveAttribute('aria-expanded', 'true')
       await expect(page.locator('#pnav-mega')).toBeVisible()
-      expect(await page.locator('#pnav-mega .pnav-tool').count()).toBeGreaterThan(2)
+      expect(await page.locator('#pnav-mega .mx-row').count()).toBeGreaterThan(2)
       await page.keyboard.press('Escape')
       await expect(page.locator('#pnav-mega')).toBeHidden()
       await expect(trigger).toBeFocused()
@@ -129,7 +129,7 @@ test.describe('desktop bar at 1440', () => {
         return { name: el.getAttribute('aria-label') || el.textContent.trim(), ring: parseFloat(cs.outlineWidth) >= 2 && cs.outlineStyle !== 'none' }
       }))
     }
-    expect(order.map((o) => o.name)).toEqual([expect.stringMatching(/UIL4B/), 'Search UIL4B', 'Create', 'Discover', 'Learn'])
+    expect(order.map((o) => o.name)).toEqual([expect.stringMatching(/UI L4B/), 'Search UI L4B', 'Create', 'Discover', 'Learn'])
     for (const o of order) expect(o.ring).toBe(true)
     await ctx.close()
   })
@@ -154,7 +154,7 @@ test.describe('desktop bar at 1440', () => {
     const more = page.locator('.pnav-more')
     await more.click()
     await expect(more).toHaveAttribute('aria-expanded', 'true')
-    await page.getByRole('link', { name: 'Help centre' }).click()
+    await page.getByRole('navigation', { name: 'Primary' }).getByRole('link', { name: 'Help centre' }).click()
     await expect(page).toHaveURL(/\/learn\/help/)
     await ctx.close()
   })
@@ -239,10 +239,10 @@ test.describe('desktop bar at 1440', () => {
     await ctx.close()
   })
 
-  // The site footer shows on the reading and legal pages (nav/footerRoutes.js), not on app pages such as /projects.
+  // The one site footer (SpectrumFooter) shows on every page.
   test('the footer links go to real pages', async ({ browser }) => {
     const { ctx, page } = await open(browser, WIDE, { url: '/privacy' })
-    const footer = page.locator('.app-footer')
+    const footer = page.locator('footer.sp-footer')
     await footer.scrollIntoViewIfNeeded()
     const hrefs = await footer.locator('a[href^="/"]').evaluateAll((as) => as.map((a) => a.getAttribute('href')))
     expect(hrefs.length).toBeGreaterThan(5)
@@ -301,10 +301,11 @@ test.describe('phone at 390 (touch)', () => {
     const sheet = page.locator('.pnav-sheet')
     await expect(sheet).toBeVisible()
     await expect(page.locator('.pnav-mobile')).toHaveAccessibleName('Close menu')
-    await page.locator('.pnav-mobile').tap()
+    // The sheet's own Close menu button: the scrim now sits above the header toggle (nav z-index 50, scrim 69).
+    await sheet.getByRole('button', { name: 'Close menu' }).tap()
     await expect(sheet).toBeHidden()
     await page.locator('.pnav-tab', { hasText: 'Create' }).tap()
-    await page.locator('.pnav-acc-link', { hasText: 'Font Pair' }).tap()
+    await page.locator('.mx-sh-row', { hasText: 'Font Pair' }).tap()
     await expect(page).toHaveURL(/\/create\/font-pair/)
     await expect(sheet).toBeHidden()
     await ctx.close()
@@ -386,9 +387,10 @@ test.describe('phone at 390 (touch)', () => {
 
   test('footer: two columns of links, every link a 44px target', async ({ browser }) => {
     const { ctx, page } = await open(browser, PHONE, { touch: true, url: '/privacy' })
-    const footer = page.locator('.app-footer')
+    const footer = page.locator('footer.sp-footer')
     await footer.scrollIntoViewIfNeeded()
-    const hs = await footer.locator('.app-footer-links a').evaluateAll((as) => as.map((a) => a.getBoundingClientRect().height))
+    // The Legal column is hidden on a phone (its links sit in the baseline row), so a zero-height box is not a target.
+    const hs = (await footer.locator('.sp-footer-links a').evaluateAll((as) => as.map((a) => a.getBoundingClientRect().height))).filter((h) => h > 0)
     expect(hs.length).toBeGreaterThan(5)
     for (const h of hs) expect(h).toBeGreaterThanOrEqual(43.5)
     await ctx.close()

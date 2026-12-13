@@ -753,9 +753,16 @@ export default function PalettePreviewDialog({
   }
 
   const pick = useCallback((id) => {
+    // A free viewer pressing a Pro preview keeps the one on screen and is shown
+    // what Pro adds, instead of the stage swapping to a locked screen.
+    const wanted = sceneById(id)
+    if (planKnown && !isPro && wanted && !wanted.free) {
+      onUnlock(wanted)
+      return
+    }
     setTarget(id)
     startTransition(() => onChange({ scene: id }))
-  }, [onChange, startTransition, setTarget])
+  }, [onChange, startTransition, setTarget, planKnown, isPro, onUnlock])
 
   // Fetch the neighbours of the open example when the browser has nothing else
   // to do, in list order, so stepping with the arrows or a swipe is instant.

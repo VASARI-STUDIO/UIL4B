@@ -97,7 +97,6 @@ for (const view of VIEWS) {
           ['Copy code points', 'Copied code points', 'U+1F600'],
           ['Copy shortcode', 'Copied shortcode', ':grinning:'],
           ['Copy HTML entity', 'Copied HTML entity', '&#x1F600;'],
-          ['Copy Unicode version', 'Copied Unicode version', '6.1'],
         ]
         for (const [idle, done, text] of cases) {
           await dialog.getByRole('button', { name: idle, exact: true }).click()
@@ -105,7 +104,8 @@ for (const view of VIEWS) {
           await expect.poll(() => clipboard(page), `${idle} copied the wrong text`).toBe(text)
         }
         // The confirmation is brief: the label goes back to Copy.
-        await expect(dialog.getByRole('button', { name: 'Copy Unicode version', exact: true })).toBeVisible({ timeout: 5_000 })
+        await expect(dialog.getByRole('button', { name: 'Copy HTML entity', exact: true })).toBeVisible({ timeout: 5_000 })
+        await expect(dialog.getByRole('button', { name: /Unicode version/ }), 'the version is text, with no Copy').toHaveCount(0)
         expect(await dialog.getByRole('button', { name: /download/i }).count(), 'the dialog offers no download').toBe(0)
       })
 
@@ -185,7 +185,9 @@ for (const view of VIEWS) {
             buttons: [...el.querySelectorAll('button')].map((b) => ({ label: b.getAttribute('aria-label') || b.textContent, ...box(b) })),
             rows: [...el.querySelectorAll('.emd-row')].map((row) => {
               const text = box(row.querySelector('.emd-text'))
-              const btn = box(row.querySelector('button'))
+              // A row with nothing worth copying (Unicode version) has no button.
+              const b = row.querySelector('button')
+              const btn = b ? box(b) : null
               const r = box(row)
               return { label: row.querySelector('.emd-label').textContent, row: r, text, btn, bg: getComputedStyle(row).backgroundColor, radius: getComputedStyle(row).borderTopLeftRadius }
             }),
@@ -224,10 +226,11 @@ for (const view of VIEWS) {
         // the row, and the row is not a card (no ground, no corner).
         expect(m.rows).toHaveLength(4)
         for (const r of m.rows) {
-          expect(r.btn.x, `${r.label}: the button sits right of its text`).toBeGreaterThanOrEqual(r.text.right - 0.5)
-          expect(r.btn.y, `${r.label}: the button is inside the row`).toBeGreaterThanOrEqual(r.row.y - 0.5)
-          expect(r.btn.bottom, `${r.label}: the button is inside the row`).toBeLessThanOrEqual(r.row.bottom + 0.5)
-          expect(r.btn.right, `${r.label}: the button is inside the panel`).toBeLessThanOrEqual(m.panel.right + 0.5)
+          expect(Boolean(r.btn), `${r.label}: only the Unicode version row has no Copy button`).toBe(r.label !== 'Unicode version')
+          if (r.btn) expect(r.btn.x, `${r.label}: the button sits right of its text`).toBeGreaterThanOrEqual(r.text.right - 0.5)
+          if (r.btn) expect(r.btn.y, `${r.label}: the button is inside the row`).toBeGreaterThanOrEqual(r.row.y - 0.5)
+          if (r.btn) expect(r.btn.bottom, `${r.label}: the button is inside the row`).toBeLessThanOrEqual(r.row.bottom + 0.5)
+          if (r.btn) expect(r.btn.right, `${r.label}: the button is inside the panel`).toBeLessThanOrEqual(m.panel.right + 0.5)
           expect(r.bg, `${r.label}: a row has no ground of its own`).toBe('rgba(0, 0, 0, 0)')
           expect(r.radius, `${r.label}: a row has no corner`).toBe('0px')
         }

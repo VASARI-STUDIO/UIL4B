@@ -17,8 +17,8 @@
 // signed-in visitor: the Settings test fails. Delete the /reset-password route
 // in App.jsx: every test lands on the 404 heading instead. Put '/reset-password'
 // back out of NON_RESUMABLE (LoginPromptContext.jsx) and drop `from: '/'` in
-// LinkExpired.jsx: the return-target test fails. Take '/reset-password' out of
-// FOOTER_ROUTES (footerRoutes.js): the footer test fails.
+// LinkExpired.jsx: the return-target test fails. Drop <SpectrumFooter /> from the app
+// shell in App.jsx: the footer test fails.
 import { test, expect } from './base.js'
 import { go, signIn, watch } from './helpers.js'
 
@@ -58,7 +58,7 @@ for (const [label, size] of [['1440', { width: 1440, height: 900 }], ['390', { w
       await expect(heading(page)).toBeVisible()
       await expect(heading(page), 'a screen reader should start at the problem').toBeFocused()
       await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1)
-      await expect(page).toHaveTitle('UI L4B | Link expired')
+      await expect(page).toHaveTitle('Link expired | UI L4B')
       await expect(page.getByText('Reset links work once and expire after a short time.')).toBeVisible()
       await expect(page, 'the page keeps the address in the email').toHaveURL(/\/reset-password\?/)
       await expect(resetButton(page)).toBeEnabled()

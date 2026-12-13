@@ -1,0 +1,27 @@
+{
+  "prefix": "ion",
+  "total": 20,
+  "title": "IonIcons",
+  "uncategorized": [
+    "home",
+    "home-outline",
+    "home-sharp",
+    "heart",
+    "heart-outline",
+    "heart-sharp",
+    "star",
+    "star-outline",
+    "search",
+    "search-outline",
+    "notifications",
+    "notifications-outline",
+    "calendar-outline",
+    "person-outline",
+    "mail-outline",
+    "logo-github",
+    "accessibility-outline",
+    "add-circle-outline",
+    "add-outline",
+    "airplane-outline"
+  ]
+}

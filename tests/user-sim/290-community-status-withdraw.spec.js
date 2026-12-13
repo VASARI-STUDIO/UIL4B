@@ -198,9 +198,9 @@ test.describe('community · a design that did not reach the queue', () => {
     const pick = page.getByRole('dialog', { name: 'Share your work' })
     await pick.getByRole('radio', { name: /A link/ }).check({ force: true })
     await pick.getByRole('button', { name: 'Next' }).click()
-    const dialog = page.getByRole('dialog', { name: /Submit a design/i })
+    const dialog = page.getByRole('dialog', { name: /Send a design for review/i })
     await dialog.getByRole('textbox', { name: /^Name$/i }).fill('Offline Design')
-    await dialog.getByRole('button', { name: /^Submit design$/i }).click()
+    await dialog.getByRole('button', { name: /^Send for review$/i }).click()
     // The refused write is not passed off as sent: no "Sent for review" dialog,
     // and the member is told it is only kept in this browser.
     await expect(dialog).toHaveCount(0)

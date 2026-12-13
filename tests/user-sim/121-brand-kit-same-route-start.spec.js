@@ -16,7 +16,7 @@ const card = (page) => page.getByRole('dialog', { name: /^Step [1-5] of 5: / })
 
 async function pressBrandKit(page) {
   await page.getByRole('button', { name: 'Create', exact: true }).click()
-  const cta = page.locator('.pnav-editorial-cta')
+  const cta = page.locator('#pnav-mega .mx-foot button')
   await expect(cta).toBeVisible()
   await cta.click()
 }

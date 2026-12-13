@@ -64,7 +64,9 @@ export default function useToolbarPeek(ref, { frozen = false } = {}) {
       const box = el.getBoundingClientRect()
       // Back in view on its own while waiting: nothing to bring back.
       if (box.bottom > shownTop) return
-      const margin = parseFloat(getComputedStyle(el).marginBottom) || 0
+      // Full outer height: both margins, so the page does not shrink when it peeks.
+      const cs = getComputedStyle(el)
+      const margin = (parseFloat(cs.marginTop) || 0) + (parseFloat(cs.marginBottom) || 0)
       setSlot({ height: box.height + margin, left: box.left, width: box.width })
       set('in')
     }

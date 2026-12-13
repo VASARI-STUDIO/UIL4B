@@ -17,7 +17,6 @@ import { ToolbarModeContext } from '../components/library/toolbarMode'
 import MenuSelect from '../components/tool/MenuSelect'
 import ThemeChoice from '../components/ThemeChoice'
 import ThemeCycle from '../components/nav/ThemeCycle'
-import ExportFormatSwitch from '../components/ExportFormatSwitch'
 import { FontDossierTabs } from '../components/FontDossier'
 import Toast from '../components/Toast'
 import { buildReportTarget, requestContentReport } from '../utils/contentReport'
@@ -90,7 +89,6 @@ const MOODS = [
   { id: 'cool', label: 'Cool', count: 14 }, { id: 'soft', label: 'Soft', count: 9 },
   { id: 'bold', label: 'Bold', count: 13 },
 ]
-const FORMATS = [{ id: 'css', label: 'CSS' }, { id: 'json', label: 'JSON' }, { id: 'png', label: 'PNG' }]
 
 function ButtonsAndFields() {
   const [query, setQuery] = useState('')
@@ -194,7 +192,6 @@ function Feedback({ toast }) {
   const [multi, setMulti] = useState(['warm'])
   const [on, setOn] = useState(true)
   const [tab, setTab] = useState('about')
-  const [fmt, setFmt] = useState('css')
   const [params] = useSearchParams()
   const wantModal = params.get('modal') === 'report'
   const openModal = () => requestContentReport(buildReportTarget({ kind: 'design', id: 'dev-sheet', name: 'Component sheet sample' }))
@@ -208,7 +205,7 @@ function Feedback({ toast }) {
       <Family name="Chips" note="The segmented tray, one choice and many. As on a phone toolbar, the tray never wraps: it scrolls sideways.">
         <ToolbarModeContext.Provider value="expand">
           <div className="lib-surface dcs-wide"><div className="lbry-toolbar-quick dcs-quick"><LibraryFilterGroup label="Filter by mood" value={kind} onChange={setKind} options={MOODS} /></div></div>
-          <div className="lib-surface dcs-wide"><div className="lbry-toolbar-quick dcs-quick"><LibraryFilterGroup label="Filter by mood, several" value={multi} onChange={setMulti} options={MOODS} multiSelect hint="Shift-click to pick more than one" /></div></div>
+          <div className="lib-surface dcs-wide"><div className="lbry-toolbar-quick dcs-quick"><LibraryFilterGroup label="Filter by mood, several" value={multi} onChange={setMulti} options={MOODS} multiSelect /></div></div>
         </ToolbarModeContext.Provider>
         <Cell state="badge"><span className="soon-badge">Soon</span></Cell>
       </Family>
@@ -219,7 +216,6 @@ function Feedback({ toast }) {
       </Family>
       <Family name="Tabs">
         <div className="dcs-wide"><FontDossierTabs value={tab} onChange={setTab} idBase="dcs-tabs" label="Sample tabs" /></div>
-        <div className="dcs-wide"><ExportFormatSwitch label="Sample file type" options={FORMATS} value={fmt} onChange={setFmt} /></div>
       </Family>
       <Family name="Toasts" note="Shown in flow here. The app's own toast is fixed to the corner.">
         <div className="dcs-toasts">

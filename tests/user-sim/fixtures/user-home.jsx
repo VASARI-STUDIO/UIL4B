@@ -1,23 +1,14 @@
-// THE WORKSPACE'S PROJECT CARD, mounted with known projects.
-//
-// /projects renders under a signed-in session now (tests/user-sim/helpers.js
-// signIn), so the page itself is what 52-user-home.spec.js drives. This fixture
-// stays for the one thing a session cannot pin: four cards in four states side
-// by side — all four parts, some, none, and archived — with timestamps fixed
-// relative to the page load, so the tag and the "Edited …, n of 4 parts" line
-// can be read against a known answer. The card is the real ProjectTile; the
-// only thing supplied here is the data a session would have supplied.
-//
-// Mounted directly rather than through src/pages/Projects.jsx, so it imports the
-// page's stylesheet itself.
+// Known project states rendered by the current dashboard components.
+// /projects itself is exercised by 52-user-home.spec.js with a signed-in session.
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { MemoryRouter } from 'react-router-dom'
-import ContinueCard from '../../../src/components/userhome/ContinueCard'
-import ProjectRows from '../../../src/components/userhome/ProjectRows'
+import KitSheet from '../../../src/components/dashboard/KitSheet'
+import { kitFromProject } from '../../../src/components/dashboard/kit'
+import { OtherProjects } from '../../../src/components/dashboard/OtherProjects'
 import { DEFAULT_DESIGN } from '../../../src/data/designDefaults'
 import '../../../src/styles/global.css'
-import '../../../src/styles/pages/projects.css'
+import '../../../src/styles/pages/dashboard.css'
 
 const clone = () => JSON.parse(JSON.stringify(DEFAULT_DESIGN))
 const ago = (ms) => new Date(Date.now() - ms).toISOString()
@@ -55,11 +46,11 @@ export function UserHomeFixture() {
     <MemoryRouter>
       <div className="app-shell">
         <main className="app-page" id="main">
-          <div className="uh">
-            <div className="uh-main">
-              
-              <ContinueCard project={projects[0]} />
-              <ProjectRows projects={projects.slice(1)} total={projects.length} />
+          <div className="db">
+            <div className="db-main">
+
+              <KitSheet kit={kitFromProject(projects[0])} openHref={`/projects/${projects[0].id}`} />
+              <OtherProjects others={projects.slice(1)} room={false} />
             </div>
           </div>
         </main>

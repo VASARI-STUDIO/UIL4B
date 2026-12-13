@@ -6,8 +6,8 @@
 //      FounderNote.jsx is that it never opens itself, and the footer is where
 //      it is reached. Spectrum ships its own footer, so the note has to be
 //      carried across rather than inherited.
-//   2. NOTHING IS DROPPED FROM THE FOOTER. Spectrum's footer replaces AppFooter
-//      on its route, and a footer link is functionality: the redesign must not
+//   2. NOTHING IS DROPPED FROM THE FOOTER. Spectrum's footer is the only footer
+//      on the site (the retired AppFooter's links were folded into it), and a footer link is functionality: the redesign must not
 //      remove any functionality of the app.
 //   3. THE REDUCED-MOTION COMPANIONS AND THE VISIBLE RESTING STATE SURVIVE. A
 //      word reveal is a transform that hides text, and `useReveal`'s own comment
@@ -20,7 +20,6 @@ import { assertStripperWorks, read, stripComments } from './helpers/source-text.
 
 import { EX_FILES, ICONS, IMG_MODES } from '../../src/components/spectrum/spectrumKit.js'
 import { PH_REGULAR } from '../../src/components/spectrum/phosphorRegular.js'
-import { PH_WEIGHTS } from '../../src/components/spectrum/phosphorWeights.js'
 import { CREATE_GROUPS, categoryDestination } from '../../src/data/toolTree.js'
 // WHERE THE SHEET IS TODAY, FOUND RATHER THAN TYPED.
 // It sits in `styles/deferred/` while the old Home page is still routed (see the
@@ -40,16 +39,12 @@ const MOUNTED = PAGE.replace(/<(Home[A-Z]\w*)\b[^>]*\/>/g, (tag, name) => {
   return fs.existsSync(file) ? stripComments(read(file)) : tag
 })
 const FOOTER = stripComments(read('src/components/spectrum/SpectrumFooter.jsx'))
-const APP_FOOTER = stripComments(read('src/components/AppFooter.jsx'))
-const WORDS = stripComments(read('src/components/spectrum/SpectrumWords.jsx'))
 // Comments stripped first — see the note in spectrum-truth.test.js. The header
 // of spectrum.css quotes the very strings these tests ban.
 const CSS = read(SPECTRUM_CSS_PATH).replace(/\/\*[\s\S]*?\*\//g, '')
 const SOURCES = {
   'src/pages/Spectrum.jsx': PAGE,
   'src/components/spectrum/SpectrumFooter.jsx': FOOTER,
-  'src/components/spectrum/SpectrumWords.jsx': WORDS,
-  'src/components/spectrum/SpectrumRamp.jsx': stripComments(read('src/components/spectrum/SpectrumRamp.jsx')),
   'src/components/spectrum/SpectrumIcon.jsx': stripComments(read('src/components/spectrum/SpectrumIcon.jsx')),
   'src/components/spectrum/SpectrumSearch.jsx': stripComments(read('src/components/spectrum/SpectrumSearch.jsx')),
   'src/components/spectrum/PhIcon.jsx': stripComments(read('src/components/spectrum/PhIcon.jsx')),
@@ -66,8 +61,8 @@ test('the stripper still works, so every source read below can be trusted', () =
 test('the Spectrum footer carries the founder\'s note', () => {
   assert.ok(FOOTER.includes("from '../FounderNote'"),
     'SpectrumFooter.jsx no longer imports FounderNote. His "little about message" is an open '
-    + 'founder ask and this footer replaces AppFooter on the front door, so dropping it removes '
-    + 'the only way to reach it from the homepage.')
+    + 'founder ask and this footer is the only footer on the site, so dropping it removes '
+    + 'the only way to reach it from any page.')
   assert.ok(/<FounderNote\s*\/>/.test(FOOTER),
     'SpectrumFooter.jsx imports FounderNote but never renders it')
 })
@@ -114,21 +109,23 @@ function destinations(src) {
   return out
 }
 
-test('the Spectrum footer reaches everywhere AppFooter reaches', () => {
+// The retired AppFooter's destinations, kept as a floor now that the file is gone: this footer is
+// the only one on the site, so losing any of them loses it for every page.
+const FOOTER_MUST_REACH = ['/learn/help', '/info', '/feedback', '/privacy', '/terms', '/credits']
+
+test('the Spectrum footer keeps every destination the old app footer reached', () => {
   const mine = destinations(FOOTER)
-  const theirs = destinations(APP_FOOTER)
   // POSITIVE CONTROL: the extractor found a real footer, not an empty set.
-  assert.ok(theirs.size >= 8, `only ${theirs.size} destinations found in AppFooter.jsx — the extractor is blind`)
-  const missing = [...theirs].filter((route) => !mine.has(route))
+  assert.ok(mine.size >= 8, `only ${mine.size} destinations found in SpectrumFooter.jsx — the extractor is blind`)
+  const missing = FOOTER_MUST_REACH.filter((route) => !mine.has(route))
   assert.deepEqual(missing, [],
-    `SpectrumFooter.jsx has lost ${missing.join(', ')}, which AppFooter.jsx still links. `
-    + 'Spectrum replaces AppFooter on its route, so a destination only AppFooter has is a '
-    + 'destination the front door cannot reach.')
+    `SpectrumFooter.jsx has lost ${missing.join(', ')}. It is the only footer on the site, `
+    + 'so a destination it drops is a destination no page can reach from its foot.')
 })
 
 test('the Spectrum footer reads its Create destinations from the tool tree', () => {
   assert.ok(FOOTER.includes('categoryDestination('),
-    'SpectrumFooter.jsx types its Create routes. AppFooter\'s own comment records the trap: '
+    'SpectrumFooter.jsx types its Create routes. the old footer\'s own comment recorded the trap: '
     + '"Imagery" pointed at /create/imagery, a category home with no screen of its own.')
   assert.ok(!/to="\/create\//.test(FOOTER),
     'SpectrumFooter.jsx carries a literal /create/ route again')
@@ -195,16 +192,6 @@ test('every moving thing has a reduced-motion companion, under both spellings', 
   }
 })
 
-test('the scroll-linked hue rotation stops under reduced motion', () => {
-  const ramp = SOURCES['src/components/spectrum/SpectrumRamp.jsx']
-  assert.ok(ramp.includes('prefersReducedMotion()'),
-    'SpectrumRamp.jsx no longer checks reduced motion before attaching its scroll listener')
-  assert.ok(/if \(prefersReducedMotion\(\)\) return undefined/.test(ramp),
-    'SpectrumRamp.jsx checks reduced motion but does not return before adding the listener')
-  assert.ok(ramp.includes("{ passive: true }"),
-    'the ramp scroll listener is no longer passive, which blocks scrolling on touch')
-})
-
 /* ── no new origins ────────────────────────────────────────────────────────── */
 
 test('the page adds no third-party origin', () => {
@@ -250,13 +237,6 @@ test('every glyph the page asks for is one the page ships', () => {
   const missing = [...asked].filter((n) => !PH_REGULAR[n])
   assert.deepEqual(missing, [], `PhIcon is asked for ${missing.join(', ')}, which phosphorRegular.js does not carry`)
 
-  // The Icon panel's other four weights exist for every glyph it offers, so
-  // picking Thin or Fill can never draw an empty tile.
-  for (const w of ['thin', 'light', 'bold', 'fill']) {
-    const gone = ICONS.filter(([slug]) => !PH_WEIGHTS[w][slug]).map(([slug]) => slug)
-    assert.deepEqual(gone, [], `phosphorWeights.js has no ${w} for ${gone.join(', ')}`)
-  }
-
   const iconSrc = SOURCES['src/components/spectrum/SpectrumIcon.jsx']
   const table = /const GLYPHS = \{([\s\S]*?)\n\}/.exec(iconSrc)
   assert.ok(table, 'SpectrumIcon.jsx no longer declares a GLYPHS table; the extractor is blind')
@@ -272,14 +252,6 @@ test('every glyph the page asks for is one the page ships', () => {
   assert.ok(spAsked.size >= 1, 'no SpectrumIcon name found — the extractor is blind')
   const spMissing = [...spAsked].filter((n) => !drawn.includes(n))
   assert.deepEqual(spMissing, [], `SpectrumIcon is asked for ${spMissing.join(', ')} and draws none of them`)
-})
-
-test('the split headline keeps one readable sentence for assistive tech', () => {
-  assert.ok(WORDS.includes('className="sr-only"'),
-    'SpectrumWords no longer carries the whole sentence in a visually-hidden span, so a screen '
-    + 'reader gets the headline one word at a time')
-  assert.ok(WORDS.includes('aria-hidden="true"'),
-    'the visible word split is no longer aria-hidden, so the headline is announced twice')
 })
 
 test('the landing frame: anchors in order, one banner, one main, one footer, no reveal, and pricing is not on it', () => {
@@ -317,7 +289,8 @@ test('the landing frame: anchors in order, one banner, one main, one footer, no 
   assert.match(PAGE, /<SpectrumFooter[^>]*\bhome\b/, 'the homepage no longer asks for the home footer')
   assert.ok(!/<SpectrumFooter[^>]*\breveal\b/.test(PAGE), 'the homepage footer turned the curtain reveal back on')
   // The footer's PROJECT column links to the page's own sections, by anchor.
-  for (const hash of ['#bookmarks', '#try', '#exports', '#examples', '#plans']) {
+  // Plans is not among them: the Explore column's /plans is the footer's one Plans link.
+  for (const hash of ['#bookmarks', '#try', '#exports', '#examples']) {
     assert.ok(FOOTER.includes(`'${hash}'`), `the footer no longer links ${hash}`)
     assert.ok(MOUNTED.includes(`id="${hash.slice(1)}"`), `${hash} has no target on the page`)
   }

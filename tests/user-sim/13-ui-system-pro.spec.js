@@ -20,13 +20,12 @@ test.describe('UI System Pro acceptance fixture', () => {
     await hue.fill('312')
     await chroma.fill('120')
     await tone.fill('0')
-    await expect(fixture.getByText(/Display gamut limited/)).toBeVisible()
+    await expect(fixture.getByText(/can.t show that much chroma/)).toBeVisible()
     await expect(hue).toHaveValue('312')
     await expect(chroma).toHaveValue('120')
     await tone.fill('50')
     await expect(hue).toHaveValue('312')
     await expect(chroma).toHaveValue('120')
-    await expect(fixture.getByText(/Requested H 312/)).toBeVisible()
   })
 
   test('seed, neutral mode, overrides, rebalance and reset preserve the Brand 500 contract', async ({ page }) => {

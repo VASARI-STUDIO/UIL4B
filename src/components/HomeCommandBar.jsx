@@ -319,7 +319,7 @@ export default function HomeCommandBar({ labelledBy, demo = true, demoRunning = 
           value={query}
           spellCheck="false"
           autoComplete="off"
-          {...(labelledBy ? { 'aria-labelledby': labelledBy } : { 'aria-label': 'Search every UIL4B tool' })}
+          {...(labelledBy ? { 'aria-labelledby': labelledBy } : { 'aria-label': 'Search every UI L4B tool' })}
           aria-describedby={`${listId}-count`}
           placeholder={placeholder}
           onChange={(event) => setQuery(event.target.value)}

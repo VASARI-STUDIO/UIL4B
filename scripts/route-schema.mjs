@@ -81,10 +81,15 @@
 import { CREATE_GROUPS } from '../src/data/toolTree.js'
 import { pageName } from '../src/data/routeMetaMap.js'
 import { LEARN_ARTICLES } from '../src/data/learnIndex.js'
-import { PAGE_TITLES } from '../src/data/routeMetaGated.js'
+import { PAGE_DESCRIPTIONS, PAGE_TITLES } from '../src/data/routeMetaGated.js'
 import { CREATE_HOMES_THAT_RENDER } from './route-matrix.mjs'
 import { SITE_ORIGIN } from '../src/utils/routeMeta.js'
 import { cardFor, cardUrl } from './share-cards.mjs'
+import { CURRENCY_CODE, jsonLdScript } from './site-pricing.mjs'
+import { COMPARE } from './compare-copy.mjs'
+
+const toolOwnsRoute = (t, route) =>
+  norm(t.route) === route || (t.views || []).some((v) => norm(v) === route)
 
 const norm = (p) => {
   const s = String(p || '/').split('?')[0].split('#')[0].toLowerCase()
@@ -99,8 +104,21 @@ const norm = (p) => {
  * table of names, so a retitled page renames its own crumb.
  */
 export function crumbName(route) {
-  return pageName(PAGE_TITLES[norm(route)])
+  const r = norm(route)
+  return SHORT_CRUMBS[r] || COMPARE_CRUMBS[r] || pageName(PAGE_TITLES[r])
 }
+
+// A comparison's crumb is its short name ("UI L4B vs Coolors"), not its search title.
+const COMPARE_CRUMBS = Object.freeze(Object.fromEntries(Object.values(COMPARE).map((c) => [c.route, c.card.name])))
+
+// The four hub pages carry a keyword title for search; a trail wants the short
+// name people click on.
+const SHORT_CRUMBS = Object.freeze({
+  '/learn': 'Learn',
+  '/tools': 'Tools',
+  '/discover': 'Discover',
+  '/community': 'Community',
+})
 
 /**
  * The route's parent page, or null when it has none that is a real page.
@@ -112,11 +130,15 @@ export function parentOf(pathname) {
   const route = norm(pathname)
   if (route.startsWith('/discover/')) return '/discover'
   if (route.startsWith('/learn/')) return '/learn'
-  const group = CREATE_GROUPS.find((g) => g.tools.some((t) => norm(t.route) === route))
+  // No /compare hub page exists, so a comparison sits under the Tools hub, the nearest real page.
+  if (route.startsWith('/compare/')) return '/tools'
+  const group = CREATE_GROUPS.find((g) => g.tools.some((t) => toolOwnsRoute(t, route)))
   if (!group) return null
   const home = norm(group.home)
   if (home === route) return null
-  return CREATE_HOMES_THAT_RENDER.includes(home) ? home : null
+  // A category home that only redirects is no parent. The /tools hub lists
+  // every tool and does render, so it is the real parent in that case.
+  return CREATE_HOMES_THAT_RENDER.includes(home) ? home : '/tools'
 }
 
 /**
@@ -164,8 +186,8 @@ export function breadcrumbRoutes(routes, origin = SITE_ORIGIN) {
 // the organisation: the guides carry no byline, and a person's name here would
 // be invented. `dateModified` is the guide's review date; there is no
 // first-published date on record, so `datePublished` is left out rather than
-// guessed. `image` is the guide's share card. FAQPage and HowTo stay out for
-// the reason given above: the guides have no question-and-answer or numbered-
+// guessed. `image` is the guide's share card. FAQPage is added by page-shell.mjs from scripts/learn-faq.mjs; HowTo stays out:
+// the guides have no numbered
 // procedure content to mark up.
 const PUBLISHER = Object.freeze({ '@type': 'Organization', name: 'UI L4B' })
 
@@ -194,4 +216,38 @@ export function articleJsonLd(pathname, origin) {
   const article = articleFor(pathname, origin)
   if (!article) return ''
   return `<script type="application/ld+json">\n${JSON.stringify(article, null, 2)}\n</script>\n`
+}
+
+// ── SoftwareApplication, on every Create tool shell ─────────────────────────
+//
+// Name, URL and description come from the page's own title and description, so
+// the markup states what the page already says. The price is 0 in the site's
+// currency, which is true of the tool itself (every core tool is free); the paid
+// tiers stay on the site-level block. No rating, review or count is claimed.
+
+/** The SoftwareApplication for a `/create/*` tool route, or null for any other. */
+export function toolAppFor(pathname, origin) {
+  const route = norm(pathname)
+  if (!route.startsWith('/create/')) return null
+  const tool = CREATE_GROUPS.flatMap((g) => g.tools).find((t) => toolOwnsRoute(t, route))
+  const name = crumbName(route)
+  if (!tool || !name) return null
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'SoftwareApplication',
+    name,
+    url: `${origin}${route}`,
+    description: PAGE_DESCRIPTIONS[route],
+    applicationCategory: 'DesignApplication',
+    operatingSystem: 'Web',
+    isAccessibleForFree: true,
+    offers: { '@type': 'Offer', price: '0', priceCurrency: CURRENCY_CODE },
+    isPartOf: { '@type': 'WebApplication', name: 'UI L4B', url: `${origin}/` },
+  }
+}
+
+/** That entity as a script tag, or '' when the route is not a Create tool. */
+export function toolAppJsonLd(pathname, origin) {
+  const app = toolAppFor(pathname, origin)
+  return app ? `${jsonLdScript(app)}\n` : ''
 }

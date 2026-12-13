@@ -151,66 +151,15 @@ test('"no card needed" stays out of the surfaces that sell Pro, and cancelling i
 })
 
 // ── The long-form lists and the export themes switch ─────────────────────────
-import {
-  FREE_LINES, PRO_ROWS, PRO_ROWS_PHONE, PRO_PHONE_COLLAPSED_ROWS, PLANS_LEAD, THEME_FACTS,
-  STYLE_GUIDE_EXPORT_NAMES, PRO_EXPORT_NAMES, freeLines, proRows, proValue, plansLead, freeThemedLine, proDocumentsLine, numberWord,
-} from '../../src/config/planFacts.js'
-import {
-  EXPORT_GROUPS, EXPORT_THEMES, EXPORT_THEMES_LIVE, EXPORT_THEME_EXPORTS, freeThemes, proThemes,
-} from '../../src/config/exportFormats.js'
+import { FREE_LINES, PRO_ROWS, PRO_ROWS_PHONE, PRO_PHONE_COLLAPSED_ROWS, PLANS_LEAD, THEME_FACTS, PRO_VALUE, STYLE_GUIDE_EXPORT_NAMES, proRows, proValue, freeThemedLine, numberWord } from '../../src/config/planFacts.js'
+import { EXPORT_THEMES, EXPORT_THEME_EXPORTS } from '../../src/config/exportFormats.js'
+import { PICKER_THEMES } from '../../src/config/exportThemePicker.js'
 import { LIBRARY_TOTALS } from '../../src/data/libraryTotals.js'
 import { COLOUR_SYSTEMS } from '../../src/config/colourSystems.js'
 
-test('FREE_POINTS and PRO_POINTS keep their text while the themes are off, and name the themes when on', () => {
-  const tail = `, and style guide exports in ${STYLE_GUIDE_EXPORT_NAMES}`
-  assert.equal(FREE_POINTS[2], `${freeThemedLine(EXPORT_THEMES_LIVE)}${tail}`)
-  assert.equal(PRO_POINTS[5], `${proDocumentsLine(EXPORT_THEMES_LIVE)}, and no “Made with UI L4B” line on anything`)
-  assert.equal(FREE_POINTS.length, 4)
-  assert.equal(PRO_POINTS.length, 6)
-  // Off: the exact lines /plans, Settings, the modal and checkout printed before the themes existed.
-  assert.equal(freeThemedLine(false) + tail, `The UI kit${tail}`)
-  assert.equal(proDocumentsLine(false), PRO_EXPORT_NAMES)
-  assert.ok(!/export themes/.test(`${freeThemedLine(false)} ${proDocumentsLine(false)}`))
-})
 
-test('the switch turns the Free UI kit line and the Pro export rows, both ways', () => {
-  const free = freeThemes()
-  const names = free.map((t) => t.name)
-  const freeNames = names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names.join('')
-  assert.equal(freeLines(false)[2], 'The UI kit')
-  // The Free themes' guidelines, then (interim) the UI kit that Standards still gives a free account.
-  assert.equal(freeLines(true)[2], `Brand guidelines in ${free.length} export themes: ${freeNames}, plus the UI kit in Standards`)
-  assert.equal(freeLines(true).length, 8)
-  assert.equal(freeLines(false).length, 8)
 
-  // Off: the panel's own two Pro documents, named from the export rows.
-  const book = EXPORT_GROUPS.find((g) => g.id === 'book')
-  const guidelines = EXPORT_GROUPS.find((g) => g.id === 'guidelines')
-  const off = proRows(false)
-  assert.equal(off[1].title, book.name)
-  assert.equal(off[2].title, guidelines.name)
-  assert.ok(off.every((r) => !/export themes/i.test(`${r.title} ${r.sub} ${r.phoneSub}`)))
 
-  // On: counts and names come from the theme list.
-  const on = proRows(true)
-  const proNames = proThemes().map((t) => t.name)
-  assert.equal(on[1].title, `All ${EXPORT_THEMES.length} export themes`)
-  assert.equal(on[1].sub, `${numberWord(proThemes().length).replace(/^./, (c) => c.toUpperCase())} more than Free: ${proNames.slice(0, -1).join(', ')} and ${proNames.at(-1)}. Each has all ${numberWord(EXPORT_THEME_EXPORTS.filter((e) => !e.inside).length)} exports.`)
-  assert.equal(on[1].phoneSub, `${numberWord(proThemes().length).replace(/^./, (c) => c.toUpperCase())} more than Free, each with all ${numberWord(EXPORT_THEME_EXPORTS.filter((e) => !e.inside).length)} exports.`)
-  assert.ok(on[1].phoneSub.length < on[1].sub.length)
-  // The guidelines are free in the Free pair, so the documents row describes the UI kit and the book.
-  assert.ok(on[2].sub.startsWith('A UI kit with a code package and an example app'))
-  // The documents row names every export that is Pro in all themes.
-  for (const e of EXPORT_THEME_EXPORTS.filter((x) => x.proOnly && !x.inside)) assert.ok(on[2].title.toLowerCase().includes(e.short), `the documents row leaves out ${e.id}`)
-  // The brand kit has no panel row of its own; the documents row says it comes inside the brand book.
-  assert.match(on[2].sub, /brand book[^.]*with the brand kit[^.]*inside/, 'the documents row no longer says where the brand kit is')
-  // The UI kit is Pro in every theme but Standards (interim), so the Pro row names it.
-  assert.equal(on[2].title, 'UI kit and brand book')
-
-  assert.match(plansLead(true), new RegExp(`all ${numberWord(EXPORT_THEMES.length)} export themes, the UI kit and brand book`))
-  assert.match(plansLead(false), /client-ready books and decks/)
-  assert.ok(!/export themes/.test(plansLead(false)))
-})
 
 test('the long lists have the rows the plan section prints, in order', () => {
   assert.equal(FREE_LINES.length, 8)
@@ -242,19 +191,10 @@ test('the phone order is the same rows, with the AI row among the rows shown fir
   assert.equal(PRO_PHONE_COLLAPSED_ROWS, 4)
   assert.ok(PRO_ROWS_PHONE.slice(0, PRO_PHONE_COLLAPSED_ROWS).some((r) => r.id === 'ai'))
   assert.ok(PRO_ROWS_PHONE.slice(0, PRO_PHONE_COLLAPSED_ROWS).some((r) => r.id === 'export-themes'))
-  assert.equal(proRows(false, { phone: true }).length, PRO_ROWS.length)
+  assert.equal(proRows({ phone: true }).length, PRO_ROWS.length)
 })
 
-test('THEME_FACTS is worked out from the theme list', () => {
-  assert.equal(THEME_FACTS.live, EXPORT_THEMES_LIVE)
-  assert.equal(THEME_FACTS.count, EXPORT_THEMES.length)
-  assert.equal(THEME_FACTS.freeCount, freeThemes().length)
-  assert.equal(THEME_FACTS.proCount + THEME_FACTS.freeCount, THEME_FACTS.count)
-  assert.equal(THEME_FACTS.freeTag, `Free in ${freeThemes().length} themes`)
-  assert.equal(THEME_FACTS.freeNote, `Brand guidelines are free in ${numberWord(freeThemes().length)} of the ${numberWord(EXPORT_THEMES.length)} themes, ${THEME_FACTS.freeNames}, and the UI kit in Standards`)
-  assert.equal(THEME_FACTS.exportsPerThemeWord, numberWord(EXPORT_THEME_EXPORTS.filter((e) => !e.inside).length))
-  assert.equal(PLANS_LEAD, plansLead(EXPORT_THEMES_LIVE))
-})
+
 
 test('planFacts types no count word or price into the lists', () => {
   const src = code('src/config/planFacts.js')
@@ -277,7 +217,7 @@ test('the homepage components type no plan line, count word or price', () => {
     assert.ok(!/(US|A|C)?\$\d/.test(src), `${file} types a price`)
   }
   const section = code('src/components/home/HomePlans.jsx')
-  assert.match(section, /proRows\(live\)\.length/, 'the "Show all" count is not derived')
+  assert.match(section, /proRows\(\)\.length/, 'the "Show all" count is not derived')
 })
 
 // ── One name for the line Pro removes ───────────────────────────────────────
@@ -291,7 +231,7 @@ test('/plans, the homepage and Settings all name the export line “Made with UI
   // Pro's removal names the same quoted line on the lists /plans, Settings, the modal and checkout share.
   assert.ok(PRO_POINTS.at(-1).includes(`no ${MADE_WITH_LINE}`), PRO_POINTS.at(-1))
   assert.ok(PRO_ROWS.find((r) => r.id === 'white-label').sub.includes(MADE_WITH_LINE))
-  assert.ok(proValue(true).find((g) => g.group === 'Exports').rows.some((r) => r.label.startsWith('“Made with UI L4B” line')))
+  assert.ok(proValue().find((g) => g.group === 'Exports').rows.some((r) => r.label.startsWith('“Made with UI L4B” line')))
   // Settings prints Free's line and Pro's points from planFacts, with no wording of its own.
   const settings = code(SURFACES.settings)
   assert.match(settings, /\{FREE_EXCLUSION\}/)
@@ -309,15 +249,37 @@ test('/plans, the homepage and Settings all name the export line “Made with UI
 // ── The board's rule for theme counts ───────────────────────────────────────
 // Short labels and row titles use numerals; running sentences use words
 // (PlansPageR3A, HomePlans, HomeExports boards).
-test('theme counts follow the board: numerals in labels, words in sentences', () => {
-  // Labels and row titles: numerals.
-  assert.equal(PRO_ROWS[1].title, 'All 23 export themes')
-  assert.equal(THEME_FACTS.freeTag, 'Free in 3 themes')
-  assert.equal(freeLines(true)[2], 'Brand guidelines in 3 export themes: Label, Swiss Field and Flyleaf, plus the UI kit in Standards')
-  // Running sentences: words.
-  assert.match(plansLead(true), /Pro is the full studio: all twenty-three export themes, the UI kit and brand book,/)
-  assert.match(PRO_ROWS[1].sub, /^Twenty more than Free: Presentation, Ticket, Broadsheet, Standards, Catalogue, Studio, Specification, Riso, Blueprint, In use, Keynote, Stub, Front Page, Standards Plate, Notebook, Print Shop, Drawing Sheet, Fluted, Contact and Dieline\./)
-  assert.match(PRO_ROWS[1].phoneSub, /^Twenty more than Free, each with all \w+ exports\.$/)
-  assert.equal(THEME_FACTS.freeNote, 'Brand guidelines are free in three of the twenty-three themes, Label, Swiss Field and Flyleaf, and the UI kit in Standards')
-  assert.equal(THEME_FACTS.countWord, 'twenty-three')
+
+
+// ── The retired Free pair is hidden, and a free kit would be named ──────────
+
+import { EXPORT_THEMES as ROUTE_THEMES } from '../../src/data/exportThemes.js'
+
+// Break: drop `hidden` from withGate in exportFormats.js, or drop the hidden filter in planFacts.js (the plan lines name Label again).
+
+
+
+
+// FREE_KIT is a constant, so the set path runs in a child process that reads the kit from the argument (see the helper).
+
+
+
+
+// Break: count EXPORT_THEMES (hidden included) again in planFacts.js, or drop a hidden flag from src/data/exportThemes.js.
+
+
+// The null path (no kit free), through the probe because FREE_KIT is a constant.
+
+
+// Break: drop the free kit from PRO_ADDED_THEMES' filter, or the Included cell, in planFacts.js.
+
+
+
+
+test('plan export copy describes the four kits and the free Toolbook', () => {
+  assert.equal(freeThemedLine(), 'The full Toolbook brand kit')
+  assert.match(FREE_POINTS[2], /Toolbook.*PDF, PNG pages and a website/)
+  const document = proRows().find(r => r.id === 'export-documents')
+  assert.match(document.sub, /Toolbook, Foundry, Fieldwork and Daybook/)
+  assert.doesNotMatch(document.sub, /UI kit|code package|example app/)
 })

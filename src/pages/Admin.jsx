@@ -35,6 +35,7 @@ import { ADMIN_RANGES, DEFAULT_RANGE_ID, parseRangeId, rangeWindow, inWindow } f
 import { isAdminEmail } from '../utils/constants'
 import { accountProviderIds } from '../utils/authSwitch'
 import { stashPriceDraft, takePriceDraft, overlayDraft } from '../utils/priceDraftStash'
+import { flushBeforeSignOut } from '../utils/signOutFlush'
 // No internal planning data is imported by this page, statically or
 // dynamically, and there is no code path from it to any such module.
 import { firstWinById } from '../utils/firstWin'
@@ -516,7 +517,7 @@ function PromptAdminCard({ prompt, setPendingPrompts, toast }) {
             {prompt.mediaUrl && (
               <div style={{ marginBottom: 8, padding: 8, background: 'var(--bg-1)', borderRadius: 'var(--radius)', border: '1px solid var(--border)' }}>
                 {!isTrustedMediaUrl(prompt.mediaUrl) ? (
-                  <div style={{ fontSize: 11, color: 'var(--t2)' }}>Media link not shown: it isn&rsquo;t hosted by UIL4B.</div>
+                  <div style={{ fontSize: 11, color: 'var(--t2)' }}>Media link not shown: it isn&rsquo;t hosted by UI L4B.</div>
                 ) : prompt.mediaType === 'image' ? (
                   <img src={prompt.mediaUrl} alt="Prompt media" style={{ maxWidth: '100%', maxHeight: 200, borderRadius: 'var(--radius-s)', display: 'block' }} />
                 ) : (
@@ -548,7 +549,7 @@ function PromptAdminCard({ prompt, setPendingPrompts, toast }) {
           {confirmingDelete ? (
             <>
               <span style={{ fontSize: 10, color: 'var(--err)', fontWeight: 600, marginLeft: 'auto' }}>Delete?</span>
-              <button className="btn btn-s" onClick={handleDelete} disabled={busy} style={{ fontSize: 10, color: 'var(--err-fg)', background: 'var(--err)', borderColor: 'var(--err)' }}>Yes</button>
+              <button className="btn btn-s" onClick={handleDelete} disabled={busy} style={{ color: 'var(--err-fg)', background: 'var(--err)', borderColor: 'var(--err)' }}>Yes</button>
               <button className="btn btn-s" onClick={() => setConfirmingDelete(false)} style={{ fontSize: 10 }}>No</button>
             </>
           ) : (
@@ -779,6 +780,11 @@ function StripeSetupPanel({ toast }) {
         }
       }
       if (draft) stashPriceDraft(window.sessionStorage, user?.uid, draft)
+      // Send this account's pending changes first (a limited wait). The person
+      // is signing straight back in, so there is no prompt here: whatever could
+      // not be sent stays saved on this device, because sign-out only clears
+      // the saved work once the account holds it.
+      await flushBeforeSignOut()
       await logout()
     } finally {
       setSigningIn(false)
@@ -2366,7 +2372,7 @@ export default function Admin({ toast }) {
               <span className="adm-cat-desc" style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
                 All users · server totals · {range.phrase}
                 {!confirmPageReset && (
-                  <button className="btn btn-s" onClick={() => setConfirmPageReset(true)} style={{ fontSize: 10 }}>Reset page analytics</button>
+                  <button className="btn btn-s" onClick={() => setConfirmPageReset(true)}>Reset page analytics</button>
                 )}
               </span>
             </div>

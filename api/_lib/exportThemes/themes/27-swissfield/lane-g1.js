@@ -197,7 +197,7 @@ function summary(ctx) {
     head(`${cap1(spell(rs.length))} rules`, 'var(--quiet)')
     + rs.map((r) => `<div style="margin-top:16px;padding:16px 0 16px;border-top:1px solid var(--hair)">${r.t ? head(r.t) : ''}<div class="c-body" style="color:var(--ink);${r.t ? 'margin-top:4px' : ''}">${nb(r.x)}</div></div>`).join('')) : '';
   // the theme's credit sits in the ruler's ground segment, before the folio
-  const credit = at(0, RULER_Y + 10, '<span class="c-head rl" style="color:var(--quiet)">Made with UIL4B</span>', { style: `left:auto;right:${PAGE_W - R + 64}px` });
+  const credit = at(0, RULER_Y + 10, '<span class="c-head rl" style="color:var(--quiet)">Made with UI L4B</span>', { style: `left:auto;right:${PAGE_W - R + 64}px` });
   return wrapPage(ctx, 'summary', { rise, body: title + logo + lineBlock + faces + ruleHtml + credit });
 }
 

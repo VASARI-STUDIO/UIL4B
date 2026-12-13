@@ -102,7 +102,11 @@ test.describe('the sync notice reaches the person it was written for', () => {
     await expect(notice, 'the sync notice must not paint over the offline banner').toHaveCount(0)
 
     await context.setOffline(false)
+    // A lazy chunk that failed while offline can reach vite:preloadError just after the connection is back,
+    // and main.jsx answers that with one guarded reload (same on main). That reload can land inside this
+    // evaluate; the page then comes back online on its own, and the assertions below are the real check.
     await page.evaluate(() => window.dispatchEvent(new Event('online')))
+      .catch((e) => { if (!/Execution context was destroyed/.test(String(e))) throw e })
     await expect(page.locator('.offline-banner')).toHaveCount(0)
     await expect(notice, 'the condition is still true, so the notice must return with the connection').toBeVisible()
     await expect(notice.getByRole('button', { name: 'Try again' })).toBeVisible()

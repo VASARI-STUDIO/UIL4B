@@ -352,7 +352,7 @@ export const guideSite = {
       + `<div class="hg-mode" role="group" aria-label="Colour mode"><button type="button" data-mode="light" aria-pressed="true">Light</button><button type="button" data-mode="dark" aria-pressed="false">Dark</button></div>`
       + `<div class="hg-toc" id="hg-toc" data-open="false"><ol>${toc}</ol></div></header>`
       + `<main id="main" tabindex="-1">${S.body}</main>`
-      + `<footer class="hg-foot"><nav class="hg-pager" aria-label="Pages">${nav(S.prev, 'prev')}${nav(S.next, 'next')}</nav><p class="hg-credit">Made with UIL4B</p></footer></div>`;
+      + `<footer class="hg-foot"><nav class="hg-pager" aria-label="Pages">${nav(S.prev, 'prev')}${nav(S.next, 'next')}</nav><p class="hg-credit">Made with UI L4B</p></footer></div>`;
   },
   front(ctx, S) { return cover(ctx) + contents(ctx, S); },
   page(ctx, id, S) {

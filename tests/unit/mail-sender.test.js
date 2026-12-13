@@ -17,7 +17,7 @@ import path from 'node:path'
 import { mailFrom, sendingDomainConfigured, REPLY_TO } from '../../api/_lib/mail.js'
 
 test('with MAIL_FROM unset the sender is the sandbox, so nothing breaks today', () => {
-  assert.equal(mailFrom({}), 'UIL4B <onboarding@resend.dev>')
+  assert.equal(mailFrom({}), 'UI L4B <onboarding@resend.dev>')
   assert.equal(sendingDomainConfigured({}), false)
 })
 

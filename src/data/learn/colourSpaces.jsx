@@ -201,7 +201,7 @@ H = 29.23   hue in degrees`}</Formula>
         </p>
 
         <Spec
-          source="CSS Color Module Level 5 — color-mix()"
+          source="CSS Color Module Level 5: color-mix()"
           href="https://www.w3.org/TR/css-color-5/#color-mix"
         >
           the <b>color-mix()</b> function takes a list of one or more color

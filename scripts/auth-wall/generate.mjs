@@ -26,7 +26,7 @@ import { createHash } from 'node:crypto'
 import fs from 'node:fs/promises'
 import net from 'node:net'
 import path from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import { chromium } from 'playwright'
 import JSZip from 'jszip'
 import { signIn, go } from '../../tests/user-sim/helpers.js'
@@ -34,7 +34,6 @@ import { AUTH_WALL, WALL_ICON_COUNT } from '../../src/data/authWall.js'
 import { DEFAULT_DESIGN } from '../../src/data/designDefaults.js'
 import { groupFileNames } from '../../src/utils/iconGroupSvg.js'
 import { parseIconRef, PREMADE_ICON_GROUPS } from '../../src/data/iconGroups.js'
-import { buildStyleGuideLayout } from '../../src/utils/styleGuideRaster.js'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
 const CACHE = path.join(root, '.cache', 'auth-wall')
@@ -62,13 +61,16 @@ const GUIDE_PAD_RIGHT = 24 // and the same to its right
 
 // Inputs the manifest does not carry.
 const SCALE_INPUTS = {
-  's-major-third': { base: null, ratioLabel: null, mobileBase: null },
+  's-major-third': { base: 16, ratioLabel: 'Major third', mobileBase: null },
   's-perfect-fourth': { base: 18, ratioLabel: 'Perfect fourth', mobileBase: 16 },
 }
 const GUIDE_FONTS = { heading: { family: 'Space Grotesk', weight: 700, category: 'sans-serif' }, body: { family: 'Inter', weight: 400, category: 'sans-serif' } }
-// Each specimen's body line names its own body face and weight, set in that face,
-// so no two tiles print the same sentence and the line is true by construction.
-const specimenLine = (family, weight) => `${family} ${weight} for body text.`
+// Each specimen's sentence names its own two faces, set in the body face, so no
+// two tiles print the same sentence and the line is true by construction.
+const specimenLine = (body, heading) => `${body} for body text, ${heading} for headings.`
+const SPECIMEN_W = 200 // CSS px: the card's width in the tile
+const SPECIMEN_DPR = 3 // rendered at 600 px wide
+const SPECIMEN_MIN_PX = 10.5 // the smallest text on the card
 
 const sha256 = (data) => createHash('sha256').update(data).digest('hex')
 const fail = (msg) => { throw new Error(msg) }
@@ -173,8 +175,8 @@ let baseURL
 
 // A fresh context per tool run: Font Pair writes its choice into the project
 // kit, and a later tool would open on it.
-async function withPage(opts, fn) {
-  const ctx = await browser.newContext({ viewport: VIEWPORT, deviceScaleFactor: DPR, locale: 'en-AU', timezoneId: 'UTC', acceptDownloads: true, baseURL })
+async function withPage(opts, fn, dpr = DPR) {
+  const ctx = await browser.newContext({ viewport: VIEWPORT, deviceScaleFactor: dpr, locale: 'en-AU', timezoneId: 'UTC', acceptDownloads: true, baseURL })
   try {
     // One Tap's script is answered empty, as tests/user-sim/base.js does.
     await ctx.route(/accounts\.google\.com/, (r) => r.fulfill({ status: 200, contentType: 'text/javascript', body: '' }))
@@ -325,7 +327,10 @@ const cssVar = (css, name) => {
 }
 
 // The specimen div: the exported CSS's four values applied verbatim, painted
-// on the app's own card ground and ink, at 300 x 200 CSS px.
+// on the app's own card ground and ink, 200 CSS px wide (the card's width in the
+// tile) and as tall as its content, shot at 3x so the WebP is 600 px wide. Row 1
+// is the heading Aa and the body Aa on one baseline, row 2 the sentence, row 3
+// the two faces and weights on one line under a rule.
 async function specimen(page, id, heading, css) {
   const vars = {
     '--font-heading': cssVar(css, '--font-heading'),
@@ -335,42 +340,71 @@ async function specimen(page, id, heading, css) {
   }
   const shots = {}
   const bodyFamily = cssVar(css, '--font-body').split(',')[0].replace(/['"]/g, '').trim()
-  const line = specimenLine(bodyFamily, vars['--weight-body'])
+  const line = specimenLine(bodyFamily, heading)
+  const infoLeft = `${heading} ${vars['--weight-heading']}`
+  const infoRight = `${bodyFamily} ${vars['--weight-body']}`
+  const info = `${infoLeft} ${infoRight}`
   // The export's own @import brings the two faces in, as it would in a user's page.
   const importUrl = /@import url\('([^']+)'\)/.exec(css)?.[1] || fail(`${id}: the export has no @import`)
   await page.addStyleTag({ url: importUrl })
-  await page.evaluate(({ v, name, line }) => {
+  await page.evaluate(({ v, line, infoLeft, infoRight, width }) => {
+    // The tokens the card reads that the app page does not define, per theme. The ground is the
+    // wall's tile colour, so a pair card sits on the same grey as the tiles around it.
+    const tokens = document.createElement('style')
+    tokens.textContent = 'html[data-theme="light"] #auth-wall-specimen{--sec:rgba(18,20,24,.72);--outl:oklch(0 0 0 / .1);--aws-ground:#ECEBE7}'
+      + 'html[data-theme="dark"] #auth-wall-specimen{--sec:rgba(239,238,234,.68);--outl:oklch(1 0 0 / .1);--aws-ground:var(--card)}'
+    document.head.appendChild(tokens)
     const el = document.createElement('div')
     el.id = 'auth-wall-specimen'
     for (const [k, val] of Object.entries(v)) el.style.setProperty(k, val)
-    el.style.cssText += ';position:fixed;left:0;top:0;width:300px;height:200px;box-sizing:border-box;padding:20px;overflow:hidden;z-index:2147483000;display:flex;flex-direction:column;background:var(--card);color:var(--t0);'
-    el.innerHTML = '<div id="aws-aa" style="font:var(--weight-heading) 64px/1 var(--font-heading);margin:0">Aa</div>'
-      + '<div id="aws-name" style="font:var(--weight-heading) 18px/24px var(--font-heading);margin:4px 0 0"></div>'
-      + '<div id="aws-line" style="font:var(--weight-body) 16px/1.5 var(--font-body);margin:auto 0 0"></div>'
-    el.querySelector('#aws-name').textContent = name
+    el.style.cssText += `;position:fixed;left:0;top:0;width:${width}px;box-sizing:border-box;padding:16px 16px 14px;overflow:hidden;z-index:2147483000;display:flex;flex-direction:column;gap:8px;background:var(--aws-ground);color:var(--t0);`
+    el.innerHTML = '<div id="aws-r1" style="display:flex;align-items:baseline;gap:10px">'
+      + '<span id="aws-aa" style="font:var(--weight-heading) 56px/1 var(--font-heading)">Aa</span>'
+      + '<span id="aws-ab" style="font:var(--weight-body) 22px/1 var(--font-body);color:var(--sec)">Aa</span></div>'
+      + '<div id="aws-line" style="font:var(--weight-body) 12px/1.45 var(--font-body);color:var(--sec)"></div>'
+      + '<div id="aws-info" style="display:flex;justify-content:space-between;gap:8px;white-space:nowrap;font:var(--weight-body) 10.5px/1.4 var(--font-body);color:var(--sec);border-top:1px solid var(--outl);padding-top:8px">'
+      + '<span id="aws-info-h"></span><span id="aws-info-b"></span></div>'
     el.querySelector('#aws-line').textContent = line
+    el.querySelector('#aws-info-h').textContent = infoLeft
+    el.querySelector('#aws-info-b').textContent = infoRight
     document.body.appendChild(el)
-  }, { v: vars, name: heading, line })
+  }, { v: vars, line, infoLeft, infoRight, width: SPECIMEN_W })
   const faces = [
     { family: heading, weight: Number(vars['--weight-heading']) },
     { family: bodyFamily, weight: Number(vars['--weight-body']) },
   ]
-  await fontsLoaded(page, faces, `Aa ${heading} ${line}`)
+  await fontsLoaded(page, faces, `Aa ${heading} ${line} ${info}`)
+  // The card is as tall as its content, rounded up to whole CSS px so the shot is a whole number of pixels.
   const fit = await page.evaluate(() => {
     const box = document.getElementById('auth-wall-specimen')
+    box.style.height = `${Math.ceil(box.getBoundingClientRect().height)}px`
     const r = box.getBoundingClientRect()
-    const kids = ['aws-aa', 'aws-name', 'aws-line'].map((i) => document.getElementById(i).getBoundingClientRect())
-    return { w: r.width, h: r.height, top: Math.min(...kids.map((k) => k.top)) - r.top, bottom: r.bottom - Math.max(...kids.map((k) => k.bottom)), scrollH: box.scrollHeight, lineH: kids[2].height, nameW: document.getElementById('aws-name').scrollWidth }
+    const rect = (id) => document.getElementById(id).getBoundingClientRect()
+    // A font name is never cut: a row that does not fit drops to 10px, and fails if it still does not.
+    const info = document.getElementById('aws-info')
+    let infoPx = 10.5
+    if (info.scrollWidth > info.clientWidth) { infoPx = 10; info.style.fontSize = '10px' }
+    // Still too wide (a wide body face): the body name moves to its own line, whole.
+    let infoWraps = false
+    if (info.scrollWidth > info.clientWidth) { infoWraps = true; info.style.flexWrap = 'wrap'; info.style.rowGap = '2px' }
+    box.style.height = 'auto'
+    box.style.height = `${Math.ceil(box.getBoundingClientRect().height)}px`
+    return {
+      w: box.getBoundingClientRect().width, h: box.getBoundingClientRect().height, scrollH: box.scrollHeight,
+      lineH: rect('aws-line').height, infoPx, infoWraps, infoOverflows: info.scrollWidth > info.clientWidth,
+    }
   })
-  if (fit.scrollH > 200 || fit.bottom < 0) fail(`${id}: the specimen overflows its 300x200 box (${JSON.stringify(fit)})`)
-  if (fit.nameW > 260) fail(`${id}: the family name is wider than the box (${fit.nameW}px)`)
+  if (fit.scrollH > fit.h) fail(`${id}: the specimen overflows its box (${JSON.stringify(fit)})`)
+  if (fit.infoOverflows) fail(`${id}: the font names do not fit on one line even at 10px (${JSON.stringify(fit)})`)
+  const outW = SPECIMEN_W * SPECIMEN_DPR
+  const outH = fit.h * SPECIMEN_DPR
   for (const theme of ['light', 'dark']) {
     await page.evaluate((t) => { document.documentElement.setAttribute('data-theme', t) }, theme)
     await page.evaluate(() => document.fonts.ready)
-    const png = await page.screenshot({ clip: { x: 0, y: 0, width: 300, height: 200 }, type: 'png', animations: 'disabled', caret: 'hide' })
+    const png = await page.screenshot({ clip: { x: 0, y: 0, width: SPECIMEN_W, height: fit.h }, type: 'png', animations: 'disabled', caret: 'hide' })
     const { w, h } = pngSize(png)
-    if (w !== 600 || h !== 400) fail(`${id}: ${theme} screenshot is ${w}x${h}, expected 600x400`)
-    shots[theme] = await toWebp(png, { sx: 0, sy: 0, sw: w, sh: h, outW: 600, outH: 400 })
+    if (w !== outW || h !== outH) fail(`${id}: ${theme} screenshot is ${w}x${h}, expected ${outW}x${outH}`)
+    shots[theme] = await toWebp(png, { sx: 0, sy: 0, sw: w, sh: h, outW, outH })
   }
   return { shots, fit, line }
 }
@@ -379,26 +413,37 @@ async function pair(row) {
   const [heading, body] = row.sourceId.split(' + ')
   const result = await withPage({}, async (page) => {
     await go(page, '/create/font-pair')
-    await page.waitForSelector('#fpr-export')
-    if (heading !== 'Playfair Display') {
-      await page.getByRole('button', { name: /Heading family/ }).click()
-      await page.getByLabel('Search font families').fill(heading)
-      await page.locator(`button.fbd-tile[aria-label^="Use ${heading} "]`).click()
-    }
-    await page.getByRole('heading', { name: `Body faces that work under ${heading}` }).waitFor()
+    // The CSS sits in the collapsed handoff panel, so wait for it to exist, not to show.
+    await page.waitForSelector('#fpr-export', { state: 'attached' })
+    // Always choose the heading: the page's opening pair is not fixed.
+    await page.getByRole('button', { name: 'Browse heading family' }).first().click()
+    await page.getByLabel('Search font families').fill(heading)
+    await page.locator(`button.fbd-tile[aria-label^="Use ${heading}: "]`).click()
+    await page.locator('#fpr-suggest-title').waitFor()
+    await page.locator('.fpr-specimen, #fpr-export').first().waitFor({ state: 'attached' })
     await page.locator('.fpr-suggest-grid .fpr-card').first().waitFor()
     const suggestions = (await page.locator('.fpr-card-name').allInnerTexts()).map((t) => t.split('\n')[0].trim())
     if (!suggestions.includes(body)) {
       fail(`${row.id}: ${body} is not among the tool's suggestions for ${heading}: ${suggestions.join(', ')}`)
     }
-    await page.locator('.fpr-card', { has: page.locator('.fpr-card-name', { hasText: body }) }).getByRole('button', { name: /Use this pair/ }).click()
+    // The page's default pair is already in use, so its card may already be pressed.
+    const card = page.locator('.fpr-card', { has: page.locator('.fpr-card-name', { hasText: body }) }).first()
+    const apply = card.locator('.fpr-card-apply')
+    if ((await apply.getAttribute('aria-pressed')) !== 'true') await apply.click()
+    if ((await apply.getAttribute('aria-pressed')) !== 'true') fail(`${row.id}: choosing ${body} did not put the pair in use`)
+    // Some headings open at another weight; the specimen is drawn at 700.
+    const headingWeightBtn = page.getByRole('button', { name: /^Heading weight: / }).first()
+    if (!/: 700$/.test((await headingWeightBtn.getAttribute('aria-label')) || '')) {
+      await headingWeightBtn.click()
+      await page.getByRole('listbox', { name: 'Heading weight' }).first().locator('[data-value="700"]').click()
+    }
     await page.getByRole('button', { name: 'Copy CSS' }).first().waitFor()
-    const css = (await page.locator('#fpr-export').innerText()).replace(/\r/g, '')
-    if (cssVar(css, '--weight-heading') !== '700' || cssVar(css, '--weight-body') !== '400') fail(`${row.id}: weights are not 700 / 400`)
+    const css = ((await page.locator('#fpr-export').textContent()) || '').replace(/\r/g, '')
+    if (cssVar(css, '--weight-heading') !== '700' || cssVar(css, '--weight-body') !== '400') fail(`${row.id}: weights are not 700 / 400 (the export says ${cssVar(css, '--weight-heading')} / ${cssVar(css, '--weight-body')})`)
     if (!cssVar(css, '--font-heading').startsWith(`'${heading}'`) || !cssVar(css, '--font-body').startsWith(`'${body}'`)) fail(`${row.id}: the export names other families:\n${css}`)
     const made = await specimen(page, row.id, heading, css)
     return { css, suggestions, ...made }
-  })
+  }, SPECIMEN_DPR)
   await saveWebp(`${row.id}-light.webp`, result.shots.light)
   await saveWebp(`${row.id}-dark.webp`, result.shots.dark)
   outputs.pairs[row.id] = {
@@ -408,7 +453,7 @@ async function pair(row) {
     specimenLine: result.line,
     cssSha256: sha256(result.css),
   }
-  outputs.floors[row.id] = { text: true, minTextCssPx: 16, artCssWidth: 300, fit: result.fit }
+  outputs.floors[row.id] = { text: true, minTextCssPx: SPECIMEN_MIN_PX, artCssWidth: SPECIMEN_W, fit: result.fit }
 }
 
 // ── Icons ───────────────────────────────────────────────────────────────────
@@ -455,7 +500,8 @@ async function tint(row) {
     return capture(page, row.id, () => page.locator('[role=menu]').getByText('Download', { exact: true }).click())
   })
   const want = `tint-${hex.replace('#', '').toLowerCase()}.css`
-  if (file.name !== want) fail(`${row.id}: downloaded ${file.name}, expected ${want}`)
+  // An unsaved ramp is named with an "untitled-" prefix.
+  if (file.name !== want && file.name !== `untitled-${want}`) fail(`${row.id}: downloaded ${file.name}, expected ${want}`)
   const css = file.bytes.toString('utf8').replace(/\r/g, '')
   const steps = [...css.matchAll(/--tint-(\d+):\s*(#[0-9a-fA-F]{6});/g)].map((m) => ({ step: m[1], hex: m[2].toUpperCase() }))
   if (steps.map((s) => s.step).join() !== TINT_STEPS.join()) fail(`${row.id}: tint steps are ${steps.map((s) => s.step).join()}`)
@@ -470,8 +516,8 @@ async function scale(row) {
   const text = await withPage({}, async (page) => {
     await go(page, '/create/type-scale')
     if (inputs.base) {
-      await page.locator('.snapv-value').first().click()
-      const field = page.locator('.snapv-input').first()
+      await page.locator('#tsc-base').locator('xpath=..').locator('.snapv-value').click()
+      const field = page.locator('#tsc-base').locator('xpath=..').locator('.snapv-input')
       await field.fill(String(inputs.base))
       await field.press('Enter')
     }
@@ -486,8 +532,8 @@ async function scale(row) {
       await field.fill(String(inputs.mobileBase))
       await field.press('Enter')
     }
-    await page.getByRole('tab', { name: 'Developer handoff' }).click()
-    return (await page.locator('#tsc-export').innerText()).replace(/\r/g, '')
+    await page.waitForSelector('#tsc-export', { state: 'attached' })
+    return ((await page.locator('#tsc-export').textContent()) || '').replace(/\r/g, '')
   })
   const lines = text.split('\n')
   const at = lines.indexOf(':root {')
@@ -503,107 +549,15 @@ async function scale(row) {
 
 // ── Style guide ─────────────────────────────────────────────────────────────
 
-function sizeOf(op) { return Number(/(\d+(?:\.\d+)?)px/.exec(op.font)[1]) }
-
-// Which part of the sheet is kept: the biggest run of the type ladder, from the
-// top, whose smallest text stays at or over the floor once the crop is shrunk to
-// the narrowest tile. The tile holds the type with the same paper on both sides,
-// so a crop is as wide as the widest kept row plus both margins (never narrower
-// than the tile's aspect gives for the rows' own height) and grows taller, rows
-// centred, to keep that aspect. `boxes` are the measured text boxes, one per
-// text op. Derived from the layout, not typed in.
-function guideCrop(texts, boxes) {
-  const ladder = texts.filter((o) => o.text === 'The quick brown fox')
-  let keep = null
-  for (let n = 1; n <= ladder.length; n += 1) {
-    const set = ladder.slice(0, n)
-    const inSet = new Set(set)
-    const top = Math.floor(Math.min(...set.map((o) => o.y - sizeOf(o)))) - 2
-    const bottom = Math.ceil(Math.max(...set.map((o) => o.y + sizeOf(o) * 0.28)))
-    const labelRight = Math.max(0, ...boxes.filter((bx, i) => !inSet.has(texts[i]) && bx.bottom > top && bx.top < bottom && bx.left < 152).map((bx) => bx.right))
-    const x0 = Math.max(150, labelRight + 0.25)
-    const typeRight = Math.max(...boxes.filter((bx, i) => inSet.has(texts[i])).map((bx) => bx.right))
-    const w = Math.max((bottom - top) * ART_W / ART_H, GUIDE_PAD_LEFT + (typeRight - x0) + GUIDE_PAD_RIGHT)
-    const h = w * ART_H / ART_W
-    const y0 = top - (h - (bottom - top)) / 2
-    const min = Math.min(...set.map(sizeOf))
-    // Taller than the rows need, so no other text may sit in the extra paper.
-    const intruder = boxes.some((bx, i) => !inSet.has(texts[i]) && bx.right > x0 + 0.5 && bx.left < x0 + w - GUIDE_PAD_LEFT && bx.bottom > y0 && bx.top < y0 + h)
-    if (!intruder && min * NARROWEST / w >= FLOOR + 0.3) keep = { n, set, x0, y0, h, w, min }
+async function keepGuide(row) {
+  const { AUTH_WALL_GENERATED: prev } = await import(`${pathToFileURL(OUT_DATA).href}?keep=${Date.now()}`)
+  for (const [file, a] of Object.entries(prev.assets)) {
+    if (!file.startsWith(row.id)) continue
+    outputs.webp.set(file, { buf: await fs.readFile(path.join(OUT_DIR, file)), width: a.width, height: a.height })
   }
-  return keep || fail('no part of the type ladder stays over the floor')
+  outputs.guide = prev.guide
+  if (prev.floors?.[row.id]) outputs.floors[row.id] = prev.floors[row.id]
 }
-
-async function guide(row) {
-  const design = JSON.parse(JSON.stringify(DEFAULT_DESIGN))
-  const colours = AUTH_WALL.find((r) => r.id === 'p-ocean-deep').colors
-  design.palette = { ...design.palette, base: colours[0], colors: [...colours] }
-  design.fonts = JSON.parse(JSON.stringify(GUIDE_FONTS))
-  design.name = row.name // the export panel titles the sheet from design.name
-  const project = { id: 'ocean-deep-kit', name: row.name, design, createdAt: '2026-10-01T00:00:00.000Z', updatedAt: '2026-10-01T00:00:00.000Z' }
-  const ops = buildStyleGuideLayout({ ...design, name: row.name }, { projectName: row.name, watermark: false, date: FIXED_TIME })
-  const texts = ops.filter((o) => o.op === 'text')
-
-  const result = await withPage({ projects: [project] }, async (page) => {
-    await go(page, `/projects/${project.id}`)
-    await page.addStyleTag({ url: `https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@700&family=Inter:wght@400;600&display=swap` })
-    await fontsLoaded(page, [{ family: 'Space Grotesk', weight: 700 }, { family: 'Inter', weight: 400 }, { family: 'Inter', weight: 600 }], 'The quick brown fox Ocean Deep kit 0123456789')
-    // Which text the crop touches, measured with the loaded faces.
-    const boxes = await page.evaluate((list) => {
-      const c = document.createElement('canvas').getContext('2d')
-      return list.map((o) => {
-        c.font = o.font
-        const size = Number(/(\d+(?:\.\d+)?)px/.exec(o.font)[1])
-        let w = c.measureText(o.text).width + (o.letterSpacing || 0) * o.text.length
-        if (o.maxWidth && w > o.maxWidth) w = o.maxWidth
-        const left = o.align === 'right' ? o.x - w : o.x
-        return { text: o.text, left, right: left + w, top: o.y - size, bottom: o.y + size * 0.28, size }
-      })
-    }, texts)
-    await page.getByRole('button', { name: /^Export/ }).first().click()
-    const dlg = page.getByRole('dialog')
-    // The panel lists formats, then the file type of the one chosen.
-    await dlg.getByText('Style guide', { exact: true }).click()
-    await dlg.getByText('PNG', { exact: true }).click()
-    const dl = await capture(page, row.id, () => dlg.getByRole('button', { name: 'Export style guide (PNG)' }).click())
-    return { dl, boxes }
-  })
-  const plan = guideCrop(texts, result.boxes)
-  const crop = { x0: plan.x0, y0: plan.y0, w: plan.w - GUIDE_PAD_LEFT, h: plan.h }
-  const kept = new Set(plan.set)
-  const { w, h } = pngSize(result.dl.bytes)
-  if (w !== GUIDE_EXPECT.w || h !== GUIDE_EXPECT.h) fail(`${row.id}: style guide PNG is ${w}x${h}, expected ${GUIDE_EXPECT.w}x${GUIDE_EXPECT.h}`)
-  if (result.dl.name !== 'ocean-deep-kit-style-guide.png') fail(`${row.id}: downloaded ${result.dl.name}`)
-
-  // The floor, asserted from the layout: every piece of text the crop touches is
-  // a kept ladder row, lies wholly inside, and is big enough once shrunk.
-  // The row labels end just short of the type; start the crop right after the widest of them.
-  const labelRight = Math.max(0, ...result.boxes.filter((b, i) => !kept.has(texts[i]) && b.bottom > crop.y0 && b.top < crop.y0 + crop.h && b.left < 152).map((b) => b.right))
-  if (labelRight + 0.25 >= Math.min(...plan.set.map((o) => o.x))) fail(`${row.id}: the row labels run into the type (${labelRight.toFixed(2)})`)
-  crop.x0 = Math.max(crop.x0, labelRight + 0.25)
-  const x1 = crop.x0 + crop.w
-  const y1 = crop.y0 + crop.h
-  let minInside = Infinity
-  let widest = 0
-  result.boxes.forEach((b, i) => {
-    const touches = b.right > crop.x0 + 0.5 && b.left < x1 && b.bottom > crop.y0 && b.top < y1
-    if (!touches) return
-    if (!kept.has(texts[i])) fail(`${row.id}: "${b.text}" (${b.size}px) falls inside the crop`)
-    if (b.left < crop.x0 || b.right > x1 - GUIDE_PAD_RIGHT || b.top < crop.y0 || b.bottom > y1) fail(`${row.id}: "${b.text}" is clipped by the crop (${JSON.stringify(b)} vs ${JSON.stringify(crop)})`)
-    minInside = Math.min(minInside, b.size)
-    widest = Math.max(widest, b.right - b.left)
-  })
-  const cropWidth = crop.w + GUIDE_PAD_LEFT
-  const at217 = minInside * NARROWEST / cropWidth
-  if (!(at217 >= FLOOR)) fail(`${row.id}: smallest text is ${at217.toFixed(2)}px at ${NARROWEST}px, under the ${FLOOR}px floor`)
-
-  const out = await toWebp(result.dl.bytes, { sx: crop.x0 * DPR, sy: crop.y0 * DPR, sw: Math.round(crop.w * DPR), sh: Math.round(crop.h * DPR), outW: ART_W, outH: ART_H, padLeft: GUIDE_PAD_LEFT * DPR })
-  await saveWebp(`${row.id}.webp`, out)
-  outputs.floors[row.id] = { text: true, minTextCssPx: minInside, artCssWidth: Math.round(cropWidth * 100) / 100, at217: Math.round(at217 * 100) / 100, widestRow: Math.round(widest) }
-  outputs.guide = { project: row.name, fonts: GUIDE_FONTS, rawSha256: sha256(result.dl.bytes), crop: { x: crop.x0, y: crop.y0, w: Math.round(crop.w * 100) / 100, h: crop.h, padLeft: GUIDE_PAD_LEFT, padRight: GUIDE_PAD_RIGHT, ladderRows: plan.n } }
-}
-
-// ── Main ────────────────────────────────────────────────────────────────────
 
 function finishFloors() {
   for (const [id, f] of Object.entries(outputs.floors)) {
@@ -662,7 +616,7 @@ async function main() {
       else if (row.kind === 'icons') await icons(row)
       else if (row.kind === 'tint') await tint(row)
       else if (row.kind === 'scale') await scale(row)
-      else if (row.kind === 'guide') await guide(row)
+      else if (row.kind === 'guide') await keepGuide(row)
       else fail(`${row.id}: unknown kind ${row.kind}`)
     }
     finishFloors()

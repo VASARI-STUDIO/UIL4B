@@ -1,3 +1,4 @@
+import { openRandomSettings } from './gradient-controls.js'
 // /create/gradient: Hue, Back, the Pro gate on Use and Base colour, and the toolbar
 // with Random narrowed and Back enabled.
 //
@@ -19,7 +20,7 @@ import { go, signIn, watch } from './helpers.js'
 
 const ROUTE = '/create/gradient'
 const panelOf = (page) => page.getByRole('complementary', { name: 'Gradient controls' })
-const genOf = (page) => panelOf(page).locator('.grd-gen')
+const genOf = (page) => page.locator('.grd-gen')
 const radio = (page, group, name) => genOf(page).getByRole('radiogroup', { name: group === 'Use' ? /^Use( Pro)?$/ : group, exact: group !== 'Use' }).getByRole('radio', { name, exact: true })
 const toolbar = (page) => page.locator('[data-tool-toolbar]')
 const settle = (page) => page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))))
@@ -28,6 +29,7 @@ async function open(page) {
   await go(page, ROUTE)
   await expect(page.getByRole('heading', { level: 1, name: 'Gradient' })).toBeVisible()
   await expect(panelOf(page)).toBeVisible()
+  await openRandomSettings(page)
   await page.evaluate(() => document.fonts.ready)
   await settle(page)
 }
@@ -113,10 +115,10 @@ test.describe('Back', () => {
     watch(page, 'a designer looking for Back on a fresh page')
     await open(page)
     await expect(back(page)).toHaveAttribute('aria-disabled', 'true')
-    await expect(back(page)).toHaveAttribute('title', 'Nothing to go back to yet')
+    await expect(back(page)).toHaveAttribute('data-tip', 'Nothing to go back to yet')
     await pressRandom(page)
     await expect(back(page)).not.toHaveAttribute('aria-disabled', /.*/)
-    await expect(back(page)).toHaveAttribute('title', 'Back to the previous gradient')
+    await expect(back(page)).toHaveAttribute('data-tip', 'Back to the previous gradient')
   })
 
   test('Back restores the previous gradient exactly, one Random at a time, back to where it began', async ({ page }) => {
@@ -179,8 +181,8 @@ test.describe('Use and Base colour on a free account', () => {
     await signIn(page, { plan: 'free' })
     await open(page)
     await openMore(page)
-    await expect(radio(page, 'Use', 'Hero')).toHaveAttribute('aria-disabled', 'true')
-    await radio(page, 'Use', 'Hero').evaluate((el) => el.click())
+    await expect(radio(page, 'Use', 'Hero'), 'a Pro chip is pressable, never disabled').not.toHaveAttribute('aria-disabled', /.*/)
+    await radio(page, 'Use', 'Hero').click()
     await expect(modal(page)).toBeVisible()
     await expect(radio(page, 'Use', 'Any'), 'the press chose nothing').toHaveAttribute('aria-checked', 'true')
     await expect(radio(page, 'Use', 'Hero')).toHaveAttribute('aria-checked', 'false')
@@ -193,8 +195,8 @@ test.describe('Use and Base colour on a free account', () => {
     await open(page)
     await openMore(page)
     const base = genOf(page).getByRole('button', { name: 'Base colour (Pro)' })
-    await expect(base).toHaveAttribute('aria-disabled', 'true')
-    await base.evaluate((el) => el.click())
+    await expect(base, 'a Pro control is pressable, never disabled').not.toHaveAttribute('aria-disabled', /.*/)
+    await base.click()
     await expect(modal(page)).toBeVisible()
     await expect(genOf(page).locator('.grd-gen-hex'), 'no base colour was set').toHaveText('None')
     await ctaGoesToPlans(page)

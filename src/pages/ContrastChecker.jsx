@@ -1,4 +1,4 @@
-import { Suspense, useDeferredValue, useMemo, useState } from 'react'
+import { Suspense, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import ColorPickerPop from '../components/ColorPickerPop'
 import ExportMenu from '../components/tool/ExportMenu'
@@ -8,7 +8,8 @@ import {
 import useMediaQuery from '../hooks/useMediaQuery'
 import { useProject } from '../contexts/ProjectContext'
 import { parseHandoff, roleAt, WHITE, NEAR_BLACK } from '../utils/contrastHandoff'
-import { groupPairs, pairJob, roleName } from '../utils/contrastStrip'
+import { failuresFirstGroups, pairJob, roleName, worstFailingPair } from '../utils/contrastStrip'
+import { applyFixToPalette, columnOfColour, pushPaletteHistory, tintFix, undoFixOnPalette } from '../utils/contrastFixes'
 import { derivePaletteRoles } from '../utils/palettePreviewRoles'
 import { autoTonalFromSeed, contrastRatio, generateHarmony, nearestPassingLightness } from '../utils/colors'
 import { PAIR_VIEWS, legendLede } from '../utils/palettePairSizes'
@@ -125,7 +126,7 @@ function kitFrom(palette) {
   const harmony = palette?.harmony || 'auto'
   const named = (list) => {
     const seen = new Set()
-    return list.map(normaliseHex).slice(0, 7)
+    return list.map(normaliseHex)
       .map((hex, i) => ({ hex, role: roleAt(i), name: roleName(roleAt(i), harmony) }))
       .filter((c) => c.hex && (seen.has(c.hex) ? false : (seen.add(c.hex), true)))
   }
@@ -245,16 +246,46 @@ function HexField({ id, label, short, roleText, raw, valid, committed, onRaw, on
   )
 }
 
-export default function ContrastChecker({ onCopy }) {
-  const { design } = useProject()
+export default function ContrastChecker({ onCopy, toast }) {
+  const { design, setPalette } = useProject()
+  // The palette as of the latest render, for an Undo that runs after later edits.
+  const paletteRef = useRef(design?.palette)
+  useEffect(() => { paletteRef.current = design?.palette }, [design?.palette])
   // A shared link (?fg=6B7280&bg=FFFFFF) seeds the pair once on load. Each side
   // is validated on its own; an invalid or missing value falls back to the
   // default. The address bar is never written afterwards.
-  const [searchParams] = useSearchParams()
-  const [seed] = useState(() => ({
-    fg: normaliseHex(searchParams.get('fg')) || '#6B7280',
-    bg: normaliseHex(searchParams.get('bg')) || '#FFFFFF',
-  }))
+  // With no pair in the address and a palette of the person's own, the checker
+  // opens on that palette's worst failing pair, so the fixes are what first shows.
+  const [searchParams, setSearchParams] = useSearchParams()
+  const [seed] = useState(() => {
+    const given = { fg: normaliseHex(searchParams.get('fg')), bg: normaliseHex(searchParams.get('bg')) }
+    if (!given.fg && !given.bg) {
+      const { colours, own } = kitFrom(design?.palette)
+      const worst = own ? worstFailingPair(pairsFrom(colours)) : null
+      if (worst) return { fg: worst.fg, bg: worst.bg, auto: true }
+    }
+    return { fg: given.fg || '#6B7280', bg: given.bg || '#FFFFFF', auto: false }
+  })
+  // The chosen pair is written to the address (replacing the entry, so Back
+  // leaves the page) when the checker picks it or a pair card is chosen. Typing in
+  // a field does not write it.
+  const recordPair = (nextFg, nextBg) => {
+    setSearchParams((prev) => {
+      const q = new URLSearchParams(prev)
+      q.set('fg', nextFg.slice(1).toUpperCase())
+      q.set('bg', nextBg.slice(1).toUpperCase())
+      q.delete('fgRole')
+      q.delete('bgRole')
+      return q
+    }, { replace: true })
+  }
+  const recordedSeed = useRef(false)
+  useEffect(() => {
+    if (recordedSeed.current) return
+    recordedSeed.current = true
+    if (seed.auto) recordPair(seed.fg, seed.bg)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
   // The Palette Builder adds where it came from and what each side is in the
   // palette (utils/contrastHandoff). Read once like the pair, so a reload of the
   // same address keeps both the pair and the way back. A role is only kept when
@@ -313,7 +344,8 @@ export default function ContrastChecker({ onCopy }) {
   const harmony = design?.palette?.harmony || 'auto'
   const { colours: kit, own: hasPalette } = useMemo(() => kitFrom(design?.palette), [design?.palette])
   const pairs = useMemo(() => pairsFrom(kit), [kit])
-  const pairGroups = useMemo(() => groupPairs(pairs), [pairs])
+  const pairGroups = useMemo(() => failuresFirstGroups(pairs), [pairs])
+  const passingPairs = pairs.filter((p) => p.ratio >= 4.5).length
   // Nine swatches, as drawn: the kit in slot order, then the two poles every kit
   // is read against.
   const swatches = useMemo(() => {
@@ -321,9 +353,11 @@ export default function ContrastChecker({ onCopy }) {
     for (const pole of [{ hex: '#FFFFFF', name: 'White' }, { hex: '#0B0C0E', name: 'Near black' }]) {
       if (!out.some((s) => s.hex === pole.hex)) out.push(pole)
     }
-    return out.slice(0, 9)
+    return out
   }, [kit])
   const [showAllPairs, setShowAllPairs] = useState(false)
+  const [applied, setApplied] = useState(0)
+  const narrowActions = useMediaQuery('(max-width: 399px)')
 
   // NEAREST PASSING COLOURS. The next level this pair misses: AA body (4.5:1)
   // first, then AAA body (7:1). nearestPassingLightness scans both directions
@@ -401,6 +435,62 @@ export default function ContrastChecker({ onCopy }) {
   const sideRole = (hex, role) => sideName(hex, role, null)
   const sideNames = { text: sideName(fg, fgRole, 'text'), background: sideName(bg, bgRole, 'background') }
 
+  // A side that is one of the palette's own colours is fixed with a step of its
+  // own tint ramp; any other colour keeps the nearest-lightness hex above.
+  const ownedName = (hex, role) => (hasPalette
+    ? (role ? roleName(role, harmony) : swatches.find((s) => s.hex === hex)?.name)
+    : null) || null
+  const shownFixes = fixes.map((fix) => {
+    const sideHex = fix.side === 'text' ? fg : bg
+    const role = fix.side === 'text' ? fgRole : bgRole
+    const name = ownedName(sideHex, role)
+    if (!name) return fix
+    // The palette column this side is, found by its colour so a hand-off, a
+    // saved palette and a swatch tap all reach the same column. -1 for white,
+    // near black and any typed colour: those have no column to write to.
+    const column = columnOfColour(design?.palette?.colors, sideHex, role)
+    const t = tintFix(sideHex, fix.side === 'text' ? bg : fg, goalMin)
+    if (!t) return { ...fix, name, column }
+    return {
+      ...fix,
+      hex: t.hex,
+      ratio: t.ratio,
+      fg: fix.side === 'text' ? t.hex : fg,
+      bg: fix.side === 'text' ? bg : t.hex,
+      tint: t.label,
+      name,
+      column,
+    }
+  })
+  const applyToPalette = (fix) => {
+    const res = applyFixToPalette(design?.palette, fix.column, fix.hex)
+    if (!res) return
+    const before = design.palette
+    const previousSide = fix.side === 'text' ? fg : bg
+    pushPaletteHistory(res.entry)
+    setPalette(res.palette)
+    setApplied((n) => n + 1)
+    applyFix(fix)
+    toast?.(`${fix.name} updated in your palette.`, 'success', {
+      action: { label: 'Undo', onAction: () => undoApply({ before, after: res.palette, index: fix.column, hex: fix.hex }, fix.side, previousSide) },
+    })
+  }
+  // Puts one applied fix back. It reads the palette as it is now, not as it was
+  // when the toast was raised, so a later edit to that colour stops the undo.
+  const undoApply = (change, side, previousSide) => {
+    const restored = undoFixOnPalette(paletteRef.current, change)
+    if (!restored) {
+      toast?.('That colour has changed since, so it was left as it is.', 'info')
+      return
+    }
+    setPalette(restored)
+    setApplied((n) => Math.max(0, n - 1))
+    // The checker's own side goes back too, unless it has been moved on since.
+    const [setRaw, setInput] = side === 'text' ? [setFg, setFgInput] : [setBg, setBgInput]
+    setRaw((now) => (now === change.hex ? previousSide : now))
+    setInput((now) => (normaliseHex(now) === change.hex ? previousSide : now))
+  }
+
   // PALETTE CONTEXT. With a palette, the previews are painted in its roles and only
   // the parts that do the pair's job take the pair; the switch turns that off. A
   // side's role is its hand-off role while it is unchanged, else the kit role of
@@ -434,7 +524,9 @@ export default function ContrastChecker({ onCopy }) {
         to: '/create/palette',
         label: 'Back to palette',
         text: 'Palette',
-        hint: "Back to your palette. Fixes here don't change it yet.",
+        hint: applied
+          ? `Back to your palette. ${applied} ${applied === 1 ? 'change' : 'changes'} applied.`
+          : 'Back to your palette. Fixes stay here until you apply them.',
         history: false,
       }
     : undefined
@@ -585,7 +677,7 @@ export default function ContrastChecker({ onCopy }) {
               value={target}
               onChange={setTarget}
             />
-            <div className="cc-swatches" role="group" aria-label={`Palette colours for the ${target}`}>
+            <div className="cc-swatches rail-overflow" role="group" aria-label={`Palette colours for the ${target}`}>
               {swatches.map((s) => {
                 const on = s.hex === current
                 return (
@@ -607,6 +699,9 @@ export default function ContrastChecker({ onCopy }) {
           </div>
 
           <section className="cc-pairs" aria-labelledby="cc-pairs-title">
+            {hasPalette && pairs.length > 0 && (
+              <p className="cc-pairs-summary">{passingPairs} of {pairs.length} {pairs.length === 1 ? 'pair passes' : 'pairs pass'} AA for body text</p>
+            )}
             <h2 id="cc-pairs-title" className="tl-sec-label">{hasPalette ? 'Pairs to check in your palette' : 'Pairs to check'}</h2>
             <p className="cc-lede">
               {hasPalette ? 'Pick one to check it.' : 'From the colours your base generates. Build a palette to check your own.'}
@@ -627,7 +722,7 @@ export default function ContrastChecker({ onCopy }) {
                         type="button"
                         className="cc-pair"
                         aria-pressed={isCurrent}
-                        onClick={() => { setFgHex(p.fg); setBgHex(p.bg) }}
+                        onClick={() => { setFgHex(p.fg); setBgHex(p.bg); recordPair(p.fg, p.bg) }}
                         aria-label={`Check ${p.label}, ${r} to 1, ${markOf(p.ratio)}`}
                       >
                         <span className="cc-pair-chip" ref={pairRef(p.fg, p.bg)} aria-hidden="true">Aa</span>
@@ -715,14 +810,23 @@ export default function ContrastChecker({ onCopy }) {
                         {goal.level === 'AA' ? 'To reach AA (4.5:1) for body text, change one colour:' : 'To reach AAA (7:1), change one colour:'}
                       </p>
                       <div className="cc-fixes">
-                        {fixes.map((fix) => (
+                        {shownFixes.map((fix) => (
                           <div key={fix.key} className="cc-fix">
                             <span className="cc-fix-chip" ref={pairRef(fix.fg, fix.bg)} aria-hidden="true">Aa</span>
                             <span className="cc-fix-desc">
-                              <span className="cc-fix-line">{fix.verb} {sideNames[fix.side]} to <strong>{fix.hex}</strong></span>
+                              {fix.tint ? (
+                                <span className="cc-fix-line">Use {fix.name} {fix.tint} (<strong>{fix.hex}</strong>)</span>
+                              ) : (
+                                <span className="cc-fix-line">{fix.verb} {sideNames[fix.side]} to <strong>{fix.hex}</strong></span>
+                              )}
                               <span className="cc-fix-ratio cc-tone--ok">{ratioStr(fix.ratio)}:1</span>
                             </span>
-                            <ToolButton variant="quiet" className="cc-fix-use" aria-label={`Use ${fix.hex} for the ${fix.side}`} onClick={() => applyFix(fix)}>Use</ToolButton>
+                            <ToolButton variant="quiet" className="cc-fix-use" aria-label={`Use ${fix.hex} for the ${fix.side}`} title="Use this colour in the checker only" onClick={() => applyFix(fix)}>Use</ToolButton>
+                            {fix.column >= 0 && (narrowActions ? (
+                              <ToolButton variant="square" icon="check" className="cc-fix-apply" aria-label={`Apply to palette: ${fix.name} ${fix.hex}`} title="Apply to palette" onClick={() => applyToPalette(fix)} />
+                            ) : (
+                              <ToolButton variant="quiet" className="cc-fix-apply" onClick={() => applyToPalette(fix)}>Apply to palette</ToolButton>
+                            ))}
                             <ToolButton variant="square" icon="copy" className="cc-fix-copy" aria-label={`Copy ${fix.hex}`} title={`Copy ${fix.hex}`} onClick={() => onCopy?.(fix.hex)} />
                           </div>
                         ))}
@@ -749,6 +853,11 @@ export default function ContrastChecker({ onCopy }) {
                         <span className="cc-fix-ratio" data-t="4.50:1" />
                       </span>
                       <ToolButton variant="quiet" className="cc-fix-use" tabIndex={-1}><span data-t="Use" /></ToolButton>
+                      {narrowActions ? (
+                        <ToolButton variant="square" icon="check" className="cc-fix-apply" tabIndex={-1} />
+                      ) : (
+                        <ToolButton variant="quiet" className="cc-fix-apply" tabIndex={-1}><span data-t="Apply to palette" /></ToolButton>
+                      )}
                       <ToolButton variant="square" icon="copy" className="cc-fix-copy" tabIndex={-1} />
                     </div>
                   ))}

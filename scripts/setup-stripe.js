@@ -1,7 +1,7 @@
 /**
- * One-time Stripe setup for the UIL4B Pro subscription.
+ * One-time Stripe setup for the UI L4B Pro subscription.
  *
- * Creates (or reuses) a single "UIL4B Pro" product with two recurring prices:
+ * Creates (or reuses) a single "UI L4B Pro" product with two recurring prices:
  *   • Monthly — $4.99 AUD / month
  *   • Yearly  — $39.99 AUD / year (7-day free trial applied at checkout)
  *
@@ -29,7 +29,9 @@ const stripe = new Stripe(SECRET)
 const mode = SECRET.startsWith('sk_live') ? 'LIVE' : 'TEST'
 
 const CURRENCY = 'aud'
-const PRODUCT_NAME = 'UIL4B Pro'
+const PRODUCT_NAME = 'UI L4B Pro'
+// A product still under its earlier name is the same product: reused, never duplicated.
+const PREVIOUS_PRODUCT_NAMES = ['UIL4B Pro']
 const PRODUCT_DESCRIPTION =
   '1,000 AI generations per day, higher-quality models, cross-device project sync, and advanced design-system exports.'
 
@@ -42,8 +44,9 @@ async function findOrCreateProduct() {
   // Reuse an existing product with the same name if one is present.
   const existing = await stripe.products.list({ active: true, limit: 100 })
   const match = existing.data.find(p => p.name === PRODUCT_NAME)
+    || existing.data.find(p => PREVIOUS_PRODUCT_NAMES.includes(p.name))
   if (match) {
-    console.log(`• Reusing product: ${match.id} (${PRODUCT_NAME})`)
+    console.log(`• Reusing product: ${match.id} (${match.name})`)
     return match
   }
   const product = await stripe.products.create({

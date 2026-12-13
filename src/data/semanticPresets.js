@@ -2,9 +2,10 @@
 // a saved selection into its ten shades (steps 50–900).
 //
 // A project stores its semantic colours as SELECTIONS, not hexes:
-//   design.states = { success, warning, error, info, infoHue }
-// where each role is a preset index or `{ custom: hue }`, and `infoHue` is
-// 'blue' (the default) or 'purple'. Anything that exports those colours has to
+//   design.states = { success, warning, error, info, infoHue, baseStep }
+// where each role is a preset index or `{ custom: hue }`, `infoHue` is
+// 'blue' (the default) or 'purple', and `baseStep` is the step every role
+// exports as its plain name ('400', '500' or '600'). Anything that exports those colours has to
 // expand them exactly as the Semantic Colour tool does, so the data and the
 // resolver live here, free of React and the DOM, where an exporter and a unit
 // test can both import them.
@@ -20,6 +21,10 @@ import { semanticRamp } from '../utils/colors.js'
 export const SEMANTIC_ROLES = Object.freeze(['success', 'warning', 'error', 'info'])
 
 export const SEMANTIC_STEPS = Object.freeze(['50', '100', '200', '300', '400', '500', '600', '700', '800', '900'])
+
+/** The steps a role can export as its plain name, and the one it starts on. */
+export const BASE_STEPS = Object.freeze(['400', '500', '600'])
+export const DEFAULT_BASE_STEP = '500'
 
 export const SEMANTIC_LABELS = Object.freeze({
   success: 'Success',
@@ -98,14 +103,19 @@ export function resolveStateShades(role, sel, infoHue = 'blue') {
 
 /**
  * A saved `design.states`, normalised: the four roles (defaults filled in, any
- * other key dropped) and the Information hue family.
+ * other key dropped), the Information hue family and the Base step (500 unless
+ * a valid one was saved).
  */
 export function readSemanticStates(saved) {
   const roles = { ...DEFAULT_SELECTION }
   for (const role of SEMANTIC_ROLES) {
     if (saved && saved[role] !== undefined && saved[role] !== null) roles[role] = saved[role]
   }
-  return { roles, infoHue: saved?.infoHue === 'purple' ? 'purple' : 'blue' }
+  return {
+    roles,
+    infoHue: saved?.infoHue === 'purple' ? 'purple' : 'blue',
+    baseStep: BASE_STEPS.includes(saved?.baseStep) ? saved.baseStep : DEFAULT_BASE_STEP,
+  }
 }
 
 /** Every role expanded to its shades, upper-case hex: `{ success: [...10], … }`. */

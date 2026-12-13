@@ -347,6 +347,16 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
     [catalog, bodyName],
   )
 
+  // Request the opening pair by name before the catalogue has answered: a
+  // family needs only its name and weight to be fetched, and waiting for the
+  // catalogue first leaves the first paint in the fallback face.
+  useEffect(() => {
+    loadFont(headingName, [headingW])
+    loadFont(bodyName, [bodyW])
+    // Opening pair only; later changes load through the effects below.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
   // Load exactly the two weights the preview renders, so nothing is synthesised.
   useEffect(() => {
     if (headingFont) loadFont(headingFont.family, [headingW])
@@ -654,7 +664,9 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
       setPageDir(last.boundingClientRect.top > 0 ? 'down' : 'up')
     }, {
       threshold: [0, 0.25, 0.5, 0.75, 1],
-      rootMargin: `-${Math.round(band.top)}px 0px -${Math.round(window.innerHeight - band.bottom)}px 0px`,
+      // Clamped: with the dock in the page flow (short screens) its top can sit below the
+      // screen, and a negative number would make the margin `--Npx`, which throws.
+      rootMargin: `-${Math.max(0, Math.round(band.top))}px 0px -${Math.max(0, Math.round(window.innerHeight - band.bottom))}px 0px`,
     })
     io.observe(el)
     return () => io.disconnect()
@@ -943,7 +955,7 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
         <p className="tsc-fit-note" role="status">
           {stackedView
             ? `Preview sizes are fitted between ${TYPE_PREVIEW_MIN_PX}px and ${TYPE_PREVIEW_MAX_PX}px to keep the preview readable. The code keeps the true values.`
-            : `Preview sizes are fitted between ${TYPE_PREVIEW_MIN_PX}px and ${TYPE_PREVIEW_MAX_PX}px to keep the preview usable. Labels and exports retain the exact scale.`}
+            : `Previews fit ${TYPE_PREVIEW_MIN_PX} to ${TYPE_PREVIEW_MAX_PX}px; labels and exports keep the exact scale.`}
         </p>
       )}
       {steps.map((s, i) => {
@@ -1046,14 +1058,6 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
   const exportPre = (
     <pre id="tsc-export" className="tl-code tsc-export" tabIndex={0} aria-label={`Type scale as ${formatLabel}`}><code>{currentExport}</code></pre>
   )
-  // The Code view's own copy, named for the format it copies (the tool bar's says CSS).
-  const exportCopy = (
-    <ToolButton className="tsc-export-copy" onClick={exportCode}>
-      <ToolIcon name="copy" size={15} />
-      Copy as {{ css: 'CSS', tailwind: 'Tailwind v3', tailwind4: 'Tailwind v4', scss: 'SCSS' }[format] || 'CSS'}
-    </ToolButton>
-  )
-
 
   const pageView = (
     <div className="tsc-page-view">
@@ -1525,7 +1529,15 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
             data-width={width}
             ref={varsRef(previewVars)}
           >
-            {stackedView && <>{pageView}{ladderView}</>}
+            {stackedView && (
+              <>
+                {/* The scale itself, ahead of the sample: the numbers are the result. */}
+                <p className="tsc-strip" role="group" aria-label="The scale">
+                  {steps.map((s) => <span key={s.exp} className="tsc-strip-step"><b>{s.name}</b> {s.px}</span>)}
+                </p>
+                {pageView}{ladderView}
+              </>
+            )}
             {!stackedView && (split || view === 'scale') && ladderView}
             {!stackedView && (split || view === 'page') && pageView}
           </div>
@@ -1539,7 +1551,6 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
           <div id="tsc-code-drawer" className="tsc-drawer" role="dialog" aria-modal="false" aria-label="Code" hidden={!drawerOpen}>
             <div className="tsc-drawer-head">
               {formatPills}
-              {exportCopy}
               <ToolButton variant="quiet" icon="x" className="tl-btn--square tsc-drawer-close" aria-label="Close code" onClick={() => { setCodeOpen(false); codeBtnRef.current?.focus({ preventScroll: true }) }} />
             </div>
             {exportPre}

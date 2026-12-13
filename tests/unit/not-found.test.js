@@ -271,7 +271,7 @@ test('/home is not advertised in the sitemap, but IS prerendered', async () => {
   // and "prerendered" were one list. /home is the nav logo's target on every
   // page, so it is the most-linked URL on the site; without a shell it falls to
   // the catch-all and is served dist/404.html, which means every share of it
-  // unfurls as "UI L4B | Page not found" and a non-JS crawler reads `noindex`.
+  // unfurls as "Page not found | UI L4B" and a non-JS crawler reads `noindex`.
   assert.ok(prerenderRoutes().includes('/home'),
     '/home must have its own shell — without one the most-linked URL on the '
     + 'site is served the 404 shell')

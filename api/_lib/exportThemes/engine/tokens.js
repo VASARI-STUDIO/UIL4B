@@ -46,7 +46,7 @@ export function tokenGroups(ctx) {
     radius: { 'r-control': ctx.radius.control + 'px', 'r-button': ctx.radius.button + 'px', 'r-input': ctx.radius.input + 'px', 'r-chip': ctx.radius.chip + 'px', 'r-card': ctx.radius.card + 'px', 'r-round': '9999px' },
     width: { 'w-hairline': '1px', 'w-control': B.ui.border + 'px', 'w-focus': '2px' },
     font: { 'ff-display': stack(ctx, 'display'), 'ff-body': stack(ctx, 'body'), 'ff-mono': stack(ctx, 'mono') },
-    text: Object.fromEntries(ctx.uiType.flatMap((t) => [[`fs-${t.token}`, t.size + 'px'], [`lh-${t.token}`, t.line + 'px'], [`fw-${t.token}`, String(t.weight)]])),
+    text: Object.fromEntries(ctx.uiType.flatMap((t) => [[`fs-${t.token}`, t.size + 'px'], [`lh-${t.token}`, t.line + 'px'], [`fw-${t.token}`, String(t.weight)], ...(t.tracking ? [[`ls-${t.token}`, t.tracking + 'em']] : [])])),
     shadow: { 'shadow-float': B.ui.shadows !== 'none' ? cssShadow(B.ui.shadows) : floatShadow(ctx, 'light') || 'none' },
   };
 }
@@ -122,7 +122,7 @@ export function tailwindCss(ctx) {
     ...Object.keys(g.space).map((k) => `  --spacing-${k.replace('sp-', '')}: var(--${k});`),
     ...Object.keys(g.radius).map((k) => `  --radius-${k.replace('r-', '')}: var(--${k});`),
     ...Object.keys(g.font).map((k) => `  --font-${k.replace('ff-', '')}: var(--${k});`),
-    ...ctx.uiType.map((t) => `  --text-${t.token}: var(--fs-${t.token});\n  --text-${t.token}--line-height: var(--lh-${t.token});`),
+    ...ctx.uiType.map((t) => `  --text-${t.token}: var(--fs-${t.token});\n  --text-${t.token}--line-height: var(--lh-${t.token});${t.tracking ? `\n  --text-${t.token}--letter-spacing: var(--ls-${t.token});` : ''}`),
   ];
   return `/* ${commentText(ctx.brand.name)} for Tailwind CSS v4. Import tokens.css first; this maps its custom properties to utilities.
    Use with: @import "tailwindcss"; @import "./tokens.css"; @import "./tailwind.css"; */

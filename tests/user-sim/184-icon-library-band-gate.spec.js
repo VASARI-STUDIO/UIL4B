@@ -177,7 +177,7 @@ test.describe('the gate names what is on screen', () => {
       // 24 = the five sets a signed-out viewer sees plus the nineteen a free account adds.
       await expect(gate.getByRole('heading', { level: 2 })).toHaveText(/^Log in to access [\d,]+ icons$/)
       const body = (await gate.locator('.geg-p').textContent()).trim()
-      const m = body.match(/^You're seeing ([\d,]+) icons from 5 sets\. A free account opens every icon across 24 sets\. Copying needs no account\.$/)
+      const m = body.match(/^You're seeing ([\d,]+) icons from 5 sets\. A free account opens every icon across 32 sets\. Copying needs no account\.$/)
       expect(m, `the gate body is not the expected sentence: "${body}"`).not.toBeNull()
       expect(Number(m[1].replace(/,/g, '')), 'the gate quotes the number of icons actually drawn').toBe(cells)
       // The five set names are the five sets the grid draws from, so "5 sets" points at something real.

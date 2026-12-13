@@ -258,7 +258,7 @@ const SHELL_SEARCH = `<div class="hh-search" aria-hidden="true" inert>
 export function homeShellRoot() {
   return `${ROOT_OPEN}
   <div class="boot-shell boot-shell-home" id="boot-shell">
-    <span class="boot-status" role="status" aria-live="polite">Loading UIL4B</span>
+    <span class="boot-status" role="status" aria-live="polite">Loading UI L4B</span>
     <div class="spectrum">
       ${shellNav()}
       <div class="sp-grain" aria-hidden="true"></div>

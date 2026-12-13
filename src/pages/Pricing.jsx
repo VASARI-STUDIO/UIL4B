@@ -7,19 +7,19 @@ import { FreeList, ProList } from '../components/home/PlanLists'
 import { PLAN_ICON_PATHS, bandHue } from '../components/home/planListArt'
 import { GoArrow, PlanFigure } from '../components/plans/PlanParts'
 import { useAuth } from '../contexts/AuthContext'
-import useProUpgradeLayer from '../hooks/useProUpgradeLayer'
+import { useProLayer } from '../contexts/ProLayerContext'
 import { AI_LIMITS, FREE_SAVE_LIMITS, useSubscription } from '../contexts/SubscriptionContext'
 import useMediaQuery from '../hooks/useMediaQuery'
 import { usePriceRetry, usePrices, useProPrice } from '../hooks/usePrices'
 import { digitRuns } from '../utils/digitRuns'
 import { formatMoney } from '../config/planLadder'
 import { COLOUR_SYSTEMS } from '../config/colourSystems'
-import { EXPORT_THEMES_LIVE, comingLine } from '../config/exportFormats'
+import { comingLine } from '../config/exportFormats'
 import { TOOL_COUNT, numberWord } from '../components/spectrum/spectrumFacts'
 // The offers, cadences and billed lines live in one module that every surface
 // describing Free and Pro reads: Settings, Checkout and the upgrade modal too.
 import {
-  BILLED_EVERY, BILLING_OPTIONS, DEFAULT_BILLING, MADE_WITH_LINE, sameExportNames, PRO_ROWS, PRO_VALUE,
+  BILLED_EVERY, BILLING_OPTIONS, DEFAULT_BILLING, MADE_WITH_LINE,PRO_ROWS, PRO_VALUE,
   canCheckout, perMonth, priceState, priceStateCopy, resolveOffers, subscriptionCadence,
 } from '../config/planFacts'
 // The pair of cards reuses the homepage's sheet; the page's own sheet follows it,
@@ -60,7 +60,7 @@ const HERO_LEAD =`Pro lifts AI from ${AI.free.daily} to ${AI.pro.daily} generati
 const CANCEL_LINE = 'Cancel Pro any time. Keep every export you made.'
 const STRIPE_LINE = 'Secure checkout by Stripe.'
 
-const SAME_ON_BOTH = `All ${numberWord(TOOL_COUNT)} tools. Style guide exports in ${sameExportNames()}, as often as you like. The same AI model. Files stay in your browser. ${comingLine()}`.trim()
+const SAME_ON_BOTH = `All ${numberWord(TOOL_COUNT)} tools. One image format or code snippet from each tool, as often as you like. The same AI model. Files stay in your browser. ${comingLine()}`.trim()
 
 // The offer with a free trial and the one without, from the ladder.
 const TRIAL_OFFER = BILLING_OPTIONS.find((o) => o.trialDays)
@@ -117,6 +117,15 @@ function Figures({ text }) {
 
 // One comparison cell, printed by the table and by the stacked list under 1200.
 function FreeValue({ row }) {
+  // "Included in <kit>": the free kit's export, ticked like Pro's.
+  if (row.free !== null && row.free.startsWith('Included')) {
+    return (
+      <span className="pl-v">
+        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12l5 5L20 7" /></svg>
+        <span>{row.free}</span>
+      </span>
+    )
+  }
   if (row.free !== null) return <Figures text={row.free} />
   return (
     <span className="pl-v">
@@ -205,20 +214,19 @@ export default function Pricing() {
   const freeAmount = money(0)
 
   // THE PRO CTA IS THE REAL CHECKOUT WIRING. Every paid button links to
-  // /checkout for the chosen cadence. Signed in, the click follows the link.
-  // Signed out, the login popup opens over this page and, once the visitor has
-  // an account, carries on to that checkout. `from` makes a new account come
-  // back to the same checkout after onboarding. A modified click (new tab or
+  // /checkout for the chosen cadence. A plain click opens the sign-up layer over
+  // this page: signed out it starts at the account step, signed in at the plan
+  // step, and it hands off to checkout from there. A modified click (new tab or
   // window) keeps the plain link, and /checkout still asks for an account.
-  const proLayer = useProUpgradeLayer({ billing: offer.id })
+  const proLayer = useProLayer()
   const proTo = `/checkout?plan=${offer.checkoutPlan}`
   const proBusy = subLoading || !price.loaded
   const openPro = (event) => {
     if (proBusy) { event.preventDefault(); return }
-    if (user || authLoading) return
+    if (authLoading) return
     if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
     event.preventDefault()
-    proLayer.openLayer()
+    proLayer.openLayer({ billing: offer.id })
   }
   const label = ctaLabel(offer)
 
@@ -428,7 +436,7 @@ export default function Pricing() {
       </div>
       <p className="hpl-amount">{freeAmount}</p>
       <p className="hpl-note pa-freenote">You don’t need a card, and there’s no time limit.</p>
-      <FreeList live={EXPORT_THEMES_LIVE} />
+      <FreeList />
       <div className="hpl-freefoot">
         {/* The toolkit opens without a sign-up gate and lands on the workspace. */}
         <Link ref={freeGoRef} className="hpl-btn hpl-ghost ui-pill-out" to="/projects">Open the toolkit</Link>
@@ -493,7 +501,7 @@ export default function Pricing() {
           </div>
         </div>
       </div>
-      <ProList live={EXPORT_THEMES_LIVE} collapsed={!allRows} />
+      <ProList collapsed={!allRows} />
       <button
         type="button"
         className="hpl-more"
@@ -711,7 +719,6 @@ export default function Pricing() {
       )}
 
       <SpectrumFooter toolkitTo="/projects" home pageColumn={false} />
-      {proLayer.node}
     </div>
   )
 }

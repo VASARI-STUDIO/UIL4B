@@ -231,7 +231,7 @@ const GALLERIES = [
   { route: PALETTES, card: '.vpt', action: 'Create and submit your own', href: '/create/palette' },
   { route: '/discover/gradients', card: '.vpt', action: 'Make your own', href: '/create/gradient' },
   // The V3 hub closes on its own share block rather than the library CTA.
-  { route: '/community', card: '.cm-tile', action: 'Share your work', href: null, ctaSel: '.cm-close', qSel: 'p', question: /^Made something with UIL4B\?$/ },
+  { route: '/community', card: '.cm-tile', action: 'Share your work', href: null, ctaSel: '.cm-close', qSel: 'p', question: /^Made something with UI L4B\?$/ },
 ]
 
 test.describe('the closing CTA on every gallery', () => {

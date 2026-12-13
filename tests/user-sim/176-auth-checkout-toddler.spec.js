@@ -16,7 +16,7 @@
 // reverted source in the session that wrote them.
 //
 // The session request only fires in a build that carries a Stripe publishable
-// key: without one /checkout says "Payments aren't configured" and the checkout
+// key: without one /checkout says "Checkout isn't available" and the checkout
 // tests skip, as in 105-checkout-change-plan.spec.js, whose Stripe stand-in
 // this one trims down.
 import { test, expect } from './base.js'
@@ -158,7 +158,7 @@ async function openFailingCheckout(page, { status, body }) {
   await go(page, '/checkout?plan=yearly')
   await expectRendered(page)
   const form = page.locator('.ck-fp')
-  const notConfigured = form.filter({ hasText: /Payments aren.t configured/ })
+  const notConfigured = form.filter({ hasText: /Checkout isn.t available/ })
   const failed = form.filter({ hasText: 'Checkout unavailable' })
   await expect(notConfigured.or(failed)).toBeVisible()
   test.skip(await notConfigured.isVisible(), 'this build carries no Stripe publishable key, so the embed never asks for a session')

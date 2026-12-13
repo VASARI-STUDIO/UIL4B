@@ -272,7 +272,7 @@ export const guidelines = {
         + put(ctx, { x: 528, y: ny + 22, w: 444, h: 22, cls: 'cx', html: A(b) });
       ny += 44 + 16;
     }
-    const right = label(ctx, 996, 512, 'Version') + put(ctx, { x: 996, y: 536, w: 444, h: 22, cls: 'cx', html: A(`Version ${B.version.number}, ${fullDate(ctx)}`) }) + put(ctx, { x: 996, y: 568, w: 444, h: 22, cls: 'cx', html: A('Made with UIL4B') });
+    const right = label(ctx, 996, 512, 'Version') + put(ctx, { x: 996, y: 536, w: 444, h: 22, cls: 'cx', html: A(`Version ${B.version.number}, ${fullDate(ctx)}`) }) + put(ctx, { x: 996, y: 568, w: 444, h: 22, cls: 'cx', html: A('Made with UI L4B') });
     return page(ctx, 'contact-scope', html + capCol(ctx, 'contact-scope') + right);
   },
 };

@@ -32,10 +32,12 @@ const SKIPPED = {
   '/welcome': 'retired alias of /home, covered by the redirect table',
   '/color/ui': 'retired alias, covered by the redirect table',
   '/learn/:slug': 'walked through the Learn article routes',
+  '/compare/:slug': 'walked as /compare/coolors and /compare/guideit (site-routes.js)',
   '/projects/:id': 'walked as /projects/seed-1 for the signed-in personas',
   '/projects/:id/export': 'walked as /projects/seed-1/export for the signed-in personas',
   '/community/:id': 'a piece page needs a real id; the crawl reaches the ones /community links to',
-  '/u/:handle': 'a profile needs a real handle; the crawl reaches it through the maker links on /community',
+  '/create/icons/:name/styles': 'a specimen sheet needs a real icon name; spec 455 walks it for real icons',
+  '/u/:handle':'a profile needs a real handle; the crawl reaches it through the maker links on /community',
   '*': 'the 404 itself',
 }
 

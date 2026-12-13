@@ -14,30 +14,11 @@
 // MUTATION: point the logo back at '/projects' on the dashboard, or put the Back
 // to the site link back into PillNav.jsx, or drop aria-disabled from the empty
 // Export: the matching test below goes red.
-import { chooseFormat, exportPanel, primaryButton } from './export-rows.js'
+import { exportPanel } from './export-rows.js'
 import { test, expect } from './base.js'
 import { go, signIn, watch } from './helpers.js'
-import { readFile } from 'node:fs/promises'
 
-test('a fresh palette exports the colours on screen without saving the random draw', async ({ page }) => {
-  await signIn(page, { plan: 'free', projects: 0 })
-  await go(page, '/create/palette')
-  const colours = await page.locator('.plb-hex').allTextContents()
-  expect(colours.length).toBeGreaterThan(1)
-  const savedBefore = await page.evaluate(() => localStorage.getItem('vs-current-design'))
-  await expect(page.locator('.pnav-export')).not.toHaveAttribute('aria-disabled', 'true')
-  await page.locator('.pnav-export').click()
-  await chooseFormat(page, 'json')
-  const downloaded = page.waitForEvent('download')
-  await primaryButton(page).click()
-  const tokens = JSON.parse(await readFile(await (await downloaded).path(), 'utf8'))
-  // Palette colours come first under color, in palette order; the interface
-  // roles after them are references or derived values.
-  const exported = Object.values(tokens.color).filter((token) => token.$root).slice(0, colours.length)
-    .map((token) => token.$root.$value.hex.toUpperCase())
-  expect(exported).toEqual(colours)
-  expect(await page.evaluate(() => localStorage.getItem('vs-current-design'))).toBe(savedBefore)
-})
+// The JSON token export that used to be checked here went with the old files mode.
 
 test.describe('app header actions', () => {
   test.beforeEach(async ({ page }) => { watch(page, 'someone using the app header') })
@@ -157,7 +138,7 @@ test.describe('app header actions', () => {
     await expect(exportBtn).not.toHaveAttribute('aria-disabled', 'true')
     await exportBtn.click()
     await expect(exportPanel(page)).toBeVisible()
-    await expect(exportPanel(page).getByRole('heading', { level: 2 }), 'the popup is named for the saved project').toHaveText('Export Seeded Project 2')
+    await expect(exportPanel(page).getByRole('heading', { level: 2 }), 'the Export button opens the brand kits menu').toHaveText('Export your brand')
     // The working design now names the project it was opened from; the rest is
     // the saved design, unchanged.
     await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('vs-current-design'))))
@@ -170,17 +151,17 @@ test.describe('app header actions', () => {
     await expect(page.locator('.pnav-act--dash')).toHaveAttribute('aria-current', 'page')
     const logo = page.locator('.pnav-logo')
     await expect(logo).toHaveAttribute('href', '/home')
-    await expect(logo).toHaveAttribute('aria-label', 'UIL4B, go to the home page')
+    await expect(logo).toHaveAttribute('aria-label', 'UI L4B, go to the home page')
   })
 
   test('from an app page the logo goes to the dashboard, and from there to the home page', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 })
     await go(page, '/create/palette')
     const logo = page.locator('.pnav-logo')
-    await expect(logo).toHaveAttribute('aria-label', 'UIL4B, go to your dashboard')
+    await expect(logo).toHaveAttribute('aria-label', 'UI L4B, go to your dashboard')
     await logo.click()
     await expect(page).toHaveURL(/\/projects$/)
-    await expect(logo).toHaveAttribute('aria-label', 'UIL4B, go to the home page')
+    await expect(logo).toHaveAttribute('aria-label', 'UI L4B, go to the home page')
     await logo.click()
     await expect(page).toHaveURL(/\/home$/)
   })

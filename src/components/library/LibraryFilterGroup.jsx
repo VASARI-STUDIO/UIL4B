@@ -28,7 +28,9 @@ import { useToolbarMode } from './toolbarMode'
 // highlighting an option nobody chose.
 //
 // ── MULTI-SELECT (opt-in via `multiSelect`) ─────────────────────────────────
-// Shift-click picks more than one option, and picking
+// A plain press toggles an option on or off, so several can be on at once with
+// no modifier key (the old shift-click could not be done on touch; the notes
+// below that still say shift describe the retired gesture). Picking
 // every option collapses back to the reset option rather than reading as a
 // filter that excludes nothing while looking like it excludes something.
 //
@@ -342,7 +344,7 @@ export default function LibraryFilterGroup({
       data-active={isOn(value, option.id)}
       aria-pressed={isOn(value, option.id)}
       title={multiSelect && hint ? hint : undefined}
-      onClick={(event) => {
+      onClick={() => {
         if (!multiSelect) {
           onChange(option.id)
           // A SINGLE-SELECT MENU CLOSES ON CHOICE. That is the whole difference
@@ -366,10 +368,10 @@ export default function LibraryFilterGroup({
           }
           return
         }
-        const additive = event.shiftKey || event.metaKey || event.ctrlKey
-        onChange(additive
-          ? toggleSelection(value, option.id, { options, resetId })
-          : [option.id])
+        // A plain press toggles the option, so several are picked by pressing
+        // several chips: no modifier key to find, and none exists on a phone.
+        // The reset option and the collapse rules live in toggleSelection.
+        onChange(toggleSelection(value, option.id, { options, resetId }))
       }}
     >
       {option.dot && <span className="lbry-filter-dot" data-dot={option.dot} aria-hidden="true" />}

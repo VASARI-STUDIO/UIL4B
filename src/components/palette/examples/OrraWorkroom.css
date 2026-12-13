@@ -135,7 +135,7 @@
   .or button.or-btn--primary:hover{background:var(--or-primary-hover)}
   .or button.or-btn--ghost:hover{background:var(--pv-raised)}
 }
-.or button:is(.or-navlink,.or-bagbtn,.or-save,.or-sw,.or-disc-btn):active{background:var(--pv-raised);box-shadow:inset 3px 0 0 var(--pv-border-strong)}
+.or button:is(.or-navlink,.or-bagbtn,.or-save,.or-sw,.or-disc-btn):active{background:var(--pv-raised);box-shadow:inset 0 0 0 1px var(--pv-border-strong)}
 .or button.or-size:not(.is-on):active{background:var(--pv-raised);border-color:var(--pv-muted)}
 .or button.or-btn--primary:active{background:var(--or-primary-press)}
 .or button.or-btn--ghost:active{background:var(--pv-raised)}
@@ -183,3 +183,6 @@
 }
 html[data-reduced-motion="true"] :is(.or-strip,.or-scrim,.or-sheet){animation:none}
 html[data-reduced-motion="true"] .or :is(button,.or-chev,.or-size,.rc-tint){transition:none}
+.or-dye { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.or-dye code { font: 12px/1.3 ui-monospace, monospace; color: var(--pv-muted); }
+.or-cloth { padding-top: 8px; color: var(--pv-muted); font-size: 14px; }

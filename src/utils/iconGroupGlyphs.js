@@ -115,7 +115,9 @@ async function requestBatch(pack, names, fetchImpl) {
  * Fetch every name in `plan` that is not already cached or in flight.
  * Resolves true when every batch was answered, false when any was refused —
  * the caller shows the refused state rather than a grid of empty cells.
- * A refused batch is forgotten, so a retry asks again.
+ * A refused batch is forgotten, so a retry asks again. So is a name an answered
+ * batch left out: `true` means every batch was answered, and glyphFor() or
+ * missingGlyphs() says which names have a body.
  */
 export async function loadGroupGlyphs(plan, { fetchImpl = null } = {}) {
   const waits = []
@@ -124,7 +126,9 @@ export async function loadGroupGlyphs(plan, { fetchImpl = null } = {}) {
     for (let i = 0; i < fresh.length; i += BATCH) {
       const chunk = fresh.slice(i, i + BATCH)
       const p = requestBatch(pack, chunk, fetchImpl).then((ok) => {
-        if (!ok) chunk.forEach((n) => ASKED.delete(key(pack, n)))
+        // Forget every name that came back without a body: all of a refused batch, and any name an
+        // answered batch left out, so the next visit asks for it again.
+        chunk.forEach((n) => { if (!BODIES.has(key(pack, n))) ASKED.delete(key(pack, n)) })
         return ok
       })
       chunk.forEach((n) => ASKED.set(key(pack, n), p))
@@ -136,6 +140,13 @@ export async function loadGroupGlyphs(plan, { fetchImpl = null } = {}) {
   }
   const results = await Promise.all(waits)
   return results.every(Boolean)
+}
+
+/** How many names in `plan` (Map(pack → names)) have no cached body yet. */
+export function missingGlyphs(plan) {
+  let n = 0
+  for (const [pack, names] of plan || []) for (const name of names) if (!BODIES.has(key(pack, name))) n += 1
+  return n
 }
 
 /** Test hook: forget every cached body and request. */

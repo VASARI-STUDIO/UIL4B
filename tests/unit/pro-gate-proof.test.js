@@ -13,7 +13,7 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { showsColourRail, COLOUR_GATE_PREFIX } from '../../src/utils/proGateProof.js'
+import { showsColourRail, proGatePane, COLOUR_GATE_PREFIX } from '../../src/utils/proGateProof.js'
 
 const SRC = fileURLToPath(new URL('../../src/', import.meta.url))
 
@@ -92,3 +92,10 @@ test('a missing or malformed gate never crashes, and never guesses', () => {
 // message said to do if intended: the export wall links to
 // /plans rather than raising the modal, so there is no
 // modal on that path to carry a colour rail.
+
+test('a pair of pictures is a proof pane, and a lone or empty pair is not', () => {
+  const pair = [{ src: 'a' }, { src: 'b' }]
+  assert.equal(proGatePane({ gate: 'icon-try-line-sharp', proofPair: pair }), 'proof')
+  assert.equal(proGatePane({ gate: 'icon-try-line-sharp', proofPair: [{ src: 'a' }] }), 'none')
+  assert.equal(proGatePane({ gate: 'icon-try-line-sharp', proofPair: [] }), 'none')
+})

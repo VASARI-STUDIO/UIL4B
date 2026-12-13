@@ -366,20 +366,11 @@ test.describe('keyboard', () => {
 })
 
 test.describe('Discover shares the hint component and keeps its own look', () => {
-  test('the Discover hint is in the body face, sentence case, at the 13px floor', async ({ page }) => {
+  test('Discover shows no library count to a visitor, and Learn\'s hint on the shared component is in the body face', async ({ page }) => {
     watch(page, 'visitor on Discover, which must not change')
     await go(page, '/discover')
-    const hint = page.locator('.srf-hint')
-    await expect(hint).toHaveCount(1)
-    const s = await hint.evaluate((el) => {
-      const cs = getComputedStyle(el)
-      return { family: cs.fontFamily, transform: cs.textTransform, size: cs.fontSize, spacing: cs.letterSpacing, learn: !!el.closest('.srf--learn') }
-    })
-    expect(s.learn, 'this is the Learn page, not Discover').toBe(false)
-    expect(s.family).not.toMatch(/mono/i)
-    expect(s.transform).toBe('none')
-    expect(parseFloat(s.size), 'the hint is at least the 13px caption floor').toBeGreaterThanOrEqual(13)
-    expect(['normal', '0px'], 'the hint is untracked').toContain(s.spacing)
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+    await expect(page.locator('.srf-hint'), 'a visitor gets no "libraries open" count under the heading').toHaveCount(0)
     // Control: Learn's hint on the same component is not.
     await go(page, '/learn')
     const learn = await styleOf(page, '.srf-hint')

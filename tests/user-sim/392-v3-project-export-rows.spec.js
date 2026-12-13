@@ -3,10 +3,10 @@
 //
 // ── MUTATION ────────────────────────────────────────────────────────────────
 // Make openRow in ProjectExport.jsx ignore its row (setPreset(resolvePreset(DEFAULT_PRESET))):
-// the row test fails because the dialog opens on the default kind, not Code.
+// the row test fails because the dialog opens on the default kind, not Brand kits.
 import { test, expect } from './base.js'
 import { go, signIn, watch } from './helpers.js'
-import { exportPanel } from './export-rows.js'
+import { exportPanel, primaryButton } from './export-rows.js'
 import { DEFAULT_DESIGN } from '../../src/data/designDefaults.js'
 
 test.use({ viewport: { width: 1440, height: 900 } })
@@ -30,35 +30,35 @@ test('the page names the project and opens the dialog on arrival', async ({ page
   await expect(exportPanel(page)).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(exportPanel(page)).toHaveCount(0)
-  await expect(page.locator('.pjv-xr')).toHaveCount(6)
+  await expect(page.locator('.pjv-xr')).toHaveCount(1)
 })
 
-test('a row opens the dialog on that kind of file and closing returns focus to it', async ({ page }) => {
-  watch(page, 'a designer picking Code from the list')
+test('the row opens the dialog on the brand kits and closing returns focus to it', async ({ page }) => {
+  watch(page, 'a designer picking Brand kits from the list')
   await signIn(page, { plan: 'free', projects: [harbour()] })
   await go(page, '/projects/harbour/export')
   await expect(exportPanel(page)).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(exportPanel(page)).toHaveCount(0)
 
-  const row = page.locator('.pjv-xr').filter({ has: page.locator('.pjv-xnm', { hasText: /^Code/ }) })
+  const row = page.locator('.pjv-xr').filter({ has: page.locator('.pjv-xnm', { hasText: /^Brand kits/ }) })
   await row.click()
   const panel = exportPanel(page)
   await expect(panel).toBeVisible()
-  await expect(panel.getByRole('radio', { checked: true }).first()).toContainText('Code')
+  await expect(primaryButton(panel), 'the dialog opens on the brand kit menu').toBeVisible()
   await page.keyboard.press('Escape')
   await expect(exportPanel(page)).toHaveCount(0)
   await expect(row, 'focus goes back to the row that opened it').toBeFocused()
 })
 
-test('Pro kinds carry a Pro tag and free ones do not', async ({ page }) => {
+test('the one row is a free kit with no Pro tag', async ({ page }) => {
   watch(page, 'a free designer reading the list')
   await signIn(page, { plan: 'free', projects: [harbour()] })
   await go(page, '/projects/harbour/export')
   await expect(exportPanel(page)).toBeVisible()
   await page.keyboard.press('Escape')
-  await expect(page.locator('.pjv-xr').filter({ has: page.locator('.pjv-xnm', { hasText: /^Code/ }) }).locator('.pjv-xtg', { hasText: 'Pro' })).toHaveCount(0)
-  expect(await page.locator('.pjv-xtg', { hasText: /^Pro$/ }).count(), 'at least one Pro row is tagged').toBeGreaterThan(0)
+  await expect(page.locator('.pjv-xr').filter({ has: page.locator('.pjv-xnm', { hasText: /^Brand kits/ }) })).toHaveCount(1)
+  await expect(page.locator('.pjv-xtg', { hasText: /^Pro$/ }), 'no Pro row is left in the list').toHaveCount(0)
 })
 
 test('Rename asks for a name, says why when it is empty, then renames', async ({ page }) => {

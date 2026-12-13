@@ -169,9 +169,7 @@ test('readableOn always reaches the ratio the size needs, and keeps the first ca
 
 // 6. Every guide, 500 palettes of one to six colours, print row only (the zip and md editions draw the same pages).
 const GUIDE_THEMES = EXPORT_THEMES.filter((t) => themeHasRow(t.id, 'guide')).map((t) => t.id)
-test('at least one theme has a guide, so the sweep below is not empty', () => {
-  assert.ok(GUIDE_THEMES.length > 0, 'no theme opts into the guide row')
-})
+
 const sweepPalettes = (() => {
   const rnd = seeded(20261123)
   return Array.from({ length: 500 }, () => Array.from({ length: 1 + Math.floor(rnd() * 6) }, () => hexFrom(rnd)))

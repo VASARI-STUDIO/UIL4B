@@ -15,14 +15,17 @@
 // Leave `count` out and the line is not drawn at all, for a moment when no
 // number would be the right one (a Pro library still on its way).
 
-export default function DiscoverResultHead({ eyebrow, title, count, noun, nounPlural, id, total }) {
+// `quiet` keeps the heading for screen readers and landmark navigation but
+// draws only the count line: under a page title and a toolbar, a second large
+// heading is a third layer of labelling (audit PLB-L4, GLB-D4).
+export default function DiscoverResultHead({ eyebrow, title, count, noun, nounPlural, id, total, quiet = false }) {
   const plural = nounPlural || `${noun}s`
   const partial = Number.isFinite(total) && total > count
   return (
-    <div className="drh-head">
+    <div className={`drh-head${quiet ? ' drh-head--quiet' : ''}`}>
       <div>
-        {eyebrow && <span>{eyebrow}</span>}
-        <h2 id={id}>{title}</h2>
+        {eyebrow && !quiet && <span>{eyebrow}</span>}
+        <h2 id={id} className={quiet ? 'sr-only' : undefined}>{title}</h2>
       </div>
       {count != null && (
         <p aria-live="polite">

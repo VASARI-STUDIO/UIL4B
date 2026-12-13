@@ -136,9 +136,14 @@ export default function MetaInspector({ onCopy, toast }) {
   const checks = useMemo(() => runChecks({ title, description, url, keyword }), [title, description, url, keyword])
   const tags = useMemo(() => buildTags({ title, description, url }), [title, description, url])
 
-  const copyTags = () => {
-    if (onCopy) onCopy(tags)
-    else if (navigator.clipboard) navigator.clipboard.writeText(tags).then(() => toast?.('Meta tags copied'))
+  const copyTags = async () => {
+    if (onCopy) return onCopy(tags)
+    try {
+      await navigator.clipboard.writeText(tags)
+      toast?.('Meta tags copied')
+    } catch {
+      toast?.('Failed to copy')
+    }
   }
 
   const score = useMemo(() => {

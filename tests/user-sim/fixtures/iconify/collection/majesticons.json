@@ -1,0 +1,27 @@
+{
+  "prefix": "majesticons",
+  "total": 20,
+  "title": "Majesticons",
+  "uncategorized": [
+    "home",
+    "home-line",
+    "heart",
+    "heart-line",
+    "search",
+    "search-line",
+    "bell",
+    "bell-line",
+    "calendar-line",
+    "user-line",
+    "mail-line",
+    "add-column-line",
+    "add-row-line",
+    "airplane-flight-2-line",
+    "airplane-line",
+    "alert-circle-line",
+    "align-bottom-line",
+    "align-horizontal-center-line",
+    "align-left-line",
+    "align-right-line"
+  ]
+}

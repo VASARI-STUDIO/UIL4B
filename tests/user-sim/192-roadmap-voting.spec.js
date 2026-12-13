@@ -245,7 +245,7 @@ test.describe('roadmap voting, flag off', () => {
     await expect(page.locator('li.vr')).toHaveCount(0)
     await expect(page).not.toHaveTitle(/Roadmap/)
     // The app's own unknown-route answer: the not-found page (the preview server sends it with a 200; a host may send 404).
-    await expect(page).toHaveTitle('UI L4B | Page not found')
+    await expect(page).toHaveTitle('Page not found | UI L4B')
     expect([200, 404], `/roadmap answered ${res.status()}`).toContain(res.status())
   })
 

@@ -667,50 +667,75 @@ test('S4 · in the 641–980 band each Library filter collapses to a trigger tha
 
 const STC_WIDTHS = [320, 360, 390, 430, 480, 560, 768]
 
-// Each role is one family row — name, meaning, token, its preset chips and its
-// ten steps (plus Blue / Purple on Information). What S3 held (nothing of a role
-// spills out of that role's row, and no row becomes a sideways scroller) is held
-// for the new row. The chips wrap onto further lines rather than scroll, so the
-// chip group is held to its row too, and to the seven it must list (six presets
-// and Custom).
+// The rebuilt page (PR #1193, SPEC sections 2 and 4.3) has no ramps and no per-role row of seven
+// preset pills. A role is a block in the rail: its name, a colour well, a hex field, ONE row of
+// hue chips (Success, Warning and Error three each, Information four) and a More menu whose
+// Source group lists Apple, Material, Tailwind and Custom. What S3 held (nothing of a role spills
+// out of that role's own row, and no row becomes a sideways scroller) is held for the block. On
+// a phone a role is an accordion row with one open at a time, so each is opened in turn.
 //
-// MUTATION: give `.stc-chips` `flex-wrap: nowrap; overflow-x: auto` in
-// semantic-color.css, or drop the `.stc-fam` wrapper from a row, and this goes red.
-test('S3 · every Semantic Colour role, preset and ramp is inside its own row', async ({ browser }) => {
+// MUTATION: give `.stc-hues` `flex-wrap: nowrap; overflow-x: auto` in semantic-color.css, or
+// drop a chip from HUE_CHIPS in components/semantic/config.js, and this goes red.
+const ROLE_HUES = [
+  ['Green', 'Teal', 'Emerald'],
+  ['Amber', 'Orange', 'Yellow'],
+  ['Red', 'Rose', 'Pink'],
+  ['Blue', 'Purple', 'Sky', 'Indigo'],
+]
+const ROLE_LABELS = ['Success', 'Warning', 'Error', 'Information']
+
+test('S3 · every Semantic Colour role, hue chip and Source entry is inside its own block', async ({ browser }) => {
   budget(STC_WIDTHS.length)
   const damage = []
   for (const w of STC_WIDTHS) {
-    const { ctx, page } = await open(browser, w, 900, '/create/semantic-color', '.stc-fam', { touch: w < 800 })
-    const r = await page.evaluate(() => {
-      const rows = [...document.querySelectorAll('.stc-fam')]
-      let outside = 0, total = 0, scrollers = 0
-      for (const row of rows) {
+    const { ctx, page } = await open(browser, w, 900, '/create/semantic-color', '.stc-rb', { touch: w < 800 })
+    const blocks = page.locator('.stc-rb')
+    expect(await blocks.count(), `${w}px: expected one block per role`).toBe(4)
+    for (let i = 0; i < 4; i++) {
+      const block = blocks.nth(i)
+      const toggle = block.locator('.stc-rb-toggle')
+      if (await toggle.count()) {
+        if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click()
+        await expect(toggle).toHaveAttribute('aria-expanded', 'true')
+      }
+      const r = await block.evaluate((row) => {
         const rb = row.getBoundingClientRect()
-        if (row.scrollWidth > row.clientWidth + 1) scrollers++
-        for (const el of row.querySelectorAll('.stc-chips, .stc-chips .tl-pill, .stc-cell')) {
+        let outside = 0, total = 0, scrollers = row.scrollWidth > row.clientWidth + 1 ? 1 : 0
+        for (const el of row.querySelectorAll('.stc-hues, .stc-hue, .stc-hex, .stc-well--pick, .stc-icon-btn, .stc-chips-list')) {
           total++
           const b = el.getBoundingClientRect()
           if (b.right > rb.right + 0.5 || b.left < rb.left - 0.5) outside++
         }
-        for (const group of row.querySelectorAll('.stc-chips')) {
+        for (const group of row.querySelectorAll('.stc-hues, .stc-chips-list')) {
           if (group.scrollWidth > group.clientWidth + 1) scrollers++
         }
-      }
-      const groups = [...document.querySelectorAll('.stc-fam .stc-chips')]
+        return {
+          outside, total, scrollers,
+          groups: row.querySelectorAll('.stc-hues').length,
+          chips: [...row.querySelectorAll('.stc-hues .stc-hue')].map((c) => c.textContent.trim()),
+        }
+      })
+      expect(r.groups, `${w}px: ${ROLE_LABELS[i]} has one hue chip group`).toBe(1)
+      expect(r.chips, `${w}px: ${ROLE_LABELS[i]} lists its hue chips`).toEqual(ROLE_HUES[i])
+      if (r.outside) damage.push(`${w}px: ${r.outside} of ${r.total} ${ROLE_LABELS[i]} controls outside its block`)
+      if (r.scrollers) damage.push(`${w}px: ${ROLE_LABELS[i]} has ${r.scrollers} horizontal scroller(s)`)
+    }
+
+    // The Source list (Apple, Material, Tailwind, Custom) moved into each role's More menu; it
+    // opens inside the viewport and lists all four (Information's, the role left open on a phone).
+    await page.getByRole('button', { name: 'More options for Information' }).click()
+    const source = page.getByRole('group', { name: 'Source' })
+    await expect(source).toBeVisible()
+    const menu = await source.evaluate((group) => {
+      const items = [...group.querySelectorAll('button')]
       return {
-        rows: rows.length, outside, total, scrollers,
-        ramps: document.querySelectorAll('.stc-ramp').length,
-        presets: groups.length,
-        chipCounts: groups.map((g) => g.querySelectorAll('.tl-pill').length),
+        names: items.map((b) => b.textContent.trim()),
+        outside: items.filter((b) => { const r2 = b.getBoundingClientRect(); return r2.left < -0.5 || r2.right > window.innerWidth + 0.5 }).length,
       }
     })
+    expect(menu.names, `${w}px: the Source entries`).toEqual(['Apple', 'Material', 'Tailwind', 'Custom'])
+    if (menu.outside) damage.push(`${w}px: ${menu.outside} Source entries outside the viewport`)
     await ctx.close()
-    expect(r.rows, `${w}px: no role rows rendered at all`).toBeGreaterThan(0)
-    expect(r.rows, `${w}px: expected one row per ramp`).toBe(r.ramps)
-    expect(r.presets, `${w}px: expected one preset chip group per role`).toBe(r.rows)
-    expect(r.chipCounts, `${w}px: each role lists its six presets and Custom`).toEqual(r.chipCounts.map(() => 7))
-    if (r.outside) damage.push(`${w}px: ${r.outside} of ${r.total} controls outside their role's row`)
-    if (r.scrollers) damage.push(`${w}px: ${r.scrollers} role row(s) are horizontal scrollers`)
   }
   expect(damage, damage.join('\n')).toEqual([])
 })

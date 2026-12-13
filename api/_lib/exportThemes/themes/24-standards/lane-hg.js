@@ -31,7 +31,7 @@ function pn(S) {
   return `<nav class="hg-pn" aria-label="Pages">${l(S.prev, 'p')}${l(S.next, 'n')}</nav>`;
 }
 
-const credit = (ctx) => `<footer class="hg-end"><span>${A(ctx.brand.name)} brand guidelines, ${A(ctx.versionLine)}</span><span>Made with UIL4B</span></footer>`;
+const credit = (ctx) => `<footer class="hg-end"><span>${A(ctx.brand.name)} brand guidelines, ${A(ctx.versionLine)}</span><span>Made with UI L4B</span></footer>`;
 
 // A page is kept when the project has written something for it. The pages that are the user's own words (the voice, the rules, the briefs, the
 // applications) go when any of their text is unwritten; the logo and layout pages are drawn from the cleaned context, which leaves out the lines

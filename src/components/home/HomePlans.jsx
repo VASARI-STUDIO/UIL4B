@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { EXPORT_THEMES_LIVE, themeById } from '../../config/exportFormats'
+import { themeById } from '../../config/exportFormats'
 import { proRows } from '../../config/planFacts'
 import { usePrices } from '../../hooks/usePrices'
+import { useProLayer } from '../../contexts/ProLayerContext'
 import { FreeList, ProList } from './PlanLists'
 import { freePrice, planPriceFacts } from './plansPrices'
 import '../../styles/pages/home-plans.css'
@@ -80,7 +81,6 @@ function GoArrow() {
 }
 
 export default function HomePlans() {
-  const live = EXPORT_THEMES_LIVE
   const sectionRef = useRef(null)
   const [near, setNear] = useState(false)
   const [expanded, setExpanded] = useState(false)
@@ -98,7 +98,17 @@ export default function HomePlans() {
 
   const { prices } = usePrices({ enabled: near })
   const facts = useMemo(() => planPriceFacts(prices), [prices])
-  const proCount = proRows(live).length
+  const proCount = proRows().length
+  const { openLayer } = useProLayer()
+
+  // With a trial on offer a plain click opens the sign-up layer on yearly; a
+  // modified click, or no trial, keeps the plain link to /plans.
+  const onGo = (event) => {
+    if (!(facts?.trialDays > 0)) return
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+    event.preventDefault()
+    openLayer({ billing: 'yearly' })
+  }
 
   return (
     <section id="plans" ref={sectionRef} className="hpl" aria-labelledby="plans-h">
@@ -114,7 +124,7 @@ export default function HomePlans() {
             <h3 className="hpl-plan">Free</h3>
             <p className="hpl-amount">{freePrice()}</p>
             <p className="hpl-note">No card, no time limit.</p>
-            <FreeList live={live} />
+            <FreeList />
             <div className="hpl-freefoot">
               <Link className="hpl-btn hpl-ghost ui-pill-out" to="/projects">Open the toolkit</Link>
               <p>No account needed to start.</p>
@@ -142,10 +152,10 @@ export default function HomePlans() {
                 )}
               </div>
               {/* ships with the export themes */}
-              {live && <PlanFigure />}
+              <PlanFigure />
             </div>
 
-            <ProList live={live} collapsed={!expanded} />
+            <ProList collapsed={!expanded} />
             <button
               type="button"
               className="hpl-more"
@@ -160,7 +170,7 @@ export default function HomePlans() {
             </button>
 
             <div className="hpl-foot">
-              <Link className="hpl-btn hpl-go" to="/plans">
+              <Link className="hpl-btn hpl-go" to="/plans" onClick={onGo}>
                 <span>{facts?.cta || 'Start Pro'}</span>
                 <GoArrow />
               </Link>

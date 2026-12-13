@@ -18,7 +18,7 @@ export function MakerMark({ maker, size = 40 }) {
 }
 
 function NotFound() {
-  usePageTitle('UI L4B | Piece not found')
+  usePageTitle('Piece not found | UI L4B')
   return (
     <div className="cm-page">
       <Back />

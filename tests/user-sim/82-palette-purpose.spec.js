@@ -131,35 +131,16 @@ test.describe('the palette board is a named set, not a list of landmarks', () =>
     await go(page, '/create/palette')
     await expect(page.locator('.plb-adjust')).toBeVisible()
 
-    // The name is "Adjust all" now, and the point of the change is that it is
-    // the VISIBLE one. It used to exist only as an aria-label, so the strip's
-    // name reached assistive technology and nobody else — while the one thing
-    // a sighted user needed was the scope, because every other control on this
-    // page acts on one swatch and these four move the whole board.
-    // The name is "Adjust all" now, and the point of the change is that it is
-    // the VISIBLE one. It used to exist only as an aria-label, so the strip's
-    // name reached assistive technology and nobody else - while the one thing
-    // a sighted user needed was the SCOPE, because every other control on this
-    // page acts on one swatch and these four move the whole board.
-    //
-    // ASSERTED UPPERCASE ON PURPOSE, and it is not a typo. The source says
-    // "Adjust all"; `.plb-adjust-title` carries text-transform:uppercase, and
-    // Chrome folds CSS text-transform into the COMPUTED accessible name. So
-    // the tree really does say "ADJUST ALL" while the JSX says "Adjust all",
-    // and a test written against the source string fails against the browser.
-    // Measured through CDP, not assumed. The contract that matters is WCAG
-    // 2.5.3: the accessible name must carry the visible label's words, which
-    // the case-insensitive comparison below is what actually pins.
+    // The strip is named "Adjust every colour" (an aria-label: the bar has no
+    // caption, a sliders icon carries the meaning on screen), and the name says
+    // the scope, because every other control on this page acts on one swatch and
+    // these move the whole board.
     const nodes = await axNodes(page)
-    const strip = nodes.find((n) => /^adjust all$/i.test(n.name))
-    expect(strip, 'the strip reaches a reader under the name in its own source').toBeTruthy()
+    const strip = nodes.find((n) => n.name === 'Adjust every colour')
+    expect(strip, 'the strip reaches a reader under its name').toBeTruthy()
     expect(strip.role).toBe('group')
-    // ...and that name is on screen, not only in the tree. aria-labelledby is
-    // what ties the two together; an aria-label would let them drift apart.
-    const title = page.locator('#plb-adjust-title')
-    await expect(title).toBeVisible()
-    const visible = (await title.textContent()).trim()
-    expect(strip.name.toLowerCase()).toBe(visible.toLowerCase())
+    await expect(page.locator('.plb-adjust-title'), 'no caption floats above the bar').toHaveCount(0)
+    await expect(page.getByText('Adjust all', { exact: true })).toHaveCount(0)
   })
 
   test('signed in, at the free cap, the board is still not five landmarks', async ({ page }) => {
@@ -235,7 +216,8 @@ test('the five sibling colour tools still name their regions by their own headin
   const expected = {
     '/create/tint': ['complementary:Tint controls'],
     '/create/gradient': ['region:Start from a preset', 'region:Explore the library', 'complementary:Gradient controls'],
-    '/create/semantic-color': ['region:Ramps', 'region:See each role do its job', 'region:Token names you can predict'],
+    // The rebuilt page: the stage, the role rail and the measured pairs (SPEC 3.2).
+    '/create/semantic-color': ['region:Scenes', 'complementary:Role colours', 'region:Contrast pairs'],
   }
   for (const [route, names] of Object.entries(expected)) {
     await go(page, route)

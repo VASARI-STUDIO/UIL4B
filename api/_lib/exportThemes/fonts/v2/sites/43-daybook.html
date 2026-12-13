@@ -1,0 +1,387 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<!--CSP-->
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Brand guidelines</title>
+<style>
+/* Daybook, the webpage. A pile of sheets with tabs.
+   Every sheet and every tab is sticky inside main. A tab waits on the bottom edge of the screen until its sheet comes up,
+   rides up on it, then stays along the top. Each sheet starts a step further right, so the ones under it show down the left. */
+:root{--av:calc(100svh - 2*var(--tab) - 28px - var(--hh,190px));--ra:calc(var(--av) - 66px);--tab:56px;--step:12px;--pad:clamp(16px,2.8vw,44px);--ease:cubic-bezier(.23,1,.32,1);--lead:clamp(19px,1.6vw,24px);--cut:2px dashed}
+*{box-sizing:border-box;margin:0}
+html{-webkit-text-size-adjust:100%}
+body{font:400 18px/1.5 var(--text),system-ui,sans-serif;background:var(--paper);color:var(--ink);-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:left}
+svg{display:block}a{color:inherit}
+main{position:relative;overflow-x:clip}
+.on{background:var(--g);color:var(--t)}
+.d{font-family:var(--disp),system-ui,sans-serif;font-weight:var(--dw);letter-spacing:var(--ls);line-height:1}
+h2.d{font-size:clamp(40px,8.2vw,124px);line-height:.95;margin-left:-.03em}
+.fit{width:100%;min-width:0}
+.fit>span{display:inline-block;white-space:nowrap;font-size:40px}
+:focus-visible{outline:3px solid currentColor;outline-offset:3px}
+[tabindex="-1"]:focus{outline:0}
+.skip{position:absolute;left:-9999px}.skip:focus{left:16px;top:16px;z-index:40;background:var(--ink);color:var(--inkOn);padding:12px 16px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.btn{display:inline-flex;align-items:center;min-height:48px;padding:0 34px 0 22px;font-size:17px;font-weight:600;line-height:1.2;background:var(--t);color:var(--g);text-decoration:none;white-space:nowrap;clip-path:polygon(0 0,calc(100% - 16px) 0,100% 16px,100% 100%,0 100%);transition:transform 130ms var(--ease)}
+.btn:focus-visible{outline-offset:-6px}
+.btn:active{transform:scale(.97)}
+.btns{display:flex;flex-wrap:wrap;gap:12px}
+@media (hover:hover){.btn:hover{text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:2px}}
+.lockup{display:flex;align-items:center;gap:.5em;line-height:1.08}
+.lockup svg{height:1.5em;width:auto;flex:none;fill:currentColor}
+.lockup span{min-width:0;text-align:left}
+
+/* ---- the pile */
+.top{position:fixed;inset:0 0 auto;height:var(--tab);background:var(--paper);z-index:20;pointer-events:none}
+.tab{position:sticky;top:0;bottom:0;z-index:21;height:var(--tab);margin-left:var(--x);width:var(--w);display:flex;align-items:center;padding:0 8px 0 clamp(7px,1.5vw,24px);font-size:clamp(16px,1.35vw,20px);font-weight:600;line-height:1;white-space:nowrap;text-decoration:none;clip-path:polygon(0 0,calc(100% - 20px) 0,100% 20px,100% 100%,0 100%)}
+.tab:focus-visible{outline-offset:-6px}
+.tab[aria-current] span,.tab:hover span{text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:7px}
+.sheet{position:sticky;top:var(--pin,var(--tab));z-index:var(--i);isolation:isolate;margin-left:calc((var(--i) - 1) * var(--step));min-height:calc(100svh - var(--tab));padding-bottom:calc(var(--tab) + 28px);display:flex;flex-direction:column}
+.sheet:last-child{padding-bottom:0}
+.home{position:sticky;top:var(--pin,0px);z-index:0;min-height:100svh;padding:var(--tab) var(--pad) calc(var(--tab) + 28px);display:flex;flex-direction:column;justify-content:space-between;gap:32px;overflow:clip}
+.head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:18px 32px;padding:clamp(24px,3.2vw,48px) var(--pad) clamp(20px,2.4vw,36px)}
+
+/* ---- first screen */
+#name{line-height:.9;padding-bottom:.12em}#name span{display:block;white-space:nowrap}
+.under{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:clamp(32px,6vw,110px);align-items:end}
+.swing{position:relative;--c:clamp(26px,3.4vw,52px);transform:rotate(-2.5deg);transform-origin:0 50%;animation:swing 900ms var(--ease) both}
+@keyframes swing{0%{transform:rotate(5deg)}55%{transform:rotate(-4.5deg)}100%{transform:rotate(-2.5deg)}}
+.swing::before{content:"";position:absolute;z-index:1;left:-80px;width:calc(80px + var(--c));top:50%;border-top:3px solid var(--ink)}
+.swing>div{clip-path:polygon(0 var(--c),var(--c) 0,100% 0,100% 100%,var(--c) 100%,0 calc(100% - var(--c)));padding:clamp(24px,2.6vw,40px) clamp(20px,2.4vw,36px) clamp(26px,2.8vw,42px) calc(var(--c) * 2.1);position:relative}
+.swing>div::before{content:"";position:absolute;left:var(--c);top:50%;width:calc(var(--c) * .5);height:calc(var(--c) * .75);transform:translateY(-50%);background:var(--paper)}
+.swing .d{line-height:1.08}
+.about p{font-size:var(--lead);line-height:1.4;max-width:34em;margin-bottom:20px}
+
+/* ---- logo: a sheet of labels with cut lines */
+.labels{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));border-top:var(--cut);margin-bottom:calc(-28px - var(--tab));padding-bottom:calc(28px + var(--tab))}
+.labels>*{min-width:0;display:flex;flex-direction:column;min-height:34svh}
+.labels button{position:relative}
+.labels .pic{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;gap:clamp(20px,3vw,48px);padding:clamp(28px,3.4vw,60px) clamp(20px,3.4vw,60px) 8px}
+.labels .pic>svg{fill:currentColor;max-width:100%}
+.labels .cap{display:block;padding:0 20px 18px;font-size:17px;font-weight:600;line-height:1.3}
+.labels .lockup{font-size:var(--lock)}
+.lA{grid-column:span 8;height:56svh}.lB{grid-column:span 4}.lC{grid-column:span 5}.lD{grid-column:span 7}.lA,.lC{border-right:var(--cut)}.lC,.lD{border-top:var(--cut)}
+.labels>.lE{grid-column:1/-1;height:74svh;border-top:var(--cut)}
+.lE svg{width:100%;height:100%;fill:currentColor;padding:3% 5%}
+@media (min-width:801px){.labels>.lA,.labels>.lB{height:calc(var(--av)*.58);min-height:0}.labels>.lC,.labels>.lD{height:calc(var(--av)*.42);min-height:0}}
+.labels button:focus-visible{outline-offset:-8px}
+@media (hover:hover){.labels button:hover .cap{text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:2px}}
+
+/* ---- colour: tags on a rail */
+.rail{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));align-items:start;row-gap:40px}
+.hang{position:relative;border-top:8px solid currentColor;padding:30px clamp(4px,.7vw,12px) 0}
+.hang::before{content:"";position:absolute;z-index:1;left:calc(50% - 1.5px);top:0;width:3px;height:52px;background:var(--t);transform-origin:top;transition:transform 220ms var(--ease)}
+.hang.open::before{transform:scaleY(1.24)}
+.swt{position:relative;display:flex;flex-direction:column;justify-content:space-between;gap:20px;container-type:inline-size;min-height:max(340px,calc(var(--ra) * (.6 + .4 * var(--k))));padding:74px clamp(8px,1.3vw,22px) clamp(10px,1.3vw,20px);clip-path:polygon(0 34px,34px 0,calc(100% - 34px) 0,100% 34px,100% 100%,0 100%);transition:transform 220ms var(--ease)}
+.open .swt{transform:translateY(12px)}
+.swt::before{content:"";position:absolute;left:calc(50% - 13px);top:20px;width:26px;height:18px;background:var(--sg)}
+.nm{font-size:clamp(17px,13cqw,60px)!important;min-height:44px}
+.nm::after{content:"";position:absolute;inset:0}
+.nm:focus-visible{outline-offset:6px}
+.hx{position:relative;z-index:1;font-size:16px;font-weight:600;font-variant-numeric:tabular-nums}.open .hx{display:none}
+.vals{position:relative;z-index:1}.vals[hidden]{display:none}
+.vals p{font-size:16px;line-height:1.3;margin-bottom:10px}
+.vals button{display:flex;align-items:center;width:100%;min-height:44px;padding:4px 0;font-size:clamp(16px,7cqw,22px);line-height:1.2;font-variant-numeric:tabular-nums;border-top:var(--cut);text-align:left}
+@media (hover:hover){.vals button:hover,.nm:hover{text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:2px}}
+
+/* ---- type: one word to the width of the sheet, weight by weight */
+.weights{padding:0 var(--pad)}
+.weights .fit{border-top:var(--cut);padding-top:10px;overflow:hidden}
+.weights .fit>span{line-height:1.12;margin-bottom:-.02em}
+.weights p{font-size:17px;padding-top:6px}
+.reads{display:grid;grid-template-columns:1.2fr 1fr;gap:32px clamp(32px,6vw,96px);padding:clamp(36px,4vw,64px) var(--pad) 28px;margin-top:auto}
+.reads>*{min-width:0;overflow-wrap:anywhere}
+.reads .d{font-size:clamp(24px,3vw,48px);line-height:1.2}
+.al{display:block;width:max-content;white-space:nowrap}
+.reads p:last-child{font-size:var(--lead);line-height:1.45;max-width:36em}
+
+/* ---- voice */
+.says{padding:0 var(--pad);display:grid;gap:clamp(20px,2.6vw,40px);margin-bottom:clamp(32px,4vw,64px)}
+.says p{display:grid;grid-template-columns:minmax(0,1fr) max-content;align-items:center;gap:14px clamp(20px,3vw,48px)}
+.says ins{text-decoration:none;font-size:clamp(28px,min(var(--s),9.5svh),150px);line-height:1.02;text-wrap:balance;min-width:0}
+.says del{justify-self:end;font-size:clamp(18px,1.7vw,26px);line-height:1.2;text-decoration-thickness:2px;padding:14px 22px 14px 48px;position:relative;transform:rotate(-2deg);clip-path:polygon(0 16px,16px 0,100% 0,100% 100%,16px 100%,0 calc(100% - 16px))}
+.says del::before{content:"";position:absolute;left:18px;top:calc(50% - 8px);width:11px;height:16px;background:var(--sg)}
+.how{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:var(--cut);margin-top:auto}
+.how>*{padding:22px var(--pad) 6px}.how>*+*{border-left:var(--cut)}
+.how b{display:block;font-weight:600}.how span{display:block;font-size:var(--lead);line-height:1.3;margin-top:6px}
+
+/* ---- in use */
+.sheet.use{padding-bottom:0;overflow:clip}
+.use .head{padding-bottom:0}
+.counter{display:flex;align-items:flex-end;margin-top:auto;padding:0 1.5vw}
+.counter svg{min-width:0;height:auto;overflow:visible}
+.counter svg:first-child{flex:780 1 0}.counter svg:last-child{flex:860 1 0}
+.counter text{font-family:var(--text)}.counter text.dt{font-family:var(--disp);font-weight:var(--dw);letter-spacing:var(--ls)}
+.bench{height:calc(var(--tab) + 40px);flex:none}
+@media (min-width:1001px){.counter svg{height:calc(var(--av) - 40px)}}
+.edge{display:none}
+
+/* ---- downloads */
+.files{flex:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.8fr) minmax(0,1.4fr);border-top:var(--cut)}
+.files .ls{flex:1;display:flex;flex-direction:column;justify-content:space-between}
+.files>div{padding:28px var(--pad) 36px;display:flex;flex-direction:column}
+.files>div+div{border-left:var(--cut)}
+.files h3{font-size:clamp(26px,2.5vw,38px);margin-bottom:24px}
+.files button,.files a{display:flex;align-items:center;min-height:54px;font-size:28px;white-space:nowrap;line-height:1.2;text-decoration:underline;text-underline-offset:6px;text-decoration-thickness:1.5px}
+@media (hover:hover){.files button:hover,.files a:hover{text-decoration-thickness:4px}}
+footer{display:flex;flex-wrap:wrap;gap:6px 36px;padding:20px var(--pad);font-size:16px;border-top:var(--cut)}
+footer span:last-child{margin-left:auto}
+
+@media (max-width:1000px){
+  .counter{display:block;padding:0}.counter svg{width:100%;padding:0 12px;overflow:hidden}.counter svg+.edge{display:block;height:10px;margin-bottom:56px}
+  .counter svg:first-child{margin-top:32px}
+}
+@media (max-width:800px){
+  .labels>*{grid-column:1/-1;min-height:260px}.labels>.lA{height:320px;border-right:0}.labels>.lB{border-top:var(--cut)}.labels>.lC{border-right:0}.labels>.lE{height:54svh}
+  .reads{grid-template-columns:minmax(0,1fr)}.al{display:inline;width:auto;white-space:normal}.says p{grid-template-columns:minmax(0,1fr);justify-items:start}.says del{justify-self:start}
+  .rail{grid-template-columns:repeat(min(3,var(--n)),minmax(0,1fr))}
+  .swt{min-height:calc(370px + var(--k) * 90px)}
+  .files{grid-template-columns:minmax(0,1fr)}.files>div{padding:14px var(--pad)}.files>div+div{border-left:0;border-top:var(--cut)}
+  .files h3{margin-bottom:6px}.files ul,.files .ls{display:grid;grid-template-columns:minmax(0,1fr);gap:0}.files .ls{display:grid}
+  .files button,.files a{min-height:46px;font-size:20px}
+}
+@media (max-width:600px){:root{--tab:50px;--step:3px}h2.d{font-size:9vw}
+  .tab{padding-left:7px;padding-right:0;clip-path:polygon(0 0,calc(100% - 12px) 0,100% 12px,100% 100%,0 100%)}
+  .under{grid-template-columns:minmax(0,1fr)}
+  .how{grid-template-columns:minmax(0,1fr)}.how>*{padding:16px var(--pad)}.how>*+*{border-left:0;border-top:var(--cut)}
+  .swt{padding-top:60px;clip-path:polygon(0 24px,24px 0,calc(100% - 24px) 0,100% 24px,100% 100%,0 100%)}.swt::before{top:16px}.hang::before{height:48px}
+  footer{flex-direction:column}footer span:last-child{margin:0}
+}
+@media (max-width:430px){.tab{font-size:15px;padding-left:6px}}
+@media (max-width:379px){.tab{font-size:14px;padding-left:5px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}.sheet,.home{position:relative;top:0}}
+.fnote{font-size:16px;line-height:1.4;max-width:40em}
+</style>
+</head>
+<body>
+<a class="skip" href="#logo" data-go="logo">Skip to the logo</a>
+<div id="app"></div>
+<div id="say" class="sr" aria-live="polite"></div>
+<noscript><p style="padding:24px">This page needs JavaScript to draw the brand.</p></noscript>
+<script type="application/json" id="brand"></script>
+<script>
+(() => {
+// The data is read from the one JSON block and checked again here, so a value that is not what the builder promises cannot reach
+// innerHTML, an attribute, a style, a path or a URL: colours are six-digit hex, path data is path characters, fonts are named or
+// embedded, numbers are numbers, every other string is text (and is put in with esc()).
+const guard = (b = {}) => {
+  const S = (v, n = 600) => (typeof v === 'string' ? v : '').slice(0, n), A = v => (Array.isArray(v) ? v : []), O = v => (v && typeof v === 'object' ? v : {});
+  const N = (v, d) => (Number.isFinite(+v) && +v > 0 ? +v : d), HEX = v => (/^#[0-9A-Fa-f]{6}$/.test(v) ? v : '#808080'), PD = v => (/^[MmLlHhVvCcSsQqTtAaZz0-9eE.,+\-\s]*$/.test(v) ? v : '');
+  const FAM = v => (/^[A-Za-z0-9][A-Za-z0-9 .\-]{0,59}$/.test(v) ? v : 'sans-serif'), W = v => (/^[0-9]{1,3}( [0-9]{1,3})?$/.test(String(v)) ? String(v) : '400');
+  const SRC = v => (/^(?:fonts\/[A-Za-z0-9._-]{1,80}|data:font\/(?:woff2|ttf);base64,[A-Za-z0-9+\/=]*)$/.test(v) ? v : ''), IMG = v => (/^data:image\/(?:png|jpeg|gif|webp|svg\+xml);base64,[A-Za-z0-9+\/=]*$/.test(v) ? v : '');
+  const mk = (m, full) => { m = O(m); const o = { w: N(m.w, 64), h: N(m.h, 64), d: PD(S(m.d, 20000)), ...(m.nz === true ? { nz: true } : null) }; if (m.view && !full) o.view = A(m.view).slice(0, 4).map(Number); return o; };
+  const fonts = f => { f = O(f); const o = { family: FAM(f.family), weights: A(f.weights).slice(0, 12).map(([w, n]) => [N(w, 400), S(n, 40)]), files: A(f.files).slice(0, 24).map(x => ({ weight: W(O(x).weight), src: SRC(O(x).src), data: SRC(O(x).data), label: S(O(x).label, 80) })).filter(x => x.src || x.data) }; return o; };
+  const cs = A(b.colours).slice(0, 9).map(c => ({ name: S(O(c).name, 60), hex: HEX(O(c).hex), job: S(O(c).job, 200), ...(Number.isFinite(+O(c).share) && +O(c).share > 0 ? { share: Math.min(100, +O(c).share) } : {}) })), c0 = cs[0] || { name: 'Ink', hex: '#111111', job: '' };
+  if (!cs.length) cs.push(c0);
+  const has = n => (cs.some(c => c.name === n) ? n : c0.name);
+  const mark = mk(b.mark), m0 = O(b.mark); if (m0.crop) mark.crop = mk(m0.crop, true); if (IMG(m0.img)) { mark.img = IMG(m0.img); mark.view = [0, 0, mark.w, mark.h]; delete mark.crop; }
+  const font = fonts(b.font), f0 = O(b.font); font.display = N(f0.display, 400); font.licence = S(f0.licence, 80); if (f0.note) font.note = S(f0.note, 160); if (f0.spacing !== undefined && f0.spacing !== null && f0.spacing !== '' && Number.isFinite(+f0.spacing)) font.spacing = Math.max(-.1, Math.min(.3, +f0.spacing)); if (f0.text) font.text = fonts(f0.text);
+  const ct = O(b.contact), line = A(b.line).slice(0, 2).map(l => S(l, 120)); if (!line.length) line.push("");
+  return { name: S(b.name, 80) || 'Your name', file: S(b.file, 60).replace(/[^a-z0-9-]/g, '') || 'brand', line, about: S(b.about), support: S(b.support), version: S(b.version, 80), free: b.free === true,
+    contact: { site: S(ct.site, 120), name: S(ct.name, 80), role: S(ct.role, 80), email: S(ct.email, 120), phone: S(ct.phone, 40) },
+    paper: has(b.paper), ink: has(b.ink), accent: has(b.accent), colours: cs, status: A(b.status).slice(0, 4).map(c => ({ name: S(O(c).name, 60), hex: HEX(O(c).hex), job: S(O(c).job, 120) })), mark, font,
+    voice: A(b.voice).slice(0, 6).map(v => ({ title: S(O(v).title, 160), example: S(O(v).example, 300) })), words: A(b.words).slice(0, 8).map(w => ({ write: S(O(w).write, 200), not: S(O(w).not, 200) })) };
+};
+const B = guard(JSON.parse(document.getElementById('brand').textContent));
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+/* ---- colour */
+const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+const lum = h => { const [r, g, b] = rgb(h).map(v => (v /= 255) <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4); return .2126 * r + .7152 * g + .0722 * b; };
+const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
+const mix = (a, b, k) => { const x = rgb(a), y = rgb(b); return '#' + x.map((v, i) => Math.round(v + (y[i] - v) * k).toString(16).padStart(2, '0')).join(''); };
+const hsl = h => { const [r, g, b] = rgb(h).map(v => v / 255), M = Math.max(r, g, b), m = Math.min(r, g, b), d = M - m, l = (M + m) / 2;
+  const s = d ? d / (1 - Math.abs(2 * l - 1)) : 0, u = !d ? 0 : M === r ? ((g - b) / d + 6) % 6 : M === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return `${Math.round(u * 60)}, ${Math.round(s * 100)}%, ${Math.round(l * 100)}%`; };
+const col = n => B.colours.find(c => c.name === n).hex;
+const PAPER = col(B.paper), INK = col(B.ink), ACC = col(B.accent);
+const read = g => { const [best] = [INK, PAPER].sort((a, b) => ratio(b, g) - ratio(a, g)); return ratio(best, g) >= 4.5 ? best : ratio('#111111', g) > ratio('#ffffff', g) ? '#111111' : '#ffffff'; };
+const vars = g => `--g:${g};--t:${read(g)}`;
+const nameOf = h => (B.colours.find(c => c.hex === h) || {}).name;
+// one ground per sheet. The accent is left for the tags when the brand has another dark colour.
+const own = B.colours.map(c => c.hex).filter(h => h !== PAPER && h !== INK && h !== ACC);
+const L = own.filter(h => lum(h) > .3), D = own.filter(h => lum(h) <= .3);
+const DARK = D[0] || ACC, LITE = L[0] || mix(PAPER, ACC, .14), MID = L[1] || mix(PAPER, ACC, .3), SHADE = mix(PAPER, INK, .14);
+const G = { logo: LITE, colour: SHADE, type: INK, voice: DARK, use: MID, downloads: mix(INK, PAPER, .13) };
+const accentMark = !/nothing else|only/i.test(B.colours.find(c => c.hex === ACC).job || '');
+const root = document.documentElement.style;
+const set = o => Object.entries(o).forEach(([k, v]) => root.setProperty('--' + k, v));
+const M = B.mark, X = M.crop || M, F = B.font, ct = B.contact || {}, long = B.name.length > 14, LS = F.spacing !== undefined ? F.spacing : F.text ? 0 : -.03;
+set({ paper: PAPER, ink: INK, inkOn: read(INK), disp: `"${F.family}"`, text: `"${(F.text || F).family}"`, dw: F.display, ls: LS + 'em', lock: long ? 'clamp(22px,2.5vw,40px)' : 'clamp(22px,2.6vw,42px)' });
+const face = document.createElement('style');
+face.textContent = [F, F.text].filter(Boolean).map(o => o.files.map(f => `@font-face{font-family:"${o.family}";src:url("${f.data || f.src}");font-weight:${f.weight};font-display:swap}`).join('')).join('');
+document.head.append(face);
+document.title = `${B.name} brand guidelines`;
+
+/* ---- the mark */
+const path = m => (B.mark.img ? `<rect width="${m.w}" height="${m.h}" fill="${PAPER}"/><image href="${B.mark.img}" width="${m.w}" height="${m.h}" preserveAspectRatio="xMidYMid meet"/>` : `<path fill-rule="${m.nz ? 'nonzero' : 'evenodd'}" d="${m.d}"/>`);
+const draw = (m, attrs = '', label) => `<svg viewBox="0 0 ${m.w} ${m.h}" ${attrs} ${label ? `role="img" aria-label="${esc(label)}"` : 'aria-hidden="true"'}>${path(m)}</svg>`;
+const inset = (m, x, y, w, h, fill, pos = 'xMinYMid') => `<svg x="${x}" y="${y}" width="${w}" height="${h}" viewBox="0 0 ${m.w} ${m.h}" preserveAspectRatio="${pos} meet" fill="${fill}">${path(m)}</svg>`;
+const lockup = () => `<span class="lockup">${draw(M)}<span class="d">${esc(B.name)}</span></span>`;
+const wide = M.w / M.h;
+const lines = B.line;
+
+/* ---- sections */
+const hasVoice = B.words?.length || B.voice?.length;
+const SEC = [['logo', 'Logo'], ['colour', 'Colour'], ['type', 'Type'], ...(hasVoice ? [['voice', 'Voice']] : []), ['use', 'In use'], ['downloads', 'Downloads']];
+const given = B.colours.every(c => c.share > 0);
+const order = c => c.hex === PAPER ? 0 : c.hex === INK ? 1 : c.hex === ACC ? 2 : 3, SHARE = [44, 20, 16, 8];
+const TAGS = [...B.colours].sort((a, b) => given ? b.share - a.share : order(a) - order(b)).map((c, i) => ({ ...c, s: given ? c.share : SHARE[Math.min(i, 3)] })).concat(B.status.map(c => ({ ...c, s: 4 })));
+const most = Math.max(...TAGS.map(c => c.s));
+const fontFiles = [F, F.text].filter(Boolean).flatMap(o => o.files);
+const fontType = f => `${f.src.startsWith('data:') ? 'WOFF2' : f.src.split('.').pop().toUpperCase()}`;
+const first = s => s.split(' ')[0];
+const WT = [...F.weights.map(([w, n]) => [F.family, w, n]), ...(F.text ? F.text.weights.map(([w, n]) => [F.text.family, w, n]) : [])];
+
+/* ---- objects on the counter, all at 1.31 units to the millimetre. tl() is lines of text; the script shrinks or grows them to width w, up to size max. */
+const wrap = (s, n) => s.split(' ').reduce((a, w) => { const l = a[a.length - 1]; if (l && (l + ' ' + w).length <= n) a[a.length - 1] = l + ' ' + w; else a.push(w); return a; }, []);
+const tl = (ls, x, y, w, max, fill, { d = 1, lead = 1.08, mid = 0, end = 0 } = {}) => `<text ${d ? 'class="dt"' : ''} data-w="${w}" data-max="${max}" x="${x}" y="${y}" font-size="${max}" fill="${fill}" ${end ? 'text-anchor="end"' : ''}>${ls.map((l, i) => `<tspan x="${x}" dy="${i ? lead : mid ? .36 : .82}em">${esc(l)}</tspan>`).join('')}</text>`;
+const bag = DARK, bagT = read(bag), sheetW = L[0] || '#ffffff', sheetT = read(sheetW), sitT = read(INK);
+const swing = bag === ACC ? PAPER : ACC, swingT = read(swing), site = ct.site || B.name;
+const tagPath = (x, y, w, h, c) => `M${x} ${y + c}L${x + c} ${y}H${x + w}V${y + h}H${x + c}L${x} ${y + h - c}Z`;
+const lockX = wide > 1.8 ? 168 : 64;
+const artA = `<svg viewBox="0 0 780 680" role="img" aria-label="A bag with a swing tag, and a letter standing on a box">
+<path d="M112 160V96Q112 44 164 44H236Q288 44 288 96V160" fill="none" stroke="${mix(bag, '#111111', .35)}" stroke-width="12"/>
+<path fill="${bag}" d="M20 150H380V680H20Z"/><path fill="${mix(bag, '#111111', .22)}" d="M380 150L440 172V680H380Z"/><path fill="${mix(bag, '#111111', .4)}" d="M380 680L412 580 440 680Z"/><path fill="${mix(bag, '#111111', .12)}" d="M20 150H380V178H20Z"/>
+${tl(lines, 48, 214, 304, 74, bagT)}${inset(X, 48, 400, 304, 250, bagT, 'xMinYMax')}
+<path d="M284 72Q330 60 322 112" fill="none" stroke="${INK}" stroke-width="3"/><g transform="rotate(9 322 112)"><path fill="${swing}" d="${tagPath(300, 76, 152, 78, 20)}"/><path fill="${bag}" d="M316 106h10v16h-10z"/>${inset(X, 342, 90, 94, 50, swingT)}</g>
+<path fill="${sheetW}" d="M476 96H764V504H476Z"/>
+${inset(M, 500, 120, lockX * .75, wide > 1.8 ? 42 : 48, sheetT)}${tl(wrap(B.support, 14), 500, 190, 240, 27, sheetT, { lead: 1.14 })}${tl(wrap(B.about, 33), 500, 300, 240, 14.5, sheetT, { d: 0, lead: 1.4 })}${tl([ct.name, ct.role, site].filter(Boolean), 500, 420, 240, 14.5, sheetT, { d: 0, lead: 1.4 })}
+<path fill="${INK}" d="M462 504H776V680H462Z"/><path fill="${mix(INK, PAPER, .2)}" d="M454 496H780V536H454Z"/><path fill="${INK}" d="M588 508h58v16h-58z"/>
+${inset(M, 486, 554, 266, long ? 60 : 56, sitT)}${tl([B.name], 486, 634, 266, 34, sitT)}</svg>`;
+const signMark = 62 * wide, signX = 108 + signMark + 30;
+const artB = `<svg viewBox="0 0 860 680" role="img" aria-label="A hanging sign over a computer screen, an envelope and two business cards"><defs><clipPath id="scr"><path d="M124 190H736V572H124Z"/></clipPath></defs>
+<path stroke="${INK}" stroke-width="4" d="M150 -400V40M730 -400V40"/><path fill="${INK}" d="${tagPath(30, 28, 800, 122, 30)}"/><path fill="${MID}" d="M62 74h18v30h-18z"/>
+${inset(M, 108, 58, signMark, 62, sitT)}${tl([B.name], signX, 89, 800 - signX, 84, sitT, { mid: 1 })}
+<path fill="${mix(INK, PAPER, .3)}" d="M396 580H464V664H396Z"/><path fill="${INK}" d="M310 662H550V680H310Z"/><path fill="${INK}" d="M120 176H740Q750 176 750 186V576Q750 586 740 586H120Q110 586 110 576V186Q110 176 120 176Z"/>
+<g clip-path="url(#scr)"><path fill="${PAPER}" d="M124 190H736V572H124Z"/><path fill="${bag}" d="M452 190H736V572H452Z"/>
+${inset(M, 146, 210, 120, 28, INK)}${tl([site], 712, 218, 200, 15, bagT, { d: 0, end: 1 })}${tl(lines, 146, 270, 284, 66, INK)}${tl(wrap(B.support, 24), 146, 440, 284, 19, INK, { d: 0, lead: 1.35 })}${inset(X, 474, 290, 262, 282, bagT, 'xMinYMax')}</g>
+<path fill="${sheetW}" d="M24 552H302V680H24Z"/><path fill="none" stroke="${sheetT}" stroke-opacity=".35" stroke-width="2" d="M24 552L163 628 302 552"/>${inset(M, 42, 634, 110, 30, sheetT)}<path fill="${ACC}" d="M258 566h30v36h-30z"/>
+<path fill="${ACC}" d="M640 580H760V654H640Z"/><path fill="${sheetW}" d="M700 598H820V672H700Z"/>${inset(M, 654, 592, 92, 22, read(ACC), 'xMinYMin')}${tl([ct.name || B.name], 712, 612, 96, 17, sheetT)}${tl([ct.role, ct.phone].filter(Boolean), 712, 636, 96, 11, sheetT, { d: 0, lead: 1.3 })}<path fill="${mix(INK, PAPER, .2)}" d="M626 662H834V680H626Z"/></svg>`;
+
+/* ---- the page */
+const lab = (cls, g, k, what, pic) => `<button class="on ${cls}" style="${vars(g[0])};color:${g[1]}" data-get="${k}" aria-label="Download ${esc(what)}"><span class="pic">${pic}</span><span class="cap">${esc(what)}</span></button>`;
+const txt = (k, what, t) => `<button data-get="${k}" aria-label="Download ${esc(what)}">${esc(t)}</button>`;
+const total = SEC.reduce((a, s) => a + s[1].length + 3.4, 0); let xx = 0;
+const tab = ([id, n]) => { const w = (n.length + 3.4) / total * 100, o = `<a class="tab on" href="#${id}" data-go="${id}" style="${vars(G[id])};--x:${xx}%;--w:${w}%"><span>${n}</span></a>`; xx += w; return o; };
+const fontLink = f => `<a href="${esc(f.src)}" download="${esc((f.label || f.say).replace(/[^A-Za-z0-9]+/g, "-"))}.woff2" aria-label="Download ${esc(f.label)} font">${esc(f.label)} ${f.src.startsWith('data:') ? 'WOFF2' : f.src.split('.').pop().toUpperCase()}</a>`;
+const BODY = {
+logo: `<div class="head"><h2 class="d">Logo</h2><div class="btns"><button class="btn" data-get="mark-ink">Download SVG</button><button class="btn" data-copy="svg">Copy SVG</button></div></div>
+  <div class="labels">
+  ${lab('lA', [PAPER, read(PAPER)], 'mark-ink', `${B.ink} SVG`, draw(M, 'style="width:100%;height:100%"'))}
+  ${lab('lB', [MID, INK], 'mark-ink', 'Never under 16 px high', [48, 32, 16].map(h => draw(M, `style="height:${h}px;width:auto;flex:0 1 auto;min-width:0"`)).join(''))}
+  ${lab('lC', [LITE, read(LITE)], 'lockup-dark', 'With name, dark PNG', lockup())}
+  ${lab('lD', [INK, read(INK)], 'lockup-light', 'With name, light PNG', lockup())}
+  <div class="lE on" style="${vars(PAPER)};color:${ratio(ACC, PAPER) >= 4.5 ? ACC : INK}">${draw(X, 'preserveAspectRatio="xMidYMid meet"')}</div></div>`,
+colour: `<div class="head"><h2 class="d">Colour</h2><p>Press a tag, then a value to copy it.</p></div>
+  <div class="rail" style="--n:${Math.min(6, TAGS.length)}">${TAGS.map(c => `<div class="hang${c.hex === ACC ? ' open' : ''}"><div class="swt on" style="${vars(c.hex)};--k:${(c.s / most).toFixed(2)}"><button class="nm d" aria-expanded="${c.hex === ACC}">${esc(c.name)}</button><div class="vals"${c.hex === ACC ? '' : ' hidden'}><p>${esc(c.job)}</p>${[['HEX', c.hex], ['RGB', rgb(c.hex).join(', ')], ['HSL', hsl(c.hex)]].map(([k, v]) => `<button data-copy="${v}" aria-label="Copy ${esc(c.name)} ${k} ${v}">${v}</button>`).join('')}</div><span class="hx">${c.hex}</span></div></div>`).join('')}</div>`,
+type: `<div class="head"><h2 class="d">Type</h2><div class="btns">${fontFiles.map(f => `<a class="btn" href="${esc(f.src)}" download="${esc(f.label.replace(/[^A-Za-z0-9]+/g, "-"))}.woff2">${esc(f.label.replace(/,.*/, ''))} ${f.src.startsWith('data:') ? 'WOFF2' : f.src.split('.').pop().toUpperCase()}</a>`).join('')}</div></div>
+  <div class="weights">${WT.map(([fam, w, n]) => `<div class="fit"><p>${esc(fam)} ${esc(n)}</p><span class="wd" style="font-family:'${fam}';font-weight:${w};letter-spacing:${fam === F.family ? 'var(--ls)' : '-.03em'}">${esc(first(fam))}</span></div>`).join('')}</div>
+  <div class="reads"><p class="d"><span class="al">ABCDEFGHIJKLMNOPQRSTUVWXYZ</span> <span class="al">abcdefghijklmnopqrstuvwxyz</span> <span class="al">0123456789&amp;?!</span></p><p>${esc(B.about)}</p>${F.note ? `<p class="fnote">${esc(F.note)}</p>` : ''}</div>`,
+voice: `<div class="head"><h2 class="d">Voice</h2>${B.words?.length ? '<p>Write the big words. Leave the crossed-out ones.</p>' : ''}</div>
+  <div class="says">${(B.words || []).map(w => `<p><ins class="d" style="--s:${w.write.length > 18 ? 5.6 : 7.6}vw">${esc(w.write)}</ins><del class="on" style="${vars(PAPER)}">${esc(w.not)}</del></p>`).join('')}</div>
+  ${B.voice?.length ? `<div class="how">${B.voice.map(v => `<p><b>${esc(v.title)}</b><span>${esc(v.example)}</span></p>`).join('')}</div>` : ''}`,
+use: `<div class="head"><h2 class="d">In use</h2></div><div class="counter">${artA}<i class="edge" style="background:${INK}"></i>${artB}</div><div class="bench" style="background:${INK}"></div>`,
+downloads: `<div class="head"><h2 class="d">Downloads</h2></div>
+  <div class="files"><div><h3 class="d">Logo</h3><div class="ls">${[...(accentMark ? [['mark-accent', B.accent]] : []), ['mark-ink', B.ink], ['mark-light', B.paper]].map(([k, n]) => txt(k, `${n} SVG logo`, `${n} SVG`)).join('')}${txt('lockup-dark', 'dark PNG logo with name', 'With name, dark PNG')}${txt('lockup-light', 'light PNG logo with name', 'With name, light PNG')}</div></div>
+  <div><h3 class="d">Colours</h3><div class="ls">${txt('css', 'CSS colours', 'CSS')}${txt('json', 'JSON colours', 'JSON')}</div></div>
+  <div><h3 class="d">Fonts</h3><div class="ls">${fontFiles.map(fontLink).join('')}</div></div></div>
+  <footer><span>${esc(B.name)}</span><span>${esc(B.version)}</span>${[ct.email || ct.site].filter(Boolean).map(t => `<span>${esc(t)}</span>`).join('')}${B.free ? '<span>Made with UI L4B</span>' : ''}</footer>`
+};
+$('#app').innerHTML = `<div class="top"></div><main>
+<section class="home on" id="top" style="${vars(PAPER)}"><h1 id="name" class="d" aria-label="${esc(B.name)}"></h1>
+  <div class="under"><div class="swing"><div class="on" style="${vars(ACC)}"><p class="fit d" data-max="110"><span>${lines.map(esc).join('<br>')}</span></p></div></div>
+  <div class="about"><p>${esc(B.about)}</p><div class="btns"><button class="btn" data-get="mark-ink">Download logo</button></div></div></div></section>
+${SEC.map((s, i) => `${tab(s)}<section class="sheet on ${s[0]}" id="${s[0]}" aria-label="${s[1]}" style="${vars(G[s[0]])};--sg:${G[s[0]]};--i:${i + 1}">${BODY[s[0]]}</section>`).join('')}</main>`;
+
+/* ---- files */
+const say = t => { $('#say').textContent = ''; requestAnimationFrame(() => ($('#say').textContent = t)); };
+const save = (blob, name) => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); say(`Downloaded ${name}`); };
+const svgFile = c => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${M.w} ${M.h}" width="${M.w}" height="${M.h}">${M.img ? `<image href="${M.img}" width="${M.w}" height="${M.h}"/>` : `<path fill="${c}" fill-rule="${M.nz ? 'nonzero' : 'evenodd'}" d="${M.d}"/>`}</svg>\n`;
+const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+const saveMark = c => save(new Blob([svgFile(c)], { type: 'image/svg+xml' }), `${B.file}-logo-${slug(nameOf(c) || c.slice(1))}.svg`);
+async function saveLockup(c, tag) {
+  const h = 400, w = h * M.w / M.h, fs = 360, gap = 160, font = `${F.display} ${fs}px "${F.family}"`, sp = LS * fs + 'px';
+  await document.fonts.load(font);
+  const cv = document.createElement('canvas'); let x = cv.getContext('2d'); x.font = font; try { x.letterSpacing = sp; } catch {}
+  cv.width = Math.ceil(w + gap + x.measureText(B.name).width + 20); cv.height = 520;
+  x = cv.getContext('2d'); x.fillStyle = c; x.font = font; try { x.letterSpacing = sp; } catch {}
+  x.textBaseline = 'alphabetic'; x.fillText(B.name, w + gap, 260 + fs * .355);
+  x.translate(0, 60); x.scale(h / M.h, h / M.h);
+  if (M.img) { const im = new Image(); im.src = M.img; await im.decode().catch(() => {}); x.fillStyle = PAPER; x.fillRect(0, 0, M.w, M.h); x.drawImage(im, 0, 0, M.w, M.h); } else x.fill(new Path2D(M.d), M.nz ? 'nonzero' : 'evenodd');
+  cv.toBlob(b => save(b, `${B.file}-logo-name-${tag}.png`));
+}
+const css = () => `:root {\n${[...B.colours, ...B.status].map(c => `  --${slug(c.name)}: ${c.hex};`).join('\n')}\n}\n`;
+const get = {
+  'mark-ink': () => saveMark(INK), 'mark-light': () => saveMark(PAPER), 'mark-accent': () => saveMark(ACC),
+  'lockup-light': () => saveLockup(PAPER, 'light'), 'lockup-dark': () => saveLockup(INK, 'dark'),
+  css: () => save(new Blob([css()], { type: 'text/css' }), `${B.file}-colours.css`),
+  json: () => save(new Blob([JSON.stringify([...B.colours, ...B.status].map(({ name, hex, job }) => ({ name, hex, use: job })), null, 2)], { type: 'application/json' }), `${B.file}-colours.json`)
+};
+async function copy(text, b) {
+  try { await navigator.clipboard.writeText(text); }
+  catch { const a = document.createElement('textarea'); a.value = text; a.style.cssText = 'position:fixed;opacity:0'; document.body.append(a); a.select(); document.execCommand('copy'); a.remove(); b.focus({ preventScroll: true }); }
+  b.dataset.was ||= b.textContent; b.textContent = 'Copied'; say('Copied');
+  clearTimeout(b._t); b._t = setTimeout(() => (b.textContent = b.dataset.was), 1600);
+}
+
+/* ---- sizes. Widths are measured on the page with the real font. */
+const calm = matchMedia('(prefers-reduced-motion:reduce)'), main = $('main'), tabs = $$('.tab'), sheets = $$('.sheet'), home = $('.home');
+const probe = document.createElement('span'); probe.className = 'd'; probe.setAttribute('aria-hidden', 'true'); probe.style.cssText = 'position:fixed;left:0;top:0;visibility:hidden;white-space:nowrap;font-size:100px';
+document.body.append(probe);
+const width = s => { probe.textContent = s; return probe.getBoundingClientRect().width || 1; };
+function fitName() { // the line break that gives the biggest letters, words kept whole
+  const h = $('#name'), ws = B.name.split(' '), W = h.clientWidth, H = innerWidth < 600 ? innerHeight * .5 : Math.min(innerHeight * .56, innerHeight - 2 * tabs[0].offsetHeight - 28 - 32 - $('.under').offsetHeight - 8); let best = { z: 0 };
+  for (let m = 0; m < 1 << Math.min(ws.length - 1, 6); m++) {
+    const ls = [ws[0]]; ws.slice(1).forEach((w, i) => m >> i & 1 ? ls.push(w) : (ls[ls.length - 1] += ' ' + w));
+    const z = Math.min(W / Math.max(...ls.map(width)) * 100, Math.max(H / (ls.length * .9), 48)); if (z > best.z) best = { z, ls };
+  }
+  h.style.fontSize = best.z * .985 + 'px'; h.innerHTML = best.ls.map(l => `<span aria-hidden="true">${esc(l)}</span>`).join('');
+}
+function fit() {
+  root.setProperty('--hh', $('.logo .head').offsetHeight + 'px');
+  $$('.reads .d').forEach(el => { el.style.fontSize = ''; if (innerWidth <= 600) return; const base = parseFloat(getComputedStyle(el).fontSize); el.style.fontSize = '100px'; const w = Math.max(...$$('.al', el).map(s => s.getBoundingClientRect().width)); el.style.fontSize = Math.min(base, 100 * el.clientWidth / w * .97) + 'px'; });
+  let cap = 999; const ty = $('.type'); if (ty && innerWidth > 800) cap = Math.max(((innerHeight - 2 * tabs[0].offsetHeight - 28 - $('.head', ty).offsetHeight) / 2 - 48) / 1.12, 40);
+  $$('.weights .fit').forEach(el => (el.dataset.max = cap));
+  $$('.fit').forEach(el => { const s = $('span', el); s.style.fontSize = '20px'; const z = 20 * el.clientWidth / s.getBoundingClientRect().width; s.style.fontSize = '100px'; const w = s.offsetWidth; s.style.fontSize = Math.min(100 * el.clientWidth / w * .985, +el.dataset.max || 999) + 'px'; });
+  fitName();
+  $$('.counter text').forEach(t => { const max = +t.dataset.max; t.setAttribute('font-size', max); const w = Math.max(...$$('tspan', t).map(s => s.getComputedTextLength())); if (w > +t.dataset.w) t.setAttribute('font-size', max * t.dataset.w / w * .99); });
+  place();
+}
+let nat = [], TAB = 56;
+function place() { // where each sheet starts if nothing were pinned, and how far up it may scroll before it pins
+  TAB = tabs[0].offsetHeight; let y = main.offsetTop + home.offsetHeight;
+  home.style.setProperty('--pin', `min(0px, calc(100svh - ${home.offsetHeight}px))`);
+  nat = sheets.map((s, i) => { y += TAB; const at = y, h = s.offsetHeight; y += h; s.style.setProperty('--pin', `min(var(--tab), calc(100svh - ${h}px))`); return at; });
+  spy();
+}
+let tick; function spy() { tick = 0; let k = -1; nat.forEach((t, i) => { if (t - scrollY <= innerHeight * .5) k = i; });
+  tabs.forEach((a, i) => i === k ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current')); }
+addEventListener('scroll', () => { tick ||= requestAnimationFrame(spy); }, { passive: true });
+let W0 = 0, H0 = 0; const refit = () => { if (innerWidth === W0 && Math.abs(innerHeight - H0) < 120) return place(); W0 = innerWidth; H0 = innerHeight; fit(); };
+addEventListener('resize', refit); const ro = new ResizeObserver(() => requestAnimationFrame(place)); [home, ...sheets].forEach(s => ro.observe(s));
+refit(); Promise.all(WT.map(([f, w]) => document.fonts.load(`${w} 40px "${f}"`))).catch(() => {}).then(() => document.fonts.ready).then(fit);
+
+function go(id) { const i = SEC.findIndex(s => s[0] === id); if (i < 0) return; place();
+  scrollTo({ top: nat[i] - TAB, behavior: calm.matches ? 'auto' : 'smooth' }); sheets[i].tabIndex = -1; sheets[i].focus({ preventScroll: true }); }
+// tabbing to something on a sheet that is covered, or past the edge, brings that sheet back
+addEventListener('focusin', e => { const s = e.target.closest('.sheet,.home'); if (!s || s === e.target || !e.target.matches(':focus-visible')) return;
+  const r = e.target.getBoundingClientRect(), base = s === home ? 0 : nat[sheets.indexOf(s)], y = base + r.top - s.getBoundingClientRect().top, see = y - scrollY;
+  if (see < TAB + 4 || see + Math.min(r.height, innerHeight * .5) > innerHeight - TAB) scrollTo({ top: Math.max(0, base - TAB, y - innerHeight * .3), behavior: 'auto' }); });
+
+addEventListener('click', e => {
+  const a = e.target.closest('a[data-go]'); if (a) { e.preventDefault(); go(a.dataset.go); return; }
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.get) get[b.dataset.get]();
+  else if (b.dataset.copy) copy(b.dataset.copy === 'svg' ? svgFile(INK) : b.dataset.copy, b);
+  else if (b.classList.contains('nm')) { const was = b.getAttribute('aria-expanded') === 'true';
+    $$('.nm').forEach(n => { const o = n === b && !was, h = n.closest('.hang'); n.setAttribute('aria-expanded', o); h.classList.toggle('open', o); $('.vals', h).hidden = !o; }); }
+});
+})();
+</script>
+</body>
+</html>

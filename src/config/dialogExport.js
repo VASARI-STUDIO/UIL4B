@@ -8,60 +8,20 @@
 // tests all read it, and the tests run it under node.
 
 import { GALLERY_CHECKOUT, normalisePick } from '../utils/kitGalleryPick.js'
-import { isExportTheme } from '../data/exportThemes.js'
-import { defaultThemeId, pickerTheme, themeFitsFile, themedFile, themedFileIsPro } from './exportThemePicker.js'
-
-// rail category -> sub-category -> files.
-//   shape    - the one-line size of the document, for the tab's accessible name
-//   pro      - every file in the sub-category is Pro in every theme (the plan tag on its tab). The slides are free in the
-//              Free pair's themes (src/data/exportThemes.js), so the theme decides and the sub-category is not marked
-//   files    - format ids, default first
-//   layouts  - the EXPORT_TEMPLATES key the file's layout list reads, or null for none
-//   preview  - which render sits in the main stage
+import { FREE_KIT, isExportTheme } from '../data/exportThemes.js'
+import { defaultThemeId, pickerTheme, themeFitsFile, themedFileIsPro } from './exportThemePicker.js'
 const category = (id, name, shape, pro, files, layouts, preview) =>
   Object.freeze({ id, name, shape, pro, files: Object.freeze(files), layouts, preview })
 
 export const EXPORT_TYPES = Object.freeze([
-  Object.freeze({
-    id: 'branding',
-    name: 'Branding',
-    categories: Object.freeze([
-      category('slides', 'Guidelines', 'Brand guidelines', false, ['guidelines', 'guidelines-html'], 'guidelines', 'guidelines'),
-      category('book', 'Brand book', 'A4 pages', true, ['book', 'book-html'], 'book', 'book'),
-      category('guide', 'Style guide', 'A4', false, ['html', 'md', 'style-guide', 'style-guide-html', 'style-guide-md'], null, 'guide'),
-    ]),
-  }),
-  Object.freeze({
-    id: 'ui',
-    name: 'UI',
-    categories: Object.freeze([
-      category('kit', 'UI kit', 'One HTML page', false, ['kit'], 'kit', 'kit'),
-      category('apps', 'App-ready bundle', 'One zip', true, ['app-bundle'], null, 'bundle'),
-    ]),
-  }),
-  Object.freeze({
-    id: 'image',
-    name: 'Image',
-    categories: Object.freeze([
-      category('guide-image', 'Style guide image', 'A4 sheet', false, ['png', 'jpeg'], null, 'guide'),
-      category('book-pages', 'Book pages', 'A4 pages, 2K', true, ['book-png'], 'book', 'book'),
-    ]),
-  }),
-  Object.freeze({
-    id: 'code',
-    name: 'Code',
-    categories: Object.freeze([
-      category('tokens', 'Tokens', 'CSS, JSON, Tailwind', false, ['css', 'json', 'tailwind'], null, 'code'),
-      category('contrast', 'Contrast', 'Pairs that pass', false, ['contrast', 'contrast-json'], null, 'code'),
-    ]),
-  }),
+  Object.freeze({ id: 'branding', name: 'Branding', categories: Object.freeze([
+    category('slides', 'Guidelines', 'Brand guidelines', false, ['guidelines', 'guidelines-html', 'guidelines-png'], null, 'guidelines'),
+  ]) }),
 ])
-
-// The rail before the four categories: a pick stored under one of these ids (or handed in by an older caller) still resolves.
 const LEGACY_TYPES = Object.freeze({ brand: 'branding', kit: 'ui', apps: 'ui' })
 
-// Where a free account starts: the guidelines as slides, in the first theme they are free in (defaultThemeId), so the first
-// download works with no account and no payment.
+// Where a free account starts: the guidelines as slides, in the first theme they are free in (defaultThemeId): the free kit when
+// one is set (FREE_KIT), else the first offered theme that can draw them, which opens locked and shows its Pro prompt.
 export const FREE_START = Object.freeze({ type: 'branding', category: 'slides', file: 'guidelines' })
 
 // Where the header Export opens with no earlier pick this session. Always a free pick, so a first press works for anyone.
@@ -99,38 +59,45 @@ export function resolvePreset(preset) {
  * True when the pick, in the theme (or the file's default theme when none), downloads with no Pro plan. The theme is the one
  * source: src/data/exportThemes.js through themedFileIsPro. A file that takes no theme is free unless its category is Pro.
  */
-export function pickIsFree(pick, themeId) {
+export function pickIsFree(pick, themeId, freeKit = FREE_KIT) {
   const p = resolvePreset(pick)
   const home = exportLocation(p.file)
   if (!home || home.category.pro) return false
-  return !themedFileIsPro(p.file, themeId && themeFitsFile(themeId, p.file) ? themeId : defaultThemeId(false, p.file))
+  return !themedFileIsPro(p.file, themeId && themeFitsFile(themeId, p.file) ? themeId : defaultThemeId(false, p.file, freeKit), freeKit)
 }
 
 /**
  * Where the dialog opens for an account: a Pro account on its pick; anyone else on its pick only when that pick is free for
  * them, else on FREE_START. The theme goes with the pick (undefined means the file's default theme).
  */
-export function startFor(isPro, pick, themeId) {
+export function startFor(isPro, pick, themeId, freeKit = FREE_KIT) {
   const p = resolvePreset(pick)
   const theme = themeId && themeFitsFile(themeId, p.file) ? themeId : undefined
-  if (isPro || pickIsFree(p, theme)) return { pick: p, theme }
+  if (isPro || pickIsFree(p, theme, freeKit)) return { pick: p, theme }
   return { pick: { ...FREE_START }, theme: undefined }
 }
 
 /**
- * The one-click way back to a free option from a Pro pick: the same file in a theme it is free in (the guidelines in Label,
- * the UI kit in Standards), else the free start. { pick, theme, label } for the button, or null when the pick is already free.
+ * The one-click way back to a free option from a Pro pick: the same file in a theme it is free in (the guidelines in the free kit,
+ * the UI kit in Standards), else the free start, else (nothing in the free start is free) the free UI kit.
+ * { pick, theme, label } for the button, or null when the pick is already free.
  */
-export function freeWayOut(pick, themeId) {
+export function freeWayOut(pick, themeId, freeKit = FREE_KIT) {
   const p = resolvePreset(pick)
-  if (pickIsFree(p, themeId)) return null
-  const home = exportLocation(p.file)
-  const sameFile = !home.category.pro && themedFile(p.file) ? defaultThemeId(false, p.file) : null
-  const out = sameFile && !themedFileIsPro(p.file, sameFile)
-    ? { pick: p, theme: sameFile }
-    : { pick: { ...FREE_START }, theme: defaultThemeId(false, FREE_START.file) }
-  const target = exportLocation(out.pick.file)
-  return { ...out, label: `Use the free ${target.category.name} (${pickerTheme(out.theme).name})` }
+  if (pickIsFree(p, themeId, freeKit)) return null
+  const theme = defaultThemeId(false, p.file, freeKit)
+  if (themedFileIsPro(p.file, theme, freeKit)) return null
+  return { pick: p, theme, label: `Export the ${pickerTheme(theme).name} guidelines instead` }
+}
+export const BUSY_NOUN = Object.freeze({ guidelines: 'guidelines', 'guidelines-html': 'guidelines', 'guidelines-png': 'guidelines' })
+
+/** The button's label while a file is made: by the step the export is on (the runner's `stage`) and the file's own noun. */
+export function busyLabel(file, stage) {
+  const noun = BUSY_NOUN[file] || 'file'
+  if (stage === 'fonts') return 'Embedding fonts…'
+  if (stage === 'pages') return `Drawing your ${noun}…`
+  if (stage === 'document') return `Preparing your ${noun}…`
+  return `Building your ${noun}…`
 }
 
 // ── The last pick, kept for the session ─────────────────────────────────────
@@ -170,9 +137,6 @@ export function storeLastPick(pick, { storage = globalThis.sessionStorage, theme
 // Each Pro file as the gallery's pick (kitGalleryPick.js), so a pick survives the
 // trip to checkout and "Back to your export" can reopen the dialog on it.
 const GALLERY_PICKS = Object.freeze({
-  book: Object.freeze({ design: 'book', format: 'pdf' }),
-  'book-png': Object.freeze({ design: 'book', format: 'png' }),
-  'book-html': Object.freeze({ design: 'book', format: 'html' }),
   guidelines: Object.freeze({ design: 'guidelines', format: 'pdf' }),
   'guidelines-html': Object.freeze({ design: 'guidelines', format: 'html' }),
 })
@@ -184,7 +148,7 @@ export const galleryPick = (formatId) => (Object.hasOwn(GALLERY_PICKS, formatId)
 export function presetFromGalleryPick(pick) {
   const safe = normalisePick(pick)
   const file = Object.keys(GALLERY_PICKS).find((id) => GALLERY_PICKS[id].design === safe.design && GALLERY_PICKS[id].format === safe.format)
-  return resolvePreset({ file: file || (safe.design === 'kit' ? 'kit' : undefined) })
+  return resolvePreset({ file })
 }
 
 /**
@@ -198,11 +162,5 @@ export function resolveUpgradeTarget({ formatId, projectId, signedIn }) {
   const checkout = Boolean(signedIn && projectId && pick)
   return { to: checkout ? GALLERY_CHECKOUT : '/plans', checkout, pick: checkout ? pick : null }
 }
-
-// ── Offline ─────────────────────────────────────────────────────────────────
-// The files that need the network to be made: the server builds the book and the
-// slides, and the kit fetches its font files first. The style guide and the token
-// files are made in the browser from the saved design; the themed style guide is made on the server.
-const NEEDS_NETWORK = new Set(['kit', 'book', 'book-png', 'book-html', 'guidelines', 'guidelines-html', 'style-guide', 'style-guide-html', 'style-guide-md'])
-
+const NEEDS_NETWORK = new Set(['guidelines', 'guidelines-html', 'guidelines-png'])
 export const needsNetwork = (formatId) => NEEDS_NETWORK.has(formatId)

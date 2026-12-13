@@ -80,9 +80,12 @@ const PANGRAM = 'The quick brown fox jumps over the lazy dog'
 // specimen per row makes each result about twice as tall, so keeping 48 would
 // have doubled the run to the "Show more" control and to the tools below it.
 // Twenty-four full-width rows are about the height forty-eight cards were in
-// three columns. The infinite-scroll sentinel still fills in on approach, so
+// three columns. The infinite-scroll sentinel fills in on approach up to AUTO_PAGES, so
 // this changes how much arrives at once, not how much is reachable.
 const PAGE_SIZE = 24
+// Scrolling loads this many pages on its own; after that only the "Show more"
+// button adds rows, so the end of the page (and what sits below it) is reachable.
+const AUTO_PAGES = 2
 const MAX_COMPARE = 3
 
 // The three layouts. `name` is the band's name size and the size the list
@@ -426,6 +429,7 @@ function GalleryCard({
   font, rank, onOpen, inCompare, onToggleCompare, previewText, nameSize, gridName, floor, tiles,
   open, ground, bands, onCopy,
 }) {
+  // No hover on a touch screen or a phone-width window: Copy CSS shows on every row.
   const heading = headingWeight(font)
   // The open band's image fades in once it is in, then holds. It is only asked
   // for when the band first opens (or is about to), so a long list never fetches
@@ -502,6 +506,7 @@ function GalleryCard({
         type="button"
         className="fg-card-open"
         ref={ref}
+        title={font.family}
         onClick={() => { if (!tiles) bands.tap(font.family); onOpen(font) }}
         aria-label={`Open the ${font.family} specimen: ${sentence(catWord(font.category))}, ${weightLabel}`}
       >
@@ -511,7 +516,7 @@ function GalleryCard({
         <span className={ready ? 'fg-card-preview' : 'fg-card-preview fg-card-preview--pending'} aria-hidden="true">
           {ready
             ? <span className="fg-card-name fg-card-sample" ref={nameRef}>{typed || font.family}</span>
-            : <span className="fg-card-skeleton fg-card-skeleton--sample" />}
+            : <span className="fg-card-name fg-card-name--pending">{typed || font.family}</span>}
         </span>
         {typed && <span className="fg-card-label" aria-hidden="true">{font.family}</span>}
         <span className="fg-card-meta" aria-hidden="true">{meta}</span>
@@ -522,7 +527,7 @@ function GalleryCard({
           className={copied ? 'fg-card-copy is-done' : 'fg-card-copy'}
           onClick={copyCss}
           aria-label={`Copy CSS for ${font.family}`}
-          tabIndex={open ? 0 : -1}
+          tabIndex={0}
         >
           {copied ? 'Copied' : 'Copy CSS'}
         </button>
@@ -533,6 +538,7 @@ function GalleryCard({
         onClick={() => onToggleCompare(font)}
         aria-pressed={inCompare}
         aria-label={inCompare ? `Remove ${font.family} from comparison` : `Add ${font.family} to comparison`}
+        data-tip={inCompare ? "Remove from compare" : "Add to compare"}
       >
         <svg className="fg-ico-plus" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" />
@@ -789,7 +795,7 @@ export default function FontGallery({ onCopy, toast }) {
     const el = sentinelRef.current
     if (!el || !hasMore) return undefined
     const obs = new IntersectionObserver(([e]) => {
-      if (e.isIntersecting) setPage(p => p + 1)
+      if (e.isIntersecting) setPage(p => (p < AUTO_PAGES ? p + 1 : p))
     }, { rootMargin: '400px' })
     obs.observe(el)
     return () => obs.disconnect()
@@ -991,7 +997,7 @@ export default function FontGallery({ onCopy, toast }) {
     </label>
   )
   const pairLink = (
-    <ToolButton as={NavLink} to="/create/font-pair" icon="caret-right" className="fg-pair-link">
+    <ToolButton as={NavLink} to="/create/font-pair" variant="accent" icon="caret-right" className="fg-pair-link">
       Build a font pair
     </ToolButton>
   )

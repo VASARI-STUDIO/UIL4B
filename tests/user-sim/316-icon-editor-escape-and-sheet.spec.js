@@ -276,6 +276,7 @@ for (const [label, ctx] of [['390x844', PHONE_390], ['320x568', PHONE_320]]) {
     test('every control is a 44px target, with the code open and with the save panel open', async ({ page }) => {
       watch(page, PERSONA)
       await openEditor(page)
+      // Every control, the size chips included, is a 44px target both ways.
       const small = (list) => list.filter((t) => t.h < 43.5 || t.w < 43.5).map((t) => `${t.tag} "${t.name}" ${t.w}x${t.h}`)
 
       const closed = await targetsIn(page)
@@ -399,14 +400,22 @@ test.describe('the foot at 320x568', () => {
     await expect(download).toHaveAttribute('aria-expanded', 'false')
   })
 
-  test('PNG is reachable: PNG 24px downloads a file named *-24px.png', async ({ page }) => {
+  // PNG is a Pro export: a Free viewer sees the row marked Pro, and a press opens the
+  // upgrade wall instead of a file.
+  // MUTATION: in IconLibrary.jsx handleDownload drop the `!isPro` PNG check -> a download starts (or the
+  // request goes out) instead of the wall.
+  test('PNG is a Pro row: PNG 24px is marked Pro and opens the upgrade wall, not a download', async ({ page }) => {
     watch(page, PERSONA)
     await openEditor(page)
     await page.getByRole('button', { name: 'Download, choose a format', exact: true }).click()
     const row = formatsMenu(page).getByRole('menuitemradio').filter({ hasText: /^PNG 24px/ })
     await expect(row).toBeVisible()
-    const [download] = await Promise.all([page.waitForEvent('download'), row.click()])
-    expect(download.suggestedFilename()).toMatch(/^[a-z0-9-]+-24px\.png$/)
+    await expect(row).toContainText('Pro')
+    let downloaded = false
+    page.on('download', () => { downloaded = true })
+    await row.click()
+    await expect(page.locator('.pg-dialog[data-gate="icon-try-export-png"]')).toBeVisible()
+    expect(downloaded, 'a Free press on a PNG row must not download').toBe(false)
   })
 
   test('Save reads "Save", keeps its full accessible name, and nothing in the foot overflows', async ({ page }) => {

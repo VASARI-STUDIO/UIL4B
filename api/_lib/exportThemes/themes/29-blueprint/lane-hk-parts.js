@@ -53,5 +53,5 @@ export function shell(ctx, K, body) {
 <div class="hk-tb__c"><p class="hk-lab">Project</p><p class="hk-tb__v hk-tb__p">${A(B.name)}</p><p class="hk-tb__v">UI kit</p></div>
 <span class="hk-tb__lg">${logoBoth(ctx, 160)}</span></div></div>`;
   const pn = `<nav class="hk-pn" aria-label="Previous and next sheet">${K.prev ? `<a href="${A(K.href(K.prev.id))}"><span class="hk-lab">Previous</span><span class="hk-pn__t">${A(K.prev.title)}</span></a>` : '<span></span>'}${K.next ? `<a href="${A(K.href(K.next.id))}"><span class="hk-lab">Next</span><span class="hk-pn__t">${A(K.next.title)}</span></a>` : ''}</nav>`;
-  return `<div class="sx hk-root">${bar}<main id="main" class="hk-main" tabindex="-1"><section class="hk-sec" aria-labelledby="h-${p.id}">${zones}<div class="hk-fr">${tb}<div class="hk-dw">${body}</div></div></section></main>${pn}<footer class="hk-foot"><span>${A(B.name)} UI kit, ${A(ctx.versionLine)}</span><span>Made with UIL4B</span></footer></div>`;
+  return `<div class="sx hk-root">${bar}<main id="main" class="hk-main" tabindex="-1"><section class="hk-sec" aria-labelledby="h-${p.id}">${zones}<div class="hk-fr">${tb}<div class="hk-dw">${body}</div></div></section></main>${pn}<footer class="hk-foot"><span>${A(B.name)} UI kit, ${A(ctx.versionLine)}</span><span>Made with UI L4B</span></footer></div>`;
 }

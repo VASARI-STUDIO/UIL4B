@@ -126,6 +126,19 @@ test('the tease alternates packs so every set shows, and returns what exists whe
     'four packs of eight')
 })
 
+test('the tease draws names the pack really lists first, and skips ids already on screen', () => {
+  // Built-in names a pack has renamed come last; `isReal` is the pack's own list.
+  const listed = new Set(['lucide:l-1', 'lucide:l-2', 'tabler:t-0', 'tabler:t-3'])
+  const isReal = (prefix, name) => listed.has(`${prefix}:${name}`)
+  const picked = pickTeaseIcons({ icons: BUILT_IN, count: 4, canSee: canSeeAnon, isReal })
+  assert.deepEqual(picked.map((c) => c.key).sort(), ['L:l-1', 'L:l-2', 'T:t-0', 'T:t-3'], 'listed names come first')
+  const filled = pickTeaseIcons({ icons: BUILT_IN, count: 6, canSee: canSeeAnon, isReal })
+  assert.equal(filled.length, 6, 'a short list is topped up so the tease stays whole rows')
+  assert.deepEqual(filled.slice(0, 4).map((c) => c.key).sort(), ['L:l-1', 'L:l-2', 'T:t-0', 'T:t-3'], 'and the real ones still lead')
+  const again = pickTeaseIcons({ icons: BUILT_IN, count: 2, canSee: canSeeAnon, isReal, shownIds: ['lucide:l-1', 'tabler:t-3'] })
+  assert.deepEqual(again.map((c) => c.key).sort(), ['L:l-2', 'T:t-0'], 'ids on screen are skipped by pack and name')
+})
+
 test('the tease carries a path and a key and nothing else', () => {
   const [cell] = pickTeaseIcons({ icons: BUILT_IN, count: 1, canSee: canSeeAnon })
   assert.deepEqual(Object.keys(cell).sort(), ['d', 'key'], 'no name, pack or category reaches the DOM')

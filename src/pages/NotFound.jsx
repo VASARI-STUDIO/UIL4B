@@ -51,7 +51,7 @@ export default function NotFound() {
   // everyone else), and the app's route title would then name that route. The
   // tab says what the visitor is looking at; the string matches App.jsx.
   useEffect(() => {
-    document.title = 'UI L4B | Page not found'
+    document.title = 'Page not found | UI L4B'
   }, [pathname])
 
   // The pills and the list depend on who is looking. Until that is known the

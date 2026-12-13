@@ -59,13 +59,11 @@ test('the money lines say what is charged and when', () => {
   assert.match(MODAL, /Keep every tool open and every export clean\. Free stays free\. Pro removes the limits\./)
 })
 
-test('the three icon gates have their own titles', () => {
-  assert.match(MODAL, /'icon-line-style':\s*\{\s*title: 'Export icons in Sharp and Crisp'/)
-  assert.match(MODAL, /'icon-export-size':\s*\{\s*title: 'Export icons at any size'/)
-  assert.match(MODAL, /'icon-pro-preview':\s*\{\s*title: 'Export your Pro settings'/)
-  // A title or subtitle a caller passes still wins over the table.
-  assert.match(MODAL, /title = gateCopy\.title \|\| /)
-  assert.match(MODAL, /subtitle = gateCopy\.subtitle \|\| /)
+test('a title or subtitle a caller passes wins, and the default stands in otherwise', () => {
+  assert.match(MODAL, /title = DEFAULT_TITLE,/)
+  assert.match(MODAL, /subtitle = DEFAULT_SUBTITLE,/)
+  // The retired per-gate copy table is gone: each gate passes its own words.
+  assert.doesNotMatch(MODAL, /ICON_GATE_COPY|gateCopy/)
 })
 
 test('every pill goes to /plans, never to checkout', () => {

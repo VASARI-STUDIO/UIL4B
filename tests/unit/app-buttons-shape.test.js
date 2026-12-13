@@ -47,16 +47,20 @@ const KEEP = {
     'mk-swatch'],
   // rows in a menu, list or popover
   row: ['plb-menu-item', 'plb-sc-row', 'plb-varrow', 'plb-varrow-main', 'plb-varrow-cmp', 'plb-tint-row', 'plb-ctx-item', 'ied-pj',
-    'ig-rail-item', 'svt-item', 'pop-item', 'pnav-pop-item', 'pnav-sheet-row', 'stc-save-item', 'settings-suggest-item',
-    'tl-menu-row', 'fgd-menu-item', 'ic-acc-head', 'arc-select-btn', 'arc-opt', 'pvd-opt',
+    'ig-rail-item', 'igp-pick-row', 'svt-item', 'pop-item', 'pnav-pop-item', 'pnav-sheet-row', 'stc-save-item', 'settings-suggest-item',
+    'tl-menu-row', 'fgd-menu-item', 'ic-acc-head', 'ic-menu-row', 'arc-select-btn', 'arc-opt', 'pvd-opt',
     // the export dialog's rail: one row per kind of export, like the preview dialog's; its tab bar, page thumbnails and template cards are square-cornered picks
     'xd-type', 'xd-tab', 'xd-gal-b', 'xd-thumb', 'xd-tpl-card',
+    // the export-kit menu: kit cards and page thumbnails are picture picks, and its option tiles are square-cornered toggles, not pill buttons
+    'xk-card', 'xk-tile', 'xk-pg',
     // the template card's shared class
     'xd-theme-opt',
     // the preview dialog's State menu: one row per state in a popover or sheet, like pvd-opt
     'pvd-state',
     // the preview dialog's legend: a role chip and its "+N more" are 8px-cornered chips in one row, drawn flat
     'pvd-chip', 'pvd-more',
+    // semantic colour page: accordion and disclosure rows, and a menu row
+    'stc-rb-toggle', 'stc-pt-toggle', 'stc-mi',
     // the Gradient Generator's stop list: the select area of a stop row
     'grd-stop-select',
     // the shared menu's rows (8px in the popover, 12px in the phone sheet) and the sheet's separate Cancel block (16px, a row-sized block)
@@ -89,13 +93,13 @@ const KEEP = {
   // selectable cards and tiles
   card: ['cc-pair', 'fc-card', 'fc-frame', 'fbd-tile', 'lang-tile', 'onb-option', 'aipg-preset', 'arc-ratio-card', 'exp-fmt',
     'fg-card-open', 'arc-stat', 'stc-bundle',
-    // the icon editor draws its own controls at 8px and 12px, as its board does: a size-rail cell is a
-    // tile (the icon at its size, the number under it), a line-style tile is a card (the icon in that
-    // style, its name and note), a Similar tile is a card, and its colour chips, tonal buttons (Reset,
-    // Save, Copy in the code box) and round icon buttons (rotate, flip) are 12px fields and controls.
-    // The editor's one primary button (Copy SVG, Upgrade to Pro) is still a pill.
+    // the icon editor's size-rail cell is a tile (the icon at its size, the number under it), a line-style
+    // tile is a card (the icon in that style, its name and note), a Similar tile is a card, and a Styles
+    // tile is a card holding one style's drawing and name. Its buttons, chips and icon buttons are pills
+    // and are swept like any other button.
     // The phone jump row (Stroke, Line style, Rotate, Code) is four 12px tonal fields with a label over a value.
-    'ied-cell-s', 'ied-tile', 'ied-sim', 'ied-chip', 'ied-tn', 'ied-ib', 'ied-jb',
+    // An Ends cell is one tile of the 3x3 cap and join grid, drawing that pairing.
+    'ied-cell-s', 'ied-tile', 'ied-sim', 'ied-sty-tile', 'ied-jb', 'ied-mx-cell',
     // an export template choice without a thumbnail is a bordered card holding its name and description
     'exp-tpl-tile',
     // a Gradient Generator preset is a tile: swatch, name and use, in one bordered card
@@ -111,7 +115,10 @@ const KEEP = {
     // the project icon picker: each choice is a 12px tile holding one icon
     'uh-iconpick-btn',
     // a palette or gradient gallery tile's open button: a transparent hit area over the whole tile, at the tile's 16px corner
-    'vpt-open'],
+    'vpt-open',
+    // the homepage kit viewer's export pages: a page, its filmstrip thumbnail and its grid tile are buttons that
+    // open the page; each is a small picture of an exported page, cornered like the page (6px, 3px, 4px)
+    'kb-page', 'kb-th', 'kb-tile'],
   // fields drawn as inputs or selects
   field: ['pnav-search-field', 'typ-picker-trigger', 'snapv-value', 'rc-dim', 'menu-select-trigger', 'tl-select',
     // the From image dialog's mood sheet button at narrow widths: a select-style trigger showing the current mood
@@ -124,7 +131,9 @@ const KEEP = {
   // underline and folder tabs, and the phone tab bar's items
   tab: ['pl-tab', 'fdx-tab', 'pnav-tab'],
   // a segment inside a tray of segments: the tray carries the outer shape, each segment its own inner radius
-  segment: ['hx-seg'],
+  segment: ['hx-seg',
+    // the Gradient Generator's Preview place and Fill style trays: each option is a 7px segment inside the tray's 10px outer corner
+    'grd-ctx-opt'],
   // the two halves of one split button: together they draw a single pill, so each keeps its
   // outer corners round and squares the edge where they meet (.ied-ft .dl-main / .dl-more)
   split: ['dl-main', 'dl-more'],
@@ -134,7 +143,9 @@ const KEEP = {
   // ig-rail-item, and its More sheet's rows are full-width list rows at the same corner
   rail: ['fc-rail-tab', 'fc-rail-sheet-item'],
   // previews of the user's own design system, drawn at the user's radius
-  preview: ['uis-demo-button', 'uis-scene-tab'],
+  preview: ['uis-demo-button', 'uis-scene-tab',
+    // semantic preview frame: sample product UI at the scene's local radii
+    'sc-try', 'sc-chipbtn'],
   // a state modifier the sweep reads off the phone tab bar's buttons; it is not a button, and the
   // walkthrough bar's current-step indicator (.bkit-step.is-current::before) is a bar on a pseudo-element.
   // A rule that also names a real button class is still checked through that class.
@@ -146,9 +157,9 @@ const KEEP_SET = new Set(Object.values(KEEP).flat())
 // The V3 library filter sheet reuses the filter class for its 48px full-width option rows.
 const KEEP_CONTEXT = ['.lbry-filtermenu', '.srf .lidx-tools .lbry-search-clear', '.lbry-sheet-body .lbry-filters']
 // The sales pages are built to their own drawn radii.
-const SALES_SHEETS = new Set(['spectrum.css', 'spectrum-mobile.css', 'spectrum-tools.css', 'spectrum-chrome.css', 'pricing.css'])
+const SALES_SHEETS = new Set(['spectrum.css', 'spectrum-tools.css', 'spectrum-chrome.css', 'pricing.css'])
 
-const PILL = /^(999px|9999px|var\(--radius-pill\)|var\(--btn-radius\)|50%)(\s*!important)?$/
+const PILL = /^(999px|9999px|var\(--radius-pill\)|var\(--btn-radius\)|var\(--radius-control\)|50%)(\s*!important)?$/
 
 function buttonClasses() {
   const found = new Set()

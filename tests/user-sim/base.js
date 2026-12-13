@@ -142,6 +142,15 @@ export async function stubOneTap(context) {
     }).catch(() => { /* context torn down mid-flight; see requestfailed below */ })
   })
 
+  // The emoji dialog's Apple preview tile is a picture from a public CDN. No run asks the
+  // CDN: every page in every context is served this 1x1 PNG instead, so runs are offline and
+  // the tile shows. A spec that wants another answer (a 404, say) routes the page itself;
+  // a page route wins over this one.
+  await context.route((url) => url.hostname === 'cdn.jsdelivr.net' && url.pathname.includes('/emoji-datasource-apple@'), (route) => {
+    return route.fulfill({ status: 200, contentType: 'image/png', body: APPLE_PREVIEW_PNG })
+      .catch(() => { /* context torn down mid-flight */ })
+  })
+
   // The hard evidence. `headers()` is synchronous, so this cannot race a closing
   // context the way an awaited `serverAddr()` would — no flaky guard. A response
   // from this host without our header is a response from Google.
@@ -171,6 +180,8 @@ export async function stubOneTap(context) {
 }
 
 const PATCHED = Symbol.for('uil4b.oneTapStubInstalled')
+// A real 1x1 PNG.
+const APPLE_PREVIEW_PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64')
 
 /** Runtime proof the wrap took, for the guard spec to assert on. */
 export function isOneTapStubInstalled(browser) {

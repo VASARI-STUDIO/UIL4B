@@ -150,13 +150,20 @@ for (const width of [390, 768, 1280]) {
       await stubAi(page)
       await go(page, '/create/alt-text')
 
-      const primary = primaryOf(page, width)
-      await expect(primary).toHaveText(/^Add images$/)
-      await expect(primary).toBeEnabled()
-      // Filled: an accent button with a painted ground, not an outline.
-      await expect(primary).toHaveClass(/tl-btn--accent/)
-      const ground = await primary.evaluate((el) => getComputedStyle(el).backgroundColor)
-      expect(ground, 'the primary has no fill').not.toBe('rgba(0, 0, 0, 0)')
+      // From 768 the empty page has ONE Add images: the drop box (b786c64d1),
+      // so the toolbar carries no accent button. On a phone it is the dock's.
+      const primary = phone(width) ? primaryOf(page, width) : page.getByRole('button', { name: /^Drop images here/ })
+      if (phone(width)) {
+        await expect(primary).toHaveText(/^Add images$/)
+        await expect(primary).toBeEnabled()
+        // Filled: an accent button with a painted ground, not an outline.
+        await expect(primary).toHaveClass(/tl-btn--accent/)
+        const ground = await primary.evaluate((el) => getComputedStyle(el).backgroundColor)
+        expect(ground, 'the primary has no fill').not.toBe('rgba(0, 0, 0, 0)')
+      } else {
+        await expect(primary).toBeVisible()
+        await expect(bar(page).getByRole('button', { name: /^Add images/ }), 'a second Add images in the toolbar').toHaveCount(0)
+      }
       await noDeadAccent(page, 'with no images')
 
       // No side panel: the length pills and the context field sit in one brief above the sheet.
@@ -173,12 +180,12 @@ for (const width of [390, 768, 1280]) {
       await expect(allowance).toContainText('left today')
       expect(await allowance.evaluate((el) => getComputedStyle(el).fontSize), 'the allowance is one caption line').toBe('13px')
 
-      // The Gemini line is above the drop zone, read before anything is uploaded, outside it, at 13px.
+      // The Gemini line is a caption under the drop zone (243dad5b9), still outside it and still on the page before anything is uploaded, at 13px.
       const zone = page.locator('.alt-dropzone')
       await expect(zone.locator('.ai-image-consent')).toHaveCount(0)
       const consent = page.locator('.ai-image-consent')
       const [z, c] = [await zone.boundingBox(), await consent.boundingBox()]
-      expect(c.y + c.height, 'the Gemini line sits above the drop zone').toBeLessThanOrEqual(z.y + 1)
+      expect(c.y, 'the Gemini line sits under the drop zone').toBeGreaterThanOrEqual(z.y + z.height - 1)
       expect(await consent.evaluate((el) => getComputedStyle(el).fontSize)).toBe('13px')
 
       await expectOneRow(page, `${width}px, empty`)
@@ -574,9 +581,11 @@ test.describe('empty state', () => {
     const { ctx, page } = await open(browser, 1280)
     try {
       await go(page, '/create/alt-text')
-      const example = page.locator('.alt-example')
+      // Two examples now (b786c64d1): the photo one is measured here.
+      const example = page.locator('.alt-example').first()
+      await expect(page.locator('.alt-example')).toHaveCount(2)
       await expect(example).toBeVisible()
-      await expect(example).toContainText('Example, written by a person')
+      await expect(example).toContainText('Photo, written by a person')
       await expect(example).toContainText('59 of 125 characters')
       // The guide comes after the brief and the example, and draws its own caret.
       const caret = () => page.locator('.alt-guide summary').evaluate((el) => getComputedStyle(el, '::after').transform)

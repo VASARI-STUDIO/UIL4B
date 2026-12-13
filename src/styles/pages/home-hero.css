@@ -52,7 +52,7 @@
 .hh-copy {
   box-sizing: border-box;
   width: 100%;
-  max-width: 1400px;
+  max-width: calc(1400px * var(--ws, 1));
   margin: 0 auto;
   padding: clamp(48px, 6vw, 84px) clamp(20px, 4vw, 52px) 0;
   display: flex;
@@ -67,7 +67,7 @@
      face is on screen, so a ch width would change when Geist swaps in over the fallback. */
   max-width: 13.66em;
   font-weight: 600;
-  font-size: clamp(40px, 5.8vw, 84px);
+  font-size:clamp(40px,5.8vw,calc(84px * var(--ws-t,1)));
   line-height: .98;
   letter-spacing: -.045em;
   text-wrap: balance;
@@ -78,7 +78,7 @@
 .hh-sub {
   margin: 24px 0 0;
   max-width: 52ch;
-  font-size: clamp(16.5px, 1.4vw, 18px);
+  font-size:clamp(16.5px,1.4vw,calc(18px * var(--ws-t,1)));
   line-height: 1.6;
   color: rgba(var(--hh-ink-rgb), .68);
 }
@@ -99,7 +99,7 @@
   box-sizing: border-box;
   min-height: 48px;
   border-radius: 999px;
-  font-size: 15px;
+  font-size:calc(15px * var(--ws-t,1));
   text-decoration: none;
   -webkit-tap-highlight-color: transparent;
   transition: background-color 150ms ease, border-color 150ms ease, transform 150ms cubic-bezier(.23, 1, .32, 1);
@@ -202,7 +202,7 @@
 .hh-fig {
   box-sizing: border-box;
   width: 100%;
-  max-width: 1240px;
+  max-width: calc(1240px * var(--ws, 1));
   margin: 56px auto 0;
   padding: 0 clamp(20px, 4vw, 52px);
   overflow: hidden;
@@ -213,7 +213,7 @@
 .hh-fig:not([data-ready]) { opacity: 0; }
 .hh-fig[data-ready] { animation: hh-panel-in 300ms cubic-bezier(.23, 1, .32, 1) 80ms both; }
 @media (min-width: 1440px) {
-  .hh-fig { max-width: 1400px; }
+  .hh-fig { max-width: calc(1400px * var(--ws, 1)); }
 }
 
 @keyframes hh-panel-in {
@@ -236,6 +236,11 @@
   border: 1px solid rgba(var(--hh-ink-rgb), .1);
   border-radius: 18px;
   background: #0F1012;
+}
+
+/* On ultra-wide screens the loop grows with the content column. */
+@media (min-width: 1920px) {
+  .hh-slot[data-size="large"] { --hm-zoom: var(--ws, 1); }
 }
 
 /* Tablet zoom steps, so the panel never clips and a short landscape tablet
@@ -267,12 +272,12 @@
   .hh-copy { padding: 40px 16px 0; }
   .hh-h1 {
     max-width: none;
-    font-size: 40px;
+    font-size:calc(40px * var(--ws-t,1));
     line-height: 1;
   }
   .hh-sub {
     margin-top: 16px;
-    font-size: 16px;
+    font-size:calc(16px * var(--ws-t,1));
     line-height: 1.5;
   }
   .hh-cta {
@@ -286,7 +291,7 @@
   .hh-go,
   .hh-ghost {
     height: 52px;
-    font-size: 16px;
+    font-size:calc(16px * var(--ws-t,1));
   }
   .hh-go {
     justify-content: space-between;
@@ -314,7 +319,7 @@
    a phone has no key to name. */
 @media (max-width: 374px) {
   .hh-search .sp-search .hcmd-kbd { display: none; }
-  .hh-search .sp-search-ghost { font-size: 14px; }
+  .hh-search .sp-search-ghost { font-size:calc(14px * var(--ws-t,1)); }
 }
 @media (max-width: 374px) { .hh-slot { --hm-zoom: .88; } }
 @media (max-width: 349px) { .hh-slot { --hm-zoom: .8; } }

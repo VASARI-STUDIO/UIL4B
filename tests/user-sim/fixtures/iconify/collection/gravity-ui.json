@@ -1,0 +1,27 @@
+{
+  "prefix": "gravity-ui",
+  "total": 20,
+  "title": "Gravity UI Icons",
+  "uncategorized": [
+    "house",
+    "heart",
+    "heart-fill",
+    "star",
+    "star-fill",
+    "magnifier",
+    "bell",
+    "bell-fill",
+    "calendar",
+    "check",
+    "plus",
+    "person",
+    "envelope",
+    "arrow-down-to-line",
+    "pencil",
+    "trash-bin",
+    "abbr-api",
+    "abbr-ml",
+    "abbr-ql",
+    "abbr-sql"
+  ]
+}

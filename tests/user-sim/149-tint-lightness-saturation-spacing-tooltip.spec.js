@@ -482,7 +482,7 @@ test.describe('the contrast tooltip with a mouse and a keyboard', () => {
 
     test('a card beside its note is click-through, and the pointer walking on opens the note under it', async ({ page }) => {
       await openTint(page, 'someone running a pointer along the notes at 800')
-      await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight))
+      await note(page, 10).scrollIntoViewIfNeeded() // the About block under the tool lengthens the page, so the page foot is no longer the notes
       let ghosts = 0
       for (let i = 0; i < 11; i++) {
         await settle(page, i)
@@ -504,7 +504,7 @@ test.describe('the contrast tooltip with a mouse and a keyboard', () => {
 
     test('a click-through card holds no pointer, and a note under it that the pointer rests on gets its own card', async ({ page }) => {
       await openTint(page, 'someone resting on a note under a card at 800')
-      await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight))
+      await note(page, 10).scrollIntoViewIfNeeded() // the About block under the tool lengthens the page, so the page foot is no longer the notes
       await settle(page, 4)
       const m = await cardFit(page, 4)
       expect(m.ghost, 'the card beside note 4 is click-through at 800').toBe(true)
@@ -822,12 +822,14 @@ test.describe('the contrast tooltip with a mouse and a keyboard', () => {
 
   test('opening the tooltip on the last row does not make the 1440x900 page scroll', async ({ page }) => {
     await openTint(page, 'someone checking the last tint')
+    // The About block under the tool makes the page scroll at rest; the guard is that the open card adds nothing.
+    const rest = await page.evaluate(() => ({ docH: document.documentElement.scrollHeight, docW: document.documentElement.scrollWidth }))
     await note(page, 10).hover()
     const card = openTip(page).locator('.tt-tip-card')
     await expect(card).toBeVisible()
     const m = await page.evaluate(() => ({ docH: document.documentElement.scrollHeight, winH: innerHeight, docW: document.documentElement.scrollWidth, winW: innerWidth }))
-    expect(m.docH, 'the open tooltip made the page taller than the window').toBeLessThanOrEqual(m.winH)
-    expect(m.docW).toBeLessThanOrEqual(m.winW)
+    expect(m.docH, 'the open tooltip made the page taller').toBe(rest.docH)
+    expect(m.docW).toBeLessThanOrEqual(Math.max(rest.docW, m.winW))
     const box = await card.boundingBox()
     expect(box.x).toBeGreaterThanOrEqual(0)
     expect(box.x + box.width).toBeLessThanOrEqual(1440)
@@ -839,7 +841,7 @@ test.describe('the contrast tooltip with a mouse and a keyboard', () => {
     await openTint(page, 'someone walking the notes at 1440x900')
     const scrolls = () => page.evaluate(() => ({ h: document.documentElement.scrollHeight - innerHeight, w: document.documentElement.scrollWidth - innerWidth, y: scrollY }))
     const rest = await scrolls()
-    expect(rest.h, 'the page fits before any card opens').toBeLessThanOrEqual(0)
+    expect(rest.w, 'the page does not scroll sideways before any card opens').toBeLessThanOrEqual(0)
     for (let i = 0; i < 11; i++) {
       await note(page, i).hover()
       await expect(openTip(page).locator('.tt-tip-card'), `hover ${i}`).toBeVisible()

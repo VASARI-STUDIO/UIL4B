@@ -28,7 +28,7 @@ import { useIsAdmin } from '../hooks/useIsAdmin'
 import {
   ColourDemo, CostDemo, FilesDemo, IconsDemo, SaveDemo, SoonDemo, TypeDemo,
 } from '../components/HelpJobDemos'
-import { HELP_ANSWERS, HELP_JOBS, HELP_JOB_HASHES, LIVE_TOOLS, SOON_TOOLS } from '../data/helpStart'
+import { HELP_ANSWERS, HELP_JOBS, HELP_JOB_HASHES, SOON_TOOLS } from '../data/helpStart'
 // The opening line is read by id from the one module every sales surface
 // derives its value claim from. positioning-truth.test.js fails if this page
 // types the sentence instead.
@@ -37,6 +37,7 @@ import SpectrumIcon from '../components/spectrum/SpectrumIcon'
 import ReadingNext from '../components/ReadingNext'
 import ReadingEnd from '../components/ReadingEnd'
 import { LEARN_ARTICLES } from '../data/learnIndex'
+import { TOOL_COUNT, numberWord } from '../components/spectrum/spectrumFacts'
 import '../styles/pages/content.css'
 import '../styles/pages/help.css'
 import '../styles/pages/help-router.css'
@@ -182,7 +183,7 @@ export default function HelpCentre() {
         <p className="hlp-lede">{line(SURFACE_LINE.helpOpening)}</p>
         {/* Counted, not typed. */}
         <p className="hlp-hint">
-          {LIVE_TOOLS.length} tools open now
+          {numberWord(TOOL_COUNT, { capital: true })} tools open now
           {isAdmin && <> &middot; {SOON_TOOLS.length} still being built</>}
         </p>
       </header>

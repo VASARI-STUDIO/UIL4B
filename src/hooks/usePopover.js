@@ -121,7 +121,6 @@ export function placePopover(trigger, panel) {
   const w = panel.offsetWidth
   const h = panel.offsetHeight
   const vw = window.innerWidth
-  const vh = window.innerHeight
 
   // Portalled listboxes use viewport coordinates and clear both fixed bars.
   if (panel.dataset.popFixed === 'true') {
@@ -132,7 +131,10 @@ export function placePopover(trigger, panel) {
     const side = h > below && above > below ? 'top' : 'bottom'
     const maxHeight = Math.max(0, side === 'top' ? above : below)
     const width = Math.min(Math.max(w, anchor.width, 180), vw - EDGE_PAD * 2)
-    const left = Math.max(EDGE_PAD, Math.min(anchor.left, vw - width - EDGE_PAD))
+    // A panel hung off a control inside a dialog stays inside that dialog, not just the viewport.
+    const frame = trigger.closest('[role="dialog"]')?.getBoundingClientRect()
+    const maxRight = frame ? Math.min(vw, frame.right) : vw
+    const left = Math.max(EDGE_PAD, Math.min(anchor.left, maxRight - width - EDGE_PAD))
     setIfChanged(panel, 'data-pop-side', side)
     panel.style.setProperty('--pop-max-h', `${maxHeight}px`)
     panel.style.setProperty('--select-min-w', `${Math.min(anchor.width, vw - EDGE_PAD * 2)}px`)
@@ -191,7 +193,9 @@ export function placePopover(trigger, panel) {
   // cap. The cap is what actually moves the panel: it is anchored to the
   // trigger and grows upward, so bounding it to the clear space keeps its top
   // edge below the nav instead of behind it.
-  const roomBelow = vh - anchor.bottom
+  // The room below ends at the fixed bottom tabs when there are any, not at the
+  // viewport edge: a panel sized to the edge runs under the tab bar on a phone.
+  const roomBelow = bottomObstruction() - anchor.bottom
   const roomAbove = anchor.top - topObstruction()
   const side = h + EDGE_PAD > roomBelow && roomAbove > roomBelow ? 'top' : 'bottom'
   setIfChanged(panel, 'data-pop-side', side)

@@ -1,0 +1,477 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<!--CSP-->
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Brand guidelines</title>
+<style>
+/* Foundry, the webpage. The left half is fixed: it is the contents, a colour's values, or the object being talked about.
+   The right half scrolls, one rounded panel per screen. Each panel says what the left half should be (data-g, data-face).
+   Sizes inside the right half are in cqw, so they follow that half on a desktop and the whole screen on a phone. */
+:root{
+  --L:42vw; --gap:12px; --r:32px; --pad:clamp(24px,3vw,52px); --bar:0px;
+  --ease:cubic-bezier(.23,1,.32,1); --lead:clamp(20px,1.6vw,26px);
+}
+*{box-sizing:border-box;margin:0}
+html{-webkit-text-size-adjust:100%}
+body{font:400 18px/1.5 var(--text,var(--font)),system-ui,sans-serif;background:var(--paper);color:var(--ink);-webkit-font-smoothing:antialiased;overflow-x:hidden}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:left}
+svg{display:block}
+ol,ul{list-style:none;padding:0}
+.on{background:var(--g);color:var(--t)}
+.d{font-weight:var(--dw);letter-spacing:-.03em;line-height:1;text-wrap:balance}
+:focus-visible{outline:3px solid currentColor;outline-offset:3px}
+[tabindex="-1"]:focus{outline:0}
+.skip{position:absolute;left:-9999px}.skip:focus{left:16px;top:16px;z-index:9;background:var(--ink);color:var(--inkOn);padding:12px 16px;outline:2px solid var(--inkOn);outline-offset:-4px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 24px;border-radius:24px;font-size:16px;font-weight:500;line-height:1.2;background:var(--t);color:var(--g);text-decoration:none;white-space:nowrap;transition:transform 130ms var(--ease)}
+.btn.line{background:none;color:var(--t);box-shadow:inset 0 0 0 1.5px currentColor}
+.btn:focus-visible{outline-color:var(--t)}
+.btn:active{transform:scale(.97)}
+@media (hover:hover){.btn:hover{text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:2px}}
+.btns{display:flex;flex-wrap:wrap;gap:10px}
+.lockup{display:flex;align-items:center;gap:.42em;font-weight:var(--dw);letter-spacing:-.025em;line-height:1.08}
+.lockup svg{height:1.05em;width:auto;flex:none;fill:currentColor}
+.lockup span{min-width:0}
+
+/* ---- left half */
+.left{position:fixed;z-index:2;inset:0 auto 0 0;width:var(--L);border-radius:0 var(--r) var(--r) 0;overflow:hidden;background:var(--g);color:var(--t);transition:background-color 240ms var(--ease),color 240ms var(--ease)}
+.face{position:absolute;inset:0;padding:var(--pad);display:flex;flex-direction:column;opacity:0;visibility:hidden;transition:opacity 240ms var(--ease),visibility 0s 240ms}
+.left[data-face=index] .f-index,.left[data-face=colour] .f-colour,.left[data-face=use] .f-use{opacity:1;visibility:visible;transition:opacity 240ms var(--ease)}
+.wheel path.s{fill:transparent;stroke:currentColor;stroke-width:3;transition:fill 240ms var(--ease)}
+.wheel path.s.full{fill:var(--f);stroke:var(--f)}
+.wheel g{fill:currentColor}
+.f-index{justify-content:space-between;gap:24px;overflow:auto}
+.f-index .wheel{width:min(38svh,28vw);height:auto;flex:none}
+.idx>li>a{display:grid;grid-template-columns:1.5em 1fr;align-items:baseline;min-height:44px;font-size:clamp(30px,min(3.3vw,5.6svh),52px);font-weight:var(--dw);letter-spacing:-.03em;line-height:1.16;color:inherit;text-decoration:none}
+.idx>li>a span{font-variant-numeric:tabular-nums}
+.idx>li>a[aria-current]{text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:.16em}
+@media (hover:hover){.idx>li>a:hover{text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:.16em}.parts a:hover{text-decoration:underline dotted;text-underline-offset:6px}}
+.parts a[aria-current]{text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:6px}
+.parts{display:none;gap:0 24px;flex-wrap:wrap;padding-left:calc(1.5 * clamp(30px,min(3.3vw,5.6svh),52px))}
+.parts.show{display:flex}
+.parts a{display:inline-flex;align-items:center;min-height:44px;font-size:18px;color:inherit;text-decoration:none}
+.head{display:flex;align-items:center;gap:16px;flex:none}
+.head .wheel{width:64px;height:64px}
+.head p{font-size:var(--lead);font-weight:500}
+.head .btn{margin-left:auto}
+.vals{margin-top:auto}
+.vals h3{font-size:clamp(48px,6.4vw,120px);letter-spacing:-.04em;margin-left:-.04em}
+.vals p{font-size:var(--lead);line-height:1.35;margin:18px 0 32px;max-width:22em}
+.copyrow{display:grid;grid-template-columns:72px 1fr auto;align-items:center;width:100%;min-height:60px;border-top:1.5px solid currentColor;font-size:20px;font-variant-numeric:tabular-nums}
+.copyrow b{font-weight:500}
+.copyrow em{font-style:normal;font-size:16px;text-decoration:underline;text-underline-offset:4px}
+.copyrow:focus-visible{outline-offset:-3px}
+.f-use .hold{position:relative;flex:1;min-height:0;margin-top:20px}
+.f-use .ob{position:absolute;inset:0;opacity:0;transition:opacity 240ms var(--ease)}
+.f-use .ob.show{opacity:1}
+.bar{display:none}
+
+/* ---- right half */
+.right{margin-left:var(--L);container-type:inline-size;min-width:0}
+.pane{margin:var(--gap);min-height:calc(100svh - var(--bar) - var(--gap)*2);border-radius:var(--r);padding:var(--pad);overflow:hidden;display:flex;flex-direction:column;justify-content:space-between;gap:32px;position:relative}
+h2.d{font-size:clamp(60px,17cqw,210px);letter-spacing:-.05em;line-height:.92;margin-left:-.04em}
+.pane h3{font-size:var(--lead);font-weight:500;line-height:1.3}
+h1.d{font-size:min(27cqw,82cqw / (var(--wl) * .55));letter-spacing:-.045em;line-height:.94;margin-left:-.05em;text-wrap:wrap}
+.home p{font-size:clamp(22px,3.5cqw,38px);line-height:1.25;letter-spacing:-.015em;max-width:22em;margin-bottom:32px;text-wrap:pretty}
+.headrow{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:20px}
+.pane.crop{padding-bottom:0}
+.crop .mk{flex:1;min-height:min(46svh,76cqw);position:relative}
+.crop .mk svg{position:absolute;left:0;bottom:-9%;height:auto;width:min(112%,74svh * var(--ar));fill:currentColor}
+.pane .lockup.big{font-size:var(--lockS);margin:auto 0}
+.clear{width:100%;flex:1;min-height:40cqw;max-height:62svh;fill:currentColor}
+.clear rect{fill:none;stroke:currentColor;stroke-width:1.5;stroke-dasharray:6 5;vector-effect:non-scaling-stroke}
+
+.stack{margin:var(--gap);height:calc(100svh - var(--gap)*2);min-height:700px;border-radius:var(--r);overflow:hidden;display:flex;flex-direction:column;isolation:isolate;box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--ink) 14%,transparent)}
+.cb{position:relative;flex:var(--share) 1 0;min-height:76px;background:var(--g);color:var(--t);display:flex;flex-direction:column;justify-content:space-between;box-shadow:inset 0 1px 0 color-mix(in srgb,var(--t) 16%,transparent)}
+.cb h2{padding:var(--pad) var(--pad) 0}
+.cb button{margin-top:auto;display:flex;justify-content:space-between;align-items:baseline;gap:16px;width:100%;padding:18px var(--pad);font-size:clamp(24px,3.6cqw,36px);font-weight:var(--dw);letter-spacing:-.02em;line-height:1.15}
+.cb button::after{content:"";position:absolute;inset:0}
+.cb button span{font-size:18px;font-weight:400;letter-spacing:0;font-variant-numeric:tabular-nums}
+.cb button[aria-pressed=true]{text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:6px}
+.cb button:focus-visible{outline:0}.cb button:focus-visible::after{outline:3px solid currentColor;outline-offset:-10px;border-radius:24px}
+.cvals{display:none}
+
+.tester{margin:auto 0 0 -.04em;font-weight:var(--dw);line-height:.98;letter-spacing:-.05em;overflow-wrap:anywhere;cursor:text;outline-offset:8px;min-width:0}
+.alpha{overflow-wrap:anywhere;font-size:clamp(24px,4.4cqw,44px);line-height:1.25;letter-spacing:-.01em;padding-top:28px;border-top:1.5px solid color-mix(in srgb,currentColor 35%,transparent)}
+.al{display:block;width:max-content;white-space:nowrap}
+.roles{justify-content:flex-start;gap:0}
+.roles h3.name{font-size:min(19cqw,82cqw / (var(--fl) * .58));font-weight:var(--dw);letter-spacing:-.045em;line-height:.95;padding-bottom:40px}
+.row{display:grid;grid-template-columns:170px 1fr;gap:24px;padding:28px 0;border-top:1.5px solid color-mix(in srgb,currentColor 35%,transparent);align-items:baseline}
+.row small{font-size:16px;line-height:1.4;font-variant-numeric:tabular-nums}
+.row>*{min-width:0}
+
+.say li+li{margin-top:clamp(36px,5cqw,64px)}
+.say del{font-size:clamp(20px,2.8cqw,30px);text-decoration-thickness:2px}
+.say ins{display:block;font-weight:var(--dw);font-size:clamp(40px,10cqw,116px);line-height:.98;letter-spacing:-.04em;text-decoration:none;margin-top:8px;text-wrap:balance}
+.talk{justify-content:flex-start;gap:0}
+.talk div{flex:1;display:flex;flex-direction:column;justify-content:flex-start;gap:12px;padding:28px 0}
+.talk p:first-child{font-size:20px;font-weight:500;line-height:1.3}
+.talk div+div{border-top:1.5px solid currentColor}
+.talk p:last-child{font-weight:var(--dw);font-size:clamp(30px,6cqw,66px);line-height:1.04;letter-spacing:-.03em;text-wrap:balance}
+
+.step h3{font-size:clamp(60px,17cqw,210px);font-weight:var(--dw);letter-spacing:-.05em;line-height:.92;margin-left:-.04em}
+.step .ttl{display:flex;flex-direction:column;gap:0}
+.step .row{display:block;padding:24px 0}
+.step .row small{display:block;font-size:15px;line-height:1.3;margin-bottom:8px}
+.step .dots li{font-size:28px}.step .dots i{width:40px;height:40px}
+.step .row:last-child{border-bottom:1.5px solid color-mix(in srgb,currentColor 35%,transparent)}
+.step .row p{font-size:28px;line-height:1.3}
+.step .inline{display:none}
+.dots{display:flex;flex-wrap:wrap;gap:8px 28px}
+.dots li{display:flex;align-items:center;gap:12px;font-size:20px}
+.dots i{width:36px;height:36px;border-radius:50%;box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--ink) 22%,transparent)}
+.use-title{justify-content:flex-end}
+
+.files{display:flex;flex-direction:column;gap:12px;flex:1}
+.file{flex:1;border-radius:24px;padding:28px;display:flex;flex-direction:column;justify-content:space-between;gap:24px;min-height:150px}
+.file h3{font-size:clamp(34px,6.6cqw,72px);font-weight:var(--dw);letter-spacing:-.035em;line-height:1}
+footer{display:flex;flex-wrap:wrap;gap:6px 32px;padding:20px calc(var(--pad) + var(--gap)) 32px;font-size:16px}
+footer span:last-child{margin-left:auto}
+
+/* ---- the objects. .ob is the space one stands in; .o is the object, as big as that space allows; inside it, 1cqw is 1% of the object */
+.ob{container-type:size;display:grid;place-items:center}
+.o{container-type:inline-size;position:relative;aspect-ratio:var(--r2);width:min(92cqw,96cqh * var(--r2))}
+.o>*{position:absolute}
+.o .d{letter-spacing:-.035em;text-wrap:wrap}
+.full{width:100%;height:100%}
+.fillmk{flex:1;min-height:0;width:100%;fill:currentColor}
+.phone{inset:0;border-radius:13cqw;background:var(--ink);padding:3cqw;box-shadow:0 0 0 1.5px color-mix(in srgb,var(--inkOn) 35%,transparent)}
+.scr{height:100%;border-radius:10.4cqw;overflow:hidden;display:flex;flex-direction:column;background:var(--g);color:var(--t)}
+.scr .lockup{font-size:6cqw;padding:10cqw 8cqw 0}
+.scr .d{font-size:13.4cqw;padding:9cqw 8cqw 0}
+.scr .pill{align-self:flex-start;margin:7cqw 8cqw 8cqw;border-radius:9cqw;padding:3.6cqw 6.5cqw;font-size:5.4cqw;font-weight:500;line-height:1.2;background:var(--t);color:var(--g)}
+.env0{left:4%;right:4%;bottom:0;height:44%;background:var(--g2);border-radius:2cqw}
+.let{left:4%;right:4%;top:0;height:82%;background:#fdfdfc;color:var(--ink);padding:7.5cqw;font-size:3.75cqw;line-height:1.45}
+.let .lockup{font-size:5cqw;color:var(--accentText);margin-bottom:6cqw}
+.let p+p{margin-top:.8em}
+.env{left:0;right:0;bottom:0;height:44%;width:100%}
+.envmk{left:0;right:0;bottom:5.5%;margin:auto;height:13%;width:auto;fill:var(--t)}
+.ca,.cb2{width:94%;aspect-ratio:1.62;border-radius:3cqw;overflow:hidden;display:flex;flex-direction:column}
+.ca{left:0;top:0}.cb2{right:0;bottom:0;background:#fdfdfc;color:var(--ink);padding:6cqw;justify-content:space-between;font-size:3.5cqw;line-height:1.4}
+.cb2 .lockup{font-size:5.6cqw;color:var(--accentText);max-width:56cqw}
+.sign{left:0;right:0;top:0;bottom:9%;background:var(--post);border-radius:5cqw;padding:3cqw}
+.sign>div{height:100%;border-radius:2.6cqw;overflow:hidden;background:var(--g);color:var(--t);display:flex;flex-direction:column}
+.sign .d{font-size:13.6cqw;padding:7cqw 7cqw 5cqw}
+.leg{bottom:0;height:12%;width:4cqw;background:var(--post)}
+.strap{left:0;top:0;width:100%;height:42%}
+.pass{left:8%;right:8%;top:39%;bottom:0;border-radius:6cqw;overflow:hidden;background:#fdfdfc;color:var(--ink);display:flex;flex-direction:column}
+.pass .art{flex:1;min-height:0;background:var(--accent);color:var(--accentOn);display:flex;padding:8cqw 8cqw 0}
+.pass .who{padding:6cqw 7cqw 7cqw}
+.pass .who b{display:block;font-weight:var(--dw);font-size:8.6cqw;line-height:1.05;letter-spacing:-.03em}
+.pass .who span{display:block;font-size:4.8cqw;line-height:1.3;margin-top:1.5cqw}
+
+/* ---- tablet and phone: the fixed half is a bar, and opens as the whole screen */
+@media (max-width:900px){
+  :root{--bar:64px;--r:24px;--gap:8px}
+  body{padding-top:var(--bar)}
+  .bar{position:fixed;z-index:4;inset:0 0 auto 0;height:var(--bar);display:flex;align-items:center;gap:14px;width:100%;padding:0 20px;background:var(--ink);color:var(--inkOn);border-radius:0 0 var(--r) var(--r);font-size:20px;font-weight:500}
+  .bar .wheel{width:44px;height:44px;flex:none}
+  .bar em{font-style:normal;margin-left:auto;font-size:16px;text-decoration:underline;text-underline-offset:4px}
+  .bar:focus-visible{outline-offset:-8px}
+  .left{inset:0;width:auto;border-radius:0;display:none;z-index:3;--g:var(--ink)!important;--t:var(--inkOn)!important;--f:var(--inkF)!important}
+  .menu .left{display:block}
+  .menu{overflow:hidden}
+  .left .face{display:none}
+  .left .f-index{display:flex;opacity:1!important;visibility:visible!important;padding-top:calc(var(--bar) + 28px)}
+  .f-index .wheel{width:min(34svh,64vw)}
+  .idx>li>a{font-size:clamp(32px,9vw,56px)}
+  .right{margin:0}
+  .stack{height:auto;min-height:0}
+  .cb:first-child{min-height:300px}
+  .cvals{display:block;position:relative;padding:28px var(--pad) 12px}
+  .cb button{min-height:76px;align-items:center}
+  .row{grid-template-columns:1fr;gap:8px}
+  .step .inline{display:block;height:min(124cqw,76svh);margin:0 calc(var(--pad)*-1);padding:28px;background:var(--og)}
+  .step .inline .ob{height:100%}
+  .step .row p,.step .dots li{font-size:20px}.step .dots i{width:30px;height:30px}
+  .use-title{display:none}
+  .use-title.pane{display:flex;min-height:0}
+  .home{min-height:calc(100svh - var(--bar) - 16px)}
+  .crop .mk{display:grid;place-items:center;padding:20px 0}.crop .mk svg{position:static;width:80%;height:auto}
+}
+@media (max-width:600px){h2.d{font-size:clamp(34px,10.5vw,60px)}.file .btns{flex-direction:column;align-items:stretch}.al{display:inline;width:auto;white-space:normal}.headrow .btn,.home .btn{flex:1 1 auto}.btn{padding:0 18px}.file{padding:22px}footer span:last-child{margin:0}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+.fnote{margin-top:20px;font-size:16px;line-height:1.4;max-width:40em}
+</style>
+</head>
+<body>
+<a class="skip" href="#logo" data-go="logo">Skip to the logo</a>
+<div id="app"></div>
+<div id="say" class="sr" aria-live="polite"></div>
+<noscript><p style="padding:24px">This page needs JavaScript to draw the brand.</p></noscript>
+<script type="application/json" id="brand"></script>
+<script>
+(() => {
+// The data is read from the one JSON block and checked again here, so a value that is not what the builder promises cannot reach
+// innerHTML, an attribute, a style, a path or a URL: colours are six-digit hex, path data is path characters, fonts are named or
+// embedded, numbers are numbers, every other string is text (and is put in with esc()).
+const guard = (b = {}) => {
+  const S = (v, n = 600) => (typeof v === 'string' ? v : '').slice(0, n), A = v => (Array.isArray(v) ? v : []), O = v => (v && typeof v === 'object' ? v : {});
+  const N = (v, d) => (Number.isFinite(+v) && +v > 0 ? +v : d), HEX = v => (/^#[0-9A-Fa-f]{6}$/.test(v) ? v : '#808080'), PD = v => (/^[MmLlHhVvCcSsQqTtAaZz0-9eE.,+\-\s]*$/.test(v) ? v : '');
+  const FAM = v => (/^[A-Za-z0-9][A-Za-z0-9 .\-]{0,59}$/.test(v) ? v : 'sans-serif'), W = v => (/^[0-9]{1,3}( [0-9]{1,3})?$/.test(String(v)) ? String(v) : '400');
+  const SRC = v => (/^(?:fonts\/[A-Za-z0-9._-]{1,80}|data:font\/(?:woff2|ttf);base64,[A-Za-z0-9+\/=]*)$/.test(v) ? v : ''), IMG = v => (/^data:image\/(?:png|jpeg|gif|webp|svg\+xml);base64,[A-Za-z0-9+\/=]*$/.test(v) ? v : '');
+  const mk = (m, full) => { m = O(m); const o = { w: N(m.w, 64), h: N(m.h, 64), d: PD(S(m.d, 20000)), ...(m.nz === true ? { nz: true } : null) }; if (m.view && !full) o.view = A(m.view).slice(0, 4).map(Number); return o; };
+  const fonts = f => { f = O(f); const o = { family: FAM(f.family), weights: A(f.weights).slice(0, 12).map(([w, n]) => [N(w, 400), S(n, 40)]), files: A(f.files).slice(0, 24).map(x => ({ weight: W(O(x).weight), src: SRC(O(x).src), data: SRC(O(x).data), label: S(O(x).label, 80) })).filter(x => x.src || x.data) }; return o; };
+  const cs = A(b.colours).slice(0, 9).map(c => ({ name: S(O(c).name, 60), hex: HEX(O(c).hex), job: S(O(c).job, 200), ...(Number.isFinite(+O(c).share) && +O(c).share > 0 ? { share: Math.min(100, +O(c).share) } : {}) })), c0 = cs[0] || { name: 'Ink', hex: '#111111', job: '' };
+  if (!cs.length) cs.push(c0);
+  const has = n => (cs.some(c => c.name === n) ? n : c0.name);
+  const mark = mk(b.mark), m0 = O(b.mark); if (m0.crop) mark.crop = mk(m0.crop, true); if (IMG(m0.img)) { mark.img = IMG(m0.img); mark.view = [0, 0, mark.w, mark.h]; delete mark.crop; }
+  const font = fonts(b.font), f0 = O(b.font); font.display = N(f0.display, 400); font.licence = S(f0.licence, 80); if (f0.note) font.note = S(f0.note, 160); if (f0.spacing !== undefined && f0.spacing !== null && f0.spacing !== '' && Number.isFinite(+f0.spacing)) font.spacing = Math.max(-.1, Math.min(.3, +f0.spacing)); if (f0.text) font.text = fonts(f0.text);
+  const ct = O(b.contact), line = A(b.line).slice(0, 2).map(l => S(l, 120)); if (!line.length) line.push("");
+  return { name: S(b.name, 80) || 'Your name', file: S(b.file, 60).replace(/[^a-z0-9-]/g, '') || 'brand', line, about: S(b.about), support: S(b.support), version: S(b.version, 80), free: b.free === true,
+    contact: { site: S(ct.site, 120), name: S(ct.name, 80), role: S(ct.role, 80), email: S(ct.email, 120), phone: S(ct.phone, 40) },
+    paper: has(b.paper), ink: has(b.ink), accent: has(b.accent), colours: cs, status: A(b.status).slice(0, 4).map(c => ({ name: S(O(c).name, 60), hex: HEX(O(c).hex), job: S(O(c).job, 120) })), mark, font,
+    voice: A(b.voice).slice(0, 6).map(v => ({ title: S(O(v).title, 160), example: S(O(v).example, 300) })), words: A(b.words).slice(0, 8).map(w => ({ write: S(O(w).write, 200), not: S(O(w).not, 200) })) };
+};
+const B = guard(JSON.parse(document.getElementById('brand').textContent));
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+/* ---- colour */
+const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+const lum = h => { const [r, g, b] = rgb(h).map(v => (v /= 255) <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4); return .2126 * r + .7152 * g + .0722 * b; };
+const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
+const mix = (a, b, k) => { const x = rgb(a), y = rgb(b); return '#' + x.map((v, i) => Math.round(v + (y[i] - v) * k).toString(16).padStart(2, '0')).join(''); };
+const hsl = h => { const [r, g, b] = rgb(h).map(v => v / 255), M = Math.max(r, g, b), m = Math.min(r, g, b), d = M - m, l = (M + m) / 2;
+  const s = d ? d / (1 - Math.abs(2 * l - 1)) : 0, u = !d ? 0 : M === r ? ((g - b) / d + 6) % 6 : M === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return `${Math.round(u * 60)}, ${Math.round(s * 100)}%, ${Math.round(l * 100)}%`; };
+const col = n => B.colours.find(c => c.name === n).hex;
+const PAPER = col(B.paper), INK = col(B.ink), ACC = col(B.accent);
+const read = g => { const [best] = [INK, PAPER].sort((a, b) => ratio(b, g) - ratio(a, g)); return ratio(best, g) >= 4.5 ? best : ratio('#111111', g) > ratio('#ffffff', g) ? '#111111' : '#ffffff'; };
+const ACCTEXT = ratio(ACC, '#fdfdfc') >= 4.5 ? ACC : INK;
+function vividish(h) { return Math.max(...rgb(h)) - Math.min(...rgb(h)) > 40; }
+const vivid = h => Math.max(...rgb(h)) - Math.min(...rgb(h)) > 90 && lum(h) > .2;
+const BRIGHT = B.colours.map(c => c.hex).filter(h => h !== ACC && h !== PAPER && vivid(h)).sort((a, b) => lum(b) - lum(a))[0] || INK;
+// a dark colour the other four haven't used, else the brand colour
+const SPARE = B.colours.map(c => c.hex).find(h => ![ACC, PAPER, INK, BRIGHT].includes(h) && lum(h) < .3 && vividish(h)) || ACC;
+const STONE = mix(PAPER, INK, .1);
+// the wheel's filled slices: the bright colour, else the brand colour, else the words' colour; whichever shows up on g
+const fill = g => [BRIGHT, ACC, read(g)].find(c => ratio(c, g) >= 3);
+const vars = g => `--g:${g};--t:${read(g)};--f:${fill(g)}`;
+const nameOf = h => (B.colours.find(c => c.hex === h) || {}).name;
+const root = document.documentElement.style;
+const set = o => Object.entries(o).forEach(([k, v]) => root.setProperty('--' + k, v));
+const M = B.mark, X = M.crop || M, F = B.font, ct = B.contact || {};
+const longest = s => Math.max(...s.split(/\s+/).map(w => w.length));
+set({ paper: PAPER, ink: INK, inkOn: read(INK), inkF: fill(INK), accent: ACC, accentOn: read(ACC), accentText: ACCTEXT, font: `"${F.family}"`, ...(F.text ? { text: `"${F.text.family}"` } : {}), dw: F.display,
+  wl: longest(B.name), fl: longest(F.family), ar: X.w / X.h, lockS: B.name.length > 14 ? 'clamp(34px,8.6cqw,92px)' : 'clamp(48px,14cqw,150px)' });
+const face = document.createElement('style');
+face.textContent = [F, F.text].filter(Boolean).map(o => o.files.map(f => `@font-face{font-family:"${o.family}";src:url("${f.data || f.src}");font-weight:${f.weight};font-display:swap}`).join('')).join('');
+document.head.append(face);
+document.title = `${B.name} brand guidelines`;
+
+/* ---- the mark */
+const path = m => (B.mark.img ? `<rect width="${m.w}" height="${m.h}" fill="${PAPER}"/><image href="${B.mark.img}" width="${m.w}" height="${m.h}" preserveAspectRatio="xMidYMid meet"/>` : `<path fill-rule="${m.nz ? 'nonzero' : 'evenodd'}" d="${m.d}"/>`);
+const draw = (m, attrs = '', label) => `<svg viewBox="0 0 ${m.w} ${m.h}" ${attrs} ${label ? `role="img" aria-label="${esc(label)}"` : 'aria-hidden="true"'}>${path(m)}</svg>`;
+// as big as its box: the mark fills the width and runs off the bottom edge
+const bleed = () => `<svg class="fillmk" viewBox="0 0 ${X.w} ${X.h * .84}" preserveAspectRatio="xMidYMax meet" aria-hidden="true">${path(X)}</svg>`;
+const q = M.h / 4;
+const clear = `<svg class="clear" viewBox="${-q - 2} ${-q - 2} ${M.w + q * 2 + 4} ${M.h + q * 2 + 4}" role="img" aria-label="The mark with its clear space">${path(M)}<rect x="${-q}" y="${-q}" width="${M.w + q * 2}" height="${M.h + q * 2}"/></svg>`;
+const lockup = (c = '') => `<span class="lockup ${c}">${draw(M)}<span>${esc(B.name)}</span></span>`;
+const lines = B.line.map(l => `<span>${esc(l)}</span>`).join(' '), whole = B.line.join(' ');
+
+/* ---- sections: what the index lists. A missing one is neither drawn nor listed. */
+const hasVoice = B.words?.length || B.voice?.length;
+const SEC = [['logo', 'Logo', [['logo', 'Mark'], ['logo-name', 'With name'], ['logo-space', 'Space']]], ['colour', 'Colour', []], ['type', 'Type', [['type', 'Font'], ['type-roles', 'Sizes']]],
+  ...(hasVoice ? [['voice', 'Voice', []]] : []), ['use', 'In use', []], ['downloads', 'Downloads', []]];
+const N = SEC.length;
+const pt = (r, a) => `${(100 + r * Math.sin(a)).toFixed(2)} ${(100 - r * Math.cos(a)).toFixed(2)}`;
+const wheel = () => { const gap = .045, k = 88 / Math.hypot(M.w, M.h);
+  return `<svg class="wheel" viewBox="0 0 200 200" aria-hidden="true">${SEC.map((_, i) => { const a = i / N * 2 * Math.PI + gap, b = (i + 1) / N * 2 * Math.PI - gap, g2 = gap * 1.7;
+    return `<path class="s" stroke-linejoin="round" d="M${pt(97, a)}A97 97 0 0 1 ${pt(97, b)}L${pt(57, b - g2 + gap)}A57 57 0 0 0 ${pt(57, a + g2 - gap)}Z"/>`; }).join('')}<g transform="translate(${100 - M.w * k / 2} ${100 - M.h * k / 2}) scale(${k})">${path(M)}</g></svg>`; };
+
+/* ---- colours by how much of them is used: the page, the words, the brand colour, then the rest */
+const order = c => c.hex === PAPER ? 0 : c.hex === INK ? 1 : c.hex === ACC ? 2 : 3;
+const given = B.colours.every(c => c.share > 0), SHARE = [44, 18, 16, 7];
+const STACK = [...[...B.colours].sort((a, b) => given ? b.share - a.share : order(a) - order(b)), ...B.status.map(c => ({ ...c, st: 5 }))];
+const vals = c => `<h3 class="d">${esc(c.name)}</h3><p>${esc(c.job)}</p>${[['HEX', c.hex], ['RGB', rgb(c.hex).join(', ')], ['HSL', hsl(c.hex)]].map(([k, v]) =>
+  `<button class="copyrow" data-copy="${v}" aria-label="Copy ${k} ${v}"><b>${k}</b><span>${v}</span><em>Copy</em></button>`).join('')}`;
+
+/* ---- objects: [name, left ground, drawing, what is on it] */
+const site = ct.site || B.name;
+const dots = hs => `<ul class="dots">${[...new Set(hs)].filter(nameOf).map(h => `<li><i style="background:${h}"></i>${esc(nameOf(h))}</li>`).join('')}</ul>`;
+const post = read(SPARE);
+const OBJ = [
+  ['Phone', STONE, `<div class="o" style="--r2:.5"><div class="phone"><div class="scr" style="${vars(ACC)}">${lockup()}<p class="d">${lines}</p><span class="pill">${esc(site)}</span>${bleed()}</div></div></div>`,
+    [['Headline', `<p>${esc(whole)}</p>`], ['Button', `<p>${esc(site)}</p>`], ['Colours', dots([ACC, read(ACC), INK])]]],
+  ['Letter', ACC, `<div class="o" style="--r2:.84;${vars(BRIGHT)};--g2:${mix(BRIGHT, '#111111', .22)}"><div class="env0"></div><div class="let">${lockup()}<p>${esc(B.about)}</p><p>${esc(B.support)}</p></div>
+    <svg class="env" viewBox="0 0 100 52" preserveAspectRatio="none" aria-hidden="true"><path fill="${BRIGHT}" d="M0 0L46 25Q50 27 54 25L100 0V50Q100 52 98 52H2Q0 52 0 50Z"/><path fill="none" stroke="${read(BRIGHT)}" stroke-opacity=".3" vector-effect="non-scaling-stroke" d="M0 0L46 25Q50 27 54 25L100 0"/></svg>${draw(M, 'class="envmk"')}</div>`,
+    [['Letter', `<p>${esc(B.about)}</p>`], ['Envelope', '<p>The mark on its own, in the middle.</p>'], ['Colours', dots([BRIGHT, ACC, INK])]]],
+  ['Card', INK, `<div class="o" style="--r2:.94;width:min(100cqw,96cqh * .94)"><div class="ca" style="background:${ACC};color:${read(ACC)};padding:7cqw 10cqw 0">${bleed()}</div><div class="cb2">${lockup()}<p>${[ct.name, ct.role, ct.phone, site].filter(Boolean).map(esc).join('<br>')}</p></div></div>`,
+    [['Front', '<p>The mark, large, with no words.</p>'], ['Back', `<p>${[ct.name || B.name, site].map(esc).join('<br>')}</p>`], ['Colours', dots([ACC, read(ACC), INK])]]],
+  ['Poster', SPARE, `<div class="o" style="--r2:.66;--post:${post}"><i class="leg" style="left:14%"></i><i class="leg" style="right:14%"></i><div class="sign"><div style="${vars(BRIGHT)}"><p class="d">${lines}</p>${bleed()}</div></div></div>`,
+    [['Headline', `<p>${esc(whole)}</p>`], ['Mark', '<p>As wide as the poster, off the bottom edge.</p>'], ['Colours', dots([BRIGHT, read(BRIGHT), post])]]],
+  ['Pass', BRIGHT, `<div class="o" style="--r2:.6"><svg class="strap" viewBox="0 0 100 70" preserveAspectRatio="none" aria-hidden="true"><path fill="${ACC}" d="M16 0H28L50 44V60H44ZM84 0H72L50 44V60H56Z"/><path fill="${read(BRIGHT)}" d="M46 56H54V70H46Z"/></svg><div class="pass"><div class="art">${bleed()}</div><div class="who"><b>${esc(ct.name || B.name)}</b><span>${esc(ct.role || B.support)}</span></div></div></div>`,
+    [['Name', `<p>${esc(ct.name || B.name)}</p>`], ['Under it', `<p>${esc(ct.role || B.support)}</p>`], ['Colours', dots([ACC, read(ACC), INK])]]]
+];
+
+/* ---- the page */
+const pane = (id, sec, right, left, faceName, cls, html, extra = '') => `<section ${id ? `id="${id}"` : ''} class="pane on ${cls}" style="${vars(right)}" data-sec="${sec}" data-left="${left}" data-face="${faceName}" ${extra}>${html}</section>`;
+const getBtn = (k, what, text) => `<button class="btn line" data-get="${k}" aria-label="Download ${esc(what)}">${esc(text)}</button>`;
+const short = f => { const s = f.label.replace(F.family, '').replace(/^[\s,]+/, '') || f.label; return s[0].toUpperCase() + s.slice(1); };
+const right = [
+  pane('top', '', PAPER, INK, 'index', 'home', `<h1 class="d">${esc(B.name)}</h1><div><p>${esc(B.about)}</p><div class="btns"><button class="btn" data-get="all">Download everything</button></div></div>`),
+
+  pane('logo', 'logo', ACC, ACC, 'index', 'crop', `<div class="headrow"><h2 class="d">Logo</h2><div class="btns"><button class="btn" data-get="mark-shown">Download SVG</button><button class="btn line" data-copy="svg">Copy SVG</button></div></div><div class="mk">${draw(X, '', B.name + ' mark')}</div>`),
+  pane('logo-name', 'logo', BRIGHT, BRIGHT, 'index', '', `<h3>With the name, when there is room to read it.</h3>${lockup('big')}<div class="btns"><button class="btn" data-get="lockup-dark">Download PNG, dark</button><button class="btn line" data-get="lockup-light">Download PNG, light</button></div>`),
+  pane('logo-space', 'logo', STONE, STONE, 'index', '', `<h3>Leave a quarter of its height clear on every side.</h3>${clear}<div class="btns"><button class="btn" data-get="mark-ink">Download SVG</button></div>`),
+
+  `<section id="colour" class="stack" style="min-height:max(700px,${STACK.length * 76}px)" data-sec="colour" data-left="colour" data-face="colour" aria-label="Colour">${STACK.map((c, i) => `<div class="cb" style="${vars(c.hex)};--share:${c.st || (given ? c.share : SHARE[Math.min(i, 3)])}">${i ? '' : '<h2 class="d">Colour</h2>'}<button data-colour="${c.hex}" aria-pressed="false">${esc(c.name)}<span>${c.hex}</span></button></div>`).join('')}</section>`,
+
+  pane('type', 'type', ACC, INK, 'index', '', `<h2 class="d">Type</h2><p class="tester" id="tester" contenteditable="plaintext-only" role="textbox" aria-multiline="true" aria-label="Type here to try the font" spellcheck="false">${esc(B.line[0])}</p>`),
+  pane('type-roles', 'type', PAPER, INK, 'index', 'roles', `<h3 class="name">${esc(F.family)}</h3>${F.text ? `<div class="row"><small>Text font<br>${esc(F.text.family)}</small><p style="font-size:clamp(28px,4.4cqw,44px);line-height:1.15">${esc(F.text.family)}</p></div>` : ''}
+    <div class="row"><small>Headline<br>56 px, weight ${F.display}</small><p class="d" style="font-size:clamp(38px,6.6cqw,56px);line-height:1.05">${esc(whole)}</p></div>
+    <div class="row"><small>Text<br>20 px, weight 400</small><p style="font-size:20px;line-height:30px;max-width:32em">${esc(B.about)}</p></div>
+    <div class="row"><small>Small<br>15 px, weight 400</small><p style="font-size:15px;line-height:22px">${esc(B.support)}</p></div>
+    <div class="row"><small>Button<br>16 px, weight 500</small><div class="btns"><span class="btn">${esc(site)}</span></div></div>
+    <p class="alpha" aria-label="The full alphabet and numbers"><span class="al">ABCDEFGHIJKLMNOPQRSTUVWXYZ</span> <span class="al">abcdefghijklmnopqrstuvwxyz</span> <span class="al">0123456789 &amp;?!@$%</span></p>${F.note ? `<p class="fnote">${esc(F.note)}</p>` : ''}`),
+
+  hasVoice ? pane('voice', 'voice', BRIGHT, ACC, 'index', '', `<h2 class="d">Voice</h2>${B.words?.length ? `<ul class="say">${B.words.map(w => `<li><del>${esc(w.not)}</del><ins>${esc(w.write)}</ins></li>`).join('')}</ul>` : ''}`) : '',
+  B.voice?.length ? pane('', 'voice', STONE, ACC, 'index', 'talk', B.voice.map(v => `<div><p>${esc(v.title)}</p><p>${esc(v.example)}</p></div>`).join('')) : '',
+
+  `<div id="use" role="region" aria-label="In use">${OBJ.map(([name, g, art, rows], i) => pane('', 'use', PAPER, g, 'use', 'step', `<div class="ttl">${i ? '' : '<h2 class="d">In use</h2>'}<h3 class="d">${name}</h3></div><div class="inline" aria-hidden="true" style="--og:${g}"><div class="ob">${art}</div></div><div>${rows.map(([k, v]) => `<div class="row"><small>${k}</small>${v}</div>`).join('')}</div>`, `data-obj="${i}"`)).join('')}</div>`,
+
+  pane('downloads', 'downloads', STONE, INK, 'index', '', `<h2 class="d">Downloads</h2><div class="files">
+    <div class="file on" style="${vars(ACC)}"><h3>Logo</h3><div class="btns">${[['mark-accent', B.accent], ['mark-ink', B.ink], ['mark-light', B.paper]].map(([k, n]) => getBtn(k, `${n} SVG logo`, `${n} SVG`)).join('')}${getBtn('lockup-dark', 'With name PNG logo', 'With name PNG')}</div></div>
+    <div class="file on" style="${vars(BRIGHT)}"><h3>Colours</h3><div class="btns">${getBtn('css', 'CSS colours', 'CSS')}${getBtn('json', 'JSON colours', 'JSON')}</div></div>
+    <div class="file on" style="${vars(PAPER)}"><h3>Fonts</h3><div class="btns">${F.files.map(f => { const t = `${short(f)} ${f.src.startsWith('data:') ? 'WOFF2' : f.src.split('.').pop().toUpperCase()}`; return `<a class="btn line" href="${esc(f.src)}" download="${esc((f.label || f.say || t).replace(/[^A-Za-z0-9]+/g, "-"))}.woff2" aria-label="Download ${esc(t)} font">${esc(t)}</a>`; }).join('')}</div></div>
+  </div>`)
+].join('');
+
+$('#app').innerHTML = `
+<button class="bar" style="--f:${fill(INK)}" aria-expanded="false" aria-controls="left">${wheel()}<span id="barname">${esc(B.name)}</span><em>Contents</em></button>
+<aside class="left" id="left" data-face="index" style="${vars(INK)}" aria-label="Contents and current item">
+  <nav class="face f-index" aria-label="Sections">${wheel()}<ol class="idx">${SEC.map(([id, n, parts], i) => `<li><a href="#${id}" data-go="${id}"><span>${i + 1}</span>${n}</a>${parts.length ? `<div class="parts" data-for="${id}">${parts.map(([p, t]) => `<a href="#${p}" data-go="${p}">${t}</a>`).join('')}</div>` : ''}</li>`).join('')}</ol></nav>
+  <div class="face f-colour"><div class="head">${wheel()}<p>Colour</p><button class="btn line" data-contents>Contents</button></div><div class="vals" aria-live="polite"></div></div>
+  <div class="face f-use"><div class="head">${wheel()}<p>In use</p><button class="btn line" data-contents>Contents</button></div><div class="hold" aria-hidden="true">${OBJ.map(o => `<div class="ob">${o[2]}</div>`).join('')}</div></div>
+</aside>
+<div class="right" id="right"><main>${right}</main>
+<footer><span>${esc(B.name)}</span><span>${esc(B.version)}</span>${[ct.email || ct.site].filter(Boolean).map(t => `<span>${esc(t)}</span>`).join('')}${B.free ? '<span>Made with UI L4B</span>' : ''}</footer></div>`;
+
+/* ---- files */
+const say = t => { $('#say').textContent = ''; requestAnimationFrame(() => ($('#say').textContent = t)); };
+const save = (blob, name) => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); say(`Downloaded ${name}`); };
+const svgFile = c => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${M.w} ${M.h}" width="${M.w}" height="${M.h}">${M.img ? `<image href="${M.img}" width="${M.w}" height="${M.h}"/>` : `<path fill="${c}" fill-rule="${M.nz ? 'nonzero' : 'evenodd'}" d="${M.d}"/>`}</svg>\n`;
+const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+const markName = c => `${B.file}-logo-${slug(nameOf(c) || c.slice(1))}.svg`;
+const saveMark = c => save(new Blob([svgFile(c)], { type: 'image/svg+xml' }), markName(c));
+async function lockupPng(c) {
+  const h = 400, w = h * M.w / M.h, fs = 400, gap = 170, font = `${F.display} ${fs}px "${F.family}"`;
+  await document.fonts.load(font);
+  const cv = document.createElement('canvas'); let x = cv.getContext('2d'); x.font = font; try { x.letterSpacing = '-10px'; } catch {}
+  cv.width = Math.ceil(w + gap + x.measureText(B.name).width + 20); cv.height = 520;
+  x = cv.getContext('2d'); x.fillStyle = c; x.font = font; try { x.letterSpacing = '-10px'; } catch {}
+  x.textBaseline = 'alphabetic'; x.fillText(B.name, w + gap, 260 + fs * .355);
+  x.translate(0, 60); x.scale(h / M.h, h / M.h);
+  if (M.img) { const im = new Image(); im.src = M.img; await im.decode().catch(() => {}); x.fillStyle = PAPER; x.fillRect(0, 0, M.w, M.h); x.drawImage(im, 0, 0, M.w, M.h); } else x.fill(new Path2D(M.d), M.nz ? 'nonzero' : 'evenodd');
+  return new Promise(r => cv.toBlob(r));
+}
+const saveLockup = async (c, tag) => save(await lockupPng(c), `${B.file}-logo-name-${tag}.png`);
+const css = () => `:root {\n${[...B.colours, ...B.status].map(c => `  --${slug(c.name)}: ${c.hex};`).join('\n')}\n}\n`;
+const json = () => JSON.stringify([...B.colours, ...B.status].map(({ name, hex, job }) => ({ name, hex, use: job })), null, 2);
+// a plain ZIP, no compression: one header and the bytes per file, then the list of files
+const crc = u => { let c = -1; for (const b of u) { c ^= b; for (let k = 0; k < 8; k++) c = c >>> 1 ^ (c & 1 ? 0xEDB88320 : 0); } return ~c >>> 0; };
+function zip(files) {
+  const le = (n, b) => Array.from({ length: b }, (_, i) => n >>> i * 8 & 255), out = [], list = []; let at = 0;
+  for (const [name, u] of files) {
+    const nm = [...new TextEncoder().encode(name)], h = [...le(20, 2), 0, 8, ...le(0, 2), ...le(0, 2), ...le(33, 2), ...le(crc(u), 4), ...le(u.length, 4), ...le(u.length, 4), ...le(nm.length, 2), 0, 0];
+    out.push(new Uint8Array([80, 75, 3, 4, ...h, ...nm]), u);
+    list.push(...[80, 75, 1, 2, 20, 0, ...h, ...le(0, 2), ...le(0, 2), ...le(0, 2), ...le(0, 4), ...le(at, 4), ...nm]);
+    at += 30 + nm.length + u.length;
+  }
+  return new Blob([...out, new Uint8Array(list), new Uint8Array([80, 75, 5, 6, 0, 0, 0, 0, ...le(files.length, 2), ...le(files.length, 2), ...le(list.length, 4), ...le(at, 4), 0, 0])], { type: 'application/zip' });
+}
+async function all() {
+  const t = s => new TextEncoder().encode(s), p = async c => new Uint8Array(await (await lockupPng(c)).arrayBuffer());
+  const files = [...[ACC, INK, PAPER].map(c => ['logo/' + markName(c), t(svgFile(c))]), [`logo/${B.file}-logo-name-dark.png`, await p(INK)], [`logo/${B.file}-logo-name-light.png`, await p(PAPER)], [`colours/${B.file}-colours.css`, t(css())], [`colours/${B.file}-colours.json`, t(json())]];
+  const loose = [];
+  F.files.forEach((f, i) => f.src.startsWith('data:') ? files.push([`fonts/${slug(f.label)}.${/ttf|truetype/.test(f.src.slice(0, 60)) ? 'ttf' : 'woff2'}`, Uint8Array.from(atob(f.src.split(',')[1]), c => c.charCodeAt(0))]) : loose.push(i));
+  save(zip(files), `${B.file}-brand.zip`);
+  loose.forEach(i => $$('.file a[download]')[i].click()); // fonts that aren't inside the page come down beside the ZIP
+}
+const get = {
+  all, 'mark-shown': () => saveMark(read(ACC)), 'mark-ink': () => saveMark(INK), 'mark-light': () => saveMark(PAPER), 'mark-accent': () => saveMark(ACC),
+  'lockup-light': () => saveLockup(PAPER, 'light'), 'lockup-dark': () => saveLockup(INK, 'dark'),
+  css: () => save(new Blob([css()], { type: 'text/css' }), `${B.file}-colours.css`),
+  json: () => save(new Blob([json()], { type: 'application/json' }), `${B.file}-colours.json`)
+};
+async function copy(text, btn) {
+  try { await navigator.clipboard.writeText(text); }
+  catch { const a = document.createElement('textarea'); a.value = text; a.style.cssText = 'position:fixed;opacity:0'; document.body.append(a); a.select(); document.execCommand('copy'); a.remove(); btn.focus(); }
+  const t = btn.querySelector('em') || btn; t.dataset.was ||= t.textContent; t.textContent = 'Copied'; say('Copied');
+  clearTimeout(t._t); t._t = setTimeout(() => (t.textContent = t.dataset.was), 1600);
+}
+
+/* ---- the left half follows the panel on screen */
+const left = $('#left'), bar = $('.bar'), spots = $$('[data-sec]'), calm = matchMedia('(prefers-reduced-motion:reduce)');
+let chosen = B.colours.find(c => c.hex === ACC), forced = null, now;
+const small = () => innerWidth <= 900;
+function paint() {
+  const { sec, left: ground, face: fc, obj } = now.dataset, k = SEC.findIndex(s => s[0] === sec);
+  const g = ground === 'colour' ? chosen.hex : ground;
+  [['--g', g], ['--t', read(g)], ['--f', fill(g)]].forEach(([a, b]) => left.style.setProperty(a, b));
+  left.dataset.face = forced || fc;
+  $$('.parts a').forEach(a => a.dataset.go === now.id ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current'));
+  if (obj) $$('.f-use .ob').forEach((o, i) => o.classList.toggle('show', i === +obj));
+  $$('.wheel').forEach(w => $$('.s', w).forEach((s, i) => s.classList.toggle('full', i <= k)));
+  $$('.idx>li>a').forEach((a, i) => i === k ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current'));
+  $$('.parts').forEach(p => p.classList.toggle('show', p.dataset.for === sec));
+  $('#barname').textContent = k < 0 ? 'Brand guidelines' : SEC[k][1];
+}
+function pick(c) {
+  chosen = c;
+  $('.f-colour .vals').innerHTML = vals(c);
+  $$('.cvals').forEach(x => x.remove());
+  $$('[data-colour]').forEach(b => { const on = b.dataset.colour === c.hex; b.setAttribute('aria-pressed', on); if (on) b.insertAdjacentHTML('afterend', `<div class="cvals">${vals(c).replace(/<h3.*?<\/h3>/, '')}</div>`); });
+  if (now) paint();
+}
+let tick; const spy = () => { tick = 0; const y = innerHeight * .5; let s = spots[0]; spots.forEach(el => { if (el.getBoundingClientRect().top <= y) s = el; });
+  if (innerHeight + scrollY >= document.documentElement.scrollHeight - 4) s = spots.at(-1);
+  if (s !== now) { if (!now || s.dataset.sec !== now.dataset.sec) forced = null; now = s; paint(); } };
+addEventListener('scroll', () => { tick ||= requestAnimationFrame(spy); }, { passive: true }); addEventListener('resize', spy);
+const menu = open => { document.body.classList.toggle('menu', open); bar.setAttribute('aria-expanded', open); $('em', bar).textContent = open ? 'Close' : 'Contents'; $('#right').inert = open; if (open) $('.idx a').focus(); };
+function go(id) {
+  const el = document.getElementById(id); if (!el) return;
+  menu(false); forced = null; if (now) paint();
+  scrollTo({ top: el.getBoundingClientRect().top + scrollY - (small() ? 64 + 8 : 12), behavior: calm.matches ? 'auto' : 'smooth' });
+  el.tabIndex = -1; el.focus({ preventScroll: true });
+}
+addEventListener('click', e => {
+  const a = e.target.closest('a[data-go]'); if (a) { e.preventDefault(); return go(a.dataset.go); }
+  const b = e.target.closest('button'); if (!b) return;
+  if (b === bar) menu(bar.getAttribute('aria-expanded') !== 'true');
+  else if (b.hasAttribute('data-contents')) { forced = 'index'; paint(); $('.idx a[aria-current]')?.focus({ preventScroll: true }); }
+  else if (b.dataset.get) get[b.dataset.get]();
+  else if (b.dataset.copy) copy(b.dataset.copy === 'svg' ? svgFile(INK) : b.dataset.copy, b);
+  else if (b.dataset.colour) { forced = null; pick(STACK.find(c => c.hex === b.dataset.colour)); }
+});
+addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (document.body.classList.contains('menu')) { menu(false); bar.focus(); } else if (forced) { forced = null; paint(); } });
+addEventListener('resize', () => { if (!small() && document.body.classList.contains('menu')) menu(false); });
+/* ---- sizes measured on the page with the real font */
+const probe = document.createElement('span'); probe.className = 'd'; probe.setAttribute('aria-hidden', 'true'); probe.style.cssText = 'position:fixed;left:0;top:0;visibility:hidden;white-space:nowrap;font-size:100px';
+document.body.append(probe);
+const LSP = d => (F.spacing === undefined ? d : F.spacing + 'em');
+const wid = (t, ls) => { probe.style.letterSpacing = ls; probe.textContent = t; return probe.getBoundingClientRect().width || 1; };
+const innerW = el => { const c = getComputedStyle(el); return el.clientWidth - parseFloat(c.paddingLeft) - parseFloat(c.paddingRight); };
+function size() {
+  const h1 = $('.home h1'); let z = h1.clientWidth / Math.max(...B.name.split(/\s+/).map(w => wid(w, LSP('-.045em')))) * 100 * .96; h1.style.fontSize = z + 'px';
+  for (let n = 0; n < 40 && z > 30 && h1.getBoundingClientRect().height > z * .94 * 3.05; n++) h1.style.fontSize = (z *= .95) + 'px';
+  $$('.lockup.big').forEach(el => { const W = innerW(el.parentElement), long = B.name.length > 14; el.style.width = W + 'px'; el.style.whiteSpace = long ? '' : 'nowrap'; el.style.fontSize = '';
+    let f = long ? parseFloat(getComputedStyle(el).fontSize) : 400; el.style.fontSize = f + 'px';
+    for (let n = 0; n < 60 && el.scrollWidth > W + 1 && f > 14; n++) el.style.fontSize = (f *= .96) + 'px'; });
+  $$('.alpha').forEach(el => { el.style.fontSize = ''; if (innerWidth <= 600) return; const base = parseFloat(getComputedStyle(el).fontSize); el.style.fontSize = '100px'; const w = Math.max(...$$('.al', el).map(s => s.getBoundingClientRect().width)); el.style.fontSize = Math.min(base, 100 * el.clientWidth / w * .97) + 'px'; });
+  const t = $('#tester'), pane = t.closest('.pane'); if (t) { t.style.fontSize = '';
+    let tz = t.clientWidth / Math.max(...B.line[0].split(/\s+/).map(w => wid(w, LSP('-.05em')))) * 100 * .97; t.style.fontSize = tz + 'px';
+    const room = () => innerHeight - (small() ? 64 : 0) - 24 - 2 * parseFloat(getComputedStyle(pane).paddingTop) - $('h2', pane).offsetHeight - 32;
+    for (let n = 0; n < 60 && tz > 24 && Math.max(t.offsetHeight, t.scrollHeight) > room(); n++) t.style.fontSize = (tz *= .95) + 'px'; }
+}
+{ const t = $('#tester'); t.addEventListener('keydown', e => { if (e.key === 'Escape') t.blur(); }); t.addEventListener('paste', e => { e.preventDefault(); document.execCommand('insertText', false, e.clipboardData.getData('text/plain')); }); }
+let rz; addEventListener('resize', () => { cancelAnimationFrame(rz); rz = requestAnimationFrame(size); });
+size(); document.fonts.load(`${F.display} 40px "${F.family}"`).then(() => document.fonts.ready).then(size);
+pick(chosen); spy();
+})();
+</script>
+</body>
+</html>

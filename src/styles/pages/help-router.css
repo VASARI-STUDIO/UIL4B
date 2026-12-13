@@ -346,7 +346,7 @@ html[data-reduced-motion="true"] .hlp .hlr-demo { animation-name: hlr-demo-fade;
 .hlf-label{font:600 13px/1.4 var(--font);color:var(--cpg-ink)}
 .hlf-in{position:relative;display:block}
 .hlf-glass{position:absolute;left:var(--s-5);top:16px;pointer-events:none;color:var(--cpg-faint)}
-.hlf-input{display:block;box-sizing:border-box;width:100%;height:52px;padding:0 var(--s-5) 0 52px;border:0;border-radius:12px;background:var(--hl-fill);font:400 17px/1.2 var(--font);color:var(--cpg-ink)}
+.hlf-input{display:block;box-sizing:border-box;width:100%;height:52px;padding:0 var(--s-5) 0 52px;border:1px solid var(--field-line);border-radius:12px;background:var(--field-fill);font:400 17px/1.2 var(--font);color:var(--cpg-ink)}
 .hlf-input:focus{border-color:transparent;box-shadow:none}
 .hlf-input:focus-visible{outline:2px solid var(--cpg-ink);outline-offset:2px}
 @media(max-width:767px){

@@ -33,14 +33,14 @@ function gradientForDocument(gradient) {
 
 // What the browser sends: only the fields the documents are drawn from, and only
 // the ones that exist. The server picks the same fields again; this just keeps a
-// project's other state out of the request. Of the identity only the description
-// goes (the brand guidelines print it on the cover); the name is the projectName.
+// project's other state out of the request. Of the identity only the brand line and the description
+// go (the brand guidelines print the description on the cover); the name is the projectName.
 export function documentDesign(design) {
   const d = design && typeof design === 'object' ? design : {}
-  const { description } = readIdentity(d)
+  const { line, description } = readIdentity(d)
   return {
     palette: d.palette, gradient: gradientForDocument(d.gradient), fonts: d.fonts, typeScale: d.typeScale, logo: d.logo,
-    identity: description ? { description } : undefined,
+    identity: line || description ? { ...(line ? { line } : null), ...(description ? { description } : null) } : undefined,
   }
 }
 

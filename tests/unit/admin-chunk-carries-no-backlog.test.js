@@ -306,6 +306,7 @@ async function build() {
   if (built) return built
   const { build: viteBuild } = await import('vite')
   const result = await viteBuild({
+    configLoader: 'runner',
     root: ROOT,
     logLevel: 'silent',
     build: { outDir, emptyOutDir: true },

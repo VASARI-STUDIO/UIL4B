@@ -408,7 +408,7 @@ export function BrandStarterWorkbench({ planId = 'free', signedOut = false, getT
           same call AltTextGenerator makes about putting the meter above the
           dropzone rather than beside the button. */}
       <p className="bs-allowance" data-testid="brand-starter-allowance">
-        <span className="bs-allowance-plan">{planId === 'pro' ? 'Pro' : 'Free'}</span>
+        {!signedOut && <span className="bs-allowance-plan">{planId === 'pro' ? 'Pro' : 'Free'}</span>}
         <span className="bs-allowance-figure">{signedOut ? signedOutAllowanceSentence() : allowanceSentence(planId)}</span>
         {server && (
           <span className="bs-allowance-left" data-testid="brand-starter-remaining">

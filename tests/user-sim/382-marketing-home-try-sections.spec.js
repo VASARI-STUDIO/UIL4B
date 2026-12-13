@@ -34,6 +34,8 @@ for (const [width, height] of [[1440, 900], [390, 844]]) {
   test.describe(`home try section at ${width}`, () => {
     test.use({ viewport: { width, height } })
 
+    // Seen to fail rarely on the Linux runner only (aria-current not set after the click); not
+    // reproduced on Windows, throttled or not.
     test('each of the four tools is reached from its name', async ({ page }) => {
       watch(page, PERSONA)
       await go(page, '/')
@@ -117,6 +119,10 @@ for (const [width, height] of [[1440, 900], [390, 844]]) {
       await homeSectionsLoaded(page)
       await openTool(page, 0)
       await expect.poll(() => current(page)).toBe('ht-n-0')
+      // The click leaves the pointer over a name, and as the page scrolls a tool's own scrolling list
+      // (the Font Gallery's) comes to sit under it; the smooth scroll layer leaves a wheel there to the
+      // list, so the page would not move. Park it on the page's left edge, outside every tool.
+      await page.mouse.move(2, Math.round(height / 2))
       // Scrolling down to the third tool (by the wheel, never a name) moves the name with it.
       await wheelTo(page, 2)
       // Mutation: drop track() from the scroll handler in HomeTry.jsx -> the name stays on the first tool.
@@ -205,6 +211,10 @@ for (const [width, height] of [[1440, 900], [390, 844]]) {
       // fired would join the click's gesture (which began elsewhere) instead of being a gesture of its own.
       await page.waitForTimeout(SETTLE_IDLE_MS + 150)
       await restingScrollY(page, `the page on tool ${i}`)
+      // Park the pointer on the page's left edge, outside every tool. The name click leaves it wherever
+      // that name sits, and a wheel turned over a tool's own scrolling list (the Font Gallery's) is left to
+      // that list by the smooth scroll layer, so the page would not move at all.
+      await page.mouse.move(2, Math.round(height / 2))
     }
     // One wheel gesture that carries the page to rest `short` px before tool i's spot (negative:
     // past it); returns where it rested, which must be where it was aimed.
@@ -213,6 +223,18 @@ for (const [width, height] of [[1440, 900], [390, 844]]) {
       const y = await wheelToRest(page, target - (await scrollNow(page)), `the page on its way to ${short}px short of tool ${i}`)
       expect(Math.abs(y - target), 'the wheel left the page where this test aimed it').toBeLessThan(4)
       return y
+    }
+    // The wheel gesture of a control: the same move as aim(), where the settle is allowed to run. The
+    // settle starts 150ms after the wheel stops and eases for 500ms, and on a slow machine the page can
+    // already be on its way, or on the spot, by the time it is measured at rest. So the page may rest
+    // anywhere from the aimed place to the spot, but nowhere else.
+    async function aimSettling(page, i, short) {
+      const spot = await spotY(page, i, wide)
+      const target = Math.round(spot - short)
+      const y = await wheelToRest(page, target - (await scrollNow(page)), `the page on its way to ${short}px short of tool ${i}`)
+      const between = (y - target) * (y - spot) <= 0
+      const near = Math.min(Math.abs(y - target), Math.abs(y - spot)) < 4
+      expect(between || near, 'the wheel left the page between where this test aimed it and the tool\'s spot').toBe(true)
     }
     async function stays(page, y, what) {
       await page.waitForTimeout(SETTLE_WINDOW_MS)
@@ -225,7 +247,7 @@ for (const [width, height] of [[1440, 900], [390, 844]]) {
 
     test('control: a scroll that ends within reach of another tool eases onto it', async ({ page }) => {
       await arrive(page, 0)
-      await aim(page, 1, 50)
+      await aimSettling(page, 1, 50)
       // Mutation: delete the settle effect in HomeTry.jsx -> the page stays 50px short.
       await settlesOnto(page, 1)
     })
@@ -271,25 +293,44 @@ for (const [width, height] of [[1440, 900], [390, 844]]) {
       })
     }
 
+    // Timing-bound: the hold after a name click is a 900 ms wall-clock timer (destTimer in
+    // HomeTry.jsx), so a slow runner can rarely see it lapse; a fake clock would make it exact.
     for (const withClick of [true, false]) {
       test(withClick
         ? 'a name click still on its way keeps the settle off'
         : 'control: the same scroll with no name click is settled', async ({ page }) => {
-        await arrive(page, 0)
         // Park 130px short of tool 1 (beyond reach, so nothing settles), then click its name and,
         // before the click's own scroll has landed, wheel to 60px short of it. (The click's tween adds up to
         // ~45px of its own before the wheel takes over, so 30 could carry the page across the spot, which
         // counts as the click having landed and lets the settle run.)
-        await aim(page, 1, 130)
-        // An in-page click: a pointer click would first scroll the page to bring the name into view.
-        if (withClick) await page.locator('#ht-n-1').evaluate((el) => el.click())
-        const target = Math.round((await spotY(page, 1, wide)) - 60)
-        const rested = await wheelToRest(page, target - (await scrollNow(page)), 'the page after the wheel')
-        // The name click's own smooth scroll can still be landing when the wheel rests; read the page
-        // only once it has not moved for 300ms, so `stays` compares against where it really stopped.
-        // Not for the control: there the settle itself moves the page inside that wait, and the
-        // wheel's own resting place is the position to check.
-        const at = withClick ? await unmoving(page, 300) : rested
+        //
+        // A name click holds the settle off for 900ms (destTimer in HomeTry.jsx). On a loaded machine the
+        // park, click and wheel can take longer than that, and then the click is no longer "on its way":
+        // the settle is right to run. So the click to wheel-rest time is measured, and the scenario is
+        // tried again until the wheel rested well inside the hold, or the test says the premise never held.
+        const CLICK_HOLD_MS = 900
+        // The hold is a wall-clock 900ms from the click, so the WHOLE reading (wheel, rest, and the stillness wait that
+        // finds where the name click's own scroll stopped) must finish inside it, with room to spare. It used to gate
+        // only the wheel's rest (650ms) and then wait 300ms more, which on a slow CI runner ran past the hold: the
+        // settle then (rightly) ate the page onto tool 1. Read inside the loop and retry until it all fit.
+        const READ_BY_MS = CLICK_HOLD_MS - 80
+        let rested
+        let at = 0
+        let took = Infinity
+        for (let attempt = 0; attempt < 5 && took > READ_BY_MS; attempt++) {
+          await arrive(page, 0)
+          await aim(page, 1, 130)
+          const clickedAt = await page.evaluate(() => performance.now())
+          // An in-page click: a pointer click would first scroll the page to bring the name into view.
+          if (withClick) await page.locator('#ht-n-1').evaluate((el) => el.click())
+          const target = Math.round((await spotY(page, 1, wide)) - 60)
+          rested = await wheelToRest(page, target - (await scrollNow(page)), 'the page after the wheel')
+          // Not for the control: there the settle itself moves the page inside that wait, and the wheel's own
+          // resting place is the position to check.
+          at = withClick ? await unmoving(page, 150) : rested
+          took = withClick ? (await page.evaluate(() => performance.now())) - clickedAt : 0
+        }
+        expect(took, 'the wheel and the reading both finished while the name click still held the settle off').toBeLessThan(READ_BY_MS)
         const off = Math.abs((await spotY(page, 1, wide)) - at)
         expect(off, withClick
           ? 'the page ended on tool 1\'s spot: the settle eased it there while a name click was on its way (the wheel aims 60px short)'
@@ -313,7 +354,7 @@ for (const [width, height] of [[1440, 900], [390, 844]]) {
 
     test('control: the first tool scrolled past its spot on the other side is settled', async ({ page }) => {
       await arrive(page, 1)
-      await aim(page, 0, -40)
+      await aimSettling(page, 0, -40)
       await settlesOnto(page, 0)
     })
 
@@ -326,7 +367,7 @@ for (const [width, height] of [[1440, 900], [390, 844]]) {
 
     test('control: the last tool reached from above and short of its spot is settled', async ({ page }) => {
       await arrive(page, 2)
-      await aim(page, 3, 40)
+      await aimSettling(page, 3, 40)
       await settlesOnto(page, 3)
     })
 

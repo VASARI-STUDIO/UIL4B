@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
 import { useSubscription } from '../contexts/SubscriptionContext'
@@ -8,20 +8,27 @@ import useExportGate from '../hooks/useExportGate'
 import ColorPickerPop from '../components/ColorPickerPop'
 import { LockedIconGroupCard } from '../components/library/LockedTease'
 import GalleryEndGate, { GateFadeCards, GateFadeRows } from '../components/library/GalleryEndGate'
-import { reportUpgradeGate } from '../contexts/ProModalContext'
+import { reportUpgradeGate, useProModal } from '../contexts/ProModalContext'
 import { GALLERY_GATE_COPY } from '../data/galleryGateCopy'
 import {
-  DEFAULT_GROUP_STROKE, GROUP_PREVIEW_COUNT, GROUP_STROKES, GROUP_STYLE_PACKS, ICON_GROUPS_ROUTE,
+  DEFAULT_GROUP_STROKE, GROUP_PREVIEW_COUNT, GROUP_STROKES, ICON_GROUPS_ROUTE,
   glyphRequestPlan, groupCount, groupNeeds, groupPacks, groupRoute, parseIconRef, withProIcons,
 } from '../data/iconGroups'
 import { useProLibrary } from '../hooks/useProLibrary'
 import ProLibraryStatus from '../components/library/ProLibraryStatus'
+import GroupSavePicker from '../components/library/GroupSavePicker'
 import { viewerTier } from '../data/iconPackTiers'
 import { creditRows, packCredit } from '../data/iconPackCredits'
 import { partsPresent } from '../utils/userHome'
 import { normalizeHex } from '../utils/colorFormats'
-import { glyphFor, loadGroupGlyphs } from '../utils/iconGroupGlyphs'
+import { glyphFor, loadGroupGlyphs, missingGlyphs } from '../utils/iconGroupGlyphs'
+import { groupStrokable } from '../utils/iconGroupCaps'
+import { COPY_LIMIT_PROMPT, bumpCopyCount, copyLimitReached } from '../utils/iconCopyAllowance'
+import { groupIconLabels, iconLabel } from '../utils/iconGroupLabel'
 import { groupFileNames, groupIconDataUri, groupIconSvg, groupSprite } from '../utils/iconGroupSvg'
+import { refsToPlan, searchGroupLibrary } from '../utils/iconGroupSearch'
+import { preloadIconLexicon } from '../utils/iconSearch'
+import { saveGroupIcons } from '../utils/customIcons'
 import '../styles/pages/icon-groups.css'
 
 const packNames = (g) => groupPacks(g).map((p) => packCredit(p)?.name || p).join(' · ')
@@ -38,8 +45,9 @@ function useGroupGlyphs(groups, tier, limit) {
   useEffect(() => {
     if (!plan.size) return undefined
     let live = true
+    // A glyph the service answered without is as missing as a refused batch: say so and let Try again ask for it.
     loadGroupGlyphs(glyphRequestPlan(groups, tier, { limit })).then((ok) => {
-      if (live) setState({ key, ready: true, failed: !ok })
+      if (live) setState({ key, ready: true, failed: !ok || missingGlyphs(plan) > 0 })
     })
     return () => { live = false }
   }, [groups, tier, limit, plan, key])
@@ -97,11 +105,11 @@ function GroupStandinGrid({ items }) {
   )
 }
 
-function GroupCard({ group, tier }) {
+function GroupCard({ group, tier, feature = false }) {
   const need = groupNeeds(group, tier)
   if (need) return <li><LockedIconGroupCard preview={{ id: group.id, label: group.label, slots: groupCount(group) }} /></li>
   return (
-    <li>
+    <li className={feature ? 'igp-feature' : undefined}>
       <Link className="igp-card" to={groupRoute(group.id)} aria-label={`${group.label}, ${groupCount(group)} icons`}>
         <span className="igp-card-preview" aria-hidden="true">
           {(group.icons || []).slice(0, GROUP_PREVIEW_COUNT).map((ref) => <Glyph key={ref} iconRef={ref} stroke={DEFAULT_GROUP_STROKE} />)}
@@ -158,21 +166,25 @@ function GroupIndex({ groups, tier, pro }) {
       {failed && <Refused onRetry={retry} />}
       <ProLibraryStatus library={pro} noun="icon groups" />
       <ul className="igp-cards" aria-label="Icon groups">
-        {groups.map((g) => <GroupCard key={g.id} group={g} tier={tier} />)}
+        {groups.map((g, i) => <GroupCard key={g.id} group={g} tier={tier} feature={i === 0} />)}
       </ul>
       <GroupIndexGate groups={groups} tier={tier} />
     </div>
   )
 }
 
-function Refused({ onRetry }) {
+function Refused({ onRetry, message = 'Couldn’t reach the icon service.' }) {
   return (
     <div className="ig-notice" role="status">
-      <span>Couldn’t reach the icon service.</span>
+      <span>{message}</span>
       <button type="button" className="lib-btn ig-notice-btn" onClick={onRetry}>Try again</button>
     </div>
   )
 }
+
+// What Export group says when it cannot hand over the zip.
+const EXPORT_GLYPHS_MISSING = 'Some icons didn’t load, so the group wasn’t exported.'
+const EXPORT_FAILED = 'Couldn’t build the zip file, so the group wasn’t exported.'
 
 function BackLink() {
   return (
@@ -200,35 +212,165 @@ function useProjectColours() {
   }, [design])
 }
 
-function GroupView({ group, tier, pro, onCopy }) {
+/* "Something missing?": search the whole library (the same /search the library's box asks, scoped to what
+   this viewer may browse) and add what is found to the open group, for this visit. Added icons ride along
+   in Export group and Save to project; the premade group itself is never changed. */
+function GroupFind({ id, tier, owned, added, onAdd, onRemove, onClear, onEscape }) {
+  const [q, setQ] = useState('')
+  const [answer, setAnswer] = useState({ q: '', refs: [], synonym: '', failed: false })
+  const [attempt, setAttempt] = useState(0)
+  const term = q.trim()
+  const asking = term.length >= 2
+  useEffect(() => {
+    if (!asking) return undefined
+    let live = true
+    const timer = setTimeout(() => {
+      searchGroupLibrary(term, tier)
+        .then(async ({ refs, synonym }) => {
+          await loadGroupGlyphs(refsToPlan(refs))
+          if (live) setAnswer({ q: term, refs, synonym, failed: false })
+        })
+        .catch(() => { if (live) setAnswer({ q: term, refs: [], synonym: '', failed: true }) })
+    }, 300)
+    return () => { live = false; clearTimeout(timer) }
+  }, [term, asking, tier, attempt])
+  const current = asking && answer.q === term ? answer : null
+  const shown = current ? current.refs.filter((ref) => !owned.has(ref) || added.includes(ref)) : []
+  return (
+    // Escape anywhere inside closes the disclosure and hands focus back to the button that opened it.
+    <section
+      className="igp-find"
+      id={id}
+      aria-label="Search the whole library"
+      onKeyDown={(e) => { if (e.key === 'Escape' && !e.defaultPrevented) { e.preventDefault(); onEscape?.() } }}
+    >
+      <label className="igp-find-label" htmlFor={`${id}-q`}>Search the whole library</label>
+      <input
+        id={`${id}-q`}
+        className="igp-find-input"
+        type="search"
+        value={q}
+        onChange={(e) => setQ(e.target.value)}
+        onFocus={preloadIconLexicon}
+        onKeyDown={(e) => { if (e.key === 'Enter') e.preventDefault() }}
+        placeholder="Try “cart” or “calendar”"
+        autoComplete="off"
+        spellCheck="false"
+      />
+      <div className="igp-find-status" aria-live="polite">
+        {!asking && <p className="igp-find-note">Type two letters or more. Icons you add are included when you export or save this group.</p>}
+        {asking && !current && <p className="igp-find-note">Searching…</p>}
+        {current?.failed && <Refused onRetry={() => { setAnswer({ q: '', refs: [], synonym: '', failed: false }); setAttempt((n) => n + 1) }} />}
+        {current && !current.failed && !shown.length && (
+          <p className="igp-find-note">
+            {current.refs.length ? 'Everything that matched is already in this group.' : `No icons match “${term}”.`}
+            {current.synonym && (
+              <>{' '}<button type="button" className="igp-find-try" onClick={() => setQ(current.synonym)}>Try “{current.synonym}”</button></>
+            )}
+          </p>
+        )}
+        {added.length > 0 && (
+          <p className="igp-find-note igp-find-added">
+            {added.length} added to this group.{' '}
+            <button type="button" className="igp-find-try" onClick={onClear}>Remove added icons</button>
+          </p>
+        )}
+      </div>
+      {shown.length > 0 && (
+        <div className="ig igp-grid igp-find-grid">
+          {shown.map((ref) => {
+            const { pack, name } = parseIconRef(ref)
+            const on = added.includes(ref)
+            return (
+              <button
+                key={ref}
+                type="button"
+                className="ic"
+                aria-pressed={on}
+                aria-label={`${on ? 'Remove' : 'Add'} ${name} (${packCredit(pack)?.name || pack})${on ? '' : ' to this group'}`}
+                onClick={() => (on ? onRemove(ref) : onAdd(ref))}
+              >
+                <Glyph iconRef={ref} color="" stroke={DEFAULT_GROUP_STROKE} />
+                <span className="igp-icon-name" title={iconLabel(name)}>{iconLabel(name)}</span>
+              </button>
+            )
+          })}
+        </div>
+      )}
+    </section>
+  )
+}
+
+function SaveGlyph() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M4 7a2 2 0 0 1 2-2h4l2 2h6a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z" />
+    </svg>
+  )
+}
+
+function FindGlyph() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <circle cx="11" cy="11" r="6.5" /><path d="M16 16l4.5 4.5" />
+    </svg>
+  )
+}
+
+function GroupView({ group, tier, pro, onCopy, extras, onExtras }) {
   const { requireLogin } = useLoginPrompt()
   const requireExportAccount = useExportGate()
+  const { user } = useAuth()
+  const { isPro, plan } = useSubscription()
+  const { openProModal } = useProModal()
   const need = groupNeeds(group, tier)
   const projectColours = useProjectColours()
   const [color, setColor] = useState(() => projectColours[0] || '')
   const [stroke, setStroke] = useState(DEFAULT_GROUP_STROKE)
   const [busy, setBusy] = useState(false)
-  const groups = useMemo(() => [group], [group])
+  const [findOpen, setFindOpen] = useState(false)
+  const findToggle = useRef(null)
+  const closeFind = useCallback(() => {
+    setFindOpen(false)
+    findToggle.current?.focus()
+  }, [])
+  const [picking, setPicking] = useState(false)
+  const [saveFailed, setSaveFailed] = useState(false)
+  const [exportProblem, setExportProblem] = useState('')
+  // The group as shown: its own icons, then the ones added from the library this visit.
+  const icons = useMemo(() => (group.icons ? [...group.icons, ...extras] : []), [group, extras])
+  const labelOf = useMemo(() => groupIconLabels(icons.map((ref) => parseIconRef(ref).name)), [icons])
+  const shownGroup = useMemo(() => (group.icons ? { ...group, icons } : group), [group, icons])
+  const groups = useMemo(() => [shownGroup], [shownGroup])
   const [ready, failed, retry] = useGroupGlyphs(groups, tier, Infinity)
-  const strokable = groupPacks(group).every((p) => p in GROUP_STYLE_PACKS)
-  const icons = useMemo(() => group.icons || [], [group])
+  // `ready` is in the list because glyphFor reads a cache that fills as batches land.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const strokable = useMemo(() => groupStrokable(icons, glyphFor), [icons, ready])
   const names = useMemo(() => groupFileNames(icons), [icons])
+  const owned = useMemo(() => new Set(icons), [icons])
+  const customLimit = plan?.limits?.['custom-icons'] ?? Infinity
 
-  const copyIcon = useCallback((ref) => {
+  // The free daily allowance is the Icon Library's: the same tally, checked before the copy so a
+  // capped press writes nothing and opens the upgrade prompt, and counted only once the copy landed.
+  const copyIcon = useCallback(async (ref) => {
     const glyph = glyphFor(ref)
-    if (glyph) onCopy?.(groupIconSvg(glyph, { color, stroke }))
-  }, [color, stroke, onCopy])
+    if (!glyph) return
+    if (copyLimitReached(isPro)) { openProModal({ gate: 'icon-copies', ...COPY_LIMIT_PROMPT }); return }
+    const ok = (await onCopy?.(groupIconSvg(glyph, { color, stroke }))) === true
+    if (ok && !isPro) bumpCopyCount()
+  }, [color, stroke, onCopy, isPro, openProModal])
 
   const exportGroup = async () => {
     if (need || busy) return
     if (!(await requireExportAccount('export this icon group'))) return
     setBusy(true)
+    setExportProblem('')
     try {
       if (icons.some((ref) => !glyphFor(ref))) {
-        await loadGroupGlyphs(glyphRequestPlan([group], tier))
+        await loadGroupGlyphs(glyphRequestPlan([shownGroup], tier))
       }
       const entries = icons.map((ref) => ({ ref, glyph: glyphFor(ref) }))
-      if (entries.some((e) => !e.glyph)) return
+      if (entries.some((e) => !e.glyph)) { setExportProblem(EXPORT_GLYPHS_MISSING); return }
       const { default: JSZip } = await import('jszip')
       const zip = new JSZip()
       const dir = zip.folder(`${group.id}-icons`)
@@ -236,7 +378,7 @@ function GroupView({ group, tier, pro, onCopy }) {
       dir.file(`${group.id}-sprite.svg`, groupSprite(entries, { color, stroke }))
       // Loaded here, not at the top: the Apache text is 11 KB and only an export needs it.
       const { licenceFileText } = await import('../data/iconLicenceTexts')
-      dir.file('LICENSES.txt', licenceFileText(groupPacks(group)))
+      dir.file('LICENSES.txt', licenceFileText(groupPacks(shownGroup)))
       const blob = await zip.generateAsync({ type: 'blob' })
       const url = URL.createObjectURL(blob)
       const a = document.createElement('a')
@@ -246,10 +388,34 @@ function GroupView({ group, tier, pro, onCopy }) {
       a.click()
       a.remove()
       setTimeout(() => URL.revokeObjectURL(url), 1000)
+    } catch {
+      setExportProblem(EXPORT_FAILED)
     } finally {
       setBusy(false)
     }
   }
+
+  // Saving needs an account (projects belong to one), so the ask comes here and not before.
+  const openSavePicker = async () => {
+    if (busy) return
+    if (!user && !(await requireLogin('save these icons'))) return
+    setBusy(true)
+    setSaveFailed(false)
+    try {
+      if (icons.some((ref) => !glyphFor(ref))) await loadGroupGlyphs(glyphRequestPlan([shownGroup], tier))
+      if (icons.some((ref) => !glyphFor(ref))) { setSaveFailed(true); return }
+      setPicking(true)
+    } finally {
+      setBusy(false)
+    }
+  }
+  // The per-project cap is read from the stored list inside saveGroupIcons, not from this page.
+  const saveIntoProject = (projectId) => {
+    const entries = icons.map((ref) => ({ ref, svg: groupIconSvg(glyphFor(ref), { color, stroke }) }))
+    return saveGroupIcons(entries, { projectId, isPro, limit: customLimit, color, stroke })
+  }
+  const addExtra = (ref) => onExtras((list) => (list.includes(ref) ? list : [...list, ref]))
+  const removeExtra = (ref) => onExtras((list) => list.filter((r) => r !== ref))
 
   const head = (
     <div className="igp-head">
@@ -321,6 +487,7 @@ function GroupView({ group, tier, pro, onCopy }) {
         />
         {strokable && (
           <div className="igp-stroke" role="group" aria-label="Stroke weight">
+            <span className="igp-label igp-stroke-lab" aria-hidden="true">Stroke, px</span>
             {GROUP_STROKES.map((w) => (
               <button
                 key={w}
@@ -347,7 +514,41 @@ function GroupView({ group, tier, pro, onCopy }) {
         </button>
       </div>
 
+      <div className="igp-actions">
+        <button type="button" className="lib-btn igp-act" onClick={openSavePicker} disabled={!ready} data-testid="group-save-project">
+          <SaveGlyph />
+          <span>Save to project</span>
+        </button>
+        <button
+          type="button"
+          className="lib-btn igp-act"
+          ref={findToggle}
+          aria-expanded={findOpen}
+          aria-controls="igp-find"
+          onClick={() => setFindOpen((open) => !open)}
+          data-testid="group-find-toggle"
+        >
+          <FindGlyph />
+          <span>Something missing?</span>
+        </button>
+      </div>
+
+      {findOpen && (
+        <GroupFind
+          id="igp-find"
+          tier={tier}
+          owned={owned}
+          added={extras}
+          onAdd={addExtra}
+          onRemove={removeExtra}
+          onClear={() => onExtras([])}
+          onEscape={closeFind}
+        />
+      )}
+
       {failed && <Refused onRetry={retry} />}
+      {saveFailed && <Refused onRetry={openSavePicker} />}
+      {exportProblem && <Refused message={exportProblem} onRetry={exportGroup} />}
 
       <div className="ig igp-grid" aria-busy={!ready}>
         {icons.map((ref) => {
@@ -355,11 +556,15 @@ function GroupView({ group, tier, pro, onCopy }) {
           return (
             <button key={ref} type="button" className="ic" aria-label={`Copy ${name} SVG`} onClick={() => copyIcon(ref)}>
               <Glyph iconRef={ref} color={color} stroke={stroke} />
-              <span>{name}</span>
+              <span className="igp-icon-name" title={iconLabel(name)}>{labelOf.get(name) ?? iconLabel(name)}</span>
             </button>
           )
         })}
       </div>
+
+      {picking && (
+        <GroupSavePicker count={icons.length} onSave={saveIntoProject} onClose={() => setPicking(false)} />
+      )}
     </div>
   )
 }
@@ -376,17 +581,26 @@ export default function IconGroups({ onCopy, onCredits }) {
   const groups = useMemo(() => withProIcons(pro.items), [pro.items])
   const param = params.get('group')
   const group = groups.find((g) => g.id === param) || null
-  // The licences of the sets in an open group, reported to the footer's notice.
-  // The index and a locked group show no glyphs to credit.
+  // Icons added from the library (GroupFind), per group, for this visit only.
+  const [extrasById, setExtrasById] = useState({})
+  const extras = (group && extrasById[group.id]) || NO_ROWS
+  const groupId = group?.id
+  const setExtras = useCallback((next) => {
+    setExtrasById((all) => ({ ...all, [groupId]: typeof next === 'function' ? next(all[groupId] || NO_ROWS) : next }))
+  }, [groupId])
+  // The licences of the sets in an open group, and of any icon added to it, reported to the footer's
+  // notice. The index and a locked group show no glyphs to credit.
   const rows = useMemo(
-    () => (group && !groupNeeds(group, tier) ? creditRows(groupPacks(group)) : NO_ROWS),
-    [group, tier],
+    () => (group && !groupNeeds(group, tier)
+      ? creditRows(groupPacks(group.icons ? { ...group, icons: [...group.icons, ...extras] } : group))
+      : NO_ROWS),
+    [group, tier, extras],
   )
   useEffect(() => { onCredits?.(rows) }, [onCredits, rows])
   return (
     <div className="igp-page">
       {group
-        ? <GroupView key={group.id} group={group} tier={tier} pro={pro} onCopy={onCopy} />
+        ? <GroupView key={group.id} group={group} tier={tier} pro={pro} onCopy={onCopy} extras={extras} onExtras={setExtras} />
         : <GroupIndex groups={groups} tier={tier} pro={pro} />}
     </div>
   )

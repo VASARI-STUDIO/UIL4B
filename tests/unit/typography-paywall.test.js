@@ -73,6 +73,7 @@ import { transformWithOxc } from 'vite'
 import { FREE_SAVE_LIMITS } from '../../src/config/plans.js'
 import { DEFAULT_DESIGN } from '../../src/data/designDefaults.js'
 import { projectSnapshot } from '../../src/utils/designPatch.js'
+import { createUnsentTracker } from '../../src/utils/unsentTracker.js'
 import * as projectSync from '../../src/utils/projectSync.js'
 import { countUnknownError } from '../../src/utils/projectCount.js'
 import { stripCss } from '../helpers/strip-comments.js'
@@ -260,6 +261,8 @@ function loadProjectContext({ user = ALICE, plan = FREE, saved = [], read = true
     DEFAULT_DESIGN,
     // The real snapshot/patch merge saveProject calls; pure, so it runs as-is.
     projectSnapshot,
+    // The real tracker (DOM-free); the provider makes one on its first render.
+    createUnsentTracker,
     countUnknownError,
   }
   if (live) {
@@ -278,6 +281,8 @@ function loadProjectContext({ user = ALICE, plan = FREE, saved = [], read = true
       reportSyncOk: () => { reports.ok += 1 },
       reportSyncNotice: (channel, message) => reports.notices.push({ channel, message }),
       onAccountApplied: () => () => {},
+      registerAccountFlush: () => () => {},
+      registerUnsentCheck: () => () => {},
       editKey: (design) => JSON.stringify(design),
       stampEdited() {}, markSession() {},
       SESSION_AUTH: 'auth',
@@ -419,7 +424,7 @@ test('3 · every export and copy action stays ungated', () => {
   // places is how the two drift apart.
   // The ledger states it on its "Same on both plans" row, so it is a claim about
   // both plans at once: Pro does not get more exports, Free does not get fewer.
-  assert.match(PLANS, /const SAME_ON_BOTH = `[^`]*Style guide exports in \$\{sameExportNames\(\)\}, as often as you like/,
+  assert.match(PLANS, /const SAME_ON_BOTH = `[^`]*One image format or code snippet from each tool, as often as you like/,
     'the page no longer states that the NUMBER of exports is unlimited on Free — '
     + 'that is the half of the export promise this test depends on')
 })

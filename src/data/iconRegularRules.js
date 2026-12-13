@@ -21,5 +21,13 @@ export const REGULAR_RULES = {
   glyphs: n => !/-(?:bold|duo|outline)$/.test(n),
   'lets-icons': n => !/-(?:light|fill|duotone(?:-line|-fill)?|fill-duotone)$/.test(n),
   mynaui: n => !/-solid$/.test(n),
+  // The line glyph is the Regular one. Majesticons bare names are solid and -line is the outline; Ionicons bare names are filled and -outline is the line (logo-* have one form).
+  majesticons: n => /-line$/.test(n),
+  mage: n => !/-fill$/.test(n),
+  'akar-icons': n => !/-fill$/.test(n),
+  'gravity-ui': n => !/-fill$/.test(n),
+  'ant-design': n => !/-(?:filled|twotone)$/.test(n),
+  tdesign: n => !/-filled$/.test(n),
+  ion: n => /-outline$/.test(n) || /^logo-/.test(n),
 }
 export const matchesRegular = (pack, name) => REGULAR_RULES[pack]?.(name) ?? true

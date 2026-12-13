@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
-<title>UI L4B | Design Toolkit</title>
+<title>Design Toolkit | UI L4B</title>
 <meta name="description" content="Free browser-based design toolkit. Colour palettes, type scales, font pairing, icon library, image conversion and video frames.">
 <!-- Browser chrome tint (Safari's toolbar, Android Chrome's status bar).
      TWO tags, because #343 made the dark theme reachable and one light value
@@ -17,11 +17,11 @@
      step with the critical theme block below — they are the same two grounds. -->
 <meta name="theme-color" content="#F5F5F2" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#060607" media="(prefers-color-scheme: dark)">
-<meta property="og:title" content="UI L4B | Design Toolkit">
+<meta property="og:title" content="Design Toolkit | UI L4B">
 <meta property="og:description" content="Free browser-based design toolkit. Colour palettes, type scales, font pairing, icon library, image conversion and video frames.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://uil4b.com">
-<meta property="og:site_name" content="UIL4B">
+<meta property="og:site_name" content="UI L4B">
 <meta property="og:image" content="https://uil4b.com/previews/og-image.png">
 <!-- Every og:image card this site serves is 1200x630 (asserted in tests/unit/share-cards.test.js;
      the 1200x600 X card is only ever a twitter:image, so these never describe it),
@@ -33,7 +33,7 @@
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="UI L4B logo on ivory">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="UI L4B | Design Toolkit">
+<meta name="twitter:title" content="Design Toolkit | UI L4B">
 <meta name="twitter:description" content="Free browser-based design toolkit. Colour palettes, type scales, font pairing, icon library, image conversion and video frames.">
 <meta name="twitter:image" content="https://uil4b.com/previews/x-card.png">
 <meta name="robots" content="index,follow">
@@ -142,8 +142,20 @@ html:not([data-hero-prepainted]) #boot-shell .hh-hero{display:none}
    accessibility tree because the guide's own stylesheet arrives with its route
    chunk, and React replaces the whole shell on mount. */
 .boot-shell-page{font-family:inherit}
-.boot-page{max-width:720px;margin:0 auto;padding:clamp(48px,10vh,96px) 0 48px}
-.boot-h1{margin:0 0 16px;font-size:clamp(28px,6vw,44px);font-weight:700;line-height:1.1;letter-spacing:-.02em;text-wrap:balance}
+/* The generic shell (routes with no prerendered body: /checkout, /projects,
+   /settings, 404): the nav, then a heading bar and two intro lines in the same
+   720px column and position as the real heading above, not three grey cards. */
+.boot-bar-h1{width:min(460px,80%);height:clamp(28px,6vw,44px);margin:0 0 20px;border-radius:12px}
+.boot-bar-line{width:min(560px,100%);height:16px;margin:0 0 10px;border-radius:999px}
+.boot-bar-short{width:min(380px,70%)}
+.boot-page{max-width:var(--boot-w,720px);margin:0 auto;padding:clamp(48px,10vh,96px) 0 48px}
+.boot-page--heading{padding-top:clamp(40px,7vh,72px)}
+.boot-page--heading .boot-h1{font-size:24px;letter-spacing:-.01em}
+.boot-page--heading .boot-intro{font-size:15px}
+.boot-page--label{padding-top:clamp(32px,6vh,56px)}
+.boot-page--label .boot-h1{font-size:15px;font-weight:600;letter-spacing:0;margin-bottom:8px}
+.boot-page--label .boot-intro{font-size:14px}
+.boot-h1{margin:0 0 16px;font-size:clamp(32px,6vw,56px);font-weight:700;line-height:1.1;letter-spacing:-.02em;text-wrap:balance}
 .boot-intro{margin:0;max-width:62ch;font-size:clamp(16px,2.4vw,18px);line-height:1.55;opacity:.8}
 .boot-prose{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 @media(max-width:640px){.boot-nav-lines{display:none}.boot-main{padding-top:88px}.boot-cards{grid-template-columns:1fr}.boot-card:nth-child(n+2){display:none}}
@@ -244,18 +256,17 @@ html[data-reduced-motion="true"] .boot-line::after,html[data-reduced-motion="tru
 <body>
 <div id="root">
   <div class="boot-shell" id="boot-shell">
-    <span class="boot-status" role="status" aria-live="polite">Loading UIL4B</span>
+    <span class="boot-status" role="status" aria-live="polite">Loading UI L4B</span>
     <div class="boot-decoration" aria-hidden="true">
     <div class="boot-nav">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1195.5 200" fill="currentColor" class="boot-mark" aria-hidden="true" focusable="false"><path d="M0 0H100V123.61A123.61 123.61 0 0 0 126.43 200H76.39A76.39 76.39 0 0 1 0 123.61Z"/><path d="M125 0H177.79A47.21 47.21 0 0 1 225 47.21V125H276.39A47.21 47.21 0 0 1 323.61 172.21V200H201.39A76.39 76.39 0 0 1 125 123.61Z"/><g fill-rule="evenodd"><path transform="translate(400 5)" d="M0 0H45V107A38 38 0 0 0 121 107V0H166V107A83 83 0 0 1 0 107Z"/><path transform="translate(580 5)" d="M0 0H45V190H0Z"/><path transform="translate(686 5)" d="M0 0H45V145H143V190H0Z"/><path transform="translate(841 5)" d="M101 0H153V109H171V151H153V190H108V151H0V105ZM108 49L55 109H108Z"/><path transform="translate(1026 5)" d="M0 0H107A47.5 47.5 0 0 1 107 95H122A47.5 47.5 0 0 1 122 190H0ZM45 40V65H100A12.5 12.5 0 0 0 100 40ZM45 125V150H110A12.5 12.5 0 0 0 110 125Z"/></g></svg>
       <span class="boot-nav-lines"><i class="boot-line"></i><i class="boot-line"></i><i class="boot-line"></i></span>
       <span class="boot-actions"><i class="boot-action"></i><i class="boot-action"></i></span>
     </div>
-    <div class="boot-main">
-      <i class="boot-copy boot-kicker"></i>
-      <i class="boot-copy boot-title"></i>
-      <i class="boot-copy boot-sub"></i>
-      <div class="boot-cards"><i class="boot-card"></i><i class="boot-card"></i><i class="boot-card"></i></div>
+    <div class="boot-page">
+      <i class="boot-copy boot-bar-h1"></i>
+      <i class="boot-copy boot-bar-line"></i>
+      <i class="boot-copy boot-bar-line boot-bar-short"></i>
     </div>
     </div>
   </div>

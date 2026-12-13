@@ -57,29 +57,46 @@ export const TEASE_PACKS = [
  *   icons      the built-in set, `{ n, c, p, d }` items (window.icons).
  *   shownNames names already on screen; the tease shows the NEXT icons.
  *   canSee     (prefix) => boolean, the viewer's own pack check.
+ *   isReal     optional (prefix, name) => boolean. The built-in set keeps some
+ *              names its Iconify pack has since renamed, so with this given the
+ *              icons the pack really lists come first, under the names the grid
+ *              uses. A renamed one fills a row only when the real ones run out,
+ *              so the tease stays two whole rows.
+ *   shownIds   optional `pack:name` ids already on screen, matched against the
+ *              Iconify prefix so one pack's name never hides another's.
  *
  * Round-robin across the packs in TEASE_PACKS, taking items in array order from
  * each, so every pack shows and the result is the same on every render.
  * Returns `{ key, d }` only: no name and no pack, which the tease never prints.
  * Fewer than `count` come back when the set runs out.
  */
-export function pickTeaseIcons({ icons, shownNames = [], count, canSee } = {}) {
+export function pickTeaseIcons({ icons, shownNames = [], shownIds = [], count, canSee, isReal } = {}) {
   if (!Array.isArray(icons) || !(count > 0) || typeof canSee !== 'function') return []
   const taken = new Set(shownNames)
+  const takenIds = new Set(shownIds)
   const queues = TEASE_PACKS
     .filter(([, prefix]) => canSee(prefix))
-    .map(([code]) => icons.filter((i) => i && i.p === code && i.d && !taken.has(i.n)))
+    .map(([code, prefix]) => icons
+      .filter((i) => i && i.p === code && i.d && !taken.has(i.n) && !takenIds.has(`${prefix}:${i.n}`))
+      .map((i) => ({ item: i, real: typeof isReal !== 'function' || isReal(prefix, i.n) })))
   const out = []
-  for (let round = 0; out.length < count; round++) {
-    let progressed = false
-    for (const queue of queues) {
-      if (out.length >= count) break
-      const item = queue[round]
-      if (!item) continue
-      out.push({ key: `${item.p}:${item.n}`, d: item.d })
-      progressed = true
+  const deal = (lists) => {
+    for (let round = 0; out.length < count; round++) {
+      let progressed = false
+      for (const list of lists) {
+        if (out.length >= count) break
+        const entry = list[round]
+        if (!entry) continue
+        out.push({ key: `${entry.item.p}:${entry.item.n}`, d: entry.item.d })
+        progressed = true
+      }
+      if (!progressed) break
     }
-    if (!progressed) break
+  }
+  deal(queues.map((q) => q.filter((e) => e.real)))
+  if (out.length < count) {
+    const used = new Set(out.map((c) => c.key))
+    deal(queues.map((q) => q.filter((e) => !used.has(`${e.item.p}:${e.item.n}`))))
   }
   return out
 }

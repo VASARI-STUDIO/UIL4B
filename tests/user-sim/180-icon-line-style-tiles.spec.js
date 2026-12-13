@@ -1,28 +1,22 @@
-// THE LINE STYLE IS THREE TILES, AND A PRO ONE CAN BE PREVIEWED BUT NOT TAKEN AWAY.
+// THE LINE STYLE IS THREE TILES, AND A PRO ONE OPENS THE PRO POPUP FOR A FREE VIEWER.
 //
 // Round, Sharp and Crisp are a radiogroup of tiles, each drawing the icon being edited in its own
 // ends and corners. Arrow keys steer through them. "Set ends and corners separately" opens two rows
 // of words; a mix no tile draws leaves every tile unselected and keeps the rows open. For a free or
-// signed-out viewer, pressing Sharp or Crisp opens no dialog and changes the stage, but Copy SVG becomes
-// Upgrade to Pro, the code Copy, Download SVG and Save to project dim (aria-disabled) with a reason, and nothing
-// reaches the clipboard. Pro viewers see no hint and export the style. (The swap itself is covered in
-// 181-icon-pro-preview-swap.spec.js.)
+// signed-out viewer, pressing Sharp, Crisp or a Pro pair changes nothing and opens the shared Pro
+// popup with that feature's heading (the popup is covered in 464-icon-pro-control-cta.spec.js);
+// Copy SVG and the rest stay live. Pro viewers see no hint and export the style.
 //
-// HOW TO SEE EACH FAIL (src/utils/iconLineStyle.js, src/utils/iconSize.js, src/pages/IconLibrary.jsx):
-//   isProLineStyle always returns false            -> "pressing Sharp ... turns off" and "a mix no tile draws"
-//   isProSetting ignores cap and join              -> the same two: the buttons stay on
+// HOW TO SEE EACH FAIL (src/utils/iconLineStyle.js, src/pages/IconLibrary.jsx):
+//   pickLineStyle drops its `!isPro && s.pro` guard -> "pressing Sharp opens the Sharp popup"
 //   drop `onKeyDown={steerRadios}` from the tiles  -> "arrow keys steer through the tiles"
-//   the preview line stops saying the style's name   -> "pressing Sharp ..." (the reason)
 //   LINE_STYLES crisp gets join 'miter'            -> "each tile draws its own style"
-//   `hidden={!splitShown}` becomes `hidden={!splitOpen}` -> "a mix no tile draws keeps the rows open"
+//   the `lineStyle` guard on the row's `.t` text is dropped -> "a mix no tile draws names itself on the row"
 //   the Pro hint shows for Pro viewers             -> "a Pro viewer sees no hint"
-//   src restored byte for byte                     -> all of them pass again.
 import { test, expect } from './base.js'
 import { go, signIn, watch } from './helpers.js'
 
 const PERSONA = 'someone choosing a line style for an icon'
-const SHARP_REASON = 'Sharp is a Pro line style. Preview it here; saving and export need Pro.'
-const MIX_REASON = 'Custom ends and corners are Pro. Preview them here; saving and export need Pro.'
 
 /** Open the customiser as a signed-in free viewer, a signed-out one, or Pro. */
 async function openAs(browser, plan) {
@@ -50,7 +44,7 @@ async function openAs(browser, plan) {
 const group = (page) => page.getByRole('radiogroup', { name: 'Line style' })
 const tile = (page, name) => group(page).getByRole('radio', { name: new RegExp(`^${name}`) })
 /** Copy SVG, then Upgrade to Pro: the one node, found by class because its name changes. */
-const primary = (page) => page.locator('.ied-pri')
+const primary = (page) => page.locator('.ied-pri.ied-pr')
 /** The ones that dim (aria-disabled) while a Pro setting is previewed. */
 const dimmable = (page) => ({
   'the code Copy': page.locator('#ied-code .ied-tn'),
@@ -60,7 +54,8 @@ const dimmable = (page) => ({
 })
 const reason = (page) => page.locator('#ied-preview-line')
 const stageCap = (page) => page.locator('.ied-ground').evaluate((el) => el.style.getPropertyValue('--ig-cap'))
-const toggle = (page) => page.getByRole('button', { name: 'Set ends and corners separately' })
+const toggle = (page) => page.getByRole('button', { name: /^Ends and corners/ })
+const pairCell = (page, name) => page.getByRole('radiogroup', { name: 'Ends across, corners down' }).getByRole('radio', { name })
 
 test('three tiles, Round selected, and each draws its own ends and corners at 40px', async ({ browser }) => {
   const { ctx, page } = await openAs(browser, null)
@@ -104,39 +99,30 @@ for (const [who, plan] of [['a signed-in free viewer', 'free'], ['a signed-out v
       await ctx.close()
     })
 
-    test('pressing Sharp previews it, opens no dialog, swaps Copy SVG for Upgrade to Pro and dims the rest, with a reason', async ({ browser }) => {
+    test('pressing Sharp opens the Sharp popup and changes nothing: Round stays, Copy SVG and the rest stay live', async ({ browser }) => {
       const { ctx, page } = await openAs(browser, plan)
       await expect(primary(page)).toHaveAccessibleName('Copy SVG', { timeout: 20_000 })
-      for (const [label, button] of Object.entries(dimmable(page))) await expect(button, `${label} is on before any Pro style`).toBeEnabled({ timeout: 20_000 })
-      await expect(reason(page), 'no reason before there is something to explain').toHaveText('')
-      const dialogs = await page.locator('[role="dialog"]').count()
+      await expect(reason(page), 'no reason line: nothing is previewed any more').toHaveCount(0)
 
       await tile(page, 'Sharp').click()
-      await expect(tile(page, 'Sharp')).toHaveAttribute('aria-checked', 'true')
-      expect(await stageCap(page), 'the stage shows square ends').toBe('square')
-      await expect(page.locator('[role="dialog"]'), 'a dialog opened').toHaveCount(dialogs)
-      await expect(reason(page)).toHaveText(SHARP_REASON)
-      await expect(primary(page)).toHaveAccessibleName('Upgrade to Pro')
+      await expect(page.getByRole('dialog', { name: 'The Sharp line style is Pro', exact: true })).toBeVisible()
+      await expect(tile(page, 'Round')).toHaveAttribute('aria-checked', 'true')
+      await expect(tile(page, 'Sharp')).toHaveAttribute('aria-checked', 'false')
+      expect(await stageCap(page), 'the stage did not change').toBe('round')
+      await expect(primary(page)).toHaveAccessibleName('Copy SVG')
       for (const [label, button] of Object.entries(dimmable(page))) {
-        await expect(button, `${label} is dimmed at a Pro style`).toHaveAttribute('aria-disabled', 'true')
-        await expect(button, `${label} stays focusable (aria-disabled, not disabled)`).not.toHaveAttribute('disabled', /.*/)
+        await expect(button, `${label} stays live`).toBeEnabled()
+        await expect(button, `${label} is not aria-disabled`).not.toHaveAttribute('aria-disabled', 'true')
       }
-
-      // force skips the actionability wait, so these reach the handlers if the buttons are only styled off.
-      for (const [, button] of Object.entries(dimmable(page))) await button.click({ force: true, timeout: 2_000 }).catch(() => {})
-      expect(await page.evaluate(() => window.__clipboardWrites), 'something was copied at a Pro style').toEqual([])
-      await expect(page.locator('[role="dialog"]'), 'a click on a dimmed button opened something').toHaveCount(dialogs)
       await ctx.close()
     })
 
-    test('going back to Round turns everything back on and the preview line says so', async ({ browser }) => {
+    test('after Crisp is refused, Copy SVG still writes the round file', async ({ browser }) => {
       const { ctx, page } = await openAs(browser, plan)
       await tile(page, 'Crisp').click()
-      await expect(primary(page)).toHaveAccessibleName('Upgrade to Pro')
-      await tile(page, 'Round').click()
-      for (const [label, button] of Object.entries(dimmable(page))) await expect(button, `${label} stays dimmed after Round`).toBeEnabled()
-      await expect(primary(page)).toHaveAccessibleName('Copy SVG')
-      await expect(reason(page)).toHaveText('Back to free settings. Copy, download and save are on.')
+      await expect(page.getByRole('dialog', { name: 'The Crisp line style is Pro', exact: true })).toBeVisible()
+      await page.keyboard.press('Escape')
+      await expect(page.getByRole('dialog', { name: 'The Crisp line style is Pro', exact: true })).toHaveCount(0)
       await primary(page).click()
       await expect.poll(() => page.evaluate(() => window.__clipboardWrites.length), { timeout: 10_000 }).toBeGreaterThan(0)
       const written = await page.evaluate(() => window.__clipboardWrites.at(-1))
@@ -145,32 +131,44 @@ for (const [who, plan] of [['a signed-in free viewer', 'free'], ['a signed-out v
       await ctx.close()
     })
 
-    test('a mix no tile draws leaves every tile unselected, keeps the rows open, and is Pro', async ({ browser }) => {
+    test('a Pro ends-and-corners pair opens the custom ends popup, and the rows stay as they were', async ({ browser }) => {
       const { ctx, page } = await openAs(browser, plan)
-      await expect(toggle(page)).toHaveAttribute('aria-expanded', 'false')
-      await expect(page.locator('#ied-line-split')).toBeHidden()
       await toggle(page).click()
       await expect(toggle(page)).toHaveAttribute('aria-expanded', 'true')
-
-      await page.getByRole('radiogroup', { name: 'Ends' }).getByRole('radio', { name: 'Square' }).click()
-      for (const name of ['Round', 'Sharp', 'Crisp']) await expect(tile(page, name), `${name} is selected at a mix`).toHaveAttribute('aria-checked', 'false')
-      await expect(reason(page)).toHaveText(MIX_REASON)
-      await expect(primary(page)).toHaveAccessibleName('Upgrade to Pro')
-      // The toggle is aria-disabled while the rows must stay open, so the actionability wait would never end: force the press.
-      await toggle(page).click({ force: true })
-      await expect(toggle(page), 'the rows closed while the pair matches no tile').toHaveAttribute('aria-expanded', 'true')
-
-      // Completing the pair lands on a tile, and the rows stay put under the pointer.
-      await page.getByRole('radiogroup', { name: 'Corners' }).getByRole('radio', { name: 'Mitre' }).click()
-      await expect(tile(page, 'Sharp')).toHaveAttribute('aria-checked', 'true')
-      await expect(toggle(page)).toHaveAttribute('aria-expanded', 'true')
+      await pairCell(page, 'Square ends, round corners, Pro').click()
+      await expect(page.getByRole('dialog', { name: 'Custom ends and corners are Pro', exact: true })).toBeVisible()
+      await expect(pairCell(page, 'Round ends, round corners')).toHaveAttribute('aria-checked', 'true')
+      await expect(tile(page, 'Round'), 'the pair did not change').toHaveAttribute('aria-checked', 'true')
+      await expect(primary(page)).toHaveAccessibleName('Copy SVG')
       await ctx.close()
     })
   })
 }
 
-test('arrow keys steer through the tiles, and focus stays in the group', async ({ browser }) => {
-  const { ctx, page } = await openAs(browser, null)
+test('for Pro, a mix no tile draws leaves every tile unselected, keeps the rows open, and completing the pair lands on a tile', async ({ browser }) => {
+  const { ctx, page } = await openAs(browser, 'pro')
+  await expect(toggle(page)).toHaveAttribute('aria-expanded', 'false')
+  await expect(page.locator('#ied-line-split')).toBeHidden()
+  await toggle(page).click()
+  await expect(toggle(page)).toHaveAttribute('aria-expanded', 'true')
+
+  await pairCell(page, 'Square ends, round corners').click()
+  for (const name of ['Round', 'Sharp', 'Crisp']) await expect(tile(page, name), `${name} is selected at a mix`).toHaveAttribute('aria-checked', 'false')
+  await expect(page.getByRole('dialog', { name: /is Pro$|are Pro$/ })).toHaveCount(0)
+  await expect(toggle(page), 'the row does not name the mix').toContainText('Square, round')
+
+  await pairCell(page, 'Square ends, mitre corners').click()
+  await expect(tile(page, 'Sharp')).toHaveAttribute('aria-checked', 'true')
+  await expect(toggle(page)).toHaveAttribute('aria-expanded', 'true')
+  await page.keyboard.press('Escape')
+  await expect(toggle(page), 'Escape did not close the grid').toHaveAttribute('aria-expanded', 'false')
+  await expect(toggle(page), 'focus did not return to the row').toBeFocused()
+  await expect(page.locator('.ied'), 'Escape closed the whole dialog').toBeVisible()
+  await ctx.close()
+})
+
+test('for Pro, arrow keys steer through the tiles, and focus stays in the group', async ({ browser }) => {
+  const { ctx, page } = await openAs(browser, 'pro')
   await tile(page, 'Round').focus()
   await page.keyboard.press('ArrowRight')
   await expect(tile(page, 'Sharp')).toBeFocused()
@@ -186,6 +184,18 @@ test('arrow keys steer through the tiles, and focus stays in the group', async (
   await ctx.close()
 })
 
+test('for Pro, End and Home jump to the last and first tile', async ({ browser }) => {
+  const { ctx, page } = await openAs(browser, 'pro')
+  await tile(page, 'Round').focus()
+  await page.keyboard.press('End')
+  await expect(tile(page, 'Crisp')).toBeFocused()
+  await expect(tile(page, 'Crisp')).toHaveAttribute('aria-checked', 'true')
+  await page.keyboard.press('Home')
+  await expect(tile(page, 'Round')).toBeFocused()
+  await expect(tile(page, 'Round')).toHaveAttribute('aria-checked', 'true')
+  await ctx.close()
+})
+
 test('a Pro viewer sees no hint, no reason, and exports the style', async ({ browser }) => {
   const { ctx, page } = await openAs(browser, 'pro')
   await expect(page.getByText('Sharp and Crisp are Pro', { exact: true }), 'a Pro viewer sees no hint').toHaveCount(0)
@@ -193,7 +203,7 @@ test('a Pro viewer sees no hint, no reason, and exports the style', async ({ bro
   await expect(page.locator('.ied-tile .ied-tag'), 'a Pro viewer sees no Pro tag on a tile').toHaveCount(0)
   await expect(tile(page, 'Sharp')).toHaveAccessibleName('Sharp')
   await tile(page, 'Sharp').click()
-  await expect(reason(page), 'a Pro viewer is told nothing').toHaveText('')
+  await expect(reason(page), 'a Pro viewer is told nothing').toHaveCount(0)
   await expect(primary(page)).toHaveAccessibleName('Copy SVG')
   for (const [label, button] of Object.entries(dimmable(page))) await expect(button, `${label} is dimmed for Pro`).toBeEnabled()
   await primary(page).click()

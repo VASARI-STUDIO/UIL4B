@@ -1,10 +1,6 @@
-// THE HOMEPAGE EXPORTS SECTION: CARD 2'S ROWS, ART AND COPY, THE EXPORT-THEMES
-// SWITCH BOTH WAYS, AND WHERE ITS COUNTS COME FROM.
+// THE HOMEPAGE EXPORTS SECTION: THEME ROWS, ART, COPY AND DERIVED COUNTS.
 //
-// Card 2 reads one switch (the `live` prop, which defaults to EXPORT_THEMES_LIVE).
-// Off, it shows what the export panel makes today. On, it shows the four exports
-// of a theme. Both branches are run here through the data functions, so the
-// switch flipping is a test input and not an edit to the config.
+// Card 2 reads the shared export-theme data.
 //
 // The counts and the prices are never typed in this section; they come from the
 // config. The source checks below read the section's files with their comments
@@ -14,9 +10,11 @@ import assert from 'node:assert/strict'
 import { assertStripperWorks, read, stripComments } from './helpers/source-text.js'
 import { exportCopy, exportRows, projectsLimit } from '../../src/components/home/homeExportsData.js'
 import { PROJECTS, artCaption } from '../../src/components/home/homeExportsKit.js'
-import { EXPORT_GROUPS, EXPORT_THEME_EXPORTS, isGroupPro } from '../../src/config/exportFormats.js'
+import { EXPORT_THEME_EXPORTS } from '../../src/config/exportFormats.js'
 import { THEME_FACTS, numberWord } from '../../src/config/planFacts.js'
 import { FREE_SAVE_LIMITS } from '../../src/config/plans.js'
+import { EXPORT_TYPES } from '../../src/config/dialogExport.js'
+import { } from '../../src/config/exportThemePicker.js'
 
 const FILES = {
   jsx: 'src/components/home/HomeExports.jsx',
@@ -34,45 +32,11 @@ test('the stripper still works, so the source reads below can be trusted', () =>
 
 // ── Card 2's rows ───────────────────────────────────────────────────────────
 
-test('with the themes live, card 2 has the exports a theme offers, in the config order and tiers', () => {
-  const rows = exportRows(true)
-  assert.deepEqual(rows.map((r) => r.id), ['brand-guidelines', 'brand-book', 'ui-kit'])
-  // An export carried inside another (the brand kit, in the brand book) has no row of its own.
-  assert.deepEqual(rows.map((r) => r.id).sort(), EXPORT_THEME_EXPORTS.filter((e) => !e.inside).map((e) => e.id).sort())
-  assert.match(rows.find((r) => r.id === 'brand-book').sub, /brand kit inside/, 'the brand book row no longer says the brand kit is inside it')
-  for (const row of rows) {
-    const exp = EXPORT_THEME_EXPORTS.find((e) => e.id === row.id)
-    assert.equal(row.name, exp.name, `${row.id} is not named as the config names it`)
-    if (exp.proOnly) assert.equal(row.tag, 'Pro', `${row.id} carries the wrong tier tag`)
-  }
-  // Each free export counts its own themes, from the theme data: the guidelines in the Free pair, the UI kit (for now) in Standards.
-  assert.equal(rows.find((r) => r.id === 'brand-guidelines').tag, THEME_FACTS.freeTag)
-  assert.equal(rows.find((r) => r.id === 'brand-guidelines').tag, `Free in ${THEME_FACTS.freeCount} themes`)
-  assert.equal(rows.find((r) => r.id === 'ui-kit').tag, 'Free in Standards')
-  assert.equal(rows.find((r) => r.id === 'brand-book').tag, 'Pro')
-})
 
-test('the guidelines row states the page count the config holds', () => {
-  const guidelines = EXPORT_THEME_EXPORTS.find((e) => e.id === 'brand-guidelines')
-  assert.ok(Number.isInteger(guidelines.guidelinesPages) && guidelines.guidelinesPages > 0)
-  assert.ok(
-    exportRows(true).find((r) => r.id === 'brand-guidelines').sub.startsWith(`${guidelines.guidelinesPages} pages`),
-    'the row does not show the page count from the config',
-  )
-})
 
-test('with the themes off, card 2 shows what the export panel makes today and never mentions a theme', () => {
-  const rows = exportRows(false)
-  assert.deepEqual(rows.map((r) => r.id), ['guidelines', 'book', 'kit'])
-  const group = (id) => EXPORT_GROUPS.find((g) => g.id === id)
-  for (const row of rows) {
-    assert.equal(row.name, group(row.id).name)
-    assert.equal(row.sub, group(row.id).desc)
-    assert.equal(row.tag, isGroupPro(row.id) ? 'Pro' : 'Free')
-    assert.doesNotMatch(`${row.name} ${row.sub} ${row.tag}`, /theme/i, `${row.id} talks about themes while they are off`)
-  }
-  assert.ok(!rows.some((r) => r.id === 'brand-kit'), 'the brand kit is not an export of the live panel')
-})
+
+
+
 
 // ── Card 2's art ────────────────────────────────────────────────────────────
 
@@ -80,48 +44,34 @@ test('with the themes off, card 2 shows what the export panel makes today and ne
 const OBJECTS = [...CODE.jsx.matchAll(/key: '(\w+)', art: '([\w-]+)', image: '([\w-]+)'/g)]
   .map(([, key, art, image]) => ({ key, art, image }))
 
-test('the art list was read from the component (five pictures)', () => {
-  assert.deepEqual(OBJECTS.map((o) => o.key), ['gb', 'gf', 'kt', 'bk', 'ui'])
+// The guidelines row brings forward the paged kit book (KitBook), not a picture in this list.
+const BOOK_ROW = 'brand-guidelines'
+
+test('the art list was read from the component (three pictures, the guidelines row is the kit book)', () => {
+  assert.deepEqual(OBJECTS.map((o) => o.key), ['kt', 'bk', 'ui'])
+  assert.match(CODE.jsx, /<KitBook\b/, 'the guidelines row has no picture and no kit book')
 })
 
-test('with the themes live every row brings a picture forward, and only the brand kit sheet drops out', () => {
-  const rowArts = new Set(exportRows(true).map((r) => r.art))
-  for (const art of rowArts) assert.ok(OBJECTS.some((o) => o.art === art), `row "${art}" has no picture`)
-  const dropped = OBJECTS.filter((o) => !rowArts.has(o.art)).map((o) => o.image)
-  assert.deepEqual(dropped, ['brandkit-palette'])
-})
 
-test('with the themes off every row still has a picture, and only the brand kit sheet drops out', () => {
-  const rowArts = new Set(exportRows(false).map((r) => r.art))
-  for (const art of rowArts) assert.ok(OBJECTS.some((o) => o.art === art), `row "${art}" has no picture`)
-  const dropped = OBJECTS.filter((o) => !rowArts.has(o.art)).map((o) => o.image)
-  assert.deepEqual(dropped, ['brandkit-palette'])
-})
 
-test('the caption names the Presentation theme only while the themes are live', () => {
-  assert.match(artCaption(true), /Presentation theme/)
-  assert.doesNotMatch(artCaption(false), /theme/i)
-  assert.match(artCaption(false), /sample brand/, 'the caption lost its sample-brand label')
+test('the caption names the brand guidelines kit and sample brand, and no theme', () => {
+  assert.match(artCaption(), /brand guidelines kit/)
+  assert.doesNotMatch(artCaption(), /theme/i)
+  assert.match(artCaption(), /sample brand/, 'the caption lost its sample-brand label')
 })
 
 // ── Card 2's copy and the footnote ──────────────────────────────────────────
 
-test('with the themes live the copy takes its counts from the theme facts', () => {
-  const { body, note } = exportCopy(true)
-  assert.ok(body.includes(`leave as ${THEME_FACTS.exportsPerThemeWord} exports`), body)
-  assert.ok(body.includes(`Choose from ${THEME_FACTS.countWord} themes`), body)
-  assert.equal(note, `${THEME_FACTS.freeThemesLine}.`)
+test('the copy names the kit file types and every visible kit, and counts no exports or themes', () => {
+  const { body } = exportCopy()
+  assert.match(body, /PNG pages/)
+  assert.match(body, /website/)
+  assert.match(body, /HTML/)
+  for (const kit of ['Toolbook', 'Foundry', 'Fieldwork', 'Daybook']) assert.ok(body.includes(kit), `the body does not name ${kit}`)
+  assert.doesNotMatch(body, /theme|three exports|twelve/i)
 })
 
-test('with the themes off the copy lists the panel exports and says nothing of themes', () => {
-  const { body, note } = exportCopy(false)
-  assert.doesNotMatch(`${body} ${note}`, /theme/i)
-  for (const row of exportRows(false)) {
-    const first = /^[A-Z]{2}/.test(row.name) ? row.name : row.name.charAt(0).toLowerCase() + row.name.slice(1)
-    assert.ok(body.includes(first), `the body does not name "${row.name}"`)
-  }
-  assert.match(note, /Pro\.$/)
-})
+
 
 // ── Card 3's pill ───────────────────────────────────────────────────────────
 
@@ -152,7 +102,7 @@ test('every line that depends on the export themes carries the marker comment', 
     ['jsx', 'const OBJECTS = ['],
     ['jsx', '<p>{copy.body}</p>'],
     ['jsx', '<p className="hx-note">{copy.note}</p>'],
-    ['jsx', '<p className="hx-cap">{artCaption(live)}</p>'],
+    ['jsx', '<p className="hx-cap">{artCaption()}</p>'],
   ]
   for (const [file, needle] of sites) {
     assert.ok(markedAbove(RAW[file], needle), `${FILES[file]}: "${needle}" lost its "${MARK}" comment`)
@@ -164,11 +114,10 @@ test('the marker check can fail: the same lines without the comment are caught',
   assert.equal(markedAbove(bare, '<p>{copy.body}</p>'), false)
 })
 
-test('the component reads card 2 through the live switch, not around it', () => {
-  assert.match(CODE.jsx, /exportRows\(live\)/)
-  assert.match(CODE.jsx, /exportCopy\(live\)/)
-  assert.match(CODE.jsx, /artCaption\(live\)/)
-  assert.match(CODE.jsx, /live = EXPORT_THEMES_LIVE/)
+test('the component reads card 2 from the shared theme data', () => {
+  assert.match(CODE.jsx, /exportRows\(\)/)
+  assert.match(CODE.jsx, /exportCopy\(\)/)
+  assert.match(CODE.jsx, /artCaption\(\)/)
 })
 
 // ── No typed count or price ─────────────────────────────────────────────────
@@ -191,10 +140,11 @@ test('no count or price is typed in the section: the strings carry none', () => 
   }
 })
 
-test('the counts come from the config files', () => {
-  assert.match(CODE.data, /from '\.\.\/\.\.\/config\/planFacts\.js'/)
-  assert.match(CODE.data, /from '\.\.\/\.\.\/config\/plans\.js'/)
-  assert.match(CODE.data, /FREE_SAVE_LIMITS\.projects/)
-  assert.match(CODE.data, /THEME_FACTS\.(?:exportsPerThemeWord|countWord|freeNote)/)
-  assert.match(CODE.data, /guidelinesPages/)
+
+
+test('the homepage export row names the files the four kits produce', () => {
+  const rows = exportRows()
+  assert.deepEqual(rows.map(r => r.id), ['brand-guidelines'])
+  assert.match(rows[0].sub, /PNG pages, a website or HTML/)
+  assert.equal(rows[0].tag, 'Free in Toolbook')
 })

@@ -224,7 +224,7 @@ function summary(ctx) {
   const object = solid(R, hungX(SW), hung(SH), SW, SH, R.panel, logo + txt(pad, ly, iw, 'disp', `font-size:${T.size}px;line-height:${T.line}px;color:${R.ink}`, line) + bar + faces + rl);
   const nC = ctx.colours.length;
   return page(ctx, 'summary', {
-    object, wall: { title: wallTitle(ctx, 'The brand on one page', 'On one page', 'Summary') }, foot: 'Made with UIL4B',
+    object, wall: { title: wallTitle(ctx, 'The brand on one page', 'On one page', 'Summary') }, foot: 'Made with UI L4B',
     label: {
       title: `${B.name} on one sheet`, detail: `${numberWord(nC)} colours, ${numberWord(2).toLowerCase()} typefaces and ${numberWord(rules.length).toLowerCase()} rules.`,
       paragraph: B.description || B.voice.boilerplate25, credit: seeAlso(ctx, 'palette', 'Colour'),

@@ -170,6 +170,11 @@ const WINDOW = 400
 // what we charge."
 const NOT_A_PLAN_PRICE = [
   {
+    file: 'src/pages/GradientGenerator.jsx',
+    context: /grd-booking-total|1 adult/,
+    why: 'Sample ticket total in a gradient preview scene (a made-up ferry booking), not a plan price.',
+  },
+  {
     file: 'src/utils/communityHandle.js',
     context: /\.replace\(\/\[\$5\]\/g, 's'\)|collapse repeated-character padding/,
     why: 'Regex syntax in the community-handle lookalike filter: "[$5]" is a character class '
@@ -210,6 +215,16 @@ const NOT_A_PLAN_PRICE = [
     why: 'Preview scenes draw invented shops and products (the Orra Workroom shop: "or 4 '
       + 'payments of $60", "free over $150", "express is $14"). Those are set '
       + 'dressing inside a picture of a palette, not tiers of UIL4B.',
+  },
+  {
+    // A second file-pattern entry: the Semantic Colour stage keeps its invented
+    // coffee subscription (orders, checkout) in `<Name>Scene.jsx` files. Scene files
+    // only, not the stage chrome or any other file under semantic/.
+    file: /^src\/components\/semantic\/scenes\/[A-Za-z]+Scene\.jsx$/,
+    context: /[\s\S]/,
+    why: 'The stage draws an invented coffee roaster\'s orders list and checkout '
+      + '("Ethiopia Guji, 500 g", "Billed today"). Those amounts are set dressing '
+      + 'inside a picture of status colours, not tiers of UIL4B.',
   },
   {
     file: 'src/components/typescale/KerbsidePage.jsx',

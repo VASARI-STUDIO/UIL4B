@@ -19,6 +19,10 @@ export default function LibrarySearch({
   value,
   onChange,
   onFocus,
+  // Keys typed in the field, and the field itself, for a surface with shortcuts of its own
+  // (Enter to search now, Escape to clear, `/` to focus). Both are optional.
+  onKeyDown,
+  inputRef,
   placeholder = 'Search…',
   label,
   className = '',
@@ -36,6 +40,8 @@ export default function LibrarySearch({
         spellCheck="false"
         onChange={(event) => onChange(event.target.value)}
         onFocus={onFocus}
+        onKeyDown={onKeyDown}
+        ref={inputRef}
       />
       {value && (
         <button

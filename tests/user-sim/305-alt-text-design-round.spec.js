@@ -59,7 +59,7 @@ for (const width of [390, 768, 1440]) {
       await stubAi(page)
       await go(page, '/create/alt-text')
 
-      const ex = await page.locator('.alt-example').evaluate((el) => {
+      const ex = await page.locator('.alt-example').first().evaluate((el) => {
         const q = (s) => el.querySelector(s).getBoundingClientRect()
         const cols = getComputedStyle(el).gridTemplateColumns.split(' ').length
         return { left: el.getBoundingClientRect().left, width: el.getBoundingClientRect().width, cols,

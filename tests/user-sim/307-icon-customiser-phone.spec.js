@@ -37,8 +37,8 @@ const SAMPLE = fs.readFileSync(path.join(FIXTURE_DIR, 'samples', 'stroke-line-24
 const CORS = { 'access-control-allow-origin': '*', [ICONIFY_STUB_HEADER]: '1' }
 const SIZES = [{ width: 390, height: 844 }, { width: 768, height: 1024 }, { width: 1440, height: 900 }]
 const touchAt = (width) => width <= 768
-// The wide dialog from 900px; below it the phone sheet.
-const wide = (size) => size.width >= 900
+// The wide dialog from 768px; below it the phone sheet.
+const wide = (size) => size.width >= 768
 
 /** Answer every glyph .svg of every pack with the stroked sample. */
 async function serveSample(page) {
@@ -94,7 +94,7 @@ async function openPopup(browser, { width, height, plan = null, pack = null }) {
   await cell.click()
   await expect(page.locator('.ied-ground')).toBeVisible({ timeout: 20_000 })
   // The rail draws the icon's own markup, so wait for it rather than for the frame.
-  await expect(page.locator('.ied-cell-s[data-s="16"] svg')).toBeVisible({ timeout: 20_000 })
+  await expect(page.locator('.ied-cell-s[data-s="16"]')).toBeVisible({ timeout: 20_000 })
   await expect(page.locator('.ied-colnote')).toBeVisible({ timeout: 20_000 })
   await settle(page)
   return { ctx, page }
@@ -219,13 +219,12 @@ test.describe('the Stroke caption', () => {
 
 test.describe('the Pro mark on the Custom cell', () => {
   for (const size of SIZES) {
-    // MUTATION: give `.ied-tag` `white-space:normal` and a 24px max width in the cell, or `.ied-cell-s--custom`
-    // a `width:40px` -> the mark wraps or hangs out of its cell.
-    test(`"Pro" sits inside the Custom cell on one line, ${size.width}`, async ({ browser }) => {
+    // MUTATION: give the Custom chip `width:40px` or `flex-wrap:wrap` -> the lock hangs out of its chip or the label wraps.
+    test(`the Pro lock sits inside the Custom chip on one line, ${size.width}`, async ({ browser }) => {
       const { ctx, page } = await openPopup(browser, size)
       const cell = page.getByRole('radiogroup', { name: 'Export size' }).getByRole('radio', { name: /^Custom(,|$)/ })
-      const mark = cell.locator('.ied-tag')
-      await expect(mark).toHaveText('Pro')
+      const mark = cell.locator('svg')
+      await expect(mark).toBeVisible()
       const [c, m] = [await box(cell), await box(mark)]
       expect(m.x, 'the mark hangs out of the cell on the left').toBeGreaterThanOrEqual(c.x - 0.5)
       expect(m.x + m.width, 'the mark hangs out of the cell on the right').toBeLessThanOrEqual(c.x + c.width + 0.5)

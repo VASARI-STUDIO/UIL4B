@@ -50,6 +50,7 @@ import { freeFormats, proOnlyFormats, unbuiltFormats } from '../src/config/expor
 import { cheapestPerMonth, formatMoney, resolvePlanLadder } from '../src/config/planLadder.js'
 import { CREATE_GROUPS, DISCOVER_GROUPS, createTools } from '../src/data/toolTree.js'
 import { LEARN_ARTICLES } from '../src/data/learnIndex.js'
+import { COMPARE_ROUTES } from './compare-copy.mjs'
 import { pageName } from '../src/data/routeMetaMap.js'
 import { PAGE_DESCRIPTIONS, PAGE_TITLES } from '../src/data/routeMetaGated.js'
 import { TOOL_ENTRIES } from '../src/data/toolIndex.js'
@@ -134,10 +135,11 @@ export function llmsRoutes() {
   }
 
   const learn = LEARN_ARTICLES.map((a) => mustBePrerendered(`/learn/${a.slug}`, 'the Learn section'))
+  const compare = COMPARE_ROUTES.map((r) => mustBePrerendered(r, 'the Compare section'))
 
   // Tools still in the workshop are not listed anywhere in this file: a page
   // the site hides from visitors is not advertised to a crawler either.
-  return { tools, learn, browse, more }
+  return { tools, learn, browse, more, compare }
 }
 
 /**
@@ -168,7 +170,7 @@ export function llmsClaims() {
 
 /** The whole file, LF line endings. */
 export function buildLlmsTxt() {
-  const { tools, learn, browse, more } = llmsRoutes()
+  const { tools, learn, browse, more, compare } = llmsRoutes()
   const claims = llmsClaims()
   const row = (route, suffix = '') => `- [${nameOf(route)}${suffix}](${canonicalUrl(route)}): ${descriptionOf(route)}`
 
@@ -185,6 +187,9 @@ export function buildLlmsTxt() {
     '',
     row('/learn'),
     ...learn.map((r) => row(r)),
+    '',
+    '## Compare',
+    ...compare.map((r) => row(r)),
     '',
     '## Browse',
     row('/discover'),

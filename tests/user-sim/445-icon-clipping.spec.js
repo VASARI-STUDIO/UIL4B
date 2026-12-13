@@ -13,7 +13,7 @@
 //   5. A filled shape in a mixed glyph never gets a stroke.
 //   6. A contact sheet of the extremes (thin and heavy, each end and corner, turned 0/45/90, flipped) is drawn
 //      from the exported SVGs and every one fits. See .claude/01_scratch/18_icon_notes/q219-contact-sheet.png.
-//   7. A filled icon keeps Stroke and Line style on screen, locked, with the reason.
+//   7. A filled icon has no Stroke control; Line style stays locked; the reason is said once.
 //
 // HOW TO SEE EACH FAIL (src/):
 //   iconBake.js strokeReach returns w / 2 (no cap or join factor)      -> 1, 4 (square and mitre reach out of the box)
@@ -60,7 +60,7 @@ async function open(page, { sampleName, pack = 'lucide' }) {
   await expect(page.locator('.ig .ic:not(.ig-skel)').first()).toBeVisible({ timeout: 20_000 })
   await page.locator('.ig .ic:not(.ig-skel)').first().click()
   await expect(page.locator('.ied-ground')).toBeVisible({ timeout: 20_000 })
-  await expect(page.locator('.ied-pri')).toBeEnabled({ timeout: 20_000 })
+  await expect(page.locator('.ied-pri.ied-pr')).toBeEnabled({ timeout: 20_000 })
   const disc = page.locator('#ied-sec-code .ied-disc')
   if ((await disc.getAttribute('aria-expanded')) !== 'true') await disc.click()
   await expect(page.locator('#ied-code code')).toContainText(/M2 21|M128 40/, { timeout: 20_000 })
@@ -126,7 +126,7 @@ async function setHeaviestSharp(page) {
 }
 
 async function copied(page) {
-  await page.locator('.ied-pri').click()
+  await page.locator('.ied-pri.ied-pr').click()
   await expect.poll(() => page.evaluate(() => navigator.clipboard.readText()), { timeout: 10_000 }).toMatch(/^<svg/)
   return page.evaluate(() => navigator.clipboard.readText())
 }
@@ -135,6 +135,7 @@ test.describe('stroke edits stay inside the file', () => {
   for (const mode of ['Relative', 'Fixed']) {
     test(`maximum stroke, square ends, mitred corners: copied SVG fits and matches the preview (${mode})`, async ({ page }) => {
       await open(page, { sampleName: 'mixed-tri-24' })
+      await page.locator('#ied-stroke [data-w="custom"]').click()
       await page.getByRole('radiogroup', { name: 'Stroke scaling' }).getByRole('radio', { name: mode }).click()
       await setHeaviestSharp(page)
       const svg = await copied(page)
@@ -223,16 +224,12 @@ test.describe('stroke edits stay inside the file', () => {
   })
 })
 
-test('a filled icon keeps Stroke and Line style on screen, locked, with the reason', async ({ page }) => {
+test('a filled icon has no Stroke control or Line style, and the reason is said once', async ({ page }) => {
   await open(page, { sampleName: 'fill-disc-256', pack: 'ph' })
-  const reason = 'This icon is filled, so it has no stroke to change.'
-  const width = heaviest(page)
-  await expect(width).toHaveAttribute('aria-disabled', 'true')
-  await expect(width).toHaveAttribute('aria-describedby', 'ied-stroke-note')
+  const reason = 'Phosphor draws its lines as shapes. Pick Light or Bold for a different weight.'
   await expect(page.locator('#ied-stroke-note')).toHaveText(reason)
-  await expect(page.locator('#ied-line-reason')).toHaveText(reason)
-  const tile = page.getByRole('radiogroup', { name: 'Line style' }).getByRole('radio').nth(1)
-  await expect(tile).toHaveAttribute('aria-disabled', 'true')
-  await tile.click({ force: true }) // aria-disabled: Playwright will not click it unforced
-  await expect(page.getByRole('radiogroup', { name: 'Line style' }).getByRole('radio').first(), 'a press changes nothing').toHaveAttribute('aria-checked', 'true')
+  await expect(page.getByText(reason), 'the reason is said once').toHaveCount(1)
+  await expect(heaviest(page), 'no stroke width control on a filled icon').toHaveCount(0)
+  await expect(page.getByRole('radiogroup', { name: 'Stroke scaling' })).toHaveCount(0)
+  await expect(page.getByRole('radiogroup', { name: 'Line style' }), 'Line style is absent, not dimmed').toHaveCount(0)
 })

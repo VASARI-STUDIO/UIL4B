@@ -130,15 +130,24 @@ test.describe('the preview on a phone', () => {
     await expect(sheet.getByRole('group', { name: 'State' }).getByRole('option', { name: 'Limits', exact: true })).toHaveAttribute('aria-selected', 'true')
   })
 
-  test('a Pro scene shows the lock, its note and Unlock for a free account', async ({ page }) => {
+  test('a Pro scene pressed by a free account opens the Pro prompt and the stage keeps its scene', async ({ page }) => {
     const dialog = await open(page, null)
+    const name = dialog.locator('.pvd-scenes-name')
+    const shown = await name.innerText()
     const sheet = await openScenes(dialog)
+    await expect(sheet.getByRole('option', { name: /^Spending card/ }), 'marked Pro in the sheet').toContainText(/Pro$/)
     await sheet.getByRole('option', { name: /^Spending card/ }).tap()
-    await sheet.getByRole('button', { name: 'Close previews' }).tap()
-    await expect(sheet).toHaveCount(0)
-    await expect(dialog.getByText('Spending card is a Pro preview')).toBeVisible()
-    await expect(dialog.getByText('Your colours show once this preview is unlocked.')).toBeVisible()
-    await expect(dialog.getByRole('button', { name: 'Unlock preview' })).toBeVisible()
+    const prompt = page.getByRole('dialog', { name: /Preview spending card/i })
+    await expect(prompt).toBeVisible()
+    await expect(prompt.getByRole('link', { name: /See all plans/i }).first()).toHaveAttribute('href', '/plans')
+    await prompt.getByRole('button', { name: 'Close', exact: true }).tap()
+    await expect(prompt).toHaveCount(0)
+    const sheetAgain = dialog.getByRole('dialog', { name: 'Previews' })
+    if (await sheetAgain.count()) await sheetAgain.getByRole('button', { name: 'Close previews' }).tap()
+    await expect(name, 'the scene on screen is unchanged').toHaveText(shown)
+    await expect(dialog.locator('.pvs[data-preview-scene="Spending card"]'), 'the Pro scene never mounts').toHaveCount(0)
+    await expect(dialog.getByText('Spending card is a Pro preview')).toHaveCount(0)
+    await expect(dialog.getByRole('button', { name: 'Unlock preview' })).toHaveCount(0)
   })
 
   test('nothing scrolls sideways', async ({ page }) => {

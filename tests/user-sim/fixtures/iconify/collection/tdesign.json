@@ -1,0 +1,27 @@
+{
+  "prefix": "tdesign",
+  "total": 20,
+  "title": "TDesign Icons",
+  "uncategorized": [
+    "home",
+    "home-filled",
+    "heart",
+    "heart-filled",
+    "star",
+    "star-filled",
+    "search",
+    "notification",
+    "notification-filled",
+    "calendar",
+    "check",
+    "add",
+    "user",
+    "mail",
+    "download",
+    "edit",
+    "ability-open",
+    "abstract",
+    "accessibility",
+    "activity"
+  ]
+}

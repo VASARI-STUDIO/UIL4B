@@ -29,7 +29,7 @@ async function walk(page) {
   await go(page, '/create/palette')
   if (!(await rail(page).count())) {
     await page.getByRole('button', { name: 'Create', exact: true }).click()
-    await page.locator('.pnav-editorial-cta').click()
+    await page.locator('#pnav-mega .mx-foot button').click()
   }
   await expect(rail(page)).toBeVisible()
   await expect(page.locator('.plb-col')).toHaveCount(5)
@@ -50,7 +50,7 @@ async function walk(page) {
   // The walkthrough ends on the export page with the export popup open; closing
   // it leaves the page, whose "Open project" opens the project itself.
   await expect(page).toHaveURL(/\/projects\/[^/]+\/export$/)
-  await page.getByRole('button', { name: 'Close export' }).click()
+  await page.getByRole('dialog', { name: 'Export your brand' }).getByRole('button', { name: 'Close', exact: true }).click()
   await page.getByRole('link', { name: 'Open project' }).click()
   await expect(page).toHaveURL(/\/projects\/[^/]+$/)
   return board

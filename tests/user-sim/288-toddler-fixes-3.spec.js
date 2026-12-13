@@ -234,7 +234,7 @@ test.describe('/discover/prompts: parked behind the admin check', () => {
       if (who !== 'signed out') await signIn(page, { plan: who })
       await go(page, '/discover/prompts')
       await expect(page.getByRole('heading', { level: 1, name: NOT_FOUND })).toBeVisible()
-      await expect(page).toHaveTitle('UI L4B | Page not found')
+      await expect(page).toHaveTitle('Page not found | UI L4B')
       expect(pathOf(page), 'the address was not changed').toBe('/discover/prompts')
     })
   }

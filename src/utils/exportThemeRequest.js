@@ -15,7 +15,7 @@
 import { EXPORT_DOCUMENT_URL, documentDesign } from './exportDocument.js'
 
 export const ERROR_LINES = Object.freeze({
-  'signed-out': 'You’re signed out. Sign in again, then export.',
+  'signed-out': 'You’re signed out. Log in again, then export.',
   unknown: 'That theme or file isn’t available. Pick another and try again.',
   'invalid-project': 'This project can’t be exported yet. Check its colours and fonts, then try again.',
   'pro-required': 'We couldn’t find a Pro plan on this account, so this file wasn’t made.',
@@ -24,12 +24,12 @@ export const ERROR_LINES = Object.freeze({
   // 422s: trying again gives the same answer, so these lines say what to change instead.
   'low-contrast': 'Some text in this theme would be too hard to read in these colours. Change a colour or pick another theme.',
   'font-missing': 'This theme couldn’t load one of the project’s fonts. Pick another font or theme.',
-  'build-failed': 'That file didn’t build. Try again.',
+  'build-failed': 'That file didn’t build.',
   network: 'The file couldn’t be made. Check your connection and try again.',
 })
 
 const CODE_STATUS = Object.freeze({
-  unknown_theme: 'unknown', unknown_row: 'unknown', unknown_format: 'unknown', invalid_project: 'invalid-project',
+  unknown_theme: 'unknown', unknown_row: 'unknown', unknown_format: 'unknown', unknown_page: 'unknown', invalid_project: 'invalid-project',
   pro_required: 'pro-required', design_too_large: 'too-large', rate_limited: 'rate-limited', build_failed: 'build-failed',
   auth_required: 'signed-out', contrast: 'low-contrast', font_missing: 'font-missing',
 })
@@ -53,14 +53,14 @@ export function fileNameFrom(header, ext) {
 }
 export const zipNameFrom = (header) => fileNameFrom(header, 'zip')
 
-export async function requestThemeExport({ theme, row, format, design, projectName }, { loadAuth, fetchImpl } = {}) {
+export async function requestThemeExport({ theme, row, format, design, projectName, page },{ loadAuth, fetchImpl } = {}) {
   try {
     const sdk = await loadAuth?.()
     const user = sdk?.auth?.currentUser
     const token = user ? await user.getIdToken() : null
     if (!token) return fail('signed-out')
     const doFetch = fetchImpl || globalThis.fetch
-    const payload = JSON.stringify({ theme, row, format, projectName, design: documentDesign(design) })
+    const payload = JSON.stringify({ theme, row, format, projectName, ...(page === undefined ? {} : { page }), design: documentDesign(design) })
     const ask = (idToken) => doFetch(EXPORT_DOCUMENT_URL, {
       method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${idToken}` }, body: payload,
     })

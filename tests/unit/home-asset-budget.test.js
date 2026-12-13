@@ -142,7 +142,7 @@ after(() => fs.rmSync(outDir, { recursive: true, force: true }))
 async function buildOnce() {
   if (built) return built
   const { build: viteBuild } = await import('vite')
-  await viteBuild({ root: ROOT, logLevel: 'silent', build: { outDir, emptyOutDir: true } })
+  await viteBuild({ root: ROOT, configLoader: 'runner', logLevel: 'silent', build: { outDir, emptyOutDir: true } })
   const assets = path.join(outDir, 'assets')
   const files = fs.readdirSync(assets)
   built = { assets, files }
@@ -237,7 +237,7 @@ test('the deferred stylesheets exist, are substantial, and are imported by lazy 
   // The default floor guards a family being emptied back into global.css. A
   // sheet that is small on purpose (one component's own rules, not a page
   // family) names its own, still real, floor here instead of lowering everyone's.
-  const FLOOR = { 'save-share-menu.css': 2000, 'font-uses.css': 1500, 'colour-picker.css': 1200 }
+  const FLOOR = { 'save-share-menu.css': 2000, 'font-uses.css': 1500, 'colour-picker.css': 1200, 'learn-faq.css': 800, 'tool-about.css': 1000 }
   for (const sheet of sheets) {
     const bytes = fs.statSync(path.join(dir, sheet)).size
     const floor = FLOOR[sheet] ?? 5000

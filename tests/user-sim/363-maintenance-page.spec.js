@@ -5,7 +5,7 @@
 // says nothing about time or about anyone's work, keeps itself out of search
 // results, and offers "Check again": a GET of the site's own root whose entry
 // script is compared with this page's. A different entry script is a new deploy:
-// the horizon turns to colour, the page says UIL4B is reachable again and
+// the horizon turns to colour, the page says UI L4B is reachable again and
 // reloads into it. The same script (the maintenance build still being served), a
 // non-OK answer or no answer at all says it is still unavailable and leaves the
 // button for another try. While the check runs the button is aria-disabled and
@@ -30,7 +30,7 @@ import { test, expect } from './base.js'
 import { go, watch } from './helpers.js'
 
 const KEY = 'uil4b-maintenance'
-const TITLE = 'UIL4B is unavailable'
+const TITLE = 'UI L4B is unavailable'
 const NEW_ENTRY = '/assets/index-redeployed.js'
 
 /**
@@ -88,7 +88,7 @@ for (const [label, size] of [['1440', { width: 1440, height: 900 }], ['390', { w
       await expect(heading(page)).toBeVisible()
       await expect(heading(page), 'a screen reader should start at the problem').toBeFocused()
       await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1)
-      await expect(page).toHaveTitle('UI L4B | Unavailable')
+      await expect(page).toHaveTitle('Unavailable | UI L4B')
       await expect(page.getByText('Nothing needs doing on your side.')).toBeVisible()
       await expect(checkAgain(page)).toBeEnabled()
       await expect(checkAgain(page)).not.toHaveAttribute('aria-busy', /.*/)
@@ -103,7 +103,7 @@ for (const [label, size] of [['1440', { width: 1440, height: 900 }], ['390', { w
       await expect(page.getByRole('img', { name: 'UI L4B' }), 'the logo is still there').toBeVisible()
       await expect(page.getByRole('contentinfo')).toHaveCount(0)
       await expect(page.getByRole('navigation')).toHaveCount(0)
-      await expect(page.locator('.pnav, .app-footer')).toHaveCount(0)
+      await expect(page.locator('.pnav, .sp-footer')).toHaveCount(0)
 
       // Nothing on the page promises a time or speaks for anyone's work.
       const text = await page.getByRole('main').innerText()
@@ -205,14 +205,14 @@ for (const [label, size] of [['1440', { width: 1440, height: 900 }], ['390', { w
 
       const reloaded = page.waitForEvent('domcontentloaded')
       await checkAgain(page).click()
-      await expect(status(page)).toHaveText('UIL4B is reachable again')
+      await expect(status(page)).toHaveText('UI L4B is reachable again')
       await expect(page.locator('.ed-ground.ed-calm:not(.ed-drain)'), 'the horizon turns to colour on a new deploy').toHaveCount(1)
       expect(asked.count).toBe(1)
 
       await reloaded
       await expect(heading(page), 'the app should replace the maintenance page').toHaveCount(0)
       await expect(page).toHaveURL(/\/plans$/)
-      await expect(page).not.toHaveTitle('UI L4B | Unavailable')
+      await expect(page).not.toHaveTitle('Unavailable | UI L4B')
       await expect(page.getByRole('heading', { level: 1, name: /less than 1 coffee per month/ })).toBeVisible()
     })
 

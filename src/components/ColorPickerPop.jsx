@@ -11,6 +11,7 @@ import { addRecentColor, getRecentColors } from '../utils/recentColors'
 import { useProject } from '../contexts/ProjectContext'
 import { lockScroll } from '../utils/scrollLock'
 import '../styles/deferred/colour-picker.css'
+import { useCloseOnBack } from '../hooks/useCloseOnBack'
 
 // ── ColorPickerPop ────────────────────────────────────────────────────────────
 // THE colour input for this app. Not "a shared component available to surfaces
@@ -175,9 +176,10 @@ const copyKeyName = () => (
 // the notation sheet switches at) rather than a popover hung off its trigger.
 const SHEET_QUERY = '(max-width: 767px)'
 
+// A restrained set: the app's neutral ramp, then a few muted hues.
 const DEFAULT_SWATCHES = [
-  '#18181b', '#f4f4f5', '#ef4444', '#f59e0b', '#22c55e',
-  '#0ea5e9', '#6366f1', '#a855f7', '#ec4899', '#78716c',
+  '#0f0f10', '#50504a', '#8c897e', '#dad8cf', '#f2f1ec',
+  '#b3261e', '#c2570c', '#ca8a04', '#16a34a', '#7a4bc2',
 ]
 
 export default function ColorPickerPop({
@@ -278,6 +280,8 @@ export default function ColorPickerPop({
   // put on purpose, so it is exempt.
   const phone = useMediaQuery(SHEET_QUERY)
   const sheet = portal && phone
+  // At phone width an open picker owns one history entry, so Back closes it instead of leaving the page.
+  useCloseOnBack(open && phone, close)
   const scrimRef = useRef(null)
   const { triggerRef, popRef } = usePopover(open, close, {
     initialFocus: '.cpk-pad', portalled: portal, closeWhenAnchorLeaves: portal && !sheet, rovingTab: true, openAtTop: true,
@@ -575,6 +579,7 @@ export default function ColorPickerPop({
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-disabled={disabled}
+        data-pop-open={open ? '' : undefined}
         {...triggerProps}
         onClick={() => {
           // Stay a real (not natively disabled) button when locked so a click

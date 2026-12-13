@@ -11,6 +11,7 @@ export const STATIC_ROUTES = [
   '/community', '/feedback', '/privacy', '/terms', '/credits', '/info', '/seo',
   '/discover', '/discover/palettes', '/discover/gradients', '/discover/buttons',
   '/learn', '/learn/help', '/learn/principles',
+  '/compare/coolors', '/compare/guideit', // d6cce201a: the two comparison pages
 ]
 
 const CREATE_ROUTES = CREATE_GROUPS.flatMap((group) => (

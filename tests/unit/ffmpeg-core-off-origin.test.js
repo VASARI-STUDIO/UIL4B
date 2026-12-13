@@ -176,7 +176,13 @@ test('dist/assets stays within a few MB, not tens', { skip }, () => {
   // project-v3.css, the community hub and its share dialogs, and the larger
   // Settings and Learn article styles. No single file is most of it, and the
   // ffmpeg regression (tens of MB) is still far above the new figure.
-  const CEILING = 9_000_000
+  //
+  // Moved from 9,000,000 on 2026-12-12. Main measured 8,877,077 bytes; stage 1
+  // measures 8,973,395 (about +96 KB): the mega menu (MenuIndex, now loaded on
+  // first intent, plus the PillNav CSS), WorkspaceContext, the tool About and
+  // FAQ blocks, the /compare pages, the Learn FAQ and the batch 2 tool
+  // redesigns. The ffmpeg regression (tens of MB) is still far above this.
+  const CEILING = 9_500_000
   const biggest = [...assets].sort((a, b) => b.bytes - a.bytes).slice(0, 5)
   assert.ok(total <= CEILING,
     `dist/assets is ${total} bytes, over the ${CEILING}-byte ceiling. Largest five:\n  `

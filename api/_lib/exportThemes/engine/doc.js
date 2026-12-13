@@ -16,6 +16,8 @@ export const allFaces = (ctx, theme) => [...ctx.faces, ...chromeFaces(theme)];
 export function fontFiles(ctx, theme) {
   const files = {};
   for (const f of allFaces(ctx, theme)) files[`assets/fonts/${f.stem}.woff2`] = ctx.loaders.fontFile(f.stem, 'woff2');
+  // a licence the theme's own faces must travel with (meta.fontLicences: file names in fonts/), beside the fonts it covers
+  for (const name of theme.meta.fontLicences || []) files[`assets/fonts/${name}`] = ctx.loaders.fontLicence(name);
   return files;
 }
 
@@ -49,7 +51,7 @@ export function pageDoc(ctx, theme, { title, pages, size, stack = false, screen 
 <head><meta charset="utf-8"><meta name="viewport" content="${screen ? 'width=device-width, initial-scale=1' : `width=${size.w}`}"><title>${esc(title)}</title>
 <style>
 ${faces}
-${frameCss(size, ctx.roles.light.sunken, ctx.kind === 'guide' ? {} : pageSizeMap(theme.meta))}
+${frameCss(size, ctx.roles.light.sunken, ctx.kind === 'guide' ? {} : ctx.pageSizes || pageSizeMap(theme.meta))}
 ${theme.css(ctx)}${ctx.kind === 'guide' && theme.guideCss ? '\n' + theme.guideCss(ctx) : ''}${screen ? '\n' + screenCss(ctx) : ''}
 </style></head>
 <body${stack ? ' class="stack"' : ''}>

@@ -58,3 +58,16 @@ export function iconToSvg(icon) {
     ? `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="${icon.d}"/></svg>`
     : `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${icon.d}"/></svg>`
 }
+
+// Put a list back as it was (the undo of a clear), keeping anything copied since in front.
+export function restoreRecentIcons(before) {
+  if (!Array.isArray(before) || !before.length) return
+  try {
+    const now = getRecentIcons()
+    const have = new Set(now.map(i => i.key))
+    const next = [...now, ...before.filter(i => !have.has(i.key))].slice(0, MAX)
+    localStorage.setItem(KEY, JSON.stringify(next))
+  } catch {
+    /* ignore quota / serialisation errors */
+  }
+}

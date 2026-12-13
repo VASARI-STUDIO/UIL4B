@@ -22,7 +22,7 @@
 // Every amount and trial length comes from the plan ladder, never typed here.
 //
 // The session request only fires in a build that carries a Stripe publishable
-// key: without one the page shows "Payments aren't configured" and never
+// key: without one the page shows "Checkout isn't available" and never
 // starts the embed. Every signed-in test installs a stand-in `window.Stripe`
 // and answers /api/create-checkout itself, so nothing reaches Stripe; the two
 // session tests skip in a keyless build.
@@ -252,7 +252,7 @@ test.describe('changing billing period at checkout', () => {
     const intervals = await answerSessions(page, { hold: 'yearly', until: held })
     await stubStripe(page)
     await openCheckout(page, 'yearly', { ownStubs: true })
-    const notConfigured = page.locator('.ck-fp', { hasText: /Payments aren.t configured/ })
+    const notConfigured = page.locator('.ck-fp', { hasText: /Checkout isn.t available/ })
     await expect.poll(async () => intervals.length > 0 || await notConfigured.isVisible()).toBe(true)
     test.skip(await notConfigured.isVisible(), 'this build carries no Stripe publishable key, so the embed never asks for a session')
     expect(intervals).toEqual(['yearly'])
@@ -274,7 +274,7 @@ test.describe('changing billing period at checkout', () => {
     const intervals = await answerSessions(page, { hold: 'yearly', until: held, failHeld: true })
     await stubStripe(page)
     await openCheckout(page, 'yearly', { ownStubs: true })
-    const notConfigured = page.locator('.ck-fp', { hasText: /Payments aren.t configured/ })
+    const notConfigured = page.locator('.ck-fp', { hasText: /Checkout isn.t available/ })
     await expect.poll(async () => intervals.length > 0 || await notConfigured.isVisible()).toBe(true)
     test.skip(await notConfigured.isVisible(), 'this build carries no Stripe publishable key, so the embed never asks for a session')
 
@@ -372,7 +372,7 @@ test.describe('changing billing period at checkout', () => {
     const intervals = await answerSessions(page, { hold: 'yearly', until: new Promise(() => {}) })
     await stubStripe(page)
     await openCheckout(page, 'yearly', { ownStubs: true })
-    const notConfigured = page.locator('.ck-fp', { hasText: /Payments aren.t configured/ })
+    const notConfigured = page.locator('.ck-fp', { hasText: /Checkout isn.t available/ })
     await expect.poll(async () => intervals.length > 0 || await notConfigured.isVisible()).toBe(true)
     test.skip(await notConfigured.isVisible(), 'this build carries no Stripe publishable key, so the embed never asks for a session')
 
@@ -403,7 +403,7 @@ test.describe('changing billing period at checkout', () => {
     await answerSessions(page)
     await openCheckout(page, 'yearly', { ownStubs: true })
     const form = page.locator('.ck-fp')
-    const notConfigured = form.filter({ hasText: /Payments aren.t configured/ })
+    const notConfigured = form.filter({ hasText: /Checkout isn.t available/ })
     await expect(notConfigured.or(form.filter({ hasText: 'Checkout unavailable' }))).toBeVisible()
     test.skip(await notConfigured.isVisible(), 'this build carries no Stripe publishable key, so Stripe.js is never loaded')
 
@@ -495,7 +495,7 @@ async function stubStripe(page) {
 }
 
 async function embedOrSkip(page) {
-  const notConfigured = page.locator('.ck-fp', { hasText: /Payments aren.t configured/ })
+  const notConfigured = page.locator('.ck-fp', { hasText: /Checkout isn.t available/ })
   const mounted = page.locator('.ck-fp [data-stub-session]')
   await expect(notConfigured.or(mounted)).toBeVisible()
   test.skip(await notConfigured.isVisible(), 'this build carries no Stripe publishable key, so the embed never asks for a session')
@@ -553,7 +553,7 @@ test.describe('a cadence with no live price', () => {
     })
     await stubStripe(page)
     await openCheckout(page, 'yearly', { ownStubs: true })
-    const notConfigured = page.locator('.ck-fp', { hasText: /Payments aren.t configured/ })
+    const notConfigured = page.locator('.ck-fp', { hasText: /Checkout isn.t available/ })
     const refused = page.locator('.ck-fp', { hasText: 'nothing was charged' })
     await expect(notConfigured.or(refused)).toBeVisible()
     test.skip(await notConfigured.isVisible(), 'this build carries no Stripe publishable key, so the embed never asks for a session')

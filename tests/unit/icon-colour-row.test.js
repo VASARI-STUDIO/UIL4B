@@ -62,7 +62,7 @@ test('a brand logo goes from waiting straight to the brand row, never through "o
 
 test('the customiser hands the row the grid\'s limit and draws the Original chip with the brand swatch', () => {
   const jsx = stripJs(readFileSync(new URL('../../src/pages/IconLibrary.jsx', import.meta.url), 'utf8'))
-  assert.match(jsx, /colourRowState\(\{[^}]*inkDarkMax: INK_DARK_MAX/)
+  assert.match(jsx, /iconCapabilities\([\s\S]*?\{ colourChosen[^}]*inkDarkMax: INK_DARK_MAX/)
   assert.match(jsx, /style=\{\{ background: brandPaint \}\}/)
 })
 
@@ -106,8 +106,13 @@ test('the waiting row keeps its label, shows an empty value and draws no chips',
   // The label is outside the row branches, so it is there in every state.
   assert.match(jsx, /<label className="ied-lbl" id="ied-colour-label">Colour<\/label>\s*\{colourRow === 'original' \?/)
   assert.match(jsx, /colourRow === 'wait' \? \(\s*<span className="ied-val">&nbsp;<\/span>/)
-  // The chips (and with them the Default chip and the colour picker) mount only once the row has settled.
-  assert.match(jsx, /\{colourRow !== 'original' && colourRow !== 'wait' && \(\s*<>\s*(?:\{\s*\}\s*)?<div className="ied-chips" role="radiogroup"/)
+  // While waiting, the chips are only a ghost of the likeliest kind: drawn when the guess is a single colour,
+  // hidden from assistive tech and inert, and never a radiogroup (so no Default chip or picker can be used).
+  assert.match(jsx, /\{colourRow !== 'original' && \(colourRow !== 'wait' \|\| ghostColour\) && \(/)
+  assert.match(jsx, /const ghostColour = !!guess && guess !== 'multicolour'/)
+  assert.match(jsx, /className=\{colourRow === 'wait' \? `ied-chips \$\{ghostProps\.className\}` : 'ied-chips'\}/)
+  assert.match(jsx, /\(colourRow === 'wait' \? \{ 'aria-hidden': true, inert: true \} : \{ role: 'radiogroup'/)
+  assert.match(jsx, /const ghostProps = \{ className: 'ied-wait', 'aria-hidden': true, inert: true \}/)
 })
 
 test('the "Original colours" text is a plain value, never a Default pill', () => {
@@ -146,4 +151,11 @@ test('a paint that cannot be read keeps its treatment', () => {
   // A name or an out-of-range value is not read, so it counts as a brand colour as before.
   assert.equal(rowOf('<svg><path fill="none" stroke="rebeccapurple"/></svg>').row, 'brand')
   assert.equal(rowOf('<svg><path fill="rgb(300, 0, 0)"/></svg>').row, 'brand')
+})
+
+test('the loading placeholder class is never put on a real button', () => {
+  // .ied-wait takes pointer events away, so on a button it would make the button dead.
+  const src = stripJs(readFileSync(new URL('../../src/pages/IconLibrary.jsx', import.meta.url), 'utf8'))
+  assert.doesNotMatch(src, /<button[^>]*className="[^"]*\bied-wait\b/)
+  assert.match(src, /<button type="button" className="ied-ghost" onClick=\{onClose\}>Cancel<\/button>/, 'Cancel keeps its own button class')
 })

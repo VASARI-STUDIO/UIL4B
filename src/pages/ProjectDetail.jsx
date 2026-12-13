@@ -19,7 +19,6 @@ import { useWasSignedIn } from '../hooks/useWasSignedIn'
 import { UPGRADE_LINE, byRecent, projectSlots4, projectStatus, scaleSteps } from '../components/userhome/workspace'
 import '../styles/pages/projects.css'
 import '../styles/pages/project-v3.css'
-import { readLastPick, resolvePreset } from '../config/dialogExport'
 // `lazy` in this file is lazyRoute, not React's: if the file for the export dialog
 // failed to download, it waits for the recovery reload instead of crashing.
 import { lazyRoute as lazy } from '../utils/lazyRoute'
@@ -189,7 +188,8 @@ function ProjectDetail({ id, toast }) {
   const openIn = (route) => { loadProject(project.id); navigate(route) }
   const startExport = () => {
     loadProject(project.id)
-    setExportPreset(resolvePreset(readLastPick()))
+    // No file asked for: the dialog opens on the brand menu.
+    setExportPreset(null)
     setExporting(true)
   }
 

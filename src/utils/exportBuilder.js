@@ -316,10 +316,10 @@ h1, h2, h3, h4 { font-family: '${headingFamily}', system-ui, sans-serif; font-we
   display: flex; align-items: center; gap: 8px;
   padding: 8px 22px; font-size: 13px; font-weight: 500;
   color: var(--sg-text-2); text-decoration: none;
-  transition: all .15s; border-left: 2px solid transparent;
+  transition: all .15s;
 }
 .sg-nav a:hover { color: var(--sg-text); background: var(--sg-hover); }
-.sg-nav a.active { color: ${primary}; border-left-color: ${primary}; background: var(--sg-nav-active-bg); }
+.sg-nav a.active { color: ${primary}; font-weight: 600; background: var(--sg-nav-active-bg); }
 .sg-nav .num { font-family: ui-monospace, monospace; font-size: 10px; color: var(--sg-text-3); }
 .sg-sidebar-footer { margin-top: auto; padding: 16px 22px; border-top: 1px solid var(--sg-border); font-size: 10px; color: var(--sg-text-3); }
 .sg-sidebar-footer a { color: ${primary}; text-decoration: none; font-weight: 600; }

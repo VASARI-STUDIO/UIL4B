@@ -81,6 +81,15 @@ const sources = walk(SRC)
   .filter((f) => !NOT_EVIDENCE.has(f))
   .map((f) => ({ file: path.relative(ROOT, f), text: fs.readFileSync(f, 'utf8') }))
 
+// Intended change (cb0272e1b): the comparison routes are written once, in scripts/compare-copy.mjs,
+// and the footer and the site map both build their links from that table. It counts as link
+// evidence only while BOTH import it, so dropping either import makes the routes orphans again.
+const COMPARE_TABLE = path.join(ROOT, 'scripts', 'compare-copy.mjs')
+const importsCompare = (f) => fs.readFileSync(path.join(SRC, f), 'utf8').includes('scripts/compare-copy.mjs')
+if (importsCompare('components/spectrum/SpectrumFooter.jsx') && importsCompare('pages/SiteMap.jsx')) {
+  sources.push({ file: path.relative(ROOT, COMPARE_TABLE), text: fs.readFileSync(COMPARE_TABLE, 'utf8') })
+}
+
 function sitemapPaths() {
   const xml = fs.readFileSync(SITEMAP, 'utf8')
   const locs = [...xml.matchAll(/<loc>\s*([^<\s]+)\s*<\/loc>/g)].map((m) => m[1])
@@ -140,7 +149,7 @@ test('every page in the sitemap is linked from somewhere in the app', () => {
     'these paths are published in sitemap.xml but nothing in src/ links to them, ' +
     'so a search engine is told to index a page a visitor cannot click to:\n  ' +
     orphans.join('\n  ') +
-    '\n\nEither link the page — src/components/AppFooter.jsx for a footer link, ' +
+    '\n\nEither link the page — src/components/spectrum/SpectrumFooter.jsx for a footer link, ' +
     'src/pages/SiteMap.jsx for the sitemap page — or take it out of ' +
     'public/sitemap.xml.')
 })

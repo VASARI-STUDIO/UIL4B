@@ -1,7 +1,7 @@
 import { Fragment, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import usePopover, { focusablesIn } from '../../hooks/usePopover'
-import { DOWNLOAD_FORMATS, describeFormat, effectiveFormat } from '../../utils/iconDownload'
+import { describeFormat, formatsForScales, offeredFormat } from '../../utils/iconDownload'
 import FooterGlyph from './FooterGlyph'
 
 // A split Download button for the icon customiser. The main part is labelled
@@ -12,9 +12,9 @@ import FooterGlyph from './FooterGlyph'
 // This component owns the look and the keyboard; the caller owns the file.
 //   format        the remembered format id (utils/iconDownload.js)
 //   size          the customiser's Size, in px: PNG rows are scales of it
+//   pngScales     which PNG scales the menu lists, e.g. [1] for the chosen size only (default: 1, 2 and 4)
+//   isPro         PNG is Pro: without it the PNG rows read "Pro" and the main part shows SVG
 //   disabled      the icon's markup is not there yet (or failed to load)
-//   blocked       a Pro preview is on screen: both parts are dimmed with aria-disabled (still
-//                 reachable by Tab) and do nothing. `describedBy` is the id of the line saying why.
 //   loading       as above, but still arriving: only changes aria-busy
 //   folded        no room for the arrow part: it is not drawn, and the main part opens the menu
 //                 instead of downloading (it still retries a failed download)
@@ -32,7 +32,7 @@ import FooterGlyph from './FooterGlyph'
 const SIZER_WIDE = ['SVG', 'PNG 2048px', 'Retry']
 const SIZER_PHONE = ['SVG', 'PNG', 'Retry']
 
-export default function SplitDownload({ format, size, disabled = false, blocked = false, describedBy, loading = false, folded = false, onPick, onDownload }) {
+export default function SplitDownload({ format, size, pngScales, isPro = false, disabled = false, loading = false, folded = false, onPick, onDownload }) {
   const uid = useId()
   const menuId = `dl-menu-${uid}`
   const moreId = `dl-more-${uid}`
@@ -49,8 +49,14 @@ export default function SplitDownload({ format, size, disabled = false, blocked 
   const [spin, setSpin] = useState(false)
   const [note, setNote] = useState('')
 
-  const rows = useMemo(() => DOWNLOAD_FORMATS.map(f => describeFormat(f.id, size)), [size])
-  const current = effectiveFormat(format, size)
+  // PNG is a Pro export. A viewer without Pro still sees the rows, marked "Pro", and a press on
+  // one opens the upgrade wall (the caller's onDownload); the main part always reads SVG for
+  // them, whatever format was remembered. The server refuses a Free PNG request regardless.
+  const rows = useMemo(() => formatsForScales(pngScales).map(f => {
+    const row = describeFormat(f.id, size)
+    return !isPro && row.kind === 'png' ? { ...row, over: false, mark: 'Pro' } : row
+  }), [size, isPro, pngScales])
+  const current = isPro ? offeredFormat(format, size, pngScales) : describeFormat('svg', size)
   const building = phase === 'building'
 
   const { triggerRef, popRef } = usePopover(open, () => setOpen(false), { autoFocus: false, portalled: true })
@@ -96,7 +102,8 @@ export default function SplitDownload({ format, size, disabled = false, blocked 
 
   const choose = (row) => {
     if (row.over) return
-    onPick?.(row.id)
+    // A Free viewer's press on a PNG row opens the wall: it is not remembered as the format.
+    if (isPro || row.kind !== 'png') onPick?.(row.id)
     setOpen(false)
     mainRef.current?.focus({ preventScroll: true })
     run(row)
@@ -184,7 +191,6 @@ export default function SplitDownload({ format, size, disabled = false, blocked 
   const opensMenu = folded && !retry
   const mainName = retry ? `Retry download ${current.name}` : opensMenu ? 'Download, choose a format' : `Download ${current.name}`
   const arrowKeys = (e) => {
-    if (blocked) return
     if (e.key === 'ArrowDown') { e.preventDefault(); if (!open) openMenu('first') }
     else if (e.key === 'ArrowUp') { e.preventDefault(); if (!open) openMenu('last') }
   }
@@ -195,7 +201,6 @@ export default function SplitDownload({ format, size, disabled = false, blocked 
       className="dl-split"
       role="group"
       aria-label="Download"
-      data-blocked={blocked ? 'true' : undefined}
       data-phase={phase}
       data-spin={spin ? 'true' : undefined}
     >
@@ -205,8 +210,7 @@ export default function SplitDownload({ format, size, disabled = false, blocked 
         type="button"
         className="dl-main"
         disabled={disabled}
-        aria-disabled={building || blocked || undefined}
-        aria-describedby={blocked ? describedBy : undefined}
+        aria-disabled={building || undefined}
         aria-busy={loading || building || undefined}
         aria-label={mainName}
         title={mainName}
@@ -215,7 +219,7 @@ export default function SplitDownload({ format, size, disabled = false, blocked 
         aria-controls={opensMenu && open ? menuId : undefined}
         onKeyDown={opensMenu ? arrowKeys : undefined}
         onClick={() => {
-          if (building || blocked) return
+          if (building) return
           if (!opensMenu) run(current)
           else if (open) closeToTrigger()
           else openMenu('checked')
@@ -248,12 +252,10 @@ export default function SplitDownload({ format, size, disabled = false, blocked 
           disabled={disabled || building}
           aria-label="Download formats"
           title="Other formats"
-          aria-disabled={blocked || undefined}
-          aria-describedby={blocked ? describedBy : undefined}
           aria-haspopup="menu"
           aria-expanded={open}
           aria-controls={open ? menuId : undefined}
-          onClick={() => { if (blocked) return; if (open) closeToTrigger(); else openMenu('checked') }}
+          onClick={() => { if (open) closeToTrigger(); else openMenu('checked') }}
           onKeyDown={arrowKeys}
         >
           <FooterGlyph name="caret-up" size={16} className="dl-caret" />
@@ -296,7 +298,12 @@ export default function SplitDownload({ format, size, disabled = false, blocked 
                 onClick={() => choose(row)}
               >
                 <span className="dl-item-text">{row.label}</span>
-                <span className="menu-select-mark">{row.mark}</span>
+                <span className="menu-select-mark">
+                  {row.mark === 'Pro' && (
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>
+                  )}
+                  {row.mark}
+                </span>
                 <FooterGlyph name="check" className="menu-select-check" />
               </button>
             </Fragment>

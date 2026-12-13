@@ -18,7 +18,7 @@ test.describe('the parked Prompt Library', () => {
     watch(page, 'a signed-out visitor following an old Prompt Library link')
     await go(page, ROUTE)
     await expect(page).toHaveURL((url) => url.pathname === ROUTE)
-    await expect(page).toHaveTitle('UI L4B | Page not found')
+    await expect(page).toHaveTitle('Page not found | UI L4B')
     await expect(page.locator('.pl-toolbar, .pl-gallery, .pl-search')).toHaveCount(0)
   })
 
@@ -78,7 +78,7 @@ test.describe('the open Community row', () => {
     await expect(menu).toBeVisible()
     // POSITIVE CONTROL: the menu still has its other column and links.
     await expect(menu.locator('a:not(.pnav-reco-link)', { hasText: 'Palette Library' })).toBeVisible()
-    await expect(menu.locator('.pnav-col-label', { hasText: 'Browse' })).toHaveCount(1)
+    await expect(menu.locator('.mx-fam h3', { hasText: 'Inspiration' })).toHaveCount(1)
     const row = menu.locator('[data-row-id="inspiration"]')
     await expect(row).toHaveCount(1)
     await expect(row).toHaveAttribute('href', '/community')

@@ -13,6 +13,7 @@ export function preloadPage(image) {
   return new Promise((resolve) => {
     const picture = document.createElement('picture')
     for (const [type, srcset] of [['image/avif', image.avif], ['image/webp', image.webp]]) {
+      if (!srcset) continue
       const source = document.createElement('source')
       source.type = type
       source.srcset = srcset

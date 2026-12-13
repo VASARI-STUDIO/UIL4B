@@ -41,6 +41,14 @@
   --v3-h-colour:#EBC84B;--v3-h-type:#35C7E6;--v3-h-icons:#3DD68C;--v3-h-imagery:#F0873A;--v3-h-ai:#EC6FA8;
 }
 
+/* ── Radius scale: one set for menus, panels, sheets and controls ─────── */
+:root{
+  --radius-menu:16px;      /* menus and popovers */
+  --radius-panel:12px;     /* tool panels */
+  --radius-sheet:16px;     /* the top corners of a bottom sheet */
+  --radius-control:999px;  /* buttons and chips, drawn as pills (same value as --btn-radius) */
+}
+
 /* ── Focus and selected: one style, in ink (D31) ───────────────────────── */
 :root,[data-theme]{
   --focus-ink:var(--v3-ink);
@@ -206,11 +214,11 @@ html[data-reduced-motion="true"] .pnav-upgrade::before{transition:none}
 .pnav-tool:focus-visible{outline:2px solid var(--v3-ink);outline-offset:-2px}
 .pnav-tool:active{background:var(--v3-rowp);transition:none}
 .pnav-tool[aria-current="page"]{background:color-mix(in oklch,var(--v3-ink) 16%,transparent);color:var(--v3-ink)}
-.pnav-tool[aria-current="page"]::before{content:"";position:absolute;left:0;top:50%;width:2px;height:16px;margin-top:-8px;border-radius:1px;background:var(--v3-ink)}
 @media(hover:hover){.pnav-tool[aria-current="page"]:hover{background:color-mix(in oklch,var(--v3-ink) 20%,transparent)}}
 .pnav-tool[aria-current="page"]:focus-visible{background:color-mix(in oklch,var(--v3-ink) 16%,transparent)}
 .pnav-tool[aria-current="page"] .pnav-tool-ico{color:var(--v3-ink)}
 .pnav-tool[aria-current="page"] .pnav-tool-label{font-weight:500}
+@media(forced-colors:active){.pnav-tool[aria-current="page"]{outline:2px solid Highlight;outline-offset:-2px}}
 .pnav-tool-here{color:var(--v3-ink)}
 .pnav-tool[data-soon] .pnav-tool-label{color:var(--v3-t56)}
 .pnav-tool .soon-badge,.pnav-tool .beta-badge{height:20px;display:inline-flex;align-items:center;padding:0 8px;border-radius:999px;background:transparent;box-shadow:inset 0 0 0 1px var(--v3-hair);color:var(--v3-sec);font-size:12px;font-weight:400}
@@ -265,8 +273,11 @@ html[data-reduced-motion="true"] .pnav-upgrade::before{transition:none}
 /* On desktop the foot holds a two-line readout in every menu, so it takes that height even when the line is one; the
    readout sheds its own reserved box and centres, so a one-line note sits level with the link. */
 @media(min-width:980px){.pnav-menu-foot{min-height:61px}.pnav-menu[data-menu] .pnav-menu-readout{min-height:0;align-self:center;-webkit-line-clamp:2;line-clamp:2}.pnav-menu{transform-origin:50% 0}}
-/* From 980px the frame is centred (PillNav places it) and takes 90% of the viewport: never narrower than 976px (the 24px gutters at 1024), never wider than 1440px. */
-@media(min-width:980px){.pnav-menu{width:min(1440px,max(90vw,min(976px,calc(100vw - 48px))))}}
+/* From 980px the frame is centred (PillNav places it, and pulls it left until it starts under the first trigger) and takes 90% of the viewport: never narrower than 976px (the 24px gutters at 1024), never wider than 1680px. */
+@media(min-width:980px){.pnav-menu{width:min(1680px,max(90vw,min(976px,calc(100vw - 48px))))}}
+/* An invisible strip over the gap between the bar and the panel, so a pointer travelling from a trigger down to the panel never leaves the menu's hover area. PillNav gives it the panel's left and width. */
+.pnav-bridge{position:fixed;top:calc(var(--chrome-h) - 2px);height:12px;z-index:119}
+@media(max-width:767px){.pnav-bridge{display:none}}
 .pnav-menu-foot-note{align-self:center;margin:0;font-size:13px;line-height:18px;color:var(--v3-sec)}
 .pnav-menu-readout{font-size:13px;line-height:18px;color:var(--v3-sec)}
 .pnav-menu-readout b{font-weight:500;color:var(--v3-ink)}
@@ -344,29 +355,6 @@ html[data-reduced-motion="true"] .pnav-upgrade::before{transition:none}
   .pnav-tab.is-current{color:var(--v3-ink);font-weight:500}
   .pnav-tab.is-current::before{top:-3px;background:var(--v3-ink)}
   .pnav-tab:focus-visible{outline:2px solid var(--v3-ink);outline-offset:-2px}
-}
-
-/* ── Footer ────────────────────────────────────────────────────────────── */
-.app-footer{padding:96px var(--page-inline) max(72px,var(--fab-clearance));border-top:1px solid var(--v3-hair);background:var(--v3-ground)}
-.app-footer-inner{grid-template-columns:400px minmax(0,1fr);gap:48px}
-.app-footer-start{min-height:32px;color:var(--v3-ink);font-size:14px;font-weight:500;text-decoration:underline;text-decoration-color:rgba(var(--v3-ink-rgb),.47);text-underline-offset:4px}
-@media(hover:hover){.app-footer-start:hover{gap:8px;color:var(--v3-ink);text-decoration-color:var(--v3-ink)}}
-.app-footer-links{grid-template-columns:repeat(3,200px)}
-.app-footer-group-h{min-height:32px;font-size:14px;font-weight:500;color:var(--v3-ink)}
-.app-footer-links a,.app-footer-links button{min-height:32px;font-size:14px;color:var(--v3-sec)}
-@media(hover:hover){.app-footer-links a:hover,.app-footer-links button:hover{color:var(--v3-ink)}}
-.app-footer-legal{margin-top:0;padding-top:0;border-top:0;flex-wrap:wrap;gap:8px 24px;min-height:48px;font-size:14px;color:var(--v3-t56)}
-.app-footer-attrib{color:var(--v3-ink);text-decoration-color:rgba(var(--v3-ink-rgb),.47);text-underline-offset:4px}
-@media(hover:hover){.app-footer-attrib:hover{color:var(--v3-ink);text-decoration-color:var(--v3-ink)}}
-@media(max-width:1099px){
-  .app-footer-inner{grid-template-columns:minmax(0,1fr)}
-  .app-footer-links{grid-template-columns:repeat(3,minmax(0,1fr))}
-}
-@media(max-width:767px){
-  .app-footer{padding-top:56px;padding-bottom:max(48px,var(--fab-clearance))}
-  .app-footer-links{grid-template-columns:1fr 1fr;gap:24px 16px}
-  .app-footer-links a,.app-footer-links button{min-height:44px;display:flex;align-items:center}
-  .app-footer-legal{flex-direction:column;align-items:flex-start}
 }
 
 /* ── Reduced motion: the shell fades and no more ───────────────────────── */

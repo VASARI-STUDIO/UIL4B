@@ -39,7 +39,7 @@ import { go, watch } from './helpers.js'
 // prerendered route shell, so `root.firstElementChild` was satisfied before
 // React had run at all. Under four parallel workers this file caught
 // /create/semantic-color in exactly that state once - h1 not found, and the
-// accessibility snapshot reading `status: Loading UIL4B`, which is the boot
+// accessibility snapshot reading `status: Loading UI L4B`, which is the boot
 // shell's own live region. This spec answered it with a local
 // `expect(page.locator('#boot-shell')).toHaveCount(0)` after every navigation
 // and left the other twenty-odd specs exposed.
@@ -124,13 +124,14 @@ const STRIPS = [
     survives: '3 stops',
   },
   {
-    // `.stc-status` is retired with the rebuild, so the class fence is only a
-    // tripwire for its return; the band detector below is what measures the page
-    // (its bundle cards and ramp rows are not a strip of equal figures).
-    route: '/create/semantic-color', cls: '.stc-status', h1: 'Semantic Colour',
-    // 50 was "canonical variables" in the strip. On the button it is the size
-    // of what is about to reach your clipboard.
-    survives: 'Copy tokens',
+    // The header strip's `.stc-status` is retired with the rebuild. The class lives on in the role
+    // blocks ("All pass", "1 to fix": one per role in the rail), so the fence is scoped to the page's
+    // masthead (lead line, Start from row, or the page itself); the band detector below is what
+    // measures the rest (the rail's blocks and the stage bar are not a strip of equal figures).
+    route: '/create/semantic-color', cls: '.stc-lead .stc-status, .stc-controls .stc-status, .stc-page > .stc-status', h1: 'Semantic Colour',
+    // 50 was "canonical variables" in the strip. On the button it is what reaches your
+    // clipboard: Copy CSS (SPEC 3.1 item 1).
+    survives: 'Copy CSS',
   },
   {
     route: '/create/font-pair', cls: '.fpr-status', h1: 'Font Pair',
@@ -192,7 +193,7 @@ test('Font Pair numbers no panels, because at 1440 the numbers ran backwards', a
   const headings = page.locator('.fpr-section-head h2')
   await expect(headings).toHaveCount(1)
   await expect(headings.nth(0)).toContainText('Popular bodies for a sans heading')
-  await expect(page.locator('.fpr-delivery > summary')).toHaveText('Prepare the handoff')
+  await expect(page.locator('.fpr-delivery > summary')).toHaveText('Show the CSS and font import')
   await expect(page.getByRole('complementary', { name: 'Font Pair controls' })).toBeVisible()
 
   // The specimen's sr-only h2 still names its region.

@@ -264,9 +264,9 @@
   height: 44px;
   min-height: 44px;
   padding: 0 20px;
-  border: 0;
+  border: 1px solid var(--field-line);
   border-radius: 999px;
-  background: var(--plv-l2);
+  background: var(--field-fill);
   color: var(--plv-ink);
   font-family: var(--plv-font);
   font-size: 16px;
@@ -343,7 +343,7 @@
   .pv3 .crd-links a:hover,
   .pv3 .crd-asks a:hover,
   .pv3 .crd-sec-note a:hover { color: var(--plv-ink); text-decoration-color: currentColor; }
-  .pv3 .crd-search-input:hover { background: rgba(var(--ink-rgb), .08); }
+  .pv3 .crd-search-input:hover { border-color: var(--edge-h); }
 }
 .pv3 .pv-toc-link:active,
 .pv3 .crd-row-link:active { transform: scale(.97); }

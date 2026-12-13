@@ -466,5 +466,101 @@
     "height": 24,
     "category": "UI 24px",
     "palette": false
+  },
+  "majesticons": {
+    "name": "Majesticons",
+    "total": 20,
+    "samples": [
+      "home",
+      "home-line",
+      "heart"
+    ],
+    "height": 24,
+    "category": "UI 24px",
+    "palette": false
+  },
+  "mage": {
+    "name": "Mage Icons",
+    "total": 20,
+    "samples": [
+      "home",
+      "home-fill",
+      "heart"
+    ],
+    "height": 24,
+    "category": "UI 24px",
+    "palette": false
+  },
+  "akar-icons": {
+    "name": "Akar Icons",
+    "total": 20,
+    "samples": [
+      "home",
+      "heart",
+      "star"
+    ],
+    "height": 24,
+    "category": "UI 24px",
+    "palette": false
+  },
+  "gravity-ui": {
+    "name": "Gravity UI Icons",
+    "total": 20,
+    "samples": [
+      "house",
+      "heart",
+      "heart-fill"
+    ],
+    "height": 24,
+    "category": "UI 24px",
+    "palette": false
+  },
+  "ant-design": {
+    "name": "Ant Design Icons",
+    "total": 20,
+    "samples": [
+      "home-outlined",
+      "home-filled",
+      "home-twotone"
+    ],
+    "height": 24,
+    "category": "UI 24px",
+    "palette": false
+  },
+  "tdesign": {
+    "name": "TDesign Icons",
+    "total": 20,
+    "samples": [
+      "home",
+      "home-filled",
+      "heart"
+    ],
+    "height": 24,
+    "category": "UI 24px",
+    "palette": false
+  },
+  "ion": {
+    "name": "IonIcons",
+    "total": 20,
+    "samples": [
+      "home",
+      "home-outline",
+      "home-sharp"
+    ],
+    "height": 24,
+    "category": "UI 24px",
+    "palette": false
+  },
+  "hugeicons": {
+    "name": "Huge Icons",
+    "total": 20,
+    "samples": [
+      "home-01",
+      "home-02",
+      "favourite"
+    ],
+    "height": 24,
+    "category": "UI 24px",
+    "palette": false
   }
 }

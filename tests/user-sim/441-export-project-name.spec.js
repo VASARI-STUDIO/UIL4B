@@ -43,19 +43,7 @@ async function openFromAToolPage(page) {
 }
 
 test.describe('the project name from a tool page', () => {
-  test('(a) the live preview is asked for with the project name and the page carries it', async ({ page }) => {
-    watch(page, 'the guidelines preview from a tool page')
-    const { panel, previews } = await openFromAToolPage(page)
-    await chooseFormat(panel, 'guidelines')
-    const frame = panel.locator('.xd-box iframe')
-    await expect(frame, 'the live page arrived').toBeVisible({ timeout: 15000 })
-    expect(previews.length, 'a live page was asked for').toBeGreaterThan(0)
-    expect(previews[0].body.brand.name, 'the request names the project').toBe('Kerbside')
-    const doc = await (await frame.elementHandle()).contentFrame()
-    const text = await doc.evaluate(() => document.body.innerText)
-    expect(text, 'the cover carries the project name').toContain('Kerbside')
-    expect(text, 'and not the stand-in').not.toContain('Design System')
-  })
+  // (a), the live book preview named for the project, went with the brand book.
 
   test('(b)(c) the file is asked for and saved under the project name', async ({ page }) => {
     watch(page, 'the guidelines zip from a tool page')

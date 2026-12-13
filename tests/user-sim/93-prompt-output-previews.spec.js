@@ -44,20 +44,28 @@ test.describe('the prompt library shows its outputs', () => {
 
     // Every poster must actually load. A broken <img> here is a grey box where
     // the product's shop window should be, and it would not fail any other test.
-    // Wait for each one to settle first: a card that starts playing mounts its
-    // animated poster (a few hundred KB), and one still downloading is not broken.
+    // Only the posters are judged: each is mounted with its card and stays, while
+    // the animated overlay is mounted and dropped as cards scroll in and out (a
+    // failed one is dropped by design and the poster shows through).
+    //
+    // A poster is first rendered with no src while its address resolves (a Pro
+    // preview waits on the account), and an <img> with no src reports
+    // complete=true, so "complete" alone passes before anything has loaded.
+    // Wait until every poster has an address and has finished, then read the
+    // result; a poster that finished with no pixels is the failure.
+    const posters = '[data-preview-kind="output"] img.pl-card-poster'
     await page.waitForFunction(
-      () => [...document.querySelectorAll('[data-preview-kind="output"] img')].every((img) => img.complete),
-      null,
+      (sel) => [...document.querySelectorAll(sel)].every((img) => img.getAttribute('src') && img.complete),
+      posters,
       { timeout: 15_000 },
-    ).catch(() => {})
-    const broken = await page.evaluate(() => {
+    )
+    const broken = await page.evaluate((sel) => {
       const out = []
-      for (const img of document.querySelectorAll('[data-preview-kind="output"] img')) {
-        if (!img.complete || img.naturalWidth === 0) out.push(img.getAttribute('src'))
+      for (const img of document.querySelectorAll(sel)) {
+        if (img.naturalWidth === 0) out.push(img.getAttribute('src'))
       }
       return out
-    })
+    }, posters)
     expect(broken, 'a poster failed to load').toEqual([])
     await context.close()
   })

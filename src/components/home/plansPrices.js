@@ -51,9 +51,10 @@ export function planPriceFacts(prices) {
     savingLabel: saving > 0 ? `Save ${saving}%` : '',
     trialDays,
     trialBadge: trialDays ? `${trialDays} days free` : '',
-    // "Start your 7-day free trial": the trial is the cadence's own, so a
-    // ladder with no trial says "Start Pro" and promises nothing.
-    cta: trialDays ? `Start your ${trialDays}-day free trial` : 'Start Pro',
+    // "Start 7-day free trial", as /plans and the sign-up layer word it: the
+    // trial is the cadence's own, so a ladder with no trial says "Start Pro"
+    // and promises nothing.
+    cta: trialDays ? `Start ${trialDays}-day free trial` : 'Start Pro',
     terms: terms.charAt(0).toUpperCase() + terms.slice(1),
   }
 }

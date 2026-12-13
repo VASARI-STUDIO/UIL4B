@@ -133,6 +133,9 @@ for (const width of [768, 390]) {
       expect(await page.evaluate(() => matchMedia('(pointer: coarse)').matches), 'not a coarse pointer').toBe(true)
       const button = block.getByRole('link', { name: 'See what Pro includes' })
       await button.scrollIntoViewIfNeeded()
+      // The gate eases its heading, text and button in once seen; measure after it settles,
+      // since a part-way transform gives a fractional box.
+      await block.evaluate((el) => Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished)))
       const box = await button.boundingBox()
       expect(box, 'the gate button has no box').not.toBeNull()
       expect(box.height, `gate button is ${box.height}px tall at ${width}px`).toBeGreaterThanOrEqual(MIN_TOUCH)

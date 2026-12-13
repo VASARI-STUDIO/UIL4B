@@ -154,7 +154,7 @@ test.describe('failure toasts are errors', () => {
     await page.locator('.fc-drop input[type="file"]')
       .setInputFiles([{ name: 'clip.webm', mimeType: 'video/webm', buffer: Buffer.from('x') }])
     await page.getByRole('button', { name: /^convert to /i }).click()
-    await expectErrorToast(page, 'did not match its pinned fingerprint')
+    await expectErrorToast(page, 'failed a safety check')
     // POSITIVE CONTROL: the altered files really were what the page fetched.
     expect(served.sort()).toEqual(['ffmpeg-core.js', 'ffmpeg-core.wasm'])
   })

@@ -100,7 +100,7 @@
   max-width: 20ch;
   font-family: var(--display);
   font-weight: 600;
-  font-size: clamp(34px, 5.4vw, 64px);
+  font-size:clamp(34px,5.4vw,calc(64px * var(--ws-t,1)));
   line-height: .99;
   letter-spacing: -.02em;
   color: var(--cpg-ink);
@@ -135,7 +135,7 @@
   border: 1px solid transparent;
   border-radius: var(--radius-pill);
   font-family: var(--font);
-  font-size: 15px;
+  font-size:calc(15px * var(--ws-t,1));
   font-weight: 540;
   line-height: 1.2;
   /* ≥44px before padding, so it clears 2.5.8 at every size and on a coarse
@@ -149,7 +149,7 @@
 }
 .cpg-cta:hover { text-decoration: none; }
 .cpg-cta:active { transform: scale(.978); }
-.cpg-cta--lg { font-size: 15.5px; padding: 11px 12px 11px 24px; }
+.cpg-cta--lg { font-size:calc(15.5px * var(--ws-t,1)); padding: 11px 12px 11px 24px; }
 
 .cpg-cta--ink { background: var(--cpg-ink); color: var(--cpg-page); border-color: var(--cpg-ink); }
 .cpg-cta--ink:hover { background: color-mix(in srgb, var(--t0) 86%, var(--bg-0)); color: var(--cpg-page); }
@@ -211,7 +211,7 @@
   background: transparent;
   color: var(--cpg-faint);
   font-family: var(--font);
-  font-size: 14px;
+  font-size:calc(14px * var(--ws-t,1));
   text-align: left;
   text-decoration: none;
   cursor: pointer;

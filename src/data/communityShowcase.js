@@ -11,7 +11,6 @@ import { HOME_EXPORT_IMAGES, homeExportSrc } from '../components/home/homeExport
 
 export const SHOWCASE_MAKERS = Object.freeze([
   { handle: 'kerbside', name: 'Kerbside', line: 'A bike courier.', mark: '#E8590C' },
-  { handle: 'encore', name: 'Encore', line: 'A gig ticketing app.', mark: '#C2255C' },
   { handle: 'saltbush', name: 'Saltbush', line: 'A native-food grocer.', mark: '#5C7C3A' },
   { handle: 'two-shores', name: 'Two Shores', line: 'A river ferry.', mark: '#1F6F8B' },
   { handle: 'margin', name: 'Margin', line: 'An independent publisher.', mark: '#7048A8' },
@@ -43,7 +42,6 @@ function photo(id) {
 
 const LOOKS = Object.freeze({
   '01-presentation': { name: 'Presentation', pro: true },
-  '02-poster': { name: 'Poster', pro: true },
   '03-broadsheet': { name: 'Broadsheet', pro: true },
   '04-standards': { name: 'Standards', pro: true },
   '05-specimen': { name: 'Specimen', pro: true },
@@ -92,8 +90,6 @@ export const SHOWCASE_PIECES = Object.freeze([
     'Offcut invoicing UI kit, buttons in every state'),
   exportPiece('margin-typefaces', 'Typefaces', 'margin', '05-specimen', 'guide-typefaces', 'Brand guide', 'Branding', 'Brand Kit',
     'Margin publisher type specimen page showing the two typefaces'),
-  exportPiece('encore-social', 'Social posts', 'encore', '02-poster', 'guide-social', 'Brand guide', 'Branding', 'Brand Kit',
-    'Encore ticketing app social post templates in poster style'),
   exportPiece('northern-current-palette', 'Colour palette', 'northern-current', '07-spec', 'guide-palette', 'Palette', 'Branding', 'Palette Builder',
     'Northern Current colour page, five swatches with their values'),
   exportPiece('saltbush-kit-example', 'Kit example', 'saltbush', '03-broadsheet', 'kit-screen-light', 'UI kit', 'E-commerce', 'Brand Kit',

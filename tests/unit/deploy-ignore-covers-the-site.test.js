@@ -55,6 +55,7 @@ const NOT_DEPLOYED = new Map([
   ['DESIGN.md', 'generated mirror of global.css; read by agents, not by the build'],
   ['LICENSE', 'licence text'],
   ['.gitignore', 'git only'],
+  ['.gitattributes', 'git only'],
   // Caught by this very test on the commit that introduced it, which is the
   // behaviour it exists for: a new top-level entry is unclassified by
   // construction. It shapes the build CONTEXT, not the built site — changing it

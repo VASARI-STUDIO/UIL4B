@@ -243,7 +243,8 @@ test.describe('3D Model Converter', () => {
     await page.setViewportSize({ width: 390, height: 844 })
     await go(page, ROUTE)
     await openBox(page)
-    await page.getByTestId('v3d-convert').scrollIntoViewIfNeeded()
+    // Convert now lives in the phone dock (a437df95f), so scrolling it into view no longer moves the page: scroll to the foot instead.
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
     await expect(page.locator('.v3d-frame')).not.toBeInViewport()
     await input(page).setInputFiles({ name: 'scene.blend', mimeType: 'application/octet-stream', buffer: Buffer.from('BLENDER-v402') })
     await expect(page.getByTestId('v3d-error')).toBeInViewport({ timeout: 5000 })

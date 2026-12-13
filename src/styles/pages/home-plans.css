@@ -31,7 +31,7 @@
   --hpl-pro-bg: #ECECE7;
 }
 
-.hpl-wrap { max-width: 1240px; margin: 0 auto; }
+.hpl-wrap { max-width: calc(1240px * var(--ws, 1)); margin: 0 auto; }
 
 /* ── Heading ─────────────────────────────────────────────────────────────── */
 .hpl-head { text-align: center; }
@@ -39,7 +39,7 @@
   margin: 0 auto;
   max-width: 18ch;
   font-weight: 600;
-  font-size: 60px;
+  font-size:calc(60px * var(--ws-t,1));
   line-height: 1.02;
   letter-spacing: -.04em;
   text-wrap: balance;
@@ -71,10 +71,10 @@
   padding: 40px;
 }
 
-.hpl-plan { margin: 0; font-size: 18px; font-weight: 500; }
+.hpl-plan { margin: 0; font-size:calc(18px * var(--ws-t,1)); font-weight: 500; }
 .hpl-amount {
   margin: 0;
-  font-size: 48px;
+  font-size:calc(48px * var(--ws-t,1));
   font-weight: 500;
   line-height: 1;
   letter-spacing: -.04em;
@@ -82,7 +82,7 @@
 .hpl-free > .hpl-amount { margin-top: 20px; }
 .hpl-note {
   margin: 10px 0 0;
-  font-size: 14px;
+  font-size:calc(14px * var(--ws-t,1));
   color: rgba(var(--sp-ink-rgb), .56);
 }
 
@@ -104,7 +104,7 @@
   list-style: none;
   display: grid;
   gap: 14px;
-  font-size: 15px;
+  font-size:calc(15px * var(--ws-t,1));
   line-height: 1.45;
 }
 .hpl-freelist li { display: flex; gap: 12px; }
@@ -123,7 +123,7 @@
 .hpl-freefoot p {
   margin: 0;
   min-width: 0;
-  font-size: 13px;
+  font-size:calc(13px * var(--ws-t,1));
   line-height: 1.4;
   text-wrap: balance;
   color: rgba(var(--sp-ink-rgb), .56);
@@ -148,7 +148,7 @@
   border: 1px solid rgba(var(--sp-ink-rgb), .2);
   background: transparent;
   color: var(--hpl-ink);
-  font-size: 15px;
+  font-size:calc(15px * var(--ws-t,1));
   font-weight: 400;
   white-space: nowrap;
 }
@@ -158,7 +158,7 @@
   padding: 0 6px 0 26px;
   background: var(--hpl-ink);
   color: var(--hpl-page);
-  font-size: 16px;
+  font-size:calc(16px * var(--ws-t,1));
   font-weight: 500;
 }
 .hpl-go-icon {
@@ -202,13 +202,13 @@
   border-radius: 999px;
   background: var(--hpl-ink);
   color: var(--hpl-page);
-  font-size: 12.5px;
+  font-size:calc(12.5px * var(--ws-t,1));
   font-weight: 500;
 }
 .hpl-tagline {
   margin: 20px 0 0;
   max-width: 14ch;
-  font-size: 36px;
+  font-size:calc(36px * var(--ws-t,1));
   font-weight: 600;
   line-height: 1.04;
   letter-spacing: -.035em;
@@ -221,7 +221,7 @@
   flex-wrap: wrap;
   gap: 6px 10px;
 }
-.hpl-billed { font-size: 15px; color: rgba(var(--sp-ink-rgb), .68); }
+.hpl-billed { font-size:calc(15px * var(--ws-t,1)); color: rgba(var(--sp-ink-rgb), .68); }
 .hpl-save {
   display: inline-flex;
   align-items: center;
@@ -229,12 +229,12 @@
   padding: 0 9px;
   border-radius: 999px;
   border: 1px solid rgba(var(--sp-ink-rgb), .24);
-  font-size: 12.5px;
+  font-size:calc(12.5px * var(--ws-t,1));
   font-weight: 500;
 }
 .hpl-terms {
   margin: 10px 0 0;
-  font-size: 14px;
+  font-size:calc(14px * var(--ws-t,1));
   line-height: 1.5;
   color: rgba(var(--sp-ink-rgb), .62);
 }
@@ -272,11 +272,11 @@
 }
 .hpl-prolist li { display: flex; gap: 14px; }
 .hpl-prolist svg { flex: none; margin-top: 1px; stroke: var(--hpl-c); }
-.hpl-row-t { display: block; font-size: 15px; font-weight: 500; line-height: 1.35; }
+.hpl-row-t { display: block; font-size:calc(15px * var(--ws-t,1)); font-weight: 500; line-height: 1.35; }
 .hpl-row-s {
   display: block;
   margin-top: 4px;
-  font-size: 14px;
+  font-size:calc(14px * var(--ws-t,1));
   line-height: 1.5;
   color: rgba(var(--sp-ink-rgb), .62);
 }
@@ -295,7 +295,7 @@
 }
 .hpl-small {
   margin: 0;
-  font-size: 13.5px;
+  font-size:calc(13.5px * var(--ws-t,1));
   line-height: 1.5;
   color: rgba(var(--sp-ink-rgb), .62);
 }
@@ -317,16 +317,16 @@
 /* ── 767 and under: the phone ────────────────────────────────────────────── */
 @media (max-width: 767px) {
   .hpl-head { text-align: left; }
-  .hpl-h2 { margin: 0; max-width: none; font-size: 38px; }
+  .hpl-h2 { margin: 0; max-width: none; font-size:calc(38px * var(--ws-t,1)); }
   .hpl-h2 > span { display: block; }
 
   .hpl-grid { margin-top: 32px; gap: 12px; }
   .hpl-card { border-radius: 24px; }
   .hpl-free, .hpl-pro { padding: 24px; }
-  .hpl-plan { font-size: 17px; }
+  .hpl-plan { font-size:calc(17px * var(--ws-t,1)); }
 
-  .hpl-tagline { margin-top: 16px; max-width: none; font-size: 30px; line-height: 1.05; }
-  .hpl-amount { font-size: 42px; }
+  .hpl-tagline { margin-top: 16px; max-width: none; font-size:calc(30px * var(--ws-t,1)); line-height: 1.05; }
+  .hpl-amount { font-size:calc(42px * var(--ws-t,1)); }
   .hpl-free > .hpl-amount { margin-top: 16px; }
   .hpl-note { margin-top: 8px; }
   .hpl-price { margin-top: 20px; }
@@ -380,7 +380,7 @@
     padding: 0 6px 0 22px;
     white-space: nowrap;
   }
-  .hpl-small { margin-top: 12px; font-size: 13px; text-align: center; }
+  .hpl-small { margin-top: 12px; font-size:calc(13px * var(--ws-t,1)); text-align: center; }
   .hpl-link {
     margin-top: 4px;
     padding-block: 0;
@@ -396,13 +396,13 @@
 }
 
 @media (max-width: 374px) {
-  .hpl-h2 { font-size: 32px; }
+  .hpl-h2 { font-size:calc(32px * var(--ws-t,1)); }
 }
 
 /* Under 360px the call to action is centred and its arrow dropped, and the
    Free button and its line stack, so neither is crushed. */
 @media (max-width: 359px) {
-  .hpl .hpl-go { justify-content: center; padding: 0 16px; font-size: 15px; }
+  .hpl .hpl-go { justify-content: center; padding: 0 16px; font-size:calc(15px * var(--ws-t,1)); }
   .hpl-go-icon { display: none; }
   .hpl-freefoot { flex-direction: column; align-items: stretch; gap: 10px; }
   .hpl-freefoot p { text-align: center; }

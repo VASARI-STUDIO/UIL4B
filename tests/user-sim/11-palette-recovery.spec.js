@@ -138,7 +138,7 @@ test.describe('Palette Builder recovery and tool continuity', () => {
     await page.evaluate(() => window.scrollTo(0, 0))
 
     // No site footer under a tool.
-    await expect(page.locator('.app-footer')).toHaveCount(0)
+    await expect(page.locator('footer.sp-footer')).toHaveCount(0)
   })
 
   test('shared chrome uses the wide desktop span', async ({ page }) => {
@@ -348,23 +348,23 @@ test.describe('Palette Builder recovery and tool continuity', () => {
       await expect(page.getByRole('button', { name: 'Unlock preview' })).toHaveCount(0)
     }
 
-    // A locked preview is never mounted for a free viewer: the stage holds a blurred stand-in
-    // drawn from their colours, behind a plain Unlock preview button. None of the real scene's
-    // markup or copy is in the page to un-blur.
+    // A Pro preview is never mounted for a free viewer: picking one opens its Pro prompt and the
+    // working preview stays selected. None of the real scene's markup or copy is in the page.
     const LOCKED = [
       ['Spending card', 'Marrickville Fresh Market'],
       ['Architect portfolio', 'Gully House'],
     ]
+    const working = await rail.getByRole('option', { selected: true }).first().textContent()
     for (const [name, text] of LOCKED) {
       await rail.getByRole('option', { name: new RegExp(`^${name}`) }).click()
-      await expect(page.getByText(`${name} is a Pro preview`)).toBeVisible()
-      await expect(page.locator('.pvd-scene.is-locked .pvd-scene-stub')).toHaveCount(1)
+      const wall = page.getByRole('dialog', { name: new RegExp(`Preview ${name}`, 'i') })
+      await expect(wall).toBeVisible()
       await expect(page.locator(`[data-preview-scene="${name}"]`)).toHaveCount(0)
-      await expect(page.locator('.pvs')).toHaveCount(0)
       await expect(page.getByText(text)).toHaveCount(0)
-      await expect(page.getByRole('button', { name: 'Unlock preview' })).toHaveCount(1)
-      await expect(page.locator('.pvd-scene-in')).toHaveCSS('filter', 'blur(6px)')
-      await expect(page.locator('.pvd-scene-in')).toHaveAttribute('inert', '')
+      await expect(page.getByRole('button', { name: 'Unlock preview' })).toHaveCount(0)
+      await wall.getByRole('button', { name: 'Close' }).click()
+      await expect(wall).toHaveCount(0)
+      await expect(rail.getByRole('option', { selected: true }).first()).toHaveText(working)
     }
 
     // Back on an open scene so the theme switch has a real scene to repaint.
@@ -419,7 +419,7 @@ test.describe('Palette Builder recovery and tool continuity', () => {
 
       // No site footer under a tool; the header's gutter is 24px,
       // or 16px on a phone header.
-      await expect(page.locator('.app-footer')).toHaveCount(0)
+      await expect(page.locator('footer.sp-footer')).toHaveCount(0)
       const navPad = await page.evaluate(() => parseFloat(getComputedStyle(document.querySelector('.pnav-inner')).paddingLeft))
       expect(navPad).toBe(width < 768 ? 16 : 24)
     })

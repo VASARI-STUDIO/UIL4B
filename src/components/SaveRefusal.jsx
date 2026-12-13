@@ -15,9 +15,21 @@ import { isCountUnknownMessage } from '../utils/projectCount'
 // same treatment — its doSave was still sending the refusal out as the success
 // toast. Its two rules are in global.css, because pages/projects.css only ships
 // with the /projects chunk and the homepage renders the palette tool.
-export default function SaveRefusal({ message, testId }) {
+//
+// `replaceBelow`: the refusal sits above a list of saved projects that can be
+// overwritten (the Save or share menu), so the cap names both ways out.
+export default function SaveRefusal({ message, testId, replaceBelow = false }) {
   // "Still checking your projects" is not the cap, so it points nowhere.
   const isCap = !isCountUnknownMessage(message)
+  const cap = isCap && replaceBelow ? message.match(/up to (\d+) projects/)?.[1] : null
+  if (cap) {
+    return (
+      <p className="uh-save-refusal" role="alert" data-testid={testId}>
+        You’ve used all {cap} free projects. Replace one below, or{' '}
+        <NavLink to="/plans" className="uh-quota-link">see what Pro adds</NavLink>.
+      </p>
+    )
+  }
   return (
     <p className="uh-save-refusal" role="alert" data-testid={testId}>
       <span>{message}</span>

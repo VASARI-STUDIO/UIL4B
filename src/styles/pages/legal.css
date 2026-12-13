@@ -247,7 +247,7 @@
 /* Links inside a clause. Underlined at rest — on a legal page, a reader
  * skimming for an obligation should be able to see which words are links
  * without hovering every line, and on touch there is no hover at all. Same
- * recipe AppFooter and SpectrumFooter use for the one link that leaves the
+ * recipe SpectrumFooter uses for the one link that leaves the
  * app: 70% of the current ink, 3px down, full strength on hover.
  *
  * --accent-text, NOT --accent-strong. global.css paints .storage-key in
@@ -517,3 +517,18 @@
   .lgl .lgl-h { font-size: clamp(28px, 2.5vw, 32px); font-weight: 600; letter-spacing: -.04em; line-height: 1.1; }
   .lgl-p, .lgl-list { font-size: 17px; line-height: 1.65; }
 }
+
+/* Storage disclosure (src/pages/Privacy.jsx only).
+   Lifted out of src/styles/global.css, in source order, to keep the render-blocking
+   sheet inside its byte budget (tests/unit/home-asset-budget.test.js). */
+.storage-table{width:100%;border-collapse:collapse;font-size:var(--fs-13)}
+.storage-table thead{background:var(--bg-2)}
+.storage-table th{text-align:left;padding:10px 14px;font-family:var(--font);font-size:var(--fs-caption);font-weight:560;color:var(--t2);text-transform:none;letter-spacing:normal;border-bottom:1px solid var(--border)}
+.storage-table td{padding:12px 14px;border-bottom:1px solid var(--border);color:var(--t1);vertical-align:top}
+.storage-table tr:last-child td{border-bottom:none}
+.storage-table .storage-key{font-family:var(--mono);font-size:var(--fs-11);font-weight:500;white-space:nowrap}
+.storage-table .storage-purpose{color:var(--t1)}
+.storage-table .storage-pii{font-family:var(--font);font-size:var(--fs-caption);font-weight:600;letter-spacing:normal;text-transform:none}
+.storage-pii.yes{color:var(--warn-strong)}
+.storage-pii.no{color:var(--ok-strong)}
+.storage-pii.local{color:var(--t2)}

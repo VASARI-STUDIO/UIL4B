@@ -5,7 +5,7 @@ import { test, expect } from './base.js'
 import { go, signIn } from './helpers.js'
 
 for (const width of [390, 1440]) {
-  test(`${width}px: the Gemini notice is visible above the dropzone and describes it`, async ({ page }) => {
+  test(`${width}px: the Gemini notice is visible under the dropzone and describes it`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 })
     await signIn(page, { plan: 'free' })
     await go(page, '/create/alt-text')
@@ -19,6 +19,8 @@ for (const width of [390, 1440]) {
     const zone = page.locator('.alt-dropzone')
     await expect(zone).toHaveAttribute('aria-describedby', 'alt-ai-consent')
     const [n, z] = [await notice.boundingBox(), await zone.boundingBox()]
-    expect(n.y + n.height, 'the notice sits above the dropzone').toBeLessThanOrEqual(z.y + 1)
+    // The notice is a caption under the drop box (outside it, so no control sits inside another), read before any upload.
+    expect(n.y, 'the notice sits under the dropzone').toBeGreaterThanOrEqual(z.y + z.height - 1)
+    expect(n.y - (z.y + z.height), 'and close to it').toBeLessThanOrEqual(40)
   })
 }

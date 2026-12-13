@@ -11,7 +11,6 @@
 // The mapping is a pure string function, so a component that knows only that a
 // row is locked can ask for the stand-in without importing the real address, and
 // tests can check both halves.
-import { themeShots } from '../config/exportThemePicker.js'
 
 const BASE = '/locked-images'
 
@@ -27,18 +26,3 @@ export const themeStandinSrc = (src) => {
   const m = /^\/export-themes\/([\w-]+\.webp)$/.exec(String(src))
   return m ? `${BASE}/export-themes/${m[1]}` : ''
 }
-
-/** A theme's preview pictures for a kind, each pointing at its stand-in: [{ src, alt }]. */
-export const themeStandinShots = (kind, theme) => (
-  themeShots(kind, theme).map((s) => ({ ...s, src: themeStandinSrc(s.src) }))
-)
-
-const fetched = new Set()
-/** Fetch a theme's stand-ins ahead of showing them. Resolves when they are in (a failed one counts). */
-export const preloadThemeStandins = (kind, theme) => Promise.all(themeStandinShots(kind, theme).map(({ src }) => (
-  fetched.has(src) ? true : new Promise((done) => {
-    const img = new Image()
-    img.onload = img.onerror = () => { fetched.add(src); done(true) }
-    img.src = src
-  })
-)))

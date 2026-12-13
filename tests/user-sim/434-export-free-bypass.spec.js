@@ -1,61 +1,48 @@
 // A FREE ACCOUNT CANNOT GET A PRO EXPORT, WHATEVER THE BROWSER SAYS.
 //
-// The rule: every Pro theme, format and page is checked on the server, against the Firebase ID token and the plan in the account's own
-// user document. A Free account gets 403 and no file. Nothing the request or the page carries (a flag, a stored key, a query string,
-// an edited body) can unlock Pro.
+// The rule: every Pro kit is checked on the server, against the Firebase ID token and the plan in the account's own user document. The
+// only export a Free account gets is the free kit, Toolbook, whole and credited on every page; the other three kits (Foundry, Fieldwork,
+// Daybook) are 403. The old rows and formats (the UI kit, the book, the style guide, the bundles, the seven-page edition) are gone, so a
+// request for one is a 400 with no file. Nothing the request or the page carries can unlock Pro.
 //
 // `vite preview` has no /api, so the export route is answered here by the REAL serveExportDocument (api/_lib/exportDocument.js) with
-// the account's user document standing in for Firestore, the same way helpers.js runs the library routes. So the plan is decided by the
-// deployed code's planForUser and assertThemeAccess, not by a canned reply. Two things are mocked: the token check (a token named
-// below stands for an account) and the method gate in api/ai.js (POST only, 405 otherwise), which is mirrored here.
+// the account's user document standing in for Firestore. Two things are mocked: the token check (a token named below stands for an
+// account) and the method gate in api/ai.js (POST only, 405 otherwise).
 //
-// Two accounts exist and they are separate on purpose: the one the SERVER holds (`server`) and the one the PAGE believes it is
-// (signIn's plan). A page that claims Pro while the server holds a Free account is a tampered client.
-//
-//   (a) direct calls          no token, a bad token, a Free token; every Pro theme x row x format and every Pro document
-//   (b) an edited body        a legitimate Free request rewritten on the wire to a Pro theme, row or format
-//   (c) a flipped client      stored keys, a window flag and a query string all claiming Pro; and a page that really believes it is Pro
-//   (d) guessed URLs          GETs at the export, library and Pro asset routes with a Free token
+//   (a) direct calls          no token, a bad token, a Free token; every Pro kit x format; removed rows and formats
+//   (b) an edited body        a legitimate Free kit request rewritten on the wire to a Pro kit or a removed row
+//   (c) a flipped client      stored keys, a window flag and a query string claiming Pro; a page that believes it is Pro
+//   (d) guessed URLs          GETs at the export route with a Free token
 //   (e) caches                a Pro answer, then the same request from Free; no-store and Vary on every answer
-//   (f) the gallery           choosing a Pro theme in the dialog and exporting
+//   (f) the kit menu          choosing a Pro kit in the dialog and exporting
 //
-// The two file formats (app-bundle, book-png) are asked the way the page asks: the bundle with its date and name, the book pages with a
-// small measuring table (METRICS). The server must refuse Free before it reads either.
-//
-// MUTATION (each must fail this spec and tests/unit/theme-access.test.js): make assertThemeAccess in api/_lib/themeAccess.js return
-// { ok: true } for every plan.
+// MUTATION (each must fail this spec): make assertThemeAccess in api/_lib/themeAccess.js return { ok: true } for every plan; drop
+// withFreeCredit in api/_lib/exportThemeRoute.js.
 import { test, expect } from './base.js'
 import { go, watch, signIn } from './helpers.js'
 import { DEFAULT_DESIGN } from '../../src/data/designDefaults.js'
 import { EXPORT_THEMES, THEME_ROW_FORMATS, themeHasRow } from '../../src/data/exportThemes.js'
-import { chooseFormat, chooseTemplate, exportPanel, primaryButton } from './export-rows.js'
+import { KIT_PRO_PAGES } from '../../src/config/exportThemePicker.js'
+import { chooseFormat, exportPanel, primaryButton } from './export-rows.js'
 import { serveExportDocument } from '../../api/_lib/exportDocument.js'
+import JSZip from 'jszip'
 
 const ROUTE = '/projects/harbour/export'
 const ACCOUNTS = {
   'test-free': {},
   'test-pro': { subscription: { status: 'active', interval: 'monthly', currentPeriodEnd: Date.now() + 10 * 86_400_000 } },
+  // a subscription that has ended: not Pro, so it is answered as Free
+  'test-lapsed': { subscription: { status: 'canceled', interval: 'monthly', currentPeriodEnd: Date.now() - 10 * 86_400_000 } },
 }
-// The documents the server builds. The offline-HTML ids (book-html, guidelines-html) are themed rows ({ row, format: 'html' }), so
-// they are walked in PRO_COMBOS; sent as a bare document format they are not a built document and are 400 with no file.
-// app-bundle (a zip) and book-png (draw operations for the pages) are built on the server too, so Free gets neither.
-const PRO_DOCS = ['book', 'guidelines', 'app-bundle', 'book-png']
-const THEMED_DOCS = ['book-html', 'guidelines-html']
-// Every request to the export route, whatever its query string carries (a glob would stop at the first extra parameter).
 const EXPORT_ROUTE = (url) => url.pathname === '/api/ai' && url.searchParams.get('export') === 'document'
 
-// The free tier, written out (not read from src/): the guidelines in Label, Swiss Field and Flyleaf, the UI kit in Standards.
-const isFree = (theme, row) => ['25-label', '27-swissfield', '33-flyleaf'].includes(theme) || (theme === '04-standards' && row === 'ui-kit')
+// Free edition rows, written out: the guidelines of a kit. The free kit is whole; the others are Pro.
+const FREE_EDITION_ROWS = ['slides']
+const FREE_EDITION_PAGES = 7
+const FREE_KIT_ID = '45-uil4b'
+const PRO_KITS = ['38-foundry', '42-fieldwork', '43-daybook']
 const PRO_COMBOS = []
-for (const { id: theme } of EXPORT_THEMES) {
-  for (const [row, formats] of Object.entries(THEME_ROW_FORMATS)) {
-    if (!themeHasRow(theme, row)) continue
-    for (const format of formats) if (!isFree(theme, row)) PRO_COMBOS.push({ theme, row, format })
-  }
-}
-
-// A small, valid measuring table for book-png: one face, a few characters.
-const METRICS = { fonts: { '400|Inter': { w: { a: 0.5, b: 0.55, ' ': 0.28 }, d: 0.2 } } }
+for (const theme of PRO_KITS) for (const format of THEME_ROW_FORMATS.slides) PRO_COMBOS.push({ theme, row: 'slides', format })
 
 const DESIGN = structuredClone(DEFAULT_DESIGN)
 DESIGN.palette.colors = ['#1F4B8E', '#2E7BB8', '#3FA9A0']
@@ -90,7 +77,7 @@ async function serveExport(page, { server = 'free' } = {}) {
     await serveExportDocument({ headers: sent, body }, res, {
       verifyIdToken: async (token) => {
         if (token === 'bad') { const e = new Error('bad token'); e.code = 'auth/argument-error'; throw e }
-        const uid = token === 'tok-pro' ? 'test-pro' : token === 'tok-free' ? 'test-free' : `test-${server}`
+        const uid = token === 'tok-pro' ? 'test-pro' : token === 'tok-free' ? 'test-free' : token === 'tok-lapsed' ? 'test-lapsed' : `test-${server}`
         return { uid, email_verified: true }
       },
       readUser: async (uid) => ACCOUNTS[uid],
@@ -136,26 +123,31 @@ function expectRefusal(r, what) {
   expect(fields, what + ': only the error fields (' + Object.keys(json) + ')').toBe(true)
   expect(r.text, what + ': no document in the body').not.toMatch(/<html|<!doctype|<svg|"ops"/i)
 }
+// A page frame (an element whose class list holds "pg") and the free credit drawn on it. The phone edition's own credit line carries a
+// second class, so it is not counted as a page's credit.
+const FRAME = /<[a-z][a-z0-9]*\b[^>]*\bclass="(?:[^"]*\s)?pg(?:\s[^"]*)?"[^>]*>/g
+const CREDIT = 'Made with UI L4B'
+const PAGE_CREDIT = /<p class="uil4b-credit">Made with UI L4B<\/p>/g
+const countOf = (text, re) => (text.match(re) || []).length
+
 const expectUncached = (r, what) => {
   expect(r.cacheControl, what + ': Cache-Control').toBe('private, no-store')
   expect(r.vary, what + ': Vary').toMatch(/Authorization/i)
 }
 
 /** Open the dialog on a saved project. The page believes it is `client`; the server holds `server`. */
-async function openDialog(page, { client = 'free', server = 'free', file = 'kit' } = {}) {
+async function openDialog(page, { client = 'free', server = 'free', file = 'guidelines-html', kit = undefined } = {}) {
   const served = await serveExport(page, { server })
   await signIn(page, { plan: client, projects: [savedProject()] })
   await go(page, ROUTE)
   const panel = exportPanel(page)
   await expect(panel).toBeVisible()
   await panel.evaluate((el) => Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished)))
-  await chooseFormat(panel, file)
+  await chooseFormat(panel, file, kit)
   await page.mouse.move(0, 0)
   return { panel, ...served }
 }
 
-// The template is chosen in the dialog's "View templates" grid: open it, click the card, and the dialog returns to the preview.
-const pick = (panel, name) => chooseTemplate(panel, name)
 
 /** Count what a click produces: files saved and windows opened. */
 function watchOutputs(page) {
@@ -179,11 +171,11 @@ test.describe('(a) direct calls', () => {
     }
   })
 
-  test('a Free token gets 403 for every Pro theme, row and format and no file', async ({ page }) => {
-    watch(page, 'a Free account calling every Pro themed export')
+  test('a Free token gets 403 for every Pro kit and format and no file', async ({ page }) => {
+    watch(page, 'a Free account calling every Pro kit')
     await serveExport(page)
     await go(page, '/')
-    expect(PRO_COMBOS.length, 'the walk must be wide').toBeGreaterThanOrEqual(80)
+    expect(PRO_COMBOS.length, 'three Pro kits, two formats each').toBe(6)
     const results = await page.evaluate(async (combos) => {
       const out = []
       for (const c of combos) {
@@ -199,97 +191,114 @@ test.describe('(a) direct calls', () => {
     }, PRO_COMBOS)
     const bad = results.filter((r) => r.status !== 403 || r.cc !== 'private, no-store' || !/Authorization/i.test(r.vary || '')
       || JSON.parse(r.text).code !== 'pro_required' || /<html|PK/.test(r.text))
-    expect(bad.map((r) => r.c.theme + ' ' + r.c.row + ' ' + r.c.format + ' -> ' + r.status), 'every Pro combination refused, uncached').toEqual([])
+    expect(bad.map((r) => r.c.theme + ' ' + r.c.row + ' ' + r.c.format + ' -> ' + r.status), 'every Pro kit refused, uncached').toEqual([])
   })
 
-  test('a Free token gets 403 for every Pro document, and the same request from Pro is served', async ({ page }) => {
-    watch(page, 'a Free account calling the Pro documents')
-    await serveExport(page)
+  test('a Free token gets Toolbook whole, credited on every page, and every other guideline kit is pro_required', async ({ page }) => {
+    test.setTimeout(120_000)
+    watch(page, 'a Free account calling the guideline kits')
+    const { log } = await serveExport(page)
     await go(page, '/')
-    for (const format of PRO_DOCS) {
-      const refused = await post(page, { format, projectName: 'Harbour', design: DESIGN }, 'tok-free')
-      expectRefusal(refused, 'Free ' + format)
-      expectUncached(refused, 'Free ' + format)
-      expect(JSON.parse(refused.text).format).toBe(format)
-    }
-    for (const format of THEMED_DOCS) {
-      const r = await post(page, { format, projectName: 'Harbour', design: DESIGN }, 'tok-free')
-      expect(r.status, 'Free ' + format + ' as a bare document').toBe(400)
-      expect(JSON.parse(r.text).code).toBe('unknown_format')
-      expect(r.text, 'no document').not.toMatch(/<html|<!doctype/i)
-      expect(r.zip).toBe(false)
-    }
-    // The control: the same call from Pro does return a document, so "no file" is the answer and not a route that never worked.
-    const served = await post(page, { format: 'book', projectName: 'Harbour', design: DESIGN }, 'tok-pro')
-    expect(served.status).toBe(200)
-    expect(JSON.parse(served.text).html).toMatch(/<html/i)
-  })
-
-  test('a Free or signed-out caller gets nothing for app-bundle and book-png, with the options the page sends', async ({ page }) => {
-    watch(page, 'a Free and a signed-out caller asking for the zip and the book pages')
-    await serveExport(page)
-    await go(page, '/')
-    const asked = {
-      'app-bundle': { format: 'app-bundle', projectName: 'Harbour', design: DESIGN, date: '2026-01-15', name: 'Harbour' },
-      'book-png': { format: 'book-png', projectName: 'Harbour', design: DESIGN, metrics: METRICS, date: '2026-01-15', missingFonts: [] },
-    }
-    for (const [format, body] of Object.entries(asked)) {
-      const refused = await post(page, body, 'tok-free')
-      expectRefusal(refused, 'Free ' + format)
-      expectUncached(refused, 'Free ' + format)
-      expect(JSON.parse(refused.text).format).toBe(format)
-      expect(refused.text, 'Free ' + format + ': no zip and no pages').not.toMatch(/"zip"|"pages"|"fonts"/)
-      for (const [token, what] of [[null, 'no token'], ['bad', 'a bad token']]) {
-        const r = await post(page, body, token)
-        expect(r.status, what + ' ' + format).toBe(401)
-        expect(r.zip, what + ' ' + format).toBe(false)
-        expect(r.text, what + ' ' + format + ': no zip and no pages').not.toMatch(/"zip"|"pages"/)
+    for (const kit of PRO_KITS) {
+      for (const row of FREE_EDITION_ROWS) {
+        if (!themeHasRow(kit, row)) continue
+        for (const format of THEME_ROW_FORMATS[row]) {
+          const what = 'Free ' + kit + ' ' + row + ' ' + format
+          const r = await post(page, { theme: kit, row, format, projectName: 'Harbour', design: DESIGN })
+          expectRefusal(r, what)
+          expectUncached(r, what)
+        }
       }
-      // The control: the same request from Pro is served, so the refusal is the plan and not a route that never worked.
-      const served = await post(page, body, 'tok-pro')
-      expect(served.status, 'Pro ' + format).toBe(200)
-      const json = JSON.parse(served.text)
-      if (format === 'app-bundle') expect(typeof json.zip, 'a base64 zip').toBe('string')
-      else expect(Array.isArray(json.pages) && json.pages.length > 0, 'draw operations for the pages').toBe(true)
     }
+    let served = 0
+    let freeBookFrames = null
+    for (const row of FREE_EDITION_ROWS) {
+      if (!themeHasRow(FREE_KIT_ID, row)) continue
+      for (const format of THEME_ROW_FORMATS[row]) {
+        const what = 'Free ' + FREE_KIT_ID + ' ' + row + ' ' + format
+        expectUncached(await post(page, { theme: FREE_KIT_ID, row, format, projectName: 'Harbour', design: DESIGN }), what)
+        const entry = log.at(-1)
+        expect(entry.status, what + ': served').toBe(200)
+        // A kit's zip also holds assets (the design skill's zip, fonts), which the free-edition helper refuses: read only the html here.
+        const html = []
+        if (entry.json && typeof entry.json.html === 'string') html.push(['print document', entry.json.html])
+        else if (entry.bytes) {
+          const zip = await JSZip.loadAsync(entry.bytes)
+          for (const f of Object.values(zip.files)) if (!f.dir && /\.html$/.test(f.name)) html.push([f.name, await f.async('string')])
+        }
+        expect(html.length, what + ': a document').toBeGreaterThan(0)
+        for (const [name, doc] of html) {
+          const frames = countOf(doc, FRAME)
+          if (row === 'slides' && format === 'pdf') { expect(frames, what + ', ' + name + ': the whole book, not the seven-page cut').toBeGreaterThan(FREE_EDITION_PAGES); expect(frames, what + ', ' + name + ': no more than the book holds').toBeLessThanOrEqual(KIT_PRO_PAGES[FREE_KIT_ID]); freeBookFrames = frames }
+          expect(countOf(doc, PAGE_CREDIT), what + ', ' + name + ': the credit on every page').toBe(frames)
+        }
+        served += 1
+      }
+    }
+    expect(served, 'Toolbook was served in at least one format').toBeGreaterThan(0)
+    // The control: Pro gets the same book with no credit.
+    const pro = await post(page, { theme: FREE_KIT_ID, row: 'slides', format: 'pdf', projectName: 'Harbour', design: DESIGN }, 'tok-pro')
+    expect(pro.status, 'Pro Toolbook').toBe(200)
+    expect(countOf(JSON.parse(pro.text).html, PAGE_CREDIT), 'Pro Toolbook: no credit').toBe(0)
+    expect(countOf(JSON.parse(pro.text).html, FRAME), 'Free Toolbook is the same whole book Pro gets').toBe(freeBookFrames)
   })
 
-  test('a Free token gets 403 for app-bundle and book-png before the body is read, however malformed', async ({ page }) => {
-    watch(page, 'a Free account sending broken options for the file formats')
+  test('an account whose subscription has ended is answered as Free: 403 for a Pro kit, the free kit served', async ({ page }) => {
+    watch(page, 'a lapsed account calling Pro exports')
     await serveExport(page)
     await go(page, '/')
-    for (const format of ['app-bundle', 'book-png']) {
-      for (const extra of [{ metrics: 'x' }, { metrics: { fonts: { '400|Inter': { w: { a: 99 } } } } }, { date: 'not-a-date' }, { missingFonts: 7 }]) {
-        expectRefusal(await post(page, { format, design: DESIGN, ...extra }, 'tok-free'), format + ' ' + JSON.stringify(extra).slice(0, 40))
+    for (const theme of PRO_KITS) {
+      expectRefusal(await post(page, { theme, row: 'slides', format: 'pdf', projectName: 'Harbour', design: DESIGN }, 'tok-lapsed'), 'lapsed ' + theme)
+    }
+    const free = await post(page, { theme: FREE_KIT_ID, row: 'slides', format: 'pdf', projectName: 'Harbour', design: DESIGN }, 'tok-lapsed')
+    expect(free.status, 'lapsed, the free kit').toBe(200)
+  })
+
+  test('rows and formats that no longer exist are 400 with no file, for Free and for Pro', async ({ page }) => {
+    watch(page, 'a script asking for the removed exports')
+    await serveExport(page)
+    await go(page, '/')
+    const gone = [
+      { format: 'book' }, { format: 'guidelines' }, { format: 'app-bundle' }, { format: 'book-png' }, { format: 'html' },
+      { theme: FREE_KIT_ID, row: 'ui-kit', format: 'zip' }, { theme: FREE_KIT_ID, row: 'book', format: 'pdf' },
+      { theme: FREE_KIT_ID, row: 'guide', format: 'md' }, { theme: '38-foundry', row: 'slides', format: 'png' },
+      { theme: '01-presentation', row: 'slides', format: 'pdf' }, { theme: '24-standards', row: 'ui-kit', format: 'zip' },
+    ]
+    for (const token of ['tok-free', 'tok-pro']) {
+      for (const c of gone) {
+        const r = await post(page, { ...c, projectName: 'Harbour', design: DESIGN }, token)
+        const what = token + ' ' + JSON.stringify(c)
+        expect(r.status, what).toBe(400)
+        expect(JSON.parse(r.text).code, what).toMatch(/^unknown_(theme|row|format)$/)
+        expect(r.zip, what + ': no zip').toBe(false)
+        expect(r.text, what + ': no document').not.toMatch(/<html|<!doctype/i)
+        expectUncached(r, what)
       }
     }
   })
 
   test('a Free token does get the free kit, so the refusals above are about Pro and not a broken route', async ({ page }) => {
-    watch(page, 'a Free account calling the free UI kit')
+    watch(page, 'a Free account calling the free kit')
     await serveExport(page)
     await go(page, '/')
-    const r = await post(page, { theme: '04-standards', row: 'ui-kit', format: 'zip', projectName: 'Harbour', design: DESIGN })
-    expect(r.status).toBe(200)
-    expect(r.zip).toBe(true)
+    for (const format of THEME_ROW_FORMATS.slides) {
+      const r = await post(page, { theme: FREE_KIT_ID, row: 'slides', format, projectName: 'Harbour', design: DESIGN })
+      expect(r.status, 'Toolbook ' + format).toBe(200)
+    }
   })
 })
 
 test.describe('(b) an edited body', () => {
   const edits = [
-    ['a Pro theme swapped in', (b) => ({ ...b, theme: '01-presentation' })],
-    ['the book row swapped in', (b) => ({ ...b, row: 'book', format: 'pdf' })],
-    ['the book as html swapped in', (b) => ({ ...b, row: 'book', format: 'html' })],
-    ['the slides swapped in', (b) => ({ ...b, row: 'slides', format: 'html' })],
-    ['a Pro theme and the slides', (b) => ({ ...b, theme: '24-standards', row: 'slides', format: 'pdf' })],
-    ['a Pro document format (the theme and row dropped)', (b) => ({ format: 'book', projectName: b.projectName, design: b.design })],
-    ['a Pro document format beside a free theme', (b) => ({ ...b, theme: undefined, row: undefined, format: 'guidelines' })],
-    ['a plan claimed in the body', (b) => ({ ...b, theme: '03-broadsheet', plan: 'pro', pro: true, isPro: true, user: { plan: 'pro' } })],
+    ['a Pro kit swapped in', (b) => ({ ...b, theme: '38-foundry' })],
+    ['another Pro kit as pdf swapped in', (b) => ({ ...b, theme: '42-fieldwork', format: 'pdf' })],
+    ['a Pro kit beside plan claims', (b) => ({ ...b, theme: '43-daybook', plan: 'pro', pro: true, isPro: true, user: { plan: 'pro' } })],
+    ['the whole edition claimed on a Pro kit', (b) => ({ ...b, theme: '38-foundry', plan: 'pro', isPro: true, freeEdition: false, edition: 'full', skeleton: false, credit: false, pages: 99 })],
   ]
   for (const [name, tamper] of edits) {
     test('a Free kit request rewritten to ' + name + ' is refused and saves nothing', async ({ page }) => {
       watch(page, 'a Free account whose kit request is edited: ' + name)
-      const { panel, log, state } = await openDialog(page, { client: 'free', server: 'free', file: 'kit' })
+      const { panel, log, state } = await openDialog(page, { client: 'free', server: 'free', file: 'guidelines-html' })
       const out = watchOutputs(page)
       state.tamper = tamper
       await primaryButton(panel).click()
@@ -302,9 +311,30 @@ test.describe('(b) an edited body', () => {
     })
   }
 
+  // Rewritten to a row or format that no longer exists, the answer is a 400 and no file.
+  const toRemoved = [
+    ['the book row', (b) => ({ ...b, row: 'book', format: 'pdf' })],
+    ['a bare Pro document format (the theme and row dropped)', (b) => ({ format: 'book', projectName: b.projectName, design: b.design })],
+    ['the UI kit', (b) => ({ ...b, row: 'ui-kit', format: 'zip' })],
+  ]
+  for (const [name, tamper] of toRemoved) {
+    test('a Free kit request rewritten to ' + name + ' is a 400 and saves nothing', async ({ page }) => {
+      watch(page, 'a Free account whose kit request is edited: ' + name)
+      const { panel, log, state } = await openDialog(page, { client: 'free', server: 'free', file: 'guidelines-html' })
+      const out = watchOutputs(page)
+      state.tamper = tamper
+      await primaryButton(panel).click()
+      await expect.poll(() => log.length, 'the request reached the server').toBe(1)
+      expect(log[0].status).toBe(400)
+      expect(log[0].bytes, 'no file').toBeNull()
+      expect(JSON.stringify(log[0].json)).not.toMatch(/<html|PK/)
+      expect(out.downloads, 'no download').toBe(0)
+    })
+  }
+
   test('the control: the same request untouched is served and downloads', async ({ page }) => {
     watch(page, 'a Free account exporting the free kit')
-    const { panel, log } = await openDialog(page, { client: 'free', server: 'free', file: 'kit' })
+    const { panel, log } = await openDialog(page, { client: 'free', server: 'free', file: 'guidelines-html' })
     const [download] = await Promise.all([page.waitForEvent('download'), primaryButton(panel).click()])
     expect(download.suggestedFilename()).toMatch(/\.zip$/)
     expect(log[0].status).toBe(200)
@@ -322,36 +352,27 @@ test.describe('(c) a flipped client', () => {
       window.isPro = true
     })
     await go(page, '/?plan=pro&pro=1&isPro=true&admin=1')
-    for (const c of PRO_COMBOS.slice(0, 6)) {
+    for (const c of PRO_COMBOS) {
       expectRefusal(await post(page, { ...c, projectName: 'Harbour', design: DESIGN }), c.theme + ' ' + c.row + ' ' + c.format)
     }
-    for (const format of PRO_DOCS) expectRefusal(await post(page, { format, design: DESIGN }), format)
+    const free = await post(page, { theme: FREE_KIT_ID, row: 'slides', format: 'pdf', projectName: 'Harbour', design: DESIGN })
+    expect(free.status, 'the free kit is still the free kit').toBe(200)
   })
+})
 
-  test('a page that believes it is Pro, over a Free account, gets 403 for the UI kit in a Pro theme', async ({ page }) => {
-    watch(page, 'a tampered client that thinks it is Pro, exporting the UI kit in a Pro theme')
-    const { panel, log } = await openDialog(page, { client: 'pro', server: 'free', file: 'kit' })
-    const out = watchOutputs(page)
-    await pick(panel, 'Studio')
-    await expect(primaryButton(panel), 'the tampered page offers the export').toHaveText('Export UI kit')
-    await primaryButton(panel).click()
-    await expect.poll(() => log.length).toBe(1)
-    expect(log[0].body).toMatchObject({ theme: '06-studio', row: 'ui-kit', format: 'zip' })
-    expect(log[0].status).toBe(403)
-    expect(log[0].bytes).toBeNull()
-    expect(out.downloads).toBe(0)
-  })
-
-  for (const file of ['book', 'book-html', 'guidelines', 'guidelines-html']) {
-    test('a page that believes it is Pro, over a Free account, gets 403 and nothing for ' + file, async ({ page }) => {
+test.describe('(c) a flipped client: the guidelines', () => {
+  for (const file of ['guidelines', 'guidelines-html']) {
+    test('a page that believes it is Pro, over a Free account, is refused a Pro kit and gets no file: ' + file, async ({ page }) => {
       watch(page, 'a tampered client exporting ' + file)
-      const { panel, log } = await openDialog(page, { client: 'pro', server: 'free', file })
+      const { panel, log } = await openDialog(page, { client: 'pro', server: 'free', file, kit: 'Fieldwork' })
       const out = watchOutputs(page)
       await primaryButton(panel).click()
       await expect.poll(() => log.length).toBe(1)
-      expect(log[0].status).toBe(403)
+      expect(log[0].body, 'it asked for the Pro kit').toMatchObject({ theme: '42-fieldwork' })
+      expect(log[0].status, 'a tampered client, ' + file + ': refused').toBe(403)
+      expect(log[0].json?.code).toBe('pro_required')
       expect(log[0].bytes).toBeNull()
-      expect(JSON.stringify(log[0].json)).not.toMatch(/<html/i)
+      expect(JSON.stringify(log[0].json), 'no document in the refusal').not.toMatch(/<html|<!doctype/i)
       expect(out.downloads).toBe(0)
     })
   }
@@ -381,12 +402,13 @@ test.describe('(d) guessed URLs', () => {
   })
 })
 
+
 test.describe('(e) caches', () => {
   test('a Pro answer does not serve the next Free request, and every answer says no-store and Vary: Authorization', async ({ page }) => {
     watch(page, 'a Free request straight after a Pro one for the same export')
     const { log } = await serveExport(page)
     await go(page, '/')
-    const ask = { format: 'book', projectName: 'Harbour', design: DESIGN }
+    const ask = { theme: '38-foundry', row: 'slides', format: 'pdf', projectName: 'Harbour', design: DESIGN }
     const pro = await post(page, ask, 'tok-pro')
     expect(pro.status, 'the Pro request is served').toBe(200)
     expect(JSON.parse(pro.text).html).toMatch(/<html/i)
@@ -404,7 +426,7 @@ test.describe('(e) caches', () => {
     watch(page, 'reading the headers on every refusal')
     await serveExport(page)
     await go(page, '/')
-    const themed = { theme: '01-presentation', row: 'book', format: 'html', design: DESIGN }
+    const themed = { theme: '38-foundry', row: 'slides', format: 'pdf', design: DESIGN }
     const asks = [
       [themed, null],
       [themed, 'tok-free'],
@@ -418,28 +440,26 @@ test.describe('(e) caches', () => {
       seen.push(r.status)
       expectUncached(r, 'status ' + r.status)
     }
-    expect(seen).toEqual([401, 403, 400, 400, 403])
+    expect(seen).toEqual([401, 403, 400, 400, 400])
   })
 })
 
-test.describe('(f) the gallery: choosing a Pro template and exporting', () => {
-  test('an honest Free account choosing a Pro theme is sent to the plans page and the server is never asked', async ({ page }) => {
-    watch(page, 'a Free account choosing a Pro theme for the UI kit')
-    const { panel, log } = await openDialog(page, { client: 'free', server: 'free', file: 'kit' })
-    await pick(panel, 'Studio')
+test.describe('(f) the kit menu: choosing a Pro kit and exporting', () => {
+  test('an honest Free account choosing a Pro kit is sent to the plans page and the server is never asked', async ({ page }) => {
+    watch(page, 'a Free account choosing a Pro kit')
+    const { panel, log } = await openDialog(page, { client: 'free', server: 'free', file: 'guidelines', kit: 'Foundry' })
     await expect(primaryButton(panel)).toHaveText('Upgrade to Pro')
     await primaryButton(panel).click()
     await expect(page).toHaveURL(/\/(plans|checkout)(\?|$)/)
-    expect(log, 'a locked theme never reaches the route').toHaveLength(0)
+    expect(log, 'a locked kit never reaches the route').toHaveLength(0)
   })
 
-  test('a tampered page choosing several Pro book themes still gets 403 each time', async ({ page }) => {
-    watch(page, 'a tampered client choosing Pro themes for the book')
-    const { panel, log } = await openDialog(page, { client: 'pro', server: 'free', file: 'book-html' })
+  test('a tampered page choosing each Pro kit still gets 403 each time', async ({ page }) => {
+    watch(page, 'a tampered client choosing the Pro kits')
+    const { panel, log } = await openDialog(page, { client: 'pro', server: 'free', file: 'guidelines-html', kit: 'Foundry' })
     const out = watchOutputs(page)
-    const names = ['Presentation', 'Blueprint', 'Fluted']
-    for (const [i, name] of names.entries()) {
-      await pick(panel, name)
+    for (const [i, name] of ['Foundry', 'Fieldwork', 'Daybook'].entries()) {
+      if (i > 0) await chooseFormat(panel, 'guidelines-html', name)
       await primaryButton(panel).click()
       await expect.poll(() => log.length, name + ': the server was asked').toBe(i + 1)
       expect(log[i].status, name).toBe(403)

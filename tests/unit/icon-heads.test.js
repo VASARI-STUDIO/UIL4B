@@ -90,3 +90,17 @@ test('IconaMoon, Stash, Glyphs, Lets Icons and Myna UI keep their weight suffixe
   }
   for (const pack of ['icon-park-outline', 'icon-park-solid', 'icon-park-twotone']) assert.equal(matchesRegular(pack, 'home'), true, `${pack} is one style per prefix`)
 })
+
+test('batch 4 heads hold the line glyph only, and Hugeicons is the one free prefix', () => {
+  const drop = {
+    majesticons: ['home'], mage: ['home-fill'], 'akar-icons': ['heart-fill'], 'gravity-ui': ['heart-fill'],
+    'ant-design': ['home-filled', 'home-twotone'], tdesign: ['home-filled'], ion: ['home', 'home-sharp'],
+  }
+  for (const [pack, names] of Object.entries(drop)) for (const n of names) assert.equal(matchesRegular(pack, n), false, `${pack} ${n}`)
+  for (const [pack, n] of [['majesticons', 'home-line'], ['mage', 'home'], ['gravity-ui', 'house'], ['ant-design', 'home-outlined'], ['ion', 'home-outline'], ['ion', 'logo-github'], ['hugeicons', 'home-01']]) {
+    assert.equal(matchesRegular(pack, n), true, `${pack} ${n}`)
+  }
+  assert.ok(read('ion').names.every((n) => /-outline$|^logo-/.test(n)), 'the committed ion head holds Regular names only')
+  assert.equal(ICON_PACK_TIERS.hugeicons.tier, 'free')
+  assert.deepEqual(Object.keys(ICON_PACK_TIERS).filter((p) => p.startsWith('hugeicons')), ['hugeicons'])
+})

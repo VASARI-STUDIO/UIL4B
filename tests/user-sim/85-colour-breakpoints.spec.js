@@ -433,7 +433,7 @@ test.describe('the contrast checker says nothing it cannot stand behind', () => 
       // a heading, not an h2. The legend's own heading is the page's, so it is listed.
       expect(read.specimenTags, `${theme}: no preview row is a heading`).not.toContain('H2')
       expect(read.inViewHeadings, `${theme}: no heading inside the preview`).toBe(0)
-      expect(read.headings, `${theme}: the outline is the page's own`).toEqual(['Contrast Checker', 'Where each test lands', 'Pairs to check'])
+      expect(read.headings, `${theme}: the outline is the page's own`).toEqual(['Contrast Checker', 'Where each test lands', 'Pairs to check', 'About the Contrast Checker', 'Questions', 'What contrast ratio does WCAG AA need?', 'How do I fix a colour that fails?', 'Is it free, and do I need an account?', 'Keep going'])
 
       // The claim that was retired, and the tagline beside it.
       expect(read.body, `${theme}`).not.toContain('Free while in beta')
@@ -519,6 +519,12 @@ test.describe('the gradient stop row under a thumb', () => {
     const { ctx, page } = await at(browser, 390)
     await go(page, '/create/gradient')
     await expect(page.locator('.grd-stop')).toHaveCount(3)
+    // On a phone the wheel and its field sit behind "Angle and interpolation".
+    const disclosure = page.getByRole('button', { name: 'Angle and interpolation' })
+    await expect(disclosure).toHaveAttribute('aria-expanded', 'false')
+    await disclosure.click()
+    await expect(disclosure).toHaveAttribute('aria-expanded', 'true')
+    await expect(page.locator('.grd-wheel')).toBeVisible()
     const read = await page.evaluate(() => ({
       coarse: matchMedia('(pointer: coarse)').matches,
       boxes: ['.grd-wheel', '.grd-angle-input', '.grd-tints-btn', '.grd-explore-cta'].map((sel) => {

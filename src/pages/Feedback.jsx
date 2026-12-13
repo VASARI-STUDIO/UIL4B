@@ -29,11 +29,14 @@ const PAYMENT_SUBJECT = 'Payment failed'
 // Each type carries a one-line description under its label, so the choice is
 // made on what the type is for rather than on its name alone.
 const TYPES = [
-  { id: 'feature', labelKey: 'feedback.featureRequest', desc: "Something UIL4B should do that it doesn't yet." },
+  { id: 'feature', labelKey: 'feedback.featureRequest', desc: "Something UI L4B should do that it doesn't yet." },
   { id: 'bug', labelKey: 'feedback.bugReport', desc: "Something that broke or didn't work as expected." },
   { id: 'general', labelKey: 'feedback.general', desc: 'Anything else you want us to know.' },
   { id: 'help', labelKey: 'feedback.helpRequest', desc: "You're stuck and need a person to reply." },
 ]
+
+// The character count under the message appears from here to the cap.
+const COUNT_FROM = 4500
 
 // The receipt's heading: what went up, or, once a send has failed, that nothing
 // did yet.
@@ -100,6 +103,8 @@ export default function Feedback({ toast }) {
   const [sentTo, setSentTo] = useState(() => delivery.body?.email || '')
   const busy = delivery.status === 'sending'
   const [error, setError] = useState('')
+  const nearCap = message.length >= COUNT_FROM
+  const atCap = message.length >= SUPPORT_MESSAGE_MAX
   const sendError = delivery.status === 'failed' ? t(delivery.result.status === 429 ? 'feedback.rateLimit' : 'feedback.submitError') : ''
   const messageRef = useRef(null)
   const contactRef = useRef(null)
@@ -399,8 +404,8 @@ export default function Feedback({ toast }) {
                     ? <p className="fb-error" id="fb-email-error" role="alert"><AlertGlyph />{contactError}</p>
                     : <p className="fb-hint" id="fb-email-hint">
                         {paymentFailed
-                          ? 'Required — we need your email to reply.'
-                          : 'Optional — but without it there is no way to reply to you.'}
+                          ? 'Required. We need your email to reply.'
+                          : 'Optional, but without it we can’t reply to you.'}
                       </p>}
                 </div>
               )}
@@ -416,9 +421,17 @@ export default function Feedback({ toast }) {
                   placeholder={paymentFailed ? PAYMENT_PLACEHOLDER : t(copy.placeholder)}
                   maxLength={SUPPORT_MESSAGE_MAX}
                   aria-invalid={!!error}
-                  aria-describedby={error ? 'fb-error' : undefined}
+                  aria-describedby={[error && 'fb-error', nearCap && 'fb-count'].filter(Boolean).join(' ') || undefined}
                 />
                 {error && <p className="fb-error" id="fb-error" role="alert"><AlertGlyph />{error}</p>}
+                {/* Quiet until the end is near. The field itself drops anything
+                    past the cap, so at the cap the line says so; it is only
+                    announced then, not on every keystroke before it. */}
+                {nearCap && (
+                  <p className="fb-hint" id="fb-count" role="status" aria-live={atCap ? 'polite' : 'off'}>
+                    {`${message.length.toLocaleString('en-AU')} of ${SUPPORT_MESSAGE_MAX.toLocaleString('en-AU')} characters.${atCap ? ' Anything past this was cut.' : ''}`}
+                  </p>
+                )}
               </div>
 
               {/* Offline, the message stays in the form and Send waits for the

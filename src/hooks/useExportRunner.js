@@ -10,112 +10,19 @@ import { useProject } from '../contexts/ProjectContext'
 import { loadAuthSdk } from '../utils/firebaseAccess'
 import { holdOnboardingForExport } from '../utils/exportHold'
 import {
-  labelPrintWindow, releasePrintWindow, requestExportDocument, reservePrintWindow,
-  showInPrintWindow, withPrintBootstrap,
+  labelPrintWindow, releasePrintWindow, reservePrintWindow,
 } from '../utils/exportDocument'
-import { requestExportFile, fileRefusal, zipBlob } from '../utils/exportFiles'
-import { bundleDate } from '../utils/appBundlePaths'
-import { buildStyleGuideHtml, buildStyleGuideMarkdown } from '../utils/styleGuideExport'
 import { storePick } from '../utils/kitGalleryPick'
 import { EXPORT_FORMATS } from '../config/exportFormats'
-import { readExportTemplates } from '../config/exportTemplates'
 import { needsNetwork, resolveUpgradeTarget } from '../config/dialogExport'
 import { requestThemeExport, printInWindow } from '../utils/exportThemeRequest'
 import { themedFile, themedFileIsPro, themedZipName } from '../config/exportThemePicker'
-import { buildCodeFile, codeFileName, CODE_FILES, isCodeFile } from '../utils/codeFiles'
 import { formatFileName } from '../utils/exportFileName'
 import { documentProjectName, exportProjectName } from '../utils/projectFileName'
-import { readIdentity } from '../utils/kitIdentity'
-
-// Everything that happens between a click on Export and a file in the downloads
-// folder: the gates, the build, the download. The dialog owns what is on screen;
-// this owns what is true. The gates run in this order and the order matters: the
-// Pro check, then the account gate, then the wait for the plan of someone who
-// just signed in, then the build.
-//
-// run() resolves to { status } so the caller can act on the end of an export:
-//   'done'      { file }  the file is saved, or opened in a print window
-//   'upgrade'   { to }    a Pro file on a free account; this has already navigated
-//   'cancelled'           the signup dialog was dismissed
-//   'offline' | 'failed'  the line is in `error`
-//   'busy'                an export is already running; nothing was started
-//   'unmounted'           the dialog went away while the server worked
-
-// WHAT EACH PAID DOCUMENT SAYS WHEN IT IS BEHIND THE WALL.
-//
-// One entry per Pro format, because the funnel says WHICH wall
-// converted, and because two documents with one shared modal would sell neither:
-// somebody who clicked "Brand guidelines" and was answered with a description of
-// a 12-page A4 token manual has been told the wrong thing about what they are
-// buying. `gate` is the analytics id and is deliberately distinct per document.
-//
-// Keyed by format id and looked up, not branched on, so adding a third Pro
-// document cannot silently inherit the book's copy.
 export const PRO_GATE = {
-  book: {
-    gate: 'design-system-book-export',
-    eyebrow: 'UI L4B Pro',
-    title: 'Export the design system book',
-    subtitle: 'An A4 book of your system: cover, contents, colour specimens with roles and measured contrast, type specimens and every token. The style guide stays free.',
-    features: [
-      'Cover, contents and section openings',
-      'Three layouts to choose from: Specification, Monograph and Atlas',
-      'Every colour with its role, three notations and its reading ink',
-      'A contrast matrix measuring every pair in the palette',
-      'Type specimens set in your own families, and all your tokens',
-    ],
-  },
-  guidelines: {
-    gate: 'brand-guidelines-export',
-    eyebrow: 'UI L4B Pro',
-    title: 'Export the brand guidelines',
-    subtitle: 'A 16:9 landscape brand book of your system: cover, numbered sections, named swatches, alphabet grids, and your palette set in your own type. Its logo pages show a placeholder until you add a logo. The style guide stays free.',
-    features: [
-      'A cover and numbered section openings, with a rationale beside every page',
-      'Each swatch with its name, hex and the ink that reads on it',
-      'Alphabet grids and a type scale set in your own families',
-      'Your logo on white, on black and on every brand colour, with a clear-space rule',
-    ],
-  },
-  'app-bundle': {
-    gate: 'app-ready-bundle-export',
-    eyebrow: 'UI L4B Pro',
-    title: 'Export the app-ready bundle',
-    subtitle: 'One zip of your system, ready for the apps you design and build in, with a folder for each app and a README that says where to start. The style guide and the code tokens stay free.',
-    features: [
-      'Figma variables for your colours, with light and dark modes',
-      'Swatch files for Adobe, Affinity and Procreate',
-      'CSS and JSON tokens for code',
-      'A step-by-step import guide for each app',
-    ],
-  },
+  guidelines: { gate: 'brand-guidelines-export' },
 }
-
-// THE PAID DOCUMENTS ARE BUILT ON THE SERVER, NOT HERE. Their generators are not
-// in this bundle at all (api/_lib/exportDocument.js holds them), so there is
-// nothing in the page to call: the dialog asks, the server checks the account's
-// plan, and only a Pro account gets the HTML back. What is looked up here is just
-// how each one is named and reported.
-//
-// Keyed by format id, like PRO_GATE. `activation` is the analytics name (the paid
-// deliverables are not averaged into the free style guide), `fallback` is what the
-// notice says when the browser blocks the print window and the file is saved
-// instead, `noun` is how the errors name it. The saved file's name is
-// utils/exportFileName.js's.
-export const PRO_DOCUMENT = {
-  book: {
-    activation: 'design-system-book',
-    fallback: 'The book downloaded instead.',
-    noun: 'book',
-    waiting: 'Preparing your design system book…',
-  },
-  guidelines: {
-    activation: 'brand-guidelines',
-    fallback: 'The guidelines downloaded instead.',
-    noun: 'guidelines',
-    waiting: 'Preparing your brand guidelines…',
-  },
-}
+export const PRO_DOCUMENT = { guidelines: { activation: 'brand-guidelines' } }
 
 // What the action button says while a kit or a document is being made.
 export const BUSY_LABEL = { fonts: 'Embedding fonts…', building: 'Building the kit…', document: 'Preparing your document…', pages: 'Drawing the pages…' }
@@ -127,24 +34,13 @@ export const PLAN_WAIT_MS = 8000
 
 // What the dock says when the build needs the network and there is none.
 export const OFFLINE_LINE = 'You’re offline. Nothing was exported. Your project is saved; try again when you’re back online.'
-const FAILED_LINE = 'That file didn’t build. Try again.'
+const FAILED_LINE = 'That file didn’t build.'
 
 const isOffline = () => typeof navigator !== 'undefined' && navigator.onLine === false
-
-// A variant of a document (the book as PNG or HTML) answers to the same wall as the document.
-const gateOf = (formatId) => {
+export const gateOf = (formatId) => {
   const f = EXPORT_FORMATS.find((x) => x.id === formatId)
   return PRO_GATE[f?.variantOf || formatId]?.gate || 'export-pro-format'
 }
-
-// Build and download in the browser. No server round trip: the document is a
-// pure function of the saved design (see utils/styleGuideExport.js), so there
-// is nothing to upload and nothing to wait for — and a paid export that can
-// fail on someone else's infrastructure is a support ticket waiting to happen.
-//
-// Free exports carry a visible footer credit; Pro exports are clean. That is
-// the policy the Plans page already states, so it is read from the live
-// entitlement rather than hard-coded here.
 const download = (blob, filename) => {
   const url = URL.createObjectURL(blob)
   const a = document.createElement('a')
@@ -159,35 +55,11 @@ const download = (blob, filename) => {
   return filename
 }
 
-// Show a finished paid document in the window reserved for it and raise the
-// print dialog, so "Save as PDF" is one click away. The BROWSER's print engine
-// is what makes this a real deliverable: it embeds the user's actual webfont,
-// keeps the type vector and selectable, and costs nothing in bundle.
-//
-// The print bootstrap is appended HERE, to the copy the window gets, never to
-// what the server returned: the file that is downloaded keeps its no-script
-// guarantee. Returns false when the browser blocked the window, and the file
-// was saved instead.
-const showDocument = (html, filename, win, title) => {
-  const url = URL.createObjectURL(new Blob([withPrintBootstrap(html, { title })], { type: 'text/html;charset=utf-8' }))
-  const shown = showInPrintWindow(win, url)
-  if (!shown) {
-    // Popup blocked. Fall back to the file rather than failing: the user
-    // still gets the document, and is told what happened instead of watching
-    // the button do nothing.
-    URL.revokeObjectURL(url)
-    download(new Blob([html], { type: 'text/html;charset=utf-8' }), filename)
-    return false
-  }
-  setTimeout(() => URL.revokeObjectURL(url), 60000)
-  return true
-}
-
 /**
  * The export engine behind the dialog.
  *   run(formatId, { projectId, theme, signIn })  make the file; see the statuses above. `signIn(reason)` is an
  *                                 optional async gate for a signed-out visitor: true once signed in, false if dismissed
- *   copy(formatId, { projectId })  put a Code file on the clipboard: { ok, count } (count is the
+ *   copy(formatId, { projectId, scope })  put a Code file on the clipboard: { ok, count, gated } (count is the
  *                                 number of tokens). Never asks for an account. Raises no toast.
  *   upgradeTarget(formatId, projectId)  where a Pro pick goes for this account: { to, checkout, pick, gate }
  *   reset()                       clear the notice, the error and the success line (a new pick)
@@ -238,10 +110,7 @@ export default function useExportRunner() {
     return () => clearTimeout(id)
   }, [retryIn])
   const design = useExportDesign()
-  // The template picked for each format lives on the working design, beside the
-  // identity, so it follows the project.
   const { design: working, projects } = useProject()
-  const chosenTemplates = readExportTemplates(working)
   const { isPro, planKnown } = useSubscription()
   const { user } = useAuth()
   // A file needs an account; a copy never does. See useExportGate.js.
@@ -329,40 +198,22 @@ export default function useExportRunner() {
     // PRO_DOCUMENT above), so a forged `isPro` here reaches a 403 and no file.
     // A file that takes a theme is Pro or free by the route's own table (isThemeExportPro), so the button and the server agree.
     const themed = theme && themedFile(format) ? themedFile(format) : null
+    // The guidelines as PNG pages: the same print document, drawn into images here instead of printed.
+    const guidePng = format === 'guidelines-png'
     const needsPro = themed ? themedFileIsPro(format, theme) : Boolean(fmt.pro)
     if (needsPro && !isPro) return goUpgrade(format, projectId, Boolean(user))
     // A pick the server has already refused goes the same way, whatever the plan read here says.
     if (refused === refusedKey(format, theme)) return goUpgrade(format, projectId, Boolean(user))
-
-    // ── OFFLINE. ───────────────────────────────────────────────────────────
-    // The server builds the book and the slides and the kit fetches its fonts, so
-    // they say so and send nothing. The style guide and the token files are made here.
     if (needsNetwork(format) && isOffline()) { stop(OFFLINE_LINE); return { status: 'offline' } }
-
-    // A paid file the server builds (the book as PDF or HTML, the guidelines) asks the
-    // server; a paid file drawn here (the book as PNG) does not. Both are behind the same plan check.
-    // Only the PDF opens a print window; the HTML is saved as a file.
     const paidFile = needsPro
-    const bookPng = format === 'book-png'
-    // The app-ready zip is also drawn here, from the saved design.
-    const appBundle = format === 'app-bundle'
-    const htmlDocument = format === 'book-html' || format === 'guidelines-html'
-    const proDocument = paidFile && !themed && !bookPng && !appBundle
-    // The document the server is asked for: the HTML variants are the same document.
-    const documentKey = htmlDocument ? fmt.variantOf : format
-
-    // The window the document will print in, opened NOW, inside the click. The
-    // server round trip below is a network wait, and a window opened after it is
-    // blocked by Safari. Every way out of this function closes it again.
-    let printWin = (proDocument && !htmlDocument) || (themed && themed.format === 'pdf') ? reservePrintWindow() : null
+    let printWin = themed?.format === 'pdf' && !guidePng ? reservePrintWindow() : null
     const closePrintWin = () => { releasePrintWindow(printWin); printWin = null }
 
     // ── ACCOUNT GATE ──────────────────────────────────────────────────────
     // Producing a FILE needs a free account; copying a value never does
     // (sign-in only for saving, exporting and account actions). See
     // src/hooks/useExportGate.js for the map that puts the line here.
-    const tokenFile = isCodeFile(format)
-    const reason = format === 'kit' ? 'export this UI kit' : tokenFile ? 'export these design tokens' : bookPng ? 'export this design system book' : appBundle ? 'export this app-ready bundle' : 'export this style guide'
+    const reason = 'export these brand guidelines'
     const signedOut = !user
     // A caller with its own sign-in (the dialog's inline panel) passes `signIn`; it resolves true once an account is signed in.
     const accountOk = !user && signIn ? await signIn(reason) : await requireExportAccount(reason)
@@ -375,14 +226,13 @@ export default function useExportRunner() {
     // stops with the dialog open: the button already says "Checking your plan…"
     // or has the right label by then, and a file built on a guess cannot be
     // taken back.
-    let proNow = isPro
     if (signedOut) {
       if (!(await waitForPlan())) {
         closePrintWin()
         if (mounted.current) setError('You are signed in, but your plan has not loaded yet. Try again in a moment.')
         return { status: 'failed' }
       }
-      proNow = live.current.isPro
+      const proNow = live.current.isPro
       // The same Pro gate as above, read against the plan that just arrived.
       if (paidFile && !proNow) {
         closePrintWin()
@@ -396,7 +246,7 @@ export default function useExportRunner() {
     setDone(null)
     setRetryIn(0)
     // Which activation this export completed.
-    let activation = 'style-guide'
+    const activation = 'brand-guidelines'
     // The file this export handed over, and whether a print window is showing it.
     let savedFile = ''
     let opened = false
@@ -404,12 +254,12 @@ export default function useExportRunner() {
       if (themed) {
         // A themed file: the server builds it in the chosen theme. A zip is saved under the name the dialog lists (themedZipName); a print row is written
         // into the reserved window and printed from here (utils/exportThemeRequest.js), never opened from a blob.
-        activation = themed.row === 'ui-kit' ? 'ui-kit' : themed.row === 'guide' ? 'style-guide' : themed.row === 'book' ? PRO_DOCUMENT.book.activation : PRO_DOCUMENT.guidelines.activation
+
         setStage(themed.format === 'pdf' ? 'document' : 'building')
         labelPrintWindow(printWin, 'Preparing your document…')
         // A Pro kit is named for the identity name typed in the panel, in the request and on the zip; any other file keeps the project's name.
-        const kitName = themed.row === 'ui-kit' && proNow ? readIdentity(design).name : ''
-        const answer = await requestThemeExport({ theme, row: themed.row, format: themed.format, design, projectName: kitName || projectName }, { loadAuth: loadAuthSdk })
+
+        const answer = await requestThemeExport({ theme, row: themed.row, format: themed.format, design, projectName: projectName }, { loadAuth: loadAuthSdk })
         if (!mounted.current) { closePrintWin(); return { status: 'unmounted' } }
         if (answer.status !== 'ok') {
           // A 429 that said how long to wait: the button counts it down instead of staying live for a click that will be refused again.
@@ -418,10 +268,17 @@ export default function useExportRunner() {
           throw new Error(answer.line)
         }
         if (answer.zip) {
-          savedFile = download(answer.zip, themedZipName(kitName || fileProject, format, theme) || answer.name)
+          savedFile = download(answer.zip, themedZipName(fileProject, format, theme) || answer.name)
         } else if (answer.file) {
-          // A single file such as the Markdown style guide: saved under the server's name.
           savedFile = download(answer.file, answer.name)
+        } else if (guidePng) {
+          // Every page of the print document drawn at 2x. A browser that cannot draw it says so (PagesRasterError); nothing fails silently.
+          setStage('pages')
+          const { renderPagePngs, zipPagePngs } = await import('../utils/pagesRaster')
+          const pngs = await renderPagePngs(answer.html)
+          const zip = await zipPagePngs(pngs)
+          if (!mounted.current) return { status: 'unmounted' }
+          savedFile = download(zip, themedZipName(fileProject, format, theme))
         } else {
           const file = formatFileName(fileProject, format, { saved: true })
           opened = printInWindow(printWin, answer.html, { title: formatFileName(fileProject, format).replace(/\.pdf$/, '') })
@@ -432,107 +289,7 @@ export default function useExportRunner() {
             setNotice({ lead: 'The document downloaded instead.', detail: 'Your browser blocked the print window. Open the file and print to PDF.' })
           }
         }
-      } else if (bookPng) {
-        // The book as page images. The server lays the pages out (Pro only) and answers with draw
-        // operations; utils/bookPainter.js measures the fonts for it and then paints them on a canvas.
-        // Loaded on demand: the painter, the zip writer and the font wait cost nothing to anyone who
-        // never exports them.
-        activation = PRO_DOCUMENT.book.activation
-        setStage('pages')
-        const { measureBookFaces, paintBookPng } = await import('../utils/bookPainter')
-        const { metrics, missingFonts } = await measureBookFaces(design)
-        const answer = await requestExportFile({
-          format: 'book-png', design, projectName,
-          extra: { metrics, missingFonts, date: new Date().toISOString().slice(0, 10), watermark: !proNow },
-        }, { loadAuth: loadAuthSdk })
-        if (!mounted.current) return { status: 'unmounted' }
-        const refusal = fileRefusal(answer, PRO_DOCUMENT.book.noun)
-        if (refusal) throw answer.status === 'pro-required' ? proRefusal(refusal) : new Error(refusal)
-        const blob = await paintBookPng(answer.book)
-        savedFile = download(blob, formatFileName(fileProject, 'book-png'))
-      } else if (proDocument) {
-        // The book and the brand guidelines, as a PDF or as HTML. The server checks the plan and builds
-        // the document; a refusal means there is no file to hand over.
-        const doc = PRO_DOCUMENT[documentKey]
-        activation = doc.activation
-        setStage('document')
-        labelPrintWindow(printWin, doc.waiting)
-        const answer = await requestExportDocument({ format: documentKey, design, projectName, template: chosenTemplates[documentKey] }, { loadAuth: loadAuthSdk })
-        // The dialog can unmount while the server works (the route changed under
-        // it). Nobody is left to read a result, so close the blank window that was
-        // reserved and touch nothing else.
-        if (!mounted.current) { closePrintWin(); return { status: 'unmounted' } }
-        // A refusal stays in the dialog and says so, and the button becomes the one Upgrade offer
-        // (see the catch below). Nothing navigates on its own: this account passed the plan read on
-        // this page a moment ago, so the person reads why before choosing Upgrade or the free option.
-        if (answer.status === 'pro-required') {
-          throw proRefusal(`We couldn’t find a Pro plan on this account, so the ${doc.noun} wasn’t made.`)
-        }
-        if (answer.status === 'signed-out') {
-          throw new Error(`You’re signed out. Sign in again, then export the ${doc.noun}.`)
-        }
-        // These two are the design's fault, not the connection's, and trying again
-        // changes nothing, so they get their own words.
-        if (answer.status === 'too-large') {
-          throw new Error('This design is too large to export. Try a smaller logo.')
-        }
-        if (answer.status === 'too-many-colours') {
-          throw new Error('This palette has more colours than the document can hold (200 max).')
-        }
-        if (answer.status !== 'ok') {
-          throw new Error(`The ${doc.noun} couldn’t be made. Check your connection and try again.`)
-        }
-        const file = formatFileName(fileProject, format, { saved: true })
-        if (htmlDocument) {
-          savedFile = download(new Blob([answer.html], { type: 'text/html;charset=utf-8' }), file)
-        } else {
-          // The print window is titled with the PDF's name, so "Save as PDF" offers the name the manifest shows.
-          opened = showDocument(answer.html, file, printWin, formatFileName(fileProject, format).replace(/\.pdf$/, ''))
-          printWin = null
-          if (!opened) {
-            // The document WAS produced, so this is a notice and not an error: the
-            // dialog carries it rather than closing over it.
-            savedFile = file
-            setNotice({ lead: doc.fallback, detail: 'Your browser blocked the print window. Open the file and print to PDF.' })
-          }
-        }
-      } else if (appBundle) {
-        // One zip with a folder per app. The server builds it (Pro only, api/_lib/exportDocument.js)
-        // and sends it as base64; the date and name go with the request so the folder is named as the
-        // panel's preview shows it.
-        activation = 'app-ready-bundle'
-        const answer = await requestExportFile({
-          format: 'app-bundle', design, projectName,
-          extra: { date: bundleDate(new Date()), name: fileProject },
-        }, { loadAuth: loadAuthSdk })
-        if (!mounted.current) return { status: 'unmounted' }
-        const refusal = fileRefusal(answer, 'app bundle')
-        if (refusal) throw answer.status === 'pro-required' ? proRefusal(refusal) : new Error(refusal)
-        savedFile = download(zipBlob(answer.zip), formatFileName(fileProject, 'app-bundle'))
-      } else if (tokenFile) {
-        // The token, Tailwind and contrast files all read one token list
-        // (utils/designTokens.js), so they carry the same names and values. Built by
-        // utils/codeFiles.js, which loads each generator on demand.
-        activation = 'design-tokens'
-        const body = await buildCodeFile(format, design, { projectName, watermark: !proNow })
-        savedFile = download(new Blob([body], { type: CODE_FILES[format].mime }), codeFileName(format, fileProject))
-      } else if (format === 'png' || format === 'jpeg') {
-        // Drawn on a canvas rather than rasterised from the HTML — see the note
-        // at the top of utils/styleGuideRaster.js. Loaded on demand so the
-        // raster path costs nothing to anyone exporting HTML.
-        const { renderStyleGuideImage } = await import('../utils/styleGuideRaster')
-        const blob = await renderStyleGuideImage(design, { projectName, watermark: !proNow, format })
-        savedFile = download(blob, formatFileName(fileProject, format))
-      } else {
-        const markdown = format === 'md'
-        const body = markdown
-          ? buildStyleGuideMarkdown(design, { projectName, watermark: !proNow })
-          : buildStyleGuideHtml(design, { projectName, watermark: !proNow })
-        savedFile = download(
-          new Blob([body], { type: markdown ? 'text/markdown;charset=utf-8' : 'text/html;charset=utf-8' }),
-          formatFileName(fileProject, format),
-        )
-      }
+      } else { throw new Error(FAILED_LINE) }
       // ACTIVATION (export half). Fired only after the file actually
       // downloaded — an export that threw is not a piece of completed work,
       // and counting the attempt would inflate the one number meant to say
@@ -587,33 +344,10 @@ export default function useExportRunner() {
     }
   }
 
-  // Copy a Code file: the same text the download carries (with the credit
-  // comment on a free account), straight to the clipboard. A copy is free forever and
-  // needs no account (useExportGate.js), so none of the gates above run. It waits for
-  // the plan like the file does, so a Pro account is never handed the credit.
-  const copy = async (formatId, { projectId } = {}) => {
-    const none = { ok: false, count: 0 }
-    if (!isCodeFile(formatId) || !design || live.current.planKnown === false) return none
-    try {
-      const projectName = documentProjectName(exportProjectName({ projects, projectId, design, working }))
-      const watermark = !live.current.isPro
-      const text = await buildCodeFile(formatId, design, { projectName, watermark })
-      await navigator.clipboard.writeText(text)
-      // The token count is only true of the two token files.
-      const count = formatId === 'css' || formatId === 'json' ? (await import('../utils/designTokens')).designTokens(design).length : 0
-      return { ok: true, count }
-    } catch { return none }
-  }
-
-  const reset = () => {
-    setError('')
-    setNotice(null)
-    setDone(null)
-    setRetryIn(0)
-  }
+  const reset = () => { setError(''); setNotice(null); setDone(null); setStage(''); setRetryIn(0) }
 
   // True when the server refused this file (in this theme) for want of a Pro plan while this dialog was open.
   const isRefused = (formatId, theme) => Boolean(refused) && refused === refusedKey(formatId, theme)
 
-  return { run, copy, busy, stage, error, notice, done, reset, upgradeTarget, retryIn, isRefused }
+  return { run, busy, stage, error, notice, done, reset, upgradeTarget, retryIn, isRefused }
 }

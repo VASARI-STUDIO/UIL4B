@@ -6,7 +6,7 @@ import Glyph from '../components/userhome/Glyph'
 import { useWasSignedIn } from '../hooks/useWasSignedIn'
 import { useProject } from '../contexts/ProjectContext'
 import { useAuth } from '../contexts/AuthContext'
-import { DEFAULT_PRESET, exportLocation, presetFromGalleryPick, readLastPick, resolvePreset } from '../config/dialogExport'
+import { presetFromGalleryPick, readLastPick, resolvePreset } from '../config/dialogExport'
 import { clearPick, readPick } from '../utils/kitGalleryPick'
 import { lazyRoute as lazy } from '../utils/lazyRoute'
 import '../styles/pages/project-v3.css'
@@ -23,14 +23,7 @@ const ExportDialog = lazy(() => import('../components/export/ExportDialog'))
 const LOOKUP_WAIT_MS = 10000
 
 // The rows, in the page's order. Which of them are Pro comes from the export config.
-const ROWS = [
-  { category: 'kit', title: 'UI kit', description: 'One HTML file with your palette, type and components. Opens offline.', preset: { type: 'ui', category: 'kit', file: 'kit' } },
-  { category: 'guide', title: 'Style guide', description: 'A guide to your palette and type, as A4 pages, an A4 sheet image or Markdown.', preset: { type: 'branding', category: 'guide', file: 'html' } },
-  { category: 'tokens', title: 'Code', description: 'Your palette, tints and type as CSS, JSON or a Tailwind theme, plus contrast pairs.', preset: { type: 'code', category: 'tokens', file: 'css' } },
-  { category: 'book', title: 'Book', description: 'A book of your system, as an A4 PDF, 2K page images or one HTML file.', preset: { type: 'branding', category: 'book', file: 'book' } },
-  { category: 'slides', title: 'Slides', description: 'Your logo, colour and type as 16:9 slides.', preset: { type: 'branding', category: 'slides', file: 'guidelines' } },
-  { category: 'apps', title: 'App-ready', description: 'Your colours and tokens as files for Figma, Adobe, Affinity, Procreate and code, in one zip.', preset: { type: 'ui', category: 'apps', file: 'app-bundle' } },
-].map((row) => ({ ...row, pro: Boolean(exportLocation(row.preset.file)?.category.pro) }))
+const ROWS = [{ category: 'slides', title: 'Brand kits', description: 'Toolbook, Foundry, Fieldwork and Daybook as PDF, PNG pages or a website.', preset: { type: 'branding', category: 'slides', file: 'guidelines' }, pro: false }]
 
 const lastCategory = () => {
   const last = readLastPick()
@@ -55,7 +48,7 @@ function ProjectExport({ id }) {
     const back = readPick()
     if (back && back.projectId === id && (!back.uid || !user?.uid || back.uid === user.uid)) return { preset: presetFromGalleryPick(back), picked: true }
     const carried = location.state?.kitPick
-    return carried ? { preset: presetFromGalleryPick(carried), picked: true } : { preset: resolvePreset(DEFAULT_PRESET), picked: false }
+    return carried ? { preset: presetFromGalleryPick(carried), picked: true } : { preset: null, picked: false }
   })
   const [preset, setPreset] = useState(arrival.preset)
   // The kind the row tag "Last picked" sits on: this session's last pick in the dialog, else the one the page arrived with.
@@ -104,10 +97,10 @@ function ProjectExport({ id }) {
     renameProject(id, draftName.trim())
     closeRename()
   }
-  // Reopening takes the last pick made in the dialog this session, else the one the page arrived with.
+  // "Open export" names no file: the dialog opens on the brand menu.
   const reopen = (e) => {
     returnTo.current = e.currentTarget
-    setPreset(resolvePreset(readLastPick() || preset))
+    setPreset(null)
     setOpen(true)
   }
   // A row opens the dialog on that kind of file.
@@ -176,7 +169,6 @@ function ProjectExport({ id }) {
             </li>
           ))}
         </ul>
-        <p className="pjv-coming">An asset bundle is on the way.</p>
 
         <div className="pjv-bar pjv-xbar">
           <button type="button" className="pjv-go" onClick={reopen}><span>Open export</span>{openIcon}</button>

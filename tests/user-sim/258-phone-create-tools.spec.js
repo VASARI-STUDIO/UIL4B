@@ -19,10 +19,11 @@
 //   - delete the `@media (min-width: 768px) and (max-width: 900px)` block in
 //     tint.css: "Tint at 768 is two columns" fails;
 //   - set `inline: true` on the `back` item in GradientGenerator.jsx: "Gradient's
-//     toolbar keeps only the name, Random and More" fails;
-//   - set `.stc-cell-tone` or `.tsc-row-name` back to 11px: the 12px floor fails;
-//   - delete the `.stc-ramps-head { flex-wrap: wrap }` rule: "Semantic Colour's
-//     base step fits" fails;
+//     toolbar keeps only the name, Random, Random settings and More" fails;
+//   - set `.sc-key span` back to 10.5px in semantic-color.css (or `.tsc-row-name` to 11px): the
+//     12px floor fails;
+//   - delete the `@media (pointer: coarse) { .stc .stc-linkbtn { min-height: 44px } }` rule:
+//     "Semantic Colour's base step fits" fails;
 //   - delete `.bs-btn--primary:disabled` in brand-starter.css: "the disabled
 //     Generate label reads at 3:1" fails;
 //   - delete the briefRef effect in BrandStarter.jsx: the textarea reports
@@ -67,7 +68,8 @@ const audit = (page) => page.evaluate(() => {
     // A radio or checkbox drawn small inside a labelled row is not the target; its label is.
     if (el.matches('input[type=checkbox], input[type=radio]') && el.closest('label')) continue
     if (r.width < 43.5 || r.height < 43.5) bad.push(`target ${Math.round(r.width)}x${Math.round(r.height)}: ${name(el)} "${(el.getAttribute('aria-label') || el.textContent || '').trim().slice(0, 20)}"`)
-    if (r.right > vw + 0.5 || r.left < -0.5) bad.push(`control past the edge: ${name(el)} ${Math.round(r.left)}-${Math.round(r.right)}`)
+    // A scrolling rail holds its items past the edge by design; the rail itself is held to the screen.
+    if (!el.closest('.rail-overflow') && (r.right > vw + 0.5 || r.left < -0.5)) bad.push(`control past the edge: ${name(el)} ${Math.round(r.left)}-${Math.round(r.right)}`)
     if (el.tagName === 'BUTTON' && el.scrollWidth > el.clientWidth + 1) bad.push(`label cut: ${name(el)} "${el.textContent.trim().slice(0, 20)}"`)
     if (el.tagName === 'TEXTAREA' && el.scrollHeight > el.clientHeight + 1) bad.push(`textarea cuts its text: ${el.scrollHeight} > ${el.clientHeight}`)
   }
@@ -123,31 +125,50 @@ for (const theme of ['light', 'dark']) {
       }
     })
 
-    test("Gradient's toolbar keeps only the name, Random and More; the Pick… chip shows its label", async ({ page }) => {
+    test("Gradient's toolbar keeps only the name, Random, Random settings and More; the Pick… chip shows its label", async ({ page }) => {
       await go(page, '/create/gradient')
       const row = await page.evaluate(() => [...document.querySelector('[data-tool-toolbar]').children].filter((c) => c.offsetWidth > 0).map((c) => c.textContent.trim() || c.getAttribute('aria-label') || c.querySelector('a,button')?.getAttribute('aria-label') || c.className))
       expect(row.join('|')).not.toMatch(/stops|Reset|previous gradient/)
-      await expect(page.locator('[data-tool-toolbar]').getByRole('button', { name: 'Random' })).toBeVisible()
+      await expect(page.locator('[data-tool-toolbar]').getByRole('button', { name: 'Random', exact: true })).toBeVisible()
       await page.getByRole('button', { name: 'More', exact: true }).click()
       const sheet = page.getByRole('dialog', { name: 'More' })
       await expect(sheet.getByRole('button', { name: 'Back', exact: true })).toBeVisible()
       await expect(sheet.getByRole('button', { name: 'Reset', exact: true })).toBeVisible()
       await page.keyboard.press('Escape')
+      // The Random filters live in a tray that the toolbar's "Random settings" opens.
+      await page.locator('[data-tool-toolbar]').getByRole('button', { name: 'Random settings', exact: true }).click()
+      await expect(page.getByRole('region', { name: 'Random settings' })).toBeVisible()
       const pick = page.getByRole('radio', { name: 'Pick…', exact: true })
       await expect(pick).toBeVisible()
       expect(await pick.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true)
     })
 
-    test("Semantic Colour's base step fits, and the tone labels are 12px", async ({ page }) => {
+    test("Semantic Colour's base step fits, and the scene key text is 12px", async ({ page }) => {
+      // SPEC section 4.2 and 3.4: one Base step for all roles, a 48px "Base" menu button on a
+      // phone and a "Base step 500. Change it" link in the role rail, both 44px targets on touch.
+      // The old tone-label check (`.stc-cell-tone`) went with the ramps (SPEC section 2); the
+      // smallest text left on the page is the scene key's "text 800 6.9:1 · icon 700 4.4:1".
       await go(page, '/create/semantic-color')
+      const base = page.getByRole('button', { name: 'Base step, 500' })
+      const link = page.getByRole('button', { name: 'Base step 500. Change it' })
+      await expect(base).toBeVisible()
+      await expect(link).toBeAttached()
+      await page.locator('.sc-key span').first().waitFor({ state: 'attached' })
       const fit = await page.evaluate(() => {
-        const head = document.querySelector('.stc-ramps-head').getBoundingClientRect()
-        const pills = [...document.querySelectorAll('.stc-base .tl-pill')].map((p) => p.getBoundingClientRect())
-        return { labels: [...document.querySelectorAll('.stc-base .tl-pill')].map((p) => p.textContent), right: Math.max(...pills.map((r) => r.right)), headRight: head.right, tone: parseFloat(getComputedStyle(document.querySelector('.stc-cell-tone')).fontSize) }
+        const box = (el) => { const r = el.getBoundingClientRect(); return { right: r.right, w: r.width, h: r.height } }
+        return {
+          vw: window.innerWidth,
+          base: box(document.querySelector('.stc-base-btn')),
+          link: box(document.querySelector('.stc-rail .stc-linkbtn')),
+          keys: [...document.querySelectorAll('.sc-key span')].map((el) => parseFloat(getComputedStyle(el).fontSize)),
+        }
       })
-      expect(fit.labels).toEqual(['Step 400', 'Step 500', 'Step 600'])
-      expect(fit.right).toBeLessThanOrEqual(fit.headRight + 0.5)
-      expect(fit.tone).toBeGreaterThanOrEqual(12)
+      expect(fit.base.right, 'the Base step button sits inside the viewport').toBeLessThanOrEqual(fit.vw + 0.5)
+      expect(fit.base.h, 'the Base step button is a 44px target').toBeGreaterThanOrEqual(44)
+      expect(fit.link.right, 'the Base step link sits inside the viewport').toBeLessThanOrEqual(fit.vw + 0.5)
+      expect(fit.link.h, 'the Base step link is a 44px target').toBeGreaterThanOrEqual(44)
+      expect(fit.keys.length, 'the scene key rendered').toBeGreaterThan(0)
+      expect(Math.min(...fit.keys), 'every scene key line is at least 12px').toBeGreaterThanOrEqual(12)
     })
 
     test('the disabled Generate label reads at 3:1', async ({ page }) => {

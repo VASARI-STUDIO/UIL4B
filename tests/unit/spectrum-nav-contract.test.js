@@ -150,25 +150,28 @@ test('Beta is not a second Soon, in the app header', () => {
   // One is "not yet", the other is "yes, with a stated limit". They share the
   // badge SHAPE and differ in colour, and a Soon tool can never also be Beta
   // because a tool the tree marks Soon is not mounted.
-  const src = stripJs(read(PILL_NAV))
-  assert.match(src, /\{t\.soon && <span className="soon-badge">Soon<\/span>\}/, PILL_NAV)
-  assert.match(src, /\{!t\.soon && t\.beta && <span className="beta-badge">Beta<\/span>\}/)
-  const css = stripCss(read(GLOBAL_CSS))
-  // The menu-scoped chip changes geometry only; the colours stay with the
-  // shared badges, which five other surfaces also render.
-  assert.match(css, /\.pnav-tool \.soon-badge,\.pnav-tool \.beta-badge[^{]*\{padding:2px 8px;border-radius:var\(--radius-xs\)\}/)
+  // The index menu (MenuIndex, from 808bf20ff) draws both as a quiet `mx-tag` word after the name, so they share
+  // the SHAPE and differ in the word and in what a screen reader hears; a Soon row announces "coming soon" and
+  // only a row that is not Soon announces "beta".
+  const src = stripJs(read('src/components/nav/MenuIndex.jsx'))
+  assert.match(src, /\{row\.beta && <span className="mx-tag">Beta<\/span>\}/)
+  assert.match(src, /\{row\.soon && <span className="mx-tag">Soon<\/span>\}/)
+  assert.match(src, /aria-label=\{row\.soon \? `\$\{row\.label\} \(coming soon\)` : row\.beta \? `\$\{row\.label\} \(beta\)` : undefined\}/)
+  const css = stripCss(read('src/styles/menu-stage.css'))
+  assert.match(css, /\.mx-row \.mx-tag\{[^}]*color:var\(--mx-text3\)/)
 })
 
 test('the phone menu is the three links and the page\'s sections — not a mega menu', () => {
-  // The menu lists what the bar sheds (Tools, Plans, On mobile), then a "This
+  // The menu lists what the bar sheds (Tools, Plans,On mobile | UI L4B), then a "This
   // page" label and the sales page's sections. The tool tree, the theme
-  // control and an account block must not come back.
+  // control and a signed-in account block must not come back. (The signed-out
+  // way in, Log in and Start free, is allowed: see the test below.)
   const src = stripJs(read(SPECTRUM_NAV))
   for (const [what, re] of [
     ['the tool tree', /NAV_SECTIONS/],
     ['the three-way theme segment', /<ThemeChoice/],
     ['the one-press theme cycle', /ThemeCycle/],
-    ['an account block', /logout\(\)|openLogin\(/],
+    ['a signed-in account block', /logout\(\)|useSubscription|avatar/i],
   ]) {
     assert.doesNotMatch(src, re, `the marketing nav has grown ${what} again`)
   }
@@ -191,6 +194,20 @@ test('the phone menu is the three links and the page\'s sections — not a mega 
     'the full-screen menu must declare itself a modal dialog')
 })
 
+test('the way in is for signed-out visitors only: Log in and Start free, in the bar and the menu', () => {
+  const src = stripJs(read(SPECTRUM_NAV))
+  assert.match(src, /const signedOut = !user && !\(authLoading && sessionLikely\)/)
+  const blocks = [...src.matchAll(/\{signedOut && \(([\s\S]*?)\)\}/g)].map((m) => m[1])
+  assert.equal(blocks.length, 2, 'one way in for the bar, one for the menu')
+  for (const b of blocks) {
+    assert.match(b, />Log in</)
+    assert.match(b, />Start free</)
+    assert.doesNotMatch(b, /Sign in|Sign up/, 'one wording: Log in')
+  }
+  assert.match(src, /openLogin\(\{ signup: true \}\)/, 'Start free opens the sign-up form')
+  assert.equal((src.match(/openLogin\(/g) || []).length, 2, 'openLogin is called only by the way in')
+})
+
 test('the bar carries no "Open the toolkit"; the footer still enters the app with no sign-up gate', () => {
   // Entering the app is the hero's call to action. Signed out or in it lands on
   // /projects, the workspace; sign-up happens only on save or export.
@@ -202,9 +219,9 @@ test('the bar carries no "Open the toolkit"; the footer still enters the app wit
 })
 
 test('the quiet links are the design\'s three, and each one goes somewhere real', () => {
-  // Spectrum's quiet links are Tools / Pricing / On mobile (lines 226-228).
+  // Spectrum's quiet links are Tools / Pricing /On mobile | UI L4B (lines 226-228).
   // Tools is the sales page's bench; Pricing is the design's separate Pricing screen,
-  // the route /plans; On mobile is the design's "mobile" screen, the route /mobile.
+  // the route /plans;On mobile | UI L4B is the design's "mobile" screen, the route /mobile.
   // Every destination must exist: the hash as an id on Spectrum.jsx, each
   // route as a page App.jsx renders AND a title in routeMetaMap.js (without
   // which the route matrix would not prerender it and vercel.json would 404 it).
@@ -212,7 +229,7 @@ test('the quiet links are the design\'s three, and each one goes somewhere real'
   // Help is a fourth entry that only the phone menu shows (menuOnly), so the
   // wide bar keeps the design's three.
   const bar = [...src.matchAll(/\{ id: '[a-z]+', label: '([^']+)', to: '[^']+'(, hash: '[^']+')? \}/g)].map((m) => m[1])
-  assert.deepEqual(bar, ['Tools', 'Plans', 'On mobile'], 'the quiet links on the bar are Tools, Plans and On mobile, in that order')
+  assert.deepEqual(bar, ['Tools', 'Plans', 'On mobile'], 'the quiet links on the bar are Tools, Plans andOn mobile | UI L4B, in that order')
   assert.match(src, /\{ id: 'help', label: 'Help', to: '\/learn\/help', menuOnly: true \}/, 'the phone menu reaches the help centre')
   assert.match(src, /BAR_QUIET = QUIET\.filter\(\(q\) => !q\.menuOnly\)/, 'the bar drops menu-only entries')
   const hashes = [...src.matchAll(/hash: '#([a-z-]+)'/g)].map((m) => m[1])
@@ -227,7 +244,7 @@ test('the quiet links are the design\'s three, and each one goes somewhere real'
   assert.match(app, /=== '\/mobile'[\s\S]{0,400}<SpectrumMobile \/>/, 'App.jsx does not render a page at /mobile')
   assert.match(app, /=== '\/plans'[\s\S]{0,400}<Pricing \/>/, 'App.jsx does not render a page at /plans')
   const titles = read('src/data/routeMetaMap.js')
-  assert.match(titles, /'\/mobile': 'UI L4B \| On mobile'/, '/mobile has no title in routeMetaMap.js')
+  assert.match(titles, /'\/mobile': 'On mobile \| UI L4B'/, '/mobile has no title in routeMetaMap.js')
   assert.match(titles, /'\/plans': /, '/plans has no title in routeMetaMap.js')
 })
 
