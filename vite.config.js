@@ -267,14 +267,31 @@ export default defineConfig(({ mode }) => ({
     // scripts/prerender.mjs reads dist/.vite/manifest.json to write each shell's
     // modulepreload links (the route's own page chunk and its CSS).
     manifest: true,
-    rollupOptions: mode === 'test' ? {
-      input: {
-        index: resolve(import.meta.dirname, 'index.html'),
-        'ui-system-pro-fixture': resolve(import.meta.dirname, 'tests/user-sim/fixtures/ui-system-pro.html'),
-        'type-save-fixture': resolve(import.meta.dirname, 'tests/user-sim/fixtures/type-save.html'),
-        'user-home-fixture': resolve(import.meta.dirname, 'tests/user-sim/fixtures/user-home.html'),
-        'brand-starter-fixture': resolve(import.meta.dirname, 'tests/user-sim/fixtures/brand-starter.html'),
+    // The header (PillNav and the menus under components/nav) is one named
+    // chunk, so its stylesheet is its own file and not folded into index-*.css,
+    // whose byte budget tests/unit/home-asset-budget.test.js holds. It is still
+    // a static dependency of the entry, so the header paints with the page.
+    // Vite 8 reads rolldownOptions over rollupOptions, so the test-mode fixture
+    // pages are declared here or they are never built.
+    rolldownOptions: {
+      ...(mode === 'test' ? {
+        input: {
+          index: resolve(import.meta.dirname, 'index.html'),
+          'ui-system-pro-fixture': resolve(import.meta.dirname, 'tests/user-sim/fixtures/ui-system-pro.html'),
+          'type-save-fixture': resolve(import.meta.dirname, 'tests/user-sim/fixtures/type-save.html'),
+          'user-home-fixture': resolve(import.meta.dirname, 'tests/user-sim/fixtures/user-home.html'),
+          'brand-starter-fixture': resolve(import.meta.dirname, 'tests/user-sim/fixtures/brand-starter.html'),
+        },
+      } : {}),
+      output: {
+        codeSplitting: {
+          groups: [{ name: 'constants', test: /src[\\/]utils[\\/]constants\.js/, priority: 30 },
+            { name: 'PillNav', test: /src[\\/](components[\\/](PillNav\.jsx|nav[\\/])|styles[\\/]pages[\\/]spectrum-chrome\.css)/, priority: 20 },
+            // These rode in shared chunks before the header got its own; with the
+            // header carved out they fell into the entry and pushed it over budget.
+            { name: 'entry-shared', test: /src[\\/](components[\\/]spectrum[\\/](usePageAnchors|salesLinks)|components[\\/]home[\\/]useBelowFoldReady|contexts[\\/]I18nContext)/, priority: 10 }],
+        },
       },
-    } : undefined,
+    },
   },
 }))

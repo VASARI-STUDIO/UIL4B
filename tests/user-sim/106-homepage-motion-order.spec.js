@@ -53,8 +53,9 @@ const footerGeometry = (page) => page.evaluate(() => {
     const hit = document.elementFromPoint(x, y)
     return hit?.closest('.sp-footer') ? 'footer' : hit?.closest('main') ? 'main' : hit?.tagName || 'nothing'
   }
-  const bar = document.querySelector('.spnav-bar')?.getBoundingClientRect()
-  return { navBottom: bar ? Math.max(0, Math.round(bar.bottom)) : 0, top: Math.round(r.top), bottom: Math.round(r.bottom), atTop: at(r.top + 4), atBottom: at(window.innerHeight - 4) }
+  const bar = document.querySelector('nav.pnav')?.getBoundingClientRect()
+  const tabs = document.querySelector('nav.pnav-tabs')?.getBoundingClientRect()
+  return { tabsTop: tabs && tabs.height > 0 ? Math.round(tabs.top) : innerHeight, navBottom: bar ? Math.max(0, Math.round(bar.bottom)) : 0, top: Math.round(r.top), bottom: Math.round(r.bottom), atTop: at(r.top + 4), atBottom: at(window.innerHeight - 4) }
 })
 
 for (const theme of ['light', 'dark']) {
@@ -85,21 +86,33 @@ for (const theme of ['light', 'dark']) {
         expect(await placeOnPage(), `the footer moved against the page at scroll ${y}`).toEqual(rest)
         // What is at the footer's top edge, once that edge is on screen, is the footer.
         const g = await footerGeometry(page)
-        // The top bar sits over whatever scrolls up beneath it, so an edge under the bar is covered by design; once the edge is clear of it, it must be the footer.
-        if (g.top >= g.navBottom && g.top + 4 < height) expect(g.atTop, 'the top of the footer is covered').toBe('footer')
+        // The top bar sits over whatever scrolls up beneath it, so an edge under the bar (or under the phone bottom bar) is covered by design; once the edge is clear of it, it must be the footer.
+        if (g.top >= g.navBottom && g.top + 4 < Math.min(height, g.tabsTop)) expect(g.atTop, 'the top of the footer is covered').toBe('footer')
       }
 
       // AT THE END: every drawn control in view is the thing under its own centre.
       // Links CSS hides at this width are not drawn, so they cannot be covered.
-      const covered = await footer.locator('a, button').evaluateAll((els) => els.filter((el) => el.getClientRects().length > 0).filter((el) => {
+      // The fixed top bar covers the page's top rows by design (the footer is taller than a phone screen), so a control whose top edge is under that bar is checked
+      // further down, after scrolling it clear of the bar. The phone bottom bar is NOT excused: a control in view must not sit under it.
+      await scrollToY(page, endY)
+      const { navBottom } = await footerGeometry(page)
+      const covered = await footer.locator('a, button').evaluateAll((els, nb) => els.filter((el) => el.getClientRects().length > 0).filter((el) => {
         const r = el.getBoundingClientRect()
-        return r.top >= 0 && r.bottom <= window.innerHeight
+        return r.top >= nb && r.bottom <= window.innerHeight
       }).filter((el) => {
         const r = el.getBoundingClientRect()
         const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)
         return !(hit && (hit === el || el.contains(hit)))
-      }).map((el) => el.textContent.trim()))
+      }).map((el) => el.textContent.trim()), navBottom)
       expect(covered, 'footer controls covered at the bottom of the page').toEqual([])
+      // Every drawn footer control can be scrolled to a place clear of both bars.
+      const unreachable = await footer.locator('a, button').evaluateAll((els, nb) => els.filter((el) => el.getClientRects().length > 0).filter((el) => {
+        el.scrollIntoView({ block: 'center' })
+        const r = el.getBoundingClientRect()
+        const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)
+        return !(r.top >= nb && hit && (hit === el || el.contains(hit)))
+      }).map((el) => el.textContent.trim()), navBottom)
+      expect(unreachable, 'a footer control cannot be scrolled clear of the top and bottom bars').toEqual([])
       await ctx.close()
     })
   }

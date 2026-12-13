@@ -14,7 +14,7 @@ test.describe('mobile (390×844)', () => {
     await go(page, '/')
     await expectRendered(page, '/')
     // Some form of nav affordance must be visible: the app header's mobile
-    // burger, its pill triggers, or — on the front door, which is Spectrum now
+    // burger, the phone tab bar's Menu, its pill triggers, or — on the front door, which is Spectrum now
     // — the marketing pill's own burger. Deliberately a list of affordances
     // rather than a route-specific selector: the rule is "a phone visitor can
     // always see a way into the product", and it should hold whichever header
@@ -22,7 +22,7 @@ test.describe('mobile (390×844)', () => {
     // first-in-DOM (which may be a hidden desktop trigger) — count the VISIBLE
     // matches instead.
     const visibleNav = await page
-      .locator('.pnav-mobile:visible, .pnav-trigger:visible, .spnav-burger:visible')
+      .locator('.pnav-mobile:visible, .pnav-dest-arrow:visible, .spnav-burger:visible, .pnav-tabs .pnav-tab:visible')
       .count()
       .catch(() => 0)
     if (!visibleNav) {

@@ -117,8 +117,8 @@ const ADDED_SELECTORS = {
   // The front door's classes, re-derived from the rendered page after the redesign: the nav bar,
   // the hero with its command bar and search, and the footer. Only what is mounted on arrival;
   // the sections below load as the visitor nears them, so they are not frozen here.
-  '/': ['.sr-only', '.sp-footer-col', '.sp-footer-col-h', '.brand-logo', '.brand-logo--lockup', '.spnav', '.spnav-bar',
-    '.spnav-mark', '.spnav-word', '.brand-logo-wide', '.spnav-end', '.hh-hero', '.hh-glow', '.hh-copy', '.hh-h1', '.hh-h1-mark',
+  '/': ['.sr-only', '.sp-footer-col', '.sp-footer-col-h', '.brand-logo', '.brand-logo--lockup', '.pnav', '.pnav-inner',
+    '.pnav-logo', '.pnav-word', '.brand-logo-wide', '.pnav-actions', '.hh-hero', '.hh-glow', '.hh-copy', '.hh-h1', '.hh-h1-mark',
     '.hh-sub', '.hh-cta', '.hh-go', '.hh-go-disc', '.hh-ghost', '.ui-pill-out', '.hh-search', '.sp-search', '.hcmd', '.hcmd-bar',
     '.hcmd-prompt', '.hcmd-input', '.hcmd-kbd', '.sp-search-ghost', '.sp-search-rot', '.hh-fig', '.hh-slot', '.hh-loop',
     '.lp-root', '.sp-footer', '.sp-footer--home', '.sp-footer-sky', '.sp-footer-horizon', '.sp-footer-core'],
@@ -191,6 +191,15 @@ const ADDED_SELECTORS = {
   // the old card grid. Taken from SurfaceIndex.jsx; a class the page does not mount at a width is
   // skipped by the measure, so listing one is safe. Without these, regenerating can only shrink the
   // two routes to whatever the old list still matches.
+  // The palette gallery's own classes, taken from PaletteGallery.jsx and the hero, result head and
+  // toolbar it mounts. Only what the page paints at a width is measured; the rest is skipped. The
+  // header's classes alone no longer reach the route's 20-element floor, so these keep it above it.
+  '/discover/palettes': ['.lib-surface', '.dgh-action', '.dgh-aside', '.dgh-desc-short', '.drh-head', '.lbry-count',
+    '.lbry-filters', '.lbry-filtersbtn', '.lbry-filtersbtn-label', '.lbry-filtertrig', '.lbry-filtertrig-k', '.lbry-filtertrig-v',
+    '.lbry-toolbar-row', '.lbry-toolbar-quick', '.lbry-toolbar-sort', '.lbry-toolbar-filters', '.lbry-toolbar-pinned',
+    '.lbry-toolbar-spacer', '.lbry-toolbar-action', '.lib-results-zone', '.lib-results', '.pgl-toolbar', '.pgl-build-link',
+    '.pgl-build-label', '.pgl-section', '.pgl-section-head', '.pgl-section-count', '.pgl-section-blurb', '.pgl-after',
+    '.pgl-note', '.pgl-cta'],
   '/discover': ['.srf', '.srf-wrap', '.srf-head', '.srf-h1', '.srf-hint', '.srf-sec', '.srf-h2', '.srf-after', '.srf-row1',
     '.srf-row2', '.srf-door', '.srf-plate', '.srf-door-t', '.srf-door-c', '.srf-door-d', '.srf-meta', '.srf-go', '.srf-also',
     '.srf-today', '.srf-tt', '.srf-tl', '.srf-td', '.srf-td-n', '.srf-td-l', '.srf-pal', '.srf-stop', '.srf-tile', '.srf-fonts',

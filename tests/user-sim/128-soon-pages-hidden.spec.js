@@ -69,8 +69,9 @@ test.describe('signed out, desktop menu', () => {
   test('no section of the mega menu has a soon row or a link to a hidden tool', async ({ page }) => {
     watch(page, 'visitor opening every menu')
     await go(page, '/discover')
-    for (const name of ['Create', 'Discover', 'Learn']) {
-      await page.getByRole('button', { name, exact: true }).click()
+    // The Create menu is "Tools" in the header.
+    for (const name of ['Tools', 'Discover', 'Learn']) {
+      await page.getByRole('button', { name: `${name} menu`, exact: true }).click()
       await expect(page.getByRole('region', { name: `${name} menu` })).toBeVisible()
       await expect(page.locator('#pnav-mega .mx-row').first()).toBeVisible()
       await expect(page.locator('#pnav-mega [data-soon], #pnav-mega .soon-badge')).toHaveCount(0)
@@ -89,8 +90,8 @@ test.describe('admin', () => {
     watch(page, 'admin looking at what is advertised')
     await signIn(page, { admin: true })
     await go(page, '/discover')
-    await page.getByRole('button', { name: 'Create', exact: true }).click()
-    await expect(page.getByRole('region', { name: 'Create menu' })).toBeVisible()
+    await page.getByRole('button', { name: 'Tools menu', exact: true }).click()
+    await expect(page.getByRole('region', { name: 'Tools menu' })).toBeVisible()
     await expect(page.locator('#pnav-mega .mx-row').first()).toBeVisible()
     for (const route of HIDDEN_ROUTES) {
       await expect(page.locator(`#pnav-mega a[href="${route}"]`)).toHaveCount(0)

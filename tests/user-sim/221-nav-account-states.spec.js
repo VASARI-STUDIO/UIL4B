@@ -9,7 +9,7 @@
 //     is still signed in.
 //   · While the account loads for a browser whose last session was signed in, the
 //     header holds an empty avatar-sized slot: no "Log in", no Upgrade, no plan
-//     row until the plan is known, and the You tab waits (aria-disabled, dimmed).
+//     row until the plan is known, and the Menu sheet has no account group yet.
 //   · A browser with no session hint shows the signed-out controls at once, never
 //     asks Firebase until sign-in opens, and nothing in the header moves when auth answers.
 //   · Manage plan (Pro) and Upgrade to Pro (Free) are in the account surfaces,
@@ -58,7 +58,11 @@ async function watchHeader(page) {
       const nav = document.querySelector('.pnav')
       const sheet = document.querySelector('.pnav-sheet')
       if (nav) {
-        if (nav.querySelector('.pnav-login') || [...nav.querySelectorAll('button')].some((b) => b.textContent.trim() === 'Log in')) seen.login = true
+        // The boot shell keeps an empty, hidden .pnav-loginpill as a same-sized slot. Only a pill
+        // a person could read or see counts as "Log in" being shown.
+        const pill = nav.querySelector('.pnav-loginpill')
+        const pillShown = pill && (pill.textContent.trim() !== '' || getComputedStyle(pill).visibility !== 'hidden')
+        if (pillShown || [...nav.querySelectorAll('button')].some((b) => b.textContent.trim() === 'Log in')) seen.login = true
         if (nav.querySelector('.pnav-upgrade')) seen.upgrade = true
         if (nav.querySelector('.pnav-avatar-slot')) seen.slot = true
       }
@@ -76,10 +80,10 @@ const frames = (page) => page.evaluate(
 )
 const inside = (scope) => scope.evaluate((el) => el.contains(document.activeElement))
 
-// The account menu: the You tab's sheet on a phone, the avatar's popover on desktop.
+// The account menu: the Menu tab's sheet on a phone, the avatar's popover on desktop.
 async function openAccount(page, size) {
   if (size.touch) {
-    await page.locator('.pnav-tab', { hasText: 'You' }).click()
+    await page.locator('nav.pnav-tabs').getByRole('button', { name: 'Menu', exact: true }).click()
     const scope = page.locator('#pnav-sheet-account')
     await expect(scope).toBeVisible()
     // The sheet slides in from the right (240ms) and sits off screen until it lands; wait for finite animations only.
@@ -206,6 +210,7 @@ for (const size of SIZES) {
   })
 
   test.describe(`the account loading at ${size.name}`, () => {
+    // The boot shell draws an empty, hidden .pnav-loginpill slot instead of "Log in" (home-shell.mjs).
     test('a returning Pro member sees an empty avatar slot, no Log in and no Upgrade, and the slot becomes the avatar in place', async ({ browser }) => {
       const { ctx, page } = await open(browser, size, 'a returning Pro member while auth is pending')
       await watchHeader(page)
@@ -216,10 +221,10 @@ for (const size of SIZES) {
       expect(await authAnswered(page), 'precondition: auth has not answered').toBe(false)
       await expect(slot).toHaveAttribute('aria-hidden', 'true')
       await expect(page.locator('.pnav-actions')).toHaveAttribute('aria-busy', 'true')
-      await expect(page.locator('.pnav .pnav-login')).toHaveCount(0)
+      await expect(page.locator('.pnav .pnav-loginpill')).toHaveCount(0)
       await expect(page.locator('.pnav').getByRole('button', { name: 'Log in' })).toHaveCount(0)
       await expect(page.locator('.pnav-upgrade')).toHaveCount(0)
-      await expect(page.locator('.pnav-more'), 'the signed-out menu button waits too').toHaveCount(0)
+      await expect(page.locator('.pnav-loginpill'), 'the signed-out Log in pill waits too').toHaveCount(0)
       const rect = (sel) => page.locator(sel).evaluate((el) => {
         const r = el.getBoundingClientRect()
         return { x: r.x, y: r.y, w: r.width, h: r.height }
@@ -258,7 +263,7 @@ for (const size of SIZES) {
       await ctx.close()
     })
 
-    test('a Free member whose plan is still loading gets Upgrade only once the plan is known', async ({ browser }) => {
+    test('a Free member whose plan is still loading gets the Upgrade row only once the plan is known, and never in the bar', async ({ browser }) => {
       const { ctx, page } = await open(browser, size, 'a Free member while the plan is held')
       await watchHeader(page)
       await signIn(page, { plan: 'free', slowReads: [{ path: 'users/test-uid-free', hold: true }] })
@@ -266,9 +271,12 @@ for (const size of SIZES) {
       await expect.poll(() => authAnswered(page)).toBe(true)
       await expect(page.locator('.pnav-avatar-btn')).toBeVisible()
       await frames(page)
-      expect((await seen(page)).upgrade, 'no Upgrade before the plan is known').toBe(false)
+      // Upgrade lives in the Account menu now, so the guard is on that row.
+      const menu = await openAccount(page, size)
+      await expect(menu.getByRole('link', { name: /^(Manage plan|Upgrade to Pro)$/ }), 'no plan row before the plan is known').toHaveCount(0)
       await page.evaluate(() => window.__UIL4B_TEST_HOLD__.release())
-      await expect.poll(async () => (await seen(page)).upgrade).toBe(true)
+      await expect(menu.getByRole('link', { name: 'Upgrade to Pro' })).toBeVisible()
+      expect((await seen(page)).upgrade, 'Upgrade is never drawn in the bar').toBe(false)
       await ctx.close()
     })
 
@@ -277,7 +285,7 @@ for (const size of SIZES) {
       await watchHeader(page)
       await signIn(page, { returning: false, lateSignIn: true, authDelay: 4000 })
       await go(page, '/discover')
-      const first = size.touch ? page.locator('.pnav-mobile') : page.locator('.pnav-login')
+      const first = page.locator('.pnav-loginpill') // the Log in pill shows on a phone too; the hamburger is gone below 768
       await expect(first).toBeVisible()
       // The test double is the Firebase SDK's stand-in: it exists only once the
       // SDK chunk has loaded. `undefined` is "nothing has been asked yet".
@@ -285,7 +293,7 @@ for (const size of SIZES) {
         answered: window.__UIL4B_TEST_AUTH__?.answered,
         slot: document.querySelectorAll('.pnav-avatar-slot').length,
         busy: document.querySelector('.pnav-actions')?.hasAttribute('aria-busy'),
-        boxes: [...document.querySelectorAll('.pnav-actions, .pnav-actions > *, .pnav-actions > * > *, .pnav-mobile')].map((el) => {
+        boxes: [...document.querySelectorAll('.pnav-actions, .pnav-actions > *, .pnav-actions > * > *, .pnav-tabs, .pnav-tabs > *')].map((el) => {
           const r = el.getBoundingClientRect()
           return `${el.className}|${r.x}|${r.y}|${r.width}|${r.height}`
         }),
@@ -300,10 +308,10 @@ for (const size of SIZES) {
 
       // Asking to sign in is what starts auth. It answers after the 4 s hold.
       if (size.touch) {
-        await page.locator('.pnav-mobile').click()
+        await page.locator('nav.pnav-tabs').getByRole('button', { name: 'Menu', exact: true }).click()
         await page.locator('.pnav-sheet-login').click()
       } else {
-        await page.locator('.pnav-login').click()
+        await page.locator('.pnav-loginpill').click()
       }
       await expect(loginDialog(page)).toBeVisible()
       await expect.poll(() => page.evaluate(() => window.__UIL4B_TEST_AUTH__?.answered), 'opening sign-in never started auth').toBe(false)
@@ -334,29 +342,25 @@ for (const size of SIZES) {
     }
   })
 
-  test.describe(`the waiting You tab at ${size.name}`, () => {
-    test('is aria-disabled and dimmed while auth loads, does nothing when pressed, and works once it answers', async ({ browser }) => {
+  test.describe(`the Menu sheet while auth loads at ${size.name}`, () => {
+    test('has no account group while auth loads, and gains it once auth answers; there is no You tab', async ({ browser }) => {
       test.skip(!size.touch, 'the tab bar is the phone layout')
       const { ctx, page } = await open(browser, size, 'a returning member pressing You early')
       await signIn(page, { plan: 'pro', authDelay: 4000 })
       await go(page, '/discover')
-      const you = page.locator('.pnav-tab', { hasText: 'You' })
-      await expect(you).toHaveAttribute('aria-disabled', 'true')
+      await expect(page.locator('.pnav-tab', { hasText: 'You' }), 'there is no You tab: the account lives in the top bar and the Menu sheet').toHaveCount(0)
       expect(await authAnswered(page), 'precondition: auth has not answered').toBe(false)
-      expect(await you.evaluate((el) => getComputedStyle(el).opacity)).toBe('0.55')
-      await you.click({ force: true })
-      await expect(page.locator('.pnav-sheet'), 'pressing the waiting tab opens nothing').toHaveCount(0)
       // The sheet opened by the menu button has no account group yet either.
-      await page.locator('.pnav-mobile').click()
+      await page.locator('nav.pnav-tabs').getByRole('button', { name: 'Menu', exact: true }).click()
       await expect(page.locator('.pnav-sheet')).toBeVisible()
       await expect(page.locator('#pnav-sheet-account')).toHaveCount(0)
       await expect(page.locator('.pnav-sheet-cta')).toHaveCount(0)
       await expect(page.locator('.pnav-sheet').getByRole('button', { name: 'Log in' })).toHaveCount(0)
       await page.locator('.pnav-sheet .mx-close').click() // the sheet covers the menu button now
 
-      await expect.poll(() => authAnswered(page)).toBe(true)
-      await expect(you).not.toHaveAttribute('aria-disabled', 'true')
-      expect(await you.evaluate((el) => getComputedStyle(el).opacity)).toBe('1')
+      await expect(page.locator('.pnav-sheet')).toHaveCount(0)
+      await page.locator('nav.pnav-tabs').getByRole('button', { name: 'Menu', exact: true }).click()
+      await expect(page.locator('#pnav-sheet-account'), 'once auth answers the sheet has its account group').toBeVisible()
       await ctx.close()
     })
   })
@@ -393,22 +397,24 @@ for (const size of SIZES) {
       await ctx.close()
     })
 
-    test('signed out: Log in and Create a free account are aria-disabled with an offline note', async ({ browser }) => {
+    test('signed out: Log in (and on the phone sheet Create a free account) are aria-disabled with an offline note', async ({ browser }) => {
       const { ctx, page } = await open(browser, size, 'a visitor who is offline')
       await go(page, '/discover')
       await goOffline(page, ctx)
-      let scope
+      // Desktop has no signed-out popover: the Log in pill is the one sign-in control, and it
+      // carries the offline gate itself. The phone sheet still offers Log in and Create a free account.
+      let rows
       if (size.touch) {
-        await page.locator('.pnav-mobile').click()
-        scope = page.locator('.pnav-sheet')
+        await page.locator('nav.pnav-tabs').getByRole('button', { name: 'Menu', exact: true }).click({ timeout: 3000 })
+        const scope = page.locator('.pnav-sheet')
+        await expect(scope).toBeVisible()
+        // The sheet slides in (240ms) and sits off screen until it lands; wait for finite animations only.
+        await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => Number.isFinite(a.effect.getComputedTiming().endTime)).map((a) => a.finished.catch(() => {}))))
+        rows = [scope.locator('.pnav-sheet-login'), scope.locator('.pnav-sheet-signup')]
       } else {
-        await page.locator('.pnav-more').click()
-        scope = page.locator('#pnav-account-pop')
+        await expect(page.locator('#pnav-account-pop')).toHaveCount(0)
+        rows = [page.locator('.pnav-loginpill')]
       }
-      await expect(scope).toBeVisible()
-      const rows = size.touch
-        ? [scope.locator('.pnav-sheet-login'), scope.locator('.pnav-sheet-signup')]
-        : [scope.getByRole('button', { name: 'Log in' }), scope.getByRole('button', { name: 'Create a free account' })]
       for (const row of rows) {
         await expect(row).toHaveAttribute('aria-disabled', 'true')
         const noteId = await row.getAttribute('aria-describedby')

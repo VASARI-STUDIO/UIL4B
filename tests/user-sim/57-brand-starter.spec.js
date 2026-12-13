@@ -456,7 +456,7 @@ test.describe('the pricing page and the server agree', () => {
     watch(page, 'a visitor looking for the AI tools')
     await go(page, '/discover')
     await expectRendered(page, 'the Discover index')
-    await page.getByRole('button', { name: /^Create/ }).first().hover()
+    await page.getByRole('button', { name: 'Tools menu', exact: true }).first().hover()
     await expect(page.locator('.pnav-tool', { hasText: 'Brand Starter' })).toHaveCount(0)
     await expect(page.locator('.pnav-tool[href="/create/auto-builder"]')).toHaveCount(0)
   })

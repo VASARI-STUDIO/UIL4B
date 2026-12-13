@@ -24,7 +24,7 @@
 // swap the two `cta` strings, drop the `hostedInvoiceUrl` branch of openBilling, or
 // stop writing the dismissal (the dismissed test fails after the reload).
 import { test, expect } from './base.js'
-import { go, signIn, watch } from './helpers.js'
+import { go, signIn, watch, openAccountMenu } from './helpers.js'
 
 const DAY = 86_400_000
 const INVOICE = 'https://billing.stripe.test/i/in_test_unpaid'
@@ -54,12 +54,15 @@ const answerStripe = (page) => page.route('https://billing.stripe.test/**', (rou
 const banner = (page) => page.locator('.bill-banner')
 
 test.describe('a Pro account inside the 7-day grace', () => {
-  test('is still Pro: no Upgrade pill, and the plan line says Pro', async ({ page }) => {
+  test('is still Pro: Manage plan, no Upgrade row, and the plan line says Pro', async ({ page }) => {
     watch(page, 'a Pro subscriber one day into a failed payment')
     await signIn(page, { plan: 'pro', subscription: failing(1), projects: 1 })
     await go(page, '/projects')
     await expect(banner(page), 'the notice is up, so the account state was read').toBeVisible()
-    await expect(page.locator('.pnav-upgrade')).toHaveCount(0)
+    const menu = await openAccountMenu(page)
+    await expect(menu.getByRole('link', { name: 'Manage plan' })).toBeVisible()
+    await expect(menu.getByRole('link', { name: 'Upgrade to Pro' })).toHaveCount(0)
+    await page.keyboard.press('Escape')
     await expect(page.locator('.db-plan').getByText('You’re on Pro.')).toBeVisible()
     await expect(page.getByRole('link', { name: /^See (all )?plans$/i })).toHaveCount(0)
   })
@@ -139,8 +142,10 @@ test.describe('a Pro account past the 7-day grace', () => {
     await signIn(page, { plan: 'free', subscription: failing(10), projects: 1 })
     await go(page, '/projects')
     await expect(banner(page), 'the notice is up, so the account state was read').toBeVisible()
-    await expect(page.locator('.pnav-upgrade')).toBeVisible()
-    await expect(page.locator('.pnav-upgrade')).toHaveAttribute('href', '/plans')
+    const row = (await openAccountMenu(page)).getByRole('link', { name: 'Upgrade to Pro' })
+    await expect(row).toBeVisible()
+    await expect(row).toHaveAttribute('href', '/plans')
+    await page.keyboard.press('Escape')
     await expect(page.locator('.db-plan').getByText('You’re on Free.')).toBeVisible()
   })
 
@@ -161,7 +166,7 @@ test.describe('a Pro account past the 7-day grace', () => {
     watch(page, 'a subscriber whose cancelled plan still carries a failure flag')
     await signIn(page, { plan: 'free', subscription: failing(10, { status: 'canceled' }), projects: 1 })
     await go(page, '/projects')
-    await expect(page.locator('.pnav-upgrade'), 'the page is up, and Free').toBeVisible()
+    await expect((await openAccountMenu(page)).getByRole('link', { name: 'Upgrade to Pro' }), 'the page is up, and Free').toBeVisible()
     await expect(banner(page)).toHaveCount(0)
   })
 })

@@ -13,7 +13,7 @@ test.describe('Community is findable from Discover', () => {
     watch(page, 'a visitor looking for the community page in the Discover menu')
     await page.setViewportSize({ width: 1440, height: 900 })
     await go(page, '/discover')
-    await page.getByRole('button', { name: 'Discover', exact: true }).click()
+    await page.getByRole('button', { name: 'Discover menu', exact: true }).click()
     const menu = page.getByRole('region', { name: 'Discover menu' })
     await expect(menu).toBeVisible()
     // POSITIVE CONTROL: a library row is in the same menu.
@@ -57,7 +57,7 @@ test.describe('Community is findable from Discover', () => {
       watch(page, `a visitor searching for ${word}`)
       await page.setViewportSize({ width: 1440, height: 900 })
       await go(page, '/discover')
-      await page.locator('.pnav-search-field').click()
+      await page.locator('.pnav-find').click()
       const input = page.locator('.cp-input')
       await expect(input).toBeVisible()
       await input.fill(word)

@@ -24,10 +24,7 @@
 // Contexts: 390 touch, 768 touch, 390 with a mouse (below 768 any pointer gets the
 // areas) and 1440 with a mouse. Routes: the app header on a tool page and on
 // /projects (signed in), the public header on / and, signed out, on /learn.
-//
-// The headers on these routes are two components: PillNav (`.pnav-*`: every route
-// except the home page) and SpectrumNav (`.spnav-*`: the sales pages). One collector
-// reads both.
+// One header, PillNav (`.pnav-*`), on every route; the sales header is gone.
 import { test, expect } from './base.js'
 import { go, signIn, watch } from './helpers.js'
 
@@ -37,38 +34,28 @@ const PHONE_MOUSE = { name: '390 mouse', width: 390, height: 844, touch: false, 
 const DESKTOP = { name: '1440 mouse', width: 1440, height: 900, touch: false, needs44: false }
 const CONTEXTS = [PHONE_TOUCH, TABLET_TOUCH, PHONE_MOUSE, DESKTOP]
 
-// Controls the header must show, by the class that names them, at each width.
-const APP_PHONE = ['pnav-logo', 'pnav-search-field', 'pnav-export', 'pnav-avatar-btn', 'pnav-mobile']
-const APP_WIDE = ['pnav-logo', 'pnav-search-field', 'pnav-trigger', 'pnav-export', 'pnav-theme', 'pnav-avatar-btn']
-const OUT_PHONE = ['pnav-logo', 'pnav-search-field', 'pnav-export', 'pnav-mobile']
-const OUT_WIDE = ['pnav-logo', 'pnav-search-field', 'pnav-trigger', 'pnav-login', 'pnav-upgrade', 'pnav-more']
-const HOME_PHONE = ['spnav-mark', 'spnav-icon', 'spnav-burger']
-const HOME_WIDE = ['spnav-mark', 'spnav-quiet-link', 'spnav-search']
+// Controls the header must show, by the class that names them, at each width. One header (PillNav) on every route.
+const IN_PHONE = ['pnav-logo', 'pnav-find', 'pnav-avatar-btn']
+const IN_WIDE = ['pnav-logo', 'pnav-dest-link', 'pnav-dest-arrow', 'pnav-find', 'pnav-avatar-btn']
+const OUT_PHONE = ['pnav-logo', 'pnav-find', 'pnav-loginpill']
+const OUT_WIDE = ['pnav-logo', 'pnav-dest-link', 'pnav-dest-arrow', 'pnav-find', 'pnav-loginpill']
 
 const ROUTES = [
-  { label: 'a tool page', path: '/create/palette', signedIn: true, slug: 'tool', phone: APP_PHONE, wide: APP_WIDE },
-  { label: '/projects', path: '/projects', signedIn: true, slug: 'projects', phone: APP_PHONE, wide: APP_WIDE },
-  { label: 'the home page', path: '/', signedIn: false, slug: 'home', phone: HOME_PHONE, wide: HOME_WIDE },
+  { label: 'a tool page', path: '/create/palette', signedIn: true, slug: 'tool', phone: IN_PHONE, wide: IN_WIDE },
+  { label: '/projects', path: '/projects', signedIn: true, slug: 'projects', phone: IN_PHONE, wide: IN_WIDE },
+  { label: 'the home page', path: '/', signedIn: false, slug: 'home', phone: OUT_PHONE, wide: OUT_WIDE },
   { label: '/learn', path: '/learn', signedIn: false, slug: 'learn', phone: OUT_PHONE, wide: OUT_WIDE },
 ]
 
-// What each control draws (the V3 header: 36px controls, 44px on the phone header). A pair is [width, height];
-// null leaves that side open (a wide control's width is its label's). `phone` applies
-// below 768px, `wide` from 768px.
+// What each control draws in the one header: every target is 44px tall (the old 36px circles are gone). A pair is
+// [width, height]; null leaves that side open (a wide control's width is its label's).
 const DRAWN = {
-  'pnav-search-field': { phone: [44, 44], wide: [null, 36] },
-  'pnav-export': { phone: [44, 44], wide: (w) => (w < 900 ? [36, 36] : [null, 36]) },
-  'pnav-mobile': { phone: [44, 44], wide: [44, 44] },
-  'pnav-avatar-btn': { phone: [44, 44], wide: [36, 36] },
-  'pnav-theme': { wide: [36, 36] },
-  'pnav-trigger': { wide: [null, 44] }, // min-height:44px; its ::after is the 2px underline now
-  'pnav-upgrade': { wide: [null, 36] },
-  'pnav-logo': { phone: [114.7, 36], wide: [null, 36] },
-  'spnav-icon': { phone: [44, 44] },
-  'spnav-quiet-link': { wide: [null, 44] },
-  // The pill is a 44px target on a touch screen and 40px for a mouse.
-  'spnav-search': { wide: (w, touch) => [null, touch ? 44 : 40] },
-  'spnav-mark': { phone: [null, 44], wide: [null, 44] },
+  'pnav-find': { phone: [44, 44], wide: [null, 44] },
+  'pnav-export': { phone: [44, 44], wide: [null, 44] },
+  'pnav-avatar-btn': { phone: [44, 44], wide: [44, 44] },
+  'pnav-dest-arrow': { wide: [44, 44] },
+  'pnav-dest-link': { wide: [null, 44] },
+  'pnav-loginpill': { phone: [null, 44], wide: [null, 44] },
 }
 const DRAWN_TOLERANCE = 0.6
 
@@ -88,7 +75,7 @@ async function open(browser, size, persona) {
 // what lands on a grid of points across the 44 x 44 box centred on it.
 function collectControls() {
   const OFFSETS = [-21, -10.5, 0, 10.5, 21]
-  const els = [...document.querySelectorAll('.pnav-inner a[href], .pnav-inner button, .spnav-bar a, .spnav-bar button')]
+  const els = [...document.querySelectorAll('.pnav-inner a[href], .pnav-inner button')]
     .filter((el) => !el.closest('.pnav-pop'))
     .filter((el) => {
       const r = el.getBoundingClientRect()
@@ -103,9 +90,9 @@ function collectControls() {
     // The ::after rectangle, from its computed size and the translation its transform
     // resolves to. It is positioned from the centre of the control's padding box.
     const after = getComputedStyle(el, '::after')
-    // A trigger's ::after is its 2px underline, drawn inside a box already 44 tall, not a hit area.
+    // A destination link's ::after is a hidden label spacer (not absolute), so it is never read as a ring.
     let ring = null
-    if (!el.classList.contains('pnav-trigger') && after.content !== 'normal' && after.display !== 'none' && after.position === 'absolute') {
+    if (after.content !== 'normal' && after.display !== 'none' && after.position === 'absolute') {
       const m = new DOMMatrixReadOnly(after.transform === 'none' ? undefined : after.transform)
       const w = parseFloat(after.width)
       const h = parseFloat(after.height)
@@ -211,18 +198,16 @@ for (const route of ROUTES) {
         if (route.signedIn) await signIn(page, { plan: 'free', projects: 1 })
         await go(page, route.path)
         const controls = await settledControls(page)
-        await page.screenshot({ path: `.claude/scratch/hdrhit1/${route.slug}-${size.width}-${size.touch ? 'touch' : 'mouse'}.png` })
-
+        const phoneLayout = size.width < 768 // the destinations fold into the menu button below 768
         // POSITIVE CONTROL: the header showed the controls this width is meant to show,
         // so "every control" is not an empty list.
-        const phoneLayout = size.width < 768 || (size.width < 900 && route.slug !== 'home') // the app bar swaps its links for the menu button below 900; the home bar does not
         const present = new Set(controls.flatMap((c) => c.classes))
         const wanted = phoneLayout ? route.phone : route.wide
         expect(wanted.filter((cls) => !present.has(cls)), `controls missing from the header: found ${[...present].join(', ')}`).toEqual([])
 
         // DRAWN SIZE: nothing grew to reach 44.
         const drawnFailures = drawnSizeFailures(controls, size.width, size.touch)
-        // MUTATION: in global.css change `.pnav-mobile{...width:36px;height:36px...}` to 44px, or give the
+        // MUTATION: in global.css shrink `.pnav-find` to 36px, or give the
         // logo `min-height:44px`; the box grows, the reach below still passes, and this fails.
         expect(drawnFailures, 'a control was resized to reach 44px').toEqual([])
 
@@ -230,7 +215,7 @@ for (const route of ROUTES) {
           // REACH: all 25 points across the 44 x 44 box land on the control.
           const reachFailures = controls.filter((c) => c.misses.length).map((c) => `${c.name} (${c.label}) misses ${c.misses.length}: ${c.misses.slice(0, 4).map((m) => `${m.dx},${m.dy} -> ${m.hit}`).join('; ')}`)
           // MUTATION: in global.css change `@media(pointer:coarse),(max-width:767px)` back to `@media(pointer:coarse)`:
-          // the 390 mouse cases fail here. (The menu button's own ::after is the one inside @media(max-width:767px).)
+          // the 390 mouse cases fail here. 
           // In spectrum-chrome.css do the same to `.spnav-icon::after`: the home page fails.
           expect(reachFailures, 'part of a 44 x 44 box around a control does not land on it').toEqual([])
           // The ring is also what makes the area: a control shorter than 44 has one.
@@ -257,30 +242,27 @@ for (const route of ROUTES) {
 // The two detectors are only worth trusting if they can fail. Each case breaks the
 // page on purpose and expects its detector to say so.
 test.describe('the checks can fail', () => {
-  test('390 touch: removing a control\'s hit area is seen as a miss', async ({ browser }) => {
+  test('390 touch: a control drawn under 44px is seen as a miss', async ({ browser }) => {
     const { ctx, page } = await open(browser, PHONE_TOUCH, 'a visitor reading the header')
     await signIn(page, { plan: 'free', projects: 1 })
     await go(page, '/projects')
-    // The phone header's buttons are drawn 44px, so the 36px logo is the control that relies on its ring.
-    await page.addStyleTag({ content: '.pnav-logo::after{display:none !important}' })
+    expect((await settledControls(page)).filter((c) => c.misses.length), 'the page as shipped misses nothing').toEqual([])
+    // Every control is drawn 44px now and nothing relies on a ::after ring, so shrinking one must be caught.
+    await page.addStyleTag({ content: '.pnav-find{width:36px !important;height:36px !important}' })
     const controls = await settledControls(page)
-    const logo = controls.find((c) => c.classes.includes('pnav-logo'))
-    expect(logo.misses.length, 'with no ::after the logo should miss the top and bottom of the grid').toBeGreaterThan(0)
-    expect(logo.ring, 'the ring should be gone').toBeNull()
+    const find = controls.find((c) => c.classes.includes('pnav-find'))
+    expect(find.misses.length, 'a 36px search button should miss the edge of the 44px grid').toBeGreaterThan(0)
     await ctx.close()
   })
 
-  test('768 touch: widening the avatar hit area is seen as a shared strip with the theme button', async ({ browser }) => {
+  test('768 touch: widening the avatar hit area is seen as a shared strip with its neighbour', async ({ browser }) => {
     const { ctx, page } = await open(browser, TABLET_TOUCH, 'a visitor reading the header')
     await signIn(page, { plan: 'free', projects: 1 })
     await go(page, '/projects')
     expect(await settledControls(page).then(overlaps), 'the page as shipped has none').toEqual([])
-    await page.addStyleTag({ content: '.pnav-avatar-btn::after{width:64px !important}' })
+    await page.addStyleTag({ content: '.pnav-avatar-btn{position:relative}.pnav-avatar-btn::after{content:"";position:absolute;left:50%;top:50%;width:140px;height:44px;transform:translate(-50%,-50%)}' })
     const found = await settledControls(page).then(overlaps)
-    expect(found.length, 'a 64px avatar area leaves the two sharing a strip').toBeGreaterThan(0)
-    // The report names a control by its first class (pnav-iconbtn for the theme button), so the
-    // theme button is told apart by its label.
-    expect(found[0]).toMatch(/\(Switch to the \w+ theme\)/)
+    expect(found.length, 'a 140px avatar area leaves it sharing a strip with the control beside it').toBeGreaterThan(0)
     expect(found[0]).toMatch(/pnav-avatar-btn/)
     await ctx.close()
   })
@@ -290,9 +272,9 @@ test.describe('the checks can fail', () => {
     await signIn(page, { plan: 'free', projects: 1 })
     await go(page, '/projects')
     expect(await settledControls(page).then((c) => drawnSizeFailures(c, 390)), 'the page as shipped has none').toEqual([])
-    await page.addStyleTag({ content: '.pnav-mobile{width:36px !important;height:36px !important}' })
+    await page.addStyleTag({ content: '.pnav-avatar-btn{width:36px !important;height:36px !important}' })
     const found = await settledControls(page).then((c) => drawnSizeFailures(c, 390))
-    expect(found.join('; ')).toMatch(/pnav-mobile is 36 wide, drawn 44/)
+    expect(found.join('; ')).toMatch(/pnav-avatar-btn is 36 wide, drawn 44/)
     await ctx.close()
   })
 })

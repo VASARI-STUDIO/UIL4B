@@ -53,7 +53,7 @@ const CASES = [
     route: '/learn/help',
     label: '/learn/help (sign-in dialog)',
     open: async (page) => {
-      await page.getByRole('button', { name: 'Open menu' }).click()
+      await page.locator('nav.pnav-tabs').getByRole('button', { name: 'Menu', exact: true }).click()
       await page.locator('.pnav-sheet').getByRole('button', { name: 'Log in', exact: true }).click()
     },
     sels: ['.ui-login-x'],
@@ -128,7 +128,7 @@ test('/: a tap beside an icon tile picks that tile, not its neighbour', async ({
   await expect(tiles.first()).toBeVisible({ timeout: 15000 })
   await tiles.first().scrollIntoViewIfNeeded()
   const result = await page.evaluate(() => {
-    const navBottom = document.querySelector('.spnav').getBoundingClientRect().bottom
+    const navBottom = document.querySelector('.pnav').getBoundingClientRect().bottom
     const chips = [...document.querySelectorAll('#ht-s-1 .ht-ic-t')]
     return chips.map((el, i) => {
       const r = el.getBoundingClientRect()

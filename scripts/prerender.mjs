@@ -41,6 +41,7 @@ import { DEFAULT_CARD, HOME_CARD, cardFor, cardUrl, twitterCardUrl } from './sha
 import { articleJsonLd, breadcrumbJsonLd, breadcrumbRoutes, toolAppJsonLd } from './route-schema.mjs'
 import { JSONLD_MARKER, PRICING_MARKER, homeGraphJsonLd, ladderOffers } from './site-pricing.mjs'
 import { buildLlmsTxt } from './llms-txt.mjs'
+import { applyPhoneBar } from './phone-bar-shell.mjs'
 import { HOME_SHELL_ROUTES, applyHomeShell, assertHomeShellApplied } from './home-shell.mjs'
 import { applyPageShell, assertPageShellApplied, faqJsonLd, guideFor, shellContentFor, wantsPageShell } from './page-shell.mjs'
 import { toolCardFor } from './shell-copy.mjs'
@@ -368,6 +369,7 @@ async function main() {
 
     const dir = path.join(dist, route.replace(/^\//, ''))
     await mkdir(dir, { recursive: true })
+    body = applyPhoneBar(body, route)
     await writeFile(path.join(dir, 'index.html'), body, 'utf8')
   }
 
@@ -391,7 +393,7 @@ async function main() {
   homeHead.misses.forEach(m => allMisses.add(m))
   const homeShell = applyHomeShell(homeHead.html)
   assertHomeShellApplied(homeShell, 'dist/index.html')
-  await writeFile(path.join(dist, 'index.html'), homeShell, 'utf8')
+  await writeFile(path.join(dist, 'index.html'), applyPhoneBar(homeShell, '/'), 'utf8')
 
   // ── The 404 shell ─────────────────────────────────────────────────────────
   // vercel.json's catch-all serves this for every URL that matched no explicit

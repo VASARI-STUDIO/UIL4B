@@ -2,8 +2,7 @@ import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, use
 import { Link, matchPath, useLocation, useNavigate } from 'react-router-dom'
 import { NAV_SECTIONS } from '../data/toolTree'
 import { SEARCH_KEY } from '../config/shortcuts'
-import { localiseTools } from '../data/tools'
-import { searchHints } from '../data/toolIndex'
+import { DASHBOARD_DESTINATION, NAV_DESTINATIONS, NAV_FOLDED_IDS, resolveNavOwner } from '../data/navigation'
 import usePopover from '../hooks/usePopover'
 import useMediaQuery from '../hooks/useMediaQuery'
 import useExportDesign from '../hooks/useExportDesign'
@@ -17,17 +16,14 @@ import { useProject } from '../contexts/ProjectContext'
 import { useAuth } from '../contexts/AuthContext'
 import { useLoginPrompt } from '../contexts/LoginPromptContext'
 import { useSubscription } from '../contexts/SubscriptionContext'
-import { useAppearance } from '../contexts/AppearanceContext'
-import { useI18n } from '../contexts/I18nContext'
 import { isAdminEmail } from '../utils/constants'
 import NavIcon from './NavIcon'
 import { INTENT_MS, finePointer } from './nav/menuMoments'
 import MegaMenu, { MenuFoot, MenuPhoneRows } from './nav/MenuIndex'
 import ThemeChoice from './ThemeChoice'
-import ThemeCycle from './nav/ThemeCycle'
 import PhoneTabBar from './nav/PhoneTabBar'
-import FoldersGlyph from './nav/FoldersGlyph'
-import SpectrumNav from './SpectrumNav'
+import { useShortcutHint } from '../hooks/useShortcutHint'
+import { jumpToSection } from './spectrum/usePageAnchors'
 import { AccountSwitcher, OfflineNote, SignOutRows } from './nav/AccountSwitcher'
 import useOfflineGate from './nav/useOfflineGate'
 import { menuSheetCount } from './nav/menuModel'
@@ -46,24 +42,28 @@ import { readSessionHint } from '../utils/sessionHint'
 const CommandPalette = lazy(() => import('./CommandPalette'))
 const ExportDialog = lazy(() => import('./export/ExportDialog'))
 
-// THE APP HEADER — `UIL4B App.dc.html` lines 100-216, rebuilt to the file.
+// THE ONE HEADER, on every page (Home, Plans, Tools, tool pages, Dashboard).
 //
-// One 64px row: wordmark · search · Create / Discover / Learn, then at the far
-// end Export · Dashboard · Upgrade · theme · avatar. The theme switch sits
-// directly left of the account control: the avatar signed in, "Log in" signed
-// out. It NEVER wraps: below 1100px the search field becomes its icon, and
-// below 900px Export and Dashboard keep their place as icon-only buttons.
+// One 64px row at 768 and up (56px on a phone, --nav-h). Left: the wordmark
+// (to /home), then Tools, Discover and Learn, each a link to its destination
+// beside a 44px arrow that opens its mega menu, then Plans. Right: Search,
+// Export (on tool and project pages, until it moves into the page), Dashboard,
+// and the account control. The destinations and the route-owner come from
+// data/navigation.js, so every page draws the same labels in the same order and
+// at most one carries the active fill.
 //
-// Below 768px it is the compact phone header: wordmark, search, Export, avatar,
-// menu — with the bottom tab bar (Dashboard / Create / Discover / You), and
-// the menu sheet for the rest (the theme switch lives there, in Appearance).
+// It NEVER wraps. From 1100 to 1199 Search is its icon; from 768 to 1099 Learn
+// and Plans fold into "More" (which also holds the sitemap, community and
+// help). Under 768 the destinations live in the bottom tab bar and the menu
+// sheet, and the bar keeps the wordmark, Search, Export and the account.
 //
 // The mega menus are ONE surface each (no card inside a tray): the columns,
 // the promo content and the foot are separated by hairlines and space, never
 // by boxes.
 //
 // Auth and subscription are READ here, to choose between the avatar and the
-// sign-in affordances and to hide Upgrade from Pro accounts. Never written.
+// sign-in affordances. Never written. Upgrade and the theme switch live in the
+// account menu.
 //
 // State changes only in event handlers; effects attach listeners and nothing
 // else, which keeps this off the set-state-in-effect advisory.
@@ -216,54 +216,6 @@ function LoginArrowIcon() {
   )
 }
 
-// The search placeholder's cycling terms are SELECTED FROM THE REGISTRY, never
-// typed: a hand-kept list advertised "palette builder" and "contrast checker"
-// that returned No results. searchHints() is the homepage hero's rule on the
-// same derived index.
-function useSearchHints() {
-  const { t } = useI18n()
-  return useMemo(() => searchHints(localiseTools(t).filter((tl) => !tl.soon)), [t])
-}
-
-const TYPE_MS = 55
-const ERASE_MS = 28
-const HOLD_MS = 1100
-
-// At rest "Search tools…". While hovered or focused it types the terms above.
-// Never at load (the timer exists only while `active`), never under reduced
-// motion (PillNav gates `active`), and never read by assistive technology (the
-// field's accessible name is fixed). Every setState runs inside a timer.
-function SearchPlaceholder({ active }) {
-  const hints = useSearchHints()
-  const [typed, setTyped] = useState('')
-  const [term, setTerm] = useState(0)
-
-  useEffect(() => {
-    if (!active || !hints.length) return undefined
-    let cancelled = false
-    let timer
-    const word = hints[term % hints.length]
-    const step = (i, erasing) => {
-      if (cancelled) return
-      setTyped(word.slice(0, i))
-      if (!erasing && i < word.length) timer = setTimeout(() => step(i + 1, false), TYPE_MS)
-      else if (!erasing) timer = setTimeout(() => step(i, true), HOLD_MS)
-      else if (i > 0) timer = setTimeout(() => step(i - 1, true), ERASE_MS)
-      else setTerm(t => t + 1)
-    }
-    timer = setTimeout(() => step(0, false), TYPE_MS)
-    return () => { cancelled = true; clearTimeout(timer); setTyped('') }
-  }, [active, term, hints])
-
-  if (!active) return <span className="pnav-search-ph">Search tools&hellip;</span>
-  return (
-    <span className="pnav-search-ph pnav-search-ph--typing" aria-hidden="true">
-      {typed}
-      <i className="pnav-search-caret" />
-    </span>
-  )
-}
-
 // Light / Dark / System, the same ThemeChoice /settings renders.
 function ThemeSeg() {
   return (
@@ -278,11 +230,9 @@ function initials(profile, user) {
   return initialsOf(profile?.displayName, user?.email)
 }
 
-// THE ONE MOUNT POINT FOR BOTH NAVS. `variant="spectrum"` renders the
-// marketing nav; the prop is written at the call site, so no hook is ever
-// called conditionally.
-export default function PillNav({ variant }) {
-  if (variant === 'spectrum') return <SpectrumNav />
+// THE ONE MOUNT POINT. `variant` is accepted and ignored: the marketing
+// pages that still pass it get the same header as the app.
+export default function PillNav() {
   return <AppHeader />
 }
 
@@ -295,10 +245,9 @@ function AppHeader() {
   const accountPending = authLoading && sessionLikely
   const { openLogin } = useLoginPrompt()
   const { isPro, planKnown } = useSubscription()
-  const { reducedMotion } = useAppearance()
   const { design, projects, loadProject } = useProject()
   const exportDesign = useExportDesign()
-  const [searchHot, setSearchHot] = useState(false)
+  const shortcut = useShortcutHint()
   const location = useLocation()
   const navigate = useNavigate()
 
@@ -345,8 +294,10 @@ function AppHeader() {
   // list) is still what the bar steps back to.
   const onSettings = path === '/settings'
   const planState = { section: 'support', ...(onSettings && location.state?.fromList ? { fromList: true } : null) }
-  // Below 900px the labels are hidden, so the icon buttons carry a title.
-  const iconOnly = useMediaQuery('(max-width: 899px)')
+  // 1100 and up draws Learn and Plans in the bar; 768 to 1099 folds them into
+  // More. Markup swaps (not CSS) so a hidden control is never in the tab order.
+  const roomy = useMediaQuery('(min-width: 1100px)')
+  const owner = resolveNavOwner(location.pathname)
 
   // What Export does here. On a project page it exports that project; on the
   // dashboard there is no selected project, so it has nothing to act on; on
@@ -361,7 +312,7 @@ function AppHeader() {
   const hintTimer = useRef(null)
   const hintRef = useRef(null)
   const [open, setOpen] = useState(null) // open mega-menu section id
-  const [menu, setMenu] = useState(null) // 'account' | null
+  const [menu, setMenu] = useState(null) // 'account' | 'more' | null
   const [sheet, setSheet] = useState(false) // phone menu sheet
   const presentMenu = useMenuPresence(open)
   const presentSheet = useMenuPresence(sheet)
@@ -399,6 +350,7 @@ function AppHeader() {
   const sheetOffline = useOfflineGate()
   const closeAccountMenu = useCallback(() => setMenu(null), [])
   const { triggerRef: accountBtnRef, popRef: accountPopRef } = usePopover(menu === 'account', closeAccountMenu, { arrowNav: true })
+  const { triggerRef: moreBtnRef, popRef: morePopRef } = usePopover(menu === 'more', closeAccountMenu, { arrowNav: true })
   const stateRef = useRef({ open: null, menu: null, sheet: false })
   useEffect(() => {
     openRef.current = open
@@ -505,7 +457,14 @@ function AppHeader() {
   useInertBehind(sheet)
 
   const isAdmin = isAdminEmail(user?.email)
-  const visibleSections = NAV_SECTIONS
+  // The visible label for the tools area is "Tools"; its id stays `create`.
+  const visibleSections = useMemo(() => NAV_SECTIONS.map((section) => {
+    const label = NAV_DESTINATIONS.find((d) => d.id === section.id)?.label
+    return label ? { ...section, label } : section
+  }), [])
+  // Below 1100 the folded destinations (Learn, Plans) live in More, not the bar.
+  // The phone sheet still lists every section.
+  const barSections = useMemo(() => visibleSections.filter((section) => roomy || !NAV_FOLDED_IDS.includes(section.id)), [visibleSections, roomy])
   const avatarUrl = userProfile?.photoURL || ''
   const initialsStr = initials(userProfile, user)
 
@@ -527,6 +486,15 @@ function AppHeader() {
         // The account popover handles its own Escape (usePopover, capture phase).
         if (wasOpen) triggerRefs.current[wasOpen]?.focus()
         else if (wasSheet) mobileBtnRef.current?.focus()
+      }
+      // The advertised chord (Ctrl+K, ⌘K) opens the same search on every page. A page
+      // with a hero command bar owns the chord itself (it focuses that bar), so this
+      // stands down there and the two never both fire.
+      if ((e.key === 'k' || e.key === 'K') && (e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey) {
+        if (document.querySelector('.hcmd-input')) return
+        e.preventDefault()
+        setOpen(null); setMenu(null); setSheet(false); setSearchOpen(true)
+        return
       }
       if (e.key === SEARCH_KEY && !e.metaKey && !e.ctrlKey && !e.altKey) {
         const el = e.target
@@ -559,7 +527,7 @@ function AppHeader() {
       if (!NAV_SECTIONS.some((s) => s.id === id)) return
       event.preventDefault()
       setMenu(null)
-      if (window.matchMedia('(max-width: 899px)').matches) {
+      if (window.matchMedia('(max-width: 767px)').matches) {
         sheetOpener.current = document.activeElement
         setOpen(null)
         setSheetSection(id)
@@ -649,6 +617,16 @@ function AppHeader() {
   }
   const toggleMenu = (which) => { setOpen(null); setMenu((cur) => (cur === which ? null : which)) }
   const closeAll = () => { clearIntent(); clearClose(); requestOpen(null); setSheet(false); setMenu(null) }
+
+  // A same-page section link in More: close the menu, then jump through the
+  // page's own scroll and move focus to the section's heading. The open menu
+  // holds the scroll lock, so the jump waits a frame for it to release.
+  const jumpToTry = (e) => {
+    e.preventDefault()
+    window.history.replaceState(window.history.state, '', '/home#try')
+    closeAll()
+    requestAnimationFrame(() => jumpToSection('try'))
+  }
   // Sign-in opens OVER the current page rather than navigating to /login.
   const startLogin = () => { closeAll(); openLogin() }
   // "Add account", below Log in in the account menu. The same sign-up form
@@ -689,11 +667,13 @@ function AppHeader() {
     }
     closeAll()
   }
-  const openSheetAt = (sectionId) => {
+  // The bottom bar's Menu tab: opens the sheet on its first section and closes
+  // it when open. It never changes which tab the route lights.
+  const toggleSheetFromBar = () => {
     sheetOpener.current = document.activeElement
     setOpen(null); setMenu(null)
-    setSheetSection(sectionId)
-    setSheet((cur) => !(cur && sheetSection === sectionId))
+    setSheetSection('create')
+    setSheet((cur) => !cur)
   }
   // Only RENDERED items belong in the keyboard ring: a display:none item takes
   // .focus() silently and ArrowDown would appear to do nothing.
@@ -702,8 +682,8 @@ function AppHeader() {
   // The panel is rendered after </nav>, so these bridge Tab between a trigger
   // and its panel without moving markup. Nothing traps.
   const focusAfterTrigger = (id) => {
-    const index = visibleSections.findIndex((s) => s.id === id)
-    const next = visibleSections[index + 1]
+    const index = barSections.findIndex((s) => s.id === id)
+    const next = barSections[index + 1]
     // After the last menu, the next stop is the first control of the right
     // cluster (Export, or Dashboard where there is no Export), in the order
     // they are drawn.
@@ -719,7 +699,7 @@ function AppHeader() {
     if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
       event.preventDefault()
       const delta = event.key === 'ArrowRight' ? 1 : -1
-      const next = visibleSections[(index + delta + visibleSections.length) % visibleSections.length]
+      const next = barSections[(index + delta + barSections.length) % barSections.length]
       triggerRefs.current[next.id]?.focus()
       return
     }
@@ -797,6 +777,10 @@ function AppHeader() {
   // known: a signed-in person would first see "Log in", a Pro subscriber
   // "Upgrade". Until then the account slot is an empty box the size of the avatar.
   const showUpgrade = !accountPending && planKnown && !isPro && path !== '/plans'
+  // Learn and Plans sit inside More below 1100; when the current section is one
+  // of them the More trigger carries the active fill and names it.
+  const foldedDestinations = NAV_DESTINATIONS.filter((d) => NAV_FOLDED_IDS.includes(d.id))
+  const foldedHere = foldedDestinations.find((d) => d.id === owner?.id) || null
 
   return (
     <>
@@ -807,11 +791,9 @@ function AppHeader() {
         onMouseLeave={hoverLeave}
       >
         <div className="pnav-inner">
-          {/* The logo lockup, sized from .pnav-word's font-size so the phone
-              header's 21px and the desktop 19px still set its height. It goes
-              to the home page from every screen; the dashboard is its own
-              labelled link. The aria-label is its name; the SVG
-              is decorative. */}
+          {/* The logo lockup, sized from .pnav-word's font-size. It goes to the
+              home page from every screen; the dashboard is its own labelled
+              link. The aria-label is its name; the SVG is decorative. */}
           <Link
             className="pnav-logo"
             to="/home"
@@ -821,48 +803,105 @@ function AppHeader() {
             <span className="pnav-word"><BrandLockup className="brand-logo-wide" /><BrandSymbol className="brand-logo-narrow" /></span>
           </Link>
 
-          <div className={searchHot ? 'pnav-search is-hot' : 'pnav-search'}>
-            <button
-              type="button"
-              className="pnav-search-field"
-              aria-haspopup="dialog"
-              aria-expanded={searchOpen}
-              aria-label="Search UI L4B"
-              onClick={openSearch}
-              onPointerEnter={() => setSearchHot(true)}
-              onPointerLeave={() => setSearchHot(false)}
-              onFocus={() => setSearchHot(true)}
-              onBlur={() => setSearchHot(false)}
-            >
-              <SearchIcon />
-              <SearchPlaceholder active={searchHot && !reducedMotion} />
-              <kbd className="pnav-search-kbd" aria-hidden="true">/</kbd>
-            </button>
-          </div>
+          <div className="pnav-dests">
+            {barSections.map((section, index) => {
+              const dest = NAV_DESTINATIONS.find((d) => d.id === section.id)
+              const here = owner?.id === section.id
+              return (
+                <div
+                  key={section.id}
+                  className={here ? 'pnav-dest is-active' : 'pnav-dest'}
+                  onMouseEnter={() => hoverOpen(section.id)}
+                >
+                  <Link
+                    className="pnav-dest-link pnav-dest-link--menu"
+                    to={dest.to}
+                    data-label={dest.label}
+                    aria-current={here ? owner.current : undefined}
+                    onClick={closeAll}
+                  >
+                    {dest.label}
+                  </Link>
+                  <button
+                    type="button"
+                    className="pnav-dest-arrow"
+                    ref={(el) => { triggerRefs.current[section.id] = el }}
+                    aria-label={`${dest.label} menu`}
+                    aria-expanded={open === section.id}
+                    data-pinned={open === section.id && pinnedMenu ? '' : undefined}
+                    // A disclosure of links (APG disclosure navigation), not a menu:
+                    // aria-expanded + aria-controls, no aria-haspopup.
+                    aria-controls={open === section.id ? 'pnav-mega' : undefined}
+                    onClick={() => toggle(section.id)}
+                    onKeyDown={(event) => onTriggerKeyDown(event, section.id, index)}
+                  >
+                    <Chevron />
+                  </button>
+                </div>
+              )
+            })}
 
-          <div className="pnav-items">
-            {visibleSections.map((section, index) => (
-              <button
-                key={section.id}
-                type="button"
-                className="pnav-trigger"
-                ref={(el) => { if (el) triggerRefs.current[section.id] = el }}
-                aria-expanded={open === section.id}
-                data-pinned={open === section.id && pinnedMenu ? '' : undefined}
-                // A disclosure of links (APG disclosure navigation), not a menu:
-                // aria-expanded + aria-controls, no aria-haspopup.
-                aria-controls={open === section.id ? 'pnav-mega' : undefined}
-                onClick={() => toggle(section.id)}
-                onMouseEnter={() => hoverOpen(section.id)}
-                onKeyDown={(event) => onTriggerKeyDown(event, section.id, index)}
-              >
-                {section.label}
-                <Chevron />
-              </button>
-            ))}
+            {roomy ? (
+              <div className={owner?.id === 'plans' ? 'pnav-dest is-active' : 'pnav-dest'}>
+                <Link className="pnav-dest-link" to="/plans" data-label="Plans" aria-current={owner?.id === 'plans' ? owner.current : undefined} onClick={closeAll}>
+                  Plans
+                </Link>
+              </div>
+            ) : (
+              <div className={foldedHere ? 'pnav-dest is-active' : 'pnav-dest'}>
+                <button
+                  type="button"
+                  className="pnav-dest-link pnav-dest-link--more"
+                  ref={moreBtnRef}
+                  data-label="More"
+                  aria-expanded={menu === 'more'}
+                  aria-controls={menu === 'more' ? 'pnav-more-pop' : undefined}
+                  aria-label={foldedHere ? `More, current section ${foldedHere.label}` : 'More'}
+                  onClick={() => toggleMenu('more')}
+                >
+                  More
+                  <Chevron />
+                </button>
+                {menu === 'more' && (
+                  <div className="pop pnav-pop pnav-pop--more" ref={morePopRef} id="pnav-more-pop" role="group" aria-label="More" tabIndex={-1}>
+                    {foldedDestinations.map((d) => (
+                      <Link key={d.id} className="pnav-pop-item" to={d.to} aria-current={owner?.id === d.id ? owner.current : undefined} onClick={closeAll}>
+                        <span>{d.label}</span>
+                      </Link>
+                    ))}
+                    <div className="pnav-pop-sep" />
+                    <Link className="pnav-pop-item" to="/home" onClick={closeAll}><span>Home</span></Link>
+                    {(path === '/' || path === '/home') && (
+                      <Link className="pnav-pop-item" to="/home#try" onClick={jumpToTry}><span>Try the tools</span></Link>
+                    )}
+                    <div className="pnav-pop-sep" />
+                    <p className="pnav-pop-head">More from UI L4B</p>
+                    <Link className="pnav-pop-item" to="/community" onClick={closeAll}><span>Community</span></Link>
+                    <Link className="pnav-pop-item" to="/mobile" onClick={closeAll}><span>On mobile</span></Link>
+                    <Link className="pnav-pop-item" to="/sitemap" onClick={closeAll}><span>Sitemap</span></Link>
+                    <div className="pnav-pop-sep" />
+                    <Link className="pnav-pop-item" to="/learn/help" onClick={closeAll}><span>Help</span></Link>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
 
           <div className="pnav-actions" aria-busy={accountPending || undefined}>
+            <button
+              type="button"
+              className="pnav-find ui-pill-out"
+              aria-haspopup="dialog"
+              aria-expanded={searchOpen}
+              aria-label="Search tools and guides"
+              aria-keyshortcuts={shortcut === 'Ctrl K' ? 'Control+K' : 'Meta+K'}
+              onClick={openSearch}
+            >
+              <SearchIcon />
+              <span className="pnav-find-text">Search tools and guides</span>
+              <kbd className="pnav-find-kbd" aria-hidden="true">{shortcut}</kbd>
+            </button>
+
             {!isSalesPage && (
               <span
                 className="pnav-act-wrap"
@@ -876,7 +915,7 @@ function AppHeader() {
                   aria-expanded={exportOpen}
                   aria-disabled={canExport ? undefined : 'true'}
                   aria-describedby={canExport ? undefined : 'pnav-export-hint'}
-                  title={iconOnly && canExport ? 'Export' : undefined}
+                  title={!roomy && canExport ? 'Export' : undefined}
                   onClick={pressExport}
                   onFocus={(e) => { if (!canExport && e.currentTarget.matches(':focus-visible')) setHintOpen(true) }}
                   onBlur={() => setHintOpen(false)}
@@ -891,37 +930,18 @@ function AppHeader() {
                 )}
               </span>
             )}
-            <Link
-              className="pnav-act pnav-act--dash"
-              to="/projects"
-              aria-current={onDashboard ? 'page' : undefined}
-              title={iconOnly ? 'Dashboard' : undefined}
-              onClick={closeAll}
-            >
-              <FoldersGlyph size={16} />
-              <span className="pnav-act-label" data-text="Dashboard">Dashboard</span>
-            </Link>
 
-            {/* The theme switch is the control directly left of the account
-                one: before "Log in" signed out, before the avatar signed in
-                (below, after Upgrade). */}
-            {!user && !accountPending && (
-              <>
-                <ThemeCycle />
-                <button type="button" className="pnav-login" aria-haspopup="dialog" onClick={startLogin}>
-                  Log in
-                </button>
-              </>
-            )}
-            {/* A pill, as the app design draws it, and every upgrade CTA goes
-                to /plans. */}
-            {showUpgrade && (
-              <Link className="pnav-upgrade" to="/plans" onClick={closeAll}>
-                Upgrade
+            <div className={onDashboard || owner?.id === 'dashboard' ? 'pnav-dest pnav-dest--dash is-active' : 'pnav-dest pnav-dest--dash'}>
+              <Link
+                className="pnav-dest-link"
+                to={DASHBOARD_DESTINATION.to}
+                data-label={DASHBOARD_DESTINATION.label}
+                aria-current={owner?.id === 'dashboard' ? owner.current : undefined}
+                onClick={closeAll}
+              >
+                {DASHBOARD_DESTINATION.label}
               </Link>
-            )}
-
-            {(user || accountPending) && <ThemeCycle />}
+            </div>
 
             {accountPending ? (
               <div className="pnav-pop-wrap">
@@ -931,11 +951,12 @@ function AppHeader() {
               <div className="pnav-pop-wrap">
                 <button
                   type="button"
-                  className="pnav-avatar-btn"
+                  className={owner?.id === 'account' ? 'pnav-avatar-btn is-active' : 'pnav-avatar-btn'}
                   ref={accountBtnRef}
                   aria-expanded={menu === 'account'}
                   aria-controls={menu === 'account' ? 'pnav-account-pop' : undefined}
                   aria-label="Account and settings"
+                  aria-current={owner?.id === 'account' ? 'page' : undefined}
                   onClick={() => toggleMenu('account')}
                 >
                   {avatarUrl ? (
@@ -989,56 +1010,20 @@ function AppHeader() {
                 )}
               </div>
             ) : (
-              // Signed out there is no avatar to open, so the same slot holds
-              // the preferences and help this popover would otherwise carry.
-              <div className="pnav-pop-wrap pnav-more-wrap">
+              // Signed out the account control is a "Log in" pill that opens the
+              // sign-in dialog directly, one click.
+              <div className="pnav-pop-wrap">
                 <button
                   type="button"
-                  className="pnav-more"
+                  className="pnav-loginpill ui-pill-out"
                   ref={accountBtnRef}
-                  aria-expanded={menu === 'account'}
-                  aria-controls={menu === 'account' ? 'pnav-account-pop' : undefined}
-                  aria-label="Menu"
-                  onClick={() => toggleMenu('account')}
+                  aria-haspopup="dialog"
+                  onClick={() => { if (menuOffline.online) startLogin() }}
+                  {...menuOffline.gate}
                 >
-                  <MeatballIcon />
+                  Log in
                 </button>
-                {menu === 'account' && (
-                  <div
-                    className="pop pnav-pop"
-                    ref={accountPopRef}
-                    id="pnav-account-pop"
-                    role="group"
-                    aria-label="Settings and sign in"
-                    tabIndex={-1}
-                  >
-                    {!menuOffline.online && <OfflineNote id={menuOffline.noteId} />}
-                    <p className="pnav-pop-head">Appearance</p>
-                    <ThemeSeg />
-                    <div className="pnav-pop-sep" />
-                    <Link className="pnav-pop-item" to="/learn/help" onClick={closeAll}>
-                      <HelpIcon />
-                      <span>Help centre</span>
-                    </Link>
-                    <Link className="pnav-pop-item" to="/feedback" onClick={closeAll}>
-                      <FeedbackIcon />
-                      <span>Send feedback</span>
-                    </Link>
-                    <div className="pnav-pop-sep" />
-                    <Link className="pnav-pop-item" to="/plans" onClick={closeAll}>
-                      <TagIcon />
-                      <span>Pricing</span>
-                    </Link>
-                    <button type="button" className="pnav-pop-item" aria-haspopup="dialog" onClick={() => { if (menuOffline.online) startLogin() }} {...menuOffline.gate}>
-                      <LoginArrowIcon />
-                      <span>Log in</span>
-                    </button>
-                    <button type="button" className="pnav-pop-item pnav-pop-signup" aria-haspopup="dialog" onClick={() => { if (menuOffline.online) startSignup() }} {...menuOffline.gate}>
-                      <UserPlusIcon />
-                      <span>Create a free account</span>
-                    </button>
-                  </div>
-                )}
+                {!menuOffline.online && <OfflineNote id={menuOffline.noteId} />}
               </div>
             )}
 
@@ -1118,7 +1103,7 @@ function AppHeader() {
           <div className="pnav-sheet-group">
             {!user && !accountPending && (
               <Link className="pnav-sheet-row" to="/plans" onClick={closeAll}>
-                <TagIcon /><span>Pricing</span>
+                <TagIcon /><span>Plans</span>
               </Link>
             )}
             <Link className="pnav-sheet-row" to="/learn/help" onClick={closeAll}>
@@ -1185,17 +1170,11 @@ function AppHeader() {
       )}
 
       <PhoneTabBar
-        signedIn={!!user}
-        loading={accountPending}
-        sheetSection={sheet ? sheetSection : null}
-        createOpen={sheet && sheetSection === 'create'}
-        onCreate={() => openSheetAt('create')}
-        discoverOpen={sheet && sheetSection === 'discover'}
-        onDiscover={() => openSheetAt('discover')}
-        accountOpen={sheet && sheetSection === 'account'}
-        onAccount={() => openSheetAt('account')}
-        onSignIn={startLogin}
+        owner={owner?.id || null}
+        menuOpen={sheet}
+        onMenu={toggleSheetFromBar}
         onNavigate={closeAll}
+        navigate={navigate}
       />
 
       {searchOpen && (

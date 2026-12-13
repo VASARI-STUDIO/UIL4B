@@ -41,10 +41,11 @@
 // `lenis-scrolling` class. Never a fixed timeout, and never two equal pixel
 // readings — both go green on a page that never moved.
 import { test, expect } from './base.js'
-import { go, restingScrollY, restAfterMove, watch } from './helpers.js'
+import { go, restingScrollY, restAfterMove, signIn, watch } from './helpers.js'
 
 const PANEL = '#pnav-account-pop'
-const TRIGGER = '.pnav-more'
+// Signed out there is no account panel any more (Log in opens the dialog), so these drive the signed-in one.
+const TRIGGER = '.pnav-avatar-btn'
 
 // THE PAGE THE POPOVER TESTS DRIVE, which is no longer `/`.
 //
@@ -170,6 +171,7 @@ test.describe('an open popover and the page behind it', () => {
   // to arrive. What this test is, then, is a live smoke check that the page
   // still scrolls with a panel open, and a record of those four mutations.
   test('a wheel aimed at the page still scrolls it while the panel is open', async ({ page }) => {
+    await signIn(page, { plan: 'free' })
     await go(page, SCROLL_ROUTE)
     await openPanel(page)
 
@@ -188,6 +190,7 @@ test.describe('an open popover and the page behind it', () => {
   })
 
   test('an open panel does not rewrite its placement on every scroll event', async ({ page }) => {
+    await signIn(page, { plan: 'free' })
     await go(page, SCROLL_ROUTE)
     await openPanel(page)
 

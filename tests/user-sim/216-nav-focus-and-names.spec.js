@@ -1,10 +1,9 @@
 // Navigation focus, roles and names, with no visible change.
 //
 // What this pins, per surface:
-//   · Marketing bar (.spnav): while it is scrolled out of sight, keyboard focus
-//     arriving in it brings it back, a bar that holds keyboard focus is not
-//     hidden by further scrolling, and a mouse or touch click on one of its
-//     controls does not pin it open.
+//   · The one header (.pnav), on a sales page and on an app page alike: it is fixed
+//     and never hides on scroll, so keyboard focus arriving in it always lands on
+//     screen, and a pointer click on one of its controls changes nothing about it.
 //   · App phone sheet (.pnav-sheet): the Tab ring is the header's menu button
 //     (named "Close menu" while open) followed by the sheet's controls, and it
 //     wraps both ways; Enter on that button closes the sheet and focus stays on
@@ -14,7 +13,7 @@
 //   · Phone tab bar: the current tab carries aria-current, buttons included.
 //   · App footer: the three group labels are h2 headings that compute to the
 //     values the paragraph labels had.
-//   · Marketing logo: its accessible name is "UI L4B home".
+//   · The logo: its accessible name is "UI L4B, go to the home page" on every page.
 //
 // The footer rows hold hand-checked values (11px mono, 700, margin 0 0 3px,
 // line-height 1.65 x 11px), not values read back from the stylesheet.
@@ -48,20 +47,17 @@ const settle = (page) => page.evaluate(
   () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
 )
 
-const barPaint = (page) => page.locator('.spnav').evaluate((el) => {
+const barPaint = (page) => page.locator('.pnav').evaluate((el) => {
   const cs = getComputedStyle(el)
-  const bar = el.querySelector('.spnav-bar').getBoundingClientRect()
-  return { flag: el.dataset.navHidden, opacity: Number(cs.opacity), transform: cs.transform, barTop: bar.top, barBottom: bar.bottom }
+  const r = el.getBoundingClientRect()
+  return { flag: el.dataset.navHidden, opacity: Number(cs.opacity), barTop: r.top, barBottom: r.bottom }
 })
 
-async function scrollDownUntilHidden(page) {
+async function scrollDown(page) {
   await page.evaluate(() => window.scrollTo(0, 600))
   await page.evaluate(() => window.scrollTo(0, 800))
-  await expect(page.locator('.spnav')).toHaveAttribute('data-nav-hidden', '1')
-  // The slide and fade take a beat; wait for the paint, then it is truly gone.
-  await expect.poll(async () => (await barPaint(page)).opacity).toBe(0)
-  const gone = await barPaint(page)
-  expect(gone.barBottom, 'precondition: the bar is slid above the viewport').toBeLessThanOrEqual(0)
+  await settle(page)
+  expect(await page.evaluate(() => window.scrollY), 'precondition: the page did scroll').toBeGreaterThan(300)
 }
 
 // Shift+Tab backwards from the first focusable in main until focus is in the bar.
@@ -72,26 +68,38 @@ async function shiftTabIntoBar(page) {
     first.focus({ preventScroll: true })
   })
   for (let i = 0; i < 14; i++) {
-    if (await page.evaluate(() => !!document.activeElement.closest('.spnav'))) return
+    if (await page.evaluate(() => !!document.activeElement.closest('.pnav'))) return
     await page.keyboard.press('Shift+Tab')
   }
-  expect(await page.evaluate(() => !!document.activeElement.closest('.spnav')), 'Shift+Tab reached the bar').toBe(true)
+  expect(await page.evaluate(() => !!document.activeElement.closest('.pnav')), 'Shift+Tab reached the bar').toBe(true)
 }
 
 const expectBarShown = async (page) => {
   await expect.poll(async () => {
     const p = await barPaint(page)
-    return p.opacity === 1 && p.barTop >= 0 && p.flag === '0'
-  }, { message: 'the bar is back on screen' }).toBe(true)
+    return p.opacity === 1 && p.barTop >= 0 && p.barBottom > 0
+  }, { message: 'the bar is on screen' }).toBe(true)
 }
 
 for (const size of SIZES) {
   // Signed in, `/` is the app's home, so the same bar is read on the pricing screen.
   for (const [account, url] of [[SIGNED_OUT, '/'], [FREE, '/plans']]) {
     test.describe(`marketing bar focus, ${account.name} at ${size.name}`, () => {
-      test('keyboard focus entering a scrolled-away bar brings it back', async ({ browser }) => {
+      test('the header stays on screen after scrolling down: it never hides', async ({ browser }) => {
         const { ctx, page } = await openPage(browser, size, account, url)
-        await scrollDownUntilHidden(page)
+        await scrollDown(page)
+        await expectBarShown(page)
+        // The old hide-on-scroll flag is gone, so there is no state for focus to undo.
+        expect((await barPaint(page)).flag, 'the header still carries a hidden flag').toBeUndefined()
+        await page.evaluate(() => window.scrollTo(0, 1400))
+        await settle(page)
+        await expectBarShown(page)
+        await ctx.close()
+      })
+
+      test('keyboard focus entering the header from a scrolled page lands on screen', async ({ browser }) => {
+        const { ctx, page } = await openPage(browser, size, account, url)
+        await scrollDown(page)
         await shiftTabIntoBar(page)
         await expectBarShown(page)
         const focusBox = await page.evaluate(() => {
@@ -103,65 +111,33 @@ for (const size of SIZES) {
         await ctx.close()
       })
 
-      test('the stylesheet alone keeps a bar with keyboard focus on screen', async ({ browser }) => {
+      test('a pointer press on a bar control leaves keyboard focus styling off and the bar in place', async ({ browser }) => {
         const { ctx, page } = await openPage(browser, size, account, url)
-        await scrollDownUntilHidden(page)
-        await shiftTabIntoBar(page)
-        await expectBarShown(page)
-        // Force the hidden flag back on, as if script had not kept it in step.
-        // Let any fade the hidden rule starts run to its end before reading the paint.
-        await page.locator('.spnav').evaluate(async (el) => {
-          el.setAttribute('data-nav-hidden', '1')
-          await Promise.all(el.getAnimations().map((a) => a.finished))
-        })
-        const paint = await barPaint(page)
-        expect(paint.flag, 'precondition: the hidden flag is on').toBe('1')
-        expect(paint.opacity, 'focus-visible inside the bar overrides the hidden rule').toBe(1)
-        expect(paint.barTop).toBeGreaterThanOrEqual(0)
-        await ctx.close()
-      })
-
-      test('scrolling further down does not hide a bar that holds keyboard focus', async ({ browser }) => {
-        const { ctx, page } = await openPage(browser, size, account, url)
-        await scrollDownUntilHidden(page)
-        await shiftTabIntoBar(page)
-        await expectBarShown(page)
-        await page.evaluate(() => window.scrollTo(0, 1100))
-        await settle(page)
-        await page.evaluate(() => window.scrollTo(0, 1400))
-        await settle(page)
-        expect(await page.evaluate(() => window.scrollY), 'precondition: the page did scroll').toBeGreaterThan(1000)
-        await expect(page.locator('.spnav')).toHaveAttribute('data-nav-hidden', '0')
-        await expectBarShown(page)
-        await ctx.close()
-      })
-
-      test('a pointer click on a bar control does not pin the bar open', async ({ browser }) => {
-        const { ctx, page } = await openPage(browser, size, account, url)
-        // The search control: the pill from 768px, the icon button below. A full
-        // click would open the search dialog and take focus into it, so the
-        // press is released off the control: the press focuses it (as a pointer
-        // does) and no click follows.
-        const search = page.locator(size.width >= 768 ? '.spnav-search' : '.spnav-bar .spnav-icon:not(.spnav-burger)')
+        // The search control. A full click would open the search dialog and take
+        // focus into it, so the press is released off the control: the press
+        // focuses it (as a pointer does) and no click follows.
+        const search = page.locator('.pnav-find')
         const box = await search.boundingBox()
         await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
         await page.mouse.down()
         await page.mouse.move(box.x + box.width / 2, box.y + box.height + 40)
         await page.mouse.up()
-        expect(await page.evaluate(() => document.activeElement.closest('.spnav') !== null),
+        expect(await page.evaluate(() => document.activeElement.closest('.pnav') !== null),
           'precondition: the click left focus on a bar control').toBe(true)
         expect(await page.evaluate(() => document.activeElement.matches(':focus-visible')),
-          'precondition: a pointer click is not keyboard focus').toBe(false)
-        await scrollDownUntilHidden(page)
+          'a pointer click is not keyboard focus').toBe(false)
+        await scrollDown(page)
+        await expectBarShown(page)
         await ctx.close()
       })
     })
   }
 
-  test(`the marketing logo is named "UI L4B home" at ${size.name}`, async ({ browser }) => {
+  test(`the logo is named "UI L4B, go to the home page" and goes to /home at ${size.name}`, async ({ browser }) => {
     const { ctx, page } = await openPage(browser, size, SIGNED_OUT, '/')
-    await expect(page.getByRole('link', { name: 'UI L4B home', exact: true })).toHaveCount(1)
-    await expect(page.locator('.spnav-mark')).toHaveAccessibleName('UI L4B home')
+    const logo = page.getByRole('link', { name: 'UI L4B, go to the home page', exact: true })
+    await expect(logo).toHaveCount(1)
+    await expect(logo).toHaveAttribute('href', '/home')
     await ctx.close()
   })
 }
@@ -177,10 +153,10 @@ for (const account of [SIGNED_OUT, FREE, PRO]) {
 
     test('Tab and Shift+Tab ring through Close and the sheet, wrapping both ways', async ({ browser }) => {
       const { ctx, page } = await openPage(browser, PHONE, account, '/create/palette')
-      const opener = page.locator('.pnav-mobile')
+      const opener = page.locator('nav.pnav-tabs').getByRole('button', { name: 'Menu', exact: true })
       await opener.tap()
       await expect(page.locator('.pnav-sheet')).toBeVisible()
-      await expect(opener).toHaveAccessibleName('Close menu')
+      await expect(opener).toHaveAttribute('aria-expanded', 'true')
       // The sheet moves focus to its first control on open.
       await expect.poll(() => focusInfo(page)).toEqual({ close: false, inSheet: true })
       await page.evaluate(() => { window.__ringFirst = document.activeElement })
@@ -204,7 +180,7 @@ for (const account of [SIGNED_OUT, FREE, PRO]) {
 
     test('Enter on Close closes the sheet and focus stays on the menu button', async ({ browser }) => {
       const { ctx, page } = await openPage(browser, PHONE, account, '/create/palette')
-      const opener = page.locator('.pnav-mobile')
+      const opener = page.locator('nav.pnav-tabs').getByRole('button', { name: 'Menu', exact: true })
       await opener.tap()
       await expect(page.locator('.pnav-sheet')).toBeVisible()
       await page.keyboard.press('Shift+Tab')
@@ -212,14 +188,14 @@ for (const account of [SIGNED_OUT, FREE, PRO]) {
       await page.keyboard.press('Enter')
       await expect(page.locator('.pnav-sheet')).toHaveCount(0)
       await expect(opener).toBeFocused()
-      await expect(opener).toHaveAccessibleName('Open menu')
+      await expect(opener).toHaveAttribute('aria-expanded', 'false')
       await ctx.close()
     })
 
     test('#main is inert while the sheet is open and the header is not', async ({ browser }) => {
       const { ctx, page } = await openPage(browser, PHONE, account, '/create/palette')
       expect(await page.evaluate(() => document.querySelector('#main').inert), 'precondition: #main is live before').toBe(false)
-      await page.locator('.pnav-mobile').tap()
+      await page.locator('nav.pnav-tabs').getByRole('button', { name: 'Menu', exact: true }).tap()
       await expect(page.locator('.pnav-sheet')).toBeVisible()
       expect(await page.evaluate(() => document.querySelector('#main').inert)).toBe(true)
       expect(await page.evaluate(() => document.querySelector('.pnav').closest('[inert]'))).toBeNull()
@@ -233,13 +209,12 @@ for (const account of [SIGNED_OUT, FREE, PRO]) {
 }
 
 for (const size of SIZES.slice(1)) {
-  // The menu stage collapses the links into the menu button from 768 to 899 (menu-stage.css), so the button is
-  // there on a tablet and gone on a desktop; the phone tab bar is a phone-only thing at both.
-  test(`the phone tab bar is hidden and the menu button is ${size.width < 900 ? 'shown' : 'hidden'} at ${size.name}`, async ({ browser }) => {
+  // The one header has no menu button from 768: the destinations are in the bar (and in More below 1100).
+  // The phone tab bar is a phone-only thing at both.
+  test(`the phone tab bar and the menu button are both hidden at ${size.name}`, async ({ browser }) => {
     const { ctx, page } = await openPage(browser, size, SIGNED_OUT, '/create/palette')
     await expect(page.locator('.pnav')).toBeVisible()
-    if (size.width < 900) await expect(page.locator('.pnav-mobile')).toBeVisible()
-    else await expect(page.locator('.pnav-mobile')).toBeHidden()
+    await expect(page.locator('.pnav-mobile')).toBeHidden()
     await expect(page.locator('.pnav-tabs')).toBeHidden()
     await ctx.close()
   })
@@ -248,14 +223,14 @@ for (const size of SIZES.slice(1)) {
 // ── account popovers ─────────────────────────────────────────────────────────
 for (const size of SIZES) {
   for (const account of [SIGNED_OUT, FREE, PRO]) {
-    // The signed-out meatball is not drawn below 768; the phone's way in is the sheet.
-    if (!account.who && size.width < 768) continue
+    // Signed out there is no popover at all: Log in opens the dialog (covered below).
+    if (!account.who) continue
     test(`the account popover is a named group, ${account.name} at ${size.name}`, async ({ browser }) => {
       const { ctx, page } = await openPage(browser, size, account, '/create/palette')
-      const trigger = account.who ? page.locator('.pnav-avatar-btn') : page.locator('.pnav-more')
+      const trigger = page.locator('.pnav-avatar-btn')
       if (size.touch) await trigger.tap()
       else await trigger.click()
-      const name = account.who ? 'Account and settings' : 'Settings and sign in'
+      const name = 'Account and settings'
       const pop = page.locator('#pnav-account-pop')
       await expect(pop).toBeVisible()
       await expect(pop).toHaveAttribute('role', 'group')
@@ -266,26 +241,40 @@ for (const size of SIZES) {
   }
 }
 
+for (const size of SIZES.slice(1)) {
+  test(`signed out at ${size.name}, Log in opens a dialog and no popover group exists`, async ({ browser }) => {
+    const { ctx, page } = await openPage(browser, size, SIGNED_OUT, '/create/palette')
+    const trigger = page.getByRole('button', { name: 'Log in', exact: true })
+    if (size.touch) await trigger.tap()
+    else await trigger.click()
+    await expect(page.getByRole('dialog')).toBeVisible()
+    await expect(page.locator('#pnav-account-pop')).toHaveCount(0)
+    expect(await page.locator('[role="menu"]').count(), 'no element is role=menu').toBe(0)
+    await ctx.close()
+  })
+}
+
 // ── phone tab bar ────────────────────────────────────────────────────────────
 const TAB_ROUTES = [
   { url: '/projects', current: 'Dashboard' },
-  { url: '/create/palette', current: 'Create' },
+  { url: '/create/palette', current: 'Tools' },
   { url: '/discover', current: 'Discover' },
-  { url: '/settings', current: 'You' },
+  { url: '/settings', current: null },
 ]
 for (const account of [FREE, PRO]) {
   for (const { url, current } of TAB_ROUTES) {
-    test(`on ${url} only the ${current} tab is current, ${account.name}`, async ({ browser }) => {
+    test(`on ${url} ${current ? `only the ${current} tab is current` : 'no tab is current'}, ${account.name}`, async ({ browser }) => {
       const { ctx, page } = await openPage(browser, PHONE, account, url)
       await expect(page.locator('.pnav-tabs')).toBeVisible()
-      await expect(page.locator('.pnav-tab[aria-current="page"]')).toHaveCount(1)
+      await expect(page.locator('.pnav-tab[aria-current="page"]')).toHaveCount(current ? 1 : 0)
+      if (!current) { await expect(page.locator('.pnav-tab.is-current')).toHaveCount(0); await ctx.close(); return }
       await expect(page.locator('.pnav-tab[aria-current="page"]')).toHaveText(current)
       await expect(page.locator('.pnav-tab.is-current')).toHaveText(current)
       await ctx.close()
     })
   }
 }
-for (const { url, current } of TAB_ROUTES.filter((r) => ['Create', 'Discover'].includes(r.current))) {
+for (const { url, current } of TAB_ROUTES.filter((r) => ['Tools', 'Discover'].includes(r.current))) {
   test(`on ${url} only the ${current} tab is current, signed out`, async ({ browser }) => {
     const { ctx, page } = await openPage(browser, PHONE, SIGNED_OUT, url)
     await expect(page.locator('.pnav-tabs')).toBeVisible()
@@ -311,19 +300,23 @@ for (const size of SIZES) {
   }
 }
 
-// ── menu hash jump (marketing menu) ──────────────────────────────────────────
+// ── menu hash jump (the More menu, below 1100) ──────────────────────────────
 {
-  const size = SIZES[0]
-  test(`a same-page section link in the marketing menu lands focus on the section at ${size.name}`, async ({ browser }) => {
+  const size = SIZES[1]
+  test(`a same-page section link in More lands focus on the section at ${size.name}`, async ({ browser }) => {
     const { ctx, page } = await openPage(browser, size, SIGNED_OUT, '/')
     await homeSectionsLoaded(page)
-    await page.locator('.spnav-burger').click()
-    await expect(page.locator('.spnav-menu')).toBeVisible()
-    await page.locator('.spnav-menu').getByRole('group', { name: 'This page' }).getByRole('link', { name: 'Examples' }).click()
-    await expect(page.locator('.spnav-menu')).toHaveCount(0)
+    await page.locator('.pnav-dest-link--more').click()
+    await page.locator('#pnav-more-pop').getByRole('link', { name: 'Try the tools' }).click()
+    await expect(page.locator('#pnav-more-pop')).toHaveCount(0)
+    // The section itself does come on screen (this part holds today).
+    await expect.poll(() => page.evaluate(() => {
+      const r = document.querySelector('#try').getBoundingClientRect()
+      return r.top < innerHeight && r.bottom > 0
+    }), { message: 'the Try the tools section is not on screen' }).toBe(true)
     // Focus lands on the section's heading, and the heading is on screen.
-    await expect.poll(() => page.evaluate(() => document.activeElement?.tagName === 'H2' && !!document.activeElement.closest('#examples')),
-      { message: 'focus did not land on the Examples heading' }).toBe(true)
+    await expect.poll(() => page.evaluate(() => document.activeElement?.tagName === 'H2' && !!document.activeElement.closest('#try')),
+      { message: 'focus did not land on the Try the tools heading', timeout: 3000 }).toBe(true)
     await expect.poll(() => page.evaluate(() => {
       const r = document.activeElement.getBoundingClientRect()
       return r.top >= 0 && r.bottom <= innerHeight

@@ -28,7 +28,7 @@ test('nothing loops: the old spin is gone and the ring turns once', () => {
   assert.match(css, /opacity 280ms cubic-bezier\(\.25,1,\.5,1\),--chroma-w 0s linear 280ms,--chroma-angle 0s linear 280ms/)
 })
 
-test('hover shows the ring only where the pointer can hover; focus wears only the ink outline', () => {
+test('hover shows the ring only where the pointer can hover; keyboard focus wears the ink outline and the ring', () => {
   const hoverRules = [...css.matchAll(/([^{}]*):hover[^{}]*::before\{[^}]*--chroma-w:1\.5px[^}]*\}/g)]
   assert.ok(hoverRules.length >= 1, 'no hover rule thickens the ring')
   for (const m of hoverRules) {
@@ -41,8 +41,14 @@ test('hover shows the ring only where the pointer can hover; focus wears only th
     // The 40ms intent delay on all three properties.
     assert.equal((m[0].match(/ 40ms/g) || []).length, 3, 'hover does not wait 40ms on opacity, width and angle')
   }
-  // One focus indicator: keyboard focus is the global ink outline, never the conic ring as well.
-  assert.doesNotMatch(css, /:focus-visible[^{},]*::before\{[^}]*opacity:/, 'keyboard focus shows the chromatic ring on top of the outline')
+  // Keyboard focus wears the global ink outline AND the ring (nav PR 4, "Chroma ring on :focus-visible"):
+  // the ring is shown at any pointer, so a phone with a keyboard or switch gets it, and it sits outside the hover media gate.
+  const focusRule = css.match(/([^{}]*):focus-visible:not\(:disabled\):not\(\[aria-disabled="true"\]\)::before\{[^}]*opacity:\.92;--chroma-w:1\.5px;--chroma-angle:140deg[^}]*\}/)
+  assert.ok(focusRule, 'keyboard focus does not show the 1.5px ring')
+  const beforeFocus = css.slice(0, focusRule.index)
+  const lastMedia = beforeFocus.lastIndexOf('@media')
+  assert.ok(lastMedia < 0 || beforeFocus.slice(lastMedia).split('{').length - 1 <= beforeFocus.slice(lastMedia).split('}').length - 1, 'the focus ring rule sits inside a media query')
+  assert.match(css, /:focus-visible\{outline:var\(--focus-w,2px\) solid var\(--focus-ink,var\(--t0\)\);outline-offset:var\(--focus-offset,2px\)\}/, 'the ink outline is gone from keyboard focus')
   assert.match(css, /@media \(hover:none\)\{[^@]*:active[^@]*::before\{opacity:\.92;[^}]*transition:none\}/, 'touch has no press flash')
 })
 

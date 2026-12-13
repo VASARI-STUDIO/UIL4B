@@ -1,7 +1,7 @@
 // Outline-only buttons draw a rotating colour-band outline on hover (where a
 // pointer can hover) and while pressed. Filled buttons never do. Reduced
 // motion keeps the ring still; a tap on a touch screen never leaves it on.
-// Keyboard focus draws the one ink focus ring instead, not the colour band.
+// Keyboard focus draws the one ink outline and the colour band on top (the band also shows on :focus-visible since nav PR 4).
 //
 // Read off the ring itself: the ::before opacity and animation name, in the
 // real app, on the Palette Builder toolbar (a quiet ToolButton beside the
@@ -50,7 +50,7 @@ test.describe('the chromatic outline', () => {
     expect(filled.content === 'none' || filled.opacity === 0, 'a filled button drew the ring').toBe(true)
   })
 
-  test('keyboard focus draws the ink ring and leaves the colour band off', async ({ page }) => {
+  test('keyboard focus draws the ink outline and the colour band', async ({ page }) => {
     watch(page, 'a keyboard user tabbing through Settings')
     await signIn(page, { plan: 'free' })
     await go(page, '/settings')
@@ -72,7 +72,7 @@ test.describe('the chromatic outline', () => {
     })
     expect(focus.visible, 'focus-visible').toBe(true)
     expect([focus.style, focus.width, focus.color]).toEqual(['solid', '2px', focus.ink])
-    expect((await ring(btn)).opacity, 'focus alone does not draw the colour band').toBe(0)
+    await expect.poll(async () => (await ring(btn)).opacity, 'keyboard focus draws the colour band too (nav PR 4)').toBeGreaterThan(0.9)
   })
 
   test('reduced motion keeps the ring still', async ({ browser }) => {

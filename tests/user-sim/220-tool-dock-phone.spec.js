@@ -224,8 +224,8 @@ for (const phone of PHONES) {
         expect(toastBox.y + toastBox.height, 'the toast sits on the dock').toBeLessThanOrEqual(dockBox.y)
       })
 
-      test("the tab bar's Create sheet covers the dock", async ({ page }) => {
-        await page.locator('.pnav-tabs').getByRole('button', { name: 'Create', exact: true }).tap()
+      test("the tab bar's Menu sheet covers the dock", async ({ page }) => {
+        await page.locator('.pnav-tabs').getByRole('button', { name: 'Menu', exact: true }).tap()
         const sheet = page.locator('.pnav-sheet')
         await expect(sheet).toBeVisible()
         await settled(page)

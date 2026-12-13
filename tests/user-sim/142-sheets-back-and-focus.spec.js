@@ -63,7 +63,7 @@ test('/create/palette at 390: closing a sheet with Escape leaves no extra histor
 test('search keeps Tab and Shift+Tab inside the panel', async ({ page }) => {
   watch(page, 'someone tabbing around the search panel')
   await go(page, '/create/palette')
-  await page.locator('.pnav-search-field').click()
+  await page.locator('.pnav-find').click()
   await expect(page.locator('.cp-panel')).toBeVisible()
   const inside = () => page.evaluate(() => !!document.activeElement?.closest('.cp-panel'))
   for (let i = 0; i < 8; i++) {

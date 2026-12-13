@@ -25,7 +25,14 @@
 // reverting the boot script to the shipped `t='light'` left all eight of the
 // other tests green. Only the pre-paint probe below sees it.
 import { test, expect } from './base.js'
-import { go, ready } from './helpers.js'
+import { go, ready, signIn } from './helpers.js'
+
+// On a desktop header the theme switch lives in the Account menu, so it needs a
+// signed-in visitor: a signed-out one has no popover (Log in opens the dialog).
+async function openAccountMenu(page) {
+  await page.getByRole('button', { name: 'Account and settings' }).click()
+  await expect(page.locator('#pnav-account-pop .theme-seg')).toBeVisible()
+}
 
 const SEG = '.theme-seg'
 const btn = (v) => `${SEG} [data-theme-choice="${v}"]`
@@ -134,13 +141,14 @@ test.describe('the dark theme is reachable', () => {
     await ctx.close()
   })
 
-  test('the signed-out nav popover switches the theme and the choice survives a reload', async ({ browser }) => {
+  test('the Account menu switches the theme and the choice survives a reload', async ({ browser }) => {
     const ctx = await browser.newContext({ colorScheme: 'light', viewport: { width: 1280, height: 900 } })
     const page = await ctx.newPage()
+    await signIn(page, { plan: 'free' })
     await go(page, NAV_ROUTE)
     expect(await themeOf(page)).toBe('light')
 
-    await page.click('.pnav-more')
+    await openAccountMenu(page)
     await expect(page.locator(btn('dark'))).toBeVisible()
     // System is the state a visitor who has never chosen is in, and the control
     // has to SAY so — otherwise there is no way to tell it from an explicit
@@ -158,15 +166,30 @@ await ready(page)
     await ctx.close()
   })
 
+  test('signed out at desktop width the header offers no theme control and Log in opens the dialog, not a popover', async ({ browser }) => {
+    // The guard that replaces "the signed-out popover carries Appearance": a
+    // signed-out visitor reaches the theme in /settings or the phone sheet.
+    const ctx = await browser.newContext({ colorScheme: 'light', viewport: { width: 1280, height: 900 } })
+    const page = await ctx.newPage()
+    await go(page, NAV_ROUTE)
+    expect(await visibleSegments(page), 'a theme control is on screen in the signed-out header').toBe(0)
+    await page.getByRole('button', { name: 'Log in', exact: true }).click()
+    await expect(page.getByRole('dialog')).toBeVisible()
+    await expect(page.locator('#pnav-account-pop')).toHaveCount(0)
+    expect(await visibleSegments(page) , 'the dialog opened a theme control').toBe(0)
+    await ctx.close()
+  })
+
   test('System hands the decision back to the device, and is reachable from an explicit choice', async ({ browser }) => {
     // The reason three states beat two: without System there is no way to undo
     // a choice, and the device preference is unreachable forever after the
     // first click.
     const ctx = await browser.newContext({ colorScheme: 'dark', viewport: { width: 1280, height: 900 } })
     const page = await ctx.newPage()
+    await signIn(page, { plan: 'free' })
     await go(page, NAV_ROUTE)
 
-    await page.click('.pnav-more')
+    await openAccountMenu(page)
     await page.click(btn('light'))
     await expect.poll(() => themeOf(page)).toBe('light')
     expect(await themeOf(page), 'an explicit light must beat a dark device').toBe('light')
@@ -191,11 +214,12 @@ await ready(page)
     const page = await ctx.newPage()
     await go(page, NAV_ROUTE)
 
-    expect(await page.locator('.pnav-more').isVisible().catch(() => false),
-      'the meatball is visible at 390 — this test is no longer measuring the phone case').toBe(false)
+    expect(await page.locator('.pnav-avatar-btn, .pnav-loginpill').first().isVisible().catch(() => false)
+      && await page.locator('#pnav-account-pop').count(),
+      'an account popover is open at 390 — this test is no longer measuring the phone case').toBeFalsy()
     expect(await visibleSegments(page), 'a theme control was on screen before the sheet was opened').toBe(0)
 
-    await page.click('[aria-label="Open menu"]')
+    await page.locator('nav.pnav-tabs .pnav-tab--menu').click()
     await expect(page.locator(`.pnav-sheet-theme ${SEG}`)).toBeVisible()
     await page.locator(`.pnav-sheet-theme ${btn('dark')}`).click()
     await expect.poll(() => themeOf(page), { message: 'the sheet control did not switch the theme' }).toBe('dark')
@@ -226,9 +250,10 @@ await ready(page)
   })
 
   test('all three states are offered, and exactly one reads as chosen', async ({ page }) => {
+    await signIn(page, { plan: 'free' })
     await go(page, NAV_ROUTE)
-    await page.click('.pnav-more')
-    const seg = page.locator(SEG).first()
+    await openAccountMenu(page)
+    const seg = page.locator('#pnav-account-pop .theme-seg')
     await expect(seg.locator('button')).toHaveCount(3)
     await expect(seg).toHaveAttribute('aria-label', 'Theme')
 

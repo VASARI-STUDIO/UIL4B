@@ -59,10 +59,10 @@ test('every link in the phone menu is at least 44px tall', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   // The app nav (the marketing pages have their own).
   await go(page, '/create/palette')
-  await page.getByRole('button', { name: 'Open menu' }).click()
+  await page.locator('nav.pnav-tabs').getByRole('button', { name: 'Menu', exact: true }).click()
   const sheet = page.locator('.pnav-sheet')
   await expect(sheet).toBeVisible()
-  for (const tab of ['Create', 'Discover', 'Learn']) {
+  for (const tab of ['Tools', 'Discover', 'Learn']) {
     await sheet.locator('.pnav-acc-trigger', { hasText: tab }).click()
     await expect(sheet.locator('.pnav-acc-panel a').first()).toBeVisible()
     // Let the lazy recommended rows arrive before measuring.

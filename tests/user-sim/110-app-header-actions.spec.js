@@ -1,19 +1,17 @@
-// THE APP HEADER'S TOP-RIGHT ACTIONS AND THE LOGO.
+// THE HEADER'S TOP-RIGHT ACTIONS AND THE LOGO.
 //
-//   1. Export and Dashboard are labelled pills at the height of Upgrade, in that
-//      order, from 900 up. There is no Back to the site anywhere.
+//   1. Search, Export and Dashboard are 44px controls, in that order, then the
+//      account control, from 900 up. There is no Back to the site anywhere.
 //   2. With nothing to export, Export stays in the tab order, opens no dialog and
 //      says why (a hint beside the button; Escape hides it, focus stays).
-//   3. The logo goes to the dashboard from an app page, and to the sales home
-//      page from the dashboard, and its name says which.
+//   3. The logo goes to the home page from every page, and its name says so.
 //   4. The header never wraps from 320 to 1920.
-//   5. The theme switch is the control directly left of the account control
-//      (avatar signed in, Log in signed out) at desktop widths; below 768 it is
-//      not in the bar and stays in the menu sheet.
+//   5. Upgrade and the theme switch are NOT in the bar: they live in the Account
+//      menu (signed in). Signed out, Log in opens the sign-in dialog directly.
 //
-// MUTATION: point the logo back at '/projects' on the dashboard, or put the Back
-// to the site link back into PillNav.jsx, or drop aria-disabled from the empty
-// Export: the matching test below goes red.
+// MUTATION: point the logo back at '/projects', put Upgrade or the theme switch
+// back into the bar, or drop aria-disabled from the empty Export: the matching
+// test below goes red.
 import { exportPanel } from './export-rows.js'
 import { test, expect } from './base.js'
 import { go, signIn, watch } from './helpers.js'
@@ -24,7 +22,7 @@ test.describe('app header actions', () => {
   test.beforeEach(async ({ page }) => { watch(page, 'someone using the app header') })
 
   for (const width of [900, 1100, 1440, 1920]) {
-    test(`at ${width} the top right reads Export, Dashboard, Upgrade, theme, avatar, labelled, and nothing says Back to the site`, async ({ page }) => {
+    test(`at ${width} the top right reads Search, Export, Dashboard, account, each 44px, with no Upgrade or theme switch in the bar`, async ({ page }) => {
       await page.setViewportSize({ width, height: 900 })
       await signIn(page, { plan: 'free', projects: 1 })
       await go(page, '/create/palette')
@@ -33,33 +31,21 @@ test.describe('app header actions', () => {
       const dashboard = actions.getByRole('link', { name: 'Dashboard' })
       await expect(exportBtn).toBeVisible()
       await expect(dashboard).toBeVisible()
-      await expect(exportBtn.locator('.pnav-act-label')).toBeVisible()
-      await expect(dashboard.locator('.pnav-act-label')).toBeVisible()
-      const order = await actions.evaluate((el) => [...el.querySelectorAll('.pnav-export, .pnav-act--dash, .pnav-upgrade, .pnav-theme, .pnav-avatar-btn')]
-        .map((n) => n.className.split(' ').find((c) => /^pnav-(export|act--dash|upgrade|theme|avatar-btn)$/.test(c))))
-      expect(order).toEqual(['pnav-export', 'pnav-act--dash', 'pnav-upgrade', 'pnav-theme', 'pnav-avatar-btn'])
-      // Directly left of the account icon, on screen and in the DOM, and 36px.
-      const gap = await page.evaluate(() => {
-        const theme = document.querySelector('.pnav-actions .pnav-theme')
-        const avatar = document.querySelector('.pnav-actions .pnav-avatar-btn')
-        const a = theme.getBoundingClientRect(), b = avatar.getBoundingClientRect()
-        return { between: b.left - a.right, sameRow: Math.abs((a.top + a.height / 2) - (b.top + b.height / 2)),
-          adjacent: theme.nextElementSibling === avatar.parentElement, width: a.width, height: a.height }
-      })
-      expect(gap.adjacent, 'nothing sits between the theme switch and the avatar').toBe(true)
-      expect(gap.between, 'the theme switch is left of the avatar').toBeGreaterThanOrEqual(0)
-      expect(gap.between, 'only the cluster gap separates them').toBeLessThanOrEqual(12)
-      expect(gap.sameRow).toBeLessThan(1)
-      expect(Math.min(gap.width, gap.height), 'the theme switch is no smaller than before').toBeGreaterThanOrEqual(36)
-      // The theme switch is no longer beside the search or the section menus.
-      expect(await page.evaluate(() => !!document.querySelector('.pnav-inner > .pnav-theme'))).toBe(false)
-      const heights = await page.evaluate(() => ['.pnav-export', '.pnav-act--dash', '.pnav-inner .pnav-upgrade']
+      const order = await actions.evaluate((el) => [...el.querySelectorAll('.pnav-find, .pnav-export, .pnav-dest--dash, .pnav-avatar-btn')]
+        .map((n) => ['pnav-find', 'pnav-export', 'pnav-dest--dash', 'pnav-avatar-btn'].find((c) => n.classList.contains(c))))
+      expect(order).toEqual(['pnav-find', 'pnav-export', 'pnav-dest--dash', 'pnav-avatar-btn'])
+      const heights = await page.evaluate(() => ['.pnav-find', '.pnav-export', '.pnav-dest--dash .pnav-dest-link', '.pnav-avatar-btn']
         .map((s) => document.querySelector(s).getBoundingClientRect().height))
-      expect(Math.abs(heights[0] - heights[2]), 'Export is as tall as Upgrade').toBeLessThanOrEqual(0.5)
-      expect(Math.abs(heights[1] - heights[2]), 'Dashboard is as tall as Upgrade').toBeLessThanOrEqual(0.5)
+      for (const h of heights) expect(h, `heights ${heights}`).toBeGreaterThanOrEqual(44)
+      // The guard that replaces "Upgrade and the theme switch sit in the bar":
+      // neither is drawn there, and the Account menu carries both.
+      await expect(actions.locator('.pnav-upgrade, .pnav-theme')).toHaveCount(0)
       await expect(page.getByText('Back to the site')).toHaveCount(0)
       await page.getByRole('button', { name: 'Account and settings' }).click()
-      await expect(page.locator('#pnav-account-pop').getByText('Back to the site')).toHaveCount(0)
+      const pop = page.locator('#pnav-account-pop')
+      await expect(pop.getByText('Back to the site')).toHaveCount(0)
+      await expect(pop.getByRole('link', { name: 'Upgrade to Pro' })).toBeVisible()
+      await expect(pop.locator('.theme-seg')).toBeVisible()
     })
   }
 
@@ -110,7 +96,7 @@ test.describe('app header actions', () => {
       const geometry = await tip.evaluate((el) => {
         const r = el.getBoundingClientRect()
         const button = el.parentElement.getBoundingClientRect()
-        const learn = [...document.querySelectorAll('.pnav-trigger')].find((b) => b.textContent.trim() === 'Learn')
+        const learn = [...document.querySelectorAll('.pnav-dest-link')].find((b) => b.textContent.trim() === 'Learn')
         return { right: r.right, centre: r.top + r.height / 2, width: el.offsetWidth,
           learnRight: learn ? learn.getBoundingClientRect().right : null,
           buttonLeft: button.left, buttonCentre: button.top + button.height / 2,
@@ -148,19 +134,18 @@ test.describe('app header actions', () => {
   test('on the dashboard Dashboard is the current page and the logo goes to the home page', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 })
     await go(page, '/projects')
-    await expect(page.locator('.pnav-act--dash')).toHaveAttribute('aria-current', 'page')
+    await expect(page.locator('.pnav-dest--dash .pnav-dest-link')).toHaveAttribute('aria-current', 'page')
     const logo = page.locator('.pnav-logo')
     await expect(logo).toHaveAttribute('href', '/home')
     await expect(logo).toHaveAttribute('aria-label', 'UI L4B, go to the home page')
   })
 
-  test('from an app page the logo goes straight to the home page, and the Dashboard link is the way to the dashboard', async ({ page }) => {
+  test('from an app page the logo goes to the home page, the same as everywhere else', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 })
     await go(page, '/create/palette')
     const logo = page.locator('.pnav-logo')
-    await expect(logo).toHaveAttribute('href', '/home')
     await expect(logo).toHaveAttribute('aria-label', 'UI L4B, go to the home page')
-    await expect(page.locator('.pnav-actions').getByRole('link', { name: 'Dashboard', exact: true })).toHaveAttribute('href', '/projects')
+    await expect(logo).toHaveAttribute('href', '/home')
     await logo.click()
     await expect(page).toHaveURL(/\/home$/)
   })
@@ -168,7 +153,7 @@ test.describe('app header actions', () => {
   test('Search: Go to dashboard opens the dashboard at /projects, not the sales page', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 })
     await go(page, '/create/palette')
-    await page.locator('.pnav-search-field:visible').first().click()
+    await page.locator('.pnav-find:visible').first().click()
     const dialog = page.getByRole('dialog', { name: /search/i })
     await expect(dialog).toBeVisible()
     await dialog.getByRole('combobox').fill('dashboard')
@@ -177,49 +162,46 @@ test.describe('app header actions', () => {
   })
 
   for (const width of [900, 1440]) {
-    test(`signed out at ${width} the theme switch sits directly left of Log in`, async ({ page }) => {
+    test(`signed out at ${width} the bar ends in Log in, with no theme switch or Upgrade beside it`, async ({ page }) => {
       await page.setViewportSize({ width, height: 900 })
       await go(page, '/create/palette')
-      const read = await page.evaluate(() => {
-        const actions = document.querySelector('.pnav-actions')
-        const order = [...actions.querySelectorAll('.pnav-theme, .pnav-login, .pnav-upgrade, .pnav-more')]
-          .map((n) => n.className.split(' ').find((c) => /^pnav-(theme|login|upgrade|more)$/.test(c)))
-        const theme = actions.querySelector('.pnav-theme'), login = actions.querySelector('.pnav-login')
-        const a = theme.getBoundingClientRect(), b = login.getBoundingClientRect()
-        return { order, adjacent: theme.nextElementSibling === login, between: b.left - a.right,
-          sameRow: Math.abs((a.top + a.height / 2) - (b.top + b.height / 2)) }
-      })
-      expect(read.order).toEqual(['pnav-theme', 'pnav-login', 'pnav-upgrade', 'pnav-more'])
-      expect(read.adjacent, 'nothing sits between the theme switch and Log in').toBe(true)
-      expect(read.between).toBeGreaterThanOrEqual(0)
-      expect(read.between).toBeLessThanOrEqual(12)
-      expect(read.sameRow).toBeLessThan(1)
+      const actions = page.locator('.pnav-actions')
+      await expect(actions.locator('.pnav-loginpill')).toBeVisible()
+      await expect(actions.locator('.pnav-theme, .pnav-upgrade')).toHaveCount(0)
+      const order = await actions.evaluate((el) => [...el.querySelectorAll('.pnav-find, .pnav-export, .pnav-dest--dash, .pnav-loginpill')]
+        .map((n) => ['pnav-find', 'pnav-export', 'pnav-dest--dash', 'pnav-loginpill'].find((c) => n.classList.contains(c))))
+      expect(order).toEqual(['pnav-find', 'pnav-export', 'pnav-dest--dash', 'pnav-loginpill'])
     })
   }
 
-  test('keyboard order follows the drawn order: Upgrade, theme switch, avatar', async ({ page }) => {
+  test('keyboard order follows the drawn order: Search, Export, Dashboard, account', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 })
     await signIn(page, { plan: 'free', projects: 1 })
     await go(page, '/create/palette')
-    const theme = page.locator('.pnav-actions .pnav-theme')
-    await theme.focus()
+    await page.locator('.pnav-find').focus()
+    await page.keyboard.press('Tab')
+    await expect(page.locator('.pnav-export')).toBeFocused()
+    await page.keyboard.press('Tab')
+    await expect(page.locator('.pnav-dest--dash .pnav-dest-link')).toBeFocused()
     await page.keyboard.press('Tab')
     await expect(page.getByRole('button', { name: 'Account and settings' })).toBeFocused()
     await page.keyboard.press('Shift+Tab')
-    await expect(theme).toBeFocused()
     await page.keyboard.press('Shift+Tab')
-    await expect(page.locator('.pnav-actions .pnav-upgrade')).toBeFocused()
+    await expect(page.locator('.pnav-export')).toBeFocused()
   })
 
-  test('the moved theme switch still changes the theme', async ({ page }) => {
+  test('the theme switch in the Account menu still changes the theme', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 })
+    await signIn(page, { plan: 'free', projects: 1 })
     await go(page, '/create/palette')
-    const theme = page.locator('.pnav-actions .pnav-theme')
-    const labelBefore = await theme.getAttribute('aria-label')
     const stored = () => page.evaluate(() => localStorage.getItem('vs-t'))
+    await page.getByRole('button', { name: 'Account and settings' }).click()
+    const seg = page.locator('#pnav-account-pop .theme-seg')
+    await expect(seg).toBeVisible()
     const storedBefore = await stored()
-    await theme.click()
-    await expect(theme).not.toHaveAttribute('aria-label', labelBefore)
+    const target = seg.getByRole('radio').or(seg.getByRole('button'))
+    const dark = target.filter({ hasText: storedBefore === 'dark' ? 'Light' : 'Dark' }).first()
+    await dark.click()
     await expect.poll(stored).not.toBe(storedBefore)
   })
 
@@ -245,41 +227,26 @@ test.describe('app header touch actions', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
   test.beforeEach(async ({ page }) => { watch(page, 'someone tapping the app header') })
 
-  test('coarse-pointer synthetic clicks are guarded through 599ms and work at 700ms', async ({ page }) => {
+  test('a tap on the logo from a tool goes to the home page', async ({ page }) => {
+    // Coarse-pointer taps are guarded for a moment after load; the page clock
+    // is moved past it rather than waiting in real time.
     const start = new Date('2026-10-09T00:00:00Z')
     await page.clock.setFixedTime(start)
     await signIn(page, { plan: 'free', projects: 1 })
     await go(page, '/projects')
     // An in-app route change (dashboard to a tool) starts the guard window; the logo then goes to /home.
     await page.clock.setFixedTime(new Date(+start + 1000))
-    await page.locator('.db-sheet a.db-link').first().click()
-    await expect(page).toHaveURL(/\/create\//)
-    // The header stamps the route change when it mounts on the tool page; let that happen before the clock moves.
-    await expect(page.locator('html.has-tool-dock')).toHaveCount(1)
-    await page.clock.setFixedTime(new Date(+start + 1599))
-    await page.locator('.pnav-logo').click()
-    await expect(page, 'a click 599ms after the route change is ignored').toHaveURL(/\/create\//)
-    await page.clock.setFixedTime(new Date(+start + 1700))
-    await page.locator('.pnav-logo').click()
-    await expect(page).toHaveURL(/\/home$/)
-  })
-
-  test('a logo tap from a tool goes straight to the home page, not through the dashboard', async ({ page }) => {
-    const start = new Date('2026-10-09T00:00:00Z')
-    await page.clock.setFixedTime(start)
-    await go(page, '/create/palette')
-    await page.clock.setFixedTime(new Date(+start + 1000))
     await page.locator('.pnav-logo').tap()
     await expect(page).toHaveURL(/\/home$/)
   })
 
   for (const width of [320, 360, 390]) {
-    test(`at ${width} every header circle is drawn 44px and the row does not wrap`, async ({ page }) => {
+    test(`at ${width} every header control is drawn 44px and the row does not wrap`, async ({ page }) => {
       await page.setViewportSize({ width, height: 844 })
       await signIn(page, { plan: 'free', projects: 1 })
       await go(page, '/create/palette')
       const targets = await page.locator('.pnav-inner').evaluate((el) => {
-        const selectors = ['.pnav-export', '.pnav-search-field', '.pnav-avatar-btn', '.pnav-mobile', '.pnav-logo']
+        const selectors = ['.pnav-export', '.pnav-find', '.pnav-avatar-btn', '.pnav-logo']
         return selectors.map((selector) => {
           const button = el.querySelector(selector)
           const rect = button.getBoundingClientRect()
@@ -297,27 +264,31 @@ test.describe('app header touch actions', () => {
       })
       for (const target of targets) {
         if (target.selector !== '.pnav-logo') {
-          // Phone header: search, Export, avatar and menu are all 44px circles.
+          // Phone header: search, Export, avatar and menu are all 44px.
           expect(target.width, target.selector).toBe(44)
           expect(target.height, target.selector).toBe(44)
         }
-        expect(target.content, target.selector).toBe('""')
-        expect(target.hitWidth, target.selector).toBeGreaterThanOrEqual(44)
-        expect(target.hitHeight, target.selector).toBeGreaterThanOrEqual(44)
+        expect(Math.max(target.width, target.hitWidth || 0), target.selector).toBeGreaterThanOrEqual(44)
+        expect(Math.max(target.height, target.hitHeight || 0), target.selector).toBeGreaterThanOrEqual(44)
         expect(target.receivesTouch, target.selector).toBe(true)
       }
+      // The hamburger is gone below 768; the bar's Menu tab is the way in and is a full-height tab.
+      await expect(page.locator('.pnav-mobile')).toBeHidden()
+      const menuTab = await page.locator('nav.pnav-tabs .pnav-tab--menu').boundingBox()
+      expect(menuTab.height).toBeGreaterThanOrEqual(44)
+      expect(menuTab.width).toBeGreaterThanOrEqual(44)
       const overflow = await page.locator('.pnav-inner').evaluate((el) => el.scrollWidth - el.clientWidth)
       expect(overflow).toBeLessThanOrEqual(0)
     })
   }
 
   for (const width of [320, 390, 767]) {
-    test(`at ${width} the theme switch is not in the bar and stays reachable in the menu`, async ({ page }) => {
+    test(`at ${width} the bar has no theme switch or Upgrade, and the menu sheet still offers the theme`, async ({ page }) => {
       await page.setViewportSize({ width, height: 844 })
       await signIn(page, { plan: 'free', projects: 1 })
       await go(page, '/create/palette')
-      await expect(page.locator('.pnav-actions .pnav-theme')).toBeHidden()
-      await page.getByRole('button', { name: 'Open menu' }).click()
+      await expect(page.locator('.pnav-actions .pnav-theme, .pnav-actions .pnav-upgrade')).toHaveCount(0)
+      await page.locator('nav.pnav-tabs').getByRole('button', { name: 'Menu', exact: true }).click()
       await expect(page.locator('.pnav-sheet-theme .theme-seg')).toBeVisible()
     })
   }

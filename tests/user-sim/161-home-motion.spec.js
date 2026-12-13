@@ -80,7 +80,7 @@ const PROBE = `
     t: Math.round(e.startTime), v: e.value, input: e.hadRecentInput,
     sources: (e.sources || []).map((s) => ({ prev: rect(s.previousRect), cur: rect(s.currentRect),
       node: s.node ? s.node.tagName + '.' + String(s.node.className || '').split(' ')[0] + ' in #' + ((s.node.closest && s.node.closest('[id]')) || {}).id : '',
-      inNav: inside(s, '.spnav'),
+      inNav: inside(s, '.pnav'),
       inTry: inside(s, '#try'),
       inLoop: inside(s, '.hh-slot') })) }) })
     .observe({ type: 'layout-shift', buffered: true }) } catch (e) { /* unsupported */ }
@@ -216,7 +216,7 @@ for (const view of [1440, 768, 390]) {
 test('T1 arriving in-session, the panel enters and the headline stays plain', async ({ browser }) => {
   const { ctx, page } = await open(browser, 1440)
   await go(page, '/plans')
-  await page.locator('a.spnav-mark').first().click()
+  await page.locator('a.pnav-logo').first().click()
   await expect(page.locator('h1.hh-h1')).toBeVisible()
   await settled(page)
   const all = await hm(page, () => window.__hm.anims)
@@ -403,7 +403,7 @@ for (const view of [1440, 390]) {
  * The shifts, split into the nav row's known icon-box shift (pre-existing on origin/main, not this
  * slice) and everything else. The box size and x depend on the font and platform (44x44 near x 117
  * on a Windows run, 38x38 near x 449 on the CI runner), so the nav shift is identified by what it
- * is, not by those numbers: every source is an element inside `.spnav`, its box keeps its size and
+ * is, not by those numbers: every source is an element inside `.pnav`, its box keeps its size and
  * its y (a pure sideways move), and all the sources moved by the same amount. A shift that touches
  * anything outside the nav, or moves up or down, or resizes, stays in `other`.
  */

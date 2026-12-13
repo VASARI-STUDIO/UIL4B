@@ -21,7 +21,7 @@
 :is(.mx-foot,.mx-sh-foot) button{border:0;padding:0;background:none;text-decoration:underline;cursor:pointer;text-align:left}
 :is(.mx-panel,.mx-sheet) :is(a,button):focus-visible{outline:2px solid var(--mx-ink);outline-offset:2px}
 @media(min-width:900px) and (max-width:1100px){.mx-panel-in{grid-template-columns:minmax(0,1fr) 288px}.mx-index{padding:24px 24px 8px}.mx-foot{padding:0 24px}}
-@media(max-width:899px){.pnav-menu.mx-panel{display:none}}
+@media(max-width:899px){.pnav-menu.mx-panel{width:calc(100vw - 32px);max-width:none}.mx-panel-in{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto}.mx-panel-in .mx-stage{display:none}.mx-index{padding:16px 20px 8px;overflow-y:auto;max-height:calc(100dvh - var(--chrome-h) - 120px)}.mx-foot{padding:0 20px;flex-wrap:wrap;gap:8px 20px}.mx-fam{grid-template-columns:minmax(0,1fr);gap:0}.mx-fam h3{line-height:32px}.mx-fam.list ul{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
 .mx-fams{border-top:2px solid var(--mx-ink)}
 .mx-fam{display:grid;grid-template-columns:104px minmax(0,1fr);gap:16px;padding:8px 0;border-bottom:1px solid var(--mx-line);align-items:start}
 .mx-fam:last-child{border-bottom:0}

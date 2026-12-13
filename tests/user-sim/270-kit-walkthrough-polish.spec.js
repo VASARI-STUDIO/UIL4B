@@ -51,16 +51,16 @@ async function seed(page, { guide = true, seen = true } = {}) {
 /** The Create menu's brand kit button, reached and pressed with the keyboard. */
 async function pressBrandKitByKeyboard(page, width) {
   if (width === 390) {
-    const open = page.getByRole('button', { name: 'Open menu', exact: true })
+    const open = page.locator('nav.pnav-tabs').getByRole('button', { name: 'Menu', exact: true })
     await open.focus()
     await page.keyboard.press('Enter')
-    const create = page.locator('.pnav-acc-trigger').filter({ hasText: 'Create' })
+    const create = page.locator('.pnav-acc-trigger').filter({ hasText: 'Tools' })
     if (await create.getAttribute('aria-expanded') !== 'true') {
       await create.focus()
       await page.keyboard.press('Enter')
     }
   } else {
-    await page.getByRole('button', { name: 'Create', exact: true }).focus()
+    await page.getByRole('button', { name: 'Tools menu', exact: true }).focus()
     await page.keyboard.press('Enter')
   }
   const cta = page.locator(width === 390 ? '.mx-sh-foot button' : '#pnav-mega .mx-foot button')

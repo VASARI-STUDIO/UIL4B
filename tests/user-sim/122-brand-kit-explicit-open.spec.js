@@ -7,11 +7,11 @@ import { kitRail as rail, helpCard as card } from './kit-bar.js'
 
 async function pressEntry(page, width, label) {
   if (width === 390) {
-    await page.getByRole('button', { name: 'Open menu', exact: true }).click()
-    const create = page.locator('.pnav-acc-trigger').filter({ hasText: 'Create' })
+    await page.locator('nav.pnav-tabs').getByRole('button', { name: 'Menu', exact: true }).click()
+    const create = page.locator('.pnav-acc-trigger').filter({ hasText: 'Tools' })
     if (await create.getAttribute('aria-expanded') !== 'true') await create.click()
   } else {
-    await page.getByRole('button', { name: 'Create', exact: true }).click()
+    await page.getByRole('button', { name: 'Tools menu', exact: true }).click()
   }
   const cta = page.locator(width === 390 ? '.mx-sh-foot button' : '#pnav-mega .mx-foot button')
   // Phone sheet says "Build a brand kit"; the desktop foot link adds ", step by step".

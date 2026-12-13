@@ -57,144 +57,66 @@ test.describe('gradient randomiser weighting', () => {
   })
 })
 
-// ── 2 · the nav search field ─────────────────────────────────────────────────
+// ── 2 · the header Search control ────────────────────────────────────────────
+//
+// The header's Search is one static pill (`.pnav-find`): the word "Search tools and guides" and
+// the shortcut keycap. It does not widen on hover and it types no animated terms. This holds
+// that it stays still, keeps a fixed name, and opens the search dialog.
 
-const FIELD = '.pnav-search-field'
-// NOT the homepage. `.pnav--sales .pnav-search-field{display:none}` hides the
-// field on desktop sales routes — the bar there leads with the three menus and
-// Get Pro — so a nav-search test pointed at /home measures a hidden element and
-// fails for the wrong reason. A Create route is where the field actually lives.
+const FIELD = '.pnav-find'
+// A Create route is where the control lives at its full width.
 const ROUTE = '/create/palette'
 
-// The FIELD, not the wrapper. The wrapper is a reserved slot that holds the
-// expanded width at all times (see global.css, `.pnav-search`); the field is the
-// box a visitor sees grow, so it is the one measured.
-async function fieldWidth(page) {
-  return page.locator(FIELD).evaluate(el => el.getBoundingClientRect().width)
+async function fieldBox(page) {
+  return page.locator(FIELD).evaluate((el) => {
+    const r = el.getBoundingClientRect()
+    return { width: r.width, x: r.x }
+  })
 }
 
-test.describe('nav search hover', () => {
+test.describe('header search control', () => {
   test.beforeEach(async ({ page }) => { watch(page, 'first-time visitor scanning the nav') })
 
-  // THE FIELD DOES NOT WIDEN ON HOVER: the App file (line 103) draws it at flex 1 1 240px
-  // up to 380px with a hover wash and nothing else, and the file is the spec.
-  // What is held is the typing placeholder (the test below) and that nothing moves.
-  test('hovering keeps the field at its drawn width, and leaving leaves it there', async ({ page }) => {
+  test('hovering keeps the control at its drawn width and place, and leaving leaves it there', async ({ page }) => {
     await go(page, ROUTE)
     await expect(page.locator(FIELD)).toBeVisible()
-    const rest = await fieldWidth(page)
-    expect(rest, 'the field is the file\'s 380px at 1440').toBeGreaterThan(370)
+    const rest = await fieldBox(page)
+    expect(rest.width, 'the control has a real width at 1440').toBeGreaterThan(150)
 
     await page.locator(FIELD).hover()
-    await expect(page.locator('.pnav-search.is-hot')).toHaveCount(1)
-    expect(Math.abs(await fieldWidth(page) - rest)).toBeLessThan(1)
+    // Give any hover transition time to run, then read; nothing should have moved.
+    await page.waitForTimeout(400)
+    const hot = await fieldBox(page)
+    expect(Math.abs(hot.width - rest.width)).toBeLessThan(1)
+    expect(Math.abs(hot.x - rest.x)).toBeLessThan(1)
 
-    // Somewhere that is not the field, and not a menu trigger.
     await page.mouse.move(4, 300)
-    await expect.poll(() => fieldWidth(page)).toBeLessThan(rest + 5)
+    await page.waitForTimeout(200)
+    const away = await fieldBox(page)
+    expect(Math.abs(away.width - rest.width)).toBeLessThan(1)
   })
 
-  // THE WHOLE EXPANSION IS WATCHED, NOT ONE READ AFTER THE HOVER. This used to
-  // hover, poll `width > 0` — true before anything had happened — and read the
-  // menus once. On a fast machine that read landed before React had even
-  // applied `.is-hot`, so it passed while the menus were being shoved 90px to
-  // the right; CI's slower runner read them 73px into the slide. So: every
-  // frame from the hover until the field's own width transition has finished
-  // (the animation layer, not a stopwatch), the largest drift of the menus AND
-  // of the theme cycle at the far end of the row — and the expansion is proven to have
-  // happened, or "nothing moved" would be true of a hover that did nothing.
-  test('the three centre menus do not move when it expands', async ({ page }) => {
-    await go(page, ROUTE)
-    await expect(page.locator('.pnav-items')).toBeVisible()
-    const rest = await fieldWidth(page)
-
-    const watching = page.evaluate(() => new Promise((done) => {
-      const x = (sel) => document.querySelector(sel).getBoundingClientRect().x
-      const field = document.querySelector('.pnav-search-field')
-      const start = { items: x('.pnav-items'), theme: x('.pnav-theme') }
-      const drift = { items: 0, theme: 0 }
-      let frames = 0
-      const t0 = performance.now()
-      const tick = () => {
-        frames += 1
-        drift.items = Math.max(drift.items, Math.abs(x('.pnav-items') - start.items))
-        drift.theme = Math.max(drift.theme, Math.abs(x('.pnav-theme') - start.theme))
-        const hot = !!document.querySelector('.pnav-search.is-hot')
-        const moving = field.getAnimations().some((a) => a.playState === 'running')
-        if ((hot && !moving) || performance.now() - t0 > 5000) {
-          return done({ drift, frames, hot, width: field.getBoundingClientRect().width })
-        }
-        return requestAnimationFrame(tick)
-      }
-      requestAnimationFrame(tick)
-    }))
-    await page.locator(FIELD).hover()
-    const seen = await watching
-
-    expect(seen.hot, 'the hover never reached the field, so nothing was measured').toBe(true)
-    expect(Math.abs(seen.width - rest), 'the field changed width on hover').toBeLessThan(1)
-    expect(seen.drift.items, `the section menus slid ${seen.drift.items}px while the search expanded`).toBeLessThan(1)
-    expect(seen.drift.theme, `the theme cycle slid ${seen.drift.theme}px while the search expanded`).toBeLessThan(1)
-  })
-
-  // Sampled inside the page rather than round-tripped: two Playwright reads a
-  // beat apart can both land on a completed word (the animation holds for over
-  // a second at the end of each term) and read as "no progress", which is a
-  // flake, not a finding.
-  test('hovering types terms a character at a time, and cycles through them', async ({ page }) => {
-    await go(page, ROUTE)
-    await page.locator(FIELD).hover()
-    await expect(page.locator('.pnav-search-ph--typing')).toBeVisible()
-
-    const samples = await page.evaluate(async () => {
-      const seen = []
-      for (let i = 0; i < 200; i++) {
-        seen.push(document.querySelector('.pnav-search-ph--typing')?.textContent ?? null)
-        await new Promise(r => setTimeout(r, 30))
-      }
-      return seen
-    })
-
-    const words = [...new Set(samples.filter(Boolean))]
-    // Character-by-character: many distinct lengths, not a word appearing whole.
-    const lengths = new Set(words.map(w => w.length))
-    expect(lengths.size, `only saw lengths ${[...lengths]}`).toBeGreaterThan(5)
-
-    // Cycling: a "term" is a sample no other sample extends. Two of those in one
-    // window means it finished one word and started a different one. Nothing
-    // here pins the copy — the terms themselves are free to change.
-    const terms = words.filter(w => !words.some(other => other !== w && other.startsWith(w)))
-    expect(terms.length, `only ever typed ${terms}`).toBeGreaterThan(1)
-  })
-
-  // The button's accessible name has to stay fixed. A screen reader following a
-  // half-typed word character by character is noise, not information.
-  test('the typing is invisible to assistive technology', async ({ page }) => {
+  test('the control names itself and its shortcut, and nothing types into it', async ({ page }) => {
     await go(page, ROUTE)
     const field = page.locator(FIELD)
-    await expect(field).toHaveAttribute('aria-label', 'Search UI L4B')
+    await expect(field).toHaveAttribute('aria-label', 'Search tools and guides')
+    await expect(field.locator('.pnav-find-kbd')).toHaveText(/K$/)
     await field.hover()
-    await expect(page.locator('.pnav-search-ph--typing')).toHaveAttribute('aria-hidden', 'true')
-    await expect(field).toHaveAttribute('aria-label', 'Search UI L4B')
+    await page.waitForTimeout(400)
+    await expect(page.locator('.pnav-search-ph--typing'), 'no typing animation').toHaveCount(0)
+    await expect(field).toHaveAttribute('aria-label', 'Search tools and guides')
   })
 
-  test('reduced motion gets the static label and no timer at all', async ({ page }) => {
+  test('reduced motion changes nothing: the same static label', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' })
     await go(page, ROUTE)
     await page.locator(FIELD).hover()
-    // The static placeholder stays put; nothing types.
-    await expect(page.locator('.pnav-search-ph--typing')).toHaveCount(0)
-    await expect(page.locator('.pnav-search-ph')).toHaveText(/Search tools/)
+    await expect(page.locator(FIELD).locator('.pnav-find-text')).toHaveText('Search tools and guides')
   })
 
-  // The budget guard on `homepage-field-metrics`: this must cost nothing until
-  // the pointer arrives. (On desktop the homepage does not render the field at
-  // all, so the budget is doubly safe there; this asserts the general property
-  // on the route that does render it.)
-  test('nothing runs before the pointer arrives', async ({ page }) => {
+  test('pressing it opens the search dialog', async ({ page }) => {
     await go(page, ROUTE)
-    await expect(page.locator(FIELD)).toBeVisible()
-    await page.waitForTimeout(400)
-    await expect(page.locator('.pnav-search-ph--typing')).toHaveCount(0)
+    await page.locator(FIELD).click()
+    await expect(page.getByRole('dialog', { name: /search/i })).toBeVisible()
   })
 })

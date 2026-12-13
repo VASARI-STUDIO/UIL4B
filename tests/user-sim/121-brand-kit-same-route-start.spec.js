@@ -15,7 +15,7 @@ const rail = (page) => page.getByRole('region', { name: 'Brand kit walkthrough' 
 const card = (page) => page.getByRole('dialog', { name: /^Step [1-5] of 5: / })
 
 async function pressBrandKit(page) {
-  await page.getByRole('button', { name: 'Create', exact: true }).click()
+  await page.getByRole('button', { name: 'Tools menu', exact: true }).click()
   const cta = page.locator('#pnav-mega .mx-foot button')
   await expect(cta).toBeVisible()
   await cta.click()

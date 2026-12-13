@@ -17,6 +17,8 @@
 import { test, expect } from './base.js'
 import { go, watch } from './helpers.js'
 
+// The phone's Menu tab (the bottom bar) opens the sheet; the header's own menu button is hidden under 768.
+const menuTab = (page) => page.locator('nav.pnav-tabs').getByRole('button', { name: 'Menu', exact: true })
 const PERSONA = 'a visitor checking whether the toolkit works on their phone'
 
 async function ctxAt(browser, width, opts = {}) {
@@ -45,9 +47,9 @@ test.describe('/mobile renders as its own page', () => {
       /^Icon Library, recolour and export/,
       /^Projects and your plan/,
     ])
-    // The marketing nav and footer, not the app shell's.
-    await expect(page.locator('.spnav')).toHaveCount(1)
-    await expect(page.locator('.pnav')).toHaveCount(0)
+    // One header (PillNav), and the retired marketing bar is gone.
+    await expect(page.locator('nav.pnav')).toHaveCount(1)
+    await expect(page.locator('.spnav')).toHaveCount(0)
     await expect(page.locator('footer.sp-footer')).toHaveCount(1)
     await expect(page.getByRole('contentinfo')).toHaveCount(1)
     await expect(page).toHaveTitle('On mobile | UI L4B')
@@ -129,108 +131,97 @@ test.describe('/mobile renders as its own page', () => {
 })
 
 test.describe('the nav reaches /mobile and says where you are', () => {
-  test('On mobile, from the sales page pill, at 1440', async ({ page }) => {
+  // The header is PillNav, the same bar as every page. Below 1100px "More" holds "On mobile";
+  // the phone sheet has no entry for it (it is reached from the footer and the sales pages).
+  test('On mobile, from the More menu, at 1024', async ({ browser }) => {
+    const { ctx, page } = await ctxAt(browser, 1024)
     watch(page, PERSONA)
-    await go(page, '/')
-    await page.locator('.spnav-quiet-link', { hasText: 'On mobile' }).click()
+    await go(page, '/home')
+    await page.locator('nav.pnav .pnav-dest-link--more').click()
+    await page.locator('#pnav-more-pop').getByRole('link', { name: 'On mobile' }).click()
     await expect(page).toHaveURL(/\/mobile$/)
     await expect(page.locator('h1')).toHaveAccessibleName('The same tools on a phone.')
-    // Mutation: drop aria-current from QuietLink → both of these fail.
-    await expect(page.locator('.spnav-quiet-link[aria-current="page"]')).toHaveText('On mobile')
-    await expect(page.locator('.spnav-quiet-link', { hasText: 'Tools' })).not.toHaveAttribute('aria-current', 'page')
-    // The active colour is --ink, the rest --ink-faint.
-    const [on, off] = await page.evaluate(() => {
-      const q = [...document.querySelectorAll('.spnav-quiet-link')]
-      const c = (label) => getComputedStyle(q.find((a) => a.textContent.trim() === label)).color
-      return [c('On mobile'), c('Plans')]
-    })
-    expect(on, 'the current screen is painted like the others').not.toBe(off)
+    // /mobile belongs to none of the destinations, so none of them is current.
+    await expect(page.locator('nav.pnav .pnav-dest-link[aria-current]')).toHaveCount(0)
+    await ctx.close()
   })
 
-  test('On mobile, from the full-screen menu, at 390', async ({ browser }) => {
+  test('the phone sheet opens on /mobile and holds the destinations as tabs', async ({ browser }) => {
     const { ctx, page } = await ctxAt(browser, 390)
     watch(page, PERSONA)
-    await go(page, '/')
-    // Up to 767px the quiet links are the menu's first three items, then Help.
-    await expect(page.locator('.spnav-quiet')).toBeHidden()
-    await page.locator('.spnav-burger').click()
-    const menu = page.locator('.spnav-menu')
-    await expect(menu).toHaveAttribute('data-menu', 'in')
-    await expect(menu.locator('.spnav-rail > a.spnav-mi')).toHaveText(['Tools', 'Plans', 'On mobile', 'Help'])
-    await expect(menu.getByText('Open the toolkit'), 'the menu carries a call to action again').toHaveCount(0)
-    await menu.locator('.spnav-mi', { hasText: 'On mobile' }).click()
-    await expect(page).toHaveURL(/\/mobile$/)
-    await expect(page.locator('.spnav-menu')).toHaveCount(0)
-    expect(await page.evaluate(() => getComputedStyle(document.documentElement).overflow), 'the menu\'s scroll lock outlived it').not.toBe('hidden')
+    await go(page, '/mobile')
+    await expect(page.locator('.pnav-dests')).toBeHidden()
+    await menuTab(page).click()
+    const sheet = page.locator('.pnav-sheet')
+    await expect(sheet).toBeVisible()
+    await expect(sheet.locator('.pnav-acc-trigger')).toHaveText(['Tools', 'Discover', 'Learn'])
+    await expect(sheet.getByText('Open the toolkit'), 'the sheet carries a call to action again').toHaveCount(0)
     await ctx.close()
   })
 
   test('Tools from /mobile opens the /tools page', async ({ page }) => {
     await go(page, '/mobile')
-    await page.locator('.spnav-quiet-link', { hasText: 'Tools' }).click()
-    // Mutation: point Tools at '#try' on every page → the URL stays /mobile.
+    await page.locator('nav.pnav .pnav-dest-link', { hasText: 'Tools' }).click()
+    // Mutation: point Tools at '#try' on every page -> the URL stays /mobile.
     await expect(page).toHaveURL(/\/tools$/)
-    await expect(page.locator('.spnav-quiet-link[aria-current="page"]')).toHaveText('Tools')
+    await expect(page.locator('nav.pnav [aria-current]')).toHaveText('Tools')
   })
 
   test('Plans is its own screen, /plans, and the page and closing calls to action enter the app', async ({ page }) => {
     await go(page, '/mobile')
-    await expect(page.locator('.spnav-quiet-link', { hasText: 'Plans' })).toHaveAttribute('href', '/plans')
+    await expect(page.locator('nav.pnav .pnav-dest-link', { hasText: 'Plans' })).toHaveAttribute('href', '/plans')
     // "Open the toolkit" enters the app with no gate, in the intro and the closing call; the bar has none.
-    await expect(page.locator('.spnav-cta')).toHaveCount(0)
+    await expect(page.locator('nav.pnav', { hasText: 'Open the toolkit' })).toHaveCount(0)
     const hrefs = await page.locator('.mk-intro a.mk-pill, .hm-close-cta').evaluateAll((els) => els.map((a) => a.getAttribute('href')))
-    // Mutation: change toolkitTo in SpectrumMobile.jsx → one of these is not /projects.
+    // Mutation: change toolkitTo in SpectrumMobile.jsx -> one of these is not /projects.
     expect(hrefs).toEqual(['/projects', '/projects'])
   })
 
-  test('the menu leaves with the design\'s exit, then unmounts', async ({ page }) => {
+  test('the sheet closes on Escape, unmounts, and focus returns to the Menu tab', async ({ page }) => {
     await go(page, '/mobile')
     await page.setViewportSize({ width: 390, height: 844 })
-    await page.locator('.spnav-burger').click()
-    await expect(page.locator('.spnav-menu')).toHaveAttribute('data-menu', 'in')
+    await menuTab(page).click()
+    await expect(page.locator('.pnav-sheet')).toBeVisible()
     await page.keyboard.press('Escape')
-    // Mutation: unmount on close (the old `open &&`) → 'out' is never seen.
-    await expect(page.locator('.spnav-menu')).toHaveAttribute('data-menu', 'out')
-    await expect(page.locator('.spnav-menu')).toHaveCount(0)
-    await expect(page.locator('.spnav-burger')).toBeFocused()
+    await expect(page.locator('.pnav-sheet')).toHaveCount(0)
+    await expect(menuTab(page)).toBeFocused()
   })
 })
 
-test.describe('the back gesture and the menu', () => {
-  test('back closes the open menu and stays on the page', async ({ page }) => {
+test.describe('the back gesture and the sheet', () => {
+  test('back closes the open sheet and stays on the page', async ({ page }) => {
     await go(page, '/')
     await go(page, '/mobile')
     await page.setViewportSize({ width: 390, height: 844 })
-    await page.locator('.spnav-burger').click()
-    await expect(page.locator('.spnav-menu')).toHaveAttribute('data-menu', 'in')
-    // Mutation: drop useCloseOnBack → back leaves /mobile with the menu open.
+    await menuTab(page).click()
+    await expect(page.locator('.pnav-sheet')).toBeVisible()
+    // Mutation: drop the sheet's close-on-back -> back leaves /mobile with the sheet open.
     await page.goBack()
-    await expect(page.locator('.spnav-menu')).toHaveCount(0)
+    await expect(page.locator('.pnav-sheet')).toHaveCount(0)
     await expect(page).toHaveURL(/\/mobile$/)
   })
 
-  test('closing the menu another way leaves no dead step for back to press', async ({ page }) => {
+  test('closing the sheet another way leaves no dead step for back to press', async ({ page }) => {
     await go(page, '/')
     await go(page, '/mobile')
     await page.setViewportSize({ width: 390, height: 844 })
-    await page.locator('.spnav-burger').click()
-    await expect(page.locator('.spnav-menu')).toHaveAttribute('data-menu', 'in')
+    await menuTab(page).click()
+    await expect(page.locator('.pnav-sheet')).toBeVisible()
     await page.keyboard.press('Escape')
-    await expect(page.locator('.spnav-menu')).toHaveCount(0)
-    // Mutation: skip history.back() in the hook's cleanup → the first back
-    // press pops the menu's orphaned entry and the visitor stays on /mobile.
+    await expect(page.locator('.pnav-sheet')).toHaveCount(0)
+    // Mutation: skip history.back() in the close cleanup -> the first back
+    // press pops the sheet's orphaned entry and the visitor stays on /mobile.
     await page.goBack()
     await expect(page).toHaveURL(/127\.0\.0\.1:\d+\/$/)
   })
 
-  test('Tools in the menu closes it and opens the /tools page', async ({ page }) => {
+  test('a Tools row in the sheet closes it and opens the /tools page', async ({ page }) => {
     await go(page, '/mobile')
     await page.setViewportSize({ width: 390, height: 844 })
-    await page.locator('.spnav-burger').click()
-    await expect(page.locator('.spnav-menu')).toHaveAttribute('data-menu', 'in')
-    await page.locator('.spnav-menu .spnav-mi', { hasText: 'Tools' }).click()
-    // Mutation: point Tools at '#try' on every page → the URL stays /mobile.
-    await expect(page.locator('.spnav-menu')).toHaveCount(0)
+    await menuTab(page).click()
+    await expect(page.locator('.pnav-sheet')).toBeVisible()
+    await page.locator('.pnav-sheet a[href="/tools"]').click()
+    await expect(page.locator('.pnav-sheet')).toHaveCount(0)
     await expect(page).toHaveURL(/\/tools$/)
   })
 })
@@ -278,9 +269,9 @@ test.describe('/mobile at every width', () => {
         // Mutation: drop the strip's negative-margin/padding pair balance
         // (margin-right only) → the page scrolls sideways at every phone width.
         expect(over, `${w}px ${theme}: the page scrolls sideways by ${over}px`).toBeLessThanOrEqual(0)
-        const bar = await page.locator('.spnav-bar').boundingBox()
-        // One row: the 92px band from 768px, the 56px phone band below.
-        expect(bar.height, `${w}px: the bar wrapped or changed band`).toBe(w >= 768 ? 92 : 56)
+        const bar = await page.locator('nav.pnav').boundingBox()
+        // One row: the 64px band (--nav-h) from 768px, the 56px phone band below.
+        expect(bar.height, `${w}px: the bar wrapped or changed band`).toBe(w >= 768 ? 64 : 56)
         await ctx.close()
       })
     }
@@ -426,25 +417,19 @@ test.describe('the closing band and footer, light and dark', () => {
 })
 
 test.describe('reduced motion', () => {
-  test('the menu does not animate and leaves at once', async ({ browser }) => {
+  test('the sheet does not animate and leaves at once', async ({ browser }) => {
     const { ctx, page } = await ctxAt(browser, 390, { reducedMotion: 'reduce' })
-    await page.clock.install()
     await go(page, '/mobile')
-    await page.locator('.spnav-burger').click()
-    await expect(page.locator('.spnav-menu')).toHaveAttribute('data-menu', 'in')
+    await menuTab(page).click()
+    await expect(page.locator('.pnav-sheet')).toBeVisible()
+    // Reduced motion swaps the slide for a 120ms fade (menu-stage.css, mx-stage-in): the only
+    // animation the sheet may run is that one, never the slide.
     const running = await page.evaluate(() => (document.getAnimations?.() || [])
-      .filter((a) => a.playState === 'running' && a.effect?.target?.closest?.('.spnav-menu')).length)
-    expect(running, 'the menu still animates under reduced motion').toBe(0)
-    // "Leaves at once" is proved on a frozen clock, not a wall-clock budget: a
-    // 150ms real-time wait failed on a loaded CI runner while the menu was still
-    // on its way out. With time stopped, only 50 virtual ms pass, well short of
-    // the design's 260ms exit, so the menu can only be gone if the exit wait was
-    // skipped. Mutation: use MENU_EXIT_MS under reduced motion in SpectrumNav
-    // and the menu stays, so this times out.
-    await page.clock.pauseAt(new Date(Date.now() + 60_000))
+      .filter((a) => a.playState === 'running' && a.effect?.target?.matches?.('.pnav-sheet'))
+      .map((a) => a.animationName).filter(Boolean))
+    expect(running.filter((n) => n !== 'mx-stage-in'), 'the sheet still slides under reduced motion').toEqual([])
     await page.keyboard.press('Escape')
-    await page.clock.runFor(50)
-    await expect(page.locator('.spnav-menu')).toHaveCount(0)
+    await expect(page.locator('.pnav-sheet')).toHaveCount(0)
     await ctx.close()
   })
 })

@@ -138,8 +138,8 @@ function layoutTransitions(page, layoutProps) {
 
 /** Open a section menu the way a pointer does, and wait for it to be named. */
 async function openMenu(page, name = 'Create') {
-  await page.getByRole('button', { name, exact: true }).click()
-  await expect(page.getByRole('region', { name: `${name} menu` })).toBeVisible()
+  await page.getByRole('button', { name: `${name === 'Create' ? 'Tools' : name} menu`, exact: true }).click()
+  await expect(page.getByRole('region', { name: `${name === 'Create' ? 'Tools' : name} menu` })).toBeVisible()
 }
 
 test.describe('the nav does not animate layout', () => {
@@ -241,7 +241,7 @@ test.describe('the nav does not animate layout', () => {
         && a.effect?.getComputedTiming().endTime !== Infinity)
       const xs = []
       const widths = []
-      document.querySelectorAll('.pnav-trigger')[2].click() // Learn
+      document.querySelector('.pnav-dest-arrow[aria-label="Learn menu"]').click()
       const t0 = performance.now()
       await new Promise((done) => {
         const tick = () => {
@@ -320,7 +320,7 @@ test.describe('the menu stays operable and says what it did', () => {
     watch(page, 'a keyboard user opening and leaving the menu')
     await go(page, ROUTE)
 
-    const create = page.getByRole('button', { name: 'Create', exact: true })
+    const create = page.getByRole('button', { name: 'Tools menu', exact: true })
     await expect(create).toHaveAttribute('aria-expanded', 'false')
 
     await create.click()
@@ -329,11 +329,11 @@ test.describe('the menu stays operable and says what it did', () => {
     // a screen reader can read out. Both halves, because aria-controls pointing
     // at an unnamed region announces "region" and nothing else.
     await expect(create).toHaveAttribute('aria-controls', 'pnav-mega')
-    await expect(page.getByRole('region', { name: 'Create menu' })).toBeVisible()
+    await expect(page.getByRole('region', { name: 'Tools menu' })).toBeVisible()
 
     await page.keyboard.press('Escape')
     await expect(create).toHaveAttribute('aria-expanded', 'false')
-    await expect(page.getByRole('region', { name: 'Create menu' })).toHaveCount(0)
+    await expect(page.getByRole('region', { name: 'Tools menu' })).toHaveCount(0)
     await expect(create, 'Escape closed the panel and dropped focus on the floor').toBeFocused()
   })
 

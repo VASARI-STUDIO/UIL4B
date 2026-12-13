@@ -32,7 +32,7 @@ for (const route of ['/', '/tools', '/learn', '/credits']) {
 test('Help, Tools and Plans say the same number of tools', async ({ page }) => {
   watch(page, 'a visitor comparing what each page promises')
   await go(page, '/tools')
-  const tools = (await page.locator('main').first().innerText()).match(/(\w+) tools, one tab/)[1].toLowerCase()
+  const tools = (await page.locator('main').first().innerText()).match(/(\w+) tools for colour/)[1].toLowerCase()
   await go(page, '/learn/help')
   const help = (await page.locator('.hlp-hint').innerText()).split(' ')[0].toLowerCase()
   await go(page, '/plans')

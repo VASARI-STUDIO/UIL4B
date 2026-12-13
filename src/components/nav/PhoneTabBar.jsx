@@ -1,21 +1,35 @@
-import { useEffect } from 'react'
-import { Link, useLocation } from 'react-router-dom'
+import { useLayoutEffect, useEffect, useSyncExternalStore } from 'react'
+import { createRoot } from 'react-dom/client'
 import FoldersGlyph from './FoldersGlyph'
+import { PHONE_TABS } from '../../data/navigation'
 
-// THE PHONE TAB BAR — the phone mockups in `UIL4B - Spectrum.dc.html`
-// (lines 1432-1437 and 1552-1557) draw the app with a bottom bar of four tabs:
-// Dashboard, Create, Discover, You. It shows on app routes.
-// Sizes are the mockup's scaled to a real 390px screen (it is drawn inside a
-// 278px screen): a 21px glyph over a 12px label, ink when current and ink-dim
-// otherwise, a hairline above.
+// THE PHONE BOTTOM BAR (design 13 Dec, §3.4). One bar, on every page at phone
+// width, Home included: Tools, Discover, Dashboard, Menu. Tools, Discover and
+// Dashboard are links; Menu opens the sheet. No You tab: the account lives in
+// the top bar.
 //
-// Create is a BUTTON, not a link: the tools have no single page to land on, so
-// it opens the menu sheet on its Create section, which is where every tool is.
-// Visible below 768px only (global.css); from 768 the header carries the menus.
+// ONE NODE FOR THE WHOLE VISIT. PillNav is mounted by several page shells (the
+// app shell, Home, /tools, Plans, the tool shells), so a bar drawn inside it
+// would be torn down and rebuilt whenever a route crosses from one shell to
+// another. The bar is drawn into its own element on <body>, in its own React
+// root, created once. PillNav only publishes what the bar needs to know (which
+// destination owns the route, whether the sheet is open, how to navigate).
+// Links are real anchors with a click handler, because this root sits outside
+// the router.
+//
+// Active tab: the route's owner only (resolveNavOwner, passed in by PillNav).
+// Opening the Menu sheet never moves it; Menu shows an outline and
+// aria-expanded instead. Learn, Plans, Home and Settings own no tab, so no tab
+// is current there.
+// Phones only (global.css and v3-shell.css hide it from 768).
+
+const TABS = PHONE_TABS
+
+const glyph = { viewBox: '0 0 24 24', width: 20, height: 20, fill: 'none', stroke: 'currentColor', strokeWidth: 1.6, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': 'true' }
 
 function PaletteGlyph() {
   return (
-    <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg {...glyph}>
       <path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.8-.9 1.8-1.9 0-.5-.2-.9-.5-1.3-.3-.3-.5-.8-.5-1.2 0-1 .8-1.8 1.8-1.8H17a4 4 0 0 0 4-4C21 6.6 17 3 12 3Z" />
       <circle cx="7.6" cy="11.4" r="1" fill="currentColor" stroke="none" />
       <circle cx="9.6" cy="7.4" r="1" fill="currentColor" stroke="none" />
@@ -26,108 +40,148 @@ function PaletteGlyph() {
 
 function CompassGlyph() {
   return (
-    <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg {...glyph}>
       <circle cx="12" cy="12" r="9" />
       <path d="m15.6 8.4-2.2 5-5 2.2 2.2-5 5-2.2Z" />
     </svg>
   )
 }
 
-function UserGlyph() {
+function MenuLinesGlyph() {
   return (
-    <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <circle cx="12" cy="8.5" r="4" />
-      <path d="M4.2 20.2c1.6-3.1 4.5-4.8 7.8-4.8s6.2 1.7 7.8 4.8" />
+    <svg {...glyph}>
+      <path d="M4 7h16M4 12h16M4 17h16" />
     </svg>
   )
 }
 
-function which(pathname) {
-  const p = (pathname || '/').toLowerCase()
-  if (p.startsWith('/projects')) return 'projects'
-  if (p.startsWith('/create')) return 'create'
-  if (p.startsWith('/discover') || p.startsWith('/community')) return 'discover'
-  if (p.startsWith('/settings')) return 'you'
-  return null
+const GLYPHS = { create: PaletteGlyph, discover: CompassGlyph, dashboard: () => <FoldersGlyph size={20} /> }
+
+// ── The store: what PillNav last told the bar ────────────────────────────────
+let state = { owner: null, menuOpen: false }
+let actions = { navigate: null, onNavigate: null, onMenu: null }
+const listeners = new Set()
+const subscribe = (fn) => { listeners.add(fn); return () => listeners.delete(fn) }
+const getState = () => state
+function setState(next) {
+  if (next.owner === state.owner && next.menuOpen === state.menuOpen) return
+  state = next
+  listeners.forEach((fn) => fn())
 }
 
-// The menu sheet's open section -> the tab that matches it. Learn has no tab,
-// so while it is open the route's own tab stays current.
-const TAB_FOR_SECTION = { create: 'create', discover: 'discover', account: 'you' }
+function go(event, to) {
+  // Let the browser have modified and non-primary clicks (new tab, copy link).
+  if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+  event.preventDefault()
+  actions.onNavigate?.()
+  // With the Menu sheet open its history entry is replaced, so Back from the
+  // page does not land on the same path again.
+  actions.navigate?.(to, state.menuOpen ? { replace: true } : undefined)
+}
 
-export default function PhoneTabBar({ signedIn, loading, onCreate, onDiscover, onAccount, onSignIn, onNavigate, createOpen, discoverOpen, accountOpen, sheetSection }) {
-  const { pathname } = useLocation()
-  // While the sheet is open, the current tab follows the section it shows;
-  // closed (sheetSection null), it is the route's tab.
-  const current = (sheetSection && TAB_FOR_SECTION[sheetSection]) || which(pathname)
-
-  // The page reserves the bar's height at its foot so the last row of any page
-  // can scroll clear of it; the class only exists while the bar is mounted.
-  useEffect(() => {
-    const root = document.documentElement
-    root.classList.add('has-tabbar')
-    return () => root.classList.remove('has-tabbar')
-  }, [])
-
-  const tab = (id) => ({
-    className: 'pnav-tab' + (current === id ? ' is-current' : ''),
-    'aria-current': current === id ? 'page' : undefined,
-  })
-
+function Bar() {
+  const { owner, menuOpen } = useSyncExternalStore(subscribe, getState, getState)
   return (
-    <nav className="pnav-tabs" aria-label="App sections">
-      <Link {...tab('projects')} to="/projects" onClick={onNavigate}>
-        <FoldersGlyph />
-        <span>Dashboard</span>
-      </Link>
+    <>
+      {TABS.map((tab) => {
+        const Glyph = GLYPHS[tab.id]
+        const current = owner === tab.id
+        return (
+          <a
+            key={tab.id}
+            href={tab.to}
+            className={'pnav-tab' + (current ? ' is-current' : '')}
+            aria-current={current ? 'page' : undefined}
+            onClick={(event) => go(event, tab.to)}
+          >
+            <Glyph />
+            <span>{tab.label}</span>
+          </a>
+        )
+      })}
       <button
         type="button"
-        className={'pnav-tab' + (current === 'create' ? ' is-current' : '')}
-        aria-current={current === 'create' ? 'page' : undefined}
+        className="pnav-tab pnav-tab--menu"
         aria-haspopup="dialog"
-        aria-expanded={!!createOpen}
-        onClick={onCreate}
+        aria-expanded={menuOpen}
+        onClick={() => actions.onMenu?.()}
       >
-        <PaletteGlyph />
-        <span>Create</span>
+        <MenuLinesGlyph />
+        <span>Menu</span>
       </button>
-      <button type="button" {...tab('discover')} onClick={onDiscover} aria-haspopup="dialog" aria-expanded={!!discoverOpen}>
-        <CompassGlyph />
-        <span>Discover</span>
-      </button>
-      {/* Signed in, You opens the account switcher in the menu
-          sheet: this account, the others remembered here, Add account,
-          settings and sign-out. */}
-      {/* While the account loads, You is not yet "open the account" or "sign
-          in": it waits (aria-disabled keeps it in the Tab order and announced). */}
-      {loading ? (
-        <button
-          type="button"
-          className={'pnav-tab' + (current === 'you' ? ' is-current' : '')}
-          aria-current={current === 'you' ? 'page' : undefined}
-          aria-disabled="true"
-        >
-          <UserGlyph />
-          <span>You</span>
-        </button>
-      ) : signedIn ? (
-        <button
-          type="button"
-          className={'pnav-tab' + (current === 'you' ? ' is-current' : '')}
-          aria-current={current === 'you' ? 'page' : undefined}
-          aria-haspopup="dialog"
-          aria-expanded={!!accountOpen}
-          onClick={onAccount}
-        >
-          <UserGlyph />
-          <span>You</span>
-        </button>
-      ) : (
-        <button type="button" className="pnav-tab" aria-haspopup="dialog" onClick={onSignIn}>
-          <UserGlyph />
-          <span>You</span>
-        </button>
-      )}
-    </nav>
+    </>
   )
+}
+
+let host = null
+let suppressed = false
+const phoneQuery = '(max-width: 767px)'
+
+// /login and /onboarding draw no PillNav, so they draw no bar. App calls this on
+// every route change: on those routes the bar hides and `has-tabbar` comes off;
+// anywhere else the next PillNav mount (below) puts both back.
+// eslint-disable-next-line react-refresh/only-export-components -- a plain function the shell calls, not a component
+export function suppressPhoneBar(on) {
+  if (typeof document === 'undefined') return
+  suppressed = on
+  if (host) host.style.display = on ? 'none' : ''
+  if (on) {
+    document.documentElement.classList.remove('has-tabbar')
+    document.getElementById('boot-tabs')?.remove()
+  } else if (host) document.documentElement.classList.toggle('has-tabbar', window.matchMedia(phoneQuery).matches)
+}
+
+function ensureHost() {
+  if (host || typeof document === 'undefined') return
+  // Adopt the static copy the served shell drew (scripts/phone-bar-shell.mjs),
+  // so the bar was there from first paint; React swaps its contents in one commit.
+  host = document.getElementById('boot-tabs')
+  if (host) {
+    host.removeAttribute('id')
+    host.removeAttribute('inert')
+    host.removeAttribute('aria-hidden')
+  } else {
+    host = document.createElement('nav')
+    host.className = 'pnav-tabs'
+    host.setAttribute('aria-label', 'App sections')
+    document.body.appendChild(host)
+  }
+  createRoot(host).render(<Bar />)
+
+  // `has-tabbar` is the page's "a bar is reserving the foot" flag. It is on
+  // whenever the bar can be seen (phone width), and off from 768 so wide pages
+  // never reserve room for a bar that is not drawn.
+  const root = document.documentElement
+  const mq = window.matchMedia(phoneQuery)
+  const sync = () => root.classList.toggle('has-tabbar', mq.matches && !suppressed)
+  sync()
+  mq.addEventListener('change', sync)
+
+  // A virtual keyboard shrinks the visual viewport. The bar (and the room it
+  // reserves) steps aside while it is up, so it never rides over the field.
+  const vv = window.visualViewport
+  if (vv) {
+    const onResize = () => root.classList.toggle('tabbar-kb', window.innerHeight - vv.height > 150 && mq.matches)
+    vv.addEventListener('resize', onResize)
+  }
+}
+
+const useBeforePaint = typeof window === 'undefined' ? useEffect : useLayoutEffect
+
+// Rendered by PillNav; draws nothing itself, only keeps the bar's node informed.
+export default function PhoneTabBar({ owner, menuOpen, onMenu, onNavigate, navigate }) {
+  // Always the latest handlers, without re-rendering the bar.
+  useBeforePaint(() => {
+    actions = { navigate, onNavigate, onMenu }
+  })
+  useBeforePaint(() => {
+    // A PillNav is mounting, so this route has a bar.
+    if (suppressed) suppressPhoneBar(false)
+    ensureHost()
+    setState({ owner, menuOpen })
+  }, [owner, menuOpen])
+  // A sheet that unmounted with its PillNav is closed; the owner stays until
+  // the next PillNav publishes, so the bar never blanks between shells.
+  useBeforePaint(() => () => setState({ owner: state.owner, menuOpen: false }), [])
+  return null
 }

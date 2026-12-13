@@ -249,15 +249,13 @@ test.describe('roadmap voting, flag off', () => {
     expect([200, 404], `/roadmap answered ${res.status()}`).toContain(res.status())
   })
 
-  test('/tools keeps its two sentences and has no #whats-next', async ({ page }) => {
+  test('/tools has no #whats-next and no workshop line', async ({ page }) => {
     watch(page, PERSONA)
     await needFlag(page, false)
     await go(page, '/tools')
     await expect(page.locator('#whats-next')).toHaveCount(0)
-    // One sentence now: "In beta". "In the workshop" only renders while a listed tool is Soon, and the unbuilt
-    // tools are hidden (toolTree `hidden: true`), so it must be absent.
-    await expect(page.locator('.mk-more')).toHaveCount(1)
-    await expect(page.locator('.mk-more.spt-beta')).toHaveCount(1)
+    // The map lists live tools only (Beta is a group of them); the unbuilt tools are hidden (toolTree `hidden: true`), so no workshop line.
+    await expect(page.locator('h2.tm-gl').last()).toHaveText('Beta')
     await expect(page.getByText('In the workshop')).toHaveCount(0)
     await expect(page.getByRole('contentinfo').getByRole('link', { name: 'Roadmap', exact: true })).toHaveCount(0)
   })

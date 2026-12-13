@@ -625,7 +625,7 @@ test.describe('the Icon Library is reachable from Discover', () => {
 
     // Desktop: the Discover pill opens the mega-menu. Clicking, not hovering —
     // affordances must not depend on hover.
-    await page.getByRole('button', { name: 'Discover', exact: true }).first().click()
+    await page.getByRole('button', { name: 'Discover menu', exact: true }).click()
     const desktopRow = page.locator('a[href="/create/icons"]', { hasText: 'Icon Library' }).first()
     await expect(desktopRow).toBeVisible()
 

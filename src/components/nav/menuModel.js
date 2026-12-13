@@ -4,8 +4,9 @@
 // The copy is the design's, from that table, word for word. The NUMBERS in it
 // are not typed: each is counted here from the data the menus list, so the
 // sentence cannot be wrong on the day a tool ships.
-import { createTools, DISCOVER_LIBRARIES } from '../../data/toolTree'
-import { LEARN_ARTICLES } from '../../data/learnIndex'
+import { toolGroups } from '../../data/toolGroups.js'
+import { createTools, DISCOVER_LIBRARIES } from '../../data/toolTree.js'
+import { LEARN_ARTICLES } from '../../data/learnIndex.js'
 
 const WORDS = ['Zero', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten',
   'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen', 'Twenty']
@@ -57,6 +58,8 @@ export function menuStacks(section, { showSoon = true } = {}) {
   return [cols[0], cols.slice(1).flat()]
 }
 
+const FAMILY_HUE = { Colour: 'colour', Typography: 'type', Icons: 'icons', Media: 'media', AI: 'ai' }
+
 /** Family order is presentation; labels, routes and availability stay in the tree. */
 export function menuFamilies(section, { showSoon = true } = {}) {
   const groups = (section.columns || []).flat()
@@ -64,13 +67,10 @@ export function menuFamilies(section, { showSoon = true } = {}) {
   const family = (label, tools, hue, list = false) => ({ label, tools, hue, list })
   let families
   if (section.id === 'create') {
-    const ordered = (ids) => ids.map((id) => rows.find((row) => row.id === id)).filter(Boolean)
+    // Groups and their order come from toolGroups(), the list the home index and /tools read too;
+    // only the hover hue is the menu's own.
     families = [
-      family('Colour', ordered(['palette', 'semantic', 'tint', 'gradient', 'contrast']), 'colour'),
-      family('Type', rows.filter((row) => row.hue === 'type' && !row.soon), 'type'),
-      family('Icons', rows.filter((row) => row.hue === 'icons' && !row.soon), 'icons'),
-      family('Media', rows.filter((row) => row.hue === 'imagery' && !row.soon), 'media'),
-      family('AI', rows.filter((row) => row.hue === 'ai' && !row.soon), 'ai'),
+      ...toolGroups({ includeBeta: true }).map((g) => family(g.label, g.tools, FAMILY_HUE[g.label] || 'neutral')),
       family('Soon', rows.filter((row) => row.soon), 'learn'),
     ]
   } else if (section.id === 'discover') {
@@ -89,7 +89,7 @@ export function menuFamilies(section, { showSoon = true } = {}) {
 }
 
 export function menuFootLinks(section, { phone = false } = {}) {
-  const links = [{ label: phone ? (section.id === 'learn' ? 'All guides' : `All ${section.id} tools`) : menuViewAll(section), href: section.viewAllHref }]
+  const links = [{ label: phone ? (section.id === 'learn' ? 'All guides' : (section.id === 'create' ? 'All tools' : `All ${section.id} tools`)) : menuViewAll(section), href: section.viewAllHref }]
   if (section.id === 'create') {
     links.push({ label: phone ? 'Build a brand kit' : 'Build a brand kit, step by step', brandKit: true })
   }
@@ -118,9 +118,10 @@ export function menuFootNote(section) {
   return `${numberWord(publishedGuideCount())} published guides, more on the way.`
 }
 
-/** "View all create tools" — the file builds it the same way (line 2082). */
+/** "View all tools" for Tools, "View all discover tools" for Discover. */
 export function menuViewAll(section) {
   if (section.id === 'learn') return 'See all guides'
+  if (section.id === 'create') return 'View all tools'
   return `View all ${section.label.toLowerCase()} tools`
 }
 

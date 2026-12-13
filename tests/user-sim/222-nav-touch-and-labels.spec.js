@@ -37,17 +37,14 @@ async function open(browser, size, persona) {
   return { ctx, page }
 }
 
-// The alpha channel of a computed colour: "color(srgb 0.05 0.05 0.06 / 0.055)" or "rgba(a, b, c, 0.5)".
-const alpha = (css) => {
-  const m = /\/\s*([\d.]+)\s*\)/.exec(css) || /rgba\([^)]*,\s*([\d.]+)\)/.exec(css)
-  return m ? Number(m[1]) : 1
-}
 const centre = async (loc) => {
   const b = await loc.boundingBox()
   return { x: b.x + b.width / 2, y: b.y + b.height / 2 }
 }
 const canHover = (page) => page.evaluate(() => matchMedia('(hover: hover)').matches)
 const colour = (loc) => loc.evaluate((el) => getComputedStyle(el).color)
+// Ink and fill of a destination: both sit on the .pnav-dest group, which the link inherits from.
+const look = (loc) => loc.evaluate((el) => ({ ink: getComputedStyle(el).color, fill: getComputedStyle(el.closest('.pnav-dest')).backgroundColor }))
 
 // ── 3a: hover only where a pointer can hover ─────────────────────────────────
 test.describe('hover styles', () => {
@@ -83,46 +80,52 @@ test.describe('hover styles', () => {
     await ctx.close()
   })
 
-  // The quiet link rests at 68% ink and goes to full ink on a hover that a
-  // pointer can make. "Plans" is used because no quiet link is current on `/`.
-  test('768 touch: a pointer over a quiet link leaves it at its resting 68% ink', async ({ browser }) => {
+  // The destination group rests at --t1 on no fill and goes to --t0 on --bg-2 on a hover that a pointer can make.
+  // Home has no active destination, so nothing here is filled for another reason.
+  test('768 touch: a pointer over a destination link leaves it at rest', async ({ browser }) => {
     const { ctx, page } = await open(browser, TABLET, 'a tablet visitor')
     await go(page, '/')
     expect(await canHover(page), 'POSITIVE CONTROL: this context can hover').toBe(false)
-    const link = page.locator('.spnav-quiet-link', { hasText: 'Plans' })
+    const link = page.locator('.pnav-dest-link', { hasText: 'Tools' })
     await expect(link).toBeVisible()
-    expect(alpha(await colour(link))).toBeCloseTo(0.68, 2)
+    // The group fades its colour in on load; read "at rest" only once that has finished,
+    // or the baseline is a frame from the middle of the fade (flaked 1 run in 6).
+    const settled = () => link.evaluate((el) => el.closest('.pnav-dest').getAnimations().filter((a) => a.playState === 'running').length)
+    await expect.poll(settled, { message: 'the nav colour fade never finished' }).toBe(0)
+    const rest = await look(link)
     const { x, y } = await centre(link)
     await page.mouse.move(x, y)
-    await page.waitForTimeout(300)
+    await expect.poll(settled).toBe(0)
     expect(await link.evaluate((el) => el.matches(':hover')), 'the pointer is not over the link, so this proves nothing').toBe(true)
-    expect(alpha(await colour(link)), 'a hover latched the hover ink').toBeCloseTo(0.68, 2)
+    expect(await look(link), 'a hover latched the hover look').toEqual(rest)
     await ctx.close()
   })
 
-  test('1440 mouse: hovering a quiet link takes it to full ink (control)', async ({ browser }) => {
+  test('1440 mouse: hovering a destination link inks it and fills its pill (control)', async ({ browser }) => {
     const { ctx, page } = await open(browser, DESKTOP, 'a desktop visitor')
     await go(page, '/')
-    const link = page.locator('.spnav-quiet-link', { hasText: 'Plans' })
+    const link = page.locator('.pnav-dest-link', { hasText: 'Tools' })
     await expect(link).toBeVisible()
-    expect(alpha(await colour(link)), 'the link does not rest dimmer than its hover').toBeCloseTo(0.68, 2)
+    const rest = await look(link)
     await link.hover()
-    await expect.poll(async () => alpha(await colour(link)), { message: 'a hover no longer lights the link' }).toBeCloseTo(1, 2)
+    await expect.poll(() => look(link), { message: 'a hover no longer lights the link' }).not.toEqual(rest)
     await ctx.close()
   })
 })
 
 // ── 3b: the quiet links' size ────────────────────────────────────────────────
-const QUIET = ['Tools', 'Plans', 'On mobile']
+// The one header's destination links (a 44px pill each). Learn and Plans fold into More under 1100.
+const WIDE_LINKS = ['Tools', 'Discover', 'Learn', 'Plans', 'Dashboard']
+const NARROW_LINKS = ['Tools', 'Discover', 'More', 'Dashboard']
 
-const quietBoxes = (page) => page.locator('.spnav-quiet-link').evaluateAll((els) => els.map((el) => {
+const quietBoxes = (page) => page.locator('.pnav-dest-link').evaluateAll((els) => els.map((el) => {
   const r = el.getBoundingClientRect()
   return { text: el.textContent.trim(), x: r.x, y: r.y, w: r.width, h: r.height }
 }))
 
 // Which quiet link, if any, owns the point.
 const ownerAt = (page, x, y) => page.evaluate(
-  ([px, py]) => document.elementFromPoint(px, py)?.closest('.spnav-quiet-link')?.textContent.trim() ?? null,
+  ([px, py]) => document.elementFromPoint(px, py)?.closest('.pnav-dest-link')?.textContent.trim() ?? null,
   [x, y],
 )
 
@@ -137,7 +140,7 @@ test.describe('quiet links', () => {
 
     const drawn = await quietBoxes(touch.page)
     const base = await quietBoxes(mouse.page)
-    expect(drawn.map((b) => b.text)).toEqual(QUIET)
+    expect(drawn.map((b) => b.text)).toEqual(NARROW_LINKS)
     drawn.forEach((b, i) => {
       expect(b.h, `${b.text} is not drawn 44px tall`).toBe(44)
       // The same layout for a finger and a mouse: every edge matches.
@@ -160,7 +163,7 @@ test.describe('quiet links', () => {
     const { ctx, page } = await open(browser, DESKTOP, 'a desktop visitor')
     await go(page, '/')
     const boxes = await quietBoxes(page)
-    expect(boxes.map((b) => b.text)).toEqual(QUIET)
+    expect(boxes.map((b) => b.text)).toEqual(WIDE_LINKS)
     for (const b of boxes) {
       const cx = b.x + b.w / 2
       const cy = b.y + b.h / 2
@@ -182,11 +185,11 @@ test.describe('quiet links', () => {
       probe.remove()
       return family
     })
-    const styles = await page.locator('.spnav-quiet-link').evaluateAll((els) => els.map((el) => {
+    const styles = await page.locator('.pnav-dest-link').evaluateAll((els) => els.map((el) => {
       const cs = getComputedStyle(el)
       return { text: el.textContent.trim(), family: cs.fontFamily, size: parseFloat(cs.fontSize), weight: Number(cs.fontWeight), tracking: cs.letterSpacing, transform: cs.textTransform }
     }))
-    expect(styles.map((s) => s.text)).toEqual(QUIET)
+    expect(styles.map((s) => s.text)).toEqual(WIDE_LINKS)
     for (const s of styles) {
       expect(s.family, `${s.text} is not in the UI sans`).toBe(sans)
       expect(s.size, `${s.text} is under the 13px floor`).toBeGreaterThanOrEqual(13)
@@ -197,10 +200,10 @@ test.describe('quiet links', () => {
     await ctx.close()
   })
 
-  test('390 touch: the links are not drawn (the burger menu carries them)', async ({ browser }) => {
+  test('390 touch: the links are not drawn (the Menu tab carries them)', async ({ browser }) => {
     const { ctx, page } = await open(browser, PHONE, 'a phone visitor')
     await go(page, '/')
-    await expect(page.locator('.spnav-quiet-link').first()).toBeHidden()
+    await expect(page.locator('.pnav-dest-link').first()).toBeHidden()
     await ctx.close()
   })
 })
@@ -254,7 +257,7 @@ test.describe('account menu rows', () => {
     await ctx.close()
   })
 
-  test('1440: the popover says "Account and settings" (signed in) and "Pricing" (signed out)', async ({ browser }) => {
+  test('1440: the popover says "Account and settings" (signed in); signed out the header says "Plans"', async ({ browser }) => {
     const member = await open(browser, DESKTOP, 'a free member')
     await signIn(member.page, { projects: 1 })
     await go(member.page, '/discover')
@@ -264,29 +267,29 @@ test.describe('account menu rows', () => {
     await expect(pop).not.toContainText('Account & settings')
     await member.ctx.close()
 
+    // Signed out there is no account popover (Log in opens the dialog), and the header names /plans "Plans", never "Pricing".
     const visitor = await open(browser, DESKTOP, 'a signed-out visitor')
     await go(visitor.page, '/discover')
-    await visitor.page.locator('.pnav-more').click()
-    const out = visitor.page.locator('#pnav-account-pop')
-    await expect(out.getByRole('link', { name: 'Pricing', exact: true })).toHaveAttribute('href', '/plans')
-    await expect(out).not.toContainText('Pricing & plans')
+    await expect(visitor.page.locator('.pnav').getByRole('link', { name: 'Plans', exact: true })).toHaveAttribute('href', '/plans')
+    await expect(visitor.page.locator('.pnav').getByText('Pricing')).toHaveCount(0)
+    await expect(visitor.page.locator('#pnav-account-pop')).toHaveCount(0)
     await visitor.ctx.close()
   })
 
-  test('390: the phone sheet says "Pricing" (signed out) and "Account and settings" (signed in)', async ({ browser }) => {
+  test('390: the phone sheet says "Plans" (signed out) and "Account and settings" (signed in)', async ({ browser }) => {
     const visitor = await open(browser, PHONE, 'a signed-out visitor')
     await go(visitor.page, '/create/palette')
-    await visitor.page.locator('.pnav-mobile').tap()
+    await visitor.page.locator('nav.pnav-tabs').getByRole('button', { name: 'Menu', exact: true }).tap()
     const sheet = visitor.page.locator('.pnav-sheet')
     await expect(sheet).toBeVisible()
-    await expect(sheet.getByRole('link', { name: 'Pricing', exact: true })).toHaveAttribute('href', '/plans')
+    await expect(sheet.getByRole('link', { name: 'Plans', exact: true })).toHaveAttribute('href', '/plans')
     await expect(sheet).not.toContainText('Pricing & plans')
     await visitor.ctx.close()
 
     const member = await open(browser, PHONE, 'a free member')
     await signIn(member.page, { projects: 1 })
     await go(member.page, '/create/palette')
-    await member.page.locator('.pnav-mobile').tap()
+    await member.page.locator('nav.pnav-tabs').getByRole('button', { name: 'Menu', exact: true }).tap()
     const memberSheet = member.page.locator('.pnav-sheet')
     await expect(memberSheet.getByRole('link', { name: 'Account and settings', exact: true })).toHaveAttribute('href', '/settings')
     await expect(memberSheet).not.toContainText('Account & settings')

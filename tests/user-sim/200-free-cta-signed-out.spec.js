@@ -3,7 +3,7 @@
 //
 // The tool list is the registry's own (createTools), live tools only. Every one
 // is free to open, so each is entered from the two places a visitor meets them
-// — the /tools index and the Create menu in the app header — and each landing
+// — the /tools index and the Tools menu in the app header — and each landing
 // must be the tool's own route, rendered, with no sign-in dialog and no
 // account gate over it. The tool's primary action is then pressed where it has
 // one, and the wall must still be absent.
@@ -12,7 +12,7 @@
 // (login intent on its onClick), or wrap a tool in <AuthGate> — the landing
 // check fails on the dialog or the gate.
 import { test, expect } from './base.js'
-import { go, watch, expectRendered } from './helpers.js'
+import { go, watch, expectRendered, openChosenDialog } from './helpers.js'
 import { createTools } from '../../src/data/toolTree.js'
 
 const FREE_TOOLS = createTools().filter((t) => !t.soon)
@@ -55,9 +55,7 @@ test.describe('the sign-in wall can be seen when it should be', () => {
   test('the header Log in button opens the dialog this spec looks for', async ({ page }) => {
     watch(page, 'a visitor choosing to log in')
     await page.setViewportSize({ width: 1440, height: 900 })
-    await go(page, '/learn/help')
-    await page.getByRole('button', { name: 'Menu', exact: true }).click()
-    await page.locator('.pnav-pop-item').filter({ hasText: /^Log in$/ }).click()
+    await openChosenDialog(page, 'Log in')
     await expect(page.locator(WALL).first()).toBeVisible()
   })
 })
@@ -79,17 +77,17 @@ test.describe('the /tools index opens each free tool', () => {
   }
 })
 
-test.describe('the Create menu opens each free tool', () => {
+test.describe('the Tools menu opens each free tool', () => {
   for (const tool of FREE_TOOLS) {
     test(`${tool.label}: menu link`, async ({ page }) => {
-      watch(page, `a visitor with no account opening ${tool.label} from the Create menu`)
+      watch(page, `a visitor with no account opening ${tool.label} from the Tools menu`)
       await page.setViewportSize({ width: 1440, height: 900 })
       await go(page, '/learn/help')
-      await page.locator('.pnav-trigger', { hasText: 'Create' }).click()
+      await page.getByRole('button', { name: 'Tools menu', exact: true }).click()
       const link = page.locator(`#pnav-mega a.mx-row[href="${tool.route}"]`)
-      await expect(link, `${tool.label} is not in the Create menu`).toBeVisible()
+      await expect(link, `${tool.label} is not in the Tools menu`).toBeVisible()
       await link.click()
-      await assertOpened(page, tool, 'the Create menu')
+      await assertOpened(page, tool, 'the Tools menu')
     })
   }
 })

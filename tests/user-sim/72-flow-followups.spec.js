@@ -111,7 +111,7 @@ test.describe('1 — Export is in the header at every width and the phone sheet 
       await expect(page.locator('.toast.show')).toContainText('Open a project to export it')
       await expect(page.locator('[role="dialog"][aria-labelledby="exp-title"]')).toHaveCount(0)
 
-      await page.locator('.pnav-mobile').click()
+      await page.locator('nav.pnav-tabs').getByRole('button', { name: 'Menu', exact: true }).click()
       const sheet = page.locator('.pnav-sheet')
       await expect(sheet).toBeVisible()
       await expect(sheet.getByRole('button', { name: 'Export', exact: true })).toHaveCount(0)
@@ -142,8 +142,8 @@ test.describe('1 — Export is in the header at every width and the phone sheet 
     watch(page, 'a phone visitor on /plans')
     await signIn(page, { plan: 'free', projects: 1 })
     await go(page, '/plans')
-    await page.getByRole('button', { name: 'Open menu' }).click()
-    const sheet = page.getByRole('dialog', { name: 'Menu' })
+    await page.locator('nav.pnav-tabs').getByRole('button', { name: 'Menu', exact: true }).click()
+    const sheet = page.locator('.pnav-sheet')
     await expect(sheet).toBeVisible()
     await expect(sheet.getByRole('button', { name: 'Export', exact: true })).toHaveCount(0)
     await expect(sheet.getByRole('link', { name: 'Export', exact: true })).toHaveCount(0)
@@ -445,8 +445,15 @@ test.describe('6 — "Not now? Closing this changes nothing" is on screen at 390
     await expect.poll(() => gate.evaluate((el) => el.scrollHeight - el.clientHeight), 'the gate must not scroll to show its own way out').toBe(0)
     await page.keyboard.press('Escape')
     await expect(gate).toHaveCount(0)
+    // Closing the gate leaves the Save menu open, and that sheet sits over the bottom bar: close it
+    // too, or the Menu tab below is not reachable.
+    const saveMenu = page.getByRole('dialog', { name: 'Save, share and export this palette' })
+    if (await saveMenu.count()) {
+      await page.keyboard.press('Escape')
+      await expect(saveMenu, 'the Save menu stayed over the bottom bar').toHaveCount(0)
+    }
 
-    await page.locator('.pnav-mobile').click()
+    await page.locator('nav.pnav-tabs').getByRole('button', { name: 'Menu', exact: true }).click()
     // "Start for free" opens the workspace now; the sign-up form
     // is "Create a free account", directly under Log in.
     await page.locator('.pnav-sheet').getByRole('button', { name: 'Create a free account' }).click()

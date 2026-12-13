@@ -24,7 +24,7 @@
 // show the Upgrade button whatever the plan. For the lapsed side, treat status
 // 'canceled' as Pro in SubscriptionContext planForSubscription.
 import { test, expect } from './base.js'
-import { go, signIn, watch } from './helpers.js'
+import { go, signIn, watch, openAccountMenu } from './helpers.js'
 import { ROUTES, PROJECT_ROUTES } from './site-routes.js'
 import { withAvailability } from './price-payload.js'
 
@@ -91,36 +91,37 @@ test.describe('a Pro account is never asked to upgrade', () => {
 })
 
 test.describe('a lapsed account is asked to upgrade where Free is', () => {
-  test('/projects: the nav Upgrade pill and the plan line See plans', async ({ page }) => {
+  test('/projects: the Account menu Upgrade row and the plan line See plans', async ({ page }) => {
     watch(page, 'a lapsed subscriber on the projects page')
     await signIn(page, { plan: 'free', subscription: LAPSED(), projects: 1 })
     await go(page, '/projects')
 
-    const pill = page.locator('.pnav-upgrade')
-    await expect(pill, 'the nav pill').toBeVisible()
-    await expect(pill).toHaveText('Upgrade')
+    const menu = await openAccountMenu(page)
+    const pill = menu.getByRole('link', { name: 'Upgrade to Pro' })
+    await expect(pill, 'the Upgrade row').toBeVisible()
     await expect(pill).toHaveAttribute('href', '/plans')
+    await expect(page.locator('.pnav-upgrade'), 'Upgrade is not in the bar').toHaveCount(0)
     const planLine = page.locator('.db-plan')
     await expect(planLine.getByText('You’re on Free.')).toBeVisible()
     await expect(planLine.getByRole('link', { name: 'See plans' })).toHaveAttribute('href', '/plans')
     await expect(page.getByRole('link', { name: 'Manage plan' }), 'no Pro wording for a lapsed account').toHaveCount(0)
   })
 
-  test('the nav Upgrade pill opens /plans, and is gone once the buyer is there', async ({ page }) => {
+  test('the Account menu Upgrade row opens /plans', async ({ page }) => {
     watch(page, 'a lapsed subscriber going back to the plans')
     await signIn(page, { plan: 'free', subscription: LAPSED(), projects: 1 })
     await go(page, '/projects')
-    await page.locator('.pnav-upgrade').click()
+    await (await openAccountMenu(page)).getByRole('link', { name: 'Upgrade to Pro' }).click()
     await expect.poll(() => pathOf(page)).toBe('/plans')
-    await expect(page.locator('.pnav-upgrade'), 'the pill is not shown on the page it points at').toHaveCount(0)
   })
 
-  test('/settings: the nav pill and the plan card both pitch Pro', async ({ page }) => {
+  test('/settings: the Account menu row and the plan card both pitch Pro', async ({ page }) => {
     watch(page, 'a lapsed subscriber on settings')
     await stubPrices(page)
     await signIn(page, { plan: 'free', subscription: LAPSED() })
     await go(page, '/settings')
-    await expect(page.locator('.pnav-upgrade')).toBeVisible()
+    await expect((await openAccountMenu(page)).getByRole('link', { name: 'Upgrade to Pro' })).toBeVisible()
+    await page.keyboard.press('Escape')
     await page.getByRole('tab', { name: 'Plan and billing' }).click()
     const upgrade = page.locator('#set-support').getByRole('link', { name: 'Upgrade to Pro' })
     await expect(upgrade, 'the plan card offers Pro again').toBeVisible()
@@ -132,6 +133,8 @@ test.describe('a lapsed account is asked to upgrade where Free is', () => {
     watch(page, 'a lapsed subscriber, for the scan control')
     await signIn(page, { plan: 'free', subscription: LAPSED(), projects: 1 })
     await go(page, '/projects')
-    await expect.poll(async () => (await visibleCtas(page)).map((c) => c.words).sort()).toEqual(expect.arrayContaining(['Upgrade', 'See plans']))
+    // The Upgrade row lives in the Account menu now, so the scan reads it once the menu is open.
+    await openAccountMenu(page)
+    await expect.poll(async () => (await visibleCtas(page)).map((c) => c.words).sort()).toEqual(expect.arrayContaining(['Upgrade to Pro', 'See plans']))
   })
 })

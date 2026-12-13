@@ -65,7 +65,7 @@ async function openPage(browser, size, theme, url, recent) {
 const shot = (page, name) => page.screenshot({ path: path.join(SHOTS, `${name}.png`) })
 
 async function openLearn(page, size) {
-  const trigger = page.locator('.pnav-trigger', { hasText: 'Learn' })
+  const trigger = page.locator('.pnav-dest-arrow[aria-label="Learn menu"]')
   if (size.touch) await trigger.tap()
   else await trigger.click()
   await expect(page.locator('#pnav-mega')).toBeVisible()
@@ -119,15 +119,15 @@ test.describe('Learn suggested guide', () => {
     })
   }
 
-  test('at 768 the menu is a drawer with no suggested-guide row and no sideways scroll', async ({ browser }) => {
-    // The Index and stage menu made 768 a right-hand drawer (the phone sheet), which carries no suggestion
-    // (SPEC.md:93, :94); this used to pin a 36px suggestion row in the desktop panel.
+  test('at 768 Learn is a link inside More, with no panel, no suggested-guide row and no sideways scroll', async ({ browser }) => {
+    // One header: below 1100 Learn folds into More and 768 has no hamburger or drawer, so no suggestion is drawn there.
     const { ctx, page } = await openPage(browser, TABLET, 'light', '/discover', ['palette'])
-    await page.locator('.pnav-mobile').tap()
-    await expect(page.locator('.pnav-sheet')).toBeVisible()
-    await page.locator('.pnav-acc-trigger', { hasText: 'Learn' }).tap()
-    await expect(page.locator('.pnav-sheet a.mx-sh-row').first()).toBeVisible()
-    await expect(page.locator('.pnav-sheet a.pnav-reco-link')).toHaveCount(0)
+    await expect(page.locator('.pnav-mobile')).toBeHidden()
+    await expect(page.locator('.pnav-dest-arrow[aria-label="Learn menu"]')).toHaveCount(0)
+    await page.locator('[aria-label="More"]').first().tap()
+    const pop = page.locator('#pnav-more-pop')
+    await expect(pop.getByRole('link', { name: 'Learn', exact: true })).toBeVisible()
+    await expect(page.locator('a.pnav-reco-link')).toHaveCount(0)
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
     expect(overflow, 'the pane adds no sideways scroll').toBeLessThanOrEqual(1)
     await shot(page, 'learn-reco-768-light')
@@ -171,7 +171,7 @@ test.describe('Learn suggested guide', () => {
   test('the phone sheet\'s Learn panel lists the guides and carries no suggestion, 390', async ({ browser }) => {
     // The phone recommendation was dropped with the Index and stage menu (SPEC.md:94).
     const { ctx, page } = await openPage(browser, PHONE, 'light', '/projects', ['palette'])
-    await page.locator('.pnav-mobile').tap()
+    await page.locator('nav.pnav-tabs').getByRole('button', { name: 'Menu', exact: true }).tap()
     await expect(page.locator('.pnav-sheet')).toBeVisible()
     await page.locator('.pnav-acc-trigger', { hasText: 'Learn' }).tap()
     await expect(page.locator('.pnav-sheet a.mx-sh-row[href="/learn/brand-colour"]')).toBeVisible()

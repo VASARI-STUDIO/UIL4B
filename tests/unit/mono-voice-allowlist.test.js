@@ -95,6 +95,7 @@ const ALLOWED = {
     '.uis-seed-hex': 'hex',
   },
   'global.css': {
+    '.pnav-find-kbd': 'kbd',
     '.adm-list-name.mono': 'code',
     '.adm-table .mono': 'code',
     '.code': 'code',
@@ -103,11 +104,6 @@ const ALLOWED = {
     '.hcmd-kbd kbd': 'kbd',
     '.pgal-hex': 'hex',
     '.pl-card-preview-text': 'ask',
-    '.pnav-prev-chip': 'kit',
-    '.pnav-prev-eyebrow': 'kit',
-    '.pnav-prev-foot': 'kit',
-    '.pnav-prev-meta': 'kit',
-    '.pnav-search-kbd': 'kbd',
     '.tint-info .hex': 'hex',
     '.ui-pro-proof-cap code': 'code',
     '.ui-pro-rail-seed': 'hex',
@@ -209,7 +205,10 @@ const ALLOWED = {
     '.hx-mono': 'value',
   },
   'pages/home-tool-index.css': {
-    '.hti-route': 'value',
+    '.hti-route': 'code',
+  },
+  'pages/tools-map.css': {
+    '.tm-route': 'code',
   },
   'pages/home-try.css': {
     '.ht-cv-bytes': 'value',
@@ -320,9 +319,6 @@ const ALLOWED = {
   'pages/settings-v3.css': {
     '.stg-fcap .h': 'hex',
   },
-  'pages/spectrum-chrome.css': {
-    '.spnav-search kbd': 'kbd',
-  },
   'pages/spectrum-tools.css': {
     '.spt .spt-art .spt-alt-l': 'code',
     '.spt .spt-art .spt-alt-s': 'code',
@@ -367,9 +363,6 @@ const ALLOWED = {
     // The shared menu's value column and header sub line carry a hex value (the Tint menu's stops).
     '.v3m-s': 'hex',
     '.v3m-val': 'hex',
-  },
-  'v3-shell.css': {
-    '.pnav-search-kbd': 'kbd',
   },
   // The marketing pages read out figures and spec lines (sizes, times, type scale steps):
   // numeric readouts, not prose.

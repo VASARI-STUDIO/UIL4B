@@ -168,7 +168,7 @@ test.describe('the phone menu sheet', () => {
   test('Send feedback is reachable and not covered once the sheet is scrolled to it', async ({ page }) => {
     watch(page, 'a phone visitor looking for feedback from a tool page')
     await go(page, '/create/palette')
-    await page.getByRole('button', { name: 'Open menu' }).tap()
+    await page.locator('nav.pnav-tabs').getByRole('button', { name: 'Menu', exact: true }).tap()
     const sheet = page.locator('.pnav-sheet')
     await expect(sheet).toBeVisible()
     await sheet.locator('.pnav-acc-trigger', { hasText: 'Learn' }).tap()

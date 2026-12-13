@@ -247,7 +247,7 @@ test.describe('premium homepage', () => {
 
     // A keycap drawn on a control that does not answer the key is a lie the
     // user only discovers by pressing it.
-    const keycap = page.locator('.spnav-search kbd')
+    const keycap = page.locator('.pnav-find-kbd')
     await expect(keycap).toBeVisible()
     const label = (await keycap.innerText()).trim()
     expect(label, 'the nav keycap no longer names a key').toMatch(/K$/i)

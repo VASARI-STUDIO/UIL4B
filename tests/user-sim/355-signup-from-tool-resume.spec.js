@@ -34,7 +34,7 @@ for (const tool of TOOLS) {
     await signIn(page, { plan: 'free', lateSignIn: true, returning: false })
     await go(page, tool.start)
 
-    const login = page.locator('.pnav-login:visible').first()
+    const login = page.locator('.pnav-loginpill')
     await expect(login).toBeVisible({ timeout: 15000 })
     await login.click()
     await expect(page.locator('#ui-login-title')).toBeVisible()

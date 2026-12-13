@@ -66,6 +66,8 @@ function navDeclarations() {
 const EXEMPT = [
   // The token itself.
   ':root :: --chrome-h:calc(var(--nav-top) + var(--nav-h) + var(--notice-h))',
+  // A pure alias of the token (spectrum-chrome.css): it names the nav's height, not an offset below it.
+  ':root :: --spnav-h:var(--nav-h)',
   // The nav's own box. It is the thing being measured, not an offset from it:
   // it grows by the top safe-area inset and pads its content below it.
   '.pnav :: height:calc(var(--nav-top) + var(--nav-h))',

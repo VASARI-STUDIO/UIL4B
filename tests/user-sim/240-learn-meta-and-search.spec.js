@@ -10,7 +10,7 @@ import { LEARN_ARTICLES } from '../../src/data/learnIndex.js'
 
 /** Open the header search from its pill field and hand back its text input. */
 async function openPalette(page) {
-  await page.locator('.pnav-search-field:visible').first().click()
+  await page.locator('.pnav-find:visible').first().click()
   const dialog = page.getByRole('dialog', { name: /search/i })
   await expect(dialog).toBeVisible()
   const input = dialog.locator('.cp-input')

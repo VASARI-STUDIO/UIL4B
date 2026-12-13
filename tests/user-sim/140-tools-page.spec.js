@@ -1,267 +1,356 @@
-// /tools: the tool previews page, on the V3 tokens (mk-* classes, v3-marketing.css).
+// /tools as the map: H1 and count line, a search and category chips that live in the URL, grouped
+// whole-row links, a sticky preview on a wide screen with a mouse, and Back to the same view.
 //
-// Covers the shell, the nav link, the derived counts, the six cards, the live
-// demos, the seed colour the hero and the Palette card share, the closing band's order
-// (See the plans, then Use for free; stacked the other way round on a phone) and the 44px hit areas of the demo controls on a phone.
+// MUTATIONS (each turns a test red):
+//   - drop a tool from toolGroups.js, or list a hidden or unbuilt one -> "every live tool once".
+//   - stop writing ?q= in setView (ToolsMap.jsx) -> "search writes ?q=".
+//   - read ?category= without the CATEGORY_IDS check -> "an invalid category means All".
+//   - put ui-pill-out on the selected chip -> "the selected chip is not ringed".
+//   - drop onOpen from the row, or the focus() in the restore effect -> the Back tests.
+//   - render the preview on touch (the `preview` flag) -> "no preview in touch contexts".
 import { test, expect } from './base.js'
-import { go, watch } from './helpers.js'
+import { go, homeSectionsLoaded, watch } from './helpers.js'
 import { createTools } from '../../src/data/toolTree.js'
 import { TOOL_COUNT, numberWord } from '../../src/components/spectrum/spectrumFacts.js'
 
-const LISTED = createTools().filter((t) => !t.soon)
-// Card titles are the tool tree's own labels, the names the nav uses, in DOM order
-// (CARD_IDS in SpectrumTools.jsx). The grid draws Type Scale beside Contrast.
-const ORDER = ['Palette', 'Contrast Checker', 'Type Scale', 'Font Gallery', 'Icon Library', 'File Converter']
+// Hand-checked from the tool tree: live (not soon), public (not hidden).
+const LIVE = createTools().filter((t) => !t.soon && !t.hidden)
+const LIVE_IDS = LIVE.map((t) => t.id).sort()
+const ROWS = '.tm-row[data-tool-row]'
+const texts = (loc) => loc.allInnerTexts().then((a) => a.map((s) => s.trim()))
 
 test.describe('/tools shell', () => {
-  test('renders the Spectrum nav, the closing call and the footer; /tools/ is the same page', async ({ page }) => {
+  test('the H1, the count line, the header and the footer; /tools/ is the same page', async ({ page }) => {
     watch(page, 'a visitor opening the tools page')
     for (const url of ['/tools', '/tools/']) {
       await go(page, url)
-      // Mutation: drop the /tools branch in App.jsx → the 404 page's h1 fails this.
-      await expect(page.locator('h1')).toHaveAccessibleName(`${numberWord(TOOL_COUNT, { capital: true })} tools, one tab.`)
-      await expect(page.locator('.spnav')).toHaveCount(1)
+      // Mutation: drop the /tools branch in App.jsx -> the 404 page's h1 fails this.
+      await expect(page.locator('h1')).toHaveAccessibleName('Tools')
+      await expect(page.locator('.tm-lead')).toHaveText(`${numberWord(TOOL_COUNT, { capital: true })} tools for colour, type, icons and images. Most open without an account.`)
+      await expect(page.locator('.pnav')).toHaveCount(1)
       await expect(page.locator('.sp-footer')).toHaveCount(1)
-      await expect(page.locator('section.hm-close')).toHaveCount(1)
-      await expect(page.locator('.sp-ramp--close')).toHaveCount(0)
     }
+    await expect(page).toHaveTitle('Tools: Colour, Type, Icons, Media and AI | UI L4B')
+  })
+
+  test('the count line agrees with the rows on the page', async ({ page }) => {
+    await go(page, '/tools')
+    const rows = await page.locator(ROWS).count()
+    // TOOL_COUNT counts the live tools; the Beta group is part of the page.
+    expect(rows).toBe(LIVE.length)
+    expect(TOOL_COUNT, 'the headline count is the live public tools').toBe(LIVE.filter((t) => !t.beta).length)
   })
 
   test('the Tools link goes to /tools and is current only there', async ({ page }) => {
     watch(page, 'a visitor following the Tools link')
     await go(page, '/')
-    // The Tools link is a screen on the sales page too: it goes to /tools, with no section hash.
-    await expect(page.locator('.spnav-quiet-link', { hasText: 'Tools' })).toHaveAttribute('href', '/tools')
-    // Mutation: activeQuiet returns 'tools' on '/' → this fails.
-    await expect(page.locator('.spnav-quiet-link[aria-current="page"]')).toHaveCount(0)
+    await expect(page.locator('.pnav-dest-link', { hasText: 'Tools' })).toHaveAttribute('href', '/tools')
+    await expect(page.locator('.pnav-dest-link[aria-current="page"]')).toHaveCount(0)
     await go(page, '/plans')
-    const tools = page.locator('.spnav-quiet-link', { hasText: 'Tools' })
-    await expect(tools).toHaveAttribute('href', '/tools')
-    await expect(page.locator('.spnav-quiet-link[aria-current="page"]')).toHaveText('Plans')
+    const tools = page.locator('.pnav-dest-link', { hasText: 'Tools' })
+    await expect(page.locator('.pnav-dest-link[aria-current="page"]')).toHaveText('Plans')
     await tools.click()
     await expect(page).toHaveURL(/\/tools$/)
-    await expect(page.locator('.spnav-quiet-link[aria-current="page"]')).toHaveText('Tools')
+    await expect(page.locator('.pnav-dest-link[aria-current="page"]')).toHaveText('Tools')
   })
 
-  test('the homepage bookmarks heading is there; the footer lists All tools first', async ({ page }) => {
+  test('the footer lists All tools first', async ({ page }) => {
     await go(page, '/')
-    await expect(page.locator('#bookmarks h2#bm-h')).toHaveText('Say goodbye to bookmark folders.')
     await expect(page.locator('.sp-footer-col').first().locator('a').first()).toHaveText('All tools')
+  })
+
+  test('no demos, no closing call, no CTA buttons', async ({ page }) => {
+    await go(page, '/tools')
+    // The map has no demos and no closing band; the old page had all of these.
+    for (const sel of ['.hm-close', '.sp-ramp--close', '.mk-card', '.mk-row', '.sp-hero']) {
+      await expect(page.locator(sel), sel).toHaveCount(0)
+    }
+    const body = await page.locator('main').innerText()
+    for (const gone of ['Thirteen tools, one tab', 'Open the toolkit', 'Use for free', 'See the plans']) {
+      expect(body, gone).not.toContain(gone)
+    }
+    // Everything in the page body is a link, a chip, the search or the Clear button: no CTA buttons.
+    await expect(page.locator('main .btn, main .ui-pill-accent, main .btn-accent')).toHaveCount(0)
   })
 })
 
 test.describe('/tools content', () => {
-  test('the cards and rows equal the listed tools, and the six cards come in order', async ({ page }) => {
+  test('every live public tool once, and no hidden or unbuilt tool', async ({ page }) => {
     await go(page, '/tools')
-    // Mutation: type a number or drop a tool from CARD_IDS/GROUPS → the count disagrees.
-    const cards = page.locator('.mk-card h3')
-    await expect(cards).toHaveText(ORDER)
-    // Beta tools sit in a line of their own under the rows, not in the heading's count.
-    const rows = await page.locator('.mk-row').count()
-    const beta = await page.locator('.mk-more.spt-beta a').count()
-    expect(await cards.count() + rows + beta).toBe(LISTED.length)
-    expect(beta).toBe(LISTED.filter((t) => t.beta).length)
-  })
-
-  test('the Contrast card shows a ratio, and a failing pair never uses the pass colour', async ({ page }) => {
-    await go(page, '/tools')
-    const result = page.locator('.mk-card[data-tool="contrast"] .mk-result')
-    const ratio = result.locator('b')
-    const pass = await ratio.evaluate((el) => getComputedStyle(el).color)
-    const swatch = page.locator('.mk-card[data-tool="contrast"] .mk-swatch').first()
-    // Cycle until the verdict fails (step 1 against steps 2 and 3 are close). Retry click-and-check as one unit.
-    await expect(async () => {
-      if ((await result.getAttribute('data-pass')) === 'yes') await swatch.click()
-      await expect(result).toHaveAttribute('data-pass', 'no', { timeout: 400 })
-    }).toPass({ timeout: 8000 })
-    // Mutation: paint a failing pair with --ok-strong → the two colours match.
-    await expect.poll(() => ratio.evaluate((el) => getComputedStyle(el).color)).not.toBe(pass)
-  })
-
-  test('the live demos respond: palette seed, ratio switch', async ({ page }) => {
-    await go(page, '/tools')
-    const card = page.locator('.mk-card[data-tool="palette"]')
-    const ramp = card.locator('.mk-ramp li').first()
-    const before = await ramp.evaluate((el) => getComputedStyle(el).backgroundColor)
-    await card.getByRole('button', { name: 'Signal seed' }).click()
-    await expect.poll(() => ramp.evaluate((el) => getComputedStyle(el).backgroundColor)).not.toBe(before)
-    await page.getByRole('button', { name: 'Ratio 1.333' }).click()
-    await expect(page.getByRole('button', { name: 'Ratio 1.333' })).toHaveAttribute('aria-pressed', 'true')
-  })
-
-  test('a seed picked in the hero repaints the hero ramp and the Palette card together', async ({ page }) => {
-    await go(page, '/tools')
-    const hero = page.locator('.mk-pal')
-    const card = page.locator('.mk-card[data-tool="palette"]')
-    const paint = (loc) => loc.evaluate((el) => getComputedStyle(el).backgroundColor)
-    const before = await paint(hero.locator('.mk-ramp li').first())
-    await hero.getByRole('button', { name: 'Fuchsia seed' }).click()
-    await expect(hero.getByRole('button', { name: 'Fuchsia seed' })).toHaveAttribute('aria-pressed', 'true')
-    await expect(card.getByRole('button', { name: 'Fuchsia seed' })).toHaveAttribute('aria-pressed', 'true')
-    await expect.poll(() => paint(hero.locator('.mk-ramp li').first())).not.toBe(before)
-    // The hero ramp is five of the card's nine steps, so every hero hex is also in the card.
-    const heroHexes = await hero.locator('.mk-ramp li span').allInnerTexts()
-    const cardHexes = await card.locator('.mk-ramp li span').allInnerTexts()
-    expect(heroHexes).toHaveLength(5)
-    for (const hex of heroHexes) expect(cardHexes).toContain(hex)
-  })
-
-  // DOM and tab order are the same everywhere: See the plans, then Use for free. On a desktop that is
-  // also the drawn order (plans left, free right). On a phone the two stack with Use for free on top, so
-  // the filled pill is the first thing a thumb meets, and both run the full content width at 52px.
-  for (const [width, height] of [[1440, 900], [1200, 800], [390, 844], [320, 700]]) {
-    test(`the closing band is See the plans then Use for free in the DOM and drawn to suit ${width}px`, async ({ page }) => {
-      watch(page, 'a visitor reaching the end of the tools page')
-      await page.setViewportSize({ width, height })
-      await go(page, '/tools')
-      const band = page.locator('section.hm-close')
-      await band.scrollIntoViewIfNeeded()
-      const links = band.locator('a.hm-close-cta, a.hm-close-ghost')
-      // Mutation: swap the two Links in SpectrumTools.jsx -> the DOM order, the tab order and the drawn order all change.
-      await expect(links).toHaveText(['See the plans', 'Use for free'])
-      await expect(band.locator('a.hm-close-cta')).toHaveAttribute('href', '/projects')
-      await expect(band.locator('a.hm-close-ghost')).toHaveAttribute('href', '/plans')
-      const [plans, free] = await links.evaluateAll((els) => els.map((el) => { const r = el.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height } }))
-      const edge = await page.locator('.hm-close h2').evaluate((el) => el.getBoundingClientRect().left)
-      if (width >= 768) {
-        expect(plans.y, 'plans and free sit on one row').toBe(free.y)
-        expect(plans.x, 'the plans link is drawn on the left').toBeLessThan(free.x)
-      } else {
-        // Mutation: delete `.mkt .hm-close-btns { flex-direction: column-reverse }` in v3-marketing.css -> the plans link is drawn first.
-        expect(free.y, 'the free link is drawn above the plans link').toBeLessThan(plans.y)
-        expect(free.x).toBe(plans.x)
-        expect(free.w).toBe(plans.w)
-        expect(free.w, 'both buttons run the full content width').toBe(width - 2 * edge)
-        expect(free.h).toBe(52)
-        expect(plans.h).toBe(52)
-      }
-      // Tab runs in DOM order: from the plans link it reaches the free link.
-      await links.first().focus()
-      await page.keyboard.press('Tab')
-      await expect(links.nth(1)).toBeFocused()
-    })
-  }
-
-  test('the Palette hero card is hidden on a phone and shown from tablet up', async ({ browser }) => {
-    for (const [width, shown] of [[320, false], [390, false], [767, false], [1200, true], [1440, true]]) {
-      const ctx = await browser.newContext({ viewport: { width, height: 900 } })
-      const page = await ctx.newPage()
-      await go(page, '/tools')
-      // Mutation: delete `.mkt .mk-pal { display: none }` in the phone block of v3-marketing.css -> a 220px preview card follows the intro.
-      expect(await page.locator('.mk-pal').isVisible(), `.mk-pal at ${width}px`).toBe(shown)
-      await ctx.close()
+    const ids = await page.locator(ROWS).evaluateAll((els) => els.map((a) => a.dataset.toolRow))
+    expect([...ids].sort()).toEqual(LIVE_IDS)
+    expect(new Set(ids).size, 'no tool listed twice').toBe(ids.length)
+    const hrefs = await page.locator(ROWS).evaluateAll((els) => els.map((a) => a.getAttribute('href')))
+    expect([...hrefs].sort()).toEqual(LIVE.map((t) => t.route).sort())
+    for (const gone of createTools().filter((t) => t.soon || t.hidden)) {
+      await expect(page.locator(`[data-tool-row="${gone.id}"]`), `${gone.id} is not built or not public`).toHaveCount(0)
     }
   })
 
-  test('the hero pill runs the full content width on a phone', async ({ browser }) => {
-    for (const width of [320, 390]) {
-      const ctx = await browser.newContext({ viewport: { width, height: 900 } })
-      const page = await ctx.newPage()
-      await go(page, '/tools')
-      const box = await page.locator('.mk-intro-copy .mk-pill').evaluate((el) => { const r = el.getBoundingClientRect(); return { x: r.left, w: r.width } })
-      // Mutation: delete `.mkt .mk-intro-copy .mk-pill { display: flex }` in v3-marketing.css -> the pill shrinks to its label.
-      expect(box.x).toBe(16)
-      expect(box.w).toBe(width - 32)
-      await ctx.close()
-    }
-  })
-
-  test('phone cards take 16px padding, and 12px under 375', async ({ browser }) => {
-    for (const [width, pad] of [[390, '16px'], [374, '12px'], [320, '12px'], [1440, '24px']]) {
-      const ctx = await browser.newContext({ viewport: { width, height: 900 } })
-      const page = await ctx.newPage()
-      await go(page, '/tools')
-      // Mutation: delete the `.mkt .mk-card { padding }` rules in v3-marketing.css -> the cards fall back to 24px.
-      expect(await page.locator('.mk-card').first().evaluate((el) => getComputedStyle(el).paddingLeft), `card padding at ${width}px`).toBe(pad)
-      await ctx.close()
-    }
-  })
-
-  test('the page opens on the blue Cobalt seed, in the hero and the Palette card', async ({ page }) => {
+  test('Beta is the last group and holds the beta tools', async ({ page }) => {
     await go(page, '/tools')
-    // Mutation: SEED_START back to 'Signal' in SpectrumTools.jsx -> the orange seed is pressed.
-    await expect(page.locator('.mk-pal').getByRole('button', { name: 'Cobalt seed' })).toHaveAttribute('aria-pressed', 'true')
-    await expect(page.locator('.mk-card[data-tool="palette"]').getByRole('button', { name: 'Cobalt seed' })).toHaveAttribute('aria-pressed', 'true')
+    const h2 = page.locator('h2.tm-gl')
+    await expect(h2.last()).toHaveText('Beta')
+    const beta = LIVE.filter((t) => t.beta).map((t) => t.id).sort()
+    expect(beta.length, 'there is at least one live beta tool').toBeGreaterThan(0)
+    const inBeta = await h2.last().locator('xpath=ancestor::div[@class="tm-group"]').locator(ROWS).evaluateAll((els) => els.map((a) => a.dataset.toolRow))
+    expect([...inBeta].sort()).toEqual(beta)
   })
 
-  test('the Signal ramp is the board orange, not salmon', async ({ page }) => {
+  test('the group order is the header Tools menu\'s, and the home index\'s', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
     await go(page, '/tools')
-    const card = page.locator('.mk-card[data-tool="palette"]')
-    await card.getByRole('button', { name: 'Signal seed' }).click()
-    await expect(card.getByRole('button', { name: 'Signal seed' })).toHaveAttribute('aria-pressed', 'true')
-    // Mutation: put Signal back to its old salmon h / c in spectrumKit.js -> the 400 step is a paler salmon.
-    const hexes = await card.locator('.mk-ramp li span').allInnerTexts()
-    expect(hexes[4], 'the 400 step of the Signal ramp').toBe('#FE591E')
+    const map = (await texts(page.locator('h2.tm-gl'))).filter((l) => l !== 'Beta')
+    await expect(page.locator('.tm-chip')).toHaveText(['All', ...map])
+    await page.getByRole('button', { name: 'Tools menu' }).click()
+    const menu = page.locator('#pnav-mega[data-menu="create"]')
+    await expect(menu).toBeVisible()
+    // Compared by the tools in each group (the menu and the map read the same tool groups),
+    // beta tools set aside because the map gathers them in the last group.
+    const betaIds = new Set(LIVE.filter((t) => t.beta).map((t) => t.id))
+    const header = await menu.locator('.mx-fam').evaluateAll((fams) => fams.map((f) => [...f.querySelectorAll('[data-row-id]')].map((r) => r.dataset.rowId)))
+    // Which tools sit in which group, in group order. (The order inside a group is the menu's own and is not compared.)
+    const headerIds = header.map((g) => g.filter((id) => !betaIds.has(id)).sort()).filter((g) => g.length)
+    const mapIds = await page.locator('.tm-group').evaluateAll((gs) => gs.map((g) => [...g.querySelectorAll('[data-tool-row]')].map((r) => r.dataset.toolRow)))
+    const mapNoBeta = mapIds.slice(0, map.length).map((g) => [...g].sort())
+    expect(mapNoBeta, 'the map\'s groups and their tools, in the header menu\'s order').toEqual(headerIds)
+    await page.keyboard.press('Escape')
+    await go(page, '/')
+    await homeSectionsLoaded(page)
+    await page.locator('#try-index').scrollIntoViewIfNeeded()
+    const home = await texts(page.locator('#try-index .hti-gl'))
+    expect(home.length).toBeGreaterThan(1)
+    // The home index leaves out the four tools its showcase demos, so a group may be missing, but order holds.
+    expect(map.filter((l) => home.includes(l))).toEqual(home)
   })
 
-  test('no sideways scroll at 320, 390, 768 and 1440; no em dash', async ({ browser }) => {
-    for (const width of [320, 390, 768, 1440]) {
-      const ctx = await browser.newContext({ viewport: { width, height: 900 } })
-      const page = await ctx.newPage()
-      await go(page, '/tools')
-      // Mutation: give a demo a fixed 400px width → scrollWidth exceeds the viewport at 320.
-      expect(await page.evaluate(() => document.documentElement.scrollWidth), `${width}px scrolls sideways`).toBeLessThanOrEqual(width)
-      expect(await page.locator('main').innerText()).not.toContain('—')
-      await ctx.close()
-    }
+  test('each group is an h2 with a hue dot', async ({ page }) => {
+    await go(page, '/tools')
+    const gl = page.locator('h2.tm-gl')
+    expect(await gl.count()).toBeGreaterThan(3)
+    await expect(page.locator('h2.tm-gl .tm-dot')).toHaveCount(await gl.count())
   })
 })
 
-// The demo controls are drawn 36px tall and hit at 44px on a phone: the seeds and the ratio
-// buttons reach 4px past their edge, and the sample-text field's label takes 4px above and
-// below. Measured as a hit area, as 99-coarse-targets-44.spec.js does: a point 21px above and
-// below the centre (and left and right on the narrow seeds) must land on the control. At 1440
-// with a mouse the controls keep their drawn size and nothing reaches further.
-test.describe('/tools demo controls: 44px hit areas', () => {
-  const CONTROLS = [
-    ['a seed in the hero', '.mk-pal .mk-seed', 'desktop'],
-    ['a seed on the Palette card', '.mk-card[data-tool="palette"] .mk-seed'],
-    ['a ratio button', '.mk-seg button'],
-    ['the sample-text field', '.mk-field input'],
-  ]
-  // The field's tap target is its label, so a hit anywhere in the label counts for the input.
-  const hitArea = (page, selector) => page.evaluate((sel) => {
-    const el = [...document.querySelectorAll(sel)][0]
-    el.scrollIntoView({ block: 'center', behavior: 'instant' })
-    const r = el.getBoundingClientRect()
-    const cx = r.left + r.width / 2
-    const cy = r.top + r.height / 2
-    const lands = (x, y) => {
-      const hit = document.elementFromPoint(x, y)
-      return !!hit && (hit === el || el.contains(hit) || (el.tagName === 'INPUT' && hit.closest('label')?.contains(el)))
+test.describe('search, chips and the empty state', () => {
+  test('search writes ?q= and filters the rows', async ({ page }) => {
+    watch(page, 'a visitor searching')
+    await go(page, '/tools')
+    const search = page.getByRole('searchbox', { name: 'Find a tool' })
+    expect((await search.boundingBox()).height).toBeGreaterThanOrEqual(44)
+    await search.fill('contrast')
+    // Mutation: stop writing q in setView -> the URL never changes.
+    await expect(page).toHaveURL(/[?&]q=contrast(&|$)/)
+    const rows = page.locator(ROWS)
+    const n = await rows.count()
+    expect(n).toBeGreaterThan(0)
+    expect(n).toBeLessThan(LIVE.length)
+    for (const row of await rows.all()) expect((await row.innerText()).toLowerCase()).toContain('contrast')
+    await expect(page.locator('[data-tool-row="contrast"]')).toHaveCount(1)
+  })
+
+  test('a link with ?q= opens already filtered, with the field filled', async ({ page }) => {
+    await go(page, '/tools?q=contrast')
+    await expect(page.getByRole('searchbox', { name: 'Find a tool' })).toHaveValue('contrast')
+    expect(await page.locator(ROWS).count()).toBeLessThan(LIVE.length)
+  })
+
+  test('a chip writes ?category= and shows only that group; All clears it', async ({ page }) => {
+    await go(page, '/tools')
+    const labels = (await texts(page.locator('h2.tm-gl'))).filter((l) => l !== 'Beta')
+    const pick = labels[1]
+    await page.getByRole('button', { name: pick, exact: true }).click()
+    await expect(page).toHaveURL(new RegExp(`[?&]category=${pick.toLowerCase()}(&|$)`))
+    await expect(page.locator('h2.tm-gl')).toHaveText([pick])
+    await expect(page.getByRole('button', { name: pick, exact: true })).toHaveAttribute('aria-pressed', 'true')
+    await page.getByRole('button', { name: 'All', exact: true }).click()
+    await expect(page).not.toHaveURL(/category=/)
+    await expect(page.locator('h2.tm-gl')).toHaveCount(labels.length + 1)
+  })
+
+  test('an invalid ?category= means All', async ({ page }) => {
+    await go(page, '/tools?category=bogus')
+    // Mutation: use the raw param without CATEGORY_IDS -> no group matches and the page is empty.
+    await expect(page.getByRole('button', { name: 'All', exact: true })).toHaveAttribute('aria-pressed', 'true')
+    await expect(page.locator(ROWS)).toHaveCount(LIVE.length)
+  })
+
+  test('no match shows the empty state, and Clear filters brings everything back', async ({ page }) => {
+    await go(page, '/tools')
+    const search = page.getByRole('searchbox', { name: 'Find a tool' })
+    await search.fill('zzqq')
+    await expect(page.getByText('No tool matches "zzqq".')).toBeVisible()
+    await expect(page.locator(ROWS)).toHaveCount(0)
+    await page.getByRole('button', { name: 'Clear filters' }).click()
+    await expect(page.locator(ROWS)).toHaveCount(LIVE.length)
+    await expect(search).toHaveValue('')
+    await expect(page).not.toHaveURL(/[?&](q|category)=/)
+  })
+
+  test('the selected chip has no chroma ring; the unselected ones do', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await go(page, '/tools')
+    const ring = (loc) => loc.evaluate((el) => { const cs = getComputedStyle(el, '::before'); return { content: cs.content, opacity: Number(cs.opacity) } })
+    const all = page.getByRole('button', { name: 'All', exact: true })
+    const other = page.locator('.tm-chip').nth(1)
+    await expect(all).toHaveAttribute('aria-pressed', 'true')
+    await other.hover()
+    // After the 320ms fade has settled, the unselected chip shows the ring...
+    await expect.poll(async () => (await ring(other)).opacity, { timeout: 3000 }).toBeGreaterThan(0.9)
+    await all.hover()
+    // ...and the selected one has no ring to show: no ::before content, whatever the hover.
+    expect((await ring(all)).content).toBe('none')
+    await expect(all).not.toHaveClass(/ui-pill-out/)
+    await expect(other).toHaveClass(/ui-pill-out/)
+  })
+})
+
+test.describe('rows and links', () => {
+  test('every row is a whole-row link at least 72px tall, with thumb, name, description and arrow', async ({ page }) => {
+    await page.setViewportSize({ width: 768, height: 900 })
+    await go(page, '/tools')
+    const rows = await page.locator(ROWS).all()
+    expect(rows.length).toBe(LIVE.length)
+    for (const row of rows) {
+      const id = await row.getAttribute('data-tool-row')
+      expect(await row.evaluate((el) => el.tagName), `${id} is a link`).toBe('A')
+      const box = await row.boundingBox()
+      expect(box.height, `${id} row height`).toBeGreaterThanOrEqual(72)
+      for (const part of ['.tm-thumb', '.tm-name', '.tm-desc', '.tm-go']) await expect(row.locator(part), `${id} ${part}`).toHaveCount(1)
     }
-    const probes = { up: [cx, cy - 21], down: [cx, cy + 21] }
-    if (r.width < 44) Object.assign(probes, { left: [cx - 21, cy], right: [cx + 21, cy] })
-    const misses = Object.entries(probes).filter(([, [x, y]]) => !lands(x, y)).map(([k]) => k)
-    return { w: Math.round(r.width), h: Math.round(r.height), centre: lands(cx, cy), misses }
-  }, selector)
+    const first = rows[0]
+    const thumb = await first.locator('.tm-thumb').boundingBox()
+    expect(thumb.width).toBe(56)
+    const name = await first.locator('.tm-name').evaluate((el) => { const cs = getComputedStyle(el); return [cs.fontSize, cs.fontWeight] })
+    expect(name).toEqual(['20px', '600'])
+  })
 
-  for (const [what, selector, only] of CONTROLS) {
-    // The hero Palette card is hidden on a phone, so its seeds are only measured at 1440.
-    if (only !== 'desktop') test(`${what} is hit across 44px at 390 and is still drawn at 36`, async ({ page }) => {
-      watch(page, 'someone on a phone trying the tools page demos')
-      await page.setViewportSize({ width: 390, height: 844 })
-      await go(page, '/tools')
-      await expect(page.locator(selector).first()).toBeVisible()
-      const got = await hitArea(page, selector)
-      expect(got.centre, `${what} is not what sits at its own centre`).toBe(true)
-      // Mutation: delete the ::after reach / the field's padding in v3-marketing.css -> the points above and below miss.
-      expect(got.misses, `${what} (${got.w} by ${got.h}) misses a point 21px from its centre: ${got.misses}`).toEqual([])
-      expect(got.h, `${what} was made taller instead of reaching further`).toBe(36)
-    })
+  test('clicking the far edge of a row, not its name, opens the tool', async ({ page }) => {
+    await page.setViewportSize({ width: 768, height: 900 })
+    await go(page, '/tools')
+    const row = page.locator('[data-tool-row="contrast"]')
+    const href = await row.getAttribute('href')
+    const box = await row.boundingBox()
+    await page.mouse.click(box.x + box.width - 6, box.y + box.height / 2)
+    await expect(page).toHaveURL(new RegExp(`${href}$`))
+  })
 
-    test(`${what} reaches no further than it is drawn at 1440 with a mouse`, async ({ page }) => {
-      watch(page, 'someone at a desk trying the tools page demos')
-      await page.setViewportSize({ width: 1440, height: 900 })
+  test('the foot link goes to the Dashboard', async ({ page }) => {
+    await go(page, '/tools')
+    await expect(page.getByRole('link', { name: 'Your recent work is on the Dashboard' })).toHaveAttribute('href', '/projects')
+  })
+})
+
+test.describe('the preview', () => {
+  test.describe('1440 with a mouse', () => {
+    test.use({ viewport: { width: 1440, height: 900 } })
+    test('one 360px frame beside the list, and hovering a row swaps it', async ({ page }) => {
       await go(page, '/tools')
-      await expect(page.locator(selector).first()).toBeVisible()
-      expect(await page.evaluate(() => matchMedia('(pointer: coarse)').matches)).toBe(false)
-      const got = await hitArea(page, selector)
-      // Positive control: the control itself is under its own centre, so a miss means the reach is not there.
-      expect(got.centre).toBe(true)
-      expect(got.h).toBe(36)
-      expect(got.misses, `${what} reaches past its drawn edge on a desktop`).toContain('up')
-      expect(got.misses).toContain('down')
+      await expect(page.locator('.tm-pv')).toHaveCount(1)
+      expect((await page.locator('.tm-frame').boundingBox()).height).toBe(360)
+      await expect(page.locator('.tm-thumb'), 'rows keep their thumbs beside the frame').toHaveCount(LIVE.length)
+      const rows = page.locator(ROWS)
+      const last = rows.last()
+      await last.hover()
+      await expect(page.locator('.tm-cap b')).toHaveText(await last.locator('.tm-name').innerText())
+      await expect(page.locator('.tm-plate[data-on="true"]')).toHaveCount(1)
     })
-  }
+  })
+
+  test.describe('768', () => {
+    test.use({ viewport: { width: 768, height: 900 } })
+    test('no preview below 1100', async ({ page }) => {
+      await go(page, '/tools')
+      await expect(page.locator(ROWS).first()).toBeVisible()
+      await expect(page.locator('.tm-pv')).toHaveCount(0)
+    })
+  })
+
+  test.describe('1440 on touch', () => {
+    test.use({ viewport: { width: 1440, height: 900 }, hasTouch: true, isMobile: true })
+    test('no preview where there is no hover', async ({ page }) => {
+      await go(page, '/tools')
+      await expect(page.locator(ROWS).first()).toBeVisible()
+      await expect(page.locator('.tm-pv')).toHaveCount(0)
+    })
+  })
+})
+
+test.describe('a phone', () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
+
+  test('the chips stay on one line and scroll sideways; the page does not', async ({ page }) => {
+    await go(page, '/tools')
+    const m = await page.locator('.tm-chips').evaluate((el) => {
+      const tops = [...el.children].map((c) => Math.round(c.getBoundingClientRect().top))
+      return { tops, scroll: el.scrollWidth, client: el.clientWidth, page: document.documentElement.scrollWidth, vw: window.innerWidth }
+    })
+    expect(new Set(m.tops).size, 'every chip on one line').toBe(1)
+    expect(m.scroll, 'the chip row is wider than the screen and scrolls').toBeGreaterThan(m.client)
+    expect(m.page).toBeLessThanOrEqual(m.vw)
+    await page.locator('.tm-chip').last().scrollIntoViewIfNeeded()
+    expect(await page.locator('.tm-chips').evaluate((el) => el.scrollLeft)).toBeGreaterThan(0)
+  })
+
+  test('chips and the search field are at least 44px tall', async ({ page }) => {
+    await go(page, '/tools')
+    for (const chip of await page.locator('.tm-chip').all()) expect((await chip.boundingBox()).height).toBeGreaterThanOrEqual(44)
+    expect((await page.locator('#tm-q').boundingBox()).height).toBeGreaterThanOrEqual(44)
+  })
+
+  test('rows still carry a thumb', async ({ page }) => {
+    await go(page, '/tools')
+    await expect(page.locator('.tm-thumb')).toHaveCount(LIVE.length)
+  })
+})
+
+test.describe('Back', () => {
+  test.use({ viewport: { width: 1440, height: 900 } })
+
+  test('returns to the same q and category, with focus on the row that was opened', async ({ page }) => {
+    watch(page, 'a visitor coming back from a tool')
+    await go(page, '/tools')
+    const labels = (await texts(page.locator('h2.tm-gl'))).filter((l) => l !== 'Beta')
+    await page.getByRole('button', { name: labels[1], exact: true }).click()
+    // Wait for the page's own state (the pressed chip), not just the address bar, before typing on top of it.
+    await expect(page.getByRole('button', { name: labels[1], exact: true })).toHaveAttribute('aria-pressed', 'true')
+    await page.getByRole('searchbox', { name: 'Find a tool' }).fill('a')
+    await expect(page).toHaveURL(/category=.*q=a|q=a.*category=/)
+    const row = page.locator(ROWS).last()
+    const id = await row.getAttribute('data-tool-row')
+    const search = new URL(page.url()).search
+    await row.click()
+    await expect(page).toHaveURL(/\/create\//)
+    await page.goBack()
+    await expect(page).toHaveURL(new RegExp(`/tools${search.replace('?', '\\?')}$`))
+    await expect(page.getByRole('searchbox', { name: 'Find a tool' })).toHaveValue('a')
+    await expect(page.getByRole('button', { name: labels[1], exact: true })).toHaveAttribute('aria-pressed', 'true')
+    // Mutation: drop focus() from the restore effect, or onOpen from the row -> never focused.
+    await expect(page.locator(`[data-tool-row="${id}"]`)).toBeFocused()
+  })
+
+  test('puts the opened row back in view down a long list', async ({ page }) => {
+    await go(page, '/tools')
+    const id = await page.locator(ROWS).last().getAttribute('data-tool-row')
+    await page.locator(`[data-tool-row="${id}"]`).scrollIntoViewIfNeeded()
+    expect(await page.evaluate(() => window.scrollY), 'the list is longer than the screen').toBeGreaterThan(300)
+    await page.locator(`[data-tool-row="${id}"]`).click()
+    await expect(page).toHaveURL(/\/create\//)
+    await page.goBack()
+    await expect(page.locator(`[data-tool-row="${id}"]`)).toBeFocused()
+    await expect(page.locator(`[data-tool-row="${id}"]`)).toBeInViewport()
+  })
+})
+
+test.describe('layout', () => {
+  test('no sideways scroll at 320, 390, 768 and 1440; no em dash', async ({ page }) => {
+    for (const width of [320, 390, 768, 1440]) {
+      await page.setViewportSize({ width, height: 900 })
+      await go(page, '/tools')
+      await expect(page.locator(ROWS).first()).toBeVisible()
+      const over = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
+      expect(over, `${width}px overflow`).toBeLessThanOrEqual(0)
+      expect(await page.locator('main').innerText(), 'no em dash').not.toContain('—')
+    }
+  })
 })
