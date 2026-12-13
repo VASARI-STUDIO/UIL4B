@@ -55,8 +55,8 @@ for (const vp of WIDTHS) {
     const page = await ctx.newPage()
     watch(page, 'a visitor who followed a dead link on a phone')
     await go(page, '/no-such-page-for-trail-check')
-    // A guest gets two ways back under the actions: report the link, or the help centre.
-    await expect(page.locator('.ed-trail .ed-tl')).toHaveCount(2)
+    // A guest gets three ways back under the actions: search the tools, report the link, or the help centre.
+    await expect(page.locator('.ed-trail .ed-tl')).toHaveCount(3)
     // No separator dot is typed between the links: one cannot be told apart from
     // a link at a wrap.
     expect(await page.locator('.ed-trail').innerText(), 'a separator dot is typed into the link row').not.toContain('·')

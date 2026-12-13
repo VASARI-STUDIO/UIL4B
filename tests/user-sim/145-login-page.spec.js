@@ -131,7 +131,7 @@ test.describe('the /login layout follows the width', () => {
       expect(Math.abs(wall.left - half), `the wall starts at ${wall.left}`).toBeLessThanOrEqual(1)
       expect(Math.abs(wall.width - half), `the wall is ${wall.width}px wide`).toBeLessThanOrEqual(1)
       expect(col.right, 'the form column is in the left half').toBeLessThanOrEqual(half + 1)
-      expect(await box(page, '.pf-strip'), 'the strip is a phone thing').toBeNull()
+      await expect(page.locator('.pf-strip'), 'there is no art strip on any width now').toHaveCount(0)
       await ctx.close()
     })
   }
@@ -158,26 +158,25 @@ test.describe('the /login layout follows the width', () => {
     await go(page, '/login')
     await expect(page.locator('main .auth-google-btn')).toBeVisible()
     expect(await box(page, 'aside.pf-wall'), 'the wall is drawn below 1024').toBeNull()
-    expect(await box(page, '.pf-strip'), 'the strip is drawn at 768').toBeNull()
+    await expect(page.locator('.pf-strip'), 'there is no art strip on any width now').toHaveCount(0)
     const col = await box(page, 'main .pf-col')
     expect(Math.abs((col.left + col.right) / 2 - 384), 'the column is not centred').toBeLessThanOrEqual(1)
     expect(col.width).toBeLessThanOrEqual(360)
     await ctx.close()
   })
 
-  // MUTATION: in v3-pro-auth.css change `.pf-strip{...height:88px` to 120px.
-  test('at 390 an 88px strip of the wall sits above the form, under the bar', async ({ browser }) => {
+  // MUTATION: in LoginPage.jsx put the `.pf-strip` div back, or give `.pf-main` a padding-inline that differs from the bar's.
+  test('at 390 there is no art strip, and the logo, the form and Back to plans share one left edge', async ({ browser }) => {
     const { ctx, page } = await phone(browser)
     watch(page, 'visitor on a phone')
     await go(page, '/login')
     await expect(page.locator('main .auth-google-btn')).toBeVisible()
-    const bar = await box(page, 'header.pf-bar')
-    const strip = await box(page, '.pf-strip')
+    await expect(page.locator('.pf-strip'), 'there is no art strip on a phone').toHaveCount(0)
+    const mark = await box(page, '.pf-wordmark')
     const col = await box(page, 'main .pf-col')
-    expect(strip, 'the strip is not drawn on a phone').not.toBeNull()
-    expect(Math.abs(strip.height - 88), `the strip is ${strip.height}px tall`).toBeLessThanOrEqual(1)
-    expect(strip.top, 'the strip sits under the bar').toBeGreaterThanOrEqual(bar.bottom - 1)
-    expect(col.top, 'the form sits under the strip').toBeGreaterThanOrEqual(strip.bottom - 1)
+    const away = await box(page, '.pf-back')
+    expect(Math.abs(mark.left - col.left), `logo at ${mark.left}, form at ${col.left}`).toBeLessThanOrEqual(1)
+    expect(Math.abs(away.right - col.right), `Back to plans ends at ${away.right}, form at ${col.right}`).toBeLessThanOrEqual(1)
     expect(await box(page, 'aside.pf-wall'), 'the full wall is drawn on a phone').toBeNull()
     await ctx.close()
   })
@@ -340,6 +339,42 @@ test.describe('the /login page hands the visitor on', () => {
     await page.getByRole('button', { name: 'Forgot password?' }).click()
     await expect.poll(search).toBe('')
     expect(new URL(page.url()).pathname).toBe('/login')
+  })
+
+  // MUTATION: in v3-pro-auth.css drop the `.auth-link:has(.auth-link-strong)` rule (15px) or set the strong weight back to 500.
+  test('"Create one" is a row of its own at 15px and 600, with a 44px target', async ({ page }) => {
+    watch(page, 'visitor looking for the way into sign-up')
+    await page.setViewportSize({ width: 390, height: 844 })
+    await go(page, '/login')
+    const link = page.getByRole('button', { name: /Create one$/ })
+    await expect(link).toBeVisible()
+    const m = await link.evaluate((el) => {
+      const strong = el.querySelector('.auth-link-strong')
+      const r = el.getBoundingClientRect()
+      const s = getComputedStyle(strong)
+      const cont = document.querySelector('main .auth-continue').getBoundingClientRect()
+      return { height: r.height, size: s.fontSize, weight: s.fontWeight, below: r.top - cont.bottom, ruled: getComputedStyle(el.parentElement).borderTopWidth }
+    })
+    expect(m.height, `the target is ${m.height}px tall`).toBeGreaterThanOrEqual(44)
+    expect(m.size).toBe('15px')
+    expect(Number(m.weight)).toBe(600)
+    expect(m.below, 'it sits below Continue, not beside it').toBeGreaterThanOrEqual(16)
+    expect(m.ruled, 'a hairline sets it apart as a row of its own').toBe('1px')
+  })
+
+  test('a signed-out visitor sent to /onboarding lands on the sign-up form, told what comes next', async ({ page }) => {
+    watch(page, 'signed-out visitor opening the first-run steps')
+    await go(page, '/onboarding')
+    await expect.poll(() => new URL(page.url()).pathname + new URL(page.url()).search).toBe('/login?signup=1')
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Create your free account')
+    await expect(page.getByText('Next: pick what you’re here to build.')).toBeVisible()
+  })
+
+  test('the "Next:" line shows only for a visitor sent from the first-run steps', async ({ page }) => {
+    watch(page, 'visitor following a plain sign-up link')
+    await go(page, '/login?signup=1')
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Create your free account')
+    await expect(page.getByText('Next: pick what you’re here to build.')).toHaveCount(0)
   })
 
   test('a link with ?signup=1 opens on the sign-up form', async ({ page }) => {
