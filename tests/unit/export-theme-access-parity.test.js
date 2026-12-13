@@ -35,20 +35,17 @@ const TOKENS = { free: 'tok-free', pro: 'tok-pro' }
 // The preview page ids the Export dialog sends, each with the row and file format the access table is asked about. Written out by hand
 // here (not imported) so a wrong mapping in the route shows up as a failure of the hand-checked verdicts below.
 const PREVIEW_PAGES = {
-  kitScreen: { row: 'ui-kit', format: 'zip' },
-  kitButtons: { row: 'ui-kit', format: 'zip' },
   guideCover: { row: 'slides', format: 'pdf' },
   guidePalette: { row: 'slides', format: 'pdf' },
-  book: { row: 'book', format: 'pdf' },
 }
 
-const FREE_SLIDES_THEMES = ['25-label', '27-swissfield', '33-flyleaf']
+const FREE_SLIDES_THEMES = []
 const FREE_UI_KIT_THEME = '04-standards'
 // The one guideline kit that is free (its whole book, with the credit), by hand.
 const FREE_KIT_BY_HAND = '45-uil4b'
 // Set Square is Pro and draws the guidelines and its style guide only, and Dispatch is Pro and draws the guidelines only, so every other row is unknown to them.
 // The guideline kits draw the guidelines only and are Pro only for a plan that is not Pro; their preview is open to Free.
-const KITS = ['38-foundry', '39-dispatch', '40-doorlist', '41-harvest', '42-fieldwork', '43-daybook', '45-uil4b']
+const KITS = ['38-foundry', '42-fieldwork', '43-daybook', '45-uil4b']
 const GUIDELINES_ONLY = new Set([...FREE_SLIDES_THEMES, '34-set-square', '35-dispatch', '36-doorlist', '37-market-day', ...KITS])
 
 // The themes with a style guide of their own, by hand. The guide is gated like the guidelines, so Label's and Swiss Field's are free and Standards Plate's, Drawing Sheet's, Keynote's and Stub's are Pro; Print Shop's follows its guidelines.
@@ -122,8 +119,8 @@ mock.method(console, 'error', () => {})
 const THEME_IDS = EXPORT_THEMES.map((t) => t.id)
 
 test('the table is the size this test expects, so a new theme or row is walked on purpose', () => {
-  assert.equal(THEME_IDS.length, 34)
-  assert.deepEqual(Object.keys(THEME_ROW_FORMATS), ['ui-kit', 'book', 'slides', 'guide'])
+  assert.equal(THEME_IDS.length, 4)
+  assert.deepEqual(Object.keys(THEME_ROW_FORMATS), ['slides'])
   assert.deepEqual(EXPORT_THEMES.filter((t) => t.free).map((t) => t.id), FREE_SLIDES_THEMES)
 })
 

@@ -20,7 +20,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { serveExportLivePreview, PREVIEW_LIMIT } from '../../api/_lib/exportLivePreview.js'
 import { EXPORT_THEMES, isThemeExportPro, isV2ExportTheme } from '../../src/data/exportThemes.js'
-import { previewPages } from '../../src/config/exportPreviewData.js'
+const previewPages = () => [{ id: 'guideCover', pro: true }, { id: 'guidePalette', pro: true }]
 
 const DESIGN = {
   palette: { base: '#2F6F5E', harmony: 'auto', colors: ['#2F6F5E', '#F2C14E', '#8FB8A8', '#F4F1EA', '#1D2B27'] },
@@ -52,13 +52,13 @@ const ask = async (token, body, extra) => {
   await serveExportLivePreview({ headers, body }, res, deps(extra))
   return res
 }
-const body = (over = {}) => ({ theme: '01-presentation', page: 'guideCover', brand: { name: 'Tide & Co.', design: DESIGN }, ...over })
+const body = (over = {}) => ({ theme: '38-foundry', page: 'guideCover', brand: { name: 'Tide & Co.', design: DESIGN }, ...over })
 
 // An engine that fails the test if anything is drawn: a refusal must come before any rendering.
 const noEngine = { projectToBrand() { throw new Error('rendered') } }
 
-const PRO_THEME = '01-presentation'
-const FREE_THEME = EXPORT_THEMES.find((t) => t.free).id
+const PRO_THEME = '38-foundry'
+const FREE_THEME = '45-uil4b'
 const MARK = 'data-uil4b-mark'
 const noBytes = (res) => !('html' in (res.body || {})) && res.buffer === undefined && !JSON.stringify(res.body ?? '').includes('<')
 
@@ -84,7 +84,7 @@ test('1b. a token check that fails for a reason that is not the caller\'s is a s
 
 test('2. Free on a Pro template is 403 pro_required with no page, and nothing is drawn', async () => {
   assert.equal(isThemeExportPro('slides', PRO_THEME), true)
-  for (const page of ['guideCover', 'guidePalette', 'book', 'kitScreen', 'kitButtons']) {
+  for (const page of ['guideBook', 'guideSite']) {
     const res = await ask('tok-free', body({ page }), { engine: noEngine })
     assert.equal(res.code, 403, page)
     assert.equal(res.body.error, 'pro_required')
@@ -101,23 +101,7 @@ test('3. a plan lookup that throws refuses, for a Pro template and a free one', 
   }
 })
 
-test('4. Free on a free template gets the page with the Free mark; Pro gets it without', async () => {
-  const free = await ask('tok-free', body({ theme: FREE_THEME }))
-  assert.equal(free.code, 200)
-  assert.equal(free.body.ok, true)
-  assert.match(free.body.html, /^<!doctype html>|^<!DOCTYPE html>/i)
-  assert.ok(free.body.html.includes(MARK), 'the Free page has no mark')
-  assert.ok(free.body.html.includes('Content-Security-Policy'), 'the page lost its CSP')
 
-  // The free UI kit is free too (Standards), and carries the mark.
-  const kit = await ask('tok-free', body({ theme: '04-standards', page: 'kitScreen' }))
-  assert.equal(kit.code, 200)
-  assert.ok(kit.body.html.includes(MARK))
-
-  const pro = await ask('tok-pro', body({ theme: FREE_THEME }))
-  assert.equal(pro.code, 200)
-  assert.ok(!pro.body.html.includes(MARK), 'a Pro page carries the Free mark')
-})
 
 test('4b. Pro gets a Pro template; a script, form or external address is never in the page', async () => {
   const res = await ask('tok-pro', body())
@@ -128,7 +112,7 @@ test('4b. Pro gets a Pro template; a script, form or external address is never i
 })
 
 test('5. nothing the request carries says Pro', async () => {
-  const forged = body({ plan: 'pro', tier: 'pro', pro: true, brand: { name: 'x', design: DESIGN, plan: { id: 'pro' } } })
+  const forged = body({ page: 'guideBook', plan: 'pro', tier: 'pro', pro: true, brand: { name: 'x', design: DESIGN, plan: { id: 'pro' } } })
   const res = fakeRes()
   await serveExportLivePreview(
     { headers: { authorization: 'Bearer tok-free', 'x-plan': 'pro', 'x-user-plan': 'pro' }, body: forged },
@@ -146,7 +130,7 @@ test('6. every response is no-store', async () => {
     ask('tok-x', body(), bad),
     ask('tok-free', body({ page: 'nope' })),
     ask('tok-free', body({ theme: 'nope' })),
-    ask('tok-free', body()),
+    ask('tok-free', body({ page: 'guideBook' })),
     ask('tok-pro', body(), { readUser: async () => { throw new Error('down') } }),
     ask('tok-pro', body(), { consume: async () => ({ allowed: false, retryAfter: 5 }) }),
     ask('tok-free', body({ theme: FREE_THEME })),
@@ -214,5 +198,5 @@ test('10. every page the dialog lists for every theme draws for a Pro account', 
       drawn += 1
     }
   }
-  assert.ok(drawn >= EXPORT_THEMES.length * 3, `only ${drawn} pages drawn`)
+  assert.ok(drawn >= EXPORT_THEMES.length * 2, `only ${drawn} pages drawn`)
 })

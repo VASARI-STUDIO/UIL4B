@@ -35,7 +35,7 @@ const useOnline = () => {
   return on
 }
 
-export default function ExportKitMenu({ dialogRef, titleId, runner, design, name, project, kitId, onKit, signingIn, onSignIn, primaryRef, onRun, onUI, onClose, onStop, onRenameState }) {
+export default function ExportKitMenu({ dialogRef, titleId, runner, design, name, project, kitId, onKit, signingIn, onSignIn, primaryRef, onRun, onClose, onStop, onRenameState }) {
   const { isPro, planKnown } = useSubscription()
   const { user } = useAuth()
   const phone = !useMediaQuery('(min-width: 768px)')
@@ -221,7 +221,6 @@ export default function ExportKitMenu({ dialogRef, titleId, runner, design, name
                 file={file}
                 setFile={pickFile}
                 onEdit={() => openView('edit')}
-                onUI={onUI}
                 phone={phone}
                 edit={editing}
                 onBack={() => setView('')}

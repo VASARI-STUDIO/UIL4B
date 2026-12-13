@@ -22,7 +22,7 @@ import { isPrintSafe } from '../../src/utils/exportThemeRequest.js'
 import { EXPORT_THEMES, isThemeExportPro, hasFreeEdition, OFFERED_THEMES } from '../../src/data/exportThemes.js'
 import { V2_THEME_IDS, v2PageCounts } from '../../api/_lib/exportThemes/v2/index.js'
 
-const KITS = ['38-foundry', '39-dispatch', '40-doorlist', '41-harvest', '42-fieldwork', '43-daybook', '45-uil4b']
+const KITS = ['38-foundry', '42-fieldwork', '43-daybook', '45-uil4b']
 // Each kit's own page list: every account that may download a kit draws all of PRO; its FREE list is no longer drawn.
 const COUNTS = Object.fromEntries(await Promise.all(KITS.map(async (id) => [id, await v2PageCounts(id)])))
 // What this project (a name, no line, no about) draws, written out by hand: a customer's book is shorter than the most a kit holds (COUNTS,
@@ -44,7 +44,7 @@ const E = await loadEngine()
 // The colours every theme draws for this project: its palette as projectToBrand maps it onto the kit slots (the label colour is derived).
 const BRAND_HEXES = E.projectToBrand({ design, projectName: NAME }).colours.filter((c) => c.role !== 'label').map((c) => c.hex)
 
-test('the seven kits are in the theme table as guidelines-only Pro themes, only Toolbook is the free kit, and Foundry, Fieldwork, Daybook and Toolbook are offered', () => {
+test('the four kits are in the theme table as guidelines-only Pro themes, only Toolbook is the free kit, and Foundry, Fieldwork, Daybook and Toolbook are offered', () => {
   assert.deepEqual([...V2_THEME_IDS], KITS)
   for (const id of KITS) {
     const t = EXPORT_THEMES.find((x) => x.id === id)
@@ -60,9 +60,9 @@ test('the seven kits are in the theme table as guidelines-only Pro themes, only 
   for (const id of ['38-foundry', '42-fieldwork', '43-daybook', '45-uil4b']) assert.ok(OFFERED_THEMES.some((t) => t.id === id), id)
 })
 
-test('the old launch themes are hidden from the picker but still in the table the route reads', () => {
+test('the old launch themes are absent from both picker and route table', () => {
   for (const id of OLD_LAUNCH) {
-    assert.ok(EXPORT_THEMES.some((t) => t.id === id), `${id} is still served`)
+    assert.ok(!EXPORT_THEMES.some((t) => t.id === id), `${id} is retired`)
     assert.ok(!OFFERED_THEMES.some((t) => t.id === id), `${id} is not offered`)
   }
 })

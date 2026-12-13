@@ -24,9 +24,6 @@ import { ownTypeScale, typeSteps } from './typeSteps.js'
 // Literal paths, so Vercel's file tracing carries every theme with the function.
 const THEMES = Object.freeze({
   '38-foundry': () => import('../fonts/v2/03_themes/38_foundry/index.js'),
-  '39-dispatch': () => import('../fonts/v2/03_themes/39_dispatch/index.js'),
-  '40-doorlist': () => import('../fonts/v2/03_themes/40_doorlist/index.js'),
-  '41-harvest': () => import('../fonts/v2/03_themes/41_harvest/index.js'),
   '42-fieldwork': () => import('../fonts/v2/03_themes/42_fieldwork/index.js'),
   '43-daybook': () => import('../fonts/v2/03_themes/43_daybook/index.js'),
   '45-uil4b': () => import('../fonts/v2/03_themes/45_uil4b/index.js'),

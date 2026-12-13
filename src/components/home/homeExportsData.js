@@ -11,7 +11,7 @@ import {
   themeExports,
 } from '../../config/exportFormats.js'
 import { EXPORT_TYPES } from '../../config/dialogExport.js'
-import { GUIDELINES_ONLY_PAGES, GUIDELINES_PAGES, UI_KIT_PAGES, freeEditionKitNames, themedFile } from '../../config/exportThemePicker.js'
+import { freeEditionKitNames, themedFile } from '../../config/exportThemePicker.js'
 import { ratio } from '../spectrum/spectrumKit.js'
 
 // Kerbside's primary. Every colour on the card is derived from it.
@@ -60,11 +60,9 @@ export function freeTagFor(exportId) {
 export function exportRows() {
   const byId = Object.fromEntries(EXPORT_THEME_EXPORTS.map((e) => [e.id, e]))
   const sub = {
-    'brand-guidelines': `${GUIDELINES_ONLY_PAGES} to ${GUIDELINES_PAGES} pages, as PDF or HTML`,
-    'brand-book': 'An offline HTML site with the brand kit inside, or PDF and PNG pages',
-    'ui-kit': `One zip: ${UI_KIT_PAGES} pages, a code package and an example app`,
+    'brand-guidelines': 'Four kits, as PDF, PNG pages or a website',
   }
-  return ['brand-guidelines', 'brand-book', 'ui-kit'].map((id) => ({
+  return Object.keys(byId).map((id) => ({
     id,
     art: id,
     name: byId[id].name,

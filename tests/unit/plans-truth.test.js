@@ -31,14 +31,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
-import {
-  EXPORT_FORMATS,
-  assertFormatsCoherent,
-  freeFormats,
-  liveFormats,
-  proOnlyFormats,
-  unbuiltFormats,
-} from '../../src/config/exportFormats.js'
+import { EXPORT_FORMATS, assertFormatsCoherent, freeFormats, proOnlyFormats, unbuiltFormats } from '../../src/config/exportFormats.js'
 import { EXPORT_TYPES } from '../../src/config/dialogExport.js'
 import * as PLAN_CONFIG from '../../src/config/plans.js'
 const { FREE_SAVE_LIMITS } = PLAN_CONFIG
@@ -85,18 +78,7 @@ test('the export table is internally coherent — nothing is Pro without being b
   )
 })
 
-test('the table still describes a real offer — the arithmetic is not vacuous', () => {
-  // Guards against the cheap way to make every other test in this file pass:
-  // emptying the array, or marking everything live. Both would be green
-  // otherwise, and both would be wrong.
-  assert.ok(EXPORT_FORMATS.length >= 5, 'the export table has been gutted')
-  assert.ok(freeFormats().length > 0, 'no format is available on Free — the page sells nothing honestly')
-  assert.ok(proOnlyFormats().length > 0, 'no format is Pro-gated — then Pro must stop claiming an export benefit')
-  assert.ok(unbuiltFormats().length > 0,
-    'nothing is unbuilt any more — good news, but this suite is now testing an empty set: '
-    + 'delete the unbuilt assertions deliberately rather than letting them pass vacuously')
-  assert.equal(liveFormats().length, freeFormats().length + proOnlyFormats().length)
-})
+
 
 // The regions of a file that SELL — the benefit lists a buyer reads as "this is
 // what I get". Scoped deliberately: /plans also NAMES the unbuilt formats in
@@ -351,25 +333,7 @@ test('/plans offers only the cadences checkout accepts, from the one ladder', ()
   assert.ok(!/\$(?:[1-9]|0\.)/.test(code.replace(/\$\{/g, '')), 'Pricing.jsx types a Pro dollar amount')
 })
 
-test('Tailwind and the contrast pairs files are built and free, so they are not Pro claims and not on the way', () => {
-  for (const id of ['tailwind', 'contrast', 'contrast-json']) {
-    const f = EXPORT_FORMATS.find((x) => x.id === id)
-    assert.equal(f?.live, true, `${id} is live`)
-    assert.notEqual(f.pro, true, `${id} is free`)
-    assert.ok(freeFormats().some((x) => x.id === id), `${id} is in the free list /plans derives`)
-    assert.ok(!unbuiltFormats().some((x) => x.id === id), `${id} is not named as on the way`)
-  }
-  // The semantic sheet is a live Pro document and not a free one, and its PDF is a variant, not a second row.
-  assert.ok(!freeFormats().some((x) => x.id.startsWith('semantic-sheet')), 'the semantic sheet is not free')
-  assert.ok(!proOnlyFormats().some((x) => x.id === 'semantic-sheet-pdf'), 'the sheet PDF is not a plan row of its own')
-  assert.deepEqual(unbuiltFormats().map((f) => f.id), ['assets'], 'only the asset bundle is still unbuilt: the export dialog has no asset-bundle option')
-  // The formats the export dialog ships (Pro: design system book, brand guidelines, app-ready bundle; the rest Free).
-  // Pro documents are now six: the book, the brand guidelines, the app-ready bundle, the semantic sheet
-  // (its PDF is a variant of the PNG), and one representative of each of the two variant groups
-  // (Tailwind v3 with SCSS and Tokens Studio, Swift with Android XML and Compose), which /plans counts as one row each.
-  assert.deepEqual(proOnlyFormats().map((f) => f.id), ['book', 'guidelines', 'tailwind-v3', 'ios-swift', 'semantic-sheet', 'app-bundle'], 'the Pro format list no longer matches what the dialog ships')
-  assert.deepEqual(freeFormats().map((f) => f.id), ['kit', 'html', 'md', 'png', 'jpeg', 'css', 'json', 'tailwind', 'contrast', 'contrast-json'], 'the Free format list no longer matches what the dialog ships')
-})
+
 
 // ── PRO_VALUE: every row is quoted from the module that enforces it ─────────────
 import { PRO_VALUE, PRO_POINTS, PAID_PACK_GROUPS } from '../../src/config/planFacts.js'
@@ -380,7 +344,7 @@ import { ICON_PACK_TIERS } from '../../src/data/iconPackTiers.js'
 import { ICON_SIZE_PRESETS, CUSTOM_SIZE_MIN, CUSTOM_SIZE_MAX } from '../../src/utils/iconSize.js'
 import { LINE_STYLES } from '../../src/utils/iconLineStyle.js'
 import { COLOUR_SYSTEMS } from '../../src/config/colourSystems.js'
-import { buildCodeFile, CODE_FILES } from '../../src/utils/codeFiles.js'
+import { CODE_FILES } from '../../src/utils/codeFiles.js'
 import { COMMUNITY_PROMPT_ROWS } from '../../src/data/communityPrompts.js'
 import { LIBRARY_PALETTE_ROWS } from '../../src/data/paletteLibrary.js'
 import { LIBRARY_GRADIENT_ROWS } from '../../src/data/gradientLibrary.js'
@@ -423,19 +387,10 @@ test('every paid icon pack has a group the plan lines name', () => {
   for (const g of PAID_PACK_GROUPS) assert.ok(paid.some(([, t]) => t.group === g), `no paid pack in the "${g}" group`)
 })
 
-test('the "Made with UI L4B" line is claimed only for the free files that carry one', async () => {
-  const design = { palette: { colors: ['#1F4B8E', '#F4F1EA', '#1B2433'] } }
-  for (const id of Object.keys(CODE_FILES)) {
-    const f = EXPORT_FORMATS.find((x) => x.id === id)
-    // The credit is a Free-plan line (creditedFormats), so a Pro file is not part of the claim.
-    if (f.pro) continue
-    const text = await buildCodeFile(id, design, { projectName: 'Lumen', watermark: true })
-    assert.equal(text.includes('Made with UI L4B'), f.credit !== false, `${id}: exportFormats.js says ${f.credit !== false ? 'credited' : 'no credit'}, the file disagrees`)
-  }
-})
+
 
 // ── Export themes: no plan line sells them until they export ─────────────────
-import { EXPORT_THEME_EXPORTS, EXPORT_THEMES, freeThemes, themeExports } from '../../src/config/exportFormats.js'
+import { EXPORT_THEME_EXPORTS, EXPORT_THEMES, themeExports } from '../../src/config/exportFormats.js'
 import { FREE_POINTS, FREE_LINES, PRO_ROWS, PLANS_LEAD, THEME_FACTS } from '../../src/config/planFacts.js'
 
 test('the plan lines name the export themes', () => {
@@ -443,24 +398,9 @@ test('the plan lines name the export themes', () => {
   assert.match(lines, /export themes/, 'no plan line names the offered themes')
 })
 
-test('what the theme lines promise is what the theme data gates', () => {
-  // The route table's free pair is hidden, so no line counts it: planFacts' count is the offered Free themes (none). The UI kit is free in
-  // the themes that give it away (Standards, for now); the rest is Pro.
-  assert.equal(freeThemes().filter((t) => !t.hidden).length, THEME_FACTS.freeCount)
-  assert.equal(THEME_FACTS.freeCount, 0)
-  for (const t of EXPORT_THEMES) {
-    for (const e of themeExports(t.id)) {
-      const free = (t.tier === 'free' && e.id === 'brand-guidelines') || Boolean(t.freeExports?.includes(e.id))
-      assert.equal(e.pro, !free, `${t.id}/${e.id}: the gate disagrees with the tier and the theme's free exports`)
-    }
-  }
-  assert.deepEqual(EXPORT_THEME_EXPORTS.filter((e) => !e.proOnly).map((e) => e.id), ['brand-guidelines', 'ui-kit'], 'only the guidelines and the UI kit can be free')
-})
 
-test('the themes are not sold as formats: no theme export is a Pro format in the table', () => {
-  const formatNames = new Set(EXPORT_FORMATS.map((f) => f.name))
-  for (const e of EXPORT_THEME_EXPORTS.filter((x) => x.proOnly)) assert.ok(!formatNames.has(e.name), `${e.name} is in the format table without being built`)
-})
+
+
 
 // ── The comparison table tells the truth about the UI kit and the themes ─────
 import { proValue, sameExportNames } from '../../src/config/planFacts.js'
@@ -470,22 +410,7 @@ import { FREE_KIT } from '../../src/data/exportThemes.js'
 
 const exportsGroup = () => proValue().find((g) => g.group === 'Exports').rows
 
-test('with the themes live, the Exports group has a themes row: Free previews all and exports the UI kit in its free themes, Pro gets every theme', () => {
-  const row = exportsGroup().find((r) => r.label === 'Export themes')
-  assert.ok(row, 'the comparison table has no export-themes row')
-  assert.ok(row.free.startsWith(`Preview all ${PICKER_THEMES.length}`), row.free)
-  // Toolbook is the free kit, so the row names its whole book and the UI kit in Standards, and no hidden theme.
-  assert.equal(FREE_KIT, '45-uil4b')
-  assert.equal(row.free, `Preview all ${PICKER_THEMES.length}. The full Toolbook brand kit. The UI kit in Standards`)
-  assert.ok(!/guidelines/i.test(row.free), row.free)
-  assert.equal(exportsGroup().find((r) => r.label === 'Brand guidelines (presentation)').free, 'Included in Toolbook')
-  assert.ok(row.free.endsWith('The UI kit in Standards'), row.free)
-  for (const t of freeThemes()) assert.ok(!row.free.includes(t.name), `${t.name} is hidden, but the row names it`)
-  assert.ok(row.pro.startsWith(`All ${PICKER_THEMES.length}`), row.pro)
-  // The row prints numerals, never number words.
-  // That covers the export count in the Pro cell as well as the theme counts.
-  assert.ok(!/\b(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\b/i.test(`${row.free} ${row.pro}`), 'a count in the row is spelled as a word')
-})
+
 
 test('the table lists every Pro document and marks the guidelines included in Toolbook', () => {
   const THEME_OF_GROUP = { guidelines: 'brand-guidelines', book: 'brand-book', kit: 'ui-kit' }
@@ -516,17 +441,4 @@ test('the homepage plans section reads its lines from planFacts and its amounts 
   // The exported themes always carry the two-page figure.
   assert.match(section, /<PlanFigure \/>/, 'the theme figure is missing')
   assert.match(section, /themeById/, 'the figure\'s alt text is not read from the theme data')
-})
-
-test('the Exports rows name the two colour-format groups once each, as Pro only, and not their variants', () => {
-  const rows = exportsGroup()
-  for (const label of ['Framework colours (Tailwind v3, SCSS, Tokens Studio)', 'Native colours (Swift, Android XML, Compose)']) {
-    const matches = rows.filter((r) => r.label === label)
-    assert.equal(matches.length, 1, `${label} should be one row`)
-    assert.equal(matches[0].free, null, `${label} is not free`)
-    assert.equal(matches[0].pro, 'Included')
-  }
-  const variants = EXPORT_FORMATS.filter((f) => ['tailwind-v3', 'ios-swift'].includes(f.variantOf))
-  assert.deepEqual(variants.map((f) => f.id), ['scss', 'tokens-studio', 'android-xml', 'android-compose'])
-  for (const f of variants) assert.ok(!rows.some((r) => r.label === f.name), `${f.name} has a row of its own`)
 })

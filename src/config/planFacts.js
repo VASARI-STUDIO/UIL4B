@@ -129,11 +129,10 @@ const FREE_EXTRAS_LINE = FREE_EXTRAS.length
   : ''
 // ships with the export themes
 // The Pro-only exports of a theme, in the order the plan row names them.
-const PRO_THEME_DOCS = ['ui-kit', 'brand-book']
-  .map((id) => EXPORT_THEME_EXPORTS.find((e) => e.id === id))
+const PRO_THEME_DOCS = EXPORT_THEME_EXPORTS
 // ships with the export themes
 // The panel group each theme export is drawn from, so the plan rows follow the themes' gating.
-const THEME_EXPORT_GROUP = Object.freeze({ 'brand-guidelines': 'guidelines', 'brand-book': 'book', 'ui-kit': 'kit' })
+const THEME_EXPORT_GROUP = Object.freeze({ 'brand-guidelines': 'guidelines' })
 // The theme exports free in some theme: the Free pair's, and any a Pro theme gives away.
 const FREE_ANY_THEME_IDS = [...FREE_THEME_EXPORTS.map((e) => e.id), ...PRO_THEME_GIFTS.map((g) => g.e.id)]
 const FREE_THEME_GROUPS = FREE_ANY_THEME_IDS.map((id) => THEME_EXPORT_GROUP[id])
@@ -148,7 +147,7 @@ export const FREE_POINTS = Object.freeze([
   `All ${numberWord(TOOL_COUNT)} tools`,
   `${AI.free.daily} AI generations a day, ${AI.free.monthly} a month`,
   // A list of two or more takes the comma before "and"; one item reads "The UI kit in Standards and style guide exports in ...".
-  `${freeThemedLine()}${FREE_THEMED_PARTS.length > 1 ? ',' : ''} and style guide exports in ${STYLE_GUIDE_EXPORT_NAMES}`,
+  FREE_KIT_NAME ? `${freeThemedLine()} as PDF, PNG pages and a website` : 'Preview every brand kit',
   `${FREE_SAVE_LIMITS.projects} saved projects, with ${FREE_SAVE_LIMITS.customIcons} icons in each`,
 ])
 
@@ -301,7 +300,7 @@ const THEMES_ROW_SUB_PHONE = PRO_ADDS_ALL
   ? 'Each with every export it has.'
   : `${capitalise(numberWord(PRO_ADDED_THEMES.length))} more than Free, each with every export it has.`
 // ships with the export themes
-const DOCUMENTS_ROW_SUB = 'A UI kit with a code package and an example app, and an HTML brand book that works offline, with the brand kit of colour, type and icon files inside.'
+const DOCUMENTS_ROW_SUB = 'Your brand guidelines as PDF, PNG pages and an offline website in Toolbook, Foundry, Fieldwork and Daybook.'
 
 // A row's id names its slot, not its words: 'export-themes' and 'export-documents'
 // hold the theme rows.
@@ -356,7 +355,7 @@ export const PRO_ROWS_PHONE = proRows({ phone: true })
 export const PRO_PHONE_COLLAPSED_ROWS = 4
 
 /** The line under the plans heading. */
-export const plansLead = () => `Every tool and the style guides stay free, with no time limit. Pro is the full studio: all ${numberWord(THEME_COUNT)} export themes, the ${joinAnd(PRO_THEME_DOCS.map((e) => e.short))}, white-label exports, ${Number.isInteger(AI_MULTIPLE) ? `${numberWord(AI_MULTIPLE)} times the` : 'more'} AI and ${PROMPT_LIBRARY_OPEN ? 'the whole library' : 'every palette and gradient'}.`
+export const plansLead = () => `Every tool keeps its own downloads, with no time limit. Pro is the full studio: all ${numberWord(THEME_COUNT)} export themes, the ${joinAnd(PRO_THEME_DOCS.map((e) => e.short))}, white-label exports, ${Number.isInteger(AI_MULTIPLE) ? `${numberWord(AI_MULTIPLE)} times the` : 'more'} AI and ${PROMPT_LIBRARY_OPEN ? 'the whole library' : 'every palette and gradient'}.`
 export const PLANS_LEAD = plansLead()
 
 // ships with the export themes

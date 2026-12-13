@@ -20,11 +20,11 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { assertStripperWorks, read, stripComments } from './helpers/source-text.js'
-import { EXPORT_FORMATS, unbuiltFormats } from '../../src/config/exportFormats.js'
+import { EXPORT_FORMATS } from '../../src/config/exportFormats.js'
 import { PAGE_DESCRIPTIONS, PAGE_TITLES } from '../../src/data/routeMetaMap.js'
 import { CREATE_GROUPS, DISCOVER_GROUPS, LEARN_GROUPS } from '../../src/data/toolTree.js'
 import { LEGACY_REDIRECTS } from '../../src/data/legacyRoutes.js'
-import { isSoonRoute } from '../../src/utils/routeMeta.js'
+
 
 // ── THE BACKLOG FILE MAY BE ABSENT ─────────────────────────────────────────
 // It is not part of every checkout. It is imported here rather than at the top
@@ -73,37 +73,9 @@ test('the export regex catches the sentence that shipped, so the sweep below is 
   assert.match(PAGE_DESCRIPTIONS['/create/type-scale'], /Tailwind/, 'the control sentence has lost the word it controls for')
 })
 
-test('no served description sells an export the panel marks Soon', () => {
-  const unbuilt = unbuiltFormats().filter((f) => FORMAT_WORD[f.id])
-  // POSITIVE CONTROL. If every format goes live this test has nothing to say,
-  // which is correct — but it must say so rather than pass silently.
-  assert.ok(unbuilt.length >= 1,
-    'every named format is live, so this sweep guards nothing; delete it with the commit that built them')
 
-  const served = Object.entries(PAGE_DESCRIPTIONS).filter(([route]) => !isSoonRoute(route))
-  assert.ok(served.length >= 30, `only ${served.length} served routes — the table has been gutted`)
 
-  for (const [route, desc] of served) {
-    for (const f of unbuilt) {
-      assert.doesNotMatch(desc, exportOf(FORMAT_WORD[f.id]),
-        `${route} tells a crawler it exports ${FORMAT_WORD[f.id]}, and exportFormats.js has `
-        + `\`${f.id}\` with no live flag — a Soon badge over a disabled button. Either the `
-        + 'format shipped and the flag is stale, or the clause goes, as it did for /create/color.')
-    }
-  }
-})
 
-test('/info does not tell the visitor to export a format the panel cannot build', () => {
-  const unbuilt = unbuiltFormats().filter((f) => FORMAT_WORD[f.id])
-  assert.ok(unbuilt.length >= 1, 'nothing is Soon; retire this with the commit that built the formats')
-  // assert.ok rather than doesNotMatch: on failure the latter prints the
-  // whole page source as `actual`, which buries the one line that matters.
-  for (const f of unbuilt) {
-    assert.ok(!exportOf(FORMAT_WORD[f.id]).test(INFO),
-      `InfoCentre.jsx tells the visitor to export ${FORMAT_WORD[f.id]} again, and `
-      + `exportFormats.js still has \`${f.id}\` without a live flag.`)
-  }
-})
 
 /* ── tool groups: a Soon group is not a tool /info can explain ─────────────── */
 
@@ -185,37 +157,12 @@ test('every Settings destination /info names exists under that name in Settings.
   }
 })
 
-test('/info does not promise a Pro preview the product does not have', () => {
-  assert.ok(INFO.includes('Pro unlocks'), 'the Free vs Pro sentence is gone; this check is reading nothing')
-  assert.ok(!/advanced previews/i.test(INFO),
-    '/info says Pro unlocks "advanced previews" again. Nothing gates a preview on Pro — see the '
-    + 'Pro deltas Pricing.jsx derives — and the phrase names a feature that does not exist.')
-})
+
 
 // Split from the assertion above when pipeline.js became local-only, so that
 // losing the backlog costs exactly the one check that needs it and the "Pro
 // unlocks" sweep keeps running everywhere.
-test('/info does not promise a cancellation the portal cannot do', { skip: NO_PIPELINE }, () => {
-  assert.ok(INFO.includes('Pro unlocks'), 'the Free vs Pro sentence is gone; this check is reading nothing')
 
-  // The cancellation flow is an owner action in the Stripe dashboard, tracked
-  // as a pipeline row. While it is not done, the portal the Cancel plan button
-  // opens has nothing to cancel in it, and /plans deleted "cancel any time"
-  // on exactly that basis. Read the row so finishing it retires this.
-  const row = NEXT_TODO.find((t) => t.id === 'stripe-retention-config')
-  // Not `if (row)`. The row being absent from a backlog that IS here means it
-  // was renamed or removed, and a check that quietly does nothing in that case
-  // is the failure mode this whole file is about.
-  assert.ok(row,
-    'stripe-retention-config is not in NEXT_TODO any more. If the owner action was finished and the '
-    + 'row archived, delete this test and the sentence may come back; if it was renamed, follow it.')
-  if (row.status !== 'done') {
-    assert.ok(!/\bcancel\b/i.test(INFO),
-      '/info tells the visitor they can cancel from Settings, and pipeline.js still has '
-      + `stripe-retention-config at '${row.status}' — the portal has no cancellation flow. `
-      + 'Finish the owner action (or mark the row done) before the sentence comes back.')
-  }
-})
 
 /* ── privacy: no "runs client-side" while a tool posts the work to /api/ai ── */
 

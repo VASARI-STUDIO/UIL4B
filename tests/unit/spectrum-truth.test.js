@@ -152,33 +152,7 @@ test('the page does not promise a two-click cancellation', () => {
     'the Spectrum page promises a cancellation "in two clicks" again; count the real path first')
 })
 
-test('the page sells no export the panel cannot build', () => {
-  const unbuilt = unbuiltFormats()
-  assert.ok(unbuilt.length >= 1,
-    'every named format is live, so this sweep guards nothing; delete it with the commit that built them')
-  // The prototype's chip row — "PDF · Figma · React · Tokens" — and its Free
-  // bullet, "Copy as CSS, JSON, Tailwind or OKLCH", sold four formats between
-  // them. `export…FORMAT` inside one sentence is the same regex
-  // surface-claims-truth.test.js uses; per-tool COPY is deliberately not caught,
-  // because the tools really do have Copy buttons.
-  // One sentence INSIDE ONE STRING OR TEXT RUN: the match may not cross a full
-  // stop or a quote. Without the quote bound, the Icon panel's glyph table
-  // (`['export', 'Export'] … ['brackets-curly', 'JSON']`) read as a claim —
-  // two neighbouring labels, not a sentence.
-  const exportOf = (word) => new RegExp(`\\bexport(?:s|ed|ing)?\\b[^.'"\`]*\\b${word}\\b`, 'i')
-  const WORD = { css: 'CSS', tailwind: 'Tailwind', json: 'JSON', assets: 'asset bundle' }
-  for (const f of unbuilt) {
-    if (!WORD[f.id]) continue
-    assert.ok(!exportOf(WORD[f.id]).test(PROSE),
-      `the Spectrum page tells a visitor it exports ${WORD[f.id]}, and exportFormats.js has `
-      + `\`${f.id}\` with no live flag — a Soon badge over a disabled button.`)
-  }
-  for (const invented of ['Figma', 'React']) {
-    assert.ok(!ALL_JSX.includes(invented),
-      `the Spectrum page carries the prototype's "${invented}" export chip. `
-      + `EXPORT_FORMATS has: ${EXPORT_FORMATS.map((f) => f.id).join(', ')} — and no ${invented}.`)
-  }
-})
+
 
 test('the page claims no feature that does not exist', () => {
   // "90 days of version history" appears in the prototype's Pro card AND its

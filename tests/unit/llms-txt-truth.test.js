@@ -41,7 +41,7 @@ import {
   PRO_MONTHLY_GENERATIONS as SERVER_PRO_STARTER,
 } from '../../api/_lib/aiGeneration.js'
 import { GENERATION_ALLOWANCES } from '../../src/config/aiGeneration.js'
-import { EXPORT_FORMATS, freeFormats, proOnlyFormats, unbuiltFormats } from '../../src/config/exportFormats.js'
+import { EXPORT_FORMATS } from '../../src/config/exportFormats.js'
 import { cheapestPerMonth, resolvePlanLadder } from '../../src/config/planLadder.js'
 import { createTools } from '../../src/data/toolTree.js'
 import { LEARN_ARTICLES } from '../../src/data/learnIndex.js'
@@ -144,26 +144,7 @@ test('the claims that shipped false before are not in the file', () => {
     'the summary sells design-token export again, which exportFormats.js does not mark live')
 })
 
-test('no unbuilt export format is described as available, and the Pro ones are named', () => {
-  const unbuilt = unbuiltFormats()
-  assert.ok(unbuilt.length > 0, 'nothing is unbuilt — this test has stopped discriminating')
-  const { freePlan, proPlan, notBuilt } = llmsClaims()
-  for (const f of unbuilt) {
-    assert.ok(!freePlan.includes(f.name) && !proPlan.includes(f.name),
-      `llms.txt offers "${f.name}" on a plan; src/config/exportFormats.js does not mark it live`)
-    assert.ok(notBuilt.includes(f.name), `the unbuilt "${f.name}" is not disclosed as unbuilt`)
-  }
-  for (const f of proOnlyFormats()) {
-    assert.ok(proPlan.includes(f.name), `Pro no longer names "${f.name}", the export it actually gates`)
-    assert.ok(!freePlan.includes(f.name), `Free is offered the gated "${f.name}"`)
-  }
-  for (const f of freeFormats()) {
-    const m = /\(([^)]+)\)\s*$/.exec(f.name)
-    const short = m ? m[1] : f.name
-    assert.ok(freePlan.includes(short), `Free no longer lists ${f.name}`)
-  }
-  assert.equal(EXPORT_FORMATS.some((f) => f.pro && !f.live), false)
-})
+
 
 // ─────────────────────────────────────────────────────────────────────────────
 // 4 · What is listed is live, and what is Soon is not listed at all

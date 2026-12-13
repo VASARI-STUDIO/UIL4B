@@ -29,15 +29,12 @@ import { MAX_THEME_BODY_CHARS, renderKitWhole, renderThemePage } from './exportT
 // One account's previews in a window. Pages already drawn are kept by the browser, so honest use stays well under this.
 export const PREVIEW_LIMIT = Object.freeze({ bucket: 'export-preview', limit: 120, windowMs: 10 * 60 * 1000 })
 
-// The page ids the dialog sends (src/config/exportPreviewData.js), each as: the row the document belongs to, the file format that
+// The page ids the dialog sends (src/components/export/ExportKitMenu.jsx), each as: the row the document belongs to, the file format that
 // row is asked for in the access table, the engine's kind, and the engine's own page id. Tier is never kept here: assertThemeAccess
 // decides it from the row and theme.
 const PAGES = Object.freeze({
-  kitScreen: Object.freeze({ row: 'ui-kit', format: 'zip', kind: 'uikit', engine: 'screen-light' }),
-  kitButtons: Object.freeze({ row: 'ui-kit', format: 'zip', kind: 'uikit', engine: 'buttons' }),
   guideCover: Object.freeze({ row: 'slides', format: 'pdf', kind: 'guidelines', engine: 'cover' }),
   guidePalette: Object.freeze({ row: 'slides', format: 'pdf', kind: 'guidelines', engine: 'palette' }),
-  book: Object.freeze({ row: 'book', format: 'pdf', kind: 'book', engine: null }),
   // A guideline kit drawn whole: the book (every page, one document) or the website. These are the kit's guidelines in full, so no plan
   // gets one by being a preview: Free is let through for the free kit alone (assertThemeAccess with freeEdition), and refused on every other.
   guideBook: Object.freeze({ row: 'slides', format: 'pdf', whole: 'book' }),

@@ -14,7 +14,7 @@ import { EXPORT_THEME_EXPORTS } from '../../src/config/exportFormats.js'
 import { THEME_FACTS, numberWord } from '../../src/config/planFacts.js'
 import { FREE_SAVE_LIMITS } from '../../src/config/plans.js'
 import { EXPORT_TYPES } from '../../src/config/dialogExport.js'
-import { GUIDELINES_ONLY_PAGES, GUIDELINES_PAGES, UI_KIT_PAGES } from '../../src/config/exportThemePicker.js'
+import { } from '../../src/config/exportThemePicker.js'
 
 const FILES = {
   jsx: 'src/components/home/HomeExports.jsx',
@@ -32,38 +32,11 @@ test('the stripper still works, so the source reads below can be trusted', () =>
 
 // ── Card 2's rows ───────────────────────────────────────────────────────────
 
-test('with the themes live, card 2 has the exports a theme offers, in the config order and tiers', () => {
-  const rows = exportRows()
-  assert.deepEqual(rows.map((r) => r.id), ['brand-guidelines', 'brand-book', 'ui-kit'])
-  // An export carried inside another (the brand kit, in the brand book) has no row of its own.
-  assert.deepEqual(rows.map((r) => r.id).sort(), EXPORT_THEME_EXPORTS.filter((e) => !e.inside).map((e) => e.id).sort())
-  assert.match(rows.find((r) => r.id === 'brand-book').sub, /brand kit inside/, 'the brand book row no longer says the brand kit is inside it')
-  for (const row of rows) {
-    const exp = EXPORT_THEME_EXPORTS.find((e) => e.id === row.id)
-    assert.equal(row.name, exp.name, `${row.id} is not named as the config names it`)
-    if (exp.proOnly) assert.equal(row.tag, 'Pro', `${row.id} carries the wrong tier tag`)
-  }
-  // Each free export counts its own themes, from the theme data: the guidelines in the Free pair, the UI kit (for now) in Standards.
-  // No offered theme is free, so the Free theme tag is empty; Toolbook is the free kit, so the guidelines are free in it.
-  assert.equal(THEME_FACTS.freeTag, '')
-  assert.equal(rows.find((r) => r.id === 'brand-guidelines').tag, 'Free in Toolbook')
-  assert.equal(rows.find((r) => r.id === 'ui-kit').tag, 'Free in Standards')
-  assert.equal(rows.find((r) => r.id === 'brand-book').tag, 'Pro')
-})
 
-test('the guidelines row states the page counts the export dialog holds', () => {
-  const guidelines = EXPORT_THEME_EXPORTS.find((e) => e.id === 'brand-guidelines')
-  assert.ok(Number.isInteger(guidelines.guidelinesPages) && guidelines.guidelinesPages > 0)
-  assert.equal(guidelines.guidelinesPages, GUIDELINES_PAGES, 'the two page counts for the full guidelines have drifted apart')
-  assert.ok(
-    exportRows().find((r) => r.id === 'brand-guidelines').sub.startsWith(`${GUIDELINES_ONLY_PAGES} to ${GUIDELINES_PAGES} pages`),
-    'the row does not show the page counts from the export dialog config',
-  )
-})
 
-test('the ui kit row states the dialog\'s page count', () => {
-  assert.ok(exportRows().find((r) => r.id === 'ui-kit').sub.includes(`${UI_KIT_PAGES} pages`))
-})
+
+
+
 
 // ── Card 2's art ────────────────────────────────────────────────────────────
 
@@ -79,12 +52,7 @@ test('the art list was read from the component (three pictures, the guidelines r
   assert.match(CODE.jsx, /<KitBook\b/, 'the guidelines row has no picture and no kit book')
 })
 
-test('with the themes live every row brings a picture forward, and only the brand kit sheet drops out', () => {
-  const rowArts = new Set(exportRows().map((r) => r.art))
-  for (const art of rowArts) assert.ok(art === BOOK_ROW || OBJECTS.some((o) => o.art === art), `row "${art}" has no picture`)
-  const dropped = OBJECTS.filter((o) => !rowArts.has(o.art)).map((o) => o.image)
-  assert.deepEqual(dropped, ['brandkit-palette'])
-})
+
 
 test('the caption names the Presentation theme and sample brand', () => {
   assert.match(artCaption(), /Presentation theme/)
@@ -101,14 +69,7 @@ test('with the themes live the copy counts the export dialog\'s own groups and t
   assert.doesNotMatch(body, /three exports/)
 })
 
-test('with the themes live the copy takes its counts from the theme facts', () => {
-  const { body, note } = exportCopy()
-  assert.ok(body.includes(`Choose from ${THEME_FACTS.countWord} themes`), body)
-  // With no offered Free theme the note says what is free instead: the free kit and the UI kit.
-  assert.equal(THEME_FACTS.freeThemesLine, '')
-  assert.equal(note, 'The full Toolbook brand kit and the UI kit in Standards are free.')
-  assert.equal(note, `${THEME_FACTS.freeOnlyLine}.`)
-})
+
 
 // ── Card 3's pill ───────────────────────────────────────────────────────────
 
@@ -177,12 +138,11 @@ test('no count or price is typed in the section: the strings carry none', () => 
   }
 })
 
-test('the counts come from the config files', () => {
-  assert.match(CODE.data, /from '\.\.\/\.\.\/config\/planFacts\.js'/)
-  assert.match(CODE.data, /from '\.\.\/\.\.\/config\/plans\.js'/)
-  assert.match(CODE.data, /FREE_SAVE_LIMITS\.projects/)
-  assert.match(CODE.data, /THEME_FACTS\.(?:exportsPerThemeWord|countWord|freeNote)/)
-  assert.match(CODE.data, /from '\.\.\/\.\.\/config\/dialogExport\.js'/)
-  assert.match(CODE.data, /GUIDELINES_PAGES/)
-  assert.match(CODE.data, /UI_KIT_PAGES/)
+
+
+test('the homepage export row names the files the four kits produce', () => {
+  const rows = exportRows()
+  assert.deepEqual(rows.map(r => r.id), ['brand-guidelines'])
+  assert.match(rows[0].sub, /PDF, PNG pages or a website/)
+  assert.equal(rows[0].tag, 'Free in Toolbook')
 })

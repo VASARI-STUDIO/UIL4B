@@ -138,6 +138,9 @@ const LIMITS_FILE = 'src/utils/communityLimits.js'
 const LIMITS_OFF = 'export const COMMUNITY_LIMITS_ENABLED = false'
 const LIMITS_ON = 'export const COMMUNITY_LIMITS_ENABLED = true'
 const VOTES_PATCH = 'docs/design/tool-votes-rules.patch'
+const VOTES_FILE = 'src/data/toolVotes.js'
+const VOTES_OFF = 'export const TOOL_VOTES_ENABLED = false'
+const VOTES_ON = 'export const TOOL_VOTES_ENABLED = true'
 
 /**
  * The feedback bounds are NOT a `.patch` file: they were written as anchored
@@ -407,13 +410,13 @@ export const GATED_PATCHES = [
   {
     id: 'tool-votes',
     title: 'Roadmap voting',
-    source: 'docs/design/tool-votes-rules.patch',
+    source: 'docs/design/tool-votes-rules.patch + src/data/toolVotes.js',
     grants:
       'a signed-in account can vote once for each tool that is still being built and take that '
       + 'vote back, and the public count moves by exactly one, only together with that '
       + 'account\'s own vote; nobody can set or delete a count, and only your admin sign-in '
       + 'can close voting on a tool',
-    files: ['firestore.rules'],
+    files: ['firestore.rules', VOTES_FILE],
     parts: [
       {
         name: 'the rule',
@@ -421,6 +424,18 @@ export const GATED_PATCHES = [
         detect: (text) => /match \/toolVotes\/\{toolId\}/.test(lf(text)),
         apply: async (ctx) => { await gitApplyInto(abs(VOTES_PATCH), ctx) },
         check: async (ctx) => { await gitApplyInto(abs(VOTES_PATCH), ctx, { check: true }) },
+      },
+      {
+        // The roadmap page is left out of the site while this is false: every
+        // vote it took would be refused by the old rules.
+        name: 'the client flag',
+        file: VOTES_FILE,
+        detect: (text) => lf(text).includes(VOTES_ON),
+        apply: async (ctx) => {
+          const text = await ctx.read(VOTES_FILE)
+          if (!lf(text).includes(VOTES_OFF)) throw new Error(`${VOTES_OFF} is no longer in ${VOTES_FILE}`)
+          await ctx.write(VOTES_FILE, lf(text).replace(VOTES_OFF, VOTES_ON))
+        },
       },
     ],
   },
