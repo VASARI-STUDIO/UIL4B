@@ -93,6 +93,9 @@ const measure = (els, selector) => els
         corner(cs.borderTopLeftRadius), corner(cs.borderTopRightRadius),
         corner(cs.borderBottomRightRadius), corner(cs.borderBottomLeftRadius),
       ),
+      // A library toolbar flush under a masthead (.dgh-hero bottom = its top) is the bottom half of one band: square top, 16px bottom corners.
+      underMasthead: [...document.querySelectorAll('.dgh-hero')].some((h) => Math.abs(h.getBoundingClientRect().bottom - r.top) <= 1),
+      corners: [cs.borderTopLeftRadius, cs.borderTopRightRadius, cs.borderBottomRightRadius, cs.borderBottomLeftRadius].map(parseFloat),
       height: Math.round(r.height * 10) / 10,
       width: Math.round(r.width * 10) / 10,
       inToolbar: !!el.closest('[data-tool-toolbar]'),
@@ -134,7 +137,10 @@ for (const width of [1440, 390]) {
           // One carve-out: a library toolbar that has wrapped onto a second row steps down to a 26px pill-ended box.
           const plate = route === PLATE_ROUTE && selector === '.lbry-search'
           const need = plate ? PLATE_RADIUS : selector === WRAPS && f.height > 80 ? WRAPPED_RADIUS : f.height / 2
-          if (f.radius + 0.5 < need || (plate && f.radius - 0.5 > need)) off.push(`${route} ${selector}: radius ${f.radius}px on a ${f.height}px box (needs ${need}px)`)
+          if (selector === WRAPS && f.underMasthead) {
+            // Joined to the masthead: exactly 0 / 0 / 16 / 16, never a pill (a pill here would leave notches at the seam).
+            if (f.corners.join() !== '0,0,16,16') off.push(`${route} ${selector}: corners ${f.corners.join('/')} under a masthead (needs 0/0/16/16)`)
+          } else if (f.radius + 0.5 < need || (plate && f.radius - 0.5 > need)) off.push(`${route} ${selector}: radius ${f.radius}px on a ${f.height}px box (needs ${need}px)`)
           if (plate) { searchHeights.set(`${route} ${selector}`, f.height); continue }
           if (selector === '.lbry-search' && f.inV3Tray) { trayHeights.set(`${route} ${selector}`, f.height); trayBorders.add(f.border); continue }
           if (SEARCH.has(selector)) searchBorders.add(f.border)

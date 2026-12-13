@@ -535,7 +535,12 @@ test('the pages build the closing lines and the walls from the helper, with no s
 test('the gallery heading shows the full total beside what is shown, never a bare partial count', () => {
   for (const name of ['palettes', 'gradients']) {
     const src = stripComments(read(PAGES[name]))
-    assert.ok(/<DiscoverResultHead[\s\S]*?total=\{/.test(src), `${name}'s heading does not pass the library total`)
+    // The heading's count is the matching total (counts.T) whenever the locked rows are known. counts.S, the rows
+    // shown, is allowed only as the fallback while they are unknown, so a signed-in count never reads "4 shown".
+    const head = /<DiscoverResultHead[\s\S]*?\bcount=\{([^\n]*)\}\s*\n/.exec(src)
+    assert.ok(head, `${name}'s heading does not pass a count`)
+    assert.ok(/\?\s*counts\.S\s*:\s*counts\.T\s*\)\s*$/.test(head[1].trim()) && /lockedUnknown/.test(head[1]),
+      `${name}'s heading does not pass the library total: its count must be counts.T unless the locked rows are unknown (got ${head[1]})`)
   }
   const head = stripComments(read('src/components/discover/DiscoverResultHead.jsx'))
   assert.ok(/\$\{total\}[\s\S]*?· \$\{count\} shown/.test(head), 'the head must read "<total> <noun> · <count> shown"')

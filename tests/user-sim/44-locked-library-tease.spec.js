@@ -196,7 +196,9 @@ test.describe('a locked library row hands nothing over — signed out', () => {
     // line is the honesty check: a page showing only the cap may not claim the size
     // of the whole library, in the masthead or anywhere in it.
     await expect(page.locator(OPEN)).toHaveCount(GALLERY_TIER_LIMITS.anonymous)
-    await expect(page.locator('.drh-head p')).toHaveText(`${LIBRARY_PALETTES.length} palettes · ${GALLERY_TIER_LIMITS.anonymous} shown`)
+    // The head is count only now ("101 palettes"); the gate beneath the grid states how many this rung sees.
+    await expect(page.locator('.drh-head p')).toHaveText(`${LIBRARY_PALETTES.length} palettes`)
+    await expect(page.locator('.geg[data-gate="anon"] .geg-p')).toContainText(`You're seeing ${GALLERY_TIER_LIMITS.anonymous} of the ${LIBRARY_PALETTES.length} palettes`)
     await expect(page.locator('.dgh-hero')).not.toContainText(String(LIBRARY_PALETTES.length))
     await expect(page.locator('.dgh-hero')).not.toContainText(/\d+\s+palettes/i)
   })
@@ -323,7 +325,9 @@ test.describe('a locked library row hands nothing over — signed in, free', () 
 
   test('the free rung shows its capped palettes and says so', async ({ page }) => {
     await expect(page.locator(OPEN)).toHaveCount(GALLERY_TIER_LIMITS.free)
-    await expect(page.locator('.drh-head p')).toHaveText(`${LIBRARY_PALETTES.length} palettes · ${GALLERY_TIER_LIMITS.free} shown`)
+    // The head is count only now; the free gate beneath the grid states how many this rung sees.
+    await expect(page.locator('.drh-head p')).toHaveText(`${LIBRARY_PALETTES.length} palettes`)
+    await expect(page.locator('.geg[data-gate="free"] .geg-p')).toContainText(`${GALLERY_TIER_LIMITS.free} of the ${LIBRARY_PALETTES.length} palettes`)
     // The masthead is held to the same honesty: only the cap shown, so no library total.
     await expect(page.locator('.dgh-hero')).not.toContainText(String(LIBRARY_PALETTES.length))
     await expect(page.locator('.dgh-hero')).not.toContainText(/\d+\s+palettes/i)
