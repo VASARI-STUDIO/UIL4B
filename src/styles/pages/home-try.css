@@ -1,5 +1,5 @@
-/* Try the tools (#try). From 1200px the names column is pinned and four tools
-   scroll past on the right; under 1200 the names are a sticky row over four
+/* Try the tools (#try). From 1024px the names column is pinned and four tools
+   scroll past on the right; under 1024 the names are a sticky row over four
    chapters. Every tool sits in a fixed 600px frame so nothing shifts as it loads.
    Surfaces: ground #060607, frame #0F1012, controls ink .06, selected ink .14. */
 
@@ -69,7 +69,6 @@
 
 .ht-left { display: contents; }
 .ht-it { display: contents; }
-.ht-acc { display: none; }
 .ht-names {
   position: sticky; top: 0; z-index: 2;
   display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -91,13 +90,9 @@
   .ht .ht-n:hover { color: rgba(var(--ink), .86); }
   .ht .ht-n[aria-current="true"]:hover { color: #EFEEEA; }
 }
-/* The quiet progress line: it lies along the row's hairline and fills with the
-   scroll from the first tool to the last (--p, 0 to 1, set by the script). */
-.ht-prog {
-  position: absolute; left: 0; right: 0; bottom: -1px; height: 1px; background: rgba(var(--ink), .4); pointer-events: none;
-  transform-origin: 0 50%; transform: scaleX(var(--p, 0));
-}
-.ht-count { display: none; }
+/* Phone and tablet: the description sits in each chapter, so the slot and its count stay out of the way. */
+.ht-slot, .ht-count { display: none; }
+.ht-h3 { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 /* The marker slides under the active name (one quarter of the row each). */
 .ht-mark {
   position: absolute; left: 0; bottom: -1px; width: 25%; height: 2px; background: #EFEEEA; pointer-events: none;
@@ -114,34 +109,35 @@
 .ht-fr::after { content: ""; position: absolute; inset: 0; border: 1px solid var(--hair); border-top-color: rgba(var(--ink), .14); border-radius: 16px; pointer-events: none; z-index: 1; }
 @media (max-width: 767px) { .ht-fr { padding: 16px; } }
 
-@media (min-width: 1200px) {
+@media (min-width: 1024px) {
   .ht-split { display: grid; grid-template-columns: minmax(0, 1fr) 50%; column-gap: 64px; }
-  .ht-stages { --gap: 240px; grid-column: 2; grid-row: 1; max-width: none; }
+  .ht-stages { --gap: 96px; grid-column: 2; grid-row: 1; max-width: none; }
   .ht-stage { scroll-margin-top: 0; }
-  /* The name and description are read by assistive tech but drawn in the pinned column. */
-  .ht-h3, .ht-d { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-  .ht-left { display: block; grid-column: 1; grid-row: 1; position: sticky; top: max(8px, calc(50vh - 300px)); height: 600px; align-self: start; }
-  .ht-names { position: relative; top: auto; z-index: auto; display: block; height: 100%; max-width: none; margin: 0; background: none; border: 0; }
-  /* A name is a fixed 72px row. The names after the open one move down by the open
-     description's height (--open-h), by transform, so nothing in the column reflows. */
-  .ht-it { position: relative; display: block; height: 72px; transform: translateY(0); transition: transform 280ms var(--ease); }
-  .ht-it[data-after="true"] { transform: translateY(var(--open-h, 0px)); }
-  /* The line runs under the names as a vertical rule instead of along a row. */
-  .ht-prog { left: 0; right: auto; top: 0; bottom: 0; width: 1px; height: auto; transform-origin: 50% 0; transform: scaleY(var(--p, 0)); }
+  /* The description is read from the stage and drawn in the slot under the names. */
+  .ht-d { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .ht-left { display: block; grid-column: 1; grid-row: 1; position: sticky; top: calc(var(--nav-h, 64px) + var(--s-5)); height: 600px; align-self: start; }
+  .ht-names { position: relative; top: auto; z-index: auto; display: block; height: auto; max-width: none; margin: 0; background: none; border: 0; }
+  /* A name is a fixed row and never moves; the one marker is the active name in full ink, the others dimmed. */
+  .ht-it { position: relative; display: block; height: 56px; }
+  .ht .ht-n {
+    position: relative; height: 56px; padding: 0 0 0 28px; font-size: 40px; font-weight: 600;
+    line-height: 1.1; letter-spacing: -.035em; text-align: left; color: rgba(var(--ink), .56);
+  }
+  .ht-mark { display: none; }
+  /* One fixed slot under the names holds the four descriptions in one cell; the open one crossfades in (opacity only). */
+  .ht-slot { display: grid; position: relative; height: 176px; margin-top: 24px; padding: 0 0 28px 28px; pointer-events: none; }
+  .ht-slot .ht-info { grid-area: 1 / 1; opacity: 0; transition: opacity 200ms var(--ease); }
+  .ht-slot .ht-info[data-on="true"] { opacity: 1; }
   .ht-count {
     display: block; position: absolute; left: 28px; bottom: 0; font-size: 13px; line-height: 16px; font-weight: 500;
     font-variant-numeric: tabular-nums; letter-spacing: .02em; color: rgba(var(--ink), .56);
   }
-  .ht .ht-n {
-    position: relative; height: 72px; padding: 0 0 0 28px; font-size: 48px; font-weight: 600;
-    line-height: 1.1; letter-spacing: -.035em; text-align: left; color: rgba(var(--ink), .56);
-  }
-  .ht-mark { display: none; }
-  /* The active tool's description is drawn under its name and crossfades with the
-     last one: the old fades out first, the new rises into place a beat later. */
-  .ht-acc { display: block; position: absolute; left: 0; right: 0; top: 72px; padding-left: 28px; pointer-events: none; }
-  .ht-acc .ht-info { padding: 0 0 24px; opacity: 0; transform: translateY(6px); transition: opacity 100ms ease-out, transform 100ms ease-out; }
-  .ht-it[data-on="true"] .ht-acc .ht-info { opacity: 1; transform: translateY(0); transition: opacity 200ms var(--ease) 80ms, transform 240ms var(--ease) 80ms; }
+}
+@media (min-width: 1200px) {
+  .ht-stages { --gap: 96px; }
+  .ht-it { height: 64px; }
+  .ht .ht-n { height: 64px; font-size: 48px; }
+  .ht-slot { height: 160px; }
 }
 
 /* ── controls ─────────────────────────────────────────────────────────────── */
@@ -493,21 +489,6 @@
 
 /* ── the exit row ─────────────────────────────────────────────────────────── */
 
-.ht-exit { margin-top: 96px; padding-top: 32px; border-top: 1px solid var(--hair); display: flex; align-items: center; justify-content: space-between; gap: 24px; }
-.ht-exit-t { margin: 0; font-size: 24px; line-height: 1.3; color: rgba(var(--ink), .9); }
-.ht-exit-go {
-  display: inline-flex; align-items: center; justify-content: center; flex: none; height: 48px; padding: 0 24px;
-  border-radius: var(--btn-radius); background: #EFEEEA; font-size: 16px; font-weight: 500; color: #0B0B0C; text-decoration: none; white-space: nowrap;
-  transition: background-color 150ms var(--ease), transform 120ms var(--ease);
-}
-.ht-exit-go:active { transform: scale(.97); }
-@media (hover: hover) { .ht-exit-go:hover { background: #DEDDD8; } }
-@media (max-width: 767px) {
-  .ht-exit { display: block; margin-top: 56px; padding-top: 24px; }
-  .ht-exit-t { font-size: 16px; line-height: 1.5; }
-  .ht-exit-go { display: flex; width: 100%; margin-top: 12px; }
-}
-
 /* ── narrow containers: the icon pane stacks ──────────────────────────────── */
 
 /* The fixed 184px preview column leaves a phone no room for the grid, so below 480px the
@@ -593,9 +574,7 @@
 
 html[data-reduced-motion="true"] .ht-n,
 html[data-reduced-motion="true"] .ht-mark,
-html[data-reduced-motion="true"] .ht-acc,
-html[data-reduced-motion="true"] .ht-acc .ht-info,
-html[data-reduced-motion="true"] .ht-it[data-on="true"] .ht-acc .ht-info { transition: none; }
+html[data-reduced-motion="true"] .ht-slot .ht-info { transition: none; }
 html[data-reduced-motion="true"] .ht :is(.ht-btn, .ht-go, .ht-seg button, .ht-tabs button):not(:disabled):active { transform: none; }
 html[data-reduced-motion="true"] .ht-btn,
 html[data-reduced-motion="true"] .ht-seg button,
@@ -608,17 +587,13 @@ html[data-reduced-motion="true"] .ht-step button,
 html[data-reduced-motion="true"] .ht-fn-pick { transition: none; }
 html[data-reduced-motion="true"] .ht-step button:not(:disabled):active,
 html[data-reduced-motion="true"] .ht-fn-pick:active { transform: none; }
-html[data-reduced-motion="true"] .ht-exit-go { transition: none; }
-html[data-reduced-motion="true"] .ht-exit-go:active { transform: none; }
 html[data-reduced-motion="true"] .ht-lk,
 html[data-reduced-motion="true"] .ht-pal-swap > span { transition: none; }
 html[data-reduced-motion="true"] .ht-lock:active .ht-lk { transform: none; }
 @media (prefers-reduced-motion: reduce) {
   html:not([data-reduced-motion="false"]) .ht-n,
   html:not([data-reduced-motion="false"]) .ht-mark,
-  html:not([data-reduced-motion="false"]) .ht-acc,
-  html:not([data-reduced-motion="false"]) .ht-acc .ht-info,
-  html:not([data-reduced-motion="false"]) .ht-it[data-on="true"] .ht-acc .ht-info { transition: none; }
+  html:not([data-reduced-motion="false"]) .ht-slot .ht-info { transition: none; }
   html:not([data-reduced-motion="false"]) .ht :is(.ht-btn, .ht-go, .ht-seg button, .ht-tabs button):not(:disabled):active { transform: none; }
   html:not([data-reduced-motion="false"]) .ht-btn,
   html:not([data-reduced-motion="false"]) .ht-seg button,
@@ -631,31 +606,11 @@ html[data-reduced-motion="true"] .ht-lock:active .ht-lk { transform: none; }
   html:not([data-reduced-motion="false"]) .ht-fn-pick { transition: none; }
   html:not([data-reduced-motion="false"]) .ht-step button:not(:disabled):active,
   html:not([data-reduced-motion="false"]) .ht-fn-pick:active { transform: none; }
-  html:not([data-reduced-motion="false"]) .ht-exit-go { transition: none; }
-  html:not([data-reduced-motion="false"]) .ht-exit-go:active { transform: none; }
   html:not([data-reduced-motion="false"]) .ht-lk,
   html:not([data-reduced-motion="false"]) .ht-pal-swap > span { transition: none; }
   html:not([data-reduced-motion="false"]) .ht-lock:active .ht-lk { transform: none; }
 }
 
-/* Reduced motion keeps the layout and drops the movement: the names below the open
-   one are still placed, but do not glide; the description and the active bar show
-   without a rise or a grow; and the progress line steps with the active tool
-   instead of following the scroll. */
-html[data-reduced-motion="true"] .ht-it,
-html[data-reduced-motion="true"] .ht-prog { transition: none; }
-html[data-reduced-motion="true"] .ht-acc .ht-info,
-html[data-reduced-motion="true"] .ht-it[data-on="true"] .ht-acc .ht-info { transform: none; }
-html[data-reduced-motion="true"] .ht-prog { transform: scaleX(calc((var(--k, 0) + 1) / 4)); }
-@media (min-width: 1200px) { html[data-reduced-motion="true"] .ht-prog { transform: scaleY(calc((var(--k, 0) + 1) / 4)); } }
-@media (prefers-reduced-motion: reduce) {
-  html:not([data-reduced-motion="false"]) .ht-it,
-  html:not([data-reduced-motion="false"]) .ht-prog { transition: none; }
-  html:not([data-reduced-motion="false"]) .ht-acc .ht-info,
-  html:not([data-reduced-motion="false"]) .ht-it[data-on="true"] .ht-acc .ht-info { transform: none; }
-  html:not([data-reduced-motion="false"]) .ht-prog { transform: scaleX(calc((var(--k, 0) + 1) / 4)); }
-}
-@media (prefers-reduced-motion: reduce) and (min-width: 1200px) { html:not([data-reduced-motion="false"]) .ht-prog { transform: scaleY(calc((var(--k, 0) + 1) / 4)); } }
 
 /* ── desktop details: the pressed comparison chip, the output line ────────── */
 

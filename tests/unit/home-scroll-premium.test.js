@@ -89,16 +89,15 @@ test('exports: the stack adds no scroll listener and writes no transform or opac
   assert.ok(!/style\.(transform|opacity)\s*=|setProperty\(\s*['"](transform|opacity)['"]/.test(EXPORTS_JSX), 'HomeExports.jsx sets transform or opacity from script')
 })
 
-test('try: the pinned column moves by transform, and its progress line follows the scroll', () => {
-  assert.match(TRY, /\.ht-it\[data-after="true"\]\s*\{\s*transform:\s*translateY\(var\(--open-h/)
+test('try: the names block is fixed rows with no progress line, and nothing opens by a layout transition', () => {
+  assert.ok(!/\.ht-prog|--open-h|data-after/.test(TRY), 'the old progress line, open-height offset or shifted rows are back in the css')
+  assert.ok(!/ht-prog|--open-h|--p'/.test(TRY_JSX), 'HomeTry.jsx still drives the old progress line or open-height offset')
   assert.ok(!/grid-template-rows\s*:\s*0fr/.test(TRY), 'the description opens by a grid-rows (layout) transition again')
-  assert.match(TRY, /\.ht-prog\s*\{[^}]*transform:\s*scaleX\(var\(--p/)
-  assert.match(TRY_JSX, /setProperty\('--p'/)
-  assert.match(TRY_JSX, /setProperty\('--open-h'/)
+  assert.match(TRY, /\.ht-it\s*\{\s*position:\s*relative;\s*display:\s*block;\s*height:\s*56px;/, 'the name rows are fixed at 56px from 1024')
+  assert.match(TRY, /\.ht-it\s*\{\s*height:\s*64px;\s*\}/, 'the name rows are fixed at 64px from 1200')
 })
 
-test('try: reduced motion drops the glide and makes the progress line step with the active tool', () => {
-  assert.match(TRY, /html\[data-reduced-motion="true"\] \.ht-prog \{ transform: scaleX\(calc\(\(var\(--k, 0\) \+ 1\) \/ 4\)\); \}/)
-  assert.match(TRY, /html:not\(\[data-reduced-motion="false"\]\) \.ht-prog \{ transform: scaleX\(calc\(\(var\(--k, 0\) \+ 1\) \/ 4\)\); \}/)
-  assert.match(TRY, /html\[data-reduced-motion="true"\] \.ht-it,\s*html\[data-reduced-motion="true"\] \.ht-prog \{ transition: none; \}/)
+test('try: reduced motion drops the mark and the description fade', () => {
+  assert.match(TRY, /html\[data-reduced-motion="true"\] \.ht-n,\s*html\[data-reduced-motion="true"\] \.ht-mark,\s*html\[data-reduced-motion="true"\] \.ht-slot \.ht-info \{ transition: none; \}/)
+  assert.match(TRY, /html:not\(\[data-reduced-motion="false"\]\) \.ht-n,\s*html:not\(\[data-reduced-motion="false"\]\) \.ht-mark,\s*html:not\(\[data-reduced-motion="false"\]\) \.ht-slot \.ht-info \{ transition: none; \}/)
 })

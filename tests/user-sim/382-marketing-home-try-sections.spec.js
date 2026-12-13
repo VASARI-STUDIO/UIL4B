@@ -3,7 +3,7 @@
 //
 //   · each of the four tools can be reached from its name, at a desktop and a phone width
 //   · the tools stand apart: the gap between one tool's frame and the next is wide
-//     (240px from 1200, 104 from 768, 80 under it); the tools that are not current are
+//     (96px from 1024, 104 from 768, 80 under it); the tools that are not current are
 //     dimmed to 88% and the hairlines between them sit outside the dimming
 //   · the settle: a scroll that ends within reach of a tool eases onto it, and it is
 //     left alone where it would undo the visitor (the cases are listed at the settle block)
@@ -30,7 +30,7 @@ async function openTool(page, i) {
   await expect(page.locator(`#ht-s-${i}`)).toBeInViewport()
 }
 
-for (const [width, height] of [[1440, 900], [390, 844]]) {
+for (const [width, height] of [[1440, 900], [1024, 768], [390, 844]]) {
   test.describe(`home try section at ${width}`, () => {
     test.use({ viewport: { width, height } })
 
@@ -57,8 +57,8 @@ for (const [width, height] of [[1440, 900], [390, 844]]) {
       await page.locator('#try').scrollIntoViewIfNeeded()
       const gaps = await page.locator('.ht-stage').evaluateAll((els) => els.slice(1).map((el, i) => el.getBoundingClientRect().top - els[i].getBoundingClientRect().bottom))
       expect(gaps).toHaveLength(3)
-      // The values the stylesheet sets (240 wide, 80 on a phone); the old ones were 120 and 56.
-      const least = width >= 1200 ? 200 : 72
+      // The values the stylesheet sets (96 from 1024, 80 on a phone).
+      const least = width >= 1024 ? 88 : 72
       for (const g of gaps) expect(g, `a ${Math.round(g)}px gap is too tight at ${width}`).toBeGreaterThanOrEqual(least)
     })
 
@@ -90,10 +90,10 @@ for (const [width, height] of [[1440, 900], [390, 844]]) {
 for (const [width, height] of [[1440, 900], [390, 844]]) {
   test.describe(`home try section follows the scroll at ${width}`, () => {
     test.use({ viewport: { width, height } })
-    const wide = width >= 1200
+    const wide = width >= 1024
 
     // How far the tool sits from the spot it lands on: the middle of the window from
-    // 1200, just below the names row under it.
+    // 1024, just below the names row under it.
     const offSpot = (page, i) => page.locator(`#ht-s-${i}`).evaluate((el, isWide) => {
       const r = el.getBoundingClientRect()
       const names = document.querySelector('.ht-names')
@@ -174,7 +174,7 @@ for (const [width, height] of [[1440, 900], [390, 844]]) {
 const SETTLE_IDLE_MS = 150
 const SETTLE_WINDOW_MS = 900
 
-// The scrollY a tool lands on: centred from 1200, 60px below the top (the 44px names row
+// The scrollY a tool lands on: centred from 1024, 60px below the top (the 44px names row
 // and a 16px gap) under it.
 const spotY = (page, i, wide) => page.locator(`#ht-s-${i}`).evaluate((el, isWide) => {
   const r = el.getBoundingClientRect()
@@ -198,7 +198,7 @@ const unmoving = (page, ms) => page.evaluate((hold) => new Promise((resolve) => 
 for (const [width, height] of [[1440, 900], [390, 844]]) {
   test.describe(`home try settle at ${width}`, () => {
     test.use({ viewport: { width, height } })
-    const wide = width >= 1200
+    const wide = width >= 1024
 
     // Open the home page on tool i, landed by its name and at rest.
     async function arrive(page, i) {
@@ -284,6 +284,9 @@ for (const [width, height] of [[1440, 900], [390, 844]]) {
 
     if (!wide) {
       test('a tool taller than the window below the names row is never settled onto', async ({ page }) => {
+        // The tools are 700-756px tall at 390 now (shorter next lines), so a 844px window fits all of them: use a
+        // shorter window, a small phone in landscape-free portrait, where tool 2 (756px) is still taller than the window less the names row.
+        await page.setViewportSize({ width: 390, height: 720 })
         await arrive(page, 1)
         const taller = await page.locator('#ht-s-2').evaluate((el) => el.getBoundingClientRect().height - (window.innerHeight - 60))
         expect(taller, 'tool 2 must still be too tall for this window, or this test proves nothing').toBeGreaterThan(0)

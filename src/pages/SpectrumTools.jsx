@@ -8,7 +8,8 @@ import ToolArt from '../components/spectrum/ToolArt'
 import NavIcon from '../components/NavIcon'
 import { BASES, CONTRAST_START, FONTS, FONT_SAMPLE, SCALE_BASE_PX, SCALE_RATIOS, SCALE_RATIO_START, rampOf, ratio, verdictOf } from '../components/spectrum/spectrumKit'
 import { TOOL_COUNT, numberWord, route } from '../components/spectrum/spectrumFacts'
-import { createTools, NAV_SECTIONS } from '../data/toolTree'
+import { createTools } from '../data/toolTree'
+import { toolGroups } from '../data/toolGroups'
 import { CREATE_TOOL_SEARCH } from '../data/toolIndex'
 import { TOOL_VOTES_ON } from '../data/toolVotes'
 import WhatsNext from '../components/spectrum/WhatsNext'
@@ -33,12 +34,8 @@ const LIVE = createTools().filter((t) => !t.soon)
 const BY_ID = new Map(LIVE.map((t) => [t.id, t]))
 const describe = (id) => CREATE_TOOL_SEARCH[id]?.description || ''
 
-// The nav's Create columns, flattened to { label, tools } with the card tools and
-// anything unbuilt taken out.
-const GROUPS = NAV_SECTIONS.find((s) => s.id === 'create').columns
-  .flat()
-  .map((g) => ({ label: g.label, tools: g.tools.filter((t) => !t.soon && !t.beta && !CARD_IDS.includes(t.id)) }))
-  .filter((g) => g.tools.length)
+// The nav's Create groups (src/data/toolGroups.js), with the card tools and anything unbuilt taken out.
+const GROUPS = toolGroups({ exclude: CARD_IDS })
 const BETA = LIVE.filter((t) => t.beta)
 
 const SCALE_STEPS = [2, 1, 0, -1]

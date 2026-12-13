@@ -1,0 +1,32 @@
+// toolGroups(): the one list the header menu, the home tool index and /tools read.
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { NAV_SECTIONS, createTools } from '../../src/data/toolTree.js'
+import { toolGroups } from '../../src/data/toolGroups.js'
+
+const menuColumns = () => NAV_SECTIONS.find((s) => s.id === 'create').columns.flat()
+
+test('group labels are the header menu labels, in the menu order', () => {
+  const labels = toolGroups({ includeBeta: true }).map((g) => g.label)
+  const menu = menuColumns().filter((g) => g.tools.some((t) => !t.soon)).map((g) => g.label)
+  assert.deepEqual(labels, menu)
+  assert.ok(!labels.includes('Icons & emoji') && !labels.includes('Images & AI'))
+})
+
+test('no unbuilt tool is ever listed, and beta tools only when asked for', () => {
+  const soon = new Set(createTools().filter((t) => t.soon).map((t) => t.id))
+  const beta = new Set(createTools().filter((t) => t.beta && !t.soon).map((t) => t.id))
+  const plain = toolGroups().flatMap((g) => g.tools)
+  const withBeta = toolGroups({ includeBeta: true }).flatMap((g) => g.tools)
+  assert.ok(plain.every((t) => !soon.has(t.id) && !beta.has(t.id)))
+  assert.ok(withBeta.every((t) => !soon.has(t.id)))
+  assert.equal(withBeta.length - plain.length, beta.size)
+})
+
+test('exclude removes tools, and a group emptied by it disappears', () => {
+  const all = toolGroups()
+  const first = all[0]
+  const left = toolGroups({ exclude: first.tools.map((t) => t.id) })
+  assert.ok(!left.some((g) => g.label === first.label))
+  assert.equal(left.length, all.length - 1)
+})
