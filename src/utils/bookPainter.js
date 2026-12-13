@@ -1,7 +1,7 @@
 // The book as PNGs, in the browser: the half of the book export that runs on the
 // reader's machine. The layout (which pages exist, where every line of type sits)
 // is Pro and is built on the server (api/_lib/bookPages.js, `export=document` with
-// format `book-png`), which answers with plain draw operations. This file never
+// format the legacy raster layout), which answers with plain draw operations. This file never
 // plans a page. It does three things:
 //
 //   1. measureBookFaces(design)  loads the kit's fonts and measures them, so the server can wrap
@@ -220,7 +220,7 @@ export function pageFileName(index, total) {
 // A canvas is at most this many pixels on a side; the book is 1448 x 2048.
 const MAX_SIDE = 4096
 
-/** Throws an Error saying what is wrong unless the route answer for `book-png` holds what the painter needs. */
+/** Throws an Error saying what is wrong unless the route answer for the legacy raster layout holds what the painter needs. */
 export function checkBookResponse(book) {
   const scale = Number(book?.scale)
   const ok = book && Array.isArray(book.pages) && book.pages.length > 0

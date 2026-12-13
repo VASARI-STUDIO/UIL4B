@@ -8,7 +8,7 @@
 // the painter, which left the Pro check in the panel as a courtesy: anyone who
 // read the bundle could call the planner and skip it. Now the server plans and
 // the browser only paints. `serveExportDocument` (api/_lib/exportDocument.js,
-// format `book-png`) checks the plan, then answers with the draw operations; the
+// format the legacy raster layout) checks the plan, then answers with the draw operations; the
 // painter (src/utils/bookPainter.js) turns them into PNGs. tests/unit/export-document.test.js
 // walks the client import graph and fails if this file is reachable from the app.
 //
@@ -1205,7 +1205,7 @@ export function measureFromMetrics(metrics) {
 }
 
 /**
- * What the route sends for `book-png`: the pages with their draw operations and the
+ * What the route sends for the legacy raster layout: the pages with their draw operations and the
  * size they are authored in, which the painter scales by `scale`. Plain JSON.
  */
 export function bookPagesResponse(design, { metrics, ...opts } = {}) {

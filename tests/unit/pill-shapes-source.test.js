@@ -21,7 +21,7 @@ import { stripCss } from '../helpers/strip-comments.js'
 
 const TARGETS = [
   // search bars
-  '.pnav-search-field', '.lbry-search', '.spm-ic-search', '.adm-search',
+  '.pnav-search-field', '.lbry-search', '.adm-search',
   // pill toolbars and segmented trays
   '.lbry-toolbar', '.lbry-filters', '.lbry-filter-ind', '.theme-seg',
   '.adm-tabs', '.fc-seg', '.fc-seg-opt',
@@ -88,7 +88,7 @@ const endsWithTarget = (sel, target) => {
 //     on desktop and 44px on the phone. The rule file is part of the reading, so
 //     the same declarations anywhere else still fail.
 // Not in the family, so not listed: .hcmd-bar (the 60px hero command bar).
-const SEARCH_BARS = ['.pnav-search-field', '.lbry-search', '.spm-ic-search', '.adm-search']
+const SEARCH_BARS = ['.pnav-search-field', '.lbry-search', '.adm-search']
 const declared = (body, prop) => {
   const m = body.match(new RegExp(`(?:^|;)\\s*${prop}\\s*:\\s*([^;]+)`))
   return m ? m[1].trim().replace(/\s+/g, ' ') : null

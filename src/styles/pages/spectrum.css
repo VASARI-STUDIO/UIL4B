@@ -331,7 +331,7 @@
   background: rgba(var(--sp-ink-rgb), .07);
   min-height: 25px;
 }
-.sp-search .hcmd-kbd kbd { font-family: var(--mono); font-size:calc(10px * var(--ws-t,1)); font-weight: 400; color: rgba(var(--sp-ink-rgb), var(--sp-faint-a)); }
+.sp-search .hcmd-kbd kbd { font-family: var(--mono); font-size:calc(12px * var(--ws-t,1)); font-weight: 400; color: rgba(var(--sp-ink-rgb), var(--sp-faint-a)); }
 .sp-search-ghost {
   position: absolute;
   left: 46px;

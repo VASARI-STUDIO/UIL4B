@@ -142,7 +142,7 @@ after(() => fs.rmSync(outDir, { recursive: true, force: true }))
 async function buildOnce() {
   if (built) return built
   const { build: viteBuild } = await import('vite')
-  await viteBuild({ root: ROOT, logLevel: 'silent', build: { outDir, emptyOutDir: true } })
+  await viteBuild({ root: ROOT, configLoader: 'runner', logLevel: 'silent', build: { outDir, emptyOutDir: true } })
   const assets = path.join(outDir, 'assets')
   const files = fs.readdirSync(assets)
   built = { assets, files }

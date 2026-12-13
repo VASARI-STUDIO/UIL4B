@@ -14,12 +14,12 @@ import { usePriceRetry, usePrices, useProPrice } from '../hooks/usePrices'
 import { digitRuns } from '../utils/digitRuns'
 import { formatMoney } from '../config/planLadder'
 import { COLOUR_SYSTEMS } from '../config/colourSystems'
-import { EXPORT_THEMES_LIVE, comingLine } from '../config/exportFormats'
+import { comingLine } from '../config/exportFormats'
 import { TOOL_COUNT, numberWord } from '../components/spectrum/spectrumFacts'
 // The offers, cadences and billed lines live in one module that every surface
 // describing Free and Pro reads: Settings, Checkout and the upgrade modal too.
 import {
-  BILLED_EVERY, BILLING_OPTIONS, DEFAULT_BILLING, MADE_WITH_LINE, sameExportNames, PRO_ROWS, PRO_VALUE,
+  BILLED_EVERY, BILLING_OPTIONS, DEFAULT_BILLING, MADE_WITH_LINE,PRO_ROWS, PRO_VALUE,
   canCheckout, perMonth, priceState, priceStateCopy, resolveOffers, subscriptionCadence,
 } from '../config/planFacts'
 // The pair of cards reuses the homepage's sheet; the page's own sheet follows it,
@@ -52,15 +52,15 @@ import '../styles/pages/pricing.css'
 const AI = AI_LIMITS
 const NBSP = ' '
 
-// The number and its noun stay on one line at any width ("1 / coffee" never splits).
-const HEADLINE = 'Improve your design systems for less than 1 coffee per month.'.replace('1 coffee', `1${NBSP}coffee`)
+// A plain line with no price claim, so it stays true whatever the live price or currency is.
+const HEADLINE = 'Start free. Upgrade to Pro when you need more.'
 
 const HERO_LEAD =`Pro lifts AI from ${AI.free.daily} to ${AI.pro.daily} generations a day, opens all ${numberWord(COLOUR_SYSTEMS.length)} colour systems, gives you unlimited projects, and removes the ${MADE_WITH_LINE} from your exports.`
 
 const CANCEL_LINE = 'Cancel Pro any time. Keep every export you made.'
 const STRIPE_LINE = 'Secure checkout by Stripe.'
 
-const SAME_ON_BOTH = `All ${numberWord(TOOL_COUNT)} tools. Style guide exports in ${sameExportNames()}, as often as you like. The same AI model. Files stay in your browser. ${comingLine()}`.trim()
+const SAME_ON_BOTH = `All ${numberWord(TOOL_COUNT)} tools. One image format or code snippet from each tool, as often as you like. The same AI model. Files stay in your browser. ${comingLine()}`.trim()
 
 // The offer with a free trial and the one without, from the ladder.
 const TRIAL_OFFER = BILLING_OPTIONS.find((o) => o.trialDays)
@@ -436,7 +436,7 @@ export default function Pricing() {
       </div>
       <p className="hpl-amount">{freeAmount}</p>
       <p className="hpl-note pa-freenote">You don’t need a card, and there’s no time limit.</p>
-      <FreeList live={EXPORT_THEMES_LIVE} />
+      <FreeList />
       <div className="hpl-freefoot">
         {/* The toolkit opens without a sign-up gate and lands on the workspace. */}
         <Link ref={freeGoRef} className="hpl-btn hpl-ghost ui-pill-out" to="/projects">Open the toolkit</Link>
@@ -501,7 +501,7 @@ export default function Pricing() {
           </div>
         </div>
       </div>
-      <ProList live={EXPORT_THEMES_LIVE} collapsed={!allRows} />
+      <ProList collapsed={!allRows} />
       <button
         type="button"
         className="hpl-more"

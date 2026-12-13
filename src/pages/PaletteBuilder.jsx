@@ -63,7 +63,7 @@ import SaveShareMenu from '../components/tool/SaveShareMenu'
 import { stashPendingSave, clearPendingSave, takePendingSave } from '../utils/pendingSave'
 import { appendCommunitySubmission } from '../utils/communitySubmissions'
 import { buildQueueRecord } from '../utils/communityQueue'
-import { publishToQueue } from '../utils/communityQueueApi'
+import { loadCommunityQueue } from '../utils/loadCommunityQueue'
 import { isPostLimit } from '../utils/communityLimits'
 import { COMMUNITY_SUBMIT_REASONS, consumeSubmitIntent, hasSubmitIntent, resetSubmitIntent, setSubmitIntent } from '../utils/submitIntent'
 import { boardDraftAge, consumeBoardDraft, readBoardDraft, resetGradientDraft, resetTintDraft, setGradientDraft, setTintDraft } from '../utils/colorHandoff'
@@ -3176,6 +3176,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
       return
     }
     try {
+      const { publishToQueue } = await loadCommunityQueue()
       await publishToQueue({ ...queued, localId })
       toast?.('Submitted to the community. Thanks!')
     } catch (err) {

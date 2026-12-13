@@ -100,14 +100,8 @@ test('prices only in USD while the visitor is on AUD: no amount, never the USD f
   assert.equal(offer.billed, '')
 })
 
-test('the Pro panel reads the live price and no longer imports the frozen label', () => {
+test('workspace does not import the frozen price ladder', () => {
   const read = (p) => fs.readFileSync(path.join(process.cwd(), p), 'utf8')
-  for (const file of ['src/components/userhome/ProPanel.jsx']) {
-    const src = read(file)
-    assert.match(src, /upgradeOffer\(/, `${file} does not use upgradeOffer`)
-    assert.match(src, /usePrices/, `${file} does not read the live prices`)
-    assert.doesNotMatch(src, /\bUPGRADE\b(?!_LINE)/, `${file} still reads the static UPGRADE`)
-  }
   assert.doesNotMatch(read('src/components/userhome/workspace.js'), /resolvePlanLadder|cheapestPerMonth/,
     'workspace.js is back on the USD fallback ladder')
 })

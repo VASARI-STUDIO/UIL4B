@@ -11,17 +11,14 @@ import { PLAN_ICON_PATHS, bandHue } from './planListArt'
 // planListArt.js. The styles are in styles/pages/home-plans.css, which the
 // surface imports.
 //
-// `live` is the export-themes switch, handed in so a test or a preview can show
-// either state.
-
 // A list is one DOM. The phone shows the same rows in another order, with the
 // AI row lifted among the first few, so each row carries its phone position
 // (--hpl-phone-order) and the hue it takes there (--hpl-c-phone). The stylesheet
 // applies them under 768px.
 
 /** The Free card's lines, then the one minus line. */
-export function FreeList({ live }) {
-  const lines = freeLines(live)
+export function FreeList() {
+  const lines = freeLines()
   return (
     <ul className="hpl-freelist">
       {lines.map((line, i) => (
@@ -66,9 +63,9 @@ export function FreeList({ live }) {
  * phone, and only there: a wider screen always shows all of them. Its id is
  * what a "Show all" button points `aria-controls` at.
  */
-export function ProList({ live, collapsed = false }) {
-  const rows = proRows(live)
-  const phoneIds = proRows(live, { phone: true }).map((row) => row.id)
+export function ProList({ collapsed = false }) {
+  const rows = proRows()
+  const phoneIds = proRows({ phone: true }).map((row) => row.id)
   return (
     <ul id="pp-prolist" className="hpl-prolist" data-collapsed={collapsed ? 'true' : 'false'}>
       {rows.map((row, i) => {

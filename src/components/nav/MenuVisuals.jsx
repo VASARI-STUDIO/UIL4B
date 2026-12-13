@@ -18,7 +18,7 @@ export function MenuName({ row }) {
 }
 
 export function MenuStill({ row, brand }) {
-  if (!brand.showOutput || row.soon) return null
+  if (row.soon) return null
   const id = row.id
   let output
   if (['palette', 'palette-library', 'semantic', 'tint'].includes(id)) {

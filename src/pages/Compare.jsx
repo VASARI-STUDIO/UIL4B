@@ -7,6 +7,13 @@ import '../styles/pages/compare.css'
 // scripts/compare-copy.mjs, the file the prerendered shell and its FAQPage data
 // read too, so the page, the shell and the structured data cannot differ.
 // The prerendered shell uses the same h1, opener and column (COMPARE_COLUMN).
+// The opener is a verdict ("Pick X if ... Pick UI L4B if ...") and then the
+// facts. The sentences are the same words, split so the two picks each get a
+// line of their own and the facts read as a smaller block under them.
+function openerParts(text) {
+  return text.split(/(?<=\.)\s+(?=[A-Z])/).map((s) => [s.startsWith('Pick ') ? 'pick' : 'fact', s])
+}
+
 export default function Compare() {
   const slug = compareSlugFor(useLocation().pathname)
   if (!slug) return <NotFound />
@@ -17,7 +24,11 @@ export default function Compare() {
       <header className="cmp-head">
         <p className="cmp-kicker">Compare</p>
         <h1>{c.h1}</h1>
-        <p className="cmp-lead">{c.opener}</p>
+        <p className="cmp-lead">
+          {openerParts(c.opener).map(([kind, text]) => (
+            <span key={text} className={kind === 'pick' ? 'cmp-pick-line' : 'cmp-facts'}>{text}{' '}</span>
+          ))}
+        </p>
       </header>
 
       <section aria-labelledby="cmp-table-h">

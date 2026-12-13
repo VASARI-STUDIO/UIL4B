@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { creditRows } from '../../data/iconPackCredits'
 import { EMOJI_STYLE_SETS, styleIconName } from '../../utils/emojiStyleNames'
 import { loadStyleImage } from '../../utils/emojiStyleImage'
-import { APPLE_EMOJI_PREVIEWS_ON, appleEmojiImageUrl } from '../../data/appleEmojiPreview'
+import { appleEmojiImageUrl } from '../../data/appleEmojiPreview'
 
 // The detail dialog's "Styles" row: the same emoji drawn by other emoji art
 // sets, next to how this device draws it.
@@ -24,17 +24,17 @@ import { APPLE_EMOJI_PREVIEWS_ON, appleEmojiImageUrl } from '../../data/appleEmo
 // The Apple tile is a picture to compare against, nothing more: Apple's art is not
 // an open-licence set, so it is not one of the sets above, is never selectable,
 // exported, copied or dragged out, and a picture that does not load leaves no tile
-// (src/data/appleEmojiPreview.js is the one place its source and switch live).
+// (src/data/appleEmojiPreview.js is the one place its source lives).
 //
 // The row is one line that scrolls sideways when it is wider than the dialog,
 // and every tile keeps its size while loading, so nothing around it moves.
 
 const LOADING = 'loading'
 
-/** Apple's drawing of `glyph`, display only. Renders nothing while off, or once the picture fails to load. */
+/** Apple's drawing of `glyph`, display only. Renders nothing for a missing emoji or once the picture fails to load. */
 function AppleTile({ glyph, name }) {
   const [failedFor, setFailedFor] = useState('')
-  const src = APPLE_EMOJI_PREVIEWS_ON ? appleEmojiImageUrl(glyph) : ''
+  const src = appleEmojiImageUrl(glyph)
   if (!src || failedFor === src) return null
   return (
     <li className="emd-style emd-style--apple" onContextMenu={(e) => e.preventDefault()}>

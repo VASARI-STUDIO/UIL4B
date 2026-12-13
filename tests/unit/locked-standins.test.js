@@ -10,8 +10,8 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
 import { standinJobs, STANDIN_DIR, STANDIN_MAX_W } from '../../scripts/library/lockedStandins.mjs'
-import { promptStandinSrc, themeStandinSrc, themeStandinShots } from '../../src/utils/lockedStandin.js'
-import { themeShots, pickerTheme } from '../../src/config/exportThemePicker.js'
+import { promptStandinSrc, themeStandinSrc } from '../../src/utils/lockedStandin.js'
+
 
 // Width and height of a WebP, from its header (lossy, lossless or extended).
 function webpSize(buf) {
@@ -56,14 +56,5 @@ test('the address helpers point at stand-ins, never at the real picture', () => 
   for (const other of ['/previews/prompts/poster/c-1.webp', '/export-themes/../secret.webp', '', undefined]) {
     assert.equal(themeStandinSrc(other), '')
   }
-  for (const kind of ['book', 'guidelines']) {
-    const real = themeShots(kind, pickerTheme('06-studio'))
-    const stand = themeStandinShots(kind, pickerTheme('06-studio'))
-    assert.equal(stand.length, real.length)
-    stand.forEach((s, i) => {
-      assert.ok(s.src.startsWith('/locked-images/export-themes/'), s.src)
-      assert.notEqual(s.src, real[i].src)
-      assert.ok(fs.existsSync(`public${s.src}`), `${s.src} is not on disk`)
-    })
-  }
+
 })

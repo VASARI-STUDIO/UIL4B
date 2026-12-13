@@ -40,7 +40,7 @@ const ROWS = [
   { id: 'i-media', kind: 'icons', sourceId: 'media', tool: 'icons', format: 'SVG' },
   // The style-guide sheet comes from the project export panel, which is not a
   // tool in the nav, so it names its export format instead of a tool.
-  { id: 'g-ocean-deep-guide', kind: 'guide', sourceId: 'Ocean Deep kit', exportFormat: 'png', format: 'PNG', name: 'Ocean Deep kit', asset: '/auth-wall/g-ocean-deep-guide.webp' },
+  { id: 'g-ocean-deep-guide', kind: 'guide', sourceId: 'UI L4B Toolbook', exportFormat: 'guidelines-png', format: 'PNG', name: 'UI L4B Toolbook', asset: '/export-kits/toolbook/16x9/p04.webp' },
   { id: 'p-paper-ink', kind: 'palette', sourceId: 'paper-ink', tool: 'palette', format: 'PNG', asset: '/auth-wall/p-paper-ink.webp' },
   { id: 't-e76f51', kind: 'tint', sourceId: '#E76F51', tool: 'tint', format: 'CSS' },
   { id: 'f-merriweather-inter', kind: 'pair', sourceId: 'Merriweather + Inter', tool: 'font-pair', format: 'CSS', asset: '/auth-wall/f-merriweather-inter' },

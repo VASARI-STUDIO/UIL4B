@@ -15,7 +15,7 @@ import { generateTintScale } from '../../src/utils/colors.js'
 import { tintConfigFor, DEFAULT_DESIGN } from '../../src/data/designDefaults.js'
 import { STATE_PRESETS, INFO_PURPLE } from '../../src/data/semanticPresets.js'
 import { gradientCss } from '../../src/data/gradientGallery.js'
-import { EXPORT_FORMATS, freeFormats } from '../../src/config/exportFormats.js'
+import { EXPORT_FORMATS } from '../../src/config/exportFormats.js'
 
 const AT = new Date('2026-09-24T00:00:00Z')
 
@@ -50,16 +50,7 @@ const byName = (tokens) => Object.fromEntries(tokens.map((t) => [cssVarName(t.pa
 
 /* ── the formats are real, and free ─────────────────────────────────────── */
 
-test('CSS and JSON tokens are live, on the same tier as the style guide', () => {
-  const css = EXPORT_FORMATS.find((f) => f.id === 'css')
-  const json = EXPORT_FORMATS.find((f) => f.id === 'json')
-  const guide = EXPORT_FORMATS.find((f) => f.id === 'html')
-  assert.equal(css?.live, true, 'css must be live')
-  assert.equal(json?.live, true, 'json must be live')
-  assert.equal(Boolean(css.pro), Boolean(guide.pro), 'css must share the style guide tier')
-  assert.equal(Boolean(json.pro), Boolean(guide.pro), 'json must share the style guide tier')
-  assert.ok(freeFormats().some((f) => f.id === 'css') && freeFormats().some((f) => f.id === 'json'))
-})
+
 
 /* ── the token list holds the project's values ──────────────────────────── */
 

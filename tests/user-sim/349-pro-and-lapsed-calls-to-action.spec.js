@@ -1,7 +1,7 @@
 // A PRO ACCOUNT IS NEVER ASKED TO UPGRADE; A LAPSED ONE IS.
 //
-// The calls to action live in PillNav (the "Upgrade" pill), PlanLine and PlanStrip
-// ("See plans"), StarterCard, Projects (the cap note), Settings (the plan card) and
+// The calls to action live in PillNav (the "Upgrade" pill), the dashboard PlanLine,
+// Projects (the cap note), Settings (the plan card) and
 // QuotaMeter ("See all plans"). Each one hides itself behind its own `isPro` check, so
 // a new surface that forgets the check shows an upgrade pitch to a paying account and
 // nothing else in the suite would notice. This reads what is VISIBLE, not the source:

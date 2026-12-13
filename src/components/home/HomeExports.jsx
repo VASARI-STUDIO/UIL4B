@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { EXPORT_THEMES_LIVE } from '../../config/exportFormats'
 import { getLenis } from '../../hooks/useSmoothScroll'
 import { exportCopy, exportRows, kerbsideRamp, projectsLimit } from './homeExportsData'
 import { HOME_EXPORT_IMAGES, homeExportSrc, homeExportSrcSet } from './homeExportsImages'
@@ -169,7 +168,7 @@ function IconsView() {
 
 /* ── the section ──────────────────────────────────────────────────────────── */
 
-export default function HomeExports({ live = EXPORT_THEMES_LIVE }) {
+export default function HomeExports() {
   const sectionRef = useRef(null)
   const cardRefs = useRef([])
   const trackRefs = useRef([])
@@ -184,8 +183,8 @@ export default function HomeExports({ live = EXPORT_THEMES_LIVE }) {
   const ramp = useMemo(() => kerbsideRamp(), [])
   const steps = useMemo(() => typeSteps(), [])
   const cells = useMemo(() => photoCells(SIZES), [])
-  const rows = useMemo(() => exportRows(live), [live])
-  const copy = useMemo(() => exportCopy(live), [live])
+  const rows = useMemo(() => exportRows(), [])
+  const copy = useMemo(() => exportCopy(), [])
   const limit = useMemo(() => projectsLimit(PROJECTS.length), [])
 
   // Card 1's file: its name, the size the bar shows and the text "Copy file" puts on the clipboard.
@@ -320,6 +319,7 @@ export default function HomeExports({ live = EXPORT_THEMES_LIVE }) {
         <div className="hx-say">
           <h3>From small jobs.</h3>
           <p>Pull out the palette on its own, the type scale on its own, a folder of compressed images or a custom icon kit. Each one comes out as a named file, ready to commit.</p>
+          {/* ships with the export themes */}
           <p className="hx-note">Shown with Kerbside, a sample brand. Photos from Unsplash.</p>
           <div className="hx-list hx-list--pieces" role="group" aria-label="What to export">
             {PIECES.map((p, i) => (
@@ -417,7 +417,7 @@ export default function HomeExports({ live = EXPORT_THEMES_LIVE }) {
           </div>
           <KitBar kit={FEATURED_KIT} />
           {/* ships with the export themes */}
-          <p className="hx-cap">{artCaption(live)}</p>
+          <p className="hx-cap">{artCaption()}</p>
         </div>
       </div>
     </div>
@@ -429,6 +429,7 @@ export default function HomeExports({ live = EXPORT_THEMES_LIVE }) {
         <div className="hx-say">
           <h3>Still here when you return.</h3>
           <p>Reopen a project and it’s where you left it: the palette, the fonts, the icons. Export it again whenever you need to.</p>
+          {/* ships with the export themes */}
           <p className="hx-note">{limit.note}</p>
           <div className="hx-list" role="group" aria-label="Example projects">
             {PROJECTS.map((p, i) => (

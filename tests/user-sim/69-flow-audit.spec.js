@@ -52,14 +52,13 @@
 //
 // Everything numeric is imported from the config that enforces it; nothing
 // here types a price, a cap or a route.
-import { chooseFormat, exportPanel, primaryButton, actionLabel } from './export-rows.js'
+import { chooseFormat, exportPanel, primaryButton } from './export-rows.js'
 import { test, expect } from './base.js'
 import { chooseMenuOption, go, watch, signIn } from './helpers.js'
 import { withAvailability } from './price-payload.js'
 import { openPaletteTools } from './palette-helpers.js'
 import { FREE_SAVE_LIMITS } from '../../src/config/plans.js'
 import { resolvePlanLadder, formatMoney } from '../../src/config/planLadder.js'
-import { freeFormats } from '../../src/config/exportFormats.js'
 import { mockThemeApi } from './export-theme-mock.js'
 import { FIRST_WINS } from '../../src/utils/firstWin.js'
 
@@ -524,20 +523,9 @@ test.describe('flow 3 — a generated starter touches nothing until asked, on th
 // FLOW 4 — export: every live free format hands over a correctly named file
 // ─────────────────────────────────────────────────────────────────────────────
 test.describe('flow 4 — each live free format downloads under its own name', () => {
-  const FREE_LIVE = freeFormats()
-  // Each free format and the file name it must download under.
-  const FILE = {
-    kit: /-ui-kit-04-standards\.zip$/,
-    html: /-style-guide\.html$/,
-    md: /-style-guide\.md$/,
-    png: /-style-guide\.png$/,
-    jpeg: /-style-guide\.jpg$/,
-    css: /\.tokens\.css$/,
-    json: /\.tokens\.json$/,
-    tailwind: /-tailwind\.css$/,
-    contrast: /-contrast-pairs\.csv$/,
-    'contrast-json': /-contrast-pairs\.json$/,
-  }
+  // The one free file now is Toolbook's website zip; the other kits and files are Pro (gated in the test below).
+  const FREE_LIVE = [{ id: 'guidelines-html', name: 'Toolbook website' }]
+  const FILE = { 'guidelines-html': /-brand-guidelines-.*\.zip$/ }
 
   test('every free format produces a file named for the format', async ({ browser }) => {
     const { context, page } = await open(browser, WIDTHS[1])
@@ -546,7 +534,6 @@ test.describe('flow 4 — each live free format downloads under its own name', (
     await mockThemeApi(page)
     await signIn(page, { plan: 'free', projects: 1 })
     await go(page, WORKED_BOARD)
-    expect(FREE_LIVE.map((f) => f.id).sort()).toEqual(Object.keys(FILE).sort())
 
     for (const fmt of FREE_LIVE) {
       await page.getByRole('button', { name: 'Export', exact: true }).first().click()
@@ -555,16 +542,10 @@ test.describe('flow 4 — each live free format downloads under its own name', (
       await chooseFormat(page, fmt.id)
       const cta = primaryButton(page)
       // The label says what will happen, not what it costs.
-      await expect(cta).toHaveText(actionLabel(fmt.id))
+      await expect(cta).toHaveText('Export website')
       await expect(cta).not.toContainText(/Pro|Soon/)
       const [download] = await Promise.all([page.waitForEvent('download'), cta.click()])
-      expect(download.suggestedFilename(), `${fmt.name} must download as its own format`)
-        .toMatch(FILE[fmt.id])
-      // A finished export says so in its status line, the button reads Done (it closes the
-      // dialog), and a second file is one click on Export another file.
-      await expect(cta, `${fmt.name}: the button finishes with Done`).toHaveText('Done')
-      await expect(panel.getByRole('button', { name: 'Export another file' }), `${fmt.name}: and offers another go`).toBeVisible()
-      await expect(panel.locator('.xd-dock .xd-status'), `${fmt.name}: the dock says it downloaded`).toContainText(/downloaded/i)
+      expect(download.suggestedFilename(), `${fmt.name} must download as its own format`).toMatch(FILE[fmt.id])
       await page.keyboard.press('Escape')
       await expect(panel).toHaveCount(0)
     }

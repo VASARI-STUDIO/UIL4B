@@ -4,7 +4,7 @@ import { useRef, useState } from 'react'
 // drop. `compact` is the slim "add more" strip shown once a mode already has
 // files, so the visitor's own files — not the empty-state invitation — are the
 // biggest thing on screen.
-export default function DropZone({ accept, multiple, onFiles, hint, sub, compact = false }) {
+export default function DropZone({ accept, multiple, onFiles, hint, sub, lead, formats, compact = false }) {
   const inputRef = useRef(null)
   const [hover, setHover] = useState(false)
   return (
@@ -30,8 +30,18 @@ export default function DropZone({ accept, multiple, onFiles, hint, sub, compact
       </span>
       <span className="fc-drop-text">
         <span className="fc-drop-hint">{hint}</span>
-        {sub && <span className="fc-drop-sub">{sub}</span>}
+        {compact || !formats ? (sub && <span className="fc-drop-sub">{sub}</span>) : (lead && <span className="fc-drop-sub">{lead}</span>)}
       </span>
+      {!compact && formats && (
+        <>
+          {/* A look-alike, not a second control: the whole zone is the one button. */}
+          <span className="fc-btn fc-btn--primary fc-drop-cta" aria-hidden="true">Choose {multiple ? 'files' : 'a file'}</span>
+          <span className="fc-drop-chips" aria-hidden="true">
+            {formats.map(f => <span key={f} className="fc-chip">{f}</span>)}
+          </span>
+          <span className="fc-drop-priv">Files stay on your device</span>
+        </>
+      )}
       <input
         ref={inputRef}
         type="file"

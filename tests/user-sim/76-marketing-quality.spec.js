@@ -197,8 +197,12 @@ test.describe('/principles has a clean heading outline', () => {
       }
     }))
 
-    expect(cols).toHaveLength(3)
-    expect(cols.map((c) => c.label)).toEqual(['Built free', 'Built Pro', 'Not built'])
+    // Two columns while nothing is unbuilt: the free kit, and the three Pro kits. A column is never drawn empty.
+    expect(cols).toHaveLength(2)
+    expect(cols.map((c) => c.label)).toEqual(['Built free', 'Built Pro'])
+    expect(cols.map((c) => c.items)).toEqual([1, 3])
+    const kits = await page.locator('.prn-ex-col li').allInnerTexts()
+    expect(kits.map((k) => k.trim())).toEqual(['Toolbook', 'Foundry', 'Fieldwork', 'Daybook'])
     for (const col of cols) {
       expect(col.tag, 'a column label must not claim a heading level').not.toMatch(/^H[1-6]$/)
       expect(col.bound, `"${col.label}" must name its own list`).toBe(true)

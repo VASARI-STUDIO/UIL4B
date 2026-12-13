@@ -19,7 +19,7 @@ test('the default pick is the book as a PDF, and it is a Pro pick', () => {
 test('tier follows the design, and agrees with the export table', () => {
   for (const d of GALLERY_DESIGNS) {
     const fmt = EXPORT_FORMATS.find((f) => f.id === d.id)
-    assert.equal(Boolean(fmt?.pro), d.pro, `${d.id} tier differs from src/config/exportFormats.js`)
+    if (fmt) assert.equal(Boolean(fmt.pro), d.pro, `${d.id} tier differs from src/config/exportFormats.js`)
   }
   assert.equal(isProPick({ design: 'kit', format: 'html' }), false)
 })

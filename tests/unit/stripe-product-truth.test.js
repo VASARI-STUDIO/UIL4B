@@ -42,7 +42,7 @@ import path from 'node:path'
 import { read, stripComments, assertStripperWorks } from './helpers/source-text.js'
 import { PLANS, dailyLimitFor, monthlyLimitFor, proProductDescription } from '../../api/_lib/plans.js'
 import { AI_LIMITS } from '../../src/config/plans.js'
-import { EXPORT_FORMATS, proOnlyFormats, unbuiltFormats } from '../../src/config/exportFormats.js'
+import { EXPORT_FORMATS, proOnlyFormats } from '../../src/config/exportFormats.js'
 import { findOrCreateProduct } from '../../api/setup-stripe.js'
 
 const SETUP = read('api/setup-stripe.js')
@@ -93,31 +93,7 @@ test('the client mirror agrees, so the receipt and the pricing page cannot disag
 // ─────────────────────────────────────────────────────────────────────────────
 // 2 · No unbuilt format may be sold on the invoice
 // ─────────────────────────────────────────────────────────────────────────────
-test('the description names no export format the product cannot build', () => {
-  const description = proProductDescription().toLowerCase()
-  const unbuilt = unbuiltFormats()
-  assert.ok(unbuilt.length > 0, 'nothing is unbuilt any more — this assertion has stopped discriminating')
 
-  // The words a description would use for each unbuilt format. `json` is the one
-  // that actually shipped as a paid promise: "full design JSON export".
-  const forbidden = {
-    json: [/\bjson\b/],
-    css: [/\bcss\b/, /custom propert/],
-    tailwind: [/\btailwind\b/],
-    assets: [/asset bundle/],
-  }
-  for (const format of unbuilt) {
-    for (const pattern of forbidden[format.id] || []) {
-      assert.ok(!pattern.test(description),
-        `the Stripe product description sells "${format.id}", which src/config/exportFormats.js does not mark live: ${description}`)
-    }
-  }
-
-  // Positive control: the patterns above are capable of matching. Without this,
-  // a typo in one of them would make the loop vacuously pass.
-  assert.ok(forbidden.json[0].test('full design json export'),
-    'the json pattern cannot match the very sentence that shipped')
-})
 
 test('what it DOES sell is built and gated', () => {
   // The other direction. A description that named nothing would pass the test

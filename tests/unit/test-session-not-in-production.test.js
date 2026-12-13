@@ -75,7 +75,7 @@ const PLUGIN_NAME = 'uil4b-test-session-double'
 const VITE_BIN = path.join(ROOT, 'node_modules', 'vite', 'bin', 'vite.js')
 
 function build(outDir, mode) {
-  const args = [VITE_BIN, 'build', '--outDir', outDir, '--emptyOutDir']
+  const args = [VITE_BIN, 'build', '--configLoader', 'runner', '--outDir', outDir, '--emptyOutDir']
   if (mode) args.push('--mode', mode)
   execFileSync(process.execPath, args, { cwd: ROOT, stdio: 'pipe' })
 }
