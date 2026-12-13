@@ -6041,8 +6041,9 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
     let frame = 0
     const onResize = () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(watch) }
     window.addEventListener('resize', onResize)
+    // The border box, rounded up: offsetHeight rounds a fractional height down, which left the cell's scroll-margin a pixel short of the band's bottom edge.
     const host = band.parentElement
-    const size = () => host.style.setProperty('--ig-band-h', `${band.offsetHeight}px`)
+    const size = () => host.style.setProperty('--ig-band-h', `${Math.ceil(band.getBoundingClientRect().height)}px`)
     size()
     const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(size)
     ro?.observe(band)
