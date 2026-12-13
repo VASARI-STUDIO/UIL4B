@@ -492,6 +492,8 @@
   display: block;
   color: #FFFFFF;
   line-height: 1;
+  /* One line in any face: the fallback is wider than the real one and used to wrap, so the tile jumped when the face arrived. */
+  white-space: nowrap;
   font-size: min(calc(var(--w-px) * 1px), calc((100cqw - 28px) / var(--w-k)));
 }
 .hx-pal { margin-top: 10px; display: flex; height: 6px; border-radius: 999px; overflow: hidden; }

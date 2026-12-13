@@ -329,7 +329,7 @@ test.describe('/plans advertises only what the product has', () => {
 })
 
 test.describe('/plans says what it claims', () => {
-  test('the hero carries the coffee headline and a sub-line whose facts are derived', async ({ page }) => {
+  test('the hero carries the plain free-then-Pro headline and a sub-line whose facts are derived', async ({ page }) => {
     // The expected sub-line is COMPUTED here from the modules that enforce the
     // numbers, so a page that types "six" or "forty" goes red the day the
     // config moves.
@@ -338,7 +338,7 @@ test.describe('/plans says what it claims', () => {
     await expectRendered(page)
 
     await expect(page.getByRole('heading', { level: 1 }))
-      .toHaveText('Improve your design systems for less than 1 coffee per month.')
+      .toHaveText('Start free. Upgrade to Pro when you need more.')
 
     await expect(page.locator('.pa-lead')).toHaveText(
       `Pro lifts AI from ${AI_LIMITS.free.daily} to ${AI_LIMITS.pro.daily} generations a day, opens all ${numberWord(COLOUR_SYSTEMS.length)} colour systems, `
@@ -382,7 +382,22 @@ test.describe('/plans says what it claims', () => {
     await expectRendered(page)
     const main = page.locator('.pricing main')
     await expect(main).toContainText(/palettes?/i)
-    // The AI Image Prompt Generator is a live tool, so only a library claim counts.
+    // The Image Prompt tool is hidden (not built), so only a library claim counts.
     expect(await main.textContent(), '/plans names prompts while the library is admin-only').not.toMatch(/prompt librar|\bprompts\b/i)
+  })
+
+  // MUTATION: put "the photo scan in the AI Image Prompt Generator" back into the privacy answer in Pricing.jsx.
+  test('the privacy answer names the AI features that send content, and no unbuilt tool', async ({ page }) => {
+    watch(page, PERSONA)
+    await stubPrices(page)
+    await go(page, '/plans')
+    await expectRendered(page)
+    const faq = page.locator('section[aria-labelledby="pl-faq-h"]')
+    for (const q of await faq.getByRole('button').all()) await q.click()
+    const text = await faq.innerText()
+    expect(text, 'the privacy answer names the Alt Text Generator').toMatch(/Alt Text Generator sends your image/)
+    expect(text, 'the privacy answer names Brand Starter').toMatch(/Brand Starter sends the brief you type/)
+    expect(text, 'both disclosures end on the AI provider').toMatch(/to an AI provider/)
+    expect(text, 'the FAQ names a tool that is not built').not.toMatch(/Image Prompt|Prompt Generator|prompt writing/i)
   })
 })

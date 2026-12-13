@@ -272,6 +272,7 @@ const ALLOWED = {
     '.plb .plb-sw-hex': 'hex',
     '.plb .plb-val-v': 'hex',
     ':is(.plb, .tl-sheet-layer) .plb-seedchip-hex': 'hex',
+    '.plb .plb-keys kbd': 'kbd',
   },
   'pages/library-v3.css': {
     '.lib-surface.lib-v3[class] .pgal-chip': 'hex',

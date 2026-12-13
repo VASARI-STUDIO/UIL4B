@@ -52,8 +52,8 @@ import '../styles/pages/pricing.css'
 const AI = AI_LIMITS
 const NBSP = ' '
 
-// The number and its noun stay on one line at any width ("1 / coffee" never splits).
-const HEADLINE = 'Improve your design systems for less than 1 coffee per month.'.replace('1 coffee', `1${NBSP}coffee`)
+// A plain line with no price claim, so it stays true whatever the live price or currency is.
+const HEADLINE = 'Start free. Upgrade to Pro when you need more.'
 
 const HERO_LEAD =`Pro lifts AI from ${AI.free.daily} to ${AI.pro.daily} generations a day, opens all ${numberWord(COLOUR_SYSTEMS.length)} colour systems, gives you unlimited projects, and removes the ${MADE_WITH_LINE} from your exports.`
 
@@ -90,7 +90,7 @@ const FAQS = [
   },
   {
     q: 'Do my files get uploaded?',
-    a: 'Most image and video work runs in the browser. The AI features are the exception: the Alt Text Generator and the photo scan in the AI Image Prompt Generator send your image to an AI provider, and prompt writing sends your text.',
+    a: 'Most image and video work runs in the browser. The AI features are the exception: the Alt Text Generator sends your image, and Brand Starter sends the brief you type, to an AI provider.',
   },
   {
     q: 'What counts as one generation?',

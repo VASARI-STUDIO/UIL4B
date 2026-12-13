@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { useAuth } from '../../contexts/AuthContext'
 import { useI18n } from '../../contexts/I18nContext'
 import useOnline from '../../hooks/useOnline'
-import { authNow, loadAuthSdk, openFirebaseGate } from '../../utils/firebaseAccess'
+import { authNow, loadAuthSdk, openFirebaseGate, whenFirebaseGate } from '../../utils/firebaseAccess'
 import ReportProblemLink from '../ReportProblemLink'
 import { passwordProblem, EMAIL_MAX } from '../../utils/signupInput'
 import '../../styles/pages/auth.css'
@@ -76,11 +76,14 @@ export default function AuthForm({
   mode, onModeChange, initialEmail = '', lockEmail = false, onSuccess,
   headingLevel = 2, headingId = 'ui-login-title', reason, reasons, unlocks, free = true, onBusyChange, showLoginSub = false, showReport = false,
   step: stepProp, onStepChange, controlRef, heading, loginHeading, subtitle, onEmailChange,
+  // The sign-in PAGE sets this: the form is the page, so nothing is mid-click and the SDK can
+  // wait for the first paint (or a touch). Every popup and gate leaves it off and starts at once.
+  deferSdk = false,
 }) {
   const { login, signup, resetPassword, loginWithGoogle } = useAuth()
   // The form is on screen, so the next thing that happens may be a sign-in. Start
   // the SDK now: the Google popup has to open inside the click that asked for it.
-  useEffect(() => { openFirebaseGate() }, [])
+  useEffect(() => { if (!deferSdk) openFirebaseGate() }, [deferSdk])
   // The Google button is aria-disabled (still focusable, click ignored) until the
   // auth SDK is in: signInWithPopup must run inside the click, and awaiting the
   // download first can lose the browser's user activation. A failed load enables
@@ -88,9 +91,11 @@ export default function AuthForm({
   const [sdkReady, setSdkReady] = useState(() => !!authNow())
   useEffect(() => {
     let live = true
-    loadAuthSdk().catch(() => {}).then(() => { if (live) setSdkReady(true) })
+    // deferSdk: wait for the gate (returning visitors open it at once; otherwise LCP, idle or first touch).
+    const ready = deferSdk ? whenFirebaseGate().then(() => loadAuthSdk()) : loadAuthSdk()
+    ready.catch(() => {}).then(() => { if (live) setSdkReady(true) })
     return () => { live = false }
-  }, [])
+  }, [deferSdk])
   const { t } = useI18n()
   const online = useOnline()
   const [offlineSeen, setOfflineSeen] = useState(false)
@@ -253,7 +258,7 @@ export default function AuthForm({
     if (busy) return
     // Google stays enabled offline: pressing it moves focus to the offline line.
     if (offline) { offlineRef.current?.focus(); return }
-    if (!sdkReady) return
+    if (!sdkReady) { loadAuthSdk().catch(() => {}); return }
     setError(null)
     setBusy('google')
     try {

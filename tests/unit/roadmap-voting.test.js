@@ -42,8 +42,18 @@ test('a missing or malformed ship date is never recent', () => {
 test('the open list is exactly the soon and beta tools createTools() returns, in tree order', () => {
   const tools = createTools()
   const expected = tools.filter((t) => t.soon || t.beta).map((t) => t.id)
-  assert.ok(expected.length >= 2, 'no soon or beta tools: this would pass vacuously')
   assert.deepEqual(listTools(tools).open.map((t) => t.id), expected)
+})
+
+test('the open list keeps soon and beta tools in tree order (fixed tools, so it cannot pass on an empty tree)', () => {
+  // Every real unbuilt tool is hidden today, so the real tree may have no open tool at all.
+  const tools = [
+    { id: 'a', label: 'A', route: '/create/a', soon: false, beta: false },
+    { id: 'b', label: 'B', route: '/create/b', soon: true, beta: false },
+    { id: 'c', label: 'C', route: '/create/c', soon: false, beta: true },
+    { id: 'd', label: 'D', route: '/create/d', soon: true, beta: false },
+  ]
+  assert.deepEqual(listTools(tools).open.map((t) => t.id), ['b', 'c', 'd'])
 })
 
 test('the roadmap list built from createTools() never includes a hidden tool', () => {

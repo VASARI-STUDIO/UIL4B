@@ -134,6 +134,18 @@ const TICK_ICON = (
   <svg className="bkit-tick" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12" /></svg>
 )
 
+// Focus goes back to `target` when it can take it, else to `fallback`. A node that is
+// detached, inside [inert] (a closed mega menu stays mounted) or hidden accepts
+// .focus() without error and keeps focus where it was, so the result is checked.
+function returnFocus(target, fallback) {
+  const usable = (el) => !!el && el !== document.body && el.isConnected && !el.closest('[inert]') && !el.closest('[hidden]')
+  if (usable(target)) {
+    target.focus()
+    if (document.activeElement === target) return
+  }
+  if (fallback !== target && usable(fallback)) fallback.focus()
+}
+
 // `linked`: the page is showing a shared palette (a ?c= link or the homepage
 // hand-off). That view is somebody else's palette, not this person's walkthrough,
 // so the bar stays away and the flow's idle clock is left alone.
@@ -312,9 +324,9 @@ export default function UIKitGuide({ step, linked = false }) {
       //     being opened by a press.
       // The bar's own trigger is the answer in all three: it is always mounted
       // while the panel is up, and it is what re-opens the panel.
-      const usable = back && back !== document.body && back.isConnected
-      const target = usable ? back : trigger
-      if (target && target.isConnected) target.focus()
+      //   · the opener was connected but INERT or hidden: the mega menu stays mounted
+      //     while closed, so its button is still in the document and refuses focus.
+      returnFocus(back, trigger)
     }
   }, [showIntro])
 
@@ -384,7 +396,7 @@ export default function UIKitGuide({ step, linked = false }) {
     if (!showChooser) return undefined
     if (!hasOpenOverlays(document.body)) defaultRowRef.current?.focus()
     const trigger = introTriggerRef.current
-    return () => { if (trigger && trigger.isConnected) trigger.focus() }
+    return () => returnFocus(trigger, null)
   }, [showChooser])
 
   // Up and Down walk the rows; Tab still walks every control in order.
@@ -573,7 +585,7 @@ export default function UIKitGuide({ step, linked = false }) {
     const first = coarse ? nameTitleRef.current : nameInputRef.current
     if (!hasOpenOverlays(document.body)) first?.focus()
     const trigger = nameTriggerRef.current
-    return () => { if (trigger && trigger.isConnected) trigger.focus() }
+    return () => returnFocus(trigger, null)
   }, [showName])
 
   // Where the panel sits is mostly CSS: a sheet on the bar's top edge on a phone,

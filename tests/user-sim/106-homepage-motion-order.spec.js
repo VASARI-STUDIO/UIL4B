@@ -53,7 +53,8 @@ const footerGeometry = (page) => page.evaluate(() => {
     const hit = document.elementFromPoint(x, y)
     return hit?.closest('.sp-footer') ? 'footer' : hit?.closest('main') ? 'main' : hit?.tagName || 'nothing'
   }
-  return { top: Math.round(r.top), bottom: Math.round(r.bottom), atTop: at(r.top + 4), atBottom: at(window.innerHeight - 4) }
+  const bar = document.querySelector('.spnav-bar')?.getBoundingClientRect()
+  return { navBottom: bar ? Math.max(0, Math.round(bar.bottom)) : 0, top: Math.round(r.top), bottom: Math.round(r.bottom), atTop: at(r.top + 4), atBottom: at(window.innerHeight - 4) }
 })
 
 for (const theme of ['light', 'dark']) {
@@ -84,7 +85,8 @@ for (const theme of ['light', 'dark']) {
         expect(await placeOnPage(), `the footer moved against the page at scroll ${y}`).toEqual(rest)
         // What is at the footer's top edge, once that edge is on screen, is the footer.
         const g = await footerGeometry(page)
-        if (g.top >= 0 && g.top + 4 < height) expect(g.atTop, 'the top of the footer is covered').toBe('footer')
+        // The top bar sits over whatever scrolls up beneath it, so an edge under the bar is covered by design; once the edge is clear of it, it must be the footer.
+        if (g.top >= g.navBottom && g.top + 4 < height) expect(g.atTop, 'the top of the footer is covered').toBe('footer')
       }
 
       // AT THE END: every drawn control in view is the thing under its own centre.
@@ -106,6 +108,8 @@ for (const theme of ['light', 'dark']) {
 test('keyboard focus entering the footer lands on screen and on top', async ({ browser }) => {
   const { ctx, page } = await open(browser, { width: 1440, height: 900 })
   await go(page, '/')
+  // Lenis now starts at idle; until then the page's own smooth scroll-behavior is still animating a scroll after the 2 frames below.
+  await page.addStyleTag({ content: 'html{scroll-behavior:auto!important}' })
   await expect(page.locator('footer.sp-footer'), 'the footer has a curtain again').not.toHaveAttribute('data-curtain', /.*/)
   // Give focus to the last control in <main> without scrolling, then Tab on,
   // the way a keyboard user reaches the footer.

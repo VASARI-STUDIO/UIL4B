@@ -95,15 +95,12 @@
   max-width: 30ch;
   font-family: var(--plv-font);
   font-weight: 600;
-  font-size: clamp(40px, 4.45vw, 64px);
-  line-height: 1;
-  letter-spacing: -.04em;
+  font-size: clamp(34px, 5vw, 48px);
+  line-height: 1.05;
+  letter-spacing: -.035em;
   color: var(--plv-ink);
   text-wrap: balance;
   overflow-wrap: anywhere;
-}
-@media (min-width: 1200px) {
-  .pv3 h1.pv-h1 { font-size: 64px; }
 }
 .pv3 .lgl-updated {
   font-size: 14px;
@@ -128,6 +125,13 @@
   margin: 0;
   padding: 0;
   list-style: none;
+}
+/* The open list is 14 lines; one column puts the first clause below the fold.
+   Two columns halve it. `break-inside` keeps a wrapped title in one column. */
+@media (min-width: 768px) {
+  .pv3 .pv-toc-wrap > .pv-toc-list,
+  .pv3 .pv-toc > .pv-toc-list { display: block; columns: 2; column-gap: 40px; }
+  .pv3 .pv-toc-list > li { break-inside: avoid; padding-bottom: 8px; }
 }
 .pv3 .pv-toc-link {
   display: inline-flex;
@@ -219,6 +223,10 @@
   color: var(--plv-ink);
   text-decoration-color: color-mix(in srgb, currentColor 55%, transparent);
   border-radius: 4px;
+  /* An inline link is 22px tall on its own; 3px above and below lifts the
+     box to the 24px floor without moving the lines (padding on an inline
+     box does not push its neighbours). */
+  padding-block: 3px;
 }
 .pv3 .lgl-back {
   font-size: 14px;
@@ -251,6 +259,9 @@
   font-variant-numeric: tabular-nums;
 }
 .pv3 .crd-dot { color: var(--plv-3); }
+/* The counts open the page, directly under the title: they are the proof the
+   paragraph below makes a claim about. */
+.pv3 .pv-head .crd-tally { margin: 0; font-size: 16px; }
 
 .pv3 .crd-search { margin: 0 0 48px; }
 .pv3 .crd-search-label {
@@ -265,7 +276,7 @@
   min-height: 44px;
   padding: 0 20px;
   border: 1px solid var(--field-line);
-  border-radius: 999px;
+  border-radius: 12px;
   background: var(--field-fill);
   color: var(--plv-ink);
   font-family: var(--plv-font);
@@ -293,6 +304,7 @@
 .pv3 .crd-asks a,
 .pv3 .crd-foot a {
   color: var(--plv-ink);
+  padding-block: 3px; /* inline links reach the 24px target floor */
   text-decoration-color: color-mix(in srgb, currentColor 55%, transparent);
 }
 

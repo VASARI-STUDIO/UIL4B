@@ -664,7 +664,32 @@ export function SlidePills({ value, children, ...rest }) {
 export function ToolSlider({
   label, value, min = 0, max = 100, step = 1, onChange, display, track, ariaLabel, ariaValueText, id, wide = false, disabled, className,
   snaps, snapRadius, defaultValue,
+  // Opt-in "rich" row (the palette builder's adjust bar); every other tool keeps
+  // the plain row. rich: the readout becomes a click-to-type field, a reset
+  // button shows while the value is off `defaultValue`, a centre tick marks
+  // `defaultValue`, Shift+Arrow moves 10 and Backspace/Delete/0 reset.
+  rich = false, title, resetLabel, ends, unit = '',
 }) {
+  const [editing, setEditing] = useState(false)
+  const [draft, setDraft] = useState('')
+  const draftRef = useRef(null)
+  const readoutRef = useRef(null)
+  const cancelRef = useRef(false)
+  useEffect(() => { if (editing) draftRef.current?.select() }, [editing])
+  const startEdit = () => { cancelRef.current = false; setDraft(String(value)); setEditing(true) }
+  const stopEdit = () => {
+    setEditing(false)
+    // The field unmounts; hand focus back to the readout so the keyboard keeps its place.
+    requestAnimationFrame(() => readoutRef.current?.focus({ preventScroll: true }))
+  }
+  const commitDraft = () => {
+    if (cancelRef.current) return
+    const n = parseFloat(draft)
+    stopEdit()
+    if (Number.isNaN(n)) return
+    onChange?.(Math.min(max, Math.max(min, Math.round(n / step) * step)))
+  }
+  const richKeys = rich && defaultValue != null
   // Optional magnetism (`snaps`, as SnapSlider takes them): a POINTER drag is
   // pulled toward a snap point, fading to nothing at its radius; the keyboard
   // is always exact, so a snap point can never trap an arrow key. Nothing is
@@ -675,9 +700,8 @@ export function ToolSlider({
   const emit = (raw) => onChange?.(hasSnaps && pointerRef.current
     ? snapToTarget(raw, { snaps, snapRadius, min, max, step })
     : raw)
-  return (
-    <div className={cx('tl-slider', wide && 'tl-slider--wide', className)} data-edited={defaultValue != null && Number(value) !== Number(defaultValue) ? 'true' : undefined}>
-      <span className="tl-slider-k" aria-hidden="true">{label}</span>
+  const edited = defaultValue != null && Number(value) !== Number(defaultValue)
+  const rangeInput = (
       <input
         id={id}
         type="range"
@@ -692,20 +716,92 @@ export function ToolSlider({
         onPointerCancel={hasSnaps ? endPointer : undefined}
         onLostPointerCapture={hasSnaps ? endPointer : undefined}
         onBlur={hasSnaps ? endPointer : undefined}
-        onKeyDown={hasSnaps ? (e) => {
+        onKeyDown={hasSnaps || richKeys ? (e) => {
           if (e.altKey || e.ctrlKey || e.metaKey) return
-          const next = stepFromKey(e.key, { value, min, max, step })
+          const next = stepFromKey(e.key, {
+            value, min, max, step,
+            ...(richKeys ? { shiftKey: e.shiftKey, bigStep: true, resetTo: defaultValue } : null),
+          })
           if (next === null) return
           e.preventDefault()
           pointerRef.current = false
           if (next !== Number(value)) onChange?.(next)
         } : undefined}
         onDoubleClick={defaultValue == null ? undefined : () => onChange?.(defaultValue)}
+        title={title}
         aria-label={ariaLabel || label}
         aria-valuetext={ariaValueText}
-        ref={(el) => { if (el) el.style.setProperty('--tl-track', track || '') }}
+        ref={(el) => {
+          if (!el) return
+          el.style.setProperty('--tl-track', track || '')
+          if (rich && defaultValue != null && max > min) el.style.setProperty('--tl-tick', String((defaultValue - min) / (max - min)))
+        }}
       />
-      <span className="tl-slider-v" aria-hidden="true">{display ?? value}</span>
+  )
+  if (!rich) {
+    return (
+      <div className={cx('tl-slider', wide && 'tl-slider--wide', className)} data-edited={edited ? 'true' : undefined}>
+        <span className="tl-slider-k" aria-hidden="true">{label}</span>
+        {rangeInput}
+        <span className="tl-slider-v" aria-hidden="true">{display ?? value}</span>
+      </div>
+    )
+  }
+  const name = (ariaLabel || label).replace(/ adjustment$/, '')
+  return (
+    <div className={cx('tl-slider', 'tl-slider--rich', className)} data-edited={edited ? 'true' : undefined}>
+      <span className="tl-slider-k" aria-hidden="true">{label}</span>
+      <span className="tl-slider-track">
+        {rangeInput}
+        {Array.isArray(ends) && ends.length === 2 && (
+          <span className="tl-slider-ends" aria-hidden="true"><span>{ends[0]}</span><span>{ends[1]}</span></span>
+        )}
+      </span>
+      {defaultValue != null && (
+        <button
+          type="button"
+          className="tl-slider-reset"
+          onClick={() => onChange?.(defaultValue)}
+          disabled={disabled || !edited}
+          aria-label={resetLabel || `Reset ${name.toLowerCase()}`}
+          title={resetLabel || `Reset ${name.toLowerCase()}`}
+          tabIndex={edited ? undefined : -1}
+          aria-hidden={edited ? undefined : 'true'}
+        >
+          <ToolIcon name="arrow-counter-clockwise" size={13} />
+        </button>
+      )}
+      {editing ? (
+        <input
+          ref={draftRef}
+          className="tl-slider-v tl-slider-v--input"
+          type="number"
+          inputMode="numeric"
+          min={min}
+          max={max}
+          step={step}
+          value={draft}
+          onChange={(e) => setDraft(e.target.value)}
+          onBlur={commitDraft}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') { e.preventDefault(); commitDraft() }
+            else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); cancelRef.current = true; stopEdit() }
+          }}
+          aria-label={`${name}, type a value from ${min} to ${max}${unit ? ` ${unit}` : ''}`}
+        />
+      ) : (
+        <button
+          type="button"
+          ref={readoutRef}
+          className="tl-slider-v tl-slider-v--btn"
+          disabled={disabled}
+          onClick={startEdit}
+          title="Click to type a value"
+          aria-label={`${name}: ${ariaValueText ?? value}. Type a value`}
+        >
+          {display ?? value}
+        </button>
+      )}
     </div>
   )
 }

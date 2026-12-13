@@ -217,7 +217,8 @@ function TodayDiscover() {
 export default function SurfaceIndex({ surface }) {
   const s = SURFACES[surface] || SURFACES.discover
   const { isAdmin } = useIsAdmin()
-  const hint = isAdmin ? s.hint : (surface === 'discover' ? null : (s.liveHint || s.hint))
+  // Discover names what is in it, so a visitor can tell the libraries before the daily picks.
+  const hint = isAdmin ? s.hint : (surface === 'discover' ? 'Palettes, gradients, buttons, fonts and icons, ready to copy.' : (s.liveHint || s.hint))
   useEffect(() => {
     if (surface === 'discover') readCommunitySubmissions()
   }, [surface])

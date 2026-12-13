@@ -148,7 +148,7 @@ test.describe('Palette Builder adjustment sliders are draggable on a phone', () 
   const SLIDERS = [
     ['#plb-h', 'Hue'],
     ['#plb-s', 'Saturation'],
-    ['#plb-b', 'Tone'],
+    ['#plb-b', 'Lightness'],
     ['#plb-temp', 'Temperature'],
   ]
 
@@ -268,7 +268,7 @@ test.describe('the small in-page controls that actually do something', () => {
       }
     })
     const vals = []
-    for (const name of ['Hue', 'Saturation', 'Tone', 'Temperature']) {
+    for (const name of ['Hue', 'Saturation', 'Lightness', 'Temperature']) {
       await page.getByRole('group', { name: 'Adjustment to show' }).getByRole('button', { name }).click()
       vals.push(await readValue())
     }

@@ -60,7 +60,9 @@ const audit = (page) => page.evaluate(() => {
   const mid = (c) => { const r = c.getBoundingClientRect(); return r.top + r.height / 2 }
   if (kids.length && Math.max(...kids.map(mid)) - Math.min(...kids.map(mid)) > 4) bad.push('toolbar wraps: ' + kids.map((c) => `${name(c)}@${Math.round(mid(c))}`).join(' '))
   const area = document.querySelector('.tl-body')
-  const shown = (el) => { const cs = getComputedStyle(el); return el.getClientRects().length > 0 && cs.visibility === 'visible' && !el.closest('.sr-only, [hidden]') }
+  // A closed <details> keeps its content laid out (content-visibility), so ask it directly: only the summary shows.
+  const inClosedDetails = (el) => !!el.closest('details:not([open])') && !el.closest('summary')
+  const shown = (el) => { const cs = getComputedStyle(el); return el.getClientRects().length > 0 && cs.visibility === 'visible' && !el.closest('.sr-only, [hidden]') && !inClosedDetails(el) }
   for (const el of area.querySelectorAll('button, a[href], input:not([type=hidden]), select, textarea, summary')) {
     if (!shown(el)) continue
     const r = el.getBoundingClientRect()

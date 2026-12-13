@@ -282,6 +282,13 @@ export default function Credits() {
     <div className="pv3 crd">
       <header className="pv-head">
         <h1 className="pv-h1">Credits &amp; licences.</h1>
+        <p className="crd-tally">
+          <span><b>{packs.length}</b> icon sets</span>
+          <span className="crd-dot" aria-hidden="true">·</span>
+          <span><b>{FONT_CREDITS.length}</b> typefaces</span>
+          <span className="crd-dot" aria-hidden="true">·</span>
+          <span><b>{DIRECT_DEPENDENCIES.length + FIREBASE_PACKAGES.length}</b> packages</span>
+        </p>
         <p className="pv-lede">
           UI L4B is built on other people’s work. Everything below is here because
           its licence asks for it, or because leaving it out would be mean. Every
@@ -290,14 +297,6 @@ export default function Credits() {
           the product, to a project, a licence or a package, opens in a new tab.
         </p>
       </header>
-
-      <p className="crd-tally">
-        <span><b>{packs.length}</b> icon sets</span>
-        <span className="crd-dot" aria-hidden="true">·</span>
-        <span><b>{FONT_CREDITS.length}</b> typefaces</span>
-        <span className="crd-dot" aria-hidden="true">·</span>
-        <span><b>{DIRECT_DEPENDENCIES.length + FIREBASE_PACKAGES.length}</b> packages</span>
-      </p>
 
       <div className="crd-search">
         <label className="crd-search-label" htmlFor={searchId}>Search credits</label>
