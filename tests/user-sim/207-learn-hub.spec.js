@@ -366,11 +366,14 @@ test.describe('keyboard', () => {
 })
 
 test.describe('Discover shares the hint component and keeps its own look', () => {
-  test('Discover shows no library count to a visitor, and Learn\'s hint on the shared component is in the body face', async ({ page }) => {
+  test('Discover names what is in it, not a "libraries open" count, and Learn\'s hint on the shared component is in the body face', async ({ page }) => {
     watch(page, 'visitor on Discover, which must not change')
     await go(page, '/discover')
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
-    await expect(page.locator('.srf-hint'), 'a visitor gets no "libraries open" count under the heading').toHaveCount(0)
+    const hint = page.locator('.srf-hint')
+    await expect(hint, 'Discover has one line under the heading').toHaveCount(1)
+    await expect(hint, 'it names what the libraries hold, so a visitor can tell them apart').toHaveText(/palettes, .*gradients, buttons, fonts and icons/)
+    await expect(hint, 'a visitor gets no "libraries open" count').not.toHaveText(/open/i)
     // Control: Learn's hint on the same component is not.
     await go(page, '/learn')
     const learn = await styleOf(page, '.srf-hint')
