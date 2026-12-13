@@ -108,7 +108,6 @@ const ALLOWED = {
     '.pnav-prev-foot': 'kit',
     '.pnav-prev-meta': 'kit',
     '.pnav-search-kbd': 'kbd',
-    '.storage-table .storage-key': 'token',
     '.tint-info .hex': 'hex',
     '.ui-pro-proof-cap code': 'code',
     '.ui-pro-rail-seed': 'hex',
@@ -262,6 +261,7 @@ const ALLOWED = {
   },
   'pages/legal.css': {
     '.lgl .lgl-p .storage-key': 'token',
+    '.storage-table .storage-key': 'token',
   },
   'pages/palette-builder.css': {
     '.plb .plb-hex': 'hex',
