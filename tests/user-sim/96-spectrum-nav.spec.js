@@ -167,11 +167,9 @@ test.describe('the keyboard shortcuts', () => {
     await expect(page.locator('.cp-panel'), 'the chord opened the nav search over the hero bar').toHaveCount(0)
   })
 
-  // PRODUCT BUG, not a stale test: the header advertises Control+K (aria-keyshortcuts on
-  // .pnav-find, src/components/PillNav.jsx:886) but its key handler binds only "/" and
-  // skips any chord (PillNav.jsx:490, `!e.ctrlKey && !e.metaKey`). On a page with no hero
-  // command bar the advertised chord does nothing. Remove test.fail once the handler binds it.
-  test.fail('Control+K opens the nav search on a page that has no hero command bar', async ({ page }) => {
+  // The header advertises Control+K (aria-keyshortcuts on .pnav-find), so its key handler
+  // binds the chord too, standing down where a hero command bar owns it.
+  test('Control+K opens the nav search on a page that has no hero command bar', async ({ page }) => {
     await go(page, '/mobile')
     await expect(page.locator('.hcmd-input')).toHaveCount(0)
     await page.keyboard.press('Control+k')

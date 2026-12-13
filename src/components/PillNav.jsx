@@ -487,6 +487,15 @@ function AppHeader() {
         if (wasOpen) triggerRefs.current[wasOpen]?.focus()
         else if (wasSheet) mobileBtnRef.current?.focus()
       }
+      // The advertised chord (Ctrl+K, ⌘K) opens the same search on every page. A page
+      // with a hero command bar owns the chord itself (it focuses that bar), so this
+      // stands down there and the two never both fire.
+      if ((e.key === 'k' || e.key === 'K') && (e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey) {
+        if (document.querySelector('.hcmd-input')) return
+        e.preventDefault()
+        setOpen(null); setMenu(null); setSheet(false); setSearchOpen(true)
+        return
+      }
       if (e.key === SEARCH_KEY && !e.metaKey && !e.ctrlKey && !e.altKey) {
         const el = e.target
         const typing = el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable)
