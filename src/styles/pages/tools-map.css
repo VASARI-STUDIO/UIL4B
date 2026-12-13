@@ -4,7 +4,7 @@
 .tm { padding: var(--section-y-join, 56px) 0 var(--mk-sec-last, 56px); }
 .tm-head { max-width: 640px; }
 .tm-h1 { font-size: 36px; line-height: 1.1; font-weight: 600; letter-spacing: -.03em; text-wrap: balance; }
-.tm-lead { margin-top: 12px; max-width: 52ch; font-size: 16px; line-height: 26px; color: var(--sp-dim); text-wrap: pretty; }
+.tm-lead { margin-top: 12px; max-width: 52ch; font-size: 16px; line-height: 26px; color: var(--sp-dim); text-wrap: balance; }
 
 /* Find a tool: a 44px field, then the category chips in one row that never wraps. */
 .tm-find { display: grid; gap: 16px; margin-top: 32px; }
