@@ -134,26 +134,37 @@ export const SLIDER_KEYS = new Set([
   'PageUp', 'PageDown', 'Home', 'End',
 ])
 
+/** Keys that put a slider back on its rest value, for callers that opt in. */
+export const RESET_KEYS = new Set(['Backspace', 'Delete', '0'])
+
 /**
  * The exact value a slider key should produce, or `null` when the key isn't a
  * slider key (so the caller leaves the event alone).
  *
  * Arrow keys move by exactly one step and may land anywhere in the range —
  * including one step off a snap point, which is the whole point.
+ *
+ * Opt-in extras, so every existing caller keeps its behaviour:
+ *  - `bigStep` with `shiftKey`: Shift+Arrow moves ten steps.
+ *  - `resetTo`: Backspace, Delete and 0 put the slider on that value.
  */
-export function stepFromKey(key, { value, min, max, step = 1 }) {
-  if (!SLIDER_KEYS.has(key)) return null
+export function stepFromKey(key, { value, min, max, step = 1, shiftKey = false, bigStep = false, resetTo = null }) {
   const unit = step > 0 ? step : 1
+  if (resetTo != null && Number.isFinite(Number(resetTo)) && RESET_KEYS.has(key)) {
+    return clamp(quantise(Number(resetTo), min, unit), min, max)
+  }
+  if (!SLIDER_KEYS.has(key)) return null
   const numeric = Number(value)
   const base = clamp(Number.isFinite(numeric) ? numeric : min, min, max)
   const move = (delta) => clamp(quantise(base + delta, min, unit), min, max)
+  const arrow = bigStep && shiftKey ? unit * 10 : unit
   switch (key) {
     case 'ArrowRight':
     case 'ArrowUp':
-      return move(unit)
+      return move(arrow)
     case 'ArrowLeft':
     case 'ArrowDown':
-      return move(-unit)
+      return move(-arrow)
     case 'PageUp':
       return move(pageStepFor(min, max, unit))
     case 'PageDown':
