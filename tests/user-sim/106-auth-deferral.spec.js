@@ -158,14 +158,12 @@ async function openGradientForm(page) {
   return form
 }
 
-// SOURCE GAP, reported not fixed here: GradientGenerator.jsx:42 imports useGradientSubmissionMigration, whose
-// line 7 statically imports communityQueueApi, so /create/gradient still loads the queue module and
-// Firebase on a cold signed-out visit, and blocking that chunk breaks the whole page. The lazy loader at
-// GradientGenerator.jsx:57 therefore defers nothing. test.fail keeps the suite green and turns red when the
-// hook's import is made lazy too: remove the three markers then.
+// The gradient tool, its submit and its migration hook all load the queue module through the one shared
+// loader (src/utils/loadCommunityQueue.js). Putting a static import of communityQueueApi back into any of
+// them turns the first and third tests red. (The gallery route still imports it statically; that is a
+// different route and is not covered here.)
 test.describe('lane 106: the gradient tool defers the queue module too', () => {
   test('a cold signed-out visit to /create/gradient makes no Firebase or queue-chunk request', async ({ page }) => {
-    test.fail(true, 'source gap: useGradientSubmissionMigration statically imports communityQueueApi')
     watch(page, 'a first-time visitor opening the gradient tool')
     const hits = trackAuthTraffic(page)
     const hosts = firebaseRequests(page)
@@ -179,7 +177,6 @@ test.describe('lane 106: the gradient tool defers the queue module too', () => {
   })
 
   test('a gradient submit works, fetching the queue module only at submit', async ({ page }) => {
-    test.fail(true, 'source gap: useGradientSubmissionMigration statically imports communityQueueApi')
     watch(page, 'a member submitting a gradient')
     const queueRequests = []
     page.on('request', (r) => { if (QUEUE_CHUNK.test(r.url())) queueRequests.push(r.url()) })
@@ -198,8 +195,6 @@ test.describe('lane 106: the gradient tool defers the queue module too', () => {
   })
 
   test('with the queue chunk blocked the gradient shows its error, with no reload and nothing written', async ({ page }) => {
-    test.fail(true, 'source gap: useGradientSubmissionMigration statically imports communityQueueApi')
-    page.setDefaultTimeout(5000) // an expected failure must fail by assertion, not by the 30 s test timeout
     watch(page, 'a member submitting a gradient while the queue chunk is blocked')
     await page.route(QUEUE_CHUNK, (route) => route.abort())
     await signIn(page, { plan: 'free' })
@@ -213,4 +208,26 @@ test.describe('lane 106: the gradient tool defers the queue module too', () => {
     expect(await page.evaluate(() => window.__noReload), 'the page reloaded and the submit vanished').toBe(true)
     expect(await page.evaluate(() => window.__UIL4B_TEST_STORE__.list('community-submissions').length)).toBe(0)
   })
+})
+
+test('pressing Keep on browser-held gradients with the queue chunk blocked says it could not keep them, and the page stays up', async ({ page }) => {
+  watch(page, 'a member keeping old gradients while the queue chunk is blocked')
+  await page.route(QUEUE_CHUNK, (route) => route.abort())
+  await page.addInitScript(() => {
+    localStorage.setItem('vs-gradient-submissions', JSON.stringify([{
+      id: 'g-old-ocean', name: 'Old ocean', author: 'Freya Free', type: 'Linear', angle: 45,
+      stops: [{ color: '#0B3C5D', position: 0 }, { color: '#328CC1', position: 100 }],
+      status: 'pending', submittedAt: 1760000000000,
+    }]))
+  })
+  await signIn(page, { plan: 'free' })
+  await go(page, GRADIENT)
+  await page.evaluate(() => { window.__noReload = true })
+  const ask = page.locator('.grd-keep').getByRole('group', { name: 'Gradients from this browser' })
+  await expect(ask).toBeVisible({ timeout: 10000 })
+  await ask.getByRole('button', { name: 'Keep' }).click()
+  await expect(page.locator('.toast.show')).toContainText('Couldn’t keep all of them. Try again.')
+  expect(await page.evaluate(() => window.__noReload), 'the page reloaded').toBe(true)
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('vs-gradient-submissions')).length), 'the browser copy must survive a failed keep').toBe(1)
+  expect(await page.evaluate(() => window.__UIL4B_TEST_STORE__.list('community-submissions').length)).toBe(0)
 })
