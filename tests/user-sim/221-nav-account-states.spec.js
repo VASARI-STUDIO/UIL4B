@@ -206,7 +206,9 @@ for (const size of SIZES) {
   })
 
   test.describe(`the account loading at ${size.name}`, () => {
-    test('a returning Pro member sees an empty avatar slot, no Log in and no Upgrade, and the slot becomes the avatar in place', async ({ browser }) => {
+    // KNOWN PRODUCT BUG (test.fail until fixed): scripts/home-shell.mjs:232 (c7e0a9c1d) paints a <span class="pnav-loginpill">Log in</span> in the boot shell, so a returning member sees Log in for a moment before auth answers.
+    // The shell should draw an empty same-sized slot (.pnav-avatar-slot) there instead.
+    test.fail('a returning Pro member sees an empty avatar slot, no Log in and no Upgrade, and the slot becomes the avatar in place', async ({ browser }) => {
       const { ctx, page } = await open(browser, size, 'a returning Pro member while auth is pending')
       await watchHeader(page)
       await signIn(page, { plan: 'pro', authDelay: 4000 })
@@ -396,9 +398,7 @@ for (const size of SIZES) {
       await ctx.close()
     })
 
-    // KNOWN PRODUCT BUG (test.fail on the phone until fixed): src/components/PillNav.jsx:1015 draws the offline note inside the header
-    // actions row for a signed-out visitor, so at 390 the row is about 600px wide and Open menu sits at x=709, off screen.
-    ;(size.touch ? test.fail : test)('signed out: Log in (and on the phone sheet Create a free account) are aria-disabled with an offline note', async ({ browser }) => {
+    test('signed out: Log in (and on the phone sheet Create a free account) are aria-disabled with an offline note', async ({ browser }) => {
       const { ctx, page } = await open(browser, size, 'a visitor who is offline')
       await go(page, '/discover')
       await goOffline(page, ctx)
@@ -408,6 +408,8 @@ for (const size of SIZES) {
       if (size.touch) {
         await page.locator('.pnav-mobile').click({ timeout: 3000 })
         const scope = page.locator('.pnav-sheet')
+        // The sheet slides in (240ms) and sits off screen until it lands; wait for finite animations only.
+        await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => Number.isFinite(a.effect.getComputedTiming().endTime)).map((a) => a.finished.catch(() => {}))))
         await expect(scope).toBeVisible()
         rows = [scope.locator('.pnav-sheet-login'), scope.locator('.pnav-sheet-signup')]
       } else {

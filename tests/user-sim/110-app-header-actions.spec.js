@@ -153,7 +153,7 @@ test.describe('app header actions', () => {
   test('Search: Go to dashboard opens the dashboard at /projects, not the sales page', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 })
     await go(page, '/create/palette')
-    await page.locator('.pnav-search-field:visible').first().click()
+    await page.locator('.pnav-find:visible').first().click()
     const dialog = page.getByRole('dialog', { name: /search/i })
     await expect(dialog).toBeVisible()
     await dialog.getByRole('combobox').fill('dashboard')
