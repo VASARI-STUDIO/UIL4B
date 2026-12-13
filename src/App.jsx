@@ -45,6 +45,7 @@ import { EVENTS, sendEvent } from './utils/productEvents'
 // download waits for the recovery reload instead of crashing the route.
 import { lazyRoute as lazy } from './utils/lazyRoute'
 import { resolveRouteTitle } from './utils/pageTitle'
+import { clearOrigins, recordOrigin, restoreScroll, saveScroll, savedScroll } from './utils/navOrigin'
 
 // Static imports — small or always-visited pages (instant load)
 //
@@ -212,6 +213,11 @@ function RequireAdmin({ children, notFound = false }) {
   return children
 }
 
+// /tools puts its own opened row back on Back (ToolsMap); the shell leaves that to it.
+const toolsMapRestores = (search) => {
+  try { return JSON.parse(sessionStorage.getItem('uil4b:tools-map-return') || 'null')?.search === search } catch { return false }
+}
+
 function AppInner({ toast }) {
   const { user: authUser, userProfile, profileLoaded, loading: authLoading, pendingOnboarding, clearPendingOnboarding } = useAuth()
   useFirestoreSync(authUser?.uid || null)
@@ -321,24 +327,67 @@ function AppInner({ toast }) {
     if (target) navigate(target, { replace: true })
   }, [authUser, profileLoaded, userProfile, location.pathname, navigate])
 
+  // The scroll position of the page on screen, keyed by its router location, so
+  // Back can put it back. `.main` scrolls in the shell; the window everywhere else.
+  const scrollKey = useRef('')
+  useEffect(() => {
+    const read = () => Math.max(window.scrollY || 0, document.querySelector('.main')?.scrollTop || 0)
+    const onScroll = () => { if (scrollKey.current) saveScroll(scrollKey.current, read()) }
+    document.addEventListener('scroll', onScroll, { capture: true, passive: true })
+    return () => document.removeEventListener('scroll', onScroll, { capture: true })
+  }, [])
+
   useEffect(() => {
     const previous = lastScrollLocation.current
     lastScrollLocation.current = location
+    scrollKey.current = location.key
     const isHistoryNavigation = navigationType === 'POP' && previous && previous !== location
+    // A page opened from the address bar or another site has no in-app past.
+    if (!previous) {
+      try { if (performance.getEntriesByType('navigation')[0]?.type === 'navigate') clearOrigins() } catch { /* no timing API */ }
+    }
     // Router hash navigation needs a fallback when no anchor action handled it.
     if (previous && previous.pathname === location.pathname) {
       if (isHistoryNavigation) return
       return landOnHash(location.hash, getLenis, true)
     }
-    document.querySelector('.main')?.scrollTo({ top: 0, left: 0, behavior: 'instant' })
-    // Chromeless surfaces (the sales page / Create tools / Discover / Learn) scroll the
-    // window itself, not `.main`, so reset it too. When Lenis owns the scroll we
-    // must reset through it (a raw window.scrollTo desyncs its virtual position);
-    // when it's absent (reduced motion / teardown) fall back to native.
-    const lenis = getLenis()
-    if (lenis) lenis.scrollTo(0, { immediate: true })
-    else window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
-    // Keep the route reset on back/forward; only hash landing skips POP.
+    // Remember where this page was opened from, for its Back control.
+    if (previous && !isHistoryNavigation) recordOrigin(location.pathname, previous, savedScroll(previous.key))
+    // Back or forward returns to the position the page was left at; a Back
+    // control passes the position it recorded. /tools restores its own row.
+    const wanted = isHistoryNavigation ? savedScroll(location.key) : (Number(location.state?.navRestore) || 0)
+    const pageRestores = isHistoryNavigation && location.pathname === '/tools' && toolsMapRestores(location.search)
+    const restore = wanted > 0 && !location.hash && !pageRestores
+    if (!restore && !pageRestores) {
+      document.querySelector('.main')?.scrollTo({ top: 0, left: 0, behavior: 'instant' })
+      // Chromeless surfaces (the sales page / Create tools / Discover / Learn) scroll the
+      // window itself, not `.main`, so reset it too. When Lenis owns the scroll we
+      // must reset through it (a raw window.scrollTo desyncs its virtual position);
+      // when it's absent (reduced motion / teardown) fall back to native.
+      const lenis = getLenis()
+      if (lenis) lenis.scrollTo(0, { immediate: true })
+      else window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
+    }
+    if (restore) {
+      const main = () => { const m = document.querySelector('.main'); return m && m.scrollHeight > m.clientHeight + 1 ? m : null }
+      const events = ['wheel', 'touchstart', 'keydown', 'pointerdown']
+      return restoreScroll({
+        y: wanted,
+        getY: () => Math.max(window.scrollY || 0, main()?.scrollTop || 0),
+        setY: (y) => {
+          const m = main()
+          if (m) m.scrollTo({ top: y, behavior: 'instant' })
+          const lenis = getLenis()
+          if (lenis) lenis.scrollTo(y, { immediate: true })
+          else window.scrollTo({ top: y, behavior: 'instant' })
+        },
+        // Any input from the visitor ends the restore, so their scroll is never undone.
+        onInput: (stop) => {
+          events.forEach((e) => window.addEventListener(e, stop, { passive: true, once: true }))
+          return () => events.forEach((e) => window.removeEventListener(e, stop))
+        },
+      })
+    }
     if (isHistoryNavigation) return
     return landOnHash(location.hash, getLenis)
   }, [location, navigationType])
