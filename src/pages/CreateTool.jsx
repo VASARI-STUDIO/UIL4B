@@ -1,5 +1,6 @@
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { Link, Navigate, useLocation } from 'react-router-dom'
+import ToolReadyMark from '../components/ToolReadyMark'
 import PillNav from '../components/PillNav'
 import SpectrumFooter from '../components/spectrum/SpectrumFooter'
 import IconCredits from '../components/library/IconCredits'
@@ -276,6 +277,7 @@ export default function CreateTool({ toast }) {
           {LiveTool ? (
             <Suspense fallback={<RouteLoading onPending={setToolPending} />}>
               <LiveTool key={restoredCount} onCopy={copy} onExport={exportCopy} toast={toast} onCredits={carriesCredits ? reportCredits : undefined} />
+              <ToolReadyMark pathname={location.pathname} />
             </Suspense>
           ) : (
             <SoonState title={isHome ? group.label : name} isPro={isPro} />

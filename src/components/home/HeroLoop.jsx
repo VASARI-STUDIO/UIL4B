@@ -53,7 +53,17 @@ export default function HeroLoop({ size, playing, onReady }) {
   useEffect(() => {
     if (!Panel) return
     const faces = size === 'phone' ? PHONE_FACES : FACES
-    faces.forEach(([family, weights]) => loadFont(family, weights))
+    // The Google Fonts sheets are third-party requests that would otherwise share
+    // the first load's bandwidth with the CSS and the Geist/Switzer files. The
+    // scenes name a fallback stack, so text is visible until the faces land; the
+    // fetch starts once the browser is idle (or after the timeout, whichever is first).
+    const start = () => faces.forEach(([family, weights]) => loadFont(family, weights))
+    if (typeof window.requestIdleCallback === 'function') {
+      const id = window.requestIdleCallback(start, { timeout: 3000 })
+      return () => window.cancelIdleCallback?.(id)
+    }
+    const id = window.setTimeout(start, 1500)
+    return () => window.clearTimeout(id)
   }, [Panel, size])
 
   return (

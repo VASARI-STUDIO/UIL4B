@@ -1,5 +1,4 @@
 import { useEffect } from 'react'
-import Lenis from 'lenis'
 import { useAppearance } from '../contexts/AppearanceContext'
 
 // App-wide smooth scroll. A single Lenis instance lives as a module singleton so
@@ -29,6 +28,15 @@ export default function useSmoothScroll() {
 
   useEffect(() => {
     if (reducedMotion) return undefined
+
+    // Lenis is fetched and started once the page is idle, not during the first
+    // paint: its parse and setup were a long task on the mobile profile, and
+    // nothing needs the smooth scroller before the visitor first scrolls.
+    // getLenis() is null until then and every caller already falls back to the
+    // browser's own scroll (same as under reduced motion).
+    let cancelled = false
+    let teardown = null
+    const mount = (Lenis) => {
 
     // `allowNestedScroll` is the whole answer to "the popup doesn't scroll, the
     // page behind it does", and it is deliberately set HERE rather than at each
@@ -95,11 +103,32 @@ export default function useSmoothScroll() {
     }
     rafId = requestAnimationFrame(raf)
 
-    return () => {
+    teardown = () => {
       cancelAnimationFrame(rafId)
       window.removeEventListener('click', remeasureBeforeAnchor, true)
       lenis.destroy()
       setLenis(null)
+    }
+    }
+
+    const start = () => {
+      import('lenis').then(({ default: Lenis }) => {
+        if (!cancelled) mount(Lenis)
+      }).catch(() => {})
+    }
+    let cancelSchedule
+    if (typeof window.requestIdleCallback === 'function') {
+      const id = window.requestIdleCallback(start, { timeout: 2000 })
+      cancelSchedule = () => window.cancelIdleCallback?.(id)
+    } else {
+      const id = window.setTimeout(start, 1200)
+      cancelSchedule = () => window.clearTimeout(id)
+    }
+
+    return () => {
+      cancelled = true
+      cancelSchedule()
+      teardown?.()
     }
   }, [reducedMotion])
 }
