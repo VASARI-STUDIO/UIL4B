@@ -397,7 +397,7 @@ html[data-reduced-motion="true"] .stg.stg .mi-go > .mi-a { transition: none; }
    largest heading; the section title sits below it. */
 @media (min-width: 1024px) {
   .sec.stg { max-width: 960px; }
-  .stg.stg .settings-section { max-width: none; }
+  .stg.stg .settings-section { max-width: 760px; margin-inline: 0; }
 }
 @media (min-width: 721px) {
   .stg.stg .stg-title { font-size: clamp(32px, 3vw, 40px); letter-spacing: -.03em; }
