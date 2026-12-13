@@ -354,6 +354,7 @@
  * into the page outline for no navigational gain. 76-marketing-quality asserts
  * both halves of that. */
 .prn-ex-cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-5); }
+.prn-ex-cols[data-cols="2"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .prn-ex-col { min-width: 0; }
 .prn-ex-col ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 7px; font-size:calc(12.5px * var(--ws-t,1)); line-height: 1.45; color: var(--cpg-dim); }
 .prn-ex-col li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
@@ -396,7 +397,7 @@
   .prn-item[data-side="right"] .prn-proof { grid-column: 1; grid-row: 1; }
   .prn-item[data-side="left"] .prn-say,
   .prn-item[data-side="right"] .prn-say { grid-column: 1; grid-row: 2; }
-  .prn-ex-cols { grid-template-columns: minmax(0, 1fr); gap: var(--s-4); }
+  .prn-ex-cols, .prn-ex-cols[data-cols] { grid-template-columns: minmax(0, 1fr); gap: var(--s-4); }
 }
 @media (max-width: 767px) {
   /* A standalone link on its own line, not an inline one: 44px target. */

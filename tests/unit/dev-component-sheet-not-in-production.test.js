@@ -77,7 +77,7 @@ let built = false
 function ensureBuilt() {
   if (built) return
   for (const [dir, mode] of [[prodDir, null], [testDir, 'test']]) {
-    const args = [VITE_BIN, 'build', '--outDir', dir, '--emptyOutDir']
+    const args = [VITE_BIN, 'build', '--configLoader', 'runner', '--outDir', dir, '--emptyOutDir']
     if (mode) args.push('--mode', mode)
     execFileSync(process.execPath, args, { cwd: ROOT, stdio: 'pipe', env: { ...process.env, VITE_STRIPE_PUBLISHABLE_KEY: process.env.VITE_STRIPE_PUBLISHABLE_KEY || 'pk_test_unit' } })
   }

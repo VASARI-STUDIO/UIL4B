@@ -32,7 +32,6 @@ if (!CSS_PATH) throw new Error('spectrum.css is in neither src/styles/pages/ nor
 const CSS = read(CSS_PATH).replace(/\/\*[\s\S]*?\*\//g, '')
 const js = (p) => stripComments(read(p))
 const PROOF = js('src/components/home/HomeProof.jsx')
-const RAMP = js('src/components/spectrum/SpectrumRamp.jsx')
 
 // ── a small stylesheet reader ───────────────────────────────────────────────
 // Rules and keyframes, each with the at-rules it sits in. Enough for this file;
@@ -207,7 +206,7 @@ test('U3: nothing on the page uses transition: all or will-change', () => {
   assert.ok(!/transition\s*:\s*all\b/.test(CSS), 'spectrum.css has transition: all')
   assert.ok(!/transition-property\s*:\s*all\b/.test(CSS), 'spectrum.css has transition-property: all')
   assert.ok(!/will-change/.test(CSS), 'spectrum.css has will-change; the spec adds it only after a trace shows a stutter, naming the property')
-  for (const [file, src] of Object.entries({ PROOF, RAMP, PAGE: js('src/pages/Spectrum.jsx') })) {
+  for (const [file, src] of Object.entries({ PROOF, PAGE: js('src/pages/Spectrum.jsx') })) {
     assert.ok(!/transition\s*:\s*['"`]all\b/.test(src), `${file} sets an inline transition: all`)
   }
 })
@@ -226,14 +225,6 @@ test('U3: the headline is not an arrival target', () => {
 // ── U4 ──────────────────────────────────────────────────────────────────────
 
 const scrollListener = /addEventListener\(\s*['"`]scroll['"`]/
-const matching = (src, openAt, open, close) => {
-  let depth = 0
-  for (let i = openAt; i < src.length; i += 1) {
-    if (src[i] === open) depth += 1
-    else if (src[i] === close) { depth -= 1; if (depth === 0) return i }
-  }
-  return -1
-}
 
 test('U4: the proof band neither listens to scroll nor animates', () => {
   assert.ok(!scrollListener.test(PROOF), 'HomeProof.jsx adds a scroll listener')
@@ -242,35 +233,6 @@ test('U4: the proof band neither listens to scroll nor animates', () => {
   assert.ok(!/IntersectionObserver|requestAnimationFrame|setInterval|setTimeout|useEffect/.test(PROOF),
     'HomeProof.jsx drives its figures from an observer, timer or effect; they are static text')
   assert.ok(PROOF.includes('PROOF_ROWS'), 'the proof bar no longer prints PROOF_ROWS')
-})
-
-test('U4: the band\'s hue listener is attached from an IntersectionObserver callback only', () => {
-  const at = RAMP.search(scrollListener)
-  assert.ok(at > -1, 'SpectrumRamp.jsx no longer listens to scroll at all, so the hue spin is gone or moved')
-  assert.equal([...RAMP.matchAll(new RegExp(scrollListener.source, 'g'))].length, 1, 'SpectrumRamp.jsx has more than one scroll listener')
-
-  // The one listener sits in `attach`, so every question is "who calls attach()".
-  const fn = /const attach = \(\) => \{/.exec(RAMP)
-  assert.ok(fn, 'the listener is no longer inside a function named attach')
-  const fnEnd = matching(RAMP, fn.index + fn[0].length - 1, '{', '}')
-  assert.ok(at > fn.index && at < fnEnd, 'the scroll listener is outside attach(), so it can be attached unconditionally')
-
-  const ioStart = RAMP.indexOf('new IntersectionObserver(')
-  assert.ok(ioStart > -1, 'SpectrumRamp.jsx no longer creates an IntersectionObserver')
-  const ioEnd = matching(RAMP, ioStart + 'new IntersectionObserver'.length, '(', ')')
-  const calls = [...RAMP.matchAll(/\battach\(\)/g)].map((m) => m.index).filter((i) => i < fn.index || i > fnEnd)
-  assert.ok(calls.length >= 1, 'nothing calls attach()')
-  for (const i of calls) {
-    const inObserver = i > ioStart && i < ioEnd
-    // The one other caller is the branch for a browser with no IntersectionObserver at all.
-    const inFallback = /typeof IntersectionObserver === 'undefined'\)\s*\{[^}]*$/.test(RAMP.slice(0, i))
-    assert.ok(inObserver || inFallback,
-      'attach() is called outside the observer callback: ...' + RAMP.slice(Math.max(0, i - 60), i + 10).replace(/\s+/g, ' '))
-  }
-  assert.ok(calls.some((i) => i > ioStart && i < ioEnd), 'the observer callback never calls attach()')
-  // Leaving the viewport takes it off again.
-  assert.ok(/removeEventListener\(\s*['"`]scroll['"`]/.test(RAMP), 'the hue listener is never removed')
-  assert.ok(/\bdetach\(\)/.test(RAMP.slice(ioStart, ioEnd)), 'the observer callback never detaches the listener when the band leaves')
 })
 
 // ── U5 ──────────────────────────────────────────────────────────────────────

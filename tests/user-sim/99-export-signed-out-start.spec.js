@@ -1,7 +1,7 @@
 // A visitor with no account opens Export on a free file, can browse the formats and
 // the themes, and is asked to sign in only when they press Export, in the dialog's
 // own dock. After signing in the export they asked for goes ahead.
-import { KIT_NAMES, kitCard, kitGroup, chooseFormat, exportPanel, primaryButton, dockStatus, typeRadio } from './export-rows.js'
+import { KIT_NAMES, kitCard, kitGroup, chooseFormat, exportPanel, primaryButton, dockStatus } from './export-rows.js'
 import { test, expect } from './base.js'
 import { go, watch, signIn, continueWithEmail } from './helpers.js'
 import { mockThemeApi } from './export-theme-mock.js'
@@ -78,8 +78,8 @@ for (const size of SIZES) {
       const calls = await mockThemeApi(page)
       await go(page, BOARD)
       const panel = await openFromHeader(page)
-      // The guidelines open on a Pro kit now, so the free file to export is the UI kit in Standards.
-      await chooseFormat(panel, 'kit')
+      // The free file to export is Toolbook's website.
+      await chooseFormat(panel, 'guidelines-html')
       await expect(primaryButton(panel)).toHaveText('Log in to export')
       await primaryButton(panel).click()
 
@@ -93,8 +93,8 @@ for (const size of SIZES) {
       await expect(form).toHaveCount(0)
       await expect(panel, 'Escape closed the whole dialog').toBeVisible()
       await expect(primaryButton(panel), 'focus returns to Export').toBeFocused()
-      await expect(primaryButton(panel), 'the UI kit is still the pick').toHaveText('Log in to export')
-      await expect(typeRadio(panel, 'UI'), 'the choice is kept').toHaveAttribute('aria-checked', 'true')
+      await expect(primaryButton(panel), 'the Toolbook website is still the pick').toHaveText('Log in to export')
+      await expect(kitCard(panel, 'Toolbook'), 'the kit choice is kept').toHaveAttribute('aria-pressed', 'true')
     })
   })
 }
@@ -107,8 +107,8 @@ test.describe('signed out, signing in from the dialog', () => {
     await go(page, BOARD)
     const panel = await openFromHeader(page)
     // The templates and the formats are usable before any sign-in.
-    await chooseFormat(panel, 'css')
-    await chooseFormat(panel, 'kit')
+    await chooseFormat(panel, 'guidelines-png')
+    await chooseFormat(panel, 'guidelines-html')
     await primaryButton(panel).click()
     await expect(panel.locator('.xd-signin')).toBeVisible()
 
@@ -121,8 +121,8 @@ test.describe('signed out, signing in from the dialog', () => {
       page.waitForEvent('download', { timeout: 30000 }),
       panel.locator('.xd-signin').getByRole('button', { name: 'Log in', exact: true }).click(),
     ])
-    expect(download.suggestedFilename()).toBe('untitled-ui-kit-04-standards.zip')
-    expect(calls.map((c) => c.body)).toEqual([expect.objectContaining({ theme: '04-standards', row: 'ui-kit', format: 'zip' })])
+    expect(download.suggestedFilename()).toMatch(/^untitled-brand-guidelines-.*\.zip$/)
+    expect(calls, 'one request, made after the sign-in').toHaveLength(1)
     await expect(panel.locator('.xd-signin')).toHaveCount(0)
   })
 })

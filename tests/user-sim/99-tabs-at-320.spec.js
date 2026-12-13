@@ -1,11 +1,10 @@
-// AT 320px A TAB ROW IS ONE ROW.
+// AT 320px THE TABS ARE TIDY.
 //
-// QA on #487, 320px: the File Converter's tabs wrapped, putting "Extract
-// frames" on a second line under the first line's underline, and the Aspect
-// Ratio presets left "Social" alone on a second row. A tab row that wraps
-// reads as two groups. Now: the converter's mode pills scroll sideways
-// and the aspect-ratio segmented control shares one row between its four
-// options. And the 3D note on the converter had a loose gap where a link in
+// QA on #487, 320px: the File Converter's tabs wrapped unevenly, putting "Extract
+// frames" alone on a second line, and the Aspect Ratio presets left "Social"
+// alone on a second row. Now: the converter's four modes are a deliberate 2x2
+// grid of 44px targets, all on screen with nothing clipped, and the aspect-ratio
+// segmented control shares one row between its four options. And the 3D note on the converter had a loose gap where a link in
 // it wrapped, because the link was an inline-flex box taller than the line;
 // the link is a toolbar action now and the note is plain text, still held to
 // even line steps.
@@ -19,26 +18,42 @@ async function at320(browser, { touch = false } = {}) {
 
 const rowOf = (loc) => loc.evaluateAll((els) => els.map((el) => {
   const r = el.getBoundingClientRect()
-  return { text: el.textContent.trim(), top: Math.round(r.top), h: Math.round(r.height) }
+  return { text: el.textContent.trim(), top: Math.round(r.top), left: Math.round(r.left), w: Math.round(r.width), h: Math.round(r.height) }
 }))
 
 for (const touch of [false, true]) {
-  test(`the converter's tabs stay on one line at 320 (${touch ? 'touch' : 'mouse'})`, async ({ browser }) => {
+  // On a phone the converter's four modes sit in a 2x2 grid (not a scrolling row), so
+  // every mode is on screen at once.
+  test(`the converter's tabs are a 2x2 grid at 320, none clipped (${touch ? 'touch' : 'mouse'})`, async ({ browser }) => {
     const { ctx, page } = await at320(browser, { touch })
     watch(page, 'someone converting a file on a small phone')
     await go(page, '/create/file-converter')
     const tabs = await rowOf(page.locator('.fc-tab'))
     // POSITIVE CONTROL: all four modes are there, the long one included.
     expect(tabs.map((t) => t.text)).toContain('Extract frames')
-    expect(new Set(tabs.map((t) => t.top)).size, `tabs on more than one row: ${JSON.stringify(tabs)}`).toBe(1)
-    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), 'the tab row pushed the page sideways').toBe(0)
-    // The last tab is reachable: the row scrolls to it.
-    const last = page.locator('.fc-tab').last()
-    await last.scrollIntoViewIfNeeded()
-    await expect(last).toBeInViewport()
+    expect(tabs, 'four modes').toHaveLength(4)
+    expect(new Set(tabs.map((t) => t.top)).size, `tabs are not on two rows: ${JSON.stringify(tabs)}`).toBe(2)
+    expect(new Set(tabs.map((t) => t.left)).size, `tabs are not in two columns: ${JSON.stringify(tabs)}`).toBe(2)
+    for (const t of tabs) {
+      expect(t.h, `${t.text} is under 44px tall`).toBeGreaterThanOrEqual(44)
+      expect(t.w, `${t.text} is under 44px wide`).toBeGreaterThanOrEqual(44)
+      expect(t.left, `${t.text} is clipped on the left`).toBeGreaterThanOrEqual(0)
+      expect(t.left + t.w, `${t.text} is clipped on the right`).toBeLessThanOrEqual(320)
+    }
+    // Nothing is clipped inside the tab strip itself, and the page does not scroll sideways.
+    const clipped = await page.locator('.fc-tab').first().evaluate((el) => {
+      const strip = el.parentElement
+      return { strip: strip.scrollWidth - strip.clientWidth, labels: [...strip.querySelectorAll('.fc-tab')].filter((t) => t.scrollWidth > t.clientWidth + 1).map((t) => t.textContent.trim()) }
+    })
+    expect(clipped.strip, 'the tab strip scrolls sideways').toBeLessThanOrEqual(0)
+    expect(clipped.labels, 'tab labels cut off inside their buttons').toEqual([])
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), 'the tab grid pushed the page sideways').toBe(0)
+    // All four are on screen with no scrolling.
+    for (const t of await page.locator('.fc-tab').all()) await expect(t).toBeInViewport()
 
-    // The 3D note: every line of it is one line-height apart.
-    const gaps = await page.locator('.fc-3d-note').evaluate((p) => {
+    // The 3D note (last paragraph of the opened "How it works"): every line of it is one line-height apart.
+    await page.locator('.fc-howto summary').click()
+    const gaps = await page.locator('.fc-about p').last().evaluate((p) => {
       const range = document.createRange()
       range.selectNodeContents(p)
       const tops = [...new Set([...range.getClientRects()].map((r) => Math.round(r.top)))].sort((a, b) => a - b)

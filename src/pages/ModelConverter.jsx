@@ -484,12 +484,9 @@ export default function ModelConverter({ toast }) {
 
   // Convert and Download. In the panel on a wide screen; the phone's dock holds
   // them instead, so the action is at the thumb and not three screens down. With
-  // no file yet the dock names the next step (Open a file), never a dead Convert.
-  const actions = (!model && phone) ? (
-    <div className="v3d-actions">
-      <button type="button" className="v3d-btn v3d-btn--primary" onClick={choose} disabled={!!busy}>Open a file</button>
-    </div>
-  ) : (
+  // no file yet there is no dock: the empty state's "Choose a file" is the one
+  // action, and the toolbar still holds Open.
+  const actions = (
     <div className="v3d-actions">
       {/* aria-disabled while writing, not disabled: a disabled button
           drops keyboard focus to the page body. convert() ignores
@@ -520,7 +517,7 @@ export default function ModelConverter({ toast }) {
       data-state={state}
       title="3D Model Converter"
       titleId="v3d-title"
-      primary={phone ? actions : null}
+      primary={phone && model ? actions : null}
       items={[
         // The word and only the word: beta is a limit, not an action.
         { id: 'beta', menu: false, render: () => <span className="v3d-beta">Beta</span> },

@@ -20,18 +20,9 @@ const design = {
 const E = await loadEngine()
 const textOf = (html) => html.replace(/<style[\s\S]*?<\/style>/g, ' ').replace(/<script[\s\S]*?<\/script>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ')
 
-test('a themed Markdown style guide is named from the project, with no namespace in front', async () => {
-  const out = await renderThemeExport({ theme: '25-label', row: 'guide', format: 'md', design, projectName: NAME }, E)
-  assert.match(out.name, /^saltmarsh-bakery-style-guide-25-label[\w-]*\.md$/)
-})
 
-test('a UI kit zip and the folder inside it are named from the project, with no namespace in front', async () => {
-  const out = await renderThemeExport({ theme: '04-standards', row: 'ui-kit', format: 'zip', design, projectName: NAME }, E)
-  assert.match(out.name, /^saltmarsh-bakery-ui-kit-04-standards[\w-]*\.zip$/)
-  const zip = await JSZip.loadAsync(out.zip)
-  const tops = [...new Set(Object.keys(zip.files).map((n) => n.split('/')[0]))]
-  assert.ok(tops.every((t) => !t.startsWith('p-')), `folders: ${tops.join(', ')}`)
-})
+
+
 
 for (const theme of ['02-poster', '04-standards', '05-specimen', '07-spec', '08-monograph', '29-blueprint', '30-fluted', '32-dieline']) {
   test(`${theme}: the UI kit prints the project's name and never the "Brand name" box`, async () => {

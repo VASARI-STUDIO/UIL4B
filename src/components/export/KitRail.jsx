@@ -50,7 +50,7 @@ const Seg = ({ label, items, value, onPick }) => (
   </div>
 )
 
-export default function KitRail({ kitId, onKit, isPro, loading, shape, setShape, web, file, setFile, onEdit, onUI, phone, edit, onBack, name, project, onRenameState }) {
+export default function KitRail({ kitId, onKit, isPro, loading, shape, setShape, web, file, setFile, onEdit, phone, edit, onBack, name, project, onRenameState }) {
   if (edit) {
     return (
       <div className="xk-opt xk-ed">
@@ -95,7 +95,6 @@ export default function KitRail({ kitId, onKit, isPro, loading, shape, setShape,
           </button>
         )}
       </div>
-      <button type="button" className="xk-link" onClick={onUI}>UI and code files</button>
     </div>
   )
 }

@@ -25,7 +25,7 @@ import { contrast, inkFor } from '../../src/utils/styleGuideExport.js'
 import { bookTokens } from '../../src/utils/bookTokens.js'
 import { colorName } from '../../src/utils/paletteNames.js'
 import { readBook } from '../../src/utils/bookModel.js'
-import { EXPORT_FORMATS, assertFormatsCoherent, groupFormats, isGroupPro, proOnlyFormats } from '../../src/config/exportFormats.js'
+import { EXPORT_FORMATS } from '../../src/config/exportFormats.js'
 
 const read = (p) => fs.readFileSync(path.join(process.cwd(), p), 'utf8')
 
@@ -468,76 +468,13 @@ test('the gradient runs corner to corner at 135 degrees and up at 0', () => {
 
 // ── Wiring ──────────────────────────────────────────────────────────────────
 
-test('the book row offers PDF, PNG (2K) or HTML, and all are Pro', () => {
-  const formats = groupFormats('book')
-  assert.deepEqual(formats.map((f) => f.id), ['book', 'book-png', 'book-html'])
-  assert.deepEqual(formats.map((f) => f.option), ['PDF', 'PNG (2K)', 'HTML'])
-  assert.ok(formats.every((f) => f.pro && f.live))
-  assert.equal(isGroupPro('book'), true)
-  assert.equal(assertFormatsCoherent(EXPORT_FORMATS), true)
-  assert.match(formats[1].desc, /1448 x 2048/)
-})
 
-test('the PNG is another file of the book, so the plan lines still count one book', () => {
-  assert.equal(EXPORT_FORMATS.find((f) => f.id === 'book-png').variantOf, 'book')
-  assert.ok(!proOnlyFormats().some((f) => f.id === 'book-png'))
-  assert.ok(proOnlyFormats().some((f) => f.id === 'book'))
-  assert.throws(() => assertFormatsCoherent([{ id: 'a', live: true, group: 'g', variantOf: 'missing' }]), /variantOf/)
-})
 
-test('the export engine loads the painter only on demand, asks the server for the layout, and names the file', () => {
-  const runner = read('src/hooks/useExportRunner.js')
-  assert.match(runner, /await import\('\.\.\/utils\/bookPainter'\)/, 'the painter must be code-split')
-  assert.ok(!/^import .*bookPainter/m.test(runner), 'bookPainter is imported statically, so every visitor downloads it')
-  assert.ok(!/bookRaster/.test(runner), 'the runner still names the old in-browser layout')
-  // Nothing the dialog is built from may pull it in either.
-  for (const f of ['ExportDialog', 'ExportNav', 'ExportSteps', 'ExportFreePreview']) {
-    assert.ok(!/^import .*(bookPainter|bookPages|bookRaster)/m.test(read(`src/components/export/${f}.jsx`)), `${f} imports the book layout statically`)
-  }
-  assert.match(runner, /formatFileName\(fileProject, 'book-png'\)/)
-  // The server is asked for the pages; the browser only measures and paints.
-  assert.match(runner, /requestExportFile\(\{\s*format: 'book-png'/)
-  assert.match(runner, /metrics, missingFonts/)
-  assert.match(runner, /watermark: !proNow/, 'the credit line still follows the plan the page read')
-  // The PNG branch sits after the plan gate and the account gate in runExport.
-  const raster = runner.indexOf("await import('../utils/bookPainter')")
-  const proCheck = runner.indexOf('if (needsPro && !isPro)')
-  const account = runner.indexOf('requireExportAccount(reason)')
-  assert.ok(raster > 0 && runner.indexOf("format === 'book-png'") > 0)
-  assert.ok(proCheck > 0 && proCheck < raster, 'the Pro check must come before the PNG is drawn')
-  assert.ok(account > 0 && account < raster, 'the account gate must come before the PNG is drawn')
-  assert.match(runner, /if \(paidFile && !proNow\)/, 'a Pro account that signs in at the gate is re-read before the PNG is drawn')
-})
 
-test('the layout stays on the server and the painter stays in the browser', () => {
-  const pages = read('api/_lib/bookPages.js')
-  assert.ok(!/^import .*designSystemBook/m.test(pages))
-  assert.ok(!/^import .*exportTemplates\/book\//m.test(pages))
-  assert.ok(!/^import .*brandGuidelines/m.test(pages))
-  // The server draws nothing: no canvas, no zip writer.
-  assert.ok(!/jszip|createElement\('canvas'\)|getContext\(/.test(pages), 'the server layout reaches for a canvas or the zip writer')
-  const painter = read('src/utils/bookPainter.js')
-  // The painter never plans a page and never imports from api/ (the Pro layout would ship to every visitor).
-  assert.ok(!/^import .*api\//m.test(painter), 'the painter imports from api/')
-  for (const name of ['planBookPages', 'buildBookPages', 'paginate', 'wrapText']) {
-    assert.ok(!new RegExp(`\b${name}\b`).test(painter), `the painter mentions ${name}, so it lays pages out`)
-  }
-  // jszip is loaded on demand with the rest of the render path.
-  assert.match(painter, /await import\('jszip'\)/)
-  assert.ok(!/^import .*jszip/m.test(painter))
-  // Nothing in src/ still imports the old in-browser layout or the in-browser bundle builder.
-  const stale = []
-  const OLD = /from ['"][^'"]*\/(bookRaster|appBundle)(\.js)?['"]|import\(['"][^'"]*\/(bookRaster|appBundle)(\.js)?['"]\)/
-  const walk = (dir) => {
-    for (const e of fs.readdirSync(path.join(process.cwd(), dir), { withFileTypes: true })) {
-      const rel = `${dir}/${e.name}`
-      if (e.isDirectory()) walk(rel)
-      else if (/\.(js|jsx)$/.test(e.name) && OLD.test(read(rel))) stale.push(rel)
-    }
-  }
-  walk('src')
-  assert.deepEqual(stale, [], 'these still import the layout or the bundle builder into the browser')
-})
+
+
+
+
 
 test('the painter and the server agree on font strings, the metrics key and file names', () => {
   for (const [w, px, fam] of [[400, 10, 'Inter'], [700, 76, 'Outfit'], [600, 24, 'Space Grotesk']]) {

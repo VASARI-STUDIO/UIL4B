@@ -71,9 +71,10 @@
   line-height: .98;
   letter-spacing: -.045em;
   text-wrap: balance;
-  color: rgba(var(--hh-ink-rgb), .56);
+  /* Off-white, not dimmed: the lead is half the promise, and a mid-grey on near black read as disabled. "one app" carries the emphasis by weight. */
+  color: rgba(var(--hh-ink-rgb), .86);
 }
-.hh-h1-mark { color: var(--hh-ink); }
+.hh-h1-mark { color: var(--hh-ink); font-weight: 700; }
 
 .hh-sub {
   margin: 24px 0 0;

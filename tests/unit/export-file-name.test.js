@@ -7,8 +7,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
-import { fileName, formatFileName, hasFormatFile, projectSlug, UNTITLED, PROJECT_SLUG_MAX } from '../../src/utils/exportFileName.js'
-import { codeFileName, CODE_FILES } from '../../src/utils/codeFiles.js'
+import { fileName, projectSlug, UNTITLED, PROJECT_SLUG_MAX } from '../../src/utils/exportFileName.js'
+import { CODE_FILES } from '../../src/utils/codeFiles.js'
 import { EXPORT_FORMATS } from '../../src/config/exportFormats.js'
 
 const read = (rel) => fs.readFileSync(path.join(process.cwd(), rel), 'utf8')
@@ -56,40 +56,9 @@ test('a malformed artefact or extension throws rather than writing a stray name'
   for (const bad of ['', '.html', 'h.tml', 'HTML', null]) assert.throws(() => fileName('Lumen', 'ui-kit', bad), /extension/, String(bad))
 })
 
-test('every format the dialog offers has a name, and the names are the specified ones', () => {
-  for (const f of EXPORT_FORMATS.filter((x) => x.live)) assert.ok(hasFormatFile(f.id), `${f.id} has no file name`)
-  const names = Object.fromEntries(['book', 'book-png', 'book-html', 'guidelines', 'guidelines-html', 'html', 'png', 'jpeg', 'md', 'kit', 'css', 'json', 'tailwind', 'contrast', 'contrast-json', 'app-bundle']
-    .map((id) => [id, formatFileName('Lumen', id)]))
-  assert.deepEqual(names, {
-    book: 'lumen-book.pdf',
-    'book-png': 'lumen-book-pages.zip',
-    'book-html': 'lumen-book.html',
-    guidelines: 'lumen-brand-guidelines.pdf',
-    'guidelines-html': 'lumen-brand-guidelines.html',
-    html: 'lumen-style-guide.html',
-    png: 'lumen-style-guide.png',
-    jpeg: 'lumen-style-guide.jpg',
-    md: 'lumen-style-guide.md',
-    kit: 'lumen-ui-kit.html',
-    css: 'lumen.tokens.css',
-    json: 'lumen.tokens.json',
-    tailwind: 'lumen-tailwind.css',
-    contrast: 'lumen-contrast-pairs.csv',
-    'contrast-json': 'lumen-contrast-pairs.json',
-    'app-bundle': 'lumen-app-ready.zip',
-  })
-  assert.equal(formatFileName('Lumen', 'nope'), '')
-  assert.equal(formatFileName('Lumen', 'book', { saved: true }), 'lumen-book.html', 'a print format that is saved is its HTML')
-  assert.equal(formatFileName('Lumen', 'guidelines', { saved: true }), 'lumen-brand-guidelines.html')
-  assert.equal(formatFileName('Lumen', 'png', { saved: true }), 'lumen-style-guide.png')
-})
 
-test('the Code files name themselves through the helper, so the dialog and the download agree', () => {
-  for (const id of Object.keys(CODE_FILES)) {
-    assert.equal(codeFileName(id, 'Lumen'), formatFileName('Lumen', id), id)
-    assert.equal(codeFileName(id, ''), formatFileName('', id), `${id} unnamed`)
-  }
-})
+
+
 
 // ── no call site went round the helper ──────────────────────────────────────
 
@@ -123,7 +92,7 @@ test('the tools save through fileName', () => {
 // the CSS code preset, and the runner (tested below) names whatever that saves.
 test('Semantic Colour exports through the shared dialog, not a file name of its own', () => {
   const page = read('src/pages/ColorStudio.jsx')
-  assert.match(page, /resolvePreset\(\{ type: 'code', file: 'css' \}\)/, 'Export no longer opens the CSS code preset')
+  assert.match(page, /resolvePreset\(\{ file: 'guidelines' \}\)/, 'Export no longer opens the kit preset')
   assert.match(page, /<ExportDialog[\s\S]*?preset=\{EXPORT_PRESET\}/, 'Export no longer renders the shared dialog with that preset')
   assert.doesNotMatch(page, /\.download\s*=|fileName\(/, 'the page names a download of its own again')
 })
@@ -132,16 +101,6 @@ test('the export runner names every file through the helper', () => {
   const runner = read('src/hooks/useExportRunner.js')
   assert.doesNotMatch(runner, /\bslug\b/, 'the runner still builds a slug of its own')
   assert.doesNotMatch(runner, /\$\{slug\}/)
-  assert.match(runner, /formatFileName\(fileProject, 'book-png'\)/)
   assert.match(runner, /formatFileName\(fileProject, format, \{ saved: true \}\)/)
-  assert.match(runner, /codeFileName\(format, fileProject\)/)
-  assert.match(runner, /themedZipName\(kitName \|\| fileProject, format, theme\)/, 'the themed zip is not named from the project name')
-})
-
-test('the three kit templates save under the names the renderer gives them', () => {
-  for (const t of ['studio', 'manual', 'showcase']) {
-    const html = read(`src/templates/kit/${t}.html`)
-    assert.doesNotMatch(html, /brand\.slug/, `${t} still builds a name from the slug`)
-    for (const key of ['css', 'json', 'fonts', 'html']) assert.ok(html.includes(`data.brand.files.${key}`), `${t} does not save ${key} under data.brand.files.${key}`)
-  }
+  assert.match(runner, /themedZipName\(fileProject, format, theme\)/, 'the themed zip is not named from the project name')
 })

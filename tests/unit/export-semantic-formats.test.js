@@ -5,7 +5,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { buildCodeFile } from '../../src/utils/codeFiles.js'
 import { DEFAULT_DESIGN } from '../../src/data/designDefaults.js'
-import { freeWayOut } from '../../src/config/dialogExport.js'
+
 
 const ROLES = ['success', 'warning', 'error', 'info']
 // A design with a changed Base step and hues, so a format that ignored the design would disagree with the CSS.
@@ -89,11 +89,3 @@ for (const scope of ['system', 'semantic']) {
     }
   })
 }
-
-test('a Pro code pick has one way out: the free CSS tokens', () => {
-  for (const file of ['tailwind-v3', 'scss', 'tokens-studio', 'ios-swift', 'android-xml', 'android-compose']) {
-    const out = freeWayOut({ type: 'code', category: 'frameworks', file }, undefined)
-    assert.equal(out.label, 'Export the free CSS tokens instead', file)
-    assert.deepEqual(out.pick, { type: 'code', category: 'tokens', file: 'css' }, file)
-  }
-})

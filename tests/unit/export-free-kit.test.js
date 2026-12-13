@@ -123,17 +123,17 @@ test('a locked kit previews its cover and palette for Free; any other Pro theme 
     }
     assert.equal((await preview(FREE, id, 'book')).code, 400, `${id}: a kit has no book row`)
   }
-  assert.equal((await preview(FREE, '21-presentation', 'guideCover')).code, 403)
+  assert.equal((await preview(FREE, '21-presentation', 'guideCover')).code, 400)
   assert.equal((await preview(PRO, KIT, 'guideCover')).code, 200)
   assert.deepEqual(assertThemeAccess(FREE, slides(KIT), { preview: true }), { ok: true })
 })
 
 test('Label and Swiss Field are hidden, and every format keeps an offered theme', () => {
   for (const id of ['25-label', '27-swissfield']) {
-    assert.ok(EXPORT_THEMES.some((t) => t.id === id), `${id} is still served`)
+    assert.ok(!EXPORT_THEMES.some((t) => t.id === id), `${id} is removed`)
     assert.ok(!OFFERED_THEMES.some((t) => t.id === id), `${id} is not offered`)
   }
-  for (const file of ['kit', 'book', 'guidelines', 'guidelines-html', 'style-guide']) {
+  for (const file of ['guidelines', 'guidelines-html', 'guidelines-png']) {
     const offered = pickerThemesFor(file)
     assert.ok(offered.length > 0, `${file} has an offered theme`)
     assert.ok(!offered.some((t) => t.id === '25-label' || t.id === '27-swissfield'), file)

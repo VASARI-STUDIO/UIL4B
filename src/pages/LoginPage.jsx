@@ -5,7 +5,7 @@ import { useI18n } from '../contexts/I18nContext'
 import { stashResumeTarget } from '../contexts/LoginPromptContext'
 import { isLocalPath } from '../utils/localPath'
 import { knownProfile, onboardingDestination } from '../utils/onboardingState'
-import { openFirebaseGate } from '../utils/firebaseAccess'
+import { whenFirebaseGate } from '../utils/firebaseAccess'
 import { LOGIN_SIGNUP_TITLE, PAGE_TITLES } from '../data/routeMetaMap'
 import { BrandLockup } from '../components/BrandLogo'
 import AuthForm from '../components/auth/AuthForm'
@@ -36,7 +36,8 @@ export default function LoginPage() {
     || new URLSearchParams(location.search).get('signup') === '1'
   const [mode, setMode] = useState(wantsSignup ? 'signup' : 'login')
 
-  useEffect(() => { openFirebaseGate() }, [])
+  // The form on this page starts the SDK itself (deferSdk): hinted visitors at once, others after LCP or a touch.
+  useEffect(() => { whenFirebaseGate() }, [])
 
   // A brand-new sign-up is intercepted into /onboarding by AppInner, which
   // would discard where the visitor was headed; onboarding reads this stash.
@@ -113,7 +114,7 @@ export default function LoginPage() {
           ) : signedIn ? (
             <p className="pf-status" role="status" tabIndex={-1} ref={statusRef}>{t('auth.loggedIn')}</p>
           ) : (
-            <AuthForm mode={mode} onModeChange={changeMode} onSuccess={finished} onBusyChange={setFormBusy} headingLevel={1} showLoginSub showReport />
+            <AuthForm deferSdk mode={mode} onModeChange={changeMode} onSuccess={finished} onBusyChange={setFormBusy} headingLevel={1} showLoginSub showReport />
           )}
         </div>
       </div>

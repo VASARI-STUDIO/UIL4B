@@ -206,53 +206,41 @@ test('with the clipboard denied, Copy file never says Copied', async ({ browser 
 
 // ── card 2 ─────────────────────────────────────────────────────────────────────
 
-test('card 2 lists the exports a theme offers, and the caption names the theme', async ({ browser }) => {
+test('card 2 lists the one brand-kit row and carries a caption and a note', async ({ browser }) => {
   const { ctx, page } = await open(browser)
   try {
-    // Red if exportRows or exportCopy stop following EXPORT_THEMES_LIVE, or the brand kit gets a row of its own.
-    await expect(docRows(page)).toHaveCount(3)
+    // Red if the removed export formats come back as rows, or the kit row loses its name or Free tag.
+    await expect(docRows(page)).toHaveCount(1)
     const rows = (await docRows(page).allInnerTexts()).map(squash)
-    expect(rows[0]).toMatch(/^Brand guidelines 12 to 33 pages, as PDF or HTML Free in Toolbook$/)
-    expect(rows[1]).toMatch(/^HTML brand book .*with the brand kit inside.*Pro$/)
-    expect(rows[2]).toMatch(/^UI kit One zip: 25 pages, a code package and an example app Free in Standards$/)
-    // Red if the paragraph goes back to claiming "three exports" instead of the dialog's own list.
-    // Twelve is hand-counted from the dialog's tabs: Branding 3 (Guidelines, Brand book, Style guide), UI 2 (UI kit,
-    // App-ready bundle), Image 3 (Style guide image, Book pages, Semantic), Code 4 (Tokens, Frameworks, Native, Contrast).
-    await expect(card(page, 1).locator('.hx-say > p').first()).toHaveText('Your colour, type and spacing leave as twelve exports in four groups: branding, UI, image and code. Choose from twenty-four themes for the guidelines, brand book, style guide and UI kit.')
-    await expect(card(page, 1).locator('.hx-cap')).toHaveText('Kerbside, a sample brand, in the Presentation theme. Set in Archivo and IBM Plex Sans.')
-    await expect(card(page, 1).locator('.hx-note')).toHaveText('The full Toolbook brand kit and the UI kit in Standards are free.')
+    expect(rows[0]).toMatch(/^Brand guidelines Four kits, as PNG pages, a website or HTML Free in Toolbook$/)
+    // The copy no longer counts exports or themes: it names the kit and the kit file types.
+    const body = squash(await card(page, 1).locator('.hx-say > p').first().innerText())
+    expect(body).toMatch(/brand guidelines kit/)
+    expect(body).not.toMatch(/theme|twelve/i)
+    const caption = squash(await card(page, 1).locator('.hx-cap').innerText())
+    expect(caption.length).toBeGreaterThan(0)
+    expect(caption).not.toMatch(/theme|twelve/i)
+    await expect(card(page, 1).locator('.hx-note')).toHaveText('Toolbook is free. Foundry, Fieldwork and Daybook are Pro, and so are the other file types.')
   } finally {
     await ctx.close()
   }
 })
 
-test('picking a card 2 row brings that file forward and sends the others back', async ({ browser }) => {
+test('card 2 has one row, picked on load, with the kit book in front and no picture over it', async ({ browser }) => {
   const { ctx, page } = await open(browser)
   try {
-    // The alt text of every picture marked in front, whether it is the image or the book window around it.
     const front = () => card(page, 1).locator('.hx-obj[data-front="true"]').evaluateAll((els) =>
       els.map((el) => (el.matches('img') ? el : el.querySelector('img')).alt).sort())
     const art = card(page, 1).locator('.hx-art')
     const book = card(page, 1).locator('.kb-view')
-    // The first row is picked on load and it is the kit book: the book shows and no picture is in front.
     await expect(docRows(page).nth(0)).toHaveAttribute('aria-pressed', 'true')
     await expect(art).toHaveAttribute('data-show', 'guide')
     await expect(book).toBeVisible()
     expect(await front()).toEqual([])
-    // Red if `front` stops following the picked row, or an art id no longer matches its row.
-    await docRows(page).nth(2).click()
-    await expect(docRows(page).nth(2)).toHaveAttribute('aria-pressed', 'true')
-    expect(await front()).toEqual(['The product screen page of the Kerbside UI kit'])
-    // Red if the book stays on screen under another file (data-show not following the picked row).
-    await expect(art).toHaveAttribute('data-show', 'other')
-    await expect(book, 'the book is out of the way once another file is in front').toBeHidden()
-    await docRows(page).nth(1).click()
-    expect(await front()).toEqual(['The Kerbside HTML brand book open at its overview'])
-    await expect(book).toBeHidden()
+    // Clicking the only row keeps it picked and the book on screen.
     await docRows(page).nth(0).click()
-    expect(await front(), 'no picture is in front of the book').toEqual([])
-    await expect(art).toHaveAttribute('data-show', 'guide')
-    await expect(book, 'the book comes back').toBeVisible()
+    await expect(docRows(page).nth(0)).toHaveAttribute('aria-pressed', 'true')
+    await expect(book).toBeVisible()
   } finally {
     await ctx.close()
   }
@@ -496,9 +484,6 @@ const sweep = (page, step = 50) => page.evaluate(async (by) => {
   }
   return [...seen]
 }, step)
-
-
-
 
 const DOCKS = {
   '1440x900': [84, 96, 108],
@@ -763,7 +748,7 @@ test('Tab walks card 1, 2 and 3 in order, each stop shows a 2px focus ring, and 
   try {
     await page.locator('#exports-h').focus()
     const stops = []
-    for (let n = 0; n < 16; n++) {
+    for (let n = 0; n < 14; n++) {
       await page.keyboard.press('Tab')
       stops.push(await page.evaluate(() => {
         const el = document.activeElement
@@ -781,13 +766,13 @@ test('Tab walks card 1, 2 and 3 in order, each stop shows a 2px focus ring, and 
         await expect(fileName(page)).toHaveText('kerbside-type-scale.css')
       }
     }
-    // Four pieces, three formats and Copy file are card 1. Card 2 is its three rows, then the book: the
+    // Four pieces, three formats and Copy file are card 1. Card 2 is its one row, then the book: the
     // page (one stop) and the thumbnail strip (one stop, on the current page). There is no plan switch.
     // Card 3 is its three rows.
-    expect(stops.map((s) => s.card)).toEqual(['0', '0', '0', '0', '0', '0', '0', '0', '1', '1', '1', '1', '1', '2', '2', '2'])
+    expect(stops.map((s) => s.card)).toEqual(['0', '0', '0', '0', '0', '0', '0', '0', '1', '1', '1', '2', '2', '2'])
     expect(stops.slice(0, 4).map((s) => s.text)).toEqual(['Palette CSS,', 'Type scale C', 'Compressed i', 'Icons SVG'])
-    expect(stops.slice(8, 13).map((s) => s.label)).toEqual([
-      'Brand guideli', 'HTML brand bo', 'UI kit One zi',
+    expect(stops.slice(8, 11).map((s) => s.label)).toEqual([
+      'Brand guideli',
       'Enlarge page 10 of 32, palette', 'Page 10 of 32, palette',
     ])
     // Red if the focus-visible rule on .hx buttons is removed or recoloured.
@@ -799,48 +784,4 @@ test('Tab walks card 1, 2 and 3 in order, each stop shows a 2px focus ring, and 
 
 // ── reduced motion ─────────────────────────────────────────────────────────────
 
-for (const reducedMotion of ['reduce', 'no-preference']) {
-  test(`card 2 file swap fades the picked picture in without scaling it or moving the rest, motion ${reducedMotion}`, async ({ browser }) => {
-    const { ctx, page } = await open(browser, { reducedMotion })
-    try {
-      const objs = card(page, 1).locator('.hx-obj')
-      await page.evaluate(() => {
-        window.__swapRuns = []
-        document.querySelector('#exports .hx-card[data-card="1"]').addEventListener('transitionrun', (e) => {
-          if (e.target.classList.contains('hx-obj') || e.target.classList.contains('kb-view') || e.target.classList.contains('kb-bar')) window.__swapRuns.push(e.propertyName)
-        })
-      })
-      await docRows(page).nth(2).click()
-      await expect(docRows(page).nth(2)).toHaveAttribute('aria-pressed', 'true')
-      await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))))
-      const pile = await objs.evaluateAll((els) => els.map((el) => {
-        const s = getComputedStyle(el)
-        const m = s.transform === 'none' ? [1, 0] : s.transform.slice(s.transform.indexOf('(') + 1).split(',').map(parseFloat)
-        return { front: el.dataset.front, display: s.display, scale: Math.hypot(m[0], m[1]), filter: s.filter, opacity: s.opacity }
-      }))
-      const shown = pile.filter((o) => o.display !== 'none')
-      expect(shown.some((o) => o.front === 'true')).toBe(true)
-      // Red if a scale(.96), brightness or saturate comes back on the pictures behind the picked one.
-      for (const o of shown) {
-        expect(o.scale).toBeCloseTo(1, 3)
-        expect(o.filter).toBe('none')
-      }
-      // The picked picture is fully there; a picture that is not in front is out (hidden and clear), not dimmed in place.
-      // Red if the one in front is not at full opacity, or one behind it is left half-dim.
-      await expect.poll(() => objs.evaluateAll((els) => [...new Set(els.map((el) => {
-        const s = getComputedStyle(el)
-        return `${el.dataset.front === 'true' ? 'front' : 'behind'} ${s.opacity} ${s.visibility}`
-      }))].sort()), { timeout: 3000 }).toEqual(['behind 0 hidden', 'front 1 visible'])
-      // The swap moves opacity (and visibility, which waits for it) and nothing else; with reduced motion nothing runs.
-      const runs = await page.evaluate(() => window.__swapRuns)
-      if (reducedMotion === 'reduce') expect(runs, 'no transition runs under reduced motion').toEqual([])
-      else {
-        expect(runs.length, 'the swap fades').toBeGreaterThan(0)
-        expect([...new Set(runs)].every((name) => name === 'opacity' || name === 'visibility'), `only opacity and visibility move (read ${[...new Set(runs)]})`).toBe(true)
-      }
-    } finally {
-      await ctx.close()
-    }
-  })
-}
-
+// The card 2 file-swap fade test went with the removed export rows: with one row there is nothing to swap.

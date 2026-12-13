@@ -64,15 +64,30 @@
    so on an ultra-wide screen the drop zone, tabs and intro sit together in one
    column instead of the zone stretching edge to edge. 1440px is the width the
    body already has at the common desktop size, so nothing narrower moves. */
-.fc .tl-body { width: 100%; max-width: calc(1440px * var(--ws, 1)); margin-inline: auto; }
+.fc .tl-body {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: calc(1440px * var(--ws, 1));
+  margin-inline: auto;
+}
+
+/* The empty drop zone is a purposeful card of its own height (it grows only if
+   its content needs more); the page ends naturally under it. */
+.fc .fc-panel { min-width: 0; }
+.fc .fc-mode { min-width: 0; }
+.fc .fc-mode > .fc-drop:not(.fc-drop--compact) { min-height: 260px; }
+@media (min-width: 768px) {
+  .fc .fc-mode > .fc-drop:not(.fc-drop--compact) { min-height: 380px; }
+}
 
 /* ── Modes ────────────────────────────────────────────────────────────────── */
 
 .fc .fc-modes { display: grid; gap: 10px; margin: 0 0 16px; }
 
-/* ONE ROW AT EVERY WIDTH: the four modes are pills that scroll sideways at
-   320 rather than wrapping. The selected pill is the ink wash of the tool
-   pattern's chips; the accent belongs to each mode's one action. */
+/* One row of pills above 480px, a 2 x 2 grid below it, so no pill is ever cut
+   off by a scroller. The selected pill is the ink wash of the tool pattern's
+   chips; the accent belongs to each mode's one action. */
 .fc .fc-tabs {
   display: flex;
   flex-wrap: nowrap;
@@ -87,6 +102,10 @@
   box-shadow: none;
 }
 .fc .fc-tabs::-webkit-scrollbar { display: none; }
+@media (max-width: 480px) {
+  .fc .fc-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); overflow: visible; }
+  .fc .fc-tab { justify-content: center; }
+}
 
 .fc .fc-tab {
   display: inline-flex;
@@ -117,43 +136,61 @@
 
 .fc .fc-tab:focus-visible { outline: 2px solid var(--focus-ink); outline-offset: 2px; }
 
-.fc .fc-about {
-  max-width: 78ch;
-  margin: 0;
-  font-size: calc(12.5px * var(--ws-t, 1));
-  line-height: 1.55;
-  color: var(--tl-dim);
+/* The intro: one 44px row at every width that opens to the copy. It sits in a
+   hairline card the same width as the drop zone under it, so the tabs, this row
+   and the zone share a left and a right edge. */
+.fc .fc-howto {
+  background: var(--tl-card);
+  border: 1px solid var(--tl-line);
+  border-radius: 12px;
 }
-
-/* The phone's intro: one 44px row that opens to the paragraph. */
 .fc .fc-howto summary {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   min-height: 44px;
+  padding: 0 14px;
   cursor: pointer;
   font-size: 13px;
+  font-weight: 500;
   color: var(--tl-dim);
+  border-radius: 12px;
+  transition: color var(--dur-1) ease;
 }
 .fc .fc-howto summary::-webkit-details-marker { display: none; }
 .fc .fc-howto summary::after {
   content: "";
   width: 6px;
   height: 6px;
-  margin: -3px 0 0 10px;
+  margin: -3px 2px 0 10px;
   border: solid currentColor;
   border-width: 0 1.5px 1.5px 0;
   transform: rotate(45deg);
+  transition: transform var(--dur-1) ease;
 }
 .fc .fc-howto[open] summary::after { margin-top: 3px; transform: rotate(-135deg); }
 .fc .fc-howto summary:focus-visible { outline: 2px solid var(--focus-ink); outline-offset: 2px; }
-.fc .fc-howto[open] .fc-about { padding-bottom: 8px; }
+@media (hover: hover) {
+  .fc .fc-howto summary:hover { color: var(--tl-ink); }
+}
 
-.fc .fc-3d-note {
-  margin: 20px 0 0;
-  font-size: calc(12px * var(--ws-t, 1));
+.fc .fc-about {
+  display: grid;
+  gap: 8px;
+  max-width: 72ch;
+  padding: 0 14px 14px;
+  font-size: calc(13px * var(--ws-t, 1));
   line-height: 1.55;
   color: var(--tl-dim);
 }
+.fc .fc-about p { margin: 0; }
+.fc .fc-about a {
+  color: var(--tl-ink);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  border-radius: 2px;
+}
+.fc .fc-about a:focus-visible { outline: 2px solid var(--focus-ink); outline-offset: 2px; }
 
 /* ── The bench: canvas column + inspector ─────────────────────────────────── */
 
@@ -174,12 +211,9 @@
    hairline. It sticks under the toolbar, and when it is taller than the
    screen the settings scroll inside it so the action never leaves. */
 .fc .fc-side {
-  position: sticky;
-  top: calc(var(--chrome-h) + var(--fc-bar-h) + 12px);
   display: flex;
   flex-direction: column;
   min-width: 0;
-  max-height: calc(100dvh - var(--chrome-h) - var(--fc-bar-h) - 24px);
   background: var(--tl-card);
   border: 1px solid var(--tl-line);
   border-radius: 16px;
@@ -189,8 +223,6 @@
   flex: 1 1 auto;
   min-width: 0;
   min-height: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
 }
 
 .fc .fc-actionbar {
@@ -202,6 +234,18 @@
 }
 
 .fc .fc-actionbar-row { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* The settings card grows with its content and the page scrolls; the action bar
+   stays at the foot of the viewport while the card is on screen. */
+@media (min-width: 961px) {
+  .fc .fc-actionbar {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    background: var(--tl-card);
+    border-radius: 0 0 16px 16px;
+  }
+}
 
 .fc .fc-actionbar-row .fc-btn--wide { flex: 1 1 160px; width: auto; }
 
@@ -501,19 +545,32 @@
 
 .fc .fc-drop-ico svg { width: 18px; height: 18px; }
 
-.fc .fc-drop-text { display: grid; gap: 4px; }
+.fc .fc-drop-text { display: grid; gap: 4px; max-width: 56ch; }
+.fc .fc-drop-cta { min-height: 44px; padding-inline: 24px; margin-top: 4px; pointer-events: none; }
+.fc .fc-drop:hover .fc-drop-cta { background: var(--v3-ink-hover); }
+.fc .fc-drop-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; max-width: 44ch; }
+.fc .fc-chip {
+  padding: 2px 8px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--tl-dim);
+  border: 1px solid var(--tl-line);
+  border-radius: 999px;
+}
+.fc .fc-drop-priv { font-size: 12px; color: var(--tl-faint); }
 
 .fc .fc-drop-hint {
   margin: 0;
-  font-size: 14.5px;
-  font-weight: 540;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.3;
   letter-spacing: -.01em;
   color: var(--tl-ink);
 }
 
 .fc .fc-drop-sub {
   font-size: 12px;
-  line-height: 1.45;
+  line-height: 1.5;
   color: var(--tl-dim);
 }
 
@@ -628,8 +685,11 @@
   font-size: 12.5px;
   font-weight: 540;
   color: var(--tl-ink);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
 }
 
 .fc .fc-meta {
@@ -924,9 +984,13 @@
   margin: 0;
   overflow: hidden;
   font-size: 13px;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
   color: var(--tl-ink);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
 }
 
 .fc .fc-result {
@@ -1171,6 +1235,18 @@
     bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom, 0px));
     padding-bottom: 10px;
   }
+}
+
+/* 600px and under: the same 44px floor whatever the pointer reports. */
+@media (max-width: 600px) {
+  .fc .fc-tab,
+  .fc .fc-btn,
+  .fc .fc-btn--quiet,
+  .fc .fc-field,
+  .fc .fc-seg-opt,
+  .fc .fc-check { min-height: 44px; }
+  .fc .fc-field { height: 44px; }
+  .fc .fc-seg--shape .fc-seg-opt { min-height: 52px; }
 }
 
 /* Touch: every control this page draws reaches 44px under a coarse pointer

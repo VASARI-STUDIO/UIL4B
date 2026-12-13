@@ -3,7 +3,7 @@
 //     is slid away, flush under it while it shows)
 //   · the quietest text on the light theme reads at 4.5:1 or better
 //   · the docked bar stays on screen from the Retry press until the price lands
-//   · "1 coffee" never splits across lines
+//   · the headline states no price, so it stays true on any currency, and fits the screen
 import { test, expect } from './base.js'
 import { go, watch } from './helpers.js'
 import { withAvailability } from './price-payload.js'
@@ -155,26 +155,19 @@ test('at 390 the docked bar stays on screen from the Retry press until the price
 })
 
 for (const width of [320, 390]) {
-  test(`at ${width} "1 coffee" in the headline stays on one line`, async ({ page }) => {
+  test(`at ${width} the headline states no price and fits the screen`, async ({ page }) => {
     watch(page, 'someone on a small phone reading the headline')
     await page.setViewportSize({ width, height: 640 })
     await stubLive(page)
     await go(page, '/plans')
     const h1 = page.getByRole('heading', { level: 1 })
-    await expect(h1).toContainText('1')
-    const tops = await h1.evaluate((el) => {
-      const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT)
-      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-        const at = node.data.search(/1[\s\xa0]coffee/)
-        if (at < 0) continue
-        const range = document.createRange()
-        range.setStart(node, at)
-        range.setEnd(node, at + '1 coffee'.length)
-        return [...range.getClientRects()].map((rect) => Math.round(rect.top))
-      }
-      return null
-    })
-    expect(tops, 'the headline has no "1 coffee"').not.toBeNull()
-    expect(new Set(tops).size, `"1 coffee" sits on lines at ${tops}`).toBe(1)
+    await expect(h1).toHaveText('Start free. Upgrade to Pro when you need more.')
+    const fit = await h1.evaluate((el) => ({
+      overflowX: el.scrollWidth - el.clientWidth,
+      right: Math.round(el.getBoundingClientRect().right),
+      vw: window.innerWidth,
+    }))
+    expect(fit.overflowX, 'the headline is wider than its box').toBeLessThanOrEqual(0)
+    expect(fit.right, 'the headline runs past the screen edge').toBeLessThanOrEqual(fit.vw)
   })
 }

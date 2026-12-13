@@ -267,7 +267,7 @@ test('dist/robots.txt points at a sitemap that answers', { skip }, () => {
 // a link back to the site, and it was the dead host. This is the one artefact
 // that is not text in dist/ — it is produced at runtime — so the only honest
 // way to assert on the SHIPPED version is to import the built chunk and call
-// it. Reading src/utils/styleGuideExport.js instead would prove the source and
+// it. Reading src/utils/designTokens.js instead would prove the source and
 // nothing about the bundle: the origin arrives there as an imported binding,
 // and a build that dropped or rewrote that binding would still leave the
 // source reading correctly.
@@ -278,16 +278,19 @@ const DESIGN = {
   typeScale: { base: 16, ratio: 1.25, lineHeight: 1.5 },
 }
 const AT = new Date('2026-08-12T00:00:00Z')
-const CREDIT = /Made with \[UI L4B\]\(([^)]*)\)/g
+// Credit is `Made with UI L4B: <origin>`, the last line of the token files (CSS,
+// Android, code files). The Markdown-link style-guide formats were removed in
+// #1230.
+const CREDIT = /Made with UI L4B: (https?:\/\/[^\s*>]+)/g
 
 /** Every string the built export chunk will produce for this design. The chunk
  *  is minified, so its exports are single letters; rather than guess which one
  *  is the Markdown builder, call them all and keep what comes back as text. */
 async function builtExportStrings(options) {
   const dir = path.join(DIST, 'assets')
-  const files = fs.readdirSync(dir).filter((f) => /^styleGuideExport-.*\.js$/.test(f))
+  const files = fs.readdirSync(dir).filter((f) => /^designTokens-.*\.js$/.test(f))
   assert.equal(files.length, 1,
-    `expected exactly one built styleGuideExport chunk, found ${files.length} — `
+    `expected exactly one built designTokens chunk, found ${files.length} — `
     + 'the chunk was renamed and this test is reading the wrong file')
   const mod = await import(pathToFileURL(path.join(dir, files[0])).href)
   const out = []
@@ -301,7 +304,7 @@ async function builtExportStrings(options) {
       // grade() and friends, which take different arguments.
     }
   }
-  assert.ok(out.length >= 2,
+  assert.ok(out.length >= 1,
     `the built chunk produced ${out.length} documents — it is not being exercised`)
   return out
 }

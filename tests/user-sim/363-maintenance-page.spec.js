@@ -213,7 +213,7 @@ for (const [label, size] of [['1440', { width: 1440, height: 900 }], ['390', { w
       await expect(heading(page), 'the app should replace the maintenance page').toHaveCount(0)
       await expect(page).toHaveURL(/\/plans$/)
       await expect(page).not.toHaveTitle('Unavailable | UI L4B')
-      await expect(page.getByRole('heading', { level: 1, name: /less than 1 coffee per month/ })).toBeVisible()
+      await expect(page.getByRole('heading', { level: 1, name: /Start free\. Upgrade to Pro/ })).toBeVisible()
     })
 
     test('the keyboard reaches Check again from the heading, and Enter runs the check', async ({ page }) => {
@@ -257,7 +257,7 @@ test.describe('the maintenance switch', () => {
   test('is off for a tab that has not set it, so the seam never shows the page by itself', async ({ page }) => {
     watch(page, 'a normal visitor')
     await go(page, '/plans')
-    await expect(page.getByRole('heading', { level: 1, name: /less than 1 coffee per month/ })).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1, name: /Start free\. Upgrade to Pro/ })).toBeVisible()
     await expect(heading(page)).toHaveCount(0)
   })
 
@@ -266,7 +266,7 @@ test.describe('the maintenance switch', () => {
       watch(page, 'a visitor whose tab holds an old value')
       await page.addInitScript(([key, v]) => window.sessionStorage.setItem(key, v), [KEY, value])
       await go(page, '/plans')
-      await expect(page.getByRole('heading', { level: 1, name: /less than 1 coffee per month/ })).toBeVisible()
+      await expect(page.getByRole('heading', { level: 1, name: /Start free\. Upgrade to Pro/ })).toBeVisible()
       await expect(heading(page)).toHaveCount(0)
     })
   }

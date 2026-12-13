@@ -17,7 +17,7 @@ import {
 import { createCollectionLoader } from '../../src/utils/iconifyCollectionCache.js'
 import { localMatches, tokenise } from '../../src/utils/iconSearch.js'
 
-const PAGE = strip(fs.readFileSync('src/pages/IconLibrary.jsx', 'utf8'))
+const PAGE = strip(fs.readFileSync('src/pages/IconLibrary.jsx', 'utf8').replace(/\r\n/g, '\n'))
 
 function clientFor({ uid = 'pro-1', getIdToken, respond }) {
   const calls = []

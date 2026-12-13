@@ -302,7 +302,7 @@
 
 .bs-page .bs-ladder-px { flex: 0 0 68px; font-family: var(--mono); font-size: 11px; text-align: right; color: var(--tl-dim); }
 
-.bs-page .bs-ladder-sample { overflow: hidden; line-height: 1.2; color: var(--tl-ink); text-overflow: ellipsis; white-space: nowrap; }
+.bs-page .bs-ladder-sample { min-width: 0; line-height: 1.2; color: var(--tl-ink); overflow-wrap: anywhere; }
 
 /* Said out loud, at the end, because "did this just change my project?" is the
    question a generator has to answer before the user asks it. */
@@ -332,7 +332,7 @@
 
 .bs-page .bs-sample-chip { width: 100%; min-width: 34px; height: 34px; border-radius: 8px; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tl-ink) 12%, transparent); }
 
-.bs-page .bs-sample-role { font-size: 12px; font-weight: 560; color: var(--tl-dim); white-space: nowrap; }
+.bs-page .bs-sample-role { font-size: 12px; font-weight: 560; color: var(--tl-dim); overflow-wrap: anywhere; }
 
 .bs-page .bs-sample-hex { font-family: var(--mono); font-size: 12px; color: var(--tl-dim); }
 

@@ -31,7 +31,8 @@ import {
 } from '../../src/components/spectrum/spectrumFacts.js'
 import { AI_LIMITS, FREE_SAVE_LIMITS } from '../../src/config/plans.js'
 import { PLAN_LADDER } from '../../src/config/planLadder.js'
-import { EXPORT_FORMATS, unbuiltFormats } from '../../src/config/exportFormats.js'
+import { EXPORT_FORMATS, EXPORT_THEMES, unbuiltFormats } from '../../src/config/exportFormats.js'
+import { freeEditionKitNames } from '../../src/config/exportThemePicker.js'
 import { createTools } from '../../src/data/toolTree.js'
 import { HERO_HEADLINE } from '../../src/data/positioning.js'
 import { SPECTRUM_HERO } from '../../src/components/spectrum/spectrumHero.js'
@@ -39,8 +40,6 @@ import { GALLERY_GRADIENTS } from '../../api/_lib/library/gradientGallery.js'
 import { LIBRARY_PALETTES } from '../../api/_lib/library/paletteLibrary.js'
 import { BOOKMARK_COUNT } from '../../src/components/home/bookmarkFolders.js'
 import { PROOF_ROWS, STATS } from '../../src/components/home/proofStats.js'
-import { ICON_GROUP_SHELF } from '../../src/components/spectrum/iconGroupShelf.js'
-import { listIconGroups } from '../../src/data/iconGroups.js'
 // WHERE THE SHEET IS TODAY, FOUND RATHER THAN TYPED.
 // It sits in `styles/deferred/` while the old Home page is still routed (see the
 // long note on the import in Spectrum.jsx) and moves to `styles/pages/` on the
@@ -71,8 +70,6 @@ const stripCss = (src) => src.replace(/\/\*[\s\S]*?\*\//g, '')
 const CSS = stripCss(read(SPECTRUM_CSS_PATH))
 const ALL_JSX = PAGE + HERO + FACTS
   + stripComments(read('src/components/spectrum/SpectrumFooter.jsx'))
-  + stripComments(read('src/components/spectrum/SpectrumRamp.jsx'))
-  + stripComments(read('src/components/spectrum/SpectrumWords.jsx'))
   + stripComments(read('src/components/spectrum/SpectrumIcon.jsx'))
   // The landing's remaining pieces: the search wrapper, the hero copy module and the design's tables.
   + stripComments(read('src/components/spectrum/SpectrumSearch.jsx'))
@@ -156,33 +153,7 @@ test('the page does not promise a two-click cancellation', () => {
     'the Spectrum page promises a cancellation "in two clicks" again; count the real path first')
 })
 
-test('the page sells no export the panel cannot build', () => {
-  const unbuilt = unbuiltFormats()
-  assert.ok(unbuilt.length >= 1,
-    'every named format is live, so this sweep guards nothing; delete it with the commit that built them')
-  // The prototype's chip row — "PDF · Figma · React · Tokens" — and its Free
-  // bullet, "Copy as CSS, JSON, Tailwind or OKLCH", sold four formats between
-  // them. `export…FORMAT` inside one sentence is the same regex
-  // surface-claims-truth.test.js uses; per-tool COPY is deliberately not caught,
-  // because the tools really do have Copy buttons.
-  // One sentence INSIDE ONE STRING OR TEXT RUN: the match may not cross a full
-  // stop or a quote. Without the quote bound, the Icon panel's glyph table
-  // (`['export', 'Export'] … ['brackets-curly', 'JSON']`) read as a claim —
-  // two neighbouring labels, not a sentence.
-  const exportOf = (word) => new RegExp(`\\bexport(?:s|ed|ing)?\\b[^.'"\`]*\\b${word}\\b`, 'i')
-  const WORD = { css: 'CSS', tailwind: 'Tailwind', json: 'JSON', assets: 'asset bundle' }
-  for (const f of unbuilt) {
-    if (!WORD[f.id]) continue
-    assert.ok(!exportOf(WORD[f.id]).test(PROSE),
-      `the Spectrum page tells a visitor it exports ${WORD[f.id]}, and exportFormats.js has `
-      + `\`${f.id}\` with no live flag — a Soon badge over a disabled button.`)
-  }
-  for (const invented of ['Figma', 'React']) {
-    assert.ok(!ALL_JSX.includes(invented),
-      `the Spectrum page carries the prototype's "${invented}" export chip. `
-      + `EXPORT_FORMATS has: ${EXPORT_FORMATS.map((f) => f.id).join(', ')} — and no ${invented}.`)
-  }
-})
+
 
 test('the page claims no feature that does not exist', () => {
   // "90 days of version history" appears in the prototype's Pro card AND its
@@ -270,20 +241,7 @@ test('the library counts are counted off the arrays', () => {
   }
 })
 
-test('the icon-group shelf data is sound, and the page claims nothing about icon sets it cannot back', () => {
-  // The shelf shows real icon groups: every group a signed-out visitor can
-  // open, each with four of its own glyphs. The homepage has no Discover
-  // section to hold it; whichever section shows the shelf asserts its own
-  // markup and count.
-  const groups = listIconGroups({ tier: 'anon' })
-  const open = groups.filter((g) => !g.locked).map((g) => g.id)
-  const shelf = Object.keys(ICON_GROUP_SHELF)
-  assert.ok(shelf.length >= 2, 'the Icon sets shelf is nearly empty')
-  for (const id of shelf) {
-    assert.ok(open.includes(id), `the shelf shows ${id}, which a signed-out visitor cannot open`)
-    assert.equal(ICON_GROUP_SHELF[id].length, 4, `${id} does not carry four of its own glyphs`)
-    for (const body of ICON_GROUP_SHELF[id]) assert.match(body, /stroke="currentColor"/, `${id} carries a glyph that is not an outline`)
-  }
+test('the page claims nothing about icon sets it cannot back', () => {
   // The groups draw on other people's packs, so nothing on the page may
   // say every set here is made by UI L4B.
   assert.ok(!/Every set here is made by UI L4B/.test(ALL_JSX),
@@ -321,7 +279,16 @@ test('the FAQ answers quote figures rather than typing them', () => {
     assert.ok(formats.a.includes(short),
       `the Spectrum FAQ's export answer does not mention ${short}, which exportFormats.js marks unbuilt`)
   }
-  assert.ok(/Soon/.test(formats.a), 'the export answer no longer says the unbuilt formats are Soon')
+  if (unbuiltFormats().length) {
+    assert.ok(/Soon/.test(formats.a), 'the export answer no longer says the unbuilt formats are Soon')
+  } else {
+    // Nothing is unbuilt, so the answer names the free kit and the Pro kits from the registry instead.
+    const kits = EXPORT_THEMES.filter((t) => !t.hidden).map((t) => t.name)
+    const free = freeEditionKitNames()
+    assert.ok(free && kits.includes(free), 'the registry has no free kit to name')
+    assert.equal(kits.length - 1, 3, 'the registry no longer has one free kit and three Pro kits')
+    for (const name of kits) assert.ok(formats.a.includes(name), `the export answer does not name the kit ${name}`)
+  }
 })
 
 test('the assurance row states nothing the product cannot honour', () => {

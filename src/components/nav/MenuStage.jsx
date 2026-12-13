@@ -5,7 +5,7 @@ import { TOOLS } from '../../data/tools'
 import { CREATE_TOOL_SEARCH } from '../../data/toolIndex'
 import { inkFor } from '../../utils/styleGuideExport'
 import { contrastRatio } from '../../utils/colors'
-import { BRAND_KIT_IS_FOOT_LINK, menuPromo } from './menuModel'
+import { menuPromo } from './menuModel'
 import { contrastGrade, formatRatio } from './menuBrand'
 import { MenuGlyph } from './MenuVisuals'
 import DiscoverRecommended from './DiscoverRecommended'
@@ -73,10 +73,10 @@ function Output({ row, brand }) {
   return <div className="mx-o-lines">{lines.map((text) => <div key={text}><MenuGlyph row={{ id: 'principles' }} /><span>{text}</span></div>)}</div>
 }
 
-export default function MenuStage({ row, family, section, brand, path, onPick, onBrandKit }) {
+export default function MenuStage({ row, family, section, brand, path, onPick }) {
   const promo = menuPromo(section)
-  if (!row) return <aside className="mx-stage"><div className="mx-st-body">{section.id === 'create' && BRAND_KIT_IS_FOOT_LINK ? <MenuPins onPick={onPick} /> : <><h3 className="mx-st-name">{promo.title}</h3><p className="mx-st-desc">{promo.blurb}</p>{section.id === 'discover' && <DiscoverRecommended path={path} onPick={onPick} />}{section.id === 'learn' && <LearnRecommended path={path} onPick={onPick} />}<div className="mx-st-act">{section.id === 'create' ? <button className="mx-btn" onClick={onBrandKit} data-pnav-menuitem>{promo.cta}</button> : <Link className="mx-btn" to={promo.href} onClick={onPick} data-pnav-menuitem>{promo.cta}</Link>}</div></>}</div></aside>
+  if (!row) return <aside className="mx-stage"><div className="mx-st-body">{section.id === 'create' ? <MenuPins onPick={onPick} /> : <><h3 className="mx-st-name">{promo.title}</h3><p className="mx-st-desc">{promo.blurb}</p>{section.id === 'discover' && <DiscoverRecommended path={path} onPick={onPick} />}{section.id === 'learn' && <LearnRecommended path={path} onPick={onPick} />}<div className="mx-st-act"><Link className="mx-btn" to={promo.href} onClick={onPick} data-pnav-menuitem>{promo.cta}</Link></div></>}</div></aside>
   const tool = !row.soon && TOOLS.find((tool) => tool.path === row.route)
   const description = row.soon ? 'Coming soon' : CREATE_TOOL_SEARCH[row.id]?.description || row.desc
-  return <aside className="mx-stage"><div className="mx-st-body" key={row.id}><p className="mx-st-k">{family}</p><h3 className="mx-st-name">{row.label}</h3><p className="mx-st-desc" id="pnav-readout">{description}</p>{!row.soon && <>{row.mins ? <p className="mx-st-cap mx-st-mins">{row.mins} read</p> : brand.showOutput ? <><div className="mx-st-out" aria-hidden="true"><Output row={row} brand={brand} /></div><p className="mx-st-cap">{brand.sample ? 'Shown on a sample brand' : `Shown on ${brand.name}`}</p></> : <p className="mx-st-cap">Save at least two brand colours to see your output here.</p>}<div className="mx-st-act"><Link className="mx-btn" to={row.route} onClick={onPick} data-pnav-menuitem>Open {row.label}</Link>{tool && <PinStar tool={tool} />}</div></>}</div></aside>
+  return <aside className="mx-stage"><div className="mx-st-body" key={row.id}><p className="mx-st-k">{family}</p><h3 className="mx-st-name">{row.label}</h3><p className="mx-st-desc" id="pnav-readout">{description}</p>{!row.soon && <>{row.mins ? <p className="mx-st-cap mx-st-mins">{row.mins} read</p> : <><div className="mx-st-out" aria-hidden="true"><Output row={row} brand={brand} /></div><p className="mx-st-cap">{brand.sample ? 'Shown on a sample brand' : `Shown on ${brand.name}`}</p></>}<div className="mx-st-act"><Link className="mx-btn" to={row.route} onClick={onPick} data-pnav-menuitem>Open {row.label}</Link>{tool && <PinStar tool={tool} />}</div></>}</div></aside>
 }

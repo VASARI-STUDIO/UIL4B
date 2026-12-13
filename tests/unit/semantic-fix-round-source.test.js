@@ -16,12 +16,3 @@ test('pairs table: the reason and the Choose a hue button follow needsFix, not o
   assert.match(src, /stc:focus-role/, 'the button still asks the page to focus the role')
   assert.match(src, /passes only for large text \(18\.66px bold or 24px\)\. Body text needs \$\{p\.needs\}:1\./)
 })
-
-test('semantic sheet preview: blurred and marked Pro file when the plan cannot export it', () => {
-  const src = read('src/components/export/ExportFreePreview.jsx')
-  assert.match(src, /const sheetLocked = kind === 'semantic' && \(locked \|\| \(planKnown !== false && !isPro\)\)/)
-  assert.match(src, /data-locked=\{sheetLocked \? '' : undefined\}/, 'the sheet image carries the lock mark')
-  assert.match(src, /sheetLocked && shown\?\.src/, 'the Pro file chip shows over the sheet')
-  const css = read('src/styles/pages/export-preview.css')
-  assert.match(css, /\.xfp-img\[data-locked\]\{[^}]*filter:blur\(5px\)/, 'the same blur as the code veil')
-})
