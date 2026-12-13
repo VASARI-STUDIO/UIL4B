@@ -29,7 +29,7 @@ test.describe('first-time visitor', () => {
 
   /* THE JOURNEY IS THE TEST, AND THE JOURNEY SURVIVED THE NEW FRONT DOOR.
    *
-   * This drove the app header's mega menu (`.pnav-trigger`) while Home owned
+   * This drove the app header's mega menu (its destination arrows) while Home owned
    * '/'. Spectrum mounts the marketing pill instead, whose navigation is a
    * full-screen menu — so the selectors moved, but the thing being asserted did
    * not: a first-time visitor who has never seen this product can land on the

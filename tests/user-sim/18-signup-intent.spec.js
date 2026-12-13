@@ -38,11 +38,15 @@ test.describe('signup intent', () => {
     // A page with the APP header, where the CTA is visible immediately. /plans
     // is the design's Pricing screen with the marketing nav; /help is an
     // app-shell page.
+    // The desktop header has Log in only; "Create a free account" lives in the phone menu sheet,
+    // so this runs at phone width and opens the sheet from its button (the header's menu button,
+    // or the Menu tab on a build with the bottom bar).
+    await page.setViewportSize({ width: 390, height: 844 })
     await go(page, '/learn/help')
 
-    await page.getByRole('button', { name: 'Menu', exact: true }).click()
-    // Scoped to the primary nav: the V3 page body carries its own "Create a free account" button too.
-    await page.getByRole('navigation', { name: 'Primary' }).getByRole('button', { name: 'Create a free account' }).click()
+    await page.locator('.pnav-mobile:visible, .pnav-tab--menu:visible').first().click()
+    // Scoped to the sheet: the V3 page body carries its own "Create a free account" button too.
+    await page.locator('.pnav-sheet').getByRole('button', { name: 'Create a free account' }).click()
     await expect(dialogHeading(page)).toBeVisible()
     await expect(dialogHeading(page)).toHaveText(/create your free account/i)
     // The password hint (and the field) only come with the second step.
