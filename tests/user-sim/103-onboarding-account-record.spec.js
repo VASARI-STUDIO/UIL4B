@@ -106,6 +106,44 @@ test.describe('onboarding is decided by the account record', () => {
     })
   }
 
+  // THE LOADING SHELL. A signed-in account whose profile has not answered must
+  // not be shown the first-run flow: a click there could save a stray project
+  // over a finished account. A brand-new sign-up (state.fresh) has nothing to
+  // lose and goes straight to the flow.
+  // MUTATION: in Onboarding.jsx drop `gated` (make it false): the shell test goes red.
+  //   Drop `&& !fresh` from `gated`: the fresh sign-up test goes red.
+  test('an account on /onboarding sees a loading shell, not the flow, until its profile answers', async ({ page }) => {
+    watch(page, 'an account on a new device with a slow profile read, opening onboarding')
+    await signIn(page, {
+      plan: 'free', onboarded: false, returning: true, uid: UID, email: EMAIL,
+      docs: accountDoc({ openedAt: Date.now() - 86_400_000 }),
+      slowReads: slow,
+    })
+    await go(page, '/onboarding')
+    expect(await flag(page), 'the profile had already answered, so the wait was not exercised').toBeNull()
+    await expect(page.getByText('Loading your account…')).toBeVisible()
+    await expect(page.getByTestId('onboarding-first-win'), 'the flow was shown before the profile answered').toHaveCount(0)
+    await expect(page.locator('[data-h1]')).toHaveCount(0)
+    // The account owes onboarding, so the flow replaces the shell once it answers.
+    await expect(page.getByTestId('onboarding-first-win')).toBeVisible({ timeout: SLOW_MS * 3 })
+    await expect(page.getByText('Loading your account…')).toHaveCount(0)
+  })
+
+  test('a brand-new sign-up (state.fresh) goes straight to the flow, with no loading shell', async ({ page }) => {
+    watch(page, 'a brand-new account arriving at onboarding while its profile read is slow')
+    await signIn(page, {
+      plan: 'free', onboarded: false, returning: true, uid: UID, email: EMAIL,
+      docs: accountDoc({ openedAt: Date.now() - 86_400_000 }),
+      slowReads: slow,
+    })
+    await go(page, '/plans')
+    expect(await flag(page), 'the profile had already answered, so the wait was not exercised').toBeNull()
+    await pushInAppWithState(page, '/onboarding', { fresh: true })
+    await expect(page.getByTestId('onboarding-first-win')).toBeVisible({ timeout: 2000 })
+    await expect(page.getByText('Loading your account…')).toHaveCount(0)
+    expect(await flag(page), 'the wait ended early, so the fresh case proved nothing').toBeNull()
+  })
+
   test('the same slow read does not hide an account that owes onboarding: it is sent once the account answers', async ({ page }) => {
     // The other half of the guard above. If every account were waved through
     // regardless of its record, the cases above would pass; this one would not.
@@ -206,3 +244,24 @@ test.describe('onboarding is decided by the account record', () => {
     }
   })
 })
+
+/** pushInApp from edge-cards.js, with router state (history.push(to, state)). */
+function pushInAppWithState(page, to, state) {
+  return page.evaluate(([target, st]) => {
+    const root = document.getElementById('root')
+    const key = Object.keys(root).find((k) => k.startsWith('__reactContainer'))
+    const stack = [root[key]]
+    const seen = new Set()
+    let navigator = null
+    while (stack.length && !navigator) {
+      const node = stack.pop()
+      if (!node || seen.has(node)) continue
+      seen.add(node)
+      const value = node.memoizedProps && node.memoizedProps.value
+      if (value && value.navigator && typeof value.navigator.push === 'function') navigator = value.navigator
+      stack.push(node.child, node.sibling)
+    }
+    if (!navigator) throw new Error('the router history was not found on the React tree')
+    navigator.push(target, st)
+  }, [to, state])
+}
