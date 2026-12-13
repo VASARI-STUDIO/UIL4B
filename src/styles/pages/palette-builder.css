@@ -135,7 +135,7 @@ html[data-reduced-motion="true"] .plb .plb-vision { animation: none; }
   justify-content: flex-end;
   align-items: stretch;
   gap: 0;
-  padding: 22px clamp(12px, 1.4vw, 18px) 26px;
+  padding: 22px clamp(6px, 1.4vw, 18px) 26px;
   /* A vision check splits the column: the real colour above, the simulated
      one below. With no check the two stops are the same colour. */
   background: linear-gradient(var(--plb-c, transparent) 50%, var(--plb-sim, var(--plb-c, transparent)) 50%);
@@ -252,6 +252,8 @@ html[data-reduced-motion="true"] .plb .plb-vision { animation: none; }
   display: flex;
   gap: 3px;
   align-self: center;
+  width: min(100%, 77px);
+  min-width: 0;
   margin: 0 0 16px;
   padding: 0;
   border: 0;
@@ -260,7 +262,9 @@ html[data-reduced-motion="true"] .plb .plb-vision { animation: none; }
 }
 .plb .plb-ramp-bar {
   display: block;
-  width: 13px;
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 13px;
   height: 34px;
   border-radius: var(--radius-xs);
   background: var(--plb-rc, transparent);
@@ -305,6 +309,18 @@ html[data-reduced-motion="true"] .plb .plb-vision { animation: none; }
   color: var(--plb-ink, currentColor);
 }
 .plb .plb-role::first-letter { text-transform: uppercase; }
+/* Ten swatches on a tablet: a column is about 70px. The name, hex and role drop
+   to the 12px floor, the edit button stacks under the hex, and a role wraps
+   rather than reaching into the next column. After the base rules on purpose. */
+@container (width < 90px) {
+  .plb .plb-name { font-size: 12px; }
+  .plb .plb-hex { font-size: 12px; }
+  .plb .plb-hex-row { flex-direction: column; gap: 0; max-width: 100%; }
+  .plb .plb-role { font-size: 12px; max-width: 100%; text-align: center; overflow-wrap: anywhere; }
+}
+@media (min-width: 768px) and (max-width: 900px) {
+  .plb .plb-col { padding-inline: 4px; }
+}
 .plb .plb-aa {
   display: inline-flex;
   align-self: center;
@@ -592,8 +608,22 @@ html[data-reduced-motion="true"] .plb .plb-vision { animation: none; }
   html:not(.bkit-on) .plb .tl-body { padding-bottom: calc(var(--plb-adjust-h, 150px) + 8px); }
   html:not(.bkit-on).has-tool-dock .plb .tl-body { padding-bottom: calc(var(--plb-adjust-h, 150px) + var(--tl-dock-h, 0px) + var(--tool-dock-bottom, 0px) + 8px); }
   /* Head and pills are the bar's own furniture; one row each, kept tight. */
-  .plb .plb-adjust-bar { gap: 6px 12px; }
-  .plb .plb-adjust-caption { font-size: 12px; }
+  .plb .plb-adjust-bar {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "pick pick" "fields reset";
+    gap: 2px 8px;
+  }
+  /* The "Adjusts every colour" caption row goes; the bar's aria-label keeps the
+     description. Pills, then the chosen slider with its readout and Reset all. */
+  .plb .plb-adjust-cell--ico { display: none; }
+  .plb .plb-adjust-cell--reset .tl-btn { min-height: 44px; margin-block: -10px; padding-inline: 10px; font-size: 13px; white-space: nowrap; }
+  .plb .plb-adjust .tl-slider--rich { padding-bottom: 0; row-gap: 0; }
+  /* Cool / Warm sit in the free band under the track, inside the 44px touch row. */
+  .plb .plb-adjust .tl-slider-ends { top: calc(100% - 13px); line-height: 12px; }
+  .plb .plb-adjust .tl-slider-track { align-self: center; }
+  html:not(.bkit-on) .plb .plb-adjust { padding-top: 4px; }
+  html:not(.bkit-on):not(.has-tool-dock) .plb .plb-adjust { padding-bottom: calc(4px + env(safe-area-inset-bottom, 0px)); }
+  html:not(.bkit-on).has-tool-dock .plb .plb-adjust { padding-bottom: 4px; }
 }
 /* Toasts lift by the bar at every width, so one never covers a slider. */
 html:has(.plb .plb-adjust) { --toast-dock: var(--plb-adjust-h, 0px); }
@@ -696,7 +726,7 @@ html:has(.plb .plb-adjust) { --toast-dock: var(--plb-adjust-h, 0px); }
 
 @media (pointer: coarse) {
   .plb .plb-tool { width: 44px; height: 44px; }
-  .plb .plb-hex { min-height: 44px; }
+  .plb .plb-hex { min-height: 44px; margin-block: -10px; }
   .plb .plb-aa--locked { min-height: 44px; }
   .plb .plb-float .plb-menu-item,
   .plb .plb-float .plb-varrow-main,
