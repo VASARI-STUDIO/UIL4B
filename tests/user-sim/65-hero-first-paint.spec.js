@@ -171,11 +171,9 @@ async function arriveFromAnotherRoute(page) {
     await page.evaluate(() => !!document.querySelector('#boot-shell')),
     'the boot shell is still on screen after ready(): this reads the wrong page',
   ).toBe(false)
-  // The way a visitor leaves a tool for the homepage: the logo takes an app page
-  // to the dashboard, and the logo there takes the dashboard to the homepage.
-  // Both are client-side route changes, so the document (and its scan) survives.
-  await page.getByRole('link', { name: 'UI L4B, go to your dashboard' }).click()
-  await expect(page).toHaveURL(/\/projects$/)
+  // The way a visitor leaves a tool for the homepage: the logo takes every page
+  // to the homepage. It is a client-side route change, so the document (and its
+  // scan) survives.
   await page.getByRole('link', { name: 'UI L4B, go to the home page' }).click()
   await ready(page, '/home')
 }
