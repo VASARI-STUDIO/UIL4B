@@ -105,12 +105,18 @@ test.describe('desktop, 1440', () => {
     const { ctx, page, dialog } = await open(browser, DESK)
     await dialog.locator('[data-seg="monthly"]').click()
     const pill = pillOf(dialog)
+    // The dialog stays up, busy, only until the /plans chunk arrives. Hold that chunk so the busy state lasts as
+    // long as the assertions need; on a fast runner it otherwise unmounts the dialog between two of them.
+    let release
+    const held = new Promise((resolve) => { release = resolve })
+    await page.route('**/assets/Pricing-*.js', async (route) => { await held; await route.continue() })
     await pill.click()
     await expect(pill).toHaveText('Opening plans…')
     await expect(pill).toHaveAttribute('aria-busy', 'true')
     await expect(pill).toHaveAttribute('aria-disabled', 'true')
     expect(await pill.evaluate((el) => el.disabled), 'a busy pill is never disabled').toBe(false)
     await expect(pill, 'a busy pill keeps focus').toBeFocused()
+    release()
     await page.waitForURL(/\/plans\?plan=monthly&gate=palette-harmony-system/)
     await ctx.close()
   })
