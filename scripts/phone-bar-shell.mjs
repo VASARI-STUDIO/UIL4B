@@ -25,7 +25,14 @@ const GLYPHS = {
   menu: svg('<path d="M4 7h16M4 12h16M4 17h16"/>'),
 }
 
+// Routes that draw no PillNav (src/App.jsx returns early for them), so they get
+// no bar and no `has-tabbar` flag. App.jsx keeps the same list (NO_BAR_PATHS);
+// tests/unit/phone-bar-shell.test.js pins the two together.
+export const NO_BAR_ROUTES = ['/login', '/onboarding']
+const NO_BAR_RE = NO_BAR_ROUTES.map((r) => r.slice(1)).join('|')
+
 export function phoneBarShell(route) {
+  if (NO_BAR_ROUTES.includes(String(route).toLowerCase().replace(/\/+$/, ''))) return ''
   const owner = resolveNavOwner(route)?.id
   const tabs = PHONE_TABS.map((t) => {
     const on = owner === t.id
@@ -33,7 +40,7 @@ export function phoneBarShell(route) {
   }).join('')
   const menu = `<button type="button" class="pnav-tab pnav-tab--menu" tabindex="-1">${GLYPHS.menu}<span>Menu</span></button>`
   return `<nav class="pnav-tabs" id="boot-tabs" aria-label="App sections" aria-hidden="true" inert>${tabs}${menu}</nav>
-<script>if(matchMedia('(max-width:767px)').matches)document.documentElement.classList.add('has-tabbar');if(/[?&]view=full(&|$)/.test(location.search)){document.documentElement.classList.remove('has-tabbar');var b=document.getElementById('boot-tabs');if(b)b.remove()}</script>
+<script>if(!/^\\/(${NO_BAR_RE})\\/?$/i.test(location.pathname)&&matchMedia('(max-width:767px)').matches)document.documentElement.classList.add('has-tabbar');if(/[?&]view=full(&|$)/.test(location.search)||/^\\/(${NO_BAR_RE})\\/?$/i.test(location.pathname)){document.documentElement.classList.remove('has-tabbar');var b=document.getElementById('boot-tabs');if(b)b.remove()}</script>
 `
 }
 
