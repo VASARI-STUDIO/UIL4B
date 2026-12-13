@@ -692,3 +692,12 @@ html[data-reduced-motion="true"] .pricing.pricing:has(.spnav[data-nav-hidden="1"
   :where(html:not([data-reduced-motion="false"])) .pricing .pl-seg:active { transform: none; }
   :where(html:not([data-reduced-motion="false"])) .pricing .pl-fx { animation: none; }
 }
+
+/* The outage word ("Unavailable") is a status, not a price: body size, so it
+   does not read as a plan that does not exist. Line height is held so the card
+   does not jump when the live amount returns. */
+.pricing .pa-amt--word { font-size: calc(20px * var(--ws-t,1)); font-weight: 500; letter-spacing: 0; }
+
+/* The plan we want chosen reads as the lead card: the Free card's ground and a
+   2px ink border, not a washed grey fill that looks disabled. */
+.pricing .hpl-pro { background: var(--hpl-free-bg); border: 2px solid var(--sp-ink); }

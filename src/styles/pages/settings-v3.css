@@ -391,3 +391,22 @@ html[data-reduced-motion="true"] .stg.stg .mi-go > .mi-a { transition: none; }
   .stg.stg .settings-edit-line > .btn, .stg.stg .settings-edit-actions > .btn { height: 44px; min-height: 44px; }
   .stg.stg .settings-linkbtn { min-height: 44px; }
 }
+
+/* Desktop: one centred column so the title, tabs and panels share an edge
+   instead of hugging the left with the right half empty. The page title is the
+   largest heading; the section title sits below it. */
+@media (min-width: 1024px) {
+  .sec.stg { max-width: 960px; }
+  .stg.stg .settings-section { max-width: none; }
+}
+@media (min-width: 721px) {
+  .stg.stg .stg-title { font-size: clamp(32px, 3vw, 40px); letter-spacing: -.03em; }
+  .stg.stg .settings-section-h h2 { font-size: 24px; letter-spacing: -.02em; }
+  .stg.stg .settings-section-h p { font-size: 16px; }
+}
+/* Narrow phones: the status chip drops under the row label instead of being cut. */
+@media (max-width: 380px) {
+  .stg.stg .stg-lgroup .settings-nav-item { flex-wrap: wrap; row-gap: 2px; padding-block: 10px; }
+  .stg.stg .stg-lgroup .stg-lv:empty { display: none; }
+  .stg.stg .stg-lgroup .stg-lv { flex-basis: 100%; order: 3; text-align: left; white-space: normal; }
+}
