@@ -183,57 +183,37 @@ test.describe('no sideways scroll on the marketing pages', () => {
 })
 
 test.describe('/tools layout', () => {
-  test('hex labels read across, never turned on their side', async ({ page }) => {
-    watch(page, PERSONA)
-    await page.setViewportSize({ width: 1440, height: 900 })
-    await go(page, '/tools')
-    const labels = await page.locator('.mk-ramp li span').evaluateAll((els) => els.map((el) => {
-      const r = el.getBoundingClientRect()
-      return { mode: getComputedStyle(el).writingMode, w: r.width, h: r.height, text: el.textContent }
-    }))
-    expect(labels.length).toBeGreaterThan(5)
-    for (const l of labels) {
-      expect(l.mode, `${l.text} is written sideways`).toBe('horizontal-tb')
-      expect(l.w, `${l.text} is taller than wide`).toBeGreaterThan(l.h)
-    }
-  })
+  // /tools is the map (components/tools-map): grouped rows, no demos, no ramps, no bench.
+  // Every row is a grid of a 56px picture, the name and description, and an arrow.
+  for (const width of [1440, 1200, 768, 390, 320]) {
+    test(`every tool row fits inside the window and keeps a 56px picture at ${width}px`, async ({ page }) => {
+      watch(page, PERSONA)
+      await page.setViewportSize({ width, height: width < 700 ? 844 : 900 })
+      await go(page, '/tools')
+      const rows = page.locator('.tm-row')
+      // Positive control: the map drew its rows, so "none overflows" is about real rows.
+      expect(await rows.count()).toBeGreaterThan(10)
+      const seen = await rows.evaluateAll((els) => els.map((el) => {
+        const r = el.getBoundingClientRect()
+        const thumb = el.querySelector('.tm-thumb').getBoundingClientRect()
+        const name = el.querySelector('.tm-name')
+        return { id: el.dataset.toolRow, right: r.right, left: r.left, thumb: Math.round(thumb.width), clipped: name.scrollWidth > name.clientWidth }
+      }))
+      // Mutation: give .tm-row a fixed min-width of 600px in tools-map.css -> rows pass the window edge at 390.
+      expect(seen.filter((r) => r.right > width + 1 || r.left < -1).map((r) => r.id), 'rows poking out of the window').toEqual([])
+      expect(seen.filter((r) => r.thumb !== 56).map((r) => `${r.id}:${r.thumb}`), 'rows whose picture is not 56px').toEqual([])
+      expect(seen.filter((r) => r.clipped).map((r) => r.id), 'rows whose name is cut off').toEqual([])
+    })
+  }
 
-  for (const [width, columns] of [[1440, 9], [1200, 9], [1199, 3], [768, 3], [390, 3]]) {
-    test(`the nine-step card has ${columns} columns at ${width}px`, async ({ page }) => {
+  for (const [width, drawn] of [[1440, true], [1200, true], [1099, false], [390, false]]) {
+    test(`the preview frame is ${drawn ? 'drawn' : 'not drawn'} at ${width}px`, async ({ page }) => {
       watch(page, PERSONA)
       await page.setViewportSize({ width, height: 900 })
       await go(page, '/tools')
-      const ramp = page.locator('.mk-lead-card .mk-ramp')
-      await expect(ramp.locator('li')).toHaveCount(9)
-      const cols = await ramp.evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(' ').length)
-      // Mutation: drop the three-column rule at 1199 -> nine labels squeeze into a half-width card.
-      expect(cols).toBe(columns)
-      // Every label fits inside its swatch.
-      const cut = await ramp.locator('li').evaluateAll((els) => els.filter((li) => li.querySelector('span').scrollWidth > li.clientWidth).length)
-      expect(cut, 'a hex label is wider than its swatch').toBe(0)
-    })
-  }
-
-  // The hero's Palette preview repeats the Palette card below it, so a phone does not draw it.
-  // Its five-across and one-per-line ramps went with it; the card's own nine steps are the ramp there.
-  for (const width of [390, 375, 374, 320]) {
-    test(`the hero ramp is not drawn at ${width}px and the Palette card's ramp is`, async ({ page }) => {
-      watch(page, PERSONA)
-      await page.setViewportSize({ width, height: 844 })
-      await go(page, '/tools')
-      // Mutation: delete `.mkt .mk-pal { display: none }` in v3-marketing.css -> the hero ramp is drawn again.
-      await expect(page.locator('.mk-pal')).toBeHidden()
-      await expect(page.locator('.mk-lead-card .mk-ramp')).toBeVisible()
-    })
-  }
-
-  for (const [width, thumb] of [[320, 72], [390, 112]]) {
-    test(`a bench row's picture is ${thumb}px wide at ${width}px`, async ({ page }) => {
-      watch(page, PERSONA)
-      await page.setViewportSize({ width, height: 844 })
-      await go(page, '/tools')
-      const box = await page.locator('.mk-row .mk-thumb').first().boundingBox()
-      expect(Math.round(box.width)).toBe(thumb)
+      await expect(page.locator('.tm-row').first()).toBeVisible()
+      // Mutation: change PREVIEW in ToolsMap.jsx to min-width: 600px -> the 1099px case draws the frame.
+      await expect(page.locator('.tm-pv')).toHaveCount(drawn ? 1 : 0)
     })
   }
 })
