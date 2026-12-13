@@ -305,6 +305,25 @@
 .ed-sw i { display: block; width: 16px; height: 16px; }
 .ed-sw::after { content: ""; position: absolute; inset: 0; border-radius: 4px; box-shadow: inset 0 0 0 1px var(--ed-hair); pointer-events: none; }
 
+/* ── Plain: no art ───────────────────────────────────────────────────────── */
+
+/* The 404 and the expired link: a headline, one line, the way back. The calm
+   title scale, no band, no numeral, and no site footer under it (the header
+   still carries every route). */
+.ed-plain { min-height: auto; padding-bottom: 96px; }
+.ed-plain .ed-h1 { font-size: clamp(36px, 4.4vw, 64px); }
+.ed-code {
+  margin: 0 0 16px;
+  font-size: 14px;
+  line-height: 1.4;
+  font-weight: 500;
+  letter-spacing: .02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--ed-3);
+}
+.ed--lean .ed-below { padding-bottom: 96px; }
+body:has(.ed--lean) .sp-footer { display: none; }
+
 /* ── Under 1200 ───────────────────────────────────────────────────────────── */
 
 @media (max-width: 1199px) {
@@ -321,6 +340,9 @@
   [data-theme="dark"] .ed { --b-hz-op: 1; }
   .ed-ground { --ed-pt: 48px; padding: var(--ed-pt) 16px 0; min-height: calc(100svh - 64px - 64px - 24px - env(safe-area-inset-bottom, 0px)); }
   .ed-calm { min-height: auto; padding-bottom: 120px; }
+  .ed-plain { min-height: auto; padding-bottom: 48px; }
+  .ed-plain .ed-h1 { font-size: clamp(32px, 9vw, 44px); }
+  .ed-code { order: 0; }
   .ed-wrap, .ed-c { display: contents; }
   .ed-h1 { font-size: clamp(40px, 11vw, 56px); }
   .ed-calm .ed-h1 { font-size: clamp(32px, 9vw, 44px); }

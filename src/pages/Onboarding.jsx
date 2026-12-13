@@ -159,10 +159,28 @@ export default function Onboarding() {
   // manages no focus of its own, so a keyboard or screen reader user would be
   // dropped to <body> with no announcement. Focus the heading on mount; every
   // later beat sets focus in the effect below.
+  //
+  // `gated` is the loading shell below: a signed-in account whose profile has not
+  // answered yet. There is no heading there, so focus waits for the real flow.
+  const fresh = location.state?.fresh === true
+  const known = knownProfile(userProfile, profileLoaded)
+  const settled = known
+    ? onboardingDestination(known)
+    : (localOnboardingFlag() ? SIGNED_IN_HOME : '/onboarding')
+  const gated = !!user && !profileLoaded && !fresh && !leaving && settled === '/onboarding'
   useEffect(() => {
-    headingRef.current?.focus()
-    return () => { clearTimeout(debounceRef.current); clearTimeout(moveRef.current) }
-  }, [])
+    if (!gated) headingRef.current?.focus()
+  }, [gated])
+  useEffect(() => () => { clearTimeout(debounceRef.current); clearTimeout(moveRef.current) }, [])
+
+  // A profile that never answers (hard offline) gets a calm line and a retry
+  // after a while, rather than a shell that waits forever.
+  const [stalled, setStalled] = useState(false)
+  useEffect(() => {
+    if (!gated) return undefined
+    const id = setTimeout(() => setStalled(true), 8000)
+    return () => clearTimeout(id)
+  }, [gated])
 
   useEffect(() => {
     const target = focusRef.current
@@ -199,7 +217,7 @@ export default function Onboarding() {
 
   // Onboarding only makes sense for a signed-in user. While auth is still
   // resolving we show the flow shell; if definitively signed out, go to login.
-  if (!loading && !user) return <Navigate to="/login" replace />
+  if (!loading && !user) return <Navigate to="/login?signup=1" replace state={{ from: '/onboarding' }} />
 
   // An account that has already finished — /onboarding typed as a URL, or an
   // old bookmark — would otherwise get the whole flow again, and finishing it a
@@ -210,13 +228,31 @@ export default function Onboarding() {
   // previous account's flag on this device must not skip a new account's first
   // screen). Until the account has answered, only this browser's own record of
   // finishing can send the visitor away.
-  const fresh = location.state?.fresh === true
-  const known = knownProfile(userProfile, profileLoaded)
-  const settled = known
-    ? onboardingDestination(known)
-    : (localOnboardingFlag() ? SIGNED_IN_HOME : '/onboarding')
+  // (`fresh`, `known` and `settled` are computed above, beside the focus effect.)
   if (user && userProfile && !leaving && !fresh && settled !== '/onboarding') {
     return <Navigate to={settled} replace />
+  }
+
+  // A finished account signing in on a new device has no local flag, and its
+  // profile has not answered yet. Showing the flow now would let a click save a
+  // stray project and overwrite the completed `firstWin`, so wait for the
+  // profile. A brand-new sign-up (`fresh`) is exempt: it has nothing to lose.
+  if (gated) {
+    return (
+      <div className="ob" role="status" aria-live="polite">
+        <header className="ob-bar">
+          <span className="ob-lock"><BrandLockup label="UI L4B" /></span>
+        </header>
+        <p style={{ padding: '2rem 1.5rem' }}>
+          {stalled ? 'Still loading your account. Check your connection.' : 'Loading your account…'}
+        </p>
+        {stalled && (
+          <p style={{ padding: '0 1.5rem' }}>
+            <button type="button" className="ob-skip is-full" onClick={() => window.location.reload()}>Retry</button>
+          </p>
+        )}
+      </div>
+    )
   }
 
   const firstName = userProfile?.displayName?.split(' ')[0] || user?.email?.split('@')[0] || 'there'
@@ -254,6 +290,7 @@ export default function Onboarding() {
   // someone who signed up by clicking a Pro button came to pay. Any other
   // stashed target is dropped, because choosing a start here is newer intent.
   const chooseFirstWin = (win) => {
+    if (!profileLoaded && !fresh) return
     setLeaving(true)
     persist({ firstWin: win.id })
     recordFirstWin(win.id)
@@ -264,6 +301,7 @@ export default function Onboarding() {
   // Declined every start. Onboarding is still COMPLETE, and completion goes on
   // the profile, not just localStorage, so a new device does not ask again.
   const skipFirstWin = () => {
+    if (!profileLoaded && !fresh) return
     setLeaving(true)
     persist()
     recordFirstWin(FIRST_WIN_SKIPPED)
@@ -377,6 +415,7 @@ export default function Onboarding() {
   }
 
   const save = () => {
+    if (!profileLoaded && !fresh) return
     if (saving) return
     setStatus('saving')
     try {

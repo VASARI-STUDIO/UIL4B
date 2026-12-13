@@ -67,9 +67,10 @@ export default function NotFound() {
   if (from) report.set('referrer', from)
   const reportLink = { to: `/feedback?${report}`, label: 'Report a broken link' }
   const helpLink = { to: '/learn/help', label: 'Help centre' }
+  const toolsLink = { to: '/tools', label: 'Search tools' }
 
   const showProjects = signedIn && mine.length > 0 && !section.section
-  const trail = !ready ? [] : signedIn ? [{ to: '/', label: 'Back to the homepage' }, reportLink, helpLink] : [reportLink, helpLink]
+  const trail = !ready ? [] : signedIn ? [{ to: '/', label: 'Back to the homepage' }, toolsLink, reportLink, helpLink] : [toolsLink, reportLink, helpLink]
 
   const actions = !ready ? null : signedIn ? (
     <>
@@ -99,9 +100,9 @@ export default function NotFound() {
 
   return (
     <EdgeScreen
-      art="play"
-      lead="That page"
-      title="doesn’t exist"
+      art="none"
+      code="404"
+      title="That page doesn’t exist"
       headingRef={headingRef}
       // A fresh load keeps the browser's own focus handling; arriving by a link
       // or a redirect leaves focus on a control that is no longer on screen.

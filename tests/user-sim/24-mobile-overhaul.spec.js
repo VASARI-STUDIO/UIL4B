@@ -283,7 +283,7 @@ test('the hover reveal itself is preserved on pointer devices', async ({ browser
   // The cheap way to pass the four tests above is to delete the hover reveal
   // outright. That would be a regression in the other direction — a resting
   // swatch is meant to be a clean colour field on a device that CAN hover. So
-  // assert the pointer behaviour explicitly: hidden at rest, shown on hover.
+  // assert the pointer behaviour explicitly: quiet at rest (60%), full on hover.
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, isMobile: false, hasTouch: false })
   const page = await ctx.newPage()
   watch(page, 'pointer user on the palette builder')
@@ -298,8 +298,9 @@ test('the hover reveal itself is preserved on pointer devices', async ({ browser
   expect(await page.locator('.plb-tool--key').first().evaluate((el) => parseFloat(getComputedStyle(el).opacity)),
     'the lock is drawn at rest').toBe(1)
   const tool = page.locator('.plb-tool--more').first()
+  // The tools rest at 60% so they can be found without hovering; hover lifts them to full.
   expect(await tool.evaluate((el) => parseFloat(getComputedStyle(el).opacity)),
-    'a pointer device should still get a clean swatch at rest').toBe(0)
+    'a pointer device should still get a quieter swatch at rest').toBe(0.6)
 
   await page.locator('.plb-col').first().hover()
   await page.waitForTimeout(350)

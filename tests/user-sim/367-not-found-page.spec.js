@@ -28,6 +28,7 @@ const workspacePill = (page) => page.getByRole('link', { name: 'Open your worksp
 const sitemap = (page) => page.getByRole('link', { name: 'See every page' })
 const report = (page) => trail(page).getByRole('link', { name: 'Report a broken link' })
 const help = (page) => trail(page).getByRole('link', { name: 'Help centre' })
+const tools = (page) => trail(page).getByRole('link', { name: 'Search tools' })
 
 function savedProject(id, name) {
   return {
@@ -64,7 +65,19 @@ for (const [label, size] of [['1440', { width: 1440, height: 900 }], ['390', { w
       await expect(sitemap(page)).toHaveAttribute('href', '/sitemap')
       await expect(report(page)).toHaveAttribute('href', /^\/feedback\?type=bug&page=%2Fplan-s/)
       await expect(help(page)).toHaveAttribute('href', '/learn/help')
+      await expect(tools(page), 'the plain 404 offers a way into the tools').toHaveAttribute('href', '/tools')
       await expect(workspacePill(page), 'a signed-out visitor has no workspace to open').toHaveCount(0)
+    })
+
+    test('is a plain answer: a small 404 label, no giant numeral, no glow, no footer', async ({ page }) => {
+      watch(page, 'a visitor on a dead link')
+      await go(page, '/plan-s')
+      await expect(heading(page)).toBeVisible()
+      await expect(page.locator('.ed-code'), 'a small label names the error').toHaveText('404')
+      await expect(page.locator('.ed-sky'), 'the plain 404 has no glow').toHaveCount(0)
+      await expect(page.getByRole('contentinfo'), 'the plain 404 hides the footer').toHaveCount(0)
+      const size = await page.locator('.ed-code').evaluate((el) => parseFloat(getComputedStyle(el).fontSize))
+      expect(size, `the 404 label is ${size}px, a label and not a numeral`).toBeLessThanOrEqual(20)
     })
 
     test('suggests real tools, and one of them opens', async ({ page }) => {
@@ -189,9 +202,12 @@ test('the keyboard reaches every way on, in reading order', async ({ page }) => 
   await page.keyboard.press('Tab')
   await expect(sitemap(page)).toBeFocused()
   await page.keyboard.press('Tab')
+  await expect(tools(page)).toBeFocused()
+  await page.keyboard.press('Tab')
   await expect(report(page)).toBeFocused()
   await page.keyboard.press('Tab')
   await expect(help(page)).toBeFocused()
+  await page.keyboard.press('Shift+Tab')
   await page.keyboard.press('Shift+Tab')
   await page.keyboard.press('Shift+Tab')
   await page.keyboard.press('Shift+Tab')

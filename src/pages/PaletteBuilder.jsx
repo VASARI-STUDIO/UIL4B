@@ -231,6 +231,22 @@ const HARMONIES = [
 // the paid harmony engine.
 const FREE_SYSTEMS = ['auto', 'monochromatic']
 
+// Shown in the shortcut hints: the Command key on Apple platforms, Ctrl elsewhere.
+const IS_MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/i.test(navigator.platform || navigator.userAgent || '')
+
+// The shortcuts list (the ? key, or Extra tools > Keyboard shortcuts). `mod` is the modifier key's name.
+const shortcutRows = (mod) => [
+  ['Space', 'New palette (when no control has focus)'],
+  [`${mod}+Z`, 'Undo'],
+  [`${mod}+Shift+Z or Ctrl+Y`, 'Redo'],
+  ['Left, Right', 'Adjust slider by 1'],
+  ['Shift+Left, Shift+Right', 'Adjust slider by 10'],
+  ['Page Up, Page Down', 'Adjust slider by a tenth of its range'],
+  ['Home, End', 'Slider to its minimum, maximum'],
+  ['Backspace, Delete or 0', 'Reset the focused slider to 0'],
+  ['?', 'This list'],
+]
+
 // Global adjust lens — identical field spec to the studio ({h,s,b,temp}).
 // snapRadius is absolute (track units): the hue track is ±180 so the default
 // 6%-of-range radius (±21°) swallowed everything near a snap — the "hue feels
@@ -249,8 +265,8 @@ const FREE_SYSTEMS = ['auto', 'monochromatic']
 const ADJUST_FIELDS = [
   { key: 'h', label: 'Hue', min: -50, max: 50, unit: '°', snaps: [{ value: -25, radius: 6 }, { value: 0, radius: 8 }, { value: 25, radius: 6 }] },
   { key: 's', label: 'Saturation', min: -100, max: 100, unit: '%', snaps: [{ value: -50, radius: 6 }, { value: 0, radius: 12 }, { value: 50, radius: 6 }] },
-  { key: 'b', label: 'Tone', min: -100, max: 100, unit: '%', snaps: [{ value: -50, radius: 6 }, { value: 0, radius: 12 }, { value: 50, radius: 6 }] },
-  { key: 'temp', label: 'Temperature', min: -100, max: 100, unit: '', snaps: [{ value: -50, radius: 6 }, { value: 0, radius: 12 }, { value: 50, radius: 6 }] },
+  { key: 'b', label: 'Lightness', min: -100, max: 100, unit: '%', snaps: [{ value: -50, radius: 6 }, { value: 0, radius: 12 }, { value: 50, radius: 6 }] },
+  { key: 'temp', label: 'Temperature', ends: ['Cool', 'Warm'], min: -100, max: 100, unit: '', snaps: [{ value: -50, radius: 6 }, { value: 0, radius: 12 }, { value: 50, radius: 6 }] },
 ]
 
 // The design's slider tracks (D:2171-2174), shown until the live tracks
@@ -1211,6 +1227,19 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
   }, [cssSheetOpen])
   // Below 720px the Adjust bar shows one slider at a time; this is the field it shows.
   const [adjustField, setAdjustField] = useState(ADJUST_FIELDS[0].key)
+  // The bar's height, published as --plb-adjust-h: on a phone the bar is pinned
+  // and the board reserves this much room under the last swatch; at every width
+  // toasts lift by it so they never sit over a slider (palette-builder.css).
+  useLayoutEffect(() => {
+    const bar = document.querySelector('.plb .plb-adjust')
+    if (!bar) return undefined
+    const root = document.documentElement
+    const publish = () => root.style.setProperty('--plb-adjust-h', `${Math.ceil(bar.getBoundingClientRect().height)}px`)
+    publish()
+    const observer = new ResizeObserver(publish)
+    observer.observe(bar)
+    return () => { observer.disconnect(); root.style.removeProperty('--plb-adjust-h') }
+  }, [])
   const adjustSlider = (f, id, className) => {
     const v = adjust[f.key]
     return (
@@ -1226,6 +1255,11 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
         onChange={(nv) => setAdjust(prev => ({ ...prev, [f.key]: nv }))}
         snaps={f.snaps}
         defaultValue={0}
+        rich
+        ends={f.ends}
+        unit={f.unit}
+        resetLabel={`Reset ${f.label.toLowerCase()}`}
+        title="Double-click, or press Backspace, to reset to 0. Shift+Arrow moves 10."
         // Degrees on Hue, a bare signed number on the others; the percentage is
         // spoken, not printed. The degree sign hangs past the value column's
         // right edge (.plb-deg), so every row's digits end on one line.
@@ -3332,9 +3366,36 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
     setGalleryTab(tabs[to])
     document.getElementById(`plb-ex-tab-${tabs[to]}`)?.focus({ preventScroll: true })
   }
+  // Ctrl/Cmd+Z undoes, Ctrl/Cmd+Shift+Z and Ctrl+Y redo, and ? lists the keys.
+  // A text field keeps its own undo and its own ?, and an open dialog owns the keyboard.
+  const [keysOpen, setKeysOpen] = useState(false)
+  const closeKeys = useCallback(() => setKeysOpen(false), [])
+  const keysDialogRef = useModalDialog(closeKeys, { enabled: keysOpen })
+  const mod = IS_MAC ? '⌘' : 'Ctrl'
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.defaultPrevented || document.querySelector('[aria-modal="true"]')) return
+      const target = e.target instanceof Element ? e.target : null
+      if (target?.closest('textarea,select,[contenteditable="true"],input:not([type="range"],[type="checkbox"],[type="radio"],[type="button"])')) return
+      const key = e.key.toLowerCase()
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && key === 'z') {
+        e.preventDefault()
+        if (e.shiftKey) { if (canRedo) redoPalette() } else if (canUndo) undoPalette()
+      } else if (e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey && key === 'y') {
+        e.preventDefault()
+        if (canRedo) redoPalette()
+      } else if (e.key === '?' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        e.preventDefault()
+        setKeysOpen(true)
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+    // undoPalette and redoPalette close over this render's board; canUndo and canRedo change with it.
+  }, [canUndo, canRedo, undoPalette, redoPalette])
   const historyButton = (kind) => (kind === 'undo'
-    ? <ToolButton variant="square" icon="arrow-counter-clockwise" onClick={undoPalette} disabled={!canUndo} aria-label="Undo" title="Undo the last palette change" className="plb-undo" />
-    : <ToolButton variant="square" icon="arrow-clockwise" onClick={redoPalette} disabled={!canRedo} aria-label="Redo" title="Redo" className="plb-redo" />)
+    ? <ToolButton variant="square" icon="arrow-counter-clockwise" onClick={undoPalette} disabled={!canUndo} aria-label="Undo" title={`Undo the last palette change (${mod}+Z)`} className="plb-undo" />
+    : <ToolButton variant="square" icon="arrow-clockwise" onClick={redoPalette} disabled={!canRedo} aria-label="Redo" title={`Redo (${mod}+Shift+Z)`} className="plb-redo" />)
   const openPreview = () => {
     closeAllMenus()
     setPreview({ mode: siteTheme, scene: openingScene(lastScene, isPro && planKnown), compare: null })
@@ -3405,6 +3466,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
     { id: 'contrast', inline: false, menu: { label: 'Check contrast', icon: 'check-circle', onSelect: () => openInContrast() } },
     { id: 'history', inline: false, menu: { label: 'History', icon: 'arrow-counter-clockwise', onSelect: () => { closeAllMenus(); setHistOpen(true) } } },
     { id: 'reset', inline: false, menu: { label: 'Reset palette', icon: 'arrow-clockwise', onSelect: resetPalette } },
+    { id: 'keys', inline: false, menu: { label: 'Keyboard shortcuts', icon: 'info', hint: '?', onSelect: () => { closeAllMenus(); setKeysOpen(true) } } },
   ]
 
   return (
@@ -3668,10 +3730,23 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
                   ))}
                 </button>
                 <div className="plb-col-body">
-                  <div className="plb-name">{name}</div>
+                  <div className="plb-name" title={name}><span className="plb-name-text">{name}</span></div>
                   {/* Canonical uppercase in the DOM: what a screen reader reads,
                       what the copy puts on the clipboard, what a test reads. */}
-                  <button type="button" className="plb-hex" title="Copy hex" onClick={() => onCopy?.(adjusted[i].toUpperCase())}>{adjusted[i].toUpperCase()}</button>
+                  <div className="plb-hex-row">
+                    <button type="button" className="plb-hex" title="Copy hex" onClick={() => onCopy?.(adjusted[i].toUpperCase())}>{adjusted[i].toUpperCase()}</button>
+                    <button
+                      type="button"
+                      className={pickerIdx === i ? "plb-hex-edit plb-hex-edit--on" : "plb-hex-edit"}
+                      title="Edit this colour"
+                      aria-label={`Edit ${role} colour`}
+                      aria-haspopup="dialog"
+                      aria-expanded={pickerIdx === i}
+                      onClick={() => openHctPicker(i)}
+                    >
+                      <ToolIcon name="sliders-horizontal" size={12} />
+                    </button>
+                  </div>
                   <div className="plb-role">{role}</div>
                 </div>
                 {/* THE AA CHIP (D:1032-1034), in the design's visuals — and Pro, which
@@ -4363,7 +4438,10 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
           (see palette-builder.css). */}
       <footer className="plb-adjust" role="group" aria-label="Adjust every colour">
         <div className="plb-adjust-bar">
-          <span className="plb-adjust-cell plb-adjust-cell--ico"><ToolIcon name="sliders-horizontal" size={16} className="plb-adjust-ico" /></span>
+          <span className="plb-adjust-cell plb-adjust-cell--ico">
+            <ToolIcon name="sliders-horizontal" size={16} className="plb-adjust-ico" />
+            <span className="plb-adjust-caption">Adjusts every colour</span>
+          </span>
           {/* One grid for the four sliders, so every field shares one column width.
               Below 720px only the chosen field's slider shows, so each id stays on
               its own slider and Hue, the default, keeps #plb-h on screen. */}
@@ -4393,12 +4471,40 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
               onClick={() => setAdjust(ZERO_ADJUST)}
               disabled={!adjustDirty}
               aria-hidden={!adjustDirty || undefined}
+              tabIndex={adjustDirty ? undefined : -1}
+              title="Reset all four adjustments to 0"
             >
-              Reset
+              Reset all
             </button>
           </span>
         </div>
       </footer>
+      {keysOpen && (
+        <div
+          className="plb-modal"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Keyboard shortcuts"
+          tabIndex={-1}
+          ref={keysDialogRef}
+          onPointerDown={(e) => { if (e.target === e.currentTarget) closeKeys() }}
+        >
+          <div className="plb-modal-card">
+            <div className="plb-modal-head">
+              <span className="plb-pop-title">Keyboard shortcuts</span>
+              <button type="button" className="plb-pop-x" aria-label="Close" onClick={closeKeys}><IcoX /></button>
+            </div>
+            <dl className="plb-keys">
+              {shortcutRows(mod).map(([keys, what]) => (
+                <div className="plb-keys-row" key={keys}>
+                  <dt>{what}</dt>
+                  <dd><kbd>{keys}</kbd></dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        </div>
+      )}
       {phone && cssSheetOpen && (
         <PaletteCssSheet
           css={cssExport}

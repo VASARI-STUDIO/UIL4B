@@ -151,7 +151,7 @@ test('the claims that shipped false before are not in the file', () => {
 // ─────────────────────────────────────────────────────────────────────────────
 test('every tool listed is live and prerendered; no Soon tool appears anywhere in the file', () => {
   const live = new Set(createTools().filter((t) => !t.soon).map((t) => t.route))
-  const soon = createTools().filter((t) => t.soon)
+  const soon = createTools({ includeHidden: true }).filter((t) => t.soon)
   assert.ok(soon.length > 0)
   const prerendered = new Set(prerenderRoutes())
 

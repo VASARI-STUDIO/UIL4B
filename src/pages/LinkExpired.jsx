@@ -18,14 +18,13 @@ export default function LinkExpired() {
   // Held back until the session is known, so the wrong choice is never shown.
   const primary = loading ? null : user
     ? <EdgePill to="/settings">Change your password in Settings</EdgePill>
-    : <EdgePill onClick={() => openLogin({ reset: true, from: '/' })}>Reset your password</EdgePill>
+    : <EdgePill onClick={() => openLogin({ reset: true, from: '/' })}>Email me a new link</EdgePill>
 
   return (
     <EdgeScreen
-      art="calm"
-      soft
+      art="none"
       title="That reset link doesn’t work now"
-      body="Reset links work once and expire after a short time."
+      body="Reset links work once and expire after a short time. Ask for a new one and we’ll email it to you."
       actions={(
         <>
           {primary}
