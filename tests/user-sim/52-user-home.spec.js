@@ -352,6 +352,34 @@ test.describe('the kit sheet is read off the newest project', () => {
     await expectPartLinks(sheet)
   })
 
+  // The lead sheet's links must open the project they are named after, not whichever design the tool last held.
+  // Work on B first (its Continue loads B), come back to /projects without a reload, then use the lead A's links.
+  for (const [how, open] of [
+    ['a part link', (sheet) => sheet.getByRole('link', { name: 'Open in Palette Builder' })],
+    ['the Continue pill', (sheet) => sheet.getByRole('link', { name: /^Continue: check the contrast/ })],
+  ]) {
+    test(`${how} on the lead sheet loads the lead project, not the one worked on last`, async ({ page }) => {
+      watch(page, 'a designer who worked on an older project and returns to the workspace')
+      await signIn(page, { plan: 'free', projects: [complete(), half()] })
+      await go(page, '/projects')
+      await expectRendered(page, '/projects')
+      const current = () => page.evaluate(() => JSON.parse(localStorage.getItem('vs-current-design') || '{}'))
+
+      // Work on B through its own Continue, then walk back to the workspace inside the app.
+      await page.getByTestId('other-projects').getByRole('link', { name: /Harbour Rebrand/ }).first().click()
+      await expect(page).toHaveURL(/\/projects\/p-half$/)
+      await page.locator('a.pjv-go').click()
+      await expect.poll(async () => (await current()).source?.projectId, 'B is loaded after its Continue').toBe('p-half')
+      await page.goBack()
+      await page.goBack()
+      await expect(page).toHaveURL(/\/projects$/)
+
+      await open(sheetOf(page, 'Violet Lime, latest project')).click()
+      await expect.poll(async () => (await current()).source?.projectId, `${how} must load the lead project`).toBe('p-done')
+      expect((await current()).palette.colors, 'the tool is holding the lead project’s colours').toEqual(COMPLETE_COLOURS)
+    })
+  }
+
   test('with no palette yet, every part says Not set and the pill asks for the palette', async ({ page }) => {
     watch(page, 'a designer with a project they have not started')
     await signIn(page, { plan: 'free', projects: [blank('p-new', 'Fresh Start', ago(HOUR))] })
