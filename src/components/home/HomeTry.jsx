@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Fragment, useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { getLenis } from '../../hooks/useSmoothScroll'
 import { prefersReducedMotion } from '../spectrum/reducedMotion'
@@ -12,19 +12,17 @@ import ConverterTool from './try/ConverterTool'
 import '../../styles/pages/home-try.css'
 
 // TRY THE TOOLS. Four tools, each in a fixed 600px frame, so nothing shifts as
-// they load. From 1200px the names column is pinned and the tools scroll past on
-// the right; under 1200 the same markup is a sticky names row over four chapters.
+// they load. From 1024px the names column is pinned and the tools scroll past on
+// the right; under 1024 the same markup is a sticky names row over four chapters.
 // The active tool follows the scroll: the tool whose frame is nearest the middle of
-// the window (with a margin before it hands over), or, under 1200, the last chapter
+// the window (with a margin before it hands over), or, under 1024, the last chapter
 // whose top has passed a line a third of the way down. Clicking a name scrolls to
 // its tool through Lenis, which owns the scroll on this page.
 //
-// The pinned column never changes layout: each name is a fixed 72px row, the open
-// description is drawn over the space beneath its name, and the names below it are
-// moved down by that description's height (--open-h) with a transform. The thin
-// progress line follows the scroll between the first tool and the last (--p).
+// The pinned column never moves: each name is a fixed row, and the open tool's
+// description crossfades in one fixed slot under the names, so nothing translates.
 
-const WIDE = '(min-width: 1200px)'
+const WIDE = '(min-width: 1024px)'
 // Under 1200: the sticky names row is 44px tall, and a chapter lands 16px below it.
 const NAMES_H = 44
 const CHAPTER_GAP = 16
@@ -41,7 +39,7 @@ const SETTLE_DURATION = 0.5
 // Closer than this (px) counts as landed.
 const SETTLE_EPS = 2
 
-// The scroll position that lands a tool: centred from 1200, below the names row under it.
+// The scroll position that lands a tool: centred from 1024, below the names row under it.
 function landingY(el, wide) {
   const r = el.getBoundingClientRect()
   return wide
@@ -60,7 +58,7 @@ const TOOLS = [
     name: 'Palette Builder',
     short: 'Palette',
     lead: 'Build a full palette from one colour, with tints, shades and accessible pairings.',
-    next: `Your five colours open in the full tool, ready to build on. Try ${numberWord(FREE_SYSTEMS)} colour systems free and ${numberWord(PRO_SYSTEMS)} more with Pro.`,
+    next: `Your five colours open there. Pull a palette from a photo; ${numberWord(FREE_SYSTEMS)} colour systems free, ${numberWord(PRO_SYSTEMS)} more with Pro.`,
     body: <PaletteTool />,
   },
   {
@@ -68,7 +66,7 @@ const TOOLS = [
     name: 'Icon Library',
     short: 'Icons',
     lead: 'A searchable library of the popular open-source icon packs.',
-    next: `In the full tool, search for the same icon, flip it, rotate it and copy it as SVG, or paste in your own. A free account opens ${numberWord(FREE_PACKS)} packs; Pro opens ${numberWord(PRO_PACKS)} more, with brand logos, flags and emoji.`,
+    next: `Flip, rotate and copy as SVG. ${numberWord(FREE_PACKS)} packs with a free account; Pro adds ${numberWord(PRO_PACKS)}, with logos, flags and emoji.`,
     body: <IconTool />,
   },
   {
@@ -76,7 +74,7 @@ const TOOLS = [
     name: 'Font Gallery',
     short: 'Fonts',
     lead: 'The Google Fonts catalogue, set in your own words with live specimens.',
-    next: 'Open a family in the full tool to see every weight and three suggested pairings, and to copy its import URL. Send it on to Font Pair to choose a heading and body.',
+    next: 'See every weight and three suggested pairings, copy the import URL, then send it to Font Pair.',
     body: <FontTool />,
     // On phones the Font Pair link sits under the card, as the frame's tray has no room for it.
     after: <Link className="ht-fp" to={route('font-pair')}>Build a font pair</Link>,
@@ -87,7 +85,7 @@ const TOOLS = [
     short: 'Converter',
     lead: 'Convert and compress images and video.',
     // The photo carries over because the converter hands the chosen file to the full tool.
-    next: 'Your own photo carries over, ready to convert. In the full tool you can convert many images at once, build animations and edit video. Converting needs no account; downloading needs a free one.',
+    next: 'Your photo carries over. Convert in batches, build animations and edit video. Downloading needs a free account.',
     body: <ConverterTool />,
   },
 ]
@@ -97,8 +95,6 @@ export default function HomeTry() {
   const stages = useRef([])
   const names = useRef([])
   const nav = useRef(null)
-  const infos = useRef([])
-  const progress = useRef(-1)
   // A name click owns the active tool until the scroll lands (or this long passes).
   const dest = useRef(null)
   const destTimer = useRef(0)
@@ -109,15 +105,6 @@ export default function HomeTry() {
   const track = useCallback(() => {
     const els = stages.current.filter(Boolean)
     if (els.length !== TOOLS.length) return
-    // How far the scroll has carried the view from the first tool to the last (0 to 1).
-    const tops = els.map((el) => { const r = el.getBoundingClientRect(); return isWide() ? r.top + r.height / 2 : r.top })
-    const mark = isWide() ? window.innerHeight / 2 : NAMES_H + window.innerHeight * 0.3
-    const span = tops[tops.length - 1] - tops[0]
-    const p = span > 0 ? Math.min(1, Math.max(0, (mark - tops[0]) / span)) : 0
-    if (nav.current && Math.abs(p - progress.current) > 0.002) {
-      progress.current = p
-      nav.current.style.setProperty('--p', p.toFixed(3))
-    }
     if (dest.current) {
       const r = els[dest.current.i].getBoundingClientRect()
       const there = isWide() ? Math.abs(r.top + r.height / 2 - window.innerHeight / 2) < 3 : Math.abs(r.top - (NAMES_H + CHAPTER_GAP)) < 3
@@ -250,26 +237,7 @@ export default function HomeTry() {
     }
   }, [track])
 
-  // The open description's height, for the names below it to move down by. Only the
-  // pinned column from 1200 draws a description under its name.
-  const measure = useCallback((i) => {
-    const el = nav.current
-    if (!el) return
-    const h = isWide() ? (infos.current[i]?.offsetHeight ?? 0) : 0
-    el.style.setProperty('--open-h', `${h}px`)
-  }, [])
-  const open = useRef(0)
-  useLayoutEffect(() => { open.current = cur; measure(cur) }, [cur, measure])
-  useEffect(() => {
-    const again = () => measure(open.current)
-    window.addEventListener('resize', again)
-    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(again)
-    if (nav.current) ro?.observe(nav.current)
-    document.fonts?.ready.then(again)
-    return () => { window.removeEventListener('resize', again); ro?.disconnect() }
-  }, [measure])
-
-  // A name click scrolls to that tool: centred from 1200, below the names row
+  // A name click scrolls to that tool: centred from 1024, below the names row
   // under it. Lenis owns the scroll on this route and would undo a native scrollTo,
   // so ask it when it is there; the native call covers reduced motion, where it is not.
   const go = (i) => {
@@ -306,11 +274,9 @@ export default function HomeTry() {
         <div className="ht-split">
           <div className="ht-left">
             <nav className="ht-names" aria-label="Tools in this section" ref={nav} style={{ '--k': cur }}>
-              <i className="ht-prog" aria-hidden="true" />
               <i className="ht-mark" aria-hidden="true" />
-              <span className="ht-count" aria-hidden="true">{`0${cur + 1} / 0${TOOLS.length}`}</span>
               {TOOLS.map((t, i) => (
-                <div key={t.id} className="ht-it" data-on={cur === i ? 'true' : 'false'} data-after={i > cur ? 'true' : 'false'}>
+                <div key={t.id} className="ht-it" data-on={cur === i ? 'true' : 'false'}>
                   <button
                     type="button"
                     className="ht-n"
@@ -323,15 +289,17 @@ export default function HomeTry() {
                     {/* Phones have a quarter of the width each, so they read the short name. */}
                     <span data-l>{t.name}</span><span data-s>{t.short}</span>
                   </button>
-                  {/* The same text is the tool's own description (aria-describedby), so it is read once. */}
-                  <div className="ht-acc" aria-hidden="true">
-                    <div className="ht-acc-in">
-                      <div className="ht-info" ref={(el) => { infos.current[i] = el }}><p className="ht-lead">{t.lead}</p><p className="ht-next">{t.next}</p></div>
-                    </div>
-                  </div>
                 </div>
               ))}
             </nav>
+            {/* One fixed slot under the names: the open tool's description crossfades here, so no name moves.
+                The same text is the tool's own description (aria-describedby) in its stage, so it is read once. */}
+            <div className="ht-slot" aria-hidden="true">
+              {TOOLS.map((t, i) => (
+                <div key={t.id} className="ht-info" data-on={cur === i ? 'true' : 'false'}><p className="ht-lead">{t.lead}</p><p className="ht-next">{t.next}</p></div>
+              ))}
+              <span className="ht-count">{`${cur + 1} of ${TOOLS.length}`}</span>
+            </div>
           </div>
 
           <div className="ht-stages">
@@ -362,10 +330,6 @@ export default function HomeTry() {
           </div>
         </div>
 
-        <div className="ht-exit">
-          <p className="ht-exit-t">{numberWord(TOOL_COUNT - TOOLS.length).replace(/^./, (c) => c.toUpperCase())} more tools, for colour, type, icons and images.</p>
-          <Link className="ht-exit-go" to="/tools">{`See all ${TOOL_COUNT} tools`}</Link>
-        </div>
       </div>
     </div>
   )
