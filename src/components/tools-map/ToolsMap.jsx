@@ -7,6 +7,7 @@ import WhatsNext from '../spectrum/WhatsNext'
 import { PreviewFrame, ToolRow } from './toolIndexParts'
 import { describeTool, useIntent, useMediaOn } from './toolIndexHooks'
 import { inputSinceNavigation } from '../../utils/navOrigin'
+import { getLenis } from '../../hooks/useSmoothScroll'
 import '../../styles/pages/spectrum-tools.css'
 import '../../styles/pages/tools-map.css'
 
@@ -104,7 +105,12 @@ export default function ToolsMap() {
         const { top, bottom } = visibleBand()
         const r = row.getBoundingClientRect()
         const off = r.top + r.height / 2 - (top + bottom) / 2
-        if (Math.abs(off) > 2) window.scrollBy({ top: off, behavior: 'instant' })
+        if (Math.abs(off) > 2) {
+          // Through Lenis when it owns the scroll: a raw scrollBy leaves its position stale, and it then
+          // swallows the visitor's first wheel (it scrolls from where it thinks the page is).
+          const lenis = getLenis()
+          if (lenis) { lenis.resize(); lenis.scrollTo(window.scrollY + off, { immediate: true }) } else window.scrollBy({ top: off, behavior: 'instant' })
+        }
       }
       if (performance.now() - started < 500) { raf = requestAnimationFrame(tick); return }
       row?.focus({ preventScroll: true })
