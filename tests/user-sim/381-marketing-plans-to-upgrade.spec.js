@@ -52,11 +52,11 @@ test.describe('reaching /plans from the marketing pages', () => {
     await page.setViewportSize({ width: 1440, height: 900 })
     await stubPrices(page)
     await go(page, '/tools')
-    const link = page.locator('.spnav-quiet-link', { hasText: /^Plans$/ })
+    const link = page.locator('.pnav-dest-link', { hasText: /^Plans$/ })
     await expect(link).not.toHaveAttribute('aria-current', 'page')
     await link.click()
     await expect(page).toHaveURL(/\/plans$/)
-    await expect(page.locator('.spnav-quiet-link', { hasText: /^Plans$/ })).toHaveAttribute('aria-current', 'page')
+    await expect(page.locator('.pnav-dest-link', { hasText: /^Plans$/ })).toHaveAttribute('aria-current', 'page')
   })
 })
 

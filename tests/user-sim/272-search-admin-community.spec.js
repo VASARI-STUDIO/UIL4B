@@ -41,7 +41,7 @@ const PHONE = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile:
 const DESKTOP = { viewport: { width: 1440, height: 900 } }
 
 async function openSearch(page) {
-  await page.locator('.pnav-search-field:visible').first().click()
+  await page.locator('.pnav-find:visible').first().click()
   const dialog = page.getByRole('dialog', { name: /search/i })
   await expect(dialog).toBeVisible()
   return dialog
