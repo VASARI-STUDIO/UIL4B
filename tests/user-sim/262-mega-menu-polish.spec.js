@@ -107,10 +107,11 @@ const sheetOf = (page) => page.locator('.pnav-sheet')
 // The sheet's first segment and the phone tab are both "Tools" now; the id and the call sites still say Create.
 const seg = (page, name) => sheetOf(page).locator('.pnav-acc-trigger', { hasText: name === 'Create' ? 'Tools' : name })
 
-// Phone: a tab opens the sheet at its section. Tablet: the header's Menu button, then the segment.
+// Phone: the bar's Menu tab opens the sheet at its first section (Tools); another section is a segment tap.
 async function openSheet(page, size, section) {
-  if (size.width < 768) await page.locator('.pnav-tab', { hasText: section === 'Create' ? 'Tools' : section }).tap()
-  else { await page.locator('.pnav-mobile').tap(); await seg(page, section).tap() }
+  await page.locator('.pnav-tab', { hasText: 'Menu' }).tap()
+  await expect(sheetOf(page)).toBeVisible()
+  if (section !== 'Create') await seg(page, section).tap()
   await expect(sheetOf(page)).toBeVisible()
   await expect(seg(page, section)).toHaveAttribute('aria-pressed', 'true')
   await expect(sheetOf(page).locator('.mx-sh-row').first()).toBeVisible()
@@ -130,30 +131,20 @@ const selectedLabels = (tabs) => tabs.filter((t) => t.weight >= 560 || t.bar).ma
 // ── The phone menu button and the tab bar ────────────────────────────────────
 for (const theme of THEMES) {
   test.describe(`phone chrome at 390, ${theme}`, () => {
-    test('Open menu is a 44 x 44 circle and every point of it answers', async ({ browser }) => {
+    test('the header hamburger is hidden and the Menu tab is a 44px target that answers at every edge', async ({ browser }) => {
       const { ctx, page } = await openPage(browser, PHONE, theme, '/create/palette')
-      const button = page.locator('.pnav-mobile')
+      await expect(page.locator('.pnav-mobile')).toBeHidden()
+      const button = page.locator('.pnav-tab', { hasText: 'Menu' })
       await expect(button).toBeVisible()
       const box = await button.boundingBox()
-      expect([box.width, box.height], 'the drawn circle is the 44px target').toEqual([44, 44])
-      const hit = await button.evaluate((el) => {
-        const area = getComputedStyle(el, '::after')
+      expect(box.height, 'the Menu tab is a 44px target').toBeGreaterThanOrEqual(44)
+      expect(box.width).toBeGreaterThanOrEqual(44)
+      const reaches = await button.evaluate((el) => {
         const r = el.getBoundingClientRect()
-        const cx = r.x + r.width / 2
-        const cy = r.y + r.height / 2
-        const probes = [[0, -21.5], [0, 21.5], [-21.5, 0], [21.5, 0], [-20, -20], [20, 20]]
-        return {
-          width: parseFloat(area.width),
-          height: parseFloat(area.height),
-          reaches: probes.map(([dx, dy]) => {
-            const got = document.elementFromPoint(cx + dx, cy + dy)
-            return got === el || el.contains(got)
-          }),
-        }
+        const probes = [[r.x + r.width / 2, r.y + 2], [r.x + r.width / 2, r.bottom - 2], [r.x + 2, r.y + r.height / 2], [r.right - 2, r.y + r.height / 2]]
+        return probes.map(([x, y]) => { const got = document.elementFromPoint(x, y); return got === el || el.contains(got) })
       })
-      expect(hit.width).toBeGreaterThanOrEqual(44)
-      expect(hit.height).toBeGreaterThanOrEqual(44)
-      expect(hit.reaches, 'every probe inside the 44px square lands on the button').toEqual([true, true, true, true, true, true])
+      expect(reaches, 'every edge probe lands on the Menu tab').toEqual([true, true, true, true])
       await ctx.close()
     })
 
@@ -166,8 +157,7 @@ for (const theme of THEMES) {
       expect(alpha(paint.background), 'the bar\'s fill is solid').toBe(1)
       expect(paint.filter, 'the bar blurs nothing behind it').toBe('none')
       await openSheet(page, PHONE, 'Create')
-      // SPEC.md:93: below 600px the sheet is full screen, so it sits over the tab bar (the old "sheet ends
-      // above the bar" is dropped on purpose). Nothing of the bar shows through or can be tapped.
+      // The sheet is a full-screen layer over the bar (the sheet has its own Close): nothing of the bar can be tapped.
       const sheet = await sheetOf(page).boundingBox()
       expect([sheet.x, sheet.y, sheet.width, sheet.height], 'the sheet is the whole screen').toEqual([0, 0, PHONE.width, PHONE.height])
       const bar = await page.locator('.pnav-tabs').boundingBox()
@@ -176,19 +166,19 @@ for (const theme of THEMES) {
       await ctx.close()
     })
 
-    test('with the sheet open only the open section\'s tab reads as selected', async ({ browser }) => {
+    test('with the sheet open the route\'s tab stays the only one selected', async ({ browser }) => {
       const { ctx, page } = await openPage(browser, PHONE, theme, '/projects')
       expect(selectedLabels(await readTabs(page)), 'POSITIVE CONTROL: the page\'s tab is drawn').toEqual(['Dashboard'])
       await openSheet(page, PHONE, 'Create')
-      expect(selectedLabels(await readTabs(page))).toEqual(['Tools'])
+      expect(selectedLabels(await readTabs(page)), 'Menu never takes the fill').toEqual(['Dashboard'])
       await ctx.close()
     })
 
-    test('signed out on a tool page the You tab rests', async ({ browser }) => {
+    test('on a tool page the Menu tab rests', async ({ browser }) => {
       const { ctx, page } = await openPage(browser, PHONE, theme, '/create/palette')
       const tabs = await readTabs(page)
       expect(selectedLabels(tabs)).toEqual(['Tools'])
-      expect(tabs.find((t) => t.label === 'You').weight).toBe(tabs.find((t) => t.label === 'Dashboard').weight)
+      expect(tabs.find((t) => t.label === 'Menu').weight).toBe(tabs.find((t) => t.label === 'Dashboard').weight)
       await ctx.close()
     })
 
@@ -225,30 +215,24 @@ for (const theme of THEMES) {
       await ctx.close()
     })
 
-    test('with the sheet open the tab for its section is current, and the route\'s tab returns on close', async ({ browser }) => {
+    test('with the sheet open the route\'s tab stays current whichever section is shown, and Menu is never current', async ({ browser }) => {
       const { ctx, page } = await openPage(browser, PHONE, theme, '/projects')
       const tab = (name) => page.locator('.pnav-tab', { hasText: name })
       await expect(tab('Dashboard'), 'POSITIVE CONTROL: the route\'s tab is current').toHaveAttribute('aria-current', 'page')
 
       await openSheet(page, PHONE, 'Create')
-      await expect(tab('Tools')).toHaveAttribute('aria-current', 'page')
-      await expect(tab('Dashboard')).not.toHaveAttribute('aria-current', 'page')
-
-      await seg(page, 'Discover').tap()
-      await expect(tab('Discover'), 'the current tab follows the section').toHaveAttribute('aria-current', 'page')
-      await expect(tab('Tools')).not.toHaveAttribute('aria-current', 'page')
-
-      // Learn has no tab, so the route's own tab stands.
-      await seg(page, 'Learn').tap()
+      await expect(tab('Menu')).toHaveAttribute('aria-expanded', 'true')
       await expect(tab('Dashboard')).toHaveAttribute('aria-current', 'page')
-      await expect(page.locator('.pnav-tab[aria-current="page"]')).toHaveCount(1)
-
-      await seg(page, 'Create').tap()
-      await expect(tab('Tools')).toHaveAttribute('aria-current', 'page')
+      for (const name of ['Discover', 'Learn', 'Create']) {
+        await seg(page, name).tap()
+        await expect(seg(page, name)).toHaveAttribute('aria-pressed', 'true')
+        await expect(tab('Dashboard'), `Dashboard stays current on the ${name} section`).toHaveAttribute('aria-current', 'page')
+        await expect(page.locator('.pnav-tab[aria-current="page"]')).toHaveCount(1)
+      }
       await sheetOf(page).getByRole('button', { name: 'Close menu' }).tap()
       await expect(sheetOf(page)).toBeHidden()
-      await expect(tab('Dashboard'), 'closed, the route\'s tab is current again').toHaveAttribute('aria-current', 'page')
-      await expect(tab('Tools')).not.toHaveAttribute('aria-current', 'page')
+      await expect(tab('Dashboard'), 'closed, the route\'s tab is still current').toHaveAttribute('aria-current', 'page')
+      await expect(tab('Menu')).not.toHaveAttribute('aria-current', 'page')
       await ctx.close()
     })
   })

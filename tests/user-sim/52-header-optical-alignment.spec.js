@@ -67,7 +67,13 @@ const BAR_ROUTE = '/discover'
 // phone band, 700 and 768 the rest of the band where the compact bar shows.
 // 767, not 768: from 768 the header is the App file's desktop row,
 // with no menu button to measure.
+//
+// The hamburger is gone below 768 (the bottom bar carries the menu), so the right-hand control that
+// closes the row is the signed-out "Log in" pill. It is a labelled pill, not a bare glyph: the fault this
+// guards (a control painting a fraction of its neighbour's height, or a row pulled in at one end) is read
+// as ink HEIGHT, ink centre line and the right optical margin, not ink width.
 const WIDTHS = [390, 480, 600, 662, 700, 767]
+const END_CONTROL = '.pnav-loginpill'
 
 const BAR_H = 80
 
@@ -124,18 +130,18 @@ test.describe('header controls sit on one optical line', () => {
       await page.setViewportSize({ width, height: 800 })
       await page.waitForTimeout(200)
       const search = await inkOf(page, '.pnav-find')
-      const menu = await inkOf(page, '.pnav-mobile')
+      const menu = await inkOf(page, END_CONTROL)
       expect(search, `no search control painted at ${width}px`).toBeTruthy()
       expect(menu, `no menu control painted at ${width}px`).toBeTruthy()
 
       // The whole fault: a bare glyph paints a fraction of its neighbour.
       // 16x10 against 40x40 was the broken build.
-      if (Math.abs(menu.w - search.w) > 3 || Math.abs(menu.h - search.h) > 3) {
-        bad.push(`${width}px: menu ink ${menu.w}x${menu.h} vs search ink ${search.w}x${search.h}`)
+      if (Math.abs(menu.h - search.h) > 3) {
+        bad.push(`${width}px: log-in ink height ${menu.h} vs search ink height ${search.h}`)
       }
       // Vertical: both ink centres on one line. This held on the broken build
       // too — it is here so a future fix cannot buy width by dropping height.
-      expect(Math.abs(menu.cy - search.cy), `${width}px: ink centres off by`).toBeLessThan(1)
+      expect(Math.abs((menu.top + menu.bottom) / 2 - (search.top + search.bottom) / 2), `${width}px: ink extents are centred on one line, off by`).toBeLessThan(1)
     }
     expect(bad, `controls painting different optical mass:\n  ${bad.join('\n  ')}`).toEqual([])
   })
@@ -147,7 +153,7 @@ test.describe('header controls sit on one optical line', () => {
       await page.setViewportSize({ width, height: 800 })
       await page.waitForTimeout(200)
       const logo = await inkOf(page, '.pnav-logo')
-      const menu = await inkOf(page, '.pnav-mobile')
+      const menu = await inkOf(page, END_CONTROL)
       // The left optical margin is the logotype's ink from the viewport edge;
       // the right is the last control's ink from the other edge. A bare glyph
       // made the right margin 28px against a 16px left — the row looked pulled

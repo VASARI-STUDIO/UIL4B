@@ -35,9 +35,9 @@ const DESKTOP = { name: '1440 mouse', width: 1440, height: 900, touch: false, ne
 const CONTEXTS = [PHONE_TOUCH, TABLET_TOUCH, PHONE_MOUSE, DESKTOP]
 
 // Controls the header must show, by the class that names them, at each width. One header (PillNav) on every route.
-const IN_PHONE = ['pnav-logo', 'pnav-find', 'pnav-avatar-btn', 'pnav-mobile']
+const IN_PHONE = ['pnav-logo', 'pnav-find', 'pnav-avatar-btn']
 const IN_WIDE = ['pnav-logo', 'pnav-dest-link', 'pnav-dest-arrow', 'pnav-find', 'pnav-avatar-btn']
-const OUT_PHONE = ['pnav-logo', 'pnav-find', 'pnav-mobile']
+const OUT_PHONE = ['pnav-logo', 'pnav-find', 'pnav-loginpill']
 const OUT_WIDE = ['pnav-logo', 'pnav-dest-link', 'pnav-dest-arrow', 'pnav-find', 'pnav-loginpill']
 
 const ROUTES = [
@@ -52,11 +52,10 @@ const ROUTES = [
 const DRAWN = {
   'pnav-find': { phone: [44, 44], wide: [null, 44] },
   'pnav-export': { phone: [44, 44], wide: [null, 44] },
-  'pnav-mobile': { phone: [44, 44] },
   'pnav-avatar-btn': { phone: [44, 44], wide: [44, 44] },
   'pnav-dest-arrow': { wide: [44, 44] },
   'pnav-dest-link': { wide: [null, 44] },
-  'pnav-loginpill': { wide: [null, 44] },
+  'pnav-loginpill': { phone: [null, 44], wide: [null, 44] },
 }
 const DRAWN_TOLERANCE = 0.6
 
@@ -208,7 +207,7 @@ for (const route of ROUTES) {
 
         // DRAWN SIZE: nothing grew to reach 44.
         const drawnFailures = drawnSizeFailures(controls, size.width, size.touch)
-        // MUTATION: in global.css change `.pnav-mobile{...width:36px;height:36px...}` to 44px, or give the
+        // MUTATION: in global.css shrink `.pnav-find` to 36px, or give the
         // logo `min-height:44px`; the box grows, the reach below still passes, and this fails.
         expect(drawnFailures, 'a control was resized to reach 44px').toEqual([])
 
@@ -216,7 +215,7 @@ for (const route of ROUTES) {
           // REACH: all 25 points across the 44 x 44 box land on the control.
           const reachFailures = controls.filter((c) => c.misses.length).map((c) => `${c.name} (${c.label}) misses ${c.misses.length}: ${c.misses.slice(0, 4).map((m) => `${m.dx},${m.dy} -> ${m.hit}`).join('; ')}`)
           // MUTATION: in global.css change `@media(pointer:coarse),(max-width:767px)` back to `@media(pointer:coarse)`:
-          // the 390 mouse cases fail here. (The menu button's own ::after is the one inside @media(max-width:767px).)
+          // the 390 mouse cases fail here. 
           // In spectrum-chrome.css do the same to `.spnav-icon::after`: the home page fails.
           expect(reachFailures, 'part of a 44 x 44 box around a control does not land on it').toEqual([])
           // The ring is also what makes the area: a control shorter than 44 has one.
@@ -273,9 +272,9 @@ test.describe('the checks can fail', () => {
     await signIn(page, { plan: 'free', projects: 1 })
     await go(page, '/projects')
     expect(await settledControls(page).then((c) => drawnSizeFailures(c, 390)), 'the page as shipped has none').toEqual([])
-    await page.addStyleTag({ content: '.pnav-mobile{width:36px !important;height:36px !important}' })
+    await page.addStyleTag({ content: '.pnav-avatar-btn{width:36px !important;height:36px !important}' })
     const found = await settledControls(page).then((c) => drawnSizeFailures(c, 390))
-    expect(found.join('; ')).toMatch(/pnav-mobile is 36 wide, drawn 44/)
+    expect(found.join('; ')).toMatch(/pnav-avatar-btn is 36 wide, drawn 44/)
     await ctx.close()
   })
 })

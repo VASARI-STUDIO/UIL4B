@@ -14,23 +14,21 @@
 //     · Keyboard focus and hover still light a row (the controls), so the rows
 //       are not simply unstyled.
 //
-//   Phone tab bar and sheet (390)
-//     · With the menu sheet open from the Create tab on /projects, only the
-//       Create tab (the section the sheet shows) reads as selected and carries
-//       aria-current; Dashboard does not. Closing the sheet hands it back to the
-//       route's tab.
-//     · Signed out on /create/palette, only the Create tab reads as selected;
-//       the You tab matches the other resting tabs, before and after the
-//       sign-in dialog opens and closes, with a finger, with a mouse and with
-//       the keyboard (the focus ring is a ring, not a selection).
-//     · A hovered tab (mouse at 390) differs from the current tab in weight and
-//       bar even where the ink is the same.
+//   Phone tab bar and sheet (390). The bar is Tools, Discover, Dashboard and Menu (PR 4, no You tab)
+//     · With the Menu sheet open on /projects, Dashboard (the route's tab) stays the only tab that
+//       reads as selected; Menu is expanded but never takes the fill. Closing the sheet changes nothing.
+//     · On /create/palette only Tools reads as selected, signed in or out; Menu rests like the other
+//       resting tabs, before and after the sheet opens and closes, with a finger, a mouse and the keyboard
+//       (the focus ring is a ring, not a selection).
+//     · On /settings no tab reads as selected: Settings owns none.
+//     · A hovered tab (mouse at 390) differs from the current tab in weight and bar even where the ink is
+//       the same.
 //
-//   Phone menu button and tab bar over the sheet (390)
-//     · "Open menu" is drawn 36 x 36 and takes touches within a 44 x 44 area,
-//       with a finger and with a mouse at the same width.
-//     · A bright block painted under the tab bar does not change a pixel of the
-//       bar, and the sheet ends where the bar begins.
+//   Phone header and tab bar over the sheet (390)
+//     · The header hamburger (.pnav-mobile) is hidden; the Menu tab is a 44px-tall target that takes taps
+//       at its edges, with a finger and with a mouse.
+//     · A bright block painted under the tab bar does not change a pixel of the bar, and the sheet
+//       is a full-screen layer over the bar.
 //     · From 768 the phone controls are gone.
 //
 // "Reads as selected" is weight 560 or more, or the bar on the tab's top edge.
@@ -44,13 +42,11 @@
 //     row as selected" fails (Palette has a .07 tile) at 768 and 1440.
 //   · Remove aria-current from the mega menu rows (isHere in PillNav.jsx): "the
 //     row for this page is the only one marked" fails.
-//   · Drop `sheetSection` from the `current` line in PhoneTabBar.jsx: "with the
-//     sheet open, only the section's tab reads as selected" fails (Dashboard).
-//   · Add `font-weight:560` to `.pnav-tab[aria-haspopup]` (or give the signed-out
-//     You button className 'pnav-tab is-current'): the You-tab tests fail.
-//   · Delete the `.pnav-mobile::after` rule inside @media(max-width:767px) in
-//     global.css: "takes a tap 20px below its centre with a mouse" fails (the
-//     touch context still passes, because a coarse pointer has its own rule).
+//   · Pass `menuOpen` into the `current` test in Bar() (PhoneTabBar.jsx): "with the
+//     sheet open, Dashboard stays the only selected tab" fails.
+//   · Add `font-weight:560` to `.pnav-tab[aria-haspopup]` (or give the Menu button
+//     className 'pnav-tab is-current'): the Menu-tab tests fail.
+//   · Show `.pnav-mobile` below 768: "the header hamburger is hidden" fails.
 //   · Put the tab bar back to `background:rgba(var(--page-rgb),.94)` (or add a
 //     backdrop-filter): "a bright block under the tab bar does not show through"
 //     fails in both themes.
@@ -235,39 +231,38 @@ for (const theme of THEMES) {
   })
 }
 
-// ── a71a40fbd9: the phone tab bar with the sheet open ────────────────────────
+// ── the phone tab bar with the Menu sheet open ───────────────────────────────
 for (const theme of THEMES) {
   for (const who of [null, FREE]) {
     const label = `${theme}, ${who ? 'signed in' : 'signed out'}`
     test.describe(`phone sheet at 390, ${label}`, () => {
-      test('with the sheet open, only the section\'s tab reads as selected, and the route\'s tab returns on close', async ({ browser }) => {
+      test('with the sheet open, the route\'s tab stays the only one selected; Menu never takes the fill', async ({ browser }) => {
         const { ctx, page } = await openPage(browser, PHONE, theme, who, '/projects')
         const before = await readTabs(page)
         expect(selectedLabels(before), 'POSITIVE CONTROL: the bar starts with the route\'s tab drawn').toEqual(['Dashboard'])
 
-        await page.locator('.pnav-tab', { hasText: 'Create' }).tap()
+        await page.locator('.pnav-tab', { hasText: 'Menu' }).tap()
         await expect(page.locator('.pnav-sheet')).toBeVisible()
         await page.waitForTimeout(450)
         const tabs = await readTabs(page)
-        const create = tabs.find((t) => t.label === 'Create')
-        expect(create.expanded, 'the Create tab is the one that opened the sheet').toBe('true')
-        expect(create.current, 'Create is the current tab while its section is open').toBe('page')
-        expect(tabs.find((t) => t.label === 'Dashboard').current, 'Dashboard is no longer current').toBeNull()
-        expect(selectedLabels(tabs), 'only one tab reads as selected').toEqual(['Create'])
-        expect(tabs.filter((t) => t.current === 'page').map((t) => t.label)).toEqual(['Create'])
-        await shot(page, `sheet-create-from-dashboard-390-${theme}-${who ? 'in' : 'out'}`)
+        const menu = tabs.find((t) => t.label === 'Menu')
+        expect(menu.expanded, 'the Menu tab is the one that opened the sheet').toBe('true')
+        expect(menu.current, 'Menu is never the current page').toBeNull()
+        expect(tabs.find((t) => t.label === 'Dashboard').current, 'Dashboard is still current').toBe('page')
+        expect(selectedLabels(tabs), 'only one tab reads as selected').toEqual(['Dashboard'])
+        await shot(page, `sheet-open-from-dashboard-390-${theme}-${who ? 'in' : 'out'}`)
 
         await page.locator('.mx-close').tap()
         await expect(page.locator('.pnav-sheet')).toBeHidden()
         const after = await readTabs(page)
-        expect(after.filter((t) => t.current === 'page').map((t) => t.label), 'the route\'s tab is current again').toEqual(['Dashboard'])
+        expect(after.filter((t) => t.current === 'page').map((t) => t.label), 'the route\'s tab is still current').toEqual(['Dashboard'])
         expect(selectedLabels(after)).toEqual(['Dashboard'])
         await ctx.close()
       })
 
       test('no sheet row is drawn as selected on a touch screen', async ({ browser }) => {
         const { ctx, page } = await openPage(browser, PHONE, theme, who, '/discover')
-        await page.locator('.pnav-tab', { hasText: 'Create' }).tap()
+        await page.locator('.pnav-tab', { hasText: 'Menu' }).tap()
         await expect(page.locator('.pnav-sheet')).toBeVisible()
         await page.waitForTimeout(450)
         const rows = await page.locator('.pnav-sheet .mx-sh-row').evaluateAll((els) => els.map((el) => ({
@@ -285,139 +280,126 @@ for (const theme of THEMES) {
     })
   }
 
-  test(`from Create's own page the account sheet still shows one selected tab, ${theme}`, async ({ browser }) => {
+  test(`from the Tools page the Menu sheet still shows one selected tab, ${theme}`, async ({ browser }) => {
     const { ctx, page } = await openPage(browser, PHONE, theme, FREE, '/create/palette')
-    expect(selectedLabels(await readTabs(page)), 'the page loads with Create selected').toEqual(['Create'])
-    await page.locator('.pnav-tab', { hasText: 'You' }).tap()
+    expect(selectedLabels(await readTabs(page)), 'the page loads with Tools selected').toEqual(['Tools'])
+    await page.locator('.pnav-tab', { hasText: 'Menu' }).tap()
     await expect(page.locator('.pnav-sheet')).toBeVisible()
     await page.waitForTimeout(450)
     const tabs = await readTabs(page)
-    expect(tabs.find((t) => t.label === 'You').expanded).toBe('true')
-    expect(selectedLabels(tabs), 'the sheet shows the account, so You is the one selected').toEqual(['You'])
-    await shot(page, `sheet-account-on-palette-390-${theme}`)
+    expect(tabs.find((t) => t.label === 'Menu').expanded).toBe('true')
+    expect(selectedLabels(tabs), 'Tools stays the one selected tab under the open sheet').toEqual(['Tools'])
+    await shot(page, `sheet-open-on-palette-390-${theme}`)
     await ctx.close()
   })
 }
 
-// ── ffe77963cb: the You tab when signed out ──────────────────────────────────
+// ── the Menu tab at rest ─────────────────────────────────────────────────────
 for (const theme of THEMES) {
-  test.describe(`You tab, signed out on /create/palette at 390, ${theme}`, () => {
-    test('only the Create tab reads as selected', async ({ browser }) => {
+  test.describe(`Menu tab, signed out on /create/palette at 390, ${theme}`, () => {
+    test('only the Tools tab reads as selected', async ({ browser }) => {
       const { ctx, page } = await openPage(browser, PHONE, theme, null, '/create/palette')
       const tabs = await readTabs(page)
-      expect(selectedLabels(tabs)).toEqual(['Create'])
-      expect(tabs.filter((t) => t.current === 'page').map((t) => t.label)).toEqual(['Create'])
-      const you = tabs.find((t) => t.label === 'You')
+      expect(tabs.map((t) => t.label), 'the bar is Tools, Discover, Dashboard, Menu').toEqual(['Tools', 'Discover', 'Dashboard', 'Menu'])
+      expect(selectedLabels(tabs)).toEqual(['Tools'])
+      expect(tabs.filter((t) => t.current === 'page').map((t) => t.label)).toEqual(['Tools'])
+      const menu = tabs.find((t) => t.label === 'Menu')
       const dashboard = tabs.find((t) => t.label === 'Dashboard')
-      expect(you.colour, 'You is inked like the other resting tabs').toBe(dashboard.colour)
-      expect(you.weight).toBe(dashboard.weight)
+      expect(menu.colour, 'Menu is inked like the other resting tabs').toBe(dashboard.colour)
+      expect(menu.weight).toBe(dashboard.weight)
       await shot(page, `tabs-signed-out-palette-390-${theme}`)
       await ctx.close()
     })
 
-    test('it still rests after the sign-in dialog opens and a finger dismisses it', async ({ browser }) => {
+    test('it still rests after the sheet opens and a finger closes it', async ({ browser }) => {
       const { ctx, page } = await openPage(browser, PHONE, theme, null, '/create/palette')
-      await page.locator('.pnav-tab', { hasText: 'You' }).tap()
-      const dialog = page.getByRole('dialog', { name: /log in/i })
-      await expect(dialog).toBeVisible()
-      await page.getByRole('button', { name: 'Not now' }).tap()
-      await expect(dialog).toBeHidden()
+      await page.locator('.pnav-tab', { hasText: 'Menu' }).tap()
+      await expect(page.locator('.pnav-sheet')).toBeVisible()
+      await page.locator('.mx-close').tap()
+      await expect(page.locator('.pnav-sheet')).toBeHidden()
       await page.waitForTimeout(300)
       const tabs = await readTabs(page)
-      expect(selectedLabels(tabs), 'two tabs read as selected after the dialog closed').toEqual(['Create'])
-      const you = tabs.find((t) => t.label === 'You')
-      expect(you.colour, 'You was left inked').toBe(tabs.find((t) => t.label === 'Dashboard').colour)
-      await shot(page, `tabs-signed-out-after-dialog-390-${theme}`)
+      expect(selectedLabels(tabs), 'two tabs read as selected after the sheet closed').toEqual(['Tools'])
+      const menu = tabs.find((t) => t.label === 'Menu')
+      expect(menu.colour, 'Menu was left inked').toBe(tabs.find((t) => t.label === 'Dashboard').colour)
+      await shot(page, `tabs-signed-out-after-sheet-390-${theme}`)
       await ctx.close()
     })
 
-    test('it shows a focus ring, not a selection, when the keyboard closes the dialog', async ({ browser }) => {
+    test('it shows a focus ring, not a selection, when the keyboard closes the sheet', async ({ browser }) => {
       const { ctx, page } = await openPage(browser, PHONE, theme, null, '/create/palette')
-      const you = page.locator('.pnav-tab', { hasText: 'You' })
-      await you.focus()
+      const menu = page.locator('.pnav-tab', { hasText: 'Menu' })
+      await menu.focus()
       await page.keyboard.press('Enter')
-      await expect(page.getByRole('dialog', { name: /log in/i })).toBeVisible()
+      await expect(page.locator('.pnav-sheet')).toBeVisible()
       await page.keyboard.press('Escape')
-      await expect(page.getByRole('dialog', { name: /log in/i })).toBeHidden()
-      await expect(you).toBeFocused()
-      expect(await you.evaluate((el) => el.matches(':focus-visible')), 'POSITIVE CONTROL: this is keyboard focus').toBe(true)
-      expect(await you.evaluate((el) => getComputedStyle(el).outlineStyle), 'the ring is drawn').not.toBe('none')
+      await expect(page.locator('.pnav-sheet')).toBeHidden()
+      await expect(menu).toBeFocused()
+      expect(await menu.evaluate((el) => el.matches(':focus-visible')), 'POSITIVE CONTROL: this is keyboard focus').toBe(true)
+      expect(await menu.evaluate((el) => getComputedStyle(el).outlineStyle), 'the ring is drawn').not.toBe('none')
       const tabs = await readTabs(page)
-      expect(selectedLabels(tabs), 'a ring must not also read as the current tab').toEqual(['Create'])
+      expect(selectedLabels(tabs), 'a ring must not also read as the current tab').toEqual(['Tools'])
       await shot(page, `tabs-signed-out-focus-ring-390-${theme}`)
       await ctx.close()
     })
 
-    test('with a mouse, hovering You does not draw it as the current tab', async ({ browser }) => {
+    test('with a mouse, hovering Menu does not draw it as the current tab', async ({ browser }) => {
       const { ctx, page } = await openPage(browser, PHONE_MOUSE, theme, null, '/create/palette')
       expect(await page.evaluate(() => matchMedia('(hover: hover)').matches), 'this context can hover').toBe(true)
-      const you = page.locator('.pnav-tab', { hasText: 'You' })
-      const restColour = (await readTabs(page)).find((t) => t.label === 'You').colour
-      await you.hover()
-      await expect.poll(async () => (await readTabs(page)).find((t) => t.label === 'You').colour,
+      const menu = page.locator('.pnav-tab', { hasText: 'Menu' })
+      const restColour = (await readTabs(page)).find((t) => t.label === 'Menu').colour
+      await menu.hover()
+      await expect.poll(async () => (await readTabs(page)).find((t) => t.label === 'Menu').colour,
         { message: 'POSITIVE CONTROL: a hover inks the tab' }).not.toBe(restColour)
       const tabs = await readTabs(page)
-      expect(selectedLabels(tabs), 'hover must not add a second selected tab').toEqual(['Create'])
+      expect(selectedLabels(tabs), 'hover must not add a second selected tab').toEqual(['Tools'])
       await shot(page, `tabs-signed-out-hover-390m-${theme}`)
       await ctx.close()
     })
   })
 
-  test(`signed in on /settings, only You reads as selected, ${theme}`, async ({ browser }) => {
+  test(`signed in on /settings, no tab reads as selected, ${theme}`, async ({ browser }) => {
     const { ctx, page } = await openPage(browser, PHONE, theme, FREE, '/settings')
     const tabs = await readTabs(page)
-    expect(selectedLabels(tabs)).toEqual(['You'])
-    expect(tabs.filter((t) => t.current === 'page').map((t) => t.label)).toEqual(['You'])
+    expect(tabs.length, 'POSITIVE CONTROL: the bar is drawn').toBe(4)
+    expect(selectedLabels(tabs), 'Settings owns no tab').toEqual([])
+    expect(tabs.filter((t) => t.current === 'page').map((t) => t.label)).toEqual([])
     await shot(page, `tabs-signed-in-settings-390-${theme}`)
     await ctx.close()
   })
 }
 
-// ── 42bc9909d2: the Open menu button and the tab bar over the sheet ──────────
+// ── the header hamburger is gone; the Menu tab is the one 44px target ────────
 for (const size of [PHONE, PHONE_MOUSE]) {
   for (const theme of THEMES) {
-    test.describe(`Open menu button at ${size.name}, ${theme}`, () => {
-      test('is drawn 44 x 44 and its 44 x 44 area answers at every edge', async ({ browser }) => {
+    test.describe(`Menu tab target at ${size.name}, ${theme}`, () => {
+      test('the header hamburger is hidden and the Menu tab is at least 44px tall and answers at every edge', async ({ browser }) => {
         const { ctx, page } = await openPage(browser, size, theme, null, '/create/palette')
-        const button = page.locator('.pnav-mobile')
+        await expect(page.locator('.pnav-mobile')).toBeHidden()
+        const button = page.locator('.pnav-tab', { hasText: 'Menu' })
         await expect(button).toBeVisible()
         const box = await button.boundingBox()
-        expect(box.width, 'the drawn circle is the 44px target').toBe(44)
-        expect(box.height).toBe(44)
-        const hit = await button.evaluate((el) => {
-          const area = getComputedStyle(el, '::after')
+        expect(box.height, 'the Menu tab is a 44px target').toBeGreaterThanOrEqual(44)
+        expect(box.width).toBeGreaterThanOrEqual(44)
+        const reaches = await button.evaluate((el) => {
           const r = el.getBoundingClientRect()
-          const cx = r.x + r.width / 2
-          const cy = r.y + r.height / 2
-          // Just inside the 44px square, outside the 36px circle's bounding box.
-          const probes = [[0, -21.5], [0, 21.5], [-21.5, 0], [21.5, 0], [-20, -20], [20, 20]]
-          return {
-            width: parseFloat(area.width),
-            height: parseFloat(area.height),
-            reaches: probes.map(([dx, dy]) => {
-              const got = document.elementFromPoint(cx + dx, cy + dy)
-              return got === el || el.contains(got)
-            }),
-          }
+          const probes = [[r.x + r.width / 2, r.y + 2], [r.x + r.width / 2, r.bottom - 2], [r.x + 2, r.y + r.height / 2], [r.right - 2, r.y + r.height / 2]]
+          return probes.map(([x, y]) => { const got = document.elementFromPoint(x, y); return got === el || el.contains(got) })
         })
-        expect(hit.width).toBeGreaterThanOrEqual(44)
-        expect(hit.height).toBeGreaterThanOrEqual(44)
-        expect(hit.reaches, 'every probe inside the 44px square lands on the button').toEqual([true, true, true, true, true, true])
-        await shot(page, `open-menu-button-${size.tag}-${theme}`)
+        expect(reaches, 'every edge probe lands on the Menu tab').toEqual([true, true, true, true])
+        await shot(page, `menu-tab-${size.tag}-${theme}`)
         await ctx.close()
       })
 
-      test('takes a tap 20px below its centre, near the circle\'s lower edge', async ({ browser }) => {
+      test('takes a tap near its lower edge', async ({ browser }) => {
         const { ctx, page } = await openPage(browser, size, theme, null, '/create/palette')
-        const box = await page.locator('.pnav-mobile').boundingBox()
+        const box = await page.locator('.pnav-tab', { hasText: 'Menu' }).boundingBox()
         const x = box.x + box.width / 2
-        const y = box.y + box.height / 2 + 20
-        expect(y, 'the point is inside the 44px circle, near its lower edge').toBeLessThan(box.y + box.height)
-        expect(y).toBeGreaterThan(box.y + box.height / 2)
+        const y = box.y + box.height - 6
         if (size.touch) await page.touchscreen.tap(x, y)
         else await page.mouse.click(x, y)
         await expect(page.locator('.pnav-sheet')).toBeVisible()
-        await expect(page.locator('.pnav-mobile')).toHaveAttribute('aria-expanded', 'true')
+        await expect(page.locator('.pnav-tab', { hasText: 'Menu' })).toHaveAttribute('aria-expanded', 'true')
         await ctx.close()
       })
     })
@@ -434,9 +416,8 @@ for (const theme of THEMES) {
       bar: await page.screenshot({ clip: barClip }),
       above: await page.screenshot({ clip: aboveClip }),
     }
-    // Sit a solid red slab one layer below the bar and over the page. Text
-    // from the sheet (layer 110) is the same kind of thing: anything under the
-    // bar must not reach its pixels.
+    // Sit a solid red slab one layer below the bar and over the page. Anything under the bar must not
+    // reach its pixels.
     const barZ = Number(await page.locator('.pnav-tabs').evaluate((el) => getComputedStyle(el).zIndex))
     await page.evaluate((z) => {
       const slab = document.createElement('div')
@@ -463,7 +444,7 @@ for (const theme of THEMES) {
 
   test(`the sheet covers the screen and the tab bar sits beneath it, 390, ${theme}`, async ({ browser }) => {
     const { ctx, page } = await openPage(browser, PHONE, theme, null, '/discover')
-    await page.locator('.pnav-tab', { hasText: 'Create' }).tap()
+    await page.locator('.pnav-tab', { hasText: 'Menu' }).tap()
     await expect(page.locator('.pnav-sheet')).toBeVisible()
     await page.waitForTimeout(450)
     const sheet = await page.locator('.pnav-sheet').boundingBox()
