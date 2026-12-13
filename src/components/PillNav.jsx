@@ -461,6 +461,9 @@ function AppHeader() {
     const label = NAV_DESTINATIONS.find((d) => d.id === section.id)?.label
     return label ? { ...section, label } : section
   }), [])
+  // Below 1100 the folded destinations (Learn, Plans) live in More, not the bar.
+  // The phone sheet still lists every section.
+  const barSections = useMemo(() => visibleSections.filter((section) => roomy || !NAV_FOLDED_IDS.includes(section.id)), [visibleSections, roomy])
   const avatarUrl = userProfile?.photoURL || ''
   const initialsStr = initials(userProfile, user)
 
@@ -657,8 +660,8 @@ function AppHeader() {
   // The panel is rendered after </nav>, so these bridge Tab between a trigger
   // and its panel without moving markup. Nothing traps.
   const focusAfterTrigger = (id) => {
-    const index = visibleSections.findIndex((s) => s.id === id)
-    const next = visibleSections[index + 1]
+    const index = barSections.findIndex((s) => s.id === id)
+    const next = barSections[index + 1]
     // After the last menu, the next stop is the first control of the right
     // cluster (Export, or Dashboard where there is no Export), in the order
     // they are drawn.
@@ -674,7 +677,7 @@ function AppHeader() {
     if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
       event.preventDefault()
       const delta = event.key === 'ArrowRight' ? 1 : -1
-      const next = visibleSections[(index + delta + visibleSections.length) % visibleSections.length]
+      const next = barSections[(index + delta + barSections.length) % barSections.length]
       triggerRefs.current[next.id]?.focus()
       return
     }
@@ -779,7 +782,7 @@ function AppHeader() {
           </Link>
 
           <div className="pnav-dests">
-            {visibleSections.map((section, index) => {
+            {barSections.map((section, index) => {
               const dest = NAV_DESTINATIONS.find((d) => d.id === section.id)
               const here = owner?.id === section.id
               return (
