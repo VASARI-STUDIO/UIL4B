@@ -4,7 +4,9 @@
 .hti-h { margin: 0; font-size: 28px; line-height: 1.2; font-weight: 600; letter-spacing: -.03em; text-wrap: balance; }
 .hti-sub { margin: 12px 0 0; max-width: 560px; font-size: 16px; line-height: 26px; color: rgba(var(--ink), .72); text-wrap: pretty; }
 .hti-body { margin-top: 40px; }
-.hti-groups { display: grid; grid-template-columns: minmax(0, 1fr); gap: 32px; }
+.hti-groups { display: block; }
+.hti-group { break-inside: avoid; margin-bottom: var(--s-6); }
+.hti-group:last-child { margin-bottom: 0; }
 .hti-gl { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font-size: 13px; line-height: 16px; font-weight: 600; letter-spacing: .02em; color: rgba(var(--ink), .62); }
 .hti-dot { flex: none; width: 8px; height: 8px; border-radius: 999px; background: var(--hue); }
 .hti-rows { margin: 0; padding: 0; list-style: none; }
@@ -39,20 +41,20 @@
 }
 @media (min-width: 768px) {
   .hti-h { font-size: 36px; }
-  .hti-groups { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 32px; }
+  .hti-groups { column-count: 2; column-gap: var(--s-6); }
   .hti-name { font-size: 18px; }
 }
 /* With a fine pointer from 1024: no thumbs, a bigger name, and one fixed preview frame beside the list. */
 @media (min-width: 1024px) {
   .hti-h { font-size: 40px; }
   .hti[data-preview="true"] .hti-body { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 4fr); column-gap: 64px; align-items: start; }
-  .hti[data-preview="true"] .hti-groups { grid-template-columns: minmax(0, 1fr); }
+  .hti[data-preview="true"] .hti-groups { column-count: 1; }
   .hti[data-preview="true"] .hti-row { grid-template-columns: minmax(0, 1fr) auto; }
   .hti[data-preview="true"] .hti-name { font-size: 24px; line-height: 32px; }
   .hti[data-preview="true"] .hti-desc { font-size: 15px; line-height: 24px; }
 }
 @media (min-width: 1200px) {
-  .hti[data-preview="true"] .hti-groups { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 32px; }
+  .hti[data-preview="true"] .hti-groups { column-count: 2; }
 }
 .hti-pv { position: sticky; top: calc(var(--nav-h, 64px) + var(--s-5)); }
 .hti-frame {
@@ -63,6 +65,10 @@
 .hti-plate { grid-area: 1 / 1; width: 320px; height: 240px; opacity: 0; transition: opacity 150ms var(--ease); }
 .hti-plate[data-on="true"] { opacity: 1; }
 .hti-plate .spt-art--card { width: 100%; height: 100%; max-height: none; aspect-ratio: auto; }
+@media (min-width: 1024px) and (max-width: 1439px) {
+  .hti-frame { grid-template-columns: minmax(0, 1fr); padding: var(--s-5); }
+  .hti-plate { min-width: 0; width: 100%; max-width: calc(var(--s-8) * 5); height: auto; max-height: 100%; aspect-ratio: 4 / 3; }
+}
 .hti-cap { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin: 12px 4px 0; }
 .hti-cap b { font-size: 15px; line-height: 20px; font-weight: 600; }
 .hti-route { font-family: var(--mono); font-size: 12px; line-height: 16px; color: rgba(var(--ink), .62); }

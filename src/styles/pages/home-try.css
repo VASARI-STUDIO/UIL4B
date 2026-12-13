@@ -116,7 +116,7 @@
   /* The description is read from the stage and drawn in the slot under the names. */
   .ht-d { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .ht-left { display: block; grid-column: 1; grid-row: 1; position: sticky; top: calc(var(--nav-h, 64px) + var(--s-5)); height: 600px; align-self: start; }
-  .ht-names { position: relative; top: auto; z-index: auto; display: block; max-width: none; margin: 0; background: none; border: 0; }
+  .ht-names { position: relative; top: auto; z-index: auto; display: block; height: auto; max-width: none; margin: 0; background: none; border: 0; }
   /* A name is a fixed row and never moves; the one marker is the active name's bar. */
   .ht-it { position: relative; display: block; height: 56px; }
   .ht .ht-n {
