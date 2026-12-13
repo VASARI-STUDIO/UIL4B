@@ -483,7 +483,7 @@ html[data-reduced-motion="true"] .pricing.pricing:has(.spnav[data-nav-hidden="1"
   .pricing .pa-act .pa-go--plain { justify-content: center; padding: 0 22px; }
   .pricing .pa-act .hpl-ghost { display: flex; justify-content: center; width: 100%; margin-top: 20px; min-height: 52px; }
   /* Two lines held (live: the cancel line and the Stripe line), so an outage or a retry does not pull the page up. */
-  .pricing .pa-foot { margin-top: 12px; min-height: 3em; font-size:calc(14px * var(--ws-t,1)); text-align: center; }
+  .pricing .pa-foot { margin-top: 12px; min-height: 4.5em; font-size:calc(14px * var(--ws-t,1)); text-align: center; }
   .pricing .pa-act--none .pa-foot { min-height: 0; }
   .pricing .pa-foot p { text-wrap: balance; }
 
