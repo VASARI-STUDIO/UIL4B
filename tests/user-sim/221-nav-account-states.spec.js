@@ -402,10 +402,6 @@ for (const size of SIZES) {
     })
 
     test('signed out: Log in (and on the phone sheet Create a free account) are aria-disabled with an offline note', async ({ browser }) => {
-      // KNOWN PRODUCT BUG at 1440 (test.fail until fixed): src/styles/global.css:2916 hides the offline
-      // note (.pnav-actions .pnav-switch-status) only under 768px. On desktop the visible <p> sits inside
-      // .pnav-actions, makes it taller than the 64px bar and pushes the Log in pill to y -8, off screen.
-      test.fail(!size.touch, 'offline note is visible inside .pnav-actions at desktop widths and pushes the Log in pill off screen')
       const { ctx, page } = await open(browser, size, 'a visitor who is offline')
       await go(page, '/discover')
       await goOffline(page, ctx)
