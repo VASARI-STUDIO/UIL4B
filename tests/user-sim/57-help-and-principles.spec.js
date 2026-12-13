@@ -387,16 +387,20 @@ test.describe('Soon counts', () => {
     await expect(page.locator('.prn-sn')).not.toContainText(/still being built/i)
   })
 
-  test('an admin still sees the counts', async ({ page }) => {
+  // Unbuilt tools are hidden from every list, so today SOON is 0 and an admin is told
+  // nothing about them either. If a visible Soon tool is ever added, the counts return.
+  test('an admin sees the counts only while there is something still being built', async ({ page }) => {
     watch(page, 'admin reading the help page')
     await signIn(page, { admin: true })
     await go(page, '/learn/help')
     await expectRendered(page, '/learn/help')
-    await expect(page.locator('.hlp-hint')).toHaveText(`${numberWord(TOOL_COUNT, { capital: true })} tools open now · ${SOON} still being built`)
-    await expect(page.locator('.hlr-job', { hasText: 'built yet' })).toHaveCount(1)
+    const open = `${numberWord(TOOL_COUNT, { capital: true })} tools open now`
+    await expect(page.locator('.hlp-hint')).toHaveText(SOON > 0 ? `${open} · ${SOON} still being built` : open)
+    await expect(page.locator('.hlr-job', { hasText: 'built yet' })).toHaveCount(SOON > 0 ? 1 : 0)
 
     await go(page, '/learn/principles')
     await expectRendered(page, '/learn/principles')
-    await expect(page.locator('.prn-sn-fig b')).toHaveText([String(LIVE), String(SOON)])
+    await expect(page.locator('.prn-sn-fig b')).toHaveText(SOON > 0 ? [String(LIVE), String(SOON)] : [String(LIVE)])
+    if (SOON === 0) await expect(page.locator('.prn-sn')).not.toContainText(/still being built/i)
   })
 })

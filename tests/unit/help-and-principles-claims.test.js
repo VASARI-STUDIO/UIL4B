@@ -77,7 +77,10 @@ test('the tool counts on /help partition the registry exactly', () => {
     LIVE_TOOLS.length + SOON_TOOLS.length, all.length,
     'a tool is either counted twice or dropped between the two figures /help prints',
   )
-  assert.ok(LIVE_TOOLS.length > 0 && SOON_TOOLS.length > 0, 'one of the two figures is zero')
+  // Every unbuilt tool is hidden now, so the Soon figure is legitimately zero. What must hold
+  // is that whatever is counted as Soon is a listed tool, and that live tools exist.
+  assert.ok(LIVE_TOOLS.length > 0, 'no live tool is counted')
+  assert.ok(SOON_TOOLS.every(isListedTool), 'a hidden tool is counted in the Soon figure')
 
   // The rule, not the number: a tool inside a Soon GROUP is Soon whatever its
   // own flag says. That is the case the old prose inventory got wrong.
