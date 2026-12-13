@@ -99,6 +99,7 @@ test('restoreScroll gives up after its time limit and skips a zero position', ()
   assert.equal(calls, 2)
   assert.equal(tick, null)
   let ran = false
-  restoreScroll({ y: 0, getY: () => 0, setY: () => {}, onInput: () => { ran = true; return () => {} } })
+  // Node has no requestAnimationFrame, so this call supplies its own stubs.
+  restoreScroll({ y: 0, getY: () => 0, setY: () => {}, onInput: () => { ran = true; return () => {} }, now: () => 0, raf: () => 1, caf: () => {} })
   assert.equal(ran, false)
 })
