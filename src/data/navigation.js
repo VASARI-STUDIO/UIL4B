@@ -16,6 +16,14 @@ export const NAV_DESTINATIONS = [
 // The right-hand cluster's own destination.
 export const DASHBOARD_DESTINATION = { id: 'dashboard', label: 'Dashboard', to: '/projects' }
 
+// The phone bottom bar's links, in its order (a Menu button follows them). The
+// component and the prerendered shell both read this one list.
+export const PHONE_TABS = [
+  NAV_DESTINATIONS.find((d) => d.id === 'create'),
+  NAV_DESTINATIONS.find((d) => d.id === 'discover'),
+  DASHBOARD_DESTINATION,
+]
+
 // Below this width the last of the left items fold into "More".
 export const NAV_FOLDED_IDS = ['learn', 'plans']
 

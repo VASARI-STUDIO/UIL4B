@@ -1,6 +1,7 @@
 import { useLayoutEffect, useEffect, useSyncExternalStore } from 'react'
 import { createRoot } from 'react-dom/client'
 import FoldersGlyph from './FoldersGlyph'
+import { PHONE_TABS } from '../../data/navigation'
 
 // THE PHONE BOTTOM BAR (design 13 Dec, §3.4). One bar, on every page at phone
 // width, Home included: Tools, Discover, Dashboard, Menu. Tools, Discover and
@@ -22,11 +23,7 @@ import FoldersGlyph from './FoldersGlyph'
 // is current there.
 // Phones only (global.css and v3-shell.css hide it from 768).
 
-const TABS = [
-  { id: 'create', label: 'Tools', to: '/tools' },
-  { id: 'discover', label: 'Discover', to: '/discover' },
-  { id: 'dashboard', label: 'Dashboard', to: '/projects' },
-]
+const TABS = PHONE_TABS
 
 const glyph = { viewBox: '0 0 24 24', width: 20, height: 20, fill: 'none', stroke: 'currentColor', strokeWidth: 1.6, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': 'true' }
 
@@ -77,7 +74,9 @@ function go(event, to) {
   if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
   event.preventDefault()
   actions.onNavigate?.()
-  actions.navigate?.(to)
+  // With the Menu sheet open its history entry is replaced, so Back from the
+  // page does not land on the same path again.
+  actions.navigate?.(to, state.menuOpen ? { replace: true } : undefined)
 }
 
 function Bar() {
@@ -119,10 +118,19 @@ const phoneQuery = '(max-width: 767px)'
 
 function ensureHost() {
   if (host || typeof document === 'undefined') return
-  host = document.createElement('nav')
-  host.className = 'pnav-tabs'
-  host.setAttribute('aria-label', 'App sections')
-  document.body.appendChild(host)
+  // Adopt the static copy the served shell drew (scripts/phone-bar-shell.mjs),
+  // so the bar was there from first paint; React swaps its contents in one commit.
+  host = document.getElementById('boot-tabs')
+  if (host) {
+    host.removeAttribute('id')
+    host.removeAttribute('inert')
+    host.removeAttribute('aria-hidden')
+  } else {
+    host = document.createElement('nav')
+    host.className = 'pnav-tabs'
+    host.setAttribute('aria-label', 'App sections')
+    document.body.appendChild(host)
+  }
   createRoot(host).render(<Bar />)
 
   // `has-tabbar` is the page's "a bar is reserving the foot" flag. It is on
