@@ -3,7 +3,7 @@
 // checkout kept for afterwards. 99-pricing-screen.spec.js owns the page itself;
 // this file owns the way there.
 //
-//   · home hero "View plans" and the /tools closing "See the plans" both land on /plans
+//   · home hero "View plans" lands on /plans (/tools has no closing call any more; its nav Plans link is tested below)
 //   · the nav's Plans link names the screen it leads to
 //   · signed out, the Pro button opens the login popup over /plans and remembers /checkout
 //   · signed in, the same journey goes straight to /checkout
@@ -35,15 +35,6 @@ test.describe('reaching /plans from the marketing pages', () => {
     await page.locator('.hh-ghost', { hasText: 'View plans' }).click()
     await expect(page).toHaveURL(/\/plans$/)
     await expectRendered(page)
-    await expect(page.locator('.hpl-pro')).toBeVisible()
-  })
-
-  test('the /tools closing "See the plans" opens the plans page', async ({ page }) => {
-    watch(page, PERSONA)
-    await stubPrices(page)
-    await go(page, '/tools')
-    await page.locator('.hm-close-ghost', { hasText: 'See the plans' }).click()
-    await expect(page).toHaveURL(/\/plans$/)
     await expect(page.locator('.hpl-pro')).toBeVisible()
   })
 
@@ -81,13 +72,13 @@ test.describe('the upgrade button, reached from a marketing page', () => {
     ).toBeNull()
   })
 
-  test('signed in on the free plan, the closing button on /tools goes through /plans to checkout', async ({ page }) => {
+  test('signed in on the free plan, the nav Plans link on /tools goes through /plans to checkout', async ({ page }) => {
     watch(page, PERSONA)
     await signIn(page, { plan: 'free' })
     await page.setViewportSize({ width: 1440, height: 900 })
     await stubPrices(page)
     await go(page, '/tools')
-    await page.locator('.hm-close-ghost', { hasText: 'See the plans' }).click()
+    await page.locator('.pnav-dest-link', { hasText: /^Plans$/ }).click()
     await expect(page).toHaveURL(/\/plans$/)
     await expect(proCta(page)).toHaveAttribute('href', '/checkout?plan=yearly')
     await proCta(page).click()

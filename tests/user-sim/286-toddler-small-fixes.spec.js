@@ -172,10 +172,10 @@ async function reachesLink(page, locator) {
 
 for (const width of [390, 768]) {
   test.describe(`Inline links are 44px to a finger at ${width}`, () => {
-    test('/tools "In beta" link', async ({ browser }) => {
+    test('/tools Beta group row link', async ({ browser }) => {
       const { ctx, page } = await openPhone(browser, '/tools', width)
       try {
-        const link = page.locator('.spt-beta a', { hasText: '3D Model Converter' })
+        const link = page.locator('.tm-row', { hasText: '3D Model Converter' })
         await expect(link).toBeVisible()
         expect(await reachesLink(page, link)).toEqual([true, true])
         await page.screenshot({ path: `.claude/scratch/chrome1/tools-${width}.png` })

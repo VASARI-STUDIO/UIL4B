@@ -207,6 +207,9 @@ const ALLOWED = {
   'pages/home-tool-index.css': {
     '.hti-route': 'code',
   },
+  'pages/tools-map.css': {
+    '.tm-route': 'code',
+  },
   'pages/home-try.css': {
     '.ht-cv-bytes': 'value',
     '.ht-cv-chip': 'value',
