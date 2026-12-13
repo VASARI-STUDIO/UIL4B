@@ -30,13 +30,13 @@ test.describe('from the home page', () => {
     await onToolPage(page, '/create/contrast')
   })
 
-  test('the nav Tools link brings the try-the-tools section into view', async ({ page }) => {
+  test('the nav Tools link opens the tools page', async ({ page }) => {
     watch(page, PERSONA)
     await page.setViewportSize({ width: 1440, height: 900 })
     await go(page, '/')
     await page.locator('.spnav-quiet-link', { hasText: /^Tools$/ }).click()
-    await expect(page).toHaveURL(/#try$/)
-    await expect(page.locator('#try')).toBeInViewport()
+    await expect(page).toHaveURL(/\/tools$/)
+    await expect(page.locator('.mk-card[data-tool="palette"]')).toBeVisible()
   })
 })
 
