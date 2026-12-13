@@ -1434,3 +1434,15 @@ export function projectLink(page, name) {
   const { lead, mini } = dashboardProjectLinks(page, name)
   return lead.or(mini)
 }
+
+/**
+ * Open the desktop Account menu of a signed-in header and return it. The plan
+ * row (Upgrade to Pro, or Manage plan) and the theme switch live in it now, and
+ * it is the only place the header offers Upgrade.
+ */
+export async function openAccountMenu(page) {
+  await page.locator('.pnav-avatar-btn').click()
+  const menu = page.locator('#pnav-account-pop')
+  await expect(menu).toBeVisible()
+  return menu
+}
