@@ -54,7 +54,7 @@ export default function Projects() {
   // `loading` alone settles to false while auth still has no user, so for a moment after sign-in answers the plan
   // is the free default, and a Pro account saw "See plans". `planKnown` waits for this account's own entitlement.
   const planLoading = !planKnown
-  const { projects, projectsLoading, projectCountKnown, projectCountPending, canSaveProjects, projectLimit, atProjectLimit, resetDesign } = useProject()
+  const { projects, projectsLoading, projectCountKnown, projectCountPending, canSaveProjects, projectLimit, atProjectLimit, resetDesign, loadProject } = useProject()
   useProjectIcons()
   const online = useSyncExternalStore(subscribeOnline, readOnline, () => true)
   const sync = useSyncExternalStore(subscribeSync, getSyncState, getSyncState)
@@ -147,7 +147,7 @@ export default function Projects() {
     // No project yet (or every project is archived): the example, with New project as its one next step.
     const kit = exampleKit('empty')
     sheet = <KitSheet kit={{ ...kit, pill: { text: 'New project' } }} onPill={startNew} />
-  } else sheet = <KitSheet kit={leadKit} openHref={`/projects/${encodeURIComponent(lead.id)}`} />
+  } else sheet = <KitSheet kit={leadKit} openHref={`/projects/${encodeURIComponent(lead.id)}`} onOpen={() => loadProject(lead.id)} />
 
   // New project: top right of the title row. Ink when signed out, outlined once there is work (and while the
   // list loads or fails to), and absent when the sheet's own pill is the same action (no project yet).
