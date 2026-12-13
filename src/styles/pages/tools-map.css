@@ -53,8 +53,8 @@
 .tm-empty { margin-top: 40px; display: grid; justify-items: start; gap: 16px; }
 .tm-empty p { font-size: 18px; line-height: 28px; font-weight: 600; overflow-wrap: anywhere; }
 .tm-foot { margin-top: 48px; padding-top: 24px; border-top: 1px solid var(--sp-line); font-size: 14px; line-height: 20px; }
-.tm-foot a { display: inline-flex; align-items: center; min-height: 44px; color: var(--sp-dim); text-decoration: underline; text-underline-offset: 3px; }
-@media (hover: hover) { .tm-foot a:hover { color: var(--sp-ink); } }
+.mkt .tm-foot a, .mkt .tm-foot a:visited { display: inline-flex; align-items: center; min-height: 44px; color: var(--sp-dim); text-decoration: underline; text-underline-offset: 3px; }
+@media (hover: hover) { .mkt .tm-foot a:hover { color: var(--sp-ink); } }
 
 @media (min-width: 768px) {
   .tm-h1 { font-size: 48px; }
