@@ -89,7 +89,7 @@ test.describe('admin', () => {
     watch(page, 'admin looking at what is advertised')
     await signIn(page, { admin: true })
     await go(page, '/discover')
-    await page.getByRole('button', { name: 'Create', exact: true }).click()
+    await page.getByRole('button', { name: 'Tools menu', exact: true }).click()
     await expect(page.getByRole('region', { name: 'Create menu' })).toBeVisible()
     await expect(page.locator('#pnav-mega .mx-row').first()).toBeVisible()
     for (const route of HIDDEN_ROUTES) {

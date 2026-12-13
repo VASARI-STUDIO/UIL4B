@@ -209,9 +209,12 @@ test.describe('onboarding stays signed-in only', () => {
     // the first wins must change with it: a unit test pins the source, and this pins what a
     // person is actually shown.
     watch(page, 'reading the sign-up dialog')
+    // "Create a free account" lives in the phone sheet; the desktop header only has Log in.
+    await page.setViewportSize({ width: 390, height: 844 })
     await go(page, '/discover/palettes')
-    await page.getByRole('button', { name: 'Menu', exact: true }).click()
-    await page.getByRole('navigation', { name: 'Primary' }).getByRole('button', { name: 'Create a free account' }).click()
+    // The header's menu button, or the Menu tab on a build with the bottom bar.
+    await page.locator('.pnav-mobile:visible, .pnav-tab--menu:visible').first().click()
+    await page.locator('.pnav-sheet').getByRole('button', { name: 'Create a free account' }).click()
     const dialog = page.getByRole('dialog')
     await expect(dialog).toBeVisible()
     await expect(dialog.getByText(/palettes, type scales and gradients/)).toBeVisible()
