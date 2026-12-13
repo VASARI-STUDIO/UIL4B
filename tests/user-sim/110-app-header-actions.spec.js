@@ -14,30 +14,11 @@
 // MUTATION: point the logo back at '/projects' on the dashboard, or put the Back
 // to the site link back into PillNav.jsx, or drop aria-disabled from the empty
 // Export: the matching test below goes red.
-import { chooseFormat, exportPanel, primaryButton } from './export-rows.js'
+import { exportPanel } from './export-rows.js'
 import { test, expect } from './base.js'
 import { go, signIn, watch } from './helpers.js'
-import { readFile } from 'node:fs/promises'
 
-test('a fresh palette exports the colours on screen without saving the random draw', async ({ page }) => {
-  await signIn(page, { plan: 'free', projects: 0 })
-  await go(page, '/create/palette')
-  const colours = await page.locator('.plb-hex').allTextContents()
-  expect(colours.length).toBeGreaterThan(1)
-  const savedBefore = await page.evaluate(() => localStorage.getItem('vs-current-design'))
-  await expect(page.locator('.pnav-export')).not.toHaveAttribute('aria-disabled', 'true')
-  await page.locator('.pnav-export').click()
-  await chooseFormat(page, 'json')
-  const downloaded = page.waitForEvent('download')
-  await primaryButton(page).click()
-  const tokens = JSON.parse(await readFile(await (await downloaded).path(), 'utf8'))
-  // Palette colours come first under color, in palette order; the interface
-  // roles after them are references or derived values.
-  const exported = Object.values(tokens.color).filter((token) => token.$root).slice(0, colours.length)
-    .map((token) => token.$root.$value.hex.toUpperCase())
-  expect(exported).toEqual(colours)
-  expect(await page.evaluate(() => localStorage.getItem('vs-current-design'))).toBe(savedBefore)
-})
+// The JSON token export that used to be checked here went with the old files mode.
 
 test.describe('app header actions', () => {
   test.beforeEach(async ({ page }) => { watch(page, 'someone using the app header') })
