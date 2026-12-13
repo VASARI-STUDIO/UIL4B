@@ -2,6 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigationType, useSearchParams } from 'react-router-dom'
 import { TOOL_COUNT, numberWord } from '../spectrum/spectrumFacts'
 import { toolGroups } from '../../data/toolGroups'
+import { TOOL_VOTES_ON } from '../../data/toolVotes'
+import WhatsNext from '../spectrum/WhatsNext'
 import { PreviewFrame, ToolRow } from './toolIndexParts'
 import { describeTool, useIntent, useMediaOn } from './toolIndexHooks'
 import '../../styles/pages/spectrum-tools.css'
@@ -151,6 +153,8 @@ export default function ToolsMap() {
           {preview && focused && <PreviewFrame tools={all} focused={focused} cx="tm" />}
         </div>
       )}
+
+      {TOOL_VOTES_ON && <WhatsNext />}
 
       <p className="tm-foot"><Link to="/projects">Your recent work is on the Dashboard</Link></p>
     </section>
