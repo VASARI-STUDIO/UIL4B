@@ -4,7 +4,7 @@
 //   - the dock actions show a focus ring from the keyboard;
 //   - the Alt Text notice links are inline in a sentence (allowed by 2.5.8), not standalone;
 //   - Copy size puts "1920x1080" on the clipboard; Gradient starts from the project palette;
-//     the 3D converter's idle format rows sit in a closed disclosure and Convert reads "Open a file".
+//     the 3D converter's idle format rows sit in a closed disclosure and, with no file loaded, it has no dock: "Choose a file" in the empty state is the one action.
 import { test, expect } from './base.js'
 import { go, watch } from './helpers.js'
 
@@ -13,7 +13,7 @@ test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true
 const TOOLS = [
   { name: 'Gradient', route: '/create/gradient', main: (p) => p.locator('[data-tl-dock]').getByRole('button', { name: /^Copy CSS/ }) },
   { name: 'Aspect ratio', route: '/create/aspect-ratio', main: (p) => p.locator('[data-tl-dock]').getByRole('button', { name: /^Copy size/ }) },
-  { name: '3D Converter', route: '/create/3d-converter', main: (p) => p.locator('[data-tl-dock]').getByRole('button', { name: /^Open a file/ }) },
+  { name: '3D Converter', route: '/create/3d-converter', main: (p) => p.locator('.v3d-empty').getByRole('button', { name: /^Choose a file/ }), focus: '.v3d-empty button:visible' },
   { name: 'Font Gallery', route: '/create/font-gallery', main: (p) => p.getByRole('button', { name: /Copy CSS/ }).first() },
   { name: 'Type Scale', route: '/create/type-scale', main: (p) => p.locator('[data-tl-dock], .tsc-dock').getByRole('button', { name: /^Copy CSS/ }).first() },
   { name: 'Font Pair', route: '/create/font-pair', main: (p) => p.locator('.fpr-dock').getByRole('button', { name: /Save/ }).first() },
@@ -58,7 +58,7 @@ test.describe('focus is visible on the dock actions', () => {
     test(t.name, async ({ page }) => {
       watch(page)
       await go(page, t.route)
-      const btns = page.locator('[data-tl-dock] button:visible, .tsc-dock button:visible')
+      const btns = page.locator(t.focus || '[data-tl-dock] button:visible, .tsc-dock button:visible')
       const n = await btns.count()
       expect(n).toBeGreaterThan(0)
       for (let i = 0; i < n; i += 1) {
