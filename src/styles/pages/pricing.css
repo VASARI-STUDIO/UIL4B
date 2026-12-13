@@ -621,7 +621,7 @@ html[data-reduced-motion="true"] .pricing.pricing:has(.spnav[data-nav-hidden="1"
 /* Phone. */
 @media (max-width: 767px) {
   /* The bottom bar sits under the docked bar. */
-  .pricing .pl-bar { bottom: var(--dock-clear); }
+  .pricing .pl-bar { bottom: calc(var(--dock-clear) + var(--dock-gap)); }
   html:has(.pricing .pl-bar) { scroll-padding-bottom: calc(88px + var(--dock-clear)); }
   .pricing { --pa-g: 16px; --pa-pp: 24px; --pa-cp: 20px; }
   .pricing .pa-head { padding-top: calc(var(--chrome-h) + 24px); }

@@ -570,6 +570,8 @@ a{color:var(--accent-strong);text-decoration:none}a:hover{text-decoration:underl
 @media (hover:none){
   :is(.btn:not(.btn-accent):not(.btn-primary):not(.btn-inverse):not(.btn-ghost),.ui-pill-out,.spnav-search,.spnav-icon,:is(.tl,.tl-sheet-layer) :is(.tl-btn--quiet,.tl-btn--square)):active:not(:disabled):not([aria-disabled="true"])::before{opacity:.92;--chroma-w:1.5px;--chroma-angle:140deg;transition:none}
 }
+/* Keyboard focus shows the same ring at any pointer, so a phone with a keyboard or switch gets it too (hover alone left focus with no ring). */
+:is(.btn:not(.btn-accent):not(.btn-primary):not(.btn-inverse):not(.btn-ghost),.ui-pill-out,.spnav-search,.spnav-icon,:is(.tl,.tl-sheet-layer) :is(.tl-btn--quiet,.tl-btn--square)):focus-visible:not(:disabled):not([aria-disabled="true"])::before{opacity:.92;--chroma-w:1.5px;--chroma-angle:140deg;transition:opacity 320ms cubic-bezier(.25,1,.5,1),--chroma-w 360ms cubic-bezier(.25,1,.5,1),--chroma-angle 560ms cubic-bezier(.45,.05,.3,1)}
 /* Reduced motion: a still ring at its final width and angle with a 120ms fade. */
 html[data-reduced-motion="true"] :is(.btn,.ui-pill-out,.spnav-search,.spnav-icon,.tl-btn)::before{--chroma-w:1.5px;--chroma-angle:140deg;transition:opacity 120ms linear!important}
 @media (prefers-reduced-motion:reduce){
@@ -2321,6 +2323,7 @@ main[tabindex="-1"]:focus-visible{outline:none}
   --fs-body:1rem;--fs-body-s:0.875rem;--fs-caption:0.8125rem;--fs-micro:0.6875rem;
   --nav-h:64px;--tabbar-h:64px;
   /* Where anything fixed to the foot of a phone screen sits: on top of the bottom bar and clear of the home indicator. Tool docks, toasts and sticky CTAs use it; it follows --tabbar-h to 0 (landscape, keyboard up, walkthrough). */
+  --dock-gap:var(--s-2,8px);
   --dock-clear:calc(var(--tabbar-h) + env(safe-area-inset-bottom,0px));
   /* --nav-top is the status-bar / notch inset once the viewport covers the screen (viewport-fit=cover), 0 everywhere else. The fixed nav pads itself by it, and every offset below the nav reads it through --chrome-h. */
   --nav-top:env(safe-area-inset-top,0px);--notice-h:0px;--chrome-h:calc(var(--nav-top) + var(--nav-h) + var(--notice-h));--nav-clear:calc(var(--chrome-h) + 8px);
