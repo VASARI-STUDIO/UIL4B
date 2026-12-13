@@ -408,9 +408,9 @@ for (const size of SIZES) {
       if (size.touch) {
         await page.locator('.pnav-mobile').click({ timeout: 3000 })
         const scope = page.locator('.pnav-sheet')
+        await expect(scope).toBeVisible()
         // The sheet slides in (240ms) and sits off screen until it lands; wait for finite animations only.
         await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => Number.isFinite(a.effect.getComputedTiming().endTime)).map((a) => a.finished.catch(() => {}))))
-        await expect(scope).toBeVisible()
         rows = [scope.locator('.pnav-sheet-login'), scope.locator('.pnav-sheet-signup')]
       } else {
         await expect(page.locator('#pnav-account-pop')).toHaveCount(0)
