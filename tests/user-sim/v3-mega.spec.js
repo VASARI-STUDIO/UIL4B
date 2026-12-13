@@ -473,7 +473,7 @@ test.describe('phone sheet at 390 (touch)', () => {
     await sheet.locator('.mx-sh-row[href="/create/palette"]').tap()
     await expect(page).toHaveURL(/\/create\/palette/)
     await expect(sheet).toBeHidden()
-    await page.locator('.pnav-mobile').tap()
+    await menuBtn(page).tap()
     await expect(sheet).toBeVisible()
     await ctx.close()
   })
