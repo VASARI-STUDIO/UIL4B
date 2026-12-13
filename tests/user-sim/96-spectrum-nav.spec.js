@@ -79,7 +79,7 @@ test.describe('the marketing bar', () => {
       label: a.textContent.trim(), href: a.getAttribute('href'), current: a.getAttribute('aria-current'),
     })))
     expect(links.map((l) => l.label), 'the three quiet links, in order').toEqual(['Tools', 'Plans', 'On mobile'])
-    // All three are screens, on the sales page as everywhere else.
+    // Tools goes to its own screen from the sales page, as the other two do.
     expect(links.map((l) => l.href)).toEqual(['/tools', '/plans', '/mobile'])
     // The sales page is none of the three screens, so none of the links is current.
     expect(links.map((l) => l.current), '/ marks no quiet link as current').toEqual([null, null, null])
@@ -311,10 +311,8 @@ test.describe('the phone menu carries what the bar drops', () => {
     await expect(burger, 'Escape closed the menu and dropped focus on the floor').toBeFocused()
   })
 
-  // On the sales page Tools is a section of the page, so the menu link jumps
-  // there: it must close the menu, release the lock, and put focus on the
-  // section's heading rather than leave it on a link that has just unmounted.
-  test('Tools in the menu closes it and lands on the Try the tools section', async ({ page }) => {
+  // Tools in the phone menu is a screen link: it must close the menu and release the scroll lock on arrival.
+  test('Tools in the menu closes it and opens the tools page', async ({ page }) => {
     await phoneSalesPage(page)
     await homeSectionsLoaded(page)
     await page.locator('.spnav-burger').click()
