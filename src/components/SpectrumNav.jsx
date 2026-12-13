@@ -38,7 +38,7 @@ const CommandPalette = lazy(() => import('./CommandPalette'))
 // (`menuOnly`), so a phone reaches help without scrolling to the footer and
 // the wide bar keeps its three links.
 const QUIET = [
-  { id: 'tools', label: 'Tools', to: '/tools', hash: '#try' },
+  { id: 'tools', label: 'Tools', to: '/tools' },
   { id: 'pricing', label: 'Plans', to: '/plans' },
   { id: 'mobile', label: 'On mobile', to: '/mobile' },
   { id: 'help', label: 'Help', to: '/learn/help', menuOnly: true },
@@ -354,7 +354,7 @@ export default function SpectrumNav() {
         data-scrolled={scrolled ? '1' : '0'}
       >
         <div className="spnav-bar">
-          <Link className="spnav-mark" to="/" onClick={() => setOpen(false)}>
+          <Link className="spnav-mark" to="/home" onClick={() => setOpen(false)}>
             {/* One accessible name for the logo, so a screen reader meets
                 "UI L4B home" and not "UI L 4 B". */}
             <span className="spnav-word" aria-hidden="true">

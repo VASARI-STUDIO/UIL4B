@@ -809,14 +809,14 @@ function AppHeader() {
         <div className="pnav-inner">
           {/* The logo lockup, sized from .pnav-word's font-size so the phone
               header's 21px and the desktop 19px still set its height. It goes
-              to the dashboard from every app page, and from the dashboard to
-              the sales home page. The link's aria-label is its name; the SVG
+              to the home page from every screen; the dashboard is its own
+              labelled link. The aria-label is its name; the SVG
               is decorative. */}
           <Link
             className="pnav-logo"
-            to={onDashboard ? '/home' : '/projects'}
+            to="/home"
             onClick={onLogoClick}
-            aria-label={onDashboard ? 'UI L4B, go to the home page' : 'UI L4B, go to your dashboard'}
+            aria-label="UI L4B, go to the home page"
           >
             <span className="pnav-word"><BrandLockup className="brand-logo-wide" /><BrandSymbol className="brand-logo-narrow" /></span>
           </Link>
