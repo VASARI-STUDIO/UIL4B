@@ -59,21 +59,33 @@ export default function ToolsMap() {
   const [shown, intent] = useIntent(all[0]?.id)
   const focused = all.find((t) => t.id === shown) || all[0]
 
-  // Back from a tool: scroll to and focus the row that was opened. The app resets scroll to the top
-  // on a route change in its own effect, which runs after this one, so wait a frame.
+  // Back from a tool: bring the opened row to the middle of the view and focus it. The app resets
+  // scroll to the top in its own effect after this one runs, so a single scroll can be undone. Check
+  // every frame for up to 500ms and scroll again whenever the row is off centre; stop at once if the
+  // visitor scrolls, presses a key or touches the page.
   const restored = useRef(false)
   useEffect(() => {
     if (restored.current || navType !== 'POP') return undefined
-    restored.current = true
     const id = readReturn(window.location.search)
     if (!id) return undefined
-    const raf = requestAnimationFrame(() => requestAnimationFrame(() => {
-      const row = document.querySelector(`[data-tool-row="${id}"]`)
-      if (!row) return
-      row.scrollIntoView({ block: 'center', behavior: 'instant' })
-      row.focus({ preventScroll: true })
-    }))
-    return () => cancelAnimationFrame(raf)
+    restored.current = true
+    const started = performance.now()
+    let raf = 0
+    let row = null
+    const stop = () => { cancelAnimationFrame(raf); raf = 0 }
+    const tick = () => {
+      row = row?.isConnected ? row : document.querySelector(`[data-tool-row="${id}"]`)
+      if (row) {
+        const r = row.getBoundingClientRect()
+        if (Math.abs(r.top + r.height / 2 - window.innerHeight / 2) > 24) row.scrollIntoView({ block: 'center', behavior: 'instant' })
+      }
+      if (performance.now() - started < 500) { raf = requestAnimationFrame(tick); return }
+      row?.focus({ preventScroll: true })
+    }
+    const events = ['wheel', 'touchstart', 'keydown', 'pointerdown']
+    events.forEach((e) => window.addEventListener(e, stop, { passive: true, once: true }))
+    raf = requestAnimationFrame(tick)
+    return () => { stop(); events.forEach((e) => window.removeEventListener(e, stop)); restored.current = false }
   }, [navType])
 
   const onOpen = (id) => {
