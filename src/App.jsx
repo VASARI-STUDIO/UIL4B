@@ -578,6 +578,7 @@ function AppInner({ toast }) {
           ? (
             <Suspense fallback={<RouteLoading />}>
               <SurfaceIndex key={surface} surface={surface} />
+              <ToolReadyMark pathname={location.pathname} />
               <SpectrumFooter />
             </Suspense>
           )
