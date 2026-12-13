@@ -22,7 +22,7 @@ test.describe('mobile (390×844)', () => {
     // first-in-DOM (which may be a hidden desktop trigger) — count the VISIBLE
     // matches instead.
     const visibleNav = await page
-      .locator('.pnav-mobile:visible, .pnav-trigger:visible')
+      .locator('.pnav-mobile:visible, .pnav-dest-arrow:visible')
       .count()
       .catch(() => 0)
     if (!visibleNav) {

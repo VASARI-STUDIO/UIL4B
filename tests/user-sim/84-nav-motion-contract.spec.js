@@ -241,7 +241,7 @@ test.describe('the nav does not animate layout', () => {
         && a.effect?.getComputedTiming().endTime !== Infinity)
       const xs = []
       const widths = []
-      document.querySelectorAll('.pnav-trigger')[2].click() // Learn
+      document.querySelector('.pnav-dest-arrow[aria-label="Learn menu"]').click()
       const t0 = performance.now()
       await new Promise((done) => {
         const tick = () => {
