@@ -15,7 +15,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
-import { phoneBarShell, applyPhoneBar } from '../../scripts/phone-bar-shell.mjs'
+import { phoneBarShell, applyPhoneBar, NO_BAR_ROUTES } from '../../scripts/phone-bar-shell.mjs'
 import { PHONE_TABS } from '../../src/data/navigation.js'
 
 const read = (p) => fs.readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n')
@@ -100,4 +100,26 @@ test('the has-tabbar line is a phone-only class add, and applyPhoneBar inserts o
   assert.equal(out.match(/id="boot-tabs"/g).length, 1)
   assert.ok(out.indexOf('boot-tabs') < out.indexOf('</body>'))
   assert.throws(() => applyPhoneBar('<html></html>', '/tools'), /no <\/body>/)
+})
+
+// /login and /onboarding render above PillNav in App.jsx, so no bar and no flag.
+// MUTATION: drop '/login' from NO_BAR_ROUTES and this fails.
+test('login and onboarding shells carry no bar and no has-tabbar flag', () => {
+  assert.deepEqual(NO_BAR_ROUTES, ['/login', '/onboarding'])
+  for (const r of ['/login', '/login/', '/Onboarding', '/onboarding']) {
+    assert.equal(phoneBarShell(r), '', `${r} must get no bar`)
+    assert.equal(applyPhoneBar('<body></body>', r), '<body></body>')
+  }
+  assert.match(phoneBarShell('/home'), /id="boot-tabs"/)
+  // A shell served at one of those paths (a rewrite) takes the flag back off at runtime.
+  assert.match(phoneBarShell('/home'), /login\|onboarding/)
+})
+
+test('App.jsx keeps the same skip list and suppresses the bar on those routes', () => {
+  const app = read('src/App.jsx')
+  const m = app.match(/const NO_BAR_PATHS = new Set\(\[([^\]]*)\]\)/)
+  assert.ok(m, 'NO_BAR_PATHS missing from App.jsx')
+  assert.deepEqual([...m[1].matchAll(/'([^']+)'/g)].map((x) => x[1]), NO_BAR_ROUTES)
+  assert.match(app, /suppressPhoneBar\(noBar\)/)
+  assert.match(component, /export function suppressPhoneBar/)
 })

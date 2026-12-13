@@ -114,7 +114,22 @@ function Bar() {
 }
 
 let host = null
+let suppressed = false
 const phoneQuery = '(max-width: 767px)'
+
+// /login and /onboarding draw no PillNav, so they draw no bar. App calls this on
+// every route change: on those routes the bar hides and `has-tabbar` comes off;
+// anywhere else the next PillNav mount (below) puts both back.
+// eslint-disable-next-line react-refresh/only-export-components -- a plain function the shell calls, not a component
+export function suppressPhoneBar(on) {
+  if (typeof document === 'undefined') return
+  suppressed = on
+  if (host) host.style.display = on ? 'none' : ''
+  if (on) {
+    document.documentElement.classList.remove('has-tabbar')
+    document.getElementById('boot-tabs')?.remove()
+  } else if (host) document.documentElement.classList.toggle('has-tabbar', window.matchMedia(phoneQuery).matches)
+}
 
 function ensureHost() {
   if (host || typeof document === 'undefined') return
@@ -138,7 +153,7 @@ function ensureHost() {
   // never reserve room for a bar that is not drawn.
   const root = document.documentElement
   const mq = window.matchMedia(phoneQuery)
-  const sync = () => root.classList.toggle('has-tabbar', mq.matches)
+  const sync = () => root.classList.toggle('has-tabbar', mq.matches && !suppressed)
   sync()
   mq.addEventListener('change', sync)
 
@@ -160,6 +175,8 @@ export default function PhoneTabBar({ owner, menuOpen, onMenu, onNavigate, navig
     actions = { navigate, onNavigate, onMenu }
   })
   useBeforePaint(() => {
+    // A PillNav is mounting, so this route has a bar.
+    if (suppressed) suppressPhoneBar(false)
     ensureHost()
     setState({ owner, menuOpen })
   }, [owner, menuOpen])

@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, Suspense } from 'react'
 import { Routes, Route, Navigate, useLocation, useNavigate, useNavigationType } from 'react-router-dom'
 import PillNav from './components/PillNav'
+import { suppressPhoneBar } from './components/nav/PhoneTabBar'
 import Toast from './components/Toast'
 import SpectrumFooter from './components/spectrum/SpectrumFooter'
 import { footerClosesSale, footerTheme } from './components/nav/footerRoutes'
@@ -147,6 +148,9 @@ const SurfaceIndex = lazy(() => import('./pages/SurfaceIndex'))
 // apart when a tool is added. tests/unit/feedback-reach.test.js fails if they do.
 const CHROMELESS_PATHS = new Set(chromelessRoutes())
 
+// Routes that return above PillNav, so the phone bar is not drawn (scripts/phone-bar-shell.mjs NO_BAR_ROUTES).
+const NO_BAR_PATHS = new Set(['/login', '/onboarding'])
+
 // The client-side answer for a retired path: the same <Navigate>, with the
 // visitor's own query string carried to the destination (see
 // mergeRedirectQuery), as the edge redirect does.
@@ -257,6 +261,10 @@ function AppInner({ toast }) {
     } else delete root.dataset.view
     return () => { delete root.dataset.view }
   }, [fullScreen])
+  // /login and /onboarding render without PillNav, so no phone bar. On a client
+  // navigation into them the bar and `has-tabbar` come off (PhoneTabBar).
+  const noBar = NO_BAR_PATHS.has(location.pathname.toLowerCase().replace(/\/+$/, ''))
+  useLayoutEffect(() => { suppressPhoneBar(noBar) }, [noBar])
   const navigate = useNavigate()
 
   useEffect(() => {
