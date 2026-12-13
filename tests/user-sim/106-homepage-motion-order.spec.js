@@ -92,15 +92,27 @@ for (const theme of ['light', 'dark']) {
 
       // AT THE END: every drawn control in view is the thing under its own centre.
       // Links CSS hides at this width are not drawn, so they cannot be covered.
-      const covered = await footer.locator('a, button').evaluateAll((els) => els.filter((el) => el.getClientRects().length > 0).filter((el) => {
+      // The fixed top bar covers the page's top rows by design (the footer is taller than a phone screen), so a control whose top edge is under that bar is checked
+      // further down, after scrolling it clear of the bar. The phone bottom bar is NOT excused: a control in view must not sit under it.
+      await scrollToY(page, endY)
+      const { navBottom } = await footerGeometry(page)
+      const covered = await footer.locator('a, button').evaluateAll((els, nb) => els.filter((el) => el.getClientRects().length > 0).filter((el) => {
         const r = el.getBoundingClientRect()
-        return r.top >= 0 && r.bottom <= window.innerHeight
+        return r.top >= nb && r.bottom <= window.innerHeight
       }).filter((el) => {
         const r = el.getBoundingClientRect()
         const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)
         return !(hit && (hit === el || el.contains(hit)))
-      }).map((el) => el.textContent.trim()))
+      }).map((el) => el.textContent.trim()), navBottom)
       expect(covered, 'footer controls covered at the bottom of the page').toEqual([])
+      // Every drawn footer control can be scrolled to a place clear of both bars.
+      const unreachable = await footer.locator('a, button').evaluateAll((els, nb) => els.filter((el) => el.getClientRects().length > 0).filter((el) => {
+        el.scrollIntoView({ block: 'center' })
+        const r = el.getBoundingClientRect()
+        const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)
+        return !(r.top >= nb && hit && (hit === el || el.contains(hit)))
+      }).map((el) => el.textContent.trim()), navBottom)
+      expect(unreachable, 'a footer control cannot be scrolled clear of the top and bottom bars').toEqual([])
       await ctx.close()
     })
   }
