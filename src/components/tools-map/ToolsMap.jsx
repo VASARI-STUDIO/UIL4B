@@ -104,9 +104,9 @@ export default function ToolsMap() {
           />
         </div>
         <div className="tm-chips" role="group" aria-label="Category">
-          <button type="button" className="tm-chip ui-pill-out" aria-pressed={!category} onClick={() => setView({ category: '' })}>All</button>
+          <button type="button" className={`tm-chip${category ? " ui-pill-out" : ""}`} aria-pressed={!category} onClick={() => setView({ category: '' })}>All</button>
           {CHIPS.map((c) => (
-            <button key={c.id} type="button" className="tm-chip ui-pill-out" aria-pressed={category === c.id} onClick={() => setView({ category: c.id })}>{c.label}</button>
+            <button key={c.id} type="button" className={`tm-chip${category === c.id ? "" : " ui-pill-out"}`} aria-pressed={category === c.id} onClick={() => setView({ category: c.id })}>{c.label}</button>
           ))}
         </div>
       </div>
