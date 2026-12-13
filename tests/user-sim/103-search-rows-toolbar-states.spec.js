@@ -26,7 +26,7 @@ import { test, expect } from './base.js'
 import { go, watch } from './helpers.js'
 
 async function openSearch(page) {
-  await page.locator('.pnav-search-field:visible').first().click()
+  await page.locator('.pnav-find:visible').first().click()
   const dialog = page.getByRole('dialog', { name: /search/i })
   await expect(dialog).toBeVisible()
   return dialog
@@ -138,25 +138,25 @@ test.describe('header search · rows land on real pages', () => {
 test.describe('header · Dashboard is one target and one label', () => {
   test.beforeEach(async ({ page }) => { watch(page, 'someone pressing the header Dashboard button') })
 
-  test('at 1440 the labelled header button lands on /projects', async ({ page }) => {
+  test('at 1440 the labelled header link lands on /projects', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 })
     await go(page, '/discover/palettes')
     expect(new URL(page.url()).pathname, 'the test starts away from /projects').toBe('/discover/palettes')
     const button = page.locator('.pnav-actions').getByRole('link', { name: 'Dashboard' })
     await expect(button).toBeVisible()
-    await expect(button.locator('.pnav-act-label')).toBeVisible()
+    await expect(button, 'the header carries the word Dashboard').toHaveText('Dashboard')
     await button.click()
     await expect.poll(() => new URL(page.url()).pathname, 'the Dashboard button landed somewhere else').toBe('/projects')
   })
 
-  test('at 800 the Dashboard button stays in the header as an icon, with no popover duplicate', async ({ page }) => {
+  test('at 800 the Dashboard link stays in the header, with no account-menu duplicate', async ({ page }) => {
     await page.setViewportSize({ width: 800, height: 900 })
     await go(page, '/discover/palettes')
     const button = page.locator('.pnav-actions').getByRole('link', { name: 'Dashboard' })
     await expect(button).toBeVisible()
-    await expect(button).toHaveAttribute('title', 'Dashboard')
-    await page.getByRole('button', { name: 'Menu', exact: true }).click()
-    await expect(page.locator('#pnav-account-pop').getByRole('link', { name: 'Dashboard' })).toHaveCount(0)
+    await expect(button).toHaveText('Dashboard')
+    // Signed out there is no account menu; the header is the only place Dashboard is offered.
+    await expect(page.locator('.pnav').getByRole('link', { name: 'Dashboard' })).toHaveCount(1)
   })
 
   test.describe('on a phone', () => {
