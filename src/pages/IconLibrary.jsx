@@ -6034,7 +6034,7 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
       if (top === topNow) return
       topNow = top
       io?.disconnect()
-      io = new IntersectionObserver(([entry]) => { band.dataset.stuck = entry.isIntersecting ? 'false' : 'true' }, { rootMargin: `-${top}px 0px 0px 0px` })
+      io = new IntersectionObserver(([entry]) => { band.dataset.stuck = entry.isIntersecting ? 'false' : 'true'; size() }, { rootMargin: `-${top}px 0px 0px 0px` })
       io.observe(sentinel)
     }
     watch()
@@ -6046,7 +6046,7 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
     const size = () => host.style.setProperty('--ig-band-h', `${Math.ceil(band.getBoundingClientRect().height)}px`)
     size()
     const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(size)
-    ro?.observe(band)
+    ro?.observe(band, { box: 'border-box' })
     return () => { io?.disconnect(); ro?.disconnect(); window.removeEventListener('resize', onResize); cancelAnimationFrame(frame) }
   }, [])
 
