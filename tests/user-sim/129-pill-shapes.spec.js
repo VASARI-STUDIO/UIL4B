@@ -29,8 +29,8 @@
 //
 // Height, hairline and fill: every search bar is --search-h (44px) tall on
 // every page, carries the same 1px hairline in the same colour, and the same
-// fill. The header search is the exception: a borderless 36px pill at 1440 that
-// collapses to a 44px circle (44 by 44) on the phone header. The home command bar is the one hero exception: it shares the 1px
+// fill. The header search is the exception: a 44px outlined pill from 1200 that
+// collapses to a 44px circle (44 by 44) below. The home command bar is the one hero exception: it shares the 1px
 // hairline but not the height or the colour.
 import { test, expect } from './base.js'
 import { go, watch } from './helpers.js'
@@ -40,7 +40,7 @@ import { go, watch } from './helpers.js'
 // search field is measured on the library pages, which all mount it.
 const SURFACES = [
   ['/', ['.hcmd-bar']],
-  ['/discover/palettes', ['.pnav-search-field', '.lbry-search', '.lbry-toolbar']],
+  ['/discover/palettes', ['.pnav-find', '.lbry-search', '.lbry-toolbar']],
   ['/discover/gradients', ['.lbry-search', '.lbry-toolbar']],
   ['/create/emoji', ['.lbry-search', '.lbry-toolbar', '.lib-switch-btn']],
   ['/create/icons', ['.lbry-search', '.lbry-toolbar', '.lib-switch-btn']],
@@ -55,11 +55,11 @@ const SURFACES = [
 const SEARCH = new Set(['.hcmd-bar', '.lbry-search', '.pl-search input'])
 // The search bars proper: one height, one border colour, one fill. .hcmd-bar is
 // the hero input and is left out on purpose. The V3 header search
-// (.pnav-search-field) is left out too: it is a borderless L2 pill, 36px at 1440
-// and a 44px circle on the phone header, measured on its own below.
+// (.pnav-find) is left out too: it is a 44px outlined pill from 1200 and a
+// 44px circle below, measured on its own below.
 const FAMILY = new Set(['.lbry-search', '.pl-search input'])
-const HEADER_SEARCH = '.pnav-search-field'
-const HEADER_SEARCH_H = 36
+const HEADER_SEARCH = '.pnav-find'
+const HEADER_SEARCH_H = 44
 const SEARCH_H = 44
 // A search that sits ON a tool toolbar (the Font Gallery's, at 1440) is one of the
 // toolbar's controls, so it takes the toolbar control height, not the page search's.
@@ -123,8 +123,8 @@ for (const width of [1440, 390]) {
     const familyFills = new Map()
 
     for (const [route, listed] of SURFACES) {
-      // The marketing bar's search is a pill from 768px and a round icon button below; the other is not drawn.
-      const selectors = route === '/' ? [...listed, width >= 768 ? '.spnav-search' : '.spnav-icon'] : listed
+      // The one header's search is the same control on the sales pages: a pill from 1200, an icon below.
+      const selectors = route === '/' ? [...listed, HEADER_SEARCH] : listed
       await go(page, route)
       for (const selector of selectors) {
         await page.locator(selector).first().waitFor({ state: 'attached', timeout: APPEAR_MS }).catch(() => {})
@@ -166,10 +166,10 @@ for (const width of [1440, 390]) {
     expect([...toolbarSearchHeights], 'searches that sit on a tool toolbar')
       .toEqual(width === 1440 ? [['/create/font-gallery .lbry-search', TOOLBAR_SEARCH_H]] : [])
     expect(circles.filter((c) => c.split(': ')[1] !== `${CIRCLE}x${CIRCLE}`), 'the collapsed header search is a 44px circle').toEqual([])
-    // The header search: a 36px pill at 1440 (collapsed to the 44px circle at 390), no border.
+    // The header search: a 44px pill at 1440 (collapsed to the 44px circle at 390), one hairline.
     expect([...headerHeights], 'the open header search height').toEqual(width === 1440 ? [HEADER_SEARCH_H] : [])
     expect(circles.length > 0, 'the header search is the circle exactly when the page is the phone width').toBe(width === 390)
-    expect([...headerBorders], 'the header search wears no hairline').toEqual(['0px none'])
+    expect([...headerBorders], 'the header search wears the outline hairline').toEqual(['1px solid'])
     expect([...searchBorders], 'every bordered search carries the same hairline').toEqual(['1px solid'])
     expect([...new Set(familyColours.values())], `search border colours: ${JSON.stringify([...familyColours])}`).toHaveLength(1)
     expect([...new Set(familyFills.values())], `search fills: ${JSON.stringify([...familyFills])}`).toHaveLength(1)

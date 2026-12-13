@@ -123,7 +123,7 @@ test.describe('header controls sit on one optical line', () => {
     for (const width of WIDTHS) {
       await page.setViewportSize({ width, height: 800 })
       await page.waitForTimeout(200)
-      const search = await inkOf(page, '.pnav-search-field')
+      const search = await inkOf(page, '.pnav-find')
       const menu = await inkOf(page, '.pnav-mobile')
       expect(search, `no search control painted at ${width}px`).toBeTruthy()
       expect(menu, `no menu control painted at ${width}px`).toBeTruthy()
