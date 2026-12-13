@@ -271,7 +271,18 @@ export default defineConfig(({ mode }) => ({
     // chunk, so its stylesheet is its own file and not folded into index-*.css,
     // whose byte budget tests/unit/home-asset-budget.test.js holds. It is still
     // a static dependency of the entry, so the header paints with the page.
+    // Vite 8 reads rolldownOptions over rollupOptions, so the test-mode fixture
+    // pages are declared here or they are never built.
     rolldownOptions: {
+      ...(mode === 'test' ? {
+        input: {
+          index: resolve(import.meta.dirname, 'index.html'),
+          'ui-system-pro-fixture': resolve(import.meta.dirname, 'tests/user-sim/fixtures/ui-system-pro.html'),
+          'type-save-fixture': resolve(import.meta.dirname, 'tests/user-sim/fixtures/type-save.html'),
+          'user-home-fixture': resolve(import.meta.dirname, 'tests/user-sim/fixtures/user-home.html'),
+          'brand-starter-fixture': resolve(import.meta.dirname, 'tests/user-sim/fixtures/brand-starter.html'),
+        },
+      } : {}),
       output: {
         codeSplitting: {
           groups: [{ name: 'constants', test: /src[\\/]utils[\\/]constants\.js/, priority: 30 },
@@ -282,14 +293,5 @@ export default defineConfig(({ mode }) => ({
         },
       },
     },
-    rollupOptions: mode === 'test' ? {
-      input: {
-        index: resolve(import.meta.dirname, 'index.html'),
-        'ui-system-pro-fixture': resolve(import.meta.dirname, 'tests/user-sim/fixtures/ui-system-pro.html'),
-        'type-save-fixture': resolve(import.meta.dirname, 'tests/user-sim/fixtures/type-save.html'),
-        'user-home-fixture': resolve(import.meta.dirname, 'tests/user-sim/fixtures/user-home.html'),
-        'brand-starter-fixture': resolve(import.meta.dirname, 'tests/user-sim/fixtures/brand-starter.html'),
-      },
-    } : undefined,
   },
 }))
