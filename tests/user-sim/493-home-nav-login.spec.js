@@ -1,17 +1,17 @@
-// The marketing bar's way in, for a visitor who is not signed in:
+// The header's way in, on a sales page, for a visitor who is not signed in:
 //
-//   1. From 768px the bar ends with a quiet "Log in" link and a "Start free" button, on the bar's
-//      one row, after the search pill; no control's text wraps and the bar never scrolls sideways
-//      (768, 1440, 1920).
-//   2. "Log in" opens the sign-in dialog ("Log in to UI L4B"); "Start free" opens it on the
-//      sign-up form ("Create your free account").
-//   3. "Start free" is the site's filled pill, the bar's ink as its ground, never blue.
-//   4. Under 768px the two leave the bar and sit in the menu, and work from there.
-//   5. Signed in (on /tools, which keeps the marketing bar), neither is drawn, in the bar or the menu.
+//   1. From 768px the bar ends with one outlined "Log in" pill, on the bar's one row, after the
+//      search control; no control's text wraps and the bar never scrolls sideways (768, 1440, 1920).
+//      There is no "Start free" button in the bar any more.
+//   2. "Log in" opens the sign-in dialog ("Log in to UI L4B") directly, in one click: there is no
+//      signed-out account popover between the pill and the dialog.
+//   3. Under 768px Log in leaves the bar; the menu sheet offers Log in and "Create a free account",
+//      and the latter opens the sign-up form ("Create your free account").
+//   4. Signed in, neither is drawn, in the bar or the menu.
 //
 // MUTATIONS (each seen red, then restored):
-//   - SpectrumNav.jsx: drop the signed-out actions  -> 1, 2, 3 and 4 go red (fails on main).
-//   - SpectrumNav.jsx: show them signed in too  -> 5 goes red.
+//   - PillNav.jsx: put a popover back between the pill and the dialog -> 2 goes red.
+//   - PillNav.jsx: show Log in signed in too  -> 4 goes red.
 import { test, expect } from './base.js'
 import { go, signIn, watch } from './helpers.js'
 
@@ -26,30 +26,29 @@ async function at(browser, width, { who, url = '/' } = {}) {
   watch(page, `home visitor at ${width}px`)
   if (who) await signIn(page, who)
   await go(page, url)
-  await expect(page.locator('nav.spnav')).toBeVisible()
+  await expect(page.locator('nav.pnav')).toBeVisible()
   return { ctx, page }
 }
 
-const bar = (page) => page.locator('nav.spnav')
+const bar = (page) => page.locator('nav.pnav')
 const login = (scope) => scope.getByRole('button', { name: 'Log in', exact: true })
-const start = (scope) => scope.getByRole('button', { name: 'Start free', exact: true })
+const signup = (scope) => scope.getByRole('button', { name: 'Create a free account', exact: true })
 const dialogTitled = (page, name) => page.getByRole('dialog').filter({ has: page.getByRole('heading', { name, exact: true }) })
 
 for (const width of [768, 1440, 1920]) {
-  test(`at ${width}px a signed-out visitor sees Log in and Start free at the end of the bar`, async ({ browser }) => {
+  test(`at ${width}px a signed-out visitor sees Log in at the end of the bar, and no Start free`, async ({ browser }) => {
     const { ctx, page } = await at(browser, width)
     await expect(login(bar(page))).toBeVisible()
-    await expect(start(bar(page))).toBeVisible()
+    await expect(bar(page).getByRole('button', { name: 'Start free', exact: true })).toHaveCount(0)
     const m = await page.evaluate(() => {
       const box = (el) => { const r = el.getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom, h: r.height } }
-      const nav = document.querySelector('nav.spnav')
-      const btn = (name) => [...nav.querySelectorAll('button')].find((b) => b.textContent.trim() === name)
-      const s = btn('Start free')
+      const nav = document.querySelector('nav.pnav')
+      const btn = [...nav.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Log in')
       return {
-        login: box(btn('Log in')), start: box(s), search: box(nav.querySelector('.spnav-search')),
+        login: box(btn), search: box(nav.querySelector('.pnav-find')),
         overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
         // Every control in the bar keeps its text on one line.
-        wrapped: [...nav.querySelectorAll('.spnav-bar a, .spnav-bar button')]
+        wrapped: [...nav.querySelectorAll('.pnav-inner a, .pnav-inner button')]
           .filter((el) => el.getClientRects().length && el.textContent.trim())
           // A text node that breaks over two lines draws two boxes. Measured per text node, so an
           // icon or key hint beside the words does not count.
@@ -63,73 +62,60 @@ for (const width of [768, 1440, 1920]) {
             return false
           })
           .map((el) => el.textContent.trim()),
-        startBg: getComputedStyle(s).backgroundColor, ink: getComputedStyle(nav.querySelector('.spnav-icon')).color,
-        startFg: getComputedStyle(s).color,
       }
     })
     expect(m.overflow, 'the page scrolls sideways').toBeLessThanOrEqual(0)
     expect(m.wrapped, 'controls whose text wraps').toEqual([])
-    // One row: the three share a centre line, in the order search, Log in, Start free.
+    // One row: search then Log in, on a shared centre line, Log in a 44px target.
     const mid = (b) => (b.t + b.b) / 2
     expect(Math.abs(mid(m.login) - mid(m.search))).toBeLessThanOrEqual(2)
-    expect(Math.abs(mid(m.start) - mid(m.search))).toBeLessThanOrEqual(2)
     expect(m.login.l).toBeGreaterThanOrEqual(m.search.r)
-    expect(m.start.l).toBeGreaterThanOrEqual(m.login.r)
-    expect(m.start.h).toBeGreaterThanOrEqual(40)
-    // The page's own filled pill (the bar's ink as the ground, as the footer's call to action), never blue.
-    expect(m.startBg).toBe(m.ink)
-    const [r, g, b] = m.startBg.match(/\d+(\.\d+)?/g).map(Number)
-    expect(b - Math.max(r, g), `Start free is blue: ${m.startBg}`).toBeLessThan(30)
+    expect(m.login.h).toBeGreaterThanOrEqual(44)
     await ctx.close()
   })
 }
 
-test('at 1440px Log in opens the sign-in dialog and Start free opens it on sign-up', async ({ browser }) => {
+test('at 1440px Log in opens the sign-in dialog directly, with no popover first', async ({ browser }) => {
   const { ctx, page } = await at(browser, 1440)
   await login(bar(page)).click()
   await expect(dialogTitled(page, 'Log in to UI L4B')).toBeVisible()
+  await expect(page.locator('#pnav-account-pop')).toHaveCount(0)
   // The dialog is in the DOM a moment before useModalDialog's effect binds its Escape listener and
   // moves focus in; Escape sent in that gap is lost. Focus on the landing control is the signal it is live.
   await expect(dialogTitled(page, 'Log in to UI L4B').locator('.auth-google-btn')).toBeFocused()
   await page.keyboard.press('Escape')
   await expect(page.getByRole('dialog')).toHaveCount(0)
-  await start(bar(page)).click()
-  await expect(dialogTitled(page, 'Create your free account')).toBeVisible()
   await ctx.close()
 })
 
-test('at 390px the two sit in the menu, not the bar, and work from there', async ({ browser }) => {
+test('at 390px the sign-in controls sit in the menu sheet, and sign-up works from there', async ({ browser }) => {
   const { ctx, page } = await at(browser, 390)
-  await expect(login(bar(page))).toBeHidden()
-  await expect(start(bar(page))).toBeHidden()
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
   expect(overflow).toBeLessThanOrEqual(0)
   await page.getByRole('button', { name: 'Open menu' }).click()
-  const menu = page.locator('#spnav-menu')
+  const menu = page.locator('.pnav-sheet')
   await expect(login(menu)).toBeVisible()
-  await expect(start(menu)).toBeVisible()
-  for (const b of [login(menu), start(menu)]) {
+  await expect(signup(menu)).toBeVisible()
+  for (const b of [login(menu), signup(menu)]) {
     const box = await b.boundingBox()
     expect(box.height, 'a 44px touch target').toBeGreaterThanOrEqual(44)
   }
-  await start(menu).click()
+  await signup(menu).click()
   await expect(dialogTitled(page, 'Create your free account')).toBeVisible()
-  await expect(menu).toHaveCount(0)
   await ctx.close()
 })
 
 for (const width of [390, 1440]) {
   test(`at ${width}px a signed-in account sees neither`, async ({ browser }) => {
-    // A signed-in account on / goes to its workspace; /tools keeps the marketing bar.
+    // A signed-in account on / goes to its workspace; /tools is a sales page with the one header.
     const { ctx, page } = await at(browser, width, { who: { plan: 'free' }, url: '/tools' })
     await expect(login(bar(page))).toHaveCount(0)
-    await expect(start(bar(page))).toHaveCount(0)
     if (width < 768) {
       await page.getByRole('button', { name: 'Open menu' }).click()
-      const menu = page.locator('#spnav-menu')
+      const menu = page.locator('.pnav-sheet')
       await expect(menu).toBeVisible()
       await expect(login(menu)).toHaveCount(0)
-      await expect(start(menu)).toHaveCount(0)
+      await expect(signup(menu)).toHaveCount(0)
     }
     await ctx.close()
   })
