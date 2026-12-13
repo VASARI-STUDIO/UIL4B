@@ -8,8 +8,8 @@
 //      10; Pro opens all N." and, once they narrow the view to rows nothing is
 //      withheld from (the gate steps aside), the closing line says "Signed out,
 //      you see 4 of the N <noun>. A free account opens 10; Pro opens all N."
-//      The results head on palettes and gradients reads "N palettes · 4 shown",
-//      so the page never claims a size it is not showing. (The 4 and the 10 are
+//      The results head on palettes and gradients reads "N palettes" (count only); the gate
+//      beside it states how many of them this visitor sees. (The 4 and the 10 are
 //      the tier caps in GALLERY_TIER_LIMITS, read here and never typed.)
 //
 //   2. A signed-in Pro account never meets the free wall, or a "no match"
@@ -183,7 +183,9 @@ for (const vp of VIEWPORTS) {
             await expect(gate.getByRole('button', { name: 'Log in', exact: true })).toBeVisible()
           }
           if (lib.head) {
-            await expect(page.locator('.drh-head p')).toHaveText(`${lib.total} ${lib.noun} · ${ANON_SEES} shown`)
+            await expect(page.locator('.drh-head p')).toHaveText(`${lib.total} ${lib.noun}`)
+            // The head is count only; the gate (asserted above) states how many this visitor sees.
+            await expect(wallOf(page).locator('.geg-p')).toContainText(`You're seeing ${ANON_SEES} of the ${lib.total}`)
           }
           expect(await page.evaluate(() => document.documentElement.getAttribute('data-theme'))).toBe(theme)
           await capture(page, theme, lib, vp, 'signed-out')

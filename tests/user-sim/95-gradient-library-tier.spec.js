@@ -159,7 +159,7 @@ for (const rung of RUNGS) {
       // line is the one number a visitor reads before deciding the library is
       // small rather than metered.
       await expect(page.locator(CARD)).toHaveCount(rung.cap)
-      await expect(page.locator('.drh-head p')).toHaveText(`${GALLERY_GRADIENTS.length} gradients · ${rung.cap} shown`)
+      await expect(page.locator('.drh-head p')).toHaveText(`${GALLERY_GRADIENTS.length} gradients`)
       const names = await page.locator(NAME).allInnerTexts()
       expect(names.map((n) => n.trim()).sort()).toEqual(OPEN.map((g) => g.name).sort())
     })
