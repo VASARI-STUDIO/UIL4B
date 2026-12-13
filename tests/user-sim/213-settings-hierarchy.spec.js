@@ -475,7 +475,7 @@ test.describe('settings hierarchy: type', () => {
 })
 
 test.describe('settings hierarchy: measure', () => {
-  test('at 1440 the page column is 960px, the sections fill that column, and the nav is a pill bar above it', async ({ page }) => {
+  test('at 1440 the page column is 960px, the single-column sections stop at 760px, and the nav is a pill bar above it', async ({ page }) => {
     watch(page, 'a person on a wide screen')
     await stubPrices(page)
     await signIn(page, { plan: 'pro', subscription: proSub() })
@@ -487,12 +487,12 @@ test.describe('settings hierarchy: measure', () => {
       expect(await width('.settings-content'), `${id}: the content column`).toBeCloseTo(960, 0)
       const cards = await page.locator(`#set-${id} .settings-card`).evaluateAll((els) => els.map((el) => el.getBoundingClientRect().width))
       expect(cards.length, `${id}: no card found`).toBeGreaterThan(0)
-      // Every section fills the one 960px column: the page's sections share one edge.
-      const cap = 960.5
+      // Account and Plan and billing use the whole column; the rest are one card of at most 760px.
+      const cap = id === 'account' || id === 'support' ? 960.5 : 760.5
       for (const w of cards) expect(w, `${id}: a card is ${w}px wide`).toBeLessThanOrEqual(cap)
     }
     await openSection(page, 'accessibility')
-    expect(await width('#set-accessibility .settings-card'), 'a single-column card does not fill the column').toBeCloseTo(960, 0)
+    expect(await width('#set-accessibility .settings-card'), 'a single-column card is not held at 760px').toBeCloseTo(760, 0)
 
     // The sections are a pill bar in one row, over the content and not beside it.
     const nav = await page.locator('.settings-nav').evaluate((el) => {
