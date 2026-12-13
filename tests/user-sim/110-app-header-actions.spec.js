@@ -150,6 +150,17 @@ test.describe('app header actions', () => {
     await expect(page).toHaveURL(/\/home$/)
   })
 
+  test('Search: Go to dashboard opens the dashboard at /projects, not the sales page', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await go(page, '/create/palette')
+    await page.locator('.pnav-search-field:visible').first().click()
+    const dialog = page.getByRole('dialog', { name: /search/i })
+    await expect(dialog).toBeVisible()
+    await dialog.getByRole('combobox').fill('dashboard')
+    await dialog.getByRole('option', { name: /go to dashboard/i }).first().click()
+    await expect(page).toHaveURL(/\/projects$/)
+  })
+
   for (const width of [900, 1440]) {
     test(`signed out at ${width} the bar ends in Log in, with no theme switch or Upgrade beside it`, async ({ page }) => {
       await page.setViewportSize({ width, height: 900 })
@@ -221,7 +232,9 @@ test.describe('app header touch actions', () => {
     // is moved past it rather than waiting in real time.
     const start = new Date('2026-10-09T00:00:00Z')
     await page.clock.setFixedTime(start)
-    await go(page, '/create/palette')
+    await signIn(page, { plan: 'free', projects: 1 })
+    await go(page, '/projects')
+    // An in-app route change (dashboard to a tool) starts the guard window; the logo then goes to /home.
     await page.clock.setFixedTime(new Date(+start + 1000))
     await page.locator('.pnav-logo').tap()
     await expect(page).toHaveURL(/\/home$/)

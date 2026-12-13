@@ -254,7 +254,7 @@ test.describe('roadmap voting, flag off', () => {
     await needFlag(page, false)
     await go(page, '/tools')
     await expect(page.locator('#whats-next')).toHaveCount(0)
-    await expect(page.locator('.mk-more')).toHaveCount(2)
+    await expect(page.locator('.mk-more'), 'the workshop line is gone; the beta note is the one left').toHaveCount(1)
     await expect(page.getByRole('contentinfo').getByRole('link', { name: 'Roadmap', exact: true })).toHaveCount(0)
   })
 })

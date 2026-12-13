@@ -79,9 +79,8 @@ test.describe('the marketing bar', () => {
       label: a.textContent.trim(), href: a.getAttribute('href'), current: a.getAttribute('aria-current'),
     })))
     expect(links.map((l) => l.label), 'the three quiet links, in order').toEqual(['Tools', 'Plans', 'On mobile'])
-    // On the sales page Tools is a section of the page; the other two are screens.
-    expect(links.map((l) => l.href)).toEqual(['#try', '/plans', '/mobile'])
-    await expect(page.locator('#try'), '#try is a link to nothing').toHaveCount(1)
+    // Tools goes to its own screen from the sales page, as the other two do.
+    expect(links.map((l) => l.href)).toEqual(['/tools', '/plans', '/mobile'])
     // The sales page is none of the three screens, so none of the links is current.
     expect(links.map((l) => l.current), '/ marks no quiet link as current').toEqual([null, null, null])
   })
@@ -312,10 +311,8 @@ test.describe('the phone menu carries what the bar drops', () => {
     await expect(burger, 'Escape closed the menu and dropped focus on the floor').toBeFocused()
   })
 
-  // On the sales page Tools is a section of the page, so the menu link jumps
-  // there: it must close the menu, release the lock, and put focus on the
-  // section's heading rather than leave it on a link that has just unmounted.
-  test('Tools in the menu closes it and lands on the Try the tools section', async ({ page }) => {
+  // Tools in the phone menu is a screen link: it must close the menu and release the scroll lock on arrival.
+  test('Tools in the menu closes it and opens the tools page', async ({ page }) => {
     await phoneSalesPage(page)
     await homeSectionsLoaded(page)
     await page.locator('.spnav-burger').click()
@@ -323,9 +320,7 @@ test.describe('the phone menu carries what the bar drops', () => {
     await expect(menu).toBeVisible()
     await menu.locator('a.spnav-mi', { hasText: 'Tools' }).first().click()
     await expect(menu).toHaveCount(0)
-    await expect(page).toHaveURL(/\/#try$/)
-    await expect.poll(() => page.evaluate(() => document.activeElement?.closest('#try') !== null && document.activeElement?.tagName === 'H2'),
-      { message: 'focus did not land on the section heading' }).toBe(true)
+    await expect(page).toHaveURL(/\/tools$/)
     expect(await page.evaluate(() => getComputedStyle(document.documentElement).overflow), 'the scroll lock outlived the menu').not.toBe('hidden')
   })
 
@@ -350,7 +345,7 @@ test.describe('the phone menu carries what the bar drops', () => {
     await expect(menu).toHaveAttribute('data-menu', 'in')
     const read = (loc) => loc.evaluateAll((els) => els.map((a) => ({ label: a.textContent.trim(), href: a.getAttribute('href') })))
     expect(await read(menu.locator('.spnav-rail > a.spnav-mi'))).toEqual([
-      { label: 'Tools', href: '#try' },
+      { label: 'Tools', href: '/tools' },
       { label: 'Plans', href: '/plans' },
       { label: 'On mobile', href: '/mobile' },
       { label: 'Help', href: '/learn/help' },
