@@ -19,7 +19,7 @@ import { assertStripperWorks, read, stripComments } from './helpers/source-text.
 import { HELP_ANSWERS, HELP_ROUTES, HELP_STARTS, LIVE_TOOLS, SOON_TOOLS, STARTS_WITH_CONTENT } from '../../src/data/helpStart.js'
 import { DESIGN_PRINCIPLES, PRINCIPLE_ROUTES } from '../../src/data/designPrinciples.js'
 import { DEFAULT_DESIGN, tintConfigFor } from '../../src/data/designDefaults.js'
-import { documentFormats, freeFormats, proOnlyFormats, unbuiltFormats } from '../../src/config/exportFormats.js'
+import { unbuiltFormats } from '../../src/config/exportFormats.js'
 import { CREATE_GROUPS, isListedTool } from '../../src/data/toolTree.js'
 import { LEGACY_REDIRECTS } from '../../src/data/legacyRoutes.js'
 import { PAGE_DESCRIPTIONS, PAGE_TITLES } from '../../src/data/routeMetaMap.js'
@@ -292,21 +292,7 @@ test('the tint config /help renders is the one ColorStudio builds', () => {
   assert.ok(ramp.every((hex) => /^#[0-9a-f]{6}$/i.test(hex)), 'the ramp produced something that is not a hex')
 })
 
-test('the files the strip names are files the export panel can build', () => {
-  const free = freeFormats()
-  assert.ok(free.length > 0, 'the strip would name no files at all')
-  for (const format of free) {
-    assert.equal(format.live, true, `${format.id} is named as an output but is not built`)
-    assert.notEqual(format.pro, true, `${format.id} is named as free but is gated`)
-  }
-  // The three columns of the export proof must account for every format, or the
-  // caption's "all N formats" is wrong.
-  assert.equal(
-    free.length + proOnlyFormats().length + unbuiltFormats().length,
-    documentFormats().length,
-    'the export proof drops or double-counts a format',
-  )
-})
+
 
 test('the type ladder is the arithmetic the caption states', () => {
   const { base, ratio } = DEFAULT_DESIGN.typeScale

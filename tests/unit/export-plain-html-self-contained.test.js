@@ -6,7 +6,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { buildStyleGuideHTML } from '../../src/utils/exportBuilder.js'
-import { buildStyleGuideHtml } from '../../src/utils/styleGuideExport.js'
 
 const design = {
   palette: { base: '#1F4B8E', colors: ['#1F4B8E', '#2E7BB8', '#3FA9A0'] },
@@ -17,7 +16,6 @@ const design = {
 const built = {
   'exportBuilder.buildStyleGuideHTML (light)': () => buildStyleGuideHTML({ design, projectName: 'Acme' }),
   'exportBuilder.buildStyleGuideHTML (dark)': () => buildStyleGuideHTML({ design, projectName: 'Acme', theme: 'dark' }),
-  'styleGuideExport.buildStyleGuideHtml': () => buildStyleGuideHtml(design, { projectName: 'Acme', date: new Date('2026-01-01T00:00:00Z') }),
 }
 
 for (const [name, make] of Object.entries(built)) {

@@ -244,7 +244,7 @@ test.describe('Type Scale Generator', () => {
     await page.getByLabel('Number of steps above the base size').fill('9')
 
     await expect(page.locator('.tsc-row').first().locator('.tsc-row-num')).toHaveText(/^787320 \//)
-    await expect(page.locator('.tsc-fit-note')).toContainText('Labels and exports retain the exact scale')
+    await expect(page.locator('.tsc-fit-note')).toContainText('labels and exports keep the exact scale')
     const rendered = parseFloat(await page.locator('.tsc-row-text').first().evaluate(
       element => getComputedStyle(element).fontSize,
     ))

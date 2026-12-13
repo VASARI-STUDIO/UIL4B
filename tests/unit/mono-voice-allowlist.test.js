@@ -108,7 +108,6 @@ const ALLOWED = {
     '.pnav-prev-foot': 'kit',
     '.pnav-prev-meta': 'kit',
     '.pnav-search-kbd': 'kbd',
-    '.storage-table .storage-key': 'token',
     '.tint-info .hex': 'hex',
     '.ui-pro-proof-cap code': 'code',
     '.ui-pro-rail-seed': 'hex',
@@ -262,6 +261,7 @@ const ALLOWED = {
   },
   'pages/legal.css': {
     '.lgl .lgl-p .storage-key': 'token',
+    '.storage-table .storage-key': 'token',
   },
   'pages/palette-builder.css': {
     '.plb .plb-hex': 'hex',
@@ -318,23 +318,6 @@ const ALLOWED = {
   },
   'pages/spectrum-chrome.css': {
     '.spnav-search kbd': 'kbd',
-  },
-  'pages/spectrum-mobile.css': {
-    '.spm .spm-ic-fmt': 'debt',
-    '.spm .spm-pb-add': 'debt',
-    '.spm .spm-pb-adjlabel': 'debt',
-    '.spm .spm-pb-hex': 'hex',
-    '.spm .spm-pb-role': 'debt',
-    '.spm .spm-pb-rowhex': 'hex',
-    '.spm .spm-pb-slabel': 'debt',
-    '.spm .spm-pb-sval': 'debt',
-    '.spm .spm-pb-syslabel': 'debt',
-    '.spm .spm-pb-tools': 'debt',
-    '.spm .spm-pj-eyebrow': 'debt',
-    '.spm .spm-pj-size': 'debt',
-    '.spm .spm-pj-type': 'debt',
-    '.spm .spm-round--me': 'debt',
-    '.spm .spm-status': 'debt',
   },
   'pages/spectrum-tools.css': {
     '.spt .spt-art .spt-alt-l': 'code',

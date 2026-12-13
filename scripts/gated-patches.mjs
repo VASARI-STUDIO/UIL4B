@@ -142,10 +142,6 @@ const VOTES_FILE = 'src/data/toolVotes.js'
 const VOTES_OFF = 'export const TOOL_VOTES_ENABLED = false'
 const VOTES_ON = 'export const TOOL_VOTES_ENABLED = true'
 
-/** The flag the client half of per-project sync is held behind. */
-const FLAG_OFF = 'export const PER_PROJECT_SYNC_ENABLED = false'
-const FLAG_ON = 'export const PER_PROJECT_SYNC_ENABLED = true'
-
 /**
  * The feedback bounds are NOT a `.patch` file: they were written as anchored
  * find/replace pairs so tests/rules/firestore-rules-pending.test.js could run
@@ -181,11 +177,11 @@ export const GATED_PATCHES = [
   {
     id: 'per-project-sync',
     title: 'Per-project sync',
-    source: 'docs/design/per-project-sync-rules.patch + src/utils/projectSync.js',
+    source: 'docs/design/per-project-sync-rules.patch',
     grants:
       'every saved project gets its own document instead of all of them sharing one, '
       + 'so sync stops dying silently at about thirty projects with logos',
-    files: ['firestore.rules', 'src/utils/projectSync.js'],
+    files: ['firestore.rules'],
     parts: [
       {
         name: 'the rule',
@@ -193,19 +189,6 @@ export const GATED_PATCHES = [
         detect: (text) => RULE_MATCHER.test(text),
         apply: async (ctx) => { await gitApplyInto(abs(PER_PROJECT_PATCH), ctx) },
         check: async (ctx) => { await gitApplyInto(abs(PER_PROJECT_PATCH), ctx, { check: true }) },
-      },
-      {
-        name: 'the client flag',
-        file: 'src/utils/projectSync.js',
-        detect: (text) => lf(text).includes(FLAG_ON),
-        apply: async (ctx) => {
-          const rel = 'src/utils/projectSync.js'
-          const text = await ctx.read(rel)
-          if (!lf(text).includes(FLAG_OFF)) {
-            throw new Error(`${FLAG_OFF} is no longer in src/utils/projectSync.js`)
-          }
-          await ctx.write(rel, lf(text).replace(FLAG_OFF, FLAG_ON))
-        },
       },
     ],
   },

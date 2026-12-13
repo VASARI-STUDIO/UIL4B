@@ -619,7 +619,7 @@ export default function AltTextGenerator({ toast }) {
               ) : (
                 <p className="alt-allowance">
                   {!user
-                    ? `Free: ${AI_LIMITS.free.daily} images a day when you log in.`
+                    ? `A free account gets ${AI_LIMITS.free.daily} images a day, ${AI_LIMITS.free.monthly} a month.`
                     : `${quota.daily.remaining} of ${quota.daily.limit} left today${quota.monthly ? ` · ${quota.monthly.remaining} of ${quota.monthly.limit} this month` : ''}`}
                 </p>
               )}

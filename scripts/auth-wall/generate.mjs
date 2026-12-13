@@ -34,7 +34,6 @@ import { AUTH_WALL, WALL_ICON_COUNT } from '../../src/data/authWall.js'
 import { DEFAULT_DESIGN } from '../../src/data/designDefaults.js'
 import { groupFileNames } from '../../src/utils/iconGroupSvg.js'
 import { parseIconRef, PREMADE_ICON_GROUPS } from '../../src/data/iconGroups.js'
-import { buildStyleGuideLayout } from '../../src/utils/styleGuideRaster.js'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
 const CACHE = path.join(root, '.cache', 'auth-wall')
@@ -550,39 +549,6 @@ async function scale(row) {
 
 // ── Style guide ─────────────────────────────────────────────────────────────
 
-function sizeOf(op) { return Number(/(\d+(?:\.\d+)?)px/.exec(op.font)[1]) }
-
-// Which part of the sheet is kept: the biggest run of the type ladder, from the
-// top, whose smallest text stays at or over the floor once the crop is shrunk to
-// the narrowest tile. The tile holds the type with the same paper on both sides,
-// so a crop is as wide as the widest kept row plus both margins (never narrower
-// than the tile's aspect gives for the rows' own height) and grows taller, rows
-// centred, to keep that aspect. `boxes` are the measured text boxes, one per
-// text op. Derived from the layout, not typed in.
-function guideCrop(texts, boxes) {
-  const ladder = texts.filter((o) => o.text === 'The quick brown fox')
-  let keep = null
-  for (let n = 1; n <= ladder.length; n += 1) {
-    const set = ladder.slice(0, n)
-    const inSet = new Set(set)
-    const top = Math.floor(Math.min(...set.map((o) => o.y - sizeOf(o)))) - 2
-    const bottom = Math.ceil(Math.max(...set.map((o) => o.y + sizeOf(o) * 0.28)))
-    const labelRight = Math.max(0, ...boxes.filter((bx, i) => !inSet.has(texts[i]) && bx.bottom > top && bx.top < bottom && bx.left < 152).map((bx) => bx.right))
-    const x0 = Math.max(150, labelRight + 0.25)
-    const typeRight = Math.max(...boxes.filter((bx, i) => inSet.has(texts[i])).map((bx) => bx.right))
-    const w = Math.max((bottom - top) * ART_W / ART_H, GUIDE_PAD_LEFT + (typeRight - x0) + GUIDE_PAD_RIGHT)
-    const h = w * ART_H / ART_W
-    const y0 = top - (h - (bottom - top)) / 2
-    const min = Math.min(...set.map(sizeOf))
-    // Taller than the rows need, so no other text may sit in the extra paper.
-    const intruder = boxes.some((bx, i) => !inSet.has(texts[i]) && bx.right > x0 + 0.5 && bx.left < x0 + w - GUIDE_PAD_LEFT && bx.bottom > y0 && bx.top < y0 + h)
-    if (!intruder && min * NARROWEST / w >= FLOOR + 0.3) keep = { n, set, x0, y0, h, w, min }
-  }
-  return keep || fail('no part of the type ladder stays over the floor')
-}
-
-// The export dialog offers the style guide as PDF or HTML, with no PNG to crop. Until it does
-// again, the guide tile keeps the committed WebP and its recorded crop and floors.
 async function keepGuide(row) {
   const { AUTH_WALL_GENERATED: prev } = await import(`${pathToFileURL(OUT_DATA).href}?keep=${Date.now()}`)
   for (const [file, a] of Object.entries(prev.assets)) {
@@ -592,87 +558,6 @@ async function keepGuide(row) {
   outputs.guide = prev.guide
   if (prev.floors?.[row.id]) outputs.floors[row.id] = prev.floors[row.id]
 }
-
-async function offersGuidePng() {
-  return withPage({}, async (page) => {
-    await go(page, '/create/palette')
-    await page.getByRole('button', { name: /^Export/ }).first().click()
-    const dlg = page.getByRole('dialog')
-    await dlg.getByText('Style guide', { exact: true }).first().waitFor()
-    return (await dlg.getByText('PNG', { exact: true }).count()) > 0
-  })
-}
-
-async function guide(row) {
-  const design = JSON.parse(JSON.stringify(DEFAULT_DESIGN))
-  const colours = AUTH_WALL.find((r) => r.id === 'p-ocean-deep').colors
-  design.palette = { ...design.palette, base: colours[0], colors: [...colours] }
-  design.fonts = JSON.parse(JSON.stringify(GUIDE_FONTS))
-  design.name = row.name // the export panel titles the sheet from design.name
-  const project = { id: 'ocean-deep-kit', name: row.name, design, createdAt: '2026-10-01T00:00:00.000Z', updatedAt: '2026-10-01T00:00:00.000Z' }
-  const ops = buildStyleGuideLayout({ ...design, name: row.name }, { projectName: row.name, watermark: false, date: FIXED_TIME })
-  const texts = ops.filter((o) => o.op === 'text')
-
-  const result = await withPage({ projects: [project] }, async (page) => {
-    await go(page, `/projects/${project.id}`)
-    await page.addStyleTag({ url: `https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@700&family=Inter:wght@400;600&display=swap` })
-    await fontsLoaded(page, [{ family: 'Space Grotesk', weight: 700 }, { family: 'Inter', weight: 400 }, { family: 'Inter', weight: 600 }], 'The quick brown fox Ocean Deep kit 0123456789')
-    // Which text the crop touches, measured with the loaded faces.
-    const boxes = await page.evaluate((list) => {
-      const c = document.createElement('canvas').getContext('2d')
-      return list.map((o) => {
-        c.font = o.font
-        const size = Number(/(\d+(?:\.\d+)?)px/.exec(o.font)[1])
-        let w = c.measureText(o.text).width + (o.letterSpacing || 0) * o.text.length
-        if (o.maxWidth && w > o.maxWidth) w = o.maxWidth
-        const left = o.align === 'right' ? o.x - w : o.x
-        return { text: o.text, left, right: left + w, top: o.y - size, bottom: o.y + size * 0.28, size }
-      })
-    }, texts)
-    await page.getByRole('button', { name: /^Export/ }).first().click()
-    const dlg = page.getByRole('dialog')
-    // The panel lists formats, then the file type of the one chosen.
-    await dlg.getByText('Style guide', { exact: true }).click()
-    await dlg.getByText('PNG', { exact: true }).click()
-    const dl = await capture(page, row.id, () => dlg.getByRole('button', { name: 'Export style guide (PNG)' }).click())
-    return { dl, boxes }
-  })
-  const plan = guideCrop(texts, result.boxes)
-  const crop = { x0: plan.x0, y0: plan.y0, w: plan.w - GUIDE_PAD_LEFT, h: plan.h }
-  const kept = new Set(plan.set)
-  const { w, h } = pngSize(result.dl.bytes)
-  if (w !== GUIDE_EXPECT.w || h !== GUIDE_EXPECT.h) fail(`${row.id}: style guide PNG is ${w}x${h}, expected ${GUIDE_EXPECT.w}x${GUIDE_EXPECT.h}`)
-  if (result.dl.name !== 'ocean-deep-kit-style-guide.png') fail(`${row.id}: downloaded ${result.dl.name}`)
-
-  // The floor, asserted from the layout: every piece of text the crop touches is
-  // a kept ladder row, lies wholly inside, and is big enough once shrunk.
-  // The row labels end just short of the type; start the crop right after the widest of them.
-  const labelRight = Math.max(0, ...result.boxes.filter((b, i) => !kept.has(texts[i]) && b.bottom > crop.y0 && b.top < crop.y0 + crop.h && b.left < 152).map((b) => b.right))
-  if (labelRight + 0.25 >= Math.min(...plan.set.map((o) => o.x))) fail(`${row.id}: the row labels run into the type (${labelRight.toFixed(2)})`)
-  crop.x0 = Math.max(crop.x0, labelRight + 0.25)
-  const x1 = crop.x0 + crop.w
-  const y1 = crop.y0 + crop.h
-  let minInside = Infinity
-  let widest = 0
-  result.boxes.forEach((b, i) => {
-    const touches = b.right > crop.x0 + 0.5 && b.left < x1 && b.bottom > crop.y0 && b.top < y1
-    if (!touches) return
-    if (!kept.has(texts[i])) fail(`${row.id}: "${b.text}" (${b.size}px) falls inside the crop`)
-    if (b.left < crop.x0 || b.right > x1 - GUIDE_PAD_RIGHT || b.top < crop.y0 || b.bottom > y1) fail(`${row.id}: "${b.text}" is clipped by the crop (${JSON.stringify(b)} vs ${JSON.stringify(crop)})`)
-    minInside = Math.min(minInside, b.size)
-    widest = Math.max(widest, b.right - b.left)
-  })
-  const cropWidth = crop.w + GUIDE_PAD_LEFT
-  const at217 = minInside * NARROWEST / cropWidth
-  if (!(at217 >= FLOOR)) fail(`${row.id}: smallest text is ${at217.toFixed(2)}px at ${NARROWEST}px, under the ${FLOOR}px floor`)
-
-  const out = await toWebp(result.dl.bytes, { sx: crop.x0 * DPR, sy: crop.y0 * DPR, sw: Math.round(crop.w * DPR), sh: Math.round(crop.h * DPR), outW: ART_W, outH: ART_H, padLeft: GUIDE_PAD_LEFT * DPR })
-  await saveWebp(`${row.id}.webp`, out)
-  outputs.floors[row.id] = { text: true, minTextCssPx: minInside, artCssWidth: Math.round(cropWidth * 100) / 100, at217: Math.round(at217 * 100) / 100, widestRow: Math.round(widest) }
-  outputs.guide = { project: row.name, fonts: GUIDE_FONTS, rawSha256: sha256(result.dl.bytes), crop: { x: crop.x0, y: crop.y0, w: Math.round(crop.w * 100) / 100, h: crop.h, padLeft: GUIDE_PAD_LEFT, padRight: GUIDE_PAD_RIGHT, ladderRows: plan.n } }
-}
-
-// ── Main ────────────────────────────────────────────────────────────────────
 
 function finishFloors() {
   for (const [id, f] of Object.entries(outputs.floors)) {
@@ -731,7 +616,7 @@ async function main() {
       else if (row.kind === 'icons') await icons(row)
       else if (row.kind === 'tint') await tint(row)
       else if (row.kind === 'scale') await scale(row)
-      else if (row.kind === 'guide') await ((await offersGuidePng()) ? guide(row) : keepGuide(row))
+      else if (row.kind === 'guide') await keepGuide(row)
       else fail(`${row.id}: unknown kind ${row.kind}`)
     }
     finishFloors()

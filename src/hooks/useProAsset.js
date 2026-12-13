@@ -9,10 +9,7 @@ import { cachedAsset, forgetAssetsExcept, loadProAsset, proAssetKey, setProAsset
 // proAsset.js holds no Firebase import of its own; this is where it gets its auth.
 setProAssetAuth(loadAuthSdk)
 
-// While the locked previews are still also in public/, a deployment without the
-// Pro preview data (the route answers 503) shows the public file instead. The
-// switch-over that removes them from public/ sets this to false.
-export const STATIC_FALLBACK = true
+// A deployment without Pro preview data (503) shows the public preview instead.
 
 const STATIC = { poster: promptPosterSrc, anim: promptAnimSrc, page: promptPageSrc }
 
@@ -55,8 +52,8 @@ export function useProAsset(kind, id, { enabled = true, retry = 0 } = {}) {
   const url = cachedAsset(key)
   if (url) return { src: url, status: 'ready' }
   const outcome = result?.key === attemptKey ? result.outcome : null
-  if (outcome === 'unavailable' && STATIC_FALLBACK) return { src: STATIC[kind](id), status: 'static' }
+  if (outcome === 'unavailable') return { src: STATIC[kind](id), status: 'static' }
   if (outcome === 'denied') return { src: null, status: 'denied' }
-  if (outcome === 'error' || outcome === 'discarded' || outcome === 'unavailable') return { src: null, status: 'error' }
+  if (outcome === 'error' || outcome === 'discarded') return { src: null, status: 'error' }
   return { src: null, status: 'loading' }
 }

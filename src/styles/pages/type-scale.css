@@ -103,12 +103,13 @@
 .tsc-page .tsc-row--static { cursor: default; }
 .tsc-page .tsc-row--static:active { transform: none; }
 .tsc-page .tsc-fit-note { margin: 0 0 8px; padding: 12px 20px; border: 0; }
+@media (min-width: 768px) { .tsc-page .tsc-fit-note { padding-block: 0 8px; line-height: 1.4; color: var(--tl-dim); } }
 /* The token, its value and the Copy label stack in the left cell. */
 .tsc-page .tsc-row-l { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding-top: 2px; }
 /* Literal values only are mono: the token and the size / lead. The --text- prefix is read, not shown. */
 .tsc-page .tsc-row-name { overflow: hidden; font-family: var(--mono); font-size: 13px; line-height: 18px; color: var(--tl-ink); text-overflow: ellipsis; white-space: nowrap; }
 .tsc-page .tsc-row-prefix { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-.tsc-page .tsc-row-num { font-family: var(--mono); font-size: 13px; line-height: 16px; color: var(--tl-dim); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.tsc-page .tsc-row-num { font-family: var(--mono); font-size: 13px; line-height: 16px; color: var(--tl-soft); white-space: nowrap; font-variant-numeric: tabular-nums; }
 /* Copy shows on hover and focus; after a press the two words cross-fade to Copied. */
 .tsc-page .tsc-row-cp { display: inline-grid; margin-top: 6px; font-size: 13px; line-height: 18px; font-weight: 500; color: var(--tl-dim); opacity: 0; pointer-events: none; transition: opacity 150ms var(--tl-ease); }
 .tsc-page .tsc-row-cp > span { grid-area: 1 / 1; transition: opacity 300ms var(--tl-ease); }
@@ -813,4 +814,9 @@ html[data-reduced-motion="true"] .tsc-page :is(.tsc-fr-chip, .tsc-fr-ib, .tsc-fr
   }
   .tsc-page .tsc-strip-step { flex: 0 0 auto; white-space: nowrap; }
   .tsc-page .tsc-strip-step b { font-weight: 600; }
+}
+
+/* Targets: 44px on touch and at phone width. */
+@media (pointer: coarse), (max-width: 600px) {
+  .tsc-page .tsc-retry { min-height: 44px; }
 }

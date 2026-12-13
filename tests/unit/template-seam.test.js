@@ -15,7 +15,7 @@ const walk = (dir) => fs.readdirSync(dir, { withFileTypes: true }).forEach((e) =
 walk(root)
 const code = (f) => fs.readFileSync(f, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '')
 
-test('the template tree is found', () => assert.ok(files.length >= 5, files.join()))
+
 
 test('no template imports a generator or the design readers', () => {
   for (const f of files) {

@@ -12,8 +12,7 @@
 // (a free group, a pack list). Runs that a free group also contains are not needles.
 //
 // The same scan covers the source files that feed the build and could carry a list
-// without a chunk showing it: the locale files, the gallery gate copy and the shelf
-// of free-group glyphs.
+// without a chunk showing it: the locale files and the gallery gate copy.
 //
 // CONTROLS (so a green result means the scan can see)
 //   · the detector finds each Pro group when the group is written out in a build-like
@@ -79,7 +78,7 @@ let built = null
 async function build() {
   if (built) return built
   const { build: viteBuild } = await import('vite')
-  await viteBuild({ root: ROOT, logLevel: 'silent', build: { outDir, emptyOutDir: true } })
+  await viteBuild({ root: ROOT, configLoader: 'runner', logLevel: 'silent', build: { outDir, emptyOutDir: true } })
   built = readTree(outDir)
   return built
 }
@@ -126,17 +125,10 @@ test('no source that feeds the build carries a Pro icon group list', () => {
   const sources = [
     ...fs.readdirSync(path.join(ROOT, 'src/locales')).filter((n) => n.endsWith('.json')).map((n) => `src/locales/${n}`),
     'src/data/galleryGateCopy.js',
-    'src/components/spectrum/iconGroupShelf.js',
   ]
   const found = []
   for (const rel of sources) {
     for (const id of leaks(fs.readFileSync(path.join(ROOT, rel), 'utf8'))) found.push(`${id} in ${rel}`)
   }
   assert.deepEqual(found, [])
-})
-
-test('the shelf draws free groups only', async () => {
-  const { ICON_GROUP_SHELF } = await import('../../src/components/spectrum/iconGroupShelf.js')
-  const free = new Set(PREMADE_ICON_GROUPS.filter((g) => g.access === 'free').map((g) => g.id))
-  for (const id of Object.keys(ICON_GROUP_SHELF)) assert.ok(free.has(id), `the shelf holds glyphs for ${id}, which is not a free group`)
 })

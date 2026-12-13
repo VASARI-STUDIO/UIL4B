@@ -252,17 +252,11 @@ test('palettePreview: an extra query key is a 400, not a second PNG build', () =
   assert.equal(res.ended, undefined, 'a PNG was built for a request with an unknown key')
 })
 
-test('palettePreview: the URL the Discover card builds is accepted', () => {
-  const callers = callersOf('/api/ai?palettePreview').filter((c) => c.file.endsWith('DiscoverPicks.jsx'))
-  assert.ok(callers.length >= 1, 'the Discover card no longer builds a palettePreview URL; update this test')
-  for (const { url } of callers) {
-    assert.deepEqual(queryKeys(url), ['palettePreview'], `${url} carries more than the id`)
-    const res = fakeRes()
-    servePalettePreview({ query: { palettePreview: 'teal-dusk' } }, res, ROWS)
-    assert.equal(res.statusCode, 200)
-    assert.equal(res.headers['Content-Type'], 'image/png')
-  }
-  // Every other caller in src/ builds the same single-key URL.
+test('palettePreview: a single palette id is accepted and callers add no extra keys', () => {
+  const res = fakeRes()
+  servePalettePreview({ query: { palettePreview: 'teal-dusk' } }, res, ROWS)
+  assert.equal(res.statusCode, 200)
+  assert.equal(res.headers['Content-Type'], 'image/png')
   for (const { file, url } of callersOf('/api/ai?palettePreview')) {
     assert.deepEqual(queryKeys(url), ['palettePreview'], `${file}: ${url}`)
   }

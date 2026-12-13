@@ -17,6 +17,7 @@ import { test, expect } from './base.js'
 import { expectRendered, go, signIn, watch } from './helpers.js'
 import { CREATE_GROUPS, isListedTool } from '../../src/data/toolTree.js'
 import { EXPORT_FORMATS, documentFormats, freeFormats } from '../../src/config/exportFormats.js'
+import { OFFERED_THEMES, FREE_KIT } from '../../src/data/exportThemes.js'
 import { DEFAULT_DESIGN, tintConfigFor } from '../../src/data/designDefaults.js'
 import { contrastRatio, generateTintScale, mixHex, T_LABELS } from '../../src/utils/colors.js'
 import { stepPx } from '../../src/utils/fluidType.js'
@@ -251,17 +252,16 @@ test.describe('Design Principles', () => {
     await expectRendered(page, '/learn/principles')
     await revealAll(page)
 
+    // The proof lists the brand guideline kits, split by the registry the export menu draws:
+    // the one free kit, then the Pro kits. A column with nothing in it is not drawn.
+    const free = OFFERED_THEMES.filter((t) => t.id === FREE_KIT).map((t) => t.name)
+    const pro = OFFERED_THEMES.filter((t) => t.id !== FREE_KIT).map((t) => t.name)
     const col = (n) => page.locator('.prn-ex-col').nth(n).locator('li')
-    expect((await col(0).allInnerTexts()).map((s) => s.trim())).toEqual(FREE_FORMATS.map((f) => f.name))
-    expect((await col(1).allInnerTexts()).map((s) => s.trim())).toEqual(PRO_FORMATS.map((f) => f.name))
-    // The unbuilt column carries the badge, which is the whole point of it.
-    // `.soon-badge` is text-transform:uppercase and sits on its own line, so
-    // innerText reads the format name, a newline, then SOON. Strip the badge
-    // case-insensitively — the uppercase is painted by CSS, not by the data.
-    expect((await col(2).allInnerTexts()).map((s) => s.replace(/\s*soon\s*$/i, '').trim()))
-      .toEqual(UNBUILT_FORMATS.map((f) => f.name))
-    await expect(page.locator('.prn-ex-col[data-unbuilt="true"] .soon-badge'))
-      .toHaveCount(UNBUILT_FORMATS.length)
+    expect(UNBUILT_FORMATS, 'a Not built column is expected only while a format is unbuilt').toHaveLength(0)
+    await expect(page.locator('.prn-ex-col')).toHaveCount(2)
+    expect((await col(0).allInnerTexts()).map((s) => s.trim())).toEqual(free)
+    expect((await col(1).allInnerTexts()).map((s) => s.trim())).toEqual(pro)
+    await expect(page.locator('.prn-ex-col[data-unbuilt="true"]')).toHaveCount(0)
 
     // The open-now count, against the registry computed at the top of this
     // file. The unfinished count is admin-only (see "Soon counts" below).

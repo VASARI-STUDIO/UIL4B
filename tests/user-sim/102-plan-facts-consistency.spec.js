@@ -9,7 +9,7 @@
 // of facts, not of sentences.
 import { test, expect } from './base.js'
 import { go, watch, signIn } from './helpers.js'
-import { proOnlyFormats, EXPORT_THEMES_LIVE, EXPORT_THEME_EXPORTS } from '../../src/config/exportFormats.js'
+import { EXPORT_THEME_EXPORTS } from '../../src/config/exportFormats.js'
 import { FREE_EXCLUSION, MADE_WITH_LINE } from '../../src/config/planFacts.js'
 
 const PRICES = {
@@ -113,9 +113,9 @@ test('every cadence, amount, billed total and plan figure on Settings matches /p
       }
       // The export themes: Free's guidelines line (a label) carries its theme count as a numeral,
       // and the themes row on /plans holds the same count.
-      const kitThemes = line.match(/^Brand guidelines in (\d+) export themes\b/)
+      const kitThemes = line.match(/^Brand guidelines in (\d+) kits\b/)
       if (kitThemes) {
-        expect(await plansCell('Export themes', plan), `Settings says "${line}" and the themes row on /plans differs`)
+        expect(await plansCell('Export kits', plan), `Settings says "${line}" and the themes row on /plans differs`)
           .toContain(`Brand guidelines in ${kitThemes[1]}:`)
         claimed.add(line)
       }
@@ -133,10 +133,7 @@ test('every cadence, amount, billed total and plan figure on Settings matches /p
   }
   // The Pro-only exports are named on both pages.
   const settingsText = lines.join('\n')
-  // While the themes are live these are the themes' own documents; otherwise the export panel's Pro formats.
-  const proNames = EXPORT_THEMES_LIVE
-    ? EXPORT_THEME_EXPORTS.filter((e) => e.proOnly && !e.inside).map((e) => e.short)
-    : proOnlyFormats().map((f) => f.name)
+  const proNames = EXPORT_THEME_EXPORTS.filter((e) => e.proOnly && !e.inside).map((e) => e.short)
   for (const name of proNames) {
     expect(settingsText.toLowerCase(), `Settings no longer names "${name}"`).toContain(name.toLowerCase())
     expect(plansText.toLowerCase(), `/plans no longer names "${name}"`).toContain(name.toLowerCase())

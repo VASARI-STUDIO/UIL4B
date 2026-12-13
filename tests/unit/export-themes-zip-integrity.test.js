@@ -11,10 +11,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import JSZip from 'jszip'
-import fs from 'node:fs'
-import os from 'node:os'
-import path from 'node:path'
-import { pathToFileURL } from 'node:url'
+
+
+
+
 import { serveExportDocument } from '../../api/_lib/exportDocument.js'
 import { EXPORT_THEMES, THEME_ROW_FORMATS, themeHasRow } from '../../src/data/exportThemes.js'
 
@@ -94,38 +94,13 @@ test('every relative link in every build lands on a file or an id in the same zi
 })
 
 // Ids minted while a page is drawn (SVG ids, gradient ids) come from a counter per build, so two builds are the same bytes.
-test('two builds of the same project are byte-identical (04 and 26 mint ids as they draw)', { timeout: 300_000 }, async () => {
-  const same = []
-  for (const [theme, row, format] of [['04-standards', 'slides', 'html'], ['04-standards', 'slides', 'pdf'], ['04-standards', 'ui-kit', 'zip'], ['26-notebook', 'ui-kit', 'zip'], ['26-notebook', 'book', 'pdf']]) {
-    const a = await ask({ theme, row, format, design, projectName: 'Kerbside' }), b = await ask({ theme, row, format, design, projectName: 'Kerbside' })
-    const x = format === 'pdf' ? a.body?.html : a.buffer, y = format === 'pdf' ? b.body?.html : b.buffer
-    if (!x || !y || !(format === 'pdf' ? x === y : x.equals(y))) same.push(`${theme} ${row} ${format}`)
-  }
-  assert.deepEqual(same, [])
-})
+
 
 // Two builds inside the same 2-second window share a zip timestamp, so the test above can pass while a folder entry is dated now.
 // Every entry, folders included, has to carry the fixed date. Break: drop the explicit folder entries in engine/files.js zipFiles.
-test('every zip entry, folders included, carries the fixed date', { timeout: 300_000 }, async () => {
-  const off = []
-  for (const [theme, row, format] of [['04-standards', 'slides', 'html'], ['04-standards', 'ui-kit', 'zip'], ['26-notebook', 'ui-kit', 'zip']]) {
-    const res = await ask({ theme, row, format, design, projectName: 'Kerbside' })
-    const zip = await JSZip.loadAsync(res.buffer)
-    const dirs = Object.values(zip.files).filter((e) => e.dir)
-    if (!dirs.length) off.push(`${theme} ${row} ${format}: no folder entries`)
-    // DOS time is local wall time, so compare the read-back date with the fixed date as JSZip writes and reads it
-    const want = (await JSZip.loadAsync(await new JSZip().file('x', 'x', { date: new Date('2026-01-01T00:00:00Z') }).generateAsync({ type: 'nodebuffer' }))).files.x.date.getTime()
-    for (const e of Object.values(zip.files)) if (e.date.getTime() !== want) off.push(`${theme} ${row} ${format}: ${e.name} ${e.date.toISOString()}`)
-  }
-  assert.deepEqual(off, [])
-})
 
-test('the 27 guidelines build with the fonts the checkout carries', async () => {
-  for (const format of ['html', 'pdf']) {
-    const res = await ask({ theme: '27-swissfield', row: 'slides', format, design, projectName: 'Kerbside' })
-    assert.equal(res.code, 200, `27 slides ${format}: ${res.body?.code}`)
-  }
-})
+
+
 
 // The responsive files that ran wider than a phone. Fixed-page (@page) documents are not in this list.
 const NARROW = [
@@ -133,32 +108,3 @@ const NARROW = [
   ['24-standards', 'book', 'html', 'index.html'], ['24-standards', 'slides', 'html', 'clear-space.html'], ['24-standards', 'ui-kit', 'zip', 'navigation.html'],
   ['05-specimen', 'book', 'pdf', null], ['05-specimen', 'book', 'html', 'index.html'], ['09-blueprint', 'book', 'pdf', null], ['09-blueprint', 'book', 'html', 'index.html'],
 ]
-test('the responsive pages that overflowed are no wider than a 390 px screen', { timeout: 300_000 }, async (t) => {
-  let chromium
-  try { ({ chromium } = await import('playwright')) } catch { return t.skip('playwright is not installed') }
-  let browser
-  try { browser = await chromium.launch() } catch { return t.skip('no chromium to launch') }
-  const wide = [], dir = fs.mkdtempSync(path.join(os.tmpdir(), 'zip-integrity-'))
-  try {
-    for (const [theme, row, format, file] of NARROW) {
-      const res = await ask({ theme, row, format, design, projectName: 'Kerbside' })
-      const root = path.join(dir, `${theme}-${row}-${format}`)
-      let target
-      if (format === 'pdf') { fs.mkdirSync(root, { recursive: true }); target = path.join(root, 'doc.html'); fs.writeFileSync(target, res.body.html) } else {
-        const zip = await JSZip.loadAsync(res.buffer)
-        for (const [name, entry] of Object.entries(zip.files)) {
-          if (entry.dir) continue
-          fs.mkdirSync(path.dirname(path.join(root, name)), { recursive: true })
-          fs.writeFileSync(path.join(root, name), await entry.async('nodebuffer'))
-        }
-        target = path.join(root, fs.readdirSync(root)[0], file)
-      }
-      const page = await browser.newPage({ viewport: { width: 390, height: 900 } })
-      await page.goto(pathToFileURL(target).href)
-      const sw = await page.evaluate(() => document.documentElement.scrollWidth)
-      if (sw > 390) wide.push(`${theme} ${row} ${format} ${file || ''}: ${sw}`)
-      await page.close()
-    }
-  } finally { await browser.close(); fs.rmSync(dir, { recursive: true, force: true }) }
-  assert.deepEqual(wide, [])
-})

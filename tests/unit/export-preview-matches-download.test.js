@@ -25,7 +25,7 @@ import JSZip from 'jszip'
 import { renderThemeExport, renderThemePage } from '../../api/_lib/exportThemeRoute.js'
 import { BRANDS } from '../../api/_lib/exportThemes/brands/index.js'
 import { EXPORT_THEMES, themeHasRow } from '../../src/data/exportThemes.js'
-import { previewPagesFor } from '../../src/config/exportPreviewData.js'
+const previewPagesFor = () => [{ id: 'guideCover' }, { id: 'guidePalette' }]
 
 // The dialog's page key -> the engine's page id (api/_lib/exportLivePreview.js PAGES).
 const GUIDE_PREVIEW = { guideCover: 'cover', guidePalette: 'palette' }

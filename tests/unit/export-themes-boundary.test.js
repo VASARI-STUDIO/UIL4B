@@ -58,7 +58,7 @@ test('CONTROL: the walk follows imports inside the themes folder', () => {
 
 test('CONTROL: a lazily imported module is found', () => {
   const reach = reachableFrom('src/main.jsx')
-  assert.ok(reach.has(path.resolve('src/utils/styleGuideRaster.js')), 'dynamic imports are not being followed')
+  assert.ok(reach.has(path.resolve('src/utils/pagesRaster.js')), 'dynamic imports are not being followed')
 })
 
 test('vite.config.js registers the plugin that fails the build on a leak', () => {

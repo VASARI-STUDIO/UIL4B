@@ -75,7 +75,7 @@ test.describe('Type Scale · ladder, panel, sheet and default width', () => {
       // The note shows exactly when a step is past the cap.
       const capped = printed.some(n => n > PREVIEW_CAP)
       await expect(page.locator('.tsc-fit-note'), `${w}px: the cap note shows only when a step is capped`).toHaveCount(capped ? 1 : 0)
-      if (capped) await expect(page.locator('.tsc-fit-note')).toContainText('fitted between 8px and 96px')
+      if (capped) await expect(page.locator('.tsc-fit-note')).toContainText('Previews fit 8 to 96px')
     })
   }
 

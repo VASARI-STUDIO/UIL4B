@@ -13,13 +13,10 @@ const SOURCES = [
   'src/pages/PaletteBuilder.jsx',
   'src/locales/en.json',
   'src/locales/en-US.json',
-  'src/utils/appBundle.js',
   'src/utils/designTokens.js',
   'src/utils/exportBuilder.js',
   'src/utils/styleGuideExport.js',
-  'src/utils/styleGuideRaster.js',
   'src/utils/tailwindTheme.js',
-  'src/utils/uiKitExport.js',
 ]
 
 for (const file of SOURCES) {

@@ -17,9 +17,7 @@
 //     eleven rows, each with a colour swatch, opened by right-click or the Tints
 //     button.
 //
-// Not covered: long-press. useLongPress.js exists but no component uses it yet
-// (nothing in src/ imports it), so no phone path reaches it. Phones open a menu by
-// tapping its visible button, and that is what the phone journeys do.
+// Phones open a menu by tapping its visible button, which the phone journeys cover.
 //
 // Run: LANE=menus PLAYWRIGHT_PORT=4799 npx playwright test -c pw-lane.config.js tests/user-sim/v3-menus.spec.js
 //

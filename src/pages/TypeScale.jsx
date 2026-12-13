@@ -955,7 +955,7 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
         <p className="tsc-fit-note" role="status">
           {stackedView
             ? `Preview sizes are fitted between ${TYPE_PREVIEW_MIN_PX}px and ${TYPE_PREVIEW_MAX_PX}px to keep the preview readable. The code keeps the true values.`
-            : `Preview sizes are fitted between ${TYPE_PREVIEW_MIN_PX}px and ${TYPE_PREVIEW_MAX_PX}px to keep the preview usable. Labels and exports retain the exact scale.`}
+            : `Previews fit ${TYPE_PREVIEW_MIN_PX} to ${TYPE_PREVIEW_MAX_PX}px; labels and exports keep the exact scale.`}
         </p>
       )}
       {steps.map((s, i) => {

@@ -43,7 +43,7 @@ import { test, expect } from './base.js'
 import { go, watch, signIn, firebaseRequests } from './helpers.js'
 import { FREE_SAVE_LIMITS } from '../../src/config/plans.js'
 import { mockThemeApi, printedDoc } from './export-theme-mock.js'
-import { chooseFormat, exportPanel, categoryRadio, primaryButton } from './export-rows.js'
+import { chooseFormat, exportPanel, primaryButton } from './export-rows.js'
 // Export is dimmed until there is a design to export, so these load a palette the way a
 // shared link does (?c=) rather than the untouched starting board.
 const WORKED_BOARD = '/create/palette?c=1F4B8E,2E7BB8,3FA9A0'
@@ -175,7 +175,7 @@ test.describe('the export gate, driven', () => {
   async function openExportPanel(page) {
     await page.getByRole('button', { name: 'Export', exact: true }).click()
     await expect(exportPanel(page)).toBeVisible()
-    await chooseFormat(page, 'book')
+    await chooseFormat(page, 'guidelines', 'Foundry')
   }
 
   test('a free account is walled, by the wall that names this document', async ({ browser }) => {
@@ -187,12 +187,7 @@ test.describe('the export gate, driven', () => {
     await go(page, WORKED_BOARD)
     await openExportPanel(page)
 
-    await expect(
-      categoryRadio(page, 'Brand book').locator('.xd-pro'),
-      'the Brand book category must carry its Pro badge for a free account',
-    ).toBeVisible()
-    await expect(categoryRadio(page, 'Brand book'), 'and its name says Pro').toHaveAccessibleName('Brand book, A4 pages, Pro')
-    await expect(page.locator('.xd-stage-pro'), 'the preview is locked, and the book is a Pro file').toHaveText('Pro file')
+    await expect(page.locator('.xk-gate h2'), 'the Foundry kit is a Pro file for a free account').toHaveText('Foundry is part of Pro')
 
     const action = page.getByRole('button', { name: /Upgrade to Pro/i })
     await expect(action, 'the button must say what is about to happen').toBeVisible()
@@ -217,9 +212,8 @@ test.describe('the export gate, driven', () => {
     await go(page, WORKED_BOARD)
     await openExportPanel(page)
 
-    await expect(primaryButton(page), 'the plan has loaded and the button names the export').toHaveText('Export PDF')
-    await expect(page.locator('.xd-pro'), 'Pro sees no Pro badges').toHaveCount(0)
-    await expect(page.locator('.xd-stage-pro'), 'and no lock over the preview').toHaveCount(0)
+    await expect(page.locator('.xk-gate'), 'Pro sees no Pro gate on the Foundry kit').toHaveCount(0)
+    await expect(primaryButton(page), 'and the button exports, it does not offer Pro').not.toHaveText(/\bpro\b|upgrade|trial/i)
 
     // The book is built by the server (POST /api/ai?export=document); the preview
     // server has no /api, so the answer is stubbed with the real generator's
@@ -238,10 +232,9 @@ test.describe('the export gate, driven', () => {
     await expect(printedDoc(book).locator('#printed-doc')).toBeVisible()
     // The print window takes the PDF's file name as its title, so Save as PDF
     // offers the same name the file list shows.
-    await expect(book).toHaveTitle(/-book$/)
     expect(asked, 'the panel must ask the server once, with the account token and the format').toHaveLength(1)
     expect(asked[0].auth).toMatch(/^Bearer .+/)
-    expect(asked[0].body).toEqual(expect.objectContaining({ row: 'book', format: 'pdf' }))
+    expect(asked[0].body).toEqual(expect.objectContaining({ theme: '38-foundry' }))
     await context.close()
   })
 })
