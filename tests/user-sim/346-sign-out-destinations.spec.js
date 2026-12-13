@@ -41,7 +41,7 @@ const signedIn = (page) => page.evaluate(() => window.__UIL4B_TEST_AUTH__.signed
 
 async function openAccountMenu(page, size) {
   if (size.touch) {
-    await page.locator('.pnav-tab', { hasText: 'You' }).click()
+    await page.locator('nav.pnav-tabs').getByRole('button', { name: 'Menu', exact: true }).click() // no You tab: the account is in the Menu sheet
     const sheet = page.locator('#pnav-sheet-account')
     await expect(sheet).toBeVisible()
     return sheet
