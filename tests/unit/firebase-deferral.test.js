@@ -350,8 +350,6 @@ const OPENS_THE_GATE_ON_MOUNT = {
   'src/pages/AltTextGenerator.jsx': 1,
   'src/pages/BrandStarter.jsx': 1,
   'src/pages/Checkout.jsx': 1,
-  'src/pages/LoginPage.jsx': 1,
-  'src/components/auth/AuthForm.jsx': 1,
   // RequireAuth and RequireAdmin.
   'src/App.jsx': 2,
 }
@@ -371,4 +369,36 @@ test('AuthContext settles without Firebase only through the broker\'s own answer
   // The listener must still attach when the gate opens, or a session the hint
   // missed is never restored.
   assert.match(source, /whenAuthSdk\(\)\.then\(\(A\) => \{[\s\S]*?onAuthStateChanged\(A\.auth, onAuthUser\)/)
+})
+
+// Lane 106. The sign-in PAGE is the one place that no longer opens the gate on mount: it is the
+// page, nothing is mid-click, so its form waits for LCP, idle or a first touch (hinted visitors
+// open the gate at once through AuthContext). Every other AuthForm host still starts at once.
+// Reads source, so it proves the wiring is written; the running half is
+// tests/user-sim/106-auth-deferral.spec.js and 57-google-button-waits-for-auth-sdk.spec.js.
+test('LoginPage arms the gate on mount without opening it, and hands its form deferSdk', () => {
+  const source = read('src/pages/LoginPage.jsx')
+  assert.match(source, /useEffect\(\(\) => \{ whenFirebaseGate\(\) \}, \[\]\)/)
+  assert.doesNotMatch(source, /openFirebaseGate\(/, 'the sign-in page opens the gate itself, so the SDK loads before first paint settles')
+  assert.match(source, /<AuthForm deferSdk\b/)
+})
+
+test('AuthForm opens the gate on mount unless it was told to defer', () => {
+  const source = read('src/components/auth/AuthForm.jsx')
+  assert.match(source, /useEffect\(\(\) => \{ if \(!deferSdk\) openFirebaseGate\(\) \}, \[deferSdk\]\)/)
+  assert.match(source, /deferSdk = false/, 'deferral must be opt-in: popups and gates start the SDK at once')
+  assert.match(source, /if \(!sdkReady\) \{ loadAuthSdk\(\)/, 'a press before the SDK is in must start the load')
+})
+
+test('only the sign-in page passes deferSdk', () => {
+  const users = []
+  const walk = (dir) => {
+    for (const e of fs.readdirSync(path.join(ROOT, dir), { withFileTypes: true })) {
+      const rel = `${dir}/${e.name}`
+      if (e.isDirectory()) walk(rel)
+      else if (/\.jsx$/.test(e.name) && /<AuthForm[^>]*\bdeferSdk\b/.test(read(rel))) users.push(rel)
+    }
+  }
+  walk('src')
+  assert.deepEqual(users, ['src/pages/LoginPage.jsx'])
 })
