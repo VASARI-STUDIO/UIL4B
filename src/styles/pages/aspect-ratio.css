@@ -355,3 +355,15 @@
 @media (max-width: 420px) {
   .arc-page .arc-stat--lead { grid-column: 1 / -1; }
 }
+
+/* The stats strip wraps as flex so a short last row stretches to the frame
+   instead of leaving an empty cell. The grid above stays as the fallback. */
+.arc-page .arc-stats { display: flex; flex-wrap: wrap; }
+.arc-page .arc-stat { flex: 1 1 132px; min-width: 0; }
+.arc-page .arc-stat--lead { flex: 2 1 200px; }
+.arc-page .arc-stat-v { overflow-wrap: anywhere; }
+@media (max-width: 420px) {
+  .arc-page .arc-stat--lead { flex-basis: 100%; }
+}
+/* Unit labels beside the headline figures: 12px, not the 10px small default. */
+.arc-page .rc-dim small { font-size: 12px; }
