@@ -59,7 +59,7 @@ function FontPlate({ part }) {
 
 const HEXES_SHOWN = 6
 
-function Part({ part, face }) {
+function Part({ part, face, onOpen }) {
   let plate
   if (part.id === 'palette') plate = part.set ? <StopsPlate part={part} label="Palette" /> : <div className="db-plate l2"><p className="db-blank">{part.note}</p></div>
   else if (part.id === 'type-scale') plate = part.set ? <ScalePlate part={part} face={face} /> : <div className="db-plate l2"><p className="db-blank">{part.note}</p></div>
@@ -86,12 +86,12 @@ function Part({ part, face }) {
           </span>
         )}
       </p>
-      <Link className="db-open db-link" to={part.tool}><span className="t">{part.linkLabel}</span><GoArrow size={12} variant="t" /></Link>
+      <Link className="db-open db-link" to={part.tool} onClick={onOpen}><span className="t">{part.linkLabel}</span><GoArrow size={12} variant="t" /></Link>
     </div>
   )
 }
 
-export default function KitSheet({ kit, openHref, onPill }) {
+export default function KitSheet({ kit, openHref, onPill, onOpen }) {
   // Fonts the plates draw in are real families; ask for them once, then the plates restyle themselves.
   const fontsPart = kit.parts.find((p) => p.id === 'fonts')
   const family = fontsPart?.set ? fontsPart.heading : null
@@ -113,7 +113,7 @@ export default function KitSheet({ kit, openHref, onPill }) {
           {openHref && <Link className="db-ghost db-ring" to={openHref} aria-label={`Open project, ${kit.title}`}>Open project</Link>}
           {pill && (onPill
             ? <button type="button" className="db-go" onClick={onPill}>{pillBody}</button>
-            : <Link className={`db-go${pill.cls ? ` ${pill.cls}` : ''}`} to={pill.href} aria-label={`${pill.text}, ${kit.title}`}>{pillBody}</Link>)}
+            : <Link className={`db-go${pill.cls ? ` ${pill.cls}` : ''}`} to={pill.href} onClick={onOpen} aria-label={`${pill.text}, ${kit.title}`}>{pillBody}</Link>)}
         </div>
       </div>
       <p className="db-meta">
@@ -121,7 +121,7 @@ export default function KitSheet({ kit, openHref, onPill }) {
         {openHref && <Link className="db-opent" to={openHref} aria-label={`Open project, ${kit.title}`}>Open project</Link>}
       </p>
       <div className="db-kit">
-        {kit.parts.map((p) => <Part key={p.id} part={p} face={p.id === 'type-scale' && family ? family : null} />)}
+        {kit.parts.map((p) => <Part key={p.id} part={p} onOpen={onOpen} face={p.id === 'type-scale' && family ? family : null} />)}
       </div>
     </section>
   )

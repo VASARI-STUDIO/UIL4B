@@ -51,6 +51,8 @@ async function open(browser, { width = 1440, height = 900, touch = false, reduce
   const page = await ctx.newPage()
   watch(page, 'a visitor on the homepage')
   await go(page, '/')
+  // Lenis now starts at idle; before it does, html{scroll-behavior:smooth} makes window.scrollTo animate past the frames these tests wait.
+  await page.addStyleTag({ content: 'html{scroll-behavior:auto!important}' })
   // The section loads after the first screen; the rest of the page's sections too,
   // and the ones above it change its place when they arrive.
   await sectionsLoaded(page)

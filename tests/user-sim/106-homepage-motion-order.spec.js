@@ -108,6 +108,8 @@ for (const theme of ['light', 'dark']) {
 test('keyboard focus entering the footer lands on screen and on top', async ({ browser }) => {
   const { ctx, page } = await open(browser, { width: 1440, height: 900 })
   await go(page, '/')
+  // Lenis now starts at idle; until then the page's own smooth scroll-behavior is still animating a scroll after the 2 frames below.
+  await page.addStyleTag({ content: 'html{scroll-behavior:auto!important}' })
   await expect(page.locator('footer.sp-footer'), 'the footer has a curtain again').not.toHaveAttribute('data-curtain', /.*/)
   // Give focus to the last control in <main> without scrolling, then Tab on,
   // the way a keyboard user reaches the footer.

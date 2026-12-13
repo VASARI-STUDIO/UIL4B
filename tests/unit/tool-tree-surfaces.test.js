@@ -43,6 +43,8 @@ import {
   listedTools,
   NAV_SECTIONS,
   resolveTool,
+  isSoonPath,
+  soonRedirect,
 } from '../../src/data/toolTree.js'
 import { LEGACY_REDIRECTS } from '../../src/data/legacyRoutes.js'
 import { PAGE_TITLES } from '../../src/data/routeMetaMap.js'
@@ -324,11 +326,39 @@ test('Brand Starter is hidden from lists while its direct route stays live', asy
   assert.ok(prerenderRoutes().includes(route))
 })
 
+// The four unbuilt tools: in the tree, flagged hidden, listed nowhere, redirecting.
+const UNBUILT = ['/create/component-designer', '/create/box-shadow', '/create/ai-prompt', '/create/landing-prompts']
+
+test('unbuilt tools are hidden from every list and their old URLs still redirect', async () => {
+  const { TOOL_ENTRIES } = await import('../../src/data/toolIndex.js')
+  const { LIVE_TOOLS, SOON_TOOLS } = await import('../../src/data/helpStart.js')
+  const { advertisedRoutes } = await import('../../scripts/sync-sitemap.mjs')
+  const menu = NAV_SECTIONS.find((s) => s.id === 'create')
+  const menuRoutes = menu.columns.flat().flatMap((c) => c.tools).map((t) => t.route)
+  for (const route of UNBUILT) {
+    const { tool } = resolveTool(route)
+    assert.ok(tool, `${route} should still be in the tree`)
+    assert.equal(tool.hidden, true, `${route} is not flagged hidden`)
+    assert.ok(!createTools().some((t) => t.route === route), `${route} is in createTools()`)
+    assert.ok(!menuRoutes.includes(route), `${route} is in the Create menu`)
+    assert.ok(!TOOL_ENTRIES.some((t) => t.path === route), `${route} is in the search index`)
+    assert.ok(![...LIVE_TOOLS, ...SOON_TOOLS].some((t) => t.route === route), `${route} is counted on /help`)
+    assert.ok(!advertisedRoutes().includes(route), `${route} is in the sitemap`)
+    assert.ok(createTools({ includeHidden: true }).some((t) => t.route === route), `${route} dropped out of the tree`)
+    assert.ok(isSoonPath(route), `${route} is no longer treated as unbuilt`)
+    assert.ok(soonRedirect(route), `${route} has no redirect target`)
+    assert.ok(createRoutes().includes(route), `${route} lost its route`)
+  }
+})
+
 test('SiteMap lists visible tools through the shared data helper', () => {
   const group = CREATE_GROUPS.find((g) => g.id === 'ai')
   const tools = listedTools(group)
   assert.ok(tools.some((t) => t.id === 'alt-text'), 'live tools remain listed')
-  assert.ok(tools.some((t) => t.id === 'ai-prompt'), 'visible Soon tools remain listed')
+  for (const id of ['ai-prompt', 'landing-prompts']) {
+    assert.ok(!tools.some((t) => t.id === id), `${id} is unbuilt and must not be listed`)
+    assert.ok(group.tools.some((t) => t.id === id && t.hidden), `${id} should still be in the tree, flagged hidden`)
+  }
   assert.ok(!tools.some((t) => t.hidden), 'SiteMap must omit hidden tools')
   const source = stripComments(read('src/pages/SiteMap.jsx'))
   assert.match(source, /listedTools\(group\)/,

@@ -41,7 +41,7 @@ const SURFACES = [
     name: 'the expired reset link',
     land: async (page) => {
       await go(page, '/reset-password')
-      await expect(page.getByRole('button', { name: 'Reset your password' })).toBeVisible()
+      await expect(page.getByRole('button', { name: 'Email me a new link' })).toBeVisible()
     },
   },
   {

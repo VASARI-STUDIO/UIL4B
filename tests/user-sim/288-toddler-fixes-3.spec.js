@@ -31,7 +31,7 @@
 import { test, expect } from './base.js'
 import { go, goRaw, ready, signIn, watch } from './helpers.js'
 import { clickPaletteAction } from './palette-helpers.js'
-import { resolveTool, soonRedirect } from '../../src/data/toolTree.js'
+import { createTools, soonRedirect } from '../../src/data/toolTree.js'
 
 // ── 1. Suggest's upgrade button goes to /plans ───────────────────────────────
 
@@ -62,34 +62,30 @@ test.describe('Suggest variations: the Pro button', () => {
   }
 })
 
-// ── 2. A Soon redirect says where the visitor was headed ─────────────────────
+// ── 2. A redirect from an unbuilt tool is silent ─────────────────────────────
 
-test.describe('Soon tools: the redirect leaves a note', () => {
+test.describe('hidden unbuilt tools: the old link redirects and says nothing', () => {
   const pathOf = (page) => new URL(page.url()).pathname
 
   // One route of each kind: a Soon section (goes to the palette) and a Soon
   // tool in a live section (goes to its first live tool, Alt Text).
-  const CASES = [
-    { from: '/create/box-shadow', note: 'Box Shadow is coming soon. Here’s the Palette tool meanwhile.' },
-    { from: '/create/components', note: 'UI Component Builder is coming soon. Here’s the Palette tool meanwhile.' },
-    { from: '/create/ai-prompt', note: 'Image Prompt is coming soon. Here’s the Alt Text tool meanwhile.' },
-  ]
+  const CASES = ['/create/box-shadow', '/create/components', '/create/ai-prompt']
 
-  test('the notes are the tool names from the tool tree', () => {
-    for (const { from, note } of CASES) {
-      const to = soonRedirect(from)
-      expect(to, `${from} is a Soon route`).toBeTruthy()
-      expect(note).toBe(`${resolveTool(from).name} is coming soon. Here’s the ${resolveTool(to).name} tool meanwhile.`)
+  test('every case is a real redirect, so the silence below is not a missing route', () => {
+    for (const from of CASES) {
+      expect(soonRedirect(from), `${from} is a Soon route`).toBeTruthy()
+      expect(createTools().some((t) => t.route === from), `${from} is listed as a tool again`).toBe(false)
     }
   })
 
-  for (const { from, note } of CASES) {
-    test(`a Soon tool redirects and says so: ${from}`, async ({ page }) => {
-      watch(page, 'a visitor following an old link to an unfinished tool')
+  for (const from of CASES) {
+    test(`the old link redirects with no toast: ${from}`, async ({ page }) => {
+      watch(page, 'a visitor following an old link to a tool that is not built')
       await goRaw(page, from)
       await expect.poll(() => pathOf(page)).toBe(soonRedirect(from))
       await ready(page, soonRedirect(from))
-      await expect(page.locator('.toast.show')).toContainText(note)
+      await expect(page.locator('.toast.show'), 'the redirect must not announce coming soon').toHaveCount(0)
+      await expect(page.getByText(/coming soon/i)).toHaveCount(0)
     })
   }
 

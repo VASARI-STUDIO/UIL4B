@@ -382,7 +382,22 @@ test.describe('/plans says what it claims', () => {
     await expectRendered(page)
     const main = page.locator('.pricing main')
     await expect(main).toContainText(/palettes?/i)
-    // The AI Image Prompt Generator is a live tool, so only a library claim counts.
+    // The Image Prompt tool is hidden (not built), so only a library claim counts.
     expect(await main.textContent(), '/plans names prompts while the library is admin-only').not.toMatch(/prompt librar|\bprompts\b/i)
+  })
+
+  // MUTATION: put "the photo scan in the AI Image Prompt Generator" back into the privacy answer in Pricing.jsx.
+  test('the privacy answer names the AI features that send content, and no unbuilt tool', async ({ page }) => {
+    watch(page, PERSONA)
+    await stubPrices(page)
+    await go(page, '/plans')
+    await expectRendered(page)
+    const faq = page.locator('section[aria-labelledby="pl-faq-h"]')
+    for (const q of await faq.getByRole('button').all()) await q.click()
+    const text = await faq.innerText()
+    expect(text, 'the privacy answer names the Alt Text Generator').toMatch(/Alt Text Generator sends your image/)
+    expect(text, 'the privacy answer names Brand Starter').toMatch(/Brand Starter sends the brief you type/)
+    expect(text, 'both disclosures end on the AI provider').toMatch(/to an AI provider/)
+    expect(text, 'the FAQ names a tool that is not built').not.toMatch(/Image Prompt|Prompt Generator|prompt writing/i)
   })
 })
