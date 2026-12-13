@@ -52,9 +52,7 @@ import CommunitySubmitDialog from '../components/tool/CommunitySubmitDialog'
 import useCommunitySubmitGate from '../hooks/useCommunitySubmitGate'
 import { buildGradientPayload } from '../utils/gradientSubmissions'
 import { buildQueueRecord } from '../utils/communityQueue'
-import { trackExampleLoad } from '../components/palette/examples/loading'
-// Loaded when a submission is sent, so the Firebase SDK stays out of the first load. A failed chunk is counted like an example chunk so it reaches the submit catch, not main.jsx's stale-deploy reload.
-const loadCommunityQueue = () => trackExampleLoad(() => import('../utils/communityQueueApi'))
+import { loadCommunityQueue } from '../utils/loadCommunityQueue'
 import { isPostLimit } from '../utils/communityLimits'
 import { getOwnerHandle } from '../utils/constants'
 import { stashPendingSave, clearPendingSave, takePendingSave } from '../utils/pendingSave'
