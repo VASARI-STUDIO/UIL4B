@@ -406,7 +406,7 @@ for (const size of SIZES) {
       // carries the offline gate itself. The phone sheet still offers Log in and Create a free account.
       let rows
       if (size.touch) {
-        await page.locator('.pnav-mobile').click()
+        await page.locator('.pnav-mobile').click({ timeout: 3000 })
         const scope = page.locator('.pnav-sheet')
         await expect(scope).toBeVisible()
         rows = [scope.locator('.pnav-sheet-login'), scope.locator('.pnav-sheet-signup')]
