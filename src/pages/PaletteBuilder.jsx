@@ -1,6 +1,7 @@
 import { Suspense, useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { backDestination } from '../utils/navOrigin'
 import { useExport } from '../contexts/ExportContext'
 import SnapSlider from '../components/SnapSlider'
 // `lazy` in this file is lazyRoute, not React's: if the dialog's file failed to
@@ -3408,7 +3409,10 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
     {
       id: 'back', priority: 2,
       render: () => <ToolBack />,
-      menu: { label: 'Back to all tools', icon: 'arrow-left', onSelect: () => navigate('/tools') },
+      menu: (() => {
+        const dest = backDestination(location.pathname)
+        return { label: dest.label, icon: 'arrow-left', onSelect: () => navigate(dest.to, { state: dest.state }) }
+      })(),
     },
     { id: 'seed', priority: 4, render: () => seedChip, menu: () => <div className="plb-menu-seed">{seedChip}</div> },
     ...(FROM_IMAGE_LIVE ? [{

@@ -85,6 +85,18 @@ export function backTarget(origin) {
   return { to: o.path + o.search + o.hash, label: `Back to ${o.label}`, name: o.label, scrollY: o.scrollY }
 }
 
+// The link state a Back control passes: the page it returns to restores its place
+// from it (`navBack` is set even when the scroll was at the top).
+export const backState = (target) => ({ navBack: true, ...(target?.scrollY ? { navRestore: target.scrollY } : {}) })
+
+// Where a tool's Back goes for the tool at `pathname`: the recorded origin, else /tools.
+export function backDestination(pathname, storage) {
+  const t = backTarget(readOrigin(pathname, storage))
+  return t
+    ? { to: t.to, label: t.label, state: backState(t) }
+    : { to: '/tools', label: 'Back to all tools', state: undefined }
+}
+
 // The scroll a page saved for a router location key, so Back can put it back.
 const scrolls = new Map()
 export const saveScroll = (key, y) => { scrolls.set(key, Math.max(0, Math.round(y) || 0)); if (scrolls.size > 60) scrolls.delete(scrolls.keys().next().value) }

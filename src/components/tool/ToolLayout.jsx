@@ -32,7 +32,7 @@ import { createPortal } from 'react-dom'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import usePopover from '../../hooks/usePopover'
 import useSlideIndicator from '../../hooks/useSlideIndicator'
-import { backTarget, readOrigin } from '../../utils/navOrigin'
+import { backState, backTarget, readOrigin } from '../../utils/navOrigin'
 import { requestFeedbackDialog } from '../../utils/errorReport'
 import { lockScroll } from '../../utils/scrollLock'
 import { snapToTarget, stepFromKey } from '../../utils/sliderKeys'
@@ -519,7 +519,7 @@ export function ToolBack({ to, label = 'Back to all tools', history = false, tex
   return (
     <Link
       to={dest}
-      state={origin && origin.scrollY ? { navRestore: origin.scrollY } : undefined}
+      state={origin ? backState(origin) : undefined}
       className={text ? 'tl-btn tl-btn--quiet tl-btn--back' : 'tl-btn tl-btn--square'}
       aria-label={name}
       title={hint || name}
