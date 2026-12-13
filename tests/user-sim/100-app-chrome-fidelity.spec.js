@@ -100,7 +100,7 @@ test.describe('the mega menus', () => {
       }).map((el) => el.className))
       expect(boxes, `${name}: a panel inside the panel`).toEqual([])
       await expect(menu.locator('.mx-note')).toHaveText(expectFoot[name])
-      await expect(menu.locator('.mx-foot [data-pnav-menuitem]').first()).toHaveText(name === 'Learn' ? 'See all guides' : `View all ${name.toLowerCase()} tools`)
+      await expect(menu.locator('.mx-foot [data-pnav-menuitem]').first()).toHaveText(name === 'Learn' ? 'See all guides' : name === 'Create' ? 'View all tools' : `View all ${name.toLowerCase()} tools`)
       await expect(menu.locator('.pnav-tool-desc, .mx-row small:not(.mx-tag)')).toHaveCount(0)
       await page.keyboard.press('Escape')
     }
