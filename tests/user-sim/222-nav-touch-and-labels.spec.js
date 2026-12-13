@@ -88,10 +88,14 @@ test.describe('hover styles', () => {
     expect(await canHover(page), 'POSITIVE CONTROL: this context can hover').toBe(false)
     const link = page.locator('.pnav-dest-link', { hasText: 'Tools' })
     await expect(link).toBeVisible()
+    // The group fades its colour in on load; read "at rest" only once that has finished,
+    // or the baseline is a frame from the middle of the fade (flaked 1 run in 6).
+    const settled = () => link.evaluate((el) => el.closest('.pnav-dest').getAnimations().filter((a) => a.playState === 'running').length)
+    await expect.poll(settled, { message: 'the nav colour fade never finished' }).toBe(0)
     const rest = await look(link)
     const { x, y } = await centre(link)
     await page.mouse.move(x, y)
-    await page.waitForTimeout(300)
+    await expect.poll(settled).toBe(0)
     expect(await link.evaluate((el) => el.matches(':hover')), 'the pointer is not over the link, so this proves nothing').toBe(true)
     expect(await look(link), 'a hover latched the hover look').toEqual(rest)
     await ctx.close()
