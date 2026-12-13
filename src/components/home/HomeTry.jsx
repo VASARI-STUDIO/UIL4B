@@ -9,6 +9,7 @@ import PaletteTool from './try/PaletteTool'
 import IconTool from './try/IconTool'
 import FontTool from './try/FontTool'
 import ConverterTool from './try/ConverterTool'
+import HomeToolIndex from './HomeToolIndex'
 import '../../styles/pages/home-try.css'
 
 // TRY THE TOOLS. Four tools, each in a fixed 600px frame, so nothing shifts as
@@ -329,7 +330,7 @@ export default function HomeTry() {
             ))}
           </div>
         </div>
-
+        <HomeToolIndex exclude={TOOLS.map((t) => t.id)} />
       </div>
     </div>
   )
