@@ -63,7 +63,9 @@ import SaveShareMenu from '../components/tool/SaveShareMenu'
 import { stashPendingSave, clearPendingSave, takePendingSave } from '../utils/pendingSave'
 import { appendCommunitySubmission } from '../utils/communitySubmissions'
 import { buildQueueRecord } from '../utils/communityQueue'
-import { publishToQueue } from '../utils/communityQueueApi'
+// Loaded when a submission is sent: communityQueueApi imports the Firebase app, and a static
+// import here put the SDK in the palette's first load for every visitor.
+const loadCommunityQueue = () => import('../utils/communityQueueApi')
 import { isPostLimit } from '../utils/communityLimits'
 import { COMMUNITY_SUBMIT_REASONS, consumeSubmitIntent, hasSubmitIntent, resetSubmitIntent, setSubmitIntent } from '../utils/submitIntent'
 import { boardDraftAge, consumeBoardDraft, readBoardDraft, resetGradientDraft, resetTintDraft, setGradientDraft, setTintDraft } from '../utils/colorHandoff'
@@ -3176,6 +3178,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
       return
     }
     try {
+      const { publishToQueue } = await loadCommunityQueue()
       await publishToQueue({ ...queued, localId })
       toast?.('Submitted to the community. Thanks!')
     } catch (err) {
