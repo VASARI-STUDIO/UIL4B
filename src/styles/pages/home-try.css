@@ -70,7 +70,7 @@
 .ht-left { display: contents; }
 .ht-it { display: contents; }
 .ht-names {
-  position: sticky; top: 0; z-index: 2;
+  position: sticky; top: var(--chrome-h, 64px); z-index: 2;
   display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
   height: 44px; max-width: 688px; margin-bottom: 32px;
   background: #060607; border-bottom: 1px solid var(--hair);
