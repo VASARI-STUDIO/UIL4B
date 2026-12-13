@@ -1,6 +1,5 @@
 // /plans chrome that sits over or beside the page content:
-//   · the comparison's sticky head follows the marketing nav (top 0 while the nav
-//     is slid away, flush under it while it shows)
+//   · the comparison's sticky head sits flush under the header, which never hides (D10)
 //   · the quietest text on the light theme reads at 4.5:1 or better
 //   · the docked bar stays on screen from the Retry press until the price lands
 //   · the headline states no price, so it stays true on any currency, and fits the screen
@@ -25,28 +24,24 @@ const lightPage = async (browser, options = {}) => {
   return { context, page: await context.newPage() }
 }
 
-test('the comparison head sits at the very top while the nav is away and flush under it while it shows', async ({ page }) => {
+test('the comparison head sits flush under the header, going down and coming back up', async ({ page }) => {
   watch(page, 'someone reading the comparison table on a desktop')
   await page.setViewportSize({ width: 1440, height: 900 })
   await stubLive(page)
   await go(page, '/plans')
-  const nav = page.locator('.spnav')
+  const nav = page.locator('nav.pnav')
   const head = page.locator('.pl-t thead th').first()
   const headTop = async () => Math.round((await head.boundingBox()).y)
   const navBottom = async () => Math.round((await nav.boundingBox()).y + (await nav.boundingBox()).height)
   const tableTop = await page.locator('.pl-t').evaluate((el) => el.getBoundingClientRect().top + window.scrollY)
 
-  await expect(nav).toHaveAttribute('data-nav-hidden', '0')
-  await page.evaluate((y) => window.scrollTo(0, y), tableTop + 600)
-  await expect(nav).toHaveAttribute('data-nav-hidden', '1')
-  await expect.poll(headTop, { message: 'the head left a gap under a nav that has slid away' }).toBe(0)
-
-  await page.evaluate((y) => window.scrollTo(0, y), tableTop + 500)
-  await expect(nav).toHaveAttribute('data-nav-hidden', '0')
-  const navH = await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--spnav-h')))
-  expect(navH, '--spnav-h is the nav bar height').toBeGreaterThan(40)
-  await expect.poll(headTop, { message: 'the head is not flush under the nav' }).toBe(Math.round(navH) + 1)
-  expect(Math.abs((await headTop()) - (await navBottom())), 'the head is more than the nav rule away from the nav').toBeLessThanOrEqual(1)
+  expect(await navBottom(), 'the header band is --nav-h').toBe(64)
+  // The header never hides, so the sticky head has one resting place: under it.
+  for (const y of [tableTop + 600, tableTop + 500, tableTop + 650]) {
+    await page.evaluate((to) => window.scrollTo(0, to), y)
+    await expect.poll(async () => Math.abs((await headTop()) - (await navBottom())), { message: `the head is not flush under the header at scroll ${y}` }).toBeLessThanOrEqual(1)
+    expect(await navBottom(), 'the header moved').toBe(64)
+  }
 })
 
 for (const [width, height] of [[1440, 900], [390, 844]]) {

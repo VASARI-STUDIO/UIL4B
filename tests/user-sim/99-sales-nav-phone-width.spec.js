@@ -1,4 +1,4 @@
-// On phones the sales pages' bar spans the viewport edge to edge, with no horizontal scroll: the logo starts 20px in and the last button ends 12px from the right edge, and its controls keep 44px targets on a touch screen. Both themes, at 360, 390 and 430, on /, /plans and /mobile.
+// On phones the sales pages' header (PillNav, the same bar as every page) spans the viewport edge to edge with no horizontal scroll: the logo and the last control sit inside matching gutters, and the controls keep 44px targets on a touch screen. Both themes, at 360, 390 and 430, on /home, /plans and /mobile.
 import { test, expect } from './base.js'
 import { go, watch } from './helpers.js'
 
@@ -9,28 +9,29 @@ for (const theme of ['light', 'dark']) {
       await context.addInitScript((t) => { try { localStorage.setItem('vs-t', t) } catch { /* private mode */ } }, theme)
       const page = await context.newPage()
       watch(page, `a phone visitor on the sales pages (${width}px, ${theme})`)
-      for (const route of ['/', '/plans', '/mobile']) {
+      for (const route of ['/home', '/plans', '/mobile']) {
         await go(page, route)
-        const bar = page.locator('.spnav-bar')
+        const bar = page.locator('nav.pnav')
         await expect(bar).toBeVisible()
         const m = await page.evaluate(() => {
-          const r = document.querySelector('.spnav-bar').getBoundingClientRect()
-          const targets = [...document.querySelectorAll('.spnav-bar .spnav-icon, .spnav-bar .spnav-mark')]
-            .filter((el) => el.getBoundingClientRect().width > 0)
-            .map((el) => {
-              const b = el.getBoundingClientRect()
-              const after = getComputedStyle(el, '::after')
-              const hitW = after.content !== 'none' ? Math.max(b.width, parseFloat(after.width) || 0) : b.width
-              const hitH = after.content !== 'none' ? Math.max(b.height, parseFloat(after.height) || 0) : b.height
-              return { cls: el.className, hitW, hitH }
-            })
-          const mark = document.querySelector('.spnav-mark').getBoundingClientRect()
-          const last = document.querySelector('.spnav-burger').getBoundingClientRect()
-          return { left: r.left, right: window.innerWidth - r.right, markGutter: mark.left, burgerGutter: window.innerWidth - last.right, overflow: document.documentElement.scrollWidth - window.innerWidth, targets }
+          const r = document.querySelector('nav.pnav').getBoundingClientRect()
+          const hit = (el) => {
+            const b = el.getBoundingClientRect()
+            const after = getComputedStyle(el, '::after')
+            const w = after.content !== 'none' ? Math.max(b.width, parseFloat(after.width) || 0) : b.width
+            const h = after.content !== 'none' ? Math.max(b.height, parseFloat(after.height) || 0) : b.height
+            return { cls: String(el.className), hitW: w, hitH: h }
+          }
+          const targets = [...document.querySelectorAll('nav.pnav .pnav-find, nav.pnav .pnav-mobile')]
+            .filter((el) => el.getBoundingClientRect().width > 0).map(hit)
+          const mark = document.querySelector('nav.pnav .pnav-logo').getBoundingClientRect()
+          const last = document.querySelector('nav.pnav .pnav-mobile').getBoundingClientRect()
+          return { left: r.left, right: window.innerWidth - r.right, markGutter: mark.left, lastGutter: window.innerWidth - last.right, overflow: document.documentElement.scrollWidth - window.innerWidth, targets }
         })
         expect([Math.round(m.left), Math.round(m.right)], `${route}: the bar spans the viewport`).toEqual([0, 0])
-        expect(Math.round(m.markGutter), `${route}: the logo's left gutter`).toBe(20)
-        expect(Math.round(m.burgerGutter), `${route}: the menu button's right gutter`).toBe(12)
+        expect(m.markGutter, `${route}: the logo's left gutter`).toBeGreaterThanOrEqual(12)
+        expect(m.lastGutter, `${route}: the menu button's right gutter`).toBeGreaterThanOrEqual(12)
+        expect(Math.abs(m.markGutter - m.lastGutter), `${route}: the gutters do not match`).toBeLessThanOrEqual(4)
         expect(m.overflow, `${route}: horizontal scroll`).toBeLessThanOrEqual(0)
         expect(m.targets.length, `${route}: no nav controls measured`).toBeGreaterThan(1)
         for (const t of m.targets) {

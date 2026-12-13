@@ -53,7 +53,7 @@ const footerGeometry = (page) => page.evaluate(() => {
     const hit = document.elementFromPoint(x, y)
     return hit?.closest('.sp-footer') ? 'footer' : hit?.closest('main') ? 'main' : hit?.tagName || 'nothing'
   }
-  const bar = document.querySelector('.spnav-bar')?.getBoundingClientRect()
+  const bar = document.querySelector('nav.pnav')?.getBoundingClientRect()
   return { navBottom: bar ? Math.max(0, Math.round(bar.bottom)) : 0, top: Math.round(r.top), bottom: Math.round(r.bottom), atTop: at(r.top + 4), atBottom: at(window.innerHeight - 4) }
 })
 
