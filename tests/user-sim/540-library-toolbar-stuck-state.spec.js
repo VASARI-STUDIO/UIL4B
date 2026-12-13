@@ -50,3 +50,29 @@ test.describe('Palette Library toolbar', () => {
     expect((await read(page)).corners).toEqual(['0px', '0px', '16px', '16px'])
   })
 })
+
+test.describe('Emoji Library toolbar', () => {
+  test('at rest it is flush under the masthead with 0 / 0 / 16 / 16 corners', async ({ page }) => {
+    watch(page)
+    await go(page, '/create/emoji')
+    await expect(page.locator('.lbry-toolbar')).toBeVisible()
+    const flush = await page.evaluate(() => {
+      const bar = document.querySelector('.lbry-toolbar').getBoundingClientRect()
+      const hero = document.querySelector('.dgh-hero').getBoundingClientRect()
+      return Math.abs(hero.bottom - bar.top)
+    })
+    expect(flush, 'the toolbar starts where the masthead ends').toBeLessThanOrEqual(1)
+    const r = await read(page)
+    expect(r.stuck).not.toBe('true')
+    expect(r.corners).toEqual(['0px', '0px', '16px', '16px'])
+  })
+
+  test('scrolled 800px it is stuck with 16px on every corner', async ({ page }) => {
+    watch(page)
+    await go(page, '/create/emoji')
+    await expect(page.locator('.lbry-toolbar')).toBeVisible()
+    await page.evaluate(() => window.scrollTo(0, 800))
+    await expect(page.locator('.lbry-toolbar')).toHaveAttribute('data-stuck', 'true')
+    expect((await read(page)).corners).toEqual(['16px', '16px', '16px', '16px'])
+  })
+})
