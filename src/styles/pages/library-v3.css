@@ -429,8 +429,11 @@
   .lib-surface.lib-v3[class] .geg{margin-bottom:calc(64px + env(safe-area-inset-bottom,0px))}
   .lib-surface.lib-v3[class] .gcta{padding-bottom:calc(64px + env(safe-area-inset-bottom,0px))}
 }
-/* BT4: five chips that cannot share one row scroll as one row (the quick rail supplies the fade) instead of wrapping to a second. */
+/* BT4: five chips that cannot share one row scroll as one row instead of wrapping to a second. The Buttons page had switched the
+   rail's scrolling off, so it scrolls again here, and the rail's own edge fade is widened so a cut chip reads as "more this way". */
 @media(max-width:359px){
+  .lib-surface.lib-v3[class] .blib-toolbar .lbry-toolbar-quick,
+  .lib-surface.lib-v3[class] .lbry-toolbar-quick.rail-overflow{--rail-fade:56px;overflow-x:auto}
   .lib-surface.lib-v3[class] .blib-toolbar .lbry-toolbar-quick>.lbry-filters{width:max-content;max-width:none}
   .lib-surface.lib-v3[class] .blib-toolbar .lbry-filters .lbry-filter{flex:0 0 auto;padding:0 12px}
 }
