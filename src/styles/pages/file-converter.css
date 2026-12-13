@@ -550,7 +550,7 @@
 .fc .fc-drop-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; max-width: 44ch; }
 .fc .fc-chip {
   padding: 2px 8px;
-  font-size: 11.5px;
+  font-size: 12px;
   line-height: 1.5;
   color: var(--tl-dim);
   border: 1px solid var(--tl-line);
