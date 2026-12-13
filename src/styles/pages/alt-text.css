@@ -37,8 +37,8 @@
 @media (pointer: coarse), (max-width: 767px) {
   /* Padding, not a pseudo-element, so the link's own box is 44px tall; the
      negative margin hands the space back so the caption does not grow. */
-  .alt-page .ai-image-consent a { white-space: nowrap; padding-block: 14px; margin-block: -14px; }
-  .alt-page .ai-image-consent a:focus-visible { outline: 2px solid var(--focus-ink, currentColor); outline-offset: -2px; border-radius: var(--radius-xs); }
+  .alt-page .ai-image-consent a { white-space: nowrap; padding-block: 14px; margin-block: -14px; border-radius: var(--radius-xs); }
+  .alt-page .ai-image-consent a:focus-visible { outline: 2px solid var(--focus-ink, currentColor); outline-offset: -2px; }
 }
 
 /* ── Drop zone ────────────────────────────────────────────────────────────── */
