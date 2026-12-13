@@ -27,6 +27,21 @@ const matches = (tool, q) => {
   return q.toLowerCase().split(/\s+/).filter(Boolean).every((w) => hay.includes(w))
 }
 
+// The part of the window a visitor can see: below the fixed header (--chrome-h) and, on a phone with
+// the tab bar, above it (--dock-clear). Both are calc() custom properties, so measure them on a probe.
+function visibleBand() {
+  const probe = (v) => {
+    const el = document.createElement('div')
+    el.style.cssText = `position:absolute;visibility:hidden;pointer-events:none;height:var(${v}, 0px)`
+    document.body.appendChild(el)
+    const h = el.offsetHeight
+    el.remove()
+    return h
+  }
+  const dock = document.documentElement.classList.contains('has-tabbar') ? probe('--dock-clear') : 0
+  return { top: probe('--chrome-h'), bottom: window.innerHeight - dock }
+}
+
 function readReturn(search) {
   try {
     const saved = JSON.parse(sessionStorage.getItem(RETURN_KEY) || 'null')
@@ -67,7 +82,7 @@ export default function ToolsMap() {
 
   // Back from a tool: bring the opened row to the middle of the view and focus it. The app resets
   // scroll to the top in its own effect after this one runs, so a single scroll can be undone. Check
-  // every frame for up to 500ms and scroll again whenever the row is off centre; stop at once if the
+  // every frame for up to 500ms and scroll again whenever the row is off the centre of the visible band; stop at once if the
   // visitor scrolls, presses a key or touches the page.
   const restored = useRef(false)
   useEffect(() => {
@@ -82,8 +97,10 @@ export default function ToolsMap() {
     const tick = () => {
       row = row?.isConnected ? row : document.querySelector(`[data-tool-row="${id}"]`)
       if (row) {
+        const { top, bottom } = visibleBand()
         const r = row.getBoundingClientRect()
-        if (Math.abs(r.top + r.height / 2 - window.innerHeight / 2) > 24) row.scrollIntoView({ block: 'center', behavior: 'instant' })
+        const off = r.top + r.height / 2 - (top + bottom) / 2
+        if (Math.abs(off) > 2) window.scrollBy({ top: off, behavior: 'instant' })
       }
       if (performance.now() - started < 500) { raf = requestAnimationFrame(tick); return }
       row?.focus({ preventScroll: true })
