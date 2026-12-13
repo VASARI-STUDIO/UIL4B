@@ -6,7 +6,7 @@
 // module the page imports, so a page that stopped deriving it goes red.
 import { test, expect } from './base.js'
 import { expectRendered, go, signIn, watch } from './helpers.js'
-import { HELP_JOBS } from '../../src/data/helpStart.js'
+import { HELP_JOBS, SOON_TOOLS } from '../../src/data/helpStart.js'
 import { AI_LIMITS, FREE_SAVE_LIMITS } from '../../src/config/plans.js'
 import { freeFormats } from '../../src/config/exportFormats.js'
 import { DEFAULT_DESIGN, tintConfigFor } from '../../src/data/designDefaults.js'
@@ -229,6 +229,15 @@ test.describe('Help router: the admin-only job', () => {
     await go(page, '/learn/help')
     await expectRendered(page, '/learn/help')
     const soon = HELP_JOBS.find((j) => j.id === 'soon')
+    // The "what isn't built yet" job only exists while a visible tool is unbuilt.
+    // Every unbuilt tool is hidden now, so even an admin gets no row; the other jobs stay.
+    if (SOON_TOOLS.length === 0) {
+      await expect(row(page, soon), 'an empty "not built yet" job is shown').toHaveCount(0)
+      await expect(page.locator('.hlp-hint')).not.toContainText('still being built')
+      await expect(page.locator('.hlr-count i.is-soon')).toHaveCount(0)
+      await expect(row(page, HELP_JOBS.find((j) => j.id === 'report'))).toHaveCount(1)
+      return
+    }
     await expect(row(page, soon)).toHaveCount(1)
     await openJob(page, soon)
     await expect(panelOf(page, soon)).toContainText('Soon badge')

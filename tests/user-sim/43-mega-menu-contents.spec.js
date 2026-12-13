@@ -20,6 +20,7 @@ import { watch, go, signIn } from './helpers.js'
 import { inkFor } from '../../src/utils/styleGuideExport.js'
 import { contrastRatio } from '../../src/utils/colors.js'
 import { LEARN_ARTICLES, readingMinutes } from '../../src/data/learnIndex.js'
+import { createTools } from '../../src/data/toolTree.js'
 
 // ── DRIVEN FROM AN APP ROUTE, NOT FROM '/' ───────────────────
 //
@@ -399,7 +400,10 @@ test.describe('the mega menu shows real contents and keeps its keyboard contract
     // Unfinished rows are an admin-only sight (128-soon-pages-hidden.spec.js).
     await signIn(page, { admin: true })
     await go(page, MENU_ROUTE)
-    await openWithPointer(page, 'Create')
+    // Create lists no Soon tool while its unbuilt ones are hidden (toolTree `hidden: true`), so the Soon row
+    // under test lives in Discover (Collections). Asserted, so this cannot quietly go vacuous.
+    expect(createTools().filter((t) => t.soon), 'Create lists no Soon tool while the unbuilt ones are hidden').toHaveLength(0)
+    await openWithPointer(page, 'Discover')
 
     const soonRow = page.locator('#pnav-mega .mx-row[data-soon]').first()
     await expect(soonRow.locator('.mx-tag')).toHaveCount(1)
@@ -534,7 +538,10 @@ test.describe('the mega menu shows real contents and keeps its keyboard contract
     for (const name of ['Create', 'Discover']) {
       await openWithPointer(page, name)
       const soon = page.locator('#pnav-mega .mx-row[data-soon]')
-      expect(await soon.count(), `${name} has Soon rows to check`).toBeGreaterThan(0)
+      // Create's unbuilt tools are hidden from the menu, so it shows exactly as many Soon rows as the data lists
+      // (none today); Discover still has its Collections row, so it must show at least one.
+      if (name === 'Create') expect(await soon.count(), 'Create Soon rows match the listed Soon tools').toBe(createTools().filter((t) => t.soon).length)
+      else expect(await soon.count(), `${name} has Soon rows to check`).toBeGreaterThan(0)
       // A sentence about an unbuilt tool is a claim about something that does not exist: the stage says
       // "Coming soon" and draws nothing, for every Soon row.
       for (const row of await soon.all()) {
