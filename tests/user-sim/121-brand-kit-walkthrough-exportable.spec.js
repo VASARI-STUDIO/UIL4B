@@ -28,7 +28,7 @@ async function walk(page) {
   })
   await go(page, '/create/palette')
   if (!(await rail(page).count())) {
-    await page.getByRole('button', { name: 'Create', exact: true }).click()
+    await page.getByRole('button', { name: 'Tools menu', exact: true }).click()
     await page.locator('#pnav-mega .mx-foot button').click()
   }
   await expect(rail(page)).toBeVisible()

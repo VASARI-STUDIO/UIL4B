@@ -77,7 +77,7 @@ const MENU_ROUTE = '/discover'
  * pressed and the CTA is waited for rather than assumed present.
  */
 async function pressBrandKit(page) {
-  await page.getByRole('button', { name: 'Create', exact: true }).click()
+  await page.getByRole('button', { name: 'Tools menu', exact: true }).click()
   const cta = page.locator('#pnav-mega .mx-foot button')
   await expect(cta).toBeVisible()
   const label = (await cta.textContent()).trim()
@@ -229,7 +229,7 @@ test.describe('Brand kit walkthrough', () => {
     await expect(guide).not.toHaveAttribute('inert', '')
 
     // The Create mega menu in the header.
-    await page.getByRole('button', { name: 'Create', exact: true }).click()
+    await page.getByRole('button', { name: 'Tools menu', exact: true }).click()
     const menu = page.locator('.pnav-menu')
     await expect(menu.first()).toBeVisible()
     await expect(guide).toBeHidden()

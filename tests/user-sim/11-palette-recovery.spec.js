@@ -168,8 +168,8 @@ test.describe('Palette Builder recovery and tool continuity', () => {
       expect(Math.abs(box.left), `${name} starts at the edge`).toBeLessThanOrEqual(1)
       expect(Math.abs(box.right), `${name} ends at the edge`).toBeLessThanOrEqual(1)
     }
-    // The header sits on the shell's 24px gutter from tablet up.
-    expect(geometry.navInset).toBe(24)
+    // The header's gutter is 32px from 1100px up (24px from tablet).
+    expect(geometry.navInset).toBe(32)
   })
 
   test('temperature stays under the pointer for the entire first drag', async ({ page }) => {

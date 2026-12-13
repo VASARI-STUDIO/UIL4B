@@ -65,7 +65,7 @@ test.describe('Improving your value proposition', () => {
   test('is a row in the Learn menu', async ({ page }) => {
     watch(page, 'reader opening the Learn menu')
     await go(page, '/discover')
-    await page.getByRole('button', { name: 'Learn', exact: true }).click()
+    await page.getByRole('button', { name: 'Learn menu', exact: true }).click()
     await expect(page.getByRole('region', { name: 'Learn menu' })).toBeVisible()
     const row = page.locator(`#pnav-mega a.mx-row[href="${ROUTE}"]`)
     await expect(row).toBeVisible()
