@@ -30,8 +30,8 @@ test.describe('/tools shell', () => {
   test('the Tools link goes to /tools and is current only there', async ({ page }) => {
     watch(page, 'a visitor following the Tools link')
     await go(page, '/')
-    // On the sales page the link jumps to its Try the tools section and names no screen.
-    await expect(page.locator('.spnav-quiet-link', { hasText: 'Tools' })).toHaveAttribute('href', '#try')
+    // One word, one place: on the sales page too the link goes to /tools, and the sales page marks no link current.
+    await expect(page.locator('.spnav-quiet-link', { hasText: 'Tools' })).toHaveAttribute('href', '/tools')
     // Mutation: activeQuiet returns 'tools' on '/' → this fails.
     await expect(page.locator('.spnav-quiet-link[aria-current="page"]')).toHaveCount(0)
     await go(page, '/plans')

@@ -208,6 +208,9 @@ const ALLOWED = {
   'pages/home-exports.css': {
     '.hx-mono': 'value',
   },
+  'pages/home-tool-index.css': {
+    '.hti-route': 'value',
+  },
   'pages/home-try.css': {
     '.ht-cv-bytes': 'value',
     '.ht-cv-chip': 'value',

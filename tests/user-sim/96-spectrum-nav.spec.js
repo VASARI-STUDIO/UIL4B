@@ -79,9 +79,8 @@ test.describe('the marketing bar', () => {
       label: a.textContent.trim(), href: a.getAttribute('href'), current: a.getAttribute('aria-current'),
     })))
     expect(links.map((l) => l.label), 'the three quiet links, in order').toEqual(['Tools', 'Plans', 'On mobile'])
-    // On the sales page Tools is a section of the page; the other two are screens.
-    expect(links.map((l) => l.href)).toEqual(['#try', '/plans', '/mobile'])
-    await expect(page.locator('#try'), '#try is a link to nothing').toHaveCount(1)
+    // All three are screens, on the sales page as everywhere else.
+    expect(links.map((l) => l.href)).toEqual(['/tools', '/plans', '/mobile'])
     // The sales page is none of the three screens, so none of the links is current.
     expect(links.map((l) => l.current), '/ marks no quiet link as current').toEqual([null, null, null])
   })
@@ -323,9 +322,7 @@ test.describe('the phone menu carries what the bar drops', () => {
     await expect(menu).toBeVisible()
     await menu.locator('a.spnav-mi', { hasText: 'Tools' }).first().click()
     await expect(menu).toHaveCount(0)
-    await expect(page).toHaveURL(/\/#try$/)
-    await expect.poll(() => page.evaluate(() => document.activeElement?.closest('#try') !== null && document.activeElement?.tagName === 'H2'),
-      { message: 'focus did not land on the section heading' }).toBe(true)
+    await expect(page).toHaveURL(/\/tools$/)
     expect(await page.evaluate(() => getComputedStyle(document.documentElement).overflow), 'the scroll lock outlived the menu').not.toBe('hidden')
   })
 
@@ -350,7 +347,7 @@ test.describe('the phone menu carries what the bar drops', () => {
     await expect(menu).toHaveAttribute('data-menu', 'in')
     const read = (loc) => loc.evaluateAll((els) => els.map((a) => ({ label: a.textContent.trim(), href: a.getAttribute('href') })))
     expect(await read(menu.locator('.spnav-rail > a.spnav-mi'))).toEqual([
-      { label: 'Tools', href: '#try' },
+      { label: 'Tools', href: '/tools' },
       { label: 'Plans', href: '/plans' },
       { label: 'On mobile', href: '/mobile' },
       { label: 'Help', href: '/learn/help' },

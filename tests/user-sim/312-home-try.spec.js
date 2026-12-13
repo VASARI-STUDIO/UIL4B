@@ -123,64 +123,59 @@ test.describe('home Try the tools', () => {
   })
 })
 
-// The pinned column: a name is a fixed row, the names after the open one glide down by the open
-// description's height with a transform, and the progress line follows the scroll.
-const column = (page) => page.evaluate(() => ({
-  rows: [...document.querySelectorAll('#try .ht-it')].map((it) => ({
-    top: it.offsetTop,
-    on: it.dataset.on,
-    shift: new DOMMatrix(getComputedStyle(it).transform).m42,
-  })),
-  open: parseFloat(getComputedStyle(document.querySelector('#try .ht-names')).getPropertyValue('--open-h')),
-  info: [...document.querySelectorAll('#try .ht-it .ht-info')].map((el) => Number(getComputedStyle(el).opacity)),
-  p: parseFloat(getComputedStyle(document.querySelector('#try .ht-names')).getPropertyValue('--p')),
-  prog: new DOMMatrix(getComputedStyle(document.querySelector('#try .ht-prog')).transform),
-}))
-
-test.describe('home Try the tools pinned column', () => {
-  test.use({ viewport: { width: 1440, height: 900 } })
-
-  test('the names never reflow: only a transform moves those after the open one', async ({ page }) => {
-    watch(page, 'visitor')
-    await go(page, '/')
-    await openTool(page, 0)
-    const first = await column(page)
-    for (const i of [2, 1, 3]) {
-      await openTool(page, i)
-      // Red if the description opens by a height or grid-rows change again (offsetTop would move).
-      await expect.poll(async () => (await column(page)).rows.map((r) => r.shift > 1), { timeout: 4000 }).toEqual([0, 1, 2, 3].map((k) => k > i))
-      // The glide takes a moment, so wait until every name after the open one has arrived at the description's height.
-      await expect.poll(async () => {
-        const c = await column(page)
-        return c.rows.filter((x) => x.shift > 0.5).map((x) => Math.round(x.shift) === Math.round(c.open))
-      }, { timeout: 4000 }).toEqual([0, 1, 2, 3].filter((k) => k > i).map(() => true))
-      const now = await column(page)
-      expect(now.rows.map((r) => r.top)).toEqual(first.rows.map((r) => r.top))
-      expect(now.open).toBeGreaterThan(60)
-      for (const r of now.rows.filter((x) => x.shift > 1)) expect(Math.round(r.shift)).toBe(Math.round(now.open))
-      // The description of the open tool shows and the others do not (they crossfade, so wait for the fade to finish).
-      await expect.poll(async () => (await column(page)).info.map((o) => o === 1), { timeout: 4000 }).toEqual([0, 1, 2, 3].map((k) => k === i))
-    }
-  })
-
-  test('the progress line follows the scroll from the first tool to the last', async ({ page }) => {
-    watch(page, 'visitor')
-    await go(page, '/')
-    await openTool(page, 0)
-    await expect.poll(async () => (await column(page)).p, { timeout: 4000 }).toBeLessThan(0.08)
-    await openTool(page, 3)
-    // Red if track() stops writing --p, or the line stops scaling by it.
-    await expect.poll(async () => (await column(page)).p, { timeout: 4000 }).toBeGreaterThan(0.92)
-    const end = await column(page)
-    expect(end.prog.d).toBeGreaterThan(0.9)
-    await openTool(page, 2)
-    // Wait for the scroll to land on tool 3 (two thirds of the way): the old value, near 1, must not satisfy this.
-    await expect.poll(async () => { const { p } = await column(page); return p > 0.55 && p < 0.8 }, { timeout: 6000 }).toBe(true)
-  })
+// The pinned column: a name is a fixed row (64px from 1200, 56px from 1024 to 1199), the open tool's
+// description crossfades in one slot under the names, and the slot's count reads "n of 4".
+const column = (page) => page.evaluate(() => {
+  const box = (el) => { const r = el.getBoundingClientRect(); return { top: r.top + scrollY, bottom: r.bottom + scrollY, height: r.height } }
+  const names = [...document.querySelectorAll('#try .ht-n')]
+  return {
+    rows: [...document.querySelectorAll('#try .ht-it')].map((it) => ({ ...box(it), on: it.dataset.on, shift: new DOMMatrix(getComputedStyle(it).transform).m42 })),
+    lastName: box(names[names.length - 1]),
+    slot: box(document.querySelector('#try .ht-slot')),
+    info: [...document.querySelectorAll('#try .ht-slot .ht-info')].map((el) => Number(getComputedStyle(el).opacity)),
+    count: document.querySelector('#try .ht-count').textContent,
+    old: ['.ht-prog'].filter((s) => document.querySelector(`#try ${s}`)),
+  }
 })
 
+for (const [width, row] of [[1024, 56], [1440, 64]]) {
+  test.describe(`home Try the tools pinned column at ${width}`, () => {
+    test.use({ viewport: { width, height: 900 } })
+
+    test('the names are fixed rows and never move when another tool opens', async ({ page }) => {
+      watch(page, 'visitor')
+      await go(page, '/')
+      await openTool(page, 0)
+      const first = await column(page)
+      expect(first.rows.map((r) => r.height), 'every name row has the fixed height').toEqual([row, row, row, row])
+      expect(first.old, 'the old progress line is gone').toEqual([])
+      for (const i of [2, 1, 3]) {
+        await openTool(page, i)
+        // Red if a name moves or is shifted by a transform when another tool opens.
+        await expect.poll(async () => (await column(page)).info.map((o) => o === 1), { timeout: 4000 }).toEqual([0, 1, 2, 3].map((k) => k === i))
+        const now = await column(page)
+        expect(now.rows.map((r) => r.height)).toEqual(first.rows.map((r) => r.height))
+        expect(now.rows.map((r) => Math.abs(r.shift))).toEqual([0, 0, 0, 0])
+        // The page may have scrolled, so compare each row's offset from the first row, not its page position.
+        expect(now.rows.map((r) => Math.round(r.top - now.rows[0].top))).toEqual(first.rows.map((r) => Math.round(r.top - first.rows[0].top)))
+        expect(now.count).toBe(`${i + 1} of 4`)
+      }
+    })
+
+    test('the description slot sits at or below the last name, never over it', async ({ page }) => {
+      watch(page, 'visitor')
+      await go(page, '/')
+      await openTool(page, 1)
+      // Red when .ht-names loses `height: auto` from 1024: the block collapses to its 44px bar and the slot rides up over the names.
+      const c = await column(page)
+      expect(c.slot.top, 'the slot top is at or below the fourth name bottom').toBeGreaterThanOrEqual(c.lastName.bottom - 0.5)
+      expect(c.slot.height).toBeGreaterThan(100)
+    })
+  })
+}
+
 for (const [how, media] of [['the OS preference', 'reduce'], ['the Settings choice', 'no-preference']]) {
-  test(`with ${how} the column keeps its layout, drops the glide and steps its progress line with the active tool`, async ({ browser }) => {
+  test(`with ${how} the description slot and the names drop their transitions`, async ({ browser }) => {
     const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: media })
     if (media === 'no-preference') {
       await ctx.addInitScript(() => localStorage.setItem('vs-appearance', JSON.stringify({ rounding: 'default', density: 'cozy', reducedMotion: true })))
@@ -190,17 +185,14 @@ for (const [how, media] of [['the OS preference', 'reduce'], ['the Settings choi
       watch(page, 'visitor')
       await go(page, '/')
       await openTool(page, 2)
-      // Red if the reduced-motion rules for .ht-it / .ht-prog are dropped (the names would glide and the line would follow the scroll).
-      const look = await page.evaluate(() => {
-        const it = getComputedStyle(document.querySelector('#try .ht-it[data-after="true"]'))
-        const info = getComputedStyle(document.querySelector('#try .ht-it[data-on="true"] .ht-info'))
-        return { glide: it.transitionProperty, rise: info.transform }
-      })
-      expect(look).toEqual({ glide: 'none', rise: 'none' })
+      // Red if the reduced-motion rules for .ht-n / .ht-slot .ht-info are dropped (the description would fade).
+      const look = await page.evaluate(() => ({
+        name: getComputedStyle(document.querySelector('#try .ht-n')).transitionProperty,
+        info: getComputedStyle(document.querySelector('#try .ht-slot .ht-info')).transitionProperty,
+      }))
+      expect(look).toEqual({ name: 'none', info: 'none' })
       const col = await column(page)
-      expect(col.prog.d).toBeCloseTo(0.75, 2)
-      // The names after the open one are still placed.
-      expect(col.rows[3].shift).toBeGreaterThan(60)
+      expect(col.rows.map((r) => r.height)).toEqual([64, 64, 64, 64])
     } finally {
       await ctx.close()
     }
