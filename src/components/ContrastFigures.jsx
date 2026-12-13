@@ -94,7 +94,7 @@ export function ContrastSpecimen() {
           <li key={name}>
             <span>{name}</span>
             <span className="lcc-nd">needs {need}:1</span>
-            <span className="lcc-vd">{verdict(ratio, need)}</span>
+            <span className={`lcc-vd${ratio >= need ? "" : " lcc-vd--fail"}`}>{verdict(ratio, need)}</span>
           </li>
         ))}
       </ul>
@@ -118,7 +118,7 @@ export function SizeRuler() {
       {RULER.map((r) => (
         <div className="lcc-ln" key={r.text}>
           <span style={{ ...r.css, lineHeight: 1.3, color: hex }}>{r.text}</span>
-          <span className="lcc-vd">{verdict(ratio, r.need)}</span>
+          <span className={`lcc-vd${ratio >= r.need ? "" : " lcc-vd--fail"}`}>{verdict(ratio, r.need)}</span>
         </div>
       ))}
     </div>

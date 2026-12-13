@@ -264,11 +264,9 @@ html[data-reduced-motion="true"] .srf .srf-td-copy { transition: none; }
   .srf .lidx-grid { grid-template-columns: minmax(0, 1fr); row-gap: 40px; }
   .srf .lidx-tools { flex-direction: column; align-items: stretch; gap: 12px; }
   .srf .lidx-tools .lbry-search { flex: none; width: 100%; }
-  /* Five chips do not fit one row: three over two, each row filling the width. */
-  .srf .lidx-topics { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; padding: 4px; }
-  .srf .lidx-topics a { grid-column: span 2; justify-content: center; height: 44px; padding: 0 4px; }
-  .srf .lidx-topics a:nth-child(n+4) { grid-column: span 3; }
-  .srf .lidx-topics .lidx-topic-n { display: none; }
+  /* The same wrapped chip row as desktop; it breaks onto a second line where five chips do not fit. */
+  .srf .lidx-topics { flex-wrap: wrap; gap: 4px; }
+  .srf .lidx-topics a { height: 44px; padding: 0 12px; }
   .srf .lidx-cx { display: inline-flex; }
   .srf .lidx-ol li a { display: flex; align-items: center; min-height: 44px; }
   .srf .lidx-ol[data-open="false"] { display: none; }
@@ -279,9 +277,6 @@ html[data-reduced-motion="true"] .srf .srf-td-copy { transition: none; }
 @media (max-width: 374px) {
   .srf .srf-row2 { grid-template-columns: 1fr; }
   .srf .srf-door--font { grid-column: auto; }
-  .srf .lidx-topics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .srf .lidx-topics a, .srf .lidx-topics a:nth-child(n+4) { grid-column: auto; }
-  .srf .lidx-topics a.lidx-topic-using { grid-column: 1 / -1; }
   .srf .srf-td { gap: 16px; }
   .srf .srf-nm { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; overflow-wrap: anywhere; }
 }
@@ -335,3 +330,13 @@ html[data-reduced-motion="true"] .srf .srf-go-a { transform: none !important; }
 .lidx-empty{max-width:48ch;margin:var(--s-6) auto 0;text-align:center}
 .lidx-empty-h{font-size:var(--fs-h4);font-weight:600;line-height:1.3;color:var(--t0);overflow-wrap:anywhere}
 .lidx-empty-p{margin-top:var(--s-2);font-size:var(--fs-body-s);line-height:1.6;color:var(--t2)}
+
+/* ── Learn index only (the page root carries .srf--learn) ──────────────────────
+   One title, one lead, one search row: the old second headline is the lead now,
+   a 20px sentence in the secondary ink, and the read time sits beside its title. */
+.srf--learn .srf-h1 { font-size: clamp(34px, 5vw, calc(48px * var(--ws-t, 1))); letter-spacing: -.035em; line-height: 1.05; }
+.srf--learn .srf-head + .srf-sec { margin-top: 24px; }
+.srf--learn .srf-h2--q { max-width: 60ch; font-family: var(--font); font-size: calc(20px * var(--ws-t, 1)); font-weight: 400; letter-spacing: normal; line-height: 1.5; color: var(--srf-sec); }
+.srf--learn .srf-head + .srf-sec .srf-after { margin-top: 24px; }
+.srf--learn .lidx-ty .lidx-ah { justify-content: flex-start; }
+.srf--learn .lidx-ty .lidx-dek { max-width: 64ch; }
