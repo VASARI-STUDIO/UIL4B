@@ -143,6 +143,7 @@ export const PROJECTS = Object.freeze([
 ])
 
 /** Card 2's caption under the art. */
+// ships with the export themes
 export function artCaption() {
   return 'Kerbside, a sample brand, as a brand guidelines kit. Set in Archivo and IBM Plex Sans.'
 }

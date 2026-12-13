@@ -112,7 +112,7 @@ const FREE_EXTRAS = [FREE_KIT_LIST, PRO_THEME_GIFTS_LINE].filter(Boolean)
 // ships with the export themes
 // The parts of the Free themed line, in order. The first is the offered Free themes' guidelines; with none, it is left out.
 const FREE_THEMED_PARTS = [
-  OFFERED_FREE_THEMES.length ? `${FREE_THEME_EXPORTS_TITLE} in ${OFFERED_FREE_THEMES.length} export themes: ${FREE_THEME_NAMES}` : '',
+  OFFERED_FREE_THEMES.length ? `${FREE_THEME_EXPORTS_TITLE} in ${OFFERED_FREE_THEMES.length} kits: ${FREE_THEME_NAMES}` : '',
   ...FREE_EXTRAS,
 ].filter(Boolean)
 // ships with the export themes
@@ -222,7 +222,7 @@ export const proValue = () => Object.freeze([
   { group: 'Exports', rows: [
     // Once the themes are live the guidelines are free in the Free pair and the UI kit in Standards (this row says so).
     {
-      label: 'Export themes',
+      label: 'Export kits',
       free: `Preview all ${THEME_COUNT}. ${[
         OFFERED_FREE_THEMES.length ? `${FREE_THEME_EXPORTS_TITLE} in ${OFFERED_FREE_THEMES.length}: ${FREE_THEME_NAMES}` : '',
         ...FREE_EXTRAS.map(capitalise),
@@ -248,7 +248,7 @@ export const sameExportNames = () => STYLE_GUIDE_EXPORT_NAMES
 
 // ships with the export themes
 // The export clause of the Pro line: every theme with its Pro documents.
-export const proDocumentsLine = () => `All ${numberWord(THEME_COUNT)} export themes, with the ${joinAnd(PRO_THEME_DOCS.map((e) => e.short))}`
+export const proDocumentsLine = () => `All ${numberWord(THEME_COUNT)} kits, with the ${joinAnd(PRO_THEME_DOCS.map((e) => e.short))}`
 
 /** What Pro adds — /plans' Pro card, Checkout, Settings and the upgrade modal, in order. */
 export const PRO_POINTS = Object.freeze([
@@ -281,7 +281,7 @@ export const freeLines = () => Object.freeze([
   FREE_POINTS[0],
   FREE_POINTS[1],
   freeThemedLine(),
-  `Style guide exports in ${STYLE_GUIDE_EXPORT_NAMES}`,
+  'One image format or code snippet from each tool',
   `${FREE_SAVE_LIMITS.projects} saved projects, with ${FREE_SAVE_LIMITS.customIcons} icons in each`,
   FREE_SYSTEMS_LINE,
   `The first ${LIBRARY_CAP} of each library`,
@@ -308,7 +308,7 @@ const proRow = (id, icon, title, sub, phoneSub = sub) => Object.freeze({ id, ico
 
 const proRowsById = () => Object.freeze(Object.fromEntries([
   proRow('white-label', 'shield-check', 'White-label exports', `No ${MADE_WITH_LINE} on any file you hand over.`),
-  proRow('export-themes', 'layers', `All ${THEME_COUNT} export themes`, THEMES_ROW_SUB, THEMES_ROW_SUB_PHONE),
+  proRow('export-themes', 'layers', `All ${THEME_COUNT} kits`, THEMES_ROW_SUB, THEMES_ROW_SUB_PHONE),
   proRow('export-documents', 'book', PRO_THEME_DOCS_TITLE, DOCUMENTS_ROW_SUB),
   proRow('icon-packs', 'star', 'Premium icon packs', `${capitalise(joinAnd(PAID_PACK_WORDS))} packs, beside the free outline and solid sets.`),
   proRow('icon-tools', 'pencil', 'Icon editing tools', `Any export size from ${CUSTOM_SIZE_MIN} to ${CUSTOM_SIZE_MAX}px, ${joinAnd(PRO_LINE_STYLE_NAMES)} line styles, and no daily copy limit.`),
@@ -355,7 +355,7 @@ export const PRO_ROWS_PHONE = proRows({ phone: true })
 export const PRO_PHONE_COLLAPSED_ROWS = 4
 
 /** The line under the plans heading. */
-export const plansLead = () => `Every tool keeps its own downloads, with no time limit. Pro is the full studio: all ${numberWord(THEME_COUNT)} export themes, the ${joinAnd(PRO_THEME_DOCS.map((e) => e.short))}, white-label exports, ${Number.isInteger(AI_MULTIPLE) ? `${numberWord(AI_MULTIPLE)} times the` : 'more'} AI and ${PROMPT_LIBRARY_OPEN ? 'the whole library' : 'every palette and gradient'}.`
+export const plansLead = () => `Every tool keeps its own downloads, with no time limit. Pro is the full studio: all ${numberWord(THEME_COUNT)} kits, the ${joinAnd(PRO_THEME_DOCS.map((e) => e.short))}, white-label exports, ${Number.isInteger(AI_MULTIPLE) ? `${numberWord(AI_MULTIPLE)} times the` : 'more'} AI and ${PROMPT_LIBRARY_OPEN ? 'the whole library' : 'every palette and gradient'}.`
 export const PLANS_LEAD = plansLead()
 
 // ships with the export themes

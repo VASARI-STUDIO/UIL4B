@@ -42,6 +42,7 @@ const NEAR_MARGIN = '600px'
 // Card 2's pictures. `art` is the id of the row that brings one forward;
 // a picture whose id no row names is left out. `sizes` says which width is drawn.
 // The guidelines row has no picture here: it brings forward the book (HomeKitBook).
+// ships with the export themes
 const OBJECTS = [
   { key: 'kt', art: 'brand-kit', image: 'brandkit-palette', alt: 'The palette sheet from the Kerbside brand kit', sizes: '(max-width: 767px) 168px, (max-width: 1439px) 220px, 320px' },
   { key: 'bk', art: 'brand-book', image: 'book-screen', alt: 'The Kerbside HTML brand book open at its overview', sizes: '(max-width: 767px) 240px, (max-width: 1439px) 400px, 500px' },
@@ -318,6 +319,7 @@ export default function HomeExports() {
         <div className="hx-say">
           <h3>From small jobs.</h3>
           <p>Pull out the palette on its own, the type scale on its own, a folder of compressed images or a custom icon kit. Each one comes out as a named file, ready to commit.</p>
+          {/* ships with the export themes */}
           <p className="hx-note">Shown with Kerbside, a sample brand. Photos from Unsplash.</p>
           <div className="hx-list hx-list--pieces" role="group" aria-label="What to export">
             {PIECES.map((p, i) => (
@@ -375,7 +377,9 @@ export default function HomeExports() {
       <div className="hx-grid">
         <div className="hx-say">
           <h3>To whole design systems.</h3>
+          {/* ships with the export themes */}
           <p>{copy.body}</p>
+          {/* ships with the export themes */}
           <p className="hx-note">{copy.note}</p>
           <div className="hx-list" role="group" aria-label="Which file to bring forward">
             {rows.map((row, i) => (
@@ -412,6 +416,7 @@ export default function HomeExports() {
             })}
           </div>
           <KitBar kit={FEATURED_KIT} />
+          {/* ships with the export themes */}
           <p className="hx-cap">{artCaption()}</p>
         </div>
       </div>
@@ -424,6 +429,7 @@ export default function HomeExports() {
         <div className="hx-say">
           <h3>Still here when you return.</h3>
           <p>Reopen a project and it’s where you left it: the palette, the fonts, the icons. Export it again whenever you need to.</p>
+          {/* ships with the export themes */}
           <p className="hx-note">{limit.note}</p>
           <div className="hx-list" role="group" aria-label="Example projects">
             {PROJECTS.map((p, i) => (

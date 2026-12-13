@@ -54,6 +54,7 @@ export function freeTagFor(exportId) {
 
 // Card 2's rows are the exports a theme offers. The brand kit is inside
 // the brand book; `art` names the picture each row brings forward.
+// ships with the export themes
 export function exportRows() {
   const byId = Object.fromEntries(EXPORT_THEME_EXPORTS.map((e) => [e.id, e]))
   const sub = {
@@ -71,6 +72,7 @@ export function exportRows() {
 const joinAnd = (items) => (items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`)
 
 // Card 2's paragraph and note: the kits the export dialog offers, read from the kit registry.
+// ships with the export themes
 export function exportCopy() {
   const kits = EXPORT_THEMES.filter((t) => !t.hidden).map((t) => t.name)
   const free = freeEditionKitNames()
