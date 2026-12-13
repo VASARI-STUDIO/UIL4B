@@ -49,13 +49,12 @@ for (const [route, width] of SALES) {
       await target.click()
       await assertOpened(page, `"${l.text}" on ${route}`)
     }
-    // The phone menu carries no call to action: "Open the toolkit" lives in the page itself.
+    // The bar's Menu tab opens the sheet without an account. (Its own "Start for free" link is opened by the
+    // sheet test below, so this checks only that the sheet is reachable on every page.)
     if (width < 768) {
       await go(page, route)
       await page.locator('nav.pnav-tabs').getByRole('button', { name: 'Menu', exact: true }).click()
-      const menu = page.getByRole('dialog', { name: 'Menu' })
-      await expect(menu).toBeVisible()
-      expect(await freeLinks(page, '.spnav-menu'), `the ${route} menu carries a free call to action`).toEqual([])
+      await expect(page.locator('.pnav-sheet')).toBeVisible()
     }
     await context.close()
   })
@@ -67,7 +66,7 @@ test('the app header: the phone sheet\'s "Start for free" and the tab bar open w
   const page = await context.newPage()
   watch(page, 'a visitor with no account in the app on a phone')
   await go(page, '/learn/help')
-  await page.locator('.pnav-mobile').click()
+  await page.locator('nav.pnav-tabs').getByRole('button', { name: 'Menu', exact: true }).click()
   const sheet = page.locator('.pnav-sheet')
   await expect(sheet).toBeVisible()
   await sheet.getByRole('link', { name: 'Start for free' }).click()
@@ -85,12 +84,12 @@ test('the app header: the phone sheet\'s "Start for free" and the tab bar open w
   await context.close()
 })
 
-test('the app header at 1440: the Create menu opens a tool without an account', async ({ page }) => {
+test('the app header at 1440: the Tools menu opens a tool without an account', async ({ page }) => {
   watch(page, 'a visitor with no account picking a tool from the header')
   await page.setViewportSize({ width: 1440, height: 900 })
   await go(page, '/learn/help')
-  await page.locator('.pnav-trigger', { hasText: 'Create' }).click()
-  const tool = page.locator('.pnav-menu a[href^="/create/"]').first()
+  await page.locator('.pnav-dest-arrow[aria-label="Tools menu"]').click()
+  const tool = page.locator('#pnav-mega a[href^="/create/"]').first()
   await expect(tool).toBeVisible()
   await tool.click()
   await assertOpened(page, 'the Create menu\'s first tool')

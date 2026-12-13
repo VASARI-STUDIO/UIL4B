@@ -60,7 +60,7 @@ async function pressBrandKitByKeyboard(page, width) {
       await page.keyboard.press('Enter')
     }
   } else {
-    await page.getByRole('button', { name: 'Create', exact: true }).focus()
+    await page.getByRole('button', { name: 'Tools menu', exact: true }).focus()
     await page.keyboard.press('Enter')
   }
   const cta = page.locator(width === 390 ? '.mx-sh-foot button' : '#pnav-mega .mx-foot button')

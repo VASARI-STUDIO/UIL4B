@@ -60,7 +60,7 @@ test('Create opened with ArrowDown then Tab at once: rows once each, then Open a
     return stop()
   }
 
-  await page.locator('.pnav-trigger', { hasText: 'Create' }).focus()
+  await page.locator('.pnav-dest-arrow[aria-label="Tools menu"]').focus()
   await page.evaluate(() => { window.__rafHeld = true })
   await page.keyboard.press('ArrowDown')
   await expect(page.locator('#pnav-mega')).toBeVisible()
