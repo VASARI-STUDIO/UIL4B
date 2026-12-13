@@ -42,7 +42,6 @@ const NEAR_MARGIN = '600px'
 // Card 2's pictures. `art` is the id of the row that brings one forward;
 // a picture whose id no row names is left out. `sizes` says which width is drawn.
 // The guidelines row has no picture here: it brings forward the book (HomeKitBook).
-// ships with the export themes
 const OBJECTS = [
   { key: 'kt', art: 'brand-kit', image: 'brandkit-palette', alt: 'The palette sheet from the Kerbside brand kit', sizes: '(max-width: 767px) 168px, (max-width: 1439px) 220px, 320px' },
   { key: 'bk', art: 'brand-book', image: 'book-screen', alt: 'The Kerbside HTML brand book open at its overview', sizes: '(max-width: 767px) 240px, (max-width: 1439px) 400px, 500px' },
@@ -376,9 +375,7 @@ export default function HomeExports() {
       <div className="hx-grid">
         <div className="hx-say">
           <h3>To whole design systems.</h3>
-          {/* ships with the export themes */}
           <p>{copy.body}</p>
-          {/* ships with the export themes */}
           <p className="hx-note">{copy.note}</p>
           <div className="hx-list" role="group" aria-label="Which file to bring forward">
             {rows.map((row, i) => (
@@ -415,7 +412,6 @@ export default function HomeExports() {
             })}
           </div>
           <KitBar kit={FEATURED_KIT} />
-          {/* ships with the export themes */}
           <p className="hx-cap">{artCaption()}</p>
         </div>
       </div>

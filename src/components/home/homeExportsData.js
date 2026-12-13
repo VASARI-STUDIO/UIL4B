@@ -4,14 +4,13 @@
 import { tintsFor } from '../../utils/projectTints.js'
 import { tintLabelsFor } from '../../utils/tintLabels.js'
 import { FREE_SAVE_LIMITS } from '../../config/plans.js'
-import { THEME_FACTS, numberWord } from '../../config/planFacts.js'
+import { numberWord } from '../../config/planFacts.js'
 import {
   EXPORT_THEMES,
   EXPORT_THEME_EXPORTS,
   themeExports,
 } from '../../config/exportFormats.js'
-import { EXPORT_TYPES } from '../../config/dialogExport.js'
-import { freeEditionKitNames, themedFile } from '../../config/exportThemePicker.js'
+import { freeEditionKitNames } from '../../config/exportThemePicker.js'
 import { ratio } from '../spectrum/spectrumKit.js'
 
 // Kerbside's primary. Every colour on the card is derived from it.
@@ -43,7 +42,6 @@ export function kerbsideRamp(seed = SIGNAL) {
   })
 }
 
-// ships with the export themes
 // A row's tag: the offered themes an export is free in, as "Free in 2 themes", or the theme's name when it is one; "Pro" in none.
 // A hidden theme is not offered, so it never counts. The guidelines also count the free kit, when one is set.
 export function freeTagFor(exportId) {
@@ -54,13 +52,12 @@ export function freeTagFor(exportId) {
   return free.length === 1 ? `Free in ${free[0]}` : `Free in ${free.length} themes`
 }
 
-// ships with the export themes
 // Card 2's rows are the exports a theme offers. The brand kit is inside
 // the brand book; `art` names the picture each row brings forward.
 export function exportRows() {
   const byId = Object.fromEntries(EXPORT_THEME_EXPORTS.map((e) => [e.id, e]))
   const sub = {
-    'brand-guidelines': 'Four kits, as PDF, PNG pages or a website',
+    'brand-guidelines': 'Four kits, as PNG pages, a website or HTML',
   }
   return Object.keys(byId).map((id) => ({
     id,
@@ -72,28 +69,17 @@ export function exportRows() {
 }
 
 const joinAnd = (items) => (items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`)
-// Lower-case the first word, but leave an initialism such as "UI" alone.
-const lowerFirst = (n) => (/^[A-Z]{2}/.test(n) ? n : n.charAt(0).toLowerCase() + n.slice(1))
 
-// ships with the export themes
-// What the export dialog offers, read from its own list: the groups on its rail, the tabs under them, and the tabs
-// whose files take a theme.
-export function dialogOffer() {
-  const tabs = EXPORT_TYPES.flatMap((t) => t.categories)
-  return {
-    groups: EXPORT_TYPES.map((t) => t.name),
-    tabCount: tabs.length,
-    themed: tabs.filter((c) => c.files.some((f) => themedFile(f))).map((c) => c.name),
-  }
-}
-
-// ships with the export themes
-// Card 2's paragraph and note.
+// Card 2's paragraph and note: the kits the export dialog offers, read from the kit registry.
 export function exportCopy() {
-  const offer = dialogOffer()
+  const kits = EXPORT_THEMES.filter((t) => !t.hidden).map((t) => t.name)
+  const free = freeEditionKitNames()
+  const pro = kits.filter((n) => n !== free)
   return {
-    body: `Your colour, type and spacing leave as ${numberWord(offer.tabCount)} exports in ${numberWord(offer.groups.length)} groups: ${joinAnd(offer.groups.map(lowerFirst))}. Choose from ${THEME_FACTS.countWord} themes for the ${joinAnd(offer.themed.map(lowerFirst))}.`,
-    note: `${THEME_FACTS.freeThemesLine || THEME_FACTS.freeOnlyLine}.`,
+    body: `Your colour, type and spacing leave as a brand guidelines kit: book PNG pages, a guidelines website or HTML. Pick a kit: ${joinAnd(kits)}.`,
+    note: free
+      ? `${free} is free. ${joinAnd(pro)} ${pro.length === 1 ? 'is' : 'are'} Pro, and so are the other file types.`
+      : `${joinAnd(kits)} ${kits.length === 1 ? 'is' : 'are'} Pro.`,
   }
 }
 
