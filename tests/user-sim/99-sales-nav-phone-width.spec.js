@@ -25,7 +25,8 @@ for (const theme of ['light', 'dark']) {
           const targets = [...document.querySelectorAll('nav.pnav .pnav-find, nav.pnav .pnav-mobile')]
             .filter((el) => el.getBoundingClientRect().width > 0).map(hit)
           const mark = document.querySelector('nav.pnav .pnav-logo').getBoundingClientRect()
-          const last = document.querySelector('nav.pnav .pnav-mobile').getBoundingClientRect()
+          // The rightmost drawn control: the menu button where the bar draws one, else the last of the bar's own actions (the phone bottom bar carries the menu).
+          const last = [...document.querySelectorAll('nav.pnav .pnav-actions > *')].map((el) => el.getBoundingClientRect()).filter((b) => b.width > 0).sort((a, b) => b.right - a.right)[0]
           return { left: r.left, right: window.innerWidth - r.right, markGutter: mark.left, lastGutter: window.innerWidth - last.right, overflow: document.documentElement.scrollWidth - window.innerWidth, targets }
         })
         expect([Math.round(m.left), Math.round(m.right)], `${route}: the bar spans the viewport`).toEqual([0, 0])
@@ -33,7 +34,7 @@ for (const theme of ['light', 'dark']) {
         expect(m.lastGutter, `${route}: the menu button's right gutter`).toBeGreaterThanOrEqual(12)
         expect(Math.abs(m.markGutter - m.lastGutter), `${route}: the gutters do not match`).toBeLessThanOrEqual(4)
         expect(m.overflow, `${route}: horizontal scroll`).toBeLessThanOrEqual(0)
-        expect(m.targets.length, `${route}: no nav controls measured`).toBeGreaterThan(1)
+        expect(m.targets.length, `${route}: no nav controls measured`).toBeGreaterThanOrEqual(1)
         for (const t of m.targets) {
           expect(Math.min(t.hitW, t.hitH), `${route}: ${t.cls} target`).toBeGreaterThanOrEqual(44)
         }

@@ -17,6 +17,8 @@
 import { test, expect } from './base.js'
 import { go, watch } from './helpers.js'
 
+// The phone's Menu tab (the bottom bar) opens the sheet; the header's own menu button is hidden under 768.
+const menuTab = (page) => page.locator('nav.pnav-tabs').getByRole('button', { name: 'Menu', exact: true })
 const PERSONA = 'a visitor checking whether the toolkit works on their phone'
 
 async function ctxAt(browser, width, opts = {}) {
@@ -149,7 +151,7 @@ test.describe('the nav reaches /mobile and says where you are', () => {
     watch(page, PERSONA)
     await go(page, '/mobile')
     await expect(page.locator('.pnav-dests')).toBeHidden()
-    await page.locator('.pnav-mobile').click()
+    await menuTab(page).click()
     const sheet = page.locator('.pnav-sheet')
     await expect(sheet).toBeVisible()
     await expect(sheet.locator('.pnav-acc-trigger')).toHaveText(['Tools', 'Discover', 'Learn'])
@@ -175,15 +177,14 @@ test.describe('the nav reaches /mobile and says where you are', () => {
     expect(hrefs).toEqual(['/projects', '/projects'])
   })
 
-  test('the sheet closes on Escape, unmounts, and focus returns to the menu button', async ({ page }) => {
+  test('the sheet closes on Escape, unmounts, and focus returns to the Menu tab', async ({ page }) => {
     await go(page, '/mobile')
     await page.setViewportSize({ width: 390, height: 844 })
-    await page.locator('.pnav-mobile').click()
+    await menuTab(page).click()
     await expect(page.locator('.pnav-sheet')).toBeVisible()
     await page.keyboard.press('Escape')
     await expect(page.locator('.pnav-sheet')).toHaveCount(0)
-    await expect(page.locator('.pnav-mobile')).toBeFocused()
-    await expect(page.locator('.pnav-mobile')).toHaveAttribute('aria-expanded', 'false')
+    await expect(menuTab(page)).toBeFocused()
   })
 })
 
@@ -192,7 +193,7 @@ test.describe('the back gesture and the sheet', () => {
     await go(page, '/')
     await go(page, '/mobile')
     await page.setViewportSize({ width: 390, height: 844 })
-    await page.locator('.pnav-mobile').click()
+    await menuTab(page).click()
     await expect(page.locator('.pnav-sheet')).toBeVisible()
     // Mutation: drop the sheet's close-on-back -> back leaves /mobile with the sheet open.
     await page.goBack()
@@ -204,7 +205,7 @@ test.describe('the back gesture and the sheet', () => {
     await go(page, '/')
     await go(page, '/mobile')
     await page.setViewportSize({ width: 390, height: 844 })
-    await page.locator('.pnav-mobile').click()
+    await menuTab(page).click()
     await expect(page.locator('.pnav-sheet')).toBeVisible()
     await page.keyboard.press('Escape')
     await expect(page.locator('.pnav-sheet')).toHaveCount(0)
@@ -217,7 +218,7 @@ test.describe('the back gesture and the sheet', () => {
   test('a Tools row in the sheet closes it and opens the /tools page', async ({ page }) => {
     await go(page, '/mobile')
     await page.setViewportSize({ width: 390, height: 844 })
-    await page.locator('.pnav-mobile').click()
+    await menuTab(page).click()
     await expect(page.locator('.pnav-sheet')).toBeVisible()
     await page.locator('.pnav-sheet a[href="/tools"]').click()
     await expect(page.locator('.pnav-sheet')).toHaveCount(0)
@@ -419,7 +420,7 @@ test.describe('reduced motion', () => {
   test('the sheet does not animate and leaves at once', async ({ browser }) => {
     const { ctx, page } = await ctxAt(browser, 390, { reducedMotion: 'reduce' })
     await go(page, '/mobile')
-    await page.locator('.pnav-mobile').click()
+    await menuTab(page).click()
     await expect(page.locator('.pnav-sheet')).toBeVisible()
     // Reduced motion swaps the slide for a 120ms fade (menu-stage.css, mx-stage-in): the only
     // animation the sheet may run is that one, never the slide.

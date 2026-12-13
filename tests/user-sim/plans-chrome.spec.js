@@ -129,7 +129,12 @@ test('at 390 the docked bar stays on screen from the Retry press until the price
     const box = await bar.boundingBox()
     const viewport = page.viewportSize()
     expect(box, `${what}: the bar has no box`).not.toBeNull()
-    expect(box.y + box.height, `${what}: the bar left the bottom of the screen`).toBeCloseTo(viewport.height, 0)
+    // The phone bottom bar owns the screen's foot; the docked bar rests on it (--dock-gap above it), not under it.
+    const tabsTop = (await page.locator('nav.pnav-tabs').boundingBox()).y
+    expect(tabsTop + (await page.locator('nav.pnav-tabs').boundingBox()).height, 'the tab bar is at the bottom of the screen').toBeCloseTo(viewport.height, 0)
+    const gap = tabsTop - (box.y + box.height)
+    expect(gap, `${what}: the docked bar is covered by, or floats away from, the tab bar`).toBeGreaterThanOrEqual(0)
+    expect(gap, `${what}: the docked bar is not resting on the tab bar`).toBeLessThanOrEqual(12)
     await expect(bar, `${what}: the bar is hidden`).toBeVisible()
     await expect(bar, `${what}: the bar faded out`).toHaveAttribute('data-on', 'true')
   }
