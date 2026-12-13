@@ -325,7 +325,7 @@ test.describe('the mega menu shows real contents and keeps its keyboard contract
     // names are the contract: the foot's brand-kit button and view-all are the panel's two exits.
     const names = items.join(' | ')
     expect(names, 'the guided path fell out of the keyboard ring').toMatch(/Build a brand kit|Resume:/)
-    expect(names, 'the view-all fell out of the keyboard ring').toContain('View all create tools')
+    expect(names, 'the view-all fell out of the keyboard ring').toContain('View all tools')
     // The ring opens on the first TOOL (a keyboard user must not Tab into a 1040px panel at its far right and
     // walk back left, WCAG 2.4.3) and ends on the foot's last link.
     expect(items[0]).toContain('Palette')
@@ -705,7 +705,7 @@ test.describe('layout: the stage answers the row, and every row has its own glyp
     watch(page, 'a visitor wanting the whole tool list')
     await go(page, MENU_ROUTE)
     await openWithPointer(page, 'Create')
-    const link = page.locator('#pnav-mega .mx-foot a', { hasText: 'View all create tools' })
+    const link = page.locator('#pnav-mega .mx-foot a', { hasText: 'View all tools' })
     await expect(link).toHaveAttribute('href', '/tools')
     await link.click()
     await expect.poll(() => new URL(page.url()).pathname).toBe('/tools')
@@ -795,7 +795,7 @@ test.describe('layout: the phone sheet is three segments over one list of 52px r
     watch(page, 'a phone visitor wanting the next step on each tab')
     await openSheet(page)
     const cases = [
-      ['Create', ['All create tools', 'Build a brand kit']],
+      ['Create', ['All tools', 'Build a brand kit']],
       ['Discover', ['All discover tools']],
       ['Learn', ['All guides']],
     ]
