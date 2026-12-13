@@ -437,8 +437,7 @@ export default function PaletteGallery({ toast }) {
           // whole library's matches, under every filter. Where the locked rows
           // cannot say whether they match (their stubs lack the facet) T is only
           // a floor, so it is left off, and with nothing shown the line goes.
-          count={proPending || (counts.lockedUnknown && counts.S === 0) ? undefined : counts.S}
-          total={counts.lockedUnknown ? undefined : counts.T}
+          count={proPending || (counts.lockedUnknown && counts.S === 0) ? undefined : (counts.lockedUnknown ? counts.S : counts.T)}
           noun={nounFor(1)}
           nounPlural={nounFor(2)}
           id="pgl-grid-heading"

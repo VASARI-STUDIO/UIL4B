@@ -310,3 +310,24 @@ test.describe('Icon library pack headings: keyboard and layout', () => {
     expect(after.map((h) => h.height)).toEqual(before.map((h) => h.height))
   })
 })
+
+// Chip rows at 320: the Buttons and Gradients filter chips scroll sideways in ONE row (they do not wrap onto a second line).
+test.describe('Discover chip rows at 320', () => {
+  test.use({ viewport: { width: 320, height: 844 }, hasTouch: true, isMobile: true })
+  for (const [name, route] of [['Buttons', '/discover/buttons'], ['Gradients', '/discover/gradients']]) {
+    test(`${name}: the chip row scrolls and stays on one row`, async ({ page }) => {
+      watch(page, `someone browsing the ${name} library on a small phone`)
+      await go(page, route)
+      await expect(page.locator('.lbry-toolbar .lbry-filter').first()).toBeVisible()
+      const r = await page.evaluate(() => {
+        const chips = [...document.querySelectorAll('.lbry-toolbar-quick .lbry-filter')].filter((c) => c.offsetWidth > 0)
+        const scrolls = [...document.querySelectorAll('.lbry-toolbar-quick, .lbry-toolbar-quick .lbry-filters')].some((e) => e.scrollWidth > e.clientWidth + 1)
+        const tops = chips.map((c) => Math.round(c.getBoundingClientRect().top))
+        return { n: chips.length, scrolls, spread: Math.max(...tops) - Math.min(...tops) }
+      })
+      expect(r.n, 'the chips are there').toBeGreaterThan(2)
+      expect(r.scrolls, 'the row is wider than its box, so it scrolls').toBe(true)
+      expect(r.spread, 'every chip sits on one line').toBeLessThanOrEqual(2)
+    })
+  }
+})

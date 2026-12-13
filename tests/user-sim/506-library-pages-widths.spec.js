@@ -1,16 +1,17 @@
 // SPEC 506: THE LIBRARY PAGES HOLD THEIR LAYOUT AT 320, 390, 768 AND 1440.
 //
-// After the library masthead/toolbar band, the lead tile (3+ tiles), the Icon Groups fixed grid,
+// After the library masthead/toolbar band, the one-size Discover tiles, the Icon Groups fixed grid,
 // the Discover corner copy buttons and the keyboard-only "C" hint:
 //   - no horizontal overflow on Palette, Gradient, Icons, Icon Groups and Discover;
 //   - at 390 the first item starts above the fold;
 //   - the Discover corner copy buttons are at least 24px square;
-//   - a lead tile or card leaves no empty grid cell (the cells of a grid row are all taken);
+//   - Discover tiles are all one size (no lead tile) and leave no empty grid cell (the cells of a grid row are all taken);
 //   - the Icons "C" hint shows on keyboard focus only, never on mouse hover.
 //
 // MUTATIONS (each should turn the named test red):
 //   - `.srf-td-copy` min size 32px -> 16px: "corner copy buttons are 24px" fails;
 //   - `.ic-copy-key{display:block}` always on: "C hint ... not on hover" fails;
+//   - `.vpt--feature{grid-column:span 2}` restored: "all tiles one size" fails;
 //   - Icon Groups cards back to auto-fill: the 2/4 column assertion fails at 768 or 1440.
 import { test, expect } from './base.js'
 import { go, signIn, watch } from './helpers.js'
@@ -95,11 +96,17 @@ for (const w of WIDTHS) {
     })
 
     for (const [name, route] of ROUTES.slice(0, 2)) {
-      test(`${name}: lead tile leaves no empty cell`, async ({ page }) => {
+      test(`${name}: all tiles one size, no empty cell`, async ({ page }) => {
         watch(page)
         await go(page, route)
-        const lead = page.locator('.vpt--feature').first()
-        await expect(lead).toBeVisible()
+        await expect(page.locator('.vpt-cols .vpt').first()).toBeVisible()
+        // One size: batch K removed the lead span, so no tile is wider or taller than another (1px for rounding).
+        const sizes = await page.$$eval('.vpt-cols .vpt', (els) => els.map((e) => { const b = e.getBoundingClientRect(); return [Math.round(b.width), Math.round(b.height)] }))
+        expect(sizes.length, 'at least a few tiles to compare').toBeGreaterThan(2)
+        for (const [sw] of sizes) expect(Math.abs(sw - sizes[0][0]), `tile widths ${JSON.stringify(sizes.slice(0, 6))}`).toBeLessThanOrEqual(1)
+        // Card heights can differ by a wrapped name, so the swatch media of the first row (the part the old lead span resized) is compared.
+        const firstRow = await page.$$eval('.vpt-cols .vpt .vpt-media', (els) => { const t0 = els[0].getBoundingClientRect().top; return els.filter((e) => Math.abs(e.getBoundingClientRect().top - t0) < 2).map((e) => Math.round(e.getBoundingClientRect().height)) })
+        expect(Math.max(...firstRow) - Math.min(...firstRow), `first-row heights ${JSON.stringify(firstRow)}`).toBeLessThanOrEqual(2)
         const r = await cellsLeftOver(page, '.vpt-cols')
         expect(r, 'the tile grid').not.toBeNull()
         expect(r.spare, JSON.stringify(r)).toBe(0)

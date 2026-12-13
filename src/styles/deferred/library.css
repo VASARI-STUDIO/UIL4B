@@ -1633,3 +1633,12 @@ html[data-reduced-motion="true"] .lbry-filter-ind,html[data-reduced-motion="true
 .ic-menu-row:active{background:var(--v3-rowc)}
 html[data-reduced-motion="true"] .ic-menu{animation:none}html[data-reduced-motion="true"] .ic-menu-row{transition:none}
 @media (prefers-reduced-motion:reduce){html:not([data-reduced-motion="false"]) .ic-menu{animation:none}html:not([data-reduced-motion="false"]) .ic-menu-row{transition:none}}
+
+/* IC2: on touch the per-tile copy glyph is not drawn at rest (64 of them doubled the noise). Tapping a tile picks it,
+   and the picked tile shows the copy button with a 44px hit area; the detail panel has Copy SVG as well. */
+@media (hover:none){
+  .lib-surface :is(.ig,.ig-free-row) .ic .ic-copy{opacity:0;pointer-events:none}
+  .lib-surface :is(.ig,.ig-free-row) .ic.is-picked .ic-copy,
+  .lib-surface :is(.ig,.ig-free-row) .ic .ic-copy.is-copied{opacity:1;pointer-events:auto}
+  .lib-surface :is(.ig,.ig-free-row) .ic .ic-copy::after{inset:-10px}
+}
