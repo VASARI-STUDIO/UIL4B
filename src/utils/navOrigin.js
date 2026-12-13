@@ -99,19 +99,21 @@ export function backDestination(pathname, storage) {
 
 // The scroll a page saved for a router location key, so Back can put it back.
 const scrolls = new Map()
-export const saveScroll = (key, y) => { scrolls.set(key, Math.max(0, Math.round(y) || 0)); if (scrolls.size > 60) scrolls.delete(scrolls.keys().next().value) }
-export const savedScroll = (key) => scrolls.get(key) || 0
+export const saveScroll = (key, y, height = 0) => { scrolls.set(key, { y: Math.max(0, Math.round(y) || 0), h: Math.max(0, Math.round(height) || 0) }); if (scrolls.size > 60) scrolls.delete(scrolls.keys().next().value) }
+export const savedScroll = (key) => scrolls.get(key)?.y || 0
+// The page height at that moment: Back holds the new page open to it so the position can be reached at once.
+export const savedHeight = (key) => scrolls.get(key)?.h || 0
 
 // Put the page back at `y`, then stop. `getY`/`setY` read and move the scroll;
 // `onInput(stop)` registers the user-input listeners and returns their cleanup.
 // Any wheel, touch, key or pointer press cancels it at once, so the visitor's
 // own scroll is never undone. Returns a cancel function.
-export function restoreScroll({ y, getY, setY, onInput, now = () => performance.now(), raf = requestAnimationFrame, caf = cancelAnimationFrame, ms = 600 }) {
+export function restoreScroll({ y, getY, setY, onInput, now = () => performance.now(), raf = requestAnimationFrame, caf = cancelAnimationFrame, ms = 600, onDone }) {
   if (!(y > 0)) return () => {}
   const started = now()
   let handle = 0
   let done = false
-  const stop = () => { if (done) return; done = true; caf(handle); off() }
+  const stop = () => { if (done) return; done = true; caf(handle); off(); onDone?.() }
   const off = onInput(stop)
   const tick = () => {
     if (done) return
