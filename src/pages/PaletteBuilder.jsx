@@ -63,9 +63,11 @@ import SaveShareMenu from '../components/tool/SaveShareMenu'
 import { stashPendingSave, clearPendingSave, takePendingSave } from '../utils/pendingSave'
 import { appendCommunitySubmission } from '../utils/communitySubmissions'
 import { buildQueueRecord } from '../utils/communityQueue'
+import { trackExampleLoad } from '../components/palette/examples/loading'
 // Loaded when a submission is sent: communityQueueApi imports the Firebase app, and a static
 // import here put the SDK in the palette's first load for every visitor.
-const loadCommunityQueue = () => import('../utils/communityQueueApi')
+// A failed chunk must reach the catch below, not main.jsx's stale-deploy reload, so it is counted like an example chunk.
+const loadCommunityQueue = () => trackExampleLoad(() => import('../utils/communityQueueApi'))
 import { isPostLimit } from '../utils/communityLimits'
 import { COMMUNITY_SUBMIT_REASONS, consumeSubmitIntent, hasSubmitIntent, resetSubmitIntent, setSubmitIntent } from '../utils/submitIntent'
 import { boardDraftAge, consumeBoardDraft, readBoardDraft, resetGradientDraft, resetTintDraft, setGradientDraft, setTintDraft } from '../utils/colorHandoff'
