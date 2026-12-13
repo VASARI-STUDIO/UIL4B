@@ -387,6 +387,8 @@ export default function AnimationBuilder({ toast, onHold }) {
         onFiles={addFiles}
         hint="Drop image frames here or click to browse"
         sub="One image per frame, put in file-name order. PNG, JPEG, WebP, GIF, SVG, BMP, AVIF"
+        lead="One image per frame, in file-name order."
+        formats={['PNG', 'JPEG', 'WebP', 'GIF', 'SVG', 'BMP', 'AVIF']}
       />
     )
   }

@@ -205,9 +205,6 @@ function revealQueue(node) {
 
 // ── Component ────────────────────────────────────────────────────────────────
 export default function FileConverter({ toast }) {
-  // On a phone the intro sits behind a "How it works" row so the drop zone is on
-  // the first screen; from 768px it is the plain paragraph under the tabs.
-  const phone = useMediaQuery('(max-width: 767px)')
   // Pick up anything handed over in memory — the dashboard's quick-upload tile
   // (files only) or the homepage Image panel (files plus an output draft).
   //
@@ -301,28 +298,32 @@ export default function FileConverter({ toast }) {
             </button>
           ))}
         </div>
-        {(() => {
-          const about = (
-            <p className="fc-about">
+        {/* One intro at every width: a closed "How it works" row, so the tool is
+            the first thing on screen and the copy is one tap away. */}
+        <details className="fc-howto">
+          <summary>How it works</summary>
+          <div className="fc-about">
+            <p>
               Convert images between PNG, JPEG, WebP and favicon ICO (and to AVIF
-              where your browser can make it), build
-              animations from frames, edit videos and GIFs (crop, turn, speed,
-              reverse) and save them as GIF, WebP, APNG, MP4 or WebM, or pull frames
-              out of a video. It all runs in your browser and your files are never
-              uploaded. Image conversion works offline. The video tools download a
-              converter engine, about 9 MB, from a public code CDN the first time
-              you use one, then keep it cached.
+              where your browser can make it), build animations from frames, edit
+              videos and GIFs (crop, turn, speed, reverse) and save them as GIF, WebP,
+              APNG, MP4 or WebM, or pull frames out of a video.
             </p>
-          )
-          return phone
-            ? (
-              <details className="fc-howto">
-                <summary>How it works</summary>
-                {about}
-              </details>
-            )
-            : about
-        })()}
+            <p>
+              It all runs in your browser and your files are never uploaded. Image
+              conversion works offline. The video tools download a converter engine,
+              about 9 MB, from a public code CDN the first time you use one, then keep
+              it cached.
+            </p>
+            {/* A .blend file is written only by Blender itself. */}
+            <p>
+              3D models have their own tool: the{' '}
+              <Link to="/create/3d-converter">3D Model Converter</Link>. Writing
+              Blender&apos;s .blend needs Blender running on a server, so it is not
+              offered.
+            </p>
+          </div>
+        </details>
       </div>
 
       <div className="fc-panel" ref={panelRef} role="tabpanel" id={`fc-panel-${mode}`} aria-labelledby={`fc-tab-${mode}`}>
@@ -331,11 +332,6 @@ export default function FileConverter({ toast }) {
         {modePanel('video', <VideoConvert toast={toast} visible={mode === 'video'} onHold={holdVideo} />)}
         {modePanel('frames', <VideoFrames toast={toast} visible={mode === 'frames'} onHold={holdFrames} />)}
       </div>
-
-      {/* A .blend file is written only by Blender itself. */}
-      <p className="fc-3d-note">
-        Converting to Blender&apos;s .blend needs Blender running on a server, so it is not offered here.
-      </p>
     </ToolLayout>
   )
 }
@@ -787,6 +783,8 @@ function ImageConvert({ toast, initialFiles, initialDraft, visible, onHold }) {
       compact={items.length > 0}
       hint={items.length ? 'Add more images' : 'Drop images here or click to browse'}
       sub="PNG, JPEG, WebP, GIF, SVG, BMP, AVIF, ICO. Batch supported"
+      lead="Convert a whole batch at once."
+      formats={['PNG', 'JPEG', 'WebP', 'GIF', 'SVG', 'BMP', 'AVIF', 'ICO']}
     />
   )
 
@@ -1760,6 +1758,8 @@ function VideoConvert({ toast, visible, onHold }) {
           onFiles={onFiles}
           hint="Drop a video or GIF to edit and convert"
           sub="MP4, WebM, MOV, AVI, GIF or animated WebP. Crop, turn, change the speed or reverse it, then save as GIF, WebP, APNG, MP4, WebM, MOV or MKV, or keep just the sound as MP3."
+          lead="Crop, turn, change the speed or reverse it."
+          formats={['MP4', 'WebM', 'MOV', 'AVI', 'GIF', 'WebP']}
         />
       ) : (
         <div className="fc-bench fc-bench--rail">
@@ -2483,7 +2483,8 @@ function VideoFrames({ toast, visible, onHold }) {
     <>
       {!srcUrl ? (
         <DropZone accept="video/*,.mp4,.webm,.mov,.avi" onFiles={onFiles}
-          hint="Drop a video here or click to browse" sub="MP4, WebM, MOV, AVI. Output is a ZIP of image frames" />
+          hint="Drop a video here or click to browse" sub="MP4, WebM, MOV, AVI. Output is a ZIP of image frames"
+          lead="Pull still frames out of a video as a ZIP of images." formats={['MP4', 'WebM', 'MOV', 'AVI']} />
       ) : (
         <div className="fc-bench">
           <div className="fc-bench-main">
