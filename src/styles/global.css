@@ -2798,14 +2798,9 @@ html.lenis{scroll-behavior:auto!important}
    ink-faint, a mono "/" keycap at the end. It is a button that opens the
    command palette, which searches the same index. */
 .pnav-search{flex:1 1 240px;min-width:0;max-width:380px;display:flex}
-.pnav-search-field{display:flex;align-items:center;gap:10px;width:100%;height:var(--search-h);padding:0 11px 0 14px;border-radius:var(--radius-pill);border:1px solid var(--border);background:var(--inp);color:rgba(var(--ink-rgb),var(--ink-faint));font-family:var(--font);font-size:var(--fs-14);font-weight:400;white-space:nowrap;cursor:pointer;transition:background var(--dur-1) var(--ease-standard),border-color var(--dur-1) var(--ease-standard)}
 @media(hover:hover){.pnav-search-field:hover{background:var(--bg-2);border-color:var(--bh)}}
 .pnav-search-ico{flex:0 0 auto;width:15px;height:15px}
-.pnav-search-ph{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;text-align:left}
-.pnav-search-ph--typing{color:rgb(var(--ink-rgb))}
-.pnav-search-caret{display:inline-block;width:1px;height:1em;margin-left:1px;vertical-align:-.15em;background:currentColor;animation:pnav-caret 1s steps(1,end) infinite}
 @keyframes pnav-caret{0%,49%{opacity:1}50%,100%{opacity:0}}
-.pnav-search-kbd{flex:0 0 auto;padding:3px 7px;border-radius:var(--radius-xs);border:1px solid rgba(var(--ink-rgb),.06);background:rgba(var(--ink-rgb),.07);color:rgba(var(--ink-rgb),var(--ink-faint));font-family:var(--mono);font-size:var(--fs-10);font-weight:400;line-height:1.2}
 
 /* The theme cycle (App line 108): 36px, 12px radius, ink .06, no border. It
    sits in the right cluster, directly left of the account control. */
@@ -2814,7 +2809,6 @@ html.lenis{scroll-behavior:auto!important}
 
 /* The menu triggers (App line 113): 14px / 400, ink-dim, 9px 13px, 12px
    radius, a caret at .65. Open is an ink .08 wash with full ink. */
-.pnav-items{display:flex;align-items:center;gap:2px;flex:0 0 auto}
 .pnav-trigger{display:inline-flex;align-items:center;border:0;background:transparent;font-family:var(--font);font-size:var(--fs-14);line-height:1.2;white-space:nowrap;cursor:pointer}
 .pnav-trigger[aria-expanded="true"]{background:rgba(var(--ink-rgb),.08);color:rgb(var(--ink-rgb))}
 .pnav-chev{width:11px;height:11px;opacity:.65;transition:transform var(--dur-2) var(--ease-out)}
@@ -2838,8 +2832,6 @@ html.lenis{scroll-behavior:auto!important}
 .pnav-act[aria-disabled="true"]{background:rgba(var(--ink-rgb),.03);color:rgba(var(--ink-rgb),.5);cursor:default}
 /* The current page's heavier label would widen the button; an invisible copy
    at that weight reserves the room so nothing shifts between pages. */
-.pnav-act--dash .pnav-act-label{display:inline-grid}
-.pnav-act--dash .pnav-act-label::after{content:attr(data-text);height:0;overflow:hidden;visibility:hidden;font-weight:560}
 /* The hint for a disabled Export. Hidden by visibility, not removed, so the
    button's aria-describedby always has something to read. */
 .pnav-tip{position:absolute;top:50%;right:calc(100% + 8px);left:auto;transform:translateY(-50%);z-index:130;padding:6px;border:1px solid rgba(var(--ink-rgb),.13);border-radius:var(--radius-s);background:var(--card);box-shadow:0 12px 30px -16px rgba(var(--shade-rgb),var(--shade-a));color:rgb(var(--ink-rgb));font-size:var(--fs-12);font-weight:400;line-height:1.3;white-space:nowrap;opacity:0;visibility:hidden;pointer-events:none;transition:opacity var(--dur-1) var(--ease-standard),visibility 0s linear var(--dur-1)}
@@ -2956,27 +2948,14 @@ html.lenis{scroll-behavior:auto!important}
 }
 /* Opacity and transform only, so the compositor runs it. */
 @keyframes pnav-menu-in{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
-.pnav-menu-body{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain}
-.pnav-menu-cols{display:flex;flex-wrap:wrap;align-items:stretch}
 /* The columns (App line 130): equal, no gap, a hairline between. */
-.pnav-grid{flex:1 1 420px;min-width:0;display:grid}
-.pnav-grid[data-cols="1"]{grid-template-columns:minmax(0,1fr)}
-.pnav-grid[data-cols="2"]{grid-template-columns:repeat(2,minmax(0,1fr))}
-.pnav-grid[data-cols="3"]{grid-template-columns:repeat(3,minmax(0,1fr))}
-.pnav-colstack{min-width:0;padding:15px 13px;border-right:1px solid rgba(var(--ink-rgb),.06)}
-.pnav-colstack:last-child{border-right:0}
-.pnav-col{margin-bottom:13px}
-.pnav-col:last-child{margin-bottom:0}
 /* Group labels: the Label role. 13px Geist, 500, sentence case, untracked, faint. */
-.pnav-col-label{display:block;margin:0;padding:0 6px 8px;font:500 var(--fs-13)/1.3 var(--font);letter-spacing:0;text-transform:none;color:rgba(var(--ink-rgb),var(--ink-faint))}
-.pnav-toollist{list-style:none;display:grid;grid-template-columns:minmax(0,1fr);gap:1px;margin:0;padding:0}
 /* A row: ONE line. A bare glyph in a 32px slot (no tile behind it), the label,
    a badge on the right. No description. Hover and focus: an ink .07 row, and a
    glyph without a category turns accent. */
 .pnav-tool{display:flex;align-items:center;text-decoration:none}
 .pnav-tool-ico{display:grid;place-items:center;flex:0 0 auto}
 .pnav-tool-ico svg{width:18px;height:18px}
-.pnav-tool-label{flex:1 1 auto;min-width:0;font-size:var(--fs-15);font-weight:500;line-height:20px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pnav-tool:hover,.pnav-tool:focus-visible{background:rgba(var(--ink-rgb),.07);color:rgb(var(--ink-rgb));text-decoration:none}
 .pnav-tool:not([data-hue]):hover .pnav-tool-ico,.pnav-tool:not([data-hue]):focus-visible .pnav-tool-ico{color:var(--accent-soft)}
 .pnav-tool:focus-visible{outline:2px solid var(--focus-ink);outline-offset:-2px}
@@ -2986,8 +2965,6 @@ html.lenis{scroll-behavior:auto!important}
    row as selected. */
 .pnav-tool[aria-current="page"]{color:rgb(var(--ink-rgb))}
 .pnav-tool[aria-current="page"] .pnav-tool-label{font-weight:620}
-.pnav-tool-here{display:grid;place-items:center;flex:0 0 auto;width:16px;height:16px;color:rgba(var(--ink-rgb),var(--ink-dim))}
-.pnav-tool-here svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
 /* HUE GLYPHS (mega menu). A row wears its category as the glyph's colour: the
    category's STRONG colour, drawn straight on the menu with no tile behind it.
    Menu-scoped on purpose: the global --hue-* set has almost no margin (see the
@@ -3020,37 +2997,14 @@ html.lenis{scroll-behavior:auto!important}
 /* The promo content (App lines 151-206): the file's pane, minus its box. It is
    separated from the columns by one hairline and sits on the tray itself. */
 /* v3-shell.css sets its size, gap, padding and edge. */
-.pnav-editorial{display:flex;flex-direction:column}
-.pnav-editorial-title{margin:0}
-.pnav-editorial-cta{display:flex;align-items:center;font-family:var(--font);text-decoration:none;cursor:pointer}
-.pnav-editorial-cta:hover{background:var(--accent-fill-hover);color:var(--accent-ink);text-decoration:none}
 /* Create: the export-page preview — a picture of a white page,
    which is the artefact, not a panel. */
-.pnav-prev{padding:0 6px}
-.pnav-prev-page{display:flex;flex-direction:column;gap:7px;padding:12px 12px 0;background:#fff;border-radius:var(--radius-s) var(--radius-s) 0 0;box-shadow:0 2px 10px rgba(16,16,20,.10)}
-.pnav-prev-eyebrow{margin:0;font-family:var(--mono);font-size:var(--fs-9);font-weight:700;letter-spacing:.10em;text-transform:uppercase;color:#5F5F69}
-.pnav-prev-title{margin:0;font-family:var(--display);font-size:var(--fs-15);font-weight:500;letter-spacing:-.02em;line-height:1.1;color:#101014}
-.pnav-prev-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
-.pnav-prev-sw{display:flex;flex-direction:column;gap:2px;min-width:0}
-.pnav-prev-chip{display:flex;align-items:flex-end;height:26px;padding:0 5px;border-radius:var(--radius-2);font-family:var(--mono);font-size:var(--fs-8);font-weight:700;letter-spacing:.02em;box-shadow:inset 0 0 0 1px rgba(16,16,20,.08)}
-.pnav-prev-meta{font-family:var(--mono);font-size:var(--fs-7);letter-spacing:.02em;color:#5F5F69;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.pnav-prev-foot{display:flex;justify-content:space-between;gap:8px;margin-top:2px;padding:5px 0 6px;border-top:1px solid #E4E4E8;font-family:var(--mono);font-size:var(--fs-7);letter-spacing:.04em;color:#5F5F69}
 /* Discover: the file's 2×2 of counts, without the four boxes — each count is
    a hairline, a swatch strip, the number and its label. */
-.pnav-dcounts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 12px}
-.pnav-dcount:last-child:nth-child(odd){grid-column:1/-1}
-.pnav-dcounts--wait{min-height:170px}
-.pnav-dcount{display:grid;align-content:start;gap:7px;min-width:0;padding-top:10px;border-top:1px solid rgba(var(--ink-rgb),.08)}
-.pnav-dcount-strip{display:flex;height:22px;border-radius:var(--radius-xs);overflow:hidden}
-.pnav-dcount-strip > span{flex:1}
-.pnav-dcount-n{font-family:var(--font);font-size:var(--fs-15);font-variant-numeric:tabular-nums;letter-spacing:0;color:rgb(var(--ink-rgb))}
-.pnav-dcount-l{font-size:var(--fs-12);line-height:1.3;color:rgba(var(--ink-rgb),var(--ink-dim))}
 /* Discover: the counts and the suggested gallery share one slot in the pane. The
    suggestion is a flat 48px row (a look at the gallery, its name, an arrow) under
    a hairline, like the counts above it — not a card. */
-.pnav-dside{display:flex;flex-direction:column;gap:14px;min-width:0}
 .pnav-reco{display:grid;gap:2px;min-width:0;padding-top:10px;border-top:1px solid rgba(var(--ink-rgb),.08)}
-.pnav-reco--wait{min-height:76px}
 .pnav-reco-link{display:flex;align-items:center;gap:10px;text-decoration:none}
 .pnav-reco-link:hover,.pnav-reco-link:focus-visible{background:rgba(var(--ink-rgb),.07);color:rgb(var(--ink-rgb));text-decoration:none}
 .pnav-reco-link:focus-visible{outline:2px solid var(--focus-ink);outline-offset:-2px}
@@ -3065,13 +3019,10 @@ html.lenis{scroll-behavior:auto!important}
 .pnav-reco-arrow{flex:0 0 auto;color:rgba(var(--ink-rgb),var(--ink-dim))}
 /* Learn: each guide row carries its reading time at the right, as plain text. The
    page's own title is long, so the label may take two lines instead of an ellipsis. */
-.pnav-tool-mins{flex:0 0 auto;font:400 var(--fs-11)/1.45 var(--font);font-variant-numeric:tabular-nums;letter-spacing:0;color:rgba(var(--ink-rgb),var(--ink-faint));white-space:nowrap}
 .pnav-menu[data-menu="learn"] .pnav-tool-label{white-space:normal;line-height:18px}
 .pnav-menu[data-menu="learn"] .pnav-tool-nm{display:block;height:auto;line-height:18px;overflow:visible;text-overflow:clip}
 /* The foot (App lines 209-214): the section's own line and its view-all in
    the accent's text member (the file's accentMid). */
-.pnav-menu-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:11px 15px;border-top:1px solid rgba(var(--ink-rgb),.06)}
-.pnav-menu-foot-note{font-size:var(--fs-13);color:rgba(var(--ink-rgb),var(--ink-faint))}
 /* The readout (the foot's line, which names the row under the pointer or focus).
    Its height is reserved per menu so a hover never moves the panel: one line on
    Create (its longest description, Aspect & Resolution, is one line at 1440),
@@ -3079,12 +3030,8 @@ html.lenis{scroll-behavior:auto!important}
    At 1240 and under the link beside it squeezes the line, so Create reserves two.
    No aria-live: the active row points at this paragraph with aria-describedby
    and nothing is announced unasked. */
-.pnav-menu-readout{flex:1 1 0;min-width:0;max-width:110ch;margin:0;line-height:18px;min-height:18px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:1;line-clamp:1;overflow:hidden}
-.pnav-menu-readout b{margin-right:4px;font-weight:500;color:rgb(var(--ink-rgb))}
 .pnav-menu[data-menu="discover"] .pnav-menu-readout,.pnav-menu[data-menu="learn"] .pnav-menu-readout{min-height:36px;-webkit-line-clamp:2;line-clamp:2}
 @media(max-width:1240px){.pnav-menu[data-menu="create"] .pnav-menu-readout{min-height:36px;-webkit-line-clamp:2;line-clamp:2}}
-.pnav-menu-foot-link{display:inline-flex;align-items:center;gap:8px;min-height:24px;border-radius:var(--radius-6);color:var(--accent-mid);font-size:var(--fs-13);text-decoration:none}
-.pnav-menu-foot-link:hover{color:var(--accent-text);text-decoration:none}
 /* 768 to 900: Create's three columns are about 248px each, and the 3D Model Converter row
    (tile, name, Beta pill) needs about 8px more than the column holds at 768 with the
    desktop spacing. The list track is minmax(0,1fr) above, so a row can never run past its
@@ -3174,28 +3121,8 @@ html.lenis{scroll-behavior:auto!important}
 .pnav-acc-trigger[aria-expanded="true"]{background:rgba(var(--ink-rgb),.14);color:rgb(var(--ink-rgb));cursor:default}
 .pnav-acc-trigger:focus-visible{outline:2px solid var(--focus-ink);outline-offset:-2px}
 .pnav-acc-panel{padding:0 0 14px}
-.pnav-acc-cta{display:flex;width:fit-content;align-items:center;gap:8px;min-height:44px;margin:18px 4px 0;padding:0 18px;border:0;border-radius:var(--radius-pill);background:var(--accent-fill);color:var(--accent-ink);font-family:var(--font);font-size:var(--fs-14);font-weight:560;text-decoration:none;cursor:pointer}
-.pnav-acc-cta:hover{color:var(--accent-ink);text-decoration:none}
 .pnav-acc-panel > .pnav-reco{margin:18px 4px 0}
-.pnav-acc-colhead{margin:0;padding:14px 4px 4px;font-family:var(--font);font-size:var(--fs-13);font-weight:500;line-height:1.3;letter-spacing:0;text-transform:none;color:rgba(var(--ink-rgb),var(--ink-dim))}
-.pnav-acc-col:first-child .pnav-acc-colhead{padding-top:10px}
-.pnav-acc-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:8px}
-.pnav-acc-grid .pnav-acc-link:last-child:nth-child(odd){grid-column:1/-1}
-.pnav-acc-link{display:flex;align-items:center;gap:10px;min-width:0;min-height:56px;padding:8px 4px;border-radius:var(--radius);color:rgba(var(--ink-rgb),.86);font-size:var(--fs-15);line-height:19px;text-decoration:none}
 .pnav-acc-link:active,.pnav-acc-link:hover{background:rgba(var(--ink-rgb),.07);color:rgb(var(--ink-rgb));text-decoration:none}
-.pnav-acc-link:focus-visible{outline:2px solid var(--focus-ink);outline-offset:-2px}
-.pnav-acc-ico{display:grid;place-items:center;flex:0 0 auto;width:32px;height:32px;color:rgba(var(--ink-rgb),var(--ink-dim))}
-.pnav-acc-ico svg{width:18px;height:18px}
-.pnav-acc-link[data-hue] .pnav-acc-ico{color:var(--mm-s)}
-.pnav-acc-link[data-hue="colour"]{--mm-h:var(--mm-colour-h);--mm-s:var(--mm-colour-s);--mm-mix:var(--mm-colour-mix)}
-.pnav-acc-link[data-hue="type"]{--mm-h:var(--mm-type-h);--mm-s:var(--mm-type-s)}
-.pnav-acc-link[data-hue="imagery"]{--mm-h:var(--mm-imagery-h);--mm-s:var(--mm-imagery-s);--mm-mix:var(--mm-imagery-mix)}
-.pnav-acc-link[data-hue="ai"]{--mm-h:var(--mm-ai-h);--mm-s:var(--mm-ai-s)}
-.pnav-acc-link[data-hue="icons"]{--mm-h:var(--mm-icons-h);--mm-s:var(--mm-icons-s)}
-.pnav-acc-link[data-hue="component"]{--mm-h:var(--mm-component-h);--mm-s:var(--mm-component-s)}
-.pnav-acc-link[data-hue="neutral"]{--mm-h:var(--mm-neutral-h);--mm-s:var(--mm-neutral-s)}
-.pnav-acc-label{flex:1 1 auto;min-width:0}
-.pnav-acc-all{display:flex;width:fit-content;align-items:center;gap:8px;min-height:44px;margin:6px 0 0;padding:0 4px;color:var(--accent-mid);font-size:var(--fs-14);text-decoration:none}
 .pnav-sheet-group{display:grid;gap:2px;margin-top:12px;padding-top:12px;border-top:1px solid rgba(var(--ink-rgb),.08)}
 .pnav-sheet-row{display:flex;align-items:center;gap:12px;width:100%;min-height:48px;padding:0 8px;border:0;border-radius:var(--radius);background:none;color:rgba(var(--ink-rgb),.86);font-family:var(--font);font-size:var(--fs-15);font-weight:400;text-align:left;text-decoration:none;cursor:pointer}
 .pnav-sheet-row svg{flex:0 0 auto;color:rgba(var(--ink-rgb),var(--ink-dim))}

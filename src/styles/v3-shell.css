@@ -85,16 +85,12 @@
 @media(max-width:819px){.pnav-inner{gap:12px}}
 .pnav-logo{min-height:36px;padding:0 4px;border-radius:8px;color:var(--v3-ink)}
 .pnav-word{color:var(--v3-ink)}
-.pnav-search-field{height:36px;border:0;background:var(--v3-l2);color:var(--v3-t56);transition:background-color 100ms linear,color 100ms linear}
 @media(hover:hover){.pnav-search-field:hover{background:var(--v3-l2h);color:var(--v3-ink);border-color:transparent}}
-.pnav-search-ph--typing{color:var(--v3-ink)}
-.pnav-search-kbd{align-items:center;height:22px;padding:0 7px;border:0;border-radius:6px;background:var(--v3-ground);color:var(--v3-t56);font-family:var(--mono);font-size:12px;line-height:1}
 /* Search width ladder: keycap from 1140, text-only 1100-1139, icon below 1100 (global.css folds it). */
 @media(min-width:1100px){.pnav-search-field{padding:0 7px 0 14px;min-width:128px}.pnav-search-kbd{display:none}}
 @media(min-width:1140px){.pnav-search-field{min-width:164px}.pnav-search-kbd{display:inline-flex}}
 /* The symbol wordmark takes over at 999px and below (global.css stops at 939). */
 @media(min-width:768px) and (max-width:999px){.pnav-word .brand-logo-wide{display:none}.pnav-word .brand-logo-narrow{display:block}}
-.pnav-items{gap:0}
 .pnav-trigger{gap:6px;height:36px;padding:0 12px;border-radius:999px;color:var(--v3-sec);font-weight:400;transition:background-color 100ms linear,color 100ms linear}
 .pnav-chev{opacity:.65;transition:transform 200ms var(--v3-ease)}
 @media(hover:hover){.pnav-trigger:hover{background:var(--v3-wash);color:var(--v3-ink)}}
@@ -106,7 +102,6 @@
 @media(hover:hover){.pnav-act:not([aria-disabled="true"]):hover{background:var(--v3-l2h);color:var(--v3-ink)}}
 .pnav-act[aria-expanded="true"],.pnav-act[aria-current="page"]{background:var(--v3-l2);color:var(--v3-ink)}
 .pnav-act[aria-current="page"]{font-weight:500}
-.pnav-act--dash .pnav-act-label::after{font-weight:500}
 .pnav-act[aria-disabled="true"]{background:var(--v3-l2);color:var(--v3-t56)}
 @media(max-width:899px){.pnav-act{width:36px;height:36px;padding:0}}
 .pnav-login{height:36px;padding:0 10px;border-radius:999px;color:var(--v3-sec);transition:background-color 100ms linear,color 100ms linear}
@@ -181,30 +176,21 @@ html[data-reduced-motion="true"] .pnav-upgrade::before{transition:none}
 .pnav-menu{top:calc(var(--chrome-h) + 8px);left:24px;right:auto;width:min(1120px,calc(100vw - 48px));border:0;border-radius:16px;background:var(--v3-raised);-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:0 0 0 1px var(--v3-hair),var(--v3-mgsh);isolation:isolate;transform-origin:0 0;transition:none;animation:v3-mg-in 180ms var(--v3-ease) both}
 @keyframes v3-mg-in{from{opacity:0;transform:scale(.98)}to{opacity:1;transform:none}}
 @keyframes v3-mg-fade{from{opacity:0}to{opacity:1}}
-.pnav-menu-body{padding:20px}
 @media(min-width:980px){.pnav-menu-body{padding:32px 40px}}
-.pnav-menu-cols{flex-wrap:wrap;gap:0}
 /* One frame for all three menus: the same width, and on desktop the same height, so switching menus never jumps. */
 @media(min-width:980px){.pnav-menu-cols{min-height:396px;flex-wrap:nowrap}}
 /* 980-1199: the frame is at its narrowest (976px or less), so the brand kit and Discover panes wrap to more lines; every menu takes the taller height. */
 @media(min-width:980px) and (max-width:1199px){.pnav-menu-cols{min-height:420px}}
-.pnav-grid{flex:1 1 auto;gap:12px}
 @media(min-width:980px){.pnav-grid{gap:16px 40px}}
 .pnav-menu[data-menu="create"] .pnav-grid[data-cols]{grid-template-columns:minmax(176px,1fr) minmax(176px,1fr) minmax(240px,1.3fr)}
 .pnav-menu[data-menu="discover"] .pnav-grid{flex:0 0 auto}
 .pnav-menu[data-menu="discover"] .pnav-grid[data-cols]{grid-template-columns:240px}
 .pnav-menu[data-menu="learn"] .pnav-grid[data-cols]{grid-template-columns:minmax(380px,1.8fr) minmax(180px,1fr)}
-.pnav-colstack{padding:0;border-right:0}
-.pnav-col{margin-bottom:0}
-.pnav-col + .pnav-col{margin-top:24px}
 @media(min-width:980px){.pnav-col + .pnav-col{margin-top:32px}.pnav-col-label{padding-bottom:12px}.pnav-toollist{gap:6px}.pnav-tool{min-height:40px;padding:10px 14px;gap:12px}.pnav-reco-link{padding:10px 14px}}
-.pnav-col-label{padding:0 0 8px 10px;font-size:12px;line-height:16px;font-weight:500;color:var(--v3-t56)}
-.pnav-toollist{gap:4px}
 .pnav-tool{position:relative;gap:10px;min-height:36px;padding:8px 10px;border-radius:8px;color:var(--v3-ink);font-size:14px;line-height:20px;transition:background-color 100ms linear}
 .pnav-tool-ico{width:20px;height:20px;color:var(--v3-t56);transition:color 100ms linear}
 .pnav-tool-ico svg{width:18px;height:18px}
 .pnav-tool[data-hue] .pnav-tool-ico{color:var(--v3-t56)}
-.pnav-tool-label{font-size:14px;font-weight:400;line-height:20px}
 .pnav-tool:focus-visible{background:var(--v3-rowh);color:var(--v3-ink)}
 .pnav-tool:focus-visible .pnav-tool-ico,.pnav-tool:not([data-hue]):focus-visible .pnav-tool-ico{color:var(--v3-ink)}
 @media(hover:hover){
@@ -219,15 +205,12 @@ html[data-reduced-motion="true"] .pnav-upgrade::before{transition:none}
 .pnav-tool[aria-current="page"] .pnav-tool-ico{color:var(--v3-ink)}
 .pnav-tool[aria-current="page"] .pnav-tool-label{font-weight:500}
 @media(forced-colors:active){.pnav-tool[aria-current="page"]{outline:2px solid Highlight;outline-offset:-2px}}
-.pnav-tool-here{color:var(--v3-ink)}
 .pnav-tool[data-soon] .pnav-tool-label{color:var(--v3-t56)}
 .pnav-tool .soon-badge,.pnav-tool .beta-badge{height:20px;display:inline-flex;align-items:center;padding:0 8px;border-radius:999px;background:transparent;box-shadow:inset 0 0 0 1px var(--v3-hair);color:var(--v3-sec);font-size:12px;font-weight:400}
-.pnav-tool-mins{font-size:12px;line-height:16px;color:var(--v3-t56)}
 .pnav-menu[data-menu="learn"] .pnav-tool-label{line-height:20px}
 .pnav-menu[data-menu="learn"] .pnav-tool-nm{line-height:20px}
 
 /* The right-hand pane. */
-.pnav-editorial{flex:0 0 340px;min-width:0;gap:0;margin-left:20px;padding:0 0 0 20px;border-left:1px solid var(--v3-hair);display:flex}
 /* Discover has the fewest rows, so its list is one column and its pane takes the spare width: from 980px the counts sit on the left and the pick on the right. */
 .pnav-menu[data-menu="discover"] .pnav-editorial{flex:1 1 0}
 .pnav-menu[data-menu="discover"] .pnav-editorial-blurb{max-width:52ch}
@@ -241,20 +224,8 @@ html[data-reduced-motion="true"] .pnav-upgrade::before{transition:none}
   .pnav-menu[data-menu="discover"] .pnav-dside .pnav-dcount-strip{max-width:160px}
   .pnav-menu[data-menu="discover"] .pnav-dside .pnav-reco{padding:0 0 0 24px;border-top:0;border-left:1px solid var(--v3-hair)}
 }
-.pnav-editorial-title{font-size:15px;line-height:22px;font-weight:500;letter-spacing:0;text-wrap:balance;color:var(--v3-ink)}
-.pnav-editorial-blurb{max-width:34ch;margin:8px 0 0;font-size:14px;line-height:20px;color:var(--v3-sec)}
 .pnav-editorial .pnav-prev,.pnav-editorial .pnav-dside{margin-top:20px}
-.pnav-prev{padding:0}
-.pnav-prev-page{border-radius:8px;box-shadow:inset 0 0 0 1px var(--v3-outl)}
-.pnav-editorial-cta{align-self:flex-start;justify-content:center;gap:6px;min-height:36px;margin-top:20px;padding:0 14px;border:0;border-radius:999px;background:transparent;box-shadow:inset 0 0 0 1px var(--v3-cta-edge);color:var(--v3-ink);font-size:14px;font-weight:500;line-height:20px;transition:background-color 100ms linear}
 @media(hover:hover){.pnav-editorial-cta:hover{background:var(--v3-rowh);color:var(--v3-ink)}}
-.pnav-editorial-cta:active{background:var(--v3-rowp);transform:scale(.97);transition-duration:120ms}
-.pnav-editorial-cta:focus-visible{outline:2px solid var(--v3-ink);outline-offset:2px}
-.pnav-dside{gap:16px}
-.pnav-dcount{padding-top:0;border-top:0;gap:8px}
-.pnav-dcount-strip{height:8px;border-radius:4px}
-.pnav-dcount-n{font-size:13px;font-weight:500;color:var(--v3-ink)}
-.pnav-dcount-l{font-size:13px;line-height:18px;color:var(--v3-sec)}
 .pnav-reco{margin-top:20px;padding-top:0;border-top:0}
 .pnav-reco-eyebrow{margin:0 0 4px 10px;font-size:12px;line-height:16px;color:var(--v3-t56)}
 .pnav-reco-link{min-height:36px;margin-inline:0;padding:8px 10px;border-radius:8px;color:var(--v3-ink);transition:background-color 100ms linear}
@@ -267,7 +238,6 @@ html[data-reduced-motion="true"] .pnav-upgrade::before{transition:none}
 .pnav-reco-arrow{color:var(--v3-t56)}
 
 /* The foot. */
-.pnav-menu-foot{min-height:52px;gap:24px;padding:8px 20px;border-top:1px solid var(--v3-hair)}
 /* The foot lines up with the body's own 40px side padding. */
 @media(min-width:980px){.pnav-menu-foot{padding:12px 40px}}
 /* On desktop the foot holds a two-line readout in every menu, so it takes that height even when the line is one; the
@@ -278,12 +248,7 @@ html[data-reduced-motion="true"] .pnav-upgrade::before{transition:none}
 /* An invisible strip over the gap between the bar and the panel, so a pointer travelling from a trigger down to the panel never leaves the menu's hover area. PillNav gives it the panel's left and width. */
 .pnav-bridge{position:fixed;top:calc(var(--chrome-h) - 2px);height:12px;z-index:119}
 @media(max-width:767px){.pnav-bridge{display:none}}
-.pnav-menu-foot-note{align-self:center;margin:0;font-size:13px;line-height:18px;color:var(--v3-sec)}
-.pnav-menu-readout{font-size:13px;line-height:18px;color:var(--v3-sec)}
-.pnav-menu-readout b{font-weight:500;color:var(--v3-ink)}
-.pnav-menu-foot-link{min-height:32px;gap:6px;border-radius:6px;color:var(--v3-ink);font-size:13px;line-height:18px;font-weight:500}
 @media(hover:hover){.pnav-menu-foot-link:hover{color:var(--v3-ink);text-decoration:underline;text-underline-offset:4px}}
-.pnav-menu-foot-link:focus-visible{outline:2px solid var(--v3-ink);outline-offset:2px;text-decoration:underline}
 
 /* 980-1240: the columns keep their minimums and the pane takes what is left. Below 980px the pane drops under the columns. */
 @media(max-width:1240px){
@@ -322,22 +287,9 @@ html[data-reduced-motion="true"] .pnav-upgrade::before{transition:none}
 .pnav-acc-trigger{height:44px;color:var(--v3-sec);font-size:15px;font-weight:500}
 .pnav-acc-trigger[aria-expanded="true"]{background:var(--v3-seg-on);color:var(--v3-ink)}
 .pnav-acc-trigger:focus-visible{outline:2px solid var(--v3-ink);outline-offset:-2px}
-.pnav-acc-cta{border-radius:999px;background:transparent;box-shadow:inset 0 0 0 1px var(--v3-cta-edge);color:var(--v3-ink);font-weight:500}
 @media(hover:hover){.pnav-acc-cta:hover{color:var(--v3-ink)}}
-.pnav-acc-colhead{padding:16px 4px 4px;font-size:13px;font-weight:500;color:var(--v3-t56)}
-.pnav-acc-link{min-height:56px;border-radius:8px;color:var(--v3-ink);font-size:15px;line-height:20px}
 @media(hover:hover){.pnav-acc-link:hover{background:var(--v3-rowh);color:var(--v3-ink)}}
-.pnav-acc-link:active{background:var(--v3-rowp);transition:none}
-.pnav-acc-link:focus-visible{outline:2px solid var(--v3-ink);outline-offset:-2px}
-.pnav-acc-ico{color:var(--v3-t56)}
-.pnav-acc-link[data-hue] .pnav-acc-ico{color:var(--v3-t56)}
-.pnav-acc-link[data-hue="colour"] .pnav-acc-ico{color:var(--v3-h-colour)}
-.pnav-acc-link[data-hue="type"] .pnav-acc-ico{color:var(--v3-h-type)}
-.pnav-acc-link[data-hue="icons"] .pnav-acc-ico{color:var(--v3-h-icons)}
-.pnav-acc-link[data-hue="imagery"] .pnav-acc-ico{color:var(--v3-h-imagery)}
-.pnav-acc-link[data-hue="ai"] .pnav-acc-ico{color:var(--v3-h-ai)}
 .pnav-acc-link .soon-badge,.pnav-acc-link .beta-badge{border-radius:999px;background:transparent;box-shadow:inset 0 0 0 1px var(--v3-hair);color:var(--v3-sec)}
-.pnav-acc-all{color:var(--v3-ink);font-weight:500}
 .pnav-sheet-group,.pnav-sheet-theme{border-top:1px solid var(--v3-hair)}
 .pnav-sheet-row{min-height:48px;border-radius:8px;color:var(--v3-ink)}
 .pnav-sheet-row svg{color:var(--v3-sec)}

@@ -267,6 +267,17 @@ export default defineConfig(({ mode }) => ({
     // scripts/prerender.mjs reads dist/.vite/manifest.json to write each shell's
     // modulepreload links (the route's own page chunk and its CSS).
     manifest: true,
+    // The header (PillNav and the menus under components/nav) is one named
+    // chunk, so its stylesheet is its own file and not folded into index-*.css,
+    // whose byte budget tests/unit/home-asset-budget.test.js holds. It is still
+    // a static dependency of the entry, so the header paints with the page.
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [{ name: 'PillNav', test: /src[\\/](components[\\/](PillNav\.jsx|nav[\\/])|styles[\\/]pages[\\/]spectrum-chrome\.css)/, priority: 20 }],
+        },
+      },
+    },
     rollupOptions: mode === 'test' ? {
       input: {
         index: resolve(import.meta.dirname, 'index.html'),
