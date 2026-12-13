@@ -314,13 +314,6 @@ for (const size of SIZES) {
       return r.top < innerHeight && r.bottom > 0
     }), { message: 'the Try the tools section is not on screen' }).toBe(true)
     // Focus lands on the section's heading, and the heading is on screen.
-    //
-    // PRODUCT BUG (reported, not papered over): the More menu's "Try the tools"
-    // link navigates to /home#try but PillNav.jsx never calls jumpToSection, so
-    // focus is left behind on the page. The old marketing menu moved focus to the
-    // heading. `test.fail` keeps this suite green while the bug stands and turns
-    // red the day it is fixed, which is the cue to delete the line.
-    test.fail(true, 'PillNav More > Try the tools does not move focus to the #try heading')
     await expect.poll(() => page.evaluate(() => document.activeElement?.tagName === 'H2' && !!document.activeElement.closest('#try')),
       { message: 'focus did not land on the Try the tools heading', timeout: 3000 }).toBe(true)
     await expect.poll(() => page.evaluate(() => {

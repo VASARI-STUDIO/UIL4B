@@ -397,10 +397,6 @@ for (const size of SIZES) {
     })
 
     test('signed out: Log in (and on the phone sheet Create a free account) are aria-disabled with an offline note', async ({ browser }) => {
-      // PRODUCT BUG (reported): on desktop the Log in pill carries aria-describedby for the offline
-      // note but PillNav.jsx never renders the note beside it, so the description is empty.
-      // test.fail keeps the suite green while that stands and goes red once it is fixed.
-      test.fail(!size.touch, 'desktop Log in pill: aria-describedby points at an offline note that is not rendered')
       const { ctx, page } = await open(browser, size, 'a visitor who is offline')
       await go(page, '/discover')
       await goOffline(page, ctx)
