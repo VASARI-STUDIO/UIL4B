@@ -110,9 +110,13 @@ async function expectSingleAnnouncement(page) {
   await expect(countLine(page)).toHaveAttribute('aria-live', 'polite')
   await openBrand(page)
   await expect(gate(page)).toBeVisible()
-  await expect(countLine(page), 'the one announcer now reads the gated count').toHaveText(
-    new RegExp(`^${BRAND_TOTAL} brand systems · 0 shown$`),
+  // The count line carries the true count only; the gate carries what the viewer
+  // cannot open. A screen-reader user hears the count, then finds the gate as a
+  // named group (heading "Brand systems are part of Pro") with the link to Pro.
+  await expect(countLine(page), 'the one announcer now reads the true count').toHaveText(
+    new RegExp(`^${BRAND_TOTAL} brand systems$`),
   )
+  await expect(page.getByRole('group', { name: HEADING }), 'the gate is a named group that says Brand is part of Pro').toBeVisible()
   await expect(liveRegions(page), 'still one live region after the tap').toHaveCount(1)
   await expect(gate(page).locator('[role="status"], [aria-live]'), 'the gate does not announce it again').toHaveCount(0)
 }

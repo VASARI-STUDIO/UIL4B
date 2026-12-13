@@ -344,11 +344,13 @@ for (const width of [1440, 768]) {
         return {
           stuck: band.dataset.stuck, rule: bs.borderBottomWidth, ruleColour: bs.borderBottomColor,
           shadow: getComputedStyle(band.querySelector('.ig-toolbar')).boxShadow,
+          edge: getComputedStyle(band.querySelector('.ig-toolbar')).borderTopWidth,
         }
       })
       const rest = await read()
       expect(rest.stuck).toBe('false')
-      expect(rest.shadow, 'at rest the card keeps its shadow (the test needs one to lose)').not.toBe('none')
+      // Under a masthead the card's edge at rest is a 1px hairline border (it was a shadow); either counts as the edge the stuck state drops.
+      expect(rest.shadow !== 'none' || rest.edge === '1px', `at rest the card keeps an edge (shadow ${rest.shadow}, border ${rest.edge})`).toBe(true)
       expect(rest.ruleColour, 'at rest the band edge is transparent').toMatch(/rgba\(0, 0, 0, 0\)|transparent/)
       await scrollPageTo(page, 400, 'scrolling down')
       await expect(page.locator('.ig-band')).toHaveAttribute('data-stuck', 'true')
@@ -358,7 +360,8 @@ for (const width of [1440, 768]) {
       expect(stuck.ruleColour, 'stuck, the band edge is a visible hairline').not.toMatch(/rgba\(0, 0, 0, 0\)|transparent/)
       await scrollPageTo(page, 0, 'scrolling back to the top')
       await expect(page.locator('.ig-band'), 'back at the top the band is released').toHaveAttribute('data-stuck', 'false')
-      expect((await read()).shadow, 'and the card has its shadow again').not.toBe('none')
+      const back = await read()
+      expect(back.shadow !== 'none' || back.edge === '1px', 'and the card has its edge again').toBe(true)
     })
 
     test('walking up the grid with the band stuck, a focused cell is never under the band', async ({ page }) => {
