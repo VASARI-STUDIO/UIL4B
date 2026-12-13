@@ -23,6 +23,7 @@ import MegaMenu, { MenuFoot, MenuPhoneRows } from './nav/MenuIndex'
 import ThemeChoice from './ThemeChoice'
 import PhoneTabBar from './nav/PhoneTabBar'
 import { useShortcutHint } from '../hooks/useShortcutHint'
+import { jumpToSection } from './spectrum/usePageAnchors'
 import { AccountSwitcher, OfflineNote, SignOutRows } from './nav/AccountSwitcher'
 import useOfflineGate from './nav/useOfflineGate'
 import { menuSheetCount } from './nav/menuModel'
@@ -607,6 +608,16 @@ function AppHeader() {
   }
   const toggleMenu = (which) => { setOpen(null); setMenu((cur) => (cur === which ? null : which)) }
   const closeAll = () => { clearIntent(); clearClose(); requestOpen(null); setSheet(false); setMenu(null) }
+
+  // A same-page section link in More: close the menu, then jump through the
+  // page's own scroll and move focus to the section's heading. The open menu
+  // holds the scroll lock, so the jump waits a frame for it to release.
+  const jumpToTry = (e) => {
+    e.preventDefault()
+    window.history.replaceState(window.history.state, '', '/home#try')
+    closeAll()
+    requestAnimationFrame(() => jumpToSection('try'))
+  }
   // Sign-in opens OVER the current page rather than navigating to /login.
   const startLogin = () => { closeAll(); openLogin() }
   // "Add account", below Log in in the account menu. The same sign-up form
@@ -850,7 +861,7 @@ function AppHeader() {
                     <div className="pnav-pop-sep" />
                     <Link className="pnav-pop-item" to="/home" onClick={closeAll}><span>Home</span></Link>
                     {(path === '/' || path === '/home') && (
-                      <Link className="pnav-pop-item" to="/home#try" onClick={closeAll}><span>Try the tools</span></Link>
+                      <Link className="pnav-pop-item" to="/home#try" onClick={jumpToTry}><span>Try the tools</span></Link>
                     )}
                     <div className="pnav-pop-sep" />
                     <p className="pnav-pop-head">More from UI L4B</p>
@@ -1001,6 +1012,7 @@ function AppHeader() {
                 >
                   Log in
                 </button>
+                {!menuOffline.online && <OfflineNote id={menuOffline.noteId} />}
               </div>
             )}
 
