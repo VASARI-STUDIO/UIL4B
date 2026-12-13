@@ -513,7 +513,7 @@ html[data-reduced-motion="true"] .plb .plb-vision { animation: none; }
 }
 /* The readout: 13px, ink, tabular, and a button that turns into a number field. */
 .plb .plb-adjust .tl-slider-v {
-  min-width: 3.25ch;
+  min-width: max(3.25ch, 24px);
   height: 24px;
   padding: 0 6px;
   border: 1px solid transparent;
@@ -605,6 +605,9 @@ html[data-reduced-motion="true"] .plb .plb-vision { animation: none; }
   }
   html:not(.bkit-on).has-tool-dock .plb .plb-adjust { --plb-dock-h: var(--tool-dock-h); }
   html:not(.bkit-on):not(.has-tool-dock) .plb .plb-adjust { padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px)); }
+  /* A focused swatch action scrolls clear of the pinned bar, not just the tab bar or dock under it. */
+  html:not(.bkit-on):has(.plb .plb-adjust) { scroll-padding-bottom: calc(var(--plb-adjust-h, 0px) + var(--tool-dock-bottom, 0px) + 8px + env(safe-area-inset-bottom, 0px)); }
+  html:not(.bkit-on).has-tool-dock:has(.plb .plb-adjust) { scroll-padding-bottom: calc(var(--plb-adjust-h, 0px) + var(--tool-dock-h, 0px) + var(--tool-dock-bottom, 0px) + 8px); }
   html:not(.bkit-on) .plb .tl-body { padding-bottom: calc(var(--plb-adjust-h, 150px) + 8px); }
   html:not(.bkit-on).has-tool-dock .plb .tl-body { padding-bottom: calc(var(--plb-adjust-h, 150px) + var(--tl-dock-h, 0px) + var(--tool-dock-bottom, 0px) + 8px); }
   /* Head and pills are the bar's own furniture; one row each, kept tight. */
