@@ -233,7 +233,7 @@ test('the quiet links are the design\'s three, and each one goes somewhere real'
   assert.match(src, /\{ id: 'help', label: 'Help', to: '\/learn\/help', menuOnly: true \}/, 'the phone menu reaches the help centre')
   assert.match(src, /BAR_QUIET = QUIET\.filter\(\(q\) => !q\.menuOnly\)/, 'the bar drops menu-only entries')
   const hashes = [...src.matchAll(/hash: '#([a-z-]+)'/g)].map((m) => m[1])
-  assert.deepEqual(hashes, ['try'])
+  assert.deepEqual(hashes, [], 'Tools goes to the /tools page; no quiet link jumps to a section of the sales page')
   const page = read('src/pages/Spectrum.jsx')
   for (const id of hashes) {
     assert.match(page, new RegExp(`id="${id}"`), `SpectrumNav links to #${id}, which Spectrum.jsx does not define`)

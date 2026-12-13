@@ -154,16 +154,26 @@ test.describe('app header actions', () => {
     await expect(logo).toHaveAttribute('aria-label', 'UI L4B, go to the home page')
   })
 
-  test('from an app page the logo goes to the dashboard, and from there to the home page', async ({ page }) => {
+  test('from an app page the logo goes straight to the home page, and the Dashboard link is the way to the dashboard', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 })
     await go(page, '/create/palette')
     const logo = page.locator('.pnav-logo')
-    await expect(logo).toHaveAttribute('aria-label', 'UI L4B, go to your dashboard')
-    await logo.click()
-    await expect(page).toHaveURL(/\/projects$/)
+    await expect(logo).toHaveAttribute('href', '/home')
     await expect(logo).toHaveAttribute('aria-label', 'UI L4B, go to the home page')
+    await expect(page.locator('.pnav-actions').getByRole('link', { name: 'Dashboard', exact: true })).toHaveAttribute('href', '/projects')
     await logo.click()
     await expect(page).toHaveURL(/\/home$/)
+  })
+
+  test('Search: Go to dashboard opens the dashboard at /projects, not the sales page', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await go(page, '/create/palette')
+    await page.locator('.pnav-search-field:visible').first().click()
+    const dialog = page.getByRole('dialog', { name: /search/i })
+    await expect(dialog).toBeVisible()
+    await dialog.getByRole('combobox').fill('dashboard')
+    await dialog.getByRole('option', { name: /go to dashboard/i }).first().click()
+    await expect(page).toHaveURL(/\/projects$/)
   })
 
   for (const width of [900, 1440]) {
@@ -238,37 +248,28 @@ test.describe('app header touch actions', () => {
   test('coarse-pointer synthetic clicks are guarded through 599ms and work at 700ms', async ({ page }) => {
     const start = new Date('2026-10-09T00:00:00Z')
     await page.clock.setFixedTime(start)
-    await go(page, '/create/palette')
+    await signIn(page, { plan: 'free', projects: 1 })
+    await go(page, '/projects')
+    // An in-app route change (dashboard to a tool) starts the guard window; the logo then goes to /home.
     await page.clock.setFixedTime(new Date(+start + 1000))
-    await page.locator('.pnav-logo').click()
-    await expect(page).toHaveURL(/\/projects$/)
-    await expect(page.locator('.pnav-act--dash')).toHaveAttribute('aria-current', 'page')
+    await page.locator('.db-sheet a.db-link').first().click()
+    await expect(page).toHaveURL(/\/create\//)
+    // The header stamps the route change when it mounts on the tool page; let that happen before the clock moves.
+    await expect(page.locator('html.has-tool-dock')).toHaveCount(1)
     await page.clock.setFixedTime(new Date(+start + 1599))
     await page.locator('.pnav-logo').click()
-    await expect(page).toHaveURL(/\/projects$/)
+    await expect(page, 'a click 599ms after the route change is ignored').toHaveURL(/\/create\//)
     await page.clock.setFixedTime(new Date(+start + 1700))
     await page.locator('.pnav-logo').click()
     await expect(page).toHaveURL(/\/home$/)
   })
 
-  test('two logo taps 150ms apart from a tool stay on the dashboard', async ({ page }) => {
-    // The 150ms is set on the page's clock, not timed by the runner: a loaded machine took more than the old
-    // 300ms tap timeout just to check the logo was stable, so the gap between the real taps was a coin toss.
+  test('a logo tap from a tool goes straight to the home page, not through the dashboard', async ({ page }) => {
     const start = new Date('2026-10-09T00:00:00Z')
     await page.clock.setFixedTime(start)
-    await go(page, '/projects')
     await go(page, '/create/palette')
-    const logo = page.locator('.pnav-logo')
     await page.clock.setFixedTime(new Date(+start + 1000))
-    await logo.tap()
-    await expect(page).toHaveURL(/\/projects$/)
-    await expect(logo).toHaveAttribute('href', '/home')
-    await page.clock.setFixedTime(new Date(+start + 1150))
-    await logo.tap()
-    await page.waitForTimeout(300)
-    await expect(page, 'the second tap, 150ms after the first, stayed on the dashboard').toHaveURL(/\/projects$/)
-    await page.clock.setFixedTime(new Date(+start + 1800))
-    await logo.tap()
+    await page.locator('.pnav-logo').tap()
     await expect(page).toHaveURL(/\/home$/)
   })
 
