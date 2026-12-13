@@ -81,6 +81,8 @@
 
 /* ── The bar ───────────────────────────────────────────────────────────── */
 .pnav{background:var(--v3-ground);-webkit-backdrop-filter:none;backdrop-filter:none;border-bottom:1px solid var(--v3-hair)}
+/* The dashboard is dark in both themes (dashboard.css .db), so the header over it takes the dark roles too, as the phone bar does below. */
+html:has(.db) .pnav{background:#060607;border-bottom-color:rgba(239,238,234,.08);--v3-ground:#060607;--v3-l2:#131416;--v3-on-ink:#060607;--v3-ink:#EFEEEA;--v3-ink-hover:#F7F6F2;--v3-ink-rgb:239,238,234;--v3-sec:rgba(239,238,234,.68);--v3-t62:rgba(239,238,234,.62);--v3-t56:rgba(239,238,234,.56);--v3-hair:rgba(239,238,234,.08);--v3-wash:rgba(239,238,234,.06)}
 .pnav-inner{gap:20px;padding:0 max(24px,env(safe-area-inset-right,0px)) 0 max(24px,env(safe-area-inset-left,0px))}
 @media(max-width:819px){.pnav-inner{gap:12px}}
 .pnav-logo{min-height:36px;padding:0 4px;border-radius:8px;color:var(--v3-ink)}
