@@ -2913,6 +2913,7 @@ html.lenis{scroll-behavior:auto!important}
 .pnav-acct-list{list-style:none;margin:0 0 2px;padding:0;display:grid;gap:1px}
 .pnav-sheet .pnav-acct .pnav-pop-item,.pnav-sheet #pnav-sheet-account > .pnav-pop-item{min-height:48px;font-size:var(--fs-15)}
 .pnav-switch-status{margin:7px 10px 3px;padding:8px 10px;border-radius:var(--radius);background:rgba(var(--ink-rgb),.05);color:rgba(var(--ink-rgb),var(--ink-dim));font-size:var(--fs-13);line-height:1.45}
+@media(max-width:767px){.pnav-actions .pnav-switch-status{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}}
 /* A row that cannot act right now (offline sign-in, a sign-out in flight) stays
    focusable and announced; it is only dimmed and stops reacting to hover. */
 .pnav-pop-item[aria-disabled="true"],.pnav-sheet-row[aria-disabled="true"],.pnav-sheet-login[aria-disabled="true"]{opacity:.55;cursor:default}
