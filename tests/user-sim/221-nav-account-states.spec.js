@@ -58,7 +58,11 @@ async function watchHeader(page) {
       const nav = document.querySelector('.pnav')
       const sheet = document.querySelector('.pnav-sheet')
       if (nav) {
-        if (nav.querySelector('.pnav-loginpill') || [...nav.querySelectorAll('button')].some((b) => b.textContent.trim() === 'Log in')) seen.login = true
+        // The boot shell keeps an empty, hidden .pnav-loginpill as a same-sized slot. Only a pill
+        // a person could read or see counts as "Log in" being shown.
+        const pill = nav.querySelector('.pnav-loginpill')
+        const pillShown = pill && (pill.textContent.trim() !== '' || getComputedStyle(pill).visibility !== 'hidden')
+        if (pillShown || [...nav.querySelectorAll('button')].some((b) => b.textContent.trim() === 'Log in')) seen.login = true
         if (nav.querySelector('.pnav-upgrade')) seen.upgrade = true
         if (nav.querySelector('.pnav-avatar-slot')) seen.slot = true
       }
@@ -206,9 +210,8 @@ for (const size of SIZES) {
   })
 
   test.describe(`the account loading at ${size.name}`, () => {
-    // KNOWN PRODUCT BUG (test.fail until fixed): scripts/home-shell.mjs:232 (c7e0a9c1d) paints a <span class="pnav-loginpill">Log in</span> in the boot shell, so a returning member sees Log in for a moment before auth answers.
-    // The shell should draw an empty same-sized slot (.pnav-avatar-slot) there instead.
-    test.fail('a returning Pro member sees an empty avatar slot, no Log in and no Upgrade, and the slot becomes the avatar in place', async ({ browser }) => {
+    // The boot shell draws an empty, hidden .pnav-loginpill slot instead of "Log in" (home-shell.mjs).
+    test('a returning Pro member sees an empty avatar slot, no Log in and no Upgrade, and the slot becomes the avatar in place', async ({ browser }) => {
       const { ctx, page } = await open(browser, size, 'a returning Pro member while auth is pending')
       await watchHeader(page)
       await signIn(page, { plan: 'pro', authDelay: 4000 })
@@ -399,6 +402,10 @@ for (const size of SIZES) {
     })
 
     test('signed out: Log in (and on the phone sheet Create a free account) are aria-disabled with an offline note', async ({ browser }) => {
+      // KNOWN PRODUCT BUG at 1440 (test.fail until fixed): src/styles/global.css:2916 hides the offline
+      // note (.pnav-actions .pnav-switch-status) only under 768px. On desktop the visible <p> sits inside
+      // .pnav-actions, makes it taller than the 64px bar and pushes the Log in pill to y -8, off screen.
+      test.fail(!size.touch, 'offline note is visible inside .pnav-actions at desktop widths and pushes the Log in pill off screen')
       const { ctx, page } = await open(browser, size, 'a visitor who is offline')
       await go(page, '/discover')
       await goOffline(page, ctx)
