@@ -1,19 +1,18 @@
 // Apple's emoji art is a display-only preview: one module names its source and its
-// switch, and nothing that exports, copies or serves a file can reach it.
+// pinned version, and nothing that exports, copies or serves a file can reach it.
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { APPLE_EMOJI_PREVIEWS_ON, APPLE_EMOJI_DATASOURCE_VERSION, appleEmojiImageUrl } from '../../src/data/appleEmojiPreview.js'
+import { APPLE_EMOJI_DATASOURCE_VERSION, appleEmojiImageUrl } from '../../src/data/appleEmojiPreview.js'
 import { EMOJI_STYLE_SETS } from '../../src/utils/emojiStyleNames.js'
 import { serveGlyphExport } from '../../api/_lib/library/glyphExport.js'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const BASE = `https://cdn.jsdelivr.net/npm/emoji-datasource-apple@${APPLE_EMOJI_DATASOURCE_VERSION}/img/apple/64/`
 
-test('the Apple previews are on, and the image source is the pinned jsDelivr datasource', () => {
-  assert.equal(APPLE_EMOJI_PREVIEWS_ON, true)
+test('the Apple image source is the pinned jsDelivr datasource', () => {
   assert.match(APPLE_EMOJI_DATASOURCE_VERSION, /^\d+\.\d+\.\d+$/, 'the version is pinned, never a range or "latest"')
 })
 

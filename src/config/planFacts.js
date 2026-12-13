@@ -20,7 +20,7 @@
 import { AI_LIMITS, FREE_SAVE_LIMITS } from './plans.js'
 import { COLOUR_SYSTEMS } from './colourSystems.js'
 import {
-  EXPORT_GROUPS, EXPORT_THEMES_LIVE, EXPORT_THEME_EXPORTS,
+  EXPORT_THEME_EXPORTS,
   SHOWCASE_THEMES, creditedFormats, freeFormats, freeThemes, isThemeExportPro, proOnlyFormats, proThemes,
   styleGuideFormats,
 } from './exportFormats.js'
@@ -117,10 +117,8 @@ const FREE_THEMED_PARTS = [
 ].filter(Boolean)
 // ships with the export themes
 // The Free line about the themed exports: "Brand guidelines in 3 export themes: A, B and C, plus the UI kit in Standards" when
-// themes are free, else only what is free ("The UI kit in Standards"). Without the themes it is the UI kit alone.
-// `live` is the themes switch; the tests pass it both ways.
-export const freeThemedLine = (live = EXPORT_THEMES_LIVE) => {
-  if (!live) return 'The UI kit'
+// themes are free, else only what is free ("The UI kit in Standards").
+export const freeThemedLine = () => {
   const [first = '', ...rest] = FREE_THEMED_PARTS
   return rest.length ? `${capitalise(first)}, plus ${joinAnd(rest)}` : capitalise(first)
 }
@@ -196,7 +194,7 @@ export const CREDITED_EXPORT_NAMES = CREDIT_FREE_NAMES
  *   saved work          config/plans.js FREE_SAVE_LIMITS
  *   exports             config/exportFormats.js
  */
-export const proValue = (live = EXPORT_THEMES_LIVE) => Object.freeze([
+export const proValue = () => Object.freeze([
   { group: 'AI', rows: [
     { label: 'AI generations', free: `${AI.free.daily} a day, ${AI.free.monthly} a month`, pro: `${AI.pro.daily} a day, ${AI.pro.monthly} a month` },
   ] },
@@ -224,18 +222,15 @@ export const proValue = (live = EXPORT_THEMES_LIVE) => Object.freeze([
   ] },
   { group: 'Exports', rows: [
     // Once the themes are live the guidelines are free in the Free pair and the UI kit in Standards (this row says so).
-    ...(live ? [{
+    {
       label: 'Export themes',
       free: `Preview all ${THEME_COUNT}. ${[
         OFFERED_FREE_THEMES.length ? `${FREE_THEME_EXPORTS_TITLE} in ${OFFERED_FREE_THEMES.length}: ${FREE_THEME_NAMES}` : '',
         ...FREE_EXTRAS.map(capitalise),
       ].filter(Boolean).join('. ')}`,
       pro: `All ${THEME_COUNT}, with every export in each`,
-    }] : []),
-    ...(live
-      ? [...themedProFormats(), ...proOnlyFormats().filter((f) => !FREE_THEME_GROUPS.includes(f.group))]
-      : proOnlyFormats()
-    ).map((f) => ({ label: f.name, free: live && f.group === 'guidelines' && FREE_KIT_NAME ? `Included in ${FREE_KIT_NAME}` : null, pro: 'Included' })),
+    },
+    ...[...themedProFormats(), ...proOnlyFormats().filter((f) => !FREE_THEME_GROUPS.includes(f.group))].map((f) => ({ label: f.name, free: f.group === 'guidelines' && FREE_KIT_NAME ? `Included in ${FREE_KIT_NAME}` : null, pro: 'Included' })),
     {
       label: '“Made with UI L4B” line on exports',
       free: CREDIT_NONE_NAMES ? `Small line, except on ${CREDIT_NONE_NAMES}` : 'Small line',
@@ -250,13 +245,11 @@ export const PRO_VALUE = proValue()
  * is Pro and the guidelines are free in two themes, so neither is the same on
  * both plans and only the style guide and token files are listed here.
  */
-export const sameExportNames = (live = EXPORT_THEMES_LIVE) => (live ? STYLE_GUIDE_EXPORT_NAMES : FREE_EXPORT_NAMES)
+export const sameExportNames = () => STYLE_GUIDE_EXPORT_NAMES
 
 // ships with the export themes
-// The export clause of the Pro line: every theme with its Pro documents, or the panel's own Pro documents.
-export const proDocumentsLine = (live = EXPORT_THEMES_LIVE) => (live
-  ? `All ${numberWord(THEME_COUNT)} export themes, with the ${joinAnd(PRO_THEME_DOCS.map((e) => e.short))}`
-  : PRO_EXPORT_NAMES)
+// The export clause of the Pro line: every theme with its Pro documents.
+export const proDocumentsLine = () => `All ${numberWord(THEME_COUNT)} export themes, with the ${joinAnd(PRO_THEME_DOCS.map((e) => e.short))}`
 
 /** What Pro adds — /plans' Pro card, Checkout, Settings and the upgrade modal, in order. */
 export const PRO_POINTS = Object.freeze([
@@ -285,10 +278,10 @@ const FREE_SYSTEMS_LINE = `${capitalise(joinAnd(FREE_SYSTEM_LABELS))} colour sys
 const FREE_ICON_SIZES_LINE = `Outline and solid icon packs, at ${numberWord(ICON_SIZE_PRESETS.length)} set sizes`
 
 /** What Free includes, one line each, in the order a full-width Free card prints them. */
-export const freeLines = (live = EXPORT_THEMES_LIVE) => Object.freeze([
+export const freeLines = () => Object.freeze([
   FREE_POINTS[0],
   FREE_POINTS[1],
-  freeThemedLine(live),
+  freeThemedLine(),
   `Style guide exports in ${STYLE_GUIDE_EXPORT_NAMES}`,
   `${FREE_SAVE_LIMITS.projects} saved projects, with ${FREE_SAVE_LIMITS.customIcons} icons in each`,
   FREE_SYSTEMS_LINE,
@@ -310,22 +303,14 @@ const THEMES_ROW_SUB_PHONE = PRO_ADDS_ALL
 // ships with the export themes
 const DOCUMENTS_ROW_SUB = 'A UI kit with a code package and an example app, and an HTML brand book that works offline, with the brand kit of colour, type and icon files inside.'
 
-// Without the themes the two export rows describe the panel's own Pro documents.
-const BOOK_GROUP = EXPORT_GROUPS.find((g) => g.id === 'book')
-const GUIDELINES_GROUP = EXPORT_GROUPS.find((g) => g.id === 'guidelines')
-
 // A row's id names its slot, not its words: 'export-themes' and 'export-documents'
-// hold the theme rows when the themes are live and the panel's two Pro documents when not.
+// hold the theme rows.
 const proRow = (id, icon, title, sub, phoneSub = sub) => Object.freeze({ id, icon, title, sub, phoneSub })
 
-const proRowsById = (live) => Object.freeze(Object.fromEntries([
+const proRowsById = () => Object.freeze(Object.fromEntries([
   proRow('white-label', 'shield-check', 'White-label exports', `No ${MADE_WITH_LINE} on any file you hand over.`),
-  live
-    ? proRow('export-themes', 'layers', `All ${THEME_COUNT} export themes`, THEMES_ROW_SUB, THEMES_ROW_SUB_PHONE)
-    : proRow('export-themes', 'layers', BOOK_GROUP.name, BOOK_GROUP.desc),
-  live
-    ? proRow('export-documents', 'book', PRO_THEME_DOCS_TITLE, DOCUMENTS_ROW_SUB)
-    : proRow('export-documents', 'book', GUIDELINES_GROUP.name, GUIDELINES_GROUP.desc),
+  proRow('export-themes', 'layers', `All ${THEME_COUNT} export themes`, THEMES_ROW_SUB, THEMES_ROW_SUB_PHONE),
+  proRow('export-documents', 'book', PRO_THEME_DOCS_TITLE, DOCUMENTS_ROW_SUB),
   proRow('icon-packs', 'star', 'Premium icon packs', `${capitalise(joinAnd(PAID_PACK_WORDS))} packs, beside the free outline and solid sets.`),
   proRow('icon-tools', 'pencil', 'Icon editing tools', `Any export size from ${CUSTOM_SIZE_MIN} to ${CUSTOM_SIZE_MAX}px, ${joinAnd(PRO_LINE_STYLE_NAMES)} line styles, and no daily copy limit.`),
   proRow(
@@ -352,10 +337,10 @@ const PRO_ROW_ORDER_PHONE = Object.freeze([
 /**
  * What Pro adds, one row each ({ id, icon, title, sub, phoneSub }). `icon` is a
  * key, not a drawing. `phoneSub` is the shorter sub-line for a phone and equals
- * `sub` where there is no shorter one. `live` is the themes switch.
+ * `sub` where there is no shorter one.
  */
-export const proRows = (live = EXPORT_THEMES_LIVE, { phone = false } = {}) => {
-  const byId = proRowsById(live)
+export const proRows = ({ phone = false } = {}) => {
+  const byId = proRowsById()
   // The prompts row only shows while the Prompt Library is open to everyone.
   const order = (phone ? PRO_ROW_ORDER_PHONE : PRO_ROW_ORDER).filter((id) => PROMPT_LIBRARY_OPEN || id !== 'prompts')
   return Object.freeze(order.map((id) => byId[id]))
@@ -365,26 +350,20 @@ export const proRows = (live = EXPORT_THEMES_LIVE, { phone = false } = {}) => {
 export const PRO_ROWS = proRows()
 
 /** The rows in the phone's order. */
-export const PRO_ROWS_PHONE = proRows(EXPORT_THEMES_LIVE, { phone: true })
+export const PRO_ROWS_PHONE = proRows({ phone: true })
 
 /** How many PRO_ROWS_PHONE rows show before "Show all". */
 export const PRO_PHONE_COLLAPSED_ROWS = 4
 
 /** The line under the plans heading. */
-export const plansLead = (live = EXPORT_THEMES_LIVE) => `${
-  live ? 'Every tool and the style guides stay free' : 'Every tool, the UI kit and the style guides stay free'
-}, with no time limit. Pro is the full studio: ${
-  live ? `all ${numberWord(THEME_COUNT)} export themes, the ${joinAnd(PRO_THEME_DOCS.map((e) => e.short))}` : 'client-ready books and decks'
-}, white-label exports, ${Number.isInteger(AI_MULTIPLE) ? `${numberWord(AI_MULTIPLE)} times the` : 'more'} AI and ${PROMPT_LIBRARY_OPEN ? 'the whole library' : 'every palette and gradient'}.`
+export const plansLead = () => `Every tool and the style guides stay free, with no time limit. Pro is the full studio: all ${numberWord(THEME_COUNT)} export themes, the ${joinAnd(PRO_THEME_DOCS.map((e) => e.short))}, white-label exports, ${Number.isInteger(AI_MULTIPLE) ? `${numberWord(AI_MULTIPLE)} times the` : 'more'} AI and ${PROMPT_LIBRARY_OPEN ? 'the whole library' : 'every palette and gradient'}.`
 export const PLANS_LEAD = plansLead()
 
 // ships with the export themes
 /**
- * The export themes in words, for any section that talks about them. `live` is
- * the switch; every other field is derived from the theme list.
+ * The export themes in words, derived from the theme list.
  */
 export const THEME_FACTS = Object.freeze({
-  live: EXPORT_THEMES_LIVE,
   count: THEME_COUNT,
   countWord: numberWord(THEME_COUNT),
   freeCount: OFFERED_FREE_THEMES.length,

@@ -28,14 +28,14 @@ const { THEME_FACTS } = facts
 
 process.stdout.write(JSON.stringify({
   freeKit: FREE_KIT,
-  freeThemedLine: facts.freeThemedLine(true),
+  freeThemedLine: facts.freeThemedLine(),
   freePoint: facts.FREE_POINTS[2],
-  freeLine: facts.freeLines(true)[2],
+  freeLine: facts.freeLines()[2],
   freeNote: THEME_FACTS.freeNote,
   freeOnlyLine: THEME_FACTS.freeOnlyLine,
   showcaseNote: THEME_FACTS.showcaseNote,
-  guidelinesTag: home.exportRows(true).find((r) => r.id === 'brand-guidelines').tag,
-  homeNote: home.exportCopy(true).note,
+  guidelinesTag: home.exportRows().find((r) => r.id === 'brand-guidelines').tag,
+  homeNote: home.exportCopy().note,
   count: THEME_FACTS.count,
   proCount: THEME_FACTS.proCount,
   themesRow: facts.PRO_VALUE.flatMap((g) => g.rows).find((r) => r.label === 'Export themes'),

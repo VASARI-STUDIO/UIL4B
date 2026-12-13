@@ -1,10 +1,6 @@
-// THE HOMEPAGE EXPORTS SECTION: CARD 2'S ROWS, ART AND COPY, THE EXPORT-THEMES
-// SWITCH BOTH WAYS, AND WHERE ITS COUNTS COME FROM.
+// THE HOMEPAGE EXPORTS SECTION: THEME ROWS, ART, COPY AND DERIVED COUNTS.
 //
-// Card 2 reads one switch (the `live` prop, which defaults to EXPORT_THEMES_LIVE).
-// Off, it shows what the export panel makes today. On, it shows the four exports
-// of a theme. Both branches are run here through the data functions, so the
-// switch flipping is a test input and not an edit to the config.
+// Card 2 reads the shared export-theme data.
 //
 // The counts and the prices are never typed in this section; they come from the
 // config. The source checks below read the section's files with their comments
@@ -14,7 +10,7 @@ import assert from 'node:assert/strict'
 import { assertStripperWorks, read, stripComments } from './helpers/source-text.js'
 import { exportCopy, exportRows, projectsLimit } from '../../src/components/home/homeExportsData.js'
 import { PROJECTS, artCaption } from '../../src/components/home/homeExportsKit.js'
-import { EXPORT_GROUPS, EXPORT_THEME_EXPORTS, isGroupPro } from '../../src/config/exportFormats.js'
+import { EXPORT_THEME_EXPORTS } from '../../src/config/exportFormats.js'
 import { THEME_FACTS, numberWord } from '../../src/config/planFacts.js'
 import { FREE_SAVE_LIMITS } from '../../src/config/plans.js'
 import { EXPORT_TYPES } from '../../src/config/dialogExport.js'
@@ -37,7 +33,7 @@ test('the stripper still works, so the source reads below can be trusted', () =>
 // ── Card 2's rows ───────────────────────────────────────────────────────────
 
 test('with the themes live, card 2 has the exports a theme offers, in the config order and tiers', () => {
-  const rows = exportRows(true)
+  const rows = exportRows()
   assert.deepEqual(rows.map((r) => r.id), ['brand-guidelines', 'brand-book', 'ui-kit'])
   // An export carried inside another (the brand kit, in the brand book) has no row of its own.
   assert.deepEqual(rows.map((r) => r.id).sort(), EXPORT_THEME_EXPORTS.filter((e) => !e.inside).map((e) => e.id).sort())
@@ -60,26 +56,13 @@ test('the guidelines row states the page counts the export dialog holds', () => 
   assert.ok(Number.isInteger(guidelines.guidelinesPages) && guidelines.guidelinesPages > 0)
   assert.equal(guidelines.guidelinesPages, GUIDELINES_PAGES, 'the two page counts for the full guidelines have drifted apart')
   assert.ok(
-    exportRows(true).find((r) => r.id === 'brand-guidelines').sub.startsWith(`${GUIDELINES_ONLY_PAGES} to ${GUIDELINES_PAGES} pages`),
+    exportRows().find((r) => r.id === 'brand-guidelines').sub.startsWith(`${GUIDELINES_ONLY_PAGES} to ${GUIDELINES_PAGES} pages`),
     'the row does not show the page counts from the export dialog config',
   )
 })
 
 test('the ui kit row states the dialog\'s page count', () => {
-  assert.ok(exportRows(true).find((r) => r.id === 'ui-kit').sub.includes(`${UI_KIT_PAGES} pages`))
-})
-
-test('with the themes off, card 2 shows what the export panel makes today and never mentions a theme', () => {
-  const rows = exportRows(false)
-  assert.deepEqual(rows.map((r) => r.id), ['guidelines', 'book', 'kit'])
-  const group = (id) => EXPORT_GROUPS.find((g) => g.id === id)
-  for (const row of rows) {
-    assert.equal(row.name, group(row.id).name)
-    assert.equal(row.sub, group(row.id).desc)
-    assert.equal(row.tag, isGroupPro(row.id) ? 'Pro' : 'Free')
-    assert.doesNotMatch(`${row.name} ${row.sub} ${row.tag}`, /theme/i, `${row.id} talks about themes while they are off`)
-  }
-  assert.ok(!rows.some((r) => r.id === 'brand-kit'), 'the brand kit is not an export of the live panel')
+  assert.ok(exportRows().find((r) => r.id === 'ui-kit').sub.includes(`${UI_KIT_PAGES} pages`))
 })
 
 // ── Card 2's art ────────────────────────────────────────────────────────────
@@ -97,29 +80,21 @@ test('the art list was read from the component (three pictures, the guidelines r
 })
 
 test('with the themes live every row brings a picture forward, and only the brand kit sheet drops out', () => {
-  const rowArts = new Set(exportRows(true).map((r) => r.art))
+  const rowArts = new Set(exportRows().map((r) => r.art))
   for (const art of rowArts) assert.ok(art === BOOK_ROW || OBJECTS.some((o) => o.art === art), `row "${art}" has no picture`)
   const dropped = OBJECTS.filter((o) => !rowArts.has(o.art)).map((o) => o.image)
   assert.deepEqual(dropped, ['brandkit-palette'])
 })
 
-test('with the themes off every row still has a picture, and only the brand kit sheet drops out', () => {
-  const rowArts = new Set(exportRows(false).map((r) => r.art))
-  for (const art of rowArts) assert.ok(art === BOOK_ROW || OBJECTS.some((o) => o.art === art), `row "${art}" has no picture`)
-  const dropped = OBJECTS.filter((o) => !rowArts.has(o.art)).map((o) => o.image)
-  assert.deepEqual(dropped, ['brandkit-palette'])
-})
-
-test('the caption names the Presentation theme only while the themes are live', () => {
-  assert.match(artCaption(true), /Presentation theme/)
-  assert.doesNotMatch(artCaption(false), /theme/i)
-  assert.match(artCaption(false), /sample brand/, 'the caption lost its sample-brand label')
+test('the caption names the Presentation theme and sample brand', () => {
+  assert.match(artCaption(), /Presentation theme/)
+  assert.match(artCaption(), /sample brand/, 'the caption lost its sample-brand label')
 })
 
 // ── Card 2's copy and the footnote ──────────────────────────────────────────
 
 test('with the themes live the copy counts the export dialog\'s own groups and tabs, not the three themed documents', () => {
-  const { body } = exportCopy(true)
+  const { body } = exportCopy()
   const tabs = EXPORT_TYPES.flatMap((t) => t.categories)
   assert.ok(body.includes(`leave as ${numberWord(tabs.length)} exports in ${numberWord(EXPORT_TYPES.length)} groups`), body)
   for (const t of EXPORT_TYPES) assert.ok(body.toLowerCase().includes(t.name.toLowerCase()), `the body does not name the ${t.name} group`)
@@ -127,22 +102,12 @@ test('with the themes live the copy counts the export dialog\'s own groups and t
 })
 
 test('with the themes live the copy takes its counts from the theme facts', () => {
-  const { body, note } = exportCopy(true)
+  const { body, note } = exportCopy()
   assert.ok(body.includes(`Choose from ${THEME_FACTS.countWord} themes`), body)
   // With no offered Free theme the note says what is free instead: the free kit and the UI kit.
   assert.equal(THEME_FACTS.freeThemesLine, '')
   assert.equal(note, 'The full Toolbook brand kit and the UI kit in Standards are free.')
   assert.equal(note, `${THEME_FACTS.freeOnlyLine}.`)
-})
-
-test('with the themes off the copy lists the panel exports and says nothing of themes', () => {
-  const { body, note } = exportCopy(false)
-  assert.doesNotMatch(`${body} ${note}`, /theme/i)
-  for (const row of exportRows(false)) {
-    const first = /^[A-Z]{2}/.test(row.name) ? row.name : row.name.charAt(0).toLowerCase() + row.name.slice(1)
-    assert.ok(body.includes(first), `the body does not name "${row.name}"`)
-  }
-  assert.match(note, /Pro\.$/)
 })
 
 // ── Card 3's pill ───────────────────────────────────────────────────────────
@@ -174,7 +139,7 @@ test('every line that depends on the export themes carries the marker comment', 
     ['jsx', 'const OBJECTS = ['],
     ['jsx', '<p>{copy.body}</p>'],
     ['jsx', '<p className="hx-note">{copy.note}</p>'],
-    ['jsx', '<p className="hx-cap">{artCaption(live)}</p>'],
+    ['jsx', '<p className="hx-cap">{artCaption()}</p>'],
   ]
   for (const [file, needle] of sites) {
     assert.ok(markedAbove(RAW[file], needle), `${FILES[file]}: "${needle}" lost its "${MARK}" comment`)
@@ -186,11 +151,10 @@ test('the marker check can fail: the same lines without the comment are caught',
   assert.equal(markedAbove(bare, '<p>{copy.body}</p>'), false)
 })
 
-test('the component reads card 2 through the live switch, not around it', () => {
-  assert.match(CODE.jsx, /exportRows\(live\)/)
-  assert.match(CODE.jsx, /exportCopy\(live\)/)
-  assert.match(CODE.jsx, /artCaption\(live\)/)
-  assert.match(CODE.jsx, /live = EXPORT_THEMES_LIVE/)
+test('the component reads card 2 from the shared theme data', () => {
+  assert.match(CODE.jsx, /exportRows\(\)/)
+  assert.match(CODE.jsx, /exportCopy\(\)/)
+  assert.match(CODE.jsx, /artCaption\(\)/)
 })
 
 // ── No typed count or price ─────────────────────────────────────────────────

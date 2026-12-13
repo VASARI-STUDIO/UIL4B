@@ -144,10 +144,8 @@ export const PROJECTS = Object.freeze([
 
 /** Card 2's caption under the art. */
 // ships with the export themes
-export function artCaption(live) {
-  return live
-    ? 'Kerbside, a sample brand, in the Presentation theme. Set in Archivo and IBM Plex Sans.'
-    : 'Kerbside, a sample brand. Set in Archivo and IBM Plex Sans.'
+export function artCaption() {
+  return 'Kerbside, a sample brand, in the Presentation theme. Set in Archivo and IBM Plex Sans.'
 }
 
 // The faces the cards draw, loaded when the section is near.

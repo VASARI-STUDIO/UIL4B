@@ -202,12 +202,6 @@ export function assertGroupsCoherent(formats = EXPORT_FORMATS, groups = EXPORT_G
 // (assertFormatsCoherent). The export panel's Theme row picks one of them.
 
 // ships with the export themes
-// The one switch for every line that talks about the themes (the plan lists,
-// the homepage's export and showcase sections). While it is false, those lines
-// read as the export panel works without themes.
-export const EXPORT_THEMES_LIVE = true
-
-// ships with the export themes
 // The page shapes a theme can print at.
 export const EXPORT_THEME_SHAPES = Object.freeze(['16:9', '5:4', '4:5', '3:2', '1:1', 'A4 landscape', 'A4'])
 

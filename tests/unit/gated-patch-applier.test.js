@@ -102,11 +102,9 @@ test('the applier reaches every file the changes are meant to change', () => {
   // successes and the owner still cannot make the change.
   assert.ok(TARGET_FILES.includes('firestore.rules'))
   assert.ok(TARGET_FILES.includes('api/verify-admin.js'))
-  assert.ok(TARGET_FILES.includes('src/utils/projectSync.js'))
   assert.ok(TARGET_FILES.includes('storage.rules'))
   assert.ok(TARGET_FILES.includes('src/utils/communityLimits.js'))
-  assert.ok(TARGET_FILES.includes('src/data/toolVotes.js'))
-  assert.equal(TARGET_FILES.length, 6,'the applier has grown a target nobody reviewed')
+  assert.equal(TARGET_FILES.length, 4,'the applier has grown a target nobody reviewed')
 })
 
 test('nothing in the registry still claims a piece of this is uncovered', () => {
@@ -172,12 +170,9 @@ test('each patch actually grants its rule — applying cleanly is not enough', a
   assert.equal(plan.failed, false, plan.steps.find((s) => s.error)?.error?.message)
   const rules = lf(plan.after.get('firestore.rules'))
   const route = lf(plan.after.get('api/verify-admin.js'))
-  const sync = lf(plan.after.get('src/utils/projectSync.js'))
 
-  // 1 · per-project sync — the rule AND the flag, which are one change.
+  // 1: per-project sync, the rule the live client requires.
   assert.match(rules, RULE_MATCHER, 'per-project sync: the rule is missing from the result')
-  assert.ok(sync.includes('export const PER_PROJECT_SYNC_ENABLED = true'),
-    'per-project sync: the rule lands and the client stays switched off, which ships nothing')
 
   // 2 · moderator role — the claim is honoured on all three review collections,
   //     and NOT on the two the review deliberately left alone.
@@ -272,7 +267,7 @@ test('the queue limits land in firestore.rules and flip the client flag with the
     'the rules land and the client stays switched off, which refuses every post')
 })
 
-test('the tool votes land in firestore.rules, last, and flip the client flag with them', async () => {
+test('the tool votes rules remain the last gated rules patch', async () => {
   const plan = await planGatedPatches()
   assert.equal(plan.failed, false, plan.steps.find((s) => s.error)?.error?.message)
   const rules = lf(plan.after.get('firestore.rules'))
@@ -281,8 +276,6 @@ test('the tool votes land in firestore.rules, last, and flip the client flag wit
   assert.ok(rules.indexOf('match /toolVotes/{toolId}') > rules.indexOf('match /analytics-daily/{day}'),
     'the tool votes no longer follow the analytics block they anchor on')
   assert.equal(GATED_PATCHES.at(-1).id, 'tool-votes', 'the tool votes must apply last')
-  assert.ok(lf(plan.after.get('src/data/toolVotes.js')).includes('export const TOOL_VOTES_ENABLED = true'),
-    'the rules land and the client stays switched off, which keeps voting hidden')
 })
 
 test('nothing the patches grant is taken away from the file they land in', async () => {

@@ -324,7 +324,7 @@ test('/community does not promise a submission will appear while nothing shows t
     'src/components/community/pieceUi.jsx',
     'src/components/community/pieceActions.js',
   ]
-  const files = [...communityFiles, 'src/pages/SurfaceIndex.jsx', 'src/components/discover/CommunityCard.jsx']
+  const files = [...communityFiles, 'src/pages/SurfaceIndex.jsx']
   const publicFeed = files.some((f) => stripComments(read(f)).includes('listQueue('))
   if (publicFeed) return
   const community = communityFiles.map((f) => stripComments(read(f))).join('\n')

@@ -157,7 +157,7 @@ const KEEP_SET = new Set(Object.values(KEEP).flat())
 // The V3 library filter sheet reuses the filter class for its 48px full-width option rows.
 const KEEP_CONTEXT = ['.lbry-filtermenu', '.srf .lidx-tools .lbry-search-clear', '.lbry-sheet-body .lbry-filters']
 // The sales pages are built to their own drawn radii.
-const SALES_SHEETS = new Set(['spectrum.css', 'spectrum-mobile.css', 'spectrum-tools.css', 'spectrum-chrome.css', 'pricing.css'])
+const SALES_SHEETS = new Set(['spectrum.css', 'spectrum-tools.css', 'spectrum-chrome.css', 'pricing.css'])
 
 const PILL = /^(999px|9999px|var\(--radius-pill\)|var\(--btn-radius\)|var\(--radius-control\)|50%)(\s*!important)?$/
 

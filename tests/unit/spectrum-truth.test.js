@@ -39,8 +39,6 @@ import { GALLERY_GRADIENTS } from '../../api/_lib/library/gradientGallery.js'
 import { LIBRARY_PALETTES } from '../../api/_lib/library/paletteLibrary.js'
 import { BOOKMARK_COUNT } from '../../src/components/home/bookmarkFolders.js'
 import { PROOF_ROWS, STATS } from '../../src/components/home/proofStats.js'
-import { ICON_GROUP_SHELF } from '../../src/components/spectrum/iconGroupShelf.js'
-import { listIconGroups } from '../../src/data/iconGroups.js'
 // WHERE THE SHEET IS TODAY, FOUND RATHER THAN TYPED.
 // It sits in `styles/deferred/` while the old Home page is still routed (see the
 // long note on the import in Spectrum.jsx) and moves to `styles/pages/` on the
@@ -71,8 +69,6 @@ const stripCss = (src) => src.replace(/\/\*[\s\S]*?\*\//g, '')
 const CSS = stripCss(read(SPECTRUM_CSS_PATH))
 const ALL_JSX = PAGE + HERO + FACTS
   + stripComments(read('src/components/spectrum/SpectrumFooter.jsx'))
-  + stripComments(read('src/components/spectrum/SpectrumRamp.jsx'))
-  + stripComments(read('src/components/spectrum/SpectrumWords.jsx'))
   + stripComments(read('src/components/spectrum/SpectrumIcon.jsx'))
   // The landing's remaining pieces: the search wrapper, the hero copy module and the design's tables.
   + stripComments(read('src/components/spectrum/SpectrumSearch.jsx'))
@@ -270,20 +266,7 @@ test('the library counts are counted off the arrays', () => {
   }
 })
 
-test('the icon-group shelf data is sound, and the page claims nothing about icon sets it cannot back', () => {
-  // The shelf shows real icon groups: every group a signed-out visitor can
-  // open, each with four of its own glyphs. The homepage has no Discover
-  // section to hold it; whichever section shows the shelf asserts its own
-  // markup and count.
-  const groups = listIconGroups({ tier: 'anon' })
-  const open = groups.filter((g) => !g.locked).map((g) => g.id)
-  const shelf = Object.keys(ICON_GROUP_SHELF)
-  assert.ok(shelf.length >= 2, 'the Icon sets shelf is nearly empty')
-  for (const id of shelf) {
-    assert.ok(open.includes(id), `the shelf shows ${id}, which a signed-out visitor cannot open`)
-    assert.equal(ICON_GROUP_SHELF[id].length, 4, `${id} does not carry four of its own glyphs`)
-    for (const body of ICON_GROUP_SHELF[id]) assert.match(body, /stroke="currentColor"/, `${id} carries a glyph that is not an outline`)
-  }
+test('the page claims nothing about icon sets it cannot back', () => {
   // The groups draw on other people's packs, so nothing on the page may
   // say every set here is made by UI L4B.
   assert.ok(!/Every set here is made by UI L4B/.test(ALL_JSX),

@@ -7,15 +7,6 @@
 import { createTools, DISCOVER_LIBRARIES } from '../../data/toolTree'
 import { LEARN_ARTICLES } from '../../data/learnIndex'
 
-// THE FOUR OPEN QUESTIONS (stage 1 menu). Each is one switch, set to the designer's recommendation.
-// A change is one line here; nothing else reads a different value.
-/** 1. Phone and coarse-pointer sheet rows end with a still picture of what the tool makes. */
-export const PHONE_ROWS_SHOW_STILLS = true
-/** 2. The brand-kit promo is one foot link ("Build a brand kit, step by step"), not a promo pane. */
-export const BRAND_KIT_IS_FOOT_LINK = true
-/** 3. With no brand yet, the stage draws a labelled sample brand ("Shown on a sample brand"). */
-export const STAGE_SHOWS_SAMPLE_BRAND = true
-
 const WORDS = ['Zero', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten',
   'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen', 'Twenty']
 
@@ -99,7 +90,7 @@ export function menuFamilies(section, { showSoon = true } = {}) {
 
 export function menuFootLinks(section, { phone = false } = {}) {
   const links = [{ label: phone ? (section.id === 'learn' ? 'All guides' : `All ${section.id} tools`) : menuViewAll(section), href: section.viewAllHref }]
-  if (section.id === 'create' && BRAND_KIT_IS_FOOT_LINK) {
+  if (section.id === 'create') {
     links.push({ label: phone ? 'Build a brand kit' : 'Build a brand kit, step by step', brandKit: true })
   }
   return links

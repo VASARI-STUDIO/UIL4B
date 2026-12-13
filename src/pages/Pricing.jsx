@@ -14,7 +14,7 @@ import { usePriceRetry, usePrices, useProPrice } from '../hooks/usePrices'
 import { digitRuns } from '../utils/digitRuns'
 import { formatMoney } from '../config/planLadder'
 import { COLOUR_SYSTEMS } from '../config/colourSystems'
-import { EXPORT_THEMES_LIVE, comingLine } from '../config/exportFormats'
+import { comingLine } from '../config/exportFormats'
 import { TOOL_COUNT, numberWord } from '../components/spectrum/spectrumFacts'
 // The offers, cadences and billed lines live in one module that every surface
 // describing Free and Pro reads: Settings, Checkout and the upgrade modal too.
@@ -436,7 +436,7 @@ export default function Pricing() {
       </div>
       <p className="hpl-amount">{freeAmount}</p>
       <p className="hpl-note pa-freenote">You don’t need a card, and there’s no time limit.</p>
-      <FreeList live={EXPORT_THEMES_LIVE} />
+      <FreeList />
       <div className="hpl-freefoot">
         {/* The toolkit opens without a sign-up gate and lands on the workspace. */}
         <Link ref={freeGoRef} className="hpl-btn hpl-ghost ui-pill-out" to="/projects">Open the toolkit</Link>
@@ -501,7 +501,7 @@ export default function Pricing() {
           </div>
         </div>
       </div>
-      <ProList live={EXPORT_THEMES_LIVE} collapsed={!allRows} />
+      <ProList collapsed={!allRows} />
       <button
         type="button"
         className="hpl-more"

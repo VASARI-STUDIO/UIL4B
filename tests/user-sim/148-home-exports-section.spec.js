@@ -209,7 +209,7 @@ test('with the clipboard denied, Copy file never says Copied', async ({ browser 
 test('card 2 lists the exports a theme offers, and the caption names the theme', async ({ browser }) => {
   const { ctx, page } = await open(browser)
   try {
-    // Red if exportRows or exportCopy stop following EXPORT_THEMES_LIVE, or the brand kit gets a row of its own.
+    // Red if exportRows or exportCopy stop following the offered export themes, or the brand kit gets a row of its own.
     await expect(docRows(page)).toHaveCount(3)
     const rows = (await docRows(page).allInnerTexts()).map(squash)
     expect(rows[0]).toMatch(/^Brand guidelines 12 to 33 pages, as PDF or HTML Free in Toolbook$/)
@@ -496,9 +496,6 @@ const sweep = (page, step = 50) => page.evaluate(async (by) => {
   }
   return [...seen]
 }, step)
-
-
-
 
 const DOCKS = {
   '1440x900': [84, 96, 108],
@@ -843,4 +840,3 @@ for (const reducedMotion of ['reduce', 'no-preference']) {
     }
   })
 }
-

@@ -9,7 +9,6 @@ import path from 'node:path'
 import {
   EXPORT_FORMATS,
   EXPORT_THEMES,
-  EXPORT_THEMES_LIVE,
   EXPORT_THEME_EXPORTS,
   EXPORT_THEME_SHAPES,
   assertFormatsCoherent,
@@ -126,12 +125,6 @@ test('the themes are not export formats: the panel offers none of them', () => {
   assert.equal(assertFormatsCoherent(), true)
 })
 
-test('the switch is one boolean', () => {
-  assert.equal(typeof EXPORT_THEMES_LIVE, 'boolean')
-  const src = read('src/config/exportFormats.js')
-  assert.equal(src.match(/export const EXPORT_THEMES_LIVE = /g).length, 1)
-})
-
 // Walk up from a declaration through the comment lines right above it.
 function commentAbove(src, declaration) {
   const lines = src.split(/\r?\n/)
@@ -145,7 +138,7 @@ function commentAbove(src, declaration) {
 test('every theme line carries the one-line code comment', () => {
   const formats = read('src/config/exportFormats.js')
   for (const name of [
-    'EXPORT_THEMES_LIVE', 'EXPORT_THEME_SHAPES', 'EXPORT_THEME_EXPORTS', 'EXPORT_THEMES', 'freeThemes',
+    'EXPORT_THEME_SHAPES', 'EXPORT_THEME_EXPORTS', 'EXPORT_THEMES', 'freeThemes',
     'proThemes', 'themeById', 'isThemeExportPro', 'themeExports',
   ]) {
     assert.ok(commentAbove(formats, new RegExp(`^export const ${name} =`)).includes(MARKER), `${name} lacks the comment`)

@@ -153,46 +153,31 @@ test('"no card needed" stays out of the surfaces that sell Pro, and cancelling i
 // ── The long-form lists and the export themes switch ─────────────────────────
 import {
   FREE_LINES, PRO_ROWS, PRO_ROWS_PHONE, PRO_PHONE_COLLAPSED_ROWS, PLANS_LEAD, THEME_FACTS, PRO_VALUE,
-  STYLE_GUIDE_EXPORT_NAMES, PRO_EXPORT_NAMES, freeLines, proRows, proValue, plansLead, freeThemedLine, proDocumentsLine, numberWord,
+  STYLE_GUIDE_EXPORT_NAMES, freeLines, proRows, proValue, plansLead, freeThemedLine, proDocumentsLine, numberWord,
 } from '../../src/config/planFacts.js'
 import {
-  EXPORT_GROUPS, EXPORT_THEMES, EXPORT_THEMES_LIVE, EXPORT_THEME_EXPORTS, freeThemes,
+  EXPORT_THEMES, EXPORT_THEME_EXPORTS, freeThemes,
 } from '../../src/config/exportFormats.js'
 import { PICKER_THEMES } from '../../src/config/exportThemePicker.js'
 import { LIBRARY_TOTALS } from '../../src/data/libraryTotals.js'
 import { COLOUR_SYSTEMS } from '../../src/config/colourSystems.js'
 
-test('FREE_POINTS and PRO_POINTS keep their text while the themes are off, and name the themes when on', () => {
-  const tail = `, and style guide exports in ${STYLE_GUIDE_EXPORT_NAMES}`
+test('FREE_POINTS and PRO_POINTS name the offered themes', () => {
   // Toolbook is the free kit, so the themed line has two parts and the list takes the comma before "and". (The null path is in the probe test below.)
-  assert.equal(freeThemedLine(EXPORT_THEMES_LIVE), 'The full Toolbook brand kit, plus the UI kit in Standards')
+  assert.equal(freeThemedLine(), 'The full Toolbook brand kit, plus the UI kit in Standards')
   assert.equal(FREE_POINTS[2], `The full Toolbook brand kit, plus the UI kit in Standards, and style guide exports in ${STYLE_GUIDE_EXPORT_NAMES}`)
-  assert.equal(PRO_POINTS[5], `${proDocumentsLine(EXPORT_THEMES_LIVE)}, and no “Made with UI L4B” line on anything`)
+  assert.equal(PRO_POINTS[5], `${proDocumentsLine()}, and no “Made with UI L4B” line on anything`)
   assert.equal(FREE_POINTS.length, 4)
   assert.equal(PRO_POINTS.length, 6)
-  // Off: the exact lines /plans, Settings, the modal and checkout printed before the themes existed.
-  assert.equal(freeThemedLine(false) + tail, `The UI kit${tail}`)
-  assert.equal(proDocumentsLine(false), PRO_EXPORT_NAMES)
-  assert.ok(!/export themes/.test(`${freeThemedLine(false)} ${proDocumentsLine(false)}`))
 })
 
-test('the switch turns the Free UI kit line and the Pro export rows, both ways', () => {
-  assert.equal(freeLines(false)[2], 'The UI kit')
+test('the Free UI kit line and Pro export rows describe the offered themes', () => {
   // The Free pair is hidden, so no guidelines of its own are promised: the free kit (Toolbook) and the UI kit that Standards gives a free account.
-  assert.equal(freeLines(true)[2], 'The full Toolbook brand kit, plus the UI kit in Standards')
-  assert.equal(freeLines(true).length, 8)
-  assert.equal(freeLines(false).length, 8)
+  assert.equal(freeLines()[2], 'The full Toolbook brand kit, plus the UI kit in Standards')
+  assert.equal(freeLines().length, 8)
 
-  // Off: the panel's own two Pro documents, named from the export rows.
-  const book = EXPORT_GROUPS.find((g) => g.id === 'book')
-  const guidelines = EXPORT_GROUPS.find((g) => g.id === 'guidelines')
-  const off = proRows(false)
-  assert.equal(off[1].title, book.name)
-  assert.equal(off[2].title, guidelines.name)
-  assert.ok(off.every((r) => !/export themes/i.test(`${r.title} ${r.sub} ${r.phoneSub}`)))
-
-  // On: counts and names come from the theme list.
-  const on = proRows(true)
+  // Counts and names come from the theme list.
+  const on = proRows()
   // Offered themes only (the picker's list); Toolbook is free in full, so the row names the rest after a count.
   const proNames = PICKER_THEMES.map((t) => t.name)
   assert.equal(on[1].title, `All ${PICKER_THEMES.length} export themes`)
@@ -209,9 +194,7 @@ test('the switch turns the Free UI kit line and the Pro export rows, both ways',
   // The UI kit is Pro in every theme but Standards (interim), so the Pro row names it.
   assert.equal(on[2].title, 'UI kit and brand book')
 
-  assert.match(plansLead(true), new RegExp(`all ${numberWord(PICKER_THEMES.length)} export themes, the UI kit and brand book`))
-  assert.match(plansLead(false), /client-ready books and decks/)
-  assert.ok(!/export themes/.test(plansLead(false)))
+  assert.match(plansLead(), new RegExp(`all ${numberWord(PICKER_THEMES.length)} export themes, the UI kit and brand book`))
 })
 
 test('the long lists have the rows the plan section prints, in order', () => {
@@ -244,11 +227,10 @@ test('the phone order is the same rows, with the AI row among the rows shown fir
   assert.equal(PRO_PHONE_COLLAPSED_ROWS, 4)
   assert.ok(PRO_ROWS_PHONE.slice(0, PRO_PHONE_COLLAPSED_ROWS).some((r) => r.id === 'ai'))
   assert.ok(PRO_ROWS_PHONE.slice(0, PRO_PHONE_COLLAPSED_ROWS).some((r) => r.id === 'export-themes'))
-  assert.equal(proRows(false, { phone: true }).length, PRO_ROWS.length)
+  assert.equal(proRows({ phone: true }).length, PRO_ROWS.length)
 })
 
 test('THEME_FACTS is worked out from the theme list', () => {
-  assert.equal(THEME_FACTS.live, EXPORT_THEMES_LIVE)
   assert.equal(THEME_FACTS.count, PICKER_THEMES.length)
   // The route table still marks Label, Swiss Field and Flyleaf free, but all three are hidden: no copy may count or name them.
   assert.equal(freeThemes().length, 3)
@@ -267,7 +249,7 @@ test('THEME_FACTS is worked out from the theme list', () => {
   // The free kit (Toolbook) is the one offered theme that is neither Pro-added nor a free theme in the count.
   assert.equal(THEME_FACTS.proCount + THEME_FACTS.freeCount + 1, THEME_FACTS.count, 'a hidden theme is in a count')
   assert.equal(THEME_FACTS.exportsPerThemeWord, numberWord(EXPORT_THEME_EXPORTS.filter((e) => !e.inside).length))
-  assert.equal(PLANS_LEAD, plansLead(EXPORT_THEMES_LIVE))
+  assert.equal(PLANS_LEAD, plansLead())
 })
 
 test('planFacts types no count word or price into the lists', () => {
@@ -291,7 +273,7 @@ test('the homepage components type no plan line, count word or price', () => {
     assert.ok(!/(US|A|C)?\$\d/.test(src), `${file} types a price`)
   }
   const section = code('src/components/home/HomePlans.jsx')
-  assert.match(section, /proRows\(live\)\.length/, 'the "Show all" count is not derived')
+  assert.match(section, /proRows\(\)\.length/, 'the "Show all" count is not derived')
 })
 
 // ── One name for the line Pro removes ───────────────────────────────────────
@@ -305,7 +287,7 @@ test('/plans, the homepage and Settings all name the export line “Made with UI
   // Pro's removal names the same quoted line on the lists /plans, Settings, the modal and checkout share.
   assert.ok(PRO_POINTS.at(-1).includes(`no ${MADE_WITH_LINE}`), PRO_POINTS.at(-1))
   assert.ok(PRO_ROWS.find((r) => r.id === 'white-label').sub.includes(MADE_WITH_LINE))
-  assert.ok(proValue(true).find((g) => g.group === 'Exports').rows.some((r) => r.label.startsWith('“Made with UI L4B” line')))
+  assert.ok(proValue().find((g) => g.group === 'Exports').rows.some((r) => r.label.startsWith('“Made with UI L4B” line')))
   // Settings prints Free's line and Pro's points from planFacts, with no wording of its own.
   const settings = code(SURFACES.settings)
   assert.match(settings, /\{FREE_EXCLUSION\}/)
@@ -327,9 +309,9 @@ test('theme counts follow the board: numerals in labels, words in sentences', ()
   // Labels and row titles: numerals.
   assert.equal(PRO_ROWS[1].title, 'All 24 export themes')
   assert.equal(THEME_FACTS.freeTag, '')
-  assert.equal(freeLines(true)[2], 'The full Toolbook brand kit, plus the UI kit in Standards')
+  assert.equal(freeLines()[2], 'The full Toolbook brand kit, plus the UI kit in Standards')
   // Running sentences: words.
-  assert.match(plansLead(true), /Pro is the full studio: all twenty-four export themes, the UI kit and brand book,/)
+  assert.match(plansLead(), /Pro is the full studio: all twenty-four export themes, the UI kit and brand book,/)
   assert.match(PRO_ROWS[1].sub, /^Twenty-three more than Free: Presentation, Ticket, Broadsheet, Standards, Catalogue, Studio, Specification, Riso, Blueprint, In use, Keynote, Stub, Front Page, Standards Plate, Notebook, Print Shop, Drawing Sheet, Fluted, Contact, Dieline, Foundry, Fieldwork and Daybook. Each comes with every export it has.$/)
   assert.equal(PRO_ROWS[1].phoneSub, 'Twenty-three more than Free, each with every export it has.')
   assert.equal(THEME_FACTS.freeNote, 'The full Toolbook brand kit and the UI kit in Standards are free')

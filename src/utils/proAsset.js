@@ -16,7 +16,7 @@
 //
 // 'unavailable' (503 or 404: this deployment has no preview data for the id)
 // is reported separately from 'error' so the hook can fall back to the public
-// file while the previews are still in public/ (STATIC_FALLBACK).
+// file while the previews are still in public/ (the public preview fallback).
 
 export const proAssetKey = (uid, kind, id) => `${uid}:${kind}:${id}`
 

@@ -32,7 +32,6 @@ import {
   proOnlyFormats,
   unbuiltFormats,
   EXPORT_THEMES,
-  EXPORT_THEMES_LIVE,
   freeThemes,
   themeExports,
 } from '../../src/config/exportFormats.js'
@@ -72,7 +71,7 @@ const stubPrices = (page) => page.route('**/api/get-prices', (route) => route.fu
 const THEME_OF_GROUP = { guidelines: 'brand-guidelines', book: 'brand-book', kit: 'ui-kit' }
 const freeInSomeTheme = (f) => Boolean(THEME_OF_GROUP[f.group])
   && EXPORT_THEMES.some((t) => themeExports(t.id).some((e) => e.id === THEME_OF_GROUP[f.group] && !e.pro))
-const proRowFormats = () => proOnlyFormats().filter((f) => !(EXPORT_THEMES_LIVE && freeInSomeTheme(f)))
+const proRowFormats = () => proOnlyFormats().filter((f) => !(freeInSomeTheme(f)))
 const ledgerRow = (page, label) =>
   page.locator('tbody tr', { has: page.getByRole('rowheader', { name: label, exact: true }) })
 

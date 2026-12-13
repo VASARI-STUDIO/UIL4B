@@ -32,7 +32,7 @@ import {
   readRemoteProjects, writeRemoteProjects, migrateToPerProject, pullRemoteProjects,
   DOC_BYTE_CEILING, DOC_BYTE_BUDGET, TOMBSTONE_TTL_MS,
   SYNC_SCHEMA_VERSION_SINGLE, SYNC_SCHEMA_VERSION_PER_PROJECT,
-  PER_PROJECT_SYNC_ENABLED, shouldApplyRemote,
+  shouldApplyRemote,
 } from '../../src/utils/projectSync.js'
 import { RULE_MATCHER, RULES_PATH } from '../../scripts/per-project-rules-patch.mjs'
 
@@ -261,11 +261,11 @@ test('a push sends a project whose only change is the icon, and then stops', asy
   const { fs, docs, calls } = fakeFirestore({
     [`${PER}/a`]: { project: project('a', T.mid), updatedAt: T.mid, deletedAt: null },
   })
-  const pulled = await readRemoteProjects(fs, UID, { perProject: true })
+  const pulled = await readRemoteProjects(fs, UID, { })
   const iconed = project('a', T.mid, { icon: 'moon', iconAt: T.late })
 
   const first = await writeRemoteProjects(fs, UID, {
-    list: [iconed], stored: pulled.stored, perProject: true, now: 1,
+    list: [iconed], stored: pulled.stored, now: 1,
   })
   assert.equal(first.written, 1, 'updatedAt is unchanged but the icon is new, so it is sent')
   assert.equal(docs.get(`${PER}/a`).project.icon, 'moon')
@@ -273,7 +273,7 @@ test('a push sends a project whose only change is the icon, and then stops', asy
 
   const writes = calls.setDoc
   const second = await writeRemoteProjects(fs, UID, {
-    list: [iconed], stored: first.stored, perProject: true, now: 2,
+    list: [iconed], stored: first.stored, now: 2,
   })
   assert.equal(second.written, 0, 'nothing changed since, so nothing is sent')
   assert.equal(calls.setDoc, writes + 1, 'only the index is rewritten')
@@ -284,13 +284,13 @@ test('a push of unchanged projects, icon stamped or not, writes nothing', async 
     [`${PER}/a`]: { project: project('a', T.mid, { icon: 'moon', iconAt: T.late }), updatedAt: T.mid, deletedAt: null },
     [`${PER}/b`]: { project: project('b', T.mid), updatedAt: T.mid, deletedAt: null },
   })
-  const pulled = await readRemoteProjects(fs, UID, { perProject: true })
+  const pulled = await readRemoteProjects(fs, UID, { })
   assert.equal(pulled.stored.get('a').iconAt, T.late, 'the stored map reads iconAt from the document')
   assert.equal(pulled.stored.get('b').iconAt, null, 'and holds null for a document that never had one')
   const writes = calls.setDoc
   const result = await writeRemoteProjects(fs, UID, {
     list: [project('a', T.mid, { icon: 'moon', iconAt: T.late }), project('b', T.mid)],
-    stored: pulled.stored, perProject: true, now: 1,
+    stored: pulled.stored, now: 1,
   })
   assert.equal(result.written, 0)
   assert.equal(calls.setDoc, writes + 1, 'only the index is rewritten')
@@ -392,30 +392,27 @@ test('the review’s arithmetic holds: about thirty logo projects fill one docum
     `we must refuse (at ${budgetAt}) BEFORE Firestore rejects (at ${ceilingAt}) — a refusal we can explain beats one we cannot see`)
 })
 
-test('a payload over budget is REFUSED, not sent and swallowed', async () => {
+test('an oversized project is refused before any document is sent', async () => {
   const { fs, docs, calls } = fakeFirestore()
-  const tooMany = Array.from({ length: 40 }, (_, i) => logoProject(`p${i}`, T.mid))
-
-  const result = await writeRemoteProjects(fs, UID, { list: tooMany, perProject: false })
+  const large = { ...project('huge', T.mid), logo: 'x'.repeat(DOC_BYTE_BUDGET + 1) }
+  const result = await writeRemoteProjects(fs, UID, { list: [large] })
   assert.equal(result.ok, false)
   assert.equal(result.reason, 'too-large')
+  assert.equal(result.projectId, 'huge')
   assert.ok(result.bytes > DOC_BYTE_BUDGET)
-  assert.equal(calls.setDoc, 0, 'nothing may be sent that we already know will be rejected')
+  assert.equal(calls.setDoc, 0)
   assert.equal(docs.size, 0)
-
-  // POSITIVE CONTROL. The same call with a list that fits DOES write — so the
-  // refusal above is the budget talking, not a writer that never worked.
-  const ok = await writeRemoteProjects(fs, UID, { list: [project('a', T.mid)], perProject: false })
+  const ok = await writeRemoteProjects(fs, UID, { list: [project('a', T.mid)] })
   assert.equal(ok.ok, true)
-  assert.equal(calls.setDoc, 1)
-  assert.equal(docs.get(LEGACY).list.length, 1)
+  assert.ok(docs.get(`${PER}/a`))
+  assert.equal(docs.get(LEGACY).v, SYNC_SCHEMA_VERSION_PER_PROJECT)
 })
 
 test('one document per project puts the same forty logo projects safely away', async () => {
   const { fs, docs } = fakeFirestore()
   const forty = Array.from({ length: 40 }, (_, i) => logoProject(`p${i}`, T.mid))
 
-  const result = await writeRemoteProjects(fs, UID, { list: forty, perProject: true, now: 1 })
+  const result = await writeRemoteProjects(fs, UID, { list: forty, now: 1 })
   assert.equal(result.ok, true, 'the shape that fails at thirty must succeed at forty')
   assert.equal(result.written, 40)
 
@@ -442,18 +439,18 @@ test('one document per project puts the same forty logo projects safely away', a
 test('a refused write comes back as a reason instead of an empty catch', async () => {
   const { fs, docs } = fakeFirestore()
   const broken = fakeFirestore()
-  broken.failures.set('sync/projects', firebaseError('permission-denied'))
+  broken.failures.set('projects/a', firebaseError('permission-denied'))
 
-  const result = await writeRemoteProjects(broken.fs, UID, { list: [project('a', T.mid)], perProject: false })
+  const result = await writeRemoteProjects(broken.fs, UID, { list: [project('a', T.mid)], })
   assert.equal(result.ok, false)
   assert.equal(result.reason, 'permission-denied')
   assert.ok(result.error, 'the original error is carried, so it can be logged')
   assert.equal(broken.docs.size, 0)
 
   // POSITIVE CONTROL: an unbroken writer on the same input reports success.
-  const fine = await writeRemoteProjects(fs, UID, { list: [project('a', T.mid)], perProject: false })
+  const fine = await writeRemoteProjects(fs, UID, { list: [project('a', T.mid)], })
   assert.equal(fine.ok, true)
-  assert.equal(docs.size, 1)
+  assert.equal(docs.size, 2)
 })
 
 test('every failure sentence tells the user their work is safe, and names the cause', () => {
@@ -488,7 +485,7 @@ test('the v1 document is read back as a list plus its deletes', async () => {
   const { fs } = fakeFirestore({
     [LEGACY]: { list: [project('a', T.mid)], deleted: { z: T.early }, v: 1 },
   })
-  const read = await readRemoteProjects(fs, UID, { perProject: false })
+  const read = await readRemoteProjects(fs, UID, { })
   assert.equal(read.found, true)
   assert.deepEqual(read.list.map((p) => p.id), ['a'])
   assert.deepEqual(read.tombstones, { z: T.early })
@@ -497,7 +494,7 @@ test('the v1 document is read back as a list plus its deletes', async () => {
 
 test('an account that has never synced reads as empty rather than as an error', async () => {
   const { fs } = fakeFirestore()
-  const read = await readRemoteProjects(fs, UID, { perProject: false })
+  const read = await readRemoteProjects(fs, UID, { })
   assert.deepEqual(read.list, [])
   assert.equal(read.found, false)
 })
@@ -509,7 +506,7 @@ test('during the rollout, a device on the old shape is not dropped on the floor'
     [LEGACY]: { list: [project('legacy-only', T.mid)], v: 1 },
     [`${PER}/migrated`]: { project: project('migrated', T.mid), updatedAt: T.mid, deletedAt: null },
   })
-  const read = await readRemoteProjects(fs, UID, { perProject: true })
+  const read = await readRemoteProjects(fs, UID, { })
   assert.deepEqual(read.list.map((p) => p.id).sort(), ['legacy-only', 'migrated'])
 })
 
@@ -518,7 +515,7 @@ test('a per-project tombstone document reads back as a delete, not as a project'
     [`${PER}/gone`]: { project: null, updatedAt: null, deletedAt: T.mid },
     [`${PER}/kept`]: { project: project('kept', T.mid), updatedAt: T.mid, deletedAt: null },
   })
-  const read = await readRemoteProjects(fs, UID, { perProject: true })
+  const read = await readRemoteProjects(fs, UID, { })
   assert.deepEqual(read.list.map((p) => p.id), ['kept'])
   assert.equal(read.tombstones.gone, T.mid)
 })
@@ -600,7 +597,7 @@ test('migration does not resurrect a project the user had deleted', async () => 
   assert.equal(docs.get(`${PER}/a`).deletedAt, T.late)
   assert.ok(docs.get(`${PER}/b`).project, '… and the one still there migrates as a project')
 
-  const read = await readRemoteProjects(fs, UID, { perProject: true })
+  const read = await readRemoteProjects(fs, UID, { })
   assert.deepEqual(read.list.map((p) => p.id), ['b'])
 })
 
@@ -618,7 +615,7 @@ test('migration does not write a tombstone over a project edited after the delet
   assert.equal(docs.get(`${PER}/a`).deletedAt, null, 'the live document must stay live')
   assert.equal(docs.get(`${PER}/a`).project.updatedAt, T.late)
 
-  const read = await readRemoteProjects(fs, UID, { perProject: true })
+  const read = await readRemoteProjects(fs, UID, { })
   assert.deepEqual(read.list.map((p) => p.id).sort(), ['a', 'b'])
 })
 
@@ -659,7 +656,7 @@ test('the first pull of a v1 account moves it to one document per project', asyn
   const list = [project('a', T.early), project('b', T.mid)]
   const { fs, docs } = fakeFirestore({ [LEGACY]: { list, deleted: { z: T.early }, v: 1 } })
 
-  const pulled = await pullRemoteProjects(fs, UID, { perProject: true, now: 1000 })
+  const pulled = await pullRemoteProjects(fs, UID, { now: 1000 })
   assert.equal(pulled.migration?.ok, true)
   assert.equal(pulled.migration.migrated, 3, 'two projects and one tombstone')
   assert.deepEqual(pulled.list.map((p) => p.id).sort(), ['a', 'b'])
@@ -689,7 +686,7 @@ test('a pull whose document read never answers fails at the 15 second step limit
     const { fs } = fakeFirestore()
     fs.getDoc = () => new Promise(() => {})
     let outcome = 'pending'
-    pullRemoteProjects(fs, UID, { perProject: true, step: stepWithLimit })
+    pullRemoteProjects(fs, UID, { step: stepWithLimit })
       .then(() => { outcome = 'resolved' }, (error) => { outcome = error.message })
     mock.timers.tick(STEP_LIMIT_MS - 1)
     await flush()
@@ -708,7 +705,7 @@ test('a pull whose collection read never answers fails at the step limit', async
     const { fs } = fakeFirestore({ [LEGACY]: { list: [project('a', T.mid)], v: 1 } })
     fs.getDocs = () => new Promise(() => {})
     let outcome = 'pending'
-    pullRemoteProjects(fs, UID, { perProject: true, step: stepWithLimit })
+    pullRemoteProjects(fs, UID, { step: stepWithLimit })
       .then(() => { outcome = 'resolved' }, (error) => { outcome = error.message })
     await flush()
     mock.timers.tick(STEP_LIMIT_MS)
@@ -739,7 +736,7 @@ test('each step has its own limit: a pull of several steps is not cut off by the
     let steps = 0
     let outcome = 'pending'
     const bound = (promise) => { steps += 1; return stepWithLimit(promise) }
-    pullRemoteProjects(fs, UID, { perProject: true, now: 1000, step: bound })
+    pullRemoteProjects(fs, UID, { now: 1000, step: bound })
       .then((pulled) => { outcome = pulled }, (error) => { outcome = error.message })
     for (let i = 0; i < 8 && outcome === 'pending'; i += 1) {
       await flush()
@@ -756,10 +753,10 @@ test('each step has its own limit: a pull of several steps is not cut off by the
 
 test('a second pull of a migrated account migrates nothing', async () => {
   const { fs, calls } = fakeFirestore({ [LEGACY]: { list: [project('a', T.mid)], v: 1 } })
-  await pullRemoteProjects(fs, UID, { perProject: true, now: 1000 })
+  await pullRemoteProjects(fs, UID, { now: 1000 })
   const writes = calls.setDoc
 
-  const again = await pullRemoteProjects(fs, UID, { perProject: true, now: 1000 })
+  const again = await pullRemoteProjects(fs, UID, { now: 1000 })
   assert.equal(again.migration, undefined, 'v2 accounts are not migrated again')
   assert.equal(calls.setDoc, writes, 'and a plain pull writes nothing')
   assert.deepEqual(again.list.map((p) => p.id), ['a'])
@@ -767,12 +764,12 @@ test('a second pull of a migrated account migrates nothing', async () => {
 
 test('a device still on the v1 client is picked up by the next pull', async () => {
   const { fs, docs } = fakeFirestore({ [LEGACY]: { list: [project('a', T.early)], v: 1 } })
-  await pullRemoteProjects(fs, UID, { perProject: true, now: 1000 })
+  await pullRemoteProjects(fs, UID, { now: 1000 })
 
   // An older client pushes its whole list, v: 1, over the same document.
-  await writeRemoteProjects(fs, UID, { list: [project('a', T.late)], perProject: false, now: 2000 })
+  await fs.setDoc(fs.doc(fs.db, 'users', UID, 'sync', 'projects'), { list: [project('a', T.late)], v: 1, _updatedAt: 2000 }, { merge: true })
 
-  const pulled = await pullRemoteProjects(fs, UID, { perProject: true, now: 3000 })
+  const pulled = await pullRemoteProjects(fs, UID, { now: 3000 })
   assert.equal(pulled.migration?.migrated, 1)
   assert.equal(docs.get(`${PER}/a`).project.updatedAt, T.late,
     'the newer edit from the old client reaches its own document')
@@ -782,7 +779,7 @@ test('a refused migration still hands back every project, and says it was refuse
   const { fs, failures } = fakeFirestore({ [LEGACY]: { list: [project('a', T.mid)], v: 1 } })
   failures.set(`${PER}/a`, firebaseError('permission-denied'))
 
-  const pulled = await pullRemoteProjects(fs, UID, { perProject: true, now: 1000 })
+  const pulled = await pullRemoteProjects(fs, UID, { now: 1000 })
   assert.equal(pulled.migration.ok, false)
   assert.equal(pulled.migration.reason, 'permission-denied')
   assert.deepEqual(pulled.list.map((p) => p.id), ['a'], 'nothing the account held is dropped')
@@ -794,14 +791,14 @@ test('a push writes only the projects this device changed', async () => {
     [`${PER}/a`]: { project: project('a', T.early), updatedAt: T.early, deletedAt: null },
     [`${PER}/b`]: { project: project('b', T.early), updatedAt: T.early, deletedAt: null },
   })
-  const pulled = await readRemoteProjects(fs, UID, { perProject: true })
+  const pulled = await readRemoteProjects(fs, UID, { })
   await fs.setDoc(fs.doc(fs.db, 'users', UID, 'projects', 'b'),
     { project: project('b', T.late), updatedAt: T.late, deletedAt: null })
 
   const result = await writeRemoteProjects(fs, UID, {
     list: [project('a', T.mid), project('b', T.early)],
     stored: pulled.stored,
-    perProject: true,
+
     now: 1,
   })
   assert.equal(result.ok, true)
@@ -813,7 +810,7 @@ test('a push writes only the projects this device changed', async () => {
 
   // POSITIVE CONTROL: with no map, the same push sends both, and b is lost.
   const blind = await writeRemoteProjects(fs, UID, {
-    list: [project('a', T.mid), project('b', T.early)], perProject: true, now: 2,
+    list: [project('a', T.mid), project('b', T.early)], now: 2,
   })
   assert.equal(blind.written, 2)
   assert.equal(docs.get(`${PER}/b`).project.updatedAt, T.early)
@@ -822,13 +819,13 @@ test('a push writes only the projects this device changed', async () => {
 test('a delete the account already holds is not written again', async () => {
   const { fs, calls } = fakeFirestore()
   const first = await writeRemoteProjects(fs, UID, {
-    list: [], tombstones: { gone: T.mid }, perProject: true, now: 1,
+    list: [], tombstones: { gone: T.mid }, now: 1,
   })
   assert.equal(first.written, 1)
   const writes = calls.setDoc
 
   const second = await writeRemoteProjects(fs, UID, {
-    list: [], tombstones: { gone: T.mid }, stored: first.stored, perProject: true, now: 2,
+    list: [], tombstones: { gone: T.mid }, stored: first.stored, now: 2,
   })
   assert.equal(second.written, 0)
   assert.equal(calls.setDoc, writes + 1, 'only the index is rewritten')
@@ -838,39 +835,17 @@ test('a delete the account already holds is not written again', async () => {
    8. THE GATE
    ═══════════════════════════════════════════════════════════════════════════ */
 
-test('the flag and the rule agree — neither can move without the other', () => {
-  // This is not a preference. Writing to that collection without a rule is
-  // refused by firestore.rules, and a refusal is precisely what this change
-  // exists to stop hiding. So the flag is pinned to the RULE rather than to a
-  // constant: `npm run apply:gated` lands both together, and this fails if
-  // either half ever moves alone.
-  //
-  // tests/unit/per-project-sync-rule.test.js says the same thing from the
-  // rules side and explains all four ways the pair can drift apart.
-  const ruleIsLive = RULE_MATCHER.test(readRulesFile())
-  assert.equal(PER_PROJECT_SYNC_ENABLED, ruleIsLive,
-    ruleIsLive
-      ? 'users/{uid}/projects/{id} has its rule now — PER_PROJECT_SYNC_ENABLED must be true with it'
-      : 'users/{uid}/projects/{id} has no rule yet, so every client write there would be refused')
+test('the rules grant the collection the live writer uses', () => {
+  assert.match(readRulesFile(), RULE_MATCHER)
 })
 
-test('the live path follows the flag, and nothing else', async () => {
-  // The wiring, not the helper: ProjectContext calls these with no `perProject`
-  // option at all, so what the default resolves to is what ships. Whichever way
-  // the flag is set, the default must be THAT and not a second opinion hidden
-  // in the writer.
+test('the live path writes per-project documents and a v2 index by default', async () => {
   const { fs, docs } = fakeFirestore()
   await writeRemoteProjects(fs, UID, { list: [project('a', T.mid)] })
   const index = docs.get(LEGACY)
-  assert.ok(index, 'users/{uid}/sync/projects is written on both paths — as the list, or as the index')
-  if (PER_PROJECT_SYNC_ENABLED) {
-    assert.equal(index.v, SYNC_SCHEMA_VERSION_PER_PROJECT)
-    assert.ok(docs.get(`${PER}/a`), 'the default write target is users/{uid}/projects/{id}')
-  } else {
-    assert.equal(index.v, SYNC_SCHEMA_VERSION_SINGLE)
-    assert.equal([...docs.keys()].some((k) => k.startsWith(`${PER}/`)), false,
-      'and nothing is written to the ungoverned collection')
-  }
+  assert.equal(index.v, SYNC_SCHEMA_VERSION_PER_PROJECT)
+  assert.ok(docs.get(`${PER}/a`))
+  assert.equal(index.list, undefined, 'the legacy aggregate writer must not return')
 })
 
 /* ═══════════════════════════════════════════════════════════════════════════
