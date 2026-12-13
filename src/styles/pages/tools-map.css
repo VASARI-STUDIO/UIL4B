@@ -18,6 +18,8 @@
 .tm-input:focus-visible { outline: 2px solid var(--sp-ink); outline-offset: 2px; }
 .tm-chips {
   display: flex; flex-wrap: nowrap; gap: 8px; overflow-x: auto; scrollbar-width: none;
+  /* Block padding gives the chip's 2px outline and 2px offset room inside the scroller (overflow clips it); the negative margin takes it back so nothing moves. */
+  margin-block: calc(-1 * var(--s-1, 4px)); padding-block: var(--s-1, 4px);
   margin-inline: calc(-1 * var(--gutter-x)); padding-inline: var(--gutter-x); overscroll-behavior-x: contain;
 }
 .tm-chips::-webkit-scrollbar { display: none; }
