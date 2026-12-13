@@ -5,15 +5,18 @@
 .cmp{max-width:960px;margin:0 auto;padding:var(--s-8,64px) 24px 96px;color:var(--t1);display:grid;gap:64px}
 .cmp section,.cmp nav{min-width:0}
 .cmp-kicker{margin:0 0 12px;font-size:13px;font-weight:600;color:var(--t2,var(--t1))}
-.cmp h1{margin:0;font-size:clamp(36px,5vw,56px);line-height:1.08;font-weight:650;letter-spacing:-.03em;color:var(--t0);text-wrap:balance}
-.cmp-lead{margin:24px 0 0;max-width:68ch;font-size:18px;line-height:1.6;color:var(--t0)}
+.cmp h1{margin:0;font-size:clamp(34px,5vw,48px);line-height:1.1;font-weight:650;letter-spacing:-.03em;color:var(--t0);text-wrap:balance}
+.cmp-lead{margin:24px 0 0;max-width:68ch;font-size:16px;line-height:1.6;color:var(--t1)}
+/* The two picks are the verdict: ink, one line each. The facts sit under them, smaller. */
+.cmp-pick-line{display:block;margin-bottom:12px;font-size:18px;line-height:1.55;font-weight:500;color:var(--t0)}
+.cmp-facts{display:inline}
 .cmp h2{margin:0 0 20px;font-size:var(--fs-h3,20px);line-height:1.2;font-weight:650;color:var(--t0)}
 .cmp h3{margin:0 0 6px;font-size:16px;line-height:1.4;font-weight:600;color:var(--t0)}
 .cmp p,.cmp li,.cmp td,.cmp th{font-size:15px;line-height:1.6}
 .cmp ul{margin:0;padding-left:20px;display:grid;gap:8px}
 .cmp-table{width:100%;border-collapse:collapse;text-align:left}
 .cmp-table th,.cmp-table td{padding:16px 16px 16px 0;vertical-align:top;border-top:1px solid var(--border)}
-.cmp-table thead th{padding-top:0;border-top:0;font-size:13px;font-weight:600;color:var(--t0)}
+.cmp-table thead th{padding-top:0;border-top:0;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--t2)}
 .cmp-table tbody th{width:20%;font-weight:600;color:var(--t0)}
 .cmp-table td{width:40%}
 .cmp-pick{display:grid;gap:48px;grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -22,7 +25,7 @@
 .cmp-src p{margin-bottom:12px}
 .cmp a{color:var(--link);text-underline-offset:3px}
 .cmp a:focus-visible{outline:2px solid var(--link);outline-offset:2px}
-.cmp a{border-radius:2px}
+.cmp a{border-radius:2px;padding-block:3px}
 @media (hover:hover){.cmp a:hover{color:var(--link-hover)}}
 @media (max-width:700px){
   .cmp{padding:40px 16px 120px;gap:48px}
@@ -32,6 +35,7 @@
   .cmp-table tr{padding:16px 0;border-top:1px solid var(--border)}
   .cmp-table th,.cmp-table td{width:auto!important;padding:0;border:0}
   .cmp-table tbody th{margin-bottom:8px}
-  .cmp-table td+td{margin-top:8px}
+  .cmp-table td{padding-left:12px;border-left:2px solid var(--bh)}
+  .cmp-table td+td{margin-top:8px;border-left-color:var(--t0)}
   .cmp-table td::before{content:attr(data-label);display:block;font-size:13px;font-weight:600;color:var(--t0)}
 }

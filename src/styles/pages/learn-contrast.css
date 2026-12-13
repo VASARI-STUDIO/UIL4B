@@ -22,7 +22,7 @@
 @media(min-width:1080px){
   .lart .lart-hero--spec{grid-template-columns:minmax(0,11fr) minmax(0,14fr);align-items:start}
   .lart .lart-toc-inline{display:block}
-  .lart .lart-toc-inline ol{list-style:none;display:flex;flex-direction:column;gap:var(--s-2)}
+  .lart .lart-toc-inline ol{list-style:none;display:flex;flex-direction:column;gap:var(--s-1);border-left:1px solid var(--la-hair);padding-left:var(--s-4)}
   .lart .lart-toc-inline li{display:block}
   .lart .lart-toc-inline li::before{content:none}
 }
@@ -45,21 +45,25 @@
 }
 
 .lcc-paper{position:relative;background:var(--lcc-paper);color:var(--lcc-ink);border-radius:var(--radius);box-shadow:inset 0 0 0 1px var(--lcc-hair)}
-.lcc-field{min-height:200px;margin-top:20px;padding:var(--s-5);overflow:hidden}
-.lcc-tx{max-width:330px;display:flex;flex-direction:column;gap:var(--s-3);margin-top:var(--s-2)}
+.lcc-field{min-height:200px;margin-top:20px;padding:var(--s-5);overflow:hidden;display:flex;flex-direction:column;gap:var(--s-3)}
+.lcc-tx{max-width:330px;display:flex;flex-direction:column;gap:var(--s-3)}
 .lcc-tx p{margin:0}
 .lcc-tl{font-size:24px;line-height:1.3;font-weight:400}
 .lcc-tb{font-size:17px;line-height:1.5;font-weight:400}
-.lcc-rt{position:absolute;top:var(--s-4);right:var(--s-5);font-size:64px;line-height:1;font-weight:600;letter-spacing:-.04em;font-variant-numeric:tabular-nums;color:var(--lcc-ink)}
+.lcc-rt{order:-1;font-size:56px;line-height:1;font-weight:600;letter-spacing:-.04em;font-variant-numeric:tabular-nums;color:var(--lcc-ink)}
 @container (max-width:480px){
-  .lcc-tx{margin-top:56px}
-  .lcc-rt{font-size:48px}
+
+  .lcc-rt{font-size:44px}
 }
 .lcc-vr{margin:var(--s-4) 0 0;padding:0;list-style:none}
-.lcc-vr li{display:grid;grid-template-columns:minmax(0,1fr) auto 64px;column-gap:var(--s-4);align-items:center;min-height:40px;font-size:15px;line-height:1.4;color:var(--la-ink)}
+.lcc-vr li{display:grid;grid-template-columns:minmax(0,1fr) auto 88px;column-gap:var(--s-4);align-items:center;min-height:40px;font-size:15px;line-height:1.4;color:var(--la-ink)}
 .lcc-vr li+li{border-top:1px solid var(--la-hair)}
 .lcc-nd{font-family:var(--mono);font-size:13px;color:var(--la-faint);font-variant-numeric:tabular-nums}
 .lcc-vd{text-align:right;font-weight:600}
+/* A fail is told apart by a glyph as well as by colour. */
+.lcc-vd--fail{color:var(--err-strong,var(--err))}
+.lcc-vd--fail::before{content:"\2715\00a0";font-weight:700}
+.lcc-vr .lcc-vd:not(.lcc-vd--fail)::before{content:"\2713\00a0"}
 
 /* ── Section layout: text and figure side by side from 1080 ── */
 .lart .lcc-sec{display:block}

@@ -195,6 +195,7 @@ export default function HelpCentre() {
           <input
             id="hlf-q"
             className="hlf-input"
+            placeholder="Search help, e.g. export"
             type="search"
             autoComplete="off"
             value={q}
