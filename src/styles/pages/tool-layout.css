@@ -655,7 +655,7 @@
 @media (max-width: 767px) {
   html.has-tabbar {
     --tool-dock-pad: 12px;
-    --tool-dock-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom, 0px));
+    --tool-dock-bottom: var(--dock-clear);
   }
   .tl .tl-dock {
     position: fixed;

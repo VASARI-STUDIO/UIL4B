@@ -658,11 +658,13 @@ function AppHeader() {
     }
     closeAll()
   }
-  const openSheetAt = (sectionId) => {
+  // The bottom bar's Menu tab: opens the sheet on its first section and closes
+  // it when open. It never changes which tab the route lights.
+  const toggleSheetFromBar = () => {
     sheetOpener.current = document.activeElement
     setOpen(null); setMenu(null)
-    setSheetSection(sectionId)
-    setSheet((cur) => !(cur && sheetSection === sectionId))
+    setSheetSection('create')
+    setSheet((cur) => !cur)
   }
   // Only RENDERED items belong in the keyboard ring: a display:none item takes
   // .focus() silently and ArrowDown would appear to do nothing.
@@ -1158,21 +1160,13 @@ function AppHeader() {
         </>
       )}
 
-      {!isSalesPage && (
       <PhoneTabBar
-        signedIn={!!user}
-        loading={accountPending}
-        sheetSection={sheet ? sheetSection : null}
-        createOpen={sheet && sheetSection === 'create'}
-        onCreate={() => openSheetAt('create')}
-        discoverOpen={sheet && sheetSection === 'discover'}
-        onDiscover={() => openSheetAt('discover')}
-        accountOpen={sheet && sheetSection === 'account'}
-        onAccount={() => openSheetAt('account')}
-        onSignIn={startLogin}
+        owner={owner?.id || null}
+        menuOpen={sheet}
+        onMenu={toggleSheetFromBar}
         onNavigate={closeAll}
+        navigate={navigate}
       />
-      )}
 
       {searchOpen && (
         <Suspense fallback={null}>

@@ -2320,6 +2320,8 @@ main[tabindex="-1"]:focus-visible{outline:none}
   --fs-lede:clamp(1.0625rem,calc(0.96rem + 0.45vw),1.3125rem);
   --fs-body:1rem;--fs-body-s:0.875rem;--fs-caption:0.8125rem;--fs-micro:0.6875rem;
   --nav-h:64px;--tabbar-h:64px;
+  /* Where anything fixed to the foot of a phone screen sits: on top of the bottom bar and clear of the home indicator. Tool docks, toasts and sticky CTAs use it; it follows --tabbar-h to 0 (landscape, keyboard up, walkthrough). */
+  --dock-clear:calc(var(--tabbar-h) + env(safe-area-inset-bottom,0px));
   /* --nav-top is the status-bar / notch inset once the viewport covers the screen (viewport-fit=cover), 0 everywhere else. The fixed nav pads itself by it, and every offset below the nav reads it through --chrome-h. */
   --nav-top:env(safe-area-inset-top,0px);--notice-h:0px;--chrome-h:calc(var(--nav-top) + var(--nav-h) + var(--notice-h));--nav-clear:calc(var(--chrome-h) + 8px);
   /* Wide shared chrome: navigation, toolbars, and footers can use up to 1680px
@@ -5232,8 +5234,9 @@ html[data-reduced-motion="true"] .bill-banner{animation:none}
 /* The phone bar keeps the wordmark, Search, Export and the account; the
    destinations are in the tab bar and the sheet (the phone bars land next). */
 @media(max-width:767px){
-  .pnav.pnav .pnav-mobile{display:grid}
-  .pnav-dests,.pnav-dest--dash,.pnav-loginpill{display:none}
+  /* The Menu tab in the bottom bar opens the sheet, so the header has no second menu button. Signed out, the Log in pill stays in the header; signed in, the avatar does. */
+  .pnav.pnav .pnav-mobile{display:none}
+  .pnav-dests,.pnav-dest--dash{display:none}
   .pnav.pnav .pnav-actions{margin-left:0}
   .pnav-find{width:44px}
 }

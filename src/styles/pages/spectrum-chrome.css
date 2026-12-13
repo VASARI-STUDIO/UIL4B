@@ -81,6 +81,8 @@ html[data-reduced-motion="true"] .sp-footer .sp-footer-col a{transition:none}
    footer stays in the flow instead of being parked behind a see-through page. */
 @supports selector(:has(*)){
   .sp-footer[data-curtain][data-curtain-near]{position:sticky;bottom:0;z-index:1}
+  /* On a phone the bottom bar owns the screen's foot: the parked footer sits on it. */
+  @media(max-width:767px){html.has-tabbar .sp-footer[data-curtain][data-curtain-near]{bottom:var(--dock-clear)}}
 }
 .sp-footer .sp-footer-inner{max-width:calc(1400px * var(--ws,1));margin:0 auto;padding:clamp(48px,6vw,80px) max(clamp(20px,4vw,52px),env(safe-area-inset-right,0px)) clamp(48px,6vw,80px) max(clamp(20px,4vw,52px),env(safe-area-inset-left,0px))}
 /* The feedback button (.global-feedback-btn) floats bottom right from 768px up, so on a short page it

@@ -558,8 +558,8 @@ html[data-reduced-motion="true"] .pricing.pricing:has(.spnav[data-nav-hidden="1"
     bottom: 0;
     z-index: 20;
     box-sizing: border-box;
-    height: calc(64px + env(safe-area-inset-bottom, 0px));
-    padding: 0 max(16px, env(safe-area-inset-right, 0px)) env(safe-area-inset-bottom, 0px) max(16px, env(safe-area-inset-left, 0px));
+    height: 64px;
+    padding: 0 max(16px, env(safe-area-inset-right, 0px)) 0 max(16px, env(safe-area-inset-left, 0px));
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -620,6 +620,9 @@ html[data-reduced-motion="true"] .pricing.pricing:has(.spnav[data-nav-hidden="1"
 
 /* Phone. */
 @media (max-width: 767px) {
+  /* The bottom bar sits under the docked bar. */
+  .pricing .pl-bar { bottom: var(--dock-clear); }
+  html:has(.pricing .pl-bar) { scroll-padding-bottom: calc(88px + var(--dock-clear)); }
   .pricing { --pa-g: 16px; --pa-pp: 24px; --pa-cp: 20px; }
   .pricing .pa-head { padding-top: calc(var(--chrome-h) + 24px); }
   .pricing .pa-h1 { font-size:calc(32px * var(--ws-t,1)); letter-spacing: -.035em; }
