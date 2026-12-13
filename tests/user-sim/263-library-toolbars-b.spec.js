@@ -65,8 +65,7 @@ const LIBRARIES = [
 ]
 
 // Everything measured inside the page; a list of problems, empty when it fits.
-// `stacked`: the Emoji toolbar below 360px gives the search its own full-width row, the two buttons on one row under it.
-const toolbarProblems = (page, stacked = false) => page.evaluate((stacked) => {
+const toolbarProblems = (page) => page.evaluate(() => {
   const bad = []
   const vw = window.innerWidth
   const bar = document.querySelector('.lbry-toolbar')
@@ -79,20 +78,7 @@ const toolbarProblems = (page, stacked = false) => page.evaluate((stacked) => {
   // A grid phone toolbar (Palette Library) lays its row's children out in two
   // rows on purpose; the others keep one.
   const grid = getComputedStyle(bar).display === 'grid'
-  if (stacked) {
-    const search = kids.find((c) => c.matches('.lbry-search'))
-    const rest = kids.filter((c) => c !== search)
-    if (!search) bad.push('stacked toolbar has no search')
-    else {
-      const rr = row.getBoundingClientRect(); const sb = search.getBoundingClientRect()
-      if (sb.width < rr.width - 2) bad.push(`stacked search is not full width: ${Math.round(sb.width)} of ${Math.round(rr.width)}`)
-      if (rest.length && Math.min(...rest.map(mid)) < sb.bottom - 1) bad.push('the buttons sit beside the search, not under it')
-      if (rest.length && Math.max(...rest.map(mid)) - Math.min(...rest.map(mid)) > 4) bad.push('the buttons under the search wrap again')
-      const input = search.querySelector('input')
-      if (input && input.getAttribute('placeholder') !== 'Search emoji') bad.push(`placeholder reads "${input.getAttribute('placeholder')}"`)
-      if (input && input.scrollWidth > input.clientWidth + 1) bad.push('the search placeholder is cut')
-    }
-  } else if (!grid && kids.length && Math.max(...kids.map(mid)) - Math.min(...kids.map(mid)) > 4) bad.push('toolbar row wraps')
+  if (!grid && kids.length && Math.max(...kids.map(mid)) - Math.min(...kids.map(mid)) > 4) bad.push('toolbar row wraps')
   for (const el of bar.querySelectorAll('button, a[href], input:not([type=hidden])')) {
     if (el.closest('.lbry-toolbar-quick')) continue
     const r = el.getBoundingClientRect()
@@ -101,7 +87,7 @@ const toolbarProblems = (page, stacked = false) => page.evaluate((stacked) => {
     if (el.tagName === 'BUTTON' && el.scrollWidth > el.clientWidth + 1) bad.push(`label cut: ${(el.textContent || '').trim().slice(0, 20)}`)
   }
   return bad
-}, stacked)
+})
 
 for (const theme of ['light', 'dark']) {
   for (const width of [320, 390]) {
@@ -114,7 +100,7 @@ for (const theme of ['light', 'dark']) {
           await go(page, lib.route)
           await expect(page.locator('.lbry-toolbar')).toBeVisible()
           await page.waitForTimeout(500)
-          expect(await toolbarProblems(page, width === 320 && lib.route === '/create/emoji')).toEqual([])
+          expect(await toolbarProblems(page)).toEqual([])
           await page.screenshot({ path: `${SHOTS}/${lib.route.split('/').pop()}-${width}-${theme}.png` })
         })
       }

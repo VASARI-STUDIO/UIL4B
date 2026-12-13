@@ -463,9 +463,12 @@ html[data-reduced-motion="true"] .iel-page .ig-gate-sample-grid{filter:blur(3px)
 .iel-sheet .lbry-sheet{border-top:0;border-radius:var(--radius-sheet) var(--radius-sheet) 0 0;background:var(--menu-bg);box-shadow:var(--menu-ring),var(--menu-shadow)}
 .iel-sheet .lbry-sheet-title,.iel-sheet .lbry-sheet-done{font-weight:500}
 
-/* E1: at 320 the search shares a row with the filter and skin-tone buttons and the field is 130px, so the placeholder
-   read "Search em". The search takes its own row; the two buttons sit under it. */
+/* E1: at 320 the toolbar stays on one row (toolbars never wrap). The search flexes; the filter button is already
+   icon-only, and the skin-tone button drops its label and chevron to a 44px glyph so the field keeps room for "Search emoji". */
 @media(max-width:359px){
-  .iel-page.iel-page .emoji-toolbar .lbry-toolbar-row{flex-wrap:wrap}
-  .iel-page.iel-page .emoji-toolbar .lbry-toolbar-row>.lbry-search{flex:1 1 100%;max-width:none}
+  .iel-page.iel-page .emoji-toolbar .lbry-toolbar-row{flex-wrap:nowrap}
+  .iel-page.iel-page .emoji-toolbar .lbry-toolbar-row>.lbry-search{flex:1 1 0;min-width:0}
+  .iel-page.iel-page .emoji-toolbar .emoji-tone-btn{width:44px;min-width:44px;padding:0;justify-content:center}
+  .iel-page.iel-page .emoji-toolbar .emoji-tone-btn .emoji-tone-label,
+  .iel-page.iel-page .emoji-toolbar .emoji-tone-btn>svg{display:none}
 }
