@@ -124,9 +124,10 @@ for (const route of ROUTES) {
         const rows = await links.evaluateAll((as) => as.map((a) => ({ ...a.getBoundingClientRect().toJSON(), size: getComputedStyle(a).fontSize })))
         for (const [i, r] of rows.entries()) {
           expect(r.size, `link ${i} is 15px`).toBe('15px')
-          // Rows may wrap; the gap between rows is 8px of margin, so no row starts closer than that.
-          if (i) expect(r.top - rows[i - 1].bottom, `link ${i} is 8px below link ${i - 1}`).toBeGreaterThanOrEqual(7.5)
+          // The list runs in two columns: within one column, rows may wrap and the gap between them is 8px of margin.
+          if (i && Math.abs(r.left - rows[i - 1].left) < 2) expect(r.top - rows[i - 1].bottom, `link ${i} is 8px below link ${i - 1}`).toBeGreaterThanOrEqual(7.5)
         }
+        expect(new Set(rows.map((r) => Math.round(r.left))).size, "the contents runs in two columns").toBe(2)
         // The list sits under the title and above the first clause.
         const order = await page.evaluate(() => {
           const y = (sel) => document.querySelector(sel).getBoundingClientRect().top
