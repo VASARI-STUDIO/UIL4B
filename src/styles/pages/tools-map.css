@@ -46,7 +46,7 @@
 .tm-thumb { display: block; width: 56px; border-radius: 10px; overflow: hidden; }
 .tm-thumb .spt-art--thumb { width: 100%; }
 .tm-text { display: block; min-width: 0; }
-.tm-name { display: block; font-size: 18px; line-height: 24px; font-weight: 600; }
+.tm-name { display: block; font-size: 20px; line-height: 28px; font-weight: 600; }
 .tm-desc { display: block; font-size: 14px; line-height: 20px; color: var(--sp-dim); text-wrap: pretty; }
 .tm-go { flex: none; color: var(--sp-dim); }
 
@@ -58,7 +58,6 @@
 
 @media (min-width: 768px) {
   .tm-h1 { font-size: 48px; }
-  .tm-name { font-size: 20px; line-height: 28px; }
   .tm-desc { font-size: 15px; line-height: 22px; }
   .tm-find { grid-template-columns: minmax(0, 320px) minmax(0, 1fr); align-items: end; gap: 24px; }
   .tm-chips { margin-inline: 0; padding-inline: 0; }
@@ -66,7 +65,6 @@
 /* A wide screen with a fine pointer: the list on the left, one sticky frame beside it. */
 @media (min-width: 1100px) {
   .tm[data-preview="true"] .tm-body { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 4fr); column-gap: 64px; align-items: start; }
-  .tm-name { font-size: 20px; }
 }
 .tm-pv { position: sticky; top: calc(var(--nav-h, 64px) + var(--s-5, 24px)); }
 .tm-frame {
