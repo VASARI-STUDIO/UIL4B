@@ -4,7 +4,7 @@ import {
   migrateGradientSubmissions, countLegacyGradientSubmissions,
   readMigrationDismissed, writeMigrationDismissed,
 } from '../utils/gradientSubmissions'
-import { listMySubmissions, publishToQueueOnce } from '../utils/communityQueueApi'
+import { loadCommunityQueue } from '../utils/loadCommunityQueue'
 import { POST_LIMIT_RULE } from '../utils/communityLimits'
 
 // Gradients an earlier visit queued in this browser (the old
@@ -29,7 +29,6 @@ const inFlight = new Map()
 // browser key holds at most 30, so this leaves room for everything the account
 // has queued before.
 const LIST_MAX = 500
-const listAll = (uid, kind) => listMySubmissions(uid, kind, LIST_MAX)
 
 /**
  * @param {object}   opts
@@ -52,7 +51,9 @@ export default function useGradientSubmissionMigration({ toast, onMigrated } = {
   const keep = useCallback(async () => {
     if (!user?.uid || inFlight.has(user.uid)) return
     setBusy(true)
-    const run = migrateGradientSubmissions({ user, list: listAll, publish: publishToQueueOnce })
+    // The queue module loads here, on the person's answer, so a visit that never asks never loads Firebase.
+    const run = loadCommunityQueue()
+      .then(({ listMySubmissions, publishToQueueOnce }) => migrateGradientSubmissions({ user, list: (u, kind) => listMySubmissions(u, kind, LIST_MAX), publish: publishToQueueOnce }))
       .catch(() => ({ published: 0, skipped: 0, failed: 1, cleared: false, listFailed: false }))
     inFlight.set(user.uid, run)
     const result = await run

@@ -73,7 +73,7 @@
 }
 
 .lart .lart-head{max-width:var(--lart-measure)}
-.lart .lart-head h1{font-family:var(--display);font-size:clamp(40px,4.45vw,calc(64px * var(--ws-t,1)));font-weight:600;letter-spacing:-.04em;line-height:1;color:var(--la-ink);text-wrap:balance;max-width:15ch}
+.lart .lart-head h1{font-family:var(--display);font-size:clamp(34px,5vw,calc(48px * var(--ws-t,1)));font-weight:600;letter-spacing:-.035em;line-height:1.05;color:var(--la-ink);text-wrap:balance;max-width:20ch}
 .lart .lart-dek{margin-top:var(--s-5);font-size:calc(18px * var(--ws-t,1));line-height:1.6;color:var(--la-sec);max-width:52ch}
 /* Each item is its own no-wrap span and the dot is drawn on items 2 and 3, so a
    wrapped line can start on a dot but never end on one. */
@@ -145,7 +145,7 @@
 .lart .lart-prose p:last-child{margin-bottom:0}
 .lart .lart-prose strong,.lart .lart-prose b{font-weight:700;color:var(--la-ink)}
 .lart .lart-prose i{font-style:italic}
-.lart .lart-prose a{color:var(--la-ink);text-decoration:underline;text-underline-offset:.2em;text-decoration-thickness:1px}
+.lart .lart-prose a{color:var(--la-ink);text-decoration:underline;text-underline-offset:.2em;text-decoration-thickness:1px;padding-block:3px}
 .lart .lart-prose a:hover{text-decoration-thickness:2px}
 /* NOT white-space:nowrap. A long declaration — clamp(1.5rem, 1.1479rem +
    0.0939vw, 2.5rem) is 39 characters of mono — overflowed the 358px column at
@@ -323,7 +323,7 @@
 .lart .lart-next h2{font-family:var(--display);font-size:clamp(28px,2.8vw,calc(40px * var(--ws-t,1)));font-weight:600;letter-spacing:-.035em;line-height:1.05;color:var(--la-ink);text-wrap:balance}
 .lart .lart-next-lede{max-width:52ch;font-size:calc(17px * var(--ws-t,1));line-height:1.6;color:var(--la-sec);margin:0}
 /* The page's one filled action: ink on the ground colour, 52px. */
-.lart .lart-next-go{display:inline-flex;align-items:center;justify-content:center;height:52px;padding:0 28px;border:0;border-radius:var(--radius-pill);background:var(--la-ink);color:var(--la-on-ink);font-size:calc(16px * var(--ws-t,1));font-weight:560;text-decoration:none;white-space:nowrap;transition:background-color var(--dur-1) ease,transform 150ms cubic-bezier(.23,1,.32,1)}
+.lart .lart-next-go{display:inline-flex;align-items:center;justify-content:center;min-height:52px;max-width:100%;padding:10px 28px;border:0;border-radius:var(--radius-pill);background:var(--la-ink);color:var(--la-on-ink);font-size:calc(16px * var(--ws-t,1));font-weight:560;text-decoration:none;white-space:normal;text-align:center;transition:background-color var(--dur-1) ease,transform 150ms cubic-bezier(.23,1,.32,1)}
 .lart .lart-next-go:active{transform:scale(.97)}
 @media(hover:hover){
   .lart .lart-next-go:hover{background:var(--la-ink-hover);color:var(--la-on-ink);text-decoration:none}

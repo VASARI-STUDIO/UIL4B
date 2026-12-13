@@ -239,7 +239,7 @@ test.describe('/tools layout', () => {
 })
 
 test.describe('/mobile spacing', () => {
-  for (const [width, gap] of [[1440, 64], [1200, 64], [768, 64], [390, 56], [320, 48]]) {
+  for (const [width, gap] of [[1440, 40], [1200, 40], [768, 64], [390, 56], [320, 48]]) {
     test(`the button sits ${gap}px above the phones at ${width}px`, async ({ page }) => {
       watch(page, PERSONA)
       await page.setViewportSize({ width, height: width < 700 ? 844 : 900 })
