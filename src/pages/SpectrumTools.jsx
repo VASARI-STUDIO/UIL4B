@@ -40,8 +40,6 @@ const GROUPS = NAV_SECTIONS.find((s) => s.id === 'create').columns
   .map((g) => ({ label: g.label, tools: g.tools.filter((t) => !t.soon && !t.beta && !CARD_IDS.includes(t.id)) }))
   .filter((g) => g.tools.length)
 const BETA = LIVE.filter((t) => t.beta)
-const WORKSHOP = createTools().filter((t) => t.soon).map((t) => t.label)
-const joinNames = (names) => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`)
 
 const SCALE_STEPS = [2, 1, 0, -1]
 // The page opens on the blue seed.
@@ -244,7 +242,6 @@ export default function SpectrumTools() {
                   ))}.
                 </p>
               )}
-              {WORKSHOP.length > 0 && <p className="mk-more">In the workshop: {joinNames(WORKSHOP)}.</p>}
             </>
           )}
         </section>
