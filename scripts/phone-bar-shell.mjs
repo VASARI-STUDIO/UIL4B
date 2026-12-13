@@ -12,7 +12,8 @@
 //
 // The sheet's `has-tabbar` flag is set by an inline line on phones only, so the
 // page reserves the bar's height from the first paint and nothing shifts when
-// the component takes over.
+// the component takes over. A `?view=full` page draws no nav and no bar, so the
+// same line takes the flag and the static bar back off there.
 import { PHONE_TABS, resolveNavOwner } from '../src/data/navigation.js'
 
 const svg = (inner) => `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inner}</svg>`
@@ -32,7 +33,7 @@ export function phoneBarShell(route) {
   }).join('')
   const menu = `<button type="button" class="pnav-tab pnav-tab--menu" tabindex="-1">${GLYPHS.menu}<span>Menu</span></button>`
   return `<nav class="pnav-tabs" id="boot-tabs" aria-label="App sections" aria-hidden="true" inert>${tabs}${menu}</nav>
-<script>if(matchMedia('(max-width:767px)').matches)document.documentElement.classList.add('has-tabbar')</script>
+<script>if(matchMedia('(max-width:767px)').matches)document.documentElement.classList.add('has-tabbar');if(/[?&]view=full(&|$)/.test(location.search)){document.documentElement.classList.remove('has-tabbar');var b=document.getElementById('boot-tabs');if(b)b.remove()}</script>
 `
 }
 

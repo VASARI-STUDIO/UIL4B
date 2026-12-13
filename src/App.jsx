@@ -248,8 +248,12 @@ function AppInner({ toast }) {
   const [routePending, setRoutePending] = useState(false)
   useLayoutEffect(() => {
     const root = document.documentElement
-    if (fullScreen) root.dataset.view = 'full'
-    else delete root.dataset.view
+    if (fullScreen) {
+      root.dataset.view = 'full'
+      // No bar is drawn here, so nothing reserves room for one.
+      root.classList.remove('has-tabbar')
+      document.getElementById('boot-tabs')?.remove()
+    } else delete root.dataset.view
     return () => { delete root.dataset.view }
   }, [fullScreen])
   const navigate = useNavigate()
