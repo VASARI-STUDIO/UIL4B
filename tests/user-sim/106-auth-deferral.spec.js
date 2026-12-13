@@ -41,7 +41,7 @@ test.describe('lane 106: auth is deferred without breaking the people who need i
     await expectRendered(page, 'the palette tool')
     // positive control: the page is the real tool, signed out, and the header offers Log in
     await expect(page.getByRole('button', { name: 'Save or share' })).toBeVisible()
-    await expect(page.locator('.pnav-login').first()).toBeVisible()
+    await expect(page.locator('.pnav-loginpill').first()).toBeVisible()
     await page.waitForTimeout(SETTLE_MS)
     expect(hits, 'a visitor who never asked to sign in downloaded Firebase, the auth iframe or the queue module').toEqual([])
     expect(hosts, 'a Firebase host was contacted').toEqual([])
@@ -53,7 +53,7 @@ test.describe('lane 106: auth is deferred without breaking the people who need i
     await signIn(page, { plan: 'free' }) // declares the session AND sets the app's own `vs-session` hint
     await page.addInitScript(() => {
       window.__sawSignedOut = false
-      const check = () => { if (document.querySelector('.pnav-login')) window.__sawSignedOut = true }
+      const check = () => { if (document.querySelector('.pnav-loginpill')) window.__sawSignedOut = true }
       new MutationObserver(check).observe(document, { childList: true, subtree: true })
       const tick = () => { check(); requestAnimationFrame(tick) }
       requestAnimationFrame(tick)
@@ -170,7 +170,7 @@ test.describe('lane 106: the gradient tool defers the queue module too', () => {
     await go(page, GRADIENT)
     await expectRendered(page, 'the gradient tool')
     await expect(page.getByRole('button', { name: 'Save or share' })).toBeVisible()
-    await expect(page.locator('.pnav-login').first()).toBeVisible()
+    await expect(page.locator('.pnav-loginpill').first()).toBeVisible()
     await page.waitForTimeout(SETTLE_MS)
     expect(hits, 'a visitor who never asked to sign in downloaded Firebase or the queue module').toEqual([])
     expect(hosts, 'a Firebase host was contacted').toEqual([])
