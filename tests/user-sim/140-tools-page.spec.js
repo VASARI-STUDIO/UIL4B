@@ -14,13 +14,13 @@ const LISTED = createTools().filter((t) => !t.soon)
 const ORDER = ['Palette', 'Contrast Checker', 'Type Scale', 'Font Gallery', 'Icon Library', 'File Converter']
 
 test.describe('/tools shell', () => {
-  test('renders the Spectrum nav, the closing call and the footer; /tools/ is the same page', async ({ page }) => {
+  test('renders the header, the closing call and the footer; /tools/ is the same page', async ({ page }) => {
     watch(page, 'a visitor opening the tools page')
     for (const url of ['/tools', '/tools/']) {
       await go(page, url)
       // Mutation: drop the /tools branch in App.jsx → the 404 page's h1 fails this.
       await expect(page.locator('h1')).toHaveAccessibleName(`${numberWord(TOOL_COUNT, { capital: true })} tools, one tab.`)
-      await expect(page.locator('.spnav')).toHaveCount(1)
+      await expect(page.locator('.pnav')).toHaveCount(1)
       await expect(page.locator('.sp-footer')).toHaveCount(1)
       await expect(page.locator('section.hm-close')).toHaveCount(1)
       await expect(page.locator('.sp-ramp--close')).toHaveCount(0)
@@ -30,17 +30,17 @@ test.describe('/tools shell', () => {
   test('the Tools link goes to /tools and is current only there', async ({ page }) => {
     watch(page, 'a visitor following the Tools link')
     await go(page, '/')
-    // On the sales page the link jumps to its Try the tools section and names no screen.
-    await expect(page.locator('.spnav-quiet-link', { hasText: 'Tools' })).toHaveAttribute('href', '#try')
-    // Mutation: activeQuiet returns 'tools' on '/' → this fails.
-    await expect(page.locator('.spnav-quiet-link[aria-current="page"]')).toHaveCount(0)
+    // Home has no active item, and the Tools link goes to /tools from every page.
+    await expect(page.locator('.pnav-dest-link', { hasText: 'Tools' })).toHaveAttribute('href', '/tools')
+    // Mutation: the owner of '/' returns 'create' → this fails.
+    await expect(page.locator('.pnav-dest-link[aria-current="page"]')).toHaveCount(0)
     await go(page, '/plans')
-    const tools = page.locator('.spnav-quiet-link', { hasText: 'Tools' })
+    const tools = page.locator('.pnav-dest-link', { hasText: 'Tools' })
     await expect(tools).toHaveAttribute('href', '/tools')
-    await expect(page.locator('.spnav-quiet-link[aria-current="page"]')).toHaveText('Plans')
+    await expect(page.locator('.pnav-dest-link[aria-current="page"]')).toHaveText('Plans')
     await tools.click()
     await expect(page).toHaveURL(/\/tools$/)
-    await expect(page.locator('.spnav-quiet-link[aria-current="page"]')).toHaveText('Tools')
+    await expect(page.locator('.pnav-dest-link[aria-current="page"]')).toHaveText('Tools')
   })
 
   test('the homepage bookmarks heading is there; the footer lists All tools first', async ({ page }) => {
