@@ -23,7 +23,7 @@ import { go, watch, signIn } from './helpers.js'
 import { DEFAULT_DESIGN } from '../../src/data/designDefaults.js'
 import { EXPORT_THEMES, THEME_ROW_FORMATS, themeHasRow } from '../../src/data/exportThemes.js'
 import { KIT_PRO_PAGES } from '../../src/config/exportThemePicker.js'
-import { chooseFormat, chooseTemplate, exportPanel, primaryButton } from './export-rows.js'
+import { chooseFormat, exportPanel, primaryButton } from './export-rows.js'
 import { serveExportDocument } from '../../api/_lib/exportDocument.js'
 import JSZip from 'jszip'
 
@@ -148,8 +148,6 @@ async function openDialog(page, { client = 'free', server = 'free', file = 'guid
   return { panel, ...served }
 }
 
-// The template is chosen in the dialog's "View templates" grid: open it, click the card, and the dialog returns to the preview.
-const pick = (panel, name) => chooseTemplate(panel, name)
 
 /** Count what a click produces: files saved and windows opened. */
 function watchOutputs(page) {
