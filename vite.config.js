@@ -274,7 +274,10 @@ export default defineConfig(({ mode }) => ({
     rolldownOptions: {
       output: {
         codeSplitting: {
-          groups: [{ name: 'PillNav', test: /src[\\/](components[\\/](PillNav\.jsx|nav[\\/])|styles[\\/]pages[\\/]spectrum-chrome\.css)/, priority: 20 }],
+          groups: [{ name: 'PillNav', test: /src[\\/](components[\\/](PillNav\.jsx|nav[\\/])|styles[\\/]pages[\\/]spectrum-chrome\.css)/, priority: 20 },
+            // These rode in shared chunks before the header got its own; with the
+            // header carved out they fell into the entry and pushed it over budget.
+            { name: 'entry-shared', test: /src[\\/](components[\\/]spectrum[\\/](usePageAnchors|salesLinks)|components[\\/]home[\\/]useBelowFoldReady|contexts[\\/]I18nContext)/, priority: 10 }],
         },
       },
     },
