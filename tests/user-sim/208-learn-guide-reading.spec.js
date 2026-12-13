@@ -299,9 +299,11 @@ test.describe('choosing a section from the phone contents', () => {
 
             await settled(page)
             const h2 = await page.locator(`#${id} h2`).boundingBox()
-            // 88px is the landing line (nav height + 8 + 16); the sub-pixel
-            // remainder of the nav height lets it land at 87.94, so 87 is the floor.
-            expect(h2.y, `${vp.width} ${id} ("${title}"): heading lands ${h2.y}px from the top`).toBeGreaterThanOrEqual(87)
+            // The landing line is the header's own height + 8 + 16 (64px header from
+            // 768, the 56px phone top bar below it); the sub-pixel remainder of the
+            // header height lets it land a fraction short, so one pixel is the slack.
+            const navH = await page.evaluate(() => document.querySelector('nav.pnav').getBoundingClientRect().height)
+            expect(h2.y, `${vp.width} ${id} ("${title}"): heading lands ${h2.y}px from the top`).toBeGreaterThanOrEqual(navH + 24 - 1)
             expect(h2.y, `${vp.width} ${id} ("${title}"): heading lands ${h2.y}px from the top`).toBeLessThanOrEqual(140)
           }
         } finally {

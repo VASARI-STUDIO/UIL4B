@@ -25,7 +25,7 @@ test.describe('the parked Prompt Library', () => {
   test('the Discover menu has no Prompt Library link', async ({ page }) => {
     watch(page, 'a visitor opening the Discover menu')
     await go(page, '/discover')
-    await page.getByRole('button', { name: 'Discover', exact: true }).click()
+    await page.getByRole('button', { name: 'Discover menu', exact: true }).click()
     const menu = page.getByRole('region', { name: 'Discover menu' })
     await expect(menu).toBeVisible()
     // POSITIVE CONTROL: the menu has links in it, so an empty match below is
@@ -73,7 +73,7 @@ test.describe('the open Community row', () => {
   test('the Discover menu lists Community, with no Soon badge', async ({ page }) => {
     watch(page, 'a visitor opening the Discover menu')
     await go(page, '/discover')
-    await page.getByRole('button', { name: 'Discover', exact: true }).click()
+    await page.getByRole('button', { name: 'Discover menu', exact: true }).click()
     const menu = page.getByRole('region', { name: 'Discover menu' })
     await expect(menu).toBeVisible()
     // POSITIVE CONTROL: the menu still has its other column and links.
@@ -107,7 +107,7 @@ test.describe('the open Community row', () => {
     watch(page, 'the site owner opening the Discover menu')
     await signIn(page, { admin: true })
     await go(page, '/discover')
-    await page.getByRole('button', { name: 'Discover', exact: true }).click()
+    await page.getByRole('button', { name: 'Discover menu', exact: true }).click()
     const menu = page.getByRole('region', { name: 'Discover menu' })
     const row = menu.locator('[data-row-id="inspiration"]')
     await expect(row).toHaveCount(1)

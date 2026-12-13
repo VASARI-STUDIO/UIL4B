@@ -298,7 +298,7 @@ for (const width of [390, 768]) {
         await b.click()
         expect(await look(page)).toEqual(start)
       } else {
-        await page.getByRole('button', { name: 'More', exact: true }).click()
+        await page.locator('.tl-more-btn').click()
         await page.getByRole('button', { name: /^Back/ }).click()
         expect(await look(page)).toEqual(start)
       }
