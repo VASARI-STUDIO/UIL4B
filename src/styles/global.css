@@ -161,6 +161,16 @@
      text: Caveat has no mono figures, no tabular numerals and poor contrast at
      small sizes, and the accessibility sweeps treat it as decorative. */
   --hand:'Caveat',ui-rounded,cursive;
+  /* Fixed size primitives preserve existing px-based UI, including scaled mock
+     interfaces. Semantic --fs-body/--fs-h* roles below keep their rem sizing.
+     Half-pixel literals snap to the next whole step (at most .5px). */
+  --fs-7:7px;--fs-8:8px;--fs-9:9px;--fs-10:10px;--fs-11:11px;
+  --fs-12:12px;--fs-13:13px;--fs-14:14px;--fs-15:15px;--fs-16:16px;
+  --fs-17:17px;--fs-18:18px;--fs-19:19px;--fs-20:20px;--fs-21:21px;
+  --fs-22:22px;--fs-23:23px;--fs-24:24px;--fs-26:26px;--fs-28:28px;
+  --fs-30:30px;--fs-32:32px;--fs-36:36px;--fs-38:38px;--fs-40:40px;
+  --fs-46:46px;--fs-48:48px;--fs-52:52px;--fs-54:54px;--fs-56:56px;
+  --fs-64:64px;--fs-80:80px;--fs-96:96px;--fs-110:110px;
   --sw:248px;--top-h:56px;
   /* ── RADIUS — V2 scale. Docs: design-language-v2.md#panels-remap-the-existing-scale ──
      Remapped in the TOKEN BLOCK ONLY (6/10/12/14/16/18/24). The ~1000 existing
@@ -168,6 +178,13 @@
      point of the remap, so do NOT sweep them. --radius-2xl and --radius-pill are
      unchanged; --radius-3xl is new (full-width feature panels). */
   --radius-xs:8px;--radius-s:10px;--radius:12px;--radius-l:14px;--radius-xl:16px;--radius-2xl:18px;--radius-3xl:26px;--radius-pill:999px;
+  /* Fixed primitives for formerly literal corners. Keep these independent of
+     data-rounding: only the existing semantic radius roles follow that setting.
+     Includes the 17/20/22/24/28px sizes used by the other polish lanes. */
+  --radius-1:1px;--radius-2:2px;--radius-3:3px;--radius-4:4px;--radius-6:6px;
+  --radius-8:8px;--radius-10:10px;--radius-12:12px;--radius-14:14px;
+  --radius-16:16px;--radius-17:17px;--radius-18:18px;--radius-20:20px;
+  --radius-22:22px;--radius-24:24px;--radius-26:26px;--radius-28:28px;
   /* EVERY SEARCH BAR IS THIS HIGH: the header field, the library field, the font
      browser's, the admin field and the /mobile mock. 44px is the touch floor the
      library search was already held to, so one size serves a finger and a mouse.
@@ -401,6 +418,10 @@ a{color:var(--accent-strong);text-decoration:none}a:hover{text-decoration:underl
    historical rather than a live inventory. */
 :focus-visible{outline:var(--focus-w,2px) solid var(--focus-ink,var(--t0));outline-offset:var(--focus-offset,2px)}
 :focus:not(:focus-visible){outline:none}
+/* H-04: home stays dark even when the saved theme is light. Inherit its light
+   ring into navigation and focus-within wrappers as well as ordinary controls. */
+.spectrum-home{--focus-ink:#EFEEEA;--focus-halo:#060607}
+@media(forced-colors:active){.spectrum-home{--focus-ink:Highlight;--focus-halo:Canvas}}
 
 /* ─── App Layout ─── */
 .app{display:flex;height:100dvh;overflow:hidden;position:relative}
@@ -414,7 +435,7 @@ a{color:var(--accent-strong);text-decoration:none}a:hover{text-decoration:underl
 .sidebar{width:var(--sw);flex-shrink:0;background:var(--bg-1);border-right:1px solid var(--border);display:flex;flex-direction:column;z-index:100}
 
 /* Nav Items */
-.toggle-row span{font-size:13px;color:var(--t1)}
+.toggle-row span{font-size:var(--fs-13);color:var(--t1)}
 
 /* ─── Main ─── */
 .main{flex:1;min-width:0;padding:0 clamp(16px,5vw,64px) 0;width:100%;overflow-y:auto;overflow-x:hidden;scrollbar-gutter:stable;display:flex;flex-direction:column}
@@ -422,9 +443,9 @@ a{color:var(--accent-strong);text-decoration:none}a:hover{text-decoration:underl
 .sec{max-width:calc(1400px * var(--ws,1));margin-left:auto;margin-right:auto;width:100%}
 .main>*:first-child{padding-top:clamp(20px,4vw,56px)}
 .sec-h{margin-bottom:48px;position:relative;padding-left:0;border-left:none}
-.sec-h h1{font-family:var(--display);font-size:clamp(32px,5vw,52px);font-weight:500;letter-spacing:-.025em;line-height:1.3;margin-bottom:14px;color:var(--t0);padding-bottom:.1em}
+.sec-h h1{font-family:var(--display);font-size:clamp(var(--fs-32),5vw,var(--fs-52));font-weight:500;letter-spacing:-.025em;line-height:1.3;margin-bottom:14px;color:var(--t0);padding-bottom:.1em}
 .sec-h h1 em{font-style:italic;font-weight:400;color:var(--t1);padding-right:.06em}
-.sec-h p{font-size:15px;color:var(--t1);max-width:640px;line-height:1.65;font-weight:400}
+.sec-h p{font-size:var(--fs-15);color:var(--t1);max-width:640px;line-height:1.65;font-weight:400}
 .sec-h-eyebrow{display:inline-flex;align-items:center;gap:8px;color:var(--t2);margin-bottom:16px;font-family:var(--font);font-size:var(--fs-caption);font-weight:600;letter-spacing:normal;text-transform:none}
 .sub{margin-bottom:48px}
 .lib-switch-btn{appearance:none;display:flex;align-items:center;gap:10px;min-height:56px;padding:9px 13px;border:1px solid transparent;border-radius:var(--btn-radius);background:none;color:rgba(255,255,255,.62);font-family:var(--font);text-align:left;cursor:pointer;transition:color var(--t),background var(--t),border-color var(--t)}
@@ -432,10 +453,10 @@ a{color:var(--accent-strong);text-decoration:none}a:hover{text-decoration:underl
 /* The active library is marked by a persistent raised thumb, not by hover —
    on a touch screen there is no hover state to reveal which one you are in. */
 .lib-switch-btn.is-active{color:#fff;background:rgba(255,255,255,.13);border-color:rgba(255,255,255,.22)}
-.lib-switch-emoji{font-size:22px;line-height:1}
+.lib-switch-emoji{font-size:var(--fs-22);line-height:1}
 .lib-switch-btn>span:last-child{display:flex;flex-direction:column;gap:2px;min-width:0}
 .lib-switch-btn strong{font-size:var(--fs-body-s);font-weight:700;color:inherit}
-.lib-switch-btn small{font-size:12px;color:rgba(255,255,255,.5)}
+.lib-switch-btn small{font-size:var(--fs-12);color:rgba(255,255,255,.5)}
 .lib-switch-btn.is-active small{color:rgba(255,255,255,.66)}
 .lib-head-status{display:flex;flex-direction:column;align-items:flex-start;gap:6px;color:rgba(255,255,255,.55);font-family:var(--font);font-size:var(--fs-caption);letter-spacing:normal;text-transform:none}
 /* .6 not lower: at 11px this needs 4.5:1 against the masthead ground. At .48
@@ -457,10 +478,10 @@ a{color:var(--accent-strong);text-decoration:none}a:hover{text-decoration:underl
 
 /* (The old .cs-add-menu dropdown + Pick-Colour/Extract overlay CSS was removed
    in Slice 3 — replaced by the Colour System popup, .cs-csys-* below.) */
-.sub h2{font-family:var(--display);font-size:24px;font-weight:500;letter-spacing:-.018em;margin-bottom:6px;color:var(--t0)}
+.sub h2{font-family:var(--display);font-size:var(--fs-24);font-weight:500;letter-spacing:-.018em;margin-bottom:6px;color:var(--t0)}
 
 /* ─── Cards ─── */
-.card{background:var(--card-grad);border:1px solid var(--border);border-radius:var(--radius-l);padding:28px;box-shadow:var(--warm-shadow),var(--ring);transition:all var(--dur-2) var(--ease-out);position:relative;overflow:hidden}
+.card{background:var(--card-grad);border:1px solid var(--border);border-radius:var(--radius-l);padding:28px;box-shadow:var(--warm-shadow),var(--ring);transition:border-color var(--dur-2) var(--ease-out);position:relative;overflow:hidden}
 .card:hover{border-color:var(--bh)}
 
 /* ─── Section label ─── */
@@ -484,10 +505,10 @@ a{color:var(--accent-strong);text-decoration:none}a:hover{text-decoration:underl
      Quiet    .btn (the base)            — --card surface + 1px --border hairline
    The base rule below IS the Quiet treatment; don't add a fourth. ── */
 /* line-height is set so a link and a button with the same class are one height: a button's own line-height is `normal`, a link inherits the page's 1.65. */
-.btn{display:inline-flex;line-height:normal;align-items:center;gap:6px;padding:10px 18px;border-radius:var(--btn-radius);font-size:13px;font-weight:500;font-family:var(--font);cursor:pointer;border:1px solid var(--border);background:var(--card);color:var(--t0);transition:background var(--dur-2) var(--ease-standard),border-color var(--dur-2) var(--ease-standard),color var(--dur-2) var(--ease-standard),opacity var(--dur-2) var(--ease-standard);text-decoration:none!important;letter-spacing:-.005em}
+.btn{display:inline-flex;line-height:normal;align-items:center;gap:6px;padding:10px 18px;border-radius:var(--btn-radius);font-size:var(--fs-13);font-weight:500;font-family:var(--font);cursor:pointer;border:1px solid var(--border);background:var(--card);color:var(--t0);transition:background var(--dur-2) var(--ease-standard),border-color var(--dur-2) var(--ease-standard),color var(--dur-2) var(--ease-standard),opacity var(--dur-2) var(--ease-standard);text-decoration:none!important;letter-spacing:-.005em}
 .btn:hover{border-color:var(--bh);background:var(--bg-2);color:var(--t0)}
 .btn:active{background:var(--bg-3);color:var(--t0);transition-duration:var(--dur-1)}
-.btn-s{padding:6px 12px;font-size:12px;border-radius:var(--btn-radius);white-space:nowrap}
+.btn-s{padding:6px 12px;font-size:var(--fs-12);border-radius:var(--btn-radius);white-space:nowrap}
 /* Primary fills with --accent-mid and labels with --accent-ink — the pair the
    migrated pages use (.sp-cta--accent, .tt-copy-primary). MEASURED, not
    reasoned (the family's names read backwards in light theme, see above):
@@ -511,7 +532,7 @@ a{color:var(--accent-strong);text-decoration:none}a:hover{text-decoration:underl
 .btn-accent:disabled,.btn-primary:disabled,.btn-accent:disabled:hover,.btn-primary:disabled:hover{opacity:.4;cursor:not-allowed;background:var(--accent-fill);border-color:var(--accent-fill)}
 .btn.btn-ghost{background:none;border-color:transparent;color:var(--t1)}
 .btn.btn-ghost:hover{background:var(--hvr);color:var(--t0)}
-.btn-l{padding:14px 28px;font-size:14px}
+.btn-l{padding:14px 28px;font-size:var(--fs-14)}
 
 /* ── THE CHROMATIC OUTLINE on outline-only buttons ──────────────────────────
    An outline button (a hairline over a quiet or card ground: the default .btn,
@@ -564,7 +585,7 @@ html[data-reduced-motion="true"] :is(.btn,.ui-pill-out,.sp-pill,.sp-ghost):activ
 @media (prefers-reduced-motion:reduce){
   html:not([data-reduced-motion="false"]) :is(.btn,.ui-pill-out,.sp-pill,.sp-ghost):active{transform:none}
 }
-.tag{display:inline-flex;padding:4px 12px;border-radius:var(--radius-s);font-size:10px;font-weight:600}
+.tag{display:inline-flex;padding:4px 12px;border-radius:var(--radius-s);font-size:var(--fs-10);font-weight:600}
 
 /* ─── Inputs ─── */
 /* THE BARE-TYPE-SELECTOR TRAP. `input[type="text"]` is (0,1,1); a component
@@ -582,7 +603,7 @@ html[data-reduced-motion="true"] :is(.btn,.ui-pill-out,.sp-pill,.sp-ghost):activ
    It is a default, and every component class outranks it. Do not unwrap it, and
    do not add a bare `input[type=...]` rule beside it — put new element defaults
    inside the :where() list. Pinned by tests/unit/input-specificity.test.js. */
-:where(input[type="text"],input[type="search"],input[type="number"],input[type="email"],input[type="password"],select,textarea){font-family:var(--font);font-size:13px;padding:9px 14px;border-radius:var(--radius);border:1px solid var(--edge,var(--border));background:var(--inp);color:var(--t0);outline:none;transition:border-color var(--dur-2) var(--ease-standard),background-color var(--dur-2) var(--ease-standard);max-width:100%}
+:where(input[type="text"],input[type="search"],input[type="number"],input[type="email"],input[type="password"],select,textarea){font-family:var(--font);font-size:var(--fs-13);padding:9px 14px;border-radius:var(--radius);border:1px solid var(--edge,var(--border));background:var(--inp);color:var(--t0);outline:none;transition:border-color var(--dur-2) var(--ease-standard),background-color var(--dur-2) var(--ease-standard);max-width:100%}
 :where(input[type="number"])::-webkit-inner-spin-button,:where(input[type="number"])::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
 :where(input[type="number"]){-moz-appearance:textfield}
 /* Text fields, selects and textareas wear only the global ink ring on focus:
@@ -602,8 +623,8 @@ html[data-reduced-motion="true"] :is(.btn,.ui-pill-out,.sp-pill,.sp-ghost):activ
    two-tone ring is drawn on the thumb instead. The three focus rules below must
    stay together or a slider has no visible focus at all. */
 :where(input[type="range"]){-webkit-appearance:none;appearance:none;width:100%;height:32px;background:transparent;outline:none;cursor:pointer;padding:0;border:none}
-:where(input[type="range"])::-webkit-slider-runnable-track{height:4px;border-radius:999px;background:var(--range-track)}
-:where(input[type="range"])::-moz-range-track{height:4px;border-radius:999px;background:var(--range-track)}
+:where(input[type="range"])::-webkit-slider-runnable-track{height:4px;border-radius:var(--radius-pill);background:var(--range-track)}
+:where(input[type="range"])::-moz-range-track{height:4px;border-radius:var(--radius-pill);background:var(--range-track)}
 :where(input[type="range"])::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;margin-top:-7px;border-radius:50%;background:var(--range-thumb);border:2px solid var(--range-thumb-edge);cursor:pointer}
 :where(input[type="range"])::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:var(--range-thumb);border:2px solid var(--range-thumb-edge);cursor:pointer}
 :where(input[type="range"]):focus-visible{outline:none}
@@ -619,11 +640,11 @@ html[data-reduced-motion="true"] :is(.btn,.ui-pill-out,.sp-pill,.sp-ghost):activ
 .seg-label{font-family:var(--font);font-size:var(--fs-caption);font-weight:560;letter-spacing:normal;text-transform:none;color:var(--t2);margin:0 0 6px}
 
 /* ─── Code ─── */
-.code{background:var(--cbg);border:1px solid var(--border);border-radius:var(--radius);padding:16px;font-family:var(--mono);font-size:12px;line-height:1.7;color:var(--t0);overflow-x:auto;white-space:pre;cursor:pointer}
+.code{background:var(--cbg);border:1px solid var(--border);border-radius:var(--radius);padding:16px;font-family:var(--mono);font-size:var(--fs-12);line-height:1.7;color:var(--t0);overflow-x:auto;white-space:pre;cursor:pointer}
 .code:hover{border-color:var(--bh)}
 
 /* ─── Toggle pills ─── */
-.pt-t{display:inline-flex;align-items:center;padding:9px 14px;border-radius:var(--btn-radius);font-size:11px;border:1px solid var(--border);color:var(--t2);cursor:pointer;transition:var(--sel-tr);font-weight:500;background:none;font-family:var(--font);min-height:36px}
+.pt-t{display:inline-flex;align-items:center;padding:9px 14px;border-radius:var(--btn-radius);font-size:var(--fs-11);border:1px solid var(--border);color:var(--t2);cursor:pointer;transition:var(--sel-tr);font-weight:500;background:none;font-family:var(--font);min-height:36px}
 .pt-t:hover{background:var(--bg-2);color:var(--t0)}
 .pt-t.on{background:var(--sel-wash);border-color:var(--sel-edge);color:var(--sel-ink);font-weight:600}
 
@@ -646,7 +667,7 @@ html[data-reduced-motion="true"] :is(.btn,.ui-pill-out,.sp-pill,.sp-ghost):activ
  * the compact look this override exists for is unchanged. The touch floor is
  * RESTATED at this specificity rather than relied upon, for exactly the reason
  * it was lost the first time. */
-.stc-role-presets .pt-t{padding:4px 10px;font-size:10px;min-height:24px}
+.stc-role-presets .pt-t{padding:4px 10px;font-size:var(--fs-10);min-height:24px}
 @media(max-width:640px){
   .stc-role-presets .pt-t{min-height:44px}
 }
@@ -724,7 +745,7 @@ html[data-reduced-motion="true"] :is(.btn,.ui-pill-out,.sp-pill,.sp-ghost):activ
 }
 
 /* ─── Palette swatches ─── */
-.tint-info .hex{font-family:var(--mono);font-size:10px;color:var(--t1)}
+.tint-info .hex{font-family:var(--mono);font-size:var(--fs-10);color:var(--t1)}
 
 /* ─── Icons ─── */
 /* 112px, not 88. The old value gave the SAME ~85px cell at tablet and phone, so
@@ -768,13 +789,13 @@ html[data-reduced-motion="true"] :is(.btn,.ui-pill-out,.sp-pill,.sp-ghost):activ
    decorative. */
 /* The label rule below must not reach the glyph chip (`.ig-chip`, a flex slot
    that centres its image): `:where()` keeps the specificity at 0,1,1. */
-.ic span:not(:where(.ig-chip)){max-width:100%;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere;font-size:11px;color:var(--t2);text-align:center;font-family:var(--font);letter-spacing:0;line-height:1.25}
+.ic span:not(:where(.ig-chip)){max-width:100%;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere;font-size:var(--fs-11);color:var(--t2);text-align:center;font-family:var(--font);letter-spacing:0;line-height:1.25}
 
 /* ─── Image Converter ─── */
-.pl-tab{display:inline-flex;align-items:center;gap:8px;padding:12px 18px;border:none;background:none;color:var(--t2);font-family:var(--font);font-size:13px;font-weight:500;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;transition:var(--sel-tr)}
+.pl-tab{display:inline-flex;align-items:center;gap:8px;padding:12px 18px;border:none;background:none;color:var(--t2);font-family:var(--font);font-size:var(--fs-13);font-weight:500;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;transition:var(--sel-tr)}
 .pl-tab:hover{color:var(--t0)}
-.pl-tab-count{font-size:var(--fs-caption);font-weight:560;font-variant-numeric:tabular-nums;background:var(--bg-3);color:var(--t2);padding:2px 7px;border-radius:10px;min-width:20px;text-align:center}
-.pl-card-author{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:11px;color:var(--t2)}
+.pl-tab-count{font-size:var(--fs-caption);font-weight:560;font-variant-numeric:tabular-nums;background:var(--bg-3);color:var(--t2);padding:2px 7px;border-radius:var(--radius-10);min-width:20px;text-align:center}
+.pl-card-author{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:var(--fs-11);color:var(--t2)}
 .pl-card-saves{color:var(--t3);background:var(--bg-2);padding:2px 8px;border-radius:var(--radius-s);font-family:var(--font);font-size:var(--fs-caption);letter-spacing:normal;text-transform:none;font-variant-numeric:tabular-nums}
 .pl-chip{padding:6px 14px;border-radius:var(--btn-radius);font-size:var(--fs-caption);font-weight:600;letter-spacing:normal;border:1px solid var(--border);background:transparent;color:var(--t2);cursor:pointer;font-family:var(--font);transition:var(--sel-tr);white-space:nowrap;flex-shrink:0}
 .pl-chip:hover{color:var(--t0);border-color:var(--bh);background:var(--hvr)}
@@ -790,15 +811,15 @@ html[data-reduced-motion="true"] :is(.btn,.ui-pill-out,.sp-pill,.sp-ghost):activ
 /* Add prompt panel */
 .pl-add-panel{max-height:0;overflow:hidden;transition:max-height var(--dur-3) var(--ease-out),opacity var(--dur-2) var(--ease-standard);opacity:0;margin-bottom:0}
 .pl-add-panel.open{max-height:600px;opacity:1;margin-bottom:28px}
-.pl-drop-zone{flex:0 0 180px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;border:2px dashed var(--border);border-radius:var(--radius);padding:16px;cursor:pointer;transition:all var(--t);color:var(--t3);font-size:11px;font-weight:500}
+.pl-drop-zone{flex:0 0 180px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;border:2px dashed var(--border);border-radius:var(--radius);padding:16px;cursor:pointer;transition:border-color var(--t),color var(--t),background-color var(--t);color:var(--t3);font-size:var(--fs-11);font-weight:500}
 .pl-drop-zone:hover,.pl-drop-zone.over{border-color:var(--accent);color:var(--accent-text);background:var(--accent-bg)}
 
 /* Gallery grid — masonry-like with varying heights */
 .pl-gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));--pl-gap:16px;--pl-preview-h:172px;--pl-preview-fade:44px;--pl-preview-dur:16s;gap:var(--pl-gap);margin-top:8px}
 
 /* Card */
-.pl-card{border-radius:var(--radius-l);overflow:hidden;cursor:pointer;transition:all var(--dur-3) var(--ease-out);position:relative;background:var(--card);border:1px solid var(--border)}
-.pl-card-title{font-size:15px;font-weight:600;color:#fff;line-height:1.35;margin-bottom:6px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.pl-card{border-radius:var(--radius-l);overflow:hidden;cursor:pointer;transition:transform var(--dur-3) var(--ease-out),box-shadow var(--dur-3) var(--ease-out),border-color var(--dur-3) var(--ease-out),background-color var(--dur-3) var(--ease-out);position:relative;background:var(--card);border:1px solid var(--border)}
+.pl-card-title{font-size:var(--fs-15);font-weight:600;color:#fff;line-height:1.35;margin-bottom:6px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 /* MOTION IS EARNED PER CARD. The scroll plays on hover and on keyboard focus,
    never on its own. motionsites plays every card at once and it works there
    because its artefact is a PAGE — there is no text to read. A prompt IS text,
@@ -815,7 +836,7 @@ html[data-reduced-motion="true"] :is(.btn,.ui-pill-out,.sp-pill,.sp-ghost):activ
    so a prompt that already fits moves by exactly nothing rather than sliding up
    to reveal blank space. `alternate` returns it to the top rather than jumping,
    and the 7%/93% holds are the dwell at each end. */
-.pl-card-preview-text{margin:0;padding-bottom:var(--pl-preview-fade);font-family:var(--mono);font-size:11px;line-height:1.75;color:var(--t1);white-space:pre-wrap;word-break:break-word;animation:pl-preview-scroll var(--pl-preview-dur) linear infinite alternate;animation-play-state:paused}
+.pl-card-preview-text{margin:0;padding-bottom:var(--pl-preview-fade);font-family:var(--mono);font-size:var(--fs-11);line-height:1.75;color:var(--t1);white-space:pre-wrap;word-break:break-word;animation:pl-preview-scroll var(--pl-preview-dur) linear infinite alternate;animation-play-state:paused}
 @keyframes pl-preview-scroll{0%,7%{transform:translateY(0)}93%,100%{transform:translateY(min(0px,calc(var(--pl-preview-h) - 100% - 16px)))}}
 
 /* No-image card */
@@ -837,12 +858,12 @@ html[data-reduced-motion="true"] :is(.btn,.ui-pill-out,.sp-pill,.sp-ghost):activ
 .pl-modal-header .pl-tag{background:var(--accent-bg);color:var(--accent-text)}
 .pl-modal-delete{color:var(--err-strong)!important;border-color:var(--err)!important}
 .pl-modal-delete:hover{background:color-mix(in srgb,var(--err) 8%,transparent)!important}
-.emoji-cell{display:flex;align-items:center;justify-content:center;width:var(--emoji-cell,42px);height:var(--emoji-cell,42px);flex-shrink:0;border:1px solid transparent;border-radius:var(--radius-s);background:none;cursor:pointer;font-size:24px;transition:background var(--dur-1) var(--ease-standard),border-color var(--dur-1) var(--ease-standard),transform var(--dur-2) var(--ease-standard);position:relative}
+.emoji-cell{display:flex;align-items:center;justify-content:center;width:var(--emoji-cell,42px);height:var(--emoji-cell,42px);flex-shrink:0;border:1px solid transparent;border-radius:var(--radius-s);background:none;cursor:pointer;font-size:var(--fs-24);transition:background var(--dur-1) var(--ease-standard),border-color var(--dur-1) var(--ease-standard),transform var(--dur-2) var(--ease-standard);position:relative}
 .emoji-cell:hover{background:var(--hvr);border-color:var(--border);transform:scale(1.2);z-index:2}
-.emoji-tone-btn{display:flex;align-items:center;gap:7px;height:40px;padding:0 12px;border:1px solid var(--border);border-radius:var(--btn-radius);background:var(--bg-2);color:var(--t2);font-size:18px;line-height:1;cursor:pointer;font-family:var(--font);transition:border-color var(--t),background var(--t),color var(--t)}
+.emoji-tone-btn{display:flex;align-items:center;gap:7px;height:40px;padding:0 12px;border:1px solid var(--border);border-radius:var(--btn-radius);background:var(--bg-2);color:var(--t2);font-size:var(--fs-18);line-height:1;cursor:pointer;font-family:var(--font);transition:border-color var(--t),background var(--t),color var(--t)}
 .emoji-tone-btn:hover{border-color:var(--bh);background:var(--hvr);color:var(--t0)}
 .emoji-tone-pop{position:absolute;top:calc(100% + 6px);left:0;display:flex;gap:4px;padding:6px;background:var(--bg-0);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--warm-shadow-lg);z-index:40;animation:fg-fade var(--dur-1) var(--ease-entrance)}
-.emoji-skin-btn{display:flex;align-items:center;justify-content:center;width:36px;height:36px;border:1px solid var(--border);border-radius:var(--radius-s);background:var(--card);cursor:pointer;font-size:20px;transition:background-color var(--dur-2) var(--ease-standard),border-color var(--dur-2) var(--ease-standard),box-shadow var(--dur-2) var(--ease-standard)}
+.emoji-skin-btn{display:flex;align-items:center;justify-content:center;width:36px;height:36px;border:1px solid var(--border);border-radius:var(--radius-s);background:var(--card);cursor:pointer;font-size:var(--fs-20);transition:background-color var(--dur-2) var(--ease-standard),border-color var(--dur-2) var(--ease-standard),box-shadow var(--dur-2) var(--ease-standard)}
 .emoji-skin-btn:hover{border-color:var(--bh);background:var(--hvr)}
 .emoji-skin-btn.active{border-color:var(--sel-edge);background:var(--sel-wash);box-shadow:0 0 0 1px var(--sel-edge)}
 
@@ -865,7 +886,7 @@ html[data-reduced-motion="true"] :is(.btn,.ui-pill-out,.sp-pill,.sp-ghost):activ
 @media (pointer:fine) and (max-width:640px),(pointer:fine) and (max-height:500px){:root{--toast-lift:52px}}
 .toast-ico{flex-shrink:0;width:26px;height:26px;border-radius:var(--radius-s);display:flex;align-items:center;justify-content:center}
 .toast-ico svg{width:15px;height:15px}
-.toast-msg{font-size:13px;font-weight:500;line-height:1.35;color:var(--t0);letter-spacing:-.005em}
+.toast-msg{font-size:var(--fs-13);font-weight:500;line-height:1.35;color:var(--t0);letter-spacing:-.005em}
 .toast-error .toast-ico{background:color-mix(in srgb,var(--err) 16%,transparent);color:var(--err)}
 /* The dismiss control. The toast itself stays pointer-events:none — it must
    never block what is under it — so the one thing that is meant to be pressed
@@ -880,7 +901,7 @@ html[data-reduced-motion="true"] :is(.btn,.ui-pill-out,.sp-pill,.sp-ghost):activ
 /* One action on a toast (Undo): an outline pill, opted back into pointer
    events like the dismiss control. */
 .toast.has-action{max-width:min(420px,calc(100vw - 32px))}
-.toast-action{flex:0 0 auto;min-height:32px;padding:0 14px;margin:-4px 0;border:1px solid var(--border);border-radius:999px;background:none;color:var(--t0);font:inherit;font-size:13px;font-weight:600;cursor:pointer;pointer-events:auto;transition:background var(--t),border-color var(--t)}
+.toast-action{flex:0 0 auto;min-height:32px;padding:0 14px;margin:-4px 0;border:1px solid var(--border);border-radius:var(--radius-pill);background:none;color:var(--t0);font:inherit;font-size:var(--fs-13);font-weight:600;cursor:pointer;pointer-events:auto;transition:background var(--t),border-color var(--t)}
 .toast-action:hover{background:var(--bg-2);border-color:var(--bh)}
 .toast:not(.show) .toast-action{pointer-events:none}
 @media(pointer:coarse){.toast-action{min-height:44px;margin:-8px 0}}
@@ -945,16 +966,16 @@ html[data-reduced-motion="true"] .sk::after{animation:none;background:none}
 
   /* General page sections */
   .sec-h{margin-bottom:20px}
-  .sec-h h1{font-size:clamp(24px,4vw,36px);margin-bottom:8px}
-  .sec-h p{font-size:13px}}
+  .sec-h h1{font-size:clamp(var(--fs-24),4vw,var(--fs-36));margin-bottom:8px}
+  .sec-h p{font-size:var(--fs-13)}}
 
 @media(min-width:981px) and (max-height:900px){
   .sub{margin-bottom:24px}
-  .sub h2{font-size:16px}}
+  .sub h2{font-size:var(--fs-16)}}
 
 /* ─── Section header ─── */
 .section-h{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:20px;padding-bottom:14px;border-bottom:1px solid var(--border)}
-.section-h h2{font-size:14px;font-weight:600;color:var(--t0);letter-spacing:-.005em;display:flex;align-items:center;gap:10px}
+.section-h h2{font-size:var(--fs-14);font-weight:600;color:var(--t0);letter-spacing:-.005em;display:flex;align-items:center;gap:10px}
 .section-h h2 .num{color:var(--accent-text);background:var(--accent-bg);padding:3px 8px;border-radius:var(--radius-s);border:1px solid rgba(124,92,252,.1);font-family:var(--font);font-size:var(--fs-caption);font-weight:600;letter-spacing:normal;text-transform:none;font-variant-numeric:tabular-nums}
 .section-h .meta{color:var(--t2);font-family:var(--font);font-size:var(--fs-caption);font-weight:600;letter-spacing:normal;text-transform:none}
 
@@ -1013,11 +1034,11 @@ img,svg,video{max-width:100%;height:auto}
 
 @media(max-width:860px){
   .sec-h{margin-bottom:32px}
-  .sec-h h1{font-size:clamp(28px,7vw,40px)}
-  .sec-h p{font-size:14px}}
+  .sec-h h1{font-size:clamp(var(--fs-28),7vw,var(--fs-40))}
+  .sec-h p{font-size:var(--fs-14)}}
 
 @media(max-width:860px){
-  .sub h2{font-size:20px}
+  .sub h2{font-size:var(--fs-20)}
   .card{padding:22px}}
 
 @keyframes slideUp{from{transform:translateY(100%)}to{transform:translateY(0)}}
@@ -1031,19 +1052,19 @@ img,svg,video{max-width:100%;height:auto}
 
   /* Section headers */
   .sec-h{margin-bottom:28px}
-  .sec-h h1{font-size:clamp(26px,8vw,36px);line-height:1.25}
-  .sec-h p{font-size:13.5px}}
+  .sec-h h1{font-size:clamp(var(--fs-26),8vw,var(--fs-36));line-height:1.25}
+  .sec-h p{font-size:var(--fs-14)}}
 
 @media(max-width:640px){
   .sub{margin-bottom:32px}
-  .sub h2{font-size:19px}
+  .sub h2{font-size:var(--fs-19)}
 
   /* Cards & buttons */
   .card{padding:18px;border-radius:var(--radius)}}
 
 @media(max-width:640px){
-  .btn{padding:10px 16px;font-size:12px;min-height:44px}
-  .btn-s{padding:7px 12px;font-size:12px;min-height:38px}}
+  .btn{padding:10px 16px;font-size:var(--fs-12);min-height:44px}
+  .btn-s{padding:7px 12px;font-size:var(--fs-12);min-height:38px}}
 
 
 @media(max-width:640px){
@@ -1076,7 +1097,7 @@ img,svg,video{max-width:100%;height:auto}
    So it is keyed to the POINTER, covers every text-like control, and is
    !important: this is the one size a component must not be able to undercut. */
 @media (pointer:coarse){
-  input[type="text"],input[type="search"],input[type="email"],input[type="number"],input[type="password"],input[type="tel"],input[type="url"],input[type="date"],input[type="time"],input[type="datetime-local"],input[type="month"],input[type="week"],input:not([type]),select,textarea{font-size:16px!important}
+  input[type="text"],input[type="search"],input[type="email"],input[type="number"],input[type="password"],input[type="tel"],input[type="url"],input[type="date"],input[type="time"],input[type="datetime-local"],input[type="month"],input[type="week"],input:not([type]),select,textarea{font-size:var(--fs-16)!important}
 }
 
 @media(max-width:640px){
@@ -1110,7 +1131,7 @@ img,svg,video{max-width:100%;height:auto}
 
 @media(max-width:480px){
   .sec-h{margin-bottom:24px}
-  .sec-h h1{font-size:clamp(24px,9vw,32px)}}
+  .sec-h h1{font-size:clamp(var(--fs-24),9vw,var(--fs-32))}}
 
 
 /* Tiny screens (≤380px) — last-resort tightening */
@@ -1123,7 +1144,7 @@ img,svg,video{max-width:100%;height:auto}
   .card{padding:16px}}
 
 @media(max-width:380px){
-  .sec-h h1{font-size:24px}}
+  .sec-h h1{font-size:var(--fs-24)}}
 
 @media(max-width:380px){
   .ig{grid-template-columns:repeat(3,1fr)}}
@@ -1134,7 +1155,7 @@ img,svg,video{max-width:100%;height:auto}
 /* ─── Scrollbar ─── */
 ::-webkit-scrollbar{width:5px;height:5px}
 ::-webkit-scrollbar-track{background:transparent}
-::-webkit-scrollbar-thumb{background:var(--bg-4);border-radius:3px}
+::-webkit-scrollbar-thumb{background:var(--bg-4);border-radius:var(--radius-3)}
 ::-webkit-scrollbar-thumb:hover{background:var(--t3)}
 
 /* ─── .rail-overflow — the one horizontal scroller ───────────────────────────
@@ -1251,8 +1272,8 @@ html[data-reduced-motion="true"] .rail-overflow{scroll-snap-type:none}
    the native datalist chrome. Items are keyboard-walkable; `.on` is the single
    highlight state shared by hover and arrow keys. */
 .settings-suggest-item.on{background:var(--bg-2);color:var(--t0)}
-.sub-billing-toggle{display:inline-flex;padding:4px;gap:4px;background:var(--bg-2);border:1px solid var(--border);border-radius:999px;margin-bottom:18px}
-.sub-billing-toggle button{display:inline-flex;align-items:center;gap:8px;padding:8px 18px;border:none;background:none;border-radius:999px;font-size:13px;font-weight:600;color:var(--t2);cursor:pointer;font-family:var(--font);transition:background var(--dur-2) var(--ease-standard),color var(--dur-2) var(--ease-standard),box-shadow var(--dur-2) var(--ease-standard)}
+.sub-billing-toggle{display:inline-flex;padding:4px;gap:4px;background:var(--bg-2);border:1px solid var(--border);border-radius:var(--radius-pill);margin-bottom:18px}
+.sub-billing-toggle button{display:inline-flex;align-items:center;gap:8px;padding:8px 18px;border:none;background:none;border-radius:var(--radius-pill);font-size:var(--fs-13);font-weight:600;color:var(--t2);cursor:pointer;font-family:var(--font);transition:background var(--dur-2) var(--ease-standard),color var(--dur-2) var(--ease-standard),box-shadow var(--dur-2) var(--ease-standard)}
 .sub-billing-toggle button.active{background:var(--t0);color:var(--bg-0)}
 
 /* Subscription — tier cards */
@@ -1260,11 +1281,11 @@ html[data-reduced-motion="true"] .rail-overflow{scroll-snap-type:none}
 .sub-tier{position:relative;display:flex;flex-direction:column;gap:16px;padding:24px;background:var(--card);border:1px solid var(--border);border-radius:var(--radius-l);box-shadow:var(--warm-shadow)}
 .sub-tier-pro{border-color:color-mix(in srgb,var(--accent) 45%,var(--border));box-shadow:0 16px 36px -18px color-mix(in srgb,var(--accent) 45%,transparent)}
 .sub-tier-name{font-family:var(--font);font-size:var(--fs-caption);font-weight:560;letter-spacing:normal;text-transform:none;color:var(--t2)}
-.sub-tier-amount{font-size:32px;font-weight:700;letter-spacing:-.03em;color:var(--t0);line-height:1}
-.sub-tier-per{font-size:12px;color:var(--t2);font-weight:500}
-.sub-tier-sub{font-size:11px;color:var(--accent-text);font-weight:600}
+.sub-tier-amount{font-size:var(--fs-32);font-weight:700;letter-spacing:-.03em;color:var(--t0);line-height:1}
+.sub-tier-per{font-size:var(--fs-12);color:var(--t2);font-weight:500}
+.sub-tier-sub{font-size:var(--fs-11);color:var(--accent-text);font-weight:600}
 .sub-tier-list{display:flex;flex-direction:column;gap:9px;margin:0;padding:0;list-style:none;flex:1}
-.sub-tier-list li{display:flex;align-items:flex-start;gap:10px;font-size:13px;color:var(--t1);line-height:1.5}
+.sub-tier-list li{display:flex;align-items:flex-start;gap:10px;font-size:var(--fs-13);color:var(--t1);line-height:1.5}
 .sub-tier-list li strong{color:var(--t0)}
 /* The tick is the list's marker system, not decoration: seating it in a small
    accent chip (square-with-soft-corners, matching the radius scale — not another
@@ -1322,7 +1343,7 @@ html[data-reduced-motion="true"] .skip-link{transition:none}
    ≤560 block below stops it overflowing at phone widths at all. */
 @media(max-width:640px){
   .plans-page .sub-billing-toggle{display:grid;grid-template-columns:repeat(3,1fr);width:100%;padding:3px}
-  .plans-page .sub-billing-toggle button{justify-content:center;min-width:0;padding:8px 6px;font-size:12px;gap:4px}
+  .plans-page .sub-billing-toggle button{justify-content:center;min-width:0;padding:8px 6px;font-size:var(--fs-12);gap:4px}
   .plans-page .sub-save{display:none}
   .plans-page .sub-tier{padding:20px}
 }
@@ -1330,24 +1351,24 @@ html[data-reduced-motion="true"] .skip-link{transition:none}
 .checkout-form{padding:20px;min-height:420px}
 .checkout-return-card{max-width:460px;width:100%;padding:40px 32px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:6px}
 @keyframes checkout-spin{to{transform:rotate(360deg)}}
-.lang-tile{display:flex;align-items:center;gap:12px;padding:11px 14px;border-radius:var(--radius);border:1px solid var(--border);background:var(--bg-1);color:var(--t1);cursor:pointer;font-family:var(--font);font-size:13px;font-weight:500;transition:border-color var(--t),background var(--t),color var(--t),box-shadow var(--t),transform var(--t);text-align:left;position:relative}
+.lang-tile{display:flex;align-items:center;gap:12px;padding:11px 14px;border-radius:var(--radius);border:1px solid var(--border);background:var(--bg-1);color:var(--t1);cursor:pointer;font-family:var(--font);font-size:var(--fs-13);font-weight:500;transition:border-color var(--t),background var(--t),color var(--t),box-shadow var(--t),transform var(--t);text-align:left;position:relative}
 .lang-tile:hover{border-color:var(--bh);background:var(--bg-2);transform:translateY(-1px)}
 .lang-tile.active{border-color:var(--sel-edge);background:var(--sel-wash);color:var(--t0);box-shadow:0 0 0 1px var(--sel-edge)}
-.lang-flag{width:32px;height:24px;border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:18px;background:var(--bg-2);border:1px solid var(--border);overflow:hidden;flex-shrink:0;line-height:1}
+.lang-flag{width:32px;height:24px;border-radius:var(--radius-4);display:flex;align-items:center;justify-content:center;font-size:var(--fs-18);background:var(--bg-2);border:1px solid var(--border);overflow:hidden;flex-shrink:0;line-height:1}
 .lang-tile.active .lang-flag{background:var(--card);border-color:var(--sel-edge)}
-.lang-tile-label{font-size:13px;font-weight:600;color:var(--t0);line-height:1.2}
-.lang-tile-code{font-size:11px;color:var(--t2);line-height:1}
+.lang-tile-label{font-size:var(--fs-13);font-weight:600;color:var(--t0);line-height:1.2}
+.lang-tile-code{font-size:var(--fs-11);color:var(--t2);line-height:1}
 .lang-tile-check{flex-shrink:0;color:var(--sel-ink);opacity:0;transition:opacity var(--t)}
 .lang-tile.active .lang-tile-check{opacity:1}
 
 
 /* Storage disclosure */
-.storage-table{width:100%;border-collapse:collapse;font-size:12.5px}
+.storage-table{width:100%;border-collapse:collapse;font-size:var(--fs-13)}
 .storage-table thead{background:var(--bg-2)}
 .storage-table th{text-align:left;padding:10px 14px;font-family:var(--font);font-size:var(--fs-caption);font-weight:560;color:var(--t2);text-transform:none;letter-spacing:normal;border-bottom:1px solid var(--border)}
 .storage-table td{padding:12px 14px;border-bottom:1px solid var(--border);color:var(--t1);vertical-align:top}
 .storage-table tr:last-child td{border-bottom:none}
-.storage-table .storage-key{font-family:var(--mono);font-size:11px;font-weight:500;white-space:nowrap}
+.storage-table .storage-key{font-family:var(--mono);font-size:var(--fs-11);font-weight:500;white-space:nowrap}
 .storage-table .storage-purpose{color:var(--t1)}
 .storage-table .storage-pii{font-family:var(--font);font-size:var(--fs-caption);font-weight:600;letter-spacing:normal;text-transform:none}
 .storage-pii.yes{color:var(--warn-strong)}
@@ -1386,7 +1407,7 @@ html[data-reduced-motion="true"] .skip-link{transition:none}
   .storage-table td:not(:last-child){border-bottom:1px solid var(--border);padding-bottom:8px;margin-bottom:8px}
 }
 .danger-zone-h{display:flex;align-items:center;gap:8px;color:var(--err-strong);margin-bottom:8px;font-family:var(--font);font-size:var(--fs-caption);font-weight:560;letter-spacing:normal;text-transform:none}
-.danger-zone p{font-size:12.5px;color:var(--t1);line-height:1.6;margin-bottom:14px}
+.danger-zone p{font-size:var(--fs-13);color:var(--t1);line-height:1.6;margin-bottom:14px}
 /* Deletion confirmation. Replaces a set of inline style={} objects — this
    codebase keeps its styling in this file (docs/reference/css-conventions.md),
    and the old dialog also asked Google-only accounts for a password they do
@@ -1397,7 +1418,7 @@ html[data-reduced-motion="true"] .skip-link{transition:none}
 .danger-confirm-go{background:var(--err);border-color:var(--err);color:var(--err-fg)}
 .danger-confirm-go:disabled{opacity:.65;cursor:progress}
 
-.fg-more-btn{min-height:38px;padding:9px 18px;font-size:12px;font-weight:600;color:var(--t1);background:var(--bg-2);border:1px solid var(--border);border-radius:var(--btn-radius);cursor:pointer;transition:color var(--t),border-color var(--t),background var(--t)}
+.fg-more-btn{min-height:38px;padding:9px 18px;font-size:var(--fs-12);font-weight:600;color:var(--t1);background:var(--bg-2);border:1px solid var(--border);border-radius:var(--btn-radius);cursor:pointer;transition:color var(--t),border-color var(--t),background var(--t)}
 .fg-more-btn:hover:not(:disabled){border-color:var(--bh);background:var(--hvr);color:var(--t0)}
 @keyframes fg-fade{from{opacity:0}to{opacity:1}}
 @keyframes fg-rise{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
@@ -1499,29 +1520,29 @@ html[data-reduced-motion="true"] .fg-loader{animation:none}
    (same 720px column, same heading and intro sizes) so the swap from shell to
    fallback to page does not move the heading. Static: no shimmer to turn off. */
 .page-loading-skel{max-width:720px;margin:0 auto;padding-top:clamp(24px,6vh,64px)}
-.page-loading-skel>i{display:block;background:var(--border);opacity:.55;border-radius:var(--r-sm,8px)}
+.page-loading-skel>i{display:block;background:var(--border);opacity:.55;border-radius:var(--r-sm,var(--radius-8))}
 .pls-h1{width:min(460px,80%);height:clamp(28px,6vw,44px);margin-bottom:20px}
-.pls-line{width:min(560px,100%);height:16px;margin-bottom:10px;border-radius:999px!important}
+.pls-line{width:min(560px,100%);height:16px;margin-bottom:10px;border-radius:var(--radius-pill)!important}
 .pls-line-short{width:min(380px,70%)}
 /* After a long wait RouteLoading adds a line and a button under the spinner.
    They are positioned, not in the flow, so the spinner never moves when they
    appear. */
 .page-loading-slow{position:absolute;top:clamp(200px,34vh,280px);left:0;right:0;display:flex;flex-direction:column;align-items:center;gap:var(--s-3);padding-inline:var(--s-4);text-align:center}
-.page-loading-slow p{margin:0;font-size:14px;line-height:1.6;color:var(--t1)}
-.page-loading-slow .btn{min-height:44px;padding-inline:20px;font-size:14px;justify-content:center}
+.page-loading-slow p{margin:0;font-size:var(--fs-14);line-height:1.6;color:var(--t1)}
+.page-loading-slow .btn{min-height:44px;padding-inline:20px;font-size:var(--fs-14);justify-content:center}
 
 /* Error Boundary */
 .coming-wrap{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;min-height:70vh;max-width:520px;margin:0 auto;padding:24px}
-.coming-emoji{font-size:56px;line-height:1;margin-bottom:18px;animation:cp-rise var(--dur-4) var(--ease-entrance)}
+.coming-emoji{font-size:var(--fs-56);line-height:1;margin-bottom:18px;animation:cp-rise var(--dur-4) var(--ease-entrance)}
 .coming-eyebrow{color:var(--accent-mid);margin-bottom:10px;font-family:var(--font);font-size:var(--fs-caption);font-weight:560;letter-spacing:normal;text-transform:none}
-.coming-title{font-size:clamp(24px,4vw,32px);font-weight:700;letter-spacing:-.02em;line-height:1.2;color:var(--t0);margin:0 0 12px}
-.coming-sub{font-size:14.5px;color:var(--t2);line-height:1.65;margin:0 0 24px}
+.coming-title{font-size:clamp(var(--fs-24),4vw,var(--fs-32));font-weight:700;letter-spacing:-.02em;line-height:1.2;color:var(--t0);margin:0 0 12px}
+.coming-sub{font-size:var(--fs-15);color:var(--t2);line-height:1.65;margin:0 0 24px}
 .coming-actions{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
 /* The two ways out, as the app's rectangle at the 44px the old .ui-pill-md held. */
-.coming-actions .coming-act{min-height:44px;padding:0 20px;font-size:14px;justify-content:center}
+.coming-actions .coming-act{min-height:44px;padding:0 20px;font-size:var(--fs-14);justify-content:center}
 .error-boundary{display:flex;align-items:center;justify-content:center;min-height:60vh;width:100%;padding:24px}
 .error-boundary-card{text-align:center;background:var(--bg-2);border:1px solid var(--border);border-radius:var(--radius-l);padding:48px 40px;max-width:440px;width:100%}
-.error-boundary-card p{font-size:14px;color:var(--t1);line-height:1.6;margin:0 0 var(--s-5);text-align:left}
+.error-boundary-card p{font-size:var(--fs-14);color:var(--t1);line-height:1.6;margin:0 0 var(--s-5);text-align:left}
 
 /* ─── Alt Text Generator ─── */
 .alt-dropzone.dragging{border-color:var(--accent);background:var(--accent-bg);color:var(--accent-text)}
@@ -1567,24 +1588,24 @@ html[data-reduced-motion="true"] .fg-loader{animation:none}
 [data-density="compact"] .card{padding:18px}
 [data-density="compact"] .topbar{height:46px;--top-h:46px}
 [data-density="compact"] .main{padding-top:0}
-.toggle-switch{position:relative;width:44px;height:24px;background:var(--bg-4);border-radius:12px;cursor:pointer;border:none;transition:background var(--dur-2) var(--ease-standard);flex-shrink:0}
+.toggle-switch{position:relative;width:44px;height:24px;background:var(--bg-4);border-radius:var(--radius-12);cursor:pointer;border:none;transition:background var(--dur-2) var(--ease-standard);flex-shrink:0}
 .toggle-switch::after{content:'';position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:transform var(--dur-2) var(--ease-standard);box-shadow:0 1px 3px rgba(0,0,0,.2)}
 .toggle-switch.on::after{transform:translateX(20px)}
 /* Projects toolbar */
 /* Alt text examples panel */
 .alt-example.good{background:color-mix(in srgb,var(--ok) 8%,var(--bg-0));border-color:color-mix(in srgb,var(--ok) 30%,transparent)}
 .alt-example.bad{background:color-mix(in srgb,var(--err) 7%,var(--bg-0));border-color:color-mix(in srgb,var(--err) 25%,transparent)}
-.aipg-mode-btn{display:inline-flex;align-items:center;gap:7px;padding:8px 16px;font-size:12px;font-weight:600;font-family:var(--font);border:none;background:transparent;color:var(--t2);cursor:pointer;border-radius:var(--btn-radius);transition:var(--sel-tr)}
+.aipg-mode-btn{display:inline-flex;align-items:center;gap:7px;padding:8px 16px;font-size:var(--fs-12);font-weight:600;font-family:var(--font);border:none;background:transparent;color:var(--t2);cursor:pointer;border-radius:var(--btn-radius);transition:var(--sel-tr)}
 .aipg-mode-btn:hover{color:var(--t0)}
 .aipg-mode-btn.active{color:var(--sel-on-solid);background:var(--sel-solid)}
 .aipg-preset{display:flex;flex-direction:column;gap:3px;text-align:left;padding:10px 12px;border:1px solid var(--border);border-radius:var(--radius);background:var(--bg-1);cursor:pointer;transition:border-color var(--dur-1) var(--ease-standard),background var(--dur-1) var(--ease-standard)}
 .aipg-preset:hover{border-color:var(--accent)}
 .aipg-preset.active{border-color:var(--sel-edge);background:var(--sel-wash)}
 .aipg-rulecat-arr.open{transform:rotate(90deg)}
-.aipg-rule{display:inline-flex;align-items:center;gap:6px;padding:6px 11px 6px 8px;font-size:12px;font-weight:500;font-family:var(--font);border:1px solid var(--border);border-radius:99px;background:var(--bg-1);color:var(--t1);cursor:pointer;transition:var(--sel-tr)}
+.aipg-rule{display:inline-flex;align-items:center;gap:6px;padding:6px 11px 6px 8px;font-size:var(--fs-12);font-weight:500;font-family:var(--font);border:1px solid var(--border);border-radius:99px;background:var(--bg-1);color:var(--t1);cursor:pointer;transition:var(--sel-tr)}
 .aipg-rule:hover{border-color:var(--accent);color:var(--t0)}
 .aipg-rule.active{border-color:var(--sel-edge);background:var(--sel-wash);color:var(--sel-ink)}
-.aipg-rule-check{display:inline-flex;align-items:center;justify-content:center;width:14px;height:14px;border-radius:4px;border:1.5px solid var(--border);flex-shrink:0;transition:var(--sel-tr)}
+.aipg-rule-check{display:inline-flex;align-items:center;justify-content:center;width:14px;height:14px;border-radius:var(--radius-4);border:1.5px solid var(--border);flex-shrink:0;transition:var(--sel-tr)}
 .aipg-rule.active .aipg-rule-check{background:var(--sel-solid);border-color:var(--sel-solid);color:var(--sel-on-solid)}
 .aipg-rule-check.radio{border-radius:50%}
 .aipg-builder-actions .btn-accent{flex:1}
@@ -1678,7 +1699,7 @@ html[data-reduced-motion="true"] .fnote{animation:none;opacity:1;transform:none}
    keeps the header's own material (a frosted ink hairline, App line 100) and
    no accent and no shadow. The label is ink-dim, 13px/500: #121418 at .8 on the
    #F5F5F2 frost measures 9.37:1, #EFEEEA at .62 on #060607 6.84:1. */
-.global-feedback-btn{position:fixed;right:max(20px,env(safe-area-inset-right,0px));bottom:max(20px,env(safe-area-inset-bottom,0px));z-index:80;display:inline-flex;align-items:center;gap:7px;height:36px;padding:0 14px;border:1px solid rgba(var(--ink-rgb),.09);border-radius:var(--btn-radius);background:rgba(var(--page-rgb),.88);-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px);color:rgba(var(--ink-rgb),var(--ink-dim));font-family:var(--font);font-size:13px;font-weight:500;cursor:pointer;transition:background var(--dur-1) var(--ease-standard),color var(--dur-1) var(--ease-standard)}
+.global-feedback-btn{position:fixed;right:max(20px,env(safe-area-inset-right,0px));bottom:max(20px,env(safe-area-inset-bottom,0px));z-index:80;display:inline-flex;align-items:center;gap:7px;height:36px;padding:0 14px;border:1px solid rgba(var(--ink-rgb),.09);border-radius:var(--btn-radius);background:rgba(var(--page-rgb),.88);-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px);color:rgba(var(--ink-rgb),var(--ink-dim));font-family:var(--font);font-size:var(--fs-13);font-weight:500;cursor:pointer;transition:background var(--dur-1) var(--ease-standard),color var(--dur-1) var(--ease-standard)}
 .global-feedback-btn:hover{background:color-mix(in srgb,rgb(var(--ink-rgb)) 7%,rgb(var(--page-rgb)));color:rgb(var(--ink-rgb))}
 /* On a touch screen the floating button would sit over
    real controls (gallery Like/Open/Copy, Settings Edit, /plans, Projects Load).
@@ -1689,6 +1710,11 @@ html[data-reduced-motion="true"] .fnote{animation:none;opacity:1;transform:none}
    breakpoint whatever the pointer. The footer link and the right-click menu
    still reach the form. */
 @media (pointer:coarse),(max-width:767px){.global-feedback-btn{display:none}}
+/* S-01: reserve the floating control plus a 16px gap in the page flow and
+   when keyboard focus scrolls a row into view. Match the button visibility. */
+@media (min-width:768px) and (pointer:fine),(min-width:768px) and (pointer:none){
+  html:has(.global-feedback-btn){--feedback-inset:calc(36px + max(20px,env(safe-area-inset-bottom,0px)) + 16px);scroll-padding-bottom:var(--feedback-inset)}
+}
 .global-feedback-btn svg{flex-shrink:0}
 /* The compact form fires on EITHER axis. It used to be width-only, so the one
    device class with the least vertical room — a phone held sideways, 844–932px
@@ -1719,7 +1745,7 @@ html[data-reduced-motion="true"] .fnote{animation:none;opacity:1;transform:none}
 @media(max-width:640px),(max-height:500px){.global-feedback-btn.global-feedback-btn--form{display:none}}
 /* Its replacement there: a quiet in-flow link (ReportProblemLink), drawn only
    where the bubble is not, so a screen never carries both. */
-.report-problem{display:none;align-items:center;justify-content:center;min-height:44px;padding:0 8px;background:none;border:0;font-family:var(--font);font-size:13px;color:var(--t2);text-decoration:underline;text-underline-offset:2px;cursor:pointer}
+.report-problem{display:none;align-items:center;justify-content:center;min-height:44px;padding:0 8px;background:none;border:0;font-family:var(--font);font-size:var(--fs-13);color:var(--t2);text-decoration:underline;text-underline-offset:2px;cursor:pointer}
 .report-problem:hover{color:var(--t0)}
 @media(max-width:640px),(max-height:500px){.report-problem{display:inline-flex}}
 
@@ -1727,7 +1753,7 @@ html[data-reduced-motion="true"] .fnote{animation:none;opacity:1;transform:none}
 .fb-overlay{position:fixed;inset:0;z-index:500;display:flex;align-items:center;justify-content:center;padding:max(20px,env(safe-area-inset-top,0px)) max(20px,env(safe-area-inset-right,0px)) max(20px,env(safe-area-inset-bottom,0px)) max(20px,env(safe-area-inset-left,0px));background:var(--scrim);animation:cp-fade var(--dur-2) var(--ease-entrance)}
 .fb-modal{display:flex;flex-direction:column;width:100%;max-width:520px;max-height:calc(100dvh - 40px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));background:var(--card);border:1px solid var(--border);border-radius:var(--radius-2xl);box-shadow:var(--shadow-panel);overflow:hidden;animation:cp-rise var(--dur-2) var(--ease-entrance)}
 .fb-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 22px;border-bottom:1px solid var(--border);flex-shrink:0}
-.fb-title{font-size:17px;font-weight:700;letter-spacing:-.01em;color:var(--t0);margin:0}
+.fb-title{font-size:var(--fs-17);font-weight:700;letter-spacing:-.01em;color:var(--t0);margin:0}
 .fb-close{display:flex;align-items:center;justify-content:center;width:32px;height:32px;flex-shrink:0;background:none;border:none;border-radius:var(--btn-radius);color:var(--t2);cursor:pointer;transition:background var(--t),color var(--t)}
 .fb-close:hover{background:var(--hvr);color:var(--t0)}
 .fb-body{display:flex;flex-direction:column;gap:16px;padding:20px 22px 22px;overflow-y:auto}
@@ -1736,7 +1762,7 @@ html[data-reduced-motion="true"] .fnote{animation:none;opacity:1;transform:none}
 .fb-optional{color:var(--t3);font-weight:400;letter-spacing:0;text-transform:none}
 .fb-required{color:var(--err-strong)}
 .fb-types{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
-.fb-type{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:12px 6px;border:1px solid var(--border);border-radius:var(--btn-radius);background:var(--bg-2);color:var(--t2);font-family:var(--font);font-size:12px;font-weight:600;cursor:pointer;transition:border-color var(--t),background var(--t),color var(--t)}
+.fb-type{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:12px 6px;border:1px solid var(--border);border-radius:var(--btn-radius);background:var(--bg-2);color:var(--t2);font-family:var(--font);font-size:var(--fs-12);font-weight:600;cursor:pointer;transition:border-color var(--t),background var(--t),color var(--t)}
 .fb-type:hover{border-color:var(--bh);color:var(--t1)}
 /* Chosen type: the label sits on an 8% accent wash over --bg-2, where
    --accent-mid falls under 4.5 in light, so it reads --accent-text
@@ -1746,10 +1772,10 @@ html[data-reduced-motion="true"] .fnote{animation:none;opacity:1;transform:none}
 .fb-selects{display:flex;flex-direction:column;gap:14px}
 .fb-select,.fb-input,.fb-textarea{width:100%}
 .fb-textarea{min-height:110px;resize:vertical;line-height:1.6}
-.fb-sending-as{font-size:11px;color:var(--t3)}
-.fb-body .fb-hint{margin:0;font-size:12px;line-height:1.5;color:var(--t2)}
+.fb-sending-as{font-size:var(--fs-11);color:var(--t3)}
+.fb-body .fb-hint{margin:0;font-size:var(--fs-12);line-height:1.5;color:var(--t2)}
 .fb-success-reply{margin-top:-8px}
-.fb-error{font-size:12px;color:var(--err-strong);background:color-mix(in srgb,var(--err) 10%,transparent);border:1px solid color-mix(in srgb,var(--err) 30%,transparent);border-radius:var(--radius-s);padding:10px 12px}
+.fb-error{font-size:var(--fs-12);color:var(--err-strong);background:color-mix(in srgb,var(--err) 10%,transparent);border:1px solid color-mix(in srgb,var(--err) 30%,transparent);border-radius:var(--radius-s);padding:10px 12px}
 .fb-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:2px}
 
 /* ─── Reporting community content ───────────────────────────────────────────
@@ -1757,7 +1783,7 @@ html[data-reduced-motion="true"] .fnote{animation:none;opacity:1;transform:none}
    parts it does not have: a radio list for the reason, a hint line, and the
    Report control itself. Every row and the control are 44px tall, since a
    report is sometimes made from a phone in a hurry. */
-.rp-target{font-size:13px;line-height:1.6;color:var(--t1);margin:0;overflow-wrap:anywhere}
+.rp-target{font-size:var(--fs-13);line-height:1.6;color:var(--t1);margin:0;overflow-wrap:anywhere}
 .rp-kind{color:var(--t3)}
 .rp-reasons{display:flex;flex-direction:column;gap:2px;margin:0;padding:0;border:0;min-width:0}
 .rp-reasons legend{padding:0;margin-bottom:6px}
@@ -1766,11 +1792,11 @@ html[data-reduced-motion="true"] .fnote{animation:none;opacity:1;transform:none}
 .rp-opt.on{border-color:var(--accent-mid);background:var(--accent-wash)}
 @media(hover:hover){.rp-opt:hover{background:var(--hvr)}.rp-opt.on:hover{background:var(--accent-wash)}}
 .rp-opt-text{display:flex;flex-direction:column;gap:2px;min-width:0}
-.rp-opt-label{font-size:13px;font-weight:600;color:var(--t0)}
-.rp-opt-hint{font-size:12px;line-height:1.5;color:var(--t2)}
+.rp-opt-label{font-size:var(--fs-13);font-weight:600;color:var(--t0)}
+.rp-opt-hint{font-size:var(--fs-12);line-height:1.5;color:var(--t2)}
 .rp-opt--check{align-items:center;padding-left:0;padding-right:0}
 .rp-opt--check .rp-opt-label{font-weight:500}
-.rp-hint{font-size:12px;line-height:1.6;color:var(--t2);margin:0}
+.rp-hint{font-size:var(--fs-12);line-height:1.6;color:var(--t2);margin:0}
 .rp-link{color:var(--accent-text);text-decoration:underline;text-underline-offset:2px}
 .rp-overlay{z-index:1100}
 
@@ -1793,20 +1819,20 @@ html[data-reduced-motion="true"] .fnote{animation:none;opacity:1;transform:none}
    attached" and "hide it behind a chevron most people never open" are not the
    same promise. It costs vertical space; .fb-body already scrolls. */
 .fb-cap{gap:8px;padding:12px;border:1px solid var(--border);border-radius:var(--radius-s);background:var(--bg-2)}
-.fb-cap-intro{font-size:12px;line-height:1.6;color:var(--t2);margin:0}
+.fb-cap-intro{font-size:var(--fs-12);line-height:1.6;color:var(--t2);margin:0}
 .fb-cap-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
 .fb-cap-label{display:flex;align-items:center;gap:9px;min-height:32px;padding:3px 6px;border-radius:var(--radius-s);cursor:pointer;transition:background var(--dur-1) var(--ease-standard)}
 .fb-cap-label:hover{background:var(--hvr)}
 .fb-cap-check{flex-shrink:0;width:15px;height:15px;accent-color:var(--control-accent);cursor:pointer;margin:0}
-.fb-cap-name{flex-shrink:0;font-size:12px;font-weight:560;color:var(--t1)}
+.fb-cap-name{flex-shrink:0;font-size:var(--fs-12);font-weight:560;color:var(--t1)}
 /* The value is the evidence. It gets the mono face because it is a literal —
    the exact string that will appear in the report, not a paraphrase of it. */
-.fb-cap-value{flex:1;min-width:0;font-family:var(--font);font-size:11px;color:var(--t2);text-align:right;overflow-wrap:anywhere; font-variant-numeric: tabular-nums; letter-spacing: 0;}
+.fb-cap-value{flex:1;min-width:0;font-family:var(--font);font-size:var(--fs-11);color:var(--t2);text-align:right;overflow-wrap:anywhere; font-variant-numeric: tabular-nums; letter-spacing: 0;}
 /* Struck through rather than hidden, so an unticked row still shows WHAT was
    declined. Removing the row on untick would make the list shrink under the
    pointer and lose the record of the choice. */
 .fb-cap-value.off{color:var(--t3);text-decoration:line-through}
-.fb-cap-tip{font-size:11px;line-height:1.6;color:var(--t3);margin:2px 0 0;padding-top:8px;border-top:1px solid var(--border)}
+.fb-cap-tip{font-size:var(--fs-11);line-height:1.6;color:var(--t3);margin:2px 0 0;padding-top:8px;border-top:1px solid var(--border)}
 
 /* Stacked at phone width: label and value side by side stops fitting once the
    value is a route or a selector, and squeezing them produces a two-line
@@ -1819,8 +1845,8 @@ html[data-reduced-motion="true"] .fnote{animation:none;opacity:1;transform:none}
 
 .fb-success{display:flex;flex-direction:column;align-items:center;text-align:center;padding:36px 24px 30px}
 .fb-success-icon{display:flex;align-items:center;justify-content:center;width:52px;height:52px;border-radius:50%;background:color-mix(in srgb,var(--ok) 12%,transparent);margin-bottom:16px}
-.fb-success-title{font-size:18px;font-weight:700;color:var(--t0);margin-bottom:8px}
-.fb-success-text{font-size:13px;color:var(--t1);line-height:1.7;margin-bottom:20px;max-width:320px}
+.fb-success-title{font-size:var(--fs-18);font-weight:700;color:var(--t0);margin-bottom:8px}
+.fb-success-text{font-size:var(--fs-13);color:var(--t1);line-height:1.7;margin-bottom:20px;max-width:320px}
 .fb-success-actions{display:flex;justify-content:center;flex-wrap:wrap;gap:8px}
 .fb-success-actions.fb-again{margin-top:16px}
 .fb-textarea[readonly]{resize:none}
@@ -1847,22 +1873,22 @@ html[data-reduced-motion="true"] .fnote{animation:none;opacity:1;transform:none}
 /* No outer panel at any width: the option rows are the panels, in a 560px column on the page ground. */
 .onb-card{width:100%;max-width:560px;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;position:relative;overflow:visible}
 .onb-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:24px}
-.onb-brand{font-family:var(--display);font-size:18px;font-weight:600;letter-spacing:-.02em;color:var(--t0)}
+.onb-brand{font-family:var(--display);font-size:var(--fs-18);font-weight:600;letter-spacing:-.02em;color:var(--t0)}
 .onb-brand .brand-logo{display:block;height:1.1em}
 
 
 .onb-step{animation:onb-fade var(--dur-3) var(--ease-entrance)}
 @keyframes onb-fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 
-.onb-greeting{font-size:14px;color:var(--t2);margin-bottom:6px}
+.onb-greeting{font-size:var(--fs-14);color:var(--t2);margin-bottom:6px}
 .onb-greeting em{font-style:normal;color:var(--t0);font-weight:600}
 /* The verification line carries an address with no break points, so it wraps
    anywhere; a failed send is the one thing here that has to be read, so it
    takes the normal text colour rather than the muted greeting one. */
 .onb-verify-line{overflow-wrap:anywhere}
 .onb-verify-line--failed{color:var(--t0)}
-.onb-q{font-family:var(--display);font-size:clamp(22px,3vw,28px);font-weight:500;letter-spacing:-.02em;line-height:1.2;margin-bottom:6px;color:var(--t0)}
-.onb-sub{font-size:13px;color:var(--t2);margin-bottom:20px}
+.onb-q{font-family:var(--display);font-size:clamp(var(--fs-22),3vw,var(--fs-28));font-weight:500;letter-spacing:-.02em;line-height:1.2;margin-bottom:6px;color:var(--t0)}
+.onb-sub{font-size:var(--fs-13);color:var(--t2);margin-bottom:20px}
 /* The question is a focus TARGET, not a control: Onboarding focuses it on each
    step so the new question is announced. Same rule as .ui-modal[tabindex="-1"]
    further down; the options below keep their rings. */
@@ -1873,7 +1899,7 @@ html[data-reduced-motion="true"] .fnote{animation:none;opacity:1;transform:none}
 main[tabindex="-1"]:focus-visible{outline:none}
 
 .onb-options{display:flex;flex-direction:column;gap:8px}
-.onb-option{display:flex;align-items:center;justify-content:space-between;width:100%;padding:14px 16px;border:1px solid var(--border);border-radius:var(--radius);background:var(--card);color:var(--t0);font-family:var(--font);font-size:14px;font-weight:500;cursor:pointer;transition:border-color var(--dur-2) var(--ease-out),background-color var(--dur-2) var(--ease-out);text-align:left}
+.onb-option{display:flex;align-items:center;justify-content:space-between;width:100%;padding:14px 16px;border:1px solid var(--border);border-radius:var(--radius);background:var(--card);color:var(--t0);font-family:var(--font);font-size:var(--fs-14);font-weight:500;cursor:pointer;transition:border-color var(--dur-2) var(--ease-out),background-color var(--dur-2) var(--ease-out);text-align:left}
 .onb-option:active{background:var(--hvr)}
 .onb-option-arrow{color:var(--t3);transition:color var(--dur-2) var(--ease-standard),transform var(--dur-2) var(--ease-standard)}
 @media (hover:hover){
@@ -1881,7 +1907,7 @@ main[tabindex="-1"]:focus-visible{outline:none}
   .onb-option:hover .onb-option-arrow{color:var(--accent-mid);transform:translateX(3px)}
 }
 
-.onb-back{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;min-height:48px;margin-top:16px;padding:0 16px;background:none;border:1px solid var(--border);border-radius:var(--btn-radius);color:var(--t0);font-weight:500;font-size:14px;font-family:var(--font);cursor:pointer;transition:color var(--dur-2) var(--ease-standard)}
+.onb-back{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;min-height:48px;margin-top:16px;padding:0 16px;background:none;border:1px solid var(--border);border-radius:var(--btn-radius);color:var(--t0);font-weight:500;font-size:var(--fs-14);font-family:var(--font);cursor:pointer;transition:color var(--dur-2) var(--ease-standard)}
 @media (hover:hover){
   .onb-back:hover{color:var(--t0)}
 }
@@ -1896,12 +1922,12 @@ main[tabindex="-1"]:focus-visible{outline:none}
 /* From 521px the rows sit on the page ground with a hairline and no fill; the phone keeps its card fill. */
 @media(min-width:521px){.onb-firstwin-option{background:transparent}}
 .onb-firstwin-text{display:flex;flex-direction:column;gap:4px;min-width:0}
-.onb-firstwin-label{font-size:15px;font-weight:600;color:var(--t0);letter-spacing:-.01em}
-.onb-firstwin-blurb{font-size:13px;font-weight:400;line-height:1.5;color:var(--t2)}
+.onb-firstwin-label{font-size:var(--fs-15);font-weight:600;color:var(--t0);letter-spacing:-.01em}
+.onb-firstwin-blurb{font-size:var(--fs-13);font-weight:400;line-height:1.5;color:var(--t2)}
 .onb-firstwin-option .onb-option-arrow{flex:none;margin-top:3px}
 /* The tier truth, kept as one line rather than a table in front of someone
    who has not made anything yet. */
-.onb-firstwin-foot{margin:18px 0 0;font-size:13px;color:var(--t3)}
+.onb-firstwin-foot{margin:18px 0 0;font-size:var(--fs-13);color:var(--t3)}
 .onb-firstwin-foot a{color:var(--t1);text-decoration:underline;text-underline-offset:2px}
 @media (hover:hover){
   .onb-firstwin-foot a:hover{color:var(--accent-mid)}
@@ -1911,7 +1937,7 @@ main[tabindex="-1"]:focus-visible{outline:none}
 /* On a phone the page gutter narrows so the blurbs get the width. */
 @media(max-width:520px){
   .onb{padding-inline:max(16px,env(safe-area-inset-left)) max(16px,env(safe-area-inset-right))}
-  .onb-sub{font-size:14px}
+  .onb-sub{font-size:var(--fs-14)}
 }
 
 /* ─── UI Builder: Code tabs ─── */
@@ -1922,16 +1948,16 @@ main[tabindex="-1"]:focus-visible{outline:none}
 
 /* Admin tabs */
 .adm-tabs{display:flex;gap:2px;padding:3px;background:var(--bg-1);border:1px solid var(--border);border-radius:var(--radius-pill);margin-bottom:28px;flex-wrap:wrap}
-.adm-tab{padding:8px 16px;font-size:12px;font-weight:600;font-family:var(--font);border:none;background:transparent;color:var(--t2);cursor:pointer;border-radius:var(--btn-radius);transition:var(--sel-tr);position:relative;white-space:nowrap}
+.adm-tab{padding:8px 16px;font-size:var(--fs-12);font-weight:600;font-family:var(--font);border:none;background:transparent;color:var(--t2);cursor:pointer;border-radius:var(--btn-radius);transition:var(--sel-tr);position:relative;white-space:nowrap}
 .adm-tab:hover{color:var(--t0);background:var(--hvr)}
 .adm-tab.active{color:var(--sel-on-solid);background:var(--sel-solid)}
-.adm-time-btn{padding:5px 12px;font-size:11px;font-weight:600;font-family:var(--font);border:none;background:transparent;color:var(--t2);cursor:pointer;border-radius:var(--btn-radius);transition:var(--sel-tr)}
+.adm-time-btn{padding:5px 12px;font-size:var(--fs-11);font-weight:600;font-family:var(--font);border:none;background:transparent;color:var(--t2);cursor:pointer;border-radius:var(--btn-radius);transition:var(--sel-tr)}
 .adm-time-btn:hover{color:var(--t0)}
 .adm-time-btn.active{color:var(--sel-on-solid);background:var(--sel-solid)}
 
 /* Stat cards */
 .adm-stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px}
-.adm-stat-value{font-size:28px;font-weight:700;letter-spacing:-.03em;line-height:1;color:var(--t0)}
+.adm-stat-value{font-size:var(--fs-28);font-weight:700;letter-spacing:-.03em;line-height:1;color:var(--t0)}
 
 /* Grid layouts */
 .adm-grid-2{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(360px,100%),1fr));gap:14px}
@@ -1940,29 +1966,29 @@ main[tabindex="-1"]:focus-visible{outline:none}
 .adm-bar-label{color:var(--t1);width:100px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex-shrink:0;font-family:var(--font);font-size:var(--fs-caption);font-weight:500;letter-spacing:normal;text-transform:none}
 .adm-list-name.mono{font-family:var(--mono)}
 .adm-table thead th{text-align:left;font-family:var(--font);font-size:var(--fs-caption);font-weight:560;letter-spacing:normal;text-transform:none;color:var(--t2);padding:10px 14px;border-bottom:1px solid var(--border);background:var(--bg-1)}
-.adm-table tbody td{font-size:12px;padding:10px 14px;border-bottom:1px solid var(--border);color:var(--t0)}
+.adm-table tbody td{font-size:var(--fs-12);padding:10px 14px;border-bottom:1px solid var(--border);color:var(--t0)}
 .adm-table .mono{font-family:var(--mono)}
 .adm-table .bold{font-weight:600}
 .adm-table .accent{color:var(--accent-text);font-weight:700}
 .adm-check-icon.done{background:rgba(16,185,129,.1)}
 .adm-check-icon.pending{background:color-mix(in srgb,var(--info) 12%,transparent)}
 .adm-submission.done{opacity:.7}
-.adm-submission-preview{font-size:12px;color:var(--t1);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.adm-submission-preview{font-size:var(--fs-12);color:var(--t1);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .adm-submission-preview.expanded{white-space:normal}
-.adm-cat-desc{font-size:11px;color:var(--t3)}
+.adm-cat-desc{font-size:var(--fs-11);color:var(--t3)}
 .adm-th-sort{display:inline-flex;align-items:center;gap:4px;padding:0;border:none;background:none;font-family:var(--font);font-size:var(--fs-caption);font-weight:560;letter-spacing:normal;text-transform:none;color:var(--t2);cursor:pointer;transition:color var(--dur-1) var(--ease-standard)}
 .adm-th-sort:hover{color:var(--t0)}
 .adm-th-sort.active{color:var(--accent-text)}
-.adm-country-chip{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border:1px solid var(--border);border-radius:var(--radius-pill);background:transparent;font-family:var(--font);font-size:11px;font-weight:600;color:var(--t2);cursor:pointer;transition:color var(--dur-1) var(--ease-standard),border-color var(--dur-1) var(--ease-standard),background var(--dur-1) var(--ease-standard)}
+.adm-country-chip{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border:1px solid var(--border);border-radius:var(--radius-pill);background:transparent;font-family:var(--font);font-size:var(--fs-11);font-weight:600;color:var(--t2);cursor:pointer;transition:color var(--dur-1) var(--ease-standard),border-color var(--dur-1) var(--ease-standard),background var(--dur-1) var(--ease-standard)}
 .adm-country-chip:hover{color:var(--t0);background:var(--bg-2)}
 .adm-country-chip.active{color:var(--sel-ink);border-color:var(--sel-edge);background:var(--sel-wash)}
 
 @media(max-width:768px){
   .adm-stats{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}
-  .adm-stat-value{font-size:24px}
+  .adm-stat-value{font-size:var(--fs-24)}
   .adm-grid-2{grid-template-columns:1fr}
   .adm-tabs{gap:1px}
-  .adm-tab{padding:6px 12px;font-size:11px}
+  .adm-tab{padding:6px 12px;font-size:var(--fs-11)}
   .adm-bar-label{width:70px}
 }
 
@@ -1971,7 +1997,7 @@ main[tabindex="-1"]:focus-visible{outline:none}
    left here is what that sheet does not restate and the page still reads: the
    tab's gap and position, the drop icon's centring, the download button's
    centring, and the spinner keyframes. */
-.fc-tab{position:relative;display:inline-flex;align-items:center;gap:6px;padding:7px 15px;border:none;background:none;border-radius:var(--radius-pill);font-family:var(--font);font-size:12px;font-weight:600;color:var(--t2);cursor:pointer;transition:background var(--t),color var(--t)}
+.fc-tab{position:relative;display:inline-flex;align-items:center;gap:6px;padding:7px 15px;border:none;background:none;border-radius:var(--radius-pill);font-family:var(--font);font-size:var(--fs-12);font-weight:600;color:var(--t2);cursor:pointer;transition:background var(--t),color var(--t)}
 .fc-drop-ico{display:inline-flex;align-items:center;justify-content:center;width:46px;height:46px;margin-bottom:12px;border-radius:var(--radius);background:var(--accent-bg);color:var(--accent)}
 .fc-dl{width:100%;justify-content:center;margin-top:auto}
 @keyframes fc-spin{to{transform:rotate(360deg)}}
@@ -1991,7 +2017,7 @@ main[tabindex="-1"]:focus-visible{outline:none}
    quiet type and a comfortable press height, which is the shape this already
    wanted: the TRACK keeps its 2px inset and the segments gain theirs.
    https://mobbin.com/sites/sections/f1dc0b80-5422-410e-86fd-0d64a1b998e5 */
-.seo-serp.is-mobile .seo-serp-title{font-size:16px}
+.seo-serp.is-mobile .seo-serp-title{font-size:var(--fs-16)}
 /* THE ONLY TEXT IN THIS APP ON A GRADIENT THAT AN ALPHA BUMP COULD NOT FIX.
    [gradient-text-below-aa]: the 1200x630 placeholder label measured 2.99:1
    against the 4.5 it needs at 11px, on rendered pixels with the ink hidden and
@@ -2163,9 +2189,9 @@ main[tabindex="-1"]:focus-visible{outline:none}
    library now carries brand palettes full of #FFFFFF. Measured across all 100
    library palettes, white 10.5px text on this scrim was 3.68:1 at .5 alpha
    (fails AA) and is 8.17:1 at .72. */
-.pgal-hex{font-family:var(--mono);font-size:10.5px;font-weight:700;letter-spacing:normal;text-transform:uppercase;color:#fff;background:rgba(10,10,14,.72);padding:2px 7px;border-radius:var(--radius-pill);margin-right:8px;opacity:0;transition:opacity var(--dur-1) var(--ease-standard);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);pointer-events:none}
+.pgal-hex{font-family:var(--mono);font-size:var(--fs-11);font-weight:700;letter-spacing:normal;text-transform:uppercase;color:#fff;background:rgba(10,10,14,.72);padding:2px 7px;border-radius:var(--radius-pill);margin-right:8px;opacity:0;transition:opacity var(--dur-1) var(--ease-standard);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);pointer-events:none}
 /* Brand marker — a published identity system, not one of ours. */
-.pgal-badge{padding:3px 8px;background:rgba(10,10,14,.78);font-size:9px;letter-spacing:.1em}
+.pgal-badge{padding:3px 8px;background:rgba(10,10,14,.78);font-size:var(--fs-9);letter-spacing:.1em}
 .pgal-use--pro{color:var(--accent-text)}
 /* Hover / focus actions over the swatch. The layer is always in the DOM (see
    PaletteGalleryGrid) — but the card renders LibraryCard now, so the reveal
@@ -2201,7 +2227,7 @@ main[tabindex="-1"]:focus-visible{outline:none}
    matching the gradient card — is queued; this buys a single row until then. */
 @media(hover:none) and (min-width:641px){
   .pgal-card .lbry-card-actions{flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:thin}}
-.pgal-act{display:inline-flex;align-items:center;gap:4px;padding:5px 9px;border-radius:var(--radius-pill);border:1px solid rgba(255,255,255,.16);background:rgba(10,10,14,.72);color:#fff;font-family:var(--font);font-size:11px;font-weight:600;line-height:1;cursor:pointer;text-decoration:none;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);transition:background var(--dur-1) var(--ease-standard),border-color var(--dur-1) var(--ease-standard)}
+.pgal-act{display:inline-flex;align-items:center;gap:4px;padding:5px 9px;border-radius:var(--radius-pill);border:1px solid rgba(255,255,255,.16);background:rgba(10,10,14,.72);color:#fff;font-family:var(--font);font-size:var(--fs-11);font-weight:600;line-height:1;cursor:pointer;text-decoration:none;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);transition:background var(--dur-1) var(--ease-standard),border-color var(--dur-1) var(--ease-standard)}
 /* On the swatch now, not in the foot — same place the Gradient Library keeps
    it. Dark scrim rather than a bordered pill, because it sits over colour. */
 .pgal-like{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;flex-shrink:0;border-radius:var(--radius-pill);border:1px solid rgba(255,255,255,.35);background:rgba(10,10,14,.42);color:#fff;cursor:pointer;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);transition:opacity var(--dur-1) var(--ease-standard),background var(--dur-1) var(--ease-standard),color var(--dur-1) var(--ease-standard),border-color var(--dur-1) var(--ease-standard)}
@@ -2230,8 +2256,8 @@ main[tabindex="-1"]:focus-visible{outline:none}
 @media(hover:hover){
   .pgal-card:hover .pgal-like,.pgal-like:focus-visible,.pgal-like.is-liked{opacity:1}}
 
-.pgal-name{font-size:12.5px;font-weight:600;color:var(--t1)}
-.pgal-use{display:inline-flex;align-items:center;gap:4px;flex-shrink:0;font-family:var(--font);font-size:11.5px;font-weight:700;color:var(--t2);background:none;border:none;padding:4px 2px;cursor:pointer;text-decoration:none;transition:color var(--dur-1) var(--ease-standard)}
+.pgal-name{font-size:var(--fs-13);font-weight:600;color:var(--t1)}
+.pgal-use{display:inline-flex;align-items:center;gap:4px;flex-shrink:0;font-family:var(--font);font-size:var(--fs-12);font-weight:700;color:var(--t2);background:none;border:none;padding:4px 2px;cursor:pointer;text-decoration:none;transition:color var(--dur-1) var(--ease-standard)}
 .pgal-use:hover{color:var(--accent-text)}
 .pgal-use.is-selected{color:var(--accent-text)}
 
@@ -2390,7 +2416,7 @@ main[tabindex="-1"]:focus-visible{outline:none}
       --s-1:calc(4px * var(--ws-t));--s-2:calc(8px * var(--ws-t));--s-3:calc(12px * var(--ws-t));--s-4:calc(16px * var(--ws-t));--s-5:calc(24px * var(--ws-t));--s-6:calc(32px * var(--ws-t));--s-7:calc(48px * var(--ws-t));--s-8:calc(64px * var(--ws-t));--s-9:calc(96px * var(--ws-t));--s-10:calc(128px * var(--ws-t));
     }
     html{font-size:calc(100% * var(--ws-t))}
-    .btn{font-size:calc(13px * var(--ws-t))}.btn-s{font-size:calc(12px * var(--ws-t))}.btn-l{font-size:calc(14px * var(--ws-t))}.sec-h h1{font-size:calc(52px * var(--ws-t))}.sec-h p{font-size:calc(15px * var(--ws-t))}.sub h2{font-size:calc(24px * var(--ws-t))}
+    .btn{font-size:calc(var(--fs-13) * var(--ws-t))}.btn-s{font-size:calc(var(--fs-12) * var(--ws-t))}.btn-l{font-size:calc(var(--fs-14) * var(--ws-t))}.sec-h h1{font-size:calc(var(--fs-52) * var(--ws-t))}.sec-h p{font-size:calc(var(--fs-15) * var(--ws-t))}.sub h2{font-size:calc(var(--fs-24) * var(--ws-t))}
   }
 }
 
@@ -2655,7 +2681,7 @@ main[tabindex="-1"]:focus-visible{outline:none}
    faint wash plus a 28% border is that pattern; a heavier tint would be the
    thing the reference set avoids. The tint and border read --hue, the ink
    reads --hue-strong, and both fall back to the accent member that matches. */
-.smap-soon{display:inline-flex;align-items:center;font-family:var(--font);font-size:var(--fs-caption);font-weight:600;letter-spacing:normal;text-transform:none;color:var(--hue-strong,var(--accent-strong));background:color-mix(in srgb,var(--hue,var(--accent)) 7%,transparent);border:1px solid color-mix(in srgb,var(--hue,var(--accent)) 28%,transparent);border-radius:999px;padding:1px 6px;line-height:1;flex:0 0 auto}
+.smap-soon{display:inline-flex;align-items:center;font-family:var(--font);font-size:var(--fs-caption);font-weight:600;letter-spacing:normal;text-transform:none;color:var(--hue-strong,var(--accent-strong));background:color-mix(in srgb,var(--hue,var(--accent)) 7%,transparent);border:1px solid color-mix(in srgb,var(--hue,var(--accent)) 28%,transparent);border-radius:var(--radius-pill);padding:1px 6px;line-height:1;flex:0 0 auto}
 /* The `@media(max-width:520px)` block that used to sit here is GONE, not
    ported. It set `grid-template-columns:1fr` and `text-align:left` to stack the
    route under the label on phones — both are inert against the flex row above
@@ -2798,7 +2824,7 @@ html.lenis{scroll-behavior:auto!important}
   .pnav{background:rgb(var(--page-rgb))}
 }
 .pnav-inner{display:flex;align-items:center;flex-wrap:nowrap;gap:clamp(10px,1.6vw,20px);height:100%;padding:0 max(clamp(14px,2vw,22px),env(safe-area-inset-right,0px)) 0 max(clamp(14px,2vw,22px),env(safe-area-inset-left,0px))}
-.pnav-logo{flex:0 0 auto;display:flex;align-items:center;padding:4px 2px;border-radius:8px;color:rgb(var(--ink-rgb));text-decoration:none}
+.pnav-logo{flex:0 0 auto;display:flex;align-items:center;padding:4px 2px;border-radius:var(--radius-8);color:rgb(var(--ink-rgb));text-decoration:none}
 .pnav-logo:hover{text-decoration:none}
 /* The logo lockup is an SVG drawn in currentColor, so it follows the ink colour
    in both themes. Its height is set in em from the wrapper's font-size and its
@@ -2807,7 +2833,7 @@ html.lenis{scroll-behavior:auto!important}
 .brand-logo{display:inline-block;flex:none;height:1em;width:auto;vertical-align:baseline;overflow:visible}
 .brand-logo--lockup{aspect-ratio:1195.5/200}
 .brand-logo--symbol{aspect-ratio:323.61/200}
-.pnav-word{font-size:19px;font-weight:600;letter-spacing:-.035em;line-height:1.2;color:rgb(var(--ink-rgb));white-space:nowrap}
+.pnav-word{font-size:var(--fs-19);font-weight:600;letter-spacing:-.035em;line-height:1.2;color:rgb(var(--ink-rgb));white-space:nowrap}
 .pnav-word .brand-logo{display:block;height:.85em}
 /* The lockup is 35px wider than the old text wordmark, which overflows the row between 768 and 939px, so there the symbol stands alone. */
 .brand-logo-narrow{display:none}
@@ -2819,14 +2845,14 @@ html.lenis{scroll-behavior:auto!important}
    ink-faint, a mono "/" keycap at the end. It is a button that opens the
    command palette, which searches the same index. */
 .pnav-search{flex:1 1 240px;min-width:0;max-width:380px;display:flex}
-.pnav-search-field{display:flex;align-items:center;gap:10px;width:100%;height:var(--search-h);padding:0 11px 0 14px;border-radius:var(--radius-pill);border:1px solid var(--border);background:var(--inp);color:rgba(var(--ink-rgb),var(--ink-faint));font-family:var(--font);font-size:14px;font-weight:400;white-space:nowrap;cursor:pointer;transition:background var(--dur-1) var(--ease-standard),border-color var(--dur-1) var(--ease-standard)}
+.pnav-search-field{display:flex;align-items:center;gap:10px;width:100%;height:var(--search-h);padding:0 11px 0 14px;border-radius:var(--radius-pill);border:1px solid var(--border);background:var(--inp);color:rgba(var(--ink-rgb),var(--ink-faint));font-family:var(--font);font-size:var(--fs-14);font-weight:400;white-space:nowrap;cursor:pointer;transition:background var(--dur-1) var(--ease-standard),border-color var(--dur-1) var(--ease-standard)}
 @media(hover:hover){.pnav-search-field:hover{background:var(--bg-2);border-color:var(--bh)}}
 .pnav-search-ico{flex:0 0 auto;width:15px;height:15px}
 .pnav-search-ph{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;text-align:left}
 .pnav-search-ph--typing{color:rgb(var(--ink-rgb))}
 .pnav-search-caret{display:inline-block;width:1px;height:1em;margin-left:1px;vertical-align:-.15em;background:currentColor;animation:pnav-caret 1s steps(1,end) infinite}
 @keyframes pnav-caret{0%,49%{opacity:1}50%,100%{opacity:0}}
-.pnav-search-kbd{flex:0 0 auto;padding:3px 7px;border-radius:var(--radius-xs);border:1px solid rgba(var(--ink-rgb),.06);background:rgba(var(--ink-rgb),.07);color:rgba(var(--ink-rgb),var(--ink-faint));font-family:var(--mono);font-size:10px;font-weight:400;line-height:1.2}
+.pnav-search-kbd{flex:0 0 auto;padding:3px 7px;border-radius:var(--radius-xs);border:1px solid rgba(var(--ink-rgb),.06);background:rgba(var(--ink-rgb),.07);color:rgba(var(--ink-rgb),var(--ink-faint));font-family:var(--mono);font-size:var(--fs-10);font-weight:400;line-height:1.2}
 
 /* The theme cycle (App line 108): 36px, 12px radius, ink .06, no border. It
    sits in the right cluster, directly left of the account control. */
@@ -2836,7 +2862,7 @@ html.lenis{scroll-behavior:auto!important}
 /* The menu triggers (App line 113): 14px / 400, ink-dim, 9px 13px, 12px
    radius, a caret at .65. Open is an ink .08 wash with full ink. */
 .pnav-items{display:flex;align-items:center;gap:2px;flex:0 0 auto}
-.pnav-trigger{display:inline-flex;align-items:center;border:0;background:transparent;font-family:var(--font);font-size:14px;line-height:1.2;white-space:nowrap;cursor:pointer}
+.pnav-trigger{display:inline-flex;align-items:center;border:0;background:transparent;font-family:var(--font);font-size:var(--fs-14);line-height:1.2;white-space:nowrap;cursor:pointer}
 .pnav-trigger[aria-expanded="true"]{background:rgba(var(--ink-rgb),.08);color:rgb(var(--ink-rgb))}
 .pnav-chev{width:11px;height:11px;opacity:.65;transition:transform var(--dur-2) var(--ease-out)}
 .pnav-trigger[aria-expanded="true"] .pnav-chev{transform:rotate(180deg)}
@@ -2851,7 +2877,7 @@ html.lenis{scroll-behavior:auto!important}
    .045 under ink .82, ink .07 on hover). 9px of padding round 14px type at 1.2
    gives the same 34.8px box as Upgrade. */
 .pnav-act-wrap{position:relative;display:inline-flex;flex:0 0 auto}
-.pnav-act{display:inline-flex;align-items:center;gap:6px;flex:0 0 auto;padding:9px 14px 9px 12px;border:0;border-radius:var(--radius-pill);background:rgba(var(--ink-rgb),.045);color:rgba(var(--ink-rgb),.82);font-family:var(--font);font-size:14px;font-weight:400;line-height:1.2;white-space:nowrap;cursor:pointer;text-decoration:none;transition:background var(--dur-1) var(--ease-standard),color var(--dur-1) var(--ease-standard)}
+.pnav-act{display:inline-flex;align-items:center;gap:6px;flex:0 0 auto;padding:9px 14px 9px 12px;border:0;border-radius:var(--radius-pill);background:rgba(var(--ink-rgb),.045);color:rgba(var(--ink-rgb),.82);font-family:var(--font);font-size:var(--fs-14);font-weight:400;line-height:1.2;white-space:nowrap;cursor:pointer;text-decoration:none;transition:background var(--dur-1) var(--ease-standard),color var(--dur-1) var(--ease-standard)}
 .pnav-act svg{flex:0 0 auto}
 @media(hover:hover){.pnav-act:not([aria-disabled="true"]):hover{background:rgba(var(--ink-rgb),.07);color:rgb(var(--ink-rgb));text-decoration:none}}
 .pnav-act[aria-expanded="true"],.pnav-act[aria-current="page"]{background:rgba(var(--ink-rgb),.08);color:rgb(var(--ink-rgb))}
@@ -2863,7 +2889,7 @@ html.lenis{scroll-behavior:auto!important}
 .pnav-act--dash .pnav-act-label::after{content:attr(data-text);height:0;overflow:hidden;visibility:hidden;font-weight:560}
 /* The hint for a disabled Export. Hidden by visibility, not removed, so the
    button's aria-describedby always has something to read. */
-.pnav-tip{position:absolute;top:50%;right:calc(100% + 8px);left:auto;transform:translateY(-50%);z-index:130;padding:6px;border:1px solid rgba(var(--ink-rgb),.13);border-radius:var(--radius-s);background:var(--card);box-shadow:0 12px 30px -16px rgba(var(--shade-rgb),var(--shade-a));color:rgb(var(--ink-rgb));font-size:12px;font-weight:400;line-height:1.3;white-space:nowrap;opacity:0;visibility:hidden;pointer-events:none;transition:opacity var(--dur-1) var(--ease-standard),visibility 0s linear var(--dur-1)}
+.pnav-tip{position:absolute;top:50%;right:calc(100% + 8px);left:auto;transform:translateY(-50%);z-index:130;padding:6px;border:1px solid rgba(var(--ink-rgb),.13);border-radius:var(--radius-s);background:var(--card);box-shadow:0 12px 30px -16px rgba(var(--shade-rgb),var(--shade-a));color:rgb(var(--ink-rgb));font-size:var(--fs-12);font-weight:400;line-height:1.3;white-space:nowrap;opacity:0;visibility:hidden;pointer-events:none;transition:opacity var(--dur-1) var(--ease-standard),visibility 0s linear var(--dur-1)}
 .pnav-tip.is-open{opacity:1;visibility:visible;pointer-events:auto;transition-delay:0s}
 /* Carries the pointer across the gap between the button and the hint. */
 .pnav-tip::before{content:"";position:absolute;top:0;bottom:0;left:100%;width:8px}
@@ -2879,11 +2905,11 @@ html.lenis{scroll-behavior:auto!important}
 }
 /* Signed out there is no avatar; "Log in" sits where the file has none, so it
    is as quiet as a menu trigger. */
-.pnav-login{padding:9px 10px;border:0;border-radius:var(--btn-radius);background:transparent;color:rgba(var(--ink-rgb),var(--ink-dim));font-family:var(--font);font-size:14px;font-weight:400;line-height:1.2;white-space:nowrap;cursor:pointer}
+.pnav-login{padding:9px 10px;border:0;border-radius:var(--btn-radius);background:transparent;color:rgba(var(--ink-rgb),var(--ink-dim));font-family:var(--font);font-size:var(--fs-14);font-weight:400;line-height:1.2;white-space:nowrap;cursor:pointer}
 @media(hover:hover){.pnav-login:hover{color:rgb(var(--ink-rgb))}}
 /* Upgrade (App line 122): a pill, 9px 18px, 14px / 560, the accent fill under
    #F4F7FF (4.98:1); hover mixes 24% toward paper. */
-.pnav-upgrade{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;padding:9px 18px;border-radius:var(--radius-pill);background:var(--accent-fill);color:var(--accent-ink);font-family:var(--font);font-size:14px;font-weight:560;line-height:1.2;white-space:nowrap;text-decoration:none;transition:background var(--dur-1) var(--ease-standard)}
+.pnav-upgrade{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;padding:9px 18px;border-radius:var(--radius-pill);background:var(--accent-fill);color:var(--accent-ink);font-family:var(--font);font-size:var(--fs-14);font-weight:560;line-height:1.2;white-space:nowrap;text-decoration:none;transition:background var(--dur-1) var(--ease-standard)}
 .pnav-upgrade:hover{background:var(--accent-fill-hover);color:var(--accent-ink);text-decoration:none}
 /* The avatar (App line 123): a 34px accent disc, Geist Mono 11 / 600 initials
    on #F4F7FF, an ink .13 ring. The disc is on .pnav-avatar so the button can
@@ -2917,42 +2943,42 @@ html.lenis{scroll-behavior:auto!important}
 
 /* ── The account popover: kept, on the file's materials ─────────────────── */
 .pnav .pnav-pop{position:absolute;top:calc(100% + 10px);right:0;z-index:130;width:272px;max-width:calc(100vw - 24px);padding:7px;background:var(--card);border:1px solid rgba(var(--ink-rgb),.13);border-radius:var(--radius-2xl);box-shadow:0 30px 70px -30px rgba(var(--shade-rgb),var(--shade-a))}
-.pnav-pop-head{margin:0;padding:8px 10px 4px;font:500 13px/1.3 var(--font);letter-spacing:0;text-transform:none;color:rgba(var(--ink-rgb),var(--ink-faint))}
+.pnav-pop-head{margin:0;padding:8px 10px 4px;font:500 var(--fs-13)/1.3 var(--font);letter-spacing:0;text-transform:none;color:rgba(var(--ink-rgb),var(--ink-faint))}
 .pnav-pop-row{display:flex;flex-direction:column;gap:8px;padding:6px 6px 10px}
-.pnav-pop-row-label{font-size:13px;font-weight:560;color:rgb(var(--ink-rgb))}
+.pnav-pop-row-label{font-size:var(--fs-13);font-weight:560;color:rgb(var(--ink-rgb))}
 .pnav-pop-sep{height:1px;margin:4px 6px;background:rgba(var(--ink-rgb),.08)}
-.pnav-pop-item{display:flex;align-items:center;gap:10px;width:100%;min-height:40px;padding:0 10px;border:0;border-radius:var(--radius);background:none;color:rgba(var(--ink-rgb),.86);font-family:var(--font);font-size:13.5px;font-weight:400;text-align:left;text-decoration:none;cursor:pointer;transition:background var(--dur-1) var(--ease-standard),color var(--dur-1) var(--ease-standard)}
+.pnav-pop-item{display:flex;align-items:center;gap:10px;width:100%;min-height:40px;padding:0 10px;border:0;border-radius:var(--radius);background:none;color:rgba(var(--ink-rgb),.86);font-family:var(--font);font-size:var(--fs-14);font-weight:400;text-align:left;text-decoration:none;cursor:pointer;transition:background var(--dur-1) var(--ease-standard),color var(--dur-1) var(--ease-standard)}
 .pnav-pop-item:hover,.pnav-pop-item:focus-visible{background:rgba(var(--ink-rgb),.07);color:rgb(var(--ink-rgb));text-decoration:none}
 .pnav-pop-item:focus-visible{outline:2px solid var(--focus-ink);outline-offset:-2px}
 .pnav-pop-item svg{flex:0 0 auto;color:rgba(var(--ink-rgb),var(--ink-dim))}
 .pnav-pop-item--danger{color:var(--err-strong,var(--err))}
 .pnav-pop-item--danger:hover{background:color-mix(in srgb,var(--err) 10%,transparent);color:var(--err-strong,var(--err))}
 .pnav-pop-id{display:flex;align-items:center;gap:12px;padding:10px}
-.pnav-pop-avatar{display:grid;place-items:center;flex:0 0 auto;width:40px;height:40px;border-radius:var(--radius-pill);object-fit:cover;background:var(--avatar-grad);color:var(--avatar-ink);font-family:var(--font);font-size:13px;font-weight:600}
+.pnav-pop-avatar{display:grid;place-items:center;flex:0 0 auto;width:40px;height:40px;border-radius:var(--radius-pill);object-fit:cover;background:var(--avatar-grad);color:var(--avatar-ink);font-family:var(--font);font-size:var(--fs-13);font-weight:600}
 .pnav-pop-id-text{display:flex;flex-direction:column;gap:2px;min-width:0}
-.pnav-pop-id-name{display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:560;color:rgb(var(--ink-rgb));overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.pnav-pop-tag{padding:2px 8px;border-radius:var(--radius-xs);background:var(--accent-bg);color:var(--accent-mid);font:500 11px/1 var(--font);font-style:normal;letter-spacing:0;text-transform:none}
-.pnav-pop-id-email{font-size:12.5px;color:rgba(var(--ink-rgb),var(--ink-dim));overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pnav-pop-id-name{display:inline-flex;align-items:center;gap:8px;font-size:var(--fs-14);font-weight:560;color:rgb(var(--ink-rgb));overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pnav-pop-tag{padding:2px 8px;border-radius:var(--radius-xs);background:var(--accent-bg);color:var(--accent-mid);font:500 var(--fs-11)/1 var(--font);font-style:normal;letter-spacing:0;text-transform:none}
+.pnav-pop-id-email{font-size:var(--fs-13);color:rgba(var(--ink-rgb),var(--ink-dim));overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pnav-pop-acct{min-height:46px;padding:5px 10px}
-.pnav-pop-acct-avatar{display:grid;place-items:center;flex:0 0 auto;width:26px;height:26px;border-radius:var(--radius-pill);object-fit:cover;background:var(--avatar-grad);color:var(--avatar-ink);font-family:var(--font);font-size:10px;font-weight:600}
+.pnav-pop-acct-avatar{display:grid;place-items:center;flex:0 0 auto;width:26px;height:26px;border-radius:var(--radius-pill);object-fit:cover;background:var(--avatar-grad);color:var(--avatar-ink);font-family:var(--font);font-size:var(--fs-10);font-weight:600}
 .pnav-pop-acct-text{display:flex;flex-direction:column;gap:1px;min-width:0}
-.pnav-pop-acct-name{font-size:13.5px;color:rgba(var(--ink-rgb),.86);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.pnav-pop-acct-email{font-size:12px;color:rgba(var(--ink-rgb),var(--ink-dim));overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pnav-pop-acct-name{font-size:var(--fs-14);color:rgba(var(--ink-rgb),.86);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pnav-pop-acct-email{font-size:var(--fs-12);color:rgba(var(--ink-rgb),var(--ink-dim));overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pnav-pop-acct:disabled{cursor:wait;opacity:.66}
 .pnav-acct-list{list-style:none;margin:0 0 2px;padding:0;display:grid;gap:1px}
-.pnav-sheet .pnav-acct .pnav-pop-item,.pnav-sheet #pnav-sheet-account > .pnav-pop-item{min-height:48px;font-size:15px}
-.pnav-switch-status{margin:7px 10px 3px;padding:8px 10px;border-radius:var(--radius);background:rgba(var(--ink-rgb),.05);color:rgba(var(--ink-rgb),var(--ink-dim));font-size:12.5px;line-height:1.45}
+.pnav-sheet .pnav-acct .pnav-pop-item,.pnav-sheet #pnav-sheet-account > .pnav-pop-item{min-height:48px;font-size:var(--fs-15)}
+.pnav-switch-status{margin:7px 10px 3px;padding:8px 10px;border-radius:var(--radius);background:rgba(var(--ink-rgb),.05);color:rgba(var(--ink-rgb),var(--ink-dim));font-size:var(--fs-13);line-height:1.45}
 /* A row that cannot act right now (offline sign-in, a sign-out in flight) stays
    focusable and announced; it is only dimmed and stops reacting to hover. */
 .pnav-pop-item[aria-disabled="true"],.pnav-sheet-row[aria-disabled="true"],.pnav-sheet-login[aria-disabled="true"]{opacity:.55;cursor:default}
 .pnav-pop-item[aria-disabled="true"]:hover,.pnav-sheet-row[aria-disabled="true"]:hover{background:none}
 /* Sign-out could not finish: this takes the rows' place, in the same panel. */
-.pnav-signout-alert{margin:2px 0;padding:10px;border:1px solid color-mix(in srgb,var(--warn) 35%,rgba(var(--ink-rgb),.13));border-radius:var(--radius);background:color-mix(in srgb,var(--warn) 9%,var(--card));color:rgba(var(--ink-rgb),.86);font-size:12.5px;line-height:1.45}
+.pnav-signout-alert{margin:2px 0;padding:10px;border:1px solid color-mix(in srgb,var(--warn) 35%,rgba(var(--ink-rgb),.13));border-radius:var(--radius);background:color-mix(in srgb,var(--warn) 9%,var(--card));color:rgba(var(--ink-rgb),.86);font-size:var(--fs-13);line-height:1.45}
 .pnav-signout-alert p{margin:0 0 6px}
 .pnav-signout-alert-actions{display:flex;flex-wrap:wrap;gap:0 16px}
-.pnav-signout-alert button{min-height:36px;padding:0;border:0;background:none;color:rgb(var(--ink-rgb));font-family:var(--font);font-size:12.5px;font-weight:560;text-decoration:underline;text-underline-offset:3px;border-radius:var(--radius-xs);cursor:pointer}
-.pnav-sheet .pnav-signout-alert{padding:12px;font-size:14px}
-.pnav-sheet .pnav-signout-alert button{min-height:44px;font-size:14px}
+.pnav-signout-alert button{min-height:36px;padding:0;border:0;background:none;color:rgb(var(--ink-rgb));font-family:var(--font);font-size:var(--fs-13);font-weight:560;text-decoration:underline;text-underline-offset:3px;border-radius:var(--radius-xs);cursor:pointer}
+.pnav-sheet .pnav-signout-alert{padding:12px;font-size:var(--fs-14)}
+.pnav-sheet .pnav-signout-alert button{min-height:44px;font-size:var(--fs-14)}
 
 /* THEME SEGMENT — Light / Dark / System. Shared with /settings (ThemeChoice). */
 .theme-seg{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;padding:2px;background:var(--bg-2);border:1px solid var(--border);border-radius:var(--radius-pill)}
@@ -2989,7 +3015,7 @@ html.lenis{scroll-behavior:auto!important}
 .pnav-col{margin-bottom:13px}
 .pnav-col:last-child{margin-bottom:0}
 /* Group labels: the Label role. 13px Geist, 500, sentence case, untracked, faint. */
-.pnav-col-label{display:block;margin:0;padding:0 6px 8px;font:500 13px/1.3 var(--font);letter-spacing:0;text-transform:none;color:rgba(var(--ink-rgb),var(--ink-faint))}
+.pnav-col-label{display:block;margin:0;padding:0 6px 8px;font:500 var(--fs-13)/1.3 var(--font);letter-spacing:0;text-transform:none;color:rgba(var(--ink-rgb),var(--ink-faint))}
 .pnav-toollist{list-style:none;display:grid;grid-template-columns:minmax(0,1fr);gap:1px;margin:0;padding:0}
 /* A row: ONE line. A bare glyph in a 32px slot (no tile behind it), the label,
    a badge on the right. No description. Hover and focus: an ink .07 row, and a
@@ -2997,7 +3023,7 @@ html.lenis{scroll-behavior:auto!important}
 .pnav-tool{display:flex;align-items:center;text-decoration:none}
 .pnav-tool-ico{display:grid;place-items:center;flex:0 0 auto}
 .pnav-tool-ico svg{width:18px;height:18px}
-.pnav-tool-label{flex:1 1 auto;min-width:0;font-size:14.5px;font-weight:500;line-height:20px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pnav-tool-label{flex:1 1 auto;min-width:0;font-size:var(--fs-15);font-weight:500;line-height:20px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pnav-tool:hover,.pnav-tool:focus-visible{background:rgba(var(--ink-rgb),.07);color:rgb(var(--ink-rgb));text-decoration:none}
 .pnav-tool:not([data-hue]):hover .pnav-tool-ico,.pnav-tool:not([data-hue]):focus-visible .pnav-tool-ico{color:var(--accent-soft)}
 .pnav-tool:focus-visible{outline:2px solid var(--focus-ink);outline-offset:-2px}
@@ -3049,13 +3075,13 @@ html.lenis{scroll-behavior:auto!important}
    which is the artefact, not a panel. */
 .pnav-prev{padding:0 6px}
 .pnav-prev-page{display:flex;flex-direction:column;gap:7px;padding:12px 12px 0;background:#fff;border-radius:var(--radius-s) var(--radius-s) 0 0;box-shadow:0 2px 10px rgba(16,16,20,.10)}
-.pnav-prev-eyebrow{margin:0;font-family:var(--mono);font-size:8.5px;font-weight:700;letter-spacing:.10em;text-transform:uppercase;color:#5F5F69}
-.pnav-prev-title{margin:0;font-family:var(--display);font-size:15px;font-weight:500;letter-spacing:-.02em;line-height:1.1;color:#101014}
+.pnav-prev-eyebrow{margin:0;font-family:var(--mono);font-size:var(--fs-9);font-weight:700;letter-spacing:.10em;text-transform:uppercase;color:#5F5F69}
+.pnav-prev-title{margin:0;font-family:var(--display);font-size:var(--fs-15);font-weight:500;letter-spacing:-.02em;line-height:1.1;color:#101014}
 .pnav-prev-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .pnav-prev-sw{display:flex;flex-direction:column;gap:2px;min-width:0}
-.pnav-prev-chip{display:flex;align-items:flex-end;height:26px;padding:0 5px;border-radius:2px;font-family:var(--mono);font-size:7.5px;font-weight:700;letter-spacing:.02em;box-shadow:inset 0 0 0 1px rgba(16,16,20,.08)}
-.pnav-prev-meta{font-family:var(--mono);font-size:7px;letter-spacing:.02em;color:#5F5F69;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.pnav-prev-foot{display:flex;justify-content:space-between;gap:8px;margin-top:2px;padding:5px 0 6px;border-top:1px solid #E4E4E8;font-family:var(--mono);font-size:7px;letter-spacing:.04em;color:#5F5F69}
+.pnav-prev-chip{display:flex;align-items:flex-end;height:26px;padding:0 5px;border-radius:var(--radius-2);font-family:var(--mono);font-size:var(--fs-8);font-weight:700;letter-spacing:.02em;box-shadow:inset 0 0 0 1px rgba(16,16,20,.08)}
+.pnav-prev-meta{font-family:var(--mono);font-size:var(--fs-7);letter-spacing:.02em;color:#5F5F69;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pnav-prev-foot{display:flex;justify-content:space-between;gap:8px;margin-top:2px;padding:5px 0 6px;border-top:1px solid #E4E4E8;font-family:var(--mono);font-size:var(--fs-7);letter-spacing:.04em;color:#5F5F69}
 /* Discover: the file's 2×2 of counts, without the four boxes — each count is
    a hairline, a swatch strip, the number and its label. */
 .pnav-dcounts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 12px}
@@ -3064,8 +3090,8 @@ html.lenis{scroll-behavior:auto!important}
 .pnav-dcount{display:grid;align-content:start;gap:7px;min-width:0;padding-top:10px;border-top:1px solid rgba(var(--ink-rgb),.08)}
 .pnav-dcount-strip{display:flex;height:22px;border-radius:var(--radius-xs);overflow:hidden}
 .pnav-dcount-strip > span{flex:1}
-.pnav-dcount-n{font-family:var(--font);font-size:15px;font-variant-numeric:tabular-nums;letter-spacing:0;color:rgb(var(--ink-rgb))}
-.pnav-dcount-l{font-size:11.5px;line-height:1.3;color:rgba(var(--ink-rgb),var(--ink-dim))}
+.pnav-dcount-n{font-family:var(--font);font-size:var(--fs-15);font-variant-numeric:tabular-nums;letter-spacing:0;color:rgb(var(--ink-rgb))}
+.pnav-dcount-l{font-size:var(--fs-12);line-height:1.3;color:rgba(var(--ink-rgb),var(--ink-dim))}
 /* Discover: the counts and the suggested gallery share one slot in the pane. The
    suggestion is a flat 48px row (a look at the gallery, its name, an arrow) under
    a hairline, like the counts above it — not a card. */
@@ -3079,20 +3105,20 @@ html.lenis{scroll-behavior:auto!important}
 .pnav-sheet .pnav-reco-link{min-height:44px}
 .pnav-reco-prev{display:flex;flex:0 0 auto;box-sizing:border-box;overflow:hidden}
 .pnav-reco-prev--strip > span{flex:1}
-.pnav-reco-prev--type{align-items:center;justify-content:center;font-family:var(--display);font-size:18px;font-weight:600;line-height:1}
+.pnav-reco-prev--type{align-items:center;justify-content:center;font-family:var(--display);font-size:var(--fs-18);font-weight:600;line-height:1}
 .pnav-reco-prev--glyph{align-items:center;justify-content:center;color:rgba(var(--ink-rgb),var(--ink-dim))}
 .pnav-reco-prev--glyph svg{width:18px;height:18px}
-.pnav-reco-name{flex:1 1 auto;min-width:0;font-size:14.5px;font-weight:500;line-height:20px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pnav-reco-name{flex:1 1 auto;min-width:0;font-size:var(--fs-15);font-weight:500;line-height:20px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pnav-reco-arrow{flex:0 0 auto;color:rgba(var(--ink-rgb),var(--ink-dim))}
 /* Learn: each guide row carries its reading time at the right, as plain text. The
    page's own title is long, so the label may take two lines instead of an ellipsis. */
-.pnav-tool-mins{flex:0 0 auto;font:400 11px/1.45 var(--font);font-variant-numeric:tabular-nums;letter-spacing:0;color:rgba(var(--ink-rgb),var(--ink-faint));white-space:nowrap}
+.pnav-tool-mins{flex:0 0 auto;font:400 var(--fs-11)/1.45 var(--font);font-variant-numeric:tabular-nums;letter-spacing:0;color:rgba(var(--ink-rgb),var(--ink-faint));white-space:nowrap}
 .pnav-menu[data-menu="learn"] .pnav-tool-label{white-space:normal;line-height:18px}
 .pnav-menu[data-menu="learn"] .pnav-tool-nm{display:block;height:auto;line-height:18px;overflow:visible;text-overflow:clip}
 /* The foot (App lines 209-214): the section's own line and its view-all in
    the accent's text member (the file's accentMid). */
 .pnav-menu-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:11px 15px;border-top:1px solid rgba(var(--ink-rgb),.06)}
-.pnav-menu-foot-note{font-size:12.5px;color:rgba(var(--ink-rgb),var(--ink-faint))}
+.pnav-menu-foot-note{font-size:var(--fs-13);color:rgba(var(--ink-rgb),var(--ink-faint))}
 /* The readout (the foot's line, which names the row under the pointer or focus).
    Its height is reserved per menu so a hover never moves the panel: one line on
    Create (its longest description, Aspect & Resolution, is one line at 1440),
@@ -3104,7 +3130,7 @@ html.lenis{scroll-behavior:auto!important}
 .pnav-menu-readout b{margin-right:4px;font-weight:500;color:rgb(var(--ink-rgb))}
 .pnav-menu[data-menu="discover"] .pnav-menu-readout,.pnav-menu[data-menu="learn"] .pnav-menu-readout{min-height:36px;-webkit-line-clamp:2;line-clamp:2}
 @media(max-width:1240px){.pnav-menu[data-menu="create"] .pnav-menu-readout{min-height:36px;-webkit-line-clamp:2;line-clamp:2}}
-.pnav-menu-foot-link{display:inline-flex;align-items:center;gap:8px;min-height:24px;border-radius:6px;color:var(--accent-mid);font-size:12.5px;text-decoration:none}
+.pnav-menu-foot-link{display:inline-flex;align-items:center;gap:8px;min-height:24px;border-radius:var(--radius-6);color:var(--accent-mid);font-size:var(--fs-13);text-decoration:none}
 .pnav-menu-foot-link:hover{color:var(--accent-text);text-decoration:none}
 /* 768 to 900: Create's three columns are about 248px each, and the 3D Model Converter row
    (tile, name, Beta pill) needs about 8px more than the column holds at 768 with the
@@ -3136,7 +3162,7 @@ html.lenis{scroll-behavior:auto!important}
 @media(max-width:767px){
   .pnav-inner{gap:10px;padding:0 16px}
   .pnav-logo{margin-right:auto}
-  .pnav-word{font-size:21px;font-weight:560;letter-spacing:-.01em}
+  .pnav-word{font-size:var(--fs-21);font-weight:560;letter-spacing:-.01em}
   .pnav .pnav-theme,.pnav-items,.pnav-act--dash,.pnav-login,.pnav-inner .pnav-upgrade,.pnav-more-wrap,.pnav-tip{display:none}
   .pnav-actions{margin-left:0;gap:10px}
   .pnav-search{flex:0 0 auto;max-width:none}
@@ -3191,18 +3217,18 @@ html.lenis{scroll-behavior:auto!important}
    the same size and top on every tab. The open one is lit and does nothing when
    pressed; the panel under them is the only thing that changes. */
 .pnav-acc-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));height:48px;margin:8px 0 0;padding:2px;border-radius:var(--radius-pill);background:rgba(var(--ink-rgb),.06)}
-.pnav-acc-trigger{display:grid;place-items:center;min-width:0;height:44px;padding:0 8px;border:0;border-radius:var(--radius-pill);background:none;color:rgba(var(--ink-rgb),.72);font-family:var(--font);font-size:15px;font-weight:500;cursor:pointer;transition:background-color var(--dur-1) var(--ease-standard),color var(--dur-1) var(--ease-standard)}
+.pnav-acc-trigger{display:grid;place-items:center;min-width:0;height:44px;padding:0 8px;border:0;border-radius:var(--radius-pill);background:none;color:rgba(var(--ink-rgb),.72);font-family:var(--font);font-size:var(--fs-15);font-weight:500;cursor:pointer;transition:background-color var(--dur-1) var(--ease-standard),color var(--dur-1) var(--ease-standard)}
 .pnav-acc-trigger[aria-expanded="true"]{background:rgba(var(--ink-rgb),.14);color:rgb(var(--ink-rgb));cursor:default}
 .pnav-acc-trigger:focus-visible{outline:2px solid var(--focus-ink);outline-offset:-2px}
 .pnav-acc-panel{padding:0 0 14px}
-.pnav-acc-cta{display:flex;width:fit-content;align-items:center;gap:8px;min-height:44px;margin:18px 4px 0;padding:0 18px;border:0;border-radius:var(--radius-pill);background:var(--accent-fill);color:var(--accent-ink);font-family:var(--font);font-size:14px;font-weight:560;text-decoration:none;cursor:pointer}
+.pnav-acc-cta{display:flex;width:fit-content;align-items:center;gap:8px;min-height:44px;margin:18px 4px 0;padding:0 18px;border:0;border-radius:var(--radius-pill);background:var(--accent-fill);color:var(--accent-ink);font-family:var(--font);font-size:var(--fs-14);font-weight:560;text-decoration:none;cursor:pointer}
 .pnav-acc-cta:hover{color:var(--accent-ink);text-decoration:none}
 .pnav-acc-panel > .pnav-reco{margin:18px 4px 0}
-.pnav-acc-colhead{margin:0;padding:14px 4px 4px;font-family:var(--font);font-size:13px;font-weight:500;line-height:1.3;letter-spacing:0;text-transform:none;color:rgba(var(--ink-rgb),var(--ink-dim))}
+.pnav-acc-colhead{margin:0;padding:14px 4px 4px;font-family:var(--font);font-size:var(--fs-13);font-weight:500;line-height:1.3;letter-spacing:0;text-transform:none;color:rgba(var(--ink-rgb),var(--ink-dim))}
 .pnav-acc-col:first-child .pnav-acc-colhead{padding-top:10px}
 .pnav-acc-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:8px}
 .pnav-acc-grid .pnav-acc-link:last-child:nth-child(odd){grid-column:1/-1}
-.pnav-acc-link{display:flex;align-items:center;gap:10px;min-width:0;min-height:56px;padding:8px 4px;border-radius:var(--radius);color:rgba(var(--ink-rgb),.86);font-size:14.5px;line-height:19px;text-decoration:none}
+.pnav-acc-link{display:flex;align-items:center;gap:10px;min-width:0;min-height:56px;padding:8px 4px;border-radius:var(--radius);color:rgba(var(--ink-rgb),.86);font-size:var(--fs-15);line-height:19px;text-decoration:none}
 .pnav-acc-link:active,.pnav-acc-link:hover{background:rgba(var(--ink-rgb),.07);color:rgb(var(--ink-rgb));text-decoration:none}
 .pnav-acc-link:focus-visible{outline:2px solid var(--focus-ink);outline-offset:-2px}
 .pnav-acc-ico{display:grid;place-items:center;flex:0 0 auto;width:32px;height:32px;color:rgba(var(--ink-rgb),var(--ink-dim))}
@@ -3216,16 +3242,16 @@ html.lenis{scroll-behavior:auto!important}
 .pnav-acc-link[data-hue="component"]{--mm-h:var(--mm-component-h);--mm-s:var(--mm-component-s)}
 .pnav-acc-link[data-hue="neutral"]{--mm-h:var(--mm-neutral-h);--mm-s:var(--mm-neutral-s)}
 .pnav-acc-label{flex:1 1 auto;min-width:0}
-.pnav-acc-all{display:flex;width:fit-content;align-items:center;gap:8px;min-height:44px;margin:6px 0 0;padding:0 4px;color:var(--accent-mid);font-size:14px;text-decoration:none}
+.pnav-acc-all{display:flex;width:fit-content;align-items:center;gap:8px;min-height:44px;margin:6px 0 0;padding:0 4px;color:var(--accent-mid);font-size:var(--fs-14);text-decoration:none}
 .pnav-sheet-group{display:grid;gap:2px;margin-top:12px;padding-top:12px;border-top:1px solid rgba(var(--ink-rgb),.08)}
-.pnav-sheet-row{display:flex;align-items:center;gap:12px;width:100%;min-height:48px;padding:0 8px;border:0;border-radius:var(--radius);background:none;color:rgba(var(--ink-rgb),.86);font-family:var(--font);font-size:15px;font-weight:400;text-align:left;text-decoration:none;cursor:pointer}
+.pnav-sheet-row{display:flex;align-items:center;gap:12px;width:100%;min-height:48px;padding:0 8px;border:0;border-radius:var(--radius);background:none;color:rgba(var(--ink-rgb),.86);font-family:var(--font);font-size:var(--fs-15);font-weight:400;text-align:left;text-decoration:none;cursor:pointer}
 .pnav-sheet-row svg{flex:0 0 auto;color:rgba(var(--ink-rgb),var(--ink-dim))}
 .pnav-sheet-row:active,.pnav-sheet-row:hover{background:rgba(var(--ink-rgb),.07);color:rgb(var(--ink-rgb));text-decoration:none}
 .pnav-sheet-theme{margin-top:12px;padding-top:12px;border-top:1px solid rgba(var(--ink-rgb),.08)}
 .pnav-sheet-theme .theme-seg{max-width:320px}
 .pnav-sheet-cta{display:grid;gap:8px}
-.pnav-upgrade--block{width:100%;min-height:48px;font-size:15px}
-.pnav-sheet-login{min-height:48px;border:1px solid rgba(var(--ink-rgb),.14);border-radius:var(--radius-pill);background:transparent;color:rgb(var(--ink-rgb));font-family:var(--font);font-size:15px;cursor:pointer}
+.pnav-upgrade--block{width:100%;min-height:48px;font-size:var(--fs-15)}
+.pnav-sheet-login{min-height:48px;border:1px solid rgba(var(--ink-rgb),.14);border-radius:var(--radius-pill);background:transparent;color:rgb(var(--ink-rgb));font-family:var(--font);font-size:var(--fs-15);cursor:pointer}
 
 /* ── The phone tab bar (audit A9; the design's phone mockups) ───────────────────────
    Four tabs on the page ground under a hairline: a 21px glyph over a 12px
@@ -3234,7 +3260,7 @@ html.lenis{scroll-behavior:auto!important}
 .pnav-tabs{display:none}
 @media(max-width:767px){
   .pnav-tabs{position:fixed;left:0;right:0;bottom:0;z-index:118;display:flex;justify-content:space-around;padding:6px max(12px,env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left,0px));background:rgb(var(--page-rgb));border-top:1px solid rgba(var(--ink-rgb),.08)}
-  .pnav-tab{position:relative;flex:1 1 0;display:grid;justify-items:center;align-content:center;gap:3px;min-height:48px;padding:0;border:0;border-radius:var(--radius);background:none;color:rgba(var(--ink-rgb),var(--ink-dim));font-family:var(--font);font-size:12px;font-weight:400;line-height:1.2;text-decoration:none;cursor:pointer}
+  .pnav-tab{position:relative;flex:1 1 0;display:grid;justify-items:center;align-content:center;gap:3px;min-height:48px;padding:0;border:0;border-radius:var(--radius);background:none;color:rgba(var(--ink-rgb),var(--ink-dim));font-family:var(--font);font-size:var(--fs-12);font-weight:400;line-height:1.2;text-decoration:none;cursor:pointer}
   /* Hover only where a pointer can hover, so a tap does not leave the tab inked like the current one. */
   @media(hover:hover){
     .pnav-tab:hover{text-decoration:none;color:rgb(var(--ink-rgb))}
@@ -3247,7 +3273,7 @@ html.lenis{scroll-behavior:auto!important}
      that is merely hovered or focused is never drawn this way, so two tabs never
      both read as current, and the bar is a cue that does not depend on colour. */
   .pnav-tab.is-current{color:rgb(var(--ink-rgb));font-weight:560}
-  .pnav-tab.is-current::before{content:"";position:absolute;top:-6px;left:50%;width:24px;height:2px;margin-left:-12px;border-radius:0 0 2px 2px;background:currentColor}
+  .pnav-tab.is-current::before{content:"";position:absolute;top:-6px;left:50%;width:24px;height:2px;margin-left:-12px;border-radius:0 0 var(--radius-2) var(--radius-2);background:currentColor}
   .pnav-tab:focus-visible{outline:2px solid var(--focus-ink);outline-offset:-2px}
   html.has-tabbar body{padding-bottom:calc(var(--tabbar-h) + env(safe-area-inset-bottom))}
   /* The bar is fixed over the bottom of the scrollport. Without this, a control
@@ -3429,7 +3455,7 @@ html.lenis{scroll-behavior:auto!important}
    the 16px floor, below which iOS zooms the page on focus. */
 @media(pointer:coarse){
   .cpk-dropper{width:44px;height:44px}
-  .cpk-hex{height:44px;font-size:16px}
+  .cpk-hex{height:44px;font-size:var(--fs-16)}
   .cpk-format{height:44px;padding:0 8px;font-size:var(--fs-caption)}
   /* Swatches (presets and Recent alike) are tap targets too. Five 44px columns
      and four 4px gaps are 236px, and the longest OKLCH value at the 16px field
@@ -3447,7 +3473,7 @@ html.lenis{scroll-behavior:auto!important}
    trigger stays clear above it. Only the portalled form (`data-pop-fixed`) —
    an inline picker is positioned against its own wrapper and stays a popover. */
 @media(max-width:767px){
-  .pop.cpk-pop[data-pop-fixed="true"],.pop.cpk-pop[data-pop-fixed="true"][data-pop-side="top"]{left:0;right:0;top:auto;bottom:0;translate:none;width:auto;min-width:0;max-width:none;max-height:min(76dvh,640px,calc(100dvh - var(--chrome-h) - var(--tabbar-h) - 16px - env(safe-area-inset-bottom)));padding:var(--s-3) max(var(--s-3),env(safe-area-inset-right,0px)) calc(var(--s-3) + env(safe-area-inset-bottom)) max(var(--s-3),env(safe-area-inset-left,0px));border-radius:16px 16px 0 0;animation:menu-select-sheet-in var(--dur-2) var(--ease-entrance)}
+  .pop.cpk-pop[data-pop-fixed="true"],.pop.cpk-pop[data-pop-fixed="true"][data-pop-side="top"]{left:0;right:0;top:auto;bottom:0;translate:none;width:auto;min-width:0;max-width:none;max-height:min(76dvh,640px,calc(100dvh - var(--chrome-h) - var(--tabbar-h) - 16px - env(safe-area-inset-bottom)));padding:var(--s-3) max(var(--s-3),env(safe-area-inset-right,0px)) calc(var(--s-3) + env(safe-area-inset-bottom)) max(var(--s-3),env(safe-area-inset-left,0px));border-radius:var(--radius-16) var(--radius-16) 0 0;animation:menu-select-sheet-in var(--dur-2) var(--ease-entrance)}
   html.has-tabbar .pop.cpk-pop[data-pop-fixed="true"]{bottom:calc(var(--tabbar-h) + env(safe-area-inset-bottom));padding-bottom:var(--s-3)}
   .cpk-pop[data-pop-fixed="true"]::before{content:"";flex:0 0 auto;display:block;width:36px;height:4px;margin:0 auto;border-radius:var(--radius-pill);background:var(--border)}
   .cpk-pop[data-pop-fixed="true"] .cpk-swatches{grid-template-columns:repeat(auto-fill,minmax(44px,1fr))}
@@ -3476,7 +3502,7 @@ html.lenis{scroll-behavior:auto!important}
    and one even hairline on the plate's own edge (an outline paints over the image
    and follows the radius, so no side can come out heavier than another). */
 .ic img.ig-logo{width:28px;height:28px;object-fit:contain;border-radius:0}
-.ic img.ig-logo--square{border-radius:6px;outline:1px solid oklch(0 0 0 / .1);outline-offset:-1px}
+.ic img.ig-logo--square{border-radius:var(--radius-6);outline:1px solid oklch(0 0 0 / .1);outline-offset:-1px}
 [data-theme="dark"] .ic img.ig-logo--square{outline-color:oklch(1 0 0 / .1)}
 /* THE PACK LABEL IS NOW RENDERED ONLY WHEN THE RESULT SET IS MIXED, and the
    decision moved into IconLibrary.jsx because it depends on the results, not
@@ -3509,11 +3535,11 @@ html.lenis{scroll-behavior:auto!important}
    clamp(14px,2.6vw,32px) clamp(12px,3vw,36px) clamp(44px,6vw,80px). The top
    padding also clears the fixed header, which the design's sticky one did not
    need to. */
-.app-page{flex:1 0 auto;display:flex;flex-direction:column;width:100%;max-width:calc(1240px * var(--ws,1));margin:0 auto;padding:calc(var(--chrome-h) + clamp(14px,2.6vw,32px)) max(clamp(12px,3vw,36px),env(safe-area-inset-right,0px)) clamp(44px,6vw,80px) max(clamp(12px,3vw,36px),env(safe-area-inset-left,0px))}
+.app-page{flex:1 0 auto;display:flex;flex-direction:column;width:100%;max-width:calc(1240px * var(--ws,1));margin:0 auto;padding:calc(var(--chrome-h) + clamp(14px,2.6vw,32px)) max(clamp(12px,3vw,36px),env(safe-area-inset-right,0px)) calc(clamp(44px,6vw,80px) + var(--feedback-inset,0px)) max(clamp(12px,3vw,36px),env(safe-area-inset-left,0px))}
 /* Maintenance page: the logo sits where the nav's logo would, at the nav's
    height, so .app-page's chrome padding still clears it. Not a link. */
 .maint-head{position:absolute;top:0;left:0;right:0;z-index:1;display:flex;align-items:center;height:calc(var(--nav-top) + var(--nav-h));padding:var(--nav-top) max(clamp(16px,2vw,22px),env(safe-area-inset-right,0px)) 0 max(clamp(16px,2vw,22px),env(safe-area-inset-left,0px))}
-.maint-logo{display:block;padding:4px 2px;font-size:19px;color:rgb(var(--ink-rgb))}
+.maint-logo{display:block;padding:4px 2px;font-size:var(--fs-19);color:rgb(var(--ink-rgb))}
 .maint-logo .brand-logo{display:block;height:.85em}
 .app-page>*{min-width:0}
 /* The full-screen view of a library (?view=full, utils/libraryView.js): the shell
@@ -3763,9 +3789,9 @@ input.hcmd-input:focus{outline:none;box-shadow:none}
 .plb-varrow{display:flex;align-items:center;gap:8px;width:100%;padding:0;background:none;border:none;border-radius:var(--radius-s);text-align:left}
 button.plb-varrow{padding:7px 8px;cursor:pointer;transition:background var(--t)}
 .plb-varrow--active .plb-varrow-name{color:var(--accent-text)}
-.plb-varrow-name{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px;font-size:12.5px;font-weight:600;color:var(--t0)}
-.plb-varrow-name small{font-size:10.5px;font-weight:500;color:var(--t2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.plb-strip-c{width:12px;height:20px;border-radius:4px;background:var(--plb-rc)}
+.plb-varrow-name{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px;font-size:var(--fs-13);font-weight:600;color:var(--t0)}
+.plb-varrow-name small{font-size:var(--fs-11);font-weight:500;color:var(--t2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.plb-strip-c{width:12px;height:20px;border-radius:var(--radius-4);background:var(--plb-rc)}
 
 /* ── Desktop rhythm ───────────────────────────────────────────────────────
    The toolbar read as a run of icon-only buttons of uneven weight and spacing
@@ -3791,7 +3817,7 @@ button.plb-varrow{padding:7px 8px;cursor:pointer;transition:background var(--t)}
 
 
 
-.plb-histmenu .plb-varrow-name small{display:block;font-size:11px;font-weight:500;color:var(--t2)}
+.plb-histmenu .plb-varrow-name small{display:block;font-size:var(--fs-11);font-weight:500;color:var(--t2)}
 
 /* Mid-band (tablet-ish): here the action group carries its labels pinned open
    (see the ≤960 block below), so it holds a fixed ~1116px of controls that won't
@@ -3857,7 +3883,7 @@ button.plb-varrow{padding:7px 8px;cursor:pointer;transition:background var(--t)}
 .ui-modal-x{flex:none;display:grid;place-items:center;width:32px;height:32px;border-radius:var(--btn-radius);border:1px solid transparent;background:transparent;color:var(--t2);cursor:pointer;transition:background var(--t),color var(--t)}
 .ui-modal-x:hover{background:var(--hvr);color:var(--t0)}
 .ui-modal-body{padding:14px 22px 22px}
-.ui-modal-title{font-size:19px;font-weight:640;letter-spacing:-.01em;color:var(--t0);margin:0}
+.ui-modal-title{font-size:var(--fs-19);font-weight:640;letter-spacing:-.01em;color:var(--t0);margin:0}
 .ui-modal-actions .btn{width:100%;justify-content:center}
 .ui-modal-actions--row .btn{width:auto}
 /* Short viewports, keyed on HEIGHT — which is the whole point. The audit found
@@ -3893,7 +3919,7 @@ button.plb-varrow{padding:7px 8px;cursor:pointer;transition:background var(--t)}
    evidence, component-state and scene boundaries that are real objects. */
 .uis-mode-switch button>span,.uis-pro-label{display:inline-flex;align-items:center;margin-left:4px;padding:2px 5px;font-family:var(--font);font-size:var(--fs-caption);font-weight:560;line-height:1;letter-spacing:normal;text-transform:none;color:var(--accent-text);background:var(--brand-bg);border-radius:var(--radius-xs)}
 .uis-back{flex:0 0 auto}
-.uis-scene-tab{flex:0 0 auto;min-height:44px;padding:8px 12px;font-size:10px;font-weight:650;color:var(--t2);background:none;border:1px solid transparent;border-radius:var(--radius-s);cursor:pointer}
+.uis-scene-tab{flex:0 0 auto;min-height:44px;padding:8px 12px;font-size:var(--fs-10);font-weight:650;color:var(--t2);background:none;border:1px solid transparent;border-radius:var(--radius-s);cursor:pointer}
 
 .uis-settings-scene{display:grid;grid-template-columns:190px 1fr;min-height:420px}
 .uis-settings-scene>aside{display:flex;flex-direction:column;gap:4px;padding:24px 16px;background:var(--uis-surface);border-right:1px solid var(--uis-border)}
@@ -3903,16 +3929,16 @@ button.plb-varrow{padding:7px 8px;cursor:pointer;transition:background var(--t)}
 .uis-docs-scene>header{display:flex;align-items:center;gap:18px;padding:12px 20px;background:var(--uis-surface);border-bottom:1px solid var(--uis-border)}
 .uis-docs-scene>header strong{color:var(--uis-primary)}
 .uis-docs-scene>header label{display:flex;align-items:center;flex:1;font-size:0}
-.uis-docs-scene>header span{font-size:9px;color:var(--uis-text-muted)}
+.uis-docs-scene>header span{font-size:var(--fs-9);color:var(--uis-text-muted)}
 .uis-docs-scene a{color:var(--uis-text-muted)}
 .uis-docs-scene a.is-active{font-weight:700;color:var(--uis-primary)}
-.uis-mobile-phone{width:min(330px,100%);overflow:hidden;background:var(--uis-canvas);border:7px solid var(--uis-text);border-radius:28px;box-shadow:var(--shadow-l)}
-.uis-mobile-phone>header{display:flex;justify-content:space-between;padding:10px 18px;font-size:9px}
+.uis-mobile-phone{width:min(330px,100%);overflow:hidden;background:var(--uis-canvas);border:7px solid var(--uis-text);border-radius:var(--radius-28);box-shadow:var(--shadow-l)}
+.uis-mobile-phone>header{display:flex;justify-content:space-between;padding:10px 18px;font-size:var(--fs-9)}
 .uis-mobile-phone>main{padding:8px 18px 18px}
 .uis-mobile-phone main>div:first-child{margin-bottom:14px}
-.uis-mobile-phone section h4{display:flex;justify-content:space-between;margin-bottom:8px;font-size:11px}
+.uis-mobile-phone section h4{display:flex;justify-content:space-between;margin-bottom:8px;font-size:var(--fs-11)}
 .uis-mobile-phone section h4 span{font-weight:500;color:var(--uis-text-muted)}
-.uis-mobile-phone section label{display:flex;align-items:center;gap:9px;padding:10px 0;border-bottom:1px solid var(--uis-border);font-size:9px}
+.uis-mobile-phone section label{display:flex;align-items:center;gap:9px;padding:10px 0;border-bottom:1px solid var(--uis-border);font-size:var(--fs-9)}
 .uis-mobile-phone section label span{display:grid;gap:2px}
 .uis-mobile-phone>nav{display:grid;grid-template-columns:repeat(3,1fr);padding:5px;background:var(--uis-surface);border-top:1px solid var(--uis-border)}
 .uis-mobile-phone>nav button{padding:0;color:var(--uis-text-muted);background:transparent}
@@ -3956,7 +3982,7 @@ button.plb-varrow{padding:7px 8px;cursor:pointer;transition:background var(--t)}
    [data-theme="dark"] descendant at (0,2,0), so it beats the (0,1,0) base
    wherever it sits in the file. That is why this block does NOT have to live
    below the Foundry :root the way the token blocks do — but it does anyway. */
-.flair{--flair-c:var(--accent-strong);--flair-fg:#fff;display:inline-flex;align-items:center;flex:none;padding:1px 7px;border-radius:999px;font-size:10.5px;font-weight:700;letter-spacing:.01em;line-height:1.5;white-space:nowrap;color:var(--flair-c);background:color-mix(in srgb,var(--flair-c) 12%,transparent);border:1px solid color-mix(in srgb,var(--flair-c) 30%,transparent)}
+.flair{--flair-c:var(--accent-strong);--flair-fg:#fff;display:inline-flex;align-items:center;flex:none;padding:1px 7px;border-radius:var(--radius-pill);font-size:var(--fs-11);font-weight:700;letter-spacing:.01em;line-height:1.5;white-space:nowrap;color:var(--flair-c);background:color-mix(in srgb,var(--flair-c) 12%,transparent);border:1px solid color-mix(in srgb,var(--flair-c) 30%,transparent)}
 /* Dark. Same hue and saturation, lightness raised until the worst ground
    (#212327) clears 4.60 on the pill's own 12% tint. */
 [data-theme="dark"] .flair{--flair-fg:#0B0D10}
@@ -3971,7 +3997,7 @@ button.plb-varrow{padding:7px 8px;cursor:pointer;transition:background var(--t)}
    strength and mutes the SURFACE instead — half the tint and a lighter border
    — with hover restoring the full .flair treatment. Same visual intent,
    readable at every step. */
-.flairpick-chip{padding:4px 11px;font-size:11.5px;cursor:pointer;background:color-mix(in srgb,var(--flair-c) 6%,transparent);border-color:color-mix(in srgb,var(--flair-c) 18%,transparent);transition:background var(--dur-2,.14s) var(--ease-out,ease),border-color var(--dur-2,.14s) var(--ease-out,ease),box-shadow var(--dur-2,.14s) var(--ease-out,ease),transform var(--dur-2,.14s) var(--ease-out,ease)}
+.flairpick-chip{padding:4px 11px;font-size:var(--fs-12);cursor:pointer;background:color-mix(in srgb,var(--flair-c) 6%,transparent);border-color:color-mix(in srgb,var(--flair-c) 18%,transparent);transition:background var(--dur-2,.14s) var(--ease-out,ease),border-color var(--dur-2,.14s) var(--ease-out,ease),box-shadow var(--dur-2,.14s) var(--ease-out,ease),transform var(--dur-2,.14s) var(--ease-out,ease)}
 .flairpick-chip:hover{background:color-mix(in srgb,var(--flair-c) 12%,transparent);border-color:color-mix(in srgb,var(--flair-c) 30%,transparent)}
 /* THE SELECTED CHIP INVERTS, so its ink has to invert too. `color:#fff` was
    correct only for as long as the tones had no dark values: the dark tones are
@@ -4031,8 +4057,8 @@ button.plb-varrow{padding:7px 8px;cursor:pointer;transition:background var(--t)}
 
 .typ-notice{display:flex;gap:12px;align-items:flex-start;margin:0 0 var(--s-5);padding:14px 16px;border-radius:var(--radius);background:color-mix(in srgb,var(--warn) 10%,var(--bg-0));border:1px solid color-mix(in srgb,var(--warn) 35%,transparent)}
 .typ-notice>svg{color:var(--warn);flex-shrink:0;margin-top:1px}
-.typ-notice strong{font-size:13px;font-weight:700;color:var(--t0)}
-.typ-notice span{font-size:12.5px;color:var(--t1);line-height:1.55}
+.typ-notice strong{font-size:var(--fs-13);font-weight:700;color:var(--t0)}
+.typ-notice span{font-size:var(--fs-13);color:var(--t1);line-height:1.55}
 /* TWO TINTS WERE STACKING HERE. .typ-notice is an amber warn tint; this button
    then laid --brand-bg (a translucent blue) on top of it, so the label sat on a
    muddy composite of both — measured #d6d7d6 in light and #30332f in dark, for
@@ -4042,7 +4068,7 @@ button.plb-varrow{padding:7px 8px;cursor:pointer;transition:background var(--t)}
    the stack entirely and is the better button anyway: a secondary action inside
    a warning notice should read as a raised control, not as a second wash of
    colour over the first. Measured after: 5.84:1 light, 5.57:1 dark. */
-.typ-notice-retry{align-self:flex-start;margin-top:6px;min-height:34px;padding:6px 14px;font-size:12px;font-weight:600;border-radius:var(--btn-radius);border:1px solid var(--accent);background:var(--card);color:var(--accent-text);cursor:pointer;transition:background var(--dur-1) var(--ease-standard),color var(--dur-1) var(--ease-standard)}
+.typ-notice-retry{align-self:flex-start;margin-top:6px;min-height:34px;padding:6px 14px;font-size:var(--fs-12);font-weight:600;border-radius:var(--btn-radius);border:1px solid var(--accent);background:var(--card);color:var(--accent-text);cursor:pointer;transition:background var(--dur-1) var(--ease-standard),color var(--dur-1) var(--ease-standard)}
 /* `container-type:inline-size` is here so the specimen can size itself off the
    TILE rather than off the viewport — see .fbd-sample for why that matters. */
 .fbd-tile{display:flex;align-items:center;justify-content:center;width:100%;height:104px;padding:10px 14px;background:var(--card);border:1px solid var(--border);border-radius:var(--radius-l);cursor:pointer;container-type:inline-size;transition:border-color var(--dur-1) var(--ease-standard),background var(--dur-1) var(--ease-standard)}
@@ -4087,11 +4113,11 @@ button.plb-varrow{padding:7px 8px;cursor:pointer;transition:background var(--t)}
    which is the only part of the old end-alignment doing visible work.
    Pinned at every width in tests/user-sim/40-gallery-hero.spec.js and
    tests/user-sim/88-marketing-breakpoints.spec.js. */
-.dgh-hero{position:relative;display:grid;grid-template-columns:minmax(0,1fr);gap:clamp(32px,7vw,110px);align-items:start;margin:-4px 0 24px;padding:clamp(28px,5vw,64px);overflow:hidden;color:#fff;background:#0a0a0b;border:1px solid rgba(255,255,255,.1);border-radius:28px;box-shadow:0 28px 80px rgba(6,6,10,.18)}
+.dgh-hero{position:relative;display:grid;grid-template-columns:minmax(0,1fr);gap:clamp(32px,7vw,110px);align-items:start;margin:-4px 0 24px;padding:clamp(28px,5vw,64px);overflow:hidden;color:#fff;background:#0a0a0b;border:1px solid rgba(255,255,255,.1);border-radius:var(--radius-28);box-shadow:0 28px 80px rgba(6,6,10,.18)}
 /* RETIRED (#surface-headers-read-as-ai): .dgh-eyebrow. A taxonomy path in
    mono caps restating the h1 underneath it. */
-.dgh-hero h1{max-width:720px;margin:0;font-family:var(--display);font-size:clamp(54px,8vw,110px);font-weight:500;line-height:.95;letter-spacing:-.025em;overflow-wrap:break-word}
-.dgh-hero p{max-width:630px;margin:28px 0 0;font-size:clamp(15px,1.5vw,19px);line-height:1.55;color:rgba(255,255,255,.8)}
+.dgh-hero h1{max-width:720px;margin:0;font-family:var(--display);font-size:clamp(var(--fs-54),8vw,var(--fs-110));font-weight:500;line-height:.95;letter-spacing:-.025em;overflow-wrap:break-word}
+.dgh-hero p{max-width:630px;margin:28px 0 0;font-size:clamp(var(--fs-15),1.5vw,var(--fs-19));line-height:1.55;color:rgba(255,255,255,.8)}
 .dgh-action .btn{display:inline-flex;align-items:center;gap:8px;color:#0a0a0b;background:#fff;border-color:#fff}
 .dgh-action .btn:focus-visible{outline:2px solid var(--focus-ink);box-shadow:var(--focus-ring-media);outline-offset:3px}
 /* RETIRED (#surface-headers-read-as-ai): .dgh-mark, the 92px display numeral
@@ -4105,12 +4131,12 @@ button.plb-varrow{padding:7px 8px;cursor:pointer;transition:background var(--t)}
    column and only --controls declares a second one. */
 .drh-head{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;margin:0 0 24px;padding-bottom:18px;border-bottom:1px solid var(--border)}
 .drh-head span{display:block;margin-bottom:7px;font-family:var(--font);font-size:var(--fs-caption);font-weight:560;letter-spacing:normal;text-transform:none}
-.drh-head h2{margin:0;font-family:var(--display);font-size:clamp(28px,3.5vw,46px);font-weight:500;letter-spacing:-.02em;color:var(--t0)}
+.drh-head h2{margin:0;font-family:var(--display);font-size:clamp(var(--fs-28),3.5vw,var(--fs-46));font-weight:500;letter-spacing:-.02em;color:var(--t0)}
 .drh-head p{margin:0;color:var(--t2);white-space:nowrap;font-family:var(--font);font-size:var(--fs-caption);letter-spacing:normal;text-transform:none;font-variant-numeric:tabular-nums}
-.gcta-q{margin:0;font-family:var(--display);font-size:clamp(21px,2.6vw,30px);font-weight:500;letter-spacing:-.015em;color:var(--t0)}
-.gcta-detail{margin:0;max-width:52ch;font-size:13px;line-height:1.55;color:var(--t2)}
+.gcta-q{margin:0;font-family:var(--display);font-size:clamp(var(--fs-21),2.6vw,var(--fs-30));font-weight:500;letter-spacing:-.015em;color:var(--t0)}
+.gcta-detail{margin:0;max-width:52ch;font-size:var(--fs-13);line-height:1.55;color:var(--t2)}
 @media(max-width:480px){
-  .dgh-hero h1{font-size:clamp(38px,12vw,56px)}}
+  .dgh-hero h1{font-size:clamp(var(--fs-38),12vw,var(--fs-56))}}
 
 @media(max-width:480px){
   .dgh-action .btn{width:100%;justify-content:center}}
@@ -4151,12 +4177,12 @@ button.plb-varrow{padding:7px 8px;cursor:pointer;transition:background var(--t)}
    language (.lbry-, below) — this page was the better of the two reference
    implementations, so the shared toolbar is largely this one, generalised to
    take any number of filter groups instead of exactly one. */
-.pgl-build-link{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 18px;color:var(--bg-0);background:var(--t0);border-radius:var(--btn-radius);font-size:11px;font-weight:700;text-decoration:none}
+.pgl-build-link{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 18px;color:var(--bg-0);background:var(--t0);border-radius:var(--btn-radius);font-size:var(--fs-11);font-weight:700;text-decoration:none}
 .pgl-page .pgal-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:34px 18px}
-.pgl-page .pgal-stripes,.pgl-page .lockt-stripes{height:260px;border-radius:18px;box-shadow:0 8px 26px rgba(10,10,18,.06)}
+.pgl-page .pgal-stripes,.pgl-page .lockt-stripes{height:260px;border-radius:var(--radius-18);box-shadow:0 8px 26px rgba(10,10,18,.06)}
 .pgl-page .pgal-card:hover .pgal-stripes{transform:translateY(-4px);box-shadow:0 22px 48px rgba(10,10,18,.14)}
 .pgl-page .lbry-card-foot{padding:4px 3px 0}
-.pgl-page .pgal-name{font-size:13px;color:var(--t0)}
+.pgl-page .pgal-name{font-size:var(--fs-13);color:var(--t0)}
 
 /* ── Library UI language ───────────────────────────────────────────────────
    The shared browse vocabulary: toolbar, filters, grid, card, empty state.
@@ -4185,7 +4211,7 @@ button.plb-varrow{padding:7px 8px;cursor:pointer;transition:background var(--t)}
 /* Wrapped onto a second row on a phone the bar steps down to a pill-ended box
    (26px), as the palette and gradient bars already do, so its corners stay clear
    of the search field and chips inset inside it. */
-@media(max-width:640px){.lbry-toolbar{border-radius:26px}}
+@media(max-width:640px){.lbry-toolbar{border-radius:var(--radius-26)}}
 .lbry-toolbar-action{flex-shrink:0;margin-left:auto}
 
 .lbry-search{display:flex;align-items:center;gap:10px;flex:1 1 240px;min-width:0;min-height:var(--search-h);padding:0 12px 0 14px;color:var(--t2);background:var(--inp);border:1px solid var(--border);border-radius:var(--radius-pill);transition:border-color var(--dur-1) var(--ease-standard),box-shadow var(--dur-1) var(--ease-standard)}
@@ -4206,7 +4232,7 @@ button.plb-varrow{padding:7px 8px;cursor:pointer;transition:background var(--t)}
    one thing the engine paints on its box is the autofill ground. That box is a
    rectangle, and a rectangle's corners sit against the wrapper's pill ends.
    Taking the wrapper's radius makes the autofill ground follow the pill. */
-.lbry-search input{align-self:stretch;width:100%;min-width:0;padding:0;border-radius:inherit;color:var(--t0);background:transparent;border:0;outline:0;box-shadow:none;font-family:var(--font);font-size:13px}
+.lbry-search input{align-self:stretch;width:100%;min-width:0;padding:0;border-radius:inherit;color:var(--t0);background:transparent;border:0;outline:0;box-shadow:none;font-family:var(--font);font-size:var(--fs-13)}
 .lbry-search input::placeholder{color:var(--t3)}
 /* The engine's own clear affordance would sit beside ours and do the same job
    with a different glyph. Ours stays, because it carries an accessible name. */
@@ -4245,7 +4271,7 @@ button.plb-varrow{padding:7px 8px;cursor:pointer;transition:background var(--t)}
    Cost is one wrapped line on the narrowest phones, which is what the rest of
    this stylesheet already pays for the same class of fix. */
 .lbry-filters{position:relative;display:flex;flex-wrap:wrap;gap:3px;flex-shrink:0;max-width:100%;padding:2px;background:var(--bg-2);border:1px solid var(--border);border-radius:var(--radius-pill)}
-.lbry-filter{position:relative;z-index:1;display:inline-flex;flex-shrink:0;align-items:center;gap:7px;min-height:38px;padding:7px 13px;color:var(--t2);background:transparent;border:0;border-radius:var(--btn-radius);font-family:var(--font);font-size:11px;font-weight:650;white-space:nowrap;cursor:pointer;transition:color var(--dur-1) var(--ease-standard)}
+.lbry-filter{position:relative;z-index:1;display:inline-flex;flex-shrink:0;align-items:center;gap:7px;min-height:38px;padding:7px 13px;color:var(--t2);background:transparent;border:0;border-radius:var(--btn-radius);font-family:var(--font);font-size:var(--fs-11);font-weight:650;white-space:nowrap;cursor:pointer;transition:color var(--dur-1) var(--ease-standard)}
 .lbry-filter:hover{color:var(--t0)}
 /* A 44px press area under 768px: the tray keeps its 38px drawing. The segments sit
    2px apart, so the area is the segment plus 1px each side and 44px tall. */
@@ -4258,7 +4284,7 @@ button.plb-varrow{padding:7px 8px;cursor:pointer;transition:background var(--t)}
    "on" state. Same fill and shadow the indicator would have drawn, applied to
    each of them, so the tray reads identically whether one or several are lit. */
 .lbry-filters[data-active-count="multi"] .lbry-filter[data-active="true"]{background:var(--card);box-shadow:var(--shadow-xs)}
-.lbry-filtertrig{display:inline-flex;align-items:center;gap:8px;min-height:var(--search-h);padding:0 14px;color:var(--t1);background:var(--bg-2);border:1px solid transparent;border-radius:var(--btn-radius);font-family:var(--font);font-size:11px;font-weight:650;white-space:nowrap;cursor:pointer;transition:color var(--dur-1) var(--ease-standard),border-color var(--dur-1) var(--ease-standard),background var(--dur-1) var(--ease-standard)}
+.lbry-filtertrig{display:inline-flex;align-items:center;gap:8px;min-height:var(--search-h);padding:0 14px;color:var(--t1);background:var(--bg-2);border:1px solid transparent;border-radius:var(--btn-radius);font-family:var(--font);font-size:var(--fs-11);font-weight:650;white-space:nowrap;cursor:pointer;transition:color var(--dur-1) var(--ease-standard),border-color var(--dur-1) var(--ease-standard),background var(--dur-1) var(--ease-standard)}
 @media (hover:hover){.lbry-filtertrig:hover{color:var(--t0)}}
 .lbry-filtertrig[aria-expanded="true"]{color:var(--t0);border-color:var(--border);background:var(--card)}
 /* A collapsed group that is actually filtering has to say so from the outside;
@@ -4280,7 +4306,7 @@ button.plb-varrow{padding:7px 8px;cursor:pointer;transition:background var(--t)}
 /* The count is the option's own metadata (1,655 emoji), so it belongs at the
    far end of the row rather than tucked against the label. */
 .lbry-filtermenu .lbry-filter-count{margin-left:auto}
-.lbry-filter-count{flex-shrink:0;margin-left:1px;padding:0 6px;min-width:20px;box-sizing:border-box;text-align:center;border-radius:var(--radius-pill);background:var(--bg-1);color:var(--t3);font-size:12px;line-height:18px;font-weight:700;font-variant-numeric:tabular-nums}
+.lbry-filter-count{flex-shrink:0;margin-left:1px;padding:0 6px;min-width:20px;box-sizing:border-box;text-align:center;border-radius:var(--radius-pill);background:var(--bg-1);color:var(--t3);font-size:var(--fs-12);line-height:18px;font-weight:700;font-variant-numeric:tabular-nums}
 .lbry-filter[data-active="true"] .lbry-filter-count{background:var(--bg-2);color:var(--t2)}
 
 .lbry-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(var(--lbry-col-min,280px),100%),1fr));gap:clamp(24px,3vw,34px) 20px}
@@ -4295,7 +4321,7 @@ button.plb-varrow{padding:7px 8px;cursor:pointer;transition:background var(--t)}
 .lbry-card-foot{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;min-width:0;padding:0 1px}
 .lbry-card-name{font-size:var(--fs-body-s);font-weight:600;letter-spacing:-.005em;color:var(--t0);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .lbry-card-meta{font-size:var(--fs-caption);color:var(--t2);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.lbry-empty-clear{min-height:38px;margin-top:8px;padding:8px 16px;color:var(--accent-fg);background:var(--accent-fill);border:0;border-radius:var(--btn-radius);font-family:var(--font);font-size:12px;font-weight:700;cursor:pointer;transition:background var(--dur-1) var(--ease-standard)}
+.lbry-empty-clear{min-height:38px;margin-top:8px;padding:8px 16px;color:var(--accent-fg);background:var(--accent-fill);border:0;border-radius:var(--btn-radius);font-family:var(--font);font-size:var(--fs-12);font-weight:700;cursor:pointer;transition:background var(--dur-1) var(--ease-standard)}
 @media(pointer:coarse){
   .lbry-empty-clear,.lbry-search-clear{min-width:44px;min-height:44px}}
 
@@ -4459,25 +4485,25 @@ button.plb-varrow{padding:7px 8px;cursor:pointer;transition:background var(--t)}
    placement and z-index are now argued. */
 .offline-banner{display:flex;align-items:flex-start;gap:10px;width:min(560px,100%);margin:0 auto;padding:11px 16px}
 .offline-banner svg{color:var(--warn);flex-shrink:0;margin-top:1px}
-.offline-banner-text{margin:0;font-size:12.5px;line-height:1.55;color:var(--t1)}
+.offline-banner-text{margin:0;font-size:var(--fs-13);line-height:1.55;color:var(--t1)}
 .offline-banner-text strong{color:var(--t0);font-weight:700}
 .bill-banner{position:fixed;left:max(20px,env(safe-area-inset-left,0px));bottom:max(20px,env(safe-area-inset-bottom,0px));z-index:120;display:flex;align-items:flex-start;gap:10px;width:min(360px,calc(100vw - 40px));padding:14px 12px 14px 16px;background:var(--card);border:1px solid var(--bh);border-left:3px solid var(--t3);border-radius:var(--radius);box-shadow:var(--shadow-m);animation:bill-rise var(--dur-3) var(--ease-entrance)}
 .bill-banner--urgent{border-left-color:var(--err)}
 .bill-banner-body{flex:1;min-width:0}
-.bill-banner-title{margin:0;font-size:13px;font-weight:650;line-height:1.4;color:var(--t0)}
+.bill-banner-title{margin:0;font-size:var(--fs-13);font-weight:650;line-height:1.4;color:var(--t0)}
 .bill-banner--urgent .bill-banner-title{color:var(--err-strong)}
-.bill-banner-text{margin:4px 0 0;font-size:12.5px;line-height:1.5;color:var(--t1)}
-.bill-banner-err{margin:6px 0 0;font-size:12px;line-height:1.45;color:var(--err-strong)}
+.bill-banner-text{margin:4px 0 0;font-size:var(--fs-13);line-height:1.5;color:var(--t1)}
+.bill-banner-err{margin:6px 0 0;font-size:var(--fs-12);line-height:1.45;color:var(--err-strong)}
 .bill-banner-actions{display:flex;align-items:center;gap:12px;margin-top:11px;flex-wrap:wrap}
 /* The .btn-accent pair: --accent-mid under --accent-ink (5.18:1 light, 9.17:1
    dark), --accent-text on hover (5.73 / 9.65). Bare --accent would be 4.14:1
    at this 12.5px label, and --accent-strong is a literal a premium accent does
    not reach. This banner tells someone their payment failed; it is the last
    CTA in the product that should be hard to read. */
-.bill-banner-cta{padding:7px 14px;border-radius:var(--btn-radius);border:1px solid var(--accent-fill);background:var(--accent-fill);color:var(--accent-ink);font-family:var(--font);font-size:12.5px;font-weight:600;cursor:pointer;transition:background var(--dur-1) var(--ease-standard),border-color var(--dur-1) var(--ease-standard),box-shadow var(--dur-1) var(--ease-standard)}
+.bill-banner-cta{padding:7px 14px;border-radius:var(--btn-radius);border:1px solid var(--accent-fill);background:var(--accent-fill);color:var(--accent-ink);font-family:var(--font);font-size:var(--fs-13);font-weight:600;cursor:pointer;transition:background var(--dur-1) var(--ease-standard),border-color var(--dur-1) var(--ease-standard),box-shadow var(--dur-1) var(--ease-standard)}
 .bill-banner-cta:hover:not(:disabled){background:var(--accent-fill-hover);border-color:var(--accent-fill-hover);color:var(--accent-ink)}
 .bill-banner-cta:disabled{opacity:.6;cursor:progress}
-.bill-banner-link{font-size:12.5px;font-weight:550;color:var(--t2);text-decoration:none}
+.bill-banner-link{font-size:var(--fs-13);font-weight:550;color:var(--t2);text-decoration:none}
 .bill-banner-link:hover{color:var(--t0);text-decoration:underline}
 /* 24px minimum, measured — at padding:4px this rendered 23x23 and missed WCAG
    2.5.8 by a pixel. Explicit box sizing rather than padding maths so it can't
@@ -4545,7 +4571,7 @@ html[data-reduced-motion="true"] .bill-banner{animation:none}
 .fb-types{gap:6px;flex-wrap:wrap}
 .fb-input,.fb-textarea{width:100%}
 .fb-textarea{min-height:120px;resize:vertical}
-.fb-error{margin:0;font-size:12.5px;line-height:1.5;color:var(--err-strong)}
+.fb-error{margin:0;font-size:var(--fs-13);line-height:1.5;color:var(--err-strong)}
 /* The return-address hint, and the signed-in equivalent of it. Both sit 6px
    under their field at the same size and ink as `.fb-error`, so the field's
    helper line and its error line occupy the same slot and swapping one for the
@@ -4555,10 +4581,10 @@ html[data-reduced-motion="true"] .bill-banner{animation:none}
    sentence. It is REUSED rather than renamed — one fact, one name — and only
    its size is restated, because the modal's 11px belongs to a dense dialog and
    this page's helper scale is 12.5px. */
-.fb-form .fb-hint,.fb-form .fb-sending-as{margin:6px 0 0;font-size:12.5px;line-height:1.5;color:var(--t2)}
+.fb-form .fb-hint,.fb-form .fb-sending-as{margin:6px 0 0;font-size:var(--fs-13);line-height:1.5;color:var(--t2)}
 .fb-form .fb-error{margin-top:6px}
 
-.cq-filter{display:inline-flex;align-items:center;gap:6px;padding:7px 13px;border:1px solid var(--border);border-radius:var(--radius-pill);background:transparent;color:var(--t2);font-family:var(--font);font-size:12.5px;font-weight:600;cursor:pointer;transition:background var(--dur-1) var(--ease-standard),color var(--dur-1) var(--ease-standard),border-color var(--dur-1) var(--ease-standard)}
+.cq-filter{display:inline-flex;align-items:center;gap:6px;padding:7px 13px;border:1px solid var(--border);border-radius:var(--radius-pill);background:transparent;color:var(--t2);font-family:var(--font);font-size:var(--fs-13);font-weight:600;cursor:pointer;transition:background var(--dur-1) var(--ease-standard),color var(--dur-1) var(--ease-standard),border-color var(--dur-1) var(--ease-standard)}
 .cq-filter:hover{color:var(--t0);border-color:var(--bh)}
 .cq-filter.is-on{background:var(--sel-solid);border-color:var(--sel-solid);color:var(--sel-on-solid)}
 
@@ -4579,7 +4605,7 @@ html[data-reduced-motion="true"] .bill-banner{animation:none}
    between the two numbers that were being argued over. `.plans-honesty` already
    uses 72ch for the same reason. */
 .legal-card{max-width:72ch;margin-inline:auto;line-height:1.8}
-.legal-h{font-family:var(--display);font-size:22px;font-weight:500;letter-spacing:-.015em;margin-bottom:12px}
+.legal-h{font-family:var(--display);font-size:var(--fs-22);font-weight:500;letter-spacing:-.015em;margin-bottom:12px}
 
 /* ============================================================
    W3 · V2 SHARED UI — one popover language, app-wide
@@ -4655,7 +4681,7 @@ html[data-reduced-motion="true"] .bill-banner{animation:none}
 .pop-item:hover{background:var(--hvr);color:var(--t0);text-decoration:none}
 
 /* Shared select triggers retain the field classes supplied by each surface. */
-:where(.menu-select-trigger){display:inline-flex;align-items:center;gap:var(--s-2);min-width:0;max-width:100%;padding:9px 14px;border:1px solid var(--border);border-radius:var(--radius);background:var(--inp);color:var(--t0);font-family:var(--font);font-size:13px;text-align:left;cursor:pointer}
+:where(.menu-select-trigger){display:inline-flex;align-items:center;gap:var(--s-2);min-width:0;max-width:100%;padding:9px 14px;border:1px solid var(--border);border-radius:var(--radius);background:var(--inp);color:var(--t0);font-family:var(--font);font-size:var(--fs-13);text-align:left;cursor:pointer}
 .menu-select-trigger:disabled{opacity:.55;cursor:not-allowed}
 .menu-select-text{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .menu-select-caret{flex:none;margin-left:auto}
@@ -4681,7 +4707,7 @@ html[data-reduced-motion="true"] .bill-banner{animation:none}
 .menu-select-check{flex:none;visibility:hidden}
 .menu-select-option--desc{padding-block:var(--s-2)}
 .menu-select-body{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
-.menu-select-desc{max-width:34ch;font-size:12px;font-weight:400;line-height:1.4;color:var(--t2);white-space:normal;text-wrap:pretty}
+.menu-select-desc{max-width:34ch;font-size:var(--fs-12);font-weight:400;line-height:1.4;color:var(--t2);white-space:normal;text-wrap:pretty}
 .menu-select-option[aria-selected="true"] .menu-select-check{visibility:visible}
 /* Rich rows (an option with an icon): icon, name over one-line hint, check. The
    hint stays on one line unless the row carries a mark (the :has rule below lets
@@ -4692,31 +4718,31 @@ html[data-reduced-motion="true"] .bill-banner{animation:none}
 .menu-select-option.menu-select-option--rich:has(.menu-select-mark){grid-template-columns:20px minmax(0,1fr) auto 16px}
 .menu-select-option--rich:has(.menu-select-mark) .menu-select-desc{white-space:normal;overflow:visible;text-overflow:clip;text-wrap:pretty}
 .menu-select-icon{display:flex;width:20px;height:20px}
-.menu-select-option--rich .menu-select-text{font-size:13px;line-height:18px}
-.menu-select-option--rich .menu-select-desc{max-width:none;font-size:12px;line-height:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-wrap:nowrap}
+.menu-select-option--rich .menu-select-text{font-size:var(--fs-13);line-height:18px}
+.menu-select-option--rich .menu-select-desc{max-width:none;font-size:var(--fs-12);line-height:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-wrap:nowrap}
 .menu-select-option--divider{position:relative;margin-top:9px}
 .menu-select-option--divider::before{content:'';position:absolute;inset-inline:0;top:-5px;border-top:1px solid var(--border)}
 /* A hairline above every group that follows another row or group, in the separator colour. */
 .menu-select-list [role="group"]:not(:first-child){margin-top:var(--s-1);padding-top:var(--s-1);border-top:1px solid var(--border)}
-.menu-select-foot{max-width:46ch;margin:0;padding:8px 10px 4px;font-size:11px;line-height:15px;color:var(--t2)}
+.menu-select-foot{max-width:46ch;margin:0;padding:8px 10px 4px;font-size:var(--fs-11);line-height:15px;color:var(--t2)}
 @media(pointer:coarse){.menu-select-option{min-height:44px}}
-@media(pointer:coarse){.menu-select-foot{font-size:12px;line-height:16px}}
+@media(pointer:coarse){.menu-select-foot{font-size:var(--fs-12);line-height:16px}}
 @media(pointer:coarse){.menu-select-option.menu-select-option--rich{min-height:56px}}
 @media(max-width:960px){
   .menu-select-option{min-height:44px}
 }
 @media(max-width:767px){
   .menu-select-scrim{background:var(--scrim);animation:cp-fade var(--dur-2) var(--ease-entrance)}
-  .pop.menu-select-list,.pop.menu-select-list[data-pop-side="top"],.pop.menu-select-list[data-pop-align]{left:0;right:0;top:auto;bottom:0;width:auto;min-width:0;max-width:none;max-height:min(76dvh,640px,calc(100dvh - var(--chrome-h) - 16px),var(--select-scroll-max-h,100dvh));padding:14px max(16px,env(safe-area-inset-right,0px)) calc(16px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left,0px));border-radius:16px 16px 0 0;box-shadow:var(--shadow-cmd);animation:menu-select-sheet-in var(--dur-2) var(--ease-entrance)}
+  .pop.menu-select-list,.pop.menu-select-list[data-pop-side="top"],.pop.menu-select-list[data-pop-align]{left:0;right:0;top:auto;bottom:0;width:auto;min-width:0;max-width:none;max-height:min(76dvh,640px,calc(100dvh - var(--chrome-h) - 16px),var(--select-scroll-max-h,100dvh));padding:14px max(16px,env(safe-area-inset-right,0px)) calc(16px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left,0px));border-radius:var(--radius-16) var(--radius-16) 0 0;box-shadow:var(--shadow-cmd);animation:menu-select-sheet-in var(--dur-2) var(--ease-entrance)}
   .menu-select-list::before{content:'';display:block;width:36px;height:4px;margin:0 auto 12px;border-radius:var(--radius-pill);background:var(--border)}
   /* The sheet's header, drawn like the Filters sheet's (library.css): the dropdown's
      own label and a 44px Close. It lies over the sheet's top band, which the list
      leaves clear with padding; MenuSelect sets --sheet-top to the sheet's top edge. */
   .pop.menu-select-list.menu-select-list--titled{padding-top:76px;scroll-padding-top:76px}
   .menu-select-list--titled::before{display:none}
-  .menu-select-sheet-head{position:fixed;left:1px;right:1px;top:calc(var(--sheet-top,0px) + 1px);z-index:var(--select-layer,130);box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px max(15px,env(safe-area-inset-right,0px)) 11px max(15px,env(safe-area-inset-left,0px));background:var(--bg-1);border-bottom:1px solid var(--border);border-radius:15px 15px 0 0;animation:menu-select-sheet-in var(--dur-2) var(--ease-entrance)}
-  .menu-select-sheet-title{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:var(--font);font-size:15px;font-weight:560;color:var(--t0)}
-  .menu-select-sheet-close{flex:none;margin-inline-start:auto;min-height:44px;padding:0 16px;border:0;border-radius:var(--radius-pill);background:var(--t0);color:var(--bg-1);font-family:var(--font);font-size:13px;font-weight:560;cursor:pointer}
+  .menu-select-sheet-head{position:fixed;left:1px;right:1px;top:calc(var(--sheet-top,0px) + 1px);z-index:var(--select-layer,130);box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px max(15px,env(safe-area-inset-right,0px)) 11px max(15px,env(safe-area-inset-left,0px));background:var(--bg-1);border-bottom:1px solid var(--border);border-radius:var(--radius-14) var(--radius-14) 0 0;animation:menu-select-sheet-in var(--dur-2) var(--ease-entrance)}
+  .menu-select-sheet-title{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:var(--font);font-size:var(--fs-15);font-weight:560;color:var(--t0)}
+  .menu-select-sheet-close{flex:none;margin-inline-start:auto;min-height:44px;padding:0 16px;border:0;border-radius:var(--radius-pill);background:var(--t0);color:var(--bg-1);font-family:var(--font);font-size:var(--fs-13);font-weight:560;cursor:pointer}
   /* The sheet sits on the screen edge, over the tab bar: its scrim (layer - 1) and
      the sheet (layer) are both above the bar's z-index, so the bar is dimmed with
      the page and the whole list shows instead of a clipped, scrolled one. */
@@ -4755,7 +4781,7 @@ html[data-reduced-motion="true"] .bill-banner{animation:none}
    --accent-mid on the card is 5.55 / 8.15; the chosen plan's name sits on the
    8% accent wash and steps to --accent-text, 5.52 / 7.90. */
 .ui-pro-title{margin:0;font-size:var(--fs-h3);font-weight:700;line-height:1.12;letter-spacing:-.03em;color:var(--t0);text-wrap:balance}
-.ui-pro-sub{margin:8px 0 0;max-width:46ch;font-size:14px;line-height:1.55;color:var(--t2);text-wrap:pretty}
+.ui-pro-sub{margin:8px 0 0;max-width:46ch;font-size:var(--fs-14);line-height:1.55;color:var(--t2);text-wrap:pretty}
 /* A literal value in the subtitle (a size) is the one mono run in the head. */
 .ui-pro-sub code{font-family:var(--mono);font-size:.93em;color:var(--t1)}
 
@@ -4766,7 +4792,7 @@ html[data-reduced-motion="true"] .bill-banner{animation:none}
    paint on top of "we couldn't load current prices". */
 
 .ui-pro-list{list-style:none;margin:18px 0 0;padding:0;display:flex;flex-direction:column;gap:8px}
-.ui-pro-li{font-size:14px;line-height:1.45;color:var(--t1)}
+.ui-pro-li{font-size:var(--fs-14);line-height:1.45;color:var(--t1)}
 
 /* Monthly and Yearly are stacked plan rows, with space for trial details. */
 .ui-pro-plans{display:flex;flex-direction:column;gap:8px;margin:20px 0 0;padding:0;border:none;min-width:0}
@@ -4781,15 +4807,15 @@ html[data-reduced-motion="true"] .bill-banner{animation:none}
 /* Identity left, money right, on one baseline-aligned line. */
 .ui-pro-plan-main{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:nowrap}
 .ui-pro-plan-id{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;min-width:0}
-.ui-pro-plan-name{font-size:15px;font-weight:560;line-height:1.3;color:var(--t1)}
+.ui-pro-plan-name{font-size:var(--fs-15);font-weight:560;line-height:1.3;color:var(--t1)}
 .ui-pro-plan.is-chosen .ui-pro-plan-name{color:var(--accent-text)}
 /* The one --hi element on this surface, and the only place it appears in the
    whole modal - the marker-pen budget is one per viewport. */
-.ui-pro-plan-save{font-size:13px;font-weight:500;color:var(--accent-mid);white-space:nowrap}
+.ui-pro-plan-save{font-size:var(--fs-13);font-weight:500;color:var(--accent-mid);white-space:nowrap}
 .ui-pro-plan-rate{display:flex;align-items:baseline;gap:3px;margin-left:auto;flex:none}
-.ui-pro-plan-amount{font-size:26px;font-weight:700;line-height:1;letter-spacing:-.035em;color:var(--t0);font-variant-numeric:tabular-nums}
-.ui-pro-plan-per{font-size:13px;font-weight:600;color:var(--t2)}
-.ui-pro-plan-total{font-size:12px;line-height:1.4;color:var(--t2);font-variant-numeric:tabular-nums}
+.ui-pro-plan-amount{font-size:var(--fs-26);font-weight:700;line-height:1;letter-spacing:-.035em;color:var(--t0);font-variant-numeric:tabular-nums}
+.ui-pro-plan-per{font-size:var(--fs-13);font-weight:600;color:var(--t2)}
+.ui-pro-plan-total{font-size:var(--fs-12);line-height:1.4;color:var(--t2);font-variant-numeric:tabular-nums}
 /* THE TRIAL, as a filled chip rather than a line of small print.
    It was 11.5px of accent text below the total — the least prominent element
    in the tile, for the strongest thing in the offer. Filled, because the
@@ -4798,7 +4824,7 @@ html[data-reduced-motion="true"] .bill-banner{animation:none}
    start at all. */
 
 .ui-pro-plans-err{margin:20px 0 0;padding:14px;border:1px solid color-mix(in srgb,var(--err) 34%,transparent);border-radius:var(--radius-l);background:color-mix(in srgb,var(--err) 8%,transparent)}
-.ui-pro-plans-err p{margin:0 0 10px;font-size:13px;color:var(--t1)}
+.ui-pro-plans-err p{margin:0 0 10px;font-size:var(--fs-13);color:var(--t1)}
 .ui-pro-plans-err-acts{display:flex;flex-wrap:wrap;gap:8px}
 
 /* "What happens next" - static, ordered, no clock anywhere near it. */
@@ -4807,11 +4833,11 @@ html[data-reduced-motion="true"] .bill-banner{animation:none}
    made three competing blocks in a row. It is the small print for the choice
    just made, so it reads as small print — indented off a rule instead of
    boxed. */
-.ui-pro-steps{list-style:none;margin:16px 0 0;padding:0 0 0 13px;border:none;border-left:2px solid var(--border);border-radius:0;background:none;display:flex;flex-direction:column;gap:6px;font-size:12px;line-height:1.5;color:var(--t2)}
+.ui-pro-steps{list-style:none;margin:16px 0 0;padding:0 0 0 13px;border:none;border-left:2px solid var(--border);border-radius:0;background:none;display:flex;flex-direction:column;gap:6px;font-size:var(--fs-12);line-height:1.5;color:var(--t2)}
 .ui-pro-steps strong{color:var(--t0);font-weight:700}
 .ui-pro-cta{margin-top:16px}
 .ui-pro-cta .btn{width:100%;justify-content:center}
-.ui-pro-note{margin:11px 0 0;font-size:11.5px;line-height:1.5;color:var(--t2);text-align:center}
+.ui-pro-note{margin:11px 0 0;font-size:var(--fs-12);line-height:1.5;color:var(--t2);text-align:center}
 .ui-pro-note button{background:none;border:none;color:var(--t1);font:inherit;text-decoration:underline;cursor:pointer;padding:0}
 .ui-pro-note button:hover{color:var(--t0)}
 
@@ -4819,7 +4845,7 @@ html[data-reduced-motion="true"] .bill-banner{animation:none}
   .ui-pro-head{padding:16px 18px 0}
   .ui-pro-body{padding:6px 18px 20px}
   .ui-pro-plan{padding:12px 13px}
-  .ui-pro-plan-amount{font-size:23px}
+  .ui-pro-plan-amount{font-size:var(--fs-23)}
 }
 
 /* Touch: nothing on this surface may be discoverable only on hover.
@@ -4878,22 +4904,22 @@ html[data-reduced-motion="true"] .bill-banner{animation:none}
 .ui-pro--proof{max-width:760px;grid-template-columns:minmax(0,1.3fr) minmax(0,.7fr);grid-template-areas:"head proof" "body proof"}
 .ui-pro-proof{grid-area:proof;align-self:stretch;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;min-width:0;padding:26px 24px;border-left:1px solid var(--border);background:var(--cbg);text-align:center;color:var(--t0)}
 /* The frame a caller puts its picture in, so one icon holds the column. */
-.ui-pro-proof-art{display:grid;place-items:center;width:144px;height:144px;border-radius:16px;border:1px solid var(--border);background:var(--bg-0)}
+.ui-pro-proof-art{display:grid;place-items:center;width:144px;height:144px;border-radius:var(--radius-16);border:1px solid var(--border);background:var(--bg-0)}
 .ui-pro-proof-art>svg,.ui-pro-proof-art>img{width:96px;height:96px}
 /* The caption a caller may put under its picture. */
-.ui-pro-proof-cap{margin:0;font-size:13px;line-height:1.4;color:var(--t2)}
+.ui-pro-proof-cap{margin:0;font-size:var(--fs-13);line-height:1.4;color:var(--t2)}
 .ui-pro-proof-cap code{font-family:var(--mono);font-size:.93em;color:var(--t1)}
 
 /* Right padding keeps the heading clear of the close button, which is
    absolutely positioned over this column at wide widths. */
-.ui-pro-rail-h{margin:0;padding-right:34px;font-size:13px;font-weight:600;line-height:1.4;color:var(--t1)}
-.ui-pro-rail-seed{display:flex;align-items:center;gap:7px;margin:8px 0 0;font-family:var(--mono);font-size:12px;font-weight:500;color:var(--t1)}
+.ui-pro-rail-h{margin:0;padding-right:34px;font-size:var(--fs-13);font-weight:600;line-height:1.4;color:var(--t1)}
+.ui-pro-rail-seed{display:flex;align-items:center;gap:7px;margin:8px 0 0;font-family:var(--mono);font-size:var(--fs-12);font-weight:500;color:var(--t1)}
 .ui-pro-rail-chip{width:14px;height:14px;flex:none;border-radius:var(--radius-xs);border:1px solid color-mix(in srgb,var(--t0) 14%,transparent)}
 .ui-pro-rail-list{list-style:none;margin:16px 0 0;padding:0;display:flex;flex-direction:column;gap:11px}
 .ui-pro-rail-row{display:flex;flex-direction:column;gap:5px;min-width:0}
-.ui-pro-rail-name{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:650;color:var(--t1)}
+.ui-pro-rail-name{display:flex;align-items:center;gap:6px;font-size:var(--fs-12);font-weight:650;color:var(--t1)}
 .ui-pro-rail-lock{display:inline-grid;place-items:center;color:var(--accent-mid)}
-.ui-pro-rail-free{font-size:11px;font-weight:600;line-height:1.3;padding:1px 7px;border-radius:var(--radius-pill);border:1px solid var(--border);color:var(--t2);background:var(--bg-1)}
+.ui-pro-rail-free{font-size:var(--fs-11);font-weight:600;line-height:1.3;padding:1px 7px;border-radius:var(--radius-pill);border:1px solid var(--border);color:var(--t2);background:var(--bg-1)}
 /* The strip is the product. Five swatches because that is what the palette
    tools build - a four-swatch preview would be showing a system that does not
    exist. Rendered in full colour on the locked rows too: the honest version of
@@ -4901,11 +4927,11 @@ html[data-reduced-motion="true"] .bill-banner{animation:none}
    generator, not blurring a shape. */
 .ui-pro-rail-strip{display:flex;height:26px;border-radius:var(--radius-s);overflow:hidden;border:1px solid color-mix(in srgb,var(--t0) 10%,transparent)}
 .ui-pro-rail-sw{flex:1 1 0;min-width:0}
-.ui-pro-rail-foot{margin:16px 0 0;font-size:11px;line-height:1.45;color:var(--t2)}
+.ui-pro-rail-foot{margin:16px 0 0;font-size:var(--fs-11);line-height:1.45;color:var(--t2)}
 
 /* Actions: accept and decline at the same weight of legibility. */
 .ui-pro-cta{margin-top:16px;display:flex;flex-direction:column;gap:8px}
-.ui-pro-later{align-self:center;padding:8px 14px;border:none;border-radius:var(--btn-radius);background:none;font-family:var(--font);font-size:13px;font-weight:600;color:var(--t2);cursor:pointer;transition:background var(--dur-1) var(--ease-standard),color var(--dur-1) var(--ease-standard)}
+.ui-pro-later{align-self:center;padding:8px 14px;border:none;border-radius:var(--btn-radius);background:none;font-family:var(--font);font-size:var(--fs-13);font-weight:600;color:var(--t2);cursor:pointer;transition:background var(--dur-1) var(--ease-standard),color var(--dur-1) var(--ease-standard)}
 .ui-pro-later:hover{background:var(--hvr);color:var(--t0)}
 
 /* A dialog container is a focus TARGET, not a control. useModalDialog focuses
@@ -4929,7 +4955,7 @@ html[data-reduced-motion="true"] .bill-banner{animation:none}
   .ui-pro--proof{grid-template-areas:"head" "proof" "body"}
   /* The head has no bottom padding of its own, so it needs room above the band. */
   .ui-pro--proof .ui-pro-head{padding-bottom:16px}
-  .ui-pro-proof-art{width:96px;height:96px;border-radius:12px}
+  .ui-pro-proof-art{width:96px;height:96px;border-radius:var(--radius-12)}
   .ui-pro-proof-art>svg,.ui-pro-proof-art>img{width:64px;height:64px}
   .ui-pro-proof{border-left:none;border-top:1px solid var(--border);border-bottom:1px solid var(--border);padding:20px 22px}
   /* One column: the corner close button now sits over the title's line. */
@@ -4970,7 +4996,7 @@ html[data-reduced-motion="true"] .bill-banner{animation:none}
 
 /* ══ Export dialog — "Pro" on a paid row for a free account: plain words and a lock in one ink, not a tinted pill. ══ */
 .exp-fmt-pro{flex:0 0 auto;display:inline-flex;align-items:center;gap:6px;margin-left:auto;font-size:var(--fs-caption);font-weight:600;color:var(--t1)}
-.lockt-name{font-size:12.5px;font-weight:600;color:var(--t1)}
+.lockt-name{font-size:var(--fs-13);font-weight:600;color:var(--t1)}
 /* --t1 on the pill ground, not --accent: this is micro text and #0F6FFF
    measures 4.43:1 on the card in light. The pill is an unavailability marker,
    not an action, so it takes the neutral ink rather than the accent. */
@@ -5000,8 +5026,8 @@ html[data-reduced-motion="true"] .bill-banner{animation:none}
    a border mixed toward the accent, so the whole panel reads as accented
    rather than one edge of it. */
 .lockt-cta{display:flex;align-items:center;gap:18px;flex-wrap:wrap;margin-top:22px;padding:18px 20px;border:1px solid color-mix(in srgb,var(--accent) 35%,var(--border));border-radius:var(--radius-l);background:var(--accent-bg)}
-.lockt-cta-head{margin:0 0 4px;font-size:14px;font-weight:700;color:var(--t0)}
-.lockt-cta-body{margin:0;font-size:12.5px;line-height:1.5;color:var(--t1)}
+.lockt-cta-head{margin:0 0 4px;font-size:var(--fs-14);font-weight:700;color:var(--t0)}
+.lockt-cta-body{margin:0;font-size:var(--fs-13);line-height:1.5;color:var(--t1)}
 .lockt-cta-btn{white-space:nowrap;flex:0 0 auto}
 /* A Pro viewer's library is on its way (or failed): the same footprint as the
    upsell it replaces, with the accent fill taken out so it reads as a status. */
@@ -5034,8 +5060,8 @@ html[data-reduced-motion="true"] .bill-banner{animation:none}
      24px above the viewport, the first thing it says cut off.
      Same bottom-sheet idiom .plb-menu already uses below 961px. Still a child
      of .svt-wrap, so the outside-press dismissal is unchanged. */
-  .svt-menu{position:fixed;left:0;right:0;bottom:0;top:auto;width:auto;max-height:min(76dvh,560px);padding:14px max(16px,env(safe-area-inset-right,0px)) calc(16px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left,0px));border-radius:16px 16px 0 0;box-shadow:0 -8px 40px rgba(0,0,0,.28);z-index:70}
-  .svt-menu::before{content:'';display:block;width:36px;height:4px;margin:0 auto 12px;border-radius:999px;background:var(--border)}
+  .svt-menu{position:fixed;left:0;right:0;bottom:0;top:auto;width:auto;max-height:min(76dvh,560px);padding:14px max(16px,env(safe-area-inset-right,0px)) calc(16px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left,0px));border-radius:var(--radius-16) var(--radius-16) 0 0;box-shadow:0 -8px 40px rgba(0,0,0,.28);z-index:70}
+  .svt-menu::before{content:'';display:block;width:36px;height:4px;margin:0 auto 12px;border-radius:var(--radius-pill);background:var(--border)}
   /* Above the phone tab bar, as .menu-select-list does, so the last row stays tappable. */
   html.has-tabbar .svt-menu{bottom:calc(var(--tabbar-h) + env(safe-area-inset-bottom));max-height:min(calc(76dvh - var(--tabbar-h)),560px);padding-bottom:16px}
   .svt-wrap{width:100%}
@@ -5109,8 +5135,8 @@ html[data-reduced-motion="true"] .bill-banner{animation:none}
 .lidx-card:hover{border-color:var(--bh);text-decoration:none;transform:translateY(-2px);box-shadow:var(--shadow-cmd)}
 .lidx-top{display:flex;align-items:center;justify-content:space-between;gap:var(--s-3);font-family:var(--font);font-size:var(--fs-caption);font-weight:560;letter-spacing:normal;text-transform:none}
 .lidx-time{color:var(--t3)}
-.lidx-title{font-size:19px;font-weight:650;letter-spacing:-.015em;line-height:1.3;color:var(--t0)}
-.lidx-dek{font-size:14px;line-height:1.6;color:var(--t2);flex:1}
+.lidx-title{font-size:var(--fs-19);font-weight:650;letter-spacing:-.015em;line-height:1.3;color:var(--t0)}
+.lidx-dek{font-size:var(--fs-14);line-height:1.6;color:var(--t2);flex:1}
 /* The search field and the per-topic sections on /learn (LearnGuideIndex.jsx).
    The field is the shared .lbry-search every library uses; what is added is
    its placement, the topic headings, the live status line, the body-text
@@ -5126,8 +5152,8 @@ html[data-reduced-motion="true"] .bill-banner{animation:none}
 .lidx-sections{display:flex;flex-direction:column;gap:var(--s-7);margin-top:var(--s-6)}
 .lidx-topic-sec{scroll-margin-top:96px}
 .lidx-topic-h{display:flex;align-items:baseline;gap:var(--s-3);margin:0 0 var(--s-4);font-size:var(--fs-h3);font-weight:700;letter-spacing:-.02em;line-height:1.2;color:var(--t0)}
-.lidx-hit{display:block;font-size:13px;line-height:1.5;color:var(--t2);border-left:2px solid var(--border);padding-left:10px;overflow-wrap:anywhere}
-.lidx-hit mark{background:var(--accent-bg);color:var(--t0);font-weight:600;border-radius:3px;padding:0 2px}
+.lidx-hit{display:block;font-size:var(--fs-13);line-height:1.5;color:var(--t2);border-left:2px solid var(--border);padding-left:10px;overflow-wrap:anywhere}
+.lidx-hit mark{background:var(--accent-bg);color:var(--t0);font-weight:600;border-radius:var(--radius-3);padding:0 2px}
 .lidx-empty{max-width:48ch;margin:var(--s-6) auto 0;text-align:center}
 .lidx-empty-h{font-size:var(--fs-h4);font-weight:600;line-height:1.3;color:var(--t0);overflow-wrap:anywhere}
 .lidx-empty-p{margin-top:var(--s-2);font-size:var(--fs-body-s);line-height:1.6;color:var(--t2)}
@@ -5250,7 +5276,7 @@ html[data-reduced-motion="true"] .bill-banner{animation:none}
 .sync-notice-ico svg{width:15px;height:15px}
 .sync-notice--error .sync-notice-ico{background:color-mix(in srgb,var(--err) 16%,transparent);color:var(--err)}
 .sync-notice--info .sync-notice-ico{background:var(--accent-bg);color:var(--accent-mid)}
-.sync-notice-msg{flex:1;min-width:0;font-size:13px;font-weight:500;line-height:1.45;color:var(--t0);letter-spacing:-.005em}
+.sync-notice-msg{flex:1;min-width:0;font-size:var(--fs-13);font-weight:500;line-height:1.45;color:var(--t0);letter-spacing:-.005em}
 .sync-notice-actions{display:flex;align-items:center;gap:6px;flex-shrink:0}
 .sync-notice-dismiss{display:flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:var(--btn-radius);border:0;background:transparent;color:var(--t2);cursor:pointer}
 .sync-notice-dismiss:hover{background:var(--hvr);color:var(--t0)}
