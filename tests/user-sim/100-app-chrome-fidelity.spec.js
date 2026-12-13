@@ -44,26 +44,40 @@ test.describe('the app header', () => {
     })
   }
 
-  test('the wordmark goes to the dashboard and the header offers Dashboard, with no way back to the site', async ({ page }) => {
+  test('the wordmark goes to the home page and the header offers Dashboard, with no way back to the site', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 })
     await go(page, '/discover/palettes')
-    await expect(page.locator('.pnav-logo')).toHaveAttribute('href', '/projects')
-    await expect(page.locator('.pnav-logo')).toHaveAttribute('aria-label', 'UI L4B, go to your dashboard')
+    await expect(page.locator('.pnav-logo')).toHaveAttribute('href', '/home')
+    await expect(page.locator('.pnav-logo')).toHaveAttribute('aria-label', 'UI L4B, go to the home page')
     await expect(page.locator('.pnav-actions').getByRole('link', { name: 'Dashboard', exact: true })).toHaveAttribute('href', '/projects')
     await expect(page.getByText('Back to the site')).toHaveCount(0)
   })
 
-  test('"Create a free account" is directly below "Log in" and opens the sign-up form', async ({ page }) => {
+  test('signed out, Log in opens the sign-in dialog in one click and there is no account popover', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 900 })
     await go(page, '/projects')
-    await page.getByRole('button', { name: 'Menu', exact: true }).click()
-    const items = page.locator('#pnav-account-pop .pnav-pop-item:visible')
-    const labels = (await items.allInnerTexts()).map((s) => s.trim())
-    const login = labels.indexOf('Log in')
-    expect(login, `popover rows: ${labels.join(' | ')}`).toBeGreaterThan(-1)
-    expect(labels[login + 1]).toBe('Create a free account')
-    await page.locator('#pnav-account-pop').getByRole('button', { name: 'Create a free account' }).click()
-    await expect(page.getByRole('dialog').getByText('Create your free account').first()).toBeVisible()
+    await page.getByRole('button', { name: 'Log in', exact: true }).click()
+    await expect(page.getByRole('dialog')).toBeVisible()
+    await expect(page.locator('#pnav-account-pop')).toHaveCount(0)
+    // Nothing that only a popover held is offered to a signed-out visitor.
+    await expect(page.locator('.pnav-actions').getByText('Appearance')).toHaveCount(0)
+  })
+
+  test('below 1100 Learn is not in the bar but is in More; from 1100 it is in the bar', async ({ page }) => {
+    await page.setViewportSize({ width: 1000, height: 900 })
+    await go(page, '/projects')
+    const bar = page.locator('.pnav-dests')
+    await expect(bar.getByRole('link', { name: 'Learn', exact: true })).toHaveCount(0)
+    await expect(bar.getByRole('link', { name: 'Plans', exact: true })).toHaveCount(0)
+    await bar.getByRole('button', { name: 'More' }).click()
+    const more = page.locator('#pnav-more-pop')
+    await expect(more.getByRole('link', { name: 'Learn' })).toBeVisible()
+    await expect(more.getByRole('link', { name: 'Plans' })).toBeVisible()
+    await page.keyboard.press('Escape')
+    await page.setViewportSize({ width: 1200, height: 900 })
+    await expect(bar.getByRole('link', { name: 'Learn', exact: true })).toBeVisible()
+    await expect(bar.getByRole('link', { name: 'Plans', exact: true })).toBeVisible()
+    await expect(bar.getByRole('button', { name: 'More' })).toHaveCount(0)
   })
 })
 
@@ -74,7 +88,8 @@ test.describe('the mega menus', () => {
     // Create's foot note is now the pin line (the live-tool count moved to the phone sheet header).
     const expectFoot = { Create: /^(Sign in, and the tools you star here join your dashboard|Star a tool here and it joins your dashboard pins)\.$/, Discover: /^\w+ libraries, free to browse\.$/, Learn: /^\w+ published guides, more on the way\.$/ }
     for (const name of ['Create', 'Discover', 'Learn']) {
-      await page.locator('.pnav-trigger', { hasText: name }).click()
+      // The visible label for Create is now "Tools"; the arrow beside each link opens its menu.
+      await page.getByRole('button', { name: `${name === 'Create' ? 'Tools' : name} menu` }).click()
       const menu = page.locator('#pnav-mega')
       await expect(menu).toBeVisible()
       // One surface: nothing inside the tray paints its own box.
@@ -98,7 +113,7 @@ test.describe('the phone chrome', () => {
   test('compact header, tab bar, and Back closes the sheet without leaving', async ({ page }) => {
     await signIn(page, { projects: 1 })
     await go(page, '/projects')
-    await expect(page.locator('.pnav-trigger').first()).toBeHidden()
+    await expect(page.locator('.pnav-dest-arrow').first()).toBeHidden()
     await expect(page.locator('.pnav-tabs')).toBeVisible()
     await expect(page.locator('.pnav-tab', { hasText: 'Dashboard' })).toHaveAttribute('aria-current', 'page')
     await page.getByRole('button', { name: 'Open menu' }).click()
