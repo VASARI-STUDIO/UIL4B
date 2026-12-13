@@ -187,6 +187,11 @@
   border-radius: 0 0 16px 16px;
   box-shadow: none;
 }
+/* Stuck and detached from the masthead it follows (LibraryToolbar sets data-stuck): a floating card, so full corners, the hairline and no shadow. */
+.lib-surface.lib-surface.lib-surface.lib-surface .dgh-hero + .lbry-toolbar[data-stuck="true"],
+.lib-surface.lib-surface.lib-surface.lib-surface .dgh-hero + .lbry-toolbar-spacer + .lbry-toolbar[data-stuck="true"] {
+  border-radius: 16px;
+}
 /* IC4: the status and Send feedback share one line beside the tabs. */
 .lib-surface.lib-surface.lib-surface.lib-surface .dgh-hero .lib-head-status {
   flex-direction: row;
