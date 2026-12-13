@@ -405,9 +405,9 @@ test('/home reaches the sales page without consulting auth at all', () => {
     + 'navigate to specifly /home”.')
 })
 
-test('the nav logo on the dashboard still points at the sales page', () => {
+test('the nav logo always points at the home page', () => {
   const nav = read('src/components/PillNav.jsx')
-  assert.match(nav, /<Link\s+className="pnav-logo"\s+to=\{onDashboard\s*\?\s*'\/home'\s*:\s*'\/projects'\}/, 'the nav logo must reach /home from the dashboard')
+  assert.match(nav, /<Link\s+className="pnav-logo"\s+to="\/home"/, 'the nav logo must reach /home from every page')
 })
 
 test('the sales page never routes on auth, so nothing about it can flash', () => {

@@ -40,6 +40,8 @@ function blocksFor(sel, source = css) {
 
 // Classes on button elements that are not drawn as buttons, by what they are.
 const KEEP = {
+  // the header's destination links draw the current page as a square-cornered 2px bar under the label (a mark, not a button shape)
+  activeBar: ['pnav-dest-link'],
   // colour swatches and swatch triggers: the sample is the control (a Contrast Checker swatch is the
   // colour chip with its role name under it, in one 10px-cornered target)
   swatch: ['cc-swatch', 'cpk-trigger', 'cpk-dropper', 'cpk-swatch', 'cpk-preset', 'grd-stop-swatch', 'emoji-skin-btn', 'tt-cell', 'tt-note', 'uh-card-pick', 'emoji-cell',
