@@ -27,7 +27,8 @@ import { Link } from 'react-router-dom'
 import { contrastRatio, mixHex } from '../utils/colors'
 import { stepName, stepPx } from '../utils/fluidType'
 import { DEFAULT_DESIGN } from '../data/designDefaults'
-import { documentFormats, freeFormats, proOnlyFormats, unbuiltFormats } from '../config/exportFormats'
+import { unbuiltFormats } from '../config/exportFormats'
+import { OFFERED_THEMES, FREE_KIT } from '../data/exportThemes'
 import { LIVE_TOOLS, SOON_TOOLS } from '../data/helpStart'
 import { useIsAdmin } from '../hooks/useIsAdmin'
 import { useTheme } from '../contexts/ThemeContext'
@@ -217,9 +218,11 @@ export function TypeLadderProof() {
  * for the $48 file the product could not make.
  */
 export function ExportProof() {
-  const free = freeFormats()
-  const pro = proOnlyFormats()
+  // The brand guideline kits, off the registry the export menu draws: the one free kit and the rest, which are Pro.
+  const free = OFFERED_THEMES.filter((t) => t.id === FREE_KIT)
+  const pro = OFFERED_THEMES.filter((t) => t.id !== FREE_KIT)
   const unbuilt = unbuiltFormats()
+  const cols = [free.length, pro.length, unbuilt.length].filter(Boolean).length
 
   // THESE THREE LABELS ARE NOT HEADINGS, and used to be <h4>.
   //
@@ -247,21 +250,25 @@ export function ExportProof() {
   // the document outline it does not own.
   return (
     <figure className="prn-ex">
-      <div className="prn-ex-cols" data-cols={unbuilt.length ? undefined : '2'}>
-        <div className="prn-ex-col">
-          <p className="prn-ex-h" id="prn-ex-free">
-            <span className="prn-ex-d">Built free</span>
-            <span className="prn-ex-m">Built, free ({free.length})</span>
-          </p>
-          <ul aria-labelledby="prn-ex-free">{free.map((f) => <li key={f.id}>{f.name}</li>)}</ul>
-        </div>
-        <div className="prn-ex-col">
-          <p className="prn-ex-h" id="prn-ex-pro">
-            <span className="prn-ex-d">Built Pro</span>
-            <span className="prn-ex-m">Built, Pro ({pro.length})</span>
-          </p>
-          <ul aria-labelledby="prn-ex-pro">{pro.map((f) => <li key={f.id}>{f.name}</li>)}</ul>
-        </div>
+      <div className="prn-ex-cols" data-cols={cols === 3 ? undefined : String(cols)}>
+        {free.length > 0 && (
+          <div className="prn-ex-col">
+            <p className="prn-ex-h" id="prn-ex-free">
+              <span className="prn-ex-d">Built free</span>
+              <span className="prn-ex-m">Built, free ({free.length})</span>
+            </p>
+            <ul aria-labelledby="prn-ex-free">{free.map((f) => <li key={f.id}>{f.name}</li>)}</ul>
+          </div>
+        )}
+        {pro.length > 0 && (
+          <div className="prn-ex-col">
+            <p className="prn-ex-h" id="prn-ex-pro">
+              <span className="prn-ex-d">Built Pro</span>
+              <span className="prn-ex-m">Built, Pro ({pro.length})</span>
+            </p>
+            <ul aria-labelledby="prn-ex-pro">{pro.map((f) => <li key={f.id}>{f.name}</li>)}</ul>
+          </div>
+        )}
         {unbuilt.length > 0 && (
           <div className="prn-ex-col" data-unbuilt="true">
             <p className="prn-ex-h" id="prn-ex-unbuilt">
@@ -277,9 +284,8 @@ export function ExportProof() {
         )}
       </div>
       <figcaption className="prn-cap">
-        All {documentFormats().length} formats the export panel knows about, split by
-        the same <code>live</code> flag that decides whether its button does
-        anything.
+        The {OFFERED_THEMES.length} brand guideline kits the export menu offers, split
+        by the same registry that decides which one a free account may download.
         {unbuilt.length > 0 && (
           <> The third <span className="prn-ex-d">column</span>
           <span className="prn-ex-m">group</span> cannot be sold on any plan.</>
