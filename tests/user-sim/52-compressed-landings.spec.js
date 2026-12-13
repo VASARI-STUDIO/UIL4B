@@ -35,7 +35,6 @@ import { test, expect } from './base.js'
 import { go, watch } from './helpers.js'
 import { DISCOVER_GROUPS, DISCOVER_LIBRARIES } from '../../src/data/toolTree.js'
 import { LEARN_ARTICLES } from '../../src/data/learnIndex.js'
-import { LIBRARY_TOTALS } from '../../src/data/libraryTotals.js'
 
 const COMPRESSED = ['/discover', '/learn']
 
@@ -95,7 +94,7 @@ test.describe('the secondary landings stay compressed', () => {
       // Every landing keeps one line under its name. Discover's names what the libraries hold.
       await expect(head.locator('.home-hero-hint'), `${route} hint line`).toHaveCount(1)
       if (route === '/discover') {
-        await expect(head.locator('.home-hero-hint'), 'Discover says what is in it').toHaveText(/palettes, .*gradients, buttons, fonts and icons/)
+        await expect(head.locator('.home-hero-hint'), 'Discover says what is in it, with no count').toHaveText(/^Palettes, gradients, buttons, fonts and icons, ready to copy\.$/)
       }
       await expect(
         head.locator('a, button'),
@@ -117,10 +116,10 @@ test.describe('the secondary landings stay compressed', () => {
 
     // The hero counts the libraries; the cards are every live row, Community included.
     await go(page, '/discover')
-    // Signed out, the hero line names what is in Discover; its numbers come from LIBRARY_TOTALS.
+    // Signed out, the hero line names what is in Discover;.
     const hero = page.locator('.home-hero-hint')
     await expect(hero).toHaveCount(1)
-    await expect(hero).toContainText(`${LIBRARY_TOTALS.palettes} palettes, ${LIBRARY_TOTALS.gradients} gradients`)
+    await expect(hero, 'a visitor gets no library count in the hero line').not.toHaveText(/\d/)
 
     // The doors are the live libraries; Community is the "Also in Discover" line
     // under them, not a door. Each door is a `.surface-card` that holds the one

@@ -372,7 +372,8 @@ test.describe('Discover shares the hint component and keeps its own look', () =>
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
     const hint = page.locator('.srf-hint')
     await expect(hint, 'Discover has one line under the heading').toHaveCount(1)
-    await expect(hint, 'it names what the libraries hold, so a visitor can tell them apart').toHaveText(/palettes, .*gradients, buttons, fonts and icons/)
+    await expect(hint, 'it names what the libraries hold, so a visitor can tell them apart').toHaveText(/^Palettes, gradients, buttons, fonts and icons, ready to copy\.$/)
+    await expect(hint, 'a visitor gets no library count').not.toHaveText(/\d/)
     await expect(hint, 'a visitor gets no "libraries open" count').not.toHaveText(/open/i)
     // Control: Learn's hint on the same component is not.
     await go(page, '/learn')
