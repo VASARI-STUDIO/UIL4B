@@ -22,9 +22,9 @@ test.describe('nav auth opens over the page you are on', () => {
     await page.setViewportSize({ width: 1280, height: 560 })
     await go(page, '/discover/palettes')
 
-    // Signed out, sign-up lives in the header's Menu as "Create a free account".
-    const menu = page.getByRole('button', { name: 'Menu', exact: true })
-    await expect(menu).toBeVisible()
+    // Signed out on desktop, the header's one sign-in control is the Log in pill.
+    const login = page.getByRole('navigation', { name: 'Primary' }).getByRole('button', { name: 'Log in' })
+    await expect(login).toBeVisible()
 
     // Somewhere down the page, so losing the page would be obvious. The gallery
     // grows as it renders and the page uses smooth scrolling, so wheel until it
@@ -39,8 +39,7 @@ test.describe('nav auth opens over the page you are on', () => {
     }
     expect(scrolledTo, 'the visitor is well down the library').toBeGreaterThan(400)
 
-    await menu.click()
-    await page.getByRole('navigation', { name: 'Primary' }).getByRole('button', { name: 'Create a free account' }).click()
+    await login.click()
     const dialog = page.getByRole('dialog')
     await expect(dialog).toBeVisible()
     // THE BUG, stated: opening auth is not a navigation.
@@ -110,8 +109,7 @@ test.describe('nav auth opens over the page you are on', () => {
     watch(page, 'signing up from the palette library')
     await go(page, '/discover/palettes')
 
-    await page.getByRole('button', { name: 'Menu', exact: true }).click()
-    await page.getByRole('navigation', { name: 'Primary' }).getByRole('button', { name: 'Create a free account' }).click()
+    await page.getByRole('navigation', { name: 'Primary' }).getByRole('button', { name: 'Log in' }).click()
     await expect(page.getByRole('dialog')).toBeVisible()
     expect(await resumeTarget(page), 'onboarding will return them to the library').toBe('/discover/palettes')
 
