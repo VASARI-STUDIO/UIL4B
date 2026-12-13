@@ -89,7 +89,7 @@ export default function PhoneTabBar({ signedIn, loading, onCreate, onDiscover, o
         onClick={onCreate}
       >
         <PaletteGlyph />
-        <span>Create</span>
+        <span>Tools</span>
       </button>
       <button type="button" {...tab('discover')} onClick={onDiscover} aria-haspopup="dialog" aria-expanded={!!discoverOpen}>
         <CompassGlyph />
