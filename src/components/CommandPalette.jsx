@@ -57,7 +57,7 @@ export default function CommandPalette({ open, onClose }) {
   const lCats = useMemo(() => localiseCategories(t), [t])
 
   const quickActions = useMemo(() => [
-    { id: 'go-dashboard', label: t('cmd.goToDashboard'), path: '/', keywords: ['home', 'dashboard'] },
+    { id: 'go-dashboard', label: t('cmd.goToDashboard'), path: '/projects', keywords: ['home', 'dashboard'] },
     { id: 'go-settings', label: t('cmd.openSettings'), path: '/settings', keywords: ['settings', 'preferences'] },
     { id: 'go-feedback', label: t('cmd.sendFeedback'), path: '/feedback', keywords: ['support', 'feedback', 'help'] },
   ], [t])
