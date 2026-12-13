@@ -78,34 +78,40 @@ for (const width of [390, 768, 1440, 1920, 2560]) {
       // The value is inside its own control's box.
       expect(c.v.l).toBeGreaterThanOrEqual(c.box.l - 0.5)
       expect(c.v.r).toBeLessThanOrEqual(c.box.r + 0.5)
-      // Track and value share a line (the label may sit above the track below 1040).
-      expect(Math.abs((c.t.t + c.t.b) / 2 - (c.v.t + c.v.b) / 2)).toBeLessThan(6)
-      // Side by side (from 720px), the value's digits sit right after their own track. Below
-      // 720px one control shows at a time and its digits stay flush right (spec 57).
-      if (width >= 720) {
-        expect(c.vInk.l - c.t.r, 'value drawn away from its own track').toBeLessThanOrEqual(12)
-        expect(c.vInk.l).toBeGreaterThanOrEqual(c.t.r)
-      }
-      if (width >= 1440) {
-        // Label, track and value on one line: the label's text ends just before its track, never over it.
-        expect(c.kInk.r, 'label runs into its track').toBeLessThanOrEqual(c.t.l)
-        expect(c.t.l - c.kInk.r, 'label drawn away from its own track').toBeLessThanOrEqual(12)
+      // Which layout the bar is in. With the label drawn, the field is stacked: label, reset and
+      // the typed readout on one line, the track full width beneath them. With the label hidden
+      // (pills name the field) the row is track, reset, readout on one line.
+      const stacked = c.k.w > 0
+      if (stacked) {
+        // Label and readout share the top line, and the readout is flush right in its own box.
+        expect(Math.abs((c.k.t + c.k.b) / 2 - (c.v.t + c.v.b) / 2), 'label and value on different lines').toBeLessThan(8)
+        expect(c.box.r - c.v.r, 'value not at its own control\'s right edge').toBeLessThanOrEqual(2)
+        // The track sits directly under that line and spans the control: the value is over its own track.
+        expect(c.t.t, 'track is not under its own value').toBeGreaterThanOrEqual(c.v.b - 12)
+        expect(c.t.t - c.v.b, 'track drawn away from its own value').toBeLessThanOrEqual(24)
+        expect((c.v.l + c.v.r) / 2).toBeGreaterThanOrEqual(c.t.l)
+        expect((c.v.l + c.v.r) / 2).toBeLessThanOrEqual(c.t.r + 0.5)
+        // The label ends before the readout starts.
+        expect(c.kInk.r, 'label runs into its value').toBeLessThanOrEqual(c.v.l)
+      } else {
+        // Track and value share a line; the digits stay flush right (spec 57).
+        expect(Math.abs((c.t.t + c.t.b) / 2 - (c.v.t + c.v.b) / 2)).toBeLessThan(6)
       }
     }
     if (width >= 1440) {
+      expect(m.controls.every((c) => c.k.w > 0), 'a wide bar keeps each label').toBe(true)
       expect(m.controls.length, 'four controls in one row').toBe(4)
       const tops = m.controls.map((c) => Math.round(c.box.t))
       expect(Math.max(...tops) - Math.min(...tops)).toBeLessThanOrEqual(1)
     }
     for (let i = 0; i + 1 < m.controls.length; i++) {
       const a = m.controls[i]; const b = m.controls[i + 1]
-      // Measured on the drawn text: from a track to its value's digits, and from those digits to
-      // the next control's first mark (its label beside the track, or its track when the label is above).
-      const inner = a.vInk.l - a.t.r
-      const nextStart = Math.min(b.kInk.l, b.t.l)
-      const between = nextStart - a.vInk.r
-      expect(between, `space between control ${i + 1} and ${i + 2} (${between}px) is not clearly more than track-to-value (${inner}px)`)
-        .toBeGreaterThanOrEqual(3 * inner)
+      // Each value belongs to its own control: the controls do not overlap, and the next one
+      // starts clearly past this one's value, so a value cannot read as the next control's.
+      const between = b.box.l - a.v.r
+      if (b.box.t < a.box.b - 1 && b.box.b > a.box.t + 1) {
+        expect(between, `controls ${i + 1} and ${i + 2} are ${between}px apart`).toBeGreaterThanOrEqual(16)
+      }
     }
     await ctx.close()
   })

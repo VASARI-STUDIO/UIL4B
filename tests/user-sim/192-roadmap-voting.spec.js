@@ -254,7 +254,11 @@ test.describe('roadmap voting, flag off', () => {
     await needFlag(page, false)
     await go(page, '/tools')
     await expect(page.locator('#whats-next')).toHaveCount(0)
-    await expect(page.locator('.mk-more')).toHaveCount(2)
+    // One sentence now: "In beta". "In the workshop" only renders while a listed tool is Soon, and the unbuilt
+    // tools are hidden (toolTree `hidden: true`), so it must be absent.
+    await expect(page.locator('.mk-more')).toHaveCount(1)
+    await expect(page.locator('.mk-more.spt-beta')).toHaveCount(1)
+    await expect(page.getByText('In the workshop')).toHaveCount(0)
     await expect(page.getByRole('contentinfo').getByRole('link', { name: 'Roadmap', exact: true })).toHaveCount(0)
   })
 })

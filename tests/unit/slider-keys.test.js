@@ -109,3 +109,52 @@ test('a missing or unusable value is treated as the track minimum', () => {
   assert.equal(stepFromKey('ArrowRight', { ...HUE, value: undefined }), -179)
   assert.equal(stepFromKey('ArrowRight', { ...HUE, value: 'not a number' }), -179)
 })
+
+// ── Opt-in extras for the Palette Builder's rich slider rows ──────────────
+// bigStep (Shift+Arrow = 10 steps) and resetTo (Backspace, Delete, 0) are
+// opt-in; a caller that passes neither must behave exactly as before.
+
+test('Shift+Arrow moves ten steps only when bigStep is on', () => {
+  const on = { ...PCT, value: 5, shiftKey: true, bigStep: true }
+  assert.equal(stepFromKey('ArrowRight', on), 15)
+  assert.equal(stepFromKey('ArrowUp', on), 15)
+  assert.equal(stepFromKey('ArrowLeft', on), -5)
+  assert.equal(stepFromKey('ArrowDown', on), -5)
+  // Plain Arrow with bigStep on is still one step.
+  assert.equal(stepFromKey('ArrowRight', { ...PCT, value: 5, bigStep: true }), 6)
+})
+
+test('Shift+Arrow is one step when bigStep is not passed (the default path)', () => {
+  assert.equal(stepFromKey('ArrowRight', { ...PCT, value: 5, shiftKey: true }), 6)
+  assert.equal(stepFromKey('ArrowLeft', { ...PCT, value: 5, shiftKey: true }), 4)
+  // bigStep without Shift is not enough on its own.
+  assert.equal(stepFromKey('ArrowLeft', { ...PCT, value: 5, bigStep: true, shiftKey: false }), 4)
+})
+
+test('Shift+Arrow clamps at the ends and respects fractional steps', () => {
+  assert.equal(stepFromKey('ArrowRight', { ...PCT, value: 95, shiftKey: true, bigStep: true }), 100)
+  assert.equal(stepFromKey('ArrowLeft', { ...PCT, value: -95, shiftKey: true, bigStep: true }), -100)
+  assert.equal(stepFromKey('ArrowRight', { min: 0, max: 3, step: 0.05, value: 1, shiftKey: true, bigStep: true }), 1.5)
+})
+
+test('Backspace, Delete and 0 reset to resetTo, clamped onto the track', () => {
+  for (const key of ['Backspace', 'Delete', '0']) {
+    assert.equal(stepFromKey(key, { ...PCT, value: 37, resetTo: 0 }), 0, key)
+  }
+  assert.equal(stepFromKey('Backspace', { min: 0, max: 3, step: 0.05, value: 2, resetTo: 1 }), 1)
+  assert.equal(stepFromKey('Delete', { ...PCT, value: 37, resetTo: 500 }), 100)
+})
+
+test('the reset keys do nothing without resetTo (the default path)', () => {
+  for (const key of ['Backspace', 'Delete', '0']) {
+    assert.equal(stepFromKey(key, { ...PCT, value: 37 }), null, key)
+    assert.equal(stepFromKey(key, { ...PCT, value: 37, resetTo: null }), null, key)
+  }
+})
+
+test('the default path is unchanged: arrows, pages, Home and End', () => {
+  assert.equal(stepFromKey('ArrowRight', { ...HUE, value: 10 }), 11)
+  assert.equal(stepFromKey('PageUp', { ...HUE, value: 10 }), 46)
+  assert.equal(stepFromKey('Home', { ...HUE, value: 10 }), -180)
+  assert.equal(stepFromKey('End', { ...HUE, value: 10 }), 180)
+})

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { useProject } from '../../contexts/ProjectContext'
 import { useSubscription } from '../../contexts/SubscriptionContext'
 import { stashResumeTarget } from '../../contexts/LoginPromptContext'
@@ -60,7 +60,8 @@ export default function ExportDialog({ onClose, projectId }) {
   const busyRef = useRef(false)
   const onCloseRef = useRef(onClose)
   const renameStop = useRef(null)
-  useEffect(() => { busyRef.current = busy; onCloseRef.current = onClose })
+  // Layout effect: the refs are current at commit, before paint and before any key event can reach requestClose.
+  useLayoutEffect(() => { busyRef.current = busy; onCloseRef.current = onClose })
   // The inline sign-in: askToSignIn() opens the panel and resolves true once signed in, false when it is dismissed.
   // Escape and Cancel close only the panel and put focus back on Export.
   const primaryRef = useRef(null)

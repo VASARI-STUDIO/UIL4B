@@ -310,7 +310,7 @@ export function SoonProof() {
           <b>{LIVE_TOOLS.length}</b>
           <span>open now</span>
         </span>
-        {isAdmin && (
+        {isAdmin && SOON_TOOLS.length > 0 && (
           <span className="prn-sn-fig" data-soon="true">
             <b>{SOON_TOOLS.length}</b>
             <span>still being built <span className="soon-badge">Soon</span></span>

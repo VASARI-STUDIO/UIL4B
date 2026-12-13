@@ -212,7 +212,7 @@ test.describe('Palette Builder recovery and tool continuity', () => {
     await expect(reset).toBeVisible()
 
     // The value beside the slider reads the signed amount (D:1043).
-    await expect(temperature.locator('xpath=..').locator('.tl-slider-v')).toHaveText(/^\+\d+$/)
+    await expect(temperature.locator('xpath=ancestor::*[contains(concat(" ",normalize-space(@class)," ")," tl-slider ")][1]').locator('.tl-slider-v')).toHaveText(/^\+\d+$/)
   })
 
   // The drawn Adjust bar (D:1037-1044) gives each slider its own row with a

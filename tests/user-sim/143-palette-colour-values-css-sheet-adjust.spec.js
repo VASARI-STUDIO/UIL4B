@@ -277,7 +277,7 @@ test.describe('Adjust bar', () => {
     const visibleRanges = () => bar.locator('input[type=range]').evaluateAll((els) => els.filter((e) => e.getClientRects().length).length)
     expect(await visibleRanges(), 'one slider at a time').toBe(1)
     const h0 = (await bar.boundingBox()).height
-    for (const name of ['Saturation', 'Tone', 'Temperature', 'Hue']) {
+    for (const name of ['Saturation', 'Lightness', 'Temperature', 'Hue']) {
       await pills.getByRole('button', { name }).click()
       expect(await visibleRanges(), `${name}: one slider`).toBe(1)
       expect(Math.abs((await bar.boundingBox()).height - h0), `${name}: the bar keeps its height`).toBeLessThanOrEqual(1)
