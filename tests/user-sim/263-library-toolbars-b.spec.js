@@ -270,10 +270,22 @@ test.describe('Icon library pack headings: keyboard and layout', () => {
     const focusedIs = (i) => kid(i).evaluate((el) => el === document.activeElement)
     await kid(second - 1).focus()
     expect(await focusedIs(second - 1), 'POSITIVE CONTROL: the last cell of the first pack took focus').toBe(true)
+    // The heading itself is not a tab stop, but its "See all N" button (shown when the pack has icons beyond the
+    // preview) is: Tab visits that button and then the first cell, and the heading text takes no stop of its own.
+    const seeAll = kid(second).locator('.ig-pack-all')
+    const hasSeeAll = (await seeAll.count()) > 0
     await page.keyboard.press('Tab')
+    if (hasSeeAll) {
+      expect(await seeAll.evaluate((el) => el === document.activeElement), 'Tab lands on the heading\'s See all button').toBe(true)
+      await page.keyboard.press('Tab')
+    }
     expect(await focusedIs(second + 1), 'Tab lands on the first cell after the heading').toBe(true)
     expect(await kid(second + 1).evaluate((el) => el.classList.contains('ic'))).toBe(true)
     await page.keyboard.press('Shift+Tab')
+    if (hasSeeAll) {
+      expect(await seeAll.evaluate((el) => el === document.activeElement), 'Shift+Tab returns through the See all button').toBe(true)
+      await page.keyboard.press('Shift+Tab')
+    }
     expect(await focusedIs(second - 1), 'Shift+Tab returns to the last cell before it').toBe(true)
   })
 
