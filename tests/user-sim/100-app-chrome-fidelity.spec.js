@@ -100,7 +100,7 @@ test.describe('the mega menus', () => {
       }).map((el) => el.className))
       expect(boxes, `${name}: a panel inside the panel`).toEqual([])
       await expect(menu.locator('.mx-note')).toHaveText(expectFoot[name])
-      await expect(menu.locator('.mx-foot [data-pnav-menuitem]').first()).toHaveText(name === 'Learn' ? 'See all guides' : `View all ${name.toLowerCase()} tools`)
+      await expect(menu.locator('.mx-foot [data-pnav-menuitem]').first()).toHaveText(name === 'Learn' ? 'See all guides' : name === 'Create' ? 'View all tools' : `View all ${name.toLowerCase()} tools`)
       await expect(menu.locator('.pnav-tool-desc, .mx-row small:not(.mx-tag)')).toHaveCount(0)
       await page.keyboard.press('Escape')
     }
@@ -116,7 +116,7 @@ test.describe('the phone chrome', () => {
     await expect(page.locator('.pnav-dest-arrow').first()).toBeHidden()
     await expect(page.locator('.pnav-tabs')).toBeVisible()
     await expect(page.locator('.pnav-tab', { hasText: 'Dashboard' })).toHaveAttribute('aria-current', 'page')
-    await page.getByRole('button', { name: 'Open menu' }).click()
+    await page.locator('nav.pnav-tabs').getByRole('button', { name: 'Menu', exact: true }).click()
     await expect(page.locator('.pnav-sheet')).toBeVisible()
     await expect(page.locator('#main')).toHaveAttribute('inert', '')
     await page.goBack()
@@ -126,7 +126,7 @@ test.describe('the phone chrome', () => {
 
   test('signed out, the sheet puts "Create a free account" right after "Log in"', async ({ page }) => {
     await go(page, '/projects')
-    await page.getByRole('button', { name: 'Open menu' }).click()
+    await page.locator('nav.pnav-tabs').getByRole('button', { name: 'Menu', exact: true }).click()
     const sheet = page.locator('.pnav-sheet')
     const order = await sheet.locator('button, a').allInnerTexts()
     const i = order.map((s) => s.trim()).indexOf('Log in')
@@ -213,11 +213,12 @@ test.describe('the account switcher', () => {
     await expect(dialog.locator('input[type="password"]')).toBeVisible()
   })
 
-  test('the phone You tab opens the same switcher', async ({ page }) => {
+  test('the phone Menu tab opens the sheet with the same switcher', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 })
     await withRemembered(page)
     await go(page, '/projects')
-    await page.locator('.pnav-tab', { hasText: 'You' }).click()
+    await expect(page.locator('.pnav-tab', { hasText: 'You' })).toHaveCount(0)
+    await page.locator('nav.pnav-tabs').getByRole('button', { name: 'Menu', exact: true }).click()
     const acct = page.locator('#pnav-sheet-account')
     await expect(acct).toBeVisible()
     await expect(acct.getByRole('button', { name: /Switch to Otto Other/ })).toBeVisible()

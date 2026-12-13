@@ -51,10 +51,10 @@ async function seed(page, { guide = true, seen = true } = {}) {
 /** The Create menu's brand kit button, reached and pressed with the keyboard. */
 async function pressBrandKitByKeyboard(page, width) {
   if (width === 390) {
-    const open = page.getByRole('button', { name: 'Open menu', exact: true })
+    const open = page.locator('nav.pnav-tabs').getByRole('button', { name: 'Menu', exact: true })
     await open.focus()
     await page.keyboard.press('Enter')
-    const create = page.locator('.pnav-acc-trigger').filter({ hasText: 'Create' })
+    const create = page.locator('.pnav-acc-trigger').filter({ hasText: 'Tools' })
     if (await create.getAttribute('aria-expanded') !== 'true') {
       await create.focus()
       await page.keyboard.press('Enter')

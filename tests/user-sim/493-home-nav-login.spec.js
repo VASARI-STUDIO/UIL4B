@@ -92,7 +92,7 @@ test('at 390px the sign-in controls sit in the menu sheet, and sign-up works fro
   const { ctx, page } = await at(browser, 390)
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
   expect(overflow).toBeLessThanOrEqual(0)
-  await page.getByRole('button', { name: 'Open menu' }).click()
+  await page.locator('nav.pnav-tabs').getByRole('button', { name: 'Menu', exact: true }).click()
   const menu = page.locator('.pnav-sheet')
   await expect(login(menu)).toBeVisible()
   await expect(signup(menu)).toBeVisible()
@@ -111,7 +111,7 @@ for (const width of [390, 1440]) {
     const { ctx, page } = await at(browser, width, { who: { plan: 'free' }, url: '/tools' })
     await expect(login(bar(page))).toHaveCount(0)
     if (width < 768) {
-      await page.getByRole('button', { name: 'Open menu' }).click()
+      await page.locator('nav.pnav-tabs').getByRole('button', { name: 'Menu', exact: true }).click()
       const menu = page.locator('.pnav-sheet')
       await expect(menu).toBeVisible()
       await expect(login(menu)).toHaveCount(0)

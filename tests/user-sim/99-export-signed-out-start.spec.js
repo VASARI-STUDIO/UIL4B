@@ -10,7 +10,7 @@ import { PRO_TEMPLATE_LINE } from './export-rows.js'
 const BOARD = '/create/palette?c=1F4B8E,2E7BB8,3FA9A0'
 
 async function openFromHeader(page) {
-  const opener = page.locator('.pnav-export:visible, .pnav-mobile:visible').first()
+  const opener = page.locator('.pnav-export:visible, .pnav-tab--menu:visible').first()
   await expect(opener).toBeVisible({ timeout: 15000 })
   if (await opener.evaluate((el) => el.classList.contains('pnav-export'))) {
     await opener.click()

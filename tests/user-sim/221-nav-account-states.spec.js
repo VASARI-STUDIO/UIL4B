@@ -9,7 +9,7 @@
 //     is still signed in.
 //   · While the account loads for a browser whose last session was signed in, the
 //     header holds an empty avatar-sized slot: no "Log in", no Upgrade, no plan
-//     row until the plan is known, and the You tab waits (aria-disabled, dimmed).
+//     row until the plan is known, and the Menu sheet has no account group yet.
 //   · A browser with no session hint shows the signed-out controls at once, never
 //     asks Firebase until sign-in opens, and nothing in the header moves when auth answers.
 //   · Manage plan (Pro) and Upgrade to Pro (Free) are in the account surfaces,
@@ -80,10 +80,10 @@ const frames = (page) => page.evaluate(
 )
 const inside = (scope) => scope.evaluate((el) => el.contains(document.activeElement))
 
-// The account menu: the You tab's sheet on a phone, the avatar's popover on desktop.
+// The account menu: the Menu tab's sheet on a phone, the avatar's popover on desktop.
 async function openAccount(page, size) {
   if (size.touch) {
-    await page.locator('.pnav-tab', { hasText: 'You' }).click()
+    await page.locator('nav.pnav-tabs').getByRole('button', { name: 'Menu', exact: true }).click()
     const scope = page.locator('#pnav-sheet-account')
     await expect(scope).toBeVisible()
     // The sheet slides in from the right (240ms) and sits off screen until it lands; wait for finite animations only.
@@ -285,7 +285,7 @@ for (const size of SIZES) {
       await watchHeader(page)
       await signIn(page, { returning: false, lateSignIn: true, authDelay: 4000 })
       await go(page, '/discover')
-      const first = size.touch ? page.locator('.pnav-mobile') : page.locator('.pnav-loginpill')
+      const first = page.locator('.pnav-loginpill') // the Log in pill shows on a phone too; the hamburger is gone below 768
       await expect(first).toBeVisible()
       // The test double is the Firebase SDK's stand-in: it exists only once the
       // SDK chunk has loaded. `undefined` is "nothing has been asked yet".
@@ -293,7 +293,7 @@ for (const size of SIZES) {
         answered: window.__UIL4B_TEST_AUTH__?.answered,
         slot: document.querySelectorAll('.pnav-avatar-slot').length,
         busy: document.querySelector('.pnav-actions')?.hasAttribute('aria-busy'),
-        boxes: [...document.querySelectorAll('.pnav-actions, .pnav-actions > *, .pnav-actions > * > *, .pnav-mobile')].map((el) => {
+        boxes: [...document.querySelectorAll('.pnav-actions, .pnav-actions > *, .pnav-actions > * > *, .pnav-tabs, .pnav-tabs > *')].map((el) => {
           const r = el.getBoundingClientRect()
           return `${el.className}|${r.x}|${r.y}|${r.width}|${r.height}`
         }),
@@ -308,7 +308,7 @@ for (const size of SIZES) {
 
       // Asking to sign in is what starts auth. It answers after the 4 s hold.
       if (size.touch) {
-        await page.locator('.pnav-mobile').click()
+        await page.locator('nav.pnav-tabs').getByRole('button', { name: 'Menu', exact: true }).click()
         await page.locator('.pnav-sheet-login').click()
       } else {
         await page.locator('.pnav-loginpill').click()
@@ -342,29 +342,25 @@ for (const size of SIZES) {
     }
   })
 
-  test.describe(`the waiting You tab at ${size.name}`, () => {
-    test('is aria-disabled and dimmed while auth loads, does nothing when pressed, and works once it answers', async ({ browser }) => {
+  test.describe(`the Menu sheet while auth loads at ${size.name}`, () => {
+    test('has no account group while auth loads, and gains it once auth answers; there is no You tab', async ({ browser }) => {
       test.skip(!size.touch, 'the tab bar is the phone layout')
       const { ctx, page } = await open(browser, size, 'a returning member pressing You early')
       await signIn(page, { plan: 'pro', authDelay: 4000 })
       await go(page, '/discover')
-      const you = page.locator('.pnav-tab', { hasText: 'You' })
-      await expect(you).toHaveAttribute('aria-disabled', 'true')
+      await expect(page.locator('.pnav-tab', { hasText: 'You' }), 'there is no You tab: the account lives in the top bar and the Menu sheet').toHaveCount(0)
       expect(await authAnswered(page), 'precondition: auth has not answered').toBe(false)
-      expect(await you.evaluate((el) => getComputedStyle(el).opacity)).toBe('0.55')
-      await you.click({ force: true })
-      await expect(page.locator('.pnav-sheet'), 'pressing the waiting tab opens nothing').toHaveCount(0)
       // The sheet opened by the menu button has no account group yet either.
-      await page.locator('.pnav-mobile').click()
+      await page.locator('nav.pnav-tabs').getByRole('button', { name: 'Menu', exact: true }).click()
       await expect(page.locator('.pnav-sheet')).toBeVisible()
       await expect(page.locator('#pnav-sheet-account')).toHaveCount(0)
       await expect(page.locator('.pnav-sheet-cta')).toHaveCount(0)
       await expect(page.locator('.pnav-sheet').getByRole('button', { name: 'Log in' })).toHaveCount(0)
       await page.locator('.pnav-sheet .mx-close').click() // the sheet covers the menu button now
 
-      await expect.poll(() => authAnswered(page)).toBe(true)
-      await expect(you).not.toHaveAttribute('aria-disabled', 'true')
-      expect(await you.evaluate((el) => getComputedStyle(el).opacity)).toBe('1')
+      await expect(page.locator('.pnav-sheet')).toHaveCount(0)
+      await page.locator('nav.pnav-tabs').getByRole('button', { name: 'Menu', exact: true }).click()
+      await expect(page.locator('#pnav-sheet-account'), 'once auth answers the sheet has its account group').toBeVisible()
       await ctx.close()
     })
   })
@@ -409,7 +405,7 @@ for (const size of SIZES) {
       // carries the offline gate itself. The phone sheet still offers Log in and Create a free account.
       let rows
       if (size.touch) {
-        await page.locator('.pnav-mobile').click({ timeout: 3000 })
+        await page.locator('nav.pnav-tabs').getByRole('button', { name: 'Menu', exact: true }).click({ timeout: 3000 })
         const scope = page.locator('.pnav-sheet')
         await expect(scope).toBeVisible()
         // The sheet slides in (240ms) and sits off screen until it lands; wait for finite animations only.

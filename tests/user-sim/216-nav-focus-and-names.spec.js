@@ -153,10 +153,10 @@ for (const account of [SIGNED_OUT, FREE, PRO]) {
 
     test('Tab and Shift+Tab ring through Close and the sheet, wrapping both ways', async ({ browser }) => {
       const { ctx, page } = await openPage(browser, PHONE, account, '/create/palette')
-      const opener = page.locator('.pnav-mobile')
+      const opener = page.locator('nav.pnav-tabs').getByRole('button', { name: 'Menu', exact: true })
       await opener.tap()
       await expect(page.locator('.pnav-sheet')).toBeVisible()
-      await expect(opener).toHaveAccessibleName('Close menu')
+      await expect(opener).toHaveAttribute('aria-expanded', 'true')
       // The sheet moves focus to its first control on open.
       await expect.poll(() => focusInfo(page)).toEqual({ close: false, inSheet: true })
       await page.evaluate(() => { window.__ringFirst = document.activeElement })
@@ -180,7 +180,7 @@ for (const account of [SIGNED_OUT, FREE, PRO]) {
 
     test('Enter on Close closes the sheet and focus stays on the menu button', async ({ browser }) => {
       const { ctx, page } = await openPage(browser, PHONE, account, '/create/palette')
-      const opener = page.locator('.pnav-mobile')
+      const opener = page.locator('nav.pnav-tabs').getByRole('button', { name: 'Menu', exact: true })
       await opener.tap()
       await expect(page.locator('.pnav-sheet')).toBeVisible()
       await page.keyboard.press('Shift+Tab')
@@ -188,14 +188,14 @@ for (const account of [SIGNED_OUT, FREE, PRO]) {
       await page.keyboard.press('Enter')
       await expect(page.locator('.pnav-sheet')).toHaveCount(0)
       await expect(opener).toBeFocused()
-      await expect(opener).toHaveAccessibleName('Open menu')
+      await expect(opener).toHaveAttribute('aria-expanded', 'false')
       await ctx.close()
     })
 
     test('#main is inert while the sheet is open and the header is not', async ({ browser }) => {
       const { ctx, page } = await openPage(browser, PHONE, account, '/create/palette')
       expect(await page.evaluate(() => document.querySelector('#main').inert), 'precondition: #main is live before').toBe(false)
-      await page.locator('.pnav-mobile').tap()
+      await page.locator('nav.pnav-tabs').getByRole('button', { name: 'Menu', exact: true }).tap()
       await expect(page.locator('.pnav-sheet')).toBeVisible()
       expect(await page.evaluate(() => document.querySelector('#main').inert)).toBe(true)
       expect(await page.evaluate(() => document.querySelector('.pnav').closest('[inert]'))).toBeNull()
@@ -259,14 +259,15 @@ const TAB_ROUTES = [
   { url: '/projects', current: 'Dashboard' },
   { url: '/create/palette', current: 'Tools' },
   { url: '/discover', current: 'Discover' },
-  { url: '/settings', current: 'You' },
+  { url: '/settings', current: null },
 ]
 for (const account of [FREE, PRO]) {
   for (const { url, current } of TAB_ROUTES) {
-    test(`on ${url} only the ${current} tab is current, ${account.name}`, async ({ browser }) => {
+    test(`on ${url} ${current ? `only the ${current} tab is current` : 'no tab is current'}, ${account.name}`, async ({ browser }) => {
       const { ctx, page } = await openPage(browser, PHONE, account, url)
       await expect(page.locator('.pnav-tabs')).toBeVisible()
-      await expect(page.locator('.pnav-tab[aria-current="page"]')).toHaveCount(1)
+      await expect(page.locator('.pnav-tab[aria-current="page"]')).toHaveCount(current ? 1 : 0)
+      if (!current) { await expect(page.locator('.pnav-tab.is-current')).toHaveCount(0); await ctx.close(); return }
       await expect(page.locator('.pnav-tab[aria-current="page"]')).toHaveText(current)
       await expect(page.locator('.pnav-tab.is-current')).toHaveText(current)
       await ctx.close()

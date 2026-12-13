@@ -80,7 +80,7 @@ test.describe('public UI quality release', () => {
     await page.setViewportSize({ width: 390, height: 844 })
     await go(page, '/discover')
 
-    const menuButton = page.locator('.pnav-mobile')
+    const menuButton = page.locator('nav.pnav-tabs').getByRole('button', { name: 'Menu', exact: true }) // the phone bar's Menu replaced the header hamburger
     await menuButton.click()
     await expect(page.getByRole('dialog', { name: /Tools|Discover|Learn/ })).toBeVisible()
     await page.keyboard.press('Escape')
@@ -225,7 +225,7 @@ test.describe('public UI quality release', () => {
     await page.setViewportSize({ width: 320, height: 720 })
     await go(page, '/create/aspect-ratio')
     await expect(page.locator('.app-footer')).toHaveCount(0)
-    await page.getByRole('button', { name: 'Open menu' }).click()
+    await page.locator('nav.pnav-tabs').getByRole('button', { name: 'Menu', exact: true }).click()
     const sheet = page.locator('.pnav-sheet')
     await expect(sheet.locator('a[href="/plans"]').first()).toBeVisible()
     await expect(sheet.locator('a[href="/create/font-gallery"]')).toHaveCount(1)

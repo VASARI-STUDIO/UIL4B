@@ -246,7 +246,7 @@ test.describe('app header touch actions', () => {
       await signIn(page, { plan: 'free', projects: 1 })
       await go(page, '/create/palette')
       const targets = await page.locator('.pnav-inner').evaluate((el) => {
-        const selectors = ['.pnav-export', '.pnav-find', '.pnav-avatar-btn', '.pnav-mobile', '.pnav-logo']
+        const selectors = ['.pnav-export', '.pnav-find', '.pnav-avatar-btn', '.pnav-logo']
         return selectors.map((selector) => {
           const button = el.querySelector(selector)
           const rect = button.getBoundingClientRect()
@@ -272,6 +272,11 @@ test.describe('app header touch actions', () => {
         expect(Math.max(target.height, target.hitHeight || 0), target.selector).toBeGreaterThanOrEqual(44)
         expect(target.receivesTouch, target.selector).toBe(true)
       }
+      // The hamburger is gone below 768; the bar's Menu tab is the way in and is a full-height tab.
+      await expect(page.locator('.pnav-mobile')).toBeHidden()
+      const menuTab = await page.locator('nav.pnav-tabs .pnav-tab--menu').boundingBox()
+      expect(menuTab.height).toBeGreaterThanOrEqual(44)
+      expect(menuTab.width).toBeGreaterThanOrEqual(44)
       const overflow = await page.locator('.pnav-inner').evaluate((el) => el.scrollWidth - el.clientWidth)
       expect(overflow).toBeLessThanOrEqual(0)
     })
@@ -283,7 +288,7 @@ test.describe('app header touch actions', () => {
       await signIn(page, { plan: 'free', projects: 1 })
       await go(page, '/create/palette')
       await expect(page.locator('.pnav-actions .pnav-theme, .pnav-actions .pnav-upgrade')).toHaveCount(0)
-      await page.getByRole('button', { name: 'Open menu' }).click()
+      await page.locator('nav.pnav-tabs').getByRole('button', { name: 'Menu', exact: true }).click()
       await expect(page.locator('.pnav-sheet-theme .theme-seg')).toBeVisible()
     })
   }

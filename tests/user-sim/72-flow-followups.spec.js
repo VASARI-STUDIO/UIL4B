@@ -142,7 +142,7 @@ test.describe('1 — Export is in the header at every width and the phone sheet 
     watch(page, 'a phone visitor on /plans')
     await signIn(page, { plan: 'free', projects: 1 })
     await go(page, '/plans')
-    await page.getByRole('button', { name: 'Open menu' }).click()
+    await page.locator('nav.pnav-tabs').getByRole('button', { name: 'Menu', exact: true }).click()
     const sheet = page.getByRole('dialog', { name: 'Menu' })
     await expect(sheet).toBeVisible()
     await expect(sheet.getByRole('button', { name: 'Export', exact: true })).toHaveCount(0)

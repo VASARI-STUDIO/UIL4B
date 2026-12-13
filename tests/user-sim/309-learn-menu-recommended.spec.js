@@ -171,7 +171,7 @@ test.describe('Learn suggested guide', () => {
   test('the phone sheet\'s Learn panel lists the guides and carries no suggestion, 390', async ({ browser }) => {
     // The phone recommendation was dropped with the Index and stage menu (SPEC.md:94).
     const { ctx, page } = await openPage(browser, PHONE, 'light', '/projects', ['palette'])
-    await page.locator('.pnav-mobile').tap()
+    await page.locator('nav.pnav-tabs').getByRole('button', { name: 'Menu', exact: true }).tap()
     await expect(page.locator('.pnav-sheet')).toBeVisible()
     await page.locator('.pnav-acc-trigger', { hasText: 'Learn' }).tap()
     await expect(page.locator('.pnav-sheet a.mx-sh-row[href="/learn/brand-colour"]')).toBeVisible()

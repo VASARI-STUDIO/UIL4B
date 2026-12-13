@@ -97,11 +97,11 @@ test('community submission entry points explain sign-in before showing a form', 
 test('closing the dialog restores focus even when its opener was in a menu that closed', async ({ page }) => {
   watch(page, PERSONA)
   // The signed-out Log in pill opens the dialog directly on a wide screen, so its opener never goes away.
-  // The phone's "Open menu" sheet is the one opener that closes as the dialog opens.
+  // The phone bar's Menu sheet is the one opener that closes as the dialog opens.
   await page.setViewportSize({ width: 390, height: 844 })
   await go(page, '/learn/help')
 
-  await page.getByRole('button', { name: 'Open menu' }).click()
+  await page.locator('nav.pnav-tabs').getByRole('button', { name: 'Menu', exact: true }).click()
   const menuLogin = page.locator('.pnav-sheet').getByRole('button', { name: 'Log in', exact: true })
   await menuLogin.click()
 

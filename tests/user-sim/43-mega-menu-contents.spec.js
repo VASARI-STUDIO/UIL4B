@@ -721,8 +721,8 @@ test.describe('layout: the phone sheet is three segments over one list of 52px r
 
   async function openSheet(page) {
     await go(page, '/create/palette')
-    await hydrated(page, '.pnav-mobile')
-    await page.getByRole('button', { name: 'Open menu', exact: true }).click()
+    await hydrated(page, '.pnav-tabs .pnav-tab--menu')
+    await page.locator('nav.pnav-tabs').getByRole('button', { name: 'Menu', exact: true }).click()
     await expect(page.locator('.pnav-sheet .pnav-acc-trigger')).toHaveCount(3)
   }
   const segs = (page) => page.locator('.pnav-sheet .pnav-acc-trigger')

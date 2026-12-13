@@ -52,7 +52,7 @@ for (const [route, width] of SALES) {
     // The phone menu carries no call to action: "Open the toolkit" lives in the page itself.
     if (width < 768) {
       await go(page, route)
-      await page.getByRole('button', { name: 'Open menu' }).click()
+      await page.locator('nav.pnav-tabs').getByRole('button', { name: 'Menu', exact: true }).click()
       const menu = page.getByRole('dialog', { name: 'Menu' })
       await expect(menu).toBeVisible()
       expect(await freeLinks(page, '.spnav-menu'), `the ${route} menu carries a free call to action`).toEqual([])

@@ -242,10 +242,11 @@ test.describe('settings on a phone: history and focus', () => {
     await page.locator('form.auth-form button[type="submit"]').click()
     await expect(page.locator('#ui-login-title')).toBeHidden()
     // POSITIVE CONTROL: the sign-in did go through, so a URL that held was not a sign-in that failed. The logo now
-    // leaves Settings for the sales page, whose phone menu offers Log in and Start free only to a signed-out visitor.
-    await page.locator('.spnav-burger').click()
-    await expect(page.locator('.spnav-menu')).toBeVisible()
-    await expect(page.locator('.spnav-mi-login'), 'signed in: the menu no longer offers Log in').toHaveCount(0)
+    // leaves Settings for the front door; its phone Menu sheet offers Log in only to a signed-out visitor.
+    await page.locator('nav.pnav-tabs').getByRole('button', { name: 'Menu', exact: true }).click()
+    await expect(page.locator('.pnav-sheet')).toBeVisible()
+    await expect(page.locator('#pnav-sheet-account'), 'signed in: the sheet has the account group').toBeVisible()
+    await expect(page.locator('.pnav-sheet-login'), 'signed in: the menu no longer offers Log in').toHaveCount(0)
     // The action's own follow-up (two frames) has run by now.
     await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(done)))))
     await expect(page, 'the toast sign-in pulled the person back to /settings').not.toHaveURL(SETTINGS)

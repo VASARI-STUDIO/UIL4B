@@ -165,7 +165,7 @@ test.describe('header · Dashboard is one target and one label', () => {
     test('the Dashboard tab lands on /projects and the sheet has no Dashboard, Export or Back to the site row', async ({ page }) => {
       await go(page, '/discover/palettes')
       await expect(page.locator('.pnav-tab', { hasText: 'Dashboard' })).toHaveAttribute('href', '/projects')
-      await page.getByRole('button', { name: 'Open menu' }).click()
+      await page.locator('nav.pnav-tabs').getByRole('button', { name: 'Menu', exact: true }).click()
       const sheet = page.locator('.pnav-sheet')
       await expect(sheet).toBeVisible()
       await expect(sheet.getByRole('link', { name: 'Dashboard' })).toHaveCount(0)

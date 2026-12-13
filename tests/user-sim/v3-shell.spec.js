@@ -270,7 +270,7 @@ for (const theme of ['light', 'dark']) {
 test.describe('phone at 390 (touch)', () => {
   test('header: wordmark, search, export, avatar and menu are 44px targets that fit the width', async ({ browser }) => {
     const { ctx, page } = await open(browser, PHONE, { touch: true })
-    for (const sel of ['.pnav-search-field', '.pnav-export', '.pnav-avatar-btn', '.pnav-mobile']) {
+    for (const sel of ['.pnav-search-field', '.pnav-export', '.pnav-avatar-btn', '.pnav-tab--menu']) {
       const b = await box(page.locator(sel).first())
       expect(b.w, sel).toBeGreaterThanOrEqual(43.5)
       expect(b.h, sel).toBeGreaterThanOrEqual(43.5)
@@ -295,12 +295,12 @@ test.describe('phone at 390 (touch)', () => {
     await ctx.close()
   })
 
-  test('menu sheet: the Create tab opens it, a row routes, and Close menu closes it', async ({ browser }) => {
+  test('menu sheet: the Menu tab opens it, a row routes, and Close menu closes it', async ({ browser }) => {
     const { ctx, page } = await open(browser, PHONE, { touch: true, url: '/projects' })
-    await page.locator('.pnav-tab', { hasText: 'Create' }).tap()
+    await page.locator('nav.pnav-tabs .pnav-tab--menu').tap()
     const sheet = page.locator('.pnav-sheet')
     await expect(sheet).toBeVisible()
-    await expect(page.locator('.pnav-mobile')).toHaveAccessibleName('Close menu')
+    await expect(page.locator('nav.pnav-tabs .pnav-tab--menu')).toHaveAttribute('aria-expanded', 'true')
     // The sheet's own Close menu button: the scrim now sits above the header toggle (nav z-index 50, scrim 69).
     await sheet.getByRole('button', { name: 'Close menu' }).tap()
     await expect(sheet).toBeHidden()
@@ -365,7 +365,7 @@ test.describe('phone at 390 (touch)', () => {
       expect(await page.evaluate(() => document.documentElement.scrollWidth), `page width at ${w}`).toBeLessThanOrEqual(w)
       const right = await page.evaluate(() => Math.max(...[...document.querySelectorAll('.pnav-inner > *')].map((e) => e.getBoundingClientRect().right)))
       expect(right, 'the header stays inside the width').toBeLessThanOrEqual(w + 0.5)
-      for (const sel of ['.pnav-search-field', '.pnav-export', '.pnav-avatar-btn', '.pnav-mobile']) {
+      for (const sel of ['.pnav-search-field', '.pnav-export', '.pnav-avatar-btn', '.pnav-tab--menu']) {
         const b = await box(page.locator(sel).first())
         expect(b.w, `${sel} width at ${w}`).toBeGreaterThanOrEqual(43.5)
         expect(b.h, `${sel} height at ${w}`).toBeGreaterThanOrEqual(43.5)

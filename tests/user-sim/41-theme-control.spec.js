@@ -219,7 +219,7 @@ await ready(page)
       'an account popover is open at 390 — this test is no longer measuring the phone case').toBeFalsy()
     expect(await visibleSegments(page), 'a theme control was on screen before the sheet was opened').toBe(0)
 
-    await page.click('[aria-label="Open menu"]')
+    await page.locator('nav.pnav-tabs .pnav-tab--menu').click()
     await expect(page.locator(`.pnav-sheet-theme ${SEG}`)).toBeVisible()
     await page.locator(`.pnav-sheet-theme ${btn('dark')}`).click()
     await expect.poll(() => themeOf(page), { message: 'the sheet control did not switch the theme' }).toBe('dark')

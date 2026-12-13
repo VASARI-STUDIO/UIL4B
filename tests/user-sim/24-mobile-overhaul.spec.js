@@ -467,7 +467,7 @@ async function openLoginDialog(browser, width, height) {
   if (await pill.isVisible()) {
     await pill.click()
   } else {
-    await t.page.getByRole('button', { name: 'Open menu' }).click()
+    await t.page.locator('nav.pnav-tabs').getByRole('button', { name: 'Menu', exact: true }).click()
     await t.page.locator('.pnav-sheet').getByRole('button', { name: 'Log in', exact: true }).click()
   }
   await t.page.locator('.ui-modal').first().waitFor({ state: 'visible', timeout: 15000 })
