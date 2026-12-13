@@ -462,3 +462,10 @@ html[data-reduced-motion="true"] .iel-page .ig-gate-sample-grid{filter:blur(3px)
 .iel-page.lib-surface .lbry-filterpop-panel{border:0;border-radius:var(--radius-menu);background:var(--menu-bg);box-shadow:var(--menu-ring),var(--menu-shadow)}
 .iel-sheet .lbry-sheet{border-top:0;border-radius:var(--radius-sheet) var(--radius-sheet) 0 0;background:var(--menu-bg);box-shadow:var(--menu-ring),var(--menu-shadow)}
 .iel-sheet .lbry-sheet-title,.iel-sheet .lbry-sheet-done{font-weight:500}
+
+/* E1: at 320 the search shares a row with the filter and skin-tone buttons and the field is 130px, so the placeholder
+   read "Search em". The search takes its own row; the two buttons sit under it. */
+@media(max-width:359px){
+  .iel-page.iel-page .emoji-toolbar .lbry-toolbar-row{flex-wrap:wrap}
+  .iel-page.iel-page .emoji-toolbar .lbry-toolbar-row>.lbry-search{flex:1 1 100%;max-width:none}
+}
