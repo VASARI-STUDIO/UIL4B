@@ -6,7 +6,8 @@ import {
 } from '../../data/toolTree.js'
 import { AI_LIMITS, FREE_SAVE_LIMITS } from '../../config/plans.js'
 import { COLOUR_SYSTEMS } from '../../config/colourSystems.js'
-import { freeFormats, proOnlyFormats, unbuiltFormats } from '../../config/exportFormats.js'
+import { EXPORT_THEMES, freeFormats, proOnlyFormats, unbuiltFormats } from '../../config/exportFormats.js'
+import { freeEditionKitNames } from '../../config/exportThemePicker.js'
 import {
   cheapestPerMonth,
   purchasablePlans,
@@ -312,6 +313,15 @@ export const PROOF = [
  * than a second wording of it — a visitor who reads both pages has to meet one
  * product, not two.
  */
+// The export answer, from the kit registry: the free kit, the Pro kits, and the one-per-tool rule for single files.
+const exportFaqAnswer = () => {
+  const kits = EXPORT_THEMES.filter((t) => !t.hidden).map((t) => t.name)
+  const free = freeEditionKitNames()
+  const pro = joinAnd(kits.filter((n) => n !== free))
+  const soon = EXPORTS.unbuilt.length ? ` ${EXPORTS.unbuilt.length === 1 ? `One more format (${EXPORTS.unbuiltNames}) is` : `${EXPORTS.unbuilt.length} more formats (${EXPORTS.unbuiltNames}) are`} listed in the export panel as Soon: not built, so nobody has it and Pro does not sell it.` : ''
+  return `${free ? `${free} is the free brand guidelines kit. ${pro} ${kits.length - 1 === 1 ? 'is' : 'are'} Pro. ` : `${joinAnd(kits)} ${kits.length === 1 ? 'is' : 'are'} Pro. `}Each tool also gives Free one image format or code snippet; every other format is Pro.${soon}`
+}
+
 export const FAQS = [
   {
     q: 'What counts as one generation?',
@@ -327,6 +337,6 @@ export const FAQS = [
   },
   {
     q: 'Which export formats can I actually get?',
-    a: `${EXPORTS.free.length} on Free — ${EXPORTS.freeNames} — each carrying a small “Made with UI L4B” line in the footer. Pro removes that line and adds ${EXPORTS.proNames}. ${EXPORTS.unbuilt.length === 1 ? `One more format (${EXPORTS.unbuiltNames}) is` : `${EXPORTS.unbuilt.length} more formats (${EXPORTS.unbuiltNames}) are`} listed in the export panel as Soon: not built, so nobody has it and Pro does not sell it.`,
+    a: exportFaqAnswer(),
   },
 ]
