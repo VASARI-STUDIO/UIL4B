@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Link, useNavigationType, useSearchParams } from 'react-router-dom'
+import { Link, useLocation, useNavigationType, useSearchParams } from 'react-router-dom'
 import { TOOL_COUNT, numberWord } from '../spectrum/spectrumFacts'
 import { toolGroups } from '../../data/toolGroups'
 import { TOOL_VOTES_ON } from '../../data/toolVotes'
@@ -52,6 +52,8 @@ function readReturn(search) {
 export default function ToolsMap() {
   const [params, setParams] = useSearchParams()
   const navType = useNavigationType()
+  // Back arrives by POP (browser Back) or by a tool's own Back control (a PUSH that says so).
+  const viaBack = navType === 'POP' || Boolean(useLocation().state?.navBack)
   const rawCategory = params.get('category') || ''
   const category = CATEGORY_IDS.has(rawCategory) ? rawCategory : ''
   const q = (params.get('q') || '').slice(0, 80)
@@ -86,7 +88,7 @@ export default function ToolsMap() {
   // visitor scrolls, presses a key or touches the page.
   const restored = useRef(false)
   useEffect(() => {
-    if (restored.current || navType !== 'POP') return undefined
+    if (restored.current || !viaBack) return undefined
     const id = readReturn(window.location.search)
     if (!id) return undefined
     restored.current = true
@@ -109,7 +111,7 @@ export default function ToolsMap() {
     events.forEach((e) => window.addEventListener(e, stop, { passive: true, once: true }))
     raf = requestAnimationFrame(tick)
     return () => { stop(); events.forEach((e) => window.removeEventListener(e, stop)); restored.current = false }
-  }, [navType])
+  }, [viaBack])
 
   const onOpen = (id) => {
     try { sessionStorage.setItem(RETURN_KEY, JSON.stringify({ search: window.location.search, id })) } catch { /* private mode */ }

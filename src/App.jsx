@@ -356,7 +356,7 @@ function AppInner({ toast }) {
     // Back or forward returns to the position the page was left at; a Back
     // control passes the position it recorded. /tools restores its own row.
     const wanted = isHistoryNavigation ? savedScroll(location.key) : (Number(location.state?.navRestore) || 0)
-    const pageRestores = isHistoryNavigation && location.pathname === '/tools' && toolsMapRestores(location.search)
+    const pageRestores = (isHistoryNavigation || location.state?.navBack) && location.pathname === '/tools' && toolsMapRestores(location.search)
     const restore = wanted > 0 && !location.hash && !pageRestores
     if (!restore && !pageRestores) {
       document.querySelector('.main')?.scrollTo({ top: 0, left: 0, behavior: 'instant' })

@@ -50,7 +50,7 @@ for (const width of [390, 768, 1440]) {
 
     // KNOWN PRODUCT GAP (expected to fail): ToolsMap focuses the opened row only on a history POP, and the
     // Back control is a Link (PUSH). Remove test.fail() when ToolsMap restores focus for the Back control too.
-    test.fail('the Back control puts focus on the row that was opened', async ({ page }) => {
+    test('the Back control puts focus on the row that was opened', async ({ page }) => {
       await go(page, `/tools/?q=${Q}`)
       const row = page.locator(ROWS).first()
       const id = await row.getAttribute('data-tool-row')
@@ -62,7 +62,7 @@ for (const width of [390, 768, 1440]) {
     })
 
     // KNOWN PRODUCT GAP (expected to fail): in the palette tool's overflow menu, Back is a fixed navigate('/tools').
-    test.fail('palette: the overflow-menu Back returns to the origin', async ({ page }) => {
+    test('palette: the overflow-menu Back returns to the origin', async ({ page }) => {
       test.skip(width >= 1440, 'the Back control is on the bar at 1440')
       await go(page, '/tools/?q=pal')
       await page.locator('[data-tool-row="palette"]').click()
