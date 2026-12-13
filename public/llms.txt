@@ -44,9 +44,9 @@
 - [Design Community: Share and Find Ideas](https://uil4b.com/community): Share your designs with the UI L4B community and browse community inspiration for colour, type and interface work.
 
 ## Plans
-- Free: 5 AI generations a day and 40 a month; UI kit export, and style guide export in HTML, Markdown, PNG, JPEG, CSS tokens, JSON tokens, Tailwind theme, Contrast pairs CSV and Contrast pairs JSON, with a "Made with UI L4B" footer line.
-- Pro, from $4 USD a month: 30 AI generations a day and 300 a month; adds Design system book (PDF), Brand guidelines (presentation), Framework colours (Tailwind v3, SCSS, Tokens Studio), Native colours (Swift, Android XML, Compose), Semantic sheet (PNG, A4) and App-ready bundle; removes the footer line. Same AI model as Free.
-- Not built, on any plan, and not for sale: Asset bundle.
+- Free: 5 AI generations a day and 40 a month; style guide export in , with a "Made with UI L4B" footer line.
+- Pro, from $4 USD a month: 30 AI generations a day and 300 a month; adds Brand guidelines (presentation); removes the footer line. Same AI model as Free.
+- Not built, on any plan, and not for sale: .
 
 ## More
 - [Pricing & Plans](https://uil4b.com/plans): Honest pricing for UI L4B. The toolkit is free forever: palettes, type scales and exports. Pro adds AI capacity and watermark-free export.

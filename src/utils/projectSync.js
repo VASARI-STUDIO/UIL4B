@@ -5,7 +5,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 // THE DOCUMENT SHAPES
 // ═══════════════════════════════════════════════════════════════════════════
-// v2, the live shape (PER_PROJECT_SYNC_ENABLED):
+// v2, the live shape:
 //
 //     users/{uid}/projects/{projectId} = { project, updatedAt, deletedAt,
 //                                          _updatedAt }
@@ -27,9 +27,8 @@
 //
 //   An account with a v1 `list` is moved across by migrateToPerProject() on its
 //   next pull. The `list` is left in place as a frozen copy of what the account
-//   held before migrating. When the v1 path is used (perProject: false),
-//   writeRemoteProjects() measures the payload against DOC_BYTE_BUDGET and
-//   refuses an oversized one instead of sending it.
+//   held before migrating. The live writer stores
+//   each project separately and checks each against DOC_BYTE_BUDGET.
 //
 // ═══════════════════════════════════════════════════════════════════════════
 // THE MERGE RULE
@@ -62,13 +61,6 @@ export const SYNC_DOC = 'projects'
 
 /** The v2 collection: users/{uid}/projects/{projectId}. */
 export const PROJECTS_COLLECTION = 'projects'
-
-/**
- * Which shape the live path reads and writes. It must agree with firestore.rules:
- * true only while `users/{uid}/projects/{id}` has its owner-only rule, because a
- * client writing to a collection with no rule is refused on every push.
- */
-export const PER_PROJECT_SYNC_ENABLED = true
 
 /** Tombstones older than this are pruned; a device offline longer re-adds. */
 export const TOMBSTONE_TTL_MS = 180 * 24 * 60 * 60 * 1000
@@ -363,18 +355,12 @@ function projectsCollection(fs, uid) {
  * @returns {{ list, tombstones, version, found, stored?, needsMigration? }}
  */
 export async function readRemoteProjects(fs, uid, opts = {}) {
-  const perProject = opts.perProject ?? PER_PROJECT_SYNC_ENABLED
-
   const step = opts.step || ((promise) => promise)
   const snap = await step(fs.getDoc(legacyRef(fs, uid)))
   const head = snap.exists() ? snap.data() || {} : null
   const legacyList = head && Array.isArray(head.list) ? head.list : []
   const legacyTombstones = normaliseTombstones(head?.deleted)
   const version = Number(head?.v) || SYNC_SCHEMA_VERSION_SINGLE
-
-  if (!perProject) {
-    return { list: legacyList, tombstones: legacyTombstones, version, found: !!head }
-  }
 
   const docs = await step(fs.getDocs(projectsCollection(fs, uid)))
   const perList = []
@@ -442,33 +428,11 @@ export async function pullRemoteProjects(fs, uid, opts = {}) {
  *             error?: Error }}
  */
 export async function writeRemoteProjects(fs, uid, opts = {}) {
-  const perProject = opts.perProject ?? PER_PROJECT_SYNC_ENABLED
   const now = opts.now ?? Date.now()
   // A JSON round-trip strips `undefined`, which Firestore rejects outright —
   // that rejection used to land in an empty catch and stop sync forever.
   const list = JSON.parse(JSON.stringify(Array.isArray(opts.list) ? opts.list : []))
   const tombstones = pruneTombstones(opts.tombstones, now)
-
-  if (!perProject) {
-    const payload = {
-      list,
-      deleted: tombstones,
-      _updatedAt: now,
-      v: SYNC_SCHEMA_VERSION_SINGLE,
-    }
-    const bytes = payloadBytes(payload)
-    if (bytes > DOC_BYTE_BUDGET) {
-      // THE CEILING, CAUGHT BEFORE IT IS HIT. Firestore would reject this with
-      // invalid-argument; the old code sent it anyway and swallowed the answer.
-      return { ok: false, reason: 'too-large', bytes }
-    }
-    try {
-      await fs.setDoc(legacyRef(fs, uid), payload, { merge: true })
-      return { ok: true, bytes, written: 1 }
-    } catch (error) {
-      return { ok: false, reason: classifyError(error), error }
-    }
-  }
 
   // v2 — one document per project, plus a small index.
   //

@@ -102,11 +102,10 @@ test('the applier reaches every file the changes are meant to change', () => {
   // successes and the owner still cannot make the change.
   assert.ok(TARGET_FILES.includes('firestore.rules'))
   assert.ok(TARGET_FILES.includes('api/verify-admin.js'))
-  assert.ok(TARGET_FILES.includes('src/utils/projectSync.js'))
   assert.ok(TARGET_FILES.includes('storage.rules'))
   assert.ok(TARGET_FILES.includes('src/utils/communityLimits.js'))
   assert.ok(TARGET_FILES.includes('src/data/toolVotes.js'))
-  assert.equal(TARGET_FILES.length, 6,'the applier has grown a target nobody reviewed')
+  assert.equal(TARGET_FILES.length, 5,'the applier has grown a target nobody reviewed')
 })
 
 test('nothing in the registry still claims a piece of this is uncovered', () => {
@@ -172,12 +171,9 @@ test('each patch actually grants its rule — applying cleanly is not enough', a
   assert.equal(plan.failed, false, plan.steps.find((s) => s.error)?.error?.message)
   const rules = lf(plan.after.get('firestore.rules'))
   const route = lf(plan.after.get('api/verify-admin.js'))
-  const sync = lf(plan.after.get('src/utils/projectSync.js'))
 
-  // 1 · per-project sync — the rule AND the flag, which are one change.
+  // 1: per-project sync, the rule the live client requires.
   assert.match(rules, RULE_MATCHER, 'per-project sync: the rule is missing from the result')
-  assert.ok(sync.includes('export const PER_PROJECT_SYNC_ENABLED = true'),
-    'per-project sync: the rule lands and the client stays switched off, which ships nothing')
 
   // 2 · moderator role — the claim is honoured on all three review collections,
   //     and NOT on the two the review deliberately left alone.

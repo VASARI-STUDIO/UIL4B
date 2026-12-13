@@ -17,13 +17,13 @@ import {
 const app = fs.readFileSync(path.join(process.cwd(), 'src/App.jsx'), 'utf8')
 const PROMPT = /prompt/i
 
-// Every string a plan surface prints, from both theme states.
+// Every string a plan surface prints, including the phone order.
 const planStrings = () => {
-  const out = [...FREE_POINTS, ...PRO_POINTS, ...FREE_LINES, PLANS_LEAD, plansLead(true), plansLead(false)]
-  for (const value of [PRO_VALUE, proValue(true), proValue(false)]) {
+  const out = [...FREE_POINTS, ...PRO_POINTS, ...FREE_LINES, PLANS_LEAD, plansLead()]
+  for (const value of [PRO_VALUE, proValue()]) {
     for (const group of value) for (const row of group.rows) out.push(row.label, row.free ?? '', row.pro ?? '')
   }
-  for (const rows of [PRO_ROWS, PRO_ROWS_PHONE, proRows(true), proRows(false), proRows(true, { phone: true })]) {
+  for (const rows of [PRO_ROWS, PRO_ROWS_PHONE, proRows(), proRows({ phone: true })]) {
     for (const row of rows) out.push(row.id, row.title, row.sub, row.phoneSub)
   }
   return out

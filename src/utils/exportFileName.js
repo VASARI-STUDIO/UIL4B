@@ -52,20 +52,9 @@ export function fileName(project, artefact, ext) {
 // and the name is the one the browser offers, so it is listed for the manifest and
 // used only if the window is blocked and the HTML is saved instead.
 const FORMAT_FILES = Object.freeze({
-  book: Object.freeze(['book', 'pdf']),
-  'book-png': Object.freeze(['book-pages', 'zip']),
-  'book-html': Object.freeze(['book', 'html']),
   guidelines: Object.freeze(['brand-guidelines', 'pdf']),
   'guidelines-html': Object.freeze(['brand-guidelines', 'html']),
   'guidelines-png': Object.freeze(['brand-guidelines-png', 'zip']),
-  html: Object.freeze(['style-guide', 'html']),
-  png: Object.freeze(['style-guide', 'png']),
-  jpeg: Object.freeze(['style-guide', 'jpg']),
-  md: Object.freeze(['style-guide', 'md']),
-  'style-guide': Object.freeze(['style-guide', 'pdf']),
-  'style-guide-html': Object.freeze(['style-guide', 'zip']),
-  'style-guide-md': Object.freeze(['style-guide', 'md']),
-  kit: Object.freeze(['ui-kit', 'html']),
   css: Object.freeze(['tokens', 'css']),
   json: Object.freeze(['tokens', 'json']),
   tailwind: Object.freeze(['tailwind', 'css']),
@@ -77,9 +66,6 @@ const FORMAT_FILES = Object.freeze({
   'android-compose': Object.freeze(['Color', 'kt']),
   contrast: Object.freeze(['contrast-pairs', 'csv']),
   'contrast-json': Object.freeze(['contrast-pairs', 'json']),
-  'semantic-sheet': Object.freeze(['semantic-sheet', 'png']),
-  'semantic-sheet-pdf': Object.freeze(['semantic-sheet', 'pdf']),
-  'app-bundle': Object.freeze(['app-ready', 'zip']),
 })
 
 /** True for an export format id this module can name. */

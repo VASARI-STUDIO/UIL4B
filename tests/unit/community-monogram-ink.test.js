@@ -17,8 +17,6 @@
 // opinion, and 48 is what keeps it honest.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import fs from 'node:fs'
-import path from 'node:path'
 
 import { contrastRatio, inkOnGradient, mixHex } from '../../src/utils/colors.js'
 import { COMMUNITY_DESIGNS } from '../../src/data/communityDesigns.js'
@@ -28,8 +26,6 @@ import { stripJs as stripComments } from '../helpers/strip-comments.js'
 // 2026-09-13; a test that keeps reading one file after a lift like that does
 // not go red, it goes VACUOUS. See tests/unit/appStylesheets.js.
 import { ALL_CSS } from './appStylesheets.js'
-
-const read = (rel) => fs.readFileSync(path.join(process.cwd(), rel), 'utf8')
 
 // 30px/700 is large text under WCAG 1.4.3 (18.66px bold and up), so 3:1.
 const FLOOR = 3
@@ -180,14 +176,6 @@ test('a straddling gradient is NOT solved by ink, and no shipped pair is near on
 // A guarantee that no component calls is worth nothing, and this is exactly the
 // shape of failure the repo has hit before: correct arithmetic, orphaned.
 
-test('CommunityCard chooses the ink per item and hands it to the stylesheet', () => {
-  const src = stripComments(read('src/components/discover/CommunityCard.jsx'))
-  assert.match(src, /inkOnGradient\(/, 'CommunityCard no longer computes a per-item ink')
-  assert.match(src, /--mono-ink/, 'CommunityCard no longer sets --mono-ink')
-  assert.match(src, /--mono-glow/, 'CommunityCard no longer sets --mono-glow')
-  assert.match(src, /item\.c1/, 'the ink must be derived from the card\'s OWN stops')
-})
-
 test('.ch-thumb-mono reads the per-item ink and is opaque', () => {
   const css = stripComments(ALL_CSS)
   const rule = css.match(/\.ch-thumb-mono\{[^}]*\}/)
@@ -292,23 +280,4 @@ test('the fixture discriminates: the dark ink this replaced fails under prefers-
   const r = worstOnGradient('#0A0B0D', a, b)
   assert.ok(r < FLOOR, `the old dark ink #0A0B0D now measures ${r.toFixed(2)}:1 - `
     + 'the pair moved and the two tests above need re-measuring, not deleting')
-})
-
-
-test('CommunityCard writes the stops and the ink together, or writes neither', () => {
-  // The hole this closes was a SPLIT: --c1/--c2 were written unconditionally
-  // while --mono-ink was written only when they parsed, so a card with a
-  // non-hex stop got a ground from its own bad data and an ink from the
-  // stylesheet's fallback - two measurements of two different things. Worse, a
-  // value CSS cannot parse at all invalidates the whole gradient at
-  // computed-value time, so .ch-thumb resolves to `initial` and the monogram
-  // lands on the CARD, where white is 1.00:1 in light.
-  const src = stripComments(read('src/components/discover/CommunityCard.jsx'))
-  const style = src.match(/style: mono[\s\S]{0,240}?,\s*\}/)
-  assert.ok(style, 'the thumbnail style is no longer gated on the per-item ink')
-  const branch = style[0]
-  for (const prop of ['--c1', '--c2', '--mono-ink', '--mono-glow']) {
-    assert.ok(branch.includes(prop), `${prop} is no longer written on the same branch as the others`)
-  }
-  assert.match(branch, /:\s*undefined/, "the unusable-stops branch must write NOTHING, so the rule's own fallback applies")
 })

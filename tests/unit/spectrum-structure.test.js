@@ -20,7 +20,6 @@ import { assertStripperWorks, read, stripComments } from './helpers/source-text.
 
 import { EX_FILES, ICONS, IMG_MODES } from '../../src/components/spectrum/spectrumKit.js'
 import { PH_REGULAR } from '../../src/components/spectrum/phosphorRegular.js'
-import { PH_WEIGHTS } from '../../src/components/spectrum/phosphorWeights.js'
 import { CREATE_GROUPS, categoryDestination } from '../../src/data/toolTree.js'
 // WHERE THE SHEET IS TODAY, FOUND RATHER THAN TYPED.
 // It sits in `styles/deferred/` while the old Home page is still routed (see the
@@ -40,15 +39,12 @@ const MOUNTED = PAGE.replace(/<(Home[A-Z]\w*)\b[^>]*\/>/g, (tag, name) => {
   return fs.existsSync(file) ? stripComments(read(file)) : tag
 })
 const FOOTER = stripComments(read('src/components/spectrum/SpectrumFooter.jsx'))
-const WORDS = stripComments(read('src/components/spectrum/SpectrumWords.jsx'))
 // Comments stripped first — see the note in spectrum-truth.test.js. The header
 // of spectrum.css quotes the very strings these tests ban.
 const CSS = read(SPECTRUM_CSS_PATH).replace(/\/\*[\s\S]*?\*\//g, '')
 const SOURCES = {
   'src/pages/Spectrum.jsx': PAGE,
   'src/components/spectrum/SpectrumFooter.jsx': FOOTER,
-  'src/components/spectrum/SpectrumWords.jsx': WORDS,
-  'src/components/spectrum/SpectrumRamp.jsx': stripComments(read('src/components/spectrum/SpectrumRamp.jsx')),
   'src/components/spectrum/SpectrumIcon.jsx': stripComments(read('src/components/spectrum/SpectrumIcon.jsx')),
   'src/components/spectrum/SpectrumSearch.jsx': stripComments(read('src/components/spectrum/SpectrumSearch.jsx')),
   'src/components/spectrum/PhIcon.jsx': stripComments(read('src/components/spectrum/PhIcon.jsx')),
@@ -196,16 +192,6 @@ test('every moving thing has a reduced-motion companion, under both spellings', 
   }
 })
 
-test('the scroll-linked hue rotation stops under reduced motion', () => {
-  const ramp = SOURCES['src/components/spectrum/SpectrumRamp.jsx']
-  assert.ok(ramp.includes('prefersReducedMotion()'),
-    'SpectrumRamp.jsx no longer checks reduced motion before attaching its scroll listener')
-  assert.ok(/if \(prefersReducedMotion\(\)\) return undefined/.test(ramp),
-    'SpectrumRamp.jsx checks reduced motion but does not return before adding the listener')
-  assert.ok(ramp.includes("{ passive: true }"),
-    'the ramp scroll listener is no longer passive, which blocks scrolling on touch')
-})
-
 /* ── no new origins ────────────────────────────────────────────────────────── */
 
 test('the page adds no third-party origin', () => {
@@ -251,13 +237,6 @@ test('every glyph the page asks for is one the page ships', () => {
   const missing = [...asked].filter((n) => !PH_REGULAR[n])
   assert.deepEqual(missing, [], `PhIcon is asked for ${missing.join(', ')}, which phosphorRegular.js does not carry`)
 
-  // The Icon panel's other four weights exist for every glyph it offers, so
-  // picking Thin or Fill can never draw an empty tile.
-  for (const w of ['thin', 'light', 'bold', 'fill']) {
-    const gone = ICONS.filter(([slug]) => !PH_WEIGHTS[w][slug]).map(([slug]) => slug)
-    assert.deepEqual(gone, [], `phosphorWeights.js has no ${w} for ${gone.join(', ')}`)
-  }
-
   const iconSrc = SOURCES['src/components/spectrum/SpectrumIcon.jsx']
   const table = /const GLYPHS = \{([\s\S]*?)\n\}/.exec(iconSrc)
   assert.ok(table, 'SpectrumIcon.jsx no longer declares a GLYPHS table; the extractor is blind')
@@ -273,14 +252,6 @@ test('every glyph the page asks for is one the page ships', () => {
   assert.ok(spAsked.size >= 1, 'no SpectrumIcon name found — the extractor is blind')
   const spMissing = [...spAsked].filter((n) => !drawn.includes(n))
   assert.deepEqual(spMissing, [], `SpectrumIcon is asked for ${spMissing.join(', ')} and draws none of them`)
-})
-
-test('the split headline keeps one readable sentence for assistive tech', () => {
-  assert.ok(WORDS.includes('className="sr-only"'),
-    'SpectrumWords no longer carries the whole sentence in a visually-hidden span, so a screen '
-    + 'reader gets the headline one word at a time')
-  assert.ok(WORDS.includes('aria-hidden="true"'),
-    'the visible word split is no longer aria-hidden, so the headline is announced twice')
 })
 
 test('the landing frame: anchors in order, one banner, one main, one footer, no reveal, and pricing is not on it', () => {

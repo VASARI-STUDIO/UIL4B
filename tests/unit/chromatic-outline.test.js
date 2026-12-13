@@ -11,18 +11,11 @@ import { stripCss } from '../helpers/strip-comments.js'
 const read = (p) => fs.readFileSync(path.join(process.cwd(), p), 'utf8')
 const css = stripCss(read('src/styles/global.css'))
 
-test('the ring draws the colour band\'s chromatic hues, in order, closed', () => {
-  const ramp = read('src/components/spectrum/SpectrumRamp.jsx')
-  const table = /const BARS = \[([\s\S]*?)\n\]/.exec(ramp)
-  assert.ok(table, 'SpectrumRamp.jsx no longer declares BARS')
-  const bars = [...table[1].matchAll(/\[(\d+), (\d+), (\d+), \d+\]/g)].map((m) => m.slice(1, 4).map(Number))
-  assert.ok(bars.length >= 18, `only ${bars.length} bars read`)
-  // The chromatic bars; the neutral tail (saturation under 20%) is left out.
-  const hues = bars.filter(([, s]) => s >= 20).map(([h, s, l]) => `hsl(${h} ${s}% ${l}%)`)
+test('the ring keeps its chromatic hues in order and closes the colour wheel', () => {
+  const expected = ['hsl(8 58% 56%)', 'hsl(22 60% 57%)', 'hsl(36 62% 58%)', 'hsl(48 58% 56%)', 'hsl(62 44% 52%)', 'hsl(84 34% 48%)', 'hsl(104 30% 45%)', 'hsl(134 28% 44%)', 'hsl(160 30% 44%)', 'hsl(182 32% 45%)', 'hsl(200 38% 50%)', 'hsl(216 40% 55%)', 'hsl(238 32% 56%)', 'hsl(262 28% 54%)', 'hsl(288 26% 52%)', 'hsl(312 32% 54%)', 'hsl(332 40% 56%)', 'hsl(350 48% 56%)', 'hsl(8 58% 56%)']
   const conic = /conic-gradient\(from var\(--chroma-angle\),([^)]*\)(?:,hsl\([^)]*\))*)\)/.exec(css)
   assert.ok(conic, 'the chromatic ring gradient was not found in global.css')
-  const stops = conic[1].match(/hsl\([^)]*\)/g)
-  assert.deepEqual(stops, [...hues, hues[0]])
+  assert.deepEqual(conic[1].match(/hsl\([^)]*\)/g), expected)
 })
 
 test('nothing loops: the old spin is gone and the ring turns once', () => {

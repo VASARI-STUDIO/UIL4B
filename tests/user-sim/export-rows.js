@@ -105,13 +105,8 @@ export const dockError = (panelOrPage) => rootOf(panelOrPage).locator('.xd-error
  * away at "UI and code files"; "Brand kits" in that view's header comes back. Go to the files view if the menu is showing, and wait
  * for the rail either way. A dialog that opened on the files already (a preset) is left as it is.
  */
-export async function toFileView(panelOrPage) {
-  const panel = rootOf(panelOrPage)
-  const link = panel.getByRole('button', { name: 'UI and code files', exact: true })
-  const rail = panel.getByRole('radiogroup', { name: 'Export type' })
-  await link.or(rail).first().waitFor()
-  if (await link.count()) await link.click()
-  await rail.waitFor()
+export async function toFileView() {
+  throw new Error('the files view ("UI and code files", the Export type rail) was removed: only the four kits remain, so a spec has no file there to choose')
 }
 
 // The four kits in the menu's order, and the guideline files the menu offers (the files view no longer has Guidelines).
@@ -150,13 +145,7 @@ export async function chooseKit(panelOrPage, kit, id = 'guidelines', shape = '16
 export async function chooseFormat(panelOrPage, id, kit = 'Toolbook') {
   const panel = rootOf(panelOrPage)
   if (isKitFile(id)) return chooseKit(panel, kit, id)
-  await toFileView(panel)
-  const { type, category } = locationOf(id)
-  await typeRadio(panel, type.name).click()
-  if (type.categories.length > 1) await categoryRadio(panel, category.name).click()
-  if (category.files.length > 1) {
-    await fileGroup(panel, category.name).getByRole('radio', { name: FILE_LABEL[id], exact: true }).click()
-  }
+  throw new Error(`export format "${id}" no longer exists: only guidelines, guidelines-html and guidelines-png remain`)
 }
 
 /** Choose a file, press the primary button and return the download it starts. */

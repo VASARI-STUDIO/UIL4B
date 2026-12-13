@@ -454,7 +454,7 @@ after(() => fs.rmSync(outDir, { recursive: true, force: true }))
 
 test('a production build keeps three.js out of the entry chunk and out of the page chunk', async () => {
   const { build } = await import('vite')
-  const result = await build({ root: ROOT, logLevel: 'silent', build: { outDir, emptyOutDir: true } })
+  const result = await build({ root: ROOT, configLoader: 'runner', logLevel: 'silent', build: { outDir, emptyOutDir: true } })
   const output = (Array.isArray(result) ? result[0] : result).output
   const chunks = output.filter((o) => o.type === 'chunk')
   const byFile = new Map(chunks.map((c) => [c.fileName, c]))

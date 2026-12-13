@@ -32,7 +32,6 @@ import {
   proOnlyFormats,
   unbuiltFormats,
   EXPORT_THEMES,
-  EXPORT_THEMES_LIVE,
   freeThemes,
   themeExports,
 } from '../../src/config/exportFormats.js'
@@ -72,7 +71,7 @@ const stubPrices = (page) => page.route('**/api/get-prices', (route) => route.fu
 const THEME_OF_GROUP = { guidelines: 'brand-guidelines', book: 'brand-book', kit: 'ui-kit' }
 const freeInSomeTheme = (f) => Boolean(THEME_OF_GROUP[f.group])
   && EXPORT_THEMES.some((t) => themeExports(t.id).some((e) => e.id === THEME_OF_GROUP[f.group] && !e.pro))
-const proRowFormats = () => proOnlyFormats().filter((f) => !(EXPORT_THEMES_LIVE && freeInSomeTheme(f)))
+const proRowFormats = () => proOnlyFormats().filter((f) => !(freeInSomeTheme(f)))
 const ledgerRow = (page, label) =>
   page.locator('tbody tr', { has: page.getByRole('rowheader', { name: label, exact: true }) })
 
@@ -210,13 +209,13 @@ test.describe('/plans advertises only what the product has', () => {
     await go(page, '/plans')
     await expectRendered(page)
 
-    const row = ledgerRow(page, 'Export themes')
+    const row = ledgerRow(page, 'Export kits')
     await expect(row, 'the ledger has no export-themes row').toHaveCount(1)
     const free = await cellText(row.locator('td').nth(0))
     const pro = await cellText(row.locator('td').nth(1))
     expect(free).toContain(`Preview all ${PICKER_THEMES.length}`)
     expect(free).not.toContain("Brand guidelines in")
-    expect(free).toContain('The full Toolbook brand kit. The UI kit in Standards')
+    expect(free).toContain('The full Toolbook brand kit')
     // The Brand guidelines rows (the deck, its HTML and PNG pages) are included in Toolbook for Free, with a tick.
     const guidelinesRows = page.locator('tbody tr', { has: page.getByRole('rowheader', { name: /^Brand guidelines/ }) })
     expect(await guidelinesRows.count(), 'the ledger has Brand guidelines rows').toBeGreaterThan(0)
@@ -236,10 +235,12 @@ test.describe('/plans advertises only what the product has', () => {
     const proCard = await page.locator('.hpl-pro').evaluate((el) => el.textContent)
     // Offered themes only: the count and the list leave the hidden ones out. Toolbook is the free kit, so the list is the other
     // themes ("more than Free") and does not name it; the Free cell above does.
-    expect(proCard).toContain(`All ${PICKER_THEMES.length} export themes`)
-    expect(proCard).toContain('Twenty-three more than Free:')
+    expect(proCard).toContain(`All ${PICKER_THEMES.length} kits`)
+    expect(proCard).toContain('Three more than Free:')
     for (const t of PICKER_THEMES.filter((x) => x.id !== '45-uil4b')) expect(proCard, `the Pro card leaves out ${t.name}`).toContain(t.name)
-    expect(proCard, 'Toolbook is free, so the Pro list leaves it out').not.toContain('Toolbook')
+    // The list of kits beyond Free leaves Toolbook out (the Guidelines row below may name every kit it is built in).
+    const moreThanFree = proCard.slice(proCard.indexOf('Three more than Free:'), proCard.indexOf('.', proCard.indexOf('Three more than Free:') + 25))
+    expect(moreThanFree, 'Toolbook is free, so the Pro list leaves it out').not.toContain('Toolbook')
     for (const name of ['Set Square', 'Market Day', 'Doorlist', 'Harvest']) expect(proCard, `the Pro card names the hidden ${name}`).not.toContain(name)
     expect(proCard).not.toMatch(/\b(?:ten|eight|two) (?:export )?themes\b/i)
   })
@@ -361,9 +362,9 @@ test.describe('/plans says what it claims', () => {
     }
     // The unit is a "project", never a "kit" ("toolkit", the
     // product's name for itself, is not the unit and is allowed).
-    // "UI kit" and "brand kit" name exported files, the one thing the word may mean here.
+    // "brand kit", "Export kits" and "All N kits" name the exported brand kits, the one thing the word may mean here.
     const main = await page.locator('.pricing main').innerText()
-    expect(main.replace(/\b(UI|brand) kit\b/gi, ''), 'the pricing page calls a saved project a "kit"').not.toMatch(/\bkits?\b/i)
+    expect(main.replace(/\b(UI|brand) kit\b|\bExport kits\b|\b(All|in|of) \w+ kits\b/gi, ''), 'the pricing page calls a saved project a "kit"').not.toMatch(/\bkits?\b/i)
     expect(main, 'the pricing page no longer names the unit at all').toMatch(/\bprojects\b/)
     // Positive control: the assurances are present, and cancelling is said in
     // one place (the Pro note), not repeated down the page.

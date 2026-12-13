@@ -2,7 +2,6 @@ import { useEffect, useMemo } from 'react'
 import { useProject } from '../../contexts/ProjectContext'
 import { mostRecentProject, projectDigest } from '../../utils/userHome'
 import { contrastRatio, mixHex } from '../../utils/colors'
-import { STAGE_SHOWS_SAMPLE_BRAND } from './menuModel'
 
 const SAMPLE = {
   name: 'Quarterday', colors: ['#E8B23A', '#F5F5F2', '#16171A', '#2F6B4F', '#C4664A'],
@@ -21,7 +20,7 @@ export function useMenuBrand() {
     const second = brand.colors.at(-1)
     const ramp = Array.from({ length: 9 }, (_, i) => i < 4 ? mixHex(accent, '#ffffff', (4 - i) / 5) : mixHex(accent, '#16171a', (i - 4) / 5))
     const scale = Array.from({ length: 5 }, (_, i) => Math.round(brand.scaleBase * brand.scaleRatio ** i))
-    return { ...brand, sample, showOutput: !sample || STAGE_SHOWS_SAMPLE_BRAND, accent, paper, second, ramp, scale, ratio: contrastRatio(accent, paper) }
+    return { ...brand, sample, accent, paper, second, ramp, scale, ratio: contrastRatio(accent, paper) }
   }, [projects])
   useEffect(() => {
     if (brand.sample || navigator.connection?.saveData) return

@@ -9,7 +9,7 @@
 //   EmojiStyles.jsx AppleTile loses loading="lazy"                  -> "shows an Apple tile ... lazy plain image"
 //   EmojiStyles.jsx AppleTile wraps the picture in a <button> or <a>   -> "... offers no download"
 //   EmojiStyles.jsx AppleTile drops the onError hide                    -> "a picture that fails ... no tile"
-//   appleEmojiPreview.js APPLE_EMOJI_PREVIEWS_ON = false                -> "shows an Apple tile ..."
+//   appleEmojiPreview.js appleEmojiImageUrl returns an empty URL                -> "shows an Apple tile ..."
 import { test, expect } from './base.js'
 import { go, signIn, watch } from './helpers.js'
 import { answerIconifyBatches } from './iconify-stub.js'

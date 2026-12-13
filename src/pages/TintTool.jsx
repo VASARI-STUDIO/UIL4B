@@ -55,7 +55,7 @@ import '../styles/pages/tint.css'
 // `lazy` is lazyRoute, which waits for the recovery reload if the file fails to download.
 const ExportDialog = lazy(() => import('../components/export/ExportDialog'))
 // The "Export design system…" row opens the dialog on the CSS stylesheet.
-const TINT_EXPORT_PRESET = resolvePreset({ type: 'code', file: 'css' })
+const TINT_EXPORT_PRESET = resolvePreset({ file: 'guidelines' })
 
 const MAX_SOURCES = 8
 const HEX_RE = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i

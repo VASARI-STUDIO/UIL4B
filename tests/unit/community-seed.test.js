@@ -40,13 +40,6 @@ test('every seeded item is marked as curated, so the card can tell them apart', 
   }
 })
 
-test('the card credits a platform for curated items and a member for submissions', () => {
-  const src = read('src/components/discover/CommunityCard.jsx')
-  assert.ok(/item\.curated/.test(src), 'the card must branch on curated')
-  assert.ok(/item\.source/.test(src), 'a curated item is credited to its platform')
-  assert.ok(/UserName/.test(src), 'a real submission is still credited to its author')
-})
-
 test('every link is a real absolute URL and every category is a known one', () => {
   for (const d of COMMUNITY_DESIGNS) {
     assert.match(d.url, /^https:\/\/[^\s]+\.[^\s]+$/, `${d.id} has an unusable url`)
@@ -87,7 +80,6 @@ test('no surface invents a designer to credit', () => {
     'src/pages/Projects.jsx',
     'src/pages/Community.jsx',
     'src/data/communityDesigns.js',
-    'src/components/discover/CommunityCard.jsx',
   ]
   for (const file of SURFACES) {
     const src = read(file)

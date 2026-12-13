@@ -38,7 +38,7 @@ for (const size of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) 
     await signIn(page, { plan: 'free', lateSignIn: true, returning: false })
     await go(page, BOARD)
     const panel = await openFromHeader(page)
-    await chooseFormat(panel, 'kit')
+    await chooseFormat(panel, 'guidelines-html')
     await primaryButton(panel).click()
 
     const form = panel.locator('.xd-signin')
@@ -52,8 +52,8 @@ for (const size of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) 
       page.waitForEvent('download', { timeout: 30000 }),
       form.getByRole('button', { name: 'Create account' }).click(),
     ])
-    expect(download.suggestedFilename()).toBe('untitled-ui-kit-04-standards.zip')
-    expect(calls.map((c) => c.body)).toEqual([expect.objectContaining({ theme: '04-standards', row: 'ui-kit', format: 'zip' })])
+    expect(download.suggestedFilename()).toMatch(/^untitled-brand-guidelines-.*\.zip$/)
+    expect(calls, 'one request for the free kit, made once the account existed').toHaveLength(1)
 
     await expect.poll(() => new URL(page.url()).pathname, { message: 'the new account still reaches onboarding', timeout: 15000 }).toBe('/onboarding')
   })

@@ -29,7 +29,7 @@ import '../styles/pages/semantic-color.css'
 
 // `lazy` is lazyRoute, which waits for the recovery reload if the file fails to download.
 const ExportDialog = lazy(() => import('../components/export/ExportDialog'))
-const EXPORT_PRESET = resolvePreset({ type: 'code', file: 'css' })
+const EXPORT_PRESET = resolvePreset({ file: 'guidelines' })
 
 // Semantic Colour: pick the four status roles (Success, Warning, Error, Information),
 // then read how each one measures. The page holds only layout; the roles and their

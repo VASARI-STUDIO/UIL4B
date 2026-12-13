@@ -1,7 +1,7 @@
 // THE PER-PROJECT SYNC RULE, AND THE CLIENT FLAG THAT DEPENDS ON IT.
 //
 // The client writes users/{uid}/projects/{id} only while
-// PER_PROJECT_SYNC_ENABLED is true, and those writes succeed only if
+// The client always writes per-project documents, which succeed only if
 // firestore.rules grants the collection. docs/design/per-project-sync-rules.patch
 // is that rule as a unified diff against firestore.rules, applied by
 // `npm run apply:gated`. These tests keep the three in agreement:
@@ -22,7 +22,6 @@ import fs from 'node:fs'
 import {
   applyRulesPatchToCopy, RULE_MATCHER, RULES_PATH, PATCH_PATH,
 } from '../../scripts/per-project-rules-patch.mjs'
-import { PER_PROJECT_SYNC_ENABLED } from '../../src/utils/projectSync.js'
 
 const readRules = () => fs.readFileSync(RULES_PATH, 'utf8')
 
@@ -70,13 +69,9 @@ test('the patch adds a rule and takes nothing away', async () => {
   }
 })
 
-test('the client flag is on exactly when firestore.rules carries the rule', async () => {
-  const ruleIsLive = RULE_MATCHER.test(readRules())
-  assert.equal(PER_PROJECT_SYNC_ENABLED, ruleIsLive,
-    ruleIsLive
-      ? 'firestore.rules grants users/{uid}/projects/{id}, so PER_PROJECT_SYNC_ENABLED must be true'
-      : 'firestore.rules has no rule for users/{uid}/projects/{id}, so a client writing there ' +
-        'would be refused on every push: PER_PROJECT_SYNC_ENABLED must be false')
+test('the deployed rules grant the collection the always-on client writes', () => {
+  assert.match(readRules(), RULE_MATCHER,
+    'the live per-project writer requires its owner-only collection rule')
 })
 
 test('the patch is a unified diff of firestore.rules alone', () => {
