@@ -409,6 +409,8 @@
   .db-end { height: 32px; }
   /* the app's own tab bar is fixed at the foot of a phone; the docked bar sticks just above it, and the page already clears it */
   html.has-tabbar .db-bar { bottom: calc(var(--dock-clear) + var(--dock-gap)); padding-bottom: 12px; }
+  /* the gap under the bar is backed by the page ground, so scrolling content never shows through it */
+  html.has-tabbar .db-bar::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: var(--dock-gap); background: var(--ground); pointer-events: none; }
   html.has-tabbar:has(.db-bar) { scroll-padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 84px); }
 
   /* lower sections */
