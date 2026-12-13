@@ -616,6 +616,13 @@
 @media (max-width: 767px) and (pointer: coarse) {
   .tl .tl-toolbar .tl-more-btn { width: 44px; }
 }
+/* The default Back renders as an arrow square and a named pill. The square shows below
+   1100px, where the toolbar needs the room, and the pill from there up. */
+:is(.tl, .tl-sheet-layer) .tl-btn.tl-back-pill { display: none; }
+@media (min-width: 1100px) {
+  :is(.tl, .tl-sheet-layer) .tl-btn.tl-back-pill { display: inline-flex; }
+  :is(.tl, .tl-sheet-layer) .tl-btn.tl-back-sq { display: none; }
+}
 /* Under 360px the title may shorten ("Contrast Che..."), and a back pill that
    names its destination ("Palette") is what crowds it. The arrow stays and the
    link keeps its name ("Back to palette") from its aria-label. */

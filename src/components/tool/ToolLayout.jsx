@@ -519,19 +519,23 @@ export function ToolBack({ to, label = 'Back to all tools', history = false, tex
     event.preventDefault()
     navigate(-1)
   }
-  return (
-    <Link
-      to={dest}
-      state={origin ? backState(origin) : undefined}
-      className={shown ? 'tl-btn tl-btn--quiet tl-btn--back' : 'tl-btn tl-btn--square'}
-      aria-label={name}
-      title={hint || name}
-      onClick={onClick}
-    >
-      <ToolIcon name="arrow-left" size={15} className={shown ? 'tl-btn-ico' : undefined} />
-      {shown && <span className="tl-btn-label">{origin ? origin.name : shown}</span>}
+  const linkProps = { to: dest, state: origin ? backState(origin) : undefined, 'aria-label': name, title: hint || name, onClick }
+  const pill = (extra = '') => (
+    <Link {...linkProps} className={`tl-btn tl-btn--quiet tl-btn--back${extra}`}>
+      <ToolIcon name="arrow-left" size={15} className="tl-btn-ico" />
+      <span className="tl-btn-label">{origin ? origin.name : shown}</span>
     </Link>
   )
+  const square = (extra = '') => (
+    <Link {...linkProps} className={`tl-btn tl-btn--square${extra}`}>
+      <ToolIcon name="arrow-left" size={15} />
+    </Link>
+  )
+  if (text) return pill()
+  if (!shown) return square()
+  // The default Back is the arrow square below 1100px and the named pill from there up.
+  // Both render and CSS hides one, so the first paint and hydration agree at every width.
+  return <>{square(' tl-back-sq')}{pill(' tl-back-pill')}</>
 }
 
 // ── ToolButton ────────────────────────────────────────────────────────────
