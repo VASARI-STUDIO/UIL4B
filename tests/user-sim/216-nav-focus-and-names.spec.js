@@ -257,7 +257,7 @@ for (const size of SIZES.slice(1)) {
 // ── phone tab bar ────────────────────────────────────────────────────────────
 const TAB_ROUTES = [
   { url: '/projects', current: 'Dashboard' },
-  { url: '/create/palette', current: 'Create' },
+  { url: '/create/palette', current: 'Tools' },
   { url: '/discover', current: 'Discover' },
   { url: '/settings', current: 'You' },
 ]
@@ -273,7 +273,7 @@ for (const account of [FREE, PRO]) {
     })
   }
 }
-for (const { url, current } of TAB_ROUTES.filter((r) => ['Create', 'Discover'].includes(r.current))) {
+for (const { url, current } of TAB_ROUTES.filter((r) => ['Tools', 'Discover'].includes(r.current))) {
   test(`on ${url} only the ${current} tab is current, signed out`, async ({ browser }) => {
     const { ctx, page } = await openPage(browser, PHONE, SIGNED_OUT, url)
     await expect(page.locator('.pnav-tabs')).toBeVisible()

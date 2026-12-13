@@ -104,12 +104,12 @@ async function openMenu(page, size, name) {
 }
 
 const sheetOf = (page) => page.locator('.pnav-sheet')
-// The sheet's first segment is now "Tools"; the phone tab bar underneath still says "Create" until the bottom-bar PR.
+// The sheet's first segment and the phone tab are both "Tools" now; the id and the call sites still say Create.
 const seg = (page, name) => sheetOf(page).locator('.pnav-acc-trigger', { hasText: name === 'Create' ? 'Tools' : name })
 
 // Phone: a tab opens the sheet at its section. Tablet: the header's Menu button, then the segment.
 async function openSheet(page, size, section) {
-  if (size.width < 768) await page.locator('.pnav-tab', { hasText: section }).tap()
+  if (size.width < 768) await page.locator('.pnav-tab', { hasText: section === 'Create' ? 'Tools' : section }).tap()
   else { await page.locator('.pnav-mobile').tap(); await seg(page, section).tap() }
   await expect(sheetOf(page)).toBeVisible()
   await expect(seg(page, section)).toHaveAttribute('aria-pressed', 'true')
@@ -180,14 +180,14 @@ for (const theme of THEMES) {
       const { ctx, page } = await openPage(browser, PHONE, theme, '/projects')
       expect(selectedLabels(await readTabs(page)), 'POSITIVE CONTROL: the page\'s tab is drawn').toEqual(['Dashboard'])
       await openSheet(page, PHONE, 'Create')
-      expect(selectedLabels(await readTabs(page))).toEqual(['Create'])
+      expect(selectedLabels(await readTabs(page))).toEqual(['Tools'])
       await ctx.close()
     })
 
     test('signed out on a tool page the You tab rests', async ({ browser }) => {
       const { ctx, page } = await openPage(browser, PHONE, theme, '/create/palette')
       const tabs = await readTabs(page)
-      expect(selectedLabels(tabs)).toEqual(['Create'])
+      expect(selectedLabels(tabs)).toEqual(['Tools'])
       expect(tabs.find((t) => t.label === 'You').weight).toBe(tabs.find((t) => t.label === 'Dashboard').weight)
       await ctx.close()
     })
@@ -231,12 +231,12 @@ for (const theme of THEMES) {
       await expect(tab('Dashboard'), 'POSITIVE CONTROL: the route\'s tab is current').toHaveAttribute('aria-current', 'page')
 
       await openSheet(page, PHONE, 'Create')
-      await expect(tab('Create')).toHaveAttribute('aria-current', 'page')
+      await expect(tab('Tools')).toHaveAttribute('aria-current', 'page')
       await expect(tab('Dashboard')).not.toHaveAttribute('aria-current', 'page')
 
       await seg(page, 'Discover').tap()
       await expect(tab('Discover'), 'the current tab follows the section').toHaveAttribute('aria-current', 'page')
-      await expect(tab('Create')).not.toHaveAttribute('aria-current', 'page')
+      await expect(tab('Tools')).not.toHaveAttribute('aria-current', 'page')
 
       // Learn has no tab, so the route's own tab stands.
       await seg(page, 'Learn').tap()
@@ -244,11 +244,11 @@ for (const theme of THEMES) {
       await expect(page.locator('.pnav-tab[aria-current="page"]')).toHaveCount(1)
 
       await seg(page, 'Create').tap()
-      await expect(tab('Create')).toHaveAttribute('aria-current', 'page')
+      await expect(tab('Tools')).toHaveAttribute('aria-current', 'page')
       await sheetOf(page).getByRole('button', { name: 'Close menu' }).tap()
       await expect(sheetOf(page)).toBeHidden()
       await expect(tab('Dashboard'), 'closed, the route\'s tab is current again').toHaveAttribute('aria-current', 'page')
-      await expect(tab('Create')).not.toHaveAttribute('aria-current', 'page')
+      await expect(tab('Tools')).not.toHaveAttribute('aria-current', 'page')
       await ctx.close()
     })
   })
@@ -257,9 +257,8 @@ for (const theme of THEMES) {
 // ── 768: no drawer ───────────────────────────────────────────────────────────
 // The 768 hamburger and its 520px drawer were removed on purpose (one header): at 768 the destinations sit in the
 // bar and More, and a menu arrow opens the same panel as on desktop. This replaces the drawer's geometry guard.
-// KNOWN PRODUCT BUG (test.fail until fixed): src/styles/menu-stage.css:24 hides .pnav-menu.mx-panel under 900px, but the
-// header still draws the Tools and Discover arrows at 768 to 899 and they only flip aria-expanded: a tap shows nothing.
-test.fail('at 768 there is no menu button and the Tools arrow opens a panel that fits the screen', async ({ browser }) => {
+// Fixed in 322d0dd25: the panel now opens as one column at 768 to 899, so this is a plain test again.
+test('at 768 there is no menu button and the Tools arrow opens a panel that fits the screen', async ({ browser }) => {
   const { ctx, page } = await openPage(browser, TABLET, 'light', '/discover')
   await expect(page.locator('.pnav-mobile'), 'no hamburger at 768').toBeHidden()
   await expect(page.locator('.pnav-dest-arrow')).toHaveCount(2)
