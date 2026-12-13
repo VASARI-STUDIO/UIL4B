@@ -506,6 +506,7 @@ function GalleryCard({
         type="button"
         className="fg-card-open"
         ref={ref}
+        title={font.family}
         onClick={() => { if (!tiles) bands.tap(font.family); onOpen(font) }}
         aria-label={`Open the ${font.family} specimen: ${sentence(catWord(font.category))}, ${weightLabel}`}
       >
@@ -515,7 +516,7 @@ function GalleryCard({
         <span className={ready ? 'fg-card-preview' : 'fg-card-preview fg-card-preview--pending'} aria-hidden="true">
           {ready
             ? <span className="fg-card-name fg-card-sample" ref={nameRef}>{typed || font.family}</span>
-            : <span className="fg-card-skeleton fg-card-skeleton--sample" />}
+            : <span className="fg-card-name fg-card-name--pending">{typed || font.family}</span>}
         </span>
         {typed && <span className="fg-card-label" aria-hidden="true">{font.family}</span>}
         <span className="fg-card-meta" aria-hidden="true">{meta}</span>
@@ -996,7 +997,7 @@ export default function FontGallery({ onCopy, toast }) {
     </label>
   )
   const pairLink = (
-    <ToolButton as={NavLink} to="/create/font-pair" icon="caret-right" className="fg-pair-link">
+    <ToolButton as={NavLink} to="/create/font-pair" variant="accent" icon="caret-right" className="fg-pair-link">
       Build a font pair
     </ToolButton>
   )
