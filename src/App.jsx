@@ -38,6 +38,7 @@ import RouteErrorBoundary from './components/RouteErrorBoundary'
 import { maintenanceOn } from './config/maintenance'
 import { BrandLockup } from './components/BrandLogo'
 import RouteLoading from './components/RouteLoading'
+import ToolReadyMark from './components/ToolReadyMark'
 import { EVENTS, sendEvent } from './utils/productEvents'
 // `lazy` in this file is lazyRoute, not React's: a page file that failed to
 // download waits for the recovery reload instead of crashing the route.
@@ -581,6 +582,7 @@ function AppInner({ toast }) {
           ? (
             <Suspense fallback={<RouteLoading />}>
               <SurfaceIndex key={surface} surface={surface} />
+              <ToolReadyMark pathname={location.pathname} />
               <SpectrumFooter />
             </Suspense>
           )
@@ -695,6 +697,7 @@ function AppInner({ toast }) {
                   had worked. See pages/NotFound.jsx. */}
               <Route path="*" element={<NotFound />} />
             </Routes>
+            <ToolReadyMark pathname={location.pathname} />
           </Suspense>
         </RouteErrorBoundary>
       </main>

@@ -118,7 +118,7 @@ export default function HelpCentre() {
   // "still being built" figure and its job about them are admin-only too.
   const { isAdmin } = useIsAdmin()
   const { hash } = useLocation()
-  const jobs = useMemo(() => HELP_JOBS.filter((j) => !j.adminOnly || isAdmin), [isAdmin])
+  const jobs = useMemo(() => HELP_JOBS.filter((j) => (!j.adminOnly || isAdmin) && (j.id !== 'soon' || SOON_TOOLS.length > 0)), [isAdmin])
 
   // The first job starts open. null means the visitor closed it on a narrow
   // screen; a wide screen always shows one answer, so it falls back to the first.
@@ -184,7 +184,7 @@ export default function HelpCentre() {
         {/* Counted, not typed. */}
         <p className="hlp-hint">
           {numberWord(TOOL_COUNT, { capital: true })} tools open now
-          {isAdmin && <> &middot; {SOON_TOOLS.length} still being built</>}
+          {isAdmin && SOON_TOOLS.length > 0 && <> &middot; {SOON_TOOLS.length} still being built</>}
         </p>
       </header>
 

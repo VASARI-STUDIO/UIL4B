@@ -72,8 +72,8 @@ export const CREATE_GROUPS = [
     desc: 'Design components with live preview and CSS out.',
     soon: true,
     tools: [
-      { id: 'component-designer', label: 'Component Designer', route: '/create/component-designer', soon: true },
-      { id: 'box-shadow', label: 'Box Shadow', route: '/create/box-shadow', soon: true },
+      { id: 'component-designer', label: 'Component Designer', route: '/create/component-designer', soon: true, hidden: true },
+      { id: 'box-shadow', label: 'Box Shadow', route: '/create/box-shadow', soon: true, hidden: true },
     ],
   },
   {
@@ -105,8 +105,8 @@ export const CREATE_GROUPS = [
       { id: 'alt-text', label: 'Alt Text', route: '/create/alt-text', soon: false },
       // Hidden tools retain their routes but are excluded from tool lists.
       { id: 'auto-builder', label: 'Brand Starter', route: '/create/auto-builder', soon: false, beta: true, hidden: true },
-      { id: 'ai-prompt', label: 'Image Prompt', route: '/create/ai-prompt', soon: true },
-      { id: 'landing-prompts', label: 'Landing-Page Prompt', route: '/create/landing-prompts', soon: true },
+      { id: 'ai-prompt', label: 'Image Prompt', route: '/create/ai-prompt', soon: true, hidden: true },
+      { id: 'landing-prompts', label: 'Landing-Page Prompt', route: '/create/landing-prompts', soon: true, hidden: true },
       // Prompt Library is no longer here — it moved to Discover, where the
       // other browse-and-take surfaces live. Create is for tools you OPERATE.
     ],

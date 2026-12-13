@@ -8,6 +8,9 @@ import { Link } from 'react-router-dom'
 //   art  'play'   the 404: a big numeral standing on the spectrum horizon
 //        'calm'   a low band of the same horizon, reachable (colour)
 //        'drain'  the same band in grey: offline, or down for maintenance
+//        'none'   no art at all: the 404 and the expired link, which are plain
+//                 answers with a way back (the page also drops its footer)
+//   code  a small label above the title (the 404's number), 'none' only
 //   soft  a slightly stronger calm band
 //
 // The numeral is decoration, so it is hidden from assistive tech and never
@@ -105,6 +108,7 @@ export default function EdgeScreen({
   art = 'calm',
   soft = false,
   numeral = '',
+  code = '',
   lead = '',
   title,
   body,
@@ -123,6 +127,7 @@ export default function EdgeScreen({
   const ref = headingRef || ownRef
   const play = art === 'play'
   const drain = art === 'drain'
+  const plain = art === 'none'
 
   // The heading takes focus on arrival so a screen reader starts at the
   // problem. It has no ring: it is not a control.
@@ -130,18 +135,21 @@ export default function EdgeScreen({
     if (focusHeading) ref.current?.focus()
   }, [focusHeading, ref])
 
-  const mood = play ? 'ed-play' : `ed-calm${soft ? ' ed-soft' : ''}${drain ? ' ed-drain' : ''}`
+  const mood = plain ? 'ed-plain' : play ? 'ed-play' : `ed-calm${soft ? ' ed-soft' : ''}${drain ? ' ed-drain' : ''}`
   const hasRow = !!(actions || (trail && trail.length))
 
   return (
-    <div className={`ed ${className}`.trim()} {...rest}>
+    <div className={`ed${plain ? ' ed--lean' : ''} ${className}`.trim()} {...rest}>
       <section className={`ed-ground ${mood}`}>
-        <div className="ed-sky" aria-hidden="true">
-          <div className="ed-hz" />
-          <div className="ed-core" />
-        </div>
+        {!plain && (
+          <div className="ed-sky" aria-hidden="true">
+            <div className="ed-hz" />
+            <div className="ed-core" />
+          </div>
+        )}
         <div className="ed-wrap">
           <div className="ed-c">
+            {code ? <p className="ed-code">{code}</p> : null}
             <h1 className="ed-h1" ref={ref} tabIndex={-1}>
               {lead ? <span className="ed-lead">{lead}</span> : null}
               {lead ? ' ' : null}

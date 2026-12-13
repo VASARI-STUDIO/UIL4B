@@ -151,8 +151,15 @@ test('the index invents no Create tool the tree does not have', () => {
   }
   // And no metadata key names a tool that does not exist — an orphan entry is
   // silently ignored at runtime, so nothing else would ever notice.
+  // A hidden tool keeps its words (the route stays live and the tree owns the flag), but
+  // it must never reach the index itself: that is asserted below.
+  const inTree = new Set(createTools({ includeHidden: true }).map((t) => t.id))
   for (const id of Object.keys(CREATE_TOOL_SEARCH)) {
-    assert.ok(known.has(id), `CREATE_TOOL_SEARCH has search words for "${id}", which is not a tool`)
+    assert.ok(inTree.has(id), `CREATE_TOOL_SEARCH has search words for "${id}", which is not a tool`)
+  }
+  for (const hidden of createTools({ includeHidden: true }).filter((t) => !known.has(t.id))) {
+    assert.ok(!TOOL_ENTRIES.some((e) => e.id === hidden.id || e.path === hidden.route),
+      `${hidden.id} is hidden in the tree but is offered by search`)
   }
 })
 
@@ -425,8 +432,11 @@ test('searchHints refuses a workshop tool even when the caller forgets to filter
   //
   // So: hand it the WHOLE registry, workshop tools included, and demand it
   // still refuses them. Nothing here names a tool; both sides are derived.
-  const advertised = new Set(searchHints(TOOL_ENTRIES))
-  const workshop = TOOL_ENTRIES.filter((t) => t.soon)
+  // No real workshop tool is listed now (they are hidden), so a fixed one stands in.
+  const stand = { id: 'workshop-stand-in', label: 'Workshop stand-in', path: '/create/workshop-stand-in', soon: true }
+  const registry = [...TOOL_ENTRIES, stand]
+  const advertised = new Set(searchHints(registry))
+  const workshop = registry.filter((t) => t.soon)
   assert.ok(workshop.length > 0, 'no workshop tools left — this assertion has nothing to prove')
   for (const tool of workshop) {
     assert.ok(!advertised.has(tool.label),
@@ -436,7 +446,7 @@ test('searchHints refuses a workshop tool even when the caller forgets to filter
   assert.ok(advertised.size >= 6, `only ${advertised.size} hints survive — the filter is now eating live tools`)
   // Unfiltered in must equal pre-filtered in. If these ever differ, one of the
   // two call sites is getting a different list from the other.
-  assert.deepEqual(searchHints(TOOL_ENTRIES), searchHints(liveTools()),
+  assert.deepEqual(searchHints(registry), searchHints(liveTools()),
     'searchHints answers differently depending on whether the caller pre-filtered')
 })
 

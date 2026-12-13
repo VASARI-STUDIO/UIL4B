@@ -105,8 +105,19 @@ test.describe('The Adjust bar', () => {
       }
       expect(new Set(tops).size, `offsetTops ${tops}`).toBe(1)
       await expect(page.locator('.plb-adjust-pick'), 'no pills when the sliders fit').toBeHidden()
-      const bar = await page.locator('.plb-adjust-bar').evaluate((el) => ({ h: el.getBoundingClientRect().height, rows: new Set([...el.children].filter((c) => c.getClientRects().length).map((c) => Math.round(c.getBoundingClientRect().top))).size }))
-      expect(bar.rows, 'icon, fields and Reset sit on one row').toBeLessThanOrEqual(2)
+      // Bands, not tops: the icon cell now carries a caption, so it is taller than
+      // the Reset button beside it. Cells that overlap vertically share a band.
+      const bar = await page.locator('.plb-adjust-bar').evaluate((el) => {
+        const boxes = [...el.children].filter((c) => c.getClientRects().length).map((c) => c.getBoundingClientRect()).sort((a, b) => a.top - b.top)
+        const bands = []
+        for (const b of boxes) {
+          const band = bands[bands.length - 1]
+          if (band && b.top < band.bottom - 1) band.bottom = Math.max(band.bottom, b.bottom)
+          else bands.push({ bottom: b.bottom })
+        }
+        return { rows: bands.length }
+      })
+      expect(bar.rows, 'the icon and Reset share a band, the four sliders sit under them').toBeLessThanOrEqual(2)
     })
   }
 
@@ -120,7 +131,7 @@ test.describe('The Adjust bar', () => {
     const visible = () => bar.locator('input[type=range]').evaluateAll((els) => els.filter((e) => e.getClientRects().length).length)
     expect(await visible()).toBe(1)
     const h0 = (await bar.boundingBox()).height
-    for (const name of ['Saturation', 'Tone', 'Temperature']) {
+    for (const name of ['Saturation', 'Lightness', 'Temperature']) {
       await pills.getByRole('button', { name }).click()
       expect(await visible(), name).toBe(1)
       expect(Math.abs((await bar.boundingBox()).height - h0), name).toBeLessThanOrEqual(1)

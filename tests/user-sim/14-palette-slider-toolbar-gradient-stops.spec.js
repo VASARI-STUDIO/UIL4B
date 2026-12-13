@@ -72,7 +72,7 @@ test.describe('Palette Builder · global-adjust slider tracks', () => {
   test('the thumb stays visible against the lightest and darkest track colours, in both themes', async ({ page }) => {
     watch(page, 'designer checking the handle against extreme track colours')
     await go(page, '/create/palette')
-    await expect(page.getByRole('slider', { name: 'Tone adjustment' })).toBeVisible()
+    await expect(page.getByRole('slider', { name: 'Lightness adjustment' })).toBeVisible()
 
     // Chrome does not expose ::-webkit-slider-thumb through getComputedStyle,
     // so read the authored rules. The thumb is a round 15px disc filled with
