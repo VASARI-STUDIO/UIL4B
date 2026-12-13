@@ -3,6 +3,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { NAV_SECTIONS, createTools } from '../../src/data/toolTree.js'
 import { toolGroups } from '../../src/data/toolGroups.js'
+import { menuFamilies } from '../../src/components/nav/menuModel.js'
 
 const menuColumns = () => NAV_SECTIONS.find((s) => s.id === 'create').columns.flat()
 
@@ -44,4 +45,13 @@ test('betaGroup lists every live tool exactly once, beta last, other groups in m
   }
   const plain = toolGroups().map((g) => g.label)
   assert.deepEqual(groups.filter((g) => !g.beta).map((g) => g.label), plain)
+})
+
+test('the header menu lists the same groups, in the same order, with the same tools, as toolGroups()', () => {
+  const create = NAV_SECTIONS.find((s) => s.id === 'create')
+  const fam = menuFamilies(create).families.filter((f) => f.label !== 'Soon')
+  const groups = toolGroups({ includeBeta: true })
+  assert.deepEqual(fam.map((f) => f.label), groups.map((g) => g.label))
+  assert.deepEqual(fam.map((f) => f.tools.map((t) => t.id)), groups.map((g) => g.tools.map((t) => t.id)))
+  assert.ok(fam.map((f) => f.label).includes('Typography') && !fam.some((f) => f.label === 'Type'))
 })
