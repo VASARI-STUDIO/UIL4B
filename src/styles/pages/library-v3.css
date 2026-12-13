@@ -429,10 +429,10 @@
   .lib-surface.lib-v3[class] .geg{margin-bottom:calc(64px + env(safe-area-inset-bottom,0px))}
   .lib-surface.lib-v3[class] .gcta{padding-bottom:calc(64px + env(safe-area-inset-bottom,0px))}
 }
-/* Three columns when five chips cannot share one row. */
+/* BT4: five chips that cannot share one row scroll as one row (the quick rail supplies the fade) instead of wrapping to a second. */
 @media(max-width:359px){
-  .lib-surface.lib-v3[class] .blib-toolbar .lbry-toolbar-quick>.lbry-filters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));height:auto;border-radius:var(--radius-pill);padding:4px}
-  .lib-surface.lib-v3[class] .blib-toolbar .lbry-filters .lbry-filter{padding:0 4px}
+  .lib-surface.lib-v3[class] .blib-toolbar .lbry-toolbar-quick>.lbry-filters{width:max-content;max-width:none}
+  .lib-surface.lib-v3[class] .blib-toolbar .lbry-filters .lbry-filter{flex:0 0 auto;padding:0 12px}
 }
 
 /* ── The Mood sheet and the card-action sheet ───────────────────────────────
@@ -597,32 +597,8 @@ html[data-reduced-motion="true"] .lib-surface.lib-v3[class] :is(.lbry-filter,.lb
   .lib-surface.lib-v3[class] .vpt-copy-label{display:none}
   .lib-surface.lib-v3[class] .vpt-copy.is-copied .vpt-copy-label{display:inline}
 }
-
-/* ── The one wide tile ──────────────────────────────────────────────────────
-   The first tile of a grid of five or more takes two columns, so the grid has a
-   lead and not a wall of equals. Under 560px it is an ordinary tile. From 560px
-   it is a full-width banner of 2:1; from 880px it spans two of four columns and
-   takes the height of the row its neighbours set. A palette's bands run
-   side by side in it. */
-/* Grids of three or more: the lead takes the full row on a phone and two columns from 560px.
-   From 880px it is also two rows tall, clearly the big one; with exactly three tiles it stays
-   one row so the row is full. With exactly four, the last tile spans two columns so the grid
-   has no hole. */
-.lib-surface.lib-v3[class] .vpt--feature{grid-column:span 2}
-.lib-surface.lib-v3[class] .vpt--feature .vpt-media{aspect-ratio:3/2;flex-direction:row}
-.lib-surface.lib-v3[class] .vpt--feature:first-child:nth-last-child(4) ~ .vpt:last-child{grid-column:span 2}
-.lib-surface.lib-v3[class] .vpt--feature:first-child:nth-last-child(4) ~ .vpt:last-child .vpt-media{aspect-ratio:3/2}
-@container (min-width:560px){
-  .lib-surface.lib-v3[class] .vpt--feature .vpt-media{aspect-ratio:2/1}
-  .lib-surface.lib-v3[class] .vpt--feature:first-child:nth-last-child(4) ~ .vpt:last-child .vpt-media{aspect-ratio:2/1}
-}
-@container (min-width:880px){
-  .lib-surface.lib-v3[class] .vpt--feature{grid-row:span 2}
-  .lib-surface.lib-v3[class] .vpt--feature:first-child:nth-last-child(3){grid-row:auto}
-  .lib-surface.lib-v3[class] .vpt--feature .vpt-media{aspect-ratio:auto;flex:1 1 0;min-height:160px}
-  .lib-surface.lib-v3[class] .vpt--feature:first-child:nth-last-child(3) .vpt-media{aspect-ratio:2/1;flex:none}
-  .lib-surface.lib-v3[class] .vpt--feature:first-child:nth-last-child(4) ~ .vpt:last-child .vpt-media{aspect-ratio:8/5}
-}
+/* One tile size: a lead tile at twice the size made gradients and palettes
+   impossible to compare at one scale, so `.vpt--feature` adds no span. */
 .lib-surface.lib-v3[class] .drh-head--quiet{justify-content:flex-start;margin:0 0 12px;padding:0;border-bottom:0}
 
 /* ══ The preview dialog ═════════════════════════════════════════════════════
@@ -775,3 +751,11 @@ html[data-reduced-motion="true"] .lib-surface.lib-v3[class] .geg[data-reveal] :i
    under a short result, so reserving it under the results too left an empty band
    between the last row and the gate. */
 .lib-surface.lib-v3[class] .lib-results-zone{min-height:calc(100dvh - var(--nav-clear) - var(--lib-toolbar-h,52px))}
+
+/* BT2: "Open" is the Copy CSS chip's peer, so it takes the same pill height; the outline marks it as the second action. */
+.lib-surface.lib-v3[class] .blib-act--open{
+  display:inline-flex;align-items:center;justify-content:center;gap:4px;
+  height:36px;min-height:36px;padding:0 14px;
+  border:1px solid var(--v3-hl20);border-radius:999px;background:transparent;
+}
+@media(pointer:coarse){.lib-surface.lib-v3[class] .blib-act--open{height:44px;min-height:44px}}
