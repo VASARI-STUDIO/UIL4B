@@ -93,6 +93,7 @@
 // say `animation:none`, and none of this restates them.
 // The hero's words: one module feeds both the hydrated hero and this shell.
 import { SPECTRUM_HERO, SPECTRUM_HERO_SUB, SPECTRUM_SEARCH_PHRASES } from '../src/components/spectrum/spectrumHero.js'
+import { NAV_DESTINATIONS } from '../src/data/navigation.js'
 import { logoSvg } from '../src/config/brandLogo.js'
 
 /** Escape for text between tags. Same contract as prerender.mjs's `text()`. */
@@ -214,7 +215,7 @@ function heroH1() {
 }
 
 /**
- * A static copy of the hydrated nav bar (src/components/SpectrumNav.jsx), same
+ * A static copy of the hydrated header (src/components/PillNav.jsx), same
  * classes, so the stylesheet that sizes the real one sizes this one and React's
  * mount replaces it pixel for pixel. It is `inert` and `aria-hidden` for the
  * seconds before hydration: nothing in it takes focus or a click, and the real
@@ -223,14 +224,12 @@ function heroH1() {
  */
 function shellNav() {
   const glass = (size) => `<svg aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>`
-  return `<nav class="spnav" aria-hidden="true" inert data-nav-hidden="0" data-nav-pinned="0" data-scrolled="0">
-        <div class="spnav-bar">
-          <span class="spnav-mark"><span class="spnav-word">${logoSvg({ attrs: 'class="brand-logo brand-logo--lockup brand-logo-wide" focusable="false"' })}</span></span>
-          <div class="spnav-end">
-            <div class="spnav-quiet"><span class="spnav-quiet-link">Tools</span><span class="spnav-quiet-link">Plans</span><span class="spnav-quiet-link">On mobile</span></div>
-            <span class="spnav-search">${glass(15)}<span>Search tools</span><kbd>Ctrl K</kbd></span>
-            <div class="spnav-phone"><span class="spnav-icon">${glass(17)}</span><span class="spnav-icon spnav-burger"><span class="spnav-burger-ico" data-burger="out"><span></span><span></span></span></span></div>
-          </div>
+  const dests = NAV_DESTINATIONS.map((d) => `<div class="pnav-dest"><span class="pnav-dest-link">${d.label}</span></div>`).join('')
+  return `<nav class="pnav" aria-hidden="true" inert>
+        <div class="pnav-inner">
+          <span class="pnav-logo"><span class="pnav-word">${logoSvg({ attrs: 'class="brand-logo brand-logo--lockup brand-logo-wide" focusable="false"' })}</span></span>
+          <div class="pnav-dests">${dests}</div>
+          <div class="pnav-actions"><span class="pnav-find ui-pill-out">${glass(15)}</span><span class="pnav-loginpill ui-pill-out">Log in</span></div>
         </div>
       </nav>`
 }
