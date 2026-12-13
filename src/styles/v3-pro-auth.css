@@ -86,7 +86,7 @@
 /* Text links: ink, 14/500, a 44px hit area. */
 :root .auth-form-root .auth-links{display:flex;flex-direction:row;flex-wrap:wrap;justify-content:flex-start;align-items:center;gap:0 24px;margin-top:16px}
 /* The way into sign-up is a row of its own, not the smallest line on the page. */
-:root .auth-form-root .auth-links:has(.auth-link-strong){margin-top:24px;padding-top:8px;border-top:1px solid var(--v3-hair)}
+:root .auth-form-root .auth-links:has(.auth-link-strong){margin-top:16px;padding-top:0;border-top:1px solid var(--v3-hair)}
 :root .auth-form-root .auth-links .auth-link:has(.auth-link-strong){font-size:15px}
 :root .auth-form-root .auth-link{display:inline-flex;align-items:center;min-height:44px;padding:0;background:none;border:0;font-family:var(--font);font-size:14px;font-weight:500;color:var(--v3-ink);cursor:pointer;text-align:left}
 :root .auth-form-root .auth-link-strong{font-weight:600;color:var(--v3-ink);text-decoration:underline;text-underline-offset:3px;margin-left:.3em}
