@@ -37,11 +37,6 @@ async function open(browser, size, persona) {
   return { ctx, page }
 }
 
-// The alpha channel of a computed colour: "color(srgb 0.05 0.05 0.06 / 0.055)" or "rgba(a, b, c, 0.5)".
-const alpha = (css) => {
-  const m = /\/\s*([\d.]+)\s*\)/.exec(css) || /rgba\([^)]*,\s*([\d.]+)\)/.exec(css)
-  return m ? Number(m[1]) : 1
-}
 const centre = async (loc) => {
   const b = await loc.boundingBox()
   return { x: b.x + b.width / 2, y: b.y + b.height / 2 }
