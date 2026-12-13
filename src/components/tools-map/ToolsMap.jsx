@@ -52,8 +52,9 @@ function readReturn(search) {
 export default function ToolsMap() {
   const [params, setParams] = useSearchParams()
   const navType = useNavigationType()
+  const location = useLocation()
   // Back arrives by POP (browser Back) or by a tool's own Back control (a PUSH that says so).
-  const viaBack = navType === 'POP' || Boolean(useLocation().state?.navBack)
+  const viaBack = navType === 'POP' || Boolean(location.state?.navBack)
   const rawCategory = params.get('category') || ''
   const category = CATEGORY_IDS.has(rawCategory) ? rawCategory : ''
   const q = (params.get('q') || '').slice(0, 80)
