@@ -248,7 +248,9 @@ function LibraryToolbar({
   useEffect(() => {
     const bar = barRef.current
     const before = bar?.previousElementSibling
-    const lead = before?.classList.contains('lbry-toolbar-spacer') ? before.previousElementSibling : before
+    const near = before?.classList.contains('lbry-toolbar-spacer') ? before.previousElementSibling : before
+    // Emoji's toolbar sits inside the tab panel, which follows the masthead.
+    const lead = near?.classList.contains('dgh-hero') ? near : bar?.closest('[role="tabpanel"]')?.previousElementSibling
     if (!bar || !lead?.classList.contains('dgh-hero')) return undefined
     let frame = 0
     const read = () => { frame = 0; setStuck(bar.getBoundingClientRect().top - lead.getBoundingClientRect().bottom > 1) }

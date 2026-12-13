@@ -175,12 +175,14 @@
    rule matches the spacer too, or the masthead's 12px margin comes back. */
 .lib-surface.lib-surface.lib-surface.lib-surface .dgh-hero.dgh-hero:has(+ .lbry-toolbar),
 .lib-surface.lib-surface.lib-surface.lib-surface .dgh-hero.dgh-hero:has(+ .lbry-toolbar-spacer),
-.lib-surface.lib-surface.lib-surface.lib-surface .dgh-hero.dgh-hero:has(~ [role="tabpanel"]:not([hidden]) .ig-toolbar) {
+.lib-surface.lib-surface.lib-surface.lib-surface .dgh-hero.dgh-hero:has(~ [role="tabpanel"]:not([hidden]) .ig-toolbar),
+.lib-surface.lib-surface.lib-surface.lib-surface .dgh-hero.dgh-hero:has(~ [role="tabpanel"]:not([hidden]) .emoji-toolbar) {
   margin-bottom: 0;
   border-bottom: 0;
   border-radius: 16px 16px 0 0;
 }
 .lib-surface.lib-surface.lib-surface.lib-surface .dgh-hero + .lbry-toolbar,
+.lib-surface.lib-surface.lib-surface.lib-surface .dgh-hero ~ [role="tabpanel"] .emoji-toolbar.lbry-toolbar,
 .lib-surface.lib-surface.lib-surface.lib-surface .dgh-hero ~ [role="tabpanel"] .ig-band:not([data-stuck="true"]) .ig-toolbar.lbry-toolbar {
   background: var(--card);
   border: 1px solid var(--border);
@@ -189,6 +191,7 @@
 }
 /* Stuck and detached from the masthead it follows (LibraryToolbar sets data-stuck): a floating card, so full corners, the hairline and no shadow. */
 .lib-surface.lib-surface.lib-surface.lib-surface .dgh-hero + .lbry-toolbar[data-stuck="true"],
+.lib-surface.lib-surface.lib-surface.lib-surface .dgh-hero ~ [role="tabpanel"] .emoji-toolbar.lbry-toolbar[data-stuck="true"],
 .lib-surface.lib-surface.lib-surface.lib-surface .dgh-hero + .lbry-toolbar-spacer + .lbry-toolbar[data-stuck="true"] {
   border-radius: 16px;
 }
@@ -204,6 +207,7 @@
 }
 
 /* The phone toolbar's own 16px top margin left a gap under the masthead, so the band read as two open cards. */
-.lib-surface.lib-surface.lib-surface.lib-surface .dgh-hero + .lbry-toolbar {
+.lib-surface.lib-surface.lib-surface.lib-surface .dgh-hero + .lbry-toolbar,
+.lib-surface.lib-surface.lib-surface.lib-surface .dgh-hero ~ [role="tabpanel"] .emoji-toolbar.lbry-toolbar {
   margin-top: 0;
 }
