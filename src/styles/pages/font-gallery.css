@@ -290,7 +290,7 @@ html[data-reduced-motion="true"] .fg-page .fg-card-compare:active { transform: n
   --fg-fill: color-mix(in srgb, var(--tl-ink) 5%, var(--tl-page));
   --fg-fill-sel: color-mix(in srgb, var(--tl-ink) 14%, var(--tl-page));
 }
-.fg-page .tl-btn:not(.tl-btn--quiet),
+.fg-page .tl-btn:not(.tl-btn--quiet, .tl-btn--accent),
 .fg-page .tl-pill,
 .fg-page .tl-select,
 .fg-page .fg-preview-field,
@@ -298,7 +298,7 @@ html[data-reduced-motion="true"] .fg-page .fg-card-compare:active { transform: n
   border: 0;
   background: var(--fg-fill);
 }
-.fg-page .tl-btn--quiet { border: 0; }
+.fg-page :is(.tl-btn--quiet, .tl-btn--accent) { border: 0; }
 .fg-page .tl-pills:not([data-slide]) .tl-pill.is-on { background: var(--fg-fill-sel); color: var(--tl-ink); box-shadow: inset 0 0 0 1px var(--sel-edge); }
 .fg-page .tl-pills.fg-cats[data-slide]::before { background: var(--fg-fill-sel); }
 
@@ -477,6 +477,17 @@ html[data-reduced-motion="true"] .fg-page .fg-card-compare:active { transform: n
   white-space: nowrap;
   color: var(--fg-ink);
   transition: color var(--dur-1) var(--ease-standard);
+}
+/* Until the specimen face is confirmed, the family is named in the UI font: a row
+   is never blank, and a long name ends in an ellipsis, not a clip. */
+.fg-page .fg-card-name--pending {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-family: var(--font);
+  font-size: clamp(18px, calc(var(--fg-name, 96px) * .5), 40px);
+  font-weight: 560;
+  letter-spacing: 0;
+  color: var(--fg-ink-2);
 }
 .fg-page .fg-card-skeleton--sample { width: min(48%, 520px); height: calc(var(--fg-name, 96px) * .7); }
 
@@ -1202,4 +1213,9 @@ html[data-reduced-motion="true"] .fg-more-proj-caret { transition: none; }
 .fg-page .fg-card-compare[data-tip]:focus-visible::after { opacity: 1; }
 @media (hover: hover) {
   .fg-page .fg-card-compare[data-tip]:hover::after { opacity: 1; }
+}
+
+/* The page's next step is the filled button (variant="accent"); 44px on touch. */
+@media (pointer: coarse), (max-width: 600px) {
+  .fg-page :is(.fg-bar2, .fg-row2) :is(button, a):not(.fg-card-open) { min-height: 44px; }
 }

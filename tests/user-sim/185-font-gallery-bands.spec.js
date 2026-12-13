@@ -98,7 +98,7 @@ test.describe('Font Gallery bands', () => {
       watch(page, 'someone hovering a band')
       await open(page, width)
       const card = page.locator('.fg-card').first()
-      const nameEl = card.locator('.fg-card-name')
+      const nameEl = card.locator('.fg-card-name.fg-card-sample')
       await expect(nameEl).toHaveText('Lora')
       const box = await card.boundingBox()
       expect(Math.round(box.height), `${width}px band height`).toBe(band)
@@ -175,7 +175,7 @@ test.describe('Font Gallery bands', () => {
         await page.getByRole('dialog', { name: 'Filters' }).getByRole('slider', { name: 'Size' }).fill(String(size))
       }
       const card = page.locator('.fg-card').first()
-      await expect(card.locator('.fg-card-name')).toHaveCSS('font-size', `${size}px`)
+      await expect(card.locator('.fg-card-name.fg-card-sample')).toHaveCSS('font-size', `${size}px`)
       expect(Math.round((await card.boundingBox()).height), `${width}px band at Size ${size}`).toBe(band)
     })
   }
@@ -184,7 +184,7 @@ test.describe('Font Gallery bands', () => {
     watch(page, 'someone typing a long phrase')
     await open(page, 1440)
     await fillGalleryPreviewText(page, 'Pack my box with five dozen liquor jugs and a quartz sphinx')
-    const nameEl = page.locator('.fg-card-name').first()
+    const nameEl = page.locator('.fg-card-name.fg-card-sample').first()
     const info = await nameEl.evaluate((el) => ({
       size: parseFloat(getComputedStyle(el).fontSize),
       ellipsis: getComputedStyle(el).textOverflow === 'ellipsis',
@@ -202,7 +202,7 @@ test.describe('Font Gallery bands', () => {
       await page.getByRole('button', { name: /^Specimen size/ }).click()
       await page.getByRole('option', { name: String(size), exact: true }).click()
       const card = page.locator('.fg-card').first()
-      await expect(card.locator('.fg-card-name')).toHaveText('Lora')
+      await expect(card.locator('.fg-card-name.fg-card-sample')).toHaveText('Lora')
       const heightAtRest = (await card.boundingBox()).height
       await card.hover()
       await page.waitForTimeout(400)
