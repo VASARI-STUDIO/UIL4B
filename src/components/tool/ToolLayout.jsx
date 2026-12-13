@@ -508,6 +508,9 @@ export function ToolBack({ to, label = 'Back to all tools', history = false, tex
   // recorded in-app origin wins over the default /tools.
   const origin = to == null && !history ? backTarget(readOrigin(pathname)) : null
   const dest = origin ? origin.to : (to ?? '/tools')
+  // The default Back is the pill that names where it goes ("Home", "All tools"), so a
+  // phone, with no hover, shows it too. A tool with its own `to` and no `text` keeps the arrow.
+  const shown = text || (to == null && !history ? 'All tools' : undefined)
   const stepBack = history && hasAppHistory()
   const name = stepBack ? 'Back to previous page' : (origin ? origin.label : label)
   const onClick = (event) => {
@@ -520,13 +523,13 @@ export function ToolBack({ to, label = 'Back to all tools', history = false, tex
     <Link
       to={dest}
       state={origin ? backState(origin) : undefined}
-      className={text ? 'tl-btn tl-btn--quiet tl-btn--back' : 'tl-btn tl-btn--square'}
+      className={shown ? 'tl-btn tl-btn--quiet tl-btn--back' : 'tl-btn tl-btn--square'}
       aria-label={name}
       title={hint || name}
       onClick={onClick}
     >
-      <ToolIcon name="arrow-left" size={15} className={text ? 'tl-btn-ico' : undefined} />
-      {text && <span className="tl-btn-label">{origin ? origin.name : text}</span>}
+      <ToolIcon name="arrow-left" size={15} className={shown ? 'tl-btn-ico' : undefined} />
+      {shown && <span className="tl-btn-label">{origin ? origin.name : shown}</span>}
     </Link>
   )
 }
