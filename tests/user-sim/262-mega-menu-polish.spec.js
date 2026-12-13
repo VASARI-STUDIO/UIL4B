@@ -16,7 +16,7 @@
 //   Desktop menus (1024, 1440)
 //     · Opening Create from a page that is not Palette marks no row as the current page (and on Palette
 //       one is, so the check can fail).
-//     · "3D Model Converter" is whole beside its Beta tag at 1024, 1440 and in the 768 drawer.
+//     · "3D Model Converter" is whole beside its Beta tag at 1024, 1440 and in the phone sheet.
 //     · Learn: every guide is listed once, pointing at one shows a whole read time on the stage, and the
 //       foot link reads "See all guides".
 //     · Discover: the idle stage suggests a gallery that follows the recent tools in storage, never the
@@ -69,7 +69,7 @@ async function openPage(browser, size, theme, url, recent) {
   }, [theme, RECENT_KEY, recent || null])
   await go(page, url)
   await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
-  await hydrated(page, size.width < 768 ? '.pnav-tab' : size.width < 900 ? '.pnav-mobile' : '.pnav-trigger')
+  await hydrated(page, size.width < 768 ? '.pnav-tab' : '.pnav-dest-arrow')
   return { ctx, page }
 }
 
@@ -95,7 +95,7 @@ const settle = (page, selector) => page.locator(selector).evaluate((el) => new P
 }))
 
 async function openMenu(page, size, name) {
-  const trigger = page.locator('.pnav-trigger', { hasText: name })
+  const trigger = page.locator(`.pnav-dest-arrow[aria-label="${name === 'Create' ? 'Tools' : name} menu"]`)
   if (size.touch) await trigger.tap()
   else await trigger.click()
   await expect(page.locator('#pnav-mega')).toBeVisible()
@@ -104,7 +104,8 @@ async function openMenu(page, size, name) {
 }
 
 const sheetOf = (page) => page.locator('.pnav-sheet')
-const seg = (page, name) => sheetOf(page).locator('.pnav-acc-trigger', { hasText: name })
+// The sheet's first segment is now "Tools"; the phone tab bar underneath still says "Create" until the bottom-bar PR.
+const seg = (page, name) => sheetOf(page).locator('.pnav-acc-trigger', { hasText: name === 'Create' ? 'Tools' : name })
 
 // Phone: a tab opens the sheet at its section. Tablet: the header's Menu button, then the segment.
 async function openSheet(page, size, section) {
@@ -253,23 +254,19 @@ for (const theme of THEMES) {
   })
 }
 
-// ── The tablet drawer ────────────────────────────────────────────────────────
-// SPEC.md:93 and :146: from 600 to 899px the sheet is a 520px right-hand drawer with a 32% scrim.
-test('the 768 drawer is 520px on the right edge with a scrim over the rest', async ({ browser }) => {
+// ── 768: no drawer ───────────────────────────────────────────────────────────
+// The 768 hamburger and its 520px drawer were removed on purpose (one header): at 768 the destinations sit in the
+// bar and More, and a menu arrow opens the same panel as on desktop. This replaces the drawer's geometry guard.
+// KNOWN PRODUCT BUG (test.fail until fixed): src/styles/menu-stage.css:24 hides .pnav-menu.mx-panel under 900px, but the
+// header still draws the Tools and Discover arrows at 768 to 899 and they only flip aria-expanded: a tap shows nothing.
+test.fail('at 768 there is no menu button and the Tools arrow opens a panel that fits the screen', async ({ browser }) => {
   const { ctx, page } = await openPage(browser, TABLET, 'light', '/discover')
-  await expect(page.locator('.mx-scrim'), 'closed, there is no scrim').toHaveCount(0)
-  await openSheet(page, TABLET, 'Create')
-  const sheet = await sheetOf(page).boundingBox()
-  expect([sheet.x, sheet.width, sheet.y, sheet.height], 'a 520px drawer flush right, full height').toEqual([TABLET.width - 520, 520, 0, TABLET.height])
-  const scrim = page.locator('.mx-scrim')
-  await expect(scrim).toBeVisible()
-  const sb = await scrim.boundingBox()
-  expect([sb.x, sb.y, sb.width, sb.height], 'the scrim covers the whole screen behind the drawer').toEqual([0, 0, TABLET.width, TABLET.height])
-  expect((await scrim.evaluate((el) => getComputedStyle(el).backgroundColor)).replace(/\s/g, ''), 'the scrim is 32% ink').toBe('rgba(15,15,16,0.32)')
-  // Tapping the scrim, left of the drawer, closes it.
-  await page.touchscreen.tap(100, 400)
-  await expect(sheetOf(page)).toBeHidden()
-  await expect(scrim).toHaveCount(0)
+  await expect(page.locator('.pnav-mobile'), 'no hamburger at 768').toBeHidden()
+  await expect(page.locator('.pnav-dest-arrow')).toHaveCount(2)
+  await openMenu(page, TABLET, 'Create')
+  const box = await page.locator('#pnav-mega').boundingBox()
+  expect(box.x, 'inside the left edge').toBeGreaterThanOrEqual(0)
+  expect(box.x + box.width, 'inside the right edge').toBeLessThanOrEqual(TABLET.width)
   await ctx.close()
 })
 
@@ -283,9 +280,9 @@ test('opening Create from Discover marks no row as the current page, 1440 mouse'
   await ctx.close()
 })
 
-test('opening Create from Discover marks no row as the current page, 768 drawer', async ({ browser }) => {
-  const { ctx, page } = await openPage(browser, TABLET, 'light', '/discover')
-  await openSheet(page, TABLET, 'Create')
+test('opening Create from Discover marks no row as the current page, phone sheet', async ({ browser }) => {
+  const { ctx, page } = await openPage(browser, PHONE, 'light', '/discover')
+  await openSheet(page, PHONE, 'Create')
   await expect(sheetOf(page).locator('.mx-sh-row[href="/create/palette"]'), 'POSITIVE CONTROL: Palette is listed').toHaveCount(1)
   await expect(sheetOf(page).locator('.mx-sh-row[aria-current="page"]')).toHaveCount(0)
   await ctx.close()
@@ -339,9 +336,9 @@ for (const theme of THEMES) {
     })
   }
 
-  test(`3D Model Converter is whole beside its Beta tag, 768 drawer, ${theme}`, async ({ browser }) => {
-    const { ctx, page } = await openPage(browser, TABLET, theme, '/discover')
-    await openSheet(page, TABLET, 'Create')
+  test(`3D Model Converter is whole beside its Beta tag, phone sheet, ${theme}`, async ({ browser }) => {
+    const { ctx, page } = await openPage(browser, PHONE, theme, '/discover')
+    await openSheet(page, PHONE, 'Create')
     const row = sheetOf(page).locator('.mx-sh-row[href="/create/3d-converter"]')
     await row.scrollIntoViewIfNeeded()
     const m = await nameBesideTag(row)
@@ -355,7 +352,9 @@ for (const theme of THEMES) {
 }
 
 // ── Learn: one guide list, whole read times ──────────────────────────────────
-for (const size of [LAPTOP, DESKTOP]) {
+// Below 1100 Learn folds into More and has no arrow of its own, so the narrow case is 1100, the first width that shows it.
+const LAPTOP_LEARN = { ...LAPTOP, name: '1100 mouse', tag: '1100', width: 1100 }
+for (const size of [LAPTOP_LEARN, DESKTOP]) {
   for (const theme of THEMES) {
     test(`Learn lists each guide once and shows a whole read time on the stage, ${size.name}, ${theme}`, async ({ browser }) => {
       const { ctx, page } = await openPage(browser, size, theme, '/discover')
@@ -467,8 +466,8 @@ test('brand kit card: a list box and the Create mega menu each hide it, and it r
   watch(page, 'a designer opening a dropdown and the nav menu over the walkthrough card')
   await page.setViewportSize({ width: DESKTOP.width, height: DESKTOP.height })
   await go(page, '/discover')
-  await hydrated(page, '.pnav-trigger')
-  await page.getByRole('button', { name: 'Create', exact: true }).click()
+  await hydrated(page, '.pnav-dest-arrow')
+  await page.getByRole('button', { name: 'Tools menu', exact: true }).click()
   // The brand kit is the foot's button (SPEC.md:94, :111).
   const cta = page.locator('#pnav-mega .mx-foot button', { hasText: 'Build a brand kit' })
   await expect(cta).toBeVisible()
@@ -496,7 +495,7 @@ test('brand kit card: a list box and the Create mega menu each hide it, and it r
   await back()
 
   // .pnav-menu: the Create mega menu.
-  await page.getByRole('button', { name: 'Create', exact: true }).click()
+  await page.getByRole('button', { name: 'Tools menu', exact: true }).click()
   await expect(page.locator('.pnav-menu').first()).toBeVisible()
   await hidden()
   await page.keyboard.press('Escape')

@@ -1,6 +1,6 @@
 // On large screens the mega menu panel is centred at its 1040px cap, and a pointer that leaves a trigger and
 // travels to a row in the panel never closes it.
-// Test seam: the open panel (#pnav-mega) and the header triggers (.pnav-trigger) at /create/palette.
+// Test seam: the open panel (#pnav-mega) and the header triggers (.pnav-dest-arrow) at /create/palette.
 //
 // Run: LANE=t83 PLAYWRIGHT_PORT=4183 npx playwright test -c pw-lane.config.js tests/user-sim/470-mega-menu-wide-screens.spec.js
 //
@@ -16,7 +16,8 @@
 import { test, expect } from './base.js'
 import { go, signIn, watch } from './helpers.js'
 
-const trig = (page, name) => page.locator('.pnav-trigger', { hasText: name })
+// The arrow beside each destination link opens its menu (aria-label "<Label> menu"); "Create" is now "Tools".
+const trig = (page, name) => page.locator(`.pnav-dest-arrow[aria-label="${name === 'Create' ? 'Tools' : name} menu"]`)
 const panel = (page) => page.locator('#pnav-mega')
 
 async function open(browser, width) {
@@ -27,7 +28,7 @@ async function open(browser, width) {
   await go(page, '/create/palette')
   // A server-rendered trigger does nothing until React has attached; a React-bound prop is the signal.
   await page.waitForFunction(() => {
-    const el = document.querySelector('.pnav-trigger')
+    const el = document.querySelector('.pnav-dest-arrow')
     return !!el && Object.keys(el).some((key) => key.startsWith('__reactProps$'))
   })
   return { ctx, page }

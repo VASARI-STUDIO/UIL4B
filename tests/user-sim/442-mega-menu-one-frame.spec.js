@@ -1,7 +1,7 @@
 // The three desktop mega menus (Create, Discover, Learn) are ONE frame: same left, top,
 // width and height, one shared opening origin, centred in the viewport, min(1040px, viewport - 32px) wide
 // (capped at 1040px). Test seam:
-// the open panel (#pnav-mega) under the header triggers (.pnav-trigger) at /create/palette.
+// the open panel (#pnav-mega) under the header triggers (.pnav-dest-arrow) at /create/palette.
 //
 // Run: LANE=onef PLAYWRIGHT_PORT=4330 npx playwright test -c pw-lane.config.js tests/user-sim/442-mega-menu-one-frame.spec.js
 //
@@ -16,7 +16,8 @@ import { test, expect } from './base.js'
 import { go, signIn, watch } from './helpers.js'
 
 const NAMES = ['Create', 'Discover', 'Learn']
-const trig = (page, name) => page.locator('.pnav-trigger', { hasText: name })
+// The arrow beside each destination link opens its menu (aria-label "<Label> menu"); "Create" is now "Tools".
+const trig = (page, name) => page.locator(`.pnav-dest-arrow[aria-label="${name === 'Create' ? 'Tools' : name} menu"]`)
 const panel = (page) => page.locator('#pnav-mega')
 
 async function open(browser, width, theme = 'light') {
@@ -28,7 +29,7 @@ async function open(browser, width, theme = 'light') {
   await go(page, '/create/palette')
   // A server-rendered trigger does nothing until React has attached; a React-bound prop is the signal.
   await page.waitForFunction(() => {
-    const el = document.querySelector('.pnav-trigger')
+    const el = document.querySelector('.pnav-dest-arrow')
     return !!el && Object.keys(el).some((key) => key.startsWith('__reactProps$'))
   })
   return { ctx, page }
@@ -51,20 +52,22 @@ test.describe('one frame for the three menus', () => {
     test(`one frame at ${vw}: same left, top, width, height and opening origin`, async ({ browser }) => {
       const { ctx, page } = await open(browser, vw)
       const f = {}
-      for (const name of NAMES) {
+      // Under 1100 Learn is inside More and has no arrow, so only Tools and Discover share a frame there.
+      const names = NAMES.filter((n) => n !== 'Learn' || vw >= 1100)
+      for (const name of names) {
         await trig(page, name).click()
         f[name] = await frame(page)
         await page.keyboard.press('Escape')
         await expect(panel(page)).toHaveCount(0)
       }
-      for (const name of ['Discover', 'Learn']) {
+      for (const name of names.slice(1)) {
         expect(near(f[name].x, f.Create.x), `${name} x ${f[name].x} vs ${f.Create.x}`).toBe(true)
         expect(near(f[name].y, f.Create.y), `${name} y`).toBe(true)
         expect(near(f[name].w, f.Create.w), `${name} width ${f[name].w} vs ${f.Create.w}`).toBe(true)
         expect(near(f[name].h, f.Create.h), `${name} height ${f[name].h} vs ${f.Create.h}`).toBe(true)
         expect(f[name].origin, `${name} transform-origin`).toBe(f.Create.origin)
       }
-      for (const name of NAMES) {
+      for (const name of names) {
         expect(Math.abs(f[name].x - (vw - f[name].w) / 2), `${name} centred: x ${f[name].x}, width ${f[name].w}, viewport ${vw}`).toBeLessThanOrEqual(1)
         // SPEC.md: the panel keeps a 16px gutter each side (it is min(1040px, viewport - 32px) wide).
         expect(f[name].x, `${name} left edge`).toBeGreaterThanOrEqual(15.5)

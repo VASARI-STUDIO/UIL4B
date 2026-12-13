@@ -126,7 +126,7 @@ const readRows = (page) => page.locator('#pnav-mega .mx-row').evaluateAll((rows)
 }))
 
 async function openCreateMenu(page, size) {
-  const trigger = page.locator('.pnav-trigger', { hasText: 'Create' })
+  const trigger = page.locator('.pnav-dest-arrow[aria-label="Tools menu"]')
   if (size.touch) await trigger.tap()
   else await trigger.click()
   await expect(page.locator('#pnav-mega')).toBeVisible()
@@ -478,9 +478,10 @@ for (const theme of THEMES) {
 }
 
 // ── from 768 the phone controls are not there ────────────────────────────────
-test('the tab bar is gone at 768 touch and the menu button takes the links\' place', async ({ browser }) => {
+test('the tab bar is gone at 768 touch, and so is the menu button: destinations are in the bar and More', async ({ browser }) => {
   const { ctx, page } = await openPage(browser, TABLET, 'light', null, '/create/palette')
-  await expect(page.locator('.pnav-mobile')).toBeVisible()
+  await expect(page.locator('.pnav-mobile')).toBeHidden()
+  await expect(page.locator('.pnav-dest-link--more')).toBeVisible()
   await expect(page.locator('.pnav-tabs')).toBeHidden()
   await shot(page, 'no-tab-bar-768-light')
   await ctx.close()

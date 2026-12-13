@@ -30,6 +30,10 @@ import { LEARN_ARTICLES, readingMinutes } from '../../src/data/learnIndex.js'
 const MENU_ROUTE = '/discover'
 
 const TRIGGERS = ['Create', 'Discover', 'Learn']
+// "Create" is now "Tools" on the bar and in the sheet's segments; the panel's own region is still labelled "Create menu".
+// Under 1100 Learn folds into More and has no arrow of its own.
+const barLabel = (name) => (name === 'Create' ? 'Tools' : name)
+const hasArrow = (name, width) => name !== 'Learn' || width >= 1100
 
 // The sample brand the stage draws on while signed out (menuBrand.js): hand-checked, not derived, so the test
 // cannot agree with a bug by working its expected value out the same way the code does.
@@ -115,8 +119,8 @@ async function monoText(page, rootSelector, skip) {
 }
 
 async function openWithPointer(page, name) {
-  await hydrated(page, '.pnav-trigger')
-  await page.getByRole('button', { name, exact: true }).click()
+  await hydrated(page, '.pnav-dest-arrow')
+  await page.getByRole('button', { name: `${barLabel(name)} menu`, exact: true }).click()
   await expect(page.getByRole('region', { name: `${name} menu` })).toBeVisible()
   await settle(page)
 }
@@ -294,11 +298,11 @@ test.describe('the mega menu shows real contents and keeps its keyboard contract
   test('the full keyboard contract survives the restructure', async ({ page }) => {
     watch(page, 'a keyboard-first designer')
     await go(page, MENU_ROUTE)
-    await hydrated(page, '.pnav-trigger')
+    await hydrated(page, '.pnav-dest-arrow')
 
-    const create = page.getByRole('button', { name: 'Create', exact: true })
-    const discover = page.getByRole('button', { name: 'Discover', exact: true })
-    const learn = page.getByRole('button', { name: 'Learn', exact: true })
+    const create = page.getByRole('button', { name: 'Tools menu', exact: true })
+    const discover = page.getByRole('button', { name: 'Discover menu', exact: true })
+    const learn = page.getByRole('button', { name: 'Learn menu', exact: true })
     const menu = page.getByRole('region', { name: 'Create menu' })
 
     // 13 + 14 · the disclosure contract, closed.
@@ -423,8 +427,8 @@ test.describe('the mega menu shows real contents and keeps its keyboard contract
   test('the keyboard ring skips items the layout has hidden', async ({ page }) => {
     watch(page, 'a keyboard user on a small laptop')
     await go(page, MENU_ROUTE)
-    await hydrated(page, '.pnav-trigger')
-    const create = page.getByRole('button', { name: 'Create', exact: true })
+    await hydrated(page, '.pnav-dest-arrow')
+    const create = page.getByRole('button', { name: 'Tools menu', exact: true })
     await create.focus()
     await create.press('ArrowDown')
     await expect(page.getByRole('region', { name: 'Create menu' })).toBeVisible()
@@ -463,7 +467,7 @@ test.describe('the mega menu shows real contents and keeps its keyboard contract
     await expect(page.locator('#pnav-mega .mx-stage .mx-btn')).toHaveText('Open Palette')
 
     // And the keyboard contract is not a light-theme feature.
-    const create = page.getByRole('button', { name: 'Create', exact: true })
+    const create = page.getByRole('button', { name: 'Tools menu', exact: true })
     await page.keyboard.press('Escape')
     await create.focus()
     await create.press('ArrowDown')
@@ -480,7 +484,7 @@ test.describe('the mega menu shows real contents and keeps its keyboard contract
     for (const size of DESKTOP_MATRIX) {
       await page.setViewportSize(size)
       await go(page, MENU_ROUTE)
-      for (const name of TRIGGERS) {
+      for (const name of TRIGGERS.filter((n) => hasArrow(n, size.width))) {
         await openWithPointer(page, name)
         const panel = page.locator('#pnav-mega')
         const box = await panel.boundingBox()
@@ -568,7 +572,7 @@ test.describe('the mega menu shows real contents and keeps its keyboard contract
 
   // The guide rows carry the page's own long title in a two-column list, so a title wraps onto a second line
   // instead of an ellipsis. The panel is one frame (min(1040px, screen - 32px)).
-  for (const width of [1440, 1280, 1024]) {
+  for (const width of [1440, 1280, 1100]) {
     test(`Learn menu at ${width}: guide titles wrap whole (at most two lines) and the read time on the stage is not clipped`, async ({ page }) => {
       watch(page, 'a desktop reader opening the Learn menu')
       await page.setViewportSize({ width, height: 900 })
@@ -736,8 +740,8 @@ test.describe('layout: the phone sheet is three segments over one list of 52px r
     for (const s of first) expect(s.height, 'a segment is under the 44px target').toBeGreaterThanOrEqual(44)
     expect(new Set(first.map((s) => s.top)).size, 'the segments do not share one top').toBe(1)
     for (const name of ['Discover', 'Learn', 'Create']) {
-      await segs(page).filter({ hasText: name }).click()
-      await expect(segs(page).filter({ hasText: name })).toHaveAttribute('aria-pressed', 'true')
+      await segs(page).filter({ hasText: barLabel(name) }).click()
+      await expect(segs(page).filter({ hasText: barLabel(name) })).toHaveAttribute('aria-pressed', 'true')
       expect(await tops(page), `the segments moved when ${name} opened`).toEqual(first)
     }
   })
@@ -745,7 +749,7 @@ test.describe('layout: the phone sheet is three segments over one list of 52px r
   test('the open segment does nothing when pressed, and the others are buttons in tab order', async ({ page }) => {
     watch(page, 'a keyboard user on the phone sheet')
     await openSheet(page)
-    const create = segs(page).filter({ hasText: 'Create' })
+    const create = segs(page).filter({ hasText: 'Tools' })
     await expect(create).toHaveAttribute('aria-pressed', 'true')
     await create.click()
     await expect(create, 'pressing the open segment closed it').toHaveAttribute('aria-pressed', 'true')
@@ -797,8 +801,8 @@ test.describe('layout: the phone sheet is three segments over one list of 52px r
     ]
     const hrefs = { Create: '/tools', Discover: '/discover', Learn: '/learn' }
     for (const [tab, labels] of cases) {
-      await segs(page).filter({ hasText: tab }).click()
-      await expect(segs(page).filter({ hasText: tab })).toHaveAttribute('aria-pressed', 'true')
+      await segs(page).filter({ hasText: barLabel(tab) }).click()
+      await expect(segs(page).filter({ hasText: barLabel(tab) })).toHaveAttribute('aria-pressed', 'true')
       // Signed out the pins row is "Three to try first": the same three tools on every tab.
       await expect(page.locator('.pnav-sheet .mx-sh-lab')).toHaveText('Three to try first')
       const pins = await page.locator('.pnav-sheet .mx-sh-pins a').evaluateAll((els) => els.map((el) => ({ text: el.textContent.trim(), h: el.getBoundingClientRect().height })))
@@ -828,8 +832,8 @@ test.describe('layout: the phone sheet is three segments over one list of 52px r
     await openSheet(page)
     const faces = await fontFaces(page)
     for (const name of ['Create', 'Discover', 'Learn']) {
-      await segs(page).filter({ hasText: name }).click()
-      await expect(segs(page).filter({ hasText: name })).toHaveAttribute('aria-pressed', 'true')
+      await segs(page).filter({ hasText: barLabel(name) }).click()
+      await expect(segs(page).filter({ hasText: barLabel(name) })).toHaveAttribute('aria-pressed', 'true')
       // The sheet's stills are pictures of output, aria-hidden, and may set a value that stands alone in mono.
       expect(await monoText(page, '.pnav-sheet', '.mx-chip'), `mono text in the ${name} tab`).toEqual([])
       const heads = await page.locator('.pnav-sheet .mx-sh-fam h3').evaluateAll((els) => els.map((el) => {
