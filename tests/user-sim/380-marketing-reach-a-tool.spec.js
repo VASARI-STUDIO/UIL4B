@@ -34,7 +34,7 @@ test.describe('from the home page', () => {
     watch(page, PERSONA)
     await page.setViewportSize({ width: 1440, height: 900 })
     await go(page, '/')
-    await page.locator('.spnav-quiet-link', { hasText: /^Tools$/ }).click()
+    await page.locator('.pnav-dest-link', { hasText: /^Tools$/ }).click()
     await expect(page).toHaveURL(/\/tools$/)
     await expect(page.locator('.mk-card[data-tool="palette"]')).toBeVisible()
   })

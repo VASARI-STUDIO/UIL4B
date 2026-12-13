@@ -71,14 +71,12 @@ async function openTouch(browser, width, height, path, tablet = false, waitFor =
  * How many pixels of the CTA's glyph run fall outside the pill's painted box,
  * plus the width of the `1fr` label track. Both are rendered geometry.
  */
-// THE SIGNED-OUT HEADER CTA IS THE FILE'S UPGRADE PILL (App line 122). The sliding "Start for Free"
-// pill this measured is gone from the bar — a visitor opens the tools without
-// an account — so the same S15 guarantees are read off `.pnav-upgrade`: the
-// label fully inside its pill, the bar not overrunning itself, painted and
-// reachable from the first frame.
+// THE SIGNED-OUT HEADER CTA IS THE LOG IN PILL (one header: Upgrade lives in the Account menu, signed in only).
+// The S15 guarantees are read off `.pnav-loginpill`: the label fully inside its pill, the bar not
+// overrunning itself, painted and reachable from the first frame.
 async function ctaGeometry(page) {
   return page.evaluate(() => {
-    const btn = document.querySelector('.pnav-upgrade')
+    const btn = document.querySelector('.pnav-loginpill')
     if (!btn || !btn.getClientRects().length) return null
     const br = btn.getBoundingClientRect()
     const range = document.createRange()
@@ -107,13 +105,13 @@ async function ctaGeometry(page) {
 const CTA_WIDTHS = [768, 769, 800, 834, 844, 870, 900, 960, 1024]
 
 for (const path of ['/color/palette', '/settings']) {
-  test(`S15 · the signed-out Upgrade pill is fully painted at every width on ${path}`, async ({ browser }) => {
+  test(`S15 · the signed-out Log in pill is fully painted at every width on ${path}`, async ({ browser }) => {
     const damage = []
     for (const w of CTA_WIDTHS) {
       const { ctx, page } = await openTouch(browser, w, 800, path, true)
       const g = await ctaGeometry(page)
       await ctx.close()
-      expect(g, `${w}px: .pnav-upgrade missing`).not.toBeNull()
+      expect(g, `${w}px: .pnav-loginpill missing`).not.toBeNull()
       if (g.outside > 0 || g.track + 0.5 < g.needs || g.navOverrun > 0) {
         damage.push(`${w}px: ${g.outside}px of the label outside the pill, track ${g.track}px for a ${g.needs}px label, bar overran itself by ${g.navOverrun}px`)
       }
@@ -150,9 +148,9 @@ for (const path of ['/color/palette', '/settings']) {
     watch(page, `cta first paint ${path}`)
     // One Tap is stubbed suite-wide in base.js; this spec's own copy is gone.
     await go(page, path)
-    await page.locator('.pnav-upgrade').first().waitFor({ state: 'attached', timeout: 15000 })
+    await page.locator('.pnav-loginpill').first().waitFor({ state: 'attached', timeout: 15000 })
     const first = await page.evaluate(() => {
-      const b = document.querySelector('.pnav-upgrade')
+      const b = document.querySelector('.pnav-loginpill')
       const range = document.createRange()
       range.selectNodeContents(b)
       const cs = getComputedStyle(b)
@@ -464,10 +462,10 @@ test('S12 · the touch Like button does not cover the palette it sits on', async
 // header's Menu. "Log in" carries no reason, so this is the chosen variant.
 async function openLoginDialog(browser, width, height) {
   const t = await openTouch(browser, width, height, '/learn/help', width >= 700)
-  const desktopMenu = t.page.getByRole('button', { name: 'Menu', exact: true })
-  if (await desktopMenu.isVisible()) {
-    await desktopMenu.click()
-    await t.page.locator('.pnav-pop-item').filter({ hasText: /^Log in$/ }).click()
+  // One header: from 768 the Log in pill opens the dialog directly; a phone reaches it through the menu sheet.
+  const pill = t.page.locator('.pnav-loginpill')
+  if (await pill.isVisible()) {
+    await pill.click()
   } else {
     await t.page.getByRole('button', { name: 'Open menu' }).click()
     await t.page.locator('.pnav-sheet').getByRole('button', { name: 'Log in', exact: true }).click()
