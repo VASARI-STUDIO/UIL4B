@@ -39,7 +39,7 @@ import { collapseGlyphs, matchesSearchWeight } from '../utils/iconWeightCollapse
 import { rankIcons, readIconSearchCopyCounts } from '../utils/iconSearchRank'
 import { candidatePacks, resolveStyles, styleCandidates } from '../utils/iconStyles'
 import { COLORED_PACKS } from '../utils/iconEditable'
-import { EDITABLE_PACKS, NOTE_FILL, galleryEditable, iconCapabilities, likelyKind, readArtwork } from '../utils/iconCapabilities'
+import { EDITABLE_PACKS, NOTE_FILL, iconCapabilities, likelyKind, readArtwork } from '../utils/iconCapabilities'
 import { loadPackHead } from '../data/iconHeads'
 import { isMulticolourSvg, isNearBlackMono, monochromeSvg } from '../utils/iconPaint'
 import { colourChoice, normaliseGround, groundContrastNote, groundHex, groundVars, checkerUri } from '../utils/iconColourRow'
@@ -1156,17 +1156,29 @@ const findIconCell = (icon) => (icon
 
 const IconCell = memo(function IconCell({ icon, src, gone = false, showPack, packInName = false, project = '', picked, ghost = 0, idx = 0, onPick, onMenu, onCopy, onWarm, onGlyphError }) {
   const cellRef = useRef(null)
-  // Copy from the grid (audit IC-I2): a corner button, and the C key on a focused tile. `onCopy`
-  // resolves to true once the copy landed; the button then shows a tick for 1.5 s.
+  // Copy from the grid: the C key on a focused tile, the tile menu, or a long-press on touch. Whichever
+  // route copies, `copyTileSvg` announces it with `uil4b:icon-copied`, and the tile's name then reads
+  // "Copied" for 1.2 s.
   const [copied, setCopied] = useState(false)
   const copiedTimer = useRef(0)
-  useEffect(() => () => clearTimeout(copiedTimer.current), [])
-  const copyHere = async () => {
-    if (await onCopy(icon) !== true) return
-    setCopied(true)
-    clearTimeout(copiedTimer.current)
-    copiedTimer.current = setTimeout(() => setCopied(false), 1500)
-  }
+  const cellKey = iconCellKey(icon)
+  useEffect(() => {
+    if (ghost) return undefined
+    const onCopied = (e) => {
+      if (e.detail !== cellKey) return
+      setCopied(true)
+      clearTimeout(copiedTimer.current)
+      copiedTimer.current = setTimeout(() => setCopied(false), 1200)
+    }
+    window.addEventListener('uil4b:icon-copied', onCopied)
+    return () => { window.removeEventListener('uil4b:icon-copied', onCopied); clearTimeout(copiedTimer.current) }
+  }, [ghost, cellKey])
+  const copyHere = () => { onCopy(icon) }
+  // A 500 ms touch press opens the tile menu; it gives up if the finger moves more than 8 px.
+  const press = useRef(null)
+  const swallowClick = useRef(false)
+  const cancelPress = () => { if (press.current) { clearTimeout(press.current.timer); press.current = null } }
+  useEffect(() => cancelPress, [])
   const canCopy = !ghost && !!onCopy && !icon.custom
   const pack = showPack || packInName ? packOf(icon) : null
   // The pack name shows under the icon name, and on hover-capable devices only
@@ -1179,18 +1191,32 @@ const IconCell = memo(function IconCell({ icon, src, gone = false, showPack, pac
   return (
     <div
       ref={cellRef}
-      className={['ic', picked && 'is-picked', drawnPack && 'has-pack', icon.custom && 'ic--saved'].filter(Boolean).join(' ')}
+      className={['ic', picked && 'is-picked', drawnPack && 'has-pack', copied && 'is-copied', icon.custom && 'ic--saved'].filter(Boolean).join(' ')}
       data-ic={ghost ? undefined : iconCellKey(icon)}
-      // The pencil on hover is drawn by CSS from this flag (see `.ic[data-editable]::after`): decorative, never named.
-      data-editable={!ghost && galleryEditable(icon, matchesRegular) ? '' : undefined}
       style={ghost ? { height: ghost } : undefined}
       role="button"
       tabIndex={0}
       aria-label={cellLabel(icon, packName)}
       aria-keyshortcuts={canCopy ? 'C' : undefined}
-      onClick={() => onPick(icon)}
+      onClick={() => { if (swallowClick.current) { swallowClick.current = false; return } onPick(icon) }}
+      onPointerDown={(e) => {
+        if (ghost || !onMenu || e.pointerType !== 'touch') return
+        cancelPress()
+        const el = e.currentTarget
+        const x = e.clientX
+        const y = e.clientY
+        press.current = { x, y, timer: setTimeout(() => {
+          press.current = null
+          swallowClick.current = true
+          onMenu(icon, { x, y }, el)
+        }, 500) }
+      }}
+      onPointerMove={(e) => {
+        if (press.current && Math.hypot(e.clientX - press.current.x, e.clientY - press.current.y) > 8) cancelPress()
+      }}
+      onPointerUp={cancelPress}
+      onPointerCancel={cancelPress}
       onKeyDown={(e) => {
-        // Keys pressed on the copy button belong to the button.
         if (e.target !== e.currentTarget) return
         if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onPick(icon); return }
         if (canCopy && (e.key === 'c' || e.key === 'C') && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); copyHere(); return }
@@ -1217,31 +1243,12 @@ const IconCell = memo(function IconCell({ icon, src, gone = false, showPack, pac
       {!ghost && <Fragment key="g">{cellGlyph(icon, src, onGlyphError, gone, cellRef, idx)}</Fragment>}
       {/* A saved icon is named by the icon it was made from, with its project beneath; the
           "Custom (name n)" record name stays in the text for find-in-page and the accessible name. */}
-      <span key="n" className="ic-name">{icon.custom && icon.base ? icon.base : icon.name}</span>
+      <span key="n" className="ic-name">{copied ? 'Copied' : icon.custom && icon.base ? icon.base : icon.name}</span>
       {!ghost && icon.custom && icon.base && <span key="r" className="sr-only">{icon.name}</span>}
       {!ghost && icon.custom && project && <span key="j" className="ic-sub">{project}</span>}
       {!ghost && drawnPack && <span key="p" className="ic-pack" aria-hidden="true">{drawnPack}</span>}
-      {/* Out of the tab order on purpose: a grid of hundreds tiles would otherwise carry two stops each.
-          A focused tile copies with C (or Shift+F10, Copy SVG); this is the pointer and touch route. */}
-      {canCopy && (
-        <button
-          key="c"
-          type="button"
-          className={`ic-copy${copied ? ' is-copied' : ''}`}
-          tabIndex={-1}
-          aria-label={copied ? `Copied ${icon.name}` : `Copy ${icon.name} ${icon.logo ? 'image URL' : 'SVG'}`}
-          title={icon.logo ? 'Copy image URL' : 'Copy SVG'}
-          onClick={(e) => { e.stopPropagation(); copyHere() }}
-        >
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            {copied
-              ? <path d="m5 12.5 4.5 4.5L19 7.5" />
-              : <><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15V6a2 2 0 0 1 2-2h9" /></>}
-          </svg>
-          {/* The shortcut, shown only while the tile has keyboard focus (CSS); the button's name stays "Copy ...". */}
-          <kbd className="ic-copy-key" aria-hidden="true">C</kbd>
-        </button>
-      )}
+      {/* The shortcut hint, shown only while the tile has keyboard focus (CSS). */}
+      {canCopy && <kbd key="c" className="ic-copy-key" aria-hidden="true">C</kbd>}
     </div>
   )
 })
@@ -5843,6 +5850,7 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
     if (icon.logo) {
       trackIconCopy('logodev', icon.name)
       onCopy?.(logodevUrl(icon.ref, 512))
+      window.dispatchEvent(new CustomEvent('uil4b:icon-copied', { detail: iconCellKey(icon) }))
       return true
     }
     if (copyLimitReached(isPro)) { openProModal({ gate: 'icon-copies', ...COPY_LIMIT_PROMPT }); return false }
@@ -5856,6 +5864,7 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
     trackIconCopy(icon.pack || null, icon.name || 'icon')
     addRecentIcon(recentPayload(icon), 'copy')
     setRecents(getRecentIcons())
+    window.dispatchEvent(new CustomEvent('uil4b:icon-copied', { detail: iconCellKey(icon) }))
     return true
   }
   const copyTileName = async (icon) => {
