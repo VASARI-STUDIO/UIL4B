@@ -4,7 +4,7 @@
 // is read from Iconify's Phosphor set when the section nears.
 //
 // Drawings: Phosphor Icons 2.x (MIT, (c) Phosphor Icons), via api.iconify.design (ph prefix).
-import { KIT_ICONS } from '../uil4bKit'
+import { KIT_ICONS } from '../uil4bKit.js'
 
 // The rest of the list, after the kit's sixteen.
 const MORE_ICONS = ["waves","anchor","sun","moon","cloud","umbrella","drop","leaf","flower","tree","mountains","compass","globe","airplane","car","boat","train","rocket","coffee","pizza","cake","fish","bird","cat","dog","paw-print","butterfly","bug","heart","star","bell","house","users","chat-circle","envelope","bookmark","book-open","calendar","lightning","fire","snowflake","thermometer","music-note","headphones","microphone","play","camera","video-camera","pencil","scissors","magic-wand","gift","shopping-bag","tag","credit-card","wallet","trophy","flag","lock","key","shield-check"]

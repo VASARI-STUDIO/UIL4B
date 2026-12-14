@@ -3,7 +3,7 @@
 
 import {
   BLUE, BRAND, COLOUR_NAMES, ICON_SEARCH, INK, LOOP_PALETTES, PHOTO, TYPE, WHITE, hexToHsv,
-} from '../uil4bKit';
+} from '../uil4bKit.js';
 
 // Keystrokes: [text after the key, ms until the next key]. Spaces take longer; '⌫' deletes one character.
 export const keystrokes = (...parts) => {

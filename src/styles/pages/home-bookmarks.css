@@ -455,7 +455,7 @@
 .bmp-gal > div + div { border-top: 1px solid rgba(var(--hm-ink-rgb), .08); }
 .bmp-gn { font-size: 22px; line-height: 26px; letter-spacing: -.03em; white-space: nowrap; }
 .bmp-gn.bmp-word { letter-spacing: -.03em; }
-.bmp-dms { font-family: 'Geist Mono', var(--hm-font), sans-serif; font-weight: 400; color: var(--hm-ink); }
+.bmp-dms { font-family: var(--mono), var(--hm-font), sans-serif; font-weight: 400; color: var(--hm-ink); }
 .bmp-gm { font-size: 12px; line-height: 16px; color: rgba(var(--hm-ink-rgb), .62); white-space: nowrap; }
 .bmp-fp { position: relative; }
 .bmp-dm { margin-top: 6px; text-wrap: balance; font-family: 'Instrument Sans', var(--hm-font), sans-serif; font-size: 12px; line-height: 16px; color: rgba(var(--hm-ink-rgb), .86); }

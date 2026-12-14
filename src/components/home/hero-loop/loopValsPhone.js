@@ -2,7 +2,7 @@ import {
   ADDED, ALT_KEYS, ALT_WORDS, PICKED_ICON, EASE, FIELD_KEYS_PHONE, FONTS, GRID, NAMES, PALS, PICK,
   PK_FROM, PK_HUE, PK_TO, ROLES, RESULTS, SEARCH_KEYS_PHONE, fgFor, hsvHex, lerp3,
 } from './loopData'
-import { BLUE, INK as KIT_INK, TYPE } from '../uil4bKit'
+import { BLUE, INK as KIT_INK, TYPE } from '../uil4bKit.js'
 
 // WHAT THE PHONE PANEL DRAWS AT A BEAT. The phone's counterpart of deriveVals
 // (loopVals.js): the same job on the phone's own scenes and layout. A finger

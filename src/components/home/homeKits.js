@@ -6,10 +6,11 @@
 // Files: p01-s / p01-m / p01-l are page 1 (strip thumb, sheet tile, large).
 
 import { EXPORT_THEMES } from '../../data/exportThemes'
+import { BRAND, KIT_BUSINESS } from './uil4bKit.js'
 
 const DIR = '/home-exports/v2'
 
-// The kit's name as the export dialog lists it; `name` is the sample brand drawn on its pages.
+// The kit's name as the export dialog lists it; `name` is the brand shown on its pages.
 const dialogName = (theme) => {
   const found = EXPORT_THEMES.find((t) => t.id === theme)
   if (!found) throw new Error(`no export theme ${theme}`)
@@ -21,8 +22,8 @@ export const KITS = Object.freeze([
     id: 'quarterday',
     theme: '38-foundry',
     kitName: dialogName('38-foundry'),
-    name: 'Quarterday',
-    business: 'A tax set-aside app',
+    name: BRAND,
+    business: KIT_BUSINESS,
     shot: 'palette',
     pages: Object.freeze([
       'cover', 'contents', 'who', 'open-logo', 'mark', 'versions', 'space', 'misuse', 'open-tokens', 'palette', 'system',
@@ -34,8 +35,8 @@ export const KITS = Object.freeze([
     id: 'fernhook',
     theme: '42-fieldwork',
     kitName: dialogName('42-fieldwork'),
-    name: 'Fernhook',
-    business: 'An event-delivery API company',
+    name: BRAND,
+    business: KIT_BUSINESS,
     shot: 'palette',
     pages: Object.freeze([
       'cover', 'contents', 'summary', 'who', 'open-brand', 'lines', 'voice', 'words', 'open-logo', 'mark', 'versions', 'space',

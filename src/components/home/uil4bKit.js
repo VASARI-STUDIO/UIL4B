@@ -4,6 +4,7 @@
 
 export const BRAND = 'UI L4B'
 export const KIT_NAME = 'UI L4B brand kit'
+export const KIT_BUSINESS = 'A workspace for brand and UI kits'
 
 // ── colour ──────────────────────────────────────────────────────────────────
 export const BLUE = '#2A60E8'

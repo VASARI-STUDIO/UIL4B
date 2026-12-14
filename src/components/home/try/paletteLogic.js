@@ -3,7 +3,7 @@
 // read in only when the frame is near the window, so the home page does not carry
 // it up front.
 
-import { COLOUR_NAMES, PALETTE_SAMPLE } from '../uil4bKit'
+import { COLOUR_NAMES, PALETTE_SAMPLE } from '../uil4bKit.js'
 
 export { COLOUR_NAMES, PALETTE_SAMPLE }
 export const ROLES = ['Primary', 'Secondary', 'Accent', 'Subtle', 'Deep']

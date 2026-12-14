@@ -3,7 +3,7 @@ import {
   PICK, PK_FROM, PK_HUE, PK_TO, RATIOS, RESULTS, ROLES, SEARCH_KEYS, TONES,
   fgFor, hsvHex, lerp3, tone,
 } from './loopData'
-import { BLUE, HOME_PAGE_LABEL, INK as KIT_INK, STYLE_GUIDE_FILE, TYPE } from '../uil4bKit'
+import { BLUE, HOME_PAGE_LABEL, INK as KIT_INK, STYLE_GUIDE_FILE, TYPE } from '../uil4bKit.js'
 
 // WHAT EACH PANEL DRAWS AT A BEAT.
 //
