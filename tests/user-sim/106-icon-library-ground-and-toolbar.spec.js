@@ -1102,7 +1102,7 @@ test('the pack menu has one Interface group and borrows no style word from the W
 for (const width of [1440, 390]) {
   test(`Flags keeps packs contiguous and names sorted at ${width}px`, async ({ page }) => {
     watch(page, `someone browsing the Flags group at ${width}px`)
-    await page.setViewportSize({ width, height: width === 1440 ? 500 : 900 })
+    await page.setViewportSize({ width, height: width === 1440 ? 200 : 900 })
     const packs = ['circle-flags', 'flag', 'flagpack', 'cif']
     // The grid labels a cell with the set's real name, not its Iconify prefix.
     const packLabels = { 'circle-flags': 'Circle Flags', flag: 'Flag Icons', flagpack: 'Flagpack', cif: 'Currency Flags' }
@@ -1131,7 +1131,7 @@ for (const width of [1440, 390]) {
     // The Type list is tall: open it in a full-height window, then shorten the window to the one the grid is measured in.
     await page.setViewportSize({ width, height: 900 })
     await chooseFlags(page)
-    await page.setViewportSize({ width, height: width === 1440 ? 500 : 900 })
+    await page.setViewportSize({ width, height: width === 1440 ? 200 : 900 })
 
     const cells = page.locator(".ig .ic:not(.ig-skel)")
     await expect(cells.first()).toBeVisible()
