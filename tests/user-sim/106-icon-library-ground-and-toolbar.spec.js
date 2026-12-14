@@ -1151,14 +1151,21 @@ for (const width of [1440, 390]) {
     // A grouped grid names each pack once, in a heading row, and draws no label on a cell.
     const headNames = page.locator('.ig .ig-pack-head .ig-pack-name')
     if (width === 1440) {
-      await expect(cells).toHaveCount(Math.floor(120 / columns) * columns)
+      // The 200px window can bring the sentinel into view and load page 2 at once, so the first page is
+      // checked as a slice (its cells, in order) rather than as the whole count, which races the next page.
+      const firstPageSize = Math.floor(120 / columns) * columns
+      await expect.poll(() => cells.evaluateAll((els, n) => els.slice(0, n).map(el => el.querySelector('.ic-name')?.textContent), firstPageSize))
+        .toEqual(expected.slice(0, firstPageSize).map(icon => icon.name))
       const firstCell = cells.first()
-      await expect(headNames, 'the first page is one pack, under one heading').toHaveText(['Circle Flags'])
+      await expect(headNames.first(), 'the first page opens under the Circle Flags heading').toHaveText('Circle Flags')
+      await expect.poll(() => cells.evaluateAll((els, n) => els.slice(0, n).map(el => el.getAttribute('aria-label')), firstPageSize),
+        'every first-page cell is from the one pack').toEqual(expected.slice(0, firstPageSize).map(icon => `Customise ${icon.name}, ${packLabels[icon.pack]}`))
       await expect(cells.locator('.ic-pack')).toHaveCount(0)
       const firstHeight = await firstCell.evaluate(cell => cell.getBoundingClientRect().height)
       // Focus retains the original cell while rows above the viewport are windowed.
       await firstCell.focus()
-      await page.locator('.ig-sentinel').scrollIntoViewIfNeeded()
+      // The sentinel is gone once the last page has loaded, so scroll it in one step that is fine either way.
+      await page.evaluate(() => document.querySelector('.ig-sentinel')?.scrollIntoView())
       await expect(cells).toHaveCount(expected.length)
       await cells.nth(180).scrollIntoViewIfNeeded()
       expect(await firstCell.evaluate(cell => cell.getBoundingClientRect().height)).toBe(firstHeight)

@@ -701,6 +701,9 @@ test('a pack listed once is not listed again after a reload', async ({ browser }
     await expect(page.locator('.ig-skel')).toHaveCount(0, { timeout: 20000 })
     await expect(page.locator('.ibub').getByRole('button', { name: /^Pack\b/ })).toContainText('Lucide', { timeout: 20000 })
     // One pack's full listing is read from the site's own copy, once, and never asked of Iconify.
+    // The grid settles on the default listing before the pack's own list lands, so wait for the saved copy:
+    // a reload sooner than that cuts the answer off, and the second read would be the test's doing.
+    await expect.poll(() => page.evaluate(() => localStorage.getItem('uil4b:iconify:collection:lucide') !== null), { message: 'the pack listing is saved before the reload' }).toBe(true)
     expect(iconifyRequests(ctx).snapshot, 'opening a pack reads its listing once').toBe(1)
     expect(iconifyRequests(ctx).collection, 'a pack the site holds a list for is not asked of Iconify').toBe(0)
 
