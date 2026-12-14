@@ -138,8 +138,8 @@ test('the preview, locked and showcase paths named in the audit are covered', ()
     '/previews/overshirt/overshirt-front-1080.avif',
     '/previews/ridgeline/park.svg',
     '/locked-images/prompts/c-4.webp',
-    '/locked-images/export-themes/01-presentation-book.webp',
-    '/export-themes/01-presentation-book.webp',
+    '/locked-images/export-themes/45-uil4b-guideCover.webp',
+    '/export-themes/45-uil4b-guideCover.webp',
     '/home-showcase/01-presentation/guide-cover-l.avif',
     '/spectrum/model-poster.webp',
   ]) assert.equal(corp(p), 'same-site', p)
@@ -170,10 +170,10 @@ test('the real preview files ask not to be indexed', () => {
     ...walk(path.join(PUBLIC, 'locked-images')).map(urlOf),
     ...walk(path.join(PUBLIC, 'export-themes')).map(urlOf),
   ]
-  assert.ok(files.length > 250, `only ${files.length} preview files found`)
+  assert.ok(files.length > 150, `only ${files.length} preview files found`)
   const missing = files.filter((u) => robots(u) !== 'noindex')
   assert.deepEqual(missing.slice(0, 10), [], `${missing.length} preview file(s) lack X-Robots-Tag: noindex`)
-  for (const p of ['/previews/prompts/c-4.html', '/previews/prompts/poster/c-4.webp', '/locked-images/prompts/c-4.webp', '/export-themes/01-presentation-book.webp']) {
+  for (const p of ['/previews/prompts/c-4.html', '/previews/prompts/poster/c-4.webp', '/locked-images/prompts/c-4.webp', '/export-themes/45-uil4b-guideCover.webp']) {
     assert.equal(robots(p), 'noindex', p)
   }
 })

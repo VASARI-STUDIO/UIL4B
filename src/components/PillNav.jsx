@@ -22,12 +22,14 @@ import { INTENT_MS, finePointer } from './nav/menuMoments'
 import MegaMenu, { MenuFoot, MenuPhoneRows } from './nav/MenuIndex'
 import ThemeChoice from './ThemeChoice'
 import PhoneTabBar from './nav/PhoneTabBar'
+import FoldersGlyph from './nav/FoldersGlyph'
 import { useShortcutHint } from '../hooks/useShortcutHint'
 import { jumpToSection } from './spectrum/usePageAnchors'
 import { AccountSwitcher, OfflineNote, SignOutRows } from './nav/AccountSwitcher'
 import useOfflineGate from './nav/useOfflineGate'
 import { menuSheetCount } from './nav/menuModel'
 import '../styles/menu-stage.css'
+import '../styles/nav-bar.css'
 import '../styles/deferred/menu-moments.css'
 // `lazy` in this file is lazyRoute, not React's: if the file for an overlay
 // failed to download, it waits for the recovery reload instead of crashing.
@@ -73,6 +75,7 @@ const SALES_PATHS = new Set(['/', '/home', '/plans', '/pricing'])
 
 // How long a pointer rests on a disabled Export before its hint appears.
 const HINT_DELAY_MS = 280
+const SWITCH_MS = 150
 // A touch on the logo this soon after a route change is ignored.
 const LOGO_GUARD_MS = 600
 // Route history survives the header remount between tool and dashboard pages.
@@ -366,37 +369,22 @@ function AppHeader() {
       const panel = menuRef.current
       if (!panel) return
       const vw = window.innerWidth
-      panel.style.left = `${Math.max(16, (vw - panel.offsetWidth) / 2)}px`
+      panel.style.left = `${Math.max(vw >= 1100 ? 32 : 24, (vw - 1680) / 2)}px`
       panel.style.transformOrigin = '50% 0'
       placeBridge(panel)
     }
-    // The bridge covers the strip between the bar and the panel, over the panel's own span.
+    // The bridge covers the strip between the bar and the panel (y 54 to 72 at 64px bar), across the
+    // panel's width, so the pointer can cross the gap. The panel's box comes from its offsets, not
+    // getBoundingClientRect, so the entrance animation does not skew it.
     const placeBridge = (panel) => {
       const bridge = bridgeRef.current
       if (!bridge) return
-      // Wide screens centre the panel away from its trigger. One element covers the strip under the bar
-      // (from the trigger's or the panel's left to the right-most of the two) and, when the trigger sits
-      // left of the panel, a wedge from the trigger down to the panel's left edge, so a diagonal path
-      // from the trigger to a row never crosses page content. clip-path trims the box to that union, so
-      // the page beside it stays clickable. The panel's box comes from its offsets, not
-      // getBoundingClientRect, so the entrance animation does not skew it.
-      const pl = panel.offsetLeft
-      const pt = panel.offsetTop
-      const pb = pt + panel.offsetHeight
-      const t = triggerRefs.current[open]?.getBoundingClientRect()
-      const left = t ? Math.min(t.left, pl) : pl
-      const right = t ? Math.max(t.right, pl + panel.offsetWidth) : pl + panel.offsetWidth
-      const top = t ? Math.min(t.bottom, pt - 12) : pt - 12
-      const strip = Math.max(12, pt + 2 - top)
-      const wedge = !!t && t.left < pl
-      const width = right - left
-      const height = wedge ? pb - top : strip
-      const xp = pl + 2 - left
-      bridge.style.left = `${left}px`
-      bridge.style.width = `${width}px`
-      bridge.style.top = `${top}px`
-      bridge.style.height = `${height}px`
-      bridge.style.clipPath = wedge ? `polygon(0px 0px, ${width}px 0px, ${width}px ${strip}px, ${xp}px ${strip}px, ${xp}px ${height}px)` : ''
+      const strip = 18
+      bridge.style.left = `${panel.offsetLeft}px`
+      bridge.style.width = `${panel.offsetWidth}px`
+      bridge.style.top = `${panel.offsetTop - strip}px`
+      bridge.style.height = `${strip}px`
+      bridge.style.clipPath = ''
     }
     place()
     window.addEventListener('resize', place)
@@ -583,7 +571,8 @@ function AppHeader() {
     }
   }, [sheet])
 
-  const clearClose = () => { clearTimeout(closeTimer.current); closeTimer.current = null }
+  // Entering the panel or its bridge also cancels a pending swap to another trigger.
+  const clearClose = () => { clearTimeout(closeTimer.current); closeTimer.current = null; clearTimeout(openTimer.current); openTimer.current = null }
   const clearIntent = () => { clearTimeout(openTimer.current); openTimer.current = null }
   useEffect(() => () => { clearTimeout(openTimer.current); clearTimeout(closeTimer.current) }, [])
   const hoverOpen = (id) => {
@@ -596,13 +585,15 @@ function AppHeader() {
       setMenu(null)
       requestOpen(id)
     }
-    if (openRef.current) show()
-    else openTimer.current = setTimeout(show, INTENT_MS)
+    // An open panel swaps to a neighbouring trigger only after a short dwell, so a pointer crossing
+    // that trigger on its way to a row in the open panel does not replace the panel under it.
+    if (openRef.current === id) return
+    openTimer.current = setTimeout(show, openRef.current ? SWITCH_MS : INTENT_MS)
   }
   const hoverLeave = () => {
     clearIntent()
     clearClose()
-    if (openedBy.current !== 'click') closeTimer.current = setTimeout(() => requestOpen(null), 160)
+    if (openedBy.current !== 'click') closeTimer.current = setTimeout(() => requestOpen(null), 80)
   }
   const toggle = (id) => {
     clearIntent()
@@ -810,7 +801,7 @@ function AppHeader() {
               return (
                 <div
                   key={section.id}
-                  className={here ? 'pnav-dest is-active' : 'pnav-dest'}
+                  className={'pnav-dest pnav-dest--menu' + (here ? ' is-active' : '') + (open === section.id ? ' is-open' : '')}
                   onMouseEnter={() => hoverOpen(section.id)}
                 >
                   <Link
@@ -820,7 +811,7 @@ function AppHeader() {
                     aria-current={here ? owner.current : undefined}
                     onClick={closeAll}
                   >
-                    {dest.label}
+                    <span className="pnav-label" data-copy={dest.label}><span>{dest.label}</span></span>
                   </Link>
                   <button
                     type="button"
@@ -844,7 +835,7 @@ function AppHeader() {
             {roomy ? (
               <div className={owner?.id === 'plans' ? 'pnav-dest is-active' : 'pnav-dest'}>
                 <Link className="pnav-dest-link" to="/plans" data-label="Plans" aria-current={owner?.id === 'plans' ? owner.current : undefined} onClick={closeAll}>
-                  Plans
+                  <span className="pnav-label" data-copy="Plans"><span>Plans</span></span>
                 </Link>
               </div>
             ) : (
@@ -859,7 +850,7 @@ function AppHeader() {
                   aria-label={foldedHere ? `More, current section ${foldedHere.label}` : 'More'}
                   onClick={() => toggleMenu('more')}
                 >
-                  More
+                  <span className="pnav-label" data-copy="More"><span>More</span></span>
                   <Chevron />
                 </button>
                 {menu === 'more' && (
@@ -939,7 +930,8 @@ function AppHeader() {
                 aria-current={owner?.id === 'dashboard' ? owner.current : undefined}
                 onClick={closeAll}
               >
-                {DASHBOARD_DESTINATION.label}
+                <FoldersGlyph size={16} />
+                <span className="pnav-label" data-copy={DASHBOARD_DESTINATION.label}><span>{DASHBOARD_DESTINATION.label}</span></span>
               </Link>
             </div>
 

@@ -181,8 +181,8 @@ test.describe('Create menu rows with a pointer, 1440', () => {
       const target = page.locator('#pnav-mega .mx-row[data-row-id="gradient"]')
       await target.hover()
       await expect.poll(async () => (await readRows(page)).filter((r) => r.live).map((r) => r.id)).toEqual(['gradient'])
-      await expect.poll(async () => (await readRows(page)).find((r) => r.id === 'gradient').underline,
-        { message: 'a hovered row is underlined' }).toBe('1px')
+      await expect.poll(async () => alpha((await readRows(page)).find((r) => r.id === 'gradient').tile),
+        { message: 'a hovered row takes the grey tile' }).toBeGreaterThan(0)
       await ctx.close()
     })
   }
@@ -209,13 +209,13 @@ for (const size of [WIDE_TOUCH, DESKTOP]) {
 }
 
 // The current row and a hovered row look different: the current page holds a 2px underline at rest; the
-// hover is a lighter 1px underline and takes the stage.
+// hover is a grey tile with no underline.
 for (const theme of THEMES) {
   test(`the current row and a hovered row are told apart, 1440, ${theme}`, async ({ browser }) => {
     const { ctx, page } = await openPage(browser, DESKTOP, theme, null, '/create/palette')
     await openCreateMenu(page, DESKTOP)
     await page.locator('#pnav-mega .mx-row[data-row-id="gradient"]').hover()
-    await expect.poll(async () => (await readRows(page)).find((r) => r.id === 'gradient').underline).toBe('1px')
+    await expect.poll(async () => alpha((await readRows(page)).find((r) => r.id === 'gradient').tile)).toBeGreaterThan(0)
     // The row goes live a beat after the pointer arrives (hover intent), not with the CSS :hover.
     await expect.poll(async () => (await readRows(page)).find((r) => r.id === 'gradient').live).toBe(true)
     const rows = await readRows(page)
@@ -223,9 +223,11 @@ for (const theme of THEMES) {
     const hovered = rows.find((r) => r.id === 'gradient')
     expect(here.current, 'the current row keeps aria-current').toBe('page')
     expect(hovered.current, 'the hovered row is not the current page').toBeNull()
-    expect(here.underline, 'the current underline is heavier than the hover one').toBe('2px')
+    expect(here.underline, 'the current row keeps its 2px underline').toBe('2px')
+    expect(hovered.underline, 'a hovered row is not underlined').toBe('none')
     expect(hovered.live, 'the hovered row is live').toBe(true)
-    expect(alpha(here.tile) + alpha(hovered.tile), 'a tile is drawn behind a row').toBe(0)
+    expect(alpha(here.tile), 'the current row has no tile').toBe(0)
+    expect(alpha(hovered.tile), 'the hovered row has the tile').toBeGreaterThan(0)
     await shot(page, `menu-create-current-vs-hover-1440-${theme}`)
     await ctx.close()
   })

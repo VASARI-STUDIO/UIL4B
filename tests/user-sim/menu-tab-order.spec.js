@@ -17,7 +17,7 @@ import { go, signIn, watch } from './helpers.js'
 
 const WIDE = { width: 1440, height: 900 }
 
-test('Create opened with ArrowDown then Tab at once: rows once each, then Open and the star, then the foot links', async ({ browser }) => {
+test('Create opened with ArrowDown then Tab at once: rows once each, then the promo pill, then the foot links', async ({ browser }) => {
   const ctx = await browser.newContext({ viewport: WIDE })
   const page = await ctx.newPage()
   watch(page, 'menu tab order')
@@ -48,7 +48,7 @@ test('Create opened with ArrowDown then Tab at once: rows once each, then Open a
     const row = el.closest('[data-row-id]')
     if (row) return `row:${row.getAttribute('data-row-id')}`
     if (el.classList.contains('mx-pin')) return 'star'
-    if (el.closest('.mx-stage')) return 'open'
+    if (el.closest('.mx-promo')) return `promo:${(el.textContent || '').trim()}`
     if (el.closest('.mx-foot')) return `foot:${(el.textContent || '').trim()}`
     return `other:${(el.textContent || '').trim()}`
   })
@@ -88,8 +88,7 @@ test('Create opened with ArrowDown then Tab at once: rows once each, then Open a
   const rowCount = seen.filter((s) => s.startsWith('row:')).length
   expect(rowCount, `the walk reaches every row. ${walked}`).toBe(rowIds.length)
   const after = seen.slice(rowCount)
-  expect(after[0], 'Open follows the last row').toBe('open')
-  expect(after[1], 'the star follows Open').toBe('star')
-  expect(after.slice(2), 'the foot links follow, in order').toEqual(footLabels)
+  expect(after[0], 'the promo pill follows the last row').toBe('promo:Build a brand kit')
+  expect(after.slice(1), 'the foot links follow, in order').toEqual(footLabels)
   await ctx.close()
 })

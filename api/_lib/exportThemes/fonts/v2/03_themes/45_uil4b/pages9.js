@@ -10,34 +10,33 @@ import { faceFor, measure } from '../../08_v2_book/lib/brand/fit.js';
 export const PAGES = {};
 const geo = (g) => { const k = g.a4 ? 'a4' : 'wide'; return { a4: g.a4, M: g.margin, top: DEVICE.top[k], y0: CONTENT_TOP(g), yEnd: DEVICE.liveBottom[k] }; };
 
-// ---- the manifest. free is the Free edition (no ASE, tokens, Tailwind or AI files); the zip name and the logo, palette and AI file names carry the brand's slug.
+// ---- the manifest: the folders the kit's zip opens to. The zip name and the file names carry the brand's slug. Both editions hold the same files; the book's PDF is listed only when th.bookPdf is set, which the export does when it prints that PDF into the zip.
 const slugOf = (s) => String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-export function exportManifest(th, free) {
-  const s = slugOf(th.brand.name), vg = th.versionGrounds, groups = [];
-  // logo: one SVG per kind and per distinct ink; grounds that share inks share a file, named for the first of them
-  const logo = ['symbol', 'wordmark', 'lockup'].map((kind) => {
-    const seen = new Map();
-    for (const gr of ['light', 'dark', 'brand']) { const key = vg[gr].fg + '|' + (vg[gr].ac || vg[gr].fg); if (!seen.has(key)) seen.set(key, gr); }
-    const gs = [...seen.values()];
-    return { name: gs.length > 1 ? `${s}-${kind}-{${gs.join(',')}}.svg` : `${s}-${kind}-${gs[0]}.svg`,
-      use: { symbol: 'The mark on its own', wordmark: 'The name on its own', lockup: 'The mark and the name together' }[kind] };
-  });
-  groups.push({ dir: 'logo', note: 'Vector logos for each ground', files: logo });
-  const col = [{ name: `${s}-palette.css`, use: 'The brand colours as custom properties' }, { name: `${s}-palette.json`, use: 'Name, hex, RGB and OKLCH for each colour' }];
-  if (!free) col.push({ name: `${s}-palette.ase`, use: 'Swatches for Adobe apps' }, { name: 'tokens.css', use: 'Every colour role, light and dark, plus type and radii' },
-    { name: 'tokens.json', use: 'The same values as data' }, { name: 'tailwind.css', use: 'The same values as a Tailwind v4 theme' });
-  groups.push({ dir: 'colour', note: free ? 'The palette as CSS and JSON' : 'The palette and the colour tokens', files: col });
-  const fonts = (th.fonts.files || []).map((f) => ({ name: f.file.split('/').pop(), use: 'Font file for installing or embedding' }));
+export function exportManifest(th) {
+  const s = slugOf(th.brand.name), groups = [];
+  groups.push({ dir: 'logos', note: 'Outlined, so they open without the font installed', files: [
+    { name: `svg/${s}-{symbol,wordmark,lockup}-{light,dark,brand}.svg`, use: 'Vector logos for each ground' },
+    { name: `png/${s}-{symbol,wordmark,lockup}-{light,dark,brand}-{512,1024,2048}.png`, use: 'Pictures at three sizes' },
+    { name: `pdf/${s}-{symbol,wordmark,lockup}-{light,dark,brand}.pdf`, use: 'Vector PDFs for print' }] });
+  const fonts = (th.fonts.files || []).map((f) => ({ name: f.file.split('/').pop(), use: 'Web font file for embedding' }));
+  fonts.push({ name: 'desktop/*.ttf', use: 'The same fonts to install on a computer' }, { name: 'FONTS.txt', use: 'Each font and its licence' });
   let ofl = false;
   try {
     const fdir = fileURLToPath(th.dir) + th.fonts.files[0].file.split('/').slice(0, -1).join('/') + '/';
     ofl = readdirSync(fdir).some((x) => /OFL.*\.txt$/i.test(x));
   } catch { /* no licence file beside the fonts */ }
   if (ofl) fonts.push({ name: 'OFL.txt', use: 'The open font licence for these files' });
-  groups.push({ dir: 'fonts', note: ofl ? 'The font files and their licence' : 'The font files', files: fonts });
-  if (!free) groups.push({ dir: 'ai', note: 'For an AI agent that builds in the brand', files: [{ name: 'DESIGN.md', use: 'The whole system as one readable file' },
-    { name: `${s}-design-skill.zip`, use: 'A Claude skill folder: SKILL.md, DESIGN.md and tokens.css, zipped' }] });
-  return { slug: s, zip: `${s}-everything.zip`, groups };
+  groups.push({ dir: 'fonts', note: 'Web fonts, desktop fonts and their licences', files: fonts });
+  groups.push({ dir: 'figma', note: 'Variables and tokens for Figma', files: [
+    { name: '{primitives,light,dark}.tokens.json', use: 'Variables for Figma\'s own import' },
+    { name: 'tokens-studio.json', use: 'The same for the Tokens Studio plugin' },
+    { name: 'HOW-TO-figma.txt', use: 'How to bring them in' }] });
+  groups.push({ dir: 'adobe', note: 'Swatches for Adobe apps', files: [
+    { name: `${s}-palette.ase`, use: 'Swatches in groups, for Adobe apps and Affinity' },
+    { name: `${s}-palette.aco`, use: 'Swatches for Photoshop, with names' }] });
+  groups.push({ dir: 'code', note: 'For the build', files: [{ name: 'tokens.json', use: 'Every colour role, light and dark, as data' }] });
+  if (th.bookPdf) groups.push({ dir: 'book', note: 'The whole book in one file', files: [{ name: `${s}-brand-book.pdf`, use: 'Every page, fonts embedded' }] });
+  return { slug: s, zip: `${s}-brand-guidelines-45-uil4b.zip`, groups, pdf: !!th.bookPdf };
 }
 
 const GLYPH = {

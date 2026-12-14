@@ -1,7 +1,7 @@
 /**
  * guide-layout.js: the theme-neutral half of a themed A4 style guide.
  *
- * A themed guide (themes/<id>/lane-guide.js) draws nine pages with absolute coordinates at 794 x 1123 and measures its text with the
+ * A themed guide (a theme's lane-guide.js) draws nine pages with absolute coordinates at 794 x 1123 and measures its text with the
  * fonts' own metrics. Everything below is what every such guide needs and none of them should write twice. A theme keeps only its
  * look (the foot strip, the head, the title, each page's drawing) and its copy (guide-copy.js).
  *
