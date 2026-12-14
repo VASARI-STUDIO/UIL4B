@@ -311,7 +311,7 @@ test.describe('layout', () => {
     const wide = await openCustomiser(browser, { width: 768, height: 900 })
     const w = await boxes(wide.page)
     expect(w.scroll.y, '768 is one column: the controls sit under the stage').toBeGreaterThanOrEqual(w.stage.b - 1)
-    expect(Math.round(w.stage.h), 'the stage at 768 is 300px tall').toBe(300)
+    expect(Math.round(w.stage.h), 'the stage at 768 is 352px tall').toBe(352)
     expect(Math.round(w.panel.w), 'dialog width at 768').toBe(720)
     await wide.ctx.close()
 

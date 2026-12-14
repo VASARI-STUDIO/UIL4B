@@ -810,6 +810,8 @@ const measureToolbar = (page) => page.evaluate(() => {
     // The pack menu sits in the action slot on the row; on a phone it moves to the Filters sheet, so no slot.
     slotW: slot ? slot.getBoundingClientRect().width : null,
     mineLabelVisible: mine ? (() => { const l = mine.querySelector('.ig-mine-label'); const r = l.getBoundingClientRect(); return r.width > 8 && r.height > 8 })() : null,
+    // What a sighted reader sees in the label: innerText leaves out what display:none hides.
+    mineLabelText: mine ? (mine.querySelector('.ig-mine-label')?.innerText || '').trim() : null,
     mineAtRightEnd: mine ? Math.round(rr.right - mine.getBoundingClientRect().right) : null,
     // The toggle's hit area is its box plus the ::after that reaches 2px past every edge.
     mineHit: mine ? (() => { const a = getComputedStyle(mine, '::after'); return { w: parseFloat(a.width), h: parseFloat(a.height) } })() : null,
@@ -854,7 +856,10 @@ test.describe('the icon toolbar', () => {
         // The pack menu's slot, when the pack menu is on the row (a phone keeps it in the Filters sheet).
         if (m.slotW !== null) expect(m.slotW, 'the pack menu slot is squeezed').toBeGreaterThanOrEqual(44)
         if (w >= 1100) expect(m.mineLabelVisible, 'the My icons word is clipped').toBe(true)
-        else expect(m.mineLabelVisible, 'below 1100px the My icons word is hidden and the glyph stays').toBe(false)
+        else if (w >= 768) {
+          expect(m.mineLabelVisible, 'from 768 to 1099 the short word shows beside the glyph').toBe(true)
+          expect(m.mineLabelText, 'the short word at tablet width').toBe('Mine')
+        } else expect(m.mineLabelVisible, 'below 768 the word is hidden and the glyph stays').toBe(false)
         if (touch) {
           expect(m.coarse).toBe(true)
           for (const c of m.controls) {
