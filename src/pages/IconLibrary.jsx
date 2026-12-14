@@ -1829,7 +1829,7 @@ function IconCustomizer({ icon, addMode, isPro, planKnown, saveLimit = Infinity,
   const footFolded = useMediaQuery('(max-width: 340px) and (max-height: 599px)')
   // The glyph is drawn at 240px in the wide dialog, 128px in the stacked one and 112px on the sheet.
   const wideDialog = useMediaQuery('(min-width: 900px)')
-  const inspectPx = onSheet ? 112 : wideDialog ? 240 : 128
+  const inspectPx = onSheet ? 112 : wideDialog ? 240 : 176
   const [customOpen, setCustomOpen] = useState(() => !isPresetSize(size))
   const [lastCustom, setLastCustom] = useState(() => (isPresetSize(size) ? null : size))
   const [sizeText, setSizeText] = useState(() => String(size))
@@ -6440,7 +6440,7 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
           mine={(
             <button type="button" className="ig-mine" aria-pressed={isMyIcons} title="My icons: icons you saved or copied" onClick={handleMineToggle}>
               <svg width="16" height="16" viewBox="0 0 24 24" fill={isMyIcons ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" /></svg>
-              <span className="ig-mine-label">My icons</span>
+              <span className="ig-mine-label"><span className="ig-mine-long">My icons</span><span className="ig-mine-short" aria-hidden="true">Mine</span></span>
             </button>
           )}
         />

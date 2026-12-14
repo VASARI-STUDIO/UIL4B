@@ -459,15 +459,16 @@ html[data-reduced-motion="true"] .ied-stage-host svg{transition:none}
 .ied-gb,.ied-ctrow,.ied-fe-sv{display:none}
 @keyframes ied-up{from{transform:translateY(100%)}to{transform:none}}
 
-/* 768 to 899: one column. The stage is 300px across the top with the glyph at 128px (104px kept clear
+/* 768 to 899: one column. The stage is 352px across the top with the glyph at 176px (104px kept clear
    for the sizes); the inspector scrolls under it and the foot stays put. */
 @media (min-width:768px) and (max-width:899px){
-  .ied{width:min(720px,calc(100vw - 48px));height:min(976px,calc(100dvh - 48px));grid-template-columns:minmax(0,1fr);grid-template-rows:300px auto minmax(0,1fr) auto}
+  .ied{width:min(720px,calc(100vw - 48px));height:min(976px,calc(100dvh - 48px));grid-template-columns:minmax(0,1fr);grid-template-rows:352px auto minmax(0,1fr) auto}
   .ied-stagecol{grid-column:1;grid-row:1}
   .ied-hd{grid-column:1;grid-row:2;padding:24px 20px 8px 28px}
   .ied-scroll{grid-column:1;grid-row:3;padding:4px 28px 24px}
   .ied-ft{grid-column:1;grid-row:4;padding:16px 28px 24px;border-top-color:var(--ied-hair)}
   .ied-spn{grid-column:1;grid-row:3 / span 2}
+  .ied-ground{--ied-plate:176px}
   .ied-fig{padding:56px 24px 104px}
   .ied-cap{display:none}
 }

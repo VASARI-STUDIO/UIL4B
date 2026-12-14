@@ -523,7 +523,11 @@ html[data-reduced-motion="true"] .iel-page .ig-gate-sample-grid{filter:blur(3px)
   border-radius:var(--radius-pill);background:var(--t0);color:var(--bg-1);font-size:12px;font-weight:600;font-variant-numeric:tabular-nums;
 }
 .ibub .ig-mine{height:40px;position:relative;flex:0 0 auto;margin-left:auto}
-@media(max-width:1099px){.ibub .ig-mine{width:40px;padding:0}.ibub .ig-mine .ig-mine-label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}}
+.ibub .ig-mine-short{display:none}
+/* Tablet: the label stays, shortened to "Mine" (the long name is still the accessible one). */
+@media(max-width:1099px){.ibub .ig-mine-long{display:none}.ibub .ig-mine-short{display:inline}}
+/* Phone: no room for a label; the bookmark button stands alone. */
+@media(max-width:767px){.ibub .ig-mine{width:40px;padding:0}.ibub .ig-mine .ig-mine-label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}.ibub .ig-mine-long{display:inline}.ibub .ig-mine-short{display:none}}
 
 /* Touch: every control in the bar is a real 44px (the bar keeps its 56px; 5px padding gives the room). */
 @media(pointer:coarse){
@@ -532,7 +536,7 @@ html[data-reduced-motion="true"] .iel-page .ig-gate-sample-grid{filter:blur(3px)
   .ibub-f.is-icon>.ibub-chip{width:44px}
   .ibub-x::after{inset:-10px}
 }
-@media(pointer:coarse) and (max-width:1099px){.ibub .ig-mine{width:44px}}
+@media(pointer:coarse) and (max-width:767px){.ibub .ig-mine{width:44px}}
 
 /* Popover */
 .ibub-pop{
@@ -605,7 +609,7 @@ html[data-reduced-motion="true"] .ibub-sw::after{transition:none}
 }
 
 /* Status line: the count, and the grid's two keys while it has focus. */
-.iel-page .ibub-status{display:flex;align-items:baseline;gap:12px;margin:12px 0 12px;min-height:24px;line-height:24px;color:var(--t2);font-size:13px;font-weight:500;font-variant-numeric:tabular-nums}
+.iel-page .ibub-status{display:flex;align-items:baseline;gap:12px;margin:var(--s-2) 0;min-height:24px;line-height:24px;color:var(--t2);font-size:13px;font-weight:500;font-variant-numeric:tabular-nums}
 .ibub-status-n{color:var(--t0);font-size:15px;font-weight:600;line-height:24px}
 .ibub-status.is-busy .ibub-status-n{color:var(--t3)}
 .ibub-keys{margin-left:auto}
@@ -614,3 +618,9 @@ html[data-reduced-motion="true"] .ibub-sw::after{transition:none}
 @media(max-width:640px){
   .ibub{height:auto;min-height:56px}
 }
+
+/* The first screen (no search yet) shows the "Try" row under the bar: the count line steps aside so the
+   bar-to-chips gap is one section step, not three stacked margins. The count is still announced (#ig-result-count). */
+.iel-page .ibub-status:has(~ .ig-try){position:absolute;width:1px;height:1px;min-height:0;margin:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.iel-page .ibub-status ~ .ig-try{margin-top:var(--s-2)}
+@media(max-width:767px){.iel-page .ibub-status ~ .ig-try{margin-top:var(--s-4)}}

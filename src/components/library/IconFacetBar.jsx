@@ -217,7 +217,7 @@ function FiltersSheetButton({ badge, sheet }) {
             ) : (
               <>
                 <div className="ibub-sh">
-                  <h2 className="ibub-st" id={`${id}-t`}>Filters and sort</h2>
+                  <h2 className="ibub-st" id={`${id}-t`}>Filters</h2>
                   <button type="button" className="ibub-clear" onClick={sheet.onClearAll}>Clear all</button>
                 </div>
                 <div className="ibub-sbody">
@@ -294,7 +294,7 @@ export default function IconFacetBar({ mode, search, style, type, pack, corners,
       )}
       {!phone && (
         <FacetChip
-          label="Sort" name="Sort" icon={sortIcon} iconOnly={tablet && !sortSet}
+          label="Sort" name="Sort" icon={sortIcon} iconOnly={false}
           valueLabel={sortSet ? `Sort: ${sort.label}` : ''} align={tablet ? 'end' : undefined}
           options={sort.options} value={sort.value} onPick={sort.onChange}
         />
