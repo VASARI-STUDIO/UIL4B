@@ -3,8 +3,9 @@
    their older shell rules. Tokens only. The one gradient is the chroma ring on
    a hovered trigger pair (global.css, "THE CHROMATIC OUTLINE"). */
 
-/* Edges: 32 at 1100 and up, 24 at 768-1099, centred inside 1680. */
-.pnav.pnav .pnav-inner{padding-inline:max(var(--s-5,24px),env(safe-area-inset-left,0px),calc((100% - 1680px) / 2))}
+/* Edges: 32 at 1100 and up, 24 at 768-1099, centred inside 1680; 16 below 768. */
+.pnav.pnav .pnav-inner{padding-inline:max(var(--s-4,16px),env(safe-area-inset-left,0px))}
+@media(min-width:768px){.pnav.pnav .pnav-inner{padding-inline:max(var(--s-5,24px),env(safe-area-inset-left,0px),calc((100% - 1680px) / 2))}}
 @media(min-width:1100px){.pnav.pnav .pnav-inner{gap:0;padding-inline:max(var(--s-6,32px),env(safe-area-inset-left,0px),calc((100% - 1680px) / 2))}}
 @media(min-width:768px){.pnav.pnav .pnav-logo{margin-right:var(--s-5,24px)}}
 @media(min-width:1100px){.pnav.pnav .pnav-logo{margin-right:28px}}

@@ -75,6 +75,7 @@ const SALES_PATHS = new Set(['/', '/home', '/plans', '/pricing'])
 
 // How long a pointer rests on a disabled Export before its hint appears.
 const HINT_DELAY_MS = 280
+const SWITCH_MS = 150
 // A touch on the logo this soon after a route change is ignored.
 const LOGO_GUARD_MS = 600
 // Route history survives the header remount between tool and dashboard pages.
@@ -570,7 +571,8 @@ function AppHeader() {
     }
   }, [sheet])
 
-  const clearClose = () => { clearTimeout(closeTimer.current); closeTimer.current = null }
+  // Entering the panel or its bridge also cancels a pending swap to another trigger.
+  const clearClose = () => { clearTimeout(closeTimer.current); closeTimer.current = null; clearTimeout(openTimer.current); openTimer.current = null }
   const clearIntent = () => { clearTimeout(openTimer.current); openTimer.current = null }
   useEffect(() => () => { clearTimeout(openTimer.current); clearTimeout(closeTimer.current) }, [])
   const hoverOpen = (id) => {
@@ -583,8 +585,10 @@ function AppHeader() {
       setMenu(null)
       requestOpen(id)
     }
-    if (openRef.current) show()
-    else openTimer.current = setTimeout(show, INTENT_MS)
+    // An open panel swaps to a neighbouring trigger only after a short dwell, so a pointer crossing
+    // that trigger on its way to a row in the open panel does not replace the panel under it.
+    if (openRef.current === id) return
+    openTimer.current = setTimeout(show, openRef.current ? SWITCH_MS : INTENT_MS)
   }
   const hoverLeave = () => {
     clearIntent()
