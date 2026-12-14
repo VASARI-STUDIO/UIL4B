@@ -108,8 +108,7 @@
 .ied-ground--halo-dark :is(.ied-stage-img,.ied-stage-host svg){filter:url(#ig-edge-dark)}
 .ied-stage-msg{position:absolute;font-size:13px;line-height:20px;color:var(--ied-m1)}
 .ied-stage-msg--failed{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center}
-.ied-stage-retry{min-height:36px;padding:0 12px;border:0;background:none;font:inherit;font-weight:500;color:var(--ied-ink);text-decoration:underline;text-underline-offset:2px}
-@media (pointer:coarse){.ied-stage-retry{min-height:44px}}
+.ied-stage-retry{min-height:44px;padding:0 12px;border:0;background:none;font:inherit;font-weight:500;color:var(--ied-ink);text-decoration:underline;text-underline-offset:2px}
 
 .ied-contrast{position:absolute;left:16px;right:16px;top:60px;z-index:2;display:flex;align-items:center;justify-content:center;gap:12px}
 .ied-contrast p{margin:0;font-size:13px;line-height:20px;color:var(--ied-ink)}
@@ -140,7 +139,7 @@
 .ied-grp[aria-disabled="true"]{opacity:.6}
 .ied-tn{height:44px;padding:0 16px;border:0;border-radius:var(--radius-control);background:var(--ied-tonal);font-size:14px;font-weight:500;line-height:1;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:8px}
 .ied-tn:disabled{color:var(--ied-m3)}
-.ied-x{position:relative;width:40px;height:40px;padding:0;border:0;border-radius:999px;background:transparent;display:grid;place-items:center}
+.ied-x{position:relative;width:44px;height:44px;padding:0;border:0;border-radius:999px;background:transparent;display:grid;place-items:center}
 .ied-x::after{content:"";position:absolute;inset:-2px}
 .ied-in{display:block;width:100%;height:44px;margin:0;padding:0 12px;border:0;border-radius:var(--ov-r-row);background:var(--ied-field);color:var(--ied-ink);font-family:inherit;font-size:14px;line-height:20px;caret-color:var(--ied-ink)}
 .ied-ta{display:block;width:100%;height:240px;margin:0;padding:10px 12px;border:0;border-radius:var(--ov-r-row);background:var(--ied-field);color:var(--ied-ink);font-family:var(--mono);font-size:12px;line-height:18px;resize:none}
@@ -177,8 +176,8 @@
 .ied-secs>:not(.ied-jump):not(.ied-ctrow)+:not(.ied-jump):not(.ied-ctrow){margin-top:var(--ied-sg)}
 .ied-secs>:first-child{padding-top:8px}
 .ied-lblrow{display:flex;align-items:baseline;justify-content:space-between;height:20px;margin-bottom:8px}
-.ied-chips{display:flex;gap:2px;padding:3px;border-radius:var(--radius-control);background:var(--ied-tonal)}
-.ied-chip,.ied .ied-chip.cpk-trigger{position:relative;flex:1 1 0;display:flex;align-items:center;justify-content:center;gap:6px;width:auto;height:34px;min-width:0;padding:0 6px;border:0;border-radius:var(--radius-control);background:transparent;box-shadow:none;font-size:13px;line-height:20px;font-weight:500;text-align:left;color:var(--ied-ink)}
+.ied-chips{display:flex;gap:2px;padding:3px;border-radius:var(--radius-control);background:var(--ied-tonal);height:50px}
+.ied-chip,.ied .ied-chip.cpk-trigger{position:relative;flex:1 1 0;display:flex;align-items:center;justify-content:center;gap:6px;width:auto;height:44px;min-width:0;padding:0 6px;border:0;border-radius:var(--radius-control);background:transparent;box-shadow:none;font-size:13px;line-height:20px;font-weight:500;text-align:left;color:var(--ied-ink)}
 .ied .ied-chip.cpk-trigger{display:flex;align-items:center;justify-content:center}
 .ied-chip span:last-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ied-ib[aria-pressed="true"]{background:var(--sel-wash);box-shadow:inset 0 0 0 1px var(--sel-edge)}
@@ -197,8 +196,8 @@
 /* stroke */
 .ied-strokehead{display:flex;align-items:center;justify-content:space-between;height:36px;margin-top:-8px}
 .ied-numf{position:relative;display:block;width:80px}
-.ied-numf .ied-in{height:32px;padding:0 28px 0 12px;font-variant-numeric:tabular-nums;font-size:13px;text-align:right}
-.ied-numf .px{position:absolute;right:10px;top:6px;font-variant-numeric:tabular-nums;font-size:12px;line-height:20px;color:var(--ied-m1);pointer-events:none}
+.ied-numf .ied-in{height:44px;padding:0 28px 0 12px;font-variant-numeric:tabular-nums;font-size:13px;text-align:right}
+.ied-numf .px{position:absolute;right:10px;top:12px;font-variant-numeric:tabular-nums;font-size:12px;line-height:20px;color:var(--ied-m1);pointer-events:none}
 .ied-rgw{position:relative;height:20px;margin-top:4px}
 .ied-trk{position:absolute;left:0;right:0;top:8px;height:4px;border-radius:999px;background:var(--range-track)}
 .ied-fil{position:absolute;left:0;top:8px;height:4px;border-radius:999px;background:var(--range-thumb)}
@@ -214,8 +213,8 @@
 /* While the Custom picker is open it holds the selection ring, so two chips never read as chosen at once. */
 .ied .ied-chip.cpk-trigger[data-pop-open]{background:var(--v3-raised);box-shadow:0 1px 2px rgba(var(--v3-ink-rgb),.1),0 0 0 1px rgba(var(--v3-ink-rgb),.06)}
 .ied-chips:has(.cpk-trigger[data-pop-open]) .ied-chip[aria-checked="true"]:not(.cpk-trigger){background:transparent;box-shadow:none;font-weight:500}
-.ied-seg{display:flex;gap:2px;padding:3px;border-radius:var(--radius-control);background:var(--ied-tonal);height:40px}
-.ied-seg button{position:relative;flex:1;min-width:0;height:34px;border:0;border-radius:var(--radius-control);background:transparent;font-size:13px;font-weight:500;line-height:1}
+.ied-seg{display:flex;gap:2px;padding:3px;border-radius:var(--radius-control);background:var(--ied-tonal);height:50px}
+.ied-seg button{position:relative;flex:1;min-width:0;height:44px;border:0;border-radius:var(--radius-control);background:transparent;font-size:13px;font-weight:500;line-height:1}
 .ied-seg button::after,.ied-chip::after{content:"";position:absolute;inset:-5px 0}
 .ied-seg button:focus-visible{outline-offset:-2px}
 /* Weight: the presets and Custom as one segmented control; Custom opens the range and its field */
@@ -235,11 +234,11 @@
 .ied-tile .nt{display:none}
 .ied-line-art{display:grid;place-items:center;flex:none;width:20px;height:20px;line-height:0}
 .ied-line-art svg{display:block;flex:none;max-width:none;width:20px;height:20px;color:var(--ied-ink)}
-.ied-disc{display:flex;align-items:center;gap:8px;width:100%;height:40px;padding:0;border:0;background:transparent;text-align:left;font-size:13px;font-weight:500;line-height:20px;color:var(--ied-ink)}
+.ied-disc{display:flex;align-items:center;gap:8px;width:100%;height:44px;padding:0;border:0;background:transparent;text-align:left;font-size:13px;font-weight:500;line-height:20px;color:var(--ied-ink)}
 .ied-disc[aria-disabled="true"]{opacity:.56}
 .ied-disc .ied-bytes{margin-left:auto}
 /* ends and corners: one row that opens a three by three grid of the icon at every pairing */
-.ied-ec{display:flex;align-items:center;gap:8px;width:100%;height:40px;margin-top:4px;padding:0;border:0;border-radius:var(--radius-control);background:transparent;color:var(--ied-ink);font-size:13px;line-height:20px;font-weight:500;text-align:left;transition:var(--sel-tr),transform var(--dur-1) var(--ied-out)}
+.ied-ec{display:flex;align-items:center;gap:8px;width:100%;height:44px;margin-top:4px;padding:0;border:0;border-radius:var(--radius-control);background:transparent;color:var(--ied-ink);font-size:13px;line-height:20px;font-weight:500;text-align:left;transition:var(--sel-tr),transform var(--dur-1) var(--ied-out)}
 .ied-ec:active{transform:scale(.99)}
 .ied-ec .l{flex:1}
 .ied-ec .t{font-weight:400;color:var(--ied-m1)}
@@ -271,19 +270,19 @@
 .ied-rot-l{display:flex;align-items:baseline;gap:8px;min-width:0}
 .ied-rot-l .ied-lbl{white-space:nowrap}
 .ied-rot-b{flex:none;display:flex;gap:8px}
-.ied-ib{position:relative;width:40px;height:40px;padding:0;border:1px solid var(--ied-hair-s);border-radius:var(--radius-pill);background:transparent;display:grid;place-items:center}
+.ied-ib{position:relative;width:44px;height:44px;padding:0;border:1px solid var(--ied-hair-s);border-radius:var(--radius-pill);background:transparent;display:grid;place-items:center}
 .ied-ib::after{content:"";position:absolute;inset:-2px}
 .ied-ib--gap{margin-left:8px}
 .ied-code{margin-top:8px;border-radius:var(--ov-r-row);background:var(--ied-code);overflow:hidden}
 .ied-code-hd{display:flex;align-items:center;justify-content:space-between;padding:8px 8px 8px 12px}
 .ied-code-hd .ied-val{font-variant-numeric:tabular-nums;font-size:12px}
 .ied-code pre{margin:0;padding:0 12px 12px;max-height:200px;overflow:auto;font-family:var(--mono);font-size:12px;line-height:18px;color:var(--ied-m2);white-space:pre-wrap;overflow-wrap:anywhere;scrollbar-width:thin}
-.ied-code .ied-tn{height:32px}
+.ied-code .ied-tn{height:44px}
 .ied-similar:not([data-ready]),.ied-secs>.ied-similar:not([data-ready]){height:0;padding:0;border-top:0;overflow:hidden}
 /* Styles: this icon in the other styles its pack draws. Tiles keep one height with Real size on or off. */
 .ied-sty .ied-lblrow + .ied-note{margin-top:4px}
 /* Real size is a switch: the label, then a 36 by 20 track with a knob */
-.ied-tn.ied-sty-real{position:relative;height:36px;padding:0;gap:8px;background:transparent}
+.ied-tn.ied-sty-real{position:relative;height:44px;padding:0;gap:8px;background:transparent}
 .ied-sty-real::after{content:"";flex:none;width:36px;height:20px;border-radius:999px;background:var(--range-track);transition:background-color var(--dur-1) var(--ied-out)}
 .ied-sty-real::before{content:"";position:absolute;z-index:1;right:18px;top:50%;width:16px;height:16px;margin-top:-8px;border-radius:50%;background:var(--ied-surface);box-shadow:0 0 0 1px var(--ied-hair-s);transition:transform var(--dur-1) var(--ied-out)}
 .ied-sty-real[aria-checked="true"]::after{background:var(--sel-solid)}
@@ -292,7 +291,7 @@
 .ied-sty-grid::-webkit-scrollbar{display:none}
 .ied-sty-tile{flex:0 0 112px;width:112px;height:84px;padding:8px 4px;border:0;border-radius:var(--radius);background:var(--ied-tonal);color:var(--ied-ink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;font-family:inherit}
 .ied-sty-tile[aria-pressed="true"]{background:var(--sel-wash);box-shadow:inset 0 0 0 1px var(--sel-edge)}
-.ied-sty-all{display:inline-flex;align-items:center;min-height:32px;margin-top:8px;font-size:13px;font-weight:500;color:var(--ied-ink);text-decoration:underline;text-underline-offset:3px}
+.ied-sty-all{display:inline-flex;align-items:center;min-height:44px;margin-top:8px;font-size:13px;font-weight:500;color:var(--ied-ink);text-decoration:underline;text-underline-offset:3px}
 button.ied-sty-all{padding:0;border:0;background:none;font-family:inherit;cursor:pointer}
 .ied-sty-art{height:32px;display:flex;align-items:center;justify-content:center;gap:8px}
 .ied-sty-art img{display:block;flex:none}
@@ -358,7 +357,7 @@ html[data-reduced-motion="true"] .ied-pchip.is-copied .ied-g.on{animation:none}
 .ied-spn-hd{display:flex;align-items:center;gap:4px;margin:0 0 4px -10px}
 .ied-spn-hd p{margin:0;font-size:15px;line-height:20px;font-weight:600;letter-spacing:-.01em}
 .ied-spn .ied-note{margin:4px 0 12px}
-.ied-pj{display:flex;align-items:center;gap:8px;width:100%;height:40px;padding:0 12px;border:0;border-radius:var(--ov-r-row);background:transparent;text-align:left;font-size:14px;line-height:20px;font-weight:500;color:var(--ied-ink)}
+.ied-pj{display:flex;align-items:center;gap:8px;width:100%;height:44px;padding:0 12px;border:0;border-radius:var(--ov-r-row);background:transparent;text-align:left;font-size:14px;line-height:20px;font-weight:500;color:var(--ied-ink)}
 .ied-pj>span:first-of-type{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ied-pj .tg{margin-left:auto;font-size:13px;font-weight:400;color:var(--ied-m1);white-space:nowrap}
 .ied-pj[aria-disabled="true"]{opacity:.56;cursor:default}
@@ -458,17 +457,6 @@ html[data-reduced-motion="true"] .ied-stage-host svg{transition:none}
 .ied-gb,.ied-ctrow,.ied-fe-sv{display:none}
 @keyframes ied-up{from{transform:translateY(100%)}to{transform:none}}
 
-/* ── touch: 44px targets on the wide dialog too (a tablet) ── */
-@media (pointer:coarse) and (min-width:768px){
-    .ied-tn,.ied-disc,.ied-pj,.ied-ft .dl-main,.ied-ft .dl-more,.ied .ied-pri,.ied-foot-add .ied-ghost,.ied-sty-real{height:44px}
-  .ied-ib{width:44px;height:44px}
-  .ied-x{width:44px;height:44px}
-  .ied-seg,.ied-chips{height:50px}  .ied-seg button,.ied-chip,.ied .ied-chip.cpk-trigger{height:44px}
-  .ied-ft .dl-more{width:44px}
-  .ied-numf .ied-in{height:44px}
-  .ied-numf .px{top:12px}
-  .ied-in{height:44px}
-}
 /* 768 to 899: one column. The stage is 300px across the top with the glyph at 128px (104px kept clear
    for the sizes); the inspector scrolls under it and the foot stays put. */
 @media (min-width:768px) and (max-width:899px){
@@ -480,6 +468,28 @@ html[data-reduced-motion="true"] .ied-stage-host svg{transition:none}
   .ied-spn{grid-column:1;grid-row:3 / span 2}
   .ied-fig{padding:56px 24px 104px}
   .ied-cap{display:none}
+}
+
+/* The inspector's rhythm on the wide dialog: 12px between groups, 4px inside one, every control at its
+   44px. At 1440 (760 high) the head, every setting and the foot fit with nothing scrolling; at 768 the
+   Rotate row clears the foot at the top of the scroll. */
+@media (min-width:768px){
+  .ied-secs{--ied-sg:12px}
+  .ied-secs>:first-child{padding-top:4px}
+  .ied-lblrow{margin-bottom:4px}
+  .ied-seg + .ied-note,.ied-chips + .ied-note{margin-top:4px}
+  .ied-colnote{min-height:20px}
+  .ied-tiles{height:52px}
+  .ied-ec{margin-top:0}
+  .ied-wcustom{margin-top:8px}
+  .ied-similar-label{margin-bottom:4px}
+  .ied-sim{width:44px;height:44px}
+}
+@media (min-width:900px){
+  .ied-hd{padding:20px 24px 4px 32px}
+  .ied-title{margin-bottom:0}
+  .ied-scroll{padding:0 32px 8px}
+  .ied-ft{padding:12px 32px 16px}
 }
 
 /* ── the phone sheet (below 768px): grabber, head, the stage card, the tabs, the inspector, the foot.
@@ -520,13 +530,14 @@ html[data-reduced-motion="true"] .ied-stage-host svg{transition:none}
   .ied-stage-img{width:var(--ied-art);height:var(--ied-art)}
   .ied-cap{display:none}
   .ied-contrast{display:none}
-  .ied-fchip{left:12px;top:12px}
+  .ied-fchip{left:12px;top:auto;bottom:12px;max-width:calc(100% - 24px)}
   .ied-card>.ied-grounds{right:4px;top:4px}
   /* the export sizes: six 52px tiles centred under the stage, on the sheet's own ground */
   .ied-sizes{position:static;flex-direction:column;align-items:stretch;gap:0;padding:12px 0 4px}
   .ied-sizes-lb{display:none}
   .ied-sizes-rail{justify-content:safe center;gap:8px;padding:0}
   .ied-cell-s{width:52px;height:72px;font-size:12px}
+  .ied-cell-s--custom{width:56px}
   .ied-cus{flex:none;justify-content:center;margin-top:8px}
   .ied-cus-clamp{position:static;transform:none;flex:none;width:auto;max-width:none;padding:0 8px;background:none;box-shadow:none;white-space:nowrap}
   .ied-numf{width:96px}
@@ -608,12 +619,25 @@ html[data-reduced-motion="true"] .ied-stage-host svg{transition:none}
   .ied-spa{position:static;margin:16px 0 0;padding:0;border-top:0}
 }
 
-/* a short phone (under 700 high): the card is 128px, the caption goes and the icon shrinks */
+/* the colour segment on a narrow phone: two rows of two, so every label is a whole word */
+@media (max-width:430px){
+  .ied-chips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px;height:auto;border-radius:var(--radius)}
+  .ied-chips .cpk-wrap{display:flex}
+}
+
+/* a short phone (under 700 high): the card is 140px with the file chip under the icon, the sheet
+   rises to 24px from the top, the head is one line shorter, and the caption and the value chips go
+   so the settings get the room */
 @media (max-width:767px) and (max-height:699px){
-  .ied{--ied-art:56px}
-  .ied-card{height:128px}
-  .ied-fig{padding:0 12px}
+  .ied{--ied-art:56px;height:min(calc(100% - max(24px,env(safe-area-inset-top))),calc(100 * var(--ied-vh,1dvh) - max(24px,env(safe-area-inset-top))))}
+  .ied-card{height:140px}
+  .ied-fig{padding:40px 12px 44px}
   .ied-cap{display:none}
+  .ied-cell-s{height:64px}
+  .ied-hd{height:56px;padding:12px 8px 0 16px}
+  .ied-hd .ied-note{font-size:13px;line-height:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .ied-sizes{padding-top:8px}
+  .ied-jump{display:none}
 }
 
 /* 568 high: the head loses its sub line and the foot is one row:
@@ -659,6 +683,9 @@ html[data-reduced-motion="true"] .ied-stage-host svg{transition:none}
 
 /* 320 wide: the same sheet, a little smaller */
 @media (max-width:340px){
+  .ied-sizes-rail{gap:4px}
+  .ied-cell-s{width:44px}
+  .ied-cell-s--custom{width:48px}
   .ied-chip,.ied .ied-chip.cpk-trigger{padding:0 10px}
   .ied-similar-row .ied-sim:nth-child(6){display:none}
   .ied-rot{flex-wrap:wrap}
