@@ -4,12 +4,16 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { safeBody } from '../../src/components/home/try/iconBody.js'
+import { KIT_ICONS } from '../../src/components/home/uil4bKit.js'
 import { UIL4B_BODIES } from '../../src/components/home/try/uil4bIcons.js'
 
-test('the held Kerbside drawings all pass unchanged', () => {
-  // Mutation: tighten DRAWING or PATH in iconBody.js so a held body is refused.
+test('every held UI L4B kit drawing passes, rebuilt as plain paths', () => {
+  // Mutation: tighten DRAWING or PATH in iconBody.js so a held body is refused, or let the fill attribute through.
+  assert.deepEqual(Object.keys(UIL4B_BODIES).sort(), [...KIT_ICONS].sort())
   for (const [name, body] of Object.entries(UIL4B_BODIES)) {
-    assert.equal(safeBody(body), body, name)
+    const out = safeBody(body)
+    assert.notEqual(out, '', name)
+    assert.equal(out, body.replace(/ fill="currentColor"/g, ''), name)
   }
 })
 

@@ -73,10 +73,10 @@ test('card 1 offers four pieces and each one swaps the file and the picture', as
     await expect(pieces(page)).toHaveCount(4)
     // Red if PIECES loses or reorders a piece, or pickPiece stops swapping the view.
     const expected = [
-      { name: /^Palette/, file: 'kerbside-palette.css', view: 'palette', count: 10 },
-      { name: /^Type scale/, file: 'kerbside-type-scale.css', view: 'type', count: 6 },
-      { name: /^Compressed images/, file: 'kerbside-images-webp.zip', view: 'images', count: 5 },
-      { name: /^Icons/, file: 'kerbside-icons-svg.zip', view: 'icons', count: 24 },
+      { name: /^Palette/, file: 'uil4b-palette.css', view: 'palette', count: 10 },
+      { name: /^Type scale/, file: 'uil4b-type-scale.css', view: 'type', count: 6 },
+      { name: /^Compressed images/, file: 'uil4b-images-webp.zip', view: 'images', count: 5 },
+      { name: /^Icons/, file: 'uil4b-icons-svg.zip', view: 'icons', count: 24 },
     ]
     for (const [i, e] of expected.entries()) {
       const piece = pieces(page).nth(i)
@@ -95,17 +95,17 @@ test('card 1 offers four pieces and each one swaps the file and the picture', as
   }
 })
 
-test('card 1 palette ramp runs 50 to 900 with Signal as the one primary', async ({ browser }) => {
+test('card 1 palette ramp runs 50 to 900 with L4B Blue as the one primary', async ({ browser }) => {
   const { ctx, page } = await open(browser)
   try {
     const rows = card(page, 0).locator('[data-view="palette"] .hx-rrow')
     await expect(rows.first().locator('.hx-step')).toHaveText('50')
     await expect(rows.last().locator('.hx-step')).toHaveText('900')
-    // Red if kerbsideRamp stops pinning the 500 step to the brand hex, or marks a second row primary.
+    // Red if the ramp stops pinning the 500 step to the brand hex, or marks a second row primary.
     const primary = card(page, 0).locator('.hx-rrow', { has: page.locator('.hx-role') })
     await expect(primary).toHaveCount(1)
     await expect(primary.locator('.hx-step')).toHaveText('500')
-    await expect(primary.locator('.hx-hex')).toHaveText('#FF5A1F')
+    await expect(primary.locator('.hx-hex')).toHaveText('#2A60E8')
   } finally {
     await ctx.close()
   }
@@ -116,7 +116,7 @@ test('card 1 format segments rename the file, and a new piece starts on its firs
   try {
     await expect(formats(page)).toHaveText(['CSS', 'Tailwind', 'JSON'])
     // Red if TOKEN_FORMATS changes its labels or extensions, or the segments stop driving the file name.
-    for (const [label, file] of [['Tailwind', 'kerbside-palette.js'], ['JSON', 'kerbside-palette.json'], ['CSS', 'kerbside-palette.css']]) {
+    for (const [label, file] of [['Tailwind', 'uil4b-palette.js'], ['JSON', 'uil4b-palette.json'], ['CSS', 'uil4b-palette.css']]) {
       const seg = formats(page).filter({ hasText: new RegExp(`^${label}$`) })
       await seg.click()
       await expect(seg).toHaveAttribute('aria-pressed', 'true')
@@ -125,7 +125,7 @@ test('card 1 format segments rename the file, and a new piece starts on its firs
     await formats(page).nth(2).click()
     await pieces(page).nth(1).click()
     // Red if pickPiece stops resetting the format (the type scale would stay on JSON).
-    await expect(fileName(page)).toHaveText('kerbside-type-scale.css')
+    await expect(fileName(page)).toHaveText('uil4b-type-scale.css')
     // Images and icons make one kind of file each.
     await pieces(page).nth(2).click()
     await expect(formats(page)).toHaveText(['WebP'])
@@ -148,8 +148,8 @@ test('Copy file puts the chosen format on the clipboard and then says Copied', a
     // Red if copyFile writes another text than file.text (the clipboard would not start with :root).
     // The Windows clipboard turns line feeds into CRLF on the way back.
     const css = (await page.evaluate(() => navigator.clipboard.readText())).replaceAll('\r\n', '\n')
-    expect(css.startsWith(':root {\n  --kerbside-50: ')).toBe(true)
-    expect(css).toContain('\n  --kerbside-500: #FF5A1F;\n')
+    expect(css.startsWith(':root {\n  --uil4b-50: ')).toBe(true)
+    expect(css).toContain('\n  --uil4b-500: #2A60E8;\n')
     expect(css.endsWith('}\n')).toBe(true)
     // The label goes back on its own.
     await expect(copyPill(page)).toHaveText('Copy file', { timeout: 4000 })
@@ -160,7 +160,7 @@ test('Copy file puts the chosen format on the clipboard and then says Copied', a
     await copyPill(page).click()
     await expect(copyPill(page)).toHaveText('Copied')
     const json = JSON.parse(await page.evaluate(() => navigator.clipboard.readText()))
-    expect(json.kerbside['500']).toEqual({ $value: '#FF5A1F' })
+    expect(json.uil4b['500']).toEqual({ $value: '#2A60E8' })
   } finally {
     await ctx.close()
   }
@@ -413,7 +413,8 @@ test('picking a project at 1440 selects its tile and nothing else', async ({ bro
     await projectRows(page).nth(2).click()
     await expect(projectRows(page).nth(2)).toHaveAttribute('aria-pressed', 'true')
     expect(await selected()).toEqual(['false', 'false', 'true'])
-    await expect(card(page, 2).locator('.hx-tname').nth(2)).toHaveText('Shallow End, swim lessons')
+    await expect(card(page, 2).locator('.hx-tname').nth(2)).toHaveText('UI L4B icon set')
+    await expect(card(page, 2).locator('.hx-tname')).toHaveText(['UI L4B brand kit', 'UI L4B style guide', 'UI L4B icon set'])
   } finally {
     await ctx.close()
   }
@@ -760,12 +761,13 @@ test('Tab walks card 1, 2 and 3 in order, each stop shows a 2px focus ring, and 
           label: el.getAttribute('aria-label') ?? el.innerText.replace(/\s+/g, ' ').trim().slice(0, 13),
           card: el.closest('.hx-card')?.dataset.card ?? null,
           ring: `${s.outlineStyle} ${s.outlineWidth} ${s.outlineColor}`,
+          ink: (() => { const p = document.createElement('span'); p.style.color = 'var(--hm-ink)'; el.appendChild(p); const c = getComputedStyle(p).color; p.remove(); return c })(),
         }
       }))
       if (n === 1) {
         // The second stop is the Type scale piece; Enter picks it from the keyboard.
         await page.keyboard.press('Enter')
-        await expect(fileName(page)).toHaveText('kerbside-type-scale.css')
+        await expect(fileName(page)).toHaveText('uil4b-type-scale.css')
       }
     }
     // Four pieces, three formats and Copy file are card 1. Card 2 is its one row, then the book: the
@@ -778,7 +780,7 @@ test('Tab walks card 1, 2 and 3 in order, each stop shows a 2px focus ring, and 
       'Enlarge page 10 of 32, palette', 'Page 10 of 32, palette',
     ])
     // Red if the focus-visible rule on .hx buttons is removed or recoloured.
-    for (const stop of stops) expect(stop.ring).toBe('solid 2px rgb(239, 238, 234)')
+    for (const stop of stops) expect(stop.ring).toBe(`solid 2px ${stop.ink}`)
   } finally {
     await ctx.close()
   }

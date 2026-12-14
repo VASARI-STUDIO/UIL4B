@@ -516,7 +516,8 @@ test('the debt list can only fall', () => {
 // "file :: declaration" -> how many times it may appear.
 // None today: the mega-menu "Font Pair" moment that named the face twice was
 // retired with the shell retoken, and the menu type now reads var(--mono).
-const LITERAL_MONO_OK = {}
+// The bookmarks scene's font card sets the UI L4B kit's own mono face (TYPE.mono in home/uil4bKit.js), which is a sample of the kit and not the app's voice.
+const LITERAL_MONO_OK = { "pages/home-bookmarks.css :: font-family:'Geist Mono',var(--hm-font),sans-serif": 1 }
 
 const LITERAL_MONO = /([\w-]+)\s*:\s*([^;{}]*(?:Geist Mono|monospace)[^;{}]*)/gi
 
