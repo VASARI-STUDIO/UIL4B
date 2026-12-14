@@ -1,5 +1,5 @@
 // The live studio kits the homepage shows: one entry per kit. A new kit is one entry here plus its
-// pictures in public/home-exports/v2/<id>/ (made by the render converter); nothing else lists kits.
+// pictures in public/home-exports/v2/<id>/ (made by scripts/render-home-kit-pages.mjs and scripts/shrink-home-kit-pages.py); nothing else lists kits.
 //
 // `pages` is the kit's guideline pages in order, by name; the book and the sheet show every one. `shot`
 // names the page the Studio kits row shows.
@@ -19,7 +19,7 @@ const dialogName = (theme) => {
 
 export const KITS = Object.freeze([
   Object.freeze({
-    id: 'quarterday',
+    id: 'uil4b-foundry',
     theme: '38-foundry',
     kitName: dialogName('38-foundry'),
     name: BRAND,
@@ -27,21 +27,21 @@ export const KITS = Object.freeze([
     shot: 'palette',
     pages: Object.freeze([
       'cover', 'contents', 'who', 'open-logo', 'mark', 'versions', 'space', 'misuse', 'open-tokens', 'palette', 'system',
-      'pairs', 'tints', 'faces', 'scale', 'weights', 'grid', 'open-parts', 'device', 'type-use', 'states', 'money', 'voice',
-      'words', 'open-use', 'digital', 'print', 'social', 'imagery', 'assets', 'summary', 'contact',
+      'pairs', 'tints', 'faces', 'scale', 'weights', 'grid', 'open-parts', 'device', 'open-use', 'digital', 'social',
+      'imagery', 'assets', 'summary',
     ]),
   }),
   Object.freeze({
-    id: 'fernhook',
+    id: 'uil4b-fieldwork',
     theme: '42-fieldwork',
     kitName: dialogName('42-fieldwork'),
     name: BRAND,
     business: KIT_BUSINESS,
     shot: 'palette',
     pages: Object.freeze([
-      'cover', 'contents', 'summary', 'who', 'open-brand', 'lines', 'voice', 'words', 'open-logo', 'mark', 'versions', 'space',
-      'misuse', 'open-graphic', 'device', 'grid', 'imagery', 'open-colour', 'palette', 'system', 'tints', 'pairs', 'proportion',
-      'open-type', 'faces', 'scale', 'type-use', 'open-use', 'report', 'print', 'digital', 'terminal', 'social', 'contact',
+      'cover', 'contents', 'who', 'open-brand', 'lines', 'open-logo', 'mark', 'versions', 'space', 'misuse', 'open-graphic',
+      'device', 'imagery', 'open-colour', 'palette', 'system', 'tints', 'pairs', 'proportion', 'open-type', 'faces', 'scale',
+      'open-use', 'social', 'assets',
     ]),
   }),
 ])

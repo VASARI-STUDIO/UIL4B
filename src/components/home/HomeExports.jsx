@@ -45,9 +45,9 @@ const NEAR_MARGIN = '600px'
 // The guidelines row has no picture here: it brings forward the book (HomeKitBook).
 // ships with the export themes
 const OBJECTS = [
-  { key: 'kt', art: 'brand-kit', image: 'brandkit-palette', alt: 'The palette sheet from a brand kit', sizes: '(max-width: 767px) 168px, (max-width: 1439px) 220px, 320px' },
-  { key: 'bk', art: 'brand-book', image: 'book-screen', alt: 'An HTML brand book open at its overview', sizes: '(max-width: 767px) 240px, (max-width: 1439px) 400px, 500px' },
-  { key: 'ui', art: 'ui-kit', image: 'kit-screen-light', alt: 'The product screen page of a UI kit', sizes: '(max-width: 767px) 210px, (max-width: 1439px) 336px, 440px' },
+  { key: 'kt', art: 'brand-kit', image: 'brandkit-palette', alt: "UI L4B's palette page: Ivory, Blue 700, Ink and L4B Blue as bands with their hex values", sizes: '(max-width: 767px) 168px, (max-width: 1439px) 220px, 320px' },
+  { key: 'bk', art: 'brand-book', image: 'book-screen', alt: "UI L4B's HTML brand book, open at its first screen: the headline 'Build the kit once' beside the L4B Blue, Blue 700, Ink and White swatches", sizes: '(max-width: 767px) 240px, (max-width: 1439px) 400px, 500px' },
+  { key: 'ui', art: 'ui-kit', image: 'kit-screen-light', alt: "UI L4B's kit website at its In use section: the logo and the line 'Build the kit once' on blue, ink and white panels", sizes: '(max-width: 767px) 210px, (max-width: 1439px) 336px, 440px' },
 ]
 
 // A token row's rem value without trailing zeros: "1.000rem" is "1rem".

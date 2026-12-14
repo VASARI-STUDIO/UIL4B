@@ -17,9 +17,9 @@ export const HOME_EXPORT_IMAGES = Object.freeze({
   'busstop-poster': img('kerbside-busstop-poster', [264, 528], 528, 639),
   'guide-cover': img('kerbside-guide-cover', [260, 520, 1040], 1040, 585),
   'guide-signage': img('kerbside-guide-signage', [260, 520], 520, 292),
-  'brandkit-palette': img('kerbside-brandkit-palette', [168, 320, 640], 640, 360),
-  'book-screen': img('kerbside-book-screen', [240, 500, 1000], 1000, 625),
-  'kit-screen-light': img('kerbside-kit-screen-light', [210, 440, 880], 880, 495),
+  'brandkit-palette': img('uil4b-brandkit-palette', [168, 320, 640], 640, 360),
+  'book-screen': img('uil4b-book-screen', [240, 500, 1000], 1000, 625),
+  'kit-screen-light': img('uil4b-kit-screen-light', [210, 440, 880], 880, 495),
   'two-shores-guide-signage': img('kerbside-two-shores-guide-signage', [425, 850], 850, 600),
   'shallow-end-guide-signage': img('kerbside-shallow-end-guide-signage', [360, 706], 706, 1000),
 })
