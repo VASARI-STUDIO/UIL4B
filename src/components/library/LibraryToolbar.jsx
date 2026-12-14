@@ -241,26 +241,6 @@ function LibraryToolbar({
     return () => { watcher.disconnect(); host.style.removeProperty('--lib-toolbar-h') }
   }, [])
 
-  // Stuck and detached: the bar has left the masthead it follows (the masthead's
-  // bottom edge is now above the bar's top), so the joined-band corners give way to
-  // full radii (styles/pages/library-flat-hero.css reads data-stuck).
-  const [stuck, setStuck] = useState(false)
-  useEffect(() => {
-    const bar = barRef.current
-    const before = bar?.previousElementSibling
-    const near = before?.classList.contains('lbry-toolbar-spacer') ? before.previousElementSibling : before
-    // Emoji's toolbar sits inside a tab panel; the masthead is a sibling of the panels.
-    const lead = near?.classList.contains('dgh-hero') ? near : bar?.closest('[role="tabpanel"]')?.parentElement?.querySelector(':scope > .dgh-hero')
-    if (!bar || !lead?.classList.contains('dgh-hero')) return undefined
-    let frame = 0
-    const read = () => { frame = 0; setStuck(bar.getBoundingClientRect().top - lead.getBoundingClientRect().bottom > 1) }
-    const onScroll = () => { if (!frame) frame = requestAnimationFrame(read) }
-    read()
-    window.addEventListener('scroll', onScroll, { passive: true })
-    window.addEventListener('resize', onScroll)
-    return () => { window.removeEventListener('scroll', onScroll); window.removeEventListener('resize', onScroll); cancelAnimationFrame(frame) }
-  }, [])
-
   return (
     <>
     {peek && slot && <div className="lbry-toolbar-spacer" style={{ height: slot.height }} aria-hidden="true" />}
@@ -268,7 +248,6 @@ function LibraryToolbar({
       ref={barRef}
       className={`lbry-toolbar${className ? ` ${className}` : ''}`}
       data-stage={effective}
-      data-stuck={stuck ? 'true' : undefined}
       data-peek={peek && slot ? peek : undefined}
       style={peek && slot ? { '--peek-left': `${slot.left}px`, '--peek-w': `${slot.width}px` } : undefined}
     >

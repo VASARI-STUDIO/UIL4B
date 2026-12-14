@@ -1167,7 +1167,9 @@ html[data-reduced-motion="true"] .uis-cell,html[data-reduced-motion="true"] .uis
    itself. */
 .fdx-panel{border-radius:var(--radius-s)}
 .fdx-panel:focus-visible{outline:2px solid var(--focus-ink);outline-offset:2px}
-/* The slab's light is the footer's horizon (pages/home-footer.css,
+/* Approved exception: the library masthead keeps this gradient and glow although the
+   product's general rule is flat colour. It is part of the library identity.
+   The slab's light is the footer's horizon (pages/home-footer.css,
    .sp-footer--home .sp-footer-horizon), so the gallery headers and the footer
    read as one brand: the same six hues in one oklch gradient, faded by the
    same eased mask (--horizon-fade, global.css). The stops start at 34% and
