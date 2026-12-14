@@ -116,7 +116,10 @@ test('with /collection refused, a picked pack and a group still list in full fro
   // The "All packs" list is still on screen until the four flag lists land, so wait for the figure to drop.
   await expect.poll(listed, { timeout: 20_000, message: 'the Flags group replaced the full listing' }).toBeLessThan(1000)
   expect(await listed(), 'the group lists more than the one pack picked before it').toBeGreaterThan(18)
-  await expect.poll(async () => (await page.locator('.ig .ic :is(img, svg.ig-sym)').count()) - (await listed()), { timeout: 20_000, message: 'every listed flag is drawn' }).toBe(0)
+  // The same flag from two packs folds into one tile, so tiles can be fewer than the listed figure; what must hold is
+  // that every tile on screen is drawn and none is left a blank skeleton.
+  await expect.poll(async () => (await page.locator('.ig .ic:not(.ig-skel)').count()) - (await page.locator('.ig .ic:not(.ig-skel) :is(img, svg.ig-sym)').count()), { timeout: 20_000, message: 'every flag tile is drawn' }).toBe(0)
+  expect(await page.locator('.ig .ic:not(.ig-skel)').count(), 'a drawn tile for most of what is listed').toBeGreaterThan((await listed()) * 0.7)
   await expect(page.locator('.ig-notice')).toHaveCount(0)
   await expect(page.getByText(BUILT_IN)).toHaveCount(0)
   expect(asked, 'the lists came from the site, so /collection was never asked').toEqual([])

@@ -34,7 +34,7 @@
 //     fails on the label count;
 //   - drop role="status" from .ig-notice → the refusal tests fail on getByRole.
 import { test, expect } from './base.js'
-import { chooseMenuOption, go, signIn, watch, wheelToRest, chooseIconPack } from './helpers.js'
+import { chooseMenuOption, go, signIn, watch, wheelToRest, chooseIconPack, ICON_PACK_LABELS } from './helpers.js'
 import { answerIconify, headPackOfUrl, iconifyRequests, isLiveIconify, withholdSnapshots, ICONIFY_STUB_HEADER, REFUSED_VALUE, SNAPSHOT_PATH_RE } from './iconify-stub.js'
 
 const LIVE = 'UIL4B_LIVE_ICONIFY is set: the live catalogue is not the fixture, so nothing here is measurable'
@@ -281,7 +281,9 @@ test('choosing a pack the built-in set does not cover answers instead of emptyin
 
   const select = page.locator('.ibub').getByRole('button', { name: /^Pack\b/ })
   await select.click()
-  const packs = await page.getByRole('listbox').getByRole('option').evaluateAll(rows => rows.map(row => row.dataset.value))
+  // Options carry no data-value: read each row's label and map it back to the pack id the helpers take.
+  const rowLabels = await page.getByRole('listbox', { name: 'Icon pack' }).getByRole('option').allTextContents()
+  const packs = Object.entries(ICON_PACK_LABELS).filter(([, label]) => rowLabels.some((t) => t.trim().startsWith(label))).map(([id]) => id)
   await page.keyboard.press('Escape')
   // My icons is a toggle beside the menu now, so the menu must not offer it as a pack.
   expect(packs, 'My icons is no longer a pack-menu entry').not.toContain('custom')
@@ -532,7 +534,7 @@ test('choosing a Pro pack costs nothing, and says so in its own words', async ({
 
   // Counted from the moment of the click, so the default browse is not in the way.
   const after = iconifyUrlLog(page)
-  await chooseMenuOption(page, page.locator('.lbry-select:not(.lbry-sort)'), 'simple-icons')
+  await chooseIconPack(page, 'simple-icons')
   await page.waitForTimeout(2500)
 
   expect(after, `picking a Pro pack made ${after.length} request(s): ${after.slice(0, 3).join(' ')}`).toEqual([])
@@ -599,49 +601,30 @@ test('My Icons is never gated, and the Logo.dev pack is', async ({ browser }) =>
   // one left open.
   const logos = []
   page.on('request', (r) => { if (r.url().includes('img.logo.dev')) logos.push(r.url()) })
-  await chooseMenuOption(page, page.locator('.lbry-select:not(.lbry-sort)'), 'logodev')
+  await chooseIconPack(page, 'logodev')
   await page.waitForTimeout(2500)
   expect(logos, 'a gated Logo.dev must not resolve a single brand image').toEqual([])
   await expect(page.locator('.ig-gate')).toBeVisible()
   await ctx.close()
 })
 
-// THE GROUP CHIPS ANNOUNCE THE GATE BEFORE IT IS CLICKED.
-//
-// The locked group chips need a marker, because otherwise the gate is
-// discovered by clicking rather than announced. The marker is a padlock badge
-// POSITIONED on the chip (no width) with the tier word in the accessible name.
-//
-// Three things are held, one per rung, and the last is the reason the marker
-// is a badge at all: the tray is the SAME WIDTH for a gated viewer as for a
-// Pro one, so the gate never reshapes the toolbar for the people it gates.
-//
-// MUTATION: drop `lock` from categoryOptions in IconLibrary.jsx — the signed-out
-// rung fails on "at least one chip carries the lock". Render the lock inline
-// (position:static) in library.css — the width comparison fails.
-// The category chips are read in whichever form the toolbar gives them. The
-// toolbar row never wraps and the icon
-// row also carries the style bar, so at 1440 the category is its one-line
-// trigger and the chips are read from the menu it opens. `form` says which.
-async function groupChips(page) {
+// The Type and Style chips mark a locked option (a padlock and the tier word) before it is chosen.
+// Read at 1440, where each chip opens its own list.
+async function lockedOptions(page, facet) {
   await expect(page.locator('.ibub')).toBeVisible({ timeout: 20000 })
   await page.evaluate(() => document.fonts.ready)
-  const trigger = page.locator('.ibub .lbry-filtertrig', { hasText: 'Category' })
-  const form = (await trigger.count()) ? 'menu' : 'tray'
-  if (form === 'menu') await trigger.click()
-  const tray = page.getByRole('group', { name: 'Icon category' }).first()
-  await expect(tray).toBeVisible({ timeout: 20000 })
-  return tray.evaluate((el, f) => ({
-    form: f,
-    width: (() => { const p = el.style.flexWrap; el.style.flexWrap = 'nowrap'; const w = el.scrollWidth; el.style.flexWrap = p; return w })(),
-    chips: [...el.querySelectorAll('.lbry-filter')].map((b) => ({
-      name: (b.getAttribute('aria-label') || b.textContent).replace(/\s+/g, ' ').trim(),
-      badge: !!b.querySelector('.lbry-filter-lock svg') && b.querySelector('.lbry-filter-lock').getBoundingClientRect().width > 0,
-    })),
-  }), form)
+  await page.locator('.ibub').getByRole('button', { name: new RegExp('^' + facet + '\\b') }).click()
+  const list = page.getByRole('listbox', { name: facet })
+  await expect(list).toBeVisible()
+  const rows = await list.getByRole('option').evaluateAll((els) => els.map((b) => ({
+    name: b.querySelector('.ibub-row-l').textContent.trim(),
+    mark: (b.querySelector('.ibub-mark')?.textContent || '').trim(),
+  })))
+  await page.keyboard.press('Escape')
+  return rows
 }
 
-test('the category chips mark a locked category before it is clicked, at no cost in width', async ({ browser }) => {
+test('the Type and Style chips mark a locked option before it is chosen', async ({ browser }) => {
   test.skip(isLiveIconify(), LIVE)
   const read = async (plan) => {
     const ctx = await browser.newContext({ viewport: { width: 1440, height: 950 } })
@@ -649,41 +632,28 @@ test('the category chips mark a locked category before it is clicked, at no cost
     watch(page, plan ? `designer on the ${plan} plan` : 'visitor who has not signed in')
     if (plan) await signIn(page, { plan })
     await go(page, '/create/icons')
-    const r = await groupChips(page)
+    const type = await lockedOptions(page, 'Type')
+    const style = await lockedOptions(page, 'Style')
     await ctx.close()
-    return r
+    return { type, style }
   }
   const anon = await read(null)
   const free = await read('free')
   const pro = await read('pro')
+  const locked = (rows) => rows.filter((r) => r.mark).map((r) => `${r.name} · ${r.mark}`)
 
-  const locked = (r) => r.chips.filter((c) => c.badge)
-  // PRESENCE first, so a tray that rendered no chips cannot pass the rest.
-  expect(anon.chips.length, 'the category tray rendered: All, Coloured, Animated and Editable').toBe(4)
-  expect(anon.chips.map((c) => c.name.replace(/ · .*$/, '')), 'the four categories in order').toEqual(['All', 'Coloured', 'Animated', 'Editable'])
-  expect(locked(anon).length, 'signed out, at least one chip carries the lock').toBeGreaterThan(0)
-  for (const c of anon.chips) {
-    expect(c.badge, `${c.name}: the padlock and the tier word travel together`)
-      .toBe(/ · (Pro|Log in)$/.test(c.name))
-  }
-  expect(anon.chips.map((c) => c.name).filter((n) => /^My icons/i.test(n)), 'My icons is a toggle, not a category chip').toEqual([])
-  expect(locked(anon).map((c) => c.name.replace(/ · .*$/, '')), 'signed out, Coloured and Animated are locked; All and Editable are not').toEqual(
-    ['Coloured', 'Animated'],
+  // PRESENCE first, so a list that rendered no rows cannot pass the rest.
+  expect(anon.type.map((r) => r.name), 'the Type list, in order').toEqual(['Any type', 'Brands', 'Flags', 'Animated'])
+  expect(anon.style.map((r) => r.name)[0], 'the Style list starts at Any style').toBe('Any style')
+  expect(anon.style.map((r) => r.name), 'Colour is a Style option').toContain('Colour')
+  expect(anon.type.find((r) => r.name === 'Any type').mark, 'Any type is never locked').toBe('')
+  expect(locked(anon.type), 'signed out, every typed set needs an account or Pro').toEqual(
+    [expect.stringMatching(/^Brands · (Pro|Log in)$/), expect.stringMatching(/^Flags · (Pro|Log in)$/), expect.stringMatching(/^Animated · (Pro|Log in)$/)],
   )
-  expect(locked(anon).map((c) => c.name), 'signed out, each locked category names the tier it needs').toEqual(
-    [expect.stringMatching(/^Coloured · (Pro|Log in)$/), expect.stringMatching(/^Animated · (Pro|Log in)$/)],
-  )
-  expect(locked(free).map((c) => c.name), 'a free account opens neither, so Coloured and Animated stay locked and ask for Pro').toEqual(
-    ['Coloured · Pro', 'Animated · Pro'],
-  )
-  expect(free.chips.filter((c) => / · Log in$/.test(c.name)), 'a signed-in viewer is never told to log in').toEqual([])
-  expect(locked(pro), 'Pro sees no locks at all').toEqual([])
-  // The width half only means something for the TRAY: it is what the toolbar's
-  // fit decision measures. In the menu form the row is not being fitted.
-  expect(anon.form).toBe(pro.form)
-  if (anon.form === 'tray') {
-    expect(Math.abs(anon.width - pro.width), `the tray is ${anon.width}px signed out and ${pro.width}px for Pro`).toBeLessThanOrEqual(1)
-  }
+  expect(locked(anon.style).some((n) => /^Colour · (Pro|Log in)$/.test(n)), 'signed out, Colour is marked').toBe(true)
+  expect(locked(free.type).concat(locked(free.style)).filter((n) => / · Log in$/.test(n)), 'a signed-in viewer is never told to log in').toEqual([])
+  expect(locked(free.type).length, 'a free account still sees Pro-only types marked').toBeGreaterThan(0)
+  expect(locked(pro.type).concat(locked(pro.style)), 'Pro sees no locks at all').toEqual([])
 })
 
 const refusedNotice = page => page.getByRole('status').filter({ hasText: /Couldn.t reach the icon service/ })

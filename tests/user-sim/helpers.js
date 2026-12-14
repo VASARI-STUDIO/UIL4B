@@ -1458,7 +1458,7 @@ export async function pickIconPack(page, pack) {
 
 // The icon library's Pack control: a chip with a listbox on a wide screen, a row under More on a tablet,
 // and a row in the Filters sheet on a phone. `pack` is the pack id; the option is found by its label.
-const ICON_PACK_LABELS = (() => {
+export const ICON_PACK_LABELS = (() => {
   const src = fs.readFileSync(new URL('../../src/pages/IconLibrary.jsx', import.meta.url), 'utf8')
   const out = { all: 'All packs' }
   for (const m of src.matchAll(/packs: \[((?:\['[a-z0-9-]+', '[^']+'\],? ?)+)\]/g)) {
