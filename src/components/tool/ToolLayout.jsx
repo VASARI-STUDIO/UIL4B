@@ -27,7 +27,7 @@
 //   · the overflow button carries aria-haspopup/expanded/controls; its panel
 //     is a labelled dialog that takes focus, closes on Escape (focus returns
 //     to the button), on a press outside, and on tabbing past either end.
-import { lazy, Suspense, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { Suspense, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import useExportDesign from '../../hooks/useExportDesign'
@@ -36,6 +36,7 @@ import useSlideIndicator from '../../hooks/useSlideIndicator'
 import { backState, backTarget, readOrigin } from '../../utils/navOrigin'
 import { requestFeedbackDialog } from '../../utils/errorReport'
 import { lockScroll } from '../../utils/scrollLock'
+import { lazyRoute } from '../../utils/lazyRoute'
 import { snapToTarget, stepFromKey } from '../../utils/sliderKeys'
 import { installTipClamp } from '../../utils/tipClamp'
 import ToolIcon from './ToolIcon'
@@ -44,7 +45,7 @@ import { useCloseOnBack } from '../../hooks/useCloseOnBack'
 import '../../styles/pages/tool-layout.css'
 
 // The export dialog loads the first time Export is pressed.
-const ExportDialog = lazy(() => import('../export/ExportDialog'))
+const ExportDialog = lazyRoute(() => import('../export/ExportDialog'))
 
 const cx = (...parts) => parts.filter(Boolean).join(' ')
 const PHONE = '(max-width: 767px)'
