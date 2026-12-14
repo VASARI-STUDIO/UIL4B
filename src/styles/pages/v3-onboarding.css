@@ -480,7 +480,8 @@
   .ob-foot,
   .ob-left--b1 .ob-foot,
   .ob-left--b3 .ob-foot { position: sticky; bottom: 0; height: 84px; margin: 16px calc(var(--ob-gut) * -1) 0; padding: 8px var(--ob-gut) 0; border-top: 1px solid var(--v3-hair); }
-  .ob-foot:has(.ob-status.is-err) { height: auto; min-height: 84px; padding-bottom: 8px; }
+  /* The alert makes the bar 25px taller; at scroll 0 the bar is held by its column top (the 16px margin), so drop that margin to keep the alert on screen. */
+  .ob-foot:has(.ob-status.is-err) { height: auto; min-height: 84px; margin-top: 0; padding-bottom: 8px; }
   .ob-status { height: 24px; line-height: 24px; font-size: 12px; }
   .ob-status.is-err { height: auto; line-height: 20px; }
   .ob-pair { padding: 6px 12px; }

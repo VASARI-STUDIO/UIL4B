@@ -1,4 +1,4 @@
-import { BRAND } from '../home/uil4bKit'
+import { BRAND } from '../home/uil4bKit.js'
 
 // Which step each line of the Type Scale page set uses. The page and the ladder
 // both read it, so the ladder can say whether a step it lists appears on the page.
