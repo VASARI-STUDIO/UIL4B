@@ -474,7 +474,8 @@ html[data-reduced-motion="true"] .hsc[data-hsc-reveal] .hsc-row > li { opacity: 
    (44px each) at the right; the title and brand line sit under it, and the page fills
    the rest. */
 @media (max-width: 767px) {
-  .hsv-ov { display: block; padding: 0; background: var(--hm-ground); }
+  /* The sheet's ground is the page's, not the dark scrim, so its ink follows the theme. */
+  .hsv-ov { display: block; padding: 0; background: var(--hm-ground); --hsv-ink-rgb: var(--hm-ink-rgb); }
   .hsv-dlg {
     --hsv-w: 100%;
     width: 100%;

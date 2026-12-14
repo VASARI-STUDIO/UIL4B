@@ -129,8 +129,8 @@ export const PROJECTS = Object.freeze([
   },
   {
     name: 'UI L4B style guide', parts: 'Colour, type', when: 'Opened yesterday',
-    photo: 'uil4b-style-guide', alt: '', pos: 'center 50%', posPhone: 'center 50%',
-    sizes: '(max-width: 767px) 312px, 425px',
+    photo: 'uil4b-style-guide', alt: '', pos: 'center 50%', posPhone: 'center 25%',
+    sizes: '(max-width: 767px) 220px, 236px',
     word: { text: 'UI L4B', family: TYPE.stack, weight: 600, stretch: '100%', track: '0.04em', px: 30, pxPhone: 26, k: 4.2 },
     pal: [BLUE, INK, IVORY, WHITE, STONE],
   },
