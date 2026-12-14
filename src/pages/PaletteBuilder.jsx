@@ -3487,6 +3487,8 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
       bleed
       overflowLabel="Extra tools"
       overflowIcon="sliders-horizontal"
+      // The board's row is full at 1440: Export outranks the system select (1), so that folds into Extra tools first.
+      exportPriority={1.5}
       data-coach-ring={coachOn && coachBeat === 0 && !seedOnRow ? 'more' : undefined}
       items={toolbarItems}
       primary={(

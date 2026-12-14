@@ -149,7 +149,7 @@ function useKeyboardOpen(active) {
 // the brand kit walkthrough owns the foot of the screen.
 export function ToolLayout({
   className, title, titleId, showTitle = true, back, items, primary, overflowLabel, overflowIcon,
-  feedback, bleed = false, onOverflowOpenChange, pageExport = true, children, ...rest
+  feedback, bleed = false, onOverflowOpenChange, pageExport = true, exportPriority = -0.5, children, ...rest
 }) {
   const phone = useMedia(PHONE)
   // EXPORT lives at the end of the toolbar. It is there when the page has
@@ -166,7 +166,7 @@ export function ToolLayout({
       id: 'export',
       // Under the type tools' project chip (-1), which leaves first, and under every
       // other action. On a phone it is a More row only.
-      priority: -0.5,
+      priority: exportPriority,
       align: 'end',
       inline: !phone,
       render: () => (
@@ -174,7 +174,7 @@ export function ToolLayout({
       ),
       menu: { label: 'Export', icon: 'download-simple', onSelect: openExport },
     }]
-  }, [items, canExport, openExport])
+  }, [items, canExport, openExport, exportPriority, phone])
   const walkthrough = useRootClass('bkit-on')
   const docked = phone && !walkthrough && !!primary
   const keyboard = useKeyboardOpen(docked)
