@@ -588,14 +588,16 @@ html[data-reduced-motion="true"] .iel-page .ig-gate-sample-grid{filter:blur(3px)
 .ibub-pill[aria-disabled="true"]{color:var(--t3)}
 .ibub-sfoot{flex:0 0 auto;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:var(--bg-1)}
 .ibub-done{width:100%;min-height:44px;border:0;background:var(--t0);color:var(--bg-1);font-size:15px;font-weight:600}
+html[data-reduced-motion="true"] .ibub-pop,html[data-reduced-motion="true"] .ibub-sheet{animation:ibub-fade 150ms linear}
+html[data-reduced-motion="true"] .ibub-sw::after{transition:none}
 @media(prefers-reduced-motion:reduce){
   html:not([data-reduced-motion="false"]) .ibub-pop,html:not([data-reduced-motion="false"]) .ibub-sheet{animation:ibub-fade 150ms linear}
   html:not([data-reduced-motion="false"]) .ibub-sw::after{transition:none}
 }
 
 /* Status line: the count, and the grid's two keys while it has focus. */
-.iel-page .ibub-status{display:flex;align-items:baseline;gap:12px;margin:12px 0 12px;min-height:20px;color:var(--t2);font-size:13px;font-weight:500;font-variant-numeric:tabular-nums}
-.ibub-status-n{color:var(--t0);font-size:15px;font-weight:600}
+.iel-page .ibub-status{display:flex;align-items:baseline;gap:12px;margin:12px 0 12px;line-height:24px;color:var(--t2);font-size:13px;font-weight:500;font-variant-numeric:tabular-nums}
+.ibub-status-n{color:var(--t0);font-size:15px;font-weight:600;line-height:24px}
 .ibub-status.is-busy .ibub-status-n{color:var(--t3)}
 .ibub-keys{margin-left:auto}
 .ibub-keys kbd{font-family:var(--font);font-size:12px;color:var(--t0)}
