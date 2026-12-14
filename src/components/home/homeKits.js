@@ -5,7 +5,7 @@
 // names the page the Studio kits row shows.
 // Files: p01-s / p01-m / p01-l are page 1 (strip thumb, sheet tile, large).
 
-import { EXPORT_THEMES } from '../../data/exportThemes'
+import { EXPORT_THEMES } from '../../data/exportThemes.js'
 import { BRAND, KIT_BUSINESS } from './uil4bKit.js'
 
 const DIR = '/home-exports/v2'
