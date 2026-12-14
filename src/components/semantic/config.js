@@ -47,6 +47,8 @@ export const SCENES = [
   { id: 'checkout', label: 'Checkout' },
   { id: 'status', label: 'Status page' },
   { id: 'states', label: 'States' },
+  // Not a scene: the measured pairs table takes the frame's place, so it needs no page room.
+  { id: 'pairs', label: 'Contrast pairs' },
 ]
 
 export const INTRO = 'Pick your success, warning, error and information colours, then check each one on real components in light and dark.'

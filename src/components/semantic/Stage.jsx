@@ -14,7 +14,7 @@ const BOTH_MODES = [['light', 'Light'], ['dark', 'Dark']]
 // theme's own and the ground the colours are measured against is read back from `--card`.
 // See as and Both themes are Pro: a Free viewer presses one, the stage shows it, and the
 // Pro popup opens; closing the popup puts the stage back (useProTry).
-export default function Stage({ live, mode, onMode, phone }) {
+export default function Stage({ live, mode, onMode, phone, pairs }) {
   const [scene, setScene] = useState('orders')
   const [vision, setVision] = useState('typical')
   const [both, setBoth] = useState(false)
@@ -68,7 +68,9 @@ export default function Stage({ live, mode, onMode, phone }) {
     <div className="stc-stagewrap">
       <VisionDefs />
       <StageBar scene={scene} onScene={setScene} mode={mode} onMode={onMode} phone={phone} pro={pro} />
-      {shownBoth ? (
+      {scene === 'pairs' ? (
+        <div className="stc-frames"><div className="stc-pairsframe">{pairs}</div></div>
+      ) : shownBoth ? (
         <div className="stc-frames is-both" data-both="">
           {BOTH_MODES.map(([m, label]) => (
             <div key={m} className="stc-fr">

@@ -718,7 +718,11 @@
    steps (2, 4, 6) that divide twelve, so the last row is never short: 2x6 on a
    phone, 4x3 from 720px, 6x2 from 1200px. The person's own palettes are a
    separate grid above them on the same steps, so they never break the twelve. */
-.grd .grd-presets { margin-top: clamp(20px, 3vw, 32px); }
+.grd .grd-presets { margin-top: 0; }
+/* In the dialog the presets and the library panel stack inside one card; the library panel is
+   a flat band there, not a second box. */
+.grd .grd-presets-card { gap: 20px; }
+.grd .grd-presets-card .grd-explore { border: 0; border-top: 1px solid var(--tl-line); border-radius: 0; background: transparent; padding: 20px 0 0; margin-top: 0; }
 .grd .grd-presets-head {
   display: flex;
   align-items: flex-end;

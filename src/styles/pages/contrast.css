@@ -113,6 +113,8 @@
   border: 1px solid var(--tl-line);
   border-radius: 18px;
 }
+/* The colours and pairs view: the same frame, scrolling inside itself. */
+.cc .cc-frame--pairs { overflow: auto; overscroll-behavior: contain; padding: var(--s-4); background: var(--tl-bg, transparent); }
 @media (max-width: 1023px) { .cc .cc-frame { --cc-frame-h: 480px; } }
 @media (max-width: 767px) { .cc .cc-frame { --cc-frame-h: 440px; } }
 
@@ -440,7 +442,9 @@
   .cc .cc-strip { grid-column: 1; grid-row: 2; align-self: start; }
   /* The panel spans both rows; its extra height goes to the second, so the strip
      sits right under the preview and does not move as the fix list grows. */
-  .cc .tl-grid { grid-template-rows: auto 1fr; }
+  .cc .tl-grid { grid-template-rows: auto; }
+  /* The frame gives up height on a short screen, so the first screen holds the whole tool. */
+  .cc .cc-frame { --cc-frame-h: clamp(380px, calc(100dvh - 410px), 520px); }
 }
 
 /* ── Touch: every control reaches 44px ──────────────────────────────────── */
