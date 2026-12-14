@@ -90,13 +90,32 @@ test('restoreScroll stops on user input and never undoes it', () => {
   cancel()
 })
 
+test('restoreScroll reaches a position the page only grows tall enough for late', () => {
+  let t = 0
+  let tick = null
+  let pos = 0
+  let room = 100 // how far the page can scroll for now
+  restoreScroll({ y: 800, getY: () => pos, setY: (y) => { pos = Math.min(y, room) }, onInput: () => () => {}, now: () => t, raf: (fn) => { tick = fn; return 1 }, caf: () => { tick = null }, ms: 600 })
+  t = 1500; tick()
+  assert.equal(pos, 100)
+  assert.notEqual(tick, null, 'still trying after the old 600ms window')
+  room = 2000 // the sections arrive
+  t = 1600; tick()
+  assert.equal(pos, 800)
+  t = 2300; tick()
+  assert.equal(tick, null, 'stops 600ms after it got there')
+})
+
 test('restoreScroll gives up after its time limit and skips a zero position', () => {
   let t = 0
   let tick = null
   let calls = 0
-  restoreScroll({ y: 300, getY: () => 0, setY: () => { calls++ }, onInput: () => () => {}, now: () => t, raf: (fn) => { tick = fn; return 1 }, caf: () => { tick = null }, ms: 600 })
+  restoreScroll({ y: 300, getY: () => 0, setY: () => { calls++ }, onInput: () => () => {}, now: () => t, raf: (fn) => { tick = fn; return 1 }, caf: () => { tick = null }, ms: 600, patientMs: 3000 })
   tick(); t = 700; tick()
   assert.equal(calls, 2)
+  assert.notEqual(tick, null, 'a page that cannot reach it yet is still tried')
+  t = 3100; tick()
+  assert.equal(calls, 3)
   assert.equal(tick, null)
   let ran = false
   // Node has no requestAnimationFrame, so this call supplies its own stubs.

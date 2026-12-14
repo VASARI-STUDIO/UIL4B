@@ -142,9 +142,11 @@ test.describe('search, chips and the empty state', () => {
     // Mutation: stop writing q in setView -> the URL never changes.
     await expect(page).toHaveURL(/[?&]q=contrast(&|$)/)
     const rows = page.locator(ROWS)
+    // The router writes the URL before React renders the filtered list, so the URL check above can pass
+    // while every row is still on the page (CI read 14 of 14). Wait for the list to narrow.
+    await expect.poll(() => rows.count(), { message: 'the list never narrowed to the search' }).toBeLessThan(LIVE.length)
     const n = await rows.count()
     expect(n).toBeGreaterThan(0)
-    expect(n).toBeLessThan(LIVE.length)
     for (const row of await rows.all()) expect((await row.innerText()).toLowerCase()).toContain('contrast')
     await expect(page.locator('[data-tool-row="contrast"]')).toHaveCount(1)
   })

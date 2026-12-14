@@ -60,7 +60,8 @@ test('a website with no brand line says the name, never the filler', async () =>
 })
 
 test('the monogram letter is whole in two variable fonts: nothing is cut where its strokes cross', async () => {
-  await initWasm(readFileSync('node_modules/@resvg/resvg-wasm/index_bg.wasm'))
+  // The kit's own logo PNGs (api/_lib/library/glyphPng.js) start this renderer when an earlier test builds a kit; it can be started once per process.
+  try { await initWasm(readFileSync('node_modules/@resvg/resvg-wasm/index_bg.wasm')) } catch (e) { if (!/Already initialized/.test(String(e?.message))) throw e }
   const ink = (d, rule) => {
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="128" height="128"><path fill="#000" fill-rule="${rule}" d="${d}"/></svg>`
     const px = new Resvg(svg, { background: '#fff' }).render().pixels

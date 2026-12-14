@@ -78,6 +78,13 @@ const ALLOWED = {
   'menu-stage.css': {
     '.mx-panel': 'hex',
     '.mx-sheet': 'hex',
+    // the Create menu's export preview: a miniature of the kit's own page, so it keeps the kit's faces
+    '.pnav-prev-eyebrow': 'kit',
+    '.pnav-prev-chip': 'hex',
+    '.pnav-prev-meta': 'kit',
+  },
+  'nav-bar.css': {
+    '.pnav-find-kbd': 'kbd', // the Ctrl K hint in the search pill
   },
   'deferred/overlay.css': {
     '.cp-kbd': 'kbd',

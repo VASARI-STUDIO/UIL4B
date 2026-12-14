@@ -9,7 +9,7 @@
 //   3. LOCKED KIT. Break: in assertThemeAccess let a guideline kit through for Free. A Free account gets a book.
 //   4. PRINT SAFE. Break: drop noScript() in renderV2Export. withCsp refuses the document (it holds the library's script).
 //   5. WEBSITE. Break: return { html } for format 'html' in v2Export. The zip row has no zip.
-//   7. NO HOLES. Break: drop the lineOf patch in scripts/sync-v2-kits.mjs and re-sync. Dispatch prints "undefined" after a
+//   7. NO HOLES. Break: put an undefined or NaN into a kit's copy for a project with no line or short colour names.
 //      one-sentence line.
 //   6. A PAGE THAT CANNOT DRAW THE BRAND. Break: rethrow in guardPages instead of drawing the library's page. A palette some kits
 //      cannot place (one colour) fails the whole book.
