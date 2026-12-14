@@ -11,6 +11,9 @@
 import { test, expect } from './base.js'
 import { go, signIn } from './helpers.js'
 import { FREE_SAVE_LIMITS } from '../../src/config/plans.js'
+import { BRANDS } from '../../src/utils/onboardingKit.js'
+
+const UIL4B = BRANDS[0]
 
 const DESKTOP = { width: 1440, height: 900 }
 const PHONE = { width: 390, height: 844 }
@@ -106,47 +109,40 @@ test.describe('onboarding kit, desktop 1440', () => {
     await context.close()
   })
 
-  test('2 a sample brand: its colours, its own pair first, its export, the kit it started from', async ({ browser }) => {
+  test('2 a sample brand: its colours, its pair, its export, and the kit it started from', async ({ browser }) => {
     const { context, page } = await open(browser, DESKTOP)
-    await page.locator('[data-sw=shallow-end]').click()
-    await expect(page.locator('.ob-col')).toHaveCount(5)
-    await expect(hex(page)).toHaveValue(/0E5C4A/i)
-    await expect(page.locator('.ob-cap')).toContainText('Shallow End, a sample brand')
+    await page.locator('[data-sw=uil4b]').click()
+    await expect(page.locator('.ob-col')).toHaveCount(UIL4B.colors.length)
+    await expect(hex(page)).toHaveValue(new RegExp(UIL4B.action.replace('#', ''), 'i'))
+    await expect(page.locator('.ob-cap')).toContainText('UI L4B, a sample kit')
     // Focus moves in a setTimeout after the sample is chosen, so poll for it.
     await expect.poll(() => isFocused(page, '[data-go]')).toBe(true)
     await toBeat(page, 2)
+    // UI L4B's own pair is the first of the three on offer, so the sample adds no pair of its own.
     const pairs = page.locator('[data-pair]')
-    await expect(pairs).toHaveCount(4)
-    await expect(pairs.first()).toHaveAttribute('data-pair', 'own')
+    await expect(pairs).toHaveCount(3)
+    await expect(page.locator('[data-pair=own]')).toHaveCount(0)
     await expect(pairs.first()).toHaveAttribute('aria-checked', 'true')
     // The sample export strip belongs to the name beat.
     await expect(page.locator('.ob-exp')).toHaveCount(0)
     await toBeat(page, 3)
     await expect(page.locator('.ob-exp img').first()).toBeVisible()
-    await expect(page.locator('.ob-exp-c')).toContainText('the kit you started from')
-    await page.locator('[data-back]').click()
-    await page.locator('[data-pair=p1]').click()
-    await expect(page.locator('[data-pair=p1]')).toHaveAttribute('aria-checked', 'true')
-    await toBeat(page, 3)
-    await expect(page.locator('.ob-exp-c')).not.toContainText('the kit you started from')
-    await expect(page.locator('.ob-exp-c')).toContainText('Sample export from Shallow End.')
+    await expect(page.locator('.ob-exp-c')).toContainText('Sample export from UI L4B.')
     await context.close()
   })
 
-  test('2b the default example is UI L4B’s own kit; picking Kerbside captions it with its own name', async ({ browser }) => {
+  test('2b the default example is UI L4B’s own kit; choosing the sample captions it as a sample kit', async ({ browser }) => {
     const { context, page } = await open(browser, DESKTOP)
     await expect(page.locator('.ob-cap')).toHaveText('Example: UI L4B’s own kit')
     await toBeat(page, 3)
     await expect(page.locator('.ob-exp img').first()).toBeVisible()
     await expect(page.locator('.ob-exp-c')).toContainText('Sample export from UI L4B’s own kit.')
-    await expect(page.locator('.ob-exp-c')).not.toContainText('Kerbside')
     await page.locator('[data-back]').click()
     await page.locator('[data-back]').click()
-    await page.locator('[data-sw=kerbside]').click()
-    await expect(page.locator('.ob-cap')).toContainText('Kerbside, a sample brand')
+    await page.locator('[data-sw=uil4b]').click()
+    await expect(page.locator('.ob-cap')).toContainText('UI L4B, a sample kit')
     await toBeat(page, 3)
-    await expect(page.locator('.ob-exp-c')).toContainText('Sample export from Kerbside')
-    await expect(page.locator('.ob-exp-c')).not.toContainText('UI L4B')
+    await expect(page.locator('.ob-exp-c')).toContainText('Sample export from UI L4B.')
     await context.close()
   })
 
@@ -394,21 +390,19 @@ test.describe('onboarding kit, phone', () => {
     }
   })
 
-  test('8 starters: five radios, arrows wrap, typing a hex clears the starter and its own pair', async ({ browser }) => {
+  test('8 the starter is one radio; typing a hex clears it', async ({ browser }) => {
     const { context, page } = await open(browser, PHONE)
     const radios = page.locator('[data-sw]')
-    await expect(radios).toHaveCount(5)
-    await page.locator('[data-sw=shallow-end]').tap()
-    await expect(page.locator('[data-sw=shallow-end]')).toHaveAttribute('aria-checked', 'true')
-    await expect(page.locator('.ob-cap')).toContainText('Shallow End, a sample brand')
+    await expect(radios).toHaveCount(BRANDS.length)
+    await page.locator('[data-sw=uil4b]').tap()
+    await expect(page.locator('[data-sw=uil4b]')).toHaveAttribute('aria-checked', 'true')
+    await expect(page.locator('.ob-cap')).toContainText('UI L4B, a sample kit')
     // Choosing a starter moves focus to the next button on the next tick, so wait for it before taking focus back.
     await expect(page.locator('[data-go]')).toBeFocused()
-    await page.locator('[data-sw=kerbside]').focus()
-    await page.keyboard.press('ArrowLeft')
-    await expect(page.locator('[data-sw=two-shores]')).toHaveAttribute('aria-checked', 'true')
+    // With one starter the arrows wrap onto itself.
+    await page.locator('[data-sw=uil4b]').focus()
     await page.keyboard.press('ArrowRight')
-    await expect(page.locator('[data-sw=kerbside]')).toHaveAttribute('aria-checked', 'true')
-    await page.locator('[data-sw=shallow-end]').tap()
+    await expect(page.locator('[data-sw=uil4b]')).toHaveAttribute('aria-checked', 'true')
     await hex(page).fill('#02677D')
     await expect(page.locator('[data-sw][aria-checked=true]')).toHaveCount(0)
     await toBeat(page, 2, true)
