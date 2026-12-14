@@ -38,15 +38,17 @@ const box = (loc) => loc.evaluate((el) => { const r = el.getBoundingClientRect()
 const arrow = (page, name) => page.locator(`.pnav-dest-arrow[aria-label="${name} menu"]`)
 
 test.describe('desktop bar at 1440', () => {
-  test('the bar is 64px, one row, with the logo, destinations, search, export and account in order', async ({ browser }) => {
+  test('the bar is 64px, one row, with the logo, destinations, search and account in order, and no Export', async ({ browser }) => {
     const { ctx, page } = await open(browser, WIDE)
     const bar = await box(page.locator('nav.pnav, .pnav').first())
     expect(Math.round(bar.h)).toBe(64)
     const xs = []
-    for (const sel of ['.pnav-logo', '.pnav-dest-link >> nth=0', '.pnav-find', '.pnav-export', '.pnav-avatar-btn']) {
+    for (const sel of ['.pnav-logo', '.pnav-dest-link >> nth=0', '.pnav-find', '.pnav-avatar-btn']) {
       xs.push((await box(page.locator(sel).first())).x)
     }
     expect(xs).toEqual([...xs].sort((a, b) => a - b))
+    await expect(page.locator('.pnav-export'), 'Export is no longer in the header').toHaveCount(0)
+    await expect(page.locator('.pnav-actions').getByRole('button', { name: /Export/ })).toHaveCount(0)
     for (const sel of ['.pnav-logo', '.pnav-find', '.pnav-avatar-btn']) {
       const b = await box(page.locator(sel).first())
       expect(b.y).toBeGreaterThanOrEqual(bar.y)

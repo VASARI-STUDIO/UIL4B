@@ -11,24 +11,13 @@
 // runExport (same).
 import { test, expect } from './base.js'
 import { go, signIn, watch, continueWithEmail } from './helpers.js'
-import { chooseFormat, exportPanel, primaryButton } from './export-rows.js'
+import { chooseFormat, openToolbarExport, primaryButton } from './export-rows.js'
 import { mockThemeApi } from './export-theme-mock.js'
 
 const BOARD = '/create/palette?c=1F4B8E,2E7BB8,3FA9A0'
 
-async function openFromHeader(page) {
-  const opener = page.locator('.pnav-export:visible, .pnav-tab--menu:visible').first()
-  await expect(opener).toBeVisible({ timeout: 15000 })
-  if (await opener.evaluate((el) => el.classList.contains('pnav-export'))) {
-    await opener.click()
-  } else {
-    await opener.click()
-    await page.locator('.pnav-sheet-row', { hasText: 'Export' }).click()
-  }
-  const panel = exportPanel(page)
-  await expect(panel).toBeVisible({ timeout: 15000 })
-  return panel
-}
+// Export is in the page: the tool toolbar's Export, or its More on a narrow row.
+const openFromToolbar = openToolbarExport
 
 for (const size of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
   test(`a new account made in the export dialog saves the file before onboarding at ${size.width}px`, async ({ page }) => {
@@ -37,7 +26,7 @@ for (const size of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) 
     const calls = await mockThemeApi(page)
     await signIn(page, { plan: 'free', lateSignIn: true, returning: false })
     await go(page, BOARD)
-    const panel = await openFromHeader(page)
+    const panel = await openFromToolbar(page)
     await chooseFormat(panel, 'guidelines-html')
     await primaryButton(panel).click()
 
