@@ -17,10 +17,7 @@
 //   - Give `.mx-row` a `min-height` under 44px: "every row is one line and at least 44px tall" fails.
 import { test, expect } from './base.js'
 import { watch, go, signIn } from './helpers.js'
-import { inkFor } from '../../src/utils/styleGuideExport.js'
-import { contrastRatio } from '../../src/utils/colors.js'
-import { LEARN_ARTICLES, readingMinutes } from '../../src/data/learnIndex.js'
-import { createTools } from '../../src/data/toolTree.js'
+import { LEARN_ARTICLES } from '../../src/data/learnIndex.js'
 
 // ── DRIVEN FROM AN APP ROUTE, NOT FROM '/' ───────────────────
 //
@@ -39,10 +36,6 @@ const hasArrow = (name, width) => name !== 'Learn' || width >= 1100
 // The sample brand the stage draws on while signed out (menuBrand.js): hand-checked, not derived, so the test
 // cannot agree with a bug by working its expected value out the same way the code does.
 const SAMPLE_PALETTE = [['Marigold', '#E8B23A'], ['Paper', '#F5F5F2'], ['Ledger', '#16171A'], ['Fern', '#2F6B4F'], ['Clay', '#C4664A']]
-const asRgb = (hex) => {
-  const n = parseInt(hex.replace('#', ''), 16)
-  return `rgb(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255})`
-}
 
 // Nine shapes x three menus: the panel is the thing on screen from 900px (below that it is the sheet, which
 // has its own coverage). Tall AND short pairs at the same width are deliberate: a height regression that only
@@ -124,13 +117,6 @@ async function openWithPointer(page, name) {
   await page.getByRole('button', { name: `${barLabel(name)} menu`, exact: true }).click()
   await expect(page.getByRole('region', { name: `${barLabel(name)} menu` })).toBeVisible()
   await settle(page)
-}
-
-/** Point at a row by its name and wait for the stage to follow. */
-async function pointAt(page, name) {
-  const row = page.locator('#pnav-mega .mx-row', { hasText: name }).first()
-  await row.hover()
-  return row
 }
 
 /**
@@ -235,7 +221,6 @@ test.describe('the mega menu shows real contents and keeps its keyboard contract
       await page.keyboard.press('Escape')
       await openWithPointer(page, name)
       expect(await monoText(page, '.pnav-menu'), `mono text in the ${name} menu`).toEqual([])
-      const first = page.locator('#pnav-mega .mx-row').first()
       const tags = await page.locator('.pnav-menu .mx-tag').evaluateAll((els) => els.map((el) => {
         const cs = getComputedStyle(el)
         return { text: el.textContent, size: cs.fontSize, transform: cs.textTransform, spacing: cs.letterSpacing, rowSpacing: getComputedStyle(el.closest('.mx-row')).letterSpacing }
@@ -536,8 +521,6 @@ test.describe('the mega menu shows real contents and keeps its keyboard contract
 
 // ── Layout: the stage answers the row, and every row has its own glyph ─────
 test.describe('layout: the stage answers the row, and every row has its own glyph', () => {
-  const stageName = (page) => page.locator('#pnav-mega .mx-st-name')
-  const readout = (page) => page.locator('#pnav-mega #pnav-readout')
 
   // The old test counted live and beta tools in Create's foot. Create's foot now names a consequence instead
   // ("Star a tool here and it joins your dashboard pins.", SPEC.md:111); the count line moved to the phone
