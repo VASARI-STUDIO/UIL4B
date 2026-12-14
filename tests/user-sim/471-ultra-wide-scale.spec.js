@@ -22,7 +22,9 @@ const AT_1440 = {
   '/discover': 1240,
   '/discover/palettes': 1168,
   '/learn': 1240,
-  '/create/icons': 1282,
+  // 1300: the "Try" row's first chip starts at 82px, 17px left of the search field, inside the grid's own
+  // 46-1394 column; it widens the ink, not the layout (it was 1282 before that row).
+  '/create/icons': 1300,
   '/plans': 1240,
   '/create/palette': 1422,
 }
