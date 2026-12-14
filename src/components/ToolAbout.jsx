@@ -4,12 +4,12 @@ import { TOOL_CONTENT, toolLinks, toolSlugFor } from '../../scripts/shell-copy.m
 import '../styles/deferred/tool-about.css'
 
 /**
- * The visible "About this tool" block under a tool: opener, facts, FAQ, links.
- *
- * Same rows as the prerendered shell's text and its FAQPage structured data
- * (scripts/shell-copy.mjs TOOL_CONTENT, rendered by scripts/page-shell.mjs), so
- * the questions a crawler is told about are the ones a visitor can read. Renders
- * nothing for a route with no copy.
+ * The "About this tool" block: opener, facts, FAQ, links. Not mounted on any tool
+ * page: tool pages fit the screen with nothing under the tool. Kept, with its
+ * data (scripts/shell-copy.mjs TOOL_CONTENT) and tool-about.css, for a later home
+ * (a sheet or the tools index). If it is mounted again, restore the FAQPage data
+ * for tool routes in scripts/page-shell.mjs (faqRowsFor) so the markup matches
+ * what a visitor can read. Renders nothing for a route with no copy.
  */
 export default function ToolAbout({ pathname }) {
   const slug = toolSlugFor(pathname)

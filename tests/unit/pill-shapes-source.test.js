@@ -180,8 +180,6 @@ for (const target of TARGETS) {
       if (target === '.lbry-toolbar' && value === '26px') return false
       // The V3 phone tray stacks the search over the switch, so it is a 24px card, not a pill.
       if (target === '.lbry-toolbar' && value === '24px' && file.endsWith('library-v3.css')) return false
-      // Under a masthead the toolbar is the bottom half of one band: square top, 16px bottom corners.
-      if (target === '.lbry-toolbar' && value === '0 0 16px 16px' && file.endsWith('library-flat-hero.css')) return false
       if (/^0(px)?$/.test(value) && /background\s*:\s*none/.test(body)) return false
       return true
     })

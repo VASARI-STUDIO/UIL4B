@@ -15,14 +15,13 @@ const open = async (browser, width, height) => {
   watch(page, `someone checking the Tint page at ${width}x${height}`)
   await go(page, '/create/tint')
   await expect(page.locator('.tt-cell')).toHaveCount(11, { timeout: 20000 })
-  await expect(page.locator('.tool-about')).toBeVisible({ timeout: 20000 })
+  await expect(page.locator('.tool-about'), 'no About block under the tool').toHaveCount(0)
   return { ctx, page }
 }
 
 const overflow = (page) => page.evaluate(() => {
   const se = document.scrollingElement
-  // The About block under the tool (44ce30a69) is meant to sit below the fold, so the tool "fills the
-  // screen" when that block starts at or under the viewport's bottom edge, not when the whole document fits.
+  // There is no About block under a tool now, so the document's own height is where the tool ends.
   const about = document.querySelector('.tool-about')
   const end = about ? about.getBoundingClientRect().top + window.scrollY : se.scrollHeight
   return { doc: Math.round(end - window.innerHeight), sideways: se.scrollWidth - window.innerWidth }

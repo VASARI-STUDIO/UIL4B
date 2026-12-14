@@ -92,10 +92,12 @@ test('non-guide routes take their words from the route table', () => {
     assert.equal(h1, own ? own.h1 : pageName(PAGE_TITLES[route]), `${route} h1`)
     assert.ok(PAGE_DESCRIPTIONS[route], `${route} has a description of its own`)
     assert.equal(intro, own?.intro ?? PAGE_DESCRIPTIONS[route], `${route} intro`)
-    // Intended change (80a877779): a tool route's shell now carries its About and
-    // Questions text; every other non-guide route still carries none.
-    if (toolSlugFor(route)) assert.match(prose, /<h2>About the /, `${route} carries its tool text`)
-    else assert.equal(prose, '', `${route} has no guide text`)
+    // A tool route's shell carries its About and Facts text but no Questions: the page
+    // shows no FAQ, so the shell must not either. Every other non-guide route carries none.
+    if (toolSlugFor(route)) {
+      assert.match(prose, /<h2>About the /, `${route} carries its tool text`)
+      assert.doesNotMatch(prose, /<h2>Questions<\/h2>/, `${route} carries no Questions text`)
+    } else assert.equal(prose, '', `${route} has no guide text`)
   }
 })
 
