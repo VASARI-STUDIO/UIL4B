@@ -6,6 +6,7 @@
 import { autoTonalFromSeed, contrastRatio, generateTintScale } from './colors'
 import { colorName } from './paletteNames'
 import { DEFAULT_DESIGN, tintConfigFor } from '../data/designDefaults'
+import { BRAND, BLUE, BLUE_700, KIT_COLOURS, SAMPLE_PAGE } from '../components/home/uil4bKit'
 import { HOME_EXPORT_IMAGES, homeExportSrc, homeExportSrcSet } from '../components/home/homeExportsImages'
 
 /** The two inks a swatch's own text can take: the app's dark and light roles. */
@@ -68,6 +69,20 @@ export const BRANDS = Object.freeze([
 ])
 
 export const KERBSIDE = BRANDS[0]
+
+/**
+ * What the screen shows before anything is chosen: UI L4B's own kit (src/components/home/uil4bKit.js), not a sample
+ * brand. It is not in BRANDS, so the picker never lists it.
+ */
+export const UIL4B_EXAMPLE = Object.freeze({
+  id: 'uil4b',
+  name: BRAND,
+  action: BLUE,
+  colors: KIT_COLOURS.map(({ name, hex }) => ({ name, hex })).concat([{ name: 'Blue 700', hex: BLUE_700 }]),
+  line: SAMPLE_PAGE.tagline,
+  para: SAMPLE_PAGE.lead,
+  renders: ['brandkit-palette', 'book-screen'],
+})
 
 export const brandById = (id) => BRANDS.find((b) => b.id === id) || null
 
@@ -150,13 +165,13 @@ export function shadeStrip(hex) {
 
 /**
  * The five columns on screen: the chosen sample brand's colours, else Auto for a
- * committed colour, else Kerbside's.
+ * committed colour, else UI L4B's own.
  */
 export function columnsFor({ start, committed }) {
   const b = start && brandById(start)
   if (b) return b.colors
   if (committed) return autoColumns(committed)
-  return KERBSIDE.colors
+  return UIL4B_EXAMPLE.colors
 }
 
 /** Ground, ink and action for the specimen: the lightest of the five, the darkest, and the first. */
@@ -178,6 +193,8 @@ export function coverSize(name) {
 
 const RENDER_LABELS = {
   'guide-cover': 'guide cover',
+  'brandkit-palette': 'palette page',
+  'book-screen': 'brand book',
   'shallow-end-guide-signage': 'signage guide',
   'two-shores-guide-signage': 'signage guide',
 }

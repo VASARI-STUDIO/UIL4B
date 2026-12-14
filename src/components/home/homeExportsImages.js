@@ -22,6 +22,8 @@ export const HOME_EXPORT_IMAGES = Object.freeze({
   'kit-screen-light': img('uil4b-kit-screen-light', [210, 440, 880], 880, 495),
   'two-shores-guide-signage': img('kerbside-two-shores-guide-signage', [425, 850], 850, 600),
   'shallow-end-guide-signage': img('kerbside-shallow-end-guide-signage', [360, 706], 706, 1000),
+  'uil4b-style-guide': img('uil4b-style-guide', [425, 850], 850, 478),
+  'uil4b-icon-set': img('uil4b-icon-set', [360, 706], 706, 1000),
 })
 
 /** The file for one image at one width, as a URL path: `homeExportSrc('evening', 'webp', 960)`. */

@@ -129,16 +129,16 @@ export const PROJECTS = Object.freeze([
   },
   {
     name: 'UI L4B style guide', parts: 'Colour, type', when: 'Opened yesterday',
-    photo: 'two-shores-guide-signage', alt: '', pos: '70% 40%', posPhone: '77% 40%',
+    photo: 'uil4b-style-guide', alt: '', pos: 'center 50%', posPhone: 'center 50%',
     sizes: '(max-width: 767px) 312px, 425px',
     word: { text: 'UI L4B', family: TYPE.stack, weight: 600, stretch: '100%', track: '0.04em', px: 30, pxPhone: 26, k: 4.2 },
     pal: [BLUE, INK, IVORY, WHITE, STONE],
   },
   {
     name: 'UI L4B icon set', parts: 'Colour, type, icons', when: 'Opened last week',
-    photo: 'shallow-end-guide-signage', alt: '', pos: 'center 35%', posPhone: 'center 35%',
+    photo: 'uil4b-icon-set', alt: '', pos: 'center 35%', posPhone: 'center 35%',
     sizes: '(max-width: 767px) 220px, 236px',
-    word: { text: 'UI L4B', family: TYPE.monoStack, weight: 600, stretch: '100%', track: '-0.02em', px: 28, pxPhone: 24, k: 3.9 },
+    word: { text: 'UI L4B', family: TYPE.monoStack, weight: 600, stretch: '100%', track: '-0.02em', space: '-0.36em', px: 28, pxPhone: 24, k: 3.9 },
     pal: [INK, BLUE, WHITE, IVORY, BLUE_700],
   },
 ])

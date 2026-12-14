@@ -472,6 +472,7 @@ export default function HomeExports() {
                           fontWeight: p.word.weight,
                           fontStretch: p.word.stretch,
                           letterSpacing: p.word.track,
+                          wordSpacing: p.word.space,
                           '--w-px': p.word.px,
                           '--w-pxp': p.word.pxPhone,
                           '--w-k': p.word.k,
