@@ -61,9 +61,10 @@ async function scrollAway(page) {
   return home
 }
 
+test.beforeEach(() => { barSel = '.lbry-toolbar' })
+
 test.describe('Library toolbar on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
-  test.beforeEach(() => { barSel = '.lbry-toolbar' })
 
   for (const lib of LIBRARIES) {
     test(`${lib.name}: scrolling up brings it back under the nav, and the page under it does not move`, async ({ page }) => {
