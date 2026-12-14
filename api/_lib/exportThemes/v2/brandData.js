@@ -19,6 +19,8 @@ import { createRequire } from 'node:module'
 import { fileURLToPath } from 'node:url'
 import { dirname, join, resolve, sep } from 'node:path'
 import { OFL_LICENCE } from '../fontLicence.js'
+import { sfntOf } from '../fonts/v2/08_v2_book/lib/site/fontFiles.js'
+import { appFiles } from '../fonts/v2/08_v2_book/lib/site/appExports.js'
 
 // kit id -> its page (copied from the studio's 05_webpage by hand; the markup, script and style are the studio's, apart from the data
 // block, guard() and the picture mark, which this app adds).
@@ -286,12 +288,44 @@ export function assemble(template, data) {
     .replace(BRAND_BLOCK, () => `<script type="application/json" id="brand">${jsonForScript(data)}</script>`)
 }
 
-/** { html, files } for the zip: index.html, the font files under fonts/ and the licence beside them. */
+// The licences whose fonts may be handed on with the kit (the catalogue's own list, keyed by the family with its spaces and marks dropped).
+const SHAREABLE = new Set(['OFL-1.1', 'Apache-2.0', 'UFL-1.0'])
+let licenceMap
+function licenceOf(family) {
+  if (licenceMap === undefined) {
+    try { licenceMap = JSON.parse(readFileSync(new URL('../../../../src/data/fontLicences.json', import.meta.url), 'utf8')) } catch { licenceMap = null }
+  }
+  return licenceMap ? licenceMap[family.toLowerCase().replace(/[^a-z0-9]/g, '')] || '' : 'OFL-1.1'
+}
+
+/**
+ * The TTF of every face the theme draws with, for the desktop apps. A family whose licence is not one that allows sharing, or that has no
+ * TTF beside its web font, is left out and named in `notShipped`, so the install note can say where to get it. Never throws.
+ */
+export function desktopFonts(theme) {
+  const ttf = [], notShipped = [], seen = new Set()
+  for (const f of theme.fonts?.files || []) {
+    const family = String(f.family || '')
+    if (!FAMILY.test(family) || notShipped.includes(family)) continue
+    const path = SHAREABLE.has(licenceOf(family)) ? ownFontFile(theme, f, ['.ttf']) : null
+    let bytes
+    try { bytes = path ? sfntOf(readFileSync(path)) : null } catch { bytes = null }
+    if (!bytes) { if (!ttf.some((x) => x.family === family)) notShipped.push(family); continue }
+    const file = path.slice(Math.max(path.lastIndexOf('/'), path.lastIndexOf('\\')) + 1)
+    if (seen.has(file)) continue
+    seen.add(file); ttf.push({ family, file, bytes })
+  }
+  return { ttf, notShipped: notShipped.filter((x) => !ttf.some((t) => t.family === x)) }
+}
+
+/** { html, files } for the zip: index.html, the font files under fonts/ and the licence beside them, and the files design apps open. */
 export function buildKitSite({ themeId, theme, brand, design, free = false }) {
   if (!hasKitSite(themeId)) throw new Error(`no website for ${themeId}`)
   const bundle = {}
   const data = siteData(theme, brand, design, { embed: false, bundle, free })
-  const files = { ...bundle }
+  const dk = desktopFonts(theme)
+  const notes = (theme.faceInfo || []).map((r) => cleanText(r?.note, 160)).filter(Boolean)
+  const files = { ...bundle, ...appFiles({ theme, ttf: dk.ttf, notShipped: dk.notShipped, notes }) }
   if (Object.keys(bundle).length) files['fonts/OFL.txt'] = `The font files in this folder (${[data.font.family, data.font.text?.family].filter(Boolean).join(', ')}) are released under the SIL Open Font License, Version 1.1.\n\n${OFL_LICENCE}`
   return { html: assemble(templateOf(themeId), data), files, data }
 }
