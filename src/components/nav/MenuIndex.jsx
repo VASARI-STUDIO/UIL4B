@@ -10,7 +10,7 @@ import ExportPreview from './ExportPreview'
 const ARROW = <svg className="mx-arr" viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M2.5 6h7M6.5 3l3 3-3 3" /></svg>
 
 export function MenuFoot({ section, phone = false, onPick, onBrandKit }) {
-  return <div className={phone ? 'mx-sh-foot' : 'mx-foot'}>{!phone && <span className="mx-note">{menuFootNote(section)}</span>}{menuFootLinks(section, { phone }).map((link) => link.brandKit ? <button key={link.label} type="button" onClick={onBrandKit} data-pnav-menuitem>{link.label}</button> : <Link key={link.label} to={link.href} onClick={onPick} data-pnav-menuitem>{link.label}{!phone && ARROW}</Link>)}</div>
+  return <div className={phone ? 'mx-sh-foot' : 'mx-foot'}>{!phone && <span className="mx-note">{menuFootNote(section)}</span>}{menuFootLinks(section, { phone }).map((link) => link.brandKit ? <button key={link.label} type="button" onClick={onBrandKit} data-pnav-menuitem>{link.label}</button> : <Link key={link.label} className="mx-foot-link" to={link.href} onClick={onPick} data-pnav-menuitem>{link.label}{!phone && ARROW}</Link>)}</div>
 }
 
 export function MenuPhoneRows({ section, showSoon, path, onPick }) {

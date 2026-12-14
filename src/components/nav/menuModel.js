@@ -145,7 +145,7 @@ export function menuFootNote(section) {
 export function menuViewAll(section) {
   if (section.id === 'learn') return 'See all guides'
   if (section.id === 'create') return 'View all tools'
-  return `View all ${section.label.toLowerCase()} tools`
+  return section.id === 'discover' ? 'View all libraries' : `View all ${section.label.toLowerCase()} tools`
 }
 
 /** The promo pane's title, blurb and button label (NAV[i][3] in the file). */
