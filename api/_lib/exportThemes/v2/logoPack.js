@@ -9,6 +9,7 @@ import { renderPng } from '../../library/glyphPng.js'
 import { svgToPdf } from './svgPdf.js'
 
 export const PNG_SIZES = [512, 1024, 2048]
+const DRAWN = new Map(), DRAWN_MAX = 40
 
 /** { files, skipped } for the zip: logos/svg, logos/png and logos/pdf. Never throws; a version that cannot be made is left out. */
 export async function logoPackFiles(theme) {
@@ -19,14 +20,22 @@ export async function logoPackFiles(theme) {
     const base = path.replace(/^assets\/logo\//, '').replace(/\.svg$/, '')
     if (hasLiveText(svg)) { skipped.push({ name: base, why: 'it holds live text' }); continue }
     files[`logos/svg/${base}.svg`] = svg
-    for (const px of PNG_SIZES) {
-      try {
-        const png = await renderPng(svg, px)
-        if (png) files[`logos/png/${base}-${px}.png`] = Buffer.from(png.base64, 'base64')
-      } catch { /* this size is left out */ }
+    // The drawing is the slow part (the 2048 PNG most of all) and the same brand is exported again and again, so a version that was drawn
+    // for this exact markup and title is reused. Only a complete drawing is kept: a size that failed is tried again next time.
+    const key = `${theme.brand.name}\n${base}\n${svg}`
+    let drawn = DRAWN.get(key)
+    if (!drawn) {
+      drawn = { png: {}, pdf: svgToPdf(svg, `${theme.brand.name} ${base}`) }
+      for (const px of PNG_SIZES) {
+        try {
+          const png = await renderPng(svg, px)
+          if (png) drawn.png[px] = Buffer.from(png.base64, 'base64')
+        } catch { /* this size is left out */ }
+      }
+      if (PNG_SIZES.every((px) => drawn.png[px]) && drawn.pdf) { if (DRAWN.size >= DRAWN_MAX) DRAWN.delete(DRAWN.keys().next().value); DRAWN.set(key, drawn) }
     }
-    const pdf = svgToPdf(svg, `${theme.brand.name} ${base}`)
-    if (pdf) files[`logos/pdf/${base}.pdf`] = pdf
+    for (const px of PNG_SIZES) if (drawn.png[px]) files[`logos/png/${base}-${px}.png`] = drawn.png[px]
+    if (drawn.pdf) files[`logos/pdf/${base}.pdf`] = drawn.pdf
   }
   if (Object.keys(files).length) {
     files['logos/README.txt'] = `${theme.brand.name}: logos
