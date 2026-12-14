@@ -23,7 +23,7 @@
 //
 // Artwork is served from the Iconify fixture (tests/user-sim/iconify-stub.js).
 import { test, expect } from './base.js'
-import { chooseMenuOption, go, signIn, watch } from './helpers.js'
+import { chooseIconPack, go, signIn, watch } from './helpers.js'
 import { ICONIFY_HOSTS, isLiveIconify } from './iconify-stub.js'
 
 const LIVE = 'UIL4B_LIVE_ICONIFY is set: the live catalogue is not the fixture, so nothing here is measurable'
@@ -159,20 +159,8 @@ const NEW_PACKS = [
   { prefix: 'mynaui', label: 'Myna UI Icons', sample: 'home' },
 ]
 
-/**
- * Open the pack menu and choose a pack. The pack button sits on the toolbar row at 768; only where the toolbar
- * folds it into the Filters sheet (a phone) does the panel need opening first.
- */
-async function pickPack(page, pack) {
-  const trigger = page.getByRole('button', { name: /^Icon pack/ })
-  if (!await trigger.isVisible()) {
-    await page.getByRole('button', { name: /^Filters(?: \d+)?$/ }).click()
-    await expect(trigger).toBeVisible()
-  }
-  await chooseMenuOption(page, trigger, pack)
-  const done = page.getByRole('dialog', { name: 'Filters' }).getByRole('button', { name: 'Done', exact: true })
-  if (await done.isVisible()) await done.click()
-}
+// Choose a pack through whichever pack control the width shows (the toolbar chip, a row under More, or the Filters sheet).
+const pickPack = (page, pack) => chooseIconPack(page, pack)
 
 test('768: a free account opens each of the eight newest packs and every cell draws', async ({ page }) => {
   watch(page, 'a designer on the free plan opening the newest packs on a tablet')
