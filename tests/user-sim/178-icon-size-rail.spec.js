@@ -276,27 +276,18 @@ test.describe('size rail (phone)', () => {
     await ctx.close()
   })
 
-  // The caption sits above the file chip inside the stage card. On a phone under 700px high the caption goes
-  // (the card is shorter), so this is checked on a taller 320 screen.
-  test('at 320 the stage caption and the file chip do not overlap, and both sit inside the stage card', async ({ browser }) => {
+  // On a phone the stage caption is dropped (the card is short), and the file chip sits inside the stage card.
+  test('at 320 the stage caption is dropped and the file chip sits inside the stage card', async ({ browser }) => {
     const { ctx, page } = await openCustomiser(browser, { width: 320, height: 760, touch: true })
-    const cap = page.locator('.ied-cap')
     const chip = page.locator('.ied-fchip')
-    await expect(cap).toBeVisible()
+    await expect(page.locator('.ied-cap'), 'the caption is not drawn on a phone').toBeHidden()
     await expect(chip).toBeVisible()
-    // The dialog opens with a 200ms scale-and-fade (ied-dlg). Three boundingBox() reads are three round trips, so
-    // on a slow runner the card was read mid-scale and the chip later: CI saw the chip 7px below the card's
-    // bottom (322.96 vs 315.63) while the settled layout has it 12px inside. Measure once the finite animations are done
-    // (a looping one never finishes, and waiting on it timed the test out).
+    // The dialog opens with a scale-and-fade (ied-dlg); measure once the finite animations are done.
     await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => Number.isFinite(a.effect.getComputedTiming().endTime)).map((a) => a.finished.catch(() => {}))))
-    const [c, g, s] = await Promise.all([cap.boundingBox(), chip.boundingBox(), page.locator('.ied-card').boundingBox()])
-    const apart = c.x + c.width <= g.x + 0.5 || g.x + g.width <= c.x + 0.5 || c.y + c.height <= g.y + 0.5 || g.y + g.height <= c.y + 0.5
-    expect(apart, `caption ${JSON.stringify(c)} overlaps the file chip ${JSON.stringify(g)}`).toBe(true)
-    for (const [name, b] of [['caption', c], ['file chip', g]]) {
-      expect(b.x, `${name} sticks out of the card on the left`).toBeGreaterThanOrEqual(s.x - 0.5)
-      expect(b.x + b.width, `${name} sticks out of the card on the right`).toBeLessThanOrEqual(s.x + s.width + 0.5)
-      expect(b.y + b.height, `${name} sticks out of the card at the bottom`).toBeLessThanOrEqual(s.y + s.height + 0.5)
-    }
+    const [g, s] = await Promise.all([chip.boundingBox(), page.locator('.ied-card').boundingBox()])
+    expect(g.x, 'the file chip sticks out of the card on the left').toBeGreaterThanOrEqual(s.x - 0.5)
+    expect(g.x + g.width, 'the file chip sticks out of the card on the right').toBeLessThanOrEqual(s.x + s.width + 0.5)
+    expect(g.y + g.height, 'the file chip sticks out of the card at the bottom').toBeLessThanOrEqual(s.y + s.height + 0.5)
     await ctx.close()
   })
 

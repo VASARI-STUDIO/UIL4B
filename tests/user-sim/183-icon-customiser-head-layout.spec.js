@@ -285,17 +285,17 @@ test.describe('layout', () => {
     })
   }
 
-  test('at 1440 the dialog is 1120px wide, the stage runs the full height on the left, and head, controls and foot stack in a 400px column beside it', async ({ browser }) => {
+  test('at 1440 the dialog is 1120px wide, the stage runs the full height on the left, and head, controls and foot stack in a 480px column beside it', async ({ browser }) => {
     const { ctx, page } = await openCustomiser(browser, { width: 1440, height: 900 })
     const b = await boxes(page)
     expect(Math.round(b.panel.w), 'dialog width').toBe(1120)
-    expect(b.panel.h, 'the dialog stays within 780px and the viewport').toBeLessThanOrEqual(Math.min(780, 900 - 120) + 1)
-    expect(Math.round(b.stage.w), 'stage column width').toBe(1120 - 400)
+    expect(b.panel.h, 'the dialog stays within 760px and the viewport').toBeLessThanOrEqual(Math.min(760, 900 - 48) + 1)
+    expect(Math.round(b.stage.w), 'stage column width').toBe(1120 - 480)
     expect(Math.abs(b.stage.x - b.panel.x), 'the stage starts at the left edge').toBeLessThanOrEqual(1)
     expect(Math.abs(b.stage.y - b.panel.y), 'the stage starts at the top').toBeLessThanOrEqual(1)
     expect(Math.abs(b.stage.b - b.panel.b), 'the stage runs to the bottom').toBeLessThanOrEqual(1)
     for (const [name, box] of [['head', b.head], ['controls', b.scroll], ['foot', b.foot]]) {
-      expect(Math.round(box.w), `${name} width`).toBe(400)
+      expect(Math.round(box.w), `${name} width`).toBe(480)
       expect(box.x, `the ${name} sits to the right of the stage`).toBeGreaterThanOrEqual(b.stage.r - 1)
       expect(Math.abs(box.r - b.panel.r), `the ${name} runs to the right edge`).toBeLessThanOrEqual(1)
     }
@@ -307,12 +307,12 @@ test.describe('layout', () => {
     await ctx.close()
   })
 
-  test('at 768 the stage and the controls sit side by side; at 767 the editor is one 560px sheet with the stage card on top', async ({ browser }) => {
+  test('at 768 the stage sits above the controls in one 720px sheet; at 767 the editor is one 560px sheet with the stage card on top', async ({ browser }) => {
     const wide = await openCustomiser(browser, { width: 768, height: 900 })
     const w = await boxes(wide.page)
-    expect(w.scroll.x, '768 is two columns').toBeGreaterThanOrEqual(w.stage.r - 1)
-    expect(Math.round(w.scroll.w), 'the controls column at 768').toBe(400)
-    expect(Math.round(w.panel.w), 'dialog width at 768').toBe(768 - 40)
+    expect(w.scroll.y, '768 is one column: the controls sit under the stage').toBeGreaterThanOrEqual(w.stage.b - 1)
+    expect(Math.round(w.stage.h), 'the stage at 768 is 300px tall').toBe(300)
+    expect(Math.round(w.panel.w), 'dialog width at 768').toBe(720)
     await wide.ctx.close()
 
     const { ctx, page } = await openCustomiser(browser, { width: 767, height: 900 })
@@ -345,9 +345,9 @@ test.describe('layout', () => {
       })
       expect(radii.top, 'the top corners are rounded').toBeGreaterThan(0)
       expect(radii.bottom, 'the bottom corners are square').toBe(0)
-      // The stage card is a fixed block (128px on a phone under 700 high, 168px taller) with the size strip under it.
+      // The stage card is a fixed block (140px on a phone under 700 high, 168px taller) with the size strip under it.
       const card = await page.locator('.ied-card').boundingBox()
-      expect(Math.round(card.height), 'the stage card on a 640-high phone').toBe(128)
+      expect(Math.round(card.height), 'the stage card on a 640-high phone').toBe(140)
       expect(b.sizes.y, 'the size strip sits under the stage card').toBeGreaterThanOrEqual(card.y + card.height - 1)
       expect(Math.round(b.scroll.y), 'one column: the controls are under the stage card').toBeGreaterThanOrEqual(Math.round(b.stage.b) - 1)
 
