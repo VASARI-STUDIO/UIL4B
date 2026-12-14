@@ -64,7 +64,7 @@ index 8c95cf9c..95be557d 100644
 -        // SVG is left out on purpose: opened directly from its storage URL it
 -        // can run script. The client already sends only png, jpeg, webp, gif,
 -        // mp4 or webm.
--        && request.resource.contentType.matches('(image/(png|jpeg|jpg|webp|gif|avif|bmp)|video/.*)');
+-        && request.resource.contentType.matches('(image/(png|jpeg|jpg|webp|gif|avif|bmp)|video/(mp4|webm))');
 +        && resource == null
 +        && request.auth.token.email_verified == true
 +        && request.resource.size <= 10 * 1024 * 1024

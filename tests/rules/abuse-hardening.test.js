@@ -121,3 +121,9 @@ test('storage: SVG is refused where the same bytes as a raster image are accepte
     await assertSucceeds(put(`ok-${type.replace('/', '-')}`, type))
   }
 })
+
+test('storage: only mp4 and webm video is accepted, so QuickTime is refused', async () => {
+  await assertFails(put('q.mov', 'video/quicktime'))
+  await assertFails(put('x.avi', 'video/x-msvideo'))
+  await assertSucceeds(put('ok.mp4', 'video/mp4'))
+})

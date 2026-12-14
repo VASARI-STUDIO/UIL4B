@@ -88,7 +88,7 @@ const mine = (name) => `community-media/${ALICE}/${name}`
 // File. All of these must still work, or the fix has broken the feature it was
 // meant to protect.
 
-for (const type of ['image/webp', 'image/png', 'image/jpeg', 'image/gif', 'video/mp4', 'video/quicktime']) {
+for (const type of ['image/webp', 'image/png', 'image/jpeg', 'image/gif', 'video/mp4', 'video/webm']) {
   legacy(`POSITIVE CONTROL: the owner can still upload ${type}`, async () => {
     await assertSucceeds(put(aliceStore(), mine(`ok-${type.replace('/', '-')}`), type))
   })
