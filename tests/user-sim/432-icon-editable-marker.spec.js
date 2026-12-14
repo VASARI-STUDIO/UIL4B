@@ -10,6 +10,7 @@
 //   the mark is drawn in the Editable category only      -> "the Editable category carries no mark and no suffix"
 import { test, expect } from './base.js'
 import { chooseMenuOption, go, signIn, watch, chooseIconPack } from './helpers.js'
+import { chooseEditable } from './icon-category.js'
 
 const REAL_CELL = '.ig .ic:not(.ig-skel)'
 const SUFFIX = 'line style editable'
@@ -59,15 +60,8 @@ for (const width of [390, 1440]) {
     test('the Editable category carries no mark and no suffix', async ({ page }) => {
       watch(page, `someone moving from All to Editable icons at ${width}px`)
       await openPack(page, width, 'lucide')
-      // On a phone the category control is in the quick row, wider it is on the row or behind the Category trigger.
-      const group = page.getByRole('group', { name: 'Icon category' }).first()
-      if (!await group.isVisible()) {
-        const filters = page.getByRole('button', { name: /^Filters\b/ })
-        if (await filters.isVisible() && await filters.getAttribute('aria-expanded') !== 'true') await filters.click()
-      }
-      if (!await group.isVisible()) await page.locator('.lbry-filtertrig', { hasText: 'Category' }).first().click()
-      await group.getByRole('button', { name: /^Editable/ }).click()
-      await expect(page.getByRole('group', { name: 'Editable icon pack' })).toBeVisible({ timeout: 20_000 })
+      await chooseEditable(page)
+      await expect(page, 'the Editable scope is on').toHaveURL(/category=editable/, { timeout: 20_000 })
       await expect(page.locator(REAL_CELL).first()).toBeVisible({ timeout: 20_000 })
       await expectNoMark(page, 'the Editable category')
     })
