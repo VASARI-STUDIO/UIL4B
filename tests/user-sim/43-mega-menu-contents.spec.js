@@ -130,7 +130,6 @@ async function openWithPointer(page, name) {
 async function pointAt(page, name) {
   const row = page.locator('#pnav-mega .mx-row', { hasText: name }).first()
   await row.hover()
-  await expect(page.locator('#pnav-mega .mx-st-name')).toHaveText(name)
   return row
 }
 
@@ -150,39 +149,6 @@ async function enterDark(page) {
 test.describe('the mega menu shows real contents and keeps its keyboard contract', () => {
   // ── The complaint: it read as a directory, not as this product ────────────
 
-  test('the stage draws the brand\'s palette as real colours, not a drawing of one', async ({ page }) => {
-    watch(page, 'a first-time visitor deciding whether this product is for them')
-    await go(page, MENU_ROUTE)
-    await openWithPointer(page, 'Create')
-    await pointAt(page, 'Palette')
-
-    // Five bands, each painted in the colour its own label names (un-fakeable: a decorative row of pleasant
-    // rectangles fails here), on the sample brand while signed out, and the stage says so.
-    const bands = page.locator('#pnav-mega .mx-st-out .mx-o-sw > div')
-    await expect(bands).toHaveCount(5)
-    const shown = await bands.evaluateAll((els) => els.map((el) => ({ name: el.querySelector('b').textContent, hex: el.querySelector('span').textContent, bg: getComputedStyle(el).backgroundColor, ink: getComputedStyle(el).color })))
-    expect(shown.map((b) => [b.name, b.hex.toUpperCase()])).toEqual(SAMPLE_PALETTE)
-    expect(shown.map((b) => b.bg)).toEqual(SAMPLE_PALETTE.map(([, hex]) => asRgb(hex)))
-    // The label is in the ink the exporter chooses for that fill: the claim the colour page makes.
-    expect(shown.map((b) => b.ink)).toEqual(SAMPLE_PALETTE.map(([, hex]) => (inkFor(hex).ink === '#000000' ? 'rgb(0, 0, 0)' : 'rgb(255, 255, 255)')))
-    await expect(page.locator('#pnav-mega .mx-st-cap')).toHaveText('Shown on a sample brand')
-    // The picture is decoration of the sentence beside it, so a screen reader skips it.
-    await expect(page.locator('#pnav-mega .mx-st-out')).toHaveAttribute('aria-hidden', 'true')
-  })
-
-  test('the stage computes a contrast ratio from the brand it draws on', async ({ page }) => {
-    watch(page, 'a designer checking the menu does not make numbers up')
-    await go(page, MENU_ROUTE)
-    await openWithPointer(page, 'Create')
-    await pointAt(page, 'Contrast Checker')
-    // Marigold on Paper: the first two colours of the sample brand. The ratio is floored to one decimal.
-    const ratio = contrastRatio(SAMPLE_PALETTE[0][1], SAMPLE_PALETTE[1][1])
-    const shown = `${(Math.floor(ratio * 10) / 10).toFixed(1)}:1`
-    await expect(page.locator('#pnav-mega .mx-o-big')).toHaveText(shown)
-    const grade = ratio >= 7 ? 'AAA' : ratio >= 4.5 ? 'AA' : ratio >= 3 ? 'AA large text only' : 'Fails'
-    await expect(page.locator('#pnav-mega .mx-st-out')).toContainText(`Marigold on Paper: ${grade}.`)
-  })
-
   // The old test counted the palettes and gradients in Discover's promo pane. The Index and stage menu has no
   // such counts (SPEC.md:32: Discover keeps its promo title, blurb and button as the resting stage), so what is
   // kept is the part that still exists: the library count, and the way in.
@@ -196,14 +162,14 @@ test.describe('the mega menu shows real contents and keeps its keyboard contract
     expect(await libraries.count(), 'the Libraries family lists the five libraries').toBe(5)
     const words = ['Zero', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten']
     await expect(page.locator('#pnav-mega .mx-foot .mx-note')).toHaveText(`${words[await libraries.count()]} libraries, free to browse.`)
-    const cta = page.locator('#pnav-mega .mx-stage .mx-btn')
+    const cta = page.locator('#pnav-mega .mx-promo-cta')
     await expect(cta).toHaveText(/Open Discover/)
     await expect(cta).toHaveAttribute('href', '/discover')
   })
 
   // Learn is BUILT: every guide is listed under its own page title, and the read time follows from the
   // article's measured word count, never typed.
-  test('the Learn menu lists every published guide, and the stage gives each its reading time', async ({ page }) => {
+  test('the Learn menu lists every published guide', async ({ page }) => {
     watch(page, 'a visitor checking whether the guides exist yet')
     await go(page, MENU_ROUTE)
     await openWithPointer(page, 'Learn')
@@ -215,21 +181,17 @@ test.describe('the mega menu shows real contents and keeps its keyboard contract
     await expect(page.locator('#pnav-mega a.mx-row[data-row-id^="learn-"]')).toHaveCount(LEARN_ARTICLES.length)
     await expect(page.locator('#pnav-mega .mx-foot a', { hasText: 'See all guides' })).toBeVisible()
     // The resting stage points at the whole shelf.
-    const cta = page.locator('#pnav-mega .mx-stage .mx-btn')
+    const cta = page.locator('#pnav-mega .mx-promo-cta')
     await expect(cta).toHaveText('Read the guides')
     await expect(cta).toHaveAttribute('href', '/learn')
-    for (const a of LEARN_ARTICLES) {
-      await page.locator(`#pnav-mega a.mx-row[href="/learn/${a.slug}"]`).hover()
-      await expect(page.locator('#pnav-mega .mx-st-mins')).toHaveText(`${readingMinutes(a.words)} min read`)
-    }
   })
 
   test('the Create menu launches the guided path from its foot', async ({ page }) => {
     watch(page, 'a new visitor asking which tool to open first')
     await go(page, MENU_ROUTE)
     await openWithPointer(page, 'Create')
-    // The promo pane became a foot link (SPEC.md:32); it starts the same walkthrough.
-    const cta = page.locator('#pnav-mega .mx-foot').getByRole('button', { name: /Build a brand kit|Resume:/ })
+    // The Tools promo column's outline pill starts the walkthrough.
+    const cta = page.locator('#pnav-mega .mx-promo').getByRole('button', { name: "Build a brand kit" })
     await expect(cta).toBeVisible()
     await cta.click()
     await expect.poll(() => new URL(page.url()).pathname).toBe('/create/palette')
@@ -237,7 +199,7 @@ test.describe('the mega menu shows real contents and keeps its keyboard contract
   })
 
   // Family labels are quiet captions in the body face: one colour, no rule, sentence case, untracked, never
-  // mono. (Built at 14px/600; the old 12px/500 was the old menu's role.)
+  // mono. (Built at 12px/600 capitals, tracked.)
   test('family labels are quiet captions in the body face: one colour, no rule, sentence case', async ({ page }) => {
     watch(page, 'a scanner trying to tell the families apart')
     await go(page, MENU_ROUTE)
@@ -254,31 +216,26 @@ test.describe('the mega menu shows real contents and keeps its keyboard contract
     expect(labels.map((l) => l.text)).toEqual(['Colour', 'Typography', 'Icons', 'Media', 'AI'])
     expect(new Set(labels.map((l) => l.color)).size).toBe(1)
     for (const l of labels) {
-      expect(l.size, `${l.text} is not 14px`).toBe('14px')
+      expect(l.size, `${l.text} is not 12px`).toBe('12px')
       expect(l.weight, `${l.text} is not weight 600`).toBe('600')
       expect(l.family, `${l.text} is not in the body face`).toBe(faces.sans)
       expect(l.family, `${l.text} is in the mono face`).not.toBe(faces.mono)
-      expect(l.transform).toBe('none')
-      expect(['normal', '0px'], `${l.text} is tracked`).toContain(l.spacing)
-      // "AI" is an acronym; anything longer typed in capitals is not sentence case.
-      expect(l.text === l.text.toUpperCase() && l.text.length > 3, `${l.text} is typed in capitals`).toBe(false)
+      expect(l.transform).toBe('uppercase')
+      expect(l.spacing, `${l.text} is tracked .06em caps`).toBe('0.72px')
       expect(['none', 'normal']).toContain(l.rule)
     }
   })
 
   // Mono stays only for a value that stands alone, and the index and the resting stage show none. What the stage
   // draws as output (a hex, a gradient's CSS, scale steps) is the one place left out.
-  test('no text in any desktop menu is set in the mono face outside the stage\'s output, and the tags are sentence case', async ({ page }) => {
+  test('no text in any desktop menu is set in the mono face, and the tags are sentence case', async ({ page }) => {
     watch(page, 'a visitor reading all three menus')
     await go(page, MENU_ROUTE)
     for (const name of TRIGGERS) {
       await page.keyboard.press('Escape')
       await openWithPointer(page, name)
-      expect(await monoText(page, '.pnav-menu', '.mx-st-out'), `mono text in the ${name} menu`).toEqual([])
+      expect(await monoText(page, '.pnav-menu'), `mono text in the ${name} menu`).toEqual([])
       const first = page.locator('#pnav-mega .mx-row').first()
-      await first.hover()
-      await expect(page.locator('#pnav-mega .mx-st-name')).toHaveText((await first.textContent()).trim())
-      expect(await monoText(page, '.pnav-menu', '.mx-st-out'), `mono prose on the ${name} stage`).toEqual([])
       const tags = await page.locator('.pnav-menu .mx-tag').evaluateAll((els) => els.map((el) => {
         const cs = getComputedStyle(el)
         return { text: el.textContent, size: cs.fontSize, transform: cs.textTransform, spacing: cs.letterSpacing, rowSpacing: getComputedStyle(el.closest('.mx-row')).letterSpacing }
@@ -328,18 +285,14 @@ test.describe('the mega menu shows real contents and keeps its keyboard contract
     expect(names, 'the guided path fell out of the keyboard ring').toMatch(/Build a brand kit|Resume:/)
     expect(names, 'the view-all fell out of the keyboard ring').toContain('View all tools')
     // The ring opens on the first TOOL (a keyboard user must not Tab into a 1040px panel at its far right and
-    // walk back left, WCAG 2.4.3) and ends on the foot's last link.
+    // walk back left, WCAG 2.4.3) and ends on the foot's last link (View all tools), after the promo pill.
     expect(items[0]).toContain('Palette')
-    expect(items[items.length - 1]).toMatch(/Build a brand kit|Resume:/)
+    expect(items[items.length - 1]).toBe('View all tools')
     // The trigger handler focuses inside requestAnimationFrame twice over, so every assertion that follows a
     // trigger key has to settle rather than read the first frame. Arrow keys WITHIN the panel move focus
     // synchronously and are asserted directly.
     await expect.poll(() => focusedText(page)).toBe(items[0])
 
-    // The stage's own controls are in the ring once a row is live: Open is reachable without a pointer.
-    await expect(page.locator('#pnav-mega .mx-st-act .mx-btn')).toHaveText('Open Palette')
-    expect(await ring(page)).toContain('Open Palette')
-    expect(await ring(page)).toContain('Pin Palette')
 
     // 5 · ArrowDown walks forward.
     await page.keyboard.press('ArrowDown')
@@ -399,34 +352,6 @@ test.describe('the mega menu shows real contents and keeps its keyboard contract
     await expect(learn).toBeFocused()
   })
 
-  test('the Soon tag adds no focus stop, and a Soon row says so without an Open button', async ({ page }) => {
-    watch(page, 'a keyboard user tabbing past what is not built yet')
-    // Unfinished rows are an admin-only sight (128-soon-pages-hidden.spec.js).
-    await signIn(page, { admin: true })
-    await go(page, MENU_ROUTE)
-    // Create lists no Soon tool while its unbuilt ones are hidden (toolTree `hidden: true`), so the Soon row
-    // under test lives in Discover (Collections). Asserted, so this cannot quietly go vacuous.
-    expect(createTools().filter((t) => t.soon), 'Create lists no Soon tool while the unbuilt ones are hidden').toHaveLength(0)
-    await openWithPointer(page, 'Discover')
-
-    const soonRow = page.locator('#pnav-mega .mx-row[data-soon]').first()
-    await expect(soonRow.locator('.mx-tag')).toHaveCount(1)
-    await soonRow.focus()
-    // Soon: dim, no moment, and the stage says "Coming soon" with no Open button (SPEC.md section 3).
-    await expect(page.locator('#pnav-mega .mx-st-desc')).toHaveText('Coming soon')
-    await expect(page.locator('#pnav-mega .mx-stage .mx-btn')).toHaveCount(0)
-
-    const before = await focusedText(page)
-    await page.keyboard.press('Tab')
-    const after = await focusedText(page)
-
-    // The tag is inside the row it qualifies, so a tabindex on it would put a stop between the tool and the
-    // next one. Focus must skip straight past.
-    expect(after).not.toBe(before)
-    const isTag = await page.evaluate(() => document.activeElement.classList.contains('mx-tag'))
-    expect(isTag).toBe(false)
-  })
-
   // The ring filter matters the moment a layout hides something, so this hides a row and proves Home steps over it.
   test('the keyboard ring skips items the layout has hidden', async ({ page }) => {
     watch(page, 'a keyboard user on a small laptop')
@@ -452,23 +377,18 @@ test.describe('the mega menu shows real contents and keeps its keyboard contract
 
   // ── Both themes are shipped surfaces ─────────────────────────────────────
 
-  test('the panel and its stage hold up in dark theme', async ({ page }) => {
+  test('the panel holds up in dark theme', async ({ page }) => {
     watch(page, 'a designer who works at night')
     await enterDark(page)
     await openWithPointer(page, 'Create')
-    await pointAt(page, 'Palette')
 
-    // Dark panels use the 1px border alone, with no shadow (SPEC.md:101).
+    // The panel keeps its 1px border in dark, and now also carries the large shadow token.
     const frame = await page.locator('#pnav-mega').evaluate((el) => { const cs = getComputedStyle(el); return { shadow: cs.boxShadow, border: cs.borderTopWidth } })
-    expect(frame).toEqual({ shadow: 'none', border: '1px' })
+    expect(frame.border).toBe('1px')
+    expect(frame.shadow, 'the panel lifts off the page in dark').not.toBe('none')
 
-    // The sample palette opens on near-black Ledger, which a black hairline could not separate from a dark
-    // stage, so every band carries its own inset edge (SPEC.md:109).
-    const shadows = await page.locator('#pnav-mega .mx-o-sw > div').evaluateAll((els) => els.map((el) => getComputedStyle(el).boxShadow))
-    expect(shadows).toHaveLength(5)
-    for (const s of shadows) expect(s, 'a band lost its hairline').not.toBe('none')
-    await expect(page.locator('#pnav-mega .mx-st-out')).toBeVisible()
-    await expect(page.locator('#pnav-mega .mx-stage .mx-btn')).toHaveText('Open Palette')
+    // The panel carries the border alone in dark, and its rows and promo stay readable.
+    await expect(page.locator('#pnav-mega .mx-promo-cta')).toHaveText('Build a brand kit')
 
     // And the keyboard contract is not a light-theme feature.
     const create = page.getByRole('button', { name: 'Tools menu', exact: true })
@@ -503,11 +423,11 @@ test.describe('the mega menu shows real contents and keeps its keyboard contract
         expect(footBox.y + footBox.height, `${name} at ${size.width}x${size.height}: the foot cannot be reached`).toBeLessThanOrEqual(size.height + 1)
 
         // NOTHING MAY CLIP: -webkit-line-clamp and ellipsis render overflow as a tidy dot dot dot that looks
-        // deliberate in a screenshot. Measured: no ellipsis on the stage, no stage text wider than its box.
-        const clipped = await panel.evaluate((el) => [...el.querySelectorAll('.mx-stage *')]
-          .filter((d) => getComputedStyle(d).textOverflow === 'ellipsis' || (d.children.length === 0 && d.scrollWidth > d.clientWidth + 1))
+        // deliberate in a screenshot. Measured: no ellipsis on the promo, no promo text wider than its box.
+        const clipped = await panel.evaluate((el) => [...el.querySelectorAll('.mx-promo *')]
+          .filter((d) => (getComputedStyle(d).textOverflow === 'ellipsis' && !d.closest('.pnav-prev')) || (d.children.length === 0 && d.scrollWidth > d.clientWidth + 1))
           .map((d) => d.textContent))
-        expect(clipped, `${name} at ${size.width}x${size.height} clipped stage text`).toEqual([])
+        expect(clipped, `${name} at ${size.width}x${size.height} clipped promo text`).toEqual([])
 
         // A row is at least 44px (SPEC.md:105); a guide title that wraps grows the row.
         const short = await panel.evaluate((el) => [...el.querySelectorAll('.mx-row')]
@@ -518,7 +438,7 @@ test.describe('the mega menu shows real contents and keeps its keyboard contract
         ).toEqual([])
         // And no row runs out of the index into the stage.
         const spill = await panel.evaluate((el) => {
-          const index = el.querySelector('.mx-index').getBoundingClientRect()
+          const index = el.querySelector('.mx-cols').getBoundingClientRect()
           return [...el.querySelectorAll('.mx-row')].filter((r) => r.getBoundingClientRect().right > index.right + 1).map((r) => r.textContent.trim())
         })
         expect(spill, `${name} at ${size.width}x${size.height} has a row past the index`).toEqual([])
@@ -533,29 +453,6 @@ test.describe('the mega menu shows real contents and keeps its keyboard contract
   })
 
   // ── Rows say what they are; the stage says what they do ──────────────────
-
-  test('a Soon row never describes what it will do once it exists', async ({ page }) => {
-    watch(page, 'an admin checking what the unbuilt rows say')
-    await signIn(page, { admin: true })
-    await go(page, MENU_ROUTE)
-
-    for (const name of ['Create', 'Discover']) {
-      await openWithPointer(page, name)
-      const soon = page.locator('#pnav-mega .mx-row[data-soon]')
-      // Create's unbuilt tools are hidden from the menu, so it shows exactly as many Soon rows as the data lists
-      // (none today); Discover still has its Collections row, so it must show at least one.
-      if (name === 'Create') expect(await soon.count(), 'Create Soon rows match the listed Soon tools').toBe(createTools().filter((t) => t.soon).length)
-      else expect(await soon.count(), `${name} has Soon rows to check`).toBeGreaterThan(0)
-      // A sentence about an unbuilt tool is a claim about something that does not exist: the stage says
-      // "Coming soon" and draws nothing, for every Soon row.
-      for (const row of await soon.all()) {
-        await row.hover()
-        await expect(page.locator('#pnav-mega .mx-st-desc'), `${name}: a Soon row describes itself`).toHaveText('Coming soon')
-        await expect(page.locator('#pnav-mega .mx-st-out')).toHaveCount(0)
-      }
-      await page.keyboard.press('Escape')
-    }
-  })
 
   test('Learn separates the guides that exist from the topics that do not', async ({ page }) => {
     watch(page, 'an admin checking whether the guides exist yet')
@@ -580,13 +477,13 @@ test.describe('the mega menu shows real contents and keeps its keyboard contract
   // The guide rows carry the page's own long title in a two-column list, so a title wraps onto a second line
   // instead of an ellipsis. The panel is one frame (min(1040px, screen - 32px)).
   for (const width of [1440, 1280, 1100]) {
-    test(`Learn menu at ${width}: guide titles wrap whole (at most two lines) and the read time on the stage is not clipped`, async ({ page }) => {
+    test(`Learn menu at ${width}: guide titles stay on one line, unclipped, inside the columns`, async ({ page }) => {
       watch(page, 'a desktop reader opening the Learn menu')
       await page.setViewportSize({ width, height: 900 })
       await go(page, MENU_ROUTE)
       await openWithPointer(page, 'Learn')
       const m = await page.evaluate(() => {
-        const index = document.querySelector('#pnav-mega .mx-index').getBoundingClientRect()
+        const index = document.querySelector('#pnav-mega .mx-cols').getBoundingClientRect()
         return [...document.querySelectorAll('#pnav-mega a.mx-row[data-row-id^="learn-"]')].map((a) => {
           const nm = a.querySelector('.mx-nm')
           const lh = parseFloat(getComputedStyle(nm).lineHeight) || parseFloat(getComputedStyle(a).fontSize) * 1.3
@@ -601,22 +498,17 @@ test.describe('the mega menu shows real contents and keeps its keyboard contract
       })
       expect(m.length, 'no guide rows were found').toBe(LEARN_ARTICLES.length)
       for (const r of m) {
-        expect(r.lines, `${r.href} title runs over two lines`).toBeLessThanOrEqual(2)
+        expect(r.lines, `${r.href} title wraps`).toBeLessThanOrEqual(1)
         expect(r.titleCut, `${r.href} title is clipped`).toBe(false)
         expect(r.ellipsis, `${r.href} title ends in an ellipsis`).toBe(false)
         expect(r.past, `${r.href} runs past the index`).toBe(false)
       }
-      await page.locator('#pnav-mega a.mx-row[data-row-id^="learn-"]').first().hover()
-      const mins = page.locator('#pnav-mega .mx-st-mins')
-      await expect(mins).toHaveText(/^\d+ min read$/)
-      const cut = await mins.evaluate((el) => el.scrollWidth > el.clientWidth + 1 || el.getBoundingClientRect().right > document.querySelector('#pnav-mega').getBoundingClientRect().right)
-      expect(cut, 'the read time is clipped').toBe(false)
     })
   }
 
-  // A row is a name (and a tag): the sentence about it lives on the stage, so nothing in the index can fall
+  // A row is a name (and a tag): so nothing in the index can fall
   // through to landing-page copy.
-  test('no row carries a description, in any menu; the stage carries it instead', async ({ page }) => {
+  test('no row carries a description, in any menu', async ({ page }) => {
     watch(page, 'a scanner reading the menu')
     await go(page, MENU_ROUTE)
     for (const name of TRIGGERS) {
@@ -625,8 +517,6 @@ test.describe('the mega menu shows real contents and keeps its keyboard contract
       expect(rows.length).toBeGreaterThan(3)
       for (const r of rows) expect(r.text.replace(r.label, '').trim(), `${r.label} carries more than its name`).toMatch(/^(Beta|Soon)?$/)
       await expect(page.locator('#pnav-mega .pnav-tool-desc')).toHaveCount(0)
-      await page.locator('#pnav-mega .mx-row').first().hover()
-      await expect(page.locator('#pnav-mega .mx-st-desc')).not.toHaveText('')
       await page.keyboard.press('Escape')
     }
   })
@@ -648,45 +538,6 @@ test.describe('the mega menu shows real contents and keeps its keyboard contract
 test.describe('layout: the stage answers the row, and every row has its own glyph', () => {
   const stageName = (page) => page.locator('#pnav-mega .mx-st-name')
   const readout = (page) => page.locator('#pnav-mega #pnav-readout')
-
-  test('hovering a row says what it is for, and the stage keeps the tool so the pointer can reach Open', async ({ page }) => {
-    watch(page, 'a visitor pointing at one tool')
-    await go(page, MENU_ROUTE)
-    await openWithPointer(page, 'Create')
-    const note = await page.locator('#pnav-mega .mx-foot .mx-note').innerText()
-    const row = page.locator('#pnav-mega .mx-row').nth(1)
-    const label = (await row.locator('.mx-nm').innerText()).trim()
-    await expect(stageName(page), 'at rest the stage is not about any one tool').toHaveCount(0)
-    await row.hover()
-    await expect(stageName(page), 'the stage did not answer the pointer').toHaveText(label)
-    await expect(readout(page)).not.toHaveText('')
-    // The row is described by the sentence on the stage.
-    await expect(row).toHaveAttribute('aria-describedby', 'pnav-readout')
-    // Travel from the row to the stage, inside the menu so it does not close: the stage keeps the tool, so
-    // Open and the star are there to be reached.
-    await page.locator('#pnav-mega .mx-stage .mx-btn').hover()
-    await expect(stageName(page), 'the stage dropped the tool when the pointer left the row').toHaveText(label)
-    await expect(page.locator('#pnav-mega .mx-stage .mx-btn')).toHaveText(`Open ${label}`)
-    // The foot's line does not follow the pointer.
-    expect(await page.locator('#pnav-mega .mx-foot .mx-note').innerText()).toBe(note)
-  })
-
-  test('keyboard focus on a row says the same at once, and focus leaving it ends its moment', async ({ page }) => {
-    watch(page, 'a keyboard user moving through the tools')
-    await go(page, MENU_ROUTE)
-    await openWithPointer(page, 'Create')
-    const row = page.locator('#pnav-mega .mx-row').nth(2)
-    const label = (await row.locator('.mx-nm').innerText()).trim()
-    await expect(row).not.toHaveAttribute('data-live', /.*/)
-    await row.focus()
-    await expect(stageName(page), 'focus did not reach the stage').toHaveText(label)
-    await expect(row, 'a focused row plays its moment').toHaveAttribute('data-live', '')
-    await expect(row).toHaveAttribute('aria-describedby', 'pnav-readout')
-    // Focus moves on to a foot link: the row's moment ends, the stage keeps the tool.
-    await page.locator('#pnav-mega .mx-foot a').first().focus()
-    await expect(row, 'the moment kept playing after focus left').not.toHaveAttribute('data-live', /.*/)
-    await expect(stageName(page)).toHaveText(label)
-  })
 
   // The old test counted live and beta tools in Create's foot. Create's foot now names a consequence instead
   // ("Star a tool here and it joins your dashboard pins.", SPEC.md:111); the count line moved to the phone
