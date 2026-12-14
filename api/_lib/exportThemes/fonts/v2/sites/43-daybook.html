@@ -237,7 +237,7 @@ const given = B.colours.every(c => c.share > 0);
 const order = c => c.hex === PAPER ? 0 : c.hex === INK ? 1 : c.hex === ACC ? 2 : 3, SHARE = [44, 20, 16, 8];
 const TAGS = [...B.colours].sort((a, b) => given ? b.share - a.share : order(a) - order(b)).map((c, i) => ({ ...c, s: given ? c.share : SHARE[Math.min(i, 3)] })).concat(B.status.map(c => ({ ...c, s: 4 })));
 const most = Math.max(...TAGS.map(c => c.s));
-const fontFiles = [F, F.text].filter(Boolean).flatMap(o => o.files);
+const fontFiles = [F, F.text].filter(Boolean).flatMap(o => o.files.map(f => ({ ...f, say: f.label.startsWith(o.family) ? f.label : `${o.family} ${f.label}` })));
 const fontType = f => `${f.src.startsWith('data:') ? 'WOFF2' : f.src.split('.').pop().toUpperCase()}`;
 const first = s => s.split(' ')[0];
 const WT = [...F.weights.map(([w, n]) => [F.family, w, n]), ...(F.text ? F.text.weights.map(([w, n]) => [F.text.family, w, n]) : [])];
@@ -273,7 +273,7 @@ const lab = (cls, g, k, what, pic) => `<button class="on ${cls}" style="${vars(g
 const txt = (k, what, t) => `<button data-get="${k}" aria-label="Download ${esc(what)}">${esc(t)}</button>`;
 const total = SEC.reduce((a, s) => a + s[1].length + 3.4, 0); let xx = 0;
 const tab = ([id, n]) => { const w = (n.length + 3.4) / total * 100, o = `<a class="tab on" href="#${id}" data-go="${id}" style="${vars(G[id])};--x:${xx}%;--w:${w}%"><span>${n}</span></a>`; xx += w; return o; };
-const fontLink = f => `<a href="${esc(f.src)}" download="${esc((f.label || f.say).replace(/[^A-Za-z0-9]+/g, "-"))}.woff2" aria-label="Download ${esc(f.label)} font">${esc(f.label)} ${f.src.startsWith('data:') ? 'WOFF2' : f.src.split('.').pop().toUpperCase()}</a>`;
+const fontLink = f => `<a href="${esc(f.src)}" download="${esc((f.label || f.say).replace(/[^A-Za-z0-9]+/g, "-"))}.woff2" aria-label="Download ${esc(f.say)} font">${esc(f.say)} ${f.src.startsWith('data:') ? 'WOFF2' : f.src.split('.').pop().toUpperCase()}</a>`;
 const BODY = {
 logo: `<div class="head"><h2 class="d">Logo</h2><div class="btns"><button class="btn" data-get="mark-ink">Download SVG</button><button class="btn" data-copy="svg">Copy SVG</button></div></div>
   <div class="labels">

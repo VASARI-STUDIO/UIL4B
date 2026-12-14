@@ -2,7 +2,7 @@
 <html lang="en-AU">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; font-src 'self' data:; script-src 'sha256-tkdiXlEX4IGE60L7QezoW8P9ESWvLNlmZNEzX54bG/w='; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; font-src 'self' data:; script-src 'sha256-oNHH6yeDnEraTLbyhfASZS6VHiFzyLzE6/akEqqTQjk='; base-uri 'none'; form-action 'none'">
 <meta name="robots" content="noindex">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Brand guidelines</title>
@@ -263,8 +263,7 @@ const SEC = [['top', 'Summary'], ['logo', 'Logo'], ['colour', 'Colour'], ['type'
 const given = B.colours.every(c => c.share > 0);
 const order = c => c.hex === PAPER ? 0 : c.hex === INK ? 1 : c.hex === ACC ? 2 : 3, SHARE = [44, 20, 16, 8];
 const BANDS = [...B.colours].sort((a, b) => given ? b.share - a.share : order(a) - order(b)).map((c, i) => ({ ...c, s: given ? c.share : SHARE[Math.min(i, 3)] })).concat(B.status.map(c => ({ ...c, s: 4 })));
-const short = (f, fam) => { const s = f.label.replace(fam, '').replace(/^[\s,]+/, '') || f.label; return s[0].toUpperCase() + s.slice(1); };
-const fontFiles = [F, F.text].filter(Boolean).flatMap(o => o.files.map(f => ({ ...f, say: short(f, o.family) })));
+const fontFiles = [F, F.text].filter(Boolean).flatMap(o => o.files.map(f => ({ ...f, say: f.label.startsWith(o.family) ? f.label : `${o.family} ${f.label}` })));
 const site = ct.site || B.name, word = F.family.split(' ')[0];
 
 /* ---- objects for the strip. Each takes the next brand colour that shows up on the strip's ground. */

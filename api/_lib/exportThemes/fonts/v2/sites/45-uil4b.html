@@ -390,13 +390,13 @@ add('use', 'In use', `<section id="use" aria-labelledby="h-use">
   </div></section>`);
 
 const getBtn = (k, what, text) => `<button class="btn line" data-get="${k}" aria-label="Download ${esc(what)}">${esc(text)}</button>`;
-const short = f => { const s = f.label.replace(F.family, '').replace(/^[\s,]+/, '') || f.label; return s[0].toUpperCase() + s.slice(1); };
+const fontFiles = [F, F.text].filter(Boolean).flatMap(o => o.files.map(f => ({ ...f, say: f.label.startsWith(o.family) ? f.label : `${o.family} ${f.label}` })));
 add('downloads', 'Downloads', `<section id="downloads" aria-labelledby="h-down" class="on third">
   <h2 id="h-down" class="d">Downloads</h2>
   <div class="files">
     <div class="file"><h3 class="d">Logo</h3><div class="btns">${[['mark-accent', B.accent], ['mark-ink', B.ink], ['mark-light', B.paper]].map(([k, n]) => getBtn(k, `${n} SVG logo`, `${n} SVG`)).join('')}${getBtn('lockup-dark', 'With name PNG logo', 'With name PNG')}</div></div>
     <div class="file"><h3 class="d">Colours</h3><div class="btns">${getBtn('css', 'CSS colours', 'CSS')}${getBtn('json', 'JSON colours', 'JSON')}</div></div>
-    <div class="file"><h3 class="d">Fonts</h3><div class="btns">${F.files.map(f => { const t = `${short(f)} ${f.src.startsWith('data:') ? 'WOFF2' : f.src.split('.').pop().toUpperCase()}`; return `<a class="btn line" href="${esc(f.src)}" download="${esc((f.label || f.say || t).replace(/[^A-Za-z0-9]+/g, "-"))}.woff2" aria-label="Download ${esc(t)} font">${esc(t)}</a>`; }).join('')}</div></div>
+    <div class="file"><h3 class="d">Fonts</h3><div class="btns">${fontFiles.map(f => { const t = `${f.say} ${f.src.startsWith('data:') ? 'WOFF2' : f.src.split('.').pop().toUpperCase()}`; return `<a class="btn line" href="${esc(f.src)}" download="${esc((f.label || f.say || t).replace(/[^A-Za-z0-9]+/g, "-"))}.woff2" aria-label="Download ${esc(t)} font">${esc(t)}</a>`; }).join('')}</div></div>
     ${fileGroups()}
   </div></section>`);
 

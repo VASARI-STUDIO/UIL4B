@@ -204,9 +204,17 @@ function checkPage(files, kit) {
   const hasPdf = Object.keys(files).some((n) => /^book\/.+\.pdf$/.test(n))
   ok(has(/^book\//) === hasPdf, `${kit}: the book PDF is listed exactly when the zip holds one (${hasPdf})`)
   ok(hasPdf || !/brand book|book PDF|book\//i.test(files['README.txt'].toString('utf8')), `${kit}: the README claims no PDF the zip lacks`)
+  // The Fonts block lists every web font file of every family, each labelled "<Family> <Weight> WOFF2", no two alike.
+  const fams = [data.font, data.font?.text].filter(Boolean)
+  const fontLabels = fams.flatMap((o) => (o.files || []).map((f) => ({ src: f.src, label: `${f.label.startsWith(o.family) ? f.label : `${o.family} ${f.label}`} WOFF2` })))
+  ok(fams.every((o) => (o.files || []).length > 0 && o.files.every((f) => f.src in files && /^fonts\/[^/]+\.woff2$/.test(f.src))), `${kit}: every family (${fams.map((o) => o.family).join(', ')}) has its web fonts listed, each a woff2 in the zip`)
+  const zipWoff = Object.keys(files).filter((n) => /^fonts\/[^/]+\.woff2$/.test(n))
+  ok(zipWoff.every((n) => fontLabels.some((l) => l.src === n)), `${kit}: every web font in fonts/ is listed on the page`)
+  ok(new Set(fontLabels.map((l) => l.label)).size === fontLabels.length && fontLabels.every((l) => fams.some((o) => l.label.startsWith(o.family))), `${kit}: font labels carry the family and none repeat (${fontLabels.map((l) => l.label).join('; ')})`)
   const src = readFileSync(new URL(`../api/_lib/exportThemes/fonts/v2/sites/${TEMPLATES[kit]}`, import.meta.url), 'utf8')
   ok(/files: A\(b\.files\)[^;]*HREF\(/.test(src) && src.includes('const HREF = v =>'), `${kit}: the template keeps the list and checks each href against the kit's own folders`)
   ok(/download aria-label=/.test(src) && /fileGroups\(\)/.test(src.slice(src.indexOf("Downloads</h2>"))), `${kit}: the Downloads pane renders the list as download links`)
+  ok(/const fontFiles = \[F, F\.text\]/.test(src) && !/\bshort\(/.test(src) && /fontFiles\.map\(/.test(src), `${kit}: the template builds its Fonts block from every family's files`)
 }
 
 // ---- run -----------------------------------------------------------------------------------------------------------------------
