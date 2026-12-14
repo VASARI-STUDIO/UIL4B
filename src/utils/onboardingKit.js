@@ -42,7 +42,7 @@ export const BRANDS = Object.freeze([
     'Archivo', 800, 'IBM Plex Sans', 400,
     'Booked by ten. There by twelve.',
     'Kerbside is a bike courier in Melbourne. Book a pickup by ten and your parcel is there by twelve. Riders, not vans, across the city.',
-    ['guide-cover', 'brandkit-palette']),
+    ['guide-cover']),
   brand('shallow-end', 'Shallow End',
     [['Lane', '#0E5C4A'], ['Chalk', '#FBF7F0'], ['White', '#FFFFFF'], ['Deep end', '#1B2B27'], ['Float', '#FFB38A']],
     'Bricolage Grotesque', 700, 'Nunito Sans', 400,
@@ -178,7 +178,6 @@ export function coverSize(name) {
 
 const RENDER_LABELS = {
   'guide-cover': 'guide cover',
-  'brandkit-palette': 'brand kit palette',
   'shallow-end-guide-signage': 'signage guide',
   'two-shores-guide-signage': 'signage guide',
 }
