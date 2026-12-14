@@ -4,11 +4,11 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { safeBody } from '../../src/components/home/try/iconBody.js'
-import { KERBSIDE_BODIES } from '../../src/components/home/try/kerbsideIcons.js'
+import { UIL4B_BODIES } from '../../src/components/home/try/uil4bIcons.js'
 
 test('the held Kerbside drawings all pass unchanged', () => {
   // Mutation: tighten DRAWING or PATH in iconBody.js so a held body is refused.
-  for (const [name, body] of Object.entries(KERBSIDE_BODIES)) {
+  for (const [name, body] of Object.entries(UIL4B_BODIES)) {
     assert.equal(safeBody(body), body, name)
   }
 })

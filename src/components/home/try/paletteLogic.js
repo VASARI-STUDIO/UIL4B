@@ -3,8 +3,9 @@
 // read in only when the frame is near the window, so the home page does not carry
 // it up front.
 
-export const SAMPLE = ['#FF5A1F', '#1A1A1A', '#E6E4DE', '#FFFFFF', '#3A3936']
-export const KB_NAMES = { '#FF5A1F': 'Signal', '#1A1A1A': 'Asphalt', '#E6E4DE': 'Concrete', '#FFFFFF': 'White', '#3A3936': 'Soft Asphalt' }
+import { COLOUR_NAMES, PALETTE_SAMPLE } from '../uil4bKit'
+
+export { COLOUR_NAMES, PALETTE_SAMPLE }
 export const ROLES = ['Primary', 'Secondary', 'Accent', 'Subtle', 'Deep']
 export const VISIONS = [['normal', 'Normal'], ['protanopia', 'Protanopia'], ['deuteranopia', 'Deuteranopia'], ['tritanopia', 'Tritanopia'], ['achromatopsia', 'Achromatopsia']]
 

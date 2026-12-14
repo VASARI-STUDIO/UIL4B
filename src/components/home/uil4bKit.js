@@ -82,6 +82,10 @@ export const SAMPLE_PAGE = {
   hint: 'Set the heading face, then read it at the size people will see it.',
 }
 export const STYLE_GUIDE_FILE = 'ui-l4b-style-guide.html'
+// The Font Gallery tool's sample words (short enough for a 40px row) and the
+// File Converter tool's sample file name.
+export const FONT_SAMPLE = 'Build the kit once.'
+export const CONVERTER_FILE = 'ui-l4b-sample-photo.png'
 export const HOME_PAGE_LABEL = 'UI L4B homepage'
 
 // The sample photo the alt-text and converter demos use. File names, alt text

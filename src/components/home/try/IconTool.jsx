@@ -240,7 +240,7 @@ export default function IconTool() {
         aria-label="Search icons"
         value={q}
         onChange={onQ}
-        placeholder="bike, map pin, clock"
+        placeholder="palette, bookmark, lock"
         spellCheck="false"
         autoComplete="off"
         maxLength={40}

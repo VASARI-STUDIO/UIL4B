@@ -59,7 +59,7 @@ const TOOLS = [
     name: 'Palette Builder',
     short: 'Palette',
     lead: 'Build a full palette from one colour, with tints, shades and accessible pairings.',
-    next: `Your five colours open there. Pull a palette from a photo; ${numberWord(FREE_SYSTEMS)} colour systems free, ${numberWord(PRO_SYSTEMS)} more with Pro.`,
+    next: `Your five colours open there. ${numberWord(FREE_SYSTEMS)} colour systems free, ${numberWord(PRO_SYSTEMS)} more with Pro.`,
     body: <PaletteTool />,
   },
   {

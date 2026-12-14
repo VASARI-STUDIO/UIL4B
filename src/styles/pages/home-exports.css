@@ -263,7 +263,7 @@
   gap: 16px;
   padding: 0 32px 0 28px;
 }
-.hx-aa { font-family: "Archivo", sans-serif; font-weight: 800; font-stretch: 125%; font-size: 20px; }
+.hx-aa { font-family: "Instrument Sans", sans-serif; font-weight: 700; font-size: 20px; }
 .hx-step { opacity: .72; }
 .hx-hexcell { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .hx-hex { font-size: 13.5px; }
@@ -301,7 +301,7 @@
   border-bottom: 1px solid var(--hx-line-soft);
 }
 .hx-tline {
-  font-family: "IBM Plex Sans", sans-serif;
+  font-family: "Instrument Sans", sans-serif;
   font-weight: 400;
   font-stretch: 100%;
   font-size: calc(var(--px) * 1px);
@@ -312,12 +312,11 @@
 }
 /* The big steps show a lead word and cap their size by the room the column has. */
 .hx-tline--lead {
-  font-family: "Archivo", sans-serif;
-  font-weight: 800;
-  font-stretch: 125%;
+  font-family: "Instrument Sans", sans-serif;
+  font-weight: 700;
   font-size: min(calc(var(--px) * 1px), calc(var(--hx-room) / var(--chars)));
 }
-.hx-tline--accent { color: #FF5A1F; }
+.hx-tline--accent { color: var(--accent); }
 
 /* Compressed images */
 .hx-files {

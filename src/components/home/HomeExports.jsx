@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { getLenis } from '../../hooks/useSmoothScroll'
-import { exportCopy, exportRows, kerbsideRamp, projectsLimit } from './homeExportsData'
+import { exportCopy, exportRows, kitRamp, projectsLimit } from './homeExportsData'
 import { HOME_EXPORT_IMAGES, homeExportSrc, homeExportSrcSet } from './homeExportsImages'
+import { BLUE } from './uil4bKit'
 import {
   FACES_URL,
   ICONS,
@@ -44,9 +45,9 @@ const NEAR_MARGIN = '600px'
 // The guidelines row has no picture here: it brings forward the book (HomeKitBook).
 // ships with the export themes
 const OBJECTS = [
-  { key: 'kt', art: 'brand-kit', image: 'brandkit-palette', alt: 'The palette sheet from the Kerbside brand kit', sizes: '(max-width: 767px) 168px, (max-width: 1439px) 220px, 320px' },
-  { key: 'bk', art: 'brand-book', image: 'book-screen', alt: 'The Kerbside HTML brand book open at its overview', sizes: '(max-width: 767px) 240px, (max-width: 1439px) 400px, 500px' },
-  { key: 'ui', art: 'ui-kit', image: 'kit-screen-light', alt: 'The product screen page of the Kerbside UI kit', sizes: '(max-width: 767px) 210px, (max-width: 1439px) 336px, 440px' },
+  { key: 'kt', art: 'brand-kit', image: 'brandkit-palette', alt: 'The palette sheet from a brand kit', sizes: '(max-width: 767px) 168px, (max-width: 1439px) 220px, 320px' },
+  { key: 'bk', art: 'brand-book', image: 'book-screen', alt: 'An HTML brand book open at its overview', sizes: '(max-width: 767px) 240px, (max-width: 1439px) 400px, 500px' },
+  { key: 'ui', art: 'ui-kit', image: 'kit-screen-light', alt: 'The product screen page of a UI kit', sizes: '(max-width: 767px) 210px, (max-width: 1439px) 336px, 440px' },
 ]
 
 // A token row's rem value without trailing zeros: "1.000rem" is "1rem".
@@ -157,7 +158,7 @@ function IconsView() {
     <div className="hx-icons" data-view="icons">
       {ICONS.map((d) => (
         <span key={d} className="hx-icell">
-          <svg aria-hidden="true" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#FF5A1F" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+          <svg aria-hidden="true" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke={BLUE} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
             <path d={d} />
           </svg>
         </span>
@@ -180,7 +181,7 @@ export default function HomeExports() {
   const [proj, setProj] = useState(0)
   const [copied, setCopied] = useState(false)
 
-  const ramp = useMemo(() => kerbsideRamp(), [])
+  const ramp = useMemo(() => kitRamp(), [])
   const steps = useMemo(() => typeSteps(), [])
   const cells = useMemo(() => photoCells(SIZES), [])
   const rows = useMemo(() => exportRows(), [])
@@ -196,16 +197,16 @@ export default function HomeExports() {
         ? ramp.map((r) => [r.step, r.hex])
         : steps.map((s) => [s.name, trimRem(s.rem)])
       const text = tokenText(pairs, f)
-      const name = `kerbside-${piece === 0 ? 'palette' : 'type-scale'}.${formats[f][1]}`
+      const name = `uil4b-${piece === 0 ? 'palette' : 'type-scale'}.${formats[f][1]}`
       return { formats, f, name, size: smallSize(byteLength(text)), text }
     }
     if (piece === 2) {
       // A zip can't go on the clipboard as text; the contents list can.
       const text = `${cells.map((c) => c.name.replace(/\.png$/, '.webp')).join('\n')}\n`
-      return { formats, f, name: 'kerbside-images-webp.zip', size: zipTotal(SIZES), text }
+      return { formats, f, name: 'uil4b-images-webp.zip', size: zipTotal(SIZES), text }
     }
     const text = `${ICONS.map((d) => iconSvg(d)).join('\n')}\n`
-    return { formats, f, name: 'kerbside-icons-svg.zip', size: smallSize(iconsBytes()), text }
+    return { formats, f, name: 'uil4b-icons-svg.zip', size: smallSize(iconsBytes()), text }
   }, [piece, fmt, ramp, steps, cells])
 
   const pickPiece = (i) => {
@@ -320,7 +321,7 @@ export default function HomeExports() {
           <h3>From small jobs.</h3>
           <p>Pull out the palette on its own, the type scale on its own, a folder of compressed images or a custom icon kit. Each one comes out as a named file, ready to commit.</p>
           {/* ships with the export themes */}
-          <p className="hx-note">Shown with Kerbside, a sample brand. Photos from Unsplash.</p>
+          <p className="hx-note">Shown with the UI L4B kit. Photos from Unsplash.</p>
           <div className="hx-list hx-list--pieces" role="group" aria-label="What to export">
             {PIECES.map((p, i) => (
               <button key={p.id} type="button" className="hx-row hx-pc" aria-pressed={i === piece} onClick={() => pickPiece(i)}>
