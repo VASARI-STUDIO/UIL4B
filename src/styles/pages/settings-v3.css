@@ -103,7 +103,10 @@ html[data-theme="light"] .stg.stg {
 .stg.stg .sub-billing-toggle { width: max-content; margin: 0 0 24px; padding: 4px; border: 0; border-radius: 999px; background: var(--raised); gap: 0; }
 .stg.stg .sub-billing-toggle button { height: 36px; min-height: 36px; padding: 0 16px; border: 0; border-radius: 999px; font-size: 14px; font-weight: 500; color: var(--sec); }
 .stg.stg .sub-billing-toggle button.active { background: var(--ink); color: var(--on-ink); font-weight: 600; box-shadow: none; }
-.stg.stg .sub-billing-toggle .sub-save { color: inherit; }
+.stg.stg .sub-billing-toggle .sub-save { color: var(--ok-strong); }
+/* On the filled (active) tab the ground is the inverse of the page, so the green steps to the other theme's text step. */
+[data-theme="dark"] .stg.stg .sub-billing-toggle button.active .sub-save { color: #10622F; }
+[data-theme="light"] .stg.stg .sub-billing-toggle button.active .sub-save { color: #4ade80; }
 .stg.stg .sub-tiers { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 32px; align-items: start; margin: 0; }
 .stg.stg .sub-tier-pro { order: -1; border: 0; }
 .stg.stg .sub-tier { background: var(--surface); border-radius: 16px; padding: 32px; }

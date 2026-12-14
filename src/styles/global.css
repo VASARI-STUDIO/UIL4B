@@ -4697,7 +4697,7 @@ html[data-reduced-motion="true"] .bill-banner{animation:none}
 .ui-pro-plan.is-chosen .ui-pro-plan-name{color:var(--accent-text)}
 /* The one --hi element on this surface, and the only place it appears in the
    whole modal - the marker-pen budget is one per viewport. */
-.ui-pro-plan-save{font-size:var(--fs-13);font-weight:500;color:var(--accent-mid);white-space:nowrap}
+.ui-pro-plan-save{font-size:var(--fs-13);font-weight:500;color:var(--ok-strong);white-space:nowrap}
 .ui-pro-plan-rate{display:flex;align-items:baseline;gap:3px;margin-left:auto;flex:none}
 .ui-pro-plan-amount{font-size:var(--fs-26);font-weight:700;line-height:1;letter-spacing:-.035em;color:var(--t0);font-variant-numeric:tabular-nums}
 .ui-pro-plan-per{font-size:var(--fs-13);font-weight:600;color:var(--t2)}
@@ -5246,3 +5246,27 @@ html[data-reduced-motion="true"] .bill-banner{animation:none}
 }
 @media(prefers-reduced-motion:reduce){html:not([data-reduced-motion="false"]) :is(.pnav-dest,.pnav-dest-arrow .pnav-chev){transition:none}}
 html[data-reduced-motion="true"] :is(.pnav-dest,.pnav-dest-arrow .pnav-chev){transition:none}
+
+/* HOME COLOUR TOKENS. The marketing home reads these instead of raw colours, so
+   its grounds and inks follow [data-theme]. Dark keeps the values the home has
+   always painted. --hm-kit is the kit's own blue: a swatch or picked icon only,
+   never a headline. --hm-ink-3 and --hm-ink-2 are for body and captions; the
+   hairline is --hm-line. */
+[data-theme="dark"]{
+  --hm-ground:#060607;--hm-frame:#0F1012;--hm-deep:#0B0C0E;--hm-well:#131416;
+  --hm-line:rgba(239,238,234,.12);
+  --hm-ink:#EFEEEA;--hm-ink-rgb:239,238,234;--hm-ink-2:rgba(239,238,234,.74);--hm-ink-3:rgba(239,238,234,.62);
+  --hm-fill:#EFEEEA;--hm-fill-hover:#F7F6F2;--hm-on-fill:#0B0C0E;--hm-on-fill-rgb:11,12,14;
+  --hm-kit:#2A60E8;
+  --hm-shadow:0 1px 2px rgba(0,0,0,.4),0 16px 40px -20px rgba(0,0,0,.6);
+  --hm-scrim-rgb:6,6,7;
+}
+[data-theme="light"]{
+  --hm-ground:#F5F5F2;--hm-frame:#FFFFFF;--hm-deep:#EDECE7;--hm-well:#EDECE7;
+  --hm-line:#DAD8CF;
+  --hm-ink:#0F0F10;--hm-ink-rgb:15,15,16;--hm-ink-2:rgba(15,15,16,.74);--hm-ink-3:rgba(15,15,16,.62);
+  --hm-fill:#0F0F10;--hm-fill-hover:#2C313B;--hm-on-fill:#F5F5F2;--hm-on-fill-rgb:245,245,242;
+  --hm-kit:#2A60E8;
+  --hm-shadow:0 1px 2px rgba(15,15,16,.06),0 12px 32px -16px rgba(15,15,16,.18);
+  --hm-scrim-rgb:245,245,242;
+}

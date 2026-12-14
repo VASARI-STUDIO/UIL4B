@@ -1,91 +1,123 @@
-/* The proof bar. Padding is the only space at its top and bottom, set by the
-   compact section token. Written for the phone first: two by two. */
+/* The community band. Written for the phone first. Padding is the only space at
+   its top and bottom. Surfaces read the home tokens, so it follows the theme. */
 .hp {
   box-sizing: border-box;
   padding: var(--section-y-compact) var(--gutter-x);
   /* One pixel more than the token, so the section keeps its height with no rule on its top edge. */
   padding-top: calc(var(--section-y-compact) + 1px);
-  color: var(--sp-ink);
+  background: var(--hm-ground);
+  color: var(--hm-ink);
   font-family: var(--hm-font);
 }
+.hp-in { max-width: calc(1336px * var(--ws, 1)); margin: 0 auto; display: grid; gap: 32px; }
 .hp-h {
   margin: 0;
-  max-width: 18ch;
-  font-size:calc(20px * var(--ws-t,1));
-  font-weight: 500;
-  line-height: 1.3;
-  letter-spacing: -.02em;
+  font-size:calc(32px * var(--ws-t,1));
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -.035em;
   text-wrap: balance;
 }
-.hp-h:focus-visible { outline: 2px solid var(--sp-ink); outline-offset: 4px; }
-.hp-l {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+.hp-h:focus-visible { outline: 2px solid var(--hm-ink); outline-offset: 4px; }
+.hp-sub {
+  margin: 16px 0 0;
+  max-width: 46ch;
+  font-size:calc(16px * var(--ws-t,1));
+  line-height: 1.5;
+  color: var(--hm-ink-2);
+  text-wrap: pretty;
 }
-.hp-l li {
-  color: rgba(var(--sp-ink-rgb), .64);
-  font-size:calc(14px * var(--ws-t,1));
-  line-height: 1.45;
-}
-.hp-l strong {
-  display: block;
-  color: var(--sp-ink);
-  font-size:calc(40px * var(--ws-t,1));
+
+/* The ways in: one 48px row each, a hairline between them. */
+.hp-ways { list-style: none; margin: 28px 0 0; padding: 0; border-top: 1px solid var(--hm-line); }
+.hp-ways li { border-bottom: 1px solid var(--hm-line); }
+.hp-way {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  color: var(--hm-ink);
+  font-size:calc(15px * var(--ws-t,1));
   font-weight: 500;
-  line-height: 1;
-  letter-spacing: -.045em;
-  font-variant-numeric: tabular-nums;
-  margin-bottom: 10px;
+  text-decoration: none;
+  transition: color 150ms ease;
+}
+.hp-way > span { flex: 1; min-width: 0; }
+.hp-way .sp-ph { width: 20px; height: 20px; flex: none; }
+.hp-way-i { color: var(--hm-ink-3); }
+.hp-way-go { color: var(--hm-ink-3); transition: transform 150ms cubic-bezier(.23, 1, .32, 1), color 150ms ease; }
+.hp-way:focus-visible { outline: 2px solid var(--hm-ink); outline-offset: 2px; border-radius: 6px; }
+@media (hover: hover) {
+  .hp-way:hover .hp-way-go { color: var(--hm-ink); transform: translate(2px, -2px); }
 }
 
-/* Phone: a rule under the first row and beside the right-hand column. The last
-   row carries no padding or rule below it, so the section padding is the only
-   space under the figures. */
-@media (max-width: 767px) {
-  .hp-l { margin-top: 32px; }
-  .hp-l li {
-    padding: 24px 0;
-    border-bottom: 1px solid rgba(var(--sp-ink-rgb), .1);
-  }
-  .hp-l li:nth-child(even) {
-    padding-left: 16px;
-    border-left: 1px solid rgba(var(--sp-ink-rgb), .1);
-  }
-  .hp-l li:nth-child(n + 3) {
-    padding-bottom: 0;
-    border-bottom: 0;
-  }
+/* The board: three empty slots, then the share card. */
+.hp-board { display: grid; gap: 16px; align-content: start; }
+.hp-slots { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.hp-slot {
+  box-sizing: border-box;
+  display: grid;
+  gap: 12px;
+  padding: 20px;
+  border: 1px dashed var(--hm-line);
+  border-radius: 16px;
 }
+.hp-slot:nth-child(n + 2) { display: none; }
+.hp-strip { display: flex; height: 96px; border-radius: 10px; overflow: hidden; }
+.hp-strip i { flex: 1; background: var(--hm-well); }
+.hp-strip i + i { margin-left: 2px; }
+.hp-line { display: block; height: 10px; border-radius: 999px; background: var(--hm-well); }
+.hp-line--s { width: 55%; }
+.hp-share {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 20px;
+  padding: 24px 20px;
+  border: 1px solid var(--hm-line);
+  border-radius: 16px;
+  background: var(--hm-frame);
+}
+.hp-share-h { margin: 0; font-size:calc(22px * var(--ws-t,1)); font-weight: 600; line-height: 1.2; letter-spacing: -.02em; }
+.hp-share-p { margin: 8px 0 0; max-width: 48ch; font-size:calc(15px * var(--ws-t,1)); line-height: 1.5; color: var(--hm-ink-2); text-wrap: pretty; }
+.hp-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-height: 48px;
+  padding: 0 24px;
+  border-radius: 999px;
+  background: var(--hm-fill);
+  color: var(--hm-on-fill);
+  font-size:calc(15px * var(--ws-t,1));
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color 150ms ease, transform 150ms cubic-bezier(.23, 1, .32, 1);
+}
+.hp-pill:active { transform: scale(.97); }
+.hp-pill:focus-visible { outline: 2px solid var(--hm-ink); outline-offset: 3px; }
+@media (hover: hover) { .hp-pill:hover { background: var(--hm-fill-hover); } }
+@media (max-width: 767px) { .hp-pill { width: 100%; } }
+:where(html[data-reduced-motion="true"]) :is(.hp-pill, .hp-way-go) { transition: none; transform: none; }
 
-/* Tablet: the heading sits above and the four figures run the full width. */
 @media (min-width: 768px) {
-  .hp-in {
-    max-width: calc(1336px * var(--ws, 1));
-    margin: 0 auto;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 40px;
-  }
-  .hp-h { max-width: 24ch; font-size:calc(22px * var(--ws-t,1)); }
-  .hp-l { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .hp-l li { padding: 0 20px; font-size:calc(15px * var(--ws-t,1)); line-height: 1.5; }
-  .hp-l li:first-child { padding-left: 0; }
-  .hp-l li + li { border-left: 1px solid rgba(var(--sp-ink-rgb), .1); }
-  .hp-l strong { font-size:calc(48px * var(--ws-t,1)); margin-bottom: 14px; }
+  .hp-in { gap: 40px; }
+  .hp-h { font-size:calc(40px * var(--ws-t,1)); line-height: 1.1; }
+  .hp-slots { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .hp-slot:nth-child(2) { display: grid; }
+  .hp-share { flex-direction: row; align-items: center; justify-content: space-between; padding: 28px 28px; }
+  .hp-pill { width: auto; }
 }
 
-/* Desktop: the heading sits in a column to the left of the four figures. */
+/* Desktop: the head takes the left four columns, the board the right eight. */
 @media (min-width: 1200px) {
-  .hp-in {
-    grid-template-columns: 300px minmax(0, 1fr);
-    gap: 48px;
-    align-items: start;
-  }
-  .hp-h { max-width: 16ch; margin-top: 6px; }
-  .hp-l li,
-  .hp-l li:first-child { padding: 0 28px; }
-  .hp-l strong { font-size:calc(56px * var(--ws-t,1)); }
+  .hp { padding-block: var(--section-y); }
+  .hp-in { grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); gap: 64px; align-items: start; }
+  .hp-h { font-size:calc(48px * var(--ws-t,1)); line-height: 1.04; }
+  .hp-sub { font-size:calc(17px * var(--ws-t,1)); }
+  .hp-slots { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .hp-slot:nth-child(n) { display: grid; }
 }

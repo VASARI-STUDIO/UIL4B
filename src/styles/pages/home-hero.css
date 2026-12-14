@@ -10,8 +10,8 @@
 
 .hh-hero {
   --hh-nav-h: 92px;
-  --hh-ink: #EFEEEA;
-  --hh-ink-rgb: 239, 238, 234;
+  --hh-ink: var(--hm-ink);
+  --hh-ink-rgb: var(--hm-ink-rgb);
   position: relative;
   isolation: isolate;
   display: flex;
@@ -21,7 +21,7 @@
   min-height: 900px;
   padding: var(--hh-nav-h) 0 56px;
   overflow: hidden;
-  background: #060607;
+  background: var(--hm-ground);
   color: var(--hh-ink);
   font-family: var(--hm-font, "Geist", system-ui, sans-serif);
 }
@@ -114,7 +114,7 @@
   gap: 10px;
   padding: 0 6px 0 22px;
   background: var(--hh-ink);
-  color: #0B0C0E;
+  color: var(--hm-on-fill);
   font-weight: 500;
 }
 .hh-go-disc {
@@ -123,7 +123,7 @@
   width: 36px;
   height: 36px;
   border-radius: 999px;
-  background: rgba(11, 12, 14, .08);
+  background: rgba(var(--hm-on-fill-rgb), .08);
   overflow: hidden;
   transition: background-color 150ms ease;
 }
@@ -147,8 +147,8 @@
 .hh-go:focus-visible .hh-go-disc > svg { transform: rotate(45deg); }
 
 @media (hover: hover) and (pointer: fine) {
-  .hh-go:hover { background: #F7F6F2; }
-  .hh-go:hover .hh-go-disc { background: rgba(11, 12, 14, .12); }
+  .hh-go:hover { background: var(--hm-fill-hover); }
+  .hh-go:hover .hh-go-disc { background: rgba(var(--hm-on-fill-rgb), .12); }
   .hh-go:hover .hh-go-disc > svg { transform: rotate(45deg); }
   .hh-ghost.ui-pill-out:hover { background: transparent; border-color: rgba(var(--hh-ink-rgb), .3); }
 }
@@ -160,19 +160,12 @@
    results open as a layer under the bar, over the loop, so a search never moves
    the loop. */
 .hh-search {
-  --sp-card: #0F1012;
+  --sp-card: var(--hm-frame);
   --sp-ink: var(--hh-ink);
   --sp-ink-rgb: var(--hh-ink-rgb);
-  --sp-shade-rgb: 0, 0, 0;
-  --sp-shade-a: 1;
-  --sp-faint-a: .62;
   --sp-link: var(--hh-ink);
-  --bg-1: #0B0C0E;
-  --bg-2: #111215;
-  --border: #202125;
-  --t0: #F2F1EC;
-  --t2: #9F9F98;
-  --hvr: rgba(242, 241, 236, .065);
+  --bg-1: var(--hm-deep);
+  --bg-2: var(--hm-well);
   --accent-mid: color-mix(in srgb, var(--accent) 78%, var(--accent-paper));
   position: relative;
   z-index: 2;
@@ -199,7 +192,7 @@
 .hh-search .hcmd-bar:has(.hcmd-input:focus-visible) {
   border-color: rgba(var(--hh-ink-rgb), .14);
   box-shadow: 0 30px 70px -44px rgba(var(--sp-shade-rgb), var(--sp-shade-a));
-  outline: 2px solid #EFEEEA;
+  outline: 2px solid var(--hm-ink);
   outline-offset: 3px;
 }
 
@@ -239,7 +232,7 @@
 
 .hh-loop {
   box-sizing: border-box;
-  border: 1px solid rgba(var(--hh-ink-rgb), .1);
+  border: 1px solid rgba(239, 238, 234, .1);
   border-radius: 18px;
   background: #0F1012;
 }
