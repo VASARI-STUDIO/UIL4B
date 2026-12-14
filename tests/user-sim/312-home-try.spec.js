@@ -239,7 +239,7 @@ test.describe('home Try the tools on a phone', () => {
 test.describe('home Try the tools range sliders', () => {
   test.use({ viewport: { width: 1440, height: 900 } })
 
-  test('each of the four Palette sliders draws a 2px solid #EFEEEA outline when keyboard focus lands on it', async ({ page }) => {
+  test('each of the four Palette sliders draws a 2px solid outline in the page ink when keyboard focus lands on it', async ({ page }) => {
     watch(page, 'visitor')
     await go(page, '/')
     await openTool(page, 0)
@@ -253,9 +253,16 @@ test.describe('home Try the tools range sliders', () => {
       await expect(slider).toBeFocused()
       const look = await slider.evaluate((el) => {
         const cs = getComputedStyle(el)
-        return { width: cs.outlineWidth, style: cs.outlineStyle, color: cs.outlineColor, shadow: cs.boxShadow }
+        // The ring is the home page's ink token, which flips with the theme.
+        const probe = document.createElement('span')
+        probe.style.color = 'var(--hm-ink)'
+        el.parentElement.appendChild(probe)
+        const ink = getComputedStyle(probe).color
+        probe.remove()
+        return { width: cs.outlineWidth, style: cs.outlineStyle, color: cs.outlineColor, shadow: cs.boxShadow, ink }
       })
-      expect(look, `slider ${i}: outline`).toEqual({ width: '2px', style: 'solid', color: 'rgb(239, 238, 234)', shadow: 'none' })
+      expect(look.ink, `slider ${i}: the ink token resolves`).toMatch(/^rgb\(/)
+      expect(look, `slider ${i}: outline`).toEqual({ width: '2px', style: 'solid', color: look.ink, shadow: 'none', ink: look.ink })
     }
   })
 })

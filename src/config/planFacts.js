@@ -355,7 +355,7 @@ export const PRO_ROWS_PHONE = proRows({ phone: true })
 export const PRO_PHONE_COLLAPSED_ROWS = 4
 
 /** The line under the plans heading. */
-export const plansLead = () => `Every tool keeps its own downloads, with no time limit. Pro is the full studio: all ${numberWord(THEME_COUNT)} kits, the ${joinAnd(PRO_THEME_DOCS.map((e) => e.short))}, white-label exports, ${Number.isInteger(AI_MULTIPLE) ? `${numberWord(AI_MULTIPLE)} times the` : 'more'} AI and ${PROMPT_LIBRARY_OPEN ? 'the whole library' : 'every palette and gradient'}.`
+export const plansLead = () => `Every tool keeps its own downloads, with no time limit. Pro adds all ${numberWord(THEME_COUNT)} kits, the ${joinAnd(PRO_THEME_DOCS.map((e) => e.short))}, white-label exports, ${Number.isInteger(AI_MULTIPLE) ? `${numberWord(AI_MULTIPLE)} times the` : 'more'} AI and ${PROMPT_LIBRARY_OPEN ? 'the whole library' : 'every palette and gradient'}.`
 export const PLANS_LEAD = plansLead()
 
 // ships with the export themes

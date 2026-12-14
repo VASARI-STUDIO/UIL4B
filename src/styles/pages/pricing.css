@@ -226,6 +226,7 @@
   white-space: nowrap;
   transition: transform 150ms var(--pa-ease);
 }
+.pricing .pl-save { color: var(--ok-strong); }
 .pricing .pl-seg:active { transform: scale(.97); }
 .pricing .pl-seg.pl-on { background: rgba(var(--sp-ink-rgb), .14); color: var(--sp-ink); }
 .pricing .pl-seg:focus-visible { outline: 2px solid var(--sp-ink); outline-offset: 2px; }
@@ -707,4 +708,4 @@ html[data-reduced-motion="true"] .pricing.pricing:has(.spnav[data-nav-hidden="1"
 
 /* The plan we want chosen reads as the lead card: the Free card's ground and a
    2px ink border, not a washed grey fill that looks disabled. */
-.pricing .hpl-pro { background: var(--hpl-free-bg); border: 2px solid var(--sp-ink); }
+.pricing .hpl-pro { --hpl-fill: var(--hpl-free-bg); border-width: 2px; }
