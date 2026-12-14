@@ -138,8 +138,8 @@ for (const width of [1440, 390]) {
           const plate = route === PLATE_ROUTE && selector === '.lbry-search'
           const need = plate ? PLATE_RADIUS : selector === WRAPS && f.height > 80 ? WRAPPED_RADIUS : f.height / 2
           if (selector === WRAPS && f.underMasthead) {
-            // Joined to the masthead: exactly 0 / 0 / 16 / 16, never a pill (a pill here would leave notches at the seam).
-            if (f.corners.join() !== '0,0,16,16') off.push(`${route} ${selector}: corners ${f.corners.join('/')} under a masthead (needs 0/0/16/16)`)
+            // The toolbar is its own row under the gradient masthead, with a gap. Flush under it (one joined band) is the old flat design and a regression.
+            off.push(`${route} ${selector}: flush under the masthead; the toolbar is a separate row with its own pill corners`)
           } else if (f.radius + 0.5 < need || (plate && f.radius - 0.5 > need)) off.push(`${route} ${selector}: radius ${f.radius}px on a ${f.height}px box (needs ${need}px)`)
           if (plate) { searchHeights.set(`${route} ${selector}`, f.height); continue }
           if (selector === '.lbry-search' && f.inV3Tray) { trayHeights.set(`${route} ${selector}`, f.height); trayBorders.add(f.border); continue }

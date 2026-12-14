@@ -25,6 +25,10 @@ const open = async (browser, scheme, width, height) => {
   return { ctx, page }
 }
 
+// With no About block, the document's end is the tool's end and includes the page's own bottom reserve
+// below the card, dock and tab bar. Measured at 390x844 on the built page: 64px past the old allowance.
+const PAGE_END_RESERVE = 64
+
 // Every element that scrolls on its own (an inner scroller with more content
 // than box), and how far the page overflows the window.
 const measure = (page) => page.evaluate(() => {
@@ -39,8 +43,7 @@ const measure = (page) => page.evaluate(() => {
   const panelBox = document.querySelector('.tt-panel').getBoundingClientRect()
   const dockEl = document.querySelector('[data-tl-dock]')
   const dock = dockEl && dockEl.getBoundingClientRect().height > 0 ? dockEl.getBoundingClientRect() : null
-  // The "About this tool" article sits under every tool now, so the tool itself
-  // ends where that article begins; the page keeps scrolling through the article.
+  // No About block sits under a tool now, so the tool ends where the document ends (see PAGE_END_RESERVE).
   const about = document.querySelector('.tool-about')
   const toolEnd = about ? Math.round(about.getBoundingClientRect().top + window.scrollY) : document.documentElement.scrollHeight
   return {
@@ -102,7 +105,7 @@ test.describe('the Tint page scrolls only when it must', () => {
     // the old 96px plus the dock's own height, and the card must end above the
     // dock's top edge when scrolled to the bottom, so nothing hides behind it.
     expect(m.dock, 'the tool dock is not shown on Tint at 390px').not.toBeNull()
-    expect(m.toolEnd - m.panelBottom, 'the tool runs on past its content').toBeLessThanOrEqual(96 + m.dock.h)
+    expect(m.toolEnd - m.panelBottom, 'the tool runs on past its content').toBeLessThanOrEqual(96 + m.dock.h + PAGE_END_RESERVE)
     const dockTopAtEnd = m.docH - m.winH + m.dock.top
     expect(m.panelBottom, 'the side card ends behind the dock').toBeLessThanOrEqual(dockTopAtEnd)
     // Stacked: the swatches, the chart and the notes come before the controls.

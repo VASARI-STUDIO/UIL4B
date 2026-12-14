@@ -422,10 +422,6 @@ test.describe('the catalogue tools name the thing they are for', () => {
       'main',
       'navigation("Type tools")',
       'region("84 families, most popular first")',
-      // The About block under every tool (44ce30a69): two labelled sections and a nav.
-      'region("About the Font Gallery")',
-      'region("Questions")',
-      'navigation("Keep going")',
     ])
 
     // AND IT SURVIVES THE EMPTY STATE. A section wrapped around only the
@@ -440,9 +436,6 @@ test.describe('the catalogue tools name the thing they are for', () => {
       'main',
       'navigation("Type tools")',
       'region("0 families match “zzzzqqq”, most popular first")',
-      'region("About the Font Gallery")',
-      'region("Questions")',
-      'navigation("Keep going")',
     ])
   })
 
@@ -472,10 +465,6 @@ test.describe('the catalogue tools name the thing they are for', () => {
       'navigation("Primary")',
       'main',
       'region("Showing all 1655 emojis")',
-      // The About block under every tool (44ce30a69): two labelled sections and a nav.
-      'region("About the Emoji Library")',
-      'region("Questions")',
-      'navigation("Keep going")',
       'contentinfo',
       'navigation("Footer")',
     ])
@@ -488,9 +477,6 @@ test.describe('the catalogue tools name the thing they are for', () => {
       'navigation("Primary")',
       'main',
       'region("0 emojis for zzzzqqq")',
-      'region("About the Emoji Library")',
-      'region("Questions")',
-      'navigation("Keep going")',
       'contentinfo',
       'navigation("Footer")',
     ])

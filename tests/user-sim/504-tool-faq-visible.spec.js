@@ -1,14 +1,11 @@
-// A tool's FAQPage questions are readable on the page a visitor gets.
+// FAQPage structured data must match what a visitor can see.
 //
-// The prerendered shell of every tool route says, in FAQPage structured data,
-// "these questions are answered on this page". Google's rule is that marked-up
-// content must be visible to the reader. src/components/ToolAbout.jsx renders
-// the same rows after hydration; this spec reads the questions out of the
-// SERVED structured data (not from source) and checks each one is visible,
-// with its answer, on the hydrated page.
+// Tool routes: no About block and no FAQPage (guarded by absence below).
+// Compare pages and Learn guides: every FAQPage question and answer in the
+// served shell is visible on the hydrated page.
 //
-// MUTATION: hide the block, e.g. in src/styles/deferred/tool-about.css add
-// `.tool-about { display: none }`, rebuild, and every case here goes red.
+// MUTATION (tools): mount <ToolAbout/> in CreateTool.jsx again, or give a tool
+// route FAQPage data in scripts/page-shell.mjs, rebuild: the tool cases go red.
 import { test, expect } from './base.js'
 import { go, watch } from './helpers.js'
 
@@ -27,21 +24,21 @@ const faqFromShell = (html) => {
   return []
 }
 
+// Tool routes carry no About block and no FAQPage: the shell must not claim
+// questions the page does not show, and the hydrated page must not draw the block.
 for (const slug of TOOLS) {
-  test(`/create/${slug}: every FAQPage question and answer is visible on the hydrated page`, async ({ page, request }) => {
+  test(`/create/${slug}: no FAQPage in the shell and no About block on the page`, async ({ page, request }) => {
     watch(page, 'seo-tool-faq')
     const shell = await request.get(`/create/${slug}/index.html`)
     expect(shell.ok()).toBe(true)
-    const faq = faqFromShell(await shell.text())
-    expect(faq.length, 'the shell declares questions').toBeGreaterThanOrEqual(2)
+    const html = await shell.text()
+    expect(faqFromShell(html), 'the shell declares a FAQPage for a tool route').toEqual([])
+    expect(html, 'the shell shows a Questions block for a tool route').not.toContain('<h2>Questions</h2>')
 
     await go(page, `/create/${slug}`)
-    const about = page.locator('.tool-about')
-    await about.scrollIntoViewIfNeeded()
-    for (const { q, a } of faq) {
-      await expect(about.getByRole('heading', { name: q, exact: true }), `question "${q}"`).toBeVisible()
-      await expect(about.getByText(a, { exact: true }), `answer to "${q}"`).toBeVisible()
-    }
+    await expect(page.locator('main').first()).toBeVisible()
+    await expect(page.locator('.tool-about'), 'the About block is mounted under the tool').toHaveCount(0)
+    await expect(page.getByRole('heading', { name: /^About the /i })).toHaveCount(0)
   })
 }
 

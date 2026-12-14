@@ -30,7 +30,7 @@ import path from 'node:path'
 import { prerenderRoutes } from '../../scripts/route-matrix.mjs'
 import { COMPARE, compareCardFor, compareSlugFor } from '../../scripts/compare-copy.mjs'
 import { faqRowsFor } from '../../scripts/page-shell.mjs'
-import { toolCardFor, toolSlugFor } from '../../scripts/shell-copy.mjs'
+import { toolCardFor } from '../../scripts/shell-copy.mjs'
 import {
   DEFAULT_CARD,
   HOME_CARD,
@@ -345,12 +345,11 @@ test('NO FAQPage on /help, and the built shell proves it', {
   const shells = [`${DIST}/index.html`, `${DIST}/404.html`,
     ...prerenderRoutes().map((r) => `${DIST}${r}/index.html`)]
   let checked = 0
-  // Intended change (80a877779, 44ce30a69): the tool pages DO render their
-  // questions (src/components/ToolAbout.jsx), so only they may carry a FAQPage;
-  // 504-tool-faq-visible.spec.js guards that the questions are on screen.
+  // Tool pages render no questions (no About block under the tool), so they are
+  // checked like every other route and may not carry a FAQPage either;
+  // 504-tool-faq-visible.spec.js guards the same on the hydrated page.
   for (const shell of shells) {
     const route = shell.slice(DIST.length).replace(/\/index\.html$/, '')
-    if (toolSlugFor(route)) continue
     // Intended change (d6cce201a): comparison pages and Learn guides render their
     // questions too (Compare.jsx, LearnFaq.jsx); 504-tool-faq-visible.spec.js guards that they show.
     // (Ten shells left this check, so the floor of 25 became 20.)
