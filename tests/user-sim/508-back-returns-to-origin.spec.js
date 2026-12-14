@@ -92,6 +92,10 @@ for (const width of [390, 768, 1440]) {
       watch(page, 'a visitor on the home page')
       await go(page, '/')
       await homeSectionsLoaded(page)
+      // Lenis (the smooth scroll) mounts in an idle callback, up to 2s after the page. Taking over
+      // while this test scrolls and measures is what once left the position never at rest on a slow
+      // runner, so let it mount first. It stamps `lenis` on <html> as it starts.
+      await expect(page.locator('html.lenis')).toBeAttached({ timeout: 10000 })
       const open = page.locator('#try-index .hti-row').first()
       await open.scrollIntoViewIfNeeded() // so the click itself does not move the page
       const y0 = await restingScrollY(page, 'the home page')
