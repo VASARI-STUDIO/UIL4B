@@ -74,7 +74,7 @@ export function stripForShell(html) {
 }
 
 /**
- * A tool page's answer-first body: the opener, a facts list, the FAQ, and plain
+ * A tool page's answer-first body: the opener, a facts list, and plain
  * links to its Learn guide and sibling tools. Hidden like a guide's text (see the
  * top of this file), so the page a visitor sees does not change.
  */
@@ -83,7 +83,6 @@ export function toolProseFor(slug) {
   const links = toolLinks(slug, (s) => LEARN_ARTICLES.find((x) => x.slug === s)?.title)
   return `<section><h2>About the ${text(t.name)}</h2><p>${text(t.opener)}</p>`
     + `<h2>Facts</h2><ul>${t.facts.map((f) => `<li>${text(f)}</li>`).join('')}</ul>`
-    + `<h2>Questions</h2>${t.faq.map(([q, a]) => `<h3>${text(q)}</h3><p>${text(a)}</p>`).join('')}`
     + `<h2>Keep going</h2><ul>${links.map(([href, label]) => `<li><a href="${attr(href)}">${text(label)}</a></li>`).join('')}</ul>`
     + '</section>'
 }
@@ -103,8 +102,8 @@ const faqProse = (rows) => `<h2>Questions</h2>${rows.map(([q, a]) => `<h3>${text
 /** The questions a route shows, whichever kind of page it is, or undefined. */
 export function faqRowsFor(route) {
   const r = norm(route)
-  const tool = toolSlugFor(r)
-  if (tool) return TOOL_CONTENT[tool].faq
+  // A tool page shows no questions, so it carries no FAQPage data either
+  // (TOOL_CONTENT[slug].faq is kept for a later home for them).
   const compare = compareSlugFor(r)
   if (compare) return COMPARE[compare].faq
   const article = guideFor(r)
