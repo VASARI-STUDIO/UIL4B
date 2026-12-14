@@ -6,7 +6,7 @@ import { route } from '../../spectrum/spectrumFacts'
 import { Radios, ToolLink, Well } from './tryParts'
 import { useNear } from './useNear'
 
-// FONT GALLERY. Thirteen families in one list, Kerbside's two first, set in the
+// FONT GALLERY. Thirteen families in one list, the UI L4B kit's two first, set in the
 // visitor's own words. All of the faces come in one stylesheet request once the
 // frame is near the window; until a family's face is in, its row shows a skeleton
 // block, never fallback text. "Open in Font Gallery" carries the first picked

@@ -3,12 +3,13 @@ import PhIcon from '../../spectrum/PhIcon'
 import { route } from '../../spectrum/spectrumFacts'
 import { ratio } from '../../spectrum/spectrumKit'
 import { iconifyFetch, ICONIFY_HOST, HELD_HEADER } from '../../../utils/iconifyFetch'
-import { ICON_START, KERBSIDE_BODIES } from './kerbsideIcons'
+import { ICON_START, UIL4B_BODIES } from './uil4bIcons'
+import { BLUE, INK } from '../uil4bKit'
 import { safeBody } from './iconBody'
 import { Radios, ToolLink, Well } from './tryParts'
 import { useNear } from './useNear'
 
-// ICON LIBRARY. Kerbside's sixteen icons lead a list of Phosphor's first names;
+// ICON LIBRARY. the UI L4B kit's sixteen icons lead a list of Phosphor's first names;
 // the sixteen are drawn from data held here, so the resting frame needs no network.
 // Every other name and every other weight is read from Iconify once the frame
 // is near the window, and each drawing is checked (iconBody.js) before it is
@@ -17,8 +18,8 @@ import { useNear } from './useNear'
 const WEIGHTS = [['Regular', ''], ['Bold', '-bold'], ['Fill', '-fill'], ['Duo', '-duotone']]
 const DUO = 3
 // Default (the icon's own two tones) is offered only at Duo.
-const COLOURS = [['Default', ''], ['Signal', '#FF5A1F'], ['White', '#FFFFFF']]
-const SIGNAL = COLOURS[1][1]
+const COLOURS = [['Default', ''], ['L4B Blue', BLUE], ['Ink', INK]]
+const ACCENT = COLOURS[1][1]
 const PHONE_MODES = ['Search', 'Weight', 'Colour']
 const PACK = 'Phosphor'
 const WEIGHT_SUFFIX = /-(bold|fill|duotone|light|thin)$/
@@ -32,7 +33,7 @@ const SEARCH_DELAY = 250
 const SLOW_AFTER = 400
 
 // id (name plus weight suffix) -> checked drawing. Kept for the session.
-const BODIES = new Map(Object.entries(KERBSIDE_BODIES))
+const BODIES = new Map(Object.entries(UIL4B_BODIES))
 const ASKED = new Set()
 
 const MAGNIFIER = 'm229.66 218.34l-50.07-50.06a88.11 88.11 0 1 0-11.31 11.31l50.06 50.07a8 8 0 0 0 11.32-11.32M40 112a72 72 0 1 1 72 72a72.08 72.08 0 0 1-72-72'
@@ -87,7 +88,7 @@ export default function IconTool() {
   const [shown, setShown] = useState(Infinity)
   const [slow, setSlow] = useState(false)
   const [failed, setFailed] = useState(false)
-  const [col, setCol] = useState(SIGNAL)
+  const [col, setCol] = useState(ACCENT)
   // The kinds of move made so far (search, pick, colour): they decide what the status line says next.
   const [kinds, setKinds] = useState([])
 
@@ -180,8 +181,8 @@ export default function IconTool() {
 
   const pickWeight = (w) => {
     if (w === weight) return
-    // Leaving Duo while Default is picked: Default is no longer offered, so the icon goes to Signal.
-    if (w !== DUO && col === '') setCol(SIGNAL)
+    // Leaving Duo while Default is picked: Default is no longer offered, so the icon goes to L4B Blue.
+    if (w !== DUO && col === '') setCol(ACCENT)
     setWeight(w)
   }
   const pick = (base) => { setSel(base); mark('pick') }
