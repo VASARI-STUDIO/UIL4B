@@ -15,6 +15,27 @@
 // cannot be reached.
 import { test, expect } from './base.js'
 import { go, watch } from './helpers.js'
+import { exportPanel } from './export-rows.js'
+
+// Export is the last action of every tool toolbar that has something to export, and the first
+// to drop into More (priority -1). It is never drawn disabled. Measured by hand on the built
+// page: the button is 92px wide (gradient at 1280, contrast at 360), so on a row with a 10px
+// gap (8px on a phone) it needs 92 + gap of free room. Export may sit in More only when the
+// row has less room than that; with more, the tool dropped it for nothing.
+const EXPORT_WIDTH = 92
+
+// The room left on the row, and whether Export would have fitted in it.
+async function exportRoom(bar) {
+  return bar.evaluate((b, exportWidth) => {
+    const cs = getComputedStyle(b)
+    const gap = parseFloat(cs.columnGap) || 0
+    const kids = [...b.children].filter((k) => !k.classList.contains('sr-only')
+      && getComputedStyle(k).position !== 'absolute' && k.getBoundingClientRect().width > 0)
+    const used = kids.reduce((sum, k) => sum + k.getBoundingClientRect().width, 0) + Math.max(0, kids.length - 1) * gap
+    const avail = b.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)
+    return { free: Math.round(avail - used), need: exportWidth + gap, fits: avail - used >= exportWidth + gap }
+  }, EXPORT_WIDTH)
+}
 
 // An action's accessible name starts with its label; a disabled one may add a
 // reason after it.
@@ -278,6 +299,7 @@ for (const tool of TOOLS) {
         // ONLY thing in it: anything else listed means the row is stuck in its
         // measuring pass (seen once on /create/tint).
         const bare = tool.bareMore?.(width)
+        const room = await exportRoom(bar)
         if (!inOverflow.length && !overflowSelects.length && !overflowSliders.length && !overflowFields.length && bare) {
           // No action overflows and the tool has no feedback entry: More is absent (when
           // the tool allows that) or holds only the named items.
@@ -288,7 +310,10 @@ for (const tool of TOOLS) {
             await expect(panel).toBeVisible()
             const ids = await panel.locator('[data-tl-menu-item]').evaluateAll((els) => els.map((el) => el.dataset.tlMenuItem))
             expect(ids.length, `${width}px: the ${overflowName} is empty`).toBeGreaterThan(0)
-            expect(bare.ids, `${width}px: the ${overflowName} holds ${ids.join(', ')}`).toEqual(expect.arrayContaining(ids))
+            // Export joins More only when the row had no room for it.
+            if (ids.includes('export')) expect(room.fits, `${width}px: Export is in ${overflowName} but the row has ${room.free}px free and Export needs ${room.need}px`).toBe(false)
+            const others = ids.filter((id) => id !== 'export')
+            expect(bare.ids, `${width}px: the ${overflowName} holds ${ids.join(', ')}`).toEqual(expect.arrayContaining(others))
             await page.keyboard.press('Escape')
             await expect(panel).toBeHidden()
             await expect(more).toBeFocused()
@@ -301,7 +326,10 @@ for (const tool of TOOLS) {
           await more.click()
           const panel = page.getByRole('dialog', { name: overflowName })
           await expect(panel).toBeVisible()
-          await expect(panel.locator('[data-tl-menu-item]'), `${width}px: the ${overflowName} holds more than Send feedback although every action fits`).toHaveCount(1 + (tool.menuExtras?.(width) ?? 0))
+          const ids = await panel.locator('[data-tl-menu-item]').evaluateAll((els) => els.map((el) => el.dataset.tlMenuItem))
+          // Export joins More only when the row had no room for it.
+          if (ids.includes('export')) expect(room.fits, `${width}px: Export is in ${overflowName} but the row has ${room.free}px free and Export needs ${room.need}px`).toBe(false)
+          expect(ids.filter((id) => id !== 'export'), `${width}px: the ${overflowName} holds more than Send feedback although every action fits`).toHaveLength(1 + (tool.menuExtras?.(width) ?? 0))
           await expect(panel.locator('[data-tl-menu-item="feedback"]')).toBeVisible()
           await page.keyboard.press('Escape')
           await expect(panel).toBeHidden()
@@ -390,4 +418,44 @@ test('/create/palette · Reset run from the phone Extra tools sheet still resets
   await sheet.getByRole('button', { name: 'Reset palette', exact: true }).click()
   await expect(sheet).toBeHidden()
   await expect.poll(async () => (await hexes.allTextContents()).join()).not.toBe(before)
+})
+
+// EXPORT IN THE TOOLBAR: on the row where it fits, else an entry in More; never drawn disabled.
+for (const [route, title] of [['/create/gradient', 'Gradient'], ['/create/contrast', 'Contrast Checker']]) {
+  test(`${route} · Export is at the end of the toolbar, and in More when the row is too narrow`, async ({ page }) => {
+    watch(page, `someone exporting from ${title}`)
+    await page.setViewportSize({ width: 1280, height: 900 })
+    await go(page, route)
+    const bar = page.locator('[data-tool-toolbar]').first()
+    const onRow = bar.getByRole('button', { name: 'Export', exact: true })
+    await expect(onRow).toBeVisible()
+    await expect(onRow).not.toHaveAttribute('aria-disabled', 'true')
+    await expect(onRow).toBeEnabled()
+    await onRow.click()
+    await expect(exportPanel(page)).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(exportPanel(page)).toBeHidden()
+
+    await page.setViewportSize({ width: 320, height: 900 })
+    await expect(onRow, '320px: Export is still on the row').toHaveCount(0)
+    await bar.getByRole('button', { name: 'More', exact: true }).click()
+    await page.getByRole('dialog', { name: 'More' }).locator('[data-tl-menu-item="export"]').click()
+    await expect(exportPanel(page)).toBeVisible()
+  })
+}
+
+// KNOWN PRODUCT BUG, reported not fixed here: at 1480 Type Scale has more than 120px free on its row (Export needs 102)
+// yet Export is in More. ToolToolbar only ever removes items (Export first, then the project chip) and never puts Export
+// back once the chip has left. test.fail() keeps the real assertion running; it goes red when the toolbar is fixed, and the
+// test.fail line is then removed.
+test('/create/type-scale · at 1480px Export is on the row when the row has room for it', async ({ page }) => {
+  test.fail(true, 'Export is in More while the row has room for it (ToolToolbar greedy departure)')
+  watch(page, 'someone exporting from Type Scale at 1480px')
+  await page.setViewportSize({ width: 1480, height: 900 })
+  await go(page, '/create/type-scale')
+  const bar = page.locator('[data-tool-toolbar]').first()
+  await expect(bar).not.toHaveClass(/is-measuring/)
+  const room = await exportRoom(bar)
+  expect(room.fits, `the row has ${room.free}px free and Export needs ${room.need}px`).toBe(true)
+  await expect(bar.getByRole('button', { name: 'Export', exact: true }), `Export is not on the row although ${room.free}px are free`).toBeVisible()
 })
