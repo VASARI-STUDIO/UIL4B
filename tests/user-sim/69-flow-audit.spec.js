@@ -546,8 +546,12 @@ test.describe('flow 4 — each live free format downloads under its own name', (
       await expect(cta).not.toContainText(/Pro|Soon/)
       const [download] = await Promise.all([page.waitForEvent('download'), cta.click()])
       expect(download.suggestedFilename(), `${fmt.name} must download as its own format`).toMatch(FILE[fmt.id])
-      await page.keyboard.press('Escape')
-      await expect(panel).toHaveCount(0)
+      // The dialog ignores Escape while the export is still running, and the download event can arrive before it
+      // finishes, so press Escape until the run is over and the panel answers.
+      await expect(async () => {
+        await page.keyboard.press('Escape')
+        await expect(panel).toHaveCount(0, { timeout: 500 })
+      }).toPass({ timeout: 10000 })
     }
     await context.close()
   })

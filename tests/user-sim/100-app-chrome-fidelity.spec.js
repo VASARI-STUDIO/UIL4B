@@ -85,8 +85,8 @@ test.describe('the mega menus', () => {
   test('each is one surface, with derived counts and no descriptions', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 })
     await go(page, '/projects')
-    // Create's foot note is now the pin line (the live-tool count moved to the phone sheet header).
-    const expectFoot = { Create: /^(Sign in, and the tools you star here join your dashboard|Star a tool here and it joins your dashboard pins)\.$/, Discover: /^\w+ libraries, free to browse\.$/, Learn: /^\w+ published guides, more on the way\.$/ }
+    // Each panel's foot carries a count line derived from the data (the 119 rebuild put it back on Tools).
+    const expectFoot = { Create: /^\w+ live tools( and \w+ in beta)?, across colour, type, icons, media and AI\.$/, Discover: /^\w+ libraries, free to browse\.$/, Learn: /^\w+ published guides, more on the way\.$/ }
     for (const name of ['Create', 'Discover', 'Learn']) {
       // The visible label for Create is now "Tools"; the arrow beside each link opens its menu.
       await page.getByRole('button', { name: `${name === 'Create' ? 'Tools' : name} menu` }).click()
@@ -100,7 +100,7 @@ test.describe('the mega menus', () => {
       }).map((el) => el.className))
       expect(boxes, `${name}: a panel inside the panel`).toEqual([])
       await expect(menu.locator('.mx-note')).toHaveText(expectFoot[name])
-      await expect(menu.locator('.mx-foot [data-pnav-menuitem]').first()).toHaveText(name === 'Learn' ? 'See all guides' : name === 'Create' ? 'View all tools' : `View all ${name.toLowerCase()} tools`)
+      await expect(menu.locator('.mx-foot [data-pnav-menuitem]').first()).toHaveText(name === 'Learn' ? 'See all guides' : name === 'Create' ? 'View all tools' : 'View all libraries')
       await expect(menu.locator('.pnav-tool-desc, .mx-row small:not(.mx-tag)')).toHaveCount(0)
       await page.keyboard.press('Escape')
     }

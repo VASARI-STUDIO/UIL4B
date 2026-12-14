@@ -63,8 +63,8 @@ async function pressBrandKitByKeyboard(page, width) {
     await page.getByRole('button', { name: 'Tools menu', exact: true }).focus()
     await page.keyboard.press('Enter')
   }
-  const cta = page.locator(width === 390 ? '.mx-sh-foot button' : '#pnav-mega .mx-foot button')
-  await expect(cta).toHaveText(width === 390 ? 'Build a brand kit' : 'Build a brand kit, step by step')
+  const cta = page.locator(width === 390 ? '.mx-sh-foot button' : '#pnav-mega .mx-promo-cta')
+  await expect(cta).toHaveText('Build a brand kit')
   await cta.focus()
   await page.keyboard.press('Enter')
 }

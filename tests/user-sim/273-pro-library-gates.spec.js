@@ -164,7 +164,8 @@ test.describe('sticky section heading · 390px', () => {
       const section = document.querySelectorAll('.pgl-section')[1]
       const head = section.querySelector('.pgl-section-head')
       const top = section.getBoundingClientRect().top + window.scrollY
-      window.scrollTo(0, top + Math.min(section.offsetHeight / 2, 400))
+      // The page scrolls smoothly by default; an instant jump is what lands in the same frame.
+      window.scrollTo({ top: top + Math.min(section.offsetHeight / 2, 400), behavior: 'instant' })
       await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
       const rect = head.getBoundingClientRect()
       const cs = getComputedStyle(head)

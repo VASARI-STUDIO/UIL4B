@@ -117,5 +117,5 @@ test('only a fine pointer settles a row live; keyboard focus does it at once', (
   // Source check: it proves the handlers are gated, not that a browser honours them (v3-mega drives that).
   const idx = fs.readFileSync(path.join(root, 'src/components/nav/MenuIndex.jsx'), 'utf8')
   assert.match(idx, /onPointerEnter=\{\(event\) => \{ if \(finePointer\(\) && event\.pointerType !== 'touch'\)/)
-  assert.match(idx, /onFocus=\{\(\) => activate\(row, family\)\}/)
+  assert.match(idx, /onFocus=\{\(\) => activate\(row\)\}/)
 })
