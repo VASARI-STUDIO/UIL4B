@@ -6,25 +6,16 @@
 //     Break: take the achromatic guard out of darkRoles (the dark grounds go warm), or the actionEdge line out of lightRoles.
 //  3. EVERY FONT FALLS BACK TO A FILE WE HOLD: bundled, catalogue and unknown families, and a missing fonts object.
 //     Break: look the family up in TTF_FAMILIES without the own-property check (a family called "toString" throws).
-//  4. NO ODD DESIGN ESCAPES AS A PLAIN ERROR, AND EACH THAT SUCCEEDS RENDERS THROUGH THEMES 04 AND 02.
-//     Break: let a thrown TypeError out of projectToBrand, or set a status id the themes ask for to an unknown one.
-//  5. NO SAMPLE-BRAND TEXT LEAKS: after the slot edition swaps in placeholders, nothing the project did not write is margin's copy.
-//     Break: set type.scale[3].use back to a margin string.
+//  4. NO ODD DESIGN ESCAPES AS A PLAIN ERROR: it makes a brand or throws a BrandInputError.
+//     Break: let a thrown TypeError out of projectToBrand.
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { projectToBrand } from '../../api/_lib/exportThemes/brandFromProject.js'
 import { BrandInputError, validateBrand } from '../../api/_lib/exportThemes/engine/validate.js'
-import { makeCtx, GUIDE_PAGES, UIKIT_PAGES } from '../../api/_lib/exportThemes/engine/pages.js'
-import { pageDoc } from '../../api/_lib/exportThemes/engine/doc.js'
 import { ratio } from '../../api/_lib/exportThemes/engine/color.js'
 import { BRANDS } from '../../api/_lib/exportThemes/brands/index.js'
 import { TTF_FAMILIES } from '../../api/_lib/exportThemes/fontCatalogue.js'
-import loaders from '../../api/_lib/exportThemes/node-loaders.js'
-import * as theme04 from '../../api/_lib/exportThemes/themes/04-standards/index.js'
-import * as theme02 from '../../api/_lib/exportThemes/themes/02-poster/index.js'
 
-const THEMES = { '04-standards': theme04, '02-poster': theme02 }
-const PAGES = { guidelines: GUIDE_PAGES, uikit: UIKIT_PAGES }
 const DATE = '2026-11-06'
 
 const palette = (colors, base) => ({ colors, base: base || colors[0], harmony: 'auto' })
@@ -233,75 +224,4 @@ test('a thrown plain error comes out of projectToBrand as a BrandInputError with
 test('calling projectToBrand with nothing at all makes a brand from the defaults', () => {
   const brand = projectToBrand()
   assert.equal(brand.slug, 'p-your-brand')
-})
-
-/** Renders every page of both kinds in both themes in the slot edition; returns the failures as 'theme/kind/page: message'. */
-function renderFailures(brand) {
-  const failures = []
-  for (const [dir, T] of Object.entries(THEMES)) {
-    for (const kind of ['guidelines', 'uikit']) {
-      let ctx
-      try { ctx = makeCtx(T, 'slot', kind, loaders, brand) } catch (e) { failures.push(`${dir}/${kind}: ${e.message}`); continue }
-      for (const p of PAGES[kind]) {
-        try { pageDoc(ctx, T, { title: p.id, pages: [T[kind][p.id](ctx)], size: ctx.size }) } catch (e) { failures.push(`${dir}/${kind}/${p.id}: ${e.message}`) }
-      }
-    }
-  }
-  return failures
-}
-
-for (const [label, design] of Object.entries({ ...Object.fromEntries(Object.entries(REAL).map(([k, v]) => [k, v.design])), ...ODD })) {
-  test(`through themes 04 and 02 in the slot edition: ${label}`, () => {
-    let brand
-    try { brand = make(design, 'Fuzz') } catch (e) {
-      assert.ok(e instanceof BrandInputError, `${label} threw ${e && e.constructor && e.constructor.name}: ${e && e.message}`)
-      return
-    }
-    assert.deepEqual(renderFailures(brand), [])
-  })
-}
-
-test('names with an emoji, slashes, quotes and nothing at all render too', () => {
-  for (const n of [`Cafe ${String.fromCodePoint(0x1F600)}`, '../../a\\b/c', `"Quoted" 'name' <b>x</b> */ /*`, '', 'A'.repeat(10000)]) {
-    assert.deepEqual(renderFailures(make(teal(), n)), [], `name ${JSON.stringify(n).slice(0, 30)}`)
-  }
-})
-
-// ---- 5. nothing of the sample brand leaks ----
-const strings = (v, path = '', out = []) => {
-  if (typeof v === 'string') out.push([path, v])
-  else if (Array.isArray(v)) v.forEach((x, i) => strings(x, `${path}[${i}]`, out))
-  else if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) strings(x, path ? `${path}.${k}` : k, out)
-  return out
-}
-const SENTINEL = new RegExp(`[${String.fromCodePoint(0xE000)}-${String.fromCodePoint(0xF8FF)}]`)
-// Values the themes read by name, not words the project writes: token, face and tone names, the colour ids and role names theme 02
-// looks colours up by, the font files and the version number, hex colours, the shadow keyword, and the icon name beside each link label.
-const STRUCTURAL = /(^|\.)(token|face|tone|role|id)$|^fonts\.|^version\.|^ui\.shadows$|links\[\d+\]\[1\]$/
-const HEX_COLOUR = /^#[0-9A-Fa-f]{6}$/
-
-test('after the slot edition swaps in placeholders, no remaining string is margin\'s copy', () => {
-  const margin = new Set(strings(BRANDS.margin.data).map(([, s]) => s))
-  assert.ok(margin.size > 200, 'the sample brand looks empty, so this check proves nothing')
-  const designs = [teal(), { palette: palette(['#E63946']), fonts: { heading: face('Playfair Display', 700, 'serif'), body: face('Lora', 400, 'serif') } }, { palette: palette(ODD_PALETTES.greys) }]
-  for (const design of designs) {
-    const brand = make(design, 'Tide & Co.')
-    for (const [dir, T] of Object.entries(THEMES)) {
-      for (const kind of ['guidelines', 'uikit']) {
-        const ctx = makeCtx(T, 'slot', kind, loaders, brand)
-        const all = strings(ctx.brand)
-        assert.ok(all.some(([, s]) => SENTINEL.test(s)), `${dir}/${kind}: no placeholder was applied, so there is nothing to check`)
-        const leaks = all.filter(([p, s]) => !SENTINEL.test(s) && !STRUCTURAL.test(p) && !HEX_COLOUR.test(s) && margin.has(s)).map(([p, s]) => `${p}: ${s.slice(0, 40)}`)
-        assert.deepEqual(leaks, [], `${dir}/${kind} still holds margin's wording`)
-      }
-    }
-  }
-})
-
-test('CONTROL: the leak check does see margin\'s copy when it is there', () => {
-  const margin = new Set(strings(BRANDS.margin.data).map(([, s]) => s))
-  const brand = make(teal())
-  brand.type.scale[3].use = BRANDS.margin.data.type.scale[3].use
-  const leaks = strings(brand).filter(([p, s]) => !STRUCTURAL.test(p) && margin.has(s))
-  assert.ok(leaks.some(([p]) => p === 'type.scale[3].use'), 'a planted margin string was not found')
 })

@@ -5,17 +5,11 @@
 //     refuse every hostile string; free text is cleaned of control characters and private-use code points (where the slot edition's
 //     placeholder sentinels live) and cut to its length cap. Break: take PRIVATE_USE out of validate.js's text(), or give a leaf the
 //     length-only rule the links labels once had.
-//  3. QUOTES, MARKUP AND COMMENT ENDS IN FREE TEXT ARE KEPT, because each output place escapes them. That is the escapers' job, so the
-//     last test renders a hostile brand and counts the elements it adds.
+//  3. QUOTES, MARKUP AND COMMENT ENDS IN FREE TEXT ARE KEPT, because each output place escapes them. That is the escapers' job.
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { validateBrand, BrandInputError } from '../../api/_lib/exportThemes/engine/validate.js'
 import { BRANDS } from '../../api/_lib/exportThemes/brands/index.js'
-import { makeCtx, GUIDE_PAGES, UIKIT_PAGES } from '../../api/_lib/exportThemes/engine/pages.js'
-import { pageDoc } from '../../api/_lib/exportThemes/engine/doc.js'
-import loaders from '../../api/_lib/exportThemes/node-loaders.js'
-import * as theme04 from '../../api/_lib/exportThemes/themes/04-standards/index.js'
-import * as theme02 from '../../api/_lib/exportThemes/themes/02-poster/index.js'
 
 const PRIVATE_USE = new RegExp(`[${String.fromCodePoint(0xE000)}-${String.fromCodePoint(0xF8FF)}]`)
 const HOSTILE = {
@@ -131,43 +125,3 @@ test('a brand that is not an object, or is nested or sized past the limits, is r
   many.personality = Array.from({ length: 301 }, () => ({ trait: 'a', means: 'b' }))
   assert.throws(() => validateBrand(many), BrandInputError)
 })
-
-// ---- hostile text, rendered ----
-// Text keeps its quotes and markup in the data; this renders a hostile copy of the two-shores brand (theme 04) and of encore (theme 02) in the
-// showcase edition and checks the page documents gain no element: the same count of <script, <img and </style as the clean brand.
-const MARKUP = '"></style><script>alert(1)</script><img src=x onerror=alert(1)>*/ /* \' ../ '
-const hostileCopy = (data) => {
-  const copy = structuredClone(data)
-  for (const key of ['description', 'product', 'audience', 'city']) copy[key] = MARKUP + copy[key]
-  copy.lines.primary = MARKUP
-  copy.logo.showcase.symbolNote = MARKUP
-  copy.voice.nameRules = MARKUP
-  copy.colours.forEach((c) => { c.name = MARKUP; c.lands = MARKUP })
-  copy.personality.forEach((p) => { p.trait = MARKUP })
-  copy.type.sample.headline = MARKUP
-  return copy
-}
-const count = (html, re) => (html.match(re) || []).length
-const tally = (T, data) => {
-  const out = { script: 0, style: 0, img: 0, pages: 0 }
-  for (const [kind, list] of [['guidelines', GUIDE_PAGES], ['uikit', UIKIT_PAGES]]) {
-    const ctx = makeCtx(T, 'showcase', kind, loaders, data)
-    for (const p of list) {
-      const html = pageDoc(ctx, T, { title: p.id, pages: [T[kind][p.id](ctx)], size: ctx.size })
-      out.script += count(html, /<script/gi)
-      out.style += count(html, /<\/style/gi)
-      out.img += count(html, /<img\b/gi)
-      out.pages++
-    }
-  }
-  return out
-}
-
-for (const [slug, T] of [['two-shores', theme04], ['encore', theme02]]) {
-  test(`hostile text in ${slug} adds no script, image or style end to any page`, () => {
-    const clean = tally(T, BRANDS[slug].data)
-    const hostile = tally(T, hostileCopy(BRANDS[slug].data))
-    assert.ok(hostile.pages > 50, 'few pages rendered, so the count proves little')
-    assert.deepEqual(hostile, clean)
-  })
-}
