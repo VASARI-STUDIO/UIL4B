@@ -458,6 +458,13 @@ function ProjectDetail({ id, toast }) {
           <div className="pjv-act">
             <div className="pjv-bar">{primaryNode}</div>
             <div className="pjv-act2">
+              {/* A finished project's primary above already is Export; any other project still exports from here. */}
+              {!(complete && !project.archived) && (
+                <button type="button" className="pjv-ghost pjv-exp" aria-haspopup="dialog" onClick={startExport}>
+                  <Glyph name="download-simple" size={14} />
+                  <span>Export</span>
+                </button>
+              )}
               <button type="button" className="pjv-ghost" onClick={onSave}>
                 <Glyph name="floppy-disk" size={14} />
                 <span>{saved ? 'Saved' : 'Save current'}</span>

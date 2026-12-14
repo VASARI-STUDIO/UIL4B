@@ -119,7 +119,7 @@ html[data-theme="light"] .pjv.pjv {
 .pjv-goico svg { transition: transform 320ms cubic-bezier(.25, 1, .5, 1); }
 .pjv-go:hover .pjv-goico svg { transform: rotate(45deg); }
 
-.pjv-act2 { display: flex; gap: 8px; }
+.pjv-act2 { display: flex; flex-wrap: wrap; gap: 8px; }
 .pjv-ghost {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 36px; padding: 0 16px;
   border-radius: 999px; border: 1px solid var(--pj-line); background: transparent; color: var(--pj-ink);
@@ -129,6 +129,7 @@ html[data-theme="light"] .pjv.pjv {
 .pjv-ghost:hover { background: var(--pj-raised); }
 .pjv-ghost:active { transform: scale(.97); }
 .pjv-act2 .pjv-ghost { flex: 1; }
+.pjv-act2 .pjv-exp { flex: 1 1 100%; }
 .pjv-ghost[disabled] { opacity: .5; cursor: default; }
 
 /* The actions menu trigger: a 36px ring beside Save. */
