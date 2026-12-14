@@ -310,8 +310,8 @@ for (const tool of TOOLS) {
             await expect(panel).toBeVisible()
             const ids = await panel.locator('[data-tl-menu-item]').evaluateAll((els) => els.map((el) => el.dataset.tlMenuItem))
             expect(ids.length, `${width}px: the ${overflowName} is empty`).toBeGreaterThan(0)
-            // Export joins More only when the row had no room for it.
-            if (ids.includes('export')) expect(room.fits, `${width}px: Export is in ${overflowName} but the row has ${room.free}px free and Export needs ${room.need}px`).toBe(false)
+            // Export joins More only when the row had no room for it, or on a phone (below 768), where it is a More row only.
+            if (ids.includes('export')) expect(width < 768 || !room.fits, `${width}px: Export is in ${overflowName} but the row has ${room.free}px free and Export needs ${room.need}px`).toBe(true)
             const others = ids.filter((id) => id !== 'export')
             expect(bare.ids, `${width}px: the ${overflowName} holds ${ids.join(', ')}`).toEqual(expect.arrayContaining(others))
             await page.keyboard.press('Escape')
@@ -327,8 +327,8 @@ for (const tool of TOOLS) {
           const panel = page.getByRole('dialog', { name: overflowName })
           await expect(panel).toBeVisible()
           const ids = await panel.locator('[data-tl-menu-item]').evaluateAll((els) => els.map((el) => el.dataset.tlMenuItem))
-          // Export joins More only when the row had no room for it.
-          if (ids.includes('export')) expect(room.fits, `${width}px: Export is in ${overflowName} but the row has ${room.free}px free and Export needs ${room.need}px`).toBe(false)
+          // Export joins More only when the row had no room for it, or on a phone (below 768), where it is a More row only.
+          if (ids.includes('export')) expect(width < 768 || !room.fits, `${width}px: Export is in ${overflowName} but the row has ${room.free}px free and Export needs ${room.need}px`).toBe(true)
           expect(ids.filter((id) => id !== 'export'), `${width}px: the ${overflowName} holds more than Send feedback although every action fits`).toHaveLength(1 + (tool.menuExtras?.(width) ?? 0))
           await expect(panel.locator('[data-tl-menu-item="feedback"]')).toBeVisible()
           await page.keyboard.press('Escape')
@@ -444,18 +444,13 @@ for (const [route, title] of [['/create/gradient', 'Gradient'], ['/create/contra
   })
 }
 
-// KNOWN PRODUCT BUG, reported not fixed here: at 1480 Type Scale has more than 120px free on its row (Export needs 102)
-// yet Export is in More. ToolToolbar only ever removes items (Export first, then the project chip) and never puts Export
-// back once the chip has left. test.fail() keeps the real assertion running; it goes red when the toolbar is fixed, and the
-// test.fail line is then removed.
+// Type Scale drops its project chip before Export, so a wide row that has room for Export shows it. (Once, the chip and Export tied at
+// the lowest priority, Export left first, and with the chip gone as well it was never put back: at 1480 Export sat in More with 120px+ free.)
 test('/create/type-scale · at 1480px Export is on the row when the row has room for it', async ({ page }) => {
-  test.fail(true, 'Export is in More while the row has room for it (ToolToolbar greedy departure)')
   watch(page, 'someone exporting from Type Scale at 1480px')
   await page.setViewportSize({ width: 1480, height: 900 })
   await go(page, '/create/type-scale')
   const bar = page.locator('[data-tool-toolbar]').first()
   await expect(bar).not.toHaveClass(/is-measuring/)
-  const room = await exportRoom(bar)
-  expect(room.fits, `the row has ${room.free}px free and Export needs ${room.need}px`).toBe(true)
-  await expect(bar.getByRole('button', { name: 'Export', exact: true }), `Export is not on the row although ${room.free}px are free`).toBeVisible()
+  await expect(bar.getByRole('button', { name: 'Export', exact: true }), `at 1480px Export is in More although the row has room for it`).toBeVisible()
 })

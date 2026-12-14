@@ -99,7 +99,7 @@ const hitWithin = (loc, selector) => loc.evaluate((el, sel) => {
 // ─────────────────────────────────────────────────────────────────────────────
 test.describe('1 — Export is in the page, not the header, and the phone sheet does not repeat it', () => {
   for (const theme of THEMES) {
-    test(`390px ${theme}: the header has no Export, the toolbar Export opens the dialog, and the sheet has no Export row`, async ({ browser }) => {
+    test(`390px ${theme}: the header has no Export, Export is in More and opens the dialog, and the menu sheet has no Export row`, async ({ browser }) => {
       const { context, page } = await open(browser, PHONE, theme)
       watch(page, `a phone user looking for Export (${theme})`)
       await signIn(page, { plan: 'free', projects: 1 })
@@ -109,13 +109,17 @@ test.describe('1 — Export is in the page, not the header, and the phone sheet 
       await expect(page.getByRole('button', { name: 'Export', exact: true })).toHaveCount(0)
       await expect(page.locator('.pnav-export')).toHaveCount(0)
 
-      // A tool with a design to export has it at the end of its toolbar.
+      // A tool with a design to export offers Export in its toolbar; on a phone it is a row of the More sheet only.
       await go(page, '/create/contrast')
-      const toolbarExport = page.locator('[data-tool-toolbar]').first().getByRole('button', { name: 'Export', exact: true })
-      await expect(toolbarExport).toBeVisible()
-      await expect(toolbarExport).toBeEnabled()
+      const bar = page.locator('[data-tool-toolbar]').first()
+      await expect(bar).not.toHaveClass(/is-measuring/)
+      await expect(bar.getByRole('button', { name: 'More', exact: true })).toBeVisible()
+      await expect(bar.getByRole('button', { name: 'Export', exact: true }), 'on a phone Export is not on the row').toHaveCount(0)
       await expect(page.locator('.pnav-actions').getByRole('button', { name: /Export/ })).toHaveCount(0)
-      await toolbarExport.click()
+      await bar.getByRole('button', { name: 'More', exact: true }).click()
+      const moreExport = page.locator('[data-tl-menu-item="export"]')
+      await expect(moreExport).toBeVisible()
+      await moreExport.click()
       await expect(exportPanel(page)).toBeVisible()
       await page.keyboard.press('Escape')
       await expect(exportPanel(page)).toHaveCount(0)
