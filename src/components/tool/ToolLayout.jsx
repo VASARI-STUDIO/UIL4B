@@ -164,8 +164,11 @@ export function ToolLayout({
     if (!canExport) return items
     return [...(items || []), {
       id: 'export',
-      priority: -1,
+      // Under the type tools' project chip (-1), which leaves first, and under every
+      // other action. On a phone it is a More row only.
+      priority: -0.5,
       align: 'end',
+      inline: !phone,
       render: () => (
         <ToolButton icon="download-simple" aria-haspopup="dialog" onClick={openExport}>Export</ToolButton>
       ),
