@@ -233,10 +233,12 @@ for (const theme of ['light', 'dark']) {
         expect(sum, 'the headings count the whole result').toBe(total)
 
         // The heading is a real heading, whole to the grid's width, and not a Tab stop.
-        await expect(page.getByRole('heading', { name: new RegExp(`^${names[0]} \\d`) })).toBeVisible()
+        // Its accessible name is the pack and its count only: a See all button beside it is not part of it.
+        await expect(page.getByRole('heading', { name: new RegExp(`^${names[0]}, \\d[\\d,]* icons?$`) })).toBeVisible()
         const first = heads.first()
-        expect(await first.evaluate((el) => el.tagName)).toBe('H3')
-        expect(await first.evaluate((el) => el.tabIndex), 'a heading is not focusable').toBe(-1)
+        const title = first.locator('h3')
+        expect(await title.evaluate((el) => el.tagName)).toBe('H3')
+        expect(await title.evaluate((el) => el.tabIndex), 'a heading is not focusable').toBe(-1)
         const [hb, gb] = await Promise.all([first.boundingBox(), ig.boundingBox()])
         expect(hb.width, 'the heading spans the grid').toBeGreaterThanOrEqual(gb.width - 1)
 
