@@ -1,10 +1,11 @@
 import { Fragment } from 'react'
 import { buildLoopModel, useLoop } from './useLoop'
-import { PHONE_PANEL_LABEL, PK_FROM, PK_HUE, PK_TO, SEARCH_KEYS_PHONE, FIELD_KEYS_PHONE, ALT_WORDS, dragSteps, keyBeats, pickerPlacers } from './loopData'
+import { PHONE_PANEL_LABEL, PK_FROM, PK_HUE, PK_TO, SEARCH_KEYS_PHONE, FIELD_KEYS_PHONE, ALT_WORDS, SEARCH, dragSteps, keyBeats, pickerPlacers } from './loopData'
 import { derivePhoneVals, touchPositions } from './loopValsPhone'
 import { LoopImage } from './LoopParts'
 import { PhoneChapters, PhonePause } from './PhoneParts'
 import { PHOTO_META } from './photoMeta'
+import { BLUE, BRAND, HOME_PAGE_LABEL, INK as KIT_INK, PHOTO, SAMPLE_PAGE, STYLE_GUIDE_FILE, TYPE } from '../uil4bKit'
 import './hero-loop.css'
 
 // The colour picker sheet, in panel pixels: its thumbs ride the pad and the hue bar.
@@ -419,7 +420,7 @@ export default function LoopPhone({ active }) {
               <span
                 style={{ fontFamily: "'Geist Mono', monospace", fontSize: 12, color: 'rgba(239,238,234,.62)' }}
               >
-                kerbside-style-guide.html
+                {STYLE_GUIDE_FILE}
               </span>
             </span>
             <span
@@ -447,7 +448,7 @@ export default function LoopPhone({ active }) {
                 color: '#5F5F69',
               }}
             >
-              kerbside-style-guide.html
+              {STYLE_GUIDE_FILE}
             </span>
             <div
               style={{
@@ -560,7 +561,7 @@ export default function LoopPhone({ active }) {
                 color: 'rgba(239,238,234,.62)',
               }}
             >
-              bike
+              {SEARCH}
             </span>
             <span
               style={{ position: 'absolute', left: 164, top: 4, fontSize: 12, color: 'rgba(239,238,234,.62)' }}
@@ -837,7 +838,7 @@ export default function LoopPhone({ active }) {
                   </span>
                   <span
                     style={{
-                      flex: 1, height: 8, borderRadius: 999, background: '#FF5A1F', transformOrigin: '0 50%',
+                      flex: 1, height: 8, borderRadius: 999, background: BLUE, transformOrigin: '0 50%',
                       transform: `scaleX(${l.sx})`, transition: 'transform 300ms cubic-bezier(.23,1,.32,1)',
                     }}
                   />
@@ -847,26 +848,26 @@ export default function LoopPhone({ active }) {
           <div
             style={{
               position: 'absolute', left: 16, right: 16, top: 250, height: 79, borderRadius: 16,
-              background: '#FFFFFF', color: '#1A1A1A', overflow: 'hidden',
+              background: '#FFFFFF', color: KIT_INK, overflow: 'hidden',
             }}
           >
             <p
               style={{
-                position: 'absolute', left: 16, top: 12, margin: 0, fontFamily: "'Archivo', sans-serif",
-                fontWeight: 800, fontSize: 24, lineHeight: 1.02, letterSpacing: '-0.02em', whiteSpace: 'nowrap',
+                position: 'absolute', left: 16, top: 12, margin: 0, fontFamily: TYPE.stack,
+                fontWeight: TYPE.headingWeight, fontSize: 24, lineHeight: 1.02, letterSpacing: '-0.02em', whiteSpace: 'nowrap',
                 transformOrigin: '0 0', transform: `scale(${v.hScale})`,
                 transition: 'transform 300ms cubic-bezier(.23,1,.32,1)',
               }}
             >
-              Kerbside
+              {BRAND}
             </p>
             <p
               style={{
                 position: 'absolute', left: 16, top: 54, margin: 0, fontSize: 13,
-                fontFamily: "'IBM Plex Sans', system-ui, sans-serif", color: '#6B6A66',
+                fontFamily: TYPE.stack, color: '#6B6A66',
               }}
             >
-              Across town before lunch.
+              {SAMPLE_PAGE.tagline}
             </p>
           </div>
         </div>
@@ -893,7 +894,7 @@ export default function LoopPhone({ active }) {
               position: 'absolute', left: 160, top: 62, fontFamily: "'Geist Mono', monospace", fontSize: 13,
             }}
           >
-            riders.jpg
+            {PHOTO.file}
           </span>
           <span
             style={{ position: 'absolute', left: 160, top: 86, fontSize: 12, color: 'rgba(239,238,234,.62)' }}
@@ -914,7 +915,7 @@ export default function LoopPhone({ active }) {
               alignItems: 'center', fontSize: 13.5, whiteSpace: 'nowrap',
             }}
           >
-            Kerbside homepage
+            {HOME_PAGE_LABEL}
           </span>
           <span
             style={{

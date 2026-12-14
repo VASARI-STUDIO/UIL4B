@@ -1,7 +1,8 @@
 import {
-  ADDED, ALT_KEYS, ALT_WORDS, BIKE, EASE, FIELD_KEYS_PHONE, FONTS, GRID, NAMES, PALS, PICK,
+  ADDED, ALT_KEYS, ALT_WORDS, PICKED_ICON, EASE, FIELD_KEYS_PHONE, FONTS, GRID, NAMES, PALS, PICK,
   PK_FROM, PK_HUE, PK_TO, ROLES, RESULTS, SEARCH_KEYS_PHONE, fgFor, hsvHex, lerp3,
 } from './loopData'
+import { BLUE, INK as KIT_INK, TYPE } from '../uil4bKit'
 
 // WHAT THE PHONE PANEL DRAWS AT A BEAT. The phone's counterpart of deriveVals
 // (loopVals.js): the same job on the phone's own scenes and layout. A finger
@@ -45,7 +46,7 @@ export function derivePhoneVals(loop, model, geo) {
     return {
       bg: c, fg, hex: c, role: (pal === PALS[2] && NAMES[c]) || ROLES[i],
       tr: rewound ? 'none' : `background-color 260ms ${EASE} ${delay}, color 260ms ${EASE} ${delay}`,
-      lockOp: isLock && locked ? 1 : 0.5, lockBg: isLock && locked ? (fg === '#1A1A1A' ? 'rgba(26,26,26,.12)' : 'rgba(255,255,255,.18)') : 'transparent',
+      lockOp: isLock && locked ? 1 : 0.5, lockBg: isLock && locked ? (fg === KIT_INK ? 'rgba(15,15,16,.12)' : 'rgba(255,255,255,.18)') : 'transparent',
       lockScale: beat === 'pLock' && isLock ? 0.97 : 1, openOp: isLock && locked ? 0 : 1, shutOp: isLock && locked ? 1 : 0,
     }
   })
@@ -79,7 +80,7 @@ export function derivePhoneVals(loop, model, geo) {
 
   // Type
   const sansUp = P('pS')
-  const headName = sansUp ? 'Archivo' : 'Bricolage Grotesque'
+  const headName = sansUp ? TYPE.family : 'Bricolage Grotesque'
   const [headFont, headWeight, headMeta] = FONTS[headName]
   const typed = textAt('k', FIELD_KEYS_PHONE)
   const focused = s === 3 && P('pF')
@@ -107,9 +108,9 @@ export function derivePhoneVals(loop, model, geo) {
   const tapAction = /^pR\d$/.test(beat)
   return {
     rootClass: '', say,
-    // Past Palette the dot is the kit's primary, Signal. At the seam the bar changes with the scene, not before it.
+    // Past Palette the dot is the kit's primary, L4B Blue. At the seam the bar changes with the scene, not before it.
     toolLabels: TOOLS.map((name, n) => ({ name, op: layer(n), tr: trn(n), hid: s === n ? 'false' : 'true' })),
-    toolDot: s === 0 ? pal[0] : '#FF5A1F', dotDelay: rewound ? '140ms' : '0ms', actionDelay: rewound ? '140ms' : '0ms',
+    toolDot: s === 0 ? pal[0] : BLUE, dotDelay: rewound ? '140ms' : '0ms', actionDelay: rewound ? '140ms' : '0ms',
     actionOp: s === 0 ? 1 : 0, actionBg: tapAction ? dim('.14') : 'transparent', actionScale: tapAction ? 0.97 : 1,
     exportBg: beat === 'pExp' ? dim('.14') : 'transparent', exportScale: beat === 'pExp' ? 0.97 : 1,
     // Hidden until the last tool is done.
@@ -145,7 +146,7 @@ export function derivePhoneVals(loop, model, geo) {
       op: filtered && (i >= RESULTS.length || (picked && i >= 5)) ? 0 : 1, delay: picked ? '0ms' : filtered ? `${i * 20}ms` : '0ms',
       border: picked && i === PICK ? INK : dim('.12'), sc: beat === 'pCup' && i === PICK ? 0.97 : 1,
     })),
-    custOp: picked ? 1 : 0, cupPath: BIKE, custColour: pkHex,
+    custOp: picked ? 1 : 0, cupPath: PICKED_ICON, custColour: pkHex,
     whiteRing: P('pSw') ? 'none' : RING, customRing: P('pSw') ? RING : 'none', customScale: beat === 'pSw' ? 0.97 : 1,
     customBg: P('dh0') ? pkHex : 'conic-gradient(from 0deg, #E8503A, #F2B33D, #5CB85C, #3AA5C9, #8E6CE0, #E8503A)',
     flipDeg: flipped ? 180 : 0,

@@ -1,9 +1,9 @@
 import { useEffect } from 'react'
 
 // The sample brand's faces, loaded when the section is near rather than up
-// front: Archivo at its widest cut (the width axis is why the shared font
-// loader can't be used) and IBM Plex Sans.
-const HREF = 'https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@125,800&family=IBM+Plex+Sans:wght@400;500;600&display=swap'
+// front: Instrument Sans, the kit's face (a variable weight axis only, so the
+// shared font loader would do too, but this one loads once for the section).
+const HREF = 'https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&display=swap'
 const NEAR = '600px'
 
 export function loadBookmarkFonts() {
