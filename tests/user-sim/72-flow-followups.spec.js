@@ -58,6 +58,7 @@
 import { test, expect } from './base.js'
 import { chooseMenuOption, go, watch, signIn, openProjectFromDashboard } from './helpers.js'
 import { openPaletteTools } from './palette-helpers.js'
+import { exportPanel } from './export-rows.js'
 import { FREE_SAVE_LIMITS } from '../../src/config/plans.js'
 import { COLOUR_SYSTEMS } from '../../src/config/colourSystems.js'
 import { FIRST_WINS } from '../../src/utils/firstWin.js'
@@ -96,20 +97,28 @@ const hitWithin = (loc, selector) => loc.evaluate((el, sel) => {
 // ─────────────────────────────────────────────────────────────────────────────
 // 1 — Export on a phone
 // ─────────────────────────────────────────────────────────────────────────────
-test.describe('1 — Export is in the header at every width and the phone sheet does not repeat it', () => {
+test.describe('1 — Export is in the page, not the header, and the phone sheet does not repeat it', () => {
   for (const theme of THEMES) {
-    test(`390px ${theme}: the header Export explains itself when there is nothing to export, and the sheet has no Export row`, async ({ browser }) => {
+    test(`390px ${theme}: the header has no Export, the toolbar Export opens the dialog, and the sheet has no Export row`, async ({ browser }) => {
       const { context, page } = await open(browser, PHONE, theme)
       watch(page, `a phone user looking for Export (${theme})`)
       await signIn(page, { plan: 'free', projects: 1 })
+      // Nothing to export on the dashboard: no Export is drawn, not even a disabled one.
       await go(page, '/projects')
+      await expect(page.locator('.pnav-actions').locator('.pnav-find').first()).toBeVisible()
+      await expect(page.getByRole('button', { name: 'Export', exact: true })).toHaveCount(0)
+      await expect(page.locator('.pnav-export')).toHaveCount(0)
 
-      const header = page.locator('.pnav-export')
-      await expect(header).toBeVisible()
-      await expect(header).toHaveAttribute('aria-disabled', 'true')
-      await header.click({ force: true })
-      await expect(page.locator('.toast.show')).toContainText('Open a project to export it')
-      await expect(page.locator('[role="dialog"][aria-labelledby="exp-title"]')).toHaveCount(0)
+      // A tool with a design to export has it at the end of its toolbar.
+      await go(page, '/create/contrast')
+      const toolbarExport = page.locator('[data-tool-toolbar]').first().getByRole('button', { name: 'Export', exact: true })
+      await expect(toolbarExport).toBeVisible()
+      await expect(toolbarExport).toBeEnabled()
+      await expect(page.locator('.pnav-actions').getByRole('button', { name: /Export/ })).toHaveCount(0)
+      await toolbarExport.click()
+      await expect(exportPanel(page)).toBeVisible()
+      await page.keyboard.press('Escape')
+      await expect(exportPanel(page)).toHaveCount(0)
 
       await page.locator('nav.pnav-tabs').getByRole('button', { name: 'Menu', exact: true }).click()
       const sheet = page.locator('.pnav-sheet')
@@ -121,12 +130,13 @@ test.describe('1 — Export is in the header at every width and the phone sheet 
     })
   }
 
-  test('768px: Export is a header icon button, not a popover row', async ({ browser }) => {
+  test('768px: Export is a toolbar button, not a header icon or a popover row', async ({ browser }) => {
     const { context, page } = await open(browser, [768, 1024])
     watch(page, 'a tablet user looking for Export')
     await signIn(page, { plan: 'free', projects: 1 })
-    await go(page, '/create/palette')
-    await expect(page.locator('.pnav-actions .pnav-export')).toBeVisible()
+    await go(page, '/create/contrast')
+    await expect(page.locator('[data-tool-toolbar]').first().getByRole('button', { name: 'Export', exact: true })).toBeVisible()
+    await expect(page.locator('.pnav-actions .pnav-export')).toHaveCount(0)
     await page.getByRole('button', { name: 'Account and settings' }).click()
     await expect(page.locator('#pnav-account-pop').getByRole('button', { name: 'Export', exact: true })).toHaveCount(0)
     await context.close()
