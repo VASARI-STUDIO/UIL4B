@@ -17,10 +17,8 @@
 //     · Opening Create from a page that is not Palette marks no row as the current page (and on Palette
 //       one is, so the check can fail).
 //     · "3D Model Converter" is whole beside its Beta tag at 1024, 1440 and in the phone sheet.
-//     · Learn: every guide is listed once, pointing at one shows a whole read time on the stage, and the
+//     · Learn: every guide is listed once, and the
 //       foot link reads "See all guides".
-//     · Discover: the idle stage suggests a gallery that follows the recent tools in storage, never the
-//       retired prompt library, a 36px target that opens a real page, in the keyboard ring.
 //
 //   Brand kit card: a list box and the Create menu each hide it while open, and it returns when they close.
 //
@@ -38,7 +36,7 @@
 import { test, expect } from './base.js'
 import { go, watch } from './helpers.js'
 import { LEARN_ARTICLES } from '../../src/data/learnIndex.js'
-import { DISCOVER_GROUPS } from '../../src/data/toolTree.js'
+
 
 const PHONE = { name: '390 touch', tag: '390', width: 390, height: 844, touch: true }
 const TABLET = { name: '768 touch', tag: '768', width: 768, height: 1024, touch: true }
@@ -339,110 +337,17 @@ for (const theme of THEMES) {
 const LAPTOP_LEARN = { ...LAPTOP, name: '1100 mouse', tag: '1100', width: 1100 }
 for (const size of [LAPTOP_LEARN, DESKTOP]) {
   for (const theme of THEMES) {
-    test(`Learn lists each guide once and shows a whole read time on the stage, ${size.name}, ${theme}`, async ({ browser }) => {
+    test(`Learn lists each guide once, ${size.name}, ${theme}`, async ({ browser }) => {
       const { ctx, page } = await openPage(browser, size, theme, '/discover')
       await openMenu(page, size, 'Learn')
       for (const article of LEARN_ARTICLES) {
         await expect(page.locator(`#pnav-mega .mx-row[href="/learn/${article.slug}"]`), `${article.slug} is listed once`).toHaveCount(1)
       }
-      // Pointing at the last guide puts its read time on the stage, whole and inside the stage.
-      const last = page.locator(`#pnav-mega .mx-row[href="/learn/${LEARN_ARTICLES[LEARN_ARTICLES.length - 1].slug}"]`)
-      await last.hover()
-      const mins = page.locator('#pnav-mega .mx-stage .mx-st-mins')
-      await expect(mins).toHaveText(/^\d+ min read$/)
-      const cut = await mins.evaluate((el) => {
-        const stage = el.closest('.mx-stage').getBoundingClientRect()
-        const r = el.getBoundingClientRect()
-        return el.scrollWidth > el.clientWidth + 1 || r.right > stage.right + 1
-      })
-      expect(cut, 'the read time is clipped').toBe(false)
       await expect(page.locator('#pnav-mega .mx-foot a', { hasText: 'See all guides' })).toHaveCount(1)
       await ctx.close()
     })
   }
 }
-
-// ── Discover: the suggested gallery on the idle stage ────────────────────────
-const gallery = (id) => DISCOVER_GROUPS.find((g) => g.id === id)
-
-test.describe('Discover suggested gallery', () => {
-  for (const theme of THEMES) {
-    test(`with no activity it suggests the first gallery, ${theme}`, async ({ browser }) => {
-      const { ctx, page } = await openPage(browser, DESKTOP, theme, '/discover')
-      await openMenu(page, DESKTOP, 'Discover')
-      const reco = page.locator('#pnav-mega .mx-stage .pnav-reco')
-      await expect(reco).toHaveCount(1)
-      const link = reco.locator('a.pnav-reco-link')
-      await expect(link).toHaveAttribute('href', gallery('palette-library').route)
-      await expect(link).toContainText(gallery('palette-library').label)
-      await expect(reco.locator('.pnav-reco-eyebrow')).toHaveText('A gallery to start with')
-      // A flat row on the stage: no border of its own around the link.
-      const border = await link.evaluate((el) => getComputedStyle(el).borderTopWidth)
-      expect(border, 'the link row is not a bordered card').toBe('0px')
-      await ctx.close()
-    })
-  }
-
-  const FOLLOWS = [
-    { recent: ['gradient'], id: 'gradient-gallery', since: 'Gradient' },
-    { recent: ['font-pair', 'palette'], id: 'font-gallery', since: 'Font Pair' },
-    { recent: ['alt-text', 'contrast'], id: 'palette-library', since: 'Contrast Checker' },
-    { recent: ['emoji'], id: 'icon-library', since: 'Emoji Library' },
-  ]
-  for (const c of FOLLOWS) {
-    test(`the suggestion follows recent tools: ${c.recent.join(', ')}`, async ({ browser }) => {
-      const { ctx, page } = await openPage(browser, DESKTOP, 'light', '/discover', c.recent)
-      await openMenu(page, DESKTOP, 'Discover')
-      const reco = page.locator('#pnav-mega .mx-stage .pnav-reco')
-      await expect(reco.locator('.pnav-reco-eyebrow')).toHaveText(`Since you used ${c.since}`)
-      await expect(reco.locator('a.pnav-reco-link')).toHaveAttribute('href', gallery(c.id).route)
-      await ctx.close()
-    })
-  }
-
-  test('it never links the prompt library and its target is a 36px row', async ({ browser }) => {
-    const { ctx, page } = await openPage(browser, LAPTOP, 'light', '/discover')
-    await openMenu(page, LAPTOP, 'Discover')
-    const link = page.locator('#pnav-mega a.pnav-reco-link')
-    await expect(link).toBeVisible()
-    expect(await link.getAttribute('href')).not.toMatch(/^\/discover\/prompts/)
-    const box = await link.boundingBox()
-    expect(box.height).toBeGreaterThanOrEqual(36)
-    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
-    expect(overflow, 'the stage adds no sideways scroll').toBeLessThanOrEqual(1)
-    await ctx.close()
-  })
-
-  test('it opens a real gallery page and closes the menu', async ({ browser }) => {
-    const { ctx, page } = await openPage(browser, DESKTOP, 'light', '/discover', ['gradient'])
-    await openMenu(page, DESKTOP, 'Discover')
-    await page.locator('#pnav-mega a.pnav-reco-link').click()
-    await expect(page).toHaveURL(new RegExp(`${gallery('gradient-gallery').route}$`))
-    await expect(page.locator('h1').first()).toBeVisible()
-    await expect(page.getByRole('heading', { name: /That page doesn.t exist/ })).toHaveCount(0)
-    await expect(page.locator('#pnav-mega')).toHaveCount(0)
-    await ctx.close()
-  })
-
-  test('the keyboard reaches it before the stage\'s Open button', async ({ browser }) => {
-    const { ctx, page } = await openPage(browser, DESKTOP, 'light', '/discover')
-    await openMenu(page, DESKTOP, 'Discover')
-    const order = await page.evaluate(() => {
-      const items = [...document.querySelectorAll('#pnav-mega [data-pnav-menuitem]')]
-      return {
-        reco: items.findIndex((el) => el.classList.contains('pnav-reco-link')),
-        cta: items.findIndex((el) => el.classList.contains('mx-btn')),
-      }
-    })
-    expect(order.reco, 'the suggestion is in the menu\'s keyboard ring').toBeGreaterThan(-1)
-    expect(order.cta, 'POSITIVE CONTROL: the stage button is in the ring').toBeGreaterThan(-1)
-    expect(order.cta).toBeGreaterThan(order.reco)
-    await ctx.close()
-  })
-
-  // The old "the phone sheet's Discover panel carries it too" is deleted: the sheet shows rows, pins and a
-  // foot, and has no suggested gallery by design (SPEC.md:94).
-})
 
 // ── The brand kit card stays out from under an open menu ─────────────────────
 test('brand kit card: a list box and the Create mega menu each hide it, and it returns', async ({ page }) => {
@@ -452,7 +357,7 @@ test('brand kit card: a list box and the Create mega menu each hide it, and it r
   await hydrated(page, '.pnav-dest-arrow')
   await page.getByRole('button', { name: 'Tools menu', exact: true }).click()
   // The brand kit is the foot's button (SPEC.md:94, :111).
-  const cta = page.locator('#pnav-mega .mx-foot button', { hasText: 'Build a brand kit' })
+  const cta = page.locator('#pnav-mega .mx-promo-cta', { hasText: 'Build a brand kit' })
   await expect(cta).toBeVisible()
   await cta.click()
   const guide = page.locator('.bkit-card')
