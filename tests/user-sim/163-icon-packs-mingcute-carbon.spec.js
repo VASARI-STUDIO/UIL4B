@@ -21,7 +21,7 @@
 //   - put the name-only licencesText back in IconGroups.jsx → the ZIP test fails.
 import JSZip from 'jszip'
 import { test, expect } from './base.js'
-import { chooseMenuOption, go, signIn, watch, chooseIconPack, openPackList } from './helpers.js'
+import { chooseMenuOption, go, signIn, watch, chooseIconPack, openPackList, closeIconMenus } from './helpers.js'
 import { ICONIFY_HOSTS, isLiveIconify } from './iconify-stub.js'
 
 const LIVE = 'UIL4B_LIVE_ICONIFY is set: the live catalogue is not the fixture, so nothing here is measurable'
@@ -49,19 +49,7 @@ const cellNames = (page) => page.locator('.ig .ic:not(.ig-skel) .ic-name').allTe
 
 /** Choose a pack from the menu, through the Filters sheet on a phone. */
 async function pickPack(page, pack) {
-  // The button's name gains the active-filter count once a pack is chosen: "Filters 1".
-  const filters = page.getByRole('button', { name: /^Filters(?: \d+)?$/ })
-  const sheet = page.getByRole('dialog', { name: 'Filters' })
-  const inSheet = await filters.isVisible()
-  if (inSheet) {
-    await filters.click()
-    await expect(sheet).toBeVisible()
-  }
   await chooseIconPack(page, pack)
-  if (inSheet) {
-    await sheet.getByRole('button', { name: 'Done', exact: true }).click()
-    await expect(sheet).toBeHidden()
-  }
 }
 
 /** Wait for a pack's own listing: the announced count reads "N icons". */
@@ -105,16 +93,10 @@ for (const width of WIDTHS) {
     test('a free account finds MingCute and Carbon in the pack menu and both load their icons', async ({ page }) => {
       const urls = iconifyUrls(page)
       await openLibrary(page, width, 'designer on the free plan opening the new packs', 'free')
-
-      const filters = page.getByRole('button', { name: /^Filters(?: \d+)?$/ })
       const list = await openPackList(page)
       await expect(list.getByRole('option', { name: /^mingcute/i })).toContainText('MingCute')
       await expect(list.getByRole('option', { name: /^carbon/i })).toContainText('Carbon')
-      await page.keyboard.press('Escape')
-      if (await filters.isVisible()) {
-        const sheet = page.getByRole('dialog', { name: 'Filters' })
-        if (await sheet.isVisible()) await sheet.getByRole('button', { name: 'Done', exact: true }).click()
-      }
+      await closeIconMenus(page)
 
       await pickPack(page, 'mingcute')
       await packListed(page, 'MingCute Icon', MINGCUTE_TOTAL)

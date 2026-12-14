@@ -14,7 +14,7 @@
 //   - delete the iconamoon line in iconRegularRules.js → the Regular count and the weight test fail;
 //   - delete the glyphs duo rule in IconLibrary.jsx's WEIGHT_RULES → the weight test fails.
 import { test, expect } from './base.js'
-import { chooseMenuOption, go, signIn, watch, chooseIconPack, openPackList } from './helpers.js'
+import { chooseMenuOption, go, signIn, watch, chooseIconPack, openPackList, closeIconMenus, chooseIconFacet } from './helpers.js'
 import { ICONIFY_HOSTS, isLiveIconify } from './iconify-stub.js'
 
 const LIVE = 'UIL4B_LIVE_ICONIFY is set: the live catalogue is not the fixture, so nothing here is measurable'
@@ -31,16 +31,16 @@ const PACKS = [
 ]
 // What each weight lists for the packs that draw it (from the fixtures).
 const WEIGHTS = [
-  { prefix: 'iconamoon', weight: /^Bold/, names: ['heart-bold', 'home-bold', 'search-bold'] },
-  { prefix: 'iconamoon', weight: /^Fill/, names: ['bell-fill', 'heart-fill', 'home-fill', 'star-fill'] },
-  { prefix: 'iconamoon', weight: /^Duo/, names: ['heart-duotone', 'home-duotone'] },
-  { prefix: 'stash', weight: /^Fill/, names: ['bell-solid', 'heart-solid', 'home-solid', 'star-solid', 'user-solid'] },
-  { prefix: 'stash', weight: /^Duo/, names: ['heart-duotone', 'home-duotone'] },
-  { prefix: 'glyphs', weight: /^Bold/, names: ['heart-bold', 'home-bold', 'search-bold', 'star-bold'] },
-  { prefix: 'glyphs', weight: /^Duo/, names: ['bell-duo', 'heart-duo', 'home-duo', 'star-duo'] },
-  { prefix: 'lets-icons', weight: /^Fill/, names: ['bell-fill', 'heart-fill', 'home-fill', 'star-fill'] },
-  { prefix: 'lets-icons', weight: /^Duo/, names: ['heart-duotone', 'home-duotone'] },
-  { prefix: 'mynaui', weight: /^Fill/, names: ['bell-solid', 'heart-solid', 'home-solid', 'star-solid', 'user-solid'] },
+  { prefix: 'iconamoon', weight: 'Bold', names: ['heart-bold', 'home-bold', 'search-bold'] },
+  { prefix: 'iconamoon', weight: 'Filled', names: ['bell-fill', 'heart-fill', 'home-fill', 'star-fill'] },
+  { prefix: 'iconamoon', weight: 'Duotone', names: ['heart-duotone', 'home-duotone'] },
+  { prefix: 'stash', weight: 'Filled', names: ['bell-solid', 'heart-solid', 'home-solid', 'star-solid', 'user-solid'] },
+  { prefix: 'stash', weight: 'Duotone', names: ['heart-duotone', 'home-duotone'] },
+  { prefix: 'glyphs', weight: 'Bold', names: ['heart-bold', 'home-bold', 'search-bold', 'star-bold'] },
+  { prefix: 'glyphs', weight: 'Duotone', names: ['bell-duo', 'heart-duo', 'home-duo', 'star-duo'] },
+  { prefix: 'lets-icons', weight: 'Filled', names: ['bell-fill', 'heart-fill', 'home-fill', 'star-fill'] },
+  { prefix: 'lets-icons', weight: 'Duotone', names: ['heart-duotone', 'home-duotone'] },
+  { prefix: 'mynaui', weight: 'Filled', names: ['bell-solid', 'heart-solid', 'home-solid', 'star-solid', 'user-solid'] },
 ]
 
 test.beforeEach(() => { test.skip(isLiveIconify(), LIVE) })
@@ -61,18 +61,7 @@ const cellNames = (page) => page.locator('.ig .ic:not(.ig-skel) .ic-name').allTe
 
 /** Choose a pack from the menu, through the Filters sheet on a phone. */
 async function pickPack(page, pack) {
-  const filters = page.getByRole('button', { name: /^Filters(?: \d+)?$/ })
-  const sheet = page.getByRole('dialog', { name: 'Filters' })
-  const inSheet = await filters.isVisible()
-  if (inSheet) {
-    await filters.click()
-    await expect(sheet).toBeVisible()
-  }
   await chooseIconPack(page, pack)
-  if (inSheet) {
-    await sheet.getByRole('button', { name: 'Done', exact: true }).click()
-    await expect(sheet).toBeHidden()
-  }
 }
 
 /** Wait for a pack's own listing: the announced count reads "N icons". */
@@ -106,19 +95,13 @@ for (const width of WIDTHS) {
     test('a free account finds each batch 3 pack in the menu, opens it, and sees it credited', async ({ page }) => {
       const urls = iconifyUrls(page)
       await openLibrary(page, width, 'designer on the free plan opening the batch 3 packs', 'free')
-
-      const filters = page.getByRole('button', { name: /^Filters(?: \d+)?$/ })
       const list = await openPackList(page)
       for (const p of PACKS) {
-        const option = list.getByRole('option', { name: new RegExp('^' + p.label.replace(/[.*+?^${}()|[\]\\]/g, '\\list.locator(`[role="option"][data-value="${p.prefix}"]`)')) })
+        const option = list.getByRole('option', { name: new RegExp('^' + p.label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')) }).first()
         await expect(option).toContainText(p.label)
         await expect(option, `${p.label} is free tier, so no Pro mark`).not.toContainText(/pro/i)
       }
-      await page.keyboard.press('Escape')
-      if (await filters.isVisible()) {
-        const sheet = page.getByRole('dialog', { name: 'Filters' })
-        if (await sheet.isVisible()) await sheet.getByRole('button', { name: 'Done', exact: true }).click()
-      }
+      await closeIconMenus(page)
 
       for (const p of PACKS) {
         await pickPack(page, p.prefix)
@@ -149,7 +132,6 @@ for (const width of WIDTHS) {
 
 test('each weight lists only the suffixed glyphs the pack draws for it, and Regular lists none of them', async ({ page }) => {
   await openLibrary(page, 1440, 'designer on the free plan browsing the weights', 'free')
-  const group = page.getByRole('group', { name: 'Icon weight' })
   let current = ''
   for (const w of WEIGHTS) {
     if (w.prefix !== current) {
@@ -158,9 +140,9 @@ test('each weight lists only the suffixed glyphs the pack draws for it, and Regu
       await expect.poll(() => cellNames(page), { timeout: 15000 }).toContain('home')
       expect((await cellNames(page)).filter((n) => /-(?:thin|light|bold|fill|duotone|duo|solid|outline)$/.test(n)), `${w.prefix}: no weight suffix in Regular`).toEqual([])
     }
-    await group.getByRole('button', { name: w.weight }).click()
+    await chooseIconFacet(page, 'Style', w.weight)
     await expect.poll(async () => (await cellNames(page)).sort(), { message: `${w.prefix} ${w.weight}`, timeout: 15000 }).toEqual(w.names)
-    await group.getByRole('button', { name: /^Regular/ }).click()
+    await chooseIconFacet(page, 'Style', 'Any style')
     await expect.poll(() => cellNames(page), { timeout: 15000 }).toContain('home')
   }
 })

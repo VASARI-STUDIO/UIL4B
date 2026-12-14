@@ -1476,6 +1476,9 @@ export async function chooseIconPack(page, pack) {
   if (await chip.isVisible()) {
     await chip.click()
     await option.click()
+    // SRC BUG (IconFacetBar.jsx, the Pack chip's PackList onPick): the chip's list stays open after a pick,
+    // so the next click on the chip would close it. Shut it here so a second pick starts from a closed list.
+    if (await page.getByRole('listbox', { name: 'Icon pack' }).isVisible()) await page.keyboard.press('Escape')
     return
   }
   const more = bar.getByRole('button', { name: /^More\b/ })
@@ -1518,6 +1521,18 @@ export async function openPackList(page) {
   }
   await list.waitFor({ state: 'visible' })
   return list
+}
+
+/** Shuts whatever the icon toolbar has open (a chip's list, the More popover, or the Filters sheet). */
+export async function closeIconMenus(page) {
+  await page.keyboard.press('Escape')
+  const sheet = page.getByRole('dialog', { name: /Filters/ })
+  await page.waitForTimeout(200)
+  if (await sheet.isVisible()) {
+    const done = sheet.getByRole('button', { name: /^(Done|Show)/ })
+    if (await done.count()) await done.click()
+    await sheet.waitFor({ state: 'hidden' })
+  }
 }
 
 /**

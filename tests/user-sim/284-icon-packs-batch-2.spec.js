@@ -18,7 +18,7 @@
 //   - delete a pack's `copyright` in iconPackCredits.js → tests/unit/icon-licence-file.test.js fails.
 import JSZip from 'jszip'
 import { test, expect } from './base.js'
-import { chooseMenuOption, go, signIn, watch, chooseIconPack, openPackList , chooseIconFacet } from './helpers.js'
+import { chooseMenuOption, go, signIn, watch, chooseIconPack, openPackList, closeIconMenus , chooseIconFacet } from './helpers.js'
 import { ICONIFY_HOSTS, isLiveIconify } from './iconify-stub.js'
 import { licenceFileText } from '../../src/data/iconLicenceTexts.js'
 
@@ -50,18 +50,7 @@ const cellNames = (page) => page.locator('.ig .ic:not(.ig-skel) .ic-name').allTe
 
 /** Choose a pack from the menu, through the Filters sheet on a phone. */
 async function pickPack(page, pack) {
-  const filters = page.getByRole('button', { name: /^Filters(?: \d+)?$/ })
-  const sheet = page.getByRole('dialog', { name: 'Filters' })
-  const inSheet = await filters.isVisible()
-  if (inSheet) {
-    await filters.click()
-    await expect(sheet).toBeVisible()
-  }
   await chooseIconPack(page, pack)
-  if (inSheet) {
-    await sheet.getByRole('button', { name: 'Done', exact: true }).click()
-    await expect(sheet).toBeHidden()
-  }
 }
 
 /** Wait for a pack's own listing: the announced count reads "N icons". */
@@ -95,19 +84,13 @@ for (const width of WIDTHS) {
     test('a free account finds each new pack in the menu, opens it, and sees it credited', async ({ page }) => {
       const urls = iconifyUrls(page)
       await openLibrary(page, width, 'designer on the free plan opening the batch 2 packs', 'free')
-
-      const filters = page.getByRole('button', { name: /^Filters(?: \d+)?$/ })
       const list = await openPackList(page)
       for (const p of PACKS) {
-        const option = list.getByRole('option', { name: new RegExp('^' + p.label.replace(/[.*+?^${}()|[\]\\]/g, '\\list.locator(`[role="option"][data-value="${p.prefix}"]`)')) })
+        const option = list.getByRole('option', { name: new RegExp('^' + p.label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')) }).first()
         await expect(option).toContainText(p.label)
         await expect(option, `${p.label} is free tier, so no Pro mark`).not.toContainText(/pro/i)
       }
-      await page.keyboard.press('Escape')
-      if (await filters.isVisible()) {
-        const sheet = page.getByRole('dialog', { name: 'Filters' })
-        if (await sheet.isVisible()) await sheet.getByRole('button', { name: 'Done', exact: true }).click()
-      }
+      await closeIconMenus(page)
 
       for (const p of PACKS) {
         await pickPack(page, p.prefix)
