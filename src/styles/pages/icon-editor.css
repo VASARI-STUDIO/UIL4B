@@ -98,6 +98,8 @@
   position:relative;display:grid;place-items:center;flex:none;background:transparent;
   width:var(--ied-plate,160px);height:var(--ied-plate,160px);
 }
+/* the wide dialog draws the glyph at 240px (inspectPx), so the plate matches */
+@media (min-width:900px){.ied-ground{--ied-plate:240px}}
 .ied-stage-host{display:grid;place-items:center;line-height:0}
 .ied-stage-host svg{width:var(--ig-size);height:var(--ig-size);color:var(--ig-color);transform:var(--ig-transform,none);transform-origin:center;transition:transform 200ms var(--ied-out)}
 .ied-stage-host svg,.ied-stage-host svg *{stroke-width:var(--ig-stroke);stroke-linecap:var(--ig-cap);stroke-linejoin:var(--ig-join);stroke-miterlimit:var(--ig-miter,4)}

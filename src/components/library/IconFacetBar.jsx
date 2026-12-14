@@ -98,10 +98,10 @@ function PackList({ groups, value, onPick }) {
 function FacetChip({ label, name = label, valueLabel, clearLabel, onClear, icon, iconOnly = false, align, options, value, onPick, footer, children }) {
   const [open, setOpen] = useState(false)
   const close = useCallback(() => setOpen(false), [])
-  const { triggerRef, popRef } = usePopover(open, close, { arrowNav: true, initialFocus: '[aria-selected="true"]' })
+  const { triggerRef, popRef, closeToTrigger } = usePopover(open, close, { arrowNav: true, initialFocus: '[aria-selected="true"]' })
   const id = useId()
   const set = !!valueLabel
-  const pick = (v) => { onPick(v); close() }
+  const pick = (v) => { onPick(v); closeToTrigger() }
   return (
     <div className={`ibub-f${set ? ' is-set' : ''}${open ? ' is-open' : ''}${iconOnly ? ' is-icon' : ''}`}>
       <button
@@ -123,7 +123,7 @@ function FacetChip({ label, name = label, valueLabel, clearLabel, onClear, icon,
       ) : null}
       {open ? (
         <div ref={popRef} id={id} className="ibub-pop" data-align={align} tabIndex={-1}>
-          {children || (
+          {typeof children === 'function' ? children(pick) : children || (
             <div role="listbox" aria-label={name} className="ibub-list">
               {options.map((o) => <Row key={o.value} opt={o} selected={o.value === value} onPick={pick} />)}
             </div>
@@ -283,7 +283,7 @@ export default function IconFacetBar({ mode, search, style, type, pack, corners,
             label="Pack" name="Pack" valueLabel={pack.valueLabel} clearLabel="Clear pack" onClear={pack.onClear}
             value={pack.value} onPick={pack.onChange}
           >
-            <PackList groups={pack.groups} value={pack.value} onPick={pack.onChange} />
+            {(pick) => <PackList groups={pack.groups} value={pack.value} onPick={pick} />}
           </FacetChip>
           <FacetChip
             label="Corners" name="Corners" valueLabel={corners.valueLabel} clearLabel="Clear corners" onClear={corners.onClear}
