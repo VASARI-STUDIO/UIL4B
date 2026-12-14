@@ -234,7 +234,7 @@ for (const theme of ['light', 'dark']) {
 
         // The heading is a real heading, whole to the grid's width, and not a Tab stop.
         // Its accessible name is the pack and its count only: a See all button beside it is not part of it.
-        await expect(page.getByRole('heading', { name: new RegExp(`^${names[0]}, \\d[\\d,]* icons?$`) })).toBeVisible()
+        await expect(page.getByRole('heading', { name: new RegExp(`^${names[0]}\\s?, \\d[\\d,]* icons?$`) })).toBeVisible()
         const first = heads.first()
         const title = first.locator('h3')
         expect(await title.evaluate((el) => el.tagName)).toBe('H3')

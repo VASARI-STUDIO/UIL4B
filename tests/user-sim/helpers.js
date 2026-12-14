@@ -1455,6 +1455,8 @@ export async function openAccountMenu(page) {
 export async function pickIconPack(page, pack) {
   const filters = page.getByRole('button', { name: /^Filters(?: \d+)?$/ })
   const sheet = page.getByRole('dialog', { name: 'Filters' })
+  // isVisible() does not wait: let the toolbar mount (Filters on a phone, the pack menu from 641px) before choosing.
+  await filters.or(page.getByRole('button', { name: 'Icon pack' })).first().waitFor({ state: 'visible', timeout: 20000 })
   const inSheet = await filters.isVisible()
   if (inSheet) {
     await filters.click()
