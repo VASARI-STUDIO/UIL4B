@@ -13,6 +13,7 @@ import { buildKit, zipEntries, KITS, DESIGN } from './kit-zip-trees.mjs'
 import { loadEngine, siteBrand } from '../api/_lib/exportThemeRoute.js'
 import { v2Theme } from '../api/_lib/exportThemes/v2/index.js'
 import { buildDownloads } from '../api/_lib/exportThemes/fonts/v2/08_v2_book/lib/site/downloads.js'
+import { exportManifest } from '../api/_lib/exportThemes/fonts/v2/03_themes/45_uil4b/pages9.js'
 import { sfntOf } from '../api/_lib/exportThemes/fonts/v2/08_v2_book/lib/site/fontFiles.js'
 
 const opentype = createRequire(import.meta.url)('opentype.js')
@@ -150,6 +151,72 @@ function checkTtf(name, bytes, label) {
   try { const f = opentype.parse(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength)), fam = (f.names.fontFamily || f.names.windows?.fontFamily || f.names.macintosh?.fontFamily)?.en; ok(f.glyphs.length > 20 && !!fam, `${label}: ${name} parses (${fam}, ${f.glyphs.length} glyphs)`); return fam } catch (e) { ok(false, `${label}: ${name} does not parse (${e.message})`) }
 }
 
+// ---- logos, the book PDF, licences ---------------------------------------------------------------------------------------------
+const SIG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])
+function checkLogos(files, kit) {
+  const names = Object.keys(files), svgs = names.filter((n) => n.endsWith('.svg'))
+  ok(svgs.length >= 6, `${kit}: the zip holds the outlined logo SVGs (${svgs.length})`)
+  for (const n of svgs) {
+    const t = files[n].toString('utf8')
+    ok(!/<text\b/i.test(t) && !/font-family/i.test(t), `${kit}: ${n} has no <text> and no font-family`)
+    ok(/viewBox="[^"]+"/.test(t) && /\bwidth="/.test(t) && /\bheight="/.test(t) && !/NaN/.test(t), `${kit}: ${n} has a viewBox, width and height and no NaN`)
+    const base = n.replace(/^logos\/svg\//, '').replace(/\.svg$/, '')
+    for (const px of [512, 1024, 2048]) {
+      const png = files[`logos/png/${base}-${px}.png`]
+      ok(png && png.subarray(0, 8).equals(SIG) && png.readUInt32BE(16) === px, `${kit}: ${base} PNG at ${px} wide`)
+    }
+    const pdf = files[`logos/pdf/${base}.pdf`]
+    ok(pdf && pdf.toString('latin1', 0, 5) === '%PDF-' && /\/Count 1\b/.test(pdf.toString('latin1')) && !/\/Font\b/.test(pdf.toString('latin1')), `${kit}: ${base} has a one-page vector PDF with no fonts`)
+  }
+}
+// The book's PDF is made where a Chromium is installed. When the zip has one it must parse, hold the book's pages and embed its fonts.
+function checkBook(files, kit) {
+  const name = Object.keys(files).find((n) => /^book\/.+\.pdf$/.test(n))
+  if (!name) { console.log(`  note: ${kit}: no book PDF in the zip (no Chromium here)`); return }
+  const pdf = files[name], text = pdf.toString('latin1')
+  ok(text.startsWith('%PDF-') && /%%EOF\s*$/.test(text), `${kit}: the book PDF parses (header and trailer)`)
+  const pages = (text.match(/\/Type\s*\/Page(?![s\w])/g) || []).length
+  ok(pages >= 10, `${kit}: the book PDF has ${pages} pages`)
+  const fonts = text.match(/\/Type\s*\/Font\b/g) || []
+  ok(fonts.length > 0 && !/\/BaseFont\s*\/(?:Helvetica|Times|Courier)/.test(text), `${kit}: the book PDF carries fonts, none left to the viewer (${fonts.length})`)
+}
+function checkLicences(files, kit) {
+  ok('fonts/FONTS.txt' in files && 'fonts/OFL.txt' in files, `${kit}: FONTS.txt and OFL.txt are in fonts/`)
+  const map = files['fonts/FONTS.txt'].toString('utf8')
+  for (const fam of ['Young Serif', 'Commissioner', 'IBM Plex Mono']) ok(new RegExp(`${fam}\\s+SIL Open Font License 1.1 \\(OFL.txt\\)`).test(map), `${kit}: FONTS.txt maps ${fam} to OFL`)
+  ok(!('fonts/UFL.txt' in files) && !('fonts/LICENSE-Apache-2.0.txt' in files), `${kit}: no licence file for a licence no shipped family carries`)
+  ok(/SIL OPEN FONT LICENSE Version 1\.1/.test(files['fonts/OFL.txt'].toString('utf8')), `${kit}: OFL.txt holds the licence text`)
+}
+
+// The page lists what the zip holds: every file in the page's data.files is in the zip, none points elsewhere, the groups cover the real
+// folders, and each template's Downloads pane renders the list through links (a download link per file, empty groups left out).
+const TEMPLATES = { '45-uil4b': '45-uil4b.html', '38-foundry': '38-foundry.html', '42-fieldwork': '42-fieldwork.html', '43-daybook': '43-daybook.html' }
+function checkPage(files, kit) {
+  const html = files['index.html'].toString('utf8')
+  const data = JSON.parse(html.match(/<script type="application\/json" id="brand">([\s\S]*?)<\/script>/)[1].replace(/\\u003c/gi, '<'))
+  const links = (data.files || []).flatMap((g) => g.links)
+  ok(links.length > 0 && (data.files || []).every((g) => g.group && g.links.length), `${kit}: the page lists files, and no group is empty (${links.length} links)`)
+  ok(links.every((l) => l.href in files), `${kit}: every link on the page is a file in the zip`)
+  const missing = links.filter((l) => !(l.href in files)).map((l) => l.href)
+  ok(!missing.length, `${kit}: no link points outside the zip ${missing.join(', ')}`)
+  const has = (re) => links.some((l) => re.test(l.href))
+  ok(has(/^logos\/svg\//) && has(/^logos\/png\//) && has(/^logos\/pdf\//) && has(/^figma\//) && has(/^adobe\/.+\.ase$/) && has(/^fonts\/desktop\/.+\.ttf$/) && has(/^fonts\/(?:FONTS|OFL)\.txt$/) && has(/^code\/tokens\.json$/), `${kit}: the list holds logos, figma, adobe, desktop fonts, licences and code`)
+  const hasPdf = Object.keys(files).some((n) => /^book\/.+\.pdf$/.test(n))
+  ok(has(/^book\//) === hasPdf, `${kit}: the book PDF is listed exactly when the zip holds one (${hasPdf})`)
+  ok(hasPdf || !/brand book|book PDF|book\//i.test(files['README.txt'].toString('utf8')), `${kit}: the README claims no PDF the zip lacks`)
+  // The Fonts block lists every web font file of every family, each labelled "<Family> <Weight> WOFF2", no two alike.
+  const fams = [data.font, data.font?.text].filter(Boolean)
+  const fontLabels = fams.flatMap((o) => (o.files || []).map((f) => ({ src: f.src, label: `${f.label.startsWith(o.family) ? f.label : `${o.family} ${f.label}`} WOFF2` })))
+  ok(fams.every((o) => (o.files || []).length > 0 && o.files.every((f) => f.src in files && /^fonts\/[^/]+\.woff2$/.test(f.src))), `${kit}: every family (${fams.map((o) => o.family).join(', ')}) has its web fonts listed, each a woff2 in the zip`)
+  const zipWoff = Object.keys(files).filter((n) => /^fonts\/[^/]+\.woff2$/.test(n))
+  ok(zipWoff.every((n) => fontLabels.some((l) => l.src === n)), `${kit}: every web font in fonts/ is listed on the page`)
+  ok(new Set(fontLabels.map((l) => l.label)).size === fontLabels.length && fontLabels.every((l) => fams.some((o) => l.label.startsWith(o.family))), `${kit}: font labels carry the family and none repeat (${fontLabels.map((l) => l.label).join('; ')})`)
+  const src = readFileSync(new URL(`../api/_lib/exportThemes/fonts/v2/sites/${TEMPLATES[kit]}`, import.meta.url), 'utf8')
+  ok(/files: A\(b\.files\)[^;]*HREF\(/.test(src) && src.includes('const HREF = v =>'), `${kit}: the template keeps the list and checks each href against the kit's own folders`)
+  ok(/download aria-label=/.test(src) && /fileGroups\(\)/.test(src.slice(src.indexOf("Downloads</h2>"))), `${kit}: the Downloads pane renders the list as download links`)
+  ok(/const fontFiles = \[F, F\.text\]/.test(src) && !/\bshort\(/.test(src) && /fontFiles\.map\(/.test(src), `${kit}: the template builds its Fonts block from every family's files`)
+}
+
 // ---- run -----------------------------------------------------------------------------------------------------------------------
 for (const kit of KITS) {
   console.log(`\n${kit}`)
@@ -164,6 +231,10 @@ for (const kit of KITS) {
   checkAdobe(files, 'plain-co', tok, kit)
   ok(JSON.parse(files['code/tokens.json'].toString()).colour.light.surface, `${kit}: code/tokens.json keeps the old shape`)
   ok(/HOW-TO|import/i.test(files['figma/HOW-TO-figma.txt'].toString()), `${kit}: HOW-TO-figma.txt is present`)
+  checkLogos(files, kit)
+  checkBook(files, kit)
+  checkPage(files, kit)
+  checkLicences(files, kit)
 }
 
 console.log('\nthe site shell list (Free and Pro)')
@@ -179,6 +250,18 @@ for (const edition of ['free', 'pro']) {
     rel['adobe/plain-co-palette.ase'] = f['assets/colour/plain-co-palette.ase']; rel['adobe/plain-co-palette.aco'] = f['assets/colour/plain-co-palette.aco']
     checkAdobe(rel, 'plain-co', checkDtcg(rel), 'shell pro')
   }
+}
+
+console.log('\nthe book manifest and the shell list follow the PDF')
+{
+  const th = await v2Theme('45-uil4b', brand, DESIGN)
+  const names = (m) => m.groups.map((g) => g.dir)
+  const without = exportManifest(th), withPdf = exportManifest({ ...th, bookPdf: true })
+  ok(['logos', 'fonts', 'figma', 'adobe', 'code'].every((d) => names(without).includes(d)), 'manifest lists logos, fonts, figma, adobe and code')
+  ok(!names(without).includes('book') && names(withPdf).includes('book'), 'manifest lists the book folder only when the PDF flag is set')
+  ok(without.groups.find((g) => g.dir === 'fonts').files.some((x) => /desktop/.test(x.name)) && without.groups.find((g) => g.dir === 'fonts').files.some((x) => x.name === 'FONTS.txt'), 'manifest lists desktop fonts and the licence map')
+  const print = (o) => buildDownloads(th, o).groups.some((g) => g.rows.some((r) => r.print))
+  ok(print({ edition: 'pro' }) && !print({ edition: 'pro', bookPdf: true }), 'the shell keeps its print row only when there is no PDF')
 }
 
 console.log('\nthe kits\' own font folders')

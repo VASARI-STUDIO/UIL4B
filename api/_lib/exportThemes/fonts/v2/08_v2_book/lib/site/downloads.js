@@ -47,34 +47,63 @@ function displayFont(theme) {
     if (!f || theme.type.wordmarkStyle) return null;
     const dir = fileURLToPath(theme.dir), ot = createRequire(UIL4B)('opentype.js');
     for (const ext of ['.ttf', '.otf', '.woff']) {
-      try { const b = readFileSync(dir + f.file.replace(/\.[^.]+$/, ext)); return ot.parse(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength)); } catch { /* next */ }
+      try { const b = sfntOf(readFileSync(dir + f.file.replace(/\.[^.]+$/, ext))); if (b) { const font = ot.parse(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength)); if (!/NaN/.test(setText(font, theme.brand.name + 'Aa', 0, 0, 50).d)) return font; } } catch { /* next */ }
     }
   } catch { /* no outlines: text fallback */ }
   return null;
 }
 
 const n2 = (v) => Math.round(v * 100) / 100;
+// The text as one path, glyph by glyph. opentype.js's own getPath writes NaN into some glyphs' curves (and kerning can come back
+// empty), which breaks the file in an app; here the outline is scaled by hand and a kerning value that is not a number counts as none.
+export function setText(font, text, x, y, size, ls = 0) {
+  const k = size / font.unitsPerEm, ds = [];
+  let at = x, prev = null;
+  for (const g of font.stringToGlyphs(text)) {
+    if (prev) { const kv = font.getKerningValue(prev, g); if (Number.isFinite(kv)) at += kv * k; }
+    const d = g.path.commands.map((c) => { const X = (v) => n2(at + v * k), Y = (v) => n2(y - v * k); return c.type === 'Z' ? 'Z' : c.type === 'Q' ? `Q${X(c.x1)} ${Y(c.y1)} ${X(c.x)} ${Y(c.y)}` : c.type === 'C' ? `C${X(c.x1)} ${Y(c.y1)} ${X(c.x2)} ${Y(c.y2)} ${X(c.x)} ${Y(c.y)}` : `${c.type}${X(c.x)} ${Y(c.y)}`; }).join('');
+    if (d) ds.push(d);
+    at += (g.advanceWidth || 0) * k + ls; prev = g;
+  }
+  return { d: ds.join(''), w: at - x };
+}
 function wordmark(theme, font, text, size, x, boxH, fg) {
   const ls = theme.type.track(size);
   if (!font) return { w: Math.round(text.length * size * 0.56), svg: `<text x="${x}" y="${n2(boxH / 2 + size * 0.35)}" font-family="${theme.fonts.display.replace(/"/g, "'")}" font-size="${size}" font-weight="${theme.type.displayWeight}" letter-spacing="${n2(ls * size)}" fill="${fg}">${esc(text)}</text>` };
   const upm = font.unitsPerEm, A = (font.ascender / upm) * size, D = (-font.descender / upm) * size;
   const base = (boxH - size) / 2 + (size - (A + D)) / 2 + A;
-  const w = font.getAdvanceWidth(text, size, { letterSpacing: ls });
-  const d = font.getPath(text, x, base, size, { letterSpacing: ls }).toPathData(2);
+  const { d, w } = setText(font, text, x, base, size, ls);
   return { w, svg: `<path d="${d}" fill="${fg}"/>` };
 }
+
+// The monogram draws its letter as <text>; set it as a path in the display face so the file opens without the font. Any <text> left (a
+// supplied logo with live text, or no outlines for the face) stays, and the caller treats that logo as not outlined.
+const unesc = (t) => t.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&amp;/g, '&');
+export function outlineText(svg, font) {
+  if (!font) return svg;
+  return svg.replace(/<text\b([^>]*)>([^<]*)<\/text>/g, (all, attrs, body) => {
+    const a = (k) => new RegExp('\\b' + k + '="([^"]*)"').exec(attrs)?.[1];
+    const size = parseFloat(a('font-size')), x = parseFloat(a('x') ?? '0'), y = parseFloat(a('y') ?? '0'), text = unesc(body);
+    if (!(size > 0) || !Number.isFinite(x) || !Number.isFinite(y) || a('transform') || a('dy') || a('dx') || /italic|oblique/.test(a('font-style') || '')) return all;
+    const ls = parseFloat(a('letter-spacing') || '0') || 0, w = setText(font, text, 0, 0, size, ls).w, anchor = a('text-anchor');
+    const x0 = anchor === 'middle' ? x - w / 2 : anchor === 'end' ? x - w : x;
+    const d = setText(font, text, x0, y, size, ls).d;
+    return `<path d="${d}" fill="${a('fill') || '#000000'}"/>`;
+  });
+}
+export const hasLiveText = (svg) => /<text\b/i.test(svg);
 
 function logoSvg(theme, font, kind, fg, ac, label) {
   const name = theme.brand.name, H = 64, head = '<?xml version="1.0" encoding="UTF-8"?>\n';
   const sym = theme.hooks.mark(H, fg, ac, 'dl').replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ');
-  if (kind === 'symbol') return head + sym.replace('<svg ', `<svg role="img" aria-label="${esc(label)}" `) + '\n';
+  if (kind === 'symbol') return head + outlineText(sym.replace('<svg ', `<svg role="img" aria-label="${esc(label)}" `), font) + '\n';
   const gap = Math.round(H * 0.28), size = kind === 'wordmark' ? Math.round(H * 0.78) : Math.round(H * 0.62), x0 = kind === 'wordmark' ? 0 : H + gap;
   const wm = (() => { try { return wordmark(theme, font, name, size, x0, H, fg); } catch { return wordmark(theme, null, name, size, x0, H, fg); } })(), W = Math.ceil(x0 + wm.w);
-  const inner = (kind === 'lockup' ? sym.replace('<svg ', '<svg x="0" y="0" ').replace(' xmlns="http://www.w3.org/2000/svg"', '') : '') + wm.svg;
+  const inner = (kind === 'lockup' ? outlineText(sym, font).replace('<svg ', '<svg x="0" y="0" ').replace(' xmlns="http://www.w3.org/2000/svg"', '') : '') + wm.svg;
   return head + `<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${esc(label)}" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${inner}</svg>\n`;
 }
 
-function logoFiles(theme) {
+export function logoFiles(theme) {
   const vg = theme.versionGrounds, font = displayFont(theme), s = slug(theme.brand.name), out = [], files = {};
   for (const kind of ['symbol', 'wordmark', 'lockup']) {
     const seen = new Map();
@@ -99,17 +128,19 @@ const kebab = (k) => k.replace(/[A-Z]/g, (m) => '-' + m.toLowerCase());
 const tokensJson = (theme) => appFiles({ theme })['code/tokens.json'];
 const tailwindCss = (theme) => `/* ${theme.brand.name} for Tailwind CSS v4: light values in @theme, dark values on [data-theme="dark"]. */\n@theme {\n${Object.entries(theme.roles.light).map(([k, v]) => `  --color-${kebab(k)}: ${v};`).join('\n')}\n  --font-display: ${theme.fonts.display};\n  --font-sans: ${theme.fonts.body};\n  --font-mono: ${theme.fonts.mono};\n${Object.entries(theme.radius).map(([k, v]) => `  --radius-${kebab(k)}: ${v}px;`).join('\n')}\n}\n[data-theme="dark"] {\n${Object.entries(theme.roles.dark).map(([k, v]) => `  --color-${kebab(k)}: ${v};`).join('\n')}\n}\n`;
 
-export function buildDownloads(theme, { edition = 'pro' } = {}) {
+export function buildDownloads(theme, { edition = 'pro', bookPdf = false } = {}) {
   const pro = edition === 'pro', s = slug(theme.brand.name), files = {}, B = theme.brand.name;
   const groups = [], row = (g, r) => g.rows.push(r);
   const add = (path, data) => { files[path] = data; return path; };
   const fileRow = (g, name, use, format, path) => row(g, { name, use, format, path, size: byteLen(files[path]) });
   const missing = (g, name, use, format) => row(g, { name, use, format, missing: true });
 
-  // The book: the browser prints it (SPEC 9.1 default)
-  const book = { name: 'The guidelines', rows: [] };
-  row(book, { name: 'Print the guidelines', use: 'Every page, 16:9, from your browser\'s print dialog', format: 'PDF', print: true });
-  groups.push(book);
+  // The book: the browser prints it (SPEC 9.1 default). Where the export holds the book as a PDF file (bookPdf), the print row is left out.
+  if (!bookPdf) {
+    const book = { name: 'The guidelines', rows: [] };
+    row(book, { name: 'Print the guidelines', use: 'Every page, 16:9, from your browser\'s print dialog', format: 'PDF', print: true });
+    groups.push(book);
+  }
 
   // Logo
   const lg = logoFiles(theme), logo = { name: 'Logo', rows: [] };
