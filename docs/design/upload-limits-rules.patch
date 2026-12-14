@@ -29,7 +29,7 @@ index 8c95cf9c..95be557d 100644
  //
  // Everything else is denied by default.
  service firebase.storage {
-@@ -26,15 +31,36 @@ service firebase.storage {
+@@ -26,18 +31,36 @@ service firebase.storage {
              || request.auth.token.moderator == true);
      }
  
@@ -61,7 +61,10 @@ index 8c95cf9c..95be557d 100644
 -        && request.resource.size < 25 * 1024 * 1024
 -        // An upload with no content type is refused: matches() on null is an
 -        // error, and an error denies.
--        && request.resource.contentType.matches('(image|video)/.*');
+-        // SVG is left out on purpose: opened directly from its storage URL it
+-        // can run script. The client already sends only png, jpeg, webp, gif,
+-        // mp4 or webm.
+-        && request.resource.contentType.matches('(image/(png|jpeg|jpg|webp|gif|avif|bmp)|video/.*)');
 +        && resource == null
 +        && request.auth.token.email_verified == true
 +        && request.resource.size <= 10 * 1024 * 1024
