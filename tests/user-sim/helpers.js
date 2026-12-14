@@ -1476,9 +1476,6 @@ export async function chooseIconPack(page, pack) {
   if (await chip.isVisible()) {
     await chip.click()
     await option.click()
-    // SRC BUG (IconFacetBar.jsx, the Pack chip's PackList onPick): the chip's list stays open after a pick,
-    // so the next click on the chip would close it. Shut it here so a second pick starts from a closed list.
-    if (await page.getByRole('listbox', { name: 'Icon pack' }).isVisible()) await page.keyboard.press('Escape')
     return
   }
   const more = bar.getByRole('button', { name: /^More\b/ })
