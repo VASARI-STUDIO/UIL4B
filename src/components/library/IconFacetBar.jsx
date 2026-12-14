@@ -1,9 +1,10 @@
-import { useCallback, useId, useState } from 'react'
+import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import LibrarySearch from './LibrarySearch'
 import ToolIcon from '../tool/ToolIcon'
 import usePopover from '../../hooks/usePopover'
 import useModalDialog from '../../hooks/useModalDialog'
+import useToolbarPeek from './useToolbarPeek'
 
 // The Icon Library's bubble toolbar: ONE rounded row that never wraps.
 //
@@ -172,11 +173,12 @@ function MoreChip({ badge, pack, corners, match }) {
 }
 
 /** Filters (phone): the whole facet set as pills in a bottom sheet. */
-function FiltersSheetButton({ badge, sheet }) {
+function FiltersSheetButton({ badge, sheet, onOpenChange }) {
   const [open, setOpen] = useState(false)
   const [view, setView] = useState('root')
   const close = useCallback(() => { setOpen(false); setView('root') }, [])
   const ref = useModalDialog(close, { enabled: open })
+  useEffect(() => { onOpenChange?.(open) }, [open, onOpenChange])
   const id = useId()
   const pills = (label, options, value, onPick) => (
     <>
@@ -249,8 +251,20 @@ export default function IconFacetBar({ mode, search, style, type, pack, corners,
   const phone = mode === 'phone'
   const sortIcon = <ToolIcon name="arrows-down-up" size={16} className="ibub-sort-icon" />
   const sortSet = sort.value !== 'recommended'
+  // Phones: the bar leaves as the page scrolls down and comes back on the way up (useToolbarPeek, global.css data-peek).
+  const barRef = useRef(null)
+  const [sheetOpen, setSheetOpen] = useState(false)
+  const { peek, slot } = useToolbarPeek(barRef, { frozen: sheetOpen })
   return (
-    <div className="ibub" data-mode={mode}>
+    <>
+    {peek && slot && <div className="lbry-toolbar-spacer" style={{ height: slot.height, margin: `${slot.marginTop}px 0 ${slot.marginBottom}px` }} aria-hidden="true" />}
+    <div
+      ref={barRef}
+      className="ibub"
+      data-mode={mode}
+      data-peek={peek && slot ? peek : undefined}
+      style={peek && slot ? { '--peek-left': `${slot.left}px`, '--peek-w': `${slot.width}px` } : undefined}
+    >
       <LibrarySearch
         value={search.value}
         onChange={search.onChange}
@@ -311,10 +325,12 @@ export default function IconFacetBar({ mode, search, style, type, pack, corners,
       {phone && (
         <FiltersSheetButton
           badge={badge}
+          onOpenChange={setSheetOpen}
           sheet={{ style, type, pack, corners, sort, match, editable, onClearAll, showLabel }}
         />
       )}
       {mine}
     </div>
+    </>
   )
 }

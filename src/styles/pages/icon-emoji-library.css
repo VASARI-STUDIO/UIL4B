@@ -624,3 +624,19 @@ html[data-reduced-motion="true"] .ibub-sw::after{transition:none}
 .iel-page .ibub-status:has(~ .ig-try){position:absolute;width:1px;height:1px;min-height:0;margin:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .iel-page .ibub-status ~ .ig-try{margin-top:var(--s-2)}
 @media(max-width:767px){.iel-page .ibub-status ~ .ig-try{margin-top:var(--s-4)}}
+
+/* ── Phone: scroll-up reveal (useToolbarPeek) ────────────────────────────────
+   Same contract as .lbry-toolbar[data-peek] in global.css: fixed under the nav at the width and left edge it
+   had in the page; the hook renders a spacer of its height so the page under it never moves. */
+@media(max-width:640px){
+  .ibub[data-peek]{position:fixed;top:var(--nav-clear);left:var(--peek-left);width:var(--peek-w);margin:0;z-index:45;background:var(--bg-1);animation:lbry-peek-in .22s cubic-bezier(.2,.8,.2,1)}
+  .ibub[data-peek="out"]{transform:translateY(calc(-100% - var(--nav-clear)));transition:transform .2s cubic-bezier(.4,0,1,1);animation:none}
+}
+html[data-reduced-motion="true"] .ibub[data-peek]{animation:none;transition:none}
+@media(prefers-reduced-motion:reduce){html:not([data-reduced-motion="false"]) .ibub[data-peek]{animation:none;transition:none}}
+
+/* ── One band height on both tabs ────────────────────────────────────────────
+   /create/icons and /create/emoji mount the same page and toggle `hidden`, so a bar-height difference is a
+   page jump. The emoji toolbar is 12px padding around a 46px row; the bubble bar takes the same height. */
+.iel-page{--lib-bar-h:70px}
+@media(min-width:641px){.ibub{height:var(--lib-bar-h)}}
