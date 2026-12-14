@@ -10,7 +10,7 @@
 // not set :active from a synthetic touch, so that journey holds the mouse instead.
 // Each journey has a MUTATION line, the product change it was run against.
 import { test, expect } from './base.js'
-import { go, watch } from './helpers.js'
+import { go, watch, restingScrollY } from './helpers.js'
 import { LEARN_ARTICLES, TOPICS } from '../../src/data/learnIndex.js'
 
 const IOS_UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1'
@@ -52,7 +52,10 @@ test.describe('Discover on a phone', () => {
       const item = items.nth(i)
       const link = item.getByRole('link')
       const href = await link.getAttribute('href')
+      // Back restores the old scroll position for a while, so let that finish before moving the page.
+      await restingScrollY(page, 'Discover before the probe')
       await item.evaluate((el) => el.scrollIntoView({ block: 'center' }))
+      await restingScrollY(page, 'Discover after centring the pick')
       // The middle and the four corners (8px in) of the whole item hit this item's link.
       // MUTATION: delete `.srf-door-t::after` in surface.css and only the link's own text answers.
       const misses = await item.evaluate((el) => {
@@ -92,7 +95,10 @@ test.describe('Discover on a phone', () => {
       await expect(page).toHaveURL((u) => u.pathname === '/discover')
     }
     const community = page.locator('.srf-also a', { hasText: 'Community' })
+    // The last Back is still restoring its scroll position for a while; centre the link only after that.
+    await restingScrollY(page, 'Discover after the last Back')
     await community.evaluate((el) => el.scrollIntoView({ block: 'center' }))
+    await restingScrollY(page, 'Discover after centring Community')
     const box = await community.boundingBox()
     // MUTATION: remove `.srf .srf-also a { padding-block: 13px; margin-block: -13px }` in the 767px block (19px tall) and this fails.
     expect(box.height).toBeGreaterThanOrEqual(44)
@@ -124,7 +130,10 @@ test.describe('Discover on a phone', () => {
       const href = await title.getAttribute('href')
       const article = LEARN_ARTICLES.find((a) => `/learn/${a.slug}` === href)
       const tool = item.getByRole('link', { name: `Open in ${article.toolLabel}` })
+      // Back restores the old scroll position for a while, so let that finish before moving the page.
+      await restingScrollY(page, 'Discover before the probe')
       await item.evaluate((el) => el.scrollIntoView({ block: 'center' }))
+      await restingScrollY(page, 'Discover after centring the pick')
       // MUTATION: drop the phone padding on `.lidx-title` / `.lidx-ty .srf-td-l` and both fall to about 24px.
       expect((await title.boundingBox()).height, 'title link').toBeGreaterThanOrEqual(44)
       expect((await tool.boundingBox()).height, 'tool link').toBeGreaterThanOrEqual(44)
@@ -133,7 +142,10 @@ test.describe('Discover on a phone', () => {
       await expect(page).toHaveURL((u) => u.pathname === article.toolTo)
       await page.goBack()
       await expect(page).toHaveURL((u) => u.pathname === '/learn')
+      // Back restores the old scroll position for a while, so let that finish before moving the page.
+      await restingScrollY(page, 'Discover before the probe')
       await item.evaluate((el) => el.scrollIntoView({ block: 'center' }))
+      await restingScrollY(page, 'Discover after centring the pick')
       const hb = await title.boundingBox()
       await page.touchscreen.tap(hb.x + 10, hb.y + hb.height / 2)
       await expect(page).toHaveURL((u) => u.pathname === href)

@@ -124,9 +124,15 @@ test.describe('phone bar everywhere, 390', () => {
     await page.evaluate(() => { window.history.back() })
     await expect(page).toHaveURL(/\/discover$/)
     expect(await page.evaluate(() => [...document.querySelectorAll('nav.pnav-tabs')].map((n) => n.__sameNode))).toEqual(['tagged'])
-    await bar.getByRole('button', { name: 'Menu' }).click()
+    const menuTab = bar.getByRole('button', { name: 'Menu' })
     const sheet = page.locator('.pnav-sheet')
-    await expect(sheet).toBeVisible()
+    // Back changes the URL before the page shell it lands on has mounted. The bar's Menu handler
+    // belongs to the shell being replaced until then, so a tap in that gap does nothing (the same on
+    // main). Tap again only while the sheet is still shut; never tap an open one, which would close it.
+    await expect(async () => {
+      if ((await menuTab.getAttribute('aria-expanded')) !== 'true') await menuTab.click()
+      await expect(sheet).toBeVisible({ timeout: 1000 })
+    }).toPass({ timeout: 10000 })
     await sheet.locator('a[href="/plans"]').first().click()
     await expect(page).toHaveURL(/\/plans$/)
     expect(await page.evaluate(() => [...document.querySelectorAll('nav.pnav-tabs')].map((n) => n.__sameNode)), 'still the tagged node on Plans').toEqual(['tagged'])

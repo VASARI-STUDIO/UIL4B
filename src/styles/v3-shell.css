@@ -178,95 +178,18 @@ html[data-reduced-motion="true"] .pnav-upgrade::before{transition:none}
 .pnav-menu{top:calc(var(--chrome-h) + 8px);left:24px;right:auto;width:min(1120px,calc(100vw - 48px));border:0;border-radius:16px;background:var(--v3-raised);-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:0 0 0 1px var(--v3-hair),var(--v3-mgsh);isolation:isolate;transform-origin:0 0;transition:none;animation:v3-mg-in 180ms var(--v3-ease) both}
 @keyframes v3-mg-in{from{opacity:0;transform:scale(.98)}to{opacity:1;transform:none}}
 @keyframes v3-mg-fade{from{opacity:0}to{opacity:1}}
-@media(min-width:980px){.pnav-menu-body{padding:32px 40px}}
-/* One frame for all three menus: the same width, and on desktop the same height, so switching menus never jumps. */
-@media(min-width:980px){.pnav-menu-cols{min-height:396px;flex-wrap:nowrap}}
-/* 980-1199: the frame is at its narrowest (976px or less), so the brand kit and Discover panes wrap to more lines; every menu takes the taller height. */
-@media(min-width:980px) and (max-width:1199px){.pnav-menu-cols{min-height:420px}}
-@media(min-width:980px){.pnav-grid{gap:16px 40px}}
-.pnav-menu[data-menu="create"] .pnav-grid[data-cols]{grid-template-columns:minmax(176px,1fr) minmax(176px,1fr) minmax(240px,1.3fr)}
-.pnav-menu[data-menu="discover"] .pnav-grid{flex:0 0 auto}
-.pnav-menu[data-menu="discover"] .pnav-grid[data-cols]{grid-template-columns:240px}
-.pnav-menu[data-menu="learn"] .pnav-grid[data-cols]{grid-template-columns:minmax(380px,1.8fr) minmax(180px,1fr)}
-@media(min-width:980px){.pnav-col + .pnav-col{margin-top:32px}.pnav-col-label{padding-bottom:12px}.pnav-toollist{gap:6px}.pnav-tool{min-height:40px;padding:10px 14px;gap:12px}.pnav-reco-link{padding:10px 14px}}
-.pnav-tool{position:relative;gap:10px;min-height:36px;padding:8px 10px;border-radius:8px;color:var(--v3-ink);font-size:14px;line-height:20px;transition:background-color 100ms linear}
-.pnav-tool-ico{width:20px;height:20px;color:var(--v3-t56);transition:color 100ms linear}
-.pnav-tool-ico svg{width:18px;height:18px}
-.pnav-tool[data-hue] .pnav-tool-ico{color:var(--v3-t56)}
-.pnav-tool:focus-visible{background:var(--v3-rowh);color:var(--v3-ink)}
-.pnav-tool:focus-visible .pnav-tool-ico,.pnav-tool:not([data-hue]):focus-visible .pnav-tool-ico{color:var(--v3-ink)}
-@media(hover:hover){
-  .pnav-tool:hover{background:var(--v3-rowh);color:var(--v3-ink)}
-  .pnav-tool:hover .pnav-tool-ico,.pnav-tool:not([data-hue]):hover .pnav-tool-ico,.pnav-tool[data-hue]:hover .pnav-tool-ico{color:var(--v3-ink)}
-}
-.pnav-tool:focus-visible{outline:2px solid var(--v3-ink);outline-offset:-2px}
-.pnav-tool:active{background:var(--v3-rowp);transition:none}
-.pnav-tool[aria-current="page"]{background:color-mix(in oklch,var(--v3-ink) 16%,transparent);color:var(--v3-ink)}
-@media(hover:hover){.pnav-tool[aria-current="page"]:hover{background:color-mix(in oklch,var(--v3-ink) 20%,transparent)}}
-.pnav-tool[aria-current="page"]:focus-visible{background:color-mix(in oklch,var(--v3-ink) 16%,transparent)}
-.pnav-tool[aria-current="page"] .pnav-tool-ico{color:var(--v3-ink)}
-.pnav-tool[aria-current="page"] .pnav-tool-label{font-weight:500}
-@media(forced-colors:active){.pnav-tool[aria-current="page"]{outline:2px solid Highlight;outline-offset:-2px}}
-.pnav-tool[data-soon] .pnav-tool-label{color:var(--v3-t56)}
-.pnav-tool .soon-badge,.pnav-tool .beta-badge{height:20px;display:inline-flex;align-items:center;padding:0 8px;border-radius:999px;background:transparent;box-shadow:inset 0 0 0 1px var(--v3-hair);color:var(--v3-sec);font-size:12px;font-weight:400}
-.pnav-menu[data-menu="learn"] .pnav-tool-label{line-height:20px}
-.pnav-menu[data-menu="learn"] .pnav-tool-nm{line-height:20px}
 
-/* The right-hand pane. */
-/* Discover has the fewest rows, so its list is one column and its pane takes the spare width: from 980px the counts sit on the left and the pick on the right. */
-.pnav-menu[data-menu="discover"] .pnav-editorial{flex:1 1 0}
-.pnav-menu[data-menu="discover"] .pnav-editorial-blurb{max-width:52ch}
-@media(min-width:768px){
-  .pnav-menu[data-menu="discover"] .pnav-dside{width:100%;display:grid;grid-template-columns:minmax(0,1fr);gap:24px;align-items:start}
-  .pnav-menu[data-menu="discover"] .pnav-dside .pnav-reco{margin-top:0;padding-top:20px;border-top:1px solid var(--v3-hair)}
-}
-@media(min-width:980px){
-  .pnav-menu[data-menu="discover"] .pnav-dside{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0}
-  .pnav-menu[data-menu="discover"] .pnav-dside .pnav-dcounts{grid-template-columns:minmax(0,1fr);gap:16px;padding-right:24px}
-  .pnav-menu[data-menu="discover"] .pnav-dside .pnav-dcount-strip{max-width:160px}
-  .pnav-menu[data-menu="discover"] .pnav-dside .pnav-reco{padding:0 0 0 24px;border-top:0;border-left:1px solid var(--v3-hair)}
-}
-.pnav-editorial .pnav-prev,.pnav-editorial .pnav-dside{margin-top:20px}
-@media(hover:hover){.pnav-editorial-cta:hover{background:var(--v3-rowh);color:var(--v3-ink)}}
-.pnav-reco{margin-top:20px;padding-top:0;border-top:0}
-.pnav-reco-eyebrow{margin:0 0 4px 10px;font-size:12px;line-height:16px;color:var(--v3-t56)}
-.pnav-reco-link{min-height:36px;margin-inline:0;padding:8px 10px;border-radius:8px;color:var(--v3-ink);transition:background-color 100ms linear}
-.pnav-reco-link:focus-visible{background:var(--v3-rowh);color:var(--v3-ink)}
-@media(hover:hover){.pnav-reco-link:hover{background:var(--v3-rowh);color:var(--v3-ink)}}
-.pnav-reco-link:focus-visible{outline:2px solid var(--v3-ink);outline-offset:-2px}
-.pnav-reco-prev{width:20px;height:20px;border:0;border-radius:4px}
-.pnav-reco-prev--glyph{color:var(--v3-t56)}
-.pnav-reco-name{font-size:14px;font-weight:400}
-.pnav-reco-arrow{color:var(--v3-t56)}
 
-/* The foot. */
-/* The foot lines up with the body's own 40px side padding. */
-@media(min-width:980px){.pnav-menu-foot{padding:12px 40px}}
-/* On desktop the foot holds a two-line readout in every menu, so it takes that height even when the line is one; the
-   readout sheds its own reserved box and centres, so a one-line note sits level with the link. */
-@media(min-width:980px){.pnav-menu-foot{min-height:61px}.pnav-menu[data-menu] .pnav-menu-readout{min-height:0;align-self:center;-webkit-line-clamp:2;line-clamp:2}.pnav-menu{transform-origin:50% 0}}
 /* From 980px the frame is centred (PillNav places it, and pulls it left until it starts under the first trigger) and takes 90% of the viewport: never narrower than 976px (the 24px gutters at 1024), never wider than 1680px. */
 @media(min-width:980px){.pnav-menu{width:min(1680px,max(90vw,min(976px,calc(100vw - 48px))))}}
 /* An invisible strip over the gap between the bar and the panel, so a pointer travelling from a trigger down to the panel never leaves the menu's hover area. PillNav gives it the panel's left and width. */
 .pnav-bridge{position:fixed;top:calc(var(--chrome-h) - 2px);height:12px;z-index:119}
 @media(max-width:767px){.pnav-bridge{display:none}}
-@media(hover:hover){.pnav-menu-foot-link:hover{color:var(--v3-ink);text-decoration:underline;text-underline-offset:4px}}
 
-/* 980-1240: the columns keep their minimums and the pane takes what is left. Below 980px the pane drops under the columns. */
-@media(max-width:1240px){
-  .pnav-grid{flex:0 1 auto}
-  .pnav-editorial{display:flex;flex:1 1 240px;grid-template-columns:none;margin-left:20px;padding:0 0 0 20px;border-left:1px solid var(--v3-hair);border-top:0}
-}
 @media(max-width:979px){
   .pnav-menu{left:max(10px,env(safe-area-inset-left,0px))}
-  .pnav-menu[data-menu="create"] .pnav-colstack{padding-inline:0}
-  .pnav-menu[data-menu="create"] .pnav-tool{gap:10px;padding-inline:10px}
-  .pnav-editorial{flex:1 1 100%;margin:20px 0 0;padding:20px 0 0;border-left:0;border-top:1px solid var(--v3-hair)}
 }
 
-/* From 980px the pane sits further from the columns and takes more of the wider frame. */
-@media(min-width:980px){.pnav-editorial{margin-left:40px;padding-left:40px}.pnav-editorial-blurb{margin-top:12px}}
-@media(min-width:1241px){.pnav-editorial{flex-basis:400px}}
 /* On a tablet the create menu spans the screen less a 10px margin each side. */
 @media(min-width:768px) and (max-width:979px){.pnav-menu{width:calc(100vw - 20px)}}
 
@@ -300,8 +223,6 @@ html[data-reduced-motion="true"] .pnav-upgrade::before{transition:none}
 .pnav-sheet-row:focus-visible,.pnav-sheet-login:focus-visible{outline:2px solid var(--v3-ink);outline-offset:-2px}
 .pnav-upgrade--block{min-height:44px}
 .pnav-sheet-login{border:0;border-radius:999px;box-shadow:inset 0 0 0 1px var(--v3-cta-edge);color:var(--v3-ink)}
-.pnav-reco-link:active{background:var(--v3-rowp)}
-.pnav-sheet .pnav-reco-link{min-height:44px}
 @media(max-width:767px){
   /* The bar is --tabbar-h (64px) plus the safe area, and its cells fill the 64px: the 1px hairline is an inset shadow on the top edge (it takes no height) and the cells carry no padding above or below. */
   .pnav-tabs{box-sizing:border-box;height:calc(var(--tabbar-h) + env(safe-area-inset-bottom,0px));padding:0 max(12px,env(safe-area-inset-right,0px)) env(safe-area-inset-bottom,0px) max(12px,env(safe-area-inset-left,0px));background:var(--bg-0);border-top:0;box-shadow:inset 0 1px 0 var(--border)}
