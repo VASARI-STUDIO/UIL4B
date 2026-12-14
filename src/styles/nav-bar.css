@@ -31,7 +31,8 @@
 .pnav-dest--dash .pnav-dest-link{flex-direction:row;gap:var(--s-2,8px)}
 .pnav-dest-link--more{gap:14px}
 .pnav-dest-link--more .pnav-chev{width:12px;height:12px}
-.pnav-dest-link,.pnav-dest-arrow,.pnav-find,.pnav-loginpill{transition:background-color var(--dur-1) var(--ease-entrance),color var(--dur-1) var(--ease-entrance)}
+.pnav-dest-arrow,.pnav-find,.pnav-loginpill{transition:background-color var(--dur-1) var(--ease-entrance),color var(--dur-1) var(--ease-entrance)}
+.pnav-dest-link{transition:none}
 
 /* Hover uses --hvr; pressed --bg-3; open --bg-1 with an inset hairline. */
 @media(hover:hover) and (pointer:fine){
