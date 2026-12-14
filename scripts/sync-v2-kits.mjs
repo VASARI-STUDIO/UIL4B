@@ -11,7 +11,7 @@ import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statS
 import { dirname, join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-export const V2_THEME_FOLDERS = ['38_foundry', '39_dispatch', '40_doorlist', '41_harvest', '42_fieldwork', '43_daybook', '45_uil4b']
+export const V2_THEME_FOLDERS = ['38_foundry', '39_dispatch', '41_harvest', '42_fieldwork', '43_daybook', '45_uil4b']
 const SITE = '08_v2_book/lib/site/'
 const IMAGES = '05_board/16_kit_images_2026_12_01'
 const OUT = join(dirname(fileURLToPath(import.meta.url)), '..', 'api', '_lib', 'exportThemes', 'fonts', 'v2')
@@ -39,10 +39,6 @@ const PATCHES = [
   ['08_v2_book/lib/site/downloads.js', 'fill="${fg}">${text}</text>` };', 'fill="${fg}">${esc(text)}</text>` };'],
   ['08_v2_book/lib/site/downloads.js', "sym.replace('<svg ', `<svg role=\"img\" aria-label=\"${label}\" `)", "sym.replace('<svg ', `<svg role=\"img\" aria-label=\"${esc(label)}\" `)"],
   ['08_v2_book/lib/site/downloads.js', '`<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${label}" width=', '`<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${esc(label)}" width='],
-  ['03_themes/40_doorlist/index.js', 'base: 345, size: 272, line: 272, c: C.stock, html: `<span data-bleed>${nm.slice(0, k)}</span>`', 'base: 345, size: 272, line: 272, c: C.stock, html: `<span data-bleed>${esc(nm.slice(0, k))}</span>`'],
-  ['03_themes/40_doorlist/index.js', 'base: 556, size: 272, line: 272, c: C.stock, html: `<span data-bleed>${nm.slice(k)}</span>`', 'base: 556, size: 272, line: 272, c: C.stock, html: `<span data-bleed>${esc(nm.slice(k))}</span>`'],
-  ['03_themes/40_doorlist/index.js', 'base: 440, size: 208, line: 208, c: C.stock, html: `<span data-bleed>${nm.slice(0, k)}</span>`', 'base: 440, size: 208, line: 208, c: C.stock, html: `<span data-bleed>${esc(nm.slice(0, k))}</span>`'],
-  ['03_themes/40_doorlist/index.js', 'base: 648, size: 208, line: 208, c: C.stock, html: `<span data-bleed>${nm.slice(k)}</span>`', 'base: 648, size: 208, line: 208, c: C.stock, html: `<span data-bleed>${esc(nm.slice(k))}</span>`'],
   ['03_themes/42_fieldwork/pages.js', 'html: `${theme.brand.name}<br>Visual guidelines`', 'html: `${esc(theme.brand.name)}<br>Visual guidelines`'],
   // Dispatch's proportion page sets two shares big by colour name; a project's colours have their own names, so it sets the two largest
   ['03_themes/39_dispatch/restyle2.js', 'const c = cs.find((q) => q.name === n), y = 264 + i * 160;',
