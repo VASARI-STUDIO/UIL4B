@@ -111,7 +111,7 @@ function FacetChip({ label, name = label, valueLabel, clearLabel, onClear, icon,
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-controls={open ? id : undefined}
-        aria-label={set ? `${name}: ${valueLabel}` : `${name}`}
+        aria-label={set ? (valueLabel.startsWith(`${name}: `) ? valueLabel : `${name}: ${valueLabel}`) : `${name}`}
         onClick={() => setOpen((o) => !o)}
       >
         {icon}

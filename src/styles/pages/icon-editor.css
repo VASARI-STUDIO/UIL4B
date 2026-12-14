@@ -176,7 +176,7 @@
 .ied-secs{--ied-sg:24px;display:flex;flex-direction:column}
 /* settings are separated by space alone, no rules; the jump row and the contrast note sit outside that rhythm */
 .ied-secs>:not(.ied-jump):not(.ied-ctrow)+:not(.ied-jump):not(.ied-ctrow){margin-top:var(--ied-sg)}
-.ied-secs>:first-child{padding-top:8px}
+.ied-secs{padding-top:8px}
 .ied-lblrow{display:flex;align-items:baseline;justify-content:space-between;height:20px;margin-bottom:8px}
 .ied-chips{display:flex;gap:2px;padding:3px;border-radius:var(--radius-control);background:var(--ied-tonal);height:50px}
 .ied-chip,.ied .ied-chip.cpk-trigger{position:relative;flex:1 1 0;display:flex;align-items:center;justify-content:center;gap:6px;width:auto;height:44px;min-width:0;padding:0 6px;border:0;border-radius:var(--radius-control);background:transparent;box-shadow:none;font-size:13px;line-height:20px;font-weight:500;text-align:left;color:var(--ied-ink)}
@@ -477,7 +477,7 @@ html[data-reduced-motion="true"] .ied-stage-host svg{transition:none}
    Rotate row clears the foot at the top of the scroll. */
 @media (min-width:768px){
   .ied-secs{--ied-sg:12px}
-  .ied-secs>:first-child{padding-top:4px}
+  .ied-secs{padding-top:4px}
   .ied-lblrow{margin-bottom:4px}
   .ied-seg + .ied-note,.ied-chips + .ied-note{margin-top:4px}
   .ied-colnote{min-height:20px}

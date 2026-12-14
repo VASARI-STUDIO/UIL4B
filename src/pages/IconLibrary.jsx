@@ -361,13 +361,15 @@ const WEIGHT_RULES = {
   },
 }
 const WEIGHT_PACK_NAMES = { ph: 'Phosphor', heroicons: 'Heroicons', tabler: 'Tabler', iconoir: 'Iconoir', fluent: 'Fluent UI', bi: 'Bootstrap Icons', pixelarticons: 'Pixelarticons', iconamoon: 'IconaMoon', stash: 'Stash Icons', glyphs: 'Glyphs', 'lets-icons': 'Lets Icons', mynaui: 'Myna UI Icons' }
+// A group draws Regular artwork, except Editable: it is a filter over line packs, so the style chosen in All still applies.
+const drawnWeight = (groupKey, weight) => (groupKey && groupKey !== 'editable' ? 'regular' : weight)
 const weightPacks = (weight) => Object.keys(WEIGHT_RULES[weight] || {})
 // Collections use the pack's Regular artwork; other scopes honour the weight.
 // `tier` also drops the icons a pack keeps for Pro (Carbon's logo-*), so a name the
 // viewer may not have never becomes a cell, a glyph request or a search hit.
 const keepWeight = (pack, names, weight, groupKey = null, tier) => {
   const open = visibleIconNames(pack, names, tier)
-  if (groupKey || weight === 'regular') return open.filter(name => matchesRegular(pack, name))
+  if (drawnWeight(groupKey, weight) === 'regular') return open.filter(name => matchesRegular(pack, name))
   const rule = WEIGHT_RULES[weight]?.[pack]
   return rule ? open.filter(rule) : []
 }
@@ -4650,7 +4652,7 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
     setLoading(true); setLoadError(false); setSoftNotice(null); setAnimatedNotice(null); glyphFails.current = 0
     // The pack's head may stand in for a failed request only when it holds what is
     // being asked for: it is Regular-weight names, so not for another weight.
-    const allowSample = weightRef.current === 'regular' || !!groupKey
+    const allowSample = weightRef.current === 'regular' || drawnWeight(groupKey, weightRef.current) === 'regular'
     getCollectionNames(packFilter, { ...retryOptions(manualRetry), allowSample })
       .then(({ names: raw, sample }) => {
         if (rid !== reqId.current) return
@@ -4704,7 +4706,7 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
     let firstError = null
     Promise.all(packs.map(p =>
       getCollectionNames(p, retryOptions(manualRetry))
-        .then(({ names }) => ({ names: keepWeight(p, names, 'regular', null, tier).sort().slice(0, PER_PACK_CAP), pack: p, ok: !getCollectionNames.failed(p) }))
+        .then(({ names }) => ({ names: keepWeight(p, names, weightRef.current, groupKey, tier).sort().slice(0, PER_PACK_CAP), pack: p, ok: !getCollectionNames.failed(p) }))
         .catch((error) => { firstError = firstError || error; return { names: [], pack: p, ok: false } })
     ))
       .then(results => {
@@ -4772,7 +4774,7 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
      browse (Carbon's logo-*) that the grid dropped. */
   const probeLockedMatches = useCallback((q, packFilter, groupKey, mainIds, rid) => {
     if (tier === 'paid' || packFilter || cdnOk.current === false) return
-    const weight = groupKey ? 'regular' : weightRef.current
+    const weight = drawnWeight(groupKey, weightRef.current)
     const key = searchTeaseKey({ tier, group: groupKey, weight, query: q })
     // The summary carries the query it answers, so the band never names a newer one.
     const land = (summary) => setSearchTease(summary && { ...summary, query: q })
@@ -4855,7 +4857,7 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
       // The names are hyphenated, so "up arrow" has to match arrow-up: every word, in any order.
       const words = tokenise(q)
       // Inside a category the artwork is Regular, as in every group scope.
-      const searchWeight = groupKey ? 'regular' : weightRef.current
+      const searchWeight = drawnWeight(groupKey, weightRef.current)
       Promise.all(animatedPacks.map(p => getCollectionNames(p).then(({ names }) => ({ pack: p, names }))))
         .then((results) => {
           if (rid !== reqId.current) return
@@ -4957,7 +4959,7 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
           // An unscoped Pro search can name an animated set. Its glyphs only load
           // through the server's Pro check, so a direct hit is left out of this list.
           .filter(ic => !isAnimatedPack(ic.pack))
-        const searchWeight = groupKey ? 'regular' : weightRef.current
+        const searchWeight = drawnWeight(groupKey, weightRef.current)
         const eligible = matches.filter(ic => matchesSearchWeight(ic.pack, ic.name, searchWeight, matchesWeight))
         const glyphs = collapseGlyphs(eligible.map(ic => ic.id), searchWeight, matches.map(ic => ic.id))
         const collapsed = glyphs.map(ic => ic.id)
@@ -6021,7 +6023,7 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
   const packTotal = useMemo(() => {
     if (!pack || icons.length !== PER_PACK_CAP) return 0
     const names = COLLECTION_CACHE.get(pack)?.names
-    return names ? keepWeight(pack, names, group ? 'regular' : weight, group, tier).length : 0
+    return names ? keepWeight(pack, names, weight, group, tier).length : 0
   }, [pack, group, weight, tier, icons.length])
   const shownCount = !capped && !isMyIcons && !gated && icons.length > 0
     ? (packTotal > icons.length
