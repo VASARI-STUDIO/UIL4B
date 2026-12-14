@@ -372,33 +372,18 @@ function AppHeader() {
       panel.style.transformOrigin = '50% 0'
       placeBridge(panel)
     }
-    // The bridge covers the strip between the bar and the panel, over the panel's own span.
+    // The bridge covers the strip between the bar and the panel (y 54 to 72 at 64px bar), across the
+    // panel's width, so the pointer can cross the gap. The panel's box comes from its offsets, not
+    // getBoundingClientRect, so the entrance animation does not skew it.
     const placeBridge = (panel) => {
       const bridge = bridgeRef.current
       if (!bridge) return
-      // Wide screens centre the panel away from its trigger. One element covers the strip under the bar
-      // (from the trigger's or the panel's left to the right-most of the two) and, when the trigger sits
-      // left of the panel, a wedge from the trigger down to the panel's left edge, so a diagonal path
-      // from the trigger to a row never crosses page content. clip-path trims the box to that union, so
-      // the page beside it stays clickable. The panel's box comes from its offsets, not
-      // getBoundingClientRect, so the entrance animation does not skew it.
-      const pl = panel.offsetLeft
-      const pt = panel.offsetTop
-      const pb = pt + panel.offsetHeight
-      const t = triggerRefs.current[open]?.getBoundingClientRect()
-      const left = t ? Math.min(t.left, pl) : pl
-      const right = t ? Math.max(t.right, pl + panel.offsetWidth) : pl + panel.offsetWidth
-      const top = t ? Math.min(t.bottom, pt - 12) : pt - 12
-      const strip = Math.max(12, pt + 2 - top)
-      const wedge = !!t && t.left < pl
-      const width = right - left
-      const height = wedge ? pb - top : strip
-      const xp = pl + 2 - left
-      bridge.style.left = `${left}px`
-      bridge.style.width = `${width}px`
-      bridge.style.top = `${top}px`
-      bridge.style.height = `${height}px`
-      bridge.style.clipPath = wedge ? `polygon(0px 0px, ${width}px 0px, ${width}px ${strip}px, ${xp}px ${strip}px, ${xp}px ${height}px)` : ''
+      const strip = 18
+      bridge.style.left = `${panel.offsetLeft}px`
+      bridge.style.width = `${panel.offsetWidth}px`
+      bridge.style.top = `${panel.offsetTop - strip}px`
+      bridge.style.height = `${strip}px`
+      bridge.style.clipPath = ''
     }
     place()
     window.addEventListener('resize', place)
