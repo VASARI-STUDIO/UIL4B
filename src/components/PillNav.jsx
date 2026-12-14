@@ -22,12 +22,14 @@ import { INTENT_MS, finePointer } from './nav/menuMoments'
 import MegaMenu, { MenuFoot, MenuPhoneRows } from './nav/MenuIndex'
 import ThemeChoice from './ThemeChoice'
 import PhoneTabBar from './nav/PhoneTabBar'
+import FoldersGlyph from './nav/FoldersGlyph'
 import { useShortcutHint } from '../hooks/useShortcutHint'
 import { jumpToSection } from './spectrum/usePageAnchors'
 import { AccountSwitcher, OfflineNote, SignOutRows } from './nav/AccountSwitcher'
 import useOfflineGate from './nav/useOfflineGate'
 import { menuSheetCount } from './nav/menuModel'
 import '../styles/menu-stage.css'
+import '../styles/nav-bar.css'
 import '../styles/deferred/menu-moments.css'
 // `lazy` in this file is lazyRoute, not React's: if the file for an overlay
 // failed to download, it waits for the recovery reload instead of crashing.
@@ -366,7 +368,7 @@ function AppHeader() {
       const panel = menuRef.current
       if (!panel) return
       const vw = window.innerWidth
-      panel.style.left = `${Math.max(16, (vw - panel.offsetWidth) / 2)}px`
+      panel.style.left = `${Math.max(vw >= 1100 ? 32 : 24, (vw - 1680) / 2)}px`
       panel.style.transformOrigin = '50% 0'
       placeBridge(panel)
     }
@@ -602,7 +604,7 @@ function AppHeader() {
   const hoverLeave = () => {
     clearIntent()
     clearClose()
-    if (openedBy.current !== 'click') closeTimer.current = setTimeout(() => requestOpen(null), 160)
+    if (openedBy.current !== 'click') closeTimer.current = setTimeout(() => requestOpen(null), 80)
   }
   const toggle = (id) => {
     clearIntent()
@@ -810,7 +812,7 @@ function AppHeader() {
               return (
                 <div
                   key={section.id}
-                  className={here ? 'pnav-dest is-active' : 'pnav-dest'}
+                  className={'pnav-dest pnav-dest--menu' + (here ? ' is-active' : '') + (open === section.id ? ' is-open' : '')}
                   onMouseEnter={() => hoverOpen(section.id)}
                 >
                   <Link
@@ -820,7 +822,7 @@ function AppHeader() {
                     aria-current={here ? owner.current : undefined}
                     onClick={closeAll}
                   >
-                    {dest.label}
+                    <span className="pnav-label" data-copy={dest.label}><span>{dest.label}</span></span>
                   </Link>
                   <button
                     type="button"
@@ -844,7 +846,7 @@ function AppHeader() {
             {roomy ? (
               <div className={owner?.id === 'plans' ? 'pnav-dest is-active' : 'pnav-dest'}>
                 <Link className="pnav-dest-link" to="/plans" data-label="Plans" aria-current={owner?.id === 'plans' ? owner.current : undefined} onClick={closeAll}>
-                  Plans
+                  <span className="pnav-label" data-copy="Plans"><span>Plans</span></span>
                 </Link>
               </div>
             ) : (
@@ -859,7 +861,7 @@ function AppHeader() {
                   aria-label={foldedHere ? `More, current section ${foldedHere.label}` : 'More'}
                   onClick={() => toggleMenu('more')}
                 >
-                  More
+                  <span className="pnav-label" data-copy="More"><span>More</span></span>
                   <Chevron />
                 </button>
                 {menu === 'more' && (
@@ -939,7 +941,8 @@ function AppHeader() {
                 aria-current={owner?.id === 'dashboard' ? owner.current : undefined}
                 onClick={closeAll}
               >
-                {DASHBOARD_DESTINATION.label}
+                <FoldersGlyph size={16} />
+                <span className="pnav-label" data-copy={DASHBOARD_DESTINATION.label}><span>{DASHBOARD_DESTINATION.label}</span></span>
               </Link>
             </div>
 
