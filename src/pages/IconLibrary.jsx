@@ -54,7 +54,7 @@ import {
 } from '../utils/iconStroke'
 import { MITER_LIMIT, applyBake, measureBake, namesAStroke, viewBoxText } from '../utils/iconBake'
 import {
-  CUSTOM_SIZE_MAX, CUSTOM_SIZE_MIN, DEFAULT_EXPORT_SIZE, ICON_SIZE_PRESETS, INSPECT_PX, INSPECT_PX_SHEET,
+  CUSTOM_SIZE_MAX, CUSTOM_SIZE_MIN, DEFAULT_EXPORT_SIZE, ICON_SIZE_PRESETS, 
   freeSettings, isPresetSize, isProSetting, parseCustomSize,
 } from '../utils/iconSize'
 import {
@@ -1825,7 +1825,9 @@ function IconCustomizer({ icon, addMode, isPro, planKnown, saveLimit = Infinity,
   const onSheet = useMediaQuery('(max-width: 767px)')
   // The shortest, narrowest phone: Download is one button that opens the formats menu.
   const footFolded = useMediaQuery('(max-width: 340px) and (max-height: 599px)')
-  const inspectPx = onSheet ? INSPECT_PX_SHEET : INSPECT_PX
+  // The glyph is drawn at 240px in the wide dialog, 128px in the stacked one and 112px on the sheet.
+  const wideDialog = useMediaQuery('(min-width: 900px)')
+  const inspectPx = onSheet ? 112 : wideDialog ? 240 : 128
   const [customOpen, setCustomOpen] = useState(() => !isPresetSize(size))
   const [lastCustom, setLastCustom] = useState(() => (isPresetSize(size) ? null : size))
   const [sizeText, setSizeText] = useState(() => String(size))
@@ -2479,6 +2481,7 @@ function IconCustomizer({ icon, addMode, isPro, planKnown, saveLimit = Infinity,
     trackIconCopy(activeIcon?.pack || null, activeIcon?.name || 'icon')
     setCopied('svg')
     setTimeout(() => setCopied(''), 2000)
+    if (activeIcon) window.dispatchEvent(new CustomEvent('uil4b:icon-copied', { detail: iconCellKey(activeIcon) }))
     addRecentIcon(recentPayload(activeIcon), 'copy')
   }
 
@@ -2869,7 +2872,7 @@ function IconCustomizer({ icon, addMode, isPro, planKnown, saveLimit = Infinity,
       className="ied-bgb"
       data-g={g.id}
       onClick={() => chooseGround(g.id)}
-    >{g.label}</button>
+    ><span className="ied-vh">{g.label}</span></button>
   )
   // The Custom size field: it sits in the size row, after the Custom chip.
   const exportFormat = effectiveFormat(dlFormat, size)
@@ -2933,7 +2936,7 @@ function IconCustomizer({ icon, addMode, isPro, planKnown, saveLimit = Infinity,
   const [jumpCur, setJumpCur] = useState('')
   const jumpHoldRef = useRef('')
   const jumps = [
-    ...(colourRow !== 'none' ? [{ id: 'colour', label: 'Colour', value: '', section: 'ied-sec-colour', focus: '.ied-chip, .ied-chips button', aria: 'Go to Colour' }] : []),
+    ...(colourRow !== 'none' ? [{ id: 'colour', label: 'Colour', value: colourRow === 'original' ? 'Original' : choice === 'text' ? 'Default' : choice === 'custom' ? 'Custom' : choiceName, section: 'ied-sec-colour', focus: '.ied-chip, .ied-chips button', aria: 'Go to Colour' }] : []),
     ...(isStroke ? [
       { id: 'stroke', label: 'Weight', value: `${stroke}px`, section: 'ied-sec-stroke', focus: '.ied-seg button[tabindex="0"]', aria: `Go to Weight, ${stroke} pixels` },
       { id: 'line', label: 'Line style', value: lineStyle?.name || 'Custom', section: 'ied-sec-line', focus: '.ied-tile[tabindex="0"], .ied-seg button', aria: `Go to Line style, ${lineStyle?.name || 'custom'}` },
@@ -2986,11 +2989,9 @@ function IconCustomizer({ icon, addMode, isPro, planKnown, saveLimit = Infinity,
             {/* The stage card: the ground fills it, the ground chips sit top left, the file the
                 Download button hands over bottom left, the icon in the middle. */}
             <div className="ied-card" data-g={ground}>
-            {!onSheet && (
-              <div className="ied-grounds" ref={groundGroupRef} role="radiogroup" aria-label="Background" onKeyDown={steerRadios}>
-                {GROUND_OPTS.map(g => groundChip(g))}
-              </div>
-            )}
+            <div className="ied-grounds" ref={groundGroupRef} role="radiogroup" aria-label="Background" onKeyDown={steerRadios}>
+              {GROUND_OPTS.map(g => groundChip(g))}
+            </div>
             <span className="ied-fchip" title={fileName}>
               <span className="ied-nm"><span className="st">{fileName.slice(0, fileName.lastIndexOf('.'))}</span><span className="ex">{fileName.slice(fileName.lastIndexOf('.'))}</span></span>
             </span>
@@ -3048,6 +3049,7 @@ function IconCustomizer({ icon, addMode, isPro, planKnown, saveLimit = Infinity,
             {/* The export size: chips for the presets and Custom (a Pro control for Free), and the
                 px field once Custom holds a size. */}
             <div className="ied-sizes" ref={railRef}>
+              <span className="ied-sizes-lb" aria-hidden="true">Export size, drawn at real pixels</span>
               <div className="ied-sizes-rail" role="radiogroup" aria-label="Export size" onKeyDown={steerRadios}>
                 {railSizes.map(n => {
                   const on = !customShown && size === n
@@ -3062,7 +3064,10 @@ function IconCustomizer({ icon, addMode, isPro, planKnown, saveLimit = Infinity,
                       className="ied-cell-s"
                       data-s={n}
                       onClick={() => pickPreset(n)}
-                    >{n}</button>
+                    >
+                      <SizeArt markup={railArt[n]} style={{ '--art': `${n}px` }} />
+                      <span className="ied-sz-n">{n}{on && <svg className="ied-sz-tick" aria-hidden="true" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>}</span>
+                    </button>
                   )
                 })}
                 <button
@@ -3075,8 +3080,11 @@ function IconCustomizer({ icon, addMode, isPro, planKnown, saveLimit = Infinity,
                   data-opens-popup={customPrompts ? '' : undefined}
                   onClick={pickCustom}
                 >
-                  Custom
-                  {customTagged && <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M7 11V8a5 5 0 0 1 10 0v3 M5 11h14v9H5z" /></svg>}
+                  <span className="ied-size-art ied-sz-word">Custom</span>
+                  <span className="ied-sz-n">
+                    {customTagged && <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M7 11V8a5 5 0 0 1 10 0v3 M5 11h14v9H5z" /></svg>}
+                    {customTagged ? 'Pro' : customShown ? <svg className="ied-sz-tick" aria-hidden="true" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg> : null}
+                  </span>
                 </button>
               </div>
               {customShown && customRowEl}
@@ -3088,7 +3096,7 @@ function IconCustomizer({ icon, addMode, isPro, planKnown, saveLimit = Infinity,
         {onSheet && activeIcon && (
           <div className="ied-jump" role="group" aria-label="Jump to a setting" inert={lockBase || undefined}>
             {jumps.map(j => (
-              <button key={j.id} type="button" className="ied-jb" aria-label={j.aria} aria-current={(jumpCur || jumps[0]?.id) === j.id ? 'true' : undefined} onClick={() => jumpTo(j.section, j.focus, j.id)}>{j.label}</button>
+              <button key={j.id} type="button" className="ied-jb" aria-label={j.aria} aria-current={(jumpCur || jumps[0]?.id) === j.id ? 'true' : undefined} onClick={() => jumpTo(j.section, j.focus, j.id)}>{j.label}{j.value ? <small>{j.value}</small> : null}</button>
             ))}
           </div>
         )}
@@ -3152,15 +3160,6 @@ function IconCustomizer({ icon, addMode, isPro, planKnown, saveLimit = Infinity,
                   ink={ownColours ? undefined : themeInk}
                   onPick={onPick}
                 />
-              )}
-              {/* Phones: the ground switch leaves the small stage card and lives here. */}
-              {onSheet && (
-                <div className="ied-gsec">
-                  <span className="ied-lbl" id="ied-gsec-label">Preview ground</span>
-                  <div className="ied-grounds" role="radiogroup" aria-labelledby="ied-gsec-label" onKeyDown={steerRadios}>
-                    {GROUND_OPTS.map(g => groundChip(g))}
-                  </div>
-                </div>
               )}
               {colourRow !== 'none' && (<div className="ied-colsec" id="ied-sec-colour">
                 <div className="ied-lblrow">
