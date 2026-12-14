@@ -443,8 +443,9 @@
   /* The panel spans both rows; its extra height goes to the second, so the strip
      sits right under the preview and does not move as the fix list grows. */
   .cc .tl-grid { grid-template-rows: auto; }
-  /* The frame gives up height on a short screen, so the first screen holds the whole tool. */
-  .cc .cc-frame { --cc-frame-h: clamp(380px, calc(100dvh - 410px), 520px); }
+  /* The frame gives up height on a shorter screen, but never below what the Interface
+     preview needs (about 458px), so it never scrolls inside itself; a short window scrolls the page. */
+  .cc .cc-frame { --cc-frame-h: clamp(464px, calc(100dvh - 410px), 520px); }
 }
 
 /* ── Touch: every control reaches 44px ──────────────────────────────────── */
