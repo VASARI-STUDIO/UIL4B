@@ -20,7 +20,7 @@
 // Each of these was also run against the build from before the change: every test below that names a
 // toggle, a gate or a pinned control failed there.
 import { test, expect } from './base.js'
-import { chooseMenuOption, go, signIn, watch, chooseIconPack } from './helpers.js'
+import { chooseMenuOption, go, signIn, watch, chooseIconPack, openPackList } from './helpers.js'
 import { iconCell } from './icon-grid-rows.js'
 import { ICONIFY_HOSTS, ICONIFY_STUB_HEADER, isLiveIconify } from './iconify-stub.js'
 
@@ -93,10 +93,10 @@ test.describe('the My icons toggle', () => {
   test('My icons is not an entry in the pack menu', async ({ page }) => {
     watch(page, SIGNED_OUT)
     await open(page, 1440)
-    await page.getByRole('button', { name: 'Icon pack' }).click()
-    const options = page.locator('.menu-select-list[role="listbox"] [role="option"]')
+    const list = await openPackList(page)
+    const options = list.getByRole('option')
     await expect(options.first()).toBeVisible()
-    expect(await options.evaluateAll((rows) => rows.map((r) => r.dataset.value)), 'the pack menu still offers My icons').not.toContain('custom')
+    expect(await options.allInnerTexts(), 'the pack menu still offers My icons').not.toContainEqual(expect.stringMatching(/^My icons/i))
     await page.keyboard.press('Escape')
   })
 })
@@ -205,28 +205,7 @@ test.describe('the page has one call to action before the footer, centred on the
       await page.setViewportSize({ width, height: 900 })
       await signIn(page, { plan: 'free' })
       await go(page, '/create/icons')
-      const filters = page.getByRole('button', { name: /^Filters\b/ })
-      const sheet = page.getByRole('dialog', { name: 'Filters' })
-      // The pack menu is on the row until the toolbar folds it into the Filters sheet (a phone).
-      // Wait for the toolbar to settle (the pack menu on the row, or Filters once it folds) before choosing a path.
-      const packOnRow = page.getByRole('button', { name: 'Icon pack' })
-      const where = async () => (await packOnRow.isVisible()) ? 'row' : (await filters.isVisible()) ? 'panel' : 'none'
-      let last = 'none'
-      await expect.poll(async () => { const prev = last; last = await where(); await page.waitForTimeout(150); return last !== 'none' && last === prev && last === await where() }, { message: 'the toolbar has settled' }).toBe(true)
-      const inPanel = last === 'panel'
-      const panel = sheet.or(page.getByRole('group', { name: 'Filters', exact: true }))
-      if (inPanel) {
-        await filters.click()
-        await expect(panel).toBeVisible()
-      }
-      await chooseMenuOption(page, (inPanel ? panel : page).getByRole('button', { name: 'Icon pack' }), 'lucide')
-      if (await sheet.isVisible()) {
-        await sheet.getByRole('button', { name: 'Done', exact: true }).click()
-        await expect(sheet).toBeHidden()
-      } else if (inPanel) {
-        await filters.click()
-        await expect(panel).toBeHidden()
-      }
+      await chooseIconPack(page, 'lucide')
       await expect(page.locator(iconCell(NAME(0)))).toBeVisible({ timeout: 20_000 })
       await expect(page.locator('.geg[data-gate="free"]')).toHaveCount(1)
       await expect(page.locator('.geg[data-gate="free"] .geg-h')).toHaveText('Brand marks, flags and emoji files are on Pro.')
@@ -267,11 +246,11 @@ test.describe('the toolbar stays on one row with My icons at its right end', () 
       await open(page, width)
       await expect(mineButton(page)).toBeVisible()
       const m = await page.evaluate(() => {
-        const row = document.querySelector('.ibub .lbry-toolbar-row')
+        const row = document.querySelector('.ibub')
         const rr = row.getBoundingClientRect()
         const mine = row.querySelector('button.ig-mine').getBoundingClientRect()
         const search = row.querySelector('.lbry-search').getBoundingClientRect()
-        const action = row.querySelector('.lbry-toolbar-action')?.getBoundingClientRect() || null
+        const action = row.querySelector('.ibub-chip')?.getBoundingClientRect() || null
         const lone = [...row.querySelectorAll('button, input, a[href]')].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 })
         const mids = lone.map((e) => { const r = e.getBoundingClientRect(); return (r.top + r.bottom) / 2 })
         return {

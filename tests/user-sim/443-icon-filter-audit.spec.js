@@ -27,7 +27,7 @@
 //   - doSearch in IconLibrary.jsx: drop the `.filter(ic => matchesWeight(...))` line of the global search
 //     -> the search tests fail.
 import { test, expect } from './base.js'
-import { chooseMenuOption, go, signIn, watch } from './helpers.js'
+import { chooseMenuOption, go, signIn, watch , chooseIconPack, chooseIconFacet } from './helpers.js'
 import { ICONIFY_HOSTS, ICONIFY_STUB_HEADER, SNAPSHOT_PATH_RE, isLiveIconify } from './iconify-stub.js'
 
 const LIVE = 'UIL4B_LIVE_ICONIFY is set: the live catalogue is not the fixture, so nothing here is measurable'
@@ -93,7 +93,7 @@ const WEIGHT = {
 }
 const passes = (pack, name, weight) => (weight === 'regular' ? (REGULAR[pack]?.(name) ?? true) : !!WEIGHT[weight]?.[pack]?.(name))
 const weightsOf = (pack) => ['bold', 'fill', 'duo'].filter((w) => WEIGHT[w][pack])
-const WEIGHT_BUTTON = { regular: /^Regular/, bold: /^Bold/, fill: /^Fill/, duo: /^Duo/ }
+const WEIGHT_BUTTON = { regular: /^Any style/, bold: /^Bold/, fill: /^Filled/, duo: /^Duotone/ }
 const expectedNames = (pack, weight) => namesOf(pack).filter((n) => passes(pack, n, weight))
 
 const GROUP = {
@@ -222,10 +222,16 @@ async function withControls(page, act) {
   await act()
   if (inSheet) { await sheet(page).getByRole('button', { name: 'Done', exact: true }).click(); await expect(sheet(page)).toBeHidden() }
 }
-const pickPack = (page, pack) => withControls(page, () => chooseMenuOption(page, page.getByRole('button', { name: 'Icon pack' }), pack))
+const pickPack = (page, pack) => chooseIconPack(page, pack)
 // The weight and category controls stay on the page at 390px; only the pack menu moves into the Filters sheet.
-const pickWeight = (page, weight) => page.getByRole('group', { name: 'Icon weight' }).getByRole('button', { name: WEIGHT_BUTTON[weight] }).click()
-const pickCategory = (page, name) => page.getByRole('group', { name: 'Icon category' }).getByRole('button', { name: new RegExp(`^${name}`) }).click()
+const pickWeight = (page, weight) => chooseIconFacet(page, 'Style', WEIGHT_BUTTON[weight])
+// Editable is the switch in the Style chip's footer (wide toolbar); the other types are in the Type chip.
+const pickCategory = async (page, name) => {
+  if (name !== 'Editable') return chooseIconFacet(page, 'Type', name)
+  await page.locator('.ibub').getByRole('button', { name: /^Style\b/ }).click()
+  await page.getByRole('switch', { name: 'Editable only' }).click()
+  await page.keyboard.press('Escape')
+}
 const search = (page, text) => page.getByRole('searchbox', { name: /search icons/i }).fill(text)
 
 /** The pack's own list has been drawn: the announced count is what the hand-written rules say it should be. */

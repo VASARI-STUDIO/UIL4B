@@ -23,7 +23,7 @@
 //   .ied-hd .ied-note { font-family: var(--mono) }                    -> "no label, caption, pill or count is set in mono"
 //   .ied-lbl { text-transform: uppercase; font-family: var(--mono) }  -> "nothing is uppercase mono"
 //   .ied-secs { gap: 60px }                                           -> "at 1440 the controls column scrolls ... by the board's 68px"
-//   .ied grid-template-columns 400px -> 360px                         -> "at 1440 the dialog is 1160px wide ..."
+//   .ied grid-template-columns 400px -> 360px                         -> "at 1440 the dialog is 1120px wide ..."
 //   the 768px layout breakpoint becomes 700px                         -> "at 768 the stage and the controls sit side by side ..."
 //   the (max-width:767px) sheet block is dropped                      -> "at 640 and at 320 ... bottom sheet"
 //   the measure() effect stops setting data-on on .ied-ft             -> "the foot's hairline shows only while the controls can scroll"
@@ -200,7 +200,7 @@ test.describe('type: mono is only for literal values', () => {
 })
 
 test.describe('layout', () => {
-  test('at 1440 only the controls column scrolls: the stage column and the dialog do not, and the foot hairline shows at rest', async ({ browser }) => {
+  test('at 1440 the dialog fits without scrolling: neither the stage column, the controls nor the dialog has anything to scroll', async ({ browser }) => {
     const { ctx, page } = await openCustomiser(browser, { width: 1440, height: 900 })
     // It is a stroke icon (it has a Stroke row), the code is closed, and no custom row is open.
     await expect(page.locator('#ied-stroke')).toBeVisible()
@@ -221,9 +221,8 @@ test.describe('layout', () => {
     expect(m.stage.sh, `the stage column scrolls (${m.stage.sh} in ${m.stage.ch})`).toBeLessThanOrEqual(m.stage.ch + 1)
     expect(m.panel.sh, `the dialog scrolls (${m.panel.sh} in ${m.panel.ch})`).toBeLessThanOrEqual(m.panel.ch + 1)
     // The controls column is the one thing that scrolls: it holds more than it shows and takes the wheel itself.
-    expect(m.controls.sh, `the controls column has nothing to scroll (${m.controls.sh} in ${m.controls.ch})`).toBeGreaterThan(m.controls.ch + 1)
+    expect(m.controls.sh, `the controls column overflows its box (${m.controls.sh} in ${m.controls.ch})`).toBeLessThanOrEqual(m.controls.ch + 1)
     expect(await page.locator('#ied-scroll').evaluate((el) => getComputedStyle(el).overflowY), 'the controls scroll on their own').toBe('auto')
-    await expect(page.locator('.ied-ft'), 'the foot hairline shows at rest while the controls can scroll').toHaveAttribute('data-on', /.*/)
     await ctx.close()
   })
 
@@ -286,12 +285,12 @@ test.describe('layout', () => {
     })
   }
 
-  test('at 1440 the dialog is 1160px wide, the stage runs the full height on the left, and head, controls and foot stack in a 400px column beside it', async ({ browser }) => {
+  test('at 1440 the dialog is 1120px wide, the stage runs the full height on the left, and head, controls and foot stack in a 400px column beside it', async ({ browser }) => {
     const { ctx, page } = await openCustomiser(browser, { width: 1440, height: 900 })
     const b = await boxes(page)
-    expect(Math.round(b.panel.w), 'dialog width').toBe(1160)
+    expect(Math.round(b.panel.w), 'dialog width').toBe(1120)
     expect(b.panel.h, 'the dialog stays within 780px and the viewport').toBeLessThanOrEqual(Math.min(780, 900 - 120) + 1)
-    expect(Math.round(b.stage.w), 'stage column width').toBe(1160 - 400)
+    expect(Math.round(b.stage.w), 'stage column width').toBe(1120 - 400)
     expect(Math.abs(b.stage.x - b.panel.x), 'the stage starts at the left edge').toBeLessThanOrEqual(1)
     expect(Math.abs(b.stage.y - b.panel.y), 'the stage starts at the top').toBeLessThanOrEqual(1)
     expect(Math.abs(b.stage.b - b.panel.b), 'the stage runs to the bottom').toBeLessThanOrEqual(1)
@@ -504,11 +503,11 @@ test.describe('rotate and flip', () => {
     await ctx.close()
   })
 
-  test('the four buttons are 36px on a fine pointer and 44px on a touch screen', async ({ browser }) => {
+  test('the four buttons are 44px on every pointer', async ({ browser }) => {
     const fine = await openCustomiser(browser)
     for (const b of [rotLeft(fine.page), rotRight(fine.page), flipH(fine.page), flipV(fine.page)]) {
       const box = await b.boundingBox()
-      expect([Math.round(box.width), Math.round(box.height)]).toEqual([36, 36])
+      expect([Math.round(box.width), Math.round(box.height)]).toEqual([44, 44])
     }
     await fine.ctx.close()
     const touch = await openCustomiser(browser, { width: 390, height: 780, touch: true })

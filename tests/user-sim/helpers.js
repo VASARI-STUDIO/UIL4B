@@ -1453,25 +1453,20 @@ export async function openAccountMenu(page) {
  * badge, so a spec that needs a particular pack's own tile (data-ic="<pack>|<name>|") scopes first.
  */
 export async function pickIconPack(page, pack) {
-  const filters = page.getByRole('button', { name: /^Filters(?: \d+)?$/ })
-  const sheet = page.getByRole('dialog', { name: 'Filters' })
-  // isVisible() does not wait: let the toolbar mount (Filters on a phone, the pack menu from 641px) before choosing.
-  await filters.or(page.getByRole('button', { name: 'Icon pack' })).first().waitFor({ state: 'visible', timeout: 20000 })
-  const inSheet = await filters.isVisible()
-  if (inSheet) {
-    await filters.click()
-    await expect(sheet).toBeVisible()
-  }
-  await chooseMenuOption(page, page.getByRole('button', { name: 'Icon pack' }), pack)
-  if (inSheet) {
-    await sheet.getByRole('button', { name: 'Done', exact: true }).click()
-    await expect(sheet).toBeHidden()
-  }
+  await chooseIconPack(page, pack)
 }
 
 // The icon library's Pack control: a chip with a listbox on a wide screen, a row under More on a tablet,
 // and a row in the Filters sheet on a phone. `pack` is the pack id; the option is found by its label.
-const ICON_PACK_LABELS = { all: 'All packs', lucide: 'Lucide', tabler: 'Tabler', logos: 'Logos', logodev: 'Logo.dev', 'circle-flags': 'Circle Flags' }
+const ICON_PACK_LABELS = (() => {
+  const src = fs.readFileSync(new URL('../../src/pages/IconLibrary.jsx', import.meta.url), 'utf8')
+  const out = { all: 'All packs' }
+  for (const m of src.matchAll(/packs: \[((?:\['[a-z0-9-]+', '[^']+'\],? ?)+)\]/g)) {
+    for (const p of m[1].matchAll(/\['([a-z0-9-]+)', '([^']+)'\]/g)) out[p[1]] = p[2]
+  }
+  out.logodev = 'Real brand logos'
+  return out
+})()
 export async function chooseIconPack(page, pack) {
   const label = ICON_PACK_LABELS[pack] ?? pack
   const option = page.getByRole('listbox', { name: 'Icon pack' }).getByRole('option', { name: new RegExp(`^${label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'i') }).first()
@@ -1498,4 +1493,59 @@ export async function chooseIconPack(page, pack) {
   await option.click()
   await sheet.getByRole('button', { name: /^(Done|Show)/ }).click()
   await sheet.waitFor({ state: 'hidden' })
+}
+
+/**
+ * Opens the icon library's Pack listbox (the chip, a row under More, or a row in the Filters sheet) and
+ * returns the listbox. The caller closes it. Options carry no data-value: find them by label.
+ */
+export async function openPackList(page) {
+  const bar = page.locator('.ibub')
+  await bar.waitFor({ state: 'visible' })
+  const list = page.getByRole('listbox', { name: 'Icon pack' })
+  const chip = bar.getByRole('button', { name: /^Pack\b/ })
+  if (await chip.isVisible()) {
+    await chip.click()
+  } else {
+    const more = bar.getByRole('button', { name: /^More\b/ })
+    if (await more.isVisible()) {
+      await more.click()
+      await page.getByRole('group', { name: 'More filters' }).locator('button.ibub-nav').filter({ hasText: /^Pack/ }).click()
+    } else {
+      await bar.getByRole('button', { name: /^Filters\b/ }).click()
+      await page.getByRole('dialog', { name: /Filters/ }).locator('button.ibub-nav').filter({ hasText: /^Pack/ }).click()
+    }
+  }
+  await list.waitFor({ state: 'visible' })
+  return list
+}
+
+/**
+ * Chooses an option in one of the icon library's chips (Style, Type, Pack, Corners, Sort): the chip on a wide
+ * screen, a row under More on a tablet, a row in the Filters sheet on a phone. `option` is a RegExp or the start
+ * of the option's label.
+ */
+export async function chooseIconFacet(page, facet, option) {
+  const re = option instanceof RegExp ? option : new RegExp(`^${String(option).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'i')
+  const list = page.getByRole('listbox', { name: facet === 'Pack' ? 'Icon pack' : facet })
+  const bar = page.locator('.ibub')
+  await bar.waitFor({ state: 'visible' })
+  const chip = bar.getByRole('button', { name: new RegExp(`^${facet}\\b`) })
+  if (await chip.isVisible()) {
+    await chip.click()
+    await list.getByRole('option', { name: re }).first().click()
+    return
+  }
+  const more = bar.getByRole('button', { name: /^More\b/ })
+  const via = (await more.isVisible()) ? more : bar.getByRole('button', { name: /^Filters\b/ })
+  await via.click()
+  const host = (await more.isVisible()) ? page.getByRole('group', { name: 'More filters' }) : page.getByRole('dialog', { name: /Filters/ })
+  await host.locator('button.ibub-nav').filter({ hasText: new RegExp(`^${facet}`) }).click()
+  await list.getByRole('option', { name: re }).first().click()
+  if (await host.getByRole('button', { name: /^(Done|Show)/ }).count()) {
+    await host.getByRole('button', { name: /^(Done|Show)/ }).click()
+    await host.waitFor({ state: 'hidden' })
+  } else {
+    await page.keyboard.press('Escape')
+  }
 }

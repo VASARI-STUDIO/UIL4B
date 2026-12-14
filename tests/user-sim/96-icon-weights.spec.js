@@ -9,7 +9,7 @@
 // Served from the Iconify fixture (tests/user-sim/fixtures/iconify), whose
 // Phosphor collection carries a handful of each weight.
 import { test, expect } from './base.js'
-import { chooseMenuOption, go, signIn, watch } from './helpers.js'
+import { chooseMenuOption, go, signIn, watch, chooseIconPack, openPackList } from './helpers.js'
 
 // A REAL cell, not the loading skeleton: while the catalogue is in flight the
 // grid draws `.ic.ig-skel` placeholders that are visible but carry no
@@ -132,9 +132,9 @@ test.describe('the icon weight segment', () => {
     await page.setViewportSize({ width: 1440, height: 900 })
     await go(page, '/create/icons')
     await expect(page.locator(REAL_CELL).first()).toBeVisible({ timeout: 20000 })
-    const packMenu = page.getByRole('button', { name: 'Icon pack' })
+    const packMenu = page.locator('.ibub').getByRole('button', { name: /^Pack\b/ })
     await reveal(page, packMenu)
-    await chooseMenuOption(page, packMenu, 'lucide')
+    await chooseIconPack(page, 'lucide')
     const seg = page.getByRole('group', { name: 'Icon weight' })
     await reveal(page, seg)
     const bold = seg.getByRole('button', { name: /^Bold/ })

@@ -14,7 +14,7 @@
 //   - build localBase for a saved icon from the raw svg again -> test 3.
 //   - count the category or style on a phone in filtersCount (IconLibrary.jsx) -> test 4 (a badge appears).
 import { test, expect } from './base.js'
-import { chooseMenuOption, go, signIn, watch } from './helpers.js'
+import { chooseMenuOption, go, signIn, watch, chooseIconPack, openPackList } from './helpers.js'
 import { ICONIFY_HOSTS, ICONIFY_STUB_HEADER, REFUSED_VALUE, isLiveIconify } from './iconify-stub.js'
 
 const LIVE = 'the live API decides what it serves; this spec pins the refused shape'
@@ -37,11 +37,9 @@ test('the category options are All, Coloured, Animated and Editable, with no Emo
   await expect(tray.getByRole('button', { name: /^Emoji/ })).toHaveCount(0)
   await page.keyboard.press('Escape')
 
-  // The sets are not gone: they are still in the pack menu.
-  await page.getByRole('button', { name: 'Icon pack' }).click()
-  const list = page.locator('.menu-select-list[role="listbox"]')
-  for (const pack of ['twemoji', 'noto', 'openmoji']) {
-    await expect(list.locator(`[role="option"][data-value="${pack}"]`), `${pack} is in the pack menu`).toHaveCount(1)
+  const list = await openPackList(page)
+  for (const [pack, label] of [['twemoji', 'Twemoji'], ['noto', 'Noto'], ['openmoji', 'OpenMoji']]) {
+    await expect(list.getByRole('option', { name: new RegExp('^' + label, 'i') }), `${pack} is in the pack menu`).toHaveCount(1)
   }
 })
 

@@ -20,7 +20,7 @@
 //   - make handleCategory keep a pack the new category cannot hold -> test 2.
 //   - delete the 'tech-brands' group from src/data/iconGroups.js -> test 3.
 import { test, expect } from './base.js'
-import { chooseMenuOption, go, signIn, watch } from './helpers.js'
+import { chooseMenuOption, go, signIn, watch, chooseIconPack, openPackList } from './helpers.js'
 import { withProIcons } from '../../src/data/iconGroups.js'
 import { resolveLibrary } from '../../api/_lib/library/load.js'
 
@@ -113,7 +113,7 @@ test('a pack the new category cannot hold goes back to All packs; one it can hol
   // Tabler is a line pack, so Editable holds it. Under Editable the pack is chosen in the style bar, so the
   // pack menu is not drawn a second time; the pressed Tabler segment is the proof the pack stayed.
   await press(page, 'Editable')
-  await expect(page.getByRole('button', { name: 'Icon pack' }), 'Editable repeats the pack choice in a menu').toHaveCount(0)
+  await expect(page.locator('.ibub').getByRole('button', { name: /^Pack\b/ }), 'Editable repeats the pack choice in a menu').toHaveCount(0)
   await expect(page.getByRole('group', { name: 'Editable icon pack' }).getByRole('button', { name: 'Tabler' }), 'Editable holds Tabler, so the pack stays').toHaveAttribute('aria-pressed', 'true')
   // Coloured has no Tabler: the scope falls back to every coloured pack.
   await press(page, 'Coloured')

@@ -52,7 +52,7 @@ async function serveSample(page) {
 async function choosePack(page, pack) {
   const filters = page.getByRole('button', { name: 'Filters', exact: true })
   const sheet = page.getByRole('dialog', { name: 'Filters' })
-  const packMenu = page.getByRole('button', { name: 'Icon pack' })
+  const packMenu = page.locator('.ibub').getByRole('button', { name: /^Pack\b/ })
   // The toolbar is a lazy chunk: on a loaded machine it mounts hundreds of ms after the page
   // opens, and until then NEITHER control exists. Where the pack control sits (behind Filters,
   // or on the row) can only be read once one of the two is there, so it is read inside the

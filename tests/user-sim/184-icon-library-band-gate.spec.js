@@ -136,14 +136,14 @@ test.describe('no result line, and the count is announced rather than drawn', ()
       await expect(page.locator('.ig .ic').first()).toBeVisible({ timeout: 20_000 })
       const search = await page.locator('.ibub .lbry-search').evaluate((el) => el.getBoundingClientRect().width)
       expect(search, 'the search keeps room for its placeholder').toBeGreaterThanOrEqual(180)
-      await expect(page.locator('.ibub .lbry-toolbar-row button.ig-mine'), 'My icons stays on the toolbar row').toBeVisible()
+      await expect(page.locator('.ibub button.ig-mine'), 'My icons stays on the toolbar row').toBeVisible()
       await expect(page.locator('.ibub .ig-addbtn'), 'Add icon is not on the toolbar').toHaveCount(0)
       const rects = await page.evaluate(() => {
-        const row = document.querySelector('.ibub .lbry-toolbar-row')
+        const row = document.querySelector('.ibub')
         const r = (el) => { const b = el.getBoundingClientRect(); return { l: b.left, t: b.top, r: b.right, b: b.bottom } }
         return {
           row: r(row),
-          parts: Object.fromEntries(['.lbry-search', '.lbry-filterpanel', '.lbry-toolbar-action', 'button.ig-mine'].map((s) => { const el = row.querySelector(s); return [s, el && el.getClientRects().length ? r(el) : null] })),
+          parts: Object.fromEntries(['.lbry-search', '.ibub-chip', 'button.ig-mine'].map((s) => { const el = row.querySelector(s); return [s, el && el.getClientRects().length ? r(el) : null] })),
           overflow: row.scrollWidth - row.clientWidth,
         }
       })

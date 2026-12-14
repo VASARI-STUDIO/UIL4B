@@ -13,7 +13,7 @@
 //    say), and on a coarse pointer every control is at least 44px both ways.
 import { readFileSync } from 'node:fs'
 import { test, expect } from './base.js'
-import { chooseMenuOption, go, signIn, watch, chooseIconPack } from './helpers.js'
+import { chooseMenuOption, go, signIn, watch, chooseIconPack, chooseIconFacet, openPackList } from './helpers.js'
 import { ICON_PACK_CREDITS } from '../../src/data/iconPackCredits.js'
 import { FIXTURE_DIR, ICONIFY_HOSTS, ICONIFY_STUB_HEADER, SNAPSHOT_PATH_RE } from './iconify-stub.js'
 
@@ -799,7 +799,7 @@ test.describe('saved icons', () => {
 
 const measureToolbar = (page) => page.evaluate(() => {
   const tb = document.querySelector('.ibub')
-  const row = tb.querySelector('.lbry-toolbar-row')
+  const row = tb
   const rr = row.getBoundingClientRect()
   const controls = [...tb.querySelectorAll('button, input, select, a[href]')]
     .filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 })
@@ -809,7 +809,7 @@ const measureToolbar = (page) => page.evaluate(() => {
       return { name: e.getAttribute('aria-label') || e.textContent.trim() || e.className, quick: !!e.closest('.lbry-toolbar-quick'), w: r.width, h: r.height, left: r.left, right: r.right, top: r.top, bottom: r.bottom }
     })
   const mine = tb.querySelector('button.ig-mine')
-  const slot = tb.querySelector('.lbry-toolbar-action')
+  const slot = tb.querySelector('.ibub-chip')
   return {
     coarse: matchMedia('(pointer:coarse)').matches,
     rowH: rr.height, rowRight: rr.right, rowLeft: rr.left,
@@ -1012,8 +1012,7 @@ for (const weight of ['Regular', 'Bold', 'Fill', 'Duo']) {
     await serveDuotoneArt(page)
     await signIn(page, { plan: 'pro' })
     await go(page, '/create/icons')
-    const seg = page.getByRole('group', { name: 'Icon weight' })
-    await seg.getByRole('button', { name: new RegExp(`^${weight}`) }).click()
+    await chooseIconFacet(page, 'Style', { Regular: 'Any style', Bold: 'Bold', Fill: 'Filled', Duo: 'Duotone' }[weight])
     await expect(page.locator('.ig .ic').first()).toBeVisible()
     if (weight !== 'Regular') {
       await expect(page.locator('.ig .ic').first()).toHaveAttribute('aria-label', weight === 'Duo' ? /-duotone(, [^,]+)?$/ : weight === 'Bold' ? /-bold(, [^,]+)?$/ : /-(fill|solid|filled)(, [^,]+)?$/)
@@ -1071,7 +1070,7 @@ test('a saved duotone icon reopens with the Original colour chip', async ({ page
   await serveDuotoneArt(page)
   await signIn(page, { plan: 'pro' })
   await go(page, '/create/icons')
-  await page.getByRole('group', { name: 'Icon weight' }).getByRole('button', { name: /^Duo/ }).click()
+  await chooseIconFacet(page, 'Style', 'Duotone')
   const cell = page.locator('.ig .ic').first()
   // Several packs draw Duo, so the All packs cell names its pack after the glyph.
   await expect(cell).toHaveAttribute('aria-label', /-duotone(?:, [^,]+)?$/)
@@ -1099,10 +1098,9 @@ test('the pack menu has one Interface group and borrows no style word from the W
   await signIn(page, { plan: 'pro' })
   await go(page, '/create/icons')
   await expect(page.locator('.ig .ic').first()).toBeVisible()
-  await page.getByRole('button', { name: 'Icon pack' }).click()
-  const list = page.locator('.menu-select-list[role="listbox"]')
+  const list = await openPackList(page)
   await expect(list).toBeVisible()
-  const headings = list.locator('.pop-head')
+  const headings = list.locator('.ibub-gl')
   // PRESENCE first, so an empty menu cannot pass the absences below.
   await expect(headings.filter({ hasText: /^Interface$/ })).toHaveCount(1)
   await expect(headings.filter({ hasText: /^Brand logos$/ })).toHaveCount(1)

@@ -14,7 +14,7 @@
 //   - delete the iconamoon line in iconRegularRules.js → the Regular count and the weight test fail;
 //   - delete the glyphs duo rule in IconLibrary.jsx's WEIGHT_RULES → the weight test fails.
 import { test, expect } from './base.js'
-import { chooseMenuOption, go, signIn, watch, chooseIconPack } from './helpers.js'
+import { chooseMenuOption, go, signIn, watch, chooseIconPack, openPackList } from './helpers.js'
 import { ICONIFY_HOSTS, isLiveIconify } from './iconify-stub.js'
 
 const LIVE = 'UIL4B_LIVE_ICONIFY is set: the live catalogue is not the fixture, so nothing here is measurable'
@@ -108,11 +108,9 @@ for (const width of WIDTHS) {
       await openLibrary(page, width, 'designer on the free plan opening the batch 3 packs', 'free')
 
       const filters = page.getByRole('button', { name: /^Filters(?: \d+)?$/ })
-      if (await filters.isVisible()) await filters.click()
-      await page.getByRole('button', { name: 'Icon pack' }).click()
-      const list = page.locator('.menu-select-list[role="listbox"]')
+      const list = await openPackList(page)
       for (const p of PACKS) {
-        const option = list.locator(`[role="option"][data-value="${p.prefix}"]`)
+        const option = list.getByRole('option', { name: new RegExp('^' + p.label.replace(/[.*+?^${}()|[\]\\]/g, '\\list.locator(`[role="option"][data-value="${p.prefix}"]`)')) })
         await expect(option).toContainText(p.label)
         await expect(option, `${p.label} is free tier, so no Pro mark`).not.toContainText(/pro/i)
       }

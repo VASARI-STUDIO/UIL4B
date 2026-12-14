@@ -279,7 +279,7 @@ test('choosing a pack the built-in set does not cover answers instead of emptyin
   // the built-in set rather than a grid still loading.
   await expect(page.locator('#ig-result-count')).toHaveText(/^[\d,]+ icons$/, { timeout: 15000 })
 
-  const select = page.getByRole('button', { name: 'Icon pack' })
+  const select = page.locator('.ibub').getByRole('button', { name: /^Pack\b/ })
   await select.click()
   const packs = await page.getByRole('listbox').getByRole('option').evaluateAll(rows => rows.map(row => row.dataset.value))
   await page.keyboard.press('Escape')
@@ -295,7 +295,7 @@ test('choosing a pack the built-in set does not cover answers instead of emptyin
   const silent = []
   let emptied = 0
   for (const pack of selectable) {
-    await chooseMenuOption(page, select, pack)
+    await chooseIconPack(page, pack)
     // The browse is debounced and then swaps the grid, so wait for it to settle
     // into EITHER cells or an empty state — but do not assert on that wait.
     //
@@ -723,23 +723,23 @@ test('a pack listed once is not listed again after a reload', async ({ browser }
   try {
     const page = await ctx.newPage()
     watch(page, 'visitor reloading a cached icon collection')
-    const pack = page.getByRole('button', { name: 'Icon pack' })
+    const pack = page.locator('.ibub').getByRole('button', { name: /^Pack\b/ })
     await go(page, '/create/icons')
     await expect(page.locator('.ig .ic :is(img, svg.ig-sym)').first()).toBeVisible({ timeout: 20000 })
-    await chooseMenuOption(page, pack, 'lucide')
+    await chooseIconPack(page, 'lucide')
     await expect(page.locator('.ig .ic').first()).toBeVisible({ timeout: 20000 })
     await expect(page.locator('.ig-skel')).toHaveCount(0, { timeout: 20000 })
-    await expect(page.getByRole('button', { name: 'Icon pack' })).toContainText('Lucide', { timeout: 20000 })
+    await expect(page.locator('.ibub').getByRole('button', { name: /^Pack\b/ })).toContainText('Lucide', { timeout: 20000 })
     // One pack's full listing is read from the site's own copy, once, and never asked of Iconify.
     expect(iconifyRequests(ctx).snapshot, 'opening a pack reads its listing once').toBe(1)
     expect(iconifyRequests(ctx).collection, 'a pack the site holds a list for is not asked of Iconify').toBe(0)
 
     await page.reload()
     await expect(page.locator('.ig .ic :is(img, svg.ig-sym)').first()).toBeVisible({ timeout: 20000 })
-    await chooseMenuOption(page, pack, 'lucide')
+    await chooseIconPack(page, 'lucide')
     await expect(page.locator('.ig .ic').first()).toBeVisible({ timeout: 20000 })
     await expect(page.locator('.ig-skel')).toHaveCount(0, { timeout: 20000 })
-    await expect(page.getByRole('button', { name: 'Icon pack' })).toContainText('Lucide', { timeout: 20000 })
+    await expect(page.locator('.ibub').getByRole('button', { name: /^Pack\b/ })).toContainText('Lucide', { timeout: 20000 })
     expect(iconifyRequests(ctx).snapshot, 'the saved listing answers after a reload').toBe(1)
     expect(iconifyRequests(ctx).collection, 'a reload still asks Iconify for no list').toBe(0)
     expect(iconifyRequests(ctx).escaped).toEqual([])
@@ -819,7 +819,7 @@ test('Try again sends at most one collection request per pack on each click', as
     await expect.poll(() => requests.length).toBe(4)
     await expect(notice).toHaveCount(0, { timeout: 20000 })
     await expect(page.locator('.ig .ic').first()).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Icon pack' })).toContainText('Tabler')
+    await expect(page.locator('.ibub').getByRole('button', { name: /^Pack\b/ })).toContainText('Tabler')
     await expect(refusedNotice(page)).toHaveCount(0)
     expect(requests).toHaveLength(4)
     expect(iconifyRequests(ctx).escaped).toEqual([])

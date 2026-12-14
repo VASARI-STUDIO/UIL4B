@@ -188,7 +188,7 @@ test.describe('the pop-up keeps its layout', () => {
       return { panel: r('.ied'), stage: r('.ied-stagecol'), head: r('.ied-hd'), controls: r('#ied-scroll'), foot: r('.ied-ft') }
     })
     // getBoundingClientRect reads the dialog's opening scale (98% to 100%), so widths are compared to a few pixels.
-    expect(box.panel.w, 'panel width').toBeGreaterThan(1160 * 0.97)
+    expect(box.panel.w, 'panel width').toBeGreaterThan(1120 * 0.97)
     expect(box.panel.w, 'panel width').toBeLessThanOrEqual(1160)
     expect(box.controls.w, 'the controls column is 400px').toBeGreaterThan(400 * 0.97)
     expect(box.controls.w, 'the controls column is 400px').toBeLessThanOrEqual(400)

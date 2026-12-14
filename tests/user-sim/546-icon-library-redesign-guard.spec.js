@@ -84,10 +84,8 @@ test('on a phone every editor control is at least 44px tall', async ({ page }) =
   expect(small, 'controls under 44px').toEqual([])
 })
 
-// KNOWN GAP, pinned: the Ends and corners disclosure row measures 40px on the phone sheet. `test.fail`
-// turns green while it is short and red the moment the row reaches 44px, so the day it is fixed this
-// is replaced by the plain assertion above.
-test.fail('the Ends and corners row on a phone is at least 44px tall', async ({ page }) => {
+// The Ends and corners disclosure row on the phone sheet is a 44px target.
+test('the Ends and corners row on a phone is at least 44px tall', async ({ page }) => {
   await openLibrary(page, 390, 844)
   await page.locator(REAL_CELL).nth(2).click()
   const row = page.getByRole('dialog').first().getByRole('button', { name: /Ends and corners/ })

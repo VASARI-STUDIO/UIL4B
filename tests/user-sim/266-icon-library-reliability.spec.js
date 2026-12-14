@@ -26,7 +26,7 @@
 // reload inside the cool-down, and 4x and 10x CPU throttling). Test 1 pins the outcome a visitor
 // sees; the guard itself is held only by tests/unit/icon-library-reliability.test.js, which reads source.
 import { test, expect } from './base.js'
-import { go, watch, chooseMenuOption, signIn } from './helpers.js'
+import { go, watch, chooseMenuOption, chooseIconPack, signIn } from './helpers.js'
 import { chooseFlags } from './icon-category.js'
 import { ICONIFY_HOSTS, ICONIFY_STUB_HEADER, REFUSED_VALUE, isLiveIconify, refuseIconify } from './iconify-stub.js'
 
@@ -71,8 +71,8 @@ test('choosing Coloured then Flags leaves the Logo.dev pack and shows flags', as
   }))
   await go(page, '/create/icons')
   await expect(page.locator(REAL_CELL).first()).toBeVisible({ timeout: 20_000 })
-  const pack = page.getByRole('button', { name: 'Icon pack' })
-  await chooseMenuOption(page, pack, 'logodev')
+  const pack = page.locator('.ibub').getByRole('button', { name: /^Pack\b/ })
+  await chooseIconPack(page, 'logodev')
   await expect(pack).toContainText(/Logo\.dev/)
   await expect(page.locator('.ig .ic img[src*="img.logo.dev"]').first(), 'POSITIVE CONTROL: Logo.dev logos are in the grid').toBeVisible({ timeout: 20_000 })
 

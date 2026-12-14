@@ -18,7 +18,7 @@
 //   - delete a pack's `copyright` in iconPackCredits.js → tests/unit/icon-licence-file.test.js fails.
 import JSZip from 'jszip'
 import { test, expect } from './base.js'
-import { chooseMenuOption, go, signIn, watch, chooseIconPack } from './helpers.js'
+import { chooseMenuOption, go, signIn, watch, chooseIconPack, openPackList , chooseIconFacet } from './helpers.js'
 import { ICONIFY_HOSTS, isLiveIconify } from './iconify-stub.js'
 import { licenceFileText } from '../../src/data/iconLicenceTexts.js'
 
@@ -97,11 +97,9 @@ for (const width of WIDTHS) {
       await openLibrary(page, width, 'designer on the free plan opening the batch 2 packs', 'free')
 
       const filters = page.getByRole('button', { name: /^Filters(?: \d+)?$/ })
-      if (await filters.isVisible()) await filters.click()
-      await page.getByRole('button', { name: 'Icon pack' }).click()
-      const list = page.locator('.menu-select-list[role="listbox"]')
+      const list = await openPackList(page)
       for (const p of PACKS) {
-        const option = list.locator(`[role="option"][data-value="${p.prefix}"]`)
+        const option = list.getByRole('option', { name: new RegExp('^' + p.label.replace(/[.*+?^${}()|[\]\\]/g, '\\list.locator(`[role="option"][data-value="${p.prefix}"]`)')) })
         await expect(option).toContainText(p.label)
         await expect(option, `${p.label} is free tier, so no Pro mark`).not.toContainText(/pro/i)
       }
@@ -147,7 +145,7 @@ test('Fluent lists only its 24px Regular glyphs, and Fill shows only its 24px Fi
   const names = await cellNames(page)
   expect(names.length).toBe(8)
   expect(names.filter((n) => !/-24-regular$/.test(n)), 'no filled twin, no other size, no light variant').toEqual([])
-  await page.getByRole('group', { name: 'Icon weight' }).getByRole('button', { name: /^Fill/ }).click()
+  await chooseIconFacet(page, 'Style', 'Filled')
   await expect.poll(() => cellNames(page), { timeout: 15000 }).toContain('home-24-filled')
   const filled = await cellNames(page)
   expect(filled.length).toBe(8)
@@ -160,7 +158,7 @@ test('Bootstrap Icons keeps its -fill glyphs under Fill, not beside their outlin
   await expect.poll(() => cellNames(page), { timeout: 15000 }).toContain('house')
   await packListed(page, 'Bootstrap Icons', 17)
   expect((await cellNames(page)).filter((n) => /-fill$/.test(n)), 'no -fill twin in Regular').toEqual([])
-  await page.getByRole('group', { name: 'Icon weight' }).getByRole('button', { name: /^Fill/ }).click()
+  await chooseIconFacet(page, 'Style', 'Filled')
   await expect.poll(async () => (await cellNames(page)).sort(), { timeout: 15000 }).toEqual(['bell-fill', 'heart-fill', 'star-fill'])
 })
 

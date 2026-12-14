@@ -92,7 +92,7 @@ test.describe('size rail (desktop)', () => {
     for (const n of PRESETS) {
       const chip = radio(page, `${n} pixels`)
       await expect(chip, `${n} chip text`).toHaveText(String(n))
-      await expect(chip, `${n} chip is too short to press`).toHaveCSS('height', '36px')
+      expect(await chip.evaluate((e) => e.getBoundingClientRect().height), `${n} chip is too short to press`).toBeGreaterThanOrEqual(44)
     }
     await expect(customRadio(page), 'the Custom chip reads Custom').toContainText('Custom')
     await ctx.close()
@@ -241,7 +241,7 @@ test.describe('size rail (phone)', () => {
     expect(h, 'the field is shorter than a finger').toBeGreaterThanOrEqual(44)
     const cells = await page.locator('.ied-sizes-rail [role="radio"]').evaluateAll((els) => els.map((e) => e.getBoundingClientRect().width))
     for (const w of cells) expect(w, 'a touch chip narrower than 44px').toBeGreaterThanOrEqual(43.5)
-    await expect(page.locator('.ied-sizes-rail [role="radio"]').first(), 'a touch chip shorter than 44px').toHaveCSS('height', '44px')
+    expect(await page.locator('.ied-sizes-rail [role="radio"]').first().evaluate((e) => e.getBoundingClientRect().height), 'a touch chip shorter than 44px').toBeGreaterThanOrEqual(44)
     // The whole field is above the foot (stuck to the bottom of the sheet) once it settles.
     await expect.poll(async () => {
       const f = await input.boundingBox()

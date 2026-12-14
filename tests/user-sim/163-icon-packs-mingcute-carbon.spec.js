@@ -21,7 +21,7 @@
 //   - put the name-only licencesText back in IconGroups.jsx → the ZIP test fails.
 import JSZip from 'jszip'
 import { test, expect } from './base.js'
-import { chooseMenuOption, go, signIn, watch, chooseIconPack } from './helpers.js'
+import { chooseMenuOption, go, signIn, watch, chooseIconPack, openPackList } from './helpers.js'
 import { ICONIFY_HOSTS, isLiveIconify } from './iconify-stub.js'
 
 const LIVE = 'UIL4B_LIVE_ICONIFY is set: the live catalogue is not the fixture, so nothing here is measurable'
@@ -107,11 +107,9 @@ for (const width of WIDTHS) {
       await openLibrary(page, width, 'designer on the free plan opening the new packs', 'free')
 
       const filters = page.getByRole('button', { name: /^Filters(?: \d+)?$/ })
-      if (await filters.isVisible()) await filters.click()
-      await page.getByRole('button', { name: 'Icon pack' }).click()
-      const list = page.locator('.menu-select-list[role="listbox"]')
-      await expect(list.locator('[role="option"][data-value="mingcute"]')).toContainText('MingCute')
-      await expect(list.locator('[role="option"][data-value="carbon"]')).toContainText('Carbon')
+      const list = await openPackList(page)
+      await expect(list.getByRole('option', { name: /^mingcute/i })).toContainText('MingCute')
+      await expect(list.getByRole('option', { name: /^carbon/i })).toContainText('Carbon')
       await page.keyboard.press('Escape')
       if (await filters.isVisible()) {
         const sheet = page.getByRole('dialog', { name: 'Filters' })

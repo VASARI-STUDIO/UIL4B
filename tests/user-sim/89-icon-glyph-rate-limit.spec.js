@@ -88,7 +88,7 @@ test.describe('a 429 from Iconify', () => {
     // glyph files and paints them.
     const before = batches.length
     await chooseIconPack(page, 'mdi')
-    await expect(page.getByRole('button', { name: 'Icon pack' })).toContainText('Material Design', { timeout: 20_000 })
+    await expect(page.locator('.ibub').getByRole('button', { name: /^Pack\b/ })).toContainText('Material Design', { timeout: 20_000 })
     await expect.poll(() => batches.length, { timeout: 20_000, message: 'glyph files were not requested after the pack list was refused' }).toBeGreaterThan(before)
     // The site's mdi list is the fixture's 21 names; the regular weight leaves out the three "-outline" ones.
     // Wait for THAT list: until it lands the grid is still the one left behind (hundreds of cells), so a bare
