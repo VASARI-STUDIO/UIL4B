@@ -11,6 +11,8 @@ import { hex2rgb, oklchText } from '../tones.js';
 import { slug } from './facts.js';
 import { esc } from '../blocks.js';
 import { aiFiles, tokensCss } from './ai-design.js';
+import { appFiles } from './appExports.js';
+import { sfntOf } from './fontFiles.js';
 
 const UIL4B = import.meta.url;
 
@@ -91,22 +93,10 @@ function logoFiles(theme) {
 }
 
 // ---- colour files
-function aseFile(theme) {
-  const blocks = [Buffer.from('ASEF'), Buffer.from([0, 1, 0, 0]), (() => { const b = Buffer.alloc(4); b.writeUInt32BE(theme.colours.length); return b; })()];
-  for (const c of theme.colours) {
-    const nm = Buffer.from(c.name + '\0', 'utf16le').swap16(), rgb = hex2rgb(c.hex).map((v) => v / 255);
-    const body = Buffer.alloc(2 + nm.length + 4 + 12 + 2);
-    body.writeUInt16BE(c.name.length + 1, 0); nm.copy(body, 2); body.write('RGB ', 2 + nm.length, 'ascii');
-    rgb.forEach((v, i) => body.writeFloatBE(v, 2 + nm.length + 4 + i * 4)); body.writeUInt16BE(0, 2 + nm.length + 16);
-    const hd = Buffer.alloc(6); hd.writeUInt16BE(1, 0); hd.writeUInt32BE(body.length, 2);
-    blocks.push(hd, body);
-  }
-  return Buffer.concat(blocks);
-}
 const paletteCss = (theme) => `/* ${theme.brand.name} palette */\n:root {\n${theme.colours.map((c) => `  --${slug(c.name)}: ${c.hex}; /* ${c.role} */`).join('\n')}\n}\n`;
 const paletteJson = (theme) => JSON.stringify(theme.colours.map((c) => ({ name: c.name, hex: c.hex, rgb: hex2rgb(c.hex), oklch: `oklch(${oklchText(c.hex)})`, role: c.role, share: c.share })), null, 2) + '\n';
 const kebab = (k) => k.replace(/[A-Z]/g, (m) => '-' + m.toLowerCase());
-const tokensJson = (theme) => JSON.stringify({ colour: { light: theme.roles.light, dark: theme.roles.dark }, font: theme.fonts.display === theme.fonts.body ? { body: theme.fonts.body, mono: theme.fonts.mono } : { display: theme.fonts.display, body: theme.fonts.body, mono: theme.fonts.mono }, radius: theme.radius, type: theme.uiType.map(({ name, size, line, weight }) => ({ name, size, line, weight })) }, null, 2) + '\n';
+const tokensJson = (theme) => appFiles({ theme })['code/tokens.json'];
 const tailwindCss = (theme) => `/* ${theme.brand.name} for Tailwind CSS v4: light values in @theme, dark values on [data-theme="dark"]. */\n@theme {\n${Object.entries(theme.roles.light).map(([k, v]) => `  --color-${kebab(k)}: ${v};`).join('\n')}\n  --font-display: ${theme.fonts.display};\n  --font-sans: ${theme.fonts.body};\n  --font-mono: ${theme.fonts.mono};\n${Object.entries(theme.radius).map(([k, v]) => `  --radius-${kebab(k)}: ${v}px;`).join('\n')}\n}\n[data-theme="dark"] {\n${Object.entries(theme.roles.dark).map(([k, v]) => `  --color-${kebab(k)}: ${v};`).join('\n')}\n}\n`;
 
 export function buildDownloads(theme, { edition = 'pro' } = {}) {
@@ -127,15 +117,30 @@ export function buildDownloads(theme, { edition = 'pro' } = {}) {
   for (const l of lg.list) fileRow(logo, l.name, l.use, 'SVG', l.path);
   groups.push(logo);
 
-  // Colour
+  // Desktop fonts: the TTF beside each web font, where there is one
+  const dirF = fileURLToPath(theme.dir), desktop = { ttf: [], notShipped: [] };
+  let figma = null;
+  for (const f of theme.fonts.files) {
+    const ttfPath = f.file.replace(/\.[^.]+$/, '.ttf'), ttfName = ttfPath.split('/').pop();
+    let bytes = null;
+    try { bytes = sfntOf(readFileSync(dirF + ttfPath)); } catch { /* none beside it */ }
+    if (bytes) { if (!desktop.ttf.some((x) => x.file === ttfName)) desktop.ttf.push({ family: f.family, file: ttfName, bytes }); } else if (!desktop.notShipped.includes(f.family)) desktop.notShipped.push(f.family);
+  }
+  desktop.notShipped = desktop.notShipped.filter((x) => !desktop.ttf.some((t) => t.family === x));
+  const app = appFiles({ theme, ttf: desktop.ttf, notShipped: desktop.notShipped, notes: [] });
+
+  // Colour: the grouped ASE is in every edition; the ACO and the Figma files are Pro
   const col = { name: 'Colour', rows: [] };
   fileRow(col, 'Palette, CSS', 'The brand colours as custom properties', 'CSS', add(`assets/colour/${s}-palette.css`, paletteCss(theme)));
   fileRow(col, 'Palette, JSON', 'Name, hex, RGB and OKLCH for each colour', 'JSON', add(`assets/colour/${s}-palette.json`, paletteJson(theme)));
+  fileRow(col, 'Palette, ASE', 'Swatches for Adobe apps and Affinity, in groups: brand, roles light and dark, tints', 'ASE', add(`assets/colour/${s}-palette.ase`, app[`adobe/${s}-palette.ase`]));
   if (pro) {
-    fileRow(col, 'Palette, ASE', 'Swatches for Adobe apps', 'ASE', add(`assets/colour/${s}-palette.ase`, aseFile(theme)));
+    fileRow(col, 'Palette, ACO', 'Swatches for Photoshop, with names', 'ACO', add(`assets/colour/${s}-palette.aco`, app[`adobe/${s}-palette.aco`]));
     fileRow(col, 'tokens.css', 'Every colour role, light and dark, plus type and radii', 'CSS', add('assets/colour/tokens.css', tokensCss(theme)));
-    fileRow(col, 'tokens.json', 'The same values as data', 'JSON', add('assets/colour/tokens.json', tokensJson(theme)));
+    fileRow(col, 'tokens.json', 'The same values as data, for code', 'JSON', add('assets/colour/tokens.json', tokensJson(theme)));
     fileRow(col, 'tailwind.css', 'The same values as a Tailwind v4 theme', 'CSS', add('assets/colour/tailwind.css', tailwindCss(theme)));
+    figma = { name: 'Figma', sub: "Variables for Figma's own import: primitives, then light and dark.", rows: [] };
+    for (const [n, use, f] of [['primitives.tokens.json', 'Colours, spacing, radius and type as variables', 'JSON'], ['light.tokens.json', 'Colour roles, light mode, pointing at the primitives', 'JSON'], ['dark.tokens.json', 'Colour roles, dark mode', 'JSON'], ['tokens-studio.json', 'For the Tokens Studio plugin, with text styles', 'JSON'], ['HOW-TO-figma.txt', 'Four steps to import', 'TXT']]) fileRow(figma, n, use, f, add(`assets/figma/${n}`, app[`figma/${n}`]));
   }
   groups.push(col);
 
@@ -150,7 +155,10 @@ export function buildDownloads(theme, { edition = 'pro' } = {}) {
     const ofl = readdirSync(fdir).filter((x) => /OFL.*\.txt$/i.test(x)).sort();
     if (ofl.length) fileRow(type, 'OFL.txt', 'The open font licence for these files', 'TXT', add('assets/fonts/OFL.txt', ofl.map((x) => readFileSync(fdir + x, 'utf8').trim()).join('\n\n----\n\n') + '\n'));
   } catch { /* no licence file beside the fonts */ }
+  for (const f of desktop.ttf) fileRow(type, f.file, 'Install this one on your computer', 'TTF', add(`assets/fonts/desktop/${f.file}`, f.bytes));
+  fileRow(type, 'INSTALL FONTS FIRST.txt', 'How to install the fonts before opening the other files', 'TXT', add('assets/INSTALL FONTS FIRST.txt', app['INSTALL FONTS FIRST.txt']));
   groups.push(type);
+  if (figma) groups.push(figma);
 
   // Design system for AI (Pro only)
   if (pro) {
