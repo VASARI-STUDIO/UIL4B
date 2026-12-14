@@ -619,7 +619,7 @@ test.describe('the customiser\'s "Similar in this pack" row while its images are
       }
       const rowBox = await row.evaluate((el) => el.offsetHeight)
       const tileBoxH = await tiles.first().evaluate((el) => el.getBoundingClientRect().height)
-      expect(rowBox, 'the row stays one tile-high line while every tile waits').toBe(tileBoxH)
+      expect(Math.abs(rowBox - tileBoxH), 'the row stays one tile-high line while every tile waits').toBeLessThan(0.5)
       expect(await page.locator('.ied-similar').evaluate((el) => el.getBoundingClientRect().height), 'the section takes no room while every tile waits').toBe(0)
 
       // Tab from the control before the row must not land on a waiting tile. The SVG code summary is
