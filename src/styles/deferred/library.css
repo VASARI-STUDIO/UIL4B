@@ -1247,7 +1247,7 @@ html[data-reduced-motion="true"] .lib-surface :is(.ig,.ig-free-row) .ic .ic-copy
 .lib-surface :is(.ig,.ig-free-row) .ig-pack-count{flex-shrink:0;font-weight:500;color:var(--v3-sec);font-variant-numeric:tabular-nums}
 .lib-surface .ig .ig-pack-all{
   flex-shrink:0;align-self:center;margin-left:auto;min-height:32px;padding:4px 8px;
-  border:0;border-radius:var(--radius-s);background:transparent;color:var(--v3-ink);
+  border:0;border-radius:var(--btn-radius);background:transparent;color:var(--v3-ink);
   font:inherit;font-weight:500;cursor:pointer;text-decoration:underline;text-underline-offset:3px;
 }
 .lib-surface .ig .ig-pack-all:hover{background:var(--v3-rowh)}

@@ -19,8 +19,6 @@ import { go, watch } from './helpers.js'
 
 const field = (page) => page.getByLabel('Search icons').first()
 const cells = (page) => page.locator('.ig .ic')
-const names = async (page) =>
-  (await cells(page).evaluateAll((els) => els.map((e) => e.getAttribute('aria-label') || '')))
 
 async function open(page) {
   await page.setViewportSize({ width: 1440, height: 900 })
