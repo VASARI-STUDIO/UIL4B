@@ -18,7 +18,7 @@
 .pnav-menu[data-menu="discover"] .mx-cols{grid-template-columns:repeat(2,minmax(0,1fr))}
 .pnav-menu[data-menu="learn"] .mx-cols{grid-template-columns:1.4fr 1.4fr .8fr;column-gap:24px}
 /* Learn rows are one line of the guide's full title; from 1280 to 1439 the promo gives the guides the width. */
-@media(min-width:1280px) and (max-width:1439px){.pnav-menu[data-menu="learn"] .mx-panel-in{grid-template-columns:minmax(0,1fr) 288px}}
+@media(min-width:1280px) and (max-width:1439px){.pnav-menu[data-menu="learn"] .mx-panel-in{grid-template-columns:minmax(0,1fr) 288px}.pnav-menu[data-menu="learn"] .mx-cols{grid-template-columns:1.5fr 1.5fr .6fr}}
 .mx-col{min-width:0}
 .mx-fam+.mx-fam{margin-top:16px}
 .mx-fam h3{margin:0;height:24px;display:flex;align-items:center;padding-left:12px;font:600 12px/16px var(--font);letter-spacing:.06em;text-transform:uppercase;color:var(--t2)}
