@@ -8,7 +8,7 @@ export function Picture({ image, alt, eager = false, className = '', size = 'thu
   const file = image[size] || image.thumb
   return (
     <picture>
-      <source type="image/avif" srcSet={file.avif} />
+      {file.avif && <source type="image/avif" srcSet={file.avif} />}
       <source type="image/webp" srcSet={file.webp} />
       <img
         className={className}
@@ -106,7 +106,7 @@ export function PieceGrid({ pieces, actions, tileMenu, showMaker = true, label }
 export function SampleLine() {
   return (
     <p className="cm-sample-line">
-      Every piece here is a sample from a made-up brand, made with UI L4B’s own exports. Work shared by members will appear beside them.
+      Every piece here is a sample: UI L4B’s own kit, made with its own exports. Work shared by members will appear beside them.
     </p>
   )
 }

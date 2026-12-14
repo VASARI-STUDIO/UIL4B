@@ -93,7 +93,7 @@ function Piece({ piece, toast }) {
             <button type="button" className="cm-btn cm-btn-text" onClick={() => actions.copyLink(piece)}>Copy link</button>
             <button type="button" className="cm-btn cm-btn-text" onClick={() => actions.report(piece)}>Report</button>
           </div>
-          <p className="cm-d-sample">Sample piece. {maker.name} is a made-up brand.</p>
+          <p className="cm-d-sample">Sample piece. This is {maker.name}’s own kit, made with its own exports.</p>
         </div>
       </div>
 
