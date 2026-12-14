@@ -1,11 +1,10 @@
 import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { Link, matchPath, useLocation, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { NAV_SECTIONS } from '../data/toolTree'
 import { SEARCH_KEY } from '../config/shortcuts'
 import { DASHBOARD_DESTINATION, NAV_DESTINATIONS, NAV_FOLDED_IDS, resolveNavOwner } from '../data/navigation'
 import usePopover from '../hooks/usePopover'
 import useMediaQuery from '../hooks/useMediaQuery'
-import useExportDesign from '../hooks/useExportDesign'
 import { useCloseOnBack, useInertBehind } from '../hooks/useCloseOnBack'
 import { BRAND_KIT_STEPS, guideEntry, isGuideActive, startGuide } from '../utils/brandKitGuide'
 import { chooserDecision, workingStatus } from '../utils/brandKitChooser'
@@ -40,22 +39,20 @@ import { readSessionHint } from '../utils/sessionHint'
 
 // Overlays load the first time a visitor opens them.
 const CommandPalette = lazy(() => import('./CommandPalette'))
-const ExportDialog = lazy(() => import('./export/ExportDialog'))
 
 // THE ONE HEADER, on every page (Home, Plans, Tools, tool pages, Dashboard).
 //
 // One 64px row at 768 and up (56px on a phone, --nav-h). Left: the wordmark
 // (to /home), then Tools, Discover and Learn, each a link to its destination
 // beside a 44px arrow that opens its mega menu, then Plans. Right: Search,
-// Export (on tool and project pages, until it moves into the page), Dashboard,
-// and the account control. The destinations and the route-owner come from
+// Dashboard, and the account control. The destinations and the route-owner come from
 // data/navigation.js, so every page draws the same labels in the same order and
 // at most one carries the active fill.
 //
 // It NEVER wraps. From 1100 to 1199 Search is its icon; from 768 to 1099 Learn
 // and Plans fold into "More" (which also holds the sitemap, community and
 // help). Under 768 the destinations live in the bottom tab bar and the menu
-// sheet, and the bar keeps the wordmark, Search, Export and the account.
+// sheet, and the bar keeps the wordmark, Search and the account.
 //
 // The mega menus are ONE surface each (no card inside a tray): the columns,
 // the promo content and the foot are separated by hairlines and space, never
@@ -68,11 +65,7 @@ const ExportDialog = lazy(() => import('./export/ExportDialog'))
 // State changes only in event handlers; effects attach listeners and nothing
 // else, which keeps this off the set-state-in-effect advisory.
 
-// Routes where there is nothing to export.
-const SALES_PATHS = new Set(['/', '/home', '/plans', '/pricing'])
 
-// How long a pointer rests on a disabled Export before its hint appears.
-const HINT_DELAY_MS = 280
 // A touch on the logo this soon after a route change is ignored.
 const LOGO_GUARD_MS = 600
 // Route history survives the header remount between tool and dashboard pages.
@@ -106,17 +99,6 @@ function SearchIcon() {
     <svg className="pnav-search-ico" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <circle cx="11" cy="11" r="7.25" />
       <path d="m20 20-3.65-3.65" />
-    </svg>
-  )
-}
-
-// An upload tray: the glyph for Export.
-function ExportIcon() {
-  return (
-    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M12 15V4" />
-      <path d="m7.5 8.5 4.5-4.5 4.5 4.5" />
-      <path d="M4 14v4.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V14" />
     </svg>
   )
 }
@@ -245,8 +227,7 @@ function AppHeader() {
   const accountPending = authLoading && sessionLikely
   const { openLogin } = useLoginPrompt()
   const { isPro, planKnown } = useSubscription()
-  const { design, projects, loadProject } = useProject()
-  const exportDesign = useExportDesign()
+  const { design, projects } = useProject()
   const shortcut = useShortcutHint()
   const location = useLocation()
   const navigate = useNavigate()
@@ -285,7 +266,6 @@ function AppHeader() {
     })
   }
   const path = (location.pathname || '/').replace(/\/+$/, '') || '/'
-  const isSalesPage = SALES_PATHS.has(path)
   const onDashboard = path === '/projects'
   // Manage plan from the menu while Settings is already open. A phone's Settings
   // keeps the open section in the history entry, so a push here would stack a
@@ -299,18 +279,6 @@ function AppHeader() {
   const roomy = useMediaQuery('(min-width: 1100px)')
   const owner = resolveNavOwner(location.pathname)
 
-  // What Export does here. On a project page it exports that project; on the
-  // dashboard there is no selected project, so it has nothing to act on; on
-  // tool pages it exports the same live preview the dialog reads.
-  const projectId = matchPath('/projects/:id', path)?.params.id
-  const exportTarget = projectId ? projects.find((p) => p.id === projectId) : null
-  const canExport = projectId ? !!exportTarget : !onDashboard && !!exportDesign
-  const exportHint = onDashboard
-    ? 'Open a project to export it'
-    : 'Nothing to export yet'
-  const [hintOpen, setHintOpen] = useState(false)
-  const hintTimer = useRef(null)
-  const hintRef = useRef(null)
   const [open, setOpen] = useState(null) // open mega-menu section id
   const [menu, setMenu] = useState(null) // 'account' | 'more' | null
   const [sheet, setSheet] = useState(false) // phone menu sheet
@@ -319,10 +287,6 @@ function AppHeader() {
   const [panelEntrance, setPanelEntrance] = useState(true)
   const [sheetSection, setSheetSection] = useState('create')
   const [searchOpen, setSearchOpen] = useState(false)
-  const [exportOpen, setExportOpen] = useState(false)
-  // The pick the dialog opens on, fixed when it opens so a re-render of the
-  // header cannot move it.
-  const [exportPreset, setExportPreset] = useState(null)
   const navRef = useRef(null)
   const menuRef = useRef(null)
   const bridgeRef = useRef(null)
@@ -413,42 +377,6 @@ function AppHeader() {
     setPanelKey(location.key)
     setOpen(null)
   }
-
-  // The Export hint is dismissible without moving focus, and its hover delay
-  // never outlives the header.
-  useEffect(() => {
-    if (!hintOpen) return undefined
-    let live = true
-    // Beside Export it needs its own width, the 8px gap to the button and 2px
-    // clear of Learn's box (whose own padding keeps the labels further apart).
-    // Placed again whenever the header or the hint changes size, which covers a
-    // webfont that lands after the hint opened.
-    const placeHint = () => {
-      const tip = hintRef.current
-      if (!live || !tip || !navRef.current) return
-      const button = tip.parentElement.getBoundingClientRect()
-      const learn = triggerRefs.current.learn?.getBoundingClientRect()
-      const leftEdge = learn?.right ?? navRef.current.getBoundingClientRect().left
-      tip.classList.toggle('pnav-tip--below', button.left - leftEdge < tip.offsetWidth + 10)
-    }
-    placeHint()
-    window.addEventListener('resize', placeHint)
-    const sizes = typeof ResizeObserver === 'function' ? new ResizeObserver(placeHint) : null
-    if (sizes) {
-      if (navRef.current) sizes.observe(navRef.current)
-      if (hintRef.current) sizes.observe(hintRef.current)
-    }
-    document.fonts?.ready?.then(placeHint)
-    const onKey = (e) => { if (e.key === 'Escape') setHintOpen(false) }
-    document.addEventListener('keydown', onKey)
-    return () => {
-      live = false
-      document.removeEventListener('keydown', onKey)
-      window.removeEventListener('resize', placeHint)
-      sizes?.disconnect()
-    }
-  }, [hintOpen])
-  useEffect(() => () => clearTimeout(hintTimer.current), [])
 
   // A3 + A12: the phone sheet is a modal page. Back closes it, and the page
   // behind it is inert while it is open.
@@ -634,32 +562,6 @@ function AppHeader() {
   // mode.
   const startSignup = () => { closeAll(); openLogin({ signup: true }) }
   const openSearch = () => { closeAll(); setSearchOpen(true) }
-  // On a project page the dialog holds that project, as the page's own export
-  // action does.
-  const openExport = () => {
-    if (exportTarget) loadProject(exportTarget.id)
-    closeAll()
-    // The header button asks for no file in particular: the dialog opens on the brand menu.
-    setExportPreset(null)
-    setExportOpen(true)
-  }
-  // With nothing to export the button explains itself instead of opening the
-  // dialog: a toast on a phone, where there is no hover, a hint beside the
-  // button everywhere else.
-  const pressExport = () => {
-    if (canExport) { openExport(); return }
-    if (window.matchMedia('(max-width: 767px)').matches) {
-      window.dispatchEvent(new CustomEvent('uil4b:toast', { detail: { message: exportHint, type: 'info' } }))
-    } else {
-      setHintOpen(true)
-    }
-  }
-  const hintEnter = (e) => {
-    if (canExport || e.pointerType !== 'mouse') return
-    clearTimeout(hintTimer.current)
-    hintTimer.current = setTimeout(() => setHintOpen(true), HINT_DELAY_MS)
-  }
-  const hintLeave = () => { clearTimeout(hintTimer.current); setHintOpen(false) }
   const onLogoClick = (e) => {
     if (logoTapGuarded()) {
       e.preventDefault()
@@ -685,7 +587,7 @@ function AppHeader() {
     const index = barSections.findIndex((s) => s.id === id)
     const next = barSections[index + 1]
     // After the last menu, the next stop is the first control of the right
-    // cluster (Export, or Dashboard where there is no Export), in the order
+    // cluster (Dashboard, then the account), in the order
     // they are drawn.
     const firstAction = navRef.current?.querySelector('.pnav-actions :is(button, a[href]):not([disabled])')
     const target = next ? triggerRefs.current[next.id] : firstAction || accountBtnRef.current || mobileBtnRef.current
@@ -901,35 +803,6 @@ function AppHeader() {
               <span className="pnav-find-text">Search tools and guides</span>
               <kbd className="pnav-find-kbd" aria-hidden="true">{shortcut}</kbd>
             </button>
-
-            {!isSalesPage && (
-              <span
-                className="pnav-act-wrap"
-                onPointerEnter={hintEnter}
-                onPointerLeave={hintLeave}
-              >
-                <button
-                  type="button"
-                  className="pnav-act pnav-export"
-                  aria-haspopup="dialog"
-                  aria-expanded={exportOpen}
-                  aria-disabled={canExport ? undefined : 'true'}
-                  aria-describedby={canExport ? undefined : 'pnav-export-hint'}
-                  title={!roomy && canExport ? 'Export' : undefined}
-                  onClick={pressExport}
-                  onFocus={(e) => { if (!canExport && e.currentTarget.matches(':focus-visible')) setHintOpen(true) }}
-                  onBlur={() => setHintOpen(false)}
-                >
-                  <ExportIcon />
-                  <span className="pnav-act-label">Export</span>
-                </button>
-                {!canExport && (
-                  <span ref={hintRef} id="pnav-export-hint" role="tooltip" className={'pnav-tip' + (hintOpen ? ' is-open' : '')}>
-                    {exportHint}
-                  </span>
-                )}
-              </span>
-            )}
 
             <div className={onDashboard || owner?.id === 'dashboard' ? 'pnav-dest pnav-dest--dash is-active' : 'pnav-dest pnav-dest--dash'}>
               <Link
@@ -1180,11 +1053,6 @@ function AppHeader() {
       {searchOpen && (
         <Suspense fallback={null}>
           <CommandPalette open onClose={() => setSearchOpen(false)} />
-        </Suspense>
-      )}
-      {exportOpen && (
-        <Suspense fallback={null}>
-          <ExportDialog onClose={() => setExportOpen(false)} preset={exportPreset} projectId={exportTarget?.id} />
         </Suspense>
       )}
     </>
