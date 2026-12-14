@@ -17,7 +17,7 @@
 .kb-pnum .hx-mono { font-size: 12.5px; color: var(--kb-ink); }
 /* One caption row under the page line: which thumbnails are in view, on the right. Always there, so nothing moves. */
 .kb-sub { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; height: 16px; margin: 4px 0 0; font-size: 12px; line-height: 16px; color: rgba(var(--hm-ink-rgb), .72); }
-.kb-range { flex: none; margin-left: auto; color: rgba(var(--hm-ink-rgb), .56); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.kb-range { flex: none; margin-left: auto; color: rgba(var(--hm-ink-rgb), .62); font-variant-numeric: tabular-nums; white-space: nowrap; }
 /* The strip scrolls a whole thumbnail at a time. --tail (set by b.js) makes the last scroll position a whole-thumbnail one too. */
 .kb-strip { --padx: 3px; display: flex; gap: 4px; margin: 4px -3px 0; padding: 6px calc(var(--padx) + var(--tail, 0px)) 12px var(--padx); overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scroll-padding: 0 var(--padx); scrollbar-width: thin; scrollbar-color: rgba(var(--hm-ink-rgb), .24) transparent; }
 .kb-th { position: relative; isolation: isolate; flex: none; width: 56px; height: 32px; padding: 0; border: 0; border-radius: 3px; background: var(--hm-well); outline: 1px solid oklch(1 0 0 / .1); outline-offset: -1px; overflow: hidden; scroll-snap-align: start; transition: outline-color 150ms ease; }

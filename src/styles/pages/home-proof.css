@@ -36,6 +36,7 @@
   align-items: center;
   gap: 12px;
   min-height: 52px;
+  border-radius: 6px;
   color: var(--hm-ink);
   font-size:calc(15px * var(--ws-t,1));
   font-weight: 500;
@@ -46,7 +47,7 @@
 .hp-way .sp-ph { width: 20px; height: 20px; flex: none; }
 .hp-way-i { color: var(--hm-ink-3); }
 .hp-way-go { color: var(--hm-ink-3); transition: transform 150ms cubic-bezier(.23, 1, .32, 1), color 150ms ease; }
-.hp-way:focus-visible { outline: 2px solid var(--hm-ink); outline-offset: 2px; border-radius: 6px; }
+.hp-way:focus-visible { outline: 2px solid var(--hm-ink); outline-offset: 2px; }
 @media (hover: hover) {
   .hp-way:hover .hp-way-go { color: var(--hm-ink); transform: translate(2px, -2px); }
 }
@@ -59,7 +60,7 @@
   display: grid;
   gap: 12px;
   padding: 20px;
-  border: 1px dashed var(--hm-line);
+  border: 1px dashed var(--hm-slot-line);
   border-radius: 16px;
 }
 .hp-slot:nth-child(n + 2) { display: none; }

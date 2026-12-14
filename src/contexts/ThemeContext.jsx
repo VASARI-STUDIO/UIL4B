@@ -63,7 +63,8 @@ export function ThemeProvider({ children }) {
   // reachable as `themePref` only by the controls that have to render it.
   const theme = pref === 'system' ? (osDark ? 'dark' : 'light') : pref
 
-  // A page drawn on one fixed ground (the sales page is dark in both schemes)
+  // A page drawn on one fixed ground, if one ever needs it (the home page is not
+  // one: it follows the device theme, as index.html's first-paint script does),
   // asks for it here while it is mounted, so the page ground, the nav and the
   // browser chrome tint all follow it. `theme` stays the visitor's own resolved
   // choice, which the controls that show it still read; only the attribute below

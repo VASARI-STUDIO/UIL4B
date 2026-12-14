@@ -5,7 +5,7 @@
 
 .ht {
   --ease: cubic-bezier(.23, 1, .32, 1);
-  --ink: 239, 238, 234;
+  --ink: var(--hm-ink-rgb);
   --l2: rgba(var(--ink), .06);
   --l2h: rgba(var(--ink), .10);
   --l3: rgba(var(--ink), .14);
@@ -121,7 +121,7 @@
   .ht-it { position: relative; display: block; height: 56px; }
   .ht .ht-n {
     position: relative; height: 56px; padding: 0 0 0 28px; font-size: 40px; font-weight: 600;
-    line-height: 1.1; letter-spacing: -.035em; text-align: left; color: rgba(var(--ink), .56);
+    line-height: 1.1; letter-spacing: -.035em; text-align: left; color: rgba(var(--ink), .62);
   }
   .ht-mark { display: none; }
   /* One fixed slot under the names holds the four descriptions in one cell; the open one crossfades in (opacity only). */
@@ -130,7 +130,7 @@
   .ht-slot .ht-info[data-on="true"] { opacity: 1; }
   .ht-count {
     display: block; position: absolute; left: 28px; bottom: 0; font-size: 13px; line-height: 16px; font-weight: 500;
-    font-variant-numeric: tabular-nums; letter-spacing: .02em; color: rgba(var(--ink), .56);
+    font-variant-numeric: tabular-nums; letter-spacing: .02em; color: rgba(var(--ink), .62);
   }
 }
 @media (min-width: 1200px) {
@@ -266,7 +266,7 @@
   background: transparent; font-size: 15px; font-weight: 400; line-height: 20px; color: var(--hm-ink);
 }
 .ht-input--icon, .ht-pin.ht-input--icon { padding-left: 40px; }
-.ht-input::placeholder, .ht-pin::placeholder { color: rgba(var(--ink), .56); opacity: 1; }
+.ht-input::placeholder, .ht-pin::placeholder { color: rgba(var(--ink), .62); opacity: 1; }
 .ht-input:focus, .ht-pin:focus { border-color: rgba(var(--ink), .30); }
 @media (hover: hover) and (pointer: fine) { .ht-input:hover:not(:focus), .ht-pin:hover:not(:focus) { border-color: var(--ht-line-on); } }
 .ht-msg { margin: 0 0 8px; max-width: 48ch; font-size: 13px; line-height: 18px; color: rgba(var(--ink), .62); }

@@ -24,11 +24,11 @@
 .hti-text { display: block; min-width: 0; }
 .hti-name { display: block; font-size: 17px; line-height: 24px; font-weight: 600; }
 .hti-desc { display: block; font-size: 14px; line-height: 20px; color: rgba(var(--ink), .72); text-wrap: pretty; }
-.hti-go { flex: none; color: rgba(var(--ink), .56); }
+.hti-go { flex: none; color: rgba(var(--ink), .62); }
 .hti-foot { margin-top: 40px; display: flex; align-items: center; gap: 24px; }
 .hti-all {
   display: inline-flex; align-items: center; justify-content: center; flex: none; height: 48px; padding: 0 24px;
-  border-radius: var(--btn-radius); background: var(--hm-ink); font-size: 16px; font-weight: 500; color: #0B0B0C; text-decoration: none; white-space: nowrap;
+  border-radius: var(--btn-radius); background: var(--hm-ink); font-size: 16px; font-weight: 500; color: var(--hm-on-fill); text-decoration: none; white-space: nowrap;
   transition: background-color 150ms var(--ease), transform 120ms var(--ease);
 }
 .hti-all:active { transform: scale(.97); }

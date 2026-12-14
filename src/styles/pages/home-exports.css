@@ -171,7 +171,7 @@
   font-family: var(--mono, "Geist Mono", ui-monospace, monospace);
   font-size: 12.5px;
 }
-.hx-dim { color: rgba(var(--hm-ink-rgb), .5); }
+.hx-dim { color: rgba(var(--hm-ink-rgb), .62); }
 
 /* ── Art ─────────────────────────────────────────────────────────────────── */
 .hx-art {
