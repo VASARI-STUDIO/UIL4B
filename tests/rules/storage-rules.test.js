@@ -140,20 +140,15 @@ legacy('a type merely CONTAINING "image/" is refused — the match must be ancho
 })
 
 // ─────────────────────────────────────────────────────────────────────────────
-// The gap this deliberately does NOT close, pinned so it cannot be forgotten
+// Script-carrying types are refused
 // ─────────────────────────────────────────────────────────────────────────────
 
-legacy('KNOWN GAP: image/svg+xml is still accepted, and this test is the record of that', async () => {
-  // An SVG can carry script that runs when the file is navigated to directly.
-  // It is NOT excluded here because SVG is a supported upload —
-  // imageProcessing.js passes it through unconverted rather than rasterising it
-  // — so refusing it would break a working path and silently divert those
-  // submissions to the legacy base64-in-Firestore fallback and its 900 KB cap.
-  //
-  // This assertion exists so the gap is a recorded decision rather than an
-  // oversight: if someone later narrows the rule, this test fails and forces
-  // the conversation instead of the feature breaking quietly.
-  await assertSucceeds(put(aliceStore(), mine('logo.svg'), 'image/svg+xml'))
+legacy('an SVG upload is refused (could run scripts when opened)', async () => {
+  // An SVG can carry script that runs when the file is navigated to directly from its
+  // storage URL, so the content-type allowlist leaves it out. The same path declared as
+  // a raster image is accepted, which shows the refusal is about the type.
+  await assertFails(put(aliceStore(), mine('logo.svg'), 'image/svg+xml'))
+  await assertSucceeds(put(aliceStore(), mine('logo.png'), 'image/png'))
 })
 
 // ─────────────────────────────────────────────────────────────────────────────
