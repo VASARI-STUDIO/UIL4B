@@ -2,7 +2,7 @@
 <html lang="en-AU">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; font-src 'self' data:; script-src 'sha256-vLm9BjrL+k8pqDfqQjhvREp3fVckslsMesmKQQGspkE='; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; font-src 'self' data:; script-src 'sha256-FwCHwUlBZXNcRNp1dYiIWJvCSpjf5FoImBG4YaGslAU='; base-uri 'none'; form-action 'none'">
 <meta name="robots" content="noindex">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Brand guidelines</title>
@@ -24,7 +24,7 @@ ol,ul{list-style:none;padding:0}
 .d{font-weight:var(--dw);letter-spacing:-.03em;line-height:1;text-wrap:balance}
 :focus-visible{outline:3px solid currentColor;outline-offset:3px}
 [tabindex="-1"]:focus{outline:0}
-.skip{position:absolute;left:-9999px}.skip:focus{left:16px;top:16px;z-index:9;background:var(--paper);color:var(--ink);padding:12px 16px}
+.skip{position:absolute;left:-9999px}.skip:focus{left:16px;top:16px;z-index:9;background:var(--ink);color:var(--inkOn);padding:12px 16px;outline:2px solid var(--inkOn);outline-offset:-4px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 24px;border-radius:24px;font-size:16px;font-weight:500;line-height:1.2;background:var(--t);color:var(--g);text-decoration:none;white-space:nowrap;transition:transform 130ms var(--ease)}
 .btn.line{background:none;color:var(--t);box-shadow:inset 0 0 0 1.5px currentColor}
@@ -211,6 +211,7 @@ footer span:last-child{margin-left:auto}
 const guard = (b = {}) => {
   const S = (v, n = 600) => (typeof v === 'string' ? v : '').slice(0, n), A = v => (Array.isArray(v) ? v : []), O = v => (v && typeof v === 'object' ? v : {});
   const N = (v, d) => (Number.isFinite(+v) && +v > 0 ? +v : d), HEX = v => (/^#[0-9A-Fa-f]{6}$/.test(v) ? v : '#808080'), PD = v => (/^[MmLlHhVvCcSsQqTtAaZz0-9eE.,+\-\s]*$/.test(v) ? v : '');
+  const HREF = v => (/^(?:fonts|logos|book|figma|adobe|code)\/[A-Za-z0-9._\/-]{1,120}$/.test(v) && !v.includes('..') ? v : '');
   const FAM = v => (/^[A-Za-z0-9][A-Za-z0-9 .\-]{0,59}$/.test(v) ? v : 'sans-serif'), W = v => (/^[0-9]{1,3}( [0-9]{1,3})?$/.test(String(v)) ? String(v) : '400');
   const SRC = v => (/^(?:fonts\/[A-Za-z0-9._-]{1,80}|data:font\/(?:woff2|ttf);base64,[A-Za-z0-9+\/=]*)$/.test(v) ? v : ''), IMG = v => (/^data:image\/(?:png|jpeg|gif|webp|svg\+xml);base64,[A-Za-z0-9+\/=]*$/.test(v) ? v : '');
   const mk = (m, full) => { m = O(m); const o = { w: N(m.w, 64), h: N(m.h, 64), d: PD(S(m.d, 20000)), ...(m.nz === true ? { nz: true } : null) }; if (m.view && !full) o.view = A(m.view).slice(0, 4).map(Number); return o; };
@@ -224,11 +225,14 @@ const guard = (b = {}) => {
   return { name: S(b.name, 80) || 'Your name', file: S(b.file, 60).replace(/[^a-z0-9-]/g, '') || 'brand', line, about: S(b.about), support: S(b.support), version: S(b.version, 80), free: b.free === true,
     contact: { site: S(ct.site, 120), name: S(ct.name, 80), role: S(ct.role, 80), email: S(ct.email, 120), phone: S(ct.phone, 40) },
     paper: has(b.paper), ink: has(b.ink), accent: has(b.accent), colours: cs, status: A(b.status).slice(0, 4).map(c => ({ name: S(O(c).name, 60), hex: HEX(O(c).hex), job: S(O(c).job, 120) })), mark, font,
-    voice: A(b.voice).slice(0, 6).map(v => ({ title: S(O(v).title, 160), example: S(O(v).example, 300) })), words: A(b.words).slice(0, 8).map(w => ({ write: S(O(w).write, 200), not: S(O(w).not, 200) })) };
+    voice: A(b.voice).slice(0, 6).map(v => ({ title: S(O(v).title, 160), example: S(O(v).example, 300) })), words: A(b.words).slice(0, 8).map(w => ({ write: S(O(w).write, 200), not: S(O(w).not, 200) })),
+    files: A(b.files).slice(0, 10).map(g => ({ group: S(O(g).group, 60), links: A(O(g).links).slice(0, 24).map(l => ({ label: S(O(l).label, 60), href: HREF(O(l).href) })).filter(l => l.label && l.href) })).filter(g => g.group && g.links.length) };
 };
 const B = guard(JSON.parse(document.getElementById('brand').textContent));
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const fileLinks = (g, cls) => g.links.map(l => `<a ${cls ? `class="${cls}" ` : ''}href="${esc(l.href)}" download aria-label="Download ${esc(l.label)}">${esc(l.label)}</a>`).join('');
+const fileGroups = () => B.files.map(g => `<div class="file on" style="${vars(PAPER)}"><h3>${esc(g.group)}</h3><div class="btns">${fileLinks(g, 'btn line')}</div></div>`).join('');
 
 /* ---- colour */
 const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
@@ -338,6 +342,7 @@ const right = [
     <div class="file on" style="${vars(ACC)}"><h3>Logo</h3><div class="btns">${[['mark-accent', B.accent], ['mark-ink', B.ink], ['mark-light', B.paper]].map(([k, n]) => getBtn(k, `${n} SVG logo`, `${n} SVG`)).join('')}${getBtn('lockup-dark', 'With name PNG logo', 'With name PNG')}</div></div>
     <div class="file on" style="${vars(BRIGHT)}"><h3>Colours</h3><div class="btns">${getBtn('css', 'CSS colours', 'CSS')}${getBtn('json', 'JSON colours', 'JSON')}</div></div>
     <div class="file on" style="${vars(PAPER)}"><h3>Fonts</h3><div class="btns">${F.files.map(f => { const t = `${short(f)} ${f.src.startsWith('data:') ? 'WOFF2' : f.src.split('.').pop().toUpperCase()}`; return `<a class="btn line" href="${esc(f.src)}" download="${esc((f.label || f.say || t).replace(/[^A-Za-z0-9]+/g, "-"))}.woff2" aria-label="Download ${esc(t)} font">${esc(t)}</a>`; }).join('')}</div></div>
+  ${fileGroups()}
   </div>`)
 ].join('');
 
