@@ -81,7 +81,7 @@ export default function ColorStudio({ onCopy, toast }) {
 
   return (
     // `.stc` is the root every selector in semantic-color.css is scoped under.
-    <ToolLayout className="stc" title="Semantic Colour" titleId="stc-title" items={items} primary={primary}>
+    <ToolLayout className="stc" title="Semantic Colour" titleId="stc-title" items={items} primary={primary} pageExport={false}>
       {panel && <ProjectPanel mode={panel} toast={toast} onClose={() => setPanel(null)} />}
       {exportOpen && createPortal(
         <Suspense fallback={null}>

@@ -650,6 +650,7 @@ export default function TintTool({ onCopy, toast }) {
         priority: 10,
       }]}
       primary={<ExportMenu items={exportItems} />}
+      pageExport={false}
     >
       {saveOpen && (
         <SaveToProjectDialog

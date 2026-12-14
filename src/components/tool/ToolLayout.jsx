@@ -27,9 +27,10 @@
 //   · the overflow button carries aria-haspopup/expanded/controls; its panel
 //     is a labelled dialog that takes focus, closes on Escape (focus returns
 //     to the button), on a press outside, and on tabbing past either end.
-import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
+import useExportDesign from '../../hooks/useExportDesign'
 import usePopover from '../../hooks/usePopover'
 import useSlideIndicator from '../../hooks/useSlideIndicator'
 import { backState, backTarget, readOrigin } from '../../utils/navOrigin'
@@ -41,6 +42,9 @@ import ToolIcon from './ToolIcon'
 import MenuSelect from './MenuSelect'
 import { useCloseOnBack } from '../../hooks/useCloseOnBack'
 import '../../styles/pages/tool-layout.css'
+
+// The export dialog loads the first time Export is pressed.
+const ExportDialog = lazy(() => import('../export/ExportDialog'))
 
 const cx = (...parts) => parts.filter(Boolean).join(' ')
 const PHONE = '(max-width: 767px)'
@@ -145,9 +149,29 @@ function useKeyboardOpen(active) {
 // the brand kit walkthrough owns the foot of the screen.
 export function ToolLayout({
   className, title, titleId, showTitle = true, back, items, primary, overflowLabel, overflowIcon,
-  feedback, bleed = false, onOverflowOpenChange, children, ...rest
+  feedback, bleed = false, onOverflowOpenChange, pageExport = true, children, ...rest
 }) {
   const phone = useMedia(PHONE)
+  // EXPORT lives at the end of the toolbar. It is there when the page has
+  // something to export (the same live design the dialog reads), is never drawn
+  // disabled, and is the first action to drop into More. A page that draws its
+  // own Export passes pageExport={false}.
+  const exportDesign = useExportDesign()
+  const [exportOpen, setExportOpen] = useState(false)
+  const canExport = pageExport && !!exportDesign
+  const openExport = useCallback(() => setExportOpen(true), [])
+  const toolbarItems = useMemo(() => {
+    if (!canExport) return items
+    return [...(items || []), {
+      id: 'export',
+      priority: -1,
+      align: 'end',
+      render: () => (
+        <ToolButton icon="download-simple" aria-haspopup="dialog" onClick={openExport}>Export</ToolButton>
+      ),
+      menu: { label: 'Export', icon: 'download-simple', onSelect: openExport },
+    }]
+  }, [items, canExport, openExport])
   const walkthrough = useRootClass('bkit-on')
   const docked = phone && !walkthrough && !!primary
   const keyboard = useKeyboardOpen(docked)
@@ -180,11 +204,17 @@ export function ToolLayout({
     <div className={cx('tl', dockShown && 'tl--docked', keyboard && 'tl--kb', className)} {...rest}>
       <ToolToolbar
         title={title} titleId={titleId} showTitle={showTitle} back={back}
-        items={items} primary={docked ? null : primary} overflowLabel={overflowLabel} overflowIcon={overflowIcon}
+        items={toolbarItems} primary={docked ? null : primary} overflowLabel={overflowLabel} overflowIcon={overflowIcon}
         feedback={feedback} onOpenChange={onOverflowOpenChange} sheetPage={className}
       />
       <div className={bleed ? 'tl-body tl-body--bleed' : 'tl-body'}>{children}</div>
       {docked && <div className={cx('tl-dock', keyboard && 'is-away')} data-tl-dock="">{primary}</div>}
+      {exportOpen && canExport && createPortal(
+        <Suspense fallback={null}>
+          <ExportDialog onClose={() => setExportOpen(false)} />
+        </Suspense>,
+        document.querySelector('.app-shell') || document.body,
+      )}
     </div>
   )
 }
