@@ -68,20 +68,25 @@
   max-width: 13.66em;
   font-weight: 600;
   font-size:clamp(40px,5.8vw,calc(84px * var(--ws-t,1)));
-  line-height: .98;
-  letter-spacing: -.045em;
+  line-height: .96;
+  letter-spacing: -.05em;
   text-wrap: balance;
-  /* Off-white, not dimmed: the lead is half the promise, and a mid-grey on near black read as disabled. "one app" carries the emphasis by weight. */
-  color: rgba(var(--hh-ink-rgb), .86);
+  /* One ink for the whole line, with kerning and ligatures on for display size. */
+  color: var(--hh-ink);
+  font-kerning: normal;
+  font-feature-settings: "kern", "liga";
+  -webkit-font-smoothing: antialiased;
 }
-.hh-h1-mark { color: var(--hh-ink); font-weight: 700; }
+.hh-h1-mark { color: inherit; font-weight: inherit; }
 
 .hh-sub {
-  margin: 24px 0 0;
-  max-width: 52ch;
-  font-size:clamp(16.5px,1.4vw,calc(18px * var(--ws-t,1)));
-  line-height: 1.6;
-  color: rgba(var(--hh-ink-rgb), .68);
+  margin: 28px 0 0;
+  max-width: 44ch;
+  font-size:clamp(17px,1.5vw,calc(20px * var(--ws-t,1)));
+  line-height: 1.55;
+  letter-spacing: -.011em;
+  text-wrap: pretty;
+  color: rgba(var(--hh-ink-rgb), .62);
 }
 
 .hh-cta {
@@ -275,10 +280,11 @@
     max-width: none;
     font-size:calc(40px * var(--ws-t,1));
     line-height: 1;
+    letter-spacing: -.045em;
   }
   .hh-sub {
     margin-top: 16px;
-    font-size:calc(16px * var(--ws-t,1));
+    font-size:calc(17px * var(--ws-t,1));
     line-height: 1.5;
   }
   .hh-cta {
