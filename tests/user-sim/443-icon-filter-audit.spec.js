@@ -305,14 +305,14 @@ for (const c of CATEGORY_CASES) {
   })
 }
 
-test('a weight chosen in All does not carry weight twins into a category', async ({ page }) => {
+test('a style chosen in All keeps narrowing the Editable result: every cell is an Editable-pack glyph drawn in that style', async ({ page }) => {
   await openLibrary(page, { bases: CAT_BASES })
   await pickWeight(page, 'fill')
   await pickCategory(page, 'Editable')
   await expect.poll(async () => (await readCells(page)).length, { timeout: 20_000 }).toBeGreaterThan(0)
-  await expectFiltered(page, { packs: GROUP.editable, why: 'Editable after Fill was active in All' })
+  await expectFiltered(page, { packs: GROUP.editable, weight: 'fill', why: 'Editable after Fill was active in All' })
   await revealCells(page, 250)
-  await expectFiltered(page, { packs: GROUP.editable, why: 'Editable after Fill was active in All, scrolled' })
+  await expectFiltered(page, { packs: GROUP.editable, weight: 'fill', why: 'Editable after Fill was active in All, scrolled' })
 })
 
 // ── 3. Search ─────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -427,8 +427,8 @@ test('after scrolling a category, a new category or pack replaces every cell', a
   await expect.poll(async () => { const cells = await readCells(page); return cells.length > 0 && cells.every((c) => GROUP.editable.includes(packOfCell(c))) }, { timeout: 20_000 }).toBe(true)
   await expectFiltered(page, { packs: GROUP.editable, why: 'Editable right after scrolling Coloured' })
   await revealCells(page, 250)
-  // Under Editable the pack is chosen in the style bar (there is no pack menu), so a new pack there must replace every cell too.
-  await page.getByRole('group', { name: 'Editable icon pack' }).getByRole('button', { name: 'Tabler' }).click()
+  // The Pack chip stays under Editable, so a new pack there must replace every cell too.
+  await pickPack(page, 'tabler')
   await expect.poll(async () => { const cells = await readCells(page); return cells.length > 0 && cells.every((c) => packOfCell(c) === 'tabler') }, { timeout: 20_000 }).toBe(true)
   await expectFiltered(page, { packs: ['tabler'], why: 'Tabler right after scrolling Editable' })
   await revealCells(page, 250)
