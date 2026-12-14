@@ -270,7 +270,7 @@ for (const size of SIZES) {
       await go(page, '/login?signup=1')
       const main = page.locator('main.pf')
       await expect(main.getByRole('heading', { level: 1 })).toHaveText('Create your free account')
-      await expect(main).toContainText('Your palettes, type and icons save as one kit you can reopen on any device.')
+      await expect(main).toContainText('Your palettes, type scales, gradients and icons save as one kit you can reopen on any device.')
       await emailThenContinue(main)
       await expect(main.getByRole('heading', { level: 1 })).toHaveText('Choose a password')
       await expect(main.locator('#ui-login-password')).toBeFocused()
