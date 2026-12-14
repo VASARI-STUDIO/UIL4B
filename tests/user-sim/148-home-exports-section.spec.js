@@ -760,6 +760,7 @@ test('Tab walks card 1, 2 and 3 in order, each stop shows a 2px focus ring, and 
           label: el.getAttribute('aria-label') ?? el.innerText.replace(/\s+/g, ' ').trim().slice(0, 13),
           card: el.closest('.hx-card')?.dataset.card ?? null,
           ring: `${s.outlineStyle} ${s.outlineWidth} ${s.outlineColor}`,
+          ink: (() => { const p = document.createElement('span'); p.style.color = 'var(--hm-ink)'; el.appendChild(p); const c = getComputedStyle(p).color; p.remove(); return c })(),
         }
       }))
       if (n === 1) {
@@ -777,8 +778,8 @@ test('Tab walks card 1, 2 and 3 in order, each stop shows a 2px focus ring, and 
       'Brand guideli',
       'Enlarge page 10 of 32, palette', 'Page 10 of 32, palette',
     ])
-    // Red if the focus-visible rule on .hx buttons is removed or recoloured.
-    for (const stop of stops) expect(stop.ring).toBe('solid 2px rgb(239, 238, 234)')
+    // Red if the focus-visible rule on .hx buttons is removed or recoloured. The ring is the page ink token, which follows the theme.
+    for (const stop of stops) expect(stop.ring).toBe(`solid 2px ${stop.ink}`)
   } finally {
     await ctx.close()
   }

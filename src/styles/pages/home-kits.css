@@ -1,14 +1,14 @@
 /* The studio kits on the homepage: the book and its page strip in the exports card, and the Studio kits row and the
    contact sheet in the showcase. Opacity and transform only; reduced motion keeps a 120ms fade on the page step. */
-.kb-art, .kb-sheet { --kb-ink: #EFEEEA; --kb-text: rgba(239, 238, 234, .68); --kb-quiet: rgba(239, 238, 234, .56); --kb-ease: cubic-bezier(.23, 1, .32, 1); }
+.kb-art, .kb-sheet { --kb-ink: var(--hm-ink); --kb-text: rgba(var(--hm-ink-rgb), .68); --kb-quiet: rgba(var(--hm-ink-rgb), .56); --kb-ease: cubic-bezier(.23, 1, .32, 1); }
 @keyframes kb-step { from { opacity: 0; transform: translateX(calc(16px * var(--dir, 1))); } }
 @keyframes kb-fade { from { opacity: 0; } }
 
 /* B.1: the book in card 2 */
 .kb-view { position: absolute; z-index: 3; left: 40px; top: 40px; width: min(680px, calc(100% - 80px)); transition: opacity 240ms ease, visibility 0s linear 0s; }
-.kb-page { position: relative; isolation: isolate; display: block; width: 100%; aspect-ratio: 16 / 9; padding: 0; border: 0; border-radius: 6px; background: #131416; overflow: hidden; cursor: zoom-in; -webkit-tap-highlight-color: transparent; }
+.kb-page { position: relative; isolation: isolate; display: block; width: 100%; aspect-ratio: 16 / 9; padding: 0; border: 0; border-radius: 6px; background: var(--hm-well); overflow: hidden; cursor: zoom-in; -webkit-tap-highlight-color: transparent; }
 .kb-page::after { content: ""; position: absolute; inset: 0; z-index: 3; border-radius: 6px; box-shadow: inset 0 0 0 1px oklch(1 0 0 / .1); pointer-events: none; }
-.kb-page:focus-visible { outline: 2px solid #EFEEEA; outline-offset: 4px; }
+.kb-page:focus-visible { outline: 2px solid var(--hm-ink); outline-offset: 4px; }
 .kb-pimg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .kb-pimg.is-in { animation: kb-step 220ms var(--kb-ease); }
 .kb-page[data-err="1"]::before, .kb-tile[data-err="1"]::before { content: "Page didn\2019t load"; position: absolute; inset: 0; display: grid; place-items: center; font-size: 13px; color: var(--kb-quiet); }
@@ -16,17 +16,17 @@
 .kb-pnum { color: var(--kb-text); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .kb-pnum .hx-mono { font-size: 12.5px; color: var(--kb-ink); }
 /* One caption row under the page line: which thumbnails are in view, on the right. Always there, so nothing moves. */
-.kb-sub { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; height: 16px; margin: 4px 0 0; font-size: 12px; line-height: 16px; color: rgba(239, 238, 234, .72); }
-.kb-range { flex: none; margin-left: auto; color: rgba(239, 238, 234, .56); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.kb-sub { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; height: 16px; margin: 4px 0 0; font-size: 12px; line-height: 16px; color: rgba(var(--hm-ink-rgb), .72); }
+.kb-range { flex: none; margin-left: auto; color: rgba(var(--hm-ink-rgb), .62); font-variant-numeric: tabular-nums; white-space: nowrap; }
 /* The strip scrolls a whole thumbnail at a time. --tail (set by b.js) makes the last scroll position a whole-thumbnail one too. */
-.kb-strip { --padx: 3px; display: flex; gap: 4px; margin: 4px -3px 0; padding: 6px calc(var(--padx) + var(--tail, 0px)) 12px var(--padx); overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scroll-padding: 0 var(--padx); scrollbar-width: thin; scrollbar-color: rgba(239, 238, 234, .24) transparent; }
-.kb-th { position: relative; isolation: isolate; flex: none; width: 56px; height: 32px; padding: 0; border: 0; border-radius: 3px; background: #131416; outline: 1px solid oklch(1 0 0 / .1); outline-offset: -1px; overflow: hidden; scroll-snap-align: start; transition: outline-color 150ms ease; }
+.kb-strip { --padx: 3px; display: flex; gap: 4px; margin: 4px -3px 0; padding: 6px calc(var(--padx) + var(--tail, 0px)) 12px var(--padx); overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scroll-padding: 0 var(--padx); scrollbar-width: thin; scrollbar-color: rgba(var(--hm-ink-rgb), .24) transparent; }
+.kb-th { position: relative; isolation: isolate; flex: none; width: 56px; height: 32px; padding: 0; border: 0; border-radius: 3px; background: var(--hm-well); outline: 1px solid oklch(1 0 0 / .1); outline-offset: -1px; overflow: hidden; scroll-snap-align: start; transition: outline-color 150ms ease; }
 .kb-th img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; }
 @media (hover: hover) { .kb-th:hover { outline-color: oklch(1 0 0 / .4); } }
-.kb-th[aria-current="true"] { overflow: visible; outline: 2px solid #EFEEEA; outline-offset: 0; }
+.kb-th[aria-current="true"] { overflow: visible; outline: 2px solid var(--hm-ink); outline-offset: 0; }
 .kb-th[aria-current="true"] img { border-radius: 3px; }
-.kb-th:focus-visible { outline: 2px solid #EFEEEA; outline-offset: 4px; }
-.kb-cap { max-width: 52ch; margin: 0; font-size: 12.5px; line-height: 1.5; color: rgba(239, 238, 234, .72); }
+.kb-th:focus-visible { outline: 2px solid var(--hm-ink); outline-offset: 4px; }
+.kb-cap { max-width: 52ch; margin: 0; font-size: 12.5px; line-height: 1.5; color: rgba(var(--hm-ink-rgb), .72); }
 
 /* Rows 2 and 3 bring Kerbside's book or UI kit forward in place of the viewer. Nothing overlaps. */
 .kb-art .hx-obj[data-front] { left: 40px; top: 96px; right: auto; z-index: 2; opacity: 0; visibility: hidden; transform: none; filter: none; transition: opacity 240ms ease, visibility 0s linear 240ms; }
@@ -53,9 +53,9 @@
   .kb-th { width: 44px; height: 44px; background: transparent; outline: 0; overflow: visible; --pw: 40px; --ph: 23px; }
   .kb-th img { inset: auto; left: 2px; top: 10px; right: auto; bottom: auto; width: var(--pw); height: var(--ph); border-radius: 3px; }
   .kb-th::after { content: ""; position: absolute; z-index: 3; left: 2px; top: 10px; width: var(--pw); height: var(--ph); border-radius: 3px; outline: 1px solid oklch(1 0 0 / .1); outline-offset: -1px; pointer-events: none; transition: outline-color 150ms ease; }
-  .kb-th[aria-current="true"]::after { outline: 2px solid #EFEEEA; outline-offset: 0; }
+  .kb-th[aria-current="true"]::after { outline: 2px solid var(--hm-ink); outline-offset: 0; }
   .kb-th[aria-current="true"], .kb-th:focus-visible { outline: 0; }
-  .kb-th:focus-visible::after { outline: 2px solid #EFEEEA; outline-offset: 4px; }
+  .kb-th:focus-visible::after { outline: 2px solid var(--hm-ink); outline-offset: 4px; }
   .kb-strip { --padx: 2px; gap: 0; margin: 0 -2px; padding: 0 calc(var(--padx) + var(--tail, 0px)) 0 var(--padx); }
   .kb-th:focus-visible::after { outline-offset: 0; }
   .kb-bar .hx-fname { font-size: 11px; letter-spacing: -.01em; }
@@ -77,10 +77,10 @@
 .kb-sheet-sub { margin: 6px 0 0; font-size: 14px; line-height: 1.5; color: var(--kb-quiet); }
 .kb-grid { display: grid; grid-template-columns: repeat(var(--kb-cols, 6), minmax(0, 1fr)); gap: 12px; margin: 24px 0 0; padding: 0; list-style: none; }
 .kb-grid > li { min-width: 0; margin: 0; }
-.kb-tile { position: relative; isolation: isolate; display: block; width: 100%; aspect-ratio: 16 / 9; padding: 0; border: 0; border-radius: 4px; background: #131416; outline: 1px solid oklch(1 0 0 / .1); outline-offset: -1px; overflow: hidden; cursor: zoom-in; -webkit-tap-highlight-color: transparent; transition: outline-color 150ms ease; }
+.kb-tile { position: relative; isolation: isolate; display: block; width: 100%; aspect-ratio: 16 / 9; padding: 0; border: 0; border-radius: 4px; background: var(--hm-well); outline: 1px solid oklch(1 0 0 / .1); outline-offset: -1px; overflow: hidden; cursor: zoom-in; -webkit-tap-highlight-color: transparent; transition: outline-color 150ms ease; }
 .kb-tile img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; }
 @media (hover: hover) { .kb-tile:hover { outline-color: oklch(1 0 0 / .4); } }
-.kb-tile:focus-visible { outline: 2px solid #EFEEEA; outline-offset: 4px; }
+.kb-tile:focus-visible { outline: 2px solid var(--hm-ink); outline-offset: 4px; }
 @media (min-width: 768px) and (max-width: 1023px) {
   .kb-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 9px; }
 }
@@ -103,11 +103,11 @@ html[data-reduced-motion="true"] .kb-pimg.is-in { animation: kb-fade 120ms linea
 .kb-more { display: none; }
 @media (max-width: 767px) {
   .kb-grid.is-capped > li:nth-child(n + 9) { display: none; }
-  .kb-more { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 48px; margin-top: 16px; padding: 0 20px; border: 1px solid rgba(239, 238, 234, .24); border-radius: 999px; background: transparent; color: var(--kb-ink); font: inherit; font-size: 14px; font-weight: 500; line-height: 1; transition: background-color 150ms ease; }
-  .kb-more:active { background: rgba(239, 238, 234, .08); }
-  .kb-more:focus-visible { outline: 2px solid #EFEEEA; outline-offset: 3px; }
+  .kb-more { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 48px; margin-top: 16px; padding: 0 20px; border: 1px solid rgba(var(--hm-ink-rgb), .24); border-radius: 999px; background: transparent; color: var(--kb-ink); font: inherit; font-size: 14px; font-weight: 500; line-height: 1; transition: background-color 150ms ease; }
+  .kb-more:active { background: rgba(var(--hm-ink-rgb), .08); }
+  .kb-more:focus-visible { outline: 2px solid var(--hm-ink); outline-offset: 3px; }
 }
-@media (hover: hover) and (max-width: 767px) { .kb-more:hover { background: rgba(239, 238, 234, .06); } }
+@media (hover: hover) and (max-width: 767px) { .kb-more:hover { background: rgba(var(--hm-ink-rgb), .06); } }
 
 /* The Studio kits row: tiles take the grid's own column width, so the row ends where the rows above it end. */
 .hsc-kits { margin-top: 56px; }
