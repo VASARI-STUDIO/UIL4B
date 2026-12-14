@@ -6298,8 +6298,7 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
         out.push(
           <div key={`head:${p}:${idx}`} className={total > previewCounts.get(p) ? 'ig-pack-head ig-pack-head--link' : 'ig-pack-head'}>
             <h3 className="ig-pack-title">
-              <span className="ig-pack-name">{creditRows([p], liveCredit)[0].name}</span>
-              <span className="sr-only">, </span>
+              <span className="ig-pack-name">{creditRows([p], liveCredit)[0].name}<span className="sr-only">,</span></span>
               <span className="ig-pack-count">{packHeadCount(p, n)}</span>
             </h3>
             {total > previewCounts.get(p) && (
