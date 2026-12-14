@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Link, useNavigationType, useSearchParams } from 'react-router-dom'
+import { Link, useLocation, useNavigationType, useSearchParams } from 'react-router-dom'
 import { TOOL_COUNT, numberWord } from '../spectrum/spectrumFacts'
 import { toolGroups } from '../../data/toolGroups'
 import { TOOL_VOTES_ON } from '../../data/toolVotes'
 import WhatsNext from '../spectrum/WhatsNext'
 import { PreviewFrame, ToolRow } from './toolIndexParts'
 import { describeTool, useIntent, useMediaOn } from './toolIndexHooks'
+import { inputSinceNavigation } from '../../utils/navOrigin'
+import { getLenis } from '../../hooks/useSmoothScroll'
 import '../../styles/pages/spectrum-tools.css'
 import '../../styles/pages/tools-map.css'
 
@@ -52,6 +54,9 @@ function readReturn(search) {
 export default function ToolsMap() {
   const [params, setParams] = useSearchParams()
   const navType = useNavigationType()
+  const location = useLocation()
+  // Back arrives by POP (browser Back) or by a tool's own Back control (a PUSH that says so).
+  const viaBack = navType === 'POP' || Boolean(location.state?.navBack)
   const rawCategory = params.get('category') || ''
   const category = CATEGORY_IDS.has(rawCategory) ? rawCategory : ''
   const q = (params.get('q') || '').slice(0, 80)
@@ -86,7 +91,7 @@ export default function ToolsMap() {
   // visitor scrolls, presses a key or touches the page.
   const restored = useRef(false)
   useEffect(() => {
-    if (restored.current || navType !== 'POP') return undefined
+    if (restored.current || !viaBack || inputSinceNavigation()) return undefined
     const id = readReturn(window.location.search)
     if (!id) return undefined
     restored.current = true
@@ -100,7 +105,12 @@ export default function ToolsMap() {
         const { top, bottom } = visibleBand()
         const r = row.getBoundingClientRect()
         const off = r.top + r.height / 2 - (top + bottom) / 2
-        if (Math.abs(off) > 2) window.scrollBy({ top: off, behavior: 'instant' })
+        if (Math.abs(off) > 2) {
+          // Through Lenis when it owns the scroll: a raw scrollBy leaves its position stale, and it then
+          // swallows the visitor's first wheel (it scrolls from where it thinks the page is).
+          const lenis = getLenis()
+          if (lenis) { lenis.resize(); lenis.scrollTo(window.scrollY + off, { immediate: true }) } else window.scrollBy({ top: off, behavior: 'instant' })
+        }
       }
       if (performance.now() - started < 500) { raf = requestAnimationFrame(tick); return }
       row?.focus({ preventScroll: true })
@@ -109,7 +119,7 @@ export default function ToolsMap() {
     events.forEach((e) => window.addEventListener(e, stop, { passive: true, once: true }))
     raf = requestAnimationFrame(tick)
     return () => { stop(); events.forEach((e) => window.removeEventListener(e, stop)); restored.current = false }
-  }, [navType])
+  }, [viaBack])
 
   const onOpen = (id) => {
     try { sessionStorage.setItem(RETURN_KEY, JSON.stringify({ search: window.location.search, id })) } catch { /* private mode */ }

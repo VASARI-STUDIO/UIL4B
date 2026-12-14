@@ -32,6 +32,7 @@ import { createPortal } from 'react-dom'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import usePopover from '../../hooks/usePopover'
 import useSlideIndicator from '../../hooks/useSlideIndicator'
+import { backState, backTarget, readOrigin } from '../../utils/navOrigin'
 import { requestFeedbackDialog } from '../../utils/errorReport'
 import { lockScroll } from '../../utils/scrollLock'
 import { snapToTarget, stepFromKey } from '../../utils/sliderKeys'
@@ -228,7 +229,7 @@ export function ToolToolbar({
   feedback = true, onOpenChange, sheetPage,
 }) {
   const navigate = useNavigate()
-  const backProps = back === false ? null : { to: '/tools', label: 'Back to all tools', history: false, ...(back || {}) }
+  const backProps = back === false ? null : { history: false, ...(back || {}) }
   const rowRef = useRef(null)
   const widths = useRef(new Map())
   const [hidden, setHidden] = useState(() => new Set())
@@ -497,31 +498,44 @@ const hasAppHistory = () => typeof window !== 'undefined' && window.history.stat
 // `text` draws the destination's name beside the arrow (the 36px hairline pill
 // instead of the square), and `hint` replaces the tooltip that repeats `label`
 // with a sentence a screen reader gets as the description.
-export function ToolBack({ to = '/tools', label = 'Back to all tools', history = false, text, hint }) {
+export function ToolBack({ to, label = 'Back to all tools', history = false, text, hint }) {
   const navigate = useNavigate()
   // history.state is read on every render; subscribing to the location makes
   // each navigation render this again.
-  useLocation()
+  const { pathname } = useLocation()
+  // Where this visit began (utils/navOrigin.js). A tool that names its own
+  // destination (`to`) or steps back through history keeps it; otherwise a
+  // recorded in-app origin wins over the default /tools.
+  const origin = to == null && !history ? backTarget(readOrigin(pathname)) : null
+  const dest = origin ? origin.to : (to ?? '/tools')
+  // The default Back is the pill that names where it goes ("Home", "All tools"), so a
+  // phone, with no hover, shows it too. A tool with its own `to` and no `text` keeps the arrow.
+  const shown = text || (to == null && !history ? 'All tools' : undefined)
   const stepBack = history && hasAppHistory()
-  const name = stepBack ? 'Back to previous page' : label
+  const name = stepBack ? 'Back to previous page' : (origin ? origin.label : label)
   const onClick = (event) => {
     if (!stepBack || event.defaultPrevented || event.button !== 0) return
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
     event.preventDefault()
     navigate(-1)
   }
-  return (
-    <Link
-      to={to}
-      className={text ? 'tl-btn tl-btn--quiet tl-btn--back' : 'tl-btn tl-btn--square'}
-      aria-label={name}
-      title={hint || name}
-      onClick={onClick}
-    >
-      <ToolIcon name="arrow-left" size={15} className={text ? 'tl-btn-ico' : undefined} />
-      {text && <span className="tl-btn-label">{text}</span>}
+  const linkProps = { to: dest, state: origin ? backState(origin) : undefined, 'aria-label': name, title: hint || name, onClick }
+  const pill = (extra = '') => (
+    <Link {...linkProps} className={`tl-btn tl-btn--quiet tl-btn--back${extra}`}>
+      <ToolIcon name="arrow-left" size={15} className="tl-btn-ico" />
+      <span className="tl-btn-label">{origin ? origin.name : shown}</span>
     </Link>
   )
+  const square = (extra = '') => (
+    <Link {...linkProps} className={`tl-btn tl-btn--square${extra}`}>
+      <ToolIcon name="arrow-left" size={15} />
+    </Link>
+  )
+  if (text) return pill()
+  if (!shown) return square()
+  // The default Back is the arrow square below 1100px and the named pill from there up.
+  // Both render and CSS hides one, so the first paint and hydration agree at every width.
+  return <>{square(' tl-back-sq')}{pill(' tl-back-pill')}</>
 }
 
 // ── ToolButton ────────────────────────────────────────────────────────────
