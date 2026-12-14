@@ -1,7 +1,7 @@
 // V3 mega menus (Create, Discover, Learn): the "Index and stage" menu. Written as people use
 // them: hover, click, pick, back out, keyboard, phone sheet. Test seam: the open panel
 // (#pnav-mega, .mx-panel) under the header triggers (.pnav-dest-arrow) at /create/palette, with its
-// rows (.mx-row), stage (.mx-stage) and foot (.mx-foot); on the phone the sheet
+// rows (.mx-row), promo (.mx-promo) and foot (.mx-foot); on the phone the sheet
 // (.pnav-sheet.mx-sheet) opened from the tab bar (.pnav-tab), with its rows (.mx-sh-row).
 //
 // Run: LANE=shell PLAYWRIGHT_PORT=4310 npx playwright test -c pw-lane.config.js tests/user-sim/v3-mega.spec.js
@@ -58,7 +58,6 @@ const trig = (page, name) => page.locator(`.pnav-dest-arrow[aria-label="${name =
 const menuBtn = (page) => page.locator('.pnav-mobile:visible, .pnav-tab--menu:visible').first()
 const panel = (page) => page.locator('#pnav-mega')
 const rows = (page) => page.locator('#pnav-mega .mx-row')
-const stage = (page) => page.locator('#pnav-mega .mx-stage')
 const box = (loc) => loc.evaluate((el) => { const r = el.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height, right: r.right, bottom: r.bottom } })
 
 test.describe('desktop menus at 1440', () => {
@@ -67,11 +66,8 @@ test.describe('desktop menus at 1440', () => {
     await trig(page, 'Create').click()
     await expect(panel(page)).toBeVisible()
     for (const family of ['Colour', 'Typography', 'Icons', 'Media']) await expect(panel(page).locator('.mx-fam h3', { hasText: family })).toBeVisible()
-    await expect(panel(page).locator('.mx-foot')).toContainText('Build a brand kit, step by step')
-    // Pointing at a tool puts it on the stage, with a way into it.
-    await rows(page).filter({ hasText: 'Font Pair' }).hover()
-    await expect(stage(page).locator('.mx-st-name')).toHaveText('Font Pair')
-    await expect(stage(page).getByRole('link', { name: 'Open Font Pair' })).toBeVisible()
+    await expect(panel(page).locator('.mx-promo-cta')).toHaveText('Build a brand kit')
+    await expect(panel(page).locator('.mx-foot')).toContainText('View all tools')
     await rows(page).filter({ hasText: 'Font Pair' }).click()
     await expect(page).toHaveURL(/\/create\/font-pair/)
     // The router commits the new location after the URL changes; a menu opened before
@@ -85,12 +81,12 @@ test.describe('desktop menus at 1440', () => {
     await ctx.close()
   })
 
-  test('Discover and Learn by click: their stage and foot strings, picks', async ({ browser }) => {
+  test('Discover and Learn by click: their promo and foot strings, picks', async ({ browser }) => {
     const { ctx, page } = await open(browser, WIDE)
     await trig(page, 'Discover').click()
     await expect(panel(page)).toContainText('Palette Library')
-    await expect(stage(page).getByRole('link', { name: 'Open Discover' })).toBeVisible()
-    await stage(page).getByRole('link', { name: 'Open Discover' }).click()
+    await expect(panel(page).locator('.mx-promo').getByRole('link', { name: 'Open Discover' })).toBeVisible()
+    await panel(page).locator('.mx-promo').getByRole('link', { name: 'Open Discover' }).click()
     await expect(page).toHaveURL(/\/discover$/)
     await trig(page, 'Learn').click()
     await expect(panel(page)).toContainText('Understand the why')
@@ -103,24 +99,16 @@ test.describe('desktop menus at 1440', () => {
   test('foot strings: the counts come from the data, the wording from the design', async ({ browser }) => {
     const { ctx, page } = await open(browser, WIDE)
     await trig(page, 'Create').click()
-    // Signed in, Create's foot says what a star does here, and links to every tool.
-    await expect(panel(page).locator('.mx-foot')).toContainText('Star a tool here and it joins your dashboard pins.')
+    // Create's foot counts the live tools from the data, and links to every tool.
+    await expect(panel(page).locator('.mx-foot')).toContainText(/live tools.*across colour, type, icons, media and AI\./)
     await expect(panel(page).locator('.mx-foot')).toContainText('View all tools')
     await page.keyboard.press('Escape')
     await trig(page, 'Discover').click()
     await expect(panel(page).locator('.mx-foot')).toContainText(/libraries, free to browse\./)
+    await expect(panel(page).locator('.mx-foot')).toContainText('View all libraries')
     await page.keyboard.press('Escape')
     await trig(page, 'Learn').click()
     await expect(panel(page).locator('.mx-foot')).toContainText(/published guides, more on the way\./)
-    await ctx.close()
-  })
-
-  test('foot strings signed out: Create says how a star reaches the dashboard after signing in', async ({ browser }) => {
-    const { ctx, page } = await open(browser, WIDE, { who: null })
-    await trig(page, 'Create').click()
-    await expect(panel(page).locator('.mx-foot')).toContainText('Sign in, and the tools you star here join your dashboard.')
-    // With no pins to show, the resting stage offers three tools to try first.
-    await expect(stage(page)).toContainText('Three to try first')
     await ctx.close()
   })
 
@@ -141,7 +129,7 @@ test.describe('desktop menus at 1440', () => {
     await ctx.close()
   })
 
-  test('all three menus are one size on desktop, so switching menus never jumps', async ({ browser }) => {
+  test('each menu keeps its designed frame width on desktop', async ({ browser }) => {
     for (const w of [1440, 1280, 1024]) {
       const { ctx, page } = await open(browser, { width: w, height: 900 })
       const sizes = {}
@@ -155,12 +143,11 @@ test.describe('desktop menus at 1440', () => {
         sizes[name] = { w: Math.round(p.w), h: Math.round(p.h) }
         await page.keyboard.press('Escape')
       }
-      for (const name of names.slice(1)) {
-        expect(Math.abs(sizes[name].w - sizes.Create.w), `${name} width matches Create at ${w}`).toBeLessThanOrEqual(1)
-        expect(Math.abs(sizes[name].h - sizes.Create.h), `${name} height matches Create at ${w}`).toBeLessThanOrEqual(1)
-      }
-      // The panel is min(1040px, viewport - 32px) wide.
-      expect(sizes.Create.w, `menu width at ${w}`).toBe(Math.min(1040, w - 32))
+      // Discover has two columns and is capped at 1000px by design; Learn shares Tools' frame width.
+      if (names.includes('Learn')) expect(Math.abs(sizes.Learn.w - sizes.Create.w), `Learn width matches Create at ${w}`).toBeLessThanOrEqual(1)
+      expect(Math.abs(sizes.Discover.w - Math.min(1000, w - (w >= 1100 ? 64 : 48))), `Discover is its own 1000px frame at ${w}`).toBeLessThanOrEqual(1)
+      // Tools is min(1680px, viewport - 64px) wide from 1100 up (48px below).
+      expect(sizes.Create.w, `menu width at ${w}`).toBe(Math.min(1680, w - (w >= 1100 ? 64 : 48)))
       await ctx.close()
     }
   })
@@ -173,7 +160,6 @@ test.describe('desktop menus at 1440', () => {
     const before = (await box(panel(page))).h
     for (const name of ['Palette', 'Contrast Checker', 'Font Pair', 'Type Scale', 'File Converter']) {
       await rows(page).filter({ hasText: name }).first().hover()
-      await expect(stage(page).locator('.mx-st-name')).toHaveText(name)
       expect(Math.abs((await box(panel(page))).h - before), `panel height after pointing at ${name}`).toBeLessThanOrEqual(1)
     }
     await ctx.close()
@@ -277,13 +263,11 @@ test.describe('desktop menus at 1440', () => {
     expect(first).toContain('Palette')
     const ring = await page.evaluate(() => { const cs = getComputedStyle(document.activeElement); return cs.outlineStyle !== 'none' && parseFloat(cs.outlineWidth) >= 2 })
     expect(ring, 'the focused row has a 2px+ ring').toBe(true)
-    // A focused row fills the stage at once, with no pointer delay.
-    await expect(stage(page).locator('.mx-st-name')).toHaveText('Palette')
     // BREAK: delete the `End` branch in onMenuKeyDown (PillNav.jsx): End stays on the first row and this fails.
     await page.keyboard.press('End')
     await expect.poll(focused).not.toBe(first)
     const last = await focused()
-    expect(last, 'End lands on the last control, the foot link').toContain('Build a brand kit, step by step')
+    expect(last, 'End lands on the last control, the foot link').toContain('View all tools')
     await page.keyboard.press('Home')
     await expect.poll(focused).toBe(first)
     // Wrapping: ArrowUp from the first row lands on the last, ArrowDown from the last on the first.
@@ -357,49 +341,6 @@ test.describe('desktop menus at 1440', () => {
     })
   }
 
-  test('Learn never recommends the guide you are on', async ({ browser }) => {
-    // Palette was used last, and its guide is brand-colour: the one being read. The next tool (Tint) names colour-spaces.
-    const { ctx, page } = await open(browser, WIDE, { url: '/learn/brand-colour', recent: ['palette', 'tint'] })
-    await trig(page, 'Learn').click()
-    await expect(panel(page)).toBeVisible()
-    await expect(stage(page).locator('.pnav-reco[data-guide]'), 'the lazy suggestion has loaded').toHaveCount(1)
-    const guides = await stage(page).locator('.pnav-reco').evaluateAll((els) => els.map((e) => e.getAttribute('data-guide')))
-    expect(guides, 'the suggestion skips the guide being read and falls to the next tool').toEqual(['colour-spaces'])
-    await ctx.close()
-  })
-
-  test('pointing at a guide shows its read time on the stage; focusing one does too', async ({ browser }) => {
-    const { ctx, page } = await open(browser, WIDE)
-    await trig(page, 'Learn').click()
-    await expect(panel(page)).toBeVisible()
-    const guides = page.locator('#pnav-mega .mx-row[data-row-id^="learn-"]')
-    expect(await guides.count(), 'eight guides are listed').toBe(8)
-    for (let i = 0; i < 8; i++) {
-      const row = guides.nth(i)
-      const label = (await row.textContent()).trim()
-      await row.hover()
-      await expect(stage(page).locator('.mx-st-name'), `the stage follows ${label}`).toHaveText(label)
-      await expect(stage(page).locator('.mx-st-mins'), `${label} shows its read time`).toHaveText(/^\d+ min read$/)
-    }
-    // Keyboard focus does the same, without a pointer.
-    const focusedGuide = guides.nth(2)
-    const label = (await focusedGuide.textContent()).trim()
-    await focusedGuide.focus()
-    await expect(stage(page).locator('.mx-st-name')).toHaveText(label)
-    await expect(stage(page).locator('.mx-st-mins')).toHaveText(/^\d+ min read$/)
-    await ctx.close()
-  })
-
-  test('a tool row has no read time: its stage shows what it makes instead', async ({ browser }) => {
-    const { ctx, page } = await open(browser, WIDE)
-    await trig(page, 'Create').click()
-    await rows(page).filter({ hasText: 'Palette' }).first().hover()
-    await expect(stage(page).locator('.mx-st-name')).toHaveText('Palette')
-    await expect(stage(page).locator('.mx-st-mins')).toHaveCount(0)
-    await expect(stage(page).locator('.mx-st-out')).toHaveCount(1)
-    await ctx.close()
-  })
-
   test('width 1100: all three panels fit', async ({ browser }) => {
     const { ctx, page } = await open(browser, { width: 1100, height: 900 })
     for (const name of ['Create', 'Discover', 'Learn']) {
@@ -446,7 +387,6 @@ test.describe('desktop menus at 1440', () => {
       const row = rows(page).first()
       const before = await box(row)
       await row.hover()
-      await expect(stage(page).locator('.mx-st-name')).toHaveText((await row.textContent()).trim())
       await page.waitForTimeout(300)
       expect(await box(row)).toEqual(before)
       await page.keyboard.press('Escape')

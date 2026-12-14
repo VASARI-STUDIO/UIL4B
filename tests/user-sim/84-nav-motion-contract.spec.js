@@ -172,21 +172,21 @@ test.describe('the nav does not animate layout', () => {
     await openMenu(page)
 
     const clean = await layoutTransitions(page, LAYOUT_PROPS)
-    const before = clean.found.filter((f) => f.className.includes('mx-fams'))
-    expect(before, '.mx-fams already animates a layout property — the control cannot prove anything').toEqual([])
+    const before = clean.found.filter((f) => f.className.includes('mx-cols'))
+    expect(before, '.mx-cols already animates a layout property — the control cannot prove anything').toEqual([])
 
     // Give one real nav element one real layout transition, through the
     // cascade, exactly as a careless edit to global.css would.
-    await page.addStyleTag({ content: '.mx-fams{transition:gap 1s linear}' })
+    await page.addStyleTag({ content: '.mx-cols{transition:gap 1s linear}' })
 
     const dirty = await layoutTransitions(page, LAYOUT_PROPS)
-    const caught = dirty.found.filter((f) => f.className.includes('mx-fams'))
+    const caught = dirty.found.filter((f) => f.className.includes('mx-cols'))
     expect(caught.length, 'the probe did not see a transition:gap that is definitely on the element').toBeGreaterThan(0)
     expect(caught[0].props.join(','), 'the probe saw the element but misread its property or duration').toContain('gap 1s')
     expect(dirty.scanned, 'the two sweeps did not look at the same nav').toBe(clean.scanned)
   })
 
-  test('the panel opens with two entrances, the panel and its stage, and both are opacity and transform only', async ({ page }) => {
+  test('the panel opens with one entrance, the panel, which is opacity and transform only', async ({ page }) => {
     watch(page, 'a visitor opening Create once')
     await go(page, ROUTE)
     await openMenu(page)
@@ -202,9 +202,9 @@ test.describe('the nav does not animate layout', () => {
       }))
     })
 
-    // The index menu has two entrances by design: the panel (mx-panel-in) and the stage fading in beside the
-    // index (mx-stage-in). Not one per row, and not a second fade nested inside either.
-    expect(open.map((o) => o.name).sort(), `the animations on a single open: ${JSON.stringify(open)}`).toEqual(['mx-panel-in', 'mx-stage-in'])
+    // The column menu has one entrance by design: the panel (mx-panel-in), with no stage beside it.
+    // Not one per row, and not a second fade nested inside it.
+    expect(open.map((o) => o.name).sort(), `the animations on a single open: ${JSON.stringify(open)}`).toEqual(['mx-panel-in'])
     for (const o of open) {
       expect([...o.props].filter((p) => !['opacity', 'transform', 'translate'].includes(p)),
         `${o.name} animates something the compositor cannot`).toEqual([])
@@ -279,7 +279,7 @@ test.describe('the nav does not animate layout', () => {
   // to the row's ink; nothing slides (no name shift, no glyph shift, no row shift)
   // and no tile is drawn behind the glyph at rest or on hover. The FIRST row is lit
   // at rest, as every menu opens, so the second row is the one pointed at.
-  test('a row hover changes colour only: nothing moves and no tile is drawn', async ({ page }) => {
+  test('a row hover changes colour only: nothing moves and no tile is drawn behind the glyph', async ({ page }) => {
     watch(page, 'a visitor pointing at one tool')
     await go(page, ROUTE)
     await openMenu(page)
@@ -309,7 +309,7 @@ test.describe('the nav does not animate layout', () => {
     expect(rest.name, 'the name is shifted at rest').toBe('none')
     expect(hot.name, 'the name slides on hover').toBe('none')
     expect(hot.tile, 'a tile appears behind the glyph on hover').toBe('rgba(0, 0, 0, 0)')
-    expect(hot.background, 'a wash appears behind the row on hover').toBe('rgba(0, 0, 0, 0)')
+    expect(hot.background, 'the row takes the quiet wash on hover').not.toBe('rgba(0, 0, 0, 0)')
     expect(hot.icon, 'the glyph slot itself moves on hover').toBe(rest.icon)
     expect(hot.rowX, 'the row moves when it is pointed at').toBe(rest.rowX)
   })

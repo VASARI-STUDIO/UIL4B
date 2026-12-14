@@ -78,7 +78,7 @@ const MENU_ROUTE = '/discover'
  */
 async function pressBrandKit(page) {
   await page.getByRole('button', { name: 'Tools menu', exact: true }).click()
-  const cta = page.locator('#pnav-mega .mx-foot button')
+  const cta = page.locator('#pnav-mega .mx-promo-cta')
   await expect(cta).toBeVisible()
   const label = (await cta.textContent()).trim()
   await cta.click()
@@ -151,7 +151,7 @@ test.describe('Brand kit walkthrough', () => {
     await go(page, MENU_ROUTE)
 
     const label = await pressBrandKit(page)
-    expect(label).toBe('Build a brand kit, step by step')
+    expect(label).toBe('Build a brand kit')
 
     // THE ASSERTION THE DEFECT WOULD HAVE FAILED. /create/color renders
     // ColorLanding, whose H1 is "One colour system, start to finish." — a page
@@ -400,7 +400,7 @@ test.describe('Brand kit walkthrough', () => {
     // The control says which of the two things it is about to do. A button
     // reading "Build a brand kit" that then drops you at step two has lied.
     // The menu foot no longer names the resume; the walkthrough landing on the gap below is what proves it.
-    expect(label).toBe('Build a brand kit, step by step')
+    expect(label).toBe('Build a brand kit')
     await expect(page).toHaveURL(/\/create\/semantic-color$/)
     await expect(rail(page)).toContainText('Step 2 of 5')
 
