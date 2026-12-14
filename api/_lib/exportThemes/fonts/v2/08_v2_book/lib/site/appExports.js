@@ -169,18 +169,18 @@ InDesign, Photoshop, Affinity and Figma's desktop app will swap in a different f
 
 The .woff2 files in the "fonts" folder are for websites. Desktop apps cannot install them.
 ${list ? `\nFiles in "fonts/desktop":\n${list}\n` : ''}${get ? `\nNot in this kit:\n${get}\n` : ''}${(notes || []).length ? `\nNote:\n${notes.map((n) => `  ${n}`).join('\n')}\n` : ''}
-The fonts are released under the SIL Open Font Licence (fonts/OFL.txt). You may use, embed and share them, including commercially. They may not be sold on their own.
+Each font's licence is in the "fonts" folder, and fonts/FONTS.txt says which family carries which. All of them let you use, embed and share the font, including commercially.
 `;
 }
 
-export function readme({ name, s, hasFonts, notShipped }) {
+export function readme({ name, s, hasFonts, notShipped, logos = false, book = false }) {
   return `${name}: brand files
 ${'='.repeat(name.length + 13)}
 
 figma/       Variables for Figma (primitives, light and dark), Tokens Studio, and HOW-TO-figma.txt
 adobe/       ${s}-palette.ase (Illustrator, InDesign, Photoshop, Affinity) and ${s}-palette.aco (Photoshop). Brand, role and tint swatches, in groups
 code/        tokens.json, the same values as plain data for code
-fonts/       The web fonts (.woff2) and the licence${hasFonts ? '\nfonts/desktop/  The fonts to install on your computer (.ttf)' : ''}
+fonts/       The web fonts (.woff2), each font's licence and FONTS.txt${hasFonts ? '\nfonts/desktop/  The fonts to install on your computer (.ttf)' : ''}${logos ? '\nlogos/      The logo as outlined SVG, PNG (512, 1024, 2048) and vector PDF, no font needed' : ''}${book ? '\nbook/       The brand book as a vector PDF, fonts embedded' : ''}
 index.html   The guidelines, as a web page
 
 ${hasFonts ? 'Install the fonts first. Read INSTALL FONTS FIRST.txt.\n' : ''}${(notShipped || []).length ? `Fonts to get yourself: ${notShipped.map((f) => `${f} (${GOOGLE(f)})`).join(', ')}.\n` : ''}`;
@@ -190,7 +190,7 @@ ${hasFonts ? 'Install the fonts first. Read INSTALL FONTS FIRST.txt.\n' : ''}${(
  * Every app file for a kit. `ttf` is [{ file: 'Family-400.ttf', bytes }] already read by the caller; `notShipped` is the families with no
  * TTF to ship, listed in the install note as "get it from". `top` is the folder the files sit in ('' for none).
  */
-export function appFiles({ theme, ttf = [], notShipped = [], notes = [], top = '' }) {
+export function appFiles({ theme, ttf = [], notShipped = [], notes = [], top = '', logos = false, book = false }) {
   const name = String(theme.brand?.name || 'Brand'), s = slug(name), model = appModel(theme), out = {};
   Object.assign(out, figmaFiles(model, name), adobeFiles(model, name));
   out['figma/tokens-studio.json'] = tokensStudioFile(model, name);
@@ -198,6 +198,6 @@ export function appFiles({ theme, ttf = [], notShipped = [], notes = [], top = '
   out['code/tokens.json'] = codeTokensJson(theme);
   for (const f of ttf) out[`fonts/desktop/${f.file}`] = f.bytes;
   out['INSTALL FONTS FIRST.txt'] = installFonts({ name, ttf, notShipped, notes });
-  out['README.txt'] = readme({ name, s, hasFonts: ttf.length > 0, notShipped });
+  out['README.txt'] = readme({ name, s, hasFonts: ttf.length > 0, notShipped, logos, book });
   return top ? Object.fromEntries(Object.entries(out).map(([k, v]) => [`${top}${k}`, v])) : out;
 }

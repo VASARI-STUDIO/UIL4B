@@ -150,6 +150,43 @@ function checkTtf(name, bytes, label) {
   try { const f = opentype.parse(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength)), fam = (f.names.fontFamily || f.names.windows?.fontFamily || f.names.macintosh?.fontFamily)?.en; ok(f.glyphs.length > 20 && !!fam, `${label}: ${name} parses (${fam}, ${f.glyphs.length} glyphs)`); return fam } catch (e) { ok(false, `${label}: ${name} does not parse (${e.message})`) }
 }
 
+// ---- logos, the book PDF, licences ---------------------------------------------------------------------------------------------
+const SIG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])
+function checkLogos(files, kit) {
+  const names = Object.keys(files), svgs = names.filter((n) => n.endsWith('.svg'))
+  ok(svgs.length >= 6, `${kit}: the zip holds the outlined logo SVGs (${svgs.length})`)
+  for (const n of svgs) {
+    const t = files[n].toString('utf8')
+    ok(!/<text\b/i.test(t) && !/font-family/i.test(t), `${kit}: ${n} has no <text> and no font-family`)
+    ok(/viewBox="[^"]+"/.test(t) && /\bwidth="/.test(t) && /\bheight="/.test(t) && !/NaN/.test(t), `${kit}: ${n} has a viewBox, width and height and no NaN`)
+    const base = n.replace(/^logos\/svg\//, '').replace(/\.svg$/, '')
+    for (const px of [512, 1024, 2048]) {
+      const png = files[`logos/png/${base}-${px}.png`]
+      ok(png && png.subarray(0, 8).equals(SIG) && png.readUInt32BE(16) === px, `${kit}: ${base} PNG at ${px} wide`)
+    }
+    const pdf = files[`logos/pdf/${base}.pdf`]
+    ok(pdf && pdf.toString('latin1', 0, 5) === '%PDF-' && /\/Count 1\b/.test(pdf.toString('latin1')) && !/\/Font\b/.test(pdf.toString('latin1')), `${kit}: ${base} has a one-page vector PDF with no fonts`)
+  }
+}
+// The book's PDF is made where a Chromium is installed. When the zip has one it must parse, hold the book's pages and embed its fonts.
+function checkBook(files, kit) {
+  const name = Object.keys(files).find((n) => /^book\/.+\.pdf$/.test(n))
+  if (!name) { console.log(`  note: ${kit}: no book PDF in the zip (no Chromium here)`); return }
+  const pdf = files[name], text = pdf.toString('latin1')
+  ok(text.startsWith('%PDF-') && /%%EOF\s*$/.test(text), `${kit}: the book PDF parses (header and trailer)`)
+  const pages = (text.match(/\/Type\s*\/Page(?![s\w])/g) || []).length
+  ok(pages >= 10, `${kit}: the book PDF has ${pages} pages`)
+  const fonts = text.match(/\/Type\s*\/Font\b/g) || []
+  ok(fonts.length > 0 && !/\/BaseFont\s*\/(?:Helvetica|Times|Courier)/.test(text), `${kit}: the book PDF carries fonts, none left to the viewer (${fonts.length})`)
+}
+function checkLicences(files, kit) {
+  ok('fonts/FONTS.txt' in files && 'fonts/OFL.txt' in files, `${kit}: FONTS.txt and OFL.txt are in fonts/`)
+  const map = files['fonts/FONTS.txt'].toString('utf8')
+  for (const fam of ['Young Serif', 'Commissioner', 'IBM Plex Mono']) ok(new RegExp(`${fam}\\s+SIL Open Font License 1.1 \\(OFL.txt\\)`).test(map), `${kit}: FONTS.txt maps ${fam} to OFL`)
+  ok(!('fonts/UFL.txt' in files) && !('fonts/LICENSE-Apache-2.0.txt' in files), `${kit}: no licence file for a licence no shipped family carries`)
+  ok(/SIL OPEN FONT LICENSE Version 1\.1/.test(files['fonts/OFL.txt'].toString('utf8')), `${kit}: OFL.txt holds the licence text`)
+}
+
 // ---- run -----------------------------------------------------------------------------------------------------------------------
 for (const kit of KITS) {
   console.log(`\n${kit}`)
@@ -164,6 +201,9 @@ for (const kit of KITS) {
   checkAdobe(files, 'plain-co', tok, kit)
   ok(JSON.parse(files['code/tokens.json'].toString()).colour.light.surface, `${kit}: code/tokens.json keeps the old shape`)
   ok(/HOW-TO|import/i.test(files['figma/HOW-TO-figma.txt'].toString()), `${kit}: HOW-TO-figma.txt is present`)
+  checkLogos(files, kit)
+  checkBook(files, kit)
+  checkLicences(files, kit)
 }
 
 console.log('\nthe site shell list (Free and Pro)')
