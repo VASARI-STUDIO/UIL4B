@@ -66,7 +66,9 @@ test.describe('Contrast Checker · the first view', () => {
     await expect(page.locator('.cc-pv[data-scene="interface"]')).toHaveCount(1)
     // Interface first, Specimen last, Article and Landing page between them.
     const names = await group.getByRole('button').evaluateAll((bs) => bs.map((b) => b.getAttribute('aria-label')))
-    expect(names).toEqual(['Interface', 'Article', 'Landing page', 'Specimen'])
+    expect(names.slice(0, 4)).toEqual(['Interface', 'Article', 'Landing page', 'Specimen'])
+    // From 901px a fifth option follows the four previews: the swatches and pairs, in the frame's place.
+    expect(names.slice(4)).toEqual((page.viewportSize()?.width ?? 1440) >= 901 ? [null] : [])
   })
 })
 
@@ -92,7 +94,7 @@ test.describe('Contrast Checker · the fixed frame keeps the page still', () => 
     })
   }
 
-  for (const [width, want] of [[1440, 520], [1024, 520], [768, 480], [390, 440]]) {
+  for (const [width, want] of [[1440, 490], [1024, 490], [768, 480], [390, 440]]) {
     test(`the frame is ${want}px tall at ${width}, for every view`, async ({ browser }) => {
       const { ctx, page } = await open(browser, { width, height: 900, phone: width < 500 })
       watch(page, 'someone resizing the window')

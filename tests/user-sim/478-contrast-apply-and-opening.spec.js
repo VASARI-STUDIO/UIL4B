@@ -28,6 +28,7 @@
 //   the ramp is drawn from a fixed colour, not the column's   -> "H1"
 import { test, expect } from './base.js'
 import { go, watch } from './helpers.js'
+import { openContrastPairs } from './tool-views.js'
 import { hexToHct } from '../../src/utils/colors.js'
 
 const NINE = ['#1E3A8A', '#F59E0B', '#0F766E', '#F7F7F4', '#0B1220', '#9F1239', '#65A30D', '#7C2D12', '#6D28D9']
@@ -78,6 +79,7 @@ test.describe('Contrast Checker: the pair it opens on', () => {
     watch(page, 'a designer opening the checker on a palette with weak pairs')
     await seed(page, NINE)
     await go(page, '/create/contrast')
+    await openContrastPairs(page)
     const cards = page.locator('.cc-pair')
     const ratios = []
     for (let i = 0; i < await cards.count(); i += 1) ratios.push(await ratioOfCard(cards.nth(i)))
@@ -92,6 +94,7 @@ test.describe('Contrast Checker: the pair it opens on', () => {
     watch(page, 'a designer scanning the pair list')
     await seed(page, NINE)
     await go(page, '/create/contrast')
+    await openContrastPairs(page)
     await expect(page.locator('.cc-pair-group-title').first()).toContainText('Fails AA for body text')
     const cards = page.locator('.cc-pair')
     const rows = []
@@ -107,6 +110,7 @@ test.describe('Contrast Checker: the pair it opens on', () => {
     watch(page, 'a designer reloading, then picking another pair and reloading')
     await seed(page, NINE)
     await go(page, '/create/contrast')
+    await openContrastPairs(page)
     await expect.poll(() => query(page).fg, 'the opening pair is written').toBeTruthy()
     const fgField = page.locator('#cc-fg')
     const bgField = page.locator('#cc-bg')
@@ -118,6 +122,7 @@ test.describe('Contrast Checker: the pair it opens on', () => {
     await expect(bgField).toHaveValue(opened[1])
 
     // A different card is chosen: its pair replaces the address and also survives.
+    await openContrastPairs(page)
     const other = page.locator('.cc-pair').nth(1)
     await other.click()
     const chosen = [await fgField.inputValue(), await bgField.inputValue()]

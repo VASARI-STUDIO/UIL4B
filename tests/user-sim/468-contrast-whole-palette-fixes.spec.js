@@ -14,6 +14,7 @@
 //   the Apply button shows without a hand-off         -> "W3"
 import { test, expect } from './base.js'
 import { go, watch } from './helpers.js'
+import { openContrastPairs } from './tool-views.js'
 
 const NINE = ['#1E3A8A', '#F59E0B', '#0F766E', '#F7F7F4', '#0B1220', '#9F1239', '#65A30D', '#7C2D12', '#6D28D9']
 
@@ -28,6 +29,7 @@ test.describe('Contrast Checker with the whole palette', () => {
     watch(page, 'a designer with a nine-colour palette')
     await seed(page, NINE)
     await go(page, '/create/contrast')
+    await openContrastPairs(page)
     await expect(page.locator('.cc-swatch')).toHaveCount(NINE.length + 2)
     const row = await page.locator('.cc-swatches').evaluate((el) => ({
       rail: el.classList.contains('rail-overflow'),
