@@ -30,7 +30,7 @@ const files = (dir) => (fs.existsSync(dir) ? fs.readdirSync(dir).filter((n) => n
 
 test('every source picture has a stand-in, and the folder holds nothing else', () => {
   const jobs = standinJobs()
-  assert.ok(jobs.length >= 50, 'the 20 prompt posters and the 30 theme book and guidelines pictures')
+  assert.ok(jobs.length >= 28, 'the 20 prompt posters and the 8 theme guidelines pictures')
   for (const job of jobs) assert.ok(fs.existsSync(job.to), `${job.to} is missing: run node scripts/library/lockedStandins.mjs`)
   const expected = new Set(jobs.map((j) => path.posix.normalize(j.to)))
   for (const sub of ['prompts', 'export-themes']) {
@@ -51,7 +51,7 @@ test('a stand-in is too small to carry detail', () => {
 
 test('the address helpers point at stand-ins, never at the real picture', () => {
   assert.equal(promptStandinSrc('c-7'), '/locked-images/prompts/c-7.webp')
-  assert.equal(themeStandinSrc('/export-themes/06-studio-book.webp'), '/locked-images/export-themes/06-studio-book.webp')
+  assert.equal(themeStandinSrc('/export-themes/45-uil4b-guideCover.webp'), '/locked-images/export-themes/45-uil4b-guideCover.webp')
   // Anything that is not a theme picture comes back empty, not as itself.
   for (const other of ['/previews/prompts/poster/c-1.webp', '/export-themes/../secret.webp', '', undefined]) {
     assert.equal(themeStandinSrc(other), '')
