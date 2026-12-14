@@ -20,7 +20,7 @@
 //   IconLibrary.jsx stops revealing at 480 again (an AUTO_REVEAL_LIMIT)    -> "keeps loading past 480 cells"
 //   IconCredits.jsx drops the links, or IconGroups stops reporting        -> "licence row" and "group"
 import { test, expect } from './base.js'
-import { chooseMenuOption, go, signIn, watch, chooseIconPack } from './helpers.js'
+import { go, signIn, watch, chooseIconPack } from './helpers.js'
 import { iconCell } from './icon-grid-rows.js'
 import { ICONIFY_HOSTS, ICONIFY_STUB_HEADER, isLiveIconify } from './iconify-stub.js'
 

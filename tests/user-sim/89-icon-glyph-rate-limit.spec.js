@@ -19,7 +19,7 @@
 // it the browser hides the response and the page sees a rejected fetch, which
 // is a different path (a short pause after three rejections), not a 429.
 import { test, expect } from './base.js'
-import { chooseMenuOption, go, signIn, watch, chooseIconPack } from './helpers.js'
+import { go, signIn, watch, chooseIconPack } from './helpers.js'
 import { ICONIFY_HOSTS, ICONIFY_STUB_HEADER, REFUSED_VALUE, iconifyRequests, isLiveIconify } from './iconify-stub.js'
 
 const PERSONA = 'visitor whose icon catalogue is refused'

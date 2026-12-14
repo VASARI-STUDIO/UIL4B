@@ -2,7 +2,7 @@
 // show the transparent SVG Logos mark, so the grid has no white boxes for them.
 // Brands whose only mark is dark keep their plate. Light theme is unchanged.
 import { test, expect } from './base.js'
-import { chooseMenuOption, go, signIn, watch, chooseIconPack } from './helpers.js'
+import { go, signIn, watch, chooseIconPack } from './helpers.js'
 
 const SQUARE = '<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 28 28"><path fill="#ffffff" d="M0 0h28v28H0z"/></svg>'
 

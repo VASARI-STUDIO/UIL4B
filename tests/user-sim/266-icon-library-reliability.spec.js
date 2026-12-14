@@ -26,7 +26,7 @@
 // reload inside the cool-down, and 4x and 10x CPU throttling). Test 1 pins the outcome a visitor
 // sees; the guard itself is held only by tests/unit/icon-library-reliability.test.js, which reads source.
 import { test, expect } from './base.js'
-import { go, watch, chooseMenuOption, chooseIconPack, signIn } from './helpers.js'
+import { go, watch, chooseIconPack, signIn } from './helpers.js'
 import { chooseFlags } from './icon-category.js'
 import { ICONIFY_HOSTS, ICONIFY_STUB_HEADER, REFUSED_VALUE, isLiveIconify, refuseIconify } from './iconify-stub.js'
 

@@ -1,6 +1,6 @@
 // Hold glyph batches to verify the transparent waiting state before artwork arrives.
 import { test, expect } from './base.js'
-import { chooseMenuOption, go, signIn, watch, chooseIconPack } from './helpers.js'
+import { go, signIn, watch, chooseIconPack } from './helpers.js'
 import { gridColumns, iconCell, wholeRowCount } from './icon-grid-rows.js'
 import { ICONIFY_HOSTS, ICONIFY_STUB_HEADER, answerIconify, holdIconHeads, isLiveIconify } from './iconify-stub.js'
 

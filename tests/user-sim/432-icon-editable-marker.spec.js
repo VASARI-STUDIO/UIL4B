@@ -9,7 +9,7 @@
 //   cellLabel appends ", line style editable" again      -> "a stroke pack (Lucide) carries no mark and no suffix"
 //   the mark is drawn in the Editable category only      -> "the Editable category carries no mark and no suffix"
 import { test, expect } from './base.js'
-import { chooseMenuOption, go, signIn, watch, chooseIconPack } from './helpers.js'
+import { go, signIn, watch, chooseIconPack } from './helpers.js'
 import { chooseEditable } from './icon-category.js'
 
 const REAL_CELL = '.ig .ic:not(.ig-skel)'

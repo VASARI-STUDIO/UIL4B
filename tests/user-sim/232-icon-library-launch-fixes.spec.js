@@ -13,7 +13,7 @@
 //   - build localBase for a saved icon from the raw svg again -> test 3.
 //   - drop the style from the badge count (IconLibrary.jsx) -> test 4 (the badge reads the wrong number).
 import { test, expect } from './base.js'
-import { chooseMenuOption, go, signIn, watch, chooseIconPack, openPackList, chooseIconFacet } from './helpers.js'
+import { go, signIn, watch, chooseIconPack, openPackList, chooseIconFacet } from './helpers.js'
 import { ICONIFY_HOSTS, ICONIFY_STUB_HEADER, REFUSED_VALUE, isLiveIconify } from './iconify-stub.js'
 
 const LIVE = 'the live API decides what it serves; this spec pins the refused shape'

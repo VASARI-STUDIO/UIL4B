@@ -14,7 +14,7 @@
 //   - delete the iconamoon line in iconRegularRules.js → the Regular count and the weight test fail;
 //   - delete the glyphs duo rule in IconLibrary.jsx's WEIGHT_RULES → the weight test fails.
 import { test, expect } from './base.js'
-import { chooseMenuOption, go, signIn, watch, chooseIconPack, openPackList, closeIconMenus, chooseIconFacet } from './helpers.js'
+import { go, signIn, watch, chooseIconPack, openPackList, closeIconMenus, chooseIconFacet } from './helpers.js'
 import { ICONIFY_HOSTS, isLiveIconify } from './iconify-stub.js'
 
 const LIVE = 'UIL4B_LIVE_ICONIFY is set: the live catalogue is not the fixture, so nothing here is measurable'

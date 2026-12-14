@@ -34,7 +34,7 @@
 //     fails on the label count;
 //   - drop role="status" from .ig-notice → the refusal tests fail on getByRole.
 import { test, expect } from './base.js'
-import { chooseMenuOption, go, signIn, watch, wheelToRest, chooseIconPack, ICON_PACK_LABELS } from './helpers.js'
+import { go, signIn, watch, wheelToRest, chooseIconPack, ICON_PACK_LABELS } from './helpers.js'
 import { answerIconify, headPackOfUrl, iconifyRequests, isLiveIconify, withholdSnapshots, ICONIFY_STUB_HEADER, REFUSED_VALUE, SNAPSHOT_PATH_RE } from './iconify-stub.js'
 
 const LIVE = 'UIL4B_LIVE_ICONIFY is set: the live catalogue is not the fixture, so nothing here is measurable'
@@ -693,7 +693,6 @@ test('a pack listed once is not listed again after a reload', async ({ browser }
   try {
     const page = await ctx.newPage()
     watch(page, 'visitor reloading a cached icon collection')
-    const pack = page.locator('.ibub').getByRole('button', { name: /^Pack\b/ })
     await go(page, '/create/icons')
     await expect(page.locator('.ig .ic :is(img, svg.ig-sym)').first()).toBeVisible({ timeout: 20000 })
     await chooseIconPack(page, 'lucide')

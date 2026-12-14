@@ -3,7 +3,7 @@
 // too, which is also a <span>; it turned the chip into a clamped -webkit-box and
 // the artwork slid to the top-left instead of the centre of the tile.
 import { test, expect } from './base.js'
-import { chooseMenuOption, go, signIn, watch, chooseIconPack } from './helpers.js'
+import { go, signIn, watch, chooseIconPack } from './helpers.js'
 import { isLiveIconify } from './iconify-stub.js'
 
 const PERSONA = 'a designer browsing circle flags in the icon library'

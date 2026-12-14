@@ -20,7 +20,7 @@
 // Each of these was also run against the build from before the change: every test below that names a
 // toggle, a gate or a pinned control failed there.
 import { test, expect } from './base.js'
-import { chooseMenuOption, go, signIn, watch, chooseIconPack, openPackList } from './helpers.js'
+import { go, signIn, watch, chooseIconPack, openPackList } from './helpers.js'
 import { iconCell } from './icon-grid-rows.js'
 import { ICONIFY_HOSTS, ICONIFY_STUB_HEADER, isLiveIconify } from './iconify-stub.js'
 

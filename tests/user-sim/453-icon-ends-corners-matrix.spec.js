@@ -28,7 +28,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { test, expect } from './base.js'
-import { chooseIconPack, chooseMenuOption, go, signIn, watch } from './helpers.js'
+import { chooseIconPack, go, signIn, watch } from './helpers.js'
 import { FIXTURE_DIR, ICONIFY_HOSTS, ICONIFY_STUB_HEADER, isLiveIconify } from './iconify-stub.js'
 
 test.skip(isLiveIconify(), 'the artwork is served from the fixture so the shapes are known')

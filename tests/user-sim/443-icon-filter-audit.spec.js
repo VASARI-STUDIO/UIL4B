@@ -27,7 +27,7 @@
 //   - doSearch in IconLibrary.jsx: drop the `.filter(ic => matchesWeight(...))` line of the global search
 //     -> the search tests fail.
 import { test, expect } from './base.js'
-import { chooseMenuOption, go, signIn, watch , chooseIconPack, chooseIconFacet } from './helpers.js'
+import { go, signIn, watch , chooseIconPack, chooseIconFacet } from './helpers.js'
 import { ICONIFY_HOSTS, ICONIFY_STUB_HEADER, SNAPSHOT_PATH_RE, isLiveIconify } from './iconify-stub.js'
 
 const LIVE = 'UIL4B_LIVE_ICONIFY is set: the live catalogue is not the fixture, so nothing here is measurable'
@@ -212,16 +212,6 @@ async function revealCells(page, count) {
   }, { timeout: 30_000, message: `the grid never revealed ${count} cells` }).toBeGreaterThanOrEqual(count)
 }
 
-const filtersButton = (page) => page.getByRole('button', { name: /^Filters(?: \d+)?$/ })
-const sheet = (page) => page.getByRole('dialog', { name: 'Filters' })
-
-/** Run `act` with the controls in reach: inside the Filters sheet on a phone, on the toolbar elsewhere. */
-async function withControls(page, act) {
-  const inSheet = await filtersButton(page).isVisible()
-  if (inSheet) { await filtersButton(page).click(); await expect(sheet(page)).toBeVisible() }
-  await act()
-  if (inSheet) { await sheet(page).getByRole('button', { name: 'Done', exact: true }).click(); await expect(sheet(page)).toBeHidden() }
-}
 const pickPack = (page, pack) => chooseIconPack(page, pack)
 // The weight and category controls stay on the page at 390px; only the pack menu moves into the Filters sheet.
 const pickWeight = (page, weight) => chooseIconFacet(page, 'Style', WEIGHT_BUTTON[weight])

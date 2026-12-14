@@ -17,7 +17,7 @@
 //     (the pack shows the built-in notice instead of its first icons).
 //   - drop the setSoftNotice('partial') in browseGroup -> the third test.
 import { test, expect } from './base.js'
-import { go, signIn, watch, chooseMenuOption, chooseIconPack } from './helpers.js'
+import { go, signIn, watch, chooseIconPack } from './helpers.js'
 import { chooseFlags } from './icon-category.js'
 import { isLiveIconify, refuseIconifyCollections, withholdSnapshots } from './iconify-stub.js'
 
