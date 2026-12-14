@@ -26,7 +26,7 @@
 // this measurement did.
 import { test, expect } from './base.js'
 import { go, watch, signIn } from './helpers.js'
-import { chooseFormat } from './export-rows.js'
+import { chooseFormat, openToolbarExport } from './export-rows.js'
 
 const PERSONA = 'someone trying the tools before signing up for anything'
 
@@ -109,32 +109,22 @@ test.describe('a file needs a free account', () => {
   // existed for months and says nothing about the new one. The style guide, the
   // Markdown, the PNG and the JPEG are all produced here, from the nav, on any
   // route, and nothing was covering them.
-  test('the nav export panel asks before it builds a file', async ({ page }) => {
+  test('the toolbar export panel asks before it builds a file', async ({ page }) => {
     watch(page, PERSONA)
-    // Export is dimmed until there is a design to export (it says "Nothing to
-    // export yet"), so make one first, as a visitor does: open a shared palette,
-    // wait for it to be kept, then go to the tool.
+    // A tool draws Export in its toolbar once there is a design to export, so make
+    // one first, as a visitor does: open a shared palette, wait for it to be kept,
+    // then go to a tool that previews the working design.
     await go(page, '/create/palette?c=1F4B8E,2E7BB8,3FA9A0')
     await expect.poll(() => page.evaluate(() => {
       try { return JSON.parse(localStorage.getItem('vs-current-design') || '{}').palette?.colors?.[0] || '' } catch { return '' }
     }), { message: 'the ?c= palette never reached the working design' }).toBe('#1F4B8E')
-    await go(page, '/create/tint')
+    await go(page, '/create/gradient')
     await watchDownloads(page)
 
-    // `.pnav-export` rather than a name, because the same word is also the panel's
-    // own action — and the route matters too: PillNav hides the opener on
-    // SALES_PATHS, so this has to run on a tool route.
-    const openExport = page.locator('.pnav-export').first()
-    // POSITIVE CONTROL: without the opener this test never reaches the panel.
-    await expect(openExport, 'the nav offers no Export control on a tool route')
-      .toBeVisible({ timeout: 15000 })
-    await openExport.click()
-
-    // The panel is a lazy chunk, so it arrives a beat after the click. Scope the
-    // action to the dialog: the opener itself is still on the page and is also
-    // called Export.
-    const panel = page.locator('[role="dialog"]').filter({ hasText: /export/i }).first()
-    await expect(panel, 'the export panel never opened').toBeVisible({ timeout: 15000 })
+    // The toolbar's Export (or its More entry on a narrow row). POSITIVE CONTROL:
+    // openToolbarExport fails when the tool offers no Export, so this test can't
+    // pass without reaching the panel. It is a lazy chunk, so it arrives a beat after the click.
+    const panel = await openToolbarExport(page)
     // The popup opens on the brand kits menu; the free kit's website is a file a visitor can build, so it has to ask for an account too.
     await chooseFormat(panel, 'guidelines-html')
     // Signed out, the action reads "Log in to export".

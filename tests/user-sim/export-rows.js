@@ -211,3 +211,23 @@ export async function openDetails(panelOrPage) {
   if ((await more.getAttribute('open')) === null) await more.locator('summary').click()
   return more
 }
+
+/** Open the export dialog from a tool page: the toolbar's Export where it fits on the row, else the
+ *  Export entry in the toolbar's overflow (More, or Extra tools on the palette). Fails if neither is
+ *  offered, so a tool with nothing to export is not mistaken for one that opened. Returns the dialog. */
+export async function openToolbarExport(page) {
+  const bar = page.locator('[data-tool-toolbar]').first()
+  await expect(bar, 'the tool toolbar did not appear').toBeVisible({ timeout: 15000 })
+  await expect(bar).not.toHaveClass(/is-measuring/)
+  const onRow = bar.getByRole('button', { name: 'Export', exact: true })
+  // The toolbar draws Export once the tool has a design; give it a moment before reaching for More.
+  const drawn = await onRow.waitFor({ state: 'visible', timeout: 3000 }).then(() => true, () => false)
+  if (drawn) await onRow.click()
+  else {
+    await bar.locator('[data-tl-more] button, button[data-tl-more]').first().click()
+    await page.locator('[data-tl-menu-item="export"]').click()
+  }
+  const panel = exportPanel(page)
+  await expect(panel, 'the export dialog never opened from the toolbar').toBeVisible({ timeout: 15000 })
+  return panel
+}

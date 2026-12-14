@@ -1,7 +1,7 @@
 // A visitor with no account opens Export on a free file, can browse the formats and
 // the themes, and is asked to sign in only when they press Export, in the dialog's
-// own dock. After signing in the export they asked for goes ahead.
-import { KIT_NAMES, kitCard, kitGroup, chooseFormat, exportPanel, primaryButton, dockStatus } from './export-rows.js'
+// own dock. The visitor opens it from the tool's toolbar. After signing in the export they asked for goes ahead.
+import { openToolbarExport, KIT_NAMES, kitCard, kitGroup, chooseFormat, exportPanel, primaryButton, dockStatus } from './export-rows.js'
 import { test, expect } from './base.js'
 import { go, watch, signIn, continueWithEmail } from './helpers.js'
 import { mockThemeApi } from './export-theme-mock.js'
@@ -9,19 +9,8 @@ import { PRO_TEMPLATE_LINE } from './export-rows.js'
 
 const BOARD = '/create/palette?c=1F4B8E,2E7BB8,3FA9A0'
 
-async function openFromHeader(page) {
-  const opener = page.locator('.pnav-export:visible, .pnav-tab--menu:visible').first()
-  await expect(opener).toBeVisible({ timeout: 15000 })
-  if (await opener.evaluate((el) => el.classList.contains('pnav-export'))) {
-    await opener.click()
-  } else {
-    await opener.click()
-    await page.locator('.pnav-sheet-row', { hasText: 'Export' }).click()
-  }
-  const panel = exportPanel(page)
-  await expect(panel).toBeVisible({ timeout: 15000 })
-  return panel
-}
+// Export is in the page now: the tool toolbar's Export, or its More on a narrow row.
+const openFromToolbar = openToolbarExport
 
 const SIZES = [
   { width: 1440, height: 900 },
@@ -37,7 +26,7 @@ for (const size of SIZES) {
     test(`opens on Export your brand with Toolbook, the free kit, unlocked; picking Foundry shows its Pro gate, with no page count, and Upgrade to Pro`, async ({ page }) => {
       watch(page, 'a visitor opening Export before making an account')
       await go(page, BOARD)
-      const panel = await openFromHeader(page)
+      const panel = await openFromToolbar(page)
       await expect(panel.getByRole('heading', { name: 'Export your brand' }), 'the dialog did not open on the kits').toBeVisible()
       await expect(kitCard(panel, 'Toolbook'), 'Toolbook is the kit it opens on').toHaveAttribute('aria-pressed', 'true')
       await expect(panel.locator('.xk-gate'), 'no gate on the free kit').toHaveCount(0)
@@ -55,7 +44,7 @@ for (const size of SIZES) {
     test('can move between the kits: every one but Toolbook is Pro and shows its gate; Toolbook again is free', async ({ page }) => {
       watch(page, 'a visitor trying the kits before making an account')
       await go(page, BOARD)
-      const panel = await openFromHeader(page)
+      const panel = await openFromToolbar(page)
       const names = await kitGroup(panel).getByRole('button').evaluateAll((els) => els.map((el) => el.querySelector('.xk-nm').firstChild.textContent))
       expect(names, 'the four kits, in the menu’s order').toEqual(KIT_NAMES)
       for (const gone of ['Label', 'Swiss Field', 'Flyleaf', 'Presentation']) expect(names, `${gone} is an older template, so it is not offered`).not.toContain(gone)
@@ -77,7 +66,7 @@ for (const size of SIZES) {
       watch(page, 'a visitor who presses Export and changes their mind')
       const calls = await mockThemeApi(page)
       await go(page, BOARD)
-      const panel = await openFromHeader(page)
+      const panel = await openFromToolbar(page)
       // The free file to export is Toolbook's website.
       await chooseFormat(panel, 'guidelines-html')
       await expect(primaryButton(panel)).toHaveText('Log in to export')
@@ -105,7 +94,7 @@ test.describe('signed out, signing in from the dialog', () => {
     const calls = await mockThemeApi(page)
     await signIn(page, { plan: 'free', lateSignIn: true, returning: false })
     await go(page, BOARD)
-    const panel = await openFromHeader(page)
+    const panel = await openFromToolbar(page)
     // The templates and the formats are usable before any sign-in.
     await chooseFormat(panel, 'guidelines-png')
     await chooseFormat(panel, 'guidelines-html')
