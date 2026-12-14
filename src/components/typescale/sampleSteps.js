@@ -1,3 +1,5 @@
+import { BRAND } from '../home/uil4bKit'
+
 // Which step each line of the Type Scale page set uses. The page and the ladder
 // both read it, so the ladder can say whether a step it lists appears on the page.
 
@@ -32,16 +34,16 @@ export function ladderNote(steps, up, mine, lit) {
   return 'Press a step to see where it’s used.'
 }
 
-// What names the screen: Kerbside's own tracking screen signed out, a neutral
+// What names the screen: UI L4B's own sample screen signed out, a neutral
 // "Sample content" screen in the project's families signed in.
 export function screenCopy(mine) {
   return mine
     ? { label: 'A sample screen set on this scale', caption: 'Sample content', brand: null }
-    : { label: 'Kerbside’s Track a rider screen, set on this scale', caption: null, brand: 'Kerbside' }
+    : { label: 'UI L4B’s sample screen, set on this scale', caption: null, brand: BRAND }
 }
 
 // The step each tagged line of the page uses, in reading order. It mirrors the
-// Line components in KerbsidePage: a line added there is added here.
+// Line components in SamplePage: a line added there is added here.
 export function pageLineSteps(steps, up, mine) {
   const p = pickSteps(steps, up)
   const lines = mine

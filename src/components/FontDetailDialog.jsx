@@ -8,6 +8,7 @@ import {
 } from '../utils/googleFonts'
 import { formatSubsets, weightName } from '../utils/fontGallery'
 import { backdropImage } from '../utils/galleryBackdrop'
+import { FONT_SAMPLE } from './home/uil4bKit'
 import '../styles/pages/font-detail.css'
 
 // The Font Gallery's family pop-up. At 768 and up it is one scroll of sections
@@ -19,7 +20,7 @@ import '../styles/pages/font-detail.css'
 
 const PANGRAM = 'The quick brown fox jumps over the lazy dog'
 // What the phone sheet sets each weight in when no words were typed.
-const PHONE_LINE = 'Bikes, not vans.'
+const PHONE_LINE = FONT_SAMPLE
 // 80 glyphs: the grid is 8 columns on the sheet and at 768 and 10 from 1024, and
 // 80 fills the last row of both.
 const GLYPHS = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*()+-=?.,:;']

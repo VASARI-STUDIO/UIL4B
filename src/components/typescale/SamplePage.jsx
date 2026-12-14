@@ -1,20 +1,21 @@
 import { createContext, useContext } from 'react'
-import KerbsideRoute from './KerbsideRoute.jsx'
-import { pickSteps, screenCopy } from './kerbsideSteps'
+import SamplePalette from './SamplePalette.jsx'
+import { pickSteps, screenCopy } from './sampleSteps'
+import { BRAND, KIT_COLOURS, TYPE } from '../home/uil4bKit'
 
 // The page half of the Type Scale tool: one product screen set on the scale
 // that is being built. Every line names the step it uses, and the step pressed
-// in the ladder lights a kerb mark beside each line that uses it.
+// in the ladder lights a marker beside each line that uses it.
 //
-// Signed out it is the sample brand's tracking screen. Signed in it is the
+// Signed out it is UI L4B's own sample screen. Signed in it is the
 // same layout with neutral working copy, in the project's own families.
 
 const FIT_MIN = 8
 
-const KERB_LINES = [
-  { time: '10:52', label: 'Picked up', state: 'done' },
-  { time: '11:20', label: 'On Brunswick Street', state: 'now' },
-  { time: '11:40', label: 'Signed in', state: 'next' },
+const KIT_STEPS = [
+  { time: '01', label: 'Pick the palette', state: 'done' },
+  { time: '02', label: 'Set the type', state: 'now' },
+  { time: '03', label: 'Export the kit', state: 'next' },
 ]
 const OWN_DELIVERIES = [
   ['Carrots, bunch', 'Mon 08:30', '$4.50'],
@@ -38,7 +39,7 @@ function lineStyle(step, max, heading) {
   }
 }
 
-// One tagged line: the text, its step name in the right margin and the kerb mark.
+// One tagged line: the text, its step name in the right margin and the marker.
 function Line({ step, children, className = '', style }) {
   const on = useContext(LitStep) === step.name
   return (
@@ -50,13 +51,13 @@ function Line({ step, children, className = '', style }) {
   )
 }
 
-export default function KerbsidePage({ steps, up, mine, text, lit, headingName, headingLoading, headingFailed, onRetry }) {
+export default function SamplePage({ steps, up, mine, text, lit, headingName, headingLoading, headingFailed, onRetry }) {
   const { eta, head, stat, lede, base, caption } = pickSteps(steps, up)
   const loadingLine = <p className="tsk-loading">Loading {headingName}</p>
   const failed = headingFailed
   const hf = headingLoading ? loadingLine : null
 
-  const headLine = text || (mine ? 'Fresh this week.' : 'There at')
+  const headLine = text || (mine ? 'Fresh this week.' : 'Build the kit once.')
   const { label, caption: sampleCaption, brand } = screenCopy(mine)
 
   return (
@@ -65,7 +66,7 @@ export default function KerbsidePage({ steps, up, mine, text, lit, headingName, 
       {!failed && (
         <div className={`tsk-hdr${mine ? ' is-mine' : ''}`}>
           <Line step={head}>{hf || <p className="tsk-pt tsk-h" style={lineStyle(head, 72, true)}>{headLine}</p>}</Line>
-          {!mine && <Line step={eta}>{hf ? null : <p className="tsk-pt tsk-h" style={lineStyle(eta, 96, true)}>11:40.</p>}</Line>}
+          {!mine && <Line step={eta}>{hf ? null : <p className="tsk-pt tsk-h" style={lineStyle(eta, 96, true)}>{BRAND}.</p>}</Line>}
         </div>
       )}
       {mine ? (
@@ -88,20 +89,20 @@ export default function KerbsidePage({ steps, up, mine, text, lit, headingName, 
         </div>
       ) : (
         <div className="tsk-body tsk-track">
-          <Line step={stat}>{hf || <p className="tsk-pt tsk-h" style={lineStyle(stat, 48, true)}>On the way</p>}</Line>
-          <div className="tsk-route"><KerbsideRoute /></div>
+          <Line step={stat}>{hf || <p className="tsk-pt tsk-h" style={lineStyle(stat, 48, true)}>Your brand kit</p>}</Line>
+          <div className="tsk-route"><SamplePalette /></div>
           <Line step={caption} style={{ marginTop: 8 }}>
-            <div className="tsk-rl tsk-b" style={lineStyle(caption, 18, false)}><span>88 Brunswick Street</span><span>240 Adelaide Street</span></div>
+            <div className="tsk-rl tsk-b" style={lineStyle(caption, 18, false)}><span>{KIT_COLOURS[0].name}</span><span>{KIT_COLOURS[1].name}</span></div>
           </Line>
           <div className="tsk-rider">
-            <span className="tsk-ri" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><circle cx="6" cy="16.5" r="3.5" /><circle cx="18" cy="16.5" r="3.5" /><path d="M6 16.5l3.5-7.5h6l2.5 7.5M9.5 9l2.5 7.5M9.5 9H7.5M15.5 9l-1-3h2.5" /></svg></span>
+            <span className="tsk-ri" aria-hidden="true">Aa</span>
             <div>
-              <Line step={lede}><p className="tsk-pt tsk-b" style={lineStyle(lede, 28, false)}>Mai, cargo bike</p></Line>
-              <Line step={base}><p className="tsk-pt tsk-b" style={lineStyle(base, 28, false)}>Picked up at 10:52.</p></Line>
+              <Line step={lede}><p className="tsk-pt tsk-b" style={lineStyle(lede, 28, false)}>{TYPE.family}</p></Line>
+              <Line step={base}><p className="tsk-pt tsk-b" style={lineStyle(base, 28, false)}>Headings 600, text 400.</p></Line>
             </div>
           </div>
           <div className="tsk-tl">
-            {KERB_LINES.map(r => (
+            {KIT_STEPS.map(r => (
               <Line key={r.time} step={base} className={`tsk-tr is-${r.state}`}>
                 <div className="tsk-tc tsk-b" style={lineStyle(base, 28, false)}>
                   <span className="tsk-tm" aria-hidden="true" /><span className="tsk-tt">{r.time}</span><span>{r.label}</span>
@@ -117,7 +118,7 @@ export default function KerbsidePage({ steps, up, mine, text, lit, headingName, 
           <span className="tsk-fk" aria-hidden="true" />
           <Line step={caption}>
             <div className="tsk-ft" style={lineStyle(caption, 18, false)}>
-              {hf || <span className="tsk-h">{brand}</span>}<span className="tsk-b">Bikes, not vans.</span>
+              {hf || <span className="tsk-h">{brand}</span>}<span className="tsk-b">Brand and UI kits.</span>
             </div>
           </Line>
         </div>

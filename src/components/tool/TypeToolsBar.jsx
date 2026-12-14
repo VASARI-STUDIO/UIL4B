@@ -3,6 +3,7 @@ import ToolIcon from './ToolIcon'
 import TypeToolsNav from './TypeToolsNav'
 import GroundSegment from './GroundSegment'
 import '../../styles/pages/type-tools-nav.css'
+import { BRAND } from '../home/uil4bKit'
 
 // The shared tool bar of the three type tools (Font Gallery, Font Pair, Type
 // Scale): a round Back, the project chip, the switcher with the project's
@@ -22,7 +23,7 @@ import '../../styles/pages/type-tools-nav.css'
 //   scale          the scale ratio as a number
 //   headingStack   CSS font-family for the heading answer
 //   bodyStack      CSS font-family for the body answer
-//   projectName    the open project's name; empty shows the sample, "Kerbside · Sample"
+//   projectName    the open project's name; empty shows the sample, "UI L4B · Sample"
 //   ground         'd' | 'l': the specimen ground; omit with onGround to leave the control out
 //   onGround       (ground) => void
 // })
@@ -32,7 +33,7 @@ import '../../styles/pages/type-tools-nav.css'
 // first (-1). The ground control carries no `align`: the tool decides where
 // its right-hand group starts.
 
-const SAMPLE_PROJECT = 'Kerbside'
+const SAMPLE_PROJECT = BRAND
 
 export function typeToolsBarItems({
   current, heading, body, scale, headingStack, bodyStack, projectName, ground, onGround,
@@ -51,7 +52,7 @@ export function typeToolsBarItems({
       menu: false,
       render: () => (
         <span className="ttb-chip">
-          <ToolIcon name="bicycle" size={16} className="ttb-chip-ico" />
+          <ToolIcon name="swatches" size={16} className="ttb-chip-ico" />
           <span className="ttb-chip-name">{name || SAMPLE_PROJECT}</span>
           {!name && <span className="ttb-chip-tag">&nbsp;·&nbsp;Sample</span>}
         </span>

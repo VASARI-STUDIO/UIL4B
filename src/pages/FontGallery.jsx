@@ -19,6 +19,7 @@ import {
   verifyFontLoaded,
 } from '../utils/googleFonts'
 import ToolIcon from '../components/tool/ToolIcon'
+import { BRAND, TYPE } from '../components/home/uil4bKit'
 import { GALLERY_CATEGORIES, categoryWord, filterGalleryListTypefaces, ladderWeights } from '../utils/fontGallery'
 import { FONT_STYLES, fontStyleCounts, matchesFontStyle } from '../utils/fontStyles'
 import { bandHeight } from '../utils/galleryBand'
@@ -66,8 +67,8 @@ const CATS = GALLERY_CATEGORIES
 
 // What the type-tools switcher shows until the project has faces of its own:
 // the same sample pair Font Pair and Type Scale open on.
-const SAMPLE_HEADING = { family: 'Archivo', weight: 800, category: 'sans-serif' }
-const SAMPLE_BODY = { family: 'IBM Plex Sans', weight: 400, category: 'sans-serif' }
+const SAMPLE_HEADING = { family: TYPE.family, weight: TYPE.headingWeight, category: 'sans-serif' }
+const SAMPLE_BODY = { family: TYPE.family, weight: 400, category: 'sans-serif' }
 
 const SORTS = [
   { id: 'popularity', label: 'Popular' },
@@ -684,8 +685,8 @@ function MoreProject() {
     <div className="fg-more-proj">
       <span className="ttb-menu-label">Project</span>
       <button type="button" className="fg-more-proj-row" aria-expanded={open} onClick={() => setOpen(o => !o)}>
-        <ToolIcon name="bicycle" size={16} />
-        <span className="fg-more-proj-name">Kerbside<span className="fg-more-proj-tag"> · Sample</span></span>
+        <ToolIcon name="swatches" size={16} />
+        <span className="fg-more-proj-name">{BRAND}<span className="fg-more-proj-tag"> · Sample</span></span>
         <ToolIcon name="caret-down" size={16} className="fg-more-proj-caret" />
       </button>
       {open && <p className="fg-more-proj-note">Sign in to use your own project</p>}

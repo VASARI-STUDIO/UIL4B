@@ -21,14 +21,15 @@ import { FLUID_VIEWPORTS, fluidClamp, sizeAtViewport, stepName, stepPx } from '.
 import '../styles/deferred/tool-shell.css'
 import '../styles/deferred/type.css'
 import '../styles/pages/type-scale.css'
-import '../styles/pages/type-scale-kerbside.css'
-import KerbsidePage from '../components/typescale/KerbsidePage'
-import { ladderNote, litLineCount, usedStepNames } from '../components/typescale/kerbsideSteps'
+import '../styles/pages/type-scale-sample.css'
+import SamplePage from '../components/typescale/SamplePage'
+import { ladderNote, litLineCount, usedStepNames } from '../components/typescale/sampleSteps'
 import { useAppearance } from '../contexts/AppearanceContext'
 import GroundSegment from '../components/tool/GroundSegment'
 import FamilyRow from '../components/typescale/FamilyRow'
 import { typeToolsBarItems } from '../components/tool/TypeToolsBar'
 import { useAuth } from '../contexts/AuthContext'
+import { BRAND, FONT_SAMPLE, TYPE } from '../components/home/uil4bKit'
 
 // Type Scale Generator — the standalone /create/type-scale page. One base size and one
 // ratio generate a whole modular scale, previewed in a real article and handed
@@ -169,9 +170,9 @@ const DEFAULTS = {
 // steps comparable at a glance. #327 examined this and kept it; this change
 // does not overturn it. What it adds is the ability to swap the string for
 // your own words — see `sample` — which is the part that was missing.
-const PANGRAM = 'There at 11:40.'
+const PANGRAM = FONT_SAMPLE
 // The field's hint. It is never the value, so the ladder keeps the default line.
-const PREVIEW_HINT = 'Bikes, not vans.'
+const PREVIEW_HINT = 'Use it everywhere.'
 const PHONE_SPECIMEN = PANGRAM
 
 // (stepName lived here. It is now in utils/fluidType.js beside stepPx, because
@@ -324,9 +325,9 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
   // then the saved kit — the tool never opens on a font the user didn't choose.
   const seedHeading = carried?.heading || ownFont(design, 'heading')
   const seedBody = carried?.body || ownFont(design, 'body')
-  const [headingName, setHeadingName] = useState(() => seedHeading?.family || 'Archivo')
-  const [bodyName, setBodyName] = useState(() => seedBody?.family || 'IBM Plex Sans')
-  const [headingW, setHeadingW] = useState(() => seedHeading?.weight || 800)
+  const [headingName, setHeadingName] = useState(() => seedHeading?.family || TYPE.family)
+  const [bodyName, setBodyName] = useState(() => seedBody?.family || TYPE.family)
+  const [headingW, setHeadingW] = useState(() => seedHeading?.weight || TYPE.headingWeight)
   const [bodyW, setBodyW] = useState(() => seedBody?.weight || 400)
 
   // Commit the hand-off. Effects only run for a committed tree, so the slot
@@ -753,7 +754,7 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
   }
   const { triggerRef: saveTriggerRef, popRef: savePopRef, ...save } = useSaveTypeSystemToolbar(saveOptions)
 
-  // The open project's name, or empty for the sample (the chip then reads "Kerbside · Sample").
+  // The open project's name, or empty for the sample (the chip then reads "UI L4B · Sample").
   const projectName = ((projects || []).find(p => p.id === design?.source?.projectId)?.name || '').trim()
   const bar = typeToolsBarItems({
     current: 'scale',
@@ -772,8 +773,8 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
         ...it,
         menu: () => (
           <p className="tl-menu-row tsc-menu-project">
-            <ToolIcon name="bicycle" size={16} />
-            <span>{projectName || 'Kerbside'}{!projectName && <span className="tsc-menu-sample"> &middot; Sample</span>}</span>
+            <ToolIcon name="swatches" size={16} />
+            <span>{projectName || BRAND}{!projectName && <span className="tsc-menu-sample"> &middot; Sample</span>}</span>
           </p>
         ),
       }
@@ -1062,11 +1063,11 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
   const pageView = (
     <div className="tsc-page-view">
       {stackedView ? (
-        <h2 className="sr-only">{user ? 'A sample screen set on this scale' : 'Kerbside’s tracking screen, set on this scale'}</h2>
+        <h2 className="sr-only">{user ? 'A sample screen set on this scale' : 'UI L4B’s sample screen, set on this scale'}</h2>
       ) : !split && <div className="tsc-page-bar"><p className="tsc-page-label">Page set on this scale</p></div>}
       <div className="tsc-page-col" ref={pageColRef}>
         <div className="tsc-kerb" data-width={width} ref={varsRef({ ...previewVars, '--tsc-w': `${activeWidth.px}px` })}>
-          <KerbsidePage
+          <SamplePage
             steps={steps}
             up={up}
             mine={!!user}
@@ -1078,7 +1079,7 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
             onRetry={retryFace}
           />
         </div>
-        {stackedView && !user && <p className="tsc-sample-line">Kerbside &middot; sample screen</p>}
+        {stackedView && !user && <p className="tsc-sample-line">{BRAND} &middot; sample screen</p>}
         {stackedView && litUnused && <p className="tsc-lit-note" role="status">Nothing on this page uses {litStep}.</p>}
       </div>
     </div>

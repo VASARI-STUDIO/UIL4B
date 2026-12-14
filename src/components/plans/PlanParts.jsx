@@ -11,30 +11,30 @@ export function GoArrow() {
   )
 }
 
-// The two Pro exports, as a sample brand's covers. Widths are the encoded files
-// in public/plans; the `sizes` attribute says which one is drawn.
+// The two Pro exports, as UI L4B's own covers. Widths are the encoded files
+// in public/home-exports; the `sizes` attribute says which one is drawn.
 const COVERS = [
   {
     id: 'book',
-    file: 'kerbside-book',
-    widths: [100, 200],
+    file: 'uil4b-style-guide',
+    widths: [425, 850],
     width: 100,
     height: 141,
     sizes: '(max-width: 767px) 90px, (max-width: 1199px) 170px, 100px',
-    alt: 'Cover of the Kerbside design system book, a sample brand',
+    alt: 'Cover of the UI L4B style guide, a Pro export',
   },
   {
     id: 'deck',
-    file: 'kerbside-deck',
-    widths: [242, 484],
+    file: 'uil4b-book-screen',
+    widths: [240, 500, 1000],
     width: 242,
     height: 136,
     sizes: '(max-width: 767px) 214px, (max-width: 1199px) 428px, 242px',
-    alt: 'Cover slide of the Kerbside brand guidelines, a sample brand',
+    alt: 'A page of the UI L4B brand book, a Pro export',
   },
 ]
 
-const srcSet = (file, widths, ext) => widths.map((w) => `/plans/${file}-${w}.${ext} ${w}w`).join(', ')
+const srcSet = (file, widths, ext) => widths.map((w) => `/home-exports/${file}-${w}.${ext} ${w}w`).join(', ')
 
 export function PlanFigure() {
   return (
@@ -46,7 +46,7 @@ export function PlanFigure() {
             <source type="image/webp" srcSet={srcSet(cover.file, cover.widths, 'webp')} sizes={cover.sizes} />
             <img
               className={`pa-cover pa-cover--${cover.id}`}
-              src={`/plans/${cover.file}-${cover.widths[1]}.webp`}
+              src={`/home-exports/${cover.file}-${cover.widths[1]}.webp`}
               alt={cover.alt}
               width={cover.width}
               height={cover.height}
@@ -57,7 +57,7 @@ export function PlanFigure() {
         ))}
       </div>
       <figcaption className="pa-cap">
-        Two Pro exports for Kerbside, a sample brand: the design system book and the brand guidelines.
+        Two Pro exports of UI L4B's own kit: the style guide and the brand book.
       </figcaption>
     </figure>
   )
