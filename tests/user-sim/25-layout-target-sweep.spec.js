@@ -20,7 +20,7 @@
 // viewports, because a desktop Chromium narrowed to 390px still reports
 // `hover: hover` and hides this whole class of defect.
 import { test, expect } from './base.js'
-import { chooseMenuOption, go, restingScrollY, signIn, watch, chooseIconPack } from './helpers.js'
+import { go, restingScrollY, signIn, watch, chooseIconPack, chooseIconFacet } from './helpers.js'
 import { GALLERY_GRADIENTS } from '../../api/_lib/library/gradientGallery.js'
 
 const IOS_UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1'
@@ -338,11 +338,9 @@ const FILTER_TRAYS = [
   // `aria-haspopup`/`aria-expanded` contract and the absence of the tray at all
   // ten breakpoints in both themes, and hit-tests every option in the open menu.
   ['/create/emoji', '.lbry-filters', '.lbry-filter', 0, 0, [], 1],
-  // ZERO collapsed triggers in the band: the icon row also
-  // carries the weight segment, so from 641 to 980 its
-  // groups step past the trigger form into the one Filters control — the
-  // no-wrap S4 test above asserts that form.
-  ['/create/icons', '.lbry-filters', '.lbry-filter', 1, 7, null, 0],
+  // /create/icons is not in this table: its toolbar is the bubble bar (`.ibub`), which has no `.lbry-filters`
+  // tray and no collapsed triggers. Its band behaviour (More at tablet width, the Filters sheet on a phone,
+  // one row, whole controls) is held by 106-icon-library-ground-and-toolbar.
   // /discover/prompts is not in this table any more. Its list state has its own
   // toolbar (`.pl-toolbar`: category chips, then Sort and Access as segmented
   // radios, behind a Filters button on a phone), not the shared Library tray, so
@@ -380,16 +378,19 @@ test('S4 · no Library toolbar wraps, at any width, and nothing it hides is lost
   const damage = []
   for (const path of NO_WRAP_SURFACES) {
     for (const w of NO_WRAP_WIDTHS) {
-      const { ctx, page } = await open(browser, w, 900, path, '.lbry-toolbar', { touch: w < 800 })
+      const barSel = path === '/create/icons' ? '.ibub' : '.lbry-toolbar'
+      const { ctx, page } = await open(browser, w, 900, path, barSel, { touch: w < 800 })
       // Let the toolbar settle: it measures itself on fonts.ready and on every
       // resize, and steps down a stage at a time.
       await page.evaluate(() => document.fonts.ready.catch(() => {}))
       await page.waitForTimeout(250)
-      const r = await page.evaluate(() => {
+      const r = await page.evaluate((barSel) => {
         const vis = (e) => e && e.offsetParent !== null
-        const bar = [...document.querySelectorAll('.lbry-toolbar')].find(vis)
+        const bar = [...document.querySelectorAll(barSel)].find(vis)
         if (!bar) return null
-        const row = bar.querySelector(':scope > .lbry-toolbar-row')
+        // The Icon Library's bubble bar holds its controls as direct children; the others use a row.
+        const bubble = barSel === '.ibub'
+        const row = bubble ? bar : bar.querySelector(':scope > .lbry-toolbar-row')
         // The Palette Library's phone toolbar (<= 640px) is two deliberate rows: the search field alone on
         // the first, the collection switch, Filters and Create sharing the second. The rule is that the
         // CONTROLS share a line, so the search is taken out of that count and checked to sit above them.
@@ -416,11 +417,12 @@ test('S4 · no Library toolbar wraps, at any width, and nothing it hides is lost
           rowLines: new Set(tops).size,
           searchAbove,
           trays,
-          filtersBtn: !!bar.querySelector('.lbry-filtersbtn'),
-          stage: bar.dataset.stage,
+          filtersBtn: bubble ? [...bar.querySelectorAll('.ibub-chip')].some((c) => /^Filters/.test(c.textContent.trim())) : !!bar.querySelector('.lbry-filtersbtn'),
+          stage: bubble ? null : bar.dataset.stage,
           overflowX: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+          pastBar: bubble ? [...bar.children].filter(vis).filter((c) => { const b = c.getBoundingClientRect(); const bb = bar.getBoundingClientRect(); return b.right > bb.right + 0.5 || b.left < bb.left - 0.5 }).length : 0,
         }
-      })
+      }, barSel)
       await ctx.close()
       if (!r) { damage.push(`${path} @${w}px: no toolbar rendered`); continue }
       if (r.rowLines !== 1) damage.push(`${path} @${w}px: the toolbar row wraps onto ${r.rowLines} lines (stage ${r.stage})`)
@@ -430,8 +432,10 @@ test('S4 · no Library toolbar wraps, at any width, and nothing it hides is lost
         if (t.lines > 1) damage.push(`${path} @${w}px: tray “${t.name}” wraps onto ${t.lines} lines`)
         if (t.outside) damage.push(`${path} @${w}px: ${t.outside} chip(s) outside tray “${t.name}”`)
       }
+      if (r.pastBar) damage.push(`${path} @${w}px: ${r.pastBar} control(s) outside the bubble bar`)
       if (r.overflowX > 1) damage.push(`${path} @${w}px: the page scrolls sideways by ${r.overflowX}px`)
-      if (w < 641 && r.stage !== '2' && r.stage !== '3') damage.push(`${path} @${w}px: a phone toolbar at stage ${r.stage} — its groups should be behind Filters`)
+      if (path === '/create/icons') { if (w < 641 && !r.filtersBtn) damage.push(`${path} @${w}px: a phone bubble bar has no Filters control`) }
+      else if (w < 641 && r.stage !== '2' && r.stage !== '3') damage.push(`${path} @${w}px: a phone toolbar at stage ${r.stage} — its groups should be behind Filters`)
     }
   }
   expect(damage, damage.join('\n')).toEqual([])
@@ -545,14 +549,15 @@ test('S4 · the Icon and Emoji toolbars are the same height on a desktop, and th
     // floor doing its job, not the defect, and asserting it away would mean
     // either loosening this threshold until it stopped measuring anything or
     // shrinking a touch target to make a test pass.
-    const { ctx, page } = await open(browser, 1440, 900, path, '.lbry-toolbar', { touch: false })
+    const barSel = path === '/create/icons' ? '.ibub' : '.lbry-toolbar'
+    const { ctx, page } = await open(browser, 1440, 900, path, barSel, { touch: false })
     // POLL UNTIL IT SETTLES. The tray re-measures itself on document.fonts.ready
     // — the option widths move when the UI font swaps in — so a single read can
     // catch the toolbar mid-reflow and report a height no user ever sees. Read
     // 72px that way once while the settled value was 68px.
-    heights[path] = await page.evaluate(async () => {
+    heights[path] = await page.evaluate(async (barSel) => {
       const read = () => {
-        const t = [...document.querySelectorAll('.lbry-toolbar')].find((x) => x.offsetParent !== null)
+        const t = [...document.querySelectorAll(barSel)].find((x) => x.offsetParent !== null)
         return t ? Math.round(t.getBoundingClientRect().height) : null
       }
       await document.fonts.ready.catch(() => {})
@@ -564,7 +569,7 @@ test('S4 · the Icon and Emoji toolbars are the same height on a desktop, and th
         last = next
       }
       return last
-    })
+    }, barSel)
     if (path === '/create/emoji') {
       // The collapse is only an improvement if the options are still reachable.
       const trigger = page.locator('.lbry-filtertrig').first()
@@ -1639,10 +1644,9 @@ test('the icon grid labels the pack only when the results actually mix packs', a
   // Coloured -> Brands holds logo.dev marks alongside glyph packs, so it is a cross-pack collection.
   // At this width the category is its one-line trigger (the toolbar never wraps),
   // so the option lives in the menu it opens; the style bar that follows sits on the row.
-  const trig = page.locator('.ibub .lbry-filtertrig', { hasText: 'Category' })
-  if (await trig.count()) await trig.click()
-  await page.getByRole('group', { name: 'Icon category' }).first().getByRole('button', { name: /^Coloured/ }).click()
-  await page.getByRole('group', { name: 'Coloured icon type' }).getByRole('button', { name: 'Brands', exact: true }).click()
+  // The bubble bar's Type control carries Brands (a coloured, cross-pack set); it sits on the row, under More,
+  // or in the Filters sheet depending on width.
+  await chooseIconFacet(page, 'Type', 'Brands')
   await expect.poll(() => page.locator('.ig .ig-pack-head').count(), {
     message: 'a grouped mixed set opens each pack under a heading',
     timeout: 20000,

@@ -13,7 +13,7 @@
 //    say), and on a coarse pointer every control is at least 44px both ways.
 import { readFileSync } from 'node:fs'
 import { test, expect } from './base.js'
-import { chooseMenuOption, go, signIn, watch, chooseIconPack, chooseIconFacet, openPackList } from './helpers.js'
+import { go, signIn, watch, chooseIconPack, chooseIconFacet, openPackList } from './helpers.js'
 import { chooseFlags } from './icon-category.js'
 import { ICON_PACK_CREDITS } from '../../src/data/iconPackCredits.js'
 import { FIXTURE_DIR, ICONIFY_HOSTS, ICONIFY_STUB_HEADER, SNAPSHOT_PATH_RE } from './iconify-stub.js'
