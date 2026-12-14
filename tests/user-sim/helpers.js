@@ -1468,3 +1468,34 @@ export async function pickIconPack(page, pack) {
     await expect(sheet).toBeHidden()
   }
 }
+
+// The icon library's Pack control: a chip with a listbox on a wide screen, a row under More on a tablet,
+// and a row in the Filters sheet on a phone. `pack` is the pack id; the option is found by its label.
+const ICON_PACK_LABELS = { all: 'All packs', lucide: 'Lucide', tabler: 'Tabler', logos: 'Logos', logodev: 'Logo.dev', 'circle-flags': 'Circle Flags' }
+export async function chooseIconPack(page, pack) {
+  const label = ICON_PACK_LABELS[pack] ?? pack
+  const option = page.getByRole('listbox', { name: 'Icon pack' }).getByRole('option', { name: new RegExp(`^${label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'i') }).first()
+  const bar = page.locator('.ibub')
+  await bar.waitFor({ state: 'visible' })
+  const chip = bar.getByRole('button', { name: /^Pack\b/ })
+  if (await chip.isVisible()) {
+    await chip.click()
+    await option.click()
+    return
+  }
+  const more = bar.getByRole('button', { name: /^More\b/ })
+  if (await more.isVisible()) {
+    await more.click()
+    await page.getByRole('group', { name: 'More filters' }).locator('button.ibub-nav').filter({ hasText: /^Pack/ }).click()
+    await option.click()
+    await page.keyboard.press('Escape')
+    return
+  }
+  const filters = bar.getByRole('button', { name: /^Filters\b/ })
+  await filters.click()
+  const sheet = page.getByRole('dialog', { name: /Filters/ })
+  await sheet.locator('button.ibub-nav').filter({ hasText: /^Pack/ }).click()
+  await option.click()
+  await sheet.getByRole('button', { name: /^(Done|Show)/ }).click()
+  await sheet.waitFor({ state: 'hidden' })
+}

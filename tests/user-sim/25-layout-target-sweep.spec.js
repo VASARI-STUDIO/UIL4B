@@ -20,7 +20,7 @@
 // viewports, because a desktop Chromium narrowed to 390px still reports
 // `hover: hover` and hides this whole class of defect.
 import { test, expect } from './base.js'
-import { chooseMenuOption, go, restingScrollY, signIn, watch } from './helpers.js'
+import { chooseMenuOption, go, restingScrollY, signIn, watch, chooseIconPack } from './helpers.js'
 import { GALLERY_GRADIENTS } from '../../api/_lib/library/gradientGallery.js'
 
 const IOS_UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1'
@@ -1607,7 +1607,7 @@ test('the icon grid labels the pack only when the results actually mix packs', a
   // the first screen at 1280, so a second page (Tabler) now loads on arrival
   // and the set genuinely mixes packs. Choosing Lucide is the state the rule
   // is about, and it cannot drift with the layout.
-  await chooseMenuOption(page, page.getByRole('button', { name: 'Icon pack' }), 'lucide')
+  await chooseIconPack(page, 'lucide')
   await expect.poll(async () => (await read()).cells, { timeout: 20000 }).toBeGreaterThan(20)
   // The grid on screen before the filter lands is also
   // populated and can still carry the label, so wait for the label to go, not just for cells: it has to settle
@@ -1620,7 +1620,7 @@ test('the icon grid labels the pack only when the results actually mix packs', a
   expect(single.cells, 'the Lucide grid should be populated').toBeGreaterThan(20)
 
   // All packs genuinely mixes packs, so every cell names its own.
-  await chooseMenuOption(page, page.getByRole('button', { name: 'Icon pack' }), 'all')
+  await chooseIconPack(page, 'all')
   await expect.poll(async () => (await read()).words.length, {
     message: 'a mixed-pack result set must still name each cell’s pack',
     timeout: 20000,
@@ -1639,7 +1639,7 @@ test('the icon grid labels the pack only when the results actually mix packs', a
   // Coloured -> Brands holds logo.dev marks alongside glyph packs, so it is a cross-pack collection.
   // At this width the category is its one-line trigger (the toolbar never wraps),
   // so the option lives in the menu it opens; the style bar that follows sits on the row.
-  const trig = page.locator('.ig-toolbar .lbry-filtertrig', { hasText: 'Category' })
+  const trig = page.locator('.ibub .lbry-filtertrig', { hasText: 'Category' })
   if (await trig.count()) await trig.click()
   await page.getByRole('group', { name: 'Icon category' }).first().getByRole('button', { name: /^Coloured/ }).click()
   await page.getByRole('group', { name: 'Coloured icon type' }).getByRole('button', { name: 'Brands', exact: true }).click()

@@ -30,7 +30,7 @@ async function open(page, width) {
 }
 
 async function tray(page) {
-  await expect(page.locator('.ig-toolbar')).toBeVisible({ timeout: 20_000 })
+  await expect(page.locator('.ibub')).toBeVisible({ timeout: 20_000 })
   const group = page.getByRole('group', { name: 'Icon category' }).first()
   if (await group.isVisible()) return group
   const filters = page.getByRole('button', { name: /^Filters\b/ })

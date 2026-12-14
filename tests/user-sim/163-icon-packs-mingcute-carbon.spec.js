@@ -21,7 +21,7 @@
 //   - put the name-only licencesText back in IconGroups.jsx → the ZIP test fails.
 import JSZip from 'jszip'
 import { test, expect } from './base.js'
-import { chooseMenuOption, go, signIn, watch } from './helpers.js'
+import { chooseMenuOption, go, signIn, watch, chooseIconPack } from './helpers.js'
 import { ICONIFY_HOSTS, isLiveIconify } from './iconify-stub.js'
 
 const LIVE = 'UIL4B_LIVE_ICONIFY is set: the live catalogue is not the fixture, so nothing here is measurable'
@@ -57,7 +57,7 @@ async function pickPack(page, pack) {
     await filters.click()
     await expect(sheet).toBeVisible()
   }
-  await chooseMenuOption(page, page.getByRole('button', { name: 'Icon pack' }), pack)
+  await chooseIconPack(page, pack)
   if (inSheet) {
     await sheet.getByRole('button', { name: 'Done', exact: true }).click()
     await expect(sheet).toBeHidden()

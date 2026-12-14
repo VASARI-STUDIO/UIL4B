@@ -22,10 +22,10 @@ const cellNames = (page) => page.evaluate((sel) =>
 
 /** Bring a control into view: if the toolbar has folded it into the Filters panel, open the panel (waits for the toolbar to settle). */
 async function reveal(page, target) {
-  await expect(page.locator('.ig-toolbar')).toBeVisible({ timeout: 20000 })
+  await expect(page.locator('.ibub')).toBeVisible({ timeout: 20000 })
   await page.evaluate(() => document.fonts.ready)
   // The toolbar re-measures as the grid and fonts land; a panel opened mid-measure is closed again, so wait for a steady stage.
-  const stage = () => page.locator('.ig-toolbar').getAttribute('data-stage')
+  const stage = () => page.locator('.ibub').getAttribute('data-stage')
   let seen = await stage()
   await expect.poll(async () => { await page.waitForTimeout(400); const now = await stage(); const steady = now === seen; seen = now; return steady }, { timeout: 15000 }).toBe(true)
   if (await target.isVisible()) return

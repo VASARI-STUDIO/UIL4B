@@ -3,29 +3,13 @@
 // too, which is also a <span>; it turned the chip into a clamped -webkit-box and
 // the artwork slid to the top-left instead of the centre of the tile.
 import { test, expect } from './base.js'
-import { chooseMenuOption, go, signIn, watch } from './helpers.js'
+import { chooseMenuOption, go, signIn, watch, chooseIconPack } from './helpers.js'
 import { isLiveIconify } from './iconify-stub.js'
 
 const PERSONA = 'a designer browsing circle flags in the icon library'
 
 async function choosePack(page, pack) {
-  const filters = page.getByRole('button', { name: /^Filters\b/ })
-  const sheet = page.getByRole('dialog', { name: 'Filters' })
-  // The pack menu sits on the toolbar when it fits; otherwise it is in the Filters panel.
-  const inPanel = !(await page.locator('.ig-toolbar').getByRole('button', { name: 'Icon pack' }).isVisible()) && await filters.isVisible()
-  const panel = sheet.or(page.getByRole('group', { name: 'Filters', exact: true }))
-  if (inPanel) {
-    await filters.click()
-    await expect(panel).toBeVisible()
-  }
-  await chooseMenuOption(page, (inPanel ? panel : page.locator('.ig-toolbar')).getByRole('button', { name: 'Icon pack' }), pack)
-  if (await sheet.isVisible()) {
-    await sheet.getByRole('button', { name: 'Done', exact: true }).click()
-    await expect(sheet).toBeHidden()
-  } else if (inPanel) {
-    await filters.click()
-    await expect(panel).toBeHidden()
-  }
+  await chooseIconPack(page, pack)
 }
 
 test.describe('coloured glyphs are centred in their icon tile', () => {

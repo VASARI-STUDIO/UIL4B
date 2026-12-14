@@ -2,28 +2,12 @@
 // show the transparent SVG Logos mark, so the grid has no white boxes for them.
 // Brands whose only mark is dark keep their plate. Light theme is unchanged.
 import { test, expect } from './base.js'
-import { chooseMenuOption, go, signIn, watch } from './helpers.js'
+import { chooseMenuOption, go, signIn, watch, chooseIconPack } from './helpers.js'
 
 const SQUARE = '<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 28 28"><path fill="#ffffff" d="M0 0h28v28H0z"/></svg>'
 
 async function choosePack(page, pack) {
-  const filters = page.getByRole('button', { name: /^Filters\b/ })
-  const sheet = page.getByRole('dialog', { name: 'Filters' })
-  // The pack menu sits on the toolbar when it fits; otherwise it is in the Filters panel.
-  const inPanel = !(await page.locator('.ig-toolbar').getByRole('button', { name: 'Icon pack' }).isVisible()) && await filters.isVisible()
-  const panel = sheet.or(page.getByRole('group', { name: 'Filters', exact: true }))
-  if (inPanel) {
-    await filters.click()
-    await expect(panel).toBeVisible()
-  }
-  await chooseMenuOption(page, (inPanel ? panel : page.locator('.ig-toolbar')).getByRole('button', { name: 'Icon pack' }), pack)
-  if (await sheet.isVisible()) {
-    await sheet.getByRole('button', { name: 'Done', exact: true }).click()
-    await expect(sheet).toBeHidden()
-  } else if (inPanel) {
-    await filters.click()
-    await expect(panel).toBeHidden()
-  }
+  await chooseIconPack(page, pack)
 }
 
 async function openLogoDev(page) {

@@ -34,7 +34,7 @@
 //     fails on the label count;
 //   - drop role="status" from .ig-notice → the refusal tests fail on getByRole.
 import { test, expect } from './base.js'
-import { chooseMenuOption, go, signIn, watch, wheelToRest } from './helpers.js'
+import { chooseMenuOption, go, signIn, watch, wheelToRest, chooseIconPack } from './helpers.js'
 import { answerIconify, headPackOfUrl, iconifyRequests, isLiveIconify, withholdSnapshots, ICONIFY_STUB_HEADER, REFUSED_VALUE, SNAPSHOT_PATH_RE } from './iconify-stub.js'
 
 const LIVE = 'UIL4B_LIVE_ICONIFY is set: the live catalogue is not the fixture, so nothing here is measurable'
@@ -624,9 +624,9 @@ test('My Icons is never gated, and the Logo.dev pack is', async ({ browser }) =>
 // row also carries the style bar, so at 1440 the category is its one-line
 // trigger and the chips are read from the menu it opens. `form` says which.
 async function groupChips(page) {
-  await expect(page.locator('.ig-toolbar')).toBeVisible({ timeout: 20000 })
+  await expect(page.locator('.ibub')).toBeVisible({ timeout: 20000 })
   await page.evaluate(() => document.fonts.ready)
-  const trigger = page.locator('.ig-toolbar .lbry-filtertrig', { hasText: 'Category' })
+  const trigger = page.locator('.ibub .lbry-filtertrig', { hasText: 'Category' })
   const form = (await trigger.count()) ? 'menu' : 'tray'
   if (form === 'menu') await trigger.click()
   const tray = page.getByRole('group', { name: 'Icon category' }).first()
@@ -768,7 +768,7 @@ test('an expired collection keeps its pack available when collection requests fa
     await expect(page.locator('.ig .ic :is(img, svg.ig-sym)').first()).toBeVisible({ timeout: 20000 })
     // The default listing does not ask /collection at all, so the stale copy is not touched.
     expect(requests).toBe(0)
-    await chooseMenuOption(page, page.getByRole('button', { name: 'Icon pack' }), 'lucide')
+    await chooseIconPack(page, 'lucide')
     // The pack's full listing is requested, refused, and the copy saved on this device stands in for it.
     await expect.poll(() => requests).toBeGreaterThan(0)
     const quiet = page.getByRole('status').filter({ hasText: /showing the copy saved on this device/i })
@@ -803,7 +803,7 @@ test('Try again sends at most one collection request per pack on each click', as
     expect(requests, 'the default listing asks nothing of /collection').toHaveLength(0)
 
     // One pack's full listing is refused: its first icons stand in, with a quiet line.
-    await chooseMenuOption(page, page.getByRole('button', { name: 'Icon pack' }), 'tabler')
+    await chooseIconPack(page, 'tabler')
     const notice = page.getByRole('status').filter({ hasText: /showing its first icons/i })
     await expect(notice).toBeVisible({ timeout: 20000 })
     expect(requests).toEqual(['tabler'])

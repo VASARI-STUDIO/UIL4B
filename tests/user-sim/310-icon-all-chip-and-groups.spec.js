@@ -33,7 +33,7 @@ const REAL_CELL = '.ig .ic:not(.ig-skel)'
 
 /** Open the category options wherever the toolbar keeps them (tray, Category menu, or the Filters panel/sheet). */
 async function openTray(page) {
-  await expect(page.locator('.ig-toolbar')).toBeVisible({ timeout: 20000 })
+  await expect(page.locator('.ibub')).toBeVisible({ timeout: 20000 })
   await page.evaluate(() => document.fonts.ready)
   const tray = page.getByRole('group', { name: 'Icon category' }).first()
   if (await tray.isVisible()) return tray
@@ -64,7 +64,7 @@ const chipState = async (page) => {
 
 /** The Icon pack menu, wherever the toolbar keeps it: on the row when it fits, otherwise in the Filters panel. */
 async function packMenu(page) {
-  const onRow = page.locator('.ig-toolbar').getByRole('button', { name: 'Icon pack' })
+  const onRow = page.locator('.ibub').getByRole('button', { name: 'Icon pack' })
   if (await onRow.isVisible()) return onRow
   const filters = page.getByRole('button', { name: /^Filters\b/ })
   if (await filters.isVisible() && await filters.getAttribute('aria-expanded') !== 'true') await filters.click()
@@ -133,7 +133,7 @@ for (const width of [390, 768, 1440]) {
       await page.waitForTimeout(400)
 
       const rows = await page.evaluate(() => {
-        const row = document.querySelector('.ig-toolbar .lbry-toolbar-row')
+        const row = document.querySelector('.ibub .lbry-toolbar-row')
         const centres = new Set([...row.children].filter((c) => c.getBoundingClientRect().width > 0)
           .map((c) => Math.round(c.getBoundingClientRect().top + c.getBoundingClientRect().height / 2)))
         return { lines: centres.size, overflow: row.scrollWidth - row.clientWidth, page: document.documentElement.scrollWidth - document.documentElement.clientWidth }

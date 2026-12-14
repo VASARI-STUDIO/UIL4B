@@ -18,7 +18,7 @@
 //   Copy SVG writes the clipboard here and again in onCopy          -> "recolouring changes nothing else"
 //   Copy SVG leaves the write to onCopy (no textarea fallback)      -> "with no Clipboard API"
 import { test, expect } from './base.js'
-import { chooseMenuOption, go, signIn, watch } from './helpers.js'
+import { chooseMenuOption, go, signIn, watch, chooseIconPack } from './helpers.js'
 import { ICONIFY_HOSTS, ICONIFY_STUB_HEADER } from './iconify-stub.js'
 
 const BRAND = '#635bff'
@@ -43,7 +43,7 @@ const choosePack = async (page, pack) => {
     await filters.click()
     await expect(sheet).toBeVisible()
   }
-  await chooseMenuOption(page, page.getByRole('button', { name: 'Icon pack' }), pack)
+  await chooseIconPack(page, pack)
   if (inSheet) {
     await sheet.getByRole('button', { name: 'Done', exact: true }).click()
     await expect(sheet).toBeHidden()
@@ -277,7 +277,7 @@ test('a saved, never-recoloured brand logo comes back in its own colour', async 
   await page.evaluate((list) => localStorage.setItem('vs-custom-icons', JSON.stringify(list)), saved)
   await go(page, '/create/icons')
   await expect(page.locator('.ig .ic').first()).toBeVisible({ timeout: 20000 })
-  await page.locator('.ig-toolbar button.ig-mine').click()
+  await page.locator('.ibub button.ig-mine').click()
   await page.locator('.ig .ic', { hasText: 'Custom (stripe 1)' }).click()
   await expect(chip(page, 'Original')).toBeChecked({ timeout: 20000 })
   await expect(page.getByText('Original colours', { exact: true })).toHaveCount(0)

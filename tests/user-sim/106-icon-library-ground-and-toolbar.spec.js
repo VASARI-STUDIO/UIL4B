@@ -13,7 +13,7 @@
 //    say), and on a coarse pointer every control is at least 44px both ways.
 import { readFileSync } from 'node:fs'
 import { test, expect } from './base.js'
-import { chooseMenuOption, go, signIn, watch } from './helpers.js'
+import { chooseMenuOption, go, signIn, watch, chooseIconPack } from './helpers.js'
 import { ICON_PACK_CREDITS } from '../../src/data/iconPackCredits.js'
 import { FIXTURE_DIR, ICONIFY_HOSTS, ICONIFY_STUB_HEADER, SNAPSHOT_PATH_RE } from './iconify-stub.js'
 
@@ -216,7 +216,7 @@ const choosePack = async (page, pack) => {
     await filters.click()
     await expect(panel).toBeVisible()
   }
-  await chooseMenuOption(page, page.getByRole('button', { name: 'Icon pack' }), pack)
+  await chooseIconPack(page, pack)
   if (inPanel) {
     if (await sheet.isVisible()) await sheet.getByRole('button', { name: 'Done', exact: true }).click()
     else await filters.click()
@@ -226,7 +226,7 @@ const choosePack = async (page, pack) => {
 
 // My icons is a pinned toggle at the toolbar's right end, not a pack-menu entry.
 const openMyIcons = async (page) => {
-  const mine = page.locator('.ig-toolbar button.ig-mine')
+  const mine = page.locator('.ibub button.ig-mine')
   await mine.click()
   await expect(mine).toHaveAttribute('aria-pressed', 'true')
 }
@@ -798,7 +798,7 @@ test.describe('saved icons', () => {
 })
 
 const measureToolbar = (page) => page.evaluate(() => {
-  const tb = document.querySelector('.ig-toolbar')
+  const tb = document.querySelector('.ibub')
   const row = tb.querySelector('.lbry-toolbar-row')
   const rr = row.getBoundingClientRect()
   const controls = [...tb.querySelectorAll('button, input, select, a[href]')]
@@ -836,9 +836,9 @@ test.describe('the icon toolbar', () => {
         watch(page, `someone browsing icons at ${w}px`)
         await go(page, '/create/icons')
         await expect(page.locator('.ig .ic').first()).toBeVisible({ timeout: 20000 })
-        await expect(page.locator('.ig-toolbar button.ig-mine')).toBeVisible()
-        await expect(page.locator('.ig-toolbar').getByRole('button', { name: /^Outlined/ })).toHaveCount(0)
-        await expect(page.locator('.ig-toolbar').getByRole('button', { name: /^Solid/ })).toHaveCount(0)
+        await expect(page.locator('.ibub button.ig-mine')).toBeVisible()
+        await expect(page.locator('.ibub').getByRole('button', { name: /^Outlined/ })).toHaveCount(0)
+        await expect(page.locator('.ibub').getByRole('button', { name: /^Solid/ })).toHaveCount(0)
         const m = await measureToolbar(page)
 
         // One row: no control starts below another's bottom edge on the row. The phone's category and style

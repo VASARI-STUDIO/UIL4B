@@ -68,7 +68,7 @@ async function openView(page, { width, plan, query = '' }) {
   await page.setViewportSize({ width, height: width < 600 ? 844 : 900 })
   if (plan) await signIn(page, { plan })
   await go(page, `/create/icons${query}`)
-  await expect(page.locator('.ig-toolbar')).toBeVisible({ timeout: 20000 })
+  await expect(page.locator('.ibub')).toBeVisible({ timeout: 20000 })
 }
 
 for (const view of VIEWS) {
@@ -192,7 +192,7 @@ test('768: a free account opens each of the eight newest packs and every cell dr
       return arts.length > 0 && arts.every(drawn)
     }), { message: `${p.label}: every glyph has drawn`, timeout: 15000 }).toBe(true)
   }
-  const bar = await page.locator('.ig-toolbar').boundingBox()
+  const bar = await page.locator('.ibub').boundingBox()
   expect(bar.height, 'the toolbar stays one row at 768').toBeLessThan(120)
 })
 

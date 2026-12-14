@@ -21,7 +21,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { test, expect } from './base.js'
-import { chooseMenuOption, go, signIn, watch } from './helpers.js'
+import { chooseMenuOption, go, signIn, watch, chooseIconPack } from './helpers.js'
 import { ICONIFY_HOSTS, ICONIFY_STUB_HEADER, SNAPSHOT_PATH_RE, isLiveIconify } from './iconify-stub.js'
 
 const PERSONA = 'a designer who wants the icons and emoji in alphabetical order'
@@ -108,19 +108,7 @@ async function revealCells(page, count) {
 }
 
 async function choosePack(page, pack) {
-  const inPanel = !(await page.locator('.ig-toolbar').getByRole('button', { name: 'Icon pack' }).isVisible()) && await filtersButton(page).isVisible()
-  if (inPanel) {
-    await filtersButton(page).click()
-    await expect(filtersPanel(page)).toBeVisible()
-  }
-  await chooseMenuOption(page, (inPanel ? filtersPanel(page) : page.locator('.ig-toolbar')).getByRole('button', { name: 'Icon pack' }), pack)
-  if (await filtersSheet(page).isVisible()) {
-    await filtersSheet(page).getByRole('button', { name: 'Done', exact: true }).click()
-    await expect(filtersSheet(page)).toBeHidden()
-  } else if (inPanel) {
-    await filtersButton(page).click()
-    await expect(filtersPanel(page)).toBeHidden()
-  }
+  await chooseIconPack(page, pack)
 }
 
 test.describe('the icon and emoji libraries sort', () => {

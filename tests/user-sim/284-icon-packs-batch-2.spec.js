@@ -18,7 +18,7 @@
 //   - delete a pack's `copyright` in iconPackCredits.js → tests/unit/icon-licence-file.test.js fails.
 import JSZip from 'jszip'
 import { test, expect } from './base.js'
-import { chooseMenuOption, go, signIn, watch } from './helpers.js'
+import { chooseMenuOption, go, signIn, watch, chooseIconPack } from './helpers.js'
 import { ICONIFY_HOSTS, isLiveIconify } from './iconify-stub.js'
 import { licenceFileText } from '../../src/data/iconLicenceTexts.js'
 
@@ -57,7 +57,7 @@ async function pickPack(page, pack) {
     await filters.click()
     await expect(sheet).toBeVisible()
   }
-  await chooseMenuOption(page, page.getByRole('button', { name: 'Icon pack' }), pack)
+  await chooseIconPack(page, pack)
   if (inSheet) {
     await sheet.getByRole('button', { name: 'Done', exact: true }).click()
     await expect(sheet).toBeHidden()

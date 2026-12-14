@@ -26,7 +26,7 @@ const OPTIONS = ['All', 'Coloured', 'Animated', 'Editable']
 
 /** Wait for the toolbar to settle, then return the category options wherever the toolbar keeps them. */
 async function tray(page) {
-  await expect(page.locator('.ig-toolbar')).toBeVisible({ timeout: 20000 })
+  await expect(page.locator('.ibub')).toBeVisible({ timeout: 20000 })
   await page.evaluate(() => document.fonts.ready)
   const group = page.getByRole('group', { name: 'Icon category' }).first()
   if (await group.isVisible()) return group
@@ -106,7 +106,7 @@ for (const width of [1440, 768, 390, 360]) {
     for (const name of OPTIONS) {
       await (await option(page, name)).click()
       await expect(await option(page, name)).toHaveAttribute('aria-pressed', 'true')
-      const over = await page.evaluate(() => ['.ig-toolbar', '.lbry-toolbar-quick', 'html'].map((sel) => {
+      const over = await page.evaluate(() => ['.ibub', '.lbry-toolbar-quick', 'html'].map((sel) => {
         const el = document.querySelector(sel)
         return el ? [sel, el.scrollWidth - el.clientWidth] : [sel, 0]
       }))
@@ -128,7 +128,7 @@ for (const width of [1440, 768]) {
       // Measured from the left edge of whatever holds it (the Filters panel when folded, else the toolbar row), so a
       // popover that re-centres itself on a wider bar is not counted as the control moving.
       xs.push(await (await tray(page)).evaluate((el) => {
-        const box = el.closest('.lbry-filterpop-panel, [role="dialog"], .ig-toolbar')
+        const box = el.closest('.lbry-filterpop-panel, [role="dialog"], .ibub')
         return Math.round((el.getBoundingClientRect().left - box.getBoundingClientRect().left) * 2) / 2
       }))
     }
@@ -265,7 +265,7 @@ for (const width of [1440, 1024]) {
     await open(page, { width })
     await page.evaluate(() => document.fonts.ready)
     await page.waitForTimeout(800)
-    expect(Number(await page.locator('.ig-toolbar').getAttribute('data-stage')), 'toolbar stage').toBeLessThan(2)
+    expect(Number(await page.locator('.ibub').getAttribute('data-stage')), 'toolbar stage').toBeLessThan(2)
     await expect(page.getByRole('button', { name: /^Filters\b/ })).toHaveCount(0)
   })
 }

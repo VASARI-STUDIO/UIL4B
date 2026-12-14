@@ -17,7 +17,7 @@
 //     (the pack shows the built-in notice instead of its first icons).
 //   - drop the setSoftNotice('partial') in browseGroup -> the third test.
 import { test, expect } from './base.js'
-import { go, signIn, watch, chooseMenuOption } from './helpers.js'
+import { go, signIn, watch, chooseMenuOption, chooseIconPack } from './helpers.js'
 import { chooseFlags } from './icon-category.js'
 import { isLiveIconify, refuseIconifyCollections, withholdSnapshots } from './iconify-stub.js'
 
@@ -60,7 +60,7 @@ test('one pack whose listing is refused still shows its first icons, with a quie
   await withholdSnapshots(page)
   await go(page, '/create/icons')
   await expect(page.locator('.ic').first()).toBeVisible({ timeout: 20_000 })
-  await chooseMenuOption(page, page.getByRole('button', { name: 'Icon pack' }), 'tabler')
+  await chooseIconPack(page, 'tabler')
 
   const quiet = page.getByRole('status').filter({ hasText: /showing its first icons/i })
   await expect(quiet).toBeVisible({ timeout: 15_000 })
@@ -98,8 +98,8 @@ test('with /collection refused, a picked pack and a group still list in full fro
   await go(page, '/create/icons')
   await expect(page.locator('.ic').first()).toBeVisible({ timeout: 20_000 })
 
-  await chooseMenuOption(page, page.getByRole('button', { name: 'Icon pack' }), 'tabler')
-  await expect(page.getByRole('button', { name: 'Icon pack' })).toContainText('Tabler')
+  await chooseIconPack(page, 'tabler')
+  await expect(page.locator('.ibub').getByRole('button', { name: /^Pack/ }).first()).toContainText('Tabler')
   // The site's tabler list is the fixture's 20 names; the regular weight leaves out the two "-filled" ones.
   // Wait for THAT list: until it lands the grid is still the "All packs" one, which is hundreds of cells, so
   // a bare "more than 20 cells" is true of the page being left rather than of the pack picked.
@@ -110,7 +110,7 @@ test('with /collection refused, a picked pack and a group still list in full fro
   // A Coloured type with a pack picked only narrows that pack (tabler has no flags, so nothing would move), so
   // go back to every pack before asking for the group.
   const listed = async () => Number((await page.locator('#ig-result-count').textContent()).replace(/\D/g, ''))
-  await chooseMenuOption(page, page.getByRole('button', { name: 'Icon pack' }), 'all')
+  await chooseIconPack(page, 'all')
   await expect.poll(listed, { timeout: 20_000, message: 'every pack is listed again' }).toBeGreaterThan(1000)
   await chooseFlags(page)
   // The "All packs" list is still on screen until the four flag lists land, so wait for the figure to drop.

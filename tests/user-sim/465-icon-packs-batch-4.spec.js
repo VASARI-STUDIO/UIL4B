@@ -14,7 +14,7 @@
 //   - delete the ant-design line in iconRegularRules.js → the shown count and the Regular test fail;
 //   - delete a pack from PACK_MENU in IconLibrary.jsx → the menu assertion fails for that pack.
 import { test, expect } from './base.js'
-import { chooseMenuOption, go, signIn, watch } from './helpers.js'
+import { chooseMenuOption, go, signIn, watch, chooseIconPack } from './helpers.js'
 import { ICONIFY_HOSTS, isLiveIconify } from './iconify-stub.js'
 
 const LIVE = 'UIL4B_LIVE_ICONIFY is set: the live catalogue is not the fixture, so nothing here is measurable'
@@ -55,7 +55,7 @@ async function pickPack(page, pack) {
     await filters.click()
     await expect(sheet).toBeVisible()
   }
-  await chooseMenuOption(page, page.getByRole('button', { name: 'Icon pack' }), pack)
+  await chooseIconPack(page, pack)
   if (inSheet) {
     await sheet.getByRole('button', { name: 'Done', exact: true }).click()
     await expect(sheet).toBeHidden()

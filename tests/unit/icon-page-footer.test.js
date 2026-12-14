@@ -72,9 +72,11 @@ test('the icon library ends at the footer: no close, no spectrum strip, no sales
 
 test('the toolbar pins My icons and puts Add icon on the My icons view, not the toolbar', () => {
   const src = stripComments(read('src/pages/IconLibrary.jsx'))
-  const toolbar = src.slice(src.indexOf('<LibraryToolbar'), src.indexOf('</LibraryToolbar>'))
-  assert.match(toolbar, /pinned=\{/)
-  assert.ok(!toolbar.includes('ig-addbtn') && !toolbar.includes('count={'), 'Add icon or the visible count is back on the toolbar')
+  const bar = src.slice(src.indexOf('<IconFacetBar'), src.indexOf('/>', src.indexOf('showLabel=')))
+  assert.ok(bar.length > 100, 'the facet bar element moved, so this would check nothing')
+  // My icons is handed to the bar as its pinned end control, a toggle on the My icons view.
+  assert.match(bar, /mine=\{\(\s*<button[^>]*className="ig-mine"[^>]*aria-pressed=\{isMyIcons\}/)
+  assert.ok(!bar.includes('ig-addbtn') && !bar.includes('count={'), 'Add icon or the visible count is back on the toolbar')
   assert.ok(!/value: 'custom'|id: 'custom'/.test(src), 'My icons is back in the pack menu or the group tray')
   assert.match(src, /ig-mysec-head[\s\S]*addIconButton/)
 })

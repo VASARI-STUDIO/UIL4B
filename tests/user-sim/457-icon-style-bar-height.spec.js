@@ -32,7 +32,7 @@ const CATEGORIES = [
 
 /** Show the style bar wherever the toolbar keeps it at this width (inline, or inside the Filters panel). */
 async function showBar(page, label) {
-  await expect(page.locator('.ig-toolbar')).toBeVisible({ timeout: 20000 })
+  await expect(page.locator('.ibub')).toBeVisible({ timeout: 20000 })
   await page.evaluate(() => document.fonts.ready)
   const bar = page.getByRole('group', { name: label })
   await expect(async () => {

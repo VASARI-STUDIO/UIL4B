@@ -28,7 +28,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { test, expect } from './base.js'
-import { chooseMenuOption, go, signIn, watch } from './helpers.js'
+import { chooseIconPack, chooseMenuOption, go, signIn, watch } from './helpers.js'
 import { FIXTURE_DIR, ICONIFY_HOSTS, ICONIFY_STUB_HEADER, isLiveIconify } from './iconify-stub.js'
 import { serveGlyphExport } from '../../api/_lib/library/glyphExport.js'
 
@@ -79,7 +79,7 @@ async function serveGlyphExportAsPro(page) {
 }
 
 async function choosePack(page, pack) {
-  await chooseMenuOption(page, page.locator('.ig-toolbar').getByRole('button', { name: 'Icon pack' }), pack)
+  await chooseIconPack(page, pack)
   await expect(page.locator('.ig .ic:not(.ig-skel)').first()).toBeVisible({ timeout: 20_000 })
 }
 
@@ -281,7 +281,7 @@ test.describe('the Stroke control follows the artwork', () => {
 
 /** Pick a pack from the toolbar menu without waiting for a glyph, which this caller is holding back. */
 async function choosePackWhileHeld(page, pack) {
-  await chooseMenuOption(page, page.locator('.ig-toolbar').getByRole('button', { name: 'Icon pack' }), pack)
+  await chooseIconPack(page, pack)
   await expect(page.locator('.ig .ic').first()).toBeVisible({ timeout: 20_000 })
 }
 
@@ -426,7 +426,7 @@ test.describe('a saved icon from the older editor', () => {
       await page.evaluate((list) => localStorage.setItem('vs-custom-icons', JSON.stringify(list)), [saved])
       await go(page, '/create/icons')
       await expect(page.locator('.ig .ic').first()).toBeVisible({ timeout: 20_000 })
-      await page.locator('.ig-toolbar button.ig-mine').click()
+      await page.locator('.ibub button.ig-mine').click()
       await page.locator('.ig .ic', { hasText: saved.name }).click()
       await expect(page.locator('.ied-ground')).toBeVisible({ timeout: 20_000 })
       await showCode(page)
