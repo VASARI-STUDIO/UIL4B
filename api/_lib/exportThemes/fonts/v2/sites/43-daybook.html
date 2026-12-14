@@ -124,6 +124,7 @@ h2.d{font-size:clamp(40px,8.2vw,124px);line-height:.95;margin-left:-.03em}
 .files .ls{flex:1;display:flex;flex-direction:column;justify-content:space-between}
 .files>div{padding:28px var(--pad) 36px;display:flex;flex-direction:column}
 .files>div+div{border-left:var(--cut)}
+.files>div:nth-child(n+4){border-top:var(--cut)}.files>div:nth-child(3n+1){border-left:0}.files>div:nth-child(n+4) .ls{justify-content:flex-start}
 .files h3{font-size:clamp(26px,2.5vw,38px);margin-bottom:24px}
 .files button,.files a{display:flex;align-items:center;min-height:54px;font-size:28px;white-space:nowrap;line-height:1.2;text-decoration:underline;text-underline-offset:6px;text-decoration-thickness:1.5px}
 @media (hover:hover){.files button:hover,.files a:hover{text-decoration-thickness:4px}}
