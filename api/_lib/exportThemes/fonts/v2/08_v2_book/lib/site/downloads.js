@@ -128,17 +128,19 @@ const kebab = (k) => k.replace(/[A-Z]/g, (m) => '-' + m.toLowerCase());
 const tokensJson = (theme) => appFiles({ theme })['code/tokens.json'];
 const tailwindCss = (theme) => `/* ${theme.brand.name} for Tailwind CSS v4: light values in @theme, dark values on [data-theme="dark"]. */\n@theme {\n${Object.entries(theme.roles.light).map(([k, v]) => `  --color-${kebab(k)}: ${v};`).join('\n')}\n  --font-display: ${theme.fonts.display};\n  --font-sans: ${theme.fonts.body};\n  --font-mono: ${theme.fonts.mono};\n${Object.entries(theme.radius).map(([k, v]) => `  --radius-${kebab(k)}: ${v}px;`).join('\n')}\n}\n[data-theme="dark"] {\n${Object.entries(theme.roles.dark).map(([k, v]) => `  --color-${kebab(k)}: ${v};`).join('\n')}\n}\n`;
 
-export function buildDownloads(theme, { edition = 'pro' } = {}) {
+export function buildDownloads(theme, { edition = 'pro', bookPdf = false } = {}) {
   const pro = edition === 'pro', s = slug(theme.brand.name), files = {}, B = theme.brand.name;
   const groups = [], row = (g, r) => g.rows.push(r);
   const add = (path, data) => { files[path] = data; return path; };
   const fileRow = (g, name, use, format, path) => row(g, { name, use, format, path, size: byteLen(files[path]) });
   const missing = (g, name, use, format) => row(g, { name, use, format, missing: true });
 
-  // The book: the browser prints it (SPEC 9.1 default)
-  const book = { name: 'The guidelines', rows: [] };
-  row(book, { name: 'Print the guidelines', use: 'Every page, 16:9, from your browser\'s print dialog', format: 'PDF', print: true });
-  groups.push(book);
+  // The book: the browser prints it (SPEC 9.1 default). Where the export holds the book as a PDF file (bookPdf), the print row is left out.
+  if (!bookPdf) {
+    const book = { name: 'The guidelines', rows: [] };
+    row(book, { name: 'Print the guidelines', use: 'Every page, 16:9, from your browser\'s print dialog', format: 'PDF', print: true });
+    groups.push(book);
+  }
 
   // Logo
   const lg = logoFiles(theme), logo = { name: 'Logo', rows: [] };
