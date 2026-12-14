@@ -1,7 +1,7 @@
 // A visitor with no account opens Export on a free file, can browse the formats and
 // the themes, and is asked to sign in only when they press Export, in the dialog's
 // own dock. The visitor opens it from the tool's toolbar. After signing in the export they asked for goes ahead.
-import { openToolbarExport, KIT_NAMES, kitCard, kitGroup, chooseFormat, exportPanel, primaryButton, dockStatus } from './export-rows.js'
+import { openToolbarExport, KIT_NAMES, kitCard, kitGroup, chooseFormat, primaryButton, dockStatus } from './export-rows.js'
 import { test, expect } from './base.js'
 import { go, watch, signIn, continueWithEmail } from './helpers.js'
 import { mockThemeApi } from './export-theme-mock.js'
