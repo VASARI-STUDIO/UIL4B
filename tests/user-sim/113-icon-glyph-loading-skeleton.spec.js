@@ -416,7 +416,7 @@ test.describe('the customiser while its artwork is loading', () => {
       // Nothing to show yet: an empty, unpainted 240px box (the inspection size), as for any cold stage.
       await expect(placeholder).toHaveCount(1)
       await expect(placeholder).not.toHaveAttribute('src', /./)
-      expect((await measureWait(placeholder)).width).toBeCloseTo(160, 1)
+      expect((await measureWait(placeholder)).width).toBeCloseTo(240, 1)
 
       // The grid's glyph lands first. The slot becomes that glyph, still unpainted.
       releaseBatch()
@@ -643,10 +643,10 @@ test.describe('the customiser\'s "Similar in this pack" row while its images are
         await expect(tile, `tile ${names[i]} shows once its image has loaded`).toBeVisible({ timeout: 20_000 })
         await expect(tile).toHaveCSS('opacity', '1')
         await expect(tile).toHaveAttribute('data-ready', 'true')
-        expect((await tileState(tile)).height).toBe(52)
+        expect([44, 52], 'a shown tile keeps its square (44px on a short window, 52px otherwise)').toContain((await tileState(tile)).height)
       }
       await expect(row.locator('.ied-sim:visible'), 'exactly the five that loaded are shown').toHaveCount(5)
-      expect(await row.evaluate((el) => el.offsetHeight)).toBe(52)
+      expect([44, 52]).toContain(await row.evaluate((el) => el.offsetHeight))
 
       // The one whose image failed never appears, and keeps its place.
       const failed = tiles.nth(5)
@@ -654,7 +654,7 @@ test.describe('the customiser\'s "Similar in this pack" row while its images are
       expect(await failed.evaluate((el) => el.querySelector('img').naturalWidth), 'the failed image has no pixels').toBe(0)
       await expect(failed).toBeHidden()
       await expect(failed).not.toHaveAttribute('data-ready', /.*/)
-      expect((await tileState(failed)).height).toBe(52)
+      expect([44, 52], 'the hidden tile keeps its place at the same square').toContain((await tileState(failed)).height)
 
       // Positive control for the Tab check: a shown tile IS reachable from the same spot.
       await codeSum.focus()

@@ -190,9 +190,9 @@ test.describe('the pop-up keeps its layout', () => {
     // getBoundingClientRect reads the dialog's opening scale (98% to 100%), so widths are compared to a few pixels.
     expect(box.panel.w, 'panel width').toBeGreaterThan(1120 * 0.97)
     expect(box.panel.w, 'panel width').toBeLessThanOrEqual(1160)
-    expect(box.controls.w, 'the controls column is 400px').toBeGreaterThan(400 * 0.97)
-    expect(box.controls.w, 'the controls column is 400px').toBeLessThanOrEqual(400)
-    expect(box.stage.w, 'the stage column takes the rest').toBeGreaterThan(box.panel.w - 410)
+    expect(box.controls.w, 'the controls column is 480px').toBeGreaterThan(480 * 0.97)
+    expect(box.controls.w, 'the controls column is 480px').toBeLessThanOrEqual(480)
+    expect(box.stage.w, 'the stage column takes the rest').toBeGreaterThan(box.panel.w - 490)
     expect(box.controls.x, 'the controls sit beside the stage column').toBeGreaterThanOrEqual(box.stage.r - 1)
     for (const part of ['head', 'foot']) expect(box[part].x, `the ${part} is in the controls column`).toBeGreaterThanOrEqual(box.stage.r - 1)
     expect(box.controls.y, 'the controls are under the head').toBeGreaterThanOrEqual(box.head.b - 1)
