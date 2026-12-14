@@ -6296,15 +6296,18 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
         const n = counts.get(p) || 0
         const total = packHeadTotal(p, n)
         out.push(
-          <h3 key={`head:${p}:${idx}`} className="ig-pack-head">
-            <span className="ig-pack-name">{creditRows([p], liveCredit)[0].name}</span>{' '}
-            <span className="ig-pack-count">{packHeadCount(p, n)}</span>
+          <div key={`head:${p}:${idx}`} className={total > previewCounts.get(p) ? 'ig-pack-head ig-pack-head--link' : 'ig-pack-head'}>
+            <h3 className="ig-pack-title">
+              <span className="ig-pack-name">{creditRows([p], liveCredit)[0].name}</span>
+              <span className="sr-only">, </span>
+              <span className="ig-pack-count">{packHeadCount(p, n)}</span>
+            </h3>
             {total > previewCounts.get(p) && (
               <button type="button" className="ig-pack-all" onClick={() => handlePackChange(p)}>
                 See all {total.toLocaleString('en-AU')}
               </button>
             )}
-          </h3>,
+          </div>,
         )
       }
       if (p) prev = p
