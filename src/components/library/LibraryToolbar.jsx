@@ -243,7 +243,7 @@ function LibraryToolbar({
 
   return (
     <>
-    {peek && slot && <div className="lbry-toolbar-spacer" style={{ height: slot.height }} aria-hidden="true" />}
+    {peek && slot && <div className="lbry-toolbar-spacer" style={{ height: slot.height, margin: `${slot.marginTop}px 0 ${slot.marginBottom}px` }} aria-hidden="true" />}
     <div
       ref={barRef}
       className={`lbry-toolbar${className ? ` ${className}` : ''}`}
