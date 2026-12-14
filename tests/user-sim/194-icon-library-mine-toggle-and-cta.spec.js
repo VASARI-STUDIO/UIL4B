@@ -259,7 +259,8 @@ test.describe('the toolbar stays on one row with My icons at its right end', () 
           rowOverflow: row.scrollWidth - row.clientWidth,
           pageOverflow: document.documentElement.scrollWidth - innerWidth,
           midSpread: Math.max(...mids) - Math.min(...mids),
-          mineGap: rr.right - mine.right,
+          // the bubble pads its own content, so the right end is the content edge
+          mineGap: rr.right - parseFloat(getComputedStyle(row).paddingRight) - parseFloat(getComputedStyle(row).borderRightWidth) - mine.right,
           searchRight: search.right,
           mineLeft: mine.left,
           actionRight: action ? action.right : null,

@@ -1555,8 +1555,13 @@ export async function chooseIconFacet(page, facet, option) {
   const via = (await more.isVisible()) ? more : bar.getByRole('button', { name: /^Filters\b/ })
   await via.click()
   const host = (await more.isVisible()) ? page.getByRole('group', { name: 'More filters' }) : page.getByRole('dialog', { name: /Filters/ })
-  await host.locator('button.ibub-nav').filter({ hasText: new RegExp(`^${facet}`) }).click()
-  await list.getByRole('option', { name: re }).first().click()
+  // In the phone sheet Style, Type, Corners and Sort are pills in a group; only Pack is a row that opens a list.
+  if (!(await more.isVisible()) && facet !== 'Pack') {
+    await host.getByRole('group', { name: facet, exact: true }).getByRole('button', { name: re }).first().click()
+  } else {
+    await host.locator('button.ibub-nav').filter({ hasText: new RegExp(`^${facet}`) }).click()
+    await list.getByRole('option', { name: re }).first().click()
+  }
   if (await host.getByRole('button', { name: /^(Done|Show)/ }).count()) {
     await host.getByRole('button', { name: /^(Done|Show)/ }).click()
     await host.waitFor({ state: 'hidden' })
