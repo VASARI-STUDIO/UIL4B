@@ -1,15 +1,13 @@
-// ICON LIBRARY: THE STYLE BAR KEEPS ONE HEIGHT IN EVERY CATEGORY, AND BRANDS ARE NEVER INVERTED.
+// ICON LIBRARY: THE TOOLBAR KEEPS ONE HEIGHT IN EVERY SCOPE, AND BRANDS ARE NEVER INVERTED.
 //
-//   1. At 1440, 768 and 390 the style bar (weight, Coloured icon type, Animated icon set, Editable icon pack)
-//      is the same height in All, Coloured, Animated, Editable and Coloured > Brands, so the toolbar never
-//      jumps as a category changes.
+//   1. At 1440, 768 and 390 the bubble toolbar is the same height in All, Brands, Animated, Editable and the
+//      Colour style, so the page never jumps as the scope changes.
 //   2. In Brands a colour logo is never drawn with the `ig-inv` tint. Only a single-colour near-black mark
 //      may carry it (the grid draws that in page ink on purpose), so every inverted Brands image must be
 //      single-colour art, and the sprite glyphs used for mono packs do not appear there at all.
 //
 // HOW TO SEE EACH FAIL (src/ unless named):
-//   give one bar its own height, e.g. `.iel-page .ig-weight[aria-label="Animated icon set"]{height:44px}`
-//     in icon-emoji-library.css                                              -> item 1 at every width
+//   give one scope's chips their own height in icon-emoji-library.css      -> item 1 at every width
 //   make BrandGlyph add `ig-inv` whenever it renders (solidInk always true)  -> item 2 "multi-colour art is never inverted"
 //   render Brands cells through MonoGlyph / SpriteGlyph (invClass)           -> item 2 "no mono glyph in Brands"
 //
@@ -21,29 +19,14 @@ import { answerIconifyBatches } from './iconify-stub.js'
 
 const REAL_CELL = '.ig .ic:not(.ig-skel)'
 const CATEGORIES = [
-  { name: 'All', query: '', bar: 'Icon weight' },
-  { name: 'Coloured', query: '?category=coloured', bar: 'Coloured icon type' },
+  { name: 'All', query: '' },
+  { name: 'Coloured', query: '?category=coloured' },
   // The Iconify fixture holds no animated pack, so this category shows its "couldn't reach" state instead of cells.
   // The bar's height is what is measured, and it does not depend on the grid under it.
-  { name: 'Animated', query: '?category=animated', bar: 'Animated icon set', cells: false },
-  { name: 'Editable', query: '?category=editable', bar: 'Editable icon pack' },
-  { name: 'Brands', query: '?category=coloured&style=brands', bar: 'Coloured icon type' },
+  { name: 'Animated', query: '?category=animated', cells: false },
+  { name: 'Editable', query: '?category=editable' },
+  { name: 'Brands', query: '?category=coloured&style=brands' },
 ]
-
-/** Show the style bar wherever the toolbar keeps it at this width (inline, or inside the Filters panel). */
-async function showBar(page, label) {
-  await expect(page.locator('.ibub')).toBeVisible({ timeout: 20000 })
-  await page.evaluate(() => document.fonts.ready)
-  const bar = page.getByRole('group', { name: label })
-  await expect(async () => {
-    if (!await bar.isVisible()) {
-      const filters = page.getByRole('button', { name: /^Filters\b/ })
-      if (await filters.isVisible() && await filters.getAttribute('aria-expanded') !== 'true') await filters.click({ timeout: 2000 })
-    }
-    await expect(bar).toBeVisible({ timeout: 2000 })
-  }).toPass({ timeout: 20000 })
-  return bar
-}
 
 async function open(page, width, query, { cells = true } = {}) {
   await page.setViewportSize({ width, height: 900 })
@@ -60,16 +43,19 @@ const NEAR_BLACK_ART = '<path fill="#111111" d="M3 3h18v18H3z"/>'
 const brandArt = (_prefix, name) => (sum(name) % 3 === 0 ? NEAR_BLACK_ART : COLOUR_ART)
 
 for (const width of [1440, 768, 390]) {
-  test(`${width}: the style bar is one height in every category`, async ({ page }) => {
-    watch(page, `someone moving between icon categories at ${width}px`)
+  // MUTATION: give one scope's chip its own height (e.g. a taller .ibub-chip when the type is set) -> the toolbar height differs between scopes.
+  test(`${width}: the toolbar is one height in every scope`, async ({ page }) => {
+    watch(page, `someone moving between icon types at ${width}px`)
     const heights = {}
-    for (const { name, query, bar, cells } of CATEGORIES) {
+    for (const { name, query, cells } of CATEGORIES) {
       await open(page, width, query, { cells })
-      const box = await (await showBar(page, bar)).boundingBox()
+      await expect(page.locator('.ibub')).toBeVisible({ timeout: 20000 })
+      await page.evaluate(() => document.fonts.ready)
+      const box = await page.locator('.ibub').boundingBox()
       heights[name] = Math.round(box.height * 2) / 2
     }
     const [first, ...rest] = Object.values(heights)
-    for (const h of rest) expect(h, `style bar heights ${JSON.stringify(heights)}`).toBeCloseTo(first, 0)
+    for (const h of rest) expect(h, `toolbar heights ${JSON.stringify(heights)}`).toBeCloseTo(first, 0)
   })
 }
 
