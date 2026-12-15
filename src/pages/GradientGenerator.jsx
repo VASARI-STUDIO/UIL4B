@@ -49,6 +49,7 @@ import GradientArtworkEditor from '../components/tool/GradientArtworkEditor'
 import FillStylePicker from '../components/tool/FillStylePicker'
 import LegacyGradientsPrompt from '../components/LegacyGradientsPrompt'
 import CommunitySubmitDialog from '../components/tool/CommunitySubmitDialog'
+import useModalDialog from '../hooks/useModalDialog'
 import useCommunitySubmitGate from '../hooks/useCommunitySubmitGate'
 import { buildGradientPayload } from '../utils/gradientSubmissions'
 import { buildQueueRecord } from '../utils/communityQueue'
@@ -2038,6 +2039,10 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
     ],
   })
   const [geometryOpen, setGeometryOpen] = useState(false)
+  // The presets and the way into the library live in a dialog opened from the toolbar, so
+  // nothing sits under the tool.
+  const [presetsOpen, setPresetsOpen] = useState(false)
+  const closePresets = useCallback(() => setPresetsOpen(false), [])
   const [tuneOpen, setTuneOpen] = useState(() => readSession('vs-gradient-tune-open') === '1')
   function toggleTune() {
     writeSession('vs-gradient-tune-open', tuneOpen ? '0' : '1')
@@ -2072,7 +2077,7 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
         type="button"
         className={`grd-preset${p.mine ? ' grd-preset--mine' : ''}${on ? ' is-on' : ''}`}
         aria-pressed={on}
-        onClick={() => applyPreset(p)}
+        onClick={() => { applyPreset(p); setPresetsOpen(false) }}
         title={p.mine ? `Gradient from ${p.n}` : undefined}
       >
         <span className="grd-preset-swatch" style={{ background: gradientCssIn(p.type, p.angle, p.stops, supportsOklchGradients ? p.space : 'srgb') }} aria-hidden="true" />
@@ -2149,6 +2154,11 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
           render: () => <ToolButton ref={tuneTrigger} icon="sliders-horizontal" collapse aria-label="Random settings" aria-expanded={tuneOpen}
             aria-controls={tuneOpen ? 'grd-random-settings' : undefined} onClick={toggleTune}>Random settings</ToolButton>,
           menu: { label: 'Random settings', icon: 'sliders-horizontal', pressed: tuneOpen, onSelect: toggleTune },
+        },
+        {
+          id: 'presets', priority: 3,
+          render: () => <ToolButton icon="swatches" aria-haspopup="dialog" aria-expanded={presetsOpen} onClick={() => setPresetsOpen(true)}>Presets</ToolButton>,
+          menu: { label: 'Presets', icon: 'swatches', onSelect: () => setPresetsOpen(true) },
         },
         {
           id: 'reverse', priority: 2,
@@ -2753,46 +2763,49 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
         </div>
       )}
 
-      {/* START FROM A PRESET. The person's own palettes come first (one-tap
-          gradients of their saved colours), then the curated set. */}
-      <section className="grd-presets" aria-labelledby="grd-presets-title">
-        <div className="grd-presets-head">
-          <div className="grd-presets-title">
-            <h2 id="grd-presets-title">Start from a preset</h2>
-            <p>Ready-to-use gradients. Pick one to edit it.</p>
-          </div>
-        </div>
-        {palettePresets.length > 0 && (
-          <>
-            <h3 className="grd-presets-sub">Your palettes</h3>
-            <div className="grd-mine-grid">{palettePresets.map((p, i) => renderPreset(p, `mine-${i}`))}</div>
-            <h3 className="grd-presets-sub">Starters</h3>
-          </>
-        )}
-        <div className="grd-preset-grid">{PRESETS.map((p, i) => renderPreset(p, `p-${i}`))}</div>
-      </section>
+      {presetsOpen && (
+        <PresetsDialog onClose={closePresets}>
+          {/* START FROM A PRESET. The person's own palettes come first (one-tap
+              gradients of their saved colours), then the curated set. */}
+          <section className="grd-presets" aria-labelledby="grd-presets-title">
+            <div className="grd-presets-head">
+              <div className="grd-presets-title">
+                <h2 id="grd-presets-title">Start from a preset</h2>
+                <p>Ready-to-use gradients. Pick one to edit it.</p>
+              </div>
+            </div>
+            {palettePresets.length > 0 && (
+              <>
+                <h3 className="grd-presets-sub">Your palettes</h3>
+                <div className="grd-mine-grid">{palettePresets.map((p, i) => renderPreset(p, `mine-${i}`))}</div>
+                <h3 className="grd-presets-sub">Starters</h3>
+              </>
+            )}
+            <div className="grd-preset-grid">{PRESETS.map((p, i) => renderPreset(p, `p-${i}`))}</div>
+          </section>
 
-      {/* The way into the full library: a full-width panel under the presets,
-          with a few of the library's own gradients as a taste. */}
-      <section className="grd-explore" aria-labelledby="grd-explore-title">
-        <div className="grd-explore-copy">
-          <h2 id="grd-explore-title">Explore the library</h2>
-          <p>Browse by mood, then open any gradient here to adjust it.</p>
-          <ToolButton as={Link} to="/discover/gradients" variant="accent" icon="caret-right" iconSize={13} className="grd-explore-cta">
-            Browse all gradients
-          </ToolButton>
-        </div>
-        <ul className="grd-explore-taste" aria-label="Browse the library by mood">
-          {exploreTaste.map((g) => (
-            <li key={g.id}>
-              <Link className="grd-explore-chip" to={`/discover/gradients?mood=${g.mood}`} aria-label={`${g.mood[0].toUpperCase()}${g.mood.slice(1)} gradients in the library`}>
-                <span className="grd-explore-swatch" style={{ background: gradientCss(g.type, g.angle, g.stops) }} aria-hidden="true" />
-                <span className="grd-explore-mood">{g.mood}</span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </section>
+          {/* The way into the full library, with a few of its gradients as a taste. */}
+          <section className="grd-explore" aria-labelledby="grd-explore-title">
+            <div className="grd-explore-copy">
+              <h2 id="grd-explore-title">Explore the library</h2>
+              <p>Browse by mood, then open any gradient here to adjust it.</p>
+              <ToolButton as={Link} to="/discover/gradients" variant="accent" icon="caret-right" iconSize={13} className="grd-explore-cta">
+                Browse all gradients
+              </ToolButton>
+            </div>
+            <ul className="grd-explore-taste" aria-label="Browse the library by mood">
+              {exploreTaste.map((g) => (
+                <li key={g.id}>
+                  <Link className="grd-explore-chip" to={`/discover/gradients?mood=${g.mood}`} aria-label={`${g.mood[0].toUpperCase()}${g.mood.slice(1)} gradients in the library`}>
+                    <span className="grd-explore-swatch" style={{ background: gradientCss(g.type, g.angle, g.stops) }} aria-hidden="true" />
+                    <span className="grd-explore-mood">{g.mood}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        </PresetsDialog>
+      )}
 
       {tintMenu && stops[tintMenu.idx] && (
         <StopTintMenu
@@ -2811,5 +2824,25 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
         />
       )}
     </ToolLayout>
+  )
+}
+
+// The presets dialog: the shared modal frame (focus trap, Escape, scroll lock). The tool's own
+// class scope (.grd) is kept on the card so the preset tiles keep their rules.
+function PresetsDialog({ onClose, children }) {
+  const ref = useModalDialog(onClose)
+  return (
+    <div className="plb-modal grd" role="dialog" aria-modal="true" aria-label="Presets" tabIndex={-1} ref={ref}
+      onPointerDown={(e) => { if (e.target === e.currentTarget) onClose() }}>
+      <div className="plb-modal-card grd-presets-card">
+        <div className="plb-modal-head">
+          <span className="plb-pop-title">Presets</span>
+          <button type="button" className="plb-pop-x" aria-label="Close" onClick={onClose}>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></svg>
+          </button>
+        </div>
+        {children}
+      </div>
+    </div>
   )
 }

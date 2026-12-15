@@ -19,7 +19,7 @@
 // it the browser hides the response and the page sees a rejected fetch, which
 // is a different path (a short pause after three rejections), not a 429.
 import { test, expect } from './base.js'
-import { chooseMenuOption, go, signIn, watch } from './helpers.js'
+import { go, signIn, watch, chooseIconPack } from './helpers.js'
 import { ICONIFY_HOSTS, ICONIFY_STUB_HEADER, REFUSED_VALUE, iconifyRequests, isLiveIconify } from './iconify-stub.js'
 
 const PERSONA = 'visitor whose icon catalogue is refused'
@@ -80,15 +80,15 @@ test.describe('a 429 from Iconify', () => {
     await expect.poll(() => painted(page), { timeout: 20_000, message: 'the default grid drew no glyphs' }).toBeGreaterThan(20)
     expect(lists, 'the default listing asked /collection').toBe(0)
 
-    await chooseMenuOption(page, page.getByRole('button', { name: 'Icon pack' }), 'fluent-emoji')
+    await chooseIconPack(page, 'fluent-emoji')
     await expect.poll(() => lists, { timeout: 20_000, message: 'POSITIVE CONTROL: the live pack list was asked for and refused' }).toBe(1)
     await expect(page.getByText(NOTICE), 'one refused pack list is not an outage').toHaveCount(0)
 
     // The pack list is cooling down, but a pack the site lists still opens, asks for its
     // glyph files and paints them.
     const before = batches.length
-    await chooseMenuOption(page, page.getByRole('button', { name: 'Icon pack' }), 'mdi')
-    await expect(page.getByRole('button', { name: 'Icon pack' })).toContainText('Material Design', { timeout: 20_000 })
+    await chooseIconPack(page, 'mdi')
+    await expect(page.locator('.ibub').getByRole('button', { name: /^Pack\b/ })).toContainText('Material Design', { timeout: 20_000 })
     await expect.poll(() => batches.length, { timeout: 20_000, message: 'glyph files were not requested after the pack list was refused' }).toBeGreaterThan(before)
     // The site's mdi list is the fixture's 21 names; the regular weight leaves out the three "-outline" ones.
     // Wait for THAT list: until it lands the grid is still the one left behind (hundreds of cells), so a bare

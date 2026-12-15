@@ -48,7 +48,7 @@ test.describe('Community Hub: browse', () => {
     }
     await expect(tiles(page).first().getByRole('heading', { level: 3 })).toHaveText(first.title)
     await expect(tiles(page).first()).toContainText(makerName(first))
-    await expect(page.getByText(/sample from a made-up brand/i)).toBeVisible()
+    await expect(page.getByText(/Every piece here is a sample/i)).toBeVisible()
 
     const body = (await page.locator('main').innerText()).toLowerCase()
     expect(body).not.toMatch(/top rated|rating|\breviews?\b|\blikes?\b|followers|downloads|trending/)
@@ -59,19 +59,21 @@ test.describe('Community Hub: browse', () => {
     await go(page, '/community')
 
     // MUTATION: change the Inspiration kind test to `p.kind === 'Icon'` and this fails.
+    // The kit has no photo pieces, so Inspiration is empty: the empty state names the way out.
     await kindButton(page, 'Inspiration').click()
     const photos = SHOWCASE_PIECES.filter(isInspiration)
     await expect(tiles(page), '2. Inspiration shows only the photo pieces').toHaveCount(photos.length)
-    await expect(count(page)).toHaveText(word(photos.length))
-    for (const p of photos) await expect(grid(page).getByRole('heading', { level: 3, name: p.title })).toBeVisible()
-
-    // Icons have no sample pieces: the empty state names the way out.
-    await kindButton(page, 'Icons').click()
-    await expect(tiles(page)).toHaveCount(0)
     await expect(page.getByRole('heading', { name: 'Nothing here yet' })).toBeVisible()
     await page.getByRole('button', { name: 'Show everything' }).click()
     await expect(tiles(page)).toHaveCount(SHOWCASE_PIECES.length)
 
+    // Icons are one sample piece, so the count follows it.
+    await kindButton(page, 'Icons').click()
+    const icons = SHOWCASE_PIECES.filter((p) => p.kind === 'Icon')
+    await expect(tiles(page)).toHaveCount(icons.length)
+    await expect(count(page)).toHaveText(word(icons.length))
+
+    await kindButton(page, 'All').click()
     // Topic is a menu: choose one and only its pieces stay.
     const topic = SHOWCASE_TOPICS.find((t) => SHOWCASE_PIECES.some((p) => p.topic === t) && SHOWCASE_PIECES.some((p) => p.topic !== t))
     await page.getByRole('button', { name: /^Topic/ }).click()
@@ -87,8 +89,8 @@ test.describe('Community Hub: browse', () => {
     const box = page.getByRole('searchbox', { name: 'Search the showcase' })
 
     // MUTATION: drop the haystack filter in Community.jsx and this fails.
-    await box.fill('kerbside')
-    const brand = SHOWCASE_PIECES.filter((p) => pieceHaystack(p).includes('kerbside'))
+    await box.fill('ui l4b')
+    const brand = SHOWCASE_PIECES.filter((p) => pieceHaystack(p).includes('ui l4b'))
     await expect(tiles(page), '3. a brand name narrows the grid to that brand').toHaveCount(brand.length)
 
     await box.fill('palette')

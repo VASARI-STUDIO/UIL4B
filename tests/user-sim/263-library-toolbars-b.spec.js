@@ -65,14 +65,16 @@ const LIBRARIES = [
 ]
 
 // Everything measured inside the page; a list of problems, empty when it fits.
-const toolbarProblems = (page) => page.evaluate(() => {
+// The Icon Library's toolbar is the bubble bar (`.ibub`), whose controls are its direct children; the
+// other two still use `.lbry-toolbar` and its `.lbry-toolbar-row`.
+const toolbarProblems = (page, barSel = '.lbry-toolbar') => page.evaluate((barSel) => {
   const bad = []
   const vw = window.innerWidth
-  const bar = document.querySelector('.lbry-toolbar')
-  if (!bar) return ['no .lbry-toolbar on the page']
+  const bar = document.querySelector(barSel)
+  if (!bar) return [`no ${barSel} on the page`]
   const barBox = bar.getBoundingClientRect()
   if (document.documentElement.scrollWidth > vw + 1) bad.push(`page scrolls sideways: ${document.documentElement.scrollWidth} > ${vw}`)
-  const row = bar.querySelector('.lbry-toolbar-row')
+  const row = barSel === '.ibub' ? bar : bar.querySelector('.lbry-toolbar-row')
   const kids = [...row.children].filter((c) => c.offsetWidth > 0)
   const mid = (c) => { const r = c.getBoundingClientRect(); return r.top + r.height / 2 }
   // A grid phone toolbar (Palette Library) lays its row's children out in two
@@ -84,10 +86,13 @@ const toolbarProblems = (page) => page.evaluate(() => {
     const r = el.getBoundingClientRect()
     if (r.width < 1 || r.height < 1) continue
     if (r.right > barBox.right + 0.5 || r.left < barBox.left - 0.5) bad.push(`control past the toolbar edge: ${el.className || el.tagName} ${Math.round(r.left)}-${Math.round(r.right)}`)
-    if (el.tagName === 'BUTTON' && el.scrollWidth > el.clientWidth + 1) bad.push(`label cut: ${(el.textContent || '').trim().slice(0, 20)}`)
+    // A bubble-bar button's own scrollWidth also counts its 2px hit-area pseudo-element and a visually hidden
+    // label, so there the visible label (`.ibub-chip-t`) is the thing measured.
+    if (el.tagName === 'BUTTON' && barSel !== '.ibub' && el.scrollWidth > el.clientWidth + 1) bad.push(`label cut: ${(el.textContent || '').trim().slice(0, 20)}`)
+    if (barSel === '.ibub') for (const t of el.querySelectorAll('.ibub-chip-t')) if (t.scrollWidth > t.clientWidth + 1) bad.push(`label cut: ${(t.textContent || '').trim().slice(0, 20)}`)
   }
   return bad
-})
+}, barSel)
 
 for (const theme of ['light', 'dark']) {
   for (const width of [320, 390]) {
@@ -98,9 +103,10 @@ for (const theme of ['light', 'dark']) {
         test(`${lib.name} toolbar neither clips nor wraps`, async ({ page }) => {
           watch(page, `someone browsing the ${lib.name} on a phone`)
           await go(page, lib.route)
-          await expect(page.locator('.lbry-toolbar')).toBeVisible()
+          const barSel = lib.route === '/create/icons' ? '.ibub' : '.lbry-toolbar'
+          await expect(page.locator(barSel).first()).toBeVisible()
           await page.waitForTimeout(500)
-          expect(await toolbarProblems(page)).toEqual([])
+          expect(await toolbarProblems(page, barSel)).toEqual([])
           await page.screenshot({ path: `${SHOTS}/${lib.route.split('/').pop()}-${width}-${theme}.png` })
         })
       }

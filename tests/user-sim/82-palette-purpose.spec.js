@@ -48,6 +48,7 @@
 // pass on an empty result.
 import { test, expect } from './base.js'
 import { go, watch, signIn, homeSectionsLoaded } from './helpers.js'
+import { openPresets, openSemanticPairs } from './tool-views.js'
 
 /** Every named node in Chrome's accessibility tree, with its computed role. */
 async function axNodes(page) {
@@ -215,13 +216,22 @@ test('the five sibling colour tools still name their regions by their own headin
   // the drawn screen has a titled section. Entries are `role:name`.
   const expected = {
     '/create/tint': ['complementary:Tint controls'],
-    '/create/gradient': ['region:Start from a preset', 'region:Explore the library', 'complementary:Gradient controls'],
+    // The presets and the library entry are in the Presets dialog now: checked once it is open, below.
+    '/create/gradient': ['complementary:Gradient controls'],
     // The rebuilt page: the stage, the role rail and the measured pairs (SPEC 3.2).
-    '/create/semantic-color': ['region:Scenes', 'complementary:Role colours', 'region:Contrast pairs'],
+    '/create/semantic-color': ['region:Scenes', 'complementary:Role colours'],
   }
   for (const [route, names] of Object.entries(expected)) {
     await go(page, route)
     await expect(page.locator('h1')).toBeVisible()
+    // The measured pairs are the stage's Contrast pairs view: a region once it is chosen.
+    if (route === '/create/semantic-color') { await openSemanticPairs(page); names.push('region:Contrast pairs') }
+    if (route === '/create/gradient') {
+      await openPresets(page)
+      const open = (await axNodes(page)).filter((n) => n.role === 'region').map((n) => n.name.toLowerCase())
+      for (const want of ['start from a preset', 'explore the library']) expect(open, `${route} dialog exposes "${want}"`).toContain(want)
+      await page.keyboard.press('Escape')
+    }
     const nodes = await axNodes(page)
     // Lower-cased: the drawn section labels are 9.5px mono CAPS, and Chrome
     // computes a name from the RENDERED text, so it reports them uppercase.

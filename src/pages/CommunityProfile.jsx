@@ -214,7 +214,7 @@ function Profile({ hub, person, own, toast }) {
         <div className="cm-p-copy">
           <h1 className="cm-h1 cm-p-h1">{person.name}</h1>
           {person.line && <p className="cm-lead">{person.line}</p>}
-          <p className="cm-sample-line">{own ? `@${person.handle} · ${n} ${n === 1 ? 'submission' : 'submissions'}` : 'Sample brand'}</p>
+          <p className="cm-sample-line">{own ? `@${person.handle} · ${n} ${n === 1 ? 'submission' : 'submissions'}` : 'Sample kit'}</p>
         </div>
         {own && <Link to="/settings" className="cm-btn cm-btn-tonal cm-p-edit">Edit profile</Link>}
       </header>
@@ -230,7 +230,7 @@ function Profile({ hub, person, own, toast }) {
         ) : (
           <div className="cm-empty cm-empty-left">
             <h2 className="cm-empty-h">{tab === 'made' ? 'Nothing made here yet' : 'No inspiration here yet'}</h2>
-            <p className="cm-empty-t">{own ? 'Work a reviewer approves shows here and in the libraries. What is still waiting is under Your submissions below.' : 'This sample brand has nothing in this section.'}</p>
+            <p className="cm-empty-t">{own ? 'Work a reviewer approves shows here and in the libraries. What is still waiting is under Your submissions below.' : 'UI L4B has nothing in this section.'}</p>
           </div>
         )}
       </div>

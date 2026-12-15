@@ -76,6 +76,14 @@ async function unreachable(page) {
       // scroll sideways. A screen reader reads it regardless of geometry, so it
       // is not "content clipped out of reach" in any sense 1.4.10 means.
       if (el.closest('.sr-only')) continue
+      // The same pattern under another class name (a 1px, overflow-hidden, clipped box, as the icon
+      // toolbar's icon-only labels use): a wide child inside it is clipped by that parent.
+      let hiddenBox = false
+      for (let n = el.parentElement; n && n !== document.body; n = n.parentElement) {
+        const b = n.getBoundingClientRect()
+        if (b.width <= 2 && b.height <= 2 && getComputedStyle(n).overflow !== 'visible') { hiddenBox = true; break }
+      }
+      if (hiddenBox) continue
 
       // Decorative-only nodes: aria-hidden with no text of their own. The
       // homepage's `.system-cta-beams i` are animated light beams that

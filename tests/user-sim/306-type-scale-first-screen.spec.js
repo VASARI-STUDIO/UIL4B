@@ -197,8 +197,8 @@ test.describe('Type Scale · the toolbar is one row', () => {
         await expect(page.locator('[data-tool-toolbar]')).not.toHaveClass(/is-measuring/)
 
         const row = await toolbarRow(page)
-        // At 320 the families item folds into More, leaving the switcher link and More.
-        expect(row.children, 'the toolbar drew its parts').toBeGreaterThanOrEqual(width === 320 ? 2 : 3)
+        // At 390 and 320 the families item folds into More (the kit face's name is wider than the old pair's), leaving the switcher link and More.
+        expect(row.children, 'the toolbar drew its parts').toBeGreaterThanOrEqual(width <= 390 ? 2 : 3)
         expect(row.spread, `${width}px: parts sit on different lines (${row.spread}px apart)`).toBeLessThanOrEqual(2)
         expect(row.right, `${width}px: the toolbar runs ${row.right - row.vw}px past the screen`).toBeLessThanOrEqual(row.vw)
         expect(row.height, `${width}px: the toolbar is ${row.height}px tall, which is two rows`).toBeLessThan(72)
@@ -429,18 +429,17 @@ test.describe('Type Scale · weight is a menu', () => {
   test('768px: each family has a row of weight cells, and one press restyles the steps', async ({ page }) => {
     watch(page, 'designer choosing a weight')
     await go(page, ROUTE)
-    // The families the page opens on: Archivo has nine weights (100 to 900) and
-    // IBM Plex Sans seven (100 to 700, no 800 or 900).
-    for (const [id, family, weights] of [['#tsc-hweight', 'Heading', 9], ['#tsc-bweight', 'Body', 7]]) {
+    // The kit face the page opens on, Instrument Sans, has four weights (400 to 700)
+    for (const [id, family, weights] of [['#tsc-hweight', 'Heading', 4], ['#tsc-bweight', 'Body', 4]]) {
       const cells = page.locator(id)
       await expect(cells, `${family} weight is a group of cells`).toBeVisible()
       await expect(cells).not.toHaveAttribute('aria-haspopup', /.*/)
       await expect(cells.locator('button[aria-pressed="true"]'), `${family}: one weight is pressed`).toHaveCount(1)
       expect(await cells.getByRole('button').count(), `${family}: ${weights} weights`).toBe(weights)
     }
-    await page.locator('#tsc-hweight').getByRole('button', { name: '300 Light' }).click()
-    await expect(page.locator('#tsc-hweight button[aria-pressed="true"]')).toHaveText('300')
-    await expect.poll(() => page.locator('.tsc-row-text--heading').first().evaluate((el) => getComputedStyle(el).fontWeight)).toBe('300')
+    await page.locator('#tsc-hweight').getByRole('button', { name: '500 Medium' }).click()
+    await expect(page.locator('#tsc-hweight button[aria-pressed="true"]')).toHaveText('500')
+    await expect.poll(() => page.locator('.tsc-row-text--heading').first().evaluate((el) => getComputedStyle(el).fontWeight)).toBe('500')
   })
 })
 

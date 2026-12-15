@@ -26,6 +26,7 @@ import { openGeometry } from './gradient-controls.js'
 //   presetOn ignores the type                           -> "the preset tile drops ..."
 import { test, expect } from './base.js'
 import { go, watch } from './helpers.js'
+import { openPresets } from './tool-views.js'
 
 const ROUTE = '/create/gradient'
 const CITRUS = {
@@ -47,7 +48,13 @@ async function open(page) {
 
 const hexField = (page, n = 1) => page.getByRole('textbox', { name: `Stop ${n} hex` })
 const stopSelect = (page, n) => page.getByRole('button', { name: new RegExp(`^Select stop ${n}, #`) })
-const indigo = (page) => page.locator('.grd-preset', { hasText: 'House Signal' })
+// The presets live in a dialog, so a tile's pressed state is read by opening it and closing it again.
+const tilePressed = async (page, name, want, message) => {
+  await openPresets(page)
+  await expect(page.locator('.grd-preset', { hasText: name }), message).toHaveAttribute('aria-pressed', want)
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog', { name: 'Presets' })).toHaveCount(0)
+}
 const perceived = (page) => page.getByRole('button', { name: 'Perceived (OKLCH)', exact: true })
 const standard = (page) => page.getByRole('button', { name: 'Standard (sRGB)', exact: true })
 const angleInput = (page) => page.getByRole('spinbutton', { name: 'Gradient angle in degrees' })
@@ -170,43 +177,44 @@ for (const [width, height, touch] of [[1440, 900, false], [390, 844, true]]) {
 
     test('the preset tile drops its pressed state when the gradient stops matching it', async ({ page }) => {
       await open(page)
-      await expect(indigo(page), 'the first-visit gradient is House Signal').toHaveAttribute('aria-pressed', 'true')
+      await tilePressed(page, 'House Signal', 'true', 'the first-visit gradient is House Signal')
 
       await angleInput(page).fill('161')
-      await expect(indigo(page), 'a different angle').toHaveAttribute('aria-pressed', 'false')
+      await tilePressed(page, 'House Signal', 'false', 'a different angle')
       await angleInput(page).fill('160')
-      await expect(indigo(page), 'back at 160').toHaveAttribute('aria-pressed', 'true')
+      await tilePressed(page, 'House Signal', 'true', 'back at 160')
 
       await standard(page).click()
-      await expect(indigo(page), 'a different interpolation').toHaveAttribute('aria-pressed', 'false')
+      await tilePressed(page, 'House Signal', 'false', 'a different interpolation')
       await perceived(page).click()
-      await expect(indigo(page), 'back in Perceived').toHaveAttribute('aria-pressed', 'true')
+      await tilePressed(page, 'House Signal', 'true', 'back in Perceived')
 
       await page.getByRole('button', { name: 'Add a stop' }).click()
-      await expect(indigo(page), 'a different set of stops').toHaveAttribute('aria-pressed', 'false')
+      await tilePressed(page, 'House Signal', 'false', 'a different set of stops')
     })
 
     test('the preset tile drops its pressed state on a type change and on a changed stop colour', async ({ page }) => {
       await open(page)
-      await expect(indigo(page)).toHaveAttribute('aria-pressed', 'true')
+      await tilePressed(page, 'House Signal', 'true')
 
       await page.locator('[aria-label="Gradient type"] .tl-pill', { hasText: 'Radial' }).click()
-      await expect(indigo(page), 'a different type').toHaveAttribute('aria-pressed', 'false')
+      await tilePressed(page, 'House Signal', 'false', 'a different type')
       await page.locator('[aria-label="Gradient type"] .tl-pill', { hasText: 'Linear' }).click()
-      await expect(indigo(page), 'Linear again, same angle').toHaveAttribute('aria-pressed', 'true')
+      await tilePressed(page, 'House Signal', 'true', 'Linear again, same angle')
 
       await hexField(page).fill('#0F0F11')
-      await expect(indigo(page), 'a stop one step off').toHaveAttribute('aria-pressed', 'false')
+      await tilePressed(page, 'House Signal', 'false', 'a stop one step off')
       await hexField(page).fill('#0F0F10')
-      await expect(indigo(page)).toHaveAttribute('aria-pressed', 'true')
+      await tilePressed(page, 'House Signal', 'true')
     })
 
     test('applying a preset makes its tile pressed and no other', async ({ page }) => {
       await open(page)
-      const rose = page.locator('.grd-preset', { hasText: 'Rose Quartz' })
-      await rose.click()
-      await expect(rose).toHaveAttribute('aria-pressed', 'true')
-      await expect(indigo(page)).toHaveAttribute('aria-pressed', 'false')
+      await openPresets(page)
+      await page.locator('.grd-preset', { hasText: 'Rose Quartz' }).click()
+      await tilePressed(page, 'Rose Quartz', 'true')
+      await tilePressed(page, 'House Signal', 'false')
+      await openPresets(page)
       expect(await page.locator('.grd-preset[aria-pressed="true"]').count()).toBe(1)
     })
   })

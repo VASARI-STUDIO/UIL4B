@@ -128,7 +128,7 @@ test.describe('Learn articles', () => {
       await expect(page).toHaveTitle(new RegExp(article.title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')))
       await expect(page.locator('link[rel="canonical"]'))
         .toHaveAttribute('href', `https://uil4b.com/learn/${article.slug}`)
-      await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'index,follow')
+      await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'index,follow,max-image-preview:large')
     })
   }
 

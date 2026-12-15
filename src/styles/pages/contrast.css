@@ -113,6 +113,8 @@
   border: 1px solid var(--tl-line);
   border-radius: 18px;
 }
+/* The colours and pairs view: the same frame, scrolling inside itself. */
+.cc .cc-frame--pairs { overflow: auto; overscroll-behavior: contain; padding: var(--s-4); background: var(--tl-bg, transparent); }
 @media (max-width: 1023px) { .cc .cc-frame { --cc-frame-h: 480px; } }
 @media (max-width: 767px) { .cc .cc-frame { --cc-frame-h: 440px; } }
 
@@ -425,7 +427,15 @@
   .cc .tl-panel {
     grid-column: 2;
     grid-row: 1 / span 2;
-    align-self: start;
+    /* Sized by the main column, never the other way round: size containment gives
+       the card no height of its own, so a long fix list cannot lengthen the page.
+       It fills the column and scrolls inside, with a visible thin scrollbar. */
+    align-self: stretch;
+    contain: size;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: var(--tl-line) transparent;
   }
   /* It follows the page only where the whole card fits under the toolbar (its
      tallest state is about 815px): on a shorter window a pinned card would hide
@@ -440,7 +450,10 @@
   .cc .cc-strip { grid-column: 1; grid-row: 2; align-self: start; }
   /* The panel spans both rows; its extra height goes to the second, so the strip
      sits right under the preview and does not move as the fix list grows. */
-  .cc .tl-grid { grid-template-rows: auto 1fr; }
+  .cc .tl-grid { grid-template-rows: auto; }
+  /* The frame gives up height on a shorter screen, but never below what the Interface
+     preview needs (about 458px), so it never scrolls inside itself; a short window scrolls the page. */
+  .cc .cc-frame { --cc-frame-h: clamp(464px, calc(100dvh - 410px), 520px); }
 }
 
 /* ── Touch: every control reaches 44px ──────────────────────────────────── */

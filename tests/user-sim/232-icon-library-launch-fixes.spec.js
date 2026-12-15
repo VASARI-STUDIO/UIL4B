@@ -5,43 +5,37 @@
 //      answers from the built-in set without asking, but Try again is the visitor asking on purpose.
 //   3. A saved custom icon is cleaned with the allow-list sanitiser when it opens, so a saved
 //      <animate> or <foreignObject> never reaches the customiser's stage.
-//   4. On a phone the Filters badge counts only what the Filters sheet holds, the pack menu: the category
-//      and style controls sit in the quick row, so Bold, Coloured and Flags never raise it.
+//   4. On a phone the Filters badge counts every facet that is set, and Clear all empties it.
 //
 // MUTATIONS (each turns its test red):
 //   - put `emoji: { label: 'Emoji', packs: [...] }` back in ICON_GROUPS / GROUP_ORDER -> test 1.
 //   - drop `&& !manualRetry` from the cdnOk check in doSearch -> test 2 (no request goes out).
 //   - build localBase for a saved icon from the raw svg again -> test 3.
-//   - count the category or style on a phone in filtersCount (IconLibrary.jsx) -> test 4 (a badge appears).
+//   - drop the style from the badge count (IconLibrary.jsx) -> test 4 (the badge reads the wrong number).
 import { test, expect } from './base.js'
-import { chooseMenuOption, go, signIn, watch } from './helpers.js'
+import { go, signIn, watch, chooseIconPack, openPackList, chooseIconFacet } from './helpers.js'
 import { ICONIFY_HOSTS, ICONIFY_STUB_HEADER, REFUSED_VALUE, isLiveIconify } from './iconify-stub.js'
 
 const LIVE = 'the live API decides what it serves; this spec pins the refused shape'
 const REFUSED = 'visitor whose icon catalogue is refused'
 
-test('the category options are All, Coloured, Animated and Editable, with no Emoji option, and the emoji sets stay in the pack menu', async ({ page }) => {
-  watch(page, 'a designer looking for the icon category options')
+test('the Type options are Any type, Brands, Flags and Animated, with no Emoji option, and the emoji sets stay in the pack menu', async ({ page }) => {
+  watch(page, 'a designer looking for the icon type options')
   await page.setViewportSize({ width: 1440, height: 900 })
   await signIn(page, { plan: 'pro' })
   await go(page, '/create/icons')
-  await expect(page.locator('.ig-toolbar')).toBeVisible({ timeout: 20_000 })
-  const trigger = page.locator('.ig-toolbar .lbry-filtertrig', { hasText: 'Category' })
-  if (await trigger.count()) await trigger.click()
-  const tray = page.getByRole('group', { name: 'Icon category' }).first()
-  await expect(tray).toBeVisible({ timeout: 20_000 })
-  const names = await tray.locator('.lbry-filter').allTextContents()
-  expect(names.map((n) => n.replace(/\s+/g, ' ').trim()), 'PRESENCE: All first, then Coloured, Animated and Editable').toEqual([
-    expect.stringMatching(/^All/), expect.stringMatching(/^Coloured/), expect.stringMatching(/^Animated/), expect.stringMatching(/^Editable/),
-  ])
-  await expect(tray.getByRole('button', { name: /^Emoji/ })).toHaveCount(0)
+  await expect(page.locator('.ibub')).toBeVisible({ timeout: 20_000 })
+  await page.locator('.ibub').getByRole('button', { name: /^Type\b/ }).click()
+  const types = page.getByRole('listbox', { name: 'Type' })
+  await expect(types).toBeVisible()
+  const names = await types.getByRole('option').locator('.ibub-row-l').allTextContents()
+  expect(names.map((n) => n.trim()), 'PRESENCE: Any type first, then Brands, Flags and Animated').toEqual(['Any type', 'Brands', 'Flags', 'Animated'])
+  await expect(types.getByRole('option', { name: /^Emoji/ })).toHaveCount(0)
   await page.keyboard.press('Escape')
 
-  // The sets are not gone: they are still in the pack menu.
-  await page.getByRole('button', { name: 'Icon pack' }).click()
-  const list = page.locator('.menu-select-list[role="listbox"]')
-  for (const pack of ['twemoji', 'noto', 'openmoji']) {
-    await expect(list.locator(`[role="option"][data-value="${pack}"]`), `${pack} is in the pack menu`).toHaveCount(1)
+  const list = await openPackList(page)
+  for (const [pack, label] of [['twemoji', 'Twemoji'], ['noto', 'Noto'], ['openmoji', 'OpenMoji']]) {
+    await expect(list.getByRole('option', { name: new RegExp('^' + label, 'i') }), `${pack} is in the pack menu`).toHaveCount(1)
   }
 })
 
@@ -100,7 +94,7 @@ test('a saved custom icon with <animate> and <foreignObject> opens in the custom
   await page.evaluate((list) => localStorage.setItem('vs-custom-icons', JSON.stringify(list)), [record])
   await go(page, '/create/icons')
   await expect(page.locator('.ig .ic').first()).toBeVisible({ timeout: 20_000 })
-  await page.locator('.ig-toolbar button.ig-mine').click()
+  await page.locator('.ibub button.ig-mine').click()
   await page.locator('.ig .ic', { hasText: 'Custom (pasted 1)' }).click()
   await expect(page.locator('.ied-ground')).toBeVisible({ timeout: 20_000 })
   // Everything the stage draws: the inline host's markup and any image it shows as a data: URI.
@@ -113,25 +107,21 @@ test('a saved custom icon with <animate> and <foreignObject> opens in the custom
   expect(markup).not.toMatch(/foreignObject/i)
 })
 
-test('on a phone the Filters badge counts only the pack menu inside the sheet, not the category or style in the quick row', async ({ page }) => {
-  watch(page, 'someone who chose Bold and then Flags')
+test('on a phone the Filters badge counts what is set inside the sheet and clears with it', async ({ page }) => {
+  watch(page, 'someone who chose Bold and then a pack')
   await page.setViewportSize({ width: 390, height: 844 })
   await signIn(page, { plan: 'pro' })
   await go(page, '/create/icons')
   await expect(page.locator('.ig .ic').first()).toBeVisible({ timeout: 20_000 })
-  const count = page.locator('.lbry-filtersbtn-count')
-  const quick = page.locator('.lbry-toolbar-quick')
-  // On a phone the category control and the style bar both sit in the quick row under the search; only
-  // the pack menu is in the Filters sheet, so none of these touches the badge.
-  await quick.locator('.ig-weight').getByRole('button', { name: /^Bold/ }).click()
-  await expect(count, 'Bold sits outside the sheet').toHaveCount(0)
-  await quick.getByRole('group', { name: 'Icon category' }).getByRole('button', { name: /^Coloured/ }).click()
-  await expect(count, 'Coloured sits outside the sheet').toHaveCount(0)
-  await quick.getByRole('group', { name: 'Coloured icon type' }).getByRole('button', { name: 'Flags', exact: true }).click()
-  await expect(page.locator('.ig .ic').first()).toBeVisible({ timeout: 20_000 })
-  await expect(count, 'Flags sits outside the sheet').toHaveCount(0)
-  // POSITIVE CONTROL: the pack menu is inside the sheet, and it does count.
-  await page.locator('.lbry-filtersbtn:visible').first().click()
-  await chooseMenuOption(page, page.locator('.lbry-sheet .lbry-select:not(.lbry-sort)'), 'flag')
-  await expect(count, 'a chosen pack counts').toHaveText('1')
+  const count = page.locator('.ibub .ibub-badge')
+  // POSITIVE CONTROL: nothing is set, so there is no badge to read.
+  await expect(count, 'nothing set, no badge').toHaveCount(0)
+  await chooseIconFacet(page, 'Style', 'Bold')
+  await expect(count, 'Bold is one set facet').toHaveText('1')
+  await chooseIconPack(page, 'ph')
+  await expect(count, 'Bold and a pack are two').toHaveText('2')
+  await page.locator('.ibub').getByRole('button', { name: /^Filters\b/ }).click()
+  await page.getByRole('dialog', { name: /Filters/ }).getByRole('button', { name: 'Clear all' }).click()
+  await page.getByRole('dialog', { name: /Filters/ }).getByRole('button', { name: /^(Done|Show)/ }).click()
+  await expect(count, 'Clear all empties the badge').toHaveCount(0)
 })

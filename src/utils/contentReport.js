@@ -180,3 +180,39 @@ export function requestContentReport(target) {
   const event = new CustomEvent(REPORT_CONTENT_EVENT, { cancelable: true, detail: { target } })
   return !window.dispatchEvent(event)
 }
+
+// ── What this browser has already reported ──────────────────────────────────
+//
+// After a report is sent, the item it named says "Reported" instead of
+// offering the form again. Kept for the tab's session only: it is a courtesy to
+// the reporter, not a record, and a new session may report again.
+export const REPORT_SENT_EVENT = 'uil4b:report-sent'
+const REPORTED_KEY = 'uil4b:reported'
+const reportedKey = (kind, id) => `${kind}:${id}`
+
+function readReported() {
+  try {
+    const list = JSON.parse(window.sessionStorage.getItem(REPORTED_KEY) || '[]')
+    return Array.isArray(list) ? list.filter((x) => typeof x === 'string') : []
+  } catch {
+    return []
+  }
+}
+
+/** The `kind:id` keys this tab has sent a report for. */
+export function reportedKeys() {
+  if (typeof window === 'undefined') return new Set()
+  return new Set(readReported())
+}
+
+export const isReported = (keys, kind, id) => keys.has(reportedKey(kind, id))
+
+/** Record a sent report and tell every open list. */
+export function markReported(target) {
+  if (!target || typeof window === 'undefined') return
+  const key = reportedKey(target.kind, target.id)
+  const list = readReported()
+  if (!list.includes(key)) list.push(key)
+  try { window.sessionStorage.setItem(REPORTED_KEY, JSON.stringify(list.slice(-200))) } catch { /* private mode: the event still updates this page */ }
+  window.dispatchEvent(new CustomEvent(REPORT_SENT_EVENT, { detail: { key } }))
+}

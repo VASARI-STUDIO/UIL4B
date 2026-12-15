@@ -51,7 +51,7 @@ const answerStatus = (page) => page.route('**/api/checkout-status*', (route) => 
 }))
 
 async function createAccount(page) {
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Log in to UI L4B')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(/^Log in to /)
   await page.getByRole('button', { name: /Create one$/ }).click()
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Create your free account')
   await page.locator('#ui-login-email').fill(EMAIL)
@@ -67,7 +67,7 @@ test('a signed-out buyer on the checkout return signs up, onboards, and is sent 
 
   await go(page, RETURN)
   await expect.poll(() => new URL(page.url()).pathname, { message: 'a visitor with no account is turned away' }).toBe('/login')
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Log in to UI L4B')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Log in to see your plan')
   await expect.poll(() => page.evaluate((k) => sessionStorage.getItem(k), RESUME_KEY), { message: 'the login page stashed where the buyer was headed' }).toBe(RETURN)
 
   await createAccount(page)

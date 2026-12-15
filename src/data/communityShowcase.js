@@ -1,35 +1,24 @@
-// The community showcase's sample pieces: made-up brands, drawn with the app's
-// own export renders. Every piece is labelled a sample wherever it is shown;
-// nothing here is a real person's work, and there are no counts, likes or
-// reviews attached to any of it.
+// The community showcase's sample pieces: UI L4B's own kit, drawn with the app's
+// own export renders (the same pages the homepage shows). Every piece is labelled
+// a sample wherever it is shown; nothing here is a real person's work, and there
+// are no counts, likes or reviews attached to any of it.
 //
 // A piece is { id, title, maker, kind, topic, look, madeIn, colours, image,
-// alt, fit, credit }. `image` is { thumb, large }, each { avif, webp, width,
-// height }, the same shape the homepage showcase uses.
-import { showcaseImage } from '../components/home/showcaseImages.js'
+// alt, fit, credit }. `image` is { thumb, large }, each { webp, width, height }
+// (and `avif` where the file has one).
 import { HOME_EXPORT_IMAGES, homeExportSrc } from '../components/home/homeExportsImages.js'
+import { KITS, kitPageSrc } from '../components/home/homeKits.js'
+import { BLUE, KIT_COLOURS } from '../components/home/uil4bKit.js'
 
 export const SHOWCASE_MAKERS = Object.freeze([
-  { handle: 'kerbside', name: 'Kerbside', line: 'A bike courier.', mark: '#E8590C' },
-  { handle: 'saltbush', name: 'Saltbush', line: 'A native-food grocer.', mark: '#5C7C3A' },
-  { handle: 'two-shores', name: 'Two Shores', line: 'A river ferry.', mark: '#1F6F8B' },
-  { handle: 'margin', name: 'Margin', line: 'An independent publisher.', mark: '#7048A8' },
-  { handle: 'offcut', name: 'Offcut', line: 'Invoicing for tradies.', mark: '#B7791F' },
-  { handle: 'northern-current', name: 'Northern Current', line: 'A rooftop solar installer.', mark: '#0B7285' },
-  { handle: 'long-room', name: 'Long Room', line: 'A contemporary art space.', mark: '#495057' },
-  { handle: 'plumbline', name: 'Plumbline', line: 'A renovation builder.', mark: '#2B6CB0' },
-  { handle: 'shallow-end', name: 'Shallow End', line: 'A swim school.', mark: '#0E7C66' },
+  { handle: 'uil4b', name: 'UI L4B', line: 'A workspace for brand and UI kits.', mark: BLUE },
 ])
 
-export const SHOWCASE_KINDS_FILTER = Object.freeze(['Brand guide', 'UI kit', 'Photo', 'Icon', 'Palette'])
+export const SHOWCASE_KINDS_FILTER = Object.freeze(['Brand guide', 'UI kit', 'Icon', 'Palette'])
 
-const showcase = (theme, kind) => showcaseImage(theme, kind)
-
-// A photo from the export renders: one file per width, so the two sizes are
-// the smallest and the largest.
-function photo(id) {
+// A page from the home kit renders (public/home-exports/): AVIF and WebP, a thumbnail and a large size.
+function render(id) {
   const meta = HOME_EXPORT_IMAGES[id]
-  const small = meta.widths[0]
   const ratio = meta.height / meta.width
   const at = (w) => ({
     avif: homeExportSrc(id, 'avif', w),
@@ -37,76 +26,59 @@ function photo(id) {
     width: w,
     height: Math.round(w * ratio),
   })
-  return { thumb: at(meta.widths[meta.widths.length > 1 ? 1 : 0] || small), large: at(meta.width) }
+  return { thumb: at(meta.widths[meta.widths.length > 1 ? 1 : 0]), large: at(meta.width) }
 }
 
-const LOOKS = Object.freeze({
-  '01-presentation': { name: 'Presentation', pro: true },
-  '03-broadsheet': { name: 'Broadsheet', pro: true },
-  '04-standards': { name: 'Standards', pro: true },
-  '05-specimen': { name: 'Specimen', pro: true },
-  '06-studio': { name: 'Studio', pro: true },
-  '07-spec': { name: 'Specification', pro: true },
-  '08-monograph': { name: 'Monograph', pro: true },
-  '09-blueprint': { name: 'Blueprint', pro: true },
-  '10-inuse': { name: 'In use', pro: true },
+// A page of a studio kit book (public/home-exports/v2/<kit>/): WebP only, 480 px for the tile and 1920 px for the page view.
+const KIT = Object.fromEntries(KITS.map((k) => [k.id, k]))
+const kitPage = (kitId, n) => ({
+  thumb: { webp: kitPageSrc(KIT[kitId], n, 'm'), width: 480, height: 270 },
+  large: { webp: kitPageSrc(KIT[kitId], n, 'l'), width: 1920, height: 1080 },
 })
 
-function exportPiece(id, title, maker, theme, page, kind, topic, madeIn, alt) {
+const LOOKS = Object.freeze({
+  foundry: { name: 'Foundry', pro: true },
+  fieldwork: { name: 'Fieldwork', pro: true },
+  toolbook: { name: 'Toolbook', pro: false },
+})
+
+const KIT_HEXES = Object.freeze(KIT_COLOURS.map((c) => c.hex))
+
+function piece(id, title, look, image, kind, topic, madeIn, alt) {
   return {
-    id, title, maker, kind, topic, madeIn, alt,
-    colours: maker === 'kerbside' ? KERBSIDE_COLOURS : null,
-    look: LOOKS[theme],
-    image: showcase(theme, page),
+    id, title, maker: 'uil4b', kind, topic, madeIn, alt,
+    colours: kind === 'Palette' ? KIT_HEXES : null,
+    look: look ? LOOKS[look] : null,
+    image,
     credit: null,
   }
 }
 
-function photoPiece(id, title, maker, photoId, topic, alt) {
-  return {
-    id, title, maker, kind: 'Photo', topic, madeIn: null, colours: null, alt,
-    look: null,
-    image: photo(photoId),
-    credit: { own: true },
-  }
-}
-
-// Kerbside's own palette, as the example kit draws it. Other makers show no
-// colours: the app holds no palette for them.
-const KERBSIDE_COLOURS = Object.freeze(['#FF5A1F', '#1A1A1A', '#E6E4DE', '#FFFFFF'])
-
 // Newest first.
 export const SHOWCASE_PIECES = Object.freeze([
-  // The one landscape cover: it fills its frame, anchored left so the wordmark is not cut.
-  { ...exportPiece('kerbside-guide-cover', 'Brand guide cover', 'kerbside', '01-presentation', 'guide-cover', 'Brand guide', 'Branding', 'Brand Kit',
-    'Kerbside brand guide cover, orange wordmark on asphalt'), fit: 'cover', pos: 'left' },
-  exportPiece('shallow-end-signage', 'Wayfinding signs', 'shallow-end', '10-inuse', 'guide-signage', 'Brand guide', 'Branding', 'Brand Kit',
-    'Shallow End swim school signage page, wayfinding signs in teal'),
-  exportPiece('two-shores-signage', 'Signage standards', 'two-shores', '04-standards', 'guide-signage', 'Brand guide', 'Branding', 'Brand Kit',
-    'Two Shores ferry signage page laid out as a standards manual'),
-  photoPiece('kerbside-evening-run', 'Evening run', 'kerbside', 'evening', 'Branding',
-    'A Kerbside courier riding through an evening street'),
-  exportPiece('offcut-kit-buttons', 'UI kit buttons', 'offcut', '06-studio', 'kit-buttons', 'UI kit', 'Dashboard', 'Brand Kit',
-    'Offcut invoicing UI kit, buttons in every state'),
-  exportPiece('margin-typefaces', 'Typefaces', 'margin', '05-specimen', 'guide-typefaces', 'Brand guide', 'Branding', 'Brand Kit',
-    'Margin publisher type specimen page showing the two typefaces'),
-  exportPiece('northern-current-palette', 'Colour palette', 'northern-current', '07-spec', 'guide-palette', 'Palette', 'Branding', 'Palette Builder',
-    'Northern Current colour page, five swatches with their values'),
-  exportPiece('saltbush-kit-example', 'Kit example', 'saltbush', '03-broadsheet', 'kit-screen-light', 'UI kit', 'E-commerce', 'Brand Kit',
-    'Saltbush grocer shop screen built from its UI kit'),
-  exportPiece('long-room-photo-direction', 'Photo direction', 'long-room', '08-monograph', 'guide-cover', 'Brand guide', 'Portfolio', 'Brand Kit',
-    'Long Room art space brand guide cover in a monograph layout'),
-  exportPiece('plumbline-kit-screen', 'Kit screen', 'plumbline', '09-blueprint', 'kit-screen-light', 'UI kit', 'Landing', 'Brand Kit',
-    'Plumbline renovation builder screen in a blueprint style'),
-  exportPiece('kerbside-palette-page', 'Palette page', 'kerbside', '01-presentation', 'guide-palette', 'Palette', 'Branding', 'Brand Kit',
-    'Kerbside colour page with five swatches'),
-  exportPiece('offcut-guide-cover', 'Brand guide cover', 'offcut', '06-studio', 'guide-cover', 'Brand guide', 'Branding', 'Brand Kit',
-    'Offcut brand guide cover in the studio look'),
-  photoPiece('kerbside-bus-shelter-poster', 'Bus shelter poster', 'kerbside', 'busstop-poster', 'Branding',
-    'A Kerbside poster on a bus shelter at dusk'),
+  piece('uil4b-foundry-cover', 'Brand guide cover', 'foundry', kitPage('uil4b-foundry', 1), 'Brand guide', 'Branding', 'Brand Kit',
+    'UI L4B brand guide cover in the Foundry kit'),
+  piece('uil4b-palette', 'Colour palette', 'toolbook', render('brandkit-palette'), 'Palette', 'Branding', 'Palette Builder',
+    'UI L4B colour page, L4B Blue, Ink, Ivory and White with their values'),
+  piece('uil4b-kit-screen', 'Kit screen', 'toolbook', render('kit-screen-light'), 'UI kit', 'Dashboard', 'Brand Kit',
+    'A UI L4B screen built from its own UI kit'),
+  piece('uil4b-fieldwork-cover', 'Brand guide cover', 'fieldwork', kitPage('uil4b-fieldwork', 1), 'Brand guide', 'Branding', 'Brand Kit',
+    'UI L4B brand guide cover in the Fieldwork kit'),
+  piece('uil4b-icon-set', 'Icon set', 'toolbook', render('uil4b-icon-set'), 'Icon', 'Branding', 'Icon Library',
+    'UI L4B icon set page from the Toolbook kit'),
+  piece('uil4b-foundry-typefaces', 'Typefaces', 'foundry', kitPage('uil4b-foundry', 14), 'Brand guide', 'Branding', 'Brand Kit',
+    'UI L4B typefaces page in the Foundry kit'),
+  piece('uil4b-book-screen', 'Brand book', 'toolbook', render('book-screen'), 'UI kit', 'Landing', 'Brand Kit',
+    'UI L4B brand book page from the Toolbook kit'),
+  piece('uil4b-fieldwork-palette', 'Colour fields', 'fieldwork', kitPage('uil4b-fieldwork', 15), 'Palette', 'Branding', 'Palette Builder',
+    'UI L4B colour page in the Fieldwork kit'),
+  piece('uil4b-style-guide', 'Style guide', 'toolbook', render('uil4b-style-guide'), 'Brand guide', 'Branding', 'Brand Kit',
+    'UI L4B style guide page, portrait'),
+  piece('uil4b-foundry-device', 'Device page', 'foundry', kitPage('uil4b-foundry', 19), 'UI kit', 'Dashboard', 'Brand Kit',
+    'UI L4B device page in the Foundry kit'),
 ])
 
-export const SHOWCASE_TOPICS = Object.freeze(['Landing', 'Dashboard', 'Portfolio', 'E-commerce', 'Mobile', 'Branding'])
+export const SHOWCASE_TOPICS = Object.freeze(['Landing', 'Dashboard', 'Branding'])
 
 export const makerByHandle = (handle) => SHOWCASE_MAKERS.find((m) => m.handle === handle) || null
 export const pieceById = (id) => SHOWCASE_PIECES.find((p) => p.id === id) || null

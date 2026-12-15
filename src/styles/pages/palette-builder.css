@@ -295,7 +295,7 @@ html[data-reduced-motion="true"] .plb .plb-vision { animation: none; }
   background: none;
   color: var(--plb-ink, currentColor);
   font-family: var(--mono);
-  font-size: 14.5px;
+  font-size: 14px;
   font-weight: 540;
   text-align: center;
   cursor: pointer;
@@ -963,7 +963,7 @@ html:has(.plb .plb-adjust) { --toast-dock: var(--plb-adjust-h, 0px); }
 
 /* The wall, sized like the gallery popup's. */
 .plb .plb-matchpop .lockt-cta { display: block; margin-top: 12px; padding: 12px 12px 14px; }
-.plb .plb-matchpop .lockt-cta-head { font-size: 12.5px; }
+.plb .plb-matchpop .lockt-cta-head { font-size: 13px; }
 .plb .plb-matchpop .lockt-cta-body { font-size: 12px; }
 .plb .plb-matchpop .lockt-cta-btn { width: 100%; margin-top: 10px; }
 
