@@ -43,3 +43,24 @@ test.describe('Limit row on the icon group index', () => {
     await expect(fade).toHaveAttribute('aria-hidden', 'true')
   })
 })
+
+test.describe('Pro catch on the palette: try first, keep asks', () => {
+  const EIGHT = '/create/palette?c=14224A,249EAF,F2C14E,2563EB,C0392B,6B7280,10B981,F97316'
+
+  test('a ninth colour is added, the catch names it, Undo takes it back', async ({ page }) => {
+    await go(page, EIGHT)
+    await expect(page.locator('.plb-hex')).toHaveCount(8)
+    await page.getByRole('button', { name: 'Add a colour' }).click()
+    const catchDialog = page.getByRole('dialog', { name: /Keep 9 colours/ })
+    await expect(catchDialog).toBeVisible()
+    await expect(catchDialog.getByRole('button', { name: 'Undo' })).toBeVisible()
+    await catchDialog.getByRole('button', { name: 'Undo' }).click()
+    await expect(catchDialog).toHaveCount(0)
+    await expect(page.locator('.plb-hex')).toHaveCount(8)
+  })
+
+  test('contrast is free: no Pro dialog opens from the palette', async ({ page }) => {
+    await go(page, EIGHT)
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+  })
+})

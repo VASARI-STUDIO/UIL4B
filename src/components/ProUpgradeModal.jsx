@@ -448,7 +448,7 @@ export default function ProUpgradeModal({ opts = {}, onClose }) {
               {starting && <span className="pg-spin" aria-hidden="true" />}
               <span>{pillLabel}</span>
             </button>
-            <button type="button" className="pg-later" onClick={requestClose} aria-disabled={starting ? 'true' : undefined}>Maybe later</button>
+            <button type="button" className="pg-later" onClick={requestClose} aria-disabled={starting ? 'true' : undefined}>{opts.dismissLabel || 'Maybe later'}</button>
             {note('pg-note-ft')}
           </div>
         </div>

@@ -42,7 +42,7 @@ export default function useProTry() {
     })
   }, [])
 
-  const proof = open && (
+  const proof = open && open.trying && (
     <div className="stc-try">
       {open.thumb}
       <div className="stc-try-txt">
@@ -55,7 +55,7 @@ export default function useProTry() {
   const popup = open && (
     <Suspense fallback={null}>
       <ProUpgradeModal
-        opts={{ gate: open.gate, title: open.title, subtitle: open.subtitle, lock: open.lock, reason: open.reason, visualRight: true, proof }}
+        opts={{ gate: open.gate, title: open.title, subtitle: open.subtitle, lock: open.lock, reason: open.reason, visualRight: true, proof, ...open.modal }}
         onClose={close}
       />
     </Suspense>

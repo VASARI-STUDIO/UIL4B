@@ -50,6 +50,7 @@ import { splitLockedLibrary, GALLERY_TIER_LIMITS } from '../utils/lockedPreview'
 import { useProject } from '../contexts/ProjectContext'
 import { fileName } from '../utils/exportFileName'
 import { useSubscription } from '../contexts/SubscriptionContext'
+import useProTry from '../components/semantic/ProTry'
 import { useProModal } from '../contexts/ProModalContext'
 import { useLoginPrompt } from '../contexts/LoginPromptContext'
 import { useAuth } from '../contexts/AuthContext'
@@ -832,6 +833,12 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
   const { design, setPalette, saveProject, overwriteProject, saveColourToProject, projects, projectsLoading, projectCountPending, canSaveProjects, parkWorkingDesign } = useProject()
   const { registerExport, clearExport } = useExport()
   const { isPro, planKnown } = useSubscription()
+  // Try, then catch: a Pro colour system or a colour past the free cap is applied to
+  // the board, then the Pro catch opens over it. Closing it (Undo, Esc, Get Pro) puts
+  // the board back as it was, so nothing unpaid is left behind.
+  const { tryPro, popup: proCatch } = useProTry()
+  const [catching, setCatching] = useState(false)
+  const catchSnap = useRef(null)
   // The preview opens in the theme the site is showing.
   const { theme: siteTheme } = useTheme()
   const { openProModal: raiseProModal } = useProModal()
@@ -986,7 +993,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
   // For a foot-in-the-door tier that is not just honesty, it is the entire
   // mechanism: a silent downgrade teaches the user nothing, while a named one
   // shows them exactly what Pro buys at the moment they wanted it.
-  const collapsedSystem = !isPro && !FREE_SYSTEMS.includes(harmony)
+  const collapsedSystem = !isPro && !catching && !FREE_SYSTEMS.includes(harmony)
     ? HARMONIES.find(h => h.id === harmony)?.label || harmony
     : null
   // A shared link carries finished colours, so it opens with the sliders at zero
@@ -1716,9 +1723,27 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
     }
   }
 
+  const rollBackTrial = () => {
+    const snap = catchSnap.current
+    catchSnap.current = null
+    if (snap) { setColors(snap.colors); setLocked(snap.locked); setHarmony(snap.harmony) }
+    setCatching(false)
+  }
+
   const pickHarmony = (h) => {
     if (!h.free && !isPro) {
-      openProModal({ gate: 'palette-harmony-system', eyebrow: 'Pro colour tools', title: 'Unlock every colour system', subtitle: 'Analogous, complementary, triadic, tetradic and custom harmonies build richer palettes than the free Auto and Monochromatic systems.', system: h.id, name: h.label, caption: `Also Pro: ${HARMONIES.filter(x => !x.free && x.id !== h.id).map(x => x.label).join(', ')}` })
+      let gen = null
+      try { gen = generateHarmony(seed, h.id) } catch { gen = null }
+      const modal = { eyebrow: 'Pro colour tools', seed: shownSeed, system: h.id, name: h.label, dismissLabel: 'Undo', caption: `Also Pro: ${HARMONIES.filter(x => !x.free && x.id !== h.id).map(x => x.label).join(', ')}` }
+      if (!gen || catching) {
+        openProModal({ gate: 'palette-harmony-system', title: 'Unlock every colour system', subtitle: 'Analogous, complementary, triadic, tetradic and custom harmonies build richer palettes than the free Auto and Monochromatic systems.', ...modal })
+        return
+      }
+      catchSnap.current = { colors, locked, harmony }
+      setCatching(true)
+      setHarmony(h.id)
+      setColors(prev => prev.map((c, i) => (i < gen.length && !locked.has(i) ? normaliseHex(gen[i]) || c : c)))
+      tryPro({ gate: 'palette-harmony-system', title: `Keep the ${h.label} system`, subtitle: `Your palette is built on ${h.label}. It's part of Pro.`, modal }, rollBackTrial)
       return
     }
     setHarmony(h.id)
@@ -2084,8 +2109,15 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
   const insertAt = (idx, hex) => {
     if (colors.length >= HARD_MAX) { toast?.(`Palettes max out at ${HARD_MAX} colours`); return false }
     if (!isPro && colors.length >= PRO_MAX) {
-      openProModal({ gate: 'palette-colour-cap', eyebrow: 'Pro palettes', title: `Go beyond ${PRO_MAX} colours`, subtitle: `Free palettes hold up to ${PRO_MAX} colours. Pro palettes grow to ${HARD_MAX} so you can build full multi-role systems.`, colors, limit: PRO_MAX, max: HARD_MAX })
-      return false
+      const modal = { eyebrow: 'Pro palettes', seed: shownSeed, colors, limit: PRO_MAX, max: HARD_MAX, dismissLabel: 'Undo' }
+      if (catching) {
+        openProModal({ gate: 'palette-colour-cap', title: `Go beyond ${PRO_MAX} colours`, subtitle: `Free palettes hold up to ${PRO_MAX} colours. Pro palettes grow to ${HARD_MAX} so you can build full multi-role systems.`, ...modal })
+        return false
+      }
+      // Try first: the colour is added, and the catch asks whether to keep it.
+      catchSnap.current = { colors, locked, harmony }
+      setCatching(true)
+      tryPro({ gate: 'palette-colour-cap', title: `Keep ${colors.length + 1} colours`, subtitle: `Your palette goes past the free ${PRO_MAX}. Pro keeps every colour you add.`, modal }, rollBackTrial)
     }
     setColors(prev => { const n = [...prev]; n.splice(idx, 0, hex); return n })
     setLocked(prev => {
@@ -4517,6 +4549,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
           anchorSelector=".plb-adjust"
         />
       )}
+      {proCatch}
     </ToolLayout>
   )
 }

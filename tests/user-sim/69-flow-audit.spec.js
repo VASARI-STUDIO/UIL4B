@@ -238,7 +238,7 @@ test.describe('flow 2 — the Pro modal tells the truth about money', () => {
     const system = page.getByRole('button', { name: 'Colour system' }).first()
     if (!(await system.isVisible())) await page.getByRole('button', { name: /^Extra tools/ }).click()
     await chooseMenuOption(page, system, { label: 'Analogous, Pro' })
-    const modal = page.getByRole('dialog', { name: /Unlock every colour system/i })
+    const modal = page.getByRole('dialog', { name: /Keep the Analogous system/i })
     await expect(modal).toBeVisible()
     return modal
   }
@@ -286,7 +286,7 @@ test.describe('flow 2 — the Pro modal tells the truth about money', () => {
       const tools = await openPaletteTools(page)
       await chooseMenuOption(page, tools.getByRole('button', { name: 'Colour system' }), 'analogous')
       await expect(tools).toHaveCount(0)
-      const modal = page.getByRole('dialog', { name: /Unlock every colour system/i })
+      const modal = page.getByRole('dialog', { name: /Keep the Analogous system/i })
       await expect(modal).toBeVisible()
       const err = modal.locator('.pg-out')
       await expect(err).toBeVisible()

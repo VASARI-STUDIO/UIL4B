@@ -22,7 +22,7 @@ const YEARLY = LADDER.find((p) => p.id === 'yearly')
 const MONTHLY = LADDER.find((p) => p.id === 'monthly')
 
 const GATE = 'palette-harmony-system'
-const TITLE = /Unlock every colour system/i
+const TITLE = /Keep the Analogous system/i
 
 const stubPrices = (page, body = LIVE, status = 200) =>
   page.route('**/api/get-prices*', (r) => r.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) }))
