@@ -325,6 +325,10 @@ test.describe('the icon grid draws monochrome icons from one inline sprite', () 
     await go(page, '/create/icons')
     await expect(page.locator('.ig .ic svg.ig-sym').first(), 'positive control: the default grid is sprite cells').toBeVisible({ timeout: 20_000 })
     await expect(page.locator('.ig .ic .ig-glyph-wait')).toHaveCount(0, { timeout: 20_000 })
+    // Let every icon request the default grid made settle before counting. Counted while one is still
+    // in flight, the baseline is short by that batch and the brand pack is blamed for it (250 vs 350).
+    await page.waitForLoadState('networkidle')
+    await expect(page.locator('.ig .ic .ig-glyph-wait')).toHaveCount(0)
     const symbolsBefore = await page.locator(`${SPRITE} symbol`).count()
     expect(symbolsBefore, 'positive control: the default grid filled the sprite').toBeGreaterThan(8)
     await choosePack(page, 'logos')
