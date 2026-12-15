@@ -4,9 +4,9 @@
 
 export const EXPORT_THEMES = Object.freeze([
   Object.freeze({ id: '45-uil4b', name: 'Toolbook', brand: 'UI L4B', shape: '16:9', tier: 'pro', rows: Object.freeze(['slides']), pages: Object.freeze(['16x9', 'a4-portrait']), v2: true }),
-  Object.freeze({ id: '38-foundry', name: 'Foundry', brand: 'Quarterday', shape: '16:9', tier: 'pro', rows: Object.freeze(['slides']), pages: Object.freeze(['16x9', 'a4-portrait']), v2: true }),
-  Object.freeze({ id: '42-fieldwork', name: 'Fieldwork', brand: 'Fernhook', shape: '16:9', tier: 'pro', rows: Object.freeze(['slides']), pages: Object.freeze(['16x9', 'a4-portrait']), v2: true }),
-  Object.freeze({ id: '43-daybook', name: 'Daybook', brand: 'Cold Prove', shape: '16:9', tier: 'pro', rows: Object.freeze(['slides']), pages: Object.freeze(['16x9', 'a4-portrait']), v2: true }),
+  Object.freeze({ id: '38-foundry', name: 'Foundry', brand: 'UI L4B', shape: '16:9', tier: 'pro', rows: Object.freeze(['slides']), pages: Object.freeze(['16x9', 'a4-portrait']), v2: true }),
+  Object.freeze({ id: '42-fieldwork', name: 'Fieldwork', brand: 'UI L4B', shape: '16:9', tier: 'pro', rows: Object.freeze(['slides']), pages: Object.freeze(['16x9', 'a4-portrait']), v2: true }),
+  Object.freeze({ id: '43-daybook', name: 'Daybook', brand: 'UI L4B', shape: '16:9', tier: 'pro', rows: Object.freeze(['slides']), pages: Object.freeze(['16x9', 'a4-portrait']), v2: true }),
 ])
 
 /** The themes the picker offers: every theme but the hidden ones (retired, or not ready for a project's own brand). */

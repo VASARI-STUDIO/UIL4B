@@ -150,14 +150,14 @@ test.describe('a signed-out visitor gets a workspace they can use', () => {
     await expect(page.getByRole('heading', { level: 1, name: 'Your workspace' })).toBeVisible()
     const sheet = sheetOf(page, 'Example brand kit')
     await expect(sheet.getByRole('heading', { level: 2, name: 'Every kit has four parts' })).toBeVisible()
-    await expect(sheet, 'it says it is an example, and that no account is needed').toContainText('This one is an example: Kerbside, a sample bike courier. No account needed to start.')
+    await expect(sheet, 'it says it is an example, and that no account is needed').toContainText('This one is an example: the UI L4B kit. No account needed to start.')
 
     // The four parts in the app's next-step order, each with its caption and its own way in.
     await expect(sheet.getByText(/^(Palette|Type scale|Font pair|Semantic colours)$/)).toHaveText(['Palette', 'Type scale', 'Font pair', 'Semantic colours'])
     await expectPartLinks(sheet)
-    // Kerbside's palette is drawn from its four real colours.
-    await expect(sheet.getByRole('img', { name: 'Palette: #FF5A1F, #1A1A1A, #E6E4DE, #FFFFFF' })).toBeVisible()
-    await expect(sheet).toContainText('Archivo over IBM Plex Sans')
+    // The UI L4B kit's palette is drawn from its four real colours.
+    await expect(sheet.getByRole('img', { name: 'Palette: #2A60E8, #0F0F10, #F5F5F2, #FFFFFF' })).toBeVisible()
+    await expect(sheet).toContainText('Instrument Sans over Instrument Sans')
 
     // No account means no plan to be told about and no allowances to meter (the billing-banner property, from
     // this side).
@@ -614,7 +614,7 @@ test.describe('a new account', () => {
 
     const sheet = sheetOf(page, 'Start your first brand kit')
     await expect(sheet.getByRole('heading', { level: 2, name: 'Start your first brand kit' })).toBeVisible()
-    await expect(sheet).toContainText('This one is an example: Kerbside, a sample bike courier.')
+    await expect(sheet).toContainText('This one is an example: the UI L4B kit.')
     await expect(sheet, 'a signed-in account has an account already').not.toContainText('No account needed to start.')
     await expect(page.getByText('No projects yet')).toHaveCount(0)
     await expect(page.getByTestId('starter-card')).toHaveCount(0)
