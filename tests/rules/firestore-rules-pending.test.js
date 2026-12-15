@@ -339,7 +339,8 @@ test('an admin can still approve — the review queue still works', async () => 
 // 4 · analytics-daily — [firestore-signed-in-writes-unbounded]  (P2)
 // ─────────────────────────────────────────────────────────────────────────────
 
-const DAY = '2026-09-07'
+// Today in UTC: non-admin counter writes are closed to any other day.
+const DAY = new Date().toISOString().slice(0, 10)
 const counters = (extra = {}) => ({ day: DAY, views: 3, view__home: 2, tool__palette: 1, ...extra })
 const dayDoc = (db, id) => doc(db, 'analytics-daily', id)
 

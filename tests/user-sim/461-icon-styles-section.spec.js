@@ -21,7 +21,7 @@
 //
 // Artwork and name lists are served from the Iconify fixture (tests/user-sim/iconify-stub.js).
 import { test, expect } from './base.js'
-import { go, signIn, watch } from './helpers.js'
+import { go, pickIconPack, signIn, watch } from './helpers.js'
 
 const SECTION = '#ied-sec-styles'
 const TILE = '.ied-sty-tile'
@@ -31,6 +31,7 @@ async function openIcon(page, width, cell) {
   await page.setViewportSize({ width, height: 900 })
   await signIn(page, { plan: 'pro' })
   await go(page, '/create/icons')
+  await pickIconPack(page, cell.split('|')[0])
   await page.getByLabel('Search icons').first().fill('arrow-right')
   const target = page.locator(`.ic[data-ic="${cell}"]`)
   await expect(target).toBeVisible({ timeout: 20000 })

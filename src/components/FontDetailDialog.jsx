@@ -6,7 +6,7 @@ import {
   bodyWeight, fontStack, getFontImportUrl, headingWeight, loadFont, reloadFont,
   suggestPairings, verifyFontLoaded,
 } from '../utils/googleFonts'
-import { formatSubsets, weightName } from '../utils/fontGallery'
+import { formatSubsets, importWeights, weightName } from '../utils/fontGallery'
 import { backdropImage } from '../utils/galleryBackdrop'
 import '../styles/pages/font-detail.css'
 
@@ -413,7 +413,7 @@ export default function FontDetailDialog({
 
   const copyImport = () => {
     trackFontCopy(font.family)
-    onCopy?.(getFontImportUrl([{ family: font.family, weights: font.variants.slice(0, 4) }]))
+    onCopy?.(getFontImportUrl([{ family: font.family, weights: importWeights(font) }]))
   }
 
   const onDragStart = (e) => {

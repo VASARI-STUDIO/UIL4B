@@ -59,7 +59,9 @@ const GLYPHS = { create: PaletteGlyph, discover: CompassGlyph, dashboard: () => 
 
 // ── The store: what PillNav last told the bar ────────────────────────────────
 let state = { owner: null, menuOpen: false }
-let actions = { navigate: null, onNavigate: null, onMenu: null }
+let actions = { navigate: null, onNavigate: null, onMenu: null, path: null }
+// A Menu tap waiting for its page: the path it was made on.
+let pendingMenu = null
 const listeners = new Set()
 const subscribe = (fn) => { listeners.add(fn); return () => listeners.delete(fn) }
 const getState = () => state
@@ -77,6 +79,17 @@ function go(event, to) {
   // With the Menu sheet open its history entry is replaced, so Back from the
   // page does not land on the same path again.
   actions.navigate?.(to, state.menuOpen ? { replace: true } : undefined)
+}
+
+// Back moves the URL before the page shell it lands on has mounted. A tap in
+// that gap would reach the shell on its way out and be lost with it, so it is
+// held for the PillNav that renders the new path.
+function tapMenu() {
+  if (actions.path !== window.location.pathname) {
+    pendingMenu = window.location.pathname
+    return
+  }
+  actions.onMenu?.()
 }
 
 function Bar() {
@@ -104,7 +117,7 @@ function Bar() {
         className="pnav-tab pnav-tab--menu"
         aria-haspopup="dialog"
         aria-expanded={menuOpen}
-        onClick={() => actions.onMenu?.()}
+        onClick={tapMenu}
       >
         <MenuLinesGlyph />
         <span>Menu</span>
@@ -169,11 +182,18 @@ function ensureHost() {
 const useBeforePaint = typeof window === 'undefined' ? useEffect : useLayoutEffect
 
 // Rendered by PillNav; draws nothing itself, only keeps the bar's node informed.
-export default function PhoneTabBar({ owner, menuOpen, onMenu, onNavigate, navigate }) {
+export default function PhoneTabBar({ owner, menuOpen, onMenu, onNavigate, navigate, path }) {
   // Always the latest handlers, without re-rendering the bar.
   useBeforePaint(() => {
-    actions = { navigate, onNavigate, onMenu }
+    actions = { navigate, onNavigate, onMenu, path }
   })
+  // A tap held while this path's shell was mounting opens the sheet now.
+  useBeforePaint(() => {
+    if (pendingMenu === null) return
+    const mine = pendingMenu === path
+    pendingMenu = null
+    if (mine) onMenu()
+  }, [path])
   useBeforePaint(() => {
     // A PillNav is mounting, so this route has a bar.
     if (suppressed) suppressPhoneBar(false)

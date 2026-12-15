@@ -127,14 +127,18 @@ index 8ccb1b72..7c0fdb53 100644
            && request.resource.data.kind in ['gradient', 'design', 'palette', 'icon']
            && request.resource.data.name is string
            && request.resource.data.name.size() <= 80
-@@ -313,10 +381,15 @@ service cloud.firestore {
+@@ -313,14 +381,19 @@ service cloud.firestore {
        }
  
        // A client may only create its own submission, with status 'pending'.
 +      // Verified accounts only, stamped with the server's clock, and counted
 +      // (see postLimitsOk).
+       // The `uid_` id prefix is reserved: a client may only create a document
+       // named for its own account (`uid_<uid>`), so it cannot take another
+       // account's reserved id. The app uses auto-generated ids.
        allow create: if isSignedIn()
 +        && request.auth.token.email_verified == true
+         && (!submissionId.matches('^uid_.*') || submissionId == 'uid_' + request.auth.uid)
          && request.resource.data.authorUid == request.auth.uid
          && request.resource.data.status == 'pending'
 -        && submissionShapeOk();

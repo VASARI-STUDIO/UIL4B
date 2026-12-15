@@ -1,8 +1,9 @@
 import {
-  ADDED, ALT_KEYS, ALT_TEXT, ALT_WORDS, ALL_TILES, BIKE, DISPLAY_TILES, EASE, FIELD_KEYS, FONTS, GRID, NAMES, PALS,
+  ADDED, ALT_KEYS, ALT_TEXT, ALT_WORDS, ALL_TILES, PICKED_ICON, DISPLAY_TILES, EASE, FIELD_KEYS, FONTS, GRID, NAMES, PALS,
   PICK, PK_FROM, PK_HUE, PK_TO, RATIOS, RESULTS, ROLES, SEARCH_KEYS, TONES,
   fgFor, hsvHex, lerp3, tone,
 } from './loopData'
+import { BLUE, HOME_PAGE_LABEL, INK as KIT_INK, STYLE_GUIDE_FILE, TYPE } from '../uil4bKit.js'
 
 // WHAT EACH PANEL DRAWS AT A BEAT.
 //
@@ -64,7 +65,7 @@ export function deriveVals(loop, model, geo) {
       bg: c, fg, hex: c, role: (pal === PALS[2] && NAMES[c]) || ROLES[i], grow: on ? 1 : 0, op: on ? 1 : 0,
       ty: '0%', delay: `${delay}ms`,
       r0: r[0], r1: r[1], r2: r[2], r3: r[3], r4: r[4],
-      lockOp: isLock && (locked || lockHover) ? 1 : 0, lockBg: fg === '#1A1A1A' ? 'rgba(26,26,26,.1)' : 'rgba(255,255,255,.16)',
+      lockOp: isLock && (locked || lockHover) ? 1 : 0, lockBg: fg === KIT_INK ? 'rgba(15,15,16,.1)' : 'rgba(255,255,255,.16)',
       lockScale: pressed('pLock') && isLock ? 0.97 : 1, openOp: isLock && locked ? 0 : 1, shutOp: isLock && locked ? 1 : 0,
       stripRing: i === 0 && P0('goStrip') && s === 0 ? `0 0 0 2px ${fg}` : 'none', stripScale: i === 0 && pressed('pStrip') ? 0.97 : 1,
       tr: `background 600ms ${EASE} ${delay}ms, color 600ms ease ${delay}ms, opacity 400ms ease ${opDelay}`,
@@ -74,7 +75,7 @@ export function deriveVals(loop, model, geo) {
   const tints = TONES.map((t, i) => ({ tone: `T${t}`, c: tone(pal[0], t), hl: s === 0 && at('h5') && i === 2 ? dim('.1') : 'transparent' }))
 
   // Font pair
-  const headName = P('pFr') ? 'Archivo' : 'Bricolage Grotesque'
+  const headName = P('pFr') ? TYPE.family : 'Bricolage Grotesque'
   const [headFont, headWeight, headMeta] = FONTS[headName]
   const dlg = P('pHead') && !P('pFr')
   const disp = P('pDisp')
@@ -174,8 +175,8 @@ export function deriveVals(loop, model, geo) {
     nextSim: onNext ? (press === 1 ? 'press' : 'hover') : '', nextHd: onNext && press === 0 ? hd : '0ms',
     chapters: strip,
     toolLabels: TOOLS.map(([n, name]) => ({ name, op: layer(n), tr: sceneTr(n), hid: s === n ? 'false' : 'true' })),
-    // Past Palette the dot is the kit's primary, Signal. At the seam the bar changes with the scene, not before it.
-    toolDot: s === 0 ? pal[0] : '#FF5A1F', dotDelay: rewound ? '300ms' : '0ms', actionDelay: rewound ? '300ms' : '0ms',
+    // Past Palette the dot is the kit's primary, L4B Blue. At the seam the bar changes with the scene, not before it.
+    toolDot: s === 0 ? pal[0] : BLUE, dotDelay: rewound ? '300ms' : '0ms', actionDelay: rewound ? '300ms' : '0ms',
     actionName: s === 1 ? 'Shuffle' : 'Randomise', actionOp: s === 0 || s === 1 ? 1 : 0, kbdOp: s === 0 ? 1 : 0,
     actionBg: press === 1 && cy < 60 && cx < 360 ? dim('.14') : 'transparent',
     actionScale: press === 1 && cy < 60 && cx < 360 ? 0.97 : 1,
@@ -213,7 +214,7 @@ export function deriveVals(loop, model, geo) {
     searchText: searchTyped || (searching ? '' : 'Search icons…'), searchC: searchTyped ? INK : dim('.6'),
     searchBorder: searching ? INK : dim('.16'), searchCaret: searching ? 1 : 0, searchCaretClass: searching && !/^sd/.test(beat) ? 'blink' : '',
     icons, hintOp: picked ? 0 : 1, custOp: picked ? 1 : 0, custX: picked ? 0 : 24,
-    cupPath: BIKE, custColour: P('pColour') ? pkHex : INK,
+    cupPath: PICKED_ICON, custColour: P('pColour') ? pkHex : INK,
     pkOp: s === 3 && P('pColour') && !P('pShut') ? 1 : 0, pkScale: s === 3 && P('pColour') && !P('pShut') ? 1 : 0.96,
     pkHex, pkHexText: pkHex, pkHue: `hsl(${pk[0].toFixed(1)} 100% 50%)`, pkMs: dragStep ? TL[k][2] : 300, dEase,
     pdX: (padPos[0] - picker.box[0]).toFixed(1), pdY: (padPos[1] - picker.box[1]).toFixed(1), hX: (huePos[0] - picker.box[0]).toFixed(1),
@@ -233,7 +234,7 @@ export function deriveVals(loop, model, geo) {
 
     formats,
     kitOp: sg ? 0 : 1, sgOp: sg ? 1 : 0, sgY: sg ? '0px' : '8px',
-    fileName: ['uil4b-ui-kit.html', 'kerbside-style-guide.html'][sg ? 1 : 0], fileTick: exported ? 1 : 0, tickW: exported ? 12 : 0, tickM: exported ? 0 : -6,
+    fileName: ['ui-l4b-ui-kit.html', STYLE_GUIDE_FILE][sg ? 1 : 0], fileTick: exported ? 1 : 0, tickW: exported ? 12 : 0, tickM: exported ? 0 : -6,
     chipBg: at('goOpen', 'pOpen') ? 'rgba(11,12,14,.92)' : 'rgba(11,12,14,.78)',
     chipRing: at('goOpen', 'pOpen') ? '0 0 0 1px rgba(239,238,234,.45)' : '0 0 0 1px rgba(239,238,234,0)', chipScale: pressed('pOpen') ? 0.97 : 1,
     guideOp: opened ? 1 : 0, guideSc: opened ? 1 : 0.97,
@@ -247,7 +248,7 @@ export function deriveVals(loop, model, geo) {
     hd,
 
     op6: layer(6),
-    ctxText: 'Kerbside homepage',
+    ctxText: HOME_PAGE_LABEL,
     genLabel: at('gen') ? 'Generating…' : 'Generate (1)', genScale: pressed('pGen') ? 0.97 : 1,
     shimOp: at('gen') ? 1 : 0, resOp: P('w0') ? 1 : 0, resBorder: at('gen') || /^w\d/.test(beat) ? dim('.4') : dim('.14'),
     resWords: ALT_WORDS.filter((w, i) => P(`w${i}`)).map((w, i, all) => {

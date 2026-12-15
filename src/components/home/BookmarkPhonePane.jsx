@@ -2,10 +2,11 @@ import { Glyph } from './BookmarkGlyphs.jsx'
 import {
   ALT_TEXT, CONTRAST_TEXT, EMOJI, PALETTE, PASSES_AA, TOOLS, TYPE_RATIO, TYPE_SCALE,
 } from './bookmarksData.js'
+import { BRAND, ICON_SEARCH, PHOTO, SAMPLE_PAGE, TYPE } from './uil4bKit.js'
 import { ICON_SET, SEMANTIC, TINT } from './bookmarksSample.jsx'
 
 // THE PHONE LAYOUT'S PANE: the open folder's tools at work, four layers in one
-// grid cell, 296px tall so nothing below it moves. The same Kerbside sample as
+// grid cell, 296px tall so nothing below it moves. The same UI L4B kit sample as
 // the desktop window, drawn for a narrow column. It is decoration over the
 // toolkit list below it, so it is hidden from assistive tech.
 //
@@ -38,8 +39,8 @@ function Photo({ name, w, className, sizes }) {
 }
 
 export default function BookmarkPhonePane({ open, hot, paneRef }) {
-  const [signal] = PALETTE
-  const gradient = `${PALETTE[1].hex}, ${signal.hex} 55%, ${PALETTE[2].hex}`
+  const [blue] = PALETTE
+  const gradient = `${PALETTE[1].hex}, ${blue.hex} 55%, ${PALETTE[2].hex}`
   const lyr = (i) => (i === open ? 'bmp-lyr on' : 'bmp-lyr')
   return (
     <div className={hot == null ? 'bmp-pane' : 'bmp-pane has-hot'} data-r7ap-pane ref={paneRef} aria-hidden="true">
@@ -85,16 +86,16 @@ export default function BookmarkPhonePane({ open, hot, paneRef }) {
             <Card j={5} hot={hot?.j} wide>
               <div className="bmp-pv bmp-dim">
                 <div className="bmp-gal">
-                  <div><div className="bmp-gn bmp-word">Archivo</div><div className="bmp-gm">Sans serif &middot; 9 weights</div></div>
-                  <div><div className="bmp-gn bmp-dms">IBM Plex Sans</div><div className="bmp-gm">Sans serif &middot; 7 weights</div></div>
+                  <div><div className="bmp-gn bmp-word">{TYPE.family}</div><div className="bmp-gm">Sans serif &middot; 8 styles</div></div>
+                  <div><div className="bmp-gn bmp-dms">{TYPE.mono}</div><div className="bmp-gm">Monospace &middot; 9 weights</div></div>
                 </div>
               </div>
             </Card>
             <Card j={6} hot={hot?.j}>
               <div className="bmp-pv bmp-dim bmp-fp">
-                <div className="bmp-word bmp-w22">KERBSIDE</div>
-                <div className="bmp-dm">Booked by ten. There by twelve.</div>
-                <div className="bmp-fpc"><div>Heading<span>Archivo</span></div><div>Body<span>IBM Plex Sans</span></div></div>
+                <div className="bmp-word bmp-w22">{BRAND}</div>
+                <div className="bmp-dm">{SAMPLE_PAGE.tagline}</div>
+                <div className="bmp-fpc"><div>Heading<span>{TYPE.family}</span></div><div>Mono<span>{TYPE.mono}</span></div></div>
               </div>
             </Card>
             <Card j={7} hot={hot?.j}>
@@ -121,7 +122,7 @@ export default function BookmarkPhonePane({ open, hot, paneRef }) {
                     </span>
                   ))}
                 </div>
-                <div className="bmp-meta"><span>bike</span><span className="bmp-sv">SVG &middot;<code className="bmp-mono">24px</code></span></div>
+                <div className="bmp-meta"><span>{ICON_SEARCH}</span><span className="bmp-sv">SVG &middot;<code className="bmp-mono">24px</code></span></div>
               </div>
             </Card>
             <Card j={9} hot={hot?.j} wide>
@@ -138,9 +139,9 @@ export default function BookmarkPhonePane({ open, hot, paneRef }) {
               <div className="bmp-pv bmp-fc">
                 <Photo name="riders" w={322} className="bmp-fcp" sizes="78px" />
                 <div className="bmp-fcc bmp-dim">
-                  <code className="bmp-mono">riders.jpg</code>
+                  <code className="bmp-mono">{PHOTO.file}</code>
                   <div className="bmp-cv"><span className="bmp-gl"><Glyph name="convert" /></span><span>JPG &rarr; WEBP</span></div>
-                  <code className="bmp-mono bmp-out">riders.webp</code>
+                  <code className="bmp-mono bmp-out">{PHOTO.file.replace('.jpg', '.webp')}</code>
                 </div>
               </div>
             </Card>

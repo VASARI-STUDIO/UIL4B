@@ -28,8 +28,8 @@ test('the home page asks Google Fonts for nothing until the browser reports idle
   let loaded = false
   const fontRequests = []
   page.on('request', (req) => {
-    // The bookmarks section has its own font fetch (bookmarksFonts.js), outside the hero loop's.
-    if (new URL(req.url()).hostname === 'fonts.googleapis.com' && !req.url().includes('family=Archivo:wdth')) fontRequests.push({ url: req.url(), beforeLoad: !loaded })
+    // The bookmarks section has its own font fetch (bookmarksFonts.js, Instrument Sans only), outside the hero loop's.
+    if (new URL(req.url()).hostname === 'fonts.googleapis.com' && !req.url().includes('family=Instrument+Sans:wght@400;500;600')) fontRequests.push({ url: req.url(), beforeLoad: !loaded })
   })
   page.on('load', () => { loaded = true })
   await go(page, '/')
