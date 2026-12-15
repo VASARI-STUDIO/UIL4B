@@ -347,7 +347,6 @@ test('the eager broker never has a wait to skip', () => {
 const OPENS_THE_GATE_ON_MOUNT = {
   'src/pages/Settings.jsx': 1,
   'src/pages/AiPromptGenerator.jsx': 1,
-  'src/pages/AltTextGenerator.jsx': 1,
   'src/pages/BrandStarter.jsx': 1,
   'src/pages/Checkout.jsx': 1,
   // RequireAuth and RequireAdmin.
@@ -401,4 +400,16 @@ test('only the sign-in page passes deferSdk', () => {
   }
   walk('src')
   assert.deepEqual(users, ['src/pages/LoginPage.jsx'])
+})
+
+// The alt-text tool needs an account only when someone generates, so its page arms
+// the gate (LCP, idle or first touch) instead of opening it, and takes the auth
+// handle from the broker at that moment. A static import of utils/firebase would
+// put the SDK in the page's own chunk and fetch it with the page.
+test('AltTextGenerator arms the gate on mount and never imports utils/firebase', () => {
+  const source = read('src/pages/AltTextGenerator.jsx')
+  assert.match(source, /useEffect\(\(\) => \{ whenFirebaseGate\(\) \}, \[\]\)/)
+  assert.doesNotMatch(source, /openFirebaseGate\(/)
+  assert.doesNotMatch(source, /from '\.\.\/utils\/firebase'/)
+  assert.match(source, /await loadFirebase\(\)/)
 })

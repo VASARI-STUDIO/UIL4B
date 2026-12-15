@@ -1,5 +1,5 @@
 import { useState, useCallback, useRef, useLayoutEffect, useEffect } from 'react'
-import { openFirebaseGate } from '../utils/firebaseAccess'
+import { whenFirebaseGate, loadFirebase } from '../utils/firebaseAccess'
 import { Link } from 'react-router-dom'
 import {
   ToolLayout, ToolButton, ToolMain, SlidePills, ToolIcon,
@@ -19,7 +19,6 @@ import {
 import { crossRouteHashClick } from '../components/spectrum/salesLinks'
 import useAiRegion, { regionBlockedNow } from '../hooks/useAiRegion'
 import { isRegionRefusal } from '../utils/aiRegion'
-import { auth as firebaseAuth } from '../utils/firebase'
 import { toCsv } from '../utils/csv'
 import VerifyEmailPrompt from '../components/VerifyEmailPrompt'
 import AiLabel from '../components/AiLabel'
@@ -160,8 +159,9 @@ function fileToResizedBase64(file) {
 }
 
 export default function AltTextGenerator({ toast }) {
-  // This tool needs an account, and the page already loads the SDK: let the session restore.
-  useEffect(() => { openFirebaseGate() }, [])
+  // This tool needs an account, but only once someone generates: arm the SDK for
+  // after first paint and idle (a touch or a remembered session opens it sooner).
+  useEffect(() => { whenFirebaseGate() }, [])
   const [items, setItems] = useState([])
   const [context, setContext] = useState('')
   const [tone, setTone] = useState('concise')
@@ -276,6 +276,7 @@ export default function AltTextGenerator({ toast }) {
     }
     setItems(prev => prev.map(p => p.id === item.id ? { ...p, status: 'generating', error: null } : p))
     try {
+      const { auth: firebaseAuth } = await loadFirebase()
       const token = await firebaseAuth.currentUser?.getIdToken()
       if (!token) throw new Error('Not signed in')
 
