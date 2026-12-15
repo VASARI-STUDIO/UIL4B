@@ -113,7 +113,8 @@
   .xk-card:not([aria-pressed="true"]):hover .xk-im{box-shadow:0 0 0 2px var(--v3-hl20)}
   .xk-pg:hover{outline:2px solid #F5F5F2}.xk-pg:hover .xk-l{opacity:1}
 }
-@container (max-width:820px){.xk-sbar .x{display:none}}
+/* narrow stage: the two groups sit left and right, so "Sample: <name>" keeps its word and never wraps */
+@container (max-width:820px){.xk-sbar{grid-template-columns:auto 1fr}.xk-sbar>div:last-child:not(:first-child){justify-self:end;margin-right:46px}.xk-sbar .xk-seg button{white-space:nowrap}}
 @container (max-width:690px){.xk-sbar{padding-left:16px;gap:6px}.xk-sbar .xk-seg button{padding:0 9px}}
 
 /* a short window: kit cards become rows */
@@ -156,10 +157,20 @@
   .xk[data-full] .xk-b{background:var(--stage)}.xk[data-full] .xk-hd{--v3-ink:#F5F5F2;--v3-sec:rgba(245,245,242,.76);--v3-wash:rgba(245,245,242,.1);color:#F5F5F2}
   .xk[data-full] .xk-mid{overflow:hidden}.xk[data-full] .xk-st{height:100%;flex:1}.xk[data-full] .xk-sv{height:100%;overflow-x:hidden;overflow-y:auto}
   .xk-cap{padding:0 12px}
-  .xk-site{height:46svh;min-height:300px;padding:0 16px}.xk-scr{border-radius:10px}
+  .xk-site{height:clamp(220px,30svh,388px);padding:0 16px}.xk-scr{border-radius:10px}
   .xk-ib,.xk-sbar .xk-ib{width:44px;height:44px}
   .xk-opt,.xk-c2{gap:20px}.xk-edit,.xk-link,.xk-quiet{min-height:44px}.xk-edit{height:44px}.xk-seg button{height:44px}
   .xk-card .xk-nm{font-size:14px}.xk-grid{gap:16px 10px}.xk-tile{height:84px}
+  /* the four kits are 44px rows (picture, name, Free or Pro) so every name and tag is on screen when the window opens */
+  .xk-grid{gap:8px}.xk-card{flex-direction:row;align-items:center;gap:8px;height:44px}
+  .xk-card .xk-im{display:block;flex:none;width:64px}.xk-card .xk-im img+img{display:none}
+  .xk-card .xk-nm{flex:1;min-width:0;height:auto;flex-direction:column;align-items:flex-start;gap:0}.xk-card .xk-tag{height:18px}
+  .xk-sk .xk-im{aspect-ratio:16/9}
+  .xk-pk{padding-top:8px}.xk-grid{gap:4px 8px}
+  /* the Pro gate and the sign-in panel scroll inside themselves instead of squeezing the kit strip */
+  .xk:not([data-full]) .xk-ft{max-height:40dvh;overflow-y:auto;overscroll-behavior:contain}
+  /* on a phone the Free/Pro table is already said by the tags on the kit rows, so the gate drops it and the kit strip keeps its height */
+  .xk-gate dl{display:none}.xk:not([data-full]) .xk-ft{padding-top:8px;gap:6px}
   .xk-ft{flex:none;padding:12px 16px calc(12px + env(safe-area-inset-bottom));gap:8px}.xk-primary{height:48px}.xk-fileline{font-size:14px}
 }
 @media (max-width:767px) and (max-height:900px){.xk-opt,.xk-c2{gap:12px}}
