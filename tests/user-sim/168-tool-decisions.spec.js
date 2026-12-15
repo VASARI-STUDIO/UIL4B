@@ -52,3 +52,37 @@ test.describe('Palette: Explore opens on Suggested', () => {
     })
   }
 })
+
+test.describe('Icon groups: equal cards, locked cards link to /plans', () => {
+  for (const [width, height] of [[1440, 900], [390, 844]]) {
+    test(`every card in a row is one height and one column wide at ${width}`, async ({ page }) => {
+      watch(page, 'visitor browsing icon groups')
+      await page.setViewportSize({ width, height })
+      await go(page, '/create/icons/groups')
+      const cards = page.locator('.igp-cards:not(.geg-fade *) > li:not(.geg-fade *)')
+      await expect(cards.first()).toBeVisible()
+      const boxes = await page.evaluate(() => [...document.querySelectorAll('.igp-cards > li')]
+        .filter((li) => !li.closest('.geg-fade'))
+        .map((li) => { const b = li.getBoundingClientRect(); return { w: Math.round(b.width), h: Math.round(b.height), top: Math.round(b.top) } }))
+      expect(boxes.length).toBeGreaterThan(3)
+      for (const b of boxes) expect(Math.abs(b.w - boxes[0].w), JSON.stringify(boxes.slice(0, 6))).toBeLessThanOrEqual(1)
+      const rows = new Map()
+      for (const b of boxes) rows.set(b.top, [...(rows.get(b.top) || []), b.h])
+      for (const hs of rows.values()) expect(Math.max(...hs) - Math.min(...hs)).toBeLessThanOrEqual(1)
+    })
+  }
+
+  test('a locked card is one link to /plans with a Pro footer and no Upgrade button', async ({ page }) => {
+    watch(page, 'signed-out visitor meeting a Pro group')
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await go(page, '/create/icons/groups')
+    const locked = page.locator('a.lockt-card--group:not(.geg-fade *)').first()
+    await expect(locked).toBeVisible()
+    await expect(locked).toHaveAttribute('href', '/plans')
+    await expect(locked).toHaveAccessibleName(/, \d+ icons\. Pro: see plans$/)
+    await expect(locked.locator('.lockt-tag')).toHaveText('Pro')
+    await expect(page.getByRole('link', { name: /^Upgrade to Pro to open/ })).toHaveCount(0)
+    await locked.click()
+    await expect(page).toHaveURL(/\/plans/)
+  })
+})
