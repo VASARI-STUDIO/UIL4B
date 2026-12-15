@@ -116,6 +116,11 @@ const ALLOWED = {
     '.ui-pro-rail-seed': 'hex',
     '.ui-pro-sub code': 'code',
   },
+  'tool-previews/gradient-scenes.css': {
+    '.gp-mono': 'hex',
+    '.gp-sw--hex span': 'hex',
+    '.gp-spec pre': 'code',
+  },
   'tool-previews/shared.css': {
     '.tp-code': 'code',
   },

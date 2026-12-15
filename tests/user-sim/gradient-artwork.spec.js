@@ -74,28 +74,36 @@ test('a designer adds and recolours a mesh point from its inspector', async ({ p
 
 
 for (const width of [390, 1440]) {
-  test(`authored mesh reaches the webpage, poster and app icon at ${width}px`, async ({ page }) => {
+  test(`authored mesh reaches the hero, social card, app icon and spec card at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 })
     await go(page, route.replace('gt=linear', 'gt=mesh'))
+    // Loading a mesh must not open the Preview dialog on its own.
+    await expect(page.getByRole('dialog', { name: 'Gradient preview' })).toHaveCount(0)
     const trigger = page.getByRole('button', { name: 'Fill style: Plain' })
     await trigger.click()
     const picker = page.getByRole('dialog', { name: 'Fill style' })
     await expect(picker.getByRole('button', { name: /^(Mesh|Orb)$/ })).toHaveCount(0)
     await picker.getByRole('button', { name: 'Done' }).click()
-    const group = page.getByRole('group', { name: 'Preview as' })
-    for (const [name, surface] of [['Webpage', '.grd-web-cover'], ['Poster', '.grd-fx .grd-poster-frame'], ['App icon', '.grd-ic--big']]) {
-      const button = group.getByRole('button', { name, exact: true })
-      if (await button.isVisible()) await button.click()
-      else {
-        await group.getByRole('button', { name: /More/ }).click()
-        await page.getByRole('option', { name, exact: true }).click()
-      }
+    await expect(page.getByRole('dialog', { name: 'Gradient preview' }), 'a mesh gradient does not open the Preview on its own').toHaveCount(0)
+    for (const [name, surface] of [['Hero', '.gp-hero'], ['Social card', '.gp-social'], ['App icon', '.gp-ic'], ['Spec card', '.gp-bar']]) {
       const position = page.getByRole('slider', { name: 'Point 1 horizontal' })
       await position.press('ArrowRight')
       const x = await position.inputValue()
-      await expect(page.locator(surface)).toHaveCSS('background-image', new RegExp('at ' + x + '% 14%'))
       const paint = await page.locator('.grd-stage > .grd-canvas').evaluate(el => getComputedStyle(el).backgroundImage)
-      await expect(page.locator(surface)).toHaveCSS('background-image', paint)
+      await page.getByRole('button', { name: 'Preview', exact: true }).click()
+      const dialog = page.getByRole('dialog', { name: 'Gradient preview' })
+      await expect(dialog).toBeVisible()
+      const tab = dialog.getByRole('tab', { name: new RegExp('^' + name) })
+      if (await tab.count()) await tab.click()
+      else {
+        // On a phone the scenes sit behind the picker sheet.
+        await dialog.locator('.ps-pick').click()
+        await dialog.getByRole('dialog', { name: 'Previews' }).getByRole('tab', { name: new RegExp('^' + name) }).click()
+      }
+      await expect(dialog.locator(surface).first()).toHaveCSS('background-image', new RegExp('at ' + x + '% 14%'))
+      await expect(dialog.locator(surface).first()).toHaveCSS('background-image', paint)
+      await dialog.getByRole('button', { name: 'Close preview' }).first().click()
+      await expect(dialog).toHaveCount(0)
       await expect(page.getByLabel('CSS code')).toContainText('at ' + x + '% 14%')
     }
   })
