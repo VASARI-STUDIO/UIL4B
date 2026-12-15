@@ -105,7 +105,7 @@ test.describe('the Icon pack trigger ring', () => {
     watch(page, 'a keyboard user on the Icon pack menu')
     await go(page, '/create/icons')
     await expect(page.locator('.ig .ic').first()).toBeVisible()
-    const trigger = page.getByRole('button', { name: 'Icon pack' })
+    const trigger = page.getByRole('button', { name: 'Pack', exact: true })
     await expect(trigger).toBeVisible()
     await page.keyboard.press('Shift')
     await trigger.focus()

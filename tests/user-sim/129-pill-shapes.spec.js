@@ -43,7 +43,7 @@ const SURFACES = [
   ['/discover/palettes', ['.pnav-find', '.lbry-search', '.lbry-toolbar']],
   ['/discover/gradients', ['.lbry-search', '.lbry-toolbar']],
   ['/create/emoji', ['.lbry-search', '.lbry-toolbar', '.lib-switch-btn']],
-  ['/create/icons', ['.lbry-search', '.lbry-toolbar', '.lib-switch-btn']],
+  ['/create/icons', ['.lbry-search', '.ibub', '.lib-switch-btn']],
   ['/create/font-gallery', ['.lbry-search']],
   ['/learn', ['.lbry-search']],
   ['/create/contrast', ['.tl-pill']],
