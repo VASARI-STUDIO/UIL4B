@@ -71,6 +71,7 @@ export default function HomeHero() {
           </Link>
           <Link className="hh-ghost ui-pill-out" to="/plans">View plans</Link>
         </div>
+        <p className="hh-note">Free to start. No account needed.</p>
         <p className="sr-only" id="hh-search-label">Search every tool</p>
         <div className="hh-search">
           <SpectrumSearch labelledBy="hh-search-label" />

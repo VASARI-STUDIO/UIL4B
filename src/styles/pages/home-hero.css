@@ -98,6 +98,15 @@
   gap: 10px;
 }
 
+/* One quiet line under the two buttons, in the same muted ink as the sub line. */
+.hh-note {
+  margin: 12px 0 0;
+  font-size: 14px;
+  line-height: 1.5;
+  text-align: center;
+  color: rgba(var(--hh-ink-rgb), .62);
+}
+
 .hh-go,
 .hh-ghost {
   display: inline-flex;
