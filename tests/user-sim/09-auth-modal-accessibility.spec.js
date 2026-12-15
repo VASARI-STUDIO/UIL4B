@@ -128,7 +128,7 @@ test('a reason-less sign-up says what the account is for before asking for one',
   // Every "Start for Free" control opens this popup with signup:true and NO
   // reason, so the pane used to be suppressed on the four highest-traffic paths
   // into the product: a bare three-field form and nothing saying what for.
-  await expect(dialog).toContainText('Save palettes, type scales and gradients')
+  await expect(dialog).toContainText('Your palettes, type scales, gradients and icons save as one kit')
   // No default unlock list: the pane's height goes to the Terms/Privacy line.
 })
 
