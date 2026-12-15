@@ -49,6 +49,8 @@ test('Type Scale: a signed-out visitor copies code in every format with no upgra
   for (const [label, shape] of formats) {
     await page.getByRole('button', { name: label, exact: true }).click()
     await expect(page.locator('#tsc-export'), `${label} shows its code`).toHaveText(shape)
-    await expect(page.getByRole('dialog'), `${label} did not open an upgrade layer`).toHaveCount(0)
+    // The Code panel is itself a dialog; any other dialog would be an upgrade or sign-in layer.
+    await expect(page.getByRole('dialog').filter({ hasNot: page.getByRole('group', { name: 'Export format' }) }), `${label} did not open an upgrade layer`).toHaveCount(0)
+    await expect(page.getByText(/Upgrade to Pro|Log in to copy/i), `${label} shows no wall copy`).toHaveCount(0)
   }
 })
