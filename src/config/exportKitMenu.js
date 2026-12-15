@@ -5,7 +5,8 @@
 //   lead   the one big page of the wall (a page number, from 1)
 //   three  the pages shown with it on a phone
 //   loud   strong pages, best first; first   quiet pages to show early. Pages in neither list follow, in book order.
-//   sample the kit's own sample company's book, by page number; own   a customer's book, by page ID (the same pages, less the ones that
+//   sample UI L4B's own book, by page number. For Foundry, Fieldwork and Daybook it is a customer's book drawn with UI L4B's kit in it
+//          (scripts/export-templates/generate.mjs), so its names follow the pages in order; Toolbook's is its own longer sample. own   a customer's book, by page ID (the same pages, less the ones that
 //          only suit the sample). A customer's book is as long as what they have filled in, so nothing here assumes a position:
 //          ownBook() writes the picks down by id, and bookFor() turns them into numbers for the book the server says it drew.
 //
@@ -52,12 +53,12 @@ export const KIT_MENU = Object.freeze([
     }),
   }),
   Object.freeze({
-    id: '38-foundry', slug: 'foundry', name: 'Foundry', sampleBrand: 'Quarterday',
+    id: '38-foundry', slug: 'foundry', name: 'Foundry', sampleBrand: 'UI L4B',
     sample: {
-      lead: 5, three: [10, 16, 26],
-      loud: [10, 16, 26, 14, 6, 9, 29, 18, 4, 25],
-      first: [13, 2, 28, 3, 17, 21],
-      names: 'Cover|Contents|Who we are|The mark, opener|The mark|Lockups on each ground|Space|Misuse|Tokens, opener|Colours|Colour system|Colour pairs|Tints|Typefaces|Type scale|Weights|Grid|Parts, opener|Device|Type in use|States|Money|Voice|Words|In use, opener|Digital|Print|Social|Imagery|Assets|Summary|Contact'.split('|'),
+      lead: 5, three: [16,12,22],
+      loud: [16,12,23,10,22,21,14,6,4],
+      first: [13,19,17,2,3],
+      names: 'Cover|Contents|Who we are|The mark, opener|The mark|Lockups on each ground|Space|Misuse|Tokens, opener|Colours|Colour system|Status colours|Tints|Typefaces|Type scale|Weights|Grid|Parts, opener|Components|In use, opener|Digital|Social|Imagery|Assets|Summary'.split('|'),
     },
     own: ownBook({
       lead: 'mark', three: ['weights', 'pairs', 'social'],
@@ -67,12 +68,12 @@ export const KIT_MENU = Object.freeze([
     }),
   }),
   Object.freeze({
-    id: '42-fieldwork', slug: 'fieldwork', name: 'Fieldwork', sampleBrand: 'Fernhook',
+    id: '42-fieldwork', slug: 'fieldwork', name: 'Fieldwork', sampleBrand: 'UI L4B',
     sample: {
-      lead: 9, three: [6, 11, 22],
-      loud: [6, 22, 15, 24, 18, 11, 5, 28, 32, 14, 1, 20, 35],
-      first: [25, 33, 21, 17, 19, 26],
-      names: 'Cover|Contents|Summary|Who we are|Brand, opener|Lines|Voice|Words|Logo, opener|The mark|Versions|Space|Misuse|Graphics, opener|From one step to the meter|Grid|Imagery|Colour, opener|Colours|Colour system|Tints|Colour pairs|Proportion|Type, opener|Typefaces|Type scale|Type in use|In use, opener|Report|Print|Digital|Terminal|Social|Assets|Contact'.split('|'),
+      lead: 24, three: [5,18,8],
+      loud: [5,18,8,17,13,12,3,1,11,23],
+      first: [21,15,25,16,2],
+      names: 'Cover|Contents|Who we are|The line, opener|The line|Mark, opener|Construction|Lockups|Clear space|Misuse|Pattern, opener|Pattern|Pictures|Colour, opener|Colours|Colour system|Ramps|Status colours|Shares of use|Type, opener|Typefaces|Type scale|In use, opener|Outdoors|Assets'.split('|'),
     },
     own: ownBook({
       lead: 'social', three: ['lines', 'pairs', 'versions'],
@@ -82,12 +83,12 @@ export const KIT_MENU = Object.freeze([
     }),
   }),
   Object.freeze({
-    id: '43-daybook', slug: 'daybook', name: 'Daybook', sampleBrand: 'Marlow Studio',
+    id: '43-daybook', slug: 'daybook', name: 'Daybook', sampleBrand: 'UI L4B',
     sample: {
-      lead: 15, three: [24, 8, 21],
-      loud: [24, 21, 8, 18, 7, 10, 22, 3, 1, 25],
-      first: [16, 4, 23, 5, 26, 6],
-      names: 'Cover|Contents|Who we are|The mark|Colours|Colour pairs|Tone scale|Type|Type roles|Space|Misuse|Stamp|Status labels|Labels|Bags|Boxes|Job sheet|Price board|Receipt|Stationery|Merch|Uniform|Signs|Door and window|Social|Booking|Newsletter|Event|Rules|Files|Contact'.split('|'),
+      lead: 15, three: [21,8,13],
+      loud: [21,8,13,24,6,7,3,10,1],
+      first: [23,4,22,25,5,27],
+      names: 'Cover|Contents|Who we are|The mark|Colours|Colour tags|Five steps|Type|Type roles|Space|Misuse|Stamp|Status labels|Labels|Bags|Boxes|Job sheet|Price board|Receipt|Stationery|Merch|Uniform|Signs|Window|Social|Booking|Email|Event|Rules|Files'.split('|'),
     },
     own: ownBook({
       lead: 'bags', three: ['merch', 'type', 'status'],

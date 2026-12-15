@@ -2,7 +2,9 @@
 // Websites are generated separately by scripts/build-export-kit-samples.mjs from their sample brands.
 import fs from 'node:fs/promises'
 import { chromium } from 'playwright'
-import { KIT_MENU, KIT_SHAPES } from '../../src/config/exportKitMenu.js'
+import { KIT_MENU, KIT_SHAPES, bookFor } from '../../src/config/exportKitMenu.js'
+import { uil4bBrand, UIL4B_DESIGN } from './uil4b-project.mjs'
+import { renderV2Book } from '../../api/_lib/exportThemes/v2/index.js'
 import { buildDoc } from '../../api/_lib/exportThemes/fonts/v2/08_v2_book/lib/doc.js'
 
 const themes = {
@@ -14,13 +16,20 @@ const themes = {
 const checkOnly = process.argv.includes('--check')
 const kitArg = process.argv.indexOf('--kit')
 const onlyKit = kitArg > 0 ? process.argv[kitArg + 1] : null
+const brand = uil4bBrand()
 const browser = checkOnly ? null : await chromium.launch({ headless: true })
 try {
   for (const kit of KIT_MENU) {
     if (onlyKit && kit.slug !== onlyKit) continue
     const theme = (await themes[kit.id]()).default
     for (const [shape, spec] of Object.entries(KIT_SHAPES)) {
-      const doc = buildDoc(theme, { size: shape === 'a4-portrait' ? 'a4' : 'wide', edition: 'pro' })
+      let doc
+      if (kit.slug === 'toolbook') doc = buildDoc(theme, { size: shape === 'a4-portrait' ? 'a4' : 'wide', edition: 'pro' })
+      else {
+        doc = await renderV2Book({ theme: kit.id, brand, design: UIL4B_DESIGN, page: shape })
+        // The menu's names, lead and picks must describe the pages drawn here, in order.
+        if (JSON.stringify(bookFor(kit, doc.ids).names) !== JSON.stringify(kit.sample.names)) throw new Error(`${kit.name}: sample names no longer match the book (${doc.ids.join(',')})`)
+      }
       if (doc.count !== kit.sample.names.length) throw new Error(`${kit.name}: sample page count changed`)
       if (checkOnly) { console.log(`${kit.name} ${shape}: ${doc.count} pages`); continue }
       const page = await browser.newPage({ viewport: { width: spec.w, height: spec.h }, deviceScaleFactor: 1 })
@@ -31,6 +40,7 @@ try {
         if (await pages.count() !== kit.sample.names.length) throw new Error(`${kit.name}: sample page count changed`)
         const dir = new URL(`../../public/export-kits/${kit.slug}/${spec.folder}/`, import.meta.url)
         await fs.mkdir(dir, { recursive: true })
+        for (const f of await fs.readdir(dir)) if (/^p\d+\.webp$/.test(f)) await fs.rm(new URL(f, dir)) // a shorter book leaves no old pages behind
         for (let n = 0; n < await pages.count(); n++) {
           const png = await pages.nth(n).screenshot({ type: 'png' })
           const webp = await page.evaluate(async (base64) => {
