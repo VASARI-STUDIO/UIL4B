@@ -447,7 +447,7 @@
 .bmp-ctr b { font-weight: 600; font-size: 24px; line-height: 1; font-variant-numeric: tabular-nums; color: #84BF9F; }
 .bmp-ctr b small { font-size: 13px; font-weight: 600; }
 .bmp-ctr > span { font-size: 12px; font-weight: 500; color: rgba(var(--hm-ink-rgb), .86); }
-.bmp-word { font-family: 'Archivo', var(--hm-font), sans-serif; font-weight: 800; font-stretch: 125%; letter-spacing: -.01em; line-height: 1; color: var(--hm-ink); }
+.bmp-word { font-family: 'Instrument Sans', var(--hm-font), sans-serif; font-weight: 600; letter-spacing: -.02em; line-height: 1; color: var(--hm-ink); }
 .bmp-w22 { font-size: 19px; white-space: nowrap; }
 /* Font Gallery: family names set in their own face, a meta line each, a hairline between */
 .bmp-gal { display: grid; grid-template-rows: 1fr 1fr; height: 100%; }
@@ -455,13 +455,13 @@
 .bmp-gal > div + div { border-top: 1px solid rgba(var(--hm-ink-rgb), .08); }
 .bmp-gn { font-size: 22px; line-height: 26px; letter-spacing: -.03em; white-space: nowrap; }
 .bmp-gn.bmp-word { letter-spacing: -.03em; }
-.bmp-dms { font-family: 'IBM Plex Sans', var(--hm-font), sans-serif; font-weight: 400; color: var(--hm-ink); }
+.bmp-dms { font-family: var(--mono), var(--hm-font), sans-serif; font-weight: 400; color: var(--hm-ink); }
 .bmp-gm { font-size: 12px; line-height: 16px; color: rgba(var(--hm-ink-rgb), .62); white-space: nowrap; }
 .bmp-fp { position: relative; }
-.bmp-dm { margin-top: 6px; text-wrap: balance; font-family: 'IBM Plex Sans', var(--hm-font), sans-serif; font-size: 12px; line-height: 16px; color: rgba(var(--hm-ink-rgb), .86); }
+.bmp-dm { margin-top: 6px; text-wrap: balance; font-family: 'Instrument Sans', var(--hm-font), sans-serif; font-size: 12px; line-height: 16px; color: rgba(var(--hm-ink-rgb), .86); }
 .bmp-fpc { position: absolute; left: 0; bottom: 0; font-size: 12px; line-height: 16px; color: rgba(var(--hm-ink-rgb), .62); white-space: nowrap; }
 .bmp-fpc span { margin-left: 6px; color: rgba(var(--hm-ink-rgb), .86); }
-.bmp-aa { font-family: 'IBM Plex Sans', var(--hm-font), sans-serif; font-weight: 600; line-height: 1; color: var(--hm-ink); }
+.bmp-aa { font-family: 'Instrument Sans', var(--hm-font), sans-serif; font-weight: 600; line-height: 1; color: var(--hm-ink); }
 .bmp-ic { display: flex; flex-direction: column; }
 .bmp-sunbox { flex: 1; min-height: 0; margin-bottom: 8px; display: grid; place-items: center; border-radius: 8px; background-color: rgba(var(--hm-ink-rgb), .03); color: var(--hm-ink); }
 .bmp-ic5 { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }

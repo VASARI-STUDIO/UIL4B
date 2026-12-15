@@ -4,19 +4,20 @@ import { formatBytes } from '../../spectrum/spectrumKit'
 import { useInView } from '../../spectrum/useImageMeasure'
 import { navigatesThisTab } from '../../../utils/handoffSlot'
 import { setImageHandoff } from '../../../utils/imageHandoff'
+import { CONVERTER_FILE } from '../uil4bKit'
 import { ModeScreen } from './ConverterModes'
 import { SCREENS } from './converterScreens'
 import { Radios, ToolLink, Well } from './tryParts'
 import { useTryMeasure } from './useTryMeasure'
 
-// FILE CONVERTER. The sample photo is the Kerbside riders picture, shown as a
-// PNG original named kerbside-riders.png: it is drawn to a canvas and encoded as a
+// FILE CONVERTER. The sample photo is the home's sample picture, shown as a
+// PNG original named for the UI L4B kit (CONVERTER_FILE): it is drawn to a canvas and encoded as a
 // lossless PNG for the BEFORE size, then re-encoded at the format, quality and size
 // on screen for the AFTER size, by the same measuring the full File Converter uses.
 // A photo the visitor chooses is measured the same way and never leaves the tab.
 
 const SOURCE = '/home-try/riders-1600.webp'
-const SAMPLE_NAME = 'kerbside-riders.png'
+const SAMPLE_NAME = CONVERTER_FILE
 const FORMATS = [['PNG', 'image/png'], ['JPEG', 'image/jpeg'], ['WebP', 'image/webp']]
 const QUALITIES = [25, 50, 75, 90]
 const DEFAULT_FORMAT = 2
