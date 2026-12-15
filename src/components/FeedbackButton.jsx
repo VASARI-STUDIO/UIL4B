@@ -14,6 +14,8 @@ import { lazyRoute as lazy } from '../utils/lazyRoute'
 // fetched on first use, or earlier when the pointer or focus reaches the button.
 const loadFeedbackModal = () => import('./FeedbackModal')
 const FeedbackModal = lazy(loadFeedbackModal)
+// A warm-up that fails is ignored: the click path retries through lazyRoute.
+const warmFeedbackModal = () => { loadFeedbackModal().catch(() => {}) }
 const ContentReportDialog = lazy(() => import('./ContentReportDialog'))
 
 // Listens for the content-report request from the start, so a click on a Report
@@ -143,8 +145,8 @@ export default function FeedbackButton() {
           type="button"
           className={'global-feedback-btn' + (onForm ? ' global-feedback-btn--form' : '')}
           onClick={openFromButton}
-          onPointerEnter={loadFeedbackModal}
-          onFocus={loadFeedbackModal}
+          onPointerEnter={warmFeedbackModal}
+          onFocus={warmFeedbackModal}
           title="Share feedback, or right-click anywhere to report what is under your pointer"
           aria-label="Share feedback"
           aria-haspopup="dialog"
