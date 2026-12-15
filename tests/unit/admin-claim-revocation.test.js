@@ -8,6 +8,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { register } from 'node:module'
+import { writeFile } from 'node:fs/promises'
+import path from 'node:path'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import { read, stripComments } from './helpers/source-text.js'
 
 register('./helpers/api-stub-loader.mjs', import.meta.url)
@@ -200,4 +203,72 @@ test('the sweep prints the Firebase project id before it acts, and exits non-zer
   assert.ok(projectAt > 0, 'the project id must be printed')
   assert.ok(projectAt < src.indexOf('await sweepAdminClaims(adminAuth()'), 'before the sweep starts')
   assert.match(src, /process\.exitCode = 1/)
+})
+
+// ── The route sweeps for removed administrators on its own ───────────────────
+// api/verify-admin.js is a gated file, so the route's call to the sweep ships as
+// the 'admin-claim-sweep' gated patch. These tests run the route as it will be
+// once that patch is applied: the applier's own part, in a scratch workspace,
+// with the route's './_lib/' imports pointed back at the real api/_lib.
+
+async function sweptRoute() {
+  const { GATED_PATCHES, openWorkspace } = await import('../../scripts/gated-patches.mjs')
+  const ws = await openWorkspace()
+  try {
+    const entry = GATED_PATCHES.find((p) => p.id === 'admin-claim-sweep')
+    for (const part of entry.parts) await part.apply(ws)
+    await ws.refresh('api/verify-admin.js')
+    const lib = pathToFileURL(fileURLToPath(new URL('../../api/_lib/', import.meta.url))).href
+    const text = (await ws.read('api/verify-admin.js')).replaceAll("from './_lib/", `from '${lib}`)
+    assert.match(text, /if \(isAdmin\) await sweepIfDue\(/, 'the patch calls the sweep only for a verified administrator')
+    const file = path.join(ws.dir, 'verify-admin.swept.mjs')
+    await writeFile(file, text, 'utf8')
+    return (await import(pathToFileURL(file).href)).default
+  } finally { await ws.close() }
+}
+const sweptVerifyAdmin = await sweptRoute()
+
+test('the live route does not sweep until the gated patch is applied', async () => {
+  const route = stripComments(read('api/verify-admin.js'))
+  assert.doesNotMatch(route, /sweepIfDue/, 'api/verify-admin.js is gated: the sweep call ships as docs/design/admin-claim-sweep-verify-admin.patch')
+})
+
+const staleUsers = () => ({
+  boss: { email: ADMIN, emailVerified: true, customClaims: { admin: true } },
+  gone: { email: 'gone@example.com', emailVerified: true, customClaims: { admin: true, beta: 'yes' } },
+})
+const bossToken = { uid: 'boss', email: ADMIN, email_verified: true, admin: true }
+
+test('an administrator calling the route clears the claim of an account that has left the allowlist', async () => {
+  const auth = setup({ tokens: { t: bossToken }, users: staleUsers() })
+  const res = fakeRes()
+  await sweptVerifyAdmin(req('t'), res)
+  assert.equal(res.body.isAdmin, true)
+  assert.equal('admin' in auth.accounts.get('gone').customClaims, false)
+  assert.equal(auth.accounts.get('gone').customClaims.beta, 'yes')
+  assert.equal(auth.accounts.get('boss').customClaims.admin, true)
+  assert.deepEqual(auth.calls.revoke, ['gone'])
+})
+
+test('the sweep runs once per interval, not on every call', async () => {
+  const auth = setup({ tokens: { t: bossToken }, users: staleUsers() })
+  await sweptVerifyAdmin(req('t'), fakeRes())
+  auth.accounts.get('gone').customClaims.admin = true
+  await sweptVerifyAdmin(req('t'), fakeRes())
+  assert.equal(auth.accounts.get('gone').customClaims.admin, true, 'the second call is inside the interval')
+})
+
+test('a non-administrator calling the route starts no sweep', async () => {
+  const auth = setup({
+    tokens: { t: token('plain') },
+    users: { ...staleUsers(), plain: { email: 'plain@example.com', customClaims: {} } },
+  })
+  await sweptVerifyAdmin(req('t'), fakeRes())
+  assert.equal(auth.accounts.get('gone').customClaims.admin, true)
+})
+
+test('an empty allowlist sweeps nothing', async () => {
+  const auth = setup({ tokens: { t: bossToken }, users: staleUsers(), admins: '' })
+  await sweptVerifyAdmin(req('t'), fakeRes())
+  assert.equal(auth.accounts.get('gone').customClaims.admin, true)
 })
