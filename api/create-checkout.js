@@ -86,7 +86,7 @@ export function isUnsellablePriceError(err) {
 }
 
 const priceUnavailableMessage = (interval) =>
-  `The ${interval} price is temporarily unavailable. No payment session was created.`
+  `The ${interval} price is temporarily unavailable. Nothing has been charged.`
 
 /**
  * The Stripe price a checkout for `interval` charges, or null when there is no
@@ -147,7 +147,7 @@ export async function resolvePrice(stripe, interval, { env = process.env, cache 
 export function intervalRefusal(rawInterval) {
   if (parseBillingInterval(rawInterval)) return null
   if (rawInterval === 'lifetime') {
-    return { status: 400, error: 'Pro is sold as a monthly or yearly subscription. There is no one-off purchase. No payment session was created.' }
+    return { status: 400, error: 'Pro is sold as a monthly or yearly subscription. There is no one-off purchase. Nothing has been charged.' }
   }
   return { status: 400, error: `interval must be one of: ${BILLING_INTERVALS.join(', ')}` }
 }
@@ -213,7 +213,7 @@ export function sessionCurrency(session, params) {
 export function currencyRefusal(rawCurrency) {
   if (rawCurrency === undefined || rawCurrency === null) return null
   if (typeof rawCurrency === 'string' && CURRENCY_CODES.includes(rawCurrency.toLowerCase())) return null
-  return { status: 400, error: `currency must be one of: ${CURRENCY_CODES.join(', ')}. No payment session was created.` }
+  return { status: 400, error: `currency must be one of: ${CURRENCY_CODES.join(', ')}. Nothing has been charged.` }
 }
 
 // Stripe refuses a currency it cannot honour on this session: the price has no
@@ -247,7 +247,7 @@ export async function createSessionInCurrency(stripe, sessionParams, wantCurrenc
       return {
         refusal: {
           status: 409,
-          error: `Checkout can't be opened in ${wantCurrency.toUpperCase()} for this account right now. No payment session was created and nothing was charged.`,
+          error: `Checkout can't be opened in ${wantCurrency.toUpperCase()} for this account right now. Nothing has been charged.`,
         },
       }
     }
@@ -316,7 +316,7 @@ export default async function handler(req, res) {
   if (!emailVerified) {
     return res.status(403).json({
       code: 'email-unverified',
-      error: 'Verify your email address before subscribing. No payment session was created.',
+      error: 'Verify your email address before subscribing. Nothing has been charged.',
     })
   }
 
@@ -324,12 +324,12 @@ export default async function handler(req, res) {
   // call never uses up anyone's allowance, and before any Stripe work.
   const limited = await checkoutRateLimit(adminDb(), { uid, ip: clientIp(req) })
   if (limited?.noAddress) {
-    return res.status(400).json({ error: 'Your connection could not be identified, so checkout cannot open. No payment session was created.' })
+    return res.status(400).json({ error: 'Your connection could not be identified, so checkout cannot open. Nothing has been charged.' })
   }
   if (limited) {
     res.setHeader('Retry-After', String(limited.retryAfter))
     return res.status(429).json({
-      error: 'Too many checkout attempts. Try again later, or contact support if you need help. No payment session was created.',
+      error: 'Too many checkout attempts. Try again later, or contact support if you need help. Nothing has been charged.',
       retryAfter: limited.retryAfter,
     })
   }
@@ -354,7 +354,7 @@ export default async function handler(req, res) {
       lifetimeEntitlement: userData?.lifetimeEntitlement || null,
       email,
     }).id === 'pro') {
-      return res.status(409).json({ error: 'This account already has Pro access. No payment session was created.' })
+      return res.status(409).json({ error: 'This account already has Pro access. Nothing has been charged.' })
     }
     // Read-create-write used to live inline here, and two first checkouts in
     // flight (a double click, two tabs) both read null, both created a customer,
