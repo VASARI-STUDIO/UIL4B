@@ -272,3 +272,74 @@ test('an empty allowlist sweeps nothing', async () => {
   await sweptVerifyAdmin(req('t'), fakeRes())
   assert.equal(auth.accounts.get('gone').customClaims.admin, true)
 })
+
+// ── The route's sweep is capped, and a failed sweep does not spend the slot ───
+
+const lib = await import('../../api/_lib/adminClaimSweep.js')
+const adminUser = (uid, email = ADMIN) => ({ email, emailVerified: true, customClaims: { admin: true } })
+const staleUser = (uid) => ({ email: `${uid}@example.com`, emailVerified: true, customClaims: { admin: true } })
+function cappedSetup(staleCount, { otherAdmins = 0 } = {}) {
+  process.env.ADMIN_EMAILS = [ADMIN, ...Array.from({ length: otherAdmins }, (_, i) => `admin${i}@example.com`)].join(',')
+  const users = { boss: adminUser('boss') }
+  for (let i = 0; i < otherAdmins; i += 1) users[`admin${i}`] = adminUser(`admin${i}`, `admin${i}@example.com`)
+  for (let i = 0; i < staleCount; i += 1) users[`gone${i}`] = staleUser(`gone${i}`)
+  return { auth: fakeAuth({ users }), db: fakeDb() }
+}
+const quietly = async (fn) => { const e = console.error; console.error = () => {}; try { return await fn() } finally { console.error = e } }
+
+test('the route clears nothing when a run would clear more than three claims', async () => {
+  const { auth, db } = cappedSetup(4, { otherAdmins: 6 })
+  const result = await quietly(() => lib.sweepIfDue(db, auth, { keepUid: 'boss' }))
+  assert.equal(result.refused, true)
+  assert.equal(result.stale.length, 4)
+  assert.deepEqual(auth.calls.revoke, [], 'no session was revoked')
+  assert.deepEqual(auth.calls.setClaims, [], 'no claim was cleared')
+  for (let i = 0; i < 4; i += 1) assert.equal(auth.accounts.get(`gone${i}`).customClaims.admin, true)
+})
+
+test('the route clears nothing when a run would clear more than half of the claim holders', async () => {
+  const { auth, db } = cappedSetup(2)
+  const result = await quietly(() => lib.sweepIfDue(db, auth, { keepUid: 'boss' }))
+  assert.equal(result.refused, true)
+  assert.deepEqual(auth.calls.revoke, [])
+  assert.equal(auth.accounts.get('gone0').customClaims.admin, true)
+})
+
+test('within the cap the route clears every stale claim', async () => {
+  const { auth, db } = cappedSetup(2, { otherAdmins: 2 })
+  const result = await lib.sweepIfDue(db, auth, { keepUid: 'boss' })
+  assert.equal(result.refused, false)
+  assert.deepEqual([...auth.calls.revoke].sort(), ['gone0', 'gone1'])
+})
+
+test('the owner script has no cap: it clears however many are stale', async () => {
+  const { auth } = cappedSetup(5)
+  const result = await lib.sweepAdminClaims(auth, { apply: true })
+  assert.equal(result.cleared.length, 5)
+})
+
+test('a sweep that throws does not spend the slot: the next call sweeps', async () => {
+  const { auth, db } = cappedSetup(1, { otherAdmins: 2 })
+  const listUsers = auth.listUsers
+  auth.listUsers = async () => { throw new Error('listUsers unavailable') }
+  const now = 1_800_000_000_000
+  assert.equal(await quietly(() => lib.sweepIfDue(db, auth, { keepUid: 'boss', nowMs: now })), null)
+  auth.listUsers = listUsers
+  const result = await lib.sweepIfDue(db, auth, { keepUid: 'boss', nowMs: now + 60_000 })
+  assert.ok(result, 'the call a minute later ran a sweep')
+  assert.deepEqual(auth.calls.revoke, ['gone0'])
+})
+
+test('a sweep cut off mid-run holds the slot only for the lease, and a finished one for the interval', async () => {
+  const { auth, db } = cappedSetup(0)
+  const now = 1_800_000_000_000
+  assert.equal(await lib.claimSweepSlot(db, now), true, 'the first call takes the lease')
+  assert.equal(await lib.claimSweepSlot(db, now + 1000), false, 'a second call during the lease waits')
+  assert.equal(await lib.claimSweepSlot(db, now + lib.SWEEP_LEASE_MS + 1), true, 'an abandoned lease runs out')
+  const done = await lib.sweepIfDue(fakeDb(), auth, { keepUid: 'boss', nowMs: now })
+  assert.ok(done)
+  const db2 = fakeDb()
+  await lib.sweepIfDue(db2, auth, { keepUid: 'boss', nowMs: now })
+  assert.equal(await lib.claimSweepSlot(db2, now + lib.SWEEP_LEASE_MS + 1), false, 'a completed sweep holds the full interval')
+  assert.equal(await lib.claimSweepSlot(db2, now + lib.SWEEP_INTERVAL_MS), true)
+})
