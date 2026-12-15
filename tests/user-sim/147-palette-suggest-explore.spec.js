@@ -782,7 +782,16 @@ test.describe('keyboard', () => {
     const panel = suggestPanel(page)
     await expect(panel).toBeVisible()
     const rows = rowsOf(panel)
-    await expect(rows.first(), 'focus moves to the first row on open').toBeFocused()
+    // One panel with tabs: opening lands on the selected tab (Suggested). Tab then
+    // passes the panel's own buttons (Close, the score's info) and reaches the
+    // list's single stop, still inside the panel.
+    await expect(panel.getByRole('tab', { name: 'Suggested' }), 'focus lands on the Suggested tab on open').toBeFocused()
+    let presses = 0
+    while (presses < 4 && !(await rows.first().evaluate((el) => el === document.activeElement))) {
+      await page.keyboard.press('Tab'); presses++
+      expect(await panel.evaluate((el) => el.contains(document.activeElement)), 'Tab stays inside the panel on the way to the rows').toBe(true)
+    }
+    await expect(rows.first(), 'Tab reaches the first row within four presses').toBeFocused()
     // One Tab stop for the whole list.
     expect(await rows.evaluateAll((els) => els.filter((el) => el.tabIndex === 0).length)).toBe(1)
 

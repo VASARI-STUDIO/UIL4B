@@ -76,6 +76,7 @@ for (const w of WIDTHS) {
       watch(page)
       await signIn(page, { plan: 'pro' })
       await go(page, '/create/icons/groups')
+      await expect(page.locator('.igp-cards > li').first()).toBeVisible()
       await expect(page.locator('.igp-cards > li.igp-feature'), 'no card is the wide lead tile').toHaveCount(0)
       const r = await page.evaluate(() => {
         const grid = document.querySelector('.igp-cards')

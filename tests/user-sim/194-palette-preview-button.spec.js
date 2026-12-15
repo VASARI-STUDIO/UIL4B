@@ -111,8 +111,10 @@ test.describe('Preview is a main toolbar button', () => {
     await bar.getByRole('button', { name: 'Extra tools' }).click()
     const panel = page.getByRole('dialog', { name: 'Extra tools' })
     await expect(panel).toBeVisible()
-    // Explore has left the row too, and Preview is named like its row.
-    await expect(panel.getByRole('button', { name: 'Explore palettes and brands', exact: true })).toBeVisible()
+    // Explore keeps its place on the phone row (it opens on Suggested), so it is not
+    // repeated in Extra tools; Preview is named like its row.
+    await expect(bar.getByRole('button', { name: 'Explore palettes and brands', exact: true })).toBeVisible()
+    await expect(panel.getByRole('button', { name: 'Explore palettes and brands', exact: true })).toHaveCount(0)
     await panel.getByRole('button', { name: 'Preview', exact: true }).click()
     await expect(page.locator('[role=dialog][aria-label="Palette preview"]')).toBeVisible()
   })
