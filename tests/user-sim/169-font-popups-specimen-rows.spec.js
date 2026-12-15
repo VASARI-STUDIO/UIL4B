@@ -36,6 +36,7 @@ async function openCompare(page, width, theme = 'light') {
   await page.locator('.fg-compare-tray .fg-dock-ink').click()
   const dialog = page.getByRole('dialog', { name: /Comparing 2 typefaces/ })
   await expect(dialog).toBeVisible()
+  await settled(page)
   return dialog
 }
 
@@ -135,15 +136,24 @@ test.describe('Compare dialog: Remove', () => {
     await page.evaluate(() => document.documentElement.setAttribute('data-reduced-motion', 'true'))
     for (const i of [0, 1, 2]) await page.locator('.fg-card-compare').nth(i).click()
     await page.locator('.fg-compare-tray .fg-dock-ink').click()
-    const dialog = page.getByRole('dialog', { name: /Comparing 3 typefaces/ })
+    // The dialog's name follows the count ("Comparing 3", then "Comparing 2").
+    const dialog = page.getByRole('dialog', { name: /Comparing \d typefaces/ })
+    await expect(dialog).toHaveAccessibleName(/Comparing 3 typefaces/)
     await expect(dialog.locator('.fg-row')).toHaveCount(3)
     await dialog.getByRole('button', { name: 'Remove Inter from the comparison' }).click()
     // Reduced motion: gone on the click itself, with no fade in between.
     expect(await dialog.locator('.fg-row').count()).toBe(2)
     await expect(dialog.getByRole('button', { name: 'Remove Inter from the comparison' })).toHaveCount(0)
     await expect(dialog.getByRole('button', { name: 'Remove Lora from the comparison' })).toBeVisible()
+    await expect(dialog).toHaveAccessibleName(/Comparing 2 typefaces/)
   })
 })
+
+// The dialogs slide in; measure only once every running animation has finished,
+// or two boxes read a few frames apart disagree.
+async function settled(page) {
+  await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => {}))))
+}
 
 async function openDetail(page, width, family) {
   await page.setViewportSize({ width, height: 900 })
@@ -155,6 +165,7 @@ async function openDetail(page, width, family) {
   await page.locator('.fg-card-open').first().click()
   const dialog = page.getByRole('dialog', { name: family })
   await expect(dialog).toBeVisible()
+  await settled(page)
   return dialog
 }
 
