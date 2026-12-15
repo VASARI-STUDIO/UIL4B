@@ -27,6 +27,7 @@
 // fail. Each was applied once, seen to fail, and restored.
 import { test, expect } from './base.js'
 import { go, watch, signIn } from './helpers.js'
+import { openSemanticAbout } from './tool-views.js'
 import { INFO_PURPLE } from '../../src/data/semanticPresets.js'
 
 const IOS_UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1'
@@ -80,7 +81,10 @@ test.describe('Semantic Colour, rebuilt', () => {
     const root = page.locator('.stc')
 
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Semantic Colour')
-    await expect(root.locator('.stc-lead')).toHaveText(LEAD)
+    // The intro line is no longer under the heading: it is in About this page, under More.
+    await expect(root.locator('.stc-lead')).toHaveCount(0)
+    await expect(await openSemanticAbout(page)).toContainText(LEAD)
+    await page.keyboard.press('Escape')
 
     // Start from: the seven sets in a menu, each with its four role colours.
     await expect(page.locator('.stc-start .stc-pill-v'), 'Balanced is the one that is on').toHaveText('Balanced')
@@ -108,9 +112,9 @@ test.describe('Semantic Colour, rebuilt', () => {
       await expect(block.locator('[data-chip]'), `${role.name} measured chips`).toHaveCount(3)
     }
 
-    // Page order: lead, Start from, Base step, stage, rail, pairs table.
+    // Page order: Start from, Base step, stage, rail. The pairs table is the stage's Contrast pairs view.
     const inOrder = await page.evaluate(() => {
-      const anchors = ['h1', '.stc-lead', '.stc-start', '.stc-base', '.stc-stage', '.stc-rail', '.stc-pairs'].map((s) => document.querySelector(s))
+      const anchors = ['h1', '.stc-start', '.stc-base', '.stc-stage', '.stc-rail'].map((s) => document.querySelector(s))
       if (anchors.some((a) => !a)) return { missing: anchors.map((a) => !!a) }
       const bad = []
       for (let i = 1; i < anchors.length; i++) {
@@ -368,7 +372,7 @@ test.describe('Semantic Colour, rebuilt', () => {
     const expected = [
       'Start from:Balanced', '400', '500', '600',
       // The stage comes before the rail in the page, so its bar is walked first.
-      'Orders', 'Checkout', 'Status page', 'States', 'Light', 'Dark', 'See as, Pro', 'Both themes, Pro',
+      'Orders', 'Checkout', 'Status page', 'States', 'Contrast pairs', 'Light', 'Dark', 'See as, Pro', 'Both themes, Pro',
       'Base step 500. Change it',
       'Pick Success colour', 'Success hex', 'More options for Success', 'Green', 'Teal', 'Emerald',
     ]

@@ -107,6 +107,26 @@ test.describe('the /login page is a page, not a dialog', () => {
     await page.getByRole('link', { name: 'Back to plans' }).click()
     await expect.poll(() => new URL(page.url()).pathname).toBe('/plans')
   })
+
+  // A visitor turned away from a page that needs an account is told what logging in
+  // opens, and the way back is the homepage, not the plans.
+  // MUTATION: in LoginPage.jsx set `purpose` to null (the headings stay generic), or
+  // `backToPlans` to true (the payment return offers the plans).
+  for (const [label, path, heading] of [
+    ['a project link', '/projects/p1', 'Log in to open this project'],
+    ['a project export link', '/projects/p1/export', 'Log in to open this project'],
+    ['the payment return', GATED, 'Log in to see your plan'],
+  ]) {
+    test(`sent from ${label}, the heading says what logging in opens and Back goes home`, async ({ page }) => {
+      watch(page, 'visitor sent to log in from a page that needs an account')
+      await go(page, path)
+      await expect.poll(() => new URL(page.url()).pathname).toBe('/login')
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText(heading)
+      await expect(page.getByRole('link', { name: 'Back to plans' })).toHaveCount(0)
+      await page.getByRole('link', { name: 'Back to the homepage' }).click()
+      await expect.poll(() => new URL(page.url()).pathname).toBe('/')
+    })
+  }
 })
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -283,7 +303,7 @@ test.describe('the /login page hands the visitor on', () => {
     await signIn(page, { plan: 'free', lateSignIn: true })
     await go(page, GATED)
     await expect.poll(() => new URL(page.url()).pathname).toBe('/login')
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Log in to UI L4B')
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Log in to see your plan')
 
     await page.evaluate(() => window.__UIL4B_TEST_AUTH__.signInNow())
     await expect.poll(() => new URL(page.url()).pathname, { timeout: 15000 }).toBe('/checkout/return')
@@ -291,7 +311,7 @@ test.describe('the /login page hands the visitor on', () => {
     // until its chunk arrives the log-in form is still on screen. A one-shot
     // count() read it in that gap (13 of 15 runs at 8x CPU throttling), so wait
     // for the form to be gone.
-    await expect(page.getByRole('heading', { level: 1, name: 'Log in to UI L4B' }), 'the log-in form is still showing').toHaveCount(0)
+    await expect(page.getByRole('heading', { level: 1, name: 'Log in to see your plan' }), 'the log-in form is still showing').toHaveCount(0)
   })
 
   // MUTATION: in LoginPage.jsx delete `useEffect(() => { stashResumeTarget(from) }, [from])`.
@@ -299,7 +319,7 @@ test.describe('the /login page hands the visitor on', () => {
     watch(page, 'visitor sent to log in from a protected page')
     await go(page, GATED)
     await expect.poll(() => new URL(page.url()).pathname).toBe('/login')
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Log in to UI L4B')
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Log in to see your plan')
     expect(await page.evaluate((k) => sessionStorage.getItem(k), RESUME_KEY)).toBe(GATED)
 
     // A bare visit is not a destination, and clears an earlier one. (Arrive from

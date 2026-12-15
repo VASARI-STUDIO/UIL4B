@@ -57,6 +57,7 @@
 .seo-page .seo-tone--warn { --seo-tone: var(--warn); --seo-tone-ink: var(--warn-strong); }
 
 .seo-page .seo-tone--err { --seo-tone: var(--err); --seo-tone-ink: var(--err-strong); }
+.seo-page .seo-tone--idle { --seo-tone: var(--tl-line); --seo-tone-ink: var(--tl-faint); }
 
 /* ── Tabs ─────────────────────────────────────────────────────────────────── */
 
@@ -166,6 +167,8 @@
   border-radius: 16px;
 }
 
+.seo-page .seo-score.is-empty { grid-template-columns: minmax(0, 1fr); }
+
 .seo-page .seo-score-num { grid-row: 1 / span 2; font-size: 42px; font-weight: 600; line-height: 1; letter-spacing: -.03em; font-variant-numeric: tabular-nums; color: var(--seo-tone-ink); }
 
 .seo-page .seo-score-band { font-size: 14px; font-weight: 600; color: var(--seo-tone-ink); }
@@ -248,9 +251,10 @@
 
 /* Unchanged: a stand-in for the page's own share image. Its ink is measured
    pixel by pixel in tests/user-sim/48-text-over-gradients.spec.js. */
-.seo-page .seo-social-img { display: flex; align-items: center; justify-content: center; height: 150px; background: linear-gradient(135deg, #0B5ED7, color-mix(in srgb, #0B5ED7 40%, #8B5CF6)); }
+/* The image slot is empty until a real og:image exists: a dashed placeholder, not a coloured block that reads as an image that failed to load. */
+.seo-page .seo-social-img { display: flex; align-items: center; justify-content: center; height: 150px; background: var(--tl-card2); border-bottom: 1px dashed var(--tl-line); }
 
-.seo-page .seo-social-img span { font-family: var(--font); font-size: 12px; font-variant-numeric: tabular-nums; letter-spacing: 0; color: #FFFFFF; }
+.seo-page .seo-social-img span { font-family: var(--font); font-size: 12px; font-variant-numeric: tabular-nums; letter-spacing: 0; color: var(--tl-faint); }
 
 .seo-page .seo-social-body { padding: 12px 14px; background: var(--tl-card2); }
 

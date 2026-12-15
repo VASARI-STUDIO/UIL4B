@@ -25,7 +25,7 @@ async function paste(page, markup) {
   await page.setViewportSize({ width: 1440, height: 900 })
   await signIn(page, { plan: 'pro' })
   await go(page, '/create/icons')
-  await page.locator('.ig-toolbar button.ig-mine').click()
+  await page.locator('.ibub button.ig-mine').click()
   await page.locator('.ig-addbtn').first().click()
   await page.getByRole('textbox', { name: 'SVG markup' }).fill(markup)
   await page.getByRole('button', { name: 'Add to stage' }).click()

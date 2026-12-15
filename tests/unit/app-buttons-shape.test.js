@@ -91,7 +91,9 @@ const KEEP = {
     // block under them, like v3m-cancel
     'lbry-act-row', 'lbry-act-cancel',
     // the gallery preview popup's colour and stop rows: one full-width copy row (swatch, hex, detail) at 8px
-    'gpd-row'],
+    'gpd-row',
+    // the icon library's Pack popover rows: one full-width option, switch or nav row at the shared menu row corner (8px), like pop-item
+    'ibub-row'],
   // selectable cards and tiles
   card: ['cc-pair', 'fc-card', 'fc-frame', 'fbd-tile', 'lang-tile', 'onb-option', 'aipg-preset', 'arc-ratio-card', 'exp-fmt',
     'fg-card-open', 'arc-stat', 'stc-bundle',

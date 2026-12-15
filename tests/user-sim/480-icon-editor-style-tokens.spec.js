@@ -61,10 +61,11 @@ test('cards and the stage card use the radius tokens', async ({ browser }) => {
   const r = await page.evaluate(() => {
     const probe = (v) => { const d = document.createElement('div'); d.style.borderRadius = `var(${v})`; document.body.appendChild(d); const x = getComputedStyle(d).borderTopLeftRadius; d.remove(); return x }
     const of = (sel) => getComputedStyle(document.querySelector(sel)).borderTopLeftRadius
-    return { tile: of('.ied-tile'), tileTok: probe('--radius'), plate: of('.ied-card'), plateTok: probe('--radius'), field: of('.ied-in'), fieldTok: probe('--ov-r-row') }
+    return { tile: of('.ied-tile'), tileTok: probe('--radius-control'), plate: of('.ied-card'), plateTok: probe('--radius'), field: of('.ied-in'), fieldTok: probe('--ov-r-row') }
   })
   expect(r.tile).toBe(r.tileTok)
-  expect(r.plate).toBe(r.plateTok)
+  // On the wide dialog the stage card is the dialog's own left half, so it is square; only the phone sheet rounds it to the token.
+  expect(r.plate).toBe('0px')
   expect(r.field).toBe(r.fieldTok)
   await ctx.close()
 })

@@ -107,7 +107,7 @@ for (const suffix of ['', '/export']) {
     await go(page, `/projects/p1${suffix}`)
 
     await expect.poll(() => new URL(page.url()).pathname).toBe('/login')
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Log in to UI L4B')
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Log in to open this project')
     await expect(gonePage(page), 'a signed-out visitor was told the project is not in their account').toHaveCount(0)
 
     await page.evaluate(() => window.__UIL4B_TEST_AUTH__.signInNow())

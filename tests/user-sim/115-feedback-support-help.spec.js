@@ -137,7 +137,14 @@ test.describe('the other ways into the feedback form', () => {
     await expect(helpRadio(page)).toHaveAttribute('aria-checked', 'true')
     await expect(page.getByRole('heading', { level: 1, name: 'Get help' })).toHaveCount(0)
     await expect(page.getByLabel('Subject')).toHaveValue('')
-    await expect(page.getByLabel('Email')).not.toHaveAttribute('required', '')
+    // A help request needs somewhere to send the answer, so the email is
+    // required, and a send without one is stopped with the plain wording.
+    await expect(page.getByLabel('Email')).toHaveAttribute('required', '')
+    await expect(page.locator('#fb-email-hint')).toHaveText('Required. We need your email to reply.')
+    await page.locator('#fb-message').fill('How do I move a project to another account?')
+    await page.getByRole('button', { name: 'Send' }).click()
+    await expect(page.locator('#fb-email-error')).toHaveText('Add your email so we can reply to your request.')
+    await expect(page.getByLabel('Email')).toBeFocused()
   })
 
   test('a bare /support arrival preselects Help request with the ordinary heading', async ({ page }) => {

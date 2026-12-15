@@ -174,10 +174,10 @@ test.describe('Pro marks', () => {
   test('a grouped dropdown draws a hairline above each group after the first (1440)', async ({ browser }) => {
     const { ctx, page } = await at(browser, 1440, { path: '/create/icons' })
     await expect(page.locator('.ig .ic').first()).toBeVisible()
-    const trigger = page.getByRole('button', { name: 'Icon pack' })
+    const trigger = page.getByRole('button', { name: 'Pack', exact: true })
     await expect(trigger).toBeVisible()
     await trigger.click()
-    const list = page.locator('.menu-select-list[role="listbox"]')
+    const list = page.locator('.ibub-pop [role="listbox"]')
     await expect(list).toBeVisible()
     const groups = await list.locator('[role="group"]').evaluateAll((els) => els.map((el) => ({
       first: el === el.parentElement.firstElementChild,
@@ -448,8 +448,9 @@ test.describe('Dropdown rows share the shared menu row', () => {
       const { ctx, page } = await at(browser, 1440, { path: '/create/icons', theme })
       const ref = await sharedRow(ctx, theme)
       await expect(page.locator('.ig .ic').first()).toBeVisible()
-      await page.getByRole('button', { name: 'Icon pack' }).click()
-      const list = page.locator('.menu-select-list[role="listbox"]')
+      await page.getByRole('button', { name: 'Pack', exact: true }).click()
+      // The popover is the surface (the listbox inside it is a bare column), so the surface is measured on the popover.
+      const list = page.locator('.ibub-pop')
       await expect(list).toBeVisible()
       expectSharedRows(await rowsOf(list.locator('[role="option"]')), await surfaceOf(list), ref, 'Icon pack')
       await ctx.close()
