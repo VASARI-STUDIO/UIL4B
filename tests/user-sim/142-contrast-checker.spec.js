@@ -23,6 +23,7 @@
 // rebuilt, and the named test watched go red; the source was then restored.
 import { test, expect } from './base.js'
 import { go, watch } from './helpers.js'
+import { openContrastPairs } from './tool-views.js'
 
 const IOS_UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1'
 
@@ -115,6 +116,7 @@ test.describe('Contrast Checker · the displayed number agrees with the verdict'
       try { localStorage.setItem('vs-current-design', JSON.stringify({ palette: { base: colors[0], harmony: 'auto', colors } })) } catch { /* private mode */ }
     }, PALETTE)
     await go(page, '/create/contrast')
+    await openContrastPairs(page)
     const cards = await page.locator('.cc-pair').evaluateAll((els) => els.map((e) => ({
       ratio: e.querySelector('.cc-pair-ratio').textContent,
       mark: e.querySelector('.cc-pair-mark').textContent,

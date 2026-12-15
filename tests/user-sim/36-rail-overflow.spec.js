@@ -31,6 +31,7 @@
 //       was never extended to the 769–960 band.
 import { test, expect } from './base.js'
 import { go, expectRendered, watch } from './helpers.js'
+import { openPresets } from './tool-views.js'
 
 const PHONE = { width: 390, height: 844 }
 const TABLET = { width: 834, height: 1112 }
@@ -118,6 +119,7 @@ test.describe('the whole preset library is on screen on a desktop (A6)', () => {
     watch(page, 'a designer picking a gradient on a laptop')
     await go(page, '/create/gradient')
     await expectRendered(page)
+    await openPresets(page)
     await expect(page.locator('.grd-preset-grid')).toBeVisible()
 
     const report = await page.evaluate(() => {

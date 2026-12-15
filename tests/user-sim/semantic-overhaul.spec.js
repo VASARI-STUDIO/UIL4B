@@ -1,7 +1,7 @@
 // /create/semantic-color after the overhaul (S1 to S4): the acceptance list, each
 // number measured in the browser rather than read from the stylesheet.
 //
-//   1  the rail is 328 wide and the stage 1048 at 1440
+//   1  the rail is 400 wide (from 1360px) and the stage 976 at 1440
 //   2  no sideways scroll at 320, 390, 768 and 1440
 //   3  the stage frame is one height on all four scenes (560 from 768, 620 below),
 //      and switching scenes moves nothing
@@ -16,6 +16,7 @@
 // reverted. They are listed beside each test.
 import { test, expect } from './base.js'
 import { go, signIn } from './helpers.js'
+import { openSemanticPairs } from './tool-views.js'
 
 const SCENES = ['Orders', 'Checkout', 'Status page', 'States']
 const FRAME = '.stc-frame:not(.is-thumb)'
@@ -56,13 +57,13 @@ const overflowOf = (page) => page.evaluate(() => ({ doc: document.documentElemen
 
 test.describe('Semantic Colour overhaul', () => {
   // MUTATION: in semantic-color.css change the `.stc-main` desktop columns from
-  // `minmax(0, 1fr) 328px` to `minmax(0, 1fr) 300px`: the rail reads 300 and goes red.
-  test('1 · at 1440 the rail is 328 wide and the stage 1048', async ({ browser }) => {
+  // `minmax(0, 1fr) 400px` to `minmax(0, 1fr) 300px`: the rail reads 300 and goes red.
+  test('1 · at 1440 the rail is 400 wide and the stage 976', async ({ browser }) => {
     const { ctx, page } = await openPage(browser)
     const rail = await page.locator('.stc-rail').boundingBox()
     const stage = await page.locator('.stc-stage').boundingBox()
-    expect(Math.round(rail.width), 'rail width').toBe(328)
-    expect(Math.round(stage.width), 'stage width').toBe(1048)
+    expect(Math.round(rail.width), 'rail width').toBe(400)
+    expect(Math.round(stage.width), 'stage width').toBe(976)
     expect(rail.x, 'the rail sits to the right of the stage').toBeGreaterThan(stage.x + stage.width - 1)
     await ctx.close()
   })
@@ -117,7 +118,8 @@ test.describe('Semantic Colour overhaul', () => {
       const want = width >= 768 ? 560 : 620
       const below = () => page.evaluate(() => {
         const top = (sel) => Math.round(document.querySelector(sel).getBoundingClientRect().top + window.scrollY)
-        return { pairs: top('.stc-pairs'), rail: top('.stc-rail'), table: top('.stc-pt') }
+        const bottom = (sel) => Math.round(document.querySelector(sel).getBoundingClientRect().bottom + window.scrollY)
+        return { stageBottom: bottom('.stc-stage'), rail: top('.stc-rail'), railBottom: bottom('.stc-rail') }
       })
       const rest = await below()
       // Shift is counted from the settled page: what a switch causes, not what the load did.
@@ -144,13 +146,14 @@ test.describe('Semantic Colour overhaul', () => {
   // MUTATION: in PairsTable.jsx print `lp.ratio` where the Dark column reads
   // `by[m][ri].pairs[i]` (both columns read the light pair): a dark chip then differs
   // from its dark cell and this goes red. Or drop one entry from the `.map` over `rows`.
-  test('4 · the pairs table has 20 pair rows and each rail chip prints its table cell', async ({ browser }) => {
+  test('4 · the pairs view has 20 pair rows and each rail chip prints its table cell', async ({ browser }) => {
     const { ctx, page } = await openPage(browser)
+    await openSemanticPairs(page)
     await expect(page.locator('tr[data-pair]')).toHaveCount(20)
     await expect(page.locator('.stc-pt tr.stc-pt-group')).toHaveCount(4)
     for (const mode of ['light', 'dark']) {
       await page.locator('.stc-bar [aria-label="Preview mode"] .stc-seg-btn', { hasText: mode === 'light' ? 'Light' : 'Dark' }).click()
-      await expect(page.locator(FRAME)).toHaveAttribute('data-theme', mode)
+      await expect(page.locator('.stc-bar [aria-label="Preview mode"] .stc-seg-btn', { hasText: mode === 'light' ? 'Light' : 'Dark' })).toHaveAttribute('aria-pressed', 'true')
       const read = await page.evaluate((m) => {
         const cell = (role, id) => document.querySelector(`tr[data-pair="${role}-${id}"] .stc-pt-ratio[data-mode="${m}"] .stc-pt-num`).textContent
         const chip = (role, id) => document.querySelector(`.stc-rb[data-role="${role}"] [data-chip="${id}"] .stc-chip-ratio`).textContent
@@ -365,6 +368,7 @@ test.describe('Semantic Colour fix round 1', () => {
     await page.locator('.stc-mi', { hasText: 'Material' }).click()
     await page.locator('.stc-base .tl-pill', { hasText: '500' }).click()
     await page.locator('.stc-bar [aria-label="Preview mode"] .stc-seg-btn', { hasText: 'Light' }).click()
+    await openSemanticPairs(page)
     await expect(page.locator('.stc-rb[data-role="warning"] .stc-status')).toContainText('to fix')
     await expect(page.locator('.stc-pt tbody[data-role="warning"] .stc-status')).toContainText('to fix')
     await expect(page.locator('.stc-rb[data-role="warning"] .stc-status')).not.toContainText('All pass')
@@ -483,6 +487,7 @@ test.describe('Semantic Colour fix round 1', () => {
   // MUTATION: remove aria-hidden from `.stc-pt-num` in PairsTable.jsx.
   test('8 · each ratio in the table is spoken once', async ({ browser }) => {
     const { ctx, page } = await openPage(browser)
+    await openSemanticPairs(page)
     const read = await page.evaluate(() => ({
       cells: document.querySelectorAll('.stc-pt td.stc-pt-ratio').length,
       hidden: document.querySelectorAll('.stc-pt td.stc-pt-ratio .stc-pt-num[aria-hidden="true"]').length,

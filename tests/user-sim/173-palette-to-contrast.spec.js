@@ -39,6 +39,7 @@
 //   linkText adds &from=palette                                    -> "P6 Copy link"
 import { test, expect } from './base.js'
 import { go, watch } from './helpers.js'
+import { openContrastPairs } from './tool-views.js'
 import { openPaletteTools } from './palette-helpers.js'
 
 const PALETTE = ['#1E3A8A', '#F59E0B', '#0F766E', '#F7F7F4', '#0B1220']
@@ -255,6 +256,7 @@ test.describe('The Your palette strip', () => {
     watch(page, 'a designer whose palette uses the analogous system')
     await seed(page, { harmony: 'analogous' })
     await go(page, '/create/contrast')
+    await openContrastPairs(page)
     await expect(swatches(page)).toHaveCount(STRIP_NAMES.length)
     await expect(page.locator('.cc-swatch-name')).toHaveText(STRIP_NAMES)
     const hexes = await swatches(page).evaluateAll((els) => els.map((e) => (e.getAttribute('aria-label').match(/#[0-9A-F]{6}/i) || [''])[0].toUpperCase()))
@@ -269,6 +271,7 @@ test.describe('The Your palette strip', () => {
     watch(page, 'a designer picking colours from their palette')
     await seed(page, { harmony: 'analogous' })
     await go(page, '/create/contrast?fg=6B7280&bg=FFFFFF')
+    await openContrastPairs(page)
     // Text is targeted first.
     await expect(targetPill(page, 'Text')).toHaveAttribute('aria-pressed', 'true')
     await swatches(page).filter({ hasText: 'Analogous +30°' }).click()
@@ -309,6 +312,7 @@ test.describe('The Your palette strip', () => {
   test('P2 a direct visit with no palette names its sides "text" and "background"', async ({ page }) => {
     watch(page, 'someone opening the checker from the tools list')
     await go(page, '/create/contrast?fg=AAAAAA&bg=FFFFFF')
+    await openContrastPairs(page)
     await expect(page.locator('.cc-fixes-live .cc-fix-line').first()).toContainText('Darken text to #')
     await expect(page.locator('.cc-pairs .cc-lede')).toContainText('From the colours your base generates. Build a palette to check your own.')
   })
@@ -324,6 +328,7 @@ test.describe('The Your palette strip', () => {
       watch(page, `a window ${vp.width}px wide`)
       await seed(page, { harmony: 'analogous' })
       await go(page, '/create/contrast?fg=F59E0B&bg=F7F7F4&from=palette&fgRole=secondary&bgRole=subtle')
+      await openContrastPairs(page)
       await expect(swatches(page)).toHaveCount(STRIP_NAMES.length)
       await page.evaluate(() => document.fonts.ready)
       const heights = []
@@ -690,6 +695,7 @@ test.describe('R2 hand-off fix round', () => {
   test('R2 a direct visit\'s heading does not claim a palette', async ({ page }) => {
     watch(page, 'someone opening the checker from the tools list')
     await go(page, '/create/contrast?fg=AAAAAA&bg=FFFFFF')
+    await openContrastPairs(page)
     await expect(page.getByRole('heading', { name: 'Pairs to check', exact: true })).toBeVisible()
     await expect(page.getByRole('heading', { name: 'Pairs to check in your palette' })).toHaveCount(0)
     // The lede still says the colours are generated.
