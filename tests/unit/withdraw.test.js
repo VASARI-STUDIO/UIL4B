@@ -411,10 +411,10 @@ test('a yearly subscription whose trial has ended and been charged refunds that 
   assert.equal(stripe.refundedByUs(), 29900)
 })
 
-test('14 days and one second in is refused with a 409 and nothing moves', async () => {
+test('one second after the stated last day ends (UTC) is refused with a 409 and nothing moves', async () => {
   const stripe = fakeStripe()
   const db = fakeDb(userDoc())
-  const out = await run(stripe, db, userDoc(), START * 1000 + 14 * DAY + 1000)
+  const out = await run(stripe, db, userDoc(), withdrawalWindowClosesAtMs(START * 1000) + 1000)
   assert.equal(out.status, 409)
   assert.equal(out.body.code, 'withdraw_window_closed')
   assertNoMoneyMoved(stripe, db)
