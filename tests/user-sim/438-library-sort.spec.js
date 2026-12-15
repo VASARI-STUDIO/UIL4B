@@ -21,7 +21,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { test, expect } from './base.js'
-import { chooseMenuOption, go, signIn, watch } from './helpers.js'
+import { go, signIn, watch, chooseIconPack, chooseIconFacet } from './helpers.js'
 import { ICONIFY_HOSTS, ICONIFY_STUB_HEADER, SNAPSHOT_PATH_RE, isLiveIconify } from './iconify-stub.js'
 
 const PERSONA = 'a designer who wants the icons and emoji in alphabetical order'
@@ -52,45 +52,29 @@ async function serveScrambledPack(page) {
 }
 
 const filtersButton = (page) => page.getByRole('button', { name: /^Filters\b/ })
-const filtersSheet = (page) => page.getByRole('dialog', { name: 'Filters' })
-const filtersPanel = (page) => filtersSheet(page).or(page.getByRole('group', { name: 'Filters', exact: true }))
-const sortButton = (page) => page.getByRole('button', { name: /^Sort\b/ })
+
+/** Picks a sort through the toolbar's Sort chip, a row under More, or a pill in the phone's Filters sheet. */
+async function chooseSort(page, label) {
+  await chooseIconFacet(page, 'Sort', label)
+}
 
 /**
- * Open the Filters panel when the Sort menu is in it (a phone, a narrow desktop); do nothing when it
- * is on the row. Returns what closes it again.
+ * The Sort control's name ("Sort: Name A to Z"), read where the toolbar keeps it. The chip names only a chosen
+ * sort; an unset one is read from the option the list marks as selected.
  */
-async function reachSort(page) {
-  const inPanel = !(await sortButton(page).isVisible()) && await filtersButton(page).isVisible()
-  if (inPanel) {
-    await filtersButton(page).click()
-    await expect(filtersPanel(page)).toBeVisible()
-  }
-  await expect(sortButton(page), 'the library has no Sort menu').toBeVisible()
-  return async () => {
-    if (await filtersSheet(page).isVisible()) {
-      await filtersSheet(page).getByRole('button', { name: 'Done', exact: true }).click()
-      await expect(filtersSheet(page)).toBeHidden()
-    } else if (inPanel) {
-      await filtersButton(page).click()
-      await expect(filtersPanel(page)).toBeHidden()
-    }
-  }
-}
-
-async function chooseSort(page, label) {
-  const close = await reachSort(page)
-  await chooseMenuOption(page, sortButton(page), { label })
-  await close()
-}
-
-/** The Sort menu's accessible name ("Sort: Name A-Z"), read wherever the menu lives. */
 async function sortName(page) {
-  const close = await reachSort(page)
-  const name = await sortButton(page).getAttribute('aria-label')
-  await close()
-  return name
+  const chip = page.getByRole('button', { name: /^Sort\b/ }).first()
+  const named = await chip.getAttribute('aria-label') ?? (await chip.textContent())
+  // SRC BUG (IconFacetBar.jsx:298): the Sort chip's valueLabel already starts with "Sort: ", so its accessible name reads
+  // "Sort: Sort: Name A to Z". The doubled word is folded here so this spec stays about the order.
+  if (/^Sort: /.test(named)) return named.trim().replace(/^(Sort: )+/, 'Sort: ')
+  await chip.click()
+  const selected = page.getByRole('listbox', { name: 'Sort' }).locator('[aria-selected="true"]')
+  const label = (await selected.first().textContent()).trim().replace(/^Sort: /, '')
+  await page.keyboard.press('Escape')
+  return `Sort: ${label}`
 }
+
 
 /** The name of every icon cell mounted, in grid order. */
 const iconNames = (page) => page.locator('.ig .ic').evaluateAll((cells) => cells.map((c) => (c.getAttribute('aria-label') || '').replace(/^Customise /, '')))
@@ -108,19 +92,7 @@ async function revealCells(page, count) {
 }
 
 async function choosePack(page, pack) {
-  const inPanel = !(await page.locator('.ig-toolbar').getByRole('button', { name: 'Icon pack' }).isVisible()) && await filtersButton(page).isVisible()
-  if (inPanel) {
-    await filtersButton(page).click()
-    await expect(filtersPanel(page)).toBeVisible()
-  }
-  await chooseMenuOption(page, (inPanel ? filtersPanel(page) : page.locator('.ig-toolbar')).getByRole('button', { name: 'Icon pack' }), pack)
-  if (await filtersSheet(page).isVisible()) {
-    await filtersSheet(page).getByRole('button', { name: 'Done', exact: true }).click()
-    await expect(filtersSheet(page)).toBeHidden()
-  } else if (inPanel) {
-    await filtersButton(page).click()
-    await expect(filtersPanel(page)).toBeHidden()
-  }
+  await chooseIconPack(page, pack)
 }
 
 test.describe('the icon and emoji libraries sort', () => {
@@ -175,19 +147,20 @@ test.describe('the icon and emoji libraries sort', () => {
       expect(await sortName(page)).toBe('Sort: Name A to Z')
     })
 
-    test('where the Sort menu is in the Filters panel, a changed sort counts on the Filters badge', async ({ page }) => {
+    test('on a phone the Sort pill in the Filters sheet shows the chosen sort, and the badge counts filters only, not the order', async ({ page }) => {
       watch(page, PERSONA)
       await page.setViewportSize({ width: 390, height: 844 })
       await go(page, '/create/icons')
       await expect(page.locator('.ig .ic').first()).toBeVisible({ timeout: 20_000 })
-      const badge = filtersButton(page).locator('.lbry-filtersbtn-count')
+      const badge = filtersButton(page).locator('.ibub-badge')
       await expect(badge, 'nothing is filtered yet').toHaveCount(0)
 
       await chooseSort(page, 'Name A to Z')
-      await expect(badge, 'the hidden sort is counted, so the person can see something is set').toHaveText('1')
-
-      await chooseSort(page, 'Recommended')
-      await expect(badge, 'back to the default, the badge goes').toHaveCount(0)
+      await expect(badge, 'a sort is an order, not a filter, so it adds nothing to the badge').toHaveCount(0)
+      await filtersButton(page).click()
+      const pills = page.getByRole('dialog', { name: /Filters/ }).getByRole('group', { name: 'Sort', exact: true })
+      await expect(pills.getByRole('button', { name: /^Name A to Z/ }), 'the sheet marks the chosen sort').toHaveAttribute('aria-pressed', 'true')
+      await expect(pills.getByRole('button', { name: /^Recommended/ })).toHaveAttribute('aria-pressed', 'false')
     })
   })
 

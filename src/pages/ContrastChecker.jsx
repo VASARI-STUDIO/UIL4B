@@ -311,6 +311,10 @@ export default function ContrastChecker({ onCopy, toast }) {
   const [hovered, setHovered] = useState(null) // a size class under the pointer or focus
   const setView = (id) => { setViewRaw(id); setPinned(null); setHovered(null) }
   const stacked = useMediaQuery('(max-width: 559px)')
+  // From 901px the swatches and the pairs to check take the preview frame's place as a
+  // fifth view, so the tool fits one screen. Narrower, they stay under the frame.
+  const wide = useMediaQuery('(min-width: 901px)')
+  const pairsOpen = wide && view === 'pairs'
   // One ratio block, rendered in one place: under the fields up to 900px, and
   // at the top of the result card beyond it, so there is one live region.
   const ratioInStrip = useMediaQuery('(max-width: 900px)')
@@ -576,6 +580,93 @@ export default function ContrastChecker({ onCopy, toast }) {
     </div>
   )
 
+  const stripEl = (
+    <div className="cc-strip">
+      <div className="cc-strip-pick">
+        <p className="tl-sec-label">{hasPalette ? 'Your palette' : 'Generated colours'}</p>
+        <ToolPills
+          label="Swatches change the"
+          shape="block"
+          options={[{ value: 'text', label: 'Text' }, { value: 'background', label: 'Background' }]}
+          value={target}
+          onChange={setTarget}
+        />
+        <div className="cc-swatches rail-overflow" role="group" aria-label={`Palette colours for the ${target}`}>
+          {swatches.map((s) => {
+            const on = s.hex === current
+            return (
+              <button
+                key={s.hex}
+                type="button"
+                className={on ? 'cc-swatch is-on' : 'cc-swatch'}
+                ref={swatchRef(s.hex)}
+                aria-label={`${s.name}, ${s.hex}`}
+                aria-pressed={on}
+                onClick={() => (target === 'text' ? setFgHex(s.hex) : setBgHex(s.hex))}
+              >
+                <span className="cc-swatch-chip" aria-hidden="true" />
+                <span className="cc-swatch-name" aria-hidden="true">{s.name}</span>
+              </button>
+            )
+          })}
+        </div>
+      </div>
+
+      <section className="cc-pairs" aria-labelledby="cc-pairs-title">
+        {hasPalette && pairs.length > 0 && (
+          <p className="cc-pairs-summary">{passingPairs} of {pairs.length} {pairs.length === 1 ? 'pair passes' : 'pairs pass'} AA for body text</p>
+        )}
+        <h2 id="cc-pairs-title" className="tl-sec-label">{hasPalette ? 'Pairs to check in your palette' : 'Pairs to check'}</h2>
+        <p className="cc-lede">
+          {hasPalette ? 'Pick one to check it.' : 'From the colours your base generates. Build a palette to check your own.'}
+        </p>
+        {shownGroups.map((g) => (
+          <div key={g.job} className="cc-pair-group" role="group" aria-labelledby={`cc-group-${g.job}`}>
+            <p id={`cc-group-${g.job}`} className="cc-pair-group-title">
+              {g.title}
+              {g.note && <span className="cc-pair-group-note">{g.note}</span>}
+            </p>
+            <div className="cc-pair-grid">
+              {g.pairs.map((p) => {
+                const r = ratioStr(p.ratio)
+                const isCurrent = p.fg === fg && p.bg === bg
+                return (
+                  <button
+                    key={`${p.fg}-${p.bg}`}
+                    type="button"
+                    className="cc-pair"
+                    aria-pressed={isCurrent}
+                    onClick={() => { setFgHex(p.fg); setBgHex(p.bg); recordPair(p.fg, p.bg) }}
+                    aria-label={`Check ${p.label}, ${r} to 1, ${markOf(p.ratio)}`}
+                  >
+                    <span className="cc-pair-chip" ref={pairRef(p.fg, p.bg)} aria-hidden="true">Aa</span>
+                    <span className="cc-pair-body">
+                      <span className="cc-pair-label">{p.label}</span>
+                      <span className="cc-pair-meta">
+                        <span className="cc-pair-ratio">{r}:1</span>
+                        <span className={`cc-pair-mark cc-tone--${toneOf(p.ratio)}`}>{markOf(p.ratio)}</span>
+                      </span>
+                    </span>
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+        ))}
+        {stacked && pairs.length > PAIRS_COLLAPSED && (
+          <ToolButton
+            variant="quiet"
+            className="cc-pairs-more"
+            aria-expanded={showAllPairs}
+            onClick={() => setShowAllPairs((on) => !on)}
+          >
+            {showAllPairs ? 'Show fewer pairs' : `Show all ${pairs.length} pairs`}
+          </ToolButton>
+        )}
+      </section>
+    </div>
+  )
+
   return (
     <ToolLayout
       className="cc"
@@ -623,12 +714,15 @@ export default function ContrastChecker({ onCopy, toast }) {
               label="Preview the pair on"
               shape="block"
               className="cc-views"
-              options={PAIR_VIEWS.map((v) => ({
-                value: v.id,
-                ariaLabel: v.name,
-                label: v.more ? <span>{v.label}<span className="cc-views-more">{v.more}</span></span> : v.label,
-              }))}
-              value={view}
+              options={[
+                ...PAIR_VIEWS.map((v) => ({
+                  value: v.id,
+                  ariaLabel: v.name,
+                  label: v.more ? <span>{v.label}<span className="cc-views-more">{v.more}</span></span> : v.label,
+                })),
+                ...(wide ? [{ value: 'pairs', label: 'Colours and pairs' }] : []),
+              ]}
+              value={pairsOpen || view !== 'pairs' ? view : 'interface'}
               onChange={setView}
             />
           </div>
@@ -644,16 +738,16 @@ export default function ContrastChecker({ onCopy, toast }) {
               switch moves nothing around it. One boundary round every view, mounted
               from the start, so a switch to a view that is still loading keeps the
               current picture. */}
-          <div className="cc-frame" style={{ background: bg }}>
+          {pairsOpen ? <div className="cc-frame cc-frame--pairs">{stripEl}</div> : <div className="cc-frame" style={{ background: bg }}>
             <Suspense fallback={<div className="cc-pv-wait" aria-hidden="true" />}>
               <PairExample
-                viewId={shown} fg={fg} bg={bg}
+                viewId={shown === 'pairs' ? 'interface' : shown} fg={fg} bg={bg}
                 highlight={hovered || pinned || lead} pinned={pinned}
                 paletteRoles={paletteRoles} job={job}
                 onRetry={retryPair}
               />
             </Suspense>
-          </div>
+          </div>}
           {/* With a palette: what the frame shows, and the switch back to the two-colour
               picture. Under the frame at every width, so the picture sits as high as
               it does on a direct visit and the first screen keeps it. Both states are
@@ -667,90 +761,7 @@ export default function ContrastChecker({ onCopy, toast }) {
             result panel comes after it; on desktop it sits under the preview, beside
             the panel. Row 1 picks a colour for a side; row 2 lists the pairs worth
             checking, by the job each does. */}
-        <div className="cc-strip">
-          <div className="cc-strip-pick">
-            <p className="tl-sec-label">{hasPalette ? 'Your palette' : 'Generated colours'}</p>
-            <ToolPills
-              label="Swatches change the"
-              shape="block"
-              options={[{ value: 'text', label: 'Text' }, { value: 'background', label: 'Background' }]}
-              value={target}
-              onChange={setTarget}
-            />
-            <div className="cc-swatches rail-overflow" role="group" aria-label={`Palette colours for the ${target}`}>
-              {swatches.map((s) => {
-                const on = s.hex === current
-                return (
-                  <button
-                    key={s.hex}
-                    type="button"
-                    className={on ? 'cc-swatch is-on' : 'cc-swatch'}
-                    ref={swatchRef(s.hex)}
-                    aria-label={`${s.name}, ${s.hex}`}
-                    aria-pressed={on}
-                    onClick={() => (target === 'text' ? setFgHex(s.hex) : setBgHex(s.hex))}
-                  >
-                    <span className="cc-swatch-chip" aria-hidden="true" />
-                    <span className="cc-swatch-name" aria-hidden="true">{s.name}</span>
-                  </button>
-                )
-              })}
-            </div>
-          </div>
-
-          <section className="cc-pairs" aria-labelledby="cc-pairs-title">
-            {hasPalette && pairs.length > 0 && (
-              <p className="cc-pairs-summary">{passingPairs} of {pairs.length} {pairs.length === 1 ? 'pair passes' : 'pairs pass'} AA for body text</p>
-            )}
-            <h2 id="cc-pairs-title" className="tl-sec-label">{hasPalette ? 'Pairs to check in your palette' : 'Pairs to check'}</h2>
-            <p className="cc-lede">
-              {hasPalette ? 'Pick one to check it.' : 'From the colours your base generates. Build a palette to check your own.'}
-            </p>
-            {shownGroups.map((g) => (
-              <div key={g.job} className="cc-pair-group" role="group" aria-labelledby={`cc-group-${g.job}`}>
-                <p id={`cc-group-${g.job}`} className="cc-pair-group-title">
-                  {g.title}
-                  {g.note && <span className="cc-pair-group-note">{g.note}</span>}
-                </p>
-                <div className="cc-pair-grid">
-                  {g.pairs.map((p) => {
-                    const r = ratioStr(p.ratio)
-                    const isCurrent = p.fg === fg && p.bg === bg
-                    return (
-                      <button
-                        key={`${p.fg}-${p.bg}`}
-                        type="button"
-                        className="cc-pair"
-                        aria-pressed={isCurrent}
-                        onClick={() => { setFgHex(p.fg); setBgHex(p.bg); recordPair(p.fg, p.bg) }}
-                        aria-label={`Check ${p.label}, ${r} to 1, ${markOf(p.ratio)}`}
-                      >
-                        <span className="cc-pair-chip" ref={pairRef(p.fg, p.bg)} aria-hidden="true">Aa</span>
-                        <span className="cc-pair-body">
-                          <span className="cc-pair-label">{p.label}</span>
-                          <span className="cc-pair-meta">
-                            <span className="cc-pair-ratio">{r}:1</span>
-                            <span className={`cc-pair-mark cc-tone--${toneOf(p.ratio)}`}>{markOf(p.ratio)}</span>
-                          </span>
-                        </span>
-                      </button>
-                    )
-                  })}
-                </div>
-              </div>
-            ))}
-            {stacked && pairs.length > PAIRS_COLLAPSED && (
-              <ToolButton
-                variant="quiet"
-                className="cc-pairs-more"
-                aria-expanded={showAllPairs}
-                onClick={() => setShowAllPairs((on) => !on)}
-              >
-                {showAllPairs ? 'Show fewer pairs' : `Show all ${pairs.length} pairs`}
-              </ToolButton>
-            )}
-          </section>
-        </div>
+        {!wide && stripEl}
 
         <ToolPanel label="Contrast result" className="cc-panel">
           {!ratioInStrip && ratioBlock}

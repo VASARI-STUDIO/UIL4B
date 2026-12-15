@@ -91,6 +91,8 @@ export default function Feedback({ toast }) {
   const [type, setType] = useState(
     () => restored?.type ?? (params.get('from') === 'support' || reason ? 'help' : typeParam || 'feature'),
   )
+  // A help request asks a person to answer, so it needs somewhere to send it.
+  const replyNeeded = paymentFailed || type === 'help'
   const [message, setMessage] = useState(() => restored?.message ?? (brokenPage
     ? `The link to ${brokenPage}${brokenFrom ? ` on ${brokenFrom}` : ''} doesn't work.`
     : ''))
@@ -210,16 +212,18 @@ export default function Feedback({ toast }) {
     // would be reported as one. Same shape, same cap — see utils/contactEmail.js
     // and the unit test that holds the two together.
     if (!accountEmail && !isContactEmail(contact)) {
-      setContactError(paymentFailed
+      setContactError(replyNeeded
         ? 'That email address does not look right. Correct it so we can reply.'
         : 'That email address does not look right. Correct it, or clear the field to send without one.')
       contactRef.current?.focus()
       return
     }
-    // A payment problem can only be sorted out with an answer, so here the
-    // address is not optional for someone who is not signed in.
-    if (paymentFailed && !accountEmail && !contact.trim()) {
-      setContactError('Add your email so we can reply about your payment.')
+    // A payment problem or a help request can only be sorted out with an
+    // answer, so there the address is not optional for someone signed out.
+    if (replyNeeded && !accountEmail && !contact.trim()) {
+      setContactError(paymentFailed
+        ? 'Add your email so we can reply about your payment.'
+        : 'Add your email so we can reply to your request.')
       contactRef.current?.focus()
       return
     }
@@ -392,18 +396,18 @@ export default function Feedback({ toast }) {
                     className="fb-input"
                     value={contact}
                     onChange={e => { setContact(e.target.value); if (contactError) setContactError('') }}
-                    placeholder={paymentFailed ? 'you@example.com' : 'you@example.com (optional)'}
+                    placeholder={replyNeeded ? 'you@example.com' : 'you@example.com (optional)'}
                     autoComplete="email"
                     maxLength={CONTACT_EMAIL_MAX}
-                    required={paymentFailed}
-                    aria-required={paymentFailed}
+                    required={replyNeeded}
+                    aria-required={replyNeeded}
                     aria-invalid={!!contactError}
                     aria-describedby={contactError ? 'fb-email-error' : 'fb-email-hint'}
                   />
                   {contactError
                     ? <p className="fb-error" id="fb-email-error" role="alert"><AlertGlyph />{contactError}</p>
                     : <p className="fb-hint" id="fb-email-hint">
-                        {paymentFailed
+                        {replyNeeded
                           ? 'Required. We need your email to reply.'
                           : 'Optional, but without it we can’t reply to you.'}
                       </p>}

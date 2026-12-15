@@ -14,6 +14,7 @@ import { openGeometry } from './gradient-controls.js'
 // for a free account too; "a free account sees the ramp" goes red.
 import { test, expect } from './base.js'
 import { go, signIn, watch } from './helpers.js'
+import { openPresets } from './tool-views.js'
 import { GALLERY_GRADIENTS } from '../../api/_lib/library/gradientGallery.js'
 import { GALLERY_TIER_LIMITS } from '../../src/utils/lockedPreview.js'
 import { tintRampForHex } from '../../src/utils/tintRamp.js'
@@ -355,6 +356,7 @@ test.describe('the Explore the library panel', () => {
   test('it is a named region under the presets, its button opens the library and a signed-out visitor sees the three mood chips they can open', async ({ page }) => {
     watch(page, 'a designer looking for more gradients')
     await go(page, ROUTE)
+    await openPresets(page)
     const presets = page.getByRole('region', { name: 'Start from a preset' })
     const explore = page.getByRole('region', { name: 'Explore the library' })
     await expect(explore).toBeVisible()
@@ -408,6 +410,7 @@ test.describe('the Explore the library panel', () => {
     const unlit = shown.find((g) => !g.tags.includes('light'))
     expect(lit.length, 'an open row is tagged light, so the chip has something to land on').toBeGreaterThan(0)
     expect(unlit, 'an open row is not tagged light, so the filter has something to remove').toBeTruthy()
+    await openPresets(page)
     await page.getByRole('link', { name: 'Light gradients in the library' }).click()
     await expect(page).toHaveURL(/\/discover\/gradients\?mood=light$/)
     await expect(page.getByRole('button', { name: 'Mood Light' })).toBeVisible()
@@ -423,12 +426,14 @@ test.describe('the Explore the library panel', () => {
     watch(page, 'a signed-out designer trying every mood chip')
     const chipsOf = (p) => p.getByRole('list', { name: 'Browse the library by mood' }).getByRole('link')
     await go(page, ROUTE)
+    await openPresets(page)
     const names = await chipsOf(page).evaluateAll((els) => els.map((el) => el.getAttribute('aria-label')))
     // POSITIVE CONTROL: three chips to try, so the loop below is not vacuous.
     expect(names).toEqual(['Warm gradients in the library', 'Light gradients in the library', 'Vivid gradients in the library'])
     for (const label of names) {
       const mood = label.split(' ')[0]
       await go(page, ROUTE)
+      await openPresets(page)
       await page.getByRole('link', { name: label }).click()
       await expect(page).toHaveURL(new RegExp(`/discover/gradients\\?mood=${mood.toLowerCase()}$`))
       await expect(page.locator(OPEN_TILE).first(), `${mood} lists a gradient`).toBeVisible()
@@ -441,6 +446,7 @@ test.describe('the Explore the library panel', () => {
     for (const plan of ['pro', 'free']) {
       await signIn(page, { plan })
       await go(page, ROUTE)
+      await openPresets(page)
       const chips = page.getByRole('region', { name: 'Explore the library' }).getByRole('list', { name: 'Browse the library by mood' }).getByRole('link')
       // Auth and the plan resolve after the page paints, so the count settles.
       await expect(chips, plan).toHaveCount(6)
@@ -453,6 +459,7 @@ test.describe('the Explore the library panel', () => {
     for (const width of [390, 1440]) {
       await page.setViewportSize({ width, height: 900 })
       await go(page, ROUTE)
+      await openPresets(page)
       const cta = page.getByRole('link', { name: 'Browse all gradients' })
       await expect(cta).toBeVisible()
       const at = await cta.evaluate((el) => {
@@ -536,18 +543,14 @@ test.describe('the generator layout', () => {
   // MUTATION: delete the `@media (min-width: 901px)` block in gradient.css that
   // grows the preview; the code box floats above a blank block and the gap is
   // well over 48px.
-  test('at 1440 the code box sits within 48px of the presets, with no blank block between', async ({ page }) => {
-    watch(page, 'a designer scrolling from the code to the presets')
+  test('at 1440 nothing sits under the code box: the presets are in their dialog, not on the page', async ({ page }) => {
+    watch(page, 'a designer looking below the code')
     await page.setViewportSize({ width: 1440, height: 900 })
     await go(page, ROUTE)
     await expect(page.locator('.grd-code')).toBeVisible()
-    const gap = await page.evaluate(() => {
-      const code = document.querySelector('.grd-code').getBoundingClientRect()
-      const presets = document.querySelector('.grd-presets').getBoundingClientRect()
-      return presets.top - code.bottom
-    })
-    expect(gap, 'px between the code box and the presets').toBeGreaterThan(0)
-    expect(gap, 'px between the code box and the presets').toBeLessThan(48)
+    await expect(page.locator('.grd-presets'), 'closed, the presets are not in the page').toHaveCount(0)
+    const below = await page.evaluate(() => document.documentElement.scrollHeight - document.querySelector('.grd-code').getBoundingClientRect().bottom - scrollY)
+    expect(below, 'px of page left under the code box').toBeLessThan(48)
   })
 })
 
@@ -750,9 +753,11 @@ test.describe('the presets', () => {
   test('there are exactly 12, and a preset switches the interpolation to OKLCH even after sRGB was chosen', async ({ page }) => {
     watch(page, 'a designer picking a preset')
     await go(page, ROUTE)
+    await openPresets(page)
     const tiles = page.locator('.grd-preset')
     const count = await tiles.count()
     expect(count, 'twelve fills 6x2, 4x3 and 2x6 with no short row').toBe(12)
+    await page.keyboard.press('Escape')
 
     const oklch = page.getByRole('button', { name: 'Perceived (OKLCH)', exact: true })
     const srgb = page.getByRole('button', { name: 'Standard (sRGB)', exact: true })
@@ -760,9 +765,12 @@ test.describe('the presets', () => {
     await expect(codeOf(page)).not.toContainText('in oklch')
     await expect(srgb).toHaveAttribute('aria-pressed', 'true')
 
+    await openPresets(page)
     const rose = page.getByRole('button', { name: /^Rose Quartz/ })
     await rose.click()
+    await openPresets(page)
     await expect(rose).toHaveAttribute('aria-pressed', 'true')
+    await page.keyboard.press('Escape')
     await expect(oklch).toHaveAttribute('aria-pressed', 'true')
     await expect(codeOf(page)).toContainText('in oklch')
     await expect(stopHex(page, 1)).toContainText('#FFE3EC')
@@ -787,6 +795,7 @@ test.describe('the presets', () => {
     for (const [width, cols, rows] of [[390, 2, 6], [768, 4, 3], [1200, 6, 2], [1280, 6, 2], [1440, 6, 2]]) {
       await page.setViewportSize({ width, height: 900 })
       await go(page, ROUTE)
+      await openPresets(page)
       const s = await shape()
       expect(s, `${width}px`).toMatchObject({ count: 12, cols, rows, cut: [] })
     }
@@ -796,6 +805,7 @@ test.describe('the presets', () => {
     watch(page, 'a designer reading the small print')
     await page.setViewportSize({ width: 1440, height: 900 })
     await go(page, ROUTE)
+    await openPresets(page)
     const small = await page.locator('.grd-preset, .grd-explore').evaluateAll((roots) => {
       const out = []
       for (const root of roots) {
@@ -813,6 +823,7 @@ test.describe('the presets', () => {
   test('a radial preset applies as Radial and hides the angle wheel', async ({ page }) => {
     watch(page, 'a designer picking a spotlight preset')
     await go(page, ROUTE)
+    await openPresets(page)
     await page.getByRole('button', { name: /^Lilac Halo/ }).click()
     await expect(codeOf(page)).toContainText('radial-gradient(in oklch')
     await expect(wheelOf(page)).toHaveCount(0)
@@ -827,6 +838,7 @@ test.describe('on a phone', () => {
     await signIn(page, { plan: 'pro' })
     await open(page)
     expect(await page.evaluate(() => matchMedia('(pointer: coarse)').matches), 'the context must present a coarse pointer').toBe(true)
+    await openPresets(page)
 
     const sizes = await page.evaluate(() => {
       const size = (sel) => [...document.querySelectorAll(sel)].map((el) => {

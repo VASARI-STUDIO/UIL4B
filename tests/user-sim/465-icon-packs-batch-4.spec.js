@@ -14,7 +14,7 @@
 //   - delete the ant-design line in iconRegularRules.js → the shown count and the Regular test fail;
 //   - delete a pack from PACK_MENU in IconLibrary.jsx → the menu assertion fails for that pack.
 import { test, expect } from './base.js'
-import { chooseMenuOption, go, signIn, watch } from './helpers.js'
+import { go, signIn, watch, chooseIconPack, openPackList, closeIconMenus } from './helpers.js'
 import { ICONIFY_HOSTS, isLiveIconify } from './iconify-stub.js'
 
 const LIVE = 'UIL4B_LIVE_ICONIFY is set: the live catalogue is not the fixture, so nothing here is measurable'
@@ -48,18 +48,7 @@ const cellNames = (page) => page.locator('.ig .ic:not(.ig-skel) .ic-name').allTe
 
 /** Choose a pack from the menu, through the Filters sheet on a phone. */
 async function pickPack(page, pack) {
-  const filters = page.getByRole('button', { name: /^Filters(?: \d+)?$/ })
-  const sheet = page.getByRole('dialog', { name: 'Filters' })
-  const inSheet = await filters.isVisible()
-  if (inSheet) {
-    await filters.click()
-    await expect(sheet).toBeVisible()
-  }
-  await chooseMenuOption(page, page.getByRole('button', { name: 'Icon pack' }), pack)
-  if (inSheet) {
-    await sheet.getByRole('button', { name: 'Done', exact: true }).click()
-    await expect(sheet).toBeHidden()
-  }
+  await chooseIconPack(page, pack)
 }
 
 /** Wait for a pack's own listing: the announced count reads "N icons". */
@@ -93,21 +82,13 @@ for (const width of WIDTHS) {
     test('a free account finds each batch 4 pack in the menu, opens it, and sees it credited', async ({ page }) => {
       const urls = iconifyUrls(page)
       await openLibrary(page, width, 'designer on the free plan opening the batch 4 packs', 'free')
-
-      const filters = page.getByRole('button', { name: /^Filters(?: \d+)?$/ })
-      if (await filters.isVisible()) await filters.click()
-      await page.getByRole('button', { name: 'Icon pack' }).click()
-      const list = page.locator('.menu-select-list[role="listbox"]')
+      const list = await openPackList(page)
       for (const p of PACKS) {
-        const option = list.locator(`[role="option"][data-value="${p.prefix}"]`)
+        const option = list.getByRole('option', { name: new RegExp('^' + p.label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')) }).first()
         await expect(option).toContainText(p.label)
         await expect(option, `${p.label} is free tier, so no Pro mark`).not.toContainText(/pro/i)
       }
-      await page.keyboard.press('Escape')
-      if (await filters.isVisible()) {
-        const sheet = page.getByRole('dialog', { name: 'Filters' })
-        if (await sheet.isVisible()) await sheet.getByRole('button', { name: 'Done', exact: true }).click()
-      }
+      await closeIconMenus(page)
 
       for (const p of PACKS) {
         await pickPack(page, p.prefix)

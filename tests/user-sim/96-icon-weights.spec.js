@@ -1,167 +1,110 @@
-// THE ICON WEIGHTS ARE REAL — Regular / Bold / Fill / Duo.
+// THE ICON STYLES ARE REAL — Any style / Bold / Filled / Duotone.
 //
-// the weight tabs the design's phone mock
-// draws under the icon search are built for real. A weight swaps each glyph for
+// The Style chip of the library's bubble toolbar swaps each glyph for
 // the weight the pack's designers drew (Phosphor `-bold`, `-fill`, `-duotone`;
-// Heroicons `-solid`; Tabler `-filled`; Iconoir `-solid`). A weight the current
+// Heroicons `-solid`; Tabler `-filled`; Iconoir `-solid`). A style the current
 // scope cannot honour is disabled WITH its reason, never faked.
 //
 // Served from the Iconify fixture (tests/user-sim/fixtures/iconify), whose
 // Phosphor collection carries a handful of each weight.
 import { test, expect } from './base.js'
-import { chooseMenuOption, go, signIn, watch } from './helpers.js'
+import { go, signIn, watch, chooseIconPack, chooseIconFacet } from './helpers.js'
 
 // A REAL cell, not the loading skeleton: while the catalogue is in flight the
 // grid draws `.ic.ig-skel` placeholders that are visible but carry no
 // aria-label and no glyph, so waiting for "the first .ic" returns on them and
 // the names read next are nothing to do with a weight.
 const REAL_CELL = '.ig .ic:not(.ig-skel)'
+const STYLE = { any: /^Any style/, bold: /^Bold/, fill: /^Filled/, duo: /^Duotone/ }
 
 const cellNames = (page) => page.evaluate((sel) =>
   [...document.querySelectorAll(sel)].map((c) => c.getAttribute('aria-label').replace(/^Customise /, '').replace(/, [^,]+$/, '')), REAL_CELL)
 
-/** Bring a control into view: if the toolbar has folded it into the Filters panel, open the panel (waits for the toolbar to settle). */
-async function reveal(page, target) {
-  await expect(page.locator('.ig-toolbar')).toBeVisible({ timeout: 20000 })
+const toolbarSteady = async (page) => {
+  await expect(page.locator('.ibub')).toBeVisible({ timeout: 20000 })
   await page.evaluate(() => document.fonts.ready)
-  // The toolbar re-measures as the grid and fonts land; a panel opened mid-measure is closed again, so wait for a steady stage.
-  const stage = () => page.locator('.ig-toolbar').getAttribute('data-stage')
-  let seen = await stage()
-  await expect.poll(async () => { await page.waitForTimeout(400); const now = await stage(); const steady = now === seen; seen = now; return steady }, { timeout: 15000 }).toBe(true)
-  if (await target.isVisible()) return
-  const filters = page.getByRole('button', { name: /^Filters\b/ })
-  if (await filters.isVisible() && await filters.getAttribute('aria-expanded') !== 'true') await filters.click()
-  await expect(target).toBeVisible({ timeout: 20000 })
 }
 
-test.describe('the icon weight segment', () => {
+const allBold = (page) => expect.poll(async () => {
+  const n = await cellNames(page)
+  return n.length > 0 && n.every((x) => /-bold$/.test(x))
+}, { timeout: 15000 }).toBe(true)
+
+test.describe('the icon style chip', () => {
   for (const width of [390, 768, 1440]) {
-    test(`Coloured swaps the weight bar for its type bar and All restores the stored weight at ${width}px`, async ({ page }) => {
-      watch(page, 'someone browsing Coloured icons then returning to their chosen weight')
+    test(`a style survives a visit to Flags and back to Any type at ${width}px`, async ({ page }) => {
+      watch(page, 'someone browsing Flags then returning to their chosen style')
       await page.setViewportSize({ width, height: 900 })
       await signIn(page, { plan: 'pro' })
       await go(page, '/create/icons')
       await expect(page.locator(REAL_CELL).first()).toBeVisible({ timeout: 20000 })
+      await toolbarSteady(page)
 
-      const filters = page.getByRole('button', { name: /^Filters\b/ })
-      const sheet = page.getByRole('dialog', { name: 'Filters' })
-      const inPanel = await filters.isVisible()
-      const showFilters = async () => {
-        if (inPanel && await filters.getAttribute('aria-expanded') !== 'true') await filters.click()
-      }
-      const hideFilters = async () => {
-        if (await sheet.isVisible()) await sheet.getByRole('button', { name: 'Done', exact: true }).click()
-        else if (inPanel && await filters.getAttribute('aria-expanded') === 'true') await filters.click()
-      }
-      // The style bar and the category control sit in the Filters panel when the row folds.
-      const weights = page.getByRole('group', { name: 'Icon weight' })
-      await reveal(page, weights)
-      await weights.getByRole('button', { name: /^Bold/ }).click()
-      await expect(weights.getByRole('button', { name: /^Bold/ })).toHaveAttribute('aria-pressed', 'true')
-      const trackWidth = (await weights.boundingBox()).width
-      // The reason's live region is already in place, empty, so it is announced when a hint fills it.
-      await expect(weights.getByRole('status')).toHaveText('')
+      await chooseIconFacet(page, 'Style', STYLE.bold)
+      await allBold(page)
 
-      // MUTATION: render the Icon weight options in every category -> no 'Coloured icon type' group.
-      const category = page.getByRole('group', { name: 'Icon category' }).first()
-      await reveal(page, category)
-      await category.getByRole('button', { name: /^Coloured/ }).click()
-      const types = page.getByRole('group', { name: 'Coloured icon type' })
-      await expect(types).toBeVisible()
-      await expect(page.getByRole('group', { name: 'Icon weight' })).toHaveCount(0)
-      await expect(types.locator('.ig-weight-btn')).toHaveText(['Brands', 'Flags', 'Flat'])
-      // None pressed until one is chosen, and the track is the width of the weight bar's, so nothing beside it moves.
-      await expect(types.locator('.ig-weight-btn[aria-pressed="true"]')).toHaveCount(0)
-      expect((await types.boundingBox()).width).toBeCloseTo(trackWidth, 0)
-      await expect(types.getByRole('status')).toHaveText('')
-      // A control, not plain text: the track keeps its pill ground.
-      await expect(types).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
-      await types.getByRole('button', { name: 'Flags', exact: true }).click()
-      await expect(types.getByRole('button', { name: 'Flags', exact: true })).toHaveAttribute('aria-pressed', 'true')
-      await hideFilters()
+      // MUTATION: reset the weight when the type changes -> the glyphs below are Regular again.
+      await chooseIconFacet(page, 'Type', 'Flags')
+      await expect(page.locator('.ibub-status')).toBeVisible()
       await expect(page.locator(REAL_CELL).first()).toBeVisible({ timeout: 20000 })
 
-      if (inPanel) {
-        // The panel takes focus when it opens, and no segment shows a focus ring it did not earn.
-        await showFilters()
-        const panel = sheet.or(page.locator('.lbry-filterpop-panel')).first()
-        await expect(panel).toBeFocused()
-        await expect(page.locator('.ig-weight-btn:focus')).toHaveCount(0)
-        await expect(panel).toHaveCSS('outline-style', 'none')
-        await hideFilters()
-      }
-
-      // MUTATION: reset weightRef when the category changes -> Bold is not pressed again here.
-      await reveal(page, category)
-      await category.getByRole('button', { name: /^All/ }).click()
-      await expect(weights.locator('.ig-weight-btn')).toHaveCount(4)
-      await expect(weights.getByRole('status')).toHaveText('')
-      await expect(weights.getByRole('button', { name: /^Bold/ })).toHaveAttribute('aria-pressed', 'true')
-      await hideFilters()
-      await expect.poll(async () => (await cellNames(page)).length, { timeout: 15000 }).toBeGreaterThan(0)
-      await expect.poll(async () => (await cellNames(page)).filter((n) => !/-bold$/.test(n)), { timeout: 15000 }).toEqual([])
+      await chooseIconFacet(page, 'Type', 'Any type')
+      await allBold(page)
     })
   }
 
-
-  test('Bold, Fill and Duo each show only the glyphs a pack drew at that weight', async ({ page }) => {
+  test('Bold, Filled and Duotone each show only the glyphs a pack drew at that style', async ({ page }) => {
     watch(page, 'someone switching the icon library to Bold')
     await page.setViewportSize({ width: 1440, height: 900 })
     await go(page, '/create/icons')
     await expect(page.locator(REAL_CELL).first()).toBeVisible({ timeout: 20000 })
-    const seg = page.getByRole('group', { name: 'Icon weight' })
-    await reveal(page, seg)
-    await expect(seg.getByRole('button', { name: 'Regular', exact: true })).toHaveAttribute('aria-pressed', 'true')
+    await toolbarSteady(page)
 
     const regular = await cellNames(page)
-    // Positive control: Regular really is the outlined weight, with no suffixes.
+    // Positive control: with no style chosen the grid is the outlined weight, with no suffixes.
     expect(regular.length).toBeGreaterThan(5)
     expect(regular.filter((n) => /-(bold|fill|duotone)$/.test(n))).toEqual([])
 
-    for (const [label, suffix] of [['Bold', /-bold$/], ['Fill', /-(fill|solid|filled)$/], ['Duo', /-duotone$/]]) {
-      await seg.getByRole('button', { name: new RegExp(`^${label}`) }).click()
-      await expect(seg.getByRole('button', { name: new RegExp(`^${label}`) })).toHaveAttribute('aria-pressed', 'true')
+    for (const [key, suffix] of [['bold', /-bold$/], ['fill', /-(fill|solid|filled)$/], ['duo', /-duotone$/]]) {
+      await chooseIconFacet(page, 'Style', STYLE[key])
       await expect.poll(async () => (await cellNames(page)).length, { timeout: 15000 }).toBeGreaterThan(0)
-      const names = await cellNames(page)
-      expect(names.filter((n) => !suffix.test(n)), `${label} showed glyphs of another weight`).toEqual([])
+      await expect.poll(async () => (await cellNames(page)).filter((n) => !suffix.test(n)), { timeout: 15000, message: `${key} showed glyphs of another style` }).toEqual([])
     }
   })
 
-  test('a pack that does not draw a weight says so, and cannot be switched to it', async ({ page }) => {
+  test('a pack that does not draw a style says so, and cannot be switched to it', async ({ page }) => {
     watch(page, 'someone browsing Lucide and reaching for Bold')
     await page.setViewportSize({ width: 1440, height: 900 })
     await go(page, '/create/icons')
     await expect(page.locator(REAL_CELL).first()).toBeVisible({ timeout: 20000 })
-    const packMenu = page.getByRole('button', { name: 'Icon pack' })
-    await reveal(page, packMenu)
-    await chooseMenuOption(page, packMenu, 'lucide')
-    const seg = page.getByRole('group', { name: 'Icon weight' })
-    await reveal(page, seg)
-    const bold = seg.getByRole('button', { name: /^Bold/ })
-    await expect(bold).toHaveAttribute('aria-disabled', 'true')
-    await expect(bold).toHaveAttribute('aria-pressed', 'false')
-    await expect(bold).toHaveCSS('text-decoration-line', 'none')
-    // The reason is in the name, not only in a tooltip a keyboard never sees.
-    // It names the packs that do draw Bold, Phosphor first.
-    await expect(bold).toHaveAccessibleName(/drawn by Phosphor(?:, [^,]+)* only$/)
-    // Until Lucide's own listing lands the grid still shows the "All packs" cells, so a read
-    // taken now is the old view and differs from the Lucide list that replaces it.
-    // Signed out the count is not drawn; the single-pack view is the one with no pack name on its cells.
+    await toolbarSteady(page)
+    await chooseIconPack(page, 'lucide')
+    // The single-pack view is the one with no pack name on its cells; until Lucide's own listing lands the grid still shows "All packs".
     await expect(page.locator('.ig .ic .ic-pack')).toHaveCount(0, { timeout: 15000 })
+    await expect(page.locator(REAL_CELL).first()).toBeVisible({ timeout: 15000 })
     const before = await cellNames(page)
+
+    await page.locator('.ibub').getByRole('button', { name: /^Style\b/ }).click()
+    const list = page.getByRole('listbox', { name: 'Style' })
+    const bold = list.getByRole('option', { name: /^Bold/ })
+    await expect(bold).toHaveAttribute('aria-disabled', 'true')
+    await expect(bold).toHaveAttribute('aria-selected', 'false')
+    // The reason is on the option, and it names the packs that do draw Bold, Phosphor first.
+    await expect(bold).toHaveAttribute('title', /drawn by Phosphor(?:, [^,]+)* only$/)
     await bold.click({ force: true })
-    await expect(seg.getByRole('button', { name: 'Regular', exact: true })).toHaveAttribute('aria-pressed', 'true')
+    await expect(list.getByRole('option', { name: STYLE.any })).toHaveAttribute('aria-selected', 'true')
+    await page.keyboard.press('Escape')
     expect(await cellNames(page)).toEqual(before)
   })
 
-  test('on a phone the segment sits on screen under the search, as the mock draws it', async ({ page }) => {
+  test('on a phone the toolbar sits on screen above the grid, as the mock draws it', async ({ page }) => {
     watch(page, 'someone opening the icon library on a phone')
     await page.setViewportSize({ width: 390, height: 844 })
     await go(page, '/create/icons')
-    const seg = page.locator('.lbry-toolbar-quick .ig-weight')
-    await expect(seg).toBeVisible({ timeout: 20000 })
-    const box = await seg.boundingBox()
-    expect(box.y + box.height, 'the weight segment is below the fold').toBeLessThan(844)
+    const bar = page.locator('.ibub')
+    await expect(bar).toBeVisible({ timeout: 20000 })
+    const box = await bar.boundingBox()
+    expect(box.y + box.height, 'the toolbar is below the fold').toBeLessThan(844)
     // Four columns, and the first icons on the first screen.
     await expect(page.locator(REAL_CELL).first()).toBeVisible({ timeout: 20000 })
     const cols = await page.evaluate(() => getComputedStyle(document.querySelector('.ig')).gridTemplateColumns.split(' ').length)
