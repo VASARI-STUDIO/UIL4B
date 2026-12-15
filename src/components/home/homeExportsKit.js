@@ -1,6 +1,7 @@
 // Card 1's content, Card 3's projects and the docking maths for the homepage exports
 // section. Plain functions, so a unit test can run them without a browser.
 
+import { HOME_FACES_URL } from './homeFaces.js'
 import { formatBytes } from '../spectrum/spectrumKit.js'
 
 /* ── docking ──────────────────────────────────────────────────────────────── */
@@ -149,4 +150,4 @@ export function artCaption() {
 }
 
 // The faces the cards draw, loaded when the section is near.
-export const FACES_URL = 'https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@125,800&family=IBM+Plex+Sans:wght@400&family=Barlow+Condensed:wght@700&family=Bricolage+Grotesque:opsz,wdth,wght@36,100,700&display=swap'
+export const FACES_URL = HOME_FACES_URL

@@ -240,7 +240,7 @@ function Sharing() {
     ['Stripe (Stripe Payments Australia Pty Ltd, with Stripe, Inc.)', 'Payments, subscriptions, invoices, customer billing portal', 'Your email, card and billing details, and your account ID', 'Australia and the United States'],
     ['Resend (Resend, Inc.)', 'Emails feedback, support messages and crash reports to us', 'Your feedback message and the email you gave, or the crash report', 'United States'],
     ['Google Sheets (Google Apps Script)', 'A copy of feedback messages and crash reports in a spreadsheet only we can open. We use this only if we switch it on', 'Your feedback message and email, or the crash report', 'United States and other Google locations'],
-    ['Google Fonts (Google LLC)', 'Loads the fonts you preview in the type tools', 'Your IP address and browser details', 'United States and other Google locations'],
+    ['Google Fonts (Google LLC)', 'Loads the fonts you preview in the type tools, when you pick them. The home page uses fonts we host ourselves, so it makes no request to Google Fonts', 'Your IP address and browser details', 'United States and other Google locations'],
     ['Iconify (api.iconify.design)', 'Icon search and icon images', 'Your search terms, IP address and browser details', 'Not stated by the provider. Assume outside Australia'],
     ['logo.dev', 'Company logos in the icon library', 'The company domain being shown, your IP address and browser details', 'Not stated by the provider. Assume outside Australia'],
     ['jsDelivr (cdn.jsdelivr.net)', 'Downloads the video-conversion, 3D and CAD engines to your browser, and font licence files. Your files are not sent', 'Your IP address and browser details', 'Global CDN'],
