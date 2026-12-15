@@ -195,7 +195,7 @@ function TodayDiscover() {
   const items = useMemo(() => startersForDay(new Date()), [])
   return (
     <section className="srf-today" aria-labelledby="srf-today-h">
-      <h2 className="srf-tt" id="srf-today-h">Ready to open today</h2>
+      <h2 className="srf-tt" id="srf-today-h">Picked for today</h2>
       <p className="srf-tl">Two gradients and two palettes, different each day. Each loads in its tool with the colours already in.</p>
       <ul className="srf-td">
         {items.map((t) => (

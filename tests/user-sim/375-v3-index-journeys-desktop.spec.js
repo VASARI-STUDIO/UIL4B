@@ -57,7 +57,7 @@ const clickMiddle = async (page, locator) => {
   await page.mouse.click(x, y)
 }
 
-const todayItems = (page) => page.getByRole('region', { name: 'Ready to open today' }).getByRole('listitem')
+const todayItems = (page) => page.getByRole('region', { name: 'Picked for today' }).getByRole('listitem')
 const doorFor = (page, title) => page.locator('.srf-door').filter({ has: page.getByRole('link', { name: title, exact: true }) })
 
 test.describe('Discover: what is ready today', () => {
@@ -86,7 +86,7 @@ test.describe('Discover: what is ready today', () => {
 
     // The section says nothing about popularity or novelty it cannot know.
     // MUTATION: change the lede to "Trending today: ..." and this fails.
-    const sectionText = await page.getByRole('region', { name: 'Ready to open today' }).innerText()
+    const sectionText = await page.getByRole('region', { name: 'Picked for today' }).innerText()
     expect(sectionText).not.toMatch(/trending|popular|most used|\bnew\b|\bhot\b/i)
 
     for (let i = 0; i < 4; i += 1) {
@@ -248,7 +248,7 @@ test.describe('Discover: what is ready today', () => {
   test('6. Discover by keyboard: one stop per pick, one per door, then Community; the ring wraps the whole item; Enter opens', async ({ page }) => {
     watch(page, 'a keyboard user on Discover')
     await go(page, '/discover')
-    const todayLinks = page.getByRole('region', { name: 'Ready to open today' }).getByRole('link')
+    const todayLinks = page.getByRole('region', { name: 'Picked for today' }).getByRole('link')
     const hrefs = await todayLinks.evaluateAll((els) => els.map((e) => e.getAttribute('href')))
     expect(hrefs).toHaveLength(4)
     const doorHrefs = DOORS.map((d) => d.path)
