@@ -50,20 +50,20 @@ for (const width of WIDTHS) {
 
     test('opening the tray puts focus on the current weight, and the arrow keys move focus one weight at a time', async ({ page }) => {
       const { tray } = await openHeadingTray(page, width)
-      await expect(tray.locator('[role="option"][aria-selected="true"]')).toHaveText('800')
-      expect(await focusedWeight(page), 'focus starts on the current weight').toBe('800')
+      await expect(tray.locator('[role="option"][aria-selected="true"]')).toHaveText('600')
+      expect(await focusedWeight(page), 'focus starts on the current weight').toBe('600')
 
       await page.keyboard.press('ArrowLeft')
-      expect(await focusedWeight(page), 'ArrowLeft goes to the next lighter weight').toBe('700')
+      expect(await focusedWeight(page), 'ArrowLeft goes to the next lighter weight').toBe('500')
       await page.keyboard.press('ArrowRight')
       await page.keyboard.press('ArrowRight')
-      expect(await focusedWeight(page), 'ArrowRight goes to the next heavier weight').toBe('900')
+      expect(await focusedWeight(page), 'ArrowRight goes to the next heavier weight').toBe('700')
       await page.keyboard.press('Home')
       const first = await focusedWeight(page)
-      expect(Number(first), 'Home goes to the lightest weight').toBeLessThan(800)
+      expect(Number(first), 'Home goes to the lightest weight').toBeLessThan(600)
       // Moving focus alone must not pick: the selection and the specimen stay.
-      await expect(tray.locator('[role="option"][aria-selected="true"]')).toHaveText('800')
-      expect(await specimenWeight(page)).toBe('800')
+      await expect(tray.locator('[role="option"][aria-selected="true"]')).toHaveText('600')
+      expect(await specimenWeight(page)).toBe('600')
     })
 
     test('the focused weight shows a visible ring', async ({ page }) => {
@@ -88,9 +88,9 @@ for (const width of WIDTHS) {
       await page.keyboard.press('ArrowLeft')
       await page.keyboard.press('Enter')
       await expect(page.getByRole('listbox', { name: 'Heading weight' })).toHaveCount(0)
-      await expect(scope.getByRole('button', { name: 'Heading weight: 700' })).toBeVisible()
-      await expect.poll(() => specimenWeight(page)).toBe('700')
-      await expect(scope.getByRole('button', { name: 'Heading weight: 700' })).toBeFocused()
+      await expect(scope.getByRole('button', { name: 'Heading weight: 500' })).toBeVisible()
+      await expect.poll(() => specimenWeight(page)).toBe('500')
+      await expect(scope.getByRole('button', { name: 'Heading weight: 500' })).toBeFocused()
     })
 
     test('Space picks the focused weight', async ({ page }) => {
@@ -98,8 +98,8 @@ for (const width of WIDTHS) {
       await page.keyboard.press('ArrowRight')
       await page.keyboard.press('Space')
       await expect(page.getByRole('listbox', { name: 'Heading weight' })).toHaveCount(0)
-      await expect(scope.getByRole('button', { name: 'Heading weight: 900' })).toBeVisible()
-      await expect.poll(() => specimenWeight(page)).toBe('900')
+      await expect(scope.getByRole('button', { name: 'Heading weight: 700' })).toBeVisible()
+      await expect.poll(() => specimenWeight(page)).toBe('700')
     })
 
     test('Escape closes the tray without changing the weight', async ({ page }) => {
@@ -107,8 +107,8 @@ for (const width of WIDTHS) {
       await page.keyboard.press('ArrowLeft')
       await page.keyboard.press('Escape')
       await expect(page.getByRole('listbox', { name: 'Heading weight' })).toHaveCount(0)
-      await expect(scope.getByRole('button', { name: 'Heading weight: 800' })).toBeFocused()
-      expect(await specimenWeight(page)).toBe('800')
+      await expect(scope.getByRole('button', { name: 'Heading weight: 600' })).toBeFocused()
+      expect(await specimenWeight(page)).toBe('600')
     })
   })
 }

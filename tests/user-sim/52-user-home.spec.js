@@ -25,6 +25,20 @@ import { GALLERY_PALETTES } from '../../api/_lib/library/paletteGallery.js'
 import { exportPanel } from './export-rows.js'
 import { COMPLETE_COLOURS, HALF_COLOURS, DAY, HOUR, ago, archived, blank, complete, half, many, noSemantic } from './fixtures/dashboard-projects.js'
 
+// A project's page shows its own "Opening your project..." while auth and the list resolve, and on a slow runner that
+// was measured as the whole route (a 21-character shell in CI). Wait it out before judging the page; here and not in
+// expectRendered(), because other specs assert that very state.
+async function projectRendered(page, path) {
+  await expect(page.locator('.pjv-load')).toHaveCount(0)
+  // A zero count is also true before the loading card has mounted, and the card's own 21 characters
+  // ("Opening your project...") then read as a blank page. Wait for real content, not for the card's absence.
+  await expect.poll(async () => {
+    const t = await page.locator('main').innerText().catch(() => '')
+    return t.length > 40 && !/Opening your project/.test(t)
+  }, { message: `${path}: the project page never replaced its loading card` }).toBe(true)
+  await expectRendered(page, path)
+}
+
 const SESSION_HINT = 'vs-session'
 
 /** Make this context look like a browser that had a session on its last load. */
@@ -142,14 +156,14 @@ test.describe('a signed-out visitor gets a workspace they can use', () => {
     await expect(page.getByRole('heading', { level: 1, name: 'Your workspace' })).toBeVisible()
     const sheet = sheetOf(page, 'Example brand kit')
     await expect(sheet.getByRole('heading', { level: 2, name: 'Every kit has four parts' })).toBeVisible()
-    await expect(sheet, 'it says it is an example, and that no account is needed').toContainText('This one is an example: Kerbside, a sample bike courier. No account needed to start.')
+    await expect(sheet, 'it says it is an example, and that no account is needed').toContainText('This one is an example: the UI L4B kit. No account needed to start.')
 
     // The four parts in the app's next-step order, each with its caption and its own way in.
     await expect(sheet.getByText(/^(Palette|Type scale|Font pair|Semantic colours)$/)).toHaveText(['Palette', 'Type scale', 'Font pair', 'Semantic colours'])
     await expectPartLinks(sheet)
-    // Kerbside's palette is drawn from its four real colours.
-    await expect(sheet.getByRole('img', { name: 'Palette: #FF5A1F, #1A1A1A, #E6E4DE, #FFFFFF' })).toBeVisible()
-    await expect(sheet).toContainText('Archivo over IBM Plex Sans')
+    // The UI L4B kit's palette is drawn from its four real colours.
+    await expect(sheet.getByRole('img', { name: 'Palette: #2A60E8, #0F0F10, #F5F5F2, #FFFFFF' })).toBeVisible()
+    await expect(sheet).toContainText('Instrument Sans over Instrument Sans')
 
     // No account means no plan to be told about and no allowances to meter (the billing-banner property, from
     // this side).
@@ -423,7 +437,7 @@ test.describe('the kit sheet is read off the newest project', () => {
     // The project page shows its own "Opening your project..." while auth and the list resolve; on a slow runner that was
     // measured as the whole route. Wait it out here, not in ready(): 123 and 133 assert that very state.
     await expect(page.locator('.pjv-load')).toHaveCount(0)
-    await expectRendered(page, '/projects/p-done')
+    await projectRendered(page, '/projects/p-done')
 
     const picker = page.getByRole('group', { name: 'Icon for Violet Lime' })
     await expect(picker.getByRole('button')).toHaveCount(6)
@@ -438,7 +452,7 @@ test.describe('the kit sheet is read off the newest project', () => {
 
     // It survives a reload, and the workspace has no picker of its own.
     await page.reload()
-    await expectRendered(page, '/projects/p-done')
+    await projectRendered(page, '/projects/p-done')
     await expect(page.getByRole('button', { name: 'Use the flask icon' })).toHaveAttribute('aria-pressed', 'true')
     await go(page, '/projects')
     await expectRendered(page, '/projects')
@@ -454,7 +468,7 @@ test.describe('the kit sheet is read off the newest project', () => {
     const older = half()
     await signIn(page, { plan: 'free', projects: [lead, older] })
     await go(page, '/projects/p-half')
-    await expectRendered(page, '/projects/p-half')
+    await projectRendered(page, '/projects/p-half')
     const before = Date.now()
     await page.getByRole('group', { name: 'Icon for Harbour Rebrand' }).getByRole('button', { name: 'Use the flask icon' }).click()
 
@@ -481,7 +495,7 @@ test.describe('the kit sheet is read off the newest project', () => {
     const older = half()
     await signIn(page, { plan: 'free', projects: [complete(), older] })
     await go(page, '/projects/p-half')
-    await expectRendered(page, '/projects/p-half')
+    await projectRendered(page, '/projects/p-half')
     await page.getByRole('button', { name: 'Actions for Harbour Rebrand' }).click()
     await page.getByRole('menuitem', { name: 'Rename', exact: true }).click()
     await page.getByRole('textbox', { name: 'Project name' }).fill('Harbour Two')
@@ -606,7 +620,7 @@ test.describe('a new account', () => {
 
     const sheet = sheetOf(page, 'Start your first brand kit')
     await expect(sheet.getByRole('heading', { level: 2, name: 'Start your first brand kit' })).toBeVisible()
-    await expect(sheet).toContainText('This one is an example: Kerbside, a sample bike courier.')
+    await expect(sheet).toContainText('This one is an example: the UI L4B kit.')
     await expect(sheet, 'a signed-in account has an account already').not.toContainText('No account needed to start.')
     await expect(page.getByText('No projects yet')).toHaveCount(0)
     await expect(page.getByTestId('starter-card')).toHaveCount(0)
@@ -967,6 +981,8 @@ test.describe('New in Discover shows the newest palettes', () => {
     await expectRendered(page, '/projects')
     const shelf = shelfOf(page)
     const locked = shelf.getByRole('link', { name: /Pro palette, opens with Pro$/ })
+    // The shelf fills after the page's first paint; wait for the first locked palette before counting.
+    await locked.first().waitFor({ state: 'visible' }).catch(() => {})
     expect(await locked.count(), 'no locked palette for a Free account: the label check measured nothing').toBeGreaterThan(0)
     for (const link of await locked.all()) {
       await expect(link.getByText('Pro palette')).toBeVisible()
@@ -1073,7 +1089,7 @@ test.describe('a project’s own page', () => {
     watch(page, 'a designer finishing a half-built project')
     await signIn(page, { plan: 'free', projects: [complete(), half()] })
     await go(page, '/projects/p-half')
-    await expectRendered(page, '/projects/p-half')
+    await projectRendered(page, '/projects/p-half')
 
     await expect(page.locator('.pjv-status')).toContainText('1 of 4 parts set.')
     await expect(page.locator('.pjv-exb p')).toHaveText('3 parts still open.')
@@ -1108,7 +1124,7 @@ test.describe('a project’s own page', () => {
     await context.grantPermissions(['clipboard-read', 'clipboard-write'])
     await signIn(page, { plan: 'free', projects: [complete(), half()] })
     await go(page, '/projects/p-done')
-    await expectRendered(page, '/projects/p-done')
+    await projectRendered(page, '/projects/p-done')
     await page.getByRole('button', { name: 'Copy palette as CSS' }).click()
     await expect(page.locator('#pjv-palette .pjv-copy.on')).toBeVisible()
     expect(await page.evaluate(() => navigator.clipboard.readText())).toContain('#8B5CF6')
@@ -1137,7 +1153,7 @@ test.describe('the project menu', () => {
     watch(page, 'a designer looking for what they can do to a project')
     await signIn(page, { plan: 'free', projects: [half()] })
     await go(page, '/projects/p-half')
-    await expectRendered(page, '/projects/p-half')
+    await projectRendered(page, '/projects/p-half')
 
     await page.getByRole('button', { name: 'Actions for Harbour Rebrand' }).click()
     const menu = page.getByRole('menu', { name: 'Actions for Harbour Rebrand' })
@@ -1154,7 +1170,7 @@ test.describe('the project menu', () => {
     watch(page, 'a keyboard user opening the project menu')
     await signIn(page, { plan: 'free', projects: [complete()] })
     await go(page, '/projects/p-done')
-    await expectRendered(page, '/projects/p-done')
+    await projectRendered(page, '/projects/p-done')
 
     const trigger = page.getByRole('button', { name: 'Actions for Violet Lime' })
     await trigger.click()
@@ -1187,7 +1203,7 @@ test.describe('a project icon lives on the project', () => {
     watch(page, 'a returning designer whose icon was stored the old way')
     await legacyIcon(page)
     await go(page, '/projects/p-done')
-    await expectRendered(page, '/projects/p-done')
+    await projectRendered(page, '/projects/p-done')
     await expect.poll(() => storedIcon(page)).toBe('compass')
     expect(await page.evaluate(() => JSON.parse(localStorage.getItem('vs-project-icons') || '{}')['p-done'])).toBeUndefined()
     await expect(page.getByRole('button', { name: 'Use the compass icon' })).toHaveAttribute('aria-pressed', 'true')
@@ -1215,9 +1231,14 @@ test.describe('it is a project, not a kit', () => {
     await signIn(page, { plan: 'free', projects: [complete(), half()] })
     for (const path of ['/projects', '/projects/p-done', '/projects/p-half']) {
       await go(page, path)
-      await expectRendered(page, path)
+      // A project page shows its "Loading" card (.pjv-load) first; the 40-character floor must
+      // not be read until that card has gone, as on every other project route in this file.
+      if (path === '/projects') await expectRendered(page, path)
+      else await projectRendered(page, path)
+      // The page fills in after its first paint (185 characters was read mid-fill), so wait for the floor
+      // rather than read the text once.
+      await expect.poll(async () => (await page.locator('main').innerText()).length).toBeGreaterThan(200)
       const text = await page.locator('main').innerText()
-      expect(text.length).toBeGreaterThan(200)
       expect(text, `${path} still says "kit"`).not.toMatch(/\bkit\b/i)
     }
   })
