@@ -88,11 +88,34 @@ export function menuFamilies(section, { showSoon = true } = {}) {
   return { families: families.filter((group) => group.tools.length) }
 }
 
+/**
+ * The desktop panel's columns, each a stack of groups. Tools: Colour, then
+ * Typography, then Icons, Media and AI stacked. Discover: Libraries, then
+ * Inspiration and Your library stacked. Learn: the guides dealt into two
+ * columns ("Guides", "More guides"), then Foundations. The Soon group (shown
+ * only when `showSoon`) sits under Typography, the shortest column.
+ */
+export function menuColumns(section, { showSoon = true } = {}) {
+  const { families } = menuFamilies(section, { showSoon })
+  const pick = (...labels) => labels.map((label) => families.find((f) => f.label === label)).filter(Boolean)
+  let cols
+  if (section.id === 'create') cols = [pick('Colour'), pick('Typography', 'Soon'), pick('Icons', 'Media', 'AI')]
+  else if (section.id === 'discover') cols = [pick('Libraries'), pick('Inspiration', 'Your library')]
+  else {
+    const [guides] = pick('Guides')
+    const half = guides ? Math.ceil(guides.tools.length / 2) : 0
+    cols = [
+      guides ? [{ ...guides, list: false, tools: guides.tools.slice(0, half) }] : [],
+      guides ? [{ ...guides, label: 'More guides', list: false, tools: guides.tools.slice(half) }].filter((g) => g.tools.length) : [],
+      pick('Foundations'),
+    ]
+  }
+  return cols.filter((col) => col.length)
+}
+
 export function menuFootLinks(section, { phone = false } = {}) {
   const links = [{ label: phone ? (section.id === 'learn' ? 'All guides' : (section.id === 'create' ? 'All tools' : `All ${section.id} tools`)) : menuViewAll(section), href: section.viewAllHref }]
-  if (section.id === 'create') {
-    links.push({ label: phone ? 'Build a brand kit' : 'Build a brand kit, step by step', brandKit: true })
-  }
+  if (section.id === 'create' && phone) links.push({ label: 'Build a brand kit', brandKit: true })
   return links
 }
 
@@ -122,7 +145,7 @@ export function menuFootNote(section) {
 export function menuViewAll(section) {
   if (section.id === 'learn') return 'See all guides'
   if (section.id === 'create') return 'View all tools'
-  return `View all ${section.label.toLowerCase()} tools`
+  return section.id === 'discover' ? 'View all libraries' : `View all ${section.label.toLowerCase()} tools`
 }
 
 /** The promo pane's title, blurb and button label (NAV[i][3] in the file). */

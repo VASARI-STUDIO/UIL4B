@@ -229,10 +229,10 @@ const scrollListener = /addEventListener\(\s*['"`]scroll['"`]/
 test('U4: the proof band neither listens to scroll nor animates', () => {
   assert.ok(!scrollListener.test(PROOF), 'HomeProof.jsx adds a scroll listener')
   assert.ok(!/onScroll|\.onscroll/.test(PROOF), 'HomeProof.jsx has an onScroll handler')
-  // The proof figures print as they are: no observer, timer or frame loop drives them.
+  // The band is static: no observer, timer or frame loop drives it.
   assert.ok(!/IntersectionObserver|requestAnimationFrame|setInterval|setTimeout|useEffect/.test(PROOF),
-    'HomeProof.jsx drives its figures from an observer, timer or effect; they are static text')
-  assert.ok(PROOF.includes('PROOF_ROWS'), 'the proof bar no longer prints PROOF_ROWS')
+    'HomeProof.jsx runs an observer, timer or effect; the band is static')
+  assert.ok(PROOF.includes('WAYS.map') && PROOF.includes('hp-slots'), 'the community band no longer prints its ways in and empty slots')
 })
 
 // ── U5 ──────────────────────────────────────────────────────────────────────

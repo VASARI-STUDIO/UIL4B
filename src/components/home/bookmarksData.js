@@ -1,5 +1,6 @@
 import { LIVE_TOOLS, route } from '../spectrum/spectrumFacts.js'
 import { BOOKMARK_FOLDERS } from './bookmarkFolders.js'
+import { BLUE, INK, KIT_COLOURS, PHOTO, WHITE } from './uil4bKit.js'
 
 // DATA AND GEOMETRY FOR THE BOOKMARKS SECTION (`#bookmarks`). No React here, so
 // the rules the tour and the lines depend on can be tested on their own.
@@ -104,7 +105,7 @@ export const rowsOf = (j) =>
 /** The tool's bookmarks across all folders, for its hidden description. */
 export const bookmarksOf = (j) => FOLDERS.flatMap((f) => f.items).filter((b) => b[1] === j).map((b) => b[0])
 
-// ── the Kerbside sample ─────────────────────────────────────────────────────
+// ── the UI L4B kit sample ──────────────────────────────────────────────────────
 export const luminance = (hex) => {
   const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
     .map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))
@@ -115,21 +116,17 @@ export function contrastRatio(a, b) {
   const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x)
   return (hi + 0.05) / (lo + 0.05)
 }
-export const ASPHALT = '#1A1A1A'
-export const WHITE = '#FFFFFF'
-export const PALETTE = [
-  { name: 'Signal', hex: '#FF5A1F', role: 'Action' },
-  { name: 'Asphalt', hex: ASPHALT, role: 'Text' },
-  { name: 'Concrete', hex: '#E6E4DE', role: 'Panel' },
-  { name: 'White', hex: WHITE, role: 'Ground' },
-].map((c) => ({ ...c, ink: contrastRatio(c.hex, ASPHALT) >= contrastRatio(c.hex, WHITE) ? ASPHALT : WHITE }))
-export const CONTRAST_PAIR = { fg: ASPHALT, bg: PALETTE[0].hex }
+export const KIT_INK = INK
+export const KIT_WHITE = WHITE
+export const PALETTE = KIT_COLOURS.map((c) => ({ ...c, ink: contrastRatio(c.hex, INK) >= contrastRatio(c.hex, WHITE) ? INK : WHITE }))
+export const CONTRAST_PAIR = { fg: WHITE, bg: BLUE, label: 'White on L4B Blue' }
 export const CONTRAST = contrastRatio(CONTRAST_PAIR.fg, CONTRAST_PAIR.bg)
 export const CONTRAST_TEXT = CONTRAST.toFixed(1)
 export const PASSES_AA = CONTRAST >= 4.5
-export const EMOJI = ['\u{1F6B2}', '\u{1F4E6}', '\u{1F4CD}', '\u{1F550}', '✅', '\u{1F69A}']
+export const EMOJI = ['\u{1F3A8}', '\u{1F521}', '\u{1F4E6}', '\u{1F516}', '✅', '✨']
+export const EMOJI_NAME = 'sparkles'
 export const EMOJI_CODE = `U+${EMOJI[EMOJI.length - 1].codePointAt(0).toString(16).toUpperCase()}`
-export const ALT_TEXT = 'Two riders waiting at a city intersection, one in an orange jacket'
+export const ALT_TEXT = PHOTO.alt
 export const TYPE_BASE = 15
 export const TYPE_RATIO = 1.618
 export const TYPE_SCALE = [3, 2, 1, 0].map((n) => Math.round(TYPE_BASE * TYPE_RATIO ** n))

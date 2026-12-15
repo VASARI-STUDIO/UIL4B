@@ -27,7 +27,6 @@
 // trace), and Firefox/Safari.
 import { test, expect } from './base.js'
 import { go, goHoldingApp, homeSectionsLoaded, watch } from './helpers.js'
-import { PROOF_ROWS } from '../../src/components/home/proofStats.js'
 
 const PERSONA = 'a first-time visitor on the front door'
 const ENTRANCE = /^hh-panel-(in|fade)$/
@@ -156,7 +155,6 @@ const tourRunning = (page) => page.evaluate(() => {
 const pauseButton = (page) => page.locator('#bookmarks .bm-pause, #bookmarks .bmp-pb').and(page.locator(':visible')).first()
 const tourStage = (page) => page.locator('#bookmarks .bm-stage, #bookmarks [data-r7ap-stage]').and(page.locator(':visible')).first()
 
-const finalFigure = (row) => String(row.n)
 
 // ── T1: the cold-load hero ──────────────────────────────────────────────────
 
@@ -263,7 +261,7 @@ async function exercise(page) {
   await scrollThrough(page)
   await page.locator('#bookmarks').scrollIntoViewIfNeeded()
   await switchTools(page)
-  await page.locator('.hp-l').scrollIntoViewIfNeeded()
+  await page.locator('#proof').scrollIntoViewIfNeeded()
 }
 
 const REDUCED = {
@@ -272,14 +270,15 @@ const REDUCED = {
 }
 for (const [label, opts] of Object.entries(REDUCED)) {
   for (const view of [1440, 390]) {
-    test(`T3 ${label} swaps the entrance for a fade and stops the bookmark motion at ${view}px, and the figures read their final values`, async ({ browser }) => {
+    test(`T3 ${label} swaps the entrance for a fade and stops the bookmark motion at ${view}px, and the community band prints no figure and stays still`, async ({ browser }) => {
       const { ctx, page } = await open(browser, view, opts)
       await exercise(page)
-      // The figure is read the moment the band is in view, before any count could have finished.
-      const figures = await page.locator('.hp-l strong').allTextContents()
-      expect(figures, 'the figures are not their real values straight away').toEqual(PROOF_ROWS.map(finalFigure))
+      // The band prints no count: its heading reads the same the moment it is in view and a second later.
+      const band = () => page.locator('#proof').innerText()
+      const first = await band()
+      expect(first.replace(/UI L4B/g, ''), 'the community band prints a figure').not.toMatch(/\d/)
       await page.waitForTimeout(1000)
-      expect(await page.locator('.hp-l strong').allTextContents()).toEqual(PROOF_ROWS.map(finalFigure))
+      expect(await band(), 'the community band changed by itself').toBe(first)
 
       const anims = await hm(page, () => window.__hm.anims)
       expect(anims.filter((a) => a.name === 'hh-panel-in').map((a) => a.cls), `with ${label}, the rising entrance still ran`).toEqual([])
@@ -483,32 +482,30 @@ for (const view of [1440, 768, 390]) {
 }
 
 for (const view of [1440, 390]) {
-  test(`T5 each figure is printed as it is, and keeps its text and its box, at ${view}px`, async ({ browser }) => {
+  test(`T5 the community band prints no figure, and keeps its text and its box, at ${view}px`, async ({ browser }) => {
     const { ctx, page } = await open(browser, view)
     await go(page, '/')
     await homeSectionsLoaded(page)
     await page.waitForTimeout(1500)
     await page.evaluate(() => {
       window.__fig = []
-      const els = [...document.querySelectorAll('.hp-l strong')]
+      const els = [...document.querySelectorAll('#proof .hp-way, #proof .hp-share-h')]
       const tick = () => {
-        window.__fig.push({ t: performance.now(), f: els.map((e) => { const r = e.getBoundingClientRect(); return { text: e.textContent, x: r.x + window.scrollX, w: r.width } }) })
+        window.__fig.push({ f: els.map((e) => { const r = e.getBoundingClientRect(); return { text: e.textContent, x: r.x + window.scrollX, w: r.width } }) })
         requestAnimationFrame(tick)
       }
       requestAnimationFrame(tick)
     })
-    await page.locator('.hp-l').scrollIntoViewIfNeeded()
+    await page.locator('#proof').scrollIntoViewIfNeeded()
     await page.waitForTimeout(1500)
     const samples = await page.evaluate(() => window.__fig)
-    const changed = samples.filter((s, i) => i > 0 && s.f.some((f, k) => f.text !== samples[i - 1].f[k].text))
     expect(samples.length, 'the sampler never ran, so there is nothing to compare').toBeGreaterThan(5)
-    expect(changed.length, 'a figure changed its text, so something counts up again').toBe(0)
-    PROOF_ROWS.forEach((stat, k) => {
-      const lefts = samples.map((s) => s.f[k].x)
-      // The page may scroll while the sampler runs; compare the box to ITS OWN final box in page coordinates.
-      expect(new Set(lefts.map((x) => x.toFixed(1))).size, `figure ${k} (${finalFigure(stat)}) moved sideways: ${[...new Set(lefts.map((x) => x.toFixed(1)))]}`).toBe(1)
-      expect(new Set(samples.map((s) => s.f[k].w.toFixed(1))).size, `figure ${k} changed width`).toBe(1)
-      expect(samples.at(-1).f[k].text).toBe(finalFigure(stat))
+    expect(samples[0].f.length, 'the sampler found no band content, so it proves nothing').toBe(4)
+    expect(samples[0].f.map((f) => f.text).join(' '), 'a figure is printed in the band').not.toMatch(/\d/)
+    samples[0].f.forEach((_, k) => {
+      expect(new Set(samples.map((s) => s.f[k].text)).size, `band item ${k} changed its text`).toBe(1)
+      expect(new Set(samples.map((s) => s.f[k].x.toFixed(1))).size, `band item ${k} moved sideways`).toBe(1)
+      expect(new Set(samples.map((s) => s.f[k].w.toFixed(1))).size, `band item ${k} changed width`).toBe(1)
     })
     await ctx.close()
   })

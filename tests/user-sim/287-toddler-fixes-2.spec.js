@@ -314,6 +314,13 @@ test.describe('icon search spelling hint', () => {
     await page.locator('.lbry-search input').first().fill('zzzqqqxyz')
     const empty = page.getByRole('status').filter({ hasText: /No icons match/ })
     await expect(empty).toContainText('Try another word, or clear the search to browse everything.')
-    await expect(empty.getByRole('button')).toHaveCount(0)
+    // No spelling correction: no "Try “word”." line and no "Search … instead" button. The only buttons are the
+    // "Searches to try" chips, which are popular concepts offered whatever was typed, never a guess at this word.
+    await expect(empty).not.toContainText(/Try “/)
+    await expect(empty.getByRole('button', { name: /instead/ })).toHaveCount(0)
+    const chips = empty.getByRole('group', { name: 'Searches to try' }).getByRole('button')
+    expect(await chips.count(), 'the empty state suggests searches to try').toBeGreaterThan(0)
+    await expect(empty.getByRole('button')).toHaveCount(await chips.count())
+    await expect(empty.getByRole('button', { name: 'zzzqqqxyz' })).toHaveCount(0)
   })
 })

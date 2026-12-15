@@ -1,6 +1,6 @@
-// The three desktop mega menus (Create, Discover, Learn) are ONE frame: same left, top,
-// width and height, one shared opening origin, centred in the viewport, min(1040px, viewport - 32px) wide
-// (capped at 1040px). Test seam:
+// The three desktop menus (Tools, Discover, Learn) share ONE frame origin: the same left (the logo edge),
+// the same top (8px under the bar) and one opening origin. Width differs by design: Tools and Learn are
+// min(1680px, viewport - 64px), Discover is capped at 1000px; height hugs each panel's content. Test seam:
 // the open panel (#pnav-mega) under the header triggers (.pnav-dest-arrow) at /create/palette.
 //
 // Run: LANE=onef PLAYWRIGHT_PORT=4330 npx playwright test -c pw-lane.config.js tests/user-sim/442-mega-menu-one-frame.spec.js
@@ -49,7 +49,7 @@ const near = (a, b) => Math.abs(a - b) <= 1
 
 test.describe('one frame for the three menus', () => {
   for (const vw of [1440, 1280, 1024]) {
-    test(`one frame at ${vw}: same left, top, width, height and opening origin`, async ({ browser }) => {
+    test(`one frame at ${vw}: same left, top and opening origin`, async ({ browser }) => {
       const { ctx, page } = await open(browser, vw)
       const f = {}
       // Under 1100 Learn is inside More and has no arrow, so only Tools and Discover share a frame there.
@@ -60,26 +60,27 @@ test.describe('one frame for the three menus', () => {
         await page.keyboard.press('Escape')
         await expect(panel(page)).toHaveCount(0)
       }
+      const gutter = vw >= 1100 ? 32 : 24
       for (const name of names.slice(1)) {
         expect(near(f[name].x, f.Create.x), `${name} x ${f[name].x} vs ${f.Create.x}`).toBe(true)
         expect(near(f[name].y, f.Create.y), `${name} y`).toBe(true)
-        expect(near(f[name].w, f.Create.w), `${name} width ${f[name].w} vs ${f.Create.w}`).toBe(true)
-        expect(near(f[name].h, f.Create.h), `${name} height ${f[name].h} vs ${f.Create.h}`).toBe(true)
-        expect(f[name].origin, `${name} transform-origin`).toBe(f.Create.origin)
+        expect(f[name].origin.split(' ')[1], `${name} transform-origin top`).toBe(f.Create.origin.split(' ')[1])
+        expect(near(parseFloat(f[name].origin), f[name].w / 2), `${name} opens from its own top centre`).toBe(true)
       }
       for (const name of names) {
-        expect(Math.abs(f[name].x - (vw - f[name].w) / 2), `${name} centred: x ${f[name].x}, width ${f[name].w}, viewport ${vw}`).toBeLessThanOrEqual(1)
-        // SPEC.md: the panel keeps a 16px gutter each side (it is min(1040px, viewport - 32px) wide).
-        expect(f[name].x, `${name} left edge`).toBeGreaterThanOrEqual(15.5)
-        expect(f[name].right, `${name} right edge`).toBeLessThanOrEqual(vw - 15.5)
+        // The left edge is the page gutter (the logo edge), not the centre of the screen.
+        expect(near(f[name].x, gutter), `${name} left edge ${f[name].x} should be ${gutter}`).toBe(true)
+        expect(f[name].right, `${name} right edge`).toBeLessThanOrEqual(vw - gutter + 1)
       }
+      if (names.includes('Learn')) expect(near(f.Learn.w, f.Create.w), `Learn width ${f.Learn.w} vs ${f.Create.w}`).toBe(true)
+      expect(f.Discover.w, 'Discover is capped at 1000px').toBeLessThanOrEqual(1000.5)
       await ctx.close()
     })
   }
 
-  test('width: 1040px when there is room, the viewport less 32px when there is not', async ({ browser }) => {
-    // Hand-checked from SPEC.md: width is min(1040px, viewport - 32px). 1024 - 32 = 992.
-    const expected = { 1920: 1040, 1440: 1040, 1280: 1040, 1024: 992 }
+  test('width: 1680px when there is room, the viewport less 64px (48px under 1100) when there is not', async ({ browser }) => {
+    // Hand-checked from the panel rule: min(1680px, viewport - 64px) from 1100 up, viewport - 48px below.
+    const expected = { 2560: 1680, 1920: 1680, 1440: 1376, 1280: 1216, 1100: 1036, 1024: 976 }
     const got = {}
     for (const vw of Object.keys(expected).map(Number)) {
       const { ctx, page } = await open(browser, vw)
@@ -90,12 +91,11 @@ test.describe('one frame for the three menus', () => {
     for (const [vw, width] of Object.entries(expected)) {
       expect(Math.round(got[vw].w), `width at ${vw}`).toBe(width)
     }
-    expect(Math.abs(got[1920].x - (1920 - got[1920].w) / 2), 'centred at 1920').toBeLessThanOrEqual(1)
-    expect(got[1024].x, 'left gutter at 1024').toBeGreaterThanOrEqual(15.5)
-    expect(1024 - got[1024].right, 'right gutter at 1024').toBeGreaterThanOrEqual(15.5)
+    expect(got[1024].x, 'left gutter at 1024').toBeGreaterThanOrEqual(23.5)
+    expect(1024 - got[1024].right, 'right gutter at 1024').toBeGreaterThanOrEqual(23.5)
   })
 
-  test('switching straight from Create to Discover to Learn does not move the frame', async ({ browser }) => {
+  test('switching straight from Create to Discover to Learn keeps the left, top and origin', async ({ browser }) => {
     const { ctx, page } = await open(browser, 1440)
     await trig(page, 'Create').click()
     const a = await frame(page)
@@ -104,8 +104,8 @@ test.describe('one frame for the three menus', () => {
     await trig(page, 'Learn').click()
     const c = await frame(page)
     for (const [n, f] of [['Discover', b], ['Learn', c]]) {
-      expect(near(f.x, a.x) && near(f.y, a.y) && near(f.w, a.w) && near(f.h, a.h), `${n} frame ${JSON.stringify(f)} vs ${JSON.stringify(a)}`).toBe(true)
-      expect(f.origin, `${n} origin`).toBe(a.origin)
+      expect(near(f.x, a.x) && near(f.y, a.y), `${n} frame ${JSON.stringify(f)} vs ${JSON.stringify(a)}`).toBe(true)
+      expect(near(parseFloat(f.origin), f.w / 2), `${n} opens from its own top centre`).toBe(true)
     }
     await ctx.close()
   })

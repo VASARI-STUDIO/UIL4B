@@ -106,7 +106,7 @@ const EXPECTED_NOISE = [
 // is the exact failure this file is meant to surface. If GSI_LOGGER errors ever
 // come back, they are findings again — and the run fails outright in
 // assertOneTapNeverLeft().
-function isExpectedNoise(text, url) {
+export function isExpectedNoise(text, url) {
   const hay = `${text} ${url || ''}`
   return EXPECTED_NOISE.some((re) => re.test(hay))
 }

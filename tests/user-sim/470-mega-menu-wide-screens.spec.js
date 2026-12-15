@@ -52,16 +52,17 @@ async function glide(page, from, to, steps = 40) {
 
 for (const vw of [1920, 2560]) {
   test.describe(`mega menu at ${vw}`, () => {
-    test('frame: each menu is 1040px, centred, and inside the screen under the bar', async ({ browser }) => {
+    test('frame: Tools and Learn are 1680px, Discover 1000px, all at the logo edge and under the bar', async ({ browser }) => {
       const { ctx, page } = await open(browser, vw)
       const bar = await rect(page.locator('.pnav').first())
+      const logo = await rect(page.locator('.pnav-logo').first())
       for (const name of ['Create', 'Discover', 'Learn']) {
         await trig(page, name).click()
         await expect(panel(page)).toBeVisible()
         await settled(page)
         const p = await rect(panel(page))
-        expect(Math.round(p.w), `${name} panel width`).toBe(1040)
-        expect(Math.abs(p.x - (vw - p.w) / 2), `${name} panel centred: x ${p.x}`).toBeLessThanOrEqual(1)
+        expect(Math.round(p.w), `${name} panel width`).toBe(name === 'Discover' ? 1000 : 1680)
+        expect(Math.abs(p.x - logo.x), `${name} panel at the logo edge: x ${p.x}, logo ${logo.x}`).toBeLessThanOrEqual(1)
         expect(p.y, `${name} panel starts below the bar`).toBeGreaterThanOrEqual(bar.bottom - 1)
         await page.keyboard.press('Escape')
         await expect(panel(page)).toHaveCount(0)

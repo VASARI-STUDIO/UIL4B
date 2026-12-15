@@ -9,7 +9,8 @@
   "installCommand": "npm ci",
   "functions": {
     "api/ai.js": {
-      "includeFiles": "{src/{c*/{t*/o*,e*s},{d,u}*/{*{ken,hF,nD,f*F,3,e*a*M}*,*t*m*es,a*nd*,*i*d*i*s,i*rs,gr*le*,s*se*,*int*s,b*l,*l*u*t,b*o,e*o*t*e,*ee,*ces,d*k,r*a,l*x,g*re,s*et,c*ors,*eR*s,e*/{*,*/*}}}.*,public/fonts/{b,h,i,l,mar,s}*-latin.w*,api/_lib/exportThemes/fonts/**}"
+      "includeFiles": "{src/{c*/{t*/o*,e*s},{d,u}*/{*{ken,hF,nD,f*F,3,e*a*M}*,*t*m*es,a*nd*,*i*d*i*s,i*rs,gr*le*,s*se*,*int*s,b*l,*l*u*t,b*o,e*o*t*e,*ee,*ces,d*k,r*a,l*x,g*re,s*et,c*ors,*eR*s,e*/{*,*/*}}}.*,public/fonts/{b,h,i,l,mar,s}*-latin.w*,api/_lib/exportThemes/fonts/**}",
+      "excludeFiles": "node_modules/{playwright,playwright-core,@sparticuz}/**"
     }
   },
   "git": {
@@ -725,7 +726,7 @@
       ]
     },
     {
-      "source": "/(locked-images|locked-previews|export-themes|export-kits|export-templates|home-showcase|home-exports|home-plans|home-bookmarks|home-try|hero-loop|gallery-bg|auth-wall|plans|samples|spectrum|mobile-screens)/(.*)\\.(webp|avif|png|jpe?g|gif|svg)",
+      "source": "/(locked-images|locked-previews|export-themes|export-kits|export-templates|home-showcase|home-exports|home-plans|home-bookmarks|home-try|hero-loop|gallery-bg|auth-wall|plans|samples|spectrum|mobile-screens|brand/uil4b)/(.*)\\.(webp|avif|png|jpe?g|gif|svg)",
       "headers": [
         {
           "key": "Cross-Origin-Resource-Policy",

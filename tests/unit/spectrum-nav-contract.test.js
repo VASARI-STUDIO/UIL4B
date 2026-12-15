@@ -141,7 +141,11 @@ test('Beta is not a second Soon, in the app header', () => {
   assert.match(src, /\{row\.soon && <span className="mx-tag">Soon<\/span>\}/)
   assert.match(src, /aria-label=\{row\.soon \? `\$\{row\.label\} \(coming soon\)` : row\.beta \? `\$\{row\.label\} \(beta\)` : undefined\}/)
   const css = stripCss(read('src/styles/menu-stage.css'))
-  assert.match(css, /\.mx-row \.mx-tag\{[^}]*color:var\(--mx-text3\)/)
+  // Quiet: the tag is set in the secondary text colour at 12px, never the row's own ink. A Soon row also dims
+  // its whole name (data-soon), which a Beta row never does, so the two cannot read alike.
+  assert.match(css, /\.mx-row \.mx-tag\{[^}]*font-size:12px[^}]*color:var\(--t2\)/)
+  assert.match(css, /\.mx-row\[data-soon\]\{[^}]*color:var\(--t2\)/)
+  assert.doesNotMatch(css, /\.mx-row:not\(\[data-soon\]\)[^{]*\{[^}]*color:var\(--t2\)/)
 })
 
 test('the header reads its destinations from data/navigation.js, not its own list', () => {

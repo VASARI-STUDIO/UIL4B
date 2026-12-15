@@ -264,9 +264,11 @@ test.describe('the front door', () => {
     // nothing but that the seed worked.
     await signIn(page, { plan: 'free', returning: false })
     await go(page, '/plans')
-    expect(
-      await page.evaluate(() => localStorage.getItem('vs-session')),
-      'useSessionHint() must have recorded the resolved session',
+    // The hint is written once auth resolves, which can be after the page is ready on a slow
+    // machine, so wait for the write rather than reading it once.
+    await expect.poll(
+      () => page.evaluate(() => localStorage.getItem('vs-session')),
+      { message: 'useSessionHint() must have recorded the resolved session' },
     ).toBe('1')
 
     await go(page, '/')

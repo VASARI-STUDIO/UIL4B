@@ -17,11 +17,10 @@
 //  5. THE PREVIEW PAGES ARE MAPPED: previewPagesFor(theme, 'guidelines') names exactly the pages this file checks, so a page added to
 //     the dialog without a check here fails loudly.
 //     Break: add a page to the guidelines KINDS entry in src/config/exportPreviewData.js.
-//  Known gap (test.todo below): premium-site themes (T.guideSite) print "Your name" through siteBrand in the zip, where the preview and
+//  Known gap (test.todo below): premium-site themes (every theme now) print "Your name" through siteBrand in the zip, where the preview and
 //  the print document say "Your brand". Owned by the export lane; this file does not change the route.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import JSZip from 'jszip'
 import { renderThemeExport, renderThemePage } from '../../api/_lib/exportThemeRoute.js'
 import { BRANDS } from '../../api/_lib/exportThemes/brands/index.js'
 import { EXPORT_THEMES, themeHasRow } from '../../src/data/exportThemes.js'
@@ -30,9 +29,6 @@ const previewPagesFor = () => [{ id: 'guideCover' }, { id: 'guidePalette' }]
 // The dialog's page key -> the engine's page id (api/_lib/exportLivePreview.js PAGES).
 const GUIDE_PREVIEW = { guideCover: 'cover', guidePalette: 'palette' }
 
-const THEMES = {}
-// a guideline kit (v2) is drawn by api/_lib/exportThemes/v2 and its website is the whole book, never brand-guidelines.html
-for (const { id, v2 } of EXPORT_THEMES) THEMES[id] = v2 ? { guideSite: true } : await import(`../../api/_lib/exportThemes/themes/${id}/index.js`)
 
 // An empty project: no design, no name.
 const EMPTY = {}
@@ -63,13 +59,6 @@ const memo = new Map()
 const once = (key, make) => { if (!memo.has(key)) memo.set(key, make()); return memo.get(key) }
 const slidesPdf = (theme) => once(`pdf:${theme}`, async () => visibleText((await renderThemeExport({ theme, row: 'slides', format: 'pdf', ...EMPTY })).html))
 const bookPdf = (theme) => once(`book:${theme}`, async () => visibleText((await renderThemeExport({ theme, row: 'book', format: 'pdf', ...EMPTY })).html))
-const guideZipDoc = (theme) => once(`zip:${theme}`, async () => {
-  const { zip } = await renderThemeExport({ theme, row: 'slides', format: 'html', ...EMPTY })
-  const files = await JSZip.loadAsync(zip)
-  const name = Object.keys(files.files).find((n) => /(^|\/)brand-guidelines\.html$/.test(n))
-  assert.ok(name, `${theme}: the slides zip holds brand-guidelines.html`)
-  return visibleText(await files.files[name].async('string'))
-})
 const preview = (theme, kind, page) => once(`prev:${theme}:${kind}:${page}`, async () => visibleText((await renderThemePage({ theme, kind, page, ...EMPTY })).html))
 
 // Every sample brand's own name, from the brand files.
@@ -78,8 +67,6 @@ const SAMPLE_NAMES = Object.values(BRANDS).map((b) => b.data.name)
 const hasWord = (text, word) => new RegExp(`(^|[^A-Za-z])${word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?! \\d)([^A-Za-z]|$)`).test(text)
 
 for (const { id: theme, hidden } of EXPORT_THEMES) {
-  const T = THEMES[theme]
-  const premium = Boolean(T.guideSite)
 
   if (themeHasRow(theme, 'book')) {
     test(`${theme}: the book preview is in the book download`, async () => {
@@ -105,16 +92,11 @@ for (const { id: theme, hidden } of EXPORT_THEMES) {
         const text = await preview(theme, 'guidelines', page)
         for (const name of SAMPLE_NAMES) assert.ok(!hasWord(text, name), `${theme} ${page} preview says "${name}"`)
       })
-      if (!premium) {
-        test(`${theme}: the ${page} preview is in brand-guidelines.html in the slides zip`, async () => {
-          assertContained(await preview(theme, 'guidelines', page), await guideZipDoc(theme), `${theme} ${page} (zip)`)
-        })
-      }
     }
   }
 
   // KNOWN GAP, owned by the export lane: a premium-site theme's zip is drawn through siteBrand() in renderThemeExport, which swaps the
   // unwritten name "Your brand" for "Your name" in the site's titles, stylesheet comments, README and logo. The preview and the print
   // PDF keep "Your brand", so the zip's text is not the preview's. Make it pass by giving the site the same placeholder (route change).
-  if (premium) test.todo(`${theme}: the guidelines preview is in the slides zip (the site prints "Your name" through siteBrand)`)
+  test.todo(`${theme}: the guidelines preview is in the slides zip (the site prints "Your name" through siteBrand)`)
 }

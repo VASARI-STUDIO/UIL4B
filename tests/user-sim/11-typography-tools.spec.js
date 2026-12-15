@@ -1019,6 +1019,11 @@ test.describe('typography hand-offs', () => {
     await expect(page.locator('.fpr-pair span').nth(0)).toHaveText('Merriweather')
     await expect(page.locator('.fpr-card')).not.toHaveCount(0)
 
+    // The hand-off lands with the pointer parked over the header's Tools trigger, so the
+    // hover menu opens and covers the tool-to-tool strip. Move the pointer off the header and
+    // wait for the panel to close, as a person reaching for the strip would.
+    await page.mouse.move(5, 500)
+    await expect(page.locator('#pnav-mega')).toHaveCount(0)
     await page.getByRole('link', { name: /^Type Scale, scale / }).click()
     await expect.poll(() => new URL(page.url()).pathname).toBe('/create/type-scale')
     await expect(page.locator('.tsc-row').first()).toBeVisible()

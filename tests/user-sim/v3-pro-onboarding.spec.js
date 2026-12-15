@@ -133,6 +133,23 @@ test.describe('onboarding kit, desktop 1440', () => {
     await context.close()
   })
 
+  test('2b the default example is UI L4B’s own kit; picking Kerbside captions it with its own name', async ({ browser }) => {
+    const { context, page } = await open(browser, DESKTOP)
+    await expect(page.locator('.ob-cap')).toHaveText('Example: UI L4B’s own kit')
+    await toBeat(page, 3)
+    await expect(page.locator('.ob-exp img').first()).toBeVisible()
+    await expect(page.locator('.ob-exp-c')).toContainText('Sample export from UI L4B’s own kit.')
+    await expect(page.locator('.ob-exp-c')).not.toContainText('Kerbside')
+    await page.locator('[data-back]').click()
+    await page.locator('[data-back]').click()
+    await page.locator('[data-sw=kerbside]').click()
+    await expect(page.locator('.ob-cap')).toContainText('Kerbside, a sample brand')
+    await toBeat(page, 3)
+    await expect(page.locator('.ob-exp-c')).toContainText('Sample export from Kerbside')
+    await expect(page.locator('.ob-exp-c')).not.toContainText('UI L4B')
+    await context.close()
+  })
+
   test('3 invalid hex: the fix is named, focus goes to the field, it recovers', async ({ browser }) => {
     const { context, page } = await open(browser, DESKTOP)
     await hex(page).fill('#FF5A1')
