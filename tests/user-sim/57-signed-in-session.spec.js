@@ -263,7 +263,10 @@ test.describe('the front door', () => {
     // the second load is what is being measured. Seeding it here would prove
     // nothing but that the seed worked.
     await signIn(page, { plan: 'free', returning: false })
-    await go(page, '/plans')
+    // /plans no longer arms the Firebase gate (it only did so for the One Tap prompt, which is off),
+    // so a browser with no hint would never load auth here. ?firebase=eager opens the gate, which is
+    // the situation a visitor who has just signed in is in.
+    await go(page, '/plans?firebase=eager')
     // The hint is written once auth resolves, which can be after the page is ready on a slow
     // machine, so wait for the write rather than reading it once.
     await expect.poll(
