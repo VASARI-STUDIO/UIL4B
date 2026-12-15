@@ -759,7 +759,9 @@ test('S3 · every Semantic Colour role, hue chip and Source entry is inside its 
 // nothing is ever PERMANENTLY covered.
 
 const FAB_SHORT = [[844, 390], [932, 430], [844, 420], [844, 500]]
-const FAB_ROOMY = [[1366, 600], [1280, 720], [1440, 900]]
+// The label returns at 1440 and up; 768-1439 is the 44x44 icon-only pill (SET-03).
+const FAB_ROOMY = [[1440, 900], [1920, 1080]]
+const FAB_ICON_ONLY = [[1366, 600], [1280, 720]]
 
 async function fabState(page) {
   return page.evaluate(() => {
@@ -775,7 +777,7 @@ async function fabState(page) {
 }
 
 test('S5 · the feedback FAB compacts on a short viewport and keeps its label on a roomy one', async ({ browser }) => {
-  budget(FAB_SHORT.length + FAB_ROOMY.length + 1)
+  budget(FAB_SHORT.length + FAB_ROOMY.length + FAB_ICON_ONLY.length + 1)
   const damage = []
   // On a touch screen the FAB is not drawn at all (feedback lives in the menus),
   // so the compact form is a mouse-and-short-window case.
@@ -793,6 +795,13 @@ test('S5 · the feedback FAB compacts on a short viewport and keeps its label on
     const f = await fabState(page)
     await ctx.close()
     if (f.compact) damage.push(`${w}x${h}: FAB dropped its label on a viewport with room for it`)
+  }
+  for (const [w, h] of FAB_ICON_ONLY) {
+    const { ctx, page } = await open(browser, w, h, '/discover/palettes', '.lbry-toolbar', { touch: false })
+    const f = await fabState(page)
+    await ctx.close()
+    if (!f.compact) damage.push(`${w}x${h}: FAB still carries its label below 1440`)
+    if (f.w !== 44 || f.h !== 44) damage.push(`${w}x${h}: icon-only FAB is ${f.w}x${f.h}, not 44x44`)
   }
   {
     const { ctx, page } = await open(browser, 844, 390, '/discover/palettes', '.lbry-toolbar')
