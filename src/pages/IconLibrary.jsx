@@ -45,7 +45,6 @@ import { isMulticolourSvg, isNearBlackMono, monochromeSvg } from '../utils/iconP
 import { colourChoice, normaliseGround, groundContrastNote, groundHex, groundVars, checkerUri } from '../utils/iconColourRow'
 import { concatenatePackLists, monoFirst, orderIconsByPack } from '../utils/iconPackOrder'
 import { consumeIconDraft, readIconDraft, validateIconDraft } from '../utils/iconHandoff'
-import { COPY_LIMIT_PROMPT, FREE_COPIES_PER_DAY, bumpCopyCount, copyLimitReached, readCopyCount } from '../utils/iconCopyAllowance'
 import { lineTryKey, tryCopy } from '../utils/iconProTry'
 import {
   STROKE_PX, STROKE_UNIT_REF, customIconStroke, draftStrokePx,
@@ -1881,8 +1880,6 @@ function IconCustomizer({ icon, addMode, isPro, planKnown, saveLimit = Infinity,
     requestAnimationFrame(() => Array.from(panelRef.current?.querySelectorAll(`.ied-bgb[data-g="${g}"]`) || []).find(el => el.getClientRects().length > 0)?.focus())
   }
   const [copiedMark, setCopiedMark] = useState(null)
-  // Free copies used today, read once on open and refreshed after each counted copy.
-  const [copiesUsed, setCopiesUsed] = useState(readCopyCount)
   // The file format the Download button hands over; it follows the account.
   const [dlFormat, setDlFormat] = useState(() => readDownloadFormat())
   const [savedState, setSavedState] = useState(() => (icon?.custom ? 'saved' : 'idle'))
@@ -1910,7 +1907,6 @@ function IconCustomizer({ icon, addMode, isPro, planKnown, saveLimit = Infinity,
         lock: `${detail.used} of ${detail.limit} icons`,
         reason: 'save another icon to this project',
       },
-      copies: { ...COPY_LIMIT_PROMPT },
       png: {
         title: 'PNG export is a Pro feature',
         subtitle: 'SVG downloads stay free. Go Pro to export PNGs at 1x, 2x and 4x.',
@@ -2471,7 +2467,6 @@ function IconCustomizer({ icon, addMode, isPro, planKnown, saveLimit = Infinity,
   // buttons are disabled meanwhile) rather than send an empty string.
   const handleCopySvg = async () => {
     if (!baseSvgText) return
-    if (copyLimitReached(isPro)) { showProGate('copies'); return }
     // Written here, with the textarea fallback for a browser without the Clipboard API, and
     // the app's `onCopy` told it is written so it only raises the toast: one write per press.
     // When this write fails, `onCopy` gets its own try, and says why if that fails too.
@@ -2479,7 +2474,6 @@ function IconCustomizer({ icon, addMode, isPro, planKnown, saveLimit = Infinity,
     if (ok) onCopy?.(serializedOutput, { written: true })
     else if (onCopy) ok = (await onCopy(serializedOutput)) === true
     if (!ok) return
-    if (!isPro) { bumpCopyCount(); setCopiesUsed(readCopyCount()) }
     trackIconCopy(activeIcon?.pack || null, activeIcon?.name || 'icon')
     setCopied('svg')
     setTimeout(() => setCopied(''), 2000)
@@ -2489,10 +2483,8 @@ function IconCustomizer({ icon, addMode, isPro, planKnown, saveLimit = Infinity,
 
   const handleCopyCode = async () => {
     if (!baseSvgText) return
-    if (copyLimitReached(isPro)) { showProGate('copies'); return }
     const ok = await writeClipboard(serializedOutput)
     if (!ok) return
-    if (!isPro) { bumpCopyCount(); setCopiesUsed(readCopyCount()) }
     trackIconCopy(activeIcon?.pack || null, activeIcon?.name || 'icon')
     setCopied('code')
     setTimeout(() => setCopied(''), 2000)
@@ -3653,11 +3645,6 @@ function IconCustomizer({ icon, addMode, isPro, planKnown, saveLimit = Infinity,
                   </span>
                 </button>
               </div>
-              {!isPro && FREE_COPIES_PER_DAY - copiesUsed <= 3 && (
-                <p className="ied-note ied-copies" role="status">
-                  {Math.max(0, FREE_COPIES_PER_DAY - copiesUsed)} of {FREE_COPIES_PER_DAY} free copies left today
-                </p>
-              )}
             </>
           )}
         </div>
@@ -4185,7 +4172,6 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
   const { isPro, plan, planKnown } = useSubscription()
   const { user, loading: authLoading } = useAuth()
   const { requireLogin } = useLoginPrompt()
-  const { openProModal } = useProModal()
   // The built-in set (public/icons-data.js), empty until it has loaded.
   const builtin = useBuiltinIcons()
   const navigate = useNavigate()
@@ -5854,14 +5840,12 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
       window.dispatchEvent(new CustomEvent('uil4b:icon-copied', { detail: iconCellKey(icon) }))
       return true
     }
-    if (copyLimitReached(isPro)) { openProModal({ gate: 'icon-copies', ...COPY_LIMIT_PROMPT }); return false }
     let text
     try { text = await tileSvgText(icon) } catch { toast('Couldn’t load that icon. Try again.', 'error'); return false }
     let ok = await writeClipboard(text)
     if (ok) onCopy?.(text, { written: true })
     else if (onCopy) ok = (await onCopy(text)) === true
     if (!ok) return false
-    if (!isPro) bumpCopyCount()
     trackIconCopy(icon.pack || null, icon.name || 'icon')
     addRecentIcon(recentPayload(icon), 'copy')
     setRecents(getRecentIcons())
@@ -6818,8 +6802,8 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
                 kind="anon"
                 heading={ICON_GATE_COPY.end.anon.heading(freeIconCount)}
                 body={teaseBand === 'anon'
-                  ? `${ICON_GATE_COPY.end.anon.body(icons.length, anonPackNames.length, freeSetCount, FREE_COPIES_PER_DAY)} ${SEARCH_TEASE_COPY.sentence(searchTease.total, searchTease.capped, searchTease.query, teaseWhere, searchTease.labels)}`
-                  : ICON_GATE_COPY.end.anon.body(icons.length, anonPackNames.length, freeSetCount, FREE_COPIES_PER_DAY)}
+                  ? `${ICON_GATE_COPY.end.anon.body(icons.length, anonPackNames.length, freeSetCount)} ${SEARCH_TEASE_COPY.sentence(searchTease.total, searchTease.capped, searchTease.query, teaseWhere, searchTease.labels)}`
+                  : ICON_GATE_COPY.end.anon.body(icons.length, anonPackNames.length, freeSetCount)}
                 names={anonPackNames.join(', ')}
                 action={ICON_GATE_COPY.end.anon.action}
                 onAction={() => openGate('free')}
@@ -6837,7 +6821,7 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
               <IconEndBand
                 kind="free"
                 heading={ICON_GATE_COPY.end.free.heading}
-                body={ICON_GATE_COPY.end.free.body(packsProAddsCount, FREE_COPIES_PER_DAY)}
+                body={ICON_GATE_COPY.end.free.body(packsProAddsCount)}
                 action={ICON_GATE_COPY.end.free.action}
                 to="/plans"
                 onAction={() => reportUpgradeGate('icon-library-end')}

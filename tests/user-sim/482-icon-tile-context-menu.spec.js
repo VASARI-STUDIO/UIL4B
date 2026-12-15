@@ -95,7 +95,7 @@ test('Copy SVG puts the artwork on the clipboard', async ({ browser }) => {
   await ctx.close()
 })
 
-test('a capped Copy SVG opens the limit prompt and writes nothing', async ({ browser }) => {
+test('Copy SVG is never capped, however many copies were made today', async ({ browser }) => {
   const day = new Date()
   const today = `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`
   const { ctx, page, cell } = await open(browser, {
@@ -104,8 +104,8 @@ test('a capped Copy SVG opens the limit prompt and writes nothing', async ({ bro
   await page.evaluate(() => navigator.clipboard.writeText('untouched'))
   await cell.click({ button: 'right' })
   await menu(page).getByRole('menuitem', { name: 'Copy SVG' }).click()
-  await expect(page.getByRole('dialog', { name: /free copy limit/ })).toBeVisible()
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('untouched')
+  await expect(page.getByRole('dialog', { name: /free copy limit/ })).toHaveCount(0)
+  expect(await page.evaluate(() => navigator.clipboard.readText())).not.toBe('untouched')
   await ctx.close()
 })
 

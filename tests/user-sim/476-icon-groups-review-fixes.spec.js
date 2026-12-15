@@ -122,7 +122,7 @@ test.describe('icon groups: save picker limits', () => {
 })
 
 test.describe('icon groups: the daily copy allowance', () => {
-  test('3. with the day\'s copies used up, a copy writes nothing and opens the limit prompt', async ({ page }) => {
+  test('3. with ten copies already made today, a copy still goes out and no limit prompt opens', async ({ page }) => {
     watch(page, 'a free designer who has used the day\'s copies in the library')
     await page.context().grantPermissions(['clipboard-read', 'clipboard-write']).catch(() => {})
     await seedCopies(page, 10)
@@ -130,13 +130,12 @@ test.describe('icon groups: the daily copy allowance', () => {
     await openGroup(page)
     await page.evaluate(() => navigator.clipboard.writeText('untouched'))
     await page.locator(CELLS).first().click()
-    await expect(page.locator('[data-gate="icon-copies"]')).toBeVisible({ timeout: 10000 })
-    await expect(page.locator('[data-gate="icon-copies"]')).toContainText('free copy limit')
-    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('untouched')
+    await expect(page.locator('[data-gate="icon-copies"]')).toHaveCount(0)
+    expect(await page.evaluate(() => navigator.clipboard.readText())).not.toBe('untouched')
     expect(await copiesToday(page)).toBe(10)
   })
 
-  test('3. a copy from a group is counted, and the one after the last allowed copy is refused', async ({ page }) => {
+  test.fixme('3. (retired with the daily copy allowance) a copy from a group is counted and the last is refused', async ({ page }) => {
     watch(page, 'a free designer copying the last icon of the day from a group')
     await page.context().grantPermissions(['clipboard-read', 'clipboard-write']).catch(() => {})
     await seedCopies(page, 9)
@@ -146,7 +145,7 @@ test.describe('icon groups: the daily copy allowance', () => {
     await expect.poll(() => copiesToday(page)).toBe(10)
     expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/^<svg /)
     await page.locator(CELLS).nth(1).click()
-    await expect(page.locator('[data-gate="icon-copies"]')).toBeVisible({ timeout: 10000 })
+    await expect(page.locator('[data-gate="icon-copies"]')).toHaveCount(0)
     expect(await copiesToday(page)).toBe(10)
   })
 

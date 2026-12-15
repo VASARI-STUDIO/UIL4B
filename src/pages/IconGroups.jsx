@@ -8,7 +8,7 @@ import useExportGate from '../hooks/useExportGate'
 import ColorPickerPop from '../components/ColorPickerPop'
 import { LockedIconGroupCard } from '../components/library/LockedTease'
 import GalleryEndGate, { GateFadeCards, GateFadeRows } from '../components/library/GalleryEndGate'
-import { reportUpgradeGate, useProModal } from '../contexts/ProModalContext'
+import { reportUpgradeGate } from '../contexts/ProModalContext'
 import { GALLERY_GATE_COPY } from '../data/galleryGateCopy'
 import {
   DEFAULT_GROUP_STROKE, GROUP_PREVIEW_COUNT, GROUP_STROKES, ICON_GROUPS_ROUTE,
@@ -23,7 +23,6 @@ import { partsPresent } from '../utils/userHome'
 import { normalizeHex } from '../utils/colorFormats'
 import { glyphFor, loadGroupGlyphs, missingGlyphs } from '../utils/iconGroupGlyphs'
 import { groupStrokable } from '../utils/iconGroupCaps'
-import { COPY_LIMIT_PROMPT, bumpCopyCount, copyLimitReached } from '../utils/iconCopyAllowance'
 import { groupIconLabels, iconLabel } from '../utils/iconGroupLabel'
 import { groupFileNames, groupIconDataUri, groupIconSvg, groupSprite } from '../utils/iconGroupSvg'
 import { refsToPlan, searchGroupLibrary } from '../utils/iconGroupSearch'
@@ -322,7 +321,6 @@ function GroupView({ group, tier, pro, onCopy, extras, onExtras }) {
   const requireExportAccount = useExportGate()
   const { user } = useAuth()
   const { isPro, plan } = useSubscription()
-  const { openProModal } = useProModal()
   const need = groupNeeds(group, tier)
   const projectColours = useProjectColours()
   const [color, setColor] = useState(() => projectColours[0] || '')
@@ -350,15 +348,12 @@ function GroupView({ group, tier, pro, onCopy, extras, onExtras }) {
   const owned = useMemo(() => new Set(icons), [icons])
   const customLimit = plan?.limits?.['custom-icons'] ?? Infinity
 
-  // The free daily allowance is the Icon Library's: the same tally, checked before the copy so a
-  // capped press writes nothing and opens the upgrade prompt, and counted only once the copy landed.
+  // Copying an icon is never capped: the copy goes out and onCopy raises its own toast.
   const copyIcon = useCallback(async (ref) => {
     const glyph = glyphFor(ref)
     if (!glyph) return
-    if (copyLimitReached(isPro)) { openProModal({ gate: 'icon-copies', ...COPY_LIMIT_PROMPT }); return }
-    const ok = (await onCopy?.(groupIconSvg(glyph, { color, stroke }))) === true
-    if (ok && !isPro) bumpCopyCount()
-  }, [color, stroke, onCopy, isPro, openProModal])
+    await onCopy?.(groupIconSvg(glyph, { color, stroke }))
+  }, [color, stroke, onCopy])
 
   const exportGroup = async () => {
     if (need || busy) return

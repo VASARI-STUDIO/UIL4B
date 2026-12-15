@@ -90,14 +90,6 @@ function memoryStorage(seed = {}) {
 }
 const noon = (y, m, d) => new Date(y, m - 1, d, 12)
 
-test('the tally uses the library\'s key and limit', () => {
-  // The library either imports the shared tally or declares the same two values itself; the groups
-  // must count against the same one either way.
-  const lib = read('src/pages/IconLibrary.jsx')
-  if (/from '\.\.\/utils\/iconCopyAllowance'/.test(lib)) return
-  assert.match(lib, new RegExp(`const COPY_DAY_KEY = '${COPY_DAY_KEY}'`), 'the library stores its count under another key')
-  assert.match(lib, new RegExp(`const FREE_COPIES_PER_DAY = ${FREE_COPIES_PER_DAY}\\b`), 'the library allows another number of copies')
-})
 
 test('copies are counted for the day and the limit is reached at the allowance', () => {
   const store = memoryStorage()
@@ -132,11 +124,9 @@ test('Pro is never capped, and an unreadable store counts as zero', () => {
   assert.equal(readCopyCount(null), 0)
 })
 
-test('the groups page counts a copy against the allowance and shows the library\'s limit prompt', () => {
+test('copying an icon from the groups page is not capped', () => {
   const page = read('src/pages/IconGroups.jsx')
-  assert.match(page, /copyLimitReached\(isPro\)/, 'the copy is not checked against the allowance')
-  assert.match(page, /bumpCopyCount\(\)/, 'the copy is not counted')
-  assert.match(page, /gate: 'icon-copies', \.\.\.COPY_LIMIT_PROMPT/)
+  assert.doesNotMatch(page, /copyLimitReached|bumpCopyCount|icon-copies/, 'a copy is checked against a daily allowance')
 })
 
 // ── Stroke control ──────────────────────────────────────────────────────────
