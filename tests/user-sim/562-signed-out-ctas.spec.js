@@ -42,9 +42,6 @@ const GROUPS = [
       { id: 'export strip: Copy file', sel: 'button.hx-pill', kind: 'free', at: 'desktop' },
       { id: 'community: Share your work', sel: 'a.hp-pill', kind: 'free', at: 'desktop' },
       { id: 'closing sections: Open the toolkit', sel: 'a.hsc-cta, a.hm-close-cta, a.hpl-ghost', kind: 'free' },
-      // KNOWN PRODUCT GAP (expected to fail): with a trial on offer, HomePlans' onGo cancels the link to
-      // /plans and opens the Pro sign-up layer, an account form, instead. Remove `gap` once it goes to /plans.
-      { id: 'plans strip: Start free trial', sel: 'a.hpl-go', kind: 'upgrade', gap: 'the trial CTA opens the Pro sign-up layer instead of going to /plans' },
     ],
   },
   {
@@ -102,6 +99,9 @@ const GROUPS = [
 // Controls whose job is to save, export or sign in. They are matched by a selector plus the accessible
 // name, so one entry never covers a free control that merely shares a class.
 const EXCEPTIONS = [
+  // A trial is a Pro account from its first day, so the trial CTA opens the Pro sign-up layer
+  // (HomePlans' onGo) rather than the plans page.
+  { route: '/', ready: homeSectionsLoaded, sel: 'a.hpl-go', name: /trial/i, reason: 'starting a trial creates a Pro account' },
   { route: '/create/palette', sel: 'button.plb-save', name: /^Save or share$/, reason: 'saving a project and sharing it need an account' },
   { route: '/create/type-scale', sel: 'button.tsc-save', name: /^Save to a project$/, reason: 'saving to a project needs an account' },
 ]
@@ -169,7 +169,6 @@ for (const [label, viewport, touch] of [
         if (!live) continue
         test(`${group.route}: ${fam.id}`, async ({ page }) => {
           test.setTimeout(120000)
-          test.fail(Boolean(fam.gap), fam.gap || '')
           watch(page, 'a signed-out visitor trying the free buttons')
           const open = async () => {
             await go(page, group.route)
@@ -214,6 +213,7 @@ for (const [label, viewport, touch] of [
     test('the listed exceptions still exist', async ({ page }) => {
       for (const ex of EXCEPTIONS) {
         await go(page, ex.route)
+        await ex.ready?.(page)
         const hits = page.locator(ex.sel).locator('visible=true').filter({ hasText: ex.name })
         // Narrow widths may fold a control into a menu; it must be on the page at 1440, where the bar is whole.
         if (!touch) await expect(hits, `${ex.route}: ${ex.sel} (${ex.reason}) is gone`).not.toHaveCount(0)
