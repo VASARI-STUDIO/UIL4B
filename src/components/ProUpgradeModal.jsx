@@ -95,7 +95,10 @@ function ColoursPane({ opts, meta }) {
   const last = colours[colours.length - 1]
   const extra = Math.max(1, (opts.max || colours.length + 2) - colours.length)
   const [lastHue] = hexToHsl(last)
-  const ghosts = Array.from({ length: extra }, (_, i) => hslToHex(lastHue + 40 * (i + 1), 62, 58))
+  // A colour the person has just added past the free cap (a try-first catch) leads the
+  // Pro side as itself; the rest of that side is made up.
+  const tried = opts.colors.slice(colours.length, colours.length + extra)
+  const ghosts = [...tried, ...Array.from({ length: extra - tried.length }, (_, i) => hslToHex(lastHue + 40 * (tried.length + i + 1), 62, 58))]
   return (
     <aside className="pg-pane" aria-hidden="true" data-pane="colours">
       <div className="pg-cols-wrap" style={{ gridTemplateColumns: `${colours.length}fr ${extra}fr` }}>

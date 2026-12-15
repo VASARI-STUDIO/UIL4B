@@ -2118,8 +2118,8 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
   const insertAt = (idx, hex) => {
     if (colors.length >= HARD_MAX) { toast?.(`Palettes max out at ${HARD_MAX} colours`); return false }
     if (!isPro && colors.length >= PRO_MAX) {
-      // The picture shows the board as it will be once this colour is in, not as it was.
-      const modal = { eyebrow: 'Pro palettes', seed: shownSeed, colors: [...colors.slice(0, idx), hex, ...colors.slice(idx)], limit: colors.length + 1, max: HARD_MAX, dismissLabel: 'Undo' }
+      // The picture carries the colour being added: the free eight, then this one on the Pro side.
+      const modal = { eyebrow: 'Pro palettes', seed: shownSeed, colors: [...colors.slice(0, idx), hex, ...colors.slice(idx)], limit: PRO_MAX, max: HARD_MAX, dismissLabel: 'Undo' }
       if (catching) {
         openProModal({ gate: 'palette-colour-cap', title: `Go beyond ${PRO_MAX} colours`, subtitle: `Free palettes hold up to ${PRO_MAX} colours. Pro palettes grow to ${HARD_MAX} so you can build full multi-role systems.`, ...modal })
         return false
