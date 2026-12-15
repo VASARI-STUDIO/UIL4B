@@ -105,18 +105,26 @@ test.describe('desktop, 1440', () => {
     const { ctx, page, dialog } = await open(browser, DESK)
     await dialog.locator('[data-seg="monthly"]').click()
     const pill = pillOf(dialog)
-    // The dialog stays up, busy, only until the /plans chunk arrives. Hold that chunk so the busy state lasts as
-    // long as the assertions need; on a fast runner it otherwise unmounts the dialog between two of them.
-    let release
-    const held = new Promise((resolve) => { release = resolve })
-    await page.route('**/assets/Pricing-*.js', async (route) => { await held; await route.continue() })
-    await pill.click()
-    await expect(pill).toHaveText('Opening plans…')
-    await expect(pill).toHaveAttribute('aria-busy', 'true')
-    await expect(pill).toHaveAttribute('aria-disabled', 'true')
-    expect(await pill.evaluate((el) => el.disabled), 'a busy pill is never disabled').toBe(false)
-    await expect(pill, 'a busy pill keeps focus').toBeFocused()
-    release()
+    await pill.focus()
+    // The router commits /plans about a tenth of a second after the press, whether or not the page's chunk has
+    // arrived, and the dialog fades out then. Holding the chunk does not hold the dialog, so the busy state is
+    // read inside the page, one frame after the press, rather than across several round trips that can land
+    // after the fade.
+    const busy = await pill.evaluate((el) => new Promise((resolve) => {
+      el.click()
+      requestAnimationFrame(() => resolve({
+        text: el.textContent.trim(),
+        ariaBusy: el.getAttribute('aria-busy'),
+        ariaDisabled: el.getAttribute('aria-disabled'),
+        disabled: el.disabled,
+        focused: document.activeElement === el,
+      }))
+    }))
+    expect(busy.text).toBe('Opening plans…')
+    expect(busy.ariaBusy).toBe('true')
+    expect(busy.ariaDisabled).toBe('true')
+    expect(busy.disabled, 'a busy pill is never disabled').toBe(false)
+    expect(busy.focused, 'a busy pill keeps focus').toBe(true)
     await page.waitForURL(/\/plans\?plan=monthly&gate=palette-harmony-system/)
     await ctx.close()
   })

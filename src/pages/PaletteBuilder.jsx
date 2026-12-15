@@ -50,7 +50,6 @@ import { splitLockedLibrary, GALLERY_TIER_LIMITS } from '../utils/lockedPreview'
 import { useProject } from '../contexts/ProjectContext'
 import { fileName } from '../utils/exportFileName'
 import { useSubscription } from '../contexts/SubscriptionContext'
-import useProTry from '../components/semantic/ProTry'
 import { useProModal } from '../contexts/ProModalContext'
 import { useLoginPrompt } from '../contexts/LoginPromptContext'
 import { useAuth } from '../contexts/AuthContext'
@@ -835,13 +834,23 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
   const { isPro, planKnown } = useSubscription()
   // Try, then catch: a Pro colour system or a colour past the free cap is applied to
   // the board, then the Pro catch opens over it. Closing it (Undo, Esc, Get Pro) puts
-  // the board back as it was, so nothing unpaid is left behind.
-  const { tryPro, popup: proCatch } = useProTry()
+  // the board back as it was, so nothing unpaid is left behind. The catch is the app's
+  // own Pro popup (above the routes, so it stays up while /plans loads); its onClose
+  // runs the undo however it closes.
   const [catching, setCatching] = useState(false)
   const catchSnap = useRef(null)
   // The preview opens in the theme the site is showing.
   const { theme: siteTheme } = useTheme()
   const { openProModal: raiseProModal } = useProModal()
+  const catchFrame = useRef(0)
+  useEffect(() => () => cancelAnimationFrame(catchFrame.current), [])
+  // A frame later, so a menu the press came from has handed focus back first.
+  const tryPro = useCallback((spec, restore) => {
+    cancelAnimationFrame(catchFrame.current)
+    catchFrame.current = requestAnimationFrame(() => raiseProModal({
+      gate: spec.gate, title: spec.title, subtitle: spec.subtitle, visualRight: true, ...spec.modal, onClose: restore,
+    }))
+  }, [raiseProModal])
   // The gallery popup's two library tabs. The bundle holds the free brands and
   // the free curated palettes in full and a name-only stub for every Pro brand;
   // a Pro account's full set comes from the server (src/utils/proLibrary.js),
@@ -2109,7 +2118,8 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
   const insertAt = (idx, hex) => {
     if (colors.length >= HARD_MAX) { toast?.(`Palettes max out at ${HARD_MAX} colours`); return false }
     if (!isPro && colors.length >= PRO_MAX) {
-      const modal = { eyebrow: 'Pro palettes', seed: shownSeed, colors, limit: PRO_MAX, max: HARD_MAX, dismissLabel: 'Undo' }
+      // The picture shows the board as it will be once this colour is in, not as it was.
+      const modal = { eyebrow: 'Pro palettes', seed: shownSeed, colors: [...colors.slice(0, idx), hex, ...colors.slice(idx)], limit: colors.length + 1, max: HARD_MAX, dismissLabel: 'Undo' }
       if (catching) {
         openProModal({ gate: 'palette-colour-cap', title: `Go beyond ${PRO_MAX} colours`, subtitle: `Free palettes hold up to ${PRO_MAX} colours. Pro palettes grow to ${HARD_MAX} so you can build full multi-role systems.`, ...modal })
         return false
@@ -4549,7 +4559,6 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
           anchorSelector=".plb-adjust"
         />
       )}
-      {proCatch}
     </ToolLayout>
   )
 }

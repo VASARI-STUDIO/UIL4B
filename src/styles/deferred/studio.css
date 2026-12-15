@@ -56,6 +56,6 @@
 .quota.quota--line{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;margin:0 0 var(--s-5);padding:0;background:none;border:0;border-radius:0;min-height:20px}
 .quota-msg{margin:0;font-size:13px;line-height:1.5;color:var(--t2);font-variant-numeric:tabular-nums}
 .quota-msg--out{color:var(--err-strong)}
-.quota-link{font-size:13px;line-height:1.5;color:var(--t1);text-decoration:underline;text-underline-offset:3px}
-.quota-link:focus-visible{outline:2px solid var(--focus-ink);outline-offset:2px;border-radius:var(--radius-xs)}
+.quota-link{font-size:13px;line-height:1.5;color:var(--t1);text-decoration:underline;text-underline-offset:3px;border-radius:var(--radius-xs)}
+.quota-link:focus-visible{outline:2px solid var(--focus-ink);outline-offset:2px}
 @media (max-width:767px){.quota-link{display:inline-flex;align-items:center;min-height:44px}}

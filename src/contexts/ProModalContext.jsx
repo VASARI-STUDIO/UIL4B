@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, useCallback, useEffect, Suspense } from 'react'
+import { createContext, useContext, useState, useCallback, useEffect, useRef, Suspense } from 'react'
 import { lazyRoute } from '../utils/lazyRoute'
 import { trackUpgradeGate } from '../utils/analytics'
 
@@ -28,11 +28,24 @@ export function ProModalProvider({ children }) {
   // call omits `gate`. The fallback was actively harmful while it was in use —
   // several walls share a title, and three separate ones read "Go beyond N
   // colours", so the dashboard reported one wall where there were three.
+  // `onClose` (optional) runs once when this popup closes, however it closes: the
+  // try-first catches use it to undo what they applied. The popup lives here, above
+  // the routes, so leaving for /plans does not take it down mid-way. A popup that
+  // replaces one still open closes that one first, so its undo is never lost.
+  const onCloseRef = useRef(null)
   const openProModal = useCallback((next = {}) => {
     try { trackUpgradeGate(next.gate || next.title || 'unnamed') } catch { /* analytics must never block a gate */ }
+    const prev = onCloseRef.current
+    onCloseRef.current = typeof next.onClose === 'function' ? next.onClose : null
+    if (prev && prev !== onCloseRef.current) prev()
     setOpts(next)
   }, [])
-  const closeProModal = useCallback(() => setOpts(null), [])
+  const closeProModal = useCallback(() => {
+    const done = onCloseRef.current
+    onCloseRef.current = null
+    setOpts(null)
+    done?.()
+  }, [])
 
   useEffect(() => {
     const warm = () => { loadModal().catch(() => {}) }
