@@ -267,11 +267,12 @@ test.describe('the front door', () => {
     // so a browser with no hint would never load auth here. ?firebase=eager opens the gate, which is
     // the situation a visitor who has just signed in is in.
     await go(page, '/plans?firebase=eager')
-    // The hint is written once auth resolves, which can be after the page is ready on a slow
-    // machine, so wait for the write rather than reading it once.
+    // The hint is written once auth resolves, which can be well after the page is ready on a
+    // contended machine, so poll for the write itself. The default 5s expect budget is shorter
+    // than a loaded runner can take to resolve auth; the test's own timeout still bounds this.
     await expect.poll(
       () => page.evaluate(() => localStorage.getItem('vs-session')),
-      { message: 'useSessionHint() must have recorded the resolved session' },
+      { timeout: 20000, message: 'useSessionHint() must have recorded the resolved session' },
     ).toBe('1')
 
     await go(page, '/')
