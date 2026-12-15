@@ -244,3 +244,13 @@ test('overlay renders its children inside the stage panel', async () => {
   assert.match(stage, /class="ps-overlay"><button id="fix">Fix it<\/button><\/div>/)
   assert.doesNotMatch(await html(), /ps-overlay/)
 })
+
+test('legendLabel names the phone dock button that opens the legend, "Colours" by default', async () => {
+  // Seen to fail: change `{legendLabel}` in the dock button back to the literal "Colours".
+  const dock = (out) => out.slice(out.indexOf('class="ps-dock"'))
+  const fallback = dock(await html({ layout: 'phone' }))
+  assert.match(fallback, /data-icon="swatches"[^>]*><\/svg>Colours<\/button>/)
+  const custom = dock(await html({ layout: 'phone', legendLabel: 'Steps' }))
+  assert.match(custom, /data-icon="swatches"[^>]*><\/svg>Steps<\/button>/)
+  assert.doesNotMatch(custom, />Colours</)
+})

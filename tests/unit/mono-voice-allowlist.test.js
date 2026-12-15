@@ -119,6 +119,10 @@ const ALLOWED = {
   'tool-previews/shared.css': {
     '.tp-code': 'code',
   },
+  // The Type Scale scene's step labels ("base 15px"): a size is a value in the code face.
+  'tool-previews/type-scenes.css': {
+    '.tpv-host[data-ck="on"] .tv-m': 'value',
+  },
   'v3-pro-gate.css': {
     '.pg-cap code': 'code',
     '.pg-hex': 'hex',

@@ -32,23 +32,23 @@ const TOOLS = [
   {
     route: '/create/font-pair',
     title: 'Font Pair',
-    output: '.fpr-page .fpr-specimen',
-    // A phone opens on the specimen (it is the first thing in the DOM), so the
+    output: '.fpr-page .tpv-host',
+    // A phone opens on the inline preview (it is the first thing in the DOM), so the
     // default rule applies: the output starts on the first screen. At 768 the
     // two family cards and the preview text lead (the panel sits above the
-    // specimen until 1024), so the first screen must hold the cards themselves.
+    // preview until 1024), so the first screen must hold the cards themselves.
     outputAt: { 768: '.fpr-page .fpr-fams' },
   },
   {
     route: '/create/type-scale',
     title: 'Type Scale',
-    output: '.tsc-page .tsc-row',
-    // At 768 the panel card leads and is about a screen tall, so the first ladder
-    // row starts below the fold by design (fonts build spec, section 3). What
+    output: '.tsc-page .tpv-host',
+    // The preview is inline on the page now (no ladder). At 768 the panel card leads, so the first preview
+    // may start below the fold. What
     // must be on the first screen there is the work itself: Base and Ratio.
-    // On a phone the work is the Kerbside screen, under the width segment; the
-    // ladder follows it and starts below the fold.
-    outputAt: { 390: '.tsc-page .tsk', 768: '.tsc-page .tsc-sec-scale' },
+    // On a phone the preview is the first thing on the page, so the default
+    // rule applies.
+    outputAt: { 768: '.tsc-page .tsc-sec-scale' },
   },
   {
     route: '/create/font-gallery',

@@ -11,7 +11,7 @@
 // are the states most likely to rot, and they are the ones under test.
 import { test, expect } from './base.js'
 import { chooseMenuOption, fillGalleryPreviewText, go, watch } from './helpers.js'
-import { hideTypeScaleCode, settleTypeScaleView, showTypeScaleCode, showTypeScalePage } from './type-scale-view.js'
+import { hideTypeScaleCode, settleTypeScaleView, showTypeScaleCode, showTypeScaleLadder, showTypeScalePage } from './type-scale-view.js'
 
 // The Font Gallery pop-up is one scroll of sections under h3 headings, not a set
 // of tabs. This scrolls to a section and checks it landed inside the scroll
@@ -64,7 +64,9 @@ test.describe('Type Scale Generator', () => {
     watch(page, 'designer building a type scale')
     await go(page, '/create/type-scale')
 
-    await expect(page.getByRole('heading', { level: 1, name: 'Type Scale' })).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1, name: 'Type Scale', exact: true })).toBeAttached()
+    // The screen opens on the Page view; the ladder is the Scale view.
+    await showTypeScaleLadder(page)
     // Default scale: 4 steps up + base + 1 down.
     await expect(page.locator('.tsc-row')).toHaveCount(6)
 
@@ -104,22 +106,21 @@ test.describe('Type Scale Generator', () => {
     await expect(largest).toHaveText(/^102\.8 \//)
     await expect(second).toHaveText(/^63\.54 \//)
 
-    // At 1440 the work column is wide enough to show the ladder and the page
-    // side by side, so there is no audience switch to press: the page preview is
-    // already there, and so are the steps the controls above just moved. (The
-    // Scale / Page switch below the split is covered in the test after the
-    // keyboard one.)
+    // The split is retired: at 1440 too, Scale and Page are two views behind one switch.
+    // The page preview is the other view, and the steps the controls above just moved are
+    // still in the ladder when it comes back.
     await showTypeScalePage(page)
-    await expect(page.getByRole('tab')).toHaveCount(0)
-    await expect(page.locator('.tsc-row').first()).toBeVisible()
+    await expect(page.getByRole('tablist', { name: 'Output view' }).getByRole('tab')).toHaveText(['Scale', 'Page'])
+    await showTypeScaleLadder(page)
+    await expect(largest).toHaveText(/^102\.8 \//)
   })
 
   test('a developer copies CSS custom properties for the whole scale', async ({ page }) => {
     watch(page, 'front-end developer shipping type tokens')
     await go(page, '/create/type-scale')
 
-    // At 1440 the code is the drawer the docked Code button opens.
-    expect(await showTypeScaleCode(page)).toBe('split')
+    // From 768 the code is the drawer the docked Code button opens.
+    expect(await showTypeScaleCode(page)).toBe('switch')
 
     // The scale is now FLUID by default: two ladders (mobile and desktop)
     // joined by clamp(), so a step exports as an interpolation rather than a
@@ -172,49 +173,56 @@ test.describe('Type Scale Generator', () => {
     // sitting next to that panel. The hero pair is gone and the switch carries
     // the tablist contract, so the arrow keys now move focus and selection
     // within sight of what they change.
-    await expect(page.getByRole('tablist')).toHaveCount(1)
+    await expect(page.getByRole('tablist', { name: 'Output view' })).toHaveCount(1)
 
-    const designer = page.getByRole('tab', { name: /Scale/i })
-    await designer.focus()
-    // Two tabs: Scale and Page (Code is a drawer from the docked bar). One step
-    // right is Page; the arrows wrap, so a second step is back on Scale.
-    await expect(page.getByRole('tab')).toHaveCount(2)
+    const views = page.getByRole('tablist', { name: 'Output view' })
+    // The screen opens on Page, the one tab in the Tab order (the others are tabIndex -1), so a
+    // keyboard visitor lands there. Two tabs: Scale and Page (Code is a drawer from the docked
+    // bar). The arrows wrap: one step right from Page is Scale, and one more is back on Page.
+    const page_ = views.getByRole('tab', { name: 'Page' })
+    const scale = views.getByRole('tab', { name: 'Scale' })
+    await expect(views.getByRole('tab')).toHaveCount(2)
+    await expect(page_).toHaveAttribute('aria-selected', 'true')
+    await page_.focus()
     await page.keyboard.press('ArrowRight')
-    await expect(page.getByRole('tab', { name: 'Page' })).toBeFocused()
-    await expect(page.getByRole('tab', { name: 'Page' })).toHaveAttribute('aria-selected', 'true')
+    await expect(scale).toBeFocused()
+    await expect(scale).toHaveAttribute('aria-selected', 'true')
     await page.keyboard.press('ArrowRight')
-    await expect(designer).toBeFocused()
+    await expect(page_).toBeFocused()
     await page.keyboard.press('ArrowLeft')
-    await expect(page.getByRole('tab', { name: 'Page' })).toBeFocused()
-    await page.keyboard.press('End')
-    await expect(page.getByRole('tab', { name: 'Page' })).toBeFocused()
+    await expect(scale).toBeFocused()
     await page.keyboard.press('Home')
-    await expect(designer).toBeFocused()
+    await expect(scale).toBeFocused()
+    await page.keyboard.press('End')
+    await expect(page_).toBeFocused()
+    await expect(page_).toHaveAttribute('aria-selected', 'true')
   })
 
-  test('below the split the switch shows one view at a time, and at 1440 there is none', async ({ page }) => {
+  test('the switch shows one view at a time, opens on Page, and is still there at 1440', async ({ page }) => {
     watch(page, 'visitor on a laptop and on a wide screen')
     await page.setViewportSize({ width: 1024, height: 800 })
     await go(page, '/create/type-scale')
     expect(await settleTypeScaleView(page)).toBe('switch')
 
     const panel = page.locator('#tsc-view-panel')
-    await expect(panel).toHaveAttribute('data-view', 'scale')
-    await expect(page.getByRole('tab', { name: 'Scale' })).toHaveAttribute('aria-selected', 'true')
-    await expect(page.locator('.tsc-row').first()).toBeVisible()
-    await expect(page.locator('.tsk')).toHaveCount(0)
-
-    await page.getByRole('tab', { name: 'Page' }).click()
+    const views = page.getByRole('tablist', { name: 'Output view' })
     await expect(panel).toHaveAttribute('data-view', 'page')
-    await expect(page.locator('.tsk')).toBeVisible()
+    await expect(views.getByRole('tab', { name: 'Page' })).toHaveAttribute('aria-selected', 'true')
+    await expect(page.locator('.tpv-host[data-tool="type-scale"]')).toBeVisible()
     await expect(page.locator('.tsc-row')).toHaveCount(0)
 
-    // The same page widened to 1440 drops the switch for the split.
-    await page.setViewportSize({ width: 1440, height: 900 })
-    await expect(panel).toHaveAttribute('data-view', 'split')
-    await expect(page.locator('.tsc-view-switch')).toHaveCount(0)
-    await expect(page.locator('.tsk')).toBeVisible()
+    await views.getByRole('tab', { name: 'Scale' }).click()
+    await expect(panel).toHaveAttribute('data-view', 'scale')
     await expect(page.locator('.tsc-row').first()).toBeVisible()
+    await expect(page.locator('.tpv-host')).toHaveCount(0)
+
+    // The same page widened to 1440 keeps the switch and the view it was on: the split is retired.
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await expect(panel).toHaveAttribute('data-view', 'scale')
+    await expect(page.locator('.tsc-view-switch')).toBeVisible()
+    await expect(page.locator('.tsc-row').first()).toBeVisible()
+    await views.getByRole('tab', { name: 'Page' }).click()
+    await expect(page.locator('.tpv-host[data-tool="type-scale"]')).toBeVisible()
   })
 
   test('the scale stays contained on a small phone', async ({ page }) => {
@@ -222,7 +230,7 @@ test.describe('Type Scale Generator', () => {
     await page.setViewportSize({ width: 320, height: 720 })
     await go(page, '/create/type-scale')
 
-    await expect(page.locator('.tsc-row').first()).toBeVisible()
+    await expect(page.locator('.tpv-host[data-tool="type-scale"]')).toBeVisible()
     const overflowed = await page.evaluate(
       () => document.documentElement.scrollWidth > window.innerWidth + 1,
     )
@@ -232,6 +240,7 @@ test.describe('Type Scale Generator', () => {
   test('extreme 40px, ratio 3, nine-step tokens stay exact while the preview is fitted', async ({ page }) => {
     watch(page, 'designer stress-testing an extreme modular scale')
     await go(page, '/create/type-scale')
+    await showTypeScaleLadder(page)
 
     await chooseMenuOption(page, page.getByLabel('Scale ratio'), 'custom')
     await page.locator('#tsc-custom + .snapv-value').click()
@@ -283,11 +292,13 @@ test.describe('Font Pair', () => {
 
     // POSITIVE CONTROL: the body face must not already BE the suggestion, or
     // the assertion below would pass without the click doing anything.
-    const bodyBefore = (await page.locator('.fpr-pair span').last().innerText()).trim()
+    // The body card names the face in use.
+    const bodyName = page.locator('.fpr-fam').filter({ hasText: 'Body family' }).locator('.fpr-fam-name')
+    const bodyBefore = (await bodyName.innerText()).trim()
     expect(bodyBefore).not.toBe(top)
 
     await wand.click()
-    await expect(page.locator('.fpr-pair span').last()).toHaveText(top)
+    await expect(bodyName).toHaveText(top)
     // …and the panel agrees: exactly one card reads "In use".
     // The cards are counted by their own apply buttons: the Auto button
     // also says the face is in use once it has nothing left to do, and it is
@@ -301,8 +312,8 @@ test.describe('Font Pair', () => {
     watch(page, 'designer choosing a font pairing')
     await go(page, '/create/font-pair')
 
-    await expect(page.getByRole('heading', { level: 1, name: 'Font Pair' })).toBeAttached()
-    await expect(page.locator('.fpr-specimen')).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1, name: 'Font Pair', exact: true })).toBeAttached()
+    await expect(page.locator('.tpv-host[data-tool="font-pair"]')).toBeVisible()
     await expect(page.getByRole('link', { name: /^Font Gallery, heading / })).toHaveAttribute('href', '/create/font-gallery')
 
     const cards = page.locator('.fpr-card')
@@ -329,21 +340,23 @@ test.describe('Font Pair', () => {
     // readout has a heading slot and a body slot, so naming the slot fails if
     // the handler ever writes the pick into the wrong one. `toContainText` on
     // the old four-cell container could not tell them apart.
-    await expect(page.locator('.fpr-pair span').nth(1)).toHaveText(chosen)
+    await expect(page.locator('.fpr-fam').filter({ hasText: 'Body family' }).locator('.fpr-fam-name')).toHaveText(chosen)
   })
 
-  test('the specimen re-lays out and honours custom preview text', async ({ page }) => {
+  test('the preview switches scenes and honours custom preview text', async ({ page }) => {
     watch(page, 'designer testing brand words')
     await go(page, '/create/font-pair')
 
-    await page.getByRole('button', { name: 'Product page' }).click()
-    await expect(page.locator('.fpr-product')).toBeVisible()
-    await page.getByRole('button', { name: 'Letterforms' }).click()
-    await expect(page.locator('.fpr-specimen-raw')).toBeVisible()
-    await page.getByRole('button', { name: 'Article' }).click()
+    const host = page.locator('.tpv-host[data-tool="font-pair"]')
+    await host.getByRole('tab', { name: 'App screen' }).click()
+    await expect(host).toHaveAttribute('data-scene', 'app')
+    await host.getByRole('tab', { name: 'Poster' }).click()
+    await expect(host).toHaveAttribute('data-scene', 'poster')
+    await host.getByRole('tab', { name: /^Article/ }).click()
+    await expect(host).toHaveAttribute('data-scene', 'article')
 
-    await page.getByLabel('Preview text').fill('Ship interfaces that hold up')
-    await expect(page.locator('.fpr-h1')).toHaveText('Ship interfaces that hold up')
+    await page.getByLabel('Preview text').first().fill('Ship interfaces that hold up')
+    await expect(host.locator('.ps-pane-stage h1').first()).toContainText('Ship interfaces that hold up')
   })
 
   test('a developer copies one import and one block of CSS', async ({ page }) => {
@@ -1012,11 +1025,9 @@ test.describe('typography hand-offs', () => {
 
     await expect.poll(() => new URL(page.url()).pathname).toBe('/create/font-pair')
     // Never an empty tool: the chosen family arrives as the HEADING, which is
-    // the first slot of the hero readout. Read off `.fpr-status` before the
-    // header sweep deleted it - and that assertion would have passed on a
-    // hand-off that landed in the body slot instead, because the strip put
-    // both families in one container.
-    await expect(page.locator('.fpr-pair span').nth(0)).toHaveText('Merriweather')
+    // the Heading family card. Reading the Heading card by name (not the Body one)
+    // is what fails a hand-off that lands in the body slot instead.
+    await expect(page.locator('.fpr-fam').filter({ hasText: 'Heading family' }).locator('.fpr-fam-name')).toHaveText('Merriweather')
     await expect(page.locator('.fpr-card')).not.toHaveCount(0)
 
     // The hand-off lands with the pointer parked over the header's Tools trigger, so the
@@ -1026,7 +1037,7 @@ test.describe('typography hand-offs', () => {
     await expect(page.locator('#pnav-mega')).toHaveCount(0)
     await page.getByRole('link', { name: /^Type Scale, scale / }).click()
     await expect.poll(() => new URL(page.url()).pathname).toBe('/create/type-scale')
-    await expect(page.locator('.tsc-row').first()).toBeVisible()
+    await showTypeScaleLadder(page) // the screen opens on Page; the ladder is the Scale view
     // The family shows on first paint, while the catalogue is still loading, but
     // the read is polled so a render after the route change cannot fail it.
     await expect.poll(
@@ -1040,6 +1051,7 @@ test.describe('typography hand-offs', () => {
     await go(page, '/create/type-scale')
     // The slot is one-consumption and in-memory only: a fresh load has no draft,
     // so the tool opens on the saved kit rather than someone else's leftovers.
+    await showTypeScaleLadder(page)
     await expect(page.locator('.tsc-row')).toHaveCount(6)
     await expect(page.locator('.toast.show')).toHaveCount(0)
   })
@@ -1090,7 +1102,7 @@ test.describe('typography tools under a failing font catalogue', () => {
   test('going offline is reported without losing the workbench', async ({ page, context }) => {
     watch(page, 'visitor whose connection drops mid-session')
     await go(page, '/create/type-scale')
-    await expect(page.locator('.tsc-row').first()).toBeVisible()
+    await showTypeScaleLadder(page)
 
     await context.setOffline(true)
     await page.evaluate(() => window.dispatchEvent(new Event('offline')))

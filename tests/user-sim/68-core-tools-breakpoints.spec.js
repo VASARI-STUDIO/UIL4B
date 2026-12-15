@@ -317,11 +317,10 @@ for (const [route, tab] of [['/create/type-scale', null], ['/create/font-pair', 
 test('/create/font-pair · a long word typed into the headline stays whole at 320 and 360', async ({ browser }) => {
   // The sample headlines hold only short words, so the guard is a typed word:
   // "Typography" is the longest word a specimen is likely to be asked to set.
-  // The Article headline (.fpr-h1) scales its size with the phone and the
-  // Street headline (.fpr-street-h) holds a fixed size; either breaks the word
-  // across two lines if its size outgrows the column.
+  // The preview's Article and App screen headlines are set in the scene at its logical
+  // width and scaled to fit; a word breaks across two lines if its size outgrows the column.
   //
-  // MUTATION: raise `.fpr-h1` on a phone to `font-size:64px` — the Article
+  // MUTATION: raise the scene headline to font-size:64px — the Article
   // case at 320 reports ["Typography"].
   test.setTimeout(60_000)
   const failures = []
@@ -332,10 +331,12 @@ test('/create/font-pair · a long word typed into the headline stays whole at 32
     await page.locator('[data-tool-toolbar]').getByRole('button', { name: /More/ }).click()
     await page.getByRole('textbox', { name: 'Preview text' }).fill('Typography')
     await page.keyboard.press('Escape')
-    for (const [preset, selector] of [['Street', '.fpr-street-h'], ['Article', '.fpr-h1']]) {
-      await page.getByRole('button', { name: preset }).click()
-      const h = page.locator(selector)
-      await expect(h).toHaveText('Typography')
+    for (const [preset, selector] of [['Article', '.tpv-host .ps-pane-stage h1'], ['App screen', '.tpv-host .ps-pane-stage h1']]) {
+      // The scene picker in the phone dock (the Street and Article presets are gone).
+      await page.locator('.tpv-host .ps-pick').click()
+      await page.getByRole('dialog', { name: 'Previews' }).getByRole('tab', { name: new RegExp(preset) }).click()
+      const h = page.locator(selector).first()
+      await expect(h).toContainText('Typography')
       await h.scrollIntoViewIfNeeded()
       await settle(page)
       const split = await page.evaluate(splitWords, selector)

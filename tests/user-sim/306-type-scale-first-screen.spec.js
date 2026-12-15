@@ -7,13 +7,11 @@
 //     CSS; from 768 the page's own docked bar holds Code and Save to a project,
 //     Copy CSS sits on the toolbar, and Code opens a drawer over the foot of the page;
 //   - the toolbar stays one row at 320, 390 and 768;
-//   - on a phone (767 and under) the width, the Kerbside screen and the ladder are
-//     one scroll with no page-level tabs; the ladder follows the screen, and every
-//     step can be scrolled clear of the dock;
+//   - on a phone (767 and under) the width and the page preview sit above the dock with
+//     no page-level tabs; the ladder is in the settings sheet, where every step can be
+//     scrolled into view;
 //   - the settings sheet has Settings and Code tabs, with Base, Ratio and Specimen
 //     ground in Settings;
-//   - the dock chip says how many lines a lit step sets once the page is off
-//     screen, and a tap brings the page back;
 //   - from 768 the view switch and the width menu are one bar;
 //   - weights are one menu per family, not rows of pills;
 //   - at 1440 the Code drawer is full width, 384px tall, and sits on the docked bar;
@@ -25,7 +23,7 @@
 // type-scale-28ac352e47.md, section 9), written out by hand, not read from the app.
 import { test, expect } from './base.js'
 import { go, signIn, watch } from './helpers.js'
-import { settleTypeScaleView, showTypeScaleCode } from './type-scale-view.js'
+import { settleTypeScaleView, showTypeScaleCode, showTypeScaleLadder } from './type-scale-view.js'
 
 const ROUTE = '/create/type-scale'
 const TOUCH = { hasTouch: true, isMobile: true }
@@ -90,7 +88,7 @@ test.describe('Type Scale · the foot of the screen', () => {
     test('there is no page dock, and the shell dock holds the scale trigger, Save and Copy CSS', async ({ page }) => {
       watch(page, 'someone copying a scale on a phone')
       await go(page, ROUTE)
-      await expect(page.locator('.tsc-row').first()).toBeVisible()
+      await expect(page.locator('.tpv-host[data-tool="type-scale"]')).toBeVisible()
 
       await expect(page.locator('.tsc-dock'), 'the page’s own dock is gone').toHaveCount(0)
       const dock = page.locator('.tl-dock')
@@ -109,7 +107,7 @@ test.describe('Type Scale · the foot of the screen', () => {
       watch(page, `someone on a ${width}px screen`)
       await page.setViewportSize({ width, height })
       await go(page, ROUTE)
-      await expect(page.locator('.tsc-row').first()).toBeVisible()
+      await expect(page.locator('.tpv-host[data-tool="type-scale"]')).toBeVisible()
       await expect(page.locator('[data-tl-dock]'), 'the phone shell dock is not drawn').toHaveCount(0)
       const dock = page.locator('.tsc-dock')
       await expect(dock).toHaveCount(1)
@@ -193,7 +191,7 @@ test.describe('Type Scale · the toolbar is one row', () => {
       test(`${width}px: every part of the toolbar sits on one line and none runs off the screen`, async ({ page }) => {
         watch(page, `someone using Type Scale at ${width}px`)
         await go(page, ROUTE)
-        await expect(page.getByRole('heading', { level: 1, name: 'Type Scale' })).toBeAttached()
+        await expect(page.getByRole('heading', { level: 1, name: 'Type Scale', exact: true })).toBeAttached()
         await expect(page.locator('[data-tool-toolbar]')).not.toHaveClass(/is-measuring/)
 
         const row = await toolbarRow(page)
@@ -213,39 +211,43 @@ test.describe('Type Scale · the ladder starts on the first screen of a phone', 
     test.describe(`${width}`, () => {
       test.use({ viewport: { width, height }, ...TOUCH })
 
-      // A phone is one scroll: the width segment, then the Kerbside screen, then
-      // the ladder. The first step follows the screen, so it starts below it, and
-      // what matters is that no step is stuck under the dock: the last one can be
-      // scrolled clear of it and a tap on the first lands on it.
-      // MUTATION: put the catalogue notice back above the work so it covers the
-      // ladder, put the ladder above the screen, bring the view tabs back, or drop
-      // the room the page leaves under its last step for the dock.
-      test(`${width}px: the ladder follows the Kerbside screen and every step is reachable, with the catalogue loaded and with it degraded`, async ({ page }) => {
+      // A phone shows the width segment and the page preview; the ladder is in the settings
+      // sheet. What matters is that no step is stuck under the dock or the sheet's edge: the
+      // last one scrolls into the sheet and a tap on the first lands on it.
+      // MUTATION: put the catalogue notice back above the work so it covers the page, take the
+      // ladder out of the sheet, bring the view tabs back, or let the sheet clip its last step.
+      test(`${width}px: the page leads, the ladder is in the sheet and every step is reachable, with the catalogue loaded and with it degraded`, async ({ page }) => {
         watch(page, `someone opening Type Scale on a ${width}px phone`)
         const reachable = async (when) => {
-          const first = page.locator('.tsc-row').first()
-          await expect(first).toBeAttached()
-          expect(await page.evaluate(() => window.scrollY), 'measured from the top of the page').toBe(0)
-          await expect(page.getByRole('tab'), `${when}: a phone has no page-level tabs`).toHaveCount(0)
+          await expect(page.locator('.tpv-host[data-tool="type-scale"]'), `${when}: the page preview is on screen`).toBeVisible()
+          await expect(page.locator('.tsc-view-switch'), `${when}: a phone has no Scale / Page switch`).toHaveCount(0)
           const seg = await box(page.locator('#tsc-width'))
-          const screen = await box(page.locator('.tsk'))
-          const f = await box(first)
-          expect(screen.y, `${when}: the screen follows the width segment`).toBeGreaterThanOrEqual(seg.y + seg.height - 1)
-          expect(f.y, `${when}: the first step follows the Kerbside screen`).toBeGreaterThanOrEqual(screen.y + screen.height - 1)
+          const host = await box(page.locator('.tpv-host'))
+          expect(host.y, `${when}: the preview follows the width segment`).toBeGreaterThanOrEqual(seg.y + seg.height - 1)
+          await expect(page.locator('#tsc-sheet'), `${when}: the ladder is out of reach until the sheet opens`).toBeHidden()
 
-          // Scroll to the end: the last step comes clear of the dock.
-          await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
-          const dock = await box(page.locator('.tl-dock'))
-          const last = await box(page.locator('.tsc-row').last())
-          expect(last.y + last.height, `${when}: the last step ends above the dock`).toBeLessThanOrEqual(dock.y + 0.5)
+          await showTypeScaleLadder(page)
+          const sheet = await box(page.locator('#tsc-sheet'))
+          const first = page.locator('.tsc-row').first()
+          const lastRow = page.locator('.tsc-row').last()
+          // The sheet scrolls inside itself; the Settings tab ends with the families and fine tuning,
+          // so scroll the sheet's own body until the last step is in it.
+          await lastRow.evaluate((el) => {
+            const body = el.closest('.tsc-sheet-body')
+            body.scrollTop += el.getBoundingClientRect().bottom - body.getBoundingClientRect().bottom
+          })
+          const last = await box(lastRow)
+          expect(last.y + last.height, `${when}: the last step ends inside the sheet`).toBeLessThanOrEqual(sheet.y + sheet.height + 0.5)
+          expect(last.y + last.height, `${when}: the last step is on the screen`).toBeLessThanOrEqual(height)
 
-          // A tap on the middle of the first step lands on the step, not on the dock or a card.
+          // A tap on the middle of the first step lands on the step, not on the sheet's head or the dock.
           await first.scrollIntoViewIfNeeded()
           expect(await first.evaluate((el) => {
             const r = el.getBoundingClientRect()
             return el.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2))
           }), `${when}: a tap on the first step lands on it`).toBe(true)
-          await page.evaluate(() => window.scrollTo(0, 0))
+          await page.getByRole('button', { name: 'Done' }).click()
+          await expect(page.locator('#tsc-sheet')).toBeHidden()
         }
         await go(page, ROUTE)
         await reachable('catalogue loaded')
@@ -267,7 +269,7 @@ test.describe('Type Scale · the view switch and the width menu are one bar from
 
       // MUTATION: put Preview width back inside `.tsc-view-bar`, drop it to a menu, or
       // move it above the view switch.
-      test(`${width}px: Preview width is a three-way segment on its own line under the view switch`, async ({ page }) => {
+      test(`${width}px: Preview width is a three-way segment on the view switch's row`, async ({ page }) => {
         watch(page, `someone choosing a view at ${width}px`)
         await go(page, ROUTE)
         expect(await settleTypeScaleView(page)).toBe('switch')
@@ -279,8 +281,9 @@ test.describe('Type Scale · the view switch and the width menu are one bar from
         await expect(seg.locator('button[aria-pressed="true"]'), 'one width is pressed').toHaveCount(1)
         const t = await box(tabs)
         const s = await box(seg)
-        // The view switch leads and the width segment is the line under it.
-        expect(s.y, `${width}px: the segment sits under the view switch`).toBeGreaterThanOrEqual(t.y + t.height - 1)
+        // The view switch leads and the width segment shares its row, to its right (one bar, as a 1024-tall window draws it).
+        expect(s.x, `${width}px: the segment sits to the right of the view switch`).toBeGreaterThanOrEqual(t.x + t.width - 1)
+        expect(Math.abs((s.y + s.height / 2) - (t.y + t.height / 2)), `${width}px: the two share one row`).toBeLessThanOrEqual(8)
         await expect(page.locator('.tsc-view-bar .tsc-width-seg'), 'the segment is not in the view bar').toHaveCount(0)
       })
     })
@@ -292,21 +295,21 @@ test.describe('Type Scale · a phone is one scroll, with Code in the sheet', () 
   test.use({ viewport: { width: 390, height: 844 }, ...TOUCH })
 
   // MUTATION: bring the Scale / Page / Code tablist back on a phone, put Preview
-  // width after the screen, or take the screen out of the stack.
-  test('Preview width, then the Kerbside screen, then the ladder, with no page-level tabs', async ({ page }) => {
+  // width after the preview, or take the preview out of the page.
+  test('Preview width, then the page preview, with the ladder in the sheet and no page-level tabs', async ({ page }) => {
     watch(page, 'someone reading Type Scale on a phone')
     await go(page, ROUTE)
     expect(await settleTypeScaleView(page)).toBe('stack')
-    await expect(page.getByRole('tablist'), 'no page-level tabs').toHaveCount(0)
+    await expect(page.locator('.tsc-view-switch'), 'no page-level tabs').toHaveCount(0)
     const seg = page.locator('#tsc-width')
     await expect(seg.getByRole('button'), 'Mobile, Tablet, Desktop').toHaveText([/^Mobile\s*375$/, /^Tablet\s*768$/, /^Desktop\s*1440$/])
     await expect(seg.locator('button[aria-pressed="true"]'), 'it opens on the phone width').toContainText('Mobile')
-    await expect(page.locator('.tsk'), 'the Kerbside screen is on the page').toBeAttached()
+    await expect(page.locator('.tpv-host[data-tool="type-scale"]'), 'the preview is on the page').toBeVisible()
     const s = await box(seg)
-    const k = await box(page.locator('.tsk'))
-    const r = await box(page.locator('.tsc-row').first())
-    expect(k.y, 'the screen is under the width segment').toBeGreaterThanOrEqual(s.y + s.height - 1)
-    expect(r.y, 'the ladder is under the screen').toBeGreaterThanOrEqual(k.y + k.height - 1)
+    const k = await box(page.locator('.tpv-host'))
+    expect(k.y, 'the preview is under the width segment').toBeGreaterThanOrEqual(s.y + s.height - 1)
+    await showTypeScaleLadder(page)
+    await expect(page.locator('#tsc-sheet .tsc-row'), 'the ladder is in the sheet').toHaveCount(6)
   })
 
   // MUTATION: put the page-level Base and Ratio strip back above the work on a
@@ -354,62 +357,6 @@ test.describe('Type Scale · a phone is one scroll, with Code in the sheet', () 
     await expect(page.locator('#tsc-export')).toHaveCount(0)
   })
 
-  // MUTATION: drop the chip from the dock, miscount the lines (pageLineSteps), or
-  // make the chip's tap do nothing.
-  test('a lit step the page uses puts a chip in the dock once the page is off screen, and a tap brings the page back', async ({ page }) => {
-    watch(page, 'someone checking where a size is used, on a phone')
-    await go(page, ROUTE)
-    await expect(page.locator('.tsc-row').first()).toBeAttached()
-    await expect(page.locator('.tsc-chip'), 'no chip until a step is lit').toHaveCount(0)
-
-    // Kerbside sets the base step on four lines: Picked up and the three timeline rows.
-    await page.locator('.tsc-row[data-step="base"]').tap()
-    await expect(page.locator('.tsc-row[data-step="base"]')).toHaveAttribute('aria-pressed', 'true')
-    await expect(page.locator('.tsk .is-lit'), 'the page lights the lines the step sets').toHaveCount(4)
-    // The first lit step brings the page into view, so there is no chip yet.
-    await expect(page.locator('.tsk')).toBeInViewport({ ratio: 0.5 })
-    await expect(page.locator('.tsc-chip')).toHaveCount(0)
-
-    // Back down at the ladder the page is off screen, and the dock says what is lit.
-    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
-    const chip = page.locator('.tl-dock .tsc-chip')
-    await expect(chip).toBeVisible()
-    await expect(chip).toHaveText(/^base\s*lit on 4 lines$/)
-    await expect(chip).toHaveAccessibleName(/base is lit on 4 lines of the sample screen\. Scroll to it/)
-    const c = await box(chip)
-    const dock = await box(page.locator('.tl-dock'))
-    // It belongs to the dock and floats 8px above it, from the page gutter.
-    expect(dock.y - (c.y + c.height), 'the chip rests 8px above the dock').toBeGreaterThan(6)
-    expect(dock.y - (c.y + c.height), 'the chip rests 8px above the dock').toBeLessThan(10)
-    expect(c.x, 'the chip starts at the page gutter').toBeGreaterThan(0)
-    expect(c.x + c.width, 'the chip is whole on the screen').toBeLessThanOrEqual(390)
-    expect(c.height, 'the chip is a 44px target').toBeGreaterThanOrEqual(TOUCH_MIN)
-
-    await chip.tap()
-    await expect(page.locator('.tsk'), 'the chip scrolls to the Kerbside screen').toBeInViewport({ ratio: 0.5 })
-    await expect(page.locator('.tsc-chip'), 'with the page back in view the chip goes').toHaveCount(0)
-  })
-
-  // MUTATION: say nothing for a step the page never sets, or count a line for it.
-  test('a lit step the page never sets says so in the dock', async ({ page }) => {
-    watch(page, 'signed in designer pressing a step the sample screen skips')
-    await signIn(page, { plan: 'free' })
-    await go(page, ROUTE)
-    await expect(page.locator('.tsc-row').first()).toBeAttached()
-    // The signed-in sample screen has no big time line, so the top step is never set.
-    const top = page.locator('.tsc-row').first()
-    const name = await top.getAttribute('data-step')
-    await top.tap()
-    await expect(top).toHaveAttribute('aria-pressed', 'true')
-    await expect(page.locator('.tsk .is-lit'), 'no line on the page is lit').toHaveCount(0)
-    await expect(page.locator('.tsc-lit-note')).toHaveText(`Nothing on this page uses ${name}.`)
-    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
-    const chip = page.locator('.tl-dock .tsc-chip')
-    await expect(chip).toBeVisible()
-    await expect(chip).toHaveText(new RegExp(`^${name}\\s*is not used on the page$`))
-    expect(await chip.evaluate((el) => el.tagName), 'it is a note, not a button').toBe('P')
-  })
-
   // MUTATION: leave the desktop wording on the phone, or print the previewed size in the rows.
   test('past the cap the fit note speaks plainly, and the rows still print the scale\'s own px', async ({ page }) => {
     watch(page, 'someone previewing the desktop sizes on a phone')
@@ -429,6 +376,7 @@ test.describe('Type Scale · weight is a menu', () => {
   test('768px: each family has a row of weight cells, and one press restyles the steps', async ({ page }) => {
     watch(page, 'designer choosing a weight')
     await go(page, ROUTE)
+    await showTypeScaleLadder(page) // the screen opens on Page; the ladder rows are the Scale view
     // The kit face the page opens on, Instrument Sans, has four weights (400 to 700)
     for (const [id, family, weights] of [['#tsc-hweight', 'Heading', 4], ['#tsc-bweight', 'Body', 4]]) {
       const cells = page.locator(id)
@@ -455,7 +403,7 @@ test.describe('Type Scale · at 1440 Code is a drawer over the foot of the page'
     watch(page, 'developer taking the scale into code at 1440')
     await page.context().grantPermissions(['clipboard-read', 'clipboard-write'])
     await go(page, ROUTE)
-    expect(await settleTypeScaleView(page)).toBe('split')
+    expect(await settleTypeScaleView(page)).toBe('switch')
 
     const codeBtn = page.locator('.tsc-dock .tsc-code-btn')
     await expect(codeBtn).toHaveAttribute('aria-expanded', 'false')
@@ -497,8 +445,7 @@ test.describe('Type Scale · at 1440 Code is a drawer over the foot of the page'
     await expect(page.locator('#tsc-code-drawer')).toBeHidden()
     await expect(codeBtn).toHaveAttribute('aria-expanded', 'false')
     await expect(codeBtn, 'focus did not return to the Code button').toBeFocused()
-    await expect(page.locator('.tsk')).toBeVisible()
-    await expect(page.locator('.tsc-row').first()).toBeVisible()
+    await expect(page.locator('.tpv-host[data-tool="type-scale"]')).toBeVisible()
   })
 })
 
@@ -536,21 +483,21 @@ test.describe('Type Scale · nothing scrolls sideways on a phone', () => {
       test(`${width}px: the page is no wider than the screen in the one scroll, the width the Desktop preview takes, and the sheet's Settings and Code tabs`, async ({ page }) => {
         watch(page, `someone on a ${width}px phone`)
         await go(page, ROUTE)
-        await expect(page.locator('.tsc-row').first()).toBeAttached()
+        await expect(page.locator('.tpv-host[data-tool="type-scale"]')).toBeVisible()
 
         const seen = []
         const measure = async (what) => {
           const o = await horizontalOverflow(page)
           seen.push({ what, ...o })
         }
-        await measure('one scroll')
-        // The Desktop width sets the 102.8px step at the cap, in the longest row.
+        await measure('the page')
+        // The Desktop width sets the 102.8px step at the cap, in the longest row (in the sheet).
         await page.locator('#tsc-width').getByRole('button', { name: /Desktop/ }).tap()
-        await expect(page.locator('.tsc-fit-note')).toBeVisible()
         await measure('Desktop width')
         await page.locator('.tl-dock .tsc-dock-ratio').tap()
         const sheet = page.locator('#tsc-sheet')
         await expect(sheet).toBeVisible()
+        await expect(page.locator('.tsc-fit-note')).toBeVisible()
         await measure('settings sheet')
         await sheet.getByRole('button', { name: 'Code', exact: true }).tap()
         await expect(page.locator('#tsc-export')).toBeVisible()

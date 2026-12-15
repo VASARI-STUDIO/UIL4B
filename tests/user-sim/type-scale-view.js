@@ -23,7 +23,7 @@ export const PHONE_MAX = 767
 // purpose: a spec that imported the constant would move with it and never notice.
 export const SPLIT_MIN = 1024
 
-/** Wait for the layout the screen calls for, and return which it is: 'stack' (phone), 'switch' or 'split'. */
+/** Wait for the layout the screen calls for, and return which it is: 'stack' (phone), 'switch' (never 'split' now). */
 export async function settleTypeScaleView(page) {
   const viewport = page.viewportSize()
   if (viewport && viewport.width <= PHONE_MAX) {
@@ -31,15 +31,12 @@ export async function settleTypeScaleView(page) {
     await expect(page.locator('.tsc-view-switch')).toHaveCount(0)
     return 'stack'
   }
+  // The side-by-side split is retired: from 768 the Scale / Page / Code switch shows one view at a time,
+  // and the page (the inline preview) is the view the screen opens on.
   const column = page.locator('.tsc-output')
   await column.waitFor({ state: 'visible' })
   const width = await column.evaluate(el => el.clientWidth)
-  const panel = page.locator('#tsc-view-panel')
-  if (width >= SPLIT_MIN) {
-    await expect(panel, `the ${width}px work column should be split`).toHaveAttribute('data-view', 'split')
-    return 'split'
-  }
-  await expect(page.locator('.tsc-view-switch'), `the ${width}px work column should keep the switch`).toBeVisible()
+  await expect(page.locator('.tsc-view-switch'), `the ${width}px work column should have the switch`).toBeVisible()
   return 'switch'
 }
 
@@ -89,14 +86,23 @@ export async function showTypeScalePage(page) {
   if (layout === 'switch') {
     await page.getByRole('tab', { name: 'Page' }).click()
   }
-  await expect(page.locator('.tsk')).toBeVisible()
+  await expect(page.locator('.tpv-host[data-tool="type-scale"]')).toBeVisible()
   return layout
 }
 
-/** Show the ladder: it is already beside the page in the split, and in the phone's one scroll. */
+/**
+ * Show the ladder: from 768 it is the Scale view of the switch (the screen opens on Page); on a
+ * phone it is in the settings sheet the dock opens, so open the sheet on its Settings tab.
+ */
 export async function showTypeScaleLadder(page) {
   const layout = await settleTypeScaleView(page)
   if (layout === 'switch') await page.getByRole('tab', { name: 'Scale' }).click()
+  if (layout === 'stack') {
+    const sheet = page.locator('#tsc-sheet')
+    if ((await sheet.getAttribute('data-open')) !== 'true') await page.locator('.tl-dock .tsc-dock-ratio').click()
+    await expect(sheet).toBeVisible()
+    await sheet.getByRole('button', { name: 'Settings', exact: true }).click()
+  }
   await expect(page.locator('.tsc-row').first()).toBeVisible()
   return layout
 }

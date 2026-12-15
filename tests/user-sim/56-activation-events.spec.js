@@ -163,7 +163,7 @@ test.describe('activation fires from the export, not from its neighbours', () =>
 
     expect((await usage(page))['activation:type-scale:export'], 'nothing recorded yet').toBe(undefined)
 
-    expect(await showTypeScaleCode(page), 'the default window is wide enough for the split').toBe('split')
+    expect(await showTypeScaleCode(page), 'the Scale / Page / Code switch is the layout from 768 (the split is retired)').toBe('switch')
     // Opening the Code view is reading, not exporting: the counter must stay unset.
     expect(
       (await usage(page))['activation:type-scale:export'],
