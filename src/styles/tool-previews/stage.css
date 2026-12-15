@@ -48,8 +48,13 @@
 .ps--phone .ps-panes .tp-stage{display:block;overflow-y:auto;overscroll-behavior:contain}
 
 .ps-foot{flex:none;display:flex;align-items:center;gap:var(--s-4);min-height:56px;padding:var(--s-1) var(--s-4);border-top:1px solid var(--v3-hair);font-size:13px;color:var(--v3-sec);background:var(--v3-raised)}
-.ps-legend{display:flex;align-items:center;gap:2px;min-width:0;overflow-x:auto;scrollbar-width:none}
-.ps-legend::-webkit-scrollbar{display:none}
+.ps-legend{display:flex;flex-wrap:wrap;align-items:center;gap:2px;min-width:0;flex:0 1 auto}
+.ps-legend.is-scroll{flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none}
+.ps-legend.is-scroll::-webkit-scrollbar{display:none}
+.ps-legend.fade-r{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 32px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 32px),transparent)}
+.ps-legend.fade-l{-webkit-mask-image:linear-gradient(to left,#000 calc(100% - 32px),transparent);mask-image:linear-gradient(to left,#000 calc(100% - 32px),transparent)}
+.ps-legend.fade-l.fade-r{-webkit-mask-image:linear-gradient(to right,transparent,#000 32px,#000 calc(100% - 32px),transparent);mask-image:linear-gradient(to right,transparent,#000 32px,#000 calc(100% - 32px),transparent)}
+.ps-acts{flex:none;display:flex;align-items:center;gap:var(--s-2)}
 .ps-legend b{flex:none;margin-right:var(--s-2);font-weight:500;color:var(--v3-ink);white-space:nowrap}
 .ps-lg{flex:none;height:44px;display:inline-flex;align-items:center;gap:7px;padding:0 var(--s-3);border-radius:999px;font-size:13px;color:var(--v3-ink);white-space:nowrap;
   transition:background-color var(--dur-1) var(--ease-standard)}
@@ -58,7 +63,17 @@
 .ps-lg.is-on{background:var(--v3-wash)}
 .ps-label{flex:none;white-space:nowrap;font-variant-numeric:tabular-nums}
 .ps-flag{display:inline-flex;align-items:center;gap:6px;flex:none;white-space:nowrap;font-weight:500;color:var(--err-strong)}
+.ps-flag.is-ok{color:var(--ok-strong,var(--ok))}
 .ps-flag svg{flex:none}
+.ps--inline{flex:1;height:100%;min-height:0}
+.ps--inline .ps-canvas{padding:0}
+.ps--inline.ps--rail{grid-template-columns:minmax(0,1fr) 336px}
+.ps--inline .ps-stagewrap{border-radius:0;border:0}
+.ps--inline .ps-rail{border-left:1px solid var(--v3-hair)}
+
+/* Overlay: a host's own rings, tags and fix buttons over the scene; only its children take pointers. */
+.ps-overlay{position:absolute;inset:0;z-index:4;pointer-events:none}
+.ps-overlay>*{pointer-events:auto}
 
 /* Roles layer: a ring on each element the traced colour paints, and one tag. */
 .ps-rings{position:absolute;inset:0;pointer-events:none;z-index:3;animation:ps-fade 150ms var(--ease-entrance) both}
@@ -93,7 +108,10 @@
 .ps-info{flex:none;display:flex;align-items:center;gap:10px;min-height:44px;padding:var(--s-2) 14px;border-top:1px solid var(--v3-hair);font-size:13px;color:var(--v3-sec)}
 .ps-dock{flex:none;display:flex;gap:var(--s-2);padding:10px var(--s-3) calc(var(--s-3) + env(safe-area-inset-bottom));border-top:1px solid var(--v3-hair)}
 .ps-pick,.ps-quiet{height:48px;display:inline-flex;align-items:center;gap:var(--s-2);padding:0 var(--s-4);border-radius:999px;border:1px solid var(--v3-hair);font-size:15px;font-weight:600}
-.ps-pick{flex:1;justify-content:space-between}
+.ps-pick{flex:1;min-width:0;justify-content:space-between}
+.ps-dock .ps-tog{flex:none;height:48px}
+.ps-dock-act{flex:none;display:flex;align-items:center}
+.ps--inline.ps--phone .ps-head{justify-content:flex-end;padding:0 var(--s-2)}
 .ps-sheet{position:absolute;left:0;right:0;bottom:0;z-index:6;max-height:80dvh;overflow-y:auto;overscroll-behavior:contain;padding:var(--s-4) var(--s-3) calc(var(--s-4) + env(safe-area-inset-bottom));background:var(--v3-raised);border-top:1px solid var(--v3-hair);border-radius:20px 20px 0 0;box-shadow:0 -8px 24px rgba(0,0,0,.12)}
 .ps-sheet-x{position:absolute;top:var(--s-2);right:var(--s-2)}
 .ps-sheet-t{margin:0 0 var(--s-3) var(--s-3);font-size:17px;font-weight:600;min-height:44px;display:flex;align-items:center}

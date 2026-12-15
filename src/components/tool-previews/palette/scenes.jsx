@@ -88,6 +88,12 @@ const KITS = [
   ['Daybook', '2 of 4', 'neu', 'Draft', ['deep', 'secondary', 'subtle']],
 ]
 
+const EXPORTS = [
+  ['Toolbook', 'Figma kit', KITS[0][4]],
+  ['Foundry', 'Adobe kit', KITS[1][4]],
+  ['Fieldwork', 'Code tokens', KITS[2][4]],
+]
+
 export function AppScene({ t, theme, phone }) {
   if (phone) return <PhoneApp t={t} theme={theme} />
   return (
@@ -128,6 +134,19 @@ export function AppScene({ t, theme, phone }) {
             <label>Kit name</label>
             <div className="pp-in pp-focus" data-role="primary">Fieldwork</div>
             <small className="pp-muted">Shown on the cover of the exported book.</small>
+          </div>
+          <div className="pp-exports">
+            <h2>Exports</h2>
+            <div className="pp-card">
+              {EXPORTS.map(([name, format, sw], i) => (
+                <div className="pp-erow" key={name}>
+                  <Swatch a={t[sw[0]]} b={t[sw[1]]} c={t[sw[2]]} />
+                  <span className="pp-n"><b>{name}</b><span className="pp-muted">{format}</span></span>
+                  <span className="pp-btn pp-sec">Download</span>
+                  {i === 0 && <span className="pp-btn pp-pri" data-role="primary">Export kit</span>}
+                </div>
+              ))}
+            </div>
           </div>
         </div>
         <div className="pp-col">

@@ -47,3 +47,17 @@ Use current tool values, real user text, neutral existing artwork and concrete t
 Shared ownership: SceneFrame.jsx, UsesList.jsx, ExportFooter.jsx, ToolPreview.jsx, this README, shared.css, the contract unit test and the shell user-sim spec. The fixture HTML and JSX live under tests/user-sim/fixtures. Tool batches own their page adapters, uses, scene bodies, styles and tests. They do not edit this shared module or existing shared utilities. Missing shared capabilities require a separate shared step.
 
 Run `node --test --test-isolation=none tests/unit/tool-preview-contract.test.js` for real JSX compilation, viewport maths, readiness, awaited outcomes and active-only composition. The shell spec imports the repo's base test and watch helper. It starts its own test-local Vite server with no app config, route changes or production build inputs. Run it through the normal Playwright configuration using `npx playwright test tests/user-sim/tool-previews-shell.spec.js`. Its fixture server creates its Vite cache under its own fixture directory. Browser coverage includes focus, phone list/back, ratios, logical-size inspection, live edits, interactive children, readiness, pending exports, failure/retry, cancellation, loading/error and reduced motion.
+
+## PreviewStage props for the check, the footer and inline use
+
+All optional; a host that leaves them out gets the previous behaviour.
+
+- `checkLabel?: string` names the check toggle. Defaults to `"Show roles"`.
+- `defaultCheck?: boolean` starts the check on. Defaults to `false`.
+- `check?: boolean` and `onCheckChange?: (on: boolean) => void` make the check controlled. `onCheckChange` also fires when the stage itself turns the check on or off (tracing a legend colour, the phone's three-second pin).
+- On phones the check is a switch in the dock, beside the scene picker, when the host controls it (`check` or `defaultCheck` set) or has no legend. With a legend and neither set, Colours traces instead.
+- `flag?: { tone: 'error' | 'ok', text: string }` is the footer result. `error` shows a warning icon; `ok` a check icon in the ok colour. A bare string still means an error.
+- `overlay?: ReactNode` renders over the scene, inside the stage's positioned box. The wrapper ignores pointer events; its children take them. Coordinates are in stage pixels.
+- `footerActions?: ReactNode` sits at the left of the footer row. On phones it moves into the dock when the dock has room for a 44 px control (the picker plus one other control); otherwise it is hidden.
+- `inline?: boolean` removes the dialog title, close button and scrim, and the stage fills its parent.
+- The legend wraps to a second line at most. Beyond that it scrolls sideways with no scrollbar and a mask that fades each edge with more behind it.

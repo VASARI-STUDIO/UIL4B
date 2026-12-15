@@ -17,6 +17,7 @@ import { useEscapeLayer } from '../palette/escapeLayer'
 import '../../styles/tool-previews/stage.css'
 
 const PIN_MS = 3000
+const LEGEND_MAX_H = 92 // two 44 px chip rows and a gap
 
 /** "1280 px wide, shown at 84%" or "390 px wide, actual size". */
 export function scaleLabel(scale, size, fill) {
@@ -79,6 +80,38 @@ function ThemeSwitch({ theme, onTheme }) {
   )
 }
 
+// The footer legend never clips: it wraps to a second line at most, then scrolls sideways (no
+// scrollbar) with a mask fading each edge that has more behind it.
+function Legend({ legend, active, onTrace, title, label }) {
+  const ref = useRef(null)
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (!el) return undefined
+    const fit = () => {
+      el.classList.remove('is-scroll', 'fade-l', 'fade-r')
+      if (el.offsetHeight > LEGEND_MAX_H) el.classList.add('is-scroll')
+      edges()
+    }
+    const edges = () => {
+      const scroll = el.classList.contains('is-scroll')
+      el.classList.toggle('fade-l', scroll && el.scrollLeft > 1)
+      el.classList.toggle('fade-r', scroll && el.scrollLeft + el.clientWidth < el.scrollWidth - 1)
+    }
+    fit()
+    el.addEventListener('scroll', edges, { passive: true })
+    if (typeof ResizeObserver === 'undefined') return () => el.removeEventListener('scroll', edges)
+    const ro = new ResizeObserver(fit)
+    ro.observe(el.parentElement)
+    return () => { ro.disconnect(); el.removeEventListener('scroll', edges) }
+  }, [legend])
+  return (
+    <div ref={ref} className="ps-legend" role="group" aria-label={label}>
+      {title && <b>{title}</b>}
+      <LegendChips legend={legend} active={active} onTrace={onTrace} />
+    </div>
+  )
+}
+
 function LegendChips({ legend, active, onTrace }) {
   return (
     <>
@@ -109,7 +142,10 @@ function LegendChips({ legend, active, onTrace }) {
  * @param {(id: string) => void} props.onScene
  * @param {'light'|'dark'} props.theme
  * @param {(theme: string) => void} props.onTheme
- * @param {string} [props.checkLabel] names the check toggle ("Show roles"); no toggle without it
+ * @param {string} [props.checkLabel] names the check toggle; defaults to "Show roles"
+ * @param {boolean} [props.defaultCheck] the check starts on (uncontrolled); defaults to false
+ * @param {boolean} [props.check] the check's state, when the host owns it (pair with onCheckChange)
+ * @param {(on: boolean) => void} [props.onCheckChange] called whenever the check turns on or off
  * @param {{key: string, label?: string, node: import('react').ReactNode}[]} props.panes one scene, or
  *   two for a comparison (no roles layer then)
  * @param {{width: number, height: number}} props.viewport the scene's logical size
@@ -117,18 +153,37 @@ function LegendChips({ legend, active, onTrace }) {
  * @param {string} [props.railHeading] the small heading over the scene list
  * @param {string} [props.legendTitle]
  * @param {{key: string, name: string, colour?: string, swatch?: string, ratio?: string|null, tagName?: string, hex?: string}[]} [props.legend]
- * @param {string|null} [props.flag] the worst failing check, in words
+ * @param {{tone: 'error'|'ok', text: string}|string|null} [props.flag] the footer result; a bare
+ *   string is an error. The ok tone shows a check icon in the ok colour.
+ * @param {import('react').ReactNode} [props.overlay] drawn over the scene inside the scaled stage
+ *   (rings, tags, fix buttons); pointer events are on for its children only
+ * @param {import('react').ReactNode} [props.footerActions] the left of the footer row (a "Copy CSS"
+ *   button); on phones it moves into the dock when a 44 px control fits, otherwise it is hidden
+ * @param {boolean} [props.inline] no dialog title, no close button, no scrim: the stage fills its parent
  * @param {string} [props.note] the line under the rail
  * @param {import('react').ReactNode} [props.extra] a host action (a "Use" button) under the rail
  * @param {string} props.sceneName the open scene's name, for the phone picker
  */
 export default function PreviewStage({
-  title = 'Preview', onClose, layout, scenes, sceneId, onScene, theme, onTheme, checkLabel,
+  title = 'Preview', onClose, layout, scenes, sceneId, onScene, theme, onTheme, checkLabel = 'Show roles',
+  defaultCheck = false, check, onCheckChange, overlay, footerActions, inline = false,
   panes, viewport, fill = true, railHeading = 'Scenes', legendTitle, legend = [], flag, note, extra, sceneName,
 }) {
   const phone = layout === 'phone'
   const compare = panes.length > 1
-  const [rolesOn, setRolesOn] = useState(false)
+  const [ownCheck, setOwnCheck] = useState(defaultCheck)
+  const rolesOn = check === undefined ? ownCheck : check
+  const setRolesOn = useCallback((v) => {
+    if (check === undefined) setOwnCheck(v)
+    onCheckChange?.(v)
+  }, [check, onCheckChange])
+  const flagObj = typeof flag === 'string' ? { tone: 'error', text: flag } : flag
+  // The phone dock carries the check as a switch when the host drives it (a controlled or default-on
+  // check) or has no legend to trace; with a legend and nothing set, Colours does the tracing.
+  const dockCheck = phone && !compare && checkLabel && (check !== undefined || defaultCheck || legend.length === 0)
+  const hasColours = !compare && legend.length > 0
+  // The dock has room for the picker plus one more 44 px control at 390 px.
+  const dockActions = phone && footerActions && !(dockCheck && hasColours)
   const [role, setRole] = useState(legend[0]?.key)
   const [measure, setMeasure] = useState({ scale: 0, size: null })
   const [rings, setRings] = useState({ boxes: [], tag: null })
@@ -248,48 +303,59 @@ export default function PreviewStage({
       {showing && !rings.boxes.length && (
         <p className="ps-none" role="status">{traced.tagName || traced.name} is not used in this scene.</p>
       )}
+      {overlay && <div className="ps-overlay">{overlay}</div>}
     </div>
   )
 
   const roleToggle = checkLabel && !compare && (
-    <button type="button" className="ps-tog" aria-pressed={rolesOn} onClick={() => setRolesOn((v) => !v)}>
+    <button type="button" className="ps-tog" aria-pressed={rolesOn} onClick={() => setRolesOn(!rolesOn)}>
       <i aria-hidden="true" />{checkLabel}
     </button>
   )
 
+  const flagNode = flagObj && !compare && (
+    <span className={flagObj.tone === 'ok' ? 'ps-flag is-ok' : 'ps-flag'}>
+      <ToolIcon name={flagObj.tone === 'ok' ? 'check' : 'warning'} size={16} />{flagObj.text}
+    </span>
+  )
+
   const footer = (
     <div className="ps-foot">
+      {footerActions && !phone && <div className="ps-acts">{footerActions}</div>}
       {!compare && legend.length > 0 && (
-        <div className="ps-legend" role="group" aria-label={legendTitle || 'Legend'}>
-          {legendTitle && <b>{legendTitle}</b>}
-          <LegendChips legend={legend} active={showing ? traced.key : null} onTrace={trace} />
-        </div>
+        <Legend legend={legend} active={showing ? traced.key : null} onTrace={trace} title={legendTitle} label={legendTitle || 'Legend'} />
       )}
       <span className="ps-sp" />
-      {flag && !compare && <span className="ps-flag"><ToolIcon name="warning" size={16} />{flag}</span>}
+      {flagNode}
       <span className="ps-label" data-scale-label>{label}</span>
     </div>
   )
 
   if (phone) {
     return (
-      <div className="ps ps--phone">
+      <div className={inline ? 'ps ps--phone ps--inline' : 'ps ps--phone'}>
         <div className="ps-head">
-          <button type="button" className="ps-x" aria-label="Close preview" onClick={onClose}><ToolIcon name="x" size={20} /></button>
-          <h2 className="ps-title">{title}</h2>
+          {!inline && <button type="button" className="ps-x" aria-label="Close preview" onClick={onClose}><ToolIcon name="x" size={20} /></button>}
+          {inline ? <span className="ps-sp" /> : <h2 className="ps-title">{title}</h2>}
           <ThemeSwitch theme={theme} onTheme={onTheme} />
         </div>
         {stage}
         <div className="ps-info" role="status">
           <span data-scale-label>{label}</span>
           <span className="ps-sp" />
-          {flag && !compare && <span className="ps-flag"><ToolIcon name="warning" size={16} />{flag}</span>}
+          {flagNode}
         </div>
         <div className="ps-dock">
           <button ref={scenesBtn} type="button" className="ps-pick" aria-haspopup="dialog" aria-expanded={scenesOpen} onClick={() => setScenesOpen(true)}>
             <span>{sceneName}</span><ToolIcon name="caret-up-down" size={16} />
           </button>
-          {!compare && legend.length > 0 && (
+          {dockActions && <div className="ps-dock-act">{footerActions}</div>}
+          {dockCheck && (
+            <button type="button" className="ps-tog" aria-pressed={rolesOn} onClick={() => setRolesOn(!rolesOn)}>
+              <i aria-hidden="true" />{checkLabel}
+            </button>
+          )}
+          {hasColours && (
             <button ref={coloursBtn} type="button" className="ps-quiet" aria-haspopup="dialog" aria-expanded={coloursOpen} onClick={() => setColoursOpen(true)}>
               <ToolIcon name="swatches" size={20} />Colours
             </button>
@@ -316,8 +382,8 @@ export default function PreviewStage({
   }
 
   return (
-    <div className={`ps ps--${layout}`}>
-      {layout === 'tabs' && (
+    <div className={`ps ps--${layout}${inline ? ' ps--inline' : ''}`}>
+      {layout === 'tabs' && !inline && (
         <div className="ps-head">
           <h2 className="ps-title">{title}</h2>
           <button type="button" className="ps-x" aria-label="Close preview" onClick={onClose}><ToolIcon name="x" size={20} /></button>
@@ -337,10 +403,12 @@ export default function PreviewStage({
       </div>
       {layout === 'rail' && (
         <aside className="ps-rail">
-          <div className="ps-rail-head">
-            <h2 className="ps-title">{title}</h2>
-            <button type="button" className="ps-x" aria-label="Close preview" onClick={onClose}><ToolIcon name="x" size={20} /></button>
-          </div>
+          {!inline && (
+            <div className="ps-rail-head">
+              <h2 className="ps-title">{title}</h2>
+              <button type="button" className="ps-x" aria-label="Close preview" onClick={onClose}><ToolIcon name="x" size={20} /></button>
+            </div>
+          )}
           <p className="ps-rail-h">{railHeading}</p>
           <Tabs scenes={scenes} sceneId={sceneId} orientation="vertical" className="ps-list" onScene={onScene} />
           {extra}
