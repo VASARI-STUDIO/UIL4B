@@ -339,9 +339,6 @@ html[data-reduced-motion="true"] .plb .plb-vision { animation: none; }
   font-variant-numeric: tabular-nums;
   letter-spacing: 0;
 }
-.plb .plb-aa--locked { min-height: 24px; cursor: pointer; }
-/* The Pro marker beside AA is a plain word, quieter than the check it gates. */
-.plb .plb-aa-pro { font-weight: 400; }
 
 /* Insert-between: a 24px dot on the seam, shown on hover or focus. */
 .plb .plb-gap {
@@ -379,8 +376,7 @@ html[data-reduced-motion="true"] .plb .plb-vision { animation: none; }
 
 .plb .plb-tool:focus-visible,
 .plb .plb-ramp:focus-visible,
-.plb .plb-hex:focus-visible,
-.plb .plb-aa--locked:focus-visible {
+.plb .plb-hex:focus-visible {
   outline: 2px solid #fff;
   outline-offset: 0;
   box-shadow: 0 0 0 4px rgba(10, 10, 11, .9);
@@ -732,9 +728,6 @@ html:has(.plb .plb-adjust) { --toast-dock: var(--plb-adjust-h, 0px); }
 @media (pointer: coarse) {
   .plb .plb-tool { width: 44px; height: 44px; }
   .plb .plb-hex { min-height: 44px; margin-block: -10px; }
-  .plb .plb-aa--locked { min-height: 44px; position: relative; }
-  /* A short "AA" badge is 37px wide; the press area grows to 44 around it, the badge does not. */
-  .plb .plb-aa--locked::after { content: ""; position: absolute; inset: 50% auto auto 50%; width: max(100%, 44px); height: max(100%, 44px); transform: translate(-50%, -50%); }
   .plb .plb-float .plb-menu-item,
   .plb .plb-float .plb-varrow-main,
   .plb .plb-float button.plb-varrow { min-height: 44px; }

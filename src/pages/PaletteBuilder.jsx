@@ -517,7 +517,7 @@ function wcagLevel(ratio) {
 }
 
 // Contrast of a swatch against WHITE ink and against BLACK ink — the two
-// results the Pro contrast view shows side by side, so you can see at a glance
+// results the contrast view shows side by side, so you can see at a glance
 // whether a colour carries light text, dark text, or both.
 function contrastPair(hex) {
   const rate = (ink) => { const ratio = contrastRatio(hex, ink); return { level: wcagLevel(ratio), ratio } }
@@ -3753,27 +3753,11 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
                   </div>
                   <div className="plb-role">{role}</div>
                 </div>
-                {/* THE AA CHIP (D:1032-1034), in the design's visuals — and Pro, which
-                    is a Pro check. A free person sees the
-                    chip's place and what it would tell them, and it opens Pro. */}
-                {isPro ? (
-                  <span className="plb-aa" title={`${ratio.toFixed(2)}:1 with ${inkWord}`}>
-                    <ToolIcon name={ratio >= 4.5 ? 'check-circle' : 'warning-circle'} size={12} />
-                    {ratio.toFixed(1)}:1 on {inkWord}
-                  </span>
-                ) : (
-                  <button
-                    type="button"
-                    className="plb-aa plb-aa--locked"
-                    title="Contrast check (Pro)"
-                    aria-label={`Contrast of ${role} (a Pro check)`}
-                    onClick={() => openProModal({ gate: 'palette-contrast-view', eyebrow: 'Pro colour tools', title: 'Check contrast, light and dark', subtitle: 'See WCAG contrast on every colour against both white and black text — so you know which colours carry legible text in light and dark UI.' })}
-                  >
-                    <span>
-                      AA<span className="plb-aa-pro"> · Pro</span>
-                    </span>
-                  </button>
-                )}
+                {/* THE AA CHIP (D:1032-1034): contrast is a core check, free for everyone. */}
+                <span className="plb-aa" title={`${ratio.toFixed(2)}:1 with ${inkWord}`}>
+                  <ToolIcon name={ratio >= 4.5 ? 'check-circle' : 'warning-circle'} size={12} />
+                  {ratio.toFixed(1)}:1 on {inkWord}
+                </span>
 
                 {tintsIdx === i && (
                   <div className="plb-pop plb-tintpop" role="dialog" aria-label={`Tints of ${adjusted[i]}`}>

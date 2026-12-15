@@ -44,8 +44,9 @@ test('a signed-out visitor: first tool use and first export, once each', async (
 
 test('a signed-out visitor meeting a Pro gate is counted with the gate id', async ({ page }) => {
   await go(page, '/create/palette')
-  await page.getByRole('button', { name: /^Contrast of PRIMARY/ }).click()
-  await expect(page.getByRole('dialog', { name: 'Check contrast, light and dark' })).toBeVisible()
+  await page.getByRole('button', { name: 'More actions for PRIMARY' }).click()
+  await page.getByRole('menu', { name: 'Colour actions' }).getByRole('menuitem', { name: 'Edit in HCT' }).click()
+  await expect(page.getByRole('dialog', { name: 'Fine-tune any colour in HCT' })).toBeVisible()
   await expect.poll(() => named(page, 'upgrade_gate_shown'))
-    .toContainEqual({ name: 'upgrade_gate_shown', data: { gate: 'palette-contrast-view' } })
+    .toContainEqual({ name: 'upgrade_gate_shown', data: { gate: 'palette-hct-picker' } })
 })

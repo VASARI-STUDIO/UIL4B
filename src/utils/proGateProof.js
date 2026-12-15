@@ -99,7 +99,6 @@ const GATE_META = {
   'palette-variation-apply': { lock: 'More variations with Pro', reason: 'apply a colour variation' },
   'palette-brand-system': { lock: '{name} is a Pro brand system', reason: 'load the {name} brand system' },
   'palette-system-collapse': { lock: '{name} is a Pro colour system', reason: 'build with the {name} colour system' },
-  'palette-contrast-view': { lock: 'Contrast view is Pro', reason: 'check contrast in light and dark' },
   'palette-preview-scene': { lock: '{name} is a Pro preview', reason: 'open the {name} preview' },
   'gradient-gallery-edit': { lock: 'Editing this gradient is Pro', reason: 'edit a gallery gradient' },
   'gradient-stop-tints': { lock: 'Applying a tint is Pro', reason: 'tint a gradient stop' },

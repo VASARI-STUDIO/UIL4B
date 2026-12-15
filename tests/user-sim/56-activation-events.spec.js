@@ -63,35 +63,23 @@ test.describe('upgrade gates report under their own name', () => {
     expect(await usage(page), 'the counter starts empty').toEqual({})
 
     // POSITIVE CONTROL 2: the control exists and opening it really raises the
-    // canonical modal. Without this, an assertion about the counter would pass
-    // on a page where the button had silently stopped rendering.
-    await page.getByRole('button', { name: 'Contrast of PRIMARY (a Pro check)' }).click()
-    await expect(page.getByRole('dialog', { name: 'Check contrast, light and dark' })).toBeVisible()
-
-    await counter(page, 'gate:palette-contrast-view').toBe(1)
-
-    // THE POINT. The id is an identifier, not the heading the visitor read.
-    // Under the old `next.gate || next.title` fallback this key was
-    // "gate:Check contrast, light and dark" — display copy, which a copy edit
-    // silently renames and which two different walls can share.
-    expect(
-      Object.keys(await usage(page)).filter(k => k.includes('Check contrast')),
-      'the wall must not be counted under its display copy',
-    ).toEqual([])
-
-    await page.getByRole('button', { name: 'Close', exact: true }).click()
-
-    // A SECOND, DIFFERENT WALL. Both of these used to be one line of the
-    // dashboard whenever their titles matched; they must never merge.
+    // canonical modal. Contrast is a free check and has no wall of its own.
     await page.getByRole('button', { name: 'More actions for PRIMARY' }).click()
     await page.getByRole('menu', { name: 'Colour actions' }).getByRole('menuitem', { name: 'Edit in HCT' }).click()
     await expect(page.getByRole('dialog', { name: 'Fine-tune any colour in HCT' })).toBeVisible()
 
     await counter(page, 'gate:palette-hct-picker').toBe(1)
+
+    // THE POINT. The id is an identifier, not the heading the visitor read, so a
+    // copy edit cannot rename the counter.
+    expect(
+      Object.keys(await usage(page)).filter(k => k.includes('Fine-tune')),
+      'the wall must not be counted under its display copy',
+    ).toEqual([])
     expect(
       (await usage(page))['gate:palette-contrast-view'],
-      'the second wall must not bleed into the first',
-    ).toBe(1)
+      'contrast is free, so it never counts as a wall',
+    ).toBeUndefined()
   })
 })
 

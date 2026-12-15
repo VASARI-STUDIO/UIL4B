@@ -390,18 +390,13 @@ test.describe('Palette Builder recovery and tool continuity', () => {
     }
   })
 
-  test('contrast and HCT stay attached to each swatch with clear Pro explanations', async ({ page }) => {
+  test('contrast is free on each swatch and HCT stays Pro with a clear explanation', async ({ page }) => {
     watch(page, 'free designer discovering advanced colour checks')
     await go(page, '/create/palette')
 
     await expect(paletteToolbar(page).getByRole('button', { name: /Contrast/i })).toHaveCount(0)
-    // The AA chip on each colour (D:1032) is the Pro contrast check; free, it
-    // says so on the chip and opens the explanation.
-    const chip = page.locator('.plb-col').first().getByRole('button', { name: 'Contrast of PRIMARY (a Pro check)' })
-    await expect(chip).toHaveText(/AA · Pro/)
-    await chip.click()
-    await expect(page.getByRole('dialog', { name: 'Check contrast, light and dark' })).toBeVisible()
-    await page.getByRole('button', { name: 'Close', exact: true }).click()
+    // The AA chip on each colour (D:1032) is a free check: it prints the ratio.
+    await expect(page.locator('.plb-col').first().locator('.plb-aa')).toContainText(/:1 on /)
 
     await page.getByRole('button', { name: 'More actions for PRIMARY' }).click()
     await page.getByRole('menu', { name: 'Colour actions' }).getByRole('menuitem', { name: 'Edit in HCT' }).click()
