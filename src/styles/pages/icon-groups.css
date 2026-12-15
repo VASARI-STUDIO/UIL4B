@@ -49,8 +49,8 @@
 .iel-page .igp-page .igp-card-meta{margin-left:-1em;clip-path:inset(0 0 0 1em)}
 .iel-page .igp-page .igp-meta-seg{white-space:nowrap}
 .iel-page .igp-page .igp-meta-seg::before{content:"·";display:inline-block;width:1em;text-align:center}
-/* A glyph not fetched yet is a quiet block (never a blank hole); one that would not draw is outlined. No animation. */
-.iel-page .igp-page .igp-wait{display:block;border-radius:var(--radius-xs);background:var(--igp-wash);animation:none}
+/* A glyph not fetched yet reserves transparent space (no grey skeleton); one that would not draw is outlined. No animation. */
+.iel-page .igp-page .igp-wait{display:block;border-radius:var(--radius-xs);background:none;animation:none}
 .iel-page .igp-page .igp-wait--failed{background:none;box-shadow:inset 0 0 0 1px var(--igp-line)}
 .iel-page .igp-page img{transition:opacity var(--dur-1) var(--v3-ease)}
 .iel-page .igp-page img.igp-glyph-pending{opacity:0;transition:none}
