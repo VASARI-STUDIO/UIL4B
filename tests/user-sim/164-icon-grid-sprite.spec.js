@@ -35,7 +35,7 @@
 //                                         -> "in forced colors"
 //   src restored byte for byte            -> all of them pass again.
 import { test, expect } from './base.js'
-import { chooseMenuOption, go, signIn, watch } from './helpers.js'
+import { go, signIn, watch, chooseIconPack } from './helpers.js'
 import { iconCell } from './icon-grid-rows.js'
 import { ICONIFY_HOSTS, ICONIFY_STUB_HEADER, SNAPSHOT_PATH_RE, headPackNames, headPackOfUrl, isLiveIconify } from './iconify-stub.js'
 
@@ -135,23 +135,7 @@ async function holdRevealFrames(page) {
 }
 
 async function choosePack(page, pack) {
-  const filters = page.getByRole('button', { name: /^Filters\b/ })
-  const sheet = page.getByRole('dialog', { name: 'Filters' })
-  // The pack menu sits on the toolbar when it fits; otherwise it is in the Filters panel.
-  const inPanel = !(await page.locator('.ig-toolbar').getByRole('button', { name: 'Icon pack' }).isVisible()) && await filters.isVisible()
-  const panel = sheet.or(page.getByRole('group', { name: 'Filters', exact: true }))
-  if (inPanel) {
-    await filters.click()
-    await expect(panel).toBeVisible()
-  }
-  await chooseMenuOption(page, (inPanel ? panel : page.locator('.ig-toolbar')).getByRole('button', { name: 'Icon pack' }), pack)
-  if (await sheet.isVisible()) {
-    await sheet.getByRole('button', { name: 'Done', exact: true }).click()
-    await expect(sheet).toBeHidden()
-  } else if (inPanel) {
-    await filters.click()
-    await expect(panel).toBeHidden()
-  }
+  await chooseIconPack(page, pack)
 }
 
 /**
@@ -341,6 +325,10 @@ test.describe('the icon grid draws monochrome icons from one inline sprite', () 
     await go(page, '/create/icons')
     await expect(page.locator('.ig .ic svg.ig-sym').first(), 'positive control: the default grid is sprite cells').toBeVisible({ timeout: 20_000 })
     await expect(page.locator('.ig .ic .ig-glyph-wait')).toHaveCount(0, { timeout: 20_000 })
+    // Let every icon request the default grid made settle before counting. Counted while one is still
+    // in flight, the baseline is short by that batch and the brand pack is blamed for it (250 vs 350).
+    await page.waitForLoadState('networkidle')
+    await expect(page.locator('.ig .ic .ig-glyph-wait')).toHaveCount(0)
     const symbolsBefore = await page.locator(`${SPRITE} symbol`).count()
     expect(symbolsBefore, 'positive control: the default grid filled the sprite').toBeGreaterThan(8)
     await choosePack(page, 'logos')

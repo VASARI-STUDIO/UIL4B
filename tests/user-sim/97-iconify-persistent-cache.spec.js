@@ -34,7 +34,7 @@
 // cool-down and Try again) take the site's lists away first with
 // withholdSnapshots, which is a pack with no usable snapshot.
 import { test, expect } from './base.js'
-import { go, ready, signIn, watch } from './helpers.js'
+import { go, ready, signIn, watch, ICON_PACK_LABELS } from './helpers.js'
 import { iconifyRequests, isIconifyUrl, isLiveIconify, limitIconify, withholdSnapshots } from './iconify-stub.js'
 
 const LIVE = 'UIL4B_LIVE_ICONIFY is set: the live catalogue is not the fixture, so nothing here is measurable'
@@ -91,18 +91,20 @@ async function reload(page, route) {
  * option's click keeps the pointer on the select, which is not over any cell,
  * and the count below then depends only on what a pack switch asks for.
  */
-async function pickPack(page, select, pack) {
-  await select.click()
-  const option = page.locator(`.menu-select-list[role="listbox"] [role="option"][data-value="${pack}"]`)
+async function pickPack(page, _toolbar, pack) {
+  await page.locator('.ibub').getByRole('button', { name: /^Pack\b/ }).click()
+  const list = page.getByRole('listbox', { name: 'Icon pack' })
+  const label = pack === 'all' ? 'All packs' : (ICON_PACK_LABELS[pack] ?? pack)
+  const option = list.getByRole('option', { name: new RegExp('^' + label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i') }).first()
   await option.waitFor({ state: 'visible' })
   await option.dispatchEvent('click')
-  await expect(page.locator('.menu-select-list[role="listbox"]')).toHaveCount(0)
+  await expect(list).toHaveCount(0)
 }
 
 /** Pack switches that revisit packs: the second time round must be free. */
 const SWITCHES = ['tabler', 'mdi', 'lucide', 'tabler', 'all']
 async function switchPacks(page) {
-  const select = page.locator('.lbry-select:not(.lbry-sort)')
+  const select = page.locator('.ibub')
   for (const pack of SWITCHES) {
     await pickPack(page, select, pack)
     await page.waitForTimeout(1000)
@@ -215,7 +217,7 @@ test('a 429 starts a cool-down: cached packs stay up, nothing is sent, and a tot
   const page = await ctx.newPage()
   watch(page, REFUSED)
   const notice = page.getByRole('status').filter({ hasText: /Couldn.t reach the icon service/ })
-  const select = page.locator('.lbry-select:not(.lbry-sort)')
+  const select = page.locator('.ibub')
 
   // The site's pack lists are taken away for the whole test, so the catalogue
   // goes through iconifyFetch (its cache and its cool-down) and not around it.

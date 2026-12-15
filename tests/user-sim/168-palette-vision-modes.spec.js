@@ -337,12 +337,14 @@ test('a plain list with marks keeps flex rows (Icon pack)', async ({ page }) => 
   watch(page, 'free visitor opening the Icon pack menu')
   await page.setViewportSize({ width: 1440, height: 900 })
   await go(page, '/create/icons')
-  await page.getByRole('button', { name: 'Icon pack' }).click()
-  const list = page.locator('.menu-select-list[role="listbox"]')
+  // The redesign (PR #1274) replaced the Icon pack MenuSelect with a Pack chip on the bubble toolbar: the list is now
+  // `.ibub-list` with `.ibub-mark` marks. No plain MenuSelect with marks is left on a page, so the global.css
+  // `:has(.menu-select-mark)` rule has no live subject here; this keeps the intent (a marked plain row stays a flex row).
+  await page.getByRole('button', { name: 'Pack', exact: true }).click()
+  const list = page.locator('.ibub-pop [role="listbox"]')
   await expect(list).toBeVisible()
-  await expect(list).not.toHaveClass(/menu-select-list--rich/)
-  // PRESENCE first: a free visitor sees marks, so the rows below are the ones the grid rule could catch.
-  const marked = list.locator('[role="option"]').filter({ has: page.locator('.menu-select-mark') })
+  // PRESENCE first: a free visitor sees marks, so the rows below are the ones a grid rule could catch.
+  const marked = list.locator('[role="option"]').filter({ has: page.locator('.ibub-mark') })
   expect(await marked.count(), 'rows with a mark').toBeGreaterThan(0)
   for (const row of await marked.all()) {
     const style = await row.evaluate((el) => { const s = getComputedStyle(el); return { display: s.display, tracks: s.gridTemplateColumns } })

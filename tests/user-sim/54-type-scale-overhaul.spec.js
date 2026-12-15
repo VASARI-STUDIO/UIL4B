@@ -148,11 +148,11 @@ test.describe('Type Scale · the overhaul', () => {
       // The two steps drawn at 49px or more show only the first word of the line;
       // the other four hold the whole of it.
       const FIRST_WORD_ROWS = 2
-      await expect(rows.first()).toHaveText('There')
+      await expect(rows.first()).toHaveText('Build')
       // The smallest step also prints its "Under 12px" note inside the row.
-      await expect(rows.last()).toHaveText(/^There at 11:40\./)
+      await expect(rows.last()).toHaveText(/^Build the kit once\./)
       await showTypeScalePage(page)
-      await expect(page.locator('.tsk-hdr .tsk-h').first()).toHaveText('There at')
+      await expect(page.locator('.tsk-hdr .tsk-h').first()).toHaveText('Build the kit once.')
       await showTypeScaleLadder(page)
 
       // Exact: the 390 settings sheet's name also contains "preview text".
@@ -172,8 +172,8 @@ test.describe('Type Scale · the overhaul', () => {
 
       // Emptying it falls back to the default line rather than to nothing.
       await page.getByLabel('Preview text', { exact: true }).fill('')
-      await expect(rows.first()).toHaveText('There')
-      await expect(rows.last()).toHaveText(/^There at 11:40\./)
+      await expect(rows.first()).toHaveText('Build')
+      await expect(rows.last()).toHaveText(/^Build the kit once\./)
     })
   }
 

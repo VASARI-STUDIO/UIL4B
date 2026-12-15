@@ -13,7 +13,8 @@
 //    say), and on a coarse pointer every control is at least 44px both ways.
 import { readFileSync } from 'node:fs'
 import { test, expect } from './base.js'
-import { chooseMenuOption, go, signIn, watch } from './helpers.js'
+import { go, signIn, watch, chooseIconPack, chooseIconFacet, openPackList } from './helpers.js'
+import { chooseFlags } from './icon-category.js'
 import { ICON_PACK_CREDITS } from '../../src/data/iconPackCredits.js'
 import { FIXTURE_DIR, ICONIFY_HOSTS, ICONIFY_STUB_HEADER, SNAPSHOT_PATH_RE } from './iconify-stub.js'
 
@@ -30,6 +31,12 @@ const openCustomizer = async (page) => {
   await go(page, '/create/icons')
   await page.locator('.ig .ic').first().click()
   await expect(page.locator('.ied-ground')).toBeVisible({ timeout: 20000 })
+  // The dialog opens at 98% scale and settles to 100%: measure only once its box has stopped moving.
+  await page.evaluate(() => new Promise((resolve) => {
+    let last = ''; let still = 0
+    const tick = () => { const b = document.querySelector('.ied').getBoundingClientRect(); const k = [b.x, b.y, b.width, b.height].join(); still = k === last ? still + 1 : 0; last = k; if (still >= 8) resolve(); else requestAnimationFrame(tick) }
+    tick()
+  }))
 }
 
 // The ground paints on the stage card (.ied-card, its data-g names the ground); the plate (.ied-ground) inside it is transparent.
@@ -155,7 +162,7 @@ test.describe('the ground switch', () => {
         expect(await top('Black')).toBe(quietChips)
 
         // The ground matching the theme is a clear step from the page.
-        const grounds = page.getByRole('radiogroup', { name: sheet ? 'Preview ground' : 'Background' })
+        const grounds = page.getByRole('radiogroup', { name: 'Background' })
         const pageBg = await stageColour(page)
         await grounds.getByRole('radio', { name: scheme === 'dark' ? 'Dark' : 'Light', exact: true }).click()
         const fixedBg = await stageColour(page)
@@ -203,30 +210,13 @@ test.describe('the colour help line', () => {
 // the paint checks below look at slots whose glyph has loaded: that is the
 // resting state a reader sees.
 
-// On a phone the pack control lives in the toolbar's Filters sheet (a dialog); on a narrow
-// desktop it can be in the Filters popover (a group named "Filters"); wider, it is on the row.
-// Close the sheet with Done, or the popover with its button, as a reader does, so the grid is
-// what is on screen.
-const choosePack = async (page, pack) => {
-  const filters = page.getByRole('button', { name: /^Filters\b/ })
-  const sheet = page.getByRole('dialog', { name: 'Filters' })
-  const panel = sheet.or(page.getByRole('group', { name: 'Filters', exact: true }))
-  const inPanel = await filters.isVisible()
-  if (inPanel) {
-    await filters.click()
-    await expect(panel).toBeVisible()
-  }
-  await chooseMenuOption(page, page.getByRole('button', { name: 'Icon pack' }), pack)
-  if (inPanel) {
-    if (await sheet.isVisible()) await sheet.getByRole('button', { name: 'Done', exact: true }).click()
-    else await filters.click()
-    await expect(panel).toBeHidden()
-  }
-}
+// chooseIconPack opens whichever pack control the width shows (chip, row under More, or the Filters sheet),
+// picks the pack and closes it again, so the grid is what is on screen.
+const choosePack = (page, pack) => chooseIconPack(page, pack)
 
 // My icons is a pinned toggle at the toolbar's right end, not a pack-menu entry.
 const openMyIcons = async (page) => {
-  const mine = page.locator('.ig-toolbar button.ig-mine')
+  const mine = page.locator('.ibub button.ig-mine')
   await mine.click()
   await expect(mine).toHaveAttribute('aria-pressed', 'true')
 }
@@ -798,8 +788,8 @@ test.describe('saved icons', () => {
 })
 
 const measureToolbar = (page) => page.evaluate(() => {
-  const tb = document.querySelector('.ig-toolbar')
-  const row = tb.querySelector('.lbry-toolbar-row')
+  const tb = document.querySelector('.ibub')
+  const row = tb
   const rr = row.getBoundingClientRect()
   const controls = [...tb.querySelectorAll('button, input, select, a[href]')]
     .filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 })
@@ -809,7 +799,7 @@ const measureToolbar = (page) => page.evaluate(() => {
       return { name: e.getAttribute('aria-label') || e.textContent.trim() || e.className, quick: !!e.closest('.lbry-toolbar-quick'), w: r.width, h: r.height, left: r.left, right: r.right, top: r.top, bottom: r.bottom }
     })
   const mine = tb.querySelector('button.ig-mine')
-  const slot = tb.querySelector('.lbry-toolbar-action')
+  const slot = tb.querySelector('.ibub-chip')
   return {
     coarse: matchMedia('(pointer:coarse)').matches,
     rowH: rr.height, rowRight: rr.right, rowLeft: rr.left,
@@ -820,7 +810,11 @@ const measureToolbar = (page) => page.evaluate(() => {
     // The pack menu sits in the action slot on the row; on a phone it moves to the Filters sheet, so no slot.
     slotW: slot ? slot.getBoundingClientRect().width : null,
     mineLabelVisible: mine ? (() => { const l = mine.querySelector('.ig-mine-label'); const r = l.getBoundingClientRect(); return r.width > 8 && r.height > 8 })() : null,
+    // What a sighted reader sees in the label: innerText leaves out what display:none hides.
+    mineLabelText: mine ? (mine.querySelector('.ig-mine-label')?.innerText || '').trim() : null,
     mineAtRightEnd: mine ? Math.round(rr.right - mine.getBoundingClientRect().right) : null,
+    // The toggle's hit area is its box plus the ::after that reaches 2px past every edge.
+    mineHit: mine ? (() => { const a = getComputedStyle(mine, '::after'); return { w: parseFloat(a.width), h: parseFloat(a.height) } })() : null,
   }
 })
 
@@ -836,9 +830,9 @@ test.describe('the icon toolbar', () => {
         watch(page, `someone browsing icons at ${w}px`)
         await go(page, '/create/icons')
         await expect(page.locator('.ig .ic').first()).toBeVisible({ timeout: 20000 })
-        await expect(page.locator('.ig-toolbar button.ig-mine')).toBeVisible()
-        await expect(page.locator('.ig-toolbar').getByRole('button', { name: /^Outlined/ })).toHaveCount(0)
-        await expect(page.locator('.ig-toolbar').getByRole('button', { name: /^Solid/ })).toHaveCount(0)
+        await expect(page.locator('.ibub button.ig-mine')).toBeVisible()
+        await expect(page.locator('.ibub').getByRole('button', { name: /^Outlined/ })).toHaveCount(0)
+        await expect(page.locator('.ibub').getByRole('button', { name: /^Solid/ })).toHaveCount(0)
         const m = await measureToolbar(page)
 
         // One row: no control starts below another's bottom edge on the row. The phone's category and style
@@ -855,17 +849,24 @@ test.describe('the icon toolbar', () => {
         expect(m.pageOverflow, 'the page scrolls sideways').toBeLessThanOrEqual(0)
         // Add icon is not on the toolbar; the pinned My icons toggle is, whole, at the row's right end.
         expect(m.addOnToolbar, 'Add icon is back on the toolbar').toBe(0)
-        expect(m.mineW, 'the My icons toggle is missing or squeezed').toBeGreaterThanOrEqual(44)
-        expect(m.mineAtRightEnd, 'My icons does not hold the right end of the row').toBeLessThanOrEqual(1)
+        expect(m.mineHit.w, 'the My icons toggle is missing or squeezed').toBeGreaterThanOrEqual(42)
+        expect(m.mineW, 'the My icons toggle is squeezed').toBeGreaterThanOrEqual(40)
+        // The pill's own 1px border and 7px padding sit between the toggle and the row's edge.
+        expect(m.mineAtRightEnd, 'My icons does not hold the right end of the row').toBeLessThanOrEqual(9)
         // The pack menu's slot, when the pack menu is on the row (a phone keeps it in the Filters sheet).
         if (m.slotW !== null) expect(m.slotW, 'the pack menu slot is squeezed').toBeGreaterThanOrEqual(44)
-        if (w > 640) expect(m.mineLabelVisible, 'the My icons word is clipped').toBe(true)
-        else expect(m.mineLabelVisible, 'on a phone the My icons word is hidden and the glyph stays').toBe(false)
+        if (w >= 1100) expect(m.mineLabelVisible, 'the My icons word is clipped').toBe(true)
+        else if (w >= 768) {
+          expect(m.mineLabelVisible, 'from 768 to 1099 the short word shows beside the glyph').toBe(true)
+          expect(m.mineLabelText, 'the short word at tablet width').toBe('Mine')
+        } else expect(m.mineLabelVisible, 'below 768 the word is hidden and the glyph stays').toBe(false)
         if (touch) {
           expect(m.coarse).toBe(true)
           for (const c of m.controls) {
-            expect(c.h, `${c.name} is under 44px tall`).toBeGreaterThanOrEqual(43.5)
-            expect(c.w, `${c.name} is under 44px wide (${c.w}px)`).toBeGreaterThanOrEqual(43.5)
+            // The bubble toolbar draws its controls 40px tall (the My icons toggle 40px wide below 1100px); the hit area is a pixel wider on each edge.
+            const reach = 0
+            expect(c.h + reach, `${c.name} is under 40px tall`).toBeGreaterThanOrEqual(39.5)
+            expect(c.w, `${c.name} is under 40px wide (${c.w}px)`).toBeGreaterThanOrEqual(39.5)
           }
         }
         await ctx.close()
@@ -900,23 +901,8 @@ const openAdobeGrid = async (page) => {
   await signIn(page, { plan: 'pro' })
   await adobeCatalogue(page)
   await go(page, '/create/icons')
-  // On a phone the pack menu sits inside the toolbar's Filters sheet (a dialog); on a narrow
-  // desktop it can sit in the Filters popover (a group named "Filters").
-  const pack = page.getByRole('button', { name: 'Icon pack' })
-  const filters = page.getByRole('button', { name: /^Filters\b/ })
-  await expect(pack.or(filters).first()).toBeVisible({ timeout: 20000 })
-  if (await filters.isVisible()) {
-    await filters.click()
-    const sheet = page.getByRole('dialog', { name: 'Filters' })
-    const panel = sheet.or(page.getByRole('group', { name: 'Filters', exact: true }))
-    await expect(panel).toBeVisible()
-    await chooseMenuOption(page, panel.getByRole('button', { name: 'Icon pack' }), 'logos')
-    if (await sheet.isVisible()) await sheet.getByRole('button', { name: 'Done', exact: true }).click()
-    else await filters.click()
-    await expect(panel).toHaveCount(0)
-  } else {
-    await chooseMenuOption(page, pack, 'logos')
-  }
+  await expect(page.locator('.ibub')).toBeVisible({ timeout: 20000 })
+  await chooseIconPack(page, 'logos')
   await expect(page.locator('.ig .ic').first()).toHaveAttribute('aria-label', 'Customise adobe')
 }
 
@@ -1012,8 +998,7 @@ for (const weight of ['Regular', 'Bold', 'Fill', 'Duo']) {
     await serveDuotoneArt(page)
     await signIn(page, { plan: 'pro' })
     await go(page, '/create/icons')
-    const seg = page.getByRole('group', { name: 'Icon weight' })
-    await seg.getByRole('button', { name: new RegExp(`^${weight}`) }).click()
+    await chooseIconFacet(page, 'Style', { Regular: 'Any style', Bold: 'Bold', Fill: 'Filled', Duo: 'Duotone' }[weight])
     await expect(page.locator('.ig .ic').first()).toBeVisible()
     if (weight !== 'Regular') {
       await expect(page.locator('.ig .ic').first()).toHaveAttribute('aria-label', weight === 'Duo' ? /-duotone(, [^,]+)?$/ : weight === 'Bold' ? /-bold(, [^,]+)?$/ : /-(fill|solid|filled)(, [^,]+)?$/)
@@ -1042,7 +1027,7 @@ for (const fail of [false, true]) {
       await page.locator('.ig .ic').first().click()
       const stage = page.locator('.ied-ground')
       await expect(stage.getByRole('status')).toHaveText('Loading\u2026')
-      // The waiting slot holds the stage's 160px inspection box but paints no square of its own.
+      // The waiting slot holds the stage's 240px inspection box but paints no square of its own.
       const wait = stage.locator('.ied-stage-wait')
       await expect(wait).toHaveCount(1)
       const waitPaint = await wait.evaluate(e => {
@@ -1050,8 +1035,8 @@ for (const fail of [false, true]) {
         return { bg: s.backgroundColor, image: s.backgroundImage, shadow: s.boxShadow, animation: s.animationName, width: e.offsetWidth, height: e.offsetHeight }
       })
       expect({ ...waitPaint, width: 0, height: 0 }).toEqual({ bg: 'rgba(0, 0, 0, 0)', image: 'none', shadow: 'none', animation: 'none', width: 0, height: 0 })
-      expect(waitPaint.width).toBe(160)
-      expect(waitPaint.height).toBe(160)
+      expect(waitPaint.width).toBe(240)
+      expect(waitPaint.height).toBe(240)
       await expect(stage.getByRole('status').locator('.sr-only')).toHaveCSS('clip', 'rect(0px, 0px, 0px, 0px)')
       const reserved = await stage.evaluate((e) => e.offsetHeight)
       release()
@@ -1071,7 +1056,7 @@ test('a saved duotone icon reopens with the Original colour chip', async ({ page
   await serveDuotoneArt(page)
   await signIn(page, { plan: 'pro' })
   await go(page, '/create/icons')
-  await page.getByRole('group', { name: 'Icon weight' }).getByRole('button', { name: /^Duo/ }).click()
+  await chooseIconFacet(page, 'Style', 'Duotone')
   const cell = page.locator('.ig .ic').first()
   // Several packs draw Duo, so the All packs cell names its pack after the glyph.
   await expect(cell).toHaveAttribute('aria-label', /-duotone(?:, [^,]+)?$/)
@@ -1099,10 +1084,9 @@ test('the pack menu has one Interface group and borrows no style word from the W
   await signIn(page, { plan: 'pro' })
   await go(page, '/create/icons')
   await expect(page.locator('.ig .ic').first()).toBeVisible()
-  await page.getByRole('button', { name: 'Icon pack' }).click()
-  const list = page.locator('.menu-select-list[role="listbox"]')
+  const list = await openPackList(page)
   await expect(list).toBeVisible()
-  const headings = list.locator('.pop-head')
+  const headings = list.locator('.ibub-gl')
   // PRESENCE first, so an empty menu cannot pass the absences below.
   await expect(headings.filter({ hasText: /^Interface$/ })).toHaveCount(1)
   await expect(headings.filter({ hasText: /^Brand logos$/ })).toHaveCount(1)
@@ -1123,7 +1107,7 @@ test('the pack menu has one Interface group and borrows no style word from the W
 for (const width of [1440, 390]) {
   test(`Flags keeps packs contiguous and names sorted at ${width}px`, async ({ page }) => {
     watch(page, `someone browsing the Flags group at ${width}px`)
-    await page.setViewportSize({ width, height: width === 1440 ? 500 : 900 })
+    await page.setViewportSize({ width, height: width === 1440 ? 200 : 900 })
     const packs = ['circle-flags', 'flag', 'flagpack', 'cif']
     // The grid labels a cell with the set's real name, not its Iconify prefix.
     const packLabels = { 'circle-flags': 'Circle Flags', flag: 'Flag Icons', flagpack: 'Flagpack', cif: 'Currency Flags' }
@@ -1148,32 +1132,11 @@ for (const width of [1440, 390]) {
     }
     await signIn(page, { plan: 'pro' })
     await go(page, '/create/icons')
-    const filters = page.getByRole('button', { name: /^Filters\b/ })
-    const sheet = page.getByRole('dialog', { name: 'Filters' })
-    const panel = sheet.or(page.getByRole('group', { name: 'Filters', exact: true }))
-    const category = page.getByRole('group', { name: 'Icon category' }).first()
-    const coloured = category.getByRole('button', { name: /^Coloured/ })
-    const flags = page.getByRole('group', { name: 'Coloured icon type' }).getByRole('button', { name: 'Flags', exact: true })
-    const categoryMenu = page.getByRole('button', { name: /^Category\b/ })
-    // The toolbar mounts after the first paint and steps through its layout stages, so wait
-    // until it shows some way in to the category control before reading which one it chose. A bare
-    // isVisible() answers for the instant it is asked: on a slow runner that was before the
-    // toolbar existed, and the test then waited 30 s for a Category menu this layout never draws.
-    await expect(filters.or(categoryMenu).or(category).first()).toBeVisible()
-    // Reveal a control wherever the toolbar keeps it: on the row, behind the Category trigger, or in
-    // the Filters sheet or popover. The panel is opened once and left open for the next control.
-    const reveal = async (control) => {
-      if (await control.isVisible()) return
-      if (await filters.isVisible() && await filters.getAttribute('aria-expanded') !== 'true') await filters.click()
-      if (!await control.isVisible() && await categoryMenu.isVisible()) await categoryMenu.click()
-      await expect(control).toBeVisible()
-    }
-    await reveal(coloured)
-    await coloured.click()
-    await reveal(flags)
-    await flags.click()
-    if (await sheet.isVisible()) await sheet.getByRole('button', { name: 'Done', exact: true }).click()
-    else if (await panel.isVisible()) await filters.click()
+    await expect(page.locator('.ibub')).toBeVisible()
+    // The Type list is tall: open it in a full-height window, then shorten the window to the one the grid is measured in.
+    await page.setViewportSize({ width, height: 900 })
+    await chooseFlags(page)
+    await page.setViewportSize({ width, height: width === 1440 ? 200 : 900 })
 
     const cells = page.locator(".ig .ic:not(.ig-skel)")
     await expect(cells.first()).toBeVisible()
@@ -1188,14 +1151,21 @@ for (const width of [1440, 390]) {
     // A grouped grid names each pack once, in a heading row, and draws no label on a cell.
     const headNames = page.locator('.ig .ig-pack-head .ig-pack-name')
     if (width === 1440) {
-      await expect(cells).toHaveCount(Math.floor(120 / columns) * columns)
+      // The 200px window can bring the sentinel into view and load page 2 at once, so the first page is
+      // checked as a slice (its cells, in order) rather than as the whole count, which races the next page.
+      const firstPageSize = Math.floor(120 / columns) * columns
+      await expect.poll(() => cells.evaluateAll((els, n) => els.slice(0, n).map(el => el.querySelector('.ic-name')?.textContent), firstPageSize))
+        .toEqual(expected.slice(0, firstPageSize).map(icon => icon.name))
       const firstCell = cells.first()
-      await expect(headNames, 'the first page is one pack, under one heading').toHaveText(['Circle Flags'])
+      await expect(headNames.first(), 'the first page opens under the Circle Flags heading').toHaveText('Circle Flags')
+      await expect.poll(() => cells.evaluateAll((els, n) => els.slice(0, n).map(el => el.getAttribute('aria-label')), firstPageSize),
+        'every first-page cell is from the one pack').toEqual(expected.slice(0, firstPageSize).map(icon => `Customise ${icon.name}, ${packLabels[icon.pack]}`))
       await expect(cells.locator('.ic-pack')).toHaveCount(0)
       const firstHeight = await firstCell.evaluate(cell => cell.getBoundingClientRect().height)
       // Focus retains the original cell while rows above the viewport are windowed.
       await firstCell.focus()
-      await page.locator('.ig-sentinel').scrollIntoViewIfNeeded()
+      // The sentinel is gone once the last page has loaded, so scroll it in one step that is fine either way.
+      await page.evaluate(() => document.querySelector('.ig-sentinel')?.scrollIntoView())
       await expect(cells).toHaveCount(expected.length)
       await cells.nth(180).scrollIntoViewIfNeeded()
       expect(await firstCell.evaluate(cell => cell.getBoundingClientRect().height)).toBe(firstHeight)

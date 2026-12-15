@@ -24,7 +24,7 @@ const DOORS = [
   { title: 'Icon Library', path: '/create/icons' },
 ]
 
-const todayItems = (page) => page.getByRole('region', { name: 'Ready to open today' }).getByRole('listitem')
+const todayItems = (page) => page.getByRole('region', { name: 'Picked for today' }).getByRole('listitem')
 const doorFor = (page, title) => page.locator('.srf-door').filter({ has: page.getByRole('link', { name: title, exact: true }) })
 const overflow = (page) => page.evaluate(() => document.documentElement.scrollWidth - innerWidth)
 
