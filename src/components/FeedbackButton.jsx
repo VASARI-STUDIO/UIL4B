@@ -1,4 +1,4 @@
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Suspense, useCallback, useEffect, useMemo, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import FeedbackContextMenu from './FeedbackContextMenu'
 import { chromelessRoutes } from '../data/toolTree'
@@ -109,11 +109,10 @@ export default function FeedbackButton() {
   const [seed, setSeed] = useState(null)
   // The modal's code is requested the first time it is wanted and the modal
   // stays mounted after that, as it was when it was always mounted.
-  const wanted = useRef(false)
-  if (open) wanted.current = true
+  const [wanted, setWanted] = useState(false)
 
-  const openFromButton = useCallback(() => { setSeed(null); setOpen(true) }, [])
-  const openFromMenu = useCallback((next) => { setSeed(next); setOpen(true) }, [])
+  const openFromButton = useCallback(() => { setSeed(null); setWanted(true); setOpen(true) }, [])
+  const openFromMenu = useCallback((next) => { setSeed(next); setWanted(true); setOpen(true) }, [])
   const close = useCallback(() => setOpen(false), [])
 
   // The crash screen's "Report this" (components/RouteErrorBoundary.jsx) asks
@@ -123,6 +122,7 @@ export default function FeedbackButton() {
     const onReport = (event) => {
       event.preventDefault()
       setSeed(event.detail || null)
+      setWanted(true)
       setOpen(true)
     }
     window.addEventListener(REPORT_PROBLEM_EVENT, onReport)
@@ -163,7 +163,7 @@ export default function FeedbackButton() {
           suppressed while the dialog is open so a right-click inside the form
           reaches the browser's own menu, where Paste lives. */}
       <FeedbackContextMenu onReport={openFromMenu} suppressed={open} />
-      {wanted.current && (
+      {wanted && (
         <Suspense fallback={null}>
           <FeedbackModal open={open} onClose={close} seed={seed} />
         </Suspense>
