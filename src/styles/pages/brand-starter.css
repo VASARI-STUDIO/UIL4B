@@ -208,6 +208,25 @@
 
 .bs-page .bs-composer-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; }
 
+/* APP-42: while the brief is typed on a phone the counter and Generate ride on
+   the keyboard (--bs-kb-inset is its height). The slot keeps the row's place so
+   the field does not jump when the row lifts out of the flow. */
+@media (max-width: 767px) {
+  .bs-page .bs-foot-slot { min-height: 44px; }
+  .bs-page .bs-composer-foot.is-kb {
+    position: fixed;
+    inset-inline: 0;
+    bottom: var(--bs-kb-inset, 0px);
+    z-index: 50;
+    box-sizing: border-box;
+    flex-wrap: nowrap;
+    padding: 8px var(--page-inline, 16px);
+    background: var(--v3-ground);
+    border-top: 1px solid var(--v3-hair);
+  }
+  .bs-page .bs-composer-foot.is-kb .bs-btn--primary { min-height: 44px; flex: 1 1 auto; }
+}
+
 /* Mobbin: HubSpot's brand-voice input carries a live "541 / 10,000 words max".
    A field that silently stops accepting characters reads as broken, so the cap
    is rendered rather than only enforced.

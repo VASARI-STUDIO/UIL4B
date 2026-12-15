@@ -1,0 +1,34 @@
+// Release gates batch: walls that follow the one plan (limit row, meter, Pro catch)
+// and the phone keyboard fix on the Brand Starter.
+import { test, expect } from './base.js'
+import { go } from './helpers.js'
+
+test.describe('Brand Starter on a phone, keyboard up', () => {
+  test.use({ viewport: { width: 390, height: 780 } })
+
+  test('Generate rides above the keyboard while the brief is typed', async ({ page }) => {
+    // A stand-in visual viewport that shrinks by a keyboard's height on demand.
+    await page.addInitScript(() => {
+      const vv = new EventTarget()
+      Object.assign(vv, { width: window.innerWidth, height: window.innerHeight, offsetTop: 0, scale: 1 })
+      Object.defineProperty(window, 'visualViewport', { value: vv, configurable: true })
+      window.__keyboard = (px) => {
+        vv.height = window.innerHeight - px
+        vv.dispatchEvent(new Event('resize'))
+      }
+    })
+    await go(page, '/create/auto-builder')
+    const field = page.locator('#bs-brief')
+    await field.focus()
+    await page.evaluate(() => window.__keyboard(300))
+    const foot = page.getByTestId('brand-starter-foot')
+    await expect(foot).toHaveClass(/is-kb/)
+    const box = await foot.boundingBox()
+    // The row sits on the keyboard: its bottom edge is at the top of the keyboard.
+    expect(Math.round(box.y + box.height)).toBe(780 - 300)
+    await expect(page.getByTestId('brand-starter-generate')).toBeVisible()
+    // Keyboard down: the row returns to the page.
+    await page.evaluate(() => window.__keyboard(0))
+    await expect(foot).not.toHaveClass(/is-kb/)
+  })
+})
