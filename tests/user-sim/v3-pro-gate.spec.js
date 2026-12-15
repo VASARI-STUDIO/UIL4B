@@ -74,7 +74,7 @@ test.describe('desktop, 1440', () => {
     expect(Math.round(box.width), 'the two-pane dialog is 880px').toBe(880)
     const pane = await dialog.locator('.pg-pane').boundingBox()
     const main = await dialog.locator('.pg-main').boundingBox()
-    expect(pane.x, 'the pane sits left of the offer').toBeLessThan(main.x)
+    expect(pane.x, 'the try-first catch puts its picture to the right of the offer').toBeGreaterThan(main.x)
     await expect(dialog.locator('.pg-pane .pg-cap')).toContainText('Also Pro:')
     await ctx.close()
   })
@@ -179,9 +179,9 @@ test.describe('closing, focus and the keyboard', () => {
     await ctx.close()
   })
 
-  test('Maybe later closes it', async ({ browser }) => {
+  test('Undo, the catch\'s dismiss, closes it', async ({ browser }) => {
     const { ctx, dialog } = await open(browser, DESK)
-    await dialog.getByRole('button', { name: 'Maybe later' }).click()
+    await dialog.getByRole('button', { name: 'Undo' }).click()
     await expect(dialog).toHaveCount(0)
     await ctx.close()
   })

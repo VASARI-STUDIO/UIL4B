@@ -367,12 +367,12 @@ test.describe('flow 2 — the Pro modal tells the truth about money', () => {
     )
 
     // Declining is a real button and it hands focus back to the wall's opener.
-    await modal.getByRole('button', { name: 'Maybe later' }).click()
+    await modal.getByRole('button', { name: 'Undo' }).click()
     await expect(modal).toHaveCount(0)
     // The opener is a row of a menu that unmounts behind the modal, so focus
     // lands on the nearest surviving ancestor in useModalDialog's chain: the
     // colour-system trigger. What must never happen is focus dropped on <body>.
-    await expect.poll(() => focused(page), 'Maybe later must return focus to the wall, not drop it').not.toMatch(/^(body|none)/)
+    await expect.poll(() => focused(page), 'Undo must return focus to the wall, not drop it').not.toMatch(/^(body|none)/)
     await context.close()
   })
 })

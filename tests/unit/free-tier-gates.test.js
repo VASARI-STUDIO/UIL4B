@@ -27,7 +27,7 @@ const BUILDER = read('src/pages/PaletteBuilder.jsx')
 test('a collapsed system is announced, not swallowed', () => {
   // The board rendered Auto while the chip still read "Analogous". Nothing told
   // the user why, so the tool looked broken rather than gated.
-  assert.match(BUILDER, /const collapsedSystem = !isPro && !FREE_SYSTEMS\.includes\(harmony\)/)
+  assert.match(BUILDER, /const collapsedSystem = !isPro && !catching && !FREE_SYSTEMS\.includes\(harmony\)/)
   assert.match(BUILDER, /className="plb-collapsed"/, 'the notice must actually render')
   assert.match(BUILDER, /role="status"/, 'and be announced to assistive tech')
 })
@@ -52,7 +52,13 @@ test('the notice offers the upgrade, and the gate is named for measurement', () 
 test('picking a Pro system still gates explicitly rather than silently', () => {
   // The click path was already correct; this keeps it that way.
   const src = stripComments(BUILDER)
-  assert.match(src, /if \(!h\.free && !isPro\) \{[\s\S]{0,120}openProModal\(/)
+  // Try first, then catch: the branch applies the system and raises the catch through
+  // tryPro, and still falls back to the plain openProModal wall when it cannot try.
+  const branch = src.match(/if \(!h\.free && !isPro\) \{[\s\S]{0,1600}?\n      return\n    \}/)
+  assert.ok(branch, 'the Pro-system branch of pickHarmony is gone')
+  assert.match(branch[0], /openProModal\(\{ gate: 'palette-harmony-system'/, 'the plain wall fallback is gone')
+  assert.match(branch[0], /tryPro\(\{ gate: 'palette-harmony-system'/, 'the try-first catch is gone')
+  assert.match(branch[0], /dismissLabel: 'Undo'/, 'the catch no longer offers Undo')
 })
 
 // ── P-004 completion ────────────────────────────────────────────────────────

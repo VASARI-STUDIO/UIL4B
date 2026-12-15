@@ -383,7 +383,7 @@ for (const width of [390, 768, 1280]) {
       const row = rowOf(page, 'hero.png')
       await row.getByRole('button', { name: 'Write', exact: true }).click()
       const problem = row.locator('.alt-row-problem')
-      await expect(problem).toContainText(/^Back tomorrow/)
+      await expect(problem).toContainText(`You've used all ${AI_LIMITS.free.daily} AI generations today.`) // the row keeps the full sentence; only the meter line changed
       await expect(problem.getByRole('link', { name: 'See plans' })).toHaveAttribute('href', '/plans')
       expect(bodies.length, 'a request was sent past the limit').toBe(0)
       await shot(page, 'limit', width)

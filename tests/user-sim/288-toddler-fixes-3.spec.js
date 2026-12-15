@@ -132,7 +132,7 @@ test.describe('palette Pro walls: the colour preview follows the board', () => {
     // The wall's left pane draws the colours on the board; none is the stale one.
     const pane = wall.locator('[data-pane="colours"] .pg-cols').first().locator('span')
     const board = (await page.locator('.plb-hex').allTextContents()).map((t) => t.trim().toLowerCase())
-    expect(board.length, 'the board shows its colours').toBe(8)
+    expect(board.length, 'the board shows its eight colours and the ninth the catch is asking about').toBe(9)
     const drawn = await pane.evaluateAll((els) => els.map((el) => getComputedStyle(el).backgroundColor))
     const toRgb = (hex) => { const n = parseInt(hex.slice(1), 16); return `rgb(${n >> 16}, ${(n >> 8) & 255}, ${n & 255})` }
     expect(drawn, 'the wall drew the colours on the board').toEqual(board.map(toRgb))
