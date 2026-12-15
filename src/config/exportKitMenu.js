@@ -85,13 +85,13 @@ export const KIT_MENU = Object.freeze([
   Object.freeze({
     id: '43-daybook', slug: 'daybook', name: 'Daybook', sampleBrand: 'UI L4B',
     sample: {
-      lead: 15, three: [21,8,13],
+      lead: 20, three: [15,23,13],
       loud: [21,8,13,24,6,7,3,10,1],
       first: [23,4,22,25,5,27],
       names: 'Cover|Contents|Who we are|The mark|Colours|Colour tags|Five steps|Type|Type roles|Space|Misuse|Stamp|Status labels|Labels|Bags|Boxes|Job sheet|Price board|Receipt|Stationery|Merch|Uniform|Signs|Window|Social|Booking|Email|Event|Rules|Files'.split('|'),
     },
     own: ownBook({
-      lead: 'bags', three: ['merch', 'type', 'status'],
+      lead: 'stationery', three: ['bags', 'signs', 'status'],
       loud: ['merch', 'type', 'status', 'window', 'pairs', 'tone-scale', 'who', 'space', 'cover'],
       first: ['signs', 'mark', 'uniform', 'socials', 'palette', 'newsletter'],
       names: 'cover:Cover|contents:Contents|who:Who we are|mark:The mark|palette:Colours|pairs:Colour tags|tone-scale:Five steps|type:Type|type-roles:Type roles|space:Space|misuse:Misuse|stamp:Stamp|status:Status labels|labels:Labels|bags:Bags|boxes:Boxes|job-sheet:Job sheet|price-board:Price board|receipt:Receipt|stationery:Stationery|merch:Merch|signs:Signs|window:Window|uniform:Uniform|socials:Social|booking:Booking|newsletter:Email|event:Event|rules:Rules|files:Files',
