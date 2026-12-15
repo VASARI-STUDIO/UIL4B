@@ -16,13 +16,15 @@ for (const route of ['/discover/palettes', '/discover/gradients', '/create/icons
   test(`${route}: the masthead has a gradient and the toolbar is a separate row`, async ({ page }) => {
     watch(page)
     await go(page, route)
+    // The Icon Library's toolbar is the bubble (`.ibub`); the others are `.lbry-toolbar`.
+    const barSel = route === '/create/icons' ? '.ibub' : '.lbry-toolbar'
     const hero = page.locator('.dgh-hero').first()
     await expect(hero).toBeVisible()
-    await expect(page.locator('.lbry-toolbar').first()).toBeVisible()
+    await expect(page.locator(barSel).first()).toBeVisible()
 
-    const r = await page.evaluate(() => {
+    const r = await page.evaluate((barSel) => {
       const h = [...document.querySelectorAll('.dgh-hero')].find((e) => e.offsetParent !== null)
-      const bar = [...document.querySelectorAll('.lbry-toolbar')].find((e) => e.offsetParent !== null)
+      const bar = [...document.querySelectorAll(barSel)].find((e) => e.offsetParent !== null)
       const hb = h.getBoundingClientRect()
       const tb = bar.getBoundingClientRect()
       const bg = getComputedStyle(h, '::before').backgroundImage
@@ -33,7 +35,7 @@ for (const route of ['/discover/palettes', '/discover/gradients', '/create/icons
         corners: [getComputedStyle(bar).borderTopLeftRadius, getComputedStyle(bar).borderTopRightRadius],
         stuckAttr: bar.hasAttribute('data-stuck'),
       }
-    })
+    }, barSel)
     expect(r.bg, 'the masthead glow is a gradient').toMatch(/gradient\(/)
     expect(r.inside, 'the toolbar is inside the masthead').toBe(false)
     expect(r.gap, 'the toolbar starts below the masthead, not flush with its bottom edge').toBeGreaterThan(0)

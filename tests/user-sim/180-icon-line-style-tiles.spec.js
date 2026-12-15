@@ -57,7 +57,7 @@ const stageCap = (page) => page.locator('.ied-ground').evaluate((el) => el.style
 const toggle = (page) => page.getByRole('button', { name: /^Ends and corners/ })
 const pairCell = (page, name) => page.getByRole('radiogroup', { name: 'Ends across, corners down' }).getByRole('radio', { name })
 
-test('three tiles, Round selected, and each draws its own ends and corners at 40px', async ({ browser }) => {
+test('three tiles, Round selected, and each draws its own ends and corners at 20px', async ({ browser }) => {
   const { ctx, page } = await openAs(browser, null)
   await expect(group(page).getByRole('radio')).toHaveCount(3)
   await expect(tile(page, 'Round')).toHaveAttribute('aria-checked', 'true')
@@ -72,12 +72,12 @@ test('three tiles, Round selected, and each draws its own ends and corners at 40
     const cs = getComputedStyle(shape)
     return { cap: cs.strokeLinecap, join: cs.strokeLinejoin, w: Math.round(box.width), h: Math.round(box.height) }
   })
-  expect(await drawn('round')).toEqual({ cap: 'round', join: 'round', w: 40, h: 40 })
-  expect(await drawn('sharp')).toEqual({ cap: 'square', join: 'miter', w: 40, h: 40 })
-  expect(await drawn('crisp')).toEqual({ cap: 'butt', join: 'bevel', w: 40, h: 40 })
+  expect(await drawn('round')).toEqual({ cap: 'round', join: 'round', w: 20, h: 20 })
+  expect(await drawn('sharp')).toEqual({ cap: 'square', join: 'miter', w: 20, h: 20 })
+  expect(await drawn('crisp')).toEqual({ cap: 'butt', join: 'bevel', w: 20, h: 20 })
   for (const name of ['Round', 'Sharp', 'Crisp']) {
-    await expect(tile(page, name), `${name} tile width`).toHaveCSS('width', '112px')
-    await expect(tile(page, name), `${name} tile height`).toHaveCSS('height', '122px')
+    await expect(tile(page, name), `${name} tile width`).toHaveCSS('width', /^135\.3\d*px$/)
+    await expect(tile(page, name), `${name} tile height`).toHaveCSS('height', '46px')
   }
   await ctx.close()
 })

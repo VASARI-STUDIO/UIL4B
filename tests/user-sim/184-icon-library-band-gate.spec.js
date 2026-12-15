@@ -105,7 +105,7 @@ test.describe('no result line, and the count is announced rather than drawn', ()
       expect(box.w, 'the count paints a visible box').toBeLessThanOrEqual(1)
       expect(box.h, 'the count paints a visible box').toBeLessThanOrEqual(1)
       await expect(page.locator('.lbry-count'), 'the toolbar draws no count').toHaveCount(0)
-      const drawn = await page.locator('.ig-toolbar').evaluate((tb) => [...tb.querySelectorAll('*')]
+      const drawn = await page.locator('.ibub').evaluate((tb) => [...tb.querySelectorAll('*')]
         .filter((el) => el.getClientRects().length && el.children.length === 0 && /^[\d,]+ icons?$/.test(el.textContent.trim()))
         .map((el) => el.textContent.trim()))
       expect(drawn, 'a visible "N icons" is drawn in the toolbar').toEqual([])
@@ -134,16 +134,16 @@ test.describe('no result line, and the count is announced rather than drawn', ()
       watch(page, SIGNED_IN)
       await open(page, width, { plan: 'free' })
       await expect(page.locator('.ig .ic').first()).toBeVisible({ timeout: 20_000 })
-      const search = await page.locator('.ig-toolbar .lbry-search').evaluate((el) => el.getBoundingClientRect().width)
+      const search = await page.locator('.ibub .lbry-search').evaluate((el) => el.getBoundingClientRect().width)
       expect(search, 'the search keeps room for its placeholder').toBeGreaterThanOrEqual(180)
-      await expect(page.locator('.ig-toolbar .lbry-toolbar-row button.ig-mine'), 'My icons stays on the toolbar row').toBeVisible()
-      await expect(page.locator('.ig-toolbar .ig-addbtn'), 'Add icon is not on the toolbar').toHaveCount(0)
+      await expect(page.locator('.ibub button.ig-mine'), 'My icons stays on the toolbar row').toBeVisible()
+      await expect(page.locator('.ibub .ig-addbtn'), 'Add icon is not on the toolbar').toHaveCount(0)
       const rects = await page.evaluate(() => {
-        const row = document.querySelector('.ig-toolbar .lbry-toolbar-row')
+        const row = document.querySelector('.ibub')
         const r = (el) => { const b = el.getBoundingClientRect(); return { l: b.left, t: b.top, r: b.right, b: b.bottom } }
         return {
           row: r(row),
-          parts: Object.fromEntries(['.lbry-search', '.lbry-filterpanel', '.lbry-toolbar-action', 'button.ig-mine'].map((s) => { const el = row.querySelector(s); return [s, el && el.getClientRects().length ? r(el) : null] })),
+          parts: Object.fromEntries(['.lbry-search', '.ibub-chip', 'button.ig-mine'].map((s) => { const el = row.querySelector(s); return [s, el && el.getClientRects().length ? r(el) : null] })),
           overflow: row.scrollWidth - row.clientWidth,
         }
       })
@@ -343,8 +343,8 @@ for (const width of [1440, 768]) {
         const bs = getComputedStyle(band)
         return {
           stuck: band.dataset.stuck, rule: bs.borderBottomWidth, ruleColour: bs.borderBottomColor,
-          shadow: getComputedStyle(band.querySelector('.ig-toolbar')).boxShadow,
-          edge: getComputedStyle(band.querySelector('.ig-toolbar')).borderTopWidth,
+          shadow: getComputedStyle(band.querySelector('.ibub')).boxShadow,
+          edge: getComputedStyle(band.querySelector('.ibub')).borderTopWidth,
         }
       })
       const rest = await read()

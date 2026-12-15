@@ -1,29 +1,13 @@
 // Hold glyph batches to verify the transparent waiting state before artwork arrives.
 import { test, expect } from './base.js'
-import { chooseMenuOption, go, signIn, watch } from './helpers.js'
+import { go, signIn, watch, chooseIconPack } from './helpers.js'
 import { gridColumns, iconCell, wholeRowCount } from './icon-grid-rows.js'
 import { ICONIFY_HOSTS, ICONIFY_STUB_HEADER, answerIconify, holdIconHeads, isLiveIconify } from './iconify-stub.js'
 
 const PERSONA = 'a designer opening the icon library on a slow connection'
 
 async function choosePack(page, pack) {
-  const filters = page.getByRole('button', { name: /^Filters\b/ })
-  const sheet = page.getByRole('dialog', { name: 'Filters' })
-  // The pack menu sits on the toolbar when it fits; otherwise it is in the Filters panel.
-  const inPanel = !(await page.locator('.ig-toolbar').getByRole('button', { name: 'Icon pack' }).isVisible()) && await filters.isVisible()
-  const panel = sheet.or(page.getByRole('group', { name: 'Filters', exact: true }))
-  if (inPanel) {
-    await filters.click()
-    await expect(panel).toBeVisible()
-  }
-  await chooseMenuOption(page, (inPanel ? panel : page.locator('.ig-toolbar')).getByRole('button', { name: 'Icon pack' }), pack)
-  if (await sheet.isVisible()) {
-    await sheet.getByRole('button', { name: 'Done', exact: true }).click()
-    await expect(sheet).toBeHidden()
-  } else if (inPanel) {
-    await filters.click()
-    await expect(panel).toBeHidden()
-  }
+  await chooseIconPack(page, pack)
 }
 
 /** Alpha channel of a computed CSS colour, whatever colour space it came back in. */
@@ -381,9 +365,9 @@ test.describe('the customiser while its artwork is loading', () => {
         expect(paint.backgroundImage, `${motion}: the waiting slot paints an image`).toBe('none')
         expect(paint.shadow, `${motion}: the waiting slot paints a shadow`).toBe('none')
         expect(paint.animation, `${motion}: the waiting slot animates`).toBe('none')
-        // The stage draws at the inspection size (160px), whatever the export size.
-        expect(paint.width).toBeCloseTo(160, 1)
-        expect(paint.height).toBeCloseTo(160, 1)
+        // The stage draws at the inspection size, whatever the export size: 240px in the wide dialog.
+        expect(paint.width).toBeCloseTo(240, 1)
+        expect(paint.height).toBeCloseTo(240, 1)
         expect(Math.abs(paint.dx)).toBeLessThan(1)
         expect(Math.abs(paint.dy)).toBeLessThan(1)
       }
@@ -429,10 +413,10 @@ test.describe('the customiser while its artwork is loading', () => {
       const placeholder = stage.locator('.ied-stage-wait')
       await expect.poll(() => artRequests).toBeGreaterThan(0)
 
-      // Nothing to show yet: an empty, unpainted 160px box (the inspection size), as for any cold stage.
+      // Nothing to show yet: an empty, unpainted 240px box (the inspection size), as for any cold stage.
       await expect(placeholder).toHaveCount(1)
       await expect(placeholder).not.toHaveAttribute('src', /./)
-      expect((await measureWait(placeholder)).width).toBeCloseTo(160, 1)
+      expect((await measureWait(placeholder)).width).toBeCloseTo(240, 1)
 
       // The grid's glyph lands first. The slot becomes that glyph, still unpainted.
       releaseBatch()
@@ -447,8 +431,8 @@ test.describe('the customiser while its artwork is loading', () => {
       expect(alphaOf(paint.background)).toBe(0)
       expect(paint.shadow).toBe('none')
       expect(paint.animation).toBe('none')
-      expect(paint.width).toBeCloseTo(160, 1)
-      expect(paint.height).toBeCloseTo(160, 1)
+      expect(paint.width).toBeCloseTo(240, 1)
+      expect(paint.height).toBeCloseTo(240, 1)
       expect(Math.abs(paint.dx)).toBeLessThan(1)
       expect(Math.abs(paint.dy)).toBeLessThan(1)
       await expect(stage.getByRole('status')).toHaveText('Loading…')
@@ -630,11 +614,12 @@ test.describe('the customiser\'s "Similar in this pack" row while its images are
         expect(s.visibility).toBe('hidden')
         expect(s.opacity).toBe('0')
         expect(s.ready, 'data-ready is set before the image loaded').toBeUndefined()
-        expect(s.height, 'a waiting tile keeps its 52px box').toBe(52)
-        expect(s.width).toBe(52)
+        expect([44, 52], 'a waiting tile keeps its own square box (44px on a short window, 52px otherwise)').toContain(s.height)
+        expect(s.width, 'a waiting tile is square').toBe(s.height)
       }
       const rowBox = await row.evaluate((el) => el.offsetHeight)
-      expect(rowBox, 'the row stays one 52px line while every tile waits').toBe(52)
+      const tileBoxH = await tiles.first().evaluate((el) => el.getBoundingClientRect().height)
+      expect(Math.abs(rowBox - tileBoxH), 'the row stays one tile-high line while every tile waits').toBeLessThan(0.5)
       expect(await page.locator('.ied-similar').evaluate((el) => el.getBoundingClientRect().height), 'the section takes no room while every tile waits').toBe(0)
 
       // Tab from the control before the row must not land on a waiting tile. The SVG code summary is
@@ -658,10 +643,10 @@ test.describe('the customiser\'s "Similar in this pack" row while its images are
         await expect(tile, `tile ${names[i]} shows once its image has loaded`).toBeVisible({ timeout: 20_000 })
         await expect(tile).toHaveCSS('opacity', '1')
         await expect(tile).toHaveAttribute('data-ready', 'true')
-        expect((await tileState(tile)).height).toBe(52)
+        expect([44, 52], 'a shown tile keeps its square (44px on a short window, 52px otherwise)').toContain((await tileState(tile)).height)
       }
       await expect(row.locator('.ied-sim:visible'), 'exactly the five that loaded are shown').toHaveCount(5)
-      expect(await row.evaluate((el) => el.offsetHeight)).toBe(52)
+      expect([44, 52]).toContain(await row.evaluate((el) => el.offsetHeight))
 
       // The one whose image failed never appears, and keeps its place.
       const failed = tiles.nth(5)
@@ -669,7 +654,7 @@ test.describe('the customiser\'s "Similar in this pack" row while its images are
       expect(await failed.evaluate((el) => el.querySelector('img').naturalWidth), 'the failed image has no pixels').toBe(0)
       await expect(failed).toBeHidden()
       await expect(failed).not.toHaveAttribute('data-ready', /.*/)
-      expect((await tileState(failed)).height).toBe(52)
+      expect([44, 52], 'the hidden tile keeps its place at the same square').toContain((await tileState(failed)).height)
 
       // Positive control for the Tab check: a shown tile IS reachable from the same spot.
       await codeSum.focus()

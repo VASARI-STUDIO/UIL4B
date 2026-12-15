@@ -321,11 +321,11 @@ test.describe('the library toolbar gives the filters back when there is room aga
     const RECORD = `(() => {
       window.__stages = []
       new MutationObserver(() => {
-        const bar = document.querySelector('.lbry-toolbar')
+        const bar = document.querySelector('.ibub')
         if (!bar) return
         const last = window.__stages[window.__stages.length - 1]
-        if (!last || last.s !== bar.dataset.stage) window.__stages.push({ s: bar.dataset.stage, t: performance.now() })
-      }).observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-stage'] })
+        if (!last || last.s !== bar.dataset.mode) window.__stages.push({ s: bar.dataset.mode, t: performance.now() })
+      }).observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-mode'] })
     })()`
     const HOLD = `(() => {
       const post = MessagePort.prototype.postMessage
@@ -342,7 +342,7 @@ test.describe('the library toolbar gives the filters back when there is room aga
       await page.addInitScript(RECORD)
       if (busy) await page.addInitScript(HOLD)
       await go(page, '/create/icons')
-      await expect(page.locator('.lbry-toolbar'), `@${width} no library toolbar`).toBeVisible({ timeout: 15_000 })
+      await expect(page.locator('.ibub'), `@${width} no library toolbar`).toBeVisible({ timeout: 15_000 })
       await settle(page)
       // Settled means no stage change for a full second, looked for over 12s.
       const r = await page.evaluate(async () => {
@@ -356,7 +356,7 @@ test.describe('the library toolbar gives the filters back when there is room aga
         }
         return {
           settled: quiet(),
-          stage: document.querySelector('.lbry-toolbar')?.dataset.stage,
+          stage: document.querySelector('.ibub')?.dataset.stage,
           seq: window.__stages.map((x) => x.s).join(' '),
           held: window.__held || 0,
         }

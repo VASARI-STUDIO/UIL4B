@@ -51,7 +51,8 @@ test.describe('ground chips', () => {
   test('the card paints a different colour for Light than for Dark', async ({ browser }) => {
     const { ctx, page } = await open(browser)
     const chips = page.getByRole('radiogroup', { name: 'Background' })
-    const paint = () => card(page).evaluate((el) => getComputedStyle(el).backgroundColor)
+    // On the wide dialog the ground is painted by the stage column the card sits in, so read the first painted layer from the card outwards.
+    const paint = () => card(page).evaluate((el) => { for (let n = el; n; n = n.parentElement) { const c = getComputedStyle(n).backgroundColor; if (c !== 'rgba(0, 0, 0, 0)') return c } return 'rgba(0, 0, 0, 0)' })
     await chips.getByRole('radio', { name: 'Light', exact: true }).click()
     const light = await paint()
     await chips.getByRole('radio', { name: 'Dark', exact: true }).click()

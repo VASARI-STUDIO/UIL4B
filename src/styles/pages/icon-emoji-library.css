@@ -474,3 +474,170 @@ html[data-reduced-motion="true"] .iel-page .ig-gate-sample-grid{filter:blur(3px)
   .iel-page.iel-page .emoji-toolbar .emoji-tone-btn .emoji-tone-label,
   .iel-page.iel-page .emoji-toolbar .emoji-tone-btn>svg{display:none}
 }
+
+/* ── THE BUBBLE TOOLBAR (IconFacetBar) ───────────────────────────────────────
+   One rounded row, 56px tall, that never wraps; what does not fit goes into More (a popover) or the Filters
+   sheet. Controls are 40px with a 44px hit area from ::after. Popovers float (--float); nothing else casts a shadow. */
+.iel-page,.ibub-sheet-layer{
+  --sel:rgba(var(--ink-rgb),.08);
+  --seg-shadow:0 1px 2px rgba(var(--ink-rgb),.08),0 0 0 1px rgba(var(--ink-rgb),.06);
+  --float:0 2px 4px rgba(var(--ink-rgb),.06),0 12px 32px -8px rgba(var(--ink-rgb),.18);
+}
+.ibub{
+  --search-h:40px;
+  position:relative;display:flex;align-items:center;gap:8px;box-sizing:border-box;
+  height:56px;padding:7px;border:1px solid var(--border);border-radius:var(--radius-pill);background:var(--bg-1);
+  isolation:isolate;
+}
+.ibub .lbry-search{flex:1 1 0;min-width:0;max-width:520px}
+.ibub-sp{flex:1 1 0;min-width:0}
+.ibub-hair{flex:0 0 1px;align-self:center;height:24px;background:var(--border)}
+.ibub-f{position:relative;display:inline-flex;align-items:center;flex:0 0 auto}
+.ibub-chip,.ibub-x,.ibub-seg-b,.ibub-pill,.ibub-row,.ibub-back,.ibub-clear,.ibub-done,.ibub .ig-mine{
+  font-family:var(--font);border-radius:var(--btn-radius);cursor:pointer;
+}
+.ibub-chip{
+  position:relative;display:inline-flex;align-items:center;gap:6px;box-sizing:border-box;height:40px;padding:0 14px;
+  border:1px solid var(--border);background:var(--bg-1);color:var(--t0);font-size:14px;font-weight:500;white-space:nowrap;
+  transition:background-color 150ms var(--ease-out),color 150ms var(--ease-out);
+}
+.ibub-chip::after,.ibub-x::after,.ibub .ig-mine::after{content:"";position:absolute;inset:-2px}
+.ibub-chev{color:var(--t2);flex:0 0 auto}
+@media(hover:hover){.ibub-chip:hover{background:var(--hvr)}}
+.ibub-chip:focus-visible,.ibub-x:focus-visible,.ibub-row:focus-visible,.ibub-seg-b:focus-visible,.ibub-pill:focus-visible,
+.ibub-back:focus-visible,.ibub-clear:focus-visible,.ibub-done:focus-visible{outline:2px solid var(--focus-ink);outline-offset:2px}
+.ibub-f.is-open>.ibub-chip,.ibub-chip[aria-pressed="true"]{background:var(--sel)}
+/* Set: 8% ink fill, no border, 600 weight; the clear button sits inside the pill's right edge. */
+.ibub-f.is-set>.ibub-chip,.ibub-chip.is-on{background:var(--sel);border-color:transparent;font-weight:600}
+.ibub-f.is-set:has(.ibub-x)>.ibub-chip{padding-right:36px}
+.ibub-x{
+  position:absolute;right:8px;top:50%;display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;margin-top:-12px;
+  padding:0;border:0;background:transparent;color:var(--t1);
+}
+@media(hover:hover){.ibub-x:hover{background:var(--hvr)}}
+.ibub-f.is-icon>.ibub-chip{width:40px;padding:0;justify-content:center}
+.ibub-f.is-icon .ibub-chip-t{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.ibub-sort-icon{flex:0 0 auto}
+.ibub-badge{
+  display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 6px;box-sizing:border-box;
+  border-radius:var(--radius-pill);background:var(--t0);color:var(--bg-1);font-size:12px;font-weight:600;font-variant-numeric:tabular-nums;
+}
+.ibub .ig-mine{height:40px;position:relative;flex:0 0 auto;margin-left:auto}
+.ibub .ig-mine-short{display:none}
+/* Tablet: the label stays, shortened to "Mine" (the long name is still the accessible one). */
+@media(max-width:1099px){.ibub .ig-mine-long{display:none}.ibub .ig-mine-short{display:inline}}
+/* Phone: no room for a label; the bookmark button stands alone. */
+@media(max-width:767px){.ibub .ig-mine{width:40px;padding:0}.ibub .ig-mine .ig-mine-label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}.ibub .ig-mine-long{display:inline}.ibub .ig-mine-short{display:none}}
+
+/* Touch: every control in the bar is a real 44px (the bar keeps its 56px; 5px padding gives the room). */
+@media(pointer:coarse){
+  .ibub{--search-h:44px;padding:5px}
+  .ibub-chip,.ibub .ig-mine{height:44px}
+  .ibub-f.is-icon>.ibub-chip{width:44px}
+  .ibub-x::after{inset:-10px}
+}
+@media(pointer:coarse) and (max-width:767px){.ibub .ig-mine{width:44px}}
+
+/* Popover */
+.ibub-pop{
+  position:absolute;z-index:60;top:calc(100% + 8px);left:0;box-sizing:border-box;width:296px;max-height:min(70vh,520px);overflow:auto;overscroll-behavior:contain;
+  padding:6px;border:0;border-radius:var(--radius-menu);background:var(--menu-bg);box-shadow:var(--menu-ring),var(--menu-shadow);
+  animation:ibub-pop-in 180ms var(--ease-out);
+}
+.ibub-pop[data-align="end"]{left:auto;right:0}
+.ibub-pop--more{width:320px}
+@keyframes ibub-pop-in{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.ibub-list{display:flex;flex-direction:column}
+.ibub-list [role="group"]:not(:first-child){margin-top:var(--s-1);padding-top:var(--s-1);border-top:1px solid var(--border)}
+.ibub-row{
+  display:flex;align-items:center;gap:8px;box-sizing:border-box;width:100%;min-height:var(--menu-row-h);padding:0 var(--menu-row-px);border:0;border-radius:var(--menu-row-r);background:transparent;
+  color:var(--t0);font-size:var(--menu-row-fs);font-weight:var(--menu-row-fw);text-align:left;
+  transition:background-color 150ms var(--ease-out);
+}
+@media(hover:hover){.ibub-row:hover{background:var(--hvr)}}
+.ibub-row[aria-selected="true"]{background:var(--sel);font-weight:500}
+.ibub-row[aria-disabled="true"]{color:var(--t3);cursor:default}
+.ibub-row-l{flex:1 1 auto;min-width:0}
+.ibub-tick{flex:0 0 16px;display:inline-flex;color:var(--t0)}
+.ibub-hint{color:var(--t2);font-size:13px;font-weight:500}
+.ibub-mark{display:inline-flex;align-items:center;gap:4px;color:var(--t2);font-size:12px;font-weight:600}
+.ibub-gl{display:flex;align-items:center;gap:6px;padding:12px 12px 4px;color:var(--t2);font-size:12px;font-weight:600}
+.ibub-foot{margin-top:6px;padding-top:6px;border-top:1px solid var(--border)}
+.ibub-sw{position:relative;flex:0 0 36px;height:20px;border-radius:var(--radius-pill);background:var(--bg-4);transition:background-color 150ms var(--ease-out)}
+.ibub-sw::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:var(--radius-pill);background:var(--bg-1);transition:transform 150ms var(--ease-out)}
+.ibub-switch[aria-checked="true"] .ibub-sw{background:var(--t0)}
+.ibub-switch[aria-checked="true"] .ibub-sw::after{transform:translateX(16px)}
+.ibub-nav .ibub-chev{color:var(--t2)}
+.ibub-back{display:inline-flex;align-items:center;gap:4px;min-height:44px;padding:0 12px;border:0;background:transparent;color:var(--t0);font-size:14px;font-weight:600}
+.ibub-back .ibub-chev{transform:rotate(180deg)}
+.ibub-seg{display:flex;gap:2px;margin:4px 12px 8px;padding:3px;border-radius:var(--radius-pill);background:var(--bg-3)}
+.ibub-seg-b{flex:1 1 0;min-height:38px;border:0;background:transparent;color:var(--t1);font-size:14px;font-weight:500}
+.ibub-seg-b[aria-pressed="true"]{background:var(--bg-1);color:var(--t0);font-weight:600;box-shadow:var(--seg-shadow)}
+
+/* Filters sheet (phone) */
+.ibub-sheet-layer{position:fixed;inset:0;z-index:200}
+.ibub-scrim{position:absolute;inset:0;background:var(--scrim);animation:ibub-fade 240ms var(--ease-out)}
+.ibub-sheet{
+  position:absolute;left:0;right:0;bottom:0;display:flex;flex-direction:column;box-sizing:border-box;max-height:92dvh;
+  border-radius:16px 16px 0 0;background:var(--bg-1);box-shadow:var(--float);overscroll-behavior:contain;
+  animation:ibub-sheet-in 240ms var(--ease-out);
+}
+.ibub-sheet:focus{outline:none}
+@keyframes ibub-sheet-in{from{transform:translateY(24px);opacity:0}to{transform:none;opacity:1}}
+@keyframes ibub-fade{from{opacity:0}to{opacity:1}}
+.ibub-grab{flex:0 0 4px;width:36px;height:4px;margin:8px auto 4px;border-radius:var(--radius-pill);background:var(--bg-4)}
+.ibub-sh{display:flex;align-items:center;justify-content:space-between;min-height:48px;padding:0 16px}
+.ibub-st{margin:0;font-size:17px;font-weight:600;color:var(--t0)}
+.ibub-clear{min-height:44px;padding:0 12px;border:0;background:transparent;color:var(--t1);font-size:14px;font-weight:600}
+.ibub-sbody{flex:1 1 auto;overflow:auto;overscroll-behavior:contain;padding:0 16px 8px}
+.ibub-sbody .ibub-row{padding:0}
+.ibub-sl{margin:12px 0 8px;color:var(--t2);font-size:12px;font-weight:600}
+.ibub-sbody .ibub-seg{margin:0 0 4px}
+.ibub-pills{display:flex;flex-wrap:wrap;gap:8px}
+.ibub-pill{
+  display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;border:1px solid var(--border);background:var(--bg-1);
+  color:var(--t0);font-size:14px;font-weight:500;
+}
+.ibub-pill[aria-pressed="true"]{background:var(--sel);border-color:transparent;font-weight:600}
+.ibub-pill[aria-disabled="true"]{color:var(--t3)}
+.ibub-sfoot{flex:0 0 auto;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:var(--bg-1)}
+.ibub-done{width:100%;min-height:44px;border:0;background:var(--t0);color:var(--bg-1);font-size:15px;font-weight:600}
+html[data-reduced-motion="true"] .ibub-pop,html[data-reduced-motion="true"] .ibub-sheet{animation:ibub-fade 150ms linear}
+html[data-reduced-motion="true"] .ibub-sw::after{transition:none}
+@media(prefers-reduced-motion:reduce){
+  html:not([data-reduced-motion="false"]) .ibub-pop,html:not([data-reduced-motion="false"]) .ibub-sheet{animation:ibub-fade 150ms linear}
+  html:not([data-reduced-motion="false"]) .ibub-sw::after{transition:none}
+}
+
+/* Status line: the count, and the grid's two keys while it has focus. */
+.iel-page .ibub-status{display:flex;align-items:baseline;gap:12px;margin:var(--s-2) 0;min-height:24px;line-height:24px;color:var(--t2);font-size:13px;font-weight:500;font-variant-numeric:tabular-nums}
+.ibub-status-n{color:var(--t0);font-size:15px;font-weight:600;line-height:24px}
+.ibub-status.is-busy .ibub-status-n{color:var(--t3)}
+.ibub-keys{margin-left:auto}
+.ibub-keys kbd{font-family:var(--font);font-size:12px;color:var(--t0)}
+
+@media(max-width:640px){
+  .ibub{height:auto;min-height:56px}
+}
+
+/* The first screen (no search yet) shows the "Try" row under the bar: the count line steps aside so the
+   bar-to-chips gap is one section step, not three stacked margins. The count is still announced (#ig-result-count). */
+.iel-page .ibub-status:has(~ .ig-try){position:absolute;width:1px;height:1px;min-height:0;margin:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.iel-page .ibub-status ~ .ig-try{margin-top:var(--s-2)}
+@media(max-width:767px){.iel-page .ibub-status ~ .ig-try{margin-top:var(--s-4)}}
+
+/* ── Phone: scroll-up reveal (useToolbarPeek) ────────────────────────────────
+   Same contract as .lbry-toolbar[data-peek] in global.css: fixed under the nav at the width and left edge it
+   had in the page; the hook renders a spacer of its height so the page under it never moves. */
+@media(max-width:640px){
+  .ibub[data-peek]{position:fixed;top:var(--nav-clear);left:var(--peek-left);width:var(--peek-w);margin:0;z-index:45;background:var(--bg-1);animation:lbry-peek-in .22s cubic-bezier(.2,.8,.2,1)}
+  .ibub[data-peek="out"]{transform:translateY(calc(-100% - var(--nav-clear)));transition:transform .2s cubic-bezier(.4,0,1,1);animation:none}
+}
+html[data-reduced-motion="true"] .ibub[data-peek]{animation:none;transition:none}
+@media(prefers-reduced-motion:reduce){html:not([data-reduced-motion="false"]) .ibub[data-peek]{animation:none;transition:none}}
+
+/* ── One band height on both tabs ────────────────────────────────────────────
+   /create/icons and /create/emoji mount the same page and toggle `hidden`, so a bar-height difference is a
+   page jump. The emoji toolbar is 12px padding around a 46px row; the bubble bar takes the same height. */
+.iel-page{--lib-bar-h:70px}
+@media(min-width:641px){.ibub{height:var(--lib-bar-h)}}
