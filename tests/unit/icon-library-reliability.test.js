@@ -54,7 +54,7 @@ test('a late reveal cannot empty the built-in grid', () => {
 
 test('a category leaves the Logo.dev pack, which belongs to no category', () => {
   // The scope keeps the current pack only when the new category can hold it; Logo.dev is in no category's pack list.
-  const category = between('const handleCategory = (next) => {', 'const handleFacet')
+  const category = between('const handleCategory = (next) => {', 'const handleIconClick')
   assert.match(category, /const allowed = categoryPacks\(next\)/)
   assert.match(category, /pack && pack !== 'custom' && \(!allowed \|\| allowed\.includes\(pack\)\) \? pack : ''/)
   assert.match(category, /setPack\(nextPack\)/)

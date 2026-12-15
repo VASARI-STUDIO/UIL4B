@@ -66,7 +66,9 @@ test.describe('Contrast Checker · the first view', () => {
     await expect(page.locator('.cc-pv[data-scene="interface"]')).toHaveCount(1)
     // Interface first, Specimen last, Article and Landing page between them.
     const names = await group.getByRole('button').evaluateAll((bs) => bs.map((b) => b.getAttribute('aria-label')))
-    expect(names).toEqual(['Interface', 'Article', 'Landing page', 'Specimen'])
+    expect(names.slice(0, 4)).toEqual(['Interface', 'Article', 'Landing page', 'Specimen'])
+    // From 901px a fifth option follows the four previews: the swatches and pairs, in the frame's place.
+    expect(names.slice(4)).toEqual((page.viewportSize()?.width ?? 1440) >= 901 ? [null] : [])
   })
 })
 
@@ -92,7 +94,7 @@ test.describe('Contrast Checker · the fixed frame keeps the page still', () => 
     })
   }
 
-  for (const [width, want] of [[1440, 520], [1024, 520], [768, 480], [390, 440]]) {
+  for (const [width, want] of [[1440, 490], [1024, 490], [768, 480], [390, 440]]) {
     test(`the frame is ${want}px tall at ${width}, for every view`, async ({ browser }) => {
       const { ctx, page } = await open(browser, { width, height: 900, phone: width < 500 })
       watch(page, 'someone resizing the window')
@@ -400,17 +402,30 @@ test.describe('Contrast Checker · the fixes reserve', () => {
     }
   })
 
-  test('the panel at 1440x900 is as tall as its content, so its last section is whole', async ({ browser }) => {
+  test('the panel at 1440x900 is sized by the grid and scrolls inside itself, so its last section is reachable', async ({ browser }) => {
     const { ctx, page } = await open(browser, { width: 1440, height: 900 })
     watch(page, 'someone on a laptop')
     await page.evaluate(() => document.fonts.ready)
     const read = await page.evaluate(() => {
       const panel = document.querySelector('.cc-panel')
-      return { clip: panel.scrollHeight - panel.clientHeight, overflowY: getComputedStyle(panel).overflowY, last: document.querySelector('.cc-fixes-sec').getBoundingClientRect().bottom, panel: panel.getBoundingClientRect().bottom }
+      const main = document.querySelector('.tl-grid')
+      const before = document.documentElement.scrollHeight
+      // Scroll the panel to its end: the last fixes section must come fully into it.
+      panel.scrollTop = panel.scrollHeight
+      const secs = [...document.querySelectorAll('.cc-fixes-sec')]
+      return {
+        overflowY: getComputedStyle(panel).overflowY,
+        panelH: Math.round(panel.getBoundingClientRect().height),
+        mainH: Math.round(main.getBoundingClientRect().height),
+        last: secs[secs.length - 1].getBoundingClientRect().bottom,
+        panel: panel.getBoundingClientRect().bottom,
+        pageMoved: document.documentElement.scrollHeight - before,
+      }
     })
-    expect(read.clip, 'the panel scrolls inside itself').toBeLessThanOrEqual(0)
-    expect(read.overflowY).toBe('visible')
-    expect(read.last, 'the last section ends inside the panel').toBeLessThanOrEqual(read.panel)
+    expect(read.overflowY, 'the panel scrolls inside itself rather than growing the page').toBe('auto')
+    expect(read.panelH, 'the panel is no taller than the grid it sits in').toBeLessThanOrEqual(read.mainH + 1)
+    expect(read.last, 'scrolled to its end, the last section ends inside the panel').toBeLessThanOrEqual(read.panel + 1)
+    expect(read.pageMoved, 'scrolling the panel does not change the page height').toBe(0)
     await ctx.close()
   })
 })

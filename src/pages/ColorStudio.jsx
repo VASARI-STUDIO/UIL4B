@@ -69,7 +69,7 @@ export default function ColorStudio({ onCopy, toast }) {
     ...(canSaveProjects ? [{ id: 'save', inline: false, menu: { label: 'Save', icon: 'bookmark-simple', onSelect: () => setPanel('save') } }] : []),
     ...(canSaveProjects || projects.length > 0 ? [{ id: 'open', inline: false, menu: { label: 'Open', icon: 'arrow-square-out', onSelect: () => setPanel('open') } }] : []),
     { id: 'reset', inline: false, menu: { label: 'Reset', icon: 'arrow-counter-clockwise', onSelect: reset } },
-    ...(phone ? [{ id: 'about', inline: false, menu: () => <div className="stc-about"><b>About this page</b><p>{INTRO}</p></div> }] : []),
+    { id: 'about', inline: false, menu: () => <div className="stc-about"><b>About this page</b><p>{INTRO}</p></div> },
   ]
   const exportBtn = <ToolButton variant="accent" icon="download-simple" onClick={() => setExportOpen(true)}>Export</ToolButton>
   const primary = phone ? (
@@ -90,17 +90,16 @@ export default function ColorStudio({ onCopy, toast }) {
         document.querySelector('.app-shell') || document.body,
       )}
       <div className="stc-page">
-        <p className="stc-lead">{INTRO}</p>
         <div className="stc-controls">
           <StartFromMenu activeBundle={api.activeBundle} infoHue={api.infoHue} baseIdx={api.baseIdx} onPick={api.pickBundle} />
           <BaseStepControl value={api.baseStep} onChange={api.setBaseStep} />
         </div>
         <div className="stc-main">
           <section className="stc-stage" aria-label="Scenes">
-            <Stage live={api.live} mode={mode} onMode={setPickedMode} phone={phone} />
+            <Stage live={api.live} mode={mode} onMode={setPickedMode} phone={phone}
+              pairs={<PairsTable light={both.light} dark={both.dark} mode={mode} baseOf={api.baseOf} phone={phone} />} />
           </section>
           <RoleRail api={api} measured={measured} compact={phone} onCopy={onCopy} baseStep={api.baseStep} />
-          <PairsTable light={both.light} dark={both.dark} mode={mode} baseOf={api.baseOf} phone={phone} />
         </div>
       </div>
       <UIKitGuide step="semantic" />

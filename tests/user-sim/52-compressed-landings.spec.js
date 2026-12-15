@@ -45,7 +45,7 @@ const COMPRESSED = ['/discover', '/learn']
 // belong).
 // Signed out. The roadmap of unwritten topics is an admin-only band, so /learn
 // is a head and the guides.
-// /discover is three since the index gained its "Ready to open today" picks
+// /discover is three since the index gained its "Picked for today" picks
 // (SurfaceIndex TodayDiscover, commit e2f720d7f): head, today's picks, the doors.
 // Each band is named below so a fourth, unnamed one still fails.
 const EXPECTED_BANDS = { '/discover': 3, '/learn': 2 }

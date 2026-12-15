@@ -1104,7 +1104,7 @@ html[data-reduced-motion="true"] .lib-surface .lbry-card{animation:none}
 }
 /* The tile: 1 border + 14 padding + 24 glyph + 8 gap + 30 label band + 14 padding + 1 border = 92px.
    Only `transform` transitions; the frame itself shows at once. */
-.lib-surface :is(.ig,.ig-free-row) .ic{
+.lib-surface :is(.ig,.ig-free-row) .ic{-webkit-touch-callout:none;
   gap:0;padding:14px 8px;min-height:92px;
   border:1px solid transparent;border-radius:var(--radius);
   background:transparent;transition:transform 120ms var(--ease-out);
@@ -1146,8 +1146,8 @@ html[data-reduced-motion="true"] .lib-surface .lbry-card{animation:none}
    once; only the text fades in. */
 @media (hover:hover){
   .lib-surface :is(.ig,.ig-free-row) .ic :is(.ic-name,.ic-pack){opacity:0}
-  .lib-surface :is(.ig,.ig-free-row) .ic:is(:hover,:focus-visible,.is-picked) :is(.ic-name,.ic-pack){opacity:1;transition:opacity 120ms var(--ease-out)}
-  .lib-surface :is(.ig,.ig-free-row) .ic:hover{background:var(--v3-rowh);border-color:var(--v3-hair)}
+  .lib-surface :is(.ig,.ig-free-row) .ic:is(:hover,:focus-visible,.is-picked,.is-copied) :is(.ic-name,.ic-pack){opacity:1;transition:opacity 120ms var(--ease-out)}
+  .lib-surface :is(.ig,.ig-free-row) .ic:hover{background:var(--v3-rowh)}
   /* No label bar where the names are hidden. */
   .lib-surface :is(.ig,.ig-free-row) .ig-skel-labels{visibility:hidden}
 }
@@ -1165,73 +1165,26 @@ html[data-reduced-motion="true"] .lib-surface .lbry-card{animation:none}
   font-family:var(--font);font-size:12px;line-height:15px;letter-spacing:0;color:var(--v3-sec);pointer-events:none;
 }
 /* A press tints the tile like a hover does, so a tap on touch is acknowledged. */
-.lib-surface :is(.ig,.ig-free-row) .ic[data-editable]::after{
-  content:"";position:absolute;top:6px;right:6px;width:12px;height:12px;
-  background:var(--v3-sec);
-  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 20h9'/%3E%3Cpath d='M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z'/%3E%3C/svg%3E") center/contain no-repeat;
-  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 20h9'/%3E%3Cpath d='M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z'/%3E%3C/svg%3E") center/contain no-repeat;
-  opacity:0;pointer-events:none;transition:opacity 150ms ease-out;
-}
-@media (hover:hover){
-  .lib-surface :is(.ig,.ig-free-row) .ic[data-editable]:hover::after{opacity:1}
-}
-.lib-surface :is(.ig,.ig-free-row) .ic[data-editable]:focus-visible::after{opacity:1}
-@media (hover:none){
-  .lib-surface :is(.ig,.ig-free-row) .ic[data-editable].is-picked::after,
-  .lib-surface :is(.ig,.ig-free-row) .ic[data-editable]:active::after{opacity:1}
-}
-html[data-reduced-motion="true"] .lib-surface :is(.ig,.ig-free-row) .ic[data-editable]::after{transition:none}
-@media (prefers-reduced-motion:reduce){
-  html:not([data-reduced-motion="false"]) .lib-surface :is(.ig,.ig-free-row) .ic[data-editable]::after{transition:none}
-}
-@media (forced-colors:active){
-  .lib-surface :is(.ig,.ig-free-row) .ic[data-editable]::after{background:CanvasText}
-}
-.lib-surface :is(.ig,.ig-free-row) .ic:focus-visible{background:var(--v3-rowh);border-color:var(--v3-hair);outline:2px solid var(--v3-ink);outline-offset:-2px}
-.lib-surface :is(.ig,.ig-free-row) .ic:active{background:var(--v3-rowh);border-color:var(--v3-hair);transform:scale(.97)}
+.lib-surface :is(.ig,.ig-free-row) .ic:focus-visible{background:var(--v3-rowh);outline:2px solid var(--v3-ink);outline-offset:-2px}
+.lib-surface :is(.ig,.ig-free-row) .ic:active{background:var(--v3-rowh);transform:scale(.97)}
 .lib-surface :is(.ig,.ig-free-row) .ic.is-picked{background:var(--v3-rowc);border-color:var(--v3-hl20)}
-/* Copy on the tile (audit IC-I2). Top-left, opposite the editor pencil at top-right; absolutely
-   placed so the tile never changes size. A pointer sees it on the tile under it and on the tile
-   with keyboard focus; touch has no hover, so it is always there. A focused tile copies with C. */
-.lib-surface :is(.ig,.ig-free-row) .ic .ic-copy{
-  position:absolute;top:2px;left:2px;z-index:1;display:inline-flex;align-items:center;justify-content:center;
-  width:24px;height:24px;padding:0;border:0;border-radius:var(--radius-pill);background:transparent;color:var(--v3-sec);cursor:pointer;
-  transition:opacity 120ms var(--ease-out),color 120ms var(--ease-out),background-color 120ms var(--ease-out);
-}
-.lib-surface :is(.ig,.ig-free-row) .ic .ic-copy::after{content:"";position:absolute;inset:-4px}
 .lib-surface :is(.ig,.ig-free-row) .ic span.ic-alts{
   position:absolute;top:4px;right:4px;bottom:auto;display:block;margin:0;padding:2px 4px;
   border:1px solid var(--v3-hair);border-radius:var(--radius-s);
   background:var(--v3-rowc);color:var(--v3-ink);font-size:11px;line-height:12px;font-variant-numeric:tabular-nums;
 }
-/* Leave the corner to the edit pencil while the tile's labels are showing. */
 .lib-surface :is(.ig,.ig-free-row) .ic:is(:focus-visible,:active,.is-picked) span.ic-alts{opacity:0}
 @media (hover:hover){
   .lib-surface :is(.ig,.ig-free-row) .ic:hover span.ic-alts{opacity:0}
 }
-.lib-surface :is(.ig,.ig-free-row) .ic .ic-copy:focus-visible{outline:2px solid var(--v3-ink);outline-offset:1px}
-.lib-surface :is(.ig,.ig-free-row) .ic .ic-copy.is-copied{color:var(--v3-ink);background:var(--v3-rowc)}
-/* The C key hint beside the button, only while the tile has keyboard focus: the button is out of
-   the tab order, so a title would never show. Decorative (aria-hidden); the shortcut is on the tile.
-   It sits on the copy button's own 24px spot, which the copy glyph gives up while the tile is
-   focused, so the chip never covers the art. */
+/* The C key hint, only while the tile has keyboard focus. Decorative (aria-hidden); the shortcut is
+   on the tile (aria-keyshortcuts). */
 .lib-surface :is(.ig,.ig-free-row) .ic .ic-copy-key{
-  display:none;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+  display:none;position:absolute;left:4px;top:4px;
   padding:2px 6px;border:1px solid var(--v3-hair);border-radius:4px;background:var(--v3-rowc);color:var(--v3-ink);
   font-family:var(--mono);font-size:10px;font-weight:400;line-height:1.2;pointer-events:none;
 }
 .lib-surface :is(.ig,.ig-free-row) .ic:focus-visible .ic-copy-key{display:block}
-.lib-surface :is(.ig,.ig-free-row) .ic:focus-visible .ic-copy:not(.is-copied) svg{opacity:0}
-@media (hover:hover){
-  .lib-surface :is(.ig,.ig-free-row) .ic .ic-copy{opacity:0}
-  .lib-surface :is(.ig,.ig-free-row) .ic:is(:hover,:focus-visible,.is-picked) .ic-copy,
-  .lib-surface :is(.ig,.ig-free-row) .ic .ic-copy:is(:focus-visible,.is-copied){opacity:1}
-  .lib-surface :is(.ig,.ig-free-row) .ic .ic-copy:hover{color:var(--v3-ink);background:var(--v3-rowc)}
-}
-html[data-reduced-motion="true"] .lib-surface :is(.ig,.ig-free-row) .ic .ic-copy{transition:none}
-@media (forced-colors:active){
-  .lib-surface :is(.ig,.ig-free-row) .ic .ic-copy{color:ButtonText}
-}
 /* A grouped grid opens each pack with a full-width heading row: the pack's name and its
    icon count, in place of a label on every cell. Its height is fixed (the box includes
    the hairline and the air above it), so the windowed grid, which swaps cells for
@@ -1659,14 +1612,6 @@ html[data-reduced-motion="true"] .lbry-filter-ind,html[data-reduced-motion="true
 html[data-reduced-motion="true"] .ic-menu{animation:none}html[data-reduced-motion="true"] .ic-menu-row{transition:none}
 @media (prefers-reduced-motion:reduce){html:not([data-reduced-motion="false"]) .ic-menu{animation:none}html:not([data-reduced-motion="false"]) .ic-menu-row{transition:none}}
 
-/* IC2: on touch the per-tile copy glyph is not drawn at rest (64 of them doubled the noise). Tapping a tile picks it,
-   and the picked tile shows the copy button with a 44px hit area; the detail panel has Copy SVG as well. */
-@media (hover:none){
-  .lib-surface :is(.ig,.ig-free-row) .ic .ic-copy{opacity:0;pointer-events:none}
-  .lib-surface :is(.ig,.ig-free-row) .ic.is-picked .ic-copy,
-  .lib-surface :is(.ig,.ig-free-row) .ic .ic-copy.is-copied{opacity:1;pointer-events:auto}
-  .lib-surface :is(.ig,.ig-free-row) .ic .ic-copy::after{inset:-10px}
-}
 /* ── Popular searches ("Try" row) and empty-result suggestions ───────────────
    One row of pill buttons, each a real search. It wraps (it is not a toolbar), and the
    chips are 44px tall where the pointer is coarse. */

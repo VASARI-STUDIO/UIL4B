@@ -10,7 +10,7 @@
 import { test, expect } from './base.js'
 import { go, signIn, watch } from './helpers.js'
 
-const mine = (page) => page.locator('.ig-toolbar button.ig-mine')
+const mine = (page) => page.locator('.ibub button.ig-mine')
 // The Saved section; the Recently copied section below it lists the same icon after an edit.
 const saved = (page) => page.locator('.ig-myicons .ig-mysec').first()
 

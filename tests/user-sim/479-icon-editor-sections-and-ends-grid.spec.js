@@ -32,13 +32,14 @@ async function open(browser, plan) {
 const row = (page) => page.getByRole('button', { name: /^Ends and corners/ })
 const grid = (page) => page.getByRole('radiogroup', { name: 'Ends across, corners down' })
 
-test('settings sit under hairlines', async ({ browser }) => {
+test('settings are set apart by a gap, not hairlines', async ({ browser }) => {
   const { ctx, page } = await open(browser, null)
-  const tops = await page.locator('.ied-secs > :not(.ied-jump):not(.ied-ctrow)').evaluateAll(
-    (els) => els.filter(el => el.getClientRects().length > 0).map(el => getComputedStyle(el).borderTopWidth),
+  const gaps = await page.locator('.ied-secs > :not(.ied-jump):not(.ied-ctrow)').evaluateAll(
+    (els) => els.filter(el => el.getClientRects().length > 0).map(el => { const cs = getComputedStyle(el); return { rule: cs.borderTopWidth, gap: parseFloat(cs.marginTop) } }),
   )
-  expect(tops.length, 'no sections found').toBeGreaterThan(2)
-  expect(tops.slice(1).every(w => w === '1px'), `a section has no rule: ${tops}`).toBe(true)
+  expect(gaps.length, 'no sections found').toBeGreaterThan(2)
+  expect(gaps.slice(1).every(g => g.gap >= 12), `a section sits too close to the one above: ${JSON.stringify(gaps)}`).toBe(true)
+  expect(gaps.slice(1).every(g => g.rule === '0px'), `a section carries a rule: ${JSON.stringify(gaps)}`).toBe(true)
   await ctx.close()
 })
 

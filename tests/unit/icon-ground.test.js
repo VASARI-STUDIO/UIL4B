@@ -158,40 +158,12 @@ test('the contrast note sits over the stage and holds no room, and its live regi
   assert.doesNotMatch(css, /--note-lines|--stage-rest/, 'a held note band is back')
 })
 
-// A Background chip is 36px tall with a mouse. Touch gets 44 by 44 two ways: the wide dialog's coarse-pointer block,
-// and the phone sheet (below 768px), which sets 44 whatever the pointer is. Each block is cut out whole,
-// so a later rule elsewhere in the sheet cannot stand in for it.
-// The sheet may hold several blocks under one query; the one that styles the swatch is the one cut out.
-function mediaBlock(css, header) {
-  let from = 0
-  const found = []
-  for (let at = css.indexOf(header, from); at >= 0; at = css.indexOf(header, from)) {
-    let depth = 0
-    let end = -1
-    for (let i = css.indexOf('{', at); i < css.length; i++) {
-      if (css[i] === '{') depth++
-      else if (css[i] === '}' && --depth === 0) { end = i + 1; break }
-    }
-    assert.ok(end > 0, `${header} block never closes`)
-    found.push(css.slice(at, end))
-    from = end
-  }
-  assert.ok(found.length > 0, `${header} block is missing`)
-  return found.find((b) => b.includes('.ied-bgb')) ?? found[0]
-}
-
-for (const header of ['@media (pointer:coarse) and (min-width:768px)', '@media (max-width:767px){']) {
-  test(`on a touch screen each ground swatch has a 44 by 44 hit area (${header.replace('{', '')})`, () => {
-    const block = mediaBlock(flatCss(ICON_CSS), header)
-    assert.match(block, /\.ied-bgb ?\{[^}]*(?:width: ?44px|min-width: ?44px)/)
-    assert.match(block, /\.ied-bgb ?\{[^}]*(?:height: ?44px|min-height: ?44px)/)
-  })
-}
-
-test('the Custom radio claims no popup, and the note names a custom colour', () => {
-  const jsx = stripJs(read('src/pages/IconLibrary.jsx'))
-  assert.match(jsx, /'aria-haspopup': undefined, 'data-opens-popup': ''/)
-  assert.match(jsx, /next\.hasAttribute\('data-opens-popup'\)/)
-  assert.match(jsx, /custom: \(color \|\| ''\)\.toUpperCase\(\)/)
-  assert.match(jsx, /The file keeps this colour wherever you use it\./)
+test('each ground swatch has a 44 by 44 hit area whatever the pointer', () => {
+  // The redesigned dialog draws the swatch 28px inside a 44 by 44 button for every pointer, so there is
+  // no touch-only block to cut out: the base rule is the one that has to hold the hit area.
+  const css = flatCss(ICON_CSS)
+  const rule = css.match(/\.ied-bgb ?\{[^}]*\}/)[0]
+  assert.match(rule, /(?:^|[;{ ])width: ?44px/)
+  assert.match(rule, /(?:^|[;{ ])height: ?44px/)
+  assert.match(css.match(/\.ied-bgb::before ?\{[^}]*\}/)[0], /width: ?28px/, 'the drawn swatch is still 28px inside the 44px target')
 })

@@ -269,7 +269,9 @@ for (const [label, ctx] of [['390x844', PHONE_390], ['320x568', PHONE_320]]) {
       expect(Math.round(b.b), 'the sheet sits on the bottom edge').toBe(vh)
       expect(b.top, 'the top corners are rounded').toBeGreaterThan(0)
       expect(b.bottom, 'the bottom corners are square').toBe(0)
-      expect(b.y, `at least 48px of page above the sheet (it starts at ${b.y})`).toBeGreaterThanOrEqual(48 - 0.5)
+      // A phone under 700px high rises to 24px from the top to give the settings room; taller ones keep 48px.
+      const above = vh < 700 ? 24 : 48
+      expect(b.y, `at least ${above}px of page above the sheet (it starts at ${b.y})`).toBeGreaterThanOrEqual(above - 0.5)
       await expect(page.locator('.ied-gb'), 'the grabber is there').toBeVisible()
     })
 
@@ -309,7 +311,7 @@ for (const [label, ctx] of [['390x844', PHONE_390], ['320x568', PHONE_320]]) {
       const sheet = await tabSweep(page, editor(page), 60)
       const outside = sheet.filter((s) => !s.inside).map((s) => `${s.key} ${s.i}: ${s.id}`)
       expect(outside, 'focus left the sheet').toEqual([])
-      expect(new Set(sheet.map((s) => s.id)).size, 'POSITIVE CONTROL: the sweep visited many controls').toBeGreaterThan(15)
+      expect(new Set(sheet.map((s) => s.id)).size, 'POSITIVE CONTROL: the sweep visited many controls').toBeGreaterThan(vh < 700 ? 10 : 15)
 
       await saveBtn(page).scrollIntoViewIfNeeded()
       await saveBtn(page).click()

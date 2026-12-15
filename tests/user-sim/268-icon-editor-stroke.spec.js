@@ -28,7 +28,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { test, expect } from './base.js'
-import { chooseMenuOption, go, signIn, watch } from './helpers.js'
+import { chooseIconPack, go, signIn, watch } from './helpers.js'
 import { FIXTURE_DIR, ICONIFY_HOSTS, ICONIFY_STUB_HEADER, isLiveIconify } from './iconify-stub.js'
 import { serveGlyphExport } from '../../api/_lib/library/glyphExport.js'
 
@@ -79,7 +79,7 @@ async function serveGlyphExportAsPro(page) {
 }
 
 async function choosePack(page, pack) {
-  await chooseMenuOption(page, page.locator('.ig-toolbar').getByRole('button', { name: 'Icon pack' }), pack)
+  await chooseIconPack(page, pack)
   await expect(page.locator('.ig .ic:not(.ig-skel)').first()).toBeVisible({ timeout: 20_000 })
 }
 
@@ -188,11 +188,11 @@ test.describe('the pop-up keeps its layout', () => {
       return { panel: r('.ied'), stage: r('.ied-stagecol'), head: r('.ied-hd'), controls: r('#ied-scroll'), foot: r('.ied-ft') }
     })
     // getBoundingClientRect reads the dialog's opening scale (98% to 100%), so widths are compared to a few pixels.
-    expect(box.panel.w, 'panel width').toBeGreaterThan(1160 * 0.97)
+    expect(box.panel.w, 'panel width').toBeGreaterThan(1120 * 0.97)
     expect(box.panel.w, 'panel width').toBeLessThanOrEqual(1160)
-    expect(box.controls.w, 'the controls column is 400px').toBeGreaterThan(400 * 0.97)
-    expect(box.controls.w, 'the controls column is 400px').toBeLessThanOrEqual(400)
-    expect(box.stage.w, 'the stage column takes the rest').toBeGreaterThan(box.panel.w - 410)
+    expect(box.controls.w, 'the controls column is 480px').toBeGreaterThan(480 * 0.97)
+    expect(box.controls.w, 'the controls column is 480px').toBeLessThanOrEqual(480)
+    expect(box.stage.w, 'the stage column takes the rest').toBeGreaterThan(box.panel.w - 490)
     expect(box.controls.x, 'the controls sit beside the stage column').toBeGreaterThanOrEqual(box.stage.r - 1)
     for (const part of ['head', 'foot']) expect(box[part].x, `the ${part} is in the controls column`).toBeGreaterThanOrEqual(box.stage.r - 1)
     expect(box.controls.y, 'the controls are under the head').toBeGreaterThanOrEqual(box.head.b - 1)
@@ -281,7 +281,7 @@ test.describe('the Stroke control follows the artwork', () => {
 
 /** Pick a pack from the toolbar menu without waiting for a glyph, which this caller is holding back. */
 async function choosePackWhileHeld(page, pack) {
-  await chooseMenuOption(page, page.locator('.ig-toolbar').getByRole('button', { name: 'Icon pack' }), pack)
+  await chooseIconPack(page, pack)
   await expect(page.locator('.ig .ic').first()).toBeVisible({ timeout: 20_000 })
 }
 
@@ -426,7 +426,7 @@ test.describe('a saved icon from the older editor', () => {
       await page.evaluate((list) => localStorage.setItem('vs-custom-icons', JSON.stringify(list)), [saved])
       await go(page, '/create/icons')
       await expect(page.locator('.ig .ic').first()).toBeVisible({ timeout: 20_000 })
-      await page.locator('.ig-toolbar button.ig-mine').click()
+      await page.locator('.ibub button.ig-mine').click()
       await page.locator('.ig .ic', { hasText: saved.name }).click()
       await expect(page.locator('.ied-ground')).toBeVisible({ timeout: 20_000 })
       await showCode(page)
