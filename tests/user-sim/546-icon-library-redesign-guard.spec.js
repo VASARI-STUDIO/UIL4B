@@ -76,6 +76,9 @@ test('on a phone every editor control is at least 44px tall', async ({ page }) =
   await page.locator(REAL_CELL).nth(2).click()
   const dialog = page.getByRole('dialog').first()
   await expect(dialog.getByRole('button', { name: /Copy SVG/ })).toBeVisible()
+  // The dialog opens with a 200ms scale(.98) entrance, so a control measured mid-entrance reads
+  // a fraction under its real height ("Copy SVG:44" at 43.6px). Measure the settled dialog.
+  await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => {}))))
   const small = await dialog.evaluate((d) => [...d.querySelectorAll('button, [role=radio], input:not([type=hidden])')]
     .filter((e) => e.offsetParent && !e.closest('.ied-chips-row') && e.getBoundingClientRect().height > 0 && e.getBoundingClientRect().height < 44)
     // the disclosure row is held out here and pinned by the test below

@@ -186,6 +186,9 @@ for (const [label, opts] of [
   test(`the footer stays in normal flow on ${label}`, async ({ browser }) => {
     const { ctx, page } = await open(browser, opts)
     await go(page, '/')
+    // Every below-fold section in first. They mount after the first paint and grow the page,
+    // so a footer top measured before they arrive is stale by the time the scroll lands.
+    await homeSectionsLoaded(page)
     const footer = page.locator('footer.sp-footer')
     // Give the measurement every chance to switch the curtain on before checking it did not.
     await page.waitForTimeout(500)
