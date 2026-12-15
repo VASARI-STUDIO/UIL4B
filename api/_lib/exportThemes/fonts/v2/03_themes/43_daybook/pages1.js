@@ -81,7 +81,7 @@ export const cover = page((P, g, ctx, th) => {
   const heroSize = (br && a4 && long) ? [56, 48, 32].find((sz) => wrap(name, faceFor(th, 'display'), sz, g.inner, th.type.track(sz)).length <= 2) : 0;
   const fit = heroSize ? { size: heroSize, lines: wrap(name, faceFor(th, 'display'), heroSize, g.inner, th.type.track(heroSize)) } : null;
   const size = fit ? fit.size : a4 ? (long ? 32 : br ? 56 : 76) : long ? 48 : 96, line = long ? Math.round(size * 1.08 / 4) * 4 : size;
-  const lines = fit ? fit.lines.length : Math.max(1, Math.ceil(name.length * 0.86 * size / g.inner));
+  const lines = fit ? fit.lines.length : wrap(name, faceFor(th, 'display'), size, g.inner, th.type.track(size)).length;
   // a customer's book opens on its own mark (the logo hook: the brand's symbol, or the monogram); Marlow Studio's mark is the tag object itself
   const mk = a4 ? 64 : 72, my = 56, ny = br ? my + mk + 24 : 56, vy = ny + lines * line + 16;
   let s = br ? rect(P, { x: m, y: my, w: mk, h: mk, html: `<div data-nocheck>${th.hooks.mark(mk, C.iron, C.iron, 'cv').replace('<svg ', '<svg data-role="mark" ')}</div>` }) : '';
@@ -237,7 +237,7 @@ export const toneScale = page((P, g, ctx, th) => {
 });
 
 // ================================================================== statusPage
-// The statusPage label as the object: three hang from one rail. The word leads; the icon, the colour and the strike-through back it up.
+// The statusPage label as the object: three hang from one rail. The word leads; the icon and the colour back it up.
 const ITEMS = [
   { state: 'fresh', word: 'Open', name: 'Front desk', price: '09:00 to 17:00', time: ['Open until ', '17:00'], has: [], contains: 'Walk-ins welcome.', may: 'Proofs by appointment.' },
   { state: 'low', word: 'Busy', name: 'Print room', price: 'Two day wait', time: ['Free again at ', '14:00'], has: [], contains: 'Small jobs go first.', may: 'Large runs wait.' },
@@ -272,7 +272,7 @@ export const statusPage = page((P, g, ctx, th) => {
   const lw = a4 ? 232 : 262, lgap = a4 ? 9 : 22, ly = a4 ? 176 : 144, lh = a4 ? 408 : 376, pad = a4 ? 12 : 20, ip = a4 ? 20 : 24, ipitch = a4 ? 26 : 28, iw = lw - 2 * pad;
   let s = head(P, th, 'statusPage', a4);
   items.forEach((it, i) => {
-    const x = m + i * (lw + lgap), y = ly, sold = it.state === 'sold', strike = sold ? 'text-decoration:line-through;' : '';
+    const x = m + i * (lw + lgap), y = ly, sold = it.state === 'sold', strike = '';
     s += rect(P, { x, y, w: lw, h: lh, bg: C.chalk, bd: C.iron });
     s += rect(P, { x: x + pad, y: y + 20, w: 24, h: 24, html: ico(it.state, 24, C.iron) });
     s += t(P, { x: x + pad + 32, y: y + 20, size: 16, wt: 600, c: C.iron, h: it.word, line: 24 });

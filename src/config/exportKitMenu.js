@@ -93,7 +93,7 @@ export const KIT_MENU = Object.freeze([
       lead: 'bags', three: ['merch', 'type', 'status'],
       loud: ['merch', 'type', 'status', 'window', 'pairs', 'tone-scale', 'who', 'space', 'cover'],
       first: ['signs', 'mark', 'uniform', 'socials', 'palette', 'newsletter'],
-      names: 'cover:Cover|contents:Contents|who:Who we are|mark:The mark|palette:Colours|pairs:Colour tags|tone-scale:Five steps|type:Type|type-roles:Type roles|space:Space|misuse:Misuse|stamp:Stamp|status:Status labels|labels:Labels|bags:Bags|merch:Merch|signs:Signs|window:Window|uniform:Uniform|socials:Social|newsletter:Email|rules:Rules|files:Files',
+      names: 'cover:Cover|contents:Contents|who:Who we are|mark:The mark|palette:Colours|pairs:Colour tags|tone-scale:Five steps|type:Type|type-roles:Type roles|space:Space|misuse:Misuse|stamp:Stamp|status:Status labels|labels:Labels|bags:Bags|boxes:Boxes|job-sheet:Job sheet|price-board:Price board|receipt:Receipt|stationery:Stationery|merch:Merch|signs:Signs|window:Window|uniform:Uniform|socials:Social|booking:Booking|newsletter:Email|event:Event|rules:Rules|files:Files',
     }),
   }),
 ])
