@@ -60,7 +60,11 @@ function Glyph({ iconRef, color, stroke }) {
   const { name } = parseIconRef(iconRef)
   const src = glyph ? groupIconDataUri(glyph, { color, stroke }) : ''
   const [loadedSrc, setLoadedSrc] = useState('')
+  const [failedSrc, setFailedSrc] = useState('')
+  // Not fetched yet: a quiet block the glyph's size, so the preview is never a blank hole.
   if (!glyph) return <span className="igp-wait" aria-hidden="true" />
+  // The image would not draw: an outlined block says so, instead of an invisible image.
+  if (failedSrc === src) return <span className="igp-wait igp-wait--failed" role="img" aria-label={`${name} could not be drawn`} />
   return (
     <img
       src={src}
@@ -69,6 +73,7 @@ function Glyph({ iconRef, color, stroke }) {
       alt={name}
       className={`${color ? '' : 'ig-inv '}${loadedSrc === src ? 'igp-glyph-in' : 'igp-glyph-pending'}`}
       onLoad={() => setLoadedSrc(src)}
+      onError={() => setFailedSrc(src)}
     />
   )
 }
@@ -105,11 +110,11 @@ function GroupStandinGrid({ items }) {
   )
 }
 
-function GroupCard({ group, tier, feature = false }) {
+function GroupCard({ group, tier }) {
   const need = groupNeeds(group, tier)
   if (need) return <li><LockedIconGroupCard preview={{ id: group.id, label: group.label, slots: groupCount(group) }} /></li>
   return (
-    <li className={feature ? 'igp-feature' : undefined}>
+    <li>
       <Link className="igp-card" to={groupRoute(group.id)} aria-label={`${group.label}, ${groupCount(group)} icons`}>
         <span className="igp-card-preview" aria-hidden="true">
           {(group.icons || []).slice(0, GROUP_PREVIEW_COUNT).map((ref) => <Glyph key={ref} iconRef={ref} stroke={DEFAULT_GROUP_STROKE} />)}
@@ -166,7 +171,7 @@ function GroupIndex({ groups, tier, pro }) {
       {failed && <Refused onRetry={retry} />}
       <ProLibraryStatus library={pro} noun="icon groups" />
       <ul className="igp-cards" aria-label="Icon groups">
-        {groups.map((g, i) => <GroupCard key={g.id} group={g} tier={tier} feature={i === 0} />)}
+        {groups.map((g) => <GroupCard key={g.id} group={g} tier={tier} />)}
       </ul>
       <GroupIndexGate groups={groups} tier={tier} />
     </div>

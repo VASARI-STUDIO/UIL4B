@@ -72,11 +72,12 @@ for (const w of WIDTHS) {
       }
     })
 
-    test('Icon Groups: the lead card leaves no empty cell in any row above the last', async ({ page }) => {
+    test('Icon Groups: every card is one column wide and no row has an empty cell in any row above the last', async ({ page }) => {
       watch(page)
       await signIn(page, { plan: 'pro' })
       await go(page, '/create/icons/groups')
-      await expect(page.locator('.igp-cards > li.igp-feature')).toHaveCount(1)
+      await expect(page.locator('.igp-cards > li').first()).toBeVisible()
+      await expect(page.locator('.igp-cards > li.igp-feature'), 'no card is the wide lead tile').toHaveCount(0)
       const r = await page.evaluate(() => {
         const grid = document.querySelector('.igp-cards')
         const cols = getComputedStyle(grid).gridTemplateColumns.split(' ').length
