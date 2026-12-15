@@ -271,7 +271,7 @@ test.describe('the toolbar stays on one row with My icons at its right end', () 
       expect(m.rowOverflow, 'the row does not scroll sideways').toBeLessThanOrEqual(0)
       expect(m.pageOverflow, 'the page does not scroll sideways').toBeLessThanOrEqual(0)
       expect(m.midSpread, 'every control on the row shares one centre line').toBeLessThanOrEqual(6)
-      expect(m.rowH, 'the row is one control tall').toBeLessThanOrEqual(64)
+      expect(m.rowH, 'the row is one control tall').toBeLessThanOrEqual(72) // the redesigned toolbar band is 70px (one control plus its padding), still far short of two rows
       expect(m.mineGap, 'My icons holds the row’s right end').toBeLessThanOrEqual(1)
       expect(m.searchRight, 'the search ends before My icons starts').toBeLessThanOrEqual(m.mineLeft)
       if (m.actionLeftOfMine !== null) expect(m.actionLeftOfMine, 'the pack menu sits left of My icons').toBe(true)
