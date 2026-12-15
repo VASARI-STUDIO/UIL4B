@@ -223,12 +223,22 @@ html[data-reduced-motion="true"] .pw .pw-col{animation:none}
 
 /* ---- Popup (tool pages) -------------------------------------------------- */
 /* The scroll cue (two local layers masking two shadows) is painted on the dialog, so the form pane stays clear to show it. */
-:root .ui-modal.ui-login.pp{display:grid;grid-template-columns:400px minmax(0,1fr);width:880px;max-width:100%;padding:0;overflow:hidden auto;background:linear-gradient(var(--ov-surface) 30%,rgba(0,0,0,0)) top/100% 26px no-repeat local,linear-gradient(rgba(0,0,0,0),var(--ov-surface) 70%) bottom/100% 26px no-repeat local,radial-gradient(farthest-side at 50% 0,color-mix(in srgb,var(--t0) 18%,transparent),rgba(0,0,0,0)) top/100% 12px no-repeat scroll,radial-gradient(farthest-side at 50% 100%,color-mix(in srgb,var(--t0) 18%,transparent),rgba(0,0,0,0)) bottom/100% 12px no-repeat scroll,var(--ov-surface)}
-.pp-left{position:relative;min-height:560px;overflow:hidden;background:var(--v3-ground)}
+:root .ui-modal.ui-login.pp{display:grid;grid-template-columns:400px minmax(0,1fr);width:720px;max-width:calc(100vw - 48px);min-height:min(688px,100dvh - 48px);padding:0;overflow:hidden auto;background:linear-gradient(var(--ov-surface) 30%,rgba(0,0,0,0)) top/100% 26px no-repeat local,linear-gradient(rgba(0,0,0,0),var(--ov-surface) 70%) bottom/100% 26px no-repeat local,radial-gradient(farthest-side at 50% 0,color-mix(in srgb,var(--t0) 18%,transparent),rgba(0,0,0,0)) top/100% 12px no-repeat scroll,radial-gradient(farthest-side at 50% 100%,color-mix(in srgb,var(--t0) 18%,transparent),rgba(0,0,0,0)) bottom/100% 12px no-repeat scroll,var(--ov-surface)}
+/* The picture is the right-hand column. The form sets the dialog's height; the
+   picture never does. */
+.pp-left{position:relative;overflow:hidden;background:var(--v3-ground);border-left:1px solid var(--v3-hair)}
 .pp-left .pw{background:var(--v3-ground)}
-.pp[data-gate="modal-login"] .pp-left .pw{opacity:.8}
-.pp-offer{position:relative;display:flex;flex-direction:column;justify-content:center;min-width:0;padding:56px 48px 40px;background:transparent}
-:root .pp-offer .ui-login-x{position:absolute;top:16px;right:16px;display:grid;place-items:center;width:40px;height:40px}
+/* Static, so Close anchors to the dialog and sits over the picture's top right. */
+.pp-offer{display:flex;flex-direction:column;justify-content:center;min-width:0;padding:32px;background:transparent}
+/* Over the picture it needs its own ground: a solid disc, 44px. */
+:root .pp-offer .ui-login-x{position:absolute;z-index:2;top:12px;right:12px;display:grid;place-items:center;width:44px;height:44px;border-radius:999px;border:1px solid var(--v3-hair);background:var(--v3-ground);color:var(--v3-ink)}
+
+/* The kit page. The WebP fills the column from its top left; its ground shows while it loads. */
+.pp-kit-panel{position:absolute;inset:0;background:var(--v3-ground)}
+.pp-kit-panel picture,.pp-kit-panel img{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover;object-position:left top}
+.pp-kit-cap{position:absolute;z-index:1;top:32px;left:32px;right:72px;margin:0;font-size:12px;line-height:18px;font-weight:500;color:var(--t1)}
+@media(min-width:1024px){.pp-kit-cap{left:40px}}
+@media(forced-colors:active){.pp-kit-panel img{display:none}}
 
 .pp-pic{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:32px}
 .pp-kits{position:relative;width:260px;height:300px}
@@ -241,8 +251,14 @@ html[data-reduced-motion="true"] .pw .pw-col{animation:none}
 .pp-dash{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:300px}
 .pp-dash .pp-kit{position:relative;width:auto;left:auto;right:auto;top:auto;bottom:auto}
 
+/* From 1024 the dialog is 920 wide: form 440, picture 480; 672 high at least. */
+@media(min-width:1024px){
+  :root .ui-modal.ui-login.pp{grid-template-columns:440px minmax(0,1fr);width:920px;max-width:calc(100vw - 64px);min-height:min(672px,100dvh - 64px)}
+  .pp-offer{padding:40px}
+}
+
 @media(max-width:767px){
-  :root .ui-modal.ui-login.pp{grid-template-columns:minmax(0,1fr);width:100%}
+  :root .ui-modal.ui-login.pp{grid-template-columns:minmax(0,1fr);width:100%;max-width:none;min-height:0}
   .pp-left{display:none}
   .pp-offer{padding:56px 16px calc(24px + env(safe-area-inset-bottom));justify-content:flex-start}
   :root .pp-offer .ui-login-x{top:8px;right:8px;width:44px;height:44px}
@@ -253,7 +269,7 @@ html[data-reduced-motion="true"] .pw .pw-col{animation:none}
 /* Phones on their side: the form tightens so the sign-up link shows above the
    fold. Controls stay at the 44px touch minimum. */
 @media(max-height:480px) and (min-width:768px){
-  .pp-left{min-height:0}
+  :root .ui-modal.ui-login.pp{min-height:0}
   .pp-offer{padding-block:12px}
   :root .pp-offer .auth-form-root{--ctl-pill:44px}
   :root .pp-offer .auth-form-root .auth-title{font-size:22px}

@@ -416,7 +416,7 @@ test.describe('the sign-in popup carries a picture pane from 768 up', () => {
         await expect(left).toBeVisible()
         const l = await box(page, '.pp-left')
         const o = await box(page, '.pp-offer')
-        expect(l.right, 'the picture sits left of the form').toBeLessThanOrEqual(o.left + 1)
+        expect(o.right, 'the form sits left of the picture').toBeLessThanOrEqual(l.left + 1)
       } else {
         await expect(left).toBeHidden()
       }
