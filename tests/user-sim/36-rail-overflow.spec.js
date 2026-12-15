@@ -265,7 +265,7 @@ test.describe('the journey can be finished, and undone, on a touch device (A5)',
     const bar = page.locator('.plb [data-tool-toolbar]')
     await expect(bar).not.toHaveClass(/is-measuring/)
 
-    for (const name of ['Undo', 'Randomise', 'Suggest variations', 'Extra tools']) {
+    for (const name of ['Undo', 'Randomise', 'Explore palettes and brands', 'Extra tools']) {
       await expect(bar.getByRole('button', { name, exact: true })).toHaveCount(1)
     }
     // Save or share is the dock's button on a phone, under the same name, and not on the row.

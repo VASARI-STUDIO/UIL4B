@@ -33,3 +33,22 @@ test.describe('Tint: where your colour sits', () => {
     expect(h).toBeGreaterThanOrEqual(20)
   })
 })
+
+test.describe('Palette: Explore opens on Suggested', () => {
+  for (const width of [1440, 390]) {
+    test(`one Explore button, no Suggest, opens on the first tab at ${width}`, async ({ page }) => {
+      watch(page, 'designer opening the palette gallery')
+      await page.setViewportSize({ width, height: 900 })
+      await go(page, '/create/palette?c=14224A,249EAF,F2C14E,2563EB,C0392B')
+      const bar = page.locator('.plb [data-tool-toolbar]')
+      await expect(bar.getByRole('button', { name: 'Suggest variations' })).toHaveCount(0)
+      await expect(bar.getByRole('button', { name: 'Explore palettes and brands', exact: true })).toHaveCount(1)
+      await bar.getByRole('button', { name: 'Explore palettes and brands', exact: true }).click()
+      const panel = page.getByRole(width >= 1024 ? 'complementary' : 'dialog', { name: 'Explore palettes and brands', exact: true })
+      await expect(panel).toBeVisible()
+      await expect(panel.getByRole('tab')).toHaveText(['Suggested', 'Palettes', 'Brands'])
+      await expect(panel.getByRole('tab', { name: 'Suggested' })).toHaveAttribute('aria-selected', 'true')
+      await expect(panel.getByRole('heading', { level: 3 }).first()).toBeVisible()
+    })
+  }
+})

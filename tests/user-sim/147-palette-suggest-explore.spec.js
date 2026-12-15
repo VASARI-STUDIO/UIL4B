@@ -73,13 +73,13 @@ const BOARD = '/create/palette?c=14224A,249EAF,F2C14E,2563EB,C0392B'
 const hexes = (page) => page.locator('.plb-col .plb-hex').allTextContents()
 const joined = async (page) => (await hexes(page)).join()
 
-const SUGGEST_BTN = 'Suggest variations'
+const SUGGEST_BTN = 'Explore palettes and brands' // one toolbar button; it opens on Suggested
 const EXPLORE_BTN = 'Explore palettes and brands'
 const toolbarButton = (page, name) => page.locator('.plb [data-tool-toolbar]').getByRole('button', { name, exact: true })
 const systemSelect = (page) => page.getByRole('button', { name: /^Colour system/ })
 
 // Docked at 1024 and up (a complementary region), a non-modal dialog below.
-const suggestPanel = (page, role = 'complementary') => page.getByRole(role, { name: 'Suggest', exact: true })
+const suggestPanel = (page, role = 'complementary') => page.getByRole(role, { name: 'Explore palettes and brands', exact: true })
 const explorePanel = (page, role = 'complementary') => page.getByRole(role, { name: EXPLORE_BTN, exact: true })
 const rowsOf = (panel) => panel.locator('button.plb-sw-row')
 const rowNamed = (panel, name) => panel.getByRole('button', { name: new RegExp(`^${name}\\b`) })
@@ -133,17 +133,18 @@ async function boardState(page) {
 async function openPanel(page, kind = 'suggest', { url = BOARD, role = 'complementary' } = {}) {
   await go(page, url)
   await expect(page.locator('.plb-col')).toHaveCount(5)
-  await clickPaletteAction(page, kind === 'suggest' ? SUGGEST_BTN : EXPLORE_BTN, kind === 'suggest' ? 'Suggest' : EXPLORE_BTN)
-  const panel = kind === 'suggest' ? suggestPanel(page, role) : explorePanel(page, role)
+  await clickPaletteAction(page, EXPLORE_BTN)
+  const panel = explorePanel(page, role)
   await expect(panel).toBeVisible()
+  if (kind === 'explore') await panel.getByRole('tab', { name: 'Palettes' }).click()
   await expect(rowsOf(panel).nth(2), 'the rows have rendered').toBeVisible()
   return panel
 }
 
-// Switch the open panel to the other toolbar button (swaps the content in place).
+// Switch the open panel to another tab (Suggested or Palettes), in place.
 async function swapTo(page, kind, role = 'complementary') {
-  await toolbarButton(page, kind === 'suggest' ? SUGGEST_BTN : EXPLORE_BTN).click()
-  const panel = kind === 'suggest' ? suggestPanel(page, role) : explorePanel(page, role)
+  await explorePanel(page, role).getByRole('tab', { name: kind === 'suggest' ? 'Suggested' : 'Palettes' }).click()
+  const panel = explorePanel(page, role)
   await expect(panel).toBeVisible()
   await expect(rowsOf(panel).nth(2)).toBeVisible()
   return panel
@@ -242,10 +243,12 @@ test.describe('the panel docks beside the board', () => {
     for (const l of lefts) expect(l, 'chip n is not under chip n of Your palette').toEqual(lefts[0])
   })
 
-  test('Suggest holds the variations in their four groups, with no tabs', async ({ page }) => {
-    watch(page, 'a designer opening Suggest')
+  test('Explore opens on Suggested, which holds the variations in their four groups', async ({ page }) => {
+    watch(page, 'a designer opening Explore')
     const panel = await openPanel(page)
-    await expect(panel.getByRole('tablist')).toHaveCount(0)
+    await expect(panel.getByRole('tab', { name: 'Suggested' })).toHaveAttribute('aria-selected', 'true')
+    await expect(panel.getByRole('tab').first(), 'Suggested is the first tab').toHaveText('Suggested')
+    await expect(page.getByRole('button', { name: 'Suggest variations' }), 'there is no separate Suggest button').toHaveCount(0)
     await expect(panel.getByRole('heading', { level: 3 })).toHaveText(['Temperature', 'Strength', 'Light and dark', 'Hue'])
     await expect(panel.getByRole('heading', { name: 'Temperature' })).toBeVisible()
     await expect(mineRow(panel)).toContainText('Your palette')
@@ -479,7 +482,6 @@ test.describe('one trial across Suggest, Explore and its tabs', () => {
     const suggest = await swapTo(page, 'suggest')
     await expect(page.locator('.plb-sx'), 'one panel slot, swapped in place').toHaveCount(1)
     await expect(toolbarButton(page, SUGGEST_BTN)).toHaveAttribute('aria-expanded', 'true')
-    await expect(toolbarButton(page, EXPLORE_BTN)).toHaveAttribute('aria-expanded', 'false')
     expect(await chipHexes(mineRow(suggest)), 'Your palette still shows the original in Suggest').toEqual(original.hexes)
     await expect(suggest.locator('button.plb-sw-row[aria-pressed="true"]'), 'no variation is applied; the brand is').toHaveCount(0)
     const got = await rowList(suggest)
@@ -511,6 +513,7 @@ test.describe('one trial across Suggest, Explore and its tabs', () => {
 
     await toolbarButton(page, EXPLORE_BTN).click()
     const explore = explorePanel(page)
+    await explore.getByRole('tab', { name: 'Palettes' }).click()
     const palette = rowsOf(explore).first()
     await palette.click()
     await expect(palette).toHaveAttribute('aria-pressed', 'true')
@@ -574,30 +577,35 @@ test.describe('Explore', () => {
   test('Explore has a Palettes tab and a Brands tab, one tabpanel, and no variation rows', async ({ page }) => {
     watch(page, 'a designer opening Explore')
     const panel = await openPanel(page, 'explore')
-    await expect(panel.getByRole('tab')).toHaveText(['Palettes', 'Brands'])
+    await expect(panel.getByRole('tab')).toHaveText(['Suggested', 'Palettes', 'Brands'])
     await expect(panel.getByRole('tabpanel')).toHaveCount(1)
-    await expect(panel.getByRole('heading', { level: 3 }), 'variation groups belong to Suggest').toHaveCount(0)
+    await expect(panel.getByRole('heading', { level: 3 }), 'variation groups belong to Suggested').toHaveCount(0)
     await expect(rowsOf(panel).first(), 'positive control: palette rows are there').toBeVisible()
-    await expect(suggestPanel(page)).toHaveCount(0)
   })
 
   test('Explore tabs: Palettes is selected on open, aria-controls is on the selected tab only, and the arrows move between them', async ({ page }) => {
     watch(page, 'a keyboard user moving through the Explore head')
     const panel = await openPanel(page, 'explore')
     const tabs = panel.getByRole('tablist', { name: 'Explore sections' })
+    const suggested = tabs.getByRole('tab', { name: 'Suggested' })
     const palettes = tabs.getByRole('tab', { name: 'Palettes' })
     const brands = tabs.getByRole('tab', { name: 'Brands' })
-    await expect(tabs.getByRole('tab')).toHaveCount(2)
+    await expect(tabs.getByRole('tab')).toHaveCount(3)
     await expect(palettes).toHaveAttribute('aria-selected', 'true')
-    await expect(palettes, 'focus is on the selected tab on open').toBeFocused()
     await expect(palettes).toHaveAttribute('aria-controls', 'plb-ex-panel-community')
     await expect(brands, 'a tab that is not selected controls a panel that is not there').not.toHaveAttribute('aria-controls', /.+/)
     await expect(panel.getByRole('tabpanel')).toHaveAttribute('id', 'plb-ex-panel-community')
 
     // Only the selected tab is a tab stop: Tab goes on to Close.
+    await palettes.focus()
     await page.keyboard.press('Tab')
     await expect(panel.getByRole('button', { name: 'Close', exact: true })).toBeFocused()
     await palettes.focus()
+    await page.keyboard.press('ArrowLeft')
+    await expect(suggested).toHaveAttribute('aria-selected', 'true')
+    await expect(suggested).toBeFocused()
+    await page.keyboard.press('ArrowRight')
+    await expect(palettes).toBeFocused()
 
     await page.keyboard.press('ArrowRight')
     await expect(brands).toHaveAttribute('aria-selected', 'true')
@@ -612,7 +620,7 @@ test.describe('Explore', () => {
     await page.keyboard.press('End')
     await expect(brands).toBeFocused()
     await page.keyboard.press('Home')
-    await expect(palettes).toBeFocused()
+    await expect(suggested).toBeFocused()
   })
 
   test('the Brands search matches names only, never a hex, and Clear search puts the user back in the field', async ({ page }) => {
@@ -1138,12 +1146,11 @@ test.describe('Suggest on a phone', () => {
     watch(page, 'someone finding Explore on a phone')
     await go(page, BOARD)
     await expect(page.locator('.plb-col')).toHaveCount(5)
-    // At 390 the toolbar row holds Suggest but not Explore: Explore is in the Extra tools sheet.
-    await expect(page.locator('.plb [data-tool-toolbar]').getByRole('button', { name: EXPLORE_BTN, exact: true }), 'Explore is not on the 390 toolbar row').toHaveCount(0)
-    await page.locator('.plb [data-tool-toolbar]').getByRole('button', { name: /^Extra tools/ }).click()
-    await page.getByRole('button', { name: EXPLORE_BTN, exact: true }).click()
+    // At 390 Explore (priority 5) stays on the toolbar row and opens on Suggested.
+    await page.locator('.plb [data-tool-toolbar]').getByRole('button', { name: EXPLORE_BTN, exact: true }).click()
     const panel = explorePanel(page, 'dialog')
-    await expect(panel, 'Explore opened from Extra tools').toBeVisible()
+    await expect(panel, 'Explore opened from the toolbar row').toBeVisible()
+    await panel.getByRole('tab', { name: 'Palettes' }).click()
     await expect(panel).toHaveAttribute('data-snap', 'full')
     await settled(panel)
     const original = await joined(page)
@@ -1301,7 +1308,7 @@ test.describe('the narrowest phone', () => {
       expect(close.x + close.width, 'Close is on screen').toBeLessThanOrEqual(321)
       const head = await panel.locator('.plb-sx-head').boundingBox()
       expect(head.height, 'the head wrapped').toBeLessThanOrEqual(56)
-      if (kind === 'explore') {
+      {
         const tabs = await panel.getByRole('tablist').boundingBox()
         expect(tabs.x + tabs.width, 'the tabs run past Close').toBeLessThanOrEqual(close.x + 1)
         const title = await panel.locator('.plb-menu-title').boundingBox()
@@ -1331,9 +1338,10 @@ test.describe('the toolbar row never wraps with a panel open', () => {
         await expect(page.locator('.plb [data-tool-toolbar]')).not.toHaveClass(/is-measuring/)
         const closed = await shape(page)
         for (const kind of ['suggest', 'explore']) {
-          await clickPaletteAction(page, kind === 'suggest' ? SUGGEST_BTN : EXPLORE_BTN, kind === 'suggest' ? 'Suggest' : EXPLORE_BTN)
-          const panel = kind === 'suggest' ? suggestPanel(page, role) : explorePanel(page, role)
+          await clickPaletteAction(page, EXPLORE_BTN)
+          const panel = explorePanel(page, role)
           await expect(panel).toBeVisible()
+          if (kind === 'explore') await panel.getByRole('tab', { name: 'Palettes' }).click()
           await settled(panel)
           await expect(page.locator('.plb [data-tool-toolbar]')).not.toHaveClass(/is-measuring/)
           const open = await shape(page)

@@ -67,7 +67,7 @@ test.describe('Preview is a main toolbar button', () => {
 
       // Preview leaves the row before these four do, so from 768 up they are all here.
       if (!PHONES.includes(width)) {
-        for (const name of ['Undo', 'Redo', 'Randomise', 'Suggest variations']) {
+        for (const name of ['Undo', 'Redo', 'Randomise', 'Explore palettes and brands']) {
           await expect(bar.getByRole('button', { name, exact: true }), `${width}px: ${name} stays on the row`).toBeVisible()
         }
       }
