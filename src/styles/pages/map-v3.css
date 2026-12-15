@@ -15,7 +15,7 @@
 .mkt.mk-map .mk-sec[id] { scroll-margin-top: calc(var(--spnav-h, 92px) + var(--notice-h, 0px) + 24px - var(--section-y-compact)); }
 .mkt.mk-map .mk-h2 { margin-bottom: 12px; }
 .mkt.mk-map .mk-sub { max-width: 68ch; margin-bottom: 40px; }
-.mkt.mk-map .mk-lead a { color: var(--sp-ink); text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
+.mkt.mk-map .mk-lead a { color: var(--sp-ink); text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; padding-block: 0.2em; }
 /* The lede's jump links are the first links a thumb meets: a 44px touch strip on each. */
 @media (pointer: coarse), (max-width: 767px) {
   .mkt.mk-map .mk-lead a { position: relative; }
