@@ -282,7 +282,9 @@
 .db-code{width:100%;height:160px;padding:16px;font-family:var(--mono);font-size:13px;line-height:20px;color:var(--t86)}
 .db-code .ln{display:block;white-space:pre;overflow:hidden}
 .db-code.msg{font-family:'Geist',system-ui,sans-serif;font-size:15px;line-height:22px;color:var(--t72);display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:12px}
-.db-code.msg .db-tl{position:relative;z-index:1}
+.db-code.msg .db-tl{position:relative;z-index:1;display:inline-flex;align-items:center;min-height:24px}
+/* On touch the link's row is 44px; the plate is a column, so nothing beside it moves. */
+@media (pointer:coarse){.db-code.msg .db-tl{min-height:44px}}
 .db-files{position:relative;z-index:1;margin-top:12px}
 .db-files li{height:24px;display:flex;align-items:center;justify-content:space-between;gap:12px}
 .db-files .f{min-width:0;display:flex;align-items:center;gap:6px;font-family:var(--mono);font-size:12px;color:var(--t72);transition:color 150ms ease,transform 120ms var(--ease)}
