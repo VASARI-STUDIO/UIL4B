@@ -421,7 +421,7 @@ test.describe('the catalogue tools name the thing they are for', () => {
       'navigation("Primary")',
       'main',
       'navigation("Type tools")',
-      'region("84 families, most popular first")',
+      'region("85 families, most popular first")',
     ])
 
     // AND IT SURVIVES THE EMPTY STATE. A section wrapped around only the
