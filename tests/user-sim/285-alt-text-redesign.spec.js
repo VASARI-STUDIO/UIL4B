@@ -374,7 +374,7 @@ for (const width of [390, 768, 1280]) {
       await addImages(page, ['hero.png'])
 
       // The allowance is a line until it has something to say; at the wall it is the meter.
-      await expect(page.locator('.quota-msg')).toContainText(`You've used all ${AI_LIMITS.free.daily} AI generations today.`)
+      await expect(page.locator('.quota-msg')).toContainText(/^Back tomorrow/)
       const primary = primaryOf(page, width)
       await expect(primary).toHaveText(/^See plans$/)
       await expect(primary).toHaveAttribute('href', '/plans')
@@ -383,7 +383,7 @@ for (const width of [390, 768, 1280]) {
       const row = rowOf(page, 'hero.png')
       await row.getByRole('button', { name: 'Write', exact: true }).click()
       const problem = row.locator('.alt-row-problem')
-      await expect(problem).toContainText(`You've used all ${AI_LIMITS.free.daily} AI generations today.`)
+      await expect(problem).toContainText(/^Back tomorrow/)
       await expect(problem.getByRole('link', { name: 'See plans' })).toHaveAttribute('href', '/plans')
       expect(bodies.length, 'a request was sent past the limit').toBe(0)
       await shot(page, 'limit', width)
@@ -403,7 +403,7 @@ test.describe('Pro at the limit', () => {
     }, AI_LIMITS.pro.daily)
     await go(page, '/create/alt-text')
     await addImages(page, ['hero.png'])
-    await expect(page.locator('.quota-msg')).toContainText('It resets at 00:00 UTC')
+    await expect(page.locator('.quota-msg')).toContainText(/^Back tomorrow/)
     await expect(bar(page).locator('.tl-btn--accent'), 'Pro has no primary at the wall').toHaveCount(0)
     await rowOf(page, 'hero.png').getByRole('button', { name: 'Write', exact: true }).click()
     await expect(page.locator('.alt-row-problem')).toBeVisible()

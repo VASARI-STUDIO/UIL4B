@@ -1,7 +1,8 @@
 // Release gates batch: walls that follow the one plan (limit row, meter, Pro catch)
 // and the phone keyboard fix on the Brand Starter.
 import { test, expect } from './base.js'
-import { go } from './helpers.js'
+import { go, signIn } from './helpers.js'
+import { AI_LIMITS } from '../../src/config/plans.js'
 
 test.describe('Brand Starter on a phone, keyboard up', () => {
   test.use({ viewport: { width: 390, height: 780 } })
@@ -62,5 +63,30 @@ test.describe('Pro catch on the palette: try first, keep asks', () => {
   test('contrast is free: no Pro dialog opens from the palette', async ({ page }) => {
     await go(page, EIGHT)
     await expect(page.getByRole('dialog')).toHaveCount(0)
+  })
+})
+
+test.describe('Meter: one line, from 3 of 5 used', () => {
+  const seed = (page, used) => page.addInitScript((n) => {
+    const d = new Date()
+    const key = `vs-usage-alt-text-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+    localStorage.setItem(key, String(n))
+  }, used)
+
+  test('hidden at 2 used, a count line at 3 used, a back-tomorrow line at 5', async ({ page }) => {
+    await signIn(page, { plan: 'free' })
+    await seed(page, 2)
+    await go(page, '/create/alt-text')
+    await expect(page.locator('.quota-msg')).toHaveCount(0)
+
+    await seed(page, 3)
+    await go(page, '/create/alt-text')
+    await expect(page.locator('.quota-msg')).toHaveText(`${AI_LIMITS.free.daily - 3} of ${AI_LIMITS.free.daily} left today.`)
+    await expect(page.locator('.quota-track')).toHaveCount(0)
+
+    await seed(page, AI_LIMITS.free.daily)
+    await go(page, '/create/alt-text')
+    await expect(page.locator('.quota-msg')).toHaveText(/^Back tomorrow/)
+    await expect(page.getByRole('link', { name: `Get ${AI_LIMITS.pro.daily} a day with Pro` })).toHaveAttribute('href', '/plans')
   })
 })

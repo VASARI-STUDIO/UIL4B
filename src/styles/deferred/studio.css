@@ -51,26 +51,11 @@
    are new. Dynamic values (point coords, sampled colour, loupe transform, tab
    underline) arrive via custom properties set on refs — no inline styles.
    ────────────────────────────────────────────────────────────────────────── */
-/* ── QuotaMeter (components/QuotaMeter.jsx) — Spectrum pass, 2026-09-23 ─────
-   The meter is the one object here allowed a 999px radius: it is a meter.
-   The container's base rule (.quota) is in tool-shell.css, which this lane
-   does not own, so the card treatment is raised to `.quota.quota--tool` —
-   two classes, which outranks it wherever Vite puts the two sheets. The row
-   label takes the app file's mono section label; the count stays mono. */
-.quota.quota--tool{background:var(--card);border-radius:var(--radius-xl);box-shadow:none}
-.quota-row{display:grid;gap:6px}
-.quota-row-h{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
-.quota-label{font-family:var(--font);font-size:var(--fs-caption);font-weight:500;letter-spacing:normal;text-transform:none;color:var(--t3)}
-.quota-count{font-family:var(--font);font-size:var(--fs-caption);font-weight:500;color:var(--t1);font-variant-numeric:tabular-nums}
-.quota-track{position:relative;height:6px;border-radius:var(--radius-pill);background:var(--bg-3);overflow:hidden}
-.quota-fill{display:block;height:100%;width:var(--quota-pct,0%);border-radius:var(--radius-pill);background:var(--accent);transition:width var(--dur-3) var(--ease-out)}
-.quota-track--low .quota-fill{background:var(--warn)}
-.quota-track--out .quota-fill{background:var(--err)}
-.quota-msg{margin:0;font-size:12.5px;line-height:1.5;color:var(--t1)}
-.quota-msg--low{color:var(--warn-strong)}
+/* W1 meter: one line of text, muted, 13px at least (12px floor), a plain link after it.
+   The base .quota card rule (tool-shell.css) is cancelled here, so it reads as a caption. */
+.quota.quota--line{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;margin:0 0 var(--s-5);padding:0;background:none;border:0;border-radius:0;min-height:20px}
+.quota-msg{margin:0;font-size:13px;line-height:1.5;color:var(--t2);font-variant-numeric:tabular-nums}
 .quota-msg--out{color:var(--err-strong)}
-.quota-note{margin:0;font-size:12px;line-height:1.45;color:var(--t2)}
-html[data-reduced-motion="true"] .quota-fill{transition:none}
-@media (prefers-reduced-motion:reduce){
-  html:not([data-reduced-motion="false"]) .quota-fill{transition:none}
-}
+.quota-link{font-size:13px;line-height:1.5;color:var(--t1);text-decoration:underline;text-underline-offset:3px}
+.quota-link:focus-visible{outline:2px solid var(--focus-ink);outline-offset:2px;border-radius:var(--radius-xs)}
+@media (max-width:767px){.quota-link{display:inline-flex;align-items:center;min-height:44px}}
