@@ -58,7 +58,7 @@ export default function StageBar({ scene, onScene, mode, onMode, phone, pro }) {
       </div>
     )
   }
-  // Below 1280px the Contrast pairs view moves into More, so the bar keeps room to spare
+  // Below 1440px the Contrast pairs view moves into More, so the bar keeps room to spare
   // for a wider face; it stays reachable there by keyboard and touch.
   const tucked = pro.wide ? [] : SCENES.filter((s) => s.id === 'pairs')
   const shown = SCENES.filter((s) => !tucked.includes(s))

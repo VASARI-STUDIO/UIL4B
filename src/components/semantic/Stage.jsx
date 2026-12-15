@@ -23,7 +23,7 @@ export default function Stage({ live, mode, onMode, phone, pairs }) {
   // stage back to it, so overlapping trials cannot leave an unpaid view behind.
   const snapRef = useRef(null)
   const [trialing, setTrialing] = useState(false)
-  const wide = useMediaQuery('(min-width: 1280px)')
+  const wide = useMediaQuery('(min-width: 1440px)')
   const { isPro, tryPro, popup } = useProTry()
 
   // The views are Pro's: anyone else sees them only inside an active trial, and losing
