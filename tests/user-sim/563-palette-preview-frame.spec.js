@@ -117,10 +117,8 @@ test.describe('phone', () => {
   test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })
 
   test('the App screen lists three kits, the chart and the sheet picks a scene', async ({ page }) => {
-    const dialog = await open(page, async (p) => {
-      const more = p.getByRole('button', { name: /extra tools/i })
-      if (await more.count()) { await more.first().click() }
-    })
+    // clickPaletteAction opens "Extra tools" itself when the Preview button is not inline.
+    const dialog = await open(page)
     const scene = dialog.locator('.pps')
     await expect(scene.locator('.pp-krow')).toHaveCount(3)
     const rows = await scene.locator('.pp-krow').evaluateAll((els) => els.map((e) => e.getBoundingClientRect().top))

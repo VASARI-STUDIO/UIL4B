@@ -116,6 +116,9 @@ const ALLOWED = {
     '.ui-pro-rail-seed': 'hex',
     '.ui-pro-sub code': 'code',
   },
+  'tool-previews/shared.css': {
+    '.tp-code': 'code',
+  },
   'v3-pro-gate.css': {
     '.pg-cap code': 'code',
     '.pg-hex': 'hex',
