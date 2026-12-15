@@ -2,9 +2,9 @@ diff --git a/firestore.rules b/firestore.rules
 index 7c0fdb53..b6f06ade 100644
 --- a/firestore.rules
 +++ b/firestore.rules
-@@ -443,5 +443,71 @@ service cloud.firestore {
-       allow update: if dayDocOk()
-         && (request.auth.token.admin == true || countersOnlyGrow());
+@@ -280,5 +280,71 @@ service cloud.firestore {
+         && (request.auth.token.admin == true
+             || (dayIsCurrent() && countersOnlyGrow() && totalsStepOk()));
      }
 +
 +    // Tool votes. One voter document per account, keyed by uid, so each
