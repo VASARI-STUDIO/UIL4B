@@ -31,6 +31,16 @@ export default function LoginPage() {
   // Sent here from a project's export link: say what the sign-in is for (the form's own "You were about to ..." line).
   const exportLink = Boolean(sentFrom) && /^\/projects\/[^/?#]+\/export\/?(?:[?#]|$)/.test(sentFrom)
   const from = sentFrom || onboardingDestination(knownProfile(userProfile, profileLoaded))
+  // A visitor sent here from a page that needs an account is told what logging in
+  // opens, and the way back leaves for the homepage: "Back to plans" means nothing
+  // to someone who followed a project link or came back from paying.
+  const sentPath = sentFrom ? sentFrom.split(/[?#]/)[0].replace(/\/+$/, '') : ''
+  const purpose = /^\/projects\/[^/]+$/.test(sentPath) ? 'project'
+    : sentPath === '/checkout/return' ? 'plan'
+      : sentPath === '/settings' ? 'settings'
+        : null
+  const loginHeading = purpose ? t(`auth.logInFor.${purpose}`) : undefined
+  const backToPlans = !sentPath || sentPath === '/plans' || sentPath === '/checkout'
   // `/login?signup=1` (or `state.signup`) opens the sign-up form. The hero's
   // "Start building free" is a real link, so the intent has to survive a full
   // navigation.
@@ -103,7 +113,9 @@ export default function LoginPage() {
         <Link to="/" className="pf-wordmark" aria-label={t('auth.wordmarkLabel')}>
           <BrandLockup />
         </Link>
-        <Link to="/plans" className="pf-back">{t('auth.backToPlans')}</Link>
+        {backToPlans
+          ? <Link to="/plans" className="pf-back">{t('auth.backToPlans')}</Link>
+          : <Link to="/" className="pf-back">{t('auth.backHome')}</Link>}
       </header>
       <div className="pf-main">
         <div className="pf-col">
@@ -116,7 +128,7 @@ export default function LoginPage() {
           ) : signedIn ? (
             <p className="pf-status" role="status" tabIndex={-1} ref={statusRef}>{t('auth.loggedIn')}</p>
           ) : (
-            <AuthForm deferSdk reason={exportLink ? t('auth.exportReason') : undefined} mode={mode} onModeChange={changeMode} onSuccess={finished} onBusyChange={setFormBusy} headingLevel={1} showLoginSub showReport />
+            <AuthForm deferSdk reason={exportLink ? t('auth.exportReason') : undefined} mode={mode} onModeChange={changeMode} onSuccess={finished} onBusyChange={setFormBusy} headingLevel={1} loginHeading={loginHeading} showLoginSub showReport />
           )}
         </div>
       </div>

@@ -35,7 +35,7 @@
 //                                         -> "in forced colors"
 //   src restored byte for byte            -> all of them pass again.
 import { test, expect } from './base.js'
-import { chooseMenuOption, go, signIn, watch } from './helpers.js'
+import { go, signIn, watch, chooseIconPack } from './helpers.js'
 import { iconCell } from './icon-grid-rows.js'
 import { ICONIFY_HOSTS, ICONIFY_STUB_HEADER, SNAPSHOT_PATH_RE, headPackNames, headPackOfUrl, isLiveIconify } from './iconify-stub.js'
 
@@ -135,23 +135,7 @@ async function holdRevealFrames(page) {
 }
 
 async function choosePack(page, pack) {
-  const filters = page.getByRole('button', { name: /^Filters\b/ })
-  const sheet = page.getByRole('dialog', { name: 'Filters' })
-  // The pack menu sits on the toolbar when it fits; otherwise it is in the Filters panel.
-  const inPanel = !(await page.locator('.ig-toolbar').getByRole('button', { name: 'Icon pack' }).isVisible()) && await filters.isVisible()
-  const panel = sheet.or(page.getByRole('group', { name: 'Filters', exact: true }))
-  if (inPanel) {
-    await filters.click()
-    await expect(panel).toBeVisible()
-  }
-  await chooseMenuOption(page, (inPanel ? panel : page.locator('.ig-toolbar')).getByRole('button', { name: 'Icon pack' }), pack)
-  if (await sheet.isVisible()) {
-    await sheet.getByRole('button', { name: 'Done', exact: true }).click()
-    await expect(sheet).toBeHidden()
-  } else if (inPanel) {
-    await filters.click()
-    await expect(panel).toBeHidden()
-  }
+  await chooseIconPack(page, pack)
 }
 
 /**

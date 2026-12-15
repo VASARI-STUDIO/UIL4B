@@ -142,7 +142,7 @@ for (const size of SIZES) {
 
       await signOutFromNav(page, size)
       await expect.poll(() => pathOf(page), 'the gated page sends a signed-out visitor to log in').toBe('/login')
-      await expect(page.getByRole('heading', { level: 1, name: 'Log in to UI L4B' })).toBeVisible()
+      await expect(page.getByRole('heading', { level: 1, name: 'Log in to see your plan' })).toBeVisible()
       await expect(page.locator('.ck-ret'), 'the confirmation is not left on screen').toHaveCount(0)
       await ctx.close()
     })

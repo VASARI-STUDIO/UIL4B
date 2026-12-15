@@ -1,4 +1,3 @@
-import MenuSelect from '../components/tool/MenuSelect'
 import { useState, useCallback, useRef, useEffect, useLayoutEffect, useMemo, useId, memo, Fragment } from 'react'
 import { flushSync, createPortal } from 'react-dom'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
@@ -14,10 +13,8 @@ import { snapToTarget, stepFromKey } from '../utils/sliderKeys'
 import { trackIconCopy } from '../utils/analytics'
 import UIKitGuide from '../components/UIKitGuide'
 import ColorPickerPop from '../components/ColorPickerPop'
-import LibraryToolbar from '../components/library/LibraryToolbar'
-import LibrarySort from '../components/library/LibrarySort'
-import { sortLibraryList, useLibrarySort } from '../utils/librarySort'
-import LibraryFilterGroup from '../components/library/LibraryFilterGroup'
+import IconFacetBar from '../components/library/IconFacetBar'
+import { SORT_KEYS, setLibrarySort, sortLibraryList, sortOptions, useLibrarySort } from '../utils/librarySort'
 import useMediaQuery from '../hooks/useMediaQuery'
 import useInViewPlayback, { allowsAnimatedPreview } from '../hooks/useInViewPlayback'
 import { useAppearance } from '../contexts/AppearanceContext'
@@ -42,7 +39,7 @@ import { collapseGlyphs, matchesSearchWeight } from '../utils/iconWeightCollapse
 import { rankIcons, readIconSearchCopyCounts } from '../utils/iconSearchRank'
 import { candidatePacks, resolveStyles, styleCandidates } from '../utils/iconStyles'
 import { COLORED_PACKS } from '../utils/iconEditable'
-import { EDITABLE_PACKS, NOTE_FILL, galleryEditable, iconCapabilities, likelyKind, readArtwork } from '../utils/iconCapabilities'
+import { EDITABLE_PACKS, NOTE_FILL, iconCapabilities, likelyKind, readArtwork } from '../utils/iconCapabilities'
 import { loadPackHead } from '../data/iconHeads'
 import { isMulticolourSvg, isNearBlackMono, monochromeSvg } from '../utils/iconPaint'
 import { colourChoice, normaliseGround, groundContrastNote, groundHex, groundVars, checkerUri } from '../utils/iconColourRow'
@@ -57,7 +54,7 @@ import {
 } from '../utils/iconStroke'
 import { MITER_LIMIT, applyBake, measureBake, namesAStroke, viewBoxText } from '../utils/iconBake'
 import {
-  CUSTOM_SIZE_MAX, CUSTOM_SIZE_MIN, DEFAULT_EXPORT_SIZE, ICON_SIZE_PRESETS, INSPECT_PX, INSPECT_PX_SHEET,
+  CUSTOM_SIZE_MAX, CUSTOM_SIZE_MIN, DEFAULT_EXPORT_SIZE, ICON_SIZE_PRESETS, 
   freeSettings, isPresetSize, isProSetting, parseCustomSize,
 } from '../utils/iconSize'
 import {
@@ -171,7 +168,6 @@ const STYLE_OPTIONS = {
   animated: [{ id: 'line-md', label: 'Line MD' }, { id: 'svg-spinners', label: 'Spinners' }, { id: 'meteocons', label: 'Meteocons' }],
   editable: [{ id: 'lucide', label: 'Lucide' }, { id: 'tabler', label: 'Tabler' }, { id: 'iconoir', label: 'Iconoir' }, { id: 'heroicons', label: 'Heroicons' }],
 }
-const STYLE_BAR_LABELS = { coloured: 'Coloured icon type', animated: 'Animated icon set', editable: 'Editable icon pack' }
 // A search that matches nothing inside a category: names the category and the next step. The "search in All"
 // step is a button under the line (see the empty block), not a word inside it.
 const CATEGORY_EMPTY = {
@@ -365,13 +361,15 @@ const WEIGHT_RULES = {
   },
 }
 const WEIGHT_PACK_NAMES = { ph: 'Phosphor', heroicons: 'Heroicons', tabler: 'Tabler', iconoir: 'Iconoir', fluent: 'Fluent UI', bi: 'Bootstrap Icons', pixelarticons: 'Pixelarticons', iconamoon: 'IconaMoon', stash: 'Stash Icons', glyphs: 'Glyphs', 'lets-icons': 'Lets Icons', mynaui: 'Myna UI Icons' }
+// A group draws Regular artwork, except Editable: it is a filter over line packs, so the style chosen in All still applies.
+const drawnWeight = (groupKey, weight) => (groupKey && groupKey !== 'editable' ? 'regular' : weight)
 const weightPacks = (weight) => Object.keys(WEIGHT_RULES[weight] || {})
 // Collections use the pack's Regular artwork; other scopes honour the weight.
 // `tier` also drops the icons a pack keeps for Pro (Carbon's logo-*), so a name the
 // viewer may not have never becomes a cell, a glyph request or a search hit.
 const keepWeight = (pack, names, weight, groupKey = null, tier) => {
   const open = visibleIconNames(pack, names, tier)
-  if (groupKey || weight === 'regular') return open.filter(name => matchesRegular(pack, name))
+  if (drawnWeight(groupKey, weight) === 'regular') return open.filter(name => matchesRegular(pack, name))
   const rule = WEIGHT_RULES[weight]?.[pack]
   return rule ? open.filter(rule) : []
 }
@@ -1160,17 +1158,29 @@ const findIconCell = (icon) => (icon
 
 const IconCell = memo(function IconCell({ icon, src, gone = false, showPack, packInName = false, project = '', picked, ghost = 0, idx = 0, onPick, onMenu, onCopy, onWarm, onGlyphError }) {
   const cellRef = useRef(null)
-  // Copy from the grid (audit IC-I2): a corner button, and the C key on a focused tile. `onCopy`
-  // resolves to true once the copy landed; the button then shows a tick for 1.5 s.
+  // Copy from the grid: the C key on a focused tile, the tile menu, or a long-press on touch. Whichever
+  // route copies, `copyTileSvg` announces it with `uil4b:icon-copied`, and the tile's name then reads
+  // "Copied" for 1.2 s.
   const [copied, setCopied] = useState(false)
   const copiedTimer = useRef(0)
-  useEffect(() => () => clearTimeout(copiedTimer.current), [])
-  const copyHere = async () => {
-    if (await onCopy(icon) !== true) return
-    setCopied(true)
-    clearTimeout(copiedTimer.current)
-    copiedTimer.current = setTimeout(() => setCopied(false), 1500)
-  }
+  const cellKey = iconCellKey(icon)
+  useEffect(() => {
+    if (ghost) return undefined
+    const onCopied = (e) => {
+      if (e.detail !== cellKey) return
+      setCopied(true)
+      clearTimeout(copiedTimer.current)
+      copiedTimer.current = setTimeout(() => setCopied(false), 1200)
+    }
+    window.addEventListener('uil4b:icon-copied', onCopied)
+    return () => { window.removeEventListener('uil4b:icon-copied', onCopied); clearTimeout(copiedTimer.current) }
+  }, [ghost, cellKey])
+  const copyHere = () => { onCopy(icon) }
+  // A 500 ms touch press opens the tile menu; it gives up if the finger moves more than 8 px.
+  const press = useRef(null)
+  const swallowClick = useRef(false)
+  const cancelPress = () => { if (press.current) { clearTimeout(press.current.timer); press.current = null } }
+  useEffect(() => cancelPress, [])
   const canCopy = !ghost && !!onCopy && !icon.custom
   const pack = showPack || packInName ? packOf(icon) : null
   // The pack name shows under the icon name, and on hover-capable devices only
@@ -1183,18 +1193,32 @@ const IconCell = memo(function IconCell({ icon, src, gone = false, showPack, pac
   return (
     <div
       ref={cellRef}
-      className={['ic', picked && 'is-picked', drawnPack && 'has-pack', icon.custom && 'ic--saved'].filter(Boolean).join(' ')}
+      className={['ic', picked && 'is-picked', drawnPack && 'has-pack', copied && 'is-copied', icon.custom && 'ic--saved'].filter(Boolean).join(' ')}
       data-ic={ghost ? undefined : iconCellKey(icon)}
-      // The pencil on hover is drawn by CSS from this flag (see `.ic[data-editable]::after`): decorative, never named.
-      data-editable={!ghost && galleryEditable(icon, matchesRegular) ? '' : undefined}
       style={ghost ? { height: ghost } : undefined}
       role="button"
       tabIndex={0}
       aria-label={cellLabel(icon, packName)}
       aria-keyshortcuts={canCopy ? 'C' : undefined}
-      onClick={() => onPick(icon)}
+      onClick={() => { if (swallowClick.current) { swallowClick.current = false; return } onPick(icon) }}
+      onPointerDown={(e) => {
+        if (ghost || !onMenu || e.pointerType !== 'touch') return
+        cancelPress()
+        const el = e.currentTarget
+        const x = e.clientX
+        const y = e.clientY
+        press.current = { x, y, timer: setTimeout(() => {
+          press.current = null
+          swallowClick.current = true
+          onMenu(icon, { x, y }, el)
+        }, 500) }
+      }}
+      onPointerMove={(e) => {
+        if (press.current && Math.hypot(e.clientX - press.current.x, e.clientY - press.current.y) > 8) cancelPress()
+      }}
+      onPointerUp={cancelPress}
+      onPointerCancel={cancelPress}
       onKeyDown={(e) => {
-        // Keys pressed on the copy button belong to the button.
         if (e.target !== e.currentTarget) return
         if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onPick(icon); return }
         if (canCopy && (e.key === 'c' || e.key === 'C') && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); copyHere(); return }
@@ -1221,31 +1245,12 @@ const IconCell = memo(function IconCell({ icon, src, gone = false, showPack, pac
       {!ghost && <Fragment key="g">{cellGlyph(icon, src, onGlyphError, gone, cellRef, idx)}</Fragment>}
       {/* A saved icon is named by the icon it was made from, with its project beneath; the
           "Custom (name n)" record name stays in the text for find-in-page and the accessible name. */}
-      <span key="n" className="ic-name">{icon.custom && icon.base ? icon.base : icon.name}</span>
+      <span key="n" className="ic-name">{copied ? 'Copied' : icon.custom && icon.base ? icon.base : icon.name}</span>
       {!ghost && icon.custom && icon.base && <span key="r" className="sr-only">{icon.name}</span>}
       {!ghost && icon.custom && project && <span key="j" className="ic-sub">{project}</span>}
       {!ghost && drawnPack && <span key="p" className="ic-pack" aria-hidden="true">{drawnPack}</span>}
-      {/* Out of the tab order on purpose: a grid of hundreds tiles would otherwise carry two stops each.
-          A focused tile copies with C (or Shift+F10, Copy SVG); this is the pointer and touch route. */}
-      {canCopy && (
-        <button
-          key="c"
-          type="button"
-          className={`ic-copy${copied ? ' is-copied' : ''}`}
-          tabIndex={-1}
-          aria-label={copied ? `Copied ${icon.name}` : `Copy ${icon.name} ${icon.logo ? 'image URL' : 'SVG'}`}
-          title={icon.logo ? 'Copy image URL' : 'Copy SVG'}
-          onClick={(e) => { e.stopPropagation(); copyHere() }}
-        >
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            {copied
-              ? <path d="m5 12.5 4.5 4.5L19 7.5" />
-              : <><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15V6a2 2 0 0 1 2-2h9" /></>}
-          </svg>
-          {/* The shortcut, shown only while the tile has keyboard focus (CSS); the button's name stays "Copy ...". */}
-          <kbd className="ic-copy-key" aria-hidden="true">C</kbd>
-        </button>
-      )}
+      {/* The shortcut hint, shown only while the tile has keyboard focus (CSS). */}
+      {canCopy && <kbd key="c" className="ic-copy-key" aria-hidden="true">C</kbd>}
     </div>
   )
 })
@@ -1822,7 +1827,9 @@ function IconCustomizer({ icon, addMode, isPro, planKnown, saveLimit = Infinity,
   const onSheet = useMediaQuery('(max-width: 767px)')
   // The shortest, narrowest phone: Download is one button that opens the formats menu.
   const footFolded = useMediaQuery('(max-width: 340px) and (max-height: 599px)')
-  const inspectPx = onSheet ? INSPECT_PX_SHEET : INSPECT_PX
+  // The glyph is drawn at 240px in the wide dialog, 128px in the stacked one and 112px on the sheet.
+  const wideDialog = useMediaQuery('(min-width: 900px)')
+  const inspectPx = onSheet ? 112 : wideDialog ? 240 : 176
   const [customOpen, setCustomOpen] = useState(() => !isPresetSize(size))
   const [lastCustom, setLastCustom] = useState(() => (isPresetSize(size) ? null : size))
   const [sizeText, setSizeText] = useState(() => String(size))
@@ -2476,6 +2483,7 @@ function IconCustomizer({ icon, addMode, isPro, planKnown, saveLimit = Infinity,
     trackIconCopy(activeIcon?.pack || null, activeIcon?.name || 'icon')
     setCopied('svg')
     setTimeout(() => setCopied(''), 2000)
+    if (activeIcon) window.dispatchEvent(new CustomEvent('uil4b:icon-copied', { detail: iconCellKey(activeIcon) }))
     addRecentIcon(recentPayload(activeIcon), 'copy')
   }
 
@@ -2866,7 +2874,7 @@ function IconCustomizer({ icon, addMode, isPro, planKnown, saveLimit = Infinity,
       className="ied-bgb"
       data-g={g.id}
       onClick={() => chooseGround(g.id)}
-    >{g.label}</button>
+    ><span className="ied-vh">{g.label}</span></button>
   )
   // The Custom size field: it sits in the size row, after the Custom chip.
   const exportFormat = effectiveFormat(dlFormat, size)
@@ -2930,7 +2938,7 @@ function IconCustomizer({ icon, addMode, isPro, planKnown, saveLimit = Infinity,
   const [jumpCur, setJumpCur] = useState('')
   const jumpHoldRef = useRef('')
   const jumps = [
-    ...(colourRow !== 'none' ? [{ id: 'colour', label: 'Colour', value: '', section: 'ied-sec-colour', focus: '.ied-chip, .ied-chips button', aria: 'Go to Colour' }] : []),
+    ...(colourRow !== 'none' ? [{ id: 'colour', label: 'Colour', value: colourRow === 'original' ? 'Original' : choice === 'text' ? 'Default' : choice === 'custom' ? 'Custom' : choiceName, section: 'ied-sec-colour', focus: '.ied-chip, .ied-chips button', aria: 'Go to Colour' }] : []),
     ...(isStroke ? [
       { id: 'stroke', label: 'Weight', value: `${stroke}px`, section: 'ied-sec-stroke', focus: '.ied-seg button[tabindex="0"]', aria: `Go to Weight, ${stroke} pixels` },
       { id: 'line', label: 'Line style', value: lineStyle?.name || 'Custom', section: 'ied-sec-line', focus: '.ied-tile[tabindex="0"], .ied-seg button', aria: `Go to Line style, ${lineStyle?.name || 'custom'}` },
@@ -2983,11 +2991,9 @@ function IconCustomizer({ icon, addMode, isPro, planKnown, saveLimit = Infinity,
             {/* The stage card: the ground fills it, the ground chips sit top left, the file the
                 Download button hands over bottom left, the icon in the middle. */}
             <div className="ied-card" data-g={ground}>
-            {!onSheet && (
-              <div className="ied-grounds" ref={groundGroupRef} role="radiogroup" aria-label="Background" onKeyDown={steerRadios}>
-                {GROUND_OPTS.map(g => groundChip(g))}
-              </div>
-            )}
+            <div className="ied-grounds" ref={groundGroupRef} role="radiogroup" aria-label="Background" onKeyDown={steerRadios}>
+              {GROUND_OPTS.map(g => groundChip(g))}
+            </div>
             <span className="ied-fchip" title={fileName}>
               <span className="ied-nm"><span className="st">{fileName.slice(0, fileName.lastIndexOf('.'))}</span><span className="ex">{fileName.slice(fileName.lastIndexOf('.'))}</span></span>
             </span>
@@ -3045,6 +3051,7 @@ function IconCustomizer({ icon, addMode, isPro, planKnown, saveLimit = Infinity,
             {/* The export size: chips for the presets and Custom (a Pro control for Free), and the
                 px field once Custom holds a size. */}
             <div className="ied-sizes" ref={railRef}>
+              <span className="ied-sizes-lb" aria-hidden="true">Export size, drawn at real pixels</span>
               <div className="ied-sizes-rail" role="radiogroup" aria-label="Export size" onKeyDown={steerRadios}>
                 {railSizes.map(n => {
                   const on = !customShown && size === n
@@ -3059,7 +3066,10 @@ function IconCustomizer({ icon, addMode, isPro, planKnown, saveLimit = Infinity,
                       className="ied-cell-s"
                       data-s={n}
                       onClick={() => pickPreset(n)}
-                    >{n}</button>
+                    >
+                      <SizeArt markup={railArt[n]} style={{ '--art': `${n}px` }} />
+                      <span className="ied-sz-n">{n}{on && <svg className="ied-sz-tick" aria-hidden="true" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>}</span>
+                    </button>
                   )
                 })}
                 <button
@@ -3072,8 +3082,11 @@ function IconCustomizer({ icon, addMode, isPro, planKnown, saveLimit = Infinity,
                   data-opens-popup={customPrompts ? '' : undefined}
                   onClick={pickCustom}
                 >
-                  Custom
-                  {customTagged && <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M7 11V8a5 5 0 0 1 10 0v3 M5 11h14v9H5z" /></svg>}
+                  <span className="ied-size-art ied-sz-word">Custom</span>
+                  <span className="ied-sz-n">
+                    {customTagged && <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M7 11V8a5 5 0 0 1 10 0v3 M5 11h14v9H5z" /></svg>}
+                    {customTagged ? 'Pro' : customShown ? <svg className="ied-sz-tick" aria-hidden="true" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg> : null}
+                  </span>
                 </button>
               </div>
               {customShown && customRowEl}
@@ -3085,7 +3098,7 @@ function IconCustomizer({ icon, addMode, isPro, planKnown, saveLimit = Infinity,
         {onSheet && activeIcon && (
           <div className="ied-jump" role="group" aria-label="Jump to a setting" inert={lockBase || undefined}>
             {jumps.map(j => (
-              <button key={j.id} type="button" className="ied-jb" aria-label={j.aria} aria-current={(jumpCur || jumps[0]?.id) === j.id ? 'true' : undefined} onClick={() => jumpTo(j.section, j.focus, j.id)}>{j.label}</button>
+              <button key={j.id} type="button" className="ied-jb" aria-label={j.aria} aria-current={(jumpCur || jumps[0]?.id) === j.id ? 'true' : undefined} onClick={() => jumpTo(j.section, j.focus, j.id)}>{j.label}{j.value ? <small>{j.value}</small> : null}</button>
             ))}
           </div>
         )}
@@ -3149,15 +3162,6 @@ function IconCustomizer({ icon, addMode, isPro, planKnown, saveLimit = Infinity,
                   ink={ownColours ? undefined : themeInk}
                   onPick={onPick}
                 />
-              )}
-              {/* Phones: the ground switch leaves the small stage card and lives here. */}
-              {onSheet && (
-                <div className="ied-gsec">
-                  <span className="ied-lbl" id="ied-gsec-label">Preview ground</span>
-                  <div className="ied-grounds" role="radiogroup" aria-labelledby="ied-gsec-label" onKeyDown={steerRadios}>
-                    {GROUND_OPTS.map(g => groundChip(g))}
-                  </div>
-                </div>
               )}
               {colourRow !== 'none' && (<div className="ied-colsec" id="ied-sec-colour">
                 <div className="ied-lblrow">
@@ -3820,6 +3824,19 @@ const iconPackSortKey = (icon) => {
   return p ? (icon.logo ? 'Logo.dev' : gridPackLabel(p)) : ''
 }
 
+// The Corners facet. A judgement call per pack (how its strokes and joins end), not data the icon service sends, so a
+// pack in neither list is left out while Corners is set. It filters the list the page already holds.
+const CORNER_PACKS = {
+  rounded: ['lucide', 'tabler', 'iconoir', 'heroicons', 'ph', 'solar', 'mingcute', 'mynaui', 'iconamoon', 'hugeicons', 'mage', 'akar-icons', 'stash', 'lets-icons', 'fluent'],
+  sharp: ['carbon', 'pixelarticons', 'radix-icons', 'gravity-ui', 'bi', 'majesticons', 'tdesign', 'ant-design'],
+}
+const CORNER_OPTIONS = [{ value: 'any', label: 'Any corners' }, { value: 'rounded', label: 'Rounded' }, { value: 'sharp', label: 'Sharp' }]
+const STYLE_WEIGHTS = [{ value: 'fill', label: 'Filled' }, { value: 'bold', label: 'Bold' }, { value: 'duo', label: 'Duotone' }]
+// The weight an icon name draws in, read from the same rules the weight filter uses ('regular' when none match).
+const weightOfIcon = (pack, name) => ['bold', 'fill', 'duo'].find((w) => WEIGHT_RULES[w][pack]?.(name)) || 'regular'
+// Match my style needs this many recent copies or edits before it has anything to go on.
+const MATCH_MIN_USES = 3
+
 /* ── THE CREDIT FOR THE GRID ─────────────────────────────────────────────────
 
    WHERE IT RENDERS. This page reports the packs on screen (creditRows, below the
@@ -3876,86 +3893,6 @@ function packsOnScreen(...lists) {
     }
   }
   return out
-}
-
-// The weight segment — Regular / Bold / Fill / Duo, the control the design's phone mock
-// draws under the search (Spectrum "On mobile"). A pill track with the chosen
-// segment lifted onto the card ground, as drawn. A segment the current scope
-// cannot honour is `aria-disabled` rather than `disabled`, so a keyboard user
-// can still reach it and hear WHY (the reason is in its accessible name and
-// its tooltip) instead of meeting a gap in the tab order. When no weight can
-// act, the track drops its ground and states the single-style reason as plain
-// text in the first segment's place, so it does not read as a control.
-//
-// It is also the style bar for the other three categories (Coloured types, Animated sets, Editable packs): the same
-// track and classes with that category's segments, none pressed until one is chosen, and a pressed one clears when
-// pressed again (the handler decides; every segment there is always ok). The track is sized to the widest of all its
-// variants (hidden `ig-weight-measure` rows stacked in one grid cell), so changing category never moves the control
-// beside it.
-const STYLE_RESERVE = [ICON_WEIGHTS, ...Object.values(STYLE_OPTIONS)]
-const styleOk = () => ({ ok: true })
-// My icons shows saved and copied icons as drawn, so no weight or style applies: every segment is aria-disabled and none shows pressed.
-const styleNone = () => ({ ok: false, why: 'Saved icons keep the style they were drawn in' })
-function IconStyleSeg({ label, options, value, onChange, stateOf }) {
-  const states = options.map((w) => ({ ...w, ...stateOf(w.id) }))
-  const singleStyle = states.every((w) => !w.ok)
-  const reason = states[0].why
-  // The chip whose reason is on show: set by a tap or by focus on a chip the scope
-  // cannot honour, so the reason is text on the page and not only a tooltip.
-  const [hintId, setHintId] = useState(null)
-  const hintTimer = useRef(0)
-  useEffect(() => () => clearTimeout(hintTimer.current), [])
-  const hinted = singleStyle ? null : states.find((w) => w.id === hintId && !w.ok) || null
-  const showHint = (id, { timed }) => {
-    clearTimeout(hintTimer.current)
-    setHintId(id)
-    if (timed) hintTimer.current = setTimeout(() => setHintId(null), 5000)
-  }
-  const hideHint = () => { clearTimeout(hintTimer.current); setHintId(null) }
-  const status = singleStyle ? reason : hinted ? (hinted.say || hinted.why) : ''
-  return (
-    <div
-      className={singleStyle || hinted ? 'ig-weight ig-weight--single' : 'ig-weight'}
-      role="group"
-      aria-label={label}
-      onKeyDown={(e) => { if (e.key === 'Escape' && hinted) hideHint() }}
-    >
-      {/* Always mounted, so a screen reader hears the reason when a group change
-          brings it in; empty and click-through while the buttons are showing.
-          The line is laid over the whole track, so while it carries a hint the
-          chips give up their labels and ground to it. */}
-      <span className="ig-weight-status" role="status" title={singleStyle ? reason : undefined}>{status}</span>
-      {/* Noninteractive labels of every variant hold the track at its widest width. */}
-      {STYLE_RESERVE.map((set, i) => (
-        <span key={i} className="ig-weight-measure" aria-hidden="true">
-          {set.map((w) => <span key={w.id}>{w.label}</span>)}
-        </span>
-      ))}
-      <span className="ig-weight-row">
-        {singleStyle ? null : states.map((w) => (
-          <button
-            key={w.id}
-            type="button"
-            className="ig-weight-btn"
-            aria-pressed={w.ok && value === w.id}
-            aria-disabled={!w.ok || undefined}
-            aria-label={w.ok ? w.label : `${w.label} — ${w.why}`}
-            title={w.why || undefined}
-            style={hinted ? { color: 'transparent', background: 'transparent', boxShadow: 'none' } : undefined}
-            onFocus={() => { if (w.ok) hideHint(); else showHint(w.id, { timed: false }) }}
-            onBlur={hideHint}
-            onClick={() => {
-              if (!w.ok) { showHint(w.id, { timed: true }); return }
-              if (hinted) { hideHint(); return }
-              onChange(w.id)
-            }}
-          >
-            {w.label}
-          </button>
-        ))}
-      </span>
-    </div>
-  )
 }
 
 // The word a locked control carries. 'Pro' and 'Log in' are both already this
@@ -4307,7 +4244,7 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
   // AFTER the signed-out trim so the sample keeps its five-pack spread. Recommended hands back the very same
   // array, so today's order (and the identity this memo had) is untouched.
   const [sort] = useLibrarySort()
-  const icons = useMemo(
+  const sortedIcons = useMemo(
     () => sortLibraryList(
       capped ? capAnonList(fetchedIcons, anonCap) : fetchedIcons,
       sort,
@@ -4344,7 +4281,7 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
   const [urlStart] = useState(() => iconStateFromParams(searchParams))
   const [pack, setPack] = useState(urlStart.pack)
   // The weight is read through a ref by the browse functions, so choosing one
-  // can re-run the current scope in the same tick (see handleWeight).
+  // can re-run the current scope in the same tick (see applyScope).
   const [weight, setWeight] = useState(urlStart.weight)
   const weightRef = useRef(urlStart.weight)
   const [group, setGroup] = useState(urlStart.group)   // active cross-pack collection, or null
@@ -4413,6 +4350,23 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
     editorOpenerRef.current = { el: document.activeElement, key: icon ? iconCellKey(icon) : null }
   }
   const [recents, setRecents] = useState(() => getRecentIcons())
+  // Corners filters the held list on the client. Match my style lifts the tiles of the pack and weight the visitor
+  // uses most to the front under Best match only; it is session-only and off until switched on, and the style it
+  // matches is read once when it is switched on so the grid does not reshuffle after every copy.
+  const [corners, setCorners] = useState('any')
+  const [matchStyle, setMatchStyle] = useState(null)
+  const icons = useMemo(() => {
+    let list = sortedIcons
+    if (corners !== 'any') {
+      const packsOf = CORNER_PACKS[corners]
+      list = list.filter((icon) => packsOf.includes(packOf(icon)))
+    }
+    if (matchStyle && sort === 'recommended') {
+      const fits = (icon) => packOf(icon) === matchStyle.pack && weightOfIcon(packOf(icon), icon.name) === matchStyle.weight
+      list = [...list.filter(fits), ...list.filter((icon) => !fits(icon))]
+    }
+    return list
+  }, [sortedIcons, corners, matchStyle, sort])
   const timer = useRef(null)
   const firstPageTimer = useRef(null)
   const [firstPageTimeout, setFirstPageTimeout] = useState(null)
@@ -4698,7 +4652,7 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
     setLoading(true); setLoadError(false); setSoftNotice(null); setAnimatedNotice(null); glyphFails.current = 0
     // The pack's head may stand in for a failed request only when it holds what is
     // being asked for: it is Regular-weight names, so not for another weight.
-    const allowSample = weightRef.current === 'regular' || !!groupKey
+    const allowSample = weightRef.current === 'regular' || drawnWeight(groupKey, weightRef.current) === 'regular'
     getCollectionNames(packFilter, { ...retryOptions(manualRetry), allowSample })
       .then(({ names: raw, sample }) => {
         if (rid !== reqId.current) return
@@ -4752,7 +4706,7 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
     let firstError = null
     Promise.all(packs.map(p =>
       getCollectionNames(p, retryOptions(manualRetry))
-        .then(({ names }) => ({ names: keepWeight(p, names, 'regular', null, tier).sort().slice(0, PER_PACK_CAP), pack: p, ok: !getCollectionNames.failed(p) }))
+        .then(({ names }) => ({ names: keepWeight(p, names, weightRef.current, groupKey, tier).sort().slice(0, PER_PACK_CAP), pack: p, ok: !getCollectionNames.failed(p) }))
         .catch((error) => { firstError = firstError || error; return { names: [], pack: p, ok: false } })
     ))
       .then(results => {
@@ -4820,7 +4774,7 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
      browse (Carbon's logo-*) that the grid dropped. */
   const probeLockedMatches = useCallback((q, packFilter, groupKey, mainIds, rid) => {
     if (tier === 'paid' || packFilter || cdnOk.current === false) return
-    const weight = groupKey ? 'regular' : weightRef.current
+    const weight = drawnWeight(groupKey, weightRef.current)
     const key = searchTeaseKey({ tier, group: groupKey, weight, query: q })
     // The summary carries the query it answers, so the band never names a newer one.
     const land = (summary) => setSearchTease(summary && { ...summary, query: q })
@@ -4903,7 +4857,7 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
       // The names are hyphenated, so "up arrow" has to match arrow-up: every word, in any order.
       const words = tokenise(q)
       // Inside a category the artwork is Regular, as in every group scope.
-      const searchWeight = groupKey ? 'regular' : weightRef.current
+      const searchWeight = drawnWeight(groupKey, weightRef.current)
       Promise.all(animatedPacks.map(p => getCollectionNames(p).then(({ names }) => ({ pack: p, names }))))
         .then((results) => {
           if (rid !== reqId.current) return
@@ -5005,7 +4959,7 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
           // An unscoped Pro search can name an animated set. Its glyphs only load
           // through the server's Pro check, so a direct hit is left out of this list.
           .filter(ic => !isAnimatedPack(ic.pack))
-        const searchWeight = groupKey ? 'regular' : weightRef.current
+        const searchWeight = drawnWeight(groupKey, weightRef.current)
         const eligible = matches.filter(ic => matchesSearchWeight(ic.pack, ic.name, searchWeight, matchesWeight))
         const glyphs = collapseGlyphs(eligible.map(ic => ic.id), searchWeight, matches.map(ic => ic.id))
         const collapsed = glyphs.map(ic => ic.id)
@@ -5306,18 +5260,6 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
       say: ok ? '' : alone ? `This pack has no ${label} weight.` : `${label} is drawn by ${who} only.`,
     }
   }
-  const handleWeight = (w) => {
-    if (w === weight || !weightState(w).ok) return
-    clearTimeout(timer.current)
-    weightRef.current = w
-    setWeight(w)
-    setGroup(null)
-    const q = query.trim()
-    if (q.length >= 2) doSearch(query, { pack, group: null })
-    else if (pack && pack !== 'custom') browsePack(pack, null)
-    else browseAll()
-  }
-
   // Run the scope the filter state now describes: a search when there is a query, else the pack, the group or All.
   // Collections browse original artwork without replacing the stored weight.
   const runScope = (nextPack, nextGroup) => {
@@ -5341,23 +5283,6 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
     const nextGroup = next === 'all' ? null : next
     chooseCategory(next); setGroup(nextGroup); setPack(nextPack)
     runScope(nextPack, nextGroup)
-  }
-
-  // A segment of the style bar outside All: a Coloured type (a group) or an Animated or Editable set (a pack).
-  // Pressing the pressed one clears it, which is the category's own scope again.
-  const handleFacet = (id) => {
-    if (category === 'all') return
-    clearTimeout(timer.current)
-    if (category === 'coloured') {
-      const nextGroup = facet === id ? 'coloured' : id
-      const nextPack = pack && ICON_GROUPS[nextGroup].packs.includes(pack) ? pack : ''
-      setGroup(nextGroup); setPack(nextPack)
-      runScope(nextPack, nextGroup)
-      return
-    }
-    const nextPack = pack === id ? '' : id
-    setPack(nextPack)
-    runScope(nextPack, category)
   }
 
   const handleIconClick = (icon) => {
@@ -5472,66 +5397,6 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
       .map(r => (r.cdn ? r : { ...r, filled: recentIsFilled(r, builtin.icons) })),
     [recents, tier, builtin],
   )
-
-  /* The group tray, marked the same way the pack menu is. A chip whose every
-     pack is locked says which tier opens it; a chip the viewer can browse says
-     nothing, because a badge on everything is a badge that says nothing.
-     My icons is not in the tray at all: it is a toggle beside the pack menu.
-
-     MEMOISED ON THE TIER, which is what the module-level GROUP_OPTIONS existed
-     to guarantee: LibraryFilterGroup measures its sliding indicator off the
-     active button and re-runs that measurement whenever the options array
-     changes identity. Per-tier is a handful of times in a session. Per-render
-     would be every keystroke, and the indicator would never settle. */
-  /* THE GROUP TRAY USED TO CARRY NO TIER MARKER, AND THAT WAS
-     MEASURED RATHER THAN PREFERRED — it was the one place this gate could not
-     be shown without charging the gated viewer for it. (The history below is
-     kept because it is WHY the marker that replaced it takes no width.)
-
-     Other libraries badge the CATEGORY as well as the card, which is the right instinct, and
-     its categories are a vertical list with room to spare. This tray is a
-     horizontal row inside a 68px toolbar. MEASURED at 1280, signed out:
-       · " · Log in" / " · Pro" appended to five of the seven labels added 186px
-         to a 474px row and wrapped the toolbar to two lines (118px).
-       · Moved into `count`, LibraryFilterGroup's 10px trailing pill, it still
-         added ~150px: same wrap at 1280, and at 1180 the tray collapsed to a
-         trigger where a Pro viewer keeps chips.
-       · A leading `icon` character costs ~17px a chip, which is 85px, which is
-         more slack than 1180 has.
-     A gate that reshapes the page for the people it gates is a gate that
-     punishes them for being gated, so the marker went where it is free: the
-     pack menu, which offers every pack individually, spells the tier out in
-     its group labels and has a 220px trigger cap.
-
-     Nothing is a dead end without it. Choosing a locked chip costs no request
-     and answers immediately with a wall that names the group and the tier — the
-     Zapier pattern quoted in components/library/LockedTease.jsx, where the
-     locked thing is simply a different card. A marker on the chip itself is
-     worth revisiting when the toolbar is redesigned and the row has slack.
-
-     MEMOISED ON THE TIER, which is what the module-level GROUP_OPTIONS existed
-     to guarantee: LibraryFilterGroup measures its sliding indicator off the
-     active button and re-runs that measurement whenever the options array
-     changes identity. Per tier is a handful of times in a session; per render
-     would be every keystroke, and the indicator would never settle. */
-  /* THE ROW HAS SLACK NOW, AND THE MARKER IS BACK. The Spectrum
-     toolbar gives the filters a full-width row of their own, and the marker
-     is a padlock badge positioned on the chip's corner rather than a word laid
-     out inside it (see `lock` in LibraryFilterGroup), so it costs the tray no
-     width at all: the tray a gated viewer gets is the same width, and
-     collapses at the same breakpoints, as the one a Pro viewer gets. The
-     rule is the pack menu's: a group is marked only when EVERY pack in it is
-     out of reach, and the word is the cheapest tier that opens one of them —
-     the same answer `needFor` gives the wall. */
-  /* D33: the tray is now the four categories. A category is marked only when
-     EVERY pack in it is out of reach (Animated is Pro-only, so a free or
-     signed-out viewer sees "Pro" there); All is never marked. */
-  const categoryOptions = useMemo(() => Object.keys(CATEGORY_LABELS).map((key) => {
-    const label = CATEGORY_LABELS[key]
-    const packs = categoryPacks(key)
-    if (!packs || packs.some((p) => canSeePack(p, tier))) return { id: key, label }
-    return { id: key, label, lock: packs.some((p) => tierOf(p) === 'free') ? 'Log in' : 'Pro' }
-  }), [tier])
 
   // Batch in the markup for whatever the grid is about to draw. Demand-driven:
   // the effect re-runs when `shown` grows (the sentinel raises `visible`) or the
@@ -5834,13 +5699,111 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
   const anonOnPro = !!gated && gated.need !== 'free' && tier === 'anon'
   const gateCopy = gated ? (gated.need === 'free' ? ICON_GATE_COPY.lockedFree : anonOnPro ? GATE_COPY_PRO_ANON : ICON_GATE_COPY.lockedPro) : null
   const gateSample = gated ? gateSampleKind({ category, group, pack }) : null
-  // The Filters badge counts what the Filters panel holds. From 641px up the category and style fold into it
-  // (see LibraryToolbar), so all three count; on a phone both sit in the quick row and the sheet holds only the
-  // pack menu, so only that counts and the badge never points at a sheet that does not explain it. A changed
-  // sort counts at every width: whenever the badge shows, the Sort menu is in the panel with it.
   const phone = useMediaQuery('(max-width: 640px)')
-  const filtersCount = (selectValue !== 'all' ? 1 : 0) + (sort !== 'recommended' ? 1 : 0) + (phone ? 0
-    : (category !== 'all' ? 1 : 0) + (category === 'all' ? (weight !== 'regular' && weightState(weight).ok ? 1 : 0) : (facet ? 1 : 0)))
+  const tablet = useMediaQuery('(max-width: 1099px)')
+  const barMode = phone ? 'phone' : tablet ? 'tablet' : 'wide'
+
+  // The bubble toolbar's facets, read off the scope state above (category, weight, group, pack). One applyScope
+  // sets all four, then runs the scope once, so a facet that changes two of them never fetches twice.
+  const applyScope = ({ category: nextCategory, weight: nextWeight, pack: nextPack, group: nextGroup }) => {
+    clearTimeout(timer.current)
+    chooseCategory(nextCategory); setGroup(nextGroup); setPack(nextPack)
+    if (nextWeight !== weightRef.current) { weightRef.current = nextWeight; setWeight(nextWeight) }
+    runScope(nextPack, nextGroup)
+  }
+  const lockOf = (packs) => (packs.some((p) => canSeePack(p, tier)) ? '' : packs.some((p) => tierOf(p) === 'free') ? 'Log in' : 'Pro')
+  const keepPack = (packs) => (pack && pack !== 'custom' && (!packs || packs.includes(pack)) ? pack : '')
+
+  const typeValue = category === 'animated' ? 'animated'
+    : category === 'coloured' && (group === 'brands' || group === 'flags') ? group : 'any'
+  const styleValue = category === 'coloured' && typeValue === 'any' ? 'colour' : category === 'all' && weight !== 'regular' ? weight : 'any'
+  const savedOnly = isMyIcons ? 'Saved icons keep the style they were drawn in' : ''
+
+  const handleStyle = (value) => {
+    if (value === 'colour') {
+      const keepType = typeValue === 'brands' || typeValue === 'flags'
+      const nextGroup = keepType ? typeValue : 'coloured'
+      applyScope({ category: 'coloured', weight: weightRef.current, pack: keepPack(ICON_GROUPS[nextGroup].packs), group: nextGroup })
+    } else if (value === 'any') {
+      // Any style leaves a Brands, Flags or Animated type alone; it only drops the weight and the Colour scope.
+      if (typeValue !== 'any') applyScope({ category, weight: 'regular', pack, group })
+      else applyScope({ category: 'all', weight: 'regular', pack: keepPack(null), group: null })
+    } else {
+      applyScope({ category: 'all', weight: value, pack: pack && weightPacks(value).includes(pack) ? pack : '', group: null })
+    }
+  }
+  const styleOptions = [
+    { value: 'any', label: 'Any style' },
+    ...STYLE_WEIGHTS.map((o) => {
+      // In All the scope in force decides (weightState); from another type the choice moves to All, so any pack the viewer may open counts.
+      const state = category === 'all' ? weightState(o.value) : { ok: weightPacks(o.value).some((p) => allowedPacks.includes(p)), why: `${o.label} is drawn by ${weightPacks(o.value).map((p) => WEIGHT_PACK_NAMES[p]).join(', ')} only` }
+      return { ...o, disabled: !!savedOnly || !state.ok, why: savedOnly || (state.ok ? '' : state.why) }
+    }),
+    { value: 'colour', label: 'Colour', mark: lockOf(ICON_GROUPS.coloured.packs) },
+  ]
+
+  const handleType = (value) => {
+    if (value === 'any') {
+      applyScope({ category: 'all', weight: weightRef.current, pack: keepPack(null), group: null })
+    } else if (value === 'animated') {
+      applyScope({ category: 'animated', weight: weightRef.current, pack: keepPack(ICON_GROUPS.animated.packs), group: 'animated' })
+    } else {
+      applyScope({ category: 'coloured', weight: weightRef.current, pack: keepPack(ICON_GROUPS[value].packs), group: value })
+    }
+  }
+  const typeOptions = [
+    { value: 'any', label: 'Any type' },
+    { value: 'brands', label: 'Brands', mark: lockOf(ICON_GROUPS.brands.packs) },
+    { value: 'flags', label: 'Flags', mark: lockOf(ICON_GROUPS.flags.packs) },
+    { value: 'animated', label: 'Animated', mark: lockOf(ICON_GROUPS.animated.packs) },
+  ]
+
+  const packGroups = PACK_MENU.map((g) => {
+    const marks = [...new Set(g.packs.map(([value]) => lockMark(value, tier)))]
+    const uniform = marks.length === 1
+    return { label: g.label, mark: uniform ? marks[0] : '', options: g.packs.map(([value, label]) => ({ value, label, mark: uniform ? '' : lockMark(value, tier) })) }
+  })
+
+  // Match my style: the pack and weight of the last 12 copies and edits that name one, when there are enough.
+  const recentUses = useMemo(() => recents.filter((r) => r.cdn && r.pack).slice(0, 12), [recents])
+  const myStyle = useMemo(() => {
+    if (recentUses.length < MATCH_MIN_USES) return null
+    const tally = new Map()
+    for (const r of recentUses) {
+      const key = `${r.pack}|${weightOfIcon(r.pack, r.name)}`
+      tally.set(key, (tally.get(key) || 0) + 1)
+    }
+    const [best] = [...tally.entries()].sort((a, b) => b[1] - a[1])[0]
+    const [bestPack, bestWeight] = best.split('|')
+    const weightLabel = ICON_WEIGHTS.find((w) => w.id === bestWeight)?.label || ''
+    return { pack: bestPack, weight: bestWeight, label: `${gridPackLabel(bestPack) || bestPack} ${weightLabel}`.trim() }
+  }, [recentUses])
+  const matchOn = !!matchStyle
+  const matchControl = myStyle ? {
+    on: matchOn,
+    label: sort === 'recommended' ? myStyle.label : `${myStyle.label} (Best match only)`,
+    onChange: (on) => setMatchStyle(on ? myStyle : null),
+  } : null
+
+  const sortList = useMemo(() => sortOptions(!!query.trim()), [query])
+  const sortLabel = sortList.find((o) => o.value === sort)?.label || sortList[0].label
+  const setCount = (styleValue !== 'any' ? 1 : 0) + (typeValue !== 'any' ? 1 : 0) + (category === 'editable' ? 1 : 0)
+    + (pack ? 1 : 0) + (corners !== 'any' ? 1 : 0) + (matchOn ? 1 : 0)
+  const moreCount = (pack ? 1 : 0) + (corners !== 'any' ? 1 : 0) + (matchOn ? 1 : 0)
+  const handleClearAll = () => {
+    setCorners('any'); setMatchStyle(null); setLibrarySort('recommended')
+    applyScope({ category: 'all', weight: 'regular', pack: '', group: null })
+  }
+  const packName = pack ? gridPackLabel(pack) || packLabel(pack) : ''
+  const labelOf = (list, v) => list.find((o) => o.value === v)?.label || ''
+  // The grid's own focus decides which hint the status line carries.
+  const [gridFocused, setGridFocused] = useState(false)
+  useEffect(() => {
+    const sync = () => setGridFocused(!!gridRef.current && gridRef.current.contains(document.activeElement))
+    document.addEventListener('focusin', sync)
+    document.addEventListener('focusout', sync)
+    return () => { document.removeEventListener('focusin', sync); document.removeEventListener('focusout', sync) }
+  }, [])
   // How many packs sit on the other side of the account boundary. Read off the
   // table rather than typed, so moving a pack moves the number.
   const freeSetCount = useMemo(() => visiblePacks(ALL_PACKS, 'free').length, [])
@@ -5888,6 +5851,7 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
     if (icon.logo) {
       trackIconCopy('logodev', icon.name)
       onCopy?.(logodevUrl(icon.ref, 512))
+      window.dispatchEvent(new CustomEvent('uil4b:icon-copied', { detail: iconCellKey(icon) }))
       return true
     }
     if (copyLimitReached(isPro)) { openProModal({ gate: 'icon-copies', ...COPY_LIMIT_PROMPT }); return false }
@@ -5901,6 +5865,7 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
     trackIconCopy(icon.pack || null, icon.name || 'icon')
     addRecentIcon(recentPayload(icon), 'copy')
     setRecents(getRecentIcons())
+    window.dispatchEvent(new CustomEvent('uil4b:icon-copied', { detail: iconCellKey(icon) }))
     return true
   }
   const copyTileName = async (icon) => {
@@ -6058,7 +6023,7 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
   const packTotal = useMemo(() => {
     if (!pack || icons.length !== PER_PACK_CAP) return 0
     const names = COLLECTION_CACHE.get(pack)?.names
-    return names ? keepWeight(pack, names, group ? 'regular' : weight, group, tier).length : 0
+    return names ? keepWeight(pack, names, weight, group, tier).length : 0
   }, [pack, group, weight, tier, icons.length])
   const shownCount = !capped && !isMyIcons && !gated && icons.length > 0
     ? (packTotal > icons.length
@@ -6072,13 +6037,25 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
   // q and pack are not stored. Moving to Emoji or Groups navigates without a query, which clears them.
   const styleParam = category === 'all' ? (weight !== 'regular' ? weight : '') : facet
   const onIconsRoute = location.pathname.toLowerCase().replace(/\/+$/, '') === '/create/icons'
+  // ?sort= is read once, on the first run (a shared link keeps its order), then follows the shared sort. Only a
+  // non-default order is written.
+  const sortRead = useRef(false)
   useEffect(() => {
     if (!onIconsRoute) return
     const next = new URLSearchParams(searchParams)
     if (category === 'all') next.delete('category'); else next.set('category', category)
     if (styleParam) next.set('style', styleParam); else next.delete('style')
+    const asked = searchParams.get('sort')
+    if (!sortRead.current) {
+      sortRead.current = true
+      if (SORT_KEYS.includes(asked) && asked !== 'recommended') {
+        setLibrarySort(asked)
+        next.set('sort', asked)
+      } else next.delete('sort')
+    } else if (sort !== 'recommended') next.set('sort', sort)
+    else next.delete('sort')
     if (next.toString() !== searchParams.toString()) setSearchParams(next, { replace: true })
-  }, [category, styleParam, onIconsRoute, searchParams, setSearchParams])
+  }, [category, styleParam, sort, onIconsRoute, searchParams, setSearchParams])
   const bandRef = useRef(null)
   const bandSentinelRef = useRef(null)
   useEffect(() => {
@@ -6438,12 +6415,8 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
             this size. */}
         <div className="ig-band-sentinel" ref={bandSentinelRef} aria-hidden="true" />
         <div className="ig-band" ref={bandRef}>
-        <LibraryToolbar
-          className="ig-toolbar"
-          sheetClassName="iel-sheet"
-          quick={[0, 1]}
-          activeFilters={filtersCount}
-          filtersHint={!phone && category !== 'all' ? CATEGORY_LABELS[category] : undefined}
+        <IconFacetBar
+          mode={barMode}
           search={{
             value: query,
             onChange: handleQueryChange,
@@ -6453,56 +6426,36 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
             placeholder: 'Search icons…',
             label: 'Search icons',
           }}
-          /* The sort sits after the pack menu on the row, and in the Filters
-             sheet's foot on a phone and a narrow desktop. */
-          sort={<LibrarySort searching={!!query.trim()} />}
-          /* The pack menu is a scope, not a filter, so it sits at the right end
-             of the row (and in the Filters sheet on a phone). */
-          action={category === 'editable' ? null : (
-            /* Under Editable the segment is the pack choice, so the menu would repeat it.
-               Locked packs stay selectable so choosing one can show the access gate. */
-            <MenuSelect className="lbry-select" value={selectValue} onChange={handlePackChange} ariaLabel="Icon pack"
-              options={[
-                { value: 'all', label: 'All packs' },
-                ...PACK_MENU.map(g => {
-                  const marks = [...new Set(g.packs.map(([value]) => lockMark(value, tier)))]
-                  const uniform = marks.length === 1
-                  return {
-                    group: g.label,
-                    mark: uniform ? marks[0] : '',
-                    options: g.packs.map(([value, label]) => ({ value, label, mark: uniform ? '' : lockMark(value, tier) })),
-                  }
-                }),
-              ]}
-            />
-          )}
-          pinned={(
+          style={{ valueLabel: styleValue === 'any' ? '' : labelOf(styleOptions, styleValue), onClear: () => handleStyle('any'), options: styleOptions, value: styleValue, onChange: handleStyle }}
+          type={{ valueLabel: typeValue === 'any' ? '' : labelOf(typeOptions, typeValue), onClear: () => handleType('any'), options: typeOptions, value: typeValue, onChange: handleType }}
+          pack={{ groups: packGroups, value: selectValue, label: packName || 'All packs', valueLabel: packName, onClear: () => handlePackChange('all'), onChange: handlePackChange }}
+          corners={{ options: CORNER_OPTIONS, value: corners, valueLabel: corners === 'any' ? '' : labelOf(CORNER_OPTIONS, corners), onClear: () => setCorners('any'), onChange: setCorners }}
+          sort={{ value: sort, label: sortLabel, options: sortList, onChange: setLibrarySort }}
+          editable={{ on: category === 'editable', onChange: () => handleCategory('editable') }}
+          match={matchControl}
+          badge={setCount}
+          moreBadge={moreCount}
+          onClearAll={handleClearAll}
+          showLabel={toolbarCount ? `Show ${toolbarCount}` : 'Done'}
+          mine={(
             <button type="button" className="ig-mine" aria-pressed={isMyIcons} title="My icons: icons you saved or copied" onClick={handleMineToggle}>
               <svg width="16" height="16" viewBox="0 0 24 24" fill={isMyIcons ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" /></svg>
-              <span className="ig-mine-label">My icons</span>
+              <span className="ig-mine-label"><span className="ig-mine-long">My icons</span><span className="ig-mine-short" aria-hidden="true">Mine</span></span>
             </button>
           )}
-        >
-          {/* CATEGORY FIRST at every width (the quick row on a phone, the tray beside the
-              search above it), then the style that belongs to it, with a 16px gap between
-              the two. The style bar answers "which look of this category", so it reads after
-              the question it depends on. The phone keeps both in the quick row. */}
-          <LibraryFilterGroup
-            label="Icon category"
-            triggerLabel="Category"
-            value={category}
-            onChange={handleCategory}
-            options={categoryOptions}
-          />
-          {category === 'all' ? (
-            <IconStyleSeg label="Icon weight" options={ICON_WEIGHTS} value={weight} stateOf={isMyIcons ? styleNone : weightState} onChange={handleWeight} />
-          ) : (
-            <IconStyleSeg label={STYLE_BAR_LABELS[category]} options={STYLE_OPTIONS[category]} value={facet} stateOf={isMyIcons ? styleNone : styleOk} onChange={handleFacet} />
-          )}
-        </LibraryToolbar>
+        />
         {/* The result count is announced, not drawn: the row has no room for it. */}
         <p id="ig-result-count" className="sr-only" role="status">{toolbarCount ? (category === 'all' ? toolbarCount : `${CATEGORY_LABELS[category]}, ${toolbarCount}`) : ''}</p>
         </div>
+        <p className={`ibub-status${loading ? ' is-busy' : ''}`} aria-hidden="true" data-testid="ig-status">
+          {toolbarCount ? (
+            <>
+              <strong className="ibub-status-n">{toolbarCount}</strong>
+              {query.trim() ? <span> for “{query.trim()}”</span> : null}
+            </>
+          ) : <span>{loading ? 'Searching…' : ''}</span>}
+          {gridFocused ? <span className="ibub-keys"><kbd>Enter</kbd> opens · <kbd>C</kbd> copies</span> : null}
+        </p>
 
         {/* One line on what Fill and Duo mean, so a first press is not a guess (audit IC-I5). */}
         {(weight === 'fill' || weight === 'duo') && category === 'all' && !isMyIcons && !gated && !pack && (

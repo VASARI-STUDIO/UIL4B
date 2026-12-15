@@ -1103,12 +1103,11 @@ test.describe('the legacy-gradients prompt does not move the editor', () => {
       for (const s of SPOTS) after[s] = await top(s)
       expect(after, 'something above the prompt moved when it mounted').toEqual(before)
 
-      // It sits after the editor and before the presets, as its own strip.
+      // It sits after the editor as its own strip; the presets are in their dialog, not under it.
       const keep = await page.locator('.grd-keep').boundingBox()
       const code = await page.locator('.grd-code').boundingBox()
-      const presets = await page.locator('.grd-presets').boundingBox()
       expect(keep.y, 'below the code well').toBeGreaterThan(code.y + code.height - 1)
-      expect(keep.y + keep.height, 'above the presets').toBeLessThanOrEqual(presets.y + 1)
+      await expect(page.locator('.grd-presets'), 'the presets are not on the page until opened').toHaveCount(0)
       await expect(page.locator('.grd-keep').getByRole('group', { name: 'Gradients from this browser' })).toBeVisible()
     })
   }

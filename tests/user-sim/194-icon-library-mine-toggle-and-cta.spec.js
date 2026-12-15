@@ -20,14 +20,14 @@
 // Each of these was also run against the build from before the change: every test below that names a
 // toggle, a gate or a pinned control failed there.
 import { test, expect } from './base.js'
-import { chooseMenuOption, go, signIn, watch } from './helpers.js'
+import { go, signIn, watch, chooseIconPack, openPackList } from './helpers.js'
 import { iconCell } from './icon-grid-rows.js'
 import { ICONIFY_HOSTS, ICONIFY_STUB_HEADER, isLiveIconify } from './iconify-stub.js'
 
 const WIDTHS = [1440, 768, 390]
 const SIGNED_OUT = 'a designer who has not signed up yet, using the icon library'
 
-const mineButton = (page) => page.locator('.ig-toolbar button.ig-mine')
+const mineButton = (page) => page.locator('.ibub button.ig-mine')
 
 async function open(page, width, { plan } = {}) {
   await page.setViewportSize({ width, height: 900 })
@@ -77,8 +77,8 @@ test.describe('the My icons toggle', () => {
   test('pressing My icons again returns to the app packs even when it was opened from a single pack', async ({ page }) => {
     watch(page, SIGNED_OUT)
     await open(page, 1440)
-    await chooseMenuOption(page, page.getByRole('button', { name: 'Icon pack' }), 'lucide')
-    await expect(page.getByRole('button', { name: 'Icon pack' })).toContainText('Lucide')
+    await chooseIconPack(page, 'lucide')
+    await expect(page.locator('.ibub').getByRole('button', { name: /^Pack/ }).first()).toContainText('Lucide')
     await expect(page.locator('.ig .ic').first()).toBeVisible({ timeout: 20_000 })
     const mine = mineButton(page)
     await mine.click()
@@ -87,16 +87,16 @@ test.describe('the My icons toggle', () => {
     await expect(mine).toHaveAttribute('aria-pressed', 'false')
     await expect.poll(async () => (await page.locator('.ig .ic .ic-pack').allTextContents()).length > 0 && new Set(await page.locator('.ig .ic .ic-pack').allTextContents()).size,
       { message: 'back on All packs, not stuck on the pack the viewer came from' }).toBeGreaterThan(1)
-    await expect(page.getByRole('button', { name: 'Icon pack' })).toContainText('All packs')
+    await expect(page.locator('.ibub').getByRole('button', { name: /^Pack/ }).first()).not.toContainText('Lucide')
   })
 
   test('My icons is not an entry in the pack menu', async ({ page }) => {
     watch(page, SIGNED_OUT)
     await open(page, 1440)
-    await page.getByRole('button', { name: 'Icon pack' }).click()
-    const options = page.locator('.menu-select-list[role="listbox"] [role="option"]')
+    const list = await openPackList(page)
+    const options = list.getByRole('option')
     await expect(options.first()).toBeVisible()
-    expect(await options.evaluateAll((rows) => rows.map((r) => r.dataset.value)), 'the pack menu still offers My icons').not.toContain('custom')
+    expect(await options.allInnerTexts(), 'the pack menu still offers My icons').not.toContainEqual(expect.stringMatching(/^My icons/i))
     await page.keyboard.press('Escape')
   })
 })
@@ -117,7 +117,7 @@ test.describe('Add icon', () => {
       await expect(page.locator('.ig-addbtn'), 'no Add icon anywhere on the app packs view').toHaveCount(0)
       await mineButton(page).click()
       await expect(page.getByRole('heading', { name: 'Saved', exact: true })).toBeVisible()
-      await expect(page.locator('.ig-toolbar .ig-addbtn'), 'Add icon is still not on the toolbar').toHaveCount(0)
+      await expect(page.locator('.ibub .ig-addbtn'), 'Add icon is still not on the toolbar').toHaveCount(0)
       await expect(page.locator('.ig-mysec-head').getByRole('button', { name: 'Add icon' }), 'Add icon is beside the Saved heading').toBeVisible()
       await expect(page.locator('.ig-custom-empty').getByRole('button', { name: 'Add icon' }), 'and under the empty state').toBeVisible()
     })
@@ -205,28 +205,7 @@ test.describe('the page has one call to action before the footer, centred on the
       await page.setViewportSize({ width, height: 900 })
       await signIn(page, { plan: 'free' })
       await go(page, '/create/icons')
-      const filters = page.getByRole('button', { name: /^Filters\b/ })
-      const sheet = page.getByRole('dialog', { name: 'Filters' })
-      // The pack menu is on the row until the toolbar folds it into the Filters sheet (a phone).
-      // Wait for the toolbar to settle (the pack menu on the row, or Filters once it folds) before choosing a path.
-      const packOnRow = page.getByRole('button', { name: 'Icon pack' })
-      const where = async () => (await packOnRow.isVisible()) ? 'row' : (await filters.isVisible()) ? 'panel' : 'none'
-      let last = 'none'
-      await expect.poll(async () => { const prev = last; last = await where(); await page.waitForTimeout(150); return last !== 'none' && last === prev && last === await where() }, { message: 'the toolbar has settled' }).toBe(true)
-      const inPanel = last === 'panel'
-      const panel = sheet.or(page.getByRole('group', { name: 'Filters', exact: true }))
-      if (inPanel) {
-        await filters.click()
-        await expect(panel).toBeVisible()
-      }
-      await chooseMenuOption(page, (inPanel ? panel : page).getByRole('button', { name: 'Icon pack' }), 'lucide')
-      if (await sheet.isVisible()) {
-        await sheet.getByRole('button', { name: 'Done', exact: true }).click()
-        await expect(sheet).toBeHidden()
-      } else if (inPanel) {
-        await filters.click()
-        await expect(panel).toBeHidden()
-      }
+      await chooseIconPack(page, 'lucide')
       await expect(page.locator(iconCell(NAME(0)))).toBeVisible({ timeout: 20_000 })
       await expect(page.locator('.geg[data-gate="free"]')).toHaveCount(1)
       await expect(page.locator('.geg[data-gate="free"] .geg-h')).toHaveText('Brand marks, flags and emoji files are on Pro.')
@@ -267,11 +246,11 @@ test.describe('the toolbar stays on one row with My icons at its right end', () 
       await open(page, width)
       await expect(mineButton(page)).toBeVisible()
       const m = await page.evaluate(() => {
-        const row = document.querySelector('.ig-toolbar .lbry-toolbar-row')
+        const row = document.querySelector('.ibub')
         const rr = row.getBoundingClientRect()
         const mine = row.querySelector('button.ig-mine').getBoundingClientRect()
         const search = row.querySelector('.lbry-search').getBoundingClientRect()
-        const action = row.querySelector('.lbry-toolbar-action')?.getBoundingClientRect() || null
+        const action = row.querySelector('.ibub-chip')?.getBoundingClientRect() || null
         const lone = [...row.querySelectorAll('button, input, a[href]')].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 })
         const mids = lone.map((e) => { const r = e.getBoundingClientRect(); return (r.top + r.bottom) / 2 })
         return {
@@ -280,7 +259,8 @@ test.describe('the toolbar stays on one row with My icons at its right end', () 
           rowOverflow: row.scrollWidth - row.clientWidth,
           pageOverflow: document.documentElement.scrollWidth - innerWidth,
           midSpread: Math.max(...mids) - Math.min(...mids),
-          mineGap: rr.right - mine.right,
+          // the bubble pads its own content, so the right end is the content edge
+          mineGap: rr.right - parseFloat(getComputedStyle(row).paddingRight) - parseFloat(getComputedStyle(row).borderRightWidth) - mine.right,
           searchRight: search.right,
           mineLeft: mine.left,
           actionRight: action ? action.right : null,
@@ -291,7 +271,7 @@ test.describe('the toolbar stays on one row with My icons at its right end', () 
       expect(m.rowOverflow, 'the row does not scroll sideways').toBeLessThanOrEqual(0)
       expect(m.pageOverflow, 'the page does not scroll sideways').toBeLessThanOrEqual(0)
       expect(m.midSpread, 'every control on the row shares one centre line').toBeLessThanOrEqual(6)
-      expect(m.rowH, 'the row is one control tall').toBeLessThanOrEqual(64)
+      expect(m.rowH, 'the row is one control tall').toBeLessThanOrEqual(72) // the redesigned toolbar band is 70px (one control plus its padding), still far short of two rows
       expect(m.mineGap, 'My icons holds the row’s right end').toBeLessThanOrEqual(1)
       expect(m.searchRight, 'the search ends before My icons starts').toBeLessThanOrEqual(m.mineLeft)
       if (m.actionLeftOfMine !== null) expect(m.actionLeftOfMine, 'the pack menu sits left of My icons').toBe(true)

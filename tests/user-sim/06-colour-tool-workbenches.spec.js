@@ -3,6 +3,7 @@
 // adjustments, and narrow screens so the workbenches fail safely under pressure.
 import { test, expect } from './base.js'
 import { go, watch } from './helpers.js'
+import { openPresets, openSemanticPairs, openContrastPairs } from './tool-views.js'
 import { normalizeClipboardText } from '../../src/hooks/useClipboard.js'
 
 test.describe('Gradient Generator workbench resilience', () => {
@@ -136,6 +137,7 @@ test.describe('Gradient Generator workbench resilience', () => {
     await go(page, '/create/gradient')
 
     await expect(page.getByRole('heading', { level: 1, name: 'Gradient' })).toBeVisible()
+    await openPresets(page)
     const start = page.getByRole('region', { name: 'Start from a preset' })
     await expect(start).toBeVisible()
     await expect(start.locator('.grd-preset').first()).toBeVisible()
@@ -144,7 +146,7 @@ test.describe('Gradient Generator workbench resilience', () => {
     // The way into the library is the Explore panel below, not a second link up here.
     await expect(start.getByRole('link', { name: /Gradient Library/ })).toHaveCount(0)
 
-    const numbered = await page.locator('.grd').evaluate((root) =>
+    const numbered = await page.locator('.grd').first().evaluate((root) =>
       [...root.querySelectorAll('*')].filter((el) => el.children.length === 0 && /^0\d\s*·/.test(el.textContent.trim())).length)
     expect(numbered, 'no step numbers on the drawn screen').toBe(0)
   })
@@ -322,6 +324,7 @@ test.describe('Semantic Colour system workflow', () => {
     await go(page, '/create/semantic-color')
 
     await expect(startFrom(page)).toBeVisible()
+    await openSemanticPairs(page)
     await expect(page.getByRole('region', { name: 'Contrast pairs' })).toBeVisible()
     const hasOverflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)
     expect(hasOverflow, 'Semantic Colours should not create page-level horizontal overflow').toBe(false)
@@ -391,7 +394,7 @@ test.describe('The Contrast Checker meets the standard it enforces', () => {
       await go(page, '/create/contrast')
       await expect(page.locator('.cc-ratio-verdict')).toBeVisible()
 
-      const failures = await page.evaluate((sel) => {
+      const measure = (sel) => page.evaluate((sel) => {
         const lum = ([r, g, b]) => {
           const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4) }
           return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b)
@@ -439,7 +442,14 @@ test.describe('The Contrast Checker meets the standard it enforces', () => {
           }
         }
         return out
-      }, REST_TEXT.join(', '))
+      }, sel)
+      // The preview is measured first, then the Colours and pairs view that takes its place from 901px.
+      const failures = await measure(REST_TEXT.join(', '))
+      const seen = new Set()
+      for (const sel of REST_TEXT) if ((await page.locator(sel).count()) > 0) seen.add(sel)
+      await openContrastPairs(page)
+      failures.push(...await measure(REST_TEXT.join(', ')))
+      for (const sel of REST_TEXT) if ((await page.locator(sel).count()) > 0) seen.add(sel)
 
       // The sample must not be able to collapse to nothing: an empty `failures`
       // means either that everything passed or that the walk matched no
@@ -447,7 +457,7 @@ test.describe('The Contrast Checker meets the standard it enforces', () => {
       // UNION cannot prove each member contributed, so every selector is
       // counted on its own.
       const unmatched = []
-      for (const sel of REST_TEXT) if ((await page.locator(sel).count()) === 0) unmatched.push(sel)
+      for (const sel of REST_TEXT) if (!seen.has(sel)) unmatched.push(sel)
       await ctx.close()
       expect(unmatched, `these selectors matched nothing in ${theme}, so they were never measured`).toEqual([])
       expect(failures, `the contrast checker's own UI must meet AA in ${theme}:\n${failures.join('\n')}`).toEqual([])
@@ -657,6 +667,7 @@ test.describe('The Contrast Checker meets the standard it enforces', () => {
     }, PALETTE)
     await go(page, '/create/contrast')
     await expect(page.locator('.cc-ratio-verdict')).toBeVisible()
+    await openContrastPairs(page)
 
     const swatches = await page.locator('.cc-swatch').evaluateAll((els) => els.map((e) => (e.getAttribute('aria-label').match(/#[0-9A-F]{6}/i) || [''])[0].toUpperCase()))
     for (const hex of PALETTE) expect(swatches, `the strip swatches are missing the palette's ${hex}`).toContain(hex)

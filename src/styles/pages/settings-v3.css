@@ -413,3 +413,10 @@ html[data-reduced-motion="true"] .stg.stg .mi-go > .mi-a { transition: none; }
   .stg.stg .stg-lgroup .stg-lv:empty { display: none; }
   .stg.stg .stg-lgroup .stg-lv { flex-basis: 100%; order: 3; text-align: left; white-space: normal; }
 }
+
+/* Wide desktop: the page title takes the 56px scale of the dashboard. The column
+   itself stays the centred 960px one, so its right-aligned controls end well clear
+   of the labelled feedback button (its left edge is 100vw - 136px). */
+@media (min-width: 1440px) {
+  .stg.stg .stg-title { font-size: 56px; letter-spacing: -.045em; }
+}

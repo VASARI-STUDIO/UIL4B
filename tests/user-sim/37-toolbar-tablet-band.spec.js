@@ -116,7 +116,7 @@ const TOOLBARS = [
   ['/discover/gradients', '.lbry-toolbar', 144, 0.6],
   ['/discover/palettes', '.lbry-toolbar', 144, 0.6],
   ['/create/emoji', '.lbry-toolbar', 144, 0.6],
-  ['/create/icons', '.lbry-toolbar', 144, 0.6],
+  ['/create/icons', '.ibub', 144, 0.6],
 ]
 
 async function open(browser, width, path, waitFor) {
