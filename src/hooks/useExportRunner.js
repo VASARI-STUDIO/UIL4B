@@ -173,7 +173,7 @@ export default function useExportRunner() {
     return { status: 'upgrade', to: target.to }
   }
 
-  const runExport = async (format, projectId, theme, signIn) => {
+  const runExport = async (format, projectId, theme, signIn, page) => {
     // The name the dialog shows on the file: the open project's, else the design's own.
     // `fileProject` is that name as typed ('' for an unnamed project), which the file
     // names are made from; `projectName` is what the documents print, with a stand-in.
@@ -259,7 +259,7 @@ export default function useExportRunner() {
         labelPrintWindow(printWin, 'Preparing your document…')
         // A Pro kit is named for the identity name typed in the panel, in the request and on the zip; any other file keeps the project's name.
 
-        const answer = await requestThemeExport({ theme, row: themed.row, format: themed.format, design, projectName: projectName }, { loadAuth: loadAuthSdk })
+        const answer = await requestThemeExport({ theme, row: themed.row, format: themed.format, design, projectName: projectName, page }, { loadAuth: loadAuthSdk })
         if (!mounted.current) { closePrintWin(); return { status: 'unmounted' } }
         if (answer.status !== 'ok') {
           // A 429 that said how long to wait: the button counts it down instead of staying live for a click that will be refused again.
@@ -332,13 +332,13 @@ export default function useExportRunner() {
   // second window and send a second request. The ref is set synchronously, so
   // the second call sees it at once; state would not be updated yet.
   const exporting = useRef(false)
-  const run = async (formatId, { projectId, theme, signIn } = {}) => {
+  const run = async (formatId, { projectId, theme, signIn, page } = {}) => {
     if (exporting.current) return { status: 'busy' }
     exporting.current = true
     // Signed out, the account gate may create a new account; onboarding waits
     // until this export has saved its file.
     const release = user ? null : holdOnboardingForExport()
-    try { return await runExport(formatId, projectId, theme, signIn) } finally {
+    try { return await runExport(formatId, projectId, theme, signIn, page) } finally {
       exporting.current = false
       if (release) release()
     }

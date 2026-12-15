@@ -28,6 +28,8 @@ export default function LoginPage() {
   // belongs in the workspace, or in onboarding while their account still owes it.
   const sent = location.state?.from
   const sentFrom = isLocalPath(sent) && sent.split(/[?#]/)[0].replace(/\/+$/, '') !== '/login' ? sent : null
+  // Sent here from a project's export link: say what the sign-in is for (the form's own "You were about to ..." line).
+  const exportLink = Boolean(sentFrom) && /^\/projects\/[^/?#]+\/export\/?(?:[?#]|$)/.test(sentFrom)
   const from = sentFrom || onboardingDestination(knownProfile(userProfile, profileLoaded))
   // `/login?signup=1` (or `state.signup`) opens the sign-up form. The hero's
   // "Start building free" is a real link, so the intent has to survive a full
@@ -114,7 +116,7 @@ export default function LoginPage() {
           ) : signedIn ? (
             <p className="pf-status" role="status" tabIndex={-1} ref={statusRef}>{t('auth.loggedIn')}</p>
           ) : (
-            <AuthForm deferSdk mode={mode} onModeChange={changeMode} onSuccess={finished} onBusyChange={setFormBusy} headingLevel={1} showLoginSub showReport />
+            <AuthForm deferSdk reason={exportLink ? t('auth.exportReason') : undefined} mode={mode} onModeChange={changeMode} onSuccess={finished} onBusyChange={setFormBusy} headingLevel={1} showLoginSub showReport />
           )}
         </div>
       </div>
