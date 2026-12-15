@@ -136,7 +136,7 @@ for (const size of SIZES) {
       await go(page, '/login')
       const main = page.locator('main.pf')
 
-      await expect(main.getByRole('heading', { level: 1 })).toHaveText('Log in to UI L4B')
+      await expect(main.getByRole('heading', { level: 1 })).toHaveText('Log in or create an account')
       await expect(main).toContainText('Your projects, palettes and kits are where you left them.')
       await expect(main.getByRole('link', { name: 'Back to plans' })).toHaveAttribute('href', '/plans')
       await expect(main.getByRole('link', { name: 'UI L4B home' })).toHaveAttribute('href', '/')
@@ -227,7 +227,7 @@ for (const size of SIZES) {
       expect(calls.find((c) => c.op === 'sendOobCode').body).toContain(EMAIL)
 
       await main.getByRole('button', { name: 'Back to log in' }).click()
-      await expect(main.locator('#ui-login-title')).toHaveText('Log in to UI L4B')
+      await expect(main.locator('#ui-login-title')).toHaveText('Log in or create an account')
       await expect(password, 'back from the sent screen lands on the password, email kept').toBeFocused()
       await expect(main.locator('#ui-login-promise')).toContainText(`For ${EMAIL}.`)
     })
@@ -249,7 +249,7 @@ for (const size of SIZES) {
       await expect(page).toHaveURL(/\/login\?signup=1$/)
       await expect(main).toHaveAttribute('data-mode', 'signup')
       await main.getByRole('button', { name: 'Have an account? Log in' }).click()
-      await expect(main.getByRole('heading', { level: 1 })).toHaveText('Log in to UI L4B')
+      await expect(main.getByRole('heading', { level: 1 })).toHaveText('Log in or create an account')
       await expect(page).toHaveURL(/\/login$/)
       expect(await page.evaluate(() => history.length), 'swapping the form added history entries').toBe(entries)
 
@@ -259,7 +259,7 @@ for (const size of SIZES) {
       await expect(main.locator('#ui-login-email'), 'the reset form takes focus in its email').toBeFocused()
       await expect(main.locator('#ui-login-email')).toHaveValue(EMAIL)
       await main.getByRole('button', { name: 'Back to log in' }).click()
-      await expect(main.locator('#ui-login-title')).toHaveText('Log in to UI L4B')
+      await expect(main.locator('#ui-login-title')).toHaveText('Log in or create an account')
       await expect(main.locator('#ui-login-password')).toBeFocused()
     })
 
@@ -301,7 +301,7 @@ for (const size of SIZES) {
       gate.release()
       await expect(main.getByRole('alert')).toContainText("There's already an account for that email.")
       await main.getByRole('alert').getByRole('button', { name: 'Log in instead' }).click()
-      await expect(main.getByRole('heading', { level: 1 })).toHaveText('Log in to UI L4B')
+      await expect(main.getByRole('heading', { level: 1 })).toHaveText('Log in or create an account')
       await expect(page).toHaveURL(/\/login$/)
     })
 
