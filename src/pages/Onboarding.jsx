@@ -10,7 +10,7 @@ import { isLocalPath } from '../utils/localPath'
 import { routeLabel } from '../data/toolTree'
 import { loadFont } from '../utils/googleFonts'
 import {
-  BRANDS, KERBSIDE, UIL4B_EXAMPLE, RAIL_SIZES, DEFAULT_PROJECT_NAME,
+  BRANDS, FIRST_BRAND, UIL4B_EXAMPLE, RAIL_SIZES, DEFAULT_PROJECT_NAME,
   brandById, pairsFor, defaultPairId, normHex, fgFor, aaFor, shadeStrip,
   columnsFor, specimenColours, coverSize, rendersFor, kitPatch,
 } from '../utils/onboardingKit'
@@ -335,13 +335,13 @@ export default function Onboarding() {
   }
 
   let caption = 'Example: UI L4B’s own kit'
-  if (brand) caption = `${brand.name}, a sample brand`
+  if (brand) caption = `${brand.name}, a sample kit`
   else if (col) caption = 'Your colours so far'
   if (cover) caption = `Your kit: ${projectName}${brand ? `, on ${brand.name}’s colours` : col ? '' : ', on UI L4B’s colours'}`
 
   const exportBrand = brand || UIL4B_EXAMPLE
   const renders = rendersFor(exportBrand)
-  const ownKept = !!brand && brand.id !== KERBSIDE.id && pairId === 'own'
+  const ownKept = !!brand && brand.id !== FIRST_BRAND.id && pairId === 'own'
   const exportTail = ' Yours exports from Projects once it’s saved.'
   const exportCaption = (!brand
     ? 'Sample export from UI L4B’s own kit.'
@@ -559,7 +559,7 @@ export default function Onboarding() {
                       className="ob-sw"
                       role="radio"
                       data-sw={b.id}
-                      aria-label={`Use ${b.name}’s colours, a sample brand`}
+                      aria-label={`Use ${b.name}’s colours, a sample kit`}
                       aria-checked={start === b.id}
                       tabIndex={(start ? start === b.id : i === 0) ? 0 : -1}
                       onClick={() => chooseSample(b.id)}

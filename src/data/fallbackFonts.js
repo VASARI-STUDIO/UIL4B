@@ -53,6 +53,7 @@ export const FALLBACK_FONTS = [
   F('Crimson Text', 'serif', [400, 600, 700]),
   F('Abel', 'sans-serif', [400]),
   F('Archivo', 'sans-serif', [100, 200, 300, 400, 500, 600, 700, 800, 900]),
+  F('Instrument Sans', 'sans-serif', [400, 500, 600, 700]),
   F('Dancing Script', 'handwriting', [400, 500, 600, 700]),
   F('Pacifico', 'handwriting', [400]),
   F('Lobster', 'display', [400]),

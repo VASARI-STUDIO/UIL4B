@@ -23,10 +23,10 @@ import { go, watch } from './helpers.js'
 const mk = (family, category, variants, popularity, italics = true) => ({
   family, category, variants, subsets: ['latin'], popularity, italics,
 })
-// Archivo and IBM Plex Sans lead: they are the pair the page opens on, so the
+// Instrument Sans leads: the page opens on it at 600 over 400, so the
 // fixture catalogue has to hold them or both slots fall back to its first entry.
 const FONTS = [
-  mk('Archivo', 'sans-serif', [400, 500, 600, 700, 800, 900], 0),
+  mk('Instrument Sans', 'sans-serif', [400, 500, 600, 700], 0),
   mk('IBM Plex Sans', 'sans-serif', [100, 200, 300, 400, 500, 600, 700], 1),
   mk('Playfair Display', 'serif', [400, 500, 600, 700, 800, 900], 2),
   mk('Inter', 'sans-serif', [100, 400, 500, 600, 700, 900], 3),
@@ -110,11 +110,11 @@ test.describe('Font Pair · suggestions are rows', () => {
     await expect(row.getByRole('button')).toHaveAttribute('aria-pressed', 'true')
   })
 
-  test('the page opens on Archivo 800 over IBM Plex Sans 400', async ({ page }) => {
+  test('the page opens on Instrument Sans 600 over Instrument Sans 400', async ({ page }) => {
     await open(page)
-    await expect(heading(page)).toHaveText('Archivo')
-    await expect(body(page)).toHaveText('IBM Plex Sans')
-    await expect(page.getByRole('button', { name: 'Heading weight: 800' })).toBeVisible()
+    await expect(heading(page)).toHaveText('Instrument Sans')
+    await expect(body(page)).toHaveText('Instrument Sans')
+    await expect(page.getByRole('button', { name: 'Heading weight: 600' })).toBeVisible()
     await expect(page.getByRole('button', { name: 'Body weight: 400' })).toBeVisible()
   })
 })
@@ -143,8 +143,8 @@ test.describe('Font Pair · phone', () => {
     expect(read.overflow).toBeLessThanOrEqual(1)
     const dock = page.locator('.fpr-dock')
     await expect(dock.getByRole('button', { name: 'Copy CSS' })).toBeVisible()
-    await expect(dock.getByRole('button', { name: /^Heading family, Archivo, weight 800/ })).toBeVisible()
-    await expect(dock.getByRole('button', { name: /^Body family, IBM Plex Sans, weight 400/ })).toBeVisible()
+    await expect(dock.getByRole('button', { name: /^Heading family, Instrument Sans, weight 600/ })).toBeVisible()
+    await expect(dock.getByRole('button', { name: /^Body family, Instrument Sans, weight 400/ })).toBeVisible()
     await expect(dock.getByRole('button', { name: 'Save to a project' })).toBeVisible()
   })
 
@@ -196,11 +196,11 @@ test.describe('Font Pair · phone', () => {
     await expect(sheet).toBeVisible()
     await expect(sheet.getByRole('button', { name: /^Shuffle/ })).toBeVisible()
     await expect(sheet.getByRole('button', { name: 'Browse heading family' })).toBeVisible()
-    await expect(sheet.getByRole('button', { name: 'Heading weight: 800' })).toBeVisible()
+    await expect(sheet.getByRole('button', { name: 'Heading weight: 600' })).toBeVisible()
     await sheet.getByRole('button', { name: 'Lock heading family' }).click()
     for (let i = 0; i < 6; i += 1) {
       await sheet.getByRole('button', { name: /^Shuffle/ }).click()
-      await expect(page.locator('.fpr-dock .fpr-pill-n').first()).toHaveText('Archivo')
+      await expect(page.locator('.fpr-dock .fpr-pill-n').first()).toHaveText('Instrument Sans')
     }
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1)
   })
@@ -222,8 +222,8 @@ test.describe('Font Pair · lock, shuffle, swap, undo', () => {
     await expect(shuffle, 'with the heading locked Shuffle names the side it moves').toHaveAccessibleName('Shuffle the body')
     for (let i = 0; i < 8; i += 1) {
       await shuffle.click()
-      await expect(heading(page)).toHaveText('Archivo')
-      expect((await body(page).innerText()).trim()).not.toBe('Archivo')
+      await expect(heading(page)).toHaveText('Instrument Sans')
+      expect((await body(page).innerText()).trim()).not.toBe('Instrument Sans')
     }
   })
 
@@ -350,9 +350,8 @@ test.describe('Font Pair · the export loads what the page uses', () => {
     await open(page)
     await page.locator('.fpr-delivery > summary').click()
     const css = await page.locator('#fpr-export').innerText()
-    expect(css).toContain('family=Archivo:wght@800')
-    expect(css).toContain('family=IBM%20Plex%20Sans:ital,wght@0,400;0,600;0,700;1,400')
-    await expect(page.locator('.fpr-delivery .fpr-hint')).toContainText('IBM Plex Sans 400, 600, 700 and 400 italic')
+    expect(css).toContain('family=Instrument%20Sans:ital,wght@0,400;0,600;0,700;1,400')
+    await expect(page.locator('.fpr-delivery .fpr-hint')).toContainText('Instrument Sans 400, 600, 700 and 400 italic')
     // The product screen's status pill is set in the 600 the import carries.
     await page.getByRole('button', { name: 'Product' }).click()
     const pillWeight = await page.locator('.fpr-pp-status').evaluate((el) => getComputedStyle(el).fontWeight)

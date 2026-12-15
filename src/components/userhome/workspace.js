@@ -160,7 +160,7 @@ export const UPGRADE_LINE = `Pro lifts the ${numberWord(FREE_SAVE_LIMITS.project
 export const PRO_PERKS = Object.freeze([
   { icon: 'lightning', label: `${AI_LIMITS.pro.daily} generations a day`, note: `${AI_LIMITS.pro.monthly} a month` },
   { icon: 'sliders-horizontal', label: 'HCT editing and per-colour contrast', note: 'Tune lightness and chroma per stop' },
-  { icon: 'seal-check', label: 'No mark on exports', note: 'Plus the design system book' },
+  { icon: 'seal-check', label: 'No mark on exports', note: 'Plus all four export kits' },
   { icon: 'clock-counter-clockwise', label: 'Unlimited projects', note: 'Plus unlimited custom icons' },
 ])
 

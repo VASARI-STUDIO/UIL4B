@@ -1,8 +1,11 @@
-// Type Scale: when a face fails to load, the notice names every face that failed.
+// Type Scale: when a face fails to load, the notice names the face that failed.
 //
-// The heading face has always been checked. The body face is now checked the same
-// way, so a pair where only the body failed is not shown silently in the fallback,
-// and a pair where both failed is named in one notice rather than by its first font.
+// The heading face and the body face are both checked, so a body face that fails
+// is not shown silently in the fallback. The sample kit sets both in one family,
+// so one failure is named once, not as "X and X". (Two different families failing
+// one at a time is not driven here: the sample kit no longer opens on a pair, and
+// no spec stages a different pair on this tool yet. The product still names
+// "A and B" when they differ: failedLine in TypeScale.jsx.)
 //
 // The stylesheet request for a family is aborted to fail it; the other family's
 // stylesheet is answered with an empty sheet and the FontFaceSet reports it loaded,
@@ -11,8 +14,7 @@ import { test, expect } from './base.js'
 import { go, watch } from './helpers.js'
 
 const ROUTE = '/create/type-scale'
-const HEADING = 'Archivo'
-const BODY = 'IBM Plex Sans'
+const FAMILY = 'Instrument Sans'
 
 /** Fail the stylesheets of `failing`; every other family loads. */
 async function fontsWhere(page, failing) {
@@ -40,37 +42,21 @@ async function fontsWhere(page, failing) {
 const notice = (page) => page.locator('.tsc-row-err')
 
 test.describe('Type Scale font failure notice', () => {
-  test('a body face that fails on its own is named on the first body row', async ({ page }) => {
-    watch(page, 'designer whose body font is blocked')
-    await fontsWhere(page, [BODY])
+  test('a family that fails is named once, although heading and body both use it', async ({ page }) => {
+    watch(page, 'designer whose sample kit font is blocked')
+    await fontsWhere(page, [FAMILY])
     await go(page, ROUTE)
     await expect(notice(page)).toHaveCount(1)
-    await expect(notice(page)).toContainText(`${BODY} didn’t load.`)
-    await expect(notice(page)).not.toContainText(HEADING)
-    // It sits on a body row: the heading rows still render the scale.
-    const row = page.locator('.tsc-row--static[role="alert"]')
-    const firstBody = await page.locator('[data-step]').evaluateAll((rows) => {
-      const i = rows.findIndex((r) => r.classList.contains('tsc-row--static'))
-      return i > 0 && rows.slice(0, i).every((r) => r.querySelector('.tsc-row-text--heading'))
-    })
-    expect(firstBody, 'the notice takes the first body row, after the heading rows').toBe(true)
-    await expect(row.getByRole('button', { name: 'Retry' })).toBeVisible()
+    await expect(notice(page)).toContainText(`${FAMILY} didn’t load.`)
+    await expect(notice(page)).not.toContainText(' and ')
+    await expect(page.locator('.tsc-row--static[role="alert"]').getByRole('button', { name: 'Retry' })).toBeVisible()
   })
 
-  test('when both faces fail, one notice names both', async ({ page }) => {
-    watch(page, 'designer whose fonts are both blocked')
-    await fontsWhere(page, [HEADING, BODY])
+  test('when the family loads, there is no notice', async ({ page }) => {
+    watch(page, 'designer whose fonts all load')
+    await fontsWhere(page, [])
     await go(page, ROUTE)
-    await expect(notice(page)).toHaveCount(1)
-    await expect(notice(page)).toContainText(`${HEADING} and ${BODY} didn’t load.`)
-  })
-
-  test('when only the heading face fails, the notice names only the heading face', async ({ page }) => {
-    watch(page, 'designer whose heading font is blocked')
-    await fontsWhere(page, [HEADING])
-    await go(page, ROUTE)
-    await expect(notice(page)).toHaveCount(1)
-    await expect(notice(page)).toContainText(`${HEADING} didn’t load.`)
-    await expect(notice(page)).not.toContainText(BODY)
+    await expect(page.locator('.tsc-row-text').first()).toBeVisible()
+    await expect(notice(page)).toHaveCount(0)
   })
 })
