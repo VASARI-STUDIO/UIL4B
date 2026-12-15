@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useI18n } from '../contexts/I18nContext'
+import { useTheme } from '../contexts/ThemeContext'
+import useMediaQuery from '../hooks/useMediaQuery'
 import useModalDialog from '../hooks/useModalDialog'
 import AuthForm from './auth/AuthForm'
-import ProWall from './auth/ProWall'
 import { Art } from './auth/AuthWall'
 import { AUTH_WALL } from '../data/authWall'
 import '../styles/v3-pro-auth.css'
@@ -50,7 +51,37 @@ function Picture({ gate }) {
       </div>
     )
   }
-  return <ProWall label={false} />
+  return <KitPanel />
+}
+
+// The plain log-in and sign-up dialog's picture: one page of UI L4B's own kit,
+// rendered to WebP (scripts/auth-panel/generate.mjs). The wide crop serves from
+// 1024, the narrow one below. The caption is live text so it translates. A phone
+// gets no panel at all, so nothing is fetched there.
+function KitPanel() {
+  const { t } = useI18n()
+  const theme = useTheme()?.theme === 'dark' ? 'dark' : 'light'
+  const tablet = useMediaQuery('(min-width: 768px)')
+  const [failed, setFailed] = useState(false)
+  if (!tablet) return null
+  return (
+    <div className="pp-kit-panel">
+      {!failed && (
+        <picture>
+          <source media="(min-width:1024px)" srcSet={`/auth-panel/kit-wide-${theme}.webp`} width="480" height="704" />
+          <img
+            src={`/auth-panel/kit-narrow-${theme}.webp`}
+            alt="A page from UI L4B's own brand kit: the logo symbol in L4B Blue, the line Build the kit once. Use it everywhere., and the four kit colours."
+            width="320"
+            height="704"
+            decoding="async"
+            onError={() => setFailed(true)}
+          />
+        </picture>
+      )}
+      <p className="pp-kit-cap">{t('auth.panelCaption')}</p>
+    </div>
+  )
 }
 
 // Single-click log-in. Opened over the current page (never navigates to
@@ -58,7 +89,7 @@ function Picture({ gate }) {
 // the shell: overlay, Close, the pane and "Not now". The form itself (copy,
 // fields, errors, the AuthContext calls) lives in ./auth/AuthForm.
 //
-// On 768 and wider a picture sits beside the form: the wall for a plain log-in,
+// On 768 and wider a picture sits to the right of the form: the kit page for a plain log-in,
 // two kit renders for an export, five swatches for a save, a pair of kits for a
 // switch. `gate` names it; without it the reason decides. A phone gets the form
 // alone.
@@ -124,8 +155,6 @@ export default function LoginPopup({ reason, reasons, unlocks, free = true, init
         tabIndex={-1}
         onMouseDown={(e) => e.stopPropagation()}
       >
-        <div className="pp-left" aria-hidden="true"><Picture gate={gate} /></div>
-
         <div className="pp-offer">
           {/* First in DOM order, so Shift+Tab off it wraps to the last control. */}
           <button type="button" className="ui-modal-x ui-login-x" onClick={onDismiss} aria-label="Close" disabled={loading}>
@@ -153,6 +182,9 @@ export default function LoginPopup({ reason, reasons, unlocks, free = true, init
             <button type="button" className="auth-notnow" onClick={onDismiss} disabled={loading}>{t('auth.notNow')}</button>
           )}
         </div>
+
+        {/* After the form in the DOM, so source order matches what is seen. */}
+        <div className="pp-left" aria-hidden="true"><Picture gate={gate} /></div>
       </div>
     </div>
   )

@@ -72,8 +72,8 @@ test('trailing slashes and query strings do not invent a missing page', () => {
 
 test('a missing page is noindex, and a real one is not', () => {
   assert.equal(robotsFor('/this-does-not-exist'), 'noindex,follow')
-  assert.equal(robotsFor('/create/type-scale'), 'index,follow')
-  assert.equal(robotsFor('/'), 'index,follow')
+  assert.equal(robotsFor('/create/type-scale'), 'index,follow,max-image-preview:large')
+  assert.equal(robotsFor('/'), 'index,follow,max-image-preview:large')
 })
 
 test('private and in-flow routes are never indexed', () => {
@@ -127,7 +127,7 @@ test('the 404 shell does not wear the homepage title', { skip: !built && 'run `n
 test('a real route still gets its own canonical and stays indexable', { skip: !built && 'run `npm run build` first' }, () => {
   const html = read('dist/create/type-scale/index.html')
   assert.match(html, /<link rel="canonical" href="https:\/\/uil4b\.com\/create\/type-scale"/)
-  assert.match(html, /<meta\s+name="robots"\s+content="index,follow"/)
+  assert.match(html, /<meta\s+name="robots"\s+content="index,follow,max-image-preview:large"/)
 })
 
 // ── The routing that serves them ────────────────────────────────────────────
@@ -256,7 +256,7 @@ test('/home is real, indexable content — the alias is about canonical, not noi
   // noindex here would waste the inbound links the logo generates. The
   // canonical is the right instrument: it consolidates them onto /.
   assert.equal(isUnknownRoute('/home'), false)
-  assert.equal(robotsFor('/home'), 'index,follow')
+  assert.equal(robotsFor('/home'), 'index,follow,max-image-preview:large')
 })
 
 test('the alias does not leak into other routes', () => {
@@ -285,7 +285,7 @@ test('the sitemap never advertises a page that tells crawlers not to index it', 
   // meant sitemap.xml saying "index this" about a page whose own head says the
   // opposite — a contradiction no single-file review would surface.
   for (const route of await sitemapRoutes()) {
-    assert.equal(robotsFor(route), 'index,follow',
+    assert.equal(robotsFor(route), 'index,follow,max-image-preview:large',
       `${route} is advertised in sitemap.xml but resolves to ${robotsFor(route)}`)
   }
 })

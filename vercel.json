@@ -612,7 +612,7 @@
       ]
     },
     {
-      "source": "/(locked-images|locked-previews|export-themes|export-kits|export-templates|home-showcase|home-exports|home-plans|home-bookmarks|home-try|hero-loop|gallery-bg|auth-wall|plans|samples|spectrum|mobile-screens)/(.*)\\.(webp|avif|png|jpe?g|gif)",
+      "source": "/(locked-images|locked-previews|export-themes|export-kits|export-templates|home-showcase|home-exports|home-plans|home-bookmarks|home-try|hero-loop|gallery-bg|auth-wall|auth-panel|plans|samples|spectrum|mobile-screens)/(.*)\\.(webp|avif|png|jpe?g|gif)",
       "headers": [
         {
           "key": "Cache-Control",
@@ -726,7 +726,7 @@
       ]
     },
     {
-      "source": "/(locked-images|locked-previews|export-themes|export-kits|export-templates|home-showcase|home-exports|home-plans|home-bookmarks|home-try|hero-loop|gallery-bg|auth-wall|plans|samples|spectrum|mobile-screens|brand/uil4b)/(.*)\\.(webp|avif|png|jpe?g|gif|svg)",
+      "source": "/(locked-images|locked-previews|export-themes|export-kits|export-templates|home-showcase|home-exports|home-plans|home-bookmarks|home-try|hero-loop|gallery-bg|auth-wall|auth-panel|plans|samples|spectrum|mobile-screens|brand/uil4b)/(.*)\\.(webp|avif|png|jpe?g|gif|svg)",
       "headers": [
         {
           "key": "Cross-Origin-Resource-Policy",
