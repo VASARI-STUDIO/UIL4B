@@ -20,7 +20,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { test, expect } from './base.js'
-import { go, signIn, watch } from './helpers.js'
+import { go, pickIconPack, signIn, watch } from './helpers.js'
 import { FIXTURE_DIR, ICONIFY_HOSTS, ICONIFY_STUB_HEADER, isLiveIconify } from './iconify-stub.js'
 
 test.skip(isLiveIconify(), 'the artwork is served from the fixture so the kind of drawing is known')
@@ -47,6 +47,7 @@ async function openIcon(page, cell, pick, term = cell.split('|')[1]) {
   await serveByName(page, pick)
   await signIn(page, { plan: 'pro' })
   await go(page, '/create/icons')
+  await pickIconPack(page, cell.split('|')[0])
   await page.getByLabel('Search icons').first().fill(term)
   const target = page.locator(`.ic[data-ic="${cell}"]`)
   await expect(target).toBeVisible({ timeout: 20_000 })

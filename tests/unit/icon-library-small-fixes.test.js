@@ -4,6 +4,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import { ICON_GATE_COPY } from '../../src/data/iconPackTiers.js'
+import { FREE_COPIES_PER_DAY } from '../../src/utils/iconCopyAllowance.js'
 
 const css = fs.readFileSync('src/styles/global.css', 'utf8')
 
@@ -17,7 +18,7 @@ test('.ic never uses transition: all', () => {
 
 test('no em dash in the gate copy or the save picker line', () => {
   const gate = [
-    ICON_GATE_COPY.end.anon.heading(60017), ICON_GATE_COPY.end.anon.body(65, 5, 12),
+    ICON_GATE_COPY.end.anon.heading(60017), ICON_GATE_COPY.end.anon.body(65, 5, 12, FREE_COPIES_PER_DAY),
     ICON_GATE_COPY.end.anon.action, ICON_GATE_COPY.end.anon.secondary,
   ].join(' ')
   assert.doesNotMatch(gate, /\u2014/)

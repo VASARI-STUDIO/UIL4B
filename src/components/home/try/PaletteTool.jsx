@@ -4,9 +4,9 @@ import MenuSelect from '../../tool/MenuSelect'
 import { ratio } from '../../spectrum/spectrumKit'
 import { Radios, ToolLink } from './tryParts'
 import { useNear } from './useNear'
-import { ADJ, KB_NAMES, ROLES, SAMPLE, TEMP, VISIONS, build, mix, snap, statusLine } from './paletteLogic'
+import { ADJ, COLOUR_NAMES, PALETTE_SAMPLE, ROLES, TEMP, VISIONS, build, mix, snap, statusLine } from './paletteLogic'
 
-// PALETTE BUILDER. Kerbside's five colours in the five roles the full tool uses,
+// PALETTE BUILDER. The UI L4B kit's five colours in the five roles the full tool uses,
 // with lock, Randomise, Adjust all and Vision. "Open in Palette Builder" carries
 // the colours on screen as ?c=, which the full tool reads for any visitor, so a
 // free visitor lands on the same colours. The colour engine (the app's own adjust,
@@ -48,7 +48,7 @@ export default function PaletteTool() {
   const timer = useRef(0)
   const kb = useRef(false)
   const [engine, setEngine] = useState(null)
-  const [base, setBase] = useState(SAMPLE)
+  const [base, setBase] = useState(PALETTE_SAMPLE)
   const [locked, setLocked] = useState([false, false, false, false, false])
   const [adj, setAdj] = useState(ZERO)
   const [vis, setVis] = useState('normal')
@@ -68,7 +68,7 @@ export default function PaletteTool() {
 
   const adjusted = engine && (adj.h || adj.s || adj.b || adj.temp) ? engine.applyAdjust(base, adj).map((x) => x.toUpperCase()) : base
   const sim = engine && vis !== 'normal' ? adjusted.map((x) => engine.simCvd(x, vis).toUpperCase()) : adjusted
-  const names = adjusted.map((hex, i) => KB_NAMES[hex.toUpperCase()] || (engine ? engine.colorName(hex) : ROLES[i]))
+  const names = adjusted.map((hex, i) => COLOUR_NAMES[hex.toUpperCase()] || (engine ? engine.colorName(hex) : ROLES[i]))
 
   const randomise = useCallback(() => {
     setBase((b) => mix(b, locked, build(Math.floor(Math.random() * 360))))

@@ -253,7 +253,7 @@ test.describe('home Try the tools range sliders', () => {
       await expect(slider).toBeFocused()
       const look = await slider.evaluate((el) => {
         const cs = getComputedStyle(el)
-        // The ring is the home page's ink token, which flips with the theme.
+        // The ring is the home page's ink token, which flips with the theme (near-white on dark, near-black on light).
         const probe = document.createElement('span')
         probe.style.color = 'var(--hm-ink)'
         el.parentElement.appendChild(probe)

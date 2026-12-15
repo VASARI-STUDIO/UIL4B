@@ -1199,16 +1199,29 @@ html[data-reduced-motion="true"] .lib-surface :is(.ig,.ig-free-row) .ic[data-edi
   transition:opacity 120ms var(--ease-out),color 120ms var(--ease-out),background-color 120ms var(--ease-out);
 }
 .lib-surface :is(.ig,.ig-free-row) .ic .ic-copy::after{content:"";position:absolute;inset:-4px}
+.lib-surface :is(.ig,.ig-free-row) .ic span.ic-alts{
+  position:absolute;top:4px;right:4px;bottom:auto;display:block;margin:0;padding:2px 4px;
+  border:1px solid var(--v3-hair);border-radius:var(--radius-s);
+  background:var(--v3-rowc);color:var(--v3-ink);font-size:11px;line-height:12px;font-variant-numeric:tabular-nums;
+}
+/* Leave the corner to the edit pencil while the tile's labels are showing. */
+.lib-surface :is(.ig,.ig-free-row) .ic:is(:focus-visible,:active,.is-picked) span.ic-alts{opacity:0}
+@media (hover:hover){
+  .lib-surface :is(.ig,.ig-free-row) .ic:hover span.ic-alts{opacity:0}
+}
 .lib-surface :is(.ig,.ig-free-row) .ic .ic-copy:focus-visible{outline:2px solid var(--v3-ink);outline-offset:1px}
 .lib-surface :is(.ig,.ig-free-row) .ic .ic-copy.is-copied{color:var(--v3-ink);background:var(--v3-rowc)}
 /* The C key hint beside the button, only while the tile has keyboard focus: the button is out of
-   the tab order, so a title would never show. Decorative (aria-hidden); the shortcut is on the tile. */
+   the tab order, so a title would never show. Decorative (aria-hidden); the shortcut is on the tile.
+   It sits on the copy button's own 24px spot, which the copy glyph gives up while the tile is
+   focused, so the chip never covers the art. */
 .lib-surface :is(.ig,.ig-free-row) .ic .ic-copy-key{
-  display:none;position:absolute;left:calc(100% + 4px);top:50%;transform:translateY(-50%);
+  display:none;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
   padding:2px 6px;border:1px solid var(--v3-hair);border-radius:4px;background:var(--v3-rowc);color:var(--v3-ink);
   font-family:var(--mono);font-size:10px;font-weight:400;line-height:1.2;pointer-events:none;
 }
 .lib-surface :is(.ig,.ig-free-row) .ic:focus-visible .ic-copy-key{display:block}
+.lib-surface :is(.ig,.ig-free-row) .ic:focus-visible .ic-copy:not(.is-copied) svg{opacity:0}
 @media (hover:hover){
   .lib-surface :is(.ig,.ig-free-row) .ic .ic-copy{opacity:0}
   .lib-surface :is(.ig,.ig-free-row) .ic:is(:hover,:focus-visible,.is-picked) .ic-copy,
@@ -1229,8 +1242,20 @@ html[data-reduced-motion="true"] .lib-surface :is(.ig,.ig-free-row) .ic .ic-copy
   border-bottom:1px solid var(--v3-hair);
   font-family:var(--font);font-size:var(--fs-caption);line-height:16px;letter-spacing:0;text-transform:none;
 }
+.lib-surface :is(.ig,.ig-free-row) .ig-pack-title{display:flex;align-items:flex-end;gap:8px;min-width:0;margin:0;font:inherit;letter-spacing:inherit;text-transform:none}
 .lib-surface :is(.ig,.ig-free-row) .ig-pack-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;color:var(--v3-ink)}
 .lib-surface :is(.ig,.ig-free-row) .ig-pack-count{flex-shrink:0;font-weight:500;color:var(--v3-sec);font-variant-numeric:tabular-nums}
+.lib-surface .ig .ig-pack-all{
+  flex-shrink:0;align-self:center;margin-left:auto;min-height:32px;padding:4px 8px;
+  border:0;border-radius:var(--btn-radius);background:transparent;color:var(--v3-ink);
+  font:inherit;font-weight:500;cursor:pointer;text-decoration:underline;text-underline-offset:3px;
+}
+.lib-surface .ig .ig-pack-all:hover{background:var(--v3-rowh)}
+.lib-surface .ig .ig-pack-all:focus-visible{outline:2px solid var(--v3-ink);outline-offset:2px}
+@media(pointer:coarse){
+  .lib-surface .ig .ig-pack-head--link{height:56px}
+  .lib-surface .ig .ig-pack-all{min-height:44px}
+}
 /* Reduced motion: no fade and no press scale. The house pair: the in-app choice, then
    the OS preference unless the visitor turned motion back on. */
 html[data-reduced-motion="true"] .lib-surface :is(.ig,.ig-free-row) .ic{transition:none}
@@ -1642,3 +1667,29 @@ html[data-reduced-motion="true"] .ic-menu{animation:none}html[data-reduced-motio
   .lib-surface :is(.ig,.ig-free-row) .ic .ic-copy.is-copied{opacity:1;pointer-events:auto}
   .lib-surface :is(.ig,.ig-free-row) .ic .ic-copy::after{inset:-10px}
 }
+/* ── Popular searches ("Try" row) and empty-result suggestions ───────────────
+   One row of pill buttons, each a real search. It wraps (it is not a toolbar), and the
+   chips are 44px tall where the pointer is coarse. */
+.lib-surface .ig-try{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 16px;padding:0 4px}
+.lib-surface .ig-try-label{font-family:var(--font);font-size:var(--fs-caption);font-weight:600;color:var(--v3-sec);margin-right:4px}
+.lib-surface .ig-try-chip{
+  display:inline-flex;align-items:center;min-height:32px;padding:0 12px;border:1px solid var(--v3-hair);border-radius:999px;
+  background:transparent;font:inherit;font-size:13px;font-weight:500;color:var(--v3-ink);cursor:pointer;
+  transition:background-color 120ms var(--ease-out),border-color 120ms var(--ease-out);
+}
+@media (hover:hover){.lib-surface .ig-try-chip:hover{background:var(--v3-rowh)}}
+.lib-surface .ig-try-chip:active{background:var(--v3-rowc)}
+.lib-surface .ig-try-chip:focus-visible{outline:2px solid var(--v3-ink);outline-offset:2px}
+@media (pointer:coarse){.lib-surface .ig-try-chip{min-height:44px}}
+.lib-surface .ig-try--empty{justify-content:center;margin:0;padding:0}
+html[data-reduced-motion="true"] .lib-surface .ig-try-chip{transition:none}
+
+/* ── A lighter cap band ──────────────────────────────────────────────────────
+   The closing block under the signed-out, search and free grids said the same thing at
+   display size. Here it is a heading and a line: smaller type, less air, the same pill. */
+html .iel-page:has(.ig-band)[class] .geg[data-gate] .geg-h{font-size:clamp(22px,2.2vw,28px);line-height:1.15;letter-spacing:-.02em}
+html .iel-page:has(.ig-band)[class] .geg[data-gate] .geg-p{margin-top:8px;font-size:14px;line-height:1.5}
+html .iel-page:has(.ig-band)[class] .geg[data-gate] .geg-band{margin-top:32px}
+html .iel-page:has(.ig-band)[class] .geg[data-gate] .geg-fade+.geg-band{margin-top:-16px}
+html .iel-page:has(.ig-band)[class] .geg[data-gate]{margin-bottom:40px}
+.lib-surface .ig-hint{margin:0 0 16px;padding:0 4px;max-width:70ch;font-size:var(--fs-caption);line-height:1.5;color:var(--v3-sec)}

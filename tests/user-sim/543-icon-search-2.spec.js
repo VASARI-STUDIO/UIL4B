@@ -1,0 +1,71 @@
+// ICON SEARCH 2.0: ONE TILE PER GLYPH, THE TRY ROW, AND SUGGESTIONS WHEN NOTHING MATCHES.
+//
+// /create/icons, signed out. The Iconify service is the committed fixture
+// (tests/user-sim/fixtures/iconify/search.json), which carries snowflake in four of the five
+// sample packs (lucide, tabler, iconoir, ph) and lucide's pencil and pencil-line.
+//
+//   * "cold"       expands to snowflake; the same glyph from four packs is ONE tile with a +3 badge
+//   * "pencil"     lucide's pencil and pencil-line are different drawings in one pack, so both show
+//   * the Try row  each chip fills the field and runs that search
+//   * a no-result  search offers a Try row of real searches under the message
+//
+// MUTATIONS (each should fail the named test):
+//   * collapseGlyphs in src/utils/iconWeightCollapse.js returns ids unchanged -> "cold shows one snowflake tile"
+//   * styleKey in the same file drops the `-line` suffix inside one pack      -> "pencil and pencil-line both show"
+//   * the onClick of .ig-try-chip does nothing                                -> "a Try chip runs its search"
+//   * delete the data-testid="ig-empty-suggest" block                         -> "a search with no match offers suggestions"
+import { test, expect } from './base.js'
+import { go, watch } from './helpers.js'
+
+const field = (page) => page.getByLabel('Search icons').first()
+const cells = (page) => page.locator('.ig .ic')
+
+async function open(page) {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await go(page, '/create/icons')
+  await expect(cells(page).first()).toBeVisible({ timeout: 20_000 })
+  await expect(page.locator('.ig-skel')).toHaveCount(0, { timeout: 20_000 })
+}
+
+test.describe('icon search 2.0', () => {
+  test('cold shows one snowflake tile carrying a +N badge, not a wall of snowflakes', async ({ page }) => {
+    watch(page, 'a designer who searches for cold')
+    await open(page)
+    await field(page).fill('cold')
+    await expect(cells(page).first()).toHaveAttribute('aria-label', /Customise snowflake/, { timeout: 20_000 })
+    const snow = page.locator('.ig .ic[aria-label*="Customise snowflake"]')
+    await expect(snow).toHaveCount(1)
+    await expect(snow.locator('.ic-alts')).toHaveText('+3')
+  })
+
+  test('lucide pencil and pencil-line both show', async ({ page }) => {
+    watch(page, 'a designer who searches for pencil')
+    await open(page)
+    await field(page).fill('pencil')
+    await expect(page.locator('.ig .ic[aria-label*="Customise pencil-line"]').first()).toBeVisible({ timeout: 20_000 })
+    await expect(page.locator('.ig .ic[aria-label*="Customise pencil"]:not([aria-label*="pencil-"])').first()).toBeVisible()
+  })
+
+  test('a Try chip runs its search', async ({ page }) => {
+    watch(page, 'a designer who does not know what to type')
+    await open(page)
+    const row = page.getByTestId('ig-try')
+    await expect(row).toBeVisible()
+    await row.getByRole('button', { name: 'home', exact: true }).click()
+    await expect(field(page)).toHaveValue('home')
+    await expect(cells(page).first()).toHaveAttribute('aria-label', /Customise home\b/, { timeout: 20_000 })
+    await expect(row).toHaveCount(0)
+  })
+
+  test('a search with no match offers suggestions that run', async ({ page }) => {
+    watch(page, 'a designer who types nonsense')
+    await open(page)
+    await field(page).fill('qzxvw')
+    const suggest = page.getByTestId('ig-empty-suggest')
+    await expect(suggest).toBeVisible({ timeout: 20_000 })
+    expect(await cells(page).count()).toBe(0)
+    await suggest.getByRole('button', { name: 'home', exact: true }).click()
+    await expect(field(page)).toHaveValue('home')
+    await expect(cells(page).first()).toHaveAttribute('aria-label', /Customise home\b/, { timeout: 20_000 })
+  })
+})

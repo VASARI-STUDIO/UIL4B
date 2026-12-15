@@ -28,7 +28,7 @@
 .kb-th:focus-visible { outline: 2px solid var(--hm-ink); outline-offset: 4px; }
 .kb-cap { max-width: 52ch; margin: 0; font-size: 12.5px; line-height: 1.5; color: rgba(var(--hm-ink-rgb), .72); }
 
-/* Rows 2 and 3 bring Kerbside's book or UI kit forward in place of the viewer. Nothing overlaps. */
+/* Rows 2 and 3 bring the kit's book or UI kit forward in place of the viewer. Nothing overlaps. */
 .kb-art .hx-obj[data-front] { left: 40px; top: 96px; right: auto; z-index: 2; opacity: 0; visibility: hidden; transform: none; filter: none; transition: opacity 240ms ease, visibility 0s linear 240ms; }
 .kb-art .hx-obj[data-front="true"] { opacity: 1; visibility: visible; transition: opacity 240ms ease, visibility 0s linear 0s; }
 .kb-art[data-show="guide"] .hx-cap { display: none; }

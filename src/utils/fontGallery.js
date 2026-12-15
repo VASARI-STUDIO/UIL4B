@@ -1,5 +1,15 @@
-const NON_TEXT_FAMILY_PATTERN = /(?:^|\s)(?:barcode|code|coding|console|emoji|icon|icons|math|mono|monospace|music|signwriting|symbol|symbols|terminal)(?:\s|$)/i
-const NON_TEXT_SUBSETS = new Set(['math', 'music', 'signwriting', 'symbols'])
+const NON_TEXT_FAMILY_PATTERN = /(?:^|\s)(?:barcode|code|coding|console|emoji|icon|icons|math|mono|monospace|music|musical|signwriting|symbol|symbols|terminal)(?:\s|$)/i
+// Music and SignWriting subsets only ever belong to notation families. Google
+// also ships `math` and `symbols` with ordinary text families (Open Sans, Roboto,
+// Lora), so those two count only when the family has no `latin` subset: a true
+// symbol or maths set has no letters to draw a specimen with.
+const NON_TEXT_SUBSETS = new Set(['music', 'signwriting'])
+const NON_TEXT_UNLESS_LATIN = new Set(['math', 'symbols'])
+const hasNonTextSubsets = (font) => {
+  const subsets = (font.subsets || []).map(subset => String(subset).toLowerCase())
+  if (subsets.some(subset => NON_TEXT_SUBSETS.has(subset))) return true
+  return !subsets.includes('latin') && subsets.some(subset => NON_TEXT_UNLESS_LATIN.has(subset))
+}
 
 // Category names as they read in running text. One map so every surface that
 // names a category spells it the same.
@@ -26,6 +36,13 @@ const chipOf = (id) => ({ id, label: categoryChipLabel(id) })
 export const FONT_CATEGORIES = ['all', 'sans-serif', 'serif', 'display', 'handwriting'].map(chipOf)
 export const GALLERY_CATEGORIES = [...FONT_CATEGORIES, chipOf('monospace')]
 
+// Every weight a family ships, for the copied Google Fonts import. Slicing the
+// list (the old first four) left bold out, so the browser faked it.
+export const importWeights = (font) => {
+  const weights = (Array.isArray(font?.variants) ? font.variants : []).filter(Number.isFinite)
+  return weights.length ? weights : [400]
+}
+
 // "6 weights", "1 weight".
 export const weightCount = (count) => `${count} weight${count === 1 ? '' : 's'}`
 
@@ -36,7 +53,7 @@ export function isGalleryTypeface(font) {
   if (!font || typeof font.family !== 'string') return false
   if (String(font.category).toLowerCase() === 'monospace') return false
   if (NON_TEXT_FAMILY_PATTERN.test(font.family)) return false
-  return !(font.subsets || []).some(subset => NON_TEXT_SUBSETS.has(String(subset).toLowerCase()))
+  return !hasNonTextSubsets(font)
 }
 
 export function filterGalleryTypefaces(fonts) {
@@ -57,7 +74,7 @@ const UNRENDERABLE_FAMILY_PATTERN = /(?:^|\s)(?:barcode|emoji|icon|icons|math|mu
 export function isPickableTypeface(font) {
   if (!font || typeof font.family !== 'string') return false
   if (UNRENDERABLE_FAMILY_PATTERN.test(font.family)) return false
-  return !(font.subsets || []).some(subset => NON_TEXT_SUBSETS.has(String(subset).toLowerCase()))
+  return !hasNonTextSubsets(font)
 }
 
 export function filterPickableTypefaces(fonts) {

@@ -33,7 +33,7 @@ export function KitRow() {
       <ul className="hsc-row hsc-row--kits" role="list" aria-labelledby={labelId} data-hsc-rail="">
         {KITS.map((kit, i) => {
           const n = shotPage(kit)
-          const alt = `${kit.kitName} kit, sample brand ${kit.name}`
+          const alt = `${kit.kitName} kit, made with UI L4B's own brand`
           return (
             <li key={kit.id} style={{ '--ar': 16 / 9, '--reveal-delay': `${i * 32}ms` }}>
               <figure className="hsc-fig">
@@ -45,7 +45,7 @@ export function KitRow() {
                 </button>
                 <figcaption className="hsc-cap">
                   <span className="hsc-cap1"><span className="hsc-name">{kit.kitName}</span></span>
-                  <span className="hsc-cap2">{`Sample brand: ${kit.name}, ${lowerFirst(kit.business)}`}</span>
+                  <span className="hsc-cap2">{`Made with UI L4B's own brand`}</span>
                 </figcaption>
               </figure>
             </li>
@@ -67,7 +67,7 @@ export function KitSheet({ kit = FEATURED_KIT }) {
     <div className="hsc-group kb-sheet">
       <div className="kb-sheet-top">
         <p className="kb-sheet-h" id={headId}>Every page of one kit.</p>
-        <p className="kb-sheet-sub">{`${kit.kitName} kit, shown with the sample brand ${kit.name}. All ${total} pages.`}</p>
+        <p className="kb-sheet-sub">{`${kit.kitName} kit, made with UI L4B's own brand. All ${total} pages.`}</p>
       </div>
       <ul className={all ? 'kb-grid' : 'kb-grid is-capped'} role="list" aria-labelledby={headId} style={{ '--kb-cols': sheetColumns(total) }}>
         {pages.map((n) => {

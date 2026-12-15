@@ -2,6 +2,7 @@ import { Suspense, useEffect } from 'react'
 import { lazyRoute as lazy } from '../../utils/lazyRoute'
 import { LOOP_SIZES } from './heroLoopSize'
 import { loadFont } from '../../utils/googleFonts'
+import { TYPE } from './uil4bKit'
 
 // THE HERO LOOP'S MODULE, loaded on its own so it never sits on the hero's
 // critical path. HomeHero reserves this frame's box before the module arrives
@@ -19,9 +20,9 @@ const PANELS = {
 }
 
 // The faces the loop draws besides Geist, with the weights it sets them in.
-const PHONE_FACES = [['Archivo', [800]], ['Bricolage Grotesque', [700]], ['IBM Plex Sans', [400]]]
+const PHONE_FACES = [[TYPE.family, [400, 500, 600]], ['Bricolage Grotesque', [700]], ['IBM Plex Sans', [400]]]
 const FACES = [
-  ['Archivo', [800]],
+  [TYPE.family, [400, 500, 600]],
   ['Bricolage Grotesque', [700]],
   ['Manrope', [700]],
   ['Outfit', [600]],

@@ -45,7 +45,7 @@ test('the category options are All, Coloured, Animated and Editable, with no Emo
   }
 })
 
-test('Try again after a failed search sends exactly one /search request', async ({ page }) => {
+test('Try again after a failed search repeats the search once, with no burst', async ({ page }) => {
   test.skip(isLiveIconify(), LIVE)
   watch(page, REFUSED)
   const headers = { [ICONIFY_STUB_HEADER]: REFUSED_VALUE, 'access-control-allow-origin': '*' }
@@ -76,9 +76,12 @@ test('Try again after a failed search sends exactly one /search request', async 
   await expect(notice).toHaveCount(0, { timeout: 20_000 })
   // The request leaves a tick after the notice clears (the cache is read first), so wait for it,
   // then wait out a second look to show it is one and not a burst.
-  await expect.poll(() => searches - afterFailure, { message: 'Try again sent a /search request' }).toBe(1)
+  // One query fans out to at most three searches (its words and synonyms), so Try again repeats the first attempt's
+  // fan-out exactly once, not a burst.
+  expect(afterFailure, 'a search is at most three requests').toBeLessThanOrEqual(3)
+  await expect.poll(() => searches - afterFailure, { message: 'Try again sent the same /search requests as the first attempt' }).toBe(afterFailure)
   await page.waitForTimeout(1500)
-  expect(searches - afterFailure, 'Try again sent exactly one /search request').toBe(1)
+  expect(searches - afterFailure, 'Try again sent the first attempt\'s /search requests once').toBe(afterFailure)
 })
 
 test('a saved custom icon with <animate> and <foreignObject> opens in the customiser without them', async ({ page }) => {

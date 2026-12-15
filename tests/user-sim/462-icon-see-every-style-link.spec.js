@@ -14,7 +14,7 @@
 //   build the href from `packLabel` instead of `fullName`         -> items 1 and 2 fail
 //   render the Link outside the `styleTiles.length > 1` block     -> item 3 fails
 import { test, expect } from './base.js'
-import { go, signIn, watch } from './helpers.js'
+import { go, pickIconPack, signIn, watch } from './helpers.js'
 
 const LINK = '.ied-sty-all'
 
@@ -22,6 +22,7 @@ async function openIcon(page, cell) {
   await page.setViewportSize({ width: 1440, height: 900 })
   await signIn(page, { plan: 'pro' })
   await go(page, '/create/icons')
+  await pickIconPack(page, cell.split('|')[0])
   await page.getByLabel('Search icons').first().fill('arrow-right')
   const target = page.locator(`.ic[data-ic="${cell}"]`)
   await expect(target).toBeVisible({ timeout: 20000 })

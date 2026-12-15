@@ -1,7 +1,7 @@
 // THE HOME EXPORTS TILES: the project wordmark stays on one line, so the tile does not change height when
 // the web faces arrive.
 //
-// The wordmark is set in four Google faces (homeExportsKit.js FACES_URL). Before they load, the fallback face
+// The wordmark is set in Instrument Sans and Geist Mono; homeExportsKit.js FACES_URL also asks Google for them. A fallback face
 // is wider than the real one; without `white-space: nowrap` a long name wrapped to two lines, and the
 // `.hx-scrim` under it grew, then shrank when the face landed (128 -> 98px at 768).
 //
@@ -11,7 +11,7 @@ import { test, expect } from './base.js'
 import { go, watch } from './helpers.js'
 
 const FACE_FILE = '/fonts/big-shoulders-display-latin.woff2'
-const FAMILIES = ['Archivo', 'IBM Plex Sans', 'Barlow Condensed', 'Bricolage Grotesque']
+const FAMILIES = ['Instrument Sans', 'Geist Mono']
 
 async function holdFaces(page, origin) {
   let release
@@ -25,8 +25,9 @@ async function holdFaces(page, origin) {
   return release
 }
 
-// document.fonts.check() is true for a family nothing has registered, so ask for a loaded FontFace instead.
-const loadedBarlow = () => [...document.fonts].some((f) => f.family.includes('Barlow Condensed') && f.status === 'loaded')
+// Instrument Sans and Geist Mono are also self-hosted, so the page already has a loaded face. What is held here is the Google
+// stylesheet that re-declares them: the scrim must not change height when it lands and swaps the face file under the words.
+const googleSheetApplied = () => [...document.styleSheets].some((s) => (s.href || '').includes('fonts.googleapis.com'))
 const scrimHeights = (page) => page.locator('.hx-scrim').evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().height * 10) / 10))
 
 for (const width of [768, 390]) {
@@ -40,12 +41,12 @@ for (const width of [768, 390]) {
       await page.locator('#exports').scrollIntoViewIfNeeded()
       await expect(page.locator('.hx-word').first()).toBeAttached()
       // Precondition: the faces really are absent, so this is the fallback measurement.
-      expect(await page.evaluate(loadedBarlow), 'no Barlow Condensed face is registered yet').toBe(false)
+      expect(await page.evaluate(googleSheetApplied), 'the Google stylesheet is still held back').toBe(false)
       const before = await scrimHeights(page)
       expect(before.length, 'one scrim per project tile').toBeGreaterThanOrEqual(3)
 
       release()
-      await expect.poll(() => page.evaluate(loadedBarlow), 'the faces arrive').toBe(true)
+      await expect.poll(() => page.evaluate(googleSheetApplied), 'the Google stylesheet lands').toBe(true)
       await page.evaluate(() => document.fonts.ready)
       const after = await scrimHeights(page)
       expect(after, 'every tile scrim is the same height before and after the faces load').toEqual(before)
@@ -63,7 +64,7 @@ test.describe('home exports wordmarks at 390px', () => {
     const words = page.locator('.hx-word')
     await expect(words.first()).toBeAttached()
     const texts = await words.allTextContents()
-    expect(texts, 'the long names are among the tiles').toEqual(expect.arrayContaining(['TWO SHORES', 'Shallow End']))
+    expect(texts, 'every tile wordmark is the UI L4B name').toEqual(['UI L4B', 'UI L4B', 'UI L4B'])
     const fit = await words.evaluateAll((els) => els.map((el) => {
       const scrim = el.closest('.hx-scrim')
       const w = el.getBoundingClientRect()

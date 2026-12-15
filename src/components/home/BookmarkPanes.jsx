@@ -1,13 +1,14 @@
 import { Glyph } from './BookmarkGlyphs.jsx'
 import {
-  ALT_TEXT, ASPHALT, CONTRAST_PAIR, CONTRAST_TEXT, EMOJI, EMOJI_CODE, PALETTE, PASSES_AA,
+  ALT_TEXT, CONTRAST_PAIR, CONTRAST_TEXT, EMOJI, EMOJI_CODE, EMOJI_NAME, KIT_INK, PALETTE, PASSES_AA,
   TOOLS, TYPE_RATIO, TYPE_SCALE,
 } from './bookmarksData.js'
 import { ICON_SET, SEMANTIC, TINT } from './bookmarksSample.jsx'
+import { BRAND, ICON_SEARCH, PHOTO, SAMPLE_PAGE, TYPE } from './uil4bKit.js'
 
 // THE WINDOW'S MAIN PANE: four layers (Colour, Type, Icons, Images) stacked in
 // one grid cell, each holding the cards of that folder's tools. They show the
-// Kerbside sample. The cards are decoration over the sidebar, which is the real
+// UI L4B kit sample. The cards are decoration over the sidebar, which is the real
 // set of links, so they are hidden from assistive tech and out of the tab order.
 
 const ink = (a) => `rgba(239,238,234,${a})`
@@ -62,8 +63,8 @@ const Row = ({ label, children }) => (
 
 export default function BookmarkPanes({ open, cardCls }) {
   const card = { cls: cardCls }
-  const [signal] = PALETTE
-  const gradient = `${ASPHALT}, ${signal.hex} 55%, ${PALETTE[2].hex}`
+  const [blue] = PALETTE
+  const gradient = `${KIT_INK}, ${blue.hex} 55%, ${PALETTE[2].hex}`
   return (
     <div className="bm-panes" aria-hidden="true">
       <Layer on={open === 0} title="Colour" cols="168px 168px" rows="180px 166px 166px">
@@ -96,7 +97,7 @@ export default function BookmarkPanes({ open, cardCls }) {
           <div className="bm-chroma bm-gr" style={{ height: 66, borderRadius: 8, '--g': gradient }} />
           <div className="bm-chroma" style={{ position: 'relative', marginTop: 10, height: 12 }}>
             <div className="bm-gr bm-gt" style={{ position: 'absolute', left: 0, right: 0, top: 3, height: 6, borderRadius: 3, '--g': gradient }} />
-            {[[0, ASPHALT], [73, signal.hex], [132, PALETTE[2].hex]].map(([x, c]) => (
+            {[[0, KIT_INK], [73, blue.hex], [132, PALETTE[2].hex]].map(([x, c]) => (
               <span key={x} style={{ position: 'absolute', left: x, top: 0, width: 12, height: 12, boxSizing: 'border-box', borderRadius: 6, border: '2px solid #EFEEEA', background: c }} />
             ))}
           </div>
@@ -106,8 +107,8 @@ export default function BookmarkPanes({ open, cardCls }) {
         </Card>
         <Card {...card} j={4} width={168} height={166}>
           <div className="bm-chroma" style={{ height: 40, boxSizing: 'border-box', padding: '0 8px', borderRadius: 6, background: CONTRAST_PAIR.bg, display: 'flex', alignItems: 'center', justifyContent: 'space-between', color: CONTRAST_PAIR.fg }}>
-            <span style={{ fontFamily: "'Archivo', sans-serif", fontWeight: 800, fontSize: 16, lineHeight: 1 }}>Aa</span>
-            <span style={{ fontSize: 12, fontWeight: 500, whiteSpace: 'nowrap' }}>Asphalt on Signal</span>
+            <span style={{ fontFamily: TYPE.stack, fontWeight: TYPE.headingWeight, fontSize: 16, lineHeight: 1 }}>Aa</span>
+            <span style={{ fontSize: 12, fontWeight: 500, whiteSpace: 'nowrap' }}>{CONTRAST_PAIR.label}</span>
           </div>
           <div className="bm-chroma" style={{ marginTop: 10, height: 36, display: 'flex', alignItems: 'baseline', color: PASS, fontWeight: 600, lineHeight: 1 }}>
             <span style={{ fontSize: 36, fontVariantNumeric: 'tabular-nums' }}>{CONTRAST_TEXT}</span><span style={{ fontSize: 16 }}>:1</span>
@@ -122,9 +123,9 @@ export default function BookmarkPanes({ open, cardCls }) {
 
       <Layer on={open === 1} title="Type" rows="260px 260px">
         <Card {...card} j={5} width={344} height={260} wide>
-          {[['Archivo', "'Archivo', sans-serif", 800, 'Sans serif · 9 weights', true], ['IBM Plex Sans', "'IBM Plex Sans', sans-serif", 400, 'Sans serif · 7 weights', false]].map(([name, family, weight, meta, first]) => (
+          {[[TYPE.family, TYPE.stack, TYPE.headingWeight, 'Sans serif · 8 styles', true], [TYPE.mono, TYPE.monoStack, 400, 'Monospace · 9 weights', false]].map(([name, family, weight, meta, first]) => (
             <div key={name} className="ink" style={{ height: first ? 103 : 104, boxSizing: 'border-box', borderTop: first ? undefined : `1px solid ${ink(0.08)}`, display: 'grid', gridTemplateColumns: '1fr 24px', alignContent: 'center', columnGap: 12 }}>
-              <div style={{ gridColumn: 1, whiteSpace: 'nowrap', fontSize: 28, lineHeight: '32px', color: '#EFEEEA', fontFamily: family, fontWeight: weight, fontStretch: first ? '125%' : undefined, letterSpacing: first ? '-0.02em' : undefined }}>{name}</div>
+              <div style={{ gridColumn: 1, whiteSpace: 'nowrap', fontSize: 28, lineHeight: '32px', color: '#EFEEEA', fontFamily: family, fontWeight: weight, letterSpacing: first ? '-0.02em' : undefined }}>{name}</div>
               <div style={{ gridColumn: 1, marginTop: 6, ...caption }}>{meta}</div>
               <span style={{ gridColumn: 2, gridRow: '1 / 3', alignSelf: 'center', width: 24, height: 24, boxSizing: 'border-box', borderRadius: 12, border: `1px solid ${ink(0.16)}`, display: 'grid', placeItems: 'center', color: ink(0.72) }}>
                 <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg>
@@ -133,12 +134,12 @@ export default function BookmarkPanes({ open, cardCls }) {
           ))}
         </Card>
         <Card {...card} j={6} width={168} height={260} ink>
-          <div style={{ fontFamily: "'Archivo', sans-serif", fontWeight: 800, fontStretch: '125%', fontSize: 21, lineHeight: 1, letterSpacing: '-0.01em', color: '#EFEEEA', whiteSpace: 'nowrap' }}>KERBSIDE</div>
-          <div style={{ marginTop: 10, fontFamily: "'IBM Plex Sans', sans-serif", fontWeight: 400, fontSize: 16, lineHeight: 1.45, color: ink(0.86) }}>Booked by ten. There by twelve.</div>
-          <div style={{ marginTop: 12, fontFamily: "'IBM Plex Sans', sans-serif", fontWeight: 400, fontSize: 13, lineHeight: 1.5, color: ink(0.72) }}>Across town before lunch.</div>
+          <div style={{ fontFamily: TYPE.stack, fontWeight: TYPE.headingWeight, fontSize: 28, lineHeight: 1, letterSpacing: '-0.03em', color: '#EFEEEA', whiteSpace: 'nowrap' }}>{BRAND}</div>
+          <div style={{ marginTop: 10, fontFamily: TYPE.stack, fontWeight: 400, fontSize: 16, lineHeight: 1.45, color: ink(0.86) }}>{SAMPLE_PAGE.tagline}</div>
+          <div style={{ marginTop: 12, fontFamily: TYPE.stack, fontWeight: 400, fontSize: 13, lineHeight: 1.5, color: ink(0.72) }}>{SAMPLE_PAGE.lead}</div>
           <div style={{ marginTop: 'auto', fontSize: 12, lineHeight: '16px' }}>
-            <Row label="Heading">Archivo</Row>
-            <Row label="Body">IBM Plex Sans</Row>
+            <Row label="Heading">{TYPE.family}</Row>
+            <Row label="Mono">{TYPE.mono}</Row>
           </div>
         </Card>
         <Card {...card} j={7} width={168} height={260} ink>
@@ -146,7 +147,7 @@ export default function BookmarkPanes({ open, cardCls }) {
             {TYPE_SCALE.map((size) => (
               <div key={size} style={{ display: 'flex', alignItems: 'baseline' }}>
                 <span className={mono} style={{ flex: 'none', width: 24, color: ink(0.62) }}>{size}</span>
-                <span style={{ fontFamily: "'IBM Plex Sans', sans-serif", fontWeight: 600, fontSize: size, lineHeight: 1.1, color: '#EFEEEA' }}>Aa</span>
+                <span style={{ fontFamily: TYPE.stack, fontWeight: 600, fontSize: size, lineHeight: 1.1, color: '#EFEEEA' }}>Aa</span>
               </div>
             ))}
           </div>
@@ -170,7 +171,7 @@ export default function BookmarkPanes({ open, cardCls }) {
             ))}
           </div>
           <div style={{ marginTop: 12, display: 'flex', alignItems: 'baseline' }}>
-            <span style={{ fontSize: 13, fontWeight: 500, color: ink(0.86) }}>bike</span>
+            <span style={{ fontSize: 13, fontWeight: 500, color: ink(0.86) }}>{ICON_SEARCH}</span>
             <span style={{ marginLeft: 8, ...caption }}>SVG &middot;</span>
             <span className={mono} style={{ marginLeft: 4, color: ink(0.62) }}>24px</span>
           </div>
@@ -182,7 +183,7 @@ export default function BookmarkPanes({ open, cardCls }) {
             ))}
           </div>
           <div className="ink" style={{ marginTop: 12, display: 'flex', alignItems: 'baseline', gap: 8 }}>
-            <span style={{ fontSize: 13, fontWeight: 500, color: ink(0.86) }}>delivery truck</span>
+            <span style={{ fontSize: 13, fontWeight: 500, color: ink(0.86) }}>{EMOJI_NAME}</span>
             <span className={mono} style={{ color: ink(0.62) }}>{EMOJI_CODE}</span>
           </div>
         </Card>
@@ -193,11 +194,11 @@ export default function BookmarkPanes({ open, cardCls }) {
           <div style={{ display: 'flex', gap: 16 }}>
             <Picture name="riders" w1={322} w={120} h={196} style={{ width: 120, height: 196, borderRadius: 8, objectPosition: '80% 50%' }} />
             <div className="ink" style={{ minWidth: 0, display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
-              <span className={mono} style={{ color: ink(0.62) }}>riders.jpg</span>
+              <span className={mono} style={{ color: ink(0.62) }}>{PHOTO.file}</span>
               <span style={{ marginTop: 12, display: 'flex', alignItems: 'center', gap: 8, fontSize: 16, lineHeight: '24px', fontWeight: 600, color: '#EFEEEA' }}>
                 <Glyph name="convert" size={18} /> JPG &rarr; WEBP
               </span>
-              <span className={mono} style={{ marginTop: 12, color: '#EFEEEA' }}>riders.webp</span>
+              <span className={mono} style={{ marginTop: 12, color: '#EFEEEA' }}>{PHOTO.file.replace('.jpg', '.webp')}</span>
             </div>
           </div>
         </Card>

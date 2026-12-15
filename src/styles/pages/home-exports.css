@@ -263,7 +263,7 @@
   gap: 16px;
   padding: 0 32px 0 28px;
 }
-.hx-aa { font-family: "Archivo", sans-serif; font-weight: 800; font-stretch: 125%; font-size: 20px; }
+.hx-aa { font-family: "Instrument Sans", sans-serif; font-weight: 700; font-size: 20px; }
 .hx-step { opacity: .72; }
 .hx-hexcell { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .hx-hex { font-size: 13.5px; }
@@ -301,7 +301,7 @@
   border-bottom: 1px solid var(--hx-line-soft);
 }
 .hx-tline {
-  font-family: "IBM Plex Sans", sans-serif;
+  font-family: "Instrument Sans", sans-serif;
   font-weight: 400;
   font-stretch: 100%;
   font-size: calc(var(--px) * 1px);
@@ -312,12 +312,11 @@
 }
 /* The big steps show a lead word and cap their size by the room the column has. */
 .hx-tline--lead {
-  font-family: "Archivo", sans-serif;
-  font-weight: 800;
-  font-stretch: 125%;
+  font-family: "Instrument Sans", sans-serif;
+  font-weight: 700;
   font-size: min(calc(var(--px) * 1px), calc(var(--hx-room) / var(--chars)));
 }
-.hx-tline--accent { color: #FF5A1F; }
+.hx-tline--accent { color: var(--accent); }
 
 /* Compressed images */
 .hx-files {
@@ -458,7 +457,7 @@
   display: block;
   overflow: hidden;
   border-radius: 12px;
-  background: #141518;
+  background: var(--hm-frame);
   outline: 1px solid rgba(var(--hm-ink-rgb), .08);
   transition: outline-color 200ms ease;
 }
@@ -515,8 +514,8 @@
 }
 .hx-tile[data-selected="true"] .hx-open { display: inline-flex; }
 .hx-tmeta { display: block; padding: 12px 14px 14px; }
-.hx-tname { display: block; font-size: 14px; }
-.hx-twhen { display: block; margin-top: 3px; font-size: 12px; color: var(--hx-quiet); }
+.hx-tname { display: block; font-size: 14px; color: var(--hm-ink); }
+.hx-twhen { display: block; margin-top: 3px; font-size: 12px; color: var(--hm-ink-3); }
 
 /* ── 1024 to 1279: the art column is 460 to 700px wide ──────────────────────── */
 /* The ramp rows tighten and "on black" drops (the colour is the label). Below 1176
