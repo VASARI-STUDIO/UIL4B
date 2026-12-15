@@ -739,8 +739,16 @@
 .grd .grd-preset-grid,
 .grd .grd-mine-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 168px), 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
+}
+@media (min-width: 720px) {
+  .grd .grd-preset-grid,
+  .grd .grd-mine-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@media (min-width: 1200px) {
+  .grd .grd-preset-grid,
+  .grd .grd-mine-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 }
 .grd .grd-preset {
   display: grid;
