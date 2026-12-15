@@ -1,0 +1,160 @@
+// The trial-start and withdrawal-confirmed emails: their words, that they are
+// off unless switched on, who they skip, and that each goes out once. Resend,
+// Stripe and the database are in-memory fakes; nothing reaches a provider.
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {
+  buildTrialStartEmail, buildWithdrawalConfirmedEmail, legalEmailsEnabled,
+  sendTrialStartEmail, sendWithdrawalConfirmedEmail, TERMS_URL,
+} from '../../api/_lib/legalEmails.js'
+import { CANCEL_URL } from '../../api/_lib/trialReminder.js'
+import { memoryDb } from './helpers/memory-firestore.js'
+
+const TRIAL_END = 1796169600 // Wednesday 2 December 2026, 11:00 in Sydney
+const TRIAL_START = TRIAL_END - 7 * 86400
+
+const quiet = (t) => {
+  t.mock.method(console, 'warn', () => {})
+  t.mock.method(console, 'error', () => {})
+}
+
+const subscription = (over = {}) => ({
+  id: 'sub_1',
+  status: 'trialing',
+  customer: 'cus_1',
+  trial_start: TRIAL_START,
+  trial_end: TRIAL_END,
+  items: { data: [{ price: { unit_amount: 4800, currency: 'aud', recurring: { interval: 'year' } } }] },
+  ...over,
+})
+
+function setup({ on = '1', ok = true, key = 're_test', customer = { id: 'cus_1', email: 'sam@example.com' }, charge } = {}) {
+  const db = memoryDb({ 'users/uid_1': { stripeCustomerId: 'cus_1' } })
+  const calls = []
+  const fetch = async (url, init) => {
+    calls.push({ url, body: JSON.parse(init.body) })
+    return { ok, status: ok ? 200 : 500 }
+  }
+  const stripe = {
+    customers: { retrieve: async () => customer },
+    charges: { retrieve: async () => charge || { amount_refunded: 4800, currency: 'aud' } },
+  }
+  const env = { ...(key ? { RESEND_API_KEY: key } : {}), ...(on ? { LEGAL_EMAILS_ENABLED: on } : {}) }
+  return { db, calls, deps: { db, stripe, fetch, env, authEmail: async () => '' } }
+}
+
+test('the flag is off unless it is exactly 1', () => {
+  assert.equal(legalEmailsEnabled({}), false)
+  assert.equal(legalEmailsEnabled({ LEGAL_EMAILS_ENABLED: 'true' }), false)
+  assert.equal(legalEmailsEnabled({ LEGAL_EMAILS_ENABLED: '0' }), false)
+  assert.equal(legalEmailsEnabled({ LEGAL_EMAILS_ENABLED: '1' }), true)
+  assert.equal(legalEmailsEnabled({ LEGAL_EMAILS_ENABLED: '"1"' }), true)
+})
+
+test('trial start copy: price, first charge date, cancel link, 14-day right from the first charge', () => {
+  const { subject, text, html } = buildTrialStartEmail({ trialEnd: TRIAL_END, trialDays: 7, amount: 4800, currency: 'aud', interval: 'year' })
+  assert.equal(subject, 'Your UI L4B free trial has started')
+  assert.match(text, /Your 7-day free trial of UI L4B Pro has started/)
+  assert.match(text, /first charge is A\$48\.00 on Wednesday 2 December 2026/)
+  assert.match(text, /renews at A\$48\.00 a year until you cancel/)
+  assert.ok(text.includes(CANCEL_URL))
+  assert.match(text, /within 14 days of your first charge/)
+  assert.match(text, /until Wednesday 16 December 2026/)
+  assert.ok(text.includes(TERMS_URL))
+  assert.ok(html.includes(`href="${CANCEL_URL}"`))
+  assert.ok(html.includes(`href="${TERMS_URL}"`))
+})
+
+test('trial start copy: no amount or trial length leaves them out, never guesses', () => {
+  const { text } = buildTrialStartEmail({ trialEnd: TRIAL_END, amount: undefined, currency: 'aud', interval: 'year' })
+  assert.match(text, /Your free trial of UI L4B Pro has started/)
+  assert.match(text, /first charge is on Wednesday 2 December 2026/)
+  assert.doesNotMatch(text, /A\$/)
+})
+
+test('withdrawal copy: amount, cancelled, no dashes', () => {
+  const { subject, text, html } = buildWithdrawalConfirmedEmail({ refunded: 4800, currency: 'aud' })
+  assert.equal(subject, 'Your UI L4B withdrawal is confirmed')
+  assert.match(text, /refunded A\$48\.00 to the payment method you used/)
+  assert.match(text, /subscription is cancelled/)
+  assert.match(buildWithdrawalConfirmedEmail({}).text, /refunded your payment/)
+  for (const s of [subject, text, html, buildTrialStartEmail({ trialEnd: TRIAL_END, amount: 4800, currency: 'aud', interval: 'year' }).text]) {
+    assert.doesNotMatch(s, /[–—]/)
+  }
+})
+
+test('trial start: off by default, nothing is read or sent', async () => {
+  const { calls, deps } = setup({ on: '' })
+  deps.stripe.customers.retrieve = async () => { throw new Error('must not be read') }
+  assert.equal(await sendTrialStartEmail(subscription(), 'uid_1', deps), 'skipped_disabled')
+  assert.equal(calls.length, 0)
+})
+
+test('trial start: sends once through Resend, to the customer, with reply-to', async (t) => {
+  quiet(t)
+  const { calls, deps } = setup()
+  assert.equal(await sendTrialStartEmail(subscription(), 'uid_1', deps), 'sent')
+  assert.equal(calls.length, 1)
+  assert.equal(calls[0].url, 'https://api.resend.com/emails')
+  assert.deepEqual(calls[0].body.to, ['sam@example.com'])
+  assert.equal(calls[0].body.reply_to, 'support@uil4b.com')
+  assert.match(calls[0].body.text, /7-day free trial/)
+  assert.equal(await sendTrialStartEmail(subscription(), 'uid_1', deps), 'already_sent')
+  assert.equal(calls.length, 1)
+})
+
+test('trial start: skips a subscription that is not trialing, or has no key or address', async (t) => {
+  quiet(t)
+  let s = setup()
+  assert.equal(await sendTrialStartEmail(subscription({ status: 'active', trial_end: null }), 'uid_1', s.deps), 'skipped_no_trial')
+  s = setup({ key: '' })
+  assert.equal(await sendTrialStartEmail(subscription(), 'uid_1', s.deps), 'skipped_no_key')
+  s = setup({ customer: { id: 'cus_1', email: '' } })
+  assert.equal(await sendTrialStartEmail(subscription(), 'uid_1', s.deps), 'skipped_no_email')
+  assert.equal(s.calls.length, 0)
+})
+
+test('trial start: a refusal releases the claim; a busy provider asks for a retry', async (t) => {
+  quiet(t)
+  const { calls, deps } = setup({ ok: false })
+  assert.equal(await sendTrialStartEmail(subscription(), 'uid_1', deps), 'retry')
+  deps.fetch = async (url, init) => { calls.push({ body: JSON.parse(init.body) }); return { ok: true, status: 200 } }
+  assert.equal(await sendTrialStartEmail(subscription(), 'uid_1', deps), 'sent')
+})
+
+test('trial start: a throwing network never rejects', async (t) => {
+  quiet(t)
+  const { deps } = setup()
+  deps.fetch = async () => { throw new Error('offline') }
+  assert.equal(await sendTrialStartEmail(subscription(), 'uid_1', deps), 'retry')
+})
+
+test('withdrawal: off by default; on, it sends once with the refunded amount', async (t) => {
+  quiet(t)
+  let s = setup({ on: '' })
+  assert.equal(await sendWithdrawalConfirmedEmail(subscription({ status: 'canceled' }), 'uid_1', 'ch_1', s.deps), 'skipped_disabled')
+  assert.equal(s.calls.length, 0)
+  s = setup()
+  assert.equal(await sendWithdrawalConfirmedEmail(subscription({ status: 'canceled' }), 'uid_1', 'ch_1', s.deps), 'sent')
+  assert.match(s.calls[0].body.text, /refunded A\$48\.00/)
+  assert.equal(await sendWithdrawalConfirmedEmail(subscription({ status: 'canceled' }), 'uid_1', 'ch_1', s.deps), 'already_sent')
+  assert.equal(s.calls.length, 1)
+})
+
+test('withdrawal: a charge that cannot be read still sends, without a figure', async (t) => {
+  quiet(t)
+  const s = setup()
+  s.deps.stripe.charges.retrieve = async () => { throw new Error('no charge') }
+  assert.equal(await sendWithdrawalConfirmedEmail(subscription(), 'uid_1', 'ch_1', s.deps), 'sent')
+  assert.doesNotMatch(s.calls[0].body.text, /A\$/)
+})
+
+test('the webhook wires both emails behind the flag and the withdrawal stamp', async () => {
+  const { readFile } = await import('node:fs/promises')
+  const code = await readFile(new URL('../../api/stripe-webhook.js', import.meta.url), 'utf8')
+  assert.match(code, /event\.type === 'customer\.subscription\.created' && legalEmailsEnabled\(\)/)
+  assert.match(code, /sendTrialStartEmail\(subscription, uid,/)
+  // The confirmation sits inside the branch that has already proved the refund is the withdrawal's.
+  const branch = code.slice(code.indexOf('isWithdrawalRefundOf(stripe, { id: chargeId }, sub)'))
+  assert.ok(branch.indexOf('sendWithdrawalConfirmedEmail') > 0 && branch.indexOf('sendWithdrawalConfirmedEmail') < branch.indexOf('return false'))
+})

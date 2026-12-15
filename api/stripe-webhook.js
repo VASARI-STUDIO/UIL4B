@@ -21,6 +21,7 @@ import {
 } from './_lib/billing.js'
 
 import { sendTrialReminder } from './_lib/trialReminder.js'
+import { legalEmailsEnabled, sendTrialStartEmail, sendWithdrawalConfirmedEmail } from './_lib/legalEmails.js'
 
 export const config = { api: { bodyParser: false } }
 
@@ -407,6 +408,9 @@ async function revokeSubscriptionAccess(stripe, { paymentIntentId, customerId = 
     console.warn('stripe-webhook: full refund of a withdrawn subscription — already cancelled, no revocation stamped', {
       uid, paymentIntentId, subscriptionId: sub.id,
     })
+    // Tell the customer it is done. Off unless LEGAL_EMAILS_ENABLED is set, once per
+    // subscription, and never throws, so a mail problem cannot fail this delivery.
+    await sendWithdrawalConfirmedEmail(sub, uid, chargeId, { db: adminDb, stripe })
     return false
   }
 
@@ -952,6 +956,15 @@ async function dispatchStripeEvent(stripe, event, { db = null } = {}) {
     case 'customer.subscription.created':
     case 'customer.subscription.updated': {
       await upsertSubscription(stripe, event.data.object, event.created)
+      if (event.type === 'customer.subscription.created' && legalEmailsEnabled()) {
+        const subscription = event.data.object
+        const uid = subscription.metadata?.firebaseUid || await uidForCustomer(subscription.customer, db)
+        // Once per subscription, off unless LEGAL_EMAILS_ENABLED is set. A temporary
+        // mail failure is thrown so the event is released and delivered again.
+        if (uid && await sendTrialStartEmail(subscription, uid, { db: db || adminDb, stripe }) === 'retry') {
+          throw new Error('trial start email: mail provider unavailable, retry')
+        }
+      }
       break
     }
     case 'customer.subscription.deleted': {
