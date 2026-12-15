@@ -1,0 +1,110 @@
+/* PreviewStage: the shared preview frame (src/components/tool-previews/PreviewStage.jsx).
+   Chrome uses the app's own tokens; scenes paint only their own --p-* roles. No grey well, no
+   device frames, no shadows around scenes: the scene sits on the canvas inside a hairline.
+   Scene and tab swaps are instant (used often); only the roles layer fades in, over 150ms. */
+
+.ps{display:flex;flex-direction:column;flex:1;min-height:0;min-width:0;color:var(--v3-ink);font-family:var(--font);isolation:isolate}
+.ps *{box-sizing:border-box}
+.ps button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;touch-action:manipulation}
+.ps :focus-visible{outline:2px solid var(--focus-ink,var(--v3-ink));outline-offset:2px}
+.ps-sp{flex:1}
+.ps-title{margin:0;font-size:20px;font-weight:600;line-height:1.2}
+
+.ps--rail{display:grid;grid-template-columns:minmax(0,1fr) 336px}
+.ps--rail .ps-canvas{grid-column:1;grid-row:1}
+.ps--rail .ps-rail{grid-column:2;grid-row:1}
+.ps-canvas{display:flex;flex-direction:column;gap:var(--s-3);min-width:0;min-height:0;flex:1;padding:var(--s-4) 0 0 var(--s-4)}
+.ps--tabs .ps-canvas{padding:var(--s-3) var(--s-4) 0}
+
+/* The bar: scene tabs (tabs layout), the scene's own theme, the check toggle. */
+.ps-bar{display:flex;align-items:center;gap:var(--s-3);flex:none;padding-right:var(--s-4);flex-wrap:nowrap}
+.ps-seg{display:inline-flex;gap:2px;padding:3px;border-radius:999px;background:var(--v3-wash)}
+.ps-seg button{min-width:64px;height:44px;padding:0 var(--s-4);border-radius:999px;font-size:14px;color:var(--v3-sec);
+  transition:background-color var(--dur-1) var(--ease-standard),color var(--dur-1) var(--ease-standard)}
+.ps-seg button[aria-pressed="true"]{background:var(--v3-ink);color:var(--v3-on-ink);font-weight:600}
+.ps-tabs{display:inline-flex;gap:2px;padding:3px;border-radius:999px;background:var(--v3-wash)}
+.ps-tabs .ps-tab{height:44px;padding:0 var(--s-4);border-radius:999px;font-size:14px;color:var(--v3-sec);white-space:nowrap}
+.ps-tabs .ps-tab small{display:none}
+.ps-tabs .ps-tab.is-on{background:var(--v3-ink);color:var(--v3-on-ink);font-weight:600}
+.ps-tog{height:44px;display:inline-flex;align-items:center;gap:var(--s-2);padding:0 var(--s-3) 0 var(--s-2);border-radius:999px;font-size:14px;font-weight:500;color:var(--v3-ink);white-space:nowrap}
+.ps-tog i{position:relative;flex:none;width:32px;height:20px;border-radius:999px;background:var(--v3-hl20);
+  transition:background-color var(--dur-1) var(--ease-standard)}
+.ps-tog i::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:var(--v3-raised);
+  transition:transform var(--dur-1) var(--ease-standard)}
+.ps-tog[aria-pressed="true"] i{background:var(--v3-ink)}
+.ps-tog[aria-pressed="true"] i::after{transform:translateX(12px)}
+
+/* The stage: a hairline, the scene, the footer. */
+.ps-stagewrap{flex:1;min-height:0;min-width:0;display:flex;flex-direction:column;border:1px solid var(--v3-hair);border-right:0;border-bottom:0;border-radius:16px 0 0 0;background:var(--v3-raised);overflow:hidden}
+.ps--tabs .ps-stagewrap{border-right:1px solid var(--v3-hair);border-radius:16px 16px 0 0}
+.ps-panes{position:relative;flex:1;min-height:0;min-width:0;display:flex;overflow:hidden}
+.ps-pane{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column}
+.ps-panes.is-compare{gap:1px;background:var(--v3-hair)}
+.ps-pane-l{flex:none;margin:0;padding:var(--s-2) var(--s-4);font-size:13px;font-weight:600;background:var(--v3-raised)}
+.ps-pane-stage{flex:1;min-height:0;display:flex;flex-direction:column}
+.ps-panes .tp-frame{flex:1;min-height:0}
+.ps-panes .tp-frame--bare .tp-stage{height:auto;flex:1;min-height:0;background:none;place-items:start}
+.ps-panes .tp-viewport{background:none}
+.ps--phone .ps-panes .tp-stage{display:block;overflow-y:auto;overscroll-behavior:contain}
+
+.ps-foot{flex:none;display:flex;align-items:center;gap:var(--s-4);min-height:56px;padding:var(--s-1) var(--s-4);border-top:1px solid var(--v3-hair);font-size:13px;color:var(--v3-sec);background:var(--v3-raised)}
+.ps-legend{display:flex;align-items:center;gap:2px;min-width:0;overflow-x:auto;scrollbar-width:none}
+.ps-legend::-webkit-scrollbar{display:none}
+.ps-legend b{flex:none;margin-right:var(--s-2);font-weight:500;color:var(--v3-ink);white-space:nowrap}
+.ps-lg{flex:none;height:44px;display:inline-flex;align-items:center;gap:7px;padding:0 var(--s-3);border-radius:999px;font-size:13px;color:var(--v3-ink);white-space:nowrap;
+  transition:background-color var(--dur-1) var(--ease-standard)}
+.ps-lg s{flex:none;width:14px;height:14px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.14);text-decoration:none}
+.ps-lg em{font-style:normal;color:var(--v3-sec);font-variant-numeric:tabular-nums}
+.ps-lg.is-on{background:var(--v3-wash)}
+.ps-label{flex:none;white-space:nowrap;font-variant-numeric:tabular-nums}
+.ps-flag{display:inline-flex;align-items:center;gap:6px;flex:none;white-space:nowrap;font-weight:500;color:var(--err-strong)}
+.ps-flag svg{flex:none}
+
+/* Roles layer: a ring on each element the traced colour paints, and one tag. */
+.ps-rings{position:absolute;inset:0;pointer-events:none;z-index:3;animation:ps-fade 150ms var(--ease-entrance) both}
+.ps-ring{position:absolute;border:2px solid #0F0F10;border-radius:10px;box-shadow:0 0 0 1px #FFFFFF}
+.ps-rtag{position:absolute;display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 var(--s-3) 0 6px;border-radius:999px;background:#0F0F10;color:#F5F5F2;font-size:13px;font-weight:500;line-height:1;white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,.24)}
+.ps-rtag s{width:14px;height:14px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(255,255,255,.5);text-decoration:none}
+.ps-rtag em{font-style:normal;opacity:.78;font-variant-numeric:tabular-nums}
+.ps-none{position:absolute;left:var(--s-4);bottom:var(--s-4);z-index:3;margin:0;padding:var(--s-2) var(--s-3);border-radius:999px;background:#0F0F10;color:#F5F5F2;font-size:13px}
+@keyframes ps-fade{from{opacity:0}to{opacity:1}}
+
+/* The rail: title, close, the scene list. */
+.ps-rail{display:flex;flex-direction:column;min-height:0;overflow:hidden;border-left:1px solid var(--v3-hair)}
+.ps-rail-head,.ps-head{display:flex;align-items:center;justify-content:space-between;gap:var(--s-3);flex:none}
+.ps-rail-head{height:60px;padding:var(--s-4) var(--s-3) 0 var(--s-5)}
+.ps-rail-h{margin:var(--s-5) var(--s-5) var(--s-2);font-size:13px;font-weight:500;color:var(--v3-sec)}
+.ps-list{display:flex;flex-direction:column;gap:2px;padding:0 var(--s-3)}
+.ps-list .ps-tab{height:48px;display:flex;align-items:center;justify-content:space-between;gap:var(--s-3);padding:0 var(--s-3);border-radius:12px;font-size:15px;text-align:left;
+  transition:background-color var(--dur-1) var(--ease-standard)}
+.ps-list .ps-tab small{font-size:13px;color:var(--v3-sec)}
+.ps-list .ps-tab.is-on{background:var(--v3-wash);font-weight:600}
+.ps-note{margin:auto 0 0;padding:var(--s-4) var(--s-5) var(--s-5);font-size:13px;line-height:1.45;color:var(--v3-sec)}
+.ps-x{flex:none;width:44px;height:44px;display:inline-flex;align-items:center;justify-content:center;border-radius:50%}
+.ps--tabs .ps-head{padding:var(--s-1) var(--s-3) 0 var(--s-5)}
+.ps--tabs .ps-title{font-size:17px}
+
+/* Phone: header, scene at actual size, one info line, the bottom bar. */
+.ps--phone{background:var(--v3-raised)}
+.ps--phone .ps-head{height:60px;padding:0 var(--s-2) 0 6px;border-bottom:1px solid var(--v3-hair);gap:6px;justify-content:flex-start}
+.ps--phone .ps-title{flex:1;font-size:17px}
+.ps--phone .ps-seg button{min-width:56px;padding:0 var(--s-3)}
+.ps--phone .ps-panes{border:0}
+.ps-info{flex:none;display:flex;align-items:center;gap:10px;min-height:44px;padding:var(--s-2) 14px;border-top:1px solid var(--v3-hair);font-size:13px;color:var(--v3-sec)}
+.ps-dock{flex:none;display:flex;gap:var(--s-2);padding:10px var(--s-3) calc(var(--s-3) + env(safe-area-inset-bottom));border-top:1px solid var(--v3-hair)}
+.ps-pick,.ps-quiet{height:48px;display:inline-flex;align-items:center;gap:var(--s-2);padding:0 var(--s-4);border-radius:999px;border:1px solid var(--v3-hair);font-size:15px;font-weight:600}
+.ps-pick{flex:1;justify-content:space-between}
+.ps-sheet{position:absolute;left:0;right:0;bottom:0;z-index:6;max-height:80dvh;overflow-y:auto;overscroll-behavior:contain;padding:var(--s-4) var(--s-3) calc(var(--s-4) + env(safe-area-inset-bottom));background:var(--v3-raised);border-top:1px solid var(--v3-hair);border-radius:20px 20px 0 0;box-shadow:0 -8px 24px rgba(0,0,0,.12)}
+.ps-sheet-x{position:absolute;top:var(--s-2);right:var(--s-2)}
+.ps-sheet-t{margin:0 0 var(--s-3) var(--s-3);font-size:17px;font-weight:600;min-height:44px;display:flex;align-items:center}
+.ps-sheet-chips{display:flex;flex-direction:column}
+.ps-sheet-chips .ps-lg{height:48px;font-size:15px}
+.ps--phone{position:relative}
+
+@media (hover:hover){
+  .ps-seg button[aria-pressed="false"]:hover,.ps-tabs .ps-tab:not(.is-on):hover,.ps-lg:hover,.ps-list .ps-tab:not(.is-on):hover,.ps-tog:hover,.ps-x:hover{background:var(--v3-rowh)}
+}
+@media (prefers-reduced-motion:reduce){
+  .ps-rings{animation:none}
+  .ps-seg button,.ps-lg,.ps-list .ps-tab,.ps-tog i,.ps-tog i::after{transition:none}
+}

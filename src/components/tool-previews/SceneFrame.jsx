@@ -1,0 +1,103 @@
+/* eslint-disable react-refresh/only-export-components -- Contract maths also used by node tests. */
+import React, { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
+import '../../styles/tool-previews/shared.css'
+
+export function validateViewport(viewport) {
+  if (!viewport || !Number.isFinite(viewport.width) || viewport.width <= 0 ||
+      !Number.isFinite(viewport.height) || viewport.height <= 0) {
+    throw new TypeError('A scene viewport needs finite positive width and height.')
+  }
+  return { width: viewport.width, height: viewport.height }
+}
+
+export function fitViewport(viewport, available) {
+  const { width, height } = validateViewport(viewport)
+  if (!Number.isFinite(available.width) || !Number.isFinite(available.height) ||
+      available.width <= 0 || available.height <= 0) return 0
+  return Math.min(available.width / width, available.height / height)
+}
+
+/**
+ * The scale a scene is drawn at. `contain` (the default) fits the whole viewport and letterboxes.
+ * `width` fits the width and never goes above 100%; a scene that is not `fill` is also kept
+ * inside the stage height, so a fixed-size scene (a social card) is never cut off.
+ */
+export function sceneScale(fit, viewport, available, fill = false) {
+  if (fit !== 'width') return fitViewport(viewport, available)
+  const { width, height } = validateViewport(viewport)
+  if (!Number.isFinite(available.width) || available.width <= 0) return 0
+  const byWidth = available.width / width
+  const byHeight = !fill && available.height > 0 ? available.height / height : Infinity
+  return Math.min(1, byWidth, byHeight)
+}
+
+/**
+ * Optional props for a host that supplies its own chrome (PreviewStage):
+ * `fit="width"` and `fill` (the scene's logical height grows to fill the stage), `bare` (no
+ * toolbar or caption: the host prints the scale), and `scroll` (the scene keeps its own height, and the stage scrolls when it is taller), and
+ * `onScale(scale, size)`.
+ */
+export default function SceneFrame({
+  viewport, children, label = 'Scene preview', caption, loading, error, attribution, overlay,
+  fit = 'contain', fill = false, bare = false, scroll = false, onScale,
+}) {
+  const { width, height } = validateViewport(viewport)
+  const stage = useRef(null)
+  const captionId = useId()
+  const [available, setAvailable] = useState({ width: 0, height: 0 })
+  const [inspect, setInspect] = useState(false)
+  const viewportEl = useRef(null)
+  const [contentHeight, setContentHeight] = useState(0)
+  useLayoutEffect(() => {
+    const element = stage.current
+    const measure = () => setAvailable({ width: element.clientWidth, height: element.clientHeight })
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(element)
+    return () => observer.disconnect()
+  }, [])
+  useLayoutEffect(() => {
+    const element = viewportEl.current
+    if (!scroll || !element) return undefined
+    const measure = () => setContentHeight(element.offsetHeight)
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(element)
+    return () => observer.disconnect()
+  }, [scroll])
+  const scale = inspect ? 1 : sceneScale(fit, { width, height }, available, fill)
+  const filled = fit === 'width' && fill && !inspect && scale > 0
+    ? Math.max(height, Math.ceil(available.height / scale)) : height
+  const logicalHeight = scroll ? Math.max(filled, contentHeight) : filled
+  useEffect(() => { if (onScale) onScale(scale, { width, height: logicalHeight }) }, [onScale, scale, width, logicalHeight])
+  return (
+    <figure className={bare ? 'tp-frame tp-frame--bare' : 'tp-frame'} aria-label={label} aria-describedby={bare ? undefined : captionId}>
+      {!bare && <div className="tp-frame-toolbar">
+        <span className="tp-size">{width} x {height} CSS px · {Math.round(scale * 10000) / 100}%</span>
+        <button type="button" className="tl-btn tp-button" aria-pressed={inspect}
+          onClick={() => setInspect((value) => !value)}>
+          {inspect ? 'Fit preview' : 'Inspect at logical size'}
+        </button>
+      </div>}
+      <div ref={stage} className="tp-stage" data-inspect={inspect} aria-busy={Boolean(loading)}>
+        <div className="tp-fitted" style={{ width: width * scale, height: logicalHeight * scale }}>
+          <div ref={viewportEl} className="tp-viewport" role="group" aria-label={label}
+            hidden={Boolean(loading || error)}
+            data-logical-width={width} data-logical-height={logicalHeight} data-fit-scale={scale}
+            style={{ width, height: scroll ? undefined : logicalHeight, minHeight: scroll ? filled : undefined, transform: `scale(${scale})` }}>
+            {children}
+          </div>
+        </div>
+        {overlay && <div className="tp-overlay">{overlay}</div>}
+      </div>
+      {loading && <div role="status">{loading === true ? 'Loading preview...' : loading}</div>}
+      {error && <div role="alert">{error}</div>}
+      {!bare && (
+        <figcaption id={captionId} className="tp-caption">
+          <span>Sample{caption ? ': ' : ''}{caption}</span>
+          {attribution && <span className="tp-attribution">{attribution}</span>}
+        </figcaption>
+      )}
+    </figure>
+  )
+}

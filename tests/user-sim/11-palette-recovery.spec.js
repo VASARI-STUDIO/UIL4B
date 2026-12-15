@@ -1,5 +1,5 @@
 import { test, expect } from './base.js'
-import { go, signIn, watch } from './helpers.js'
+import { go, watch } from './helpers.js'
 import { readSeed, seedChip, paletteToolbar, openPaletteTools, clickPaletteAction } from './palette-helpers.js'
 import { hexToHct } from '../../src/utils/colors.js'
 import { PREVIEW_SCENES } from '../../src/data/palettePreviewScenes.js'
@@ -373,21 +373,6 @@ test.describe('Palette Builder recovery and tool continuity', () => {
     await dialog.getByRole('button', { name: 'Dark', exact: true }).click()
     await expect(dialog.getByRole('button', { name: 'Dark', exact: true })).toHaveAttribute('aria-pressed', 'true')
     await expect(page.locator('.pvs')).toHaveAttribute('data-mode', 'dark')
-  })
-
-  test('a Pro account gets the real Pro scenes, with no stand-in and no lock', async ({ page }) => {
-    watch(page, 'pro designer opening the Pro previews')
-    await signIn(page, { plan: 'pro' })
-    await go(page, '/create/palette')
-    await clickPaletteAction(page, 'Preview')
-    const rail = page.getByRole('dialog', { name: 'Palette preview' }).getByRole('listbox', { name: 'Previews' })
-
-    for (const [name, text] of [['Spending card', 'Marrickville Fresh Market'], ['Architect portfolio', 'Gully House']]) {
-      await rail.getByRole('option', { name: new RegExp(`^${name}`) }).click()
-      await expect(page.locator(`[data-preview-scene="${name}"]`)).toContainText(text)
-      await expect(page.locator('.pvd-scene-stub')).toHaveCount(0)
-      await expect(page.getByRole('button', { name: 'Unlock preview' })).toHaveCount(0)
-    }
   })
 
   test('contrast and HCT stay attached to each swatch with clear Pro explanations', async ({ page }) => {

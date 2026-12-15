@@ -1,0 +1,217 @@
+// The Palette preview's three scenes: UI L4B's own Brand kits screen, its Learn article and its
+// social card, painted with the user's palette. Scenes read only the --p-* roles painted on
+// their root (tokens.js), and every number printed is worked out from those roles.
+//
+// A scene is a picture: no focusable elements, so the stage never adds tab stops. `data-role`
+// marks what a legend colour paints; the roles layer in PreviewStage traces one at a time.
+import ToolIcon from '../../tool/ToolIcon'
+import { paintVars, chartRows, worstColour, CHART_MAX } from './tokens.js'
+import '../../../styles/tool-previews/palette-scenes.css'
+
+// The few glyphs ToolIcon does not carry. 24-unit box, 1.5 stroke, as ToolIcon draws.
+const GLYPHS = {
+  'squares-four': <><rect x="3.75" y="3.75" width="6.75" height="6.75" rx=".75" /><rect x="13.5" y="3.75" width="6.75" height="6.75" rx=".75" /><rect x="3.75" y="13.5" width="6.75" height="6.75" rx=".75" /><rect x="13.5" y="13.5" width="6.75" height="6.75" rx=".75" /></>,
+  palette: <><path d="M12 3.75a8.25 8.25 0 1 0 0 16.5 1.88 1.88 0 0 0 1.4-3.13 1.88 1.88 0 0 1 1.4-3.12h2.2A3.75 3.75 0 0 0 20.8 10.5C20.8 6.7 16.9 3.75 12 3.75Z" /><circle cx="7.5" cy="11.25" r=".75" /><circle cx="10.5" cy="7.5" r=".75" /><circle cx="15" cy="7.5" r=".75" /></>,
+  compass: <><circle cx="12" cy="12" r="9" /><path d="m15.75 8.25-1.9 5.6-5.6 1.9 1.9-5.6Z" /></>,
+  list: <><path d="M3.75 6.75h16.5" /><path d="M3.75 12h16.5" /><path d="M3.75 17.25h16.5" /></>,
+}
+
+function Ico({ name }) {
+  if (GLYPHS[name]) {
+    return (
+      <svg className="pp-i" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+        {GLYPHS[name]}
+      </svg>
+    )
+  }
+  return <ToolIcon name={name} size={20} className="pp-i" />
+}
+
+const Swatch = ({ a, b, c }) => (
+  <span className="pp-sw"><i style={{ background: a }} /><i style={{ background: b }} /><i style={{ background: c }} /></span>
+)
+
+/** A scene's root: paints the roles, names the scene for a screen reader. */
+function Root({ t, name, theme, className, children, fixed }) {
+  return (
+    <div
+      className={`pps ${className || ''}`}
+      style={{ ...paintVars(t), ...(fixed || {}) }}
+      role="img"
+      aria-label={`${name} preview using your palette, ${theme} theme`}
+    >
+      {children}
+    </div>
+  )
+}
+
+/** The "Text on this background" chart: each colour as text on the page colour. */
+function Chart({ t }) {
+  const x = (v) => (Math.min(v, CHART_MAX) / CHART_MAX) * 100
+  return (
+    <div className="pp-card pp-chart" data-chart>
+      <h3>Text on this background</h3>
+      <p className="pp-s pp-muted">Each colour as text on the page colour.</p>
+      <div className="pp-bars">
+        {chartRows(t).map((r) => (
+          <div className="pp-bar-row" key={r.key}>
+            <span>{r.name}</span>
+            <span className="pp-tr">
+              <b data-role={['secondary', 'accent', 'deep', 'primary'].includes(r.key) ? r.key : undefined} style={{ width: `${x(r.ratio)}%`, background: r.colour }} />
+              <i className="pp-rule" style={{ left: `${x(3)}%` }} />
+              <i className="pp-rule" style={{ left: `${x(4.5)}%` }} />
+            </span>
+            <span className="pp-v" data-pass={r.passes ? 'yes' : 'no'} data-ratio={r.key}>{r.text}</span>
+          </div>
+        ))}
+      </div>
+      <p className="pp-muted pp-note">Dashed lines: 3:1 for large text, 4.5:1 for body text.</p>
+    </div>
+  )
+}
+
+function Alert({ t }) {
+  const w = worstColour(t)
+  if (!w.fails) return null
+  return (
+    <div className="pp-alert" data-role="status" data-alert>
+      <Ico name="warning" />
+      <div><b>{w.name} is {w.text} on this background.</b> Use it for fills and icons, not body text.</div>
+    </div>
+  )
+}
+
+const KITS = [
+  ['Toolbook', '4 of 4', 'ok', 'Exported', ['primary', 'accent', 'deep']],
+  ['Foundry', '4 of 4', 'ok', 'Exported', ['secondary', 'subtle', 'deep']],
+  ['Fieldwork', '3 of 4', 'warn', 'Contrast to fix', ['accent', 'primary', 'subtle']],
+  ['Daybook', '2 of 4', 'neu', 'Draft', ['deep', 'secondary', 'subtle']],
+]
+
+export function AppScene({ t, theme, phone }) {
+  if (phone) return <PhoneApp t={t} theme={theme} />
+  return (
+    <Root t={t} theme={theme} name="App screen" className="pp-app">
+      <aside>
+        <div className="pp-wm">UI L4B</div>
+        <span><Ico name="squares-four" />Dashboard</span>
+        <span><Ico name="palette" />Tools</span>
+        <span className="pp-on" data-role="subtle"><Ico name="swatches" />Brand kits</span>
+        <span><Ico name="compass" />Discover</span>
+        <span><Ico name="sliders-horizontal" />Settings</span>
+      </aside>
+      <main>
+        <div className="pp-hd">
+          <div><h1>Brand kits</h1><p className="pp-muted">Four kits. Each one holds colour, type, icons and a logo.</p></div>
+          <span className="pp-sp" />
+          <span className="pp-btn pp-sec">Import</span>
+          <span className="pp-btn pp-pri" data-role="primary"><Ico name="plus" />New kit</span>
+        </div>
+        <div>
+          <div className="pp-tabsx"><span className="pp-on" data-role="primary">All</span><span>Exported</span><span>Drafts</span></div>
+          <div className="pp-card pp-krows">
+            <table className="pp-k">
+              <thead><tr><th>Kit</th><th>Parts set</th><th>Status</th><th /></tr></thead>
+              <tbody>
+                {KITS.map(([name, parts, tone, label, sw], i) => (
+                  <tr key={name}>
+                    <td><Swatch a={t[sw[0]]} b={t[sw[1]]} c={t[sw[2]]} /><b>{name}</b></td>
+                    <td>{parts}</td>
+                    <td><span className={`pp-bdg pp-${tone}`} data-role={tone === 'neu' ? undefined : 'status'}>{label}</span></td>
+                    <td><span className="pp-lnk" data-role={i === 0 && t.link === t.primary ? 'primary' : undefined}>Open</span></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <div className="pp-fld">
+            <label>Kit name</label>
+            <div className="pp-in pp-focus" data-role="primary">Fieldwork</div>
+            <small className="pp-muted">Shown on the cover of the exported book.</small>
+          </div>
+        </div>
+        <div className="pp-col">
+          <Chart t={t} />
+          <Alert t={t} />
+        </div>
+      </main>
+    </Root>
+  )
+}
+
+function PhoneApp({ t, theme }) {
+  return (
+    <Root t={t} theme={theme} name="App screen" className="pp-ph">
+      <div className="pp-top"><b>UI L4B</b><Ico name="list" /></div>
+      <div className="pp-pad">
+        <div><h1>Brand kits</h1><p className="pp-muted pp-sub">Four kits. Each holds colour, type, icons and a logo.</p></div>
+        <span className="pp-btn pp-pri pp-wide" data-role="primary"><Ico name="plus" />New kit</span>
+        <div className="pp-card">
+          {KITS.filter((k) => k[0] !== 'Foundry').map(([name, , tone, label, sw]) => (
+            <div className="pp-krow" key={name}>
+              <Swatch a={t[sw[0]]} b={t[sw[1]]} c={t[sw[2]]} /><span className="pp-n">{name}</span>
+              <span className={`pp-bdg pp-${tone}`} data-role={tone === 'neu' ? undefined : 'status'}>{label}</span>
+            </div>
+          ))}
+        </div>
+        <Chart t={t} />
+        <Alert t={t} />
+      </div>
+    </Root>
+  )
+}
+
+export function PageScene({ t, theme, phone }) {
+  return (
+    <Root t={t} theme={theme} name="Web page" className={phone ? 'pp-web pp-web-ph' : 'pp-web'}>
+      <nav>
+        <span className="pp-wm">UI L4B</span>
+        {!phone && <><span>Tools</span><span>Discover</span><span className="pp-on">Learn</span><span>Plans</span></>}
+        <span className="pp-sp" />
+        <span className="pp-btn pp-pri" data-role="primary">Start free</span>
+      </nav>
+      <div className="pp-hero" data-role="deep">
+        <small>Learn, colour</small>
+        <h1>Colour contrast and the WCAG thresholds</h1>
+        <p>The WCAG contrast thresholds (4.5:1, 3:1 and 7:1), the relative-luminance formula behind them, what counts as large text, and what a ratio cannot see.</p>
+      </div>
+      <div className="pp-body">
+        {!phone && (
+          <div className="pp-toc">
+            <span className="pp-on" data-role="accent">Thresholds</span><span>Large text</span><span>The formula</span><span>A field’s edge</span><span>Blind spots</span>
+          </div>
+        )}
+        <article>
+          <h2>Body text needs 4.5:1. Large text needs 3:1.</h2>
+          <p>The ratio compares lightness, and green does most of the work. A pass can still be hard to read, so check the pair at the size it will really be used, on the screen it will really be read on. <span className="pp-lnk" data-role={t.link === t.primary ? 'primary' : undefined}>Open the Contrast Checker</span>.</p>
+          <div className="pp-callout" data-role="subtle"><b>Large means 24px, or 18.66px in bold.</b>Anything smaller counts as body text and needs the higher ratio.</div>
+        </article>
+        {!phone && (
+          <div className="pp-card pp-check">
+            <h3>Check a pair</h3>
+            <p className="pp-muted">Paste two colours and see the ratio and the rule it meets.</p>
+            <span className="pp-btn pp-sec">Contrast Checker</span>
+          </div>
+        )}
+      </div>
+    </Root>
+  )
+}
+
+export function CardScene({ t, theme }) {
+  return (
+    <Root t={t} theme={theme} name="Social card" className="pp-soc" fixed={{ width: 1200, height: 630 }}>
+      <span className="pp-wm" data-role="deep">UI L4B</span>
+      <h1>Body text needs 4.5:1.</h1>
+      <i className="pp-rule" data-role="accent" />
+      <p>Learn, colour contrast</p>
+    </Root>
+  )
+}
+
+/** The scenes, in the order the picker lists them. `width` and `height` are the logical size. */
+export const PALETTE_SCENES = [
+  { id: 'app', name: 'App screen', hint: 'UI', width: 1280, height: 800, fill: true, Scene: AppScene },
+  { id: 'page', name: 'Web page', hint: 'Article', width: 1280, height: 900, fill: true, Scene: PageScene },
+  { id: 'card', name: 'Social card', hint: '1200 × 630', width: 1200, height: 630, fill: false, Scene: CardScene },
+]

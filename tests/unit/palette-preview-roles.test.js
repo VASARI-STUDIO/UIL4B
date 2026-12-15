@@ -144,17 +144,10 @@ test('3 . the five brand roles are exactly the hex values the CSS export writes'
 })
 
 test('4 . every --pv-* the stylesheet reads is set by pvVars', () => {
-  // The palette example scenes keep their stylesheets beside their components,
-  // so the scan reads those as well as the app stylesheets.
-  const sceneCss = ['src/components/palette/examples'].flatMap((dir) =>
-    fs.readdirSync(path.join(process.cwd(), dir)).filter((f) => f.endsWith('.css')).map((f) => fs.readFileSync(path.join(process.cwd(), dir, f), 'utf8')))
-  const css = stripJs([ALL_CSS, ...sceneCss].join('\n'))
+  // The old example scenes are gone; the stylesheets that still read --pv-* are the app's own.
+  const css = stripJs(ALL_CSS)
   const used = new Set([...css.matchAll(/var\((--pv-[a-z0-9-]+)/g)].map((x) => x[1]))
   const set = new Set(Object.keys(pvVars(derivePaletteRoles(['#3b5bdb', '#f08c00', '#0ca678', '#e8f0fe', '#1c2541'], {}))))
-  // A bar's height or a progress fill's width is set on that one element, not
-  // on the root; those names count as set when the component writes them.
-  const scenes = stripJs(fs.readFileSync(path.join(process.cwd(), 'src/components/palette/PalettePreview.jsx'), 'utf8'))
-  for (const [, name] of scenes.matchAll(/style=\{\{\s*'(--pv-[a-z0-9-]+)'\s*:/g)) set.add(name)
   // The hit outline colour is read with a fallback (--pv-text) and set only by
   // the Contrast Checker, on its own example wrapper (PairExample.jsx), because
   // there the text colour can be the field colour. Its setter must stay there.
@@ -167,7 +160,7 @@ test('4 . every --pv-* the stylesheet reads is set by pvVars', () => {
     assert.match(css, new RegExp(`var\\(${name},`), `${name} is no longer read with a fallback, so it cannot be left to the Contrast Checker`)
     set.add(name)
   }
-  assert.ok(used.size > 15, `only ${used.size} --pv-* names found in the stylesheets - the scan is not reading the preview CSS`)
+  assert.ok(used.size > 8, `only ${used.size} --pv-* names found in the stylesheets - the scan is not reading the preview CSS`)
   const orphans = [...used].filter((name) => !set.has(name)).sort()
   assert.deepEqual(orphans, [], 'these custom properties are read by the stylesheet but never set on the scene root')
 })

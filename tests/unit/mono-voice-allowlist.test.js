@@ -289,9 +289,6 @@ const ALLOWED = {
   'pages/palette-gallery.css': {
     '.lib-surface.pgl-page .pgal-chip': 'hex',
   },
-  'pages/palette-preview-dialog.css': {
-    '.pvd-chip-hex': 'hex',
-  },
   'pages/principles.css': {
     '.prn-cap code': 'code',
     '.prn-cx-hex': 'hex',
