@@ -278,7 +278,7 @@ export const ICON_GATE_COPY = {
       // `icons` is every icon a free account opens (iconsOpenTo, from the pack lists), not the 60 on screen.
       heading: (icons) => `Log in to access ${icons.toLocaleString('en-AU')} ${icons === 1 ? 'icon' : 'icons'}`,
       // `shown` is the icons on screen, `sets` the sets they come from, `all` the sets a free account opens.
-      body: (shown, sets, all) => `You're seeing ${shown.toLocaleString()} ${shown === 1 ? 'icon' : 'icons'} from ${sets.toLocaleString()} ${sets === 1 ? 'set' : 'sets'}. A free account opens every icon across ${all.toLocaleString()} ${all === 1 ? 'set' : 'sets'}. Copying needs no account.`,
+      body: (shown, sets, all, copies) => `You're seeing ${shown.toLocaleString()} ${shown === 1 ? 'icon' : 'icons'} from ${sets.toLocaleString()} ${sets === 1 ? 'set' : 'sets'}. A free account opens every icon across ${all.toLocaleString()} ${all === 1 ? 'set' : 'sets'}. Without an account you can copy ${copies} icons a day.`,
       action: 'Log in',
       secondary: 'See the plans',
     },

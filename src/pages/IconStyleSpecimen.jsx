@@ -48,7 +48,9 @@ const DownloadGlyph = () => (
 
 export default function IconStyleSpecimen() {
   const { name: param = '' } = useParams()
-  const ref = param.includes(':') ? param : ''
+  // The library links with a full ref (`lucide:a-arrow-down`). A bare name (`a-arrow-down`) is read as Lucide's,
+  // the default pack; the other packs are still asked for the same base name.
+  const ref = !param ? '' : param.includes(':') ? param : `lucide:${param}`
   const { user, loading: authLoading } = useAuth()
   const { isPro } = useSubscription()
   const { openProModal } = useProModal()
@@ -126,7 +128,10 @@ export default function IconStyleSpecimen() {
         <div className="iss-error" role="alert">
           <h2 className="iss-error-h">Some styles of {base || 'this icon'} did not load</h2>
           <p className="iss-error-p">Check your connection, then try again. Any styles that did load are shown below.</p>
-          <button type="button" className="iss-btn iss-btn--retry" onClick={retry}>Try again</button>
+          <div className="iss-actions">
+            <button type="button" className="iss-btn iss-btn--retry" onClick={retry}>Try again</button>
+            <Link className="iss-link" to="/create/icons">Back to Icon Library</Link>
+          </div>
         </div>
       )}
 
@@ -149,7 +154,10 @@ export default function IconStyleSpecimen() {
       )}
 
       {!loading && ref && !variants.length && !failed && (
-        <p className="iss-note">No icon called {base} was found in any pack.</p>
+        <div className="iss-empty" role="status">
+          <p className="iss-note">No icon called {base} was found in any pack.</p>
+          <Link className="iss-link" to="/create/icons">Back to Icon Library</Link>
+        </div>
       )}
 
       {ready && (

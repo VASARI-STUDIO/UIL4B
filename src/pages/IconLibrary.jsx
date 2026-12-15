@@ -37,6 +37,9 @@ import { openInNewTab } from '../utils/newTab'
 import { FREE_SAVE_LIMITS } from '../config/plans'
 import { collectionToNames, createCollectionLoader, createLimiter } from '../utils/iconifyCollectionCache'
 import { matchesRegular } from '../data/iconRegularRules'
+import { expandQuery, POPULAR_ICON_QUERIES, suggestIconQueries } from '../data/iconConcepts'
+import { collapseGlyphs, matchesSearchWeight } from '../utils/iconWeightCollapse'
+import { rankIcons, readIconSearchCopyCounts } from '../utils/iconSearchRank'
 import { candidatePacks, resolveStyles, styleCandidates } from '../utils/iconStyles'
 import { COLORED_PACKS } from '../utils/iconEditable'
 import { EDITABLE_PACKS, NOTE_FILL, galleryEditable, iconCapabilities, likelyKind, readArtwork } from '../utils/iconCapabilities'
@@ -340,6 +343,8 @@ const WEIGHT_RULES = {
   },
   fill: {
     ph: n => /-fill$/.test(n),
+    mingcute: n => /-fill$/.test(n),
+    solar: n => /-bold$/.test(n),
     heroicons: n => /-solid$/.test(n) && !/-(?:16|20)-solid$/.test(n),
     tabler: n => /-filled$/.test(n),
     iconoir: n => /-solid$/.test(n),
@@ -1212,6 +1217,7 @@ const IconCell = memo(function IconCell({ icon, src, gone = false, showPack, pac
       onMouseLeave={warmCancel}
       onFocus={() => onWarm(icon, true)}
     >
+      {!ghost && icon.alts?.length > 0 && <span key="a" className="ic-alts" title={`${icon.alts.length} alternatives`} aria-label={`${icon.alts.length} alternatives`}>+{icon.alts.length}</span>}
       {!ghost && <Fragment key="g">{cellGlyph(icon, src, onGlyphError, gone, cellRef, idx)}</Fragment>}
       {/* A saved icon is named by the icon it was made from, with its project beneath; the
           "Custom (name n)" record name stays in the text for find-in-page and the accessible name. */}
@@ -3888,6 +3894,8 @@ function packsOnScreen(...lists) {
 // beside it.
 const STYLE_RESERVE = [ICON_WEIGHTS, ...Object.values(STYLE_OPTIONS)]
 const styleOk = () => ({ ok: true })
+// My icons shows saved and copied icons as drawn, so no weight or style applies: every segment is aria-disabled and none shows pressed.
+const styleNone = () => ({ ok: false, why: 'Saved icons keep the style they were drawn in' })
 function IconStyleSeg({ label, options, value, onChange, stateOf }) {
   const states = options.map((w) => ({ ...w, ...stateOf(w.id) }))
   const singleStyle = states.every((w) => !w.ok)
@@ -4942,16 +4950,34 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
     // taking a capability away in the name of a gate that does not apply to
     // them. Every narrower tier is scoped to exactly what it may browse.
     else if (tier !== 'paid') params.set('prefixes', allowedPacks.join(','))
-    // The scope is fixed here; searchIcons adds the words, up to three requests that share it.
-    // Its answers are remembered per scope and words, so asking again costs nothing.
+    // Keep the shared synonym/plural/correction path and its scope/query cache.
+    // Its literal request now holds the concept expansion; a single-term query
+    // still makes exactly the requests the shared helper made before.
+    const { concept, terms } = expandQuery(q)
+    const literalQuery = tokenise(q).join(' ')
     const scopeKey = `lib|${params.toString()}`
-    const fetchIds = (words) => {
+    const pendingTerms = new Map()
+    const fetchTerm = (term) => {
+      const key = term.toLowerCase()
+      if (pendingTerms.has(key)) return pendingTerms.get(key)
       const askParams = new URLSearchParams(params)
-      askParams.set('query', words)
+      askParams.set('query', term)
       askParams.set('limit', String(API_LIMIT))
-      return fetchWithFallback(`/search?${askParams.toString()}`)
+      const pending = fetchWithFallback(`/search?${askParams.toString()}`)
         .then(r => r.json())
         .then(d => (Array.isArray(d?.icons) ? d.icons : []))
+      pendingTerms.set(key, pending)
+      return pending
+    }
+    const fetchIds = (words) => {
+      if (terms.length > 1 && words === literalQuery) {
+        // Only the literal term is required: its failure fails the search. A stem that
+        // fails (a rate limit under the burst) is dropped and the rest still answer.
+        const [literal, ...stems] = terms
+        return Promise.all([fetchTerm(literal), Promise.allSettled(stems.map(fetchTerm))])
+          .then(([first, rest]) => [...new Set([first, ...rest.map(r => (r.status === 'fulfilled' ? r.value : []))].flat())])
+      }
+      return fetchTerm(words).then(answer => [...new Set(answer)])
     }
     searchIcons({ query: q, scopeKey, fetchIds, packOrder: ALL_PACKS })
       .then(({ ids, correction }) => {
@@ -4979,10 +5005,25 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
           // An unscoped Pro search can name an animated set. Its glyphs only load
           // through the server's Pro check, so a direct hit is left out of this list.
           .filter(ic => !isAnimatedPack(ic.pack))
-          .filter(ic => matchesWeight(ic.pack, ic.name, groupKey ? 'regular' : weightRef.current))
+        const searchWeight = groupKey ? 'regular' : weightRef.current
+        const eligible = matches.filter(ic => matchesSearchWeight(ic.pack, ic.name, searchWeight, matchesWeight))
+        const glyphs = collapseGlyphs(eligible.map(ic => ic.id), searchWeight, matches.map(ic => ic.id))
+        const collapsed = glyphs.map(ic => ic.id)
+        // Concept ranking applies to a concept query across packs only. Any other query keeps the
+        // order searchIcons built (exact, whole-word, synonym, typo tiers), with the editable packs
+        // first as before; a pack-filtered search keeps the service's order untouched.
+        const ranked = !groupKey && !packFilter && concept
+          ? rankIcons(collapsed, { concept, query: q, copyCounts: readIconSearchCopyCounts() })
+          : collapsed
+        const byId = new Map(glyphs.map(glyph => {
+          const [pack, name] = glyph.id.split(':')
+          return [glyph.id, { ...glyph, pack, name, cdn: true }]
+        }))
+        const rankedItems = ranked.map(id => byId.get(id))
+        const ordered = !groupKey && !packFilter && !concept ? monoFirst(rankedItems, p => COLORED_PACKS.has(p)) : rankedItems
         const items = groupKey
-          ? orderIconsByPack(capList(matches), ICON_GROUPS[groupKey].packs)
-          : capList(!packFilter ? monoFirst(matches, (p) => COLORED_PACKS.has(p)) : matches)
+          ? orderIconsByPack(capList(ordered), ICON_GROUPS[groupKey].packs)
+          : capList(ordered)
         if (!items.length) { noMatch(); return }
         setIcons(items)
         setVisible(PAGE_SIZE)
@@ -5377,7 +5418,26 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
   // "All packs" so the two filters read as independent.
   const selectValue = pack || 'all'
 
-  const shown = icons.slice(0, visible)
+  const groupHeads = source === 'group' && sort !== 'az' && sort !== 'za'
+  // Trim the displayed list before windowing so ghost indexes still count the
+  // cells actually rendered. A newly reached pack gets at least one whole row.
+  // The layout effect measures even an empty grid before the first paint.
+  const shown = useMemo(() => {
+    if (!groupHeads) return icons.slice(0, visible)
+    if (!gridCols) return []
+    const preview = []
+    for (let start = 0; start < icons.length && start < visible;) {
+      const p = packOf(icons[start])
+      let end = start + 1
+      while (end < icons.length && packOf(icons[end]) === p) end++
+      const available = end - start
+      const previewCount = Math.min(available, visible - start)
+      const count = Math.min(available, Math.max(gridCols, Math.floor(previewCount / gridCols) * gridCols))
+      preview.push(...icons.slice(start, start + count))
+      start = end
+    }
+    return preview
+  }, [groupHeads, icons, visible, gridCols])
   const hasMore = visible < icons.length
   const isMyIcons = source === 'custom'
   // Add icon lives on the My icons view, where the icons it makes are kept:
@@ -6198,7 +6258,6 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
   //
   // A NAME SORT (A-Z or Z-A) DRAWS NO HEADINGS: it interleaves the packs, so a heading would repeat on every
   // change of pack. Each cell then states its own pack, as it does in a search.
-  const groupHeads = source === 'group' && sort !== 'az' && sort !== 'za'
   // Icons per pack across the whole result, not just the revealed page, so a
   // heading's count never changes as more of the list scrolls in.
   const packCounts = useMemo(() => {
@@ -6214,26 +6273,41 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
   // so it never moves the cells after it. Cell indexes (and so `ghosts`) count cells only.
   // A pack's list stops at PER_PACK_CAP, so that figure is not the pack's size: show the loaded
   // collection's real total when there is one, else say how many are shown.
+  const packHeadTotal = (p, n) => {
+    const names = COLLECTION_CACHE.get(p)?.names
+    return Math.max(n, names ? keepWeight(p, names, 'regular', null, tier).length : 0)
+  }
   const packHeadCount = (p, n) => {
-    if (n >= PER_PACK_CAP) {
-      const names = COLLECTION_CACHE.get(p)?.names
-      const total = names ? keepWeight(p, names, 'regular', null, tier).length : 0
-      return total > n ? `${total.toLocaleString('en-AU')} icons` : `${n.toLocaleString('en-AU')} shown`
-    }
-    return `${n.toLocaleString('en-AU')} ${n === 1 ? 'icon' : 'icons'}`
+    const total = packHeadTotal(p, n)
+    if (n >= PER_PACK_CAP && total === n) return `${n.toLocaleString('en-AU')} shown`
+    return `${total.toLocaleString('en-AU')} ${total === 1 ? 'icon' : 'icons'}`
   }
   const renderGroupedGrid = (list, ghosts, counts) => {
     const out = []
+    const previewCounts = new Map()
+    for (const icon of list) {
+      const p = packOf(icon)
+      previewCounts.set(p, (previewCounts.get(p) || 0) + 1)
+    }
     let prev = null
     list.forEach((icon, idx) => {
       const p = packOf(icon)
       if (p && p !== prev) {
         const n = counts.get(p) || 0
+        const total = packHeadTotal(p, n)
         out.push(
-          <h3 key={`head:${p}:${idx}`} className="ig-pack-head">
-            <span className="ig-pack-name">{creditRows([p], liveCredit)[0].name}</span>{' '}
-            <span className="ig-pack-count">{packHeadCount(p, n)}</span>
-          </h3>,
+          <div key={`head:${p}:${idx}`} className={total > previewCounts.get(p) ? 'ig-pack-head ig-pack-head--link' : 'ig-pack-head'}>
+            <h3 className="ig-pack-title">
+              <span className="ig-pack-name">{creditRows([p], liveCredit)[0].name}</span>
+              <span className="sr-only">, </span>
+              <span className="ig-pack-count">{packHeadCount(p, n)}</span>
+            </h3>
+            {total > previewCounts.get(p) && (
+              <button type="button" className="ig-pack-all" onClick={() => handlePackChange(p)}>
+                See all {total.toLocaleString('en-AU')}
+              </button>
+            )}
+          </div>,
         )
       }
       if (p) prev = p
@@ -6403,7 +6477,7 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
             />
           )}
           pinned={(
-            <button type="button" className="ig-mine" aria-pressed={isMyIcons} title="My icons" onClick={handleMineToggle}>
+            <button type="button" className="ig-mine" aria-pressed={isMyIcons} title="My icons: icons you saved or copied" onClick={handleMineToggle}>
               <svg width="16" height="16" viewBox="0 0 24 24" fill={isMyIcons ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" /></svg>
               <span className="ig-mine-label">My icons</span>
             </button>
@@ -6421,14 +6495,31 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
             options={categoryOptions}
           />
           {category === 'all' ? (
-            <IconStyleSeg label="Icon weight" options={ICON_WEIGHTS} value={weight} stateOf={weightState} onChange={handleWeight} />
+            <IconStyleSeg label="Icon weight" options={ICON_WEIGHTS} value={weight} stateOf={isMyIcons ? styleNone : weightState} onChange={handleWeight} />
           ) : (
-            <IconStyleSeg label={STYLE_BAR_LABELS[category]} options={STYLE_OPTIONS[category]} value={facet} stateOf={styleOk} onChange={handleFacet} />
+            <IconStyleSeg label={STYLE_BAR_LABELS[category]} options={STYLE_OPTIONS[category]} value={facet} stateOf={isMyIcons ? styleNone : styleOk} onChange={handleFacet} />
           )}
         </LibraryToolbar>
         {/* The result count is announced, not drawn: the row has no room for it. */}
         <p id="ig-result-count" className="sr-only" role="status">{toolbarCount ? (category === 'all' ? toolbarCount : `${CATEGORY_LABELS[category]}, ${toolbarCount}`) : ''}</p>
         </div>
+
+        {/* One line on what Fill and Duo mean, so a first press is not a guess (audit IC-I5). */}
+        {(weight === 'fill' || weight === 'duo') && category === 'all' && !isMyIcons && !gated && !pack && (
+          <p className="ig-hint" data-testid="ig-weight-hint">
+            {weight === 'fill' ? 'Fill draws solid shapes. Packs without a filled style are left out.' : 'Duo draws two-tone shapes. Packs without a two-tone style are left out.'}
+          </p>
+        )}
+
+        {/* The first screen's way in for a visitor who does not know what to type: each word runs that search. */}
+        {!query.trim() && !isMyIcons && !gated && (
+          <div className="ig-try" role="group" aria-label="Popular searches" data-testid="ig-try">
+            <span className="ig-try-label">Try</span>
+            {POPULAR_ICON_QUERIES.map((word) => (
+              <button key={word} type="button" className="ig-try-chip" onClick={() => handleTrySynonym(word)}>{word}</button>
+            ))}
+          </div>
+        )}
 
         {visibleRecents.length > 0 && !isMyIcons && (
           <div className="ig-rail">
@@ -6487,6 +6578,7 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
           // 1) Saved — icons customised + saved to the project (Pro-gated store);
           // 2) Recently copied — every icon copied out, for quick reuse (all users).
           <div className="ig-myicons">
+            <p className="ig-hint" data-testid="ig-mine-hint">Icons you save from the editor and icons you copy are kept here, on this device.</p>
             <section className="ig-mysec">
               <div className="ig-mysec-head">
                 <h3 className="ig-mysec-title">Saved</h3>
@@ -6704,6 +6796,14 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
                     )}
                   </>
                 )}
+                {query.trim() && (
+                  <div className="ig-try ig-try--empty" role="group" aria-label="Searches to try" data-testid="ig-empty-suggest">
+                    <span className="ig-try-label">Try</span>
+                    {suggestIconQueries(query).filter((word) => word !== synonym).map((word) => (
+                      <button key={word} type="button" className="ig-try-chip" onClick={() => handleTrySynonym(word)}>{word}</button>
+                    ))}
+                  </div>
+                )}
               </div>
             )}
 
@@ -6765,8 +6865,8 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
                 kind="anon"
                 heading={ICON_GATE_COPY.end.anon.heading(freeIconCount)}
                 body={teaseBand === 'anon'
-                  ? `${ICON_GATE_COPY.end.anon.body(icons.length, anonPackNames.length, freeSetCount)} ${SEARCH_TEASE_COPY.sentence(searchTease.total, searchTease.capped, searchTease.query, teaseWhere, searchTease.labels)}`
-                  : ICON_GATE_COPY.end.anon.body(icons.length, anonPackNames.length, freeSetCount)}
+                  ? `${ICON_GATE_COPY.end.anon.body(icons.length, anonPackNames.length, freeSetCount, FREE_COPIES_PER_DAY)} ${SEARCH_TEASE_COPY.sentence(searchTease.total, searchTease.capped, searchTease.query, teaseWhere, searchTease.labels)}`
+                  : ICON_GATE_COPY.end.anon.body(icons.length, anonPackNames.length, freeSetCount, FREE_COPIES_PER_DAY)}
                 names={anonPackNames.join(', ')}
                 action={ICON_GATE_COPY.end.anon.action}
                 onAction={() => openGate('free')}
