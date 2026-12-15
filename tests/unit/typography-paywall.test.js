@@ -424,7 +424,7 @@ test('3 · every export and copy action stays ungated', () => {
   // places is how the two drift apart.
   // The ledger states it on its "Same on both plans" row, so it is a claim about
   // both plans at once: Pro does not get more exports, Free does not get fewer.
-  assert.match(PLANS, /const SAME_ON_BOTH = `[^`]*One image format or code snippet from each tool, as often as you like/,
+  assert.match(PLANS, /const SAME_ON_BOTH = `[^`]*Every code copy, and one image download from each tool, as often as you like/,
     'the page no longer states that the NUMBER of exports is unlimited on Free — '
     + 'that is the half of the export promise this test depends on')
 })

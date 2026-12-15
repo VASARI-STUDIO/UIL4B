@@ -283,7 +283,7 @@ const FREE_SYSTEMS_LINE = `${capitalise(joinAnd(FREE_SYSTEM_LABELS))} colour sys
 const FREE_ICON_SIZES_LINE = `Outline and solid icon packs, at ${numberWord(ICON_SIZE_PRESETS.length)} set sizes`
 
 /** What every tool gives Free to export, in one place for the cards and llms.txt. */
-export const FREE_TOOL_EXPORT_LINE = 'One image format or code snippet from each tool'
+export const FREE_TOOL_EXPORT_LINE = 'Every code copy, and one image download from each tool'
 
 /** What Free includes, one line each, in the order a full-width Free card prints them. */
 export const freeLines = () => Object.freeze([

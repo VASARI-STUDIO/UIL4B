@@ -44,7 +44,7 @@
 - [Design Community: Share and Find Ideas](https://uil4b.com/community): Share your designs with the UI L4B community and browse community inspiration for colour, type and interface work.
 
 ## Plans
-- Free: 5 AI generations a day and 40 a month; one image format or code snippet from each tool.
+- Free: 5 AI generations a day and 40 a month; every code copy, and one image download from each tool.
 - Pro, from $4 USD a month: 30 AI generations a day and 300 a month; adds Brand guidelines (presentation) and every other export format. Same AI model as Free.
 
 ## More
