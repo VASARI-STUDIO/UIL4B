@@ -62,7 +62,12 @@
   border: 1px solid var(--tl-line);
   background: var(--tl-card);
 }
-.tt .tt-bars { display: flex; align-items: flex-end; gap: 4px; height: 74px; }
+.tt .tt-chart-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 12px; }
+.tt .tt-where { margin: 0; min-height: 20px; font-size: 13px; line-height: 20px; color: var(--t1); }
+.tt .tt-bars { position: relative; display: flex; align-items: flex-end; gap: 4px; height: 74px; }
+/* The typed colour's lightness: a 2px line across the bars, labelled. */
+.tt .tt-base { position: absolute; left: 0; right: 0; bottom: var(--tt-b); border-top: 2px solid var(--t0); pointer-events: none; }
+.tt .tt-base > span { position: absolute; right: 0; top: -18px; padding: 0 4px; font-size: 12px; line-height: 16px; font-weight: 600; color: var(--t0); background: var(--tl-card); }
 .tt .tt-bar-slot { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: flex-end; height: 100%; }
 .tt .tt-bar { display: block; height: var(--tt-h, 0); border-radius: 6px 6px 0 0; background: var(--tt-c, transparent); }
 
