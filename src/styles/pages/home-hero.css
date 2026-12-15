@@ -63,13 +63,15 @@
 
 .hh-h1 {
   margin: 0;
-  /* 20ch of Geist 600 (its "0" is 0.683em), written in em. ch is read from whichever
-     face is on screen, so a ch width would change when Geist swaps in over the fallback. */
-  max-width: 13.66em;
+  /* 15.5ch of Geist 600 (its "0" is 0.683em), written in em. ch is read from whichever
+     face is on screen, so a ch width would change when Geist swaps in over the fallback.
+     The size is a fixed step per width, not a vw clamp, so the break is designed at each:
+     76 here, 56 at 768 to 1199, 40 under 768 (34 at 320). */
+  max-width: 10.6em;
   font-weight: 600;
-  font-size:clamp(40px,5.8vw,calc(84px * var(--ws-t,1)));
-  line-height: .96;
-  letter-spacing: -.05em;
+  font-size: calc(76px * var(--ws-t,1));
+  line-height: 1.02;
+  letter-spacing: -.03em;
   text-wrap: balance;
   /* One ink for the whole line, with kerning and ligatures on for display size. */
   color: var(--hh-ink);
@@ -78,6 +80,13 @@
   -webkit-font-smoothing: antialiased;
 }
 .hh-h1-mark { color: inherit; font-weight: inherit; }
+@media (min-width: 768px) and (max-width: 1199px) {
+  .hh-h1 {
+    max-width: 11em;
+    font-size: 56px;
+    line-height: 1.04;
+  }
+}
 
 .hh-sub {
   margin: 28px 0 0;
@@ -101,10 +110,10 @@
 /* One quiet line under the two buttons, in the same muted ink as the sub line. */
 .hh-note {
   margin: 12px 0 0;
-  font-size: 14px;
-  line-height: 1.5;
+  font-size: 13px;
+  line-height: 1.4;
   text-align: center;
-  color: rgba(var(--hh-ink-rgb), .62);
+  color: var(--t2);
 }
 
 .hh-go,
@@ -234,6 +243,33 @@
 /* The slot is the box the page's autoplay owner watches. It is sized here, not
    by the loop inside it, so the loop arriving cannot move anything. */
 .hh-slot { flex: none; }
+
+/* The demo panel's own colours, set once here so the loop's inline styles read
+   variables, not hexes. Dark keeps the values the panel has always painted;
+   light follows the page theme: a white frame with a hairline. */
+.hh-slot {
+  --hl-frame: #0B0C0E;
+  --hl-card: #111215;
+  --hl-raise: #141518;
+  --hl-ink: #EFEEEA;
+  --hl-ink-rgb: 239, 238, 234;
+  --hl-pill: #EFEEEA;
+  --hl-pill-ink: #0B0C0E;
+  --hl-img-line: oklch(1 0 0 / .1);
+}
+[data-theme="light"] .hh-slot {
+  --hl-frame: var(--bg-1);
+  --hl-card: var(--bg-2);
+  --hl-raise: var(--bg-2);
+  --hl-ink: var(--t0);
+  --hl-ink-rgb: 15, 15, 16;
+  --hl-pill: var(--t0);
+  --hl-pill-ink: var(--bg-1);
+  --hl-img-line: oklch(0 0 0 / .1);
+}
+[data-theme="light"] .hh-slot .lp-root {
+  box-shadow: 0 0 0 1px var(--border), var(--shadow-l);
+}
 .hh-slot[data-size="large"] { width: 1296px; height: 600px; }
 .hh-slot[data-size="wide"] { width: 1136px; height: 460px; }
 .hh-slot[data-size="tablet"] { width: 704px; height: 620px; }
@@ -280,9 +316,9 @@
   .hh-copy { padding: 40px 16px 0; }
   .hh-h1 {
     max-width: none;
-    font-size:calc(40px * var(--ws-t,1));
-    line-height: 1;
-    letter-spacing: -.045em;
+    font-size: 40px;
+    line-height: 1.06;
+    letter-spacing: -.03em;
   }
   .hh-sub {
     margin-top: 16px;
@@ -309,7 +345,7 @@
   .hh-go-disc { width: 40px; height: 40px; }
   .hh-go-disc > svg { width: 15px; height: 15px; }
   .hh-ghost { justify-content: center; padding: 0; }
-  .hh-search { margin-top: 16px; }
+  .hh-search { margin-top: 24px; }
   .hh-search .sp-search .hcmd-bar { padding: 0 20px; }
   .hh-search .sp-search input.hcmd-input { padding-block: 14px; }
   .hh-search .sp-search-ghost { left: 42px; }
@@ -357,3 +393,12 @@ html[data-reduced-motion="true"] .hh-ghost { transition: none; }
 html[data-reduced-motion="true"] .hh-go:active,
 html[data-reduced-motion="true"] .hh-ghost:active { transform: none; }
 html[data-reduced-motion="true"] .hh-go-disc > svg { transition: none; transform: none !important; }
+
+/* The smallest phones: 34px keeps "brand kit," whole on three lines with no overflow. */
+@media (max-width: 340px) {
+  .hh-h1 {
+    font-size: 34px;
+    line-height: 1.06;
+    letter-spacing: -.025em;
+  }
+}

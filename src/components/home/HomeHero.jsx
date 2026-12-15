@@ -55,7 +55,7 @@ export default function HomeHero() {
 
       <div className="hh-copy">
         <h1 className="hh-h1">
-          {SPECTRUM_HERO.lead}{' '}
+          {SPECTRUM_HERO.lead.replace('brand kit,', 'brand\u00A0kit,')}{' '}
           <span className="hh-h1-mark">{SPECTRUM_HERO.mark}</span>
           {SPECTRUM_HERO.tail}
         </h1>
