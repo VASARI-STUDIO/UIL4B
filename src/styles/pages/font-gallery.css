@@ -1230,3 +1230,8 @@ html[data-reduced-motion="true"] .fg-more-proj-caret { transition: none; }
 @media (pointer: coarse), (max-width: 600px) {
   .fg-page :is(.fg-bar2, .fg-row2) :is(button, a):not(.fg-card-open) { min-height: 44px; }
 }
+
+/* The More button follows the same rule as the rest of the row: a fill at rest
+   (as on Font Pair), so it reads as a control rather than a bare glyph. */
+.fg-page .tl-toolbar .tl-more-btn { background: var(--fg-fill); }
+.fg-page .tl-toolbar .tl-more-btn:is(:hover, [aria-expanded="true"]) { background: var(--fg-fill-sel); }

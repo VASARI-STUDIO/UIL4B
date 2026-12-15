@@ -25,7 +25,7 @@ export function Legend({ info, className = '' }) {
         <li key={role} className={`r-${role}`}>
           <i />
           <b>{STATE_META[role].label}</b>
-          <span>text {info[role].textStep} {rr(info[role].text)} · icon {info[role].iconStep} {rr(info[role].icon)}</span>
+          <span><span>text {info[role].textStep} {rr(info[role].text)}</span> · <span>icon {info[role].iconStep} {rr(info[role].icon)}</span></span>
         </li>
       ))}
     </ul>
