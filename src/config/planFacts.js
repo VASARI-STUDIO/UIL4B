@@ -276,12 +276,15 @@ const AI_MULTIPLE = AI.pro.daily / AI.free.daily
 const FREE_SYSTEMS_LINE = `${capitalise(joinAnd(FREE_SYSTEM_LABELS))} colour systems`
 const FREE_ICON_SIZES_LINE = `Outline and solid icon packs, at ${numberWord(ICON_SIZE_PRESETS.length)} set sizes`
 
+/** What every tool gives Free to export, in one place for the cards and llms.txt. */
+export const FREE_TOOL_EXPORT_LINE = 'One image format or code snippet from each tool'
+
 /** What Free includes, one line each, in the order a full-width Free card prints them. */
 export const freeLines = () => Object.freeze([
   FREE_POINTS[0],
   FREE_POINTS[1],
   freeThemedLine(),
-  'One image format or code snippet from each tool',
+  FREE_TOOL_EXPORT_LINE,
   `${FREE_SAVE_LIMITS.projects} saved projects, with ${FREE_SAVE_LIMITS.customIcons} icons in each`,
   FREE_SYSTEMS_LINE,
   `The first ${LIBRARY_CAP} of each library`,

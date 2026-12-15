@@ -55,7 +55,7 @@ test('isSoonRoute is false for shipped Create tools and non-Create routes', () =
 
 test('hidden tools are noindex while listed tools remain indexable', () => {
   assert.equal(robotsFor('/create/auto-builder'), 'noindex,follow')
-  assert.equal(robotsFor('/create/palette'), 'index,follow')
+  assert.equal(robotsFor('/create/palette'), 'index,follow,max-image-preview:large')
 })
 
 test('robots follows the hidden flag for other tools too', () => {
@@ -65,7 +65,7 @@ test('robots follows the hidden flag for other tools too', () => {
     tool.hidden = true
     assert.equal(robotsFor(tool.route), 'noindex,follow')
     tool.hidden = false
-    assert.equal(robotsFor(tool.route), 'index,follow')
+    assert.equal(robotsFor(tool.route), 'index,follow,max-image-preview:large')
   } finally {
     if (previous === undefined) delete tool.hidden
     else tool.hidden = previous

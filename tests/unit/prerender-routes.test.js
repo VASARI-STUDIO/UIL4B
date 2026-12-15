@@ -219,7 +219,7 @@ test('no Soon route is prerendered', () => {
 test('CANONICAL AND NOINDEX TRUTH: hidden shells are noindex and listed shells are indexable', () => {
   // Hidden tools still get shells; only listed tools get indexable metadata.
   for (const route of prerenderRoutes()) {
-    assert.equal(robotsFor(route), resolveTool(route).tool?.hidden ? 'noindex,follow' : 'index,follow',
+    assert.equal(robotsFor(route), resolveTool(route).tool?.hidden ? 'noindex,follow' : 'index,follow,max-image-preview:large',
       `${route} is prerendered but the runtime marks it ${robotsFor(route)}`)
     assert.match(canonicalUrl(route), /^https:\/\/uil4b\.com(\/|\/\S+)$/,
       `${route} has no usable canonical`)
@@ -440,7 +440,7 @@ test('prerender writes noindex for hidden tools and index for listed tools', () 
   const shell = applyPricingHtml(read('index.html'))
   for (const [route, robots] of [
     ['/create/auto-builder', 'noindex,follow'],
-    ['/create/palette', 'index,follow'],
+    ['/create/palette', 'index,follow,max-image-preview:large'],
   ]) {
     const { html, misses } = rewriteHead(shell, {
       title: PAGE_TITLES[route],
