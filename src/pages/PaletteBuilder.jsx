@@ -1681,6 +1681,9 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
   }, [design, colors, adjust, seed, harmony, adjusted, locked, registerExport, clearExport])
   useEffect(() => {
     if (pristineRef.current) { pristineRef.current = false; return }
+    // A Pro trial is never saved: leaving the page, Back or a reload with the
+    // catch open would otherwise keep it, since the undo runs on this page only.
+    if (catching) return
     const t = setTimeout(() => {
       setPalette({
         ...persistedPalette(colors, adjust),
@@ -1693,7 +1696,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
     }, 200)
     return () => clearTimeout(t)
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [seed, harmony, colors.join(','), adjusted.join(','), JSON.stringify(adjust), locked])
+  }, [seed, harmony, colors.join(','), adjusted.join(','), JSON.stringify(adjust), locked, catching])
 
   // Regenerate the current system over the UNLOCKED role slots; extras stay.
   const regen = (fromSeed, type) => {
@@ -1731,6 +1734,27 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
       setLiveMsg('Seed set — global adjustments cleared so the palette matches the hex')
     }
   }
+
+  // What a free account may hold: History, the previous board and a saved board
+  // are all capped to it, so none of them hands back a Pro result unpaid.
+  const freeCap = () => (isPro ? HARD_MAX : PRO_MAX)
+  const freeSystem = (id) => {
+    const h = HARMONIES.find((x) => x.id === id)
+    return h && (isPro || h.free) ? h.id : DEFAULT_SYSTEM
+  }
+  // A board saved before (on Pro, or by an older build) opens within the free
+  // cap once the plan is known to be free. A ?c= link or a hand-off is left as it is.
+  const savedClampDone = useRef(false)
+  useEffect(() => {
+    if (savedClampDone.current || !planKnown) return
+    savedClampDone.current = true
+    if (isPro || initial.source !== 'saved') return
+    setColors((prev) => (prev.length > PRO_MAX ? prev.slice(0, PRO_MAX) : prev))
+    setLocked((prev) => (prev.size && [...prev].some((k) => k >= PRO_MAX) ? new Set([...prev].filter((k) => k < PRO_MAX)) : prev))
+    // A saved Pro system is left to the collapsed-system notice, which names it.
+  // Once, when the plan settles.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [planKnown, isPro])
 
   const rollBackTrial = () => {
     const snap = catchSnap.current
@@ -1946,7 +1970,10 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
 
   // Record the board into palette history. Debounced so slider scrubs and
   // rapid randomises collapse into one entry; identical heads are skipped.
+  // A Pro trial on the board (the catch is open) is never recorded: History must
+  // not hand back what Undo took away.
   useEffect(() => {
+    if (catching) return undefined
     const t = setTimeout(() => {
       setHistory(prev => {
         const snapshot = {
@@ -1971,7 +1998,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
       })
     }, 900)
     return () => clearTimeout(t)
-  }, [colors, seed, seedInput, harmony, locked, adjust, vision, showContrast, importedGalleryId])
+  }, [colors, seed, seedInput, harmony, locked, adjust, vision, showContrast, importedGalleryId, catching])
 
   // Close the "…" menu after a choice and hand focus to the "…" of swatch `at`.
   const closeCtxMenu = (at) => { ctxReturnRef.current = at; setCtxMenu(null) }
@@ -2796,11 +2823,11 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
   const boardNow = () => ({ ...boardSettings(), at: Date.now() })
   const applySnapshot = (h) => {
     setColPanel(null)
-    const restored = h.colors.slice(0, HARD_MAX)
+    const restored = h.colors.slice(0, freeCap())
     setColors(restored)
     setSeed(h.seed || restored[0])
     setSeedInput(h.seedInput || h.seed || restored[0])
-    setHarmony(h.harmony || DEFAULT_SYSTEM)
+    setHarmony(freeSystem(h.harmony))
     setLocked(new Set(h.locked || []))
     setAdjust({ ...(h.adjust || ZERO_ADJUST) })
     setVision(h.vision || 'normal')
@@ -2864,11 +2891,11 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
     if (!entry) { setRedoStack((stack) => stack.slice(0, -1)); return }
     markRestore(entry)
     restoredSigRef.current = paletteSignature(entry)
-    const restored = entry.colors.slice(0, HARD_MAX)
+    const restored = entry.colors.slice(0, freeCap())
     setColors(restored)
     setSeed(entry.seed || restored[0])
     setSeedInput(entry.seedInput || entry.seed || restored[0])
-    setHarmony(entry.harmony || DEFAULT_SYSTEM)
+    setHarmony(freeSystem(entry.harmony))
     setAdjust({ ...(entry.adjust || ZERO_ADJUST) })
     setLocked(new Set(entry.locked || []))
     setVision(entry.vision || 'normal')

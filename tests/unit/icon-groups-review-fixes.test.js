@@ -1,16 +1,12 @@
 // ICON GROUPS: THE LOGIC BEHIND THE REVIEW FIXES.
 //
 //   glyph cache      a name an answered batch left out is not cached as loaded, so the next ask fetches it
-//   copy allowance   the groups and the library count against one tally (key, limit, day rollover, Pro)
+//   copy allowance   copying from the groups page is never capped
 //   stroke control   the group's weight control follows the one capability model, not a pack list
 //
 // MUTATIONS (each one turns a test below red):
 //   iconGroupGlyphs.js loadGroupGlyphs: delete ASKED only `if (!ok)`          -> "a name left out of an answered batch"
 //   iconGroupGlyphs.js missingGlyphs: always return 0                         -> "missingGlyphs counts ..."
-//   iconCopyAllowance.js COPY_DAY_KEY changed from 'vs-icon-copy-day'         -> "the tally uses the library's key and limit"
-//   iconCopyAllowance.js FREE_COPIES_PER_DAY changed from 10                  -> "the tally uses the library's key and limit"
-//   iconCopyAllowance.js copyLimitReached drops the `!isPro &&`               -> "Pro is never capped"
-//   iconCopyAllowance.js readCopyCount ignores the date                       -> "a count from yesterday"
 //   iconGroupCaps.js groupStrokable returns true for every glyph              -> "a group of fill icons"
 //   iconGroupCaps.js groupStrokable skips the likelyKind stand-in             -> "before the artwork arrives"
 //   IconGroups.jsx brings GROUP_STYLE_PACKS back                              -> "the page asks the capability model"
@@ -20,9 +16,6 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { loadGroupGlyphs, glyphFor, missingGlyphs, resetGroupGlyphs } from '../../src/utils/iconGroupGlyphs.js'
-import {
-  COPY_DAY_KEY, FREE_COPIES_PER_DAY, bumpCopyCount, copyLimitReached, readCopyCount,
-} from '../../src/utils/iconCopyAllowance.js'
 import { groupStrokable } from '../../src/utils/iconGroupCaps.js'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
@@ -83,46 +76,6 @@ test('missingGlyphs counts the names in a plan that have no body', async () => {
 })
 
 // ── Copy allowance ──────────────────────────────────────────────────────────
-
-function memoryStorage(seed = {}) {
-  const map = new Map(Object.entries(seed))
-  return { getItem: (k) => (map.has(k) ? map.get(k) : null), setItem: (k, v) => { map.set(k, String(v)) } }
-}
-const noon = (y, m, d) => new Date(y, m - 1, d, 12)
-
-
-test('copies are counted for the day and the limit is reached at the allowance', () => {
-  const store = memoryStorage()
-  const day = noon(2030, 1, 15)
-  assert.equal(readCopyCount(store, day), 0)
-  for (let i = 0; i < FREE_COPIES_PER_DAY - 1; i += 1) bumpCopyCount(store, day)
-  assert.equal(readCopyCount(store, day), FREE_COPIES_PER_DAY - 1)
-  assert.equal(copyLimitReached(false, store, day), false, 'one copy still left')
-  bumpCopyCount(store, day)
-  assert.equal(copyLimitReached(false, store, day), true, 'the allowance is used up')
-})
-
-test('a count from yesterday does not carry into today', () => {
-  const store = memoryStorage()
-  for (let i = 0; i < FREE_COPIES_PER_DAY; i += 1) bumpCopyCount(store, noon(2030, 1, 15))
-  assert.equal(copyLimitReached(false, store, noon(2030, 1, 15)), true)
-  assert.equal(readCopyCount(store, noon(2030, 1, 16)), 0)
-  assert.equal(copyLimitReached(false, store, noon(2030, 1, 16)), false)
-})
-
-test('the groups read the count the library wrote', () => {
-  const day = noon(2030, 1, 15)
-  const stamp = '2030-01-15'
-  const store = memoryStorage({ [COPY_DAY_KEY]: JSON.stringify({ date: stamp, count: FREE_COPIES_PER_DAY }) })
-  assert.equal(copyLimitReached(false, store, day), true)
-})
-
-test('Pro is never capped, and an unreadable store counts as zero', () => {
-  const store = memoryStorage({ [COPY_DAY_KEY]: JSON.stringify({ date: '2030-01-15', count: 999 }) })
-  assert.equal(copyLimitReached(true, store, noon(2030, 1, 15)), false)
-  assert.equal(readCopyCount(memoryStorage({ [COPY_DAY_KEY]: '{not json' }), noon(2030, 1, 15)), 0)
-  assert.equal(readCopyCount(null), 0)
-})
 
 test('copying an icon from the groups page is not capped', () => {
   const page = read('src/pages/IconGroups.jsx')

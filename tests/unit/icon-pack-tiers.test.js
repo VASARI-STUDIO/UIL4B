@@ -26,7 +26,6 @@ import {
   ANIMATED_PACKS, ANON_ICON_CAP, ICON_GATE_COPY, ICON_PACK_TIERS, TIER_ORDER,
   anonPerPack, canSeePack, tierOf, viewerTier, visiblePacks,
 } from '../../src/data/iconPackTiers.js'
-import { FREE_COPIES_PER_DAY } from '../../src/utils/iconCopyAllowance.js'
 import { EDITABLE_PACKS } from '../../src/utils/iconCapabilities.js'
 import { ANON_ICON_CEILING, anonCapForCols, anonListMax, capAnonList } from '../../src/data/iconGridRows.js'
 
@@ -315,10 +314,10 @@ test('the gate copy is complete, count-driven, and reuses the app\'s own action 
   // NO HARD-CODED NUMBER. Every count in a wall comes from the live table, so
   // moving a pack changes the sentence. A typed number would be a claim that
   // stops being true the first time the table is edited.
-  assert.match(ICON_GATE_COPY.end.anon.body(60, 5, 12, FREE_COPIES_PER_DAY), /from 5 sets\. .*across 12 sets/, "the body must render the counts it is handed")
-  assert.match(ICON_GATE_COPY.end.anon.body(60, 5, 1, FREE_COPIES_PER_DAY), /across 1 set\./, "one set is singular")
-  assert.match(ICON_GATE_COPY.end.anon.body(60, 5, 2, FREE_COPIES_PER_DAY), /across 2 sets\./, "two sets are plural")
-  assert.match(ICON_GATE_COPY.end.anon.body(65, 5, 12, FREE_COPIES_PER_DAY), /65/)
+  assert.match(ICON_GATE_COPY.end.anon.body(60, 5, 12), /from 5 sets\. .*across 12 sets/, "the body must render the counts it is handed")
+  assert.match(ICON_GATE_COPY.end.anon.body(60, 5, 1), /across 1 set\./, "one set is singular")
+  assert.match(ICON_GATE_COPY.end.anon.body(60, 5, 2), /across 2 sets\./, "two sets are plural")
+  assert.match(ICON_GATE_COPY.end.anon.body(65, 5, 12), /65/)
   assert.equal(ICON_GATE_COPY.end.free.body(16, 10), 'Pro adds 16 more packs, and line caps and joins in the editor.')
   assert.match(ICON_GATE_COPY.end.free.body(7, 10), /\b7\b/, 'the free body must render the pack count it is handed')
   assert.doesNotMatch(ICON_GATE_COPY.end.free.body(16, 10), /\b10\b/, 'there is no daily copy cap left to state')
@@ -328,7 +327,7 @@ test('the gate copy is complete, count-driven, and reuses the app\'s own action 
   assert.doesNotMatch(ICON_GATE_COPY.end.free.heading, /\d/,
     'a fixed heading must not quote a count it cannot keep true')
   for (const text of [
-    ICON_GATE_COPY.end.anon.heading(60017), ICON_GATE_COPY.end.anon.body(60, 5, 12, FREE_COPIES_PER_DAY),
+    ICON_GATE_COPY.end.anon.heading(60017), ICON_GATE_COPY.end.anon.body(60, 5, 12),
     ICON_GATE_COPY.end.free.heading, ICON_GATE_COPY.end.free.body(16, 10),
   ]) {
     assert.doesNotMatch(text, /—/, 'no em dash in the end band copy')
