@@ -486,7 +486,7 @@ html[data-reduced-motion="true"] .iel-page .ig-gate-sample-grid{filter:blur(3px)
 .ibub{
   --search-h:40px;
   position:relative;display:flex;align-items:center;gap:8px;box-sizing:border-box;
-  height:56px;padding:7px;border:1px solid var(--border);border-radius:28px;background:var(--bg-1);
+  height:56px;padding:7px;border:1px solid var(--border);border-radius:var(--radius-pill);background:var(--bg-1);
   isolation:isolate;
 }
 .ibub .lbry-search{flex:1 1 0;min-width:0;max-width:520px}
@@ -505,7 +505,7 @@ html[data-reduced-motion="true"] .iel-page .ig-gate-sample-grid{filter:blur(3px)
 .ibub-chev{color:var(--t2);flex:0 0 auto}
 @media(hover:hover){.ibub-chip:hover{background:var(--hvr)}}
 .ibub-chip:focus-visible,.ibub-x:focus-visible,.ibub-row:focus-visible,.ibub-seg-b:focus-visible,.ibub-pill:focus-visible,
-.ibub-back:focus-visible,.ibub-clear:focus-visible,.ibub-done:focus-visible{outline:2px solid var(--t0);outline-offset:2px}
+.ibub-back:focus-visible,.ibub-clear:focus-visible,.ibub-done:focus-visible{outline:2px solid var(--focus-ink);outline-offset:2px}
 .ibub-f.is-open>.ibub-chip,.ibub-chip[aria-pressed="true"]{background:var(--sel)}
 /* Set: 8% ink fill, no border, 600 weight; the clear button sits inside the pill's right edge. */
 .ibub-f.is-set>.ibub-chip,.ibub-chip.is-on{background:var(--sel);border-color:transparent;font-weight:600}
@@ -541,20 +541,21 @@ html[data-reduced-motion="true"] .iel-page .ig-gate-sample-grid{filter:blur(3px)
 /* Popover */
 .ibub-pop{
   position:absolute;z-index:60;top:calc(100% + 8px);left:0;box-sizing:border-box;width:296px;max-height:min(70vh,520px);overflow:auto;overscroll-behavior:contain;
-  padding:6px;border:0;border-radius:16px;background:var(--bg-1);box-shadow:var(--float);
+  padding:6px;border:0;border-radius:var(--radius-menu);background:var(--menu-bg);box-shadow:var(--menu-ring),var(--menu-shadow);
   animation:ibub-pop-in 180ms var(--ease-out);
 }
 .ibub-pop[data-align="end"]{left:auto;right:0}
 .ibub-pop--more{width:320px}
 @keyframes ibub-pop-in{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
 .ibub-list{display:flex;flex-direction:column}
+.ibub-list [role="group"]:not(:first-child){margin-top:var(--s-1);padding-top:var(--s-1);border-top:1px solid var(--border)}
 .ibub-row{
-  display:flex;align-items:center;gap:8px;box-sizing:border-box;width:100%;min-height:44px;padding:0 12px;border:0;background:transparent;
-  color:var(--t0);font-size:14px;font-weight:500;text-align:left;
+  display:flex;align-items:center;gap:8px;box-sizing:border-box;width:100%;min-height:var(--menu-row-h);padding:0 var(--menu-row-px);border:0;border-radius:var(--menu-row-r);background:transparent;
+  color:var(--t0);font-size:var(--menu-row-fs);font-weight:var(--menu-row-fw);text-align:left;
   transition:background-color 150ms var(--ease-out);
 }
 @media(hover:hover){.ibub-row:hover{background:var(--hvr)}}
-.ibub-row[aria-selected="true"]{background:var(--sel);font-weight:600}
+.ibub-row[aria-selected="true"]{background:var(--sel);font-weight:500}
 .ibub-row[aria-disabled="true"]{color:var(--t3);cursor:default}
 .ibub-row-l{flex:1 1 auto;min-width:0}
 .ibub-tick{flex:0 0 16px;display:inline-flex;color:var(--t0)}
