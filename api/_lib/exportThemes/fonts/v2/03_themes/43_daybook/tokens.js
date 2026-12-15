@@ -4,7 +4,7 @@ import { mix, contrast, textOn as textOnBase, oklch, tones } from '../../08_v2_b
 import { normalise, ensureContrast } from '../../08_v2_book/lib/brand/palette.js';
 
 // Marlow Studio's six colours and their steps. Every page reads colour through C, so a customer brand can refill it.
-const BASE = { rye: '#2A2019', flour: '#F6F4EE', fridge: '#DDE3DA', crumb: '#CBB28A', crust: '#7A4A2B', jam: '#BE2F4A', crumb100: '#E5DAC6', crumb200: '#D8C6A8', crust400: '#AB8864', rye6: '#5A4F46', fridge4: '#B0B2AA', fresh: '#3C6E3B', low: '#8A5A00', sold: '#6B625A' };
+const BASE = { iron: '#2A2019', chalk: '#F6F4EE', fog: '#DDE3DA', straw: '#CBB28A', rust: '#7A4A2B', flare: '#BE2F4A', straw100: '#E5DAC6', straw200: '#D8C6A8', rust400: '#AB8864', iron6: '#5A4F46', fog4: '#B0B2AA', fresh: '#3C6E3B', low: '#8A5A00', sold: '#6B625A' };
 export const C = { ...BASE };
 export const usePalette = (theme) => {
   Object.assign(C, BASE); customerBook = !!theme.source;
@@ -12,9 +12,9 @@ export const usePalette = (theme) => {
   const p = normalise(theme.colours), g = p.ground.hex, ik = p.ink.hex;
   // a pale or dark palette has no colour of enough chroma, so normalise falls back to the ink as the accent (black and grey pages): take the palette's own most chromatic colour instead
   const own = p.all.filter((c) => c !== p.ground && c !== p.ink).sort((a, b) => b.o.c - a.o.c)[0], acc = p.accent !== p.ink ? p.accent : own || p.ink, ac = acc.hex, hl = (p.highlight || acc).hex;
-  const flour = mix(g, '#FFFFFF', 0.55); let crumb = mix(ac, g, 0.45); for (let k = 0.1; contrast(ik, crumb) < 4.5 && k <= 1.001; k += 0.1) crumb = mix(mix(ac, g, 0.45), flour, k);  // crumb carries ink text (the counter front): lightened until the ink reads on it
-  const crust = mix(ac, ik, 0.5);
-  Object.assign(C, { rye: ik, fridge: g, flour, crumb, crust, jam: hl, crumb100: mix(crumb, flour, 0.45), crumb200: mix(crumb, flour, 0.22), crust400: mix(crust, crumb, 0.4), rye6: mix(ik, g, 0.25), fridge4: mix(g, ik, 0.2), fresh: ensureContrast('#2F6B4F', flour, 4.5), low: ensureContrast('#8A5F00', flour, 4.5), sold: ensureContrast(mix(ik, g, 0.35), flour, 4.5) });
+  const chalk = mix(g, '#FFFFFF', 0.55); let straw = mix(ac, g, 0.45); for (let k = 0.1; contrast(ik, straw) < 4.5 && k <= 1.001; k += 0.1) straw = mix(mix(ac, g, 0.45), chalk, k);  // straw carries ink text (the counter front): lightened until the ink reads on it
+  const rust = mix(ac, ik, 0.5);
+  Object.assign(C, { iron: ik, fog: g, chalk, straw, rust, flare: hl, straw100: mix(straw, chalk, 0.45), straw200: mix(straw, chalk, 0.22), rust400: mix(rust, straw, 0.4), iron6: mix(ik, g, 0.25), fog4: mix(g, ik, 0.2), fresh: ensureContrast('#2F6B4F', chalk, 4.5), low: ensureContrast('#8A5F00', chalk, 4.5), sold: ensureContrast(mix(ik, g, 0.35), chalk, 4.5) });
   return C;
 };
 
@@ -61,7 +61,7 @@ export const sv = (theme, sample, neutral) => (theme.source ? neutral : sample);
 export const verdictWord = (r) => (r >= 7 ? 'AAA' : r >= 4.5 ? 'AA' : r >= 3 ? 'Large' : 'No');
 export const ratio = (a, b) => contrast(a, b).toFixed(2);
 export const demo = (kind, html) => `<div data-rule-demo="${kind}" style="position:absolute;left:0;top:0;width:0;height:0">${html}</div>`;
-export const hair = (P, x, y, w) => rect(P, { x, y, w, h: 1, bg: C.fridge4, cls: 'hl' });
+export const hair = (P, x, y, w) => rect(P, { x, y, w, h: 1, bg: C.fog4, cls: 'hl' });
 
 // The parts of the working day (the book's clock), and the stamp. The stamp is the shop's hours on every page: open 09:00, close 17:00.
 export const TAG_OPEN = '09:00', TAG_CLOSE = '17:00';
@@ -76,7 +76,7 @@ export const stampOf = (theme, secN) => {
 // Fill is Flare; if that falls under 3:1 on the ground, the tag takes the ink colour with ground-coloured text.
 export function tag(P, { x, y, s = 1, lines, role = true, cls = '' }) {
   const [l1, l2] = lines || stampOf(P.theme, P.ctx.secN), w = TAG_W * s, h = 48 * s;
-  const on = contrast(C.jam, P.ground) >= 3, fill = on ? C.jam : C.rye; let ink = on ? C.flour : P.ground; if (contrast(ink, fill) < 4.5) ink = contrast(C.flour, fill) >= contrast(C.rye, fill) ? C.flour : C.rye;   // the stamp always reads (4.5:1) on its fill
+  const on = contrast(C.flare, P.ground) >= 3, fill = on ? C.flare : C.iron; let ink = on ? C.chalk : P.ground; if (contrast(ink, fill) < 4.5) ink = contrast(C.chalk, fill) >= contrast(C.iron, fill) ? C.chalk : C.iron;   // the stamp always reads (4.5:1) on its fill
   // The stamp is drawn in the tag's own svg (the tag is an object, scaled with s). Words in Instrument Sans 600 caps; only the time is mono (mono is for literal values).
   const split = (l) => { const m = l.match(/^(.*?)\s*(\d{2}:\d{2})$/); return m ? [m[1], m[2]] : [l, '']; };
   // FX1a2: the stamp is a true 13 px, drawn with no scale transform. The slot is 8 x 16 at x 10; the words start 12 px after it (x 30); the time ends 12 px short of the right edge (FX2b: 12 px right pad, 176 wide keeps BEST BEFORE and its time 8 px or more apart).
@@ -90,26 +90,26 @@ export function tag(P, { x, y, s = 1, lines, role = true, cls = '' }) {
 }
 
 // The page: ground, head, body, foot and the stamp (bottom right, TAG_W x 48 on the foot line).
-// o.ink sets the colour of the head, foot and folio (default rye6) for a coloured ground; o.strip (an ink page) gives the foot a full-width flour strip, 88 high, that holds the tag, the foot line and the folio.
+// o.ink sets the colour of the head, foot and folio (default iron6) for a coloured ground; o.strip (an ink page) gives the foot a full-width chalk strip, 88 high, that holds the tag, the foot line and the folio.
 export function frame(P, body, o = {}) {
-  const { g, ctx, theme } = P, m = g.margin, ink = o.ink || C.rye6;
+  const { g, ctx, theme } = P, m = g.margin, ink = o.ink || C.iron6;
   let s = '';
   if (o.head !== false) s += t(P, { x: m, y: 20, size: 13, line: 17, wt: 600, c: ink, h: ctx.secName ? `Part ${ctx.secN}  ${ctx.secName}` : ctx.title });
   s += body;
   const tp = tagPos(g);
-  if (o.strip) { s += rect(P, { x: 0, y: g.h - 88, w: g.w, h: 88, bg: C.flour }); tp.y = g.footBase - 48; }
-  if (o.tag !== false) s += tag(o.strip ? { ...P, ground: C.flour } : P, { x: tp.x, y: tp.y });
-  const fi = o.strip ? C.rye6 : ink;
+  if (o.strip) { s += rect(P, { x: 0, y: g.h - 88, w: g.w, h: 88, bg: C.chalk }); tp.y = g.footBase - 48; }
+  if (o.tag !== false) s += tag(o.strip ? { ...P, ground: C.chalk } : P, { x: tp.x, y: tp.y });
+  const fi = o.strip ? C.iron6 : ink;
   s += t(P, { x: m, base: g.footBase, size: 13, line: 17, wt: 600, c: fi, h: ctx.free ? 'Made with UI L4B' : o.foot || `${theme.brand.name} Visual guidelines` });
   const fol = `${String(ctx.folio).padStart(2, '0')} / ${ctx.total}`;
   if (o.folio === 'left') s += t(P, { f: 'm', x: m + (ctx.free ? 144 : 280), base: g.footBase, size: 13, line: 17, c: fi, wt: 400, h: fol, cls: 'folio' });
   else if (o.folio !== false) s += t(P, { f: 'm', right: o.tag !== false ? tp.folioRight : g.right, base: g.footBase, size: 13, line: 17, c: fi, wt: 400, h: fol, cls: 'folio' });
-  return `<section class="pg" data-id="${ctx.id}" style="width:${g.w}px;height:${g.h}px;background:${P.ground};color:${C.rye}">${s}</section>`;
+  return `<section class="pg" data-id="${ctx.id}" style="width:${g.w}px;height:${g.h}px;background:${P.ground};color:${C.iron}">${s}</section>`;
 }
 // mono is for literal values only: set the value in a span, every word around it in the body face
 export const num = (P, v) => `<span style="font-family:${P.theme.fonts.mono};font-weight:400">${esc(v)}</span>`;
-export const lab = (P, o) => t(P, { size: 13, line: 17, wt: 600, c: C.rye6, ...o });
-export const page = (fn) => (theme, size, ctx) => { usePalette(theme); const P = kit(theme, size, ctx, C.fridge, { inkDark: C.rye, inkLight: C.flour }); return fn(P, P.g, ctx, theme); };
+export const lab = (P, o) => t(P, { size: 13, line: 17, wt: 600, c: C.iron6, ...o });
+export const page = (fn) => (theme, size, ctx) => { usePalette(theme); const P = kit(theme, size, ctx, C.fog, { inkDark: C.iron, inkLight: C.chalk }); return fn(P, P.g, ctx, theme); };
 // the better of the two inks on a fill; on a mid-tone fill where neither reaches 4.5:1, the dark ink is deepened toward black (then the light toward white) until one does
 let customerBook = false;  // set by usePalette: the sample brand's tiles are left as drawn
 export const textOn = (bg, dark = '#0F0F10', light = '#F5F5F2') => {
@@ -119,16 +119,16 @@ export const textOn = (bg, dark = '#0F0F10', light = '#F5F5F2') => {
 };
 export { rect, esc, mix, contrast };
 
-// a page on a coloured ground. onGround(P, hex) is P with that ground and its tones; inkOn(hex) the text colour on it (rye or flour, whichever reads).
-export const onGround = (P, ground) => ({ ...P, ground, T: tones(ground, C.rye, C.flour) });
-export const inkOn = (ground) => tones(ground, C.rye, C.flour).ink;
+// a page on a coloured ground. onGround(P, hex) is P with that ground and its tones; inkOn(hex) the text colour on it (iron or chalk, whichever reads).
+export const onGround = (P, ground) => ({ ...P, ground, T: tones(ground, C.iron, C.chalk) });
+export const inkOn = (ground) => tones(ground, C.iron, C.chalk).ink;
 // The brand's colours that are neither grey, paper nor ink, in palette order. First colour = accents(theme)[0], second = [1]; none left: ink.
 export const accents = (theme) => {
-  const up = (h) => h.toUpperCase(), seen = new Set(), skip = new Set([C.rye, C.flour, C.fridge].map(up));
+  const up = (h) => h.toUpperCase(), seen = new Set(), skip = new Set([C.iron, C.chalk, C.fog].map(up));
   const list = (theme.colours || []).map((c) => up(c.hex)).filter((h) => !skip.has(h) && oklch(h).c >= 0.04 && !seen.has(h) && seen.add(h));
   return list;
 };
 // A pale or dark palette has no colour of enough chroma, so the pages that sit on "the first colour" took the ink (a black page). The customer's own colours, most chromatic first, stand in.
-const tints = (theme) => { const up = (h) => h.toUpperCase(), seen = new Set(), skip = new Set([C.rye, C.flour, C.fridge].map(up)); return (theme.colours || []).map((c) => up(c.hex)).filter((h) => !skip.has(h) && !seen.has(h) && seen.add(h)).sort((a, b) => oklch(b).c - oklch(a).c); };
-export const firstColour = (theme) => accents(theme)[0] ?? (theme.source ? tints(theme)[0] : null) ?? C.rye;
-export const secondColour = (theme) => accents(theme)[1] ?? (theme.source ? tints(theme).find((h) => h !== firstColour(theme)) : null) ?? C.rye;
+const tints = (theme) => { const up = (h) => h.toUpperCase(), seen = new Set(), skip = new Set([C.iron, C.chalk, C.fog].map(up)); return (theme.colours || []).map((c) => up(c.hex)).filter((h) => !skip.has(h) && !seen.has(h) && seen.add(h)).sort((a, b) => oklch(b).c - oklch(a).c); };
+export const firstColour = (theme) => accents(theme)[0] ?? (theme.source ? tints(theme)[0] : null) ?? C.iron;
+export const secondColour = (theme) => accents(theme)[1] ?? (theme.source ? tints(theme).find((h) => h !== firstColour(theme)) : null) ?? C.iron;
