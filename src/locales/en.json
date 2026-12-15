@@ -450,6 +450,11 @@
   "auth": {
     "logInTitle": "Log in to UI L4B",
     "logInContinue": "Log in to continue",
+    "logInFor": {
+      "project": "Log in to open this project",
+      "plan": "Log in to see your plan",
+      "settings": "Log in to see your settings"
+    },
     "logInSub": "Your projects, palettes and kits are where you left them.",
     "createAccount": "Create your free account",
     "chooseTitle": "Choose a password",
@@ -461,6 +466,7 @@
     "reportProblem": "Report a problem",
     "loggedIn": "You’re logged in. Taking you back…",
     "backToPlans": "Back to plans",
+    "backHome": "Back to the homepage",
     "back": "Back",
     "stepOf": "Step {n} of 3",
     "resetTitle": "Reset your password",
