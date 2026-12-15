@@ -18,7 +18,7 @@
 //   Copy SVG writes the clipboard here and again in onCopy          -> "recolouring changes nothing else"
 //   Copy SVG leaves the write to onCopy (no textarea fallback)      -> "with no Clipboard API"
 import { test, expect } from './base.js'
-import { chooseMenuOption, go, signIn, watch } from './helpers.js'
+import { go, signIn, watch, chooseIconPack } from './helpers.js'
 import { ICONIFY_HOSTS, ICONIFY_STUB_HEADER } from './iconify-stub.js'
 
 const BRAND = '#635bff'
@@ -35,20 +35,8 @@ const BODIES = {
 // The ink an un-tinted icon is drawn in on the dark page.
 const DARK_INK = '#EFEEEA'
 
-const choosePack = async (page, pack) => {
-  const filters = page.getByRole('button', { name: 'Filters', exact: true })
-  const sheet = page.getByRole('dialog', { name: 'Filters' })
-  const inSheet = await filters.isVisible()
-  if (inSheet) {
-    await filters.click()
-    await expect(sheet).toBeVisible()
-  }
-  await chooseMenuOption(page, page.getByRole('button', { name: 'Icon pack' }), pack)
-  if (inSheet) {
-    await sheet.getByRole('button', { name: 'Done', exact: true }).click()
-    await expect(sheet).toBeHidden()
-  }
-}
+// chooseIconPack opens and closes the Filters sheet itself when the toolbar is on a phone.
+const choosePack = (page, pack) => chooseIconPack(page, pack)
 
 /** Serve logos by name: a one-colour brand (and its sibling), a near-black one and a two-colour one. */
 const serveLogos = async (page) => {
@@ -277,7 +265,7 @@ test('a saved, never-recoloured brand logo comes back in its own colour', async 
   await page.evaluate((list) => localStorage.setItem('vs-custom-icons', JSON.stringify(list)), saved)
   await go(page, '/create/icons')
   await expect(page.locator('.ig .ic').first()).toBeVisible({ timeout: 20000 })
-  await page.locator('.ig-toolbar button.ig-mine').click()
+  await page.locator('.ibub button.ig-mine').click()
   await page.locator('.ig .ic', { hasText: 'Custom (stripe 1)' }).click()
   await expect(chip(page, 'Original')).toBeChecked({ timeout: 20000 })
   await expect(page.getByText('Original colours', { exact: true })).toHaveCount(0)

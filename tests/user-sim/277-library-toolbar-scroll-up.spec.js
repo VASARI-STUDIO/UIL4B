@@ -20,7 +20,7 @@ const LIBRARIES = [
   { name: 'Emoji Library', route: '/create/emoji' },
   { name: 'Palette Library', route: '/discover/palettes' },
   { name: 'Gradient Library', route: '/discover/gradients' },
-  { name: 'Icon Library', route: '/create/icons' },
+  { name: 'Icon Library', route: '/create/icons', bar: '.ibub' },
 ]
 
 // Scrolls in small steps, a frame apart, the way a finger does: one jump fires
@@ -40,7 +40,9 @@ const scrollBy = (page, dy, steps = 4) => page.evaluate(async ({ dy, steps }) =>
   }
 }, { dy, steps })
 
-const bar = (page) => page.locator('.lbry-toolbar').first()
+// The Icon Library's bar is the bubble (`.ibub`); every other library keeps `.lbry-toolbar`.
+let barSel = '.lbry-toolbar'
+const bar = (page) => page.locator(barSel).first()
 const barState = (page) => bar(page).evaluate((el) => {
   const r = el.getBoundingClientRect()
   return { peek: el.dataset.peek || '', position: getComputedStyle(el).position, top: Math.round(r.top), bottom: Math.round(r.bottom), left: Math.round(r.left), width: Math.round(r.width) }
@@ -59,11 +61,14 @@ async function scrollAway(page) {
   return home
 }
 
+test.beforeEach(() => { barSel = '.lbry-toolbar' })
+
 test.describe('Library toolbar on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
 
   for (const lib of LIBRARIES) {
     test(`${lib.name}: scrolling up brings it back under the nav, and the page under it does not move`, async ({ page }) => {
+      barSel = lib.bar || '.lbry-toolbar'
       watch(page, `a phone user scrolling back up the ${lib.name}`)
       await go(page, lib.route)
       const home = await scrollAway(page)

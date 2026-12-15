@@ -93,6 +93,7 @@
   text-transform: uppercase;
 }
 .tt .tt-hex-input--bad { border-color: var(--err); }
+.tt .tt-hex-msg { margin: 0; font-size: 12px; line-height: 1.4; color: var(--err-strong, var(--err)); }
 .tt .tt-iconbtn {
   display: grid;
   place-items: center;

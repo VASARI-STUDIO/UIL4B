@@ -71,6 +71,7 @@ import { bakeSimilarity, cloneForExport, disposeExportCopy, upMatrix } from './m
 import { describeSignatureProblem, extensionOf, signatureProblem, unitFactor, unitFromMetres } from './meshFormats.js'
 import { decoderURLs } from './mesh/decoders.js'
 import { ARCHIVE_TOO_LARGE, assertArchiveWithinCap } from './mesh/zipCap.js'
+import { OBJ_TOO_MANY_FACES, assertObjWithinCap } from './mesh/objCap.js'
 
 export { cadToGroup }
 
@@ -364,7 +365,9 @@ export async function parseModel(format, buffer, { companions = [], renderer = n
         } else if (/^\s*mtllib\s/m.test(decode(buffer.slice(0, 65536)))) {
           warnings.push('This OBJ names a .mtl material file that was not dropped with it, so it is drawn in a plain grey.')
         }
-        object = loader.parse(decode(buffer))
+        const objText = decode(buffer)
+        assertObjWithinCap(objText)
+        object = loader.parse(objText)
         // OBJLoader's own fallback is a flat, single-sided material; swap it
         // for the lit default so an OBJ without an .mtl looks like an STL does.
         if (!mtl) object.traverse((o) => { if (o.isMesh) { disposeMaterial(o.material); o.material = defaultMaterial() } })
@@ -689,6 +692,7 @@ export function describeLoadError(err, format, name) {
   if (msg === 'ktx2-needs-viewer') return `${file} uses KTX2 textures, which need the 3D view to decode. Reload the page and open it again.`
   if (msg.startsWith('signature:')) return describeSignatureProblem(file, format, msg.slice('signature:'.length).trim())
   if (msg === ARCHIVE_TOO_LARGE) return `${file} is too large once unpacked: ${err.limit || 'it unpacks to more than this tool can hold'}. Export it again with fewer or smaller parts.`
+  if (msg === OBJ_TOO_MANY_FACES) return `${file} has more than ${Number(err.limit || 0).toLocaleString('en-AU')} triangles, which is more than this tool can read in a browser tab. Reduce it in your 3D app, then try again.`
   if (msg.startsWith('empty-model')) return `${file} was read, but it contains nothing to draw: no triangles and no points.`
   if (/FBX version not supported/i.test(msg)) return `${file} is older than FBX 7 (2011). Save it as FBX 2011 or newer and try again.`
   if (/Unknown format|FBX/i.test(msg) && format?.id === 'fbx') return `${file} could not be read as FBX. Save it as FBX 2011 or newer.`

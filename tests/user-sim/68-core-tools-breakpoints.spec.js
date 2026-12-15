@@ -17,6 +17,7 @@
 // Tap is stubbed on the browser fixture.
 import { test, expect } from './base.js'
 import { go, watch, signIn } from './helpers.js'
+import { openPresets } from './tool-views.js'
 import { openPaletteTools, clickPaletteAction } from './palette-helpers.js'
 
 const IOS_UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1'
@@ -435,6 +436,7 @@ test('/create/gradient · a saved project’s preset meta line is not truncated 
     watch(page, `a designer starting a gradient from a saved palette at ${width}px`)
     await signIn(page, { plan: 'free', projects: [projectRecord('p-long', LONG_NAME), projectRecord('p2', 'Short')] })
     await go(page, '/create/gradient')
+    await openPresets(page)
     const mine = page.locator('.grd-preset--mine')
     await expect(mine.first()).toBeVisible()
     await mine.first().scrollIntoViewIfNeeded()
@@ -596,6 +598,7 @@ test('/create/gradient · the preset grid, Explore panel and angle wheel stay in
     const { ctx, page } = await at(browser, width)
     watch(page, `a designer on /create/gradient at ${width}px`)
     await go(page, '/create/gradient')
+    await openPresets(page)
     await expect(page.locator('.grd-preset-grid')).toBeVisible()
     await settle(page)
     const m = await page.evaluate(() => {

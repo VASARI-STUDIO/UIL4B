@@ -218,7 +218,7 @@ const ADDED_SELECTORS = {
     '.sp-grain', '.pa-wrap', '.pa-head', '.pa-h1', '.pa-lead', '.pa-hpl', '.pa-pair', '.hpl-card', '.hpl-pro',
     '.pa-pro', '.hpl-edge', '.pa-pro-grid', '.pa-pro-top', '.pa-proline', '.pa-planrow', '.hpl-plan', '.pl-switch',
     '.pl-seg', '.pl-on', '.hpl-tagline', '.pa-price', '.pa-amt', '.pa-per', '.pa-slot', '.pa-fig', '.pa-covers',
-    '.pa-cover', '.pa-cover--book', '.pa-cover--deck', '.pa-cap', '.pa-act', '.pa-cta', '.hpl-btn', '.hpl-go',
+    '.pa-cover', '.pa-cover--toolbook', '.pa-cover--foundry', '.pa-cover--fieldwork', '.pa-cap', '.pa-act', '.pa-cta', '.hpl-btn', '.hpl-go',
     '.pa-go', '.hpl-go-icon', '.pa-foot', '.hpl-prolist', '.hpl-row-t', '.hpl-row-s', '.hpl-more', '.hpl-free',
     '.hpl-amount', '.hpl-note', '.pa-freenote', '.hpl-freelist', '.hpl-minus', '.hpl-freefoot', '.hpl-ghost',
     '.ui-pill-out', '.pl-panel', '.pl-stack', '.pl-sh', '.pl-srow', '.pl-val', '.pl-val--free', '.pl-vl', '.pl-vv',

@@ -69,7 +69,7 @@
 .arc-page .rc-vis-frame rect { fill: var(--tl-wash); stroke: var(--tl-ink); stroke-width: 1.5; }
 .arc-page .rc-vis-frame line { stroke: var(--tl-ink); stroke-width: 1; stroke-dasharray: 4 4; opacity: .45; }
 .arc-page .rc-vis-ratio { position: relative; font-family: var(--font); font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: 0; color: var(--tl-ink); }
-.arc-page .rc-vis-dims { position: relative; font-family: var(--font); font-size: 10.5px; font-variant-numeric: tabular-nums; letter-spacing: 0; color: var(--tl-dim); }
+.arc-page .rc-vis-dims { position: relative; font-family: var(--font); font-size: 12px; font-variant-numeric: tabular-nums; letter-spacing: 0; color: var(--tl-dim); }
 .arc-page .rc-vis-empty { font-size: 13px; color: var(--tl-dim); }
 
 /* The result: two copyable dimensions, then one hairline table of values. */
@@ -283,6 +283,7 @@
 .arc-page .rc-simplified { margin-left: auto; font-family: var(--font); font-size: 13px; font-variant-numeric: tabular-nums; letter-spacing: 0; color: var(--tl-ink); white-space: nowrap; }
 .arc-page .rc-simplified small { font-size: 13px; color: var(--tl-dim); }
 .arc-page .rc-known { display: grid; gap: 8px; }
+.arc-page .rc-known-err { margin: 0; font-size: 13px; line-height: 1.4; color: var(--err-strong, var(--err)); }
 .arc-page .arc-ppi-row { display: flex; align-items: center; gap: 8px; }
 .arc-page .arc-ppi-field { display: inline-flex; align-items: center; gap: 6px; flex: 1 1 0; min-width: 0; }
 .arc-page .arc-ppi-field span { font-family: var(--font); font-size: var(--fs-caption); color: var(--tl-dim); }
@@ -377,4 +378,10 @@
 @media (max-width: 420px) {
   .arc-page .arc-stat,
   .arc-page .arc-stat--lead { flex-basis: 40%; }
+}
+
+/* Four preset tabs share one row; at 320 the last one ran off the edge. */
+@media (max-width: 420px) {
+  .arc-page .tl-pills.rc-tabs { gap: 4px; }
+  .arc-page .tl-pills.rc-tabs .tl-pill { min-width: 0; padding-inline: 4px; }
 }

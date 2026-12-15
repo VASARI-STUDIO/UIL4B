@@ -349,7 +349,7 @@ const ALLOWED = {
     ':is(.tl, .tl-sheet-layer) .tl-code': 'code',
     ':is(.tl, .tl-sheet-layer) .tl-kbd': 'kbd',
   },
-  'pages/type-scale-kerbside.css': {
+  'pages/type-scale-sample.css': {
     '.tsc-page .tsk-tag': 'value',
   },
   'pages/type-scale.css': {

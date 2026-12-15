@@ -27,6 +27,7 @@
 // mutation-proved: emptying the probe's own result turns them red.
 import { test, expect } from './base.js'
 import { go, signIn, watch } from './helpers.js'
+import { openPresets, openContrastPairs } from './tool-views.js'
 
 const IOS_UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1'
 
@@ -433,7 +434,11 @@ test.describe('the contrast checker says nothing it cannot stand behind', () => 
       // a heading, not an h2. The legend's own heading is the page's, so it is listed.
       expect(read.specimenTags, `${theme}: no preview row is a heading`).not.toContain('H2')
       expect(read.inViewHeadings, `${theme}: no heading inside the preview`).toBe(0)
-      expect(read.headings, `${theme}: the outline is the page's own`).toEqual(['Contrast Checker', 'Where each test lands', 'Pairs to check'])
+      expect(read.headings, `${theme}: the outline is the page's own`).toEqual(['Contrast Checker', 'Where each test lands'])
+      // The pairs are a view now: opened, its heading joins the outline and still nothing from the preview does.
+      await openContrastPairs(page)
+      expect(await page.evaluate(() => [...document.querySelectorAll('h1,h2,h3,h4,h5,h6')].map((h) => h.textContent.trim())), `${theme}: the outline with the pairs view open`)
+        .toEqual(['Contrast Checker', 'Where each test lands', 'Pairs to check'])
 
       // The claim that was retired, and the tagline beside it.
       expect(read.body, `${theme}`).not.toContain('Free while in beta')
@@ -525,6 +530,7 @@ test.describe('the gradient stop row under a thumb', () => {
     await disclosure.click()
     await expect(disclosure).toHaveAttribute('aria-expanded', 'true')
     await expect(page.locator('.grd-wheel')).toBeVisible()
+    await openPresets(page)
     const read = await page.evaluate(() => ({
       coarse: matchMedia('(pointer: coarse)').matches,
       boxes: ['.grd-wheel', '.grd-angle-input', '.grd-tints-btn', '.grd-explore-cta'].map((sel) => {

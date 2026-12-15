@@ -58,7 +58,7 @@ for (const [who, plan] of [['a signed-in free viewer', 'free'], ['a signed-out v
       await expect(customRadio(page), 'the Custom cell says Pro to a screen reader').toHaveAccessibleName('Custom, Pro')
       // The chip's Pro mark is a lock; its name carries the word for a screen reader (checked above).
       await expect(customRadio(page).locator('svg'), 'the Custom chip has a lock').toBeVisible()
-      await expect(page.locator('.ied-sizes-rail svg'), 'only the Custom cell is marked').toHaveCount(1)
+      await expect(page.locator('.ied-sizes-rail .ied-sz-n svg:not(.ied-sz-tick)'), 'only the Custom cell is marked').toHaveCount(1)
       await customRadio(page).click()
       const dialog = page.getByRole('dialog', { name: 'Custom export sizes are Pro', exact: true })
       await expect(dialog).toBeVisible()
@@ -100,7 +100,7 @@ for (const [who, plan] of [['a signed-in free viewer', 'free'], ['a signed-out v
 test('a Pro viewer is never blocked at a custom size, and sees no hint or reason', async ({ browser }) => {
   const { ctx, page } = await openAs(browser, 'pro')
   await expect(customRadio(page), 'the cell is there to be tagged').toHaveAccessibleName('Custom')
-  await expect(page.locator('.ied-sizes-rail svg'), 'a Pro viewer sees no Pro mark').toHaveCount(0)
+  await expect(page.locator('.ied-sizes-rail .ied-sz-n svg:not(.ied-sz-tick)'), 'a Pro viewer sees no Pro mark').toHaveCount(0)
   await expect(page.getByText('Custom size is Pro', { exact: true })).toHaveCount(0)
   await customRadio(page).click()
   await sizeInput(page).fill('40')

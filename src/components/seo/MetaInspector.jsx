@@ -124,6 +124,8 @@ const STATUS_META = {
   pass: { tone: 'ok', score: 1, icon: <polyline points="20 6 9 17 4 12" /> },
   warn: { tone: 'warn', score: 0.5, icon: <><line x1="12" y1="9" x2="12" y2="13" /><line x1="12" y1="17" x2="12.01" y2="17" /><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" /></> },
   fail: { tone: 'err', score: 0, icon: <><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></> },
+  // Nothing typed yet: a check waiting for input, not a failure.
+  todo: { tone: 'idle', score: 0, icon: <circle cx="12" cy="12" r="7" /> },
 }
 
 export default function MetaInspector({ onCopy, toast }) {
@@ -158,7 +160,11 @@ export default function MetaInspector({ onCopy, toast }) {
   // and the raw state colours are not text-grade: --warn on the white card is
   // under 3:1 in light. seo-inspector.css maps each tone to the -strong ink
   // for text and glyphs, and the raw colour only for bars and borders.
-  const scoreBand = score >= 80 ? { label: 'Strong', tone: 'ok' } : score >= 55 ? { label: 'Needs work', tone: 'warn' } : { label: 'Poor', tone: 'err' }
+  // An empty form is not scored: a red "Poor" against nothing reads as the
+  // tool failing before anyone has typed.
+  const empty = !title.trim() && !description.trim() && !url.trim()
+  const scoreBand = empty ? { label: 'Not scored yet', tone: 'idle' }
+    : score >= 80 ? { label: 'Strong', tone: 'ok' } : score >= 55 ? { label: 'Needs work', tone: 'warn' } : { label: 'Poor', tone: 'err' }
   const meterTone = (len, min, max) => (len > max ? 'err' : len >= min ? 'ok' : 'warn')
 
   const { domain, crumbs } = parseUrl(url)
@@ -173,7 +179,7 @@ export default function MetaInspector({ onCopy, toast }) {
         <div className="seo-inputs">
           <label className="seo-field">
             <span className="seo-field-label">Page title <em>{title.trim().length}/{TITLE_MAX}</em></span>
-            <input type="text" value={title} onChange={e => setTitle(e.target.value)} placeholder="Free Aspect Ratio Calculator — UI L4B" />
+            <input type="text" value={title} onChange={e => setTitle(e.target.value)} placeholder="Free Aspect Ratio Calculator | UI L4B" />
             <span className="seo-meter"><span className={`seo-meter-fill seo-tone--${meterTone(title.trim().length, TITLE_MIN, TITLE_MAX)}`} style={{ width: `${Math.min(100, (title.trim().length / TITLE_MAX) * 100)}%` }} /></span>
           </label>
 
@@ -196,13 +202,13 @@ export default function MetaInspector({ onCopy, toast }) {
 
         {/* Previews + score */}
         <div className="seo-preview-col">
-          <div className={`seo-score seo-tone--${scoreBand.tone}`}>
-            <div className="seo-score-num">{score}</div>
+          <div className={`seo-score seo-tone--${scoreBand.tone}${empty ? ' is-empty' : ''}`}>
+            {!empty && <div className="seo-score-num">{score}</div>}
             <div className="seo-score-meta">
               <div className="seo-score-band">{scoreBand.label}</div>
-              <div className="seo-score-lbl">SEO score</div>
+              <div className="seo-score-lbl">{empty ? 'Add a page title to start' : 'SEO score'}</div>
             </div>
-            <div className="seo-score-bar"><div className="seo-score-bar-fill" style={{ width: `${score}%` }} /></div>
+            <div className="seo-score-bar"><div className="seo-score-bar-fill" style={{ width: `${empty ? 0 : score}%` }} /></div>
           </div>
 
           <div className="seo-preview">
@@ -226,7 +232,7 @@ export default function MetaInspector({ onCopy, toast }) {
           <div className="seo-preview">
             <div className="seo-preview-head"><span>Social card</span></div>
             <div className="seo-social">
-              <div className="seo-social-img"><span>1200 × 630</span></div>
+              <div className="seo-social-img"><span>No image set · 1200 × 630</span></div>
               <div className="seo-social-body">
                 <div className="seo-social-domain">{domain.toUpperCase()}</div>
                 <div className="seo-social-title">{truncate(previewTitle, 70)}</div>
@@ -241,6 +247,7 @@ export default function MetaInspector({ onCopy, toast }) {
       <div className="seo-checklist">
         <h2 className="seo-checklist-h">Checklist</h2>
         {checks.map(c => {
+          if (empty && c.status === 'fail') c = { ...c, status: 'todo' }
           const m = STATUS_META[c.status]
           return (
             <div key={c.id} className="seo-check">

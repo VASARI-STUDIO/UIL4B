@@ -106,6 +106,8 @@ test('the replaceable popularity reader tolerates unavailable or invalid storage
 // This tests the wiring and scope gates without importing JSX or requiring a browser.
 const page = readFileSync(new URL('../../src/pages/IconLibrary.jsx', import.meta.url), 'utf8')
 const pageMatchesWeight = new Function('matchesRegular', `${page.slice(page.indexOf('const WEIGHT_RULES ='), page.indexOf('function buildSvgUrl'))}; return matchesWeight`)(matchesRegular)
+// The page's own rule for which weight a scope draws (a group draws Regular, except Editable), read from the page so the harness cannot drift from it.
+const pageDrawnWeight = new Function(`${page.slice(page.indexOf('const drawnWeight ='), page.indexOf('const weightPacks ='))}; return drawnWeight`)()
 function searchHarness({ answer, group = false, weight = 'regular' } = {}) {
   clearSearchCache()
   const calls = []
@@ -119,7 +121,7 @@ function searchHarness({ answer, group = false, weight = 'regular' } = {}) {
     useCallback: fn => fn, tier: 'anon', allowedPacks: ['lucide', 'ph', 'solar', 'mingcute'], ALL_PACKS: [], API_LIMIT: 999, PAGE_SIZE: 50,
     ICON_GROUPS: { editable: { packs: ['lucide', 'ph'], label: 'Editable' } },
     canSee: p => p !== 'blocked', canSeeIcon: (_p, n) => n !== 'hidden', isAnimatedPack: p => p === 'animated',
-    matchesWeight: pageMatchesWeight,
+    matchesWeight: pageMatchesWeight, drawnWeight: pageDrawnWeight,
     capList: a => a, COLORED_PACKS,
     fetchWithFallback: url => {
       const params = new URL(url, 'https://example.test').searchParams

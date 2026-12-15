@@ -145,8 +145,8 @@
 
 /* Presets */
 .aipg-presets{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
-.aipg-preset-label{font-size:12.5px;font-weight:700;color:var(--t0)}
-.aipg-preset-desc{font-size:10.5px;color:var(--t2);line-height:1.35}
+.aipg-preset-label{font-size:13px;font-weight:700;color:var(--t0)}
+.aipg-preset-desc{font-size:12px;color:var(--t2);line-height:1.35}
 
 /* Rule categories */
 .aipg-rulecat{border-top:1px solid var(--border);padding-top:12px}
@@ -160,7 +160,7 @@
 .aipg-builder-side{display:flex;flex-direction:column;gap:12px;position:sticky;top:16px}
 .aipg-preview{padding:14px 16px;display:flex;flex-direction:column;gap:10px}
 .aipg-preview-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.aipg-json{font-family:var(--mono);font-size:11.5px;line-height:1.6;color:var(--t1);background:var(--bg-1);border:1px solid var(--border);border-radius:var(--radius-s);padding:12px;margin:0;overflow-x:auto;white-space:pre;max-height:280px;overflow-y:auto}
+.aipg-json{font-family:var(--mono);font-size:12px;line-height:1.6;color:var(--t1);background:var(--bg-1);border:1px solid var(--border);border-radius:var(--radius-s);padding:12px;margin:0;overflow-x:auto;white-space:pre;max-height:280px;overflow-y:auto}
 .aipg-preview-text{font-size:13px;line-height:1.6;color:var(--t0);max-height:160px;overflow-y:auto}
 .aipg-builder-actions{display:flex;gap:8px;flex-wrap:wrap}
 
@@ -709,19 +709,19 @@ html[data-reduced-motion="true"] .bkit-step::before{transition:none}
 .snapv--grad input[type="range"]:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 1.5px rgba(11,13,16,.82),0 0 0 4px var(--focus-ink),0 1px 3px rgba(0,0,0,.45)}
 .snapv--grad input[type="range"]:focus-visible::-moz-range-thumb{box-shadow:0 0 0 1.5px rgba(11,13,16,.82),0 0 0 4px var(--focus-ink),0 1px 3px rgba(0,0,0,.45)}
 .snapv--grad input[type="range"]:disabled{opacity:.5;cursor:not-allowed}
-.plb-pop-x{display:flex;align-items:center;justify-content:center;width:26px;height:26px;flex-shrink:0;color:var(--t1);background:none;border:none;border-radius:var(--btn-radius);cursor:pointer;transition:all var(--t)}
+.plb-pop-x{display:flex;align-items:center;justify-content:center;width:26px;height:26px;flex-shrink:0;color:var(--t1);background:none;border:none;border-radius:var(--btn-radius);cursor:pointer;transition:color var(--t),background-color var(--t),border-color var(--t)}
 .plb-pop-x:hover{color:var(--t0);background:var(--bg-2)}
 .plb-picker-row .snapv{flex:1;min-width:0}
-.ui-modal-sub{margin:7px 0 0;font-size:13.5px;line-height:1.5;color:var(--t2)}
+.ui-modal-sub{margin:7px 0 0;font-size:14px;line-height:1.5;color:var(--t2)}
 .ui-modal-actions{display:flex;flex-direction:column;gap:10px;margin-top:18px}
-.ui-modal-link{display:inline-flex;align-items:center;justify-content:center;gap:6px;width:100%;padding:8px;background:transparent;border:none;color:var(--t2);font-family:var(--font);font-size:12.5px;font-weight:500;cursor:pointer;text-decoration:none;transition:color var(--t)}
+.ui-modal-link{display:inline-flex;align-items:center;justify-content:center;gap:6px;width:100%;padding:8px;background:transparent;border:none;color:var(--t2);font-family:var(--font);font-size:13px;font-weight:500;cursor:pointer;text-decoration:none;transition:color var(--t)}
 .ui-modal-link:hover{color:var(--t0)}
 .ui-modal--wide{max-width:560px}
 .ui-form{display:flex;flex-direction:column;gap:14px}
 .ui-field{display:flex;flex-direction:column;gap:6px}
-.ui-field>span{font-size:11.5px;font-weight:600;color:var(--t1)}
+.ui-field>span{font-size:12px;font-weight:600;color:var(--t1)}
 .ui-field input,.ui-field select,.ui-field textarea{width:100%}
-.ui-modal-note{margin:0;font-size:11.5px;line-height:1.5;color:var(--t3)}
+.ui-modal-note{margin:0;font-size:12px;line-height:1.5;color:var(--t3)}
 .ui-modal-err{font-size:12px;font-weight:500;color:var(--err-strong)}
 .ui-modal-actions--row{flex-direction:row;justify-content:flex-end}
 
@@ -1153,7 +1153,7 @@ html[data-reduced-motion="true"] .uis-cell,html[data-reduced-motion="true"] .uis
 [data-theme="dark"] .flair--slate{--flair-c:#8E9BAE}  /* 4.60 */
 [data-theme="dark"] .flair--gold{--flair-c:#E1A54D;--flair-warm:#E8BB79}
 .typ-notice-retry:disabled{opacity:.6;cursor:progress}
-.typ-hint{margin:0 0 20px;font-size:11.5px;line-height:1.5;color:var(--t2)}
+.typ-hint{margin:0 0 20px;font-size:12px;line-height:1.5;color:var(--t2)}
 
 /* ── FontDossier: the About and Examples panels, shared by both font popups ──
    Prefixed fdx- rather than fbd- because these two panels are NOT the browse

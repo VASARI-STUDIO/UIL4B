@@ -216,7 +216,7 @@ test.describe('a new account starts empty', () => {
 
         // IT SAYS WHAT TO DO NEXT: the example is labelled as one, and its first part opens
         // the Palette Builder.
-        await expect(empty).toContainText('This one is an example: Kerbside, a sample bike courier.')
+        await expect(empty).toContainText('This one is an example: the UI L4B kit.')
         await expect(empty.getByRole('link', { name: 'Open in Palette Builder' })).toHaveAttribute('href', '/create/palette')
 
         // THE FIRST SCREEN STILL CARRIES A WAY TO MAKE ONE. The sheet's own New project (a docked bar
