@@ -1,6 +1,6 @@
 import { createElement, useCallback, useEffect, useMemo, useState } from 'react'
 import Menu from '../menu/Menu'
-import { buildReportTarget, requestContentReport } from '../../utils/contentReport'
+import { REPORT_SENT_EVENT, buildReportTarget, isReported, reportedKeys, requestContentReport } from '../../utils/contentReport'
 import { makerName } from '../../data/communityShowcase'
 import { useSaves } from './useCommunityHub'
 
@@ -31,6 +31,15 @@ export function usePieceActions(toast) {
       toast?.('Could not copy the link. Copy it from the address bar after opening the piece.', 'error')
     }
   }, [toast])
+  // A piece this tab has already reported says so, and still offers the form:
+  // a second report may add a reason the first one did not give.
+  const [reported, setReported] = useState(() => reportedKeys())
+  useEffect(() => {
+    const onSent = () => setReported(reportedKeys())
+    window.addEventListener(REPORT_SENT_EVENT, onSent)
+    return () => window.removeEventListener(REPORT_SENT_EVENT, onSent)
+  }, [])
+  const wasReported = useCallback((piece) => isReported(reported, 'design', piece.id), [reported])
   const report = useCallback((piece) => {
     const target = buildReportTarget({
       kind: 'design',
@@ -40,7 +49,7 @@ export function usePieceActions(toast) {
     })
     if (!requestContentReport(target)) window.location.assign('/feedback')
   }, [])
-  return { saves, save, copyLink, report }
+  return { saves, save, copyLink, report, wasReported }
 }
 
 /** The menu rows for one piece, shared by the tile and the detail page. */
@@ -49,7 +58,9 @@ export function pieceMenuItems(piece, actions) {
   return [
     { id: 'save', label: saved ? 'Remove from saved' : 'Save', onSelect: () => actions.save(piece) },
     { id: 'copy', label: 'Copy link', onSelect: () => actions.copyLink(piece) },
-    { id: 'report', label: 'Report', onSelect: () => actions.report(piece) },
+    actions.wasReported?.(piece)
+      ? { id: 'report', label: 'Report again', detail: 'You reported this piece', onSelect: () => actions.report(piece) }
+      : { id: 'report', label: 'Report', onSelect: () => actions.report(piece) },
   ]
 }
 
