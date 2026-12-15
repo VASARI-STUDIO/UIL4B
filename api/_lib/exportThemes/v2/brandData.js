@@ -361,7 +361,18 @@ export function downloadList(paths) {
   const ttf = paths.filter((p) => /^fonts\/desktop\/[^/]+\.ttf$/.test(p)), lic = paths.filter((p) => /^fonts\/(?:FONTS|OFL|UFL|LICENSE-[A-Za-z0-9.-]+)\.txt$/.test(p))
   if (ttf.length) out.push({ group: 'Fonts for your computer', links: [...ttf.map((p) => link(`${p.slice(14, -4)} TTF`, p)), ...lic.map((p) => link(p.slice(6, -4), p))] })
   if (has('code/tokens.json')) out.push({ group: 'Code', links: [link('tokens.json', 'code/tokens.json')] })
-  return out
+  // What the links above leave out, named by group (each links one real file that explains the group; `covers` is the folder it stands for).
+  const logoRead = has('logos/README.txt') ? ['logos/README.txt'] : []
+  if (paths.some((p) => /^logos\/(?:png|pdf|svg)\//.test(p))) out.push({ group: 'Logos, every version', covers: ['logos/'], note: 'SVG, vector PDF and PNG at 512, 1024 and 2048, each in light, dark and brand colour', links: logoRead.map((p) => link('Logo files: SVG, PDF, PNG 512, 1024, 2048', p)) })
+  if (paths.some((p) => /^fonts\/[^/]+\.woff2$/.test(p)) && has('fonts/FONTS.txt')) out.push({ group: 'Web fonts', covers: ['fonts/'], note: 'The .woff2 files for websites', links: [link('Web fonts, .woff2 (listed in FONTS)', 'fonts/FONTS.txt')] })
+  const readme = ['README.txt', 'INSTALL FONTS FIRST.txt'].filter(has)
+  if (readme.length) out.push({ group: 'Read first', links: readme.map((p) => link(p.slice(0, -4).replace('README', 'About these files').replace('INSTALL FONTS FIRST', 'Install the fonts first'), p)) })
+  return out.filter((g) => g.links.length)
+}
+
+/** Does the list name this zip path, by a link or by a group's `covers` folder? index.html is the page itself. */
+export function listCovers(list, path) {
+  return path === 'index.html' || list.some((g) => (g.covers || []).some((c) => path.startsWith(c)) || g.links.some((l) => l.href === path))
 }
 
 /**

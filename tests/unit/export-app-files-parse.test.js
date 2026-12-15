@@ -10,6 +10,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { inflateRawSync } from 'node:zlib'
 import { renderThemeExport } from '../../api/_lib/exportThemeRoute.js'
+import { downloadList, listCovers } from '../../api/_lib/exportThemes/v2/brandData.js'
 import { appModel, adobeFiles } from '../../api/_lib/exportThemes/fonts/v2/08_v2_book/lib/site/appExports.js'
 
 function unzip(buf) {
@@ -80,8 +81,10 @@ test('a real Toolbook zip holds Figma variables that import and an ASE that read
   }
   const ase = readAse(files['adobe/plain-co-palette.ase'])
   assert.ok(ase.length > 20)
-  assert.ok(ase.every((c) => c.model === 'RGB ' && c.values.every((v) => v >= 0 && v <= 1) && c.name.length > 0))
-  assert.deepEqual([...new Set(ase.map((c) => c.group))], ['Brand', 'Roles light', 'Roles dark', 'Tints'])
+  assert.ok(ase.every((c) => c.values.every((v) => v >= 0 && v <= 1) && c.name.length > 0))
+  assert.ok(ase.filter((c) => c.group !== 'CMYK').every((c) => c.model === 'RGB '), 'every group but CMYK is RGB')
+  assert.deepEqual([...new Set(ase.map((c) => c.group))], ['Brand', 'Roles light', 'Roles dark', 'Tints', 'CMYK'])
+  assert.equal(ase.filter((c) => c.model === 'CMYK').length, ase.filter((c) => c.group === 'Brand').length, 'CMYK count matches the brand colours')
 })
 
 test('CMYK swatches come out as CMYK, four floats in 0..1, one per brand colour', () => {
@@ -97,3 +100,30 @@ test('CMYK swatches come out as CMYK, four floats in 0..1, one per brand colour'
   for (const c of cmyk) { assert.equal(c.values.length, 4); assert.ok(c.values.every((v) => v >= 0 && v <= 1), `${c.name} in 0..1`) }
   assert.ok(Math.abs(cmyk[0].values[0] - 0.57) < 1e-6 && Math.abs(cmyk[2].values[3] - 1) < 1e-6)
 })
+
+const KITS = ['38-foundry', '42-fieldwork', '43-daybook', '45-uil4b']
+const DESIGN = { palette: { base: '#2F6B4F', harmony: 'auto', colors: ['#2F6B4F', '#1B1F1C', '#F4F1EA'] }, fonts: { heading: { family: 'Young Serif', weight: 400, category: 'serif' }, body: { family: 'Commissioner', weight: 400, category: 'sans-serif' } } }
+const kitZip = async (theme) => unzip((await renderThemeExport({ theme, row: 'slides', format: 'html', design: DESIGN, projectName: 'Plain Co', freeEdition: false })).zip)
+
+for (const id of KITS) {
+  test(`${id}: the real zip's ASE has a CMYK group, one swatch per brand colour, and the README says what it is`, async () => {
+    const files = await kitZip(id)
+    const ase = readAse(files['adobe/plain-co-palette.ase'])
+    const brand = ase.filter((c) => c.group === 'Brand'), cmyk = ase.filter((c) => c.model === 'CMYK')
+    assert.ok(brand.length > 0)
+    assert.equal(cmyk.length, brand.length, 'one CMYK swatch per brand colour')
+    assert.ok(cmyk.every((c) => c.group === 'CMYK' && c.values.length === 4 && c.values.every((v) => v >= 0 && v <= 1)))
+    assert.deepEqual(cmyk.map((c) => c.name), brand.map((c) => `${c.name} CMYK`))
+    assert.ok(ase.filter((c) => c.group !== 'CMYK').every((c) => c.model === 'RGB '), 'the other groups stay RGB')
+    const readme = files['README.txt'].toString('utf8')
+    assert.match(readme, /CMYK/)
+    assert.match(readme, /not a press proof/)
+    assert.match(readme, /\.aco is RGB only/)
+  })
+  test(`${id}: every file in the zip is named by the files list, by a link or a group`, async () => {
+    const files = await kitZip(id), list = downloadList(Object.keys(files).filter((p) => p !== 'index.html'))
+    const loose = Object.keys(files).filter((p) => !listCovers(list, p))
+    assert.deepEqual(loose, [], 'zip entries the list does not cover')
+    for (const g of list) for (const l of g.links) assert.ok(files[l.href], `${l.href} is in the zip`)
+  })
+}
