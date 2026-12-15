@@ -127,6 +127,9 @@
   font-size: var(--tsc-fs);
   font-weight: var(--tsc-body-fw);
   line-height: var(--tsc-lead);
+  /* A tight lead is shorter than the face's own line box; room under the last line keeps its descenders inside this box, and the margin hands the room back so row heights do not change. */
+  padding-bottom: 0.08em;
+  margin-bottom: -0.08em;
   letter-spacing: var(--tsc-body-ls);
 }
 .tsc-page .tsc-row-text--heading {

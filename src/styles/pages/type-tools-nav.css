@@ -88,7 +88,6 @@ html[data-reduced-motion="true"] .ttn-link:active { transform: none; }
 }
 .ttb-chip-ico { flex: none; color: color-mix(in srgb, var(--v3-ink) 72%, var(--v3-ground)); }
 .ttb-chip-name { min-width: 0; max-width: 18ch; overflow: hidden; text-overflow: ellipsis; }
-.ttb-chip-tag { color: color-mix(in srgb, var(--v3-ink) 56%, var(--v3-ground)); font-weight: 400; }
 .ttb-seg {
   display: inline-flex;
   align-items: center;

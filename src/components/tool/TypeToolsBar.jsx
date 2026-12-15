@@ -23,7 +23,7 @@ import { BRAND } from '../home/uil4bKit'
 //   scale          the scale ratio as a number
 //   headingStack   CSS font-family for the heading answer
 //   bodyStack      CSS font-family for the body answer
-//   projectName    the open project's name; empty shows the sample, "UI L4B · Sample"
+//   projectName    the open project's name; empty shows the sample, "Sample" (the title names the kit)
 //   ground         'd' | 'l': the specimen ground; omit with onGround to leave the control out
 //   onGround       (ground) => void
 // })
@@ -51,10 +51,9 @@ export function typeToolsBarItems({
       priority: -1,
       menu: false,
       render: () => (
-        <span className="ttb-chip">
+        <span className="ttb-chip" title={name ? undefined : `${SAMPLE_PROJECT} sample project`}>
           <ToolIcon name="swatches" size={16} className="ttb-chip-ico" />
-          <span className="ttb-chip-name">{name || SAMPLE_PROJECT}</span>
-          {!name && <span className="ttb-chip-tag">&nbsp;·&nbsp;Sample</span>}
+          <span className="ttb-chip-name">{name || 'Sample'}</span>
         </span>
       ),
     },
