@@ -71,7 +71,7 @@ function Scene({ id, stops, oklch, name }) {
     case 'poster':
       return (<div className="grd-poster-frame"><div className="grd-fx-grain" /></div>)
     case 'spec':
-      // The ground only: the card, its strip and its words are the text layer's (GradientText.jsx).
+      // The ground only: the card, its strip and its words are drawn by the preview dialog.
       return null
     case 'waves':
       return (<><Waves stops={stops} oklch={oklch} /><Caption name={name} stops={stops} /></>)

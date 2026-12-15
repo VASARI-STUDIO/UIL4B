@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect, useLayoutEffect, useCallback, useMemo, useId } from 'react'
+import { useState, useRef, useEffect, useLayoutEffect, useCallback, useMemo, useId, Suspense } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useProject } from '../contexts/ProjectContext'
 import { fileName } from '../utils/exportFileName'
@@ -23,8 +23,6 @@ import { rangeOf, toggleIn, shiftGroup, removable } from '../utils/stopSelection
 import { emptyHistory, recordLook, undoLook, redoLook, canUndo, canRedo, startsBurst, isTextEntry, historyShortcut } from '../utils/gradientHistory'
 import useMediaQuery from '../hooks/useMediaQuery'
 import { hexToOklch } from '../utils/colors'
-import { INK_DARK, INK_LIGHT } from '../utils/gradientInk'
-import { boxWithin, inkFor, badgeText } from '../utils/gradientText'
 import { normaliseHex, newStopColour, presetMatches } from '../utils/gradientEdit'
 import { labelFor, paletteChips, activeShades } from '../utils/paletteRoles'
 import { allColoursLocked, nextPaintTarget } from '../utils/gradientPaint'
@@ -41,10 +39,9 @@ import { useLoginPrompt } from '../contexts/LoginPromptContext'
 import useExportGate from '../hooks/useExportGate'
 import useGradientSubmissionMigration from '../hooks/useGradientSubmissionMigration'
 import GradientFx from '../components/tool/GradientFx'
-import GradientText from '../components/tool/GradientText'
-import useMeasured from '../components/tool/useMeasured'
-import PreviewSwitch from '../components/tool/PreviewSwitch'
-import { FILL_STYLES, FIXED_SHAPE_STYLES, PREVIEW_PLACES, isPreviewStyle, isTextStyle, meshLayoutPoints, meshGround, cleanMeshLayout, previewId, specName, splitPreview } from '../utils/gradientPreviewStyles'
+import { useTheme } from '../contexts/ThemeContext'
+import { lazyRoute as lazy } from '../utils/lazyRoute'
+import { FILL_STYLES, FIXED_SHAPE_STYLES, isPreviewStyle, meshLayoutPoints, meshGround, cleanMeshLayout, previewId, specName, splitPreview } from '../utils/gradientPreviewStyles'
 import GradientArtworkEditor from '../components/tool/GradientArtworkEditor'
 import FillStylePicker from '../components/tool/FillStylePicker'
 import LegacyGradientsPrompt from '../components/LegacyGradientsPrompt'
@@ -652,99 +649,18 @@ function GenSection({ filters, setFilters, isPro, onPro, moreOpen, onMore, coars
 }
 
 
-// Where the gradient is previewed (the place) and, on Fill, how the fill is drawn (the
-// fill style), each kept for the session. The place keeps the old key, so a stored flat
-// id from before the split ('grain', 'poster', …) is read by splitPreview.
+// How the fill is drawn (the fill style), kept for the session. The preview scenes (Hero, Social
+// card, App icon, Spec card) are in the Preview dialog, not here. An id saved before the scenes
+// moved ('grain', 'poster', …) is read by splitPreview.
 const PREVIEW_KEY = 'vs-gradient-preview'
 const FILL_KEY = 'vs-gradient-fill'
-// The switch's choices: the canvas and the three UI contexts, then the object scenes as a
-// second group. The fill styles are not here: they are in the Fill style picker.
-const PREVIEW_OPTIONS = PREVIEW_PLACES.map((c) => ({ id: c.id, label: c.label, lead: c.id === 'poster' }))
 const readSession = (key) => { try { return sessionStorage.getItem(key) } catch { return null } }
 const writeSession = (key, value) => { try { sessionStorage.setItem(key, value) } catch { /* private mode */ } }
 
-// Where text sits on the area it is drawn over is read by useMeasured and boxWithin; the
-// ink and the badge come from utils/gradientText.js, shared with the Poster's text layer.
-// The hero's text block against the whole canvas.
-const measureHero = (view) => boxWithin(view.getBoundingClientRect(), view.querySelector('.grd-ctx-sample').getBoundingClientRect())
-// Each button's words against that button, which paints its own copy of the gradient.
-const measureButtons = (view) => [...view.querySelectorAll('.grd-ctx-btn')].map((btn) => {
-  const words = document.createRange()
-  words.selectNodeContents(btn)
-  return boxWithin(btn.getBoundingClientRect(), words.getBoundingClientRect())
-})
-
-function PreviewHero({ stops, type, angle, mesh }) {
-  const [ref, spot] = useMeasured(measureHero)
-  const ink = useMemo(() => inkFor(stops, type, angle, spot, mesh), [stops, type, angle, spot, mesh])
-  const flip = ink.css === INK_DARK.css ? INK_LIGHT.css : INK_DARK.css
-  return (
-    <div className="grd-ctx-view grd-ctx-hero" ref={ref}>
-      <div className="grd-hero-photo"><img src="/previews/ferry/ferry-morning-640.webp" alt="" /></div>
-      <div className="grd-ctx-sample" data-box aria-hidden="true" style={{ color: ink.css }}>
-        <span className="grd-hero-name">Channel Ferry Co.</span>
-        <p className="grd-ctx-h">The harbour<br /><em>by water.</em></p>
-        <p className="grd-ctx-p">Crossings from Brooke Street Pier.</p>
-        <span className="grd-ctx-cta" style={{ background: ink.css, color: flip }}>Find a sailing ↗</span>
-      </div>
-      <span className={`grd-ctx-ratio${ink.low ? ' is-low' : ''}`} role="status">{badgeText(ink)}</span>
-    </div>
-  )
-}
-
-function PreviewButtons({ paint, stops, type, angle, mesh }) {
-  const [ref, spots] = useMeasured(measureButtons)
-  const ink = inkFor(stops, type, angle, spots?.[0], mesh)
-  return (
-    <div className="grd-ctx-view grd-ctx-ground grd-ctx-btns" aria-hidden="true" ref={ref}>
-      <div className="grd-booking">
-        <header><span>Channel Ferry Co.</span><span>Booking</span></header>
-        <div className="grd-booking-trip"><small>One way · Passenger</small><strong>Brooke St <i>→</i> Bellerive</strong></div>
-        <div className="grd-booking-total"><span>1 adult · 08:40 sailing</span><b>$6.80</b></div>
-        <span data-box className="grd-ctx-btn" title={badgeText(ink)} style={{ background: paint, color: ink.css }}>Book crossing <i>↗</i></span>
-      </div>
-    </div>
-  )
-}
-
-// The sample UI drawn over the canvas. The ink comes from the part of the gradient the
-// text sits over (pickInk), so the text reads whatever colours Random makes; the badge
-// says by how much. The Card's gradient header carries no text, so it needs no ink.
-function PreviewSample({ id, paint, stops, type, angle, mesh }) {
-  if (id === 'web') return (
-    <div className="grd-ctx-view grd-web" aria-hidden="true">
-      <div className="grd-web-page">
-        <div className="grd-web-mast"><b>Frequency FM</b><span>Programme</span><span>Archive</span></div>
-        <div className="grd-web-feature">
-          <div className="grd-web-story">
-            <small>Friday transmission</small>
-            <strong>Listening<br /><em>Room.</em></strong>
-            <span>Independent radio from Melbourne.</span>
-            <b className="grd-web-listen">▶ Listen live</b>
-          </div>
-          <div className="grd-web-cover" style={{ background: paint }}>
-            <i className="grd-web-record" /><span>FM—08</span>
-          </div>
-        </div>
-        <div className="grd-web-schedule"><b>Up next</b><time>20:00</time><span>After Hours</span></div>
-      </div>
-    </div>
-  )
-  if (id === 'hero') return <PreviewHero mesh={mesh} stops={stops} type={type} angle={angle} />
-  if (id === 'button') return <PreviewButtons mesh={mesh} paint={paint} stops={stops} type={type} angle={angle} />
-  if (id !== 'card') return null
-  return (
-    <div className="grd-ctx-view grd-ctx-ground" aria-hidden="true">
-      <div className="grd-pass" style={{ '--pass-paint': paint }}>
-        <div className="grd-pass-face">
-          <div className="grd-pass-print" />
-          <div className="grd-pass-type"><small>Channel Ferry Co.</small><strong>Harbour<br /><em>Pass</em></strong></div>
-        </div>
-        <div className="grd-pass-stub"><span>Passenger / 01</span><i /><b>CF—0840</b></div>
-      </div>
-    </div>
-  )
-}
+// The preview dialog, as its own chunk.
+const loadGradientPreview = () => import('../components/tool-previews/gradient/GradientPreviewDialog.jsx')
+const GradientPreviewDialog = lazy(loadGradientPreview)
+const warmPreview = { onPointerEnter: () => { loadGradientPreview().catch(() => {}) }, onFocus: () => { loadGradientPreview().catch(() => {}) } }
 
 // `onExport` is this tool's ONE declared export hook — the copy of the payload
 // that IS the artefact. It defaults to `onCopy` so the component still copies
@@ -958,8 +874,11 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
   const css = gradientCssIn(type, angle, stops, space, layouts.mesh, layouts.centre)
   const paintCss = supportsOklchGradients ? css : gradientCss(type, angle, stops, layouts.mesh, 'srgb', layouts.centre)
   const cssCode = gradientCssText(type, angle, stops, space, layouts.mesh, layouts.centre)
-  const [{ place: previewPlace, fill: fillStyle }, setPreview] = useState(() =>
-    splitPreview(readSession(PREVIEW_KEY), readSession(FILL_KEY)))
+  const [fillStyle, setFillStyle] = useState(() => splitPreview(readSession(PREVIEW_KEY), readSession(FILL_KEY)).fill)
+  // The Preview dialog: null when closed, else { mode, scene }. The scene is kept for the session.
+  const { theme: siteTheme } = useTheme()
+  const [preview, setPreview] = useState(null)
+  const [lastScene, setLastScene] = useState('hero')
   const [strength, setStrength] = useState(() => {
     const saved = readSession('vs-gradient-finish-strength')
     const value = Number(saved)
@@ -969,22 +888,19 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
     setStrength(value)
     writeSession('vs-gradient-finish-strength', String(value))
   }
-  const choosePlace = (place) => {
-    setPreview((p) => ({ ...p, place }))
-    writeSession(PREVIEW_KEY, place)
-  }
   const chooseFill = (fill) => {
-    setPreview((p) => ({ ...p, fill }))
+    setFillStyle(fill)
     writeSession(FILL_KEY, fill)
   }
+  const openPreview = () => setPreview({ mode: siteTheme, scene: lastScene })
   const stageRef = useRef(null)
   const [drawingFill, setDrawingFill] = useState(false)
   // The one scene the stage draws: the place, or on Fill the fill style.
-  const previewAs = previewId(previewPlace, fillStyle)
-  const styledFill = previewPlace === 'fill' && fillStyle !== 'plain'
-  const previewAsLabel = (previewPlace === 'fill' ? FILL_STYLES : PREVIEW_PLACES).find((c) => c.id === (previewPlace === 'fill' ? fillStyle : previewPlace))
+  const previewAs = previewId('fill', fillStyle)
+  const styledFill = fillStyle !== 'plain'
+  const previewAsLabel = FILL_STYLES.find((c) => c.id === fillStyle)
   // A fill style that draws its own shape ignores Type and Angle; Shape says so.
-  const shapeMoot = previewPlace === 'fill' && FIXED_SHAPE_STYLES.includes(fillStyle) ? previewAsLabel?.label : null
+  const shapeMoot = FIXED_SHAPE_STYLES.includes(fillStyle) ? previewAsLabel?.label : null
 
   // Export code for the copy panel. SVG only applies to linear/radial, so a
   // conic gradient falls back to CSS even if SVG was the last-picked format.
@@ -1139,8 +1055,8 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
       const legacyStyle = searchParams.get('st')
       const fresh = { mesh: incoming.type === 'Mesh' ? meshLayoutFromParams(searchParams) : [], centre: cleanCentre(incoming.centre) }
       if (incoming.type === 'Mesh' || legacyStyle === 'orb') {
-        setPreview({ place: 'fill', fill: 'plain' })
-        writeSession(PREVIEW_KEY, 'fill')
+        // A mesh opens on the plain fill; the Preview dialog stays closed.
+        setFillStyle('plain')
         writeSession(FILL_KEY, 'plain')
       }
       setLayouts(fresh)
@@ -1623,7 +1539,7 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
   }
 
   const downloadFill = async () => {
-    if (drawingFill || previewPlace !== 'fill') return
+    if (drawingFill) return
     if (!isPro) {
       openProModal({
         gate: 'gradient-fill-image',
@@ -2254,11 +2170,9 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
           )}
           exports={(
             <>
-              {previewPlace === 'fill' && (
-                <SaveShareItem icon="download" onClick={downloadFill} disabled={drawingFill} busy={drawingFill} hint={isPro ? '2048 px' : 'Pro'}>
-                  {drawingFill ? 'Rendering fill…' : `Download ${isMesh && fillStyle === 'plain' ? 'Mesh' : previewAsLabel.label} PNG`}
-                </SaveShareItem>
-              )}
+              <SaveShareItem icon="download" onClick={downloadFill} disabled={drawingFill} busy={drawingFill} hint={isPro ? '2048 px' : 'Pro'}>
+                {drawingFill ? 'Rendering fill…' : `Download ${isMesh && fillStyle === 'plain' ? 'Mesh' : previewAsLabel.label} PNG`}
+              </SaveShareItem>
               <SaveShareItem onClick={() => copyExport(cssCode)}>{styledFill ? 'Copy base gradient CSS' : 'Copy CSS'}</SaveShareItem>
               <SaveShareItem onClick={() => copyExport(tailwindValue(css))}>{styledFill ? 'Copy base Tailwind class' : 'Copy Tailwind class'}</SaveShareItem>
               {svgAvailable && (
@@ -2399,22 +2313,14 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
             </p>
           )}
           <div className="grd-preview-bar">
-            <PreviewSwitch
-              options={PREVIEW_OPTIONS}
-              value={previewPlace}
-              onChange={choosePlace}
-              label="Preview as"
-              moreLabel="More previews"
-              after={previewPlace === 'fill' ? <FillStylePicker strength={strength} onStrength={changeStrength} styles={FILL_STYLES} value={fillStyle} onChange={chooseFill} stops={stops} paint={paintCss} oklch={fxOklch} /> : null}
-            />
+            <FillStylePicker strength={strength} onStrength={changeStrength} styles={FILL_STYLES} value={fillStyle} onChange={chooseFill} stops={stops} paint={paintCss} oklch={fxOklch} />
+            <ToolButton icon="eye" className="grd-preview-btn" {...warmPreview} onClick={openPreview} title="See your gradient as a hero, a social card, an app icon and a spec card" aria-haspopup="dialog" aria-expanded={!!preview}>Preview</ToolButton>
           </div>
           {/* The stage is the canvas's fixed slot. */}
           <div ref={stageRef} className="grd-stage" data-ctx={previewAs}>
             <div className="grd-canvas" style={{ background: paintCss }} role="img" aria-label={`${type} gradient preview${previewAsLabel?.as || ''}`} />
-            <PreviewSample mesh={mesh} id={previewAs} paint={paintCss} stops={stops} type={type} angle={angle} />
             {isPreviewStyle(previewAs) && <GradientFx strength={styledFill ? strength : 100} id={previewAs} stops={stops} paint={paintCss} oklch={fxOklch} name={specName(savedName, type)} />}
-            {isTextStyle(previewAs) && <GradientText mesh={mesh} id={previewAs} stops={stops} paint={paintCss} type={type} angle={angle} oklch={fxOklch} name={specName(savedName, type)} />}
-            {caps.centre && previewPlace === 'fill' && !shapeMoot && <CentreDot centre={layouts.centre} onChange={setCentre} />}
+            {caps.centre && !shapeMoot && <CentreDot centre={layouts.centre} onChange={setCentre} />}
           </div>
 
           {/* The stop rail. Press empty rail to drop a stop where you press and
@@ -2822,6 +2728,18 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
           onGate={gateTints}
           onClose={closeTintMenu}
         />
+      )}
+      {preview && (
+        <Suspense fallback={null}>
+          <GradientPreviewDialog
+            preview={preview}
+            onChange={(patch) => { if (patch.scene) setLastScene(patch.scene); setPreview((p) => (p ? { ...p, ...patch } : p)) }}
+            onClose={() => setPreview(null)}
+            g={{ paint: paintCss, stops, type, angle, oklch: fxOklch, mesh, cssCode }}
+            name={specName(savedName, type)}
+            onCopy={sendExport}
+          />
+        </Suspense>
       )}
     </ToolLayout>
   )

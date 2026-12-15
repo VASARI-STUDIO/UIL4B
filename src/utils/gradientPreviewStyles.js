@@ -76,7 +76,7 @@ export function splitPreview(stored, storedFill) {
   return { place: 'fill', fill }
 }
 
-/** The styles whose words or objects are set in a text layer drawn after the effects layer (GradientText.jsx). */
+/** The styles whose words or objects are set in a text layer drawn after the effects layer. */
 export const TEXT_STYLES = ['poster', 'spec', 'icon', 'phone']
 export const isTextStyle = (id) => TEXT_STYLES.includes(id)
 
@@ -135,7 +135,7 @@ export function styleVars(id, { stops, paint, oklch }) {
 export const SPEC_POSITIONS = [0, 25, 50, 75, 100]
 /**
  * How many hexes the Spec card's list holds on one line, the "+N" counted as one, until the card
- * has been laid out and measured (GradientText.jsx sizes it from the real line). Five, so a
+ * has been laid out and measured (sized from the real line). Five, so a
  * five-stop gradient shows every hex and "+N" is only ever a real overflow.
  */
 export const SPEC_HEX_ROOM = 5

@@ -1,0 +1,31 @@
+/* The Gradient preview dialog (components/tool-previews/gradient/GradientPreviewDialog.jsx): the
+   modal shell around PreviewStage, the Copy CSS action, ring and text fixes. Sizes follow the
+   frame: 44px targets, nothing under 12px, hairlines instead of shadows around scenes. */
+
+.gpv{position:fixed;inset:0;z-index:90;display:flex;align-items:center;justify-content:center;padding:var(--s-6);background:var(--scrim)}
+.gpv[data-layout="menu"]{padding:var(--s-5)}
+.gpv[data-layout="strip"]{padding:0}
+.gpv-card{position:relative;display:flex;flex-direction:column;width:min(1296px,100%);height:min(820px,calc(100dvh - 2 * var(--s-6)));overflow:hidden;
+  background:var(--v3-raised);border:1px solid var(--v3-hair);border-radius:24px;color:var(--v3-ink);font-family:var(--font);isolation:isolate}
+.gpv[data-layout="menu"] .gpv-card{height:min(820px,calc(100dvh - 2 * var(--s-5)));border-radius:16px}
+.gpv[data-layout="strip"] .gpv-card{width:100%;height:100dvh;border:0;border-radius:0;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.gpv-card > .ps{flex:1;min-height:0}
+
+.gpv-copy{height:44px;display:inline-flex;align-items:center;gap:var(--s-2);padding:0 var(--s-4);border:0;border-radius:999px;background:var(--v3-ink);color:var(--v3-on-ink);font:inherit;font-size:14px;font-weight:600;cursor:pointer;touch-action:manipulation}
+.gpv :focus-visible{outline:2px solid var(--focus-ink,var(--v3-ink));outline-offset:2px}
+
+/* The ring and the fixes: outside the scaled scene, so the words stay at their real size. */
+.gpv-layer,.ps-overlay>.gpv-layer{position:absolute;inset:0;pointer-events:none;animation:gpv-fade 150ms var(--ease-entrance) both}
+.gpv-ring{position:absolute;border:2px dashed #FFFFFF;border-radius:12px;box-shadow:0 0 0 1px rgba(15,15,16,.55),inset 0 0 0 1px rgba(15,15,16,.55)}
+.gpv-tag{position:absolute;width:max-content;max-width:min(520px,calc(100% - 16px));display:flex;flex-direction:column;gap:var(--s-2);padding:var(--s-2) var(--s-3);border-radius:12px;background:#0F0F10;color:#F5F5F2;pointer-events:auto}
+.gpv-tag p{margin:0;font-size:13px;line-height:1.45}
+.gpv-fixes{display:flex;flex-wrap:wrap;gap:var(--s-2)}
+.gpv-fixes button{height:44px;padding:0 var(--s-4);border:0;border-radius:999px;background:#F5F5F2;color:#0F0F10;font:inherit;font-size:14px;font-weight:600;cursor:pointer;touch-action:manipulation;
+  transition:background-color var(--dur-1) var(--ease-standard)}
+.gpv-fixes button[aria-pressed="true"]{background:transparent;color:#F5F5F2;box-shadow:inset 0 0 0 2px #F5F5F2}
+.gpv-fixes button:focus-visible{outline:2px solid #F5F5F2;outline-offset:2px}
+@keyframes gpv-fade{from{opacity:0}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){
+  .gpv-layer{animation:none}
+  .gpv-fixes button{transition:none}
+}
