@@ -35,7 +35,7 @@ export default function LoginPage() {
   // opens, and the way back leaves for the homepage: "Back to plans" means nothing
   // to someone who followed a project link or came back from paying.
   const sentPath = sentFrom ? sentFrom.split(/[?#]/)[0].replace(/\/+$/, '') : ''
-  const purpose = /^\/projects\/[^/]+$/.test(sentPath) ? 'project'
+  const purpose = /^\/projects\/[^/]+(\/export)?$/.test(sentPath) ? 'project'
     : sentPath === '/checkout/return' ? 'plan'
       : sentPath === '/settings' ? 'settings'
         : null
