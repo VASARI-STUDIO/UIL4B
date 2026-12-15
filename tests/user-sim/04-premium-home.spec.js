@@ -183,7 +183,7 @@ test.describe('premium homepage', () => {
 
     // The headline names the output ("UI and brand kit"), not a category.
     const heading = page.getByRole('heading', { level: 1 })
-    await expect(heading).toContainText(/UI and brand kit/i)
+    await expect(heading).toContainText(/UI and brand\skit/i)
 
     // Absent on purpose: a category line above the headline, and a figure strip
     // under it. 70-anti-slop-marketing owns the rendered absence of invented

@@ -3,10 +3,13 @@
 // frame still draws its icons. Also pins the hero's reassurance line and the exports heading.
 import { test, expect } from './base.js'
 import { go } from './helpers.js'
+import { ICONIFY_HOSTS } from './iconify-stub.js'
 
-test('/ makes no request to api.iconify.design, scrolled to the bottom', async ({ page }) => {
+test('/ makes no request to an Iconify host, scrolled to the bottom', async ({ page }) => {
   const seen = []
-  page.on('request', (r) => { if (r.url().includes('api.iconify.design')) seen.push(r.url()) })
+  // Every Iconify host, including its mirrors; the stub in base.js answers them in tests, so a
+  // request still shows here even though it never reaches the network.
+  page.on('request', (r) => { const host = new URL(r.url()).host; if (ICONIFY_HOSTS.includes(host)) seen.push(r.url()) })
   await go(page, '/')
   const h = await page.evaluate(() => document.documentElement.scrollHeight)
   for (let y = 0; y <= h; y += 500) {
