@@ -206,3 +206,32 @@ test.describe('Detail dialog width', () => {
     expect(Math.round(box.width)).toBe(560)
   })
 })
+
+test.describe('Compare title on a phone', () => {
+  for (const width of [320, 390]) {
+    test(`stays on one line beside Clear and Close at ${width}, and keeps its full name`, async ({ page }) => {
+      watch(page, 'designer comparing on a small phone')
+      const dialog = await openCompare(page, width)
+      const title = dialog.locator('.fg-compare-title')
+      await expect(dialog).toHaveAccessibleName('Comparing 2 typefaces')
+      const t = await title.evaluate((el) => {
+        const r = el.getBoundingClientRect()
+        const line = parseFloat(getComputedStyle(el).lineHeight) || parseFloat(getComputedStyle(el).fontSize) * 1.3
+        const lead = el.querySelector('.fg-compare-title-lead').getBoundingClientRect()
+        return { lines: Math.round(r.height / line), right: r.right, leadWidth: lead.width }
+      })
+      expect(t.leadWidth, 'the visible title drops "Comparing" (hidden visually, still read out)').toBeLessThanOrEqual(1)
+      expect(t.lines, 'the title is one line').toBe(1)
+      const actions = await dialog.locator('.fg-compare-head-actions').boundingBox()
+      expect(t.right, 'the title ends before the buttons').toBeLessThanOrEqual(actions.x)
+      const box = await dialog.boundingBox()
+      expect(box.x + box.width).toBeLessThanOrEqual(width + 0.5)
+    })
+  }
+
+  test('reads "Comparing 2 typefaces" in full from 768', async ({ page }) => {
+    const dialog = await openCompare(page, 768)
+    expect((await dialog.locator('.fg-compare-title').innerText()).trim()).toBe('Comparing 2 typefaces')
+    expect((await dialog.locator('.fg-compare-title-lead').boundingBox()).width, '"Comparing" is shown').toBeGreaterThan(40)
+  })
+})

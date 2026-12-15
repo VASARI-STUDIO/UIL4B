@@ -620,7 +620,7 @@ function CompareDialog({ fonts, onClose, onRemove, onOpen, onCopy, onClear }) {
         ref={ref}
       >
         <div className="fg-compare-head">
-          <h2 className="fg-compare-title" id="fg-compare-title">Comparing {fonts.length} typefaces</h2>
+          <h2 className="fg-compare-title" id="fg-compare-title"><span className="fg-compare-title-lead">Comparing </span>{fonts.length} typefaces</h2>
           <div className="fg-compare-head-actions">
             {onClear && <button type="button" className="fg-more-btn fg-compare-clear" onClick={onClear}>Clear</button>}
             <button type="button" className="fg-detail-close fg-compare-close" onClick={onClose} aria-label="Close the comparison">

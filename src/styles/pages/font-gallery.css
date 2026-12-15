@@ -695,6 +695,17 @@ html.fg-tray { --fg-tray-h: 60px; }
 .fg-page .fg-compare-tray-names { flex: 1 1 auto; min-width: 0; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size:calc(13px * var(--ws-t,1)); line-height: 1.3; color: var(--tl-soft); }
 .fg-page .fg-compare-tray-name { font-family: var(--fg-ff, var(--font)); font-size:calc(15px * var(--ws-t,1)); color: var(--tl-ink); }
 .fg-page .fg-compare-head-actions { display: flex; align-items: center; gap: 8px; }
+/* On a phone the title reads "3 typefaces" so it stays on one line beside Clear and
+   Close; "Comparing" stays in the accessible name, hidden visually only. */
+.fg-page .fg-compare-title { white-space: nowrap; }
+@media (max-width: 559px) {
+  .fg-page .fg-compare-head { align-items: center; }
+  .fg-page .fg-compare-title { margin-top: 0; }
+  .fg-page .fg-compare-title-lead {
+    position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+    overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0;
+  }
+}
 .fg-page .fg-compare-clear { border-radius: 999px; }
 
 /* The tray's parts. Chips and buttons are 36px on desktop and 44px on a phone. */
