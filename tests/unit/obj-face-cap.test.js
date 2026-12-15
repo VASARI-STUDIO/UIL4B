@@ -28,3 +28,16 @@ test('one face with millions of corners is refused quickly', () => {
   assert.throws(() => assertObjWithinCap(fan, 1000))
   assert.ok(performance.now() - t < 1000)
 })
+
+// The default cap is the one the tool actually uses (meshEngine calls assertObjWithinCap(objText) with no cap),
+// so the tests above, which pass their own cap, cannot catch it being raised to a freeze-the-tab number.
+const { OBJ_TRIANGLE_CAP } = await load('src/utils/mesh/objCap.js')
+
+test('the default cap is five million triangles', () => {
+  assert.equal(OBJ_TRIANGLE_CAP, 5_000_000)
+})
+
+test('with no cap given, a file over five million triangles is refused', () => {
+  const text = 'f 1 2 3 4\n'.repeat(2_600_000) // 2 triangles each, 5.2 million
+  assert.throws(() => assertObjWithinCap(text), (e) => e.message === OBJ_TOO_MANY_FACES && e.limit === 5_000_000)
+})
