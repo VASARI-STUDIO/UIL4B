@@ -25,6 +25,14 @@ import { GALLERY_PALETTES } from '../../api/_lib/library/paletteGallery.js'
 import { exportPanel } from './export-rows.js'
 import { COMPLETE_COLOURS, HALF_COLOURS, DAY, HOUR, ago, archived, blank, complete, half, many, noSemantic } from './fixtures/dashboard-projects.js'
 
+// A project's page shows its own "Opening your project..." while auth and the list resolve, and on a slow runner that
+// was measured as the whole route (a 21-character shell in CI). Wait it out before judging the page; here and not in
+// expectRendered(), because other specs assert that very state.
+async function projectRendered(page, path) {
+  await expect(page.locator('.pjv-load')).toHaveCount(0)
+  await expectRendered(page, path)
+}
+
 const SESSION_HINT = 'vs-session'
 
 /** Make this context look like a browser that had a session on its last load. */
@@ -423,7 +431,7 @@ test.describe('the kit sheet is read off the newest project', () => {
     // The project page shows its own "Opening your project..." while auth and the list resolve; on a slow runner that was
     // measured as the whole route. Wait it out here, not in ready(): 123 and 133 assert that very state.
     await expect(page.locator('.pjv-load')).toHaveCount(0)
-    await expectRendered(page, '/projects/p-done')
+    await projectRendered(page, '/projects/p-done')
 
     const picker = page.getByRole('group', { name: 'Icon for Violet Lime' })
     await expect(picker.getByRole('button')).toHaveCount(6)
@@ -438,7 +446,7 @@ test.describe('the kit sheet is read off the newest project', () => {
 
     // It survives a reload, and the workspace has no picker of its own.
     await page.reload()
-    await expectRendered(page, '/projects/p-done')
+    await projectRendered(page, '/projects/p-done')
     await expect(page.getByRole('button', { name: 'Use the flask icon' })).toHaveAttribute('aria-pressed', 'true')
     await go(page, '/projects')
     await expectRendered(page, '/projects')
@@ -454,7 +462,7 @@ test.describe('the kit sheet is read off the newest project', () => {
     const older = half()
     await signIn(page, { plan: 'free', projects: [lead, older] })
     await go(page, '/projects/p-half')
-    await expectRendered(page, '/projects/p-half')
+    await projectRendered(page, '/projects/p-half')
     const before = Date.now()
     await page.getByRole('group', { name: 'Icon for Harbour Rebrand' }).getByRole('button', { name: 'Use the flask icon' }).click()
 
@@ -481,7 +489,7 @@ test.describe('the kit sheet is read off the newest project', () => {
     const older = half()
     await signIn(page, { plan: 'free', projects: [complete(), older] })
     await go(page, '/projects/p-half')
-    await expectRendered(page, '/projects/p-half')
+    await projectRendered(page, '/projects/p-half')
     await page.getByRole('button', { name: 'Actions for Harbour Rebrand' }).click()
     await page.getByRole('menuitem', { name: 'Rename', exact: true }).click()
     await page.getByRole('textbox', { name: 'Project name' }).fill('Harbour Two')
@@ -1073,7 +1081,7 @@ test.describe('a project’s own page', () => {
     watch(page, 'a designer finishing a half-built project')
     await signIn(page, { plan: 'free', projects: [complete(), half()] })
     await go(page, '/projects/p-half')
-    await expectRendered(page, '/projects/p-half')
+    await projectRendered(page, '/projects/p-half')
 
     await expect(page.locator('.pjv-status')).toContainText('1 of 4 parts set.')
     await expect(page.locator('.pjv-exb p')).toHaveText('3 parts still open.')
@@ -1108,7 +1116,7 @@ test.describe('a project’s own page', () => {
     await context.grantPermissions(['clipboard-read', 'clipboard-write'])
     await signIn(page, { plan: 'free', projects: [complete(), half()] })
     await go(page, '/projects/p-done')
-    await expectRendered(page, '/projects/p-done')
+    await projectRendered(page, '/projects/p-done')
     await page.getByRole('button', { name: 'Copy palette as CSS' }).click()
     await expect(page.locator('#pjv-palette .pjv-copy.on')).toBeVisible()
     expect(await page.evaluate(() => navigator.clipboard.readText())).toContain('#8B5CF6')
@@ -1137,7 +1145,7 @@ test.describe('the project menu', () => {
     watch(page, 'a designer looking for what they can do to a project')
     await signIn(page, { plan: 'free', projects: [half()] })
     await go(page, '/projects/p-half')
-    await expectRendered(page, '/projects/p-half')
+    await projectRendered(page, '/projects/p-half')
 
     await page.getByRole('button', { name: 'Actions for Harbour Rebrand' }).click()
     const menu = page.getByRole('menu', { name: 'Actions for Harbour Rebrand' })
@@ -1154,7 +1162,7 @@ test.describe('the project menu', () => {
     watch(page, 'a keyboard user opening the project menu')
     await signIn(page, { plan: 'free', projects: [complete()] })
     await go(page, '/projects/p-done')
-    await expectRendered(page, '/projects/p-done')
+    await projectRendered(page, '/projects/p-done')
 
     const trigger = page.getByRole('button', { name: 'Actions for Violet Lime' })
     await trigger.click()
@@ -1187,7 +1195,7 @@ test.describe('a project icon lives on the project', () => {
     watch(page, 'a returning designer whose icon was stored the old way')
     await legacyIcon(page)
     await go(page, '/projects/p-done')
-    await expectRendered(page, '/projects/p-done')
+    await projectRendered(page, '/projects/p-done')
     await expect.poll(() => storedIcon(page)).toBe('compass')
     expect(await page.evaluate(() => JSON.parse(localStorage.getItem('vs-project-icons') || '{}')['p-done'])).toBeUndefined()
     await expect(page.getByRole('button', { name: 'Use the compass icon' })).toHaveAttribute('aria-pressed', 'true')
