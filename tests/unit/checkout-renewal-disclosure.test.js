@@ -101,3 +101,17 @@ test('Checkout.jsx quotes the amount only when it is live, and renders the terms
   assert.match(app, /<Route path="\/terms"/)
   assert.match(app, /<Route path="\/privacy"/)
 })
+
+test('the withdrawal line counts from the first charge and says who, what and when', async () => {
+  const { WITHDRAWAL_LINE } = await import('../../src/utils/renewalDisclosure.js')
+  assert.equal(WITHDRAWAL_LINE, 'If you are in the EU or the UK, you can withdraw within 14 days of your first charge, without giving a reason.')
+  assert.doesNotMatch(WITHDRAWAL_LINE, /[–—]/)
+})
+
+test('checkout prints the withdrawal line beside the renewal text, before the Terms line', () => {
+  const page = stripComments(read('src/pages/Checkout.jsx'))
+  const renewal = page.indexOf('className="checkout-renewal"')
+  const withdrawal = page.indexOf('<p className="checkout-withdrawal">{WITHDRAWAL_LINE}</p>')
+  const terms = page.indexOf('className="checkout-terms"')
+  assert.ok(renewal > 0 && withdrawal > renewal && terms > withdrawal, 'the withdrawal line is not between the renewal sentence and the Terms line')
+})
