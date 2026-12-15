@@ -20,6 +20,8 @@ function ratioWord(ratio) {
 export default function TypeToolsNav({ current, heading, body, scale, headingStack, bodyStack }) {
   const headName = heading?.family || 'Heading'
   const bodyName = body?.family || 'Body'
+  // One family for both: the Body link says so, not the name twice (the row stays narrow).
+  const sameFace = Boolean(heading?.family) && heading.family === body?.family
   const word = ratioWord(scale)
   const ratio = Number(scale) ? String(Number(Number(scale).toFixed(3))) : ''
   const links = [
@@ -32,7 +34,7 @@ export default function TypeToolsNav({ current, heading, body, scale, headingSta
     {
       id: 'pair', to: '/create/font-pair', label: 'Body', short: 'Pair',
       name: `Font Pair, body ${bodyName}`,
-      value: <span style={{ fontFamily: bodyStack, fontWeight: 500 }}>{bodyName}</span>,
+      value: <span style={{ fontFamily: bodyStack, fontWeight: 500 }}>{sameFace ? 'As heading' : bodyName}</span>,
       shortValue: shortFamilyName(bodyName),
     },
     {

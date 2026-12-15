@@ -183,8 +183,8 @@
   cursor: pointer;
 }
 
-/* The covers. */
-.pricing .pa-covers { display: flex; align-items: flex-end; justify-content: flex-end; gap: 10px; }
+/* The kit shots: three first pages in a row. */
+.pricing .pa-covers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .pricing .pa-cap {
   margin: 12px 0 0;
   font-size:calc(14px * var(--ws-t,1));
@@ -199,8 +199,7 @@
   border: 1px solid rgba(var(--sp-ink-rgb), .14);
   object-fit: cover;
 }
-.pricing .pa-cover--book { flex: none; width: 100px; height: 141px; }
-.pricing .pa-cover--deck { flex: none; width: 242px; height: 136px; }
+.pricing .pa-cover { width: 100%; height: auto; aspect-ratio: 16 / 9; }
 
 /* Billing switch: the thumb changes at once (a switch is used often); only the press scales. */
 .pricing .pl-switch {
@@ -488,15 +487,8 @@ html[data-reduced-motion="true"] .pricing.pricing:has(.spnav[data-nav-hidden="1"
   .pricing .pa-act--none .pa-foot { min-height: 0; }
   .pricing .pa-foot p { text-wrap: balance; }
 
-  /* The covers sit under the note: the book at 240 high, the deck takes the rest of the row (606 wide at most). */
+  /* The kit shots sit under the note, the row 606 wide at most. */
   .pricing .pa-fig { grid-column: 1; grid-row: 4; max-width: 606px; margin-top: 24px; }
-  .pricing .pa-covers { gap: 8px; align-items: flex-start; justify-content: flex-start; }
-  .pricing .pa-covers picture { display: block; min-width: 0; }
-  .pricing .pa-covers picture:first-child { flex: none; }
-  .pricing .pa-covers picture:last-child { flex: 1 1 0; }
-  .pricing .pa-cover { height: 240px; min-width: 0; }
-  .pricing .pa-cover--book { width: auto; aspect-ratio: 83 / 117; }
-  .pricing .pa-cover--deck { width: 100%; }
   .pricing .pa-cap { margin-top: 8px; }
 
   .pricing .hpl-more { margin-top: 8px; }
@@ -648,13 +640,6 @@ html[data-reduced-motion="true"] .pricing.pricing:has(.spnav[data-nav-hidden="1"
   .pricing .pa-slot { min-height: 63px; }
   .pricing .pa-slot--short { min-height: 21px; }
   .pricing .pa-act { max-width: none; }
-
-  /* The two covers fill the panel's width at one height, each taking its share of the row by its own ratio. */
-  .pricing .pa-cover { height: auto; }
-  .pricing .pa-covers picture:first-child { flex: 83 1 0; }
-  .pricing .pa-cover--book { width: 100%; aspect-ratio: 83 / 117; }
-  .pricing .pa-covers picture:last-child { flex: 209 1 0; }
-  .pricing .pa-cover--deck { width: 100%; aspect-ratio: 209 / 117; }
 
   .pricing .pl-panel { margin-top: 12px; }
   .pricing .pa-faq { margin-top: 88px; }

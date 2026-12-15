@@ -30,7 +30,7 @@ import '../styles/pages/dashboard.css'
 //
 // The sheet has one home for each state:
 //   lead         the newest project that is not archived
-//   example      Kerbside, a sample brand, for a visitor who is signed out and for an account with no project
+//   example      UI L4B's own kit, as a sample, for a visitor who is signed out and for an account with no project
 //   loading      the account's list has not answered yet (the session hint says there is an account)
 //   failed       the list did not load; the offline note shows in the status line as well
 //

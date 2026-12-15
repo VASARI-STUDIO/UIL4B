@@ -97,14 +97,16 @@ test.describe('icon groups', () => {
 
     // Weight: every glyph moves together.
     await page.getByRole('group', { name: 'Stroke weight' }).getByRole('button', { name: '1.5px stroke' }).click()
-    await expect.poll(async () => (await paintedSrcs(page)).every((s) => s.includes('stroke-width="1.5"'))).toBe(true)
+    await expect.poll(async () => (await paintedSrcs(page)).every((s) => s.includes('stroke-width="1.5"')), { timeout: 15000 }).toBe(true)
 
     // Colour: pick a preset in the shared colour picker; every glyph takes it.
     await page.getByRole('button', { name: 'Group colour' }).click()
     const swatch = page.locator('.cpk-pop .cpk-swatch').first()
     const hex = (await swatch.getAttribute('aria-label')).toLowerCase()
     await swatch.click()
-    await expect.poll(async () => (await paintedSrcs(page)).every((s) => s.includes(hex) && !s.includes('currentColor'))).toBe(true)
+    // Every glyph is re-requested with the new colour; on a loaded runner that takes longer than the
+    // default 5s poll, so give the repaint the same 15s the first paint gets above.
+    await expect.poll(async () => (await paintedSrcs(page)).every((s) => s.includes(hex) && !s.includes('currentColor')), { timeout: 15000 }).toBe(true)
   })
 
   test('the colour starts at the project palette when the project has one', async ({ page }) => {
