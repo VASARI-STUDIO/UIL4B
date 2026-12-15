@@ -58,10 +58,19 @@ export default function StageBar({ scene, onScene, mode, onMode, phone, pro }) {
       </div>
     )
   }
+  // Below 1280px the Contrast pairs view moves into More, so the bar keeps room to spare
+  // for a wider face; it stays reachable there by keyboard and touch.
+  const tucked = pro.wide ? [] : SCENES.filter((s) => s.id === 'pairs')
+  const shown = SCENES.filter((s) => !tucked.includes(s))
+  const tuckedOn = tucked.some((s) => s.id === scene)
+  const groups = [
+    { head: 'Scene', items: tucked.map((s) => ({ label: s.label, pressed: scene === s.id, onSelect: () => onScene(s.id) })) },
+    ...proGroups(pro),
+  ]
   return (
     <div className="stc-bar">
       <div className="stc-seg" role="group" aria-label="Scene">
-        {SCENES.map((s) => (
+        {shown.map((s) => (
           <button key={s.id} type="button" className="stc-seg-btn" aria-pressed={scene === s.id} onClick={() => onScene(s.id)}>{s.label}</button>
         ))}
       </div>
@@ -79,10 +88,10 @@ export default function StageBar({ scene, onScene, mode, onMode, phone, pro }) {
         </div>
       ) : (
         <Menu
-          label="More" align="end" groups={proGroups(pro)}
+          label="More" align="end" groups={groups}
           trigger={(p) => (
-            <button type="button" className={`stc-seg-btn stc-bar-more${proOn ? ' is-on' : ''}`} {...p}>
-              More<SemIcon name="caret" size={14} />
+            <button type="button" className={`stc-seg-btn stc-bar-more${proOn || tuckedOn ? ' is-on' : ''}`} {...p}>
+              More<span className="stc-sr">{tuckedOn ? ', Contrast pairs selected' : ''}</span><SemIcon name="caret" size={14} />
             </button>
           )}
         />
