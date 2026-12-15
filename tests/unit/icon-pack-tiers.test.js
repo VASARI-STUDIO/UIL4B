@@ -319,7 +319,9 @@ test('the gate copy is complete, count-driven, and reuses the app\'s own action 
   assert.match(ICON_GATE_COPY.end.anon.body(60, 5, 1, FREE_COPIES_PER_DAY), /across 1 set\./, "one set is singular")
   assert.match(ICON_GATE_COPY.end.anon.body(60, 5, 2, FREE_COPIES_PER_DAY), /across 2 sets\./, "two sets are plural")
   assert.match(ICON_GATE_COPY.end.anon.body(65, 5, 12, FREE_COPIES_PER_DAY), /65/)
-  assert.match(ICON_GATE_COPY.end.free.body(16, 10), /\b16\b[^.]*\b10\b/, 'the free body must render both counts it is handed')
+  assert.equal(ICON_GATE_COPY.end.free.body(16, 10), 'Pro adds 16 more packs, and line caps and joins in the editor.')
+  assert.match(ICON_GATE_COPY.end.free.body(7, 10), /\b7\b/, 'the free body must render the pack count it is handed')
+  assert.doesNotMatch(ICON_GATE_COPY.end.free.body(16, 10), /\b10\b/, 'there is no daily copy cap left to state')
   // The signed-out heading leads with the icon count a free account opens; the free one is fixed.
   assert.equal(ICON_GATE_COPY.end.anon.heading(60017), 'Log in to access 60,017 icons')
   assert.equal(ICON_GATE_COPY.end.anon.heading(1), 'Log in to access 1 icon')
