@@ -101,9 +101,9 @@ const sentenceFor = (lib) =>
 
 /** The gate's heading and body for a signed-out visitor on the unfiltered view (LibraryGate's
  *  'account' variant: a free account opens more), worked out by hand. */
-const gateHeadingFor = (lib) => `Log in to access ${FREE_OPENS} ${lib.noun}`
-const gateBodyFor = (lib) =>
-  `You're seeing ${ANON_SEES} of the ${lib.total} ${lib.noun}. A free account opens ${FREE_OPENS}; Pro opens all ${lib.total}.`
+const gateHeadingFor = (lib) => `${ANON_SEES} of ${lib.total} ${lib.noun}`
+const gateBodyFor = () =>
+  `Log in free to see ${FREE_OPENS}.`
 
 /** Sit in front of the stubbed library endpoint for ONE kind; the others pass through. */
 async function standInFront(page, lib, handler) {
@@ -185,7 +185,7 @@ for (const vp of VIEWPORTS) {
           if (lib.head) {
             await expect(page.locator('.drh-head p')).toHaveText(`${lib.total} ${lib.noun}`)
             // The head is count only; the gate (asserted above) states how many this visitor sees.
-            await expect(wallOf(page).locator('.geg-p')).toContainText(`You're seeing ${ANON_SEES} of the ${lib.total}`)
+            await expect(wallOf(page).locator(".geg-p")).toContainText(`Log in free to see ${FREE_OPENS}`)
           }
           expect(await page.evaluate(() => document.documentElement.getAttribute('data-theme'))).toBe(theme)
           await capture(page, theme, lib, vp, 'signed-out')

@@ -125,7 +125,6 @@ const ANON_CONTROL = openControl('anonymous')
 const FREE_CONTROL = openControl('free')
 // What the two walls must say, computed from the data rather than typed.
 const ANON_GAIN = RUNGS.free.length - RUNGS.anonymous.length
-const FREE_REMAINING = LIBRARY_PALETTES.length - RUNGS.free.length
 
 // The colours the signed-out gate's faded tiles may show: the free-tier palettes
 // a free account opens next. They are real, so they sit in the fade (aria-hidden)
@@ -198,7 +197,7 @@ test.describe('a locked library row hands nothing over — signed out', () => {
     await expect(page.locator(OPEN)).toHaveCount(GALLERY_TIER_LIMITS.anonymous)
     // The head is count only now ("101 palettes"); the gate beneath the grid states how many this rung sees.
     await expect(page.locator('.drh-head p')).toHaveText(`${LIBRARY_PALETTES.length} palettes`)
-    await expect(page.locator('.geg[data-gate="anon"] .geg-p')).toContainText(`You're seeing ${GALLERY_TIER_LIMITS.anonymous} of the ${LIBRARY_PALETTES.length} palettes`)
+    await expect(page.locator(".geg[data-gate=\"anon\"] .geg-h")).toHaveText(`${GALLERY_TIER_LIMITS.anonymous} of ${LIBRARY_PALETTES.length} palettes`)
     await expect(page.locator('.dgh-hero')).not.toContainText(String(LIBRARY_PALETTES.length))
     await expect(page.locator('.dgh-hero')).not.toContainText(/\d+\s+palettes/i)
   })
@@ -265,18 +264,9 @@ test.describe('a locked library row hands nothing over — signed out', () => {
     // Read as NUMBERS rather than as substrings: `toContain('7')` is satisfied
     // by "Another 98 palettes" — the Pro remainder — which is precisely the
     // wrong answer this assertion exists to catch.
-    const numbersIn = (s) => (s.match(/\d+/g) || []).map(Number)
     const heading = await gate.getByRole('heading').innerText()
-    expect(heading).toBe(`Log in to access ${GALLERY_TIER_LIMITS.free} palettes`)
-    expect(numbersIn(heading), 'the heading must name what an ACCOUNT opens in all').toContain(GALLERY_TIER_LIMITS.free)
-    expect(numbersIn(heading), 'the heading must not price the Pro remainder').not.toContain(LIBRARY_PALETTES.length)
-    const body = await gate.locator('.geg-p').innerText()
-    expect(numbersIn(body), 'the gate must state what this viewer has now')
-      .toContain(GALLERY_TIER_LIMITS.anonymous)
-    expect(numbersIn(body), 'the gate must state the size of the library it is metering')
-      .toContain(LIBRARY_PALETTES.length)
-    expect(numbersIn(body), 'the gate must state what the next rung actually opens')
-      .toContain(GALLERY_TIER_LIMITS.free)
+    expect(heading).toBe(`${GALLERY_TIER_LIMITS.anonymous} of ${LIBRARY_PALETTES.length} palettes`)
+    await expect(gate.locator(".geg-p")).toHaveText(`Log in free to see ${GALLERY_TIER_LIMITS.free}.`)
     expect(ANON_GAIN, 'the rung gain is the gap between the two caps').toBe(GALLERY_TIER_LIMITS.free - GALLERY_TIER_LIMITS.anonymous)
     // Keyboard reachable, and it opens the app's own sign-in dialog rather
     // than a checkout — the same gate the export flow uses.
@@ -390,9 +380,8 @@ test.describe('a locked library row hands nothing over — signed in, free', () 
   test('the gate states the true remaining count, not a rounded boast', async ({ page }) => {
     const gate = page.locator('.geg[data-gate="free"]')
     const heading = await gate.getByRole('heading').innerText()
-    expect(heading).toBe(`${FREE_REMAINING} more palettes with Pro`)
-    const numbersIn = (s) => (s.match(/\d+/g) || []).map(Number)
-    expect(numbersIn(heading), 'the gate must name how many rows are locked').toContain(FREE_REMAINING)
+    expect(heading).toBe(`${RUNGS.free.length} of ${LIBRARY_PALETTES.length} palettes`)
+    await expect(gate.locator(".geg-p")).toHaveText("Pro shows every palette.")
   })
 })
 

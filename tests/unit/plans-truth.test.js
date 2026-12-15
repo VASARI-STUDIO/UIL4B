@@ -374,8 +374,8 @@ test('"first N of each" is true: every library has at least N rows a Free accoun
   const open = (rows, isOpen) => rows.filter(isOpen).length
   assert.ok(open(LIBRARY_PALETTE_ROWS, LIBRARY_RULES.palettes.isOpen) >= cap, 'fewer open palettes than the Free cap')
   assert.ok(open(LIBRARY_GRADIENT_ROWS, LIBRARY_RULES.gradients.isOpen) >= cap, 'fewer open gradients than the Free cap')
-  assert.ok(open(COMMUNITY_PROMPT_ROWS, LIBRARY_RULES.prompts.isOpen) >= cap, 'fewer free prompts than the Free cap')
-  assert.ok(GALLERY_TIER_LIMITS.anonymous < cap && cap < LIBRARY_TOTALS.prompts, 'the tier caps no longer widen up to Pro')
+  if (PROMPT_LIBRARY_OPEN) assert.ok(open(COMMUNITY_PROMPT_ROWS, LIBRARY_RULES.prompts.isOpen) >= cap, 'fewer free prompts than the Free cap')
+  assert.ok(GALLERY_TIER_LIMITS.anonymous < cap && cap < Math.min(LIBRARY_TOTALS.palettes, LIBRARY_TOTALS.gradients), 'the tier caps no longer widen up to Pro')
 })
 
 test('every paid icon pack has a group the plan lines name', () => {

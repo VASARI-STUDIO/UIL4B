@@ -236,10 +236,10 @@ test.describe('palette library sections', () => {
     // nothing open.
     await signIn(page, { plan: 'free' })
     await go(page, ROUTE)
-    await expect(page.locator('.vpt:not(.geg-fade *)')).toHaveCount(10)
+    await expect(page.locator('.vpt:not(.geg-fade *)')).toHaveCount(40)
     const gate = page.locator('section.geg[aria-labelledby="pgl-gate-h"]')
     await expect(gate).toHaveCount(1)
-    await expect(page.locator('#pgl-gate-h')).toHaveText(/^\d+ more palettes with Pro$/)
+    await expect(page.locator('#pgl-gate-h')).toHaveText(/^40 of \d+ palettes$/)
     await expect(page.locator('#pgl-gate-h')).toHaveJSProperty('tagName', 'H2')
     await expect(gate.locator('.geg-fade')).toHaveAttribute('aria-hidden', 'true')
     expect(await page.locator('.pgl-section .geg').count(),

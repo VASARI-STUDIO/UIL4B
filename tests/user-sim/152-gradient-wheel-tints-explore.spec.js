@@ -601,11 +601,11 @@ test.describe('the library when the signed-out cap empties a mood', () => {
 
   // The data behind the state, read from the library and the tier constants: the
   // rows a signed-out visitor opens, the rows a free account opens, and which of
-  // them are tagged dark.
-  const isDark = (g) => g.tags.includes('dark')
-  const darkSignedOut = GALLERY_GRADIENTS.slice(0, GALLERY_TIER_LIMITS.anonymous).filter(isDark)
-  const darkFree = GALLERY_GRADIENTS.slice(0, GALLERY_TIER_LIMITS.free).filter(isDark)
-  const EMBER = GALLERY_GRADIENTS.find((g) => g.name === 'Ember Fade')
+  // them are tagged mono.
+  const isMono = (g) => g.tags.includes('mono')
+  const monoSignedOut = GALLERY_GRADIENTS.slice(0, GALLERY_TIER_LIMITS.anonymous).filter(isMono)
+  const monoFree = GALLERY_GRADIENTS.slice(0, GALLERY_TIER_LIMITS.free).filter(isMono)
+  const WITHHELD = GALLERY_GRADIENTS.slice(GALLERY_TIER_LIMITS.anonymous, GALLERY_TIER_LIMITS.free).find((g) => g.tags.includes("mono"))
   // Until the Pro stubs carry `tags`, a locked row cannot answer a mood filter,
   // so the gate speaks for the whole library instead of a filtered count.
   const stubsCarryTags = LIBRARY_GRADIENT_ROWS.some((r) => !Array.isArray(r.stops) && Array.isArray(r.tags))
@@ -620,36 +620,36 @@ test.describe('the library when the signed-out cap empties a mood', () => {
   // MUTATION: in src/pages/GradientGallery.jsx count the empty state over
   // `visible` alone (drop `counts.T > 0 || counts.lockedUnknown` from its guard):
   // the empty state comes back in place of the gate and this goes red.
-  test('?mood=dark signed out shows the sign-up gate with no empty state, fades in what a free account opens, and the button opens the sign-in prompt', async ({ page }) => {
-    watch(page, 'a signed-out visitor who followed a Dark link')
-    expect(darkSignedOut.length, 'the cap empties Dark: no open row is dark').toBe(0)
-    expect(darkFree.length, 'a free account opens dark rows, so there is something to offer').toBeGreaterThan(0)
-    await go(page, `${LIBRARY}?mood=dark`)
-    await expect(page.getByRole('button', { name: 'Mood Dark' }), 'the filter really is on').toBeVisible()
+  test('?mood=mono signed out shows the sign-up gate with no empty state, fades in what a free account opens, and the button opens the sign-in prompt', async ({ page }) => {
+    watch(page, 'a signed-out visitor who followed a Mono link')
+    expect(monoSignedOut.length, 'the cap empties Mono: no open row is mono').toBe(0)
+    expect(monoFree.length, 'a free account opens mono rows, so there is something to offer').toBeGreaterThan(0)
+    await go(page, `${LIBRARY}?mood=mono`)
+    await expect(page.getByRole('button', { name: 'Mood Mono' }), 'the filter really is on').toBeVisible()
     await expect(page.locator(OPEN_TILE), 'nothing open is listed').toHaveCount(0)
 
-    // Not an empty state: the library does hold dark gradients.
+    // Not an empty state: the library does hold mono gradients.
     await expect(emptyOf(page)).toHaveCount(0)
     await expect(page.getByText('Nothing open to you')).toHaveCount(0)
     const gate = gateOf(page)
     await expect(gate).toBeVisible()
     const heading = gate.getByRole('heading')
     if (stubsCarryTags) {
-      // A true filtered count: what a free account opens that is dark.
-      await expect(heading).toHaveText(`Log in to access ${darkFree.length} dark ${darkFree.length === 1 ? 'gradient' : 'gradients'}`)
+      // A true filtered count: what a free account opens that is mono.
+      await expect(heading).toHaveText(`${monoSignedOut.length} of ${GALLERY_GRADIENTS.filter(isMono).length} mono gradients`)
     } else {
-      // The locked rows cannot say which are dark, so the gate names what a free
+      // The locked rows cannot say which are mono, so the gate names what a free
       // account opens in all.
       await expect(heading).toHaveText(`Log in to access ${GALLERY_TIER_LIMITS.free} gradients`)
     }
 
-    // The fade continues with the dark rows a free account would open, first and
+    // The fade continues with the mono rows a free account would open, first and
     // by name; nothing in it is something to press.
     const fade = page.locator('[data-gate-fade]')
     await expect(fade).toHaveCount(1)
     expect(await fade.locator('button, a').count(), 'the fade offers nothing to focus or follow').toBe(0)
     const names = (await fade.locator('.vpt-name').allInnerTexts()).map((n) => n.trim())
-    expect(names.slice(0, darkFree.length), 'the fade starts with the dark rows a free account opens').toEqual(darkFree.map((g) => g.name))
+    expect(names.slice(0, monoFree.length), 'the fade starts with the mono rows a free account opens').toEqual(monoFree.map((g) => g.name))
 
     await expect(loginDialog(page), 'no prompt before the click').toHaveCount(0)
     await gate.getByRole('button', { name: 'Create a free account' }).click()
@@ -660,8 +660,8 @@ test.describe('the library when the signed-out cap empties a mood', () => {
   // Clear filters belonged to the empty state, which this state no longer has;
   // the way back is the Mood menu's "All".
   test('choosing Mood All from that state brings the open gradients back', async ({ page }) => {
-    watch(page, 'a signed-out visitor undoing a Dark link')
-    await go(page, `${LIBRARY}?mood=dark`)
+    watch(page, 'a signed-out visitor undoing a Mono link')
+    await go(page, `${LIBRARY}?mood=mono`)
     await expect(gateOf(page)).toBeVisible()
     await expect(page.locator(OPEN_TILE)).toHaveCount(0)
     await page.locator('.lbry-filtertrig').filter({ hasText: 'Mood' }).click()
@@ -679,25 +679,25 @@ test.describe('the library when the signed-out cap empties a mood', () => {
   //
   // MUTATION: match a locked row's stops in matchPublic (utils/galleryCounts.js
   // gradientPublicMatch): the colour search is answered by a gate and this goes red.
-  test('?mood=dark with a search by a withheld row\'s name gets the gate, and by its colour the plain "No gradients match" with no sign-in button', async ({ page }) => {
-    watch(page, 'a signed-out visitor searching inside Dark')
-    await go(page, `${LIBRARY}?mood=dark`)
+  test('?mood=mono with a search by a withheld row\'s name gets the gate, and by its colour the plain "No gradients match" with no sign-in button', async ({ page }) => {
+    watch(page, 'a signed-out visitor searching inside Mono')
+    await go(page, `${LIBRARY}?mood=mono`)
     // POSITIVE CONTROL: the sign-up gate is what this page shows before the search.
     await expect(gateOf(page)).toBeVisible()
 
-    // Ember Fade is a dark gradient a signed-out visitor cannot open.
-    expect(EMBER && isDark(EMBER), 'Ember Fade is a dark gradient').toBeTruthy()
-    await page.getByLabel('Search gradients').fill('Ember')
+    // The withheld row is a mono gradient a signed-out visitor cannot open.
+    expect(WITHHELD && isMono(WITHHELD), 'The withheld row is a mono gradient').toBeTruthy()
+    await page.getByLabel('Search gradients').fill(WITHHELD.name)
     await expect(page.locator(OPEN_TILE)).toHaveCount(0)
     await expect(emptyOf(page)).toHaveCount(0)
     await expect(gateOf(page)).toBeVisible()
-    await expect(page.locator('[data-gate-fade] .vpt-name').filter({ hasText: 'Ember Fade' })).toHaveCount(1)
+    await expect(page.locator('[data-gate-fade] .vpt-name').filter({ hasText: WITHHELD.name })).toHaveCount(1)
 
     // Its colour is not something the search will confirm. Pick a stop no open
     // row also carries, so a hit could only come from the withheld row.
     const openHexes = new Set(GALLERY_GRADIENTS.slice(0, GALLERY_TIER_LIMITS.anonymous).flatMap((g) => g.stops.map((s) => s.color.toUpperCase())))
-    const hex = EMBER.stops.map((s) => s.color).find((c) => !openHexes.has(c.toUpperCase()))
-    expect(hex, 'Ember Fade has a stop no open row carries').toBeTruthy()
+    const hex = WITHHELD.stops.map((s) => s.color).find((c) => !openHexes.has(c.toUpperCase()))
+    expect(hex, 'The withheld row has a stop no open row carries').toBeTruthy()
     await page.getByLabel('Search gradients').fill(hex)
     const empty = emptyOf(page)
     await expect(empty).toContainText(`No gradients match “${hex}”.`)
@@ -707,12 +707,12 @@ test.describe('the library when the signed-out cap empties a mood', () => {
     await expect(empty.getByRole('button', { name: 'Clear filters' })).toBeVisible()
   })
 
-  test('a free account on ?mood=dark gets the dark gradients, not the sign-up gate', async ({ page }) => {
-    watch(page, 'a signed-in free visitor following a Dark link')
+  test('a free account on ?mood=mono gets the mono gradients, not the sign-up gate', async ({ page }) => {
+    watch(page, 'a signed-in free visitor following a Mono link')
     await signIn(page, { plan: 'free' })
-    await go(page, `${LIBRARY}?mood=dark`)
-    await expect(page.locator(OPEN_TILE).filter({ hasText: 'Ember Fade' })).toHaveCount(1)
-    await expect(page.locator(`${OPEN_TILE} .vpt-name`)).toHaveText(darkFree.map((g) => g.name))
+    await go(page, `${LIBRARY}?mood=mono`)
+    await expect(page.locator(OPEN_TILE).filter({ hasText: WITHHELD.name })).toHaveCount(1)
+    await expect(page.locator(`${OPEN_TILE} .vpt-name`)).toHaveText(monoFree.map((g) => g.name))
     await expect(emptyOf(page)).toHaveCount(0)
     await expect(gateOf(page)).toHaveCount(0)
   })
@@ -721,8 +721,8 @@ test.describe('the library when the signed-out cap empties a mood', () => {
   // the session is still resolving (drop the `signedIn: user != null` exact-true
   // guard, or the proPending guard on gateFor); the sign-up gate shows while the
   // session is resolving and the observer catches it.
-  for (const plan of ['free', 'pro']) test(`a ${plan} account landing on ?mood=dark is never offered the sign-up gate, even while auth is still resolving`, async ({ page }) => {
-    watch(page, 'a signed-in visitor following a Dark link before the session has answered')
+  for (const plan of ['free', 'pro']) test(`a ${plan} account landing on ?mood=mono is never offered the sign-up gate, even while auth is still resolving`, async ({ page }) => {
+    watch(page, 'a signed-in visitor following a Mono link before the session has answered')
     {
       await signIn(page, { plan, authDelay: 4000 })
       // Records every moment the signed-out gate is on screen, from the first mutation on.
@@ -733,7 +733,7 @@ test.describe('the library when the signed-out cap empties a mood', () => {
         }
         new MutationObserver(look).observe(document, { subtree: true, childList: true, characterData: true })
       })
-      await go(page, `${LIBRARY}?mood=dark`)
+      await go(page, `${LIBRARY}?mood=mono`)
       // POSITIVE CONTROL: the page is inside the loading window. The session has
       // not answered, but this is a returning session (the hint), so the library
       // shows the neutral loading block rather than reading as signed out: no
@@ -741,8 +741,8 @@ test.describe('the library when the signed-out cap empties a mood', () => {
       await expect(page.locator('.lockt-status'), `${plan}: the neutral loading block shows while auth is pending`).toContainText('Loading the gradient library')
       await expect(emptyOf(page), `${plan}: no empty state while the plan is unknown`).toHaveCount(0)
       await expect(page.locator(OPEN_TILE)).toHaveCount(0)
-      // Then the account answers and the dark gradients arrive.
-      await expect(page.locator(OPEN_TILE).filter({ hasText: 'Ember Fade' }), `${plan}: Ember Fade after auth`).toHaveCount(1, { timeout: 10000 })
+      // Then the account answers and the mono gradients arrive.
+      await expect(page.locator(OPEN_TILE).filter({ hasText: WITHHELD.name }), `${plan}: The withheld row after auth`).toHaveCount(1, { timeout: 10000 })
       await expect(emptyOf(page)).toHaveCount(0)
       expect(await page.evaluate(() => window.__offerSeen), `${plan}: the sign-up gate was never on screen`).toBe(false)
     }
