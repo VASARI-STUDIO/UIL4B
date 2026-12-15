@@ -49,7 +49,7 @@ test.describe('Type Scale font failure notice', () => {
     await expect(notice(page)).not.toContainText(HEADING)
     // It sits on a body row: the heading rows still render the scale.
     const row = page.locator('.tsc-row--static[role="alert"]')
-    const firstBody = await page.locator('[data-step]').evaluateAll((rows, name) => {
+    const firstBody = await page.locator('[data-step]').evaluateAll((rows) => {
       const i = rows.findIndex((r) => r.classList.contains('tsc-row--static'))
       return i > 0 && rows.slice(0, i).every((r) => r.querySelector('.tsc-row-text--heading'))
     })
