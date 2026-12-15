@@ -831,7 +831,7 @@ const SUBMIT_SURFACE = 'palette'
 export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
   const { design, setPalette, saveProject, overwriteProject, saveColourToProject, projects, projectsLoading, projectCountPending, canSaveProjects, parkWorkingDesign } = useProject()
   const { registerExport, clearExport } = useExport()
-  const { isPro, planKnown } = useSubscription()
+  const { isPro, planKnown, planError } = useSubscription()
   // Try, then catch: a Pro colour system or a colour past the free cap is applied to
   // the board, then the Pro catch opens over it. Closing it (Undo, Esc, Get Pro) puts
   // the board back as it was, so nothing unpaid is left behind. The catch is the app's
@@ -1679,8 +1679,11 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
     })
     return clearExport
   }, [design, colors, adjust, seed, harmony, adjusted, locked, registerExport, clearExport])
+  const clampedRef = useRef(false)
   useEffect(() => {
     if (pristineRef.current) { pristineRef.current = false; return }
+    // The free-cap trim on load is display only: it is never saved.
+    if (clampedRef.current) { clampedRef.current = false; return }
     // A Pro trial is never saved: leaving the page, Back or a reload with the
     // catch open would otherwise keep it, since the undo runs on this page only.
     if (catching) return
@@ -1744,17 +1747,23 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
   }
   // A board saved before (on Pro, or by an older build) opens within the free
   // cap once the plan is known to be free. A ?c= link or a hand-off is left as it is.
+  // DISPLAY ONLY: the trim is never written back (see `clampedRef` in the save
+  // effect), so a plan read wrongly cannot delete a paying customer's colours; only
+  // a later edit of the person's own saves the shorter board. It waits for sign-in
+  // to settle (signed out reads as a known free plan while auth is still loading)
+  // and does nothing when the plan settled on free only because it could not be read.
   const savedClampDone = useRef(false)
   useEffect(() => {
-    if (savedClampDone.current || !planKnown) return
+    if (savedClampDone.current || !planKnown || authLoading) return
     savedClampDone.current = true
-    if (isPro || initial.source !== 'saved') return
-    setColors((prev) => (prev.length > PRO_MAX ? prev.slice(0, PRO_MAX) : prev))
+    if (isPro || planError || initial.source !== 'saved' || colors.length <= PRO_MAX) return
+    clampedRef.current = true
+    setColors((prev) => prev.slice(0, PRO_MAX))
     setLocked((prev) => (prev.size && [...prev].some((k) => k >= PRO_MAX) ? new Set([...prev].filter((k) => k < PRO_MAX)) : prev))
     // A saved Pro system is left to the collapsed-system notice, which names it.
   // Once, when the plan settles.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [planKnown, isPro])
+  }, [planKnown, isPro, authLoading, planError])
 
   const rollBackTrial = () => {
     const snap = catchSnap.current

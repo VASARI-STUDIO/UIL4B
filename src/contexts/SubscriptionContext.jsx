@@ -101,12 +101,17 @@ export function SubscriptionProvider({ children }) {
   // in on the same page, so on its own it cannot say whether `plan` is theirs
   // yet or the free default.
   const [settledUid, setSettledUid] = useState(null)
+  // True when the plan settled on free because the entitlement could not be read
+  // (the snapshot failed or the SDK never arrived), not because the account is free.
+  // Nothing that removes a person's work may act on a plan that settled this way.
+  const [planError, setPlanError] = useState(false)
 
   useEffect(() => {
     if (!user?.uid) {
       setSubscription(null)
       setLifetimeEntitlement(null)
       setSettledUid(null)
+      setPlanError(false)
       setLoading(false)
       return
     }
@@ -123,9 +128,11 @@ export function SubscriptionProvider({ children }) {
         const data = snap.data()
         setSubscription(data?.subscription || null)
         setLifetimeEntitlement(data?.lifetimeEntitlement || null)
+        setPlanError(false)
         setLoading(false)
         setSettledUid(user.uid)
       }, () => {
+        setPlanError(true)
         setLoading(false)
         setSettledUid(user.uid)
       })
@@ -133,6 +140,7 @@ export function SubscriptionProvider({ children }) {
       // The SDK never arrived. Free plan is the safe answer, and it is the same
       // one a failed snapshot already produces above.
       if (!cancelled) {
+        setPlanError(true)
         setLoading(false)
         setSettledUid(user.uid)
       }
@@ -221,7 +229,7 @@ export function SubscriptionProvider({ children }) {
 
   return (
     <SubscriptionContext.Provider value={{
-      subscription, lifetimeEntitlement, plan, isPro, isAdmin, loading, planKnown,
+      subscription, lifetimeEntitlement, plan, isPro, isAdmin, loading, planKnown, planError,
       billingAlert: alert,
       checkout, createCheckoutSession, getCheckoutStatus, openPortal,
     }}>

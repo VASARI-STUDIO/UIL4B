@@ -169,5 +169,49 @@ test.describe('Pro catch on the palette: the trial is never kept', () => {
     }, TEN)
     await go(page, '/create/palette')
     await expect(page.locator('.plb-hex'), 'a free account opened a ten-colour saved board').toHaveCount(8)
+    // Display only: the ten stay saved until the person edits the board.
+    await page.waitForTimeout(800)
+    expect(await savedCount(page), 'the trim on load was saved over the board').toBe(10)
   })
+})
+
+// The free-cap trim on load must never cost a paying customer colours: it waits
+// for sign-in, ignores a plan that settled on free only because it could not be
+// read, and is never saved.
+test.describe('Palette: a Pro board is never trimmed by a plan read late or wrongly', () => {
+  const EIGHT = '/create/palette?c=14224A,249EAF,F2C14E,2563EB,C0392B,6B7280,10B981,F97316'
+  const savedCount = (page) => page.evaluate(() => (JSON.parse(localStorage.getItem('vs-current-design') || '{}').palette?.colors || []).length)
+
+  const saveTenAsPro = async (page) => {
+    await signIn(page, { plan: 'pro' })
+    await go(page, EIGHT)
+    await expect(page.locator('.plb-hex')).toHaveCount(8)
+    await page.getByRole('button', { name: 'Add a colour' }).click()
+    await page.getByRole('button', { name: 'Add a colour' }).click()
+    await expect(page.locator('.plb-hex')).toHaveCount(10)
+    await expect.poll(() => savedCount(page)).toBe(10)
+  }
+  const reopen = async (page, opts) => {
+    const next = await page.context().newPage()
+    await signIn(next, { plan: 'pro', ...opts })
+    await go(next, '/create/palette')
+    // Past the sign-in delay, the plan read and the save debounce.
+    await next.waitForTimeout(3500)
+    return next
+  }
+
+  test('sign-in answering late: the ten colours stay on the board and saved', async ({ page }) => {
+    await saveTenAsPro(page)
+    const next = await reopen(page, { authDelay: 2000 })
+    expect(await savedCount(next), 'a Pro board was trimmed and saved while sign-in was still loading').toBe(10)
+    await expect(next.locator('.plb-hex')).toHaveCount(10)
+  })
+
+  test('the plan cannot be read: the ten colours stay saved', async ({ page }) => {
+    await saveTenAsPro(page)
+    const next = await reopen(page, { deny: [{ path: 'users/test-uid-pro', ops: ['watch'] }] })
+    expect(await savedCount(next), 'a Pro board was trimmed and saved on a plan that failed to load').toBe(10)
+    await expect(next.locator('.plb-hex')).toHaveCount(10)
+  })
+
 })
