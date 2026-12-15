@@ -83,6 +83,22 @@ test.describe('desktop', () => {
     expect(await dialog.locator('.ps-ring').count()).toBeGreaterThan(0)
   })
 
+  // Palette passes none of the frame's new optional props (checkLabel, defaultCheck, check, overlay,
+  // footerActions, inline) and a bare-string flag, so it must keep the frame's defaults.
+  test('Palette keeps the frame defaults: a titled dialog with Close, "Show roles" off, a string flag stays an error, no overlay', async ({ page }) => {
+    const dialog = await open(page)
+    await expect(dialog.getByRole('heading', { name: 'Preview' })).toBeVisible()
+    await expect(dialog.getByRole('button', { name: 'Close preview' })).toBeVisible()
+    await expect(dialog.locator('.ps--inline')).toHaveCount(0)
+    const toggle = dialog.locator('.ps-tog')
+    await expect(toggle).toHaveText('Show roles')
+    await expect(toggle).toHaveAttribute('aria-pressed', 'false')
+    // Palette's contrast flag is a bare string: it keeps the error style, never the ok one.
+    await expect(dialog.locator('.ps-flag.is-ok')).toHaveCount(0)
+    await expect(dialog.locator('.ps-overlay')).toHaveCount(0)
+    await expect(dialog.locator('.ps-foot .ps-acts')).toHaveCount(0)
+  })
+
   test('dark repaints the scene on a dark page', async ({ page }) => {
     const dialog = await open(page)
     const bg = () => dialog.locator('.pps').evaluate((el) => getComputedStyle(el).backgroundColor)
