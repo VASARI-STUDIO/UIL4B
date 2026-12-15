@@ -20,10 +20,10 @@
 - [SEO Specialist](https://uil4b.com/seo): Free SEO Meta & SERP Inspector. Preview your Google search snippet and social card live, and get an instant, actionable SEO score as you type.
 
 ## Learn
-8 published reference guides. Neutral and factual — design education, not documentation for these tools.
+8 published reference guides. Neutral and factual: design education, not documentation for these tools.
 
 - [Learn UI Design: Colour, Type and Accessibility](https://uil4b.com/learn): Reference guides on colour, typography, accessibility and psychology for people who build interfaces, with the thresholds, formulas and standards behind them.
-- [Colour contrast and the WCAG thresholds](https://uil4b.com/learn/colour-contrast): The WCAG contrast thresholds — 4.5:1, 3:1 and 7:1 — the relative-luminance formula behind them, what counts as large text, and what a ratio cannot see.
+- [Colour contrast and the WCAG thresholds](https://uil4b.com/learn/colour-contrast): The WCAG contrast thresholds (4.5:1, 3:1 and 7:1), the relative-luminance formula behind them, what counts as large text, and what a ratio cannot see.
 - [Modular type scales](https://uil4b.com/learn/type-scales): How a modular type scale works: size = base x ratio^step, which ratio suits which interface, why a ratio compounds, and how clamp() joins two scales.
 - [What a typeface’s metrics decide](https://uil4b.com/learn/typeface-metrics): Why two typefaces at the same font-size are not the same size: the em box, the aspect value, and the formula CSS gives for matching one face to another.
 - [What the reader sees before the font arrives](https://uil4b.com/learn/font-loading): The three periods of a webfont load, what font-display block and swap cost the reader, why a line re-breaks on swap, and how unicode-range splits a family.
@@ -44,9 +44,8 @@
 - [Design Community: Share and Find Ideas](https://uil4b.com/community): Share your designs with the UI L4B community and browse community inspiration for colour, type and interface work.
 
 ## Plans
-- Free: 5 AI generations a day and 40 a month; style guide export in , with a "Made with UI L4B" footer line.
-- Pro, from $4 USD a month: 30 AI generations a day and 300 a month; adds Brand guidelines (presentation); removes the footer line. Same AI model as Free.
-- Not built, on any plan, and not for sale: .
+- Free: 5 AI generations a day and 40 a month; one image format or code snippet from each tool.
+- Pro, from $4 USD a month: 30 AI generations a day and 300 a month; adds Brand guidelines (presentation) and every other export format. Same AI model as Free.
 
 ## More
 - [Pricing & Plans](https://uil4b.com/plans): Honest pricing for UI L4B. The toolkit is free forever: palettes, type scales and exports. Pro adds AI capacity and watermark-free export.

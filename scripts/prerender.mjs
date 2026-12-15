@@ -91,12 +91,25 @@ const text = (s) => String(s)
 
 
 /**
+ * Drops HTML comments from a served shell. index.html carries several
+ * paragraphs of build notes in comments, and every prerendered page would
+ * otherwise ship them to each visitor. Script and style bodies are copied
+ * through untouched, so a `-->` inside a string cannot swallow the document.
+ */
+export function stripHtmlComments(html) {
+  return html
+    .split(/(<script\b[\s\S]*?<\/script>|<style\b[\s\S]*?<\/style>)/i)
+    .map((part, i) => (i % 2 ? part : part.replace(/<!--[\s\S]*?-->\n?/g, '')))
+    .join('')
+}
+
+/**
  * Rewrite one head. Every replacement is anchored to the exact tag the built
  * index.html contains, and each one asserts it actually matched — a silent
  * no-op here would ship the homepage's metadata again while the build stayed
  * green, which is precisely the failure this script exists to end.
  */
-export function rewriteHead(html, { title, shareTitle = title, description, robots, canonical, card, schema = '', replaceSiteApp = false, keepNoscript = false }) {
+export function rewriteHead(html, { title, shareTitle = title, description, robots, canonical, card, schema = '', replaceSiteApp = false, keepNoscript = false, ogType }) {
   const misses = []
   const sub = (label, re, next) => {
     if (!re.test(html)) { misses.push(label); return }
@@ -130,6 +143,12 @@ export function rewriteHead(html, { title, shareTitle = title, description, robo
   } else {
     sub('canonical', /<link\s+rel="canonical"\s+href="[^"]*"\s*\/?>/,
       `<link rel="canonical" href="${attr(canonical)}" />`)
+  }
+  // A Learn guide is an article to an unfurler, not the web app. Every other
+  // shell keeps the `website` type index.html carries.
+  if (ogType) {
+    sub('og:type', /<meta\s+property="og:type"\s+content="[^"]*"\s*\/?>/,
+      `<meta property="og:type" content="${attr(ogType)}" />`)
   }
   sub('og:title', /<meta\s+property="og:title"\s+content="[^"]*"\s*\/?>/,
     `<meta property="og:title" content="${attr(shareTitle)}" />`)
@@ -336,6 +355,7 @@ async function main() {
       card: route === '/home' ? HOME_CARD : (toolCardFor(route) || compareCardFor(route) || cardFor(route)),
       schema: toolApp + faqJsonLd(route) + breadcrumbJsonLd(route, ORIGIN) + articleJsonLd(route, ORIGIN),
       replaceSiteApp: !!toolApp,
+      ogType: guideFor(route) ? 'article' : undefined,
     })
     misses.forEach(m => allMisses.add(m))
 
@@ -370,7 +390,7 @@ async function main() {
     const dir = path.join(dist, route.replace(/^\//, ''))
     await mkdir(dir, { recursive: true })
     body = applyPhoneBar(body, route)
-    await writeFile(path.join(dir, 'index.html'), body, 'utf8')
+    await writeFile(path.join(dir, 'index.html'), stripHtmlComments(body), 'utf8')
   }
 
   // ── `/`, the one shell that is not a matrix route ─────────────────────────
@@ -393,7 +413,7 @@ async function main() {
   homeHead.misses.forEach(m => allMisses.add(m))
   const homeShell = applyHomeShell(homeHead.html)
   assertHomeShellApplied(homeShell, 'dist/index.html')
-  await writeFile(path.join(dist, 'index.html'), applyPhoneBar(homeShell, '/'), 'utf8')
+  await writeFile(path.join(dist, 'index.html'), stripHtmlComments(applyPhoneBar(homeShell, '/')), 'utf8')
 
   // ── The 404 shell ─────────────────────────────────────────────────────────
   // vercel.json's catch-all serves this for every URL that matched no explicit
@@ -426,7 +446,7 @@ async function main() {
     card: DEFAULT_CARD,
   })
   notFound.misses.forEach(m => allMisses.add(m))
-  await writeFile(path.join(dist, '404.html'), notFound.html, 'utf8')
+  await writeFile(path.join(dist, '404.html'), stripHtmlComments(notFound.html), 'utf8')
 
   if (allMisses.size) {
     console.error(`prerender: these tags were not found in dist/index.html and were NOT rewritten: ${[...allMisses].join(', ')}`)

@@ -97,6 +97,14 @@ test('non-guide routes take their words from the route table', () => {
     if (toolSlugFor(route)) {
       assert.match(prose, /<h2>About the /, `${route} carries its tool text`)
       assert.doesNotMatch(prose, /<h2>Questions<\/h2>/, `${route} carries no Questions text`)
+    } else if (route === '/learn' || route === '/tools') {
+      // The hubs list their children as plain links, for a crawler that runs no script.
+      const hrefs = [...prose.matchAll(/<a href="([^"]+)"/g)].map((m) => m[1])
+      const want = route === '/learn'
+        ? LEARN_ARTICLES.map((a) => `/learn/${a.slug}`)
+        : routes.filter((r) => toolSlugFor(r))
+      for (const href of want) assert.ok(hrefs.includes(href), `${route} links ${href} in its shell`)
+      assert.doesNotMatch(prose, /<h2>/, `${route} carries links, not guide text`)
     } else assert.equal(prose, '', `${route} has no guide text`)
   }
 })

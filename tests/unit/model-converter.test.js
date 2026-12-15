@@ -500,7 +500,9 @@ test('a production build keeps three.js out of the entry chunk and out of the pa
   const files = fs.readdirSync(path.join(outDir, 'assets'))
   assert.ok(files.some((f) => /^cadWorker-.*\.js$/.test(f)), `no cadWorker asset among ${files.length} files`)
   assert.ok(files.some((f) => /^ifcWorker-.*\.js$/.test(f)), `no ifcWorker asset among ${files.length} files`)
-  assert.deepEqual(files.filter((f) => /occt|web-ifc|rhino3dm|draco_|basis_|\.wasm$/i.test(f)), [])
+  // Matched on the file's NAME, before the content hash: a hash is base64-ish
+  // and can spell "OccT" on its own (AiLabel-DefgOccT.js did).
+  assert.deepEqual(files.filter((f) => /^(?:occt|opencascade|web-ifc|rhino3dm|draco_|basis_)|\.wasm$/i.test(f)), [])
   // The two decoder loaders still get chunks of their own (the positive
   // control for the line above), reached from the engine only by dynamic
   // import, so nothing on the page's static path carries them.

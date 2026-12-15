@@ -130,11 +130,16 @@ export function isHiddenRoute(pathname) {
 }
 
 // Allow crawlers to follow links even when the page itself is not indexed.
+// An indexable page also lets search results show a large image preview, so a
+// guide or tool card is not cut to a thumbnail. Snippet length stays at the
+// default, which is unlimited.
+export const INDEX_ROBOTS = 'index,follow,max-image-preview:large'
+
 export function robotsFor(pathname) {
   if (isPrivateRoute(pathname)) return 'noindex,follow'
   if (isSoonRoute(pathname) || isHiddenRoute(pathname)) return 'noindex,follow'
   if (isUnknownRoute(pathname)) return 'noindex,follow'
-  return 'index,follow'
+  return INDEX_ROBOTS
 }
 
 // `/` itself. `/home` is a canonicalised duplicate that keeps its own shell's card.
