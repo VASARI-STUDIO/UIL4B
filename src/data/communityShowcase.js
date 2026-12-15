@@ -80,9 +80,9 @@ export const SHOWCASE_PIECES = Object.freeze([
   // The one landscape cover: it fills its frame, anchored left so the wordmark is not cut.
   { ...exportPiece('kerbside-guide-cover', 'Brand guide cover', 'kerbside', '01-presentation', 'guide-cover', 'Brand guide', 'Branding', 'Brand Kit',
     'Kerbside brand guide cover, orange wordmark on asphalt'), fit: 'cover', pos: 'left' },
-  exportPiece('shallow-end-signage', 'Signage', 'shallow-end', '10-inuse', 'guide-signage', 'Brand guide', 'Branding', 'Brand Kit',
+  exportPiece('shallow-end-signage', 'Wayfinding signs', 'shallow-end', '10-inuse', 'guide-signage', 'Brand guide', 'Branding', 'Brand Kit',
     'Shallow End swim school signage page, wayfinding signs in teal'),
-  exportPiece('two-shores-signage', 'Signage', 'two-shores', '04-standards', 'guide-signage', 'Brand guide', 'Branding', 'Brand Kit',
+  exportPiece('two-shores-signage', 'Signage standards', 'two-shores', '04-standards', 'guide-signage', 'Brand guide', 'Branding', 'Brand Kit',
     'Two Shores ferry signage page laid out as a standards manual'),
   photoPiece('kerbside-evening-run', 'Evening run', 'kerbside', 'evening', 'Branding',
     'A Kerbside courier riding through an evening street'),
