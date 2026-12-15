@@ -36,6 +36,7 @@
 //
 // Skeleton markup mirrors index.html's, as scripts/home-shell.mjs's does.
 import { LEARN_ARTICLES } from '../src/data/learnIndex.js'
+import { createTools } from '../src/data/toolTree.js'
 import { pageName } from '../src/data/routeMetaMap.js'
 import { DEFAULT_DESCRIPTION, PAGE_DESCRIPTIONS, PAGE_TITLES } from '../src/data/routeMetaGated.js'
 import { logoSvg } from '../src/config/brandLogo.js'
@@ -71,6 +72,23 @@ export const wantsPageShell = (route) => !HOME_SHELL_ROUTES.has(norm(route)) && 
 export function stripForShell(html) {
   return html
     .replace(/\s(?:id|tabindex|aria-labelledby|aria-describedby)="[^"]*"/g, '')
+}
+
+/**
+ * The hub pages list their children as plain links, so a crawler that does not
+ * run JavaScript can still reach every guide from /learn and every tool from
+ * /tools. Same order and names the hydrated page uses.
+ */
+export function hubProseFor(route) {
+  const list = (rows) => `<section><ul>${rows.map(([href, label, note]) => `<li><a href="${attr(href)}">${text(label)}</a>${note ? `: ${text(note)}` : ''}</li>`).join('')}</ul></section>`
+  if (route === '/learn') {
+    return list(LEARN_ARTICLES.map((a) => [`/learn/${a.slug}`, a.title, a.dek]))
+  }
+  if (route === '/tools') {
+    return list(createTools().filter((t) => !t.soon && PAGE_TITLES[t.route])
+      .map((t) => [t.route, pageName(PAGE_TITLES[t.route]), PAGE_DESCRIPTIONS[t.route]]))
+  }
+  return ''
 }
 
 /**
@@ -170,7 +188,7 @@ export function shellContentFor(route, guideBodies = {}) {
   return {
     h1: own?.h1 || pageName(PAGE_TITLES[r]) || PAGE_TITLES[r],
     intro: own?.intro || PAGE_DESCRIPTIONS[r] || DEFAULT_DESCRIPTION,
-    prose: toolSlugFor(r) ? toolProseFor(toolSlugFor(r)) : '',
+    prose: toolSlugFor(r) ? toolProseFor(toolSlugFor(r)) : hubProseFor(r),
     size: own?.size || DEFAULT_LAYOUT.size,
     w: own?.w || DEFAULT_LAYOUT.w,
   }

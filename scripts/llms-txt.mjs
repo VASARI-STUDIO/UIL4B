@@ -46,6 +46,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { SURFACE_LINE, line } from '../src/data/positioning.js'
 import { AI_LIMITS } from '../src/config/plans.js'
+import { FREE_TOOL_EXPORT_LINE } from '../src/config/planFacts.js'
 import { freeFormats, proOnlyFormats, unbuiltFormats } from '../src/config/exportFormats.js'
 import { cheapestPerMonth, formatMoney, resolvePlanLadder } from '../src/config/planLadder.js'
 import { CREATE_GROUPS, DISCOVER_GROUPS, createTools } from '../src/data/toolTree.js'
@@ -158,13 +159,21 @@ export function llmsClaims() {
   const proPrice = lead
     ? `from ${formatMoney(lead.perMonth, lead.currency)} ${CURRENCY_CODE} a month`
     : 'priced on the plans page'
+  // Each tool gives Free one image format or code snippet; the kits are the
+  // part that is priced by format. A list that comes back empty drops its
+  // clause rather than printing "in ." to a crawler.
+  const freeKit = [
+    kit.length ? `${listNames(kit)} export` : '',
+    free.length ? `style guide export in ${listNames(free)}, with a "Made with UI L4B" footer line` : '',
+  ].filter(Boolean)
+  const proAdds = pro.length ? `adds ${listNames(pro)} and every other export format` : 'adds every other export format'
   return {
     summary: `${line(SURFACE_LINE.llmsSummary)} ${pricingSentence()}`,
     freePlan: `Free: ${AI_LIMITS.free.daily} AI generations a day and ${AI_LIMITS.free.monthly} a month; `
-      + `${kit.length ? `${listNames(kit)} export, and ` : ''}style guide export in ${listNames(free)}, with a "Made with UI L4B" footer line.`,
+      + `${[FREE_TOOL_EXPORT_LINE.toLowerCase(), ...freeKit].join('; ')}.`,
     proPlan: `Pro, ${proPrice}: ${AI_LIMITS.pro.daily} AI generations a day and ${AI_LIMITS.pro.monthly} a month; `
-      + `adds ${listNames(pro)}; removes the footer line. Same AI model as Free.`,
-    notBuilt: `Not built, on any plan, and not for sale: ${listNames(unbuilt)}.`,
+      + `${proAdds}${free.length ? '; removes the footer line' : ''}. Same AI model as Free.`,
+    notBuilt: unbuilt.length ? `Not built, on any plan, and not for sale: ${listNames(unbuilt)}.` : '',
   }
 }
 
@@ -183,7 +192,7 @@ export function buildLlmsTxt() {
     ...tools.map((t) => row(t.route, t.beta ? ' (beta)' : '')),
     '',
     '## Learn',
-    `${learn.length} published reference guides. Neutral and factual — design education, not documentation for these tools.`,
+    `${learn.length} published reference guides. Neutral and factual: design education, not documentation for these tools.`,
     '',
     row('/learn'),
     ...learn.map((r) => row(r)),
@@ -198,7 +207,7 @@ export function buildLlmsTxt() {
     '## Plans',
     `- ${claims.freePlan}`,
     `- ${claims.proPlan}`,
-    `- ${claims.notBuilt}`,
+    ...(claims.notBuilt ? [`- ${claims.notBuilt}`] : []),
     '',
     '## More',
     ...more.map((r) => row(r)),
