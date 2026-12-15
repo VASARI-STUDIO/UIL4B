@@ -341,7 +341,7 @@
   align-items: center;
   pointer-events: none;
   font-size:calc(16.5px * var(--ws-t,1));
-  color: rgba(var(--sp-ink-rgb), .5);
+  color: rgba(var(--sp-ink-rgb), .66);
   white-space: nowrap;
 }
 /* The typing caret is the phrase's own right border: always 1px wide and only
