@@ -779,7 +779,7 @@ test('Tab walks card 1, 2 and 3 in order, each stop shows a 2px focus ring, and 
       'Brand guideli',
       'Enlarge page 10 of 25, palette', 'Page 10 of 25, palette',
     ])
-    // Red if the focus-visible rule on .hx buttons is removed or recoloured.
+    // Red if the focus-visible rule on .hx buttons is removed or recoloured. The ring is the page ink token, which follows the theme.
     for (const stop of stops) expect(stop.ring).toBe(`solid 2px ${stop.ink}`)
   } finally {
     await ctx.close()

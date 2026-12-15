@@ -216,7 +216,7 @@ test('the four rules-audit fixes (M1-M4) each land their rule, and the route hal
   assert.match(rules, /payload\.svg\.size\(\) <= 8192/)
   // M2 · a non-admin update keeps every existing key; the admin claim is the exception.
   assert.match(rules, /keys\(\)\.toSet\(\)\.hasAll\(resource\.data\.keys\(\)\.toSet\(\)\)/)
-  assert.match(rules, /allow update: if dayDocOk\(\)\s*&& \(request\.auth\.token\.admin == true \|\| countersOnlyGrow\(\)\)/)
+  assert.match(rules, /allow update: if dayDocOk\(\)\s*&& \(request\.auth\.token\.admin == true\s*\|\|\s*\(dayIsCurrent\(\) && countersOnlyGrow\(\) && totalsStepOk\(\)\)\)/)
   // M3 · the profile keys are typed on create AND update, and the route coerces them.
   assert.match(rules, /allow create: if isOwner\(\) && createsNoLockedField\(\) && profileTypesOk\(\)/)
   assert.match(rules, /allow update: if isOwner\(\) && leavesLockedFieldsUntouched\(\) && profileTypesOk\(\)/)

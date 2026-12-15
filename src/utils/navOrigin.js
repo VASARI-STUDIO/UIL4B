@@ -108,9 +108,10 @@ export const savedHeight = (key) => scrolls.get(key)?.h || 0
 // `onInput(stop)` registers the user-input listeners and returns their cleanup.
 // Any wheel, touch, key or pointer press cancels it at once, so the visitor's
 // own scroll is never undone. Returns a cancel function.
-export function restoreScroll({ y, getY, setY, onInput, now = () => performance.now(), raf = requestAnimationFrame, caf = cancelAnimationFrame, ms = 600, onDone }) {
+export function restoreScroll({ y, getY, setY, onInput, now = () => performance.now(), raf = requestAnimationFrame, caf = cancelAnimationFrame, ms = 600, patientMs = 5000, onDone }) {
   if (!(y > 0)) return () => {}
   const started = now()
+  let reachedAt = null
   let handle = 0
   let done = false
   const stop = () => { if (done) return; done = true; caf(handle); off(); onDone?.() }
@@ -118,7 +119,10 @@ export function restoreScroll({ y, getY, setY, onInput, now = () => performance.
   const tick = () => {
     if (done) return
     if (Math.abs(getY() - y) > 2) setY(y)
-    if (now() - started >= ms) { stop(); return }
+    // A page still too short to reach `y` (its sections load as it grows) keeps trying up to
+    // `patientMs`; once `y` has been reached, the usual window runs from that moment.
+    if (reachedAt === null && Math.abs(getY() - y) <= 2) reachedAt = now()
+    if (reachedAt === null ? now() - started >= patientMs : now() - reachedAt >= ms) { stop(); return }
     handle = raf(tick)
   }
   handle = raf(tick)

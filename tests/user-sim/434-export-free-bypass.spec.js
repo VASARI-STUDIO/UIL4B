@@ -278,6 +278,8 @@ test.describe('(a) direct calls', () => {
   })
 
   test('a Free token does get the free kit, so the refusals above are about Pro and not a broken route', async ({ page }) => {
+    // two real kit builds (the print book, then the website zip with its logo pack), each a few seconds on a loaded CI machine
+    test.setTimeout(90000)
     watch(page, 'a Free account calling the free kit')
     await serveExport(page)
     await go(page, '/')

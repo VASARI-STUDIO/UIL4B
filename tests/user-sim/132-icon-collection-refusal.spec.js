@@ -116,7 +116,36 @@ test('with /collection refused, a picked pack and a group still list in full fro
   // The "All packs" list is still on screen until the four flag lists land, so wait for the figure to drop.
   await expect.poll(listed, { timeout: 20_000, message: 'the Flags group replaced the full listing' }).toBeLessThan(1000)
   expect(await listed(), 'the group lists more than the one pack picked before it').toBeGreaterThan(18)
-  await expect.poll(async () => (await page.locator('.ig .ic :is(img, svg.ig-sym)').count()) - (await listed()), { timeout: 20_000, message: 'every listed flag is drawn' }).toBe(0)
+  // A grouped grid now previews each pack in whole rows and ends a longer pack with a "See all N" pill (which
+  // opens that pack), so the cells drawn are fewer than the figure listed. Every flag is still accounted for:
+  // each pack's heading states its size, a pack drawn short says so with a pill of the same size, and the
+  // cells drawn plus what the pills carry on to are exactly the figure listed. Nothing is merged or lost.
+  const tally = () => page.evaluate(() => {
+    const packs = []
+    for (const el of document.querySelectorAll('.ig .ig-pack-head, .ig .ic')) {
+      if (el.matches('.ig-pack-head')) {
+        const pill = el.querySelector('.ig-pack-all')
+        packs.push({
+          total: Number(el.querySelector('.ig-pack-count').textContent.replace(/\D/g, '')),
+          pill: pill ? Number(pill.textContent.replace(/\D/g, '')) : 0,
+          drawn: 0,
+        })
+      } else if (el.querySelector('img, svg.ig-sym')) packs[packs.length - 1].drawn += 1
+    }
+    return packs
+  })
+  await expect.poll(async () => {
+    const packs = await tally()
+    const figure = await listed()
+    const drawn = packs.reduce((n, p) => n + p.drawn, 0)
+    return {
+      packs: packs.length,
+      drawnSome: drawn > 0,
+      covered: packs.reduce((n, p) => n + (p.pill || p.drawn), 0) === figure,
+      headed: packs.reduce((n, p) => n + p.total, 0) === figure,
+      shortWithoutPill: packs.filter(p => p.drawn < p.total && p.pill !== p.total).length,
+    }
+  }, { timeout: 20_000, message: 'every listed flag is drawn or carried on by its pack\'s "See all" pill' }).toEqual({ packs: 4, drawnSome: true, covered: true, headed: true, shortWithoutPill: 0 })
   await expect(page.locator('.ig-notice')).toHaveCount(0)
   await expect(page.getByText(BUILT_IN)).toHaveCount(0)
   expect(asked, 'the lists came from the site, so /collection was never asked').toEqual([])

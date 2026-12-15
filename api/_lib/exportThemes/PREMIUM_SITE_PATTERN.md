@@ -1,7 +1,7 @@
 # Premium HTML sites: the pattern each theme follows
 
 The premium export turns a theme's brand guide and UI kit into two small static sites (a zip each), drawn in that theme's own look,
-not a generic default. Theme 21 (`themes/21-presentation`) is the worked example. This note is how a theme gets there.
+not a generic default. This note is how a theme gets there.
 
 ## 1. What the engine gives you
 

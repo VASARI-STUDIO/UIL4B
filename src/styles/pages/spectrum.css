@@ -350,6 +350,8 @@
    blinks it; it carries no animation of its own. */
 .sp-search-rot { display: inline-block; margin-left: 7px; padding-right: 1px; border-right: 1px solid transparent; color: var(--accent-mid); }
 .sp-search-rot[data-caret] { border-right-color: currentColor; }
+/* On the light page --accent-mid is 3.4:1; the text step clears 4.5:1. Dark keeps --accent-mid. */
+[data-theme="light"] .sp-search-rot { color: var(--accent-text); }
 /* Hide the ghost phrase once the field holds text (needs :has()). */
 @supports selector(:has(*)) {
   .sp-search:has(.hcmd-input:not(:placeholder-shown)) .sp-search-ghost { display: none; }

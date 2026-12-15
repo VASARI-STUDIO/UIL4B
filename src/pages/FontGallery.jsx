@@ -20,7 +20,7 @@ import {
 } from '../utils/googleFonts'
 import ToolIcon from '../components/tool/ToolIcon'
 import { BRAND, TYPE } from '../components/home/uil4bKit'
-import { GALLERY_CATEGORIES, categoryWord, filterGalleryListTypefaces, ladderWeights } from '../utils/fontGallery'
+import { GALLERY_CATEGORIES, categoryWord, filterGalleryListTypefaces, importWeights, ladderWeights } from '../utils/fontGallery'
 import { FONT_STYLES, fontStyleCounts, matchesFontStyle } from '../utils/fontStyles'
 import { bandHeight } from '../utils/galleryBand'
 import { ownFont, ownTypeScale, setPairDraft, setScaleDraft } from '../utils/typeHandoff'
@@ -474,7 +474,7 @@ function GalleryCard({
   ].filter(Boolean).join(' · ')
   const [copied, setCopied] = useState(false)
   const copyCss = () => {
-    const url = getFontImportUrl([{ family: font.family, weights: font.variants.slice(0, 4) }])
+    const url = getFontImportUrl([{ family: font.family, weights: importWeights(font) }])
     trackFontCopy(font.family)
     Promise.resolve(onCopy?.(`@import url('${url}');\n\nfont-family: ${fontStack(font)};`)).then(ok => {
       if (!ok) return
@@ -664,7 +664,7 @@ function CompareDialog({ fonts, onClose, onRemove, onOpen, onCopy, onClear }) {
                 className="fg-compare-copy"
                 onClick={() => {
                   trackFontCopy(font.family)
-                  onCopy?.(getFontImportUrl([{ family: font.family, weights: font.variants.slice(0, 4) }]))
+                  onCopy?.(getFontImportUrl([{ family: font.family, weights: importWeights(font) }]))
                 }}
               >
                 Copy import

@@ -18,7 +18,9 @@ import { createHash } from 'node:crypto'
 import { createRequire } from 'node:module'
 import { fileURLToPath } from 'node:url'
 import { dirname, join, resolve, sep } from 'node:path'
-import { OFL_LICENCE } from '../fontLicence.js'
+import { OFL_LICENCE, APACHE_LICENCE, UFL_LICENCE } from '../fontLicence.js'
+import { sfntOf } from '../fonts/v2/08_v2_book/lib/site/fontFiles.js'
+import { appFiles } from '../fonts/v2/08_v2_book/lib/site/appExports.js'
 
 // kit id -> its page (copied from the studio's 05_webpage by hand; the markup, script and style are the studio's, apart from the data
 // block, guard() and the picture mark, which this app adds).
@@ -286,13 +288,96 @@ export function assemble(template, data) {
     .replace(BRAND_BLOCK, () => `<script type="application/json" id="brand">${jsonForScript(data)}</script>`)
 }
 
-/** { html, files } for the zip: index.html, the font files under fonts/ and the licence beside them. */
-export function buildKitSite({ themeId, theme, brand, design, free = false }) {
+// The licences whose fonts may be handed on with the kit (the catalogue's own list, keyed by the family with its spaces and marks dropped).
+const SHAREABLE = new Set(['OFL-1.1', 'Apache-2.0', 'UFL-1.0'])
+let licenceMap
+function licenceOf(family) {
+  if (licenceMap === undefined) {
+    try { licenceMap = JSON.parse(readFileSync(new URL('../../../../src/data/fontLicences.json', import.meta.url), 'utf8')) } catch { licenceMap = null }
+  }
+  return licenceMap ? licenceMap[family.toLowerCase().replace(/[^a-z0-9]/g, '')] || '' : 'OFL-1.1'
+}
+
+/**
+ * The TTF of every face the theme draws with, for the desktop apps. A family whose licence is not one that allows sharing, or that has no
+ * TTF beside its web font, is left out and named in `notShipped`, so the install note can say where to get it. Never throws.
+ */
+export function desktopFonts(theme) {
+  const ttf = [], notShipped = [], seen = new Set()
+  for (const f of theme.fonts?.files || []) {
+    const family = String(f.family || '')
+    if (!FAMILY.test(family) || notShipped.includes(family)) continue
+    const path = SHAREABLE.has(licenceOf(family)) ? ownFontFile(theme, f, ['.ttf']) : null
+    let bytes
+    try { bytes = path ? sfntOf(readFileSync(path)) : null } catch { bytes = null }
+    if (!bytes) { if (!ttf.some((x) => x.family === family)) notShipped.push(family); continue }
+    const file = path.slice(Math.max(path.lastIndexOf('/'), path.lastIndexOf('\\')) + 1)
+    if (seen.has(file)) continue
+    seen.add(file); ttf.push({ family, file, bytes })
+  }
+  return { ttf, notShipped: notShipped.filter((x) => !ttf.some((t) => t.family === x)) }
+}
+
+// One licence file per licence the shipped families carry, and FONTS.txt mapping every family to its licence and where to get it. A family
+// under Apache or UFL is never described as OFL; one with no recorded licence says so.
+const LICENCES = {
+  'OFL-1.1': { file: 'OFL.txt', name: 'the SIL Open Font License, Version 1.1', short: 'SIL Open Font License 1.1', text: OFL_LICENCE },
+  'Apache-2.0': { file: 'LICENSE-Apache-2.0.txt', name: 'the Apache License, Version 2.0', short: 'Apache License 2.0', text: APACHE_LICENCE },
+  'UFL-1.0': { file: 'UFL.txt', name: 'the Ubuntu Font Licence, Version 1.0', short: 'Ubuntu Font Licence 1.0', text: UFL_LICENCE },
+}
+export function fontLicenceFiles(families) {
+  const rows = [...new Set(families.filter(Boolean))].map((family) => ({ family, lic: LICENCES[licenceOf(family)] || null })), out = {}
+  for (const lic of Object.values(LICENCES)) {
+    const own = rows.filter((r) => r.lic === lic).map((r) => r.family)
+    if (own.length) out[`fonts/${lic.file}`] = `The font files in this kit (${own.join(', ')}) are licensed under ${lic.name}.\n\n${lic.text}`
+  }
+  const pad = Math.max(6, ...rows.map((r) => r.family.length)) + 2
+  const line = (r) => `${r.family.padEnd(pad)}${r.lic ? `${r.lic.short} (${r.lic.file})` : 'licence not recorded, so check the source before you share it'}\n${' '.repeat(pad)}https://fonts.google.com/specimen/${encodeURIComponent(r.family).replace(/%20/g, '+')}`
+  out['fonts/FONTS.txt'] = `FONTS IN THIS KIT\n=================\n\nEach font below is licensed for use, embedding and sharing under the licence beside its name. The licence texts are in this folder.\n\n${rows.map(line).join('\n')}\n\nThe .woff2 files are for websites. The .ttf files in desktop/ are for installing on your computer.\n`
+  return out
+}
+
+// ---- the design files the page lists beside its own downloads -----------------------------------------------------------------
+// Built from the zip's real file names, so the page never names a file the zip does not hold. Each group is { group, note?, links }.
+// The preview has no files beside it and carries no list; the page shows the list only when it has one.
+export function downloadList(paths) {
+  const has = (p) => paths.includes(p), out = [], link = (label, href) => ({ label, href })
+  const logos = []
+  for (const kind of ['symbol', 'wordmark', 'lockup']) {
+    const svg = paths.find((p) => new RegExp(`^logos/svg/[^/]+-${kind}-[a-z]+\\.svg$`).test(p))
+    if (!svg) continue
+    const K = kind[0].toUpperCase() + kind.slice(1), base = svg.slice(10, -4)
+    logos.push(link(`${K} SVG`, svg))
+    if (has(`logos/pdf/${base}.pdf`)) logos.push(link(`${K} PDF`, `logos/pdf/${base}.pdf`))
+    if (has(`logos/png/${base}-2048.png`)) logos.push(link(`${K} PNG`, `logos/png/${base}-2048.png`))
+  }
+  if (logos.length) out.push({ group: 'Logos, outlined', note: 'The light version of each. The dark and brand-colour versions, and PNGs at 512 and 1024, are in the logos folder.', links: logos })
+  const book = paths.find((p) => /^book\/[^/]+\.pdf$/.test(p))
+  if (book) out.push({ group: 'Brand book', links: [link('Brand book PDF', book)] })
+  const figma = paths.filter((p) => /^figma\/[^/]+\.(?:json|txt)$/.test(p))
+  if (figma.length) out.push({ group: 'Figma', links: figma.map((p) => link(p.slice(6).replace('.tokens.json', ' variables').replace('tokens-studio.json', 'Tokens Studio').replace('HOW-TO-figma.txt', 'How to import'), p)) })
+  const adobe = paths.filter((p) => /^adobe\/[^/]+\.(?:ase|aco)$/.test(p))
+  if (adobe.length) out.push({ group: 'Adobe swatches', links: adobe.map((p) => link(p.endsWith('.ase') ? 'Swatches ASE' : 'Swatches ACO', p)) })
+  const ttf = paths.filter((p) => /^fonts\/desktop\/[^/]+\.ttf$/.test(p)), lic = paths.filter((p) => /^fonts\/(?:FONTS|OFL|UFL|LICENSE-[A-Za-z0-9.-]+)\.txt$/.test(p))
+  if (ttf.length) out.push({ group: 'Fonts for your computer', links: [...ttf.map((p) => link(`${p.slice(14, -4)} TTF`, p)), ...lic.map((p) => link(p.slice(6, -4), p))] })
+  if (has('code/tokens.json')) out.push({ group: 'Code', links: [link('tokens.json', 'code/tokens.json')] })
+  return out
+}
+
+/**
+ * { html, files } for the zip: index.html, the font files under fonts/ with their licences, and the files design apps open. `extra` is
+ * more files for the zip (the logo pack, the book PDF), made by the caller; the page lists them.
+ */
+export function buildKitSite({ themeId, theme, brand, design, free = false, extra = {} }) {
   if (!hasKitSite(themeId)) throw new Error(`no website for ${themeId}`)
   const bundle = {}
   const data = siteData(theme, brand, design, { embed: false, bundle, free })
-  const files = { ...bundle }
-  if (Object.keys(bundle).length) files['fonts/OFL.txt'] = `The font files in this folder (${[data.font.family, data.font.text?.family].filter(Boolean).join(', ')}) are released under the SIL Open Font License, Version 1.1.\n\n${OFL_LICENCE}`
+  const dk = desktopFonts(theme)
+  const notes = (theme.faceInfo || []).map((r) => cleanText(r?.note, 160)).filter(Boolean)
+  const paths = Object.keys(extra)
+  const files = { ...bundle, ...appFiles({ theme, ttf: dk.ttf, notShipped: dk.notShipped, notes, logos: paths.some((p) => p.startsWith('logos/')), book: paths.some((p) => p.startsWith('book/')) }), ...extra }
+  Object.assign(files, fontLicenceFiles([data.font.family, data.font.text?.family, ...dk.ttf.map((t) => t.family)]))
+  data.files = downloadList(Object.keys(files))
   return { html: assemble(templateOf(themeId), data), files, data }
 }
 

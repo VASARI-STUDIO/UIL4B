@@ -231,7 +231,7 @@ export const TOOL_CONTENT = {
     opener: 'Search icons from many open packs and copy them as SVG or JSX. Recolour an icon, change its size and stroke, and preview it before you copy. Browsing is free and needs no account. Icon groups give you matching sets that share one style, so a screen does not mix several looks.',
     facts: [
       'Search across icon packs, copy SVG or JSX.',
-      'Free copies are limited to 10 a day today.',
+      'Without an account, copies are limited to 10 a day.',
       'Some packs, sizes and line styles, and saving icon groups past the free project limit, are Pro.',
     ],
     faq: [

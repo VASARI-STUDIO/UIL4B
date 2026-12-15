@@ -17,6 +17,8 @@ import { pages as pageList } from '../fonts/v2/08_v2_book/lib/pagelist.js'
 import { buildSite } from '../fonts/v2/08_v2_book/lib/site/shell.js'
 import { catalogueEntry } from '../fontCatalogue.js'
 import { buildKitSite, buildKitSitePreview, hasKitSite } from './brandData.js'
+import { logoPackFiles } from './logoPack.js'
+import { bookPdf, bookPdfOn } from './bookPdf.js'
 import { pictureLogo } from './logoPicture.js'
 import { statusTones, withStatusRoles } from './statusRoles.js'
 import { ownTypeScale, typeSteps } from './typeSteps.js'
@@ -274,7 +276,16 @@ export async function renderV2Export({ theme: themeId, format, brand, design, pa
   const edition = 'pro'
   if (format === 'html') {
     // the four offered kits have their own one-page website; the others keep the library's site shell
-    if (hasKitSite(themeId)) { const site = buildKitSite({ themeId, theme, brand, design, free }); return { files: { 'index.html': site.html, ...site.files } } }
+    if (hasKitSite(themeId)) {
+      // the logo pack and the book's PDF are made first so the page can list them; a PDF needs a Chromium, and the kit ships without one where there is none
+      const extra = { ...(await logoPackFiles(theme)).files }
+      // the book's file list names its own PDF only when this run prints one (opt-in, see bookPdf.js); the print is the only use of this document
+      const doc = buildDoc(bookPdfOn() ? { ...theme, bookPdf: true } : theme, { size: 'wide', edition })
+      const pdf = await bookPdf(noScript(free ? addCreditCss(doc.html) : doc.html))
+      if (pdf) extra[`book/${theme.brand?.name ? String(theme.brand.name).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'brand' : 'brand'}-brand-book.pdf`] = pdf
+      const site = buildKitSite({ themeId, theme, brand, design, free, extra })
+      return { files: { 'index.html': site.html, ...site.files } }
+    }
     const site = buildSite(theme, { edition })
     return { files: { 'index.html': free ? addCreditCss(site.html) : site.html, ...site.files } }
   }
