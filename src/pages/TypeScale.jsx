@@ -385,7 +385,33 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
     if (!headingFont) return
     setFace({ key: '', status: '' })
     reloadFont(headingFont.family).then(() => loadFont(headingFont.family, [headingW])).then(() => setFaceTry(n => n + 1))
+    if (bodyFailed) retryBodyFace()
   }
+
+  // The same verdict for the body face. The body rows keep painting in the
+  // fallback while it is checked, so only a failure is shown, never a loading
+  // state; a pair where both faces failed is named in one notice.
+  const bodyFaceKey = bodyFont ? `${bodyFont.family}|${bodyW}` : ''
+  const [bodyFace, setBodyFace] = useState({ key: '', status: '' })
+  const [bodyFaceTry, setBodyFaceTry] = useState(0)
+  useEffect(() => {
+    if (!bodyFont) return undefined
+    let live = true
+    verifyFontLoaded(bodyFont.family, bodyW).then(status => {
+      if (live) setBodyFace({ key: bodyFaceKey, status })
+    })
+    return () => { live = false }
+  }, [bodyFont, bodyW, bodyFaceKey, bodyFaceTry])
+  const bodyFailed = Boolean(bodyFont) && bodyFace.key === bodyFaceKey && bodyFace.status === 'failed'
+  const retryBodyFace = () => {
+    if (!bodyFont) return
+    setBodyFace({ key: '', status: '' })
+    reloadFont(bodyFont.family).then(() => loadFont(bodyFont.family, [bodyW])).then(() => setBodyFaceTry(n => n + 1))
+  }
+  // Every face that failed, by name: "Archivo didn't load" or
+  // "Archivo and IBM Plex Sans didn't load".
+  const failedNames = [headingFailed && headingName, bodyFailed && bodyName].filter(Boolean)
+  const failedLine = failedNames.length ? `${[...new Set(failedNames)].join(' and ')} didn’t load.` : ''
 
   const ratio = ratioId === 'custom' ? customRatio : (RATIOS.find(o => o.id === ratioId)?.value || DEFAULTS.ratio)
 
@@ -970,7 +996,11 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
         // preview beside it may be fitted or shown at the narrower width.
         const num = stackedView ? `${trim(s.px, 2)}px` : `${trim(s.previewPx, 2)} / ${trim(s.lead, 3)}`
         // The first heading row gives way to the error when the face failed.
-        if (heading && headingFailed && i === steps.findIndex(x => x.role === 'heading')) {
+        // A body face that failed on its own takes the first body row instead.
+        const errRow = headingFailed
+          ? heading && i === steps.findIndex(x => x.role === 'heading')
+          : bodyFailed && !heading && i === steps.findIndex(x => x.role === 'body')
+        if (errRow) {
           return (
             <div key={s.name} className="tsc-row tsc-row--static" role="alert" data-step={s.name} data-px={s.px}>
               <span className="tsc-row-l">
@@ -978,8 +1008,8 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
                 <span className="tsc-row-num">{num}</span>
               </span>
               <span className="tsc-row-text tsc-row-err">
-                <span>{headingName} didn’t load.</span>
-                <button type="button" className="tsc-retry" onClick={retryFace}>Retry</button>
+                <span>{failedLine}</span>
+                <button type="button" className="tsc-retry" onClick={headingFailed ? retryFace : retryBodyFace}>Retry</button>
               </span>
             </div>
           )
