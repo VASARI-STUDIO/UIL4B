@@ -448,6 +448,8 @@
   },
   "auth": {
     "logInTitle": "Log in to UI L4B",
+    "logInOrCreate": "Log in or create an account",
+    "passwordNext": "Next, you’ll set or enter a password.",
     "logInContinue": "Log in to continue",
     "logInSub": "Your projects, palettes and kits are where you left them.",
     "createAccount": "Create your free account",

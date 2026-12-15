@@ -63,7 +63,7 @@ test.describe('the /login page is a page, not a dialog', () => {
       h1s: [...document.querySelectorAll('h1')].map((h) => ({ text: (h.textContent || '').trim(), inMain: !!h.closest('main') })),
       dialogs: document.querySelectorAll('[role="dialog"], [aria-modal="true"]').length,
     }))
-    expect(seen.h1s, 'exactly one h1, inside main').toEqual([{ text: 'Log in to UI L4B', inMain: true }])
+    expect(seen.h1s, 'exactly one h1, inside main').toEqual([{ text: 'Log in or create an account', inMain: true }])
     expect(seen.dialogs, 'the page is not a dialog').toBe(0)
   })
 
@@ -270,7 +270,7 @@ test.describe('the /login page hands the visitor on', () => {
     await go(page, '/login')
     await expect.poll(() => new URL(page.url()).pathname, { timeout: 15000 }).toBe('/projects')
     // Retries: the URL leaves /login before the page does (see the test below).
-    await expect(page.getByRole('heading', { level: 1, name: 'Log in to UI L4B' }), 'the log-in form is still showing').toHaveCount(0)
+    await expect(page.getByRole('heading', { level: 1, name: 'Log in or create an account' }), 'the log-in form is still showing').toHaveCount(0)
     await expect(page.getByRole('heading', { level: 1, name: 'Your workspace' })).toBeVisible()
   })
 
@@ -279,7 +279,7 @@ test.describe('the /login page hands the visitor on', () => {
     watch(page, 'visitor who opened /login directly and signed in')
     await signIn(page, { plan: 'free', lateSignIn: true })
     await go(page, '/login')
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Log in to UI L4B')
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Log in or create an account')
 
     await page.evaluate(() => window.__UIL4B_TEST_AUTH__.signInNow())
     await expect.poll(() => new URL(page.url()).pathname, { timeout: 15000 }).toBe('/projects')
@@ -327,7 +327,7 @@ test.describe('the /login page hands the visitor on', () => {
     // state, and with it the old destination.)
     await go(page, '/plans')
     await go(page, '/login')
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Log in to UI L4B')
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Log in or create an account')
     expect(await page.evaluate((k) => sessionStorage.getItem(k)
       , RESUME_KEY), 'a bare /login left an old destination behind').toBeNull()
   })
@@ -339,7 +339,7 @@ test.describe('the /login page hands the visitor on', () => {
     await go(page, '/login')
     const search = () => new URL(page.url()).search
     const h1 = page.getByRole('heading', { level: 1 })
-    await expect(h1).toHaveText('Log in to UI L4B')
+    await expect(h1).toHaveText('Log in or create an account')
     expect(search()).toBe('')
     await expect.poll(() => page.title()).toBe('Log in | UI L4B')
 
@@ -349,7 +349,7 @@ test.describe('the /login page hands the visitor on', () => {
     await expect.poll(() => page.title()).toBe('Create your free account | UI L4B')
 
     await page.getByRole('button', { name: /Log in$/ }).click()
-    await expect(h1).toHaveText('Log in to UI L4B')
+    await expect(h1).toHaveText('Log in or create an account')
     await expect.poll(search).toBe('')
     await expect.poll(() => page.title()).toBe('Log in | UI L4B')
 

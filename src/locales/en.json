@@ -449,6 +449,8 @@
   },
   "auth": {
     "logInTitle": "Log in to UI L4B",
+    "logInOrCreate": "Log in or create an account",
+    "passwordNext": "Next, you’ll set or enter a password.",
     "logInContinue": "Log in to continue",
     "logInFor": {
       "project": "Log in to open this project",
