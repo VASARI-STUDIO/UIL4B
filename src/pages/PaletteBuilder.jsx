@@ -3770,8 +3770,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
                     onClick={() => openProModal({ gate: 'palette-contrast-view', eyebrow: 'Pro colour tools', title: 'Check contrast, light and dark', subtitle: 'See WCAG contrast on every colour against both white and black text — so you know which colours carry legible text in light and dark UI.' })}
                   >
                     <span>
-                      AA
-                      {i === 0 && <span className="plb-aa-pro"> · Pro</span>}
+                      AA<span className="plb-aa-pro"> · Pro</span>
                     </span>
                   </button>
                 )}

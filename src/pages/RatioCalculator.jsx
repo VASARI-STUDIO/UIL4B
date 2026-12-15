@@ -352,6 +352,9 @@ function PresetSelect({ value, placeholder, options, onPick }) {
   )
 }
 
+// Largest pixel size the calculator will solve for; past it the result is meaningless.
+const MAX_PX = 100000
+
 export default function RatioCalculator({ onCopy }) {
   // Aspect ratio (W:H) + one known dimension → everything else.
   const [rw, setRw] = useState('1920')
@@ -369,7 +372,7 @@ export default function RatioCalculator({ onCopy }) {
   // the width, so the width branch below returns the typed size unchanged.
   const out = useMemo(() => {
     const k = Number(known) || 0
-    if (!validRatio || k <= 0) return null
+    if (!validRatio || k <= 0 || k > MAX_PX) return null
     // WHOLE PIXELS. `round()` here is the 2-decimal helper, and it was being
     // used on a PIXEL COUNT: ratio 9:16 against a known width of 1920 returned
     // a height of 3413.33, and there is no such thing as a third of a pixel.
@@ -403,6 +406,12 @@ export default function RatioCalculator({ onCopy }) {
   )
 
   const orientation = validRatio ? (ratioW > ratioH ? 'Landscape' : ratioW < ratioH ? 'Portrait' : 'Square') : null
+
+  // Why the size is blank: the ratio is fine but the known side is empty, zero, negative or absurd.
+  const knownNum = Number(known)
+  const knownError = validRatio && !out
+    ? (knownNum > MAX_PX ? `Enter a size up to ${MAX_PX.toLocaleString('en-AU')} px.` : 'Enter a size greater than 0 px.')
+    : null
 
   // Diagonal — in pixels always; in inches (plus physical size) once PPI is known.
   const ppiNum = Number(ppi) || 0
@@ -764,6 +773,7 @@ export default function RatioCalculator({ onCopy }) {
                     aria-label={`Known ${side} in pixels`} placeholder={`${side} in px`}
                   />
                 )}
+              {knownError && <p className="rc-known-err" role="alert">{knownError}</p>}
             </div>
           </ToolSection>
 
