@@ -207,6 +207,7 @@ const ALLOWED = {
   'pages/home-bookmarks.css': {
     '.bm-mono': 'value',
     '.bmp-mono': 'value',
+    '.bmp-dms': 'kit', // the font card's mono specimen line: a sample of the kit's own mono face
   },
   'pages/home-exports.css': {
     '.hx-mono': 'value',
@@ -523,6 +524,7 @@ test('the debt list can only fall', () => {
 // "file :: declaration" -> how many times it may appear.
 // None today: the mega-menu "Font Pair" moment that named the face twice was
 // retired with the shell retoken, and the menu type now reads var(--mono).
+// The bookmarks scene's font card now reads var(--mono), so the round-1 literal entry is gone.
 const LITERAL_MONO_OK = {}
 
 const LITERAL_MONO = /([\w-]+)\s*:\s*([^;{}]*(?:Geist Mono|monospace)[^;{}]*)/gi

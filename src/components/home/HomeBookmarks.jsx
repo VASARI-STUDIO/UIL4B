@@ -9,6 +9,7 @@ import { FolderIcon, Glyph, PauseIcon } from './BookmarkGlyphs.jsx'
 import BookmarkPanes from './BookmarkPanes.jsx'
 import BookmarkPhone from './BookmarkPhone.jsx'
 import { useBookmarkFonts } from './bookmarksFonts.js'
+import { BRAND, KIT_COLOURS } from './uil4bKit.js'
 import { useBookmarkTour } from './useBookmarkTour.js'
 import '../../styles/pages/home-bookmarks.css'
 
@@ -141,8 +142,8 @@ export default function HomeBookmarks() {
                 ))}
                 <div className="bm-rule" aria-hidden="true" />
                 <div className="bm-brand" aria-hidden="true">
-                  Kerbside
-                  <span><i style={{ background: '#FF5A1F' }} /><i style={{ background: '#1A1A1A' }} /><i style={{ background: '#E6E4DE' }} /><i style={{ background: '#FFFFFF' }} /></span>
+                  {BRAND}
+                  <span>{KIT_COLOURS.map((c) => <i key={c.hex} style={{ background: c.hex }} />)}</span>
                 </div>
               </div>
               <BookmarkPanes open={open} cardCls={cardCls} />

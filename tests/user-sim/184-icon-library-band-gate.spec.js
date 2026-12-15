@@ -18,7 +18,7 @@
 //   ICON_GATE_COPY.end.anon.heading gets an em dash                           -> "the gate heading" and "no em dash"
 //   ICON_GATE_COPY.end.anon.heading goes back to "Log in to browse the full sets."  -> "the gate heading"
 //   TEASE_ROWS goes back to 1 (utils/iconEndBand.js)                           -> "two blurred rows"
-//   .geg-band gets its border-top back, or loses margin:-24px auto 0 / text-align:center
+//   .geg-band gets its border-top back, or loses margin:-16px auto 0 (on the icon page) / text-align:center
 //                                                                              (deferred/library.css) -> "the gate block"
 //   .geg-fade loses its mask-image (GalleryEndGate.css)                  -> "fades into the block"
 //   <LibraryToolbar> gets count={...} back, or #ig-result-count is dropped     -> "the count is announced"
@@ -177,7 +177,7 @@ test.describe('the gate names what is on screen', () => {
       // 24 = the five sets a signed-out viewer sees plus the nineteen a free account adds.
       await expect(gate.getByRole('heading', { level: 2 })).toHaveText(/^Log in to access [\d,]+ icons$/)
       const body = (await gate.locator('.geg-p').textContent()).trim()
-      const m = body.match(/^You're seeing ([\d,]+) icons from 5 sets\. A free account opens every icon across 32 sets\. Copying needs no account\.$/)
+      const m = body.match(/^You're seeing ([\d,]+) icons from 5 sets\. A free account opens every icon across 32 sets\. Without an account you can copy 10 icons a day\.$/)
       expect(m, `the gate body is not the expected sentence: "${body}"`).not.toBeNull()
       expect(Number(m[1].replace(/,/g, '')), 'the gate quotes the number of icons actually drawn').toBe(cells)
       // The five set names are the five sets the grid draws from, so "5 sets" points at something real.
@@ -195,7 +195,7 @@ test.describe('the gate names what is on screen', () => {
       expect(tease.length, 'the blurred rows have exactly two cells per grid column').toBe(cols * 2)
       expect(new Set(tease).size, 'and they sit on two rows').toBe(2)
       const b = await boxes(page, { tease: '.ig-end-tease', band: '.geg-band' })
-      expect(Math.abs(b.band.t - b.tease.b + 24), `the block rises 24px into the blurred rows (it is ${b.band.t - b.tease.b} from its bottom edge)`).toBeLessThanOrEqual(1)
+      expect(Math.abs(b.band.t - b.tease.b + 16), `the block rises 16px into the blurred rows (it is ${b.band.t - b.tease.b} from its bottom edge)`).toBeLessThanOrEqual(1)
       const mask = await page.locator('.geg-fade').evaluate((el) => { const cs = getComputedStyle(el); return cs.maskImage || cs.webkitMaskImage || '' })
       expect(mask, 'the blurred row fades into the block with a transparency mask').toContain('linear-gradient')
       expect(await page.locator('.geg-band').evaluate((el) => getComputedStyle(el).borderTopWidth), 'no hairline sets the block off').toBe('0px')

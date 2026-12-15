@@ -1175,15 +1175,20 @@ for (const width of [1440, 390]) {
     if (await sheet.isVisible()) await sheet.getByRole('button', { name: 'Done', exact: true }).click()
     else if (await panel.isVisible()) await filters.click()
 
+    const cells = page.locator(".ig .ic:not(.ig-skel)")
+    await expect(cells.first()).toBeVisible()
+    // A grouped preview ends each pack on a whole row (the rest sits behind its "See all N"), so the cells a pack
+    // shows are its sorted names cut to the grid's real column count.
+    const columns = await page.locator(".ig").last().evaluate(grid => getComputedStyle(grid).gridTemplateColumns.split(" ").filter(Boolean).length)
     const expected = packs.flatMap(pack => {
-      const data = collections.get(pack)
-      return data.uncategorized.slice().sort().map(name => ({ pack, name }))
+      const names = collections.get(pack).uncategorized.slice().sort()
+      const shown = names.length < columns ? names.length : Math.max(columns, Math.floor(names.length / columns) * columns)
+      return names.slice(0, shown).map(name => ({ pack, name }))
     })
-    const cells = page.locator('.ig .ic:not(.ig-skel)')
     // A grouped grid names each pack once, in a heading row, and draws no label on a cell.
     const headNames = page.locator('.ig .ig-pack-head .ig-pack-name')
     if (width === 1440) {
-      await expect(cells).toHaveCount(120)
+      await expect(cells).toHaveCount(Math.floor(120 / columns) * columns)
       const firstCell = cells.first()
       await expect(headNames, 'the first page is one pack, under one heading').toHaveText(['Circle Flags'])
       await expect(cells.locator('.ic-pack')).toHaveCount(0)

@@ -3,6 +3,7 @@
 
 import { HOME_FACES_URL } from './homeFaces.js'
 import { formatBytes } from '../spectrum/spectrumKit.js'
+import { BLUE, BLUE_700, INK, IVORY, STONE, TYPE, WHITE } from './uil4bKit.js'
 
 /* ── docking ──────────────────────────────────────────────────────────────── */
 
@@ -34,8 +35,8 @@ export const PIECES = Object.freeze([
 ])
 export const TOKEN_FORMATS = Object.freeze([['CSS', 'css'], ['Tailwind', 'js'], ['JSON', 'json']])
 
-const LEADS = ['Booked', 'Booked', 'Booked by', 'Booked by ten.']
-const BODY_LINE = 'Booked by ten. There by twelve.'
+const LEADS = ['Build', 'Build', 'Build the', 'Build the kit once.']
+const BODY_LINE = 'Build the kit once. Use it everywhere.'
 const STEPS = [['display', 5], ['h1', 4], ['h2', 3], ['h3', 2], ['body', 0], ['small', -1]]
 
 /** The six type-scale rows. The first four show a lead word so the big sizes stay inside the card. */
@@ -58,9 +59,9 @@ export function typeSteps() {
 }
 
 export function tokenText(pairs, format) {
-  if (format === 0) return `:root {\n${pairs.map(([k, v]) => `  --kerbside-${k}: ${v};`).join('\n')}\n}\n`
-  if (format === 1) return `module.exports = {\n  theme: { extend: { kerbside: {\n${pairs.map(([k, v]) => `    '${k}': '${v}',`).join('\n')}\n  } } },\n};\n`
-  return `${JSON.stringify({ kerbside: Object.fromEntries(pairs.map(([k, v]) => [k, { $value: v }])) }, null, 2)}\n`
+  if (format === 0) return `:root {\n${pairs.map(([k, v]) => `  --uil4b-${k}: ${v};`).join('\n')}\n}\n`
+  if (format === 1) return `module.exports = {\n  theme: { extend: { uil4b: {\n${pairs.map(([k, v]) => `    '${k}': '${v}',`).join('\n')}\n  } } },\n};\n`
+  return `${JSON.stringify({ uil4b: Object.fromEntries(pairs.map(([k, v]) => [k, { $value: v }])) }, null, 2)}\n`
 }
 
 export const byteLength = (text) => new TextEncoder().encode(text).length
@@ -111,7 +112,7 @@ export const ICONS = Object.freeze([
 ])
 
 /** One icon as the SVG file the zip would hold. */
-export const iconSvg = (d, stroke = '#FF5A1F') =>
+export const iconSvg = (d, stroke = BLUE) =>
   `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="${stroke}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`
 
 /** The icons file's size: the SVG text of every icon in the grid, summed. */
@@ -121,32 +122,32 @@ export const iconsBytes = () => ICONS.reduce((n, d) => n + byteLength(iconSvg(d)
 
 export const PROJECTS = Object.freeze([
   {
-    name: 'Kerbside, rider tracking', parts: 'Colour, type, icons', when: 'Opened 2 hours ago',
+    name: 'UI L4B brand kit', parts: 'Colour, type, icons', when: 'Opened 2 hours ago',
     photo: 'evening', alt: '', pos: 'center 50%', posPhone: 'center 50%',
     sizes: '(max-width: 767px) 330px, 451px',
-    word: { text: 'KERBSIDE', family: "'Archivo', sans-serif", weight: 800, stretch: '125%', track: '0.01em', px: 26, pxPhone: 22, k: 6.9 },
-    pal: ['#FF5A1F', '#1A1A1A', '#E6E4DE', '#FFFFFF', '#3A3936'],
+    word: { text: 'UI L4B', family: TYPE.stack, weight: 700, stretch: '100%', track: '-0.01em', px: 30, pxPhone: 26, k: 3.8 },
+    pal: [BLUE, INK, IVORY, WHITE, BLUE_700],
   },
   {
-    name: 'Two Shores, ferry timetable', parts: 'Colour, type', when: 'Opened yesterday',
-    photo: 'two-shores-guide-signage', alt: '', pos: '70% 40%', posPhone: '77% 40%',
-    sizes: '(max-width: 767px) 312px, 425px',
-    word: { text: 'TWO SHORES', family: "'Barlow Condensed', sans-serif", weight: 700, stretch: '100%', track: '0', px: 30, pxPhone: 26, k: 5.2 },
-    pal: ['#FFC72C', '#0F1A1C', '#9C4A1F', '#F4F4F1', '#55605F'],
-  },
-  {
-    name: 'Shallow End, swim lessons', parts: 'Colour, type, icons', when: 'Opened last week',
-    photo: 'shallow-end-guide-signage', alt: '', pos: 'center 35%', posPhone: 'center 35%',
+    name: 'UI L4B style guide', parts: 'Colour, type', when: 'Opened yesterday',
+    photo: 'uil4b-style-guide', alt: '', pos: 'center 50%', posPhone: 'center 25%',
     sizes: '(max-width: 767px) 220px, 236px',
-    word: { text: 'Shallow End', family: "'Bricolage Grotesque', sans-serif", weight: 700, stretch: '100%', track: '-0.02em', px: 30, pxPhone: 26, k: 3.6 },
-    pal: ['#0E5C4A', '#FFB38A', '#1B2B27', '#FBF7F0', '#FFFFFF'],
+    word: { text: 'UI L4B', family: TYPE.stack, weight: 600, stretch: '100%', track: '0.04em', px: 30, pxPhone: 26, k: 4.2 },
+    pal: [BLUE, INK, IVORY, WHITE, STONE],
+  },
+  {
+    name: 'UI L4B icon set', parts: 'Colour, type, icons', when: 'Opened last week',
+    photo: 'uil4b-icon-set', alt: '', pos: 'center 35%', posPhone: 'center 35%',
+    sizes: '(max-width: 767px) 220px, 236px',
+    word: { text: 'UI L4B', family: TYPE.monoStack, weight: 600, stretch: '100%', track: '-0.02em', space: '-0.36em', px: 28, pxPhone: 24, k: 3.9 },
+    pal: [INK, BLUE, WHITE, IVORY, BLUE_700],
   },
 ])
 
 /** Card 2's caption under the art. */
 // ships with the export themes
 export function artCaption() {
-  return 'Kerbside, a sample brand, as a brand guidelines kit. Set in Archivo and IBM Plex Sans.'
+  return 'The UI L4B kit as a brand guidelines kit. Set in Instrument Sans and Geist Mono.'
 }
 
 // The faces the cards draw, loaded when the section is near.

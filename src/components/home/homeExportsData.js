@@ -1,4 +1,4 @@
-// Data for the homepage exports section: the Kerbside ramp, card 2's rows and
+// Data for the homepage exports section: the UI L4B kit ramp, card 2's rows and
 // copy, and card 3's project pill. Plain functions for unit tests.
 
 import { tintsFor } from '../../utils/projectTints.js'
@@ -12,17 +12,18 @@ import {
 } from '../../config/exportFormats.js'
 import { freeEditionKitNames } from '../../config/exportThemePicker.js'
 import { ratio } from '../spectrum/spectrumKit.js'
+import { BLUE } from './uil4bKit.js'
 
-// Kerbside's primary. Every colour on the card is derived from it.
-export const SIGNAL = '#FF5A1F'
+// The kit's primary (L4B Blue). Every colour on the card is derived from it.
+export { BLUE }
 
 /**
- * The palette tool's ramp for the Signal colour: ten steps, 50 to 900, made by
+ * The palette tool's ramp for L4B Blue: ten steps, 50 to 900, made by
  * the app's own tint function. The 500 step is the brand colour itself (the tool
  * returns the nearest rounded hex there), so the row marked primary is exact.
  * Each step carries the ink that reads on it and its contrast grade.
  */
-export function kerbsideRamp(seed = SIGNAL) {
+export function kitRamp(seed = BLUE) {
   const labels = tintLabelsFor(10)
   const scale = tintsFor(seed).scale.slice(0, 10)
   return scale.map((made, i) => {

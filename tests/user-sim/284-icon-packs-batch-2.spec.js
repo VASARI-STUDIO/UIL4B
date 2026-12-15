@@ -167,8 +167,10 @@ test('Bootstrap Icons keeps its -fill glyphs under Fill, not beside their outlin
 test('a free account’s search finds the new packs’ icons and drops Fluent’s 16px one', async ({ page }) => {
   await openLibrary(page, 1440, 'designer on the free plan searching', 'free')
   await page.locator('.lbry-search input').first().fill('packbatchprobe')
-  await expect(page.locator('#ig-result-count')).toHaveText('4 icons', { timeout: 15000 })
-  expect((await cellNames(page)).sort()).toEqual(['packbatchprobe', 'packbatchprobe', 'packbatchprobe', 'packbatchprobe-24-regular'])
+  await expect(page.locator('#ig-result-count')).toHaveText('1 icon', { timeout: 15000 })
+  // One glyph in four packs (-24-regular is Fluent's Regular style): ONE tile. Its badge counts every candidate the search returned (fluent's 16px twin included, as an alternative), so +4; the grid still never draws the 16px tile.
+  expect((await cellNames(page)).sort()).toEqual(['packbatchprobe'])
+  await expect(page.locator('.ig .ic .ic-alts')).toHaveText('+4')
 })
 
 test.describe('the licence file', () => {

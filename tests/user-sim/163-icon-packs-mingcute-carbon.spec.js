@@ -192,8 +192,11 @@ test.describe('search', () => {
     await openLibrary(page, 1440, 'designer on the free plan searching', 'free')
     await search(page, 'packprobe')
     // The fixture answers this query with carbon:logo-packprobe too; the page must drop it.
-    await expect(page.locator('#ig-result-count')).toHaveText('2 icons')
-    expect((await cellNames(page)).sort()).toEqual(['packprobe', 'packprobe-line'])
+    await expect(page.locator('#ig-result-count')).toHaveText('1 icon')
+    // carbon:packprobe and mingcute:packprobe-line are one glyph in two packs (-line is the Regular style),
+    // so they are ONE tile carrying a +1 badge, named for the -line one (the Regular drawing).
+    expect((await cellNames(page)).sort()).toEqual(['packprobe-line'])
+    await expect(page.locator('.ig .ic .ic-alts')).toHaveText('+1')
     expect(urls.filter((u) => u.includes('logo-packprobe') && !u.includes('/search?')), 'no glyph request names it').toEqual([])
   })
 
@@ -206,7 +209,7 @@ test.describe('search', () => {
     await openLibrary(page, 1440, 'designer on Pro searching every set', 'pro')
     await search(page, 'packprobe')
 
-    await expect(page.locator('#ig-result-count')).toHaveText('3 icons')
+    await expect(page.locator('#ig-result-count')).toHaveText('2 icons')
 
     // The API really did offer the blocked sets, so the absence below is the page's doing.
     // The response body is read asynchronously, so wait for it rather than reading once.
@@ -214,7 +217,7 @@ test.describe('search', () => {
     await expect.poll(offered, { message: 'the fixture offers a Remix hit' }).toContain('ri:packprobe-ri')
     expect(offered(), 'the fixture offers Streamline hits').toEqual(expect.arrayContaining(['streamline-flex:packprobe-flex', 'streamline:packprobe-sl']))
 
-    expect((await cellNames(page)).sort()).toEqual(['logo-packprobe', 'packprobe', 'packprobe-line'])
+    expect((await cellNames(page)).sort()).toEqual(['logo-packprobe', 'packprobe-line'])
     expect(urls.filter((u) => /\/(ri|streamline[a-z-]*)(\.json|\/)/.test(new URL(u).pathname)), 'no glyph request for a blocked set').toEqual([])
   })
 

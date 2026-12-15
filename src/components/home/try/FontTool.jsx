@@ -6,9 +6,10 @@ import { route } from '../../spectrum/spectrumFacts'
 import { Radios, ToolLink, Well } from './tryParts'
 import { useNear } from './useNear'
 import { HOME_FACES_URL } from '../homeFaces'
+import { FONT_SAMPLE } from '../uil4bKit'
 
-// FONT GALLERY. Thirteen families in one list, Kerbside's two first, set in the
-// visitor's own words. all of the faces come in one stylesheet request, from our own origin, once the
+// FONT GALLERY. Thirteen families in one list, the UI L4B kit's two first, set in the
+// visitor's own words. All of the faces come in one stylesheet request, from our own origin, once the
 // frame is near the window; until a family's face is in, its row shows a skeleton
 // block, never fallback text. "Open in Font Gallery" carries the first picked
 // family as ?font=, which the full tool reads.
@@ -18,8 +19,8 @@ import { HOME_FACES_URL } from '../homeFaces'
 // weights the stylesheet below loads, so every name in a row's ladder is a real face.
 const CATS = ['All', 'Sans serif', 'Serif', 'Display', 'Script']
 const FAMILIES = [
-  { f: 'Archivo', c: 1, n: 9, w: [800] },
-  { f: 'IBM Plex Sans', c: 1, n: 7, w: [400, 500, 600] },
+  { f: 'Instrument Sans', c: 1, n: 4, w: [400, 500, 600, 700], kit: true },
+  { f: 'Geist Mono', c: 1, n: 9, w: [400, 500, 600, 700], kind: 'Monospace' },
   { f: 'Bricolage Grotesque', c: 1, n: 7, w: [200, 400, 500, 700, 800] },
   { f: 'DM Sans', c: 1, n: 10, w: [400, 500, 600, 700] },
   { f: 'Fraunces', c: 2, n: 9, w: [400, 500, 600, 700] },
@@ -35,7 +36,7 @@ const FAMILIES = [
 const WEIGHT_NAMES = { 200: 'ExtraLight', 400: 'Regular', 500: 'Medium', 600: 'SemiBold', 700: 'Bold', 800: 'ExtraBold' }
 const STYLESHEET = HOME_FACES_URL
 
-const SAMPLE = 'Bikes, not vans.'
+const SAMPLE = FONT_SAMPLE
 const MAX_COMPARE = 3
 const SIZE_MIN = 22
 const SIZE_MAX = 72
@@ -50,11 +51,8 @@ const LOAD_GIVE_UP = 10000
 
 const CARET = '<path d="M213.66 101.66l-80 80a8 8 0 0 1-11.32 0l-80-80a8 8 0 0 1 11.32-11.32L128 164.69l74.34-74.35a8 8 0 0 1 11.32 11.32"/>'
 
-// Archivo is shown at 800 and its widest cut, whatever other pages have loaded of it.
-const face = (f) => (f === 'Archivo'
-  ? { fontFamily: "'Archivo', system-ui, sans-serif", fontWeight: 800, fontStretch: '125%' }
-  : { fontFamily: `'${f}', system-ui, sans-serif` })
-const probe = (f) => `${f === 'Archivo' ? 800 : 400} 40px "${f}"`
+const face = (f) => ({ fontFamily: `'${f}', system-ui, sans-serif` })
+const probe = (f) => `400 40px "${f}"`
 
 // One stylesheet request for the page's life; resolves true once the rules are in.
 let sheet = null
@@ -106,7 +104,7 @@ export default function FontTool() {
   // null until the visitor sets a size, so each width keeps its own starting size.
   const [size, setSize] = useState(null)
   const [mode, setMode] = useState(0)
-  const [picks, setPicks] = useState(['Archivo', 'IBM Plex Sans'])
+  const [picks, setPicks] = useState(['Instrument Sans', 'Geist Mono'])
   const [compare, setCompare] = useState(false)
   const [msg, setMsg] = useState('')
 
@@ -182,7 +180,7 @@ export default function FontTool() {
 
       {!compare && (
         <ul className="ht-fn-list" aria-label="Font families">
-          {rows.map(({ f, c, n, w }) => {
+          {rows.map(({ f, c, n, w, kit, kind }) => {
             const state = ready[f]
             const picked = picks.includes(f)
             const style = state === 'fail' ? { fontFamily: 'var(--hm-font)' } : face(f)
@@ -200,7 +198,7 @@ export default function FontTool() {
                     <span className="ht-fn-spec" style={style}>{typed || f}</span>
                     <span className="ht-fn-skel" aria-hidden="true" />
                     <span className="ht-fn-meta">
-                      {state === 'fail' ? `${f} didn’t load.` : `${CATS[c]} · ${n} ${n === 1 ? 'weight' : 'weights'}`}
+                      {state === 'fail' ? `${f} didn’t load.` : `${kit ? 'In the UI L4B kit · ' : ''}${kind || CATS[c]} · ${n} ${n === 1 ? 'weight' : 'weights'}`}
                       <PhIcon body={CARET} className="ht-fn-caret" />
                     </span>
                   </span>
