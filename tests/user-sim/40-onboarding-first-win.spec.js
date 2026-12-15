@@ -205,9 +205,9 @@ test.describe('onboarding stays signed-in only', () => {
   })
 
   test('the sign-up promise still names the three starting points', async ({ page }) => {
-    // utils/firstWin.js derives the three from this sentence. If the dialog's promise changes,
-    // the first wins must change with it: a unit test pins the source, and this pins what a
-    // person is actually shown.
+    // utils/firstWin.js derives the three from this sentence. If the dialog's promise drops one
+    // of them, the first wins must change with it: a unit test pins the source, and this pins
+    // what a person is actually shown. Each name is checked alone, so extra words (icons) are fine.
     watch(page, 'reading the sign-up dialog')
     // "Create a free account" lives in the phone sheet; the desktop header only has Log in.
     await page.setViewportSize({ width: 390, height: 844 })
@@ -217,6 +217,10 @@ test.describe('onboarding stays signed-in only', () => {
     await page.locator('.pnav-sheet').getByRole('button', { name: 'Create a free account' }).click()
     const dialog = page.getByRole('dialog')
     await expect(dialog).toBeVisible()
-    await expect(dialog.getByText(/palettes, type scales and gradients/)).toBeVisible()
+    const promise = dialog.getByText(/save as one kit/)
+    await expect(promise).toBeVisible()
+    for (const first of [/palettes/, /type scales/, /gradients/]) {
+      await expect(promise).toHaveText(first)
+    }
   })
 })

@@ -195,7 +195,7 @@ export const EXPORTS = {
  * that does not exist anywhere in this repository.
  */
 export const FREE_POINTS = [
-  `All ${numberWord(TOOL_COUNT)} tools, without an account`,
+  `All ${numberWord(TOOL_COUNT)} tools, most without an account`,
   `${AI_LIMITS.free.daily} AI generations a day, ${AI_LIMITS.free.monthly} a month`,
   'One image format or code snippet from each tool',
   `${FREE_SAVE_LIMITS.projects} saved projects, with ${FREE_SAVE_LIMITS.customIcons} icons in each`,
@@ -237,7 +237,7 @@ export const COMPARE = [
 // sweeps every prerendered route for it). The remaining two are true.
 export const ASSURANCES = [
   { icon: 'lock', label: 'Image and video work happens in your browser' },
-  { icon: 'check', label: `Every one of the ${numberWord(TOOL_COUNT)} tools opens without an account` },
+  { icon: 'check', label: `Most of the ${numberWord(TOOL_COUNT)} tools open without an account` },
 ]
 
 /* ── The proof band ───────────────────────────────────────────────────────────
@@ -270,7 +270,7 @@ export const ASSURANCES = [
  */
 export const PROOF_STATS = [
   // live, non-beta tools in toolTree.js — the same count the bench states
-  { value: TOOL_COUNT, label: 'tools, each free to open without an account' },
+  { value: TOOL_COUNT, label: 'tools, most open without an account' },
   // the true size of the library /discover/palettes renders
   { value: LIBRARY_TOTALS.palettes, label: 'palettes in the Discover library' },
   // the true size of the library /discover/gradients renders

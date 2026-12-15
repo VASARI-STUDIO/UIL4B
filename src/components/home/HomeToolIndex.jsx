@@ -26,7 +26,7 @@ export default function HomeToolIndex({ exclude = [] }) {
   return (
     <section className="spt hti" id="try-index" aria-labelledby="hti-h" data-preview={preview ? 'true' : 'false'}>
       <h3 className="hti-h" id="hti-h">{`${numberWord(all.length, { capital: true })} more, for the rest of the job.`}</h3>
-      <p className="hti-sub">Check contrast, set a type scale, find an emoji or write alt text. Each one opens without an account.</p>
+      <p className="hti-sub">Check contrast, set a type scale, find an emoji or write alt text. Most open without an account, and Alt Text asks you to sign in.</p>
       <div className="hti-body">
         <div className="hti-groups">
           {groups.map((g) => (

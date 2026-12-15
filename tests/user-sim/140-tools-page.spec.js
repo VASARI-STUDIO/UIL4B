@@ -26,7 +26,7 @@ test.describe('/tools shell', () => {
       await go(page, url)
       // Mutation: drop the /tools branch in App.jsx -> the 404 page's h1 fails this.
       await expect(page.locator('h1')).toHaveAccessibleName('Tools')
-      await expect(page.locator('.tm-lead')).toHaveText(`${numberWord(TOOL_COUNT, { capital: true })} tools for colour, type, icons and images. Most open without an account.`)
+      await expect(page.locator('.tm-lead')).toHaveText(`${numberWord(TOOL_COUNT, { capital: true })} tools for colour, type, icons and images. Most open without an account. Alt Text asks you to sign in because it uses AI.`)
       await expect(page.locator('.pnav')).toHaveCount(1)
       await expect(page.locator('.sp-footer')).toHaveCount(1)
     }

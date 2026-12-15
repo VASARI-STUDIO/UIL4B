@@ -3070,7 +3070,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
       adjusted.forEach((c, i) => {
         g.fillStyle = c
         g.fillRect(Math.floor(i * cw), 0, Math.ceil(cw) + 1, h)
-        g.fillStyle = textColorForBg(c) === 'rgba(0,0,0,.85)' ? '#000000' : '#FFFFFF'
+        g.fillStyle = textColorForBg(c)
         g.font = swatchFont
         g.textAlign = 'center'
         g.fillText(c, i * cw + cw / 2, h - 42)
