@@ -32,3 +32,14 @@ test.describe('Brand Starter on a phone, keyboard up', () => {
     await expect(foot).not.toHaveClass(/is-kb/)
   })
 })
+
+test.describe('Limit row on the icon group index', () => {
+  test('the faded cards behind the gate carry real group names, not bars', async ({ page }) => {
+    await go(page, '/create/icons/groups')
+    const fade = page.locator('[data-gate-fade]')
+    await expect(fade).toHaveCount(1, { timeout: 15000 })
+    // A withheld group's own name is on the faded card (it is already on the locked card above).
+    await expect(fade.locator('.igp-card-name').first()).toBeAttached()
+    await expect(fade).toHaveAttribute('aria-hidden', 'true')
+  })
+})

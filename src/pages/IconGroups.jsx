@@ -77,12 +77,15 @@ function Glyph({ iconRef, color, stroke }) {
    load, so these are the group card's own markup over neutral outline shapes and
    bars where the name and meta go: the same card, with nothing of any group in it. */
 const STANDIN_SHAPES = ['circle', 'square', 'arrow', 'circle', 'square', 'arrow', 'circle', 'square']
-const GROUP_STANDINS = Array.from({ length: 12 }, (_, i) => i)
+const GROUP_STANDINS = Array.from({ length: 12 }, (_, i) => ({ key: i }))
+// `items` are the groups this viewer cannot open: their own name and icon count
+// are already printed on the locked cards above, so the fade carries them too
+// (a real label, never a glyph). Past the real groups, a nameless stand-in fills in.
 function GroupStandinGrid({ items }) {
   return (
     <ul className="igp-cards">
-      {items.map((i) => (
-        <li key={i}>
+      {items.map((item) => (
+        <li key={item.key}>
           <span className="igp-card">
             <span className="igp-card-preview">
               {STANDIN_SHAPES.map((kind, k) => (
@@ -94,8 +97,17 @@ function GroupStandinGrid({ items }) {
               ))}
             </span>
             <span className="igp-card-foot">
-              <span className="igp-card-bar" />
-              <span className="igp-card-bar igp-card-bar--short" />
+              {item.label ? (
+                <>
+                  <span className="igp-card-name">{item.label}</span>
+                  <span className="igp-card-meta">{item.count} icons</span>
+                </>
+              ) : (
+                <>
+                  <span className="igp-card-bar" />
+                  <span className="igp-card-bar igp-card-bar--short" />
+                </>
+              )}
             </span>
           </span>
         </li>
@@ -131,7 +143,12 @@ function GroupIndexGate({ groups, tier }) {
   const shown = groups.filter((g) => !groupNeeds(g, tier)).length
   const opens = groups.filter((g) => !groupNeeds(g, 'free')).length
   if (shown >= total) return null
-  const fade = <GateFadeRows items={GROUP_STANDINS} render={(slice) => <GroupStandinGrid items={slice} />} />
+  const withheld = groups
+    .filter((g) => groupNeeds(g, tier))
+    .slice(0, GROUP_STANDINS.length)
+    .map((g) => ({ key: g.id, label: g.label, count: groupCount(g) }))
+  const fadeItems = [...withheld, ...GROUP_STANDINS.slice(withheld.length)]
+  const fade = <GateFadeRows items={fadeItems} render={(slice) => <GroupStandinGrid items={slice} />} />
   if (tier === 'anon' && opens > shown) {
     return (
       <GalleryEndGate
