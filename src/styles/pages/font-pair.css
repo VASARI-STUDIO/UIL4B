@@ -305,9 +305,8 @@ html.has-tabbar:has(.fpr-page) { scroll-padding-bottom: calc(var(--tabbar-h) + 7
 }
 
 /* ── Phone ──────────────────────────────────────────────────────────────── */
-@media (max-width: 560px) {
-  .fpr-page .fpr-export { font-size: 11px; }
-}
+/* The export keeps its 12px floor on phones: it wraps (pre-wrap, anywhere), so
+   it never needs to shrink to fit. */
 /* iOS zooms a focused field under 16px. */
 @media (max-width: 640px) { .fpr-page .fpr-input { font-size: 16px; } }
 @media (pointer: coarse) {

@@ -28,7 +28,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { test, expect } from './base.js'
-import { chooseMenuOption, go, signIn, watch } from './helpers.js'
+import { chooseIconPack, go, signIn, watch } from './helpers.js'
 import { FIXTURE_DIR, ICONIFY_HOSTS, ICONIFY_STUB_HEADER, isLiveIconify } from './iconify-stub.js'
 
 test.skip(isLiveIconify(), 'the artwork is served from the fixture so the shapes are known')
@@ -196,7 +196,7 @@ test('every end x corner x pack shape x stroke weight x mode x PNG scale draws i
 test('the code block, Copy SVG and the file agree for each line style', async ({ page }) => {
   await page.context().grantPermissions(['clipboard-read', 'clipboard-write']).catch(() => {})
   await open(page)
-  await chooseMenuOption(page, page.locator('.ig-toolbar').getByRole('button', { name: 'Icon pack' }), 'lucide')
+  await chooseIconPack(page, 'lucide')
   await expect(page.locator('.ig .ic:not(.ig-skel)').first()).toBeVisible({ timeout: 20_000 })
   await page.locator('.ig .ic:not(.ig-skel)').first().click()
   await expect(page.locator('.ied-ground')).toBeVisible({ timeout: 20_000 })

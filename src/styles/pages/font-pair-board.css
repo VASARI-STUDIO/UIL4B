@@ -68,14 +68,14 @@
 .fpr-page .fpr-specimen[data-ground="l"] { --fpr-sbg: #EFEEEA; --fpr-sfg: #0B0C0E; --fpr-s72: rgba(11, 12, 14, .72); --fpr-s62: rgba(11, 12, 14, .66); }
 .fpr-page .fpr-specimen .fpr-h1, .fpr-page .fpr-specimen .fpr-h2, .fpr-page .fpr-specimen .fpr-glyphs { color: var(--fpr-sfg); }
 .fpr-page .fpr-specimen .fpr-lede, .fpr-page .fpr-specimen .fpr-body { color: var(--fpr-s72); }
-.fpr-page .fpr-specimen--street { padding: 0; background: #E6E4DE; }
+.fpr-page .fpr-specimen--street { padding: 0; background: #F5F5F2; }
 .fpr-page .fpr-specimen--street[data-ground="l"] .fpr-street-page { background: #FFFFFF; }
 .fpr-page .fpr-street-photo picture { display: contents; }
 @media (min-width: 768px) { .fpr-page .fpr-specimen { padding: 40px; } .fpr-page .fpr-specimen--street { padding: 0; } }
 
-/* ── The Kerbside page (Article): drawn, nothing on it is a control ──────── */
+/* ── The sample page (Article): drawn, nothing on it is a control ──────── */
 .fpr-page .fpr-page-sample {
-  --pg-fg: #1A1A1A; --pg-soft: #3A3936; --pg-quiet: #6B6A66; --pg-rule: #E6E4DE;
+  --pg-fg: #0F0F10; --pg-soft: #3A3936; --pg-quiet: #6B6A66; --pg-rule: #DAD8CF;
   position: relative;
   border-radius: 12px;
   overflow: hidden;
@@ -95,7 +95,7 @@
 .fpr-page .fpr-hs { display: block; }
 .fpr-page .fpr-page-sample .fpr-lede { max-width: 34em; margin: 20px 0 0; font-size: 16px; line-height: 24px; }
 .fpr-page .fpr-pg-cta { display: flex; margin: 24px 0 0; pointer-events: none; user-select: none; }
-.fpr-page .fpr-pg-cta span { display: inline-flex; align-items: center; height: 48px; padding: 0 24px; border-radius: 4px; background: #FF5A1F; color: #1A1A1A; font-family: var(--fpr-b-ff); font-size: 16px; font-weight: var(--fpr-b-btn, 600); line-height: 1; }
+.fpr-page .fpr-pg-cta span { display: inline-flex; align-items: center; height: 48px; padding: 0 24px; border-radius: 4px; background: #2A60E8; color: #FFFFFF; font-family: var(--fpr-b-ff); font-size: 16px; font-weight: var(--fpr-b-btn, 600); line-height: 1; }
 .fpr-page .fpr-pg-section { margin-top: 40px; padding-top: 28px; border-top: 1px solid var(--pg-rule); }
 .fpr-page .fpr-pg-section .fpr-h2 { margin: 0; }
 .fpr-page .fpr-pg-section .fpr-body { max-width: 36em; margin-top: 12px; }
@@ -106,10 +106,10 @@
   .fpr-page .fpr-page-sample .fpr-lede { font-size: 20px; line-height: 30px; }
 }
 
-/* ── Product page: the track-a-rider screen. Sample prices stay as drawn ─── */
+/* ── Product page: the kit overview screen. Sample prices stay as drawn ─── */
 .fpr-page .fpr-product { padding: 8px 0; }
 .fpr-page .fpr-pp-label { margin: 0; font-family: var(--fpr-b-ff); font-weight: var(--fpr-b-fw); font-size: 13px; line-height: 18px; color: var(--fpr-s62); }
-.fpr-page .fpr-pp-status { display: inline-flex; align-items: center; height: 28px; margin-top: 16px; padding: 0 12px; border-radius: 999px; background: #FF5A1F; color: #1A1A1A; font-family: var(--fpr-b-ff); font-size: 13px; font-weight: 600; line-height: 1; }
+.fpr-page .fpr-pp-status { display: inline-flex; align-items: center; height: 28px; margin-top: 16px; padding: 0 12px; border-radius: 999px; background: #2A60E8; color: #FFFFFF; font-family: var(--fpr-b-ff); font-size: 13px; font-weight: 600; line-height: 1; }
 .fpr-page .fpr-product .fpr-h1 { margin-top: 20px; }
 .fpr-page .fpr-product .fpr-lede { margin-top: 0; }
 .fpr-page .fpr-pp-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin: 32px 0 0; }
@@ -117,7 +117,7 @@
 .fpr-page .fpr-pp-stats dd { margin: 4px 0 0; font-family: var(--fpr-b-ff); font-weight: var(--fpr-b-fw); font-size: 15px; line-height: 22px; color: var(--fpr-s72); }
 .fpr-page .fpr-product-actions { pointer-events: none; user-select: none; }
 .fpr-page .fpr-product-actions span { border-radius: 4px; }
-.fpr-page .fpr-product-primary { background: #FF5A1F; color: #1A1A1A; }
+.fpr-page .fpr-product-primary { background: #2A60E8; color: #FFFFFF; }
 .fpr-page .fpr-product-secondary { border: 0; box-shadow: inset 0 0 0 1.5px var(--fpr-sfg); color: var(--fpr-sfg); }
 
 /* ── Family card: the name in its face, the weight menu beside it ───────────
@@ -339,7 +339,7 @@ html.fpr-sheet-room .fpr-page .tl-body { padding-bottom: 62dvh; }
 @media (hover: hover) and (pointer: fine) {
   .tl-sheet-layer .fpr-more-save .svt-trigger:hover { background: var(--tl-wash-2); }
 }
-.fpr-product .kerbside-route { display: block; width: 100%; height: auto; max-height: 78px; margin-block: 12px; color: var(--fpr-sfg); --route-paper: var(--fpr-sbg); }
+.fpr-product .sample-palette { display: block; width: 100%; height: auto; max-height: 78px; margin-block: 12px; color: var(--fpr-sfg); --route-paper: var(--fpr-sbg); }
 
 /* Save is a live control, not a disabled one: ink, not the dim of a disabled field. */
 .fpr-page .fpr-dock .svt-trigger { color: var(--tl-ink); opacity: 1; }

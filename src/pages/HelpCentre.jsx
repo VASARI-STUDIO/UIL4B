@@ -181,9 +181,10 @@ export default function HelpCentre() {
         </h1>
         {/* Opens on SURFACE_LINE.helpOpening — read by id, never typed. */}
         <p className="hlp-lede">{line(SURFACE_LINE.helpOpening)}</p>
-        {/* Counted, not typed. */}
+        {/* Counted, not typed. The count is the proof, so it reads as a line
+            in the ink and goes to the tools it counts. */}
         <p className="hlp-hint">
-          {numberWord(TOOL_COUNT, { capital: true })} tools open now
+          <Link className="hlp-hint-a" to="/tools">{numberWord(TOOL_COUNT, { capital: true })} tools open now</Link>
           {isAdmin && SOON_TOOLS.length > 0 && <> &middot; {SOON_TOOLS.length} still being built</>}
         </p>
       </header>

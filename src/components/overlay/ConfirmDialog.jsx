@@ -5,7 +5,7 @@ import Dialog from './Dialog'
 // before the action arms.
 //
 //   name         the exact text to type
-//   title        e.g. `Delete Kerbside?`
+//   title        e.g. `Delete UI L4B?`
 //   action       the verb and the object, e.g. `Permanently delete`
 //   fieldLabel   the field's accessible name
 //   strip        optional colours for the band on top

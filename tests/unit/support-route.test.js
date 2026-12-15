@@ -60,12 +60,14 @@ test('the feedback form opens on Help request for support arrivals, and on Featu
   assert.match(form, /<Link className="ui-pill ui-pill-out fb-out" to="\/settings" state=\{\{ section: 'support' \}\}>\{PAYMENT_CARD_LINK\}<\/Link>/)
   assert.match(form, /<p className="fb-fix">/)
   assert.doesNotMatch(form, /style=\{\{ marginTop: 12 \}\}/)
-  // The payment copy: subject, subline, placeholder, a required email.
+  // The payment copy: subject, subline, placeholder.
   assert.match(form, /PAYMENT_SUBJECT = 'Payment failed'/)
   assert.match(form, /paymentFailed \? PAYMENT_SUBTITLE/)
   assert.match(form, /paymentFailed \? PAYMENT_PLACEHOLDER/)
-  assert.match(form, /required=\{paymentFailed\}/)
-  assert.match(form, /paymentFailed && !accountEmail && !contact\.trim\(\)/)
+  // A reply address is required for a failed payment and for any Help request.
+  assert.match(form, /const replyNeeded = paymentFailed \|\| type === 'help'/)
+  assert.match(form, /required=\{replyNeeded\}/)
+  assert.match(form, /replyNeeded && !accountEmail && !contact\.trim\(\)/)
 })
 
 test('/support is not advertised in the sitemap, /feedback stays the contact page', async () => {

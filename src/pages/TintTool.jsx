@@ -814,6 +814,7 @@ export default function TintTool({ onCopy, toast }) {
                       type="text"
                       className={valid ? 'tt-hex-input' : 'tt-hex-input tt-hex-input--bad'}
                       value={s.input}
+                      maxLength={7}
                       onChange={(e) => setSourceInput(s.id, e.target.value)}
                       onFocus={() => setSelectedId(s.id)}
                       onBlur={() => blurSource(s.id)}
@@ -847,6 +848,9 @@ export default function TintTool({ onCopy, toast }) {
                 )
               })}
             </div>
+            {sources.some(s => normaliseHex(s.input) == null) && (
+              <p className="tt-hex-msg" role="alert">Enter a hex colour, such as #3366FF or 36F.</p>
+            )}
             {sources.length < MAX_SOURCES && (
               <ToolButton variant="dashed" icon="plus" iconSize={13} className="tt-add" onClick={addSource}>Add a colour</ToolButton>
             )}

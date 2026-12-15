@@ -79,12 +79,12 @@ test.describe('the icon library draws no box where none is meant', () => {
         await chooseFlags(page)
         await expect(page.locator(REAL_CELL).first()).toBeVisible({ timeout: 20000 })
 
-        // Flags is a segment of the Coloured type bar: the weight bar is gone and the bar's status line is empty.
-        const seg = page.getByRole('group', { name: 'Coloured icon type' })
+        // Flags is a Type option: the chip names it (on a phone the Filters badge counts it), and the toolbar's
+        // status line paints no pill or underline of its own.
         await expect(page.getByRole('group', { name: 'Icon weight' })).toHaveCount(0)
-        await expect(seg.getByRole('button', { name: 'Flags', exact: true })).toHaveAttribute('aria-pressed', 'true')
-        const status = seg.getByRole('status')
-        await expect(status).toHaveText('')
+        if (width === 1440) await expect(page.locator('.ibub').getByRole('button', { name: 'Type: Flags' })).toBeVisible()
+        else await expect(page.locator('.ibub .ibub-badge')).toHaveText('1')
+        const status = page.locator('.ibub-status')
         await expect(status).toHaveCSS('text-decoration-line', 'none')
         const paint = await status.evaluate((el) => {
           const css = getComputedStyle(el)

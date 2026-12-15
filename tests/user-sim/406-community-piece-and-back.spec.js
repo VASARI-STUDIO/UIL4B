@@ -13,7 +13,7 @@
 //
 // MUTATION (restore after each; written, not yet run: see the hand-over):
 //   CommunityPiece.jsx: change the `primary` test to `inspiration ? <Link ...Palette Builder> : <button Save>`
-//       -> "2. an export piece offers Open in Palette Builder; a photo offers Save"
+//       -> "2. an export piece offers Open in Palette Builder; the facts carry no photo credit"
 //   CommunityPiece.jsx: remove the `cm-d-sample` paragraph
 //       -> "1. a tile opens its own page"
 //   pieceActions.js: point `pieceHref` at `/community?piece=${piece.id}`
@@ -24,8 +24,7 @@ import { SHOWCASE_PIECES, makerByHandle, makerName, pieceById } from '../../src/
 
 test.use({ viewport: { width: 1440, height: 900 } })
 
-const EXPORT = pieceById('kerbside-guide-cover')
-const PHOTO = pieceById('kerbside-evening-run')
+const EXPORT = pieceById('uil4b-palette')
 const tileLink = (page, piece) => page.getByRole('link', { name: `${piece.title}, ${makerName(piece)}`, exact: true })
 
 test.describe('Community piece page', () => {
@@ -41,7 +40,7 @@ test.describe('Community piece page', () => {
     await expect(facts).toContainText(EXPORT.kind)
     await expect(facts).toContainText(EXPORT.look.name)
     // MUTATION: remove the cm-d-sample paragraph and this fails.
-    await expect(page.getByText(`Sample piece. ${makerName(EXPORT)} is a made-up brand.`)).toBeVisible()
+    await expect(page.getByText(`Sample piece. This is ${makerName(EXPORT)}’s own kit, made with its own exports.`)).toBeVisible()
     await expect(page.locator('.cm-d-render img')).toHaveAttribute('alt', EXPORT.alt)
 
     await page.goBack()
@@ -57,10 +56,8 @@ test.describe('Community piece page', () => {
     await expect(open, '2. an export piece offers Open in Palette Builder; a photo offers Save').toBeVisible()
     await expect(open).toHaveAttribute('href', '/create/palette')
 
-    await go(page, `/community/${PHOTO.id}`)
-    await expect(page.getByRole('link', { name: 'Open in Palette Builder' })).toHaveCount(0)
-    await expect(page.locator('.cm-d-actions').getByRole('button', { name: 'Save', exact: true })).toBeVisible()
-    await expect(page.locator('.cm-facts')).toContainText('Credit')
+    // The showcase is all kit pages, so there is no photo piece to check the Save branch against.
+    await expect(page.locator('.cm-facts')).not.toContainText('Credit')
   })
 
   test('3. the maker name opens their profile and the Community link returns to the hub', async ({ page }) => {

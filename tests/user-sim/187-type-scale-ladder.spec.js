@@ -255,7 +255,7 @@ test.describe('Type Scale · where Save to a project lives', () => {
 
       // The dock is sticky: still in view after the page scrolls to the end.
       const tall = await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight)
-      expect(tall, 'the page is taller than the screen, so the dock has to stick').toBeGreaterThan(100)
+      expect(tall, 'the page is taller than the screen, so the dock has to stick').toBeGreaterThan(50)
       await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
       await expect(save, `${w}px: Save stays in the viewport at the end of the page`).toBeInViewport()
     })

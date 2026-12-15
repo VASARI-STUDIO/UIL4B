@@ -1,4 +1,6 @@
-import KerbsideRoute from '../components/typescale/KerbsideRoute.jsx'
+import SamplePalette from '../components/typescale/SamplePalette.jsx'
+import { BRAND, FONT_SAMPLE, KIT_COLOURS, SAMPLE_PAGE, TYPE } from '../components/home/uil4bKit'
+import { homeExportSrc, homeExportSrcSet } from '../components/home/homeExportsImages'
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
@@ -67,36 +69,35 @@ const PREVIEW_PRESETS = [
   { id: 'specimen', label: 'Letterforms', short: 'Letters' },
 ]
 
-// The Street preset: the pair set on a photograph and the page under it. The
-// words are the sample brand's own.
-const STREET_PHOTO = '/samples/street-riders.jpg'
-const STREET_ALT = 'Two riders waiting at a city intersection, one in an orange jacket'
-const STREET_HEAD = 'Across town before lunch.'
-const STREET_CAPTION = 'Mai, cargo bike. Picked up at 10:52.'
-const STREET_VOICE = 'There at 11:40.'
-const STREET_PARA = 'Book a pickup by ten and your parcel is there by twelve. Mai collects from 88 Brunswick Street, rides the lanes you would not drive, and signs it in at 240 Adelaide Street. You see her the whole way.'
+// The Street preset: the pair set on a picture and the page under it. The
+// words and the picture are UI L4B's own kit.
+const STREET_ALT = 'The UI L4B kit screen: palette, type and icons in one workspace'
+const STREET_HEAD = FONT_SAMPLE
+const STREET_CAPTION = `${BRAND} kit, set in ${TYPE.family}.`
+const STREET_VOICE = 'Use it everywhere.'
+const STREET_PARA = `${SAMPLE_PAGE.lead} ${SAMPLE_PAGE.hint}`
 
-// The sample brand's own page, product screen and letterforms copy.
-const KS_LINE_A = 'Booked by ten.'
-const KS_LINE_B = 'There by twelve.'
-const KS_LEDE = 'Kerbside is a bike courier in Melbourne. Book a pickup by ten and your parcel is there by twelve. Riders, not vans, across the city.'
-const KS_H2 = 'Say when it arrives'
-const KS_BODY = 'You book a pickup, a rider collects it from one address and delivers it to another, and you see where they are the whole way. We say a time, and we keep to it.'
-const KS_NAV = ['Track a rider', 'Prices', 'Help']
-const KS_ETA = 'There at 11:40'
-const KS_PICKUP = 'Picked up at 10:52 from 88 Brunswick Street.'
-const KS_STATS = [['$18.50', 'Paid'], ['11:40', 'There at'], ['4 min', 'Rider away']]
-const KS_WORD = 'Bikes, not vans.'
-const KS_TEST_LINE = 'Hamburgefonstiv 0123456789'
-const PHOTO_WIDTH = 1100
-const PHOTO_HEIGHT = 670
+// UI L4B's own page, product screen and letterforms copy.
+const KIT_LINE_A = 'Build the kit once.'
+const KIT_LINE_B = 'Use it everywhere.'
+const KIT_LEDE = `${BRAND} is a workspace for brand and UI kits. ${SAMPLE_PAGE.lead}`
+const KIT_H2 = 'Set the type'
+const KIT_BODY = 'Pick the heading face, then read it at the size people will see it. The kit keeps the palette, the type and the icons together.'
+const KIT_NAV = ['Palette', 'Type', 'Icons']
+const KIT_ETA = 'Your brand kit'
+const KIT_PICKUP = SAMPLE_PAGE.lead
+const KIT_STATS = [[String(KIT_COLOURS.length), 'Colours'], [String(TYPE.headingWeight), 'Heading weight'], ['400', 'Text weight']]
+const KIT_WORD = 'Build the kit once.'
+const KIT_TEST_LINE = 'Hamburgefonstiv 0123456789'
+const PHOTO_WIDTH = 880
+const PHOTO_HEIGHT = 495
 // One short line of running text for each suggestion row.
 
 // The pair the page opens on when the carried design has no pairing to show: the
-// sample brand's own faces, a heavy grotesque over a plain sans body.
+// kit's own face, one sans at two weights.
 const PAIR_FALLBACK = {
-  heading: { family: 'Archivo', weight: 800 },
-  body: { family: 'IBM Plex Sans', weight: 400 },
+  heading: { family: TYPE.family, weight: TYPE.headingWeight },
+  body: { family: TYPE.family, weight: 400 },
 }
 
 // The category as the suggestions heading names it: "a sans heading", where the
@@ -973,12 +974,12 @@ export default function FontMatcher({ onCopy, toast }) {
           <div className="fpr-street">
             <div className="fpr-street-photo">
               <picture>
-                <source type="image/avif" srcSet={STREET_PHOTO.replace(/\.jpg$/, '.avif')} />
-                <source type="image/webp" srcSet={STREET_PHOTO.replace(/\.jpg$/, '.webp')} />
-                <img src={STREET_PHOTO} alt={STREET_ALT} width={PHOTO_WIDTH} height={PHOTO_HEIGHT} />
+                <source type="image/avif" srcSet={homeExportSrcSet('kit-screen-light', 'avif')} />
+                <source type="image/webp" srcSet={homeExportSrcSet('kit-screen-light', 'webp')} />
+                <img src={homeExportSrc('kit-screen-light', 'webp')} alt={STREET_ALT} width={PHOTO_WIDTH} height={PHOTO_HEIGHT} />
               </picture>
               <span className="fpr-plate fpr-plate--cap">{STREET_CAPTION}</span>
-              <span className="fpr-plate fpr-plate--tag">Sample photo</span>
+              <span className="fpr-plate fpr-plate--tag">Sample picture</span>
             </div>
             <div className="fpr-street-page">
               <div className="fpr-street-lead">
@@ -993,19 +994,19 @@ export default function FontMatcher({ onCopy, toast }) {
         {preset === 'article' && (
           <article className="fpr-article fpr-page-sample">
             <div className="fpr-pg-masthead">
-              <span className="fpr-pg-word"><ToolIcon name="bicycle" size={20} />Kerbside</span>
-              <span className="fpr-pg-nav" aria-hidden="true">{KS_NAV.map((n) => <span key={n}>{n}</span>)}</span>
+              <span className="fpr-pg-word"><ToolIcon name="swatches" size={20} />{BRAND}</span>
+              <span className="fpr-pg-nav" aria-hidden="true">{KIT_NAV.map((n) => <span key={n}>{n}</span>)}</span>
               <span className="fpr-plate fpr-plate--page">Sample page</span>
             </div>
             <div className="fpr-pg-body">
               <h3 className="fpr-h1">
-                {sample || <><span className="fpr-hs">{KS_LINE_A}</span><span className="fpr-hs">{KS_LINE_B}</span></>}
+                {sample || <><span className="fpr-hs">{KIT_LINE_A}</span><span className="fpr-hs">{KIT_LINE_B}</span></>}
               </h3>
-              <p className="fpr-lede">{sample || KS_LEDE}</p>
-              <p className="fpr-pg-cta" aria-hidden="true"><span>Book a pickup</span></p>
+              <p className="fpr-lede">{sample || KIT_LEDE}</p>
+              <p className="fpr-pg-cta" aria-hidden="true"><span>Export the kit</span></p>
               <div className="fpr-pg-section">
-                <h4 className="fpr-h2">{sample || KS_H2}</h4>
-                <p className="fpr-body">{sample ? `${sample} ${sample}` : KS_BODY}</p>
+                <h4 className="fpr-h2">{sample || KIT_H2}</h4>
+                <p className="fpr-body">{sample ? `${sample} ${sample}` : KIT_BODY}</p>
               </div>
             </div>
           </article>
@@ -1013,29 +1014,29 @@ export default function FontMatcher({ onCopy, toast }) {
 
         {preset === 'product' && (
           <div className="fpr-product">
-            <p className="fpr-pp-label">Track a rider</p>
-            <span className="fpr-pp-status">On the way</span>
-            <h3 className="fpr-h1">{sample || KS_ETA}</h3>
-            <p className="fpr-lede">{KS_PICKUP}</p>
-            <KerbsideRoute />
+            <p className="fpr-pp-label">Your kit</p>
+            <span className="fpr-pp-status">Sample</span>
+            <h3 className="fpr-h1">{sample || KIT_ETA}</h3>
+            <p className="fpr-lede">{KIT_PICKUP}</p>
+            <SamplePalette />
             <dl className="fpr-pp-stats">
-              {KS_STATS.map(([n, l]) => (
+              {KIT_STATS.map(([n, l]) => (
                 <div key={l}><dt>{n}</dt><dd>{l}</dd></div>
               ))}
             </dl>
             <div className="fpr-product-actions" aria-hidden="true">
-              <span className="fpr-product-primary">Book rider</span>
-              <span className="fpr-product-secondary">Share tracking link</span>
+              <span className="fpr-product-primary">Export kit</span>
+              <span className="fpr-product-secondary">Share link</span>
             </div>
           </div>
         )}
 
         {preset === 'specimen' && (
           <div className="fpr-specimen-raw">
-            <p className="fpr-h1">{sample || KS_WORD}</p>
+            <p className="fpr-h1">{sample || KIT_WORD}</p>
             <p className="fpr-glyphs fpr-glyphs--heading">ABCDEFGHIJKLMNOPQRSTUVWXYZ</p>
             <p className="fpr-glyphs fpr-glyphs--heading">abcdefghijklmnopqrstuvwxyz 0123456789</p>
-            <p className="fpr-glyphs">{sample || KS_TEST_LINE}</p>
+            <p className="fpr-glyphs">{sample || KIT_TEST_LINE}</p>
             <p className="fpr-body">{sample ? `${sample} ${sample}` : STREET_PARA}</p>
           </div>
         )}

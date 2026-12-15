@@ -1,34 +1,34 @@
-// Reaching the Flags icons through the category control: Coloured, then Flags on the Coloured type bar.
+// Reaching the Flags icons through the Type control of the icon library's bubble toolbar.
 import { expect } from './base.js'
+import { chooseIconFacet } from './helpers.js'
 
 /**
- * Press Coloured, then Flags, from whichever layout the toolbar is in (inline tray, "Category" menu,
- * or the Filters panel), then close any panel it opened. Each step only clicks a control that is not
- * already pressed, so a retry never toggles Flags back off.
+ * Choose Type > Flags from whichever layout the toolbar is in (the Type chip, a row under More, or a row
+ * in the Filters sheet), then check the grid is scoped to it.
  */
 export async function chooseFlags(page) {
-  const filters = page.getByRole('button', { name: /^Filters\b/ })
-  const sheet = page.getByRole('dialog', { name: 'Filters' })
-  const category = page.getByRole('group', { name: 'Icon category' }).first()
-  const trigger = page.locator('.lbry-filtertrig', { hasText: 'Category' }).first()
-  const flags = page.getByRole('group', { name: 'Coloured icon type' }).getByRole('button', { name: 'Flags', exact: true })
-  const isOn = async (loc) => (await loc.isVisible()) && (await loc.getAttribute('aria-pressed')) === 'true'
-  const expanded = async (loc) => (await loc.isVisible()) && (await loc.getAttribute('aria-expanded')) === 'true'
+  await expect(page.locator('.ibub')).toBeVisible({ timeout: 20_000 })
+  await chooseIconFacet(page, 'Type', 'Flags')
+  await expect(page.locator('.ibub-status')).toBeVisible()
+}
 
-  await expect(page.locator('.ig-toolbar')).toBeVisible({ timeout: 20_000 })
-  await expect(async () => {
-    if (!await category.isVisible() && await filters.isVisible() && !await expanded(filters)) await filters.click({ timeout: 2000 })
-    if (!await category.isVisible() && await trigger.isVisible()) await trigger.click({ timeout: 2000 })
-    const coloured = category.getByRole('button', { name: /^Coloured/ })
-    if (!await isOn(coloured) && !await isOn(flags)) await coloured.click({ timeout: 2000 })
-    await expect(flags).toBeVisible({ timeout: 2000 })
-    if (!await isOn(flags)) await flags.click({ timeout: 2000 })
-    await expect(flags).toHaveAttribute('aria-pressed', 'true', { timeout: 2000 })
-  }, { message: 'Flags chosen through Coloured from whichever layout the toolbar settled on' }).toPass({ timeout: 25_000 })
-
-  await expect(async () => {
-    if (await sheet.isVisible()) await sheet.getByRole('button', { name: 'Done', exact: true }).click({ timeout: 2000 })
-    else if (await expanded(filters)) await filters.click({ timeout: 2000 })
-    expect(await sheet.isVisible() || await expanded(filters), 'the Filters panel is closed again').toBe(false)
-  }).toPass({ timeout: 10_000 })
+/**
+ * Turns the "Editable only" switch on: it sits in the Style chip's list on a wide or tablet toolbar, and in the
+ * Filters sheet on a phone.
+ */
+export async function chooseEditable(page) {
+  const bar = page.locator('.ibub')
+  await expect(bar).toBeVisible({ timeout: 20_000 })
+  const style = bar.getByRole('button', { name: /^Style\b/ })
+  if (await style.isVisible()) {
+    await style.click()
+    await page.getByRole('switch', { name: 'Editable only' }).click()
+    await page.keyboard.press('Escape')
+    return
+  }
+  await bar.getByRole('button', { name: /^Filters\b/ }).click()
+  const sheet = page.getByRole('dialog', { name: /Filters/ })
+  await sheet.getByRole('switch', { name: 'Editable only' }).click()
+  await sheet.getByRole('button', { name: /^(Done|Show)/ }).click()
+  await sheet.waitFor({ state: 'hidden' })
 }
