@@ -1,11 +1,46 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Suspense, useCallback, useEffect, useMemo, useState } from 'react'
 import { useLocation } from 'react-router-dom'
-import FeedbackModal from './FeedbackModal'
 import FeedbackContextMenu from './FeedbackContextMenu'
-import ContentReportDialog from './ContentReportDialog'
 import { chromelessRoutes } from '../data/toolTree'
 import { TOOL_VOTES_ON } from '../data/toolVotes'
 import { REPORT_PROBLEM_EVENT } from '../utils/errorReport'
+import { REPORT_CONTENT_EVENT } from '../utils/contentReport'
+// `lazy` here is lazyRoute, not React's: a dialog file that failed to download
+// waits for the recovery reload instead of crashing the page.
+import { lazyRoute as lazy } from '../utils/lazyRoute'
+
+// The two dialogs are only wanted after a click, so their code (the form, its
+// validation and the support client) stays out of the entry chunk. It is
+// fetched on first use, or earlier when the pointer or focus reaches the button.
+const loadFeedbackModal = () => import('./FeedbackModal')
+const FeedbackModal = lazy(loadFeedbackModal)
+// A warm-up that fails is ignored: the click path retries through lazyRoute.
+const warmFeedbackModal = () => { loadFeedbackModal().catch(() => {}) }
+const ContentReportDialog = lazy(() => import('./ContentReportDialog'))
+
+// Listens for the content-report request from the start, so a click on a Report
+// control is not missed while the dialog's code downloads. The first request is
+// claimed here (preventDefault, as the dialog does) and handed to the dialog as
+// its starting target; the dialog's own listener takes every request after that.
+function ContentReportHost() {
+  const [seed, setSeed] = useState(null)
+  useEffect(() => {
+    if (seed) return undefined
+    const onAsk = (event) => {
+      if (!event.detail?.target) return
+      event.preventDefault()
+      setSeed(event.detail.target)
+    }
+    window.addEventListener(REPORT_CONTENT_EVENT, onAsk)
+    return () => window.removeEventListener(REPORT_CONTENT_EVENT, onAsk)
+  }, [seed])
+  if (!seed) return null
+  return (
+    <Suspense fallback={null}>
+      <ContentReportDialog initialTarget={seed} />
+    </Suspense>
+  )
+}
 
 // Persistent, low-profile way to reach the feedback form from anywhere in the app.
 // Clicking it opens a modal (rather than navigating) so the user keeps their place.
@@ -74,9 +109,12 @@ export default function FeedbackButton() {
   // so its identity is stable — FeedbackModal's open-effect keys off it, and a
   // fresh object every render would reset the form under the user's hands.
   const [seed, setSeed] = useState(null)
+  // The modal's code is requested the first time it is wanted and the modal
+  // stays mounted after that, as it was when it was always mounted.
+  const [wanted, setWanted] = useState(false)
 
-  const openFromButton = useCallback(() => { setSeed(null); setOpen(true) }, [])
-  const openFromMenu = useCallback((next) => { setSeed(next); setOpen(true) }, [])
+  const openFromButton = useCallback(() => { setSeed(null); setWanted(true); setOpen(true) }, [])
+  const openFromMenu = useCallback((next) => { setSeed(next); setWanted(true); setOpen(true) }, [])
   const close = useCallback(() => setOpen(false), [])
 
   // The crash screen's "Report this" (components/RouteErrorBoundary.jsx) asks
@@ -86,6 +124,7 @@ export default function FeedbackButton() {
     const onReport = (event) => {
       event.preventDefault()
       setSeed(event.detail || null)
+      setWanted(true)
       setOpen(true)
     }
     window.addEventListener(REPORT_PROBLEM_EVENT, onReport)
@@ -106,6 +145,8 @@ export default function FeedbackButton() {
           type="button"
           className={'global-feedback-btn' + (onForm ? ' global-feedback-btn--form' : '')}
           onClick={openFromButton}
+          onPointerEnter={warmFeedbackModal}
+          onFocus={warmFeedbackModal}
           title="Share feedback, or right-click anywhere to report what is under your pointer"
           aria-label="Share feedback"
           aria-haspopup="dialog"
@@ -124,9 +165,13 @@ export default function FeedbackButton() {
           suppressed while the dialog is open so a right-click inside the form
           reaches the browser's own menu, where Paste lives. */}
       <FeedbackContextMenu onReport={openFromMenu} suppressed={open} />
-      <FeedbackModal open={open} onClose={close} seed={seed} />
+      {wanted && (
+        <Suspense fallback={null}>
+          <FeedbackModal open={open} onClose={close} seed={seed} />
+        </Suspense>
+      )}
       {/* The content-report form, opened by any Report control on a community item. */}
-      <ContentReportDialog />
+      <ContentReportHost />
     </>
   )
 }
