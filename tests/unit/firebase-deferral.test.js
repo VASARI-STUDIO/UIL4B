@@ -410,5 +410,5 @@ test('AltTextGenerator arms the gate on mount and never imports utils/firebase',
   assert.match(source, /useEffect\(\(\) => \{ whenFirebaseGate\(\) \}, \[\]\)/)
   assert.doesNotMatch(source, /openFirebaseGate\(/)
   assert.doesNotMatch(source, /from '\.\.\/utils\/firebase'/)
-  assert.match(source, /await loadFirebase\(\)/)
+  assert.match(source, /await currentIdToken\(loadFirebase\)/)
 })

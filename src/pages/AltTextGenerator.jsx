@@ -1,5 +1,6 @@
 import { useState, useCallback, useRef, useLayoutEffect, useEffect } from 'react'
 import { whenFirebaseGate, loadFirebase } from '../utils/firebaseAccess'
+import { currentIdToken } from '../utils/authRestore'
 import { Link } from 'react-router-dom'
 import {
   ToolLayout, ToolButton, ToolMain, SlidePills, ToolIcon,
@@ -276,8 +277,7 @@ export default function AltTextGenerator({ toast }) {
     }
     setItems(prev => prev.map(p => p.id === item.id ? { ...p, status: 'generating', error: null } : p))
     try {
-      const { auth: firebaseAuth } = await loadFirebase()
-      const token = await firebaseAuth.currentUser?.getIdToken()
+      const token = await currentIdToken(loadFirebase)
       if (!token) throw new Error('Not signed in')
 
       const r = await fetch('/api/ai', {

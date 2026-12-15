@@ -199,6 +199,11 @@ function createFakeAuth(d) {
       setTimeout(() => { if (listeners.has(cb)) cb(auth.currentUser); auth.answered = true }, Number(d.authDelay) || 0)
       return () => listeners.delete(cb)
     },
+    // Settles once the first auth answer is known, the same moment the first
+    // onAuthStateChanged callback fires (held back by authDelay too).
+    authStateReady() {
+      return new Promise((resolve) => setTimeout(resolve, Number(d.authDelay) || 0))
+    },
     notify() {
       for (const cb of [...listeners]) cb(auth.currentUser)
     },
