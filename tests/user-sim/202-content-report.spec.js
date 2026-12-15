@@ -79,10 +79,10 @@ async function nthDesign(page, n = 0) {
 }
 const firstDesign = (page) => nthDesign(page, 0)
 
-/** Open a tile's menu and choose Report, as a person does. */
+/** Open a tile's menu and choose Report, as a person does. After one report in this tab the row reads "Report again". */
 async function openReport(page, button) {
   await button.click()
-  await page.getByRole('menuitem', { name: 'Report', exact: true }).click()
+  await page.getByRole('menuitem', { name: /^Report(?: again)?(?:\s|$)/ }).click()
   await expect(formDialog(page)).toBeVisible()
 }
 
@@ -280,6 +280,11 @@ test.describe('the content-report form', () => {
     )
     await expect(sent, 'the thank-you promises a decision email').not.toContainText(/decision|decide/i)
     await sent.getByRole('button', { name: 'Close', exact: true }).click()
+
+    // The piece now says it was reported, and still lets a second report add a reason.
+    await button.click()
+    await expect(page.getByRole('menuitem', { name: /^Report again/ })).toContainText('You reported this piece')
+    await page.keyboard.press('Escape')
 
     // Illegal content may be sent with no address: then there is nobody to write to, and it says so by saying nothing.
     await openReport(page, button)

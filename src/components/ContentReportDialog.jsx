@@ -7,7 +7,7 @@ import { CONTACT_EMAIL_MAX } from '../utils/contactEmail'
 import { loadAuthSdk } from '../utils/firebaseAccess'
 import { postSupportWithRetry, requestIdFor } from '../utils/supportRequest'
 import {
-  REPORT_CONTENT_EVENT, REPORT_DETAILS_MAX, REPORT_REASONS,
+  REPORT_CONTENT_EVENT, REPORT_DETAILS_MAX, REPORT_REASONS, markReported,
   buildReportPayload, reasonById, reportMailto, validateReport, REPORT_EMAIL,
 } from '../utils/contentReport'
 
@@ -106,6 +106,7 @@ function ReportForm({ target, onClose }) {
     sendingRef.current = false
     if (!aliveRef.current) return
     if (result.ok) {
+      markReported(target)
       setSentTo(payload.email)
       setStatus('sent')
     } else {

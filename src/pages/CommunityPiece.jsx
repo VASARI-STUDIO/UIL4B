@@ -71,7 +71,7 @@ function Piece({ piece, toast }) {
           </div>
           <dl className="cm-facts">
             <div><dt>Kind</dt><dd>{piece.kind}</dd></div>
-            {piece.look && <div><dt>Export look</dt><dd>{piece.look.name}{piece.look.pro && <span className="cm-pro"> Pro</span>}</dd></div>}
+            {piece.look && <div><dt>Export look</dt><dd>{piece.look.name}</dd></div>}
             {piece.madeIn && <div><dt>Made in</dt><dd>{piece.madeIn}</dd></div>}
             {piece.colours && (
               <div>
@@ -91,8 +91,9 @@ function Piece({ piece, toast }) {
           <div className="cm-d-secondary">
             {!inspiration && <button type="button" className="cm-btn cm-btn-text" aria-pressed={saved} onClick={() => actions.save(piece)}>{saved ? 'Saved' : 'Save'}</button>}
             <button type="button" className="cm-btn cm-btn-text" onClick={() => actions.copyLink(piece)}>Copy link</button>
-            <button type="button" className="cm-btn cm-btn-text" onClick={() => actions.report(piece)}>Report</button>
+            <button type="button" className="cm-btn cm-btn-text" onClick={() => actions.report(piece)}>{actions.wasReported(piece) ? 'Report again' : 'Report'}</button>
           </div>
+          {actions.wasReported(piece) && <p className="cm-d-reported">You reported this piece. Thanks.</p>}
           <p className="cm-d-sample">Sample piece. {maker.name} is a made-up brand.</p>
         </div>
       </div>
