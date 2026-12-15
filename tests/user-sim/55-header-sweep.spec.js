@@ -137,7 +137,7 @@ const STRIPS = [
     route: '/create/font-pair', cls: '.fpr-status', h1: 'Font Pair',
     // `.fpr-hero-pair` — the readout #382 kept, and which this strip duplicated
     // 350px lower. It is now true that it is the only statement of the pair.
-    survives: 'Archivo',
+    survives: 'Instrument Sans',
   },
 ]
 

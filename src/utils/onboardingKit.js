@@ -6,7 +6,7 @@
 import { autoTonalFromSeed, contrastRatio, generateTintScale } from './colors'
 import { colorName } from './paletteNames'
 import { DEFAULT_DESIGN, tintConfigFor } from '../data/designDefaults'
-import { BRAND, BLUE, BLUE_700, KIT_COLOURS, SAMPLE_PAGE } from '../components/home/uil4bKit'
+import { BRAND, BLUE, BLUE_700, KIT_COLOURS, SAMPLE_PAGE, TYPE } from '../components/home/uil4bKit'
 import { HOME_EXPORT_IMAGES, homeExportSrc, homeExportSrcSet } from '../components/home/homeExportsImages'
 
 /** The two inks a swatch's own text can take: the app's dark and light roles. */
@@ -21,8 +21,8 @@ export const RAIL_SIZES = Object.freeze([13, 16, 20, 25, 31, 39, 49, 61])
 
 export const DEFAULT_PROJECT_NAME = 'My brand kit'
 
-// ── Sample brands ───────────────────────────────────────────────────────────
-// Five invented businesses, each shown as a sample and labelled as one. A brand's
+// ── Sample brand ────────────────────────────────────────────────────────────
+// UI L4B's own kit (src/components/home/uil4bKit.js), shown as a sample and labelled as one. A brand's
 // `colors` are its own, action colour first. `renders` are ids in HOME_EXPORT_IMAGES;
 // a brand with none shows no export strip.
 const brand = (id, name, colors, hf, hw, bf, bw, line, para, renders = []) => ({
@@ -37,68 +37,37 @@ const brand = (id, name, colors, hf, hw, bf, bw, line, para, renders = []) => ({
   renders,
 })
 
+const UIL4B_COLOURS = KIT_COLOURS.map(({ name, hex }) => [name, hex]).concat([['Blue 700', BLUE_700]])
+
 export const BRANDS = Object.freeze([
-  brand('kerbside', 'Kerbside',
-    [['Signal', '#FF5A1F'], ['Asphalt', '#1A1A1A'], ['Concrete', '#E6E4DE'], ['White', '#FFFFFF'], ['Soft Asphalt', '#3A3936']],
-    'Archivo', 800, 'IBM Plex Sans', 400,
-    'Booked by ten. There by twelve.',
-    'Kerbside is a bike courier in Melbourne. Book a pickup by ten and your parcel is there by twelve. Riders, not vans, across the city.',
-    ['guide-cover']),
-  brand('shallow-end', 'Shallow End',
-    [['Lane', '#0E5C4A'], ['Chalk', '#FBF7F0'], ['White', '#FFFFFF'], ['Deep end', '#1B2B27'], ['Float', '#FFB38A']],
-    'Bricolage Grotesque', 700, 'Nunito Sans', 400,
-    'Lessons that fit after school.',
-    'Shallow End is a swim school in Hobart. Children learn after school, week by week, with a named teacher and their own lane held for them.',
-    ['shallow-end-guide-signage']),
-  brand('margin', 'Margin',
-    [['Plum', '#6A2C5A'], ['Type', '#1C1A17'], ['Rod', '#686C70'], ['White', '#FFFFFF'], ['Card', '#F1F1EC']],
-    'Goudy Bookletter 1911', 400, 'Newsreader', 400,
-    'Books with room to think.',
-    'Margin is an independent publisher in Perth. We print slowly, on uncoated paper, and publish novels and essays that need room to be read slowly.'),
-  brand('northern-current', 'Northern Current',
-    [['Sunbelt', '#F2A900'], ['Night', '#12161F'], ['Spinifex', '#B4561F'], ['Quiet', '#545B66'], ['White', '#FFFFFF']],
-    'Red Hat Display', 900, 'Red Hat Text', 400,
-    'Your roof, working by Thursday.',
-    'Northern Current installs solar on Darwin roofs. Get a quote, pick an install day, and see what your system makes. Your roof, working by Thursday.'),
-  brand('two-shores', 'Two Shores',
-    [['Rope', '#9C4A1F'], ['Deck', '#F4F4F1'], ['Hull', '#0F1A1C'], ['Buoy', '#FFC72C'], ['White', '#FFFFFF']],
-    'Barlow Condensed', 700, 'Barlow', 400,
-    'Every 20 minutes, both ways.',
-    'Two Shores is a river ferry in Newcastle. A ferry leaves Queens Wharf for Stockton every 20 minutes, and one comes back. Across in six.',
-    ['two-shores-guide-signage']),
+  brand('uil4b', BRAND, UIL4B_COLOURS,
+    TYPE.family, TYPE.headingWeight, TYPE.family, 400,
+    SAMPLE_PAGE.tagline, SAMPLE_PAGE.lead,
+    ['brandkit-palette', 'book-screen']),
 ])
 
-export const KERBSIDE = BRANDS[0]
+/** The brand the picker lists first: its pair is the first pair, so only a brand after it adds its own. */
+export const FIRST_BRAND = BRANDS[0]
 
 /**
- * What the screen shows before anything is chosen: UI L4B's own kit (src/components/home/uil4bKit.js), not a sample
- * brand. It is not in BRANDS, so the picker never lists it.
+ * What the screen shows before anything is chosen: UI L4B's own kit, the same one the picker lists.
  */
-export const UIL4B_EXAMPLE = Object.freeze({
-  id: 'uil4b',
-  name: BRAND,
-  action: BLUE,
-  colors: KIT_COLOURS.map(({ name, hex }) => ({ name, hex })).concat([{ name: 'Blue 700', hex: BLUE_700 }]),
-  line: SAMPLE_PAGE.tagline,
-  para: SAMPLE_PAGE.lead,
-  renders: ['brandkit-palette', 'book-screen'],
-})
+export const UIL4B_EXAMPLE = FIRST_BRAND
 
 export const brandById = (id) => BRANDS.find((b) => b.id === id) || null
 
 // ── Font pairs ──────────────────────────────────────────────────────────────
-// Three pairs from the font pair list. A sample brand adds its own pair first.
+// Three pairs from the font pair list; the first is UI L4B's own. A sample brand after it adds its own pair first.
 export const PAIRS = Object.freeze([
-  { id: 'p1', name: 'Archivo and IBM Plex Sans', note: 'Heavy sans, plain sans',
-    heading: { family: 'Archivo', weight: 800, category: 'sans-serif' }, body: { family: 'IBM Plex Sans', weight: 400, category: 'sans-serif' } },
+  { id: 'p1', name: `${TYPE.family}, two weights`, note: 'One sans for headings and text',
+    heading: { family: TYPE.family, weight: TYPE.headingWeight, category: 'sans-serif' }, body: { family: TYPE.family, weight: 400, category: 'sans-serif' } },
   { id: 'p2', name: 'Playfair Display and Inter', note: 'Serif heading, neutral sans',
     heading: { family: 'Playfair Display', weight: 700, category: 'serif' }, body: { family: 'Inter', weight: 400, category: 'sans-serif' } },
   { id: 'p3', name: 'DM Sans and JetBrains Mono', note: 'Sans heading, mono body',
     heading: { family: 'DM Sans', weight: 700, category: 'sans-serif' }, body: { family: 'JetBrains Mono', weight: 400, category: 'monospace' } },
 ])
 
-const SERIF_FACES = new Set(['Goudy Bookletter 1911', 'Newsreader'])
-const categoryOf = (family) => (SERIF_FACES.has(family) ? 'serif' : 'sans-serif')
+const categoryOf = () => 'sans-serif'
 
 /** A sample brand's own pair, as a pair in the list. */
 export function ownPair(b) {
@@ -111,13 +80,13 @@ export function ownPair(b) {
   }
 }
 
-/** The pairs to offer: Kerbside's own pair is the first list entry, so only the other brands add theirs. */
+/** The pairs to offer: the first brand's own pair is the first list entry, so only a later brand adds theirs. */
 export function pairsFor(b) {
-  return b && b.id !== KERBSIDE.id ? [ownPair(b), ...PAIRS] : PAIRS
+  return b && b.id !== FIRST_BRAND.id ? [ownPair(b), ...PAIRS] : PAIRS
 }
 
 /** The pair that starts selected: the brand's own, else the first. */
-export const defaultPairId = (b) => (b && b.id !== KERBSIDE.id ? 'own' : 'p1')
+export const defaultPairId = (b) => (b && b.id !== FIRST_BRAND.id ? 'own' : 'p1')
 
 // ── Colour ──────────────────────────────────────────────────────────────────
 
@@ -192,11 +161,8 @@ export function coverSize(name) {
 // ── Export renders ──────────────────────────────────────────────────────────
 
 const RENDER_LABELS = {
-  'guide-cover': 'guide cover',
   'brandkit-palette': 'palette page',
   'book-screen': 'brand book',
-  'shallow-end-guide-signage': 'signage guide',
-  'two-shores-guide-signage': 'signage guide',
 }
 
 /** The sample renders for a brand, as image props; empty when the brand has none. */

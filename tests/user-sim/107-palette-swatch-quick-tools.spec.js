@@ -192,8 +192,9 @@ test.describe('the per-swatch quick tools', () => {
       const s = await quickState(col)
       return s.map((t) => painted(t))
     }, { message: 'only the pressed Swap tool is at full strength' }).toEqual([false, true, false])
-    const siblings = (await quickState(col)).filter((_, i) => i !== 1)
-    for (const tool of siblings) expect(tool.opacity, `${tool.label} stays quiet`).toBeCloseTo(0.6, 1)
+    // The siblings fade down on a transition, so read them until they settle (CI caught one at 0.85, mid-fade).
+    await expect.poll(async () => (await quickState(col)).filter((_, i) => i !== 1).map((t) => Math.round(t.opacity * 10) / 10),
+      { message: 'the other two Swap-row tools stay quiet at 60%' }).toEqual([0.6, 0.6])
     await ctx.close()
   })
 

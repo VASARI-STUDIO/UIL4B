@@ -2,11 +2,13 @@ import { useEffect, useMemo } from 'react'
 import { useProject } from '../../contexts/ProjectContext'
 import { mostRecentProject, projectDigest } from '../../utils/userHome'
 import { contrastRatio, mixHex } from '../../utils/colors'
+import { BRAND, BLUE, BLUE_700, COLOUR_NAMES, INK, IVORY, TYPE, WHITE } from '../home/uil4bKit'
+
+const SAMPLE_COLOURS = [BLUE, IVORY, INK, WHITE, BLUE_700]
 
 const SAMPLE = {
-  name: 'Quarterday', colors: ['#E8B23A', '#F5F5F2', '#16171A', '#2F6B4F', '#C4664A'],
-  names: ['Marigold', 'Paper', 'Ledger', 'Fern', 'Clay'],
-  heading: 'Literata', body: 'Instrument Sans', scaleBase: 16, scaleRatio: 1.25,
+  name: BRAND, colors: SAMPLE_COLOURS, names: SAMPLE_COLOURS.map((hex) => COLOUR_NAMES[hex]),
+  heading: TYPE.family, body: TYPE.family, scaleBase: 16, scaleRatio: 1.25,
 }
 
 export function useMenuBrand() {
