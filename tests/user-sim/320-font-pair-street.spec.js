@@ -1,5 +1,5 @@
 // Font Pair opens on the Street preset, and the bar carries the type-tools switcher.
-//   1  Street is the pressed preset; the photo, its "Sample photo" plate and the
+//   1  Street is the pressed preset; the kit screen picture and the
 //      caption show
 //   2  typed Preview text replaces the Street heading and nothing else
 //   3  the switcher names the three tools and marks Font Pair as the current page
@@ -16,9 +16,8 @@ test.describe('Font Pair · Street', () => {
     watch(page, 'designer opening Font Pair')
     await go(page, '/create/font-pair')
     await expect(page.getByRole('button', { name: 'Street', pressed: true })).toBeVisible()
-    await expect(page.getByRole('img', { name: /Two riders waiting/ })).toBeVisible()
-    await expect(page.getByText('Sample photo')).toBeVisible()
-    await expect(page.locator('.fpr-street-h')).toHaveText('Across town before lunch.')
+    await expect(page.getByRole('img', { name: /The UI L4B kit screen/ })).toBeVisible()
+    await expect(page.locator('.fpr-street-h')).toHaveText('Build the kit once.')
   })
 
   test('typed words replace the heading only', async ({ page }) => {

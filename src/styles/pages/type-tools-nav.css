@@ -38,9 +38,9 @@
   .ttn-link:not([aria-current="page"]):hover { background: color-mix(in srgb, var(--v3-ink) 8%, transparent); }
   .ttn-link:hover .ttn-v { color: var(--v3-ink); }
 }
-@media (max-width: 899px) {
+@media (max-width: 999px) {
   .ttn-wt { display: none; }
-  .ttn-link { padding: 0 12px; }
+  .ttn-link { padding: 0 8px; }
 }
 @media (max-width: 767px) {
   .ttn { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); width: 100%; height: 52px; }
@@ -88,7 +88,6 @@ html[data-reduced-motion="true"] .ttn-link:active { transform: none; }
 }
 .ttb-chip-ico { flex: none; color: color-mix(in srgb, var(--v3-ink) 72%, var(--v3-ground)); }
 .ttb-chip-name { min-width: 0; max-width: 18ch; overflow: hidden; text-overflow: ellipsis; }
-.ttb-chip-tag { color: color-mix(in srgb, var(--v3-ink) 56%, var(--v3-ground)); font-weight: 400; }
 .ttb-seg {
   display: inline-flex;
   align-items: center;
