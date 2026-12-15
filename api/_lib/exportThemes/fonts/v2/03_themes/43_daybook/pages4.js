@@ -1,16 +1,15 @@
-// Daybook, batch P2 (Pro pages): type-roles, space, misuse, allergens. Each page branches on theme.source: a customer's book prints its own name, colours
-// and mark, with neutral slots in place of Cold Prove's bakery sample. Four type sizes a page at most (48, 24, 16, 13).
+// Daybook, batch P2 (Pro pages): type-roles, space, misuse. Each page branches on theme.source: a customer's book prints its own name, colours
+// and mark, with neutral slots in place of Marlow Studio's bakery sample. Four type sizes a page at most (48, 24, 16, 13).
 // Mono only on a literal value (a time, hex, ratio or size); every word beside it is Instrument Sans. Four layout families, none shared with P1 or the Free pages:
 // type-roles is one shelf label with its specs run out to the right edge, space is a dimensioned drawing, misuse is six drawn specimens with the right shape
-// ghosted behind each wrong one, allergens is a ledger with column strips (a tick, a ring, or nothing).
+// ghosted behind each wrong one.
 import { t, frame, page, C, TAG_W, sv, demo, ratio, rect, esc, textOn, contrast, mix, num, lab, onGround, inkOn } from './tokens.js';
-import { ico, ALLERGENS } from './pages1.js';
 import { cpMark, MARK_D } from './pages3.js';
 import { normalise } from '../../08_v2_book/lib/brand/palette.js';
 import { faceFor, wrap } from '../../08_v2_book/lib/brand/fit.js';
 
-const TITLES = { 'type-roles': 'Type, set as it is used', space: 'Space around the mark', misuse: 'Spoiling the mark and tag', allergens: 'What is in each loaf' };
-const NEUTRAL = { 'type-roles': 'Type, set as it is used', space: 'Space around the mark', misuse: 'Ways to spoil the mark', allergens: 'Allergens' };
+const TITLES = { 'type-roles': 'Type, set as it is used', space: 'Space around the mark', misuse: 'Spoiling the mark and stamp' };
+const NEUTRAL = { 'type-roles': 'Type, set as it is used', space: 'Space around the mark', misuse: 'Ways to spoil the mark' };
 const title = (th, id) => (th.source ? NEUTRAL[id] : TITLES[id]);
 // Anybody 800 at the wide cut runs about 44 px a character: a rough count of the lines a headline takes in w px
 const est = (s, w, k = 44) => { let n = 1, cur = 0; for (const word of s.split(' ')) { const l = (cur ? cur + 1 : 0) + word.length; if (cur && l * k > w) { n++; cur = word.length; } else cur = l; } return n; };
@@ -21,7 +20,7 @@ const fam = (css) => String(css).split(',')[0].replace(/['"]/g, '').trim();
 const abs = (x, y, w, h, html, st = '') => `<div class="a" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px;${st}">${html}</div>`;
 const svgBox = (P, x, y, w, h, inner) => rect(P, { x, y, w, h, html: `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" style="display:block;overflow:visible">${inner}</svg>` });
 const dashed = (w, h, c, r = 0) => `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" style="display:block"><rect x=".5" y=".5" width="${w - 1}" height="${h - 1}" rx="${r}" fill="none" stroke="${c}" stroke-dasharray="5 4"/></svg>`;
-// the mark: Cold Prove's bread tag, or a customer's symbol (square) drawn by their hook
+// the mark: Marlow Studio's bread tag, or a customer's symbol (square) drawn by their hook
 const drawMark = (th, h, fg, id, role) => (th.source ? `<div data-nocheck>${th.hooks.mark(h, fg, fg, id).replace('<svg ', role ? '<svg data-role="mark" ' : '<svg ')}</div>` : cpMark(h, fg, role));
 const markW = (th, h) => (th.source ? h : h * 3);
 
@@ -31,7 +30,7 @@ export const typeRoles = page((P, g, ctx, th) => {
   const a4 = g.a4, br = !!th.source, m = g.margin;
   const dF = fam(th.fonts.display), bF = fam(th.fonts.body), dW = String(th.type.displayWeight || 800), tu = th.brand.typeUse || {};
   const cp = br ? { head: tu.heading || th.brand.name, lead: sentences(tu.standfirst || th.brand.description, 110) || 'Aa Bb Cc Dd Ee Ff Gg Hh', body: sentences(th.brand.audience || th.brand.description, 150) || 'abcdefghijklmnopqrstuvwxyz', label: tu.caption || 'ABCDEFGHIJKLMNOPQRSTUVWXYZ' }
-    : { head: 'Country sourdough', lead: 'Cold-proved 7 hours.', body: 'Stoneground wheat, water, salt and our own starter. Out of the oven at 05:40, sold out by 14:00.', label: 'Contains gluten, sesame. May contain tree nuts.' };
+    : { head: 'Business cards', lead: 'Printed small, sent on time.', body: 'Uncoated card, printed in one ink. Proofs go out by 14:00, and we are open from 09:00.', label: 'Name the stock, then the size.' };
   const roles = [
     { role: 'Headline', f: 'd', size: 48, line: 52, wt: +dW, face: dF, wtx: dW, set: '48 / 52', text: cp.head },
     { role: 'Lead', f: 'b', size: 24, line: 32, wt: 400, face: bF, wtx: '400', set: '24 / 32', text: cp.lead },
@@ -41,7 +40,7 @@ export const typeRoles = page((P, g, ctx, th) => {
   // the person's own steps (typeSteps): the drawn size stays inside the band, the printed numbers are the true ones
   for (const r of roles) { const u = (th.uiType || []).find((x) => x.name === r.role); if (u && u.draw !== undefined) { r.size = u.draw; r.line = u.drawLine; r.set = `${u.size} / ${u.line}`; if (u.weight) { r.wt = r.f === 'd' ? r.wt : u.weight; r.wtx = r.f === 'd' ? r.wtx : String(u.weight) } } }
   const cw = a4 ? g.inner : 840, pad = 32, tw = cw - 2 * pad, tx = m + pad, padV = a4 ? 36 : 28, hdr = a4 ? 36 : 0;
-  // A branded book's own faces are measured (a long name wraps to the lines it really takes); Cold Prove's sample keeps its estimate.
+  // A branded book's own faces are measured (a long name wraps to the lines it really takes); Marlow Studio's sample keeps its estimate.
   const lines = (r) => (br ? wrap(r.text, faceFor(th, r.f === 'd' ? 'display' : 'body', r.wt), r.size, tw, r.f === 'd' ? th.type.track(r.size) : 0).length
     : r.role === 'Headline' ? est(r.text, tw, 52) : Math.ceil(r.text.length * (r.size === 24 ? 11.6 : r.size === 16 ? 7.6 : 7.2) / tw));
   const hl0 = 56 + est(title(th, 'type-roles'), a4 ? g.inner : 1184) * 52, cy = a4 ? hl0 + 40 : 136;
@@ -52,7 +51,7 @@ export const typeRoles = page((P, g, ctx, th) => {
   bands.forEach((b, i) => {
     if (i) s += rect(P, { x: m + pad, y: b.y, w: tw, h: 1, bg: C.fridge4, cls: 'hl' });
     // FX1a: the sold-out time never wraps alone ("by 14:00." stays together)
-    s += t(P, { f: b.f, x: tx, y: b.ty, w: tw, size: b.size, line: b.line, wt: b.wt, c: C.rye, ...(b.role === 'Body' && !br ? { html: esc(b.text).replace('sold out by 14:00.', '<span style="white-space:nowrap">sold out by 14:00.</span>') } : { h: b.text }) });
+    s += t(P, { f: b.f, x: tx, y: b.ty, w: tw, size: b.size, line: b.line, wt: b.wt, c: C.rye, ...(b.role === 'Body' && !br ? { html: esc(b.text).replace('open from 09:00.', '<span style="white-space:nowrap">sold out by 14:00.</span>') } : { h: b.text }) });
     const spec = `${esc(b.face)} ${num(P, b.wtx)}, ${num(P, b.set)}`;
     if (a4) {
       s += t(P, { x: tx, y: b.y + padV, size: 16, line: 24, wt: 600, c: C.rye, h: b.role });
@@ -76,7 +75,7 @@ export const typeRoles = page((P, g, ctx, th) => {
 export const space = page((P0, g, ctx, th) => {
   const P = onGround(P0, C.rye), ink = inkOn(C.rye);   // an ink page; the foot is the flour strip
   const a4 = g.a4, br = !!th.source, m = g.margin, p = br ? pal(th) : null;
-  const gN = br ? p.ground.name : 'Fridge', lN = br ? 'light' : 'Flour';
+  const gN = br ? p.ground.name : 'Fog', lN = br ? 'light' : 'Chalk';
   const mu = br ? 4 : 12, X = a4 ? 40 : 36, zw = (mu + 4) * X, zh = 8 * X, mw = mu * X, mh = 4 * X;
   const hw = a4 ? g.inner : 1184, hy = 56 + est(title(th, 'space'), hw) * 52;
   let s = head(P, th, 'space', hw);
@@ -89,7 +88,7 @@ export const space = page((P0, g, ctx, th) => {
   s += rect(P, { x: zx, y: oy - 8, w: W + 8, h: H + 16, bg: C.flour });   // a flour plate, so the dimensions read as they did on the pale ground
   s += svgBox(P, zx, oy, W, H, grid);
   s += rect(P, { x: zx + 2 * X, y: zy + 2 * X, w: mw, h: mh, html: drawMark(th, mh, C.rye, 'sp1', true) });
-  // construction over the mark (Flour lines), then the dimension lines
+  // construction over the mark (Chalk lines), then the dimension lines
   const mx0 = 2 * X, mx1 = 2 * X + mw, my0 = L + 2 * X, my1 = L + 6 * X;
   let over = '';
   for (let i = 1; i < mu; i++) over += `<path d="M${mx0 + i * X} ${my0}V${my1}" stroke="${C.flour}" stroke-width="1" fill="none"/>`;
@@ -122,23 +121,23 @@ export const space = page((P0, g, ctx, th) => {
   s += a4 ? t(P, { x: rx + 360, y: my, w: rw - 360, size: 16, line: 24, c: ink, html: minTxt }) : t(P, { x: rx, y: my + bigH + 36, w: rw, size: 16, line: 24, c: ink, html: minTxt });
   const r2 = a4 ? r1 + 188 : my + bigH + 36 + 24 + 28;
   s += rect(P, { x: rx, y: r2, w: rw, h: 1, bg: ink, cls: 'hl' });
-  s += t(P, { x: rx, y: r2 + 12, size: 16, line: 24, wt: 600, c: ink, h: 'The tag has its own space' });
+  s += t(P, { x: rx, y: r2 + 12, size: 16, line: 24, wt: 600, c: ink, h: 'The stamp has its own space' });
   const ty = r2 + 52;
   s += rect(P, { x: rx, y: ty, w: TAG_W + 48, h: 96, html: dashed(TAG_W + 48, 96, k) });
   s += rect(P, { x: rx + 24, y: ty + 24, w: TAG_W, h: 48, html: `<svg width="${TAG_W}" height="48" viewBox="0 0 ${TAG_W} 48" style="display:block"><rect x=".5" y=".5" width="${TAG_W - 1}" height="47" fill="none" stroke="${ink}"/><rect x="10.5" y="16.5" width="7" height="15" fill="none" stroke="${ink}"/></svg>` });
   s += svgBox(P, rx + 104, ty, 12, 24, `<path d="M6 0V24M1 .5H11M1 23.5H11" stroke="${ink}" fill="none"/>`);
   s += lab(P, { x: rx + 120, y: ty + 3.5, c: ink, html: num(P, '24 px') });
-  s += t(P, { x: rx + TAG_W + 72, y: ty - 4, w: rw - TAG_W - 72, size: 16, line: 24, c: ink, html: `The folio tag ${num(P, `${TAG_W} x 48`)} keeps ${num(P, '24 px')} of ${gN} or ${lN} on every side.` });
+  s += t(P, { x: rx + TAG_W + 72, y: ty - 4, w: rw - TAG_W - 72, size: 16, line: 24, c: ink, html: `The stamp ${num(P, `${TAG_W} x 48`)} keeps ${num(P, '24 px')} of ${gN} or ${lN} on every side.` });
   return frame(P, s, { ink, strip: true });
 });
 
 // ================================================================== misuse
 // Six drawn specimens. Each wrong one is drawn (all inside data-rule-demo="dont") with a dashed ghost of the right shape where the fault is one of shape;
-// under it the fix, as a sentence. Cold Prove's six are the tag's; a customer's are the mark's.
+// under it the fix, as a sentence. Marlow Studio's six are the tag's; a customer's are the mark's.
 export const misuse = page((P, g, ctx, th) => {
   const a4 = g.a4, br = !!th.source, m = g.margin, p = br ? pal(th) : null, say = th.rules?.say || {};
-  // FX1a: Cold Prove's six are two groups (the mark's four, then the tag's two), each under its own label, and every piece of art sits in a fixed 100 px box so a row's art shares one centre line
-  const cols = a4 ? 2 : 3, gap = a4 ? 18 : 28, cw0 = Math.floor((g.inner - (cols - 1) * gap) / cols), stH = br ? (a4 ? 128 : 112) : (a4 ? 128 : 76), mh = br ? 48 : (a4 ? 64 : 56), stT = 168;   // FX2b: Cold Prove's marks are 56 (A4 64) high, the tag row's art box is 168
+  // FX1a: Marlow Studio's six are two groups (the mark's four, then the tag's two), each under its own label, and every piece of art sits in a fixed 100 px box so a row's art shares one centre line
+  const cols = a4 ? 2 : 3, gap = a4 ? 18 : 28, cw0 = Math.floor((g.inner - (cols - 1) * gap) / cols), stH = br ? (a4 ? 128 : 112) : (a4 ? 128 : 76), mh = br ? 48 : (a4 ? 64 : 56), stT = 168;   // FX2b: Marlow Studio's marks are 56 (A4 64) high, the tag row's art box is 168
   let cw = cw0;
   const hw = a4 ? g.inner : 1184, hy = 56 + est(title(th, 'misuse'), hw) * 52;
   const y0 = hy + (a4 ? 40 : 28), pitch = (a4 ? 36 + stH + 12 + 48 + 28 : 232);
@@ -146,15 +145,15 @@ export const misuse = page((P, g, ctx, th) => {
   const shape = (w, h, fill) => `<svg width="${w}" height="${h}" viewBox="0 0 160 48" preserveAspectRatio="none" style="display:block"><path fill-rule="evenodd" fill="${fill}" d="M0 0H160V48H0Z M10 16H18V32H10Z"/></svg>`;
   const mw = markW(th, mh), cyy = (stH - mh) / 2;
   let cx = (cw - mw) / 2;
-  const hlName = br ? (p.highlight || p.accent || p.ink).name : 'Jam';
-  // FX2b: Cold Prove's "Two tags" page thumbnail is 240 x 168 with two 108 x 32 tags; a customer's keeps 132 x 92
+  const hlName = br ? (p.highlight || p.accent || p.ink).name : 'Flare';
+  // FX2b: Marlow Studio's "Two tags" page thumbnail is 240 x 168 with two 108 x 32 tags; a customer's keeps 132 x 92
   const faint = mix(C.rye, P.ground, 0.72), thumb = () => {
     const w = br ? 132 : 240, h = br ? 92 : 168, bh = br ? stH : stT, e = br ? 12 : 16, tw = br ? markW(th, 20) : 108, thh = br ? 20 : 32;
     const one = (x, y) => abs(x, y, tw, thh, br ? drawMark(th, 20, C.rye, 'mm' + x + y, false) : shape(tw, thh, C.jam));
     return abs((cw - w) / 2, (bh - h) / 2, w, h, `<div class="a" style="left:0;top:0;width:${w}px;height:${h}px;background:${C.flour};border:1px solid ${C.rye}"></div>${one(e, e)}${one(w - e - tw, h - e - thh)}`);
   };
   const cell = {
-    // Cold Prove: the tag's six
+    // Marlow Studio: the tag's six
     r1: () => abs(cx, cyy, mw, mh, `<svg width="${mw}" height="${mh}" viewBox="0 0 30 10" style="display:block"><defs><clipPath id="rc1"><rect width="30" height="10" rx="2.6"/></clipPath></defs><path clip-path="url(#rc1)" fill-rule="evenodd" fill="${C.rye}" d="${MARK_D}"/></svg>`),
     r2: () => abs(cx, cyy, mw, mh, cpMark(mh, C.jam, false)),
     r3: () => abs(cx - mw * 0.25, cyy, mw * 1.5, mh, `<div style="width:${mw * 1.5}px;height:${mh}px">${cpMark(mh, C.rye, false).replace(/width="\d+"/, `width="${mw * 1.5}"`).replace('<svg ', '<svg preserveAspectRatio="none" ')}</div>`),
@@ -176,19 +175,19 @@ export const misuse = page((P, g, ctx, th) => {
     ['Wrong colour', 'b3', `The mark is ${p.ink.name} or light. Never ${hlName}.`],
     ['Low contrast', 'b4', `Keep the mark at ${num(P, '3:1')} or more against its ground.`],
     ['Crowded', 'b5', 'Leave the clear space. Nothing touches the mark.'],
-    ['Two marks', 'b6', 'Show the mark once a page. The folio tag is the only repeat.'],
+    ['Two marks', 'b6', 'Show the mark once a page. The stamp is the only repeat.'],
   ] : [
-    ['Rounded corners', 'r1', 'Keep the corners square. The tag is cut, never moulded.'],
-    ['Jam mark', 'r2', 'A red mark reads as a second tag.'],
+    ['Rounded corners', 'r1', 'Keep the corners square. The stamp is cut, never moulded.'],
+    ['Flare mark', 'r2', 'A red mark reads as a second stamp.'],
     ['Stretched', 'r3', `Scale from a corner and keep ${num(P, '3:1')}. Never pull it wider.`],
-    ['Slot removed', 'r4', 'Keep the slot. It is what makes the mark a tag.'],
-    ['Two tags', 'r5', say.highlight],
-    ['Tag on Rye', 'r6', 'On Rye the tag sinks and its time goes unread.'],
+    ['Slot removed', 'r4', 'Keep the slot. It is what makes the mark a stamp.'],
+    ['Two stamps', 'r5', say.highlight],
+    ['Stamp on Iron', 'r6', 'On Iron the stamp sinks and its hours go unread.'],
   ];
   let s = head(P, th, 'misuse', hw);
-  // Cold Prove: 16:9 is four mark cells in one row, then two tag cells half a page each; A4 is two columns, the mark's two rows, then the tag's row
+  // Marlow Studio: 16:9 is four mark cells in one row, then two tag cells half a page each; A4 is two columns, the mark's two rows, then the tag's row
   const G = { hd: 44 + stH + 12 + 48 + 28 }, gm = hy + (a4 ? 24 : 28), g1 = gm + 24, g2 = a4 ? g1 + 2 * G.hd + 16 + 24 : g1 + 204 + 20 + 24;
-  if (!br) { s += lab(P, { x: m, y: gm, c: C.rye6, h: 'Mark' }) + lab(P, { x: m, y: g2 - 24, c: C.rye6, h: 'Tag' }); }
+  if (!br) { s += lab(P, { x: m, y: gm, c: C.rye6, h: 'Mark' }) + lab(P, { x: m, y: g2 - 24, c: C.rye6, h: 'Stamp' }); }
   items.forEach(([name, key, fix], i) => {
     let x = m + (i % cols) * (cw0 + gap), y = y0 + Math.floor(i / cols) * pitch;
     cw = cw0;
@@ -200,63 +199,9 @@ export const misuse = page((P, g, ctx, th) => {
     s += t(P, { x: x + 34, y: y + 10, size: 16, line: 24, wt: 600, c: C.rye, h: name });
     const bh = !br && (key === 'r5' || key === 'r6') ? stT : stH;   // the tag row's art box is taller
     s += demo('dont', rect(P, { x, y: y + 44, w: cw, h: bh, html: cell[key]() }));
-    if (key === 'r6') s += lab(P, { x: x + (cw - 280) / 2, y: y + 44 + (bh - 100) / 2 + 78, w: 280, ta: 'center', c: C.flour, wt: 600, html: `Jam on Rye ${num(P, tgRatio)}` });
+    if (key === 'r6') s += lab(P, { x: x + (cw - 280) / 2, y: y + 44 + (bh - 100) / 2 + 78, w: 280, ta: 'center', c: C.flour, wt: 600, html: `Flare on Iron ${num(P, tgRatio)}` });
     const fixAttr = typeof fix === 'string' && !fix.includes('<') ? { h: fix } : { html: fix };
-    s += t(P, { x, y: y + 44 + bh + 12, w: !br && !a4 && key === 'r6' ? 380 : cw, size: 16, line: 24, c: C.rye, ...fixAttr });   // 16:9: the tag-on-Rye line stops short of the folio tag
+    s += t(P, { x, y: y + 44 + bh + 12, w: !br && !a4 && key === 'r6' ? 380 : cw, size: 16, line: 24, c: C.rye, ...fixAttr });   // 16:9: the tag-on-Iron line stops short of the stamp
   });
-  return frame(P, s);
-});
-
-// ================================================================== allergens
-// A ledger: loaves down the side, the eight allergens across as icons. A filled square is contains, an open ring is may contain, blank is none.
-// A customer's book gets the same ledger with empty slots for its own items (no invented rows).
-const LOAVES = [
-  ['Country sourdough', ['gluten', 'sesame'], ['nuts']],
-  ['Rye and caraway', ['gluten', 'sesame'], ['nuts']],
-  ['Olive and rosemary', ['gluten'], ['sesame', 'nuts']],
-  ['Cardamom bun', ['gluten', 'egg', 'milk'], ['nuts']],
-  ['Cheese and chive scroll', ['gluten', 'egg', 'milk'], ['sesame', 'nuts']],
-  ['Salmon pie', ['gluten', 'egg', 'milk', 'fish'], []],
-];
-export const allergens = page((P, g, ctx, th) => {
-  const a4 = g.a4, br = !!th.source, m = g.margin;
-  const nameW = a4 ? 200 : 248, colW = a4 ? 64 : 72, tableW = nameW + 8 * colW, rh = a4 ? 84 : 60, hdrH = 72;
-  const hw = a4 ? g.inner : 1184, hy = 56 + est(title(th, 'allergens'), hw) * 52, ty = a4 ? hy + 40 : 136;
-  let s = head(P, th, 'allergens', hw);
-  // column strips, then the header icons
-  ALLERGENS.forEach(([, ], j) => { if (j % 2 === 0) s += rect(P, { x: m + nameW + j * colW, y: ty, w: colW, h: hdrH + 6 * rh, bg: C.flour }); });
-  s += rect(P, { x: m, y: ty, w: tableW, h: 2, bg: C.rye, cls: 'hl' });
-  ALLERGENS.forEach(([k, nm], j) => {
-    const x = m + nameW + j * colW;
-    s += rect(P, { x: x + (colW - 24) / 2, y: ty + 12, w: 24, h: 24, html: ico(k, 24, C.rye) });
-    s += lab(P, { x, y: ty + 42, w: colW, ta: 'center', c: C.rye, h: nm });
-  });
-  const mark = (kind, x, y) => (kind === 'has'
-    ? rect(P, { x: x + (colW - 20) / 2, y: y + (rh - 20) / 2, w: 20, h: 20, html: `<svg width="20" height="20" viewBox="0 0 20 20" style="display:block"><rect width="20" height="20" fill="${C.rye}"/><path d="M5 10.5l3.2 3.2L15 6.5" stroke="${C.flour}" stroke-width="2" fill="none"/></svg>` })
-    : rect(P, { x: x + (colW - 20) / 2, y: y + (rh - 20) / 2, w: 20, h: 20, html: `<svg width="20" height="20" viewBox="0 0 20 20" style="display:block"><circle cx="10" cy="10" r="8" fill="none" stroke="${C.rye}" stroke-width="2"/></svg>` }));
-  for (let i = 0; i < 6; i++) {
-    const y = ty + hdrH + i * rh;
-    s += rect(P, { x: m, y, w: tableW, h: 1, bg: i ? C.fridge4 : C.rye, cls: 'hl' });
-    if (br) { s += rect(P, { x: m, y: y + rh / 2 - 12, w: nameW - 24, h: 24, html: dashed(nameW - 24, 24, C.rye6) }); continue; }
-    const [name, has, may] = LOAVES[i];
-    s += t(P, { x: m, y: y + (rh - 24) / 2, w: nameW - 12, size: 16, line: 24, wt: 600, c: C.rye, h: name });
-    ALLERGENS.forEach(([k], j) => { const x = m + nameW + j * colW; if (has.includes(k)) s += mark('has', x, y); else if (may.includes(k)) s += mark('may', x, y); });
-  }
-  s += rect(P, { x: m, y: ty + hdrH + 6 * rh, w: tableW, h: 2, bg: C.rye, cls: 'hl' });
-  // the key and the cross-contact sentence
-  const kx = a4 ? m : m + tableW + 48, kw = a4 ? 340 : g.right - (m + tableW + 48), ky = a4 ? ty + hdrH + 6 * rh + 40 : ty;
-  s += rect(P, { x: kx, y: ky, w: kw, h: 1, bg: C.rye, cls: 'hl' });
-  s += t(P, { x: kx, y: ky + 12, size: 16, line: 24, wt: 600, c: C.rye, h: 'How to read it' });
-  const keyRows = [['has', 'Contains.', 'It is in the recipe.'], ['may', 'May contain.', 'Shared kitchen.'], ['none', 'Blank.', 'None in the recipe.']];
-  keyRows.forEach(([kind, a, b], i) => {
-    const y = ky + 52 + i * 36;
-    if (kind === 'none') s += rect(P, { x: kx, y: y + 2, w: 20, h: 20, html: dashed(20, 20, C.rye6) });
-    else s += mark(kind, kx - (colW - 20) / 2, y + 2 - (rh - 20) / 2);
-    s += t(P, { x: kx + 32, y, w: kw - 32, size: 16, line: 24, c: C.rye, html: `<span style="font-weight:600">${esc(a)}</span> ${esc(b)}` });
-  });
-  const nx = a4 ? m + 380 : kx, nyy = a4 ? ky : ky + 52 + 3 * 36 + 28, nw = a4 ? g.inner - 380 : kw;
-  s += rect(P, { x: nx, y: nyy, w: nw, h: 1, bg: C.rye, cls: 'hl' });
-  s += t(P, { x: nx, y: nyy + 12, size: 16, line: 24, wt: 600, c: C.rye, h: 'Cross-contact' });
-  s += t(P, { x: nx, y: nyy + 40, w: nw, size: 16, line: 24, c: C.rye, h: br ? 'No allergen data supplied. Add each item and tick what it contains. Add your kitchen’s own cross-contact line here.' : 'Made in a shared kitchen. Traces of any allergen are possible. If a loaf is not on this page, say so. Do not guess.' });
   return frame(P, s);
 });

@@ -1,9 +1,9 @@
-// Daybook tokens: the palette (Cold Prove's six, or a customer's derived set), the rules-aware text block, the bread tag, the frame.
+// Daybook tokens: the palette (Marlow Studio's six, or a customer's derived set), the rules-aware text block, the stamp, the frame.
 import { t as blockT, rect, esc, kit } from '../../08_v2_book/lib/blocks.js';
 import { mix, contrast, textOn as textOnBase, oklch, tones } from '../../08_v2_book/lib/tones.js';
 import { normalise, ensureContrast } from '../../08_v2_book/lib/brand/palette.js';
 
-// Cold Prove's six colours and their steps. Every page reads colour through C, so a customer brand can refill it.
+// Marlow Studio's six colours and their steps. Every page reads colour through C, so a customer brand can refill it.
 const BASE = { rye: '#2A2019', flour: '#F6F4EE', fridge: '#DDE3DA', crumb: '#CBB28A', crust: '#7A4A2B', jam: '#BE2F4A', crumb100: '#E5DAC6', crumb200: '#D8C6A8', crust400: '#AB8864', rye6: '#5A4F46', fridge4: '#B0B2AA', fresh: '#3C6E3B', low: '#8A5A00', sold: '#6B625A' };
 export const C = { ...BASE };
 export const usePalette = (theme) => {
@@ -27,11 +27,11 @@ function phrasesOf(rules) {
 }
 // ---- KF1: wrapping and the A4 scale (the one place both live).
 // A4 scale. The type roles keep their sheet sizes (48 / 24 / 16 / 13 are 36 / 18 / 12 / 9.75 pt on A4: true print sizes, and the type-roles page prints them), so A4 changes
-// space, not type: (1) a headline takes the full measure (A4 stacks, nothing sits beside it) and balances, so it never runs to three lines; (2) the folio tag leaves the live area.
+// space, not type: (1) a headline takes the full measure (A4 stacks, nothing sits beside it) and balances, so it never runs to three lines; (2) the stamp leaves the live area.
 // The shared A4 grid ends the live area at 1048 but sets the tag at 1024 to 1072, so the last block of every page ran into it. A4 has 75 px under the live area (16:9 has 24), so the tag
 // sits in the foot band instead, its bottom on the foot baseline (y 1100, tag 1052 to 1100), and the folio number moves left of it with a 24 px gap, all on one baseline.
 export const A4S = { headY: 56, headSize: 48, tagGap: 24 };
-// FX1a2: the folio tag is TAG_W x 48. "BEST BEFORE" and its time at a true 13 px need 176 with a 12 px right pad; every page reads the width from here.
+// FX1a2: the stamp is TAG_W x 48. "BEST BEFORE" and its time at a true 13 px need 176 with a 12 px right pad; every page reads the width from here.
 export const TAG_W = 176;
 // DU3: 16:9 too. The folio sits left of the tag on the foot baseline, 24 px clear of it (the tag's clear space on page 28), not under it.
 export const tagPos = (g) => ({ x: g.right - TAG_W, y: (g.a4 ? g.footBase : g.footY) - 48, folioRight: g.right - TAG_W - A4S.tagGap });
@@ -56,24 +56,24 @@ export function t(P, o) {
   return blockT(P, wrapped(P, { ...o, html: html + esc(o.h.slice(at)) }));
 }
 
-// Sample or neutral: a branded book (theme.source) never prints Cold Prove's sample.
+// Sample or neutral: a branded book (theme.source) never prints Marlow Studio's sample.
 export const sv = (theme, sample, neutral) => (theme.source ? neutral : sample);
 export const verdictWord = (r) => (r >= 7 ? 'AAA' : r >= 4.5 ? 'AA' : r >= 3 ? 'Large' : 'No');
 export const ratio = (a, b) => contrast(a, b).toFixed(2);
 export const demo = (kind, html) => `<div data-rule-demo="${kind}" style="position:absolute;left:0;top:0;width:0;height:0">${html}</div>`;
 export const hair = (P, x, y, w) => rect(P, { x, y, w, h: 1, bg: C.fridge4, cls: 'hl' });
 
-// The parts of the day (the book's clock), and the tag's stamp. The stamp is one true loaf on every page: baked 05:40 (inside the Bake stage), best before 14:00 (sold out by then).
-export const TAG_BAKED = '05:40', TAG_BEST_BEFORE = '14:00';
-export const PARTS = [['Mix', '22:00', '02:00'], ['Prove', '02:00', '05:00'], ['Bake', '05:00', '07:00'], ['Open', '07:00', '14:00'], ['Sell out', '14:00', '15:00'], ['Close', '15:00', '22:00']];
+// The parts of the working day (the book's clock), and the stamp. The stamp is the shop's hours on every page: open 09:00, close 17:00.
+export const TAG_OPEN = '09:00', TAG_CLOSE = '17:00';
+export const PARTS = [['Open', '09:00', '10:00'], ['Set up', '10:00', '11:00'], ['Make', '11:00', '14:00'], ['Hand over', '14:00', '16:00'], ['Tell', '16:00', '17:00'], ['Close', '17:00', '18:00']];
 const MON = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
 export const stampOf = (theme, secN) => {
-  if (theme.source) { const d = new Date(); return [`ISSUED ${MON[d.getMonth()]} ${d.getFullYear()}`, `PART ${secN || 1} OF 6`]; }
-  return [`BAKED ${TAG_BAKED}`, `BEST BEFORE ${TAG_BEST_BEFORE}`];
+  if (theme.source) { const d = new Date(); return [`ISSUED ${MON[d.getMonth()]} ${d.getFullYear()}`, 'VALID TO']; }   // a project holds no valid-to date, so that line stays a blank to fill in
+  return [`OPEN ${TAG_OPEN}`, `CLOSE ${TAG_CLOSE}`];
 };
 
-// The bread tag: a square-cornered rectangle 10:3 with a slot near the left end and a two-line mono stamp. s scales it (1 = TAG_W x 48).
-// Fill is Jam; if that falls under 3:1 on the ground, the tag takes the ink colour with ground-coloured text.
+// The stamp: a square-cornered rectangle 10:3 with a slot near the left end and a two-line mono stamp. s scales it (1 = TAG_W x 48).
+// Fill is Flare; if that falls under 3:1 on the ground, the tag takes the ink colour with ground-coloured text.
 export function tag(P, { x, y, s = 1, lines, role = true, cls = '' }) {
   const [l1, l2] = lines || stampOf(P.theme, P.ctx.secN), w = TAG_W * s, h = 48 * s;
   const on = contrast(C.jam, P.ground) >= 3, fill = on ? C.jam : C.rye; let ink = on ? C.flour : P.ground; if (contrast(ink, fill) < 4.5) ink = contrast(C.flour, fill) >= contrast(C.rye, fill) ? C.flour : C.rye;   // the stamp always reads (4.5:1) on its fill
@@ -89,7 +89,7 @@ export function tag(P, { x, y, s = 1, lines, role = true, cls = '' }) {
   return `<div class="a${cls ? ' ' + cls : ''}"${role ? ' data-role="highlight"' : ''} style="left:${x}px;top:${y}px;width:${w}px;height:${h}px">${body}</div>`;
 }
 
-// The page: ground, head, body, foot and the folio tag (bottom right, TAG_W x 48 on the foot line).
+// The page: ground, head, body, foot and the stamp (bottom right, TAG_W x 48 on the foot line).
 // o.ink sets the colour of the head, foot and folio (default rye6) for a coloured ground; o.strip (an ink page) gives the foot a full-width flour strip, 88 high, that holds the tag, the foot line and the folio.
 export function frame(P, body, o = {}) {
   const { g, ctx, theme } = P, m = g.margin, ink = o.ink || C.rye6;

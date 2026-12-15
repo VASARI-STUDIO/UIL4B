@@ -1,7 +1,7 @@
 // Daybook, batch P6 (the last Pro pages): rules, files, contact. The appendix and the back cover.
 // rules prints the sheet itself (RULES: colours with their jobs, steps, status tokens, type roles, the say sentences, the facts), nothing retyped.
-// files is a tree of the delivered folder and the three faces with licence and link, read from faceInfo. contact is the back cover on Fridge.
-// Each page branches on theme.source: a customer's book prints its own colours, faces and contact, with neutral slots in place of Cold Prove's sample.
+// files is a tree of the delivered folder and the three faces with licence and link, read from faceInfo. contact is the back cover on Fog.
+// Each page branches on theme.source: a customer's book prints its own colours, faces and contact, with neutral slots in place of Marlow Studio's sample.
 // Four type sizes a page at most (48, 24, 16, 13). Mono only on a literal value (hex, a size, a time, a file name); every word beside it is Instrument Sans.
 import { t, frame, page, C, rect, esc, num, lab, demo, hair, onGround, inkOn } from './tokens.js';
 import { rule as ruleSpan } from '../../08_v2_book/lib/rules.js';
@@ -63,13 +63,13 @@ const chip = (P, x, y, s, hex, hlc) => { const b = rect(P, { x, y, w: s, h: s, b
 const plain = (h) => String(h).replace(/<[^>]+>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#0?39;|&#x27;/g, "'").replace(/&amp;/g, '&');
 
 export const rules = page((P0, g, ctx, th) => {
-  // a customer's book prints this sheet on its ink ground (flour strip at the foot); the sample keeps Fridge
+  // a customer's book prints this sheet on its ink ground (flour strip at the foot); the sample keeps Fog
   const br0 = !!th.source, INK = br0 ? inkOn(C.rye) : C.rye, P = br0 ? { ...onGround(P0, C.rye), inkC: INK } : P0, QT = br0 ? P.T.quiet : C.rye6;
   const a4 = g.a4, m = g.margin, M = sheetModel(P, th), fam = P.theme.fonts.mono;
   const monoSpan = (v) => `<span style="font-family:${fam};font-weight:400">${esc(v)}</span>`;
   const PT = 16;   // row pitch of the 13 px reference rows
   let s = head(P, th, 'rules', a4 ? g.inner : 700);
-  // A block head: 16 px, a Rye hairline under it; content starts 34 px below. A sub head is the 13 px label with its hairline; content 28 px below.
+  // A block head: 16 px, a Iron hairline under it; content starts 34 px below. A sub head is the 13 px label with its hairline; content 28 px below.
   const topHead = (x, y, w, text) => t(P, { x, y, w, size: 16, line: 24, wt: 600, c: INK, h: text }) + hl1(P, x, y + 27, w);
   const sub = (x, y, w, text) => lab(P, { x, y, w, c: QT, h: text }) + hl1(P, x, y + 20, w);
   // colours, one job each (a row: chip, name, hex, job), one line a row
@@ -180,8 +180,8 @@ export const rules = page((P0, g, ctx, th) => {
 
 // ================================================================== files
 // An appendix page, laid out on its own. Wide: the delivered folder as five branches hung from one root line (one column a folder), the three faces in a row under it.
-// A4: the same tree as one column of rows, the three faces stacked under it. The folder and file names are neutral (no Cold Prove word); the font leaves are the book's own files.
-// Sizes print for Cold Prove's sample book only, and they are constants (no disk read at render time, so the app's API bundle prints the same page): the four font files were
+// A4: the same tree as one column of rows, the three faces stacked under it. The folder and file names are neutral (no Marlow Studio word); the font leaves are the book's own files.
+// Sizes print for Marlow Studio's sample book only, and they are constants (no disk read at render time, so the app's API bundle prints the same page): the four font files were
 // measured, the rest are the typical export size of each file. A customer's book prints no size at all (they would be wrong for it): format and use only.
 // A customer's book has no link slot, so it prints source and licence; the sample prints the link.
 const KB = (n) => `${Math.max(1, Math.round(n))} KB`;
@@ -275,10 +275,10 @@ export const files = page((P, g, ctx, th) => {
   return frame(P, s);
 });
 // ================================================================== contact
-// The back cover, on Fridge. The lockup (mark and name) at top left, the headline broken in two, one lead line, then the details as hairline cells.
+// The back cover, on Fog. The lockup (mark and name) at top left, the headline broken in two, one lead line, then the details as hairline cells.
 // Wide: the headline on the left, the lead on the right, the cells in a grid under them (three across; two across when there are four).
 // A4: one column, the cells as ruled rows (label left, value right), spaced to end clear of the tag.
-// The slots come from theme.brand (contactName, contactRole, email, phone, site). Place and hours are Cold Prove's own, so a customer's book shows its four slots and nothing else.
+// The slots come from theme.brand (contactName, contactRole, email, phone, site). Place and hours are Marlow Studio's own, so a customer's book shows its four slots and nothing else.
 // No street address, ever. Three type sizes (48, 24, 13): the headline, the name, lead and values, the labels. Mono only on the two times.
 export const contact = page((P, g, ctx, th) => {
   const a4 = g.a4, br = !!th.source, m = g.margin, b = th.brand, fam = P.theme.fonts.mono;

@@ -1,12 +1,12 @@
 // Daybook, batch 2 (CP3 fix round): type, menu-board, socials (the last three Free pages). Same conventions as pages1.js: every page branches on theme.source,
-// so a customer's book prints its own faces and neutral slots in place of Cold Prove's bakery sample. Four type sizes a page at most (48, 24, 16, 13).
+// so a customer's book prints its own faces and neutral slots in place of Marlow Studio's sample. Four type sizes a page at most (48, 24, 16, 13).
 // Mono only on a literal value (a size, a file name, a figure); every word beside it is Instrument Sans.
 import { t, frame, page, C, hair, rect, esc, num, lab, tagPos, onGround, inkOn, contrast, firstColour, secondColour } from './tokens.js';
 import { faceFor, measure } from '../../08_v2_book/lib/brand/fit.js';
 import { MENU_FILES } from './menufiles.js';
 
-const TITLES = { type: 'Anybody leads, sans reads', 'menu-board': 'Today’s board', socials: 'Sold out is a post' };
-const NEUTRAL_TITLES = { type: 'The typefaces', 'menu-board': 'The menu board', socials: 'Posts' };
+const TITLES = { type: 'Anybody leads, sans reads', 'menu-board': 'Today’s prices', socials: 'Back soon is a post' };
+const NEUTRAL_TITLES = { type: 'The typefaces', 'menu-board': 'Prices and services', socials: 'Posts' };
 const head = (P, th, id) => t(P, { f: 'd', x: P.g.margin, y: 56, w: P.g.inner, size: 48, line: 52, c: C.rye, h: th.source ? NEUTRAL_TITLES[id] : TITLES[id] });
 const money = (P, o, price) => t(P, { ...o, size: 24, line: 32, wt: 600, st: 'font-variant-numeric:tabular-nums;', html: `<span data-role="money" style="font-variant-numeric:tabular-nums">${esc(price)}</span>` });
 
@@ -34,14 +34,14 @@ export const type = page((P0, g, ctx, th) => {
 
 // ================================================================== menu-board
 const BOARD = {
-  labels: ['Bakery', 'Coffee'],
-  rows: [[['Country sourdough', '$9.40'], ['Rye and caraway', '$12'], ['Baguette', '$5.20'], ['Cardamom bun', '$5.80'], ['Salmon pie', '$9.80']], [['Flat white', '$4.80'], ['Long black', '$4.40'], ['Cortado', '$4.60'], ['Hot chocolate', '$5.20'], ['Filter', '$4.20']]],
-  line: 'Open from 07:00, sold out by 14:00.', head: 'Open', note: 'Sample prices',
+  labels: ['Print', 'Design'],
+  rows: [[['Business cards, 100', '$48'], ['Letterhead, 100', '$120'], ['Swing tags, 50', '$36'], ['Poster, A2', '$22'], ['Tote bag', '$14']], [['Logo refresh', '$1200'], ['Label design', '$260'], ['Brand sheet', '$480'], ['Studio hour', '$85'], ['Extra proof', '$30']]],
+  line: 'Open from 09:00, shut at 17:00.', head: 'Open', note: 'Sample prices',
 };
 const BOARD_NEUTRAL = {
-  labels: ['Food', 'Drinks'],
+  labels: ['Products', 'Services'],
   rows: [['Item one', 'Item two', 'Item three', 'Item four', 'Item five'].map((x) => [x, 'Price']), ['Item six', 'Item seven', 'Item eight', 'Item nine', 'Item ten'].map((x) => [x, 'Price'])],
-  line: 'Opening hours go here.', head: 'Menu', note: 'Sample prices',
+  line: 'Opening hours go here.', head: 'Prices', note: 'Sample prices',
 };
 
 // The board is the page. The type scale is its key: a tick at the board's edge beside each thing it sizes.
@@ -50,7 +50,7 @@ export const menuBoard = page((P, g, ctx, th) => {
   const y0 = a4 ? 140 : 144, bw = a4 ? g.inner : 840, pitch = a4 ? 88 : 40, pad = 24;   // DU1: the A4 board takes the full measure
   const colW = Math.floor((bw - 2 * pad - 32) / 2), ly = y0 + (a4 ? 108 : 76), r0 = ly + 28, bh = r0 - y0 + 5 * pitch + pad;
   let s = head(P, th, 'menu-board');
-  // the Rye board: two columns of ruled rows, Flour type, one line of hours
+  // the Iron board: two columns of ruled rows, Chalk type, one line of hours
   s += rect(P, { x: m, y: y0, w: bw, h: bh, bg: C.rye });
   s += t(P, { f: 'd', x: m + pad, y: y0 + 16, size: 48, line: 52, c: C.flour, h: B.head });
   const hx = m + pad + (a4 ? 0 : colW + 32), hy = a4 ? y0 + 16 + 52 : y0 + 36;
@@ -70,7 +70,7 @@ export const menuBoard = page((P, g, ctx, th) => {
   const kx = m + bw + 24, kw = g.right - kx - 0;
   const key = [['Headline', '48 / 52', y0 + 16 + 26], ['Label', '13 / 17', ly + 8], ['Name', '16 / 24, 600', r0 + pitch * 1 + pitch / 2], ['Price', '24 / 32, 600', r0 + pitch * 3 + pitch / 2]];
   if (a4) {
-    // DU1: A4 sets the four sizes in a row under the board, each under a Rye tick, in the order they sit on the board
+    // DU1: A4 sets the four sizes in a row under the board, each under a Iron tick, in the order they sit on the board
     const cw = Math.floor(g.inner / 4), ky = y0 + bh + 24;
     key.forEach(([role, val], i) => {
       const x = m + i * cw;
@@ -95,10 +95,10 @@ export const menuBoard = page((P, g, ctx, th) => {
 // ================================================================== socials
 const EMOJI_FONT = "font-family:'Segoe UI Emoji','Apple Color Emoji','Noto Color Emoji',sans-serif;";
 const POSTS = {
-  type: { text: 'Sold out at 14:00', alt: 'Cream type on dark brown: “Sold out at 14:00”.' },
-  photo: { brief: 'Photo brief: tray of rye loaves, side light, 06:00.', alt: 'A tray of rye loaves cooling beside a window.' },
-  story: { text: 'Open 07:00', alt: 'A tall card with “Open 07:00” in large type.' },   // two words: in the 192 px tile it sets Open / 07:00, never a bare time
-  emoji: [['\u{1F956}', 'Baguette', 'Opens the loaves-out post.'], ['\u{1F35E}', 'Bread', 'Opens the bake list post.'], ['\u{1F950}', 'Pastry', 'Opens the pastry case post.']],
+  type: { text: 'Back at 09:00', alt: 'Cream type on dark brown: “Back at 09:00”.' },
+  photo: { brief: 'Photo brief: a finished print run on the bench, side light, 15:00.', alt: 'A stack of printed cards on a bench beside a window.' },
+  story: { text: 'Open 09:00', alt: 'A tall card with “Open 09:00” in large type.' },   // two words: in the 192 px tile it sets Open / 07:00, never a bare time
+  emoji: [['\u{1F4E6}', 'Parcel', 'Opens the posted-today post.'], ['\u{1F4CC}', 'Pin', 'Opens the new-stock post.'], ['\u{1F4EC}', 'Mailbox', 'Opens the proof-sent post.']],
 };
 const POSTS_NEUTRAL = {
   type: { text: 'News in one line', alt: 'Light type on a dark ground reads “News in one line”.' },
@@ -119,7 +119,7 @@ export const socials = page((P, g, ctx, th) => {
     s += lab(P, { f: 'm', x, y: y - 24, c: C.rye6, wt: 400, h: `${ratio}  ${px}` });
     if (i === 0) s += rect(P, { x, y, w: pw, h, bg: C.rye }) + t(P, { f: 'd', x: x + 16, y: y + 16, w: pw - 32, size: 24, line: 32, c: C.flour, h: post.text });
     if (i === 1) {
-      // FX2c: the photo post is drawn as p27's slot (Crumb 100, thirds grid, focal ring), with its brief set on a plate at the foot
+      // FX2c: the photo post is drawn as p27's slot (Straw 100, thirds grid, focal ring), with its brief set on a plate at the foot
       const fx = (k) => Math.round((pw * k) / 3), fy = (k) => Math.round((h * k) / 3);
       s += rect(P, { x, y, w: pw, h, html: `<svg width="${pw}" height="${h}" viewBox="0 0 ${pw} ${h}" style="display:block;overflow:visible"><rect x=".5" y=".5" width="${pw - 1}" height="${h - 1}" fill="${C.crumb100}" stroke="${C.rye}"/>`
         + `<path d="M${fx(1)} 1V${h - 1}M${fx(2)} 1V${h - 1}M1 ${fy(1)}H${pw - 1}M1 ${fy(2)}H${pw - 1}" fill="none" stroke="${C.crust400}" stroke-width="1"/>`

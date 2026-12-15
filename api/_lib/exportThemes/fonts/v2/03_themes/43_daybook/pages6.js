@@ -1,6 +1,6 @@
 // Daybook, batch P4 (Pro pages): cups, signs, receipt, window. The shop, drawn as the real objects: a cup and sleeve in elevation, four counter signs at one scale,
 // an 80 mm thermal receipt at true width (302 px at 96 dpi), the shopfront window in elevation. Each page branches on theme.source: a customer's book prints its own name,
-// colours and mark with neutral slots in place of Cold Prove's sample. Four type sizes a page at most (48, 24, 16, 13).
+// colours and mark with neutral slots in place of Marlow Studio's sample. Four type sizes a page at most (48, 24, 16, 13).
 // Mono only on a literal value (a time, a size, a ratio); every word beside it is Instrument Sans. Layout families: cups are a staggered elevation, signs a counter elevation,
 // receipt a single tall object with callouts, window a large elevation with a detail. The tag stays the folio (the pages draw no second one).
 import { t, frame, page, C, rect, esc, num, lab, ratio, mix, contrast, onGround, inkOn, firstColour, secondColour } from './tokens.js';
@@ -14,7 +14,7 @@ const title = (th, id) => (th.source ? NEUTRAL[id] : TITLES[id]);
 const head = (P, th, id, w) => t(P, { f: 'd', x: P.g.margin, y: 56, w, size: 48, line: 52, c: C.rye, st: 'text-wrap:balance;', h: title(th, id) });
 const svgBox = (P, x, y, w, h, inner) => rect(P, { x, y, w, h, html: `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" style="display:block;overflow:visible">${inner}</svg>` });
 const rule = (P, x, y, w, c = C.rye) => rect(P, { x, y, w, h: 1, bg: c, cls: 'hl' });
-// role false for a reversed (Flour) mark: the rules check reads data-role="mark" as the Rye mark
+// role false for a reversed (Chalk) mark: the rules check reads data-role="mark" as the Iron mark
 const drawMark = (th, h, fg, id, role = true) => (th.source ? `<div data-nocheck>${th.hooks.mark(h, fg, fg, id).replace('<svg ', role ? '<svg data-role="mark" ' : '<svg ')}</div>` : cpMark(h, fg, role));
 const markW = (th, h) => (th.source ? h : h * 3);
 const R = Math.round;
@@ -40,7 +40,7 @@ function bigCup(P0, g, ctx, th) {
   s += rect(P, { x: R(bx + cx - mw / 2), y: R(midY - mh - 12), w: mw, h: mh, html: drawMark(th, mh, C.flour, 'cupbig', false) });
   s += t(P, { x: R(bx + cx - 150), y: R(midY + 8), w: 300, ta: 'center', size: 24, line: 32, wt: 600, c: C.flour, st: 'text-wrap:balance;', html: 'Proved cold,<br>gone by two.' });
   const sy = a4 ? 192 : 192;
-  [['Cup', 'Flour paper, the mark in Rye. One ink, no Jam.'], ['Sleeve', 'A Rye band with Flour text.']].forEach(([k2, v], i) => {
+  [['Cup', 'Chalk paper, the mark in Iron. One ink, no Flare.'], ['Sleeve', 'A Iron band with Chalk text.']].forEach(([k2, v], i) => {
     const y = sy + i * 112, w = a4 ? 300 : 340;
     s += rule(P, m, y, w, ink) + t(P, { x: m, y: y + 12, size: 16, line: 24, wt: 600, c: ink, h: k2 }) + t(P, { x: m, y: y + 40, w, size: 16, line: 24, c: ink, h: v });
   });
@@ -89,7 +89,7 @@ export const cups = page((P0, g, ctx, th) => {
 
 // ================================================================== signs
 // A counter in elevation with four standing signs at one scale (1 px to 1 mm): Order here (A4), Pick up (A5 across), Sold out (A5 up), Cash and card (A6 across).
-// Rye ground for the two signs people act on, Flour for the two that change. Wide: one counter. A4: two, one above the other.
+// Iron ground for the two signs people act on, Chalk for the two that change. Wide: one counter. A4: two, one above the other.
 const SIGNS = [
   { name: 'Order here', w: 210, h: 297, dark: true, ts: 24, size: 'A4', body: 'Say what you would like, then pay at the till.', cust: ['Reception', 'Please check in here.'] },
   { name: 'Pick up', w: 210, h: 148, dark: false, ts: 24, size: 'A5', body: 'Your name is called when it is ready.', cust: ['Meeting room', 'Please knock before you go in.'] },
@@ -118,20 +118,20 @@ export const signs = page((P, g, ctx, th) => {
     s += counter(yBase, m, g.inner);
     let x = m + 60;
     SIGNS.forEach((sg) => { s += sign(sg, x, yBase, K) + label(sg, x, yBase); x += R(sg.w * K) + gp; });
-    s += note(P, m + 60 + R(654 * K / 1.15) + 3 * gp, 180, 1232 - (m + 60 + R(654 * K / 1.15) + 3 * gp), br ? 'Dark or light' : 'Rye or Flour', br ? 'Dark signs stay up. Light signs are swapped through the day.' : 'Rye signs stay up. Flour signs are swapped through the day.');
+    s += note(P, m + 60 + R(654 * K / 1.15) + 3 * gp, 180, 1232 - (m + 60 + R(654 * K / 1.15) + 3 * gp), br ? 'Dark or light' : 'Iron or Chalk', br ? 'Dark signs stay up. Light signs are swapped through the day.' : 'Iron signs stay up. Chalk signs are swapped through the day.');
   } else {
     const hx = (i, c) => m + Math.floor((g.inner / 2 - SIGNS[i].w) / 2) + c * (g.inner / 2);
     [[0, 1, 513], [2, 3, 868]].forEach(([a, b, yB]) => {
       s += counter(yB, m, g.inner);
       [a, b].forEach((i, c) => { s += sign(SIGNS[i], R(hx(i, c)), yB) + label(SIGNS[i], R(hx(i, c)), yB); });
     });
-    s += t(P, { x: m, y: 982, w: 520, size: 16, line: 24, c: C.rye, st: 'text-wrap:pretty;', h: br ? 'Dark signs stay up. Light signs are swapped through the day.' : 'Rye signs stay up. Flour signs are swapped through the day.' });
+    s += t(P, { x: m, y: 982, w: 520, size: 16, line: 24, c: C.rye, st: 'text-wrap:pretty;', h: br ? 'Dark signs stay up. Light signs are swapped through the day.' : 'Iron signs stay up. Chalk signs are swapped through the day.' });
   }
   return frame(P, s);
 });
 
 // ================================================================== receipt
-// One 80 mm roll at true width, 302 px. Thermal paper prints one ink, so it is all Rye on Flour. Three callouts name the three parts; the right column (A4: below) the paper.
+// One 80 mm roll at true width, 302 px. Thermal paper prints one ink, so it is all Iron on Chalk. Three callouts name the three parts; the right column (A4: below) the paper.
 const ITEMS = [['Country sourdough', '$9.40'], ['Cardamom bun', '$5.80'], ['Flat white', '$4.80']];
 const ITEMS_A4 = [...ITEMS, ['Cortado', '$4.60'], ['Long black', '$4.40']];   // A4 has the height for two more rows; the total is whole dollars, no cents over $12
 // FX2c: a customer's receipt carries real words, not slots: generic receipt lines whose prices follow the sheet's money rule (cents under $10, none from $12; 24 + 6.50 + 9.50 = 40),
@@ -170,7 +170,7 @@ export const receipt = page((P, g, ctx, th) => {
   // three callouts, each led from its part of the receipt
   const cxp = a4 ? 390 : 440, cw2 = a4 ? 754 - cxp - 40 : 400;
   const calls = [
-    [topY - 52, 'Header', br ? 'The mark, then the name and website. One ink, so the mark never takes the highlight colour.' : 'The mark, then the name and suburb. One ink, so the mark never takes Jam.'],
+    [topY - 52, 'Header', br ? 'The mark, then the name and website. One ink, so the mark never takes the highlight colour.' : 'The mark, then the name and suburb. One ink, so the mark never takes Flare.'],
     [itemsY + 20, 'Items', 'Names at 16, prices at 24 on the right edge, so the column lines up.'],
     [footY - 4, 'Foot line', br ? 'A line in the brand’s own words, set centred.' : 'When to come back, in the shop’s own words.'],
   ];
@@ -183,7 +183,7 @@ export const receipt = page((P, g, ctx, th) => {
   const px = a4 ? m : 920, pw = a4 ? g.inner : g.right - 920, py = a4 ? 830 : 150, cols = a4 ? 3 : 1, cw3 = a4 ? Math.floor((pw - 2 * 24) / 3) : pw, ph = a4 ? 0 : br ? 112 : 96;   // a branded book: every note sets two lines, on a 112 px row, so the rules fall evenly
   const spec = [
     ['Paper', `${nm(P, '80 mm')} thermal roll, drawn ${nm(P, '302 px')} wide${br && !a4 ? '. Print it at 100 percent.' : '.'}`],
-    ['Ink', br ? 'One colour only. Thermal paper prints a single ink.' : 'Rye only. Thermal paper prints a single ink.'],
+    ['Ink', br ? 'One colour only. Thermal paper prints a single ink.' : 'Iron only. Thermal paper prints a single ink.'],
     ['Mark', `Prints ${nm(P, '19 mm')} wide, over the ${nm(P, '16 mm')} minimum.`],
   ];
   spec.forEach(([key, html], i) => { s += note(P, px + (i % cols) * (cw3 + 24), py + Math.floor(i / cols) * ph, cw3, key, html); });

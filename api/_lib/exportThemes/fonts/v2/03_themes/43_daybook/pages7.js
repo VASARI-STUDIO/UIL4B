@@ -1,5 +1,5 @@
 // Daybook, batch P5 (Pro pages): uniform, preorder, newsletter, photos. Four more real objects: garments on a rail, an order-ahead screen on a phone, the email at its real width,
-// drawn photo frames with their briefs. Each page branches on theme.source: a customer's book prints its own name, colours and mark with neutral slots in place of Cold Prove's
+// drawn photo frames with their briefs. Each page branches on theme.source: a customer's book prints its own name, colours and mark with neutral slots in place of Marlow Studio's
 // sample. Four type sizes a page at most (48, 24, 16, 13). Mono only on a literal value (a time, a size, a price); every word beside it is Instrument Sans.
 // Layout families: uniform is garments on a rail, preorder a phone with notes, newsletter a cropped email column, photos unequal frames. The tag stays the folio (no second one).
 import { t, frame, page, C, rect, esc, num, lab, ratio } from './tokens.js';
@@ -20,7 +20,7 @@ const note = (P, x, y, w, key, html) => rule(P, x, y, w) + t(P, { x, y: y + 12, 
 const placeMark = (P, th, cx, y, h, fg, id, role) => rect(P, { x: R(cx - markW(th, h) / 2), y: R(y), w: markW(th, h), h, html: drawMark(th, h, fg, id, role) });
 
 // ================================================================== uniform
-// Garments hang from one rail, drawn at one scale: a Rye apron, a Flour tee. The name badge is drawn far larger, on its own lanyard, so its type reads.
+// Garments hang from one rail, drawn at one scale: a Iron apron, a Chalk tee. The name badge is drawn far larger, on its own lanyard, so its type reads.
 // Base units are a garment at 0.36 px per mm (apron 900 mm = 324); k scales the whole drawing. Wide: three columns. A4: apron and tee across, the badge below on a second rail.
 export const uniform = page((P, g, ctx, th) => {
   const a4 = g.a4, br = !!th.source, m = g.margin, k = br ? (a4 ? 1.3 : 1.25) : a4 ? 1.23 : 0.914, D = 24;
@@ -63,7 +63,7 @@ export const uniform = page((P, g, ctx, th) => {
   s += dimH(bx, by + bH + 18, bW) + lab(P, { x: bx, y: by + bH + 28, w: bW, ta: 'center', c: C.rye, wt: 400, html: `${nm(P, '75 mm')}. Drawn larger than the garments.` });   // FX2c: the sentence rides on the dimension, so the note stays two lines clear of the tag
   s += dimV(bx + bW + 14, by, bH) + lab(P, { x: bx + bW + 26, y: by + bH / 2 - 8, c: C.rye, wt: 400, html: nm(P, '30 mm') });
   // a spec line under each
-  const sy = a4 ? (br ? railY + 96 : 656) : br ? 552 : 504, L = br ? 'light' : 'Flour', Dk = br ? 'dark' : 'Rye';
+  const sy = a4 ? (br ? railY + 96 : 656) : br ? 552 : 504, L = br ? 'light' : 'Chalk', Dk = br ? 'dark' : 'Iron';
   if (!br) s += note(P, xA, sy, colA - 8, 'Apron', `${Dk} cotton drill. The ${L} mark sits on the bib, ${nm(P, '150 mm')} wide.`);
   const tnx = br && a4 ? xT + colT + 48 : xT;
   s += note(P, tnx, sy, br && a4 ? g.right - tnx : a4 ? colT : 340, 'Tee', `${L} cotton, ${nm(P, '180 gsm')}. The ${Dk} mark sits on the left chest, ${nm(P, '100 mm')} wide.`);
@@ -73,14 +73,14 @@ export const uniform = page((P, g, ctx, th) => {
 
 // ================================================================== preorder
 // The order-ahead flow as two phone screens: choose (items with steppers, status as icon and word) and pick up (a day picker over one column of ruled radio rows).
-// Right: the focus ring and the disabled state, drawn as live controls. Status colours are the web order's three tokens; Jam never appears (the tag is the folio).
+// Right: the focus ring and the disabled state, drawn as live controls. Status colours are the web order's three tokens; Flare never appears (the tag is the folio).
 const STATUS = { Fresh: 'fresh', Low: 'low', 'Sold out': 'sold' };
 const icon = (kind, c, s = 14) => {
   const body = kind === 'Fresh' ? `<path d="M4.2 7.4L6.2 9.4L9.9 5" fill="none" stroke="${c}" stroke-width="1.5"/>` : kind === 'Low' ? `<path d="M4 7H10" fill="none" stroke="${c}" stroke-width="1.5"/>` : `<path d="M4.6 4.6L9.4 9.4M9.4 4.6L4.6 9.4" fill="none" stroke="${c}" stroke-width="1.5"/>`;
   return `<svg width="${s}" height="${s}" viewBox="0 0 14 14" style="display:block"><circle cx="7" cy="7" r="6.25" fill="none" stroke="${c}" stroke-width="1.5"/>${body}</svg>`;
 };
 const statusTag = (P, x, y, kind) => { const c = C[STATUS[kind]]; return rect(P, { x, y: y + 1.5, w: 14, h: 14, html: icon(kind, c) }) + t(P, { x: x + 20, y, size: 13, line: 17, wt: 600, c, h: kind }); };
-const ITEMS = [['Country sourdough', '$9.40', 'Fresh', 1], ['Rye and caraway', '$12', 'Low', 0], ['Cardamom bun', '$5.80', 'Fresh', 2], ['Salmon pie', '$9.80', 'Sold out', 0]];
+const ITEMS = [['Country sourdough', '$9.40', 'Fresh', 1], ['Iron and caraway', '$12', 'Low', 0], ['Cardamom bun', '$5.80', 'Fresh', 2], ['Salmon pie', '$9.80', 'Sold out', 0]];
 const ITEMS_N = [['Item one', 'Price', 'Fresh', 1], ['Item two', 'Price', 'Low', 0], ['Item three', 'Price', 'Fresh', 2], ['Item four', 'Price', 'Sold out', 0]];
 const SLOTS = [['07:00', '08:00', ''], ['08:00', '09:00', 'Low'], ['09:00', '10:00', 'Sold out'], ['10:00', '11:00', '']];
 const SLOTS_N = ['First slot', 'Second slot', 'Third slot', 'Fourth slot'];
@@ -146,7 +146,7 @@ export const preorder = page((P, g, ctx, th) => {
   // the two states beside the screens
   const rx = a4 ? m : x2 + pw + 56, rw = a4 ? Math.floor((g.inner - 2 * 24) / 3) : g.right - rx, ry = a4 ? 800 : 140, rowH = a4 ? 0 : 168;
   const blocks = [
-    ['Focus ring', `${br ? 'A dark' : 'A Rye'} ring, ${nm(P, '2 px')} wide and ${nm(P, '2 px')} off the edge, on any control the keyboard reaches.`, (sx, sy) => rect(P, { x: sx - 4 + (a4 ? 0 : rw - 128 - 4), y: sy - 4, w: 136, h: 48, bd: C.rye, bw: 2, st: 'box-sizing:border-box;' }) + button(P, sx + (a4 ? 0 : rw - 128 - 4), sy, 128, 40, 'Place order')],
+    ['Focus ring', `${br ? 'A dark' : 'A Iron'} ring, ${nm(P, '2 px')} wide and ${nm(P, '2 px')} off the edge, on any control the keyboard reaches.`, (sx, sy) => rect(P, { x: sx - 4 + (a4 ? 0 : rw - 128 - 4), y: sy - 4, w: 136, h: 48, bd: C.rye, bw: 2, st: 'box-sizing:border-box;' }) + button(P, sx + (a4 ? 0 : rw - 128 - 4), sy, 128, 40, 'Place order')],
     ['Disabled', 'A greyed control says why, in words. It is never the only cue, and it never takes focus.', (sx, sy) => button(P, sx + (a4 ? 0 : rw - 128 - 4), sy, 128, 40, 'Sold out', { off: true })],
     ['Status', 'For the web order only. Each state is an icon and a word, never colour alone.', (sx, sy) => ['Fresh', 'Low', 'Sold out'].reduce((a, k2, i) => a + statusTag(P, sx + (a4 ? 0 : rw - 198 - 4) + [0, 68, 124][i], sy - 1, k2), '')],
   ];
@@ -163,7 +163,7 @@ export const preorder = page((P, g, ctx, th) => {
 // ================================================================== newsletter
 // The email at its real width, 600 px: the client's header (sender, subject, preheader), a bar with the mark, a heading, five items and one button. Wide: the column runs off the
 // foot line and the rules for it stand beside. A4: the column ends in its footer with labels beside, the rules in three columns below.
-const MAIL = [['Country sourdough', '$9.40', '10:40'], ['Rye and caraway', '$12', '09:50'], ['Baguette', '$5.20', '09:15'], ['Cardamom bun', '$5.80', '11:30'], ['Salmon pie', '$9.80', '10:05']];
+const MAIL = [['Country sourdough', '$9.40', '10:40'], ['Iron and caraway', '$12', '09:50'], ['Baguette', '$5.20', '09:15'], ['Cardamom bun', '$5.80', '11:30'], ['Salmon pie', '$9.80', '10:05']];
 const MAIL_N = [['Story one', '', 'One short line.'], ['Story two', '', 'One short line.'], ['Story three', '', 'One short line.'], ['Story four', '', 'One short line.'], ['Story five', '', 'One short line.']];
 export const newsletter = page((P, g, ctx, th) => {
   const a4 = g.a4, br = !!th.source, m = g.margin, W = 600, x0 = m, y0 = a4 ? 200 : 148, rh = a4 ? 58 : 46, pad = 24, iw = W - 2 * pad, ix = x0 + pad;
@@ -173,7 +173,7 @@ export const newsletter = page((P, g, ctx, th) => {
   // the width, measured above the column
   s += rect(P, { x: x0, y: y0 - 14, w: W, h: 1, bg: C.rye, cls: 'hl' }) + rect(P, { x: x0, y: y0 - 19, w: 1, h: 11, bg: C.rye, cls: 'hl' }) + rect(P, { x: x0 + W - 1, y: y0 - 19, w: 1, h: 11, bg: C.rye, cls: 'hl' });
   s += lab(P, { x: x0 + W + 12, y: y0 - 23, c: C.rye, wt: 400, html: nm(P, '600 px') });
-  // the email: Flour, a Rye edge on three sides (the fourth is the page)
+  // the email: Chalk, a Iron edge on three sides (the fourth is the page)
   const bodyH = a4 ? 842 - y0 : 84 + 48 + 16 + 38 + 5 * rh + 20 + 48 + 24;
   s += rect(P, { x: x0, y: y0, w: W, h: bodyH, bg: C.flour, st: `border:1px solid ${C.rye};box-sizing:border-box;` });
   // the client's header
@@ -221,14 +221,14 @@ export const newsletter = page((P, g, ctx, th) => {
   const rules = [
     ['Subject line', `Under ${nm(P, '45')} characters, so a phone shows all of it. Lead with what changed.`],
     ['Preheader', `Between ${nm(P, '40')} and ${nm(P, '90')} characters. It finishes the subject’s thought, then stops.`],
-    ['Items and button', `A name and one short line. One ${br ? 'dark' : 'Rye'} button, the only link above the footer.`],
+    ['Items and button', `A name and one short line. One ${br ? 'dark' : 'Iron'} button, the only link above the footer.`],
   ];
   if (a4) {
     const cw = Math.floor((g.inner - 2 * 24) / 3);
     rules.forEach(([k, html], i) => { s += note(P, m + i * (cw + 24), 872, cw, k, html); });
   } else {
     const rx = x0 + W + 112, rw = g.right - rx;
-    const four = [rules[0], rules[1], ['Items', rules[2][1].split(' One ')[0]], ['Button', `One ${br ? 'dark' : 'Rye'} button with ${br ? 'light' : 'Flour'} text, and the only link in the body.`]];
+    const four = [rules[0], rules[1], ['Items', rules[2][1].split(' One ')[0]], ['Button', `One ${br ? 'dark' : 'Iron'} button with ${br ? 'light' : 'Chalk'} text, and the only link in the body.`]];
     four.forEach(([k, html], i) => { s += note(P, rx, 148 + i * 128, rw, k, html); });
   }
   return frame(P, s);

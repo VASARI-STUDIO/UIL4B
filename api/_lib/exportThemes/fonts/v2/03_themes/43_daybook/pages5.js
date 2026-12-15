@@ -1,8 +1,8 @@
 // Daybook, batch P3 (Pro pages): tag, bags, boxes, trays. Each page branches on theme.source: a customer's book prints its own name, colours and mark,
-// with neutral slots in place of Cold Prove's bakery sample. Four type sizes a page at most (48, 24, 16, 13).
+// with neutral slots in place of Marlow Studio's bakery sample. Four type sizes a page at most (48, 24, 16, 13).
 // Mono only on a literal value (a time, a size, a hex or a ratio); every word beside it is Instrument Sans. Four layout families, none shared with earlier pages:
-// tag is the folio tag enlarged with its anatomy pinned to it, bags are three elevations standing on one line, boxes are a flat dieline with a folded elevation,
-// trays are a production sheet with a rack card clipped to it. The one Jam on tag is the folio tag itself, enlarged (the page draws no second one).
+// tag is the stamp enlarged with its anatomy pinned to it, bags are three elevations standing on one line, boxes are a flat dieline with a folded elevation,
+// trays are a production sheet with a rack card clipped to it. The one Flare on tag is the stamp itself, enlarged (the page draws no second one).
 import { t, frame, page, C, demo, ratio, rect, esc, contrast, num, lab, mix, onGround, inkOn, firstColour } from './tokens.js';
 import { cpMark } from './pages3.js';
 import { normalise } from '../../08_v2_book/lib/brand/palette.js';
@@ -10,7 +10,7 @@ import { faceFor, fitName, wrap, measure } from '../../08_v2_book/lib/brand/fit.
 
 const NBSP = ' ';
 const TITLES = { tag: `Baked, then best${NBSP}before`, bags: `One ink on${NBSP}the${NBSP}bag`, boxes: `The box, cut and${NBSP}folded`, trays: `The bake sheet at${NBSP}05:00` };
-const NEUTRAL = { tag: 'The folio tag', bags: 'Bags', boxes: 'Boxes', trays: 'Production sheets' };
+const NEUTRAL = { tag: 'The stamp', bags: 'Bags', boxes: 'Boxes', trays: 'Production sheets' };
 const title = (th, id) => (th.source ? NEUTRAL[id] : TITLES[id]);
 // Anybody 800 at the wide cut runs about 44 px a character: a rough count of the lines a headline takes in w px
 const est = (s, w, k = 44) => { let n = 1, cur = 0; for (const word of s.split(' ')) { const l = (cur ? cur + 1 : 0) + word.length; if (cur && l * k > w) { n++; cur = word.length; } else cur = l; } return n; };
@@ -25,14 +25,14 @@ const pin = (P, x, y, n) => rect(P, { x, y, w: 24, h: 24, bg: C.rye }) + lab(P, 
 const rule = (P, x, y, w, c = C.rye) => rect(P, { x, y, w, h: 1, bg: c, cls: 'hl' });
 
 // ================================================================== tag
-// The folio tag at 3x, pinned: each pin points at a part of the tag and the ledger above names it. Left (wide) or above (A4): the loaf's day on a clock line
-// (the two times on the tag are one loaf, 8 h 20 min apart) and the grounds the tag may sit on, each with Jam's ratio. A customer's book swaps the clock for the six parts.
+// The stamp at 3x, pinned: each pin points at a part of the tag and the ledger above names it. Left (wide) or above (A4): the loaf's day on a clock line
+// (the two times on the tag are one loaf, 8 h 20 min apart) and the grounds the tag may sit on, each with Flare's ratio. A customer's book swaps the clock for the six parts.
 function loafDay(P, th, x, y, w, br) {
   const a4 = P.g.a4, pitch = Math.floor((w - 48) / 10), hx = (h) => x + 24 + (h - 5) * pitch;
   let s = rule(P, x, y, w);
   s += t(P, { x, y: y + 12, size: 16, line: 24, wt: 600, c: C.rye, h: br ? 'The book in six parts' : 'From the oven to best before' });
   if (br) {
-    const names = ['Start', 'Foundations', 'Product', 'Places', 'Channels', 'Close'], cw = Math.floor(w / 6), n = P.ctx.secN || 1;
+    const names = ['Open', 'Set up', 'Make', 'Hand over', 'Tell', 'Close'], cw = Math.floor(w / 6), n = P.ctx.secN || 1;
     names.forEach((nm, i) => {
       const on = i + 1 === n;
       s += rect(P, { x: x + i * cw, y: y + 60, w: cw - (i < 5 ? 4 : 0), h: 56, bg: on ? C.rye : C.flour, bd: on ? C.rye : C.fridge4 });
@@ -57,8 +57,8 @@ function loafDay(P, th, x, y, w, br) {
 }
 
 function grounds(P, th, x, y, w, br) {
-  const p = br ? pal(th) : null, fillC = contrast(C.jam, P.ground) >= 3 ? C.jam : C.rye, fn = br ? 'The tag' : 'Jam';
-  const list = br ? [['ground', C.fridge], ['the light panel', C.flour], ['the ink', C.rye], ['the mid tone', C.crumb]] : [['Fridge', C.fridge], ['Flour', C.flour], ['Rye', C.rye], ['Crumb', C.crumb]];
+  const p = br ? pal(th) : null, fillC = contrast(C.jam, P.ground) >= 3 ? C.jam : C.rye, fn = br ? 'The tag' : 'Flare';
+  const list = br ? [['ground', C.fridge], ['the light panel', C.flour], ['the ink', C.rye], ['the mid tone', C.crumb]] : [['Fog', C.fridge], ['Chalk', C.flour], ['Iron', C.rye], ['Straw', C.crumb]];
   void p;
   let s = rule(P, x, y, w);
   s += t(P, { x, y: y + 12, size: 16, line: 24, wt: 600, c: C.rye, h: 'Where it may sit' });
@@ -85,7 +85,7 @@ export const tagPage = page((P, g, ctx, th) => {
   let s = head(P, th, 'tag', hw);
   const tw = 480, tx = g.right - tw, ty = g.footY - 144, py = ty - 40;
   // pins on the tag: the slot, line one's words, the time
-  // Cold Prove's three pins sit at fixed spots (slot, words, times). A customer's tag prints its own two lines, so its pins come from the measured lines:
+  // Marlow Studio's three pins sit at fixed spots (slot, words, times). A customer's tag prints its own two lines, so its pins come from the measured lines:
   // pin 1 over the slot, then pins 2 and 3 sit inside the tag's right end, level with the line each names, with a leader from the end of that line's text.
   const pins = br ? [[tx + 14 * (tw / TAG_W), 1]] : [[tx + 54, 1], [tx + 150, 2], [tx + 408, 3]];
   pins.forEach(([px, n]) => { s += rect(P, { x: px, y: py + 24, w: 1, h: 16, bg: C.rye, cls: 'hl' }) + pin(P, px - 12, py, n); });
@@ -169,7 +169,7 @@ export const boxes = page((P, g, ctx, th) => {
   const nx = m + 56, ny = a4 ? hy + 60 : 160, ox = nx + H * k, oy = ny + H * k;   // base top-left
   const X = (v) => +(ox + v * k).toFixed(1), Y = (v) => +(oy + v * k).toFixed(1), q = (x, y) => `${X(x)} ${Y(y)}`;
   const nw = Math.round(560 * k), nh = Math.round(260 * k);
-  // panels first (Flour), then the grid, glue tabs, folds, cuts
+  // panels first (Chalk), then the grid, glue tabs, folds, cuts
   let d = '';
   const panel = (x0, y0, x1, y1) => `<rect x="${X(x0)}" y="${Y(y0)}" width="${+((x1 - x0) * k).toFixed(1)}" height="${+((y1 - y0) * k).toFixed(1)}" fill="${C.flour}"/>`;
   d += panel(-H, 0, 0, W) + panel(0, 0, L, W) + panel(L, 0, L + H, W) + panel(L + H, 0, 2 * L + H, W) + panel(0, -H, L, 0) + panel(0, W, L, W + H);
@@ -265,9 +265,9 @@ export const boxes = page((P, g, ctx, th) => {
 });
 
 // ================================================================== trays
-// A production sheet: ruled rows of item, count, in and out, a binder clip on top, and a rack card clipped to its edge. One ink, Rye, on Flour. A customer's sheet is the blank form.
+// A production sheet: ruled rows of item, count, in and out, a binder clip on top, and a rack card clipped to its edge. One ink, Iron, on Chalk. A customer's sheet is the blank form.
 const SHEET = [
-  ['Country sourdough', 18, '05:00', '05:40'], ['Rye and caraway', 12, '05:00', '05:45'], ['Baguette', 30, '05:05', '05:40'], ['Olive and rosemary', 16, '05:20', '06:00'],
+  ['Country sourdough', 18, '05:00', '05:40'], ['Iron and caraway', 12, '05:00', '05:45'], ['Baguette', 30, '05:05', '05:40'], ['Olive and rosemary', 16, '05:20', '06:00'],
   ['Cardamom bun', 24, '05:40', '06:15'], ['Cheese and chive scroll', 20, '06:00', '06:35'], ['Salmon pie', 12, '06:00', '06:45'],
 ];
 export const trays = page((P, g, ctx, th) => {

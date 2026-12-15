@@ -1,5 +1,5 @@
 // Daybook, batch P1 (Pro pages): contents, who, mark, pairs. Each page branches on theme.source: a customer's book prints its own name, colours and mark,
-// and neutral slots in place of Cold Prove's bakery sample. Four type sizes a page at most (48, 24, 16, 13).
+// and neutral slots in place of Marlow Studio's sample. Four type sizes a page at most (48, 24, 16, 13).
 // Mono only on a literal value (a time, hex, ratio or size); every word beside it is Instrument Sans. No two pages share a layout:
 // contents is a dial, who is a fact row beside a photo frame, mark shows one object large in three settings, pairs is a shelf rail with three hung status tags (SB3).
 import { t, frame, page, C, sv, demo, ratio, verdictWord, rect, esc, textOn, contrast, PARTS, num, lab, mix, hair, onGround, inkOn, firstColour } from './tokens.js';
@@ -8,8 +8,8 @@ import { normalise } from '../../08_v2_book/lib/brand/palette.js';
 import { faceFor, wrap, measure } from '../../08_v2_book/lib/brand/fit.js';
 import { ico } from './pages1.js';
 
-const TITLES = { contents: 'A day, in six parts', who: 'Rested overnight, gone by two', mark: 'The mark is a bread tag', pairs: 'Which colours read on a shelf tag' };
-const NEUTRAL_TITLES = { contents: 'The book in six parts', who: 'The brand', mark: 'The mark', pairs: 'The colours, hung as tags' };
+const TITLES = { contents: 'A working day, in six parts', who: 'Small studio, front shop', mark: 'The mark is a stamp', pairs: 'Which colours read on a label' };
+const NEUTRAL_TITLES = { contents: 'The book in six parts', who: 'The brand', mark: 'The mark', pairs: 'Which colours read on a label' };
 const title = (th, id) => (th.source ? NEUTRAL_TITLES[id] : TITLES[id]);
 // Anybody 800 at the wide cut runs about 44 px a character: a rough count of the lines a headline takes in w px
 const est = (s, w, k = 44) => { let n = 1, cur = 0; for (const word of s.split(' ')) { const l = (cur ? cur + 1 : 0) + word.length; if (cur && l * k > w) { n++; cur = word.length; } else cur = l; } return n; };
@@ -19,7 +19,7 @@ const same = (a, b) => a.toLowerCase() === b.toLowerCase();
 const pal = (th) => normalise(th.colours);
 
 // ================================================================== contents
-// A 24-hour dial, 00:00 at the top: 24 hour ticks, six part boundaries as longer radial lines with their times. The open hours are filled Crumb.
+// A 24-hour dial, 00:00 at the top: 24 hour ticks, six part boundaries as longer radial lines with their times. The open hours are filled Straw.
 // A customer's book gets six equal arcs and no clock times.
 function dial(P, { cx, cy, R, parts, br }) {
   const a = (h) => (h / 24) * 2 * Math.PI, pt = (r, h) => [cx + r * Math.sin(a(h)), cy - r * Math.cos(a(h))], f = (n) => Math.round(n * 100) / 100;
@@ -53,8 +53,8 @@ export const contents = page((P, g, ctx, th) => {
   const R = a4 ? 180 : 200, hw = a4 ? g.inner : 400, dy = 56 + est(title(th, 'contents'), hw) * 52 + (a4 ? 24 : 32);
   let s = head(P, th, 'contents', hw);
   const cx = m + R, cy = dy + R + 4;
-  // part arcs: Cold Prove's six, from the clock; a customer's, six equal arcs
-  const parts = sample ? PARTS.map(([, at, to], i) => { const from = +at.slice(0, 2), end = +to.slice(0, 2); return { from, to: end > from ? end : end + 24, fill: i === 3 ? C.crumb : null }; })
+  // part arcs: Marlow Studio's six, from the clock; a customer's, six equal arcs
+  const parts = sample ? PARTS.map(([, at, to], i) => { const from = +at.slice(0, 2), end = +to.slice(0, 2); return { from, to: end > from ? end : end + 24, fill: i === 0 ? C.crumb : null }; })
     : [0, 1, 2, 3, 4, 5].map((i) => ({ from: i * 4, to: i * 4 + 4, fill: null }));
   s += dial(P, { cx, cy, R, parts, br });
   // the dial's key, in its hub
@@ -71,7 +71,7 @@ export const contents = page((P, g, ctx, th) => {
   }
   // the six parts and their pages
   const lx = a4 ? m : 512, lw = a4 ? g.inner : 720, aW = a4 ? 128 : 136, bW = (lw - aW) / 2, ly = a4 ? Math.max(cy + R + 40, 576) : 56;
-  const lead = sample ? 'The book keeps the order of a day at the bakery: six parts, twenty-four hours, and a filled arc for the hours the doors are open.' : th.brand.contentsLead;
+  const lead = sample ? 'The book keeps the order of a working day: six parts, twenty-four hours, and a filled arc for the hour the doors open.' : th.brand.contentsLead;
   const leadHtml = esc(lead).replace('twenty-four', '<span style="white-space:nowrap">twenty-four</span>');   // never break at the hyphen
   if (a4) s += t(P, { x: cx + R + 40, y: cy - 60, w: g.right - (cx + R + 40), size: 16, line: 24, c: C.rye, html: leadHtml });
   let y = ly;
@@ -92,12 +92,12 @@ export const contents = page((P, g, ctx, th) => {
 
 // ================================================================== who
 // Lead and the fact row on the left; a designed 4:5 panel on the right. FX2a: the panel is never an empty frame and never an instruction to the customer.
-// Cold Prove's is a rack of its own mark (the bread tag, tonal on Crumb) with the night's two times on a Flour card; a customer's is a rack of its own mark and
+// Marlow Studio's is a rack of its own mark (the stamp, tonal on Straw) with the shop's two times on a Chalk card; a customer's is a rack of its own mark and
 // its name on the card, in its own colours. No photograph is asked for.
-const FACTS = [['Proof', '7 h'], ['Open', '07:00'], ['Sold out', '14:00'], ['Place', 'North Hobart']];
+const FACTS = [['Open', '09:00'], ['Close', '17:00'], ['Proofs', '14:00'], ['Place', 'North Hobart']];
 function whoFill(P, th, { x, y, w, h }) {
   const br = !!th.source, pc = contrast(C.crumb, P.ground) >= 1.25 ? C.crumb : mix(P.ground, inkOn(P.ground), 0.16), tone = mix(pc, C.flour, 0.3);
-  const pad = 28, cw = w - 2 * pad, tw = cw - 40, say = br ? [th.brand.name] : ['Dough in at 22:00.', 'Bread out at 05:40.'];   // one sentence a line
+  const pad = 28, cw = w - 2 * pad, tw = cw - 40, say = br ? [th.brand.name] : ['Doors open at 09:00.', 'Doors shut at 17:00.'];   // one sentence a line
   const nl = say.reduce((n, l) => n + wrap(l, faceFor(th, 'body', br ? 600 : 400), 24, tw * 1.05).length, 0), ch = nl * 32 + 40, cy = y + h - pad - ch;
   // the rack: whole marks only, evenly spaced, filling the panel above the card (no mark is cropped)
   const gap = 24, rw = cw, rh = cy - 24 - (y + pad);
@@ -113,7 +113,7 @@ function whoFill(P, th, { x, y, w, h }) {
   }
   let s = rect(P, { x, y, w, h, bg: pc, html: `<div data-nocheck style="position:absolute;left:0;top:0;width:${w}px;height:${h}px">${tiles}</div>` });
   s += rect(P, { x: x + pad, y: cy, w: cw, h: ch, bg: C.flour });
-  s += t(P, { x: x + pad + 20, y: cy + 20, w: tw, size: 24, line: 32, c: C.rye, ...(br ? { wt: 600, h: say[0] } : { html: `Dough in at ${num(P, '22:00')}.<br>Bread out at ${num(P, '05:40')}.` }) });
+  s += t(P, { x: x + pad + 20, y: cy + 20, w: tw, size: 24, line: 32, c: C.rye, ...(br ? { wt: 600, h: say[0] } : { html: `Doors open at ${num(P, '09:00')}.<br>Doors shut at ${num(P, '17:00')}.` }) });
   return s;
 }
 // A4: the headline takes the full inner width (balanced lines, "24 hours" held together), the lead runs full width under it, then the four facts
@@ -149,7 +149,7 @@ function whoA4(P, g, th, { lead, aud, facts }) {
 export const who = page((P0, g, ctx, th) => {
   const P = onGround(P0, firstColour(th)), ink = inkOn(P.ground);   // on the first colour
   const a4 = g.a4, br = !!th.source, m = g.margin, pl = pageList(th);
-  const lead = sv(th, 'Cold Prove is a bakery and cafe in North Hobart. The dough proves cold overnight, the bread is out at 05:40, and we sell out by 14:00.', sentences(th.brand.description || '', 190));
+  const lead = sv(th, 'Marlow Studio is a small design and print studio in North Hobart. It makes labels, cards and packaging for local businesses, and the doors are open from 09:00 to 17:00.', sentences(th.brand.description || '', 190));
   const aud = br ? th.brand.audience : th.brand.audience;
   const ver = (String(th.brand.version || '').match(/\d+(?:\.\d+)?/) || ['1.0'])[0];
   const facts = br ? [['Colours', String(pal(th).all.length)], ['Typefaces', String(th.faceInfo.length)], ['Pages', String(pl.PRO.length)], ['Version', ver]] : FACTS;
@@ -181,12 +181,12 @@ export const who = page((P0, g, ctx, th) => {
 
 // ================================================================== mark
 // One object, large, in three settings: on the page ground, reversed out of a dark panel, and locked up with the name on a light panel.
-// Cold Prove's mark is the bread tag, 3:1, with a slot and the letters cut through it. A customer's is their symbol (or a monogram), square.
-export const MARK_D = 'M0 0H30V10H0Z M3 3.5H5V6.5H3Z M14.5 2H19.5V3.4H15.9V6.6H19.5V8H14.5Z M21.1 2H26.1V5.8H22.5V8H21.1Z M22.5 3.4H24.7V4.4H22.5Z';
+// Marlow Studio's mark is the stamp, 3:1, with a slot and the letters cut through it. A customer's is their symbol (or a monogram), square.
+export const MARK_D = 'M0 0H30V10H0Z M3 3.5H5V6.5H3Z M14.5 8V2H15.9L17 4.6L18.1 2H19.5V8H18.2V4.5L17.2 6.8H16.8L15.8 4.5V8Z M21.1 2H26.1V3.4H22.5V4.3H26.1V8H21.1V6.6H24.7V5.7H21.1Z';
 export const cpMark = (h, fg, role) => `<svg${role ? ' data-role="mark"' : ''} width="${h * 3}" height="${h}" viewBox="0 0 30 10" style="display:block"><path fill-rule="evenodd" fill="${fg}" d="${MARK_D}"/></svg>`;
 export const mark = page((P, g, ctx, th) => {
   const a4 = g.a4, br = !!th.source, m = g.margin, p = br ? pal(th) : null;
-  const gN = br ? p.ground.name : 'Fridge', iN = br ? p.ink.name : 'Rye', lN = br ? 'light' : 'Flour';
+  const gN = br ? p.ground.name : 'Fog', iN = br ? p.ink.name : 'Iron', lN = br ? 'light' : 'Chalk';
   const mw = a4 ? 480 : 480, mh = br ? 160 : 160, bw = br ? mh : mw;   // the big mark: 480 x 160 (tag) or 160 x 160 (symbol)
   const draw = (h, fg, id, role) => (br ? `<div data-nocheck>${th.hooks.mark(h, fg, fg, id).replace('<svg ', role ? '<svg data-role="mark" ' : '<svg ')}</div>` : cpMark(h, fg, role));
   const w3 = (h) => (br ? h : h * 3);
@@ -203,7 +203,7 @@ export const mark = page((P, g, ctx, th) => {
   // setting 2: reversed out of a dark panel (the panel stops 24 px or more above the tag)
   const px = a4 ? m : 640, pw = a4 ? g.inner : g.right - 640, ph2 = a4 ? 200 : 264, py2 = a4 ? py1 + ph1 + 16 : 96;
   s += rect(P, { x: px, y: py2, w: pw, h: ph2, bg: C.rye });
-  s += lab(P, { x: px + 12, y: py2 + 12, c: C.flour, h: `${br ? gN : 'Flour'} on ${iN}, reversed` });
+  s += lab(P, { x: px + 12, y: py2 + 12, c: C.flour, h: `${br ? gN : 'Chalk'} on ${iN}, reversed` });
   const rh = a4 ? 96 : 160, rmw = w3(rh);
   s += rect(P, { x: px + Math.round((pw - rmw) / 2), y: py2 + Math.round((ph2 + 24 - rh) / 2), w: rmw, h: rh, html: draw(rh, C.flour, 'mk2', false) });
   // setting 3: the lockup on a light panel
@@ -241,11 +241,11 @@ export const mark = page((P, g, ctx, th) => {
 // The shelf rail. Three status tags hang from one rail, each as wide as its own word. A tag is the colour role at work: the state word and its icon in the role colour,
 // the role's token and hex under a hairline. The pair table lists only the pairs drawn on this page, by role name, measured on the tag's ground (Raised).
 // A customer's book invents nothing: every colour is read from th.roles.light, the tags carry no goods and no placeholder, so the icon sits right under the hole.
-// Cold Prove's page adds goods, two times, one allergen label (printed in words) and the BAKED tag; its pair table uses the rules sheet's own colour names. A customer without a highlight colour has no folio tag on this page.
+// Marlow Studio's page adds goods, two times, one allergen label (printed in words) and the BAKED tag; its pair table uses the rules sheet's own colour names. A customer without a highlight colour has no stamp on this page.
 const STATES = [
-  { k: 'success', ic: 'fresh', tok: '--success', word: 'Fresh', good: 'Baguette', note: ['Baked ', '05:40'], pair: 'Success on Raised', on: 'Fresh tag' },
-  { k: 'warning', ic: 'low', tok: '--warning', word: 'Low', good: 'Salmon pie', note: ['Baked ', '05:40'], pair: 'Warning on Raised', on: 'Low tag' },
-  { k: 'danger', ic: 'sold', tok: '--danger', word: 'Sold out', good: 'Olive and rosemary', note: ['Back tomorrow at ', '07:00'], pair: 'Danger on Raised', on: 'Sold out tag' },
+  { k: 'success', ic: 'fresh', tok: '--success', word: 'Open', good: 'Front desk', note: ['Open until ', '17:00'], pair: 'Success on Raised', on: 'Open label' },
+  { k: 'warning', ic: 'low', tok: '--warning', word: 'Busy', good: 'Print room', note: ['Free again at ', '14:00'], pair: 'Warning on Raised', on: 'Busy label' },
+  { k: 'danger', ic: 'sold', tok: '--danger', word: 'Closed', good: 'Studio', note: ['Back tomorrow at ', '09:00'], pair: 'Danger on Raised', on: 'Closed label' },
 ];
 const LEAD = 'Each tag gives its state as a word and an icon. The colour repeats it.';
 // a customer's page of tags. Their own colours hang from the rail, one tag each, with its name and hex and what reads on it. No bakery states, no table.
@@ -284,7 +284,7 @@ export const pairs = page((P, g, ctx, th) => {
   // A customer's A4 page has the room (no allergen label), so its tags are taller with a bigger icon and longer cords; the footing of every tag is anchored to its bottom.
   // A customer's tag has no goods line, so the icon starts at 44 under the hole and the tag is only as tall as icon, word and footing need (TH = 220 + icon).
   const big = a4 && br, PAD = 28, GAP = a4 ? 24 : 40, IC = !br ? 80 : big ? 112 : 96, CORD = big ? 64 : br ? 48 : 40, TH = !br ? 352 : 220 + IC, ICY = br ? 44 : 76;
-  const soldRole = !br ? ', warm grey' : '';   // Cold Prove's Sold out is the danger token mapped to a warm grey; say so beside the token
+  const soldRole = !br ? ', warm grey' : '';   // Marlow Studio's Sold out is the danger token mapped to a warm grey; say so beside the token
   const tags = STATES.map((st) => {
     const hex = R[st.k].toUpperCase(), role = st.k === 'danger' ? soldRole : '';
     const lines = br ? [] : [measure(st.good, f600, 16), measure(st.note.join(''), f400, 16)];
@@ -293,7 +293,7 @@ export const pairs = page((P, g, ctx, th) => {
   });
   const tagsW = tags.reduce((n, x) => n + x.w, 0) + GAP * (tags.length - 1);
 
-  // ---- above the rail: the lead (customer) or the allergen label (Cold Prove)
+  // ---- above the rail: the lead (customer) or the product label (Marlow Studio)
   // 16:9 customer: the lead sits in the right column at the top, and the pair table hangs from the rail's line under it, so the column reads as one block
   const x0 = a4 ? m + Math.floor((g.inner - tagsW) / 2) : m + 24, txW = x0 + tagsW + 72;
   const lw = a4 ? g.inner : br ? g.right - txW : 532, lx = a4 ? m : g.right - lw;
@@ -305,9 +305,9 @@ export const pairs = page((P, g, ctx, th) => {
   } else {
     const ly = a4 ? headEnd + 24 : 56, lh = a4 ? 104 : 156;
     s += rect(P, { x: lx, y: ly, w: lw, h: lh, bg: R.raised, bd: R.text });
-    s += t(P, { x: lx + 24, y: ly + 24, w: lw - 48, size: 24, line: 32, wt: 600, c: R.text, h: 'Contains gluten, sesame.' });
-    s += t(P, { x: lx + 24, y: ly + 56, w: lw - 48, size: 24, line: 32, c: R.text, h: 'May contain tree nuts.' });
-    s += a4 ? lab(P, { right: lx + lw - 24, y: ly + 66, c: C.rye6, h: 'Allergens are printed in words, in the text colour.' }) : lab(P, { x: lx + 24, y: ly + lh - 24 - 17, w: lw - 48, c: C.rye6, h: 'Allergens are printed in words, in the text colour.' });
+    s += t(P, { x: lx + 24, y: ly + 24, w: lw - 48, size: 24, line: 32, wt: 600, c: R.text, h: 'Uncoated card, A6.' });
+    s += t(P, { x: lx + 24, y: ly + 56, w: lw - 48, size: 24, line: 32, c: R.text, h: 'One ink, Iron on Chalk.' });
+    s += a4 ? lab(P, { right: lx + lw - 24, y: ly + 66, c: C.rye6, h: 'Label text is set in the text colour.' }) : lab(P, { x: lx + 24, y: ly + lh - 24 - 17, w: lw - 48, c: C.rye6, h: 'Label text is set in the text colour.' });
     railY = a4 ? ly + lh + 24 : 248;
   }
 
@@ -320,7 +320,7 @@ export const pairs = page((P, g, ctx, th) => {
     s += rect(P, { x, y: ty, w: tg.w, h: TH, bg: R.raised, bd: R.text });
     s += rect(P, { x: cx - 12, y: ty + 14, w: 24, h: 12, bg: P.ground, bd: R.text });
     s += rect(P, { x: cx - 1, y: railY + 6, w: 2, h: ty + 20 - railY - 6, bg: R.text });   // the cord runs down to the hole
-    // Cold Prove's goods name sits under the hole, above the icon; a customer's tag has none, so its icon starts there
+    // Marlow Studio's goods name sits under the hole, above the icon; a customer's tag has none, so its icon starts there
     if (!br) s += t(P, { x: x + PAD, y: ty + 44, size: 16, line: 24, wt: 600, c: R.text, h: tg.good });
     s += rect(P, { x: x + PAD, y: ty + ICY, w: IC, h: IC, html: ico(tg.ic, IC, col, 1.1) });
     s += t(P, { x: x + PAD, y: ty + wy, size: 48, line: 52, wt: 600, c: col, h: tg.word });
@@ -333,14 +333,14 @@ export const pairs = page((P, g, ctx, th) => {
 
   // ---- the pair table: only the pairs drawn above, named by role, measured on the ground they sit on
   const hlOn = contrast(C.jam, P.ground) >= 3, hlFill = hlOn ? C.jam : C.rye, hlInk = hlOn ? C.flour : P.ground;
-  // Cold Prove's rows carry the rules sheet's own names (Sold out on Flour, Rye on Flour); a customer's carry the role names
+  // Marlow Studio's rows carry the rules sheet's own names (Sold out on Chalk, Iron on Chalk); a customer's carry the role names
   const sheet = th.rules && th.rules.neutrals, sn = (i, role) => (!br && sheet && sheet[i] ? sheet[i].name : role);
-  const rows = [...STATES.map((st, i) => [sn(i, st.pair), st.on, R[st.k], R.raised]), [br ? 'Text on Raised' : 'Rye on Flour', 'Token lines', R.text, R.raised], [br ? 'Soft text on Raised' : 'Rye 600 on Flour', br ? 'Hex lines' : 'Hex and time lines', R.textSoft, R.raised]];
-  if (hasHl) rows.push([br ? (hlOn ? 'Tag text on Highlight' : 'Tag text on Text') : (hlOn ? 'Flour on Jam' : 'Fridge on Rye'), 'Folio tag', hlInk, hlFill]);
+  const rows = [...STATES.map((st, i) => [sn(i, st.pair), st.on, R[st.k], R.raised]), [br ? 'Text on Raised' : 'Iron on Chalk', 'Token lines', R.text, R.raised], [br ? 'Soft text on Raised' : 'Iron 600 on Chalk', br ? 'Hex lines' : 'Hex and time lines', R.textSoft, R.raised]];
+  if (hasHl) rows.push([br ? (hlOn ? 'Tag text on Highlight' : 'Tag text on Text') : (hlOn ? 'Chalk on Flare' : 'Fog on Iron'), 'Stamp', hlInk, hlFill]);
   const tx = a4 ? m : txW, tw = g.right - tx, ty2 = a4 ? ty + TH + (big ? 64 : 28) : br ? railY : ty;
   // The first hairline sits 40 (A4) or 67 (16:9, under the column heads) below the table's title, and each row's text is centred between two hairlines.
-  // A4: the last row stops clear of the foot band (a customer's by the live bottom, Cold Prove's 48 above the BAKED tag); 16:9 customer: the table stops with the tags.
-  // a book with a highlight colour has the folio tag in the foot band: the last row ends 40 above it
+  // A4: the last row stops clear of the foot band (a customer's by the live bottom, Marlow Studio's 48 above the BAKED tag); 16:9 customer: the table stops with the tags.
+  // a book with a highlight colour has the stamp in the foot band: the last row ends 40 above it
   const hy0 = ty2 + (a4 ? 40 : 67), tagTop = (a4 ? g.footBase : g.footY) - 48, lastRaw = a4 ? (big ? g.liveBottom - 33 : g.footBase - 108) : br ? ty + TH - 17 : 0;
   const last = br && hasHl ? Math.min(lastRaw, tagTop - 57) : lastRaw;
   const fit = Math.floor((last - hy0 + 8.5) / (rows.length - 0.5));
