@@ -20,6 +20,7 @@ import { getStripeServer } from '../../api/_lib/stripe.js'
 import {
   WITHDRAWAL_REASON,
   WITHDRAWAL_WINDOW_MS,
+  withdrawalWindowClosesAtMs,
   performWithdrawal,
   withdrawalDecision,
   withdrawalIdempotencyKey,
@@ -289,13 +290,18 @@ test('the paid start is the trial end when there is one, else the start, else cr
 // 2 · eligibility (pure)
 // ═════════════════════════════════════════════════════════════════════════════
 
-test('the window is 14 days from the subscription start, inclusive', () => {
+test('the window is 14 days from the subscription start, kept open to the end of that UTC day', () => {
   const at = (ms) => withdrawalDecision({ sub: baseSub(), customerId: 'cus_1', now: START * 1000 + ms })
   assert.equal(WITHDRAWAL_WINDOW_MS, 14 * DAY)
   assert.equal(at(0).ok, true)
   assert.equal(at(14 * DAY - 1).ok, true)
   assert.equal(at(14 * DAY).ok, true)
-  const late = at(14 * DAY + 1)
+  assert.equal(at(14 * DAY + 1).ok, true)
+  // START is 08:00 UTC, so the 14th day runs to midnight UTC, 16 hours later
+  const dayEnd = 14 * DAY + 16 * 3_600_000
+  assert.equal(at(dayEnd - 1).ok, true)
+  assert.equal(withdrawalWindowClosesAtMs(START * 1000), START * 1000 + dayEnd)
+  const late = at(dayEnd)
   assert.equal(late.ok, false)
   assert.equal(late.code, 'withdraw_window_closed')
   assert.equal(late.status, 409)
@@ -324,7 +330,8 @@ test('a subscription that began with a trial counts its 14 days from the first p
   // 20 days after it began, but only 13 after the trial ended and the card was charged
   assert.equal(at(20).ok, true)
   assert.equal(at(21).ok, true)
-  assert.equal(at(21.001).code, 'withdraw_window_closed')
+  assert.equal(at(21.001).ok, true)
+  assert.equal(at(21 + 16 / 24).code, 'withdraw_window_closed')
 })
 
 test('a trial still running can always be ended: nothing has been paid, so no window applies', () => {

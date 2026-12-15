@@ -66,7 +66,10 @@ const wrap = (paragraphs, linkUrls = []) => {
  */
 export function buildTrialStartEmail({ trialEnd, trialDays, amount, currency, interval, locale = DEFAULT_LOCALE, timeZone = DEFAULT_TIME_ZONE }) {
   const firstCharge = longDate(trialEnd, timeZone)
-  const windowEnd = longDate(trialEnd + WITHDRAWAL_DAYS * DAY_SECONDS, timeZone)
+  // The last day is the UTC day the 14 x 24 h instant falls on, and the server keeps
+  // the window open to the end of that UTC day (withdrawalWindowClosesAtMs), so the
+  // date is the same for every customer and never later than what is enforced.
+  const windowEnd = longDate(trialEnd + WITHDRAWAL_DAYS * DAY_SECONDS, 'UTC')
   const price = money(amount, currency, locale)
   const per = INTERVAL_WORD[interval]
   const days = Number.isInteger(trialDays) && trialDays > 0 ? trialDays : null
@@ -80,7 +83,7 @@ export function buildTrialStartEmail({ trialEnd, trialDays, amount, currency, in
       : `Your first charge is on ${firstCharge}. After that, Pro renews until you cancel.`,
     'To cancel, open your settings. If you cancel before the trial ends, nothing is charged:',
     CANCEL_URL,
-    `If you are a consumer in the EU or the UK, you can withdraw from your subscription within ${WITHDRAWAL_DAYS} days of your first charge, without giving a reason. That is until ${windowEnd}. To withdraw, email ${REPLY_TO} from your account email address and say you are withdrawing.`,
+    `If you are a consumer in the EU or the UK, you can withdraw from your subscription within ${WITHDRAWAL_DAYS} days of your first charge, without giving a reason. That is until the end of ${windowEnd} (UTC). To withdraw, email ${REPLY_TO} from your account email address and say you are withdrawing.`,
     `The full terms are in section 6A of our Terms: ${TERMS_URL}`,
     'Questions? Reply to this email.',
     'UI L4B',

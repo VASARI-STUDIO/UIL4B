@@ -8,6 +8,7 @@ import {
   sendTrialStartEmail, sendWithdrawalConfirmedEmail, TERMS_URL,
 } from '../../api/_lib/legalEmails.js'
 import { CANCEL_URL } from '../../api/_lib/trialReminder.js'
+import { withdrawalDecision, withdrawalWindowClosesAtMs } from '../../api/_lib/billing.js'
 import { memoryDb } from './helpers/memory-firestore.js'
 
 const TRIAL_END = 1796169600 // Wednesday 2 December 2026, 11:00 in Sydney
@@ -59,10 +60,31 @@ test('trial start copy: price, first charge date, cancel link, 14-day right from
   assert.match(text, /renews at A\$48\.00 a year until you cancel/)
   assert.ok(text.includes(CANCEL_URL))
   assert.match(text, /within 14 days of your first charge/)
-  assert.match(text, /until Wednesday 16 December 2026/)
+  assert.match(text, /until the end of Wednesday 16 December 2026 \(UTC\)/)
   assert.ok(text.includes(TERMS_URL))
   assert.ok(html.includes(`href="${CANCEL_URL}"`))
   assert.ok(html.includes(`href="${TERMS_URL}"`))
+})
+
+// A trial that ends in the UK evening is already the next day in Sydney. The date in
+// the email must be one the server still accepts, for a customer in either place.
+test('the stated last day is never later than the server cutoff, and never under 14 days', () => {
+  const evening = Date.UTC(2026, 11, 2, 23, 30) / 1000 // 23:30 UTC on 2 December
+  for (const timeZone of ['Europe/London', 'Australia/Sydney']) {
+    const { text } = buildTrialStartEmail({ trialEnd: evening, amount: 4800, currency: 'aud', interval: 'year', timeZone })
+    // 14 x 24 h after 23:30 UTC on 2 Dec is 23:30 UTC on 16 Dec, whatever the customer's zone
+    assert.match(text, /until the end of Wednesday 16 December 2026 \(UTC\)/)
+  }
+  const sub = { id: 'sub_1', customer: 'cus_1', status: 'active', trial_end: evening }
+  const decide = (ms) => withdrawalDecision({ sub, customerId: 'cus_1', now: ms })
+  const endOfStatedDay = Date.UTC(2026, 11, 17) // the end of 16 December UTC
+  assert.equal(withdrawalWindowClosesAtMs(evening * 1000), endOfStatedDay)
+  assert.ok(endOfStatedDay - evening * 1000 >= 14 * 86_400_000)
+  assert.equal(decide(endOfStatedDay - 1).ok, true) // the last moment of the stated day is accepted
+  assert.equal(decide(endOfStatedDay).code, 'withdraw_window_closed')
+  // a charge exactly at midnight UTC: the 14 x 24 h instant is the first moment of the stated day
+  const midnight = Date.UTC(2026, 11, 2)
+  assert.equal(withdrawalWindowClosesAtMs(midnight), Date.UTC(2026, 11, 17))
 })
 
 test('trial start copy: no amount or trial length leaves them out, never guesses', () => {
