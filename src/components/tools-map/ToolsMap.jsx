@@ -131,7 +131,7 @@ export default function ToolsMap() {
     <section className="tm" aria-labelledby="tm-h1" data-preview={preview ? 'true' : 'false'}>
       <header className="tm-head">
         <h1 className="tm-h1" id="tm-h1">Tools</h1>
-        <p className="tm-lead">{`${numberWord(TOOL_COUNT, { capital: true })} tools for colour, type, icons and images. Most open without an account.`}</p>
+        <p className="tm-lead">{`${numberWord(TOOL_COUNT, { capital: true })} tools for colour, type, icons and images. Most open without an account. Alt Text asks you to sign in because it uses AI.`}</p>
       </header>
 
       <div className="tm-find">

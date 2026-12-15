@@ -496,14 +496,13 @@ test.describe('the login surfaces paint only what is true', () => {
     const m = await page.evaluate(() => {
       const dialog = document.querySelector('.ui-login')
       const offer = document.querySelector('.ui-login .pp-offer')
-      const left = document.querySelector('.ui-login .pp-left')
       const next = document.querySelector('.ui-login .auth-continue')
       const links = document.querySelector('.ui-login .auth-links')
       const dr = dialog.getBoundingClientRect()
       return {
         padTop: getComputedStyle(offer).paddingTop,
         padBottom: getComputedStyle(offer).paddingBottom,
-        leftMin: getComputedStyle(left).minHeight,
+        leftMin: getComputedStyle(dialog).minHeight,
         nextSliced: Math.round(next.getBoundingClientRect().bottom - dr.bottom) > 0,
         linksPeek: Math.round(dr.bottom - links.getBoundingClientRect().top),
         scrolls: dialog.scrollHeight > dialog.clientHeight,
@@ -512,7 +511,7 @@ test.describe('the login surfaces paint only what is true', () => {
     })
     expect(m.padTop, 'the landscape rule stopped applying to the form padding').toBe('12px')
     expect(m.padBottom, 'the landscape rule stopped applying to the form padding').toBe('12px')
-    expect(m.leftMin, 'the picture pane keeps its tall minimum on a landscape phone').toBe('0px')
+    expect(m.leftMin, 'the dialog keeps its tall minimum on a landscape phone').toBe('0px')
     expect(m.nextSliced, 'the Continue button is cut by the dialog edge').toBe(false)
     expect(m.linksPeek, 'the sign-up / log-in row is entirely below the fold').toBeGreaterThan(0)
     expect(m.scrolls, 'the dialog does not scroll, so anything below the fold is lost').toBe(true)
