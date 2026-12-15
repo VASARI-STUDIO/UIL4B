@@ -144,11 +144,11 @@ test('trial start: a refusal releases the claim; a busy provider asks for a retr
   assert.equal(await sendTrialStartEmail(subscription(), 'uid_1', deps), 'sent')
 })
 
-test('trial start: a throwing network never rejects', async (t) => {
+test('trial start: a throwing network never rejects, and does not ask Stripe to send again', async (t) => {
   quiet(t)
   const { deps } = setup()
   deps.fetch = async () => { throw new Error('offline') }
-  assert.equal(await sendTrialStartEmail(subscription(), 'uid_1', deps), 'retry')
+  assert.equal(await sendTrialStartEmail(subscription(), 'uid_1', deps), 'failed')
 })
 
 test('withdrawal: off by default; on, it sends once with the refunded amount', async (t) => {
@@ -175,7 +175,8 @@ test('the webhook wires both emails behind the flag and the withdrawal stamp', a
   const { readFile } = await import('node:fs/promises')
   const code = await readFile(new URL('../../api/stripe-webhook.js', import.meta.url), 'utf8')
   assert.match(code, /event\.type === 'customer\.subscription\.created' && legalEmailsEnabled\(\)/)
-  assert.match(code, /sendTrialStartEmail\(subscription, uid,/)
+  assert.match(code, /await sendTrialStartStep\(stripe, event\.data\.object, \{ db \}\)/)
+  assert.match(code, /send = sendTrialStartEmail/)
   // The confirmation sits inside the branch that has already proved the refund is the withdrawal's.
   const branch = code.slice(code.indexOf('isWithdrawalRefundOf(stripe, { id: chargeId }, sub)'))
   assert.ok(branch.indexOf('sendWithdrawalConfirmedEmail') > 0 && branch.indexOf('sendWithdrawalConfirmedEmail') < branch.indexOf('return false'))
@@ -211,11 +212,11 @@ test('trial start: a sent record, and the older bare id, both stay sent', async 
   assert.equal(calls.length, 0)
 })
 
-test('trial start: a failure before the claim asks for a retry and claims nothing', async (t) => {
+test('trial start: a failure before the claim is logged, claims nothing and does not ask for a retry', async (t) => {
   quiet(t)
   const { db, calls, deps } = setup()
   deps.stripe.customers.retrieve = async () => { throw new Error('stripe is down') }
-  assert.equal(await sendTrialStartEmail(subscription(), 'uid_1', deps), 'retry')
+  assert.equal(await sendTrialStartEmail(subscription(), 'uid_1', deps), 'failed')
   assert.equal(stored(db), undefined)
   assert.equal(calls.length, 0)
 })

@@ -13,7 +13,8 @@
 // it on. Each email is leased once per subscription inside a transaction (see the
 // lease note below), the lease is released if the send fails, and nothing here
 // ever throws: a mail problem must not fail the Stripe webhook that triggered
-// it. The only outcome the webhook acts on is 'retry'.
+// it. The only outcome the webhook acts on is 'retry', which only a provider
+// answering 5xx or 429 gives.
 //
 // The builders are pure. The senders take their collaborators (database, fetch,
 // env, Stripe) so tests run with stubs and never reach a provider.
@@ -234,9 +235,11 @@ async function sendOnce({
     if (leaseAt !== null) {
       try { await release(db, uid, field, subscriptionId, leaseAt) } catch { /* the lease runs out by itself */ }
     }
-    // Before the claim nothing was sent, and after it a repeat carries the same key:
-    // either way a later delivery may succeed, so ask for one.
-    return 'retry'
+    // Only a provider answering 5xx or 429 asks for a retry. A lookup, build or
+    // network fault is logged and ends here, so it can never keep a Stripe delivery
+    // failing; the logged line is enough to resend by hand.
+    logFailure(kind, subscriptionId, 'error')
+    return 'failed'
   }
 }
 

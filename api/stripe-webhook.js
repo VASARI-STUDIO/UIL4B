@@ -410,7 +410,11 @@ async function revokeSubscriptionAccess(stripe, { paymentIntentId, customerId = 
     })
     // Tell the customer it is done. Off unless LEGAL_EMAILS_ENABLED is set, once per
     // subscription, and never throws, so a mail problem cannot fail this delivery.
-    await sendWithdrawalConfirmedEmail(sub, uid, chargeId, { db: adminDb, stripe })
+    // This delivery is never sent again for the email, so a busy provider is logged
+    // with the subscription (never the address) for a resend by hand.
+    if (await sendWithdrawalConfirmedEmail(sub, uid, chargeId, { db: adminDb, stripe }) === 'retry') {
+      console.error(`legal-email-resend-needed ${JSON.stringify({ kind: 'withdrawal', subscriptionId: sub.id })}`)
+    }
     return false
   }
 
@@ -948,6 +952,26 @@ export async function processStripeEvent(event, { db, stripe, dispatch = dispatc
   return 'processed'
 }
 
+// The trial-start email for a new subscription. Once per subscription, off unless
+// LEGAL_EMAILS_ENABLED is set. Only a busy or down mail provider (5xx, 429: the
+// sender answers 'retry') fails the delivery so Stripe sends it again. Any other
+// fault (a lookup, building the email) is logged and the delivery still answers
+// 200: a permanent fault must never keep this event failing until Stripe disables
+// the endpoint and every access grant stops with it. Exported for tests.
+export async function sendTrialStartStep(stripe, subscription, { db = null, lookupUid = uidForCustomer, send = sendTrialStartEmail } = {}) {
+  let outcome
+  try {
+    const uid = subscription.metadata?.firebaseUid || await lookupUid(subscription.customer, db)
+    if (!uid) return 'skipped_no_uid'
+    outcome = await send(subscription, uid, { db: db || adminDb, stripe })
+  } catch (err) {
+    console.error(`legal-email-failed ${JSON.stringify({ kind: 'trial-start', subscriptionId: subscription?.id, status: 'error' })}`, err?.message)
+    return 'failed'
+  }
+  if (outcome === 'retry') throw new Error('trial start email: mail provider unavailable, retry')
+  return outcome
+}
+
 // `db` is the handler's database, passed through by processStripeEvent so the
 // invoice handlers (and their tests) use the same one the claim was written to.
 // Every other case still opens its own, as before.
@@ -957,13 +981,7 @@ async function dispatchStripeEvent(stripe, event, { db = null } = {}) {
     case 'customer.subscription.updated': {
       await upsertSubscription(stripe, event.data.object, event.created)
       if (event.type === 'customer.subscription.created' && legalEmailsEnabled()) {
-        const subscription = event.data.object
-        const uid = subscription.metadata?.firebaseUid || await uidForCustomer(subscription.customer, db)
-        // Once per subscription, off unless LEGAL_EMAILS_ENABLED is set. A temporary
-        // mail failure is thrown so the event is released and delivered again.
-        if (uid && await sendTrialStartEmail(subscription, uid, { db: db || adminDb, stripe }) === 'retry') {
-          throw new Error('trial start email: mail provider unavailable, retry')
-        }
+        await sendTrialStartStep(stripe, event.data.object, { db })
       }
       break
     }
