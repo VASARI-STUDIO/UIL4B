@@ -118,13 +118,8 @@ function Ai() {
               <td data-label="Provider">Google (Gemini API)</td>
             </tr>
             <tr>
-              <td data-label="Feature">Scan photo (prompt tools)</td>
-              <td data-label="What is sent"><strong>The photo you upload</strong></td>
-              <td data-label="Provider">Google (Gemini API)</td>
-            </tr>
-            <tr>
-              <td data-label="Feature">AI prompt generator</td>
-              <td data-label="What is sent">The description, style and platform you type</td>
+              <td data-label="Feature">AI text features</td>
+              <td data-label="What is sent">The description or brief you type</td>
               <td data-label="Provider">OpenRouter, which passes it to an AI model run by DeepInfra (our default model is DeepSeek V3, and we may change it). If that fails, Google (Gemini API) is used instead.</td>
             </tr>
             <tr>
@@ -236,7 +231,7 @@ function Sharing() {
     ['Google Firebase (Google LLC): Authentication, Firestore, Storage', 'Sign-in, your account, synced settings and work, feedback and crash reports, community submissions, usage counts', 'The account, work, feedback, submission and usage information described above. Not card details, and not the content of AI requests', 'Google data centres, which may be outside Australia, including in the United States. This covers the database, file storage and sign-in'],
     ['Google sign-in and One Tap (Google LLC)', '“Continue with Google” and the One Tap prompt. The script loads for every signed-out visitor', 'Your IP address, browser details and Google cookies whenever a signed-out page loads. If you sign in with Google, also your Google account identity', 'United States and other Google locations'],
     ['Google Gemini API (Google LLC)', 'Alt Text, Scan Photo, and the AI fallback', 'Images and text you send to those tools', 'United States and other Google locations'],
-    ['OpenRouter (OpenRouter, Inc.) and DeepInfra, the model host it routes to', 'AI prompt generator and Brand Starter', 'Text you send to those tools', 'United States (both companies are US-based)'],
+    ['OpenRouter (OpenRouter, Inc.) and DeepInfra, the model host it routes to', 'AI text features, including Brand Starter', 'Text you send to those tools', 'United States (both companies are US-based)'],
     ['Stripe (Stripe Payments Australia Pty Ltd, with Stripe, Inc.)', 'Payments, subscriptions, invoices, customer billing portal', 'Your email, card and billing details, and your account ID', 'Australia and the United States'],
     ['Resend (Resend, Inc.)', 'Emails feedback, support messages and crash reports to us', 'Your feedback message and the email you gave, or the crash report', 'United States'],
     ['Google Sheets (Google Apps Script)', 'A copy of feedback messages and crash reports in a spreadsheet only we can open. We use this only if we switch it on', 'Your feedback message and email, or the crash report', 'United States and other Google locations'],

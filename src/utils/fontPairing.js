@@ -1,5 +1,5 @@
 // Which body categories earn a look under a heading of each category, and WHY.
-// The reason is shown next to every suggestion — a pairing tool that cannot say
+// The reason is shown next to every suggestion, a pairing tool that cannot say
 // why it suggested something is a random-font button with extra steps.
 //
 // Split out of googleFonts.js so the ranking can actually be tested: that module
@@ -35,7 +35,7 @@ const scoreOf = f => (1 / (f.popularity + 1)) + (f.variants.length / 20)
 
 /**
  * Rank body candidates for a heading face, best first, as
- * `[{ font, reason, score }]` — the suggestion AND its rationale.
+ * `[{ font, reason, score }]`, the suggestion AND its rationale.
  *
  * RANKED WITHIN EACH TARGET CATEGORY, THEN INTERLEAVED.
  *
@@ -43,14 +43,14 @@ const scoreOf = f => (1 / (f.popularity + 1)) + (f.variants.length / 20)
  * described as "a small edge so the canonical pairing leads the list". Measured
  * against the real 1,946-family catalogue the edge was nowhere near enough and
  * the canonical pairing never appeared AT ALL: under an Inter heading all six
- * suggestions came back sans-serif — Roboto, Montserrat, Open Sans, Poppins,
- * Noto Sans JP, DM Sans — every one carrying the identical sentence
- * "Same-genre pairing — lean on a clear weight and size jump…".
+ * suggestions came back sans-serif, Roboto, Montserrat, Open Sans, Poppins,
+ * Noto Sans JP, DM Sans, every one carrying the identical sentence
+ * "Same-genre pairing, lean on a clear weight and size jump…".
  *
  * The arithmetic explains it: `1/(popularity+1)` runs from 1.0 at rank 0 to
  * 0.01 at rank 100, so it swamps a 0.05 nudge, and the highest-ranked families
  * are overwhelmingly sans. The serif rule for a sans heading was real, correct
- * and unreachable — which made the page the exact thing its own header comment
+ * and unreachable, which made the page the exact thing its own header comment
  * says it must not be: six results and one reason repeated six times is a slot
  * machine with a caption.
  *
@@ -78,20 +78,20 @@ export function rankPairings(catalogue, font, { limit = 6 } = {}) {
       out.push(list[depth])
       placed = true
     }
-    // Every category exhausted — a short catalogue yields fewer suggestions
+    // Every category exhausted, a short catalogue yields fewer suggestions
     // rather than looping forever.
     if (!placed) break
   }
   return out
 }
 
-/** The weight a catalog entry should use for headings — 700 when it ships one. */
+/** The weight a catalog entry should use for headings, 700 when it ships one. */
 export function headingWeight(font) {
   if (!font?.variants?.length) return 700
   return font.variants.includes(700) ? 700 : font.variants[font.variants.length - 1]
 }
 
-/** The weight a catalog entry should use for body copy — 400 when it ships one. */
+/** The weight a catalog entry should use for body copy, 400 when it ships one. */
 export function bodyWeight(font) {
   if (!font?.variants?.length) return 400
   return font.variants.includes(400) ? 400 : font.variants[0]
@@ -113,7 +113,7 @@ export const SHUFFLE_POOL = 200
 // is locked, these plain heading categories are what is offered.
 const PLAIN_HEADINGS = ['sans-serif', 'serif']
 
-/** The heading categories whose rules offer a body of `bodyCategory` — the rules read backwards. */
+/** The heading categories whose rules offer a body of `bodyCategory`, the rules read backwards. */
 export function headingCategoriesFor(bodyCategory) {
   const out = Object.entries(PAIRING_RULES)
     .filter(([, rules]) => rules.some(([category]) => category === bodyCategory))
