@@ -107,7 +107,9 @@ for (const suffix of ['', '/export']) {
     await go(page, `/projects/p1${suffix}`)
 
     await expect.poll(() => new URL(page.url()).pathname).toBe('/login')
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Log in to UI L4B')
+    // The export link says why: its sign-in names the export; a plain project link keeps the generic title.
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(suffix ? 'Log in to continue' : 'Log in to UI L4B')
+    if (suffix) await expect(page.locator('#ui-login-promise')).toContainText('You were about to export your brand kit.')
     await expect(gonePage(page), 'a signed-out visitor was told the project is not in their account').toHaveCount(0)
 
     await page.evaluate(() => window.__UIL4B_TEST_AUTH__.signInNow())
