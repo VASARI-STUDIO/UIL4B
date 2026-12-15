@@ -59,9 +59,9 @@ test('the window lists exactly the live tools', () => {
   assert.equal(new Set(TOOLS.map((t) => t.id)).size, TOOL_COUNT)
 })
 
-test('the sample contrast reads 5.6 and the cycle is 12.8 seconds', () => {
+test('the sample contrast reads 5.3 and the cycle is 12.8 seconds', () => {
   // Mutation: change the foreground or background colour; change STEP_MS.
-  assert.equal(CONTRAST_TEXT, '5.6')
+  assert.equal(CONTRAST_TEXT, '5.3')
   assert.equal(STEP_MS, 3200)
   assert.equal(CYCLE_MS, 12800)
 })

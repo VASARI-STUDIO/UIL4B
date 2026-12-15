@@ -10,7 +10,7 @@ import { isLocalPath } from '../utils/localPath'
 import { routeLabel } from '../data/toolTree'
 import { loadFont } from '../utils/googleFonts'
 import {
-  BRANDS, KERBSIDE, RAIL_SIZES, DEFAULT_PROJECT_NAME,
+  BRANDS, KERBSIDE, UIL4B_EXAMPLE, RAIL_SIZES, DEFAULT_PROJECT_NAME,
   brandById, pairsFor, defaultPairId, normHex, fgFor, aaFor, shadeStrip,
   columnsFor, specimenColours, coverSize, rendersFor, kitPatch,
 } from '../utils/onboardingKit'
@@ -318,7 +318,7 @@ export default function Onboarding() {
   const pending = selPair.id !== shownPair.id
   const normalised = normHex(text)
   const bad = touched && !!text.trim() && !normalised
-  const sample = brand || (!col && !start ? KERBSIDE : null)
+  const sample = brand || (!col && !start ? UIL4B_EXAMPLE : null)
   const projectName = name.trim() || DEFAULT_PROJECT_NAME
   const cover = beat === 3
   const saving = status === 'saving'
@@ -334,18 +334,18 @@ export default function Onboarding() {
     pairIsStatus = true
   }
 
-  let caption = 'Example: Kerbside, a sample brand'
+  let caption = 'Example: UI L4B’s own kit'
   if (brand) caption = `${brand.name}, a sample brand`
   else if (col) caption = 'Your colours so far'
-  if (cover) caption = `Your kit: ${projectName}${brand ? `, on ${brand.name}’s colours` : col ? '' : ', on Kerbside’s colours'}`
+  if (cover) caption = `Your kit: ${projectName}${brand ? `, on ${brand.name}’s colours` : col ? '' : ', on UI L4B’s colours'}`
 
-  const exportBrand = brand || KERBSIDE
+  const exportBrand = brand || UIL4B_EXAMPLE
   const renders = rendersFor(exportBrand)
   const ownKept = !!brand && brand.id !== KERBSIDE.id && pairId === 'own'
   const exportTail = ' Yours exports from Projects once it’s saved.'
-  const exportCaption = (brand && brand.id !== KERBSIDE.id
-    ? (ownKept ? `Sample export from ${brand.name}, the kit you started from.` : `Sample export from ${brand.name}.`)
-    : 'Sample export from Kerbside.') + exportTail
+  const exportCaption = (!brand
+    ? 'Sample export from UI L4B’s own kit.'
+    : ownKept ? `Sample export from ${brand.name}, the kit you started from.` : `Sample export from ${brand.name}.`) + exportTail
 
   const pill = beat === 1 ? 'Next: fonts' : beat === 2 ? 'Next: name it' : 'Save to my projects'
   const h1 = beat === 1 ? 'Start with your brand colour' : beat === 2 ? 'Pick your fonts' : 'Name your kit'
@@ -516,7 +516,7 @@ export default function Onboarding() {
                     <input
                       className="ob-well-in"
                       type="color"
-                      value={(normalised || KERBSIDE.action).toLowerCase()}
+                      value={(normalised || UIL4B_EXAMPLE.action).toLowerCase()}
                       aria-label="Pick a colour"
                       onChange={(e) => setHex(String(e.target.value).toUpperCase())}
                     />

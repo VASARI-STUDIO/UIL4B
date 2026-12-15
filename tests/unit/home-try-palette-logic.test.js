@@ -4,11 +4,16 @@
 // Each test names the mutation that makes it fail.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { ADJ, SAMPLE, TEMP, build, mix, snap, statusLine } from '../../src/components/home/try/paletteLogic.js'
+import { ADJ, PALETTE_SAMPLE as SAMPLE, TEMP, build, mix, snap, statusLine } from '../../src/components/home/try/paletteLogic.js'
 
 const HEX = /^#[0-9A-F]{6}$/
 const field = (k) => ADJ.find((f) => f.k === k)
 const base = { copied: '', failed: false, locked: [false, false, false, false, false], carried: false, fresh: false, note: '', noteIsVision: false, hexes: SAMPLE }
+
+test('the sample palette is the UI L4B kit: L4B Blue, Ink, Ivory, White, Blue 700', () => {
+  // Mutation: put a sample brand colour back in PALETTE_SAMPLE, or reorder the roles.
+  assert.deepEqual(SAMPLE, ['#2A60E8', '#0F0F10', '#F5F5F2', '#FFFFFF', '#1E40AF'])
+})
 
 test('build returns five valid upper-case hexes at every hue', () => {
   // Mutation: let oklchHex skip the in-gamut chroma loop, or drop toUpperCase-style padding so a channel prints short.
@@ -70,7 +75,7 @@ test('temperature snaps at -50, 0 and 50, each with its own radius', () => {
 test('statusLine: a copy beats everything, and a failed copy says so', () => {
   // Mutation: move the `copied` branch below the all-locked branch, or drop the `failed` ternary.
   const all = [true, true, true, true, true]
-  assert.equal(statusLine({ ...base, copied: 'hex-1', locked: all }), 'Copied #1A1A1A.')
+  assert.equal(statusLine({ ...base, copied: 'hex-1', locked: all }), 'Copied #0F0F10.')
   assert.equal(statusLine({ ...base, copied: 'hex-1', failed: true }), 'Couldn’t copy. Try again.')
 })
 

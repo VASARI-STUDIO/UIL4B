@@ -233,10 +233,12 @@ for (const theme of ['light', 'dark']) {
         expect(sum, 'the headings count the whole result').toBe(total)
 
         // The heading is a real heading, whole to the grid's width, and not a Tab stop.
-        await expect(page.getByRole('heading', { name: new RegExp(`^${names[0]} \\d`) })).toBeVisible()
+        // Its accessible name is the pack and its count only: a See all button beside it is not part of it.
+        await expect(page.getByRole('heading', { name: new RegExp(`^${names[0]}\\s?, \\d[\\d,]* icons?$`) })).toBeVisible()
         const first = heads.first()
-        expect(await first.evaluate((el) => el.tagName)).toBe('H3')
-        expect(await first.evaluate((el) => el.tabIndex), 'a heading is not focusable').toBe(-1)
+        const title = first.locator('h3')
+        expect(await title.evaluate((el) => el.tagName)).toBe('H3')
+        expect(await title.evaluate((el) => el.tabIndex), 'a heading is not focusable').toBe(-1)
         const [hb, gb] = await Promise.all([first.boundingBox(), ig.boundingBox()])
         expect(hb.width, 'the heading spans the grid').toBeGreaterThanOrEqual(gb.width - 1)
 
@@ -270,10 +272,22 @@ test.describe('Icon library pack headings: keyboard and layout', () => {
     const focusedIs = (i) => kid(i).evaluate((el) => el === document.activeElement)
     await kid(second - 1).focus()
     expect(await focusedIs(second - 1), 'POSITIVE CONTROL: the last cell of the first pack took focus').toBe(true)
+    // The heading itself is not a tab stop, but its "See all N" button (shown when the pack has icons beyond the
+    // preview) is: Tab visits that button and then the first cell, and the heading text takes no stop of its own.
+    const seeAll = kid(second).locator('.ig-pack-all')
+    const hasSeeAll = (await seeAll.count()) > 0
     await page.keyboard.press('Tab')
+    if (hasSeeAll) {
+      expect(await seeAll.evaluate((el) => el === document.activeElement), 'Tab lands on the heading\'s See all button').toBe(true)
+      await page.keyboard.press('Tab')
+    }
     expect(await focusedIs(second + 1), 'Tab lands on the first cell after the heading').toBe(true)
     expect(await kid(second + 1).evaluate((el) => el.classList.contains('ic'))).toBe(true)
     await page.keyboard.press('Shift+Tab')
+    if (hasSeeAll) {
+      expect(await seeAll.evaluate((el) => el === document.activeElement), 'Shift+Tab returns through the See all button').toBe(true)
+      await page.keyboard.press('Shift+Tab')
+    }
     expect(await focusedIs(second - 1), 'Shift+Tab returns to the last cell before it').toBe(true)
   })
 

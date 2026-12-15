@@ -176,7 +176,7 @@ export default function KitBook({ kit }) {
           </button>
         ))}
       </div>
-      <p className="kb-cap">{`${kit.kitName} kit, sample brand ${kit.name}. Every page of the kit, ${total} in all.`}</p>
+      <p className="kb-cap">{`${kit.kitName} kit, made with UI L4B's own brand. Every page of the kit, ${total} in all.`}</p>
       <p className="sr-only" role="status" aria-live="polite">{say}</p>
       {open && <ShowcaseViewer kit={open} onClose={() => setOpen(null)} />}
     </div>

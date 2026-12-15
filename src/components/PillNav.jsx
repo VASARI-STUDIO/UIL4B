@@ -1167,6 +1167,7 @@ function AppHeader() {
         onMenu={toggleSheetFromBar}
         onNavigate={closeAll}
         navigate={navigate}
+        path={location.pathname}
       />
 
       {searchOpen && (

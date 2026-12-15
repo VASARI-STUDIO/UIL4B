@@ -38,8 +38,6 @@ import { HERO_HEADLINE } from '../../src/data/positioning.js'
 import { SPECTRUM_HERO } from '../../src/components/spectrum/spectrumHero.js'
 import { GALLERY_GRADIENTS } from '../../api/_lib/library/gradientGallery.js'
 import { LIBRARY_PALETTES } from '../../api/_lib/library/paletteLibrary.js'
-import { BOOKMARK_COUNT } from '../../src/components/home/bookmarkFolders.js'
-import { PROOF_ROWS, STATS } from '../../src/components/home/proofStats.js'
 // WHERE THE SHEET IS TODAY, FOUND RATHER THAN TYPED.
 // It sits in `styles/deferred/` while the old Home page is still routed (see the
 // long note on the import in Spectrum.jsx) and moves to `styles/pages/` on the
@@ -75,7 +73,6 @@ const ALL_JSX = PAGE + HERO + FACTS
   + stripComments(read('src/components/spectrum/SpectrumSearch.jsx'))
   + stripComments(read('src/components/spectrum/OpenPill.jsx'))
   + stripComments(read('src/components/home/HomeProof.jsx'))
-  + stripComments(read('src/components/home/proofStats.js'))
   + stripComments(read('src/components/spectrum/spectrumHero.js'))
   + stripComments(read('src/components/spectrum/spectrumKit.js'))
 // The same text with the JS `export` keyword removed. The export sweep below
@@ -179,24 +176,16 @@ test('not one of the prototype\'s proof numbers survives, and the bar\'s figures
       `the Spectrum page carries the prototype's social-proof copy ${phrase}. `
       + 'There is no measurement behind it.')
   }
-  // THE BAR SHIPS THREE PLACEHOLDER COUNTS ON PURPOSE, AND THEY ARE CONFINED.
-  // They are the only unmeasured figures on the page and sit in the one STATS
-  // array, so real counts replace them in a single edit (change the first
-  // assertion with that edit). The fourth figure is a fact about the product,
-  // derived rather than typed.
-  assert.deepEqual(STATS.map((s) => s.n), [186, 540, 72],
-    'a proof count changed; the three that ship are the ones in STATS')
-  assert.equal(PROOF_ROWS.length, 4, 'the proof bar no longer carries four figures')
-  assert.equal(PROOF_ROWS[3].n, createTools().filter((t) => !t.soon && !t.beta).length,
-    'the tools figure is no longer the count of the live tools')
-  assert.equal(PROOF_ROWS[3].label, `tools in place of ${BOOKMARK_COUNT} bookmarks`,
-    'the bookmarks figure is no longer the total of the bookmark folders')
-  // MUTATION GUARD: the derived figures are read, not typed.
-  const ROWS_SRC = stripComments(read('src/components/home/proofStats.js'))
-  assert.ok(ROWS_SRC.includes('n: TOOL_COUNT') && ROWS_SRC.includes('${BOOKMARK_COUNT}'),
-    'proofStats.js no longer derives its tools figure; something typed it')
-  assert.ok(stripComments(read('src/components/home/HomeProof.jsx')).includes('PROOF_ROWS.map'),
-    'HomeProof.jsx no longer renders the proof rows')
+  // THE COMMUNITY BAND PRINTS NO FIGURE AT ALL.
+  // The three placeholder counts (and the module that held them) are gone; a
+  // count may return only once something measures it. If one is typed back into
+  // the band, or the module reappears, this goes red.
+  assert.equal(fs.existsSync('src/components/home/proofStats.js'), false,
+    'proofStats.js is back: the community band must not carry unmeasured figures')
+  const BAND = stripComments(read('src/components/home/HomeProof.jsx'))
+  for (const old of ['186', '540', 'people have opened a tool', 'PROOF_ROWS']) {
+    assert.ok(!BAND.includes(old), `the community band carries "${old}" again`)
+  }
 })
 
 /* ── counts ────────────────────────────────────────────────────────────────── */

@@ -1,9 +1,10 @@
 import { Fragment } from 'react'
 import { buildLoopModel, useLoop } from './useLoop'
-import { CHAPTERS, EXTRA_STEPS, SETTLE, PANEL_LABEL, RESULTS, PK_FROM, PK_HUE, PK_TO, FIELD_KEYS, SEARCH_KEYS, ALT_WORDS, dragSteps, keyBeats, pickerPlacers } from './loopData'
+import { CHAPTERS, EXTRA_STEPS, SETTLE, PANEL_LABEL, RESULTS, PK_FROM, PK_HUE, PK_TO, FIELD_KEYS, SEARCH_KEYS, ALT_WORDS, SEARCH, dragSteps, keyBeats, pickerPlacers } from './loopData'
 import { deriveVals, stackedRows } from './loopVals'
 import { ChapterButtons, ExportRows, LoopImage, NextButton, PauseButton } from './LoopParts'
 import { PHOTO_META } from './photoMeta'
+import { BLUE, BRAND, INK as KIT_INK, PHOTO, SAMPLE_PAGE, STYLE_GUIDE_FILE, TYPE } from '../uil4bKit'
 import './hero-loop.css'
 
 const PK_BOX = [822, 209]
@@ -434,11 +435,11 @@ export default function LoopStandard({ active }) {
             </p>
             <p
               style={{
-                margin: 0, width: 560, fontFamily: "'IBM Plex Sans', system-ui, sans-serif", fontSize: 15,
+                margin: 0, width: 560, fontFamily: TYPE.stack, fontSize: 15,
                 lineHeight: 1.6, color: 'rgba(239,238,234,.72)',
               }}
             >
-              Book a pickup, track the rider, and see the time it was delivered. Set the heading face, then read it at the size people will see it.
+              {SAMPLE_PAGE.lead} {SAMPLE_PAGE.hint}
             </p>
           </div>
           <div
@@ -741,7 +742,7 @@ export default function LoopStandard({ active }) {
                   <span style={{ width: 48, fontFamily: "'Geist Mono', monospace", fontSize: 12.5 }}>{l.px}</span>
                   <span
                     style={{
-                      width: 240, height: 10, borderRadius: 999, background: '#FF5A1F',
+                      width: 240, height: 10, borderRadius: 999, background: BLUE,
                       transformOrigin: '0 50%', transform: `scaleX(${l.sx})`,
                       transition: `transform 700ms cubic-bezier(.23,1,.32,1) ${l.delay}`,
                     }}
@@ -752,7 +753,7 @@ export default function LoopStandard({ active }) {
           <div
             style={{
               position: 'absolute', left: 468, right: 24, top: 80, bottom: 16, borderRadius: 22,
-              background: '#FFFFFF', color: '#1A1A1A', overflow: 'hidden',
+              background: '#FFFFFF', color: KIT_INK, overflow: 'hidden',
             }}
           >
             <p
@@ -771,29 +772,29 @@ export default function LoopStandard({ active }) {
             >
               <p
                 style={{
-                  margin: 0, fontFamily: "'Archivo', sans-serif", fontWeight: 800, fontSize: `${v.h1Px}px`,
+                  margin: 0, fontFamily: TYPE.stack, fontWeight: TYPE.headingWeight, fontSize: `${v.h1Px}px`,
                   lineHeight: 1.02, letterSpacing: '-0.02em',
                   transition: 'font-size 300ms cubic-bezier(.23,1,.32,1)',
                 }}
               >
-                Kerbside
+                {BRAND}
               </p>
               <p
                 style={{
-                  margin: 0, fontFamily: "'IBM Plex Sans', system-ui, sans-serif", fontSize: `${v.bodyPx}px`,
+                  margin: 0, fontFamily: TYPE.stack, fontSize: `${v.bodyPx}px`,
                   lineHeight: 1.55, color: '#6B6A66', transition: 'font-size 300ms cubic-bezier(.23,1,.32,1)',
                 }}
               >
-                Book a pickup, track the rider, and see the time it was delivered.
+                {SAMPLE_PAGE.lead}
               </p>
               <p
                 style={{
-                  margin: '6px 0 0', fontFamily: "'Archivo', sans-serif", fontWeight: 800,
-                  fontSize: `${v.h4Px}px`, color: '#1A1A1A',
+                  margin: '6px 0 0', fontFamily: TYPE.stack, fontWeight: TYPE.headingWeight,
+                  fontSize: `${v.h4Px}px`, color: KIT_INK,
                   transition: 'font-size 300ms cubic-bezier(.23,1,.32,1)',
                 }}
               >
-                Across town before lunch.
+                {SAMPLE_PAGE.tagline}
               </p>
             </div>
           </div>
@@ -956,7 +957,7 @@ export default function LoopStandard({ active }) {
                 fontSize: 12, color: 'rgba(239,238,234,.6)',
               }}
             >
-              bike
+              {SEARCH}
             </p>
             <p
               style={{
@@ -1295,7 +1296,7 @@ export default function LoopStandard({ active }) {
             <div
               style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 6, paddingTop: 6 }}
             >
-              <span style={{ fontFamily: "'Geist Mono', monospace", fontSize: 13 }}>riders.jpg</span>
+              <span style={{ fontFamily: "'Geist Mono', monospace", fontSize: 13 }}>{PHOTO.file}</span>
               <span style={{ fontSize: 12.5, color: 'rgba(239,238,234,.6)' }}>{PHOTO_META}</span>
               <span
                 style={{
@@ -1528,7 +1529,7 @@ export default function LoopStandard({ active }) {
             >
               <path d="M5 12l5 5L20 7" />
             </svg>
-            Downloaded kerbside-style-guide.html
+            Downloaded {STYLE_GUIDE_FILE}
           </span>
           <span
             style={{

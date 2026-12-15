@@ -124,19 +124,17 @@ test.describe('the dark theme is reachable', () => {
     await ctx.close()
   })
 
-  test('the homepage is dark on a light device, and stays dark once hydrated', async ({ browser }) => {
-    // `/` and `/home` are dark in both colour schemes: the boot script writes
-    // dark for them and the mounted page holds it there. A light device with
-    // nothing stored is the case that tells the two apart.
+  test('the homepage follows the device scheme: light on a light device, and stays light once hydrated', async ({ browser }) => {
+    // `/` and `/home` read the theme like any other route. A light device with
+    // nothing stored is the case that tells a held-dark page from a themed one.
     const ctx = await browser.newContext({ colorScheme: 'light', viewport: { width: 1280, height: 900 } })
     const page = await ctx.newPage()
     await go(page, '/')
-    expect(await themeOf(page), 'a light device was served the light theme on the homepage').toBe('dark')
+    expect(await themeOf(page), 'a light device was served the dark theme on the homepage').toBe('light')
     await page.waitForTimeout(1200)
-    expect(await themeOf(page), 'hydration moved the homepage off dark').toBe('dark')
-    expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe('rgb(6, 6, 7)')
-    // Holding the homepage dark must not be stored as the visitor's own choice,
-    // or every other route would stay dark after they leave.
+    expect(await themeOf(page), 'hydration moved the homepage off light').toBe('light')
+    expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe('rgb(245, 245, 242)')
+    // Visiting the homepage must not be stored as the visitor's own choice.
     expect([null, 'system'], 'the homepage wrote an explicit theme choice').toContain(await storedOf(page))
     await ctx.close()
   })
@@ -271,7 +269,7 @@ await ready(page)
     ['dark', SCHEME_ROUTE, 'dark', DARK_BG],
     ['light', SCHEME_ROUTE, 'light', LIGHT_BG],
     ['dark', '/', 'dark', DARK_BG],
-    ['light', '/', 'dark', DARK_BG], // the homepage ignores the device scheme
+    ['light', '/', 'light', LIGHT_BG], // the homepage follows the device scheme
   ]) {
     test(`on a ${scheme} device the FIRST painted frame of ${route} is already ${expected}`, async ({ browser }) => {
       // The whole reason the theme is resolved in a synchronous boot script

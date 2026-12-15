@@ -52,12 +52,11 @@ test('the art list was read from the component (three pictures, the guidelines r
   assert.match(CODE.jsx, /<KitBook\b/, 'the guidelines row has no picture and no kit book')
 })
 
-
-
-test('the caption names the brand guidelines kit and sample brand, and no theme', () => {
+test('the caption names the brand guidelines kit as the UI L4B kit, in its own faces, and no theme', () => {
   assert.match(artCaption(), /brand guidelines kit/)
   assert.doesNotMatch(artCaption(), /theme/i)
-  assert.match(artCaption(), /sample brand/, 'the caption lost its sample-brand label')
+  assert.match(artCaption(), /The UI L4B kit/, 'the caption lost the UI L4B kit label')
+  assert.match(artCaption(), /Instrument Sans and Geist Mono/, 'the caption lost the kit faces')
 })
 
 // ── Card 2's copy and the footnote ──────────────────────────────────────────

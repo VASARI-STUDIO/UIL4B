@@ -211,7 +211,7 @@ export default function ShowcaseViewer({ themeIndex, kindId, kit, onClose }) {
             <span>{theme.name}</span>
             <span className={theme.tier === 'free' ? 'hsv-tier hsv-tier--free' : 'hsv-tier'}>{capitalise(theme.tier)}</span>
           </p>
-          <p className="hsv-brand">{theme.brand}, sample brand<span className="hsv-kind">{pageHead}</span></p>
+          <p className="hsv-brand">{theme.brand}{kit ? '' : ', sample brand'}<span className="hsv-kind">{pageHead}</span></p>
         </div>
         <p className="hsv-count">{index + 1} of {total}</p>
         <button type="button" className="hsv-btn hsv-prev" aria-label="Previous page" onClick={() => step(-1)}>

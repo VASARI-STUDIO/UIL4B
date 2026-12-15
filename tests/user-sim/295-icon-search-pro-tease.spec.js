@@ -13,7 +13,7 @@
 // The fixture (tests/user-sim/fixtures/iconify/search.json) already answers these queries:
 //   "apple"       logos, devicon, simple-icons                  (Pro only)
 //   "github"      lucide (open) + logos, devicon, skill-icons, simple-icons (Pro)
-//   "heart-bold"  solar                                         (account tier: closed signed out)
+//   "magnifer-bold" solar                                       (account tier: closed signed out; a name no open set has, since "heart-bold" now also finds the open hearts)
 //
 // HOW TO SEE EACH FAIL (src/ unless named):
 //   searchTeaseBand returns null for 'empty' (utils/iconSearchTease.js)        -> "only Pro matches"
@@ -133,11 +133,11 @@ test('signed out, with only account-tier matches, the button opens the login pop
   watch(page, 'a visitor who has not signed up searching for a set a free account opens')
   const urls = iconifyUrls(page)
   await openLibrary(page, 1440)
-  await search(page, 'heart-bold')
+  await search(page, 'magnifer-bold')
 
   const b = band(page)
   await expect(b).toBeVisible({ timeout: 20_000 })
-  await expect(b.getByRole('heading', { level: 2 })).toHaveText('1 icon matches “heart-bold” in sets a free account opens')
+  await expect(b.getByRole('heading', { level: 2 })).toHaveText('1 icon matches “magnifer-bold” in sets a free account opens')
   await expect(b.getByRole('link'), 'a login, not a link to /plans').toHaveCount(0)
   await b.getByRole('button', { name: 'Log in' }).click()
   await expect(page.getByRole('dialog').filter({ has: page.locator('#ui-login-title') })).toBeVisible()

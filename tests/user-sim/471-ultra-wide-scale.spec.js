@@ -16,13 +16,17 @@ import { test, expect } from './base.js'
 import { go, signIn, watch } from './helpers.js'
 
 // Ink span at 1440, read off the build before this change. A move here is a regression.
+// The home reads 1307 (was 1336): the .hp-in cap is still 1336px, but the community band no longer has a
+// right-hand figure column, so the rightmost ink is the Plans pill (right edge 1359) rather than the cap.
 const AT_1440 = {
-  '/': 1336,
+  '/': 1307,
   '/tools': 1336,
   '/discover': 1240,
   '/discover/palettes': 1168,
   '/learn': 1240,
-  '/create/icons': 1282,
+  // 1300: the "Try" row's first chip starts at 82px, 17px left of the search field, inside the grid's own
+  // 46-1394 column; it widens the ink, not the layout (it was 1282 before that row).
+  '/create/icons': 1300,
   '/plans': 1240,
   '/create/palette': 1422,
 }

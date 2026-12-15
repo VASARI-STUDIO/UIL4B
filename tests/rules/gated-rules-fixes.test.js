@@ -57,7 +57,8 @@ test('M1: the icon kind opens nothing else: svg must be a string, and a client s
 })
 
 // ── M2 · analytics counters ─────────────────────────────────────────────────
-const DAY = '2026-10-29'
+// Today in UTC: non-admin counter writes are closed to any other day.
+const DAY = new Date().toISOString().slice(0, 10)
 const dayDoc = (db) => doc(db, 'analytics-daily', DAY)
 const seedDay = () => seed(['analytics-daily', DAY], { day: DAY, views: 5, 'icon-copies': 2, view__home: 4, tool__palette: 1 })
 

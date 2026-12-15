@@ -139,7 +139,7 @@ export default function HomePlans() {
                   <h3 className="hpl-plan">Pro</h3>
                   {facts?.trialBadge && <span className="hpl-badge">{facts.trialBadge}</span>}
                 </div>
-                <p className="hpl-tagline">The full studio, white-labelled.</p>
+                <p className="hpl-tagline">Full Access &amp; Every Export Theme.</p>
                 {facts && (
                   <>
                     <p className="hpl-price">

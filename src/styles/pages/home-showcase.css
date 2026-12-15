@@ -5,13 +5,13 @@
    only: hover lift, the scroll-in reveal (data-hsc-reveal on .hsc) and the crossfade
    when a pick swaps the pages (.hsc-in over .hsc-out). */
 .hsc {
-  --hsc-ink: #EFEEEA;
-  --hsc-ink-2: rgba(239, 238, 234, .68);
-  --hsc-ink-3: rgba(239, 238, 234, .56);
-  --hsc-line: rgba(239, 238, 234, .1);
-  --hsc-line-ctl: rgba(239, 238, 234, .16);
-  --hsc-line-cta: rgba(239, 238, 234, .24);
-  --hsc-on-ink: #0B0C0E;
+  --hsc-ink: var(--hm-ink);
+  --hsc-ink-2: rgba(var(--hm-ink-rgb), .68);
+  --hsc-ink-3: rgba(var(--hm-ink-rgb), .56);
+  --hsc-line: rgba(var(--hm-ink-rgb), .1);
+  --hsc-line-ctl: rgba(var(--hm-ink-rgb), .16);
+  --hsc-line-cta: rgba(var(--hm-ink-rgb), .24);
+  --hsc-on-ink: var(--hm-deep);
   --hsc-ease: cubic-bezier(.23, 1, .32, 1);
   --hsc-rail-1: 196px;
   --hsc-rail-2: 270px;
@@ -19,7 +19,7 @@
   box-sizing: border-box;
   padding: var(--section-y) var(--gutter-x);
   overflow: clip;
-  background: #060607;
+  background: var(--hm-ground);
   color: var(--hsc-ink);
   font-family: var(--hm-font);
 }
@@ -29,7 +29,7 @@
 }
 .hsc-inner { max-width: calc(1336px * var(--ws, 1)); margin: 0 auto; }
 .hsc button, .hsc a { font-family: inherit; }
-.hsc :is(button, a):focus-visible { outline: 2px solid #EFEEEA; outline-offset: 3px; }
+.hsc :is(button, a):focus-visible { outline: 2px solid var(--hm-ink); outline-offset: 3px; }
 
 /* Header */
 .hsc-head { text-align: center; }
@@ -70,7 +70,7 @@
 }
 .hsc-tab[aria-selected="true"] { background: var(--hsc-ink); color: var(--hsc-on-ink); }
 @media (hover: hover) {
-  .hsc-tab[aria-selected="false"]:hover { background: rgba(239, 238, 234, .06); color: var(--hsc-ink); }
+  .hsc-tab[aria-selected="false"]:hover { background: rgba(var(--hm-ink-rgb), .06); color: var(--hsc-ink); }
 }
 .hsc-tab:active { transform: scale(.97); }
 .hsc-note {
@@ -134,7 +134,7 @@
   aspect-ratio: var(--ar);
   border-radius: 4px;
   overflow: hidden;
-  background: #0F1012;
+  background: var(--hm-frame);
   isolation: isolate;
 }
 .hsc-page::after {
@@ -230,7 +230,7 @@
   width: 36px;
   height: 36px;
   border-radius: 999px;
-  background: rgba(239, 238, 234, .08);
+  background: rgba(var(--hm-ink-rgb), .08);
   font-size:calc(14px * var(--ws-t,1));
 }
 
@@ -339,10 +339,12 @@ html[data-reduced-motion="true"] .hsc[data-hsc-reveal] .hsc-row > li { opacity: 
    level, above the sticky nav. From 768px up it is a dialog over a scrim; below
    that it is a full-screen sheet with its controls in a bottom bar. */
 .hsv-ov {
-  --hsv-ink: #EFEEEA;
-  --hsv-ink-2: rgba(239, 238, 234, .68);
-  --hsv-ink-3: rgba(239, 238, 234, .56);
-  --hsv-line: rgba(239, 238, 234, .24);
+  /* The scrim is dark in both themes, so the ink is the dark theme's own light ink, not the page's. */
+  --hsv-ink-rgb: 239, 238, 234;
+  --hsv-ink: rgb(var(--hsv-ink-rgb));
+  --hsv-ink-2: rgba(var(--hsv-ink-rgb), .74);
+  --hsv-ink-3: rgba(var(--hsv-ink-rgb), .62);
+  --hsv-line: rgba(var(--hsv-ink-rgb), .24);
   --hsv-ease: cubic-bezier(.23, 1, .32, 1);
   position: fixed;
   inset: 0;
@@ -362,7 +364,7 @@ html[data-reduced-motion="true"] .hsc[data-hsc-reveal] .hsc-row > li { opacity: 
 }
 .hsv-ov.is-out { animation: hsv-fade-out 150ms ease-in forwards; }
 .hsv-ov button { font-family: inherit; }
-.hsv-ov button:focus-visible, .hsv-dlg:focus-visible { outline: 2px solid #EFEEEA; outline-offset: 3px; }
+.hsv-ov button:focus-visible, .hsv-dlg:focus-visible { outline: 2px solid var(--hsv-ink); outline-offset: 3px; }
 
 /* The dialog is always 16:9 wide, so the controls stay put as the pages' shapes change. */
 .hsv-dlg {
@@ -419,7 +421,7 @@ html[data-reduced-motion="true"] .hsc[data-hsc-reveal] .hsc-row > li { opacity: 
   transition: background-color 150ms ease, transform 120ms var(--hsv-ease);
 }
 @media (hover: hover) {
-  .hsv-btn:hover { background: rgba(239, 238, 234, .08); }
+  .hsv-btn:hover { background: rgba(var(--hsv-ink-rgb), .08); }
 }
 .hsv-btn:active { transform: scale(.97); }
 .hsv-prev { grid-area: prev; }
@@ -472,7 +474,8 @@ html[data-reduced-motion="true"] .hsc[data-hsc-reveal] .hsc-row > li { opacity: 
    (44px each) at the right; the title and brand line sit under it, and the page fills
    the rest. */
 @media (max-width: 767px) {
-  .hsv-ov { display: block; padding: 0; background: #060607; }
+  /* The sheet's ground is the page's, not the dark scrim, so its ink follows the theme. */
+  .hsv-ov { display: block; padding: 0; background: var(--hm-ground); --hsv-ink-rgb: var(--hm-ink-rgb); }
   .hsv-dlg {
     --hsv-w: 100%;
     width: 100%;

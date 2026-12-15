@@ -18,6 +18,9 @@
   --hpl-page: var(--sp-page);
   --hpl-free-bg: #0B0C0E;
   --hpl-pro-bg: #141518;
+  --hpl-fill: var(--hpl-pro-bg);
+  /* The hues of the chroma ring in global.css, in order, the first repeated to close the circle. */
+  --hpl-chroma-hues: hsl(8 58% 56%),hsl(22 60% 57%),hsl(36 62% 58%),hsl(48 58% 56%),hsl(62 44% 52%),hsl(84 34% 48%),hsl(104 30% 45%),hsl(134 28% 44%),hsl(160 30% 44%),hsl(182 32% 45%),hsl(200 38% 50%),hsl(216 40% 55%),hsl(238 32% 56%),hsl(262 28% 54%),hsl(288 26% 52%),hsl(312 32% 54%),hsl(332 40% 56%),hsl(350 48% 56%),hsl(8 58% 56%);
   --hpl-ease: cubic-bezier(.23, 1, .32, 1);
   box-sizing: border-box;
   padding: var(--section-y) var(--gutter-x);
@@ -66,9 +69,24 @@
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  border: 1px solid rgba(var(--sp-ink-rgb), .22);
-  background: var(--hpl-pro-bg);
+  border: 1px solid transparent;
   padding: 40px;
+  /* The chroma outline: the colour-band ring from global.css (same hues, same
+     order), drawn as the border-box background under a padding-box fill, so
+     overflow:hidden does not clip it. It turns once every 10s. */
+  background:
+    linear-gradient(var(--hpl-fill), var(--hpl-fill)) padding-box,
+    conic-gradient(from var(--chroma-angle), var(--hpl-chroma-hues)) border-box;
+  animation: hpl-chroma 10s linear infinite;
+}
+@keyframes hpl-chroma { to { --chroma-angle: 360deg; } }
+/* Reduced motion keeps the ring still, at the angle the buttons settle on. */
+html[data-reduced-motion="true"] .hpl-pro { animation: none; --chroma-angle: 140deg; }
+@media (prefers-reduced-motion: reduce) {
+  html:not([data-reduced-motion="false"]) .hpl-pro { animation: none; --chroma-angle: 140deg; }
+}
+@media (forced-colors: active) {
+  .hpl-pro { animation: none; background: Canvas; border-color: CanvasText; }
 }
 
 .hpl-plan { margin: 0; font-size:calc(18px * var(--ws-t,1)); font-weight: 500; }
@@ -207,7 +225,7 @@
 }
 .hpl-tagline {
   margin: 20px 0 0;
-  max-width: 14ch;
+  max-width: 16ch;
   font-size:calc(36px * var(--ws-t,1));
   font-weight: 600;
   line-height: 1.04;
@@ -228,7 +246,8 @@
   height: 24px;
   padding: 0 9px;
   border-radius: 999px;
-  border: 1px solid rgba(var(--sp-ink-rgb), .24);
+  border: 1px solid color-mix(in srgb, var(--ok-strong) 45%, transparent);
+  color: var(--ok-strong);
   font-size:calc(12.5px * var(--ws-t,1));
   font-weight: 500;
 }

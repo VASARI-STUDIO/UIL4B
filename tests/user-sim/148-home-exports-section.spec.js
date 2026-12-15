@@ -73,10 +73,10 @@ test('card 1 offers four pieces and each one swaps the file and the picture', as
     await expect(pieces(page)).toHaveCount(4)
     // Red if PIECES loses or reorders a piece, or pickPiece stops swapping the view.
     const expected = [
-      { name: /^Palette/, file: 'kerbside-palette.css', view: 'palette', count: 10 },
-      { name: /^Type scale/, file: 'kerbside-type-scale.css', view: 'type', count: 6 },
-      { name: /^Compressed images/, file: 'kerbside-images-webp.zip', view: 'images', count: 5 },
-      { name: /^Icons/, file: 'kerbside-icons-svg.zip', view: 'icons', count: 24 },
+      { name: /^Palette/, file: 'uil4b-palette.css', view: 'palette', count: 10 },
+      { name: /^Type scale/, file: 'uil4b-type-scale.css', view: 'type', count: 6 },
+      { name: /^Compressed images/, file: 'uil4b-images-webp.zip', view: 'images', count: 5 },
+      { name: /^Icons/, file: 'uil4b-icons-svg.zip', view: 'icons', count: 24 },
     ]
     for (const [i, e] of expected.entries()) {
       const piece = pieces(page).nth(i)
@@ -95,17 +95,17 @@ test('card 1 offers four pieces and each one swaps the file and the picture', as
   }
 })
 
-test('card 1 palette ramp runs 50 to 900 with Signal as the one primary', async ({ browser }) => {
+test('card 1 palette ramp runs 50 to 900 with L4B Blue as the one primary', async ({ browser }) => {
   const { ctx, page } = await open(browser)
   try {
     const rows = card(page, 0).locator('[data-view="palette"] .hx-rrow')
     await expect(rows.first().locator('.hx-step')).toHaveText('50')
     await expect(rows.last().locator('.hx-step')).toHaveText('900')
-    // Red if kerbsideRamp stops pinning the 500 step to the brand hex, or marks a second row primary.
+    // Red if the ramp stops pinning the 500 step to the brand hex, or marks a second row primary.
     const primary = card(page, 0).locator('.hx-rrow', { has: page.locator('.hx-role') })
     await expect(primary).toHaveCount(1)
     await expect(primary.locator('.hx-step')).toHaveText('500')
-    await expect(primary.locator('.hx-hex')).toHaveText('#FF5A1F')
+    await expect(primary.locator('.hx-hex')).toHaveText('#2A60E8')
   } finally {
     await ctx.close()
   }
@@ -116,7 +116,7 @@ test('card 1 format segments rename the file, and a new piece starts on its firs
   try {
     await expect(formats(page)).toHaveText(['CSS', 'Tailwind', 'JSON'])
     // Red if TOKEN_FORMATS changes its labels or extensions, or the segments stop driving the file name.
-    for (const [label, file] of [['Tailwind', 'kerbside-palette.js'], ['JSON', 'kerbside-palette.json'], ['CSS', 'kerbside-palette.css']]) {
+    for (const [label, file] of [['Tailwind', 'uil4b-palette.js'], ['JSON', 'uil4b-palette.json'], ['CSS', 'uil4b-palette.css']]) {
       const seg = formats(page).filter({ hasText: new RegExp(`^${label}$`) })
       await seg.click()
       await expect(seg).toHaveAttribute('aria-pressed', 'true')
@@ -125,7 +125,7 @@ test('card 1 format segments rename the file, and a new piece starts on its firs
     await formats(page).nth(2).click()
     await pieces(page).nth(1).click()
     // Red if pickPiece stops resetting the format (the type scale would stay on JSON).
-    await expect(fileName(page)).toHaveText('kerbside-type-scale.css')
+    await expect(fileName(page)).toHaveText('uil4b-type-scale.css')
     // Images and icons make one kind of file each.
     await pieces(page).nth(2).click()
     await expect(formats(page)).toHaveText(['WebP'])
@@ -148,8 +148,8 @@ test('Copy file puts the chosen format on the clipboard and then says Copied', a
     // Red if copyFile writes another text than file.text (the clipboard would not start with :root).
     // The Windows clipboard turns line feeds into CRLF on the way back.
     const css = (await page.evaluate(() => navigator.clipboard.readText())).replaceAll('\r\n', '\n')
-    expect(css.startsWith(':root {\n  --kerbside-50: ')).toBe(true)
-    expect(css).toContain('\n  --kerbside-500: #FF5A1F;\n')
+    expect(css.startsWith(':root {\n  --uil4b-50: ')).toBe(true)
+    expect(css).toContain('\n  --uil4b-500: #2A60E8;\n')
     expect(css.endsWith('}\n')).toBe(true)
     // The label goes back on its own.
     await expect(copyPill(page)).toHaveText('Copy file', { timeout: 4000 })
@@ -160,7 +160,7 @@ test('Copy file puts the chosen format on the clipboard and then says Copied', a
     await copyPill(page).click()
     await expect(copyPill(page)).toHaveText('Copied')
     const json = JSON.parse(await page.evaluate(() => navigator.clipboard.readText()))
-    expect(json.kerbside['500']).toEqual({ $value: '#FF5A1F' })
+    expect(json.uil4b['500']).toEqual({ $value: '#2A60E8' })
   } finally {
     await ctx.close()
   }
@@ -250,7 +250,7 @@ test('card 2 has one row, picked on load, with the kit book in front and no pict
 
 // ── card 2: the paged kit book ─────────────────────────────────────────────────
 //
-// The first row brings forward one studio kit's guidelines (Quarterday: all 32 pages, counted from
+// The first row brings forward one studio kit's guidelines (UI L4B Foundry: all 25 pages, counted from
 // FEATURED_KIT) as a page reader over a strip of thumbnails. Every page shows: no plan switch, no lock.
 // The book opens on the palette page (10).
 
@@ -268,20 +268,20 @@ test('the book opens on the palette page with every page in the strip and one st
   const { ctx, page } = await open(browser)
   try {
     // Red if shotPage or the kit's page list changes, or the strip stops marking the current page.
-    await expect(pageNumber(page)).toHaveText('Page 10 of 32')
+    await expect(pageNumber(page)).toHaveText('Page 10 of 25')
     await expect(pageName(page)).toHaveText('Palette')
-    await expect(bigPage(page)).toHaveAttribute('src', '/home-exports/v2/quarterday/p10-l.webp')
-    await expect(bigPage(page)).toHaveAttribute('alt', 'Quarterday visual guidelines, page 10, palette')
-    await expect(strip(page).locator('.kb-th')).toHaveCount(32)
+    await expect(bigPage(page)).toHaveAttribute('src', '/home-exports/v2/uil4b-foundry/p10-l.webp')
+    await expect(bigPage(page)).toHaveAttribute('alt', 'UI L4B visual guidelines, page 10, palette')
+    await expect(strip(page).locator('.kb-th')).toHaveCount(25)
     expect(await strip(page).locator('.kb-th').evaluateAll((els) => els.map((el) => [el.dataset.n, el.getAttribute('aria-current'), el.tabIndex].join(':')).filter((s) => !s.endsWith(':false:-1'))))
       .toEqual(['10:true:0'])
-    await expect(thumb(page, 10)).toHaveAccessibleName('Page 10 of 32, palette')
+    await expect(thumb(page, 10)).toHaveAccessibleName('Page 10 of 25, palette')
     // Red if a plan switch or a lock comes back (every page is open, nothing to choose), or the caption stops naming the kit and its page count.
     await expect(planSwitch(page)).toHaveCount(0)
     await expect(strip(page).locator('.kb-th[data-pro], .kb-lk')).toHaveCount(0)
-    await expect(book(page).locator('.kb-cap')).toHaveText('Foundry kit, sample brand Quarterday. Every page of the kit, 32 in all.')
-    await expect(card(page, 1).locator('.kb-bar .hx-fname')).toHaveText('quarterday-visual-guidelines.pdf')
-    await expect(card(page, 1).locator('.kb-bar .hx-fsize')).toHaveText('32 pages')
+    await expect(book(page).locator('.kb-cap')).toHaveText("Foundry kit, made with UI L4B's own brand. Every page of the kit, 25 in all.")
+    await expect(card(page, 1).locator('.kb-bar .hx-fname')).toHaveText('uil4b-foundry-visual-guidelines.pdf')
+    await expect(card(page, 1).locator('.kb-bar .hx-fsize')).toHaveText('25 pages')
   } finally {
     await ctx.close()
   }
@@ -293,27 +293,27 @@ test('the page steps with Left and Right and stops at the ends; a thumbnail clic
     await bookPage(page).focus()
     // Red if onPageKey stops stepping, or the focus leaves the page for the strip.
     await page.keyboard.press('ArrowRight')
-    await expect(pageNumber(page)).toHaveText('Page 11 of 32')
+    await expect(pageNumber(page)).toHaveText('Page 11 of 25')
     await expect(pageName(page)).toHaveText('System')
     await expect(bookPage(page)).toBeFocused()
     await page.keyboard.press('ArrowLeft')
     await page.keyboard.press('ArrowLeft')
-    await expect(pageNumber(page)).toHaveText('Page 9 of 32')
+    await expect(pageNumber(page)).toHaveText('Page 9 of 25')
     await expect(pageName(page)).toHaveText('Open tokens')
-    await expect(bigPage(page), 'the big page follows').toHaveAttribute('src', '/home-exports/v2/quarterday/p09-l.webp')
+    await expect(bigPage(page), 'the big page follows').toHaveAttribute('src', '/home-exports/v2/uil4b-foundry/p09-l.webp')
     await expect(thumb(page, 9)).toHaveAttribute('aria-current', 'true')
     await expect(thumb(page, 10)).toHaveAttribute('aria-current', 'false')
     await thumb(page, 1).click()
-    await expect(pageNumber(page)).toHaveText('Page 1 of 32')
+    await expect(pageNumber(page)).toHaveText('Page 1 of 25')
     await page.keyboard.press('ArrowLeft')
-    await expect(pageNumber(page), 'Left on the first page stays put').toHaveText('Page 1 of 32')
-    // Red if a step skips a page (as the old Free file did): Right from the first to the last visits all 32.
-    for (let n = 2; n <= 32; n++) {
+    await expect(pageNumber(page), 'Left on the first page stays put').toHaveText('Page 1 of 25')
+    // Red if a step skips a page (as the old Free file did): Right from the first to the last visits all 25.
+    for (let n = 2; n <= 25; n++) {
       await page.keyboard.press('ArrowRight')
-      await expect(pageNumber(page)).toHaveText(`Page ${n} of 32`)
+      await expect(pageNumber(page)).toHaveText(`Page ${n} of 25`)
     }
     await page.keyboard.press('ArrowRight')
-    await expect(pageNumber(page), 'Right on the last page stays put').toHaveText('Page 32 of 32')
+    await expect(pageNumber(page), 'Right on the last page stays put').toHaveText('Page 25 of 25')
   } finally {
     await ctx.close()
   }
@@ -325,20 +325,20 @@ test('the strip has Home, End and arrows that move focus with the page, and it s
     await thumb(page, 10).focus()
     // Red if onStripKey drops Home or End, or focus stays behind on the thumbnail it left.
     await page.keyboard.press('Home')
-    await expect(pageNumber(page)).toHaveText('Page 1 of 32')
+    await expect(pageNumber(page)).toHaveText('Page 1 of 25')
     await expect(thumb(page, 1)).toBeFocused()
     await page.keyboard.press('End')
-    await expect(pageNumber(page)).toHaveText('Page 32 of 32')
-    await expect(thumb(page, 32)).toBeFocused()
+    await expect(pageNumber(page)).toHaveText('Page 25 of 25')
+    await expect(thumb(page, 25)).toBeFocused()
     await page.keyboard.press('ArrowRight')
-    await expect(pageNumber(page), 'Right on the last page stays put').toHaveText('Page 32 of 32')
+    await expect(pageNumber(page), 'Right on the last page stays put').toHaveText('Page 25 of 25')
     await page.keyboard.press('ArrowLeft')
-    await expect(pageNumber(page)).toHaveText('Page 31 of 32')
-    await expect(thumb(page, 31)).toBeFocused()
-    expect(await strip(page).locator('.kb-th[tabindex="0"]').evaluateAll((els) => els.map((el) => el.dataset.n)), 'one tab stop, on the current page').toEqual(['31'])
+    await expect(pageNumber(page)).toHaveText('Page 24 of 25')
+    await expect(thumb(page, 24)).toBeFocused()
+    expect(await strip(page).locator('.kb-th[tabindex="0"]').evaluateAll((els) => els.map((el) => el.dataset.n)), 'one tab stop, on the current page').toEqual(['24'])
     // The strip has scrolled to the end, and says which pages it is showing.
-    await expect(book(page).locator('.kb-range')).toHaveText(/ to 32 of 32$/)
-    await expect.poll(() => thumb(page, 31).evaluate((el) => {
+    await expect(book(page).locator('.kb-range')).toHaveText(/ to 25 of 25$/)
+    await expect.poll(() => thumb(page, 24).evaluate((el) => {
       const s = el.parentElement.getBoundingClientRect()
       const r = el.getBoundingClientRect()
       return r.left >= s.left - 0.5 && r.right <= s.right + 0.5
@@ -354,12 +354,12 @@ test('the book\'s page opens in the viewer on the page in view, and Esc brings f
     // Red if openAt stops starting the viewer on the page in view, or the viewer stops holding every page of the kit.
     await bookPage(page).click()
     await expect(viewer(page)).toBeVisible()
-    await expect(viewer(page)).toHaveAccessibleName(/^Quarterday visual guidelines, Pro/)
-    await expect(viewer(page).locator('.hsv-count')).toHaveText('10 of 32')
-    await expect(viewer(page).locator('.hsv-kind')).toHaveText('Page 10 of 32, palette')
+    await expect(viewer(page)).toHaveAccessibleName(/^UI L4B visual guidelines, Pro/)
+    await expect(viewer(page).locator('.hsv-count')).toHaveText('10 of 25')
+    await expect(viewer(page).locator('.hsv-kind')).toHaveText('Page 10 of 25, palette')
     expect(await page.evaluate(() => document.documentElement.style.overflow), 'the page behind is locked').toBe('hidden')
     await page.keyboard.press('ArrowRight')
-    await expect(viewer(page).locator('.hsv-count')).toHaveText('11 of 32')
+    await expect(viewer(page).locator('.hsv-count')).toHaveText('11 of 25')
     await page.keyboard.press('Escape')
     await expect(viewer(page)).toHaveCount(0)
     await expect(bookPage(page), 'focus is back on the page that opened it').toBeFocused()
@@ -375,8 +375,8 @@ test('the showcase\'s contact sheet says it holds every page of one kit, with no
     const sheet = page.locator('#examples .kb-sheet')
     // Red if the sheet's heading or sub goes back to naming a plan, or the page count stops following the kit.
     await expect(sheet.locator('.kb-sheet-h')).toHaveText('Every page of one kit.')
-    await expect(sheet.locator('.kb-sheet-sub')).toHaveText('Foundry kit, shown with the sample brand Quarterday. All 32 pages.')
-    await expect(sheet.locator('.kb-tile')).toHaveCount(32)
+    await expect(sheet.locator('.kb-sheet-sub')).toHaveText("Foundry kit, made with UI L4B's own brand. All 25 pages.")
+    await expect(sheet.locator('.kb-tile')).toHaveCount(25)
     await expect(page.locator('#examples').getByRole('group', { name: /^Plan/ }), 'no plan switch in the showcase').toHaveCount(0)
   } finally {
     await ctx.close()
@@ -413,7 +413,8 @@ test('picking a project at 1440 selects its tile and nothing else', async ({ bro
     await projectRows(page).nth(2).click()
     await expect(projectRows(page).nth(2)).toHaveAttribute('aria-pressed', 'true')
     expect(await selected()).toEqual(['false', 'false', 'true'])
-    await expect(card(page, 2).locator('.hx-tname').nth(2)).toHaveText('Shallow End, swim lessons')
+    await expect(card(page, 2).locator('.hx-tname').nth(2)).toHaveText('UI L4B icon set')
+    await expect(card(page, 2).locator('.hx-tname')).toHaveText(['UI L4B brand kit', 'UI L4B style guide', 'UI L4B icon set'])
   } finally {
     await ctx.close()
   }
@@ -760,12 +761,13 @@ test('Tab walks card 1, 2 and 3 in order, each stop shows a 2px focus ring, and 
           label: el.getAttribute('aria-label') ?? el.innerText.replace(/\s+/g, ' ').trim().slice(0, 13),
           card: el.closest('.hx-card')?.dataset.card ?? null,
           ring: `${s.outlineStyle} ${s.outlineWidth} ${s.outlineColor}`,
+          ink: (() => { const p = document.createElement('span'); p.style.color = 'var(--hm-ink)'; el.appendChild(p); const c = getComputedStyle(p).color; p.remove(); return c })(),
         }
       }))
       if (n === 1) {
         // The second stop is the Type scale piece; Enter picks it from the keyboard.
         await page.keyboard.press('Enter')
-        await expect(fileName(page)).toHaveText('kerbside-type-scale.css')
+        await expect(fileName(page)).toHaveText('uil4b-type-scale.css')
       }
     }
     // Four pieces, three formats and Copy file are card 1. Card 2 is its one row, then the book: the
@@ -775,10 +777,10 @@ test('Tab walks card 1, 2 and 3 in order, each stop shows a 2px focus ring, and 
     expect(stops.slice(0, 4).map((s) => s.text)).toEqual(['Palette CSS,', 'Type scale C', 'Compressed i', 'Icons SVG'])
     expect(stops.slice(8, 11).map((s) => s.label)).toEqual([
       'Brand guideli',
-      'Enlarge page 10 of 32, palette', 'Page 10 of 32, palette',
+      'Enlarge page 10 of 25, palette', 'Page 10 of 25, palette',
     ])
-    // Red if the focus-visible rule on .hx buttons is removed or recoloured.
-    for (const stop of stops) expect(stop.ring).toBe('solid 2px rgb(239, 238, 234)')
+    // Red if the focus-visible rule on .hx buttons is removed or recoloured. The ring is the page ink token, which follows the theme.
+    for (const stop of stops) expect(stop.ring).toBe(`solid 2px ${stop.ink}`)
   } finally {
     await ctx.close()
   }
