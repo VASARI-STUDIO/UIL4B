@@ -24,6 +24,13 @@ test('hero says it is free to start, and the exports heading reads as decided', 
   const note = page.locator('.hh-note')
   await expect(note).toHaveText('Free to start. No account needed.')
   expect(await note.evaluate((el) => parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(12)
+  // The exports section loads as it nears the viewport, so scroll down to it first.
+  const h = await page.evaluate(() => document.documentElement.scrollHeight)
+  for (let y = 0; y <= h; y += 600) {
+    await page.evaluate((top) => window.scrollTo(0, top), y)
+    if (await page.locator('#exports-h').count()) break
+    await page.waitForTimeout(150)
+  }
   await expect(page.locator('#exports-h')).toHaveText('For all your design tasks')
   await expect(page.locator('.sp-grain')).toHaveCount(0)
 })
