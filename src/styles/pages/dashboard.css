@@ -1,8 +1,8 @@
 /* dashboard.css: the /projects "Your workspace" page, the kit strip (design B).
  *
  * Every selector sits under `.db` (the page root) with a `db-` class, so none of it reaches another
- * page. The colours are the page's own near-black ladder, set once on `.db` below; the page is a dark
- * surface whatever theme the rest of the app is in, like the homepage.
+ * page. The colours are the page's own ladder, set once on `.db` below: near-black in the dark theme and
+ * the homepage's light ladder in the light theme, so the page follows the theme like the homepage does.
  *
  * Widths: the kit sheet is 512px tall and 1240 wide at 1440. The strip's four columns are
  * 400 / 224 / 280 / 176 with 32px gaps, and 312 / 200 / 280 / 144 from 1343px down. Plates are 280px
@@ -12,6 +12,7 @@
 
 /* The page runs the full width of the shell; the content column below sets its own 1240px measure. */
 .app-page:has(> .db) { max-width: none; padding-inline: 0; padding-top: var(--chrome-h); background: #060607; }
+[data-theme="light"] .app-page:has(> .db) { background: #F5F5F2; }
 .app-page > .db.db { padding-top: 0; }
 
 :where(.db) a { color: inherit; text-decoration: none; }
@@ -21,7 +22,7 @@
 
 .db {
   --ground: #060607; --surface: #0F1012; --raised: #131416; --raised-h: #17181B;
-  --on-ink: #0B0C0E; --ink: #EFEEEA; --ink-hover: #F7F6F2; --ink-rgb: 239, 238, 234;
+  --on-ink: #0B0C0E; --on-ink-rgb: 11, 12, 14; --ink: #EFEEEA; --ink-hover: #F7F6F2; --ink-rgb: 239, 238, 234;
   --t86: rgba(var(--ink-rgb), .86); --t72: rgba(var(--ink-rgb), .72); --t62: rgba(var(--ink-rgb), .62); --t56: rgba(var(--ink-rgb), .56);
   --hl08: rgba(var(--ink-rgb), .08); --hl14: rgba(var(--ink-rgb), .14); --hl40: rgba(var(--ink-rgb), .4);
   --shadow: 0 12px 32px -12px rgba(0, 0, 0, .7);
@@ -31,6 +32,13 @@
   position: relative; isolation: isolate; background: var(--ground); color: var(--ink);
   font-family: var(--db-font); font-size: 15px; line-height: 1.5; overflow-x: clip; min-height: 640px;
   -webkit-font-smoothing: antialiased;
+}
+/* The light ladder: the homepage's light grounds and inks (the --hm-* light set). Imagery overlays
+   (.db-lock, .db-ratio) keep their own light ink because they sit on pictures, not on the ground. */
+[data-theme="light"] .db {
+  --ground: #F5F5F2; --surface: #FFFFFF; --raised: #EDECE7; --raised-h: #E4E2DA;
+  --on-ink: #F5F5F2; --on-ink-rgb: 245, 245, 242; --ink: #0F0F10; --ink-hover: #2C313B; --ink-rgb: 15, 15, 16;
+  --shadow: 0 12px 32px -16px rgba(15, 15, 16, .18);
 }
 @media (max-width: 1199px) { .db { --db-gutter: 40px; } }
 @media (max-width: 767px) { .db { --db-gutter: 16px; } }
@@ -64,11 +72,11 @@
 .db-arrow>svg{grid-area:1/1}
 .db-arrow>.db-arrow-b{display:none}
 .db-arrow>.db-arrow-a{transition:transform 260ms cubic-bezier(.25,1,.5,1)}
-.db-arrow--ink{width:28px;height:28px;border-radius:999px;color:var(--on-ink);background:rgba(11,12,14,.08)}
+.db-arrow--ink{width:28px;height:28px;border-radius:999px;color:var(--on-ink);background:rgba(var(--on-ink-rgb),.08)}
 .db-arrow--t{width:12px;height:12px;vertical-align:-1px;background:none;flex:none}
 @media (hover:hover) and (pointer:fine){
   :hover>.db-arrow>.db-arrow-a{transform:rotate(var(--db-r));transition:transform 320ms cubic-bezier(.25,1,.5,1)}
-  :hover>.db-arrow--ink{background:rgba(11,12,14,.12)}
+  :hover>.db-arrow--ink{background:rgba(var(--on-ink-rgb),.12)}
 }
 :focus-visible>.db-arrow>.db-arrow-a{transform:rotate(var(--db-r));transition:transform 320ms cubic-bezier(.25,1,.5,1)}
 :where(html[data-reduced-motion="true"]) .db-arrow>.db-arrow-a,
@@ -278,7 +286,7 @@
 .db-dstops{position:absolute;inset:0;display:flex}
 .db-dstops span{flex:1}
 .db-dstops.blur{filter:blur(10px);transform:scale(1.1)}
-.db-lock{position:absolute;z-index:1;left:50%;top:50%;transform:translate(-50%,-50%);height:28px;padding:0 10px;display:inline-flex;align-items:center;gap:6px;border-radius:999px;background:rgba(6,6,7,.64);font-size:13px;font-weight:500;line-height:1;white-space:nowrap}
+.db-lock{position:absolute;z-index:1;left:50%;top:50%;transform:translate(-50%,-50%);height:28px;padding:0 10px;display:inline-flex;align-items:center;gap:6px;border-radius:999px;background:rgba(6,6,7,.64);color:#EFEEEA;font-size:13px;font-weight:500;line-height:1;white-space:nowrap}
 .db-code{width:100%;height:160px;padding:16px;font-family:var(--mono);font-size:13px;line-height:20px;color:var(--t86)}
 .db-code .ln{display:block;white-space:pre;overflow:hidden}
 .db-code.msg{font-family:'Geist',system-ui,sans-serif;font-size:15px;line-height:22px;color:var(--t72);display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:12px}
@@ -295,7 +303,7 @@
 .db-img{position:relative;width:168px;height:160px;isolation:isolate}
 .db-img img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
 .db-crop{position:absolute;z-index:1;left:20px;top:0;width:128px;height:160px;border:1px solid rgba(239,238,234,.72);box-shadow:0 0 0 200px rgba(6,6,7,.48)}
-.db-ratio{position:absolute;z-index:2;left:28px;top:8px;height:24px;padding:0 8px;display:inline-flex;align-items:center;border-radius:6px;background:rgba(6,6,7,.64);font-family:var(--font);font-variant-numeric:tabular-nums;font-size:12px;line-height:1}
+.db-ratio{position:absolute;z-index:2;left:28px;top:8px;height:24px;padding:0 8px;display:inline-flex;align-items:center;border-radius:6px;background:rgba(6,6,7,.64);color:#EFEEEA;font-family:var(--font);font-variant-numeric:tabular-nums;font-size:12px;line-height:1}
 .db-also{margin-top:24px;font-size:15px;line-height:24px;color:var(--t72)}
 .db-also a{display:inline-block;color:var(--ink);font-weight:500;transition:transform 120ms var(--ease)}
 .db-also a:active{transform:scale(.97)}
@@ -303,6 +311,7 @@
 .db-perks{margin-top:8px;padding-top:8px;border-top:1px solid var(--hl08)}
 .db-perks li{height:44px;display:flex;align-items:center;gap:12px;font-size:15px;line-height:24px;color:var(--t62)}
 .db-perks b{font-weight:500;color:var(--ink)}
+.db-perks svg{color:var(--ink)}
 .db-col.o .t{margin-top:38px}
 @media (max-width:1343px){
   .db-shelf{grid-template-columns:436fr 288fr 148fr 128fr}

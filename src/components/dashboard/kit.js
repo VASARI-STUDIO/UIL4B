@@ -4,13 +4,14 @@
 // Semantic colours. Each part is either set (its plate shows the real saved values) or unset (a one-line note and
 // "Not set"). "Set" is projectDigest's own reading, so it agrees with the project page and the cap.
 //
-// The example kit (Kerbside, a sample bike courier) is drawn for a visitor with no project of their own: it
+// The example kit (UI L4B's own) is drawn for a visitor with no project of their own: it
 // goes through the same function, so the example and a real kit cannot look different by accident.
 
 import { DEFAULT_DESIGN } from '../../data/designDefaults'
 import { SEMANTIC_LABELS, SEMANTIC_ROLES, semanticShades } from '../../data/semanticPresets'
 import { projectDigest, relativeTime } from '../../utils/userHome'
 import { ratioName } from '../userhome/workspace'
+import { BRAND, KIT_COLOURS, SAMPLE_PAGE, TYPE } from '../home/uil4bKit'
 
 const isHex = (c) => typeof c === 'string' && /^#[0-9a-f]{3,8}$/i.test(c)
 const lower = (s) => s.charAt(0).toLowerCase() + s.slice(1)
@@ -23,27 +24,31 @@ const lum = (hex) => {
 }
 const ratio = (a, b) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)
 /** The label colour (a CSS value) that reads best on `hex`. */
+// The label ink depends on the swatch alone, never the theme: the page's --ink and --on-ink swap in
+// the light theme, so a dark swatch would get dark ink there.
+const DARK_INK = '#0B0C0E'
+const LIGHT_INK = '#EFEEEA'
 export function inkOn(hex) {
   if (!isHex(hex) || hex.length < 7) return 'var(--ink)'
   const l = lum(hex)
-  return ratio(l, lum('#0B0C0E')) >= ratio(l, lum('#EFEEEA')) ? 'var(--on-ink)' : 'var(--ink)'
+  return ratio(l, lum(DARK_INK)) >= ratio(l, lum(LIGHT_INK)) ? DARK_INK : LIGHT_INK
 }
 
-// The example: Kerbside, a sample bike courier. Not a person's work and never saved.
-const EXAMPLE_COLOURS = ['#FF5A1F', '#1A1A1A', '#E6E4DE', '#FFFFFF']
+// The example: UI L4B's own kit. Not a person's work and never saved.
+const EXAMPLE_COLOURS = KIT_COLOURS.map((c) => c.hex)
 const EXAMPLE_DESIGN = {
   ...DEFAULT_DESIGN,
   palette: { ...DEFAULT_DESIGN.palette, base: EXAMPLE_COLOURS[0], colors: EXAMPLE_COLOURS },
   fonts: {
-    heading: { family: 'Archivo', weight: 800, category: 'sans-serif' },
-    body: { family: 'IBM Plex Sans', weight: 400, category: 'sans-serif' },
+    heading: { family: TYPE.family, weight: TYPE.headingWeight, category: 'sans-serif' },
+    body: { family: TYPE.family, weight: 400, category: 'sans-serif' },
   },
-  typeScale: { ...DEFAULT_DESIGN.typeScale, base: 15, ratio: 1.618 },
+  typeScale: { ...DEFAULT_DESIGN.typeScale, base: 16, ratio: 1.333 },
   // A decision on a role, so the example reads as set rather than as the defaults.
   states: { ...DEFAULT_DESIGN.states, warning: 1 },
 }
-export const EXAMPLE_PROJECT = Object.freeze({ id: null, name: 'Kerbside', design: EXAMPLE_DESIGN })
-const EXAMPLE_SAMPLE = 'Book a pickup by ten and your parcel is there by twelve, set in IBM Plex Sans 400.'
+export const EXAMPLE_PROJECT = Object.freeze({ id: null, name: BRAND, design: EXAMPLE_DESIGN })
+const EXAMPLE_SAMPLE = `${SAMPLE_PAGE.lead} Set in ${TYPE.family} 400.`
 
 /** The four plates' data in the strip's order. */
 function partsOf(project, name) {
@@ -125,15 +130,15 @@ export function kitFromProject(project) {
 
 /** The example kit, with the words the signed-out visitor and the empty account each get. */
 export function exampleKit(kind) {
-  const { palette, scale, fonts, semantic } = partsOf(EXAMPLE_PROJECT, 'Kerbside')
+  const { palette, scale, fonts, semantic } = partsOf(EXAMPLE_PROJECT, BRAND)
   const head = kind === 'empty'
     ? {
         title: 'Start your first brand kit', wrap: true, region: 'Start your first brand kit',
-        meta: 'This one is an example: Kerbside, a sample bike courier.',
+        meta: 'This one is an example: the UI L4B kit.',
       }
     : {
         title: 'Every kit has four parts', wrap: true, region: 'Example brand kit',
-        meta: 'This one is an example: Kerbside, a sample bike courier. No account needed to start.',
+        meta: 'This one is an example: the UI L4B kit. No account needed to start.',
       }
   return { ...head, face: null, pill: null, parts: [palette, scale, fonts, semantic] }
 }

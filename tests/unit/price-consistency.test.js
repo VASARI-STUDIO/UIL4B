@@ -227,17 +227,10 @@ const NOT_A_PLAN_PRICE = [
       + 'inside a picture of status colours, not tiers of UIL4B.',
   },
   {
-    file: 'src/components/typescale/KerbsidePage.jsx',
+    file: 'src/components/typescale/SamplePage.jsx',
     context: /OWN_DELIVERIES|Carrots|Leeks|Silverbeet/,
-    why: 'Kerbside is the invented Melbourne bike courier the Type Scale board draws its '
-      + 'sample page for: the greengrocer deliveries on its screen carry the courier\'s '
-      + 'own prices, not tiers of UIL4B.',
-  },
-  {
-    file: 'src/pages/FontMatcher.jsx',
-    context: /KS_STATS/,
-    why: 'The Kerbside sample page on the Font Pair board shows a delivery receipt '
-      + '(KS_STATS, "Paid") for the invented courier. It is set dressing, not a tier of UIL4B.',
+    why: 'The signed-in Type Scale sample screen carries neutral working copy: a '
+      + 'greengrocer\'s delivery list with its own prices, not tiers of UIL4B.',
   },
   {
     file: 'src/pages/PaletteBuilder.jsx',

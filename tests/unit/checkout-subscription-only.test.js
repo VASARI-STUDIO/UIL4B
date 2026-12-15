@@ -35,7 +35,7 @@ test('a lifetime checkout is refused with a 400 and a clear message', async () =
     await handler(checkoutRequest({ interval: 'lifetime', currency: 'usd' }, headers), res)
     assert.equal(res.statusCode, 400, `expected 400 for a lifetime checkout, got ${res.statusCode}`)
     assert.match(res.body?.error || '', /no one-off purchase/i)
-    assert.match(res.body?.error || '', /No payment session was created/)
+    assert.match(res.body?.error || '', /Nothing has been charged/)
   }
 })
 
