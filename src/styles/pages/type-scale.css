@@ -386,7 +386,8 @@
 @media (min-width: 1024px) {
   .tsc-page .tl-grid.tsc-grid { grid-template-columns: minmax(0, 1fr) 336px; }
   .tsc-page .tsc-output { grid-column: 1; grid-row: 1; }
-  .tsc-page .tsc-config { grid-column: 2; grid-row: 1; }
+  /* Ends above the docked bar (useFitPanel sets --tpv-h from the panel's top); the panel scrolls inside. */
+  .tsc-page .tsc-config { grid-column: 2; grid-row: 1; max-height: var(--tpv-h, none); overflow-y: auto; overscroll-behavior: contain; }
 }
 @media (min-width: 768px) and (max-width: 1023px) {
   .tsc-page .tsc-scale-bar { grid-template-columns: 1fr 1fr; align-items: end; }
@@ -660,8 +661,8 @@ html[data-reduced-motion="true"] .tsc-page .tsc-tuning-caret { transition: none;
   background: var(--tl-card);
   border-top: 1px solid var(--tl-hair);
 }
-/* The bar is out of the flow: keep its 64px clear at the foot of the page. */
-body:has(.tsc-page .tsc-dock) { padding-bottom: 64px; }
+/* The bar is out of the flow, but it sits over the foot of the tool's own box (the tool fits the
+   screen, see useFitHeight), so the page adds no room for it: a tool page does not scroll. */
 .tsc-page .tsc-dock-l { display: flex; align-items: center; gap: 16px; min-width: 0; }
 .tsc-page .tsc-dock-status { margin: 0; font-size: max(var(--fs-caption), 13px); line-height: 1.4; color: var(--tl-dim); }
 .tsc-page .tsc-code-btn[aria-expanded="true"] { background: var(--tl-wash-2); color: var(--tl-ink); }
@@ -826,4 +827,10 @@ html[data-reduced-motion="true"] .tsc-page :is(.tsc-fr-chip, .tsc-fr-ib, .tsc-fr
 /* Targets: 44px on touch and at phone width. */
 @media (pointer: coarse), (max-width: 600px) {
   .tsc-page .tsc-retry { min-height: 44px; }
+}
+
+/* A phone: the tool's own box already clears the docked bar and the tab bar, so the page adds no
+   room of its own and does not scroll. */
+@media (max-width: 767px) {
+  html.has-tabbar body:has(.tsc-page) { padding-bottom: 0; }
 }

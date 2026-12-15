@@ -5,6 +5,7 @@ import FontPicker from '../components/FontPicker'
 import UIKitGuide from '../components/UIKitGuide'
 import SaveTypeSystem, { SaveTypeSystemPanel } from '../components/SaveTypeSystem'
 import { useSaveTypeSystemToolbar } from '../hooks/useSaveTypeSystem'
+import { useFitPanel } from '../components/tool-previews/font-pair/useFitHeight.js'
 import { FontCatalogLoading, FontCatalogNotice } from '../components/FontCatalogState'
 import {
   ToolLayout, ToolButton, ToolGrid, ToolMain, ToolPanel, ToolSection, ToolIcon, SlidePills,
@@ -22,7 +23,7 @@ import '../styles/deferred/tool-shell.css'
 import '../styles/deferred/type.css'
 import '../styles/pages/type-scale.css'
 import '../styles/pages/type-scale-sample.css'
-import SamplePage from '../components/typescale/SamplePage'
+import TypeScalePreview from '../components/tool-previews/type-scale/TypeScalePreview.jsx'
 import { ladderNote, litLineCount, usedStepNames } from '../components/typescale/sampleSteps'
 import { useAppearance } from '../contexts/AppearanceContext'
 import GroundSegment from '../components/tool/GroundSegment'
@@ -112,14 +113,6 @@ function deviceWidth() {
   return w < 768 ? 'mobile' : w < 1024 ? 'tablet' : 'full'
 }
 
-// The work column is split into the ladder and the page from this width, once the
-// panel, the page padding and the gap are already counted. The column at a 1440
-// screen is 1046px (1031 beside a 15px scrollbar), so 1024 puts 1440 in the split
-// and keeps two halves of about 500px: a 40px token, a 48px value and a sample of
-// about 390px between them. Samples wrap at their true size and are never cut.
-const SPLIT_MIN = 1024
-// Below this the split is left: 16px of slack, wider than a scrollbar.
-const SPLIT_LEAVE = 1008
 
 // The strip of the phone screen the page is read in: under the sticky toolbar,
 // above the dock.
@@ -269,11 +262,13 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
   // with strict per-breakpoint specs needs the other one.
   const [fluid, setFluid] = useState(true)
   const [width, setWidth] = useState(deviceWidth)
-  const [view, setView] = useState('scale')
+  const [view, setView] = useState('page')
+  const [pvScene, setPvScene] = useState('article')
   const [sheetOpen, setSheetOpen] = useState(false)
   // The sheet's two tabs: the settings, and the code for the scale.
   const [sheetTab, setSheetTab] = useState('settings')
   const phone = useMedia('(max-width: 767px)')
+  useFitPanel('.tsc-page .tsc-config')
   const ladderRef = useRef(null)
   const pageColRef = useRef(null)
   const dockRatioRef = useRef(null)
@@ -284,12 +279,9 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
   // the panel beside it is already counted. It decides between the split and
   // the Scale / Page / Code switch.
   const [workEl, setWorkEl] = useState(null)
-  const [work, setWork] = useState({ left: 0, width: 0 })
-  // The split is entered at SPLIT_MIN and left only below SPLIT_LEAVE, held in
-  // state, so a scrollbar appearing or going away cannot flip the layout back and forth.
-  const [split, setSplit] = useState(false)
-  if (work.width >= SPLIT_MIN && !split) setSplit(true)
-  else if (work.width < SPLIT_LEAVE && split) setSplit(false)
+  const [, setWork] = useState({ left: 0, width: 0 })
+  // The preview is one stage now, so the split is retired and the Scale / Page / Code switch stays.
+  const split = false
   // A phone is one scroll: the width, the page, then the ladder, with Code in the
   // sheet. From 768 the Scale / Page / Code switch (or the split) takes over.
   const stackedView = phone && !split
@@ -1097,16 +1089,19 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
       ) : !split && <div className="tsc-page-bar"><p className="tsc-page-label">Page set on this scale</p></div>}
       <div className="tsc-page-col" ref={pageColRef}>
         <div className="tsc-kerb" data-width={width} ref={varsRef({ ...previewVars, '--tsc-w': `${activeWidth.px}px` })}>
-          <SamplePage
-            steps={steps}
-            up={up}
-            mine={!!user}
+          <TypeScalePreview
+            layout={phone ? 'phone' : 'tabs'}
+            theme={ground === 'l' ? 'light' : 'dark'}
+            onTheme={(t) => setGround(t === 'light' ? 'l' : 'd')}
+            sceneId={pvScene}
+            onScene={setPvScene}
             text={sample.trim()}
-            lit={litStep}
-            headingName={headingName}
-            headingLoading={headingLoading}
-            headingFailed={headingFailed}
-            onRetry={retryFace}
+            steps={steps}
+            width={activeWidth.px}
+            ratio={ratio}
+            ratioLabel={(RATIOS.find(o => o.value === ratio) || { label: 'Custom ratio' }).label}
+            heading={{ stack: headingStack, weight: headingW }}
+            body={{ stack: bodyStack, weight: bodyW }}
           />
         </div>
         {stackedView && !user && <p className="tsc-sample-line">{BRAND} &middot; sample screen</p>}
@@ -1240,6 +1235,7 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
                   fine-tuning group are still there when Settings comes back. */}
               <div className="tsc-sheet-set" hidden={codeTab}>
               {phone && scaleSection}
+              {stackedView && ladderView}
               <ToolSection className="tsc-fonts">
                 <FontCatalogNotice
                   online={online}
@@ -1513,7 +1509,7 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
         </ToolPanel>
 
         {/* The work column. It is a size container (see type-scale.css) and is
-            measured as one: from SPLIT_MIN the ladder and the page sit side by
+            measured as one: the ladder and the page are views of one stage, shown one at a time by
             side and Code is a view beside the scale; below it the
             Scale / Page / Code switch shows one view at a time. On a phone
             there is no switch: the width, the page and the ladder are one
@@ -1566,7 +1562,7 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
                 <p className="tsc-strip" role="group" aria-label="The scale">
                   {steps.map((s) => <span key={s.exp} className="tsc-strip-step"><b>{s.name}</b> {s.px}</span>)}
                 </p>
-                {pageView}{ladderView}
+                {pageView}
               </>
             )}
             {!stackedView && (split || view === 'scale') && ladderView}

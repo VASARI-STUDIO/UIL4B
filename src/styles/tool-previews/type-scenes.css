@@ -1,0 +1,174 @@
+/* The Font Pair and Type Scale preview scenes. A scene paints only with --p-* roles and the user's
+   two families (--sf heading, --sb body), never with the app's chrome tokens. The face tags and the
+   step labels are chrome-sized (13px) and appear only when the stage's check is on (the host
+   mirrors it as data-ck="on"). */
+
+.tv-root{min-height:100%;display:flex}
+.tv-root>.tv{flex:1;min-width:0}
+.tv{
+  min-height:100%;box-sizing:border-box;position:relative;
+  background:var(--p-bg);color:var(--p-text);
+  font-family:var(--sb);font-weight:var(--sbw);font-size:16px;line-height:1.5;
+  -webkit-font-smoothing:antialiased;
+}
+.tv *,.tv *::before,.tv *::after{box-sizing:border-box}
+.tv :where(h1,h2,h3,p,table,blockquote){margin:0}
+.tv :where(h1,h2,h3,.tv-hf){font-family:var(--sf);font-weight:var(--sfw)}
+.tv :where(h1,h2,h3,p,blockquote,span,label,div){position:relative}
+.tv-b{color:var(--p-text)}
+
+/* Face tags and step labels: hidden until the check is on. */
+.tv-tag,.tv-m{display:none}
+.tpv-host[data-ck="on"] .tv-tag{
+  display:inline-flex;position:absolute;left:0;top:-18px;z-index:2;height:30px;align-items:center;padding:0 8px;border-radius:999px;
+  background:#0F0F10;color:#F5F5F2;font:500 17px/1 var(--font,system-ui);letter-spacing:0;white-space:nowrap;text-transform:none;
+}
+.tpv-host[data-ck="on"] .tv-m{
+  display:block;position:absolute;right:calc(100% + 20px);top:0;width:150px;text-align:right;
+  font:400 17px/1.3 var(--mono);letter-spacing:0;font-variant-numeric:tabular-nums;color:var(--p-muted);
+}
+.tv-m.is-small{color:var(--p-err)}
+
+/* Font Pair: article */
+.tv-art nav{height:64px;display:flex;align-items:center;gap:28px;padding:0 64px;border-bottom:1px solid var(--p-line);font-size:15px}
+.tv-art nav b{font-family:var(--sf);font-weight:var(--sfw);font-size:18px;letter-spacing:-.02em;margin-right:auto}
+.tv-art nav span{color:var(--p-muted)}
+.tv-art nav .tv-on,.tv-a.tv-on{color:var(--p-text);font-weight:var(--sbs)}
+.tv-art header{padding:56px 64px 40px;border-bottom:1px solid var(--p-line)}
+.tv-art header small{font-size:15px;color:var(--p-muted)}
+.tv-art header h1{font-size:64px;line-height:1.02;letter-spacing:-.03em;margin:12px 0 18px;overflow-wrap:anywhere}
+.tv-art .tv-lead{font-size:21px;line-height:1.5;max-width:58ch}
+.tv-cols{display:grid;grid-template-columns:minmax(0,680px) 260px;gap:72px;padding:44px 64px 56px}
+.tv-art h2{font-size:30px;line-height:1.15;margin:0 0 14px;letter-spacing:-.02em}
+.tv-art .tv-h2b{margin-top:30px}
+.tv-art .tv-b{font-size:18px;line-height:1.65;margin:0 0 18px}
+.tv-art blockquote{font-family:var(--sf);font-weight:var(--sfw);font-size:32px;line-height:1.15;letter-spacing:-.02em;padding:6px 0 6px 22px;border-left:4px solid var(--p-primary);margin:26px 0}
+.tv-art table{border-collapse:collapse;width:100%;font-size:16px;font-variant-numeric:tabular-nums}
+.tv-art td,.tv-art th{padding:12px 0;border-bottom:1px solid var(--p-line);text-align:left}
+.tv-art th{font-size:14px;font-weight:var(--sbs);color:var(--p-muted)}
+.tv-art aside h3{font-size:16px;margin-bottom:12px}
+.tv-art .tv-a{display:block;font-size:15px;padding:7px 0;color:var(--p-muted)}
+.tv-try{margin-top:28px;padding:20px;border:1px solid var(--p-line);border-radius:14px}
+.tv-try p{font-size:15px;line-height:1.5;margin:6px 0 14px;color:var(--p-muted)}
+.tv-btn{display:inline-flex;align-items:center;height:44px;padding:0 20px;border-radius:999px;background:var(--p-primary);color:var(--p-on-primary);font-size:15px;font-weight:var(--sbs);white-space:nowrap}
+.tv-btn.tv-sec{background:none;color:var(--p-text);box-shadow:inset 0 0 0 1px var(--p-line-strong)}
+.tv-ph header{padding:28px 18px 22px;border-bottom:1px solid var(--p-line)}
+.tv-ph header h1{font-size:40px;line-height:1.04;margin:8px 0 12px}
+.tv-ph .tv-lead{font-size:18px}
+.tv-ph .tv-bw{padding:22px 18px}
+.tv-ph h2{font-size:24px;margin:6px 0 10px}
+.tv-ph .tv-b{font-size:17px;line-height:1.6;margin-bottom:14px}
+.tv-ph blockquote{font-size:26px}
+
+/* Font Pair: app screen */
+.tv-ui{display:grid;grid-template-columns:232px 1fr}
+.tv-ui aside{border-right:1px solid var(--p-line);padding:22px 14px;font-size:15px}
+.tv-ui aside b{display:block;font-family:var(--sf);font-weight:var(--sfw);font-size:18px;letter-spacing:-.02em;padding:0 10px 20px}
+.tv-nav{display:flex;align-items:center;height:42px;padding:0 12px;border-radius:10px;color:var(--p-muted)}
+.tv-nav.tv-on{background:var(--p-tint);color:var(--p-text);font-weight:var(--sbs)}
+.tv-ui main{padding:32px 40px;display:grid;grid-template-columns:400px 1fr;gap:40px;align-content:start}
+.tv-ui .tv-hd{grid-column:1/-1}
+.tv-ui .tv-hd h1{font-size:30px;line-height:1.1;letter-spacing:-.02em}
+.tv-ui .tv-hd p{font-size:15px;color:var(--p-muted);margin-top:6px}
+.tv-ui h2{font-size:18px;margin-bottom:14px}
+.tv-ui label{display:block;font-size:14px;font-weight:var(--sbs);margin:0 0 6px}
+.tv-in{height:44px;display:flex;align-items:center;padding:0 14px;border:1px solid var(--p-line-strong);border-radius:10px;font-size:15px;margin-bottom:16px;background:var(--p-surface)}
+.tv-help{font-size:13px;color:var(--p-muted);margin:-8px 0 18px}
+.tv-btns{display:flex;gap:10px}
+.tv-ui table{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}
+.tv-ui th{font-size:13px;font-weight:var(--sbs);color:var(--p-muted);text-align:left;padding:0 0 10px;border-bottom:1px solid var(--p-line)}
+.tv-ui td{padding:12px 0;border-bottom:1px solid var(--p-line)}
+.tv-bd{display:inline-flex;align-items:center;height:24px;padding:0 9px;border-radius:999px;font-size:13px;font-weight:var(--sbs);background:var(--p-warn-bg);color:var(--p-warn)}
+.tv-ui--ph{grid-template-columns:1fr}
+.tv-ui--ph main{grid-template-columns:1fr;padding:24px 18px;gap:24px}
+
+/* Font Pair: poster */
+.tv-pos{height:1191px;padding:72px 64px 56px;display:flex;flex-direction:column}
+.tv-pos .tv-k{font-size:20px;color:var(--p-muted)}
+.tv-pos h1{font-size:132px;line-height:.94;letter-spacing:-.045em;margin:48px 0 0;overflow-wrap:anywhere}
+.tv-pos p{font-size:24px;line-height:1.5;max-width:30ch;margin-top:auto}
+.tv-ft{display:flex;justify-content:space-between;margin-top:48px;padding-top:20px;border-top:2px solid var(--p-text);font-size:18px;font-weight:var(--sbs)}
+.tv-pos--ph{height:700px;padding:28px 22px 22px}
+.tv-pos--ph .tv-k{font-size:15px}
+.tv-pos--ph h1{font-size:60px;margin-top:22px}
+.tv-pos--ph p{font-size:17px}
+.tv-pos--ph .tv-ft{font-size:14px;margin-top:22px}
+
+/* Type Scale scenes: every block is set at its step's size, with its margin label. */
+.tv-ts{padding:48px 64px 56px 200px;display:grid;gap:0 56px;align-content:start;grid-template-columns:minmax(0,1fr);font-size:inherit}
+.tv-ts.is-wide{grid-template-columns:minmax(0,1fr) 340px}
+.tv-ts.is-mid{padding:40px 40px 48px 170px}
+.tv-ts.is-narrow{padding:24px 18px 32px}
+.tv-ts.is-narrow .tv-m{position:static!important;width:auto!important;text-align:left!important;margin-bottom:4px}
+.tv-blk{margin:0;overflow-wrap:anywhere}
+.tv-blk+.tv-blk{margin-top:.5em}
+.tv-ts .tv-gap{margin-top:36px}
+.tv-ts .tv-t{display:block}
+.tv-ts .tv-rule{border-top:2px solid var(--p-text);padding-top:20px;margin-top:100px;align-self:start}
+.tv-ts.is-narrow .tv-rule,.tv-ts.is-mid .tv-rule{margin-top:28px}
+.tv-ts table{border-collapse:collapse;width:100%;font-size:inherit;font-variant-numeric:tabular-nums}
+.tv-ts td,.tv-ts th{padding:10px 12px 10px 0;border-bottom:1px solid var(--p-line);text-align:left;font-weight:var(--sbw)}
+.tv-ts th{color:var(--p-muted)}
+
+.tv-tsa{display:grid;grid-template-columns:232px 1fr;min-height:100%}
+.tv-tsa.is-narrow{grid-template-columns:1fr}
+.tv-tsa aside{border-right:1px solid var(--p-line);padding:22px 14px}
+.tv-tsa aside b{display:block;font-family:var(--sf);font-weight:var(--sfw);font-size:18px;letter-spacing:-.02em;padding:0 10px 20px}
+.tv-tsa main{padding:40px 64px 48px 200px;display:flex;flex-direction:column;gap:0}
+.tv-tsa.is-mid main{padding:32px 32px 40px 160px}
+.tv-tsa.is-narrow main{padding:24px 18px 32px}
+.tv-kit{display:flex;align-items:baseline;justify-content:space-between;gap:16px;padding:12px 0;border-bottom:1px solid var(--p-line)}
+.tv-kit:not(:first-child) .tv-m{display:none!important}
+.tv-gap-s{margin-top:12px}
+.tv-cover{margin-top:44px;padding:28px;border-radius:16px;background:var(--p-primary);color:var(--p-on-primary);display:flex;flex-direction:column;gap:8px;min-width:0}
+.tpv-host.tpv-host .tv-cover .tv-m{right:calc(100% + 76px);color:var(--p-muted)}
+
+.tv-stp{padding:40px 48px 48px;min-height:100%}
+.tv-stp table{border-collapse:collapse;width:100%;font-size:15px;font-variant-numeric:tabular-nums}
+.tv-stp th{font-size:13px;font-weight:var(--sbs);color:var(--p-muted);text-align:left;padding:0 16px 12px 0;border-bottom:1px solid var(--p-line)}
+.tv-stp td{padding:14px 16px 14px 0;border-bottom:1px solid var(--p-line);vertical-align:baseline}
+.tv-stp td:last-child{width:100%;padding-right:0}
+.tv-stp .tv-use{color:var(--p-muted)}
+.tv-stp:not(.is-narrow) th:not(:last-child),.tv-stp:not(.is-narrow) td:not(:last-child){white-space:nowrap}
+.tv-stp .tv-sample{display:block;white-space:nowrap;overflow:hidden;text-overflow:clip;color:var(--p-text)}
+.tv-stp .is-small td:first-child,.tv-stp .is-small .tv-px{color:var(--p-err);font-weight:var(--sbs)}
+.tv-stp.is-narrow{padding:20px 18px}
+.tv-stp.is-narrow td{display:block;padding:2px 0;border:0}
+.tv-stp.is-narrow tr{display:block;padding:12px 0;border-bottom:1px solid var(--p-line)}
+.tv-stp.is-narrow thead{display:none}
+
+/* The host: the stage sits inline in a tool page, so it has a height of its own and no title bar
+   (the tool's own header names the page). The phone sheet keeps its sheets' close buttons. */
+.tsc-page .tsc-page-view .tsc-page-bar{display:none}
+.tpv-host{display:flex;flex-direction:column;min-width:0;min-height:0;height:var(--tpv-h,clamp(520px,calc(100dvh - 190px),860px))}
+.tpv-host>.ps--tabs>.ps-canvas{padding:0}
+.tpv-host>.ps--tabs .ps-bar{padding-right:0;padding-bottom:var(--s-1)}
+.tpv-host>.ps--tabs .ps-stagewrap{border-right:1px solid var(--v3-hair);border-radius:16px}
+.tpv-host>.ps--phone{border:1px solid var(--v3-hair);border-radius:16px;overflow:hidden}
+/* A phone gives the scene every pixel it can: the theme row, the info row and the dock are each one
+   compact line (the width bar above already states the previewed width, so the fit label goes). */
+.tpv-host>.ps--phone>.ps-head{height:52px;border-bottom:0}
+.tpv-host>.ps--phone>.ps-info{min-height:40px;padding-block:0}
+.tpv-host>.ps--phone>.ps-info [data-scale-label]{display:none}
+.tpv-host>.ps--phone .ps-dock{padding-block:6px calc(6px + env(safe-area-inset-bottom))}
+.tpv-host>.ps--phone .ps-dock :is(.ps-pick,.ps-quiet,.ps-tog){height:44px}
+@media (max-width:767px){.tsc-page .tsc-view:has(.tpv-host)>.tsc-strip{padding-block:8px 0}}
+@media (max-width:767px){.tpv-host{--tpv-h:min(720px,calc(100dvh - 170px))}}
+
+/* On the Type Scale page the stage is the page: the Scale / Page switch and the Preview width
+   segment share one row from 768, as the page already does on a short screen, so the scene
+   keeps its height. */
+@media (min-width:768px){
+  .tsc-page .tsc-output:has(.tpv-host){display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;column-gap:16px}
+  .tsc-page .tsc-output:has(.tpv-host)>*{grid-column:1/-1}
+  .tsc-page .tsc-output:has(.tpv-host)>.tsc-view-bar{grid-column:1;position:static;margin-inline:0;padding:0;background:none;border-bottom:0}
+  .tsc-page .tsc-output:has(.tpv-host)>.tsc-width-bar{grid-column:2;min-height:0;flex-wrap:nowrap}
+  .tsc-page .tsc-output:has(.tpv-host) .tsc-width-note{display:none}
+}
+
+/* Font Pair on a screen: the scene is taller than the stage, so it scrolls inside the stage and
+   the page never does. */
+.tpv-host[data-tool="font-pair"]>.ps--tabs .tv{height:100%;overflow-y:auto;scrollbar-width:thin}
+
+/* A fixed-size scene (the poster) sits in the middle of the stage, not against its left edge. */
+.tpv-host[data-scene="poster"]>.ps--tabs .tp-stage{place-items:start center}

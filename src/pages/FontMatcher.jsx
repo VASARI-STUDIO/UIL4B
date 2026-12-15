@@ -1,6 +1,5 @@
-import SamplePalette from '../components/typescale/SamplePalette.jsx'
-import { BRAND, FONT_SAMPLE, KIT_COLOURS, SAMPLE_PAGE, TYPE } from '../components/home/uil4bKit'
-import { homeExportSrc, homeExportSrcSet } from '../components/home/homeExportsImages'
+import { FONT_SAMPLE, TYPE } from '../components/home/uil4bKit'
+import FontPairPreview from '../components/tool-previews/font-pair/FontPairPreview.jsx'
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
@@ -9,6 +8,7 @@ import ToolIcon from '../components/tool/ToolIcon'
 import { typeToolsBarItems } from '../components/tool/TypeToolsBar'
 import UIKitGuide from '../components/UIKitGuide'
 import SaveTypeSystem from '../components/SaveTypeSystem'
+import { useFitPanel } from '../components/tool-previews/font-pair/useFitHeight.js'
 import { FontCatalogLoading, FontCatalogNotice } from '../components/FontCatalogState'
 import {
   ToolLayout, ToolButton, ToolGrid, ToolMain, ToolPanel, ToolPills,
@@ -55,44 +55,8 @@ import '../styles/pages/font-pair-board.css'
 // families are always defined, so the specimen can never render empty; when a
 // face is blocked the browser's own fallback shows and the notice explains why.
 
-// `short` is the label on a phone, where four segments share the row; the full
-// name stays as the accessible name.
-const PREVIEW_PRESETS = [
-  { id: 'street', label: 'Street' },
-  { id: 'article', label: 'Article' },
-  { id: 'product', label: 'Product page', short: 'Product' },
-  // "Letterforms", not "Specimen". The other two presets
-  // name what you are looking AT in plain words, an article and a product page;
-  // "specimen" named it in type-trade language, on the one preset that is not a
-  // page at all. The id stays `specimen` because it is a stored preference key,
-  // not a label.
-  { id: 'specimen', label: 'Letterforms', short: 'Letters' },
-]
-
-// The Street preset: the pair set on a picture and the page under it. The
-// words and the picture are UI L4B's own kit.
-const STREET_ALT = 'The UI L4B kit screen: palette, type and icons in one workspace'
-const STREET_HEAD = FONT_SAMPLE
-const STREET_CAPTION = `${BRAND} kit, set in ${TYPE.family}.`
-const STREET_VOICE = 'Use it everywhere.'
-const STREET_PARA = `${SAMPLE_PAGE.lead} ${SAMPLE_PAGE.hint}`
-
-// UI L4B's own page, product screen and letterforms copy.
-const KIT_LINE_A = 'Build the kit once.'
-const KIT_LINE_B = 'Use it everywhere.'
-const KIT_LEDE = `${BRAND} is a workspace for brand and UI kits. ${SAMPLE_PAGE.lead}`
-const KIT_H2 = 'Set the type'
-const KIT_BODY = 'Pick the heading face, then read it at the size people will see it. The kit keeps the palette, the type and the icons together.'
-const KIT_NAV = ['Palette', 'Type', 'Icons']
-const KIT_ETA = 'Your brand kit'
-const KIT_PICKUP = SAMPLE_PAGE.lead
-const KIT_STATS = [[String(KIT_COLOURS.length), 'Colours'], [String(TYPE.headingWeight), 'Heading weight'], ['400', 'Text weight']]
-const KIT_WORD = 'Build the kit once.'
-const KIT_TEST_LINE = 'Hamburgefonstiv 0123456789'
-const PHOTO_WIDTH = 880
-const PHOTO_HEIGHT = 495
 // One short line of running text for each suggestion row.
-
+const STREET_HEAD = FONT_SAMPLE
 // The pair the page opens on when the carried design has no pairing to show: the
 // kit's own face, one sans at two weights.
 const PAIR_FALLBACK = {
@@ -273,6 +237,7 @@ export default function FontMatcher({ onCopy, toast }) {
   // Below 768 the weights become a menu pill and the docked bar carries Copy CSS;
   // from 1024 the panel sits beside the work and the bar carries the note.
   const phone = useMedia('(max-width: 767px)')
+  useFitPanel('.fpr-page .fpr-config')
   const desktop = useMedia('(min-width: 1024px)')
   const { fonts: catalog, status, degraded, online, retry, retrying } = useFontCatalog()
 
@@ -307,8 +272,8 @@ export default function FontMatcher({ onCopy, toast }) {
   const [headingW, setHeadingW] = useState(() => seed.heading.weight || 700)
   const [bodyW, setBodyW] = useState(() => seed.body.weight || 400)
   const [previewText, setPreviewText] = useState('')
-  const [preset, setPreset] = useState('street')
-  const [ground, setGround] = useState('d')
+  const [scene, setScene] = useState('article')
+  const [ground, setGround] = useState(() => (typeof document !== 'undefined' && document.documentElement.dataset.theme === 'light' ? 'l' : 'd'))
   const [suggestions, setSuggestions] = useState([])
   const [suggesting, setSuggesting] = useState(true)
   // A locked side survives Shuffle. History is the undo stack of earlier pairs.
@@ -643,8 +608,6 @@ export default function FontMatcher({ onCopy, toast }) {
     headingStack,
     bodyStack,
     projectName: '',
-    ground,
-    onGround: setGround,
   })
   const groundItem = bar.find((it) => it.id === 'ttb-ground')
   // The preview words: a field in the stage head from 1024, in the panel on a
@@ -690,7 +653,7 @@ export default function FontMatcher({ onCopy, toast }) {
       menu: { label: 'Build a type scale from this pair', icon: 'caret-right', onSelect: openInTypeScale, disabled: !ready },
     },
     { id: 'div', divider: true, align: 'end' },
-    groundItem,
+    ...(groundItem ? [groundItem] : []),
     {
       id: 'import',
       priority: 3,
@@ -731,7 +694,7 @@ export default function FontMatcher({ onCopy, toast }) {
       inline: false,
       menu: { label: 'Reset', icon: 'arrow-counter-clockwise', onSelect: reset, disabled: !ready },
     },
-    { ...groundItem, inline: false },
+    ...(groundItem ? [{ ...groundItem, inline: false }] : []),
     // After the board's own rows: the working features it does not draw.
     ...allItems.filter((it) => ['swap', 'undo', 'scale'].includes(it.id)).map((it) => ({ ...it, inline: false })),
   ]
@@ -776,14 +739,6 @@ export default function FontMatcher({ onCopy, toast }) {
   const bodyIsBestMatch = !!bestMatch && bestMatch.font.family === bodyFont.family
 
   const sample = previewText.trim()
-
-  const specimenVars = {
-    '--fpr-h-ff': headingStack,
-    '--fpr-b-ff': bodyStack,
-    '--fpr-h-fw': String(headingW),
-    '--fpr-b-fw': String(bodyW),
-    '--fpr-b-btn': String(bodyFaceWeights(bodyFont, bodyW).buttons),
-  }
   const varsRef = (vars) => (el) => {
     if (!el) return
     for (const key of Object.keys(vars)) el.style.setProperty(key, vars[key])
@@ -880,13 +835,13 @@ export default function FontMatcher({ onCopy, toast }) {
 
   // Both cards, and on a tablet the preview text between them and the
   // suggestions. A desktop keeps that field in the stage head, a phone in More.
-  const panelWith = (suggestNode) => (
+  const panelWith = (suggestNode, footNode) => (
     <ToolPanel label="Font Pair controls" className="fpr-panel fpr-config">
       <div className="fpr-fams">
         {headingCard}
         {bodyCard}
       </div>
-      {!desktop && (
+      {(
         <div className="fpr-text">
           <label className="fpr-label" htmlFor="fpr-text">Preview text</label>
           {previewInput('fpr-text', 'fpr-input')}
@@ -897,32 +852,8 @@ export default function FontMatcher({ onCopy, toast }) {
         </div>
       )}
       {suggestNode}
+      {footNode}
     </ToolPanel>
-  )
-
-  // A phone sees the pair as two rows under the specimen; each opens its sheet.
-  const famRow = (side, label, font, weight) => (
-    <button
-      type="button"
-      className="fpr-frow"
-      aria-haspopup="dialog"
-      aria-label={`${label}, ${font.family}, weight ${weight}. Change`}
-      onClick={() => openSheet(side)}
-      ref={varsRef({ '--fpr-fam-ff': fontStack(font), '--fpr-fam-fw': String(weight) })}
-    >
-      <span className="fpr-frow-t">
-        <span className="fpr-label">{label}</span>
-        <span className="fpr-frow-n">{font.family}</span>
-      </span>
-      <span className="fpr-frow-w">{weight}</span>
-      <ToolIcon name="caret-right" size={16} className="fpr-frow-chev" />
-    </button>
-  )
-  const famRows = (
-    <div className="fpr-fampair" role="group" aria-label="Current font pair">
-      {famRow('heading', 'Heading family', headingFont, headingW)}
-      {famRow('body', 'Body family', bodyFont, bodyW)}
-    </div>
   )
 
   // The dock's two pills on a phone: the same two sheets, one tap from the Save
@@ -941,106 +872,23 @@ export default function FontMatcher({ onCopy, toast }) {
     </button>
   )
 
-  // The specimen: a real article at real sizes.
+  // The preview: the pair in three scenes on the shared stage. The scene's theme is the page's
+  // ground, so the stage switch and the saved ground are one setting.
+  const scaleNow = ownTypeScale(design)
   const stage = (
     <section className="fpr-stage" aria-labelledby="fpr-output-title">
       <h2 id="fpr-output-title" className="sr-only">Read the pairing</h2>
-      <div className="fpr-stage-head">
-        <ToolPills
-          label="Preview layout"
-          className="fpr-presets"
-          options={PREVIEW_PRESETS.map((p) => ({
-            value: p.id,
-            label: phone && p.short ? p.short : p.label,
-            ariaLabel: phone && p.short ? p.label : undefined,
-          }))}
-          value={preset}
-          onChange={setPreset}
-        />
-        {desktop && previewInput('fpr-text-stage', 'fpr-input fpr-input--stage')}
-        {/* The current pair, set in the two families it names. A phone states
-            it in the family rows and the dock instead. */}
-        {!phone && (
-          <div className="fpr-pair" role="group" aria-label="Current font pair" ref={varsRef(specimenVars)}>
-            <span>{headingFont.family}</span>
-            <i aria-hidden="true">+</i>
-            <span>{bodyFont.family}</span>
-          </div>
-        )}
-      </div>
-
-      <div className={preset === 'street' ? 'fpr-specimen fpr-specimen--street' : 'fpr-specimen'} data-ground={ground} ref={varsRef(specimenVars)}>
-        {preset === 'street' && (
-          <div className="fpr-street">
-            <div className="fpr-street-photo">
-              <picture>
-                <source type="image/avif" srcSet={homeExportSrcSet('kit-screen-light', 'avif')} />
-                <source type="image/webp" srcSet={homeExportSrcSet('kit-screen-light', 'webp')} />
-                <img src={homeExportSrc('kit-screen-light', 'webp')} alt={STREET_ALT} width={PHOTO_WIDTH} height={PHOTO_HEIGHT} />
-              </picture>
-              <span className="fpr-plate fpr-plate--cap">{STREET_CAPTION}</span>
-              <span className="fpr-plate fpr-plate--tag">Sample picture</span>
-            </div>
-            <div className="fpr-street-page">
-              <div className="fpr-street-lead">
-                <h3 className="fpr-street-h">{sample || STREET_HEAD}</h3>
-                <p className="fpr-street-voice">{STREET_VOICE}</p>
-              </div>
-              <p className="fpr-street-p">{STREET_PARA}</p>
-            </div>
-          </div>
-        )}
-
-        {preset === 'article' && (
-          <article className="fpr-article fpr-page-sample">
-            <div className="fpr-pg-masthead">
-              <span className="fpr-pg-word"><ToolIcon name="swatches" size={20} />{BRAND}</span>
-              <span className="fpr-pg-nav" aria-hidden="true">{KIT_NAV.map((n) => <span key={n}>{n}</span>)}</span>
-              <span className="fpr-plate fpr-plate--page">Sample page</span>
-            </div>
-            <div className="fpr-pg-body">
-              <h3 className="fpr-h1">
-                {sample || <><span className="fpr-hs">{KIT_LINE_A}</span><span className="fpr-hs">{KIT_LINE_B}</span></>}
-              </h3>
-              <p className="fpr-lede">{sample || KIT_LEDE}</p>
-              <p className="fpr-pg-cta" aria-hidden="true"><span>Export the kit</span></p>
-              <div className="fpr-pg-section">
-                <h4 className="fpr-h2">{sample || KIT_H2}</h4>
-                <p className="fpr-body">{sample ? `${sample} ${sample}` : KIT_BODY}</p>
-              </div>
-            </div>
-          </article>
-        )}
-
-        {preset === 'product' && (
-          <div className="fpr-product">
-            <p className="fpr-pp-label">Your kit</p>
-            <span className="fpr-pp-status">Sample</span>
-            <h3 className="fpr-h1">{sample || KIT_ETA}</h3>
-            <p className="fpr-lede">{KIT_PICKUP}</p>
-            <SamplePalette />
-            <dl className="fpr-pp-stats">
-              {KIT_STATS.map(([n, l]) => (
-                <div key={l}><dt>{n}</dt><dd>{l}</dd></div>
-              ))}
-            </dl>
-            <div className="fpr-product-actions" aria-hidden="true">
-              <span className="fpr-product-primary">Export kit</span>
-              <span className="fpr-product-secondary">Share link</span>
-            </div>
-          </div>
-        )}
-
-        {preset === 'specimen' && (
-          <div className="fpr-specimen-raw">
-            <p className="fpr-h1">{sample || KIT_WORD}</p>
-            <p className="fpr-glyphs fpr-glyphs--heading">ABCDEFGHIJKLMNOPQRSTUVWXYZ</p>
-            <p className="fpr-glyphs fpr-glyphs--heading">abcdefghijklmnopqrstuvwxyz 0123456789</p>
-            <p className="fpr-glyphs">{sample || KIT_TEST_LINE}</p>
-            <p className="fpr-body">{sample ? `${sample} ${sample}` : STREET_PARA}</p>
-          </div>
-        )}
-      </div>
+      <FontPairPreview
+        layout={phone ? 'phone' : 'tabs'}
+        theme={ground === 'l' ? 'light' : 'dark'}
+        onTheme={(t) => setGround(t === 'light' ? 'l' : 'd')}
+        sceneId={scene}
+        onScene={setScene}
+        text={sample}
+        heading={{ family: headingFont.family, stack: headingStack, weight: headingW }}
+        body={{ family: bodyFont.family, stack: bodyStack, weight: bodyW, strong: bodyFaceWeights(bodyFont, bodyW).buttons }}
+        scale={{ base: scaleNow?.base || 15, ratio: scaleNow?.ratio || 1.618 }}
+      />
     </section>
   )
 
@@ -1167,12 +1015,10 @@ export default function FontMatcher({ onCopy, toast }) {
       <ToolGrid className="fpr-grid">
         {phone ? (
           <>
-            {/* A phone opens on the specimen, then the two family rows; each
-                row opens a sheet with that family's controls. */}
+            {/* A phone opens on the specimen; the dock pills open
+                the family sheets. */}
             <ToolMain className="fpr-output">
               {stage}
-              {famRows}
-              {delivery}
             </ToolMain>
           </>
         ) : desktop ? (
@@ -1182,9 +1028,8 @@ export default function FontMatcher({ onCopy, toast }) {
                 The grid places the panel in the right-hand column. */}
             <ToolMain className="fpr-output">
               {stage}
-              {delivery}
             </ToolMain>
-            {panelWith(suggest)}
+            {panelWith(suggest, delivery)}
           </>
         ) : (
           <>
@@ -1219,7 +1064,7 @@ export default function FontMatcher({ onCopy, toast }) {
 
       {phone && sheet && (
         <FamilySheet title={sheet === 'heading' ? 'Heading family' : 'Body family'} onClose={() => setSheet(null)}>
-          {sheet === 'heading' ? headingCard : <>{bodyCard}{suggest}</>}
+          {sheet === 'heading' ? headingCard : <>{bodyCard}{suggest}{delivery}</>}
         </FamilySheet>
       )}
 
