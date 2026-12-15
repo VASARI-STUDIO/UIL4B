@@ -56,6 +56,26 @@ test.describe('Gradient: the Presets dialog', () => {
     await expect(again.locator('.grd-preset', { hasText: 'Rose Quartz' })).toHaveAttribute('aria-pressed', 'true')
   })
 
+  // MUTATION: set overflow:hidden on .grd-preset-name or fix the grid to two columns in gradient.css;
+  // a name is cut or the dialog scrolls sideways, and this goes red.
+  test('on a phone no preset name is cut off and nothing scrolls sideways', async ({ browser }) => {
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
+    const page = await ctx.newPage()
+    watch(page, 'a designer on a phone')
+    await go(page, '/create/gradient')
+    const dlg = await openPresets(page)
+    await expect(dlg.locator('.grd-preset')).toHaveCount(12)
+    const cut = await dlg.locator('.grd-preset-name').evaluateAll((els) =>
+      els.filter((n) => n.scrollWidth > n.clientWidth || n.getBoundingClientRect().right > innerWidth).map((n) => n.textContent))
+    expect(cut, 'preset names cut off').toEqual([])
+    const over = await page.evaluate(() => {
+      const d = document.querySelector('[role="dialog"][aria-label="Presets"]')
+      return { page: document.documentElement.scrollWidth - innerWidth, dialog: d.scrollWidth - d.clientWidth }
+    })
+    expect(over, 'horizontal overflow').toEqual({ page: 0, dialog: 0 })
+    await ctx.close()
+  })
+
   test('keyboard: Enter opens it, Tab stays inside, Escape closes it and focus goes back to the button', async ({ page }) => {
     watch(page, 'a keyboard designer opening presets')
     await go(page, '/create/gradient')
