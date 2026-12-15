@@ -171,6 +171,43 @@ function MoreMenu({ items, family }) {
   )
 }
 
+// The weight ramp, as specimen rows: the weight's label, then the words drawn in
+// that cut. Up to five weights show in full. Past five, four show (the lightest
+// and heaviest, and the two the CSS defaults to) with a line saying how many are
+// left, so the ramp never runs to nine tall rows.
+const RAMP_FULL = 5
+const RAMP_SHOWN = 4
+
+function rampWeights(font) {
+  const sorted = [...font.variants].sort((a, b) => a - b)
+  if (sorted.length <= RAMP_FULL) return sorted
+  const picks = new Set([sorted[0], sorted[sorted.length - 1], bodyWeight(font), headingWeight(font)])
+  for (const w of sorted) { if (picks.size >= RAMP_SHOWN) break; picks.add(w) }
+  return sorted.filter(w => picks.has(w)).slice(0, RAMP_SHOWN)
+}
+
+function WeightRows({ font, fam, words, restNote }) {
+  const shown = rampWeights(font)
+  const total = font.variants.length
+  return (
+    <>
+      <ol className="fgd-weights">
+        {shown.map(w => (
+          <li key={w} className="fgd-weight">
+            <span className="fgd-weight-tag">
+              <strong>{w}</strong>{weightName(w) ? ` ${weightName(w)}` : ''}
+            </span>
+            <span className="fgd-weight-line" ref={varsRef({ '--fgd-ff': fam, '--fgd-fw': String(w) })}>{words}</span>
+          </li>
+        ))}
+      </ol>
+      {shown.length < total && (
+        <p className="fgd-weights-more">Showing {shown.length} of {total} weights. {restNote}</p>
+      )}
+    </>
+  )
+}
+
 // "CSS carries 400 and 700."
 function carriesLine(weights) {
   if (weights.length === 1) return `CSS carries ${weights[0]}`
@@ -246,16 +283,7 @@ function PhoneSheetBody({ font, fam, words, onCopy, onSendToScale, onUseBody, on
         <div className="fgd-spec" id="fgd-panel-specimen" role="tabpanel" aria-labelledby="fgd-tab-specimen" tabIndex={0}>
           <section className="fgd-spec-sec" aria-labelledby="fgd-h-weights">
             <h3 className="fgd-h" id="fgd-h-weights">Every weight, in your words</h3>
-            <ol className="fgd-weights">
-              {sorted.map(w => (
-                <li key={w} className="fgd-weight">
-                  <span className="fgd-weight-line" ref={varsRef({ '--fgd-ff': fam, '--fgd-fw': String(w) })}>{words}</span>
-                  <span className="fgd-weight-tag">
-                    <strong>{w}</strong>{weightName(w) ? ` ${weightName(w)}` : ''}
-                  </span>
-                </li>
-              ))}
-            </ol>
+            <WeightRows font={font} fam={fam} words={words} restNote="The CSS below has the import for the rest." />
           </section>
 
           <section className="fgd-spec-sec" aria-labelledby="fgd-h-css">
@@ -571,21 +599,7 @@ export default function FontDetailDialog({
 
               <section className="fgd-sec" aria-labelledby="fgd-h-weights">
                 <h3 className="fgd-h" id="fgd-h-weights">Weights</h3>
-                <ol className="fgd-weights">
-                  {font.variants.map(w => (
-                    <li key={w} className="fgd-weight">
-                      <span
-                        className="fgd-weight-line"
-                        ref={varsRef({ '--fgd-ff': fam, '--fgd-fw': String(w) })}
-                      >
-                        {text.trim() || PANGRAM}
-                      </span>
-                      <span className="fgd-weight-tag">
-                        <strong>{w}</strong>{weightName(w) ? ` ${weightName(w)}` : ''}
-                      </span>
-                    </li>
-                  ))}
-                </ol>
+                <WeightRows font={font} fam={fam} words={text.trim() || PANGRAM} restNote="Copy import URL has the rest." />
               </section>
 
               <section className="fgd-sec" aria-labelledby="fgd-h-about">

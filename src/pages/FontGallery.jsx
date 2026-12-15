@@ -571,14 +571,43 @@ function SkeletonRows({ count = 4, vars }) {
 
 /* ── Compare dialog ────────────────────────────────────────────────────────── */
 
+// A row leaves over this long (opacity and an 8px lift) before it unmounts.
+const ROW_LEAVE_MS = 150
+
+function prefersStill() {
+  if (typeof document === 'undefined') return true
+  const flag = document.documentElement.getAttribute('data-reduced-motion')
+  if (flag === 'true') return true
+  if (flag === 'false') return false
+  return typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+}
+
+// Specimen rows: one row per face (name and meta, then the sample at the chosen
+// size), divided by a hairline. No cards.
 function CompareDialog({ fonts, onClose, onRemove, onOpen, onCopy, onClear }) {
   const ref = useModal(onClose)
   const [text, setText] = useState('')
-  const [size, setSize] = useState(40)
+  const [size, setSize] = useState(24)
+  const [leaving, setLeaving] = useState([])
+  const timers = useRef([])
 
   useEffect(() => {
     fonts.forEach(f => loadFont(f.family, [headingWeight(f), bodyWeight(f)]))
   }, [fonts])
+
+  useEffect(() => {
+    const held = timers.current
+    return () => held.forEach(clearTimeout)
+  }, [])
+
+  const remove = (font) => {
+    if (prefersStill()) { onRemove(font); return }
+    setLeaving(list => [...list, font.family])
+    timers.current.push(setTimeout(() => {
+      setLeaving(list => list.filter(f => f !== font.family))
+      onRemove(font)
+    }, ROW_LEAVE_MS))
+  }
 
   return (
     <div className="fg-overlay" onPointerDown={e => { if (e.target === e.currentTarget) onClose() }}>
@@ -591,10 +620,7 @@ function CompareDialog({ fonts, onClose, onRemove, onOpen, onCopy, onClear }) {
         ref={ref}
       >
         <div className="fg-compare-head">
-          <div>
-            <span className="fg-detail-label">Compare</span>
-            <h2 className="fg-compare-title" id="fg-compare-title">{fonts.length} typefaces, side by side</h2>
-          </div>
+          <h2 className="fg-compare-title" id="fg-compare-title">Comparing {fonts.length} typefaces</h2>
           <div className="fg-compare-head-actions">
             {onClear && <button type="button" className="fg-more-btn fg-compare-clear" onClick={onClear}>Clear</button>}
             <button type="button" className="fg-detail-close fg-compare-close" onClick={onClose} aria-label="Close the comparison">
@@ -627,50 +653,47 @@ function CompareDialog({ fonts, onClose, onRemove, onOpen, onCopy, onClear }) {
           </div>
         </div>
 
-        <div className="fg-compare-cols">
+        <ul className="fg-rows">
           {fonts.map(font => (
-            <div
+            <li
               key={font.family}
-              className="fg-compare-col"
+              className={leaving.includes(font.family) ? 'fg-row is-leaving' : 'fg-row'}
               ref={varsRef({
                 '--fg-ff': fontStack(font),
                 '--fg-fw-h': String(headingWeight(font)),
-                '--fg-fw-b': String(bodyWeight(font)),
                 '--fg-size': `${size}px`,
               })}
             >
-              <div className="fg-compare-col-head">
-                <button type="button" className="fg-compare-col-name" onClick={() => onOpen(font)}>
+              <div className="fg-row-meta">
+                <button type="button" className="fg-row-name" onClick={() => onOpen(font)}>
                   {font.family}
+                </button>
+                <span className="fg-row-cat">{sentence(catWord(font.category))} · {font.variants.length} weight{font.variants.length === 1 ? '' : 's'}</span>
+              </div>
+              <p className="fg-row-sample">{text.trim() || PANGRAM}</p>
+              <div className="fg-row-acts">
+                <button
+                  type="button"
+                  className="fg-compare-copy"
+                  onClick={() => {
+                    trackFontCopy(font.family)
+                    onCopy?.(getFontImportUrl([{ family: font.family, weights: importWeights(font) }]))
+                  }}
+                >
+                  Copy import
                 </button>
                 <button
                   type="button"
-                  className="fg-compare-col-remove"
-                  onClick={() => onRemove(font)}
+                  className="fg-row-remove"
+                  onClick={() => remove(font)}
                   aria-label={`Remove ${font.family} from the comparison`}
                 >
                   <CloseIcon />
                 </button>
               </div>
-              <div className="fg-compare-meta">{sentence(catWord(font.category))} · {font.variants.length} weight{font.variants.length === 1 ? '' : 's'}</div>
-              <div className="fg-compare-sample">{text.trim() || PANGRAM}</div>
-              <div className="fg-compare-charset">
-                <div>AaBbCcDd</div>
-                <div>0123456789</div>
-              </div>
-              <button
-                type="button"
-                className="fg-compare-copy"
-                onClick={() => {
-                  trackFontCopy(font.family)
-                  onCopy?.(getFontImportUrl([{ family: font.family, weights: importWeights(font) }]))
-                }}
-              >
-                Copy import
-              </button>
-            </div>
+            </li>
           ))}
-        </div>
+        </ul>
       </div>
     </div>
   )
