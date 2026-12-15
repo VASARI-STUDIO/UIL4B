@@ -29,12 +29,12 @@ const subscription = (over = {}) => ({
   ...over,
 })
 
-function setup({ on = '1', ok = true, key = 're_test', customer = { id: 'cus_1', email: 'sam@example.com' }, charge } = {}) {
+function setup({ on = '1', ok = true, status, key = 're_test', customer = { id: 'cus_1', email: 'sam@example.com' }, charge } = {}) {
   const db = memoryDb({ 'users/uid_1': { stripeCustomerId: 'cus_1' } })
   const calls = []
   const fetch = async (url, init) => {
-    calls.push({ url, body: JSON.parse(init.body) })
-    return { ok, status: ok ? 200 : 500 }
+    calls.push({ url, body: JSON.parse(init.body), headers: init.headers })
+    return { ok, status: status || (ok ? 200 : 500) }
   }
   const stripe = {
     customers: { retrieve: async () => customer },
@@ -179,4 +179,107 @@ test('the webhook wires both emails behind the flag and the withdrawal stamp', a
   // The confirmation sits inside the branch that has already proved the refund is the withdrawal's.
   const branch = code.slice(code.indexOf('isWithdrawalRefundOf(stripe, { id: chargeId }, sub)'))
   assert.ok(branch.indexOf('sendWithdrawalConfirmedEmail') > 0 && branch.indexOf('sendWithdrawalConfirmedEmail') < branch.indexOf('return false'))
+})
+
+// ── the lease, the idempotency key and the failure line ─────────────────────
+
+const MIN = 60 * 1000
+const NOW = Date.UTC(2026, 11, 3, 10, 0)
+const stored = (db, field = 'trialStartEmailSentFor') => db.doc('users/uid_1').subscription?.[field]
+
+test('trial start: a send that died after the claim is taken again once the lease is old, not before', async (t) => {
+  quiet(t)
+  const { db, calls, deps } = setup()
+  const lease = (ageMin) => db.docs.set('users/uid_1', { stripeCustomerId: 'cus_1', subscription: { trialStartEmailSentFor: { id: 'sub_1', state: 'sending', at: NOW - ageMin * MIN } } })
+  lease(2)
+  assert.equal(await sendTrialStartEmail(subscription(), 'uid_1', { ...deps, now: () => NOW }), 'already_sent')
+  assert.equal(calls.length, 0)
+  lease(11)
+  assert.equal(await sendTrialStartEmail(subscription(), 'uid_1', { ...deps, now: () => NOW }), 'sent')
+  assert.equal(calls.length, 1)
+  assert.deepEqual(stored(db), { id: 'sub_1', state: 'sent', at: NOW })
+  assert.equal(await sendTrialStartEmail(subscription(), 'uid_1', { ...deps, now: () => NOW + 60 * MIN }), 'already_sent')
+})
+
+test('trial start: a sent record, and the older bare id, both stay sent', async (t) => {
+  quiet(t)
+  const { db, calls, deps } = setup()
+  db.docs.set('users/uid_1', { subscription: { trialStartEmailSentFor: 'sub_1' } })
+  assert.equal(await sendTrialStartEmail(subscription(), 'uid_1', deps), 'already_sent')
+  db.docs.set('users/uid_1', { subscription: { trialStartEmailSentFor: { id: 'sub_1', state: 'sent', at: 1 } } })
+  assert.equal(await sendTrialStartEmail(subscription(), 'uid_1', deps), 'already_sent')
+  assert.equal(calls.length, 0)
+})
+
+test('trial start: a failure before the claim asks for a retry and claims nothing', async (t) => {
+  quiet(t)
+  const { db, calls, deps } = setup()
+  deps.stripe.customers.retrieve = async () => { throw new Error('stripe is down') }
+  assert.equal(await sendTrialStartEmail(subscription(), 'uid_1', deps), 'retry')
+  assert.equal(stored(db), undefined)
+  assert.equal(calls.length, 0)
+})
+
+test('both emails send an idempotency key made from the kind and the subscription', async (t) => {
+  quiet(t)
+  let s = setup()
+  await sendTrialStartEmail(subscription(), 'uid_1', s.deps)
+  assert.equal(s.calls[0].headers['Idempotency-Key'], 'uil4b-trial-start-sub_1')
+  s = setup()
+  await sendWithdrawalConfirmedEmail(subscription({ status: 'canceled' }), 'uid_1', 'ch_1', s.deps)
+  assert.equal(s.calls[0].headers['Idempotency-Key'], 'uil4b-withdrawal-sub_1')
+})
+
+test('a 409 from the provider: already accepted counts as sent, still in flight asks for a retry', async (t) => {
+  quiet(t)
+  let s = setup({ ok: false, status: 409 })
+  assert.equal(await sendTrialStartEmail(subscription(), 'uid_1', s.deps), 'sent')
+  assert.equal(stored(s.db).state, 'sent')
+  s = setup({ ok: false, status: 409 })
+  const fetch = s.deps.fetch
+  s.deps.fetch = async (url, init) => ({ ...(await fetch(url, init)), json: async () => ({ name: 'concurrent_idempotent_requests' }) })
+  assert.equal(await sendTrialStartEmail(subscription(), 'uid_1', s.deps), 'retry')
+  assert.equal(stored(s.db), null)
+})
+
+test('a refusal that will not clear logs one alertable line with the kind and subscription, never an address', async (t) => {
+  const lines = []
+  t.mock.method(console, 'warn', () => {})
+  t.mock.method(console, 'error', (...args) => { lines.push(args.join(' ')) })
+  const { db, deps } = setup({ ok: false, status: 403 })
+  assert.equal(await sendTrialStartEmail(subscription(), 'uid_1', deps), 'failed')
+  const failure = lines.filter((l) => l.startsWith('legal-email-failed '))
+  assert.equal(failure.length, 1)
+  assert.deepEqual(JSON.parse(failure[0].slice('legal-email-failed '.length)), { kind: 'trial-start', subscriptionId: 'sub_1', status: 403 })
+  assert.ok(lines.every((l) => !l.includes('sam@example.com')))
+  assert.equal(stored(db), null) // released, so a later event can try again
+  // a busy provider is a retry, not a failure line
+  lines.length = 0
+  const busy = setup({ ok: false, status: 503 })
+  assert.equal(await sendTrialStartEmail(subscription(), 'uid_1', busy.deps), 'retry')
+  assert.ok(lines.every((l) => !l.startsWith('legal-email-failed ')))
+})
+
+test('trial start: a redelivery for a trial that has since ended or been cancelled sends nothing', async (t) => {
+  quiet(t)
+  const s = setup()
+  const reads = []
+  s.deps.stripe.subscriptions = { retrieve: async (id, params, options) => { reads.push(options); return { id, status: 'canceled', trial_end: TRIAL_END } } }
+  assert.equal(await sendTrialStartEmail(subscription(), 'uid_1', s.deps), 'skipped_no_trial')
+  s.deps.stripe.subscriptions.retrieve = async () => ({ status: 'trialing', trial_end: TRIAL_END + 86400 })
+  assert.equal(await sendTrialStartEmail(subscription(), 'uid_1', s.deps), 'skipped_no_trial')
+  s.deps.stripe.subscriptions.retrieve = async () => ({ status: 'trialing', trial_end: TRIAL_END })
+  assert.equal(await sendTrialStartEmail(subscription(), 'uid_1', s.deps), 'sent')
+  assert.equal(s.calls.length, 1)
+  assert.deepEqual(reads[0], { timeout: 5000 })
+})
+
+test('the Stripe reads on the send path carry a timeout', async (t) => {
+  quiet(t)
+  const s = setup()
+  const seen = []
+  s.deps.stripe.customers.retrieve = async (id, params, options) => { seen.push(options); return { id, email: 'sam@example.com' } }
+  s.deps.stripe.charges.retrieve = async (id, params, options) => { seen.push(options); return { amount_refunded: 4800, currency: 'aud' } }
+  await sendWithdrawalConfirmedEmail(subscription(), 'uid_1', 'ch_1', s.deps)
+  assert.deepEqual(seen, [{ timeout: 5000 }, { timeout: 5000 }])
 })

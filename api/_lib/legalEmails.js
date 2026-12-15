@@ -10,10 +10,10 @@
 // Same path as the trial reminder: Resend, through RESEND_API_KEY and mailFrom().
 // On top of that these two are OFF unless LEGAL_EMAILS_ENABLED is set to "1" in
 // the environment, so deploying this code sends nothing until the owner turns
-// it on. Each email is claimed once per subscription inside a transaction, the
-// claim is released if the provider refuses, and nothing here ever throws: a
-// mail problem must not fail the Stripe webhook that triggered it. The only
-// outcome the webhook acts on is 'retry'.
+// it on. Each email is leased once per subscription inside a transaction (see the
+// lease note below), the lease is released if the send fails, and nothing here
+// ever throws: a mail problem must not fail the Stripe webhook that triggered
+// it. The only outcome the webhook acts on is 'retry'.
 //
 // The builders are pure. The senders take their collaborators (database, fetch,
 // env, Stripe) so tests run with stubs and never reach a provider.
@@ -113,29 +113,66 @@ export function buildWithdrawalConfirmedEmail({ refunded, currency, locale = DEF
 
 const defaultAuthEmail = async (uid) => (await adminAuth().getUser(uid))?.email || ''
 
-// Claim an email for this subscription inside a transaction. True when this call
-// took it; false when it was already sent (or claimed).
-async function claim(db, uid, field, subscriptionId) {
+// ── ONE SEND PER SUBSCRIPTION: A LEASE, THEN "SENT" ──────────────────────────
+//
+// The stored value is { id, state, at }. 'sending' is a lease: while it is fresh no
+// other delivery sends, and once it is older than LEASE_MS (a function killed
+// between the claim and the answer) the next delivery takes it again. 'sent' is
+// final. A bare string equal to the subscription id is the older form of 'sent'.
+// A send lost after the provider accepted it is made safe by the Idempotency-Key,
+// which the provider honours for 24 hours: a repeat is the same message, not a new one.
+const LEASE_MS = 10 * 60 * 1000
+
+const heldState = (stored, subscriptionId) => {
+  if (stored === subscriptionId) return { state: 'sent' }
+  return stored && typeof stored === 'object' && stored.id === subscriptionId ? stored : null
+}
+
+// Take the lease inside a transaction. Returns its start time (a number) when this
+// call took it, or null when the email is already sent or another delivery holds it.
+async function claim(db, uid, field, subscriptionId, now) {
   const ref = db.collection('users').doc(uid)
   return db.runTransaction(async (tx) => {
-    const current = (await tx.get(ref)).data?.()?.subscription?.[field]
-    if (current === subscriptionId) return false
-    tx.set(ref, { subscription: { [field]: subscriptionId } }, { merge: true })
-    return true
+    const held = heldState((await tx.get(ref)).data?.()?.subscription?.[field], subscriptionId)
+    if (held?.state === 'sent') return null
+    if (held?.state === 'sending' && now - held.at < LEASE_MS) return null
+    tx.set(ref, { subscription: { [field]: { id: subscriptionId, state: 'sending', at: now } } }, { merge: true })
+    return now
   })
 }
 
-async function release(db, uid, field, subscriptionId) {
+async function markSent(db, uid, field, subscriptionId, now) {
   const ref = db.collection('users').doc(uid)
   await db.runTransaction(async (tx) => {
-    const current = (await tx.get(ref)).data?.()?.subscription?.[field]
-    if (current === subscriptionId) tx.set(ref, { subscription: { [field]: null } }, { merge: true })
+    tx.set(ref, { subscription: { [field]: { id: subscriptionId, state: 'sent', at: now } } }, { merge: true })
   })
 }
 
-// The shared send. `build` runs after the claim so a failure to build releases it.
-async function sendOnce({ name, field, subscription, uid, build, db: dbOrGetter, stripe, doFetch, env, authEmail }) {
-  let claimed = false
+// Give up OUR lease only: a later delivery that took it over keeps it.
+async function release(db, uid, field, subscriptionId, leaseAt) {
+  const ref = db.collection('users').doc(uid)
+  await db.runTransaction(async (tx) => {
+    const held = heldState((await tx.get(ref)).data?.()?.subscription?.[field], subscriptionId)
+    if (held?.state === 'sending' && held.at === leaseAt) tx.set(ref, { subscription: { [field]: null } }, { merge: true })
+  })
+}
+
+// Stripe calls on this path get the same bound as the mail call, so a slow Stripe
+// cannot hold a webhook delivery open.
+const boundedStripe = (stripe) => ({
+  customers: { retrieve: (id) => stripe.customers.retrieve(id, {}, { timeout: OUTBOUND_TIMEOUT_MS }) },
+})
+
+// One line a log alert can match: the kind and the subscription, never an address.
+const logFailure = (kind, subscriptionId, status) =>
+  console.error(`legal-email-failed ${JSON.stringify({ kind, subscriptionId, status })}`)
+
+// The shared send. `verify` runs before anything is claimed and may end it early.
+// `build` runs after the claim so a failure to build releases it.
+async function sendOnce({
+  name, kind, field, subscription, uid, verify, build, db: dbOrGetter, stripe, doFetch, env, authEmail, now = Date.now,
+}) {
+  let leaseAt = null
   let db = null
   const subscriptionId = subscription?.id
   try {
@@ -150,32 +187,56 @@ async function sendOnce({ name, field, subscription, uid, build, db: dbOrGetter,
       return 'skipped_no_key'
     }
 
-    const to = await recipientFor({ subscription, uid, db, stripe, authEmail })
+    const early = verify ? await verify() : null
+    if (early) return early
+
+    const to = await recipientFor({ subscription, uid, db, stripe: boundedStripe(stripe), authEmail })
     if (!to) return 'skipped_no_email'
 
-    if (!(await claim(db, uid, field, subscriptionId))) return 'already_sent'
-    claimed = true
+    leaseAt = await claim(db, uid, field, subscriptionId, now())
+    if (leaseAt === null) return 'already_sent'
 
     const { subject, html, text } = await build()
     const res = await doFetch('https://api.resend.com/emails', {
       method: 'POST',
-      headers: { 'Authorization': `Bearer ${resendKey}`, 'Content-Type': 'application/json' },
+      headers: {
+        'Authorization': `Bearer ${resendKey}`,
+        'Content-Type': 'application/json',
+        // Same key for the same email on the same subscription, so a retry after a lost answer is not a second email.
+        'Idempotency-Key': `uil4b-${kind}-${subscriptionId}`,
+      },
       signal: AbortSignal.timeout(OUTBOUND_TIMEOUT_MS),
       body: JSON.stringify({ from: mailFrom(env), reply_to: REPLY_TO, to: [to], subject, html, text }),
     })
+    if (res.status === 409) {
+      // The provider already holds this key. 'concurrent_idempotent_requests' means the first
+      // is still in flight (try again later); anything else means it was accepted earlier.
+      const answer = await res.json?.().catch(() => null)
+      if (answer?.name === 'concurrent_idempotent_requests') {
+        await release(db, uid, field, subscriptionId, leaseAt)
+        return 'retry'
+      }
+      await markSent(db, uid, field, subscriptionId, now()).catch(() => {})
+      return 'sent'
+    }
     if (!res.ok) {
       console.error(`${name}: email was refused by the provider`, res.status)
-      await release(db, uid, field, subscriptionId)
-      return res.status >= 500 || res.status === 429 ? 'retry' : 'failed'
+      await release(db, uid, field, subscriptionId, leaseAt)
+      if (res.status >= 500 || res.status === 429) return 'retry'
+      logFailure(kind, subscriptionId, res.status)
+      return 'failed'
     }
+    // Accepted. If this write fails the lease just runs out, and a repeat is the same message.
+    await markSent(db, uid, field, subscriptionId, now()).catch((err) => console.error(`${name}: could not record the send`, err?.message))
     return 'sent'
   } catch (err) {
     console.error(`${name}: could not send`, err?.message)
-    if (claimed) {
-      try { await release(db, uid, field, subscriptionId) } catch { /* the claim lapses with the next attempt */ }
-      return 'retry'
+    if (leaseAt !== null) {
+      try { await release(db, uid, field, subscriptionId, leaseAt) } catch { /* the lease runs out by itself */ }
     }
-    return 'failed'
+    // Before the claim nothing was sent, and after it a repeat carries the same key:
+    // either way a later delivery may succeed, so ask for one.
+    return 'retry'
   }
 }
 
@@ -184,14 +245,21 @@ async function sendOnce({ name, field, subscription, uid, build, db: dbOrGetter,
  * string and never rejects. Only a trialing subscription with a trial end counts.
  */
 export async function sendTrialStartEmail(subscription, uid, {
-  db, stripe, fetch: doFetch = globalThis.fetch, env = process.env, authEmail = defaultAuthEmail,
+  db, stripe, fetch: doFetch = globalThis.fetch, env = process.env, authEmail = defaultAuthEmail, now,
 } = {}) {
   if (subscription?.status !== 'trialing' || !Number.isFinite(subscription?.trial_end)) return 'skipped_no_trial'
   const price = subscription.items?.data?.[0]?.price
   const started = subscription.trial_start || subscription.start_date
   const trialDays = Number.isFinite(started) ? Math.round((subscription.trial_end - started) / DAY_SECONDS) : null
   return sendOnce({
-    name: 'trial-start-email', field: 'trialStartEmailSentFor', subscription, uid, db, stripe, doFetch, env, authEmail,
+    name: 'trial-start-email', kind: 'trial-start', field: 'trialStartEmailSentFor', subscription, uid, db, stripe, doFetch, env, authEmail, now,
+    // The event may be a redelivery from hours ago: "your trial has started" is only
+    // true if Stripe still has this subscription trialing with the same trial end.
+    verify: async () => {
+      if (typeof stripe?.subscriptions?.retrieve !== 'function') return null
+      const current = await stripe.subscriptions.retrieve(subscription.id, {}, { timeout: OUTBOUND_TIMEOUT_MS })
+      return current?.status === 'trialing' && current.trial_end === subscription.trial_end ? null : 'skipped_no_trial'
+    },
     build: async () => buildTrialStartEmail({
       trialEnd: subscription.trial_end,
       trialDays,
@@ -208,15 +276,15 @@ export async function sendTrialStartEmail(subscription, uid, {
  * read fails the email goes without a figure rather than not at all.
  */
 export async function sendWithdrawalConfirmedEmail(subscription, uid, chargeId, {
-  db, stripe, fetch: doFetch = globalThis.fetch, env = process.env, authEmail = defaultAuthEmail,
+  db, stripe, fetch: doFetch = globalThis.fetch, env = process.env, authEmail = defaultAuthEmail, now,
 } = {}) {
   return sendOnce({
-    name: 'withdrawal-email', field: 'withdrawalEmailSentFor', subscription, uid, db, stripe, doFetch, env, authEmail,
+    name: 'withdrawal-email', kind: 'withdrawal', field: 'withdrawalEmailSentFor', subscription, uid, db, stripe, doFetch, env, authEmail, now,
     build: async () => {
       let refunded
       let currency
       try {
-        const charge = chargeId ? await stripe.charges.retrieve(chargeId) : null
+        const charge = chargeId ? await stripe.charges.retrieve(chargeId, {}, { timeout: OUTBOUND_TIMEOUT_MS }) : null
         refunded = charge?.amount_refunded
         currency = charge?.currency
       } catch { /* sent without a figure */ }
