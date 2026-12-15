@@ -26,3 +26,15 @@ test('each kit accepts the two launched sizes and refuses unsupported page sizes
     }
   }
 })
+
+test('the request body carries the chosen page shape for a PDF and for PNG pages, so an A4 file is not made 16:9', async () => {
+  const sdk = { auth: { currentUser: { getIdToken: async () => 'tok' } } }
+  const refusal = { ok: false, status: 400, json: async () => ({ code: 'unknown_page' }), headers: { get: () => '' } }
+  for (const format of ['pdf', 'png']) {
+    let body = null
+    const fetchImpl = async (_url, init) => { body = JSON.parse(init.body); return refusal }
+    await requestThemeExport({ theme: '45-uil4b', row: 'slides', format, design: {}, projectName: 'Kerbside', page: 'a4-portrait' }, { loadAuth: async () => sdk, fetchImpl })
+    assert.equal(body.page, 'a4-portrait', `${format} request page`)
+    assert.equal(body.format, format)
+  }
+})
