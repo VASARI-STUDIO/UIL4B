@@ -295,7 +295,8 @@ test.describe('a locked library row hands nothing over — signed out', () => {
     const stampedFree = tiles.filter((t) => t.meta.startsWith('Free account'))
     const stampedPro = tiles.filter((t) => t.meta.startsWith('Pro'))
     expect(stampedFree.length, 'no tile is stamped Free account — the stamp check would be vacuous').toBeGreaterThan(0)
-    expect(stampedPro.length, 'no tile is stamped Pro — the stamp check would be vacuous').toBeGreaterThan(0)
+    // Pro stand-ins follow only once the faded strip runs past the next free rows.
+    expect(stampedPro.length, 'the Pro stand-ins are exactly the tiles past the next free rows').toBe(Math.max(0, tiles.length - FREE_NEXT_NAMES.size))
     expect(stampedFree.length + stampedPro.length, 'a faded tile carries neither stamp').toBe(tiles.length)
     expect(stampedFree.filter((t) => !FREE_NEXT_NAMES.has(t.name)), 'a tile is stamped Free account but a free account does not open it next').toEqual([])
     expect(stampedPro.filter((t) => FREE_NEXT_NAMES.has(t.name) || ANON_OPEN_NAMES.has(t.name)), 'an open or next-free row is stamped Pro').toEqual([])
@@ -317,7 +318,8 @@ test.describe('a locked library row hands nothing over — signed in, free', () 
     await expect(page.locator(OPEN)).toHaveCount(GALLERY_TIER_LIMITS.free)
     // The head is count only now; the free gate beneath the grid states how many this rung sees.
     await expect(page.locator('.drh-head p')).toHaveText(`${LIBRARY_PALETTES.length} palettes`)
-    await expect(page.locator('.geg[data-gate="free"] .geg-p')).toContainText(`${GALLERY_TIER_LIMITS.free} of the ${LIBRARY_PALETTES.length} palettes`)
+    await expect(page.locator('.geg[data-gate="free"]')).toContainText(`${GALLERY_TIER_LIMITS.free} of ${LIBRARY_PALETTES.length} palettes`)
+    await expect(page.locator('.geg[data-gate="free"]')).toContainText('Pro shows every palette.')
     // The masthead is held to the same honesty: only the cap shown, so no library total.
     await expect(page.locator('.dgh-hero')).not.toContainText(String(LIBRARY_PALETTES.length))
     await expect(page.locator('.dgh-hero')).not.toContainText(/\d+\s+palettes/i)

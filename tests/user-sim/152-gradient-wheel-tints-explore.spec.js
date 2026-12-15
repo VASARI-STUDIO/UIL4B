@@ -352,8 +352,16 @@ test.describe('the stop tints menu', () => {
   })
 })
 
+// The moods a signed-out visitor's open rows carry, in the page's chip order, and
+// one colour only withheld rows carry (none of the open rows has it).
+const EXPLORE_MOODS = ['warm', 'cool', 'dark', 'light', 'pastel', 'vivid']
+const ANON_ROWS = GALLERY_GRADIENTS.slice(0, GALLERY_TIER_LIMITS.anonymous)
+const ANON_MOODS = EXPLORE_MOODS.filter((m) => ANON_ROWS.some((g) => g.tags.includes(m)))
+const OPEN_HEX = new Set(ANON_ROWS.flatMap((g) => g.stops.map((st) => st.color.toUpperCase())))
+const WITHHELD_HEX = GALLERY_GRADIENTS.slice(GALLERY_TIER_LIMITS.anonymous).flatMap((g) => g.stops.map((st) => st.color.toUpperCase())).find((h) => /^#[0-9A-F]{6}$/.test(h) && !OPEN_HEX.has(h))
+
 test.describe('the Explore the library panel', () => {
-  test('it is a named region under the presets, its button opens the library and a signed-out visitor sees the three mood chips they can open', async ({ page }) => {
+  test('it is a named region under the presets, its button opens the library and a signed-out visitor sees a chip for each mood they can open', async ({ page }) => {
     watch(page, 'a designer looking for more gradients')
     await go(page, ROUTE)
     await openPresets(page)
@@ -368,19 +376,20 @@ test.describe('the Explore the library panel', () => {
     expect(await explore.evaluate((el) => parseFloat(getComputedStyle(el.querySelector('h2')).fontSize)), 'the panel heading is no bigger than the presets heading').toBeLessThanOrEqual(
       await presets.evaluate((el) => parseFloat(getComputedStyle(el.querySelector('h2')).fontSize)))
 
-    // Signed out, the library opens only its first three rows (Sunset Blaze,
-    // Golden Hour, Mango Pulp), so only the moods they carry get a chip: Warm,
-    // Light, Vivid. Cool, Dark and Pastel would land on an empty list.
+    // Signed out, the library opens only its first GALLERY_TIER_LIMITS.anonymous
+    // rows, so only the moods those rows carry get a chip, in the page's mood order.
+    // The expected chips are read off that data, not typed.
     const chips = explore.getByRole('list', { name: 'Browse the library by mood' }).getByRole('link')
-    await expect(chips).toHaveCount(3)
-    await expect(chips.locator('.grd-explore-mood')).toHaveText(['warm', 'light', 'vivid'])
+    await expect(chips).toHaveCount(ANON_MOODS.length)
+    await expect(chips.locator('.grd-explore-mood')).toHaveText(ANON_MOODS)
     const hrefs = await chips.evaluateAll((els) => els.map((el) => el.getAttribute('href')))
-    expect(hrefs).toEqual(['/discover/gradients?mood=warm', '/discover/gradients?mood=light', '/discover/gradients?mood=vivid'])
-    // No withheld row's colours reach the page: Sun Flare (row 8) is withheld
-    // from a signed-out visitor and ends on #7C2D12.
+    expect(hrefs).toEqual(ANON_MOODS.map((m) => `/discover/gradients?mood=${m}`))
+    // No withheld row's colours reach the page: a stop that only a withheld row
+    // carries must not be painted.
     const swatchStyles = (await explore.locator('.grd-explore-swatch').evaluateAll((els) => els.map((el) => el.getAttribute('style') || ''))).join(' ').toLowerCase()
     expect(swatchStyles, 'the chips are painted').toContain('gradient')
-    expect(swatchStyles).not.toMatch(/7c2d12|rgb\(124,\s*45,\s*18\)/)
+    expect(WITHHELD_HEX, 'a withheld row carries a colour no open row has, so the next check is not vacuous').toBeTruthy()
+    expect(swatchStyles).not.toContain(WITHHELD_HEX.toLowerCase())
     // And the other way round: every colour in the chips is a stop of a row the
     // visitor can open (the first GALLERY_TIER_LIMITS.anonymous rows), whichever
     // withheld row a change might reach for.
@@ -421,15 +430,16 @@ test.describe('the Explore the library panel', () => {
   })
 
   // MUTATION: in src/pages/GradientGenerator.jsx render EXPLORE_TASTE instead of
-  // exploreTaste; the chip-list check here and the three-chip count above go red.
+  // exploreTaste; the chip-list check here and the chip count above go red.
   test('every chip a signed-out visitor is shown lands on a grid with gradients in it', async ({ page }) => {
     watch(page, 'a signed-out designer trying every mood chip')
     const chipsOf = (p) => p.getByRole('list', { name: 'Browse the library by mood' }).getByRole('link')
     await go(page, ROUTE)
     await openPresets(page)
     const names = await chipsOf(page).evaluateAll((els) => els.map((el) => el.getAttribute('aria-label')))
-    // POSITIVE CONTROL: three chips to try, so the loop below is not vacuous.
-    expect(names).toEqual(['Warm gradients in the library', 'Light gradients in the library', 'Vivid gradients in the library'])
+    // POSITIVE CONTROL: one chip per mood the open rows carry, so the loop below is not vacuous.
+    expect(names.length).toBeGreaterThan(1)
+    expect(names).toEqual(ANON_MOODS.map((m) => `${m[0].toUpperCase()}${m.slice(1)} gradients in the library`))
     for (const label of names) {
       const mood = label.split(' ')[0]
       await go(page, ROUTE)
