@@ -636,7 +636,7 @@ export default function LoopPhone({ active }) {
             style={{
               position: 'absolute', left: 0, right: 0, top: 99, height: 248, boxSizing: 'border-box',
               border: '1px solid rgba(var(--hl-ink-rgb),.14)', borderBottom: 0, borderRadius: '22px 22px 0 0',
-              background: '#18191C', transform: `translateY(${v.pkY})`,
+              background: 'var(--hl-pop)', transform: `translateY(${v.pkY})`,
               transition: 'transform 320ms cubic-bezier(.23,1,.32,1)',
             }}
           >

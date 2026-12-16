@@ -1,27 +1,24 @@
-// /create/gradient: the places (Fill, Hero, Card, Button, Poster, Spec card, App icon, Phone)
-// on the preview switch, and the fill styles (Plain, Satin, Folded paper, Halftone, Grain, Fluted glass, Glow ring, Streak,
-// Soft glow, Fade, Mesh, Waves) in the Fill style picker at the end of the switch on Fill.
+// /create/gradient: the fill styles (Plain, Satin, Folded paper, Halftone, Grain, Fluted glass, Glow ring,
+// Streak, Soft glow, Fade, Mesh, Waves) in the Fill style picker beside the Preview button. The scenes the
+// gradient is previewed on (Hero, Social card, App icon, Spec card) are in the Preview dialog
+// (gradient-preview-stage.spec.js).
 //
 // What a designer relies on:
 //   - each style draws the colours of THEIR stops: pixels read off the rendered style, not
 //     the page's own variables (red to red has no blue in it; red to blue has both);
-//   - the switch and the picker are operable by keyboard, every choice has a name and a
-//     pressed state; the picker is offered only on Fill;
-//   - the place ('vs-gradient-preview') and the style ('vs-gradient-fill') are kept in
-//     sessionStorage and survive a reload; under 768 a pick closes the sheet;
-//   - the switch never wraps; what does not fit goes to a More menu that lists the rest and
-//     picks one;
-//   - nothing scrolls sideways at 320.
+//   - the picker is operable by keyboard, every choice has a name and a pressed state;
+//   - the style ('vs-gradient-fill') is kept in sessionStorage and survives a reload; under 768 a
+//     pick closes the sheet; an id stored before the scenes moved lands on a plain fill;
+//   - the Preview button opens the dialog and Escape gives focus back to it;
+//   - the bar holding the picker and the button never wraps, and nothing scrolls sideways at 320.
 //
 // MUTATIONS (each turns the tests named red):
 //   a style painting fixed colours, not the stops                -> "a style draws its own stops ..."
-//   choosePlace or chooseFill not writing sessionStorage         -> "the choice is kept ..."
-//   FILL_STYLES or PREVIEW_PLACES dropping an entry              -> "the switch lists the places ..."
-//   the trigger rendered on every place                          -> "the style picker is only offered on Fill"
+//   chooseFill not writing sessionStorage                        -> "the choice is kept ..."
+//   FILL_STYLES dropping an entry                                -> "the Fill style picker lists the styles ..."
+//   the Preview button not opening the dialog                    -> "the Preview button opens the dialog ..."
 //   FillStylePicker not closing on pick under 768                -> "a pick in the Fill style sheet ..."
-//   .grd-ctx wrapping (flex-wrap: wrap)                          -> "at 320 the switch is one row and the page does not scroll sideways"
-//   PreviewSwitch always showing every option                    -> "at 320 the switch is one row ..." (the row overflows the stage)
-//   MenuSelect onChange not calling choosePlace                  -> "More lists the rest and picks one"
+//   .grd-preview-bar wrapping (flex-wrap: wrap)                  -> "at 320 the bar is one row ..."
 import { test, expect } from './base.js'
 import { go, watch } from './helpers.js'
 
@@ -33,10 +30,8 @@ const STYLES = [
   ['grain', 'Grain'], ['fluted', 'Fluted glass'], ['ring', 'Glow ring'],
   ['streak', 'Streak'], ['glow', 'Soft glow'], ['fade', 'Fade'],
 ]
-const PLACES = ['Fill', 'Webpage', 'Hero', 'Card', 'Button', 'Poster', 'Spec card', 'App icon', 'Phone']
 const FILL_NAMES = ['Plain', ...STYLES.map(([, n]) => n), 'Waves']
 
-const switchOf = (page) => page.getByRole('group', { name: 'Preview as' })
 const stageOf = (page) => page.locator('.grd-stage')
 const triggerOf = (page) => page.getByRole('button', { name: /^Fill style: / })
 const pickerOf = (page) => page.getByRole('dialog', { name: 'Fill style' })
@@ -124,16 +119,10 @@ test.describe('the preview styles', () => {
     }
   })
 
-  test('the switch lists the places and the Fill style picker lists the styles, by keyboard', async ({ page }) => {
+  test('the Fill style picker lists the styles, by keyboard', async ({ page }) => {
     await startOn(page, 'grain')
     await open(page)
     await expect(page.getByRole('img', { name: /shown as grain$/ })).toBeVisible()
-    const group = switchOf(page)
-    await expect(group).toBeVisible()
-    for (const name of PLACES) {
-      await expect(group.getByRole('button', { name, exact: true }), `${name} is a named button`).toHaveAttribute('aria-pressed', /true|false/)
-    }
-    await expect(group.getByRole('button', { name: 'Grain', exact: true }), 'the styles are not places').toHaveCount(0)
     const trigger = triggerOf(page)
     await expect(trigger).toHaveAttribute('aria-expanded', 'false')
     await trigger.focus()
@@ -156,13 +145,15 @@ test.describe('the preview styles', () => {
     await expect(triggerOf(page)).toHaveAccessibleName('Fill style: Folded paper')
   })
 
-  test('the style picker is only offered on Fill', async ({ page }) => {
+  test('the Preview button opens the dialog and Escape gives focus back to it', async ({ page }) => {
     await open(page)
-    await expect(triggerOf(page)).toBeVisible()
-    await switchOf(page).getByRole('button', { name: 'Button', exact: true }).click()
-    await expect(triggerOf(page)).toHaveCount(0)
-    await switchOf(page).getByRole('button', { name: 'Fill', exact: true }).click()
-    await expect(triggerOf(page)).toBeVisible()
+    const button = page.getByRole('button', { name: 'Preview' })
+    await button.click()
+    const dialog = page.getByRole('dialog', { name: 'Gradient preview' })
+    await expect(dialog).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(dialog).toHaveCount(0)
+    await expect(button).toBeFocused()
   })
 
   test('the choice is kept in sessionStorage and survives a reload', async ({ page }) => {
@@ -173,15 +164,9 @@ test.describe('the preview styles', () => {
     await page.reload()
     await expect(triggerOf(page)).toHaveAccessibleName('Fill style: Streak')
     await expect(fxOf(page)).toHaveAttribute('data-fx', 'streak')
-    await switchOf(page).getByRole('button', { name: 'Card', exact: true }).click()
-    expect(await page.evaluate((k) => sessionStorage.getItem(k), KEY)).toBe('card')
-    await page.reload()
-    await expect(switchOf(page).getByRole('button', { name: 'Card', exact: true })).toHaveAttribute('aria-pressed', 'true')
-    await switchOf(page).getByRole('button', { name: 'Fill', exact: true }).click()
-    await expect(fxOf(page)).toHaveAttribute('data-fx', 'streak')
   })
 
-  test('Fill and the contexts draw no style', async ({ page }) => {
+  test('an id stored before the scenes moved lands on a plain fill', async ({ page }) => {
     await startOn(page, 'hero')
     await open(page)
     await expect(fxOf(page)).toHaveCount(0)
@@ -191,33 +176,22 @@ test.describe('the preview styles', () => {
 test.describe('at 320 the switch holds to one row', () => {
   test.use({ viewport: { width: 320, height: 700 }, hasTouch: true, isMobile: true })
 
-  test('at 320 the switch is one row and the page does not scroll sideways', async ({ page }) => {
+  test('at 320 the bar is one row and the page does not scroll sideways', async ({ page }) => {
     watch(page, 'someone on a small phone choosing a preview style')
     await startOn(page, 'fade')
     await open(page)
     const found = await page.evaluate(() => {
-      const bar = document.querySelector('.grd-ctx')
+      const bar = document.querySelector('.grd-preview-bar')
       const stage = document.querySelector('.grd-stage').getBoundingClientRect()
-      const tops = [...bar.children].filter((el) => !el.classList.contains('grd-ctx-gauge')).map((el) => Math.round(el.getBoundingClientRect().top))
+      const tops = [...bar.children].map((el) => Math.round(el.getBoundingClientRect().top))
       const right = bar.getBoundingClientRect().right
       const root = document.scrollingElement
       return { tops, over: right - stage.right, scrollW: root.scrollWidth, clientW: root.clientWidth }
     })
     expect(new Set(found.tops).size, `one row, tops ${found.tops.join(',')}`).toBe(1)
-    expect(found.over, 'the switch stays inside the stage').toBeLessThanOrEqual(0.5)
+    expect(found.over, 'the bar stays inside the stage').toBeLessThanOrEqual(0.5)
     expect(found.scrollW, 'no sideways scroll').toBeLessThanOrEqual(found.clientW)
-    await expect(switchOf(page).getByRole('button', { name: /^More/ })).toBeVisible()
-  })
-
-  test('More lists the rest and picks one', async ({ page }) => {
-    watch(page, 'someone on a small phone choosing a preview place')
-    await open(page)
-    await switchOf(page).getByRole('button', { name: /^More/ }).click()
-    const list = page.getByRole('listbox', { name: 'More previews' })
-    await expect(list).toBeVisible()
-    await list.getByRole('option', { name: 'Phone' }).click()
-    expect(await page.evaluate((k) => sessionStorage.getItem(k), KEY)).toBe('phone')
-    await expect(switchOf(page).getByRole('button', { name: 'Phone', exact: true }), 'the chosen place is kept on the bar').toHaveAttribute('aria-pressed', 'true')
+    await expect(page.getByRole('button', { name: 'Preview' })).toBeVisible()
   })
 
   test('a pick in the Fill style sheet applies it and closes the sheet', async ({ page }) => {
