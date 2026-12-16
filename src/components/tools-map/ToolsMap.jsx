@@ -143,6 +143,7 @@ export default function ToolsMap() {
             id="tm-q"
             className="tm-input"
             type="search"
+            placeholder="Find a tool"
             value={draft}
             maxLength={80}
             autoComplete="off"
