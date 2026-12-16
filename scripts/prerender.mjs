@@ -312,18 +312,6 @@ export function preloadLinks(manifest, files) {
   return links.join('\n')
 }
 
-/*
- * The builder route's first wave is bandwidth-bound: render-blocking CSS, the
- * entry and the framework chunk all queue behind the two head font preloads.
- * Both fonts still load early, but at low priority, so the CSS and scripts go
- * first. Text paints in 'Switzer Fallback' (size-adjusted, font-display swap)
- * until the file lands, so the swap moves nothing. Only this route is changed;
- * every other page keeps the default-priority preloads from index.html.
- */
-export function lowFontPreloads(html) {
-  return html.replace(/<link rel="preload" href="\/fonts\/[^"]+" as="font"/g, (m) => `${m} fetchpriority="low"`)
-}
-
 async function main() {
   if (!existsSync(path.join(dist, 'index.html'))) {
     console.error('prerender: dist/index.html not found — run `vite build` first.')
@@ -398,7 +386,6 @@ async function main() {
 
     const preload = preloadLinks(manifest, routePageFiles(route))
     if (preload) body = body.replace('</head>', () => `${preload}\n</head>`)
-    if (route === '/create/palette') body = lowFontPreloads(body)
 
     const dir = path.join(dist, route.replace(/^\//, ''))
     await mkdir(dir, { recursive: true })
