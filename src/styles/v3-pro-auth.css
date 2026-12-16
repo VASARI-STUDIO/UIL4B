@@ -119,7 +119,7 @@
 .pw-tile .aw-icons{grid-template-columns:repeat(3,1fr);gap:22px;padding:22px 24px 8px;justify-items:center;color:var(--v3-ink)}
 .pw-tile .aw-ico{height:auto}
 .pw-tile .aw-ico svg{width:26px;height:26px}
-.pw-cap{display:block;padding:10px 14px 12px;font-size:11px;line-height:1.4;color:var(--v3-sec)}
+.pw-cap{display:block;padding:10px 14px 12px;font-size:12px;line-height:1.4;color:var(--v3-sec)}
 .pw-tile .aw-ramp{display:flex;flex-direction:column}
 .pw-label{position:absolute;z-index:1;right:24px;bottom:24px;padding:6px 12px;border-radius:999px;background:var(--v3-ground);color:var(--v3-sec);font-size:12px;line-height:1.5;box-shadow:0 0 0 1px var(--v3-hair)}
 /* The wall drifts: each column holds its tiles twice and slides one copy up, so the loop has no seam.
