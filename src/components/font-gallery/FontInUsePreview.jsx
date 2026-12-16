@@ -3,17 +3,20 @@
 // Code scene, set in UI L4B's exported CSS tokens. The scenes are Font Pair's and Type Scale's;
 // every number printed comes from utils/fontInUse.js. Scene headings are divs, never h1 to h6:
 // the dialog already has its title.
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import PreviewStage from '../tool-previews/PreviewStage.jsx'
 import { ArticleScene } from '../tool-previews/font-pair/scenes.jsx'
 import { AppScene } from '../tool-previews/type-scale/scenes.jsx'
 import { SCENE_COLOURS, paintVars } from '../tool-previews/font-pair/tokens.js'
 import { lineFlag } from '../tool-previews/font-pair/measure.js'
-import { fontStack } from '../../utils/googleFonts'
+import { fontStack, loadFont } from '../../utils/googleFonts'
 import { TOKEN_CSS, appSteps, codeFlag, faceFlag, inUseSceneIds, inUseWeights } from '../../utils/fontInUse.js'
 import '../../styles/pages/font-in-use.css'
 
 const noop = () => {}
+// The scene theme starts on the site's, as Font Pair's inline preview does.
+const siteTheme = () => (typeof document !== 'undefined' && document.documentElement.dataset.theme === 'light' ? 'light' : 'dark')
+const PHONE_QUERY = '(max-width: 767px)'
 const NAMES = { article: 'Article', app: 'App screen', code: 'Code' }
 
 function CodeScene({ theme, fonts }) {
@@ -32,13 +35,22 @@ function CodeScene({ theme, fonts }) {
 /**
  * @param {object} props
  * @param {object} props.font the opened catalogue family
- * @param {'phone'|'tabs'} props.layout
+ * @param {'phone'|'tabs'} [props.layout] omitted: phone at 767px and below, tabs above
  */
-export default function FontInUsePreview({ font, layout }) {
+export default function FontInUsePreview({ font, layout: given }) {
+  const [narrow, setNarrow] = useState(() => typeof window !== 'undefined' && window.matchMedia(PHONE_QUERY).matches)
+  useEffect(() => {
+    if (given) return undefined
+    const mq = window.matchMedia(PHONE_QUERY)
+    const on = () => setNarrow(mq.matches)
+    mq.addEventListener('change', on)
+    return () => mq.removeEventListener('change', on)
+  }, [given])
+  const layout = given || (narrow ? 'phone' : 'tabs')
   const phone = layout === 'phone'
   const ids = useMemo(() => inUseSceneIds(font), [font])
   const [sceneId, setSceneId] = useState('article')
-  const [theme, setTheme] = useState('light')
+  const [theme, setTheme] = useState(siteTheme)
   const [check, setCheck] = useState(false)
   const [chars, setChars] = useState(0)
   const onMeasure = useCallback((n) => setChars((prev) => (prev === n ? prev : n)), [])
@@ -46,6 +58,7 @@ export default function FontInUsePreview({ font, layout }) {
 
   const stack = fontStack(font)
   const w = inUseWeights(font)
+  useEffect(() => { loadFont(font.family, [w.heading, w.body]) }, [font.family, w.heading, w.body])
   const fonts = useMemo(() => ({
     heading: { stack, weight: w.heading },
     body: { stack, weight: w.body, strong: w.heading },

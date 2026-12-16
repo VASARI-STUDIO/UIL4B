@@ -1,17 +1,16 @@
-import { useEffect, useId, useMemo, useRef } from 'react'
+import { Suspense, useId, useMemo, useRef } from 'react'
+import { lazyRoute as lazy } from '../utils/lazyRoute'
 import '../styles/deferred/font-uses.css'
 import useSlideIndicator from '../hooks/useSlideIndicator'
 import {
   CATEGORY_LABEL, CATEGORY_NOTE, DOSSIER_TABS, facesThinCatalogue, fontFacts, fontLicence, titleCase,
 } from '../utils/fontDossier'
 import {
-  fontsInUseSearchUrl, ladderFor, sceneWeights, scenesFor,
+  fontsInUseSearchUrl,
 } from '../utils/fontScenes'
 import { usesFor } from '../data/fontRealWorldUses'
 import { useFontLicences } from '../hooks/useFontLicences'
 import { REPORT_PROBLEM_EVENT } from '../utils/errorReport'
-import { weightName } from '../utils/fontGallery'
-import { fontStack, loadFont } from '../utils/googleFonts'
 
 // The ABOUT and EXAMPLES panels: a tab of real-world examples of the font, to
 // help users understand its use cases, and an about tab.
@@ -240,413 +239,23 @@ export function FontAboutPanel({ font, id, labelledBy, inline = false }) {
   )
 }
 
-// ── SCENE COPY ──────────────────────────────────────────────────────────────
-//
-// Every name below is INVENTED. Nothing here names a real company, product or
-// publication, because "Stripe uses this font" is a claim about a real business
-// and this panel has no source for one. [fonts-in-use-surface] is where real
-// brand work belongs and it stays blocked on rights clearance.
+// The Examples panel: the family set in UI L4B's own Learn article and Brand kits screen (and a
+// Code scene for a monospace face), on the shared preview frame. The frame loads on demand.
+const FontInUsePreview = lazy(() => import('./font-gallery/FontInUsePreview'))
 
-// Chosen to exercise what a monospace face is actually judged on. The comment
-// line is not decoration: 0/O and 1/l/I are the four glyphs a code face has to
-// keep apart, and a family that fails there fails at the only job this scene is
-// asking about.
-const CODE_LINES = [
-  'const steps = { base: 16, ratio: 1.25 }',
-  'const scale = (n) => +(steps.base * steps.ratio ** n).toFixed(2)',
-  '',
-  '// 0 O 1 l I — the four that have to stay apart',
-  '[0, 1, 2, 3, 4].map(scale)',
-  "export default { name: 'minor-third', scale }",
-]
-
-// Fixed-width columns that are NOT aligned by CSS — no table, no tab stops, no
-// text-align. If they line up, the face did it.
-const TERMINAL_LINES = [
-  ['10:58:06', 'ok  ', 'palette   ', '12 tokens'],
-  ['10:58:06', 'ok  ', 'type-scale', ' 7 tokens'],
-  ['10:58:07', 'warn', 'spacing   ', ' 2 unused'],
-  ['10:58:07', 'ok  ', 'radius    ', ' 4 tokens'],
-]
-
-// Deliberately ragged magnitudes. Digits that hold their width stack into a
-// clean right edge; digits that do not, do not — and NO `font-variant-numeric`
-// is set here, because forcing tabular figures onto a face that has none would
-// be answering the question the scene is asking.
-const FIGURES = [
-  ['Invoice 0041', '1,208.00'],
-  ['Invoice 0042', '96.50'],
-  ['Invoice 0043', '11,040.25'],
-  ['Invoice 0044', '407.09'],
-]
-
-const GLYPH_ROWS = ['ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'abcdefghijklmnopqrstuvwxyz', '0123456789']
-
-/**
- * One scene, drawn in the family under examination.
- *
- * Weights reach the type through the --fdx-bw / --fdx-mw / --fdx-hw custom
- * properties set on the wrapper, already snapped to cuts the family really
- * ships, so nothing in here can ask the browser to invent one. On a
- * single-weight family all three resolve to the same number and the scene
- * renders flat — which is the truth about that family, and is exactly what a
- * reader choosing between Anton and Archivo Black needs to see. The ladder is
- * the one case that sets a weight inline, and it reads its rungs from
- * `ladderFor`, which returns only real cuts.
- */
-function SceneBody({ id, font }) {
-  switch (id) {
-    // ── Display ────────────────────────────────────────────────────────────
-    case 'poster':
-      return (
-        <div className="fdx-ex-body fdx-ex-poster">
-          <span className="fdx-ex-overline">14 — 16 November</span>
-          <p className="fdx-ex-postertitle">Harbour<br />Light</p>
-          <span className="fdx-ex-posterfoot">Merrivale Docks · Nightly from 6pm</span>
-        </div>
-      )
-
-    case 'masthead':
-      return (
-        <div className="fdx-ex-body fdx-ex-masthead">
-          <p className="fdx-ex-mastname">The Quarterly</p>
-          <p className="fdx-ex-mastdeck">
-            Issue fourteen — on patience, and the things that only show themselves slowly
-          </p>
-        </div>
-      )
-
-    case 'titlecard':
-      return (
-        <div className="fdx-ex-body fdx-ex-titlecard">
-          <span className="fdx-ex-overline">Chapter one</span>
-          <p className="fdx-ex-title">A Long Way Round</p>
-        </div>
-      )
-
-    case 'atsmall':
-      return (
-        <div className="fdx-ex-body fdx-ex-small">
-          <p className="fdx-ex-smalltext">
-            At thirteen pixels the detail that carries the poster is the detail that gets in
-            the way. Counters close up, the thin strokes thin out, and the eye starts working
-            for every word instead of reading through them.
-          </p>
-          <p className="fdx-ex-verdict">
-            That is not a fault in the face. It is why a display family is paired with a plain
-            body family rather than asked to do both jobs.
-          </p>
-        </div>
-      )
-
-    // ── Editorial ──────────────────────────────────────────────────────────
-    case 'article':
-      return (
-        <article className="fdx-ex-body fdx-ex-editorial">
-          <span className="fdx-ex-kicker">Field notes</span>
-          <h5>The measure is the thing nobody adjusts</h5>
-          <p className="fdx-ex-lede">
-            A column set too wide loses the reader at the line break, and no amount of leading
-            gets them back.
-          </p>
-          <p>
-            Somewhere between 45 and 75 characters a line stops being a ribbon and starts being
-            a paragraph. The exact number moves with the face, which is why this is a decision
-            you make after choosing the family, not before.
-          </p>
-        </article>
-      )
-
-    case 'column':
-      return (
-        <div className="fdx-ex-body fdx-ex-column">
-          <p>
-            The first thing a text face has to survive is being ignored. Nobody admires the
-            typography of a page they are actually reading; they notice it only when something
-            goes wrong — a word space that opens too far, a figure that sits too high, a
-            capital that shouts halfway down a paragraph.
-          </p>
-          <p>
-            So the test for a family like this one is not whether a line of it looks good. It is
-            whether four hundred words of it disappear. Set it at the measure you will really
-            use, at the size you will really use, and read to the bottom. If you get there
-            without noticing the letters, that is the answer.
-          </p>
-        </div>
-      )
-
-    case 'pullquote':
-      return (
-        <div className="fdx-ex-body fdx-ex-pullquote">
-          <blockquote>
-            <p>
-              We kept redrawing the grid until we admitted the problem was the sentence, not the
-              column it was sitting in.
-            </p>
-          </blockquote>
-          <span className="fdx-ex-attrib">Rosalind Merrick, studio notes</span>
-        </div>
-      )
-
-    case 'signage':
-      return (
-        <div className="fdx-ex-body fdx-ex-signage">
-          <div className="fdx-ex-signrow">
-            <span className="fdx-ex-signnum">4</span>
-            <span className="fdx-ex-signname">Northbound</span>
-          </div>
-          <p className="fdx-ex-signnote">
-            Next departure 14:22 · All stops to Merrivale · Front four carriages only
-          </p>
-        </div>
-      )
-
-    // ── Interface ──────────────────────────────────────────────────────────
-    case 'ui':
-      return (
-        <div className="fdx-ex-body fdx-ex-ui">
-          <div className="fdx-ex-bar">
-            <span className="fdx-ex-tab fdx-ex-tab--on">Overview</span>
-            <span className="fdx-ex-tab">Activity</span>
-            <span className="fdx-ex-tab">Settings</span>
-          </div>
-          <p className="fdx-ex-uinote">
-            Three projects need attention before Friday.
-          </p>
-          <div className="fdx-ex-uirow">
-            <span className="fdx-ex-btn">Review changes</span>
-            <span className="fdx-ex-btn fdx-ex-btn--quiet">Not now</span>
-          </div>
-        </div>
-      )
-
-    case 'datatable':
-      return (
-        <div className="fdx-ex-body fdx-ex-data">
-          <div className="fdx-ex-scroll">
-            <table className="fdx-ex-table">
-              <thead>
-                <tr><th>Project</th><th>Owner</th><th>Updated</th><th>Size</th></tr>
-              </thead>
-              <tbody>
-                <tr><td>Harbour rebrand</td><td>R. Merrick</td><td>2 hours ago</td><td>4.2 MB</td></tr>
-                <tr><td>Signal design system</td><td>A. Okonjo</td><td>Yesterday</td><td>18.9 MB</td></tr>
-                <tr><td>Quarterly report</td><td>T. Lindqvist</td><td>14 Aug</td><td>1.1 MB</td></tr>
-                <tr><td>Wayfinding audit</td><td>R. Merrick</td><td>11 Aug</td><td>640 KB</td></tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )
-
-    case 'form':
-      return (
-        <div className="fdx-ex-body fdx-ex-form">
-          <span className="fdx-ex-label">Workspace name</span>
-          <span className="fdx-ex-input">Harbour Studio</span>
-          <span className="fdx-ex-hint">Lowercase letters, numbers and hyphens.</span>
-          <span className="fdx-ex-label fdx-ex-label--2">Billing email</span>
-          <span className="fdx-ex-input fdx-ex-input--bad">accounts@harbour</span>
-          <span className="fdx-ex-error">That address is missing a domain.</span>
-        </div>
-      )
-
-    // ── Monospace ──────────────────────────────────────────────────────────
-    case 'code':
-      return (
-        <div className="fdx-ex-body fdx-ex-code">
-          <div className="fdx-ex-scroll">
-            <ol className="fdx-ex-codelines">
-              {CODE_LINES.map((line, n) => (
-                <li key={n}><code>{line || '\u00a0'}</code></li>
-              ))}
-            </ol>
-          </div>
-        </div>
-      )
-
-    case 'terminal':
-      return (
-        <div className="fdx-ex-body fdx-ex-terminal">
-          <div className="fdx-ex-scroll">
-            <pre className="fdx-ex-shell">
-              <code>
-                {'$ uil4b tokens build --check\n'}
-                {TERMINAL_LINES.map(([time, level, name, count]) => (
-                  `2026-09-04 ${time}  [${level}]  ${name}  ${count}\n`
-                )).join('')}
-                {'\ndone in 1.08s — 3 ok, 1 warning\n'}
-              </code>
-            </pre>
-          </div>
-        </div>
-      )
-
-    case 'figures':
-      return (
-        <div className="fdx-ex-body fdx-ex-figures">
-          <dl className="fdx-ex-figlist">
-            {FIGURES.map(([label, amount]) => (
-              <div className="fdx-ex-figrow" key={label}>
-                <dt>{label}</dt>
-                <dd>{amount}</dd>
-              </div>
-            ))}
-          </dl>
-        </div>
-      )
-
-    // ── Script ─────────────────────────────────────────────────────────────
-    case 'invitation':
-      return (
-        <div className="fdx-ex-body fdx-ex-invite">
-          <span className="fdx-ex-overline">You are invited</span>
-          <p className="fdx-ex-invitetitle">An evening at the docks</p>
-          <span className="fdx-ex-invitefoot">Saturday the ninth · Seven o&rsquo;clock</span>
-        </div>
-      )
-
-    case 'signature':
-      return (
-        <div className="fdx-ex-body fdx-ex-signature">
-          <p className="fdx-ex-sign">With every good wish,</p>
-          <span className="fdx-ex-signfoot">— one line, at the size it was drawn for</span>
-        </div>
-      )
-
-    case 'atlength':
-      return (
-        <div className="fdx-ex-body fdx-ex-small">
-          <p className="fdx-ex-smalltext">
-            Read three lines of this and the effort shows up. A joined face asks the eye to
-            follow a stroke through every letter instead of recognising word shapes, and that
-            is fine for a greeting and expensive for a paragraph.
-          </p>
-          <p className="fdx-ex-verdict">
-            Knowing where a face stops working is the useful half of knowing what it is for.
-            This one belongs on one line of a card, with the paragraph underneath set in
-            something plain.
-          </p>
-        </div>
-      )
-
-    // ── Symbols ────────────────────────────────────────────────────────────
-    case 'glyphs':
-      return (
-        <div className="fdx-ex-body fdx-ex-glyphs">
-          {GLYPH_ROWS.map(row => (
-            <p className="fdx-ex-glyphrow" key={row}>{row}</p>
-          ))}
-        </div>
-      )
-
-    // ── Earned, never assumed ──────────────────────────────────────────────
-    case 'ladder':
-      return (
-        <div className="fdx-ex-body fdx-ex-ladder">
-          {ladderFor(font).map(weight => (
-            <div className="fdx-ex-rung" key={weight}>
-              <p className="fdx-ex-rungline" style={{ fontWeight: weight }}>
-                Handgloves
-              </p>
-              <span className="fdx-ex-runglabel">
-                {weight}{weightName(weight) ? ` ${weightName(weight)}` : ''}
-              </span>
-            </div>
-          ))}
-        </div>
-      )
-
-    default:
-      return null
-  }
-}
-
-// `intent` is the SLOT this dossier was opened for — 'heading' or nothing.
-// It only reorders the scenes (see scenesFor); every other caller omits it and
-// gets exactly the panel it had.
-export function FontExamplesPanel({ font, id, labelledBy, intent, inline = false }) {
-  const scenes = useMemo(() => scenesFor(font, intent), [font, intent])
-  const w = useMemo(() => sceneWeights(font), [font])
-
-  // EVERY WEIGHT THIS PANEL IS ABOUT TO SET, requested explicitly. Both dialogs
-  // already call loadFont, but for their own purposes — FontBrowseDialog asks
-  // for the ladder cuts it draws in the Specimen tab, not for these. A weight
-  // the family really ships but that was never downloaded is faux-bolded by the
-  // browser exactly like one it does not ship, so snapping to a real cut is
-  // only half the guarantee; loadFont unions the request into the existing
-  // <link> rather than replacing it, so this cannot regress the other tabs.
-  const needed = useMemo(
-    () => [...new Set([w.body, w.mid, w.bold, ...ladderFor(font)])],
-    [font, w],
-  )
-  useEffect(() => {
-    if (font?.family) loadFont(font.family, needed)
-  }, [font, needed])
-
+export function FontExamplesPanel({ font, id, labelledBy, inline = false, layout }) {
   if (!font) return null
-
-  const vars = {
-    '--fdx-ff': fontStack(font),
-    '--fdx-bw': String(w.body),
-    '--fdx-mw': String(w.mid),
-    '--fdx-hw': String(w.bold),
-  }
-  const search = fontsInUseSearchUrl(font.family)
-
   return (
     <div className="fdx-panel" {...panelProps(inline, id, labelledBy)}>
-      {/* Said once, plainly, at the top. These are drawn by this page to show
-          the family working; they are not photographs of anybody's product, and
-          the tab must not be read as claiming a brand uses this face. */}
       <p className="fdx-source fdx-source--lead">
-        {font.family} set in {scenes.length} {scenes.length === 1 ? 'situation' : 'situations'} this
-        page draws itself, chosen from what kind of face it is — not screenshots of anyone&rsquo;s
-        brand work.
+        {font.family} as both heading and body, in UI L4B&rsquo;s own screens. Sample screens, not
+        anyone&rsquo;s brand work.
       </p>
-
-      {/* data-scene is the STABLE hook. The .fdx-ex-* class on each body is a
-          styling hook and several of them carry no rules of their own, so a test
-          that asserted on class names would be asserting on something CSS is
-          free to rename. What a test needs to know is WHICH SCENES A FAMILY
-          GOT, and that is this attribute. */}
-      <div className="fdx-examples" style={vars}>
-        {scenes.map(scene => (
-          <section className="fdx-ex" data-scene={scene.id} key={scene.id}>
-            <header className="fdx-ex-head">
-              <h4>{scene.label}</h4>
-              <p>{scene.asks}</p>
-            </header>
-            <SceneBody id={scene.id} font={font} />
-          </section>
-        ))}
+      <div className="fg-use">
+        <Suspense fallback={<div className="tpv-host fg-use-host fg-use-fallback" aria-hidden="true" />}>
+          <FontInUsePreview font={font} layout={layout} />
+        </Suspense>
       </div>
-
-      {/* THE LINK IS WORDED AS A SEARCH, and that wording is the whole point.
-          fontsinuse.com has no derivable per-typeface URL (see
-          fontsInUseSearchUrl), so this can only ever be a query — and a query
-          can come back empty. Verified 2026-09-04 at their robots.txt
-          Crawl-delay of 10: "Playfair Display" returns 59 real /uses/ links,
-          "Chokokutai" returns HTTP 200 with the words "No Uses found for
-          Chokokutai" AND 47 unrelated popular uses underneath. So the miss case
-          is not a 404 a reader can interpret — it is a page that still looks
-          full. "See Playfair Display in use" would promise a result set we
-          cannot guarantee and would read as a lie on every newer family; "Search
-          fontsinuse.com for …" is true either way, and the line beneath says so
-          outright rather than letting the reader discover it. */}
-      <p className="fdx-fiu-note">
-        Real-world usage lives off-site, and we do not host it —{' '}
-        <a
-          className="fdx-fiu"
-          href={search}
-          target="_blank"
-          rel="noopener noreferrer nofollow"
-        >
-          search fontsinuse.com for {font.family}<span aria-hidden="true"> ↗</span>
-          <span className="sr-only"> (opens in a new tab)</span>
-        </a>
-        . It is a search, so a newer or less-used family may return nothing.
-      </p>
     </div>
   )
 }
@@ -681,7 +290,7 @@ function reportUse(event, family) {
 //
 // Links open in a new tab and say so in their accessible name. The whole row is
 // the link, so the touch target is the row and not just the title text.
-export function FontInUsePanel({ font, id, labelledBy, inline = false, lead = null }) {
+export function FontInUsePanel({ font, id, labelledBy, inline = false }) {
   const uses = useMemo(() => usesFor(font?.family), [font])
   if (!font) return null
 
@@ -693,7 +302,6 @@ export function FontInUsePanel({ font, id, labelledBy, inline = false, lead = nu
 
   return (
     <div className="fdx-panel" {...panelProps(inline, id, labelledBy)}>
-      {lead}
       {uses.length > 0 ? (
         <>
           <p className="fdx-source fdx-source--lead">

@@ -1,7 +1,13 @@
 /* The Font Gallery's In use preview: the frame's height inside the dialog, and the Code scene. */
 .fg-use{margin:0 0 var(--s-4)}
 .fg-use-host.tpv-host{--tpv-h:440px}
-@media (max-width:767px){.fg-use-host.tpv-host{--tpv-h:560px}}
+.fg-use-fallback{background:var(--v3-raised);border-radius:16px}
+/* On a phone the sheet is already the card: no border, radius or second panel around the stage. */
+@media (max-width:767px){
+  .fg-use-host.tpv-host{--tpv-h:560px}
+  .fg-use-host.tpv-host>.ps--phone{border:0;border-radius:0;background:transparent}
+  .fg-use-fallback{border-radius:0}
+}
 
 .fg-code{width:100%;min-height:100%;box-sizing:border-box;padding:48px 64px;background:var(--p-bg);color:var(--p-text);font-family:var(--sb);font-weight:var(--sbw)}
 .fg-code-tab{display:inline-block;margin-bottom:16px;padding:6px 12px;border:1px solid var(--p-line);border-radius:999px;background:var(--p-surface);font-family:var(--sf);font-weight:var(--sfw);font-size:14px;line-height:20px}
