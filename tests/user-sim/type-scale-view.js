@@ -15,9 +15,9 @@
 
 import { expect } from './base.js'
 
-// The viewport width at which the phone's one scroll takes over from the tablist.
+// The widest viewport that gets the phone layout (the one scroll, with the sheet): 1023 and under.
 // Duplicated from the page's media query for the same reason as SPLIT_MIN.
-export const PHONE_MAX = 767
+export const PHONE_MAX = 1023
 
 // The column width at which the page splits. Duplicated from TypeScale.jsx on
 // purpose: a spec that imported the constant would move with it and never notice.
