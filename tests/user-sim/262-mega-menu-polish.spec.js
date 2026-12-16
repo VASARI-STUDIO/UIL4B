@@ -161,9 +161,12 @@ for (const theme of THEMES) {
       expect(alpha(paint.background), 'the bar\'s fill is solid').toBe(1)
       expect(paint.filter, 'the bar blurs nothing behind it').toBe('none')
       await openYouSheet(page)
-      // The sheet is a full-screen layer over the bar (the sheet has its own Close): nothing of the bar can be tapped.
+      // The You sheet rises from the bottom edge over the bar, full width and only as tall as its rows (it has its own
+      // Close, and the scrim above it closes too): nothing of the bar can be tapped.
+      await expect.poll(async () => { const r = await sheetOf(page).boundingBox(); return Math.round(r.y + r.height) }, { message: 'the sheet sits on the bottom edge' }).toBe(PHONE.height)
       const sheet = await sheetOf(page).boundingBox()
-      expect([sheet.x, sheet.y, sheet.width, sheet.height], 'the sheet is the whole screen').toEqual([0, 0, PHONE.width, PHONE.height])
+      expect([sheet.x, sheet.width], 'the sheet spans the screen').toEqual([0, PHONE.width])
+      expect(sheet.height, 'the sheet is as tall as its rows, not the whole screen').toBeLessThan(PHONE.height - 24)
       const bar = await page.locator('.pnav-tabs').boundingBox()
       const top = await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.closest('.pnav-sheet') !== null, { x: bar.x + 20, y: bar.y + bar.height / 2 })
       expect(top, 'a point on the tab bar lands on the sheet').toBe(true)
