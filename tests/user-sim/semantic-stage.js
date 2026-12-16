@@ -1,6 +1,7 @@
 // Shared locators for /create/semantic-color on the shared preview frame (PreviewStage).
 // Scenes are App screen, Form and States; light/dark is the stage's "Preview theme" group;
-// See as and Both themes are toolbar buttons (desktop only: a phone has neither).
+// See as and Both themes are toolbar buttons on a desktop; a phone has them in the dock's More menu
+// (`dockMore`). On a phone the role rail is in the Roles sheet (`openRoles`).
 import { expect } from './base.js'
 
 export const FRAME = '.stc-frame:not(.is-thumb)'
@@ -23,3 +24,14 @@ export const modeBtn = (page, name) => page.getByRole('group', { name: 'Preview 
 
 /** A toolbar button such as "See as" or "Both themes". */
 export const toolbarBtn = (page, text) => page.locator('[data-tool-toolbar] button', { hasText: text })
+
+/** On a phone, open the Roles sheet that holds the role rail. A no-op on a desktop (the rail is on the page). */
+export async function openRoles(page) {
+  if ((page.viewportSize()?.width ?? 1440) >= 768) return
+  const sheet = page.getByRole('dialog', { name: 'Roles' })
+  if (!(await sheet.isVisible())) await page.locator('.stc-rolesbtn').click()
+  await expect(sheet).toBeVisible()
+}
+
+/** The dock's More button on a phone (holds See as and Both themes). */
+export const dockMore = (page) => page.locator('.ps-dock').getByRole('button', { name: /^More/ })

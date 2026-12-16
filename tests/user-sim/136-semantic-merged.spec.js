@@ -28,6 +28,7 @@
 import { test, expect } from './base.js'
 import { go, watch, signIn } from './helpers.js'
 import { openSemanticAbout } from './tool-views.js'
+import { openRoles } from './semantic-stage.js'
 import { INFO_PURPLE } from '../../src/data/semanticPresets.js'
 
 const IOS_UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1'
@@ -201,6 +202,9 @@ test.describe('Semantic Colour, rebuilt', () => {
         const found = { outside: [], inside: [], accent }
         for (const el of root.querySelectorAll('button, a[href], [role=button], summary, input')) {
           if (!el.getClientRects().length) continue
+          // The shared preview frame (`.ps`) marks its selected scene tab and theme with the same
+          // fill as a selection state, on every tool; this test guards the page's own controls.
+          if (el.closest('.ps')) continue
           if (getComputedStyle(el).backgroundColor !== accent) continue
           const name = (el.getAttribute('aria-label') || el.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 40)
           found[el.closest('[role=dialog]') ? 'inside' : 'outside'].push(name)
@@ -355,8 +359,8 @@ test.describe('Semantic Colour, rebuilt', () => {
   // ── 7. Keyboard: the tab order ──────────────────────────────────────────────
   //
   // From the Start from button to the end of the first role's hue chips. Worked out from
-  // the markup by hand: Start from, the three Base pills, the stage bar (four scenes, Light,
-  // Dark, and the two Pro views for a Free viewer), then Success's colour well, hex field,
+  // the markup by hand: Start from, the three Base pills, the stage (selected scene tab, Light,
+  // Dark, Show roles, four legend chips), then Success's colour well, hex field,
   // More button and its three hue chips. A role is not a ramp of forty stops.
   //
   // MUTATION: move the `<div className="stc-hues">` ahead of `.stc-rb-row` in RoleBlock.jsx
@@ -371,8 +375,10 @@ test.describe('Semantic Colour, rebuilt', () => {
     })
     const expected = [
       'Start from:Balanced', '400', '500', '600',
-      // The stage comes before the rail in the page, so its bar is walked first.
-      'Orders', 'Checkout', 'Status page', 'States', 'Contrast pairs', 'Light', 'Dark', 'See as, Pro', 'Both themes, Pro',
+      // The stage comes before the rail in the page, so it is walked first: the selected scene tab
+      // (the tabs are one tab stop), Light, Dark, Show roles, then the four legend chips (hand-checked
+      // ratios at Balanced, Base 500). See as and Both themes are in the page toolbar, above Start from.
+      'App screenBrand kits', 'Light', 'Dark', 'Show roles', 'Success6.3:1', 'Warning4.5:1', 'Error5.3:1', 'Information5.7:1',
       'Base step 500. Change it',
       'Pick Success colour', 'Success hex', 'More options for Success', 'Green', 'Teal', 'Emerald',
     ]
@@ -413,8 +419,9 @@ test.describe('Semantic Colour, rebuilt', () => {
       expect(read.body).toBeLessThanOrEqual(0)
       expect(read.wide, 'nothing in the page reaches past the screen edge').toEqual([])
 
-      // Each role is an accordion row (one open at a time): open it, set Custom, then Purple on
+      // On a phone the rail is in the Roles sheet; each role is an accordion row (one open at a time): open it, set Custom, then Purple on
       // Information, and type a bad hex into it.
+      await openRoles(page)
       const open = async (id) => {
         const toggle = page.locator(`.stc-rb[data-role="${id}"] .stc-rb-toggle`)
         if ((await toggle.getAttribute('aria-expanded')) === 'false') await toggle.click()

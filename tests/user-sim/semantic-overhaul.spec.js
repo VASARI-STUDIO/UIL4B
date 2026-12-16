@@ -3,10 +3,14 @@
 //
 //   1  the rail is 400 wide (from 1360px) and the stage 976 at 1440
 //   2  no sideways scroll at 320, 390, 768 and 1440
-//   3  the stage frame is one height on all four scenes (560 from 768, 620 below),
-//      and switching scenes moves nothing
+//   3  the stage box is one height on every scene, and switching scenes or mode moves nothing
+//      (the old fixed 560/620 frame heights are gone: the shared frame scales each scene's
+//      logical size to the width, so the FRAME differs by scene but the box holding it does not);
+//      the page does not scroll at 1440x900 and on a phone
 //   4  the pairs table has 20 pair rows; each rail chip prints its table cell
 //   5  no selected control wears a one-sided left border
+//   (On a phone the role rail is in the Roles sheet, so role tests open it first. The Status
+//   scene and the `.stc-fig` figure were retired with the redesign; see tests 5 and 7 below.)
 //   6  Free: See as filters the frame and raises the Pro popup; Esc restores it
 //   7  Pro: Both themes shows two frames
 //   8  Vivid, Error Rose and Base 600 survive a reload
@@ -17,7 +21,7 @@
 import { test, expect } from './base.js'
 import { go, signIn } from './helpers.js'
 import { openSemanticPairs } from './tool-views.js'
-import { FRAME, pickScene as pickSceneShared, modeBtn, toolbarBtn } from './semantic-stage.js'
+import { FRAME, pickScene as pickSceneShared, modeBtn, toolbarBtn, openRoles, dockMore } from './semantic-stage.js'
 
 const SCENES = ['App screen', 'Form', 'States']
 
@@ -72,6 +76,7 @@ test.describe('Semantic Colour overhaul', () => {
         o = await overflowOf(page)
         expect(o.doc, `${scene}: document ${o.doc} wider than ${o.win}`).toBeLessThanOrEqual(o.win)
       }
+      await openRoles(page)
       // Under 768 each role is an accordion row; open them all, and the table's too.
       for (const b of await page.locator('.stc-rb-toggle[aria-expanded="false"], .stc-pt-toggle[aria-expanded="false"]').elementHandles()) await b.click()
       o = await overflowOf(page)
@@ -91,6 +96,7 @@ test.describe('Semantic Colour overhaul', () => {
   for (const width of [320, 390, 768, 1440]) {
     test(`2b · no control sits past the screen edge at ${width} with a role open`, async ({ browser }) => {
       const { ctx, page } = await openPage(browser, { width, height: 900 })
+      await openRoles(page)
       const toggle = page.locator('.stc-rb[data-role="success"] .stc-rb-toggle')
       if (await toggle.count() && (await toggle.getAttribute('aria-expanded')) === 'false') await toggle.click()
       const past = await page.evaluate(() => [...document.querySelectorAll('.stc button, .stc input')].filter((el) => el.getClientRects().length && el.getBoundingClientRect().right > window.innerWidth + 1).map((el) => (el.getAttribute('aria-label') || el.textContent || el.className).toString().trim().slice(0, 30)))
@@ -102,32 +108,39 @@ test.describe('Semantic Colour overhaul', () => {
     })
   }
 
-  // MUTATION: change the `.stc-frame` height rule's 560px to `min-height: 560px; height:
-  // auto` (the frame then grows with the tallest scene), or the narrow 620px to 600px.
+  // The box that holds the frame keeps one height on every scene at a given width (the frame
+  // inside it scales to each scene's own shape), a switch moves nothing around the stage, and on
+  // a phone and at 1440 the page itself does not scroll. A tablet width stacks the rail under the
+  // stage, so a scroll there is expected and not asserted.
+  // MUTATION: let `.stc-frame-box` size to its content (drop its fixed block size): the box then
+  // changes height with the scene and this goes red.
   for (const width of [320, 390, 768, 1440]) {
-    test(`3 · the frame is ${width >= 768 ? 560 : 620} high on every scene at ${width} and a switch shifts nothing`, async ({ browser }) => {
-      const { ctx, page } = await openPage(browser, { width, height: 900 })
-      const want = width >= 768 ? 560 : 620
+    test(`3 · the stage box is one height on every scene at ${width} and a switch shifts nothing`, async ({ browser }) => {
+      const { ctx, page } = await openPage(browser, { width, height: width < 768 ? 844 : 900 })
       const below = () => page.evaluate(() => {
-        const top = (sel) => Math.round(document.querySelector(sel).getBoundingClientRect().top + window.scrollY)
-        const bottom = (sel) => Math.round(document.querySelector(sel).getBoundingClientRect().bottom + window.scrollY)
+        const top = (sel) => { const el = document.querySelector(sel); return el ? Math.round(el.getBoundingClientRect().top + window.scrollY) : null }
+        const bottom = (sel) => { const el = document.querySelector(sel); return el ? Math.round(el.getBoundingClientRect().bottom + window.scrollY) : null }
         return { stageBottom: bottom('.stc-stage'), rail: top('.stc-rail'), railBottom: bottom('.stc-rail') }
       })
+      const noScroll = () => page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight)
       const rest = await below()
+      const boxOf = async () => Math.round(await page.locator('.stc-frame-box').evaluate((el) => el.getBoundingClientRect().height))
+      const first = await boxOf()
+      expect(first, 'the box has a real height').toBeGreaterThan(300)
       // Shift is counted from the settled page: what a switch causes, not what the load did.
       await page.waitForTimeout(500)
       await page.evaluate(() => { window.__cls = 0 })
       for (const scene of SCENES) {
         await pickScene(page, scene, width)
-        const h = await page.locator(FRAME).evaluate((el) => el.getBoundingClientRect().height)
-        expect(Math.round(h), `${scene} frame height at ${width}`).toBe(want)
+        expect(await boxOf(), `${scene} box height at ${width}`).toBe(first)
+        if (width !== 768) expect(await noScroll(), `${scene}: the page scrolls`).toBeLessThanOrEqual(0)
         expect(await below(), `${scene}: nothing around the stage moved`).toEqual(rest)
       }
-      // The same, flipping light and dark on the States scene.
+      // The same, flipping light and dark (a phone keeps the theme control in a sheet, so only a visible one is used).
       for (const mode of ['Light', 'Dark']) {
-        const btn = page.getByRole('button', { name: mode === 'Dark' ? /^(Dark|Preview in dark mode)$/ : /^(Light|Preview in light mode)$/ })
-        if (await btn.count()) await btn.first().click()
-        expect(Math.round(await page.locator(FRAME).evaluate((el) => el.getBoundingClientRect().height))).toBe(want)
+        const btn = modeBtn(page, mode)
+        if (await btn.isVisible()) await btn.click()
+        expect(await boxOf(), `${mode} box height`).toBe(first)
       }
       expect(await below(), 'a mode switch moved nothing').toEqual(rest)
       expect(await page.evaluate(() => window.__cls), 'cumulative layout shift').toBe(0)
@@ -140,12 +153,14 @@ test.describe('Semantic Colour overhaul', () => {
   // from its dark cell and this goes red. Or drop one entry from the `.map` over `rows`.
   test('4 · the pairs view has 20 pair rows and each rail chip prints its table cell', async ({ browser }) => {
     const { ctx, page } = await openPage(browser)
-    await openSemanticPairs(page)
-    await expect(page.locator('tr[data-pair]')).toHaveCount(20)
-    await expect(page.locator('.stc-pt tr.stc-pt-group')).toHaveCount(4)
     for (const mode of ['light', 'dark']) {
+      // The stage's mode control is not on the page while the pairs view is open, so set the mode first.
+      await page.getByRole('button', { name: 'Back to preview' }).click({ timeout: 1000 }).catch(() => {})
       await modeBtn(page, mode === 'light' ? 'Light' : 'Dark').click()
       await expect(modeBtn(page, mode === 'light' ? 'Light' : 'Dark')).toHaveAttribute('aria-pressed', 'true')
+      await openSemanticPairs(page)
+      await expect(page.locator('tr[data-pair]')).toHaveCount(20)
+      await expect(page.locator('.stc-pt tr.stc-pt-group')).toHaveCount(4)
       const read = await page.evaluate((m) => {
         const cell = (role, id) => document.querySelector(`tr[data-pair="${role}-${id}"] .stc-pt-ratio[data-mode="${m}"] .stc-pt-num`).textContent
         const chip = (role, id) => document.querySelector(`.stc-rb[data-role="${role}"] [data-chip="${id}"] .stc-chip-ratio`).textContent
@@ -269,6 +284,7 @@ test.describe('Semantic Colour overhaul', () => {
       for (const scene of SCENES) await pickScene(page, scene, width)
       await page.locator('.stc-start').click()
       await page.locator('.stc-mi', { hasText: 'Tailwind' }).click()
+      await openRoles(page)
       await page.locator('.stc-rb[data-role="info"], .stc-rb-toggle').first().waitFor()
       if (width >= 768) {
         await page.locator('.stc-rb[data-role="info"]').getByRole('button', { name: 'Purple', exact: true }).click()
@@ -278,7 +294,13 @@ test.describe('Semantic Colour overhaul', () => {
         await expect(page.locator('.pg-dialog')).toBeVisible()
         await page.keyboard.press('Escape')
       } else {
-        await page.locator('.stc-bar-mode').click()
+        // On a phone See as is in the dock's More menu, behind the Roles sheet: close the sheet first.
+        await page.keyboard.press('Escape')
+        await expect(page.getByRole('dialog', { name: 'Roles' })).toHaveCount(0)
+        await dockMore(page).click()
+        await page.locator('.stc-mi', { hasText: 'See as' }).first().click()
+        await expect(page.locator('.pg-dialog')).toBeVisible()
+        await page.keyboard.press('Escape')
       }
       await page.waitForTimeout(300)
       expect(errors, 'console and page errors').toEqual([])
@@ -311,7 +333,7 @@ test.describe('Semantic Colour fix round 1', () => {
       plan: 'free',
       beforeGo: (c) => c.route('**/assets/ProUpgradeModal-*', async (route) => { asked++; await held; await route.continue() }),
     })
-    const press = (label) => page.evaluate((l) => [...document.querySelectorAll('.stc-bar button')].find((b) => b.textContent.trim().startsWith(l)).click(), label)
+    const press = (label) => page.evaluate((l) => [...document.querySelectorAll('[data-tool-toolbar] button')].find((b) => b.textContent.trim().startsWith(l)).click(), label)
     // One press, let it render, then the other: the second trial starts while the first is
     // still pending (its popup chunk is held), so it snapshots a stage already under trial.
     await press('See as')
@@ -434,14 +456,15 @@ test.describe('Semantic Colour fix round 1', () => {
     expect(second - first, 'writes in the second half-second, after the edit has long landed').toBe(0)
     await ctx.close()
   })
-  test('5 · the Status scene speaks once under See as, in the line under the stage', async ({ browser }) => {
+  // RETIRED: "the Status scene speaks once under See as". The Status scene (and its `.sc-chk`
+  // status line) no longer exists: the scenes are App screen, Form and States. What survives of
+  // the promise, that a See as view is stated once, is the line under the stage:
+  test('5 · a See as view is stated once, in the line under the stage', async ({ browser }) => {
     const { ctx, page } = await openPage(browser, { plan: 'pro' })
-    await pickScene(page, 'Status page', 1440)
-    await expect(page.locator('.sc-chk')).toHaveCount(1)
     await toolbarBtn(page, 'See as').click()
     await page.locator('.stc-mi', { hasText: 'Green-weak' }).click()
-    await expect(page.locator('.stc-seeas-line')).toHaveCount(1)
-    await expect(page.locator('.sc-chk'), 'the scene stays quiet while a view is on').toHaveCount(0)
+    await expect(page.locator('.ps-flag')).toHaveCount(1)
+    await expect(page.locator('.ps-flag')).toContainText(/green-weak/i)
     await ctx.close()
   })
 
@@ -449,6 +472,7 @@ test.describe('Semantic Colour fix round 1', () => {
   // toggle points at nothing. Point the table toggle at its own tbody id: the last check goes red.
   test('6 · aria-controls always names elements in the page, and the table toggle names its pair rows', async ({ browser }) => {
     const { ctx, page } = await openPage(browser, { width: 390, height: 844 })
+    await openRoles(page)
     const targets = await page.evaluate(() => [...document.querySelectorAll('.stc-rb-toggle, .stc-pt-toggle')].map((b) => ({
       kind: b.className,
       expanded: b.getAttribute('aria-expanded'),
@@ -466,13 +490,12 @@ test.describe('Semantic Colour fix round 1', () => {
   })
 
   // MUTATION: drop the `${alt} ` description in StageFrame.jsx or the `measuredWords` call.
-  test('7 · the scene figure is described by its measured steps, ratios and result words', async ({ browser }) => {
+  test('7 · the scene figure is described by its measured steps, ratios and result words (App screen)', async ({ browser }) => {
     const { ctx, page } = await openPage(browser)
-    const desc = await page.locator(`${FRAME} .stc-fig`).evaluate((fig) => document.getElementById(fig.getAttribute('aria-describedby'))?.textContent || '')
+    const desc = await page.locator(`${FRAME} .ss-fig`).evaluate((fig) => document.getElementById(fig.getAttribute('aria-describedby'))?.textContent || '')
     expect(desc).toMatch(/In light mode\./)
-    for (const role of ['Success', 'Warning', 'Error', 'Information']) expect(desc, role).toContain(`${role}: text `)
-    expect(desc).toMatch(/text \d{3}, \d(\.\d)? to 1, (pass|fail|passes for large text only)/)
-    expect(desc).toMatch(/icon \d{3}, \d+(\.\d)? to 1, /)
+    // The description now gives each role's lowest measured pair and a verdict, not step-by-step pairs.
+    for (const role of ['Success', 'Warning', 'Error', 'Information']) expect(desc, role).toMatch(new RegExp(`${role}: lowest pair \\d+(\\.\\d)?:1, (all pass|\\d+ to fix)`))
     await ctx.close()
   })
 
@@ -505,10 +528,13 @@ test.describe('Semantic Colour fix round 1', () => {
       expect(exportH, `dock Export is ${exportW} by ${exportH}`).toBe(52)
       expect(exportW, 'dock Export spans the rest of the row').toBeGreaterThan(52)
       expect(await box(dock.getByRole('button', { name: 'Copy CSS', exact: true })), 'dock Copy CSS').toEqual([52, 52])
+      await openRoles(page)
       await page.locator('.stc-rb-toggle').first().click()
       const [ww, wh] = await size('.stc-rb .stc-well--pick')
       expect(Math.min(ww, wh), 'colour well').toBeGreaterThanOrEqual(44)
-      await page.locator('.stc-bar .stc-bar-more').click()
+      await page.keyboard.press('Escape')
+      await expect(page.getByRole('dialog', { name: 'Roles' })).toHaveCount(0)
+      await dockMore(page).click()
       await page.locator('.stc-mi', { hasText: 'See as' }).click()
       await expect(page.locator('.stc-try-undo')).toBeVisible()
       const [uw, uh] = await size('.stc-try-undo')
@@ -520,6 +546,7 @@ test.describe('Semantic Colour fix round 1', () => {
   // MUTATION: print `c.short` alone in StatusChips.jsx.
   test('10 · the Text and Icon chips show their step, and a chip row never clips', async ({ browser }) => {
     const { ctx, page } = await openPage(browser, { width: 320, height: 800 })
+    await openRoles(page)
     await page.locator('.stc-rb-toggle').first().click()
     const chips = page.locator('.stc-rb-body .stc-chip')
     await expect(chips.nth(0).locator('.stc-chip-name')).toHaveText(/^Text \d{3}$/)

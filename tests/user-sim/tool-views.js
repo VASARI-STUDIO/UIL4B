@@ -22,16 +22,16 @@ export async function openPresets(page) {
   return dlg
 }
 
-/** Opens the Contrast pairs view on Semantic Colour (the stage bar's Scene group, or its More on a phone). */
+/** Opens the Pairs table view on Semantic Colour (the page toolbar's "Pairs table", or its More when narrow). */
 export async function openSemanticPairs(page) {
-  const pairs = page.locator('.stc-pairsframe')
+  const pairs = page.locator('.stc-pairs-view')
   if (await pairs.isVisible()) return pairs
-  const bar = page.locator('.stc-bar')
-  const inline = bar.getByRole('button', { name: 'Contrast pairs', exact: true })
+  const bar = page.locator('[data-tool-toolbar]')
+  const inline = bar.getByRole('button', { name: 'Pairs table', exact: true })
   if (await inline.isVisible().catch(() => false)) await inline.click()
   else {
     await bar.getByRole('button', { name: 'More', exact: true }).click()
-    await page.getByText('Contrast pairs', { exact: true }).first().click()
+    await page.getByText('Pairs table', { exact: true }).first().click()
   }
   await expect(pairs).toBeVisible()
   return pairs
