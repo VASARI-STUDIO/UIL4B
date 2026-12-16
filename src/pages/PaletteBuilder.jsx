@@ -3829,9 +3829,14 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
                   <div className="plb-role">{role}</div>
                 </div>
                 {/* THE AA CHIP (D:1032-1034): contrast is a core check, free for everyone. */}
-                <span className="plb-aa" title={`${ratio.toFixed(2)}:1 with ${inkWord}`}>
+                <span
+                  className="plb-aa"
+                  title={`${ratio.toFixed(2)}:1 with ${inkWord}`}
+                  aria-label={`${ratio.toFixed(1)}:1 contrast on ${inkWord}`}
+                  role="img"
+                >
                   <ToolIcon name={ratio >= 4.5 ? 'check-circle' : 'warning-circle'} size={12} />
-                  {ratio.toFixed(1)}:1 on {inkWord}
+                  {ratio.toFixed(1)}:1<span className="plb-aa-words"> on {inkWord}</span>
                 </span>
 
                 {tintsIdx === i && (
