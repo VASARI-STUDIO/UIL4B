@@ -1,4 +1,4 @@
-// What the export window says when the server refuses or fails (src/utils/exportFailure.js).
+// What the export window says when the server refuses or fails (src/utils/exportRefusal.js).
 //   - A 403 for the free kit is a failed plan check with a retry, never the Pro gate; a Pro kit's 403 still opens the gate.
 //   - A 429 with a wait says why while the button counts down.
 //   - A generic failure gives a next step, and "nothing was downloaded" is said once.
@@ -6,7 +6,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { FREE_KIT } from '../../src/data/exportThemes.js'
-import { FAILED_LINE, LIMIT_LINE, PLAN_CHECK_LINE, failureMessage, refusalOf } from '../../src/utils/exportFailure.js'
+import { FAILED_LINE, LIMIT_LINE, PLAN_CHECK_LINE, failureMessage, refusalOf } from '../../src/utils/exportRefusal.js'
 
 const pro403 = { status: 'error', code: 'pro-required', line: 'We couldn’t find a Pro plan on this account, so this file wasn’t made.' }
 

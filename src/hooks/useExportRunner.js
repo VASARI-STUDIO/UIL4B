@@ -17,7 +17,7 @@ import { EXPORT_FORMATS } from '../config/exportFormats'
 import { needsNetwork, resolveUpgradeTarget } from '../config/dialogExport'
 import { requestThemeExport, printInWindow } from '../utils/exportThemeRequest'
 import { themedFile, themedFileIsPro, themedZipName } from '../config/exportThemePicker'
-import { FAILED_LINE, refusalOf } from '../utils/exportFailure'
+import { FAILED_LINE, refusalOf } from '../utils/exportRefusal'
 import { formatFileName } from '../utils/exportFileName'
 import { documentProjectName, exportProjectName } from '../utils/projectFileName'
 export const PRO_GATE = {
