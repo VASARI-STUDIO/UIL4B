@@ -144,11 +144,12 @@ export default function CheckoutReturn() {
     }
   } else if (view === 'failed') {
     ink = { to: '/settings', label: 'Back to settings', state: settingsState }
-    outline = { to: '/plans', label: 'Back to Plans' }
+    // A buyer who came from the export kit gate can still go back to the kit they picked.
+    outline = galleryPick ? { to: exportHref, label: 'Back to your export', state: exportState } : { to: '/plans', label: 'Back to Plans' }
   } else if (view === 'nosession') {
     // Was "Try again" → /checkout, which with no plan chosen says the retry
     // is invalid. The plan is chosen on /plans, so this goes there.
-    ink = { to: '/plans', label: 'Back to Plans' }
+    ink = galleryPick ? { to: exportHref, label: 'Back to your export', state: exportState } : { to: '/plans', label: 'Back to Plans' }
     outline = { to: '/settings', label: 'Back to settings' }
   }
 

@@ -418,13 +418,15 @@ for (const vp of VIEWPORTS) {
 
     test('11 an unusable link lands on the invalid-selection card, which takes focus', async ({ page }) => {
       await openCheckout(page, vp, '/checkout?plan=weekly')
-      const h1 = page.getByRole('heading', { level: 1, name: 'Invalid checkout selection' })
+      const h1 = page.getByRole('heading', { level: 1, name: "We couldn't tell which plan you wanted" })
       await expect(h1).toBeFocused()
-      await expect(page.getByText('No payment session was created.')).toBeVisible()
+      await expect(page.getByText('Nothing has been charged.', { exact: false })).toBeVisible()
       await expect(page.getByRole('radiogroup', { name: 'Billing period' })).toHaveCount(0)
       await expect(page.locator('main')).toHaveCount(1)
-      await page.getByRole('link', { name: 'Back to Plans' }).click()
-      await expect(page).toHaveURL(/\/plans$/)
+      // Picking a plan on the card opens that plan's checkout, no detour via /plans.
+      await page.getByRole('link', { name: 'Pro Yearly' }).click()
+      await expect(page).toHaveURL(/\/checkout\?plan=yearly$/)
+      await expect(page.getByRole('radiogroup', { name: 'Billing period' })).toHaveCount(1)
     })
 
     test('12 What’s included: open beside the form wide, folded on a phone', async ({ page }) => {

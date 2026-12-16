@@ -39,6 +39,12 @@ const AI = AI_LIMITS
 
 /** Live and not beta — the same count /plans and the landing print. */
 export const TOOL_COUNT = createTools().filter((t) => !t.soon && !t.beta).length
+// The listed tools that spend AI generations (each calls /api/ai). Read off the tool list, so a
+// hidden or unbuilt AI tool never appears on the plan row.
+const AI_TOOL_IDS = ['alt-text', 'auto-builder', 'ai-prompt', 'landing-prompts']
+export const AI_TOOL_NAMES = createTools().filter((t) => AI_TOOL_IDS.includes(t.id) && !t.soon).map((t) => t.label)
+const AI_ROW_LABEL = AI_TOOL_NAMES.length ? `AI generations (${AI_TOOL_NAMES.join(', ')})` : 'AI generations'
+
 
 const NUMBER_WORDS = [
   'zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine',
@@ -195,7 +201,7 @@ export const CREDITED_EXPORT_NAMES = CREDIT_FREE_NAMES
  */
 export const proValue = () => Object.freeze([
   { group: 'AI', rows: [
-    { label: 'AI generations', free: `${AI.free.daily} a day, ${AI.free.monthly} a month`, pro: `${AI.pro.daily} a day, ${AI.pro.monthly} a month` },
+    { label: AI_ROW_LABEL, free: `${AI.free.daily} a day, ${AI.free.monthly} a month`, pro: `${AI.pro.daily} a day, ${AI.pro.monthly} a month` },
   ] },
   { group: 'Colour', rows: [
     { label: 'Colour systems', free: `${SYSTEMS_FREE_COUNT} of ${SYSTEMS_TOTAL}`, pro: `All ${SYSTEMS_TOTAL}, plus HCT editing` },

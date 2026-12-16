@@ -29,8 +29,10 @@ async function currentIdToken() {
   }
 }
 
-export default function ContentReportDialog() {
-  const [target, setTarget] = useState(null)
+// `initialTarget` is the request that arrived while this file was still
+// downloading (see ContentReportHost in FeedbackButton.jsx).
+export default function ContentReportDialog({ initialTarget = null }) {
+  const [target, setTarget] = useState(initialTarget)
   useEffect(() => {
     const onAsk = (event) => {
       if (!event.detail?.target) return

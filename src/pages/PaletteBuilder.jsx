@@ -95,6 +95,13 @@ const PalettePreviewDialog = lazy(() => loadPreviewDialog())
 const warm = () => { loadPreviewDialog().catch(() => {}) }
 const warmPreview = { onPointerEnter: warm, onFocus: warm }
 
+// Explore's tabs, in order. It opens on the first.
+const EXPLORE_TABS = [
+  { id: 'variations', label: 'Suggested' },
+  { id: 'community', label: 'Palettes' },
+  { id: 'brands', label: 'Brands' },
+]
+
 // Pointer-opened menus must not leave a keyboard reveal latched on Escape.
 function returnMenuFocus(el, pointer) {
   if (!el) return
@@ -105,7 +112,7 @@ function returnMenuFocus(el, pointer) {
 }
 // A brand's tick in Explore shares `importedGalleryId` with the community palettes, so its id is prefixed.
 const brandTickId = (b) => `brand:${b.id}`
-// True from 1024px up, where Suggest and Explore dock beside the board.
+// True from 1024px up, where Explore docks beside the board.
 function useWideDock() {
   const Q = '(min-width: 1024px)'
   const get = () => typeof window !== 'undefined' && !!window.matchMedia && window.matchMedia(Q).matches
@@ -1061,19 +1068,19 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
   // two. Null means no marker is being worked on and the loupe stays away.
   const [imgActive, setImgActive] = useState(null)
   // Variation persistence: `varBase` is the frozen palette snapshot the current
-  // variation list is derived from, `panelApplied` what the user last applied from the Suggest panel.
+  // variation list is derived from, `panelApplied` what the user last applied from the Suggested tab.
   // Picking a variation preserves the base (via the skip guard) so reopening the
   // menu shows the same list with the active row ticked; any real edit to the
   // palette clears both so the list regenerates off the new colours.
   const [varBase, setVarBase] = useState(null)
   // The one thing on trial: { kind: 'variation' | 'explore', id, name, before, after, mine, compare }
-  // while the board shows something applied from the Suggest or the Explore panel.
+  // while the board shows something applied from the Suggested, Palettes or Brands tab.
   // `compare` is what Your palette's Compare button lines up against the user's own.
   const [panelApplied, setPanelApplied] = useState(null)
   // ONE trial snapshot for both panels: the board as it was before the first apply
   // from either of them (colours, lens, seed, colour system, and its score). It is taken
   // on the first apply, cleared by pressing the applied row again or by any real
-  // edit to the board, and KEPT when the user switches between Suggest and Explore
+  // edit to the board, and KEPT when the user switches between Explore tabs
   // or between Explore's tabs, so going back always lands on the user's own palette.
   const [trialSnap, setTrialSnap] = useState(null)
   const skipVarInvalidate = useRef(false)
@@ -1370,10 +1377,10 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
   // with tests/user-sim/12-ui-system-builder.spec.js still describing the
   // contract; re-entering the tool means giving it its own route, not putting
   // this button back.
-  // The two floating panels share one slot. Suggest is 'variations' and has no
-  // tabs. Explore has two, 'community' (Palettes) and 'brands'. A pick applies
-  // straight onto the board.
-  const [galleryTab, setGalleryTab] = useState('community') // community | variations | brands
+  // One floating panel, Explore, with three tabs: 'variations' (Suggested, where
+  // it opens), 'community' (Palettes) and 'brands'. A pick applies straight onto
+  // the board.
+  const [galleryTab, setGalleryTab] = useState('variations') // variations | community | brands
   // The panel is placed by CSS alone (a flex sibling of the board, a bottom dock,
   // or a sheet), so nothing positions it from script.
   const galleryRef = useRef(null)
@@ -1381,7 +1388,6 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
   // button that opened it, or Extra tools, when it closes with focus nowhere.
   const galleryOpenerRef = useRef({ el: null, pointer: false })
   const wasGalleryOpen = useRef(false)
-  const exploring = galleryTab !== 'variations'
   // The search field's text (cleared when the panel or its tab changes), and the
   // phone sheet's height: Peek or Full. Suggest and Brands open at Peek, Explore's
   // Palettes at Full, because browsing needs height. At 1024 and up the panel docks
@@ -1559,15 +1565,15 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
   }, []), [variations])
   // Focus moves into the panel on open. These read `variations`, so they sit below
   // that memo: a const read before its declaration throws.
-  const hasRows = exploring || variations.length > 0
-  // Only an opening (or a switch between Suggest and Explore) moves focus. The
+  const hasRows = galleryTab !== 'variations' || variations.length > 0
+  // Only an opening moves focus (a tab switch keeps it on the tab). The
   // close button stands in while the rows render; once a tab or row has focus,
   // or the person has moved focus out of the panel (to an adjust slider, say),
   // the rows coming and going as the board changes leave focus where it is.
   const galleryFocusRef = useRef({ pending: false, standIn: null })
   useEffect(() => {
     if (galleryOpen) galleryFocusRef.current = { pending: true, standIn: null }
-  }, [galleryOpen, exploring])
+  }, [galleryOpen])
   useEffect(() => {
     const pass = galleryFocusRef.current
     if (!galleryOpen || !pass.pending) return
@@ -1585,7 +1591,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
       pass.standIn = close
       close.focus({ preventScroll: true })
     }
-  }, [galleryOpen, exploring, hasRows])
+  }, [galleryOpen, hasRows])
   // On a phone, applying a row (a variation, a palette or a brand) drops the sheet
   // from Full to Peek so the board shows the change, then brings the applied row
   // into view. The scroll waits for the Peek layout: at Peek most of the sheet is
@@ -1621,7 +1627,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
   // invalidation). The variations grid now lives inside the combined Gallery
   // popup, so the snapshot freezes when that popup is open on the variations tab.
   // While a variation is applied, the board is not the user's own: the list is
-  // derived from the Suggest snapshot ("mine"), so it stays the variations of
+  // derived from the Suggested snapshot ("mine"), so it stays the variations of
   // the user's palette, not of the variation on the board.
   useEffect(() => {
     if (galleryOpen && galleryTab === 'variations' && !varBase) {
@@ -2625,7 +2631,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
   // colours remain and nothing changed, so a caller can skip its own bookkeeping
   // for an apply that never happened.
   // `quiet` keeps the screen-reader announcement but skips the toast: inside
-  // the Suggest panel the applied card's tick already shows it, and on a phone
+  // the Suggested tab the applied card's tick already shows it, and on a phone
   // the toast would sit over the sheet's cards.
   // `replace` makes the board exactly `hexes`, in order: no old colours kept
   // past the end, locks cleared unless `locks` says which slots stay locked. The
@@ -3353,9 +3359,9 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
       />
     </span>
   )
-  // Arrow keys, Home and End move between Explore's two tabs (focus follows).
+  // Arrow keys, Home and End move between Explore's three tabs (focus follows).
   const onExploreTabKey = (e) => {
-    const tabs = ['community', 'brands']
+    const tabs = EXPLORE_TABS.map(t => t.id)
     const at = tabs.indexOf(galleryTab)
     let to = -1
     if (e.key === 'ArrowRight' || e.key === 'ArrowDown') to = (at + 1) % tabs.length
@@ -3404,7 +3410,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
   // Secondary actions move into Extra tools when the toolbar runs out of room.
   // Left of the divider is what builds the board; right of it is what you do
   // with it next. Departure order is lowest priority first, then the item
-  // furthest along the row, so on a phone only Undo, Randomise and Suggest stay.
+  // furthest along the row, so on a phone only Undo, Randomise and Explore stay.
   const toolbarItems = [
     {
       id: 'back', priority: 2,
@@ -3436,22 +3442,13 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
       menu: { label: 'Randomise', icon: 'shuffle', hint: 'SPACE', onSelect: randomize },
     },
     {
-      id: 'suggest', priority: 5, align: 'end',
+      id: 'explore', priority: 5, align: 'end',
       render: () => (
         <span className="plb-menuwrap">
-          <ToolButton icon="magic-wand" collapse onClick={(e) => (galleryOpen && !exploring ? closeAllMenus() : openGallery('variations', e.currentTarget, e.detail > 0))} aria-label="Suggest variations" title="Suggest variations" aria-haspopup="dialog" aria-expanded={galleryOpen && !exploring}>Suggest</ToolButton>
+          <ToolButton icon="swatches" collapse onClick={(e) => (galleryOpen ? closeAllMenus() : openGallery('variations', e.currentTarget, e.detail > 0))} aria-label="Explore palettes and brands" title="Explore palettes and brands" aria-haspopup="dialog" aria-expanded={galleryOpen}>Explore</ToolButton>
         </span>
       ),
-      menu: { label: 'Suggest', icon: 'magic-wand', onSelect: () => openGallery('variations') },
-    },
-    {
-      id: 'explore', priority: 2, align: 'end',
-      render: () => (
-        <span className="plb-menuwrap">
-          <ToolButton icon="swatches" collapse onClick={(e) => (galleryOpen && exploring ? closeAllMenus() : openGallery('community', e.currentTarget, e.detail > 0))} aria-label="Explore palettes and brands" title="Explore palettes and brands" aria-haspopup="dialog" aria-expanded={galleryOpen && exploring}>Explore</ToolButton>
-        </span>
-      ),
-      menu: { label: 'Explore palettes and brands', icon: 'swatches', onSelect: () => openGallery('community') },
+      menu: { label: 'Explore palettes and brands', icon: 'swatches', onSelect: () => openGallery('variations') },
     },
     // Preview is a labelled button on the row where there is room, but it
     // leaves before Undo, Redo, Randomise and Suggest do (priority 3, under
@@ -3872,6 +3869,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
             inside it. */}
         {/* eslint-disable-next-line react-hooks/refs -- False positive: runs on a press, never during render. */}
         {galleryOpen && (() => {
+          const suggested = galleryTab === 'variations'
           const mineColors = trialSnap?.mine || adjusted
           const q = exQuery.trim().toLowerCase()
           const match = (n) => !q || String(n).toLowerCase().includes(q)
@@ -3890,42 +3888,40 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
               data-snap={sheetFull ? 'full' : 'peek'}
               role={wideDock ? 'complementary' : 'dialog'}
               aria-modal={wideDock ? undefined : 'false'}
-              aria-label={exploring ? 'Explore palettes and brands' : 'Suggest'}
+              aria-label="Explore palettes and brands"
               data-lenis-prevent
             >
               <button type="button" className="plb-sx-handle" aria-label={sheetFull ? 'Collapse' : 'Expand'} onClick={() => setSheetFull(f => !f)}><span aria-hidden="true" /></button>
               <div className="plb-sx-head">
-                <div className="plb-menu-title">{exploring ? 'Explore' : 'Suggest'}</div>
-                {exploring && (
-                  <SlidePills className="tl-pills plb-sg-tabs" role="tablist" aria-label="Explore sections" onKeyDown={onExploreTabKey} value={galleryTab}>
-                    {['community', 'brands'].map(tab => (
-                      <button
-                        key={tab}
-                        type="button"
-                        role="tab"
-                        id={`plb-ex-tab-${tab}`}
-                        aria-selected={galleryTab === tab}
-                        aria-controls={galleryTab === tab ? `plb-ex-panel-${tab}` : undefined}
-                        tabIndex={galleryTab === tab ? 0 : -1}
-                        className={galleryTab === tab ? 'tl-pill is-on' : 'tl-pill'}
-                        onClick={() => setGalleryTab(tab)}
-                      >
-                        {tab === 'community' ? 'Palettes' : 'Brands'}
-                      </button>
-                    ))}
-                  </SlidePills>
-                )}
+                <div className="plb-menu-title">Explore</div>
+                <SlidePills className="tl-pills plb-sg-tabs" role="tablist" aria-label="Explore sections" onKeyDown={onExploreTabKey} value={galleryTab}>
+                  {EXPLORE_TABS.map(({ id: tab, label }) => (
+                    <button
+                      key={tab}
+                      type="button"
+                      role="tab"
+                      id={`plb-ex-tab-${tab}`}
+                      aria-selected={galleryTab === tab}
+                      aria-controls={galleryTab === tab ? `plb-ex-panel-${tab}` : undefined}
+                      tabIndex={galleryTab === tab ? 0 : -1}
+                      className={galleryTab === tab ? 'tl-pill is-on' : 'tl-pill'}
+                      onClick={() => setGalleryTab(tab)}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </SlidePills>
                 <button type="button" className="plb-pop-x" aria-label="Close" onClick={closeAllMenus}><IcoX /></button>
               </div>
               <YourPaletteRow
                 colors={mineColors}
-                detail={exploring ? null : `Balance ${trialSnap?.before ?? paletteScore}`}
-                help={exploring ? null : 'It scores tone range, evenness, chroma profile and distinctness.'}
+                detail={suggested ? `Balance ${trialSnap?.before ?? paletteScore}` : null}
+                help={suggested ? 'It scores tone range, evenness, chroma profile and distinctness.' : null}
                 onCompare={panelApplied?.compare ? () => { setGalleryOpen(false); setPreview({ mode: siteTheme, scene: DEFAULT_SCENE, compare: panelApplied.compare }) } : null}
                 compareLabel={`Compare ${panelApplied?.name || 'the applied option'} with your palette`}
               />
-              <div className="plb-sx-body" ref={scrollCue} {...(exploring ? { role: 'tabpanel', id: `plb-ex-panel-${galleryTab}`, 'aria-labelledby': `plb-ex-tab-${galleryTab}` } : {})}>
-                {!exploring && (variations.length === 0 ? (
+              <div className="plb-sx-body" ref={scrollCue} role="tabpanel" id={`plb-ex-panel-${galleryTab}`} aria-labelledby={`plb-ex-tab-${galleryTab}`}>
+                {suggested && (variations.length === 0 ? (
                   <p className="plb-sx-intro">Variations need at least two colours. Add another colour to the board to see them.</p>
                 ) : (
                   <>
@@ -3971,7 +3967,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
                   </>
                 ))}
 
-                {exploring && (
+                {!suggested && (
                   <>
                     <p className="plb-sx-intro">{galleryTab === 'brands'
                       ? 'Loads a brand’s published colours and its colour system. Click it again to go back.'

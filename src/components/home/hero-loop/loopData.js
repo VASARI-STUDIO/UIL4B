@@ -2,7 +2,7 @@
 // depends on a panel's pixel geometry lives in that size's config instead.
 
 import {
-  BLUE, BRAND, COLOUR_NAMES, ICON_SEARCH, INK, LOOP_PALETTES, PHOTO, TYPE, WHITE, hexToHsv,
+  BLUE, BRAND, COLOUR_NAMES, ICON_SEARCH, INK, LOOP_PALETTES, TYPE, WHITE, hexToHsv,
 } from '../uil4bKit.js';
 
 // Keystrokes: [text after the key, ms until the next key]. Spaces take longer; '⌫' deletes one character.
@@ -27,10 +27,17 @@ export const SEARCH = ICON_SEARCH;
 export const SEARCH_KEYS = keystrokes(SEARCH);
 export const FIELD_KEYS_PHONE = keystrokesPhone(BRAND);
 export const SEARCH_KEYS_PHONE = keystrokesPhone(SEARCH);
-export const ALT_TEXT = PHOTO.alt;
+// The photo the alt-text chapter writes about: the blue-door hallway sample (public/samples/from-image/interior.webp), cut to 400 and 800 wide.
+// The sentence says only what is in the picture; the marked words are what a screen reader leans on.
+export const LOOP_PHOTO = {
+  file: 'hallway.webp',
+  alt: 'A cobalt-blue door in a sunlit white hallway, with a wooden bench and an olive tree in a clay pot.',
+  altKeys: ['door', 'hallway', 'bench', 'olive', 'tree'],
+};
+export const ALT_TEXT = LOOP_PHOTO.alt;
 export const ALT_WORDS = ALT_TEXT.split(' ');
 // The words a search engine and a screen reader lean on: what is in the picture and where.
-export const ALT_KEYS = new Set(PHOTO.altKeys);
+export const ALT_KEYS = new Set(LOOP_PHOTO.altKeys);
 
 // A run of typing beats at one cursor position.
 export const keyBeats = (scene, prefix, x, y, keys) => keys.map(([, ms], i) => [scene, prefix + i, ms, x, y, 0]);
@@ -141,7 +148,7 @@ export const IMAGES = {
   'guide-1': { path: '/hero-loop/guide-1', widths: [400, 800] },
   'guide-2': { path: '/hero-loop/guide-2', widths: [400, 800] },
   'guide-3': { path: '/hero-loop/guide-3', widths: [400, 800] },
-  riders: { path: '/hero-loop/riders', widths: [400, 800] },
+  hallway: { path: '/hero-loop/hallway', widths: [400, 800] },
 }
 
 // The loop's chapters and Next stops, the same on every size: each names the

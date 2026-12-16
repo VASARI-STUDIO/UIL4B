@@ -53,7 +53,6 @@ export default function Spectrum() {
       <header className="sp-banner">
         <PillNav variant="spectrum" />
       </header>
-      <div className="sp-grain" aria-hidden="true" />
 
       <AutoplayOwner>
       <main id="main" tabIndex={-1}>

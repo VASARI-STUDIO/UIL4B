@@ -141,12 +141,11 @@ test.describe('palette toolbar fits the row it is given', () => {
   })
 
   test('Explore and Preview are on the row where it has room, and in Extra tools where it has not', async ({ page }) => {
-    // Explore (2) and Preview (3) are among the first to leave, so Undo, Redo,
-    // Randomise and Suggest stay. Measured with From image off the row: Preview
-    // joins the row from about 860px and Explore from about 1080px. At 768 both
-    // live in Extra tools (Explore opens from there). At 1024 Preview is on the row
-    // and Explore is in Extra tools. At 1280 and 1440 both are buttons on the row
-    // and Extra tools no longer lists them.
+    // Explore (5, the priority the old Suggest button had) stays on the row with
+    // Undo, Redo and Randomise at every width from 768. Preview (3) is among the
+    // first to leave: it joins the row from about 860px. At 768 it lives in Extra
+    // tools; at 1024 and up it is a button on the row and Extra tools no longer
+    // lists it.
     const bar = page.locator(BAR)
     const onRow = (name) => bar.getByRole('button', { name, exact: true })
     const panel = page.getByRole('dialog', { name: 'Extra tools' })
@@ -157,17 +156,18 @@ test.describe('palette toolbar fits the row it is given', () => {
       const previewOnRow = width === 1024
       await page.setViewportSize({ width, height: 900 })
       await settle(page)
-      await expect(onRow('Explore palettes and brands'), `${width}px: Explore left the row`).toHaveCount(0)
+      // Explore takes the priority the separate Suggest button had, so it stays on the row.
+      await expect(onRow('Explore palettes and brands'), `${width}px: Explore stays on the row`).toHaveCount(1)
       // What does not leave first is still there.
-      for (const name of ['Undo', 'Redo', 'Randomise', 'Suggest variations']) await expect(onRow(name), `${width}px: ${name} stays on the row`).toBeVisible()
+      for (const name of ['Undo', 'Redo', 'Randomise', 'Explore palettes and brands']) await expect(onRow(name), `${width}px: ${name} stays on the row`).toBeVisible()
       await expect(onRow('Preview'), `${width}px: Preview ${previewOnRow ? 'is on' : 'left'} the row`).toHaveCount(previewOnRow ? 1 : 0)
       await bar.getByRole('button', { name: 'Extra tools' }).click()
-      await expect(panel.getByRole('button', { name: 'Explore palettes and brands', exact: true }), `${width}px: Explore is in Extra tools`).toBeVisible()
+      await expect(panel.getByRole('button', { name: 'Explore palettes and brands', exact: true }), `${width}px: Explore is not doubled in Extra tools`).toHaveCount(0)
       await expect(panel.getByRole('button', { name: 'Preview', exact: true }), `${width}px: Preview is in Extra tools only when off the row`).toHaveCount(previewOnRow ? 0 : 1)
-      if (width === 768) {
-        await panel.getByRole('button', { name: 'Explore palettes and brands', exact: true }).click()
-        await expect(page.getByRole('dialog', { name: 'Explore palettes and brands' })).toBeVisible()
-      }
+      await page.keyboard.press('Escape')
+      await onRow('Explore palettes and brands').click()
+      await expect(page.getByRole(width >= 1024 ? 'complementary' : 'dialog', { name: 'Explore palettes and brands' })).toBeVisible()
+      await expect(page.getByRole('tab', { name: 'Suggested', selected: true })).toBeVisible()
       await page.keyboard.press('Escape')
     }
 
@@ -175,7 +175,7 @@ test.describe('palette toolbar fits the row it is given', () => {
       await page.setViewportSize({ width, height: 900 })
       await settle(page)
       for (const name of names) await expect(onRow(name), `${width}px: ${name} is a button on the row`).toBeVisible()
-      for (const name of ['Undo', 'Redo', 'Randomise', 'Suggest variations']) await expect(onRow(name), `${width}px: ${name} stays on the row`).toBeVisible()
+      for (const name of ['Undo', 'Redo', 'Randomise', 'Explore palettes and brands']) await expect(onRow(name), `${width}px: ${name} stays on the row`).toBeVisible()
       await bar.getByRole('button', { name: 'Extra tools' }).click()
       for (const name of names) await expect(panel.getByRole('button', { name, exact: true }), `${width}px: ${name} is not doubled in Extra tools`).toHaveCount(0)
       await page.keyboard.press('Escape')
