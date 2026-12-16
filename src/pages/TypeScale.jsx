@@ -252,8 +252,7 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
   const [sheetOpen, setSheetOpen] = useState(false)
   // The sheet's two tabs: the settings, and the code for the scale.
   const [sheetTab, setSheetTab] = useState('settings')
-  const phone = useMedia('(max-width: 767px)')
-  const desktopW = useMedia('(min-width: 1024px)')
+  const phone = useMedia('(max-width: 1023px)')
   useFitPanel('.tsc-page .tsc-config')
   const ladderRef = useRef(null)
   const pageColRef = useRef(null)
@@ -1158,7 +1157,7 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
                 <div className="tsc-fams">
                   <div className="tsc-fams-grid">
                     <div className="tsc-fam">
-                      {!desktopW && headingFont ? (
+                      {phone && headingFont ? (
                         <FamilyRow idBase="tsc-hweight" label="Heading family" intent="heading" fonts={catalog} font={headingFont} weight={headingW} onPickFont={chooseHeading} onWeight={chooseHeadingWeight} />
                       ) : (
                         <>
@@ -1173,7 +1172,7 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
                       )}
                     </div>
                     <div className="tsc-fam">
-                      {!desktopW && bodyFont ? (
+                      {phone && bodyFont ? (
                         <FamilyRow idBase="tsc-bweight" label="Body family" fonts={catalog} font={bodyFont} weight={bodyW} onPickFont={chooseBody} onWeight={chooseBodyWeight} />
                       ) : (
                         <>
