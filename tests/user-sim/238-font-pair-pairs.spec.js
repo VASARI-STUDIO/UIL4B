@@ -7,15 +7,15 @@
 //      row (and its dock pill) opens a sheet holding that family's controls
 //   3  Shuffle (in the heading card) keeps a locked side, never makes a pair of one
 //      family; Swap and Undo are items of the toolbar's More, and a pick or shuffle also offers Undo on its toast
-//   4  typed text fills the headline, lede and sub-heading, and the body repeats it twice
+//   4  typed text fills the headline and lede of the Article scene, and the body repeats it three times
 //   5  the export asks for the regular, 600 and bold weights and the italic
 //
 // MUTATIONS (each should fail the spec named):
 //   - put a .fpr-card-head or a per-row reason back in the row  -> 1
-//   - render the panel (not the rows and sheet) on a phone      -> 2
+//   - render the panel (not the dock pills and sheet) on a phone -> 2
 //   - make shufflePair ignore `lock`                            -> 3 (lock tests)
 //   - let shufflePair draw the body's own family                -> 3 (never one family)
-//   - stop doubling `sample` in .fpr-body, or drop it from .fpr-lede -> 4
+//   - stop repeating the typed words in the Article body, or drop them from .tv-lead -> 4
 //   - drop the 600 / italic from bodyFaceWeights                -> 5
 import { test, expect } from './base.js'
 import { go, watch } from './helpers.js'
@@ -38,7 +38,10 @@ const FONTS = [
 ]
 
 // From 768 the panel's suggestion rows are in the page; on a phone they live in
-// the body family's sheet, so the page itself holds the two family rows.
+// the body family's sheet, opened from the dock's Heading and Body pills. The phone
+// family rows under the specimen were removed in the preview redesign, so that
+// promise is now "one tap from the dock", not "a row under the specimen".
+// The preview scenes are the shared frame's tabs (Article, App screen, Poster).
 async function open(page, width = 1440) {
   watch(page, `a designer pairing fonts at ${width}px`)
   await page.addInitScript((fonts) => {
@@ -46,7 +49,7 @@ async function open(page, width = 1440) {
   }, FONTS)
   await page.setViewportSize({ width, height: width < 768 ? 844 : 900 })
   await go(page, '/create/font-pair')
-  if (width < 768) await expect(page.locator('.fpr-frow')).toHaveCount(2)
+  if (width < 768) await expect(page.locator('.fpr-dock .fpr-pill')).toHaveCount(2)
   else await expect(page.locator('.fpr-card')).toHaveCount(6)
 }
 
@@ -120,37 +123,43 @@ test.describe('Font Pair · suggestions are rows', () => {
 })
 
 test.describe('Font Pair · phone', () => {
-  test('at 390 the specimen is above two family rows, and the panel is gone', async ({ page }) => {
+  test('at 390 the dock reaches both families in one tap, the panel is gone and the page does not scroll', async ({ page }) => {
     await open(page, 390)
-    const read = await page.evaluate(() => {
-      const specimen = document.querySelector('.fpr-specimen')
-      const rows = document.querySelector('.fpr-fampair')
-      return {
-        dom: !!(specimen.compareDocumentPosition(rows) & Node.DOCUMENT_POSITION_FOLLOWING),
-        specimenTop: specimen.getBoundingClientRect().top,
-        specimenBottom: specimen.getBoundingClientRect().bottom,
-        rowsTop: rows.getBoundingClientRect().top,
-        panel: document.querySelectorAll('.fpr-config, .fpr-panel').length,
-        cards: document.querySelectorAll('.fpr-fam, .fpr-card').length,
-        overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
-      }
-    })
-    expect(read.dom, 'the specimen is not first in the DOM').toBe(true)
-    expect(read.specimenTop).toBeLessThan(844)
-    expect(read.specimenBottom, 'the specimen is not above the family rows').toBeLessThanOrEqual(read.rowsTop + 1)
+    const read = await page.evaluate(() => ({
+      panel: document.querySelectorAll('.fpr-config, .fpr-panel').length,
+      oldRows: document.querySelectorAll('.fpr-frow').length,
+      cards: document.querySelectorAll('.fpr-fam, .fpr-card').length,
+      overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      scrolls: document.documentElement.scrollHeight - window.innerHeight,
+      hostTop: document.querySelector('.tpv-host').getBoundingClientRect().top,
+    }))
     expect(read.panel, 'the panel is still on a phone').toBe(0)
+    expect(read.oldRows, 'the old family rows are back under the specimen').toBe(0)
     expect(read.cards, 'family cards or suggestions render outside a sheet').toBe(0)
     expect(read.overflow).toBeLessThanOrEqual(1)
+    expect(read.scrolls, 'the page scrolls on a phone').toBeLessThanOrEqual(1)
+    expect(read.hostTop, 'the preview starts below the first screen').toBeLessThan(844)
     const dock = page.locator('.fpr-dock')
     await expect(dock.getByRole('button', { name: 'Copy CSS' })).toBeVisible()
-    await expect(dock.getByRole('button', { name: /^Heading family, Instrument Sans, weight 600/ })).toBeVisible()
-    await expect(dock.getByRole('button', { name: /^Body family, Instrument Sans, weight 400/ })).toBeVisible()
     await expect(dock.getByRole('button', { name: 'Save to a project' })).toBeVisible()
+    // One tap on each pill names the family and its weight in the sheet.
+    await dock.getByRole('button', { name: /^Heading family, Instrument Sans, weight 600/ }).click()
+    const headSheet = page.getByRole('dialog', { name: 'Heading family' })
+    await expect(headSheet.locator('.fpr-fam-name')).toHaveText('Instrument Sans')
+    await expect(headSheet.getByRole('button', { name: 'Heading weight: 600' })).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(headSheet).toHaveCount(0)
+    await dock.getByRole('button', { name: /^Body family, Instrument Sans, weight 400/ }).click()
+    const bodySheet = page.getByRole('dialog', { name: 'Body family' })
+    await expect(bodySheet.locator('.fpr-fam-name')).toHaveText('Instrument Sans')
+    await expect(bodySheet.getByRole('button', { name: 'Body weight: 400' })).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(bodySheet).toHaveCount(0)
   })
 
-  test('a row opens its sheet; Use this pair changes the body and the sheet stays; Escape closes and frees the page', async ({ page }) => {
+  test('a dock pill opens its sheet; Use this pair changes the body and the sheet stays; Escape closes and frees the page', async ({ page }) => {
     await open(page, 390)
-    await page.locator('.fpr-frow').nth(1).click()
+    await page.locator('.fpr-dock .fpr-pill').nth(1).click()
     const sheet = page.getByRole('dialog', { name: 'Body family' })
     await expect(sheet).toBeVisible()
     expect(await htmlOverflow(page), 'the page still scrolls behind the sheet').toBe('hidden')
@@ -312,19 +321,20 @@ test.describe('Font Pair · lock, shuffle, swap, undo', () => {
 })
 
 test.describe('Font Pair · typed text', () => {
-  test('goes in the headline, lede and sub-heading, and the body repeats it twice', async ({ page }) => {
+  // The Article scene is the one the frame opens on. The headline and the lede
+  // carry the typed words; the sub-headings are fixed copy; the body repeats it.
+  test('goes in the headline and lede, and the body repeats it', async ({ page }) => {
     await open(page)
-    await page.getByRole('button', { name: 'Article' }).click()
+    await expect(page.getByRole('tab', { name: /^Article/ })).toHaveAttribute('aria-selected', 'true')
     const words = 'Ship interfaces that hold up'
-    const before = await page.locator('.fpr-body').innerText()
-    // From 1024 the field sits in the stage head.
-    await expect(page.locator('#fpr-text-stage')).toBeVisible()
-    await page.locator('#fpr-text-stage').fill(words)
-    await expect(page.locator('.fpr-h1')).toHaveText(words)
-    await expect(page.locator('.fpr-h2')).toHaveText(words)
-    await expect(page.locator('.fpr-lede')).toHaveText(words)
-    // The body is the typed words twice, so a short line still fills a paragraph.
-    await expect(page.locator('.fpr-body')).toHaveText(`${words} ${words}`)
+    const before = await page.locator('.tpv-host .tv-b').first().innerText()
+    // From 1024 the field is in the panel, beside the specimen.
+    await expect(page.locator('#fpr-text-stage')).toHaveCount(0)
+    await page.locator('.fpr-panel #fpr-text').fill(words)
+    await expect(page.locator('.tpv-host .tv-h1')).toHaveText(words)
+    await expect(page.locator('.tpv-host .tv-lead')).toHaveText(words)
+    // The body is the typed words three times, so a short line still fills a paragraph.
+    await expect(page.locator('.tpv-host .tv-b').first()).toHaveText(`${words} ${words} ${words}`)
     expect(before).not.toContain(words)
   })
 
@@ -339,9 +349,22 @@ test.describe('Font Pair · typed text', () => {
     })
     expect(order.fams).toBeLessThan(order.field)
     expect(order.field).toBeLessThan(order.suggest)
-    await page.getByRole('button', { name: 'Article' }).click()
     await field.fill('Ship interfaces that hold up')
-    await expect(page.locator('.fpr-h1')).toHaveText('Ship interfaces that hold up')
+    await expect(page.locator('.tpv-host .tv-h1')).toHaveText('Ship interfaces that hold up')
+  })
+
+  test('the scene tabs switch between Article, App screen and Poster, and the typed words follow', async ({ page }) => {
+    await open(page)
+    const tabs = page.getByRole('tablist', { name: 'Previews' })
+    await expect(tabs.getByRole('tab')).toHaveCount(3)
+    await page.locator('.fpr-panel #fpr-text').fill('Ship interfaces that hold up')
+    for (const [name, scene] of [['App screen', 'app'], ['Poster', 'poster'], ['Article', 'article']]) {
+      const tab = tabs.getByRole('tab', { name: new RegExp(`^${name}`) })
+      await tab.click()
+      await expect(tab).toHaveAttribute('aria-selected', 'true')
+      await expect(page.locator('.tpv-host')).toHaveAttribute('data-scene', scene)
+      await expect(page.locator('.tpv-host .tv-h1')).toHaveText('Ship interfaces that hold up')
+    }
   })
 })
 
@@ -352,10 +375,10 @@ test.describe('Font Pair · the export loads what the page uses', () => {
     const css = await page.locator('#fpr-export').innerText()
     expect(css).toContain('family=Instrument%20Sans:ital,wght@0,400;0,600;0,700;1,400')
     await expect(page.locator('.fpr-delivery .fpr-hint')).toContainText('Instrument Sans 400, 600, 700 and 400 italic')
-    // The product screen's status pill is set in the 600 the import carries.
-    await page.getByRole('button', { name: 'Product' }).click()
-    const pillWeight = await page.locator('.fpr-pp-status').evaluate((el) => getComputedStyle(el).fontWeight)
-    expect(pillWeight).toBe('600')
+    // The App screen's buttons are set in the 600 the import carries.
+    await page.getByRole('tab', { name: /^App screen/ }).click()
+    const btnWeight = await page.locator('.tpv-host .tv-btn').first().evaluate((el) => getComputedStyle(el).fontWeight)
+    expect(btnWeight).toBe('600')
   })
 
   test('a body family without italics asks for none', async ({ page }) => {
