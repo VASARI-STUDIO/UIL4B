@@ -444,6 +444,8 @@
 .cc .cc-frame { background: var(--tl-card); }
 .cc .cc-stage { height: 100%; }
 .cc .cc-stage[hidden] { display: none; }
+/* The 960 px scene is shown at actual size in a wider stage: centre it so the canvas reads as one block. */
+.cc .cc-stage .ps--tabs .ps-panes .tp-frame--bare .tp-stage { place-items: start center; }
 .cc .cc-pairs-view { display: grid; gap: var(--s-3); height: 100%; overflow: auto; overscroll-behavior: contain; padding: var(--s-4); }
 .cc .cc-pairs-view .cc-back { justify-self: start; height: 44px; }
 .cc .ps-acts .ps-quiet { height: 44px; font-size: 14px; font-weight: 500; }

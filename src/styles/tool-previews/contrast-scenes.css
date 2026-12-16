@@ -27,18 +27,18 @@
 .cs-row,.cs-fill{display:grid;grid-template-columns:minmax(0,1fr) 240px}
 .cs-fill{flex:1}
 .cs-fill span:first-child{background:var(--cs-bg);border-inline:1px solid var(--cs-c-line)}
-.cs-cell{position:relative;background:var(--cs-bg);color:var(--cs-fg);padding:14px 32px;border-inline:1px solid var(--cs-c-line)}
+.cs-cell{position:relative;background:var(--cs-bg);color:var(--cs-fg);padding:20px 32px;border-inline:1px solid var(--cs-c-line)}
 /* A failing block: a 3 px rule down its left edge. The note beside it says it in words. */
 .cs-cell[data-fail="on"]::before,.cs-cell:has(> [data-fail="on"])::before{content:"";position:absolute;inset:0 auto 0 0;width:3px;background:var(--cs-c-err)}
 
 /* The Text scene: one block per size. */
 .cs-t{display:block}
-.cs-t--large{font-size:24px;font-weight:400;line-height:1.25}
+.cs-t--large{font-size:24px;font-weight:400;line-height:1.25;text-wrap:balance}
 .cs-t--body{font-size:16px;font-weight:400;line-height:1.6}
 .cs-t--bold{font-size:18.66px;font-weight:700;line-height:1.4}
 
 /* The Form scene. */
-.cs-h{font-size:24px;font-weight:600;line-height:1.25}
+.cs-h{font-size:24px;font-weight:600;line-height:1.25;text-wrap:balance}
 .cs-field{display:grid;gap:12px}
 .cs-lab{font-size:14px;font-weight:500;line-height:1.4}
 .cs-in{display:flex;align-items:center;height:44px;padding:0 14px;border:1px solid var(--cs-fg);border-radius:12px;background:var(--cs-bg);font-size:16px}
@@ -50,7 +50,7 @@
 .cs-btn--fill{background:var(--cs-fg);color:var(--cs-bg)}
 
 /* The notes gutter, level with each row. */
-.cs-gutter{padding:14px 16px}
+.cs-gutter{padding:20px 16px}
 .cs-note{display:grid;gap:12px}
 .cs-n{display:grid;gap:2px;font-size:14px;line-height:1.4;color:var(--cs-c-dim)}
 .cs-res{display:inline-flex;align-items:center;gap:6px;font-weight:600}
