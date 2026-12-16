@@ -726,6 +726,24 @@
   color: var(--tl-soft);
 }
 
+/* The next tool, once something is ready: one quiet line, no heavier than the batch note above it. */
+.fc .fc-next {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--tl-soft);
+}
+
+.fc .fc-next a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+@media (hover: hover) {
+  .fc .fc-next a:hover { color: var(--tl-ink); }
+}
+
 /* The output readout. One line, under the controls it explains, and quiet
    enough that it reads as a status rather than another control. */
 .fc .fc-outsize {
