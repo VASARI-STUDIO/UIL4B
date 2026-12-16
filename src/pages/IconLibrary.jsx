@@ -1576,7 +1576,19 @@ function StyleArt({ pack, name, px, ink }) {
 
 // The other drawings of this glyph: other packs' versions the grid folded into one tile. Quiet: a
 // count line, then one pill per version that opens it in the editor (the same swap a Similar tile makes).
-function AltsSection({ alts, onPick }) {
+// A pill names its pack plus what its name adds to the name the group shares ("Heroicons 20 solid"),
+// so two versions from one pack read apart. Opening one keeps the group, so the row stays and the
+// first version is one press away.
+const splitId = (id) => { const i = id.indexOf(':'); return [id.slice(0, i), id.slice(i + 1)] }
+function sharedStem(names) {
+  const parts = names.map(n => n.split('-'))
+  const stem = []
+  for (let k = 0; parts.every(p => k < p.length && p[k] === parts[0][k]); k++) stem.push(parts[0][k])
+  return stem.length
+}
+function AltsSection({ selfId, alts, onPick }) {
+  const group = [selfId, ...alts].filter(Boolean)
+  const stem = sharedStem(group.map(id => splitId(id)[1]))
   return (
     <div className="ied-alts" id="ied-sec-alts">
       <div className="ied-lblrow">
@@ -1584,8 +1596,9 @@ function AltsSection({ alts, onPick }) {
       </div>
       <div className="ied-alts-row" role="group" aria-labelledby="ied-alts-label">
         {alts.map(id => {
-          const i = id.indexOf(':')
-          const pack = id.slice(0, i), name = id.slice(i + 1)
+          const [pack, name] = splitId(id)
+          const variant = name.split('-').slice(stem).join(' ')
+          const label = variant ? `${packLabel(pack)} ${variant}` : packLabel(pack)
           return (
             <button
               key={id}
@@ -1593,8 +1606,8 @@ function AltsSection({ alts, onPick }) {
               className="ied-tn ied-alts-pill"
               data-alt={id}
               aria-label={`Open ${name} from ${packLabel(pack)}`}
-              onClick={() => onPick?.({ id, pack, name, cdn: true })}
-            >{packLabel(pack)}</button>
+              onClick={() => onPick?.({ id, pack, name, cdn: true, alts: group.filter(g => g !== id) })}
+            >{label}</button>
           )
         })}
       </div>
@@ -3190,7 +3203,7 @@ function IconCustomizer({ icon, addMode, isPro, planKnown, saveLimit = Infinity,
                   onPick={onPick}
                 />
               )}
-              {Array.isArray(icon?.alts) && icon.alts.length > 0 && <AltsSection alts={icon.alts} onPick={onPick} />}
+              {Array.isArray(icon?.alts) && icon.alts.length > 0 && <AltsSection selfId={icon.id} alts={icon.alts} onPick={onPick} />}
               {colourRow !== 'none' && (<div className="ied-colsec" id="ied-sec-colour">
                 <div className="ied-lblrow">
                   <label className="ied-lbl" id="ied-colour-label">Colour</label>
