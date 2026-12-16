@@ -159,7 +159,7 @@ export function llmsClaims() {
   const proPrice = lead
     ? `from ${formatMoney(lead.perMonth, lead.currency)} ${CURRENCY_CODE} a month`
     : 'priced on the plans page'
-  // Each tool gives Free one image format or code snippet; the kits are the
+  // Every code copy is free and each tool gives Free one image download; the kits are the
   // part that is priced by format. A list that comes back empty drops its
   // clause rather than printing "in ." to a crawler.
   const freeKit = [

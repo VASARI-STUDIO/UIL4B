@@ -9,7 +9,7 @@ import { getStripe, hasStripeKey } from '../utils/stripeClient'
 import { usePriceRetry, usePrices, useProPrice, formatPrice } from '../hooks/usePrices'
 import { PLAN_LADDER } from '../config/planLadder'
 import { EVENTS, sendEvent } from '../utils/productEvents'
-import { renewalDisclosure, quotableAmount, periodWords } from '../utils/renewalDisclosure'
+import { renewalDisclosure, quotableAmount, periodWords, WITHDRAWAL_LINE } from '../utils/renewalDisclosure'
 import { verifyErrorText } from '../utils/emailVerification'
 import { checkoutErrorText, checkoutErrorAction, plainError } from '../utils/checkoutError'
 import ReportProblemLink from '../components/ReportProblemLink'
@@ -617,6 +617,7 @@ export default function Checkout() {
         <p className="checkout-renewal" aria-live="polite" aria-atomic="true">{renewal}</p>
         <p className="ck-renew gh" aria-hidden="true">{renewalFor(otherKey) || NBSP}</p>
       </div>
+      <p className="checkout-withdrawal">{WITHDRAWAL_LINE}</p>
       <p className="checkout-terms">
         By subscribing you agree to our <Link to="/terms" target="_blank" rel="noopener noreferrer">Terms</Link> and <Link to="/privacy" target="_blank" rel="noopener noreferrer">Privacy Policy</Link>
       </p>

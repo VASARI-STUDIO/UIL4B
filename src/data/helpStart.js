@@ -72,7 +72,7 @@ export const HELP_STARTS = Object.freeze([
     opensWith: 'a sample from five packs',
     // What is free and what is capped is stated the same way /plans states it,
     // from the same constant, so the two surfaces cannot disagree.
-    body: `Search a sample of the library and copy its SVGs, up to a daily limit, signed out. A free account opens more packs. Saving your own custom icons needs an account. The free plan allows ${FREE_SAVE_LIMITS.customIcons} icons per project.`,
+    body: `Search a sample of the library and copy as many SVGs as you like, signed out. A free account opens more packs. Saving your own custom icons needs an account. The free plan allows ${FREE_SAVE_LIMITS.customIcons} icons per project.`,
   }),
   Object.freeze({
     id: 'files',
