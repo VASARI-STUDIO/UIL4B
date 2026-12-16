@@ -115,22 +115,25 @@ test.describe('Semantic Colour: Contrast pairs and About this page', () => {
     await expect(page.locator('.stc-pairs'), 'the table is not under the stage until asked for').toHaveCount(0)
     await openSemanticPairs(page)
     await expect(page.getByRole('region', { name: 'Contrast pairs' })).toBeVisible()
-    await expect(page.locator('.stc-pairsframe [data-pair]').first()).toBeVisible()
+    await expect(page.locator('.stc-pairs-view [data-pair]').first()).toBeVisible()
     await expect(page.locator('.stc-pairs th.is-now')).toHaveText('Light')
-    await page.getByRole('group', { name: 'Preview mode' }).getByRole('button', { name: 'Dark' }).click()
+    // The pairs view replaces the stage, so the theme is chosen on the stage and the table follows it.
+    await page.getByRole('button', { name: 'Back to preview' }).click()
+    await page.getByRole('group', { name: 'Preview theme' }).getByRole('button', { name: 'Dark' }).click()
+    await openSemanticPairs(page)
     await expect(page.locator('.stc-pairs th.is-now')).toHaveText('Dark')
   })
 
-  test('keyboard: the Contrast pairs button takes Enter, and a scene button brings the stage back', async ({ page }) => {
+  test('keyboard: the Pairs table button takes Enter, and Back to preview brings the stage back', async ({ page }) => {
     watch(page, 'a keyboard designer')
     await go(page, '/create/semantic-color')
-    const btn = page.getByRole('group', { name: 'Scene' }).getByRole('button', { name: 'Contrast pairs', exact: true })
+    const btn = page.locator('[data-tool-toolbar]').getByRole('button', { name: 'Pairs table', exact: true })
     await btn.focus()
     await page.keyboard.press('Enter')
     await expect(btn).toHaveAttribute('aria-pressed', 'true')
-    await expect(page.locator('.stc-pairsframe')).toBeVisible()
-    await page.getByRole('group', { name: 'Scene' }).getByRole('button', { name: 'Orders', exact: true }).click()
-    await expect(page.locator('.stc-pairsframe')).toHaveCount(0)
+    await expect(page.locator('.stc-pairs-view')).toBeVisible()
+    await page.getByRole('button', { name: 'Back to preview' }).click()
+    await expect(page.locator('.stc-pairs-view')).toHaveCount(0)
   })
 
   test('on a phone the table is in the stage bar More', async ({ browser }) => {
@@ -174,11 +177,7 @@ test.describe('Contrast Checker: Colours and pairs', () => {
   test('keyboard: the view option takes Enter and Space on a pair', async ({ page }) => {
     watch(page, 'a keyboard designer')
     await go(page, '/create/contrast')
-    const opt = page.getByText('Colours and pairs', { exact: true }).first()
-    await opt.focus().catch(() => {})
-    await page.getByRole('button', { name: 'Colours and pairs' }).focus()
-    await page.keyboard.press('Enter')
-    await expect(page.locator('.cc-frame--pairs')).toBeVisible()
+    await openContrastPairs(page)
     const pair = page.locator('.cc-pair').nth(1)
     await pair.focus()
     await page.keyboard.press('Space')
