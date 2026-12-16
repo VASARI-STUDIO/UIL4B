@@ -1,5 +1,5 @@
 import {
-  ADDED, ALT_KEYS, ALT_WORDS, PICKED_ICON, EASE, FIELD_KEYS_PHONE, FONTS, GRID, NAMES, PALS, PICK,
+  ADDED, ALT_KEYS, EXPORT_KIT_ROWS, ALT_WORDS, PICKED_ICON, EASE, FIELD_KEYS_PHONE, FONTS, GRID, NAMES, PALS, PICK,
   PK_FROM, PK_HUE, PK_TO, ROLES, RESULTS, SEARCH_KEYS_PHONE, fgFor, hsvHex, lerp3,
 } from './loopData'
 import { BLUE, INK as KIT_INK, TYPE } from '../uil4bKit.js'
@@ -20,9 +20,9 @@ const dim = (a) => `rgba(var(--hl-ink-rgb),${a})`
 // The three type scales offered on the phone: [ratio, name, label].
 const RATIOS = [[1.25, 'Major third', '1.25'], [1.5, 'Perfect fifth', '1.5'], [1.618, 'Golden ratio', '1.618']]
 const STEPS = [['text-3xl', 4], ['text-2xl', 3], ['text-xl', 2], ['text-base', 0]]
-// The first four of the six exports, with the export dialog's names; six do not fit at 358x444.
-const FORMATS = [['UI kit', ''], ['Style guide', ''], ['Code', ''], ['Book', 'Pro']]
-const SG = 1
+// The export dialog's four kits, in its order.
+const FORMATS = EXPORT_KIT_ROWS
+const SG = 0
 const TOOLS = ['Palette', 'Export', 'Icon Library', 'Font Pair', 'Type Scale', 'Alt Text']
 const GENERIC = GRID.slice(0, 10)
 const RING = '0 0 0 2px var(--hl-frame), 0 0 0 3.5px var(--hl-ink)'
@@ -56,7 +56,8 @@ export function derivePhoneVals(loop, model, geo) {
   })
 
   // Export
-  const fmt = P('pSG') ? SG : 0
+  const fmt = SG
+  const open = P('pSG')
   // Export keeps its finished frame through the closing rewind, so the sheet never drops while it fades out.
   const exporting = at('prog')
   const exported = P('saved')
@@ -127,11 +128,11 @@ export function derivePhoneVals(loop, model, geo) {
     formats: FORMATS.map(([n, tag], i) => ({
       n, tag, bg: i === fmt ? dim('.1') : 'transparent', c: tag ? dim('.72') : INK,
       dot: i === fmt ? 1 : 0, ring: i === fmt ? INK : dim('.4'), sc: beat === 'pSG' && i === SG ? 0.97 : 1,
-      mt: i === 3 ? 6 : 0, swDisp: i === SG ? 'flex' : 'none', swOp: i === fmt ? 1 : 0,
+      mt: i === 1 ? 6 : 0, swDisp: i === SG ? 'flex' : 'none', swOp: open ? 1 : 0,
     })),
-    kitOp: fmt === 0 ? 1 : 0, sgOp: fmt === SG ? 1 : 0,
-    kitTr: fmt === SG ? 'opacity 90ms ease-out' : `opacity 200ms ${EASE} 100ms`, sgTr: fmt === SG ? `opacity 200ms ${EASE} 100ms` : 'opacity 90ms ease-out',
-    goLabel: exporting ? 'Exporting…' : fmt === SG ? 'Export style guide' : 'Export UI kit',
+    kitOp: open ? 0 : 1, sgOp: open ? 1 : 0,
+    kitTr: open ? 'opacity 90ms ease-out' : `opacity 200ms ${EASE} 100ms`, sgTr: open ? `opacity 200ms ${EASE} 100ms` : 'opacity 90ms ease-out',
+    goLabel: exporting ? 'Exporting…' : `Export ${FORMATS[SG][0]}`,
     goScale: beat === 'pGo' ? 0.97 : 1, goOp: exported ? 0 : 1, prog: exporting ? 1 : 0, progMs: exporting ? 760 : 0,
     doneOp: exported ? 1 : 0, openBg: beat === 'pOpen' ? dim('.14') : 'transparent', openScale: beat === 'pOpen' ? 0.97 : 1,
     guideY: opened ? '0%' : '100%', guideTr: opened ? `transform 320ms ${EASE}` : 'none',
