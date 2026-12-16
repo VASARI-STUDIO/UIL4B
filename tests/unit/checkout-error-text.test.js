@@ -35,7 +35,7 @@ test('the refusals a buyer can act on get their own sentence', () => {
 })
 
 test('an unverified email keeps its reason code and reads as a plain sentence', () => {
-  const text = checkoutErrorText(failure(403, 'Verify your email address before subscribing. No payment session was created.', { code: 'email-unverified' }))
+  const text = checkoutErrorText(failure(403, 'Verify your email address before subscribing. Nothing has been charged.', { code: 'email-unverified' }))
   assert.equal(text, 'Verify your email address before you subscribe.')
 })
 

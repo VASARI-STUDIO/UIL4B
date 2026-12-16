@@ -1,0 +1,24 @@
+diff --git a/api/verify-admin.js b/api/verify-admin.js
+index 5a6167a69..01d9dce02 100644
+--- a/api/verify-admin.js
++++ b/api/verify-admin.js
+@@ -4,6 +4,7 @@ import { isAdminEmail, adminEmails } from './_lib/adminEmails.js'
+ // The CORS allowlist, shared with /api/support and the Stripe flows.
+ import { allowedOrigins } from './_lib/origins.js'
+ import { limitRequest } from './_lib/rateLimit.js'
++import { sweepIfDue } from './_lib/adminClaimSweep.js'
+ // The moderator roster. Files in api/_lib are not deployed as routes.
+ import {
+   reconcileModeratorClaim, roleFromDecodedToken,
+@@ -133,6 +134,11 @@ export default async function handler(req, res) {
+       }
+     }
+ 
++    // A removed administrator who never calls this route again would keep the
++    // claim, so a verified administrator's call also sweeps every account, at
++    // most once per interval (api/_lib/adminClaimSweep.js).
++    if (isAdmin) await sweepIfDue(adminDb(), adminAuth(), { keepUid: decoded.uid })
++
+     // ── Keep the moderator claim in step with the roster ──────────────────
+     // The roster is the source of truth and the claim is derived from it. It
+     // is reconciled on every handshake and written only when the two differ.

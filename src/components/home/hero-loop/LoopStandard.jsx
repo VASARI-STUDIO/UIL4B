@@ -1,10 +1,10 @@
 import { Fragment } from 'react'
 import { buildLoopModel, useLoop } from './useLoop'
-import { CHAPTERS, EXTRA_STEPS, SETTLE, PANEL_LABEL, RESULTS, PK_FROM, PK_HUE, PK_TO, FIELD_KEYS, SEARCH_KEYS, ALT_WORDS, SEARCH, dragSteps, keyBeats, pickerPlacers } from './loopData'
+import { CHAPTERS, EXTRA_STEPS, SETTLE, PANEL_LABEL, RESULTS, PK_FROM, PK_HUE, PK_TO, FIELD_KEYS, SEARCH_KEYS, ALT_WORDS, LOOP_PHOTO, SEARCH, dragSteps, keyBeats, pickerPlacers } from './loopData'
 import { deriveVals, stackedRows } from './loopVals'
 import { ChapterButtons, ExportRows, LoopImage, NextButton, PauseButton } from './LoopParts'
 import { PHOTO_META } from './photoMeta'
-import { BLUE, BRAND, INK as KIT_INK, PHOTO, SAMPLE_PAGE, STYLE_GUIDE_FILE, TYPE } from '../uil4bKit'
+import { BLUE, BRAND, INK as KIT_INK, SAMPLE_PAGE, STYLE_GUIDE_FILE, TYPE } from '../uil4bKit'
 import './hero-loop.css'
 
 const PK_BOX = [822, 209]
@@ -97,7 +97,7 @@ export default function LoopStandard({ active }) {
     <div
       className={`lp-root ${v.rootClass}`} aria-label={PANEL_LABEL} role="group" {...loop.rootProps}
       style={{
-        position: 'relative', width: '100%', height: '100%', overflow: 'hidden', borderRadius: 17, background: '#0B0C0E', color: '#EFEEEA',
+        position: 'relative', width: '100%', height: '100%', overflow: 'hidden', borderRadius: 17, background: 'var(--hl-frame)', color: 'var(--hl-ink)',
         fontFamily: "'Geist', system-ui, sans-serif", boxSizing: 'border-box',
       }}
     >
@@ -113,18 +113,18 @@ export default function LoopStandard({ active }) {
       <div
         style={{
           position: 'absolute', left: 0, right: 0, top: 0, height: 56,
-          borderBottom: '1px solid rgba(239,238,234,.08)', zIndex: 3, background: '#0B0C0E',
+          borderBottom: '1px solid rgba(var(--hl-ink-rgb),.08)', zIndex: 3, background: 'var(--hl-frame)',
         }}
       >
         <span
           aria-hidden="true"
           style={{
             position: 'absolute', left: 12, top: 10, width: 36, height: 36, borderRadius: 999,
-            border: '1px solid rgba(239,238,234,.14)', display: 'grid', placeItems: 'center',
+            border: '1px solid rgba(var(--hl-ink-rgb),.14)', display: 'grid', placeItems: 'center',
           }}
         >
           <svg
-            aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#EFEEEA"
+            aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--hl-ink)"
             strokeWidth="2" strokeLinecap="round"
           >
             <path d="M15 18l-6-6 6-6" />
@@ -133,7 +133,7 @@ export default function LoopStandard({ active }) {
         <span
           style={{
             position: 'absolute', left: 56, top: 10, height: 36, padding: '0 16px', borderRadius: 999,
-            border: '1px solid rgba(239,238,234,.14)', display: 'flex', alignItems: 'center', gap: 8,
+            border: '1px solid rgba(var(--hl-ink-rgb),.14)', display: 'flex', alignItems: 'center', gap: 8,
             fontSize: 13.5, fontWeight: 500, whiteSpace: 'nowrap',
           }}
         >
@@ -153,7 +153,7 @@ export default function LoopStandard({ active }) {
           aria-hidden="true"
           style={{
             position: 'absolute', left: 200, top: 10, width: 140, height: 36, boxSizing: 'border-box',
-            padding: '0 14px', borderRadius: 999, border: '1px solid rgba(239,238,234,.14)',
+            padding: '0 14px', borderRadius: 999, border: '1px solid rgba(var(--hl-ink-rgb),.14)',
             background: v.actionBg, display: 'flex', alignItems: 'center', justifyContent: 'space-between',
             fontSize: 13.5, opacity: v.actionOp, transform: `scale(${v.actionScale})`,
             transition: `background-color 120ms cubic-bezier(.23,1,.32,1), transform 120ms cubic-bezier(.23,1,.32,1), opacity 200ms cubic-bezier(.23,1,.32,1) ${v.actionDelay}`,
@@ -163,7 +163,7 @@ export default function LoopStandard({ active }) {
           <kbd
             style={{
               fontFamily: "'Geist Mono', monospace", fontSize: 9.5, letterSpacing: '.06em',
-              color: 'rgba(239,238,234,.6)', opacity: v.kbdOp,
+              color: 'rgba(var(--hl-ink-rgb),.6)', opacity: v.kbdOp,
             }}
           >
             SPACE
@@ -177,14 +177,14 @@ export default function LoopStandard({ active }) {
           <span
             aria-hidden="true"
             style={{
-              flex: 'none', width: 1, height: 20, margin: '0 6px 0 4px', background: 'rgba(239,238,234,.16)',
+              flex: 'none', width: 1, height: 20, margin: '0 6px 0 4px', background: 'rgba(var(--hl-ink-rgb),.16)',
             }}
           />
           <ChapterButtons loop={loop} v={v} box={{ width: 72, height: 44, marginLeft: 4 }} />
           <span
             aria-hidden="true"
             style={{
-              flex: 'none', width: 1, height: 20, margin: '0 8px 0 10px', background: 'rgba(239,238,234,.16)',
+              flex: 'none', width: 1, height: 20, margin: '0 8px 0 10px', background: 'rgba(var(--hl-ink-rgb),.16)',
             }}
           />
           <NextButton loop={loop} v={v} box={{ flex: 'none', width: 160, height: 36 }} />
@@ -194,14 +194,14 @@ export default function LoopStandard({ active }) {
             aria-hidden="true"
             style={{
               position: 'relative', width: 100, height: 36, boxSizing: 'border-box', borderRadius: 999,
-              border: '1px solid rgba(239,238,234,.14)', background: v.exportBg, display: 'flex',
+              border: '1px solid rgba(var(--hl-ink-rgb),.14)', background: v.exportBg, display: 'flex',
               alignItems: 'center', justifyContent: 'center', gap: 8, fontSize: 13.5, opacity: v.exportOp,
               transform: `scale(${v.exportScale})`,
               transition: 'background-color 120ms cubic-bezier(.23,1,.32,1), transform 120ms cubic-bezier(.23,1,.32,1), opacity 200ms cubic-bezier(.23,1,.32,1)',
             }}
           >
             <svg
-              aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#EFEEEA"
+              aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--hl-ink)"
               strokeWidth="2" strokeLinecap="round"
             >
               <path d="M12 15V3M7 8l5-5 5 5M5 21h14" />
@@ -306,20 +306,20 @@ export default function LoopStandard({ active }) {
           <div
             style={{
               position: 'absolute', right: 0, top: 0, bottom: 0, width: 44,
-              borderLeft: '1px solid rgba(239,238,234,.08)', display: 'flex', flexDirection: 'column',
+              borderLeft: '1px solid rgba(var(--hl-ink-rgb),.08)', display: 'flex', flexDirection: 'column',
               alignItems: 'center', justifyContent: 'center', gap: 8, background: v.addBg,
               transition: 'background 150ms ease-out',
             }}
           >
             <span
               style={{
-                width: 30, height: 30, borderRadius: 999, border: '1px solid rgba(239,238,234,.2)',
+                width: 30, height: 30, borderRadius: 999, border: '1px solid rgba(var(--hl-ink-rgb),.2)',
                 display: 'grid', placeItems: 'center', transform: `scale(${v.addScale})`,
                 transition: 'transform 120ms cubic-bezier(.23,1,.32,1)',
               }}
             >
               <svg
-                aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#EFEEEA"
+                aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--hl-ink)"
                 strokeWidth="2.2" strokeLinecap="round"
               >
                 <path d="M12 5v14M5 12h14" />
@@ -328,7 +328,7 @@ export default function LoopStandard({ active }) {
             <span
               style={{
                 fontFamily: "'Geist Mono', monospace", fontSize: 9.5, letterSpacing: '.08em',
-                color: 'rgba(239,238,234,.6)',
+                color: 'rgba(var(--hl-ink-rgb),.6)',
               }}
             >
               ADD
@@ -337,7 +337,7 @@ export default function LoopStandard({ active }) {
           <div
             style={{
               position: 'absolute', left: 196, top: 16, width: 232, boxSizing: 'border-box', padding: 8,
-              borderRadius: 20, border: '1px solid rgba(239,238,234,.14)', background: '#141518',
+              borderRadius: 20, border: '1px solid rgba(var(--hl-ink-rgb),.14)', background: 'var(--hl-raise)',
               boxShadow: '0 18px 48px rgba(0,0,0,.45)', opacity: v.tintOp, transform: `scale(${v.tintScale})`,
               transformOrigin: '0 100%',
               transition: 'opacity 200ms cubic-bezier(.23,1,.32,1), transform 220ms cubic-bezier(.23,1,.32,1)',
@@ -353,7 +353,7 @@ export default function LoopStandard({ active }) {
               <span
                 style={{
                   fontFamily: "'Geist Mono', monospace", fontSize: 11, fontWeight: 400,
-                  color: 'rgba(239,238,234,.6)',
+                  color: 'rgba(var(--hl-ink-rgb),.6)',
                 }}
               >
                 {v.tintBase}
@@ -368,7 +368,7 @@ export default function LoopStandard({ active }) {
                   }}
                 >
                   <span
-                    style={{ width: 34, fontFamily: "'Geist Mono', monospace", color: 'rgba(239,238,234,.6)' }}
+                    style={{ width: 34, fontFamily: "'Geist Mono', monospace", color: 'rgba(var(--hl-ink-rgb),.6)' }}
                   >
                     {t.tone}
                   </span>
@@ -378,7 +378,7 @@ export default function LoopStandard({ active }) {
             ))}
             <span
               style={{
-                marginTop: 6, height: 32, borderRadius: 999, border: '1px solid rgba(239,238,234,.14)',
+                marginTop: 6, height: 32, borderRadius: 999, border: '1px solid rgba(var(--hl-ink-rgb),.14)',
                 display: 'grid', placeItems: 'center', fontSize: 12.5,
               }}
             >
@@ -396,7 +396,7 @@ export default function LoopStandard({ active }) {
           <div style={{ position: 'absolute', left: 40, top: 22, display: 'flex', gap: 6 }}>
             <span
               style={{
-                height: 30, padding: '0 14px', borderRadius: 999, background: '#EFEEEA', color: '#0B0C0E',
+                height: 30, padding: '0 14px', borderRadius: 999, background: 'var(--hl-pill)', color: 'var(--hl-pill-ink)',
                 display: 'grid', placeItems: 'center', fontSize: 12.5,
               }}
             >
@@ -404,16 +404,16 @@ export default function LoopStandard({ active }) {
             </span>
             <span
               style={{
-                height: 30, padding: '0 14px', borderRadius: 999, border: '1px solid rgba(239,238,234,.14)',
-                display: 'grid', placeItems: 'center', fontSize: 12.5, color: 'rgba(239,238,234,.72)',
+                height: 30, padding: '0 14px', borderRadius: 999, border: '1px solid rgba(var(--hl-ink-rgb),.14)',
+                display: 'grid', placeItems: 'center', fontSize: 12.5, color: 'rgba(var(--hl-ink-rgb),.72)',
               }}
             >
               Product page
             </span>
             <span
               style={{
-                height: 30, padding: '0 14px', borderRadius: 999, border: '1px solid rgba(239,238,234,.14)',
-                display: 'grid', placeItems: 'center', fontSize: 12.5, color: 'rgba(239,238,234,.72)',
+                height: 30, padding: '0 14px', borderRadius: 999, border: '1px solid rgba(var(--hl-ink-rgb),.14)',
+                display: 'grid', placeItems: 'center', fontSize: 12.5, color: 'rgba(var(--hl-ink-rgb),.72)',
               }}
             >
               Letterforms
@@ -436,7 +436,7 @@ export default function LoopStandard({ active }) {
             <p
               style={{
                 margin: 0, width: 560, fontFamily: TYPE.stack, fontSize: 15,
-                lineHeight: 1.6, color: 'rgba(239,238,234,.72)',
+                lineHeight: 1.6, color: 'rgba(var(--hl-ink-rgb),.72)',
               }}
             >
               {SAMPLE_PAGE.lead} {SAMPLE_PAGE.hint}
@@ -445,12 +445,12 @@ export default function LoopStandard({ active }) {
           <div
             style={{
               position: 'absolute', left: 768, top: 0, bottom: 0, right: 0,
-              borderLeft: '1px solid rgba(239,238,234,.08)',
+              borderLeft: '1px solid rgba(var(--hl-ink-rgb),.08)',
             }}
           >
             <p
               style={{
-                position: 'absolute', left: 20, top: 22, margin: 0, fontSize: 12, color: 'rgba(239,238,234,.6)',
+                position: 'absolute', left: 20, top: 22, margin: 0, fontSize: 12, color: 'rgba(var(--hl-ink-rgb),.6)',
               }}
             >
               Heading family
@@ -470,14 +470,14 @@ export default function LoopStandard({ active }) {
                 >
                   {v.headName}
                 </span>
-                <span style={{ fontSize: 11.5, color: 'rgba(239,238,234,.6)' }}>{v.headMeta}</span>
+                <span style={{ fontSize: 11.5, color: 'rgba(var(--hl-ink-rgb),.6)' }}>{v.headMeta}</span>
               </span>
-              <span style={{ fontSize: 12, color: 'rgba(239,238,234,.68)' }}>Browse</span>
+              <span style={{ fontSize: 12, color: 'rgba(var(--hl-ink-rgb),.68)' }}>Browse</span>
             </span>
             <p
               style={{
                 position: 'absolute', left: 20, top: 122, margin: 0, fontSize: 12,
-                color: 'rgba(239,238,234,.6)',
+                color: 'rgba(var(--hl-ink-rgb),.6)',
               }}
             >
               Body family
@@ -485,7 +485,7 @@ export default function LoopStandard({ active }) {
             <span
               style={{
                 position: 'absolute', left: 20, top: 144, width: 332, height: 64, boxSizing: 'border-box',
-                padding: '0 18px 0 22px', borderRadius: 999, border: '1px solid rgba(239,238,234,.16)',
+                padding: '0 18px 0 22px', borderRadius: 999, border: '1px solid rgba(var(--hl-ink-rgb),.16)',
                 display: 'flex', alignItems: 'center', justifyContent: 'space-between',
               }}
             >
@@ -497,14 +497,14 @@ export default function LoopStandard({ active }) {
                 >
                   IBM Plex Sans
                 </span>
-                <span style={{ fontSize: 11.5, color: 'rgba(239,238,234,.6)' }}>Sans · 7 weights</span>
+                <span style={{ fontSize: 11.5, color: 'rgba(var(--hl-ink-rgb),.6)' }}>Sans · 7 weights</span>
               </span>
-              <span style={{ fontSize: 12, color: 'rgba(239,238,234,.68)' }}>Browse</span>
+              <span style={{ fontSize: 12, color: 'rgba(var(--hl-ink-rgb),.68)' }}>Browse</span>
             </span>
             <p
               style={{
                 position: 'absolute', left: 20, top: 226, margin: 0, fontSize: 12,
-                color: 'rgba(239,238,234,.6)',
+                color: 'rgba(var(--hl-ink-rgb),.6)',
               }}
             >
               Preview text
@@ -519,7 +519,7 @@ export default function LoopStandard({ active }) {
               <span style={{ color: v.fieldC, whiteSpace: 'nowrap' }}>{v.fieldText}</span>
               <span
                 className={v.caretClass}
-                style={{ width: 1.5, height: 18, marginLeft: 1, background: '#EFEEEA', opacity: v.caretOp }}
+                style={{ width: 1.5, height: 18, marginLeft: 1, background: 'var(--hl-ink)', opacity: v.caretOp }}
               />
             </span>
           </div>
@@ -532,7 +532,7 @@ export default function LoopStandard({ active }) {
           <div
             style={{
               position: 'absolute', left: 228, top: 13, width: 680, height: 360, boxSizing: 'border-box',
-              borderRadius: 24, border: '1px solid rgba(239,238,234,.14)', background: '#141518',
+              borderRadius: 24, border: '1px solid rgba(var(--hl-ink-rgb),.14)', background: 'var(--hl-raise)',
               boxShadow: '0 24px 64px rgba(0,0,0,.5)', opacity: v.dlgOp, transform: `scale(${v.dlgScale})`,
               transformOrigin: '726px 76px',
               transition: 'opacity 200ms cubic-bezier(.23,1,.32,1), transform 240ms cubic-bezier(.23,1,.32,1)',
@@ -544,8 +544,8 @@ export default function LoopStandard({ active }) {
             <span
               style={{
                 position: 'absolute', left: 24, top: 48, width: 400, height: 36, boxSizing: 'border-box',
-                padding: '0 16px', borderRadius: 999, border: '1px solid rgba(239,238,234,.16)',
-                display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, color: 'rgba(239,238,234,.6)',
+                padding: '0 16px', borderRadius: 999, border: '1px solid rgba(var(--hl-ink-rgb),.16)',
+                display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, color: 'rgba(var(--hl-ink-rgb),.6)',
               }}
             >
               <svg
@@ -562,7 +562,7 @@ export default function LoopStandard({ active }) {
                   <span key={idx}
                     style={{
                       height: 30, padding: '0 14px', borderRadius: 999, boxSizing: 'border-box',
-                      border: '1px solid rgba(239,238,234,.14)', background: ch.bg, color: ch.c,
+                      border: '1px solid rgba(var(--hl-ink-rgb),.14)', background: ch.bg, color: ch.c,
                       display: 'grid', placeItems: 'center', fontSize: 12.5, transform: `scale(${ch.sc})`,
                       transition: 'background 150ms ease, color 150ms ease, transform 120ms cubic-bezier(.23,1,.32,1)',
                     }}
@@ -608,20 +608,20 @@ export default function LoopStandard({ active }) {
                       }}
                     >
                       <span style={{ display: 'flex', flexDirection: 'column', gap: 1, minWidth: 0 }}>
-                        <span style={{ fontSize: 12, lineHeight: 1.2, color: '#EFEEEA', whiteSpace: 'nowrap' }}>
+                        <span style={{ fontSize: 12, lineHeight: 1.2, color: 'var(--hl-ink)', whiteSpace: 'nowrap' }}>
                           {ti.name}
                         </span>
-                        <span style={{ fontSize: 10.5, lineHeight: 1.2, color: 'rgba(239,238,234,.55)' }}>{ti.meta}</span>
+                        <span style={{ fontSize: 10.5, lineHeight: 1.2, color: 'rgba(var(--hl-ink-rgb),.55)' }}>{ti.meta}</span>
                       </span>
                       <span
                         aria-hidden="true"
                         style={{
                           flex: 'none', width: 22, height: 22, boxSizing: 'border-box', borderRadius: 999,
-                          border: '1px solid rgba(239,238,234,.2)', display: 'grid', placeItems: 'center',
+                          border: '1px solid rgba(var(--hl-ink-rgb),.2)', display: 'grid', placeItems: 'center',
                         }}
                       >
                         <svg
-                          width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="rgba(239,238,234,.75)"
+                          width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="rgba(var(--hl-ink-rgb),.75)"
                           strokeWidth="2.5" strokeLinecap="round"
                         >
                           <path d="M12 11v7M12 6.5v.5" />
@@ -651,34 +651,34 @@ export default function LoopStandard({ active }) {
           >
             {v.ratioLabel}
             <svg
-              aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#EFEEEA"
+              aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="var(--hl-ink)"
               strokeWidth="2"
             >
               <path d="M7 9l5-5 5 5M7 15l5 5 5-5" />
             </svg>
           </span>
           <span
-            style={{ position: 'absolute', left: 268, top: 27, fontSize: 12.5, color: 'rgba(239,238,234,.6)' }}
+            style={{ position: 'absolute', left: 268, top: 27, fontSize: 12.5, color: 'rgba(var(--hl-ink-rgb),.6)' }}
           >
             Base size
           </span>
           <span
             style={{
               position: 'absolute', left: 340, top: 34, width: 180, height: 4, borderRadius: 999,
-              background: 'rgba(239,238,234,.16)',
+              background: 'rgba(var(--hl-ink-rgb),.16)',
             }}
           >
             <span
               style={{
                 position: 'absolute', left: 0, top: 0, bottom: 0, width: 180, borderRadius: 999,
-                background: '#EFEEEA', transformOrigin: '0 50%', transform: `scaleX(${v.baseFill})`,
+                background: 'var(--hl-ink)', transformOrigin: '0 50%', transform: `scaleX(${v.baseFill})`,
                 transition: `transform ${v.dragMs}ms cubic-bezier(.45,.05,.2,1)`,
               }}
             />
             <span
               style={{
                 position: 'absolute', top: -8, left: -10, width: 20, height: 20, borderRadius: 999,
-                background: '#EFEEEA', boxShadow: '0 1px 4px rgba(0,0,0,.4)',
+                background: 'var(--hl-ink)', boxShadow: '0 1px 4px rgba(0,0,0,.4)',
                 transform: `translateX(${v.baseX}px) scale(${v.thumbScale})`,
                 transition: `transform ${v.dragMs}ms cubic-bezier(.45,.05,.2,1)`,
               }}
@@ -694,13 +694,13 @@ export default function LoopStandard({ active }) {
           <div
             style={{
               position: 'absolute', right: 24, top: 16, height: 40, padding: 4, boxSizing: 'border-box',
-              borderRadius: 999, border: '1px solid rgba(239,238,234,.14)', display: 'flex', gap: 2,
+              borderRadius: 999, border: '1px solid rgba(var(--hl-ink-rgb),.14)', display: 'flex', gap: 2,
               fontSize: 12.5,
             }}
           >
             <span
               style={{
-                padding: '0 14px', borderRadius: 999, background: '#EFEEEA', color: '#0B0C0E', display: 'grid',
+                padding: '0 14px', borderRadius: 999, background: 'var(--hl-pill)', color: 'var(--hl-pill-ink)', display: 'grid',
                 placeItems: 'center',
               }}
             >
@@ -709,7 +709,7 @@ export default function LoopStandard({ active }) {
             <span
               style={{
                 padding: '0 14px', borderRadius: 999, display: 'grid', placeItems: 'center',
-                color: 'rgba(239,238,234,.72)',
+                color: 'rgba(var(--hl-ink-rgb),.72)',
               }}
             >
               Tablet · 768px
@@ -717,7 +717,7 @@ export default function LoopStandard({ active }) {
             <span
               style={{
                 padding: '0 14px', borderRadius: 999, display: 'grid', placeItems: 'center',
-                color: 'rgba(239,238,234,.72)',
+                color: 'rgba(var(--hl-ink-rgb),.72)',
               }}
             >
               Mobile · 375px
@@ -728,13 +728,13 @@ export default function LoopStandard({ active }) {
                 <div key={idx}
                   style={{
                     height: 48, display: 'flex', alignItems: 'center', gap: 12,
-                    borderBottom: '1px solid rgba(239,238,234,.06)', boxSizing: 'content-box',
+                    borderBottom: '1px solid rgba(var(--hl-ink-rgb),.06)', boxSizing: 'content-box',
                   }}
                 >
                   <span
                     style={{
                       width: 92, fontFamily: "'Geist Mono', monospace", fontSize: 12,
-                      color: 'rgba(239,238,234,.6)',
+                      color: 'rgba(var(--hl-ink-rgb),.6)',
                     }}
                   >
                     {l.tag}
@@ -801,7 +801,7 @@ export default function LoopStandard({ active }) {
           <div
             style={{
               position: 'absolute', left: 24, top: 60, width: 240, boxSizing: 'border-box', padding: 4,
-              borderRadius: 20, border: '1px solid rgba(239,238,234,.14)', background: '#141518',
+              borderRadius: 20, border: '1px solid rgba(var(--hl-ink-rgb),.14)', background: 'var(--hl-raise)',
               boxShadow: '0 18px 48px rgba(0,0,0,.45)', opacity: v.menuOp, transform: `scale(${v.menuScale})`,
               transformOrigin: '110px 0',
               transition: 'opacity 180ms cubic-bezier(.23,1,.32,1), transform 200ms cubic-bezier(.23,1,.32,1)',
@@ -818,7 +818,7 @@ export default function LoopStandard({ active }) {
                   {r.n}
                   <span
                     style={{
-                      fontFamily: "'Geist Mono', monospace", fontSize: 12, color: 'rgba(239,238,234,.6)',
+                      fontFamily: "'Geist Mono', monospace", fontSize: 12, color: 'rgba(var(--hl-ink-rgb),.6)',
                     }}
                   >
                     {r.v}
@@ -844,7 +844,7 @@ export default function LoopStandard({ active }) {
           >
             <svg
               aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none"
-              stroke="rgba(239,238,234,.6)" strokeWidth="2" strokeLinecap="round"
+              stroke="rgba(var(--hl-ink-rgb),.6)" strokeWidth="2" strokeLinecap="round"
             >
               <circle cx="11" cy="11" r="7" />
               <path d="M20 20l-3.5-3.5" />
@@ -852,19 +852,19 @@ export default function LoopStandard({ active }) {
             <span style={{ color: v.searchC }}>{v.searchText}</span>
             <span
               className={v.searchCaretClass}
-              style={{ width: 1.5, height: 16, marginLeft: -7, background: '#EFEEEA', opacity: v.searchCaret }}
+              style={{ width: 1.5, height: 16, marginLeft: -7, background: 'var(--hl-ink)', opacity: v.searchCaret }}
             />
           </span>
           <div
             style={{
               position: 'absolute', left: 300, top: 16, height: 40, padding: 4, boxSizing: 'border-box',
-              borderRadius: 999, border: '1px solid rgba(239,238,234,.14)', display: 'flex', gap: 2,
+              borderRadius: 999, border: '1px solid rgba(var(--hl-ink-rgb),.14)', display: 'flex', gap: 2,
               fontSize: 12.5,
             }}
           >
             <span
               style={{
-                width: 72, borderRadius: 999, background: '#EFEEEA', color: '#0B0C0E', display: 'grid',
+                width: 72, borderRadius: 999, background: 'var(--hl-pill)', color: 'var(--hl-pill-ink)', display: 'grid',
                 placeItems: 'center',
               }}
             >
@@ -873,7 +873,7 @@ export default function LoopStandard({ active }) {
             <span
               style={{
                 width: 72, borderRadius: 999, display: 'grid', placeItems: 'center',
-                color: 'rgba(239,238,234,.72)',
+                color: 'rgba(var(--hl-ink-rgb),.72)',
               }}
             >
               Bold
@@ -881,7 +881,7 @@ export default function LoopStandard({ active }) {
             <span
               style={{
                 width: 72, borderRadius: 999, display: 'grid', placeItems: 'center',
-                color: 'rgba(239,238,234,.72)',
+                color: 'rgba(var(--hl-ink-rgb),.72)',
               }}
             >
               Fill
@@ -889,7 +889,7 @@ export default function LoopStandard({ active }) {
             <span
               style={{
                 width: 72, borderRadius: 999, display: 'grid', placeItems: 'center',
-                color: 'rgba(239,238,234,.72)',
+                color: 'rgba(var(--hl-ink-rgb),.72)',
               }}
             >
               Duo
@@ -921,7 +921,7 @@ export default function LoopStandard({ active }) {
           <p
             style={{
               position: 'absolute', left: 640, right: 16, top: 190, margin: 0, textAlign: 'center',
-              fontSize: 13, color: 'rgba(239,238,234,.5)', opacity: v.hintOp, transition: 'opacity 200ms ease',
+              fontSize: 13, color: 'rgba(var(--hl-ink-rgb),.5)', opacity: v.hintOp, transition: 'opacity 200ms ease',
             }}
           >
             Pick an icon to customise it
@@ -929,7 +929,7 @@ export default function LoopStandard({ active }) {
           <div
             style={{
               position: 'absolute', left: 640, right: 16, top: 16, bottom: 16, borderRadius: 22,
-              border: '1px solid rgba(239,238,234,.12)', background: '#111215', opacity: v.custOp,
+              border: '1px solid rgba(var(--hl-ink-rgb),.12)', background: 'var(--hl-card)', opacity: v.custOp,
               transform: `translateX(${v.custX}px)`,
               transition: 'opacity 260ms cubic-bezier(.23,1,.32,1), transform 320ms cubic-bezier(.23,1,.32,1)',
             }}
@@ -937,7 +937,7 @@ export default function LoopStandard({ active }) {
             <span
               style={{
                 position: 'absolute', left: 24, top: 24, width: 160, height: 160, borderRadius: 18,
-                background: 'rgba(239,238,234,.04)', display: 'grid', placeItems: 'center',
+                background: 'rgba(var(--hl-ink-rgb),.04)', display: 'grid', placeItems: 'center',
               }}
             >
               <svg
@@ -954,7 +954,7 @@ export default function LoopStandard({ active }) {
             <p
               style={{
                 position: 'absolute', left: 24, top: 196, margin: 0, fontFamily: "'Geist Mono', monospace",
-                fontSize: 12, color: 'rgba(239,238,234,.6)',
+                fontSize: 12, color: 'rgba(var(--hl-ink-rgb),.6)',
               }}
             >
               {SEARCH}
@@ -962,7 +962,7 @@ export default function LoopStandard({ active }) {
             <p
               style={{
                 position: 'absolute', left: 24, width: 160, top: 222, margin: 0, fontSize: 12,
-                color: 'rgba(239,238,234,.6)',
+                color: 'rgba(var(--hl-ink-rgb),.6)',
               }}
             >
               Flip
@@ -995,21 +995,21 @@ export default function LoopStandard({ active }) {
             <p
               style={{
                 position: 'absolute', left: 208, top: 24, right: 16, margin: 0, display: 'flex',
-                justifyContent: 'space-between', fontSize: 12, color: 'rgba(239,238,234,.6)',
+                justifyContent: 'space-between', fontSize: 12, color: 'rgba(var(--hl-ink-rgb),.6)',
               }}
             >
               Size
-              <span style={{ fontFamily: "'Geist Mono', monospace", color: '#EFEEEA' }}>{v.sizeLabel}</span>
+              <span style={{ fontFamily: "'Geist Mono', monospace", color: 'var(--hl-ink)' }}>{v.sizeLabel}</span>
             </p>
             <span
               style={{
                 position: 'absolute', left: 208, top: 50, width: 256, height: 4, borderRadius: 999,
-                background: 'rgba(239,238,234,.16)',
+                background: 'rgba(var(--hl-ink-rgb),.16)',
               }}
             >
               <span
                 style={{
-                  position: 'absolute', inset: 0, borderRadius: 999, background: '#EFEEEA',
+                  position: 'absolute', inset: 0, borderRadius: 999, background: 'var(--hl-ink)',
                   transformOrigin: '0 50%', transform: `scaleX(${v.sizeFill})`,
                   transition: `transform ${v.sizeMs}ms cubic-bezier(.45,.05,.2,1)`,
                 }}
@@ -1017,7 +1017,7 @@ export default function LoopStandard({ active }) {
               <span
                 style={{
                   position: 'absolute', top: -8, left: -10, width: 20, height: 20, borderRadius: 999,
-                  background: '#EFEEEA', boxShadow: '0 1px 4px rgba(0,0,0,.4)',
+                  background: 'var(--hl-ink)', boxShadow: '0 1px 4px rgba(0,0,0,.4)',
                   transform: `translateX(${v.sizeX}px) scale(${v.sizeThumb})`,
                   transition: `transform ${v.sizeMs}ms cubic-bezier(.45,.05,.2,1)`,
                 }}
@@ -1026,7 +1026,7 @@ export default function LoopStandard({ active }) {
             <p
               style={{
                 position: 'absolute', left: 208, top: 78, margin: 0, fontSize: 12,
-                color: 'rgba(239,238,234,.6)',
+                color: 'rgba(var(--hl-ink-rgb),.6)',
               }}
             >
               Colour
@@ -1034,14 +1034,14 @@ export default function LoopStandard({ active }) {
             <div style={{ position: 'absolute', left: 216, top: 100, display: 'flex', gap: 8 }}>
               <span
                 style={{
-                  width: 28, height: 28, borderRadius: 999, background: '#EFEEEA', boxShadow: v.whiteRing,
+                  width: 28, height: 28, borderRadius: 999, background: 'var(--hl-ink)', boxShadow: v.whiteRing,
                   transition: 'box-shadow 200ms ease',
                 }}
               />
               <span
                 style={{
-                  width: 28, height: 28, borderRadius: 999, background: '#0B0C0E',
-                  border: '1px solid rgba(239,238,234,.2)', boxSizing: 'border-box',
+                  width: 28, height: 28, borderRadius: 999, background: 'var(--hl-frame)',
+                  border: '1px solid rgba(var(--hl-ink-rgb),.2)', boxSizing: 'border-box',
                 }}
               />
               <span
@@ -1055,21 +1055,21 @@ export default function LoopStandard({ active }) {
             <p
               style={{
                 position: 'absolute', left: 208, top: 144, right: 16, margin: 0, display: 'flex',
-                justifyContent: 'space-between', fontSize: 12, color: 'rgba(239,238,234,.6)',
+                justifyContent: 'space-between', fontSize: 12, color: 'rgba(var(--hl-ink-rgb),.6)',
               }}
             >
               Stroke
-              <span style={{ fontFamily: "'Geist Mono', monospace", color: '#EFEEEA' }}>{v.strokeLabel}</span>
+              <span style={{ fontFamily: "'Geist Mono', monospace", color: 'var(--hl-ink)' }}>{v.strokeLabel}</span>
             </p>
             <span
               style={{
                 position: 'absolute', left: 208, top: 170, width: 256, height: 4, borderRadius: 999,
-                background: 'rgba(239,238,234,.16)',
+                background: 'rgba(var(--hl-ink-rgb),.16)',
               }}
             >
               <span
                 style={{
-                  position: 'absolute', inset: 0, borderRadius: 999, background: '#EFEEEA',
+                  position: 'absolute', inset: 0, borderRadius: 999, background: 'var(--hl-ink)',
                   transformOrigin: '0 50%', transform: `scaleX(${v.strokeFill})`,
                   transition: `transform ${v.strokeMs}ms cubic-bezier(.45,.05,.2,1)`,
                 }}
@@ -1077,7 +1077,7 @@ export default function LoopStandard({ active }) {
               <span
                 style={{
                   position: 'absolute', top: -8, left: -10, width: 20, height: 20, borderRadius: 999,
-                  background: '#EFEEEA', boxShadow: '0 1px 4px rgba(0,0,0,.4)',
+                  background: 'var(--hl-ink)', boxShadow: '0 1px 4px rgba(0,0,0,.4)',
                   transform: `translateX(${v.strokeX}px) scale(${v.strokeThumb})`,
                   transition: `transform ${v.strokeMs}ms cubic-bezier(.45,.05,.2,1)`,
                 }}
@@ -1087,14 +1087,14 @@ export default function LoopStandard({ active }) {
               style={{
                 position: 'absolute', left: 208, top: 192, right: 16, margin: 0, display: 'flex',
                 justifyContent: 'space-between', alignItems: 'center', fontSize: 12,
-                color: 'rgba(239,238,234,.6)',
+                color: 'rgba(var(--hl-ink-rgb),.6)',
               }}
             >
               Line style
               <span
                 style={{
-                  height: 18, padding: '0 8px', borderRadius: 999, background: 'rgba(239,238,234,.1)',
-                  color: '#EFEEEA', fontSize: 10.5, display: 'grid', placeItems: 'center',
+                  height: 18, padding: '0 8px', borderRadius: 999, background: 'rgba(var(--hl-ink-rgb),.1)',
+                  color: 'var(--hl-ink)', fontSize: 10.5, display: 'grid', placeItems: 'center',
                 }}
               >
                 Pro
@@ -1102,7 +1102,7 @@ export default function LoopStandard({ active }) {
             </p>
             <span
               style={{
-                position: 'absolute', left: 208, top: 220, fontSize: 12, color: 'rgba(239,238,234,.72)',
+                position: 'absolute', left: 208, top: 220, fontSize: 12, color: 'rgba(var(--hl-ink-rgb),.72)',
               }}
             >
               Ends
@@ -1128,7 +1128,7 @@ export default function LoopStandard({ active }) {
             </div>
             <span
               style={{
-                position: 'absolute', left: 208, top: 256, fontSize: 12, color: 'rgba(239,238,234,.72)',
+                position: 'absolute', left: 208, top: 256, fontSize: 12, color: 'rgba(var(--hl-ink-rgb),.72)',
               }}
             >
               Corners
@@ -1155,7 +1155,7 @@ export default function LoopStandard({ active }) {
             <span
               style={{
                 position: 'absolute', left: 208, top: 294, width: 124, height: 40, borderRadius: 999,
-                background: '#EFEEEA', color: '#0B0C0E', display: 'flex', alignItems: 'center',
+                background: 'var(--hl-pill)', color: 'var(--hl-pill-ink)', display: 'flex', alignItems: 'center',
                 justifyContent: 'center', gap: 6, fontSize: 13, fontWeight: 500,
                 transform: `scale(${v.copyScale})`, transition: 'transform 120ms cubic-bezier(.23,1,.32,1)',
               }}
@@ -1165,7 +1165,7 @@ export default function LoopStandard({ active }) {
             <span
               style={{
                 position: 'absolute', left: 340, top: 294, width: 124, height: 40, boxSizing: 'border-box',
-                borderRadius: 999, border: '1px solid rgba(239,238,234,.16)', display: 'grid',
+                borderRadius: 999, border: '1px solid rgba(var(--hl-ink-rgb),.16)', display: 'grid',
                 placeItems: 'center', fontSize: 13,
               }}
             >
@@ -1174,7 +1174,7 @@ export default function LoopStandard({ active }) {
             <div
               style={{
                 position: 'absolute', zIndex: 3, left: 182, top: 136, width: 240, height: 210,
-                boxSizing: 'border-box', borderRadius: 18, border: '1px solid rgba(239,238,234,.14)',
+                boxSizing: 'border-box', borderRadius: 18, border: '1px solid rgba(var(--hl-ink-rgb),.14)',
                 background: '#18191C', boxShadow: '0 18px 40px rgba(0,0,0,.55)', opacity: v.pkOp,
                 transform: `scale(${v.pkScale})`, transformOrigin: '120px -10px',
                 transition: 'opacity 200ms cubic-bezier(.23,1,.32,1), transform 200ms cubic-bezier(.23,1,.32,1)',
@@ -1184,14 +1184,14 @@ export default function LoopStandard({ active }) {
                 style={{
                   position: 'absolute', left: 12, right: 12, top: 10, margin: 0, display: 'flex',
                   justifyContent: 'space-between', alignItems: 'center', fontSize: 12,
-                  color: 'rgba(239,238,234,.72)',
+                  color: 'rgba(var(--hl-ink-rgb),.72)',
                 }}
               >
                 Icon colour
                 <span
                   style={{
                     width: 16, height: 16, borderRadius: 999, background: v.pkHex,
-                    boxShadow: 'inset 0 0 0 1px rgba(239,238,234,.2)',
+                    boxShadow: 'inset 0 0 0 1px rgba(var(--hl-ink-rgb),.2)',
                     transition: `background ${v.pkMs}ms linear`,
                   }}
                 />
@@ -1241,7 +1241,7 @@ export default function LoopStandard({ active }) {
               <span
                 style={{
                   position: 'absolute', left: 12, top: 170, width: 164, height: 28, boxSizing: 'border-box',
-                  padding: '0 12px', borderRadius: 999, border: '1px solid rgba(239,238,234,.16)',
+                  padding: '0 12px', borderRadius: 999, border: '1px solid rgba(var(--hl-ink-rgb),.16)',
                   display: 'flex', alignItems: 'center', fontFamily: "'Geist Mono', monospace", fontSize: 12,
                 }}
               >
@@ -1250,8 +1250,8 @@ export default function LoopStandard({ active }) {
               <span
                 style={{
                   position: 'absolute', left: 182, top: 170, width: 46, height: 28, boxSizing: 'border-box',
-                  borderRadius: 999, background: 'rgba(239,238,234,.08)', display: 'grid', placeItems: 'center',
-                  fontFamily: "'Geist Mono', monospace", fontSize: 10.5, color: 'rgba(239,238,234,.72)',
+                  borderRadius: 999, background: 'rgba(var(--hl-ink-rgb),.08)', display: 'grid', placeItems: 'center',
+                  fontFamily: "'Geist Mono', monospace", fontSize: 10.5, color: 'rgba(var(--hl-ink-rgb),.72)',
                 }}
               >
                 HEX
@@ -1269,7 +1269,7 @@ export default function LoopStandard({ active }) {
           <p
             style={{
               position: 'absolute', left: 24, top: 16, width: 572, margin: 0, fontSize: 11.5, lineHeight: 1.45,
-              color: 'rgba(239,238,234,.55)',
+              color: 'rgba(var(--hl-ink-rgb),.55)',
             }}
           >
             Images you upload here are sent to Google Gemini to generate the text, and Google may use them to improve its products.
@@ -1277,7 +1277,7 @@ export default function LoopStandard({ active }) {
           <div
             style={{
               position: 'absolute', left: 24, top: 68, width: 572, height: 320, boxSizing: 'border-box',
-              padding: 16, borderRadius: 22, border: '1px solid rgba(239,238,234,.12)', background: '#111215',
+              padding: 16, borderRadius: 22, border: '1px solid rgba(var(--hl-ink-rgb),.12)', background: 'var(--hl-card)',
               display: 'flex', gap: 20, opacity: v.card6Op, transform: `translateY(${v.card6Y})`,
               transition: 'opacity 300ms ease, transform 420ms cubic-bezier(.23,1,.32,1)',
             }}
@@ -1289,15 +1289,16 @@ export default function LoopStandard({ active }) {
               }}
             >
               <LoopImage
-                name="riders" width="1600" height="974" drawn={240} loading="lazy" fetchPriority="low"
-                style={{ display: 'block', width: '100%', height: '100%', objectFit: 'cover' }}
+                name="hallway" width="1536" height="1024" drawn={240} loading="lazy" fetchPriority="low"
+                style={{ display: 'block', width: '100%', height: '100%', objectFit: 'cover', objectPosition: '30% 50%' }}
               />
+<span aria-hidden="true" style={{ position: 'absolute', inset: 0, borderRadius: 'inherit', boxShadow: 'inset 0 0 0 1px var(--hl-img-line)', pointerEvents: 'none' }} />
             </span>
             <div
               style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 6, paddingTop: 6 }}
             >
-              <span style={{ fontFamily: "'Geist Mono', monospace", fontSize: 13 }}>{PHOTO.file}</span>
-              <span style={{ fontSize: 12.5, color: 'rgba(239,238,234,.6)' }}>{PHOTO_META}</span>
+              <span style={{ fontFamily: "'Geist Mono', monospace", fontSize: 13 }}>{LOOP_PHOTO.file}</span>
+              <span style={{ fontSize: 12.5, color: 'rgba(var(--hl-ink-rgb),.6)' }}>{PHOTO_META}</span>
               <span
                 style={{
                   position: 'relative', marginTop: 10, minHeight: 112, boxSizing: 'border-box',
@@ -1337,13 +1338,13 @@ export default function LoopStandard({ active }) {
                   transition: 'opacity 250ms ease',
                 }}
               >
-                <span style={{ flex: 1, fontSize: 12, color: 'rgba(239,238,234,.6)' }}>
+                <span style={{ flex: 1, fontSize: 12, color: 'rgba(var(--hl-ink-rgb),.6)' }}>
                   <span style={{ fontFamily: "'Geist Mono', monospace", fontSize: 11.5 }}>{v.charCount}</span>
                   chars
                 </span>
                 <span
                   style={{
-                    height: 32, padding: '0 16px', borderRadius: 999, background: '#EFEEEA', color: '#0B0C0E',
+                    height: 32, padding: '0 16px', borderRadius: 999, background: 'var(--hl-pill)', color: 'var(--hl-pill-ink)',
                     display: 'grid', placeItems: 'center', fontSize: 12.5, fontWeight: 500,
                     transform: `scale(${v.copy6Scale})`,
                     transition: 'transform 120ms cubic-bezier(.23,1,.32,1)',
@@ -1354,7 +1355,7 @@ export default function LoopStandard({ active }) {
                 <span
                   style={{
                     height: 32, padding: '0 16px', boxSizing: 'border-box', borderRadius: 999,
-                    border: '1px solid rgba(239,238,234,.16)', display: 'grid', placeItems: 'center',
+                    border: '1px solid rgba(var(--hl-ink-rgb),.16)', display: 'grid', placeItems: 'center',
                     fontSize: 12.5,
                   }}
                 >
@@ -1366,12 +1367,12 @@ export default function LoopStandard({ active }) {
           <div
             style={{
               position: 'absolute', left: 620, top: 0, bottom: 0, right: 0,
-              borderLeft: '1px solid rgba(239,238,234,.08)',
+              borderLeft: '1px solid rgba(var(--hl-ink-rgb),.08)',
             }}
           >
             <p
               style={{
-                position: 'absolute', left: 24, top: 44, margin: 0, fontSize: 12, color: 'rgba(239,238,234,.6)',
+                position: 'absolute', left: 24, top: 44, margin: 0, fontSize: 12, color: 'rgba(var(--hl-ink-rgb),.6)',
               }}
             >
               Page context
@@ -1379,7 +1380,7 @@ export default function LoopStandard({ active }) {
             <span
               style={{
                 position: 'absolute', left: 24, top: 64, width: 444, height: 40, boxSizing: 'border-box',
-                padding: '0 16px', borderRadius: 999, border: '1px solid rgba(239,238,234,.16)',
+                padding: '0 16px', borderRadius: 999, border: '1px solid rgba(var(--hl-ink-rgb),.16)',
                 display: 'flex', alignItems: 'center', fontSize: 13.5,
               }}
             >
@@ -1388,7 +1389,7 @@ export default function LoopStandard({ active }) {
             <p
               style={{
                 position: 'absolute', left: 24, top: 124, margin: 0, fontSize: 12,
-                color: 'rgba(239,238,234,.6)',
+                color: 'rgba(var(--hl-ink-rgb),.6)',
               }}
             >
               Length
@@ -1396,7 +1397,7 @@ export default function LoopStandard({ active }) {
             <div style={{ position: 'absolute', left: 24, top: 144, display: 'flex', gap: 6, fontSize: 12.5 }}>
               <span
                 style={{
-                  height: 32, padding: '0 16px', borderRadius: 999, background: '#EFEEEA', color: '#0B0C0E',
+                  height: 32, padding: '0 16px', borderRadius: 999, background: 'var(--hl-pill)', color: 'var(--hl-pill-ink)',
                   display: 'grid', placeItems: 'center',
                 }}
               >
@@ -1405,8 +1406,8 @@ export default function LoopStandard({ active }) {
               <span
                 style={{
                   height: 32, padding: '0 16px', boxSizing: 'border-box', borderRadius: 999,
-                  border: '1px solid rgba(239,238,234,.14)', display: 'grid', placeItems: 'center',
-                  color: 'rgba(239,238,234,.72)',
+                  border: '1px solid rgba(var(--hl-ink-rgb),.14)', display: 'grid', placeItems: 'center',
+                  color: 'rgba(var(--hl-ink-rgb),.72)',
                 }}
               >
                 Detailed
@@ -1414,8 +1415,8 @@ export default function LoopStandard({ active }) {
               <span
                 style={{
                   height: 32, padding: '0 16px', boxSizing: 'border-box', borderRadius: 999,
-                  border: '1px solid rgba(239,238,234,.14)', display: 'grid', placeItems: 'center',
-                  color: 'rgba(239,238,234,.72)',
+                  border: '1px solid rgba(var(--hl-ink-rgb),.14)', display: 'grid', placeItems: 'center',
+                  color: 'rgba(var(--hl-ink-rgb),.72)',
                 }}
               >
                 Technical
@@ -1424,7 +1425,7 @@ export default function LoopStandard({ active }) {
             <span
               style={{
                 position: 'absolute', left: 24, top: 300, width: 160, height: 40, borderRadius: 999,
-                background: '#EFEEEA', color: '#0B0C0E', display: 'grid', placeItems: 'center', fontSize: 13.5,
+                background: 'var(--hl-pill)', color: 'var(--hl-pill-ink)', display: 'grid', placeItems: 'center', fontSize: 13.5,
                 fontWeight: 500, transform: `scale(${v.genScale})`,
                 transition: 'transform 120ms cubic-bezier(.23,1,.32,1)',
               }}
@@ -1443,7 +1444,7 @@ export default function LoopStandard({ active }) {
           <p
             style={{
               position: 'absolute', left: 24, top: 22, margin: 0, fontFamily: "'Geist Mono', monospace",
-              fontSize: 11, letterSpacing: '.08em', color: 'rgba(239,238,234,.6)',
+              fontSize: 11, letterSpacing: '.08em', color: 'rgba(var(--hl-ink-rgb),.6)',
             }}
           >
             EXPORT
@@ -1457,7 +1458,7 @@ export default function LoopStandard({ active }) {
             <div
               style={{
                 position: 'absolute', left: 38, top: 68, height: 28, boxSizing: 'border-box', padding: 2,
-                borderRadius: 999, border: '1px solid rgba(239,238,234,.12)', display: 'flex',
+                borderRadius: 999, border: '1px solid rgba(var(--hl-ink-rgb),.12)', display: 'flex',
                 alignItems: 'stretch', fontSize: 12, opacity: v.swOp, transform: `translateY(${v.swY}px)`,
                 transition: 'opacity 200ms ease-out 60ms, transform 220ms cubic-bezier(.23,1,.32,1)',
               }}
@@ -1465,7 +1466,7 @@ export default function LoopStandard({ active }) {
               <span
                 style={{
                   height: '100%', padding: '0 12px', borderRadius: 999, display: 'grid', placeItems: 'center',
-                  background: '#EFEEEA', color: '#0B0C0E',
+                  background: 'var(--hl-pill)', color: 'var(--hl-pill-ink)',
                 }}
               >
                 HTML
@@ -1473,7 +1474,7 @@ export default function LoopStandard({ active }) {
               <span
                 style={{
                   height: '100%', padding: '0 12px', borderRadius: 999, display: 'grid', placeItems: 'center',
-                  color: 'rgba(239,238,234,.72)',
+                  color: 'rgba(var(--hl-ink-rgb),.72)',
                 }}
               >
                 PNG
@@ -1481,7 +1482,7 @@ export default function LoopStandard({ active }) {
               <span
                 style={{
                   height: '100%', padding: '0 12px', borderRadius: 999, display: 'grid', placeItems: 'center',
-                  color: 'rgba(239,238,234,.72)',
+                  color: 'rgba(var(--hl-ink-rgb),.72)',
                 }}
               >
                 JPEG
@@ -1489,7 +1490,7 @@ export default function LoopStandard({ active }) {
               <span
                 style={{
                   height: '100%', padding: '0 12px', borderRadius: 999, display: 'grid', placeItems: 'center',
-                  color: 'rgba(239,238,234,.72)',
+                  color: 'rgba(var(--hl-ink-rgb),.72)',
                 }}
               >
                 Markdown
@@ -1499,7 +1500,7 @@ export default function LoopStandard({ active }) {
           <span
             style={{
               position: 'absolute', left: 24, top: 330, width: 224, height: 40, borderRadius: 999,
-              overflow: 'hidden', background: '#EFEEEA', color: '#0B0C0E', display: 'grid',
+              overflow: 'hidden', background: 'var(--hl-pill)', color: 'var(--hl-pill-ink)', display: 'grid',
               placeItems: 'center', fontSize: 13.5, fontWeight: 500, opacity: v.goOp,
               transform: `scale(${v.goScale})`,
               transition: 'transform 120ms cubic-bezier(.23,1,.32,1), opacity 250ms ease',
@@ -1517,14 +1518,14 @@ export default function LoopStandard({ active }) {
           <span
             style={{
               position: 'absolute', left: 24, top: 330, width: 340, height: 40, borderRadius: 999,
-              background: 'rgba(239,238,234,.1)', display: 'flex', alignItems: 'center',
+              background: 'rgba(var(--hl-ink-rgb),.1)', display: 'flex', alignItems: 'center',
               justifyContent: 'center', gap: 8, fontSize: 13.5, opacity: v.doneOp,
               transform: `translateY(${v.doneY})`,
               transition: 'opacity 300ms ease-out, transform 400ms cubic-bezier(.23,1,.32,1)',
             }}
           >
             <svg
-              aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#EFEEEA"
+              aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--hl-ink)"
               strokeWidth="2.4" strokeLinecap="round"
             >
               <path d="M5 12l5 5L20 7" />
@@ -1534,7 +1535,7 @@ export default function LoopStandard({ active }) {
           <span
             style={{
               position: 'absolute', left: 258, top: 330, height: 40, padding: '0 16px', display: 'grid',
-              placeItems: 'center', fontSize: 13.5, color: 'rgba(239,238,234,.72)', opacity: v.goOp,
+              placeItems: 'center', fontSize: 13.5, color: 'rgba(var(--hl-ink-rgb),.72)', opacity: v.goOp,
               transition: 'opacity 250ms ease',
             }}
           >
@@ -1609,14 +1610,14 @@ export default function LoopStandard({ active }) {
             <span
               style={{
                 position: 'absolute', right: 14, top: 14, height: 28, padding: '0 12px', borderRadius: 999,
-                background: v.chipBg, boxShadow: v.chipRing, color: '#EFEEEA', display: 'flex',
+                background: v.chipBg, boxShadow: v.chipRing, color: 'var(--hl-ink)', display: 'flex',
                 alignItems: 'center', gap: 6, fontFamily: "'Geist Mono', monospace", fontSize: 11,
                 transform: `scale(${v.chipScale})`,
                 transition: 'background-color 120ms cubic-bezier(.23,1,.32,1), box-shadow 120ms cubic-bezier(.23,1,.32,1), transform 120ms cubic-bezier(.23,1,.32,1)',
               }}
             >
               <svg
-                aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#EFEEEA"
+                aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="var(--hl-ink)"
                 strokeWidth="2.4" strokeLinecap="round"
                 style={{
                   flex: 'none', width: `${v.tickW}px`, marginRight: `${v.tickM}px`, opacity: v.fileTick,

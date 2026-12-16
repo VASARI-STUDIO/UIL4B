@@ -15,7 +15,7 @@ const book = async (theme, design, page) => { const r = await renderThemeExport(
 
 test('Daybook status bands name the colour really drawn, with its true ratio', async () => {
   for (const page of [undefined, 'a4-portrait']) {
-    const all = await book('43-daybook', odd, page), html = all.split('<section').find((s) => s.includes('data-id="cabinet"'))
+    const all = await book('43-daybook', odd, page), html = all.split('<section').find((s) => s.includes('data-id="status"'))
     const bands = [...html.matchAll(/left:0px;top:\d+px;width:\d+px;height:\d+px;background:(#[0-9A-Fa-f]{6})/g)].map((m) => m[1])
     const labels = [...html.matchAll(/color:(#[0-9A-Fa-f]{6});[^"]*">(Ink|Paper) text <span[^>]*>([\d.]+)<\/span>/g)]
     assert.ok(labels.length >= 4, 'four status bands carry a label')
