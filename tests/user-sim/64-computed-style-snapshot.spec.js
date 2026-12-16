@@ -174,7 +174,21 @@ const ADDED_SELECTORS = {
     '.fpr-plate', '.fpr-plate--cap', '.fpr-plate--tag', '.fpr-street-page', '.fpr-street-lead', '.fpr-street-h',
     '.fpr-street-voice', '.fpr-street-p', '.fpr-specimen--street', '.fpr-chev', '.tl-code', '.tl-pills', '.tl-pill',
     '.tl-body', '.tl-grid', '.tl-main', '.tl-toolbar',
-    '.fpr-sug-group', '.fpr-reason', '.fpr-card-cta', '.svt-trigger-label'],
+    '.fpr-sug-group', '.fpr-reason', '.fpr-card-cta', '.svt-trigger-label',
+    // Re-derived from the rendered page after the preview rebuild: the preview frame and its tabs
+    // (`.ps-*`, `.tp-*`), the scene (`.tv-*`), the tool toolbar (`.tl-*`, `.ttn-*`, `.ttb-*`) and
+    // the page nav. Transient state classes (`.active`, `.is-on`) and the toast are left out.
+    '.ps--phone', '.ps--tabs', '.ps-head', '.ps-sp', '.ps-seg', '.ps-pane', '.ps-canvas', '.ps-bar', '.ps-tabs', '.ps-tab',
+    '.ps-stagewrap', '.ps-foot', '.ps-legend', '.ps-lg', '.ps-label', '.ps-info', '.ps-pick', '.ps-tog', '.ps-quiet',
+    '.tp-frame', '.tp-frame--bare', '.tp-stage', '.tp-fitted', '.tp-viewport', '.tv', '.tv-art', '.tv-h1', '.tv-lead', '.tv-bw',
+    '.tv-h2', '.tv-b', '.tv-cols', '.tv-h2b', '.tv-h3', '.tv-a', '.tv-try', '.tv-btn',
+    '.tl', '.tl-item', '.tl-item--end', '.tl-item--divider', '.tl-divider', '.tl-btn', '.tl-btn--square', '.tl-btn--quiet',
+    '.tl-btn--back', '.tl-btn--accent', '.tl-back-sq', '.tl-back-pill', '.tl-ico', '.tl-btn-ico', '.tl-btn-label', '.tl-more',
+    '.tl-more-btn', '.tl-primary', '.tl-panel', '.ttb-back', '.ttb-chip', '.ttb-chip-ico', '.ttb-chip-name', '.ttn', '.ttn-link',
+    '.ttn-l', '.ttn-lw', '.ttn-ls', '.ttn-v', '.ttn-vw', '.ttn-vs', '.ttn-wt', '.ttn-mono',
+    '.rail-shell', '.rail-content', '.rail-content--live', '.fpr-fam-head', '.fpr-fam-foot', '.fpr-shuffle', '.fpr-wmenu',
+    '.fpr-lock', '.fpr-text', '.fpr-card-text', '.fpr-copy-primary--disc', '.fpr-copy-disc', '.btn', '.btn-s', '.btn-accent',
+    '.pnav', '.pnav-inner', '.pnav-actions', '.pnav-find', '.pnav-act', '.pnav-export'],
   // Type Scale. The phone carries the docked ratio chip, the sheet trigger and the Kerbside
   // screen (`.tsk*`); the desktop carries the ladder, the Kerbside page and the half switch.
   // The inline preview stage (frame, scene tabs, panes, flag, dock) replaced the Kerbside screen / presets; the Scale / Page switch and width bar frame it.
