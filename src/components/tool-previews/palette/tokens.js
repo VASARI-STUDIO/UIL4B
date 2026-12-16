@@ -1,7 +1,7 @@
 // What a palette becomes in a UI. The five slots (primary, secondary, accent, subtle, deep) are
 // turned into the roles a screen needs: page, surface, text, links, lines, status. The dark set
 // is derived from the same five colours, and every ratio is recomputed from whichever set is shown.
-import { contrast, luminance, mix, onColour, ratioText } from '../contrast.js'
+import { contrast, floorRatio, luminance, mix, onColour, ratioText } from '../contrast.js'
 
 const INK = '#0F0F10'
 const HEX = /^#[0-9a-fA-F]{6}$/
@@ -104,7 +104,7 @@ export function worstColour(t) {
     .map((k) => [k, contrast(t[k], t.bg)])
     .sort((a, b) => a[1] - b[1])[0]
   const name = key[0].toUpperCase() + key.slice(1)
-  return { key, name, ratio, text: `${ratio.toFixed(1)}:1`, fails: ratio < TEXT_NEEDS }
+  return { key, name, ratio, text: `${floorRatio(ratio)}:1`, fails: ratio < TEXT_NEEDS }
 }
 
 /** The legend under the stage: the first five roles, ratios on the first three. */
