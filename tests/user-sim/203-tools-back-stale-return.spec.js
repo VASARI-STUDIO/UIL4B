@@ -25,12 +25,19 @@ async function followLink(page, href) {
   await page.locator(`a[href="${href}"]`).first().dispatchEvent('click')
 }
 
+// The tool route is lazy: pressing Back before it has rendered leaves the tools map mounted,
+// which is a different path from a Back out of a tool. Wait until the map is gone.
+async function toolPageRendered(page) {
+  await expect(page.locator(ROWS), 'the tool page has replaced the tools map').toHaveCount(0)
+}
+
 async function openFirstRow(page, touch) {
   const row = page.locator(ROWS).first()
   const id = await row.getAttribute('data-tool-row')
   if (touch) await row.tap()
   else await row.click()
   await expect(page).toHaveURL(/\/create\//)
+  await toolPageRendered(page)
   return id
 }
 
@@ -95,6 +102,7 @@ for (const [width, height, touch] of [[390, 844, true], [1440, 900, false]]) {
       if (touch) await last.tap()
       else await last.click()
       await expect(page).toHaveURL(/\/create\//)
+      await toolPageRendered(page)
       await page.goBack()
       await expect.poll(() => pathOf(page)).toBe('/tools')
       const row = page.locator(`[data-tool-row="${id}"]`)
