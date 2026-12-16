@@ -192,7 +192,7 @@ const ADDED_SELECTORS = {
   // Type Scale. The phone carries the docked ratio chip, the sheet trigger and the Kerbside
   // screen (`.tsk*`); the desktop carries the ladder, the Kerbside page and the half switch.
   // The inline preview stage (frame, scene tabs, panes, flag, dock) replaced the Kerbside screen / presets; the Scale / Page switch and width bar frame it.
-  '/create/type-scale': ['.tpv-host', '.ps', '.ps--inline', '.ps-panes', '.ps-pane-stage', '.ps-flag', '.ps-dock', '.ps-rtag', '.tsc-view-bar', '.tsc-view-switch', '.tsc-width-bar', '.tsc-width-seg', '.tsc-page-view', '.tsc-page-col', '.tsc-strip', '.tl-dock', '.tsc-dock-ratio', '.tsc-dock-ratio-v', '.tsc-dock-save', '.svt-wrap', '.svt-trigger',
+  '/create/type-scale': ['.tpv-host', '.ps', '.ps--inline', '.ps-panes', '.ps-pane-stage', '.ps-flag', '.ps-dock', '.ps-rtag', '.tsc-view-bar', '.tsc-view-switch', '.tsc-width-bar', '.tsc-width-seg', '.tsc-page-view', '.tsc-page-col', '.tl-dock', '.tsc-dock-ratio', '.tsc-dock-ratio-v', '.tsc-dock-save', '.svt-wrap', '.svt-trigger',
     '.tsc-copy-primary', '.tsc-width-btn', '.tsc-view', '.tsc-kerb', '.tsk-hdr', '.tsk-ln', '.tsk-pt', '.tsk-tag', '.tsk-track',
     '.tsk-route', '.tsk-rider', '.tsk-foot'],
   // /sitemap now wears the /tools shell and none of its old class names exist, so the
