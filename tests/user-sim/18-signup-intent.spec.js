@@ -108,7 +108,8 @@ test.describe('signup intent', () => {
   test('a bare /login visit is still a sign-in, so bookmarks are unchanged', async ({ page }) => {
     watch(page, 'a returning visitor opening a bookmark')
     await go(page, '/login')
-    await expect(dialogHeading(page)).toHaveText(/log in to ui l4b/i)
+    // The login page's own heading (the popup keeps "Log in to UI L4B").
+    await expect(dialogHeading(page)).toHaveText(/^log in or create an account$/i)
     await continueWithEmail(page)
     await expect(page.locator('#ui-login-password')).toBeVisible()
     await expect(signupOnly(page), 'a sign-in form is not a signup form').toHaveCount(0)
