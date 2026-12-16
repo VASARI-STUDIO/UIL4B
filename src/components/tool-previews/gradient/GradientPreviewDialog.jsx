@@ -28,7 +28,7 @@ const NOTE = 'Sample content is UI L4B’s own. Every number is worked out from 
  * @param {string} props.name the saved name, else the type's plain name
  * @param {(text: string) => Promise<unknown>|unknown} props.onCopy copies CSS through the page's own export path
  */
-export function GradientPreviewStage({ layout, preview, onChange, onClose, g, name, onCopy, title = 'Preview' }) {
+export function GradientPreviewStage({ layout, preview, onChange, onClose, g, name, onCopy, title = 'Preview', railHeading = 'Your gradient in use', note = NOTE }) {
   const phone = layout === 'phone'
 
   const scene = GRADIENT_SCENES.find((s) => s.id === preview.scene) || GRADIENT_SCENES[0]
@@ -144,8 +144,8 @@ export function GradientPreviewStage({ layout, preview, onChange, onClose, g, na
           panes={[{ key: 'one', node: sceneNode }]}
           viewport={viewport}
           fill={scene.fill}
-          railHeading="Your gradient in use"
-          note={NOTE}
+          railHeading={railHeading}
+          note={note}
           checkLabel={hero ? 'Check text' : ''}
           check={check}
           onCheckChange={setCheck}

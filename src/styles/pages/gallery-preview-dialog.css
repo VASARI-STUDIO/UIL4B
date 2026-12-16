@@ -38,5 +38,13 @@
 .gpg .gpv-copy{background:var(--v3-ink);color:var(--v3-on-ink)}
 /* On a phone, several actions take their own row (scrolling sideways) above the primary. */
 .gpg[data-layout="strip"] .gpg-foot--many{flex-wrap:wrap}
-.gpg[data-layout="strip"] .gpg-foot--many .gpg-actions{flex:1 0 100%}
+.gpg[data-layout="strip"] .gpg-foot--many .gpg-actions{flex:1 0 100%;overflow:visible}
+.gpg[data-layout="strip"] .gpg-actions{gap:var(--s-2)}
+.gpg[data-layout="strip"] .gpg-action{flex:0 1 auto;min-width:0;padding:0 var(--s-3)}
 .gpg[data-layout="strip"] .gpg-foot--many .gpg-primary{flex:1 0 100%}
+
+.gpg-sheet{z-index:8}
+.gpg-sheet-list{display:flex;flex-direction:column}
+.gpg-sheet-item{height:48px;display:flex;align-items:center;padding:0 var(--s-3);border:0;border-radius:12px;background:transparent;color:var(--v3-ink);font:inherit;font-size:15px;font-weight:600;text-align:left;cursor:pointer;touch-action:manipulation}
+.gpg-sheet-item:active{background:var(--v3-rowp)}
+@media (hover:hover){.gpg-sheet-item:hover{background:var(--v3-rowh)}}
