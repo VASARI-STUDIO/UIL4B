@@ -51,8 +51,9 @@
   .ttn-ls, .ttn-vs { display: block; max-width: 100%; }
   /* a long family wraps by whole words inside the pill, never cut */
   .ttn-vs { white-space: normal; overflow-wrap: anywhere; text-wrap: balance; }
-  .ttn-ls { font-size: 13px; line-height: 18px; font-weight: 500; color: color-mix(in srgb, var(--v3-ink) 70%, var(--v3-ground)); }
-  .ttn-vs { font-size: 12px; line-height: 16px; }
+  .ttn-ls { font-size: 13px; line-height: 16px; font-weight: 500; color: color-mix(in srgb, var(--v3-ink) 70%, var(--v3-ground)); }
+  /* role 16 + two family lines of 14 = 44: a wrapped name still fits the 44px pill, so the strip stays one 52px row */
+  .ttn-vs { font-size: 12px; line-height: 14px; }
   .ttn-link[aria-current="page"] .ttn-ls { color: var(--v3-ink); }
   .ttn-l, .ttn-v { display: contents; }
   .ttn-v { color: inherit; }
