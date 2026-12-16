@@ -1665,8 +1665,6 @@
   }
   .grd .grd-geometry-bar { flex: none; margin-bottom: 8px; }
   .grd .grd-geometry-bar .grd-geo { min-height: 0; padding-bottom: 6px; }
-  .grd .grd-geometry-bar :is(.grd-row--angle, .grd-row--centre) { min-height: 44px; }
-  .grd .grd-geometry-bar .grd-wheel { display: none; }
   .grd .tl-grid { flex: 1 1 0; height: auto; min-height: 0; }
 }
 @media (min-width: 768px) and (max-width: 900px) {
@@ -1690,4 +1688,23 @@
   .grd .grd-geometry-bar:not(.is-expanded) :is(.grd-row--angle, .grd-row--centre, .grd-interp) { display: none; }
   .grd .grd-geometry-bar :is(.grd-geo-live, .grd-row--angle, .grd-row--centre, .grd-interp) { grid-column: 1 / -1; }
   .grd .grd-geometry-bar .grd-interp { margin-left: 0; justify-content: space-between; }
+}
+
+/* Under 1024 the wheel goes and the angle and centre rows keep a 44px minimum so the bar stays one row;
+   from 1024 the bar is the desktop's own. */
+@media (min-width: 768px) and (max-width: 1023px) {
+  .grd .grd-geometry-bar :is(.grd-row--angle, .grd-row--centre) { min-height: 44px; }
+  .grd .grd-geometry-bar .grd-wheel { display: none; }
+}
+
+/* From 901 to 1099 a conic gradient's centre row does not fit beside the angle and interpolation, so
+   for that type they sit behind the same More toggle and the bar stays one row, as it does at 768. */
+@media (min-width: 901px) and (max-width: 1099px) {
+  .grd .grd-geometry-bar:has(.grd-row--centre) .grd-geo { display: grid; grid-template-columns: minmax(0, 1fr) 44px; gap: 4px; align-items: center; min-height: 54px; }
+  .grd .grd-geometry-bar:has(.grd-row--centre) .grd-geo > .grd-row:not(.grd-row--angle):not(.grd-row--centre) { grid-column: 1; grid-row: 1; width: 100%; justify-content: start; gap: 8px; }
+  .grd .grd-geometry-bar:has(.grd-row--centre) .grd-geom-more { display: grid; place-items: center; grid-column: 2; grid-row: 1; width: 44px; height: 44px; border: 1px solid var(--tl-line); border-radius: var(--btn-radius); background: var(--tl-card); color: var(--tl-ink); }
+  .grd .grd-geometry-bar:has(.grd-row--centre) .grd-geom-more[aria-expanded="true"] { background: var(--tl-card2); }
+  .grd .grd-geometry-bar.grd-geometry-bar:not(.is-expanded):has(.grd-row--centre) :is(.grd-row--angle, .grd-row--centre, .grd-interp) { display: none; }
+  .grd .grd-geometry-bar:has(.grd-row--centre) :is(.grd-geo-live, .grd-row--angle, .grd-row--centre, .grd-interp) { grid-column: 1 / -1; }
+  .grd .grd-geometry-bar:has(.grd-row--centre) .grd-interp { margin-left: 0; justify-content: space-between; }
 }
