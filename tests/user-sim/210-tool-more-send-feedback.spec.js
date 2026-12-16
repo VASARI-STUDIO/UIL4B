@@ -164,7 +164,7 @@ for (const view of VIEWS) {
         await contact.fill('')
         await dialog(page).getByRole('button', { name: 'Submit' }).click()
         await expect(page.locator('.fb-success-reply')).toContainText('one-way')
-        expect(seen).toHaveLength(1)
+        await expect.poll(() => seen.length, { message: 'the first feedback never reached the support route' }).toBe(1)
         expect(seen[0].email).toBe('')
         expect(seen[0].message).toContain(tool.route)
         await dialog(page).locator('.fb-success-actions').getByRole('button', { name: 'Close', exact: true }).click()
@@ -177,7 +177,8 @@ for (const view of VIEWS) {
         await contact.fill('reply.me@example.com')
         await dialog(page).getByRole('button', { name: 'Submit' }).click()
         await expect(page.locator('.fb-success-reply')).toContainText('reply.me@example.com')
-        expect(seen).toHaveLength(2)
+        // The success screen can draw before the request reaches the route handler.
+        await expect.poll(() => seen.length, { message: 'the second feedback never reached the support route' }).toBe(2)
         expect(seen[1].email).toBe('reply.me@example.com')
 
         // The browser's copy keeps the messages and no address, old entry included.
