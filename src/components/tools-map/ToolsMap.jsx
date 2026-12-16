@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useNavigationType, useSearchParams } from 'react-router-dom'
 import { TOOL_COUNT, numberWord } from '../spectrum/spectrumFacts'
 import { toolGroups } from '../../data/toolGroups'
@@ -47,6 +47,18 @@ function visibleBand() {
 
 function clearReturn() {
   try { sessionStorage.removeItem(RETURN_KEY) } catch { /* private mode */ }
+}
+
+// Scroll so the row's centre sits at the centre of the visible band. Through Lenis when it owns the
+// scroll: a raw scrollBy leaves its position stale, and it then swallows the visitor's first wheel
+// (it scrolls from where it thinks the page is).
+function centreRow(row) {
+  const { top, bottom } = visibleBand()
+  const r = row.getBoundingClientRect()
+  const off = r.top + r.height / 2 - (top + bottom) / 2
+  if (Math.abs(off) <= 2) return
+  const lenis = getLenis()
+  if (lenis) { lenis.resize(); lenis.scrollTo(window.scrollY + off, { immediate: true }) } else window.scrollBy({ top: off, behavior: 'instant' })
 }
 
 function readReturn(search) {
@@ -101,6 +113,17 @@ export default function ToolsMap() {
   // a different route, skip that restore and re-centre the old row instead. It goes when the restore
   // finishes, when the visitor takes over, and when /tools is reached any way but Back.
   const restored = useRef(false)
+
+  // The same centring once, before the first paint of a Back arrival. Without it the browser's own
+  // restore leaves the page at the old position for one painted frame and the loop below corrects it
+  // a frame later. This reads the marker and never clears it: App's restore stands down while the
+  // marker exists and reads it in its own effects of this commit, and the loop below owns every clear.
+  useLayoutEffect(() => {
+    if (!viaBack || inputSinceNavigation()) return
+    const id = readReturn(window.location.search)
+    const row = id && document.querySelector(`[data-tool-row="${id}"]`)
+    if (row) centreRow(row)
+  }, [viaBack])
   useEffect(() => {
     if (restored.current) return undefined
     if (!viaBack) { clearReturn(); return undefined }
@@ -119,17 +142,7 @@ export default function ToolsMap() {
     const stop = () => { cancelAnimationFrame(raf); raf = 0 }
     const tick = () => {
       row = row?.isConnected ? row : document.querySelector(`[data-tool-row="${id}"]`)
-      if (row) {
-        const { top, bottom } = visibleBand()
-        const r = row.getBoundingClientRect()
-        const off = r.top + r.height / 2 - (top + bottom) / 2
-        if (Math.abs(off) > 2) {
-          // Through Lenis when it owns the scroll: a raw scrollBy leaves its position stale, and it then
-          // swallows the visitor's first wheel (it scrolls from where it thinks the page is).
-          const lenis = getLenis()
-          if (lenis) { lenis.resize(); lenis.scrollTo(window.scrollY + off, { immediate: true }) } else window.scrollBy({ top: off, behavior: 'instant' })
-        }
-      }
+      if (row) centreRow(row)
       if (performance.now() - started < 500) { raf = requestAnimationFrame(tick); return }
       clearReturn()
       row?.focus({ preventScroll: true })
