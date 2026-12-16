@@ -71,6 +71,7 @@ export const CREATE_ROUTE_MIGRATION = Object.freeze([
   ['/typography', '/create/type-scale'],
   ['/fontgallery', '/create/font-gallery'],
   ['/fontpairs', '/create/font-pair'],
+  ['/fonts', '/create/font-pair'],
   ['/typescale', '/create/type-scale'],
   // UI components
   ['/ui-builder-cat', '/create/palette'],

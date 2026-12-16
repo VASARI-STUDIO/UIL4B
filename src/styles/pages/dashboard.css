@@ -163,6 +163,7 @@
 .db-plate.l2{background:var(--raised);transition:background-color 150ms ease}
 .db-plate.l2::after{box-shadow:inset 0 0 0 1px transparent}
 .db-plate.pal{display:flex;container:dbpal / inline-size}
+.db-plate.pal::after{box-shadow:inset 0 0 0 1px rgba(var(--ink-rgb),.12)}
 .db-stop{flex:1;min-width:0;display:flex;align-items:flex-end;padding:0 0 12px 12px;container:dbstop / inline-size}
 .db-hex{font-family:var(--mono);font-size:14px;line-height:1.45;font-variant-numeric:tabular-nums}
 /* five stops in a plate narrower than 400px (1200 to 1343 wide): the seven-character labels step down so none is cut */
@@ -176,6 +177,7 @@
 .db-plate.fp{padding:24px;display:flex;flex-direction:column}
 .db-fname{font-size:40px;line-height:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:-.01em}
 .db-fm{margin-top:4px;font-size:14px;line-height:20px;color:var(--t62);font-variant-numeric:tabular-nums}
+.db-fbody{display:none}
 .db-fsample{margin-top:24px;font-size:16px;line-height:1.5;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
 .db-plate.fp .db-fm.last{margin-top:auto}
 .db-cap{height:24px;margin-top:12px;display:flex;align-items:center;gap:8px;font-size:15px;line-height:24px;min-width:0}
@@ -290,7 +292,9 @@
 .db-code{width:100%;height:160px;padding:16px;font-family:var(--mono);font-size:13px;line-height:20px;color:var(--t86)}
 .db-code .ln{display:block;white-space:pre;overflow:hidden}
 .db-code.msg{font-family:'Geist',system-ui,sans-serif;font-size:15px;line-height:22px;color:var(--t72);display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:12px}
-.db-code.msg .db-tl{position:relative;z-index:1}
+.db-code.msg .db-tl{position:relative;z-index:1;display:inline-flex;align-items:center;min-height:24px}
+/* On touch the link's row is 44px; the plate is a column, so nothing beside it moves. */
+@media (pointer:coarse){.db-code.msg .db-tl{min-height:44px}}
 .db-files{position:relative;z-index:1;margin-top:12px}
 .db-files li{height:24px;display:flex;align-items:center;justify-content:space-between;gap:12px}
 .db-files .f{min-width:0;display:flex;align-items:center;gap:6px;font-family:var(--mono);font-size:12px;color:var(--t72);transition:color 150ms ease,transform 120ms var(--ease)}
@@ -493,6 +497,11 @@
  * (the full name is also in the heading's title and in the sheet's accessible name) */
 @media (max-width: 479px) {
   .db-name:not(.wrap) { -webkit-line-clamp: 3; }
+  /* The Font pair kit card: both names wrap whole (never cut mid-word) and the body font is named, in
+     place of the sample sentence that was cut off. */
+  .db-kit .db-plate.fp .db-fname { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; overflow-wrap: anywhere; font-size: 22px; line-height: 1.1; }
+  .db-kit .db-plate.fp .db-fsample { display: none; }
+  .db-kit .db-plate.fp .db-fbody { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; margin-top: 8px; font-size: 14px; line-height: 18px; overflow-wrap: anywhere; }
 }
 
 /* 320: the sheet's inner width is 256, so Open project becomes a text link, the "Open in" label drops to the arrow,
@@ -522,7 +531,10 @@
   .db-go, .db-ghost { min-height: 44px; }
   .db-input { height: 44px; }
   .db-tl, .db-also a { display: inline-flex; align-items: center; min-height: 44px; margin-block: -10px; }
-  .db-today .see { display: inline-flex; margin-block: -12px; }
+  /* "See plans" sits inside the status sentence: it stays an inline box, so its focus ring hugs the words
+     instead of a 44px box drawn over the line above, and the 44px press area is a pseudo-element. */
+  .db-today .see { display: inline; min-height: 0; margin-block: 0; position: relative; }
+  .db-today .see::before { content: ""; position: absolute; left: -8px; right: -8px; top: 50%; height: 44px; transform: translateY(-50%); }
   .db-pop.cap .db-tl { display: inline-flex; margin-top: -2px; }
   .db-textbtn { min-height: 44px; margin-block: -10px; }
   .db-textbtn::before { content: none; }

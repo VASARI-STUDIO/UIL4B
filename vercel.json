@@ -83,6 +83,11 @@
       "permanent": true
     },
     {
+      "source": "/fonts",
+      "destination": "/create/font-pair",
+      "permanent": true
+    },
+    {
       "source": "/typescale",
       "destination": "/create/type-scale",
       "permanent": true
