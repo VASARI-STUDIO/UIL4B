@@ -20,6 +20,7 @@ import useInViewPlayback, { allowsAnimatedPreview } from '../hooks/useInViewPlay
 import { useAppearance } from '../contexts/AppearanceContext'
 import { frameInfo, hasAnimation, staticFrame } from '../utils/animatedFrame'
 import { subscribeLoopClock } from '../utils/loopClock'
+import AccountHint from '../components/tool/AccountHint'
 import SplitDownload from '../components/library/SplitDownload'
 import { requestGlyphExport, glyphPngBlob } from '../utils/glyphExport'
 import FooterGlyph from '../components/library/FooterGlyph'
@@ -1829,7 +1830,7 @@ function IedStroke({ id, value, onChange, reset = STROKE_PX.default }) {
 // spotlight "Stage" with live --ig-* preview, sanitised inline SVG, copy
 // serialisation, and a Pro-gated Save. Adopts ExportPanel's a11y verbatim.
 function IconCustomizer({ icon, addMode, isPro, planKnown, saveLimit = Infinity, openerRef, onClose, onCopy, onPick }) {
-  const { user } = useAuth()
+  const { user, loading: authLoading } = useAuth()
   const { projects, saveProject, projectLimit } = useProject()
   const { openProModal } = useProModal()
   const { requireLogin } = useLoginPrompt()
@@ -3628,7 +3629,7 @@ function IconCustomizer({ icon, addMode, isPro, planKnown, saveLimit = Infinity,
                   aria-busy={animDl === 'building' || undefined}
                 >
                   <FooterGlyph name="download" />
-                  <span>{animDl === 'done' ? 'Downloaded' : animDl === 'failed' ? 'Couldn’t download. Try again' : ANIMATED_DOWNLOAD.label}</span>
+                  <span>{animDl === 'done' ? 'Downloaded' : animDl === 'failed' ? 'Couldn’t download. Try again' : <>{ANIMATED_DOWNLOAD.label}<AccountHint /></>}</span>
                 </button>
               )}
               {showAnimatedDownload && (
@@ -3643,6 +3644,7 @@ function IconCustomizer({ icon, addMode, isPro, planKnown, saveLimit = Infinity,
                   disabled={!baseSvgText}
                   loading={!baseSvgText && !loadErr}
                   isPro={isPro}
+                  signedOut={!user && !authLoading}
                   folded={footFolded}
                   onPick={pickDownloadFormat}
                   onDownload={handleDownload}

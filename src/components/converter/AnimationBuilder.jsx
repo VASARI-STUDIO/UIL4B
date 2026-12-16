@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import ColorPickerPop from '../ColorPickerPop'
 import DropZone from './DropZone'
 import JobStatus from './JobStatus'
+import AccountHint from '../tool/AccountHint'
 import { loadImage, prefersReducedMotion, revealResult, useGatedDownload } from './shared'
 import {
   ANIMATION_FORMATS, FPS_MAX, FPS_MIN, MAX_ANIMATION_SIDE, MAX_FRAMES, PLAY_OPTIONS, QUALITY_LEVELS,
@@ -464,7 +465,7 @@ export default function AnimationBuilder({ toast, onHold }) {
             </p>
             {stale && <p className="fc-note fc-note--warn">Settings or frames changed since this was built. Build again to include them.</p>}
             <button type="button" className="fc-btn fc-btn--primary" onClick={() => gatedDownload(result.blob, `animation.${resultFmt.ext}`, 'download the animation')}>
-              Download {resultFmt.label}
+              Download {resultFmt.label}<AccountHint />
             </button>
           </section>
         )}

@@ -33,6 +33,7 @@ import {
   unsupportedFor,
 } from '../utils/meshFormats'
 import '../styles/pages/model-converter.css'
+import AccountHint from '../components/tool/AccountHint'
 import { sampleModelFile } from '../utils/sampleModel'
 
 // ── /create/3d-converter ────────────────────────────────────────────────────────
@@ -505,7 +506,7 @@ export default function ModelConverter({ toast }) {
       </button>
       {output && (
         <button ref={downloadRef} type="button" className="v3d-btn" onClick={download} data-testid="v3d-download">
-          Download
+          Download<AccountHint />
         </button>
       )}
     </div>
