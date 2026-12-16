@@ -174,9 +174,11 @@ test.describe('search', () => {
     // The fixture answers this query with carbon:logo-packprobe too; the page must drop it.
     await expect(page.locator('#ig-result-count')).toHaveText('1 icon')
     // carbon:packprobe and mingcute:packprobe-line are one glyph in two packs (-line is the Regular style),
-    // so they are ONE tile carrying a +1 badge, named for the -line one (the Regular drawing).
+    // so they are ONE tile with 1 other style in its editor, named for the -line one (the Regular drawing).
     expect((await cellNames(page)).sort()).toEqual(['packprobe-line'])
-    await expect(page.locator('.ig .ic .ic-alts')).toHaveText('+1')
+    await expect(page.locator('.ig .ic .ic-alts')).toHaveCount(0)
+    await page.locator('.ig .ic').first().click()
+    await expect(page.locator('#ied-alts-label')).toHaveText('1 other style')
     expect(urls.filter((u) => u.includes('logo-packprobe') && !u.includes('/search?')), 'no glyph request names it').toEqual([])
   })
 

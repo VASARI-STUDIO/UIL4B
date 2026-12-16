@@ -284,8 +284,10 @@ html[data-reduced-motion="true"] :is(.fpr-page, .fpr-sheet) .fpr-wmenu svg { tra
   transition: transform .12s var(--tl-ease, ease-out);
 }
 .fpr-page .fpr-pill:active { transform: scale(.97); }
-.fpr-page .fpr-pill-l { font-size: 12px; line-height: 14px; color: var(--tl-dim); }
-.fpr-page .fpr-pill-n { display: block; max-width: 100%; overflow: hidden; font-family: var(--fpr-fam-ff, var(--font)); font-weight: var(--fpr-fam-fw, 400); font-size: 14px; line-height: 16px; text-overflow: ellipsis; white-space: nowrap; }
+.fpr-page .fpr-pill-l { font-size: 12px; line-height: 12px; color: var(--tl-dim); }
+/* The name wraps to a second line (12px, the floor) rather than cutting to "Instrum…", so the
+   Heading and Body pills read as the two families they are. */
+.fpr-page .fpr-pill-n { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; max-width: 100%; overflow: hidden; font-family: var(--fpr-fam-ff, var(--font)); font-weight: var(--fpr-fam-fw, 400); font-size: 12px; line-height: 12px; overflow-wrap: anywhere; text-align: start; }
 @media (max-width: 767px) {
   .fpr-page .fpr-dock .fpr-copy-primary { margin-left: 0; flex: none; }
   .fpr-page .fpr-dock-save { flex: none; }
