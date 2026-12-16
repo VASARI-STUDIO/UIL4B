@@ -949,9 +949,6 @@ test.describe('the contrast tooltip on a phone', () => {
   })
 
   test('the tap pins it: it stays until Escape, which closes the card and not the Controls sheet', async ({ page }) => {
-    // KNOWN PRODUCT BUG (src/pages/TintTool.jsx:298): the sheet's Escape layer swallows the key, so the
-    // whole sheet closes with the card. Remove this line when the card joins the Escape stack.
-    test.fail(true, 'Escape closes the Controls sheet as well as the pinned card')
     await open390(page)
     await note(page, 2).tap()
     await expect(openTip(page)).toBeVisible()

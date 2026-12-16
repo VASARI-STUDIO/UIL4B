@@ -406,14 +406,14 @@ export default function TintTool({ onCopy, toast }) {
   // outside the note that holds it. One that follows hover or focus closes
   // itself when the pointer or focus leaves.
   const tipOpen = tip != null
+  // An Escape layer, so on a phone Escape closes the card and leaves the Controls sheet open.
+  const dropTip = useCallback(() => setTip(null), [])
+  useEscapeLayer(tipOpen, dropTip)
   useEffect(() => {
     if (!tipOpen) return undefined
-    const onKey = (e) => { if (e.key === 'Escape') setTip(null) }
     const onDown = (e) => { if (!e.target.closest?.('.tt-note-wrap')) setTip((cur) => (cur?.pinned ? null : cur)) }
-    document.addEventListener('keydown', onKey)
     document.addEventListener('pointerdown', onDown)
     return () => {
-      document.removeEventListener('keydown', onKey)
       document.removeEventListener('pointerdown', onDown)
     }
   }, [tipOpen])

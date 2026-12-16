@@ -128,11 +128,8 @@ for (const width of [1440, 390]) {
   }
 }
 
-// KNOWN PRODUCT BUG (src/pages/TintTool.jsx:298, the sheet's Escape layer): with a hardware keyboard on a
-// phone, Escape in the picker closes the whole Controls sheet and focus is lost. Delete `test.fail` once
-// the picker joins the Escape stack and Escape closes the picker alone.
+// With a hardware keyboard on a phone, Escape in the picker closes the picker alone, not the Controls sheet.
 test('Tint picker on a phone: Escape closes the picker and leaves the Controls sheet open', async ({ page }) => {
-  test.fail(true, 'Escape closes the Controls sheet as well as the picker')
   watch(page, 'someone with a keyboard on a phone')
   await page.setViewportSize({ width: 390, height: 844 })
   await go(page, '/create/tint')
