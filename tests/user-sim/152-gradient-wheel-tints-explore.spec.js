@@ -644,13 +644,12 @@ test.describe('the library when the signed-out cap empties a mood', () => {
     const gate = gateOf(page)
     await expect(gate).toBeVisible()
     const heading = gate.getByRole('heading')
-    if (stubsCarryTags) {
-      // A true filtered count: what a free account opens that is mono.
-      await expect(heading).toHaveText(`${monoSignedOut.length} of ${GALLERY_GRADIENTS.filter(isMono).length} mono gradients`)
-    } else {
-      // The locked rows cannot say which are mono, so the gate names what a free
-      // account opens in all.
-      await expect(heading).toHaveText(`Log in to access ${GALLERY_TIER_LIMITS.free} gradients`)
+    // No open row is mono (asserted above), so whether or not the locked rows can
+    // answer the filter, the gate says plainly that nothing open matches.
+    await expect(heading).toHaveText('No open mono gradients')
+    if (!stubsCarryTags) {
+      // The locked rows cannot say which are mono, so the body speaks for the whole library.
+      await expect(gate.locator('.geg-p')).toContainText(`A free account opens ${GALLERY_TIER_LIMITS.free} of the`)
     }
 
     // The fade continues with the mono rows a free account would open, first and

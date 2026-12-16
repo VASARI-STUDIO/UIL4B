@@ -71,6 +71,7 @@ import { boardDraftAge, consumeBoardDraft, readBoardDraft, resetGradientDraft, r
 // The adjust lens contract — see utils/paletteAdjust.js for why the base
 // colours and the slider values are persisted separately.
 import useModalDialog from '../hooks/useModalDialog'
+import useToolSheet from '../hooks/useToolSheet'
 import useMediaQuery from '../hooks/useMediaQuery'
 import Menu from '../components/menu/Menu'
 import useBackClosesDialog from '../hooks/useBackClosesDialog'
@@ -172,7 +173,7 @@ function scrollCue(el) {
 // and Escape close it; useModalDialog traps focus and returns it to the button
 // that opened the sheet.
 function PaletteCssSheet({ css, onCopy, onClose }) {
-  const ref = useModalDialog(onClose)
+  const ref = useToolSheet(true, onClose)
   useCloseOnBack(true, onClose)
   return createPortal(
     <div className="tl-sheet-layer">

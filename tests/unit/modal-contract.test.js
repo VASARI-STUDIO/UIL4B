@@ -78,7 +78,7 @@ function walk(dir) {
 // also pause the app-wide Lenis so its rAF loop cannot fight the locked body).
 // Rewriting working code to satisfy a test is how a test starts causing bugs,
 // so both routes count. A local trap is recognised by it intercepting Tab.
-const TRAPS_FOCUS = /useModalDialog|key !== 'Tab'|key === 'Tab'/
+const TRAPS_FOCUS = /useModalDialog|useToolSheet|key !== 'Tab'|key === 'Tab'/
 
 // A sheet inside a dialog that already traps focus (the Orra bag sheet in a
 // preview scene) cannot use the hook again: a second hook would lock the scroll
