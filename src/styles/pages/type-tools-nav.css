@@ -44,13 +44,16 @@
   .ttn-link { padding: 0 8px; }
 }
 @media (max-width: 767px) {
-  .ttn { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); width: 100%; height: 52px; }
-  .ttn-link { flex-direction: column; justify-content: center; gap: 0; height: 44px; padding: 0 4px; }
+  .ttn { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); width: 100%; height: auto; min-height: 52px; }
+  .ttn-link { flex-direction: column; justify-content: center; gap: 0; height: auto; min-height: 44px; padding: 0 4px; text-align: center; }
   .ttn-link::after { inset: 0; }
   .ttn-lw, .ttn-vw { display: none; }
-  .ttn-ls, .ttn-vs { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
-  .ttn-ls { font-size: 13px; line-height: 18px; font-weight: 500; color: color-mix(in srgb, var(--v3-ink) 70%, var(--v3-ground)); }
-  .ttn-vs { font-size: 12px; line-height: 16px; }
+  .ttn-ls, .ttn-vs { display: block; max-width: 100%; }
+  /* a long family wraps by whole words inside the pill, never cut */
+  .ttn-vs { white-space: normal; overflow-wrap: anywhere; text-wrap: balance; }
+  .ttn-ls { font-size: 13px; line-height: 16px; font-weight: 500; color: color-mix(in srgb, var(--v3-ink) 70%, var(--v3-ground)); }
+  /* role 16 + two family lines of 14 = 44: a wrapped name still fits the 44px pill, so the strip stays one 52px row */
+  .ttn-vs { font-size: 12px; line-height: 14px; }
   .ttn-link[aria-current="page"] .ttn-ls { color: var(--v3-ink); }
   .ttn-l, .ttn-v { display: contents; }
   .ttn-v { color: inherit; }

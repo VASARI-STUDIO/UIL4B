@@ -76,7 +76,7 @@ function Part({ part, face, onOpen }) {
           ? <svg className="db-tick" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12l5 5L20 7" /></svg>
           : <i className="db-circle" aria-hidden="true" />}
         <span className="n">{part.name}</span>
-        <span className={`m${part.id === 'palette' ? ' pm' : ''}`}>
+        <span className={`m${part.id === 'palette' ? ' pm' : ''}${part.id === 'fonts' ? ' fnt' : ''}`}>
           {part.set && part.id === 'type-scale' && <span className="db-lbl">{part.label}, </span>}
           {meta}{part.set && part.mono && <span className="db-mono">{part.mono}</span>}
         </span>
