@@ -123,7 +123,7 @@ function FormScene({ phone }) {
             <span className="ss-lab">Format</span>
             <div className="ss-fmt">
               {FORMATS.map((f, i) => (
-                <span key={f} className={`ss-rad${i === 0 ? ' is-on' : ''}`}><i />{f}</span>
+                <span key={f} className={`ss-rad${i === 0 ? ' is-on' : ''}`}><i />{phone && f === 'Code tokens' ? 'Tokens' : f}</span>
               ))}
             </div>
           </div>

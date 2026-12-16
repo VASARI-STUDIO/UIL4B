@@ -229,7 +229,8 @@ export default function PreviewStage({
     if (!showing || !host) { setRings((r) => (r.boxes.length || r.tag ? { boxes: [], tag: null } : r)); return }
     const hr = host.getBoundingClientRect()
     const nodes = [...host.querySelectorAll('.tp-viewport [data-role]')]
-      .filter((n) => n.dataset.role.split(' ').includes(traced.key))
+      // A node a media query hides (a phone-only copy at 1440) is not a place the colour is used.
+      .filter((n) => n.dataset.role.split(' ').includes(traced.key) && n.getClientRects().length > 0)
     const boxes = nodes.map((n) => {
       const r = n.getBoundingClientRect()
       // A scene may set --ps-ring-pad (px, on its root) to hold the ring further off its content.

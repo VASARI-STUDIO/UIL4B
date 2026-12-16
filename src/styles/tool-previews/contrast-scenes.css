@@ -50,8 +50,8 @@
 .cs-btn--fill{background:var(--cs-fg);color:var(--cs-bg)}
 
 /* The notes gutter, level with each row. */
-.cs-gutter{padding:24px 16px}
-.cs-note{display:grid;gap:12px}
+.cs-gutter{padding:16px}
+.cs-note{display:grid;gap:8px}
 .cs-n{display:grid;gap:2px;font-size:14px;line-height:1.4;color:var(--cs-c-dim)}
 .cs-res{display:inline-flex;align-items:center;gap:6px;font-weight:600}
 .cs-res.is-ok,.cs-tag .is-ok{color:var(--cs-c-ok)}
