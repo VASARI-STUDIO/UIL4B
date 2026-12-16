@@ -368,6 +368,23 @@ test.describe('Type Scale · a phone is one scroll, with Code in the sheet', () 
 
   // MUTATION: take lockScroll({ hold: true }) out of the phone settings sheet. The page then
   // scrolls under the open sheet and the wheel moves it.
+  // MUTATION: set the viewport below to 390x760, or restore the 12px gaps above the stage: the stage then falls under 410px.
+  test('at 390x844 the sample stage is at least 410px tall and the page does not scroll', async ({ page }) => {
+    watch(page, 'someone opening Type Scale on a standard phone')
+    await page.setViewportSize({ width: 390, height: 844 })
+    await go(page, ROUTE)
+    expect(await settleTypeScaleView(page)).toBe('stack')
+    const stage = page.locator('.ps-pane-stage')
+    await expect(stage).toBeVisible()
+    const h = (await stage.boundingBox()).height
+    expect(h, `the stage is ${h}px tall`).toBeGreaterThanOrEqual(410)
+    const over = await page.evaluate(() => {
+      const el = document.scrollingElement || document.documentElement
+      return el.scrollHeight - el.clientHeight
+    })
+    expect(over, 'the page scrolls').toBeLessThanOrEqual(0)
+  })
+
   test('with the settings sheet open the page does not scroll under it', async ({ page }) => {
     watch(page, 'someone adjusting the scale on a short phone')
     await page.setViewportSize({ width: 390, height: 560 }) // short enough that the page itself scrolls
