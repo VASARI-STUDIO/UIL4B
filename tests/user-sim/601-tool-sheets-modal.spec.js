@@ -192,6 +192,28 @@ function behaviours(entry, config) {
 
 for (const entry of SHEETS) behaviours(entry, { suffix: ' at 390', use: PHONE })
 
+// The Type Scale settings sheet covers the lower half of a phone; the preview and
+// its width pills stay in view above it, so the pills stay live while the rest of
+// the page is inert.
+// MUTATION: drop '#tsc-width' from Type Scale's keep list; the pill sits under an
+// inert ancestor, the tap lands on the page behind and closes the sheet instead.
+test.describe('Type Scale settings sheet at 390: width pills above it', () => {
+  test.use(PHONE)
+  test('one tap on a width pill switches the preview width and leaves the sheet open', async ({ page }) => {
+    watch(page, 'tool sheet: Type Scale width pills')
+    await go(page, '/create/type-scale')
+    await page.locator('.tsc-dock-ratio').click()
+    const sheet = page.locator('#tsc-sheet')
+    await expect(sheet).toBeVisible()
+    const tablet = page.locator('#tsc-width').getByRole('button', { name: /Tablet/ })
+    expect(await tablet.evaluate((el) => !!el.closest('[inert]')), 'the pill is live').toBe(false)
+    await tablet.tap()
+    await expect(tablet).toHaveAttribute('aria-pressed', 'true')
+    await expect(sheet, 'the sheet stays open').toBeVisible()
+    expect(await page.evaluate(() => !!document.querySelector('a.pnav-logo')?.closest('[inert]')), 'the rest of the page is still inert').toBe(true)
+  })
+})
+
 // Tablets use the phone pattern for Type Scale's sheet. On main the dock only
 // exists below 768, so the sheet cannot be opened this way there: skipped, with a note.
 test.describe('Type Scale settings sheet at 768', () => {

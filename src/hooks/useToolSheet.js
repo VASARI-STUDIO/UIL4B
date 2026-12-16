@@ -20,9 +20,11 @@ import useModalDialog from './useModalDialog.js'
 //                  sheet never closes twice on one key. Default true: useModalDialog's
 //                  own stack, whose newest dialog answers first, so a sheet opened
 //                  inside the preview dialog closes before it.
-//   keep           selector of siblings left live while the rest goes inert: the
+//   keep           selector of controls left live while the rest goes inert: the
 //                  scrim, so a tap on it still closes the sheet, and the toast, so
-//                  a message raised from inside the sheet is still read out.
+//                  a message raised from inside the sheet is still read out. A sheet
+//                  that leaves part of the page in view can add a control there
+//                  that still answers a tap. Pass the defaults along with it.
 //   returnFocusTo  a ref or element to focus on close when focus has fallen to <body>.
 //   initialFocus   forwarded to useModalDialog.
 //
@@ -39,21 +41,27 @@ export default function useToolSheet(open, close, { ref: external, escape = true
   useEffect(() => {
     if (!open) return undefined
     const marked = []
+    const steppedInto = new Set()
+    // A branch that holds a kept control is not made inert whole: the walk steps
+    // into it and makes everything else in it inert, so only the kept control
+    // (the Type Scale width pills above its half sheet) stays live.
+    const shut = (el) => {
+      if (el.hasAttribute('inert') || /^(SCRIPT|STYLE|LINK)$/.test(el.tagName)) return
+      if (keep && el.matches(keep)) return
+      if (keep && el.querySelector(keep)) { steppedInto.add(el); for (const child of el.children) shut(child); return }
+      el.setAttribute('inert', '')
+      marked.push(el)
+    }
     for (let n = inner.current; n && n.parentElement && n !== document.body; n = n.parentElement) {
-      const parent = n.parentElement
-      for (const sib of parent.children) {
-        if (sib === n || sib.hasAttribute('inert') || /^(SCRIPT|STYLE|LINK)$/.test(sib.tagName)) continue
-        if (keep && sib.matches(keep)) continue
-        sib.setAttribute('inert', '')
-        marked.push(sib)
-      }
+      for (const sib of n.parentElement.children) if (sib !== n) shut(sib)
     }
     // A tap on the page behind closes the sheet, as a scrim would. An inert
     // element is never the target of a click, so a tap that lands outside the
-    // sheet reaches one of the sheet's own ancestors (or <body>) and nothing else;
+    // sheet reaches one of the sheet's own ancestors (or <body>), or a branch the
+    // walk stepped into around a kept control, and nothing else; a kept control,
     // a colour picker's scrim or another layer above the sheet is not one of them.
     const sheet = inner.current
-    const behind = (e) => !!sheet && e.target instanceof Node && e.target !== sheet && e.target.contains(sheet)
+    const behind = (e) => !!sheet && e.target instanceof Node && e.target !== sheet && (e.target.contains(sheet) || steppedInto.has(e.target))
     const onClick = (e) => {
       if (!behind(e)) return
       e.preventDefault()

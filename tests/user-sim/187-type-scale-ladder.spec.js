@@ -54,11 +54,9 @@ test.describe('Type Scale · ladder, panel, sheet and default width', () => {
         expect(Math.round(rows[0].fs * 10) / 10, `${w}px: the top step is drawn at the Mobile width's size`).toBe(LARGEST[390])
         await expect(page.locator('.tsc-fit-note')).toHaveCount(0)
         // Desktop width puts the 102.8 step past the cap: drawn at 96, still printed 102.8px.
-        // The settings sheet is a modal over the width pills, so close it to switch, then open it again.
-        await page.keyboard.press('Escape')
-        await expect(page.locator('#tsc-sheet')).toBeHidden()
+        // The width pills above the settings sheet stay live: one tap switches width with the sheet open.
         await page.locator('#tsc-width').getByRole('button', { name: /Desktop/ }).click()
-        await showTypeScaleLadder(page)
+        await expect(page.locator('#tsc-sheet')).toBeVisible()
         await expect(page.locator('.tsc-fit-note')).toHaveText('Preview sizes are fitted between 8px and 96px to keep the preview readable. The code keeps the true values.')
         const top = page.locator('.tsc-row').first()
         await expect(top.locator('.tsc-row-num')).toHaveText('102.8px')
