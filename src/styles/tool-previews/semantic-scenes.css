@@ -1,0 +1,86 @@
+/* The Semantic Colour preview's scenes (App screen, Form; States keeps its own sc-* rules in the page
+   sheet). The root keeps `.stc-frame`, so the theme neutrals (--card, --t0, --t1, --border, --bh) and
+   the `.r-<role>` aliases (--c-w wash, --c-t text, --c-i icon and border, --c-b fill, --c-k ink,
+   --c-rg ring) apply. Only the four roles carry colour. Every class here is ss-* so nothing can reach
+   another sheet. */
+
+.stc .stc-frame.ss:not(.is-thumb) {
+  display: flex; flex-direction: column; height: auto; min-height: 100%;
+  border: 0; border-radius: 0;
+}
+.stc .stc-frame.ss .ss-fig, .stc .stc-frame.ss .ss-fig-in { display: flex; flex-direction: column; flex: 1; min-height: 0; margin: 0; }
+.stc .stc-frame.ss .ss-fig-in { position: relative; }
+.stc .stc-frame.ss--states > .sc { flex: 1; }
+.stc .stc-frame.ss * { box-sizing: border-box; }
+.stc .stc-frame.ss :where(h2, p) { margin: 0; }
+.stc .stc-frame.ss svg { flex: none; }
+.stc .ss-sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+
+.stc .ss-top { display: flex; align-items: center; gap: 16px; height: 48px; flex: none; padding: 0 20px; border-bottom: 1px solid var(--border); }
+.stc .ss-wm { font: 700 19px/1 'Geist', var(--font); letter-spacing: -.02em; }
+.stc .ss-top-l { color: var(--t1); font-size: 14px; }
+.stc .ss-menu { margin-left: auto; }
+
+.stc .ss-body { display: grid; grid-template-columns: 224px minmax(0, 1fr); flex: 1; min-height: 0; }
+.stc .ss-side { display: flex; flex-direction: column; gap: 4px; padding: 16px 12px; border-right: 1px solid var(--border); font-size: 14px; }
+.stc .ss-side span { padding: 8px 12px; border-radius: 999px; color: var(--t1); }
+.stc .ss-side .is-cur { background: var(--border); color: var(--t0); font-weight: 600; }
+
+.stc .ss-main { display: flex; flex-direction: column; gap: 16px; min-width: 0; padding: 24px 32px; }
+.stc .ss-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.stc .ss-h { font-size: 24px; font-weight: 600; line-height: 1.25; letter-spacing: -.015em; color: var(--t0); }
+.stc .ss-gl { display: inline-flex; flex: none; color: var(--c-i); }
+
+.stc .ss-btn { display: inline-flex; align-items: center; justify-content: center; height: 44px; padding: 0 20px; border-radius: 999px; font-size: 15px; font-weight: 600; white-space: nowrap; }
+.stc .ss-btn--out { border: 1px solid var(--bh); color: var(--t0); }
+/* Disabled is not a role state: the chrome's own disabled look. */
+.stc .ss-btn--off { background: var(--border); color: var(--t1); }
+
+/* A role's wash, text and icon: the pairs semanticPairs measures. */
+.stc .ss-banner, .stc .ss-note { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-radius: 12px; background: var(--c-w); color: var(--c-t); font-size: 14px; line-height: 1.4; }
+.stc .ss-banner p { flex: 1; min-width: 0; font-weight: 500; }
+.stc .ss-link { flex: none; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.stc .ss-infoline { display: flex; align-items: center; gap: 8px; font-size: 14px; line-height: 1.4; color: var(--c-t); }
+
+.stc .ss-tbl { display: flex; flex-direction: column; border-top: 1px solid var(--border); }
+.stc .ss-tr { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1.4fr) 96px; align-items: center; gap: 0 16px; min-height: 56px; padding: 0 12px; border-bottom: 1px solid var(--border); font-size: 14px; }
+.stc .ss-tr.is-th { min-height: 40px; font-size: 14px; color: var(--t1); }
+/* A failed row: a 3 px rule down its left edge. The badge beside it says so in words. */
+.stc .ss-tr.is-fail { box-shadow: inset 3px 0 0 var(--ic-error, var(--t0)); }
+.stc .ss-kit { font-weight: 600; color: var(--t0); }
+.stc .ss-parts { color: var(--t1); font-variant-numeric: tabular-nums; }
+.stc .ss-bdg { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border-radius: 999px; background: var(--c-w); color: var(--c-t); font-size: 14px; font-weight: 500; white-space: nowrap; }
+.stc .ss-open { display: inline-flex; align-items: center; gap: 6px; color: var(--t0); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+
+.stc .ss-toast { position: absolute; right: 32px; bottom: 32px; display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 16px; border-radius: 12px; background: var(--c-b); color: var(--c-k); font-size: 14px; font-weight: 600; box-shadow: 0 2px 8px rgb(0 0 0 / .18); }
+
+/* The Form scene. */
+.stc .ss-main--form { gap: 20px; max-width: 640px; }
+.stc .ss-fd { display: flex; flex-direction: column; gap: 8px; }
+.stc .ss-fd.is-fail { padding-left: 12px; border-left: 3px solid var(--c-i); }
+.stc .ss-lab { font-size: 14px; font-weight: 500; color: var(--t0); }
+.stc .ss-in { display: flex; align-items: center; height: 44px; padding: 0 14px; border-radius: 12px; background: var(--card); box-shadow: inset 0 0 0 1px var(--c-i); outline: 2px solid var(--c-rg); outline-offset: 2px; }
+.stc .ss-caret { width: 1px; height: 20px; background: var(--t0); }
+.stc .ss-msg { display: flex; align-items: center; gap: 6px; font-size: 14px; line-height: 1.4; color: var(--c-t); }
+.stc .ss-fmt { display: flex; flex-wrap: wrap; gap: 8px; }
+.stc .ss-rad { display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--border); color: var(--t0); font-size: 14px; }
+.stc .ss-rad i { width: 16px; height: 16px; border-radius: 50%; border: 1.5px solid var(--t1); }
+.stc .ss-rad.is-on { border-color: var(--t0); font-weight: 600; }
+.stc .ss-rad.is-on i { border: 5px solid var(--t0); }
+.stc .ss-btns { display: flex; gap: 12px; }
+
+/* Phone: one column at actual size, the toast pinned to the scene's bottom edge. */
+.stc .ss--phone .ss-body { display: block; }
+.stc .ss--phone .ss-main { padding: 16px 20px 76px; gap: 12px; }
+.stc .ss--phone .ss-h { font-size: 22px; }
+.stc .ss--phone .ss-tr { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "kit st" "parts act"; gap: 2px 12px; padding: 10px 0; min-height: 64px; }
+.stc .ss--phone .ss-kit { grid-area: kit; }
+.stc .ss--phone .ss-parts { grid-area: parts; font-size: 13px; }
+.stc .ss--phone .ss-st { grid-area: st; justify-self: end; }
+.stc .ss--phone .ss-act { grid-area: act; justify-self: end; }
+.stc .ss--phone .ss-tr.is-fail { box-shadow: inset 3px 0 0 var(--ic-error, var(--t0)); padding-left: 12px; }
+.stc .ss--phone .ss-toast { left: 16px; right: 16px; bottom: 16px; justify-content: center; }
+.stc .ss--phone .ss-main--form { padding-bottom: 24px; }
+.stc .ss--phone .ss-btn { flex: 1; padding: 0 12px; }
+
+@media (forced-colors: active) { .stc .stc-frame.ss { forced-color-adjust: none; } }

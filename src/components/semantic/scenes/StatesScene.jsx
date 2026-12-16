@@ -1,10 +1,15 @@
 import { useState } from 'react'
 import SemIcon from '../SemIcon'
 import { ROLE_IDS, STATE_META, rr } from '../config'
-import { RoleGlyph, said } from './kit'
+import { said } from '../../tool-previews/semantic/frame.js'
+import { ROLE_GLYPH } from '../SemIcon'
+
+const RoleGlyph = ({ role, size = 16, stroke = 1.75 }) => (
+  <span className="sc-ri"><SemIcon name={ROLE_GLYPH[role]} size={size} stroke={stroke} /></span>
+)
 
 const KINDS = [['rest', 'Rest'], ['hover', 'Hover'], ['pressed', 'Pressed'], ['focus', 'Focus'], ['disabled', 'Disabled'], ['selected', 'Selected']]
-const LIST = [['success', 'Order 1042, Hannah Okoye', 'Paid'], ['error', 'Order 1043, Luca Bianchi', 'Declined'], ['info', 'Order 1044, Dev Raman', 'Paused']]
+const LIST = [['success', 'Toolbook', 'Exported'], ['error', 'Foundry', 'Export failed'], ['info', 'Daybook', 'Draft']]
 
 // One pinned state: a solid button (or, for Selected, a tag chip) drawn from the
 // role's state tokens, with the ratio its label has on that fill under it. The cell

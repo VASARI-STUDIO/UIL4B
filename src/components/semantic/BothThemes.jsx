@@ -1,12 +1,12 @@
-import StageFrame from './StageFrame'
+import SemanticScene from '../tool-previews/semantic/scenes'
 import { ProLock } from './SeeAs'
 
-// Both themes: the stage twice, light beside dark from 1200px, one above the other below.
+// Both themes: the stage twice, light beside dark.
 // Pro turns it on and off. A Free viewer presses once, it is applied, and the Pro popup opens.
 export function BothControl({ isPro, both, onToggle, onTry }) {
   return (
     <button
-      type="button" className={`stc-seg-btn${isPro ? '' : ' stc-pro'}`}
+      type="button" className={isPro ? 'ps-quiet' : 'ps-quiet stc-pro'}
       aria-pressed={isPro ? both : undefined} aria-haspopup={isPro ? undefined : 'dialog'}
       onClick={(e) => (isPro ? onToggle() : onTry(e.currentTarget))}
     >
@@ -15,12 +15,12 @@ export function BothControl({ isPro, both, onToggle, onTry }) {
   )
 }
 
-// The user's Orders scene in two halves, light and dark, drawn from their roles.
+// The user's Brand kits screen in two halves, light and dark, drawn from their roles.
 export function BothThumb({ live }) {
   return (
     <div className="stc-thumb is-both" aria-hidden="true">
-      <div className="stc-th"><StageFrame live={live} mode="light" scene="orders" thumb /></div>
-      <div className="stc-th"><StageFrame live={live} mode="dark" scene="orders" thumb /></div>
+      <div className="stc-th"><SemanticScene live={live} mode="light" scene="app" thumb /></div>
+      <div className="stc-th"><SemanticScene live={live} mode="dark" scene="app" thumb /></div>
     </div>
   )
 }
