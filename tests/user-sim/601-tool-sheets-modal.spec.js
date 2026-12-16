@@ -171,6 +171,16 @@ function behaviours(entry, config) {
       expect(await sheet.evaluate((el) => !!el.closest('[inert]'))).toBe(false)
     })
 
+    // MUTATION: drop the outside-click listener in useToolSheet; the sheet stays open
+    // over an inert page that no longer answers a tap.
+    test('closes on a tap on the page behind', async ({ page }) => {
+      const box = await sheet.boundingBox()
+      const y = Math.max(8, Math.round(box.y / 2))
+      expect(box.y, 'there is page above the sheet to tap').toBeGreaterThan(16)
+      await page.touchscreen.tap(195, y)
+      await expect(sheet).toBeHidden()
+    })
+
     test('closes on Escape and returns focus to its trigger', async ({ page }) => {
       await page.keyboard.press('Escape')
       await expect(sheet).toBeHidden()
