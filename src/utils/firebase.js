@@ -3,6 +3,7 @@ import { getAuth, GoogleAuthProvider } from 'firebase/auth'
 import { getFirestore } from 'firebase/firestore'
 import { getStorage } from 'firebase/storage'
 import { authDomainFor } from './authDomain'
+import { startAppCheck } from './appCheck'
 
 // Firebase config — these are client-side keys, NOT secrets. The Firebase web
 // API key is a public project identifier that ships in every Firebase web app's
@@ -22,6 +23,8 @@ const firebaseConfig = {
 }
 
 const app = initializeApp(firebaseConfig)
+// App Check tokens ride on Auth requests once this resolves; see appCheck.js.
+export const appCheckReady = startAppCheck(app)
 export const auth = getAuth(app)
 
 // Google OAuth client ID (public, not secret). Used for both the Firebase
