@@ -779,7 +779,8 @@ test('the upgrade dialog offers an explicit way to decline', () => {
 
   const declines = buttons.filter(([, attrs, children]) =>
     /onClick=\{(?:onClose|requestClose)\}/.test(attrs)
-    && children.replace(/<[^>]*>/g, '').replace(/\{[\s\S]*?\}/g, '').trim().length > 0)
+    // A label may be an expression with a quoted fallback ({opts.dismissLabel || 'Maybe later'}): the fallback is the visible text.
+    && children.replace(/<[^>]*>/g, '').replace(/\{[^{}]*?'([^']+)'[^{}]*\}/g, '$1').replace(/\{[\s\S]*?\}/g, '').trim().length > 0)
   assert.ok(declines.length,
     'no labelled button closes the upgrade dialog. The corner ✕ is not a way to decline — '
     + 'declining has to be exactly as easy as accepting, which means a real button with a '

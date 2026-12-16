@@ -128,7 +128,7 @@ function Withdrawal() {
   return (
     <>
       <p className="lgl-p">
-        <strong>Your right to withdraw.</strong> If you are a consumer in the European Union or the United Kingdom, you can withdraw from a Pro subscription within 14 days of the day you subscribed (the day your free trial started, if you had one), without giving a reason.
+        <strong>Your right to withdraw.</strong> If you are a consumer in the European Union or the United Kingdom, you can withdraw from a Pro subscription within 14 days of the day we first charge you, without giving a reason. If you start with a free trial, that is the day the trial ends and the first payment is taken, not the day the trial starts.
       </p>
       <p className="lgl-p">
         <strong>How to withdraw.</strong> Email <Mail /> from your account&apos;s email address and tell us you are withdrawing. You can use the form below, but you do not have to. To meet the deadline, send your withdrawal before the 14 days end.

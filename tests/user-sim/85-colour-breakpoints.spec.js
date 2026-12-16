@@ -289,9 +289,9 @@ test.describe('the palette board across the width matrix', () => {
       expect(text, `"${action}" survived the collapse`).toContain(action)
     }
     // Contrast is not in the menu because it is on the colour itself: the
-    // drawn AA chip (D:1032), Pro-gated, named for what it checks.
+    // drawn AA chip (D:1032), free for everyone.
     await page.keyboard.press('Escape')
-    await expect(page.locator('.plb-col').first().getByRole('button', { name: /^Contrast of .* \(a Pro check\)$/ })).toBeVisible()
+    await expect(page.locator('.plb-col').first().locator('.plb-aa')).toContainText(/:1 on /)
     await ctx.close()
   })
 

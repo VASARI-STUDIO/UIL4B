@@ -21,8 +21,8 @@
 // and 1440:
 //   - no locked tile among the open results, and no /locked-previews/ picture is
 //     on the page or asked for;
-//   - the Pro gate is there (data-gate="free"), and its heading counts the withheld
-//     rows from the data ("N more palettes with Pro");
+//   - the Pro gate is there (data-gate="free"), and its heading counts what is shown
+//     against the whole library, from the data ("40 of 101 palettes");
 //   - the faded tiles are inert and hidden from assistive tech, offer no button or
 //     link, and are coloured only from the stand-in ramp (a fixed list, written
 //     out below, not read back from gateStandins.js).
@@ -82,9 +82,11 @@ for (const [width, touch] of [[390, true], [1440, false]]) {
         await gate.scrollIntoViewIfNeeded()
         await expect(gate).toBeVisible()
         await page.waitForLoadState('networkidle')
-        const withheld = lib.total - GALLERY_TIER_LIMITS.free
-        expect((await gate.locator('.geg-h').innerText()).replace(/,/g, '').match(/\d+/g).map(Number), 'the gate counts the withheld rows').toEqual([withheld])
-        await expect(gate.locator('.geg-h')).toHaveText(`${withheld} more ${lib.plural} with Pro`)
+        // The gate states what is shown against the whole library ("40 of 101 palettes"), as numbers
+        // read back from the heading, so "40" cannot be satisfied by "140"; the body names what Pro adds.
+        expect((await gate.locator('.geg-h').innerText()).replace(/,/g, '').match(/\d+/g).map(Number), 'the gate counts shown against the whole library').toEqual([GALLERY_TIER_LIMITS.free, lib.total])
+        await expect(gate.locator('.geg-h')).toHaveText(`${GALLERY_TIER_LIMITS.free} of ${lib.total.toLocaleString('en-US')} ${lib.plural}`)
+        await expect(gate.locator('.geg-p')).toHaveText(`Pro shows every ${lib.plural.replace(/s$/, '')}.`)
         // No locked tile among the results themselves (the old `.lockt-card` tease
         // is gone; the faded stand-ins live in the gate, outside `.lib-results`).
         await expect(page.locator('.lib-results .vpt--locked')).toHaveCount(0)

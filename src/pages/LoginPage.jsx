@@ -39,7 +39,7 @@ export default function LoginPage() {
     : sentPath === '/checkout/return' ? 'plan'
       : sentPath === '/settings' ? 'settings'
         : null
-  const loginHeading = purpose ? t(`auth.logInFor.${purpose}`) : undefined
+  const loginHeading = purpose ? t(`auth.logInFor.${purpose}`) : t('auth.logInOrCreate')
   const backToPlans = !sentPath || sentPath === '/plans' || sentPath === '/checkout'
   // `/login?signup=1` (or `state.signup`) opens the sign-up form. The hero's
   // "Start building free" is a real link, so the intent has to survive a full
@@ -128,7 +128,7 @@ export default function LoginPage() {
           ) : signedIn ? (
             <p className="pf-status" role="status" tabIndex={-1} ref={statusRef}>{t('auth.loggedIn')}</p>
           ) : (
-            <AuthForm deferSdk reason={exportLink ? t('auth.exportReason') : undefined} mode={mode} onModeChange={changeMode} onSuccess={finished} onBusyChange={setFormBusy} headingLevel={1} loginHeading={loginHeading} showLoginSub showReport />
+            <AuthForm deferSdk reason={exportLink ? t('auth.exportReason') : undefined} mode={mode} onModeChange={changeMode} onSuccess={finished} onBusyChange={setFormBusy} headingLevel={1} loginHeading={loginHeading} showLoginSub showReport emailNote />
           )}
         </div>
       </div>

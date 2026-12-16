@@ -91,7 +91,6 @@ const inHay = (hay, hex) => new RegExp(`(?<![0-9A-F])${hex.slice(1)}(?![0-9A-F])
 
 // The gate prints thousands with a comma ("1,000"), so a number is a run of
 // digits and commas, read back with the commas taken out.
-const numbersIn = (s) => (s.match(/\d[\d,]*/g) || []).map((m) => Number(m.replace(/,/g, '')))
 
 // `skipFade` leaves the end gate's faded tiles out: the live gallery and the rest
 // of the page, text, markup, gradient CSS, paint and names alike.
@@ -236,33 +235,13 @@ for (const rung of RUNGS) {
       const gate = page.locator(GATE)
       await expect(gate).toBeVisible()
       const head = gate.getByRole('heading')
-      const expected = rung.wall === 'account'
-        ? GALLERY_TIER_LIMITS.free
-        : GALLERY_GRADIENTS.length - rung.cap
-      await expect(head).toHaveText(rung.wall === 'account'
-        ? `Log in to access ${expected} gradients`
-        : `${expected} more gradients with Pro`)
-      // THE NUMBERS ARE READ AS NUMBERS, not as substrings. `toContainText('7')`
-      // is satisfied by "Another 97 gradients", which is the exact wrong answer
-      // this assertion exists to catch — the Pro remainder printed on the
-      // account gate. Verified: that mutation survives a substring check.
-      const headNumbers = numbersIn(await head.innerText())
-      expect(headNumbers, 'the gate does not state this rung\'s own number').toContain(expected)
-      if (rung.wall === 'account') {
-        expect(headNumbers, 'the account gate prices the Pro remainder').not.toContain(GALLERY_GRADIENTS.length)
-      }
-
-      // And the body states the arithmetic behind it: what this viewer has now,
-      // out of how many exist. Without both, "access 10" is a number with
-      // nothing to measure it against.
-      const bodyNumbers = numbersIn(await gate.locator('.geg-p').innerText())
-      expect(bodyNumbers, 'the gate does not say how big the library is').toContain(GALLERY_GRADIENTS.length)
-      expect(bodyNumbers, 'the gate does not say what the viewer has now').toContain(rung.cap)
-      if (rung.wall === 'account') {
-        expect(bodyNumbers, 'the gate does not say how much the free account opens').toContain(GALLERY_TIER_LIMITS.free)
-      } else {
-        expect(bodyNumbers, 'the gate does not say how many Pro opens beyond this viewer').toContain(expected)
-      }
+      // Both rungs say where the viewer stands: what they have, out of how many exist.
+      await expect(head).toHaveText(`${rung.cap} of ${GALLERY_GRADIENTS.length} gradients`)
+      // The body is the one next step for this rung: a free account for a signed-out
+      // visitor (and what it opens), Pro for a free account.
+      await expect(gate.locator('.geg-p')).toHaveText(rung.wall === 'account'
+        ? `Log in free to see ${GALLERY_TIER_LIMITS.free}.`
+        : 'Pro shows every gradient.')
 
       if (rung.wall === 'account') {
         // The redesign dropped the signed-out "See the plans" link: the step from

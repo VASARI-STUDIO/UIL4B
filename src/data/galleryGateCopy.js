@@ -96,7 +96,7 @@ const LIBRARY_COPY = {
 
 const upper = (text) => text.charAt(0).toUpperCase() + text.slice(1)
 
-export function libraryGateCopy(kind, { variant, anonymous, accountAdds = true, S, A, T, P, opens, nounFor }) {
+export function libraryGateCopy(kind, { variant, anonymous, accountAdds = true, S, A, T, opens, nounFor }) {
   const lib = LIBRARY_COPY[kind]
   const total = LIBRARY_TOTALS[kind]
   const word = (count) => (count === 1 ? lib.one : lib.many)
@@ -130,8 +130,8 @@ export function libraryGateCopy(kind, { variant, anonymous, accountAdds = true, 
 
   if (variant === 'account') {
     return {
-      heading: `Log in to access ${n(A)} ${nounFor(A)}`,
-      body: `You're seeing ${n(S)} of the ${n(T)} ${nounFor(T)}. A free account opens ${n(A)}; Pro opens all ${n(T)}.`,
+      heading: `${n(S)} of ${n(T)} ${nounFor(T)}`,
+      body: `Log in free to see ${n(A)}.`,
       primary: { label: 'Create a free account', action: 'signup' },
       secondary: login,
     }
@@ -143,8 +143,8 @@ export function libraryGateCopy(kind, { variant, anonymous, accountAdds = true, 
   const secondary = anonymous ? login : undefined
   if (variant === 'more') {
     return {
-      heading: `${n(P)} more ${nounFor(P)} with Pro`,
-      body: `You're seeing ${n(S)} of the ${n(T)} ${nounFor(T)}. Pro opens the remaining ${n(P)}${lib.proTail}.`,
+      heading: `${n(S)} of ${n(T)} ${nounFor(T)}`,
+      body: `Pro shows every ${nounFor(1)}.`,
       primary,
       secondary,
     }

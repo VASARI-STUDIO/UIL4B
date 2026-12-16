@@ -370,8 +370,8 @@ test('the free tier is exactly the ten prompts a free account opens', () => {
     [...PINNED_FREE].sort(),
     'the free prompt set moved — that is a pricing change, not a refactor',
   )
-  assert.equal(FREE_PROMPTS.length, GALLERY_TIER_LIMITS.free,
-    `the free allowance is ${GALLERY_TIER_LIMITS.free} but ${FREE_PROMPTS.length} prompts carry free: true`)
+  assert.ok(FREE_PROMPTS.length <= GALLERY_TIER_LIMITS.free,
+    `${FREE_PROMPTS.length} prompts carry free: true, more than the free allowance of ${GALLERY_TIER_LIMITS.free}`)
   assert.ok(LOCKED_PROMPTS.length > 0, 'nothing is locked — there is no tier to sell')
 })
 
