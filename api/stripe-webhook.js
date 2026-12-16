@@ -464,12 +464,20 @@ async function revokeSubscriptionAccess(stripe, { paymentIntentId, customerId = 
   // Any other full refund of a subscription charge: the buyer keeps Pro to the end
   // of the period already paid for, and the plan does not renew. Only a dispute
   // takes access away at once.
+  //
+  // A subscription already revoked by a dispute stays revoked: it falls through to
+  // the stamp below, which rewrites only the reason to `full_refund` so that a
+  // later won dispute cannot lift it (restoreSubscriptionAfterDisputeWon refuses
+  // that reason). Nothing is scheduled with Stripe in that case.
+  const db = adminDb()
   if (reason === 'full_refund') {
-    await keepProUntilPeriodEnd(stripe, { sub, uid, paymentIntentId, chargeId })
-    return false
+    const stored = (await db.collection('users').doc(uid).get()).data()?.subscription
+    if (stored?.accessRevoked !== true) {
+      await keepProUntilPeriodEnd(stripe, { sub, uid, paymentIntentId, chargeId })
+      return false
+    }
   }
 
-  const db = adminDb()
   const ref = db.collection('users').doc(uid)
   await db.runTransaction(async (tx) => {
     const existing = (await tx.get(ref)).data()?.subscription

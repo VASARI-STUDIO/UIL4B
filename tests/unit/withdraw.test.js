@@ -1308,6 +1308,22 @@ test('a full refund of a lifetime purchase still revokes it at once', async (t) 
   assert.equal(updates.length, 0)
 })
 
+test('dispute created, then a full refund, then the dispute won: access stays revoked and nothing is scheduled', async (t) => {
+  const db = fakeDb(userDoc())
+  const updates = []
+  const stripe = webhookStripe({ sub: activeSub(), updates })
+  await deliver(t, db, disputeEvent(), { stripe })
+  assert.equal(db.store['users/u1'].subscription.accessRevokedReason, 'dispute_created')
+  await deliver(t, db, refundEvent(3000), { stripe })
+  assert.equal(db.store['users/u1'].subscription.accessRevokedReason, 'full_refund')
+  const won = { id: `evt_won_${++eventSeq}`, type: 'charge.dispute.closed', created: START, data: { object: { id: 'dp_1', status: 'won', payment_intent: 'pi_1', charge: 'ch_1' } } }
+  await deliver(t, db, won, { stripe })
+  const stored = db.store['users/u1'].subscription
+  assert.equal(stored.accessRevoked, true, 'a won dispute gave Pro back to a buyer who was refunded')
+  assert.equal(planForSubscription(stored).id, 'free')
+  assert.equal(updates.length, 0)
+})
+
 test('a dispute on a subscription charge still revokes at once and does not touch the plan', async (t) => {
   const db = fakeDb(userDoc())
   const updates = []
