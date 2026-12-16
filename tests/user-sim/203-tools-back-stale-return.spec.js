@@ -15,6 +15,7 @@ import { test, expect } from './base.js'
 import { go, restingScrollY, watch } from './helpers.js'
 
 const ROWS = '[data-tool-row]'
+const MARKER = 'uil4b:tools-map-return'
 const TARGET_Y = 900
 const TOLERANCE = 40
 const pathOf = (page) => new URL(page.url()).pathname.replace(/\/$/, '')
@@ -109,6 +110,32 @@ for (const [width, height, touch] of [[390, 844, true], [1440, 900, false]]) {
       await expect(row, 'the row that was opened has focus').toBeFocused({ timeout: 3000 })
       await restingScrollY(page, 'the tools list after Back')
       await expect(row, 'the row that was opened is on screen').toBeInViewport()
+    })
+
+    test('a Back that arrives while the tools map is still mounted leaves no row marker behind', async ({ page }) => {
+      watch(page, `a visitor whose tapped tool had not loaded when they went Back at ${width}px`)
+      await go(page, '/tools/')
+      await expect(page.locator(ROWS).first()).toBeVisible()
+      await restingScrollY(page, 'the tools list')
+
+      // Same task: the click starts the route change and Back lands before the map is replaced,
+      // so popstate fires with the map still mounted and its restore never runs.
+      await page.evaluate(() => {
+        document.querySelector('[data-tool-row]').click()
+        history.back()
+      })
+      await expect.poll(() => pathOf(page)).toBe('/tools')
+      await expect(page.locator(ROWS).first()).toBeVisible()
+      await expect.poll(() => page.evaluate((k) => sessionStorage.getItem(k), MARKER), { message: 'the return marker outlived a Back that never left the tools map' }).toBeNull()
+      await restingScrollY(page, 'the tools list after Back')
+
+      const y0 = await scrollDownToTarget(page, width)
+      await followLink(page, '/home')
+      await expect.poll(() => pathOf(page)).toBe('/home')
+      await page.goBack()
+      await expect.poll(() => pathOf(page)).toBe('/tools')
+      const y1 = await restingScrollY(page, 'the tools list after the later Back')
+      expect(Math.abs(y1 - y0), `Back landed at y=${y1}, not within ${TOLERANCE}px of y=${y0} where the page was left`).toBeLessThan(TOLERANCE)
     })
   })
 }
