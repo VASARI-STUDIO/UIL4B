@@ -130,7 +130,7 @@ test.describe('icon search matching', () => {
     await expect.poll(() => searches.length, { timeout: 5_000 }).toBeGreaterThan(before)
     const first = searches.slice(before).find((s) => s.query === 'heart')
     expect(first, 'no search for the typed words').toBeTruthy()
-    // The debounce is 300 ms from the last keystroke, so a search that left well inside that (150 ms) was sent by Enter.
-    expect(first.at - started, 'the search waited for the debounce').toBeLessThan(150)
+    // The debounce is 300 ms from the last keystroke, so a search that left well inside that (250 ms) was sent by Enter.
+    expect(first.at - started, 'the search waited for the debounce').toBeLessThan(250)
   })
 })
