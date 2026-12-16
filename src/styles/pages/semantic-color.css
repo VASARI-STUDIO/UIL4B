@@ -673,6 +673,13 @@
 /* Phone: a Roles pill in the dock and the bottom sheet it opens. */
 .stc .stc-rolesbtn { flex: 0 0 auto; height: 52px; padding: 0 20px; border: 1px solid var(--tl-line); border-radius: 999px; background: transparent; color: inherit; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
 .stc .stc-rolesbtn[aria-expanded="true"] { background: var(--tl-line); }
+/* From 768 the dock and the Roles pill sit in the toolbar row, at the toolbar's own
+   44px, so the bar keeps the height every other tool's bar has. */
+@media (min-width: 768px) {
+  .stc .stc-dock .tl-btn--square { width: 44px; height: 44px; min-height: 44px; }
+  .stc .stc-dock .tl-btn--accent { height: 44px; min-height: 44px; }
+  .stc .stc-rolesbtn { height: 44px; }
+}
 .stc .stc-sheet { --stc-sheet-bottom: calc(var(--tl-dock-h) + var(--tool-dock-bottom)); position: fixed; inset-inline: 0; bottom: var(--stc-sheet-bottom); z-index: 60; display: flex; flex-direction: column; max-height: min(72dvh, 560px); border: 1px solid var(--tl-line); border-bottom: 0; border-radius: 20px 20px 0 0; background: var(--tl-card); box-shadow: 0 -8px 24px rgb(0 0 0 / .12); }
 .stc .stc-sheet-t { margin: 0; padding: 8px 16px; min-height: 52px; display: flex; align-items: center; font-size: 17px; font-weight: 600; }
 .stc .stc-sheet-x { position: absolute; top: 8px; right: 8px; width: 44px; height: 44px; display: grid; place-items: center; border: 0; border-radius: 999px; background: transparent; color: inherit; cursor: pointer; }
