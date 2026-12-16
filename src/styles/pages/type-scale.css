@@ -516,9 +516,9 @@ html[data-reduced-motion="true"] .tsc-page .tsc-tuning-caret { transition: none;
 }
 
 /* ── Ratio: previous and next beside the list ───────────────────────────── */
-.tsc-page .tsc-ratio-row { display: grid; grid-template-columns: 36px minmax(0, 1fr) 36px; gap: 8px; align-items: center; }
+.tsc-page .tsc-ratio-row { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; gap: 8px; align-items: center; }
 .tsc-page .tsc-ratio-step {
-  display: inline-grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 999px;
+  display: inline-grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 999px;
   background: var(--tl-wash); color: var(--tl-ink); cursor: pointer;
   transition: background-color 150ms var(--tl-ease), transform 120ms var(--tl-ease), opacity 150ms var(--tl-ease);
 }

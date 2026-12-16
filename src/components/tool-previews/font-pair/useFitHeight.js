@@ -12,7 +12,8 @@ const MIN = 360
 /** Height of everything that follows `el` inside the tool's body, and that body's bottom padding. */
 function phoneBelow(el) {
   const body = el.closest('.tl-body')
-  let below = body ? parseFloat(getComputedStyle(body).paddingBottom) || 0 : BELOW
+  // The 8 px is the grid gap between the host and what follows, which the sibling heights miss.
+  let below = (body ? parseFloat(getComputedStyle(body).paddingBottom) || 0 : BELOW) + 8
   for (let node = el; node && node !== body; node = node.parentElement) {
     for (let next = node.nextElementSibling; next; next = next.nextElementSibling) {
       if (getComputedStyle(next).position !== 'fixed') below += next.getBoundingClientRect().height

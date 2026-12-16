@@ -26,7 +26,6 @@ import '../styles/pages/type-scale-sample.css'
 import TypeScalePreview from '../components/tool-previews/type-scale/TypeScalePreview.jsx'
 import { ladderNote, litLineCount, usedStepNames } from '../components/typescale/sampleSteps'
 import { useAppearance } from '../contexts/AppearanceContext'
-import GroundSegment from '../components/tool/GroundSegment'
 import FamilyRow from '../components/typescale/FamilyRow'
 import { typeToolsBarItems } from '../components/tool/TypeToolsBar'
 import { useAuth } from '../contexts/AuthContext'
@@ -217,7 +216,7 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
   // Steps above the base take a tighter line height than the body's.
   const [tight, setTight] = useState(true)
   // The ground the ladder is read on, Dark or Light.
-  const [ground, setGround] = useState('d')
+  const [ground, setGround] = useState(() => (typeof document !== 'undefined' && document.documentElement.dataset.theme === 'light' ? 'l' : 'd'))
   const { fonts: catalog, status, degraded, online, retry, retrying } = useFontCatalog()
 
   // A selection handed over from the Font Gallery or Font Pair. Read — never
@@ -827,7 +826,7 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
     // and the ground is a section of the settings sheet.
     ...(phone
       ? [importItem, { ...resetItem, inline: false }]
-      : [resetItem, { id: 'div', divider: true, align: 'end' }, groundItem, importItem]),
+      : [resetItem, { id: 'div', divider: true, align: 'end' }, importItem]),
   ]
   const primary = (
     <ToolButton variant="accent" className="tsc-copy-primary" onClick={exportCode}>
@@ -1280,13 +1279,6 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
                   </div>
                 </div>
               </ToolSection>
-
-              {phone && (
-                <ToolSection className="tsc-ground-sec">
-                  <span className="tsc-k">Specimen ground</span>
-                  <GroundSegment ground={ground} onGround={setGround} className="ttb-seg--full" />
-                </ToolSection>
-              )}
 
           <ToolSection className="tsc-tuning-sec">
             <div className="tsc-words-row">
