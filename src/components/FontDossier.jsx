@@ -369,9 +369,8 @@ export function FontInUsePanel({ font, id, labelledBy, inline = false }) {
             families with nothing {here === 'This section' ? 'in this section' : 'on this tab'} are in wide use.
           </p>
           <p className="fdx-empty-body fdx-empty-body--last">
-            {examples} is the other half of the question, and it is full: it
-            sets {font.family} in situations this page draws itself, chosen from what kind of face
-            it is.
+            {examples} is the other half of the question: it sets {font.family} as
+            both heading and body in UI L4B&apos;s own screens.
           </p>
           {/* Same wording and the same caveat as the Examples tab, for the same
               reason — a fontsinuse.com miss returns HTTP 200 with "No Uses
