@@ -3,7 +3,8 @@
 // the docked bar and a gap. On a phone it is whatever follows the host in the page (a note, a
 // status line) and the body's own bottom padding, which already clears the dock and the tab bar.
 // Re-measured on resize and when the content around it changes height. Off leaves the CSS
-// default in place.
+// default in place. `min` is the least height it will give the host; a tablet whose host sits below a
+// tall panel passes a lower one so the host still ends above the bar.
 import { useLayoutEffect } from 'react'
 
 const BELOW = 84
@@ -22,7 +23,7 @@ function phoneBelow(el) {
   return below
 }
 
-export default function useFitHeight(hostRef, enabled, phone = false) {
+export default function useFitHeight(hostRef, enabled, phone = false, min = MIN) {
   useLayoutEffect(() => {
     const el = hostRef.current
     if (!el) return undefined
@@ -30,14 +31,14 @@ export default function useFitHeight(hostRef, enabled, phone = false) {
     const run = () => {
       const below = phone ? phoneBelow(el) : BELOW
       const room = window.innerHeight - Math.round(el.getBoundingClientRect().top) - below
-      el.style.setProperty('--tpv-h', `${Math.max(MIN, room)}px`)
+      el.style.setProperty('--tpv-h', `${Math.max(min, room)}px`)
     }
     run()
     window.addEventListener('resize', run)
     const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(run) : null
     ro?.observe(document.body)
     return () => { window.removeEventListener('resize', run); ro?.disconnect() }
-  }, [hostRef, enabled, phone])
+  }, [hostRef, enabled, phone, min])
 }
 
 // The side panel beside the stage (from 1024) ends above the docked bar, like the stage does:

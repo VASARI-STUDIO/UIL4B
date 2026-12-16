@@ -28,6 +28,9 @@ const STEPS_MIN_WIDTH = 900
  * @param {{stack: string, weight: number}} props.heading
  * @param {{stack: string, weight: number}} props.body
  */
+// The stage sits under the config card on a tablet, so it may be shorter than the default floor.
+const TABLET_MIN = 240
+
 export default function TypeScalePreview({ layout, theme, onTheme, sceneId, onScene, text, steps, width, ratio, ratioLabel, heading, body }) {
   const phone = layout === 'phone'
   const scene = TYPE_SCALE_SCENES.find((s) => s.id === sceneId) || TYPE_SCALE_SCENES[0]
@@ -38,7 +41,7 @@ export default function TypeScalePreview({ layout, theme, onTheme, sceneId, onSc
   }), [])
   const hostRef = useRef(null)
   const [check, setCheck] = useState(true)
-  useFitHeight(hostRef, true, phone)
+  useFitHeight(hostRef, true, phone, phone ? undefined : TABLET_MIN)
 
   const fonts = useMemo(() => ({
     heading: { stack: heading.stack, weight: heading.weight },
