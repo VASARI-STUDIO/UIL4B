@@ -56,6 +56,7 @@ import {
 // file-converter.css is the page's own sheet and holds every `fc` rule; it is
 // root-scoped under `.fc`, which is what lets it win — import order does not.
 import '../styles/deferred/studio.css'
+import { useAuth } from '../contexts/AuthContext'
 import AccountHint from '../components/tool/AccountHint'
 import '../styles/deferred/tool-shell.css'
 import '../styles/pages/file-converter.css'
@@ -2230,6 +2231,7 @@ function releaseVideo(video) {
 }
 
 function VideoFrames({ toast, visible, onHold }) {
+  const { user } = useAuth()
   const gatedDownload = useGatedDownload()
   const [file, setFile] = useState(null)
   const [srcUrl, setSrcUrl] = useState(null)
@@ -2598,7 +2600,7 @@ function VideoFrames({ toast, visible, onHold }) {
           <ul className="fc-grid">
             {frames.map(f => (
               <li key={f.name}>
-                <button type="button" className="fc-card fc-card--btn" onClick={() => gatedDownload(f.blob, f.name, 'download this frame')} title={`Download ${f.name} · Free account`} aria-label={`Download ${f.name}`}>
+                <button type="button" className="fc-card fc-card--btn" onClick={() => gatedDownload(f.blob, f.name, 'download this frame')} title={user ? `Download ${f.name}` : `Download ${f.name} · Free account`} aria-label={`Download ${f.name}`}>
                   <span className="fc-thumb"><img src={f.url} alt="" /></span>
                   <span className="fc-name">{f.name}</span>
                   <span className="fc-meta">{formatBytes(f.size)} · {formatTime(f.time)}</span>
