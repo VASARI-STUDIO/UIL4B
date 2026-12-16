@@ -197,7 +197,7 @@ test.describe('a locked library row hands nothing over — signed out', () => {
     await expect(page.locator(OPEN)).toHaveCount(GALLERY_TIER_LIMITS.anonymous)
     // The head is count only now ("101 palettes"); the gate beneath the grid states how many this rung sees.
     await expect(page.locator('.drh-head p')).toHaveText(`${LIBRARY_PALETTES.length} palettes`)
-    await expect(page.locator(".geg[data-gate=\"anon\"] .geg-h")).toHaveText(`${GALLERY_TIER_LIMITS.anonymous} of ${LIBRARY_PALETTES.length} palettes`)
+    await expect(page.locator(".geg[data-gate=\"anon\"] .geg-h")).toHaveText(`Showing ${GALLERY_TIER_LIMITS.anonymous} of ${LIBRARY_PALETTES.length} palettes`)
     await expect(page.locator('.dgh-hero')).not.toContainText(String(LIBRARY_PALETTES.length))
     await expect(page.locator('.dgh-hero')).not.toContainText(/\d+\s+palettes/i)
   })

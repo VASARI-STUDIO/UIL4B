@@ -46,7 +46,7 @@ for (const vp of VIEWPORTS) {
         await go(page, lib.route)
         const gate = page.locator('.geg')
         await expect(gate).toHaveCount(1)
-        await expect(gate.getByRole("heading")).toHaveText(`${GALLERY_TIER_LIMITS.anonymous} of ${lib.total} ${lib.noun}`)
+        await expect(gate.getByRole("heading")).toHaveText(`Showing ${GALLERY_TIER_LIMITS.anonymous} of ${lib.total} ${lib.noun}`)
         const pill = gate.getByRole('button', { name: 'Create a free account', exact: true })
         await expect(pill).toBeVisible()
         await expect(gate.getByRole('button', { name: 'Log in', exact: true })).toBeVisible()
