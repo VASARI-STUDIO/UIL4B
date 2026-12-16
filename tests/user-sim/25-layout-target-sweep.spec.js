@@ -183,18 +183,20 @@ test('/info · every accordion panel is a region with its section name', async (
 
 const TSC_WIDE = [[769, 900], [800, 600], [834, 1194], [844, 390], [900, 900], [980, 900], [1024, 768], [1180, 820], [1280, 900], [1440, 900]]
 
-test('S16 · no Type Scale specimen is cut above 768px either', async ({ browser }) => {
+test('S16 · no Type Scale preview text is cut above 768px either', async ({ browser }) => {
   budget(TSC_WIDE.length)
   const damage = []
   for (const [w, h] of TSC_WIDE) {
-    const { ctx, page } = await open(browser, w, h, '/create/type-scale', '.tsc-row-text', { touch: w < 1000 })
+    const { ctx, page } = await open(browser, w, h, '/create/type-scale', '.tv-t', { touch: w < 1000 })
     // Heading rows draw at the base size until their face has loaded.
-    await page.waitForFunction(() => !document.querySelector('.tsc-row-text.is-loading'))
+    await page.waitForFunction(() => !document.querySelector('.tv-t.is-loading'))
     const r = await page.evaluate(() => {
-      const rows = [...document.querySelectorAll('.tsc-row-text')]
+      const rows = [...document.querySelectorAll('.tv-t')]
       const hidden = []
       for (const el of rows) {
-        const vScale = el.scrollHeight > el.clientHeight + 1 ? el.scrollHeight / el.clientHeight : 1
+        // Wrapped text is fine; what is not is a line cut off sideways, or a box that hides its own overflow.
+        const cs = getComputedStyle(el)
+        const vScale = cs.overflowY !== 'visible' && el.scrollHeight > el.clientHeight + 1 ? el.scrollHeight / el.clientHeight : 1
         const needs = el.scrollWidth * vScale
         const gets = el.clientWidth
         if (needs > gets + 1) {
@@ -204,8 +206,8 @@ test('S16 · no Type Scale specimen is cut above 768px either', async ({ browser
       return { rows: rows.length, hidden }
     })
     await ctx.close()
-    expect(r.rows, `${w}x${h}: expected the 6 specimen rows`).toBe(6)
-    if (r.hidden.length) damage.push(`${w}x${h}: ${r.hidden.length} of 6 specimens cut — ${r.hidden.slice(0, 2).join(', ')}`)
+    expect(r.rows, `${w}x${h}: expected the preview text blocks`).toBeGreaterThanOrEqual(4)
+    if (r.hidden.length) damage.push(`${w}x${h}: ${r.hidden.length} of ${r.rows} preview blocks cut — ${r.hidden.slice(0, 2).join(', ')}`)
   }
   expect(damage, damage.join('\n')).toEqual([])
 })

@@ -50,8 +50,8 @@ async function open(page, width = 1440) {
   else await expect(page.locator('.fpr-card')).toHaveCount(6)
 }
 
-const heading = (page) => page.locator('.fpr-pair span').first()
-const body = (page) => page.locator('.fpr-pair span').last()
+const heading = (page) => page.locator('.fpr-fam .fpr-fam-name').first()
+const body = (page) => page.locator('.fpr-fam .fpr-fam-name').last()
 const toolbar = (page) => page.locator('.fpr-page .tl-toolbar')
 // The heading's own action: Shuffle lives on the heading family card, not the toolbar.
 const shuffleBtn = (page) => page.locator('.fpr-fam').first().getByRole('button', { name: /^Shuffle/ })

@@ -37,7 +37,7 @@ async function openHeadingTray(page, width) {
 }
 
 const focusedWeight = (page) => page.evaluate(() => document.activeElement?.getAttribute('data-value') ?? null)
-const specimenWeight = (page) => page.locator('.fpr-street-h').first().evaluate((el) => getComputedStyle(el).fontWeight)
+const specimenWeight = (page) => page.locator('.tpv-host .tv-h1').first().evaluate((el) => getComputedStyle(el).fontWeight)
 
 for (const width of WIDTHS) {
   test.describe(`Font Pair weight tray by keyboard at ${width}px`, () => {

@@ -101,7 +101,7 @@ for (const width of WIDTHS) {
         await expect(card.getByRole('button', { name: `Heading weight: ${next}` })).toBeVisible()
       })
       // The pick reaches the specimen, not just the menu.
-      await expect.poll(() => page.locator('.fpr-street-h').evaluate((el) => getComputedStyle(el).fontWeight)).toBe(next)
+      await expect.poll(() => page.locator('.tpv-host .tv-h1').evaluate((el) => getComputedStyle(el).fontWeight)).toBe(next)
     })
 
     if (width === 390) {
