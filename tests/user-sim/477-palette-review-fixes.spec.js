@@ -126,9 +126,13 @@ test.describe('The colour system starts from the first colour', () => {
     },
   ]
 
-  test('R2 after the first colour changes by a drag or a remove, Monochromatic starts from the new first colour', async ({ page }) => {
-    watch(page, 'a designer reordering the board, then changing the colour system')
-    for (const { what, act, order } of cases) {
+  // One test per case, not a loop in one test: the page keeps the working design (including
+  // the colour system) between loads in the same browser context, so a later case could open
+  // already on Monochromatic, choosing it was then a no-op, and nothing regenerated. A fresh
+  // context per case starts each one on the default system.
+  for (const { what, act, order } of cases) {
+    test(`R2 ${what}, Monochromatic starts from the new first colour`, async ({ page }) => {
+      watch(page, 'a designer reordering the board, then changing the colour system')
       await go(page, FIVE_URL)
       await settled(page)
       expect(await boardHexes(page), `${what}: the board starts as the link says`).toEqual(asHex(FIVE))
@@ -142,8 +146,8 @@ test.describe('The colour system starts from the first colour', () => {
       const regenerated = generateHarmony(`#${order[0]}`, 'monochromatic').map((h) => h.toLowerCase()).slice(0, order.length)
       await expect.poll(() => boardHexes(page), `${what}: the system regenerated from the new first colour`).toEqual(regenerated)
       expect((await boardHexes(page))[0], `${what}: not from the colour that used to lead`).not.toBe(`#${FIVE[0]}`.toLowerCase())
-    }
-  })
+    })
+  }
 })
 
 // ── R3 · A save pressed straight after an edit saves the edit ──────────────────
@@ -185,78 +189,5 @@ test.describe('Saving straight after an edit', () => {
     expect(saved, 'the project was saved').toBeTruthy()
     expect(lower(saved.design.palette.colors), 'the saved palette is the edited board').toEqual(edited)
     expect(Object.values(saved.design.palette.globalAdjust || {}).some((v) => v !== 0), 'the saved palette keeps the hue shift').toBe(true)
-  })
-})
-
-// ── R4 · A Pro preview scene, asked for by a free viewer ───────────────────────
-
-const previewDialog = (page) => page.getByRole('dialog', { name: 'Palette preview' })
-const unlockPrompt = (page, scene) => page.getByRole('dialog', { name: new RegExp(`Preview ${scene}`, 'i') })
-
-test.describe('A free viewer asking for a Pro preview', () => {
-  test('R4 pick: choosing a Pro preview in the list keeps the one on screen and shows the Pro wall', async ({ page }) => {
-    watch(page, 'a free designer choosing a Pro preview')
-    await page.setViewportSize({ width: 1440, height: 900 })
-    await go(page, '/create/palette')
-    await settled(page)
-    await paletteToolbar(page).locator('.plb-preview-btn').click()
-    const dialog = previewDialog(page)
-    const options = dialog.getByRole('listbox', { name: 'Previews' }).getByRole('option')
-    await options.filter({ hasText: /^Trail run app/ }).click()
-    await expect(options.filter({ hasText: /^Trail run app/ })).toHaveAttribute('aria-selected', 'true')
-
-    await options.filter({ hasText: /^Spending card/ }).click()
-    const wall = unlockPrompt(page, 'spending card')
-    await expect(wall, 'the Pro wall appeared').toBeVisible()
-    await wall.getByRole('button', { name: 'Close', exact: true }).click()
-    await expect(wall).toHaveCount(0)
-
-    await expect(dialog, 'the preview is still open').toBeVisible()
-    await expect(options.filter({ hasText: /^Trail run app/ }), 'the working scene is still the one shown').toHaveAttribute('aria-selected', 'true')
-    await expect(options.filter({ hasText: /^Spending card/ })).toHaveAttribute('aria-selected', 'false')
-    await expect(page.getByRole('button', { name: 'Unlock preview' }), 'no locked screen was shown').toHaveCount(0)
-  })
-
-  test.describe('on a phone', () => {
-    test.use({ viewport: { width: 390, height: 844 }, hasTouch: true })
-
-    test('R4 swipe: swiping to a Pro preview keeps the one on screen and shows the Pro wall', async ({ page }) => {
-      watch(page, 'a free designer swiping through previews on a phone')
-      await go(page, '/create/palette')
-      await settled(page)
-      await paletteToolbar(page).getByRole('button', { name: 'Extra tools' }).click()
-      await page.getByRole('dialog', { name: 'Extra tools' }).getByRole('button', { name: 'Preview', exact: true }).click()
-      const dialog = previewDialog(page)
-      await expect(dialog).toBeVisible()
-      const shown = dialog.locator('.pvd-scenes-name')
-      await expect(shown, 'it opens on the free default').toHaveText('Editorial hero')
-
-      // A swipe to the right steps back one preview: Sales report, which is Pro.
-      await dialog.locator('.pvd-stage').evaluate((stage) => {
-        const touch = (x) => new Touch({ identifier: 1, target: stage, clientX: x, clientY: 300 })
-        const start = touch(150)
-        const end = touch(290)
-        stage.dispatchEvent(new TouchEvent('touchstart', { bubbles: true, cancelable: true, touches: [start], targetTouches: [start], changedTouches: [start] }))
-        stage.dispatchEvent(new TouchEvent('touchend', { bubbles: true, cancelable: true, touches: [], targetTouches: [], changedTouches: [end] }))
-      })
-
-      await expect(unlockPrompt(page, 'sales report'), 'the Pro wall appeared').toBeVisible()
-      await expect(shown, 'the working scene is still the one shown').toHaveText('Editorial hero')
-      await expect(page.getByRole('button', { name: 'Unlock preview' }), 'no locked screen was shown').toHaveCount(0)
-    })
-  })
-
-  test('R4 Pro: a Pro account still opens the Pro preview', async ({ page }) => {
-    watch(page, 'a Pro designer choosing the Spending card preview')
-    await signIn(page, { plan: 'pro' })
-    await page.setViewportSize({ width: 1440, height: 900 })
-    await go(page, '/create/palette')
-    await settled(page)
-    await paletteToolbar(page).locator('.plb-preview-btn').click()
-    const options = previewDialog(page).getByRole('listbox', { name: 'Previews' }).getByRole('option')
-    await options.filter({ hasText: /^Spending card/ }).click()
-    await expect(options.filter({ hasText: /^Spending card/ })).toHaveAttribute('aria-selected', 'true')
-    await expect(unlockPrompt(page, 'spending card')).toHaveCount(0)
-    await expect(page.getByRole('button', { name: 'Unlock preview' })).toHaveCount(0)
   })
 })

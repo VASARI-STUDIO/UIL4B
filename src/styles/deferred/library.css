@@ -1227,6 +1227,14 @@ html[data-reduced-motion="true"] .lib-surface :is(.ig,.ig-free-row) .ic:is(:hove
   .lib-surface :is(.ig,.ig-free-row) .ic span.ic-pack{display:none}
   .lib-surface :is(.ig,.ig-free-row) .ic.has-pack .ic-name{min-height:30px;-webkit-line-clamp:2;line-clamp:2}
 }
+/* A hyphenated name breaks at each hyphen, so a long one ("alarm-clock-check" in a 76-79px box)
+   needs a third line. Allow it wherever the name has the label band to itself (no pack line
+   under it), rather than clip the last word. A pointer's pack icon keeps its one name line over
+   the hover pack line. */
+.lib-surface :is(.ig,.ig-free-row) .ic:not(.has-pack) .ic-name{-webkit-line-clamp:3;line-clamp:3;overflow-wrap:anywhere}
+@media(hover:none),(max-width:640px){
+  .lib-surface :is(.ig,.ig-free-row) .ic.has-pack .ic-name{-webkit-line-clamp:3;line-clamp:3;overflow-wrap:anywhere}
+}
 /* 360-400px: the name stays at the 12px floor. The longest names
    (arrow-down-on-square-stack) take a third line here rather than being cut at the tile edge,
    and never shrink below it. */
