@@ -1,4 +1,4 @@
-import { Suspense, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import ColorPickerPop from '../components/ColorPickerPop'
 import ExportMenu from '../components/tool/ExportMenu'
@@ -8,40 +8,46 @@ import {
 import useMediaQuery from '../hooks/useMediaQuery'
 import { useProject } from '../contexts/ProjectContext'
 import { parseHandoff, roleAt, WHITE, NEAR_BLACK } from '../utils/contrastHandoff'
-import { failuresFirstGroups, pairJob, roleName, worstFailingPair } from '../utils/contrastStrip'
+import { failuresFirstGroups, roleName, worstFailingPair } from '../utils/contrastStrip'
+import { useTheme } from '../contexts/ThemeContext'
+import PreviewStage from '../components/tool-previews/PreviewStage.jsx'
+import { TextScene, FormScene, CONTRAST_SCENES, chromeFor } from '../components/tool-previews/contrast/scenes.jsx'
+import { textFlag, formFlag, textLegend, formLegend } from '../components/tool-previews/contrast/checks.js'
+import { slotColours, tokens as paletteRoleTokens } from '../components/tool-previews/palette/tokens.js'
 import { applyFixToPalette, columnOfColour, pushPaletteHistory, tintFix, undoFixOnPalette } from '../utils/contrastFixes'
-import { derivePaletteRoles } from '../utils/palettePreviewRoles'
 import { autoTonalFromSeed, contrastRatio, generateHarmony, nearestPassingLightness } from '../utils/colors'
-import { PAIR_VIEWS, legendLede } from '../utils/palettePairSizes'
-import { lazyRoute as lazy } from '../utils/lazyRoute'
-import { preloadPairExample } from '../components/contrast/views/registry'
-import { trackExampleLoad } from '../components/palette/examples/loading'
-import PairLegend from '../components/palette/PairLegend'
 // The page's own sheet; every rule is scoped under `.cc`, the page root.
 import '../styles/pages/contrast.css'
 
-// The pair views (Interface, Specimen) load only when picked, and so does the
-// preview stylesheet they share.
-const loadPair = () => import('../components/palette/PairExample')
+const FRAME_BELOW = 84
+const FRAME_MIN = 360
 
-// Shown where the picture would be when its chunk fails to download. The page
-// around it, the colour fields and the numbers all keep working.
-function PairUnavailable({ onRetry }) {
-  return (
-    <div className="cc-pv-fail" role="status">
-      <p className="cc-lede">{"This view didn't load."}</p>
-      <ToolButton onClick={onRetry}>Try again</ToolButton>
-    </div>
-  )
+// Sizes the preview frame to the room under its top, so the first screen never scrolls: the
+// viewport's bottom, less what follows the frame in the page and the body's own bottom padding.
+function useFitFrame(ref, phone) {
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (!el) return undefined
+    const run = () => {
+      const body = el.closest('.tl-body')
+      let below = body ? parseFloat(getComputedStyle(body).paddingBottom) || 0 : FRAME_BELOW
+      if (phone) {
+        for (let node = el; node && node !== body; node = node.parentElement) {
+          for (let next = node.nextElementSibling; next; next = next.nextElementSibling) {
+            if (getComputedStyle(next).position !== 'fixed') below += next.getBoundingClientRect().height
+          }
+        }
+      } else below = Math.max(below, FRAME_BELOW)
+      const room = window.innerHeight - Math.round(el.getBoundingClientRect().top) - below
+      el.style.setProperty('--cc-frame-h', `${Math.max(FRAME_MIN, room)}px`)
+    }
+    run()
+    window.addEventListener('resize', run)
+    const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(run) : null
+    ro?.observe(document.body)
+    return () => { window.removeEventListener('resize', run); ro?.disconnect() }
+  }, [ref, phone])
 }
-
-// A failed chunk resolves to the stub instead of throwing to the route's error
-// boundary, which would drop the pair being checked. It is counted as an
-// example load so main.jsx does not answer the failure with a page reload
-// (see components/palette/examples/loading.js). React keeps a lazy component's
-// first result, so a retry swaps in a fresh one.
-const makePairExample = () => lazy(() => trackExampleLoad(loadPair).catch(() => ({ default: PairUnavailable })))
-let PairExample = makePairExample()
 
 // Contrast Checker — /create/contrast.
 // A sticky tool toolbar with the Copy menu; a pair bar (the two colour fields
@@ -303,18 +309,21 @@ export default function ContrastChecker({ onCopy, toast }) {
   const [bgInput, setBgInput] = useState(seed.bg)
   const [bg, setBg] = useState(seed.bg)
   const [target, setTarget] = useState('text') // which side the swatches set
-  // The picture the pair is painted on. `shown` trails `view` while a view
-  // loads, so the picture on screen stays until the next one is ready.
-  const [view, setViewRaw] = useState('interface')
-  const shown = useDeferredValue(view)
-  const [pinned, setPinned] = useState(null) // a size class a tap or click holds
-  const [hovered, setHovered] = useState(null) // a size class under the pointer or focus
-  const setView = (id) => { setViewRaw(id); setPinned(null); setHovered(null) }
   const stacked = useMediaQuery('(max-width: 559px)')
-  // From 901px the swatches and the pairs to check take the preview frame's place as a
-  // fifth view, so the tool fits one screen. Narrower, they stay under the frame.
+  // The preview: two scenes on the shared stage. Its tabs from 768px, the phone sheet below.
+  const tabsLayout = useMediaQuery('(min-width: 768px)')
+  const [sceneId, setSceneId] = useState('text')
+  const [check, setCheck] = useState(true)
+  const { theme: siteTheme } = useTheme()
+  const [sceneTheme, setSceneTheme] = useState(null) // null follows the site until it is flipped
+  const previewTheme = sceneTheme || (siteTheme === 'dark' ? 'dark' : 'light')
+  // From 901px the swatches and the pairs to check take the preview frame's place on request
+  // ("Colours and pairs"), so the tool fits one screen. Narrower, they stay under the frame.
   const wide = useMediaQuery('(min-width: 901px)')
-  const pairsOpen = wide && view === 'pairs'
+  const [showPairs, setShowPairs] = useState(false)
+  const pairsOpen = wide && showPairs
+  const frameRef = useRef(null)
+  useFitFrame(frameRef, !tabsLayout)
   // One ratio block, rendered in one place: under the fields up to 900px, and
   // at the top of the result card beyond it, so there is one live region.
   const ratioInStrip = useMediaQuery('(max-width: 900px)')
@@ -331,14 +340,6 @@ export default function ContrastChecker({ onCopy, toast }) {
   const setBgHex = (hex) => { setBg(hex); setBgInput(hex) }
 
   const swap = () => { setFgHex(bg); setBgHex(fg) }
-  const [, setPairTry] = useState(0)
-  const retryPair = () => { PairExample = makePairExample(); setPairTry((n) => n + 1) }
-  // Starts the downloads when the pointer or focus reaches the control. The
-  // shared preview stylesheet goes first: an example's own sheet must load after
-  // it, or the shared reset (`font:inherit`) overrides the example's type sizes.
-  const prefetchViews = () => {
-    loadPair().then(() => PAIR_VIEWS.forEach((v) => preloadPairExample(v.id)), () => {})
-  }
 
   const ratio = useMemo(() => contrastRatio(fg, bg), [fg, bg])
   const ratioText = ratioStr(ratio)
@@ -495,25 +496,10 @@ export default function ContrastChecker({ onCopy, toast }) {
     setInput((now) => (normaliseHex(now) === change.hex ? previousSide : now))
   }
 
-  // PALETTE CONTEXT. With a palette, the previews are painted in its roles and only
-  // the parts that do the pair's job take the pair; the switch turns that off. A
-  // side's role is its hand-off role while it is unchanged, else the kit role of
-  // the colour it now holds, so a strip tap is read the way the hand-off was.
+  // PALETTE CONTEXT. With a palette, the preview chrome (top bar, side column, notes) is painted
+  // in its roles; the footer switch turns that off. The pair column is never changed.
   const [aroundOn, setAroundOn] = useState(true)
   const context = hasPalette && aroundOn
-  const roleOfHex = (hex, role) => role || kit.find((c) => c.hex.toUpperCase() === hex.toUpperCase())?.role || null
-  const job = pairJob(fg, bg, roleOfHex(fg, fgRole), roleOfHex(bg, bgRole))
-  const paletteRoles = useMemo(
-    () => (context ? derivePaletteRoles(design?.palette?.colors, { mode: 'light', harmony }) : null),
-    [context, design?.palette?.colors, harmony],
-  )
-  // Beside colour: the legend leads with UI parts, and they are outlined until a test is chosen.
-  const lead = context && job === 'beside' ? 'ui' : null
-  // What the frame caption calls a side: its role name, else the colour's own hex.
-  const captionName = (hex, role) => (role ? roleName(role, harmony) : null) || swatches.find((s) => s.hex.toUpperCase() === hex.toUpperCase())?.name || hex.toUpperCase()
-  const caption = context
-    ? `Your palette, with ${captionName(fg, fgRole)} on ${captionName(bg, bgRole)} under test`
-    : 'Painted in your two colours only'
   // The fixes reserve is as wide as its longest possible name, so a role named in
   // a live row never wraps further than the reserve does.
   const reserveNames = [
@@ -535,17 +521,6 @@ export default function ContrastChecker({ onCopy, toast }) {
       }
     : undefined
 
-  // The caption and the switch above or below the frame. The switch is one button
-  // with role="switch" whose words are its name, so a tap on them flips it.
-  const ctxBar = (
-    <div className="cc-ctxbar">
-      <p className="cc-ctx-cap">{caption}</p>
-      <button type="button" role="switch" aria-checked={aroundOn} className="cc-switch" onClick={() => setAroundOn(!aroundOn)}>
-        <span>Show my palette around it</span>
-        <span className="cc-switch-track" aria-hidden="true" />
-      </button>
-    </div>
-  )
 
   // ── Taking the result away ──
   const resultText = () => [
@@ -579,6 +554,29 @@ export default function ContrastChecker({ onCopy, toast }) {
       <p className="cc-ratio-note" aria-hidden="true">{verdict.note}</p>
     </div>
   )
+
+  // The preview's scene, chrome and footer buttons. The chrome is UI L4B's own light or dark, or the
+  // palette's role set while "On your palette" is on; the pair column never changes.
+  const previewScene = CONTRAST_SCENES.find((s) => s.id === sceneId) || CONTRAST_SCENES[0]
+  const isText = previewScene.id === 'text'
+  const PreviewScene = isText ? TextScene : FormScene
+  const previewChrome = chromeFor(
+    previewTheme,
+    context ? paletteRoleTokens(slotColours(design?.palette?.colors), previewTheme === 'dark') : null,
+  )
+  const previewNode = (
+    <PreviewScene fg={fg} bg={bg} ratio={ratio} theme={previewTheme} check={check} phone={!tabsLayout} chrome={previewChrome} />
+  )
+  const previewActs = (wide || hasPalette) ? (
+    <>
+      {wide && <button type="button" className="ps-quiet" onClick={() => setShowPairs(true)}>Colours and pairs</button>}
+      {hasPalette && (
+        <button type="button" className="ps-quiet" aria-pressed={aroundOn} onClick={() => setAroundOn(!aroundOn)}>
+          {aroundOn ? 'On your palette' : 'On UI L4B'}
+        </button>
+      )}
+    </>
+  ) : null
 
   const stripEl = (
     <div className="cc-strip">
@@ -707,53 +705,38 @@ export default function ContrastChecker({ onCopy, toast }) {
 
           {ratioInStrip && ratioBlock}
 
-          {/* What the pair is painted on. Every view fills the pair as given and
-              never corrects it, so a failing pair looks as bad as it is. */}
-          <div className="cc-views-wrap" onPointerOver={prefetchViews} onFocus={prefetchViews}>
-            <ToolPills
-              label="Preview the pair on"
-              shape="block"
-              className="cc-views"
-              options={[
-                ...PAIR_VIEWS.map((v) => ({
-                  value: v.id,
-                  ariaLabel: v.name,
-                  label: v.more ? <span>{v.label}<span className="cc-views-more">{v.more}</span></span> : v.label,
-                })),
-                ...(wide ? [{ value: 'pairs', label: 'Colours and pairs' }] : []),
-              ]}
-              value={pairsOpen || view !== 'pairs' ? view : 'interface'}
-              onChange={setView}
-            />
-          </div>
-
-          {/* The legend sits above the picture it marks, so choosing a test and seeing
-              its parts need no scroll between them. It is there for every view, so
-              the page does not change height as the view does. Stacked, its lede
-              moves under the frame to keep the picture high on the screen. */}
-          <PairLegend ratio={ratio} pinned={pinned} onPin={setPinned} onHover={setHovered} lede={!stacked} lead={lead} />
-
-          {/* The frame is a fixed height at each width and holds whatever is in it
-              (the view, the loading placeholder or the failure message), so a
-              switch moves nothing around it. One boundary round every view, mounted
-              from the start, so a switch to a view that is still loading keeps the
-              current picture. */}
-          {pairsOpen ? <div className="cc-frame cc-frame--pairs">{stripEl}</div> : <div className="cc-frame" style={{ background: bg }}>
-            <Suspense fallback={<div className="cc-pv-wait" aria-hidden="true" />}>
-              <PairExample
-                viewId={shown === 'pairs' ? 'interface' : shown} fg={fg} bg={bg}
-                highlight={hovered || pinned || lead} pinned={pinned}
-                paletteRoles={paletteRoles} job={job}
-                onRetry={retryPair}
+          {/* The preview: the pair set as a real page, on the shared stage. Both scenes are
+              painted in the pair as given and never correct it, so a failing pair looks as bad
+              as it is. The frame is one fixed height (sized to the room), whatever is in it. */}
+          <div ref={frameRef} className="cc-frame" data-scene={sceneId}>
+            <div className="cc-stage" hidden={pairsOpen}>
+              <PreviewStage
+                inline
+                layout={tabsLayout ? 'tabs' : 'phone'}
+                scenes={CONTRAST_SCENES}
+                sceneId={sceneId}
+                sceneName={previewScene.name}
+                onScene={setSceneId}
+                theme={previewTheme}
+                onTheme={setSceneTheme}
+                checkLabel={isText ? 'Check sizes' : 'Check parts'}
+                check={check}
+                onCheckChange={setCheck}
+                legendTitle={isText ? 'Sizes' : 'Parts'}
+                legend={tabsLayout ? (isText ? textLegend(fg) : formLegend(fg)) : []}
+                flag={isText ? textFlag(ratio) : formFlag(ratio)}
+                footerActions={previewActs}
+                panes={[{ key: sceneId, node: previewNode }]}
+                viewport={tabsLayout ? { width: 960, height: 560 } : { width: 390, height: 720 }}
               />
-            </Suspense>
-          </div>}
-          {/* With a palette: what the frame shows, and the switch back to the two-colour
-              picture. Under the frame at every width, so the picture sits as high as
-              it does on a direct visit and the first screen keeps it. Both states are
-              one line high (the caption is clamped), so the switch moves nothing. */}
-          {hasPalette && ctxBar}
-          {stacked && <p className="cc-lede cc-lg-lede">{legendLede(ratio, lead === 'ui')}</p>}
+            </div>
+            {pairsOpen && (
+              <div className="cc-pairs-view">
+                <button type="button" className="ps-quiet cc-back" onClick={() => setShowPairs(false)}>Back to preview</button>
+                {stripEl}
+              </div>
+            )}
+          </div>
         </ToolMain>
 
         {/* A grid child between the preview and the result panel, so on tablet and

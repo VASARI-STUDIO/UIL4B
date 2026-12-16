@@ -1,0 +1,69 @@
+/* The Contrast preview's scenes. The content column is painted in the user's pair (--cs-fg on
+   --cs-bg); everything around it uses the chrome roles (--cs-c-*), which are UI L4B's own light or
+   dark tokens, or the user's palette. Classes are all cs-* so nothing here can reach another sheet. */
+
+.cs{
+  display:flex;flex-direction:column;min-height:100%;box-sizing:border-box;
+  background:var(--cs-c-bg);color:var(--cs-c-ink);
+  font-family:var(--font);font-size:14px;line-height:1.4;
+  -webkit-font-smoothing:antialiased;
+}
+.cs *,.cs *::before,.cs *::after{box-sizing:border-box}
+.cs :where(h2,p){margin:0}
+.cs svg{flex:none}
+
+.cs-top{display:flex;align-items:center;gap:16px;height:48px;flex:none;padding:0 20px;border-bottom:1px solid var(--cs-c-line)}
+.cs-wm{font:700 19px/1 'Geist',var(--font);letter-spacing:-.02em}
+.cs-top-l{color:var(--cs-c-dim);font-size:14px}
+.cs-menu{margin-left:auto}
+
+.cs-body{display:grid;grid-template-columns:192px minmax(0,1fr);flex:1;min-height:0}
+.cs-side{display:flex;flex-direction:column;gap:4px;padding:16px 12px;font-size:14px}
+.cs-side span{padding:8px 12px;border-radius:999px;color:var(--cs-c-dim)}
+.cs-side .is-cur{background:var(--cs-c-sel);color:var(--cs-c-ink);font-weight:600}
+
+.cs-col{display:flex;flex-direction:column;min-width:0}
+.cs-row,.cs-fill{display:grid;grid-template-columns:minmax(0,1fr) 240px}
+.cs-fill{flex:1}
+.cs-fill span:first-child{background:var(--cs-bg);border-inline:1px solid var(--cs-c-line)}
+.cs-cell{background:var(--cs-bg);color:var(--cs-fg);padding:20px 32px;border-inline:1px solid var(--cs-c-line)}
+
+/* The Text scene: one block per size. */
+.cs-t{display:block}
+.cs-t--large{font-size:24px;font-weight:400;line-height:1.25}
+.cs-t--body{font-size:16px;font-weight:400;line-height:1.6}
+.cs-t--bold{font-size:18.66px;font-weight:700;line-height:1.4}
+.cs-t[data-fail="on"]{outline:2px dashed var(--cs-c-err);outline-offset:6px}
+
+/* The Form scene. */
+.cs-h{font-size:24px;font-weight:600;line-height:1.25}
+.cs-field{display:grid;gap:8px}
+.cs-lab{font-size:14px;font-weight:500;line-height:1.4}
+.cs-in{display:flex;align-items:center;height:44px;padding:0 14px;border:1px solid var(--cs-fg);border-radius:12px;background:var(--cs-bg);font-size:16px}
+.cs-in.is-focus{outline:2px solid var(--cs-fg);outline-offset:2px}
+.cs-hint{font-size:13px;line-height:1.4}
+.cs-btns{display:flex;gap:12px}
+.cs-btn{display:inline-flex;align-items:center;justify-content:center;height:44px;padding:0 20px;border-radius:999px;font-size:15px;font-weight:600;white-space:nowrap}
+.cs-btn--out{border:1px solid var(--cs-fg);color:var(--cs-fg)}
+.cs-btn--fill{background:var(--cs-fg);color:var(--cs-bg)}
+
+/* The notes gutter, level with each row. */
+.cs-gutter{padding:20px 16px}
+.cs-note{display:grid;gap:12px}
+.cs-n{display:grid;gap:2px;font-size:14px;line-height:1.4;color:var(--cs-c-dim)}
+.cs-n-x{font-size:13px;line-height:1.4;color:var(--cs-c-dim)}
+.cs-res{display:inline-flex;align-items:center;gap:6px;font-weight:600}
+.cs-res.is-ok,.cs-tag .is-ok{color:var(--cs-c-ok)}
+.cs-res.is-err,.cs-tag .is-err{color:var(--cs-c-err)}
+
+/* Phone: one column at actual size, a one-line tag above each block. */
+.cs--phone .cs-body{display:block}
+.cs--phone .cs-row,.cs--phone .cs-fill{display:block}
+.cs--phone .cs-fill span:last-child{display:none}
+.cs--phone .cs-fill span:first-child{display:block;min-height:24px;border-inline:0}
+.cs--phone .cs-cell{padding:16px 20px;border-inline:0}
+.cs--phone .cs-btn{flex:1;padding:0 12px}
+.cs-tag{display:grid;gap:2px;padding:8px 20px;font-size:13px;line-height:1.4;color:var(--cs-c-dim);background:var(--cs-c-bg)}
+.cs-tag span{display:inline-flex;align-items:center;gap:6px;font-weight:600}
+
+@media (forced-colors:active){.cs-cell,.cs-fill span:first-child{forced-color-adjust:none}}
