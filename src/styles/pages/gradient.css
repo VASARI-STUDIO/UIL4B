@@ -1648,3 +1648,34 @@
   .grd.tl--docked .tl-body { padding-bottom: calc(var(--tl-dock-h) + var(--tool-dock-bottom) + 16px); }
 }
 .grd .grd-preview-bar { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); }
+
+/* ── TABLET (768 to 1279): the tool fits the screen, the page never scrolls ─────
+   The body is exactly the room under the nav and the toolbar. The geometry bar keeps its one row
+   (and a second only when it must), the grid takes the rest, and the panel scrolls inside itself.
+   From 768 to 900 the panel stands beside the preview, as it does from 901, instead of stacking
+   under it. */
+@media (min-width: 768px) and (max-width: 1279px) {
+  .grd .tl-body {
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    height: calc(100dvh - var(--chrome-h) - var(--tl-bar-h));
+    min-height: 0;
+    overflow: hidden;
+  }
+  .grd .grd-geometry-bar { flex: none; margin-bottom: 8px; }
+  .grd .grd-geometry-bar .grd-geo { min-height: 0; padding-bottom: 6px; }
+  .grd .grd-geometry-bar :is(.grd-row--angle, .grd-row--centre) { min-height: 44px; }
+  .grd .grd-geometry-bar .grd-wheel { display: none; }
+  .grd .tl-grid { flex: 1 1 0; height: auto; min-height: 0; }
+}
+@media (min-width: 768px) and (max-width: 900px) {
+  .grd .tl-grid { grid-template-columns: minmax(0, 1fr) 336px; grid-template-rows: auto minmax(280px, 440px) auto auto 1fr; align-content: start; gap: 12px; }
+  .grd .tl-grid > :not(.tl-main):not(.grd-panel) { grid-column: 1; }
+  .grd .grd-stage { aspect-ratio: auto; align-self: stretch; height: auto; min-height: 280px; max-height: 440px; }
+  .grd .grd-panel { grid-column: 2; grid-row: 1 / span 5; display: block; order: 0; align-self: start; height: auto; max-height: 100%; overflow-y: auto; overscroll-behavior: contain; }
+  .grd .grd-col { display: contents; }
+  .grd .grd-col + .grd-col { border-left: 0; }
+  .grd .grd-col:not(:last-child) > .tl-sec:last-child { border-bottom: 1px solid var(--tl-hair); }
+  .grd .grd-code { order: 0; }
+}
