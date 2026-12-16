@@ -87,6 +87,8 @@ export default function ColorStudio({ onCopy, toast }) {
   const [sceneId, setSceneId] = useState('app')
   const [showPairs, setShowPairs] = useState(false)
   const [rolesOpen, setRolesOpen] = useState(false)
+  // The role a tap on the summary opens the sheet on; null opens it with every role closed.
+  const [rolesFocus, setRolesFocus] = useState(null)
   const frameRef = useRef(null)
   useFitFrame(frameRef)
   // Both modes are measured once; the rail chips read the stage's mode from the same
@@ -191,8 +193,8 @@ export default function ColorStudio({ onCopy, toast }) {
   const exportBtn = <ToolButton variant="accent" icon="download-simple" onClick={() => setExportOpen(true)}>Export</ToolButton>
   const primary = phone ? (
     <div className="stc-dock">
-      <ToolButton variant="square" icon="copy" aria-label="Copy CSS" title="Copy CSS" onClick={copyCss} />
-      <button ref={rolesBtn} type="button" className="stc-rolesbtn" aria-haspopup="dialog" aria-expanded={rolesOpen} onClick={() => setRolesOpen(!rolesOpen)}>Roles</button>
+      {narrow ? <ToolButton variant="square" icon="copy" aria-label="Copy CSS" title="Copy CSS" onClick={copyCss} /> : <ToolButton icon="copy" onClick={copyCss}>Copy CSS</ToolButton>}
+      <button ref={rolesBtn} type="button" className="stc-rolesbtn" aria-haspopup="dialog" aria-expanded={rolesOpen} onClick={() => { setRolesFocus(null); setRolesOpen(!rolesOpen) }}>Roles</button>
       {exportBtn}
     </div>
   ) : exportBtn
@@ -212,6 +214,19 @@ export default function ColorStudio({ onCopy, toast }) {
           <StartFromMenu activeBundle={api.activeBundle} infoHue={api.infoHue} baseIdx={api.baseIdx} onPick={api.pickBundle} />
           <BaseStepControl value={api.baseStep} onChange={api.setBaseStep} />
         </div>
+        {phone && !narrow && (
+          <ul className="stc-sum" aria-label="Role summary">
+            {legend.map((r) => (
+              <li key={r.key}>
+                <button type="button" className="stc-sum-btn" aria-haspopup="dialog" aria-label={`${r.name}${r.ratio ? `, ${r.ratio}:1` : ''}. Edit in Roles`} onClick={() => { setRolesFocus(r.key); setRolesOpen(true) }}>
+                  <span className="stc-sum-dot" style={{ background: r.swatch }} aria-hidden="true" />
+                  <span className="stc-sum-name">{r.name}</span>
+                  {r.ratio && <span className="stc-sum-ratio">{r.ratio}</span>}
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
         <div className="stc-main">
           <section className="stc-stage" aria-label="Scenes">
             <div ref={frameRef} className="stc-frame-box" data-scene={sceneId}>
@@ -251,7 +266,7 @@ export default function ColorStudio({ onCopy, toast }) {
           <button type="button" className="stc-sheet-x" aria-label="Close roles" onClick={closeRoles}><SemIcon name="x" size={20} /></button>
           <p className="stc-sheet-t">Roles</p>
           <div className="stc-sheet-body">
-            <RoleRail api={api} measured={measured} compact onCopy={onCopy} baseStep={api.baseStep} />
+            <RoleRail key={rolesFocus || 'all'} initialOpen={rolesFocus} api={api} measured={measured} compact onCopy={onCopy} baseStep={api.baseStep} />
           </div>
         </div>
       )}

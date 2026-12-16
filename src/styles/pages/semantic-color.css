@@ -712,3 +712,17 @@
   .stc .stc-stage { align-self: start; }
   .stc .stc-rail { contain: size; overflow-y: auto; overscroll-behavior: contain; }
 }
+
+/* ── Tablet (768 to 1199): the four roles stay on the page as a summary; a tap opens the Roles sheet
+   on that role. Each is a 44px target: swatch, name and the measured ratio. ───────────────────── */
+.stc .stc-sum { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
+.stc .stc-sum-btn {
+  display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; padding: 0 12px;
+  border: 1px solid var(--tl-line); border-radius: 999px; background: transparent; color: inherit;
+  font: inherit; font-size: 13px; line-height: 1.2; cursor: pointer; white-space: nowrap; overflow: hidden;
+}
+.stc .stc-sum-dot { flex: none; width: 14px; height: 14px; border-radius: 50%; }
+.stc .stc-sum-name { font-weight: 560; overflow: hidden; text-overflow: ellipsis; }
+.stc .stc-sum-ratio { margin-inline-start: auto; color: var(--tl-dim); font-variant-numeric: tabular-nums; }
+@media (hover: hover) and (pointer: fine) { .stc .stc-sum-btn:hover { background: var(--tl-wash-2); } }
+.stc .stc-sum-btn:focus-visible { outline: 2px solid var(--focus-ink); outline-offset: 2px; }
