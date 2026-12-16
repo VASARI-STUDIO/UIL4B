@@ -695,3 +695,20 @@
 /* See as and Both themes in the toolbar: the stage's quiet pill at the toolbar's own height. */
 .stc .stc-bar-pro .ps-quiet { height: 36px; padding: 0 14px; font-size: 14px; font-weight: 500; }
 .stc .stc-bar-pro .ps-quiet[aria-pressed="true"] { background: var(--v3-hl20); }
+
+/* ── Touch at any width: every control is at least 44px ─────────────────── */
+/* The desktop layout keeps its 36 to 40px controls for a mouse; a touch screen
+   wide enough to show it (a large tablet in landscape) gets full-size targets. */
+@media (pointer: coarse) {
+  .stc .stc-pill { min-height: 44px; }
+  .stc .stc-bar-pro .stc-pro { height: 44px; }
+  .stc .stc-well--pick { width: 44px; height: 44px; }
+}
+/* Those taller rows make the role rail longer than the stage beside it, which would
+   push the page past the screen. With the rail beside the stage on a touch screen,
+   the stage sets the row's height and the rail scrolls inside it. */
+@media (min-width: 1200px) and (pointer: coarse) {
+  .stc .stc-main { align-items: stretch; }
+  .stc .stc-stage { align-self: start; }
+  .stc .stc-rail { contain: size; overflow-y: auto; overscroll-behavior: contain; }
+}
