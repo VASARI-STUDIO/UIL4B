@@ -206,17 +206,6 @@ const NOT_A_PLAN_PRICE = [
       + 'They are in the prompt text a user copies, not tiers of UIL4B.',
   },
   {
-    // The one entry keyed on a file PATTERN rather than a path, because the folder
-    // is a family: every preview scene keeps its invented shop's copy in a
-    // `<Scene>.data.js` beside it. The pattern is narrow on purpose: scene data
-    // files only, not the scenes' .jsx or any other file under palette/.
-    file: /^src\/components\/palette\/examples\/[A-Za-z]+\.data\.js$/,
-    context: /[\s\S]/,
-    why: 'Preview scenes draw invented shops and products (the Orra Workroom shop: "or 4 '
-      + 'payments of $60", "free over $150", "express is $14"). Those are set '
-      + 'dressing inside a picture of a palette, not tiers of UIL4B.',
-  },
-  {
     // A second file-pattern entry: the Semantic Colour stage keeps its invented
     // coffee subscription (orders, checkout) in `<Name>Scene.jsx` files. Scene files
     // only, not the stage chrome or any other file under semantic/.

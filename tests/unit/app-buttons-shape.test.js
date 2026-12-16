@@ -154,6 +154,8 @@ const KEEP = {
   // walkthrough bar's current-step indicator (.bkit-step.is-current::before) is a bar on a pseudo-element.
   // A rule that also names a real button class is still checked through that class.
   state: ['is-current'],
+  // a full-width list row in the preview frame's scene list: a row, not a pill
+  listRow: ['ps-tab'],
 }
 const KEEP_SET = new Set(Object.values(KEEP).flat())
 // Menu rows that reuse the filter-chip class inside a filter menu, and the Learn index's Clear search:
