@@ -1186,9 +1186,17 @@ const waitForRest = (page) => page.evaluate(({ needed, backstop }) => new Promis
   // costing a frame callback for the life of the page, once per call.
   let done = false
   const finish = (value) => { done = true; clearTimeout(timer); resolve(value) }
-  const timer = setTimeout(() => finish(null), backstop)
+  // The backstop is for a page that has stopped producing frames, not one that is slow to produce them: on a starved
+  // runner a frame can take a second, so eight still frames can need more than the backstop. While fewer than a
+  // few times the needed frames have arrived, the page is starved rather than moving, so the backstop is re-armed (four times at most).
+  let frames = 0
+  let rearms = 0
+  let timer
+  const arm = () => { timer = setTimeout(() => { if (frames < needed * 4 && ++rearms <= 4) arm(); else finish(null) }, backstop) }
+  arm()
   const tick = () => {
     if (done) return
+    frames += 1
     const y = window.scrollY
     still = y === last ? still + 1 : 0
     last = y
