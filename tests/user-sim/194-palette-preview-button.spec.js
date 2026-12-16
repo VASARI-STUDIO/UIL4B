@@ -16,6 +16,8 @@
 // src/pages/PaletteBuilder.jsx to 6 (Redo, Undo or Randomise leave the row
 // before it at 768 and 390); drop `inline: !phone` from it (Preview is on the
 // phone row, or the row spills); set it to priority 0 (it is off the row at 1280).
+// For the reopen test: make openingScene() in src/data/palettePreviewScenes.js return
+// DEFAULT_SCENE and it reopens on App screen, not Social card.
 import { test, expect } from './base.js'
 import { go, watch } from './helpers.js'
 import { paletteToolbar } from './palette-helpers.js'
@@ -130,31 +132,33 @@ test.describe('Preview is a main toolbar button', () => {
     await expect(page.locator('[role=dialog][aria-label="Palette preview"]')).toBeVisible()
   })
 
-  test('reopens on the last preview viewed, and never on a locked one for a free account', async ({ page }) => {
+  test('reopens on the last scene viewed, and no scene is locked for a free account', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 })
     await go(page, '/create/palette')
     await settle(page)
     const dialog = page.getByRole('dialog', { name: 'Palette preview' })
-    const options = dialog.getByRole('listbox', { name: 'Previews' }).getByRole('option')
+    const tabs = dialog.getByRole('tablist', { name: 'Previews' }).getByRole('tab')
+    const tab = (name) => tabs.filter({ hasText: name })
     const open = () => paletteToolbar(page).locator('.plb-preview-btn').click()
 
     await open()
-    await expect(options.filter({ hasText: /^Editorial hero/ })).toHaveAttribute('aria-selected', 'true')
-    await options.filter({ hasText: /^Trail run app/ }).click()
+    await expect(tabs, 'three scenes').toHaveCount(3)
+    await expect(tab(/^App screen/)).toHaveAttribute('aria-selected', 'true')
+    await tab(/^Social card/).click()
+    await expect(tab(/^Social card/)).toHaveAttribute('aria-selected', 'true')
     await page.getByRole('button', { name: 'Close preview' }).click()
+    await expect(dialog).toHaveCount(0)
     await open()
-    await expect(options.filter({ hasText: /^Trail run app/ }), 'a free preview is where it reopens').toHaveAttribute('aria-selected', 'true')
+    await expect(tab(/^Social card/), 'it reopens on the last scene viewed').toHaveAttribute('aria-selected', 'true')
+    await expect(tab(/^App screen/)).toHaveAttribute('aria-selected', 'false')
 
-    // A Pro preview opens its Pro prompt and leaves the working preview in place.
-    await options.filter({ hasText: /^Spending card/ }).click()
-    const wall = page.getByRole('dialog', { name: /Preview spending card/ })
-    await expect(wall).toBeVisible()
-    await wall.getByRole('button', { name: 'Close' }).click()
-    await expect(options.filter({ hasText: /^Trail run app/ }), 'the working preview stays').toHaveAttribute('aria-selected', 'true')
-    await page.getByRole('button', { name: 'Close preview' }).click()
-    await open()
-    await expect(options.filter({ hasText: /^Trail run app/ }), 'a locked preview is not where a free account lands').toHaveAttribute('aria-selected', 'true')
-    await expect(page.getByRole('button', { name: 'Unlock preview' })).toHaveCount(0)
+    // Every scene is free: each opens in place, with no Pro prompt or lock.
+    for (const name of [/^Web page/, /^App screen/, /^Social card/]) {
+      await tab(name).click()
+      await expect(tab(name)).toHaveAttribute('aria-selected', 'true')
+      await expect(page.getByRole('dialog', { name: /Pro|Unlock|Upgrade/i })).toHaveCount(0)
+      await expect(page.getByRole('button', { name: /Unlock/ })).toHaveCount(0)
+    }
   })
 
   test('on a phone the system Back button closes the viewer and leaves the page where it was', async ({ page }) => {
