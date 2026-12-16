@@ -4,7 +4,7 @@
 //
 // MUTATIONS (each should turn the named test red):
 //   gallery length set AUTO_PAGES in FontGallery.jsx to 100
-//   type scale     delete the short-screen block at the foot of type-scale.css
+//   type scale     give the Type Scale stage (.tpv-host) a min-height taller than the screen: the stage-above-dock and no-scroll tests fail
 //   pair export    set `.fpr-export` back to `overflow: auto; white-space: pre`
 //   pair sample    put `white-space: nowrap; text-overflow: ellipsis` back on `.fpr-card-text`
 import { test, expect } from './base.js'
@@ -52,43 +52,31 @@ test.describe('Font Gallery length', () => {
 })
 
 test.describe('Type Scale on a short screen', () => {
+  // The tool is one preview stage that fits the screen above its dock; the page never scrolls. The
+  // old per-step ladder is now the Scale view and is not what a short screen opens on.
   for (const { width, height } of SIZES.filter((s) => s.width >= 768)) {
-    test(`${width}x${height}: the first step is whole, above the dock`, async ({ page }) => {
+    test(`${width}x${height}: the preview ends above the dock and its first text is on screen`, async ({ page }) => {
       watch(page, 'someone opening Type Scale')
       await page.setViewportSize({ width, height })
       await go(page, '/create/type-scale')
-      await expect(page.locator('.tsc-row').first()).toBeVisible()
+      await expect(page.locator('.tv-t').first()).toBeVisible()
       const m = await page.evaluate(() => {
         const dock = document.querySelector('.tsc-dock, .tl-dock')
-        const row = document.querySelector('.tsc-row').getBoundingClientRect()
-        const sw = document.querySelector('.tsc-width-bar')
-        const vb = document.querySelector('.tsc-view-bar')
-        return {
-          rowTop: row.top,
-          rowBottom: row.bottom,
-          dockTop: dock ? dock.getBoundingClientRect().top : innerHeight,
-          // The two bars share a row on a short screen.
-          sameRow: sw && vb ? Math.abs(sw.getBoundingClientRect().top - vb.getBoundingClientRect().top) < 24 : null,
-        }
+        const stage = document.querySelector('.tpv-host .ps-panes').getBoundingClientRect()
+        const first = document.querySelector('.tv-t').getBoundingClientRect()
+        return { stageBottom: stage.bottom, stageTop: stage.top, dockTop: dock ? dock.getBoundingClientRect().top : innerHeight, firstTop: first.top, firstBottom: first.bottom }
       })
-      if (height < 800) {
-        expect(m.rowBottom, 'the first row ends above the dock').toBeLessThanOrEqual(m.dockTop)
-        expect(m.rowTop, 'bars above the ladder are folded').toBeLessThanOrEqual(height * 0.34)
-        expect(m.sameRow, 'switch and width segment share a row').toBe(true)
-      }
+      expect(m.stageBottom, 'the stage ends above the dock').toBeLessThanOrEqual(m.dockTop + 1)
+      expect(m.firstTop, 'the first text starts inside the stage').toBeGreaterThanOrEqual(m.stageTop - 1)
+      expect(m.firstBottom, 'the first text ends above the dock').toBeLessThanOrEqual(m.dockTop)
     })
-    test(`${width}x${height}: the last step clears the dock at the foot`, async ({ page }) => {
+    test(`${width}x${height}: the page does not scroll, so nothing waits under the dock`, async ({ page }) => {
       watch(page, 'someone reading the Type Scale foot')
       await page.setViewportSize({ width, height })
       await go(page, '/create/type-scale')
-      await expect(page.locator('.tsc-row').first()).toBeVisible()
-      await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
-      const gap = await page.evaluate(() => {
-        const dock = document.querySelector('.tsc-dock, .tl-dock')
-        const rows = document.querySelectorAll('.tsc-row')
-        return (dock ? dock.getBoundingClientRect().top : innerHeight) - rows[rows.length - 1].getBoundingClientRect().bottom
-      })
-      expect(gap).toBeGreaterThanOrEqual(0)
+      await expect(page.locator('.tv-t').first()).toBeVisible()
+      const over = await page.evaluate(() => document.documentElement.scrollHeight - innerHeight)
+      expect(over).toBeLessThanOrEqual(1)
     })
   }
 })

@@ -59,5 +59,6 @@ All optional; a host that leaves them out gets the previous behaviour.
 - `flag?: { tone: 'error' | 'ok', text: string }` is the footer result. `error` shows a warning icon; `ok` a check icon in the ok colour. A bare string still means an error.
 - `overlay?: ReactNode` renders over the scene, inside the stage's positioned box. The wrapper ignores pointer events; its children take them. Coordinates are in stage pixels.
 - `footerActions?: ReactNode` sits at the left of the footer row. On phones it moves into the dock when the dock has room for a 44 px control (the picker plus one other control); otherwise it is hidden.
+- `legendLabel?: string` is the text of the phone dock button that opens the legend. Defaults to `"Colours"`.
 - `inline?: boolean` removes the dialog title, close button and scrim, and the stage fills its parent.
 - The legend wraps to a second line at most. Beyond that it scrolls sideways with no scrollbar and a mask that fades each edge with more behind it.

@@ -169,7 +169,7 @@ const ADDED_SELECTORS = {
   // column instead of the panel and the cards. On the desktop width the panel, family cards and
   // suggestion rows are mounted. The stage head (title, presets), the Street specimen and the delivery block
   // are painted at both widths.
-  '/create/font-pair': ['.fpr-fampair', '.fpr-frow', '.fpr-frow-t', '.fpr-frow-n', '.fpr-frow-w', '.fpr-frow-chev',
+  '/create/font-pair': ['.tpv-host', '.ps', '.ps--inline', '.ps-panes', '.ps-pane-stage', '.ps-flag', '.ps-dock', '.ps-rtag', '.fpr-fam', '.fpr-fam-name', '.fpr-delivery', '.fpr-fampair', '.fpr-frow', '.fpr-frow-t', '.fpr-frow-n', '.fpr-frow-w', '.fpr-frow-chev',
     '.fpr-pill', '.fpr-pill-l', '.fpr-pill-n', '.fpr-presets', '.fpr-input--stage', '.fpr-street', '.fpr-street-photo',
     '.fpr-plate', '.fpr-plate--cap', '.fpr-plate--tag', '.fpr-street-page', '.fpr-street-lead', '.fpr-street-h',
     '.fpr-street-voice', '.fpr-street-p', '.fpr-specimen--street', '.fpr-chev', '.tl-code', '.tl-pills', '.tl-pill',
@@ -177,7 +177,8 @@ const ADDED_SELECTORS = {
     '.fpr-sug-group', '.fpr-reason', '.fpr-card-cta', '.svt-trigger-label'],
   // Type Scale. The phone carries the docked ratio chip, the sheet trigger and the Kerbside
   // screen (`.tsk*`); the desktop carries the ladder, the Kerbside page and the half switch.
-  '/create/type-scale': ['.tl-dock', '.tsc-dock-ratio', '.tsc-dock-ratio-v', '.tsc-dock-save', '.svt-wrap', '.svt-trigger',
+  // The inline preview stage (frame, scene tabs, panes, flag, dock) replaced the Kerbside screen / presets; the Scale / Page switch and width bar frame it.
+  '/create/type-scale': ['.tpv-host', '.ps', '.ps--inline', '.ps-panes', '.ps-pane-stage', '.ps-flag', '.ps-dock', '.ps-rtag', '.tsc-view-bar', '.tsc-view-switch', '.tsc-width-bar', '.tsc-width-seg', '.tsc-page-view', '.tsc-page-col', '.tsc-strip', '.tl-dock', '.tsc-dock-ratio', '.tsc-dock-ratio-v', '.tsc-dock-save', '.svt-wrap', '.svt-trigger',
     '.tsc-copy-primary', '.tsc-width-btn', '.tsc-view', '.tsc-kerb', '.tsk-hdr', '.tsk-ln', '.tsk-pt', '.tsk-tag', '.tsk-track',
     '.tsk-route', '.tsk-rider', '.tsk-foot'],
   // /sitemap now wears the /tools shell and none of its old class names exist, so the

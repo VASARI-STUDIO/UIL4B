@@ -511,9 +511,20 @@ test.describe('flow 3 — a generated starter touches nothing until asked, on th
       await page.getByTestId('brand-starter-open-fonts').click()
       await expect(page).toHaveURL(/\/create\/font-pair$/)
       // THE ARRIVAL: the tool shows the pairing the visitor asked to open.
-      const pair = page.getByRole('group', { name: 'Current font pair' })
-      await expect(pair).toContainText('Manrope')
-      await expect(pair).toContainText('Lora')
+      // The "Current font pair" group was removed in the preview redesign. The pair is now
+      // named by the dock's two pills on a phone, and by the panel's family cards and the
+      // frame's "Faces" legend from 768.
+      if (size[0] < 768) {
+        const dock = page.locator('.fpr-dock')
+        await expect(dock.getByRole('button', { name: /^Heading family, Manrope,/ })).toBeVisible()
+        await expect(dock.getByRole('button', { name: /^Body family, Lora,/ })).toBeVisible()
+      } else {
+        await expect(page.locator('.fpr-fam-name').first()).toHaveText('Manrope')
+        await expect(page.locator('.fpr-fam-name').last()).toHaveText('Lora')
+        const faces = page.getByRole('group', { name: 'Faces in this scene' })
+        await expect(faces).toContainText('Manrope')
+        await expect(faces).toContainText('Lora')
+      }
       await context.close()
     })
   }

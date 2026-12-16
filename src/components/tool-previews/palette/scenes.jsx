@@ -50,7 +50,7 @@ function Chart({ t }) {
   const x = (v) => (Math.min(v, CHART_MAX) / CHART_MAX) * 100
   return (
     <div className="pp-card pp-chart" data-chart>
-      <h3>Text on this background</h3>
+      <div className="pp-h3">Text on this background</div>
       <p className="pp-s pp-muted">Each colour as text on the page colour.</p>
       <div className="pp-bars">
         {chartRows(t).map((r) => (
@@ -108,7 +108,7 @@ export function AppScene({ t, theme, phone }) {
       </aside>
       <main>
         <div className="pp-hd">
-          <div><h1>Brand kits</h1><p className="pp-muted">Four kits. Each one holds colour, type, icons and a logo.</p></div>
+          <div><div className="pp-h1">Brand kits</div><p className="pp-muted">Four kits. Each one holds colour, type, icons and a logo.</p></div>
           <span className="pp-sp" />
           <span className="pp-btn pp-sec">Import</span>
           <span className="pp-btn pp-pri" data-role="primary"><Ico name="plus" />New kit</span>
@@ -136,7 +136,7 @@ export function AppScene({ t, theme, phone }) {
             <small className="pp-muted">Shown on the cover of the exported book.</small>
           </div>
           <div className="pp-exports">
-            <h2>Exports</h2>
+            <div className="pp-h2">Exports</div>
             <div className="pp-card">
               {EXPORTS.map(([name, format, sw], i) => (
                 <div className="pp-erow" key={name}>
@@ -163,7 +163,7 @@ function PhoneApp({ t, theme }) {
     <Root t={t} theme={theme} name="App screen" className="pp-ph">
       <div className="pp-top"><b>UI L4B</b><Ico name="list" /></div>
       <div className="pp-pad">
-        <div><h1>Brand kits</h1><p className="pp-muted pp-sub">Four kits. Each holds colour, type, icons and a logo.</p></div>
+        <div><div className="pp-h1">Brand kits</div><p className="pp-muted pp-sub">Four kits. Each holds colour, type, icons and a logo.</p></div>
         <span className="pp-btn pp-pri pp-wide" data-role="primary"><Ico name="plus" />New kit</span>
         <div className="pp-card">
           {KITS.filter((k) => k[0] !== 'Foundry').map(([name, , tone, label, sw]) => (
@@ -191,7 +191,7 @@ export function PageScene({ t, theme, phone }) {
       </nav>
       <div className="pp-hero" data-role="deep">
         <small>Learn, colour</small>
-        <h1>Colour contrast and the WCAG thresholds</h1>
+        <div className="pp-h1">Colour contrast and the WCAG thresholds</div>
         <p>The WCAG contrast thresholds (4.5:1, 3:1 and 7:1), the relative-luminance formula behind them, what counts as large text, and what a ratio cannot see.</p>
       </div>
       <div className="pp-body">
@@ -201,13 +201,13 @@ export function PageScene({ t, theme, phone }) {
           </div>
         )}
         <article>
-          <h2>Body text needs 4.5:1. Large text needs 3:1.</h2>
+          <div className="pp-h2">Body text needs 4.5:1. Large text needs 3:1.</div>
           <p>The ratio compares lightness, and green does most of the work. A pass can still be hard to read, so check the pair at the size it will really be used, on the screen it will really be read on. <span className="pp-lnk" data-role={t.link === t.primary ? 'primary' : undefined}>Open the Contrast Checker</span>.</p>
           <div className="pp-callout" data-role="subtle"><b>Large means 24px, or 18.66px in bold.</b>Anything smaller counts as body text and needs the higher ratio.</div>
         </article>
         {!phone && (
           <div className="pp-card pp-check">
-            <h3>Check a pair</h3>
+            <div className="pp-h3">Check a pair</div>
             <p className="pp-muted">Paste two colours and see the ratio and the rule it meets.</p>
             <span className="pp-btn pp-sec">Contrast Checker</span>
           </div>
@@ -221,7 +221,7 @@ export function CardScene({ t, theme }) {
   return (
     <Root t={t} theme={theme} name="Social card" className="pp-soc" fixed={{ width: 1200, height: 630 }}>
       <span className="pp-wm" data-role="deep">UI L4B</span>
-      <h1>Body text needs 4.5:1.</h1>
+      <div className="pp-h1">Body text needs 4.5:1.</div>
       <i className="pp-rule" data-role="accent" />
       <p>Learn, colour contrast</p>
     </Root>

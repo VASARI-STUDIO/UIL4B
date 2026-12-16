@@ -114,7 +114,7 @@ test.describe('reflow at 320px', () => {
     })
   }
 
-  test('the type scale wraps its specimens without shrinking the type', async ({ page }) => {
+  test('the type scale preview wraps its text without shrinking the type', async ({ page }) => {
     // The distinction that makes this fix correct rather than convenient: a
     // type-scale tool that shrinks its own specimens to fit is lying about the
     // scale it exists to demonstrate. Wrapping the sentence is fine; changing
@@ -126,20 +126,17 @@ test.describe('reflow at 320px', () => {
     // rather than snapshotting straight after navigation — an evaluate() that
     // runs first returns an empty list, which would pass a "nothing overflows"
     // check by measuring nothing at all.
-    await expect(page.locator('.tsc-row-text').first()).toBeVisible()
-    // A heading row draws at the base size until its face has loaded.
-    await expect(page.locator('.tsc-row-text.is-loading')).toHaveCount(0)
+    await expect(page.locator('.tv-t[data-step]').first()).toBeVisible()
 
-    const sizes = await page.evaluate(() =>
-      [...document.querySelectorAll('.tsc-row-text')].map(t => parseFloat(getComputedStyle(t).fontSize)))
-
-    expect(sizes.length, 'the ladder renders its steps').toBeGreaterThan(4)
-    // Strictly descending, and the top step is still genuinely large.
-    for (let i = 1; i < sizes.length; i++) {
-      expect(sizes[i], `step ${i} is not smaller than step ${i - 1}`).toBeLessThan(sizes[i - 1])
-    }
+    // Each block's margin label names its size; the text is set at that size, not a shrunk one.
+    const blocks = await page.evaluate(() => [...document.querySelectorAll('.tv-blk[data-role]')].filter((b) => b.querySelector('.tv-t') && b.querySelector('.tv-m')).map((b) => {
+      const label = /([\d.]+) \/ [\d.]+$/.exec(b.querySelector('.tv-m')?.textContent || '')
+      return { role: b.dataset.role, label: label ? parseFloat(label[1]) : null, size: parseFloat(getComputedStyle(b.querySelector('.tv-t')).fontSize) }
+    }))
+    expect(blocks.length, 'the article sets its steps').toBeGreaterThan(4)
+    for (const b of blocks) expect(b.size, `${b.role} is set at the size its label says`).toBeCloseTo(b.label, 1)
     // The phone anchor is 15px at a 1.2 ratio with four steps up: 15 * 1.2^4.
-    expect(sizes[0], 'the display step is still rendered at its real size').toBeCloseTo(31.1, 1)
+    expect(Math.max(...blocks.map((b) => b.size)), 'the display step is still rendered at its real size').toBeCloseTo(31.1, 1)
   })
 
   test('the palette row keeps its controls at a usable target size', async ({ page }) => {

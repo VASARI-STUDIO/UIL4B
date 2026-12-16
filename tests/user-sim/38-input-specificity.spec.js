@@ -51,8 +51,11 @@ const FIELDS = [
   // has no seed text field (D:949-957): the seed is a chip that opens the
   // shared colour picker, whose own field is the one a hex is typed into.
   {
-    route: '/create/font-pair', sel: '.fpr-input', name: 'font pair preview field',
-    want: { padding: '0px 16px', borderRadius: '999px' },
+    // The preview text field moved from the stage head (16px, pill) into the panel
+    // (#fpr-text: 0 12px, r10, 13px). Both its padding and its radius differ from the
+    // reset's 9px 14px / 12px, so either regressing to the reset shows here.
+    route: '/create/font-pair', sel: '#fpr-text.fpr-input', name: 'font pair preview field',
+    want: { padding: '0px 12px', borderRadius: '10px' },
     wasWrongly: { padding: '9px 14px', borderRadius: '12px' },
   },
   {
