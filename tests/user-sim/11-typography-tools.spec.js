@@ -465,54 +465,45 @@ test.describe('Font Gallery', () => {
   // routes its own. That is the weaker of the two paths and the right one to
   // pin here: if the examples still differ per family with classifications and
   // stroke ABSENT, they differ everywhere.
-  test('two different typefaces get two different sets of examples', async ({ page }) => {
-    watch(page, 'designer asking what each of these faces is actually for')
+  test('every face gets the Article and App screen scenes, and only a monospace face gets Code', async ({ page }) => {
+    watch(page, 'designer asking what each of these faces looks like in a real screen')
     await page.route('**/api/fonts', route => route.fulfill({ json: {
       fonts: [
         { family: 'Lora', category: 'serif', variants: [400, 500, 700], subsets: ['latin'], popularity: 0 },
-        { family: 'Rubik', category: 'sans-serif', variants: [400, 500, 700], subsets: ['latin'], popularity: 1 },
-        { family: 'Yesteryear', category: 'handwriting', variants: [400], subsets: ['latin'], popularity: 2 },
+        { family: 'Yesteryear', category: 'handwriting', variants: [400], subsets: ['latin'], popularity: 1 },
+        { family: 'Roboto Mono', category: 'monospace', variants: [400, 700], subsets: ['latin'], popularity: 2 },
       ],
     } }))
 
-    const scenesFor = async (family) => {
+    const sceneTabsFor = async (family) => {
       await page.getByLabel('Search font families').fill(family)
       await expect(page.locator('.fg-card')).toHaveCount(1)
       await page.locator('.fg-card-open').first().click()
       const dialog = page.getByRole('dialog')
       await expect(dialog).toBeVisible()
       await showSection(dialog, 'Examples')
-      await expect(dialog.locator('.fdx-ex').first()).toBeVisible()
-      const scenes = await dialog.locator('.fdx-ex').evaluateAll(
-        els => els.map(el => el.dataset.scene))
+      const tabs = dialog.locator('#fgd-examples').getByRole('tab')
+      await expect(tabs.first()).toBeVisible()
+      // The Article scene opens first and draws a real heading block in the family.
+      await expect(dialog.locator('#fgd-examples .tp-viewport [data-role="heading"]').first()).toBeVisible()
+      const names = (await tabs.allTextContents()).map(t => t.replace(/\s*1280\s*$/, '').trim())
       await page.keyboard.press('Escape')
       await expect(dialog).toBeHidden()
-      return scenes
+      return names
     }
 
     await go(page, '/create/font-gallery')
 
-    const serif = await scenesFor('Lora')
-    const sans = await scenesFor('Rubik')
-    const script = await scenesFor('Yesteryear')
+    const serif = await sceneTabsFor('Lora')
+    const script = await sceneTabsFor('Yesteryear')
+    const mono = await sceneTabsFor('Roboto Mono')
 
-    // THE ASSERTION THE REPORT REDUCES TO: not one fixed set.
-    expect(new Set([serif.join(), sans.join(), script.join()]).size,
-      `three kinds of face must not share one set of examples — got serif=${serif}, sans=${sans}, script=${script}`)
-      .toBe(3)
-
-    // And each set is the right one for that kind of face, not merely different.
-    expect(serif, 'a text serif is shown long-form reading').toContain('column')
-    expect(sans, 'a grotesque is shown interface work').toContain('ui')
-    expect(script, 'a script is shown what scripts are for').toContain('signature')
-    expect(sans, 'a grotesque is not handed an editorial column').not.toContain('column')
-    expect(script, 'a script is not handed interface chrome').not.toContain('ui')
-
-    // CAPABILITY IS NOT FAKED. Yesteryear ships ONE weight, so it gets no
-    // ladder; Lora ships three, so it does. A ladder on a single-cut family
-    // would be four rows of the same file labelled as four different weights.
-    expect(script, 'a single-weight family gets no weight ladder').not.toContain('ladder')
-    expect(serif, 'a three-weight family earns one').toContain('ladder')
+    expect(serif.length, `a text serif gets two scenes, got ${serif}`).toBe(2)
+    expect(script, 'a script gets the same two scenes').toEqual(serif)
+    expect(mono.length, `a monospace face gets one more, got ${mono}`).toBe(3)
+    expect(mono.slice(0, 2), 'the first two are shared').toEqual(serif)
+    expect(mono[2], 'the extra scene is Code').toMatch(/code/i)
+    expect(serif.join(), 'only a monospace face is offered Code').not.toMatch(/code/i)
   })
 
   test('the fonts-in-use link is offered as a search, not as a promise', async ({ page }) => {
@@ -522,12 +513,13 @@ test.describe('Font Gallery', () => {
     await page.getByLabel('Search font families').fill('Lora')
     await page.locator('.fg-card-open').first().click()
     const dialog = page.getByRole('dialog')
-    await showSection(dialog, 'Examples')
+    await showSection(dialog, 'In use')
 
-    // Scoped to the Examples section: the In use section below carries its own
-    // copy of the same link, so an unscoped locator would match both.
-    const link = dialog.locator('#fgd-examples .fdx-fiu')
+    // The link lives in the In use section only; the Examples section is the
+    // preview frame and carries none.
+    const link = dialog.locator('#fgd-inuse .fdx-fiu')
     await expect(link).toBeVisible()
+    await expect(dialog.locator('#fgd-examples .fdx-fiu')).toHaveCount(0)
 
     // WORDED AS A SEARCH. fontsinuse.com has no derivable per-typeface URL, so
     // this can only ever be a query — and a query can come back empty. Verified
@@ -548,7 +540,7 @@ test.describe('Font Gallery', () => {
 
     // And the panel says the miss case out loud rather than letting a reader
     // discover it by clicking.
-    await expect(dialog.locator('#fgd-examples .fdx-fiu-note')).toContainText('may return nothing')
+    await expect(dialog.locator('#fgd-inuse .fdx-fiu-note')).toContainText('may return nothing')
   })
 
   test('the two example sections are separate, adjacent, and read as different kinds of thing', async ({ page }) => {
@@ -562,23 +554,38 @@ test.describe('Font Gallery', () => {
     const dialog = page.getByRole('dialog')
     await expect(dialog).toBeVisible()
 
-    // No tab strip any more: every part of the old four tabs is a heading in the
-    // one scroll, in reading order. "Pairs well with" only appears when the
-    // family has pairings, so it is left out of the comparison.
-    await expect(dialog.getByRole('tab')).toHaveCount(0)
+    // No tab strip across the dialog: every part is a heading in the one scroll, in
+    // reading order. The only tablist is the preview frame's own scene tabs, inside
+    // Examples. "Pairs well with" only appears when the family has pairings, so it is
+    // left out of the comparison.
+    await showSection(dialog, 'Examples')
+    await expect(dialog.locator('#fgd-examples').getByRole('tablist')).toHaveCount(1)
+    await expect(dialog.getByRole('tablist'), 'the only tablist is the scene tabs').toHaveCount(1)
     const headings = await dialog.getByRole('heading', { level: 3 }).allTextContents()
     expect(headings.map((s) => s.trim()).filter((s) => s !== 'Pairs well with'))
       .toEqual(['Weights', 'About', 'Characters', 'Examples', 'In use'])
 
-    // The mockup section is UNCHANGED and still full. Without this control, "the
-    // In use section is empty" would be true of a dialog that renders nothing at all.
+    // The Examples section is full, not empty: a frame with scene tabs and a
+    // drawn heading block. Without this control, "the In use section is empty"
+    // would be true of a dialog that renders nothing at all.
     await showSection(dialog, 'Examples')
-    await expect(dialog.locator('.fdx-ex').first()).toBeVisible()
-    expect(await dialog.locator('.fdx-ex').count(),
-      'the mockup examples tab lost its scenes').toBeGreaterThan(1)
-    // And it still says outright that those are drawn, not photographed.
-    await expect(dialog.locator('#fgd-examples .fdx-source--lead'))
-      .toContainText('not screenshots of anyone')
+    const examples = dialog.locator('#fgd-examples')
+    expect(await examples.getByRole('tab').count(), 'the Examples frame lost its scene tabs').toBeGreaterThan(1)
+    await expect(examples.locator('.tp-viewport [data-role="heading"]').first()).toBeVisible()
+    await expect(examples.getByRole('group', { name: 'Preview theme' }).getByRole('button', { name: 'Light', exact: true })).toBeVisible()
+    await expect(examples.getByRole('group', { name: 'Preview theme' }).getByRole('button', { name: 'Dark', exact: true })).toBeVisible()
+    await expect(examples.getByRole('button', { name: 'Show faces', exact: true })).toBeVisible()
+    // And it still says outright that these are sample screens, not anyone's work.
+    await expect(examples.locator('.fdx-source--lead')).toContainText('not anyone')
+
+    // THE EXAMPLES CARRY NO INVENTED BRAND. The old scenes set the family in made-up
+    // companies and documents. Any of these strings back in the dialog means the
+    // invented scenes are back.
+    const invented = ['Harbour Light', 'The Quarterly', 'Merrivale', 'Invoice 004']
+    const text = await dialog.innerText()
+    for (const name of invented) {
+      expect(text, `the dialog shows invented brand text "${name}"`).not.toContain(name)
+    }
   })
 
   test('the In use section is empty on purpose, and never says the typeface is unused', async ({ page }) => {
