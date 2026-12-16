@@ -150,7 +150,7 @@ test.describe('Type Scale · the overhaul', () => {
       // The smallest step also prints its "Under 12px" note inside the row.
       await expect(rows.last()).toHaveText(/^Build the kit once\./)
       await showTypeScalePage(page)
-      await expect(page.locator('.tpv-host .ps-pane-stage h1').first()).toContainText('Modular type scales') // the preview's own default title
+      await expect(page.locator('.tpv-host .ps-pane-stage .tv-hf .tv-t').first()).toContainText('Modular type scales') // the preview's own default title
       await showTypeScaleLadder(page)
 
       // Exact: the 390 settings sheet's name also contains "preview text".
@@ -165,7 +165,7 @@ test.describe('Type Scale · the overhaul', () => {
       }
       // One string, both previews.
       await showTypeScalePage(page)
-      await expect(page.locator('.tpv-host .ps-pane-stage h1').first()).toContainText('Checkout · 3 items')
+      await expect(page.locator('.tpv-host .ps-pane-stage .tv-hf .tv-t').first()).toContainText('Checkout · 3 items')
       await showTypeScaleLadder(page)
 
       // Emptying it falls back to the default line rather than to nothing.
