@@ -89,7 +89,8 @@ for (const vp of VIEWPORTS) {
         await expect(countLine(page)).toHaveText(/^\d+ radial gradients? · \d+ shown$/)
         await expect(gate.getByRole('heading')).toHaveText(/radial gradients?/)
       } else {
-        await expect(gate.getByRole('heading')).toHaveText(/gradients/)
+        // The locked rows cannot answer the type, so the heading names what is open under it.
+        await expect(gate.getByRole('heading')).toHaveText(/^(Showing [\d,]+|No open) radial gradients?$/)
       }
       const fade = page.locator('[data-gate-fade]')
       await expect(fade).toHaveCount(1)
