@@ -1,5 +1,5 @@
 import { test, expect } from './base.js'
-import { go, watch } from './helpers.js'
+import { go, watch, openTintControls } from './helpers.js'
 
 // A picker that grows after it opens (Enter adds the Recent row) must never
 // grow over the control that opened it, whichever side it opened on.
@@ -8,6 +8,7 @@ for (const [width, height] of [[1440, 900], [768, 1024], [390, 844]]) {
     watch(page, 'designer editing a tint source')
     await page.setViewportSize({ width, height })
     await go(page, '/create/tint')
+    await openTintControls(page)
 
     const trigger = page.getByRole('button', { name: 'Pick base colour 1', exact: true })
     const picker = page.getByRole('dialog', { name: 'Pick base colour 1', exact: true })
@@ -37,6 +38,7 @@ test('Tint picker hands Tab on to the control after its trigger, and Shift+Tab b
   watch(page, 'keyboard user editing a tint source')
   await page.setViewportSize({ width: 1440, height: 900 })
   await go(page, '/create/tint')
+  await openTintControls(page)
 
   const trigger = page.getByRole('button', { name: 'Pick base colour 1', exact: true })
   const picker = page.getByRole('dialog', { name: 'Pick base colour 1', exact: true })
@@ -75,6 +77,7 @@ for (const width of [1440, 390]) {
       await page.setViewportSize({ width, height: width === 390 ? 844 : 900 })
       await page.addInitScript(value => localStorage.setItem('vs-t', value), theme)
       await go(page, '/create/tint')
+      await openTintControls(page)
 
       const trigger = page.getByRole('button', { name: 'Pick base colour 1', exact: true })
       const picker = page.getByRole('dialog', { name: 'Pick base colour 1', exact: true })

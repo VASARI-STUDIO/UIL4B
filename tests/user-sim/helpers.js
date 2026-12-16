@@ -1571,3 +1571,16 @@ export async function chooseIconFacet(page, facet, option) {
     await page.keyboard.press('Escape')
   }
 }
+
+/**
+ * On a phone the Tint controls, chart and contrast notes live in the "Controls"
+ * bottom sheet, opened from a pill under the preview. At desktop widths the pill
+ * is not rendered and the panel is already on the page, so this does nothing.
+ */
+export async function openTintControls(page) {
+  await page.locator('.tt').first().waitFor()
+  const pill = page.locator('.tt-sheet-pill')
+  if (!(await pill.isVisible())) return
+  if ((await pill.getAttribute('aria-expanded')) !== 'true') await pill.click()
+  await page.locator('.tt-sheet').waitFor()
+}

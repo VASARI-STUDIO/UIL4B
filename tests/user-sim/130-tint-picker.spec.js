@@ -23,7 +23,7 @@
 //   · global.css: delete the `.cpk-swatch{min-width:44px…}` / `.pop.cpk-pop{width:260px}` pair -> "768 · touch swatches"
 //   · ColorPickerPop: drop the scrim, the Close button or lockScroll -> "390 · closing the sheet"
 import { test, expect } from './base.js'
-import { go, watch } from './helpers.js'
+import { go, watch, openTintControls } from './helpers.js'
 
 const TRIGGER_NAME = 'Pick base colour 1'
 const triggerOf = (page) => page.getByRole('button', { name: TRIGGER_NAME, exact: true })
@@ -77,6 +77,7 @@ test.describe('the Tint back arrow', () => {
   test('a direct landing on Tint goes to the tools index', async ({ page }) => {
     watch(page, 'designer opening Tint from a bookmark')
     await go(page, '/create/tint')
+    await openTintControls(page)
     const back = page.locator('[data-tool-toolbar]').getByRole('link', { name: 'Back to all tools' })
     await expect(back).toHaveAttribute('href', '/tools')
     await back.click()
@@ -93,6 +94,7 @@ test.describe('1440 · the picker follows its trigger', () => {
   test('a small scroll keeps it attached; scrolling the trigger away closes it', async ({ page }) => {
     watch(page, 'designer scrolling with the tint picker open')
     await go(page, '/create/tint')
+    await openTintControls(page)
     const picker = pickerOf(page)
     await triggerOf(page).click()
     await expect(picker).toBeVisible()
@@ -119,6 +121,7 @@ test.describe('1440 · the picker follows its trigger', () => {
   test('with room to spare it never sits under the tool toolbar', async ({ page }) => {
     watch(page, 'designer opening the tint picker')
     await go(page, '/create/tint')
+    await openTintControls(page)
     await triggerOf(page).click()
     await expect(pickerOf(page)).toBeVisible()
     const toolbar = await rect(page, '[data-tool-toolbar]')
@@ -133,6 +136,7 @@ test.describe('390 · the picker on a phone', () => {
   test('the picker is a sheet inside the viewport that leaves the trigger and the header clear', async ({ page }) => {
     watch(page, 'designer picking a tint colour on a phone')
     await go(page, '/create/tint')
+    await openTintControls(page)
     const picker = await openWithRecent(page)
     const vh = 844
     const pop = await rect(page, '.cpk-pop')
@@ -161,6 +165,7 @@ test.describe('390 · the picker on a phone', () => {
   test('every preset can be reached and hit', async ({ page }) => {
     watch(page, 'designer picking a preset on a phone')
     await go(page, '/create/tint')
+    await openTintControls(page)
     const picker = await openWithRecent(page)
     const presets = picker.locator('.cpk-section:not(.cpk-recents) .cpk-swatch')
     const count = await presets.count()
@@ -182,6 +187,7 @@ test.describe('390 · the picker on a phone', () => {
   test('the hex box, notation button and eyedropper are 44px tall on touch', async ({ page }) => {
     watch(page, 'designer tapping the picker value row on a phone')
     await go(page, '/create/tint')
+    await openTintControls(page)
     const picker = await openWithRecent(page)
     for (const [name, selector] of [['hex field', '.cpk-hex'], ['notation button', '.cpk-format'], ['eyedropper', '.cpk-dropper']]) {
       const el = picker.locator(selector)
@@ -201,6 +207,7 @@ test.describe('390x520 · a short phone', () => {
   test('a picker taller than the screen scrolls, says so, and the last preset is reachable', async ({ page }) => {
     watch(page, 'designer with a short screen')
     await go(page, '/create/tint')
+    await openTintControls(page)
     const picker = await openWithRecent(page)
     const state = () => picker.evaluate((el) => ({
       scrolls: el.scrollHeight - el.clientHeight > 1,
@@ -260,6 +267,7 @@ for (const theme of ['dark', 'light']) {
       watch(page, `designer using the ${theme} theme`)
       await page.addInitScript((t) => localStorage.setItem('vs-t', t), theme)
       await go(page, '/create/tint')
+      await openTintControls(page)
       await triggerOf(page).click()
       const picker = pickerOf(page)
       await expect(picker).toBeVisible()
@@ -286,6 +294,7 @@ test.describe('768 · touch swatches', () => {
   test('presets and Recent are 44px and the panel grows to hold them', async ({ page }) => {
     watch(page, 'designer picking a tint colour on a tablet')
     await go(page, '/create/tint')
+    await openTintControls(page)
     const picker = await openWithRecent(page)
     const swatches = picker.locator('.cpk-swatch')
     const count = await swatches.count()
@@ -315,6 +324,7 @@ test.describe('390 · closing the sheet', () => {
   test('the Close button is 44px, closes the sheet and gives focus back to the trigger', async ({ page }) => {
     watch(page, 'designer finished with a colour on a phone')
     await go(page, '/create/tint')
+    await openTintControls(page)
     const picker = await openWithRecent(page)
     const close = picker.getByRole('button', { name: 'Close', exact: true })
     await expect(close).toBeVisible()
@@ -330,6 +340,7 @@ test.describe('390 · closing the sheet', () => {
   test('the page behind is dimmed and locked, and a tap on it only closes the sheet', async ({ page }) => {
     watch(page, 'designer tapping outside the colour sheet')
     await go(page, '/create/tint')
+    await openTintControls(page)
     const picker = await openWithRecent(page)
     const scrim = page.locator('.cpk-scrim')
     await expect(scrim).toBeVisible()

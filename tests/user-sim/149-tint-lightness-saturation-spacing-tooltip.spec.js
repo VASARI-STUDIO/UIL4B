@@ -34,7 +34,7 @@
 //   7. The hint reads for the pointer in use, the Spacing note is on screen,
 //      and the marks and the best-grade words pass contrast in both themes.
 import { test, expect } from './base.js'
-import { go, watch } from './helpers.js'
+import { go, watch, openTintControls } from './helpers.js'
 
 // The default ramp for #2563EB: 11 steps, Even curve, as the tool made it before
 // the sliders existed.
@@ -97,6 +97,7 @@ const pressed = (page, name) => page.getByRole('button', { name, exact: true }).
 async function openTint(page, who) {
   watch(page, who)
   await go(page, '/create/tint')
+  await openTintControls(page)
   await expect(page.locator('.tt-cell')).toHaveCount(11, { timeout: 20000 })
   await expect(page.locator('.tt-note')).toHaveCount(11)
 }
