@@ -208,9 +208,12 @@ test.describe('a new account starts empty', () => {
         await expectRendered(page, '/projects')
 
         // Nothing was seeded: no project of any kind, and specifically not the one that
-        // used to be there. (A project is something with a brand row.)
+        // used to be there. A project is a brand row with its name as a link; an empty account's
+        // Brands list holds only the one "Start your first brand" row, which names no brand.
         await expect(page.getByRole('link', { name: /^Open project/ })).toHaveCount(0)
-        await expect(page.getByTestId('brand-rows')).toHaveCount(0)
+        await expect(page.getByTestId('brand-rows').locator('a.bn')).toHaveCount(0)
+        await expect(page.getByTestId('brand-rows').getByRole('listitem')).toHaveCount(1)
+        await expect(page.getByTestId('brand-rows')).toContainText('Start your first brand')
         await expect(page.getByText('Default Project')).toHaveCount(0)
 
         // The example kit sits in the lead slot where the newest project would be, under its own
@@ -406,7 +409,7 @@ test.describe('a new account starts empty', () => {
     await expect(page).toHaveURL(/\/create\/palette$/)
     await saveFromBuilder(page, 'Brand v2')
     await go(page, '/projects')
-    await expect(slots).toHaveText(`2 of ${CAP} projects on Free`)
+    await expect(slots).toHaveText(`2 of ${CAP} brands on Free`)
 
     await context.close()
   })
@@ -541,7 +544,7 @@ test.describe(`a new account gets all ${CAP} free slots`, () => {
       // three are there, and New project now explains the cap instead of
       // opening a project that could never be saved.
       await go(page, '/projects')
-      await expect(page.locator('.dc-meter')).toHaveText(`${CAP} of ${CAP} projects on Free`)
+      await expect(page.locator('.dc-meter')).toHaveText(`${CAP} of ${CAP} brands on Free`)
       await expect(page.getByTestId('brand-rows').getByRole('listitem')).toHaveCount(CAP)
       await page.locator('.db-newwrap').getByRole('button', { name: 'New brand' }).click()
       const refusal = page.locator('[data-testid="project-create-refusal"]')

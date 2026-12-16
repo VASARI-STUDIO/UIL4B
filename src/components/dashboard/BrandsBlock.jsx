@@ -8,7 +8,7 @@ import { miniOf } from './OtherProjects'
 // set). The page passes in the New brand control, because its cap refusal and "could not check" states belong to
 // the page (Projects.jsx).
 //
-//   Free     "2 of 3 projects on Free" once there are two or more
+//   Free     "2 of 3 brands on Free" once there are two or more
 //   loading  three reserved rows, so the block does not jump
 //   failed   one line and Try again; the tools above still work
 //   none     one row that says what a brand keeps, with New brand as its action
