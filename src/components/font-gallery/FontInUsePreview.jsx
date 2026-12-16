@@ -12,6 +12,7 @@ import { lineFlag } from '../tool-previews/font-pair/measure.js'
 import { fontStack, loadFont } from '../../utils/googleFonts'
 import { TOKEN_CSS, appSteps, codeFlag, faceFlag, inUseSceneIds, inUseWeights } from '../../utils/fontInUse.js'
 import '../../styles/pages/font-in-use.css'
+import '../../styles/tool-previews/font-in-use-scenes.css'
 
 const noop = () => {}
 // The scene theme starts on the site's, as Font Pair's inline preview does.
