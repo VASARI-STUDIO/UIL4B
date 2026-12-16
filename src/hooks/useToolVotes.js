@@ -131,6 +131,10 @@ export function useToolVotes(list) {
     await resend()
     const ok = verifyResendStore.view(uid).state === 'sent'
     setStatus((s) => ({ ...s, [id]: ok ? { kind: 'resent' } : { kind: 'unverified', resendFailed: true } }))
+    // The pressed button unmounts as the message changes, so focus would fall to <main>:
+    // a sent link moves it to the row's status line (read out, as the live region), a
+    // failure to the button that replaces it, as the Try again path does.
+    requestAnimationFrame(() => document.querySelector(`#vote-${id} .vr-status${ok ? '' : ' button'}`)?.focus())
   }, [resendBlocked, resend, uid])
 
   const press = useCallback((id) => {

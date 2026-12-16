@@ -51,7 +51,7 @@ function Status({ t, votes }) {
     case 'resent': body = 'Link sent. Open it, then press Vote again.'; break
     default: err = true; body = <>{s.retry === 'takeback' ? 'We couldn’t take your vote back.' : 'Your vote didn’t save.'} {again}</>
   }
-  return <p className={err ? 'vr-status is-err' : 'vr-status'} role="status">{body}</p>
+  return <p className={err ? 'vr-status is-err' : 'vr-status'} role="status" tabIndex={-1}>{body}</p>
 }
 
 // The load-error line. The region is always mounted, and once a load has failed it
