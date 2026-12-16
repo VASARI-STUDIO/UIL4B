@@ -10,7 +10,7 @@ const SEEN_KEY = 'vs-uikit-guide-seen'
 async function newProject(page) {
   await go(page, '/projects')
   await expectRendered(page, '/projects')
-  await page.getByRole('button', { name: 'New project' }).click()
+  await page.getByRole('button', { name: 'New brand' }).click()
   await expect(page).toHaveURL(/\/create\/palette$/)
   await expectRendered(page, '/create/palette')
 }

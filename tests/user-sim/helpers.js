@@ -1407,32 +1407,29 @@ export async function openChosenDialog(page, entry = 'Log in') {
 }
 
 /**
- * Open a saved project's own page from /projects, the way a person does: the latest project is the kit
- * sheet's "Open project" link, every other one is a mini sheet under it (behind "Show all" past the first
- * four). Matches the project's exact name, so "Seeded Project 1" never opens "Seeded Project 10".
+ * Open a saved project's own page from /projects, the way a person does: every brand is a row in the Brands
+ * block (five show at first, the rest behind "Show all N"). Matches the brand's exact name, so "Seeded Project 1"
+ * never opens "Seeded Project 10".
  */
 export async function openProjectFromDashboard(page, name) {
-  const { lead, mini } = dashboardProjectLinks(page, name)
-  const showAll = page.getByTestId('other-projects').locator('..').getByRole('button', { name: /^Show all \d+$/ })
-  await expect(lead.or(mini).or(showAll).first(), `neither the latest sheet nor a mini names "${name}"`).toBeVisible()
-  if (await lead.count()) return lead.click()
-  if (!(await mini.count())) await showAll.click()
-  return mini.click()
+  const { row } = dashboardProjectLinks(page, name)
+  const showAll = page.getByRole('button', { name: /^Show all \d+$/ })
+  await expect(row.or(showAll).first(), `no brand row names "${name}"`).toBeVisible()
+  if (!(await row.count()) && (await showAll.count())) await showAll.click()
+  const archivedBtn = page.getByRole('button', { name: /^Archived \(\d+\)$/ })
+  if (!(await row.count()) && (await archivedBtn.count())) await archivedBtn.click()
+  return row.click()
 }
 
-/** The two places a saved project's name can be a link on /projects: { lead, mini }. */
+/** The place a saved project's name is a link on /projects: { row } (the Brands block's row for it; lead and mini are the same row). */
 export function dashboardProjectLinks(page, name) {
-  const exact = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-  return {
-    lead: page.getByRole('link', { name: `Open project, ${name}`, exact: true }),
-    mini: page.getByTestId('other-projects').locator('a.db-mini').filter({ has: page.locator('.nm').filter({ hasText: new RegExp(`^${exact}$`) }) }),
-  }
+  const row = page.locator('.dc-brands').getByRole('link', { name, exact: true })
+  return { row, lead: row, mini: row, item: page.locator('.dc-brands li.dc-b').filter({ has: page.getByRole('link', { name, exact: true }) }) }
 }
 
 /** One locator for a project's link on /projects, wherever it sits (the latest sheet or a mini). */
 export function projectLink(page, name) {
-  const { lead, mini } = dashboardProjectLinks(page, name)
-  return lead.or(mini)
+  return dashboardProjectLinks(page, name).row
 }
 
 /**

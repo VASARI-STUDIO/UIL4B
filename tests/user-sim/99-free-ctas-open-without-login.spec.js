@@ -54,7 +54,7 @@ for (const [route, width] of SALES) {
     // sheet test below, so this checks only that the sheet is reachable on every page.)
     if (width < 768) {
       await go(page, route)
-      await page.locator('nav.pnav-tabs').getByRole('button', { name: 'Menu', exact: true }).click()
+      await page.locator('nav.pnav-tabs').getByRole('button', { name: 'You', exact: true }).click()
       await expect(page.locator('.pnav-sheet')).toBeVisible()
     }
     await context.close()
@@ -67,9 +67,15 @@ test('the app header: the phone sheet\'s "Start for free" and the tab bar open w
   const page = await context.newPage()
   watch(page, 'a visitor with no account in the app on a phone')
   await go(page, '/learn/help')
-  await page.locator('nav.pnav-tabs').getByRole('button', { name: 'Menu', exact: true }).click()
+  await page.locator('nav.pnav-tabs').getByRole('button', { name: 'You', exact: true }).click()
   const sheet = page.locator('.pnav-sheet')
   await expect(sheet).toBeVisible()
+  // The You sheet is the account section: a signed-out visitor sees Log in, and it asks for nothing on its own.
+  await expect(sheet.getByRole('button', { name: 'Log in', exact: true })).toBeVisible()
+  await expect(page.locator(LOGIN)).toHaveCount(0)
+  // "Start for free" lives on the sheet's tool sections, which the header's open-menu event opens on a phone.
+  await page.evaluate(() => window.dispatchEvent(new CustomEvent('uil4b:open-menu', { detail: { section: 'create' }, cancelable: true })))
+  await expect(sheet.locator('.pnav-acc-trigger').first()).toBeVisible()
   await sheet.getByRole('link', { name: 'Start for free' }).click()
   await assertOpened(page, 'the sheet\'s "Start for free"')
 

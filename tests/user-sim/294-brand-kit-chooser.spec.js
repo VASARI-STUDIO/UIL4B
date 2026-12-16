@@ -246,7 +246,7 @@ test.describe('The brand kit chooser', () => {
     await signIn(page, { plan: 'free', projects: 1 })
     await seedKit(page, { hoursAgo: 8, flag: false })
     await go(page, '/projects')
-    await page.getByRole('button', { name: 'New project' }).first().click()
+    await page.getByRole('button', { name: 'New brand', exact: true }).first().click()
     await expect(page).toHaveURL(/\/create\/palette$/)
     await expect(orientation(page)).toBeVisible()
     await expect(chooser(page)).toHaveCount(0)

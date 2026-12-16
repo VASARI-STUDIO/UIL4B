@@ -225,7 +225,7 @@ for (const phone of PHONES) {
       })
 
       test("the tab bar's Menu sheet covers the dock", async ({ page }) => {
-        await page.locator('.pnav-tabs').getByRole('button', { name: 'Menu', exact: true }).tap()
+        await page.locator('.pnav-tabs').getByRole('button', { name: 'You', exact: true }).tap()
         const sheet = page.locator('.pnav-sheet')
         await expect(sheet).toBeVisible()
         await settled(page)

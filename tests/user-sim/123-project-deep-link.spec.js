@@ -96,7 +96,7 @@ for (const path of ['/projects/not-a-project', '/projects/not-a-project/export']
 
     await page.getByRole('link', { name: 'Open your workspace' }).click()
     await expect(page).toHaveURL(/\/projects$/)
-    await expect(page.getByRole('heading', { level: 1, name: 'Your workspace' })).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1, name: 'Your tools' })).toBeVisible()
   })
 }
 

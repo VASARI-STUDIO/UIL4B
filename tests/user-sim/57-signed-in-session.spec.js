@@ -77,13 +77,10 @@ test.describe('a signed-in free account', () => {
     const account = await signIn(page, { plan: 'free', projects: CAP })
     await go(page, '/projects')
 
-    // canSaveProjects — the allowance lives BELOW that early return, so its
-    // presence is proof the session was accepted, not just that a page loaded.
-    const note = page.getByTestId('project-quota-note')
-    await expect(note, 'a signed-in free account must be told its allowance').toBeVisible()
-    // The workspace's plan strip: "Projects  3 of 3".
-    await expect(note).toContainText('Projects')
-    await expect(note).toContainText(`${CAP} of ${CAP}`)
+    // The Brands meter says the count (the Today line no longer does); its presence proves the session was accepted.
+    const note = page.locator(".dc-meter")
+    await expect(note, "a signed-in free account must be told its allowance").toBeVisible()
+    await expect(note).toHaveText(`${CAP} of ${CAP} brands on Free`)
 
     const said = await saveAProject(page, 'One Too Many')
     expect(said, 'the cap must refuse the save in the product’s own words')
